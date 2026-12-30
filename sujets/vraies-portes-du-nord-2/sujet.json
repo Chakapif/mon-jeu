@@ -1,0 +1,49 @@
+{
+ "titre": "La porte du Nord, deux portes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La porte de chêne",
+   "explication": "Deux battants de chêne clair, ferrés, avec de petites grilles, sous trois arcs de pierre.",
+   "auteur": "Battants : Tina (Poly Haven). Cadre fait pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1-fermee.webp",
+     "vue": "fermée"
+    },
+    {
+     "fichier": "1-ouverte.webp",
+     "vue": "ouverte"
+    },
+    {
+     "fichier": "1-nuit.webp",
+     "vue": "de loin, la nuit"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La porte de guerre",
+   "explication": "Du bois bardé de fer, de gros anneaux, et une herse qui tombe d'en haut.",
+   "auteur": "Fait pour le jeu, matières Poly Haven",
+   "licence": "CC0 pour les matières",
+   "images": [
+    {
+     "fichier": "2-fermee.webp",
+     "vue": "fermée"
+    },
+    {
+     "fichier": "2-ouverte.webp",
+     "vue": "ouverte"
+    },
+    {
+     "fichier": "2-nuit.webp",
+     "vue": "de loin, la nuit"
+    }
+   ]
+  }
+ ]
+}

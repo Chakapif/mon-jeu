@@ -1,0 +1,45 @@
+{
+ "titre": "Maëlle, la villageoise",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "À la lanterne",
+   "explication": "Grande cape couleur bruyère, lanterne allumée, panier de fleurs dans le dos.",
+   "auteur": "MakeHuman (corps), punkduck (robe), Rehman Polanski (bottes), koss2712 (panier)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "en pied et de près"
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans la lumière du jeu, à côté d’un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "le buste"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Au panier",
+   "explication": "Robe lacée, tablier vert, châle de laine, cheveux longs sous un foulard.",
+   "auteur": "Red_Ilya (robe), MakeHuman (corps), Rehman Polanski (bottes), koss2712 (panier)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

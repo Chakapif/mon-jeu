@@ -1,0 +1,57 @@
+{
+ "titre": "La cape du Sorcier",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La première cape",
+   "explication": "Un grand pan noir, presque plat, coupé droit en bas.",
+   "auteur": "Le corps : « Deathknight » par nagato9603, modifié. La cape : faite pour le jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : de dos, de près"
+    },
+    {
+     "fichier": "1-large.webp",
+     "vue": "avant : de dos, en entier"
+    },
+    {
+     "fichier": "1-loin.webp",
+     "vue": "avant : à 20 mètres, de face"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La nouvelle cape",
+   "explication": "De vrais plis de tissu, et un bas déchiré en longs lambeaux.",
+   "auteur": "Le corps : « Deathknight » par nagato9603, modifié. La cape : faite pour le jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : de dos, de près"
+    },
+    {
+     "fichier": "2-cote.webp",
+     "vue": "après : de côté"
+    },
+    {
+     "fichier": "2-marche.webp",
+     "vue": "après : de dos, quand il marche"
+    },
+    {
+     "fichier": "2-loin.webp",
+     "vue": "après : à 20 mètres"
+    },
+    {
+     "fichier": "2-large.webp",
+     "vue": "après : de dos, en entier"
+    }
+   ]
+  }
+ ]
+}

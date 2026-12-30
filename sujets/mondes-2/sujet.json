@@ -1,0 +1,82 @@
+{
+ "titre": "Les mondes de l'eau, du feu et de l'air",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le monde de l'eau",
+   "explication": "Une bulle d'eau profonde, avec des ruines englouties.",
+   "auteur": "l'équipe du jeu, avec des matières libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "les ruines au fond"
+    },
+    {
+     "fichier": "1-dehors.webp",
+     "vue": "la bulle d'eau vue de l'espace"
+    },
+    {
+     "fichier": "1-ciel.webp",
+     "vue": "la lumière qui tombe d'en haut, ancien Kraken"
+    },
+    {
+     "fichier": "1-jeu.webp",
+     "vue": "pendant le combat"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le monde du feu",
+   "explication": "Un vrai cratère, avec une croûte noire fendue par la lave.",
+   "auteur": "l'équipe du jeu, avec des matières libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "pendant le combat"
+    },
+    {
+     "fichier": "2-sol.webp",
+     "vue": "la lave au ras du sol"
+    },
+    {
+     "fichier": "2-large.webp",
+     "vue": "tout le cratère, ancien Phénix"
+    },
+    {
+     "fichier": "2-ciel.webp",
+     "vue": "les parois et le ciel"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le monde de l'air",
+   "explication": "Des îlots de roche et des ruines au-dessus d'une mer de nuages.",
+   "auteur": "l'équipe du jeu, avec des matières libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": "au milieu des ruines"
+    },
+    {
+     "fichier": "3-large.webp",
+     "vue": "les îlots au-dessus des nuages"
+    },
+    {
+     "fichier": "3-griffon.webp",
+     "vue": "face au Griffon"
+    },
+    {
+     "fichier": "3-ciel.webp",
+     "vue": "le ciel et les piliers"
+    }
+   ]
+  }
+ ]
+}

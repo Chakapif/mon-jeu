@@ -1,0 +1,46 @@
+{
+ "titre": "Oursin du Kraken",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Épines fines",
+   "explication": "Coque d'un vrai oursin, centaines d'épines fines, une lueur froide au bout pour le voir de loin.",
+   "auteur": "RISD Nature Lab",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Gros piquants",
+   "explication": "Vrai oursin de la mer Rouge, gros piquants usés par-dessus, bouts qui luisent.",
+   "auteur": "ADamAReese",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Oursin crayon",
+   "explication": "Vrai oursin crayon numérisé dans un musée : peu de piquants, épais, usés et encroûtés.",
+   "auteur": "Digital Atlas of Ancient Life",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

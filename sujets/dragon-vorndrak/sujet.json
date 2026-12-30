@@ -1,0 +1,62 @@
+{
+ "titre": "Vorndrak, le dragon volant",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le maigre",
+   "explication": "Corps d’os et de plaques, serres d’oiseau, braise dans la gueule. Sculpté par un artiste de jeux vidéo.",
+   "auteur": "N8",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le charbon",
+   "explication": "Peau de charbon, ailes déchirées, longues cornes d’os. Il plonge déjà.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "l’autre côté"
+    },
+    {
+     "fichier": "2-vue3.webp",
+     "vue": "dans le jeu, au-dessus du lac"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le nocturne",
+   "explication": "Dressé dans l’air, crête d’épines, longue queue enroulée.",
+   "auteur": "iRahulRajput",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "l’autre côté"
+    },
+    {
+     "fichier": "3-vue3.webp",
+     "vue": "dans le jeu, au-dessus du lac"
+    }
+   ]
+  }
+ ]
+}

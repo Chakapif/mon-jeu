@@ -1,0 +1,58 @@
+{
+ "titre": "Le loup à sauver",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le loup noir",
+   "explication": "Poil mouillé, cicatrices, yeux jaunes.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "à côté d’un homme de 1,80 m"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le loup gris",
+   "explication": "Le plus proche d’un vrai loup des forêts.",
+   "auteur": "itzKiiro",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "à côté d’un homme de 1,80 m"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le loup maigre",
+   "explication": "Le loup maigre.",
+   "auteur": "Animal Animator",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "la gueule fermée"
+    }
+   ]
+  }
+ ]
+}

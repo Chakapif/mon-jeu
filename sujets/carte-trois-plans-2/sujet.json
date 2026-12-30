@@ -1,0 +1,82 @@
+{
+ "titre": "Une nouvelle carte d'essai : trois plans",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La Dent",
+   "explication": "Une aiguille de roche de 60 mètres au milieu, qu'on voit de partout. Le départ est dans un coin, et on tourne autour par un grand chemin en boucle.",
+   "auteur": "Fait pour le jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "1-plan.webp",
+     "vue": "le plan"
+    },
+    {
+     "fichier": "1-20min.webp",
+     "vue": "vingt minutes de jeu"
+    },
+    {
+     "fichier": "1-depart.webp",
+     "vue": "ce qu'on voit au départ (maquette)"
+    },
+    {
+     "fichier": "0.webp",
+     "vue": "la carte d'aujourd'hui, pour comparer"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Les trois vallées",
+   "explication": "On part devant le château. Deux crêtes séparent trois vallées : la forêt, le lac, les terres brûlées. Trois raccourcis à ouvrir soi-même.",
+   "auteur": "Fait pour le jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "2-plan.webp",
+     "vue": "le plan"
+    },
+    {
+     "fichier": "2-20min.webp",
+     "vue": "vingt minutes de jeu"
+    },
+    {
+     "fichier": "2-depart.webp",
+     "vue": "ce qu'on voit au départ (maquette)"
+    },
+    {
+     "fichier": "0.webp",
+     "vue": "la carte d'aujourd'hui, pour comparer"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La marche vers le Nord",
+   "explication": "L'ouest devient une mer. Un grand chemin monte du sud jusqu'à la porte du Nord, puis continue dans les terres du Nord.",
+   "auteur": "Fait pour le jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "3-plan.webp",
+     "vue": "le plan"
+    },
+    {
+     "fichier": "3-20min.webp",
+     "vue": "vingt minutes de jeu"
+    },
+    {
+     "fichier": "3-depart.webp",
+     "vue": "ce qu'on voit au départ (maquette)"
+    },
+    {
+     "fichier": "0.webp",
+     "vue": "la carte d'aujourd'hui, pour comparer"
+    }
+   ]
+  }
+ ]
+}

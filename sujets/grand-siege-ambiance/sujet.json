@@ -1,0 +1,28 @@
+{
+ "titre": "Le grand siège, une nuit à tenir",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Une nuit sous la pluie, jusqu'à l'aube",
+   "explication": "Tenir le mur contre l'armée des morts : les échelles, le bélier, la brèche, puis le soleil se lève.",
+   "auteur": "Fait pour le jeu, avec des modèles libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "le mur sous la pluie, face à l'armée des morts"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "la brèche"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "l'aube, quand la nuit est tenue"
+    }
+   ]
+  }
+ ]
+}

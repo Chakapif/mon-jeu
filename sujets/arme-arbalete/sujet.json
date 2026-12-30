@@ -1,0 +1,45 @@
+{
+ "titre": "L'arbalète",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L'arbalète de siège",
+   "explication": "Bois rouge sombre, arc et étrier de fer, corde épaisse tressée.",
+   "auteur": "Zbrojmistrz",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "le modèle seul"
+    },
+    {
+     "fichier": "1-jeu-cote2.webp",
+     "vue": "dans le jeu, de l'autre côté"
+    },
+    {
+     "fichier": "1-jeu-shoot2350.webp",
+     "vue": "dans le jeu, il vise, de côté"
+    },
+    {
+     "fichier": "1-jeu-shoot1400.webp",
+     "vue": "dans le jeu, il vise, de face"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L'arbalète usée",
+   "explication": "Bois clair fendu et rayé, arc d'acier piqué de rouille, corde fine.",
+   "auteur": "ChrisL",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

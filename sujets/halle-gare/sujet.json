@@ -1,0 +1,28 @@
+{
+ "titre": "La gare et son train",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La halle de chaume",
+   "explication": "Une vieille maison au toit de paille, un quai en planches et des lanternes, à la porte du château.",
+   "auteur": "« Museum Village Düppel - House 12 » par City Museum Berlin, modifiée",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "le train et la halte"
+    },
+    {
+     "fichier": "1-quai.webp",
+     "vue": "sur le quai"
+    },
+    {
+     "fichier": "1-halle.webp",
+     "vue": "la halle de plus près"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "titre": "L'épée",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La vraie épée ancienne",
+   "explication": "Une épée allemande du XVe siècle, photographiée dans une collection : manche de cuir d’origine, garde de fer torsadée, lame piquée par le temps.",
+   "auteur": "The Oakeshott Institute",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "le modèle seul"
+    },
+    {
+     "fichier": "1-jeu-pres0.webp",
+     "vue": "dans le jeu, de près, dans sa main"
+    },
+    {
+     "fichier": "1-jeu-face.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "1-jeu-chop2351.webp",
+     "vue": "dans le jeu, en plein coup"
+    },
+    {
+     "fichier": "1-jeu-dos.webp",
+     "vue": "dans le jeu, de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L’épée du voyageur",
+   "explication": "Lame à gouttières rayée, garde courbe, manche de bois lacé de cuir.",
+   "auteur": "LowSeb",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La longue lame",
+   "explication": "Fine et longue, garde torsadée, acier gris mat, manche de cuir noir.",
+   "auteur": "GreenG",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

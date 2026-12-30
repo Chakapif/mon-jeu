@@ -1,0 +1,117 @@
+{
+ "titre": "Un monde mythique par portail",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le labyrinthe (Crète)",
+   "explication": "Les murs bougent, sauf là où passe le fil.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "un couloir, dans le monde en construction"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "la salle aux colonnes rouges"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "la cour aux statues"
+    },
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "le bassin"
+    },
+    {
+     "fichier": "1-vue6.webp",
+     "vue": "la tour du milieu"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La tombe du Livre (Égypte)",
+   "explication": "Un mort ne se blesse que dans la lumière.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La forêt des cèdres (Mésopotamie)",
+   "explication": "Chaque cèdre abattu fait un pont, et le gardien fait moins peur.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "Ys, la ville sous la mer (Bretagne)",
+   "explication": "La marée monte et descend : 50 secondes à sec, 40 sous l'eau.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "4.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 5,
+   "nom": "Le pont des mille sabres (Japon)",
+   "explication": "Ramasse une lame plantée : un seul coup, trois fois plus fort.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "5.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 6,
+   "nom": "Gnipa, le monde de glace (Nord)",
+   "explication": "Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin.",
+   "auteur": "l'équipe du jeu (drakkar, cascade, pics) ; rochers et matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "6.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "6-vue2.webp",
+     "vue": "les pierres levées"
+    },
+    {
+     "fichier": "6-vue3.webp",
+     "vue": "le bateau et la cascade gelée"
+    },
+    {
+     "fichier": "6-vue4.webp",
+     "vue": "la glace bleue"
+    }
+   ]
+  }
+ ]
+}

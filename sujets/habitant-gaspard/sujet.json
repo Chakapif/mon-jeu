@@ -1,0 +1,45 @@
+{
+ "titre": "Gaspard, le marchand de potions",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L’herboriste",
+   "explication": "Moustache blanche, col de fourrure, tablier de cuir, fioles à la ceinture, chargement sur le dos.",
+   "auteur": "MakeHuman (corps), Donitz (robe), Rehman Polanski (bottes, moustache), James.Moore (fioles)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "en pied et de près"
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans la lumière du jeu, à côté d’un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "le buste"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L’apothicaire des routes",
+   "explication": "Capuche levée, grand bâton où sèchent les herbes, fioles en bandoulière.",
+   "auteur": "Red_Ilya (habit), MakeHuman (corps), Donitz (capuche), Rehman Polanski (bottes, barbe), James.Moore (fioles)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

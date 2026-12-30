@@ -1,0 +1,53 @@
+{
+ "titre": "Isaure : deux têtes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La première tête",
+   "explication": "Une longue chevelure grise, toute lisse.",
+   "auteur": "MakeHuman (corps), Rehman Polanski (tunique, bottes), iedalton (épées), rakutin (bouclier), Elisey (hache)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : le buste"
+    },
+    {
+     "fichier": "1-jeu.webp",
+     "vue": "avant : dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-dos.webp",
+     "vue": "avant : de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La seconde tête",
+   "explication": "Un visage plus vrai et de vrais cheveux noirs, à la place de la masse grise.",
+   "auteur": "Microsoft Rocketbox (tête), MakeHuman (corps), Rehman Polanski (tunique, bottes), iedalton (épées), rakutin (bouclier), Elisey (hache)",
+   "licence": "MIT (tête), CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : de face"
+    },
+    {
+     "fichier": "2-trois-quarts.webp",
+     "vue": "après : de trois quarts"
+    },
+    {
+     "fichier": "2-profil.webp",
+     "vue": "après : de profil"
+    },
+    {
+     "fichier": "2-dos.webp",
+     "vue": "après : de dos"
+    }
+   ]
+  }
+ ]
+}

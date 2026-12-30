@@ -1,0 +1,62 @@
+{
+ "titre": "Kraken",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La gueule cuirassée",
+   "explication": "La tête vient d’un vrai coquillage à plaques : mâchoires ouvertes, peau d’écailles, bras de poulpe dessous.",
+   "auteur": "ffish.asia / floraZia.com (pousse-pied, poulpe pour les bras)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "de plus loin"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le calmar géant",
+   "explication": "Un vrai calmar, agrandi : corps couvert de coquillages, gros yeux, longs tentacules.",
+   "auteur": "ffish.asia / floraZia.com (calmar, poulpe pour les bras, coquillages)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "de plus loin"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le vieux poulpe",
+   "explication": "Un vrai poulpe géant du Pacifique, agrandi : vieille peau crevassée, coquillages, œil doré.",
+   "auteur": "ffish.asia / floraZia.com (poulpe, coquillages), Science Friday (bec de calmar)",
+   "licence": "CC0 (corps, coquillages) et CC-BY 4.0 (bec)",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "de plus loin"
+    },
+    {
+     "fichier": "3-vue3.webp",
+     "vue": "l’œil"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "titre": "Maëlle : deux têtes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La première tête",
+   "explication": "Visage pâle, cheveux courts sous un foulard.",
+   "auteur": "MakeHuman (corps), punkduck (robe), Rehman Polanski (bottes), koss2712 (panier)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : le buste"
+    },
+    {
+     "fichier": "1-jeu.webp",
+     "vue": "avant : dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-dos.webp",
+     "vue": "avant : de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La seconde tête",
+   "explication": "Un visage plus vrai, des taches de rousseur, et de longs cheveux roux sous un bonnet.",
+   "auteur": "Microsoft Rocketbox (tête), MakeHuman (corps), punkduck (robe), Rehman Polanski (bottes), koss2712 (panier)",
+   "licence": "MIT (tête), CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : le buste"
+    },
+    {
+     "fichier": "2-visage.webp",
+     "vue": "après : le visage de près"
+    },
+    {
+     "fichier": "2-dos.webp",
+     "vue": "après : de dos"
+    }
+   ]
+  }
+ ]
+}

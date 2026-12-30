@@ -1,0 +1,94 @@
+{
+ "titre": "Thibault : trois têtes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le nez fort",
+   "explication": "Cheveux courts, nez large, barbe rase et grisonnante.",
+   "auteur": "Tête : Microsoft Rocketbox. Corps et habits : MakeHuman, Rehman Polanski, MRT, JosueBorghi. Modifié",
+   "licence": "MIT pour la tête, CC0 et CC-BY 4.0 pour le reste",
+   "images": [
+    {
+     "fichier": "1-visage.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "1-quart.webp",
+     "vue": "de trois quarts"
+    },
+    {
+     "fichier": "1-profil.webp",
+     "vue": "de profil"
+    },
+    {
+     "fichier": "1-buste.webp",
+     "vue": "le buste"
+    },
+    {
+     "fichier": "1-pied.webp",
+     "vue": "en entier"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le massif",
+   "explication": "Crâne rasé, front ridé, mâchoire lourde, sans barbe.",
+   "auteur": "Tête : Microsoft Rocketbox. Corps et habits : MakeHuman, Rehman Polanski, MRT, JosueBorghi. Modifié",
+   "licence": "MIT pour la tête, CC0 et CC-BY 4.0 pour le reste",
+   "images": [
+    {
+     "fichier": "2-visage.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "2-quart.webp",
+     "vue": "de trois quarts"
+    },
+    {
+     "fichier": "2-profil.webp",
+     "vue": "de profil"
+    },
+    {
+     "fichier": "2-buste.webp",
+     "vue": "le buste"
+    },
+    {
+     "fichier": "2-pied.webp",
+     "vue": "en entier"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le brun au bonnet",
+   "explication": "Bonnet de laine, barbe noire et courte, peau salie par la forge.",
+   "auteur": "Tête : Microsoft Rocketbox. Corps et habits : MakeHuman, Rehman Polanski, MRT, JosueBorghi. Modifié",
+   "licence": "MIT pour la tête, CC0 et CC-BY 4.0 pour le reste",
+   "images": [
+    {
+     "fichier": "3-visage.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "3-quart.webp",
+     "vue": "de trois quarts"
+    },
+    {
+     "fichier": "3-profil.webp",
+     "vue": "de profil"
+    },
+    {
+     "fichier": "3-buste.webp",
+     "vue": "le buste"
+    },
+    {
+     "fichier": "3-pied.webp",
+     "vue": "en entier"
+    }
+   ]
+  }
+ ]
+}

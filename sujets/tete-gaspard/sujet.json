@@ -1,0 +1,45 @@
+{
+ "titre": "Gaspard : deux têtes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La première tête",
+   "explication": "Barbe et moustache brunes, visage dans l'ombre de la capuche.",
+   "auteur": "Red_Ilya (habit), MakeHuman (corps), Donitz (capuche), Rehman Polanski (bottes, barbe), James.Moore (fioles)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : en pied et de près"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La seconde tête",
+   "explication": "Un homme plus âgé, barbe blanche et moustache grise, sous une capuche plus ronde.",
+   "auteur": "Microsoft Rocketbox (tête), Red_Ilya (habit), MakeHuman (corps), Donitz (capuche), Rehman Polanski (bottes, barbe), James.Moore (fioles)",
+   "licence": "MIT (tête), CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : le buste"
+    },
+    {
+     "fichier": "2-visage.webp",
+     "vue": "après : le visage de près"
+    },
+    {
+     "fichier": "2-quart.webp",
+     "vue": "après : de trois quarts"
+    },
+    {
+     "fichier": "2-pied.webp",
+     "vue": "après : en pied"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "titre": "Le Griffon du combat final",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le grand gypaète",
+   "explication": "Tête claire, ailes noires grandes ouvertes.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "l’autre côté"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L’aigle royal",
+   "explication": "Sculpté à la main, plumes brunes d’aigle royal, plus fin et plus nerveux.",
+   "auteur": "aunpyz",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "dans la lumière du jeu"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le lion ailé",
+   "explication": "Le plus massif : corps de lion fauve, crinière de plumes.",
+   "auteur": "siawa",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "dans la lumière du jeu"
+    }
+   ]
+  }
+ ]
+}

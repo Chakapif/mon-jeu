@@ -1,0 +1,41 @@
+{
+ "titre": "Le chevalier massif, deux versions",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Étoffe brun clair, marteau dans le dos",
+   "explication": "Armure presque noire.",
+   "auteur": "DJMaesen",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : de face"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "En rouge, marteau à la main",
+   "explication": "Étoffe rouge sombre, armure plus claire, marteau à la main, poings fermés.",
+   "auteur": "DJMaesen, modifié",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : de face"
+    },
+    {
+     "fichier": "2-quart.webp",
+     "vue": "après : de trois quarts"
+    },
+    {
+     "fichier": "2-jeu.webp",
+     "vue": "après : dans le jeu, de dos"
+    }
+   ]
+  }
+ ]
+}

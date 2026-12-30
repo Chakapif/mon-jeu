@@ -1,0 +1,117 @@
+{
+ "titre": "Les gardiens des îles",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La Tisseuse",
+   "explication": "Araignée géante à gueule de chair, griffes au bout des pattes. Elle bondit.",
+   "auteur": "Rasmus",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "sous une lampe d’atelier"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "elle s’apprête à bondir"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "dans le jeu"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le Fléau",
+   "explication": "Démon ailé à crâne cornu, lame au poing.",
+   "auteur": "DM-913",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "sous une lampe d’atelier"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le Cerf écorché",
+   "explication": "Bête décharnée, la tête faite de mains.",
+   "auteur": "ceeleste",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "sous une lampe d’atelier"
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "La Brute enchaînée",
+   "explication": "Deux têtes, chair à vif, chaînes rouillées.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "4.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "4-vue2.webp",
+     "vue": "sous une lampe d’atelier"
+    }
+   ]
+  },
+  {
+   "numero": 5,
+   "nom": "Le Passeur d'âmes",
+   "explication": "Mort en robe, lanterne et cage à âmes.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "5.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "5-vue2.webp",
+     "vue": "sous une lampe d’atelier"
+    }
+   ]
+  },
+  {
+   "numero": 6,
+   "nom": "L'Ossuaire",
+   "explication": "Golem fait d'os et de crânes.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "6.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "6-vue2.webp",
+     "vue": "sous une lampe d’atelier"
+    }
+   ]
+  }
+ ]
+}

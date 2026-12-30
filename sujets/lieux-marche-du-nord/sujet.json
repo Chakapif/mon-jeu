@@ -1,0 +1,70 @@
+{
+ "titre": "Des lieux pour le grand chemin",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La gorge sous la pluie",
+   "explication": "Un passage étroit entre deux falaises noires, sous l'orage. Bon pour une embuscade.",
+   "auteur": "Fait pour le jeu, roches Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "le lieu entier"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "de plus près"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "un autre bout"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La caverne dans la neige",
+   "explication": "Une lueur de feu au fond d'une grotte, au milieu de la neige. Quelqu'un vit là.",
+   "auteur": "Fait pour le jeu, roches Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "le lieu entier"
+    },
+    {
+     "fichier": "2-1.webp",
+     "vue": "de plus près"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "un autre bout"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La côte aux falaises",
+   "explication": "Des falaises noires, une île sombre et la mer froide : le bord ouest de la nouvelle carte.",
+   "auteur": "Fait pour le jeu, roches Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": "le lieu entier"
+    },
+    {
+     "fichier": "3-1.webp",
+     "vue": "de plus près"
+    },
+    {
+     "fichier": "3-2.webp",
+     "vue": "un autre bout"
+    }
+   ]
+  }
+ ]
+}

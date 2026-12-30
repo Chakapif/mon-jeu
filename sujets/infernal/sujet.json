@@ -1,0 +1,73 @@
+{
+ "titre": "L'infernal",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le colosse de lave, feu vert",
+   "explication": "Le même corps, en lave verte.",
+   "auteur": "Pigcraft (modèle fait avec un outil d'IA) ; allégé, assombri, feu et gestes ajoutés par l'équipe du jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "de trois quarts, avec un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "le visage"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "le dos"
+    },
+    {
+     "fichier": "1-4.webp",
+     "vue": "il lève les poings"
+    },
+    {
+     "fichier": "1-5.webp",
+     "vue": "il frappe le sol"
+    },
+    {
+     "fichier": "1-6.webp",
+     "vue": "en marche"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le colosse de lave, feu orange",
+   "explication": "Le même corps, en lave orange.",
+   "auteur": "Pigcraft (modèle fait avec un outil d'IA) ; allégé, assombri, feu et gestes ajoutés par l'équipe du jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2-1.webp",
+     "vue": "de trois quarts, avec un homme de 1,80 m"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "le visage"
+    },
+    {
+     "fichier": "2-3.webp",
+     "vue": "le dos"
+    },
+    {
+     "fichier": "2-4.webp",
+     "vue": "il lève les poings"
+    },
+    {
+     "fichier": "2-5.webp",
+     "vue": "il frappe le sol"
+    },
+    {
+     "fichier": "2-6.webp",
+     "vue": "en marche"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "titre": "Paysages pour la nouvelle carte",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le grand pic glacé",
+   "explication": "À l’horizon, derrière le haut plateau enneigé ; place proposée, pas encore réservée. C’est la forme du vrai Cervin, vu de son plus beau côté.",
+   "auteur": "Relief et photo de la montagne : © swisstopo. Roches, neige et ciel : Poly Haven et ambientCG (Lennart Demes). Montage par l'équipe du jeu.",
+   "licence": "CC0 ; relief en données ouvertes, mention « © swisstopo » obligatoire",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "essai dans le jeu, de loin"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La caverne au lac",
+   "explication": "Un lac souterrain derrière une cascade ; place proposée sous le haut plateau, pas encore réservée.",
+   "auteur": "Roches : Poly Haven et ambientCG (Lennart Demes). Stalactites, colonnes et montage par l'équipe du jeu.",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "l’entrée de la caverne"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le volcan",
+   "explication": "Au large de la côte noire, à l’ouest de la carte : on le verrait de loin. Sa montagne a la forme d’un vrai volcan.",
+   "auteur": "Relief : Credit: U.S. Geological Survey. Roches et ciel : Poly Haven. Lave : ambientCG (Lennart Demes). Montage par l'équipe du jeu.",
+   "licence": "CC0 ; relief du domaine public",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "Le canyon de lave",
+   "explication": "Sur la route de la côte noire : le chemin longe la coulée, puis on débouche face à la mer et au volcan.",
+   "auteur": "Roches et ciel : Poly Haven. Lave : ambientCG (Lennart Demes). Montage par l'équipe du jeu.",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "4.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "4-vue2.webp",
+     "vue": "au bord de la lave"
+    }
+   ]
+  }
+ ]
+}

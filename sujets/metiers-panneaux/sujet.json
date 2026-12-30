@@ -1,0 +1,28 @@
+{
+ "titre": "Les métiers : dépecer et forger",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Dépecer et forger",
+   "explication": "On récupère des os sur les ennemis, puis on améliore son équipement à la forge du château. Panneaux d'essai, refaits depuis.",
+   "auteur": "Fait pour le jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "1-forge-pres.webp",
+     "vue": "la fenêtre de la forge, de près"
+    },
+    {
+     "fichier": "1-forge.webp",
+     "vue": "la fenêtre de la forge, écran entier"
+    },
+    {
+     "fichier": "1-enclume.webp",
+     "vue": "le coup de marteau"
+    }
+   ]
+  }
+ ]
+}

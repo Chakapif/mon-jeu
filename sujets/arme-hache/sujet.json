@@ -1,0 +1,62 @@
+{
+ "titre": "La hache",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La hache gravée",
+   "explication": "Une lame d’acier usé, avec un oiseau et une frise gravés. Manche de bois craquelé, grosse lanière de cuir.",
+   "auteur": "Artem Goyko",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "le modèle seul"
+    },
+    {
+     "fichier": "1-jeu-pres0.webp",
+     "vue": "dans le jeu, de près, dans sa main"
+    },
+    {
+     "fichier": "1-jeu-face.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "1-jeu-chop2351.webp",
+     "vue": "dans le jeu, en plein coup"
+    },
+    {
+     "fichier": "1-jeu-cote.webp",
+     "vue": "dans le jeu, de côté"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La hache aux entrelacs",
+   "explication": "Des entrelacs taillés dans le manche, des lanières de cuir sombre, une lame claire et tachée.",
+   "auteur": "Nico Liso",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La hache déterrée",
+   "explication": "Une lame ancienne rongée par le vert-de-gris, couverte de petits cercles, sur un manche simple.",
+   "auteur": "Mikhail Antonov",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

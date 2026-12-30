@@ -1,0 +1,40 @@
+{
+ "titre": "Le grand chemin",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le grand chemin",
+   "explication": "Le départ est au sud, en terrain ouvert. Une route de terre monte vers le nord, un sentier étroit longe la côte à l'ouest.",
+   "auteur": "Fait pour le jeu. La reine : Benny Weimer (Poly Haven)",
+   "licence": "CC0 pour la reine et les matières",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "le carrefour, les pierres levées et la reine voilée"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "le nouveau départ, au sud"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "le sentier de l'ouest, vers la tour"
+    },
+    {
+     "fichier": "1-4.webp",
+     "vue": "la première fourche"
+    },
+    {
+     "fichier": "1-5.webp",
+     "vue": "la carte vue du ciel, avec les deux routes"
+    },
+    {
+     "fichier": "1-6.webp",
+     "vue": "la carte d'aujourd'hui, vue du ciel"
+    }
+   ]
+  }
+ ]
+}

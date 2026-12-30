@@ -1,0 +1,53 @@
+{
+ "titre": "Thibault : deux têtes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La première tête",
+   "explication": "Barbe faite de quelques mèches.",
+   "auteur": "MakeHuman (corps), Rehman Polanski (tunique, bottes, barbe), MRT (chausses), Josué Borghi (marteau)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : le buste"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "avant : dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-pied.webp",
+     "vue": "avant : en pied"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La seconde tête",
+   "explication": "Un visage plus vrai et une grosse barbe rousse.",
+   "auteur": "Microsoft Rocketbox (tête), MakeHuman (corps), Rehman Polanski (tunique, bottes, barbe), MRT (chausses), Josué Borghi (marteau)",
+   "licence": "MIT (tête), CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : le buste"
+    },
+    {
+     "fichier": "2-visage.webp",
+     "vue": "après : le visage de près"
+    },
+    {
+     "fichier": "2-quart.webp",
+     "vue": "après : de trois quarts"
+    },
+    {
+     "fichier": "2-pied.webp",
+     "vue": "après : en pied"
+    }
+   ]
+  }
+ ]
+}

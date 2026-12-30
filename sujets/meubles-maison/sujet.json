@@ -1,0 +1,107 @@
+{
+ "titre": "Des meubles pour la maison",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L'armoire gothique",
+   "explication": "Chêne sombre et ferrures noires, sculptée. 2,40 mètres de haut.",
+   "auteur": "Kirill Sannikov (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "trois côtés"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "côté 1"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "côté 2"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "côté 3"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L'étagère usée",
+   "explication": "Du vieux bois, pour ranger livres et potions. 2,10 mètres.",
+   "auteur": "Ulan Cabanilla (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "trois côtés"
+    },
+    {
+     "fichier": "2-1.webp",
+     "vue": "côté 1"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "côté 2"
+    },
+    {
+     "fichier": "2-3.webp",
+     "vue": "côté 3"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La cheminée",
+   "explication": "Pierre et grande hotte, à mettre contre un mur. 3,40 mètres.",
+   "auteur": "Fait pour le jeu, matières Poly Haven",
+   "licence": "CC0 pour les matières",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": "trois côtés"
+    },
+    {
+     "fichier": "3-1.webp",
+     "vue": "côté 1"
+    },
+    {
+     "fichier": "3-2.webp",
+     "vue": "côté 2"
+    },
+    {
+     "fichier": "3-3.webp",
+     "vue": "côté 3"
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "Le lustre en couronne",
+   "explication": "Un cercle de fer noir avec ses bougies, pour le plafond.",
+   "auteur": "The Base Mesh",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "4.webp",
+     "vue": "trois côtés"
+    },
+    {
+     "fichier": "4-1.webp",
+     "vue": "côté 1"
+    },
+    {
+     "fichier": "4-2.webp",
+     "vue": "côté 2"
+    },
+    {
+     "fichier": "4-3.webp",
+     "vue": "côté 3"
+    }
+   ]
+  }
+ ]
+}

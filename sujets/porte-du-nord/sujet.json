@@ -1,0 +1,32 @@
+{
+ "titre": "La porte du Nord",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La grande porte et le défilé",
+   "explication": "Une muraille avec une seule porte. Derrière, un défilé entre les rochers, puis les terres du Nord, sans écran de chargement.",
+   "auteur": "Fait pour le jeu ; herbe, arbres et rochers de Poly Haven",
+   "licence": "CC0 pour Poly Haven",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "la porte, vue de la carte d'essai"
+    },
+    {
+     "fichier": "1-defile.webp",
+     "vue": "le défilé, juste après la porte"
+    },
+    {
+     "fichier": "1-sortie.webp",
+     "vue": "la sortie, on arrive dans le Nord"
+    },
+    {
+     "fichier": "1-loin.webp",
+     "vue": "les montagnes du Nord, vues de loin"
+    }
+   ]
+  }
+ ]
+}

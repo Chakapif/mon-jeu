@@ -1,0 +1,45 @@
+{
+ "titre": "Le train de la carte d'essai",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La lourde de 1922",
+   "explication": "Fer noir usé, rouille, tuyaux et bielles bien visibles. Une machine de 1922, relevée en photo.",
+   "auteur": "laszlog",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "à quai, dans le jeu"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "la machine seule"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "les roues et les bielles"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La machine de forêt",
+   "explication": "Longue et fine, cheminée en entonnoir, lanterne à l'avant. Une vraie machine de bûcherons. Plus proche de l'Ouest américain.",
+   "auteur": "Petra54 ; wagons : laszlog",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

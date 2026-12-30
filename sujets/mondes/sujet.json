@@ -1,0 +1,32 @@
+{
+ "titre": "Les mondes derrière les portails",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le monde de la terre",
+   "explication": "Un désert de dunes, des colonnes brisées, une tempête de sable au loin.",
+   "auteur": "l'équipe du jeu, avec des roches et des matières libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "vers le soleil"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "le héros dans les dunes"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "en combat"
+    }
+   ]
+  }
+ ]
+}

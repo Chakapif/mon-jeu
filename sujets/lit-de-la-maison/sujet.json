@@ -1,0 +1,41 @@
+{
+ "titre": "Le lit de la maison",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Drap blanc",
+   "explication": "Un drap tout blanc, sans pli.",
+   "auteur": "Poly Haven",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : dans la maison"
+    },
+    {
+     "fichier": "1-pres.webp",
+     "vue": "avant : agrandi"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Laine et lin",
+   "explication": "Une couverture de laine brune avec de vrais plis, un rabat gris, un drap de lin usé.",
+   "auteur": "Poly Haven (le lit et les laines), assemblés pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : de près"
+    },
+    {
+     "fichier": "2-loin.webp",
+     "vue": "après : dans la maison"
+    }
+   ]
+  }
+ ]
+}

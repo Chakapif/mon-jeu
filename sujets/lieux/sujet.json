@@ -1,0 +1,141 @@
+{
+ "titre": "Six lieux refaits",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Les îles du ciel",
+   "explication": "Rampe et arches en ruine, pont de corde, chutes d'eau.",
+   "auteur": "l'équipe du jeu, avec des modèles libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "sur la première île"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "les chutes d’eau"
+    },
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "la rampe de pierre"
+    },
+    {
+     "fichier": "1-vue6.webp",
+     "vue": "tout en haut"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le village",
+   "explication": "Chaumières numérisées, forge allumée, palissade, forêt de pins.",
+   "auteur": "l'équipe du jeu, avec des maisons et des ruines numérisées",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "la forge"
+    },
+    {
+     "fichier": "2-vue3.webp",
+     "vue": "vu d’en haut"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Les ruines",
+   "explication": "Une abbaye écroulée, une reine de pierre géante, des rochers.",
+   "auteur": "l'équipe du jeu, avec des maisons et des ruines numérisées",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "l’abbaye, de loin"
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "La cour du château",
+   "explication": "Donjon, tours à hourds, étals, forge et braseros. Nouveau sol : boue, pavés, flaques, paille.",
+   "auteur": "l'équipe du jeu, avec des modèles libres",
+   "licence": "voir CREDITS.md",
+   "images": [
+    {
+     "fichier": "4.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "4-vue2.webp",
+     "vue": "l’entrée, flaques corrigées"
+    },
+    {
+     "fichier": "4-vue3.webp",
+     "vue": "la grande tour de près"
+    },
+    {
+     "fichier": "4-vue4.webp",
+     "vue": "l’arène"
+    },
+    {
+     "fichier": "4-vue5.webp",
+     "vue": "les étals"
+    }
+   ]
+  },
+  {
+   "numero": 5,
+   "nom": "Le col enneigé",
+   "explication": "Roches numérisées, neige posée dessus.",
+   "auteur": "l'équipe du jeu, roches numérisées libres",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "5.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 6,
+   "nom": "Le grand siège",
+   "explication": "Une nuit à tenir le mur contre l'armée des morts.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "6.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "6-vue2.webp",
+     "vue": "le mur, dans le jeu"
+    },
+    {
+     "fichier": "6-vue3.webp",
+     "vue": "l'attente sur le mur"
+    },
+    {
+     "fichier": "6-vue4.webp",
+     "vue": "la porte à tenir"
+    },
+    {
+     "fichier": "6-vue5.webp",
+     "vue": "l’aube, quand la nuit est tenue"
+    }
+   ]
+  }
+ ]
+}

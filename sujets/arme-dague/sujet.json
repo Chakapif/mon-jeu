@@ -1,0 +1,36 @@
+{
+ "titre": "La dague",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 2,
+   "nom": "La dague du chevalier",
+   "explication": "Lame sombre, garde de fer enroulée, poignée de cuir cousu. Le fourreau est sur l’image, pas dans le jeu.",
+   "auteur": "Poly Haven",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "le modèle seul"
+    },
+    {
+     "fichier": "2-jeu-face.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "2-jeu-dos.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "2-jeu-stab2350.webp",
+     "vue": "dans le jeu, il pique"
+    },
+    {
+     "fichier": "2-jeu-diagonal2351.webp",
+     "vue": "dans le jeu, en plein coup"
+    }
+   ]
+  }
+ ]
+}

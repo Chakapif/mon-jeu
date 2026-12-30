@@ -1,0 +1,28 @@
+{
+ "titre": "Les sept feux d'alarme",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La course des sept feux",
+   "explication": "Un seul feu brûle encore. On y prend une torche, et on court rallumer les six autres.",
+   "auteur": "l'équipe du jeu",
+   "licence": "fait pour le jeu",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "les sept feux, vus du ciel"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "un bûcher qui prend"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "le héros et sa torche (la même photo, agrandie)"
+    }
+   ]
+  }
+ ]
+}

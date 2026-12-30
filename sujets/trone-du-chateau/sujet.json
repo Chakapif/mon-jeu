@@ -1,0 +1,32 @@
+{
+ "titre": "Le trône du château",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le trône de bois sculpté",
+   "explication": "Un haut siège de bois sombre, au dossier percé comme un vitrail d'église.",
+   "auteur": "Jake Mobley (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "de côté"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "avec un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de trois quarts"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "le dossier sculpté"
+    }
+   ]
+  }
+ ]
+}

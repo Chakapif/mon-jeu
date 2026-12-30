@@ -1,0 +1,20 @@
+{
+ "titre": "Tremplin des îles",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Les mâts du vent",
+   "explication": "Une couronne de grands mâts : le souffle qui monte dresse leurs toiles, on le voit de loin.",
+   "auteur": "fait pour le jeu, images de Poly Haven",
+   "licence": "CC0 pour les images",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

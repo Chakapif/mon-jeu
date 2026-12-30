@@ -1,0 +1,49 @@
+{
+ "titre": "Des armes rares à gagner",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le marteau de guerre",
+   "explication": "Tête d'acier, longue pointe au sommet, manche de bois et décors de laiton.",
+   "auteur": "Ulan Cabanilla et James Ray Cock (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "de près"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "à côté d'un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "le détail de la tête"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La masse d'armes",
+   "explication": "Une tête à ailettes en acier sombre ciselé, poignée torsadée.",
+   "auteur": "Ulan Cabanilla (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "de près"
+    },
+    {
+     "fichier": "2-1.webp",
+     "vue": "à côté d'un homme de 1,80 m"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "le détail de la tête"
+    }
+   ]
+  }
+ ]
+}

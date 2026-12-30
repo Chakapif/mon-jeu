@@ -1,0 +1,49 @@
+{
+ "titre": "Benkei : le visage de près",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Avant",
+   "explication": "De petits éclats noirs autour du nez, visibles de tout près.",
+   "auteur": "« Benkei » par MouraMatthew, modifié",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : le visage de près"
+    },
+    {
+     "fichier": "1-buste.webp",
+     "vue": "avant : le buste"
+    },
+    {
+     "fichier": "1-pied.webp",
+     "vue": "avant : en entier"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Réparé",
+   "explication": "Le même homme, sans les éclats. Le visage et la capuche sont un peu plus fins.",
+   "auteur": "« Benkei » par MouraMatthew, modifié",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : le visage de près"
+    },
+    {
+     "fichier": "2-buste.webp",
+     "vue": "après : le buste"
+    },
+    {
+     "fichier": "2-pied.webp",
+     "vue": "après : en entier"
+    }
+   ]
+  }
+ ]
+}

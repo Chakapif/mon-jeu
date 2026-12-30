@@ -1,0 +1,36 @@
+{
+ "titre": "Le pont des mille sabres",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le pont des mille sabres (Japon)",
+   "explication": "Ramasse une lame plantée : un seul coup, trois fois plus fort.",
+   "auteur": "l'équipe du jeu ; matières Poly Haven et ambientCG ; guerrier : « Benkei » par MouraMatthew (CC-BY 4.0), modifié",
+   "licence": "CC0, et CC-BY 4.0 pour le guerrier",
+   "images": [
+    {
+     "fichier": "1-bout.webp",
+     "vue": "en arrivant sur le pont"
+    },
+    {
+     "fichier": "1-loin.webp",
+     "vue": "le pont de loin, sur la plaine inondée"
+    },
+    {
+     "fichier": "1-lame.webp",
+     "vue": "les sabres de près ; un guerrier en arrache un"
+    },
+    {
+     "fichier": "1-milieu.webp",
+     "vue": "au milieu du pont, avec un guerrier de 2 m pour l'échelle"
+    },
+    {
+     "fichier": "1.webp",
+     "vue": "la première image"
+    }
+   ]
+  }
+ ]
+}

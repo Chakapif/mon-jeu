@@ -1,0 +1,49 @@
+{
+ "titre": "L’œuf de dragon",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L’œuf à écailles",
+   "explication": "Des écailles de pierre qui se recouvrent. Un demi-mètre de haut.",
+   "auteur": "Fait par l'équipe du jeu (pierre : Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "de près, sous une lampe"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "sa taille, à côté d’un homme de 1,80 m"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L’œuf fendu",
+   "explication": "Une coque de pierre craquelée, des braises au fond des fentes. Un demi-mètre de haut.",
+   "auteur": "Fait par l'équipe du jeu (pierre : Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "de près, sous une lampe"
+    },
+    {
+     "fichier": "2-vue3.webp",
+     "vue": "sa taille, à côté d’un homme de 1,80 m"
+    }
+   ]
+  }
+ ]
+}

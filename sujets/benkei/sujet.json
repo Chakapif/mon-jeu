@@ -1,0 +1,40 @@
+{
+ "titre": "Benkei, le moine aux sept armes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Benkei, le moine aux sept armes (boss)",
+   "explication": "Un duel contre un moine de bronze qui change d'arme sans arrêt.",
+   "auteur": "« Benkei » par MouraMatthew, modifié ; armes et squelette faits par l'équipe du jeu ; gestes Mesh2Motion (CC0)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1-face.webp",
+     "vue": "de face, à côté d'un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-pont.webp",
+     "vue": "dans un vrai lieu, sur le pont, la nuit"
+    },
+    {
+     "fichier": "1-dos.webp",
+     "vue": "de dos, ses sept armes"
+    },
+    {
+     "fichier": "1-arsenal.webp",
+     "vue": "les armes de près"
+    },
+    {
+     "fichier": "1-coup.webp",
+     "vue": "un coup en cours"
+    },
+    {
+     "fichier": "1-taille.webp",
+     "vue": "au repos, pour la taille"
+    }
+   ]
+  }
+ ]
+}

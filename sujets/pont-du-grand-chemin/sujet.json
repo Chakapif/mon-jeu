@@ -1,0 +1,57 @@
+{
+ "titre": "Le pont du grand chemin",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le pont entier",
+   "explication": "Une grande arche de pierre grise, avec ses murets intacts.",
+   "auteur": "Fait pour le jeu, matières Poly Haven",
+   "licence": "CC0 pour les matières",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "trois côtés"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de l'autre côté"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "de trois quarts"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le pont en ruine",
+   "explication": "Le même, abandonné : murets écroulés et mousse sur les pavés.",
+   "auteur": "Fait pour le jeu, matières Poly Haven",
+   "licence": "CC0 pour les matières",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "trois côtés"
+    },
+    {
+     "fichier": "2-1.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "de l'autre côté"
+    },
+    {
+     "fichier": "2-3.webp",
+     "vue": "de trois quarts"
+    }
+   ]
+  }
+ ]
+}

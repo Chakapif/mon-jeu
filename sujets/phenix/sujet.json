@@ -1,0 +1,66 @@
+{
+ "titre": "Phénix",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L’aigle brûlé",
+   "explication": "Plumes brûlées, braises dans le poitrail et au bout des ailes.",
+   "auteur": "iRahulRajput",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "ailes levées"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le faucon",
+   "explication": "Ailes larges et plates, plumes effilées qui rougeoient au bout.",
+   "auteur": "restore50",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "l’autre côté"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "La buse",
+   "explication": "Un vrai oiseau numérisé dans un musée, ailes ouvertes sur sa branche.",
+   "auteur": "Virtual Museums of Małopolska",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-vue2.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "3-vue3.webp",
+     "vue": "de dos"
+    },
+    {
+     "fichier": "3-vue4.webp",
+     "vue": "l’autre côté"
+    }
+   ]
+  }
+ ]
+}

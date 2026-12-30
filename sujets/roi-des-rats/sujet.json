@@ -1,0 +1,28 @@
+{
+ "titre": "Le roi des rats",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le roi des rats",
+   "explication": "Un vrai rat d'égout, mais long comme une charrette.",
+   "auteur": "Sean Buckley (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "de trois quarts, avec un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de côté"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "titre": "Le tumulus du roi mort",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le roi qui suit sa couronne",
+   "explication": "Une butte creuse, une salle de pierre, et un roi mort assis avec sa couronne sur les genoux. Quand on la lui prend, il se lève.",
+   "auteur": "Le lieu : fait pour le jeu. Le roi : os de BodyParts3D, armure et armes d'auteurs cités dans CREDITS.md",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "dans la salle, le roi assis"
+    },
+    {
+     "fichier": "1-roi.webp",
+     "vue": "le roi de plus près"
+    },
+    {
+     "fichier": "1-dehors.webp",
+     "vue": "la butte, vue du dehors"
+    }
+   ]
+  }
+ ]
+}

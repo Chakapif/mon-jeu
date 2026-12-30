@@ -1,0 +1,49 @@
+{
+ "titre": "La statue du grand chemin",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La reine voilée",
+   "explication": "Une reine de pierre moussue, voilée et enchaînée, avec un livre et une épée.",
+   "auteur": "Benny Weimer (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "de face, avec un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "de trois quarts"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "le visage"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le lion noir",
+   "explication": "Une énorme tête de lion en métal noir, sur son socle.",
+   "auteur": "Tina (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "de trois quarts, avec un homme de 1,80 m"
+    },
+    {
+     "fichier": "2-1.webp",
+     "vue": "de face"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "le visage"
+    }
+   ]
+  }
+ ]
+}

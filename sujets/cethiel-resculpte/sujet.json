@@ -1,0 +1,65 @@
+{
+ "titre": "Cethiel, avant et après sculpture",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le Cethiel d'aujourd'hui",
+   "explication": "Celui qui est dans le jeu, avec ses deux petits bouts d'ailes.",
+   "auteur": "Drummyfish, d'après Cethiel",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : de profil"
+    },
+    {
+     "fichier": "1-pres.webp",
+     "vue": "avant : la tête, de près"
+    },
+    {
+     "fichier": "1-feu.webp",
+     "vue": "avant : la gueule ouverte"
+    },
+    {
+     "fichier": "1-loin.webp",
+     "vue": "avant : de loin"
+    },
+    {
+     "fichier": "1-patte.webp",
+     "vue": "avant : le coup de patte"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le même, resculpté",
+   "explication": "La même allure, avec de vraies écailles, des plaques, une vraie gueule, et plus d'ailes du tout.",
+   "auteur": "Sculpture maison, d'après Drummyfish et Cethiel",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : de profil"
+    },
+    {
+     "fichier": "2-pres.webp",
+     "vue": "après : la tête, de près"
+    },
+    {
+     "fichier": "2-feu.webp",
+     "vue": "après : la gueule ouverte"
+    },
+    {
+     "fichier": "2-loin.webp",
+     "vue": "après : de loin"
+    },
+    {
+     "fichier": "2-patte.webp",
+     "vue": "après : le coup de patte"
+    }
+   ]
+  }
+ ]
+}

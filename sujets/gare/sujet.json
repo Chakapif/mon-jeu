@@ -1,0 +1,40 @@
+{
+ "titre": "La gare de la carte d'essai",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Vieille pierre et bois gris",
+   "explication": "Le quai a la pierre du nouveau château. Un abri avec son banc, trois lanternes de fer, des caisses et des tonneaux.",
+   "auteur": "l'équipe du jeu ; pierre, bois, caisses, tonneaux et lanternes : Poly Haven ; train : laszlog",
+   "licence": "gare : CC0 et celle du jeu ; train : CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "dans le jeu"
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "sur le quai, dans le jeu"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "le train à quai, dans le jeu"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "l’abri de près, image calculée"
+    },
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "le quai entier, image calculée"
+    },
+    {
+     "fichier": "1-vue6.webp",
+     "vue": "les caisses, image calculée"
+    }
+   ]
+  }
+ ]
+}

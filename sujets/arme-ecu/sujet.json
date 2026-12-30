@@ -1,0 +1,49 @@
+{
+ "titre": "L'écu",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L’écu du croisé fatigué",
+   "explication": "Un long écu de bois peint, rouge et blanc, dont la peinture s’en va par plaques. Bord de fer rouillé.",
+   "auteur": "Poly Haven",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "le modèle seul"
+    },
+    {
+     "fichier": "1-jeu-dos.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "1-jeu-cote2.webp",
+     "vue": "dans le jeu, de l'autre côté"
+    },
+    {
+     "fichier": "1-jeu-parade215.webp",
+     "vue": "dans le jeu, sur ses gardes"
+    },
+    {
+     "fichier": "1-jeu-parade150.webp",
+     "vue": "dans le jeu, il pare"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L’écu brisé",
+   "explication": "Des planches brûlées et fendues, un coin arraché, un cerclage de fer tordu.",
+   "auteur": "DasanAlonso",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

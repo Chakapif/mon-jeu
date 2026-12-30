@@ -1,0 +1,33 @@
+{
+ "titre": "Le bâton de mage",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La racine tordue",
+   "explication": "Une vraie branche noueuse, sombre et fendue. Poignée de cuir usé, pointe de fer.",
+   "auteur": "Poly Haven, monté pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La branche fourchue",
+   "explication": "Une longue branche tordue qui s’ouvre en fourche. Cuir taché, ficelle, bague et pointe de fer.",
+   "auteur": "Poly Haven, monté pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

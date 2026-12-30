@@ -1,0 +1,49 @@
+{
+ "titre": "L'herbe au loin",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L'herbe d'aujourd'hui",
+   "explication": "Aussi serrée au loin que de près.",
+   "auteur": "Poly Haven (herbe et arbres), assemblés pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "avant : la plaine"
+    },
+    {
+     "fichier": "1-loin.webp",
+     "vue": "avant : l'herbe du fond, agrandie"
+    },
+    {
+     "fichier": "1-foret.webp",
+     "vue": "avant : la forêt"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Plus légère au loin",
+   "explication": "De près, rien ne change. Au fond, elle est un peu moins serrée et se fond dans le sol.",
+   "auteur": "Poly Haven (herbe et arbres), assemblés pour le jeu",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "après : la plaine"
+    },
+    {
+     "fichier": "2-loin.webp",
+     "vue": "après : l'herbe du fond, agrandie"
+    },
+    {
+     "fichier": "2-foret.webp",
+     "vue": "après : la forêt"
+    }
+   ]
+  }
+ ]
+}

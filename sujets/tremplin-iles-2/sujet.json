@@ -1,0 +1,78 @@
+{
+ "titre": "Trois tremplins pour les îles",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le geyser",
+   "explication": "Un trou entre de gros rochers. La vapeur monte et souffle le héros en l'air.",
+   "auteur": "Poly Haven (rochers)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1-loin.webp",
+     "vue": "de loin, à côté du héros"
+    },
+    {
+     "fichier": "1-dans.webp",
+     "vue": "le héros est dedans"
+    },
+    {
+     "fichier": "1-lance.webp",
+     "vue": "il est lancé en l'air"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La catapulte",
+   "explication": "Le héros monte dans la cuillère, le bras se relève d'un coup.",
+   "auteur": "Daniel Patyk",
+   "licence": "CC-BY-NC 4.0",
+   "images": [
+    {
+     "fichier": "2-loin.webp",
+     "vue": "de loin, à côté du héros"
+    },
+    {
+     "fichier": "2-dans.webp",
+     "vue": "le héros est dedans"
+    },
+    {
+     "fichier": "2-lance.webp",
+     "vue": "il est lancé en l'air"
+    },
+    {
+     "fichier": "2-pres.webp",
+     "vue": "le modèle seul, de près"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le trébuchet",
+   "explication": "Le héros monte dans le sac de cuir, la longue perche le jette vers le ciel.",
+   "auteur": "Imagine",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3-loin.webp",
+     "vue": "de loin, à côté du héros"
+    },
+    {
+     "fichier": "3-dans.webp",
+     "vue": "le héros est dedans"
+    },
+    {
+     "fichier": "3-lance.webp",
+     "vue": "il est lancé en l'air"
+    },
+    {
+     "fichier": "3-pres.webp",
+     "vue": "le modèle seul, de près"
+    }
+   ]
+  }
+ ]
+}

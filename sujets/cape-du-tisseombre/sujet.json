@@ -1,0 +1,106 @@
+{
+ "titre": "La cape du Tisseombre",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Lanières",
+   "explication": "De larges bandes de laine grise, coupées haut, qui claquent au vent.",
+   "auteur": "Galaxy Abundant (la cape), déchirée par l'équipe du jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1-course.webp",
+     "vue": "de dos, en pleine course"
+    },
+    {
+     "fichier": "1-dos.webp",
+     "vue": "dos"
+    },
+    {
+     "fichier": "1-cote.webp",
+     "vue": "côté"
+    },
+    {
+     "fichier": "1-face.webp",
+     "vue": "face"
+    },
+    {
+     "fichier": "0-course.webp",
+     "vue": "la cape d'aujourd'hui, en course"
+    },
+    {
+     "fichier": "0-dos.webp",
+     "vue": "la cape d'aujourd'hui, de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Rongée",
+   "explication": "Une cape encore large, qui tire vers le violet, mais trouée partout, comme mangée.",
+   "auteur": "Galaxy Abundant (la cape), déchirée par l'équipe du jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2-course.webp",
+     "vue": "de dos, en pleine course"
+    },
+    {
+     "fichier": "2-dos.webp",
+     "vue": "dos"
+    },
+    {
+     "fichier": "2-cote.webp",
+     "vue": "côté"
+    },
+    {
+     "fichier": "2-face.webp",
+     "vue": "face"
+    },
+    {
+     "fichier": "0-course.webp",
+     "vue": "la cape d'aujourd'hui, en course"
+    },
+    {
+     "fichier": "0-dos.webp",
+     "vue": "la cape d'aujourd'hui, de dos"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Linceul",
+   "explication": "D'un violet très sombre, tout en filaments fins : la plus abîmée des trois.",
+   "auteur": "Galaxy Abundant (la cape), déchirée par l'équipe du jeu",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3-course.webp",
+     "vue": "de dos, en pleine course"
+    },
+    {
+     "fichier": "3-dos.webp",
+     "vue": "dos"
+    },
+    {
+     "fichier": "3-cote.webp",
+     "vue": "côté"
+    },
+    {
+     "fichier": "3-face.webp",
+     "vue": "face"
+    },
+    {
+     "fichier": "0-course.webp",
+     "vue": "la cape d'aujourd'hui, en course"
+    },
+    {
+     "fichier": "0-dos.webp",
+     "vue": "la cape d'aujourd'hui, de dos"
+    }
+   ]
+  }
+ ]
+}

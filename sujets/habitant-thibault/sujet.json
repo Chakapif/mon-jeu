@@ -1,0 +1,49 @@
+{
+ "titre": "Thibault, le marchand d’armures",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le forgeron à la fourrure",
+   "explication": "Peau de mouton, long tablier brûlé, marteau, tenaille.",
+   "auteur": "MakeHuman (corps), Rehman Polanski (tunique, bottes, barbe), MRT (chausses), JosueBorghi (marteau)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "en pied et de près"
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans la lumière du jeu, à côté d’un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "dans la lumière du jeu, de près"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "le buste"
+    },
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le casque à vendre",
+   "explication": "Grosse toile, épaules de cuir, tablier brûlé. Il examine un casque qu’il vend.",
+   "auteur": "Red_Ilya (habit), MakeHuman (corps), Rehman Polanski (bottes, barbe), MRT (chausses), Chuwakcz (casque)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

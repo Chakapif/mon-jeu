@@ -1,0 +1,70 @@
+{
+ "titre": "La finesse de l'image",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L'image d'aujourd'hui",
+   "explication": "La plus nette, et la plus lourde.",
+   "auteur": "Réglage du jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "l'écran entier"
+    },
+    {
+     "fichier": "1-heros.webp",
+     "vue": "agrandi au milieu"
+    },
+    {
+     "fichier": "1-fond.webp",
+     "vue": "agrandi au fond"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Moyenne",
+   "explication": "Un peu plus douce, plus rapide.",
+   "auteur": "Réglage du jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "l'écran entier"
+    },
+    {
+     "fichier": "2-heros.webp",
+     "vue": "agrandi au milieu"
+    },
+    {
+     "fichier": "2-fond.webp",
+     "vue": "agrandi au fond"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Légère",
+   "explication": "La plus douce, la plus rapide.",
+   "auteur": "Réglage du jeu",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": "l'écran entier"
+    },
+    {
+     "fichier": "3-heros.webp",
+     "vue": "agrandi au milieu"
+    },
+    {
+     "fichier": "3-fond.webp",
+     "vue": "agrandi au fond"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "titre": "Les gestes du héros",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "De vrais mouvements humains",
+   "explication": "En gris l'ancien geste, en orange le nouveau, au même instant. Vitesse, durée et dégâts ne changent pas.",
+   "auteur": "Mesh2Motion ; ACCAD, Ohio State University (course en reculant)",
+   "licence": "CC0 ; CC-BY 3.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

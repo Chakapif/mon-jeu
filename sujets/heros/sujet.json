@@ -1,0 +1,74 @@
+{
+ "titre": "Le héros",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L'homme à la capuche",
+   "explication": "Capuche et cape de laine usées, cuir, sacoches, barbe de quelques jours.",
+   "auteur": "Galaxy Abundant (retouché pour le jeu)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "en courant"
+    },
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "en vol"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le guerrier du Nord",
+   "explication": "Cuir épais cousu, épaulière, brassards à boucles, crâne rasé à crête.",
+   "auteur": "CGenesis",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-vue2.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "2-vue3.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "2-vue4.webp",
+     "vue": "en courant"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le mercenaire",
+   "explication": "Casque de fer, tenue matelassée, épaules de cuir clouté, cape et capuche baissée.",
+   "auteur": "Dubar83_mechnext.eu (cape ajoutée pour le jeu)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

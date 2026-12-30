@@ -1,0 +1,86 @@
+{
+ "titre": "Le coffre de butin",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Coffre à ferrures",
+   "explication": "Bois clair et ferrures travaillées. Il se voit de loin, même la nuit.",
+   "auteur": "Rico Cilliers (Poly Haven)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans le jeu, en haut d’une tour"
+    },
+    {
+     "fichier": "1-jeu.webp",
+     "vue": "dans le jeu, fermé, même lumière pour les trois"
+    },
+    {
+     "fichier": "1-dos.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "1-ouvert.webp",
+     "vue": "dans le jeu, couvercle ouvert pour la photo"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Chêne et fer",
+   "explication": "Vieux chêne brun et fer forgé, grosse serrure. Le plus sobre.",
+   "auteur": "fait pour le jeu, matières de Poly Haven",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-jeu.webp",
+     "vue": "dans le jeu, fermé, même lumière pour les trois"
+    },
+    {
+     "fichier": "2-dos.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "2-ouvert.webp",
+     "vue": "dans le jeu, couvercle ouvert pour la photo"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Fer rouillé",
+   "explication": "Bas et large, bandes de fer rouillé. Il a l’air oublié là depuis longtemps.",
+   "auteur": "fait pour le jeu, matières de Poly Haven",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "3-jeu.webp",
+     "vue": "dans le jeu, fermé, même lumière pour les trois"
+    },
+    {
+     "fichier": "3-dos.webp",
+     "vue": "dans le jeu, de dos"
+    },
+    {
+     "fichier": "3-ouvert.webp",
+     "vue": "dans le jeu, couvercle ouvert pour la photo"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "titre": "Les chevaliers",
+ "question": "Lequel garder ?",
+ "multiple": true,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le chevalier massif",
+   "explication": "Un ennemi en armure lourde. Son étoffe était noire, elle a été éclaircie.",
+   "auteur": "DJMaesen",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans la lumière du jeu, à côté d’un homme de 1,80 m"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le cavalier en armure",
+   "explication": "Vraie armure de musée, 3,70 m avec la lance (coupée par l'image). Statue seulement : homme et cheval d'un seul bloc, ils ne bougent pas.",
+   "auteur": "Cleveland Museum of Art",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

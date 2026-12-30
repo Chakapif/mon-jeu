@@ -1,0 +1,65 @@
+{
+ "titre": "Le visage du héros, avant et après retouche",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Avant retouche",
+   "explication": "Une plaque claire coupe la barbe et le front, avec des points noirs autour de la bouche.",
+   "auteur": "Galaxy Abundant (retouché pour le jeu)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1-jeu-face.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "1-1.webp",
+     "vue": "de face, dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-jeu-trois-quarts.webp",
+     "vue": "dans le jeu, de côté"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de côté, dans la lumière du jeu"
+    },
+    {
+     "fichier": "1-5.webp",
+     "vue": "sans aucune lumière"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Après retouche",
+   "explication": "La peau est unie, la moustache et la barbe sont revenues. Mêmes traits, même âge.",
+   "auteur": "Galaxy Abundant (retouché pour le jeu)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2-jeu-face.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "2-1.webp",
+     "vue": "de face, dans la lumière du jeu"
+    },
+    {
+     "fichier": "2-jeu-trois-quarts.webp",
+     "vue": "dans le jeu, de côté"
+    },
+    {
+     "fichier": "2-2.webp",
+     "vue": "de côté, dans la lumière du jeu"
+    },
+    {
+     "fichier": "2-5.webp",
+     "vue": "sans aucune lumière"
+    }
+   ]
+  }
+ ]
+}

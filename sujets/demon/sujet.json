@@ -1,0 +1,46 @@
+{
+ "titre": "Le démon du cratère",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 2,
+   "nom": "Le démon de racines",
+   "explication": "Corps d’os et de racines, yeux rouges, grandes griffes.",
+   "auteur": "Pigcraft",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le guerrier d’épines",
+   "explication": "Chair et os hérissés d’épines, une hache dans chaque main. Pas de braise : elle serait à ajouter.",
+   "auteur": "Pedro B. Goulart (Pebegou)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "Le damné",
+   "explication": "Crâne à cornes, braise au fond des fissures, armure de fer usée, fourrure. Assemblé à partir de deux modèles.",
+   "auteur": "DJMaesen (corps), Cyril43 (crâne)",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "4.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

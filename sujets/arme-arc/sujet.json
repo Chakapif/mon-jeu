@@ -1,0 +1,49 @@
+{
+ "titre": "L'arc",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "L’arc du chasseur",
+   "explication": "Une branche claire, des morceaux de fourrure, de la ficelle serrée à la poignée.",
+   "auteur": "Incg5764",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "L’arc à double courbe",
+   "explication": "Un bois sombre et fin, une poignée de cuir rouge foncé, une corde nouée aux deux bouts.",
+   "auteur": "Red_Ilya",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "le modèle seul"
+    },
+    {
+     "fichier": "2-jeu-pres0.webp",
+     "vue": "dans le jeu, de près, dans sa main"
+    },
+    {
+     "fichier": "2-jeu-face.webp",
+     "vue": "dans le jeu, de face"
+    },
+    {
+     "fichier": "2-jeu-release2352.webp",
+     "vue": "dans le jeu, il tire, de côté"
+    },
+    {
+     "fichier": "2-jeu-release1402.webp",
+     "vue": "dans le jeu, il tire, de face"
+    }
+   ]
+  }
+ ]
+}

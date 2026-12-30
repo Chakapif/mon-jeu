@@ -1,0 +1,49 @@
+{
+ "titre": "Roland, le maître d’armes",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Les mains sur l’épée",
+   "explication": "Visage balafré, grande cape, fourrure, cotte de mailles, les deux mains sur son épée.",
+   "auteur": "MakeHuman (corps), Rehman Polanski (tunique, bottes, barbe), MRT (chausses), iedalton (épée)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "en pied et de près"
+    },
+    {
+     "fichier": "1-vue2.webp",
+     "vue": "dans la lumière du jeu, à côté d’un homme de 1,80 m"
+    },
+    {
+     "fichier": "1-vue3.webp",
+     "vue": "dans la lumière du jeu, de près"
+    },
+    {
+     "fichier": "1-vue4.webp",
+     "vue": "avec son épée"
+    },
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "de dos"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le bâton d’entraînement",
+   "explication": "Sans cape : mailles, épaules de cuir, surcot rouge sombre, épée dans le dos.",
+   "auteur": "MakeHuman (corps), Rehman Polanski (tunique, bottes, barbe), MRT (chausses), iedalton (épée)",
+   "licence": "CC0 et CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

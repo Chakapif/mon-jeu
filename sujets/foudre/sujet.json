@@ -1,0 +1,66 @@
+{
+ "titre": "L’élémentaire de foudre",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Le titan à six bras",
+   "explication": "Statue antique fendue par la foudre, six bras.",
+   "auteur": "Kaan Tezcan",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": ""
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le chevalier sans tête",
+   "explication": "Armure de pierre vide, la foudre sort du col.",
+   "auteur": "MZAK3D",
+   "licence": "CC-BY 4.0",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": ""
+    },
+    {
+     "fichier": "2-face.webp",
+     "vue": "de face, sous l’orage"
+    },
+    {
+     "fichier": "2-attaque.webp",
+     "vue": "attaque (essai de pose)"
+    },
+    {
+     "fichier": "2-tete.webp",
+     "vue": "de près"
+    },
+    {
+     "fichier": "2-profil.webp",
+     "vue": "profil"
+    },
+    {
+     "fichier": "2-dos.webp",
+     "vue": "dos"
+    }
+   ]
+  },
+  {
+   "numero": 3,
+   "nom": "Le dieu de pierre brisé",
+   "explication": "Moulage d'une statue grecque, scanné par un musée. La foudre tient ses morceaux ensemble.",
+   "auteur": "SMK, musée national du Danemark",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "3.webp",
+     "vue": ""
+    }
+   ]
+  }
+ ]
+}

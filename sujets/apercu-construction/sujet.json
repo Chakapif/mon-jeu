@@ -1,0 +1,41 @@
+{
+ "titre": "Construire : le mur avant de le poser",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "Tout vert ou tout rouge",
+   "explication": "Celui d'aujourd'hui. Très visible, mais on ne voit pas le mur.",
+   "auteur": "Fait pour le jeu, à partir des murs de la maison",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "1.webp",
+     "vue": "la pose est possible"
+    },
+    {
+     "fichier": "1-refuse.webp",
+     "vue": "la pose est refusée"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "Le vrai mur, teinté",
+   "explication": "On voit les rondins et la pierre à poser, un peu verts ou un peu rouges.",
+   "auteur": "Fait pour le jeu, à partir des murs de la maison",
+   "licence": "celle du jeu",
+   "images": [
+    {
+     "fichier": "2.webp",
+     "vue": "la pose est possible"
+    },
+    {
+     "fichier": "2-refuse.webp",
+     "vue": "la pose est refusée"
+    }
+   ]
+  }
+ ]
+}

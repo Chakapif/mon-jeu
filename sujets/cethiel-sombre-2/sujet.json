@@ -1,0 +1,73 @@
+{
+ "titre": "Cethiel, deux couleurs",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La Cethiel d'aujourd'hui",
+   "explication": "Peau violette, ventre clair, pointes bleues.",
+   "auteur": "Sculpture maison, d'après Drummyfish et Cethiel",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1-1.webp",
+     "vue": "de profil, dans le jeu"
+    },
+    {
+     "fichier": "1-2.webp",
+     "vue": "de face, dans le jeu"
+    },
+    {
+     "fichier": "1-3.webp",
+     "vue": "la tête"
+    },
+    {
+     "fichier": "1-9.webp",
+     "vue": "à côté de Vorndrak"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La Cethiel sombre",
+   "explication": "Gris ardoise, dans les tons de Vorndrak, yeux de braise, encore plus d'écailles et de pointes.",
+   "auteur": "Sculpture maison, d'après Drummyfish et Cethiel",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2-j1.webp",
+     "vue": "de profil, dans le jeu"
+    },
+    {
+     "fichier": "trois.webp",
+     "vue": "celle d'aujourd'hui, la sombre et Vorndrak, côte à côte"
+    },
+    {
+     "fichier": "2-j2.webp",
+     "vue": "de face, dans le jeu"
+    },
+    {
+     "fichier": "2-j3.webp",
+     "vue": "la tête, dans le jeu"
+    },
+    {
+     "fichier": "2-j4.webp",
+     "vue": "elle rugit, dans le jeu"
+    },
+    {
+     "fichier": "2-j5.webp",
+     "vue": "au bord du lac, dans le jeu"
+    },
+    {
+     "fichier": "2-j6.webp",
+     "vue": "les écailles, de près"
+    },
+    {
+     "fichier": "2-6.webp",
+     "vue": "abattue, image faite hors du jeu"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "titre": "La maison à construire",
+ "question": "Lequel garder ?",
+ "multiple": false,
+ "candidats": [
+  {
+   "numero": 1,
+   "nom": "La chaumière",
+   "explication": "Torchis et poutres usées, pied de pierres sèches, toit de chaume épais.",
+   "auteur": "Fabriquée par l'équipe du jeu, photos de Poly Haven (Rob Tuytel et autres)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "1-vue5.webp",
+     "vue": "dedans, à la lanterne"
+    }
+   ]
+  },
+  {
+   "numero": 2,
+   "nom": "La ferme de rondins",
+   "explication": "Troncs empilés sur un pied de pierre, toit de bardeaux moussus. Plus nordique.",
+   "auteur": "Fabriquée par l'équipe du jeu, photos de Poly Haven (Rob Tuytel et autres)",
+   "licence": "CC0",
+   "images": [
+    {
+     "fichier": "2-vue5.webp",
+     "vue": "dedans, à la lanterne"
+    }
+   ]
+  }
+ ]
+}
