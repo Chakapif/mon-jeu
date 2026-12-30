@@ -21,6 +21,8 @@ signal frappe_le_sol(ou: Vector3)
 
 enum Gardien { ETEINT, EVEIL, MARCHE, LEVE, SOUFFLE, FENDU, LANCE, TOMBE }
 
+const ROCHE := preload("res://scripts/lieux/orages/roche_mouillee.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
@@ -73,10 +75,13 @@ func _clips_en_plus() -> Array:
 func _eteindre_la_roche() -> void:
 	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
 		for i in maille.mesh.get_surface_count():
-			var roche := maille.get_active_material(i).duplicate() as BaseMaterial3D
-			roche.emission_enabled = false
-			roche.albedo_color = Color(1.25, 1.32, 1.42)
-			roche.roughness = 0.7
+			var lave := maille.get_active_material(i) as BaseMaterial3D
+			var roche := ShaderMaterial.new()
+			roche.shader = ROCHE
+			roche.set_shader_parameter("couleur", lave.albedo_texture)
+			roche.set_shader_parameter("relief", lave.normal_texture)
+			roche.set_shader_parameter("relief_force", lave.normal_scale)
+			roche.set_shader_parameter("bruit", BRUIT)
 			maille.set_surface_override_material(i, roche)
 
 
