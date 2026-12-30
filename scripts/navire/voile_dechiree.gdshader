@@ -4,7 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 // suivent la voile (son repère), pas le monde : ils avancent avec le navire.
 
 uniform sampler2D toile : source_color, filter_linear_mipmap;
-uniform vec3 crasse : source_color = vec3(0.10, 0.10, 0.095);
+uniform vec3 crasse : source_color = vec3(0.42, 0.41, 0.38);
 uniform float trous = 0.43;
 varying vec3 ici;
 
