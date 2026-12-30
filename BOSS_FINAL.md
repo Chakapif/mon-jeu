@@ -26,6 +26,7 @@ C'est le combat le plus long et le plus technique du jeu.
 Un **portail noir** attend au sommet de l'île volante la plus haute, à côté du tremplin. On le voit de partout. Là-haut, il y a donc deux sorties côte à côte : le tremplin pour repartir, le portail pour affronter le Sorcier.
 
 - **On entre à tout niveau**, et rien ne prévient : on assume. (Choix provisoire : `portail.niveau_min`, dans `boss_final/ossature.json`.)
+- **Le combat est toujours de niveau 60** : la vie du Sorcier et des esprits ne baisse pas pour un héros plus faible. Une erreur coûte la même part de sa vie à tout le monde. Un essai (`/phase`) s'adapte encore au niveau du héros. (Choix provisoire : `reference.niveau`, dans `boss_final/commun.json`.)
 - **Quitter le jeu en plein combat compte comme une mort.** Une coupure de courant ou un plantage, non. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
@@ -84,7 +85,7 @@ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété re
 - **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout. Étourdi, le héros a des étoiles qui tournent autour de la tête, sans texte ni compte à rebours. Ni minicarte ni grande carte : elles reviennent à la sortie.
 
 ### L'examen des 80 %
-L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, toujours à son niveau.
+L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, de niveau 60 (dans un essai : au niveau du héros).
 
 - Réussi : le combat avance.
 - Raté : la phase recommence. **Les dégâts déjà faits restent acquis**, on perd seulement du temps.
@@ -352,6 +353,7 @@ Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes
 
 **Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
 - **Aucun niveau gagné**, quel que soit celui du héros.
+- **Elle est toujours de niveau 60**, et un héros plus bas peut la porter. (Choix provisoire : `recompense.niveau`, dans `boss_final/ossature.json`.)
 - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
 
 ---

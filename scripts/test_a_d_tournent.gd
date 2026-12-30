@@ -103,9 +103,11 @@ func _en_vol_de_combat() -> void:
 
 func _a_la_longue_vue() -> void:
 	await _debout()
-	if _donnees.personnage.equipement.obtenir("arme") != "longue_vue":
-		_scene.get_node("Hud").objet_utilise.emit("longue_vue")
-		await _images(5)
+	if _donnees.longue_vue_portee() == "":
+		_donnees.equiper("longue_vue", "longue_vue")
+	_donnees.tenir_la_longue_vue(true)
+	_verifier(_donnees.longue_vue_en_main, "la longue-vue est en main")
+	await _images(5)
 	_joueur.get_node("VolMJ").allumer()
 	await _images(5)
 
@@ -153,8 +155,7 @@ func _tester_partout() -> void:
 				var pas := (_joueur.global_position - ici).dot(gauche) * float(touche[2])
 				_verifier(pas > 1.5 and absf(tourne[0]) < 0.01, "%s, %s : pas de côté de %.1f m, sans tourner" % [avec, touche[1], pas])
 	_tout_lacher()
-	if _donnees.personnage.equipement.obtenir("arme") == "longue_vue":
-		_scene.get_node("Hud").objet_utilise.emit("longue_vue")
+	_donnees.tenir_la_longue_vue(false)
 	await _images(10)
 	await _jusqu_a(func() -> bool: return not _joueur.get_node("VolMJ").actif(), 5.0)
 
