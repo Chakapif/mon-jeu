@@ -221,6 +221,16 @@ func _viser_a_la_souris(point: Vector3) -> void:
 	root.push_input(e)
 
 
+# Il lève vraiment son arme, cercle compris ; il frapperait dans [param reste] secondes.
+func _lever_son_arme(ennemi: Node3D, reste: float) -> Node:
+	var coup: Node = ennemi.get_node("CoupAnnonce")
+	coup.annuler()
+	ennemi._trouver_le_joueur()
+	coup._annoncer()
+	coup.annonce = reste
+	return coup
+
+
 # Rien que des événements de la souris et du clavier, du regard jusqu'aux points de vie.
 func _tester_un_vrai_combat() -> void:
 	print("-- Vrais clics --")
@@ -246,11 +256,10 @@ func _tester_un_vrai_combat() -> void:
 	ennemi.queue_free()
 	await _physique(2)
 	var chevalier := await _poser_un_ennemi("squelette_chevalier")
-	var coup: Node = chevalier.get_node("CoupAnnonce")
 	chevalier.set_physics_process(false)
 	_viser_a_la_souris(chevalier.global_position + Vector3.UP * 1.0)
 	await _images(20)
-	coup.annonce = 0.3
+	var coup := _lever_son_arme(chevalier, 0.3)
 	_clic(MOUSE_BUTTON_LEFT, true)
 	await _physique(3)
 	_clic(MOUSE_BUTTON_LEFT, false)
@@ -333,18 +342,28 @@ func _tester_l_or() -> void:
 	ennemi.set_physics_process(false)
 	for essai: Array in [[0.8, true, false, "trop tôt"], [0.3, false, false, "dans une rafale"], [0.3, true, true, "au bon moment"]]:
 		ennemi.fragilite = 1.0
-		coup.annonce = essai[0]
-		coup.add_to_group("coups_annonces")
+		_lever_son_arme(ennemi, essai[0])
 		_viser(ennemi.global_position + Vector3.UP * 0.9)
 		_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, essai[1])
 		_verifier((coup.annonce == 0.0) == essai[2], "%s : le coup %s" % [essai[3], "éclate" if essai[2] else "continue"])
 	_verifier(ennemi.fragilite == coup.fiche.get("ouvert_x", 1.0), "il reste ouvert, comme après une parade")
+	_verifier(not coup.is_in_group("coups_annonces") and not coup.detourner(1.0), "une seule fois : il ne lève plus son arme")
 	coup.fiche = coup.fiche.merged({"parable": false}, true)
-	coup._repos = 0.0
-	coup.annonce = 0.3
+	_lever_son_arme(ennemi, 0.3)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
 	_verifier(coup.annonce > 0.0, "un coup rouge ne s'arrête pas d'une balle")
-	coup.annonce = 0.0
+	coup.fiche = coup.fiche.merged({"parable": true}, true)
+	_lever_son_arme(ennemi, 0.3)
+	ennemi.personnage.definir_pv(1)
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
+	_verifier(not ennemi.est_vivant() and coup.annonce == 0.0, "la même balle fait éclater le coup et tue l'ennemi")
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
+	var simple := await _poser_un_ennemi("squelette_guerrier", 4.0)
+	simple.set_physics_process(false)
+	_viser(simple.global_position + Vector3.UP * 0.9)
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
+	_verifier(simple.get_node_or_null("CoupAnnonce") == null and simple.est_vivant(), "un ennemi sans gros coup : une balle ordinaire")
+	simple.queue_free()
 	ennemi.queue_free()
 	await _physique(2)
 
