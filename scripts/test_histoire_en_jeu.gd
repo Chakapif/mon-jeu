@@ -36,6 +36,7 @@ func _lancer() -> void:
 	Recit.oublier()
 	await _tester_les_phrases(histoire)
 	await _tester_le_decor_et_la_relance(histoire, carte)
+	await _tester_le_secours(histoire)
 	_tester_le_bouton(histoire)
 	Recit.oublier()
 	Catalogue.choisir_reglages("")
@@ -67,6 +68,12 @@ func _ecrire_les_fichiers() -> void:
 				"phrases": [{"qui": "maelle", "texte": "Viens.", "voix": ""}]},
 			{"id": "garder", "type": "script", "script": SCRIPT_ETAPE, "journal": "Tiens le portail."}]}
 	_ecrire(DOSSIER.path_join("01_portail.json"), JSON.stringify(fiche))
+	var sans_jeu := {"titre": "La cale", "lieu": "le navire", "niveau": 1, "passe": "Fait.", "etapes": [
+		{"id": "cale", "type": "attendre", "trace": "\\[histoire\\] passage : cale ouverte", "journal": "Ouvre la cale."},
+		{"id": "enfant", "type": "choisir", "journal": "L'enfant attend.", "options": [
+			{"id": "emmene", "trace": "\\[histoire\\] passage : enfant emmené", "exemple": "[histoire] passage : enfant emmené"},
+			{"id": "laisse", "trace": "\\[histoire\\] passage : enfant laissé", "exemple": "[histoire] passage : enfant laissé"}]}]}
+	_ecrire(DOSSIER.path_join("02_cale.json"), JSON.stringify(sans_jeu))
 
 
 func _ouvrir_une_carte() -> Node3D:
@@ -157,3 +164,32 @@ func _tester_le_bouton(histoire: Node) -> void:
 	_verifier(lignes.size() == 1 and "quêtes " in lignes[0] and "mémoire du monde" in lignes[0] and "copie : " in lignes[0],
 		"au journal, une ligne : avant et après, et la copie (%s)" % [lignes])
 	joueur.reinitialiser()
+
+
+# Une étape que rien du jeu ne termine : un repère devant le héros ; y marcher la fait.
+func _tester_le_secours(histoire: Node) -> void:
+	print("\n-- Le secours d'une étape sans jeu --")
+	var heros := Node3D.new()
+	heros.add_to_group("joueur")
+	current_scene.add_child(heros)
+	_notes.clear()
+	histoire.deroulement.preparer(2)
+	histoire._rafraichir()
+	_verifier(histoire.deroulement.etape_en_cours().get("id") == "cale" and histoire.reperes_de_secours().size() == 1,
+		"l'étape « cale » attend une ligne que rien n'écrit : un repère est posé")
+	var repere: Node3D = histoire.reperes_de_secours()[0]["noeud"]
+	_verifier(repere.global_position.distance_to(heros.global_position) > 3.0, "à quelques pas, pas sur le héros")
+	heros.global_position = repere.global_position
+	histoire._verifier_le_secours(heros)
+	await process_frame
+	_verifier(histoire.deroulement.etape_en_cours().get("id") == "enfant" and histoire.reperes_de_secours().size() == 2,
+		"le héros y arrive : l'étape est faite ; le choix a un repère par option")
+	_verifier(_notes.any(func(t: String) -> bool: return t.begins_with("[histoire] étape de secours : 02_cale/cale")),
+		"au journal : « étape de secours »")
+	var laisse: Dictionary = histoire.reperes_de_secours().filter(func(r: Dictionary) -> bool: return r["option"] == "laisse")[0]
+	heros.global_position = (laisse["noeud"] as Node3D).global_position
+	histoire._verifier_le_secours(heros)
+	await process_frame
+	_verifier(root.get_node("Joueur").histoire.faits.get("choix:enfant") == "laisse" and histoire.deroulement.quete_en_cours().is_empty()
+		and histoire.reperes_de_secours().is_empty(), "le repère choisi fait le choix ; la quête est finie, plus de repère")
+	heros.free()
