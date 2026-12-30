@@ -170,7 +170,7 @@
    ]
   ],
   "filtre": "asetrate=44100*0.5,aresample=44100,lowpass=f=900,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
-  "duree_s": 3,
+  "duree_s": 1.4,
   "jeu": {
    "volume_db": 4,
    "portee": 120,
@@ -566,10 +566,6 @@
    [
     "dev",
     "158997"
-   ],
-   [
-    "dev",
-    "158991"
    ]
   ],
   "duree_s": 1.2,
@@ -655,7 +651,7 @@
    ]
   ],
   "filtre": "asetrate=44100*0.8,aresample=44100",
-  "duree_s": 0.5,
+  "duree_s": 0.3,
   "jeu": {
    "volume_db": -2,
    "portee": 60,
