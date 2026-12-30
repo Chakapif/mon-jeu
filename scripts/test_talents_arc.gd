@@ -35,14 +35,18 @@ func _tout_neuf(niveau := 60) -> RefCounted:
 	return _donnees.talents
 
 
+# Ce qu'un talent demande existe : un talent, ou un groupe d'options.
+func _se_trouve(voulu: String, tous: Array) -> bool:
+	return tous.any(func(o: Dictionary) -> bool: return o["id"] == voulu or o.get("choix", "") == voulu)
+
+
 func _les_donnees() -> void:
 	print("-- Les données --")
 	var talents := _tout_neuf()
 	var tous: Array = talents.talents()
 	for t: Dictionary in tous:
 		_verifier(ResourceLoader.exists(t["icone"]) and (not t.has("debloque") or not Catalogue.obtenir_capacite(t["debloque"]).is_empty())
-			and talents.demandes(t).all(func(v: String) -> bool: return not talents.talent(v).is_empty()
-				or tous.any(func(o: Dictionary) -> bool: return o.get("choix", "") == v))
+			and talents.demandes(t).all(func(v: String) -> bool: return _se_trouve(v, tous))
 			and (t.has("debloque") or t.has("permet") or t.has("effets") or t.has("remplace") or t.has("lu_par")) and not "%" in t["effet"], "%s : un sort ou une règle, jamais un pourcentage" % t["id"])
 	var groupes := {}
 	for t: Dictionary in tous.filter(func(t: Dictionary) -> bool: return t["branche"] == "elfe"):

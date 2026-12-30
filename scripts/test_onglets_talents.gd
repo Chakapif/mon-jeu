@@ -225,7 +225,8 @@ func _tester_le_maitre() -> void:
 	await _clic(_panneau._boutons_d_arbre[1].get_global_rect().get_center())
 	_verifier(_talents.utilise == 1 and _talents.points_mis() == 0, "l'arbre 2 est vide")
 	await _clic(_panneau._boutons_d_arbre[0].get_global_rect().get_center())
-	_verifier(_talents.utilise == 0 and _talents.points_mis() == pris, "l'arbre 1 revient entier (%d)" % pris)
+	_verifier(_talents.utilise == 0 and _talents.points_mis() == pris, "l'arbre 1 revient entier (%d) : arbre %d, %d mis, %s %s" % [pris,
+		_talents.utilise, _talents.points_mis(), _talents.arbres, _talents.arbres[0].map(func(id: String) -> String: return id + " " + _talents.refus(id))])
 	corps.global_position += Vector3(0.0, 0.0, 9.0)
 	await _images(4)
 	_verifier(not _panneau.visible, "il s'éloigne : elle se ferme")
