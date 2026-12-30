@@ -89,7 +89,9 @@ func _process(delta: float) -> void:
 		averti = proche >= 0
 		if averti:
 			_attente = 0.0
-			_noter("il vole vers les îles fermées : l'orage redouble sur l'île %d" % (proche + 1))
+			var heros: Node3D = get_tree().get_first_node_in_group("joueur")
+			_noter("il vole vers les îles fermées : l'orage redouble sur l'île %d, héros en %s" % [proche + 1,
+				get_node("/root/Debug").lieu(heros.global_position) if heros != null else "?"])
 	_matiere.set_shader_parameter("densite", _densite)
 	_matiere.set_shader_parameter("alerte", 1.0 if averti else 0.0)
 	if not ferme:

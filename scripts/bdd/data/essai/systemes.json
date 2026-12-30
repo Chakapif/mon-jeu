@@ -33,7 +33,6 @@
 	"gardiens_iles": true,
 	"gardiens_des_le_pont": true,
 	"iles_realistes": true,
-	"orage_des_iles": true,
 	"meteores_boss": true,
 	"souffle_gueule": true,
 	"coups_plafonnes": true,
@@ -184,5 +183,6 @@
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,
-	"meubles_maison": true
+	"meubles_maison": true,
+	"orage_des_iles": true
 }

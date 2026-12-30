@@ -98,7 +98,6 @@
 	"maquette": ["essai", "jeanzantest?"],
 	"valeurs_en_direct": ["essai", "jeanzantest?"],
 	"iles_realistes": ["essai"],
-	"orage_des_iles": ["essai"],
 	"potions_en_plus": ["essai"],
 	"petites_fenetres": ["essai"],
 	"decouverte_guidee": ["essai"],
@@ -145,5 +144,6 @@
 	"maison_realiste": ["essai"],
 	"canon_realiste": ["essai"],
 	"lit_de_repos": ["essai"],
-	"petites_barres": ["essai"]
+	"petites_barres": ["essai"],
+	"orage_des_iles": ["essai"]
 }
