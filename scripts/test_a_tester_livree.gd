@@ -102,8 +102,8 @@ func _lancer() -> void:
 	var chat: Node = get_first_node_in_group("terminal")
 	var depart := heros.global_position
 	for ligne: Dictionary in _panneau.liste.lignes.duplicate():
-		if ligne["commande"] == "/lieu siege":
-			continue  # elle change de carte : essayée à la fin
+		if ligne["commande"] in ["/lieu siege", "/garm"]:
+			continue  # une autre carte, un autre monde : essayés à la fin
 		var bouton := _panneau._contenu.get_node(ligne["id"]).get_node_or_null("Aller") as Button
 		if bouton == null:
 			_verifier(essai.any(func(l: Dictionary) -> bool: return l["id"] == ligne["id"] and (l.get("sans_bouton", false) or fiches.get(l.get("fiche", ""), {}).has("sans_bouton"))), "%s : pas de bouton, et c'est voulu" % ligne["id"])
@@ -118,6 +118,8 @@ func _lancer() -> void:
 		var dit: String = messages.back()["texte"] if messages.size() > avant else ""
 		var refus := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"].filter(func(m: String) -> bool: return m in dit)
 		_verifier(sur_place and (ligne["commande"] == "" or dit != "" and refus.is_empty()), "%s : %s %s" % [ligne["id"], ligne["commande"], dit.get_slice("\n", 0)])
+		if ligne["retour"] != "":
+			await _revenir(ligne, bouton, chat)
 		chat.lancer("/stop", "un test")
 		chat.lancer("/degats normal", "un test")
 		await _images(30)
@@ -153,6 +155,16 @@ func _lancer() -> void:
 	await _images()
 	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee("lit"), "effacée : celle du jeu revient, cochée pareil")
 	Liste.par_le_fichier = false
+
+	print("\n-- Garm, dans un autre monde --")
+	_effacer()
+	await _ouvrir("essai")
+	joueur.personnage.immortel = true
+	chat = get_first_node_in_group("terminal")
+	_panneau._contenu.get_node("garm/Aller").pressed.emit()
+	await _images(240)
+	var ailleurs := preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
+	_verifier(ailleurs != null and ailleurs.ailleurs(), "« Y aller » mène dans sa cour : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
 
 	print("\n-- Jeanzantest --")
 	_effacer()
@@ -196,18 +208,40 @@ func _essayer_le_siege(voulues: Array) -> void:
 	Liste.par_le_fichier = true
 	DirAccess.make_dir_recursive_absolute(Liste.DOSSIER)
 	var local := FileAccess.open(Liste.FICHIER, FileAccess.WRITE)
-	local.store_string("{\"id\": \"a_moi\", \"texte\": \"Une ligne à moi\"}\n")
+	var d_ici := "{\"id\": \"a_moi\", \"texte\": \"Une ligne sans carte\", \"lieu\": [0, 0.5, 0]}\n"
+	local.store_string(d_ici)
 	local.close()
-	var octets := FileAccess.get_file_as_bytes(Liste.FICHIER)
 	await _ouvrir("grand_siege")
-	_verifier(_panneau.liste.sorte == Liste.LOCALE and _rangees() == ["a_moi"], "le fichier local passe avant la liste du siège %s" % [_rangees()])
-	_verifier(FileAccess.get_file_as_bytes(Liste.FICHIER) == octets, "et le jeu ne l'a pas changé")
+	_verifier(_panneau.liste.sorte == Liste.LIVREE and _rangees() == ids, "un fichier local sans ligne pour le siège : les boutons du siège restent")
+	_verifier(FileAccess.get_file_as_string(Liste.FICHIER) == d_ici, "et le jeu n'a pas changé ce fichier")
+	_verifier(_panneau.liste.ajouter({"texte": "Encore une"})["ok"] and _rangees() == ids + ["encore_une"], "une ligne ajoutée au siège vient après les siennes")
+	_verifier(FileAccess.get_file_as_string(Liste.FICHIER).begins_with(d_ici), "la ligne de la carte d'essai est toujours dans le fichier")
+	await _ouvrir("essai")
+	_verifier(_panneau.liste.sorte == Liste.LOCALE and _rangees() == ["a_moi"], "carte d'essai : la liste locale passe avant, sans les lignes du siège %s" % [_rangees()])
+	local = FileAccess.open(Liste.FICHIER, FileAccess.WRITE)
+	local.store_string(d_ici + "{\"carte\": \"grand_siege\", \"id\": \"au_siege\", \"texte\": \"Une ligne pour le siège\"}\n")
+	local.close()
+	await _ouvrir("grand_siege")
+	_verifier(_panneau.liste.sorte == Liste.LOCALE and _rangees() == ["au_siege"], "une ligne locale qui nomme le siège y passe avant %s" % [_rangees()])
+	_verifier(_panneau.liste.remplacer([])["ok"] and FileAccess.get_file_as_string(Liste.FICHIER) == d_ici and _rangees() == ids, "vider la liste du siège garde celle de la carte d'essai")
 	DirAccess.remove_absolute(Liste.FICHIER)
 	Liste.par_le_fichier = false
 	await _ouvrir("grand_siege")
 	_verifier(_rangees() == ids, "sans lui, celle du siège revient")
 	await _passer("siege_revenir")
 	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node("feux"), "« Revenir » ramène à la carte d'essai et à sa liste")
+
+
+# « Revenir » défait la ligne : sur elle, ou seul à l'écran si le combat cache la liste.
+func _revenir(ligne: Dictionary, bouton: Button, chat: Node) -> void:
+	var combat := get_first_node_in_group("boss_final")
+	var en_combat: bool = ligne["commande"].begins_with("/phase") or ligne["commande"].begins_with("/plateforme")
+	var a_l_ecran: bool = _panneau._retour.is_visible_in_tree() and root.get_visible_rect().encloses(_panneau._retour.get_global_rect())
+	_verifier(bouton.text == "Revenir" and a_l_ecran == en_combat and _panneau.est_ouvert() != en_combat, "%s : « Revenir » %s" % [ligne["id"], "seul à l'écran" if en_combat else "sur la ligne"])
+	(_panneau._retour if en_combat else bouton).pressed.emit()
+	await _images(30)
+	var dit: String = chat._conversations.onglets[0]["messages"].back()["texte"]
+	_verifier(not combat.en_cours() and not _panneau._retour.visible and _panneau.est_ouvert() and bouton.text == "Y aller" and "Aucun" not in dit, "%s : revenu, la liste aussi : %s" % [ligne["id"], dit.get_slice("\n", 0)])
 
 
 ## Appuie sur le bouton d'une ligne qui change de carte, et attend l'autre.
