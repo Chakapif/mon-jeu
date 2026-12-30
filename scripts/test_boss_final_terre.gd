@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
 ## Une partie seulement : ajouter « -- modele », « vue », « sol », « dos », « ventre », « coeur », « fantome »,
 ## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
-## Coupé en quatre morceaux qui se jouent chacun seul, en même temps, sous cinq minutes ; ensemble, les mêmes
+## Partagé en quatre morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les
 ## 698 vérifications que le test entier (805 s d'affilée le 30/12) :
 ##   test_boss_final_terre.gd            modele, vue, sol, ventre, fantome, passif, combat, branchement (180 s)
 ##   test_boss_final_terre_dos.gd        dos (245 s)
