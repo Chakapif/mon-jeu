@@ -19,6 +19,7 @@
 				{"id": "necromancien", "fiche": "necromancien", "texte": "Abats le nécromancien avant ses squelettes"},
 				{"id": "orages", "fiche": "cercle_des_orages", "texte": "Plante une lance près du gardien des orages"},
 				{"id": "garm", "fiche": "essai_garm", "texte": "Enroule la chaîne de Garm autour des pierres"},
+				{"id": "gnipa", "fiche": "monde_gnipa", "texte": "Pousse un squelette dans une crevasse de Gnipa", "commande": "/monde gnipa", "trace": "\\[gnipa\\] .* tombe dans une crevasse", "retour": "/monde"},
 				{"id": "dragons", "fiche": "duel_dragons", "texte": "Fais charger Cethiel dans un rocher", "trace": "\\[duel\\] roche de Cethiel ouverte"},
 				{"id": "couvee", "fiche": "dragonnets", "texte": "Abats les deux infernaux sortis des cratères de Cethiel"},
 				{"id": "runes", "fiche": "runes_a_parer", "texte": "Runes dorées : bouclier quand l'or se fige"},
