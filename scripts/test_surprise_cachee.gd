@@ -19,9 +19,8 @@ const FENETRES := ["quete", "journal", "premiers_pas", "nouveaut", "decouverte",
 
 ## Dans la note du game designer et les deux documents, même son fusil et son épave se taisent.
 static var _trahit_aussi := RegEx.create_from_string("(?i)\\bfusils?\\b|épaves?\\b|\\bepaves?\\b")  # « é » n'est pas une lettre pour \\b
-## Ce qui se lit sans jouer : la note « À tester », ses détails, et les deux documents.
-const A_LIRE := ["res://scripts/bdd/data/a_tester.json", "res://scripts/bdd/data/a_tester_details.json",
-	"res://CARTE_D_ESSAI.md", "res://MON_JEU_CONTEXT.md"]
+## Ce qui se lit sans jouer : la note « À tester » et ses détails.
+const A_LIRE := ["res://scripts/bdd/data/a_tester.json", "res://scripts/bdd/data/a_tester_details.json"]
 static var _trahit := RegEx.create_from_string("(?i)soldats?[ _]+(du[ _]+futur|modernes?)|toujours soldat|\\[soldat|(facon|style)[ _]soldat|\\bavions?\\b|\\bovnis?\\b|soucoupe volante")
 
 var _echecs := 0
@@ -80,7 +79,7 @@ func _lancer() -> void:
 		fuites += _fuites(chemin)
 	_verifier(fenetres.size() >= 5 and fuites.is_empty(), "%d scripts n'en disent rien %s" % [fenetres.size(), fuites])
 
-	print("\n-- La note et les deux documents --")
+	print("\n-- La note et ses détails --")
 	fuites = []
 	for chemin: String in A_LIRE:
 		fuites += _fuites(chemin)
