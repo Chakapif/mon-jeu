@@ -42,6 +42,7 @@ func _poser(ou: Vector3) -> void:
 
 func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])  # avant : ouvrir la carte rallumerait la herse
 	Catalogue.forcer_systeme("herse", false)
 	change_scene_to_file(Cartes.CARTES["jeanzantest"]["scene"])
 	for i in 900:
@@ -57,6 +58,7 @@ func _lancer() -> void:
 			break
 		OS.delay_msec(10)  # calculée en tâche de fond, en temps réel
 	_poser(LOIN)
+	_verifier(not _vagues.has_node("Herse"), "la porte n'a pas sa herse")
 	await _secondes(1.0)
 	_les_routes()
 	await _trois_chemins()
