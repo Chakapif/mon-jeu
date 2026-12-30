@@ -386,6 +386,8 @@ func _faire_partir(paquet: Dictionary) -> void:
 	if _depuis < float(reglages["depart_s"]) + paquet["apres_s"] or not _navigation.est_prete():
 		return
 	var en_route := _vivants.size() + _sorties.size()
+	if _epreuves != null:
+		en_route += _epreuves.vivants()
 	for autre in _paquets:
 		if autre["parti"]:
 			en_route += autre["a_creer"].size()

@@ -69,7 +69,11 @@ static func contre(joueur: Node) -> Dictionary:
 	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if actif() else {}
 
 
+## Ce que son équipement fait de plus à [param ennemi]. « sans_contre » : rien contre celui-là
+## (gardien_d_epreuve.gd).
 static func facteur_contre(joueur: Node, ennemi: Node) -> float:
+	if ennemi.get("sans_contre") == true:
+		return 1.0
 	return float(contre(joueur).get(ennemi.donnees.get("famille", ""), 1.0))
 
 

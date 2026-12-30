@@ -7,7 +7,9 @@ extends Node3D
 ## avant la vague suivante. Tous les chiffres sont dans bdd/data/epreuves.json.
 ##
 ## Où en est l'épreuve : Joueur.assaut.epreuve (assaut.gd), sauvée et effacée avec la partie.
-## Ce nœud fait avancer son temps et montre ce qu'elle dit, rien de plus.
+## Ce nœud fait avancer son temps, montre ce qu'elle dit, et pose dans le coin le gardien
+## (gardien_d_epreuve.gd) et sa petite foule (foule_de_coin.gd). Eux et leurs corps sont sous
+## le nœud des vagues, comme les ennemis d'une vague : la herse et la barre de vie en ont besoin.
 ##
 ## Le temps ne coûte rien pendant une carte de niveau : le jeu est en pause. Il continue
 ## après la mort du gardien, pour que la vague parte quand même.
@@ -23,6 +25,9 @@ const Balise := preload("res://scripts/balise_de_coin.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CommandeEpreuve := preload("res://scripts/commande_epreuve.gd")
+const GardienDEpreuve := preload("res://scripts/gardien_d_epreuve.gd")
+const FouleDeCoin := preload("res://scripts/foule_de_coin.gd")
+const MarcheDeCoin := preload("res://scripts/marche_de_coin.gd")
 const SYSTEME := "epreuves"
 const CHEMIN := "res://scripts/bdd/data/epreuves.json"
 
@@ -33,6 +38,9 @@ var _assaut: Assaut
 var _balise: Balise
 var _rang := 0    # le coin dont les squelettes sont partis, 0 : aucun
 var _dit := []    # ce que montrait le suivi
+var _gardien: GardienDEpreuve
+var _foule: FouleDeCoin
+var _corps := {}  # nœud -> secondes avant de le retirer
 
 
 static func actif() -> bool:
@@ -100,9 +108,34 @@ func temps_restant() -> float:
 	return maxf(float(reglages()["alerte_s"]) - _assaut.epreuve["temps_s"], 0.0) if ouverte() else 0.0
 
 
-## Le gardien et sa petite foule, tant qu'ils sont au coin. Personne n'y est encore posé.
+## Le gardien et sa petite foule. Ils comptent avec la vague (vagues_chateau.gd).
 func vivants() -> int:
-	return 0
+	return (1 if gardien() != null else 0) + (_foule.combien() if _foule != null else 0)
+
+
+## Le gardien debout, null sinon.
+func gardien() -> GardienDEpreuve:
+	return _gardien if is_instance_valid(_gardien) and _gardien.est_vivant() else null
+
+
+func foule() -> FouleDeCoin:
+	return _foule
+
+
+## Le milieu du coin, sur le sol.
+func centre(rang: int) -> Vector3:
+	return _vagues._au_sol(_centre(rang))
+
+
+## Jusqu'où ils suivent le héros, et combien de temps ils lui en veulent (marche_de_coin.gd).
+func laisse() -> Dictionary:
+	return {"rayon_m": float(reglages()["rayon_du_coin_m"]), "rancune_s": float(Assaut.reglages()["marche"]["rancune_s"])}
+
+
+## En l'attendant, ils regardent du côté du château.
+func d_ou_vient_le_heros() -> Vector3:
+	var porte: Array = Assaut.reglages()["porte"][0]
+	return Vector3(porte[0], 0.0, porte[1])
 
 
 # --- Le temps ---------------------------------------------------------------------------
@@ -114,6 +147,7 @@ func _physics_process(delta: float) -> void:
 	if ouverte():
 		_avancer(delta)
 	_accorder()
+	_retirer_les_corps(delta)
 
 
 func _avancer(delta: float) -> void:
@@ -155,11 +189,71 @@ func _accorder() -> void:
 	if montre > 0 and _balise == null:
 		_balise = Balise.new(rang)
 		add_child(_balise)
-		_balise.global_position = _vagues._au_sol(_centre(rang))
+		_balise.global_position = centre(rang)
+	_poser_ou_retirer(montre)
 	var dit := [rang, montre, ceili(temps_restant()), _vagues.en_cours()]
 	if dit != _dit:
 		_dit = dit
 		change.emit()
+
+
+# --- Le gardien, sa foule et leurs corps -------------------------------------------------
+
+func _poser_ou_retirer(rang: int) -> void:
+	if _gardien != null and _gardien.rang != rang:
+		_retirer_l_epreuve()
+	if rang > 0 and _gardien == null and _vagues._navigation.est_prete():
+		_poser_l_epreuve(rang)
+
+
+func _poser_l_epreuve(rang: int) -> void:
+	_gardien = GardienDEpreuve.creer_pour(rang)
+	_gardien.position = _vagues._navigation.au_plus_pres(centre(rang)) + Vector3.UP * 0.05
+	_gardien.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	_gardien.set_meta("origine", "coin %d" % rang)  # fichier de partie
+	_vagues.add_child(_gardien)
+	_gardien.marche = MarcheDeCoin.new(_gardien, laisse(), Vector3.ZERO)
+	_gardien.marche.aller(centre(rang), d_ou_vient_le_heros())
+	_gardien.preparer_pour(rang, float(_assaut.epreuve["vie"]))
+	_gardien.vaincu.connect(_sur_vaincu)
+	garder_le_corps(_gardien)
+	_foule = FouleDeCoin.new(self, rang)
+	add_child(_foule)
+
+
+# Tous tombent avec lui. Le coin reste ouvert jusqu'à la vague suivante.
+func _sur_vaincu() -> void:
+	_assaut.epreuve["etat"] = Assaut.VAINCU
+	_gardien = null
+	_foule.disperser()
+	_foule.queue_free()
+	_foule = null
+
+
+# Le coin se ferme sans qu'il soit battu.
+func _retirer_l_epreuve() -> void:
+	_vagues._retirer(_gardien)
+	_gardien = null
+	_foule.retirer()
+	_foule.queue_free()
+	_foule = null
+
+
+## Le corps de [param ennemi] partira tout seul, même si le coin est déjà fermé.
+func garder_le_corps(ennemi: Node) -> void:
+	ennemi.mort.connect(func() -> void: _corps[ennemi] = ennemi.duree_cadavre)
+	ennemi.butin_pris.connect(func() -> void:
+		if _corps.has(ennemi):
+			_corps[ennemi] = minf(_corps[ennemi], ennemi.duree_cadavre))
+
+
+func _retirer_les_corps(delta: float) -> void:
+	for corps in _corps.keys():
+		_corps[corps] -= delta
+		if _corps[corps] <= 0.0:
+			_corps.erase(corps)
+			if is_instance_valid(corps):
+				_vagues._retirer(corps)
 
 
 # Ceux qui vivent dans le coin s'en vont, et reviennent à sa fermeture : ils frappent trop
