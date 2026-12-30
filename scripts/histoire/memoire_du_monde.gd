@@ -26,7 +26,10 @@ var compteurs := {}
 
 
 func sait(cle: String) -> bool:
-	return faits.has(cle) and faits[cle] != false and faits[cle] != null
+	if not faits.has(cle):
+		return false
+	var v: Variant = faits[cle]
+	return typeof(v) != TYPE_NIL and not (v is bool and v == false)
 
 
 func valeur(cle: String, sinon: Variant = null) -> Variant:
@@ -42,10 +45,10 @@ func noter(cle: String, val: Variant = true) -> bool:
 	if cle == "" or ":" not in cle:
 		push_warning("memoire_du_monde.gd : un fait s'écrit « genre:sujet » : %s" % cle)
 		return false
-	if cle.begins_with("mort:") and est_mort(cle.trim_prefix("mort:")) and (val == false or val == null):
+	if cle.begins_with("mort:") and est_mort(cle.trim_prefix("mort:")) and (typeof(val) == TYPE_NIL or val is bool and val == false):
 		push_warning("memoire_du_monde.gd : %s est mort, il ne revient pas" % cle.trim_prefix("mort:"))
 		return false
-	if faits.get(cle) == val:
+	if faits.has(cle) and egal(faits[cle], val):
 		return true
 	faits[cle] = val
 	change.emit(cle, val)
@@ -73,10 +76,18 @@ func verifie(si: Dictionary) -> bool:
 		if voulu is bool:
 			ok = sait(nom) == voulu
 		else:
-			ok = faits.get(nom) == voulu
+			ok = faits.has(nom) and egal(faits[nom], voulu)
 		if ok == inverse:
 			return false
 	return true
+
+
+## Égal, sans erreur entre deux sortes de valeurs (un nombre relu en JSON est flottant).
+static func egal(a: Variant, b: Variant) -> bool:
+	var nombres := [TYPE_INT, TYPE_FLOAT]
+	if typeof(a) in nombres and typeof(b) in nombres:
+		return is_equal_approx(float(a), float(b))
+	return typeof(a) == typeof(b) and a == b
 
 
 func appliquer(changements: Dictionary) -> void:
