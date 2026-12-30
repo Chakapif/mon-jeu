@@ -242,9 +242,9 @@ func _tester_les_vagues() -> void:
 const FAUX_DEFENSEUR := """extends Node3D
 signal tombe
 signal releve
-var relevé := 0
+var releves := 0
 func relever() -> void:
-	relevé += 1
+	releves += 1
 """
 
 const FAUSSE_SUITE := """extends Node3D
@@ -313,7 +313,7 @@ func _tester_la_nuit() -> void:
 	nuit.defenseurs[0].tombe.emit()
 	nuit.acte_change.emit(2)  # le bélier
 	await _attendre(0.5)
-	_verifier(nuit.defenseurs[0].relevé == 1, "un mercenaire relève le défenseur tombé")
+	_verifier(nuit.defenseurs[0].releves == 1, "un mercenaire relève le défenseur tombé")
 	_verifier(nuit.poterne.ouverte and joueur.histoire.est_mort("gaspard"), "Gaspard ouvre la poterne de l'intérieur, et ne revient pas")
 	nuit.suite.mur_tombe = true
 	await _attendre(0.2)

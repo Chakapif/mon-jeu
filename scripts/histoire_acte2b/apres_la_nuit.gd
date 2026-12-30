@@ -20,6 +20,7 @@ const INTERVALLE_S := 2.0
 var _avant := {}       # ce que disait le catalogue avant
 var _applique := ""    # "" : rien ; sinon ce qui est fait, pour le journal
 var _attente := 0.0
+var _rayons_vus: Dictionary   # ceux qu'on a changés : un catalogue relu en donne d'autres
 
 
 ## Pose le veilleur, une seule fois, sous /root/Histoire.
@@ -52,6 +53,10 @@ func _process(delta: float) -> void:
 func appliquer() -> void:
 	var joueur := get_node_or_null("/root/Joueur")
 	var cible := voulu(joueur.histoire if joueur != null else null)
+	var rayons_lus: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
+	if _applique != "" and not is_same(rayons_lus, _rayons_vus):
+		_avant.clear()  # le catalogue a été relu (autre carte) : tout y est comme avant
+		_applique = ""
 	if cible == _applique:
 		return
 	_remettre()
@@ -60,6 +65,7 @@ func appliquer() -> void:
 		_garder("rayons", rayons.duplicate())
 		_garder(THIBAULT, Catalogue.obtenir_pnj(THIBAULT).duplicate())
 		rayons[ISAURE] = ["tout"]
+		_rayons_vus = rayons
 		if cible == "isaure+thibault":
 			var thibault := Catalogue.obtenir_pnj(THIBAULT)
 			rayons.erase(THIBAULT)

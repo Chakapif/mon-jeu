@@ -113,6 +113,9 @@ func _sur_tombe(homme: Node3D) -> void:
 
 
 func _surveiller_le_mur() -> void:
+	if nuit.suite != null and nuit.suite.mur_tombe and not _gaspard_fait and _gaspard_dans < 0.0:
+		_gaspard_dans = float(reglages.get("gaspard_sans_belier_s", 5.0))  # le bélier n'est jamais venu
+		noter("le mur est tombé sans bélier : Gaspard dans %d s" % roundi(_gaspard_dans))
 	if _mercenaires_partis or not _payes() or nuit.suite == null or not nuit.suite.mur_tombe:
 		return
 	_mercenaires_partis = true
@@ -126,8 +129,6 @@ func _sur_acte(acte: int) -> void:
 	noter("la nuit passe à l'acte %d" % acte)
 	if acte == Nuit.Acte.BELIER and _gaspard_dans < 0.0 and not _gaspard_fait:
 		_gaspard_dans = float(reglages.get("gaspard_apres_s", 30.0))
-	if acte == Nuit.Acte.REPLI and not _gaspard_fait:  # le bélier n'est jamais venu
-		_gaspard_dans = 0.1
 
 
 func _mener_gaspard(delta: float) -> void:
