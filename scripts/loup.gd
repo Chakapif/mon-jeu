@@ -379,7 +379,8 @@ func _mordre(delta: float) -> void:
 		_impact_dans -= delta
 		_tourner(vers.normalized(), delta)
 		if _impact_dans < 0.0:
-			if bord <= float(regle["portee_m"]) + 0.6:
+			# Un pas de côté pendant le geste ne fait pas rater (journal du test, 30/12 : morsures manquées à 1,9 et 2,2 m).
+			if bord <= float(regle["portee_m"]) + 1.0:
 				_planter_les_crocs()
 			else:
 				_noter("morsure manquée : %s s'est écarté à %.1f m" % [get_node("/root/Debug").id_de(cible), bord])

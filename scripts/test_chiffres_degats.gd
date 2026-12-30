@@ -133,7 +133,7 @@ func _tester_les_sortes() -> void:
 	await _images(2)
 	var vus := {}
 	for essai in [["auto", "auto_attaque", 50, 1000], ["sort", "foudre", 200, 1000],
-			["gros", "foudre", 300, 1000], ["mort", "auto_attaque", 80, 60], ["loup", "morsure du loup", 40, 1000]]:
+			["gros", "foudre", 300, 1000], ["loup", "morsure du loup", 40, 1000], ["mort", "auto_attaque", 80, 60]]:
 		cible.personnage.definir_pv_max(essai[3])
 		cible.personnage.definir_pv(essai[3])
 		_frapper(cible, essai[2], essai[1])
