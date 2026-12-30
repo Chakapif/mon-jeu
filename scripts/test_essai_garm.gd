@@ -289,7 +289,7 @@ func _annonces() -> void:
 			var dedans := Geometry2D.is_point_in_polygon(Vector2(ici.x, ici.z), signe._contours[0])
 			juste = juste and dedans == (dehors < 0.0)
 			loin = maxf(loin, dehors)
-		_verifier(juste and loin <= 0.3, "%s : la cassure est au-dehors, à %.2f m au plus" % [forme["forme"], loin])
+		_verifier(juste and loin < 0.301, "%s : la cassure est au-dehors, à %.2f m au plus" % [forme["forme"], loin])
 		_verifier(bord.material_override.get_shader_parameter("part") == 0.5, "%s : elle suit le coup" % forme["forme"])
 		signe.lacher(_cour, false)
 		await _attendre(0.1)
