@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_tisseombre.gd -- dossier
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
+##   ... -- dossier robe  : les modèles de robe, chacun de dos, de côté, de face et en jeu.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -55,6 +56,10 @@ func _lancer() -> void:
 	await _attendre(1.0)
 	p.restaurer_tout()
 	var combat := _joueur.get_node("CombatJoueur")
+	if "robe" in mots:
+		await _les_robes()
+		quit()
+		return
 
 	combat.lancer(Tisseombre.FORME)
 	await _attendre(0.5)
@@ -102,6 +107,46 @@ func _lancer() -> void:
 	await _attendre(0.4)
 	await _prendre("4-de-pres")
 	quit()
+
+
+# Chaque modèle au repos sous trois angles, puis le héros qui court dans la forme.
+func _les_robes() -> void:
+	var camera := Camera3D.new()
+	camera.fov = 40.0
+	_scene.add_child(camera)
+	var signes: Node = _t.get_node("Signes")
+	var modeles: Dictionary = Tisseombre.reglages()["robe"]["modeles"]
+	var angles := {"dos": 180.0, "cote": 110.0, "face": 20.0}
+	for nom: String in [""] + modeles.keys():
+		if nom == "":
+			signes._robe.retirer()  # l'avant : la cape d'aujourd'hui
+		else:
+			if signes._robe._cape.mesh == signes._robe._entiere:
+				signes._robe._habiller(Color(str(Tisseombre.reglages()["couleurs"]["coeur"])))
+			signes._robe.choisir(modeles[nom])
+		for angle: String in angles:
+			await _attendre(0.5)
+			var vers := _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
+			camera.look_at_from_position(_joueur.global_position + vers * 3.4 + Vector3.UP * 1.5,
+				_joueur.global_position + Vector3.UP * 0.95)
+			camera.current = true
+			await _prendre("robe-%s-%s" % [nom if nom != "" else "avant", angle])
+		if nom == "":
+			continue
+		_t._entrer()
+		_t._temps = 25.0
+		_t.reste = 1.0
+		Input.action_press("avancer")
+		await _attendre(0.6)
+		_t._temps = 25.0
+		var suivi := _joueur.devant().rotated(Vector3.UP, deg_to_rad(150.0))
+		camera.look_at_from_position(_joueur.global_position + suivi * 3.8 + Vector3.UP * 1.6,
+			_joueur.global_position + Vector3.UP * 0.95)
+		await _prendre("robe-%s-forme" % nom)
+		Input.action_release("avancer")
+		_t.couper_sans_mal("photo")
+		_t._epuise = 0.0
+		await _attendre(0.5)
 
 
 func _poser(ecart: Vector3) -> void:

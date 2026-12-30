@@ -159,7 +159,11 @@ func _style() -> void:
 	_p.sorts.deplacer_dans_barre(0, _p.sorts.obtenir_barre()[2])
 	var avant: Dictionary = _donnees.vers_dictionnaire().duplicate(true)
 	var barre := _p.sorts.obtenir_barre()
+	var entiere: Mesh = _banc.joueur.find_child("Heros_Cape", true, false).mesh
 	Commandes.executer("/facon tisseombre")
+	await _images(2)
+	var cape: MeshInstance3D = _banc.joueur.find_child("Heros_Cape", true, false)
+	_verifier(cape != null and cape.mesh != entiere and cape.get_surface_override_material(0) is ShaderMaterial, "sa cape est en lambeaux")
 	_verifier(_p.sorts.obtenir_barre() == Tisseombre.reglages()["barre"], "sa barre : %s" % [_p.sorts.obtenir_barre()])
 	_verifier(_donnees.vers_dictionnaire()["personnage"]["sorts"] == avant["personnage"]["sorts"], "la partie garde la vraie barre")
 	_verifier(_banc.scene.get_node("Hud").emplacements_sorts.size() >= 6, "six cases à l'écran")
@@ -170,6 +174,7 @@ func _style() -> void:
 	_verifier(_p.sorts.obtenir_barre() == barre and _donnees.talents.rang("vigueur") == 3, "la barre d'avant revient, un point mis entre-temps reste")
 	await _images(2)
 	_verifier(_combat.facon == null and _t.get_child_count() == 0, "plus rien du style")
+	_verifier(cape.mesh == entiere and cape.get_surface_override_material(0) == null, "sa cape d'avant revient")
 	var connus := Regle.attaques().map(func(a: Dictionary) -> String: return a["id"])
 	_verifier(not Tisseombre.TRAIT in connus, "la vie des boss ne compte pas ses sorts")
 

@@ -10,6 +10,7 @@ extends Node
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
 const FilOmbre := preload("res://scripts/fil_ombre.gd")
+const Robe := preload("res://scripts/robe_tisseombre.gd")
 const CORPS := preload("res://scripts/corps_ombre.gdshader")
 const DOUCE := preload("res://scripts/particule_douce.gdshader")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
@@ -30,6 +31,7 @@ var _habilles: Array = []     # [morceau du corps, ce qu'il portait par-dessus]
 var _fumees: Array[CPUParticles3D] = []
 var _rongeurs: Array = []     # [fumée, l'ennemi maudit]
 var _fils: Array = []
+var _robe: RefCounted         # null si le héros n'a pas de cape
 
 
 func _init() -> void:
@@ -45,6 +47,7 @@ func _ready() -> void:
 	_corps.set_shader_parameter("bord", Color(str(_couleurs["bord"])))
 	_douce.shader = DOUCE
 	_douce.set_shader_parameter("image", FUMEE)
+	_robe = Robe.poser(_joueur, Tisseombre.reglages()["robe"], Color(str(_couleurs["coeur"])))
 	for i in 2:
 		_fumees.append(_fumee(_joueur, FUMEES))
 	_regles.etat_change.connect(_sur_etat)
@@ -54,6 +57,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_deshabiller()
+	if _robe != null:
+		_robe.retirer()
 	for reste in _fumees + _rongeurs.map(func(r: Array): return r[0]) + _fils:
 		if is_instance_valid(reste):
 			reste.queue_free()
@@ -65,13 +70,18 @@ func _sur_etat(etat: int) -> void:
 	_fumees[1].emitting = etat == Tisseombre.Etat.ABANDON
 	if not en_forme:
 		_deshabiller()
+		if _robe != null:
+			_robe.avancer(0.0)
 	elif _habilles.is_empty():
 		_habiller()
 
 
 func _process(_delta: float) -> void:
 	if _regles.en_forme():
-		_corps.set_shader_parameter("force", lerpf(MANGE.x, MANGE.y, clampf(_regles._temps / MANGE_S, 0.0, 1.0)))
+		var part := clampf(_regles._temps / MANGE_S, 0.0, 1.0)
+		_corps.set_shader_parameter("force", lerpf(MANGE.x, MANGE.y, part))
+		if _robe != null:
+			_robe.avancer(part)
 	for r: Array in _rongeurs.duplicate():
 		if not is_instance_valid(r[0]) or not is_instance_valid(r[1]) or not _regles.est_maudit(r[1]):
 			_rongeurs.erase(r)
@@ -82,7 +92,8 @@ func _process(_delta: float) -> void:
 # Le corps que l'on voit : le chevalier caché dessous n'a plus aucune couche.
 func _habiller() -> void:
 	for piece: MeshInstance3D in _joueur.get_node("Knight").find_children("*", "MeshInstance3D", true, false):
-		if piece.layers != 0 and piece.get_parent() is Skeleton3D:
+		# La robe se défait toute seule : un voile par-dessus boucherait ses déchirures.
+		if piece.layers != 0 and piece.get_parent() is Skeleton3D and not (_robe != null and _robe.porte(piece)):
 			_habilles.append([piece, piece.material_overlay])
 			piece.material_overlay = _corps
 
