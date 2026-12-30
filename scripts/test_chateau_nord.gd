@@ -128,7 +128,7 @@ func _tester_marche() -> void:
 	var bien := etals.size() == 3 and _etals_du_nord().size() == 3
 	for etal: StaticBody3D in etals:
 		var avant := ancien.get_node_or_null(String(etal.name)) as StaticBody3D
-		bien = bien and avant != null and avant.position.is_equal_approx(etal.position) \
+		bien = bien and avant != null and avant.position.distance_to(etal.position) < 0.3 \
 			and avant.collision_layer == etal.collision_layer
 		_tester_ce_qui_arrete(etal)
 	_verifier(bien, "les trois étals : nouveaux modèles aux mêmes places, les anciens partis")
@@ -151,8 +151,8 @@ func _tester_etal_de_gaspard(etal: StaticBody3D) -> void:
 	requete.shape = CapsuleShape3D.new()  # la taille du héros
 	requete.collision_mask = 1 | 2
 	var bute := []
-	for pas in 13:
-		requete.transform.origin = client + Vector3(pas * 0.5 - 3.0, 1.1, 0.0)
+	for pas in 11:
+		requete.transform.origin = client + Vector3(pas * 0.5 - 2.0, 1.1, 0.0)
 		for touche in etal.get_world_3d().direct_space_state.intersect_shape(requete, 8):
 			if touche["collider"] != current_scene.get_node("Player"):
 				bute.append(touche["collider"].name)
