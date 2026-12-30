@@ -88,7 +88,10 @@ func _trois_tas_d_os() -> void:
 		if i == 1:
 			_verifier(_etape() == "01_trois_tas_d_os/os" and _histoire.deroulement.compte_de_l_etape() == 2,
 				"deux couchés : pas encore (%d)" % _histoire.deroulement.compte_de_l_etape())
-	_verifier(_etape().begins_with("02_"), "le troisième couché : la quête 2 commence (%s)" % _etape())
+	_verifier(_etape() == "01_trois_tas_d_os/retour" and root.get_node("Joueur").quetes.donneurs_appeles.has("pnj_villageoise"),
+		"le troisième couché : Maëlle vient vers le héros (%s)" % _etape())
+	_histoire.deroulement.replique("pnj_villageoise")  # arrivée, elle lui parle
+	_verifier(_etape().begins_with("02_"), "elle a parlé : la quête 2 commence (%s)" % _etape())
 	_verifier(not _lignes.any(func(t: String) -> bool: return t.begins_with("[ennemi] mort")),
 		"sans la ligne « [ennemi] mort » (personne ne l'écrit sans --debug)")
 	_verifier(_lignes.filter(func(t: String) -> bool: return t.begins_with("[histoire] signal ennemi_mort")).size() == 3,

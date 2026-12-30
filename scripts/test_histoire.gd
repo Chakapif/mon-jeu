@@ -208,7 +208,9 @@ func _tester_ou_aller() -> void:
 	var sans: Array[String] = []
 	for fiche: Dictionary in Recit.quetes():
 		for etape: Dictionary in fiche["etapes"]:
-			if not (etape.get("lieu") is Array and etape["lieu"].size() == 3) or str(etape.get("ou", "")) == "":
+			# « vient » : le personnage vient au héros, le repère le suit, il n'a pas de lieu.
+			var lieu_ou_vient: bool = etape.get("lieu") is Array and etape["lieu"].size() == 3 or etape.get("vient", false)
+			if not lieu_ou_vient or str(etape.get("ou", "")) == "":
 				sans.append("%d/%s" % [fiche["numero"], etape["id"]])
 	_verifier(sans.is_empty(), "chaque étape des dix-huit a son lieu et son endroit : %s" % [sans])
 	var attendues := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
