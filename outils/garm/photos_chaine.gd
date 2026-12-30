@@ -146,7 +146,7 @@ func _le_decor() -> DirectionalLight3D:
 	env.sky = Sky.new()
 	env.sky.sky_material = ciel
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_energy = 0.7   # comme scenes/main.tscn
 	env.fog_enabled = true
 	env.fog_density = 0.002
 	monde.environment = env
@@ -189,3 +189,4 @@ func _la_nuit(soleil: DirectionalLight3D) -> void:
 	var env: Environment = _scene.get_child(0).environment
 	env.background_energy_multiplier = 0.05
 	env.ambient_light_energy = 0.12
+	(env.sky.sky_material as ProceduralSkyMaterial).energy_multiplier = 0.05
