@@ -9,7 +9,9 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
 const SORCIER := Vector2(-8, 118)
-const PORTE := Vector3(55, 0, -10)  # juste devant la porte ouest du château
+const PORTE := Vector3(54, 0, -10)  # juste devant la porte ouest du château
+const AXE := Vector3(68, 0, -10)    # dans la cour, en face d'elle
+const RECOIN := Vector3(107.9, 7.0, -7.0)  # entre une poutre du donjon et le mur : un vol y a fini
 ## Des façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite, distance de
 ## la cour où l'on commence à piquer, vrai si l'on doit arriver dans la cour]. Piquer franchement coûte
 ## trop de hauteur, et c'est voulu : on finit devant le château, vivant.
@@ -40,6 +42,7 @@ func _lancer() -> void:
 	await _ouvrir("res://scenes/essai.tscn")
 	_tester_le_depart()
 	await _tester_les_routes()
+	_tester_les_reperes()
 	await _tester_la_mort()
 	await _tester_le_tremplin()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -182,6 +185,40 @@ func _heurte(pied: Vector3) -> String:
 	return ""
 
 
+func _tester_les_reperes() -> void:
+	_titre("Les repères")
+	var r := MarcheVersLeNord.reglages()
+	var nature: Node = _carte.get_node("Essais/Nature")
+	var tous := _carte.get_node("Reperes").get_children().filter(func(n: Node) -> bool: return not n is MultiMeshInstance3D)
+	_verifier(tous.size() == r["reperes"].size(), "%d repères posés" % tous.size())
+	var mal := []
+	for repere: Node3D in tous:
+		var sol := _sol_nu(repere)
+		if repere.position.y > sol + 0.1 or repere.position.y < sol - 1.2 or nature.routes.deborde(_plat(repere.position), 1.5):
+			mal.append("%s : %.2f m du sol" % [repere.position, repere.position.y - sol])
+	_verifier(mal.is_empty(), "tous au sol, aucun sur une route %s" % [mal])
+	var croises: Array = r["lieux_croises"].map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])) \
+		+ tous.map(func(n: Node3D) -> Vector2: return _plat(n.position))
+	for i in 2:
+		var vide := 0.0
+		var pire := 0.0
+		for p in _pas_a_pas(MarcheVersLeNord.routes()[i]):
+			vide = 0.0 if croises.any(func(l: Vector2) -> bool: return l.distance_to(p) < 40.0) else vide + 2.0
+			pire = maxf(pire, vide)
+		_verifier(pire <= float(r["vide_max_m"]), "%s : jamais plus de %.0f m sans rien croiser" % [r["routes"][i]["nom"], pire])
+
+
+# Le terrain sous un repère, sans son propre corps.
+func _sol_nu(repere: Node3D) -> float:
+	var ignores: Array[RID] = []
+	for corps in [repere] + repere.find_children("*", "CollisionObject3D", true, false):
+		if corps is CollisionObject3D:
+			ignores.append(corps.get_rid())
+	var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		repere.position + Vector3.UP * 30.0, repere.position + Vector3.DOWN * 5.0, 1, ignores))
+	return touche["position"].y if not touche.is_empty() else INF
+
+
 func _tester_la_mort() -> void:
 	_titre("Mourir")
 	_joueur.global_position = Vector3(-60, 1, 120)
@@ -220,6 +257,7 @@ func _tester_le_tremplin() -> void:
 			var bloque := await _sortir_a_pied(nav)
 			_verifier(bloque == "", "%s : de là, on marche jusqu'à la porte du château %s" % [nom, bloque])
 			_verifier(haut > 30.0 and COUR.has_point(_plat(pose)), "%s : arrive dans l'enceinte du château" % nom)
+	await _tester_le_recoin(nav)
 
 
 # Les ennemis trop près, debout ou à leur poste : qui, et à combien de mètres.
@@ -236,6 +274,17 @@ func _ennemis_pres(point: Vector3) -> Array:
 	return tous
 
 
+# Perché là où un vol a fini, il doit pouvoir repartir à pied.
+func _tester_le_recoin(nav: Node) -> void:
+	_joueur.get_node("VolPlane").arreter()
+	_joueur.velocity = Vector3.ZERO
+	_joueur.global_position = RECOIN
+	await _images(40)
+	var ici := _joueur.global_position
+	var bloque := await _sortir_a_pied(nav)
+	_verifier(bloque == "", "posé dans le recoin du donjon, en %s : on en repart à pied %s" % [ici.snappedf(0.1), bloque])
+
+
 # Descend dans la cour s'il s'est posé en hauteur, puis sort par la porte ouest, à pied, sans
 # planer ni sauter. "" s'il y arrive, sinon où il est resté.
 func _sortir_a_pied(nav: Node) -> String:
@@ -249,8 +298,9 @@ func _sortir_a_pied(nav: Node) -> String:
 	if _joueur.global_position.y > 1.0:
 		return "(resté perché en %s)" % perche.snappedf(0.1)
 	for i in 6:  # le chemin est refait d'où il est, comme un joueur qui se corrige
-		for point: Vector3 in nav.chemin(_joueur.global_position, PORTE):
+		for point: Vector3 in nav.chemin(_joueur.global_position, AXE):
 			await _marcher(point, 240)
+		await _marcher(PORTE, 240)
 		if _plat(_joueur.global_position).distance_to(_plat(PORTE)) < 3.0:
 			return ""
 	return "(arrêté en %s, posé en %s)" % [_joueur.global_position.snappedf(0.1), perche.snappedf(0.1)]
