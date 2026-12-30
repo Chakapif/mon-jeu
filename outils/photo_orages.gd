@@ -17,7 +17,7 @@ const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 ## Dans la rangée, depuis le gardien : le ralenti à gauche, l'éclair et « parer » à droite.
-const RANG_M := 8.0
+const RANG_M := 5.0
 const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(1600, 900)
 const DESSINEES := 4
@@ -195,17 +195,17 @@ func _comparer(nom: String) -> void:
 	_tenir()
 	_joueur.global_position = _gardien.centre + Vector3(0.0, 0.3, -6.0)  # derrière lui, hors de la vue
 	_joueur.reset_physics_interpolation()
-	_ralenti.global_position = _gardien.centre + Vector3(-RANG_M, 0.5, 0.0)
+	_ralenti.global_position = _au_sol(_gardien.centre + Vector3(-RANG_M, 0.0, 0.0)) + Vector3.UP * 0.3
 	ControlesEnnemi.de(_ralenti).ralentir(0.5, 30.0)
 	var pied := Marker3D.new()
 	_scene.add_child(pied)
-	pied.global_position = _gardien.centre + Vector3(RANG_M * 2.0, 0.1, 0.0)
+	pied.global_position = _au_sol(_gardien.centre + Vector3(RANG_M * 2.0, 0.0, 0.0))
 	var parer: Node3D = Signes.parer(_scene, pied, _gardien.centre)
 	for i in 50:
 		parer.accompagner(pied, minf(i / 50.0, 0.8))
 		await physics_frame
 	await _fendre()
-	var bas: Vector3 = _gardien.centre + Vector3(RANG_M, 0.0, 0.0)
+	var bas: Vector3 = _au_sol(_gardien.centre + Vector3(RANG_M, 0.0, 0.0))
 	FoudreDuCiel.tomber(_scene, bas + Vector3(2.0, 32.0, -3.0), bas, _gardien.BLEU)
 	await physics_frame
 	var milieu: Vector3 = _gardien.centre + Vector3(RANG_M * 0.5, 2.0, 0.0)
@@ -269,3 +269,11 @@ func _planche_comparee() -> void:
 		planche.blit_rect(photo, Rect2i(Vector2i.ZERO, TAILLE), Vector2i(0, i * TAILLE.y))
 	var chemin := _dossier.path_join("comparer.jpg")
 	print("%s : %s" % [chemin, "ok" if planche.save_jpg(chemin, 0.88) == OK else "erreur"])
+
+
+# Le sol sous ce point : les bords du cercle montent.
+func _au_sol(ici: Vector3) -> Vector3:
+	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 30.0, ici + Vector3.DOWN * 30.0)
+	rayon.exclude = [_gardien.get_rid(), _joueur.get_rid()]
+	var vu := _scene.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return vu["position"] + Vector3.UP * 0.05 if not vu.is_empty() else ici
