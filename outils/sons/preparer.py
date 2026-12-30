@@ -7,24 +7,41 @@ Chaque clip de FSD50K devient <évènement>_<n>.ogg : mono, silences coupés, ni
 saturation ; une boucle se raccorde sur elle-même. Puis il est remesuré, et une ligne « À VOIR »
 dit ce qui sort des bornes. Écrit aussi credits.tsv (fichier, titre, auteur, licence, page) et sons_provisoires.json, la
 table du jeu (« jeu » : ses réglages). Un clip peut aussi être un fichier du dépôt (« assets/… »)."""
-import json, os, random, re, subprocess, sys, time, urllib.request
+import json, os, random, re, subprocess, sys, time, urllib.error, urllib.request
+ICI = os.path.dirname(os.path.abspath(__file__))
+INFOS = os.path.join(ICI, "infos_fsd50k.json")   # titre, auteur, licence des clips utiles : une fois pour toutes
+# Repérés pour le paquet 2 : leurs fiches sont gardées aussi, pour ne pas reprendre les grosses listes.
+PAQUET_2 = ("434352 155833 201183 201182 260121 260122 260123 338964 213133 342129 4211 213036 213037 333900 275640 "
+            "68687 245037 268884 215137 119914 154663 85603 48248 416859 416860 416861 416862 157890 59452 163276 "
+            "163277 163278 163279 341178 323084 199953 96933 184483 141366").split()
 B = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/"
 TAUX = 44100
 DEBUT = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.01"
 
+PRISES = [0]
 def prendre(chemin):
+    """Une prise à la fois, au rythme d'un visiteur : 3 à 10 minutes entre deux prises, au hasard,
+    et une demi-heure de pause toutes les dix prises. Un refus (403, 429…) arrête tout."""
     c = os.path.join("fsd50k", chemin.replace("/", "_"))
     if not os.path.exists(c):
         os.makedirs("fsd50k", exist_ok=True)
+        if PRISES[0]:
+            attente = 1800 if PRISES[0] % 10 == 0 else random.uniform(180, 600)
+            print(f"  (pause de {attente / 60:.0f} min avant la prise suivante)", flush=True)
+            time.sleep(attente)
+        PRISES[0] += 1
         r = urllib.request.Request(B + chemin, headers={"User-Agent": "game-sound-fetch/1.0"})
-        d = urllib.request.urlopen(r, timeout=100).read()
-        time.sleep(random.uniform(1.0, 4.0))   # au rythme d'un visiteur, par égard pour le site
+        try:
+            d = urllib.request.urlopen(r, timeout=100).read()
+        except urllib.error.HTTPError as e:
+            sys.exit(f"REFUS du site ({e.code}) pour {chemin} : arrêt complet, rien n'est contourné")
         open(c + ".x", "wb").write(d); os.rename(c + ".x", c)
+        print(f"  pris : {chemin} ({len(d) // 1000} Ko)", flush=True)
     return c
 
 def ff(*a):
     r = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-y", *a], capture_output=True, text=True)
-    if r.returncode: sys.exit(r.stderr[-800:])
+    if r.returncode: raise RuntimeError(r.stderr[-800:])
     return r.stderr
 
 def duree(f):
@@ -58,13 +75,31 @@ def fabriquer(source, sortie, f):
 
 choix, dossier, seuls = json.load(open(sys.argv[1], encoding="utf8")), sys.argv[2], sys.argv[3:]
 os.makedirs(dossier, exist_ok=True)
-infos = {p: json.load(open(prendre(f"metadata/{p}_clips_info_FSD50K.json"), encoding="utf8")) for p in ("dev", "eval")}
-table = {n: {"fichiers": [f"res://assets/sons/provisoires/{n}_{k}.ogg" for k in range(1, len(f["clips"]) + 1)], "provisoire": True, **f["jeu"]}
-         for n, f in choix.items() if not n.startswith("_")}
+if os.path.exists(INFOS):
+    infos = json.load(open(INFOS, encoding="utf8"))
+else:   # la première fois : les deux grandes listes, dont on ne garde que les clips utiles
+    utiles = {"dev": set(PAQUET_2), "eval": set()}
+    for f in choix.values():
+        for clip in f.get("clips", []):
+            if isinstance(clip, list): utiles[clip[0]].add(clip[1])
+    infos = {}
+    for p in [p for p in ("dev", "eval") if utiles[p]]:
+        tout = json.load(open(prendre(f"metadata/{p}_clips_info_FSD50K.json"), encoding="utf8"))
+        infos[p] = {k: tout[k] for k in sorted(utiles[p], key=int) if k in tout}
+    json.dump(infos, open(os.path.join(dossier, "infos_fsd50k.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
+table = {}
 credits = open(os.path.join(dossier, "credits.tsv"), "w", encoding="utf8")
 total = 0
-for nom, f in choix.items():
-    if nom.startswith("_") or seuls and nom not in seuls: continue
+def ecrire_table():
+    json.dump({"_lisez_moi": LISEZ_MOI, "evenements": table},
+              open(os.path.join(dossier, "sons_provisoires.json"), "w", encoding="utf8"), ensure_ascii=False, indent="\t")
+LISEZ_MOI = ("Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. "
+             "Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : "
+             "déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.")
+for nom in (seuls or list(choix)):   # dans l'ordre demandé
+    f = choix[nom]
+    if nom.startswith("_"): continue
+    faits = []
     for n, clip in enumerate(f["clips"], 1):
         if isinstance(clip, str):
             i, licence, source, page = {"title": os.path.basename(clip), "uploader": "déjà dans le dépôt"}, "voir CREDITS.md", clip, clip
@@ -73,13 +108,20 @@ for nom, f in choix.items():
             i = infos[part][numero]; licence = i["license"]
             source, page = f"clips/{part}/{numero}.wav", f"https://freesound.org/s/{numero}/"
         if isinstance(clip, list) and not ("zero" in licence or "publicdomain" in licence or "/by/" in licence or "/by-nc/" in licence):
-            sys.exit(f"{nom} : licence refusée, {licence}")
+            print(f"{nom}_{n}.ogg  écarté : licence refusée, {licence}"); continue
         sortie = os.path.join(dossier, f"{nom}_{n}.ogg")
-        fabriquer(source if isinstance(clip, str) else prendre(source), sortie, f)
-        d, moyen, crete, vide = mesurer(sortie); total += os.path.getsize(sortie)
+        try:
+            fabriquer(source if isinstance(clip, str) else prendre(source), sortie, f)
+            d, moyen, crete, vide = mesurer(sortie)
+        except RuntimeError as e:
+            print(f"{nom}_{n}.ogg  À VOIR : ffmpeg a échoué : {str(e)[-300:]}"); continue
+        total += os.path.getsize(sortie)
         voir = [m for m, faux in (("très court", d < 0.08), ("faible", moyen < -38), ("sature", crete > -0.3), ("surtout du silence", vide > d / 2)) if faux]
         print(f"{nom}_{n}.ogg  {d:.2f} s  moyen {moyen:.1f}  crête {crete:.1f}  vide {vide:.1f} s  {'À VOIR : ' + ', '.join(voir) if voir else 'bon'}  « {i['title']} »")
         credits.write("\t".join([f"{nom}_{n}.ogg", " ".join(i["title"].split()), i["uploader"], licence, page]) + "\n")
+        credits.flush(); faits.append(f"res://assets/sons/provisoires/{nom}_{n}.ogg")
+    if faits:
+        table[nom] = {"fichiers": faits, "provisoire": True, **f["jeu"]}
+        ecrire_table()
 print("total %.1f Mo" % (total / 1e6))
-json.dump({"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.", "evenements": table},
-          open(os.path.join(dossier, "sons_provisoires.json"), "w", encoding="utf8"), ensure_ascii=False, indent="\t")
+ecrire_table()
