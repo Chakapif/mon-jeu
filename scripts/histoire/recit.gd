@@ -88,6 +88,10 @@ static func fautes(dossier := DOSSIER) -> Array[String]:
 			var chemin := str(decor.get("scene", decor.get("script", ""))) if decor is Dictionary else ""
 			if not ResourceLoader.exists(chemin):
 				resultat.append("%s : décor introuvable « %s » (« scene » ou « script »)" % [ou, chemin])
+		var dons: Variant = fiche.get("donne", {})
+		for don: Variant in (dons if dons is Array else [dons]):
+			if not don is Dictionary or not don.get("si", {}) is Dictionary:
+				resultat.append("%s : « donne » est {\"objet\" ou \"emplacement\", \"rarete\", \"si\"}, ou une liste de ceux-là" % ou)
 		var etapes: Array = fiche.get("etapes", [])
 		if etapes.is_empty():
 			resultat.append("%s : aucune étape" % ou)

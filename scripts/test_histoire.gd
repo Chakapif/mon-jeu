@@ -10,6 +10,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!"]
 
@@ -33,6 +34,7 @@ func _lancer() -> void:
 	_tester_a_tester()
 	_tester_les_cartes()
 	_tester_la_relance()
+	_tester_le_don_sous_condition()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -301,6 +303,39 @@ func _tester_les_cartes() -> void:
 		Catalogue.choisir_reglages(reglages)
 		_verifier(not Catalogue.systeme_actif("histoire"), "éteinte : %s" % (reglages if reglages != "" else "carte de jeu"))
 	Catalogue.choisir_reglages("essai")
+
+
+func _tester_le_don_sous_condition() -> void:
+	print("\n-- Un « donne » avec un « si » --")
+	var dossier := "user://test_histoire_donne"
+	DirAccess.make_dir_recursive_absolute(dossier)
+	var pieces: Array = Catalogue.lister_equipements().slice(0, 2).map(func(o: Dictionary) -> String: return str(o["id"]))
+	var fiche := {"titre": "La lame", "lieu": "ici", "niveau": 1, "passe": "Fait.",
+		"etapes": [{"id": "anneau", "type": "script", "script": "res://scripts/histoire/recit.gd", "journal": "L'anneau."}],
+		"donne": [{"objet": pieces[0], "rarete": "rare", "si": {"fait:anneau_rapporte": true}}, {"objet": pieces[1], "rarete": Butin.RARETE_COMMUNE}]}
+	var ecrit := FileAccess.open(dossier.path_join("01_lame.json"), FileAccess.WRITE)
+	ecrit.store_string(JSON.stringify(fiche))
+	ecrit.close()
+	Recit.oublier()
+	_verifier(Recit.fautes(dossier).is_empty(), "la fiche est bonne : %s" % [Recit.fautes(dossier)])
+	for rapporte: bool in [false, true]:
+		var joueur = Joueur.new()
+		if rapporte:
+			joueur.histoire.noter("fait:anneau_rapporte")
+		var d := _nouveau(joueur)
+		d.dossier = dossier
+		var notes: Array[String] = []
+		d.note.connect(notes.append)
+		d.avancer()
+		d.finir_etape("anneau")
+		var lame := joueur.inventaire.compter(Butin.cle(pieces[0], "rare")) > 0
+		var autre := joueur.inventaire.compter(Butin.cle(pieces[1], Butin.RARETE_COMMUNE)) > 0
+		_verifier(lame == rapporte and autre, "anneau %s : la lame %s, l'autre pièce donnée" % [
+			"rapporté" if rapporte else "pas rapporté", "donnée" if lame else "gardée"])
+		_verifier(rapporte or notes.any(func(n: String) -> bool: return n.begins_with("pièce non donnée")), "au journal")
+		joueur.free()
+	DirAccess.remove_absolute(dossier.path_join("01_lame.json"))
+	Recit.oublier()
 
 
 func _tester_la_relance() -> void:

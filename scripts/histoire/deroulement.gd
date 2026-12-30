@@ -175,13 +175,19 @@ func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
 	memoire().noter("fait:" + str(fiche["id"]))
 	_dire(fiche.get("phrases_fin", []))
 	if etat.donner_recompense():
-		_donner(fiche.get("donne", {}))
+		var dons: Variant = fiche.get("donne", {})
+		for don: Variant in (dons if dons is Array else [dons]):
+			if don is Dictionary and _verifie(don.get("si", {})):
+				_donner(don)
+			elif don is Dictionary:
+				_noter("pièce non donnée : %s %s (si %s)" % [don.get("objet", don.get("emplacement", "")), don.get("rarete", ""), JSON.stringify(don["si"])])
 	_noter("quête %d finie : %s" % [fiche["numero"], fiche["titre"]])
 
 
 # La pièce fixe de la quête (docs/conception/2026-12-30-butin-sans-hasard.md) :
 # {"objet": id, "rarete": "rare"} entre dans le sac ; {"emplacement", "rarete"} seul
-# attend que le butin sans hasard la fabrique (noté au journal).
+# attend que le butin sans hasard la fabrique (noté au journal). Une liste en donne plusieurs ;
+# chacune peut avoir son « si » (mémoire du monde) : sans lui, elle n'est pas donnée.
 func _donner(donne: Dictionary) -> void:
 	if donne.is_empty():
 		return
