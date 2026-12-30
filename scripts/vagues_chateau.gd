@@ -26,7 +26,6 @@ const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
-const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
 const RECORD := "record_vagues"
@@ -462,8 +461,9 @@ func _enroler(ennemi: CharacterBody3D, id: String) -> void:
 
 
 ## Un ennemi venu avec un autre : un archer descendu de son éléphant mort. Il se bat comme
-## ceux de la vague. Sa vie est déjà réglée.
-func adopter(ennemi: Node3D) -> void:
+## ceux de la vague. Sa vie est déjà réglée. La route de l'éléphant s'arrête loin de la
+## porte : il prend celle d'un paquet.
+func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 	var id: String = ennemi.id_pnj
 	ennemi.set_meta("origine", "vague %d" % numero)
 	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
@@ -509,21 +509,6 @@ func _meler_a_la_foule(tireur: CharacterBody3D) -> void:
 	tireur.coup_leve = TirDeVague.new(tireur, fiche)
 	tireur.add_child(tireur.coup_leve)
 	tireur.peut_frapper = _prendre_un_tir
-
-
-## Un archer descendu de son éléphant : un de plus dans le même paquet, sur la même route.
-func adopter(ennemi: Node3D, monture: Node3D) -> void:
-	super(ennemi, monture)
-	var points: PackedVector3Array = monture.marche.points
-	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), false,
-		randf_range(-1.0, 1.0))
-	ennemi.marche.course = ennemi.vitesse
-	ennemi.marche.reprendre_au_plus_pres()
-	ennemi.set_meta("sorte", ennemi.id_pnj)  # pour le retrouver après avoir quitté la partie
-	for paquet in _paquets:
-		if monture in paquet["membres"]:
-			paquet["membres"].append(ennemi)
-	_total += 1
 
 
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:

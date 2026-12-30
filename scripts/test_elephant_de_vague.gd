@@ -159,7 +159,7 @@ func _un_archer_descendu() -> void:
 	archer.set_meta("poste_bulle", true)
 	_vagues.add_child(archer)
 	await _tuer(elephant)
-	_vagues.adopter(archer)
+	_vagues.adopter(archer, elephant)
 	_verifier(archer.has_node("TirDeVague") and archer.approche > 0.0
 		and archer.experience_donnee == roundi(50.0 * Assaut.part_de_recompense(9)), "il vise et rapporte comme les autres tireurs de la vague")
 	await _tenir(30)
