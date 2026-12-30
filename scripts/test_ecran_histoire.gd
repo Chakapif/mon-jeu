@@ -153,6 +153,7 @@ func _tester_le_titre_et_l_objectif(ecran: Node, carte: Node3D) -> void:
 		and place.get_index() < zone.get_node("BoutonEssais").get_index(),
 		"sa place : sous la minimap et son nom, au-dessus des boutons")
 	_verifier(_note("[histoire] à l'écran, titre : Quête 1 · La route"), "le titre au journal")
+	_verifier(ecran._centre.scale.is_equal_approx(Vector2.ONE), "il reste en grand avant de filer (%s)" % ecran._centre.scale)
 	_verifier(_note("[histoire] objectif écrit : Quête 1 · La route"), "l'objectif au journal")
 
 
