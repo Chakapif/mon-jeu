@@ -4,8 +4,7 @@ extends Node
 ## =============================================================================
 ## histoire.gd crée ce nœud et appelle commencer(deroulement, etape) ; il peut le refaire à
 ## chaque carte ouverte. À chaque carte qu'il voit s'ouvrir, _poser(carte) refait ce qu'il
-## met dans le monde. Il s'en va quand l'histoire a passé son étape (et celles de
-## « vit_aussi_pendant »).
+## met dans le monde. Il s'en va quand l'histoire a passé son étape.
 ## Tout ce qu'il dit vient de la fiche : « suite » ([{"apres_s", "qui", "texte", "voix"}]).
 ## Tout ce qu'il fait est au journal de partie, catégorie « histoire ».
 ## Mode d'emploi de l'histoire : scripts/bdd/data/essai/histoire/LISEZMOI.md.
@@ -82,17 +81,15 @@ func _a_la_fin() -> void:
 
 # --- À appeler ----------------------------------------------------------------
 
-## Son étape, ou une de « vit_aussi_pendant », est encore celle de l'histoire.
+## Son étape est encore celle de l'histoire.
 func encore_la() -> bool:
 	if str(deroulement.quete_en_cours().get("id", "")) != id_quete:
 		return false
-	var en_cours := str(deroulement.etape_en_cours().get("id", ""))
-	return en_cours == id_etape or en_cours in etape.get("vit_aussi_pendant", [])
+	return str(deroulement.etape_en_cours().get("id", "")) == id_etape
 
 
-## Son étape à elle est en cours (pas une de celles d'après).
 func a_son_tour() -> bool:
-	return encore_la() and str(deroulement.etape_en_cours().get("id", "")) == id_etape
+	return encore_la()
 
 
 ## L'étape est faite : une ligne « passage », puis l'histoire avance.

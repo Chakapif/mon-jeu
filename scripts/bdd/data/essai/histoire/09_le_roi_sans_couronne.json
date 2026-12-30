@@ -12,9 +12,36 @@
 			"journal": "Le tumulus, au nord-ouest. Une butte trop ronde.",
 			"lieu_vivant": "tumulus",
 			"rayon_m": 34,
-			"vit_aussi_pendant": [
-				"roi"
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Trois pierres debout. Une lueur bleue qui respire, au fond.",
+					"voix": ""
+				}
 			],
+			"deja_fait": {
+				"etape_du_lieu": "ouvert",
+				"etape": "roi"
+			}
+		},
+		{
+			"id": "roi",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/paroles_du_lieu.gd",
+			"cible": "roi_du_tumulus",
+			"trace": "\\[lieu\\] tumulus : gagné",
+			"exemple": "[lieu] tumulus : gagné en 301 s (tombeau 3)",
+			"journal": "Descends dans le tumulus. Le roi tient sa couronne.",
+			"phrases_fin": [
+				{
+					"qui": "roi",
+					"texte": "Ils vont se lever. Tous.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:couronne_prise": true
+			},
 			"repliques_du_lieu": [
 				{
 					"trace": "\\[lieu\\] tumulus : étape « eveille »",
@@ -46,36 +73,7 @@
 					"texte": "Rends-la-moi. Pas pour moi.",
 					"voix": ""
 				}
-			],
-			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "Trois pierres debout. Une lueur bleue qui respire, au fond.",
-					"voix": ""
-				}
-			],
-			"deja_fait": {
-				"etape_du_lieu": "ouvert",
-				"etape": "roi"
-			}
-		},
-		{
-			"id": "roi",
-			"type": "battre",
-			"cible": "roi_du_tumulus",
-			"trace": "\\[lieu\\] tumulus : gagné",
-			"exemple": "[lieu] tumulus : gagné en 301 s (tombeau 3)",
-			"journal": "Descends dans le tumulus. Le roi tient sa couronne.",
-			"phrases_fin": [
-				{
-					"qui": "roi",
-					"texte": "Ils vont se lever. Tous.",
-					"voix": ""
-				}
-			],
-			"memoire": {
-				"fait:couronne_prise": true
-			}
+			]
 		},
 		{
 			"id": "armee",
