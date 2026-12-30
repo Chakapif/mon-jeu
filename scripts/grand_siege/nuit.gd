@@ -27,6 +27,7 @@ const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Traces := preload("res://scripts/grand_siege/traces.gd")
 const Charge := preload("res://scripts/grand_siege/charge.gd")
+const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
@@ -67,6 +68,7 @@ var defenseurs: Array[Node3D] = []
 var histoire: PackedStringArray = []
 var suite: Node3D
 var charge: Node3D
+var coffre: Node3D       # la récompense, seulement si la nuit est tenue
 var traces: Node3D
 var forteresse: Node3D
 var hasard := RandomNumberGenerator.new()
@@ -258,6 +260,7 @@ func _installer() -> void:
 	suite = Suite.new()
 	suite.nuit = self
 	_vif.add_child(suite)
+	coffre = null
 	charge = Charge.new()
 	charge.nuit = self
 	_vif.add_child(charge)
@@ -567,6 +570,8 @@ func _physics_process(delta: float) -> void:
 			heure += delta
 			suite.faire_lever_le_jour(delta)
 			charge.pas(delta)
+			if coffre == null and suite.depuis_l_aube() >= float(reglages["recompense"]["apres_s"]):
+				_poser_le_coffre()
 		Acte.PERDU:
 			_suite_dans -= delta
 			_voile.color.a = clampf(1.0 - (_suite_dans - 1.0) / 3.0, 0.0, 1.0)
@@ -755,6 +760,18 @@ func _voir_l_aube() -> void:
 		armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
 	son("cor_des_secours")
 	finie.emit(true)
+
+
+func _poser_le_coffre() -> void:
+	var regles: Dictionary = reglages["recompense"]
+	var debout := defenseurs.filter(func(d: Node3D) -> bool: return d.debout()).size()
+	var part: float = Coffre.merite(debout, defenseurs.size(), charge.allumes, int(reglages["charge"]["feux_en_tout"]))
+	coffre = Coffre.new()
+	coffre.position = Vector3(regles["ou"][0], regles["ou"][1], regles["ou"][2])
+	_vif.add_child(coffre)
+	coffre.remplir(int(regles["choix"]), Coffre.raretes(part, regles), hasard)
+	noter("un coffre attend : %d défenseur(s) debout, %d feu(x) d'alarme, la nuit vaut %d %%, il propose %s" % [
+		debout, charge.allumes, roundi(100.0 * part), ", ".join(coffre.objets)])
 
 
 func _voiler() -> void:

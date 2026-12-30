@@ -7,4 +7,5 @@
 {"id": "siege_charge", "texte": "L'aube, tous les feux allumés : la grande charge", "trace": "\\[siege\\] .*48 cavaliers derrière la crête", "commande": "/nuit charge"}
 {"id": "siege_petite_charge", "texte": "L'aube, quelques feux : la petite charge, puis le chef", "trace": "\\[siege\\] .*20 cavaliers derrière la crête", "commande": "/nuit petite_charge"}
 {"id": "siege_crete_vide", "texte": "L'aube, aucun feu : la crête vide, le chef à abattre seul", "trace": "\\[siege\\] .*crête vide", "commande": "/nuit crete_vide"}
+{"id": "siege_coffre", "texte": "La nuit tenue : le coffre de l'aube, devant la grande salle", "trace": "\\[siege\\] .*un coffre attend"}
 {"id": "siege_revenir", "texte": "Revenir à la carte d'essai, ta partie intacte", "trace": "\\[carte\\] /lieu essai", "commande": "/lieu essai"}
