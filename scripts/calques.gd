@@ -11,6 +11,10 @@ const ARBRES := 4         # la caméra les traverse
 const FEU := 16            # feu qui barre le passage : n'arrête que le joueur
 const DOME := 32          # la limite du dôme magique : n'arrête que le joueur
 const CLIC_PNJ := 128     # zones de clic des PNJ amicaux
+## Un bloc invisible au pied d'un mannequin ou d'un habitant : les chemins des ennemis le
+## contournent (navigation_ennemis.gd) et leurs corps s'y arrêtent, rien d'autre ne le lit ;
+## ni la vue, ni les flèches, ni les sorts, ni le héros.
+const CHEMINS := 512
 ## Le terrain seul, en plus de DECOR. Posé par longue_vue.gd (carte d'essai) : le vol
 ## de MJ traverse tout le reste.
 const SOL := 1 << 19
