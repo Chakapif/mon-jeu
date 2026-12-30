@@ -118,8 +118,10 @@ func _tester_variante(id: String) -> void:
 	var niveau := personnage.obtenir_niveau()
 	e.subir_degats(e.pv_max)
 	await _images(2)
-	_verifier(not e.est_vivant() and personnage.obtenir_niveau() == niveau + donnees["niveaux_donnes"],
-		"%s : meurt et donne %d niveau(x)" % [id, donnees["niveaux_donnes"]])
+	# Multipliés par « niveaux_par_ennemi » : 0 sur la carte d'essai, plus aucun niveau par squelette.
+	var donnes := roundi(donnees["niveaux_donnes"] * Catalogue.reglage("niveaux_par_ennemi"))
+	_verifier(not e.est_vivant() and personnage.obtenir_niveau() == niveau + donnes,
+		"%s : meurt et donne %d niveau(x)" % [id, donnes])
 	e.free()
 
 
