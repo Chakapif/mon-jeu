@@ -573,22 +573,46 @@ func _jouer_l_histoire() -> void:
 const PILOTES_DE_LIEU := {"orages": "res://scripts/lieux/orages/pilote_orages.gd",
 	"tumulus": "res://scripts/lieux/tumulus/pilote_tumulus.gd"}
 const PILOTE_GARM := "res://scripts/mondes/garm/pilote_garm.gd"
-const LIEU_MAX_S := 420.0
+const LIEU_MAX_S := 600.0
+const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "eau": "res://scripts/boss_final/eau/pilote_kraken.gd",
+	"feu": "res://scripts/boss_final/feu/pilote_phenix.gd", "foudre": "res://scripts/boss_final/foudre/pilote_foudre.gd",
+	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
 
 
-## Le lieu vivant tout près (lieu_vivant.gd), ou la cour de Garm ; null sinon.
-func _lieu_proche() -> Node3D:
+## Le combat qui se joue ici, et son pilote (ceux des tests de chaque lieu et de chaque boss) :
+## {"noeud", "nom", "pilote": chemin, "args": "heros_lieu" ou "lieu_heros" ou "garm"} ; {} sinon.
+func _combat_ici() -> Dictionary:
 	var cour := _noeud_au_script("mondes/garm/cour_de_garm.gd")
 	if cour != null:
-		return cour
-	if not ResourceLoader.exists("res://scripts/lieux/lieu_vivant.gd"):
-		return null
-	var Lieu = load("res://scripts/lieux/lieu_vivant.gd")
-	for nom: String in PILOTES_DE_LIEU:
-		var lieu: Node3D = Lieu.trouver(self, nom)
-		if lieu != null and lieu.is_inside_tree() and _distance(lieu) < 70.0:
-			return lieu
-	return null
+		return {"noeud": cour, "nom": "Garm", "pilote": PILOTE_GARM, "args": "garm"}
+	var nuit := _noeud_au_script("grand_siege/nuit.gd")
+	if nuit != null:
+		return {"noeud": nuit, "nom": "le grand siège", "pilote": "res://scripts/grand_siege/pilote.gd", "args": "lieu_heros"}
+	var plus_pres := {}
+	for element: String in PLATEFORMES:
+		for n: Node in root.find_children("*", "Node3D", true, false):
+			if n.scene_file_path == "res://scenes/boss_final/%s/plateforme.tscn" % element and (n as Node3D).is_inside_tree() \
+					and _distance(n) < 80.0 and (plus_pres.is_empty() or _distance(n) < _distance(plus_pres["noeud"])):
+				plus_pres = {"noeud": n, "nom": "la plateforme %s" % element, "pilote": PLATEFORMES[element], "args": "heros_lieu"}
+	if not plus_pres.is_empty():
+		return plus_pres
+	var final := get_first_node_in_group("boss_final") as Node3D
+	if final != null and final.is_inside_tree():
+		return {"noeud": final, "nom": "Morvan", "pilote": "res://scripts/boss_final/sorcier/pilote.gd", "args": "heros_lieu"}
+	var duel := get_first_node_in_group("duel_dragons") as Node3D
+	if duel != null and duel.is_inside_tree() and _distance(duel) < 150.0:
+		return {"noeud": duel, "nom": "les dragons", "pilote": "res://scripts/duel_dragons/pilote_dragons.gd", "args": "heros_lieu"}
+	if ResourceLoader.exists("res://scripts/lieux/lieu_vivant.gd"):
+		var Lieu = load("res://scripts/lieux/lieu_vivant.gd")
+		for nom: String in PILOTES_DE_LIEU:
+			var lieu: Node3D = Lieu.trouver(self, nom)
+			if lieu != null and lieu.is_inside_tree() and _distance(lieu) < 70.0:
+				return {"noeud": lieu, "nom": nom, "pilote": PILOTES_DE_LIEU[nom], "args": "heros_lieu"}
+	return {}
+
+
+func _lieu_proche() -> Node3D:
+	return _combat_ici().get("noeud")
 
 
 func _noeud_au_script(fin: String) -> Node3D:
@@ -615,19 +639,23 @@ func _jouer_le_lieu(der, cle: String) -> String:
 				await _attendre_la_carte()
 			dit = "arche traversée"
 			break
-	var lieu := _lieu_proche()
-	if lieu == null or der.cle_de_l_etape() != cle:
+	var ici := _combat_ici()
+	if ici.is_empty() or der.cle_de_l_etape() != cle or not ResourceLoader.exists(str(ici["pilote"])):
 		return dit
+	var lieu: Node3D = ici["noeud"]
+	var nom := str(ici["nom"])
+	var Pilote: Script = load(str(ici["pilote"]))
 	var pilote: Object
-	var nom := ""
-	if _noeud_au_script("mondes/garm/cour_de_garm.gd") == lieu and ResourceLoader.exists(PILOTE_GARM):
-		pilote = load(PILOTE_GARM).new(_joueur, lieu, lieu.combat.garm)
-		nom = "Garm"
-	else:
-		nom = str(lieu.get("id"))
-		if not PILOTES_DE_LIEU.has(nom):
-			return dit
-		pilote = load(PILOTES_DE_LIEU[nom]).new(_joueur, lieu)
+	match str(ici["args"]):
+		"garm":
+			pilote = Pilote.new(_joueur, lieu, lieu.combat.garm)
+		"lieu_heros":
+			pilote = Pilote.new(lieu, _joueur)
+			if "tient" in pilote:
+				pilote.tient = 2.0  # aide : chaque ennemi tombe après 2 s (grand_siege/pilote.gd)
+				_tricher("grand siège : ennemis abattus en 2 s (tient = 2, le pilote du siège)")
+		_:
+			pilote = Pilote.new(_joueur, lieu)
 	_noter("combat de lieu : %s, joué par son pilote" % nom)
 	_tricher("combat de lieu joué par son pilote (soigné chaque seconde)")
 	var avec_delta: bool = pilote.get_method_argument_count("jouer") > 0
