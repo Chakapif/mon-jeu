@@ -21,9 +21,12 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
+	var tout := true
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("dossier="):
 			_dossier = argument.trim_prefix("dossier=")
+		elif argument == "combat":
+			tout = false  # seulement la vue du joueur en combat
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	seed(5)
 	Catalogue.choisir_reglages("essai")
@@ -44,6 +47,31 @@ func _lancer() -> void:
 		e.queue_free()
 	# Avant : la vieille arène, un Garm de 1,75 m.
 	var passage := PassageMonde.de(_heros)
+	if tout:
+		await _avant(passage)
+	passage.partir(_heros, "cour_de_garm")
+	await _arrive(passage, "cour_de_garm")
+	var cour: Node3D = passage.monde
+	var garm: Node3D = cour.combat.garm
+	if tout:
+		await _profil(cour, garm)
+	# En plein combat, par la caméra du joueur.
+	_heros.global_position = cour.to_global(Vector3(-8, 0.2, 14))
+	var pilote := Pilote.new(_heros, cour, garm)
+	var temps := 0.0
+	while temps < 9.0:
+		pilote.jouer(1.0 / 60.0)
+		await physics_frame
+		temps += 1.0 / 60.0
+	await _photo("combat")
+	print("IPS APRÈS (sa ville, Garm de 17,5 m, en combat) : ", await _images_par_seconde(pilote))
+	Pilote.tout_relacher()
+	print("[OK] photos finies")
+	quit()
+
+
+# Avant : la vieille arène, un Garm de 1,75 m.
+func _avant(passage: Node) -> void:
 	passage.partir(_heros, "arene_vide")
 	await _arrive(passage, "arene_vide")
 	var petit: Node3D = GarmScene.instantiate()
@@ -55,11 +83,9 @@ func _lancer() -> void:
 	print("IPS AVANT (vieille arène, Garm de 1,75 m) : ", await _images_par_seconde())
 	passage.revenir(_heros)
 	await _attendre_que(func() -> bool: return not passage.ailleurs() and not passage._en_route)
-	# Après : sa ville.
-	passage.partir(_heros, "cour_de_garm")
-	await _arrive(passage, "cour_de_garm")
-	var cour: Node3D = passage.monde
-	var garm: Node3D = cour.combat.garm
+
+
+func _profil(cour: Node3D, garm: Node3D) -> void:
 	garm.corps.tenir("debout")
 	print("[OK] garrot ", garm.regles["garrot_m"], ", collier à ", garm.corps.collier() - garm.global_position)
 	# De profil : le cadrage de la vue 2 de la maquette, le héros devant son pied avant.
@@ -77,19 +103,6 @@ func _lancer() -> void:
 	await _photo("profil")
 	cam.queue_free()
 	_heros.camera_rig.spring_arm.get_node("Camera3D").make_current()
-	# En plein combat, par la caméra du joueur.
-	_heros.global_position = cour.to_global(Vector3(-8, 0.2, 14))
-	var pilote := Pilote.new(_heros, cour, garm)
-	var temps := 0.0
-	while temps < 9.0:
-		pilote.jouer(1.0 / 60.0)
-		await physics_frame
-		temps += 1.0 / 60.0
-	print("IPS APRÈS (sa ville, Garm de 17,5 m, en combat) : ", await _images_par_seconde(pilote))
-	await _photo("combat")
-	Pilote.tout_relacher()
-	print("[OK] photos finies")
-	quit()
 
 
 func _arrive(passage: Node, nom: String) -> void:
