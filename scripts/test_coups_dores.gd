@@ -72,6 +72,13 @@ func _fichiers(dossier: String, fin: String) -> Array:
 	return trouves
 
 
+# Le premier mot qui le dit doré, en mot entier (« d'ordinaire » ne compte pas).
+func _dore_ici(texte: String) -> String:
+	var regle := RegEx.create_from_string("\"parer\"|Coups\\.jaune\\(|_jaune(?![a-z_])|jaune: bool|sorte == \"jaune\"|\"jaune\"|d'or(?![a-zàâçéèêëîïôûùüÿ])|dor[ée]e?s?(?![a-zàâçéèêëîïôûùüÿ])")
+	var trouve := regle.search(texte)
+	return trouve.get_string() if trouve != null else ""
+
+
 func _la_liste() -> void:
 	print("\n-- Les coups dorés du jeu --")
 	var rouges: Array = []
@@ -81,7 +88,7 @@ func _la_liste() -> void:
 		if chemin.get_file().begins_with("test_") or chemin.ends_with("coup_dore.gd"):
 			continue
 		var texte := FileAccess.get_file_as_string(chemin)
-		if not DORE.any(func(m: String) -> bool: return m in texte):
+		if not DORE.any(func(m: String) -> bool: return m in texte) or _dore_ici(texte) == "":
 			continue
 		var blesse := BLESSE.any(func(m: String) -> bool: return m in texte)
 		var resultat := ""
@@ -101,7 +108,7 @@ func _la_liste() -> void:
 			dessins += 1
 		else:
 			etourdissent += 1
-		print("    %s : %s" % [chemin.trim_prefix("res://scripts/"), resultat])
+		print("    %s : %s (« %s »)" % [chemin.trim_prefix("res://scripts/"), resultat, _dore_ici(texte)])
 	for chemin: String in _fichiers("res://scripts/bdd/data", ".json"):
 		var texte := FileAccess.get_file_as_string(chemin)
 		if "\"geste\": \"parer\"" in texte or "\"geste_du_heros\": \"parer\"" in texte or "D'or" in texte or "d'or" in texte:
