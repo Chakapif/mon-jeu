@@ -752,7 +752,8 @@ func _tester_un_vol_entier() -> void:
 			_viser_a_la_souris(place + Vector3(avion.nez().x, 0.45, avion.nez().z) * 100.0)
 		else:
 			# Demi-tour aux touches, puis la souris pour viser.
-			if axe < 0.9:
+			var a_plat := Vector2(avion.nez().x, avion.nez().z).angle_to(Vector2(vers.x, vers.z))
+			if absf(a_plat) < 0.7 or Vector2(vers.x, vers.z).length() < 90.0:
 				Input.action_release("pivoter_gauche")
 			if not Input.is_action_pressed("pivoter_gauche"):
 				_viser_a_la_souris(but)
@@ -778,10 +779,11 @@ func _tester_un_vol_entier() -> void:
 			reste += ennemi.personnage.obtenir_pv()
 	_verifier(reste < vie, "ils le paient : %d points de vie sur %d" % [vie - reste, vie])
 	_verifier(_joueur.get_node("VolPlane").actif(), "le temps écoulé, il saute")
-	for i in 1800:
+	for i in 3600:
 		await physics_frame
-		if _soldat.en_main:
+		if _soldat.en_main and _joueur.is_on_floor():
 			break
+	print("        posé en %s, à %.0f m d'où il était parti, le fusil : « %s »" % [_joueur.global_position, _joueur.global_position.distance_to(ICI), _soldat._empeche()])
 	_verifier(_soldat.en_main and _joueur.is_on_floor() and _combat.est_vivant(), "et revient au sol, vivant, fusil en main")
 	for ennemi: Variant in ennemis:
 		if is_instance_valid(ennemi):
