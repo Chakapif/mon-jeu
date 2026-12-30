@@ -1,24 +1,138 @@
 {
-	"_etat": "branché : le cercle des orages",
+	"_etat": "premier jet jouable (acte 2a) : Aldric, le chemin vers le nuage, le gardien (combat du lieu « orages », inchangé), la voix dans l'orage (voix_dans_l_orage.gd). Déjà vaincu plus tôt dans la partie : l'étape du gardien est faite à l'arrivée. Textes, durées et pièce donnée : choix provisoires.",
 	"titre": "Le cercle des orages",
 	"acte": 2,
 	"lieu": "le nuage qui ne bouge pas",
 	"niveau": 15,
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "À l'ouest, un nuage noir. Le vent passe. Il ne bouge pas.",
+			"voix": ""
+		}
+	],
 	"etapes": [
+		{
+			"id": "aldric",
+			"type": "parler",
+			"qui": "aldric",
+			"journal": "Aldric regarde vers l'ouest. Personne ne l'écoute.",
+			"phrases": [
+				{
+					"qui": "aldric",
+					"texte": "Les oiseaux ne passent plus à l'ouest. Les loups non plus.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "Ce nuage était déjà là quand mon père était petit.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "Ce qui l'attache n'est pas dans le ciel.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "nuage",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
+			"journal": "Va sous le nuage qui ne bouge pas, à l'ouest.",
+			"lieu_vivant": "orages",
+			"rayon_m": 45,
+			"deja_fait": {
+				"etape_du_lieu": "calme",
+				"etape": "gardien"
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La pluie tombe droit. Le vent ne la touche pas.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Neuf pierres debout. Des lances de fer, plantées de travers.",
+					"voix": ""
+				}
+			]
+		},
 		{
 			"id": "gardien",
 			"type": "battre",
 			"cible": "gardien_orages",
+			"trace": "\\[lieu\\] orages : gagné",
+			"exemple": "[lieu] orages : gagné en 214 s (lance 6)",
 			"journal": "Un gardien de pierre. Seule la foudre le fend."
-		}
-	],
-	"phrases_fin": [
+		},
 		{
-			"qui": "",
-			"texte": "Tue-nous. Nous sommes cinq.",
-			"voix": ""
+			"id": "voix",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/voix_dans_l_orage.gd",
+			"journal": "Le nuage ne s'en va pas. Quelque chose parle dedans.",
+			"lieu_vivant": "orages",
+			"rayon_m": 26,
+			"fin_apres_s": 6,
+			"eclair": {
+				"haut_m": 26,
+				"energie": 7.0,
+				"portee_m": 70,
+				"duree_s": 0.6,
+				"couleur": "c8d4ff",
+				"son": "foudre_echo"
+			},
+			"suite": [
+				{
+					"apres_s": 4,
+					"qui": "",
+					"texte": "La pluie s'arrête. Le nuage, lui, reste.",
+					"voix": ""
+				},
+				{
+					"apres_s": 7,
+					"qui": "",
+					"texte": "Une voix, très haut. Elle ne crie pas.",
+					"voix": "",
+					"eclair": true
+				},
+				{
+					"apres_s": 5,
+					"qui": "",
+					"texte": "« Tue-nous. »",
+					"voix": ""
+				},
+				{
+					"apres_s": 6,
+					"qui": "",
+					"texte": "« Nous sommes cinq. »",
+					"voix": "",
+					"eclair": true
+				},
+				{
+					"apres_s": 7,
+					"qui": "",
+					"texte": "« Il nous a attachés là-haut, la nuit où elle est revenue. »",
+					"voix": ""
+				},
+				{
+					"apres_s": 6,
+					"qui": "",
+					"texte": "« Tue-nous. »",
+					"voix": "",
+					"eclair": true
+				},
+				{
+					"apres_s": 9,
+					"qui": "",
+					"texte": "Le tonnerre roule, loin. Puis plus rien.",
+					"voix": ""
+				}
+			]
 		}
 	],
+	"phrases_fin": [],
 	"memoire": {
 		"vu:cinq": true
 	},
@@ -26,8 +140,24 @@
 		"emplacement": "torse",
 		"rarete": "epique"
 	},
-	"passe": "Le gardien de pierre est tombé. Une voix, dans l'orage : « Nous sommes cinq. »",
+	"passe": "Le gardien de pierre est tombé. Une voix, dans l'orage : « Tue-nous. Nous sommes cinq. »",
+	"repliques": {
+		"aldric": [
+			{
+				"si": {},
+				"texte": "Le nuage. Va voir. Moi, je n'y vais plus.",
+				"voix": ""
+			}
+		],
+		"melusine": [
+			{
+				"si": {},
+				"texte": "Le fer appelle la foudre. La pierre, non.",
+				"voix": ""
+			}
+		]
+	},
 	"a_tester": {
-		"commande": "/lieu orages"
+		"commande": "/lieu montreur"
 	}
 }
