@@ -60,6 +60,7 @@ def groupable(src):
     """Le lanceur sait jouer un test qui descend directement de SceneTree et ne finit pas par le retour de _process."""
     if not re.search(r'(?m)^extends\s+SceneTree\b', src): return False, 'ne descend pas directement de SceneTree'
     if re.search(r'(?m)^func\s+_(physics_)?process\s*\(', src): return False, 'finit peut-être par le retour de _process'
+    if re.search(r'(?m)^func\s+_init\s*\(', src): return False, 'agit dans _init, avant les singletons quand il est seul'
     if re.search(r'get_main_loop\(\)\s*\.\s*quit|get_tree\(\)\s*\.\s*quit', src): return False, 'arrête Godot par un autre chemin que quit()'
     return True, ''
 

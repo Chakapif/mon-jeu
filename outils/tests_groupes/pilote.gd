@@ -25,6 +25,8 @@ const RACINE := ["size", "content_scale_size", "content_scale_mode", "content_sc
 const NOEUD := ["process_mode", "process_priority", "process_physics_priority", "process_thread_group"]
 
 var arbre: SceneTree
+var tests := PackedStringArray()
+var _compiles := {}   # chemin -> GDScript, ou le code d'erreur de sa compilation
 var _fini := false
 var _code := 0
 var _reglages := {}
@@ -97,7 +99,7 @@ func _copie(v: Variant) -> Variant:
 
 func _chercher_statiques(dossier: String) -> void:
 	for d in DirAccess.get_directories_at(dossier):
-		if not d.begins_with("."):
+		if not d.begins_with(".") and dossier.path_join(d) != "res://outils/tests_groupes":
 			_chercher_statiques(dossier.path_join(d))
 	for f in DirAccess.get_files_at(dossier):
 		if f.ends_with(".gd") and not f.begins_with("test_"):
@@ -131,7 +133,18 @@ func _defaire(l: Array, garder: Array) -> void:
 
 
 # ---------- la suite des tests ----------
-func demarrer(tests: PackedStringArray) -> void:
+## Appelé depuis _init du lanceur, avant les singletons : les mêmes conditions que Godot seul.
+func compiler(liste: PackedStringArray) -> void:
+	tests = liste
+	for chemin in tests:
+		var script := GDScript.new()
+		script.source_code = _transformer(FileAccess.get_file_as_string(chemin))
+		script.take_over_path(chemin)
+		var e := script.reload()
+		_compiles[chemin] = script if e == OK else e
+
+
+func demarrer() -> void:
 	_photographier()
 	print("%s NOTE %d réglages, %d singletons, %d scripts à variables static suivis" % [MARQUE, _reglages.size(), _autoloads.size(), _statiques.size()])
 	var premier := true
@@ -167,14 +180,11 @@ func _jouer(chemin: String) -> void:
 	print("%s DEBUT %s" % [MARQUE, chemin])
 	_fini = false
 	_code = 0
-	var source := FileAccess.get_file_as_string(chemin)
-	var script := GDScript.new()
-	script.source_code = _transformer(source)
-	script.take_over_path(chemin)
-	var e := script.reload()
-	if e != OK:
-		print("%s FIN %s 70 (compilation : erreur %d)" % [MARQUE, chemin, e])
+	if not (_compiles.get(chemin) is GDScript):
+		print("%s FIN %s 70 (compilation : erreur %s)" % [MARQUE, chemin, _compiles.get(chemin)])
 		return
+	var script: GDScript = _compiles[chemin]
+	_compiles.erase(chemin)
 	arbre.set_script(script)
 	if arbre.get_script() != script:
 		print("%s FIN %s 71 (le script n'a pas pu être posé sur l'arbre)" % [MARQUE, chemin])

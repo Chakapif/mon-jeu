@@ -13,8 +13,10 @@ func _initialize() -> void:
 	ProjectSettings.set_setting("application/config/name", "sali")
 	ProjectSettings.set_setting("essai/sali", 1)
 	Engine.set_meta("sali", 1)
-	Joueur.set_meta("sali", 1)
-	Joueur.personnage = null
+	var joueur = root.get_node("Joueur")
+	joueur.set_meta("sali", 1)
+	joueur.personnage = null
+	DirAccess.make_dir_recursive_absolute(OS.get_user_data_dir())
 	var f := FileAccess.open("user://sali.txt", FileAccess.WRITE)
 	f.store_string("sali")
 	f.close()

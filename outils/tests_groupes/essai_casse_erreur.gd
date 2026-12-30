@@ -4,7 +4,6 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	quit.call_deferred(0)
 	var rien: Object = null
 	rien.call("existe_pas")
-	print("  [OK] la suite tourne")
-	quit(0)

@@ -10,16 +10,24 @@ extends SceneTree
 const Pilote := preload("res://outils/tests_groupes/pilote.gd")
 
 
-func _initialize() -> void:
+## Godot seul compile le test AVANT de créer les singletons (ils ne sont pas encore des noms connus) : ici aussi, chaque
+## test et ce qu'il précharge sont compilés dans _init, avant les singletons. Sinon un test qui nomme « Joueur » serait vert
+## en groupe et rouge seul.
+func _init() -> void:
 	var liste := OS.get_environment("TESTS_GROUPES")
 	var tests := PackedStringArray()
 	for ligne in FileAccess.get_file_as_string(liste).split("\n"):
 		if ligne.strip_edges() != "":
 			tests.append(ligne.strip_edges())
-	if tests.is_empty():
-		print("@@GROUPE AUCUN TEST : la liste « %s » est vide ou illisible" % liste)
+	var pilote := Pilote.new(self)
+	pilote.compiler(tests)
+	Engine.set_meta("tests_groupes", pilote)
+
+
+func _initialize() -> void:
+	var pilote: Object = Engine.get_meta("tests_groupes", null)
+	if pilote == null or pilote.tests.is_empty():
+		print("@@GROUPE AUCUN TEST : la liste « %s » est vide ou illisible" % OS.get_environment("TESTS_GROUPES"))
 		quit(2)
 		return
-	var pilote := Pilote.new(self)
-	Engine.set_meta("tests_groupes", pilote)
-	pilote.demarrer.call_deferred(tests)
+	pilote.demarrer.call_deferred()
