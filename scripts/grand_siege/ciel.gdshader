@@ -6,9 +6,9 @@ uniform vec3 bas : source_color = vec3(0.22, 0.27, 0.33);
 uniform vec3 lueur : source_color = vec3(0.58, 0.65, 0.73);
 uniform vec3 lune_ou = vec3(-0.32, 0.46, -0.83);
 uniform float pale = 0.0;         // 0 à 1 : l'aube approche, à l'est, au ras de la gorge
-uniform vec2 est = vec2(0.83, -0.55);
+uniform vec2 est = vec2(0.64, -0.77);
 uniform float soleil = 0.0;       // 0 à 1 : il perce derrière la crête d'où descendent les cavaliers
-uniform vec3 soleil_ou = vec3(0.829, 0.262, -0.516);
+uniform vec3 soleil_ou = vec3(0.625, 0.213, -0.752);
 
 void sky() {
 	float y = max(EYEDIR.y, 0.0);
