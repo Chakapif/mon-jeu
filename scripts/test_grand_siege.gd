@@ -248,6 +248,8 @@ func _tester_la_charge() -> void:
 	_verifier(Charge.quelle_charge(7, regles) == "complete" and Charge.quelle_charge(6, regles) == "partielle"
 		and Charge.quelle_charge(1, regles) == "partielle" and Charge.quelle_charge(0, regles) == "aucune", "sept feux, de un à six, ou aucun : trois charges")
 	_lire_les_feux()
+	var lui: Personnage = root.get_node("Joueur").personnage
+	lui.immortel = true  # il ne se bat pas : sa mort finirait la nuit avant l'aube
 	for feux: int in [7, 4, 0]:
 		_nuit.feux_pour_essayer = {"feux": feux}
 		_nuit.recommencer()
@@ -259,6 +261,8 @@ func _tester_la_charge() -> void:
 		await _images(60 * 3)
 		_nuit.heure = _nuit.suite.aube_s() - 60.0
 		await _images(60 * 20)
+		if feux > 0:
+			_verifier(_plus_dure_montee() < 1.5, "une fois la crête passée, aucun cheval ne grimpe aux falaises (%.1f m au pire, d'un mètre à l'autre)" % _plus_dure_montee())
 		_verifier(_nuit.suite.seigneur != null, "le chef est entré")
 		_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
 		_nuit.suite.seigneur.distance_detection = 0.0
@@ -273,8 +277,23 @@ func _tester_la_charge() -> void:
 			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
 		else:
 			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
+	lui.immortel = false
 	_nuit.feux_pour_essayer = {"feux": 7}  # la suite de la nuit se joue avec la grande charge
 	_nuit.recommencer()
+
+
+# De la crête à la cour, sur tous les chemins : la plus grande montée en un mètre.
+func _plus_dure_montee() -> float:
+	var pire := 0.0
+	for chemin: PackedVector3Array in _nuit.charge._chemins:
+		var haut := 0
+		for k in chemin.size():
+			if chemin[k].y > chemin[haut].y:
+				haut = k
+	
+		for k in range(haut + 1, chemin.size() - 1):
+			pire = maxf(pire, chemin[k + 1].y - chemin[k].y)
+	return pire
 
 
 # Une vraie partie de la carte d'essai, écrite pour l'essai : ses feux décident, rien n'y est changé.
