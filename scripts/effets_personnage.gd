@@ -9,6 +9,7 @@ extends Node
 ##     compris, sauf si le héros esquivait ;
 ##   - Seconde chance : relevé au lieu de mourir. La carte s'use.
 
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CHUTE_DU_CHATEAU := "chute du château"  # vagues_chateau.gd : rien n'en relève
 const REPIT_S := 2.0
 const RAYON_REPOUSSE := 5.0
@@ -55,7 +56,8 @@ func _sur_un_coup(ennemi: Node3D) -> void:
 
 func _piquer(ennemi: Node3D, degats: int) -> void:
 	if is_instance_valid(ennemi) and ennemi.est_vivant():
-		ennemi.subir_degats(degats)
+		get_node("/root/Debug").annoncer_coup("epines")
+		CoupDonne.porter(ennemi, degats, false)
 
 
 ## Ce que [param base] retire vraiment : le niveau et l'arme comptent, pas les autres cartes.
