@@ -7,6 +7,7 @@ extends SceneTree
 ## Après « -- --images=DOSSIER », avec un vrai rendu : une image par onglet.
 
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Liste := preload("res://scripts/liste_par_emplacement.gd")
 const TestThemes := preload("res://scripts/test_themes_interface.gd")
 const NIVEAU := 60
@@ -59,11 +60,14 @@ func _lancer() -> void:
 	for place in equipement.vers_dictionnaire():
 		equipement.retirer_objet(place)
 	equipement.equiper_objet("casque", "casque:rare:40")
-	equipement.equiper_objet("arme", "epee:legendaire:60")
-	equipement.equiper_objet("anneau_1", "anneau_vie:legendaire:60")
+	# Comme en jeu, une tendance : sans elle, la même épée en vente serait vraiment meilleure.
+	equipement.equiper_objet("arme", "epee:legendaire:60:force")
+	equipement.equiper_objet("anneau_1", "anneau_vie:legendaire:60:force")
 	_sac.charger_dictionnaire({"epee:rare:20": 1, "casque:epique:35": 1, "potion_vie": 7, "buche": 12, "hache_bucheron": 1})
 	# Gaspard vend tout : la fenêtre la plus remplie (sinon, voir test_trois_marchands.gd).
 	Catalogue.forcer_systeme("trois_marchands", false)
+	# Un objet en vente sur quatre a une tendance au hasard : ici, tous ont celle de l'arme.
+	Catalogue.reglages_caracteristiques()["tendance_selon_l_arme"] = 1.0
 	_boutique.ouvrir(pnj)
 	# De quoi acheter la moitié du stock.
 	var prix: Array = _joueur.marchand.stock.keys().map(Marchand.prix_achat)
@@ -135,6 +139,9 @@ func _tester_acheter() -> void:
 	_verifier(_bouton("casque").has_meta("mieux") and _bouton("ecu").has_meta("mieux"), "mieux que ce qu'il porte, ou rien de porté : marqué")
 	_verifier(not _bouton("epee").has_meta("mieux") and not _bouton("potion_vie").has_meta("mieux"), "la même épée, une potion : pas marquées")
 	_verifier(_bouton("anneau_vie").has_meta("mieux"), "le deuxième anneau est libre : marqué")
+	var autre: Dictionary = _joueur.comparer("anneau_vie:legendaire:60:critique")["ecarts"]
+	_verifier(Caracteristiques.avis(autre) == "autre" and autre["vie"] > 0.0 and autre["arme"] > -0.02,
+		"d'une autre tendance : plus de vie, une épée un peu moins forte, pas marqué %s" % autre)
 
 
 func _tester_achat() -> void:
@@ -168,7 +175,7 @@ func _tester_vendre() -> void:
 		and not _boutique.rayon.is_visible_in_tree(), "un clic sur l'onglet : le sac")
 	_verifier(_boutique.bourse.is_visible_in_tree() and root.get_visible_rect().encloses(_boutique.panneau.get_global_rect()),
 		"les pièces se voient toujours, la fenêtre tient dans l'écran")
-	_verifier(_boutique.grille_sac.get_child_count() == 24, "les 24 cases du sac")
+	_verifier(_boutique.grille_sac.get_child_count() == 32, "les 32 cases du sac")
 	for cle in ["epee:rare:20", "buche"]:
 		_joueur.marchand.vendre(cle, _sac)
 	_sac.gagner_pieces(1)
@@ -242,7 +249,7 @@ func _tester_rien_de_trop(scene: Node) -> void:
 	coffre.ouvrir()
 	await _images()
 	var cases := func() -> Array: return coffre.grille_sac.get_children() + coffre.grille_coffre.get_children()
-	var place: int = range(24).filter(func(i: int) -> bool: return coffre.grille_sac.get_child(i).cle == "buche")[0]
+	var place: int = range(32).filter(func(i: int) -> bool: return coffre.grille_sac.get_child(i).cle == "buche")[0]
 	var montrees: Array = cases.call()
 	coffre._envoyer(place, _sac, dedans)
 	await _images()

@@ -13,6 +13,7 @@ extends CanvasLayer
 ## Dessinés sur l'écran et pas dans le monde : même taille de loin comme de près.
 
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const DragonCible := preload("res://scripts/dragon_cible.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN := "res://scripts/bdd/data/chiffres_degats.json"
 const COUP_AUTOMATIQUE := "auto_attaque"
@@ -41,6 +42,7 @@ class Chiffre:
 	var genre := ""      # « auto », « sort » ou « mot » : ne s'additionne qu'au même
 	var fort := false
 	var critique := false
+	var en_vol := false  # un coup qui vaut plus, donné en volant (dragon_cible.gd, « fois »)
 	var total := 0
 	var texte := ""
 	var sorte := ""      # sa ligne dans « styles »
@@ -136,6 +138,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 	chiffre.total += nombre
 	chiffre.fort = chiffre.fort or tue or mot == "" and evite == "" and _est_gros(cible, chiffre.total)
 	chiffre.critique = chiffre.critique or critique and mot == ""
+	chiffre.en_vol = mot == "" and cible is DragonCible and cible.fois > 1.0
 	_habiller(chiffre, mot)
 	_silence = 0.0
 	if chiffre.total > _bilan["plus_gros"]:
@@ -171,7 +174,10 @@ func _prendre() -> Chiffre:
 
 
 func _habiller(chiffre: Chiffre, mot: String) -> void:
-	chiffre.sorte = "critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)
+	if chiffre.en_vol:
+		chiffre.sorte = "en_vol_critique" if chiffre.critique else "en_vol"
+	else:
+		chiffre.sorte = "critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)
 	var style: Dictionary = reglages["styles"][chiffre.sorte]
 	# En métal, un coup critique se reconnaît à l'entaille derrière lui.
 	chiffre.texte = mot if mot != "" else str(chiffre.total) + ("!" if chiffre.critique and _habit == null else "")

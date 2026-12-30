@@ -284,16 +284,18 @@ func _controler_la_jauge() -> void:
 	print("\n-- La jauge de l'elfe et du magicien --")
 	var pouvoirs: Node = _corps.get_node("CombatJoueur").pouvoirs
 	_corps.global_position = PLAINE
-	_joueur.personnage.equipement.equiper_objet("torse", "cape_elfe")
-	await _images(5)
-	var gains := []
-	for niveau in [1, 20]:
-		_joueur.personnage.definir_niveau(niveau)
-		await _images(3)
-		pouvoirs._vider_la_jauge()
-		var ennemi := await _poser(Vector3(0.0, 0.0, 6.0))
-		await _images(2)
-		ennemi.subir_degats(ennemi.pv_max)
-		gains.append(pouvoirs.jauge)
-		ennemi.free()
-	_verifier(is_equal_approx(gains[0], 0.05) and is_equal_approx(gains[1], 0.05), "un squelette tué la remplit autant au niveau 1 qu'au niveau 20 %s" % [gains])
+	# Elle suit l'arme, quelle que soit la tenue (Styles.style_de_la_jauge) : arc ou bâton.
+	for arme: String in ["arc", "baton"]:
+		_joueur.personnage.equipement.equiper_objet("arme", arme)
+		await _images(5)
+		var gains := []
+		for niveau in [1, 20]:
+			_joueur.personnage.definir_niveau(niveau)
+			await _images(3)
+			pouvoirs._vider_la_jauge()
+			var ennemi := await _poser(Vector3(0.0, 0.0, 6.0))
+			await _images(2)
+			ennemi.subir_degats(ennemi.pv_max)
+			gains.append(pouvoirs.jauge)
+			ennemi.free()
+		_verifier(is_equal_approx(gains[0], 0.05) and is_equal_approx(gains[1], 0.05), "%s : un squelette tué la remplit autant au niveau 1 qu'au niveau 20 %s" % [arme, gains])

@@ -218,9 +218,10 @@ func _choisir_un_objet() -> void:
 		"un seul choisi, le dernier cliqué")
 	var niveau: int = _donnees.personnage.obtenir_niveau()
 	var hache: String = Butin.au_niveau(_donnees, "hache", "legendaire")
-	_verifier(hache == "hache:legendaire:12"
-		and _dialogue.choix.choisi() == hache and _bouton("hache").text.begins_with(Butin.nom(hache) + " — "),
-		"au niveau du joueur (%d) : « %s »" % [niveau, _bouton("hache").text])
+	_verifier(hache == "hache:legendaire:12:force"
+		and _dialogue.choix.choisi() == hache and _bouton("hache").text.begins_with("Hache — Dégâts +")
+		and _bouton("hache").tooltip_text.contains(Butin.nom(hache) + "\n"),
+		"au niveau du joueur (%d) : « %s », et « %s » dans l'info-bulle" % [niveau, _bouton("hache").text, Butin.nom(hache)])
 	await _cliquer(_dialogue.bouton_prendre)
 	_verifier(recus == [hache] and _donnees.inventaire.compter(hache) == 1
 		and _donnees.personnage.obtenir_niveau() == niveau + 1, "reçu : %s, et 1 niveau" % [recus])
@@ -257,10 +258,11 @@ func _refuser() -> void:
 	print("-- Refuser --")
 	for i in SQUELETTES:
 		_donnees.quetes.noter_mort("squelette")
-	await _poser(_place + Vector3(0.0, 0.0, 12.0))
+	await _poser(_place + Vector3(0.0, 0.0, 8.0))  # plus loin, un pin serait entre la caméra et elle
 	await _jusqu_a(func() -> bool: return _loin() < 3.0, 9.0)
 	_donnees.quetes.rendre(QUETE, _donnees.personnage, _donnees.inventaire, "arc:legendaire")
 	await _parler()
+	_verifier(_dialogue.est_ouvert(), "elle attend la réponse")
 	await _cliquer(_dialogue.bouton_refuser)
 	_verifier(not _dialogue.est_ouvert() and _maelle.get_node("Marque").text == "!", "refusée : toujours proposée")
 	await _rentree()

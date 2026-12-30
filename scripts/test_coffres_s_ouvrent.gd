@@ -117,7 +117,7 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	_verifier(_fait_le_geste(), "le héros fait le geste")
 	await _images(30)
 	_verifier(coffre.est_ouvert() and _leve(coffre) and coffre.butin.get("id", "") == "hache"
-		and _donnees.inventaire.compter("hache:legendaire") == 0, "sac plein : ouvert (%.0f degrés), et rien n'est perdu" % _angle(coffre))
+		and _haches() == 0, "sac plein : ouvert (%.0f degrés), et rien n'est perdu" % _angle(coffre))
 	for objet: String in bourrage:
 		_donnees.inventaire.retirer(objet, 1)
 	await _devant(coffre)
@@ -126,7 +126,7 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	else:
 		_clic_droit(coffre)
 	await _images(30)
-	_verifier(_donnees.inventaire.compter("hache:legendaire") == 1 and coffre.butin.is_empty(), "la hache est dans le sac, une fois")
+	_verifier(_haches() == 1 and coffre.butin.is_empty(), "la hache est dans le sac, une fois")
 	_verifier(coffre.est_ouvert() and _leve(coffre), "vidé, il reste ouvert, à %.0f degrés" % _angle(coffre))
 	_verifier(_sauvegarde.coffres.has(str(coffre.get_path())), "la partie le sait vide")
 	coffre.remplir()
@@ -241,3 +241,12 @@ func _lancer() -> void:
 	CarteHeritiere.ranger()
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Prise dans un coffre, elle reçoit une tendance : sa clé s'allonge.
+func _haches() -> int:
+	var nombre := 0
+	var sac: Dictionary = _donnees.inventaire.vers_dictionnaire()
+	for cle: String in sac:
+		nombre += int(sac[cle]) if cle.begins_with("hache:legendaire") else 0
+	return nombre

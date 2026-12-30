@@ -310,7 +310,7 @@ func _tester_refus() -> void:
 	_verifier(not _mineur.coupe_en_cours(), "sans pioche, la hache ne sert pas")
 	_sac.ajouter("pioche")
 	var avant := _sac.vers_dictionnaire()
-	_sac.ajouter("epee", 24)
+	_sac.ajouter("epee", _sac.nombre_de_cases())
 	await _clic_droit(_mineur_vise(rocher))
 	_verifier(not _mineur.coupe_en_cours() and Arbres.est_debout(rocher), "sac plein : le rocher reste")
 	_sac.charger_dictionnaire(avant)
@@ -385,10 +385,11 @@ func _tester_eteindre_et_rallumer() -> void:
 	var tous := ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue", "cuirasse", "cape_elfe", "robe_magicien"]
 	var en_plus := {"hache_bucheron": 3, "hache_bucheron:cuivre": 1, "pioche": 2, "buche": 12}
 	var outils := {"hache_bucheron": 1, "pioche": 1}
+	var places := _sac.nombre_de_cases()  # cases_sac : 32 sur la carte d'essai
 	# le cas, le sac, le coffre, les cadeaux déjà reçus (null : sauvegarde d'avant), combien de fois
 	for cas: Array in [
-			["sac plein, outils dedans", {"epee": 22}.merged(outils), [], null, 3],
-			["sac plein, outils jamais reçus", {"epee": 24}, [], [], 3],
+			["sac plein, outils dedans", {"epee": places - 2}.merged(outils), [], null, 3],
+			["sac plein, outils jamais reçus", {"epee": places}, [], [], 3],
 			["hache au coffre, pioche partie", {"epee": 1}, [{"cle": "hache_bucheron", "quantite": 1}], tous, 1],
 			["des outils en plus", en_plus, [], tous, 3]]:
 		await _ouvrir_une_partie(cas[1], cas[2], cas[3])
@@ -419,11 +420,14 @@ func _tester_eteindre_et_rallumer() -> void:
 	_verifier(_sac.compter("pierre") > pierres and _sac.compter("buche") > buches,
 		"%d pierres et %d bûches de plus" % [_sac.compter("pierre") - pierres, _sac.compter("buche") - buches])
 
-	await _ouvrir_une_partie({"epee": 24}, [], [])
+	await _ouvrir_une_partie({"epee": places}, [], [])
+	_verifier(_sac.vers_dictionnaire() == {"epee": places} and _sac.places_prises() == places and root.get_node("Joueur").cadeaux.is_empty(),
+		"sac plein (%d cases) : rien d'écrasé, et les outils sont encore dus" % places)
 	await _regler_les_metiers(false)
 	_sac.retirer("epee", 10)
 	await _regler_les_metiers(true)
-	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1, "de la place : les outils de départ arrivent")
+	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1 and _sac.compter("longue_vue") == 1
+		and _sac.compter("epee") == places - 10, "de la place : les outils de départ arrivent, la longue-vue aussi")
 	await _regler_les_metiers(false)
 	await _regler_les_metiers(true)
 	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1, "une seule fois")

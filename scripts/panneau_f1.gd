@@ -26,6 +26,7 @@ const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Fo
 const Outils := preload("res://scripts/outils.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
+const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 ## Degrés par seconde. 180 : la valeur de reglages.json (fins_rotation_clavier).
@@ -45,6 +46,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"armes_realistes": "Armes réalistes (sinon celles du chevalier)",
 	"loup_compagnon": "Un loup à sauver",
 	"a_d_tournent": "A et D tournent toujours, même souris tenue",
+	"passer_les_scenes": "Passer une scène : maintenir Espace",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
@@ -59,6 +61,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
 	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
 	"planeur": "Vrai planeur (sinon la voile rouge)",
+	"vol_combat_vif": "Vol : piloter au regard, dash en combat",
 	"ton_fantome": "Ton fantôme",
 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
 	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
@@ -273,6 +276,8 @@ func regler_systeme(nom: String, actif: bool) -> String:
 	var dit := "Système « %s » %s" % [nom, "allumé" if actif else "éteint"]
 	if actif == Catalogue.systeme_actif(nom):
 		return dit + " : rien à changer."
+	if EssaiMJ.en_vrai_combat(get_tree()):
+		return EssaiMJ.VRAI
 	Catalogue.forcer_systeme(nom, actif)
 	return _appliquer(dit)
 

@@ -17,6 +17,11 @@ extends "res://scripts/ennemi.gd"
 ## leur gabarit. La charge va jusqu'au bout sans plus regarder le héros : elle ne
 ## vise qu'une direction.
 ##
+## Système « elephant_chemin_commun » (carte d'essai) : sa route est celle de tous les
+## ennemis (route_ennemi.gd), refaite quand le but a bougé, au lieu de quatre fois par
+## seconde. Là où elle s'arrête, il continue tout droit et charge ce qui l'arrête (_foncer()).
+## Système « elephant_demolit » (carte d'essai) : il couche les arbres (demolisseur.gd).
+##
 ## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
 ## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
 ## montre son étourdissement sans étoiles, et la terre qui se fend au lieu du couloir rouge.
@@ -43,6 +48,8 @@ const ARCHER := "res://scenes/archer_porte.tscn"
 const OS_NACELLE := "Nacelle"
 const Vue := preload("res://scripts/elephant_sauvage_vue.gd")
 const SAUVAGE := "elephant_sauvage"
+const CHEMIN_COMMUN := "elephant_chemin_commun"
+const Demolisseur := preload("res://scripts/demolisseur.gd")
 const TAILLE_ETOILES := 3.0     # fois celles du héros étourdi
 const HAUTEUR_ETOILES := 1.9    # m au-dessus de l'os de la tête
 const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrête
@@ -51,6 +58,8 @@ const DENIVELE := 1.2           # m d'un mètre au suivant : une falaise
 const HAUTEUR_REGARD := 2.0
 const HAUTEUR_DEFENSES := 2.4
 const ECART_DEFENSES := 0.5     # m, de chaque côté de sa tête
+const PAS_SUR := 2.0            # m qu'il regarde devant lui avant d'aller tout droit : l'eau, le vide
+const GAGNE_M := 3.0            # m dont une route doit le rapprocher pour qu'il cesse de foncer
 const RECUL_ELAN := 2.0         # m entre ses défenses et le mur, avant d'y retourner
 const CHEMIN_MENE := 5.0        # m du héros au bout d'un chemin qui mène à lui
 const PLACE_DE_CHARGE := 9.0    # m du mur, quand il doit changer de moitié
@@ -75,6 +84,8 @@ var _zone: Node3D
 var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
 var _nacelle: BoneAttachment3D
 var _vue: Node3D           # elephant_sauvage_vue.gd ; null : son allure d'avant
+var _route_commune := false  # système « elephant_chemin_commun »
+var _fonce := false          # aucun chemin ne mène plus près : tout droit
 
 
 func _ready() -> void:
@@ -92,6 +103,9 @@ func _ready() -> void:
 	_orienter()
 	lecteur.playback_default_blend_time = 0.2
 	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	_route_commune = route != null and Catalogue.systeme_actif(CHEMIN_COMMUN)
+	if Catalogue.systeme_actif(Demolisseur.SYSTEME):
+		add_child(Demolisseur.new(self))
 	_faire_monter_les_archers()
 	if Catalogue.systeme_actif(SAUVAGE):
 		_vue = Vue.new()
@@ -262,9 +276,15 @@ func _faire_descendre_les_archers() -> void:
 # Il va là où il regarde, et ralentit le temps de se tourner : il ne marche pas en
 # crabe.
 func _avancer(delta: float, cible: Vector3) -> void:
-	var direction := _vers_prochain_point(delta, cible)
+	var direction := route.direction(delta, cible) if _route_commune else _vers_prochain_point(delta, cible)
 	if etat == Etat.POURSUITE and _assieger(cible):
 		return
+	if _route_commune and _doit_foncer(direction, cible):  # la route s'arrête là, pas lui
+		direction = _foncer(cible)
+		if direction == Vector3.ZERO:
+			return
+	if _route_commune:
+		_jouer(anim_poursuite)
 	if _detour_restant > 0.0:
 		_detour_restant -= delta
 		direction = _detour
@@ -272,6 +292,44 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	var allure := vitesse * clampf(avant().dot(direction), 0.1, 1.0)
 	velocity.x = avant().x * allure
 	velocity.z = avant().z * allure
+
+
+# Au bout de sa route, et ensuite tant qu'une autre ne le rapproche pas vraiment : dès qu'il
+# dépasse le bout de l'ancienne, elle le rappellerait en arrière.
+func _doit_foncer(direction: Vector3, cible: Vector3) -> bool:
+	if direction == Vector3.ZERO:
+		_fonce = true
+	elif _fonce:
+		_fonce = not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) \
+			> Bulle.distance_a_plat(global_position, cible) - GAGNE_M
+	return _fonce
+
+
+# Plus aucun chemin ne le rapproche : il y va tout droit, et charge ce qui l'arrête. Seuls
+# l'eau et le vide le retiennent. Rend la direction à suivre, nulle s'il fait autre chose.
+func _foncer(cible: Vector3) -> Vector3:
+	var vers := (cible - global_position) * Vector3(1.0, 0.0, 1.0)
+	_regarder(vers)
+	if vers.length() < CONTACT or absf(angle_difference(_cap, atan2(vers.x, vers.z))) > ALIGNE:
+		return Vector3.ZERO if vers.length() < CONTACT else vers.normalized()
+	if _course_au_sec(PAS_SUR) < 1.0:
+		_jouer(anim_repos)
+		return Vector3.ZERO
+	if _mur_devant(RECUL_ELAN).is_empty():
+		return vers.normalized()
+	if _recharge > 0.0:
+		_reprendre_de_l_elan()
+	else:
+		charger(avant(), vers.length())
+	return Vector3.ZERO
+
+
+# À reculons, au pas.
+func _reprendre_de_l_elan() -> void:
+	velocity.x = -avant().x * vitesse * 0.5
+	velocity.z = -avant().z * vitesse * 0.5
+	_jouer(anim_poursuite)
+	lecteur.speed_scale *= -0.5
 
 
 # Un mur cassable, encore debout, le sépare du héros : il s'arrête en face et charge
@@ -282,7 +340,8 @@ func _avancer(delta: float, cible: Vector3) -> void:
 # Une porte, même tombée, n'est pas un passage pour lui : il ouvre le mur d'à côté.
 func _assieger(cible: Vector3) -> bool:
 	var fiche: Dictionary = reglages["charge"]
-	var y_mene := not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
+	var y_mene: bool = route.mene_a(cible, CHEMIN_MENE) if _route_commune \
+		else not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
 	if Bulle.distance_a_plat(global_position, cible) > float(fiche["siege_heros_m"]) \
 			and (_chemin.is_empty() or y_mene) or y_mene and _navigation.par_un_passage(_chemin):
 		return false
@@ -310,10 +369,7 @@ func _assieger(cible: Vector3) -> bool:
 	var distance := Vector2(vers.x, vers.z).length()
 	_regarder(vers)
 	if _recharge > 0.0 and distance < _butoir() + RECUL_ELAN:
-		velocity.x = -avant().x * vitesse * 0.5
-		velocity.z = -avant().z * vitesse * 0.5
-		_jouer(anim_poursuite)
-		lecteur.speed_scale *= -0.5
+		_reprendre_de_l_elan()
 		return true
 	_jouer(anim_repos)
 	if _recharge <= 0.0 and absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
@@ -364,7 +420,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		return
 	if distance_bord(_joueur.global_position) > CONTACT:
 		_avancer(delta, _joueur.global_position)
-		_jouer(anim_poursuite)
+		if not _route_commune:
+			_jouer(anim_poursuite)
 	else:
 		_regarder(vers_joueur)
 		_jouer(anim_repos)
@@ -487,6 +544,8 @@ func _poursuivre_la_charge(delta: float) -> void:
 			_vue.courir()
 	else:
 		_annuler_la_charge()
+		if _route_commune:
+			route.refaire()  # il vient peut-être d'ouvrir une brèche
 		_recharge = cadence_attaque
 		_jouer(anim_repos)
 

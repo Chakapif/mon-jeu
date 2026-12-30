@@ -22,6 +22,7 @@ enum {MENU_VENDRE, MENU_PROTEGER}  # les lignes du menu, dans l'ordre
 const TAILLE := Vector2(1256.0, 572.0)
 const BAS := 140.0
 const TAILLE_CASE := Vector2(60, 60)
+const TAILLE_CASE_GRAND_SAC := Vector2(48, 48)  # huit colonnes : les rachats gardent leur place
 const LARGEUR_COLONNE := 400.0
 const HAUTEUR_COLONNE := 430.0  # la place entre les onglets et la légende
 const TAILLE_LEGENDE := 12
@@ -302,7 +303,8 @@ func _onglet_vendre() -> Control:
 	var page := HBoxContainer.new()
 	page.add_theme_constant_override("separation", 24)
 	grille_sac = GrilleSac.new()
-	grille_sac.taille = TAILLE_CASE
+	var grand := int(Catalogue.reglages_butin().get("cases_sac", 0)) > GrilleSac.CASES_PETIT_SAC
+	grille_sac.taille = TAILLE_CASE_GRAND_SAC if grand else TAILLE_CASE
 	grille_sac.utilise.connect(_ouvrir_menu)
 	var a_vendre := _rubrique(page, "Votre sac : clic droit sur une case pour vendre", grille_sac)
 	a_vendre.size_flags_horizontal = Control.SIZE_FILL

@@ -1,0 +1,21 @@
+{
+	"id": "passer_les_scenes",
+	"nom": "Passer une scène : maintenir Espace",
+	"f1": "boss/dragons",
+	"description": "Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du sorcier, un petit rond le rappelle en bas de l'écran. Maintenir Espace une seconde le remplit : la fin de la scène se joue en un instant, derrière un voile noir, et tout est en place comme si on l'avait regardée. Un simple saut ne passe rien.",
+	"ou": "Au lac, à la vague 10, quand le sorcier arrive ; au combat final.",
+	"lieu": null,
+	"commande": "/cethiel",
+	"comment": "« Y aller » mène au bord du lac et lance la vague 10. Quand le sorcier arrive, maintenir Espace une seconde. Cethiel doit être là, prête à se battre, et le héros libre.",
+	"trace": "\\[scene\\] .* : passée après",
+	"reglages": [
+		{"nom": "Temps à tenir la touche (s)", "fichier": "passer_les_scenes.json", "cle": "tenir_s"},
+		{"nom": "Temps où l'aide se montre (s)", "fichier": "passer_les_scenes.json", "cle": "aide_s"},
+		{"nom": "Vitesse de la fin de la scène", "fichier": "passer_les_scenes.json", "cle": "allure"}
+	],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « passer_les_scenes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "passer_les_scenes"
+}

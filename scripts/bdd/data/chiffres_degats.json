@@ -9,6 +9,8 @@
 	"reserve": 48,
 	"bilan_apres_s": 5.0,
 	"styles": {
+		"en_vol": { "taille": 36, "couleur": "#8fdcff" },
+		"en_vol_critique": { "taille": 50, "couleur": "#c9f1ff" },
 		"auto": { "taille": 20, "couleur": "#ffffff" },
 		"sort": { "taille": 28, "couleur": "#ffd93b" },
 		"fort": { "taille": 40, "couleur": "#ff8a1f" },

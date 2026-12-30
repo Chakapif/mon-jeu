@@ -1,0 +1,9 @@
+{
+	"_": "Le grand siège : la gorge du Verrou, de nuit, sous la pluie. Le sol reçoit sa matière de scripts/grand_siege/sol.gdshader. La nuit : nuit.json. La forteresse : forteresse.json.",
+	"carte": { "nom": "Le grand siège", "explication": "Une nuit à tenir le mur, sous la pluie, contre l'armée des morts.", "comme": "essai" },
+	"terrain": { "centre": [0, 0], "cote_m": 320, "pas_m": 1.0 },
+	"matieres": {
+		"base": { "image": "res://assets/matieres/terre.webp", "relief": "res://assets/matieres/terre_relief.webp", "taille_m": 3.3, "teinte": [0.5, 0.5, 0.5, 0.4] },
+		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 9.0, "teinte": [0.6, 0.62, 0.66, 0.3] }
+	}
+}

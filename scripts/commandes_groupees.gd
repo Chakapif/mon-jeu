@@ -235,7 +235,7 @@ static func _aide(arbre: SceneTree, suite: String) -> Dictionary:
 ## Les outils : ceux qui se disent « technique », et ceux que personne n'a rangés.
 static func techniques() -> Array:
 	return Aide.noms().filter(func(nom: String) -> bool:
-		return nom != "aide" and Aide.marche_ici(nom) and groupe_de(nom) in [TECHNIQUE, ""])
+		return nom != "aide" and Aide.marche_ici(nom) and not Aide.cachee(nom) and groupe_de(nom) in [TECHNIQUE, ""])
 
 
 # Une ligne à cliquer par choix.
@@ -244,7 +244,7 @@ static func _choix(arbre: SceneTree, g: Dictionary) -> String:
 	var tous: Dictionary = g.get("mots", {}).merged(_mots_ajoutes(g["id"]))
 	for mot: String in tous:
 		var ligne := _ligne_de(tous[mot])
-		if _existe(ligne):
+		if _existe(ligne) and not Aide.cachee(_nom_de(ligne)):
 			var dit: String = tous[mot][1] if tous[mot] is Array else Aide.description(_nom_de(ligne))
 			lignes.append("/%s %s : %s" % [g["id"], mot, dit])
 	for liste: Array in g.get("listes", []):
@@ -266,7 +266,7 @@ static func _deviner(arbre: SceneTree, nom: String, suite: String) -> Dictionary
 				if Mots.simple(mot) == Mots.simple(nom):
 					return _proposer(nom, ["/%s %s" % [g["id"], mot]])
 	var notes := []
-	for connu: String in visibles() + Aide.noms().filter(Aide.marche_ici):
+	for connu: String in visibles() + Aide.noms().filter(func(n: String) -> bool: return Aide.marche_ici(n) and not Aide.cachee(n)):
 		notes.append([Mots.ressemblance(connu, nom), connu])
 	notes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	if notes.is_empty() or notes[0][0] < Mots.RESSEMBLANCE_MIN:

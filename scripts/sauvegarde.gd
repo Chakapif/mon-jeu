@@ -41,6 +41,7 @@ extends Node
 ##   --nouvelle-partie     ni lecture ni écriture : la sauvegarde reste intacte
 ##   --sauvegarde=CHEMIN   autre fichier (seul moyen d'activer en --headless) :
 ##                         celui de la carte d'essai ; la carte de jeu y ajoute "_jeu"
+##   --decouverte          toutes les parties à part, dans user://decouverte
 ## En --headless ou avec --scenario=, la sauvegarde automatique est coupée.
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -50,6 +51,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
+const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -164,6 +166,12 @@ var rechargement := false
 var quitter_tue := false
 ## Vrai si la partie relue portait la marque : la mort est payée, il reste à le dire.
 var mort_en_quittant := false
+## Vrai dès que le joueur ferme la carte ou le jeu lui-même. Sans cela, un arrêt brutal (panne,
+## coupure, plantage) pendant le combat final ne coûte rien : ce n'est pas lui qui a fui.
+var _part_expres := false
+## Les objets dont la relecture a refait la clé : l'ancienne -> la nouvelle. Leur fiche
+## les suit (exemplaires.gd).
+var cles_refaites := {}
 
 var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
@@ -183,6 +191,11 @@ func _ready() -> void:
 		if argument.begins_with("--sauvegarde="):
 			_autre_chemin = argument.substr("--sauvegarde=".length())
 		scenario = scenario or argument.begins_with("--scenario=")
+	if _autre_chemin == "" and PartieDecouverte.demandee():
+		DirAccess.make_dir_recursive_absolute(PartieDecouverte.dossier)
+		_autre_chemin = PartieDecouverte.chemin("libre.json")
+		if chemin_carnet != "":
+			chemin_carnet = PartieDecouverte.chemin("manches.cfg")
 	if _autre_chemin != "":
 		chemin = _autre_chemin
 
@@ -197,6 +210,8 @@ func _ready() -> void:
 
 ## Fichier de la partie d'une carte (clé de cartes.gd).
 func chemin_de(carte: String) -> String:
+	if PartieDecouverte.en_cours:
+		return PartieDecouverte.chemin("partie.json")  # jamais celle du joueur
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]
 	var suffixe: String = Cartes.CARTES[carte]["suffixe"]
@@ -208,6 +223,7 @@ func chemin_de(carte: String) -> String:
 func ouvrir_carte(nom: String) -> void:
 	carte = nom
 	rechargement = false
+	mort_definitive = false
 	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
 	if not _automatique:
 		return
@@ -219,8 +235,13 @@ func ouvrir_carte(nom: String) -> void:
 ## Système "tout_perdu_a_la_mort" de data/systemes.json : partie neuve, carte
 ## rechargée. Seul "compte" reste.
 
+## Vrai : sur une carte où tomber ne fait pas tout perdre, la mort en cours, elle, le fait
+## (grand_siege/nuit.gd, la dernière porte enfoncée). Ne vaut que pour elle.
+var mort_definitive := false
+
+
 func tout_perdu() -> bool:
-	return Catalogue.systeme_actif("tout_perdu_a_la_mort")
+	return mort_definitive or Catalogue.systeme_actif("tout_perdu_a_la_mort")
 
 
 ## Numéro de la manche en cours : 1 au départ, un de plus après chaque partie
@@ -316,11 +337,14 @@ func recommencer() -> void:
 
 
 ## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
-## sans rien faire, si elle n'a pas pu être écrite.
+## sans rien faire, si elle n'a pas pu être écrite, ou en plein combat
+## final : la carte rechargée en ferait sortir sans rien perdre.
 func recharger_carte() -> bool:
+	if quitter_tue:
+		get_node("/root/Debug").noter("boss final", "carte pas rechargée : le combat est réel")
+		return false
 	bientot_fermee.emit()
 	var relue := false
-	quitter_tue = false  # ce n'est pas le joueur qui fuit le combat
 	if actif:
 		relue = _sauvegarder_partie()
 		if not relue:
@@ -385,6 +409,7 @@ func fermer_carte() -> void:
 func demarrer() -> void:
 	actif = true
 	quitter_tue = false
+	_part_expres = false
 	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
@@ -394,9 +419,11 @@ func demarrer() -> void:
 	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
 	if resultat["reussite"]:
 		# Mort enregistrée : retour au départ.
-		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
+		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] or resultat["coupure"] else resultat["position"]
 		if resultat["quitter_tue"]:
 			_payer_la_mort(joueur, resultat["position"])
+		elif resultat["coupure"]:
+			get_node("/root/Debug").noter("boss final", "le jeu s'est arrêté net pendant le combat : rien n'est perdu, retour au départ")
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
@@ -597,6 +624,7 @@ func _notification(quoi: int) -> void:
 ## _quitter_partie() il est trop tard : les enfants du joueur, dont RetourAuSpawn,
 ## sont déjà sortis de l'arbre.
 func conclure() -> void:
+	_part_expres = true
 	bientot_fermee.emit()
 	if is_instance_valid(_corps) and _corps.is_inside_tree():
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
@@ -633,6 +661,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 	}
 	if quitter_tue:
 		partie["quitter_tue"] = true
+		if _part_expres:
+			partie["quitte_expres"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
@@ -657,6 +687,11 @@ func _compte_a_ecrire() -> Dictionary:
 		if tout["talents"].is_empty():
 			tout.erase("talents")
 	return tout
+
+
+## Vrai si cette partie, marquée « quitter_tue », a été fermée par le joueur.
+static func quitte_expres(partie: Dictionary) -> bool:
+	return partie.get("quitte_expres") is bool and partie["quitte_expres"]
 
 
 # Renvoie false s'il est abîmé (ce qui reste lisible est gardé).
@@ -729,6 +764,7 @@ func _ecrire(donnees: Dictionary) -> bool:
 ##     Vector3.INF si elle est abîmée)
 ##   - "mort"     : la partie avait été enregistrée à 0 PV
 ##   - "quitter_tue" : elle a été quittée en plein combat final
+##   - "coupure"  : le jeu s'y est arrêté net ; rien n'est perdu, on repart du point de départ
 ## Un fichier refusé est mis de côté. Ne plante JAMAIS, quel que soit son état.
 func charger(joueur: Joueur) -> Dictionary:
 	var resultat := {
@@ -738,9 +774,11 @@ func charger(joueur: Joueur) -> Dictionary:
 		"position": Vector3.ZERO,
 		"mort": false,
 		"quitter_tue": false,
+		"coupure": false,
 	}
 
 	_original_a_copier = false
+	cles_refaites.clear()
 	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
@@ -759,11 +797,15 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
 
-	# Aucun objet ne dépasse le niveau maximum.
-	var donnees: Dictionary = _refaire_les_cles(contenu, Butin.cle_permise)
-	if Caracteristiques.actif():
-		var tendance := _tendance_de_l_arme(donnees)
-		donnees = _refaire_les_cles(donnees, func(cle: String) -> String: return Butin.avec_tendance(cle, tendance))
+	# Aucun objet ne dépasse le niveau maximum, et chacun a sa tendance.
+	var tendance := _tendance_de_l_arme(contenu) if Caracteristiques.actif() else ""
+	var donnees: Dictionary = _refaire_les_cles(contenu, func(cle: String) -> String:
+		var refaite := Butin.cle_permise(cle)
+		if tendance != "":
+			refaite = Butin.avec_tendance(refaite, tendance)
+		if refaite != cle:
+			cles_refaites[cle] = refaite
+		return refaite)
 
 	var version_brute = donnees.get("version")
 	var version := int(version_brute) if typeof(version_brute) == TYPE_FLOAT else -1
@@ -815,7 +857,9 @@ func charger(joueur: Joueur) -> Dictionary:
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 
-	resultat["quitter_tue"] = partie.get("quitter_tue") is bool and partie["quitter_tue"]
+	var en_combat: bool = partie.get("quitter_tue") is bool and partie["quitter_tue"]
+	resultat["quitter_tue"] = en_combat and quitte_expres(partie)
+	resultat["coupure"] = en_combat and not resultat["quitter_tue"]
 	resultat["reussite"] = true
 	return resultat
 
