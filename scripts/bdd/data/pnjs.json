@@ -744,7 +744,7 @@
 		"description": "Garde un bûcher d'alarme. Il traverse en ligne droite : on le laisse passer. Son coup : lieux_vivants/feux.json.",
 		"modele": "res://assets/creatures/squelettes/brute-draugr.glb", "armes_dans_le_modele": true, "fumee": 0.6,
 		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
-		"points_de_vie": 220, "tient_s": 12.0, "degats": 14, "cadence_attaque": 2.6, "delai_impact": 0.6,
+		"points_de_vie": 220, "tient_s": 12.0, "degats": 26, "cadence_attaque": 2.6, "delai_impact": 0.6,
 		"portee_attaque": 2.4, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 5.5, "duree_reaction": 0.2,
 		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
 		"butin_table": [], "dialogue_id": "", "equipement": []
@@ -754,7 +754,7 @@
 		"description": "Garde un bûcher d'alarme. Son souffle de givre éteint les torches.",
 		"modele": "res://assets/creatures/squelettes/mage-draugr.glb", "armes_dans_le_modele": true, "fumee": 0.8,
 		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "Spellcast_Shoot", "touche": "Hit_A", "mort": "Death_A"},
-		"points_de_vie": 200, "tient_s": 11.0, "degats": 12, "cadence_attaque": 2.6, "delai_impact": 0.5,
+		"points_de_vie": 200, "tient_s": 11.0, "degats": 26, "cadence_attaque": 2.6, "delai_impact": 0.5,
 		"portee_attaque": 2.4, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 4.8, "duree_reaction": 0.2,
 		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
 		"butin_table": [], "dialogue_id": "", "equipement": []
