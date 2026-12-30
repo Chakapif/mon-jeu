@@ -54,10 +54,16 @@ func _lancer() -> void:
 # Chaque nom demandé par le siège et la cloche existe ; le Soldat et le Tisseombre sont comptés.
 func _verifier_les_emplacements(table: Dictionary) -> void:
 	var connus: Array = table["evenements"].keys() + table["provisoires"].keys()
+	# Un son provisoire pas encore fait est permis s'il est prévu (outils/sons/choix.json) :
+	# l'appel regarde s'il existe, et ne joue rien d'ici là.
+	var prevus: Array = _lire("res://outils/sons/choix.json").keys()
 	var siege: Dictionary = _lire("res://scripts/bdd/data/mondes/grand_siege/nuit.json")["sons"]
+	var faits := 0
 	for cle: String in siege:
 		if siege[cle] != "":
-			_verifier(siege[cle] in connus, "le siège, « %s » : %s existe" % [cle, siege[cle]])
+			_verifier(siege[cle] in connus or siege[cle] in prevus, "le siège, « %s » : %s existe ou est prévu" % [cle, siege[cle]])
+			faits += 1 if siege[cle] in connus else 0
+	print("grand siège : %d sons faits sur %d" % [faits, siege.size()])
 	var cloche: String = _lire("res://scripts/bdd/data/chateau_cassable.json")["cloche"]["son"]
 	_verifier(cloche == "" or cloche in connus, "la cloche : %s existe" % cloche)
 	var demandes: Array = _lire("res://scripts/bdd/data/soldat_du_futur.json")["sons"].keys()

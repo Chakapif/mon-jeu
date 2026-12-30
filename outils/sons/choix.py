@@ -6,6 +6,7 @@ G = lambda t: f"asetrate=44100*{t},aresample=44100"          # plus grave et plu
 PIERRE = "aecho=0.8:0.6:55|95|160:0.35|0.25|0.15"            # un écho de pierre
 LOIN = "lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2"
 K = "assets/sons/kenney_rpg/"
+CRI = {"volume_db": -2, "portee": 45, "hauteur": .08}
 C = {
  # --- la cloche de la cour, et le grand siège
  "cloche_du_chateau": (["219047"], {"filtre": G(.8), "duree_s": 6}, {"volume_db": 0, "portee": 140}),
@@ -29,6 +30,22 @@ C = {
  "siege_herse_soulevee": (["171510"], {"filtre": G(.6) + "," + PIERRE, "duree_s": 4}, {"volume_db": 2, "portee": 70}),
  "siege_herse_retombe": (["336888"], {"filtre": G(.7) + "," + PIERRE, "duree_s": 3}, {"volume_db": 4, "portee": 90}),
  "siege_tonnerre": (["434352", "155833"], {"filtre": LOIN, "duree_s": 6}, {"volume_db": -4, "bus": "Ambiance"}),
+ # --- les ennemis (paquet 2) : un cri quand ils voient le héros, un autre quand ils frappent
+ # (sons_jeu.gd, cri_alerte_<famille> et cri_attaque_<famille> ; familles de pnjs.json)
+ "cri_alerte_squelette": (["202102"], {"filtre": G(.9) + "," + PIERRE, "duree_s": 1.5}, CRI),
+ "cri_attaque_squelette": (["166737"], {"filtre": G(.9), "duree_s": .8}, CRI),
+ "cri_alerte_draugr": (["377337", "426229"], {"filtre": G(.8) + "," + PIERRE, "duree_s": 2}, CRI),
+ "cri_attaque_draugr": (["186673"], {"filtre": G(.85), "duree_s": 1}, CRI),
+ "cri_alerte_gardien": (["326743", "410343"], {"filtre": G(.8), "duree_s": 2.5}, {**CRI, "portee": 70}),
+ "cri_attaque_gardien": (["186673"], {"filtre": G(.7), "duree_s": 1}, {**CRI, "portee": 60}),
+ "cri_alerte_gobelin": (["202096"], {"duree_s": 1.5}, CRI),
+ "cri_attaque_gobelin": (["202095"], {"duree_s": .8}, CRI),
+ "cri_alerte_fantome": (["211604"], {"filtre": PIERRE, "duree_s": 2.5}, CRI),
+ "cri_alerte_necromancien": (["400503"], {"filtre": G(.85) + "," + PIERRE, "duree_s": 2.5}, CRI),
+ "cri_alerte_infernal": (["333010"], {"filtre": G(.8), "duree_s": 2}, {**CRI, "portee": 60}),
+ "cri_attaque_infernal": (["410343"], {"filtre": G(.9), "duree_s": 1}, CRI),
+ "cri_alerte_elephant": (["350424"], {"filtre": G(.8), "duree_s": 2.5}, {**CRI, "portee": 90}),
+ "cri_alerte_dragonnet": (["121893"], {"filtre": G(.75), "duree_s": 1.5}, CRI),
  # --- le Soldat du futur
  "soldat_tir": (["391180", "371041", "388054"], {"duree_s": .9}, {"volume_db": -4, "hauteur": .04}),
  "soldat_douille": (["158993", "158997", "158991"], {"duree_s": 1.2, "niveau_db": -26}, {"volume_db": -8, "portee": 15, "hauteur": .1}),

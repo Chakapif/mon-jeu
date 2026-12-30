@@ -1,4 +1,62 @@
 {
-	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/.",
-	"evenements": {}
+	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.",
+	"evenements": {
+		"cloche_du_chateau": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cloche_du_chateau_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"portee": 140
+		},
+		"soldat_accroupi": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_accroupi_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6
+		},
+		"soldat_avion_bombe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_bombe_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"soldat_chargeur_mis": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_chargeur_mis_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"soldat_fusil_baisse": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_fusil_baisse_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6
+		},
+		"soldat_fusil_leve": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_fusil_leve_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4
+		},
+		"soldat_roulade": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_roulade_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"soldat_vide": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_vide_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		}
+	}
 }

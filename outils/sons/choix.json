@@ -320,6 +320,222 @@
    "bus": "Ambiance"
   }
  },
+ "cri_alerte_squelette": {
+  "clips": [
+   [
+    "dev",
+    "202102"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.9,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_squelette": {
+  "clips": [
+   [
+    "dev",
+    "166737"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.9,aresample=44100",
+  "duree_s": 0.8,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_draugr": {
+  "clips": [
+   [
+    "dev",
+    "377337"
+   ],
+   [
+    "dev",
+    "426229"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_draugr": {
+  "clips": [
+   [
+    "dev",
+    "186673"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100",
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_gardien": {
+  "clips": [
+   [
+    "dev",
+    "326743"
+   ],
+   [
+    "dev",
+    "410343"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 70,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_gardien": {
+  "clips": [
+   [
+    "dev",
+    "186673"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100",
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 60,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_gobelin": {
+  "clips": [
+   [
+    "dev",
+    "202096"
+   ]
+  ],
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_gobelin": {
+  "clips": [
+   [
+    "dev",
+    "202095"
+   ]
+  ],
+  "duree_s": 0.8,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_fantome": {
+  "clips": [
+   [
+    "dev",
+    "211604"
+   ]
+  ],
+  "filtre": "aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_necromancien": {
+  "clips": [
+   [
+    "dev",
+    "400503"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_infernal": {
+  "clips": [
+   [
+    "dev",
+    "333010"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 60,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_infernal": {
+  "clips": [
+   [
+    "dev",
+    "410343"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.9,aresample=44100",
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_elephant": {
+  "clips": [
+   [
+    "dev",
+    "350424"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 90,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_dragonnet": {
+  "clips": [
+   [
+    "dev",
+    "121893"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.75,aresample=44100",
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
  "soldat_tir": {
   "clips": [
    [

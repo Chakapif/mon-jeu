@@ -18,7 +18,7 @@ B = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10
 TAUX = 44100
 DEBUT = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.01"
 
-PRISES = [0]
+PRISES = [1 if os.environ.get("REPRISE") else 0]   # REPRISE=1 : on vient d'en prendre, la première attend aussi
 def prendre(chemin):
     """Une prise à la fois, au rythme d'un visiteur : 3 à 10 minutes entre deux prises, au hasard,
     et une demi-heure de pause toutes les dix prises. Un refus (403, 429…) arrête tout."""
@@ -75,17 +75,17 @@ def fabriquer(source, sortie, f):
 
 choix, dossier, seuls = json.load(open(sys.argv[1], encoding="utf8")), sys.argv[2], sys.argv[3:]
 os.makedirs(dossier, exist_ok=True)
-if os.path.exists(INFOS):
-    infos = json.load(open(INFOS, encoding="utf8"))
-else:   # la première fois : les deux grandes listes, dont on ne garde que les clips utiles
-    utiles = {"dev": set(PAQUET_2), "eval": set()}
-    for f in choix.values():
-        for clip in f.get("clips", []):
-            if isinstance(clip, list): utiles[clip[0]].add(clip[1])
+utiles = {"dev": set(PAQUET_2), "eval": set()}
+for f in choix.values():
+    for clip in f.get("clips", []):
+        if isinstance(clip, list): utiles[clip[0]].add(clip[1])
+infos = json.load(open(INFOS, encoding="utf8")) if os.path.exists(INFOS) else {}
+if any(not utiles[p] <= set(infos.get(p, {})) for p in utiles):
+    # un clip nouveau : les grandes listes (déjà prises, elles sont gardées), dont on ne garde que les clips utiles
     infos = {}
     for p in [p for p in ("dev", "eval") if utiles[p]]:
         tout = json.load(open(prendre(f"metadata/{p}_clips_info_FSD50K.json"), encoding="utf8"))
-        infos[p] = {k: tout[k] for k in sorted(utiles[p], key=int) if k in tout}
+        infos[p] = {k: {c: tout[k][c] for c in ("title", "uploader", "license")} for k in sorted(utiles[p], key=int) if k in tout}
     json.dump(infos, open(os.path.join(dossier, "infos_fsd50k.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
 table = {}
 credits = open(os.path.join(dossier, "credits.tsv"), "w", encoding="utf8")
