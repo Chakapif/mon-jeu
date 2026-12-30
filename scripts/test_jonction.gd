@@ -107,7 +107,7 @@ func _sol(ici: Vector3) -> float:
 
 func _poser(ici: Vector3) -> void:
 	_heros.velocity = Vector3.ZERO
-	_heros.global_position = Vector3(ici.x, 0.3, ici.z)
+	_heros.global_position = Vector3(ici.x, maxf(_sol(ici), 0.0) + 0.3, ici.z)  # une butte de la campagne peut être là
 	_heros.reset_physics_interpolation()
 
 

@@ -8,6 +8,7 @@ extends SceneTree
 ## depuis le départ ; les réglages sont ceux de la carte d'essai.
 
 const Monde := preload("res://scripts/monde/monde.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const SCENE := "res://scenes/mondes/nord.tscn"
@@ -59,8 +60,10 @@ func _lancer() -> void:
 
 func _controler_les_reglages(systemes_essai: Dictionary) -> void:
 	_verifier(Monde.ouvert == "nord", "le monde ouvert est le Nord")
+	# Ce que ce monde éteint exprès, parce que c'est écrit aux places de l'autre carte.
+	var eteints: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/mondes/nord/systemes.json"))
 	var differents := systemes_essai.keys().filter(func(nom: String) -> bool:
-		return Catalogue.systeme_actif(nom) != systemes_essai[nom])
+		return Catalogue.systeme_actif(nom) != eteints.get(nom, systemes_essai[nom]))
 	_verifier(differents.is_empty(), "les mêmes systèmes que la carte d'essai%s" % ("" if differents.is_empty() else " — sauf " + ", ".join(differents)))
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
 
@@ -221,7 +224,9 @@ func _controler_les_autres_cartes() -> void:
 		var ancien := carte.has_node("Terrain/Sol/Mesh") and carte.has_node("ForestFar") and not carte.has_node("Lieux")
 		_verifier(Monde.ouvert == "" and ancien, "%s : son terrain et ses arbres d'origine" % nom)
 		var depart: Node3D = carte.get_node("SpawnPoint")
-		_verifier(Vector2(depart.global_position.x, depart.global_position.z).length() < 0.1, "%s : départ au même endroit" % nom)
+		var places: Dictionary = MarcheVersLeNord.reglages()["places"]
+		var voulu := Vector2(places["SpawnPoint"][0], places["SpawnPoint"][2]) if MarcheVersLeNord.actif() else Vector2.ZERO
+		_verifier(Vector2(depart.global_position.x, depart.global_position.z).distance_to(voulu) < 0.1, "%s : son départ à elle" % nom)
 		var garde := 0
 		for poste: Dictionary in get_first_node_in_group("postes_ennemis").obtenir_postes():
 			if absf(poste["position"].x) > 250.0 or absf(poste["position"].z) > 250.0:
