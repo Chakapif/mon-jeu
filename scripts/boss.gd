@@ -32,15 +32,18 @@ extends "res://scripts/ennemi.gd"
 ## Le modèle est celui de "modele" ; s'il est vide ou absent, une forme
 ## provisoire (boss_forme.gd). Les gestes sont les clés de boss.animations.
 
-enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, METEORES }
+enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, METEORES, SONNEE, DISPUTE }
 
 const Forme := preload("res://scripts/boss_forme.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
+const EspaceLibre := preload("res://scripts/duel_dragons/espace_libre.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CoupsPlafonnes := preload("res://scripts/coups_plafonnes.gd")
@@ -49,6 +52,9 @@ const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 const DISTANCE_PHYSIQUE := 30.0
 const HAUTEUR_PIEDS := 1.5  # pieds plus haut que ça : au-dessus de la zone
 const DUREE_FLAMME := 0.45  # le temps qu'une flamme met à aller au bout
+## Secondes avant le feu où la tête part en avant : un peu plus que le fondu de _geste()
+## (0,3 s). Sans cela, le feu naît là où la tête était encore, rejetée en arrière.
+const ELAN_DE_TETE := 0.35
 const RAYON_JOUEUR := 0.4   # jusqu'où le joueur est tenu hors du corps
 const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -107,6 +113,11 @@ var _passe_outre := false # vrai s'il l'a fait à cette image
 var _deja_touche := false  # ce souffle ou cette charge a déjà coûté sa part de vie
 ## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
 var traque := false
+## Le combat à deux avec le dragon volant (duel_dragons.gd), ou null : il décide alors
+## quand attaquer, où viser et qui est touché.
+var duel: Node
+## Sa mort ne donne rien : un essai l'a retirée du chemin (/dragons vol, /dragons montee).
+var sans_recompense := false
 
 
 func _ready() -> void:
@@ -115,7 +126,7 @@ func _ready() -> void:
 	reglages = donnees["boss"]
 	rayon_corps = reglages["rayon_corps"]
 	hauteur_visee = reglages["hauteur"]
-	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, reglages["niveau_eau"])
+	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, EspaceLibre.fond_praticable(reglages["niveau_eau"]))
 	_avant_halte = reglages["halte_tous_les"]
 	_cap = global_rotation.y
 	rotation.y = 0.0
@@ -124,11 +135,13 @@ func _ready() -> void:
 	add_child(_barre)
 	_barre.rapetisser(id_pnj, func() -> Node3D: return self)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
+	Runes.poser(self, id_pnj, en_combat)
 	var griffes := Griffes.new()
 	griffes.name = "Griffes"
 	add_child(griffes)
 	_orienter_le_corps()
 	add_child(_salve)
+	EffetsDragons.prechauffer(self)
 	_indice = 1 % maxi(circuit.size(), 1)
 
 
@@ -627,12 +640,20 @@ func subir_degats(montant: int) -> void:
 		return
 	if est_neutre():
 		_se_facher()
+	if duel != null:
+		montant = duel.a_travers_la_roche(montant)
 	personnage.modifier_pv(-montant)
 	if not personnage.est_vivant():
 		_mourir()
 		return
 	_barre.actualiser(personnage.obtenir_pv())
-	if not enerve and personnage.obtenir_pv() <= pv_max * float(reglages["seuil_enervement"]):
+	if personnage.obtenir_pv() <= pv_max * float(reglages["seuil_enervement"]):
+		s_enerver()
+
+
+## À mi-vie, ou quand l'autre dragon l'abandonne (duel_dragons.gd).
+func s_enerver() -> void:
+	if not enerve:
 		enerve = true
 		_barre.enerver()
 
@@ -731,7 +752,10 @@ func _annuler_attaque() -> void:
 	velocity = Vector3.ZERO
 	_salve.annuler()
 	if _zone != null and is_instance_valid(_zone):
-		_zone.queue_free()
+		if _zone.has_method("lacher"):
+			_zone.lacher()  # déjà frappée, elle finit seule
+		else:
+			_zone.queue_free()
 	_zone = null
 
 
@@ -758,10 +782,14 @@ func _combattre(delta: float, distance: float) -> void:
 		oublier_joueur()
 		return
 	temps -= delta
+	_avancer_la_tete()
 	var vers_joueur := _joueur.global_position - global_position
 	match phase:
 		Phase.PAUSE:
-			_poursuivre(delta)
+			if duel != null and duel.griffe():
+				_glisser(delta, Vector3.ZERO)
+			else:
+				_poursuivre(delta)
 			# Il finit de sortir de la rampe avant d'attaquer.
 			if temps <= 0.0 and not (_passe_outre and _dans_les_iles()):
 				_choisir_attaque(distance)
@@ -769,14 +797,18 @@ func _combattre(delta: float, distance: float) -> void:
 			if temps <= 0.0:
 				_frapper_le_sol()
 		Phase.RECUL:
+			if duel != null:
+				duel.viser(delta)
 			if temps <= 0.0:
 				_cracher()
 		Phase.SOUFFLE:
 			# La fin d'abord : un joueur protégé, dans le feu, le ferait souffler sans fin.
 			if temps <= 0.0:
-				if not _deja_touche:
-					_noter_attaque("souffle", false)
+				if duel != null or not _deja_touche:
+					_noter_attaque("souffle", duel != null and duel.coups.a_touche("souffle", "joueur"))
 				_pause()
+			elif duel != null:
+				duel.coups.frapper("cethiel", "souffle", _brule)
 			elif _brule(_joueur.global_position):
 				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
 				if _tuer_le_joueur("souffle") and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
@@ -784,7 +816,9 @@ func _combattre(delta: float, distance: float) -> void:
 			else:
 				CoupEvite.juger(get_tree(), _brule, self, "souffle")
 		Phase.BALANCE:
-			if temps > float(reglages["charge"]["verrou_avant"]):
+			if duel != null:
+				duel.viser(delta)
+			elif temps > float(reglages["charge"]["verrou_avant"]):
 				_tourner_vers(vers_joueur, delta)
 			if temps <= 0.0:
 				_charger()
@@ -793,13 +827,16 @@ func _combattre(delta: float, distance: float) -> void:
 		Phase.RELEVE:
 			if temps <= 0.0:
 				_pause()
-		Phase.ESSOUFFLE:
+		Phase.ESSOUFFLE, Phase.SONNEE, Phase.DISPUTE:
 			_glisser(delta, Vector3.ZERO)
 			if temps <= 0.0:
 				_pause()
 
 
 func _choisir_attaque(distance: float) -> void:
+	if duel != null:
+		duel.choisir()
+		return
 	if _salve.prendre_la_place():
 		return
 	var portee := float(reglages["souffle"]["portee"])
@@ -816,27 +853,48 @@ func preparer_coup_de_pied() -> void:
 	_combos += 1
 	var duree: float = reglages["pied"]["annonce"]
 	_entrer(Phase.PIED, duree)
-	_zone = Effets.contour(self, _contour(float(reglages["pied"]["rayon"])), Color(0.75, 0.5, 0.2, 0.35))
+	var tour := _contour(float(reglages["pied"]["rayon"]))
+	_zone = EffetsDragons.annoncer(self, "pied", "cethiel", _dans_le_monde(tour), global_position, duree)
+	if _zone == null:
+		_zone = Effets.contour(self, tour, Color(0.75, 0.5, 0.2, 0.35))
 	_geste("coup_de_pied", duree)
 
 
 func _frapper_le_sol() -> void:
-	_annuler_attaque()
 	var rayon: float = reglages["pied"]["rayon"]
-	Effets.poussiere(self, _contour(0.0), _contour(rayon))
+	if not _frapper_la_zone():
+		Effets.poussiere(self, _contour(0.0), _contour(rayon))
+	_annuler_attaque()
 	_son("pied")
-	var touche := dans_le_coup_de_pied(_joueur.global_position)
+	var touche: bool = dans_le_coup_de_pied(_joueur.global_position) if duel == null \
+			else duel.coups.frapper("cethiel", "coup de pied", _sous_le_pied)
 	_noter_attaque("coup de pied", touche)
-	CoupEvite.juger(get_tree(), dans_le_coup_de_pied, self, "coup de pied")
+	if duel == null:  # à deux, coups_dragons.gd pose la question
+		CoupEvite.juger(get_tree(), dans_le_coup_de_pied, self, "coup de pied")
 	if touche:
 		get_node("/root/Debug").noter_touche(self, "pied")
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
+	if duel != null:
+		if etat == Etat.ATTAQUE:  # ce coup peut tuer, et la mort le calme
+			duel.apres_le_pied()
+		return
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.
 	var souffle: Dictionary = reglages["souffle"]
 	_entrer(Phase.RECUL, souffle["annonce"])
-	_zone = Effets.cone(self, avant(), souffle["portee"], souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
+	if EffetsDragons.actif():
+		_zone = EffetsDragons.annoncer(self, "souffle", "cethiel", EffetsDragons.tour_du_souffle(self, avant(),
+			souffle["portee"], souffle["demi_angle"]), global_position, souffle["annonce"],
+			{"gueule": _gueule, "arrive_s": DUREE_FLAMME, "souffle_s": souffle["duree"]})
+	else:
+		_zone = Effets.cone(self, avant(), souffle["portee"], souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
 	_geste("recul_tete", souffle["annonce"])
+
+
+# Juste avant le feu : quand il naît, la gueule est ouverte et déjà en avant.
+func _avancer_la_tete() -> void:
+	if phase == Phase.RECUL and temps <= ELAN_DE_TETE and _geste_courant == "recul_tete":
+		_geste("crache")
 
 
 # La zone rouge reste au sol jusqu'à la fin du souffle (voir _pause).
@@ -847,9 +905,22 @@ func _cracher() -> void:
 	_deja_touche = false
 	_geste("crache")
 	# Les flammes finissent au bout de la zone, pas au-delà (0,5 m : leur taille).
-	Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
-		souffle["duree"], float(souffle["portee"]) - 0.5)
+	if not _frapper_la_zone():
+		Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
+			souffle["duree"], float(souffle["portee"]) - 0.5)
 	_son("souffle")
+
+
+# Vrai si la zone a son propre effet pour le coup (effets_dragons).
+func _frapper_la_zone() -> bool:
+	if _zone == null or not is_instance_valid(_zone) or not _zone.has_method("frapper"):
+		return false
+	_zone.frapper()
+	return true
+
+
+func _dans_le_monde(points: PackedVector3Array) -> PackedVector3Array:
+	return Transform3D(Basis.IDENTITY, global_position) * points
 
 
 func _gueule() -> Vector3:
@@ -879,6 +950,11 @@ func _contour(marge: float) -> PackedVector3Array:
 ## Distance à plat comptée depuis le bord du corps.
 func dans_le_coup_de_pied(point: Vector3) -> bool:
 	return distance_bord(point) <= float(reglages["pied"]["rayon"])
+
+
+# Le même, à sa hauteur : un dragon qui vole au-dessus n'est pas touché.
+func _sous_le_pied(point: Vector3) -> bool:
+	return dans_le_coup_de_pied(point) and absf(point.y - global_position.y) < hauteur_visee
 
 
 ## La même forme que la zone rouge : le secteur compté depuis son centre, arrêté
@@ -936,9 +1012,20 @@ func preparer_charge() -> void:
 	_longueur = _course_libre(voulue)
 	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
 		var museau := _avant_du_corps()
-		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
-			Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
+		if EffetsDragons.actif():
+			_zone = EffetsDragons.annoncer(self, "charge", "cethiel", _tour_du_couloir(museau), global_position,
+				charge["annonce"], {"depart_m": museau, "course_s": _longueur / (vitesse * float(charge["multiple_vitesse"]))})
+		else:
+			_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
+				Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
 	_geste("balance_tete", charge["annonce"])
+
+
+func _tour_du_couloir(museau: float) -> PackedVector3Array:
+	var cote := avant().cross(Vector3.UP).normalized() * _demi_couloir()
+	var depart := global_position + avant() * museau
+	var bout := depart + avant() * _longueur
+	return PackedVector3Array([depart - cote, depart + cote, bout + cote, bout - cote])
 
 
 # La course est écourtée avant l'eau, l'escalier ou un mur.
@@ -970,6 +1057,7 @@ func _demi_couloir() -> float:
 # Le couloir rouge reste jusqu'à la fin de la course (voir _finir_charge).
 func _charger() -> void:
 	velocity = Vector3.ZERO
+	_frapper_la_zone()
 	_entrer(Phase.CHARGE, 0.0)
 	_deja_touche = false
 	_parcouru = 0.0
@@ -998,6 +1086,11 @@ func _foncer(delta: float) -> void:
 	move_and_slide()
 	var avance := Bulle.distance_a_plat(depart, global_position)
 	_parcouru += avance
+	if duel != null:
+		duel.coups.frapper("cethiel", "charge", _fauche.bind(depart, avance))
+		if etat == Etat.ATTAQUE and (_parcouru >= _longueur - 0.05 or avance < allure * delta * 0.4):
+			_finir_charge()
+		return
 	if _fauche(_joueur.global_position, depart, avance):
 		if _tuer_le_joueur("charge"):
 			_noter_attaque("charge", true)
@@ -1022,13 +1115,15 @@ func _fauche(point: Vector3, depart: Vector3, avance: float) -> bool:
 
 
 func _finir_charge() -> void:
-	if not _deja_touche:
-		_noter_attaque("charge", false)
+	if duel != null or not _deja_touche:
+		_noter_attaque("charge", duel != null and duel.coups.a_touche("charge", "joueur"))
 	_annuler_attaque()
 	var souffle_court := float(reglages["charge"]["essoufflement"])
 	# En traque, jamais immobile plus de 2 s.
 	_entrer(Phase.ESSOUFFLE, minf(souffle_court, 1.8) if traque else souffle_court)
 	_geste("essouffle")
+	if duel != null:
+		duel.fin_de_charge()
 
 
 # Quels que soient le niveau et l'armure. Avec « coups_plafonnes », une part de la vie, une
@@ -1084,6 +1179,9 @@ func _noter_attaque(type: String, touche: bool) -> void:
 # fouiller sur le corps, et l'argent droit dans la bourse. Les niveaux sont donnés
 # par progression_joueur.gd ("niveaux_donnes").
 func _laisser_butin() -> void:
+	if sans_recompense:
+		duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre"])
+		return
 	var gains: Dictionary = reglages["butin"]
 	# Différé : le message vient après ceux de la progression.
 	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
