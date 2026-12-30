@@ -72,9 +72,10 @@ func eteindre(duree := 0.8) -> void:
 	_vers(0.0, duree * 2.0)
 
 
-## Le bois prend tant que la torche est contre lui, et refroidit sinon. Vrai : il est pris.
-func chauffer(delta: float, duree: float, dessus: bool) -> bool:
-	prise = clampf(prise + (delta / duree if dessus else -delta / duree * 0.5), 0.0, 1.0)
+## Le bois prend tant que la torche est contre lui, et refroidit sinon, à cette part de la
+## même allure. Vrai : il est pris.
+func chauffer(delta: float, duree: float, dessus: bool, refroidit: float) -> bool:
+	prise = clampf(prise + (delta / duree if dessus else -delta / duree * refroidit), 0.0, 1.0)
 	if (prise > 0.05) != _amorce.allumee:
 		if prise > 0.05:
 			_amorce.allumer(0.3)
