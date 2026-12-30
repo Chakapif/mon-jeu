@@ -174,15 +174,18 @@ func eventail(joueur: Node3D) -> Array[Vector3]:
 
 
 # Collé à son dragon, une place peut tomber dans son corps : elle glisse vers la caméra jusqu'à en
-# sortir. À l'écran, elle ne bouge pas ; elle n'est plus cachée.
+# sortir, ou à l'opposé quand il est dans le dos du héros, donc du côté de la caméra. À l'écran,
+# elle ne bouge pas ; elle n'est plus cachée.
 func _hors_du_corps(poste: Vector3, camera: Camera3D) -> Vector3:
-	if camera == null:
+	if camera == null or runes._porteur.distance_bord(poste) > 0.6:
 		return poste
-	var depart := poste
-	for pas in 24:
-		if runes._porteur.distance_bord(poste) > 0.6 or poste.distance_to(camera.global_position) < 2.5:
+	var oeil := camera.global_position
+	var devant: bool = runes._porteur.distance_bord(oeil) > runes._porteur.distance_bord(poste)
+	var pas := poste.direction_to(oeil) * (0.25 if devant else -0.25)
+	for i in 24:
+		if runes._porteur.distance_bord(poste) > 0.6 or devant and poste.distance_to(oeil) < 2.5:
 			break
-		poste = depart.move_toward(camera.global_position, (pas + 1) * 0.25)
+		poste += pas
 	return poste
 
 
