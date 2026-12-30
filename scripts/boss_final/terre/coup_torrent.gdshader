@@ -1,5 +1,6 @@
 // Le torrent d'acide : une masse qui roule, épaisse au milieu. Son front est un bourrelet rond,
-// plus haut, au bord inégal, crêté d'écume. En se vidant il s'affaisse en flaque et se troue. Le maillage est une grille : VERTEX.x en travers (de -1 à 1), VERTEX.y le long
+// plus haut, au bord inégal, crêté d'écume. En se vidant il s'affaisse en une
+// flaque qui bulle, se troue et se retire vers son milieu. Le maillage est une grille : VERTEX.x en travers (de -1 à 1), VERTEX.y le long
 // (de 0 à 1).
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, diffuse_lambert;
@@ -52,25 +53,47 @@ void vertex() {
 	VERTEX = vec3(p.x, h + 0.03, p.y);
 }
 
+// Une bulle pleine qui gonfle, puis crève en s'affaissant, dans une case sur quatre ou cinq :
+// (place dans la bulle, de -1 à 1 ; distance à son milieu ; part de bulle ici).
+vec4 bulles(vec2 p) {
+	vec2 q = p * 0.95;
+	vec3 h = textureLod(bruit, (floor(q) + 0.5) * 0.137, 0.0).rgb;
+	float vie = fract(TIME * 0.7 + h.r * 9.0 + h.b * 5.0);
+	float r = mix(0.16, 0.38, fract(h.g * 7.0)) * smoothstep(0.0, 0.7, vie) * step(0.78, fract(h.r * 13.0));
+	vec2 v = (fract(q) - 0.5 - (h.gb - 0.5) * 0.2) / max(r, 0.001);
+	float d = length(v);
+	return vec4(v, d, step(0.02, r) * (1.0 - smoothstep(0.8, 1.0, d)) * (1.0 - smoothstep(0.86, 1.0, vie)));
+}
+
 void fragment() {
 	// Au front, la matière se lit le long de la peau et sans être étirée : des paquets, pas des rayures.
-	float tete = smoothstep(5.0, 1.5, devant);
+	float vide = smoothstep(0.95, 0.05, reste);
+	float tete = max(smoothstep(5.0, 1.5, devant), smoothstep(0.0, 0.35, vide));  // la flaque non plus
 	vec2 peau = vec2(ici_m.x, ici_m.y - monte);
 	float filets = mix(texture(bruit, vec2(ici_m.x * 0.16, ici_m.y * 0.03 - TIME * 1.1)).r,
 			texture(bruit, peau * 0.12 + vec2(0.0, -TIME * 0.45)).r, tete);
 	float fins = mix(texture(bruit, vec2(ici_m.x * 0.6, ici_m.y * 0.11 - TIME * 2.6)).b,
 			texture(bruit, peau * 0.37 + vec2(0.3, -TIME * 0.8)).b, tete);
 	float bord = abs(cote) + (filets - 0.5) * 0.3;
-	// Il se vide : des trous ronds s'ouvrent dans la flaque et la mangent.
-	float trous = texture(bruit, ici_m * 0.10 + 0.4).r * 0.75 + texture(bruit, ici_m * 0.31).r * 0.25;
-	float vide = smoothstep(0.55, 0.0, reste);
-	if (bord > 0.97 || devant < 0.25 * fins || trous < vide * 0.95 || trop_pres(FRAGCOORD.xy, length(VERTEX))) {
+	// Il se vide : la flaque recule de partout vers son milieu, en se trouant.
+	float mare = texture(bruit, ici_m * 0.075 + 0.4).r * 0.75 + texture(bruit, ici_m * 0.24).r * 0.25;
+	float au_bord = min(length(vec2(cote, 2.0 * ici_m.y / max(front, 0.1) - 1.0)), 1.4) / 1.4;
+	float sec = 0.45 * smoothstep(0.22, 0.78, mare) + 0.55 * (1.0 - au_bord) - vide;
+	if (bord > 0.97 || devant < 0.25 * fins || (vide > 0.0 && sec < 0.0) || trop_pres(FRAGCOORD.xy, length(VERTEX))) {
 		discard;
 	}
 	float ecume = clamp(smoothstep(0.52, 0.72, filets) * 0.7 + smoothstep(0.55, 0.8, fins) * 0.5
 			+ smoothstep(0.75, 0.97, bord) * 0.8 + smoothstep(0.9, 0.1, devant) * 0.6, 0.0, 1.0);
-	ecume *= (0.55 + 0.75 * fins) * mix(1.0, 0.75, tete) * mix(0.5, 1.0, reste);
-	float mince = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	ecume *= (0.55 + 0.75 * fins) * mix(1.0, 0.75, tete) * mix(1.0, 0.3, vide);
+	float etale = smoothstep(0.0, 0.3, vide);
+	float mince = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);  // sans les bulles : leur tour ferait un anneau
+	vec4 bulle = bulles(ici_m);
+	bulle.w *= etale;
+	vec3 dome = vec3(bulle.x, 0.3 + sqrt(max(1.0 - bulle.z * bulle.z, 0.0)), bulle.y);
+	NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(dome, 0.0)).xyz), 0.9 * bulle.w));
+	ecume = mix(ecume, 0.18, 0.7 * bulle.w);  // une peau lisse, un peu plus claire
+	mince = max(mince, etale * 0.8 * smoothstep(0.08, 0.0, sec));  // son bord luit
+	mince = max(mince, 0.3 * bulle.w * bulle.z * bulle.z);  // la bulle, à peine, vers son tour
 	ALBEDO = acide_mat(ecume);
 	EMISSION = acide_luit(ecume, clamp(mince + 0.35 * filets, 0.0, 1.0));
 	ROUGHNESS = mix(0.1, 0.7, ecume);
