@@ -52,6 +52,10 @@ const GARDES := 200      # états retenus pour des lignes qui ne sont plus dans 
 const PAR_LE_JOURNAL := "par le journal"
 const AU_CLIC := "au clic"
 const PAR_L_ASSISTANT := "par l'assistant"
+## L'avis du joueur sur une ligne (panneau_essais.gd, ✓ et ✗). Une ligne cochée sans avis, d'avant
+## les deux boutons ou cochée par le journal, compte comme ✓.
+const VA := "ok"
+const VA_PAS := "non"
 
 ## Vrai : le fichier local compte, et la porte peut le changer. Un test le change.
 static var par_le_fichier := OS.get_cmdline_user_args().has("--terminal")
@@ -123,6 +127,35 @@ func est_cochee(id: String) -> bool:
 func cliquer(id: String) -> void:
 	_marquer(id, not est_cochee(id), AU_CLIC)
 	_enregistrer()
+
+
+## VA, VA_PAS, ou "" : rien de dit.
+func avis_de(id: String) -> String:
+	var etat: Dictionary = _etats.get(id, {})
+	return etat.get("avis", VA if etat.get("coche", false) else "")
+
+
+## Le joueur dit que [param id] va (VA), ne va pas (VA_PAS), ou retire son avis (""). La ligne est
+## cochée dans les deux premiers cas : elle a été essayée, et le journal ne la change plus.
+func donner_avis(id: String, avis: String) -> void:
+	_marquer(id, avis != "", AU_CLIC)
+	if avis != "":
+		_etats[id]["avis"] = avis
+	var ligne: Dictionary = {}
+	for l in lignes:
+		if l["id"] == id:
+			ligne = l
+	get_node("/root/Debug").noter("essai", "avis : %s, %s, « %s », carte %s%s" % [
+		{VA: "✓ ça va", VA_PAS: "✗ ça ne va pas"}.get(avis, "retiré"), id, ligne.get("texte", ""), _carte, _ou_est_le_heros()])
+	_enregistrer()
+
+
+func _ou_est_le_heros() -> String:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if heros == null:
+		return ""
+	var p := heros.global_position
+	return ", en (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
 
 
 ## Ce que le jeu apporte lui-même, {} s'il n'y a rien ou si c'est illisible.
@@ -437,6 +470,8 @@ func _lire_etats() -> void:
 		for cle in ["heure", "facon", "preuve"]:
 			if vus[id].get(cle) is String:
 				_etats[id][cle] = vus[id][cle]
+		if vus[id]["coche"] and vus[id].get("avis") in [VA, VA_PAS]:
+			_etats[id]["avis"] = vus[id]["avis"]
 		if vus[id].get("demande") is bool:
 			_etats[id]["demande"] = vus[id]["demande"]
 

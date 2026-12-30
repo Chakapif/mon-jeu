@@ -10,7 +10,8 @@ const Liste := preload("res://scripts/liste_a_tester.gd")
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
-const INTRODUCTION := "histoire_a_venir"  # la seule ligne sans bouton : les quêtes pas encore jouables
+const ESSAYEE := "histoire_01"  # une ligne dont l'avis se donne à la main
+const MAUVAISE := "baton"       # celle qui reçoit la croix
 
 var _echecs := 0
 var _panneau: Node
@@ -74,8 +75,8 @@ func _lancer() -> void:
 	_verifier(donnees["listes"]["essai"]["allumee"] and donnees["listes"]["grand_siege"]["allumee"], "allumée sur la carte d'essai et au grand siège")
 	var sans_bouton := []
 	for lignes_de: Dictionary in donnees["listes"].values():
-		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false) and l["id"] != INTRODUCTION)
-	_verifier(sans_bouton.is_empty(), "chaque ligne a son bouton, sauf celle qui présente l'histoire %s" % [sans_bouton])
+		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false))
+	_verifier(sans_bouton.is_empty(), "carte d'essai et grand siège : chaque ligne a son bouton, aucune « à venir » %s" % [sans_bouton])
 	var fausse := {"version": "", "listes": {"lune": {"allumee": true, "lignes": []}, "essai": {"allumee": true, "lignes": [
 		{"id": "a", "texte": "Regarde le ciel", "commande": "/nimporte_quoi", "au_clic": true},
 		{"id": "a", "texte": "Regarde le ciel", "au_clic": true}, {"id": "b", "texte": "Va voir /home/moi", "sans_bouton": true, "au_clic": true},
@@ -126,12 +127,13 @@ func _lancer() -> void:
 		await _images(30)
 
 	print("\n-- Ce qui est coché --")
-	_panneau.liste.cliquer(INTRODUCTION)
+	_panneau.liste.donner_avis(ESSAYEE, Liste.VA)
 	await _images()
-	_verifier(_panneau.liste.est_cochee(INTRODUCTION) and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
+	_verifier(_panneau.liste.est_cochee(ESSAYEE) and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
 		"gardé chez le joueur, dans son propre fichier")
 	await _ouvrir("essai")
-	_verifier(_panneau.liste.est_cochee(INTRODUCTION), "retrouvé en rouvrant la carte")
+	_verifier(_panneau.liste.est_cochee(ESSAYEE), "retrouvé en rouvrant la carte")
+	await _essayer_les_avis()
 
 	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
 	var liste: Node = _panneau.liste
@@ -154,7 +156,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(Liste.FICHIER)
 	_panneau.liste.relire()
 	await _images()
-	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee(INTRODUCTION), "effacée : celle du jeu revient, cochée pareil")
+	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee(ESSAYEE), "effacée : celle du jeu revient, cochée pareil")
 	Liste.par_le_fichier = false
 
 	print("\n-- Jeanzantest --")
@@ -177,6 +179,51 @@ func _lancer() -> void:
 	_effacer()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# ✓ et ✗ : l'avis du joueur, gardé ; la croix envoie une photo et une phrase au chat et au journal.
+func _essayer_les_avis() -> void:
+	print("\n-- ✓ et ✗ --")
+	var notees: Array[String] = []
+	var noter := func(texte: String) -> void: notees.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var chat: Node = get_first_node_in_group("terminal")
+	chat.prendre_image = func() -> Image: return Image.create(64, 36, false, Image.FORMAT_RGB8)
+	var rangee := _panneau._contenu.get_node(ESSAYEE)
+	_verifier(rangee.has_node("Case") and rangee.has_node("Croix") and rangee.get_node("Case").button_pressed
+		and not rangee.get_node("Croix").button_pressed, "chaque ligne a son ✓ et sa ✗ ; la ligne déjà cochée montre ✓")
+	var mauvaise: Dictionary = _panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == MAUVAISE)[0]
+	_panneau._contenu.get_node(MAUVAISE + "/Croix").pressed.emit()
+	await _images(10)
+	_verifier(_panneau.liste.avis_de(MAUVAISE) == Liste.VA_PAS and _panneau._contenu.get_node(MAUVAISE + "/Croix").button_pressed
+		and not _panneau._contenu.get_node(MAUVAISE + "/Case").button_pressed, "✗ : la ligne ne va pas, et ça se voit")
+	_verifier(notees.any(func(t: String) -> bool: return t.begins_with("[essai] avis : ✗") and MAUVAISE in t and mauvaise["texte"] in t and " en (" in t),
+		"au journal : le choix, la ligne, son texte et le lieu")
+	_verifier(chat.est_ouvert(), "le chat s'ouvre pour dire quoi")
+	chat._commenter("la pierre reste éteinte")
+	await _images(10)
+	var dit: String = chat._conversations.onglets[0]["messages"].back()["texte"]
+	_verifier(dit == "✗ %s : la pierre reste éteinte" % mauvaise["texte"], "dans le chat : %s" % dit)
+	_verifier(notees.any(func(t: String) -> bool: return t.begins_with("[terminal] remarque") and "la pierre reste éteinte" in t and "image capture_" in t),
+		"au journal : la phrase et sa photo")
+	chat.fermer()
+	_panneau._contenu.get_node(ESSAYEE + "/Case").pressed.emit()
+	await _images()
+	_verifier(_panneau.liste.avis_de(ESSAYEE) == "" and not _panneau._contenu.get_node(ESSAYEE + "/Case").button_pressed, "✓ une seconde fois : l'avis est retiré")
+	_panneau._contenu.get_node(ESSAYEE + "/Case").pressed.emit()
+	await _images()
+	await _ouvrir("essai")
+	_verifier(_panneau.liste.avis_de(ESSAYEE) == Liste.VA and _panneau.liste.avis_de(MAUVAISE) == Liste.VA_PAS
+		and _panneau._contenu.get_node(MAUVAISE + "/Croix").button_pressed, "rouverte, la carte garde ✓ et ✗")
+	# Un fichier d'avant les deux boutons : ce qui était coché compte comme ✓.
+	var ancien := FileAccess.open(Liste.ETAT_LIVREE, FileAccess.WRITE)
+	ancien.store_string(JSON.stringify({"lignes": [{"id": "tumulus", "coche": true, "facon": Liste.AU_CLIC}]}))
+	ancien.close()
+	await _ouvrir("essai")
+	_verifier(_panneau.liste.avis_de("tumulus") == Liste.VA and _panneau._contenu.get_node("tumulus/Case").button_pressed,
+		"une ancienne case cochée compte comme ✓")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_panneau.liste.donner_avis(ESSAYEE, Liste.VA)  # la suite compte sur elle
 
 
 # De la carte d'essai au siège par le bouton de la liste. Là-bas : celle du jeu, sauf si le
@@ -224,7 +271,7 @@ func _essayer_le_siege(voulues: Array) -> void:
 	await _ouvrir("grand_siege")
 	_verifier(_rangees() == ids, "sans lui, celle du siège revient")
 	await _passer("siege_revenir")
-	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node(INTRODUCTION), "« Revenir » ramène à la carte d'essai et à sa liste")
+	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node(ESSAYEE), "« Revenir » ramène à la carte d'essai et à sa liste")
 
 
 # « Revenir » défait la ligne : sur elle, ou seul à l'écran si le combat cache la liste.
