@@ -111,14 +111,16 @@ func ouvrir(rang: int) -> bool:
 
 
 ## Le même, sans regarder « coins_ouverts » (/epreuve). Un seul coin est ouvert à la fois.
-func forcer(rang: int) -> bool:
+## [param vie] : la part de la sienne qu'a le gardien.
+func forcer(rang: int, vie := 1.0) -> bool:
 	var lieu := coin(rang)
 	if lieu.is_empty():
 		return false
 	_clore()
-	_assaut.epreuve = {"rang": rang, "temps_s": 0.0, "etat": Assaut.AU_COIN, "x": float(lieu["x"]), "z": float(lieu["z"]), "vie": 1.0}
+	_assaut.epreuve = {"rang": rang, "temps_s": 0.0, "etat": Assaut.AU_COIN, "x": float(lieu["x"]), "z": float(lieu["z"]), "vie": vie}
 	get_node("/root/Debug").noter("epreuves", "coin %d ouvert : %s" % [rang, lieu["nom"]])
 	_accorder()
+	_retenir_la_vague()  # celui d'avant en était peut-être le dernier
 	return true
 
 

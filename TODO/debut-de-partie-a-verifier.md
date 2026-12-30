@@ -29,17 +29,23 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] Le héros fuit au-delà de 22 m du centre : l'Ogre et sa foule rentrent, sans rester bloqués contre un arbre ou une berge.
 - [ ] Quand c'est l'Ogre qui écrase dix squelettes, « COUP DE FOULE » ne s'écrit pas et le record ne bouge pas : est-ce ce qu'on veut ?
 
-### Le saut de l'Ogre, dans son coin
+### Le saut de l'Ogre, dans son coin (`/epreuve 1 moitie` : déjà sous la moitié de sa vie)
 
 - [ ] Le signal, une demi-seconde : un « ! » sur l'Ogre, un sur le héros, tout son corps qui s'éclaire, un cri. Le voit-on en pleine foule ?
 - [ ] « ! » doré au-dessus de la moitié de sa vie, rouge en dessous : comprend-on que le rouge prend la moitié de la vie ?
 - [ ] 0,9 s pour répondre en tout, le signal puis le vol : trop court, ou trop long ?
-- [ ] Comprend-on tout seul que c'est la touche 3 ? Rien ne le dit, sauf la phrase de l'écran de fin quand on en meurt.
+- [ ] Comprend-on tout seul que c'est la touche 3 ? Rien ne le dit pendant le combat, ni quand on est sonné sans mourir. À l'écran de fin,
+  les deux phrases de Luthien sur le saut le disent, mais elles ne sortent que 6 fois sur 10, jamais sur un record ni avant la vague 1.
 - [ ] Le geste : il s'accroupit, saute, retombe accroupi, puis « Sonné ! » avec des étoiles pendant 3 s.
 - [ ] La carte « Géant » garde sa réduction, même sur ce saut. Est-ce voulu ?
-- [ ] Tirer d'au-delà de 22 m du centre : l'Ogre ne saute pas. Le magicien peut s'en servir pour éviter le saut.
+- [ ] Tirer de l'extérieur du coin (plus de 22 m du centre) : il saute jusqu'au héros dans les 6 s qui suivent un coup reçu, puis il
+  rentre. Un bond de 30 ou 40 m : est-ce clair, ou trop surprenant ? Qui s'éloigne sans le frapper ne risque rien.
+- [ ] La touche 5 pressée pendant un tir de l'elfe compte : le saut est arrêté, et l'esquive part juste après. Cela se comprend-il ?
+  Le test presse la touche 1 une fois. La touche 1 gardée enfoncée à l'arc, puis la 3 ou la 5 au cri : pas encore essayé.
+- [ ] Le héros rentre derrière la herse baissée pendant le signal : le saut s'arrête là, même en l'air, et l'Ogre retombe dehors.
 
-Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par tenue), réponse 0,3 s après le signal :
+Mesuré avec l'ancienne massue (32 %), par un robot qui évitait toujours la massue et ne ratait que le saut. Tenue blanche, niveau 2, six
+combats par ligne (deux par tenue), réponse 0,3 s après le signal :
 
 | Le robot | Sauts évités par la touche 3 | Arrêtés par la touche 5 | Reçus | Combats gagnés | Durée des combats gagnés |
 |---|---|---|---|---|---|
@@ -49,8 +55,26 @@ Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par t
 | ne répond jamais | 0 | 3 | 22 | 3 sur 6 | 87 à 126 s |
 
 - [ ] À voir en jouant : qui répond à tous les sauts ne trouve pas l'Ogre plus dur, chaque saut évité lui donne 3 s pour frapper.
+  S'il est encore trop facile pour elle : `signal_s` à 0,3 dans `scripts/bdd/data/epreuves.json`, soit 0,7 s pour répondre (pas mesuré).
 
-### L'Ogre pas battu à temps (`/epreuve 1`, puis `/epreuve depart`, y mène tout de suite)
+La massue prend 18 % de la vie, avant armure, au lieu de 32 %. À LUI DIRE avant l'essai : c'est un chiffre de la fiche validée.
+Mesuré par un robot qui rate un signal sur deux, massue comme saut, tenue et arme blanches, trois combats par case. Le chevalier se bat
+au corps à corps, les deux autres reculent en tirant :
+
+| Tenue | Niveau 2, une carte : gagnés | Durée | Niveau 7, six cartes : gagnés | Durée |
+|---|---|---|---|---|
+| Chevalier | 2 sur 3 | 39 à 55 s | 1 sur 3 | 36 à 55 s |
+| Elfe | 1 sur 3 | 114 à 129 s | 2 sur 3 | 94 à 114 s |
+| Magicien | 1 sur 3 | 76 à 120 s | 1 sur 3 | 74 à 114 s |
+
+De l'extérieur du coin, niveau 7, six cartes, sans jamais répondre : l'elfe gagne 1 combat sur 2 et le magicien 2 sur 2, en 119 à 134 s,
+avec 0 à 50 % de vie au plus bas. Avant, l'elfe y gagnait sans danger (91 à 100 % de vie).
+
+- [ ] Tirer de l'extérieur reste un peu plus sûr : la foule n'y vient pas et la massue presque jamais. Assez dur ?
+- [ ] Une arme violette rend l'Ogre bien plus facile : l'elfe et le magicien gagnent alors sans répondre (mesuré avant ces corrections).
+  Sa vie suit le niveau, jamais l'arme : c'est dans la fiche validée.
+
+### L'Ogre pas battu à temps (`/epreuve 1 depart` y mène tout de suite)
 
 - [ ] 30 s après la vague 2, il disparaît de son coin dans la poussière, même en plein combat, et les siens tombent. Seule la phrase
   « L'Ogre des cimes perd patience : il marche sur le château ! » le dit. Rien ne prévient avant : est-ce injuste quand il était presque mort ?
@@ -86,7 +110,8 @@ Les gardiens des trois autres coins font le même trajet, de 36 à 38 s jusqu'à
 - [ ] Quitter pendant la marche de l'Ogre, puis rouvrir : il est au même endroit avec la même part de vie. Si le héros a gagné
   des niveaux entre-temps, sa vie entière est recomptée, un peu plus haute. Déjà le cas dans son coin.
 
-Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
+Mesuré par un robot avant le saut, avec l'ancienne massue (32 %), tenue blanche, niveau 2, trois combats par case. Avec la massue à 18 %,
+il faut 8 coups pour tuer un chevalier et 6 pour une elfe ou un magicien (calculé) :
 
 | Tenue | Foule attirée exprès | Sans chercher l'astuce | Astuce éteinte | Coups de massue pour mourir |
 |---|---|---|---|---|
@@ -107,8 +132,13 @@ Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 - [ ] `test_depart_seul.gd` : 35 contrôles bons le 30/12, mais encore rouge, à corriger. Déjà le cas avant les finitions :
   - deux erreurs de script : le test appelle « Accepter » alors que la fenêtre de Luthien est fermée. En jeu, le bouton n'est plus là.
   - parfois « deux cadeaux : deux armes » échoue : par chance, Luthien ajoute une tenue avec son arme, et le test en compte trois.
-- [ ] Le gardien en marche : `test_gardien_en_marche.gd` en entier (ses cinq groupes ont été lancés un par un), `test_assaut.gd`, `test_combat_du_lac.gd`.
-- [ ] Le saut de l'Ogre : `test_saut_de_l_ogre.gd` en entier, `test_coups_nommes.gd`, `test_brute.gd`, `test_ecran_bilan.gd`, `test_gardiens_de_vague.gd`.
+- [ ] Le gardien en marche : `test_gardien_en_marche.gd` en entier (ses cinq groupes sont verts, lancés un par un), `test_assaut.gd`, `test_combat_du_lac.gd`.
+- [ ] Le saut de l'Ogre : `test_saut_de_l_ogre.gd` en entier (ses cinq groupes sont verts, lancés un par un), `test_coups_nommes.gd`,
+  `test_brute.gd`, `test_ecran_bilan.gd`. `test_gardiens_de_vague.gd` et `test_gardiens_des_coins.gd` sont verts, relancés après la massue à 18 %.
+- [ ] Depuis la réunion avec l'elfe, le dragon posé et le château qui s'abîme : `test_saut_de_l_ogre.gd`, `test_gardiens_des_coins.gd` et
+  `test_gardien_en_marche.gd` sont verts, relancés. `test_gardiens_de_vague.gd` et tous les autres de cette liste restent à lancer.
+- [ ] Le système « combats_dynamiques » est éteint sur Jeanzantest. Si on l'allume un jour, une touche peut attendre dans
+  `touches_retenues.gd`, que le saut ne regarde pas : le groupe `-- frappes` de `test_saut_de_l_ogre.gd` doit alors être relancé.
 - [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.
 - [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
 - [ ] `test_six_sorts.gd` : la jauge du coup ultime ne compte plus un ennemi marqué « sans_jauge ».
