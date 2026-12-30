@@ -143,5 +143,6 @@
 	"maison_attaquee": true,
 	"lit_de_repos": true,
 	"petites_barres": true,
-	"lit_et_coffre": true
+	"lit_et_coffre": true,
+	"meubles_maison": true
 }

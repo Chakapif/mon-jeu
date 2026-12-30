@@ -38,12 +38,20 @@ const GROSSEUR_POTEAU := 1.8
 const MEUBLES := {
 	"lit": AABB(Lit.PLACE - Vector3(Lit.TAILLE.x, 0.0, Lit.TAILLE.z) / 2.0, Lit.TAILLE),
 	"coffre": AABB(Vector3(-0.72, 0.0, -1.12), Vector3(1.44, 0.9, 1.13)),
+	"armoire": AABB(Vector3(-0.86, 0.0, -1.15), Vector3(1.72, 2.36, 1.12)),
+	"brasero": AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, 0.6, 1.0)),
+	"lustre": AABB(Vector3(-0.6, LUSTRE_BAS, -0.66), Vector3(1.2, LUSTRE_HAUT, 1.32)),
 }
+## Du plancher au bas du lustre, et sa hauteur ; sa tige va chercher le toit.
+const LUSTRE_BAS := 2.7
+const LUSTRE_HAUT := 1.35
+const DECOR := "res://scenes/meubles/%s.tscn"
 ## Tout ce qu'on voit d'un meuble, qui dépasse un peu de sa place : c'est cela qui ne doit pas
 ## entrer dans un mur.
 const DESSINS := {
 	"lit": AABB(Lit.PLACE - Vector3(0.64, 0.0, 0.99), Vector3(1.28, 1.4, 1.98)),
 	"coffre": AABB(Vector3(-0.73, 0.0, -1.01), Vector3(1.46, 1.13, 0.91)),
+	"armoire": AABB(Vector3(-0.86, 0.0, -1.15), Vector3(1.72, 2.36, 1.12)),
 }
 ## Du milieu d'une case aux rondins, qui avancent plus loin que EPAISSEUR_MUR.
 const DEDANS := Plan.CASE / 2.0 - 0.4
@@ -260,7 +268,7 @@ func _dessiner_les_pieces() -> void:
 	var poteaux := {}
 	for ou: Vector3i in plan.pieces:
 		var piece: Dictionary = plan.pieces[ou]
-		if ou.z in [Plan.TOIT, Plan.MEUBLE]:
+		if ou.z in [Plan.TOIT, Plan.MEUBLE, Plan.PLAFOND]:
 			continue
 		var y: float = plan.niveau(ou)
 		for modele: String in [habits.modele_de(piece["piece"], ou, cran_de(ou))] if habits != null else MODELES[piece["piece"]]:
@@ -478,8 +486,8 @@ func _toit_en_place() -> Array:
 
 func _poser_les_corps() -> void:
 	for ou: Vector3i in _corps.keys():
-		# Le toit change de forme avec ses voisins : il est toujours refait.
-		if ou.z == Plan.TOIT or not is_same(plan.pieces.get(ou), _corps[ou].get_meta("piece")):
+		# Le toit change de forme avec ses voisins : il est toujours refait, et le lustre avec lui.
+		if ou.z in [Plan.TOIT, Plan.PLAFOND] or not is_same(plan.pieces.get(ou), _corps[ou].get_meta("piece")):
 			if "fenetre" in _corps[ou]:
 				_corps[ou].fenetre.fermer()  # détruit ou repris coffre ouvert : l'objet tenu à la souris retourne à sa place
 			_corps[ou].free()
@@ -494,7 +502,7 @@ func _poser_les_corps() -> void:
 		if _corps.has(ou):
 			continue
 		var piece: Dictionary = plan.pieces[ou]
-		if ou.z == Plan.MEUBLE:
+		if ou.z in [Plan.MEUBLE, Plan.PLAFOND]:
 			_poser_le_meuble(ou, piece)
 			continue
 		var corps: StaticBody3D = StaticBody3D.new()
@@ -542,6 +550,8 @@ func _poser_le_meuble(ou: Vector3i, piece: Dictionary) -> void:
 	var meuble: StaticBody3D
 	if piece["piece"] == "lit":
 		meuble = Lit.new()
+	elif piece["piece"] in Plan.DECOR:
+		meuble = load(DECOR % piece["piece"]).instantiate()
 	else:
 		meuble = load(COFFRE).instantiate()
 		meuble.taille = TAILLE_COFFRE
@@ -549,10 +559,29 @@ func _poser_le_meuble(ou: Vector3i, piece: Dictionary) -> void:
 	meuble.set_meta("place", ou)
 	meuble.set_meta("piece", piece)
 	_caler_le_meuble(ou, meuble)
+	if piece["piece"] == "lustre":
+		_suspendre(meuble)
 	_corps[ou] = meuble
 	add_child(meuble)
 	if piece["piece"] == "coffre" and attaque != null:
 		attaque.garder_le_coffre(meuble)
+
+
+# Sa tige monte jusqu'aux planches du toit, qui sont plus hautes au milieu d'une grande maison.
+func _suspendre(lustre: Node3D) -> void:
+	var plancher := lustre.position.y
+	var toit := plancher + HAUT_TOIT
+	for t: Dictionary in _toit_en_place():
+		var p: Array = t["points"]
+		var ici: Variant = Geometry3D.ray_intersects_triangle(lustre.position + Vector3(0.01, 0.0, 0.013), Vector3.UP, p[0], p[1], p[2])
+		if ici != null:
+			toit = ici.y
+			break
+	var longueur := maxf(toit - plancher - LUSTRE_BAS - LUSTRE_HAUT, 0.0)
+	lustre.position.y += LUSTRE_BAS
+	var tige := lustre.get_node("Tige") as Node3D
+	tige.position.y = LUSTRE_HAUT + longueur / 2.0
+	tige.scale.y = maxf(longueur, 0.01)
 
 
 func _caler_le_meuble(ou: Vector3i, meuble: Node3D) -> void:
@@ -632,7 +661,7 @@ func ajouter_aux_chemins(geometrie: NavigationMeshSourceGeometryData3D) -> void:
 			meuble.size = place.size
 			geometrie.add_faces(meuble.get_faces(), repere_du_meuble(plan.pieces[ou]["piece"], ou, plan.pieces[ou]["tour"], plan.niveau(ou))
 				* Transform3D(Basis.IDENTITY, place.get_center()))
-		elif ou.z != Plan.TOIT:
+		elif ou.z in Plan.BORDS:
 			var bloc := BoxMesh.new()
 			bloc.size = Vector3(Plan.CASE, HAUT_MUR, EPAISSEUR_MUR)
 			geometrie.add_faces(bloc.get_faces(), _repere_du_mur(ou, plan.pieces[ou]["tour"], plan.niveau(ou))

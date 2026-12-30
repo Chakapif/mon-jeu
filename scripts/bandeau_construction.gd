@@ -6,7 +6,8 @@ extends CanvasLayer
 ## poser ici. Il ne fait que montrer : construction.gd décide. Il ne prend jamais la
 ## souris.
 
-const NOMS := {"sol": "Sol", "mur": "Mur", "porte": "Porte", "toit": "Toit", "lit": "Lit", "coffre": "Coffre"}
+const NOMS := {"sol": "Sol", "mur": "Mur", "porte": "Porte", "toit": "Toit", "lit": "Lit", "coffre": "Coffre",
+	"armoire": "Armoire", "brasero": "Brasero", "lustre": "Lustre"}
 const TOUCHES := "Clic gauche : poser   ·   Clic droit : reprendre   ·   R : tourner   ·   H : finir"
 # La barre de sorts commence à -88 (hud.tscn). La barre d'objets, juste au-dessus, prend 38
 # (hud.gd, _placer_barre_sorts).

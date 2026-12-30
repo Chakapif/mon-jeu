@@ -146,6 +146,7 @@
 	"ton_fantome": false,
 	"maison_attaquee": false,
 	"lit_et_coffre": false,
+	"meubles_maison": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
