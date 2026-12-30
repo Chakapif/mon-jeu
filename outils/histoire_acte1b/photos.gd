@@ -65,12 +65,21 @@ func _lancer() -> void:
 	_poser(phare.to_global(Vector3(30.0, 0.0, 30.0)))
 	await _attendre(60)
 	var r: float = phare.reglages["tour"]["rayon_m"]
-	await _photo("phare-mur", phare.to_global(Vector3(-r, 1.6, 0.0)), phare.to_global(Vector3(r - 0.3, 1.5, 0.5)), 70.0)
+	# Depuis la porte abattue, vers le mur du fond : le gardien, la bougie à ses pieds.
+	var lune := OmniLight3D.new()  # la nuit qui entre par la brèche, à peine
+	lune.light_color = Color(0.55, 0.62, 0.8)
+	lune.light_energy = 0.5
+	lune.omni_range = 9.0
+	phare.add_child(lune)
+	lune.position = Vector3(r - 0.6, 2.4, 0.0)
+	await _photo("phare-mur", phare.to_global(Vector3(-r, 1.3, 0.0)), phare.to_global(Vector3(r - 1.0, 1.7, 0.6)), 72.0)
+	lune.queue_free()
 	# Le feu.
 	phare._allumer(true)
 	await _attendre(30)
 	await _photo("phare-feu", phare.to_global(Vector3(0.0, phare.hauteur * 0.6, 0.0)), phare.to_global(Vector3(34.0, 3.0, 22.0)), 55.0)
 	# Quête 6 : la messe.
+	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
 	_histoire._commande({"numero": 6})
 	await _attendre(10)
 	var messe: Node3D = _acte.messe
@@ -110,6 +119,8 @@ func _photo(nom: String, but: Vector3, depuis: Vector3, champ: float) -> void:
 	_cam.fov = champ
 	_cam.global_position = depuis
 	_cam.look_at(but)
+	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+		calque.visible = false  # ni titre ni sous-titre sur la photo
 	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
