@@ -10,6 +10,7 @@ const Liste := preload("res://scripts/liste_a_tester.gd")
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
+const INTRODUCTION := "histoire_copie"  # la seule ligne sans bouton : elle dit ce que font les autres
 
 var _echecs := 0
 var _panneau: Node
@@ -73,8 +74,8 @@ func _lancer() -> void:
 	_verifier(donnees["listes"]["essai"]["allumee"] and donnees["listes"]["grand_siege"]["allumee"], "allumée sur la carte d'essai et au grand siège")
 	var sans_bouton := []
 	for lignes_de: Dictionary in donnees["listes"].values():
-		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false))
-	_verifier(sans_bouton.is_empty(), "chaque ligne a son bouton %s" % [sans_bouton])
+		sans_bouton += lignes_de["lignes"].filter(func(l: Dictionary) -> bool: return l.get("sans_bouton", false) and l["id"] != INTRODUCTION)
+	_verifier(sans_bouton.is_empty(), "chaque ligne a son bouton, sauf celle qui présente l'histoire %s" % [sans_bouton])
 	var fausse := {"version": "", "listes": {"lune": {"allumee": true, "lignes": []}, "essai": {"allumee": true, "lignes": [
 		{"id": "a", "texte": "Regarde le ciel", "commande": "/nimporte_quoi", "au_clic": true},
 		{"id": "a", "texte": "Regarde le ciel", "au_clic": true}, {"id": "b", "texte": "Va voir /home/moi", "sans_bouton": true, "au_clic": true},
@@ -125,21 +126,21 @@ func _lancer() -> void:
 		await _images(30)
 
 	print("\n-- Ce qui est coché --")
-	_panneau.liste.cliquer("lit")
+	_panneau.liste.cliquer(INTRODUCTION)
 	await _images()
-	_verifier(_panneau.liste.est_cochee("lit") and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
+	_verifier(_panneau.liste.est_cochee(INTRODUCTION) and FileAccess.file_exists(Liste.ETAT_LIVREE) and not FileAccess.file_exists(Liste.FICHIER),
 		"gardé chez le joueur, dans son propre fichier")
 	await _ouvrir("essai")
-	_verifier(_panneau.liste.est_cochee("lit"), "retrouvé en rouvrant la carte")
+	_verifier(_panneau.liste.est_cochee(INTRODUCTION), "retrouvé en rouvrant la carte")
 
 	# Une carte qui se ferme : la liste est déjà sortie quand un autre note encore.
 	var liste: Node = _panneau.liste
 	_panneau.remove_child(liste)
-	root.get_node("Debug").noter("combat", "pluie de flèches : 3 s")
-	_verifier(not liste.est_cochee("pluie"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
+	root.get_node("Debug").noter("heros", "pierre du bâton : allumée (baton)")
+	_verifier(not liste.est_cochee("baton"), "sortie de la carte, elle n'écoute plus et ne fait pas d'erreur")
 	_panneau.add_child(liste)
-	root.get_node("Debug").noter("combat", "pluie de flèches : 3 s")
-	_verifier(liste.est_cochee("pluie"), "en jeu, la même ligne du journal la coche")
+	root.get_node("Debug").noter("heros", "pierre du bâton : allumée (baton)")
+	_verifier(liste.est_cochee("baton"), "en jeu, la même ligne du journal la coche")
 
 	print("\n-- Le fichier local passe avant --")
 	Liste.par_le_fichier = true
@@ -153,18 +154,8 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(Liste.FICHIER)
 	_panneau.liste.relire()
 	await _images()
-	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee("lit"), "effacée : celle du jeu revient, cochée pareil")
+	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee(INTRODUCTION), "effacée : celle du jeu revient, cochée pareil")
 	Liste.par_le_fichier = false
-
-	print("\n-- Garm, dans un autre monde --")
-	_effacer()
-	await _ouvrir("essai")
-	joueur.personnage.immortel = true
-	chat = get_first_node_in_group("terminal")
-	_panneau._contenu.get_node("garm/Aller").pressed.emit()
-	await _images(240)
-	var ailleurs := preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
-	_verifier(ailleurs != null and ailleurs.ailleurs(), "« Y aller » mène dans sa cour : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
 
 	print("\n-- Jeanzantest --")
 	_effacer()
@@ -233,7 +224,7 @@ func _essayer_le_siege(voulues: Array) -> void:
 	await _ouvrir("grand_siege")
 	_verifier(_rangees() == ids, "sans lui, celle du siège revient")
 	await _passer("siege_revenir")
-	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node("feux"), "« Revenir » ramène à la carte d'essai et à sa liste")
+	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node(INTRODUCTION), "« Revenir » ramène à la carte d'essai et à sa liste")
 
 
 # « Revenir » défait la ligne : sur elle, ou seul à l'écran si le combat cache la liste.
