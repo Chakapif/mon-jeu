@@ -19,9 +19,9 @@ extends Node3D
 ## dans ossature.json. La plateforme et le fantôme d'un module sont chargés dès que
 ## leur scène existe.
 ##
-## On n'entre qu'au niveau 60 (« portail.niveau_min »), et quitter le jeu avant la fin
-## compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai par commande,
-## « Invincible » (F1) et /immortel n'y risquent rien.
+## On entre à tout niveau (« portail.niveau_min » : 1), et rien ne prévient. Quitter le
+## jeu avant la fin compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai
+## par commande, « Invincible » (F1) et /immortel n'y risquent rien.
 
 signal etape_changee(etape: Etape)
 signal element_pose(element: String)
@@ -86,7 +86,6 @@ var _soin_du := 0.0      # le reste, moins d'un point de vie
 var _surveille := 0.0
 var _rappel := 0.0
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
-var _panneau := ""       # ce que le portail dit au joueur tout proche
 
 
 func _init() -> void:
@@ -143,7 +142,6 @@ func _surveiller_le_portail() -> void:
 		portail = null
 	if portail != null and not en_cours():
 		portail.verrouille = not _assez_fort()
-		_prevenir_au_portail()
 
 
 # Construites ne suffit pas : cachées par l'évènement, elles n'ont pas de sol.
@@ -154,27 +152,6 @@ static func _iles_la(iles: Node3D) -> bool:
 func _assez_fort() -> bool:
 	return get_node("/root/Joueur").personnage.obtenir_niveau() >= int(_reglages["portail"]["niveau_min"]) \
 		or _invincible()
-
-
-# Dit avant d'entrer, à qui s'approche : trop faible, ou ce que coûte la fuite.
-func _prevenir_au_portail() -> void:
-	var fiche: Dictionary = _reglages["portail"]
-	var proches := get_tree().get_nodes_in_group("joueur").filter(func(joueur: Node3D) -> bool:
-		return OutilsJoueur.vivant(joueur) \
-			and joueur.global_position.distance_to(portail.global_position) < float(fiche["prevenir_a_m"]))
-	var texte := ""
-	if portail.verrouille:
-		texte = str(fiche["texte_ferme"]) % int(fiche["niveau_min"])
-	elif not _sans_risque():
-		texte = fiche["texte_risque"]
-	if proches.is_empty() or texte == "":
-		_panneau = ""
-		return
-	for joueur in proches:
-		joueur.get_node("Ciblage").message(texte, float(fiche["message_s"]))
-	if texte != _panneau:
-		Punitions.noter("au portail : " + texte)
-	_panneau = texte
 
 
 # --- Quitter, c'est mourir ------------------------------------------------------
@@ -428,6 +405,7 @@ func _exploser(element: String) -> void:
 	for joueur in _vivants():
 		if OutilsJoueur.combat(joueur).bloque_le_coup():
 			Punitions.noter("explosion parée")
+			punitions.payer_la_parade(joueur, element, "explosion", "barriere")
 		else:
 			punitions.appliquer(joueur, element, "explosion", "barriere")
 	if not _vivants().is_empty():

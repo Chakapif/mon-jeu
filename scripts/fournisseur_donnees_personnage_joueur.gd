@@ -10,6 +10,7 @@ const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Outils := preload("res://scripts/outils.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -199,6 +200,10 @@ func obtenir_equipement_detaille() -> Dictionary:
 		objet["cle"] = objets[emplacement]
 		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
 		objets[emplacement] = objet
+	if _joueur.bouclier_verrouille() and not objets.has("bouclier"):
+		var arme := _apparence(_joueur.personnage.arme_de_combat())
+		objets["bouclier"] = {"verrou": true, "nom": "Pris par ton arme", "icone": arme["icone"],
+			"detail": "%s : il faut les deux mains.\nPas de bouclier, tu pares avec ton arme." % arme["nom"]}
 	return objets
 
 # Nom, icône et rareté : la couleur et le nom viennent de raretes.json.
@@ -208,6 +213,7 @@ func _apparence(cle: String) -> Dictionary:
 	var apparence := {
 		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
 		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+		"cadre": rarete.get("cadre", ""),
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		apparence["recharge"] = _joueur.attente_de.bind(objet)
@@ -307,12 +313,15 @@ func _effets(objet: Dictionary) -> Array:
 			lignes.append("Coups rapides" if rythme < 1.0 else "Coups lents, dégâts lourds")
 	elif int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
+	lignes.append_array(_rythme(objet))
 	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
 		lignes.append(Styles.description(objet, Styles.style_de(_joueur.personnage.equipement)))
 	if Styles.actif() and Styles.armure_de(objet["id"]) > 0.0:
 		lignes.append("Arrête %s %% des coups" % Styles.nombre(Styles.armure_de(objet["id"]) * 100.0))
 	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if _joueur.est_une_longue_vue(objet.get("id", "")) and Equipement.a_part(_joueur.PLACE_LONGUE_VUE):
+		lignes.append("%s : regarder%s" % [LongueVue.touche(), ", voler" if LongueVue.sorte(objet["id"])["vol"] else ""])
 	if Styles.precision(objet) != "":
 		lignes.append(Styles.precision(objet))
 	if int(objet.get("pv_max", 0)) > 0:
@@ -350,6 +359,25 @@ func _effets(objet: Dictionary) -> Array:
 		var duree := " (pendant %d s)" % roundi(EffetsPotions.duree(objet["id"]))
 		lignes.append_array(EffetsPotions.lignes(objet["id"]).map(func(ligne: String) -> String: return ligne + duree))
 	return lignes
+
+# Ce qui distingue une dague, une épée et une hache.
+func _rythme(objet: Dictionary) -> Array:
+	if not Catalogue.systeme_actif("rythme_des_armes") or objet.get("emplacement", "") != "arme":
+		return []
+	var lignes: Array = []
+	if objet["rythme"] != 1.0:
+		lignes.append("Coups rapides, plus faibles" if objet["rythme"] < 1.0 else "Coups lents, plus forts")
+	if objet["portee_coup"] > 0.0:
+		lignes.append("Touche jusqu'à %s m" % String.num(objet["portee_coup"], 1).replace(".", ",").trim_suffix(",0"))
+	if objet["balayage"] > 0.0:
+		lignes.append({"devant": "Balayage : %d %% aux autres ennemis", "onde": "Onde de choc : %d %% autour de la cible",
+			"ligne": "Traverse : %d %% aux ennemis derrière"}[objet["zone"]] % roundi(objet["balayage"] * 100.0))
+	if objet["recul_coup"] > 0.0:
+		lignes.append("Fait reculer à chaque coup")
+	if Catalogue.a_deux_mains(objet["id"]):
+		lignes.append("À deux mains : pas de bouclier, tu pares avec l'arme")
+	return lignes
+
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.
 func _part_du_maximum(objet: Dictionary, champ: String) -> String:

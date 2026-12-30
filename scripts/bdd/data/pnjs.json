@@ -516,6 +516,16 @@
 		"gestes": {"bonjour": "Saluer", "travail": "Enchanter"}
 	},
 	{
+		"id": "pnj_montreur",
+		"nom": "Aldric, montreur de bêtes",
+		"attitude": "amical",
+		"montreur": true,
+		"icone_carte": "res://assets/icones/interface/talents.svg",
+		"description": "Se tient à l'entrée de l'arène, sur la carte d'essai. Il fait venir ce qu'on veut regarder. Corps provisoire : celui de Roland.",
+		"modele": "res://assets/habitants/roland.glb",
+		"animations": {"repos": "Idle"}
+	},
+	{
 		"id": "dragon_boss",
 		"nom": "Cethiel",
 		"famille": "dragon",

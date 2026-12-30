@@ -16,7 +16,8 @@ const DOUZE := ["lieu", "boss", "vague", "appeler", "stop", "kill", "immortel", 
 ## Tapé -> ce qui part.
 const TRADUCTIONS := {
 	"/boss sauron 3": ["/phase 3"], "/boss sauron": ["/phase 1"], "/boss feu": ["/plateforme feu"], "/boss Cethiel": ["/cethiel"],
-	"/lieu lac": ["/lieu lac"], "/lieu arene vide": ["/monde arene_vide"], "/lieu retour": ["/monde"],
+	"/lieu lac": ["/lieu lac"], "/lieu arene vide": ["/monde arene_vide"], "/lieu arene": ["/lieu arene"],
+	"/heros longue vue": ["/longue_vue"], "/heros longue vue commune": ["/longue_vue_commune"], "/lieu retour": ["/monde"],
 	"/vague 5": ["/vague 5"], "/vague stop": ["/vague stop"],
 	"/appeler squelette 3": ["/ennemis_appeler squelette_guerrier 3"], "/appeler sorcier": ["/ennemis_appeler squelette_mage_feu"],
 	"/appeler golem 2": ["/ennemis_appeler squelette_golem 2"], "/appeler géant infernal": ["/geant infernal"],
@@ -120,14 +121,14 @@ func _lancer() -> void:
 	print("\n-- Un mot de plus, écrit par un autre essai --")
 	var fiches: Dictionary = Aide.donnees()["commandes"]
 	var rien := func(_mots: PackedStringArray) -> String: return "fait"
-	for ajout: Array in [["zz_vue", "heros", "longue vue"], ["zz_commune", "heros", "longue vue commune"], ["zz_ennemi", "reglage", "zz mot"], ["zz_outil", "technique", ""]]:
+	for ajout: Array in [["zz_vue", "heros", "zz vue"], ["zz_commune", "heros", "zz vue commune"], ["zz_ennemi", "reglage", "zz mot"], ["zz_outil", "technique", ""]]:
 		Commandes.ajouter(ajout[0], "une nouveauté", rien)
 		fiches[ajout[0]] = {"famille": "personnage", "exemple": "/" + ajout[0], "groupe": ajout[1]}
 		if ajout[2] != "":
 			fiches[ajout[0]]["mots"] = {ajout[2]: "/%s {suite|7}" % ajout[0]}
-	_verifier(Groupees.traduire(self, "/heros longue vue 3").get("lignes") == ["/zz_vue 3"]
-		and Groupees.traduire(self, "/heros longue vue").get("lignes") == ["/zz_vue 7"], "rangé par une ligne de données, avec sa valeur par défaut")
-	_verifier(Groupees.traduire(self, "/heros longue vue commune").get("lignes") == ["/zz_commune 7"], "le mot le plus long d'abord")
+	_verifier(Groupees.traduire(self, "/heros zz vue 3").get("lignes") == ["/zz_vue 3"]
+		and Groupees.traduire(self, "/heros zz vue").get("lignes") == ["/zz_vue 7"], "rangé par une ligne de données, avec sa valeur par défaut")
+	_verifier(Groupees.traduire(self, "/heros zz vue commune").get("lignes") == ["/zz_commune 7"], "le mot le plus long d'abord")
 	_verifier(Groupees.traduire(self, "/reglage zz mot vie 2").get("lignes") == ["/zz_ennemi vie 2"]
 		and Groupees.traduire(self, "/reglage kill_rayon_m non").is_empty(), "sous une commande technique aussi, sans gêner ce qu'elle fait")
 	for vraie: Array in [["/reglage ennemi vie 2 squelettes", "/ennemi vie 2 squelettes"], ["/reglage lumiere 0.5", "/lumiere 0.5"], ["/poser souris", "/souris"],

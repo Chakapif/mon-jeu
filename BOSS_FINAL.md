@@ -25,8 +25,8 @@ C'est le combat le plus long et le plus technique du jeu.
 ### On entre
 Un **portail noir** attend au sommet de l'île volante la plus haute, à côté du tremplin. On le voit de partout. Là-haut, il y a donc deux sorties côte à côte : le tremplin pour repartir, le portail pour affronter le Sorcier.
 
-- **Il faut être au niveau 60.** En dessous, le portail se voit mais il est éteint et fermé, et un court message le dit quand on s'approche.
-- **Quitter le jeu en plein combat compte comme une mort**, même après une coupure de courant. Le portail prévient avant qu'on entre. Une fois le Sorcier vaincu, on ne risque plus rien.
+- **On entre à tout niveau**, et rien ne prévient : on assume. (Choix provisoire : `portail.niveau_min`, dans `boss_final/ossature.json`.)
+- **Quitter le jeu en plein combat compte comme une mort.** Une coupure de courant ou un plantage, non. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
 - 💡 Une colonne noire bordée de violet monte jusqu'au ciel, pour le repérer sans texte ni flèche.
@@ -351,7 +351,7 @@ La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dern
 Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes se retournent contre le Sorcier et l'emportent.
 
 **Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
-- **Aucun niveau gagné** : on entre déjà au niveau 60, le plus haut.
+- **Aucun niveau gagné**, quel que soit celui du héros.
 - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
 
 ---

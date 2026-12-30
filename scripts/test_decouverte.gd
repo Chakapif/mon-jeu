@@ -455,7 +455,7 @@ func _la_longue_vue() -> void:
 		+ joueur.personnage.equipement.vers_dictionnaire().values().count("longue_vue")
 	_verifier(combien.call() == 1, "elle est donnée dès le premier chapitre")
 	var ou: String = Catalogue.obtenir_objet("longue_vue")["emplacement"]
-	_verifier(joueur.equiper(ou, "longue_vue"), "elle se prend en main")
+	_verifier(joueur.equiper(ou, "longue_vue") and joueur.tenir_la_longue_vue(true), "elle se prend en main")
 	await _images(5)
 	var etape: Dictionary = _d().etape_en_cours()
 	var fait: Dictionary = etape["fait"]
@@ -478,8 +478,8 @@ func _la_longue_vue() -> void:
 	etape["fait"] = fait
 	_d().aller_au_chapitre(_d().chapitre)
 	await _images(10)
-	_verifier(combien.call() == 1 and String(joueur.personnage.equipement.obtenir("arme")).begins_with("epee"),
-		"en changeant de chapitre, l'épée revient et la longue-vue reste, une seule")
+	_verifier(combien.call() == 1 and String(joueur.personnage.equipement.obtenir("arme")).begins_with("epee")
+		and not joueur.longue_vue_en_main, "en changeant de chapitre, l'épée revient et la longue-vue reste, une seule")
 	_finies += 1
 
 

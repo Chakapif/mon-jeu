@@ -17,6 +17,12 @@
    "multiplicateur": {
     "type": "number"
    },
+   "cadre": {
+    "type": "string"
+   },
+   "hors_tirage": {
+    "type": "boolean"
+   },
    "couleur": {
     "type": "string"
    }

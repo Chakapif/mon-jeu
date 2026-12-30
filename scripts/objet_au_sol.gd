@@ -7,6 +7,7 @@ extends Node3D
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const HaloDivin := preload("res://scripts/halo_divin.gd")
 
 const HAUTEUR_JET := 0.8   # de l'arc, au-dessus de la ligne droite
 const DUREE_JET := 0.45
@@ -20,6 +21,7 @@ var rayon_corps := 0.0
 var pret := false
 
 var _visuel: Node3D
+var _halo: HaloDivin  # sous un objet divin seulement
 
 
 ## [param apparence] : nom, icône et couleur, comme dans le sac.
@@ -56,6 +58,10 @@ func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 		ToucheFouiller.invite("ramasser"),
 		apparence["nom"], "  x%d" % nombre if nombre > 1 else ""], HAUTEUR_SIGNE)
 	$SigneButin.visible = false
+	if Catalogue.rarete_a_part(objet["rarete"]) and Catalogue.reglage("halo_divin") > 0.0:
+		_halo = HaloDivin.new()
+		_halo.visible = false
+		add_child(_halo)
 
 
 ## Il part de [param depart] et retombe à sa place. Seule l'image voyage :
@@ -74,6 +80,8 @@ func lancer(depart: Vector3, attente: float) -> void:
 func poser() -> void:
 	pret = true
 	$SigneButin.visible = true
+	if _halo != null:
+		_halo.poser()
 
 
 ## --- Comme un corps (butin_joueur.gd) ---------------------------------------

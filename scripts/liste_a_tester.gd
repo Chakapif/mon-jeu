@@ -225,8 +225,8 @@ func _suivre_la_demande(id: String, demande) -> void:
 # --- Cocher ------------------------------------------------------------------
 
 func _sur_ligne_notee(texte: String) -> void:
-	if texte.begins_with("[essai]"):
-		return  # les nôtres
+	if texte.begins_with("[essai]") or not is_inside_tree():
+		return  # les nôtres, ou la carte qui se ferme
 	var cochees := false
 	for id: String in _traces:
 		# Décochée à la main : l'évènement ne prouvait rien, il ne la recoche pas.

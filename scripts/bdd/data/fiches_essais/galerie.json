@@ -1,0 +1,21 @@
+{
+	"id": "galerie",
+	"nom": "L'arène du montreur de bêtes",
+	"f1": "essais/outils",
+	"description": "Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.",
+	"ou": "À l'est de la carte, au-delà de la gare. On y entre à pied, par l'ouest.",
+	"lieu": [130.4, 1.2, 112.0],
+	"comment": "Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.",
+	"trace": "\\[galerie\\] sujet ",
+	"reglages": [
+		{"nom": "Place et mesures de l'arène (m)", "fichier": "scripts/bdd/data/galerie.json", "cle": "arene"},
+		{"nom": "Vide entre deux modèles (m)", "fichier": "scripts/bdd/data/galerie.json", "cle": "ecart_m"},
+		{"nom": "Pas en avant de celui qu'on examine (m)", "fichier": "scripts/bdd/data/galerie.json", "cle": "un_pas_m"},
+		{"nom": "Côté des images, au plus (pixels)", "fichier": "scripts/bdd/data/galerie.json", "cle": "image_max_px"}
+	],
+	"etat": "jouable",
+	"issue": 937,
+	"passer_au_jeu": "Elle n'y passe pas : c'est un outil pour choisir les modèles pendant le développement.",
+	"noeud": "",
+	"systeme": "galerie"
+}

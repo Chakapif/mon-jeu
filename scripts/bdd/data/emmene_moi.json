@@ -16,6 +16,7 @@
 		{"id": "marche", "noms": ["marchands", "marchand", "isaure", "thibault", "boutique"], "nom": "au marché, devant Isaure", "noeud": "Essais/Marche/Isaure", "decale": [0, 5]},
 		{"id": "tour", "noms": ["tour ronde", "tour de guet", "canon"], "nom": "au pied de la tour ronde", "noeud": "Chateau/Tour_Guet", "de_m": 8.0},
 		{"id": "donjon", "nom": "devant le donjon", "noeud": "Chateau/Donjon", "decale": [-10, 0]},
+		{"id": "arene", "noms": ["galerie", "montreur", "montreur de betes"], "nom": "à l'entrée de l'arène, devant le montreur de bêtes", "noeud": "Galerie/Montreur", "decale": [-2.6, 0]},
 		{"id": "roland", "noms": ["maitre d armes"], "nom": "près de Roland, le maître d'armes", "noeud": "Essais/MaitreDArmes/Roland"},
 		{"id": "melusine", "noms": ["enchanteresse"], "nom": "près de Mélusine, l'enchanteresse", "noeud": "Essais/Enchanteresse/Melusine"},
 		{"id": "depart", "noms": ["debut", "spawn"], "nom": "au départ", "lieu": "depart"},

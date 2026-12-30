@@ -151,15 +151,17 @@ static func _par_les_listes(arbre: SceneTree, g: Dictionary, suite: String) -> D
 		nombre = " " + ecrits[-1]
 		ecrits.remove_at(ecrits.size() - 1)
 	var voulu := Mots.simple(" ".join(ecrits))
-	for liste: Array in g.get("listes", []):
-		if not _existe(liste[1]):
-			continue
+	var listes: Array = g.get("listes", []).filter(func(l: Array) -> bool: return _existe(l[1]))
+	# Le nom exact d'abord, dans toutes : « arene » est un lieu, « arene_vide » un monde.
+	for liste: Array in listes:
+		for valeur: Dictionary in _valeurs(arbre, liste[0]):
+			if voulu in [Mots.simple(valeur["suite"]), Mots.simple(valeur["nom"])]:
+				return {"lignes": ["%s %s%s" % [liste[1], valeur["suite"], nombre]]}
+	for liste: Array in listes:
 		var trouves := []
 		for valeur: Dictionary in _valeurs(arbre, liste[0]):
 			var id := Mots.simple(valeur["suite"])
 			var nom := Mots.simple(valeur["nom"])
-			if voulu in [id, nom]:
-				return {"lignes": ["%s %s%s" % [liste[1], valeur["suite"], nombre]]}
 			if voulu.length() > 3 and (voulu in id.split(" ") or voulu in nom.split(" ") \
 					or Mots.ressemblance(id, voulu) >= Mots.PRESQUE_PAREIL):
 				trouves.append(valeur)
