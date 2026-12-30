@@ -14,6 +14,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const Tenue := preload("res://scripts/grand_siege/tenue.gd")
+const Creux := preload("res://scripts/grand_siege/creux.gd")
 
 var nuit: Node3D
 
@@ -26,6 +27,7 @@ func _enter_tree() -> void:
 	_terrain = TerrainMonde.construire(self, Nuit.MONDE)
 	nuit = Nuit.new()
 	add_child(nuit)
+	nuit.add_child(Creux.new())  # le héros resté dans un creux : au journal
 
 
 func _ready() -> void:
