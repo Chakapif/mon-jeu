@@ -1,6 +1,7 @@
 {
 	"id": "cethiel_resculpte",
 	"nom": "Cethiel resculpté",
+	"f1": "boss/dragons",
 	"description": "Le même dragon, moins dessin animé : de vraies écailles, des plaques, une tête plus longue. Ses deux bouts d'ailes deviennent des piquants. Son combat ne change pas.",
 	"ou": "Autour du lac, à la place de l'ancien Cethiel.",
 	"lieu": [139.5, 3.42, -101.5],
