@@ -1,44 +1,163 @@
 {
-	"_etat": "branché : la nuit du grand siège",
+	"_etat": "jouable, premier jet (agent histoire-acte2b) : partir.gd mène au vrai siège ; nuit_de_la_gorge.gd ajoute à la nuit (scripts/grand_siege, agent siege) ceux qui sont là ou pas, les relevés des mercenaires et de Thibault, Gaspard et la poterne, Roland qui prend le coup ; graver.gd fait graver son nom à l'aube puis ramène le héros. Après la nuit : apres_la_nuit.gd (Isaure vend tout, Thibault entraîne s'il vit). Choix provisoires.",
 	"titre": "La nuit du grand siège",
 	"acte": 2,
 	"lieu": "la gorge",
 	"niveau": 30,
 	"etapes": [
 		{
-			"id": "gorge",
-			"type": "aller",
-			"carte": "grand_siege",
-			"journal": "Ceux qui restent t'attendent dans la gorge."
+			"id": "route",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/partir.gd",
+			"trace": "\\[carte\\] il part de \\w+ pour grand_siege",
+			"exemple": "[carte] il part de essai pour grand_siege, avec sa partie",
+			"journal": "Ceux qui restent t'attendent dans la gorge.",
+			"reglages": {
+				"attente_s": 3.0
+			}
 		},
 		{
 			"id": "nuit",
-			"type": "tenir",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/nuit_de_la_gorge.gd",
 			"trace": "\\[siege\\] .*la nuit est tenue",
+			"exemple": "[siege] 6:00 l'aube : la nuit est tenue",
 			"journal": "Tiens jusqu'à l'aube.",
+			"reglages": {
+				"_lisez_moi": "releves_* : combien de défenseurs tombés ils relèvent. gaspard_apres_s : après l'arrivée du bélier. seuil_roland : part de vie sous laquelle Roland prend le coup ; vie_rendue : la vie du héros ensuite. Choix provisoires.",
+				"entre_deux_phrases_s": 5.5,
+				"releves_mercenaires": 6,
+				"releves_thibault": 2,
+				"relever_s": 4.0,
+				"gaspard_apres_s": 30.0,
+				"gaspard_tombe_s": 8.0,
+				"fils": "squelette_guerrier",
+				"seuil_roland": 0.3,
+				"vie_rendue": 0.6,
+				"presents": [
+					{
+						"qui": "roland",
+						"texte": "Reste près de moi, cette nuit.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Six mercenaires comptent leur or près du feu.",
+						"voix": "",
+						"si": {
+							"paye:mercenaires": true
+						}
+					},
+					{
+						"qui": "thibault",
+						"texte": "J'ai gardé une brèche. Je garderai celle-ci.",
+						"voix": "",
+						"si": {
+							"non:mort:thibault": true
+						}
+					},
+					{
+						"qui": "",
+						"texte": "Personne ne porte l'armure de Thibault.",
+						"voix": "",
+						"si": {
+							"mort:thibault": true
+						}
+					},
+					{
+						"qui": "",
+						"texte": "L'enfant dort contre Isaure. Il ne dit rien.",
+						"voix": "",
+						"si": {
+							"sauve:enfant": true
+						}
+					},
+					{
+						"qui": "gaspard",
+						"texte": "Il viendra. Ils me l'ont promis.",
+						"voix": ""
+					}
+				],
+				"mercenaires_partent": [
+					{
+						"qui": "",
+						"texte": "Le mur tombe. Les mercenaires s'en vont par le haut de la gorge. L'or ne couvrait pas ça.",
+						"voix": ""
+					}
+				],
+				"gaspard": [
+					{
+						"qui": "",
+						"texte": "La poterne s'ouvre. De l'intérieur.",
+						"voix": ""
+					},
+					{
+						"qui": "gaspard",
+						"texte": "Mon fils. Ils me l'ont rendu.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Devant l'armée, un garçon. Mort depuis longtemps.",
+						"voix": ""
+					}
+				],
+				"gaspard_tombe": [
+					{
+						"qui": "",
+						"texte": "Gaspard le prend dans ses bras. Il ne se relève pas.",
+						"voix": ""
+					}
+				],
+				"roland": [
+					{
+						"qui": "",
+						"texte": "Roland se met devant toi. Le coup était pour toi.",
+						"voix": ""
+					},
+					{
+						"qui": "roland",
+						"texte": "Lève ta garde.",
+						"voix": ""
+					}
+				]
+			},
 			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "Gaspard a ouvert la porte de l'intérieur. Son fils était devant l'armée.",
-					"voix": ""
-				},
 				{
 					"qui": "draugr",
 					"texte": "Ce n'est pas vous qu'il veut. Demande à celle qui ne vieillit pas.",
 					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Roland est couché dans la grande salle. Il n'a pas lâché son épée.",
+					"voix": ""
 				}
-			],
-			"exemple": "[siege] 06:00 la nuit est tenue"
+			]
 		},
 		{
 			"id": "roland",
-			"type": "attendre",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/graver.gd",
 			"trace": "\\[histoire\\] passage : nom de Roland",
+			"exemple": "[histoire] passage : nom de Roland",
 			"journal": "Grave le nom de Roland.",
+			"reglages": {
+				"pres_m": 2.5,
+				"graver_s": 3.0,
+				"devant_m": 4.0,
+				"rentrer_s": 10.0
+			},
 			"memoire": {
 				"fait:nom_roland": true
-			},
-			"exemple": "[histoire] passage : nom de Roland"
+			}
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "",
+			"texte": "Le soleil sur la gorge. Personne ne parle.",
+			"voix": ""
 		}
 	],
 	"memoire": {
@@ -50,7 +169,27 @@
 		"rarete": "rare"
 	},
 	"passe": "Gaspard a ouvert la porte et n'est pas revenu. Roland a pris le coup qui était pour toi. Tu as gravé son nom.",
-	"a_tester": {
-		"commande": "/lieu chateau"
+	"a_tester": {},
+	"repliques": {
+		"thibault": [
+			{
+				"qui": "thibault",
+				"texte": "Roland m'a appris. Je t'apprendrai ce qu'il m'a appris. Pas plus.",
+				"voix": "",
+				"si": {
+					"mort:roland": true
+				}
+			}
+		],
+		"isaure": [
+			{
+				"qui": "isaure",
+				"texte": "Les potions de Gaspard sont chez moi. Ne me demande pas d'où il les tenait.",
+				"voix": "",
+				"si": {
+					"mort:gaspard": true
+				}
+			}
+		]
 	}
 }
