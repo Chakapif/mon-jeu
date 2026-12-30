@@ -228,8 +228,4 @@ func _tester_les_autres_cartes() -> void:
 		var partie := _partie({VUE: 1, "epee:rare": 1})
 		partie["partie"]["joueur"]["longue_vue_a_sa_place"] = true
 		await _rouvrir(partie, carte)
-		if carte == "jeu":
-			_verifier(Catalogue.lister_emplacements_a_part().size() == 1 and _porte(VUE) == VUE and _combien() == 1, "elle est à sa place, une seule")
-			continue
-		_verifier(Catalogue.lister_emplacements_a_part().is_empty() and _joueur.inventaire.compter(VUE) == 1 and not _joueur.equiper(VUE, VUE),
-			"pas d'emplacement, elle reste dans le sac")
+		_verifier(Catalogue.lister_emplacements_a_part().size() == 1 and _porte(VUE) == VUE and _combien() == 1, "elle est à sa place, une seule")
