@@ -262,7 +262,8 @@ func _essayer_l_aide() -> void:
 		montrees.append_array(Aide.commandes_de(famille))
 	# « cachee » : voulu, une par une. Une de plus se décide, elle ne se glisse pas ici.
 	var hors_aide := Aide.noms().filter(func(nom: String) -> bool: return Aide.marche_ici(nom) and Aide.cachee(nom))
-	_verifier(hors_aide == ["facon"], "cachée exprès, elle s'écrit « /heros style … » : %s" % [hors_aide])
+	# « facon » s'écrit « /heros style … » ; « hostile » va avec une surprise (monde_hostile.gd).
+	_verifier(hors_aide == ["facon", "hostile"], "cachées exprès : %s" % [hors_aide])
 	_verifier(montrees.size() == Aide.noms().filter(Aide.marche_ici).size() - 1 - hors_aide.size() and "print" in montrees and "heros" in montrees,
 		"rien d'autre d'allumé ne manque : %d commandes" % montrees.size())
 	_verifier(Commandes.executer("/aide se déplacer") == Commandes.executer("/aide deplacer")
