@@ -999,6 +999,8 @@ func _clore() -> void:
 		return
 	var nom := attaque
 	attaque = ""
+	_noter("attaque %s finie : %s%s, en (%.1f, %.1f)" % [nom, "touche" if not _touches.is_empty() else "manquée",
+		", parée" if _paree else "", global_position.x, global_position.z])
 	attaque_finie.emit(nom, not _touches.is_empty(), _paree)
 
 

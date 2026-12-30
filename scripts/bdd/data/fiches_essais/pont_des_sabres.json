@@ -4,6 +4,7 @@
 	"description": "Un autre monde, atteint par un portail : une plaine inondée sous une lune énorme, un grand pont de bois, et des centaines de sabres plantés. En arracher un rend le coup suivant trois fois plus fort, puis la lame casse. Les guerriers morts font pareil : ils se penchent, l'arrachent, puis préviennent leur coup. Au milieu du pont, une statue attend : Benkei, qui a sa propre fiche.",
 	"ou": "Loin de la carte : on n'y va pas à pied.",
 	"lieu": null,
+	"commande": "/monde pont_des_sabres",
 	"comment": "Entrée, puis /monde pont_des_sabres. Clic droit sur un sabre planté tout proche, ou F, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.",
 	"trace": "\\[pont_des_sabres\\] le héros arrache un sabre",
 	"reglages": [

@@ -18,7 +18,7 @@
 		"nom": "Le pont des mille sabres",
 		"systeme": "pont_des_sabres",
 		"scene": "res://scenes/mondes/pont_des_sabres.tscn",
-		"place": [2000, 0, 0],
+		"place": [2000, 0, 1000],
 		"ambiance": "res://assets/lieux/pont_des_sabres/ambiance.tres",
 		"portail": { "couleur": "#9fb8e8" }
 	}

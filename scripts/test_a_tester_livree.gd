@@ -104,6 +104,8 @@ func _lancer() -> void:
 	for ligne: Dictionary in _panneau.liste.lignes.duplicate():
 		if ligne["commande"] in ["/lieu siege", "/garm"]:
 			continue  # une autre carte, un autre monde : essayés à la fin
+		if ligne["id"] == "benkei":
+			continue  # le pont des mille sabres, un autre monde aussi
 		var bouton := _panneau._contenu.get_node(ligne["id"]).get_node_or_null("Aller") as Button
 		if bouton == null:
 			_verifier(essai.any(func(l: Dictionary) -> bool: return l["id"] == ligne["id"] and (l.get("sans_bouton", false) or fiches.get(l.get("fiche", ""), {}).has("sans_bouton"))), "%s : pas de bouton, et c'est voulu" % ligne["id"])
@@ -155,6 +157,16 @@ func _lancer() -> void:
 	await _images()
 	_verifier(_rangees().size() == essai.size() and _panneau.liste.est_cochee("lit"), "effacée : celle du jeu revient, cochée pareil")
 	Liste.par_le_fichier = false
+
+	print("\n-- Benkei, sur le pont des mille sabres --")
+	_effacer()
+	await _ouvrir("essai")
+	joueur.personnage.immortel = true
+	chat = get_first_node_in_group("terminal")
+	_panneau._contenu.get_node("benkei/Aller").pressed.emit()
+	await _images(240)
+	var sur_le_pont := preload("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
+	_verifier(sur_le_pont != null and sur_le_pont.ailleurs(), "« Y aller » mène sur le pont : %s" % chat._conversations.onglets[0]["messages"].back()["texte"].get_slice("\n", 0))
 
 	print("\n-- Garm, dans un autre monde --")
 	_effacer()
