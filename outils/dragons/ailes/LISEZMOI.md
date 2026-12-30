@@ -3,6 +3,14 @@
 Piste : prendre un dragon réaliste à quatre pattes et ailes, lui retirer les ailes, refermer les épaules, le poser sur
 le squelette de Cethiel et lui donner sa peau, sa crête, ses défenses et ses pointes. Travail en cours.
 
+## Bilan (30/12 au soir) : voie arrêtée, ne pas recommencer telle quelle
+
+1. Bases essayées : A, B (cou court), C (wyverne), R (peau en plastique), Scarlet (grêle), puis lantra, retenue pour sa masse et posée sur les os de Cethiel par repères.
+2. Lantra est en pièces non soudées, avec des pattes avant levées et un cou court : il a fallu copier la queue pour faire le cou et les pattes arrière pour faire les pieds avant, ce qui laisse des trous et des jointures.
+3. Pour avoir une seule peau, les trous sont refermés en voxels (`peau_close.py`) : la peau fermée sort bosselée comme de la cire, avec des pieds en moignons. Les plaques de Cethiel reportées dessus (`plaques.py`) ne la rattrapent pas.
+4. La cuisson (`cuire.py`) et la greffe sur les dix gestes (`greffer.py`) marchent, mais elles ne font que porter ce relief cloqué. Le juge a dit NON à 23 h : la bête recule à côté de la Cethiel du jeu.
+5. Si l'on reprend un jour : choisir une base déjà d'un seul tenant et dans la bonne pose, et ne pas fermer la peau en voxels sur une base en pièces. Le corps du jeu reste en place.
+
 ## Les bases (banque du serveur, licence CC-BY 4.0, auteurs cités dans `SOURCES.md`)
 
 | | Base | Ce qu'elle donne | Ce qui coince |
