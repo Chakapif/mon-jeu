@@ -227,7 +227,8 @@ func _preparer() -> void:
 	var niveau := int(_c().get("niveau", 0))
 	if niveau > p.obtenir_niveau():  # jamais moins : rien n'est perdu
 		p.gagner_niveaux(niveau - p.obtenir_niveau())
-	joueur.reprendre_l_arme()  # il tenait peut-être la longue-vue
+	if Catalogue.obtenir_objet(p.equipement.obtenir("arme")).get("type", "") == "outil":
+		joueur.reprendre_l_arme()  # il tenait la longue-vue ou la pioche
 	for id: String in _c().get("equipement", []):
 		_equiper(joueur, id, _c().get("rarete", Butin.RARETE_COMMUNE), maxi(niveau, 1))
 	_donner(reglages["toujours"])
