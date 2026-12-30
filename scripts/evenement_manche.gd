@@ -23,6 +23,8 @@ const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Kill := preload("res://scripts/commande_kill.gd")
+const HATE := 0.05  # /kill pendant une scène : elle va vingt fois plus vite, jusqu'au bout
 const Vagues := preload("res://scripts/vagues.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
@@ -986,6 +988,10 @@ func _reprendre_le_cycle() -> void:
 func _avancer_le_cycle() -> void:
 	if not _cycle_ouvert():
 		return
+	# Tués par /kill : les deux morts, il n'y a plus personne à aller chercher là-haut.
+	if memoire.etat.get("tues_d_office", false) and _est_mort(_cycle().get("boss", "boss")) \
+			and _est_mort(_cycle().get("dragon", "dragon_volant")):
+		memoire.etat["phase"] = "combat"
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
 	var arrive := _corps_du_boss()
@@ -1189,8 +1195,60 @@ func _corps_du_boss() -> Node3D:
 	return _corps(_acteur(_cycle().get("boss", "boss")))
 
 
+# --- /kill (commande_kill.gd) ---------------------------------------------------
+
+## Les deux dragons encore en vie, tant que leur combat dure ; vide sinon. Sans ceux que la
+## scène garde encore cachés.
+func dragons_du_combat() -> Array:
+	return _les_deux_dragons().filter(func(d: Node) -> bool: return not Coulisses.y_est(d))
+
+
+func _les_deux_dragons() -> Array:
+	if memoire == null or not est_la_manche() or memoire.etat.get("cycle_fini", false) \
+			or not _en_cours and not _cycle_ouvert():
+		return []
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := dragon.get_node_or_null("Combat") if dragon != null else null
+	return [_corps_du_boss(), combat.cible if combat != null else null].filter(func(d: Variant) -> bool:
+		return is_instance_valid(d) and d.est_vivant())
+
+
+## Vrai si la mort de [param ennemi] par /kill passe par tuer_par_commande().
+func tient(ennemi: Node) -> bool:
+	return ennemi in _les_deux_dragons()
+
+
+## Il meurt pour de bon, sans palier ni relevé. Les deux morts, dans n'importe quel ordre,
+## c'est la victoire. Pendant une scène du sorcier, elle se hâte d'abord jusqu'au bout.
+func tuer_par_commande(ennemi: Node) -> void:
+	if _en_cours:
+		await _hater_la_scene()
+		if not is_inside_tree() or not is_instance_valid(ennemi) or not ennemi.est_vivant():
+			return
+	memoire.etat["tues_d_office"] = true
+	_retenir_le_boss()
+	Kill.achever(ennemi)
+	memoire.enregistrer()
+
+
+func _hater_la_scene() -> void:
+	var avant := [allure, _mise.allure]
+	allure = HATE
+	_mise.allure = HATE
+	var tour := _tour
+	var fin := Time.get_ticks_msec() + 20000
+	while is_inside_tree() and tour == _tour and Time.get_ticks_msec() < fin \
+			and (_en_cours or int(memoire.etat.get("etape", 0)) < 2):
+		await get_tree().process_frame
+	allure = avant[0]
+	_mise.allure = avant[1]
+
+
 ## Retour du vol : le sorcier relève le boss.
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
+	# Tuée par /kill, elle ne se relève pas : il ne reste que le dragon volant.
+	if memoire.etat.get("tues_d_office", false) and not _est_mort(_cycle().get("dragon", "dragon_volant")):
+		return
 	if _vol_refuse or not _boss_vaincu():
 		return
 	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle

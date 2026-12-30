@@ -16,6 +16,7 @@
 	"terminal": true,
 	"chat_lisible": true,
 	"retour_sur": true,
+	"maquette": true,
 	"actions_essai": true,
 	"vagues": true,
 	"vagues_solides": true,
@@ -111,6 +112,8 @@
 	"elephants_guerre": true,
 	"gobelin_voleur": true,
 	"camera_dos_au_mur": true,
+	"choix_allumes": true,
+	"f1_lancer": true,
 	"potions_en_plus": true,
 	"une_potion_a_la_fois": true,
 	"deux_qualites": true,
@@ -125,5 +128,6 @@
 	"reglages_image": true,
 	"maison_realiste": true,
 	"canon_realiste": true,
-	"maison_attaquee": true
+	"maison_attaquee": true,
+	"lit_de_repos": true
 }

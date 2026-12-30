@@ -12,6 +12,7 @@
 		{"id": "deplacer", "nom": "se déplacer, aller à un lieu ou dans un autre monde"},
 		{"id": "combats", "nom": "vagues, ennemis, gestes, dégâts"},
 		{"id": "lieux", "nom": "murs, portes, rochers, météorites"},
+		{"id": "decor", "nom": "poser une maison, la retirer"},
 		{"id": "personnage", "nom": "vie, niveau, objets"},
 		{"id": "reglages", "nom": "systèmes, captures, liste à tester"}
 	],
@@ -45,6 +46,9 @@
 		"chrono": {"famille": "boss", "exemple": "/chrono", "systeme": "boss_final", "d_abord": "/phase 1"},
 		"fin": {"famille": "combats", "exemple": "/fin victoire", "systeme": "assauts"},
 
+		"poser": {"famille": "decor", "exemple": "/poser maison", "systeme": "actions_essai"},
+		"retirer": {"famille": "decor", "exemple": "/retirer", "systeme": "actions_essai"},
+
 		"mur": {"famille": "lieux", "exemple": "/mur reparer", "systeme": "murs_cassables"},
 		"porte": {"famille": "lieux", "exemple": "/porte reparer", "systeme": "chateau_cassable", "phrase": "frappe la porte du château la plus proche (reparer : les relève toutes)"},
 		"chateau": {"famille": "lieux", "exemple": "/chateau 10", "systeme": "assauts"},
@@ -71,5 +75,38 @@
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
 		"essai_cocher": {"famille": "reglages", "exemple": "/essai_cocher longue_vue oui", "systeme": "actions_essai"},
 		"essai_retirer": {"famille": "reglages", "exemple": "/essai_retirer longue_vue", "systeme": "actions_essai"}
+	},
+
+	"_boutons": "Les boutons de F1 > Lancer (onglet_lancer.gd). Sans entrée ici, une commande a déjà le sien : une valeur « parmi » qu'elle déclare, sinon son « exemple ». Une entrée : soit la liste des valeurs (« suite » : ce qu'on taperait après la commande ; « confirmer » : ce qu'on peut y perdre, un deuxième clic est demandé), soit {\"liste\"} que la carte connaît (lieux, mondes, ennemis, gestes, objets), soit une phrase : pourquoi elle n'a pas de bouton.",
+	"boutons": {
+		"lieu": {"liste": "lieux"},
+		"monde": {"liste": "mondes"},
+		"plateforme": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
+		"phase": [{"suite": "1", "nom": "Phase 1"}, {"suite": "2", "nom": "Phase 2"}, {"suite": "3", "nom": "Phase 3"}, {"suite": "4", "nom": "Phase 4"}, {"suite": "5", "nom": "Phase 5"}, {"suite": "6", "nom": "Dernier duel"}],
+		"element": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
+		"vague": [{"suite": "", "nom": "Depuis le début"}, {"suite": "3", "nom": "Vague 3"}, {"suite": "5", "nom": "Vague 5"}, {"suite": "9", "nom": "Vague 9"}, {"suite": "10", "nom": "Vague 10 : les dragons"}, {"suite": "15", "nom": "Vague 15"}, {"suite": "20", "nom": "Vague 20"}, {"suite": "stop", "nom": "Arrêter"}],
+		"geant": [{"suite": "", "nom": "Au hasard"}, {"suite": "elephant", "nom": "Éléphant de guerre"}, {"suite": "infernal", "nom": "Infernal"}],
+		"ennemis_appeler": {"liste": "ennemis"},
+		"geste": {"liste": "gestes"},
+		"degats": [{"suite": "", "nom": "À mon niveau"}, {"suite": "30", "nom": "Au niveau 30"}, {"suite": "60", "nom": "Au niveau 60"}],
+		"mur": [{"suite": "", "nom": "Frapper"}, {"suite": "reparer", "nom": "Tout réparer"}],
+		"porte": [{"suite": "", "nom": "Frapper"}, {"suite": "reparer", "nom": "Tout réparer"}],
+		"rocher": [{"suite": "", "nom": "Y aller"}, {"suite": "ici", "nom": "En poser un ici"}],
+		"meteorite": [{"suite": "", "nom": "Près de moi"}, {"suite": "ici", "nom": "Sur moi", "confirmer": "Elle peut te tuer."}],
+		"heros": [{"suite": "niveau=10", "nom": "Niveau 10", "confirmer": "Plus haut que 10, tu redescends."}, {"suite": "niveau=30", "nom": "Niveau 30", "confirmer": "Plus haut que 30, tu redescends."}, {"suite": "niveau=60", "nom": "Niveau 60"}],
+		"objet_donner": {"liste": "objets"},
+		"objets_plafonner": [{"suite": "10", "nom": "Niveau 10", "confirmer": "Tes objets plus forts baissent pour de bon."}, {"suite": "30", "nom": "Niveau 30", "confirmer": "Tes objets plus forts baissent pour de bon."}],
+		"objet_changer": "Elle demande la clé exacte d'un objet du sac.",
+		"objet_retirer": "Elle demande la clé exacte d'un objet du sac.",
+		"teleporter": "« lieu » emmène aux mêmes endroits, en lieu sûr.",
+		"systeme": "Chaque système a sa case dans l'onglet Réglages.",
+		"reglage": "Chaque réglage a sa case dans l'onglet Réglages.",
+		"reglages": "L'onglet Réglages les montre.",
+		"print": "La touche F3 le fait.",
+		"p": "La touche F3 le fait.",
+		"essais_lire": "La liste « À tester » est déjà à l'écran (F2).",
+		"essai_ajouter": "Pour l'assistant : il faut écrire la ligne.",
+		"essai_cocher": "Un clic sur la case de la liste « À tester ».",
+		"essai_retirer": "Pour l'assistant : il faut l'identifiant de la ligne."
 	}
 }

@@ -48,6 +48,8 @@
 	"gardiens_des_le_pont": ["essai"],
 	"loup_compagnon": ["essai"],
 	"camera_dos_au_mur": ["essai"],
+	"choix_allumes": ["essai"],
+	"f1_lancer": ["essai"],
 	"etourdi_sans_etoiles": ["essai"],
 	"clic_ce_qui_est_vise": ["essai"],
 	"vraie_poussiere": ["essai"],
@@ -55,6 +57,7 @@
 	"actions_essai": ["essai"],
 	"chat_lisible": ["essai", "jeanzantest?"],
 	"retour_sur": ["essai", "jeanzantest?"],
+	"maquette": ["essai", "jeanzantest?"],
 	"iles_realistes": ["essai"],
 	"potions_en_plus": ["essai"],
 	"une_potion_a_la_fois": ["essai"],
@@ -89,5 +92,6 @@
 	"planeur": ["essai"],
 	"chute_au_sol": ["essai"],
 	"maison_realiste": ["essai"],
-	"canon_realiste": ["essai"]
+	"canon_realiste": ["essai"],
+	"lit_de_repos": ["essai"]
 }

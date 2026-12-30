@@ -4,6 +4,7 @@
 	"description": "Le portail d'une île s'ouvre quand le héros pose le pied sur l'escalier ou le pont qui y mène, et non plus sur l'île. Le monstre est déjà là, ou presque, quand il arrive. S'il fait demi-tour, le monstre l'attend.",
 	"ou": "Sur l'escalier et les ponts des îles volantes.",
 	"lieu": null,
+	"commande": "/lieu iles",
 	"comment": "Monter l'escalier des îles, battre le monstre, puis avancer sur le pont suivant.",
 	"trace": "\\[gardiens\\] île \\d+ : le portail s'ouvre",
 	"reglages": [

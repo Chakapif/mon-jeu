@@ -1062,7 +1062,10 @@ func _appeler_les_voisins() -> void:
 	var debug := get_node("/root/Debug")
 	var venus := PackedStringArray()
 	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		# Déjà au combat, il ne viendra pas : inutile de chercher s'il entend. Trente ennemis
+		# serrés blessés d'un coup, c'était neuf cents rayons dans la même image.
 		if voisin != self and voisin.has_method("rejoindre") \
+				and (not voisin.has_method("peut_rejoindre") or voisin.peut_rejoindre()) \
 				and global_position.distance_to(voisin.global_position) <= rayon \
 				and _se_fait_entendre(voisin.global_position) and voisin.rejoindre(_acharne):
 			venus.append("%s à %.1f m" % [debug.id_de(voisin), global_position.distance_to(voisin.global_position)])
@@ -1085,13 +1088,17 @@ func _se_fait_entendre(point: Vector3) -> bool:
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
 ## Vrai s'il vient.
 func rejoindre(duree: float) -> bool:
-	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0 \
-			or _perdu_de_vue > 0.0:
+	if not peut_rejoindre():
 		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
 	return true
+
+
+func peut_rejoindre() -> bool:
+	return etat == Etat.REPOS and donnees["attitude"] == "hostile" and distance_detection > 0.0 \
+		and _perdu_de_vue <= 0.0
 
 
 ## Bombe fumigène : pendant [param secondes], il ne sait plus où est le joueur et
@@ -1101,6 +1108,10 @@ func perdre_de_vue(secondes: float) -> void:
 		return
 	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
 	_acharne = 0.0
+	# Son bond est un geste : changer d'état ne l'arrête pas. Il finirait sur le héros, et la
+	# fumée ne compterait pas ce temps-là.
+	if _vif != null:
+		_vif.annuler()
 	_changer_etat(Etat.REPOS)
 
 

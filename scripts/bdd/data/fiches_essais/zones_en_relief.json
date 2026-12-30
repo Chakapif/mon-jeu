@@ -4,6 +4,7 @@
 	"description": "Plus de disque rouge sous les attaques des gardiens des îles. C'est le sol qui prévient : il se fend et se soulève de plus en plus, exactement là où le coup va porter, avec un mince bord de braise. Au coup, chaque attaque a sa forme : un cratère, une onde, une gerbe ou des sillons, et des débris qui retombent. La matière dépend du monstre : pierre, feu ou givre. Taille, durée et dégâts ne changent pas.",
 	"ou": "Sur les îles volantes.",
 	"lieu": null,
+	"commande": "/lieu iles",
 	"comment": "Monter l'escalier des îles et se laisser attaquer par le gardien.",
 	"trace": "(-> gardien_\\w+#|gardien_\\w+#\\d+ -> joueur)",
 	"reglages": [

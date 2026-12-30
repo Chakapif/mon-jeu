@@ -31,6 +31,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
+| F1 : le choix en cours est allumé | jouable |
 | Le dragon volant mort tombe par terre | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
@@ -71,6 +72,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
+| F1 : tout lancer d'un clic | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
@@ -91,6 +93,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
+| /kill tue vraiment, boss compris | jouable |
+| Se reposer dans un lit | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -98,6 +102,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La ferme de rondins et de pierre | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
+| Poser une maison pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
@@ -588,6 +593,16 @@ Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs
 | Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
 | Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 | Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+
+## F1 : le choix en cours est allumé
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Dans le panneau F1, le choix en cours est doré avec un rond plein, les autres ont un rond vide. Une case cochée est un carré doré avec une coche, une case décochée un carré vide. Le panneau relit les vraies valeurs tant qu'il est ouvert : un réglage changé dans Échap > Options, ou /immortel écrit dans le chat, s'y voit aussi. Une case « Immortel » s'ajoute à côté d'« Invincible ».
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : F1 : regarder la taille des chiffres, la secousse et l'image, puis en changer. Écrire /immortel dans le chat, puis rouvrir F1.
+- **Pour le mettre dans le jeu** : Jamais : la carte de jeu n'a pas de panneau F1.
 
 ## Le dragon volant mort tombe par terre
 
@@ -1221,6 +1236,16 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 | Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
 | Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
 
+## F1 : tout lancer d'un clic
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un lieu, lancer une vague ou un boss, appeler des ennemis, recevoir un objet. Les boutons sont rangés comme /aide, avec une recherche et des favoris. Un clic ferme le panneau et lance. Tant qu'un essai ou une vague tourne, un bouton l'arrête. Ce que F1 montrait déjà est dans le deuxième onglet, « Réglages ».
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
+
 ## Sorts de l'arbre : frapper au bon moment
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -1530,6 +1555,7 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Bruits situés joués dans une même image, au plus (0 : sans limite) | 0 | 6 | `scripts/bdd/data/reglages.json` |
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
@@ -1570,6 +1596,37 @@ Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | hauteur des mottes qui se lèvent (m) | 0.2 | 0.2 | `scripts/bdd/data/effets_zone.json` |
+
+## /kill tue vraiment, boss compris
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. Son combat finit alors comme s'il était gagné : portes, îles, butin et vague suivante. Les mannequins ne meurent jamais.
+
+- **Où** : Partout sur la carte d'essai, et dans les combats de boss.
+- **Comment l'essayer** : Choisir un boss, Entrée, puis /kill : il meurt du premier coup. Contre les deux dragons, un /kill chacun, dans l'ordre qu'on veut. Et /vague stop arrête aussi un combat d'essai.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Sur la carte de jeu, « kill_rayon_m » vaut 0 et la commande est éteinte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
+
+## Se reposer dans un lit
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près. Après une mort, on repart du dernier lit où l'on a dormi.
+
+- **Où** : Dans les maisons posées avec /poser maison ; la première attend près de la tour sud du dôme.
+- **Comment l'essayer** : Perdre un peu de vie, s'éloigner des ennemis, attendre 10 secondes, puis clic droit sur le lit. Essayer aussi juste après un coup : une phrase dit pourquoi c'est refusé.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lit_de_repos » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans scripts/bdd/data/systemes.json, et poser scenes/lit_de_maison.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| durée du repos complet (s) | 5 | 5 | `scripts/bdd/data/lit.json` |
+| en combien de parts la vie revient | 5 | 5 | `scripts/bdd/data/lit.json` |
+| temps au calme avant de pouvoir dormir (s) | 10 | 10 | `scripts/bdd/data/lit.json` |
+| un ennemi à moins que ça empêche de dormir (m) | 10 | 10 | `scripts/bdd/data/lit.json` |
 
 ## Longue-vue : voler et viser
 
@@ -1689,6 +1746,22 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+
+## Poser une maison pendant la partie
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. L'assistant peut poser la même chose pendant que tu joues.
+
+- **Où** : Partout sur la terre ferme de la carte d'essai. Une première maison attend près de la tour sud du dôme.
+- **Comment l'essayer** : Entrée, /poser maison. Le chat dit pourquoi si l'endroit ne va pas. /retirer enlève celle que tu regardes, sinon la dernière ; /retirer tout les enlève toutes.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Une maison qui plaît se recopie dans les données de la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Pente permise sous une maison (m) | 2 | 2 | `scripts/bdd/data/maquette.json` |
+| Distance devant le héros quand rien n'est visé (m) | 10 | 10 | `scripts/bdd/data/maquette.json` |
+| Nombre de choses posées au maximum | 20 | 20 | `scripts/bdd/data/maquette.json` |
 
 ## Les marchands vendent de tout, selon la réputation
 

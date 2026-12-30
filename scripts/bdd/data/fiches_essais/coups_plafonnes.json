@@ -4,6 +4,7 @@
 	"description": "Le souffle, la charge et les météorites de Cethiel, le piqué, le mur de feu et les flammes du dragon volant prenaient toute la vie d'un coup. Ils prennent maintenant 25 % de la vie pour une grosse erreur, 15 % pour une petite, quels que soient le niveau et l'armure.",
 	"ou": "Contre Cethiel et le dragon volant, au bord du lac et sur les îles.",
 	"lieu": null,
+	"commande": "/cethiel",
 	"comment": "/vague 10, aller au lac, et rester une fois dans le souffle ou sous le piqué.",
 	"trace": "(souffle|charge|météorite|piqué|mur de feu|flammes du piqué) : \\d+ % de la vie",
 	"reglages": [

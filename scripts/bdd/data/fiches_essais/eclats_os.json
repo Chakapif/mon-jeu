@@ -4,6 +4,7 @@
 	"description": "Les os volent quand un squelette meurt.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_guerrier 3",
 	"comment": "Abattre un squelette.",
 	"trace": "\\[ennemi\\] mort : squelette_",
 	"reglages": [],

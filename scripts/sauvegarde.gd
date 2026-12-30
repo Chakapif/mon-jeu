@@ -166,6 +166,7 @@ var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
+var _batiment_deplace := false  # suivre_le_batiment() : ses murs n'existent qu'à l'image suivante
 var _ou_il_volait := Vector3.INF  # carte rechargée en plein vol : là où il était
 var _demandee := false
 var _suspendue := false
@@ -405,6 +406,9 @@ func suivre(corps: CharacterBody3D) -> void:
 	if _position_relue != null:
 		# Une image physique : le décor doit exister pour juger la position.
 		await get_tree().physics_frame
+		if _batiment_deplace:
+			_batiment_deplace = false
+			await get_tree().physics_frame
 		if not is_instance_valid(corps):
 			return
 		if position_valide(corps, _position_relue):
@@ -413,7 +417,7 @@ func suivre(corps: CharacterBody3D) -> void:
 		else:
 			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
 		if abri != null:
-			_verifier_la_place.call_deferred(corps, abri)
+			_verifier_la_place.call_deferred(corps, abri, corps.global_position)
 		_position_relue = null
 	_corps = corps
 	corps.tree_exiting.connect(_quitter_partie, CONNECT_ONE_SHOT)
@@ -428,15 +432,29 @@ func suivre(corps: CharacterBody3D) -> void:
 	_minuterie.start()
 
 
+## Un bâtiment du joueur a changé de place à l'ouverture (construction.gd) : le héros et
+## les objets au sol enregistrés dedans ([param dedans] : Vector3 -> bool) le suivent.
+func suivre_le_batiment(dedans: Callable, ecart: Vector3) -> void:
+	_batiment_deplace = _position_relue != null
+	if _position_relue != null and dedans.call(_position_relue):
+		_position_relue += ecart
+	for fiche: Dictionary in au_sol:
+		var p := Vector3(fiche["position"][0], fiche["position"][1], fiche["position"][2])
+		if dedans.call(p):
+			p += ecart
+			fiche["position"] = [p.x, p.y, p.z]
+
+
 # Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).
 # Protégé en attendant, le héros est déplacé s'il y en a trop près.
-func _verifier_la_place(corps: CharacterBody3D, abri: Node) -> void:
+# [param place] : là où il vient d'être posé ; une maison qui se monte autour de lui l'en écarte.
+func _verifier_la_place(corps: CharacterBody3D, abri: Node, place: Vector3) -> void:
 	var voulue := _ou_il_volait
 	_ou_il_volait = Vector3.INF
 	for i in 5:
 		await get_tree().physics_frame
 	if is_instance_valid(corps) and corps.is_inside_tree() and is_instance_valid(abri):
-		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else corps.global_position)
+		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else place)
 
 
 ## Vrai s'il y a du sol sous [param position] et que le décor n'y enferme pas.

@@ -4,10 +4,12 @@ extends RefCounted
 ## =============================================================================
 ## La cible choisie, sinon tous les ennemis à « kill_rayon_m » du joueur
 ## (data/reglages.json ; 0, comme sur la carte de jeu : commande éteinte).
-## Chacun reçoit un coup assez fort pour sa vie par subir_degats(), comme une arme :
-## animation, butin, expérience, quêtes et vagues suivent. Ce qui arrête un vrai
-## coup arrête aussi /kill (paliers du dragon volant, boss qui se relève), pour ne
-## jamais sauter une étape d'un combat. La réponse dit alors pourquoi, et quand recommencer.
+## Ils meurent du premier coup : ni palier, ni moment intouchable, ni relevé ne les sauve.
+## Un combat à étapes finit alors comme s'il était gagné, jamais à moitié :
+##   « fin_gagnee » d'une cible (boss final) : la fonction qui gagne son combat ;
+##   evenement_manche.gd : Cethiel et le dragon volant ;
+##   tous les autres : achever(), qui lève ce qui les protège puis frappe une fois.
+## Animation, butin, expérience, quêtes et vagues suivent. Un mannequin ne meurt jamais.
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
@@ -19,19 +21,30 @@ static func executer(arbre: SceneTree) -> String:
 	var ciblage := arbre.get_first_node_in_group("ciblage")
 	var cible: Node3D = ciblage.cible_actuelle() if ciblage != null else null
 	var vises: Array = [cible] if cible != null else _ennemis_autour(arbre)
+	var evenement := arbre.get_first_node_in_group("evenement_manche")
+	if vises.is_empty() and evenement != null:
+		vises = evenement.dragons_du_combat()  # l'un des deux peut s'être retiré au loin
 	var tues := 0
 	arbre.root.get_node("Joueur").assaut.essai = true
 	var debout := {}  # « nom (raison) », une fois chacun
+	# Un combat final à portée : le gagner emporte tout ce qu'il a posé autour (œufs, oursins).
+	var gagne := vises.filter(func(e: Node) -> bool: return "fin_gagnee" in e and e.fin_gagnee.is_valid())
+	if not gagne.is_empty():
+		vises = gagne.slice(0, 1)
 	for ennemi in vises:
-		if not _scene_du_boss(ennemi):
-			if "coup_subi" in ennemi:
-				ennemi.coup_subi = Callable()  # os ensorcelés : un coup ne suffirait pas
-			arbre.root.get_node("Debug").annoncer_coup("/kill")
-			ennemi.subir_degats(_coup_fatal(ennemi))
-		if ennemi.est_vivant():
-			debout["%s (%s)" % [ennemi.personnage.obtenir_nom(), _raison(ennemi)]] = true
+		var nom: String = ennemi.personnage.obtenir_nom()
+		if ennemi is Mannequin:
+			debout["%s (un mannequin ne meurt jamais)" % nom] = true
+			continue
+		arbre.root.get_node("Debug").annoncer_coup("/kill")
+		arbre.root.get_node("Debug").noter("kill", nom)
+		if "fin_gagnee" in ennemi and ennemi.fin_gagnee.is_valid():
+			ennemi.fin_gagnee.call()
+		elif evenement != null and evenement.tient(ennemi):
+			evenement.tuer_par_commande(ennemi)
 		else:
-			tues += 1
+			achever(ennemi)
+		tues += 1
 	var phrases := []
 	if tues > 0:
 		phrases.append("1 ennemi tué" if tues == 1 else "%d ennemis tués" % tues)
@@ -51,32 +64,14 @@ static func _ennemis_autour(arbre: SceneTree) -> Array:
 			and ici.distance_to(e.global_position) <= rayon)
 
 
-# Certains n'encaissent qu'une part des coups (« facteur » : le Griffon ou le Phénix en vol).
-# Rien ne les protège pour autant : le coup est grossi d'autant.
-static func _coup_fatal(ennemi: Node) -> int:
-	var pv: int = ennemi.personnage.obtenir_pv()
-	var facteur: float = ennemi.facteur if "facteur" in ennemi else 1.0
-	return ceili(pv / facteur) + 1 if facteur > 0.0 and facteur < 1.0 else pv
-
-
-# Pourquoi il est encore debout, et quand recommencer. Un ennemi intouchable un moment le
-# dit lui-même : pourquoi_intouchable(), "" le reste du temps.
-static func _raison(ennemi: Node) -> String:
-	if _scene_du_boss(ennemi):
-		return "scène du sorcier, à refaire quand elle est finie"
-	if ennemi is Mannequin:
-		return "un mannequin ne meurt jamais"
-	var raison: String = ennemi.pourquoi_intouchable() if ennemi.has_method("pourquoi_intouchable") else ""
-	if raison != "":
-		return raison
-	var vie: Personnage = ennemi.personnage
-	if "plancher" in ennemi and ennemi.plancher > 0 and vie.obtenir_pv() <= ennemi.plancher:
-		var quand: String = ennemi.prochaine_etape if "prochaine_etape" in ennemi else "à la prochaine étape du combat"
-		return "palier : sa vie s'arrête à %d sur %d, à refaire %s" % [vie.obtenir_pv(), vie.obtenir_pv_max(), quand]
-	return "à refaire dans un instant"
-
-
-# Pendant la scène du sorcier, la mort du boss couperait la mise en scène.
-static func _scene_du_boss(ennemi: Node) -> bool:
-	var evenement := ennemi.get_tree().get_first_node_in_group("evenement_manche")
-	return ennemi.is_in_group("boss") and evenement != null and evenement.scene_en_cours()
+## Lève tout ce qui protège [param ennemi], puis un seul coup, comme une arme.
+static func achever(ennemi: Node) -> void:
+	var a_nu := {"coup_subi": Callable(), "plancher": 0, "touchable": true, "facteur": 1.0, "par_coup": false}
+	for reglage: String in a_nu:
+		if reglage in ennemi:
+			ennemi.set(reglage, a_nu[reglage])
+	ennemi.subir_degats(ennemi.personnage.obtenir_pv())
+	# Il sortait de terre, se relevait, ou une roche a pris le coup : il meurt quand même.
+	if ennemi.est_vivant() and ennemi.has_method("_mourir"):
+		ennemi.personnage.definir_pv(0)
+		ennemi._mourir()

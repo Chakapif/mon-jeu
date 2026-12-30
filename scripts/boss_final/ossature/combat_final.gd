@@ -255,9 +255,7 @@ func _preparer() -> void:
 	sorcier.preparer(joueurs, maxi(roundi(ExamenDegats.vie_pour(self, float(_reglages["sorcier"]["morceau_s"]),
 		ReglagesBossFinal.SORCIER) / _part_par_phase()), 10), punitions)
 	sorcier.au_plancher.connect(_sur_plancher)
-	if "protection" in sorcier:
-		sorcier.protection = func() -> String:  # pour /kill
-			return "derrière sa barrière, à refaire quand elle tombe" if etape == Etape.BARRIERE else ""
+	sorcier.fin_gagnee = gagner
 	barriere = Barriere.new()
 	dalle.add_child(barriere)
 	for element: String in regles.poses:
@@ -540,6 +538,17 @@ func _exploser_pour_de_bon(pourquoi: String) -> void:
 
 func _part_de_vie() -> float:
 	return float(sorcier.personnage.obtenir_pv()) / sorcier.personnage.obtenir_pv_max()
+
+
+## Le combat finit ici, gagné, où qu'en soit l'étape (/kill). Depuis la plateforme d'un
+## esprit, le Sorcier n'est pas là : c'est l'esprit que l'on tue.
+func gagner() -> void:
+	if not en_cours() or etape == Etape.FIN or etape == Etape.PLATEFORME:
+		return
+	_fermer_le_passage()
+	barriere.effacer()
+	chrono = INF
+	_finir()
 
 
 # Tenu : les cinq esprits le font exploser, et le Néant avec lui (mort_du_sorcier.gd).

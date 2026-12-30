@@ -20,6 +20,7 @@ const REPONDENT_A_F := {
 	"porte_battante.gd": "porte de la tour, porte du donjon",
 	"canon.gd": "canon",
 	"figure_fantome.gd": "le fantôme du héros : essayé dans test_ton_fantome.gd",
+	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
 	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }

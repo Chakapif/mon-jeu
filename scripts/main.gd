@@ -31,6 +31,7 @@ const BeauxSorts := preload("res://scripts/beaux_sorts/beaux_sorts.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const Maquette := preload("res://scripts/maquette.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -144,6 +145,8 @@ func _ready() -> void:
 		var construction: Node = load("res://scripts/construction.gd").new()
 		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
 		add_child(construction)
+		if Catalogue.systeme_actif(Maquette.SYSTEME):
+			add_child(Maquette.new())  # après la construction, dont elle suit les règles
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):

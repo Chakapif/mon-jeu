@@ -773,6 +773,17 @@ func envoyer(texte: String) -> void:
 		noter("Message enregistré")
 
 
+## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
+func lancer(ligne: String, origine: String) -> String:
+	var envoyee := _contexte()
+	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne)
+	envoyee.merge({"texte": ligne, "resultat": resultat, "origine": origine}, true)
+	get_node("/root/Debug").noter("terminal", "%s, %s -> %s" % [ligne, origine, resultat.get_slice("\n", 0)])
+	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
+	_ecrire(envoyee)
+	return resultat
+
+
 func _executer(ligne: String) -> String:
 	if not AideCommandes.actif():
 		return Commandes.executer(ligne)

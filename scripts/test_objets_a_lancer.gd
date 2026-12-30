@@ -573,6 +573,35 @@ func _fumee() -> void:
 	await _secondes(5.5)
 	_verifier(perdu.etat == perdu.Etat.RETOUR, "le héros parti pendant ce temps : il rentre à son poste")
 
+	for en_l_air: bool in [false, true]:
+		await _un_bond_dans_la_fumee(en_l_air)
+
+
+# Le moment du premier bond est tiré au sort : ici, on le choisit.
+func _un_bond_dans_la_fumee(en_l_air: bool) -> void:
+	await _vider()
+	var e := _poser(Vector3(0.0, 0.0, 6.0), true)
+	e.distance_detection = 40.0
+	await _images(5)
+	var vif: Node = e.get_node("ConduiteVive")
+	vif._attente_bond = 0.0
+	var vol: float = vif.fiche["vol_s"]
+	for i in 180:
+		if vif.annonce > 0.0 and (not en_l_air or vif.annonce < vol * 0.6):
+			break
+		await physics_frame
+	var quand := "en plein bond" if en_l_air else "bond annoncé"
+	_verifier(vif.annonce > 0.0 and (vif.annonce < vol) == en_l_air, "%s quand la bombe éclate" % quand)
+	var pv: int = _donnees.personnage.obtenir_pv()
+	e.perdre_de_vue(Catalogue.obtenir_objet("bombe_fumigene")["lancer"]["duree_s"])
+	await _secondes(0.4)  # il retombe
+	var ici := e.global_position
+	await _secondes(2.0)
+	_verifier(_a_plat(e.global_position, ici) < 0.2 and _donnees.personnage.obtenir_pv() == pv and e.etat == e.Etat.REPOS,
+		"    il le lâche : ni pas ni coup (vie %d, %d avant)" % [_donnees.personnage.obtenir_pv(), pv])
+	await _secondes(2.8)
+	_verifier(e.etat != e.Etat.REPOS, "    et la fumée ne dure pas plus longtemps pour lui")
+
 
 func _aimant() -> void:
 	print("-- Aimant, puis boule de feu --")

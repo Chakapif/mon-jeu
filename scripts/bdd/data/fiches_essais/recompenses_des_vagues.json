@@ -4,6 +4,7 @@
 	"description": "Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de chances de laisser un second objet : rien de plus à la vague 1, moitié plus dès la vague 20. Les boss de vague ne donnent rien de plus.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/vague 5",
 	"comment": "Entrée, puis /vague 15 ; fouiller les corps.",
 	"trace": "d'expérience et de butin",
 	"reglages": [
