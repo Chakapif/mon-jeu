@@ -526,7 +526,8 @@
 					"id": "corps",
 					"fiche": "corps_au_sol",
 					"texte": "Tue, éloigne-toi, reviens fouiller le corps"
-				}
+				},
+				{"id": "geant", "fiche": "lieu_tombe_du_geant", "texte": "Marche jusqu'aux pieds du géant, puis retourne-toi", "commande": "/lieu geant"}
 			]
 		},
 		"grand_siege": {
