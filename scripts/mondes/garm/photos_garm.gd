@@ -59,7 +59,7 @@ func _lancer() -> void:
 	_heros.global_position = cour.to_global(Vector3(-8, 0.2, 14))
 	var pilote := Pilote.new(_heros, cour, garm)
 	var temps := 0.0
-	while temps < 9.0:
+	while temps < 4.0:
 		pilote.jouer(1.0 / 60.0)
 		await physics_frame
 		temps += 1.0 / 60.0
@@ -122,7 +122,7 @@ func _attendre_que(condition: Callable) -> void:
 func _images_par_seconde(pilote: RefCounted = null) -> float:
 	var debut := Time.get_ticks_msec()
 	var images := 0
-	while Time.get_ticks_msec() - debut < 3000:
+	while Time.get_ticks_msec() - debut < 3000 or images < 3:
 		if pilote != null:
 			pilote.jouer(1.0 / 60.0)
 		await process_frame
