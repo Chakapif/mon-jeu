@@ -36,18 +36,18 @@ def de_loin(P, U, F):
     """Tout est fait de blocs aux arêtes cassées, qu'on ne sait pas simplifier un par un : chacun devient une boîte de douze
     triangles, à la même place. Ce qui n'est pas un bloc (les anneaux) perd des triangles ; les clous disparaissent."""
     u, a = np.pad(U, ((0, 0), (0, 1)))[F], P[F]; k = np.sqrt(np.abs(np.cross(u[:, 1] - u[:, 0], u[:, 2] - u[:, 0])).sum() / np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1).sum())   # images par mètre
-    corps = trimesh.Trimesh(P, F, process=False); corps.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=4); T = []
+    corps = trimesh.Trimesh(P, F, process=False); corps.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=4); T, boites = [], []
     for piece in corps.split(only_watertight=False):
         if piece.extents.max() < PETIT: continue
-        boite = piece.bounding_box_oriented
+        boite = piece.bounding_box_oriented; boites.append((np.linalg.inv(boite.primitive.transform), boite.primitive.extents / 2 - .03))
         if len(piece.faces) <= 12: T.append(piece.triangles)
         elif len(piece.faces) > 100 and piece.is_watertight and abs(piece.volume) < .5 * boite.volume: T.append(piece.simplify_quadric_decimation(face_count=max(60, len(piece.faces) // 5)).triangles)
         else: T.append(boite.to_mesh().triangles)
     # Les pierres se touchent : une face collée à sa voisine ne se voit jamais.
-    bas, haut = np.array([t.min((0, 1)) for t in T]) + .02, np.array([t.max((0, 1)) for t in T]) - .02; vues_ = []
+    M, demi = np.array([m for m, _ in boites]), np.array([d for _, d in boites]); vues_ = []   # dans le repère de chaque bloc : ceux de l'arc sont penchés
     for i, t in enumerate(T):
         n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); devant = t.mean(1) + n * .15
-        cache = ((devant[:, None] > bas) & (devant[:, None] < haut)).all(2); cache[:, i] = False; vues_.append(t[~cache.any(1)])
+        cache = (np.abs(np.einsum('kab,tb->kta', M[:, :3, :3], devant) + M[:, None, :3, 3]) < demi[:, None]).all(2); cache[i] = False; vues_.append(t[~cache.any(0)])
     T = np.concatenate(vues_); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     axe = np.abs(n).argmax(1); uv = np.stack([np.where(axe[:, None] == 0, T[..., 2], T[..., 0]), np.where(axe[:, None] == 1, T[..., 2], -T[..., 1])], -1) * k   # comme les pans de la muraille
     return T.reshape(-1, 3), np.repeat(n, 3, 0), uv.reshape(-1, 2), np.arange(len(T) * 3).reshape(-1, 3)
