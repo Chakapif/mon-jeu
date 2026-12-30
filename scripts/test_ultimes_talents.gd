@@ -353,6 +353,9 @@ func _puissance() -> void:
 		await _armer(cas[0])
 		var vise := _poser(_face_a_lui(cas[2]))
 		await _images(5)
+		# Les attaques normales : l'automatique et son sort de base, appris ici sans point.
+		if not _donnees.personnage.sorts.connait(cas[4][0]):
+			_donnees.personnage.sorts.apprendre_sort(Sort.depuis_dictionnaire(Catalogue.obtenir_capacite(cas[4][0])))
 		var sorts: Array = cas[4].filter(func(id: String) -> bool: return _donnees.personnage.sorts.connait(id))
 		var normal: float = await _en_attaquant(vise, 12.0, sorts) / 12.0
 		_combat.get_node("CoupAutomatique").engagee = false

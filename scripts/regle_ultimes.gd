@@ -40,10 +40,11 @@ static func par_seconde(combat: Node) -> float:
 	var heros: Personnage = joueur.personnage
 	var arme: String = heros.equipement.obtenir("arme")
 	var somme := 0.0
+	# Les sorts de base de l'arme comptent même s'il ne les a pas encore pris dans l'arbre :
+	# sans eux, un mage sans boule de feu lancerait une pluie de météores sans dégâts.
 	for fiche: Dictionary in _sorts(arme):
-		if fiche["id"] in heros.sorts.obtenir_barre() or heros.sorts.connait(fiche["id"]) or fiche.has("remplace"):
-			var a_lui: Dictionary = heros.presser(joueur.talents.capacite(fiche))
-			somme += heros.degats_portes(int(a_lui["degats"]), combat.bonus_degats, heros.caracteristique_de(a_lui)) / _cycle(a_lui)
+		var a_lui: Dictionary = heros.presser(joueur.talents.capacite(fiche))
+		somme += heros.degats_portes(int(a_lui["degats"]), combat.bonus_degats, heros.caracteristique_de(a_lui)) / _cycle(a_lui)
 	var auto := _automatique(arme)
 	if not auto.is_empty():
 		var geste: String = auto[0]

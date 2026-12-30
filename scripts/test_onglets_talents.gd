@@ -138,6 +138,7 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 	await _images()
 	_verifier(_panneau._points.is_visible_in_tree(), "les points restants se lisent aussi dans Pour tous")
 	_panneau.montrer("elfe")
+	_talents.mettre("tir_puissant")  # une façon de tirer demande d'abord le tir puissant
 	await _images()
 	journal.lignes.clear()
 	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center())
