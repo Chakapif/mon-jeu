@@ -46,7 +46,8 @@ void fragment() {
 	float bord = max(smoothstep(demi - 0.1, demi, travers) * step(h, haut), smoothstep(seuil - 0.12, seuil, tache));
 	vec3 laine = texture(image_couleur, UV).rgb * teinte;
 	vec3 matiere = texture(image_matiere, UV).rgb;
-	float ombre = clamp(noircie * mix(1.25, 0.6, h) + bord * 0.5, 0.0, 0.95);
+	// Au col, la laine garde sa couleur : elle y rejoint la capuche, qui ne change pas.
+	float ombre = clamp(noircie * mix(1.25, 0.6, h) * smoothstep(1.0, 0.82, h) + bord * 0.5, 0.0, 0.95);
 	ALBEDO = mix(laine, coeur * (0.6 + dot(laine, vec3(0.33)) * 1.6), ombre);
 	NORMAL_MAP = texture(image_relief, UV).rgb;
 	AO = matiere.r;

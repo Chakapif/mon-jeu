@@ -14,6 +14,7 @@ const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(1920, 1017)
 const ZONE_M := 4.0
 const DESSINEES := 4
+const VERS_LE_CHATEAU := 290.0  # degrés, depuis le regard du départ : un chemin sans arbre
 
 var _dossier := "photos"
 var _scene: Node
@@ -118,6 +119,7 @@ func _les_robes() -> void:
 	for e in _ennemis:
 		e.free()
 	var ici := _joueur.global_position
+	var cap: float = _joueur.cap
 	var camera := Camera3D.new()
 	camera.fov = 40.0
 	_scene.add_child(camera)
@@ -137,7 +139,7 @@ func _les_robes() -> void:
 				signes._robe._habiller(Color(str(Tisseombre.reglages()["couleurs"]["coeur"])))
 			signes._robe.choisir(modeles[nom])
 		_joueur.global_position = ici
-		_joueur.cap = 0.0
+		_joueur.cap = cap
 		for angle: String in angles:
 			await _attendre(0.8)
 			var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
@@ -160,13 +162,15 @@ func _les_robes() -> void:
 
 # En pleine course, la cape dans le vent.
 func _en_courant(camera: Camera3D, degres: float, nom: String) -> void:
+	_joueur.cap += deg_to_rad(VERS_LE_CHATEAU)
 	Input.action_press("avancer")
-	await _attendre(0.7)
+	await _attendre(1.0)
 	var suivi: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(degres))
 	camera.look_at_from_position(_joueur.global_position + suivi * 3.8 + Vector3.UP * 1.6,
 		_joueur.global_position + Vector3.UP * 0.95)
 	await _prendre(nom)
 	Input.action_release("avancer")
+	_joueur.cap -= deg_to_rad(VERS_LE_CHATEAU)
 
 
 func _cacher_l_interface() -> void:

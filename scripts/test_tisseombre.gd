@@ -408,6 +408,13 @@ func _mourir() -> void:
 	_verifier(_banc.joueur.get_node("RetourAuSpawn").en_cours(), "de la mort ordinaire")
 	_verifier(_facons.en_cours == "" and _t.etat == Etat.HORS and not _p.sorts.est_pretee(), "le style est rendu, plus rien en cours")
 	await _revivre()
+	await _nouveau()
+	await _abandon()
+	_combat.tuer(true, "un ennemi")
+	await _images(3)
+	_verifier(not _p.est_vivant() and _combat.derniere_attaque == "un ennemi" and _facons.en_cours == ""
+		and _t.etat == Etat.HORS and not _p.sorts.est_pretee(), "tué par un ennemi pendant L'Abandon : pareil, et c'est l'ennemi qui l'a tué")
+	await _revivre()
 
 
 func _revivre() -> void:

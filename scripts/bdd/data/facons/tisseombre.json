@@ -60,7 +60,7 @@
 		"choisie": "lanieres",
 		"modeles": {
 			"lanieres": {"lanieres": 9, "longueur": [0.4, 0.8], "trous": 0.08, "noircie": 0.22, "repos": 0.85},
-			"rongee": {"lanieres": 6, "longueur": [0.05, 0.25], "trous": 0.62, "noircie": 0.45, "repos": 0.75},
+			"rongee": {"lanieres": 6, "longueur": [0.05, 0.25], "trous": 0.48, "noircie": 0.45, "repos": 0.75},
 			"linceul": {"lanieres": 40, "longueur": [0.75, 1.0], "trous": 0.3, "noircie": 0.95, "repos": 0.9}
 		}
 	},
