@@ -102,7 +102,7 @@
 		"palit_avant_s": 180,
 		"entrent_s": 6.5,
 		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "annonce_s": 5, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
-		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "mort_du_heros_part": 0.25, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
+		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "mort_du_heros_part": 0.28, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
 		"seigneur": {
 			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
 			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7}
@@ -131,8 +131,8 @@
 	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
 	"la_mort": {
 		"si_la_porte_cede": false,
-		"phrase": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un quart.\nSi elle cède, tu meurs pour de bon et ta partie est perdue.",
-		"phrase_sans_perte": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un quart.\nSi elle cède, la nuit recommence. Essai : ta partie ne risque rien."
+		"phrase": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd plus du quart.\nSi elle cède, tu meurs pour de bon et ta partie est perdue.",
+		"phrase_sans_perte": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd plus du quart.\nSi elle cède, la nuit recommence. Essai : ta partie ne risque rien."
 	},
 	"_la_mort": "Tomber retire suite.salle.mort_du_heros_part à la porte, et la nuit continue. si_la_porte_cede : sa perte est une vraie mort, avec ce qu'elle coûte ailleurs ; false : la nuit recommence. Règle stricte, la première mort arrête tout : « tout_perdu_a_la_mort » à true dans systemes.json, à côté.",
 	"second_souffle_s": 9,
