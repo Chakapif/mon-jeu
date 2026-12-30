@@ -10,7 +10,7 @@ const Liste := preload("res://scripts/liste_a_tester.gd")
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const COPIE := "user://essai_a_tester.json"
-const INTRODUCTION := "histoire_copie"  # la seule ligne sans bouton : elle dit ce que font les autres
+const INTRODUCTION := "histoire_a_venir"  # la seule ligne sans bouton : les quêtes pas encore jouables
 
 var _echecs := 0
 var _panneau: Node
