@@ -27,9 +27,11 @@ static var _replies: Array = []  # les groupes refermés
 static var _lu := false
 
 var _panneau: Node
-var _recherche: LineEdit
+var tete: HBoxContainer  # la recherche et les favoris : onglets_f1.gd la pose au-dessus de tous les onglets
+var recherche: LineEdit
+var entree_lance := true  # Entrée lance le premier bouton trouvé
 var _choisir: Button
-var _arret: Button
+var arret: Button
 var _groupes: VBoxContainer
 var _montres: Array = []    # les commandes déjà posées
 var _sections: Array = []   # {"groupe": FoldableContainer, "lignes": [{"noeud", "texte"}]}
@@ -117,20 +119,20 @@ static func en_cours(arbre: SceneTree) -> Array:
 func _init(panneau: Node) -> void:
 	_panneau = panneau
 	name = "Lancer"
-	var haut := HBoxContainer.new()
-	add_child(haut)
-	_recherche = LineEdit.new()
-	_recherche.name = "Recherche"
-	_recherche.placeholder_text = "Chercher : vague, lac, potion…"
-	_recherche.clear_button_enabled = true
-	_recherche.context_menu_enabled = false
-	_recherche.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_recherche.text_changed.connect(_filtrer.unbind(1))
-	_recherche.text_submitted.connect(_lancer_le_premier.unbind(1))
+	tete = HBoxContainer.new()
+	add_child(tete)
+	recherche = LineEdit.new()
+	recherche.name = "Recherche"
+	recherche.placeholder_text = "Chercher : vague, lac, potion…"
+	recherche.clear_button_enabled = true
+	recherche.context_menu_enabled = false
+	recherche.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recherche.text_changed.connect(filtrer.unbind(1))
+	recherche.text_submitted.connect(_lancer_le_premier.unbind(1))
 	# On écrit : le héros ne doit ni marcher ni lancer de sort.
-	_recherche.focus_entered.connect(_pauser.bind(true))
-	_recherche.focus_exited.connect(_pauser.bind(false))
-	haut.add_child(_recherche)
+	recherche.focus_entered.connect(_pauser.bind(true))
+	recherche.focus_exited.connect(_pauser.bind(false))
+	tete.add_child(recherche)
 	_choisir = Button.new()
 	_choisir.name = "ChoisirFavoris"
 	_choisir.text = "Choisir mes favoris"
@@ -139,13 +141,13 @@ func _init(panneau: Node) -> void:
 	_choisir.focus_mode = Control.FOCUS_NONE
 	ChoixAllume.dorer(_choisir)
 	_choisir.toggled.connect(func(_oui: bool) -> void: _marquer_les_favoris())
-	haut.add_child(_choisir)
-	_arret = Button.new()
-	_arret.name = "Arreter"
-	_arret.focus_mode = Control.FOCUS_NONE
-	_arret.visible = false
-	_arret.pressed.connect(arreter)
-	add_child(_arret)
+	tete.add_child(_choisir)
+	arret = Button.new()
+	arret.name = "Arreter"
+	arret.focus_mode = Control.FOCUS_NONE
+	arret.visible = false
+	arret.pressed.connect(arreter)
+	add_child(arret)
 	var defilement := ScrollContainer.new()
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -158,7 +160,7 @@ func _init(panneau: Node) -> void:
 ## Le panneau s'ouvre ou se ferme.
 func montrer(ouvert: bool) -> void:
 	if not ouvert:
-		_recherche.release_focus()
+		recherche.release_focus()
 		_pauser(false)
 		return
 	_lire_les_choix()
@@ -172,8 +174,8 @@ func montrer(ouvert: bool) -> void:
 
 func relire() -> void:
 	var essais := en_cours(get_tree())
-	_arret.visible = not essais.is_empty()
-	_arret.text = "Arrêter : %s" % ", ".join(essais.map(func(e: Dictionary) -> String: return e["nom"]))
+	arret.visible = not essais.is_empty()
+	arret.text = "Arrêter : %s" % ", ".join(essais.map(func(e: Dictionary) -> String: return e["nom"]))
 	for etat in _etats:
 		etat.call()
 
@@ -233,17 +235,23 @@ func _construire() -> void:
 			section = _section(commande["famille"])
 		_poser(section, commande)
 	_marquer_les_favoris()
-	_filtrer()
+	filtrer()
 
 
-func _section(nom: String) -> Dictionary:
+## Un titre qui se plie et se déplie, sans le fond gris de Godot.
+static func groupe_pliable(nom: String, couleur: Color) -> FoldableContainer:
 	var groupe := FoldableContainer.new()
 	groupe.title = nom
 	groupe.focus_mode = Control.FOCUS_NONE
 	for style: String in ["title_panel", "title_hover_panel", "title_collapsed_panel", "title_collapsed_hover_panel", "panel", "focus"]:
 		groupe.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	for couleur: String in ["font_color", "collapsed_font_color", "hover_font_color"]:
-		groupe.add_theme_color_override(couleur, get_theme_color("font_color", "Rubrique"))
+	for voulue: String in ["font_color", "collapsed_font_color", "hover_font_color"]:
+		groupe.add_theme_color_override(voulue, couleur)
+	return groupe
+
+
+func _section(nom: String) -> Dictionary:
+	var groupe := groupe_pliable(nom, get_theme_color("font_color", "Rubrique"))
 	groupe.folded = nom in _replies
 	groupe.folding_changed.connect(_sur_repli.bind(nom))
 	_groupes.add_child(groupe)
@@ -358,17 +366,17 @@ func _envoyer(ligne: String) -> void:
 
 # --- Chercher -------------------------------------------------------------------
 
-func _filtrer() -> void:
-	var cherches := Mots.simple(_recherche.text).split(" ", false)
+func filtrer() -> void:
+	var cherches := Mots.simple(recherche.text).split(" ", false)
 	for section: Dictionary in _sections:
 		var reste := false
 		for ligne: Dictionary in section["lignes"]:
 			var boutons: Array = ligne["rangee"].get_children()
 			# « éléphant » : ce bouton-là seulement. Aucun ne porte le mot : la phrase compte.
-			var trouves := boutons.filter(func(b: Button) -> bool: return _correspond(_texte_de(b), cherches))
+			var trouves := boutons.filter(func(b: Button) -> bool: return correspond(_texte_de(b), cherches))
 			if trouves.is_empty():
 				trouves = boutons.filter(func(b: Button) -> bool:
-					return _correspond("%s %s" % [ligne["texte"], _texte_de(b)], cherches))
+					return correspond("%s %s" % [ligne["texte"], _texte_de(b)], cherches))
 			for bouton: Button in boutons:
 				bouton.visible = bouton in trouves
 			var un := not trouves.is_empty()
@@ -386,7 +394,7 @@ static func _texte_de(bouton: Button) -> String:
 
 
 # Chaque mot cherché est dans le texte, à une petite faute près.
-static func _correspond(texte: String, cherches: PackedStringArray) -> bool:
+static func correspond(texte: String, cherches: PackedStringArray) -> bool:
 	var mots := texte.split(" ", false)
 	for cherche in cherches:
 		if not cherche in texte and not Array(mots).any(func(mot: String) -> bool:
@@ -395,8 +403,13 @@ static func _correspond(texte: String, cherches: PackedStringArray) -> bool:
 	return true
 
 
+## Vrai si la recherche laisse au moins un bouton.
+func trouve_quelque_chose() -> bool:
+	return _sections.any(func(s: Dictionary) -> bool: return s["groupe"].visible)
+
+
 func _lancer_le_premier() -> void:
-	if _recherche.text.strip_edges() == "":
+	if recherche.text.strip_edges() == "" or not entree_lance:
 		return
 	for section: Dictionary in _sections:
 		for ligne: Dictionary in section["lignes"]:
@@ -443,7 +456,7 @@ func _changer_le_favori(ligne: String) -> void:
 		_favoris.erase(ligne)
 	else:
 		_favoris.append(ligne)
-	_garder("favoris", _favoris)
+	garder("favoris", _favoris)
 	get_node("/root/Debug").noter("interface", "F1, favoris : %s" % ", ".join(_favoris))
 	_construire.call_deferred()  # pas pendant le clic d'un bouton qu'on retire
 
@@ -462,10 +475,18 @@ func _marquer_les_favoris() -> void:
 func _sur_repli(replie: bool, nom: String) -> void:
 	if _je_plie:
 		return
+	retenir_le_pli(replie, nom)
+
+
+static func retenir_le_pli(replie: bool, nom: String) -> void:
 	_replies.erase(nom)
 	if replie:
 		_replies.append(nom)
-	_garder("replies", _replies)
+	garder("replies", _replies)
+
+
+static func est_replie(nom: String) -> bool:
+	return nom in _replies
 
 
 static func _lire_les_choix() -> void:
@@ -480,12 +501,16 @@ static func _lire_les_choix() -> void:
 
 ## L'onglet où F1 se rouvre, "" au début.
 static func onglet_garde() -> String:
+	return str(lire_garde("onglet", ""))
+
+
+static func lire_garde(cle: String, sinon: Variant) -> Variant:
 	var fichier := ConfigFile.new()
-	return str(fichier.get_value(SECTION, "onglet", "")) if fichier.load(ThemeInterface.chemin_reglages) == OK else ""
+	return fichier.get_value(SECTION, cle, sinon) if fichier.load(ThemeInterface.chemin_reglages) == OK else sinon
 
 
 # Relu avant d'écrire : les volumes, l'image et le style sont dans le même fichier.
-static func _garder(cle: String, valeur: Variant) -> void:
+static func garder(cle: String, valeur: Variant) -> void:
 	var fichier := ConfigFile.new()
 	var erreur := fichier.load(ThemeInterface.chemin_reglages)
 	if erreur != OK and erreur != ERR_FILE_NOT_FOUND:
@@ -493,20 +518,3 @@ static func _garder(cle: String, valeur: Variant) -> void:
 		return
 	fichier.set_value(SECTION, cle, valeur)
 	fichier.save(ThemeInterface.chemin_reglages)
-
-
-## F1 en onglets : « Lancer », puis [param reglages], tout ce que F1 montrait déjà.
-static func encadrer(panneau: Node, cadre: Control, reglages: Control) -> VBoxContainer:
-	var onglets := TabContainer.new()
-	onglets.name = "Onglets"
-	onglets.get_tab_bar().focus_mode = Control.FOCUS_NONE
-	cadre.add_child(onglets)
-	var lancer: VBoxContainer = load("res://scripts/onglet_lancer.gd").new(panneau)
-	lancer.custom_minimum_size = reglages.custom_minimum_size  # un onglet caché ne tient pas la place
-	onglets.add_child(lancer)
-	reglages.name = "Reglages"
-	onglets.add_child(reglages)
-	onglets.set_tab_title(1, "Réglages")
-	onglets.current_tab = 1 if onglet_garde() == "Reglages" else 0
-	onglets.tab_changed.connect(func(rang: int) -> void: _garder("onglet", String(onglets.get_tab_control(rang).name)))
-	return lancer
