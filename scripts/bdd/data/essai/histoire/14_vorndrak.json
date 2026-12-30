@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : Vorndrak",
+	"_etat": "branché : Vorndrak (même combat que Cethiel, il reste seul en vol), puis Mélusine relit la pierre et s'en va. À venir : la nuit où il la pleure, Mélusine qui marche vers le portail noir, son livre laissé. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
@@ -8,28 +8,26 @@
 		{
 			"id": "vorndrak",
 			"type": "battre",
-			"cible": [
-				"dragon_volant",
-				"vorndrak"
-			],
-			"journal": "Il vient la chercher."
+			"cible": ["dragon_volant", "vorndrak"],
+			"trace": "\\[combat\\] mort du dragon volant",
+			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
+			"journal": "Il tourne au-dessus d'elle. Il crie.",
+			"phrases_fin": [
+				{"qui": "", "texte": "Il tombe près d'elle. Le ciel ne se ferme pas. Il s'ouvre.", "voix": ""}
+			]
 		},
 		{
 			"id": "ciel",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Le ciel ne se ferme pas. Il s'ouvre.",
+			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre.",
 			"phrases": [
-				{
-					"qui": "melusine",
-					"texte": "Je l'ai lue dans le mauvais sens.",
-					"voix": ""
-				},
-				{
-					"qui": "melusine",
-					"texte": "Je vais le retenir. Venez vite.",
-					"voix": ""
-				}
+				{"qui": "melusine", "texte": "Je l'ai lue dans le mauvais sens.", "voix": ""},
+				{"qui": "melusine", "texte": "Que meurent les deux gardiens, et le ciel s'ouvrira.", "voix": ""},
+				{"qui": "melusine", "texte": "Je vais le retenir. Venez vite.", "voix": ""}
+			],
+			"phrases_fin": [
+				{"qui": "", "texte": "Elle pose son livre et marche seule vers le portail noir.", "voix": ""}
 			],
 			"memoire": {
 				"perdu:melusine": true
@@ -41,8 +39,22 @@
 		"mort:melusine": true
 	},
 	"donne": {},
-	"passe": "Vorndrak est tombé. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",
+	"passe": "Vorndrak est venu la chercher, et il est tombé près d'elle. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",
 	"a_tester": {
-		"commande": "/lieu lac"
+		"commande": "/lieu vorndrak"
+	},
+	"repliques": {
+		"maelle": [
+			{"si": {}, "texte": "Il ne viendra pas pour toi. Il viendra pour elle.", "voix": ""}
+		],
+		"isaure": [
+			{"si": {}, "texte": "Trois coups de cloche, cette nuit. Le navire est revenu.", "voix": ""}
+		],
+		"thibault": [
+			{"si": {}, "texte": "La gorge brûle sans feux. Le draugr est debout.", "voix": ""}
+		],
+		"aldric": [
+			{"si": {}, "texte": "Écoute. Il l'appelle.", "voix": ""}
+		]
 	}
 }

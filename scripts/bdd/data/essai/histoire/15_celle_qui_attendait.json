@@ -1,5 +1,5 @@
 {
-	"_etat": "passage : à faire",
+	"_etat": "branché : on revient à Maëlle, au bord de la route. Presque rien d'autre que ses deux phrases. Les grands combats de l'acte se font avant, si l'on veut : rien ne les impose. CHOIX PROVISOIRES.",
 	"titre": "Celle qui attendait",
 	"acte": 3,
 	"lieu": "le bord de la route",
@@ -11,16 +11,11 @@
 			"qui": "maelle",
 			"journal": "Reviens au bord de la route.",
 			"phrases": [
-				{
-					"qui": "maelle",
-					"texte": "J'avais dix-neuf ans. J'ai entendu mon père pleurer. Puis j'ai entendu autre chose lui répondre.",
-					"voix": ""
-				},
-				{
-					"qui": "maelle",
-					"texte": "Je ne suis pas revenue seule.",
-					"voix": ""
-				}
+				{"qui": "maelle", "texte": "J'avais dix-neuf ans. J'ai entendu mon père pleurer. Puis j'ai entendu autre chose lui répondre.", "voix": ""},
+				{"qui": "maelle", "texte": "Je ne suis pas revenue seule.", "voix": ""}
+			],
+			"phrases_fin": [
+				{"qui": "", "texte": "Il pleut. Elle n'est pas mouillée.", "voix": ""}
 			]
 		}
 	],
@@ -28,8 +23,19 @@
 		"vu:maelle_morte": true
 	},
 	"donne": {},
-	"passe": "Maëlle n'avait pas bougé. Elle n'est pas revenue seule.",
+	"passe": "Maëlle n'avait pas bougé. Elle avait dix-neuf ans. Elle n'est pas revenue seule.",
 	"a_tester": {
 		"commande": "/lieu maelle"
+	},
+	"repliques": {
+		"isaure": [
+			{"si": {}, "texte": "Elle t'attend. Elle a toujours attendu.", "voix": ""}
+		],
+		"thibault": [
+			{"si": {}, "texte": "Les portes de la cour respirent, la nuit. Je ne dors plus.", "voix": ""}
+		],
+		"aldric": [
+			{"si": {}, "texte": "Les bêtes ne s'approchent pas d'elle. Jamais.", "voix": ""}
+		]
 	}
 }

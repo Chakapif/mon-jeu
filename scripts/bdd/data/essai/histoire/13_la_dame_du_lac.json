@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : Cethiel",
+	"_etat": "branché : Mélusine lit la pierre, Aldric, puis au lac les dragons sont appelés (scripts/histoire/acte3/appel_du_lac.gd), et Cethiel. Le combat ne change pas. À venir : Aldric planté sur le chemin, l'eau noire. CHOIX PROVISOIRES.",
 	"titre": "La dame du lac",
 	"acte": 3,
 	"lieu": "le lac de Cethiel",
@@ -9,14 +9,12 @@
 			"id": "pierre",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Mélusine a déchiffré la pierre.",
+			"journal": "Mélusine a passé la nuit sur la pierre du lac.",
 			"phrases": [
-				{
-					"qui": "melusine",
-					"texte": "Que meurent les deux gardiens, et le ciel se fermera.",
-					"voix": ""
-				}
-			]
+				{"qui": "melusine", "texte": "J'ai lu la pierre toute la nuit. Elle dit deux gardiens.", "voix": ""},
+				{"qui": "melusine", "texte": "Que meurent les deux gardiens, et le ciel se fermera.", "voix": ""}
+			],
+			"memoire": {"vu:pierre": true}
 		},
 		{
 			"id": "aldric",
@@ -24,18 +22,29 @@
 			"qui": "aldric",
 			"journal": "Aldric se met en travers du chemin.",
 			"phrases": [
-				{
-					"qui": "aldric",
-					"texte": "Cethiel n'a jamais attaqué personne.",
-					"voix": ""
-				}
+				{"qui": "aldric", "texte": "Cethiel n'a jamais attaqué personne.", "voix": ""},
+				{"qui": "aldric", "texte": "Elle regarde le ciel. Elle attend l'autre.", "voix": ""},
+				{"qui": "aldric", "texte": "Tu passeras quand même. Ils passent tous.", "voix": ""}
 			]
+		},
+		{
+			"id": "lac",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/appel_du_lac.gd",
+			"trace": "\\[carte\\] ouverte : essai",
+			"exemple": "[carte] ouverte : essai",
+			"journal": "Va au lac."
 		},
 		{
 			"id": "cethiel",
 			"type": "battre",
 			"cible": "dragon_boss",
-			"journal": "Va au lac."
+			"trace": "\\[combat\\] Évènement : mort : boss",
+			"exemple": "[combat] Évènement : mort : boss",
+			"journal": "Elle se défend.",
+			"phrases_fin": [
+				{"qui": "", "texte": "Elle meurt la tête tournée vers le ciel. L'eau du lac devient noire.", "voix": ""}
+			]
 		}
 	],
 	"memoire": {
@@ -43,8 +52,22 @@
 		"fait:lac_noir": true
 	},
 	"donne": {},
-	"passe": "Cethiel est morte la tête tournée vers le ciel. L'eau du lac est devenue noire.",
+	"passe": "Mélusine avait lu la pierre. Aldric s'était mis en travers. Cethiel est morte la tête tournée vers le ciel. L'eau du lac est devenue noire.",
 	"a_tester": {
-		"commande": "/lieu lac"
+		"commande": "/lieu melusine"
+	},
+	"repliques": {
+		"maelle": [
+			{"si": {}, "texte": "Mélusine lit trop vite. Les pierres, elles, ne sont pas pressées.", "voix": ""}
+		],
+		"isaure": [
+			{"si": {}, "texte": "Les tombes des géants se sont ouvertes cette nuit. Rien n'en est sorti. Pas encore.", "voix": ""}
+		],
+		"thibault": [
+			{"si": {}, "texte": "L'église brûle encore. Quelqu'un y chante.", "voix": ""}
+		],
+		"melusine": [
+			{"si": {"vu:pierre": true}, "texte": "Deux gardiens. Je l'ai relue trois fois.", "voix": ""}
+		]
 	}
 }
