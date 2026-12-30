@@ -439,11 +439,13 @@ func mene_cethiel() -> bool:
 
 
 # Où il se tient, retiré : là où rien, ni île, ni pont, ni tour, ne le cache au joueur. Un peu
-# de marge autour de lui ; à égalité, le plus près de là où il est déjà.
-func _ciel_degage() -> Vector3:
+# de marge autour de lui ; à égalité, le plus près de là où il est déjà. [param en_partant] : à
+# l'opposé, il passe au-dessus du joueur pour y aller.
+func _ciel_degage(en_partant := false) -> Vector3:
 	var fiche: Dictionary = reglages["retrait"]
 	var dragon: Node3D = attaques._dragon
 	var depuis: Vector3 = dragon.place_sur_le_cercle() + Vector3.UP * float(dragon.hauteur)
+	var la: Vector3 = (dragon.corps().global_position - joueur.global_position) * Vector3(1, 0, 1)
 	var choisi := Vector3.ZERO
 	var meilleur := -INF
 	for i in 24:
@@ -452,7 +454,7 @@ func _ciel_degage() -> Vector3:
 		var vus := 0
 		for autour: Vector3 in [Vector3.ZERO, Vector3.UP * 6.0, sens.cross(Vector3.UP) * 12.0, sens.cross(Vector3.UP) * -12.0]:
 			vus += int(_se_voit(joueur.global_position + depuis + ecart + autour))
-		var note := vus - ecart.distance_to(_au_large) / 1000.0
+		var note: float = vus - (sens.dot(la.normalized()) if en_partant else ecart.distance_to(_au_large) / 1000.0)
 		if note > meilleur:
 			meilleur = note
 			choisi = ecart
@@ -477,9 +479,9 @@ func _se_retirer(delta: float) -> void:
 				attaques._entrer(attaques.Phase.REMONTEE)
 			_retire = true
 			_retire_s = 0.0
-			_au_large = _ciel_degage()
+			_au_large = _ciel_degage(true)
 			attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
-			noter("Vorndrak se retire, blessé : Cethiel est seule")
+			noter("Vorndrak se retire, blessé, en passant au-dessus du héros : Cethiel est seule")
 			if est_la("cethiel"):
 				cethiel.s_enerver()
 				_regler_les_runes()

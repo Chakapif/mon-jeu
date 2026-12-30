@@ -168,9 +168,22 @@ func eventail(joueur: Node3D) -> Array[Vector3]:
 		else:
 			# Écartées sur les côtés : entre elles, on voit la tête et les pattes du dragon.
 			var large := rang * 0.7 + signf(rang) * 1.7
-			postes.append(but + cote * large + Vector3.UP * (3.0 if rang == 0.0 else 2.3 - absf(rang) * 0.5))
+			postes.append(_hors_du_corps(but + cote * large + Vector3.UP * (3.0 if rang == 0.0 else 2.3 - absf(rang) * 0.5), camera))
 	_de_pres = not devant
 	return postes
+
+
+# Collé à son dragon, une place peut tomber dans son corps : elle glisse vers la caméra jusqu'à en
+# sortir. À l'écran, elle ne bouge pas ; elle n'est plus cachée.
+func _hors_du_corps(poste: Vector3, camera: Camera3D) -> Vector3:
+	if camera == null:
+		return poste
+	var depart := poste
+	for pas in 24:
+		if runes._porteur.distance_bord(poste) > 0.6 or poste.distance_to(camera.global_position) < 2.5:
+			break
+		poste = depart.move_toward(camera.global_position, (pas + 1) * 0.25)
+	return poste
 
 
 ## Il a répondu trop tôt : un mot, la première fois seulement.
@@ -268,7 +281,7 @@ func _dorer(force: float, plein: bool) -> void:
 		runes._runes[i].scale = Vector3.ONE * float(runes._reglages["taille_m"]) * grandeur
 		var halo: MeshInstance3D = runes._halos[i]
 		halo.visible = true
-		halo.material_override.albedo_color = Color(_or, lerpf(0.05, 0.22, force) if not plein else 0.35)
+		halo.material_override.albedo_color = Color(_or, lerpf(0.04, 0.12, force) if not plein else 0.18)
 		runes._braises[i].emitting = true
 		runes._braises[i].mesh.material.albedo_color = Color(_vif, 0.95)
 		milieu += runes._runes[i].global_position / runes._runes.size()
