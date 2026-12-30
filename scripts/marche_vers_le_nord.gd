@@ -9,6 +9,8 @@ extends RefCounted
 const SYSTEME := "marche_vers_le_nord"
 const CHEMIN := "res://scripts/bdd/data/marche_vers_le_nord.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
+const ChosePosee := preload("res://scripts/chose_posee.gd")
+const Tertre := preload("res://scripts/lieux/tertre.gd")
 
 
 static func actif() -> bool:
@@ -26,6 +28,85 @@ static func deplacer(carte: Node3D) -> void:
 		var noeud := carte.get_node_or_null(chemin) as Node3D
 		if noeud != null:
 			noeud.position = Vector3(places[chemin][0], places[chemin][1], places[chemin][2])
+	_poser_les_reperes(carte)
+
+
+# Ce qu'on voit de loin le long des routes. Une scène a déjà sa collision ; un modèle seul
+# prend celle de son dessin, et les ennemis le contournent (chose_posee.gd).
+static func _poser_les_reperes(carte: Node3D) -> void:
+	var tous := Node3D.new()
+	tous.name = "Reperes"
+	carte.add_child(tous)
+	for fiche: Dictionary in reglages()["reperes"]:
+		var repere: Node3D
+		if fiche.has("tertre"):
+			repere = Tertre.new(fiche["tertre"])
+		elif fiche["modele"].ends_with(".tscn"):
+			repere = load(fiche["modele"]).instantiate()
+		else:
+			repere = ChosePosee.new(fiche)
+		repere.position = Vector3(fiche["place"][0], fiche["place"][1], fiche["place"][2])
+		repere.rotation_degrees.y = fiche["angle"]
+		repere.scale = Vector3.ONE * float(fiche["taille"])
+		tous.add_child(repere)
+		if fiche.has("loin"):
+			_alleger_au_loin(repere, load(fiche["loin"]), float(fiche["loin_m"]))
+	_poser_les_pierres(tous)
+
+
+## Les petites pierres n'ont pas d'image à elles : nature.gd leur prête la matière de ses
+## rochers, plus sombre. À appeler quand la carte est prête (main.gd, _ready). Les repères
+## s'habillent seuls (chose_posee.gd).
+static func habiller(carte: Node3D) -> void:
+	var nature := carte.get_node_or_null("Essais/Nature")
+	if nature == null or not carte.has_node("Reperes"):
+		return
+	var roche: Material = nature.maillage("bloc_a").surface_get_material(0)
+	if not roche is ShaderMaterial:
+		return
+	var sombre := roche.duplicate() as ShaderMaterial
+	sombre.set_shader_parameter("teinte", (sombre.get_shader_parameter("teinte") as Vector3) * 0.62)
+	for pierres in carte.get_node("Reperes").get_children():
+		if pierres is MultiMeshInstance3D:
+			pierres.material_override = sombre
+
+
+# Au-delà de [param loin_m], le modèle léger prend la place du vrai.
+static func _alleger_au_loin(repere: Node3D, leger: PackedScene, loin_m: float) -> void:
+	for vue: GeometryInstance3D in repere.find_children("*", "GeometryInstance3D", true, false):
+		vue.visibility_range_end = loin_m
+	var second := leger.instantiate()
+	repere.add_child(second)
+	for vue: Node in [second] + second.find_children("*", "GeometryInstance3D", true, false):
+		if vue is GeometryInstance3D:
+			vue.visibility_range_begin = loin_m
+
+
+# Un paquet par modèle et par morceau de route : ce qui est loin ne se dessine pas.
+static func _poser_les_pierres(parent: Node3D) -> void:
+	var r := reglages()
+	var paquets := {}
+	for p: Array in r["pierres"]:
+		paquets.get_or_add(Vector3i(int(p[5]), floori(p[0] / 60.0), floori(p[2] / 60.0)), []).append(p)
+	for cle: Vector3i in paquets:
+		var scene: Node = load(r["modeles_pierres"][cle.x]).instantiate()
+		var vue: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
+			func(n: Node) -> bool: return n is MeshInstance3D)[0]
+		var milieu := Vector3((cle.y + 0.5) * 60.0, 0.0, (cle.z + 0.5) * 60.0)
+		var paquet := MultiMeshInstance3D.new()
+		paquet.multimesh = MultiMesh.new()
+		paquet.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		paquet.multimesh.mesh = vue.mesh
+		paquet.multimesh.instance_count = paquets[cle].size()
+		paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		paquet.visibility_range_end = float(r["pierres_vues_m"]) + 42.0  # le demi-paquet, en plus
+		paquet.position = milieu
+		for i in paquets[cle].size():
+			var p: Array = paquets[cle][i]
+			paquet.multimesh.set_instance_transform(i, Transform3D(
+				Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3.ONE * float(p[4])), Vector3(p[0], p[1], p[2]) - milieu))
+		parent.add_child(paquet)
+		scene.free()
 
 
 ## Les ennemis qui gardaient un endroit devenu une route ou un lieu : {nom du poste: [x, y, z]}.
