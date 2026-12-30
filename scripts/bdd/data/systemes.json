@@ -193,6 +193,7 @@
 	"planeur": false,
 	"vol_combat_vif": false,
 	"chute_au_sol": false,
+	"gare": false,
 	"corps_au_sol": false,
 	"signes_realistes": false,
 	"tisseombre": false,
@@ -202,5 +203,6 @@
 	"petites_barres": false,
 	"barres_en_haut": false,
 	"cethiel_resculpte": false,
-	"epave": false
+	"epave": false,
+	"sons_provisoires": false
 }

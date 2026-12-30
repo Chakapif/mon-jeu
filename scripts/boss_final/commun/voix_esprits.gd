@@ -31,6 +31,8 @@ var _baisses := []     # [bus, effet]
 
 func _ready() -> void:
 	_lecteur = AudioStreamPlayer.new()
+	if AudioServer.get_bus_index("Voix") >= 0:
+		_lecteur.bus = &"Voix"
 	_lecteur.volume_db = float(_reglage("volume_db"))
 	_lecteur.finished.connect(_rendre_le_son)
 	add_child(_lecteur)
