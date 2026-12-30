@@ -65,8 +65,8 @@
 			"etapes": [
 				{"id": "torche", "texte": "Prends une torche au brasero.", "lieu": "/lieu feux", "fait": {"trace": "\\[porter\\] .* : pris"},
 					"touches": [{"nom": "Clic droit", "sert": "prendre une torche"}]},
-				{"id": "premier", "texte": "Allume le premier bûcher, juste à côté.", "aide": "Reste contre le bois, la torche à la main.", "fait": {"trace": "\\[lieu\\] feux : feu 1 allumé"},
-					"touches": []},
+				{"id": "premier", "texte": "Allume le premier bûcher, juste à côté.", "aide": "Reste contre le bois, la torche à la main. Si tu l'as perdue, le brasero en donne une autre.", "fait": {"trace": "\\[lieu\\] feux : feu 1 allumé"},
+					"touches": [{"nom": "Clic droit", "sert": "prendre une torche"}]},
 				{"id": "colline", "texte": "Porte le feu au bûcher de la colline, puis regarde au loin.", "aide": "Il est au nord-est, tenu par deux gardes. Leur souffle éteint ta torche : un feu qui brûle la ranime. Une fois ce bûcher pris, les suivants répondent.", "fait": {"trace": "\\[lieu\\] feux : feu 4 allumé"},
 					"touches": [{"sort": "dash", "sert": "sortir de la charge"}, {"nom": "Clic droit", "sert": "reprendre la torche"}]}
 			]

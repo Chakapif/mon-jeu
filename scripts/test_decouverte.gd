@@ -203,6 +203,8 @@ func _les_photos() -> void:
 		await process_frame
 		if not _d().fini:
 			break
+	if _seul == "feux":
+		tailles.clear()
 	var combat: int = _d().chapitres.find_custom(func(c: Dictionary) -> bool: return c["id"] == "combat")
 	for taille: Vector2i in tailles:
 		root.size = taille
@@ -236,19 +238,26 @@ func _les_photos() -> void:
 		await _images(3)
 		await _photo("fichier")
 		_d().fenetres.fermer()
-	root.size = tailles[0]
-	_d().aller_au_chapitre(_d().chapitres.find_custom(func(c: Dictionary) -> bool: return c["id"] == "feux"), 1)
-	_d().y_aller()
-	for i in 180:
-		if _d()._e()["id"] == "premier":
-			_faire("premier")
-		await physics_frame
-	for touche: String in ["avancer", "reculer", "pas_gauche", "pas_droite"]:
-		Input.action_release(touche)
-	await _photo("feux")
+	await _photo_des_feux()
 	print("photos prises, %d échec(s)" % _echecs)
 	_nettoyer()
 	quit(1 if _echecs > 0 else 0)
+
+
+# La torche en main, le premier bûcher pris : le pilote joue les deux premières étapes.
+func _photo_des_feux() -> void:
+	root.size = Vector2i(1920, 1080)
+	_d().aller_au_chapitre(_d().chapitres.find_custom(func(c: Dictionary) -> bool: return c["id"] == "feux"))
+	_d().y_aller()
+	for i in 1800:
+		if _etape() == "colline":
+			break
+		_faire(_etape())
+		await physics_frame
+	_verifier(_etape() == "colline", "le premier bûcher brûle")
+	_pilote.lacher_tout()
+	await _images(60)
+	await _photo("feux")
 
 
 func _lancer() -> void:
