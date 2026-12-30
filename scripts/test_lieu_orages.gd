@@ -107,11 +107,11 @@ func _equiper() -> void:
 
 func _neuf(graine := 1, etape := "") -> void:
 	Pilote.tout_relacher()
+	if is_instance_valid(_lieu):
+		_lieu.free()
 	var porteur := _heros.get_node_or_null(Porteur.NOM)
 	if porteur != null:
 		porteur.free()
-	if is_instance_valid(_lieu):
-		_lieu.free()
 	root.get_node("Sauvegarde").lieux.clear()
 	if etape != "":
 		root.get_node("Sauvegarde").lieux["orages"] = {"etape": etape, "memoire": {}}
@@ -245,6 +245,11 @@ func _touche() -> void:
 	_verifier(_lieu._en_main() == lance, "F prend la première lance (avant : %s ; ensuite : %s)" % [avant, passe])
 	await _appuyer_sur_f()
 	_verifier(_lieu._en_main() == null and _lieu._plantee == _lieu.lances[0], "F la plante : la foudre la veut")
+	await _appuyer_sur_f()
+	_lieu.free()
+	await _attendre(0.1)
+	_verifier(Porteur.de(_heros).porte() == null and get_nodes_in_group("objets_portes").is_empty() and _combat.mains_libres(),
+		"le cercle éteint, la lance en main part avec lui")
 
 
 func _appuyer_sur_f() -> void:
