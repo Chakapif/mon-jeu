@@ -481,7 +481,7 @@ func _jouer_l_histoire() -> void:
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
-				var pas_su := _ce_que_le_pilote_ne_sait_pas(etape)
+				var pas_su := _ce_que_le_pilote_ne_sait_pas(etape) if not dit.contains("combat de") else ""
 				if pas_su != "":
 					pas_essayes.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], pas_su])
 					_noter("PAS ESSAYÉ : étape %s : %s ; passée par /histoire_passer" % [cle, pas_su])
@@ -592,11 +592,13 @@ func _jouer_le_lieu(der, cle: String) -> String:
 		return dit
 	var pilote: Object
 	var nom := ""
-	if lieu.get("combat") != null and ResourceLoader.exists(PILOTE_GARM):
+	if _noeud_au_script("mondes/garm/cour_de_garm.gd") == lieu and ResourceLoader.exists(PILOTE_GARM):
 		pilote = load(PILOTE_GARM).new(_joueur, lieu, lieu.combat.garm)
 		nom = "Garm"
 	else:
 		nom = str(lieu.get("id"))
+		if not PILOTES_DE_LIEU.has(nom):
+			return dit
 		pilote = load(PILOTES_DE_LIEU[nom]).new(_joueur, lieu)
 	_noter("combat de lieu : %s, joué par son pilote" % nom)
 	_tricher("combat de lieu joué par son pilote (soigné chaque seconde)")
