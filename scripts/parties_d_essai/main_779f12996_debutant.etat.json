@@ -1,0 +1,74 @@
+{
+	"barres": {
+		"mana": 1000,
+		"mana_max": 1000,
+		"vie": 1000,
+		"vie_max": 1000
+	},
+	"etat": {
+		"ameliorations": {
+			"acquises": {},
+			"offerts": 0.0,
+			"paliers_choisis": 0.0,
+			"tirage": []
+		},
+		"arbres": {},
+		"argent": 0.0,
+		"arme_rangee": "",
+		"au_sol": [],
+		"barre_objets": [
+			"",
+			"",
+			"",
+			"",
+			"",
+			""
+		],
+		"cadeaux": [],
+		"chateau": {},
+		"coffre": [],
+		"compte": {},
+		"equipement": {},
+		"experience": 0.0,
+		"lieux": {},
+		"maelle_attend": false,
+		"mana_du_niveau": 1000.0,
+		"marchand": {
+			"cycle": -1.0,
+			"edition": 0.0,
+			"rachats": [],
+			"stock": {},
+			"tenue_proposee": false
+		},
+		"niveau": 1.0,
+		"nom": "Héros",
+		"points_mis": 0.0,
+		"points_restants": 1.0,
+		"proteges": [],
+		"quantites": {},
+		"quetes": {},
+		"sac": [],
+		"sorts": {
+			"barre": [
+				"coup_puissant",
+				"blocage",
+				"dash",
+				"",
+				"boule_de_feu",
+				""
+			],
+			"connus": [
+				"coup_puissant",
+				"blocage",
+				"dash",
+				"boule_de_feu"
+			]
+		},
+		"talents": {
+			"barres": {},
+			"rangs": {}
+		},
+		"vague": 0.0,
+		"vie_du_niveau": 1000.0
+	}
+}

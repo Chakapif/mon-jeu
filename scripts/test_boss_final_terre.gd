@@ -9,12 +9,11 @@ const FANTOME := "res://scenes/boss_final/terre/fantome.tscn"
 const PhaseSol := preload("res://scripts/boss_final/terre/phase_sol.gd")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Pilote := preload("res://scripts/boss_final/terre/pilote_ver.gd")
 const NoeudRacines := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
-const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
-	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 const IMAGE := 1.0 / 60.0
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const ACQUIS := ["air", "eau", "feu"]
@@ -30,7 +29,10 @@ var _combat: Node
 var _plateforme: Node3D
 var _pilote: RefCounted     # qui sait bien jouer (pilote_ver.gd)
 var _arme := "epee"         # ce que le héros du prochain essai a en main
-var _niveau := 1            # 60 : en équipement rare complet
+var _niveau := 1
+# Vrai : il porte ce que porte celui pour qui le Ver est réglé, seize pièces rares. Faux : son
+# arme seule, pour que sa vie soit celle de son niveau et les parts perdues, exactes.
+var _complet := false
 var _punitions: Array = []  # "esprit.erreur" dans l'ordre
 var _instants: Array = []   # quand chacune a commencé
 var _conseils: Array = []
@@ -110,11 +112,12 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	var modele = root.get_node("Joueur")
 	modele.reinitialiser()
 	modele.personnage.gagner_niveaux(_niveau - 1)
-	for id: String in [_arme] + (PIECES if _niveau == 60 else []):
-		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _niveau)
-		modele.inventaire.ajouter(objet, 1)
-		if not modele.equiper(str(Catalogue.obtenir_objet(id)["emplacement"]), objet):
-			_verifier(false, "%s ne se porte pas" % objet)
+	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS)
+	var pieces := RegleDegats.objets_de_reference(rarete, _niveau, _arme) if _complet \
+		else {"arme": Butin.cle(_arme, rarete, _niveau)}
+	for place: String in pieces:
+		modele.personnage.equipement.equiper_objet(place, pieces[place])
+		_verifier(modele.personnage.equipement.obtenir(place) == pieces[place], "il porte %s" % pieces[place])
 	modele.personnage.restaurer_tout()
 	_monde = Node3D.new()
 	root.add_child(_monde)
@@ -1357,6 +1360,7 @@ func _tester_la_salle() -> void:
 	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
 	await _tester_l_ordre()
 	# L'examen, à l'épée et à l'arc, en répondant à tout.
+	_complet = true
 	for style: String in ["epee", "arc"]:
 		await _au_coeur(style)
 		var fini := []
@@ -1366,6 +1370,7 @@ func _tester_la_salle() -> void:
 		_verifier(fini == [true] and _coups.is_empty() and _punitions.is_empty(),
 			"%s : le cœur cède en %.1f s sur %.0f, sans un coup (%s)" % ["à l'épée" if style == "epee" else "à l'arc", _temps - debut,
 			_plateforme.phase.reglages["examen_s"] + _plateforme.phase.reglages["esquives_s"], _coups])
+	_complet = false
 	# Sans jamais toucher à son arme : plus long, mais ce qui est fait reste fait.
 	await _au_coeur()
 	_pilote.sorts_seuls = true
@@ -1609,13 +1614,15 @@ func _tester_sans_rien_faire() -> void:
 # --- Le combat entier ------------------------------------------------------------------------------------
 
 func _tester_le_combat() -> void:
-	# Le héros du début, à l'épée ; puis celui que le boss final attend, à l'arc.
+	# Au niveau 1, à l'épée ; puis celui que le boss final attend, à l'arc.
+	_complet = true
 	for heros: Array in [["epee", 1], ["arc", 60]]:
 		_arme = heros[0]
 		_niveau = heros[1]
 		await _un_combat()
 	_arme = "epee"
 	_niveau = 1
+	_complet = false
 	var racines := NoeudRacines.new()
 	_monde.add_child(racines)
 	racines.bruler()
@@ -1681,6 +1688,7 @@ func _tester_un_combat_maladroit() -> void:
 	var perdus := 0
 	_arme = "arc"
 	_niveau = 60
+	_complet = true
 	for graine in ESSAIS:
 		seed(graine)
 		await _monter()
@@ -1709,6 +1717,7 @@ func _tester_un_combat_maladroit() -> void:
 			print("      %5.1f s : -%d %%, %s%s" % [pertes[i][0], roundi(pertes[i][1] * 100.0), pertes[i][2], " (ENCHAINE)" if enchaine else ""])
 	_arme = "epee"
 	_niveau = 1
+	_complet = false
 	# Le but : perdre à peu près une fois sur deux. Sur cinq essais, deux ou plus.
 	_verifier(perdus >= ESSAIS / 2, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
 

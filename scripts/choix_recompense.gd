@@ -8,7 +8,6 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## Un autre objet vient d'être choisi.
 signal change
 
-
 var _groupe: ButtonGroup
 var _argent := 0
 
@@ -33,13 +32,19 @@ func choisi() -> String:
 func _texte(cle: String) -> String:
 	if cle == Butin.MONNAIE:
 		return "%s, à la place d'un objet" % Butin.texte_monnaie(_argent)
-	return super(cle)
+	# Tous sont au niveau du joueur : c'est l'info-bulle qui le dit, avec tous les effets.
+	return "%s — %s" % [Catalogue.obtenir_objet(cle)["nom"], ", ".join(_donnees.effets_courts(cle))]
 
 
 func _adapter(bouton: Button, cle: String) -> void:
-	bouton.tooltip_text = "\n".join([bouton.tooltip_text, _donnees.comparaison(cle)]).strip_edges()
+	var bulle: Array = [bouton.tooltip_text]
+	if Caracteristiques.actif() and cle != Butin.MONNAIE:
+		bulle.append(Butin.nom(cle))
+		bulle.append_array(_donnees.effets_de(cle))
+	bouton.tooltip_text = "\n".join(bulle + [_donnees.comparaison(cle)]).strip_edges()
 	bouton.toggle_mode = true
 	bouton.button_group = _groupe
 	# Le fond d'un bouton enfoncé est presque noir : il ne se voit pas sur la fenêtre.
 	bouton.theme_type_variation = &"LigneChoix"
 	bouton.toggled.connect(func(_enfonce: bool) -> void: change.emit())
+	_faire_tenir(bouton)

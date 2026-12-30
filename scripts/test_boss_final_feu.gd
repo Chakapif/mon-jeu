@@ -11,6 +11,7 @@ const JOUEUR := "res://scenes/player.tscn"
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Pilote := preload("res://scripts/boss_final/feu/pilote_phenix.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const GRAINES := [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
@@ -55,12 +56,16 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--partie="):
 			seule = argument.get_slice("=", 1)
-	for partie: Callable in [_piege, _examens, _attaques, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
-			_lave, _vies, _rythme, _combats, _rend_tout, _fantome]:
+	for partie: Callable in _parties():
 		if seule == "" or partie.get_method() == "_" + seule:
 			await partie.call()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+func _parties() -> Array:
+	return [_piege, _examens, _attaques, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
+		_lave, _vies, _rythme, _combats, _rend_tout, _fantome]
 
 
 func _images(n: int) -> void:
@@ -761,19 +766,29 @@ func _rythme() -> void:
 		_verifier(connues.size() >= 12 and ecart >= 5.0, "vie %d : jamais deux jaunes à moins de 5 s" % (vie + 1))
 
 
+# Niveau 60, équipement complet violet. Rend l'arme en main. Une ancienne partie en charge
+# un autre (test_ancienne_partie_feu.gd).
+func _equiper_le_heros(joueur: Node) -> String:
+	joueur.personnage.gagner_niveaux(60 - joueur.personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
+	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
+	# Comme en jeu : un objet épique a toujours une tendance, ici celle de l'arc.
+	var tendance := Caracteristiques.de_l_arme("arc")
+	var arc := Butin.cle("arc", rarete, 60, tendance)
+	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme",
+			"grimoire", "bouclier_rond"]:
+		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60, tendance), 1)
+		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60, tendance))
+	return arc
+
+
 # Un joueur appliqué, à l'arc, joue avec les touches du début à l'autel. Comme dans le
 # combat final : équipement complet violet, et les cadeaux de l'air et de l'eau.
 func _combats() -> void:
 	print("\n-- Des combats entiers, au pilote --")
 	var joueur := root.get_node("Joueur")
+	var arc := _equiper_le_heros(joueur)
 	var personnage: Personnage = joueur.personnage
-	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
-	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
-	var arc := Butin.cle("arc", rarete, 60)
-	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
-			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
-		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60), 1)
-		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60))
 	var bonus := Bonus.new()
 	_monde.add_child(bonus)
 	bonus.suivre([_joueur])

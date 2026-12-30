@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ##   Force, Agilité, Intelligence, Endurance = niveau + objets + ajouts
 ##   Critique, Hâte = objets + ajouts, en part (0.096 : 9,6 %)
-##   dégâts d'une attaque = base × (sa caractéristique + arme) ÷ 1000
+##   dégâts d'une attaque = base × (sa caractéristique + arme) ÷ 1000 × compensation()
 ##
 ## Un autre système (talents, enchantements) y met sa part sans rien changer ici :
 ##
@@ -124,6 +124,36 @@ static func du_niveau(heros: Personnage, id: String) -> float:
 	return float(reglage("base")) * heros.facteur_de_degats()
 
 
+## Par combien multiplier les coups qui suivent [param id], pour que le passage aux
+## caractéristiques ne fasse rien perdre (« compensation_des_degats ») : ce que faisait
+## l'arme quand sa qualité comptait seule, sur ce que feraient ces mêmes objets s'ils
+## avaient tous la tendance de l'arme. Avec eux, il frappe donc en moyenne comme avant, avec
+## trois pièces ou seize ; avec d'autres, il perd d'un côté et gagne de l'autre. Les
+## enchantements et les ajouts n'y entrent pas : ils restent en plus.
+static func compensation(heros: Personnage, portes: Array, id: String) -> float:
+	var arme := ""
+	for cle: String in portes:
+		if Catalogue.obtenir_objet(cle).get("emplacement", "") == "arme":
+			arme = cle
+	var sienne := de_l_arme(arme)
+	var accordes := portes.map(func(cle: String) -> String:
+		var m := cle.split(":")
+		return ":".join([m[0], m[1], m[2], sienne]) if m.size() > 3 and m[3] != "" else cle)
+	var valeurs_accordees: Dictionary = new().valeurs(heros, accordes)
+	var nue := Catalogue.obtenir_objet(arme)
+	var rarete := Catalogue.obtenir_rarete(nue.get("rarete", ""))
+	var avant := heros.facteur_de_degats() \
+		+ int(nue.get("degats", 0)) * float(rarete.get("multiplicateur", 1.0)) / RegleDegats.reglage("budget_par_seconde")
+	var accorde := _rythme(valeurs_accordees) \
+		* RegleDegats.facteur(valeurs_accordees[id] / float(reglage("base")), int(nue.get("degats", 0)))
+	return lerpf(1.0, avant / accorde, float(reglage("compensation_des_degats")))
+
+
+# Ce que les critiques et la hâte ajoutent en moyenne.
+static func _rythme(siennes: Dictionary) -> float:
+	return (1.0 + siennes[CRITIQUE] * (float(reglage("critique_multiplie")) - 1.0)) * (1.0 + siennes[HATE])
+
+
 ## Ce que vaut [param heros] s'il portait [param portes] : "arme" et "sorts", ses
 ## dégâts par seconde (1 : ceux du niveau 1 sans rien), critiques et hâte compris en
 ## moyenne ; "vie", "mana" et "armure", en points.
@@ -137,9 +167,9 @@ func bilan(heros: Personnage, portes: Array) -> Dictionary:
 			total[champ] += int(objet.get(champ, 0))
 		if objet.get("emplacement", "") == "arme":
 			arme = cle
-	var rythme: float = (1.0 + siennes[CRITIQUE] * (float(reglage("critique_multiplie")) - 1.0)) * (1.0 + siennes[HATE])
+	var rythme := _rythme(siennes)
 	var coups := func(id: String) -> float:
-		return rythme * RegleDegats.facteur(siennes[id] / float(reglage("base")), total["degats"])
+		return rythme * RegleDegats.facteur(siennes[id] / float(reglage("base")), total["degats"]) * compensation(heros, portes, id)
 	return {
 		"arme": coups.call(de_l_arme(arme)), "sorts": coups.call(INTELLIGENCE),
 		"vie": siennes[ENDURANCE] + total["pv_max"],

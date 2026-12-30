@@ -1,0 +1,81 @@
+{
+	"compte": {},
+	"partie": {
+		"joueur": {
+			"ameliorations": {
+				"acquises": {},
+				"offerts": 0,
+				"paliers_choisis": 0,
+				"tirage": []
+			},
+			"barre_objets": [
+				"",
+				"",
+				"",
+				"",
+				"",
+				""
+			],
+			"cadeaux": [],
+			"inventaire": {},
+			"marchand": {
+				"cycle": -1,
+				"edition": 0,
+				"rachats": [],
+				"stock": {},
+				"tenue_proposee": false
+			},
+			"personnage": {
+				"arme_rangee": "",
+				"classe": "mj",
+				"equipement": {},
+				"experience": 0,
+				"gains_de_classe": true,
+				"mana": 1000,
+				"mana_de_classe": 1000,
+				"mana_max": 1000,
+				"niveau": 1,
+				"nom": "Héros",
+				"points_de_vie": 1000,
+				"points_de_vie_max": 1000,
+				"sorts": {
+					"barre": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"",
+						"boule_de_feu",
+						""
+					],
+					"connus": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"boule_de_feu"
+					]
+				}
+			},
+			"pieces": 0,
+			"quetes": {},
+			"style": {
+				"barre": false,
+				"bisous": 0,
+				"depart_donne": false,
+				"recompenses_dues": 0,
+				"tenue_trouvee": false
+			},
+			"talents": {
+				"barres": {},
+				"rangs": {}
+			},
+			"vague": 0
+		},
+		"places_sac": [],
+		"position": {
+			"x": 12.0,
+			"y": 1.0,
+			"z": -34.0
+		}
+	},
+	"version": 5
+}

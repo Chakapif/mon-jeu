@@ -6,7 +6,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 ## Un contenu quelconque pour le compte : textes, nombres, listes.
-const COMPTE := {"objets": {"epee:rare": 1.0, "potion_vie": 12.0}, "succes": ["premier_boss"]}
+const COMPTE := {"objets": {"epee:rare:1:force": 1.0, "potion_vie": 12.0}, "succes": ["premier_boss"]}
 
 var _nb := 0
 var _echecs := 0
@@ -43,8 +43,8 @@ func _attendre_scene() -> void:
 
 func _enrichir() -> void:
 	_joueur.personnage.ajouter_experience(100000)
-	if _joueur.inventaire.compter("epee:rare") == 0:
-		_joueur.inventaire.ajouter("epee:rare")
+	if _joueur.inventaire.compter("epee:rare:1:force") == 0:
+		_joueur.inventaire.ajouter("epee:rare:1:force")
 	_joueur.inventaire.ajouter("epee")
 	_joueur.equiper("arme", "epee")
 	_joueur.inventaire.ajouter("potion_vie", 3)
@@ -52,13 +52,13 @@ func _enrichir() -> void:
 	_joueur.poser_dans_barre(0, "potion_vie")
 	_joueur.quetes.enregistrer_quete("test_quete").fois_rendue = 9
 	_joueur.marchand.stock = {"epee": 1}
-	_joueur.marchand.rachats = [{"cle": "epee:rare", "quantite": 1, "prix": 5}]
+	_joueur.marchand.rachats = [{"cle": "epee:rare:1:force", "quantite": 1, "prix": 5}]
 	_joueur.vague = 4
 
 
 func _riche() -> bool:
 	return _joueur.personnage.obtenir_niveau() > 1 and _joueur.inventaire.pieces == 1234 \
-		and _joueur.inventaire.compter("epee:rare") == 1
+		and _joueur.inventaire.compter("epee:rare:1:force") == 1
 
 
 ## Un joueur neuf avant l'ouverture d'une carte, d'après le jeu lui-même.
