@@ -142,7 +142,8 @@ func _tester_le_phare() -> void:
 	_verifier(phare.foyer.clic_droit(), "on allume")
 	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
 	_verifier(await _jusqu_a("gardien"), "le gardien remonte")
-	_verifier(await _attendre(func() -> bool: return phare.gardien != null, 3.0), "le gardien est debout")
+	_verifier(await _attendre(func() -> bool: return phare.gardien != null and _a_dit("[histoire] phare : le gardien se retourne"), 3.0),
+		"le gardien se retourne, il est remonté")
 	if phare.gardien != null:
 		phare.gardien.subir_degats(999999)
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(4)) == "finie", 6.0), "quête 4 finie")
