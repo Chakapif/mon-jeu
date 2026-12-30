@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [vieille] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
 ##   vieille : une vieille partie, niveau 60, les anciennes quêtes déjà rendues, au lieu d'une neuve
-##   dague : le héros neuf reçoit une dague en main (la partie neuve de l'essai n'en a pas)
+##   dague : une aide, une dague en main si le sac n'avait aucune arme (sinon il prend les siennes)
 ##   partie=res://…/apres_06.json : repart d'une partie gardée (alpha_parties/apres_NN.json, une
 ##     par quête finie) ; jusqu_a=11 : s'arrête une fois la quête 11 finie (un morceau de la chaîne)
 ##   photos=res://photos quetes=2,3 : la même partie, rien n'y change ; au début et à la fin de
@@ -30,18 +30,22 @@ extends SceneTree
 ## vérifier que rien n'a bougé. Une mort, une fois, après la première quête rendue.
 ## Une quête absente ou bloquée n'arrête rien : elle est notée, sautée, et on continue.
 ##
-## Ce qui est vrai : les touches (W, 1, Échap), le clic droit sur le PNJ, les clics sur
-## les boutons du dialogue et sur la pièce choisie, le chargement de la carte, la
-## sauvegarde, la mort.
-## Ce qui est triché, et pourquoi :
+## Ce qui est vrai : les touches (W, Espace, 1, F, B, Échap), le clic droit sur le PNJ et dans le
+## sac, les clics sur les boutons du dialogue et sur la pièce choisie, le chargement de la carte,
+## la sauvegarde, la mort. Les gestes tenus (F), la rampe du phare, la fouille du village vide et
+## l'enfant ramené à pied (par les chemins de la carte). Les combats de lieu et de boss : joués
+## par les pilotes de leurs tests (orages, tumulus, Garm, grand siège, dragons, combat final et
+## chaque plateforme), seulement pendant la quête qui les vise.
+## Ce qui est triché, et pourquoi (chaque fois compté dans la table) :
 ##   - la caméra est tournée d'un coup vers la cible (pas de souris capturée sans fenêtre) ;
 ##   - loin de plus de 40 m, le héros est posé à 6 m de sa destination (déplacement direct :
-##     le chemin à pied n'est pas ce qu'on vérifie ici) ;
-##   - au combat, le héros est posé à côté de l'ennemi et soigné à chaque coup (combat
-##     raccourci, pour enchaîner) ;
-##   - une quête bloquée est passée par la commande d'essai (/quete, sinon quetes.passer) ;
+##     le chemin à pied n'est pas ce qu'on vérifie ici), sauf en ramenant l'enfant ;
+##   - au combat, le héros est posé à côté de l'ennemi et soigné à chaque coup ; dans un combat
+##     de lieu, soigné chaque seconde (aidé : la difficulté n'est pas ce qu'on vérifie) ;
 ##   - la mort : un coup de 100 000 reçu par le vrai combat du héros.
-## Aucune étape de quête n'est avancée à la main.
+## Avec l'histoire, aucune commande d'essai : une étape où il reste s'arrête là (« CHAÎNE »).
+## Seuls depuis= et planche= en tapent (/histoire N, /histoire_passer), et le disent.
+## Sans l'histoire (le catalogue), une quête bloquée est passée par /quete, sinon quetes.passer.
 ##
 ## Écrit une table (markdown) dans [table], et la montre à la fin. Chaque geste du pilote et
 ## chaque ligne que le jeu note (Debug.ligne_notee, et le module log avec --debug) vont dans
