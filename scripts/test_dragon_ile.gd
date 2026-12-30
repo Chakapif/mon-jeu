@@ -14,7 +14,18 @@ const NIVEAU := 14
 const VIE := 138000  # 60 000 au niveau 1
 
 
+# Ce que le moteur signale quand un corps s'en va après sa matière.
+class Matieres extends Logger:
+	var perdues := 0
+
+	func _log_error(_fonction: String, _fichier: String, _ligne: int, code: String, raison: String,
+			_prevenir: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		if "\"material\" is null" in code + raison:
+			perdues += 1
+
+
 var _echecs := 0
+var _matieres := Matieres.new()
 var _joueur: Node
 var _corps: CharacterBody3D
 var _vagues: Node
@@ -78,6 +89,7 @@ func _relire() -> void:
 
 
 func _lancer() -> void:
+	OS.add_logger(_matieres)
 	DirAccess.remove_absolute(CHEMIN)
 	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
 	root.get_node("Sauvegarde").chemin = CHEMIN
@@ -98,6 +110,7 @@ func _lancer() -> void:
 	await _quitter_en_plein_combat()
 	await _il_meurt()
 	await _une_ancienne_partie()
+	_verifier(_matieres.perdues == 0, "aucun dragon remplacé n'est resté sans sa matière (%d)" % _matieres.perdues)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 

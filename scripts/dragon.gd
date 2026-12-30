@@ -173,6 +173,7 @@ func _rendre_naturel(dragon: Node3D) -> void:
 ## Repeint ce dragon seul : {matière du modèle : couleur}. [param lueur] : part de sa
 ## couleur qu'il garde même à l'ombre. Le métal d'origine, lui, renvoie celle du ciel.
 func teindre(couleurs: Dictionary, lueur: float) -> void:
+	var matieres := []
 	for forme: MeshInstance3D in _penche.find_children("*", "MeshInstance3D", true, false):
 		for i in forme.mesh.get_surface_count():
 			var origine: BaseMaterial3D = forme.mesh.surface_get_material(i)
@@ -186,6 +187,10 @@ func teindre(couleurs: Dictionary, lueur: float) -> void:
 			matiere.emission = matiere.albedo_color
 			matiere.emission_energy_multiplier = lueur
 			forme.set_surface_override_material(i, matiere)
+			matieres.append(matiere)
+	# Gardées par son corps, mort compris : parties avant ses formes, le moteur les cherche
+	# encore (« material is null »).
+	_penche.set_meta(&"matieres", matieres)
 
 
 func _process(delta: float) -> void:
