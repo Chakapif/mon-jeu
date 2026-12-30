@@ -25,7 +25,6 @@ var seigneur: CharacterBody3D
 var _regles: Dictionary
 var _herse: Node3D
 var _feux: Array[Node3D] = []       # devant la grande salle : ce qu'il reste à sa porte
-var _cretes: Array[Node3D] = []     # les secours
 var _entree_dans := 0.0
 var _montent: Array[Dictionary] = []  # {ennemi, de, par, vers, t} : ils passent les gravats
 var _aube := 0.0
@@ -75,15 +74,13 @@ func pas(delta: float) -> void:
 	if not mur_tombe and nuit.heure >= chute_s():
 		_faire_tomber_le_mur()
 	_entree_dans -= delta
-	if _entree_dans <= 0.0 and nuit.place_libre() and _ouvert():
+	if _entree_dans <= 0.0 and nuit.place_libre() and _ouvert() and not est_l_aube() and not nuit.charge.a_choque:
 		_entree_dans = float(_regles["entrent_s"])
 		_faire_entrer()
 	if attend_le_seigneur() and nuit.vivants().size() < int(nuit.reglages["debout_max"]):
 		_envoyer_le_seigneur()
 	if nuit.ciel != null:
 		nuit.ciel.palir(clampf(1.0 - (aube_s() - nuit.heure) / float(_regles["palit_avant_s"]), 0.0, 1.0))
-	if nuit.heure >= aube_s() - float(_regles["secours_avant_s"]):
-		_allumer_les_cretes()
 
 
 func attend_le_seigneur() -> bool:
@@ -328,20 +325,11 @@ func _montrer_la_salle() -> void:
 		_feux[i].force = clampf(part * _feux.size() - i, 0.0, 1.0)
 
 
-# Des feux orange sur les crêtes, un par un : on n'est plus seul.
-func _allumer_les_cretes() -> void:
-	var voulus := mini(int((nuit.heure - aube_s() + float(_regles["secours_avant_s"])) * 1.6) + 1, 30)
-	if _cretes.is_empty():
-		nuit.noter("des feux s'allument sur les crêtes")
-		nuit.son("cor_des_secours")
-	while _cretes.size() < voulus:
-		var i := _cretes.size()
-		var x := (59.0 + fmod(i * 3.7, 7.0)) * (1.0 if i % 2 == 0 else -1.0)
-		var z := 44.0 - (i / 2) * 7.0
-		_cretes.append(Flamme.poser(self, Vector3(x, nuit.hauteur(x, z) + 0.8, z), 2.2))
+func chef_abattu() -> bool:
+	return _seigneur_venu and not (is_instance_valid(seigneur) and seigneur.est_vivant())
 
 
-## Vrai quand l'aube est là : la nuit est finie. À appeler après pas().
+## Vrai quand l'aube est là. À appeler après pas().
 func est_l_aube() -> bool:
 	return nuit.heure >= aube_s()
 
@@ -353,7 +341,7 @@ func faire_lever_le_jour(delta: float) -> void:
 			nuit.defenseurs[i].voir_l_aube(_point(nuit.reglages["defenseurs"]["aube"]) + Vector3(i * 3.1, 0, 0.7 * (i % 2)))
 	_aube += delta
 	if nuit.ciel != null:
-		var part := clampf(_aube / 22.0, 0.0, 1.0)
+		var part := clampf(maxf(_aube / 22.0, nuit.charge.jour()), 0.0, 1.0)
 		nuit.ciel.aube(part)
 		nuit.armee.eclairer(part)
 		nuit.traces.eclairer(part)

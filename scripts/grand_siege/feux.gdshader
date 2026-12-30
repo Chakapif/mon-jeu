@@ -11,16 +11,20 @@ uniform float force = 1.5;
 uniform float hauteur_du_feu = 2.55;
 
 varying float hasard;
+varying float brule;
 
 void vertex() {
 	vec2 vers;
 	vec3 sol = place(INSTANCE_CUSTOM, vers);
 	hasard = INSTANCE_CUSTOM.w;
-	vec3 ici = sol + vec3(0.0, hauteur_du_feu + coup * 0.42, 0.0);
+	float tombe = a_terre(sol.xz, hasard);
+	brule = tombe <= 0.0 ? 1.0 : exp(-3.5 * tombe);
+	vec3 ici = sol + renverse(vec3(0.0, hauteur_du_feu + coup * 0.42, 0.0), tombe, sol.xz, hasard);
 	vec4 vue = VIEW_MATRIX * vec4(ici, 1.0);
 	float loin = -vue.z;
 	// Au loin, il ne descend jamais sous deux ou trois points de l'écran : sinon il clignote.
-	float taille = max(1.9, loin * 0.024);
+	// De près, une petite flamme : à taille pleine, elle cacherait celui qui la porte.
+	float taille = max(mix(0.8, 1.9, smoothstep(12.0, 60.0, loin)), loin * 0.024);
 	vue.xy += VERTEX.xy * taille;
 	vue.z += 0.4;
 	POSITION = PROJECTION_MATRIX * vue;
@@ -34,5 +38,5 @@ void fragment() {
 	f.x *= 1.0 + max(-f.y, 0.0) * 1.3;
 	float langue = 1.0 - smoothstep(0.0, 0.62, length(f));
 	float halo = pow(clamp(1.0 - length(p), 0.0, 1.0), 2.6);
-	ALBEDO = (coeur * langue * langue * 1.6 + flamme * (langue * 0.9 + halo * 0.34)) * vacille * force;
+	ALBEDO = (coeur * langue * langue * 1.6 + flamme * (langue * 0.9 + halo * 0.34)) * vacille * force * brule;
 }
