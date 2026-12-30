@@ -11,7 +11,7 @@ const Montrer := preload("res://scripts/montrer.gd")
 const Etal := preload("res://scripts/galerie/etal.gd")
 const Panneau := preload("res://scripts/galerie/panneau.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
-const SOURCES := ["boss", "dragon", "pnj", "loup", "corps", "objet", "decor", "scene"]
+const SOURCES := ["boss", "dragon", "pnj", "loup", "corps", "montre", "objet", "decor", "scene"]
 ## Un ennemi qui a sa propre scène ; les autres : ennemi.tscn, ou pnj_amical.tscn.
 const SCENES := {"infernal": "res://scenes/infernal.tscn", "elephant_guerre": "res://scenes/elephant_guerre.tscn",
 	"gobelin_voleur": "res://scenes/gobelin_voleur.tscn"}
