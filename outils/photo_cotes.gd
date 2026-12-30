@@ -16,7 +16,7 @@ const CENTRE := Vector3(90.0, 0.0, 0.0)  # le donjon de la forteresse (chateau_n
 const ENDROITS := [
 	["1-ouest", Vector3(25.0, 0.0, -10.0)],
 	["2-nord", Vector3(90.0, 0.0, -62.0)],
-	["3-est", Vector3(160.0, 0.0, 0.0)],
+	["3-est", Vector3(145.0, 0.0, 0.0)],
 	["4-sud", Vector3(90.0, 0.0, 62.0)],
 ]
 
@@ -72,7 +72,7 @@ func _lancer() -> void:
 		# Les modèles KayKit regardent vers +z : on tourne son dos vers -vers.
 		modele.look_at(modele.global_position - (vers - _joueur.global_position), Vector3.UP)
 		var dos := (_joueur.global_position - vers).normalized()
-		_camera.look_at_from_position(_joueur.global_position + dos * 9.0 + Vector3.UP * 5.0, vers + Vector3.UP * 3.0)
+		_camera.look_at_from_position(_joueur.global_position + dos * 7.0 + Vector3.UP * 5.0, vers + Vector3.UP * 3.0)
 		_camera.current = true
 		await _attendre(1.0)  # la phrase se récrit deux fois par seconde
 		var phrase: String = ecran.endroit() if ecran != null else ""
