@@ -18,6 +18,7 @@ const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Obstacles := preload("res://scripts/obstacles_visibles.gd")
 
 const QUETE := "04_le_phare"
 const MARCHES := [-0.4, -0.3, 5]  # l'escalier cassé : premier angle, pas, combien
@@ -304,6 +305,49 @@ func _batir_la_rampe() -> void:
 		var base := Basis(radial, tangente.cross(radial), tangente)
 		var centre := radial * R + Vector3.UP * (t * hauteur - 0.15)
 		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois)
+		if t * hauteur < Obstacles.HAUTEUR_FRANCHIE + 0.2:
+			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12))
+
+
+# Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
+# côté, on y monte, rien ne bute sur la tranche d'une dalle (obstacles_visibles.gd).
+func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
+	var pente := tan(deg_to_rad(30.0))
+	var haut := {}
+	var bas := {}
+	for bout in [-1, 1]:
+		for flanc in [-1, 1]:
+			var coin := dalle * Vector3(flanc * taille.x / 2.0, taille.y / 2.0, bout * taille.z / 2.0)
+			var dehors := dalle.basis.x.normalized() * flanc * (maxf(coin.y, 0.0) / pente + 0.05)
+			haut[Vector2i(bout, flanc)] = coin
+			bas[Vector2i(bout, flanc)] = Vector3(coin.x, -0.3, coin.z) + Vector3(dehors.x, 0.0, dehors.z)
+	var faces := [
+		[haut[Vector2i(-1, -1)], haut[Vector2i(-1, 1)], haut[Vector2i(1, 1)], haut[Vector2i(1, -1)]],
+		[bas[Vector2i(-1, -1)], bas[Vector2i(1, -1)], bas[Vector2i(1, 1)], bas[Vector2i(-1, 1)]]]
+	for flanc in [-1, 1]:
+		faces.append([haut[Vector2i(-1, flanc)], bas[Vector2i(-1, flanc)], bas[Vector2i(1, flanc)], haut[Vector2i(1, flanc)]])
+	for bout in [-1, 1]:
+		faces.append([haut[Vector2i(bout, -1)], bas[Vector2i(bout, -1)], bas[Vector2i(bout, 1)], haut[Vector2i(bout, 1)]])
+	var trace := SurfaceTool.new()
+	trace.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := PackedVector3Array()
+	for face: Array in faces:
+		for k in [0, 1, 2, 0, 2, 3]:
+			trace.add_vertex(face[k])
+		points.append_array(PackedVector3Array(face))
+	trace.generate_normals()
+	var vue := MeshInstance3D.new()
+	vue.name = "Socle"
+	vue.mesh = trace.commit()
+	var pierre := _pierre.duplicate() as StandardMaterial3D
+	pierre.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
+	vue.material_override = pierre
+	corps.add_child(vue)
+	var forme := CollisionShape3D.new()
+	var coque := ConvexPolygonShape3D.new()
+	coque.points = points
+	forme.shape = coque
+	corps.add_child(forme)
 
 
 func _batir_le_sommet() -> void:
