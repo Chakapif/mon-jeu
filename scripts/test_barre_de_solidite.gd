@@ -48,7 +48,7 @@ func _lancer() -> void:
 	if porte.ouverte:
 		porte.basculer()
 	await _images(90)
-	var vue := barre.sous(camera.unproject_position(milieu))
+	var vue: Dictionary = barre.sous(camera.unproject_position(milieu))
 	_verifier(vue.get("piece") == porte, "le pointeur sur la grande porte la trouve (%s)" % vue.get("nom", "rien"))
 	var maximum := int(porte.reglages["coups"])
 	_verifier(vue.get("vie") == maximum and vue.get("max") == maximum and vue.get("etat") == "intacte",
