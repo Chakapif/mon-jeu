@@ -210,6 +210,8 @@ static func retenir(reponse: Dictionary) -> void:
 	var fichier_memoire := FileAccess.open(memoire, FileAccess.WRITE)
 	if fichier_memoire != null:
 		fichier_memoire.store_string(JSON.stringify(toutes, "\t"))
+	else:
+		push_warning("comparer.gd : réponse pas écrite, %s (%s)" % [memoire, error_string(FileAccess.get_open_error())])
 
 
 static func _lire_la_memoire() -> Dictionary:
