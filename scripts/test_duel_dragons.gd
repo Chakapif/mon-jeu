@@ -992,7 +992,7 @@ func _couvee() -> void:
 		_verifier(petits.size() == 2 and petits[0].role == 0 and petits[1].role == 1, "deux petits, un gardien et un voleur (%d)" % petits.size())
 		if petits.size() != 2:
 			continue
-		_duel.ouvrir_la_roche(5.0, "charge dans un mur")
+		_duel.ouvrir_la_roche(5.0, "runes volées")
 		_verifier(_duel.couvee.protege() and not _duel.est_ouverte(), "le gardien vivant, sa roche reste fermée")
 		var annonces := 0
 		var portees := 0
