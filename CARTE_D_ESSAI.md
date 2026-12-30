@@ -1555,6 +1555,7 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Bruits situés joués dans une même image, au plus (0 : sans limite) | 0 | 6 | `scripts/bdd/data/reglages.json` |
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
