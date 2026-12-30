@@ -90,6 +90,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
 | Garm, le chien enchaîné | jouable |
+| Le marché pillé | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
@@ -1565,6 +1566,24 @@ Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres 
 | Faute lourde (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/garm.json` |
 | Faute légère (part de la vie) | 0.15 | 0.15 | `scripts/bdd/data/garm.json` |
 
+## Le marché pillé
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Une vague trouve une porte ou un mur ouvert, et personne pour l'arrêter : elle entre, vide les étals du marché l'un après l'autre et y met le feu. Un étal brûlé reste noir. Son marchand achète toujours, mais ne vend plus que les 2 articles qu'il a sauvés. Ton sac et ton coffre ne risquent rien.
+
+- **Où** : Dans la cour du château, au marché. En vrai, à partir de la vague n° 2 venue seule.
+- **Comment l'essayer** : Le bouton t'amène au marché et brûle l'étal le plus proche. Parle à son marchand, puis rebâtis l'étal d'un clic droit : 6 bûches (/objet_donner buche 6). Ce qui a brûlé ne revient qu'avec le prochain stock, après une quête rendue.
+- **Pour le mettre dans le jeu** : Avec les vagues qui viennent seules (fiche « Vagues et dragons viennent tout seuls ») et les trois marchands, ajouter "jeu" à la ligne « etals_pilles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Coups qu'un étal supporte | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
+| Articles que le marchand sauve | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
+| Bûches pour rebâtir un étal | 6 | 6 | `scripts/bdd/data/horloge_du_monde.json` |
+| Durée du feu (s) | 60 | 60 | `scripts/bdd/data/horloge_du_monde.json` |
+| À partir de quelle venue | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
+
 ## Étoiles rondes
 
 **État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
@@ -1932,7 +1951,7 @@ Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte
 | Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | `scripts/bdd/data/horloge_du_monde.json` |
 | Répit après un grand événement (s) | 90 | 90 | `scripts/bdd/data/horloge_du_monde.json` |
 | Secondes entre deux coups au château | 15 | 15 | `scripts/bdd/data/horloge_du_monde.json` |
-| Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0 }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
+| Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
 | D'où elle peut venir | [{ "nom": "l\'est", "x": 151.0, "z": -51.0 }, { "nom": "le sud", "x": 82.0, "z": 86.0 }, { "nom": "le nord", "x": 96.0, "z": -70.0 }, { "nom": "le sud-est", "x": 151.0, "z": 51.0 }] | [{ "nom": "l\'est", "x": 151.0, "z": -51.0 }, { "nom": "le sud", "x": 82.0, "z": 86.0 }, { "nom": "le nord", "x": 96.0, "z": -70.0 }, { "nom": "le sud-est", "x": 151.0, "z": 51.0 }] | `scripts/bdd/data/horloge_du_monde.json` |
 | Son du cor (vide : pas encore fourni) |  |  | `scripts/bdd/data/horloge_du_monde.json` |
 | Murs ouverts si personne ne combat les dragons | 1 | 1 | `scripts/bdd/data/horloge_du_monde.json` |
