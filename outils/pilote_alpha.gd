@@ -46,6 +46,10 @@ const LIMITE_VAGUE_S := 900.0     # attente d'une vague venue seule
 const LOIN_M := 40.0
 const RIEN_S := 60.0              # rien ne se passe : l'étape est rouge
 const ETAPE_MAX_S := 300.0        # au plus, pour une étape qu'on fait encore
+const SUR_PLACE_M := 20.0         # plus près : l'étape se passe sur place, pas besoin de dire où
+## Dire où : un repère qu'on voit dans le décor, et un côté.
+const REPERES_DU_DECOR := "château|porte|cour|route|chemin|lac|village|phare|église|butte|pierres|tour|forge|mur|gorge|île|ruines|tumulus|navire|côte|plateforme|portail|nuage|colline|forêt|bois|rivière|pont|cimetière|bûcher|feu|falaise|plage|épave|cloche|cale|maison|puits|neige|montagne|escalier|donjon|marché|arbre|rocher|grotte|tombe|eau|rive|quai|dôme|cascade"
+const COTES := "nord|sud|l'est|ouest|gauche|droite|derrière|devant|au-dessus|dessous|sous|au pied|au bout|au fond|en haut|en bas|à côté|près|loin|face|au bord|au-delà|vers"
 
 var _acc := 4
 var _chemin_table := "res://alpha_table.md"
@@ -403,6 +407,7 @@ func _jouer_l_histoire() -> void:
 		ligne["commencee"] = _heure(_temps)
 		var vus_ecran := 0
 		var vus_carte := 0
+		var sans_ou: PackedStringArray = []
 		var rouges: PackedStringArray = []
 		var etapes := 0
 		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
@@ -414,6 +419,10 @@ func _jouer_l_histoire() -> void:
 			await _attendre(0.6)  # que l'écran et la minimap suivent
 			var ecran := _a_l_ecran(der, etape)
 			var carte := _sur_la_minimap(etape)
+			var ou := _dit_ou(fiche, etape, etapes == 1)
+			if ou != "":
+				sans_ou.append("%s (%s)" % [etape.get("id", "?"), ou])
+				_noter("ROUGE : étape %s : ne dit pas où aller (%s)" % [cle, ou])
 			vus_ecran += 1 if ecran else 0
 			vus_carte += 1 if carte else 0
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
@@ -432,6 +441,9 @@ func _jouer_l_histoire() -> void:
 		ligne["etapes"] = etapes
 		ligne["ecran"] = "%d / %d" % [vus_ecran, etapes]
 		ligne["minimap"] = "%d / %d" % [vus_carte, etapes]
+		ligne["ou"] = "%d / %d" % [etapes - sans_ou.size(), etapes]
+		if not sans_ou.is_empty():
+			rouges.append("ne dit pas où : " + ", ".join(sans_ou))
 		if der.situation(fiche) == "finie":
 			ligne["finie"] = _heure(_temps)
 			if _temps - debut < 1.0:
@@ -468,9 +480,41 @@ func _jouer_l_histoire() -> void:
 	_chaine = "CHAÎNE : quêtes 1 à %d sur %d, %s" % [suite, toutes, ("bloque à " + bloque_a) if bloque_a != "" else "rien ne bloque"]
 
 
+## "" si l'étape dit où aller, ou se passe sur place ; sinon ce qui manque.
+func _dit_ou(fiche: Dictionary, etape: Dictionary, premiere: bool) -> String:
+	var Recit = load("res://scripts/histoire/recit.gd")
+	var but := Vector3.INF
+	if etape.get("lieu") is Array:
+		but = Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
+	elif etape.has("qui") and _pnj(Recit.pnj_de(str(etape["qui"]))) != null:
+		but = _pnj(Recit.pnj_de(str(etape["qui"]))).global_position
+	elif etape["type"] == "quete":
+		var donneur := _pnj(str(Catalogue.obtenir_quete(str(etape["quete"])).get("donneur", "")))
+		if donneur != null:
+			but = donneur.global_position
+	else:
+		var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
+		if not reperes.is_empty() and is_instance_valid(reperes[0]["noeud"]):
+			but = reperes[0]["noeud"].global_position
+		elif etape["type"] in ["tenir", "attendre"]:
+			return ""  # on reste là
+	if but != Vector3.INF and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() < SUR_PLACE_M:
+		return ""
+	var textes: PackedStringArray = [str(etape.get("journal", ""))]
+	for phrase in etape.get("phrases", []) + (fiche.get("phrases", []) if premiere else []):
+		if phrase is Dictionary:
+			textes.append(str(phrase.get("texte", "")))
+	var tout := " ".join(textes).to_lower()
+	var decor := RegEx.create_from_string("(^|[^a-zà-ÿ])(%s)" % REPERES_DU_DECOR).search(tout) != null
+	var cote := RegEx.create_from_string("(^|[^a-zà-ÿ])(%s)($|[^a-zà-ÿ])" % COTES).search(tout) != null
+	if decor and cote:
+		return ""
+	return "ni repère du décor ni côté" if not decor and not cote else ("pas de repère du décor" if not decor else "pas de côté")
+
+
 func _ligne_vide(numero: int, titre: String, id: String, bloque: String) -> Dictionary:
 	return {"numero": numero, "titre": titre, "id": id, "commencee": "", "finie": "", "duree": "", "bloque": bloque,
-		"erreurs": "", "niveau": _personnage().obtenir_niveau(), "equipement": _equipement(), "notes": [], "ecran": "", "minimap": ""}
+		"erreurs": "", "niveau": _personnage().obtenir_niveau(), "equipement": _equipement(), "notes": [], "ecran": "", "minimap": "", "ou": ""}
 
 
 func _finir_la_ligne(ligne: Dictionary, debut: float) -> void:
@@ -1022,11 +1066,11 @@ func _ecrire_la_table() -> void:
 	t.append("")
 	t.append("Partie : %s." % ("vieille (niveau 60, anciennes quêtes rendues)" if _vieille else "neuve"))
 	t.append("")
-	t.append("| N° | Quête | Id | État | Commencée | Finie | Durée | Ce qui a bloqué | Écran | Minimap | Erreurs | Niveau | Équipement | Notes |")
-	t.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+	t.append("| N° | Quête | Id | État | Commencée | Finie | Durée | Ce qui a bloqué | Écran | Minimap | Où | Erreurs | Niveau | Équipement | Notes |")
+	t.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for l: Dictionary in _lignes:
-		t.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %s |" % [l["numero"], l["titre"], l["id"], _etat(l),
-			l["commencee"], l["finie"], l["duree"], str(l["bloque"]).replace("|", "/"), l.get("ecran", ""), l.get("minimap", ""),
+		t.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %s |" % [l["numero"], l["titre"], l["id"], _etat(l),
+			l["commencee"], l["finie"], l["duree"], str(l["bloque"]).replace("|", "/"), l.get("ecran", ""), l.get("minimap", ""), l.get("ou", ""),
 			l["erreurs"], l["niveau"], l["equipement"], " ; ".join(PackedStringArray(l["notes"])).replace("|", "/")])
 	var finies := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l) == "finie").size()
 	var absentes := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l) == "absente").size()
