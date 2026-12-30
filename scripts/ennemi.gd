@@ -196,6 +196,11 @@ var raretes_du_butin := {}
 var inebranlable := false
 ## Le coup levé de la Brute : voir coup_de_brute.gd.
 var coup_leve: Node = null
+## Pas à combattre en ce moment (endormi, en scène, en dialogue, étape pas atteinte) : la
+## raison, "" sinon. Ni ciblé, ni blessé, sans barre rouge. Le lieu l'allume et l'éteint
+## (epargner()) ; chaque clic ou coup refusé pour cela s'écrit au journal (refuser()).
+var epargne := ""
+const EPARGNES := &"ennemis_epargnes"
 
 static var _dernier_tour := 0
 var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
@@ -1053,9 +1058,44 @@ func degats_encaisses(montant: int, en_zone: bool) -> int:
 var encaisse_debout := false
 
 
+## [param raison] : pourquoi on ne doit pas le combattre maintenant ; "" : il redevient un ennemi.
+func epargner(raison: String) -> void:
+	if raison == epargne:
+		return
+	epargne = raison
+	if raison == "":
+		remove_from_group(EPARGNES)
+	else:
+		add_to_group(EPARGNES)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.visible = raison == "" and est_vivant()
+	if raison != "" and is_inside_tree():
+		for ciblage in get_tree().get_nodes_in_group("ciblage"):
+			if ciblage.cible_actuelle() == self:
+				ciblage.perdre()
+	_noter_epargne("épargné : %s" % raison if raison != "" else "de nouveau à combattre")
+
+
+## Vrai s'il est épargné : [param quoi] (un clic, un coup) lui est refusé, et c'est écrit.
+func refuser(quoi: String) -> bool:
+	if epargne == "":
+		return false
+	_noter_epargne("%s refusé : %s" % [quoi, epargne])
+	return true
+
+
+func _noter_epargne(quoi: String) -> void:
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("combat", "%s : %s" % [debug.id_et_lieu(self), quoi])
+
+
 ## Appelé par l'attaque du joueur.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
+		return
+	if refuser("coup de %d" % montant):
 		return
 	_perdu_de_vue = 0.0
 	if coup_subi.is_valid():

@@ -247,6 +247,8 @@ func _personnage_touche(touche: Dictionary) -> Node3D:
 	if touche.is_empty():
 		return null
 	var vise: Node = touche.collider.get_parent() if touche.collider is Area3D else touche.collider
+	if vise.get("epargne") is String and vise.epargne != "":
+		return null  # pas à combattre maintenant (ennemi.gd) : le clic va à ce qu'il porte
 	return vise as Node3D if "id_pnj" in vise else null
 
 

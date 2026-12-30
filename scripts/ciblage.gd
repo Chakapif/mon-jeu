@@ -79,11 +79,21 @@ func _ecouter_les_clics() -> void:
 # Clic droit. Un PNJ amical ne devient pas une cible, et n'enlève pas celle
 # qu'on a.
 func _sur_personnage_clique(personnage: Node3D) -> void:
-	if personnage.is_in_group("ennemis"):
+	if personnage.is_in_group("ennemis") and not _epargne(personnage, "clic droit"):
 		attaquer(personnage)
 
 
+# Pas à combattre maintenant (ennemi.gd, epargner()) : le refus est écrit par lui.
+static func _epargne(ennemi: Node, quoi := "") -> bool:
+	if not ennemi.has_method("refuser"):
+		return false
+	return ennemi.refuser(quoi) if quoi != "" else ennemi.epargne != ""
+
+
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
+	var epargne := ennemi_sous(point, true)
+	if epargne != null:
+		_epargne(epargne, "clic droit")  # écrit au journal ; le clic va à ce qu'il porte
 	# Un ennemi seulement à côté du curseur : le coffre, la porte ou l'arbre dessous
 	# passent d'abord, hors combat (butin_joueur.gd).
 	var butin := ToucheFouiller.butin_joueur(self)
@@ -100,6 +110,9 @@ func _sur_clic_gauche(personnage: Node3D, point: Vector2) -> void:
 	if not Catalogue.systeme_actif("clic_gauche_cible"):
 		return
 	if personnage == null:
+		var epargne := ennemi_sous(point, true)
+		if epargne != null:
+			_epargne(epargne, "clic gauche")
 		choisir(ennemi_sous(point))
 	elif personnage.is_in_group("ennemis"):
 		choisir(personnage)
@@ -145,7 +158,7 @@ func _candidats() -> Array:
 		return []
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
-		return e.est_vivant() and not e.is_in_group("neutres") and not Coulisses.y_est(e) \
+		return e.est_vivant() and not e.is_in_group("neutres") and not Coulisses.y_est(e) and not _epargne(e) \
 			and not (e.has_method("est_neutre") and e.est_neutre()) \
 			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
 			and _joueur.global_position.distance_to(e.global_position) <= portee \
@@ -228,7 +241,7 @@ func cible_actuelle() -> Node3D:
 ## Désigne [param ennemi] ; null retire la cible. Sans type : l'ennemi retenu à
 ## l'appui a pu disparaître avant le relâchement.
 func choisir(ennemi) -> void:
-	if not is_instance_valid(ennemi) or not ennemi.est_vivant():
+	if not is_instance_valid(ennemi) or not ennemi.est_vivant() or _epargne(ennemi, "ciblage"):
 		perdre()
 		return
 	if is_instance_valid(_cible) and ennemi == _cible:
@@ -262,7 +275,8 @@ func message(texte: String, duree := 0.0) -> void:
 
 ## L'ennemi vivant sous ce point de l'écran, avec de la marge autour de son
 ## corps (les ennemis bougent), ou null. Un mur le masque.
-func ennemi_sous(point: Vector2) -> Node3D:
+## [param epargnes] : seulement ceux qu'on ne doit pas combattre maintenant (ennemi.gd).
+func ennemi_sous(point: Vector2, epargnes := false) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return null
@@ -273,7 +287,7 @@ func ennemi_sous(point: Vector2) -> Node3D:
 		var pieds: Vector3 = ennemi.global_position + Vector3(0.0, 0.2, 0.0)
 		var hauteur = ennemi.get("hauteur_visee")
 		var tete: Vector3 = ennemi.global_position + Vector3(0.0, hauteur if hauteur != null else 1.7, 0.0)
-		if not ennemi.est_vivant() or Coulisses.y_est(ennemi) or camera.is_position_behind(pieds) \
+		if not ennemi.est_vivant() or Coulisses.y_est(ennemi) or _epargne(ennemi) != epargnes or camera.is_position_behind(pieds) \
 				or camera.is_position_behind(tete):
 			continue
 		var proche := Geometry2D.get_closest_point_to_segment(point,
@@ -306,7 +320,7 @@ func _process(delta: float) -> void:
 	_depuis_tab += delta
 	if typeof(_cible) == TYPE_NIL:
 		return
-	if cible_actuelle() == null or not _cible.is_inside_tree() \
+	if cible_actuelle() == null or not _cible.is_inside_tree() or _epargne(_cible) \
 			or not Catalogue.systeme_actif("cible_libre") and _joueur.global_position.distance_to(
 				_cible.global_position) > _portee_de_perte():
 		perdre()
