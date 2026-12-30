@@ -100,12 +100,13 @@ static func au_sol(noeud: Node3D) -> Vector2:
 	return Vector2(noeud.global_position.x, noeud.global_position.z)
 
 
-## Direction dans laquelle regarde le chevalier, vue de dessus.
+## Direction dans laquelle regarde le chevalier, vue de dessus. D'après ses épaules : en plein
+## piqué, la tête en bas, son buste regarde derrière lui.
 func direction_joueur() -> Vector2:
 	var modele: Node3D = joueur.get_node_or_null("Knight")
 	if modele == null:
 		modele = joueur
-	var avant := modele.global_basis.z  # les modèles KayKit regardent vers +z
+	var avant := modele.global_basis.x.cross(Vector3.UP)  # les modèles KayKit regardent vers +z
 	return Vector2(avant.x, avant.z).normalized()
 
 
