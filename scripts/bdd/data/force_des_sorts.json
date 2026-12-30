@@ -12,8 +12,8 @@
 	"tourbillon_lames": {"contact": 121},
 	"fleche_explosive": {"distance": 240},
 	"tir_en_eventail": {"distance": 80},
-	"pluie_fleches_elfe": {"distance": 40},
-	"pluie_meteores_mage": {"contact": 455, "distance": 300},
+	"pluie_fleches_elfe": {"distance": 132},
+	"pluie_meteores_mage": {"contact": 1364, "distance": 900},
 	"mise_a_mort": {"contact": 242, "distance": 160},
 	"mise_a_mort_pied": {"contact": 242, "distance": 160}
 }

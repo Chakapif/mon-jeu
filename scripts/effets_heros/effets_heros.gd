@@ -105,6 +105,13 @@ static func trainee_de_lame(parent: Node, bords: Callable) -> Trainee:
 	return trainee
 
 
+## Celle d'une main qui va très vite : [param ou] renvoie [sa place], ou [] quand elle s'arrête.
+static func trainee_de_main(monde: Node3D, nom: String, ou: Callable) -> Trainee:
+	var trainee := _trainee(nom, ou)
+	monde.add_child(trainee, true)
+	return trainee
+
+
 ## La traînée d'un projectile du héros. Elle lui survit le temps de s'effacer.
 static func suivre(monde: Node3D, projectile: Node3D, nom: String) -> Trainee:
 	var lien: WeakRef = weakref(projectile)  # il disparaît avant sa traînée
