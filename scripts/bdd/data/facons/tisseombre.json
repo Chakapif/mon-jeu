@@ -56,15 +56,8 @@
 		"bord_du_fil": "4a1c3a",
 		"mortel": "c8323c"
 	},
-	"_robe": "La cape du héros, déchirée tant qu'il est Tisseombre (robe_tisseombre.gd). « choisie » : le modèle porté. lanieres : combien en largeur ; longueur : la plus courte et la plus longue, en part de la cape ; trous et noircie : de 0 à 1 ; repos : ce qui est déjà déchiré hors de la forme, qui finit de la défaire.",
-	"robe": {
-		"choisie": "lanieres",
-		"modeles": {
-			"lanieres": {"lanieres": 9, "longueur": [0.4, 0.8], "trous": 0.08, "noircie": 0.22, "repos": 0.85},
-			"rongee": {"lanieres": 6, "longueur": [0.05, 0.25], "trous": 0.48, "noircie": 0.45, "repos": 0.75},
-			"linceul": {"lanieres": 40, "longueur": [0.75, 1.0], "trous": 0.3, "noircie": 0.95, "repos": 0.9}
-		}
-	},
+	"_robe": "La cape du héros, rongée tant qu'il est Tisseombre (robe_tisseombre.gd) : déchirure choisie, au repos elle ne change plus. lanieres : combien en largeur ; longueur : la plus courte et la plus longue, en part de la cape ; trous et noircie : de 0 à 1 ; repos : l'usure hors de la forme ; defaite : au bout de la forme, où les trous s'agrandissent. Deux autres déchirures sont dans banque/effets/cape_du_tisseombre.",
+	"robe": {"lanieres": 6, "longueur": [0.05, 0.25], "trous": 0.48, "noircie": 0.45, "repos": 0.75, "defaite": 1.35},
 	"_sons": "Emplacements vides : les sons viendront plus tard. Noms demandés au jeu : trait_du_vide, trait_du_vide_impact, malediction, dernier_mot, forme_du_vide, tisseombre_abandon, tisseombre_alerte, tisseombre_coupe, tisseombre_gagne, tisseombre_epuise. Les ajouter dans sons.json suffit.",
 	"_explication": "Montrée la première fois que l'on tient la touche ; L'Abandon ne part qu'à la fois suivante.",
 	"explication": [

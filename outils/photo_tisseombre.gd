@@ -4,8 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_tisseombre.gd -- dossier
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
-##   ... -- dossier robe  : les modèles de robe, chacun de dos, de côté, de face et en jeu.
-##   ... -- dossier robe forme : seulement en courant, dans la forme du Vide.
+##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -60,8 +59,8 @@ func _lancer() -> void:
 	await _attendre(1.0)
 	p.restaurer_tout()
 	var combat := _joueur.get_node("CombatJoueur")
-	if "robe" in mots:
-		await _les_robes()
+	if "cape" in mots:
+		await _la_cape()
 		quit()
 		return
 
@@ -114,50 +113,35 @@ func _lancer() -> void:
 	quit()
 
 
-# Chaque modèle au repos sous trois angles, puis le héros qui court dans la forme.
-func _les_robes() -> void:
+# La cape rongée, au repos sous trois angles, en courant, puis dans la forme du Vide.
+func _la_cape() -> void:
 	_cacher_l_interface()
 	for e in _ennemis:
 		e.free()
-	var ici := _joueur.global_position
-	var cap: float = _joueur.cap
 	var camera := Camera3D.new()
 	camera.fov = 40.0
 	_scene.add_child(camera)
-	var lampe := OmniLight3D.new()  # la même pour toutes : le sous-bois cache les déchirures
+	var lampe := OmniLight3D.new()  # le sous-bois cache les déchirures
 	lampe.omni_range = 9.0
 	lampe.light_energy = 1.6
 	lampe.position = Vector3(1.2, 1.4, 0.0)
 	camera.add_child(lampe)
-	var signes: Node = _t.get_node("Signes")
-	var modeles: Dictionary = Tisseombre.reglages()["robe"]["modeles"]
+	camera.current = true
+	var ici := _joueur.global_position
 	var angles := {"dos": 180.0, "cote": 110.0, "face": 20.0}
-	for nom: String in [""] + modeles.keys():
-		if nom == "":
-			signes._robe.retirer()  # l'avant : la cape d'aujourd'hui
-		else:
-			if signes._robe._cape.mesh == signes._robe._entiere:
-				signes._robe._habiller(Color(str(Tisseombre.reglages()["couleurs"]["coeur"])))
-			signes._robe.choisir(modeles[nom])
-		_joueur.global_position = ici
-		_joueur.cap = cap
-		var tout := not "forme" in OS.get_cmdline_user_args()
-		camera.current = true
-		for angle: String in angles if tout else {}:
-			await _attendre(0.8)
-			var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
-			camera.look_at_from_position(_joueur.global_position + vers * 3.4 + Vector3.UP * 1.5,
-				_joueur.global_position + Vector3.UP * 0.95)
-			await _prendre("robe-%s-%s" % [nom if nom != "" else "avant", angle])
-		if tout:
-			await _en_courant(camera, 180.0, "robe-%s-course" % (nom if nom != "" else "avant"))
-		if nom == "":
-			continue
+	for angle: String in angles:
+		await _attendre(0.8)
+		var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(angles[angle]))
+		camera.look_at_from_position(_joueur.global_position + vers * 3.4 + Vector3.UP * 1.5,
+			_joueur.global_position + Vector3.UP * 0.95)
+		await _prendre("cape-" + angle)
+	await _en_courant(camera, 180.0, "cape-course")
+	for temps: float in [5.0, 40.0]:  # les trous s'agrandissent
 		_joueur.global_position = ici
 		_t._entrer()
-		_t._temps = 25.0
+		_t._temps = temps
 		_t.reste = 1.0
-		await _en_courant(camera, 150.0, "robe-%s-forme" % nom)
+		await _en_courant(camera, 180.0, "cape-forme-%d-s" % roundi(temps))
 		_t.couper_sans_mal("photo")
 		_t._epuise = 0.0
 		await _attendre(0.5)

@@ -5,7 +5,7 @@ extends RefCounted
 ## Pas d'autre corps ni d'autre modèle : la cape de laine du héros (« Heros_Cape »),
 ## déchirée par robe_tisseombre.gdshader. Ses os à ressort restent : les lanières suivent
 ## le vent. Un corps sans cette cape ne change pas.
-## Les modèles de déchirure sont dans data/facons/tisseombre.json, « robe ».
+## Ses nombres sont dans data/facons/tisseombre.json, « robe ».
 
 const MATIERE := preload("res://scripts/robe_tisseombre.gdshader")
 const CAPE := "Heros_Cape"
@@ -17,10 +17,11 @@ var _entiere: Mesh
 var _matiere_d_avant: Material
 var _matiere := ShaderMaterial.new()
 var _repos := 0.7
+var _defaite := 1.0
 
 
 ## Null si le héros n'a pas cette cape.
-static func poser(joueur: Node, reglages: Dictionary, coeur: Color, modele := "") -> RefCounted:
+static func poser(joueur: Node, reglages: Dictionary, coeur: Color) -> RefCounted:
 	var capes := joueur.get_node("Knight").find_children(CAPE, "MeshInstance3D", true, false)
 	if capes.is_empty() or capes[0].mesh == null:
 		return null
@@ -29,7 +30,7 @@ static func poser(joueur: Node, reglages: Dictionary, coeur: Color, modele := ""
 	robe._entiere = capes[0].mesh
 	robe._matiere_d_avant = capes[0].get_surface_override_material(0)
 	robe._habiller(coeur)
-	robe.choisir(reglages["modeles"][modele if modele != "" else reglages["choisie"]])
+	robe._regler(reglages)
 	return robe
 
 
@@ -37,9 +38,9 @@ func porte(piece: MeshInstance3D) -> bool:
 	return piece == _cape
 
 
-## [param modele] : une entrée de « modeles ».
-func choisir(modele: Dictionary) -> void:
+func _regler(modele: Dictionary) -> void:
 	_repos = modele["repos"]
+	_defaite = modele["defaite"]
 	for cle in ["lanieres", "trous", "noircie"]:
 		_matiere.set_shader_parameter(cle, float(modele[cle]))
 	_matiere.set_shader_parameter("longueur", Vector2(modele["longueur"][0], modele["longueur"][1]))
@@ -48,7 +49,7 @@ func choisir(modele: Dictionary) -> void:
 
 ## [param part] : 0 hors de la forme, 1 au plus fort. Elle finit de se défaire.
 func avancer(part: float) -> void:
-	_matiere.set_shader_parameter("dechire", lerpf(_repos, 1.0, part))
+	_matiere.set_shader_parameter("dechire", lerpf(_repos, _defaite, part))
 
 
 func retirer() -> void:

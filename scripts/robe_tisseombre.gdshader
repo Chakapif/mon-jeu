@@ -10,7 +10,7 @@ uniform sampler2D image_relief : hint_normal, filter_linear_mipmap_anisotropic, 
 uniform sampler2D image_matiere : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 teinte : source_color = vec3(1.0);
 uniform vec3 coeur : source_color = vec3(0.11, 0.04, 0.09);
-uniform float dechire = 0.7;                  // 0 : entière ; 1 : tout ce que ce modèle permet
+uniform float dechire = 0.7;                  // 0 : entière ; plus de 1 : presque plus rien
 uniform float lanieres = 16.0;                // en largeur
 uniform vec2 longueur = vec2(0.25, 0.7);      // la plus courte, la plus longue
 uniform float trous = 0.2;
