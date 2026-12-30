@@ -213,7 +213,7 @@ func _forme() -> void:
 	_verifier(absf(float(_p.obtenir_mana()) / _p.obtenir_mana_max() - _t.reste) < 0.02, "la mana, c'est la barre")
 	_verifier(_t.puissance() > 1.2 and _t.allure() > 1.1, "il frappe plus fort (×%.2f) et plus vite (×%.2f)" % [_t.puissance(), _t.allure()])
 	var presse: Dictionary = _t.presser(_donnees.capacite(Tisseombre.TRAIT))
-	_verifier(float(presse["incantation_s"]) < 1.5 / 1.1 and float(presse["delai_recharge"]) < 1.0 / 1.1,
+	_verifier(float(presse["incantation_s"]) < 1.0 / 1.1 and float(presse["delai_recharge"]) < 1.5 / 1.1,
 		"dans la forme, le trait se prépare (%.2f s) et revient (%.2f s) plus vite" % [presse["incantation_s"], presse["delai_recharge"]])
 	_combat.lancer(Tisseombre.TRAIT)
 	await _images(5)
@@ -256,9 +256,9 @@ func _sorts() -> void:
 	_banc.choisir(voisin)
 	var fiche: Dictionary = _donnees.capacite(Tisseombre.TRAIT)
 	var mot: Dictionary = _donnees.capacite(Tisseombre.DERNIER_MOT)
-	_verifier(float(fiche["incantation_s"]) == 1.5 and float(fiche["delai_recharge"]) == 1.0
+	_verifier(float(fiche["incantation_s"]) == 1.0 and float(fiche["delai_recharge"]) == 1.5
 		and float(mot["incantation_s"]) == 2.0 and float(mot["delai_recharge"]) == 10.0,
-		"le trait se prépare 1,5 s et revient en 1 s ; Dernier mot, 2 s et 10 s : le même rythme qu'avant")
+		"le trait se prépare 1 s et revient en 1,5 s ; Dernier mot, 2 s et 10 s : le même rythme qu'avant")
 	Input.action_press("avancer")
 	await _images(5)
 	_verifier(not _combat.lancer(Tisseombre.TRAIT) and not _combat.incante(), "en courant, le trait ne part pas")
