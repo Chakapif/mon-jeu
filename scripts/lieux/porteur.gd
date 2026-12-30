@@ -20,8 +20,8 @@ extends Node
 ## accepte(objet) -> bool, place() -> Vector3 et recevoir(objet).
 ##
 ## Il propose aussi ses gestes au bouton de l'action du moment (bouton_special.gd) :
-## prendre_<sorte>, poser_<sorte>, lancer_<sorte>. Ceux qui sont dans ses données s'allument ;
-## tant que le bouton est allumé, F est à lui.
+## prendre_<sorte> et poser_<sorte>. Ceux qui sont dans ses données s'allument ; tant que le
+## bouton est allumé, F est à lui. Quand lancer presse, c'est le lieu qui le propose.
 
 signal pris(objet: Node3D)
 signal pose(objet: Node3D, point: Vector3)
@@ -232,44 +232,7 @@ func actions_speciales() -> Array:
 		_poser_ou_rendre()
 		return ""
 	gestes.append({"id": "poser_" + tenu.sorte, "objet": tenu, "faire": planter})
-	if _but_du_bouton() != null:
-		var jeter := func() -> String:
-			var but: Variant = _but_du_bouton() if _objet == tenu else null
-			if but == null:
-				return "plus rien à viser"
-			return "" if lancer(but) else _pourquoi_pas(tenu)
-		gestes.append({"id": "lancer_" + tenu.sorte, "objet": tenu, "faire": jeter})
 	return gestes
-
-
-# Pour le bouton : l'ennemi désigné, sinon le plus proche qui se bat, s'il est à portée du
-# lancer. Un gardien encore de pierre ne se bat pas : à côté de lui, on plante.
-func _but_du_bouton() -> Variant:
-	if not _objet.fiche.get("vers_la_cible", false):
-		return null
-	var cible: Node3D = _heros.get_node("Ciblage").cible_actuelle()
-	if cible == null:
-		var pres := INF
-		for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
-			var loin := _a_plat(ennemi.global_position)
-			if loin < pres and _se_bat(ennemi):
-				cible = ennemi
-				pres = loin
-	if cible == null or _a_plat(cible.global_position) > _commun("portee_du_lancer_m"):
-		return null
-	return cible.global_position
-
-
-func _se_bat(ennemi: Node3D) -> bool:
-	if not ennemi.has_method("est_vivant") or not ennemi.est_vivant() or (ennemi.has_method("est_neutre") and ennemi.est_neutre()):
-		return false
-	if ennemi.has_method("en_combat"):
-		return ennemi.en_combat()
-	return "etat" in ennemi and ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]
-
-
-func _a_plat(point: Vector3) -> float:
-	return Vector2(point.x - _heros.global_position.x, point.z - _heros.global_position.z).length()
 
 
 func _pourquoi_pas(objet: Node3D) -> String:

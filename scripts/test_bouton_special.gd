@@ -44,7 +44,7 @@ func _lancer() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	root.get_node("Joueur").personnage.gagner_niveaux(4)
 	await _attendre(0.2)
-	for partie: String in ["prendre", "dos", "planter", "lancer", "clic", "refus", "place", "au_journal"]:
+	for partie: String in ["prendre", "dos", "planter", "jeter", "clic", "refus", "place", "au_journal"]:
 		print("--- ", partie)
 		await call("_" + partie)
 	Pilote.tout_relacher()
@@ -181,24 +181,26 @@ func _planter() -> void:
 	_verifier(_en_main() == null and lance.libre() and _lieu._plantee == lance, "F la plante : la foudre la veut")
 
 
-# En combat, le gardien à moins de 16 m : le bouton la lance sur lui.
-func _lancer() -> void:
+# Au dernier tiers du combat, à moins de 16 m de lui : le bouton la lance dans sa fente.
+func _jeter() -> void:
 	await _engage()
 	var lance: Node3D = _lieu.lances[2]
 	await _devant(lance, 2.0)
 	await _appuyer_sur_f()
 	_verifier(_en_main() == lance, "prise en plein combat")
+	_verifier(_bouton().action() == "poser_lance_orage", "sa roche entière : « %s »" % _bouton().texte())
+	_lui.personnage.definir_pv(roundi(_lui.pv_max * 0.3))
 	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 9.0)
 	await _attendre(0.2)
 	_verifier(_bouton().action() == "lancer_lance_orage" and _bouton().texte() == "Lancer",
-		"à 9 m du gardien qui se bat : « %s »" % _bouton().texte())
+		"au dernier tiers, à 9 m de lui : « %s »" % _bouton().texte())
 	var arrivee := [null]
 	Porteur.de(_heros).pose.connect(func(_o: Node3D, point: Vector3) -> void: arrivee[0] = point, CONNECT_ONE_SHOT)
 	await _appuyer_sur_f()
 	await _jusqu_a(func() -> bool: return arrivee[0] != null, 3.0)
 	var pres: float = INF if arrivee[0] == null else Vector2(arrivee[0].x - _lui.global_position.x, arrivee[0].z - _lui.global_position.z).length()
-	_verifier(_en_main() == null and pres < 2.0 and (_lieu._plantee == lance or _lieu.fichee == lance),
-		"lancée, elle tombe à %.1f m de lui" % pres)
+	await _attendre(0.1)
+	_verifier(_en_main() == null and _lieu.fichee == lance, "lancée, elle reste dans sa fente (tombée à %.1f m de lui)" % pres)
 
 
 # Un vrai clic de souris au milieu du bouton.
