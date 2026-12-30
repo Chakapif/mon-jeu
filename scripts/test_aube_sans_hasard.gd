@@ -44,8 +44,8 @@ func _lancer() -> void:
 	var ecrits: Array = GainsFixes.reglages()["sources"][GainsFixes.SOURCE_AUBE]["objets"]
 	_verifier(choix.size() == 3 and choix.all(func(cle: String) -> bool:
 		var piece := Butin.objet_possede(cle)
-		return piece["id"] == ecrits[0]["objet"] and piece["rarete"] == ecrits[0]["rarete"]
-			and int(piece.get("niveau", 0)) == joueur.personnage.obtenir_niveau()),
+		return (piece["id"] == ecrits[0]["objet"] and piece["rarete"] == ecrits[0]["rarete"]
+			and int(piece.get("niveau", 0)) == joueur.personnage.obtenir_niveau())),
 		"la pièce écrite, au niveau du héros, trois fois : %s" % [choix])
 	_verifier(choix.map(func(cle: String) -> String: return Butin.objet_possede(cle).get("tendance", "")) == GainsFixes.versions(),
 		"une version par style d'arme")
