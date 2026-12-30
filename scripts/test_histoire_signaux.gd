@@ -47,6 +47,7 @@ func _lancer() -> void:
 	root.get_node("Joueur").personnage.immortel = true
 	await _trois_tas_d_os()
 	await _le_cercle_des_orages()
+	await _la_vague_de_la_porte()
 	_finir()
 
 
@@ -110,3 +111,31 @@ func _le_cercle_des_orages() -> void:
 	_verifier(_etape() != "07_le_cercle_des_orages/gardien", "le cercle gagné : le gardien est fait (%s)" % _etape())
 	_verifier(_lignes.any(func(t: String) -> bool: return t.begins_with("[histoire] signal lieu_gagne orages")),
 		"au journal : le signal lieu_gagne orages")
+
+
+# La vraie vague de la quête 2 : appelée par l'histoire, venue sur le château, ses ennemis couchés
+# un à un ; « vague finie » vient du jeu, rien n'est posté à la main.
+func _la_vague_de_la_porte() -> void:
+	print("\n-- Quête 2 : une vraie vague --")
+	var d = _histoire.deroulement
+	_histoire._commande({"numero": 2})
+	await _secondes(0.5)
+	while d.quete_en_cours().get("numero", 0) == 2 and str(d.etape_en_cours().get("type", "")) != "tenir":
+		d.finir_etape(str(d.etape_en_cours()["id"]))  # la route, les portes
+	_verifier(d.cle_de_l_etape() == "02_la_porte/vague", "à la vague (%s)" % d.cle_de_l_etape())
+	var heros := get_first_node_in_group("joueur") as Node3D
+	heros.global_position = Vector3(62.0, 1.0, -10.0)  # à la grande porte
+	var vagues := get_first_node_in_group("vagues")
+	var venus: Array = []
+	vagues.ennemi_venu.connect(func(e: Node3D) -> void: venus.append(e))
+	_lignes.clear()
+	var temps := 0.0
+	while d.cle_de_l_etape() == "02_la_porte/vague" and temps < 240.0:
+		await _secondes(0.5)
+		temps += 0.5
+		for e: Node in venus:
+			if is_instance_valid(e) and e.est_vivant():
+				e.subir_degats(e.personnage.obtenir_pv())  # chaque ennemi couché, comme /kill
+	var venue := _lignes.any(func(t: String) -> bool: return t.begins_with("[vagues] vague") and "venue seule" in t)
+	_verifier(venue and venus.size() >= 10, "la vague est venue seule, %d ennemis" % venus.size())
+	_verifier(d.cle_de_l_etape() != "02_la_porte/vague", "repoussée : l'étape est faite en %.0f s (%s)" % [temps, d.cle_de_l_etape()])
