@@ -97,7 +97,7 @@ func crache() -> bool:
 func mener(delta: float) -> bool:
 	var combat: Node = duel.combat
 	var vol: Node = combat._vol()
-	if vol == null or not vol.en_vol_de_combat():
+	if not duel.vol_aux_tornades() and (vol == null or not vol.en_vol_de_combat()):
 		arreter()
 		return false
 	saigner()
@@ -197,12 +197,28 @@ func _s_enrager(delta: float) -> void:
 func _tenir_le_vol(delta: float, vif: bool) -> void:
 	_loin_de_lui += delta
 	var vol: Node = duel.combat._vol()
+	if duel.vol_aux_tornades():
+		_planer_aux_tornades(vol)
+		return
 	if vol == null or not vol.en_vol_de_combat():
 		_dure = 0.0
 		return
 	var tient := vif and _loin_de_lui <= reglage("lache_apres_s")
 	if vol.sans_fin != tient:
 		vol.sans_fin = tient
+
+
+# Aux tornades : jamais de vol sans fin. Le vol de combat du départ tourne court, et la
+# descente qui suit est le planeur de ce combat (tornades.json, « planeur »).
+func _planer_aux_tornades(vol: Node) -> void:
+	if vol == null or not vol.actif():
+		return
+	vol.sans_fin = false
+	var fiche: Dictionary = duel.tornades.reglages
+	if vol.en_vol_de_combat() and vol.temps_restant() > float(fiche["combat_s"]):
+		vol._restant = float(fiche["combat_s"])
+	for nom: String in fiche["planeur"]:
+		vol.reglages[nom] = fiche["planeur"][nom]
 
 
 # --- Son choix ----------------------------------------------------------------------
@@ -462,6 +478,8 @@ func saigner() -> void:
 func apres_un_vol(repere: Vector3) -> void:
 	var vie: Personnage = duel.combat.cible.personnage
 	duel.noter("vol fini, Vorndrak a encore %d %% de sa vie" % roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max()))
+	if duel.vol_aux_tornades():
+		return  # pas de tremplin : on rejoint une tornade à pied (tornades.gd)
 	if is_instance_valid(_tremplin):
 		return
 	_tremplin = TREMPLIN.instantiate()

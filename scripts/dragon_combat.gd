@@ -171,6 +171,8 @@ func _vol() -> Node:
 ## Le joueur est en l'air après le tremplin de combat : vol, puis descente,
 ## jusqu'à ce qu'il touche le sol.
 func en_vol_de_combat() -> bool:
+	if duel != null and duel.vol_aux_tornades():
+		return true  # tout le duel aux tornades compte comme un vol, même retombé au sol
 	var vol := _vol()
 	if vol == null or not vol_compte:
 		return false
@@ -212,7 +214,8 @@ func _combattre(delta: float) -> void:
 		cible.plancher = maxi(cible.plancher, 1)
 	if duel != null:
 		cible.plancher = duel.plancher_de_vorndrak()  # aucun palier : chaque coup compte
-		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if en_vol else 1.0
+		var heros_en_l_air: bool = duel.tornades.en_l_air(_joueur) if duel.vol_aux_tornades() else en_vol
+		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if heros_en_l_air else 1.0
 	var au_palier: bool = en_vol and cible.plancher > 0 \
 			and cible.personnage.obtenir_pv() <= cible.plancher
 	if au_palier and not _palier_note:
@@ -391,11 +394,12 @@ func _attaquer(delta: float) -> void:
 	if _geste == "":
 		_recul = maxf(_recul - delta / 0.3, 0.0)
 	# Ni pendant la montée, ni pendant la descente, ni au sol.
-	if not (_duel and _transit >= 1.0 and vol != null and vol.has_method("en_vol_de_combat")
-			and vol.en_vol_de_combat()):
+	var aux_tornades: bool = duel != null and duel.vol_aux_tornades()
+	if not (_duel and _transit >= 1.0 and (aux_tornades or vol != null and vol.has_method("en_vol_de_combat")
+			and vol.en_vol_de_combat())):
 		_arreter_les_attaques()
 		_attente_geste = float(fiches["premiere_s"])
-		if duel != null and (vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()):
+		if duel != null and not aux_tornades and (vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()):
 			duel.vol.arreter()
 		return
 	_suivre_les_boules(fiches["crachat"])
