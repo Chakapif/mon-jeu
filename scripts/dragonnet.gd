@@ -122,7 +122,7 @@ func _garder(delta: float) -> void:
 			_mordre()
 		return
 	if is_instance_valid(_anneau):
-		# Haut au-dessus du sol, du côté de sa mère : on voit qui attaque, et où il tombe.
+		# En l'air, à côté de sa mère et non devant elle : on voit qui attaque, et où il tombe.
 		_filer(_ciel, float(reglage["monte_m_s"]), delta, _but)
 		var reste := dans_combien() - global_position.distance_to(_but) / float(reglage["fond_m_s"])
 		_piquer_du_nez(1.0 - reste / PLIE_S)
@@ -148,6 +148,7 @@ func _annoncer() -> void:
 	_temps = 0.0
 	_but = _sol(_joueur.global_position)
 	var d_ici := (global_position - _but) * Vector3(1, 0, 1)
+	d_ici = d_ici.rotated(Vector3.UP, deg_to_rad(float(reglage["de_cote_deg"])))
 	_ciel = _but + d_ici.normalized() * float(reglage["recule_m"]) + Vector3.UP * float(reglage["monte_m"])
 	_plie = false
 	_anneau = duel.annoncer("plongeon", EffetsDragons.tour_rond(_but, float(reglage["rayon_m"])), float(reglage["annonce_s"]), {}, _but)
@@ -241,10 +242,12 @@ func _faire_luire(rune: Node3D) -> void:
 	var corps: MeshInstance3D = rune.get_child(0)
 	corps.material_override = corps.material_override.duplicate()
 	corps.material_override.set_shader_parameter("chaud", 2.4)
-	(rune.get_child(1) as MeshInstance3D).visible = true
+	var halo: MeshInstance3D = rune.get_child(1)
+	halo.visible = true
+	halo.scale = Vector3.ONE * 0.7
 	var braises: CPUParticles3D = rune.get_child(2)
 	braises.local_coords = false
-	braises.amount = 40
+	braises.amount = 24
 	braises.lifetime = 0.6
 	braises.gravity = Vector3.ZERO
 	braises.initial_velocity_min = 0.0
