@@ -137,9 +137,9 @@ func _veiller() -> void:
 		_vu(lui, portes, float(reglages["portes_vues_m"]), "les portes")
 	elif au_plancher:
 		_guider_le_retour(lui)
+		_veiller_l_enfant(lui)
 	else:
 		_rendre_la_fiche()
-		_veiller_l_enfant(lui)
 
 
 # Le repère de l'étape sur la chose la plus proche du héros (la fiche n'en connaît qu'une place).
