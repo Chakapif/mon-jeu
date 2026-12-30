@@ -1,5 +1,5 @@
 {
-	"_etat": "premier jet jouable (acte 2a) : Mélusine, les ruines sous la neige (ruines_sous_la_neige.gd, à l'ouest de la carte d'essai, derrière le camp), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires.",
+	"_etat": "premier jet jouable (acte 2a) : les ruines (Mélusine en parle, si on va la voir) sous la neige (ruines_sous_la_neige.gd, à l'ouest de la carte d'essai, derrière le camp), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires. Le bouton « À tester » mène devant les ruines, l'arche de Garm à quelques pas ; Garm est neuf à chaque entrée.",
 	"titre": "Le chien de la porte",
 	"acte": 2,
 	"lieu": "des ruines antiques sous la neige",
@@ -181,40 +181,11 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, au nord-est, près de la forge d'Isaure.",
+			"texte": "À l'ouest, derrière le camp, la neige tombe sur un seul endroit.",
 			"voix": ""
 		}
 	],
 	"etapes": [
-		{
-			"id": "melusine",
-			"type": "parler",
-			"qui": "melusine",
-			"journal": "Mélusine a lu quelque chose sur les cinq. Va au marché, au nord-est.",
-			"phrases": [
-				{
-					"qui": "melusine",
-					"texte": "Cinq. Les runes en parlent aussi.",
-					"voix": ""
-				},
-				{
-					"qui": "melusine",
-					"texte": "Il y a une porte à l'ouest, derrière le camp des morts, sous la neige. Les morts la cherchent.",
-					"voix": ""
-				},
-				{
-					"qui": "melusine",
-					"texte": "Un chien la garde, pour que plus personne ne passe. Ni dans un sens, ni dans l'autre.",
-					"voix": ""
-				}
-			],
-			"lieu": [
-				70,
-				0,
-				-12
-			],
-			"ou": "au marché de la forteresse, près de la forge d'Isaure, au nord-est des orages"
-		},
 		{
 			"id": "ruines",
 			"type": "script",
@@ -470,7 +441,7 @@
 		"melusine": [
 			{
 				"si": {},
-				"texte": "À l'ouest. Là où la neige ne fond pas.",
+				"texte": "Cinq. Les runes en parlent aussi. Il y a une porte à l'ouest, derrière le camp des morts, sous la neige. Les morts la cherchent. Un chien la garde, pour que plus personne ne passe. Ni dans un sens, ni dans l'autre.",
 				"voix": ""
 			}
 		],
@@ -485,6 +456,10 @@
 		]
 	},
 	"a_tester": {
-		"commande": "/lieu melusine"
+		"lieu": [
+			-135.1,
+			1.0,
+			0.2
+		]
 	}
 }

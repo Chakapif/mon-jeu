@@ -8,7 +8,6 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##       tumulus, un toutes les « entre_s » secondes. Ils se battent comme les autres.
 ##   "fuite_m" : le héros à cette distance du tumulus, l'étape est faite aussi (il a fui).
 ##   "suite" : ce qui est dit, une phrase après l'autre, dès que ça commence.
-##   "memoire_si" : [{"si", "memoire"}] notée dès que ça commence, si la mémoire le permet.
 ## Fait quand tous ceux qui se sont levés sont morts, ou quand le héros a fui.
 
 const Apparition := preload("res://scripts/apparition.gd")
@@ -53,7 +52,6 @@ func _commencer(lieu: Node3D) -> void:
 	_morts = 0
 	noter("l'armée du tumulus se réveille : %d se lèvent autour de la butte" % _a_lever.size())
 	lancer_la_suite(etape.get("suite", []))
-	appliquer_si(etape.get("memoire_si", []))
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer(str(etape.get("son", "foudre_echo")), lieu.global_position)

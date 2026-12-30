@@ -1,45 +1,10 @@
 {
-	"_etat": "premier jet jouable (acte 2a) : Thibault qui y croit, le tumulus (combat du lieu « tumulus », inchangé), le roi qui supplie (ses phrases suivent le combat), le choix qui se fait en jouant : lui prendre la couronne, ou la lui reposer sur les genoux (alors Thibault descend seul la prendre, et meurt). Dans les deux cas l'armée se lève (l_armee_se_reveille.gd). Textes, places et nombres : choix provisoires.",
+	"_etat": "jouable (acte 2a) : Thibault qui y croit (il le dit quand la quête commence, au marché, et le redit si on va le voir), le tumulus (combat du lieu « tumulus », inchangé), le roi qui supplie (ses phrases suivent le combat), la couronne prise : on se bat jusqu'au bout. Puis l'armée se lève tout autour de la butte (l_armee_se_reveille.gd), et on rentre. Le bouton « À tester » mène devant le tumulus. Textes, places et nombres : choix provisoires.",
 	"titre": "Le roi sans couronne",
 	"acte": 2,
 	"lieu": "le tumulus",
 	"niveau": 21,
 	"etapes": [
-		{
-			"id": "thibault",
-			"type": "parler",
-			"qui": "thibault",
-			"journal": "Thibault parle d'une couronne. Il est au marché de la forteresse.",
-			"phrases": [
-				{
-					"qui": "thibault",
-					"texte": "Qui porte la couronne commande aux morts. Je l'ai lu. Je l'ai entendu.",
-					"voix": ""
-				},
-				{
-					"qui": "thibault",
-					"texte": "Le roi du tumulus la garde sur ses genoux. Il ne s'en sert même pas.",
-					"voix": ""
-				},
-				{
-					"qui": "thibault",
-					"texte": "Le tumulus est au nord-ouest de la forteresse. Une butte trop ronde, trois pierres debout.",
-					"voix": ""
-				},
-				{
-					"qui": "thibault",
-					"texte": "Va la prendre. Avec elle, on ne tiendra plus les murs. On ira les chercher.",
-					"voix": ""
-				}
-			],
-			"lieu": [
-				84,
-				0,
-				-13
-			],
-			"ou": "au marché, à côté de la forge d'Isaure, là où tu es",
-			"ici": true
-		},
 		{
 			"id": "tumulus",
 			"type": "script",
@@ -47,17 +12,41 @@
 			"journal": "Le tumulus, au nord-ouest. Une butte trop ronde.",
 			"lieu_vivant": "tumulus",
 			"rayon_m": 34,
-			"vit_aussi_pendant": [
-				"roi"
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Trois pierres debout. Une lueur bleue qui respire, au fond.",
+					"voix": ""
+				}
 			],
 			"deja_fait": {
 				"etape_du_lieu": "ouvert",
-				"etape": "roi",
-				"option": "prise"
+				"etape": "roi"
 			},
-			"rendre": {
-				"signal": "rassis",
-				"passage": "couronne rendue"
+			"lieu": [
+				-88,
+				0.5,
+				-65
+			],
+			"ou": "une butte trop ronde aux trois pierres debout, au nord-ouest de la forteresse"
+		},
+		{
+			"id": "roi",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/paroles_du_lieu.gd",
+			"cible": "roi_du_tumulus",
+			"trace": "\\[lieu\\] tumulus : gagné",
+			"exemple": "[lieu] tumulus : gagné en 301 s (tombeau 3)",
+			"journal": "Descends dans le tumulus. Le roi tient sa couronne.",
+			"phrases_fin": [
+				{
+					"qui": "roi",
+					"texte": "Ils vont se lever. Tous.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:couronne_prise": true
 			},
 			"repliques_du_lieu": [
 				{
@@ -91,61 +80,6 @@
 					"voix": ""
 				}
 			],
-			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "Trois pierres debout. Une lueur bleue qui respire, au fond.",
-					"voix": ""
-				}
-			],
-			"lieu": [
-				-88,
-				0.5,
-				-65
-			],
-			"ou": "une butte trop ronde aux trois pierres debout, au nord-ouest de la forteresse"
-		},
-		{
-			"id": "roi",
-			"type": "choisir",
-			"choix": "couronne",
-			"journal": "Descends dans le tumulus. Le roi tient sa couronne.",
-			"options": [
-				{
-					"id": "prise",
-					"trace": "\\[lieu\\] tumulus : gagné",
-					"exemple": "[lieu] tumulus : gagné en 301 s (tombeau 3)",
-					"memoire": {
-						"fait:couronne_prise": true
-					}
-				},
-				{
-					"id": "rendue",
-					"trace": "\\[histoire\\] passage : couronne rendue",
-					"exemple": "[histoire] passage : couronne rendue",
-					"memoire": {
-						"fait:couronne_rendue": true
-					}
-				}
-			],
-			"phrases_fin": [
-				{
-					"si": {
-						"choix:couronne": "prise"
-					},
-					"qui": "roi",
-					"texte": "Ils vont se lever. Tous.",
-					"voix": ""
-				},
-				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"qui": "",
-					"texte": "Il se rassoit. Ses mains se referment sur elle.",
-					"voix": ""
-				}
-			],
 			"lieu": [
 				-88,
 				0.5,
@@ -165,16 +99,6 @@
 			"entre_s": 1.6,
 			"fuite_m": 95,
 			"son": "foudre_echo",
-			"memoire_si": [
-				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"memoire": {
-						"mort:thibault": true
-					}
-				}
-			],
 			"leves": [
 				{
 					"pnj": "garde_du_tumulus",
@@ -228,33 +152,6 @@
 			],
 			"suite": [
 				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"apres_s": 0.5,
-					"qui": "",
-					"texte": "Quelqu'un te dépasse sur la pente, sans torche. Thibault.",
-					"voix": ""
-				},
-				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"apres_s": 4.0,
-					"qui": "thibault",
-					"texte": "Si tu ne la prends pas, moi je la prends.",
-					"voix": ""
-				},
-				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"apres_s": 6.0,
-					"qui": "",
-					"texte": "Un cri, en bas. Puis plus rien.",
-					"voix": ""
-				},
-				{
 					"apres_s": 3.0,
 					"qui": "",
 					"texte": "Le sol tremble. Derrière toi, l'herbe se soulève.",
@@ -264,16 +161,6 @@
 					"apres_s": 5.0,
 					"qui": "",
 					"texte": "Ils se lèvent tout autour de la butte. Ils ne dormaient pas. Ils attendaient.",
-					"voix": ""
-				}
-			],
-			"phrases_fin": [
-				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"qui": "",
-					"texte": "Thibault ne remonte pas.",
 					"voix": ""
 				}
 			],
@@ -297,24 +184,11 @@
 			"journal": "Rentre à la forteresse, à l'est du tumulus.",
 			"phrases_fin": [
 				{
-					"si": {
-						"choix:couronne": "prise"
-					},
 					"qui": "thibault",
 					"texte": "Tu l'as. Alors pourquoi ils marchent vers nous ?",
 					"voix": ""
-				},
-				{
-					"si": {
-						"choix:couronne": "rendue"
-					},
-					"qui": "",
-					"texte": "Au marché, l'étal de Thibault est vide.",
-					"voix": ""
 				}
 			],
-			"trace": "\\[lieu\\] tumulus : gagné",
-			"exemple": "[lieu] tumulus : gagné en 95 s",
 			"ou": "à la forteresse, à l'est du tumulus"
 		}
 	],
@@ -328,18 +202,22 @@
 		"thibault": [
 			{
 				"si": {},
-				"texte": "Va. Avant qu'un autre la prenne.",
+				"texte": "Qui porte la couronne commande aux morts. Je l'ai lu. Je l'ai entendu. Le roi du tumulus la garde sur ses genoux. Il ne s'en sert même pas. Va la prendre. Avec elle, on ne tiendra plus les murs. On ira les chercher.",
 				"voix": ""
 			}
 		]
 	},
 	"a_tester": {
-		"commande": "/lieu marche"
+		"lieu": [
+			-87.9,
+			1.0,
+			-65.1
+		]
 	},
 	"phrases": [
 		{
-			"qui": "",
-			"texte": "Thibault te cherche. Il est au marché de la forteresse, à côté de la forge d'Isaure.",
+			"qui": "thibault",
+			"texte": "Qui porte la couronne commande aux morts. Va la prendre au tumulus.",
 			"voix": ""
 		}
 	]

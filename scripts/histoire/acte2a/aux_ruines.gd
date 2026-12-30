@@ -88,12 +88,29 @@ func _vivre(delta: float) -> void:
 
 
 func _a_la_fin() -> void:
-	if _ciel != null and is_instance_valid(_ciel):
+	_nettoyer()
+
+
+# L'histoire peut aussi retirer ce nœud sans attendre (carte rouverte, retour d'un autre
+# monde) : rien de ce qu'il a posé ne reste derrière lui.
+func _exit_tree() -> void:
+	_nettoyer()
+
+
+func _nettoyer() -> void:
+	if _ciel != null and is_instance_valid(_ciel) and _ciel.is_inside_tree() and not _ciel.is_queued_for_deletion():
 		_ciel.eclaircir(2.0)
-	if _arche != null and is_instance_valid(_arche):
+	_ciel = null
+	if _arche != null and is_instance_valid(_arche) and _arche.is_inside_tree():
 		_arche.fermer()
 		_arche.queue_free()
 		noter("l'arche des ruines s'éteint")
+	_arche = null
+	for posee: Node in [_ombres, _soeur]:
+		if posee != null and is_instance_valid(posee):
+			posee.queue_free()
+	_ombres = null
+	_soeur = null
 
 
 # --- Garm ------------------------------------------------------------------------------
@@ -101,7 +118,12 @@ func _a_la_fin() -> void:
 func _ouvrir_l_arche() -> void:
 	var a: Dictionary = etape.get("arche", {})
 	var place := vecteur(a.get("place", [0, 0, 12]))
+	var ancienne := ruines.get_node_or_null("ArcheDeGarm")
+	if ancienne != null:
+		ancienne.name = "ArcheDeGarmRetiree"
+		ancienne.queue_free()
 	_arche = Passage.new()
+	_arche.name = "ArcheDeGarm"
 	_arche.couleur = Color(str(a.get("couleur", "b9c7ff")))
 	_arche.lieu = str(a.get("voit", "neant"))
 	ruines.add_child(_arche)
