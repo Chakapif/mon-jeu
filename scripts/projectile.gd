@@ -235,7 +235,7 @@ func _toucher(touche: Node, point: Vector3) -> void:
 	if acharnement > 0.0 and touche.has_method("provoquer"):
 		touche.provoquer(acharnement)
 	if sort != "":
-		get_node("/root/Debug").annoncer_coup(sort)
+		get_node("/root/Debug").annoncer_coup(sort, fiche.get("lancer", {}))
 	_annoncer_l_attaque()
 	var donnes := Explosion.blesser(touche, Explosion.force_contre(touche, degats, contre), critiquable, cause)
 	Controles.appliquer(touche, fiche, direction)

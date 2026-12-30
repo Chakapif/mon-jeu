@@ -5,6 +5,8 @@ extends Node
 ## Posé sous Pouvoirs, donc seulement avec les styles. Celles qui changent un simple
 ## chiffre passent par Styles.valeur() ; ici, ce qui se passe à un instant précis :
 ##   - Soif de sang : un peu de vie à chaque ennemi tué ;
+##   - Soin : un peu de vie par ennemi que touche le Coup brutal allumé, ou toute touche
+##     allumée avec la cuirasse (quatre_coups.gd) ;
 ##   - Épines : un squelette de mêlée qui frappe prend des dégâts, bouclier et bulle
 ##     compris, sauf si le héros esquivait ;
 ##   - Seconde chance : relevé au lieu de mourir. La carte s'use.
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_joueur = _combat.get_parent()
 	_combat.frappe_par.connect(_sur_un_coup)
 	_donnees.quetes.ennemi_tue.connect(_sur_une_mort)
+	_donnees.coup_donne.connect(_sur_un_coup_donne)
 	_donnees.personnage.derniere_chance = _se_relever
 
 
@@ -40,8 +43,27 @@ func _exit_tree() -> void:
 
 
 func _sur_une_mort(_famille: String) -> void:
+	_rendre(Styles.valeur(_donnees, "soif", 0.0))
+
+
+# Une fois par ennemi et par lancer : la hache peut le blesser trois fois.
+func _sur_un_coup_donne(cible: Node3D, sort: String, _voulu: int, pris: int, _evite: String, _critique: bool) -> void:
+	var lancer: Dictionary = get_node("/root/Debug").lancer_en_cours()
+	if pris <= 0 or lancer.is_empty() or lancer["touches"].has(cible.get_instance_id()):
+		return
+	lancer["touches"][cible.get_instance_id()] = true
+	if sort == "coup_brutal" or Styles.style_de(_donnees.personnage.equipement) == "guerrier":
+		_rendre(Styles.valeur(_donnees, "soin_par_touche", 0.0))
+
+
+# Cette part de sa vie. Une touche allumée n'en rend jamais plus que « soin_max_par_lancer »,
+# toutes cartes réunies ; un coup ordinaire n'a pas de limite.
+func _rendre(part: float) -> void:
+	var lancer: Dictionary = get_node("/root/Debug").lancer_en_cours()
+	if not lancer.is_empty():
+		part = minf(part, float(Styles.reglages()["quatre_coups"]["soin_max_par_lancer"]) - lancer["rendu"])
+		lancer["rendu"] += part
 	var personnage: Personnage = _donnees.personnage
-	var part := Styles.valeur(_donnees, "soif", 0.0)
 	if part > 0.0 and personnage.est_vivant():
 		personnage.modifier_pv(roundi(personnage.obtenir_pv_max() * part))
 

@@ -71,6 +71,7 @@ var _modules: Dictionary = {}
 var _dernier_numero := 0
 var _dernieres := {}  # sujet -> image de sa dernière ligne (une_par_seconde)
 var _coup := ""
+var _lancer := {}
 var _image_du_coup := -1
 
 
@@ -223,15 +224,22 @@ func lieu(point: Vector3) -> String:
 	return "(%.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
 
 
-## À appeler juste avant de blesser : ce qui frappe, pour dire ce qui a tué.
-func annoncer_coup(nom: String) -> void:
+## À appeler juste avant de blesser : ce qui frappe, pour dire ce qui a tué. [param lancer] :
+## le compte que se partagent les coups d'une même touche allumée (quatre_coups.gd).
+func annoncer_coup(nom: String, lancer := {}) -> void:
 	_coup = nom
+	_lancer = lancer
 	_image_du_coup = Engine.get_physics_frames()
 
 
 ## Le coup porté en ce moment, "?" s'il n'y en a pas.
 func coup_en_cours() -> String:
 	return _coup if _image_du_coup == Engine.get_physics_frames() else "?"
+
+
+## Celui du coup porté en ce moment, {} pour un coup ordinaire.
+func lancer_en_cours() -> Dictionary:
+	return _lancer if _image_du_coup == Engine.get_physics_frames() else {}
 
 
 ## À appeler juste avant qu'un ennemi blesse le joueur. [param qui] : le nœud, ou

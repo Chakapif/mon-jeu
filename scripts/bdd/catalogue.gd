@@ -222,7 +222,10 @@ static func _assurer_chargement() -> void:
 				_systemes[nom] = true
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
-	_changer_les_capacites()
+	_changer_selon_les_systemes(_capacites)
+	for capacite: Dictionary in _capacites.values():
+		_garder_les_entiers(capacite)
+	_changer_selon_les_systemes(_ameliorations)
 	if _systemes.get("objets_realistes", false):
 		ObjetsRealistes.habiller(_objets, _pnjs, _capacites)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
@@ -1486,20 +1489,19 @@ static func _garder_les_entiers(capacite: Dictionary) -> void:
 			capacite[champ] = int(capacite[champ])
 
 
-# « si_systeme » : ce qui change dans la fiche quand un système est allumé, null pour
+# « si_systeme » : ce qui change dans une fiche quand un système est allumé, null pour
 # effacer un champ. Une carte qui hérite de ces fiches sans ce système garde les siennes.
-static func _changer_les_capacites() -> void:
-	for capacite: Dictionary in _capacites.values():
-		var selon: Dictionary = capacite.get("si_systeme", {})
-		capacite.erase("si_systeme")
+static func _changer_selon_les_systemes(fiches: Dictionary) -> void:
+	for fiche: Dictionary in fiches.values():
+		var selon: Dictionary = fiche.get("si_systeme", {})
+		fiche.erase("si_systeme")
 		for nom: String in selon:
 			if not _systemes.get(nom, false):
 				continue
-			capacite.merge(selon[nom], true)
+			fiche.merge(selon[nom], true)
 			for champ: String in selon[nom]:
 				if selon[nom][champ] == null:
-					capacite.erase(champ)
-		_garder_les_entiers(capacite)
+					fiche.erase(champ)
 
 
 static func _charger_quetes() -> Dictionary:
@@ -1560,6 +1562,8 @@ static func _charger_ameliorations() -> Dictionary:
 			"style": a.get("style", ""),  # sa classe, "" pour tous
 			"systeme": a.get("systeme", ""),  # proposée seulement s'il est allumé, "" : toujours
 			"sorts": a.get("sorts", []),  # ne sert qu'avec l'arme ou la tenue qui en donne un
+			"seulement_eveillee": a.get("seulement_eveillee", false),  # jamais tirée endormie
+			"si_systeme": a.get("si_systeme", {}),
 		}
 	return dict
 

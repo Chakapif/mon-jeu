@@ -63,7 +63,7 @@ func sauter() -> void:
 	if is_queued_for_deletion():
 		return
 	queue_free()
-	get_node("/root/Debug").annoncer_coup(sort)
+	get_node("/root/Debug").annoncer_coup(sort, fiche.get("lancer", {}))
 	# Avant les blessures : leurs bruits prendraient toute la place (« sons_par_image »).
 	sautee.emit(global_position)
 	var touches: Array = []

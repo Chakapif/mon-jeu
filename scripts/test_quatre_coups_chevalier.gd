@@ -1,9 +1,10 @@
 extends "res://scripts/test_quatre_coups.gd"
 ## =============================================================================
-## test_quatre_coups_chevalier.gd — Coup brutal et Lancer de hache
+## test_quatre_coups_chevalier.gd — Coup brutal, Lancer de hache et la carte « Soin »
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_quatre_coups_chevalier.gd
-## Ce que ces deux touches font de plus allumées. La règle commune est dans test_quatre_coups.gd.
+## Ce que ces deux touches font de plus allumées, et la vie qu'elles rendent. La règle
+## commune est dans test_quatre_coups.gd.
 
 const QuatreCoups := preload("res://scripts/quatre_coups.gd")
 const TOUR := "combat/2H_Melee_Attack_Spin"
@@ -19,6 +20,9 @@ func _lancer() -> void:
 	await _tout_autour()
 	await _dix_rebonds()
 	await _sans_personne_ou_aller()
+	await _la_carte_de_soin()
+	await _quinze_pour_cent()
+	await _toutes_les_touches_de_la_cuirasse()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -149,3 +153,116 @@ func _sans_personne_ou_aller() -> void:
 		if get_nodes_in_group("projectiles_joueur").any(func(hache: Node) -> bool: return hache.get("_rebonds") == 1):
 			fuyard.global_position += Vector3(0.0, 0.0, 1.0))
 	_verifier(fuite["revenue"] and fuite["duree"] < 6.0, "il fuit plus vite qu'elle : elle renonce et revient (%.1f s)" % fuite["duree"])
+
+
+# --- La carte « Soin » ----------------------------------------------------------------
+
+func _la_carte_de_soin() -> void:
+	print("\n-- La carte « Soin » : à qui elle est proposée --")
+	var cartes: Ameliorations = _donnees.ameliorations
+	var proposee := func() -> bool: return cartes.possibles().any(func(a: Dictionary) -> bool: return a["id"] == "soin_allume")
+	var fautes := []
+	for cas: Array in [["epee", "cape_elfe", true], ["hache", "robe_magicien", true], ["dague", "", true], ["dague_rouillee", "", true], ["epee", "cuirasse", true],
+			["arc", "cuirasse", true], ["arbalete", "cuirasse", true], ["baton", "cuirasse", true], ["arc", "cape_elfe", false], ["baton", "robe_magicien", false], ["arc", "", false]]:
+		_s_equiper({"arme": cas[0], "torse": cas[1]})
+		if proposee.call() != cas[2]:
+			fautes.append(cas)
+	_verifier(fautes.is_empty(), "épée, hache ou dague en main, ou cuirasse sur le dos, jamais sinon %s" % [fautes])
+	_s_equiper({"arme": "epee", "torse": "cape_elfe"})
+	Catalogue.forcer_systeme("quatre_coups", false)
+	var sans: bool = proposee.call()
+	Catalogue.forcer_systeme("quatre_coups", true)
+	cartes.offrir_choix()
+	cartes._en_attente[0]["tirage"] = ["soin_allume:epique", "vie:commun", "vitesse:commun"]
+	var avant := cartes.tirage_en_cours(3).map(func(a: Dictionary) -> String: return a["id"])
+	_s_equiper({"arme": "arc"})
+	var apres := cartes.tirage_en_cours(3).map(func(a: Dictionary) -> String: return a["id"])
+	cartes.oublier_les_choix()
+	_verifier(not sans and "soin_allume" in avant and apres.size() == 3 and not "soin_allume" in apres, "jamais sans les quatre coups, et le choix en attente s'adapte si l'arc remplace l'épée %s" % [apres])
+	_s_equiper({"arme": "epee"})
+	_verifier(cartes.donner("soin_allume", "epique") and not proposee.call(), "une seule fois")
+	var textes := ["soin_allume", "soif_de_sang"].map(func(id: String) -> String: return Ameliorations.texte_effet(Catalogue.obtenir_amelioration(id)))
+	_verifier(textes.all(func(texte: String) -> bool: return "15 % au plus" in texte) and "1 % de vie par ennemi touché" in textes[0], "la limite est écrite sur les deux cartes %s" % [textes])
+	cartes.reinitialiser()
+
+
+# Ces cartes, cet équipement, [param nombre] ennemis tout autour de lui, et la moitié de sa vie.
+func _blesse(cartes: Array, arme: String, tenue: String, nombre: int, pv := 900000) -> void:
+	await _se_preparer(arme, tenue)
+	_donnees.ameliorations.reinitialiser()
+	for carte: String in cartes:
+		_donnees.ameliorations.donner(carte.get_slice(":", 0), carte.get_slice(":", 1))
+	for i in nombre:
+		await _poser(Vector3(0.0, 0.0, 1.0 + 3.8 * sqrt(i / 25.0)).rotated(Vector3.UP, i * 2.4), pv)
+	_donnees.personnage.definir_pv(_donnees.personnage.obtenir_pv_max() / 2)
+	await physics_frame
+
+
+# La vie que rend ce sort, en pour cent.
+func _rendu(id: String, allumee: bool, attente := 1.2) -> float:
+	var vie: Personnage = _donnees.personnage
+	var avant := vie.obtenir_pv()
+	if allumee:
+		_quatre.allumer()
+	_combat.lancer(id)
+	await _temps(attente)
+	return snappedf((vie.obtenir_pv() - avant) * 100.0 / vie.obtenir_pv_max(), 0.1)
+
+
+func _quinze_pour_cent() -> void:
+	print("\n-- Coup brutal allumé : 1 % de vie par ennemi touché, 15 % au plus --")
+	const SOIN := "soin_allume:epique"
+	const SOIF := "soif_de_sang:legendaire"
+	await _au_niveau(Catalogue.niveau_max())  # tous ces morts ne le font plus monter
+	for cas: Array in [
+			[[SOIN], "cuirasse", 7, 900000, true, 7.0, "sept touchés"],
+			[[SOIN], "robe_magicien", 7, 900000, true, 7.0, "avec une robe aussi"],
+			[[SOIN], "cuirasse", 7, 900000, false, 0.0, "éteint, rien"],
+			[[], "cuirasse", 7, 900000, true, 0.0, "sans la carte, rien"],
+			[[SOIN], "cuirasse", 25, 900000, true, 15.0, "vingt-cinq touchés"],
+			[[SOIF], "cuirasse", 25, 1, true, 15.0, "« Soif de sang » seule, allumé, vingt-cinq morts"],
+			[[SOIN, SOIF], "cuirasse", 25, 1, true, 15.0, "les deux cartes, vingt-cinq morts"],
+			[[SOIN, SOIF], "cuirasse", 3, 1, true, 8.4, "les deux cartes, trois morts"]]:
+		await _blesse(cas[0], "epee", cas[1], cas[2], cas[3])
+		var rendu := await _rendu("coup_brutal", cas[4])
+		_verifier(absf(rendu - cas[5]) < 0.15, "%s : %.1f %% (%.1f)" % [cas[6], cas[5], rendu])
+	await _blesse([SOIN, SOIF], "epee", "cuirasse", 25, 1)
+	var eteint := await _rendu("coup_brutal", false)
+	var morts := _ennemis.filter(func(e: Node) -> bool: return not is_instance_valid(e) or not e.est_vivant()).size()
+	_verifier(morts > 10 and absf(eteint - 1.8 * morts) < 0.3, "éteint, « Soif de sang » n'a pas de limite, comme avant : %d morts, %.1f %%" % [morts, eteint])
+	await _blesse([SOIN, SOIF], "epee", "cuirasse", 1, 1)
+	var simple := await _rendu("coup_simple", false)
+	_verifier(absf(simple - 1.8) < 0.15, "un coup simple qui tue : « Soif de sang » comme avant (%.1f)" % simple)
+
+
+func _toutes_les_touches_de_la_cuirasse() -> void:
+	print("\n-- Avec la cuirasse, toute touche allumée soigne --")
+	const SOIN := ["soin_allume:epique"]
+	for cas: Array in [["arc", "cuirasse", "lancer_hache", 4.0], ["arc", "cuirasse", "fleche_explosive", 4.0], ["baton", "cuirasse", "baiser_dragon", 4.0],
+			["epee", "cape_elfe", "pique", 0.0], ["arc", "cape_elfe", "fleche_explosive", 0.0]]:
+		await _blesse(SOIN, cas[0], cas[1], 0)
+		for x: float in [-0.9, -0.3, 0.3, 0.9]:
+			await _poser(Vector3(x, 0.0, 4.0), 900000)
+		_joueur.get_node("Ciblage").choisir(_ennemis[1])
+		await _temps(0.1)
+		var rendu := await _rendu(cas[2], true, 4.5)
+		_verifier(_ennemis.map(_perdu).min() > 0 and is_equal_approx(rendu, cas[3]), "%s et %s, %s sur quatre ennemis : %.1f %% (%.1f)" % [cas[0], cas[1], cas[2], cas[3], rendu])
+	# Deux haches en l'air : chacune garde son compte, et l'éteinte ne soigne pas.
+	for allumees: Array in [[true, false], [false, true]]:
+		await _blesse(SOIN, "epee", "cuirasse", 0)
+		for x: float in [-0.6, 0.0, 0.6]:
+			await _poser(Vector3(x, 0.0, 9.0), 900000)
+		await _temps(0.1)
+		_portes.clear()
+		var rendu := 0.0
+		for allumee: bool in allumees:
+			_combat._recharges.clear()
+			rendu += await _rendu("lancer_hache", allumee, 0.55)
+		var en_l_air := get_nodes_in_group("projectiles_joueur").size()
+		var vie: Personnage = _donnees.personnage
+		var avant := vie.obtenir_pv()
+		await _temps(4.0)
+		rendu += snappedf((vie.obtenir_pv() - avant) * 100.0 / vie.obtenir_pv_max(), 0.1)
+		_verifier(en_l_air == 2 and is_equal_approx(rendu, 3.0), "deux haches à la fois, allumées %s : 3 %% (%.1f, %d en l'air, %d coups)" % [allumees, rendu, en_l_air, _portes.size()])
+	_donnees.ameliorations.reinitialiser()
+	_donnees.actualiser_le_style()

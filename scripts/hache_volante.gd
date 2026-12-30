@@ -29,6 +29,8 @@ var portee_rebond := 0.0  # mètres, d'un ennemi à l'autre
 var passages := 0         # combien de fois au plus elle blesse le même, 0 : sans limite
 ## La capacité qui la lance, pour le fichier de partie.
 var sort := ""
+## Le compte de la touche allumée, {} éteinte (quatre_coups.gd).
+var lancer := {}
 var heros: Node3D
 ## Qui peut être touché : donné par pouvoirs.gd, qui connaît les règles.
 var ennemis: Callable
@@ -89,7 +91,7 @@ func _physics_process(delta: float) -> void:
 				_aller_vers(ennemi)
 		_deja[id] = true
 		_coups[id] = _coups.get(id, 0) + 1
-		get_node("/root/Debug").annoncer_coup(sort)
+		get_node("/root/Debug").annoncer_coup(sort, lancer)
 		CoupDonne.porter(ennemi, roundi(degats * Styles.facteur_contre(get_node("/root/Joueur"), ennemi)))
 		if is_instance_valid(ennemi) and ennemi.has_method("repousser"):
 			ennemi.repousser(direction if not _revient else -direction, recul)

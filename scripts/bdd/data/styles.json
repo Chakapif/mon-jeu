@@ -64,6 +64,8 @@
 		"compte_instantanee": 2,
 		"boucliers": ["ecu", "bouclier_rond"],
 		"part_d_armure": 0.5,
+		"_soin_max_par_lancer": "part de la vie, « Soin » et « Soif de sang » ensemble, pour une touche allumée",
+		"soin_max_par_lancer": 0.15,
 		"reste_allumee": {"commun": 0.25, "peu_commun": 0.29, "rare": 0.33, "epique": 0.36, "legendaire": 0.4},
 		"precision_du_bouclier": "Touche 2 ou 4 allumée, puis lancée :\n{reste} % de chances que l'autre reste allumée"
 	},

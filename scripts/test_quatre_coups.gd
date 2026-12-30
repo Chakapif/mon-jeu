@@ -472,6 +472,7 @@ func _sans_le_systeme() -> void:
 	await _donner_des_coups(4)
 	_verifier(refuse and _combat.lancer("coup_brutal") and is_equal_approx(_reste("coup_brutal"), 1.0), "le coup brutal se charge en quatre coups simples, puis 1 s (%.1f s)" % _reste("coup_brutal"))
 	var bulle: String = hud.emplacements_sorts[1]._get_tooltip(Vector2.ZERO)
-	_verifier(is_equal_approx(Styles.armure_de("ecu"), 0.09) and "Prêt après 4 coups simples qui touchent" in bulle and not "Allumée" in bulle and not "allumée" in Styles.precision(Catalogue.obtenir_objet("ecu")),
+	_verifier(is_equal_approx(Styles.armure_de("ecu"), 0.09) and "Prêt après 4 coups simples qui touchent" in bulle and not "Allumée" in bulle and not "allumée" in Styles.precision(Catalogue.obtenir_objet("ecu"))
+			and not "allumée" in Ameliorations.texte_effet(Catalogue.obtenir_amelioration("soif_de_sang")),
 		"l'écu arrête 9 %% des coups, et les textes ne parlent de rien d'allumé « %s »" % bulle)
 	await _temps(1.0)
