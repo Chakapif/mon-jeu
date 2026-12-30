@@ -183,8 +183,14 @@ func _tester_maelle_et_la_vague() -> void:
 	d.sur_evenement("ennemi_mort", "loup")
 	_verifier(d.etape_en_cours().get("id", "") == "os" and d.compte_de_l_etape() == 2, "deux squelettes couchés (et un loup) : pas encore")
 	d.sur_evenement("ennemi_mort", "squelette_bretteur")
-	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route",
-		"le troisième : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
+	d.appeler()
+	_verifier(d.etape_en_cours().get("id", "") == "retour" and joueur.quetes.donneur_attend("pnj_villageoise"),
+		"le troisième : Maëlle vient vers le héros (« %s »)" % d.etape_en_cours().get("journal", ""))
+	d.replique("pnj_villageoise")
+	d.appeler()
+	_verifier(d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("id", "") == "route"
+		and not joueur.quetes.donneur_attend("pnj_villageoise"),
+		"elle a parlé, elle rentre : la quête 2 commence, « %s »" % d.etape_en_cours().get("journal", ""))
 	d.finir_etape("route")
 	d.finir_etape("portes")
 	var vague: Dictionary = d.etape_en_cours()  # porte.gd appelle celle de la quête 2 : « provoque » s'essaie ici à la main
