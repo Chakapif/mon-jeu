@@ -17,7 +17,7 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const Mission := preload("res://scripts/mission.gd")
 const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
-## Les feux d'alarme. Chargé à la demande : tant qu'ils ne sont pas dans le jeu, personne ne les allume.
+## Les feux d'alarme. Chargé à la demande : tant qu'ils ne sont pas dans le jeu, on les suppose tous allumés.
 const FEUX := "res://scripts/lieux/feux/feux.gd"
 const PIECES := "res://assets/grand_siege/cavaliers/"
 const GESTES := "res://assets/mondes/grand_siege/cavaliers.json"
@@ -77,7 +77,7 @@ var _deroute := 0.0
 func _ready() -> void:
 	name = "Charge"
 	_regles = nuit.reglages["charge"]
-	var feux: Dictionary = nuit.feux_pour_essayer if not nuit.feux_pour_essayer.is_empty() else lire_les_feux(self)
+	var feux: Dictionary = nuit.feux_pour_essayer if not nuit.feux_pour_essayer.is_empty() else lire_les_feux(self, _regles)
 	var quelle := quelle_charge(int(feux["feux"]), _regles)
 	_venue = _regles.get(quelle, {}).duplicate()
 	_nombre = int(_venue.get("cavaliers", 0))
@@ -95,9 +95,9 @@ static func quelle_charge(feux: int, regles: Dictionary) -> String:
 
 
 ## Ce qui brûlait à la dernière sauvegarde de la carte d'essai : {"feux"}. Lecture seule.
-static func lire_les_feux(noeud: Node, chemin := "") -> Dictionary:
+static func lire_les_feux(noeud: Node, regles: Dictionary, chemin := "") -> Dictionary:
 	if not ResourceLoader.exists(FEUX):
-		return {"feux": 0}
+		return {"feux": int(regles["feux_en_tout"])}
 	if chemin == "":
 		chemin = noeud.get_node("/root/Sauvegarde").chemin_de("essai")
 	var partie: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin)) if FileAccess.file_exists(chemin) else null

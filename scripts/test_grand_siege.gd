@@ -280,7 +280,7 @@ func _tester_la_charge() -> void:
 # Une vraie partie de la carte d'essai, écrite pour l'essai : ses feux décident, rien n'y est changé.
 func _lire_les_feux() -> void:
 	if not ResourceLoader.exists(Charge.FEUX):
-		_verifier(Charge.lire_les_feux(_nuit)["feux"] == 0, "les feux d'alarme ne sont pas dans cette version : personne ne vient")
+		_verifier(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"])["feux"] == 7, "les feux d'alarme ne sont pas dans cette version : on les suppose allumés")
 		return
 	const FICHIER := "user://test_siege_feux.json"
 	for cas: Array in [[[510.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 7], [[0.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 6]]:
@@ -288,10 +288,10 @@ func _lire_les_feux() -> void:
 		fichier.store_string(JSON.stringify({"partie": {"lieux": {"feux": {"etape": "complete", "memoire": {"feux": cas[0], "duree_s": 96.3}}}}}))
 		fichier.close()
 		var empreinte := FileAccess.get_md5(FICHIER)
-		var lu := Charge.lire_les_feux(_nuit, FICHIER)
+		var lu := Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)
 		_verifier(int(lu["feux"]) == cas[1] and FileAccess.get_md5(FICHIER) == empreinte, "la partie de la carte d'essai dit %d feux, et reste intacte" % lu["feux"])
 	DirAccess.remove_absolute(FICHIER)
-	_verifier(int(Charge.lire_les_feux(_nuit, FICHIER)["feux"]) == 0, "sans partie : aucun feu")
+	_verifier(int(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)["feux"]) == 0, "sans partie : aucun feu")
 
 
 func _au_dessus_du_sol(qui: Node3D) -> float:
