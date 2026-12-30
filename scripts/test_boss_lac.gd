@@ -186,12 +186,14 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 		"%s : %d images d'attaque perché, au plus %.2f m sous le sol, murs traversés %s" % [nom, perche, -enfonce, murs.keys()])
 
 
-# Une pente le tient aussi au-dessus du terrain, mesuré sous son centre : ce qu'il
-# touche dit s'il est perché.
+# Une pente le tient aussi au-dessus du terrain, mesuré sous son centre : ce qui le porte
+# dit s'il est perché. Le dessous de la rampe, que sa tête frôle, le pousse vers le bas.
 func _sur_une_ile() -> bool:
 	for i in _boss.get_slide_collision_count():
-		if PlaceDeCombat._est_une_ile(_boss.get_slide_collision(i).get_collider()):
-			return true
+		var choc: KinematicCollision3D = _boss.get_slide_collision(i)
+		for j in choc.get_collision_count():
+			if PlaceDeCombat._est_une_ile(choc.get_collider(j)) and choc.get_normal(j).y > 0.0:
+				return true
 	return false
 
 
