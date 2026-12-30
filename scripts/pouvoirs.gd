@@ -151,6 +151,8 @@ func _reprendre_la_partie() -> void:
 
 ## La capacité telle que ce héros la lance.
 func adapter(capacite: Dictionary) -> Dictionary:
+	if quatre_coups != null:
+		capacite = quatre_coups.transformer(capacite)
 	var c := capacite.duplicate()
 	var arme: String = _donnees.personnage.equipement.obtenir("arme")
 	c["delai_recharge"] = recharge(capacite)
@@ -253,8 +255,9 @@ func appliquer(capacite: Dictionary) -> bool:
 	return true
 
 
+## « fois » : une touche allumée (quatre_coups.gd).
 func degats(base: int, capacite: Dictionary) -> int:
-	return maxi(roundi(Styles.degats(_donnees, base, capacite) * ultimes.facteur_degats()), 1)
+	return maxi(roundi(Styles.degats(_donnees, base, capacite) * ultimes.facteur_degats() * float(capacite.get("fois", 1.0))), 1)
 
 
 ## Part des dégâts qui passe encore, armure déjà comptée.

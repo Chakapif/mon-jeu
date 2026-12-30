@@ -222,6 +222,7 @@ static func _assurer_chargement() -> void:
 				_systemes[nom] = true
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
+	_changer_les_capacites()
 	if _systemes.get("objets_realistes", false):
 		ObjetsRealistes.habiller(_objets, _pnjs, _capacites)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
@@ -1474,12 +1475,31 @@ static func _charger_capacites() -> Dictionary:
 		# Tous les champs sont gardés : chaque effet a les siens (voir
 		# combat_joueur.gd). Seuls les entiers sont recastés.
 		var entree: Dictionary = c.duplicate()
-		entree["cout_mana"] = int(c.cout_mana)
-		for champ in ["degats", "degats_explosion", "charges_requises"]:
-			if entree.has(champ):
-				entree[champ] = int(c[champ])
+		_garder_les_entiers(entree)
 		dict[c.id] = entree
 	return dict
+
+
+static func _garder_les_entiers(capacite: Dictionary) -> void:
+	for champ in ["cout_mana", "degats", "degats_explosion", "charges_requises"]:
+		if capacite.has(champ):
+			capacite[champ] = int(capacite[champ])
+
+
+# « si_systeme » : ce qui change dans la fiche quand un système est allumé, null pour
+# effacer un champ. Une carte qui hérite de ces fiches sans ce système garde les siennes.
+static func _changer_les_capacites() -> void:
+	for capacite: Dictionary in _capacites.values():
+		var selon: Dictionary = capacite.get("si_systeme", {})
+		capacite.erase("si_systeme")
+		for nom: String in selon:
+			if not _systemes.get(nom, false):
+				continue
+			capacite.merge(selon[nom], true)
+			for champ: String in selon[nom]:
+				if selon[nom][champ] == null:
+					capacite.erase(champ)
+		_garder_les_entiers(capacite)
 
 
 static func _charger_quetes() -> Dictionary:

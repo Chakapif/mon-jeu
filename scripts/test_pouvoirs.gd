@@ -177,19 +177,14 @@ func _coups_de_melee() -> void:
 	_verifier(_perdu(devant) == 65 and _perdu(a_cote) == 65 and _perdu(derriere) == 0,
 		"il touche tous ceux de devant, pas derrière (%d, %d, %d)" % [_perdu(devant), _perdu(a_cote), _perdu(derriere)])
 	_verifier(devant.global_position.distance_to(avant) > 1.0, "il les repousse (%.1f m)" % devant.global_position.distance_to(avant))
-	_verifier(not _combat.lancer("coup_brutal"), "coup brutal pas encore chargé")
-	for i in 3:
-		devant.global_position = avant
-		_combat._recharges.clear()
-		_combat.lancer("coup_simple")
-		await _temps(0.6)
 	devant.global_position = avant
 	a_cote.global_position = _joueur.global_position + Vector3(2.0, 0.0, 3.0)
 	var coups := _perdu(devant)
-	_verifier(_combat.lancer("coup_brutal"), "chargé par 4 coups qui touchent")
+	_verifier(_combat.lancer("coup_brutal"), "le coup brutal part sans rien charger ; allumé, il est dans test_quatre_coups.gd")
 	await _temps(0.6)
 	_verifier(_perdu(devant) - coups == 240, "énorme frappe (%d)" % (_perdu(devant) - coups))
 	_verifier(devant.etat == devant.Etat.TOUCHE and devant._reaction > 0.5, "l'ennemi est sonné")
+	_verifier(not _combat.lancer("coup_brutal") and _combat.recharge_restante("coup_brutal") > 5.0, "puis il attend 6 s (%.1f s encore)" % _combat.recharge_restante("coup_brutal"))
 
 	await _preparer()
 	var vivant := await _poser(Vector3(0.0, 0.0, 1.2), 5000, false)

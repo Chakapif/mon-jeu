@@ -356,7 +356,8 @@ func _fleche_doree() -> void:
 		_joueur.get_node("Ciblage").choisir(cible if i % 2 == 0 else autre)
 		_combat.lancer("tir_rapide")
 		await _temps(0.7)
-		if i == 2:  # au milieu du compte
+		if i == 2:  # au milieu du compte ; éteinte, sinon elle fait double (test_quatre_coups.gd)
+			_pouvoirs.quatre_coups.remettre_a_zero()
 			_combat._recharges.clear()
 			_combat.lancer("fleche_explosive")
 			await _temps(0.8)
@@ -610,12 +611,11 @@ func _pique() -> void:
 	await _preparer()
 	var cible := await _poser(Vector3(0.0, 0.0, 2.0), 50000)
 	var place := cible.global_position
-	_combat._charges = 0
 	_joueur.get_node("Ciblage").choisir(cible)
 	_combat.lancer("pique")
 	await _temps(0.6)
 	var apres := _perdu(cible)
-	_verifier(apres > 0 and cible.global_position.distance_to(place) < 0.5 and _combat._charges == 0, "%d dégâts, sans le pousser (%.1f m) ni charger le coup brutal" % [apres, cible.global_position.distance_to(place)])
+	_verifier(apres > 0 and cible.global_position.distance_to(place) < 0.5 and _pouvoirs.quatre_coups.faits == 0, "%d dégâts, sans le pousser (%.1f m) ni compter comme un coup de la touche 1" % [apres, cible.global_position.distance_to(place)])
 	_combat.lancer_case(0)
 	await _temps(1.0)
 	_verifier(_perdu(cible) > apres, "et l'arc tire de nouveau (%d)" % (_perdu(cible) - apres))

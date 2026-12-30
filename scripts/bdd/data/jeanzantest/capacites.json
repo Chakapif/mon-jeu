@@ -35,6 +35,11 @@
 		"delai_recharge": 36.0
 	},
 	{
+		"_attente": "éteint, il revient toutes les 6 s à l'épée, l'arme change ce temps ; les quatre coups l'allument (quatre_coups.gd). À part, pour les cartes qui prennent ces fiches sans ce système.",
+		"id": "coup_brutal",
+		"si_systeme": {"quatre_coups": {"charges_requises": 0, "delai_recharge": 6.0}}
+	},
+	{
 		"_arbalete": "lente et lourde : 85 dégâts par seconde en blanc, comme l'arc. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
 		"compte": 2,

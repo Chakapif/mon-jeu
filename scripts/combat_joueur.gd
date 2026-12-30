@@ -53,6 +53,8 @@ extends Node
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
+##   allumee        les champs qui changent quand sa touche est allumée (quatre_coups.gd)
+##   si_systeme     {"nom": {...}} : les champs qui changent si ce système est allumé
 ##   compte         ce que vaut ce coup de la touche 1 s'il touche, 1 sinon (quatre_coups.gd)
 ##   tant_que_tenue (projectile) la touche gardée enfoncée le relance (tir_tenu.gd)
 ##
@@ -122,7 +124,8 @@ const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "pique"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
-## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
+## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle. Une touche
+## allumée (quatre_coups.gd) part de la même façon, quel que soit son effet.
 const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle"]
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
@@ -334,7 +337,7 @@ func lancer(id: String) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
-	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS or suit_un_tir_tenu() \
+	var urgent: bool = pouvoirs != null and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) or suit_un_tir_tenu() \
 		or sorts_talents != null and sorts_talents.urgent(capacite)
 	if bouclier_leve() and not deplace:
 		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
@@ -612,6 +615,8 @@ func _partir(capacite: Dictionary, case := "") -> void:
 	if int(capacite.get("charges_requises", 0)) > 0:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
+	if pouvoirs != null and pouvoirs.quatre_coups != null:
+		pouvoirs.quatre_coups.noter_le_depart(id, capacite)
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = RegleDegats.touche_1(capacite) if _barre().find(id) == 0 else capacite
 	_signaler_recharge(id)
@@ -772,6 +777,12 @@ func reste_du_geste() -> float:
 
 func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
+
+
+## Ce sort attend maintenant [param secondes].
+func changer_la_recharge(id: String, secondes: float) -> void:
+	_recharges[id] = secondes
+	_signaler_recharge(id)
 
 
 ## Les sorts en recharge qu'une potion rend : ni la protection de la touche 5, ni le

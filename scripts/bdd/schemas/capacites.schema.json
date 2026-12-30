@@ -132,6 +132,12 @@
     "type": "integer",
     "minimum": 1
    },
+   "allumee": {
+    "type": "object"
+   },
+   "si_systeme": {
+    "type": "object"
+   },
    "charges_requises": {
     "type": "integer"
    },

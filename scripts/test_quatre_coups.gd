@@ -28,6 +28,10 @@ func _lancer() -> void:
 	await _un_coup_ou_deux()
 	await _les_coups_en_vol()
 	await _ce_qui_remet_a_zero()
+	await _deux_fois_plus_fort()
+	await _les_attentes()
+	await _refuse_sans_rien_depenser()
+	await _pendant_un_coup_simple()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -197,3 +201,136 @@ func _ce_qui_remet_a_zero() -> void:
 	_combat.tuer(true, "essai")
 	_verifier(_quatre.faits == 0, "après une mort : zéro")
 	await _revenir()
+
+
+# --- Lancer une touche allumée --------------------------------------------------------
+
+# Lance [param id] sur un ennemi posé devant : ce qu'il y perd, et les secondes où il reste sonné.
+func _mesurer(id: String, allumee: bool, ecart := 2.2, attente := 0.8) -> Dictionary:
+	await _preparer()
+	var cible := await _poser(Vector3(0.0, 0.0, ecart), 900000)
+	_joueur.get_node("Ciblage").choisir(cible)
+	await _temps(0.1)
+	if allumee:
+		_quatre.allumer()
+	var parti: bool = _combat.lancer(id)
+	var sonne := 0.0
+	for i in roundi(attente * 60.0):
+		await physics_frame
+		if cible.etat == cible.Etat.TOUCHE:
+			sonne = maxf(sonne, cible._reaction)
+	return {"parti": parti, "perdu": _perdu(cible), "sonne": sonne}
+
+
+func _deux_fois_plus_fort() -> void:
+	print("\n-- Allumée : deux fois plus de dégâts, étourdi deux fois moins longtemps --")
+	for cas: Array in [["epee", "cuirasse", "coup_brutal", 2.2, 0.8], ["epee", "cuirasse", "lancer_hache", 5.0, 2.5], ["arc", "cape_elfe", "fleche_explosive", 8.0, 4.5],
+			["arc", "cape_elfe", "pique", 2.0, 1.5], ["baton", "robe_magicien", "baiser_dragon", 5.0, 0.8]]:
+		await _se_preparer(cas[0], cas[1])
+		var eteinte := await _mesurer(cas[2], false, cas[3], cas[4])
+		var allumee := await _mesurer(cas[2], true, cas[3], cas[4])
+		_verifier(eteinte["perdu"] > 0 and absi(allumee["perdu"] - 2 * eteinte["perdu"]) <= 2, "%s : %d, puis %d allumée" % [cas[2], eteinte["perdu"], allumee["perdu"]])
+		if cas[2] in ["coup_brutal", "baiser_dragon"]:
+			var voulu := float(Catalogue.obtenir_capacite(cas[2])["etourdit_s"])
+			_verifier(absf(eteinte["sonne"] - voulu) < 0.05 and absf(allumee["sonne"] - voulu / 2.0) < 0.05, "%s : sonné %.2f s, puis %.2f s" % [cas[2], eteinte["sonne"], allumee["sonne"]])
+	await _se_preparer()
+	var normal := await _mesurer("coup_brutal", false)
+	await _preparer()
+	var cible := await _poser(Vector3(0.0, 0.0, 2.2), 900000)
+	_pouvoirs.remplir_la_jauge()
+	_combat.lancer("geant")
+	await _temps(1.5)
+	cible.global_position = _joueur.global_position + Vector3(0.0, 0.0, 2.2)
+	var avant := _perdu(cible)
+	_quatre.allumer()
+	_combat.lancer("coup_brutal")
+	await _temps(0.8)
+	_verifier(int(normal["perdu"]) > 0 and absi(_perdu(cible) - avant - 6 * int(normal["perdu"])) <= 3, "en Géant et allumé : six fois (%d contre %d)" % [_perdu(cible) - avant, normal["perdu"]])
+
+
+func _les_attentes() -> void:
+	print("\n-- Prêtes tout de suite, puis chacune son attente --")
+	await _se_preparer()
+	await _poser(Vector3(0.0, 0.0, 2.2), 900000)
+	_combat.lancer("coup_brutal")
+	_verifier(is_equal_approx(_reste("coup_brutal"), 6.0), "éteint, le coup brutal revient toutes les 6 s à l'épée (%.1f)" % _reste("coup_brutal"))
+	await _temps(1.0)
+	_combat._recharges["coup_brutal"] = 4.0
+	_combat._recharges["lancer_hache"] = 3.0
+	_quatre.allumer()
+	_verifier(_reste("coup_brutal") == 0.0 and _reste("lancer_hache") == 0.0, "allumées, elles n'attendent plus")
+	await _temps(1.0)
+	_verifier(_combat.lancer("coup_brutal"), "allumé, il part alors qu'il attendait encore 4 s")
+	_verifier(is_equal_approx(_reste("coup_brutal"), 6.0) and is_equal_approx(_reste("lancer_hache"), 3.0),
+		"lancé : il repart pour 6 s, l'autre reprend ses 3 s (%.2f et %.2f)" % [_reste("coup_brutal"), _reste("lancer_hache")])
+	_verifier(_quatre.allumees() == [], "lancer l'une éteint l'autre")
+	await _temps(1.0)
+
+	_combat._recharges["coup_brutal"] = 4.0
+	_combat._recharges["lancer_hache"] = 0.0
+	_quatre.allumer(0.5)
+	await _temps(0.55)
+	_verifier(_quatre.allumees() == [] and absf(_reste("coup_brutal") - 4.0) < 0.1 and _reste("lancer_hache") == 0.0,
+		"éteintes sans servir : chacune reprend l'attente qu'il lui restait (%.2f)" % _reste("coup_brutal"))
+	_quatre.allumer(0.5)
+	_combat.geler("coup_brutal", 9.0)
+	_verifier(not _combat.lancer("coup_brutal") and _quatre.est_allumee("coup_brutal"), "scellé par un boss, il ne part pas, même allumé")
+	await _temps(0.55)
+	_verifier(_reste("coup_brutal") > 8.0, "et le sceau reste après (%.1f s)" % _reste("coup_brutal"))
+
+	# Un sort long à préparer (le Rocher de feu) peut partir éteint pendant que tout s'allume.
+	await _preparer()
+	var eteint: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite("coup_brutal"))
+	_quatre.allumer()
+	_combat._partir(eteint, "coup_brutal")
+	_verifier(_quatre.allumees() == ALLUMEES and _reste("coup_brutal") == 0.0, "parti éteint pendant que tout s'allumait : rien n'est dépensé")
+	_quatre.eteindre()
+	_verifier(is_equal_approx(_reste("coup_brutal"), 6.0), "et son attente vient après (%.1f s)" % _reste("coup_brutal"))
+	await _temps(1.0)
+
+
+func _refuse_sans_rien_depenser() -> void:
+	print("\n-- Refusée, elle reste allumée --")
+	await _se_preparer()
+	_quatre.allumer()
+	_donnees.personnage.modifier_mana(-100000)
+	_verifier(not _combat.lancer("lancer_hache") and _quatre.est_allumee("lancer_hache"), "sans mana : refusée, encore allumée")
+	await _preparer()
+	_quatre.allumer()
+	Etourdissement.appliquer(_joueur, 0.5)
+	_verifier(not _combat.lancer("coup_brutal") and _quatre.est_allumee("coup_brutal"), "étourdi : refusée, encore allumée")
+	await _temps(1.5)
+
+
+# Touches 1 puis 2 : ce qui est parti, et si c'était allumé.
+func _pendant_un_coup_simple() -> void:
+	print("\n-- Appuyer pendant que la touche 1 finit --")
+	var partis := []
+	var noter := func(capacite: Dictionary) -> void: partis.append([capacite["id"], capacite.has("fois")])
+	_combat.capacite_lancee.connect(noter)
+	for cas: Array in [["en plein coup simple", 6.0], ["à la dernière image des 6 s", 0.04]]:
+		await _se_preparer()
+		var cible := await _poser(Vector3(0.0, 0.0, 2.0), 900000)
+		partis.clear()
+		_combat.lancer_case(0)
+		await _temps(0.05)
+		_quatre.allumer(cas[1])
+		var pris: bool = _combat.lancer_case(1)
+		await _temps(1.2)
+		var simple := Catalogue.obtenir_capacite("coup_simple")
+		var brutal := Catalogue.obtenir_capacite("coup_brutal")
+		var voulu: int = _pouvoirs.degats(int(simple["degats"]), simple) + 2 * _pouvoirs.degats(int(brutal["degats"]), brutal)
+		_verifier(pris and partis == [["coup_simple", false], ["coup_brutal", true]] and absi(_perdu(cible) - voulu) <= 2,
+			"%s : le coup simple porte, puis il part, allumé %s (%d)" % [cas[0], partis, _perdu(cible)])
+	await _se_preparer("baton", "robe_magicien")
+	await _poser(Vector3(0.0, 0.0, 6.0), 900000)
+	_pouvoirs._instantanee_dans = 5.0
+	partis.clear()
+	_combat.lancer_case(0)
+	await _temps(0.3)
+	var prepare: bool = _combat.incante()
+	_quatre.allumer()
+	_combat.lancer_case(1)
+	_verifier(prepare and partis == [["baiser_dragon", true]] and not _combat.incante(), "pendant la boule de feu : il coupe la préparation et part %s" % [partis])
+	_combat.capacite_lancee.disconnect(noter)
+	await _temps(1.0)

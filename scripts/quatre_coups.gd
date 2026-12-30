@@ -9,6 +9,13 @@ extends Node
 ## Au dernier point, les touches 2 et 4 s'allument quelques secondes. Ce qu'on frappe
 ## pendant ce temps ne compte pas, et un coup parti avant un changement non plus : chacun
 ## garde la « serie » de son départ.
+##
+## Une touche allumée, c'est la fiche de son sort transformée à l'appui (transformer()) :
+## « fois » y dit par combien ses dégâts sont multipliés, et sa clé « allumee »
+## (capacites.json) donne ce qui change d'autre. Une fiche qui a « fois » est allumée.
+##
+## Pendant ce temps, l'attente des sorts allumés est mise de côté. Celui qu'on lance repart
+## pour la sienne, entière ; l'autre s'éteint et reprend celle qu'il lui restait.
 
 ## Les coups déjà donnés, ou combien il en faut, ont changé.
 signal points_change(faits: int, requis: int)
@@ -25,6 +32,7 @@ var _allumees: Array = []
 var _reste := 0.0
 var _total := 0.0
 var _serie := 0
+var _de_cote := {}          # sort allumé -> l'attente qu'il lui restait
 var _portes: Array = []     # l'arme et la tenue qui ont donné ces points
 
 
@@ -73,12 +81,22 @@ func allumer(reste_s := -1.0) -> void:
 	_reste = _total if reste_s < 0.0 else minf(reste_s, _total)
 	_allumees = _sorts()
 	_serie += 1
+	for id: String in _allumees:
+		_de_cote[id] = _combat.recharge_restante(id)
+		_combat.changer_la_recharge(id, 0.0)
 	allumage_change.emit(allumees())
 
 
 func eteindre() -> void:
-	if _allumees.is_empty():
-		return
+	if not _allumees.is_empty():
+		_eteindre()
+
+
+# Un sceau posé entre-temps (geler()) peut durer plus que l'attente mise de côté.
+func _eteindre() -> void:
+	for id: String in _allumees:
+		_combat.changer_la_recharge(id, maxf(_combat.recharge_restante(id), _de_cote.get(id, 0.0)))
+	_de_cote.clear()
 	_allumees = []
 	_reste = 0.0
 	_serie += 1
@@ -109,13 +127,46 @@ func allumees() -> Array:
 	return _allumees.duplicate()
 
 
+## La fiche de ce sort telle qu'elle part : inchangée s'il est éteint. À appeler avant
+## Pouvoirs.adapter(), pour que l'arme et les cartes changent aussi ce qui est allumé.
+func transformer(capacite: Dictionary) -> Dictionary:
+	if not est_allumee(capacite.get("id", "")):
+		return capacite
+	var c := capacite.merged(capacite.get("allumee", {}), true)
+	c.erase("allumee")
+	c["fois"] = 1.0 + float(reglages()["degats_en_plus"])
+	for nom in ["etourdit_s", "etourdit_apres_s"]:
+		if c.has(nom):
+			c[nom] = float(c[nom]) * float(reglages()["part_d_etourdissement"])
+	return c
+
+
+## [param capacite] vient de partir, et sa recharge avec : c'est là, et pas à l'appui, que
+## l'allumage se dépense. Un refus ne coûte donc rien.
+func noter_le_depart(id: String, capacite: Dictionary) -> void:
+	if not est_allumee(id):
+		return
+	if not capacite.has("fois"):  # il se préparait déjà : son attente viendra après
+		_de_cote[id] = _combat.recharge_restante(id)
+		_combat.changer_la_recharge(id, 0.0)
+		return
+	_allumees.erase(id)
+	_de_cote.erase(id)
+	_eteindre()
+
+
+## Vrai quand le temps ne compte pas : l'appui est fait, le coup en cours finit d'abord.
+func en_pause() -> bool:
+	return est_allumee(_combat._appui_garde)
+
+
 ## Les secondes qui restent, et combien il y en avait.
 func temps() -> Vector2:
 	return Vector2(_reste, _total)
 
 
 func _physics_process(delta: float) -> void:
-	if _allumees.is_empty():
+	if _allumees.is_empty() or en_pause():
 		return
 	_reste = maxf(_reste - delta, 0.0)
 	if _reste <= 0.0:
