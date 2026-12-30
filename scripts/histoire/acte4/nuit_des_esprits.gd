@@ -13,6 +13,7 @@ extends Node
 ##   terre   la tombe vide
 ##   foudre  l'instant où quelque chose répond
 ## L'étape finit par sa « trace » (la même ligne) : sans ce nœud, rien ne bloque.
+## Pendant la scène, le jeu est en pause : le chrono du combat ne perd rien.
 
 const Outils := preload("res://scripts/histoire/acte4/outils_acte4.gd")
 const TITRES := {"air": "les cris sur le mur", "eau": "la fièvre", "feu": "le bûcher qu'un père n'allume pas",
@@ -53,6 +54,7 @@ func commencer(deroulement, etape: Dictionary) -> void:
 	_etape = etape
 	esprit = str(etape.get("esprit", ""))
 	_duree = float(Outils.reglage(etape, "duree_s", 6.0))
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
 	if is_inside_tree():
 		get_node("/root/Debug").ligne_notee.connect(_sur_ligne)
@@ -69,7 +71,9 @@ func _sur_ligne(texte: String) -> void:
 func montrer() -> void:
 	_noir = Outils.calque_noir(self, 40)
 	var fondu := float(Outils.reglage(_etape, "fondu_s", 0.7))
-	Outils.noter(self, "nuit : %s, %s, %.1f s, sans un mot" % [esprit, TITRES.get(esprit, "?"), _duree])
+	Outils.noter(self, "nuit : %s, %s, %.1f s, sans un mot, jeu en pause" % [esprit, TITRES.get(esprit, "?"), _duree])
+	var pausait := get_tree().paused
+	get_tree().paused = true
 	var tween := create_tween()
 	tween.tween_property(_noir, "color:a", 1.0, fondu)
 	await tween.finished
@@ -86,6 +90,7 @@ func montrer() -> void:
 		_image.get_parent().queue_free()
 	if is_instance_valid(_vue):
 		_vue.queue_free()
+	get_tree().paused = pausait
 	tween = create_tween()
 	tween.tween_property(_noir, "color:a", 0.0, fondu)
 	await tween.finished
