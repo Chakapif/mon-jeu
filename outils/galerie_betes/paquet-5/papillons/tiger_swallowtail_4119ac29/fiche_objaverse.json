@@ -24,5 +24,6 @@
  "sujet": "papillons",
  "ou_dans_le_jeu": "grand papillon au bord d'un ruisseau, dans une clairière fleurie",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

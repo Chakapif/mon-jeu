@@ -12,7 +12,7 @@ for src, sujet in sorted((s, x) for s in srcs for x in os.listdir(s)):
     for modele in sorted(os.listdir(ds)):
         dm = os.path.join(ds, modele)
         fiche = json.load(open(os.path.join(dm, "fiche_objaverse.json")))
-        vues = sorted(f for f in os.listdir(dm) if f.startswith("vue_") and f.endswith(".jpg"))
+        vues = sorted(f for f in os.listdir(dm) if f.startswith("vue_") and f.endswith((".jpg", ".png")))
         if len(vues) != 4:
             journal.append("%s ECART %s/%s : %d vues" % (time.strftime("%H:%M:%S"), sujet, modele, len(vues)))
             continue

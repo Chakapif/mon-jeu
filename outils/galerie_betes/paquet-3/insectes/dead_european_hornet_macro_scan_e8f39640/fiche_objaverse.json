@@ -20,5 +20,6 @@
  "sujet": "insectes",
  "ou_dans_le_jeu": "frelon mort sur l'appui d'une fenêtre, près d'un nid dans une grange",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

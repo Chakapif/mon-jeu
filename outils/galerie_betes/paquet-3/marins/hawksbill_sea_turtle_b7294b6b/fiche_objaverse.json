@@ -20,5 +20,6 @@
  "sujet": "marins",
  "ou_dans_le_jeu": "tortue de mer échouée sur la côte, ou à l'étal d'un marchand d'écailles",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

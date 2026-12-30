@@ -22,5 +22,6 @@
  "sujet": "poissons",
  "ou_dans_le_jeu": "carpe sur l'étal du marché, dans le vivier du moine, ou dans l'étang",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

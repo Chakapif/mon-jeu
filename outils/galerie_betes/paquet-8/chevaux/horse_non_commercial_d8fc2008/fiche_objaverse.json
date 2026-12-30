@@ -20,5 +20,6 @@
  "sujet": "chevaux",
  "ou_dans_le_jeu": "cheval de trait ou de selle à l'écurie, au pré ou attelé sur la route, animé",
  "scan": false,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

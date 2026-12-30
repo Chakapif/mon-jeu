@@ -22,5 +22,6 @@
  "sujet": "chevres",
  "ou_dans_le_jeu": "chèvre sur les rochers au-dessus du village ou dans l'enclos d'une ferme, animée",
  "scan": false,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

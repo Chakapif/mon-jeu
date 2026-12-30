@@ -29,5 +29,6 @@
  "sujet": "peuples",
  "ou_dans_le_jeu": "selle de chameau d'un marchand venu du sud, au marché ou au caravansérail",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

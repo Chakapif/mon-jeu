@@ -30,5 +30,6 @@
  "sujet": "vetements",
  "ou_dans_le_jeu": "vrai kimono numérisé : marchand ou voyageur venu de l'Est lointain, ou étal d'étoffes",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }

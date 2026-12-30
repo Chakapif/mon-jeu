@@ -20,5 +20,6 @@
  "sujet": "papillons",
  "ou_dans_le_jeu": "papillon paon-du-jour sur les fleurs d'un pré ou d'un jardin",
  "scan": true,
- "choix": "provisoire : retenu sur planche, à juger dans la galerie"
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
 }
