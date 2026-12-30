@@ -5,8 +5,8 @@ extends Node3D
 ## qualités n'ont que leur losange et leur liseré. Créé par objet_au_sol.gd.
 
 const Calques := preload("res://scripts/calques.gd")
-## Les signes du portail du Néant, dessinés pour le jeu (outils/neant/images_portail.py).
-const SIGNES := preload("res://assets/boss_final/neant/gravure.png")
+## Une écriture inventée, dessinée pour le jeu (outils/signes_halo.py).
+const SIGNES := preload("res://assets/effets/halo_divin/signes.png")
 const USURE := preload("res://assets/boss_final/neant/bruit.png")
 const GRAVURE := preload("res://scripts/halo_divin_gravure.gdshader")
 const LUEUR := preload("res://scripts/halo_divin_lueur.gdshader")
