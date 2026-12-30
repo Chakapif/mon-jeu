@@ -32,6 +32,7 @@
 		},
 		{
 			"id": "messe",
+			"secours": false,
 			"type": "battre",
 			"trace": "\\[histoire\\] passage : prêtre abattu",
 			"exemple": "[histoire] passage : prêtre abattu",
@@ -57,6 +58,7 @@
 		},
 		{
 			"id": "registre",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : registre lu",
 			"exemple": "[histoire] passage : registre lu",

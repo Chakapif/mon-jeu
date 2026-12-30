@@ -14,6 +14,7 @@
 	"etapes": [
 		{
 			"id": "cloche",
+			"secours": false,
 			"type": "aller",
 			"trace": "\\[navire\\] le héros est à bord|\\[histoire\\] passage : navire",
 			"exemple": "[navire] le héros est à bord, à 40 s du passage",
@@ -28,6 +29,7 @@
 		},
 		{
 			"id": "cale",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[navire\\] la trappe est ouverte|\\[histoire\\] passage : cale ouverte",
 			"exemple": "[navire] la trappe est ouverte, ils sont 3",
@@ -42,6 +44,7 @@
 		},
 		{
 			"id": "soeur",
+			"secours": false,
 			"type": "choisir",
 			"choix": "soeur",
 			"journal": "Au fond de la cale, quelqu'un se relève.",

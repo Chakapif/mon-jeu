@@ -14,6 +14,7 @@
 	"etapes": [
 		{
 			"id": "cote",
+			"secours": false,
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : phare",
 			"exemple": "[histoire] passage : phare",
@@ -28,6 +29,7 @@
 		},
 		{
 			"id": "porte",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : porte murée ouverte",
 			"exemple": "[histoire] passage : porte murée ouverte",
@@ -59,6 +61,7 @@
 		},
 		{
 			"id": "sommet",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : sommet du phare",
 			"exemple": "[histoire] passage : sommet du phare",
@@ -66,6 +69,7 @@
 		},
 		{
 			"id": "allumer",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : phare allumé",
 			"exemple": "[histoire] passage : phare allumé",
@@ -83,6 +87,7 @@
 		},
 		{
 			"id": "gardien",
+			"secours": false,
 			"type": "battre",
 			"trace": "\\[histoire\\] passage : gardien abattu",
 			"exemple": "[histoire] passage : gardien abattu",
