@@ -237,7 +237,9 @@ func _manquants(nature: Node) -> Array:
 	return nature.groupes.keys().filter(func(m: String) -> bool:
 		return not nature.groupes[m].petit and _affiches(nature, m) != nature.groupes[m].reperes.size()).map(
 		func(m: String) -> String:
-			return "%s %d/%d (%s absents)" % [m, _affiches(nature, m), nature.groupes[m].reperes.size(), nature.groupes[m].absents.keys()])
+			return "%s %d/%d (absents : %s)" % [m, _affiches(nature, m), nature.groupes[m].reperes.size(),
+				nature.groupes[m].absents.keys().map(func(rang: int) -> String:
+					return "%d en %s" % [rang, nature.repere(m, rang).origin.snappedf(0.1)])])
 
 
 func _pres(nature: Node) -> int:

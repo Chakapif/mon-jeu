@@ -328,7 +328,7 @@ func _marcher(vers: Vector3, images: int) -> void:
 	await _images(5)
 
 
-# Saute du tremplin et plane vers le but, « avancer » tenu, jusqu'à se poser. Renvoie la hauteur gagnée.
+# Saute du tremplin et plane vers le but jusqu'à se poser. Renvoie la hauteur gagnée.
 func _planer(tremplin: Node3D, but: Vector3, facon: Array) -> float:
 	var vol := _joueur.get_node("VolPlane")
 	vol.arreter()
@@ -343,7 +343,7 @@ func _planer(tremplin: Node3D, but: Vector3, facon: Array) -> float:
 	var haut := _joueur.global_position.y
 	var bas := haut
 	var releve := false
-	Input.action_press("avancer")
+	# Sans « avancer » : depuis le pilotage au regard, aller plus vite coûte de la hauteur (vol.json, vif).
 	for i in 1500:
 		if not vol.actif():
 			break
@@ -354,5 +354,4 @@ func _planer(tremplin: Node3D, but: Vector3, facon: Array) -> float:
 		_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(facon[1] if releve else (-55.0 if _plat(vers).length() < facon[2] else -20.0))
 		haut = maxf(haut, _joueur.global_position.y)
 		await physics_frame
-	Input.action_release("avancer")
 	return haut - bas
