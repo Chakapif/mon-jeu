@@ -9,9 +9,9 @@
 	"arene": {"x": 158.0, "z": 108.0, "sol_y": 1.0, "entree_deg": -90.0, "rayon_m": 30.0, "mur_m": 3.0, "mur_haut_m": 3.0, "entree_m": 8.0, "rampe_m": 7.0},
 	"_arene": "Sa place (centre), la hauteur de ses dalles, le côté de l'entrée (-90 : l'ouest). Le terrain va de -0,7 à 0,7 m sous elle : les dalles passent au-dessus. Changer sa place : changer aussi la zone « de l'arène » de construction.json et « lieu » de sa fiche d'essai.",
 	"vitrines": [
-		{"id": "dragons-du-jeu", "titre": "Cethiel et Vorndrak", "groupe": "Boss", "montrer": ["cethiel", "vorndrak"]}
+		{"id": "dragons-du-jeu", "titre": "Cethiel et Vorndrak", "theme": "Dragons", "groupe": "Ensemble", "montrer": ["cethiel", "vorndrak"]}
 	],
-	"_vitrines": "Des modèles du jeu montrés ensemble (noms de montrer.json), à regarder sans rien choisir.",
+	"_vitrines": "Des modèles du jeu montrés ensemble (noms de montrer.json), à regarder sans rien choisir. « theme » : leur onglet chez le montreur (« onglets » de montrer.json).",
 	"image_max_px": 2048,
 	"_image_max_px": "Côté des images d'un modèle, au plus : la carte graphique n'a que 2 Go.",
 	"tour_s": 14.0,

@@ -72,7 +72,7 @@ func _un_modele(fiche: Dictionary) -> void:
 		etal.jouer(geste, true)
 		if await _bouge(etal) < BOUGE:
 			figes.append(geste)
-	if fiche["groupe"] in ["Boss", "Créatures", "Habitants"]:
+	if fiche["theme"] != "Armes et objets":
 		_verifier(not etal.gestes().is_empty() and figes.is_empty(), "%s : %d gestes, figés : %s" % [fiche["id"], etal.gestes().size(), figes])
 	etal.free()
 	await process_frame
