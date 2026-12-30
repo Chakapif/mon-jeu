@@ -447,10 +447,10 @@ func _tester_la_messe() -> void:
 		return
 	_verifier(_ni_soulevee_ni_enterree(eglise), "l'église est posée sur le terrain, ni soulevée ni enterrée")
 	# Jusqu'au bout de l'allée par les chemins de la carte (un joueur qui connaît la route) ; puis
-	# l'allée, à 8 m du parvis : la messe, pas encore troublée.
+	# l'allée, à 13 m du prêtre, à 7 m du dernier rang : la messe, pas encore troublée.
 	_verifier(await _par_les_chemins(eglise.to_global(Vector3(-0.1, 0.0, 45.0)), "de chez Isaure au bout de l'allée", 120.0),
 		"à pied, de chez Isaure jusqu'à l'église")
-	_verifier(await _marcher(eglise, [Vector3(-0.1, 0.0, 45.0), Vector3(-0.1, 0.0, 23.5)], "l'allée", 0.7, 40.0), "puis l'allée des braseros")
+	_verifier(await _marcher(eglise, [Vector3(-0.1, 0.0, 45.0), Vector3(-0.1, 0.0, 28.5)], "l'allée", 0.7, 40.0), "puis l'allée des braseros")
 	_verifier(await _jusqu_a("messe"), "à l'église : la messe")
 	_verifier(await _attendre(func() -> bool: return messe.pretre != null, 3.0), "le prêtre est là")
 	_verifier(messe.fideles.size() >= 4, "ses fidèles aussi (%d)" % messe.fideles.size())
