@@ -66,9 +66,9 @@
 			]
 		},
 		{
-			"id": "forteresse", "nom": "La forteresse et l'éléphant", "court": "Forteresse", "minutes": 7, "pret": false,
+			"id": "forteresse", "nom": "La forteresse et l'éléphant", "court": "Forteresse", "minutes": 7, "pret": true,
 			"differe": "Tu connais le château. Celui-ci est refait, et ses murs se cassent.",
-			"debut": "/lieu porte", "niveau": 30, "rarete": "epique", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 5}, "sorts": true,
+			"debut": "/lieu porte", "niveau": 30, "rarete": "rare", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"grande_potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 447, "quoi": "Un château plus sombre, la Forteresse du Nord"}, {"issue": 352, "quoi": "Les éléphants de guerre"}],
 			"etapes": [
 				{"id": "visite", "texte": "Entre et fais le tour de la cour.", "lieu": "/lieu chateau", "fait": {"bouton": "J'ai vu"},
@@ -98,7 +98,7 @@
 			]
 		},
 		{
-			"id": "maison", "nom": "Une maison", "court": "Maison", "minutes": 4, "pret": false, "systeme": "maquette",
+			"id": "maison", "nom": "Une maison", "court": "Maison", "minutes": 4, "pret": true, "systeme": "maquette",
 			"differe": "Tout est nouveau ici.",
 			"debut": "/teleporter x=-35 z=156", "niveau": 20, "range_les_maisons": true,
 			"choix": [{"issue": 319, "quoi": "Construire une maison"}],
