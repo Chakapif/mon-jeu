@@ -43,6 +43,8 @@ var _feu: Node3D
 var _faisceau: Node3D
 var _passages := {}                 # étape -> déjà noté
 var _rivage_leve := false
+var _bougie: OmniLight3D
+var _temps := 0.0
 var _etape := ""
 var _gardien_leve := false                    # celle de la quête 4 en cours, "" sinon
 var _proche := false
@@ -356,6 +358,7 @@ func _ecrire_sur_le_mur() -> void:
 	bougie.omni_range = 5.0
 	bougie.position = Vector3(-r + 0.5, 0.3, 0.4)
 	add_child(bougie)
+	_bougie = bougie
 
 
 # --- Le gardien ----------------------------------------------------------------------
@@ -486,6 +489,9 @@ func _allumer(maintenant: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_temps += delta
+	if _bougie != null:  # elle tremble, presque finie
+		_bougie.light_energy = 0.9 * (0.75 + 0.15 * sin(_temps * 7.3) + 0.1 * sin(_temps * 17.9 + 1.3))
 	if _faisceau != null:
 		_faisceau.rotate_y(TAU * delta / float(reglages["feu"]["tour_s"]))
 
