@@ -5,15 +5,16 @@ extends Node3D
 ##     nuage.gronder()       il est chargé, et attend
 ##     nuage.luire()          la foudre tombe : il s'éclaire de l'intérieur
 ##     nuage.se_dechirer(6)   le gardien est tombé : il s'ouvre et s'efface
-## Tous ses lobes se dessinent en une fois. Au-delà de « loin_m », il n'en reste que quelques
-## gros, et plus de pluie : on le voit de partout, il ne coûte presque rien. Le bruit est celui
-## des nuages du circuit de la Foudre (boss_final/foudre/nuages.gd).
+## Des bouffées de vraie fumée (la planche des effets du jeu), toutes dessinées en une fois.
+## Au-delà de « loin_m », il en reste moins, plus grosses, et plus de pluie : on le voit de
+## partout, il ne coûte presque rien.
 
-const NuagesFoudre := preload("res://scripts/boss_final/foudre/nuages.gd")
+const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
+const BRUIT := preload("res://assets/boss_final/monde/bruit.webp")
 const MATIERE := preload("res://scripts/lieux/orages/nuage_orage.gdshader")
 const PLUIE := preload("res://scripts/lieux/orages/pluie_orage.gdshader")
-const LOBES := 22
-const LOBES_AU_LOIN := 6
+const BOUFFEES := 54
+const BOUFFEES_AU_LOIN := 20
 const GOUTTES := 420
 
 var rayon_m := 34.0
@@ -28,47 +29,46 @@ var _lots: Array[MultiMeshInstance3D] = []
 
 func _ready() -> void:
 	_matiere.shader = MATIERE
-	_matiere.set_shader_parameter("bruit", NuagesFoudre.creer_bruit())
+	_matiere.set_shader_parameter("planche", Nuees.PLANCHE_FUMEE)
 	_matiere.render_priority = -10
-	_amasser(LOBES, 16, 1.0).visibility_range_end = loin_m
-	_amasser(LOBES_AU_LOIN, 10, 1.75).visibility_range_begin = loin_m
+	_amasser(BOUFFEES, 1.0).visibility_range_end = loin_m
+	_amasser(BOUFFEES_AU_LOIN, 1.6).visibility_range_begin = loin_m
 	_faire_pleuvoir()
 
 
-func _amasser(nombre: int, cotes: int, plus_gros: float) -> MultiMeshInstance3D:
+# Dense et haute au milieu, elle s'amincit au bord ; le dessus bourgeonne.
+func _amasser(nombre: int, plus_gros: float) -> MultiMeshInstance3D:
 	var tirage := RandomNumberGenerator.new()
 	tirage.seed = 8
-	var boule := SphereMesh.new()
-	boule.radius = 1.0
-	boule.height = 2.0
-	boule.radial_segments = cotes
-	boule.rings = cotes / 2
-	boule.material = _matiere
-	var lobes := MultiMesh.new()
-	lobes.transform_format = MultiMesh.TRANSFORM_3D
-	lobes.use_custom_data = true
-	lobes.mesh = boule
-	lobes.instance_count = nombre
+	var lot := MultiMesh.new()
+	lot.transform_format = MultiMesh.TRANSFORM_3D
+	lot.use_custom_data = true
+	lot.mesh = Nuees.rond()
+	lot.instance_count = nombre
 	for i in nombre:
-		var loin := sqrt(float(i) / nombre) * rayon_m
-		var gros := lerpf(15.0, 8.0, loin / rayon_m) * tirage.randf_range(0.8, 1.2) * plus_gros
-		var ici := Vector3(cos(i * 2.4) * loin, tirage.randf_range(-2.5, 4.0) * (1.2 - loin / rayon_m), sin(i * 2.4) * loin)
-		lobes.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(gros, gros * 0.55, gros)), ici))
-		lobes.set_instance_custom_data(i, Color(tirage.randf(), 0.0, 0.0))
-	var lot := MultiMeshInstance3D.new()
-	lot.multimesh = lobes
-	lot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lot.visibility_range_begin_margin = 6.0
-	lot.visibility_range_end_margin = 6.0
-	add_child(lot)
-	_lots.append(lot)
-	return lot
+		var loin := sqrt((i + 0.5) / nombre)
+		var haut := tirage.randf()
+		var gros := lerpf(27.0, 17.0, loin) * tirage.randf_range(0.8, 1.2) * plus_gros
+		var ici := Vector3(cos(i * 2.4) * loin * rayon_m, haut * lerpf(13.0, 3.0, loin * loin), sin(i * 2.4) * loin * rayon_m)
+		# Du dessus vers le dessous : les bouffées sombres passent devant, vues d'en bas.
+		lot.set_instance_transform(nombre - 1 - i, Transform3D(Basis.from_scale(Vector3.ONE * gros), ici))
+		lot.set_instance_custom_data(nombre - 1 - i, Color(tirage.randf(), tirage.randf_range(-0.5, 0.5), haut, tirage.randf()))
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = lot
+	noeud.material_override = _matiere
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	noeud.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 50, 120))
+	noeud.visibility_range_begin_margin = 6.0
+	noeud.visibility_range_end_margin = 6.0
+	add_child(noeud)
+	_lots.append(noeud)
+	return noeud
 
 
 # De loin, une colonne sombre sous le nuage ; dessous, de vraies gouttes.
 func _faire_pleuvoir() -> void:
 	_voile.shader = PLUIE
-	_voile.set_shader_parameter("bruit", _matiere.get_shader_parameter("bruit"))
+	_voile.set_shader_parameter("bruit", BRUIT)
 	_voile.render_priority = -11
 	var colonne := CylinderMesh.new()
 	colonne.top_radius = rayon_m * 0.85

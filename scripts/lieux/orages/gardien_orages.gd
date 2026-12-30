@@ -24,7 +24,6 @@ enum Gardien { ETEINT, EVEIL, MARCHE, LEVE, SOUFFLE, FENDU, LANCE, TOMBE }
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
-const Effets := preload("res://scripts/effets_sorts.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const BLEU := Color(0.62, 0.74, 1.0)
 const COUP_MAX := 0.5         # part de la vie du héros, même sans armure
@@ -70,12 +69,14 @@ func _clips_en_plus() -> Array:
 	return ["Surgit"]
 
 
-# Le corps est celui de l'infernal : ici, sa lave est froide.
+# Le corps est celui de l'infernal de lave : ici, le feu est mort et la pierre a pris la pluie.
 func _eteindre_la_roche() -> void:
 	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
 		for i in maille.mesh.get_surface_count():
 			var roche := maille.get_active_material(i).duplicate() as BaseMaterial3D
 			roche.emission_enabled = false
+			roche.albedo_color = Color(1.25, 1.32, 1.42)
+			roche.roughness = 0.7
 			maille.set_surface_override_material(i, roche)
 
 
@@ -427,7 +428,11 @@ func _ricocher() -> void:
 	if not sort.begins_with("auto_attaque"):
 		fait.emit("ricoche", sort)
 	var vers := _vers_le_heros().normalized() if _joueur != null else Vector3.FORWARD
-	Effets.etincelle(get_parent(), global_position + Vector3.UP * 1.5 + vers * rayon_corps)
+	# Le fer sur la roche : deux éclats de feu très brefs, là où le coup a porté.
+	var ici := global_position + Vector3.UP * 1.5 + vers * rayon_corps
+	for i in 2:
+		FoudreDuCiel.arc(get_parent(), ici, ici + (vers + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))).normalized() * 0.5,
+			Color(1.0, 0.72, 0.4), 0.04)
 	get_node("/root/Sons").jouer("blocage", global_position)
 
 
