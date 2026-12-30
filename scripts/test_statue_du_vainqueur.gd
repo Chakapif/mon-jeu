@@ -154,9 +154,8 @@ func _lancer() -> void:
 		_verifier(["part voir la statue", "s'arrête devant la statue", "est revenu à sa place"].all(func(mot: String) -> bool:
 			return _journal.any(func(l: String) -> bool: return mot in l)), "chaque pas de sa visite est au journal")
 		heros.global_position = place + Vector3(3, 1, 0)
-		statue.visites._prochaine = 0.0
 		await _images(5)
-		_verifier(statue.visites.etat == Visites.Etat.ATTEND, "le héros près de lui : il ne part pas")
+		_verifier(statue.visites._doit_rentrer(roland) and not statue.visites._choisir() == roland, "le héros près de lui : il ne part pas")
 
 	print("\n-- Les murs tombent --")
 	var murs := get_nodes_in_group("murs_cassables")

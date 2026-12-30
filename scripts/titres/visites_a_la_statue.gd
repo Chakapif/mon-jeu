@@ -71,6 +71,9 @@ func _physics_process(delta: float) -> void:
 			if _avancer(_but, delta):
 				_changer(Etat.REGARDE)
 				_noter("%s s'arrête devant la statue, en %s, pour %.0f s" % [visiteur.donnees["nom"], _lieu(visiteur.global_position), _reste])
+			elif _bloque > float(_r["bloque_s"]):
+				_noter("%s ne passe pas, en %s : il rentre" % [visiteur.donnees["nom"], _lieu(visiteur.global_position)])
+				_changer(Etat.RENTRE)
 		Etat.REGARDE:
 			_se_tourner(_statue.global_position - visiteur.global_position, delta)
 			_reste -= delta
