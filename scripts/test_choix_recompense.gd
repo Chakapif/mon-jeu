@@ -305,7 +305,7 @@ func _tester_fenetres() -> void:
 	var sans_bord: Array = boutons.filter(func(b: Button) -> bool:
 		var style := b.get_theme_stylebox("normal")
 		return style is StyleBoxFlat and style.border_width_top == 0)
-	_verifier(boutons.size() == 15 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
+	_verifier(boutons.size() == 16 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
 	var ordinaire := Button.new()
 	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, false)
 	BoutonCadre.habiller([ordinaire])
