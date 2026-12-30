@@ -127,7 +127,8 @@ func _reveille() -> void:
 	_lui._courir()
 	_lui._changer_etat(_lui.Etat.ATTAQUE)
 	_lui._prochain = 1000.0
-	_lui.regles["calme"]["max_s"] = 1000.0
+	_lui.regles["action_toutes_les_s"] = 1000.0
+	_lui.regles["calme"]["max_s"] = [1000.0, 1000.0, 1000.0]
 
 
 func _part_perdue() -> float:
@@ -561,6 +562,8 @@ func _hurle() -> void:
 		_lui.ficelle.tirer(Vector2(0.0, 8.9))
 		_lui._prochain = 0.0
 		_lui._hors_portee = 1.0
+		for nom: String in _lui.regles["choix"]["poids"]:
+			_lui.regles["choix"]["poids"][nom] = [0, 0, 0]  # seulement la glace
 		_heros.global_position = Vector3(0.0, 0.2, 19.0)
 		_heros.cap = PI / 2.0
 		await _jusqu_a(func() -> bool: return "hurle" in _faits, 5.0)

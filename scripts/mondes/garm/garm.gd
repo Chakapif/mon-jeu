@@ -195,7 +195,7 @@ func _physics_process(delta: float) -> void:
 		Garm.CHUTE:
 			_suivre_la_chute()
 		Garm.SOUFFLE:
-			if _reste <= 0.0 or not _a_decouvert and _calme > float(regles["calme"]["max_s"]):
+			if _reste <= 0.0 or not _a_decouvert and _calme > _calme_max(_vers_le_heros().length()):
 				_courir()
 	velocity.y = chute
 	vitesse_voulue = velocity
@@ -216,7 +216,21 @@ func _changer(nouveau: Garm, secondes := 0.0) -> void:
 func _courir() -> void:
 	_changer(Garm.COURT)
 	corps.tenir("debout")
-	_prochain = maxf(float(regles["action_toutes_les_s"]) * _hate() - float(regles["souffle_s"]), 0.1)
+	_prochain = maxf(_rythme(_vers_le_heros().length()) - float(regles["souffle_s"]), 0.1)
+
+
+# Près de lui, il court sur ses talons entre deux coups ; plus le héros est loin, plus il
+# enchaîne.
+func _bande(loin: float) -> int:
+	return 0 if loin < float(regles["choix"]["pres_m"]) else 2 if loin > float(regles["choix"]["loin_m"]) else 1
+
+
+func _rythme(loin: float) -> float:
+	return float(regles["action_toutes_les_s"]) * float(regles["choix"]["plus_vite"][_bande(loin)]) * _hate()
+
+
+func _calme_max(loin: float) -> float:
+	return float(regles["calme"]["max_s"][_bande(loin)])
 
 
 func _rester_dans_la_cour() -> void:
@@ -255,12 +269,12 @@ func _poursuivre(delta: float) -> void:
 		return
 	var vers := _vers_le_heros()
 	var loin := vers.length()
-	_prochain -= delta
+	_prochain = minf(_prochain - delta, _rythme(loin) - float(regles["souffle_s"]) - _depuis)
 	_hors_portee = _hors_portee + delta if _elle_le_retient() else 0.0
 	if _hors_portee > float(regles["cede"]["apres_s"]) and not ficelle.contacts.is_empty():
 		_secouer_la_pierre()
 		return
-	var presse := _calme > float(regles["calme"]["max_s"])
+	var presse := _calme > _calme_max(loin)
 	if (_prochain <= 0.0 or presse) and _choisir(vers, loin, presse):
 		return
 	var ou := vers
@@ -320,7 +334,8 @@ func _choisir(vers: Vector3, loin: float, presse := false) -> bool:
 		_phase += 1
 		fait.emit("phase", str(_phase + 1))
 		_noter("phase %d : il lui reste %d %%" % [_phase + 1, vie_restante()])
-	if _hors_portee > float(regles["hurle"]["apres_s"]) and _temps - _hurle_a > float(regles["hurle"]["tous_les_s"]):
+	if _hors_portee > float(regles["hurle"]["apres_s"]) and _temps - _hurle_a > float(regles["hurle"]["tous_les_s"]) \
+			and not _deja_enchaine(_dernier, "hurle"):
 		_decider("hurle", "le héros est hors de sa chaîne depuis %.1f s, à %.1f m" % [_hors_portee, loin])
 		return true
 	var possibles := _possibles(vers, loin, presse)
@@ -349,7 +364,7 @@ func _choisir(vers: Vector3, loin: float, presse := false) -> bool:
 ## plus le difficile sur l'angle.
 func _possibles(vers: Vector3, loin: float, presse: bool) -> Dictionary:
 	var choix: Dictionary = regles["choix"]
-	var bande := 0 if loin < float(choix["pres_m"]) else 2 if loin > float(choix["loin_m"]) else 1
+	var bande := _bande(loin)
 	var peut := {}
 	var bond: Dictionary = regles["bond"]
 	peut["bond"] = loin < float(bond["a_moins_de_m"]) and (presse or _devant().angle_to(vers) < deg_to_rad(float(bond["angle_deg"])))
@@ -382,14 +397,18 @@ func _possibles(vers: Vector3, loin: float, presse: bool) -> Dictionary:
 func _oter_les_redites(possibles: Dictionary) -> void:
 	if possibles.size() > 1:
 		possibles.erase(_dernier)
-	var debut := maxi(historique.size() - int(regles["choix"]["redites"]), 0)
 	for nom: String in possibles.keys():
 		if possibles.size() <= 1:
 			return
-		for i in range(debut, historique.size() - 1):
-			if historique[i] == _dernier and historique[i + 1] == nom:
-				possibles.erase(nom)
-				break
+		if _deja_enchaine(_dernier, nom):
+			possibles.erase(nom)
+
+
+func _deja_enchaine(avant: String, apres: String) -> bool:
+	for i in range(maxi(historique.size() - int(regles["choix"]["redites"]), 0), historique.size() - 1):
+		if historique[i] == avant and historique[i + 1] == apres:
+			return true
+	return false
 
 
 func _decider(nom: String, pourquoi: String) -> void:
@@ -426,8 +445,11 @@ func _compter_le_calme(delta: float) -> void:
 			_vers_le_heros().length(), String(Garm.keys()[fait_quoi]).to_lower()])
 
 
-## Quelque chose arrive au héros : une annonce, un coup, un morceau ou un bloc en l'air.
+## Quelque chose arrive au héros : une annonce, un coup, un morceau ou un bloc en l'air, ou
+## lui sur ses talons.
 func menace() -> bool:
+	if fait_quoi == Garm.COURT and _joueur != null and _vers_le_heros().length() < float(regles["aux_talons_m"]) + 1.0:
+		return true  # sur ses talons
 	return fait_quoi in MENACES or _blocs > 0 or _jets > 0 or not get_tree().get_nodes_in_group(Bloc.GROUPE).is_empty()
 
 
