@@ -640,6 +640,18 @@ func _fouiller_le_village(der, cle: String) -> String:
 	return dit
 
 
+## Le prochain point du chemin à pied vers « vers », d'après la carte des chemins des ennemis
+## (navigation_ennemis.gd) ; tout droit si elle n'est pas prête.
+func _prochain_pas(vers: Vector3) -> Vector3:
+	for nav: Node in get_nodes_in_group("navigations_ennemis"):
+		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
+			var route: PackedVector3Array = nav.chemin(_joueur.global_position, vers)
+			for point in route:
+				if Vector2(point.x - _joueur.global_position.x, point.z - _joueur.global_position.z).length() > 1.5:
+					return point
+	return vers
+
+
 ## L'enfant du village vide est sorti de sous la trappe : on ne retourne pas au village sans lui.
 func _enfant_dehors(cle: String) -> bool:
 	if not cle.begins_with("03_"):
@@ -663,7 +675,12 @@ func _ramener_l_enfant(village: Node3D) -> String:
 			await _aller_vers(village.enfant, 4.0, 3.0, true)
 			await _attendre(0.5)
 			continue
-		await _aller_vers(isaure, 6.0, 1.5, true)
+		# À pied, par les chemins (navigation_ennemis.gd) : par la porte, pas à travers le mur.
+		var pas := Marker3D.new()
+		_scene.add_child(pas)
+		pas.global_position = _prochain_pas(isaure.global_position)
+		await _aller_vers(pas, 0.8, 1.5, true)
+		pas.queue_free()
 	var loin: float = village.enfant.global_position.distance_to(_joueur.global_position) if is_instance_valid(village.enfant) else -1.0
 	_noter("ramené l'enfant à pied : Isaure à %.0f m, l'enfant à %.0f m du héros" % [_distance(isaure), loin])
 	return "enfant ramené à pied (à %.0f m du héros)" % loin
