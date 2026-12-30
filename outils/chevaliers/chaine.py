@@ -102,25 +102,41 @@ def finir(entree, sortie, mesures, fiche):
     while len(B) % 4: B.append(0)
     j['bufferViews'].append({'buffer': 0, 'byteOffset': len(B), 'byteLength': a.nbytes}); B += a.tobytes()
     j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5126, 'count': len(a), 'type': 'MAT4'}); sk['inverseBindMatrices'] = len(j['accessors']) - 1
-    fixer(j, B, F.get('fixes', []), H)
+    fixer(j, B, F.get('fixes', []), H, F.get('sans', []))
     tete(j, B)
     j['asset']['generator'] = 'outils/chevaliers/chaine.py'
     j['asset']['copyright'] = '%s, %s (%s)' % (F.get('auteur', '?'), F.get('licence', '?'), F.get('lien', '?'))
     ecrire(sortie, j, B); dire('FINI', sortie, os.path.getsize(sortie) // 1024, 'Ko,', triangles(sortie), 'triangles,', len(j.get('animations', [])), 'gestes')
 
 
-def fixer(j, B, fixes, H):
+def fixer(j, B, fixes, H, sans=()):
     """« fixes » de la fiche : [{"os": "hand.r", "boite": [x0, x1, y0, y1, z0, z1]}, …], en parts de la hauteur (x vers sa gauche, y en haut,
-    z devant). Ce qui est dans la boîte suit cet os seul : une épée soudée à la main reste droite, un bouclier suit l'avant-bras."""
-    if not fixes: return
+    z devant). Ce qui est dans la boîte suit cet os seul : une épée soudée à la main reste droite, un bouclier suit l'avant-bras.
+    « sans » : [{"os": ["upperarm", "lowerarm", "hand"], "boite": […]}, …] : dans la boîte, ces os (des deux côtés) ne tirent plus rien ;
+    les tassettes près des mains ne s'envolent plus avec elles. Passe avant « fixes »."""
+    if not fixes and not sans: return
     n = next(x for x in j['nodes'] if 'mesh' in x and 'skin' in x); p = j['meshes'][n['mesh']]['primitives'][0]; sk = j['skins'][n['skin']]
     noms = [j['nodes'][x].get('name') for x in sk['joints']]; P = acc(j, B, p['attributes']['POSITION']) / H
     for nom in ('JOINTS_0', 'WEIGHTS_0'):   # écrits à leur place dans le fichier, au même format
         a = j['accessors'][p['attributes'][nom]]; assert 'byteStride' not in j['bufferViews'][a['bufferView']] and a['componentType'] in (5121, 5123, 5126), nom
     J, W = acc(j, B, p['attributes']['JOINTS_0']), acc(j, B, p['attributes']['WEIGHTS_0'])
+    def dans(b): x0, x1, y0, y1, z0, z1 = b; return (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
+    W = W.astype(float).copy()
+    for f in sans:
+        m = dans(f['boite']); interdit = np.isin(np.array(noms)[J.astype(int)], [o + c for o in f['os'] for c in ('', '.l', '.r')]) & m[:, None]
+        W[interdit] = 0; vide = m & (W.sum(1) < 1e-6); J[vide] = 0; J[vide, 0] = noms.index('hips'); W[vide] = 0; W[vide, 0] = 1
+        W[m] /= W[m].sum(1, keepdims=True); dire('sans', '/'.join(f['os']), ':', int(interdit.any(1).sum()), 'points')
     for f in fixes:
         x0, x1, y0, y1, z0, z1 = f['boite']; m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
         J[m] = 0; J[m, 0] = noms.index(f['os']); W[m] = 0; W[m, 0] = 1; dire('fixé à', f['os'], ':', int(m.sum()), 'points')
+        # L'arme est soudée au reste (la pointe au soleret, la lame à la tassette) : les triangles entre elle et ce qui ne suit pas
+        # la main s'étireraient en grandes voiles. Ils partent ; on ne les voyait pas, collés au corps.
+        T = acc(j, B, p['indices']).reshape(-1, 3); w = (W * (J == noms.index(f['os']))).sum(1)[T]
+        voile = m[T].any(1) & (w.min(1) < .3); a = T[~voile].ravel().astype('<u4'); o = len(B)
+        while o % 4: B.append(0); o += 1
+        B += a.tobytes(); j['bufferViews'].append({'buffer': 0, 'byteOffset': o, 'byteLength': a.nbytes, 'target': 34963})
+        j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5125, 'count': len(a), 'type': 'SCALAR'}); p['indices'] = len(j['accessors']) - 1
+        dire('détaché :', int(voile.sum()), 'triangles entre l\'arme et le corps')
     for nom, x in (('JOINTS_0', J), ('WEIGHTS_0', W)):
         a = j['accessors'][p['attributes'][nom]]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
         b = x.astype({5121: 'u1', 5123: '<u2', 5126: '<f4'}[a['componentType']]).tobytes() if not a.get('normalized') else (x * {5121: 255, 5123: 65535}[a['componentType']]).round().astype({5121: 'u1', 5123: '<u2'}[a['componentType']]).tobytes()
