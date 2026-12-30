@@ -23,6 +23,7 @@ const REPONDENT_A_F := {
 	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
 	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
 	"soldat_du_futur.gd": "fusil en main, le clic droit vise : F parle à l'habitant regardé ; essayé dans test_soldat_du_futur.gd",
+	"porteur.gd": "ce qui se porte, une torche : essayé dans test_porter_un_objet.gd et test_lieu_feux.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
 ## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit.
