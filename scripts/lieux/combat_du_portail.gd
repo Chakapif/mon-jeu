@@ -45,8 +45,7 @@ static func possible() -> bool:
 ## Lit le combat sans arrêter le jeu. L'appeler plusieurs fois ne fait rien de plus.
 func preparer() -> void:
 	if _lecture == null:
-		var en_dernier: Array[String] = [CODE, SORCIER]
-		_lecture = LectureDeFond.pour(self, "sauron", en_dernier)
+		_lecture = LectureDeFond.pour(self, "sauron")
 
 
 ## Si le héros arrive avant la fin de la lecture : un écran noir dont la barre avance.

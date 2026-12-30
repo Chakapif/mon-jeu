@@ -2,7 +2,7 @@ extends Node
 ## =============================================================================
 ## lecture_de_fond.gd — Lire d'avance les fichiers d'un lieu, sans arrêter le jeu
 ## =============================================================================
-##     var lecture := LectureDeFond.pour(self, "sauron", ["res://scenes/….tscn"])
+##     var lecture := LectureDeFond.pour(self, "sauron")
 ##     lecture.finie()       tout est en mémoire
 ##     lecture.part()        de 0 à 1, pour une barre
 ##     lecture.attendre()    finit tout de suite, le jeu arrêté s'il le faut
@@ -12,12 +12,16 @@ extends Node
 ## nous : arrêté pour l'attendre, le jeu ne répondait plus, et ce fil non plus. Ce qui est lu
 ## reste en mémoire : la seconde fois, rien n'est relu.
 ##
+## Jamais un script, ni une scène qui en porte : lus dans un autre fil pendant que le jeu en lit
+## aussi, les deux s'attendent parfois sans fin et le jeu ne répond plus (7 fois sur 60, 30/12).
+##
 ## La liste d'un lieu, scripts/chargements/lieux/<nom>.json, est écrite par outils/lister_lieu.gd.
 ## Elle peut vieillir sans rien casser : un fichier disparu est sauté, un fichier oublié est lu
 ## par le lieu lui-même. Une ligne au journal dit combien de temps la lecture a pris.
 
 const DOSSIER := "res://scripts/chargements/lieux/"
 const ENSEMBLE := 4  # fichiers lus en même temps
+const JAMAIS := ["gd", "tscn"]
 
 static var _gardes := {}  # nom du lieu -> ses fichiers
 
@@ -29,12 +33,12 @@ var _total := 0
 var _debut := 0
 
 
-## [param en_plus] : ce que le lieu ouvre en dernier, ses scènes et ses scripts.
+## [param en_plus] : des fichiers qui ne sont pas dans sa liste.
 static func pour(parent: Node, nom: String, en_plus: Array[String] = []) -> Node:
 	var lecture: Node = (load("res://scripts/lecture_de_fond.gd") as GDScript).new()
 	lecture.name = "Lecture_" + nom
 	lecture._nom = nom
-	lecture._reste = liste(nom) + en_plus
+	lecture._reste = (liste(nom) + en_plus).filter(func(chemin: String) -> bool: return not chemin.get_extension() in JAMAIS)
 	parent.add_child(lecture)
 	return lecture
 
