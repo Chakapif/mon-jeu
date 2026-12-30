@@ -469,6 +469,17 @@ func _coucher_les_gardes() -> void:
 		garde.subir_degats(garde.pv_max * 10)
 
 
+# Hors du coup annoncé, mais tout près de lui : dans son dos, ou sur son flanc si le mur est là.
+func _passer_derriere() -> void:
+	var cerveau: Node = _lieu.cerveau
+	for angle: float in [PI, PI / 2.0, -PI / 2.0]:
+		var ici := _lieu.to_local(_lieu.roi.global_position + cerveau._sens.rotated(Vector3.UP, angle) * 4.0)
+		if Vector2(ici.x, ici.z).length() < 7.0 and not cerveau.touche(_lieu.to_global(ici)):
+			_poser(ici.x, ici.z)
+			return
+	_verifier(false, "une place hors du coup")
+
+
 # Affaibli, il redouble une fois le coup qu'on vient d'esquiver, puis il souffle.
 func _tester_double() -> void:
 	for part: float in [0.95, 0.6]:
@@ -479,20 +490,16 @@ func _tester_double() -> void:
 		_lieu.fiche["gardes"]["premier_sous"] = 0.0
 		_lieu.roi.personnage.definir_pv(roundi(_lieu.roi.pv_max * part))
 		await _attendre_un_coup()
-		var d_ici: Vector3 = _lieu.to_local(_lieu.roi.global_position)
 		var pv := _perso.obtenir_pv()
 		await _attendre(func() -> bool: return cerveau.tombe_dans() < 0.2, 3.0)
-		var a_cote := Vector2(-d_ici.x, -d_ici.z).normalized() * 0.5 if Vector2(d_ici.x, d_ici.z).length() > 1.0 else Vector2.RIGHT
-		_poser(d_ici.x + a_cote.x * 10.4, d_ici.z + a_cote.y * 10.4)
+		_passer_derriere()
 		await _attendre(func() -> bool: return cerveau.tombe_dans() == INF or cerveau.tombe_dans() > 0.5, 1.0)
 		await _images(2)
 		if part > 0.9:
 			_verifier(cerveau.coup == "", "en pleine forme, il souffle après son coup")
 		else:
 			_verifier(cerveau.coup == "abattre" and cerveau.tombe_dans() < 0.8, "affaibli, il redouble aussitôt, et c'est annoncé")
-			var zone: Vector3 = _lieu.to_local(cerveau.centre)
-			var en_face := -Vector2(zone.x, zone.z).normalized() * 5.0
-			_poser(en_face.x, en_face.y)
+			_passer_derriere()
 			await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
 			await _images(2)
 			_verifier(cerveau.coup == "" and cerveau.temps == Roi.Temps.COINCE, "une seule fois, puis il souffle")
