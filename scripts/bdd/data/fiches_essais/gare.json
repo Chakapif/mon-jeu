@@ -1,11 +1,11 @@
 {
 	"id": "gare",
-	"nom": "La gare et le train entre les deux cartes",
+	"nom": "La gare et le train vers la carte de jeu",
 	"f1": "decor/aller",
-	"description": "Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. Sur la carte d'essai, la voie est une boucle : la locomotive est toujours devant, à l'arrivée comme au départ. Sur la carte de jeu, c'est encore une impasse, et le train y repart en reculant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu.",
-	"ou": "Au sud du château, sur les deux cartes : sortir par la nouvelle porte du mur sud. Sur la carte d'essai, le quai est à gauche, au sud-est du château ; sur la carte de jeu, droit devant.",
+	"description": "Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.",
+	"ou": "Au sud du château : sortir par la porte de droite du mur sud. Le quai est à gauche, au sud-est du château.",
 	"lieu": [109, 2.1, 56],
-	"comment": "Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train revient tout seul à quai. Sur la carte de jeu, Espace ramène au quai. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.",
+	"comment": "Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train finit son tour tout seul. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.",
 	"trace": "\\[train\\] carte changée",
 	"reglages": [
 		{"nom": "où il mène, et ce que dit le chauffeur", "fichier": "gare.json", "cle": "destinations"},
@@ -16,9 +16,9 @@
 		{"nom": "temps passé dans le tunnel, au moins (s)", "fichier": "gare.json", "cle": "tunnel_min_s"},
 		{"nom": "pas de départ après un coup reçu (s)", "fichier": "gare.json", "cle": "apres_un_coup_s"}
 	],
-	"etat": "pris dans le jeu",
+	"etat": "jouable",
 	"issue": 257,
-	"passer_au_jeu": "C'est fait : accord du game designer (issue 257). Reste à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde ; et la boucle, proposée pour la carte de jeu (recopier « trace », « train » et « decor » de essai/gare.json dans gare.json). Pour l'éteindre partout : \"gare\": false dans scripts/bdd/data/systemes.json.",
+	"passer_au_jeu": "Accord du game designer donné (issue 257), mais pour l'instant la gare n'est que sur la carte d'essai. Pour la carte de jeu : ajouter \"jeu\" à la ligne « gare » de systemes_reserves.json, mettre \"gare\": true dans systemes.json, et choisir entre l'impasse de gare.json et la boucle de essai/gare.json. Reste aussi à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde.",
 	"noeud": "",
 	"systeme": "gare"
 }

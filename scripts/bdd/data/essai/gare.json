@@ -3,7 +3,7 @@
 		{
 			"carte": "jeu",
 			"nom": "La carte de jeu",
-			"texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Celui-ci t'attend sur le quai, rien n'est mélangé."
+			"texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Il n'y a pas de gare là-bas : tu reprendras là où tu l'avais laissé, et tu reviendras ici par l'accueil. Celui-ci t'attend sur le quai, rien n'est mélangé."
 		}
 	],
 	"trace": {
