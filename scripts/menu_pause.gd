@@ -11,6 +11,7 @@ extends CanvasLayer
 const Cartes := preload("res://scripts/cartes.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const AfficheFps := preload("res://scripts/affiche_fps.gd")
 
 var _carte: String
 var _fond: ColorRect
@@ -92,6 +93,8 @@ func _creer_les_options(cadre: Control) -> void:
 		bouton.button_group = groupe
 		bouton.set_pressed_no_signal(style["id"] == habillage.actuel())
 		habillage.change.connect(func(id: String) -> void: bouton.set_pressed_no_signal(id == style["id"]))
+	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
+		_options.add_child(AfficheFps.case())
 	_bouton(_options, "Retour", montrer_les_options.bind(false))
 
 
