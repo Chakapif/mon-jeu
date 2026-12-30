@@ -83,6 +83,9 @@ var _photos := 0
 var _images := true               # planche : faux, les textes seulement (sans rendu)
 var _dague := false
 var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le pilote ne sait pas jouer
+var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
+var _partie_de_depart := ""       # une vraie sauvegarde, copiée dans PARTIE avant d'ouvrir la carte
+var _origine := ""                # d'où part ce passage, pour la ligne CHAÎNE
 var _reponses: PackedStringArray = []
 
 
@@ -128,6 +131,10 @@ func _lancer() -> void:
 			_vieille = true
 		elif mot.begins_with("planche="):
 			_planche = mot.substr(8)
+		elif mot.begins_with("depuis="):
+			_depuis = int(mot.substr(7))
+		elif mot.begins_with("partie="):
+			_partie_de_depart = mot.substr(7)
 		elif mot == "dague":
 			_dague = true
 		elif mot == "sans_image":
@@ -151,6 +158,13 @@ func _lancer() -> void:
 	_auto._automatique = true
 	_auto._autre_chemin = PARTIE
 	_auto.chemin = PARTIE
+	if _partie_de_depart != "":
+		var lu := FileAccess.get_file_as_string(_partie_de_depart)
+		var f := FileAccess.open(PARTIE, FileAccess.WRITE)
+		f.store_string(lu)
+		f.close()
+		_origine = "la sauvegarde %s" % _partie_de_depart.get_file()
+		_noter("partie de départ : %s (%d octets)" % [_partie_de_depart, lu.length()])
 	await _ouvrir_la_carte()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
@@ -167,6 +181,12 @@ func _lancer() -> void:
 	if _histoire != null and _histoire.get("deroulement") != null:
 		_noter("système « histoire » présent : le pilote suit son fil")
 		await _jouer_etape(plan["etapes"][0])  # le réveil
+		if _depuis > 1:
+			var dit := Commandes.executer("/histoire %d" % _depuis)
+			_origine = "/histoire %d, exploration, pas une preuve" % _depuis
+			_tricher("exploration : départ à la quête %d par /histoire %d" % [_depuis, _depuis])
+			_noter("exploration : /histoire %d -> %s" % [_depuis, dit])
+			await _attendre(4.0)
 		await _jouer_l_histoire()
 	else:
 		_noter("pas de système « histoire » : les quêtes du catalogue, dans l'ordre de %s" % PLAN)
@@ -459,6 +479,7 @@ func _jouer_l_histoire() -> void:
 		var sans_ou: PackedStringArray = []
 		var pas_essayes: PackedStringArray = []
 		var rouges: PackedStringArray = []
+		var arret := ""
 		var etapes := 0
 		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
 			var etape: Dictionary = der.etape_en_cours()
@@ -481,19 +502,26 @@ func _jouer_l_histoire() -> void:
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
+				# Une seconde fois, comme un joueur qui recommence ce qu'il a lu.
+				_noter("étape %s pas finie (%s) : il recommence une fois" % [cle, dit])
+				dit = await _faire_l_etape(der, etape, cle, ligne)
+			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
 				var pas_su := _ce_que_le_pilote_ne_sait_pas(etape) if not dit.contains("combat de") else ""
+				var raison := "%s (%s) : %s" % [etape.get("id", "?"), etape["type"], pas_su if pas_su != "" else dit]
 				if pas_su != "":
-					pas_essayes.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], pas_su])
-					_noter("PAS ESSAYÉ : étape %s : %s ; passée par /histoire_passer" % [cle, pas_su])
-				else:
-					rouges.append("%s (%s) : %s" % [etape.get("id", "?"), etape["type"], dit])
-					_noter("ROUGE : étape %s : %s ; passée par /histoire_passer" % [cle, dit])
+					pas_essayes.append(raison)
+				if _planche == "":
+					# Jamais de commande d'essai : la chaîne s'arrête là.
+					arret = "étape %s : %s ; %s" % [cle, pas_su if pas_su != "" else dit, "le PILOTE ne sait pas" if pas_su != "" else "à trancher : jeu ou pilote"]
+					rouges.append(raison)
+					_noter("ARRÊT : " + arret)
+					break
+				rouges.append(raison)
 				var reponse := Commandes.executer("/histoire_passer")
-				_noter("commande d'essai : /histoire_passer -> %s" % reponse)
-				_tricher("étape rouge passée par /histoire_passer")
+				_noter("planche : étape %s passée par /histoire_passer -> %s" % [cle, reponse])
+				_tricher("planche : étape passée par /histoire_passer")
 				await _attendre(0.5)
 				if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
-					rouges.append("même /histoire_passer ne la passe pas")
 					break
 		ligne["etapes"] = etapes
 		ligne["ecran"] = "%d / %d" % [vus_ecran, etapes]
@@ -505,8 +533,8 @@ func _jouer_l_histoire() -> void:
 			ligne["finie"] = _heure(_temps)
 			if _temps - debut < 1.0:
 				rouges.append("finie dans la seconde où elle commence")
-			if rouges.is_empty() and pas_essayes.is_empty():
-				finies.append(numero)
+			finies.append(numero)
+			_garder_la_partie(numero)
 		else:
 			rouges.append("pas finie")
 		ligne["bloque"] = " ; ".join(rouges)
@@ -514,8 +542,8 @@ func _jouer_l_histoire() -> void:
 		if not pas_essayes.is_empty():
 			ligne["notes"].append("pas essayé : " + ligne["pas_essaye"])
 			jamais.append(numero)
-		if not rouges.is_empty() and bloque_a == "":
-			bloque_a = "quête %d (%s) : %s" % [numero, fiche["titre"], rouges[0]]
+		if arret != "" and bloque_a == "":
+			bloque_a = "quête %d (%s), %s" % [numero, fiche["titre"], arret]
 		if der.situation(fiche) == "finie" and _planche == "":
 			if not _mort_faite:
 				await _mourir(ligne)
@@ -531,14 +559,14 @@ func _jouer_l_histoire() -> void:
 			await _quitter_et_revenir(ligne)
 			der = _histoire.deroulement if is_instance_valid(_histoire) else root.get_node("Histoire").deroulement
 		_finir_la_ligne(ligne, debut)
-	var toutes := fiches.size()
-	var suite := 0
-	for n in range(1, toutes + 1):
-		if n in finies:
-			suite = n
-		else:
+		if arret != "":
 			break
-	_chaine = "CHAÎNE : quêtes 1 à %d sur %d, %s%s" % [suite, toutes, ("bloque à " + bloque_a) if bloque_a != "" else "rien ne bloque",
+	var toutes := fiches.size()
+	var premiere: int = finies.min() if not finies.is_empty() else _depuis
+	var suite: int = finies.max() if not finies.is_empty() else 0
+	_chaine = "CHAÎNE : quêtes %d à %d sur %d%s, %s%s" % [premiere if premiere > 0 else 1, suite, toutes,
+		(" (depuis %s)" % _origine) if _origine != "" else "",
+		("bloque à " + bloque_a) if bloque_a != "" else ("rien ne bloque" if suite == toutes else "s'arrête sans blocage"),
 		(" ; pas essayé par le pilote : %s" % ", ".join(PackedStringArray(jamais.map(func(n: int) -> String: return str(n))))) if not jamais.is_empty() else ""]
 
 
@@ -1037,6 +1065,20 @@ func _reparler_a_maelle(ligne: Dictionary) -> void:
 			_noter("ROUGE : " + rouge)
 		await _fermer_le_dialogue()
 	_noter("Maëlle, trois fois : %s" % " / ".join(dits))
+
+
+## La sauvegarde après la quête [param numero], pour reprendre de là (partie=…).
+func _garder_la_partie(numero: int) -> void:
+	_auto.demander_sauvegarde()
+	var dossier := _chemin_table.get_base_dir().path_join("alpha_parties")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dossier))
+	var copie := dossier.path_join("apres_%02d.json" % numero)
+	var lu := FileAccess.get_file_as_string(PARTIE)
+	var f := FileAccess.open(copie, FileAccess.WRITE)
+	if f != null:
+		f.store_string(lu)
+		f.close()
+	_noter("partie gardée après la quête %d : %s (%d octets)" % [numero, copie, lu.length()])
 
 
 ## Une vieille partie : niveau 60, les anciennes quêtes rendues, sauvée et rouverte.
