@@ -87,7 +87,6 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les ennemis entrent te chercher | jouable |
 | Ennemis debout : moins de calculs | jouable |
 | Ennemis qui s'entraident | jouable |
-| L'épave | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
@@ -193,7 +192,6 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Dague rapide, épée moyenne, hache lente | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
-| Le Soldat du futur | jouable |
 | Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Le souffle de Cethiel part de sa gueule | jouable |
@@ -1515,22 +1513,6 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 |---|---|---|---|
 | Il appelle jusqu'à (m, 0 = jamais) | 0 | 8 | `scripts/bdd/data/reglages.json` |
 | Différence de hauteur au plus (m) | 4 | 4 | `scripts/bdd/data/reglages.json` |
-
-## L'épave
-
-**État** : jouable (suivi : [#1008](https://github.com/Chakapif/mon-jeu/issues/1008))
-
-Un engin venu d'ailleurs s'est écrasé dans la lande du nord-ouest. Il a labouré la terre sur trente mètres avant de s'y planter, le nez enfoui, la coupole brisée ; deux feux grésillent encore et la fumée monte de la brèche. Dessous, sur le plancher, un fusil. Le prendre change ta façon de jouer ; le reposer te rend ton héros, et le fusil reparaît dans l'épave. Tout est provisoire : la place, l'allure, les fumées, la portée.
-
-- **Où** : Au nord-ouest de la carte d'essai, dans la plaine entre la mare et le bord.
-- **Comment l'essayer** : Approche de la brèche, sur le flanc de la coupole. F ou un clic droit : prendre le fusil. T le repose : ton héros revient et le fusil est de nouveau là. À regarder : la terre repoussée devant, le sillon et les débris derrière, les feux qui s'éteignent un instant.
-- **Pour le mettre dans le jeu** : Mettre "epave": true dans scripts/bdd/data/systemes.json, ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json et poser scenes/essais/epave.tscn sur cette carte.
-
-| Réglage | Carte de jeu | Carte d'essai | Fichier |
-|---|---|---|---|
-| orientation (degrés) | 35 | 35 | `scripts/bdd/data/epave.json` |
-| portée pour prendre le fusil (m) | 5 | 5 | `scripts/bdd/data/epave.json` |
-| terre brûlée : chaleur (0 à 1) | 0.18 | 0.18 | `scripts/bdd/data/epave.json` |
 
 ## Seize emplacements d'équipement
 
@@ -3374,30 +3356,6 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 | Couleur de la roche des montagnes | [0.44, 0.45, 0.47, 0.12] | [0.44, 0.45, 0.47, 0.12] | `scripts/bdd/data/sol_lande.json` |
 | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
-
-## Le Soldat du futur
-
-**État** : jouable (suivi : [#1008](https://github.com/Chakapif/mon-jeu/issues/1008))
-
-Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades, une roulade, et un avion pour trente secondes. Il fait mal, mais il subit 1,75 fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.
-
-- **Où** : Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.
-- **Comment l'essayer** : La souris dirige la vue. Clic gauche : tirer ; la balle touche ce que tu vois de l'ennemi, de la tête aux pieds, et à la tête une grande marque rouge le dit. Au-delà de 50 m, la balle ne fait rien : le viseur pâlit et dit la distance. Clic droit tenu : l'œil dans la lunette, tout est 4 fois plus près, et la balle part au point rouge. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. A et D : pas de côté ; Q et E tournent. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.
-- **Pour le mettre dans le jeu** : Mettre "soldat_du_futur": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
-
-| Réglage | Carte de jeu | Carte d'essai | Fichier |
-|---|---|---|---|
-| force d'une balle (part de l'attaque) | 0.32 | 0.32 | `scripts/bdd/data/soldat_du_futur.json` |
-| balle à la tête (multiplie) | 1.5 | 1.5 | `scripts/bdd/data/soldat_du_futur.json` |
-| lunette (grossit) | 4 | 4 | `scripts/bdd/data/soldat_du_futur.json` |
-| portée d'une balle (m) | 50 | 50 | `scripts/bdd/data/soldat_du_futur.json` |
-| recharge (s) | 2 | 2 | `scripts/bdd/data/soldat_du_futur.json` |
-| écart de plus à chaque balle (degrés) | 0.42 | 0.42 | `scripts/bdd/data/soldat_du_futur.json` |
-| force d'une grenade (part de l'attaque) | 3 | 3 | `scripts/bdd/data/soldat_du_futur.json` |
-| avion : cercle ou libre | cercle | cercle | `scripts/bdd/data/soldat_du_futur.json` |
-| avion : secondes avant de le rappeler | 90 | 90 | `scripts/bdd/data/soldat_du_futur.json` |
-| dégâts subis (multiplie) | 1.75 | 1.75 | `scripts/bdd/data/soldat_du_futur.json` |
-| tir sur l'or : au plus tard avant le coup (s) | 0.5 | 0.5 | `scripts/bdd/data/soldat_du_futur.json` |
 
 ## Force des sorts en % de l'attaque
 

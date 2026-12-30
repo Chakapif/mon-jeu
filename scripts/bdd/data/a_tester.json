@@ -21,6 +21,12 @@
 					"trace": "\\[histoire\\] quête 2 finie"
 				},
 				{
+					"id": "histoire_03",
+					"texte": "Quête 3 : Le village vide, le village abandonné",
+					"commande": "/histoire 3",
+					"trace": "\\[histoire\\] quête 3 finie"
+				},
+				{
 					"id": "histoire_04",
 					"texte": "Quête 4 : Le phare, la côte",
 					"commande": "/histoire 4",

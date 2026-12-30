@@ -3,6 +3,7 @@
 	"lignes": {
 		"histoire_01": {"faire": "Parle à Maëlle au bord du chemin, puis suis l'objectif à l'écran.", "regarder": "Comprends-tu où aller sans aide ?"},
 		"histoire_02": {"faire": "Ferme les portes, puis tiens-les jusqu'au matin.", "regarder": "La vague fait-elle peur ? Vois-tu d'où elle vient ?"},
+		"histoire_03": {"faire": "Parle à Isaure à sa forge, puis va au village et entre dans les maisons.", "regarder": "Le village te paraît-il vide ? Et le choix, sous le plancher."},
 		"histoire_04": {"faire": "Va au phare et rallume son feu.", "regarder": "L'ambiance de la côte, et le choix face au gardien."},
 		"histoire_07": {"faire": "Prends une lance, plante-la près du gardien, écarte-toi.", "regarder": "Comprends-tu que seule la foudre le fend ?"},
 		"histoire_08": {"faire": "Passe l'arche des ruines et bats Garm.", "regarder": "Le lieu, et la difficulté du combat."},

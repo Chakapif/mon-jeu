@@ -145,6 +145,7 @@ static func _texte(v) -> String:
 
 ## Le contenu de CARTE_D_ESSAI.md.
 static func document(fiches: Array = lire()) -> String:
+	fiches = fiches.filter(func(f: Dictionary) -> bool: return not f.get("surprise", false))  # elle se découvre en jouant
 	var lignes: Array = [
 		"<!-- Fichier généré par outils/generer_carte_essai.gd : ne pas le modifier à la main. -->",
 		"# La carte d'essai",
