@@ -3,7 +3,8 @@ extends SceneTree
 ## photo_eglise.gd — L'église noire dans la vraie carte d'essai : trois vues sur une planche
 ## =============================================================================
 ##   godot --path . -s res://outils/photo_eglise.gd -- planche_eglise.jpg
-## Trois vues côte à côte : l'église depuis l'allée, la nef vers la lampe, la nef vers la porte avec un Veillé levé.
+## Trois vues : l'église depuis l'allée, le héros devant ; la nef vers la lampe ; la nef vers la porte avec un
+## Veillé levé. Côte à côte sur la planche, et chacune seule en 1280 de large (planche_eglise_1.jpg, _2, _3).
 ## Le repère est celui du lieu (eglise_noire.json) : la porte vers +z, la lampe vers +x.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -11,12 +12,13 @@ const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
 const Veille := preload("res://scripts/lieux/eglise/veille.gd")
 ## Héros (x, z), œil (x, y, z), visé (x, y, z), dans le repère du lieu.
 const VUES := [
-	[Vector2(3.0, 14.0), Vector3(5.0, 4.5, 38.0), Vector3(0.0, 7.0, 0.0)],
+	[Vector2(1.0, 17.0), Vector3(3.0, 2.6, 24.5), Vector3(0.0, 5.5, 0.0)],
 	[Vector2(-0.1, 4.8), Vector3(-6.0, 2.6, 0.0), Vector3(5.7, 1.4, 0.0)],
 	[Vector2(-0.1, 4.8), Vector3(5.4, 2.6, -1.2), Vector3(-5.0, 1.0, 1.0)],
 ]
 const LARGE := 800
 const HAUT := 450
+const SEULE_LARGE := 1280
 
 var _sortie := "planche_eglise.jpg"
 
@@ -57,6 +59,8 @@ func _lancer() -> void:
 		joueur.velocity = Vector3.ZERO
 		joueur.global_position = lieu.to_global(Vector3(vue[0].x, 0.2, vue[0].y))
 		joueur.reset_physics_interpolation()
+		var vers: Vector3 = lieu.global_position - joueur.global_position
+		joueur.cap = atan2(vers.x, vers.z)  # il regarde l'église
 		if i == VUES.size() - 1:
 			await _lever_un_veille(lieu)
 		appareil.global_position = lieu.to_global(vue[1])
@@ -66,6 +70,9 @@ func _lancer() -> void:
 			await process_frame
 		var image := root.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
+		var seule := image.duplicate() as Image
+		seule.resize(SEULE_LARGE, roundi(SEULE_LARGE * float(image.get_height()) / image.get_width()), Image.INTERPOLATE_LANCZOS)
+		seule.save_jpg(_sortie.get_basename() + "_%d.jpg" % (i + 1), 0.9)
 		image.resize(LARGE, HAUT, Image.INTERPOLATE_LANCZOS)
 		planche.blit_rect(image, Rect2i(0, 0, LARGE, HAUT), Vector2i(i * LARGE, 0))
 		print("vue %d : héros %s, étape %s" % [i, joueur.global_position, lieu.etape])

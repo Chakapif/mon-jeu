@@ -44,6 +44,7 @@
 		"ennemis_retirer": {"famille": "combats", "exemple": "/ennemis_retirer", "systeme": "actions_essai"},
 		"plongeon": {"famille": "combats", "exemple": "/plongeon", "systeme": "plongeon"},
 		"fantome": {"famille": "combats", "exemple": "/fantome", "systeme": "ton_fantome"},
+		"oeuf": {"famille": "combats", "exemple": "/oeuf", "groupe": "appeler", "mots": {"oeuf": "/oeuf"}, "systeme": "oeuf_dragon", "phrase": "un œuf de dragon, puis l'étape suivante à chaque fois : couvé, petit, grand, monté"},
 		"geste": {"famille": "combats", "hors_essai": true, "au_sol": true, "exemple": "/geste regard", "systeme": "gestes_boss"},
 		"loup": {"famille": "combats", "exemple": "/loup", "systeme": "loup_compagnon"},
 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
