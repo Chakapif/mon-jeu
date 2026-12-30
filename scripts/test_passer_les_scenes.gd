@@ -105,6 +105,8 @@ func _y_aller() -> void:
 	if panneaux.is_empty():
 		print("[ABSENT] cette version n'a pas encore de bouton « Y aller »")
 		return
+	panneaux[0].liste.catalogue = true  # toutes les fiches, la deuxième liste de F2
+	panneaux[0].liste.relire()
 	var lignes: Array = panneaux[0].liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == "passer_les_scenes")
 	_verifier(lignes.size() == 1 and lignes[0]["commande"] == "/cethiel", "sa ligne est dans la liste à tester, avec son bouton")
 	if lignes.is_empty():
