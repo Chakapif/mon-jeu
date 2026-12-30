@@ -16,7 +16,7 @@ const Tombeau := preload("res://scripts/lieux/tumulus/tombeau.gd")
 const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
-const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "voute",
+const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "double", "voute",
 	"coiffe", "releve", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
@@ -431,7 +431,7 @@ func _tester_garde() -> void:
 	_perso.restaurer_tout()
 	var vie := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return coup.tombe_dans() == INF, 1.0)
-	_verifier(absf(float(vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - 0.15) < 0.02, "resté dedans, il perd %.0f %% (écrit : 15 %%)" % [
+	_verifier(absf(float(vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["gardes"]["coup"]["degats_part"])) < 0.02, "resté dedans, il perd ce qui est écrit : %.0f %%" % [
 		100.0 * (vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()])
 	_verifier(await _attendre(func() -> bool:
 		_perso.restaurer_tout()
@@ -468,6 +468,35 @@ func _coucher_les_gardes() -> void:
 		garde.subir_degats(garde.pv_max * 10)
 
 
+# Affaibli, il redouble une fois le coup qu'on vient d'esquiver, puis il souffle.
+func _tester_double() -> void:
+	for part: float in [0.95, 0.6]:
+		await _neuf(0.0, 6.0)
+		_porteur.prendre(_lieu.couronne)
+		var cerveau: Node = _lieu.cerveau
+		await _attendre(func() -> bool: return cerveau.temps == Roi.Temps.CHERCHE, 6.0)
+		_lieu.fiche["gardes"]["premier_sous"] = 0.0
+		_lieu.roi.personnage.definir_pv(roundi(_lieu.roi.pv_max * part))
+		await _attendre_un_coup()
+		var d_ici: Vector3 = _lieu.to_local(_lieu.roi.global_position)
+		var pv := _perso.obtenir_pv()
+		await _attendre(func() -> bool: return cerveau.tombe_dans() < 0.2, 3.0)
+		var a_cote := Vector2(-d_ici.x, -d_ici.z).normalized() * 0.5 if Vector2(d_ici.x, d_ici.z).length() > 1.0 else Vector2.RIGHT
+		_poser(d_ici.x + a_cote.x * 10.4, d_ici.z + a_cote.y * 10.4)
+		await _attendre(func() -> bool: return cerveau.tombe_dans() == INF or cerveau.tombe_dans() > 0.5, 1.0)
+		await _images(2)
+		if part > 0.9:
+			_verifier(cerveau.coup == "", "en pleine forme, il souffle après son coup")
+		else:
+			_verifier(cerveau.coup == "abattre" and cerveau.tombe_dans() < 0.8, "affaibli, il redouble aussitôt, et c'est annoncé")
+			_poser(-d_ici.x, -d_ici.z)
+			await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
+			await _images(2)
+			_verifier(cerveau.coup == "" and cerveau.temps == Roi.Temps.COINCE, "une seule fois, puis il souffle")
+			_verifier(_perso.obtenir_pv() == pv, "les deux s'esquivent")
+		_lieu.fiche["gardes"]["premier_sous"] = 0.75
+
+
 # De loin, il fend le sol ; seul, il ébranle la voûte. Rien n'est inévitable.
 func _tester_voute() -> void:
 	await _appeler_la_garde()
@@ -488,7 +517,7 @@ func _tester_voute() -> void:
 	_perso.restaurer_tout()
 	var pv := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
-	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - 0.25) < 0.02, "resté dessus, il perd 25 %")
+	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["roi"]["fendre"]["degats_part"])) < 0.02, "resté dessus, il perd ce qui est écrit")
 	_coucher_les_gardes()
 	for tombeau in _lieu.tombeaux:
 		_lieu.frappe_ici(tombeau.global_position, 2.9)
@@ -512,7 +541,7 @@ func _tester_voute() -> void:
 	pv = _perso.obtenir_pv()
 	_verifier(cerveau.voute.touche(_joueur.global_position), "le héros est resté dessous")
 	await _images(5)
-	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - 0.15) < 0.02, "il perd 15 %%, pas plus (%.0f %%)" % [
+	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["roi"]["ebranler"]["degats_part"])) < 0.02, "il perd ce qui est écrit, pas plus (%.0f %%)" % [
 		100.0 * (pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()])
 	_lieu.fiche["gardes"]["debout_au_plus"] = 2
 
