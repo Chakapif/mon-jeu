@@ -270,15 +270,18 @@ static func _conclure(joueur: Node, quoi: String, avant: Array) -> void:
 # Les points qu'une commande a mis : tous, ou aucun. Renvoie pourquoi c'est refusé.
 static func _reprendre(talents: RefCounted, ids: Array) -> String:
 	var repris := []
+	var places: Dictionary = talents._places.duplicate()
 	var refus := ""
 	for i in range(ids.size() - 1, -1, -1):
 		refus = talents.refus_de_reprise(ids[i])
 		if refus != "":
 			repris.reverse()
+			talents._places = places
 			repris.all(talents.mettre)
 			break
 		talents.reprendre(ids[i])
 		repris.append(ids[i])
+	talents._places = places  # la barre d'avant est remise en entier : rien à retenir
 	return refus
 
 

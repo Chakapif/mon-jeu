@@ -10,9 +10,8 @@ const MeteoreDuHeros := preload("res://scripts/meteore_du_heros.gd")
 const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.json"
 const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
 const BRANCHES := {"guerrier": "geant", "elfe": "pluie_fleches", "mage": "pluie_meteores"}
-## Talent de rang 4 : la fiche et le nombre qu'il change, puis ce que ce nombre devient.
-const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 12.0],
-	"ciel_en_feu": ["pluie_meteores_mage", "nombre", 10.0]}
+## Ce que chaque ultime a gagné au niveau 60, sans point de plus.
+const ACQUIS := {"geant_chevalier": ["duree", 14.0], "pluie_meteores_mage": ["nombre", 10.0]}
 
 var _coups := {}  # ennemi -> sort -> nombre de coups
 
@@ -62,20 +61,12 @@ func _les_talents() -> void:
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
 	for branche: String in BRANCHES:
-		talents.vider()
-		_donnees.inventaire.ajouter(TENUES[branche])
-		_donnees.equiper("torse", TENUES[branche])
-		for tour in 30:
-			for t: Dictionary in talents.talents("tous") + talents.talents(branche):
-				talents.mettre(t["id"])
+		_tout_prendre(talents, branche)
 		var id: String = ULTIMES[BRANCHES[branche]]
 		_verifier(_donnees.personnage.sorts.connait(id), "%s : %s se lance" % [branche, Catalogue.obtenir_capacite(id)["nom"]])
-		for bonus: String in RANGS:
-			if talents.talent(bonus)["branche"] == branche:
-				var voulu: Array = RANGS[bonus]
-				var lu: float = _donnees.capacite(voulu[0])[voulu[1]]
-				_verifier(talents.rang(bonus) == 4 and is_equal_approx(lu, voulu[2]),
-					"%s au rang 4 : %s vaut %.0f (%.1f)" % [talents.talent(bonus)["nom"], voulu[1], voulu[2], lu])
+		if ACQUIS.has(id):
+			var lu: float = _donnees.capacite(id)[ACQUIS[id][0]]
+			_verifier(is_equal_approx(lu, ACQUIS[id][1]), "%s : %s vaut %.0f" % [id, ACQUIS[id][0], lu])
 	_donnees.reinitialiser()
 	Catalogue.forcer_systeme("maitre_d_armes", true)
 	for id: String in ["pluie_fleches_elfe", "pluie_meteores_mage"]:
@@ -116,8 +107,8 @@ func _geant() -> void:
 	_verifier(absi(moins * 2 - recus) <= 2, "dégâts reçus divisés par 2 (%d au lieu de %d)" % [moins, recus])
 	moins = _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
 	_verifier(absi(moins * 2 - part) <= 2, "une part de vie aussi (%d au lieu de %d)" % [moins, part])
-	_verifier(not _combat.lancer("dash") and not _combat.lancer("charge_chevalier") and _combat._dash_restant <= 0.0,
-		"trop lourd pour le dash et la charge")
+	_verifier(_des_talents.ultimes.retient(Catalogue.obtenir_capacite("dash")) == "" and _des_talents.ultimes.retient(Catalogue.obtenir_capacite("charge_chevalier")) == "",
+		"il garde le dash et la charge")
 	_verifier(_combat.lancer("blocage"), "il lève encore son bouclier")
 	await _secondes(9.6)
 	_verifier(_ultime() == "" and _force() == force, "10 s, puis il reprend sa force")

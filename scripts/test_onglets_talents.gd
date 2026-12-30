@@ -69,9 +69,10 @@ func _lancer() -> void:
 	var journal := FauxJournal.new()
 	root.add_child(journal)
 	root.get_node("Debug")._modules["log"] = journal
-	_joueur.personnage.gagner_niveaux(39)
+	_joueur.personnage.gagner_niveaux(59)
 	await _tester_les_onglets(journal)
 	await _tester_mon_heros()
+	await _tester_le_maitre()
 	await _tester_les_restes()
 	await _tester_beaucoup_de_branches()
 	scene.free()
@@ -112,21 +113,21 @@ func _cliquer_l_onglet(numero: int) -> void:
 func _tester_les_onglets(journal: FauxJournal) -> void:
 	print("-- Un onglet par branche --")
 	await _ouvrir()
-	_verifier(_titres() == ["Mon héros", "Pour tous", "Chevalier", "Elfe", "Magicien"], "onglets : %s" % [_titres()])
-	_verifier(_panneau.onglet() == "tous", "la première fois : %s" % _panneau.onglet())
+	_verifier(_titres() == ["Mon héros", "Arc", "Épée", "Magie", "Pour tous"], "onglets : %s" % [_titres()])
+	_verifier(_panneau.onglet() == "elfe", "la première fois : %s" % _panneau.onglet())
 	journal.lignes.clear()
-	await _cliquer_l_onglet(4)
-	_verifier(_panneau.onglet() == "mage" and BancTalents.case(_panneau, "foudre").is_visible_in_tree(), "un clic ouvre Magicien")
-	_verifier(journal.lignes == ["onglet : Magicien"], "au journal : %s" % [journal.lignes])
+	await _cliquer_l_onglet(3)
+	_verifier(_panneau.onglet() == "mage" and BancTalents.case(_panneau, "foudre").is_visible_in_tree(), "un clic ouvre Magie")
+	_verifier(journal.lignes == ["onglet : Magie"], "au journal : %s" % [journal.lignes])
 	_verifier(_panneau._cases.filter(func(c: Control) -> bool: return c.is_visible_in_tree()).size() == _talents.talents("mage").size(),
 		"et on ne voit que ses talents")
 	await _clic(BancTalents.case(_panneau, "foudre").get_global_rect().get_center())
-	_verifier(_talents.rang("foudre") == 1 and _titres()[4] == "Magicien (1)" and _titres()[0] == "Mon héros (1)",
+	_verifier(_talents.rang("foudre") == 1 and _titres()[3] == "Magie (1)" and _titres()[0] == "Mon héros (1)",
 		"un point mis : %s" % [_titres()])
-	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "39 points à placer",
+	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "19 points à placer",
 		"les points restants se lisent : « %s »" % _panneau._points.text)
 	_hud._fermer_tous_les_panneaux()
-	_panneau.montrer("tous")
+	_panneau.montrer("elfe")
 	await _ouvrir()
 	_verifier(_panneau.onglet() == "mage", "rouverte : le même onglet")
 	# La mort et la partie suivante : le compte reste, la fenêtre est neuve.
@@ -138,33 +139,64 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 	root.get_node("Sauvegarde").compte["onglet_talents"] = "disparue"
 	_hud._fermer_tous_les_panneaux()
 	await _ouvrir()
-	_verifier(_panneau.onglet() == "tous", "une branche disparue : l'onglet du début")
+	_verifier(_panneau.onglet() == "elfe", "une branche disparue : l'onglet du début")
 
 
 func _tester_mon_heros() -> void:
 	print("-- Mon héros --")
-	# Sans maître d'armes, un point se reprend partout : ouverte « chez lui » sans qu'il soit
-	# là, la fenêtre se fermerait.
 	Catalogue.forcer_systeme("maitre_d_armes", false)
 	_talents.vider()
 	await _cliquer_l_onglet(0)
 	_verifier(_panneau.onglet() == "heros" and _panneau._heros.has_node("Vide"), "rien de pris : il le dit")
-	for id: String in ["vigueur", "vigueur", "charge", "lame_lourde", "roulade", "foudre", "feu_ardent"]:
+	for id: String in ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"]:
 		_talents.mettre(id)
 	await _images()
 	var pris: Array = _panneau._prises.map(func(c: Control) -> String: return c._donnees["id"])
-	_verifier(pris == ["vigueur", "charge", "lame_lourde", "roulade", "foudre", "feu_ardent"], "tout ce qu'il a pris, par branche : %s" % [pris])
+	_verifier(pris == ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"], "tout ce qu'il a pris, par branche : %s" % [pris])
 	var titres: Array = _panneau._heros.get_children().filter(func(n: Node) -> bool: return n is Label).map(func(l: Label) -> String: return l.text)
-	_verifier(titres == ["Pour tous — 2 points mis", "Chevalier — 2 points mis", "Elfe — 1 point mis", "Magicien — 2 points mis"], "%s" % [titres])
+	_verifier(titres == ["Arc — 2 points mis", "Épée — 2 points mis", "Magie — 1 point mis", "Pour tous — 1 point mis"], "%s" % [titres])
 	BancTalents.ranger(_panneau)
-	var vigueur: Control = _panneau.find_child("Pris_vigueur", true, false)
-	await _clic(vigueur.get_global_rect().get_center())
-	_verifier(_talents.rang("vigueur") == 3 and _panneau.onglet() == "heros", "un clic y met un point aussi")
-	var roulade: Control = _panneau.find_child("Pris_roulade", true, false)
-	await _clic(roulade.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
-	_verifier(_talents.rang("roulade") == 0 and _panneau.find_child("Pris_roulade", true, false) == null
-		and _panneau._heros.get_node_or_null("Titre_elfe") == null, "repris, il quitte la liste")
+	var fonceur: Control = _panneau.find_child("Pris_fonceur", true, false)
+	await _clic(fonceur.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	_verifier(_talents.rang("fonceur") == 0 and _panneau.find_child("Pris_fonceur", true, false) == null, "rendu, il quitte la liste")
+	print("-- Une option à la place de l'autre --")
+	_panneau.montrer("elfe")
+	await _images()
+	await _clic(BancTalents.case(_panneau, "tir_en_roulant").get_global_rect().get_center())
+	_verifier(_talents.rang("tir_en_roulant") == 1 and _talents.rang("souplesse") == 0, "un clic sur l'autre option la prend à la place")
+	_verifier("à la place de « Tir en roulant »" in _panneau.find_child("Talent_souplesse", true, false)._get_tooltip(Vector2.ZERO), "sa bulle le dit")
+	_joueur_en_combat(true)
+	await _clic(BancTalents.case(_panneau, "souplesse").get_global_rect().get_center())
+	_verifier(_talents.rang("souplesse") == 0 and "combat" in _panneau._message.text, "en plein combat : « %s »" % _panneau._message.text)
+	_joueur_en_combat(false)
 	Catalogue.forcer_systeme("maitre_d_armes", true)
+
+
+func _joueur_en_combat(oui: bool) -> void:
+	var regeneration := current_scene.get_node("Player/Regeneration")
+	if oui:
+		regeneration.signaler_combat()
+	else:
+		regeneration.avancer_temps(30.0)
+
+
+func _tester_le_maitre() -> void:
+	print("-- Chez le maître d'armes --")
+	_hud._fermer_tous_les_panneaux()
+	var roland: Node3D = get_nodes_in_group("pnj_amicaux").filter(func(n: Node) -> bool: return n.get("id_pnj") == "pnj_maitre_d_armes")[0]
+	var corps: CharacterBody3D = current_scene.get_node("Player")
+	corps.global_position = roland.global_position + Vector3(0.0, 0.2, 1.5)
+	_hud.ouvrir_talents_chez(roland)
+	await _images()
+	_verifier(_panneau.visible and "Roland" in _panneau._titre.text, "la fenêtre porte son nom : « %s »" % _panneau._titre.text)
+	var pris: int = _talents.points_mis()
+	await _clic(_panneau._boutons_d_arbre[1].get_global_rect().get_center())
+	_verifier(_talents.utilise == 1 and _talents.points_mis() == 0, "l'arbre 2 est vide")
+	await _clic(_panneau._boutons_d_arbre[0].get_global_rect().get_center())
+	_verifier(_talents.utilise == 0 and _talents.points_mis() == pris, "l'arbre 1 revient entier (%d)" % pris)
+	corps.global_position += Vector3(0.0, 0.0, 9.0)
+	await _images(4)
+	_verifier(not _panneau.visible, "il s'éloigne : elle se ferme")
 
 
 # Ouvrir, fermer, changer d'onglet, mettre et reprendre un point : rien ne s'accumule.
@@ -217,7 +249,7 @@ func _tester_beaucoup_de_branches() -> void:
 			if barre.current_tab != i or not barre.get_global_rect().grow(1.0).encloses(place):
 				fautes.append("%s hors de la barre %s" % [barre.get_tab_title(i), place])
 			for enfant: Control in _panneau.find_children("*", "Control", true, false):
-				if enfant.is_visible_in_tree() and not _panneau._heros.is_ancestor_of(enfant) and enfant != _panneau._heros \
+				if enfant.is_visible_in_tree() and not _qui_defile(enfant) and not _panneau._heros.is_ancestor_of(enfant) and enfant != _panneau._heros \
 						and not fenetre.grow(-6.0).encloses(enfant.get_global_rect()):
 					fautes.append("%s dépasse %s" % [enfant.name, enfant.get_global_rect()])
 		_verifier(barre.tab_count == 14 and fautes.is_empty(), "%s : quatorze onglets, tous atteints, rien ne dépasse %s" % [taille, fautes.slice(0, 4)])
@@ -227,17 +259,23 @@ func _tester_beaucoup_de_branches() -> void:
 	_hud._ajouter_les_talents(_talents)
 
 
+# Dans une page plus haute que la fenêtre : la page le coupe, elle se défile.
+func _qui_defile(controle: Control) -> bool:
+	return controle.get_parent_control() != null and (controle.get_parent_control() is ScrollContainer or _qui_defile(controle.get_parent_control()))
+
+
 # Une branche, « Mon héros », puis quatorze onglets.
 func _photographier() -> void:
 	for ecran in get_nodes_in_group("prechauffage"):  # il rallume le dessin et couvre l'écran
 		ecran.free()
 	RenderingServer.render_loop_enabled = false
-	_joueur.personnage.gagner_niveaux(39)
-	for id: String in ["vigueur", "vigueur", "charge", "lame_lourde", "roulade", "foudre", "feu_ardent"]:
+	_joueur.personnage.gagner_niveaux(59)
+	for id: String in ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"]:
 		_talents.mettre(id)
 	await _ouvrir()
-	_panneau.montrer("mage")
-	await _photo("1_branche")
+	for id: String in ["elfe", "guerrier", "mage", "tous"]:
+		_panneau.montrer(id)
+		await _photo("1_" + id)
 	_panneau.montrer("heros")
 	await _photo("2_mon_heros")
 	for nom: String in NEUVES:

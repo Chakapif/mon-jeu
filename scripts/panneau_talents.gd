@@ -32,6 +32,7 @@ const LARGEUR_DROITE := 236.0
 ## L'onglet qui réunit tous les talents pris.
 const HEROS := "heros"
 const COMPTE := "onglet_talents"  # dans Sauvegarde.compte
+const DOUBLE_CLIC_MS := 400
 const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
 var _talents: RefCounted  # talents.gd
@@ -46,6 +47,7 @@ var _message := Label.new()
 var _tout_reprendre := Button.new()
 var _titre := Label.new()
 var _boutons_d_arbre: Array = []
+var _pris_a := 0  # ms : le dernier talent pris
 var _maitre: Node3D = null  # celui à qui le joueur parle
 ## Met les sorts dans la barre ; null tant que hud.gd ne l'a pas branchée.
 var pose: Node = null
@@ -445,7 +447,7 @@ func _sans_case() -> HFlowContainer:
 func _mode_d_emploi() -> Label:
 	var texte := Label.new()
 	texte.text = "Un point tous les %d niveaux.\n" % int(Catalogue.arbre_talents()["niveaux_par_point"]) \
-		+ "Clic gauche : prendre.\nClic droit : rendre le point.\n" \
+		+ "Un clic prend, un second clic rend le point.\n" \
 		+ "Change d'avis quand tu veux, hors combat : clique l'autre option.\n" \
 		+ "Mélange les branches : tout ce que tu prends agit.\n" \
 		+ "Le coup ultime s'ouvre après quelques points dans sa branche.\n" \
@@ -458,19 +460,23 @@ func _mode_d_emploi() -> Label:
 	return texte
 
 
+# Un clic prend, un second rend. Pas un double clic : il prendrait et rendrait aussitôt.
 func _mettre(id: String) -> void:
+	if _talents.rang(id) > 0:
+		if Time.get_ticks_msec() - _pris_a > DOUBLE_CLIC_MS:
+			_reprendre(id)
+		return
 	var remplace: String = _talents.pris_a_la_place(id)
 	var refus: String = _talents.refus(id)
 	if _talents.mettre(id):
+		_pris_a = Time.get_ticks_msec()
 		_dire("")
 		_noter_point("point mis" if remplace == "" else "choix changé, %s rendu" % remplace, id)
 		if pose != null and _talents.talent(id).has("debloque"):
 			pose.annoncer(_talents.talent(id)["debloque"])
 		modifie.emit()
 	else:
-		var case := find_child("Talent_" + id, true, false)
-		_dire(refus if case.sort_a_poser() == "" or pose == null
-			else "%s. Pour le ranger : glisse-le dans ta barre, ou survole-le et appuie sur %s" % [refus, pose.touches()])
+		_dire(refus)
 		_noter("refusé : %s, %s" % [_designer(id), refus])
 
 

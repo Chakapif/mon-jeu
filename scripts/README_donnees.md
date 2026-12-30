@@ -441,7 +441,7 @@ journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), 
 	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ], "au_sol": [ ] },
 	"compte": {
 		"coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ],
-		"talents": { "utilise": 0, "arbres": [ ["vigueur", "vigueur"], [], [] ] }
+		"talents": { "version": 2, "utilise": 0, "arbres": [ ["roulade", "souplesse"], [], [] ] }
 	}
 }
 ```

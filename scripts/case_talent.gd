@@ -7,11 +7,11 @@ extends Button
 ## Un sort que ce héros savait avant l'arbre (Talents.perdus) porte « À reprendre », et
 ## son info-bulle dit comment.
 
-## Clic gauche : mettre un point.
+## Clic gauche : prendre le talent, ou le rendre.
 signal point_demande(id: String)
-## Clic droit : reprendre un point, là où c'est permis.
+## Clic droit sur ce qui n'est pas un sort : le rendre.
 signal reprise_demandee(id: String)
-## Clic droit sur un sort appris, quand son point ne se reprend pas ici : choisir sa case.
+## Clic droit sur un sort appris : choisir sa case dans la barre.
 signal pose_demandee(id_sort: String)
 signal survol_change(id_sort: String, dessus: bool)
 signal glissement_rate(id_sort: String, raison: String)
@@ -109,7 +109,7 @@ func _gui_input(evenement: InputEvent) -> void:
 	if evenement is InputEventMouseButton and evenement.pressed \
 			and evenement.button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()
-		if sort_a_poser() != "" and _talents.refus_de_reprise(_donnees["id"]) != "":
+		if sort_a_poser() != "":
 			pose_demandee.emit(sort_a_poser())
 		else:
 			reprise_demandee.emit(_donnees["id"])
@@ -123,7 +123,10 @@ func _get_tooltip(_position: Vector2) -> String:
 		lignes.append("Tu savais ce sort : mets un point ici pour le reprendre.")
 	var refus: String = _talents.refus(id)
 	var autre: String = _talents.pris_a_la_place(id)
-	if refus != "":
+	if _talents.rang(id) > 0:
+		var tenu: String = _talents.refus_de_reprise(id)
+		lignes.append("Clic gauche : rendre le point" if tenu == "" else tenu)
+	elif refus != "":
 		lignes.append(refus)
 	elif autre != "":
 		lignes.append("Clic gauche : le prendre à la place de « %s », sans autre point" % _talents.talent(autre)["nom"])
@@ -131,8 +134,6 @@ func _get_tooltip(_position: Vector2) -> String:
 		lignes.append("Clic gauche : mettre un point")
 	if sort_a_poser() != "":
 		lignes.append(aide_du_sort)
-	if _talents.refus_de_reprise(id) == "":
-		lignes.append("Clic droit : reprendre un point")
 	return "\n".join(lignes)
 
 

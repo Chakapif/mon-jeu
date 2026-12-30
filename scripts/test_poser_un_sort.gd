@@ -54,8 +54,6 @@ func _lancer() -> void:
 	_hud = scene.get_node("Hud")
 	_hud.sort_demande.connect(func(i: int) -> void: _demandes.append(i))
 	_perso.gagner_niveaux(59)
-	_joueur.inventaire.ajouter("cape_elfe")
-	_joueur.equiper("torse", "cape_elfe")
 	await _images()
 	await _touche(KEY_N)
 	await _barre_pleine()
@@ -65,7 +63,7 @@ func _lancer() -> void:
 	await _sort_de_depart()
 	await _vider_une_case()
 	await _rater()
-	await _chez_le_maitre()
+	await _rendre_le_point()
 	await _tailles()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--image="):
@@ -105,10 +103,8 @@ func _barre_pleine() -> void:
 	await create_timer(1.2).timeout
 	_verifier(_hud.emplacements_sorts.all(func(e: Control) -> bool: return e.self_modulate == Color.WHITE), "une fois, puis plus rien")
 	var bulle: String = _case(SORT)._get_tooltip(Vector2.ZERO)
-	_verifier("Déjà au maximum\nGlisse-le dans ta barre, ou survole-le et appuie sur 1 à 6" in bulle, "sa bulle : %s" % bulle.replace("\n", " / "))
+	_verifier("rendre le point\nGlisse-le dans ta barre, ou survole-le et appuie sur 1 à 6" in bulle, "sa bulle : %s" % bulle.replace("\n", " / "))
 	_verifier(_libres() == [SORT], "il attend dans « Sans case » %s" % [_libres()])
-	await _clic(_centre(_case(SORT)))
-	_verifier("Déjà au maximum. Pour le ranger" in _message(), "un clic de plus : « %s »" % _message())
 
 
 func _glisser_une_case() -> void:
@@ -135,7 +131,7 @@ func _survoler() -> void:
 	_verifier(_journal.lignes == ["posé : %s, case 3, à la place de %s, vient de la case 6 (touche)" % [SORT, avant[2]]], "au journal %s" % [_journal.lignes])
 	await _touche(KEY_6)
 	_verifier(_barre() == avant and _demandes.is_empty(), "6 : il revient")
-	_bouger(_centre(_case("vigueur")), 0)
+	_bouger(_centre(_case("econome")), 0)
 	await _images()
 	await _touche(KEY_6)
 	_verifier(_barre() == avant and _demandes == [5], "sur un talent qui n'est pas un sort, la touche lance comme avant %s" % [_demandes])
@@ -187,7 +183,7 @@ func _vider_une_case() -> void:
 	await _clic(_centre(_hud.emplacements_sorts[3]), MOUSE_BUTTON_RIGHT)
 	_verifier(_barre()[3] == "" and _perso.sorts.connait(sort) and sort in _libres(), "fenêtre ouverte : la case 4 est vide, %s reste appris" % sort)
 	_verifier(_journal.lignes == ["case 4 vidée : " + sort], "au journal %s" % [_journal.lignes])
-	_joueur.talents.mettre("vigueur")
+	_joueur.talents.mettre("econome")
 	_verifier(_barre()[3] == "", "un point ailleurs ne la remplit pas")
 	var nouveau := ""
 	for talent: Dictionary in _joueur.talents.talents("tous") + _joueur.talents.talents("elfe"):
@@ -213,12 +209,18 @@ func _rater() -> void:
 	_verifier(_barre() == avant and _journal.lignes == ["glissement raté : foudre, pas encore appris"], "pas appris %s" % [_journal.lignes])
 
 
-func _chez_le_maitre() -> void:
-	print("-- Chez le maître d'armes, le clic droit reprend le point --")
-	_joueur.talents.chez_le_maitre = true
-	_verifier(_joueur.talents.refus_de_reprise(SORT) == "", "le point peut se reprendre")
-	_verifier("Clic droit : reprendre un point" in _case(SORT)._get_tooltip(Vector2.ZERO), "la bulle le dit")
-	_joueur.talents.chez_le_maitre = false
+func _rendre_le_point() -> void:
+	print("-- Un second clic rend le point --")
+	var avant := _barre()
+	var t: RefCounted = _joueur.talents
+	var points: int = t.points_restants()
+	await create_timer(0.5).timeout
+	await _clic(_centre(_case(SORT)))
+	_verifier(t.rang(SORT) == 0 and t.points_restants() == points + 1 and not _barre().has(SORT), "rendu, il quitte la barre %s" % [_barre()])
+	await _clic(_centre(_case(SORT)))
+	_verifier(t.rang(SORT) == 1 and _barre() == avant, "repris, il retrouve sa case %s" % [_barre()])
+	await _clic(_centre(_case(SORT)))
+	_verifier(t.rang(SORT) == 1, "un double clic ne le rend pas")
 
 
 func _tailles() -> void:
