@@ -1266,7 +1266,7 @@ func _reparler_a_maelle(ligne: Dictionary) -> void:
 		if maelle == null or _dialogue == null or not is_instance_valid(_dialogue):
 			ligne["notes"].append("Maëlle partie pendant qu'il lui reparlait (fois %d)" % (fois + 1))
 			break
-		await _aller_vers(maelle, 2.5)
+		await _aller_vers(maelle, 2.5, 8.0)
 		await _parler(maelle, ligne)
 		if not is_instance_valid(_dialogue) or not is_instance_valid(maelle):
 			ligne["notes"].append("la carte a changé pendant qu'il reparlait à Maëlle (fois %d)" % (fois + 1))
