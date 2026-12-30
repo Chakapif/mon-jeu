@@ -1,0 +1,27 @@
+{
+	"id": "foule_legere",
+	"f1": "image/vitesse",
+	"nom": "Une foule plus légère à calculer",
+	"description": "Contre {reglages.json:foule_un_sur_deux_des} squelettes ou plus, chacun réfléchit un peu moins souvent, à tour de rôle, et continue sur sa lancée entre deux. Leurs coups partent et touchent au même moment qu'avant. Les boss, les gardiens et les gros décident toujours à chaque instant.",
+	"ou": "Partout sur la carte d'essai ; le plus net : une vague ou une foule de mages.",
+	"lieu": null,
+	"commande": "/ennemis_appeler squelette_mage_feu 10",
+	"comment": "« Y aller » appelle dix mages ; recommencer deux fois ou plus. Rien ne doit se voir, sauf un jeu plus fluide. F1 l'éteint pour les ennemis qui apparaissent ensuite.",
+	"reglages": [
+		{
+			"nom": "Ennemis éveillés à partir desquels ils décident une fois sur deux",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "foule_un_sur_deux_des"
+		},
+		{
+			"nom": "… une fois sur trois",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "foule_un_sur_trois_des"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"foule_legere\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "foule_legere"
+}
