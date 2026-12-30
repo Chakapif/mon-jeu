@@ -34,6 +34,8 @@ func _charger(chemin: String) -> void:
 	if _scene != null:
 		_scene.free()
 	root.get_node("Joueur").reinitialiser()
+	Catalogue.choisir_reglages("essai")  # avant de forcer : la carte, en s'ouvrant, oublierait le reste
+	Catalogue.forcer_systeme("duel_dragons", false)  # le piqué de Vorndrak seul ; à deux : test_duel_dragons.gd
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
