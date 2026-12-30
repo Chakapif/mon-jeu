@@ -67,9 +67,9 @@ func _preparer() -> void:
 		tir.free()
 	_joueur.get_node("Ciblage").choisir(null)
 	_combat.interrompre()
-	_combat._recharges.clear()
 	_combat._charges = 0
 	_pouvoirs.tout_arreter()
+	_combat._recharges.clear()  # après : une touche qui s'éteint reprend son attente
 	_joueur.global_position = PLAINE
 	_joueur.velocity = Vector3.ZERO
 	_joueur.cap = 0.0

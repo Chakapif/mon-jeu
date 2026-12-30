@@ -82,7 +82,7 @@ func allumer(reste_s := -1.0) -> void:
 	_allumees = _sorts()
 	_serie += 1
 	for id: String in _allumees:
-		_de_cote[id] = _combat.recharge_restante(id)
+		_de_cote[id] = maxf(_combat.recharge_restante(id), _de_cote.get(id, 0.0))
 		_combat.changer_la_recharge(id, 0.0)
 	allumage_change.emit(allumees())
 
@@ -125,6 +125,19 @@ func est_allumee(id: String) -> bool:
 
 func allumees() -> Array:
 	return _allumees.duplicate()
+
+
+## Les attentes mises de côté : sort allumé -> secondes. Le vrai dictionnaire : une potion les
+## efface, un anneau les raccourcit (combat_joueur.gd).
+func de_cote() -> Dictionary:
+	return _de_cote
+
+
+## Reprend une partie quittée. Un fichier abîmé ne donne rien de plus que la règle.
+func reprendre(coups: int, reste_s: float) -> void:
+	faits = clampi(coups, 0, requis() - 1)
+	if reste_s > 0.0:
+		allumer(reste_s)
 
 
 ## La fiche de ce sort telle qu'elle part : inchangée s'il est éteint. À appeler avant

@@ -134,7 +134,10 @@ func _ready() -> void:
 func _ce_qu_il_attend() -> Dictionary:
 	var attentes := {"recharges": _combat.recharges_en_cours(), "jauge": jauge,
 		"boule": maxf(_instantanee_dans, 0.0), "coups": _combat._charges}
-	return {} if attentes == {"recharges": {}, "jauge": 0.0, "boule": 0.0, "coups": 0} else attentes
+	if quatre_coups != null:
+		attentes["coups"] = quatre_coups.faits
+		attentes["allume"] = quatre_coups.temps().x
+	return attentes if attentes.values().any(func(valeur: Variant) -> bool: return true if valeur else false) else {}
 
 
 func _reprendre_la_partie() -> void:
@@ -142,7 +145,10 @@ func _reprendre_la_partie() -> void:
 	_donnees.combat_a_reprendre = {}
 	_donnees.lire_le_combat = _ce_qu_il_attend
 	_combat.reprendre_les_recharges(quittee.get("recharges", {}))
-	_combat._charges = maxi(int(quittee.get("coups", 0)), 0)
+	if quatre_coups != null:
+		quatre_coups.reprendre(int(quittee.get("coups", 0)), quittee.get("allume", 0.0))
+	else:
+		_combat._charges = maxi(int(quittee.get("coups", 0)), 0)
 	jauge = clampf(quittee.get("jauge", 0.0), 0.0, 1.0)
 	_instantanee_dans = clampf(quittee.get("boule", 0.0), 0.0, _combat.ATTENTE_MAX_S)
 

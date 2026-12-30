@@ -788,24 +788,36 @@ func changer_la_recharge(id: String, secondes: float) -> void:
 ## Les sorts en recharge qu'une potion rend : ni la protection de la touche 5, ni le
 ## coup ultime.
 func sorts_a_rendre() -> Array:
-	return _recharges.keys().filter(func(id: String) -> bool:
+	return _ceux_qui_attendent().filter(func(id: String) -> bool:
 		var fiche := Catalogue.obtenir_capacite(id)
-		return _recharges[id] > 0.0 and not fiche.get("survie", false) and not fiche.get("ultime", false))
+		return not fiche.get("survie", false) and not fiche.get("ultime", false))
 
 
 func rendre_les_sorts() -> void:
 	for id: String in sorts_a_rendre():
-		_recharges[id] = 0.0
-		_signaler_recharge(id)
+		_rendre(id)
 
 
 ## Tous, coup ultime et protection compris (commande d'essai). Renvoie ceux qui attendaient.
 func rendre_tous_les_sorts() -> Array:
-	var rendus := _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0)
+	var rendus := _ceux_qui_attendent()
 	for id: String in rendus:
-		_recharges[id] = 0.0
-		_signaler_recharge(id)
+		_rendre(id)
 	return rendus
+
+
+func _ceux_qui_attendent() -> Array:
+	return _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0 or _de_cote().get(id, 0.0) > 0.0)
+
+
+func _rendre(id: String) -> void:
+	_de_cote().erase(id)
+	changer_la_recharge(id, 0.0)
+
+
+# L'attente des touches allumées, qui reviendra quand elles s'éteindront.
+func _de_cote() -> Dictionary:
+	return pouvoirs.quatre_coups.de_cote() if pouvoirs != null and pouvoirs.quatre_coups != null else {}
 
 
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
@@ -822,6 +834,9 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 	for id: String in _recharges:
 		_recharges[id] *= fois_de.call(id)
 		_signaler_recharge(id)
+	var de_cote := _de_cote()
+	for id: String in de_cote:
+		de_cote[id] *= fois_de.call(id)
 	for geste: Dictionary in [_blocage, _incantation]:
 		if geste.has("delai_recharge"):
 			geste["delai_recharge"] *= fois_de.call(geste["id"])
@@ -831,6 +846,7 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 ## finie : sa recharge ne part qu'après.
 func recharges_en_cours() -> Dictionary:
 	var restes := _recharges.duplicate()
+	restes.merge(_de_cote(), true)
 	if bouclier_leve() and not sans_recharge:
 		for id: String in Styles.meme_recharge(_blocage["id"]):
 			restes[id] = _blocage["delai_recharge"]
