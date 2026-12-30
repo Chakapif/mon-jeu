@@ -7,8 +7,14 @@ extends Node3D
 const Flamme := preload("res://scripts/lieux/flamme.gd")
 const Bucher := preload("res://scripts/lieux/feux/bucher.gd")
 const LONG := 0.85
+const VENT := 0.09       # penchée vers l'arrière, par m/s
+const VENT_MAX := 1.0    # 45 degrés
+const LISSE_S := 0.12
 
 var flamme: Node3D
+
+var _vitesse := Vector3.ZERO
+var _avant := Vector3.INF
 
 
 func _init() -> void:
@@ -36,6 +42,20 @@ func _init() -> void:
 	tete.position.y = LONG * 0.66
 	add_child(tete)
 	flamme = Flamme.poser(self, Vector3.UP * LONG * 0.72, 0.55, 9.0)
+	flamme.suivre_son_porteur()
+
+
+# Elle monte toujours, et se couche derrière celui qui court.
+func _process(delta: float) -> void:
+	var ici := global_position
+	if delta <= 0.0 or not visible:
+		return
+	if _avant.is_finite() and _avant.distance_to(ici) < 3.0:  # au-delà, il a été déplacé
+		_vitesse = _vitesse.lerp((ici - _avant) / delta, minf(delta / LISSE_S, 1.0))
+	_avant = ici
+	var recul := (-_vitesse * Vector3(1.0, 0.0, 1.0) * VENT).limit_length(VENT_MAX)
+	var vers := global_basis.inverse() * (Vector3.UP + recul)
+	flamme.quaternion = Quaternion(Vector3.UP, vers.normalized())
 
 
 ## [param part] : 1, elle vient d'être allumée ; 0, elle est morte.
