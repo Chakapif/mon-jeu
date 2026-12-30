@@ -119,6 +119,7 @@ func _commande(mots: PackedStringArray) -> String:
 		_soldat._noter("avion : au prochain vol, %s" % id)
 		if en_vol:
 			couper("changement d'avion")
+			attente = 0.0
 			_monter_des_que_pret()
 			return "Au prochain vol : %s." % id
 	if en_vol:
