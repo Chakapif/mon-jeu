@@ -107,7 +107,7 @@
 	"chute": {"tombe_s": 1.5, "remonte_s": 3.5},
 	"rebond_s": 0.9,
 	"traine_s": 4,
-	"fantome": {"longueur_m": 16, "largeur_m": 4.5, "balayage_s": 0.45, "verrou_s": 0.8, "hauteur_m": 14},
+	"fantome": {"_": "Avec le Sorcier, le Kraken entier surgit au bord de la dalle, du côté du joueur (fantome_eau.gd). « ecart_du_bord_m » : son milieu, au-delà du bord ; « sort_m » : son milieu, au-dessus du sol ; « monte_s » et « plonge_s » : sortir du vide et y retourner ; « silhouette_m » : sa taille quand il emporte le Sorcier. Choix provisoires.", "longueur_m": 16, "largeur_m": 4.5, "balayage_s": 0.45, "verrou_s": 0.8, "ecart_du_bord_m": 5, "sort_m": 4, "monte_s": 0.7, "plonge_s": 0.9, "silhouette_m": 4.5},
 	"plan": {
 		"_": "Un huit replié autour de lui (carrefours 0 à 3) ; un grand anneau dehors (4 et 5), faible et plus long ; deux courants vers la gueule. « force » : 1 le plus fort, 0 le plus faible. « bascules » : [vers la gueule, ailleurs], une seule ouverte à la fois. « tour » : le circuit complet.",
 		"oursins": [[0, 14], [2, 14]],
