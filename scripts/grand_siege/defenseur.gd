@@ -224,7 +224,8 @@ func _courir_a(ou: Vector3, puis: Etat) -> void:
 # La carte des chemins est une grille : entre deux points, elle peut passer un mètre au-dessus des marches.
 func _sol_sous(ici: Vector3) -> float:
 	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 0.8, ici + Vector3.DOWN * 2.5, Calques.DECOR)
-	rayon.exclude = [nuit.heros().get_rid()] if nuit.heros() != null else []
+	if nuit.heros() != null:
+		rayon.exclude = [nuit.heros().get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(rayon).get("position", ici).y
 
 

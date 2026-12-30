@@ -168,7 +168,7 @@ func _poussiere(ou: Vector3) -> void:
 # Les dernières secondes : le pan tremble et perd son mortier. C'est le moment de s'en écarter.
 func _prevenir_de_la_chute(delta: float) -> void:
 	var mine: Dictionary = _regles["mine"]
-	var reste := chute_s() - nuit.heure
+	var reste: float = chute_s() - nuit.heure
 	if mur_tombe or reste > float(mine["annonce_s"]):
 		return
 	if not _previent:
@@ -176,7 +176,7 @@ func _prevenir_de_la_chute(delta: float) -> void:
 		_grain_dans = 0.0
 		nuit.noter("le pan de la mine tremble, il tombe dans %.1f s" % reste)
 		nuit.son("mur_tremble", _pan().global_position)
-	var force := 0.05 * (1.0 - 0.6 * reste / float(mine["annonce_s"]))
+	var force: float = 0.05 * (1.0 - 0.6 * reste / float(mine["annonce_s"]))
 	_pan().get_node("Modele").position = Vector3(sin(nuit.heure * 61.0), 0.0, sin(nuit.heure * 47.0)) * force
 	_grain_dans -= delta
 	if _grain_dans <= 0.0:
