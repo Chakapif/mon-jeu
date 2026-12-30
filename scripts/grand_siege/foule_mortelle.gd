@@ -92,7 +92,7 @@ func _lisiere(p: Vector3, possible: bool) -> void:
 		_a_la_lisiere = false
 		return
 	var derriere: float = -p.z - armee.front
-	var la := possible and p.z < -2.6 and derriere > -float(r["lisiere_m"]) \
+	var la: bool = possible and p.z < -2.6 and derriere > -float(r["lisiere_m"]) \
 		and absf(p.x - _axe(p.z)) < _demi_largeur(p.z) - 2.5 \
 		and not (armee.allee() > 0.3 and absf(p.x - float(nuit.reglages["belier"]["x"])) < float(r["chaussee_m"]))
 	if la:

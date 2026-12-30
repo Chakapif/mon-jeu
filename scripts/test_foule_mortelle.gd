@@ -76,7 +76,7 @@ func _tout() -> void:
 	_verifier(trou.z > 2.0 and Vector2(trou.x + 20.0, trou.y + front - 2.0).length() < 0.5, "à portée du premier rang, la foule s'ouvre autour de lui (%s)" % trou)
 	var lisiere := _dit("arrive au premier rang de l'armée")
 	_verifier(lisiere.size() == 1 and "en sortent pour se battre" in lisiere[0], "le journal le dit : %s" % [lisiere])
-	var sortis := _nuit.vivants().filter(func(e: Node3D) -> bool: return e.get_meta("origine", "").contains("premier rang"))
+	var sortis: Array = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.get_meta("origine", "").contains("premier rang"))
 	_verifier(not sortis.is_empty(), "de vrais morts en sortent, qu'on peut tuer (%d)" % sortis.size())
 	for e: CharacterBody3D in sortis:
 		e.queue_free()
