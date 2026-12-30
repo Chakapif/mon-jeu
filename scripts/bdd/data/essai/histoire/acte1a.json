@@ -224,6 +224,19 @@
 		],
 		"portes_vues_m": 3.0,
 		"griffures": 9,
+		"_modeles": "Les objets des tables et les portes (assets/village_vide/, sources et licences dans son SOURCES.md, fabriqués par outils/poseur/village_q3.py). Posés au sol, à leur taille ; la table s'étire à « longueur_m » et à « table_large_m », sa hauteur à « table_haut_m » (le dessus, où sont les couverts). Choix provisoire (poseur) : l'écuelle de bois sert de gobelet, le village est pauvre.",
+		"modeles": {
+			"table": "res://assets/village_vide/table.glb",
+			"tabouret": "res://assets/village_vide/tabouret.glb",
+			"assiette": "res://assets/village_vide/assiette.glb",
+			"gobelet": "res://assets/village_vide/ecuelle.glb",
+			"pain": "res://assets/village_vide/pain.glb",
+			"miche": "res://assets/village_vide/miche.glb",
+			"bougeoir": "res://assets/village_vide/bougeoir.glb",
+			"porte": "res://assets/village_vide/porte.glb"
+		},
+		"table_haut_m": 0.79,
+		"table_large_m": 0.9,
 		"plancher": {
 			"x": -8.2,
 			"z": 6.0,
