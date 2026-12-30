@@ -116,6 +116,14 @@ func _les_morts_reviennent() -> void:
 	var roland := _pnj(GENS["roland"])
 	_verifier(roland != null and _histoire.reprise(roland).is_empty() and _histoire.deroulement.reprises("pnj_villageoise").is_empty(),
 		"Roland répond lui-même : personne ne reprend son métier")
+	# La quête 2 jusqu'au bout, sans recharger la carte : la route, les portes, la vague, puis Roland.
+	var d = _histoire.deroulement
+	while d.quete_en_cours().get("numero", 0) == 2 and d.etape_en_cours().get("qui", "") != "roland":
+		d.finir_etape(str(d.etape_en_cours()["id"]))
+	_verifier(d.etape_en_cours().get("qui", "") == "roland" and _la(GENS["roland"]), "quête 2 : Roland attend, et il est là")
+	d.replique(GENS["roland"])  # lui parler
+	await _secondes(0.5)
+	_verifier(memoire.sait("fait:02_la_porte"), "quête 2 finie chez Roland, sans recharger la carte (%s)" % d.cle_de_l_etape())
 	await _aller(18)
 	await _aller(2)
 	await _aller(18)
