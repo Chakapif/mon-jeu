@@ -34,12 +34,15 @@ static func attendre(arbre: SceneTree, lecture: Node) -> void:
 	var barre: Barre = ecran._noircir()
 	var en_pause := arbre.paused
 	arbre.paused = true
+	var debut := Time.get_ticks_msec()
 	while not lecture.finie():
 		barre.avancer(lecture.part())
 		await arbre.process_frame
 	if not en_pause:
 		arbre.paused = false
 	ecran.queue_free()
+	arbre.root.get_node("Debug").noter("lecture", "%s : écran noir %d ms, le temps de finir la lecture" % [
+		lecture.name, Time.get_ticks_msec() - debut])
 
 
 func _init() -> void:
