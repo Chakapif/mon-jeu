@@ -81,7 +81,7 @@ func _lancer() -> void:
 		if not choc.is_empty() and choc["collider"] is Node and (reines.values().any(func(r: Node3D) -> bool: return r.is_ancestor_of(choc["collider"]))):
 			genes.append(dx)
 	_verifier(genes.is_empty(), "les reines ne barrent pas le gué %s" % [genes])
-	var lieu: Dictionary = EmmeneMoi.trouver(self, "reines")
+	var lieu: Dictionary = EmmeneMoi.donnees()["lieux"].filter(func(l: Dictionary) -> bool: return l["id"] == "reines").front()
 	var portees := get_nodes_in_group(lieu.get("groupe", "?"))
 	_verifier(portees.size() == 1, "/lieu reines trouve une seule reine (%d)" % portees.size())
 	if portees.size() == 1:

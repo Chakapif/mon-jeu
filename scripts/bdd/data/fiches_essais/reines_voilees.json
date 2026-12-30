@@ -4,10 +4,10 @@
 	"description": "Dans les terres du Nord, à la sortie du défilé, la route passe un bras de mer à gué. De part et d'autre, deux grandes reines de pierre voilées, usées, se tiennent dans l'eau profonde ; la seconde est la première en miroir. Le gué se passe à pied ; les reines se voient dès la sortie du défilé.",
 	"ou": "Les terres du Nord, derrière la porte du nord de la muraille : au bout du défilé.",
 	"lieu": [-75, 0.3, -150],
-	"comment": "« Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer. Sur la carte du Nord seule, /lieu reines marche tout de suite.",
+	"comment": "« Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.",
 	"trace": "\\[paysage\\] reine voilée posée",
 	"reglages": [
-		{ "nom": "Places, caps et hauteur dans l'eau", "fichier": "scripts/bdd/data/mondes/nord/lieux.json", "cle": "reine_ouest" },
+		{ "nom": "Places, caps et hauteur dans l'eau", "fichier": "scripts/bdd/data/mondes/nord/lieux.json" },
 		{ "nom": "Le bras de mer et son gué", "fichier": "scripts/bdd/data/mondes/nord/relief.json" },
 		{ "nom": "Taille, socle et teinte de la statue", "fichier": "outils/mondes/reine_voilee.py" }
 	],
