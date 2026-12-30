@@ -323,6 +323,7 @@ func accueillir() -> void:
 
 func _montrer_la_salle() -> void:
 	var part: float = float(cible_salle.pv) / cible_salle.pv_max
+	nuit.etat_porte.montrer(part)
 	for i in _feux.size():  # ils s'éteignent un à un
 		_feux[i].force = clampf(part * _feux.size() - i, 0.0, 1.0)
 

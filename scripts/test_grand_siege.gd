@@ -9,9 +9,11 @@ extends SceneTree
 ## difficulté. Celle-ci : test_grand_siege_combat.gd. Code 1 si échec.
 ## « -- court » : le lieu, les chemins, une échelle, les défenseurs. « -- pilote », « -- maladroit » :
 ## seulement cette nuit-là. « -- carte » : la vraie carte, ouverte comme depuis le menu.
+## « -- mort » : tomber, puis perdre la porte.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -37,6 +39,7 @@ func _tout() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	var seul := OS.get_cmdline_user_args()
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
+	Nuit.sans_perte = true  # une porte enfoncée ne recharge pas la carte au milieu d'un essai
 	if seul != PackedStringArray(["carte"]):
 		await _ouvrir(7)
 	if seul.is_empty() or "court" in seul:
@@ -55,6 +58,8 @@ func _tout() -> void:
 	if seul.is_empty() or "carte" in seul:
 		await _tester_la_vraie_carte()
 		await _tester_les_autres_cartes()
+	if seul.is_empty() or "mort" in seul:
+		await _tester_la_vraie_mort()
 	print("GRAND SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -107,6 +112,7 @@ func _tester_le_lieu() -> void:
 	for vue in _nuit.armee.get_children():
 		dessins += 1
 	_verifier(dessins <= 8, "toute l'armée en %d dessins" % dessins)
+	_verifier(_nuit.etat_porte.part_montree() == 1.0 and "Essai" in _nuit.etat_porte.phrase(), "l'écran montre la porte entière, et dit que cette nuit ne risque rien")
 	_verifier(_nuit.traces.visibles == 0, "avant l'assaut, rien par terre")
 	_verifier(_nuit.traces.find_children("*", "CollisionShape3D", true, false).is_empty(), "les traces ne gênent personne")
 
@@ -354,6 +360,58 @@ func _tester_la_chute_du_heros() -> void:
 		"le héros tombe : la porte de la grande salle perd %d %%, la nuit continue" % roundi(100.0 * perdu))
 	lui.restaurer_tout()
 	await _images(3)
+
+
+# Tomber cinq fois laisse la nuit continuer ; la porte cède, la mort coûte ; en essai, rien n'est perdu.
+# Sur la vraie carte, sans rien écrire : Sauvegarde.actif est faux du début à la fin.
+func _tester_la_vraie_mort() -> void:
+	print("-- La vraie mort --")
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	var pertes := [0]
+	sauvegarde.partie_perdue.connect(func() -> void: pertes[0] += 1)
+	Catalogue.choisir_reglages("")
+	for essai: bool in [true, false]:
+		Nuit.sans_perte = essai
+		var nuit := await _ouvrir_la_carte()
+		sauvegarde.actif = false
+		nuit.reglages["suite"]["salle"]["mort_du_heros_part"] = 0.19  # cinq chutes la laissent debout, de peu
+		_verifier(("meurs pour de bon" in nuit.etat_porte.phrase()) != essai, "avant l'assaut, l'écran dit ce qu'on joue : « %s »" % nuit.etat_porte.phrase().replace("\n", " "))
+		nuit._passer(nuit.Acte.ECHELLES)
+		nuit._attente_echelle = 100000.0
+		var lui: Personnage = root.get_node("Joueur").personnage
+		for i in 5:
+			lui.modifier_pv(-lui.obtenir_pv())
+			for k in 60 * 20:
+				await physics_frame
+				if lui.est_vivant() and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
+					break
+			await _images(3)
+		_verifier(nuit.en_cours() and pertes[0] == 0 and nuit.suite.cible_salle.est_debout(), "tombé cinq fois : la nuit continue, rien n'est perdu")
+		_verifier(absf(nuit.etat_porte.part_montree() - 0.05) < 0.02, "et la barre le montre : %d %% de la porte" % roundi(100.0 * nuit.etat_porte.part_montree()))
+		nuit.suite.cible_salle.recevoir(100000000, null)
+		await _images(60 * 2)
+		if essai:
+			_verifier(pertes[0] == 0 and lui.est_vivant() and nuit.acte == nuit.Acte.PERDU, "la porte cède pendant un essai : la nuit est perdue, la partie non")
+			continue
+		_verifier(pertes[0] == 1 and not lui.est_vivant(), "la porte cède : le héros meurt, sa partie est perdue")
+		for i in 60 * 40:
+			await physics_frame
+			if not is_instance_valid(nuit):
+				break
+		await _images(120)
+		_verifier(not is_instance_valid(nuit) and pertes[0] == 1 and current_scene.nuit.attente(), "puis la carte se rouvre sur une partie neuve, perdue une seule fois")
+		_verifier(not sauvegarde.tout_perdu(), "et tomber redevient ce que c'était : la partie n'y passe pas")
+
+
+func _ouvrir_la_carte() -> Node3D:
+	change_scene_to_file(Cartes.CARTES["grand_siege"]["scene"])
+	var avant := current_scene
+	for i in 60 * 60:
+		await physics_frame
+		if current_scene != null and current_scene != avant and current_scene.is_node_ready():
+			break
+	await _images(120)
+	return current_scene.nuit
 
 
 # --- La vraie carte --------------------------------------------------------------------

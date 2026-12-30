@@ -13,6 +13,7 @@ extends SceneTree
 ## tours=0.8 entrent=5 grimpe=5 mort=0.2 » : pour doser, sans toucher aux données (voir _doser).
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
+const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Tenue := preload("res://scripts/grand_siege/tenue.gd")
@@ -38,6 +39,7 @@ func _initialize() -> void:
 func _tout() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
+	Nuit.sans_perte = true
 	var demandes := OS.get_cmdline_user_args()
 	var nuits := NUITS
 	var premiere := 11

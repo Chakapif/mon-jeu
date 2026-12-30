@@ -4,10 +4,12 @@ extends Node3D
 ## =============================================================================
 ## L'attente (se préparer), les échelles (courir d'un poste à l'autre), le bélier (tenir la
 ## porte) sont ici ; le mur qui tombe, le repli et l'aube, dans suite.gd. Le héros va où il veut :
-## on ne tient pas tout, on choisit ce qu'on perd. Mourir coûte du temps, pas la nuit. Elle n'est
-## perdue que si la porte de la grande salle cède, et gagnée si elle tient jusqu'à l'aube.
+## on ne tient pas tout, on choisit ce qu'on perd. Tomber abîme la porte de la grande salle, et la
+## nuit continue. Elle n'est perdue que si cette porte cède, et c'est alors une vraie mort (« la_mort »
+## dans nuit.json) ; elle est gagnée si la porte tient jusqu'à l'aube.
 ##
-## Rien n'est écrit à l'écran : les feux, les cors et la cadence disent où aller.
+## À l'écran, seulement l'état de cette porte et ce qu'on y joue (etat_de_la_porte.gd). Pour le
+## reste, les feux, les cors et la cadence disent où aller.
 ## Réglages : data/mondes/grand_siege/nuit.json. Trace : « [siege] » dans le journal.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
@@ -24,6 +26,7 @@ const Effort := preload("res://scripts/grand_siege/effort.gd")
 const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Traces := preload("res://scripts/grand_siege/traces.gd")
+const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -37,6 +40,10 @@ const CLE_POTERNE := "la poterne du Verrou"
 const GROUPE := &"grand_siege"
 
 enum Acte { ATTENTE, ECHELLES, BELIER, MINE, REPLI, AUBE, PERDU }
+
+## Vrai : une nuit d'essai (découverte guidée, film), quoi qu'il arrive aucune partie n'est perdue.
+## À mettre avant d'ouvrir la carte ; « --siege-sans-perte » fait pareil. Vaut jusqu'à la fermeture du jeu.
+static var sans_perte := OS.get_cmdline_user_args().has("--siege-sans-perte")
 
 signal acte_change(acte: Acte)
 ## Vrai : l'aube est là. Faux : la grande salle est prise.
@@ -83,6 +90,8 @@ var _dehors := 0.0
 var _poterne_ouverte := false
 var _suite_dans := 0.0
 var _voile: ColorRect
+var etat_porte: CanvasLayer
+var _doit_mourir := false      # la porte a cédé : la vraie mort attend son moment
 var _image_de_bruit: NoiseTexture2D
 
 
@@ -107,6 +116,8 @@ func _ready() -> void:
 	effort = Effort.new()
 	add_child(effort)
 	_voiler()
+	etat_porte = EtatDeLaPorte.new()
+	add_child(etat_porte)
 	_installer()
 
 
@@ -260,9 +271,12 @@ func _installer() -> void:
 	_dehors = 0.0
 	_poterne_ouverte = false
 	brute_abattue = false
+	_doit_mourir = false
 	armee.remettre()
 	fixer_le_retour("depart")
 	_passer(Acte.ATTENTE)
+	etat_porte.montrer(1.0)
+	etat_porte.dire(ce_qu_on_joue())
 	noter("la nuit commence : %d soldats au loin" % armee.soldats)
 
 
@@ -470,6 +484,8 @@ func _physics_process(delta: float) -> void:
 		Acte.AUBE:
 			heure += delta
 			suite.faire_lever_le_jour(delta)
+		Acte.PERDU when _doit_mourir:
+			_mourir_avec_la_porte()
 		Acte.PERDU:
 			_suite_dans -= delta
 			_voile.color.a = clampf(1.0 - (_suite_dans - 1.0) / 3.0, 0.0, 1.0)
@@ -616,7 +632,34 @@ func perdre(pourquoi: String) -> void:
 	_passer(Acte.PERDU)
 	_suite_dans = float(reglages["second_souffle_s"])
 	son("cor_des_morts")
+	_doit_mourir = vraie_mort()
+	if not _doit_mourir:
+		noter("rien d'autre n'est perdu : %s" % ("nuit d'essai" if sans_perte else "réglage « la_mort »"))
 	finie.emit(false)
+
+
+## Vrai si la porte enfoncée coûte la partie, comme une mort ailleurs.
+func vraie_mort() -> bool:
+	return bool(reglages["la_mort"]["si_la_porte_cede"]) and not sans_perte
+
+
+## Dit avant l'assaut, en une phrase.
+func ce_qu_on_joue() -> String:
+	return reglages["la_mort"]["phrase" if vraie_mort() else "phrase_sans_perte"]
+
+
+# La mort de toutes les cartes (retour_au_spawn.gd), qui recharge ensuite celle-ci. Un héros
+# immortel ne meurt pas : la nuit recommence, comme en essai.
+func _mourir_avec_la_porte() -> void:
+	var lui := heros()
+	var retour := lui.get_node_or_null("RetourAuSpawn") if lui != null else null
+	if retour != null and retour.mourir_pour_de_bon():
+		_doit_mourir = false
+		_suite_dans = INF  # la carte va se recharger
+		noter("la porte a cédé : le héros meurt, sa partie est perdue")
+	elif retour == null or get_node("/root/Joueur").personnage.immortel:
+		_doit_mourir = false
+		noter("la porte a cédé, le héros est immortel : rien d'autre n'est perdu")
 
 
 func _voir_l_aube() -> void:

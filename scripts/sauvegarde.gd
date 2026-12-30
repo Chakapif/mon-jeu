@@ -205,6 +205,7 @@ func chemin_de(carte: String) -> String:
 func ouvrir_carte(nom: String) -> void:
 	carte = nom
 	rechargement = false
+	mort_definitive = false
 	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
 	if not _automatique:
 		return
@@ -216,8 +217,13 @@ func ouvrir_carte(nom: String) -> void:
 ## Système "tout_perdu_a_la_mort" de data/systemes.json : partie neuve, carte
 ## rechargée. Seul "compte" reste.
 
+## Vrai : sur une carte où tomber ne fait pas tout perdre, la mort en cours, elle, le fait
+## (grand_siege/nuit.gd, la dernière porte enfoncée). Ne vaut que pour elle.
+var mort_definitive := false
+
+
 func tout_perdu() -> bool:
-	return Catalogue.systeme_actif("tout_perdu_a_la_mort")
+	return mort_definitive or Catalogue.systeme_actif("tout_perdu_a_la_mort")
 
 
 ## Numéro de la manche en cours : 1 au départ, un de plus après chaque partie
