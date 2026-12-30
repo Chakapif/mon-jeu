@@ -42,6 +42,7 @@ var _roland_loin := false
 var _j_appelle := false  # pendant notre appel : la vague qui se compose est la nôtre
 var _cote_dit := false
 var _visee := ""         # ce que vise la vague, tel que l'objectif le dit
+var _visee_ou := ""      # et où c'est
 var _fiche_vague := {}   # « journal », « ou », « repere » de l'étape « vague » avant nous
 
 
@@ -221,8 +222,8 @@ func _dire_le_cote() -> void:
 
 # --- Ce que vise la vague ---------------------------------------------------------------
 
-## Ce que vise la vague de l'horloge, maintenant : {"nom" (« la porte de gauche, au nord »),
-## "point", "piece"} ; {} sans elle.
+## Ce que vise la vague de l'horloge, maintenant : {"nom" (« la porte de gauche »), "ou"
+## (« la porte de gauche, au nord »), "point", "piece"} ; {} sans elle.
 func visee() -> Dictionary:
 	var horloge := Horloge.de(self)
 	var seule := _vague_seule()
@@ -236,12 +237,14 @@ func visee() -> Dictionary:
 	var centre := Vector3(float(reglages["centre"][0]), 0.0, float(reglages["centre"][1]))
 	var ou: String = DIRECTIONS[posmod(roundi(Vector2(point.x - centre.x, point.z - centre.z).angle() / (PI / 4.0)), 8)]
 	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
-	var nom := "les étals de la cour"
-	if chateau != null and cible["piece"] in chateau.portes.values():
-		nom = "%s, %s" % [cible["nom"], ou]
-	elif chateau != null and cible["piece"] in chateau.murs.values():
-		nom = "le mur, %s" % ou
-	return {"nom": nom, "point": point, "piece": cible["piece"], "touche": str(cible["nom"])}
+	var nom := str(cible["nom"])  # une porte (« la grande porte ») ou un étal (« l'étal de… »)
+	var la := "%s, %s" % [nom, ou]
+	if chateau != null and cible["piece"] in chateau.murs.values():
+		nom = "le mur"
+		la = "le mur, %s" % ou
+	elif chateau == null or not cible["piece"] in chateau.portes.values():
+		la = "%s, dans la cour" % nom
+	return {"nom": nom, "ou": la, "point": point, "piece": cible["piece"]}
 
 
 func _vague_seule() -> Node:
@@ -257,7 +260,7 @@ func _vague_seule() -> Node:
 # L'objectif de « vague », son repère et Roland disent ce que la vague vise vraiment.
 func _suivre_la_visee(d: Variant, cle: String) -> void:
 	var v := visee()
-	if v.is_empty() or str(v["nom"]) == _visee:
+	if v.is_empty() or str(v["ou"]) == _visee_ou:
 		return
 	var etape := _etape_vague(d)
 	if etape.is_empty():
@@ -267,11 +270,12 @@ func _suivre_la_visee(d: Variant, cle: String) -> void:
 			_fiche_vague[champ] = etape.get(champ)
 	var avant := _visee
 	_visee = str(v["nom"])
+	_visee_ou = str(v["ou"])
 	var point: Vector3 = v["point"]
 	etape["journal"] = "Tiens %s jusqu'au matin." % _visee
-	etape["ou"] = _visee
+	etape["ou"] = _visee_ou
 	etape["repere"] = [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
-	acte.noter("la porte : la vague vise %s (x %.0f z %.0f) : l'objectif et le repère y vont" % [_visee, point.x, point.z])
+	acte.noter("la porte : la vague vise %s (x %.0f z %.0f) : l'objectif et le repère y vont" % [_visee_ou, point.x, point.z])
 	if cle == "vague":
 		d.change.emit()  # l'écran relit l'objectif
 		if avant != "" and _cote_dit:
@@ -288,6 +292,7 @@ func _etape_vague(d: Variant) -> Dictionary:
 # La fiche redevient ce qu'elle était : une autre nuit, une autre vague.
 func _rendre_la_fiche() -> void:
 	_visee = ""
+	_visee_ou = ""
 	if _fiche_vague.is_empty():
 		return
 	var d = acte.deroulement()

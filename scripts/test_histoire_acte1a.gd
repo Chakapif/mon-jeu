@@ -288,9 +288,12 @@ func _les_portes_visees() -> void:
 		var devant := porte.global_position + porte.global_basis.z.normalized() * 50.0
 		cotes.append({"nom": "l'essai", "x": devant.x, "z": devant.z})
 		horloge.garde("vagues")["cote"] = cotes.size() - 1
+		# Toutes fermées et entières : la vague d'avant en a peut-être percé une.
 		for une: Node in chateau.portes.values():
-			if une.ouverte:
-				une.basculer()
+			une.remettre({"coups": 0, "ouverte": une == porte})
+		for mur: Node in chateau.murs.values():
+			mur.remettre([0, 0])
+		porte.basculer()  # la dernière, comme le héros : « [porte] refermée »
 		var coup := ""
 		var t := 0.0
 		while t < 120.0 and coup == "":
@@ -323,6 +326,7 @@ func _les_portes_visees() -> void:
 func _les_torches() -> void:
 	print("\n-- Les torches --")
 	var d = _histoire.deroulement
+	await _secondes(4.0)  # le jour revenu, elles s'éteignent en « allume_s »
 	_verifier(not _acte.torches.allumees and not _acte.torches.visible, "le jour : pas de torches")
 	d.preparer(2)
 	_aller(Vector3(68, 0, -2))
