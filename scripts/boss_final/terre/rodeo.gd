@@ -252,7 +252,7 @@ func _souffler(duree: float) -> void:
 
 
 # D'abord une de chaque, dans l'ordre ; puis une série au hasard, jamais deux fois la même
-# ruade de suite. Les séries de trois viennent dans la seconde moitié du dos.
+# ruade de suite. Les séries de trois s'ajoutent à partir de « longues_des ».
 func _choisir() -> String:
 	if historique.size() < RUADES.size():
 		return RUADES[historique.size()]
