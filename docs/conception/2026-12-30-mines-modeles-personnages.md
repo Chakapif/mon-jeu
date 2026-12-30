@@ -1,8 +1,8 @@
-# Les mines : les personnages, prêts à poser
+# Les mines : les personnages choisis
 
 Les choix de la personne, mis en forme le 30 décembre 2026.
-**Rien n'est branché dans le jeu.** Le branchement vient après l'assemblage de la première version.
-Personne ne les a encore vus dans Godot : ce qui reste à regarder est dans [`TODO/mines-modeles-a-verifier-personnages.md`](../../TODO/mines-modeles-a-verifier-personnages.md).
+**Ils sont branchés dans la carte des mines**, sur la branche `chantier-mines-habillee-personnages`, jamais essayés par la personne.
+Ce qui reste à regarder est dans [`TODO/mines-modeles-a-verifier-personnages.md`](../../TODO/mines-modeles-a-verifier-personnages.md).
 
 ## Où c'est
 
@@ -21,7 +21,7 @@ Le tout pèse 8 Mo.
 - La taille est donnée du sol au sommet du crâne, par l'os `Head_end`. Cornes, oreilles et ailes sont en plus.
 - Les gestes qui se répètent sont déjà en boucle.
 - La forme solide d'un ennemi vient de sa fiche, comme avant : rien à ajouter au modèle.
-- Les armes sont dans le modèle : vider `equipement` dans la fiche et `porte` dans l'habit.
+- Les armes sont dans le modèle : `porte` est vide dans l'habit. `equipement` reste dans la fiche, il décide de ce que le gobelin laisse en mourant.
 - Les couleurs sont déjà bonnes : `teintes` à `["#ffffff"]` et `eclat` à 1.
 
 ## Qui remplace qui
@@ -152,8 +152,9 @@ Les six premiers portent les noms que le démon provisoire utilise déjà.
 | `Walk` | 1,00 s | marche, 1 m/s |
 | `Attack` | 0,67 s | coup de marteau |
 | `Parler` | 2,40 s | la tête acquiesce, la barbe remue, le marteau appuie ses mots, fabriqué |
+| `Death` | 0,80 s | tombe raide sur le dos, le marteau en l'air, fabriqué |
 
-Il ne meurt pas : retirer `gestes.faire_le_mort` de sa fiche.
+Il ne meurt pas : `Death` sert quand il fait le mort devant les gobelins.
 
 ## Le démon, en détail
 
@@ -191,14 +192,9 @@ Les nouveaux gobelins ont moins de triangles que l'ancien, mais plus d'os : 29 a
 Le démon est seul : 20 226 triangles, 87 os, 5 matières.
 Le temps de calcul n'est pas fiable sans fenêtre : il faut le mesurer à l'écran.
 
-## Pour brancher
+## Comment c'est branché
 
-Essayé le 30 décembre dans une copie à part, avec ces valeurs.
-`test_mines_demon.gd` passe en entier.
-`test_mines_ennemis.gd` passe aussi, sauf un contrôle qui cherche les armes dans un morceau à part : elles sont maintenant dans le corps.
-Les foulées du grand troll et la parole du nain n'ont pas été essayées.
-
-- **`pnjs_en_plus_ennemis.json`** : `modele`, les noms de gestes sans le début `EnemyArmature|EnemyArmature|EnemyArmature|`, `equipement` à vide.
+- **`pnjs_en_plus_ennemis.json`** : `modele`, les noms de gestes sans le début `EnemyArmature|EnemyArmature|EnemyArmature|`. `equipement` est gardé.
 - **`assauts_ennemis.json`, `habits`** : `porte` à vide, `teintes` blanches, `eclat` à 1, et ces `durees_s`, pour que les pieds ne glissent pas :
 
 | Fiche | `durees_s` |
@@ -210,11 +206,14 @@ Les foulées du grand troll et la parole du nain n'ont pas été essayées.
 | `troll_des_mines` | `Walk` 0,54, `Attack` 1,6 |
 | `grand_troll` | `Walk` 1,2, `charge` 0,6, `Attack` 1,2, `sonne` 1,6 |
 
-- **`grand_troll`** : `foulees_m_s` devient marche 2,74 et charge 5,14. Dans `scripts/mines/ennemis_grand_troll.gd`, `COURSE` et `ATTENTE` deviennent `Run` et `Idle`.
-- **Places des deux archers** sur les épaules (`places_m`) : elles sont réglées pour l'ancien géant, à revoir à l'écran.
+- **`grand_troll`** : `foulees_m_s` devient marche 2,74 et charge 5,14. Il joue ses propres gestes `charge` et `sonne`.
+- **Places des deux archers** sur les épaules (`places_m`) : mesurées sur le modèle, puis regardées à l'écran.
 - **`pnjs_en_plus_demon.json`** : `modele`, `taille_m` 12,6, l'image du feu et les points de flamme.
-- **Corps solide du démon** : `corps_m` 1,1, `devant_m` 3,4 et `rayon_m` 3,8 sont réglés pour 7 m. Son épée touche le sol entre 4 et 6 m devant lui.
-- **`pnjs.json`, le nain** : `modele` et geste `Idle`. `Parler` se donne comme pour les habitants, dans une fiche d'apparence : `pnjs.json` ne connaît pas la clé `animations.parler`.
+- **Corps solide du démon** : `corps_m` 2,0.
+- **Son épée** : sa lame couvre le sol de 0,6 à 6,4 m devant lui. Le rond annoncé, qui est aussi ce qui blesse, a son milieu à 5 m et 4,9 m de rayon.
+- **La caméra** recule de 4 m quand il est à moins de 30 m, et revient à sa mort (`combat.camera`, dans `assauts_demon.json`).
+- **`pnjs.json`, le nain** : `modele`, `Idle`, et la nouvelle clé `animations.parler`, vide partout ailleurs.
+- **Fluidité** : `ennemis_debout` est allumé pour la mine seule. Le même combat avec et sans donne la même place et le même geste à chaque pas.
 
 ## Ce qui manque
 
