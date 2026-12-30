@@ -25,6 +25,8 @@ PIED, SENS = (46.5, -30.0), (0.900, -0.436)
 LONGUE, CRETE, RESSAUT, BAS = 54.0, 31.0, 3.4, -5.0
 # Les bords de la chaussée et du palier : 0,6 m de haut par mètre (31°). Le héros monte jusqu'à 45°.
 PENTE = 0.6
+# Le haut du glacis, contre le mur, sous la chaussée (m) : il touche la vallée vers z = -6,6.
+GLACIS = 1.8
 # Ce qu'on monte encore à pied d'un mètre au suivant, pour chercher les creux dont on ne sort pas.
 MONTE_A_PIED = 0.8
 
@@ -69,7 +71,8 @@ def hauteurs():
 	a = np.linspace(-COTE / 2, COTE / 2, N)
 	x, z = np.meshgrid(a, a)
 	dehors = fond(z) + 0.45 * fractal(x, z, 14, 3) + 0.9 * fractal(x, z, 46, 9)
-	dehors -= 0.5 * doux(-10, -7, z) * (1 - doux(-3.4, -2.2, z))  # le fossé, au pied du mur
+	# Le fond de la vallée s'abaisse doucement vers le pied des échelles, où commence le glacis.
+	dehors -= 0.5 * doux(-12, -6.6, z) * (1 - doux(-3.4, -2.2, z))
 	cour = np.where(z < 47.0, 0.0, 7.0) + 0.05 * fractal(x, z, 6, 5)
 	y = np.where(z < -1.0, dehors, cour)
 	# La chaussée, 6 m de large, monte vers la porte (x = 12).
@@ -86,6 +89,10 @@ def hauteurs():
 	cote_palier = -0.05 - PENTE * np.hypot(np.maximum(np.maximum(13.6 - x, x - 27.6), 0.0), np.maximum(-11.8 - z, 0.0))
 	bords = np.where(z > -47, np.maximum(cote_chaussee, cote_palier), cote_palier)
 	y = np.where(z < -1.0, np.maximum(y, bords), y)
+	# Tout le pied du mur, comblé en glacis : du mur, il descend dans la vallée à la même pente, et
+	# la rejoint au pied des échelles (« echelles.pied » dans nuit.json), qui ne bougent pas.
+	glacis = -GLACIS - PENTE * np.maximum(-2.2 - z, 0.0)
+	y = np.where(z < -1.0, np.maximum(y, glacis), y)
 	# La rampe derrière la herse (x = -12), en tranchée dans la cour haute.
 	tranchee = (np.abs(x + 12.0) < 2.6) & (z >= 47.0) & (z < 62.0)
 	y = np.where(tranchee, 7.0 * np.clip((z - 48.5) / 12.5, 0, 1), y)

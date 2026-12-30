@@ -6,7 +6,7 @@ extends SceneTree
 ## Sur le banc du grand siège (scripts/grand_siege/banc.gd), le vrai héros, son vrai corps, à sa
 ## vitesse : posé tous les deux mètres le long du pied du mur, il marche jusqu'au point voisin, plus
 ## près de la porte, et le premier jusqu'à la chaussée. Puis là où il était tombé, devant la tour de
-## la porte. Puis le journal du creux (grand_siege/creux.gd). Code 1 si échec.
+## la porte, des deux côtés. Puis le journal du creux (grand_siege/creux.gd). Code 1 si échec.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
@@ -16,7 +16,9 @@ const CHAUSSEE_DEMI := 2.8      # m : le dessus de la chaussée
 const CHAUSSEE_Z := Vector2(-44.0, -5.6)
 const PAS_M := 2.0
 const PAR_PAS_S := 6.0          # pour deux mètres à 5 m/s, c'est large : au-delà, il est coincé
-const LA_OU_IL_EST_TOMBE := [Vector2(19.8, -6.7), Vector2(19.0, -5.4)]
+## Vus en jeu : la fente entre la tour de la porte et le palier de la poterne, à l'est ; puis à
+## l'ouest, devant l'autre tour.
+const LA_OU_IL_EST_TOMBE := [Vector2(19.8, -6.7), Vector2(19.0, -5.4), Vector2(-6.5, -6.9)]
 
 var _echecs := 0
 var _banc: Node3D
@@ -154,7 +156,11 @@ func _tester_le_pied_du_mur() -> void:
 func _tester_la_ou_il_est_tombe() -> void:
 	print("-- Là où il était tombé, devant la tour de la porte --")
 	for ici: Vector2 in LA_OU_IL_EST_TOMBE:
-		_verifier(_nuit.hauteur(ici.x, ici.y) > -0.5, "en (%.1f, %.1f) le sol est à %.2f m, au niveau du palier" % [ici.x, ici.y, _nuit.hauteur(ici.x, ici.y)])
+		if ici.x > CHAUSSEE_X:
+			_verifier(_nuit.hauteur(ici.x, ici.y) > -0.5, "en (%.1f, %.1f) le sol est à %.2f m, au niveau du palier" % [ici.x, ici.y, _nuit.hauteur(ici.x, ici.y)])
+		else:
+			var mur := _nuit.hauteur(ici.x, -2.6)
+			_verifier(mur > -2.5, "en (%.1f, %.1f), le glacis monte jusqu'au mur : %.2f m au pied, %.2f m contre le mur" % [ici.x, ici.y, _nuit.hauteur(ici.x, ici.y), mur])
 		_verifier(_creux.bord_autour(Vector3(ici.x, _nuit.hauteur(ici.x, ici.y), ici.y)) < float(_creux.reglages["bord_m"]), "ce n'est plus un creux")
 		_poser(ici)
 		var etapes: Array[Vector2] = [Vector2(ici.x, -9.0), Vector2(CHAUSSEE_X, -9.0)]
