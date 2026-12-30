@@ -84,7 +84,7 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	banc.avec_image = false
 	banc.nuit_prete.connect(func(n: Node3D) -> void:
 		n.reglages["graine"] = graine
-		n.feux_pour_essayer = {"feux": int(_dose.get("feux", 7)), "duree_s": -1.0}
+		n.feux_pour_essayer = {"feux": int(_dose.get("feux", 7))}
 		_doser(n.reglages))
 	root.add_child(banc)
 	var nuit: Node3D = banc.nuit
