@@ -1,0 +1,7 @@
+{
+	"_lisez_moi": "Le bûcher funéraire (scripts/lieux/bucher_funeraire.gd, scenes/lieux/bucher_funeraire.tscn) : un seul objet, que l'histoire pose où elle veut. m : mètres, s : secondes. long_m : la longueur le long de z (le modèle est mis à cette taille) ; haut_m : sa hauteur (sans long_m, c'est elle qui donne la taille) ; large_m : la largeur du pied qui bloque. Le mort est couché sur le bois, enfoncé de enfonce_m. Choix provisoires : tailles et durée.",
+	"bois": {"nom": "Bois", "modele": "res://assets/lieux/bucher_funeraire/bois.glb", "long_m": 2.4, "large_m": 2.2, "haut_m": 1.0},
+	"corps": {"nom": "Mort", "modele": "res://assets/lieux/bucher_funeraire/mort.glb", "long_m": 1.8, "enfonce_m": 0.1},
+	"cendres": {"nom": "Cendres", "modele": "res://assets/lieux/bucher_funeraire/cendres.glb", "long_m": 2.6, "haut_m": 0.3},
+	"feu": {"places": [-0.3, 0.0, 0.3], "taille": 1.6, "portee_m": 12.0, "brule_s": 20.0}
+}
