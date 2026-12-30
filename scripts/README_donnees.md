@@ -1013,6 +1013,20 @@ l'arme au dos, le bouclier au bras (`butin_joueur.gd`) ; le chevalier ne bouge r
 `styles` seulement. `{distance}`, `{duree}` ou un autre champ y est remplacé par la
 valeur de la capacité.
 
+## Une fiche de sort qui change (système `quatre_coups`)
+
+`si_systeme` (`capacites.json`) : `{"nom_du_systeme": {"champ": valeur}}`, les champs qui
+remplacent ceux de la fiche quand ce système est allumé ; `null` efface un champ. Pour une
+carte qui prend les fiches d'une autre sans allumer ce système : elle garde les siennes.
+
+`allumee` : les champs qui remplacent ceux de la fiche quand quatre coups de la touche 1 ont
+allumé le sort. Les dégâts doublés et l'étourdissement réduit viennent en plus, de
+`quatre_coups` dans `styles.json`. `explication_allumee` : la fin de la ligne « Allumée » de
+l'info-bulle, avec les mêmes `{champ}` que `explication`. `compte` : ce que vaut un coup de
+la touche 1 qui touche, 1 s'il manque.
+
+`systeme` (`ameliorations.json`) : la carte n'est proposée que si ce système est allumé.
+
 ## Un numéro par objet (système `numeros_d_objets`)
 
 Le jeu compte des objets : « 2 × `epee:rare:25` ». `exemplaires.gd` (autoload
