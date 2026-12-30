@@ -204,7 +204,7 @@ func _style() -> void:
 	Commandes.executer("/facon normal")
 	_verifier(_p.sorts.obtenir_barre() == barre and _donnees.talents.rang("econome") == 1, "la barre d'avant revient, un point mis entre-temps reste")
 	await _images(2)
-	_verifier(_combat.facon == null and _t.get_child_count() == 0, "plus rien du style")
+	_verifier(_combat.facon == null and _t.get_children() == [_t.talents], "plus rien du style (son arbre seul reste, il dort)")
 	_verifier(cape.mesh == entiere and cape.get_surface_override_material(0) == null, "sa cape d'avant revient")
 	_verifier(Tisseombre.SORTS.all(func(id: String) -> bool: return _donnees.capacite(id).get("facon") == "tisseombre"), "ses sorts disent à quelle façon ils sont")
 	var connus := Regle.attaques().map(func(a: Dictionary) -> String: return a["id"])

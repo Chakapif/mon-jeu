@@ -61,6 +61,8 @@ func _ready() -> void:
 func choix(id: String) -> String:
 	if _forces.has(id):
 		return _forces[id]
+	if not is_inside_tree():  # la carte quittée : le style se rend sans lui
+		return ""
 	var arbre = get_node("/root/Joueur").get("talents")
 	if arbre == null or not Talents.actif():
 		return ""
