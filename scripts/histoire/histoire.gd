@@ -17,7 +17,13 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const SYSTEME := "histoire"
 const NOM := "Histoire"
 const INTERVALLE_S := 0.5
-const DUREE_PHRASE_S := 5.0
+## Une phrase reste à l'écran le temps de la lire : tant de secondes, plus tant par lettre,
+## bornées ; puis un écart avant la suivante (choix provisoires).
+const PHRASE_BASE_S := 2.0
+const PHRASE_PAR_LETTRE_S := 0.06
+const PHRASE_MIN_S := 3.0
+const PHRASE_MAX_S := 8.0
+const ECART_PHRASES_S := 0.6
 
 ## À chaque ouverture de carte, après la relance des étapes (pour le code ; les données ont
 ## a_l_ouverture.json).
@@ -29,6 +35,9 @@ var _sous_titre: Label
 var _calque: CanvasLayer
 var _reste_phrase := 0.0
 var _copie := ""  # la partie d'avant le premier essai de ce lancement
+var _ecart := 0.0
+var _file_phrases: Array = []  # [qui, texte, voix], dans l'ordre où elles sont dites
+var _decors := {}  # "id de la quête/numéro" -> le nœud posé
 var _scripts := {}  # id d'étape -> nœud de son script
 
 
@@ -116,9 +125,7 @@ func _ajouter_les_commandes() -> void:
 
 
 func _process(delta: float) -> void:
-	if _reste_phrase > 0.0:
-		_reste_phrase -= delta
-		_sous_titre.visible = _reste_phrase > 0.0
+	_avancer_les_phrases(delta)
 	_attente -= delta
 	if _attente > 0.0:
 		return
@@ -141,15 +148,16 @@ func replique(id_pnj: String, libre := true) -> String:
 
 func _commande(recus: Dictionary) -> Dictionary:
 	var numero := int(recus["numero"])
-	if Recit.par_numero(numero).is_empty():
+	if Recit.par_numero(numero, deroulement.dossier).is_empty():
 		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
 	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
 	if not _garder_la_partie():
 		return Commandes.reponse(false, "ta partie n'a pas pu être copiée : rien n'a changé")
-	var avant := _en_bref()
+	var avant := _etat_de_la_partie()
 	var fiche := deroulement.preparer(numero)
-	get_node("/root/Debug").noter("histoire", "essai de la quête %d : avant, %s ; après, %s ; partie d'avant : %s" % [
-		numero, avant, _en_bref(), _copie.get_file() if _copie != "" else "rien à copier"])
+	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), _copie)
+	if _copie != "":
+		_montrer_phrase("", "Ta partie est copiée.", "")
 	var essai: Dictionary = fiche.get("a_tester", {})
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -161,8 +169,7 @@ func _commande(recus: Dictionary) -> Dictionary:
 	if suite != "":
 		Commandes.executer(suite)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
-	return Commandes.reponse(true, "histoire : quête %d, %s%s" % [numero, fiche["titre"],
-		". Ta partie d'avant est copiée." if _copie != "" else ""])
+	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
 
 
 # La partie telle qu'elle est à cet instant, copiée une seule fois par lancement du jeu : les essais
@@ -181,11 +188,27 @@ func _garder_la_partie() -> bool:
 	return true
 
 
-# Le héros en quelques mots, pour le journal.
-func _en_bref() -> String:
-	var joueur := get_node("/root/Joueur")
-	return "niveau %d, %d objets au sac, quête d'histoire %d, %d souvenirs" % [joueur.personnage.obtenir_niveau(),
-		joueur.inventaire.vers_dictionnaire().size(), int(deroulement.quete_en_cours().get("numero", 0)), joueur.histoire.faits.size()]
+
+
+func _etat_de_la_partie() -> Dictionary:
+	var joueur = get_node("/root/Joueur")
+	return {"niveau": joueur.personnage.obtenir_niveau(), "quetes": joueur.quetes.vers_dictionnaire().duplicate(true),
+		"faits": joueur.histoire.faits.duplicate(true)}
+
+
+# Au journal, une ligne : niveau, quêtes et mémoire du monde avant et après, et la copie.
+func _noter_ce_qui_change(numero: int, avant: Dictionary, apres: Dictionary, copie: String) -> void:
+	var parties: Array[String] = ["niveau %d → %d" % [avant["niveau"], apres["niveau"]]]
+	for quoi: String in ["quetes", "faits"]:
+		var changes: Array[String] = []
+		for cle: Variant in avant[quoi].keys() + apres[quoi].keys():
+			if str(cle) not in changes and (not avant[quoi].has(cle) or not apres[quoi].has(cle) or avant[quoi][cle] != apres[quoi][cle]):
+				changes.append(str(cle))
+		parties.append("%s %d → %d, changés : %s" % ["quêtes" if quoi == "quetes" else "mémoire du monde",
+			avant[quoi].size(), apres[quoi].size(),
+			", ".join(changes.slice(0, 8)) + (" …" if changes.size() > 8 else "") if not changes.is_empty() else "aucun"])
+	get_node("/root/Debug").noter("histoire", "/histoire %d : %s ; copie : %s" % [numero, " ; ".join(parties),
+		copie.get_file() if copie != "" else "aucune"])
 
 
 func _commande_choix(recus: Dictionary) -> Dictionary:
@@ -203,15 +226,47 @@ func _commande_passer(_recus: Dictionary) -> Dictionary:
 	return Commandes.reponse(true, "étape passée : %s" % etape["journal"])
 
 
-func _montrer_phrase(qui: String, texte: String, _voix: String) -> void:
-	var nom := Recit.nom_de(qui) if qui != "" else ""
-	_sous_titre.text = texte if nom == "" else "%s — %s" % [nom, texte]
+# Les phrases dites d'un coup attendent leur tour : une à la fois, un écart entre deux.
+# Chacune est déjà au journal (« dit : »), et l'est encore quand elle s'affiche.
+func _montrer_phrase(qui: String, texte: String, voix: String) -> void:
+	_file_phrases.append([qui, texte, voix])
+	if _reste_phrase <= 0.0 and _ecart <= 0.0:
+		_phrase_suivante()
+
+
+func _avancer_les_phrases(delta: float) -> void:
+	if _reste_phrase > 0.0:
+		_reste_phrase -= delta
+		if _reste_phrase <= 0.0:
+			_sous_titre.visible = false
+			_ecart = ECART_PHRASES_S
+		return
+	if _ecart > 0.0:
+		_ecart -= delta
+		if _ecart <= 0.0:
+			_phrase_suivante()
+
+
+func _phrase_suivante() -> void:
+	if _file_phrases.is_empty():
+		return
+	var phrase: Array = _file_phrases.pop_front()
+	var nom := Recit.nom_de(phrase[0]) if phrase[0] != "" else ""
+	_sous_titre.text = phrase[1] if nom == "" else "%s — %s" % [nom, phrase[1]]
 	_sous_titre.visible = true
-	_reste_phrase = DUREE_PHRASE_S
+	_reste_phrase = clampf(PHRASE_BASE_S + PHRASE_PAR_LETTRE_S * str(phrase[1]).length(), PHRASE_MIN_S, PHRASE_MAX_S)
+	get_node("/root/Debug").noter("histoire", "à l'écran : %s%s (%.1f s, encore %d)" % [
+		"%s : " % nom if nom != "" else "", phrase[1], _reste_phrase, _file_phrases.size()])
+
+
+## Combien de phrases attendent leur tour (tests).
+func phrases_en_attente() -> int:
+	return _file_phrases.size()
 
 
 func _rafraichir() -> void:
 	_lacher_les_scripts_finis()
+	_poser_les_decors()
 	var hud := get_tree().current_scene.get_node_or_null("Hud") if get_tree().current_scene != null else null
 	if hud != null and hud.has_method("rafraichir_journal"):
 		hud.rafraichir_journal()
@@ -254,7 +309,7 @@ func _lancer_script(etape: Dictionary) -> void:
 # a_l_ouverture.json : chaque script dont « si » est vrai est posé sur la carte qui s'ouvre
 # (un nœud) ; ouvrir(deroulement) est appelé. Rien n'est gardé : la carte suivante refait tout.
 func _lancer_l_ouverture() -> void:
-	for entree: Dictionary in Recit.a_l_ouverture():
+	for entree: Dictionary in Recit.a_l_ouverture(deroulement.dossier):
 		if not deroulement.verifie(entree.get("si", {})):
 			continue
 		var modele: Variant = load(str(entree["script"])) if ResourceLoader.exists(str(entree["script"])) else null
@@ -269,6 +324,51 @@ func _lancer_l_ouverture() -> void:
 		get_node("/root/Debug").noter("histoire", "ouverture : %s" % entree["script"])
 
 
+# Les décors qui durent après leur quête (champ « decor » d'une fiche) : posés sur la carte
+# ouverte tant que leur « si » est vrai (par défaut : la quête est finie), retirés sinon.
+# Une carte qui s'ouvre les a perdus : ils sont reposés.
+func _poser_les_decors() -> void:
+	var carte := get_tree().current_scene
+	if carte == null:
+		return
+	for fiche: Dictionary in Recit.quetes(deroulement.dossier):
+		var decors: Array = fiche.get("decor", [])
+		for i in decors.size():
+			var decor: Dictionary = decors[i]
+			var cle := "%s/%d" % [fiche["id"], i]
+			var voulu := deroulement.verifie(decor.get("si", {"fait:" + str(fiche["id"]): true}))
+			var pose: Variant = _decors.get(cle)
+			var la := is_instance_valid(pose) and pose is Node and (pose as Node).is_inside_tree()
+			if voulu and not la:
+				_decors[cle] = _poser(decor, cle, carte)
+			elif not voulu and la:
+				(pose as Node).queue_free()
+				_decors.erase(cle)
+				get_node("/root/Debug").noter("histoire", "décor retiré : %s" % cle)
+
+
+func _poser(decor: Dictionary, cle: String, carte: Node) -> Node:
+	var chemin := str(decor.get("scene", decor.get("script", "")))
+	var modele: Variant = load(chemin) if ResourceLoader.exists(chemin) else null
+	var noeud: Node = null
+	if modele is PackedScene:
+		noeud = (modele as PackedScene).instantiate()
+	elif modele is GDScript:
+		noeud = (modele as GDScript).new() as Node
+	if noeud == null:
+		get_node("/root/Debug").noter("histoire", "décor introuvable : %s (%s)" % [chemin, cle])
+		return null
+	noeud.name = "Decor_" + cle.replace("/", "_")
+	carte.add_child(noeud)
+	var lieu: Variant = decor.get("lieu")
+	if noeud is Node3D and lieu is Array and lieu.size() == 3:
+		(noeud as Node3D).global_position = Vector3(lieu[0], lieu[1], lieu[2])
+	if noeud.has_method("poser"):
+		noeud.poser(deroulement, decor)
+	get_node("/root/Debug").noter("histoire", "décor posé : %s, %s, %s" % [cle, chemin, lieu])
+	return noeud
+
+
 # Les scripts des étapes finies s'en vont.
 func _lacher_les_scripts_finis() -> void:
 	for cle: String in _scripts.keys():
@@ -279,5 +379,5 @@ func _lacher_les_scripts_finis() -> void:
 func _lacher_script(cle: String) -> void:
 	var ancien: Variant = _scripts.get(cle)
 	_scripts.erase(cle)
-	if ancien is Node and is_instance_valid(ancien):
+	if is_instance_valid(ancien) and ancien is Node:
 		(ancien as Node).queue_free()
