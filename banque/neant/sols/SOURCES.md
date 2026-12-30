@@ -11,6 +11,10 @@ Cinq sols de pierre dessinés pour une arène ronde de 52 m et mis de côté. Le
 | le parvis | `dalle_parvis.gdshader`, `parvis*.webp` | de grands pavés gravés en cercles |
 | l'encre | `dalle_encre.gdshader`, `encre.webp` | une surface noire et mouvante |
 
+**Matière à refaire avant usage** : `parvis.webp`, `parvis_relief.webp` et `ages_relief.webp`. Les gravures et le
+cercle du milieu du parvis sont à redessiner dans `generateurs/parvis.py`, avec des motifs choisis à la main, puis les
+trois images à refaire.
+
 Tous partagent `dalle_neant.gdshaderinc` (le bord des trous, le ciel) et `matiere_dalle.gd`, qui les pose
 sur `scripts/gestes/dalle.gd`. « roche » et « relief » : `roche.webp` et `roche_relief.webp` du même dossier
 d'assets. Les images viennent de `generateurs/` : `textures.py` (fissures, encre), `parvis.py`, puis `trois.py`.
