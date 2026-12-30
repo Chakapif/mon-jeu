@@ -103,6 +103,12 @@ func _boite(ou: Vector3, taille: Vector3, calque := 1) -> StaticBody3D:
 
 
 func _vider() -> void:
+	# Mort au duel d'avant : il revient d'abord au départ, ensuite on le replace.
+	var retour: Node = get_first_node_in_group("retour_au_spawn")
+	for i in 60 * 20:
+		if _combat.est_vivant() and (retour == null or not retour.en_cours()):
+			break
+		await physics_frame
 	for e in _poses:
 		if is_instance_valid(e):
 			e.free()
