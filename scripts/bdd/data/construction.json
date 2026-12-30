@@ -34,7 +34,7 @@
 			"se_refait_s": 20.0,
 			"heros_m": 15.0,
 			"part": 0.5,
-			"mission": {"repere_m": 1.5, "lache_m": 2.5, "rancune_s": 4.0}
+			"mission": {"repere_m": 0.0, "lache_m": 0.0, "rancune_s": 4.0}
 		}
 	}
 }

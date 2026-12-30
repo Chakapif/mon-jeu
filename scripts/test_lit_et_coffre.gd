@@ -140,6 +140,9 @@ func _tester_qui_va_au_coffre() -> void:
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("[maison] le coffre est attaqué")), "le journal le dit")
 	_verifier(not _chantier.reprendre(Plan.meuble(_coin)) and _maison.plan.pieces.has(Plan.meuble(_coin)),
 		"attaqué, il ne se reprend pas dans le sac")
+	envoyes[0].subir_degats(1)
+	await _images(5)
+	_verifier(envoyes[0].marche != null and envoyes[0].marche.en_poursuite(), "un coup du héros le détourne du coffre")
 	_joueur.global_position = _au_sol(_centre() + Vector3(30.0, 0.0, 0.0))
 	await _secondes(1.0)
 	_verifier(envoyes[0].marche == null and envoyes[0].distance_abandon == abandon, "le héros parti, il laisse le coffre et redevient un ennemi ordinaire")
