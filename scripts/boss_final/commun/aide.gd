@@ -23,13 +23,24 @@ static func dire(combat: Node, joueur: Node, mecanisme: String, texte: String) -
 		return false
 	dites[mecanisme] = texte
 	combat.set_meta(CLE, dites)
-	var ecran: Node = joueur.get_node_or_null("ButinJoueur") if is_instance_valid(joueur) else null
-	if ecran != null:
-		ecran.message(texte, COULEUR)
+	var ecran := montrer(joueur, texte)
 	if debug != null:
 		debug.noter("aide", "montrée (%s) : « %s », à %s%s" % [mecanisme, texte,
 			joueur.global_position.snappedf(0.1) if joueur is Node3D else "?", "" if ecran != null else ", sans écran"])
 	return true
+
+
+## Écrit [param texte] au milieu de l'écran de ce joueur (messages de butin_joueur.gd, à
+## côté du héros dans la scène). Rend l'écran, ou null s'il n'y en a pas.
+static func montrer(joueur: Node, texte: String, couleur := COULEUR) -> Node:
+	if not is_instance_valid(joueur) or not joueur.is_inside_tree():
+		return null
+	var ecran: Node = joueur.get_parent().get_node_or_null("ButinJoueur") if joueur.get_parent() != null else null
+	if ecran == null:
+		ecran = joueur.get_tree().root.find_child("ButinJoueur", true, false)
+	if ecran != null:
+		ecran.message(texte, couleur)
+	return ecran
 
 
 ## Ce qui a déjà été dit dans ce combat : mécanisme -> phrase.
