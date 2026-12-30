@@ -48,6 +48,8 @@
 		"_places": "x, z, cap : ceux qui se lèvent, assis sur les bancs.",
 		"places": [[-2.4, -4.5, 0], [1.8, 4.6, 180]],
 		"premier_apres_s": [1.5, 5.0],
+		"_lueur": "Choix provisoire : une lueur froide derrière chaque Veillé levé, pour le voir dans la pénombre du fond. Éteinte quand la lampe baisse. « place_m » : dans le repère du Veillé, derrière lui (-z) et au-dessus.",
+		"lueur": {"couleur": "8fb4ff", "energie": 0.7, "portee_m": 3.2, "place_m": [0.0, 1.8, -0.7]},
 		"_figes": "Ceux qui ne se lèvent pas encore : du décor.",
 		"figes": [[-5.6, -4.5, 0], [0.6, -4.5, 0], [3.3, -4.5, 0], [4.9, 4.6, 180]]
 	},

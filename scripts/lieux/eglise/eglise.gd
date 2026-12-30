@@ -284,6 +284,19 @@ func _rasseoir() -> void:
 		cerveau.temps_change.connect(_sur_temps)
 		corps.mort.connect(_sur_mort.bind(corps))
 		veilles.append(cerveau)
+		corps.modele_racine.add_child(_lueur_froide())  # tourne avec lui : derrière, c'est dans son dos
+
+
+func _lueur_froide() -> OmniLight3D:
+	var f: Dictionary = fiche["veilles"]["lueur"]
+	var lueur := OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.light_color = Color(str(f["couleur"]))
+	lueur.light_energy = f["energie"]
+	lueur.omni_range = f["portee_m"]
+	lueur.position = _vecteur(f["place_m"])
+	lueur.visible = false
+	return lueur
 
 
 func _retirer_les_veilles() -> void:
@@ -301,6 +314,10 @@ func _vivre(delta: float) -> void:
 	for cerveau in veilles:
 		if is_instance_valid(cerveau) and cerveau._corps.est_vivant():
 			cerveau._corps.set_physics_process(_dedans.visible)
+		if is_instance_valid(cerveau):
+			# Levé, une lueur froide le détache de la pénombre ; dans le noir, on ne voit personne.
+			cerveau._corps.modele_racine.get_node("Lueur").visible = cerveau._corps.est_vivant() and not dans_le_noir \
+				and cerveau.temps != Veille.Temps.ASSIS
 	match etape:
 		"veille":
 			if heros != null and calme() and _loin_de_la_porte() >= float(fiche["reveil_m"]):

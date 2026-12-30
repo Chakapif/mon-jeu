@@ -337,7 +337,10 @@ func _tester_noir() -> void:
 	_regarder(-6.0, 0.0)
 	await _images(10)  # que la vue ait tourné : avant, il n'est pas vu et il bouge
 	_lieu._immobiles = float(_lieu.fiche["vacille"]["apres_s"])
+	_verifier(v._corps.modele_racine.get_node("Lueur").visible, "levé, une lueur froide le montre")
 	_verifier(await _attendre(func() -> bool: return _lieu.dans_le_noir, 1.0), "personne ne bouge : la lampe baisse")
+	await _images(2)
+	_verifier(not v._corps.modele_racine.get_node("Lueur").visible, "dans le noir, sa lueur s'éteint aussi")
 	var depart: Vector3 = v._corps.global_position
 	_verifier(await _attendre(func() -> bool: return not _lieu.dans_le_noir, 3.0), "et remonte")
 	_verifier(v._corps.global_position.distance_to(depart) > 0.5, "dans le noir, il a avancé")
