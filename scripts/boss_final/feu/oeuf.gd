@@ -14,6 +14,7 @@ signal faux_frappe
 
 const Cible := preload("res://scripts/boss_final/feu/cible_feu.gd")
 const Flammes := preload("res://scripts/boss_final/feu/flammes.gd")
+const REFLET := preload("res://scripts/boss_final/feu/reflet_de_braise.gdshader")
 
 var vrai := true
 var derive := 0.0
@@ -49,15 +50,11 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 	visuel.position.y = rayon * 1.2
 	add_child(visuel)
 	if vrai:
-		var tache := CylinderMesh.new()
-		tache.top_radius = rayon * 1.5
-		tache.bottom_radius = rayon * 1.5
-		tache.height = 0.02
-		var clair := StandardMaterial3D.new()
-		clair.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		clair.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		clair.albedo_color = Color(1.0, 0.95, 0.75, 0.6)
-		tache.material = clair
+		var tache := PlaneMesh.new()  # la même lueur qui bat que sous le vrai Phénix
+		tache.size = Vector2.ONE * rayon * 3.8
+		var lueur := ShaderMaterial.new()
+		lueur.shader = REFLET
+		tache.material = lueur
 		var reflet := MeshInstance3D.new()
 		reflet.mesh = tache
 		reflet.position = Vector3(0.0, 0.05, rayon * 1.6)
