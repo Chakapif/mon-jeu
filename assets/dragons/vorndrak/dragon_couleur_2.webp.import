@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ctdrge50g8gab"
+path.s3tc="res://.godot/imported/dragon_couleur_2.webp-0a55f56d73b236e1983c1f2c67471a8d.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://assets/dragons/vorndrak/dragon_couleur_2.webp"
+dest_files=["res://.godot/imported/dragon_couleur_2.webp-0a55f56d73b236e1983c1f2c67471a8d.s3tc.ctex"]
 
 [params]
 
