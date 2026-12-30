@@ -47,8 +47,8 @@ extends Node
 ##   traverse       (projectile) blesse tous ceux à tant de mètres de sa ligne, un
 ##                  mur l'arrête
 ##   rapproche, rapproche_s
-##                  (projectile) chaque ennemi touché enlève ces secondes d'attente
-##                  à ce sort
+##                  (projectile) un tir qui touche enlève ces secondes d'attente à ce
+##                  sort, une seule fois même s'il traverse dix ennemis
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
@@ -1131,7 +1131,7 @@ func _tirer(ecart := 0.0) -> void:
 	if _en_cours.get("charge", false):
 		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
 	if _en_cours.has("rapproche"):
-		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]))
+		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]), CONNECT_ONE_SHOT)
 	if pouvoirs != null:
 		projectile.traverse = _en_cours.get("traverse", 0.0)
 		projectile.atteignables = pouvoirs.ennemis_atteignables

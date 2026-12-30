@@ -38,7 +38,7 @@
 		"_arbalete": "lente et lourde : autant de dégâts par seconde qu'avec 90 toutes les 1,2 s. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
 		"nom": "Tir lourd",
-		"explication": "Un carreau énorme qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente à la flèche explosive.",
+		"explication": "Un carreau énorme qui traverse toute la file. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,
 		"rapproche": "fleche_explosive",
 		"rapproche_s": 1.0,
@@ -49,7 +49,7 @@
 	},
 	{
 		"id": "tir_puissant",
-		"explication": "Une flèche qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente à la flèche explosive.",
+		"explication": "Une flèche qui traverse toute la file. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,
 		"rapproche": "fleche_explosive",
 		"rapproche_s": 1.0,

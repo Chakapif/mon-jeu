@@ -111,7 +111,7 @@ func _elle_compte_un_seul_tir() -> void:
 
 
 func _elle_fait_revenir_la_fleche_explosive() -> void:
-	print("\n-- Chaque ennemi touché rapproche la flèche explosive --")
+	print("\n-- Chaque tir qui touche rapproche la flèche explosive d'une seconde --")
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
@@ -127,16 +127,21 @@ func _elle_fait_revenir_la_fleche_explosive() -> void:
 			await physics_frame
 			a_brille = a_brille or case._motifs.has("avance") and case.get_node("Lisere").visible
 		var gagne: float = _combat.recharge_restante("bond") - _combat.recharge_restante(EXPLOSIVE)
-		_verifier(is_equal_approx(gagne, 3.0), "%s : trois touchés, %.2f s de moins pour la flèche explosive" % [arme, gagne])
+		_verifier(_ennemis.map(_perdu).min() > 0 and is_equal_approx(gagne, 1.0), "%s : trois traversés d'un tir, %.2f s de moins pour la flèche explosive" % [arme, gagne])
 		_verifier(is_equal_approx(case.sort_actuel["temps_recharge_restant"], _combat.recharge_restante(EXPLOSIVE))
 			and case.etiquette_recharge.text == "%ds" % ceili(_combat.recharge_restante(EXPLOSIVE)), "%s : sa case affiche %s" % [arme, case.etiquette_recharge.text])
 		_verifier(a_brille and not case._motifs.has("avance"), "%s : la case brille un instant (reste %s)" % [arme, case._motifs.keys()])
+		await _preparer()
+		_combat._recharges[EXPLOSIVE] = 8.0
+		_combat._recharges["bond"] = 8.0
+		await _tirer_le_premier_sort()
+		_verifier(is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante(EXPLOSIVE)), "%s : un tir dans le vide ne rapproche rien" % arme)
 	# Jamais en dessous de zéro, et la flèche explosive ne se rapproche pas elle-même.
 	await _preparer()
 	for ecart: float in [5.0, 7.0, 9.0]:
 		await _poser(Vector3(0.0, 0.0, ecart))
 	await _temps(0.1)
-	_combat._recharges[EXPLOSIVE] = 2.5
+	_combat._recharges[EXPLOSIVE] = 0.6
 	_combat.lancer_case(0)
 	await _temps(1.0)
 	_verifier(_combat.recharge_restante(EXPLOSIVE) == 0.0, "la flèche explosive est prête, sans dette")
