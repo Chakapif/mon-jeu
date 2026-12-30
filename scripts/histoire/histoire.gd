@@ -133,6 +133,8 @@ func replique(id_pnj: String, libre := true) -> String:
 
 func _commande(recus: Dictionary) -> Dictionary:
 	var numero := int(recus["numero"])
+	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
+	get_node("/root/Sauvegarde").garder_une_copie("histoire")
 	var fiche := deroulement.preparer(numero)
 	if fiche.is_empty():
 		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
