@@ -13,6 +13,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/epee.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/epee.glb",
   "rotation_degres": [0, 180, 0]
  },
  {
@@ -29,6 +30,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/hache.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/hache.glb",
   "rotation_degres": [0, 150, 0]
  },
  {
@@ -44,7 +46,8 @@
   "description": "Courte et vive.",
   "tags": [],
   "icone": "res://assets/icones/objets/dague.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+  "modele_realiste": "res://assets/armes_heros/dague.glb"
  },
  {
   "id": "arbalete",
@@ -60,6 +63,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/arbalete.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/arbalete.glb",
   "combat": "distance",
   "tenue": {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true}
  },
@@ -77,6 +81,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/arc.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
+  "modele_realiste": "res://assets/armes_heros/arc.glb",
   "combat": "distance",
   "main": "handslot.l",
   "tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true},
@@ -625,6 +630,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/dague.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+  "modele_realiste": "res://assets/armes_heros/dague.glb",
   "systeme": "styles"
  },
  {
@@ -844,6 +850,7 @@
   ],
   "icone": "res://assets/icones/objets/epee.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/epee_neant.glb",
   "systeme": "boss_final",
   "rotation_degres": [
    0,
@@ -867,6 +874,7 @@
   ],
   "icone": "res://assets/icones/objets/hache.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/hache_neant.glb",
   "systeme": "boss_final",
   "rotation_degres": [
    0,
@@ -890,6 +898,7 @@
   ],
   "icone": "res://assets/icones/objets/dague.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+  "modele_realiste": "res://assets/armes_heros/dague_neant.glb",
   "systeme": "boss_final"
  },
  {
@@ -926,6 +935,7 @@
   ],
   "icone": "res://assets/icones/objets/arc.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
+  "modele_realiste": "res://assets/armes_heros/arc_neant.glb",
   "combat": "distance",
   "main": "handslot.l",
   "tenue": {
@@ -958,6 +968,7 @@
   ],
   "icone": "res://assets/icones/objets/arbalete.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/arbalete_neant.glb",
   "combat": "distance",
   "tenue": {
    "repos": "2H_Melee_Idle",
