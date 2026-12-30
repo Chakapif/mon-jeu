@@ -457,17 +457,22 @@ func _prevoir_la_suite() -> void:
 			return duree_de(nom) <= reste
 		return sienne.call(nom) >= maxf(float(_temps_de(nom)[0]), _reste + float(fiche["ecart_s"]))
 	var choisie := ""
-	for nom: String in sac:
-		if _magie_de[nom] != _magie_de[_attaque] and loge.call(nom) \
-				and (choisie == "" or place.call(nom) < place.call(choisie)):
-			choisie = nom
+	# La dorée a sa place réservée : si le sac n'en a plus d'une autre magie que la zone, elle
+	# prend une des autres du duel.
+	for parmi: Array in [sac, _hors_du_sac(sac) if doree else []]:
+		for nom: String in parmi:
+			if _magie_de[nom] != _magie_de[_attaque] and loge.call(nom) \
+					and (choisie == "" or place.call(nom) < place.call(choisie)):
+				choisie = nom
+		if choisie != "":
+			break
 	if choisie != "":
 		sac.erase(choisie)
 		if doree:
 			_lente = {choisie: sienne.call(choisie)}
 		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false, "doree": doree}
 	elif doree:
-		noter("rien à parer après la bascule : aucune n'a le temps")
+		noter("rien à parer après la bascule : aucune n'a le temps (avec %s, %.1f s avant la lueur, sac %s)" % [_attaque, reste, sac])
 
 
 # Elle s'annonce le plus tard possible, pour finir juste avant la lueur de la bascule.
@@ -633,7 +638,7 @@ func _lancer_la_doree() -> bool:
 		sac.append_array(_attaques("jaune"))
 		_melanger(sac)
 	if _jaune_permise(float(fiche["annonce_s"])):
-		for nom: String in sac:
+		for nom: String in sac + _hors_du_sac(sac):
 			_lente = {nom: float(fiche["annonce_s"])}
 			if _possible(nom):
 				sac.erase(nom)
@@ -644,8 +649,15 @@ func _lancer_la_doree() -> bool:
 				noter("à parer après la bascule : %s, annoncée %.1f s" % [nom, _temps_de(nom)[0]])
 				return true
 	_lente = {}
-	noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise(float(fiche["annonce_s"])) else "aucune n'a le temps"))
+	noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise(float(fiche["annonce_s"]))
+		else "aucune n'a le temps (%.1f s avant la lueur)" % temps_libre()))
 	return false
+
+
+# Les jaunes du duel qui ne sont plus dans le sac, sauf la dernière parue : celle d'après la
+# bascule passe avant le sac.
+func _hors_du_sac(sac: Array) -> Array:
+	return _attaques("jaune").filter(func(nom: String) -> bool: return nom not in sac and nom != _lancee.get("jaune", ""))
 
 
 # Une à esquiver et une à parer, qui ne cassent rien. Celles qui cassent le sol viennent en
