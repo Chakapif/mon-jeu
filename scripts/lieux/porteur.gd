@@ -18,6 +18,10 @@ extends Node
 ##
 ## Un support (l'endroit où un lieu attend l'objet) est un nœud du groupe SUPPORTS avec
 ## accepte(objet) -> bool, place() -> Vector3 et recevoir(objet).
+##
+## Il propose aussi ses gestes au bouton de l'action du moment (bouton_special.gd) :
+## prendre_<sorte>, poser_<sorte>, lancer_<sorte>. Ceux qui sont dans ses données s'allument ;
+## tant que le bouton est allumé, F est à lui.
 
 signal pris(objet: Node3D)
 signal pose(objet: Node3D, point: Vector3)
@@ -31,6 +35,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const NOM := "Porteur"
 const SUPPORTS := &"supports_a_porter"
 const SOURCES := &"sources_a_porter"
@@ -64,6 +69,8 @@ func _ready() -> void:
 	_combat = _heros.get_node("CombatJoueur")
 	_apercu = ApercuLancer.new()
 	add_child(_apercu)
+	add_to_group(BoutonSpecial.FOURNISSEURS)
+	BoutonSpecial.de(_heros)
 	# La mort peut le ramener au départ dans la même image : le signal, pas son état.
 	_heros.get_node("StatsVitales").pv_change.connect(func(pv: int, _pv_max: int) -> void:
 		if pv <= 0:
@@ -179,13 +186,11 @@ func _shortcut_input(evenement: InputEvent) -> void:
 	_f_a_servi = false
 	if evenement.is_echo() or not evenement.is_action_pressed("fouiller"):
 		return
+	if BoutonSpecial.prend_f(_heros):
+		return  # il fait la même chose, sans viser
 	if _objet != null:
-		var support := support_a_portee()
 		_f_a_servi = true
-		if support != null:
-			support.recevoir(_objet)
-		else:
-			poser()
+		_poser_ou_rendre()
 		return
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
 		if objet.zone.a_portee() and prendre(objet):
@@ -201,6 +206,80 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 	if _f_a_servi and evenement.is_action_pressed("fouiller"):
 		_f_a_servi = false
 		ToucheFouiller.absorber(self)
+
+
+func _poser_ou_rendre() -> void:
+	var support := support_a_portee()
+	if support != null:
+		support.recevoir(_objet)
+	else:
+		poser()
+
+
+## Ses gestes pour le bouton de l'action du moment (bouton_special.gd).
+func actions_speciales() -> Array:
+	var gestes := []
+	if _objet == null:
+		for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
+			if objet.is_inside_tree() and objet.libre() and objet.prenable:
+				gestes.append({"id": "prendre_" + objet.sorte, "point": objet.global_position, "objet": objet,
+					"faire": func() -> String: return "" if prendre(objet) else _pourquoi_pas(objet)})
+		return gestes
+	var tenu := _objet
+	var planter := func() -> String:
+		if _objet != tenu:
+			return "plus en main"
+		_poser_ou_rendre()
+		return ""
+	gestes.append({"id": "poser_" + tenu.sorte, "objet": tenu, "faire": planter})
+	if _but_du_bouton() != null:
+		var jeter := func() -> String:
+			var but: Variant = _but_du_bouton() if _objet == tenu else null
+			if but == null:
+				return "plus rien à viser"
+			return "" if lancer(but) else _pourquoi_pas(tenu)
+		gestes.append({"id": "lancer_" + tenu.sorte, "objet": tenu, "faire": jeter})
+	return gestes
+
+
+# Pour le bouton : l'ennemi désigné, sinon le plus proche qui se bat, s'il est à portée du
+# lancer. Un gardien encore de pierre ne se bat pas : à côté de lui, on plante.
+func _but_du_bouton() -> Variant:
+	if not _objet.fiche.get("vers_la_cible", false):
+		return null
+	var cible: Node3D = _heros.get_node("Ciblage").cible_actuelle()
+	if cible == null:
+		var pres := INF
+		for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
+			var loin := _a_plat(ennemi.global_position)
+			if loin < pres and _se_bat(ennemi):
+				cible = ennemi
+				pres = loin
+	if cible == null or _a_plat(cible.global_position) > _commun("portee_du_lancer_m"):
+		return null
+	return cible.global_position
+
+
+func _se_bat(ennemi: Node3D) -> bool:
+	if not ennemi.has_method("est_vivant") or not ennemi.est_vivant() or (ennemi.has_method("est_neutre") and ennemi.est_neutre()):
+		return false
+	if ennemi.has_method("en_combat"):
+		return ennemi.en_combat()
+	return "etat" in ennemi and ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]
+
+
+func _a_plat(point: Vector3) -> float:
+	return Vector2(point.x - _heros.global_position.x, point.z - _heros.global_position.z).length()
+
+
+func _pourquoi_pas(objet: Node3D) -> String:
+	if not objet.libre() or not objet.prenable:
+		return "%s ne se prend pas" % objet.fiche["nom"]
+	if _objet != null and _objet != objet:
+		return "la main est déjà prise"
+	if _combat.bouclier_leve():
+		return "bouclier levé"
+	return "les mains ne sont pas libres"
 
 
 ## Le support à portée de main qui attend ce qu'il porte, ou null.
