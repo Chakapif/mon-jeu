@@ -640,6 +640,26 @@ func _fouiller_le_village(der, cle: String) -> String:
 	return dit
 
 
+## Ce qui arrête le héros sur la ligne droite vers « point » : le premier objet touché, à hauteur
+## de genou et de poitrine, son nom, son chemin et la place du choc.
+func _obstacle_vers(point: Vector3) -> String:
+	var espace := _joueur.get_world_3d().direct_space_state
+	var dits: PackedStringArray = []
+	for haut in [0.4, 1.2]:
+		var de := _joueur.global_position + Vector3.UP * haut
+		var a := Vector3(point.x, de.y, point.z)
+		var requete := PhysicsRayQueryParameters3D.create(de, a)
+		requete.exclude = [_joueur.get_rid()]
+		var choc := espace.intersect_ray(requete)
+		if choc.is_empty():
+			dits.append("rien à %.1f m de haut" % haut)
+		else:
+			var qui: Object = choc["collider"]
+			var nom := str((qui as Node).get_path()) if qui is Node else str(qui)
+			dits.append("à %.1f m de haut, %s en %s, à %.1f m" % [haut, nom, _arrondi(choc["position"]), de.distance_to(choc["position"])])
+	return " ; ".join(dits)
+
+
 ## Le prochain point du chemin à pied vers « vers », d'après la carte des chemins des ennemis
 ## (navigation_ennemis.gd) ; tout droit si elle n'est pas prête.
 func _prochain_pas(vers: Vector3) -> Vector3:
@@ -687,7 +707,8 @@ func _ramener_l_enfant(village: Node3D) -> String:
 			coince += 1
 		var facon: String = ["chemin", "droit", "gauche", "droite"][(coince / 4) % 4]
 		if coince > 0 and coince % 4 == 0:
-			_noter("coincé en %s, Isaure à %.0f m : il essaie « %s »" % [_arrondi(_joueur.global_position), d, facon])
+			_noter("coincé en %s, Isaure à %.0f m, devant lui : %s ; il essaie « %s »" % [_arrondi(_joueur.global_position), d,
+				_obstacle_vers(isaure.global_position), facon])
 		var pas := Marker3D.new()
 		_scene.add_child(pas)
 		match facon:
