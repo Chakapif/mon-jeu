@@ -239,7 +239,7 @@
 		"thibault": [
 			{
 				"qui": "thibault",
-				"texte": "Ils ont pris l'or. Ils ont tenu. C'est tout ce qu'on leur demandait.",
+				"texte": "Ils ont l'or. Ils tiendront jusqu'à la gorge. Pas plus loin.",
 				"voix": "",
 				"si": {
 					"paye:mercenaires": true
