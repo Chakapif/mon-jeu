@@ -250,7 +250,7 @@
 				"texte": "Ils sont partis. On tiendra sans eux.",
 				"voix": "",
 				"si": {
-					"paye:mercenaires": false
+					"choix:mercenaires": "sans"
 				}
 			},
 			{
