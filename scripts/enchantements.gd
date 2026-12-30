@@ -82,11 +82,10 @@ static func prix(cle: String) -> int:
 
 
 ## Ce que [param joueur] (l'autoload) peut sacrifier : les équipements de son sac, sauf
-## les objets protégés et l'arme qu'il reprendra (il tient un outil).
+## les objets protégés.
 static func a_sacrifier(joueur: Node) -> Array:
-	var gardee: String = joueur.arme_en_attente()
 	return joueur.inventaire.vers_dictionnaire().keys().filter(func(cle: String) -> bool:
-		return Butin.a_un_niveau(cle) and cle != gardee and not joueur.inventaire.est_protege(cle))
+		return Butin.a_un_niveau(cle) and not joueur.inventaire.est_protege(cle))
 
 
 ## Pourquoi ce n'est pas possible ; "" : tout est prêt.

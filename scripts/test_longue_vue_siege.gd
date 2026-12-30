@@ -62,9 +62,10 @@ func _lancer() -> void:
 		_verifier(false, "la longue-vue est posée sur la carte")
 		quit(1)
 		return
-	donnees.equiper("arme", "longue_vue")
+	donnees.equiper("longue_vue", "longue_vue")
+	donnees.tenir_la_longue_vue(true)
 	await _images(3)
-	_verifier(vol.tenue, "prise en main, à la place de l'arme")
+	_verifier(vol.tenue, "à sa place, puis prise en main")
 
 	print("-- Viser arrête la nuit --")
 	nuit._passer(nuit.Acte.BELIER)

@@ -112,6 +112,7 @@
 	"gardiens_realistes": false,
 	"longue_vue": false,
 	"a_d_tournent": false,
+	"longue_vue_commune": false,
 	"nage": false,
 	"etourdi_sans_etoiles": false,
 	"vraie_poussiere": false,

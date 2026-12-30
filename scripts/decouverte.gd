@@ -237,8 +237,7 @@ func _preparer() -> void:
 		p.perdre_les_niveaux()
 		joueur.talents.perdre_les_points()
 		p.gagner_niveaux(niveau - 1)
-	if Catalogue.obtenir_objet(p.equipement.obtenir("arme")).get("type", "") == "outil":
-		joueur.reprendre_l_arme()  # il tenait la longue-vue ou la pioche
+	joueur.tenir_la_longue_vue(false)
 	for id: String in _c().get("equipement", []):
 		_equiper(joueur, id, _c().get("rarete", Butin.RARETE_COMMUNE), int(_c().get("niveau_objets", niveau)))
 	_donner(reglages["toujours"])

@@ -275,19 +275,21 @@ func _tester_avec_la_longue_vue() -> void:
 	if not _sac.possede("longue_vue"):
 		_sac.ajouter("longue_vue")
 	joueur.equiper("arme", "longue_vue")
+	joueur.tenir_la_longue_vue(true)
 	await _images(5)
 	_verifier(_joueur.get_node("VolMJ").tenue, "la longue-vue est en main")
 	await _touche(KEY_H)
 	_verifier(not _chantier.actif(), "longue-vue en main : pas de construction")
 	_chantier.fermer()
-	joueur.reprendre_l_arme()
+	joueur.tenir_la_longue_vue(false)
 	await _images(5)
 	await _touche(KEY_H)
 	joueur.equiper("arme", "longue_vue")
+	joueur.tenir_la_longue_vue(true)
 	await _images(5)
 	_verifier(not _chantier.actif(), "la prendre en main ferme le mode")
 	_chantier.fermer()
-	joueur.reprendre_l_arme()
+	joueur.tenir_la_longue_vue(false)
 	await _images(5)
 
 

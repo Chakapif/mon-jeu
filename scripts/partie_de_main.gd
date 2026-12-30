@@ -67,6 +67,28 @@ static func sans_tendance(valeur):
 	return copie
 
 
+## Depuis que la longue-vue a sa place, une partie où elle tenait celle de l'arme se relit
+## l'arme en main, sortie du sac où elle attendait. Fait ce déplacement, et lui seul, dans ce
+## qu'on attend. Rend la longue-vue à poser ; "" : il n'y avait rien à déplacer.
+static func reprendre_l_arme(perso: Dictionary, quantites: Dictionary, cases: Array) -> String:
+	var tenue := str(perso["equipement"].get("arme", ""))
+	if Catalogue.obtenir_objet(tenue).get("type", "") != "outil":
+		return ""
+	var arme: String = perso["arme_rangee"]
+	perso["equipement"]["arme"] = arme
+	perso["arme_rangee"] = ""
+	quantites[arme] -= 1.0
+	if quantites[arme] == 0.0:
+		quantites.erase(arme)
+	for i in cases.size():
+		if cases[i].get("cle", "") == arme:
+			cases[i]["quantite"] -= 1.0
+			if cases[i]["quantite"] == 0.0:
+				cases[i] = {}
+			break
+	return tenue
+
+
 ## Ce qui diffère entre deux valeurs, une ligne chacun.
 static func ecarts(avant, apres, ou := "") -> Array:
 	if avant is Dictionary and apres is Dictionary:

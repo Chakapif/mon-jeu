@@ -421,13 +421,14 @@ func _tester_eteindre_et_rallumer() -> void:
 		"%d pierres et %d bûches de plus" % [_sac.compter("pierre") - pierres, _sac.compter("buche") - buches])
 
 	await _ouvrir_une_partie({"epee": places}, [], [])
-	_verifier(_sac.vers_dictionnaire() == {"epee": places} and _sac.places_prises() == places and root.get_node("Joueur").cadeaux.is_empty(),
-		"sac plein (%d cases) : rien d'écrasé, et les outils sont encore dus" % places)
+	_verifier(_sac.vers_dictionnaire() == {"epee": places} and _sac.places_prises() == places and root.get_node("Joueur").cadeaux == ["longue_vue"],
+		"sac plein (%d cases) : rien d'écrasé, les outils sont encore dus ; la longue-vue, elle, est à sa place" % places)
 	await _regler_les_metiers(false)
 	_sac.retirer("epee", 10)
 	await _regler_les_metiers(true)
-	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1 and _sac.compter("longue_vue") == 1
-		and _sac.compter("epee") == places - 10, "de la place : les outils de départ arrivent, la longue-vue aussi")
+	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1 and _sac.compter("longue_vue") == 0
+		and root.get_node("Joueur").longue_vue_portee() == "longue_vue" and _sac.compter("epee") == places - 10,
+		"de la place : les outils de départ arrivent, la longue-vue n'a pas bougé")
 	await _regler_les_metiers(false)
 	await _regler_les_metiers(true)
 	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1, "une seule fois")

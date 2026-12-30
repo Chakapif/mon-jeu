@@ -14,5 +14,6 @@
 	{ "id": "bijou_1", "nom": "Bijou", "accepte": "bijou", "colonne": "droite", "systeme": "equipement_16" },
 	{ "id": "bijou_2", "nom": "Bijou", "accepte": "bijou", "colonne": "droite", "systeme": "equipement_16" },
 	{ "id": "arme", "nom": "Arme", "accepte": "arme", "colonne": "bas" },
-	{ "id": "bouclier", "nom": "Bouclier", "accepte": "bouclier", "colonne": "bas" }
+	{ "id": "bouclier", "nom": "Bouclier", "accepte": "bouclier", "colonne": "bas" },
+	{ "id": "longue_vue", "nom": "Longue-vue", "accepte": "longue_vue", "colonne": "bas", "systeme": "longue_vue", "a_part": true }
 ]

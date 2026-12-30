@@ -292,10 +292,10 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var objet := Catalogue.obtenir_objet(recus["objet"])
 	if objet.is_empty() or ":" in recus["objet"]:
 		return _inconnu("Objet", recus["objet"], Catalogue.lister_objets().map(func(o): return o["id"]))
-	if Catalogue.obtenir_rarete(recus["rarete"]).is_empty():
+	if not _se_donne(recus["rarete"]):
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
 	var cle: String = recus["objet"]
-	if str(objet.get("emplacement", "")) != "":
+	if Butin.a_un_niveau(cle):
 		cle = Butin.cle(cle, recus["rarete"], recus["niveau"], Butin.tendance_utile(joueur, cle)) if recus["niveau"] > 0 \
 			else Butin.au_niveau(joueur, cle, recus["rarete"])
 	elif recus["niveau"] > 0 or recus["rarete"] != Butin.RARETE_COMMUNE:
@@ -304,6 +304,11 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("Le sac n'a pas la place")
 	_noter(arbre, "reçu", cle, recus["quantite"])
 	return _oui("%s ×%d dans le sac" % [Butin.nom(cle), recus["quantite"]], {"cle": cle})
+
+
+# « Divin » ne se donne pas : aucun équipement ne l'a.
+static func _se_donne(rarete: String) -> bool:
+	return Catalogue.lister_raretes().any(func(r: Dictionary) -> bool: return r["id"] == rarete)
 
 
 static func _objet_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
@@ -316,9 +321,9 @@ static func _objet_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 
 static func _objet_changer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var avant := Catalogue.obtenir_objet(recus["cle"])
-	if str(avant.get("emplacement", "")) == "":
+	if not Butin.a_un_niveau(recus["cle"]):
 		return _non("Seul un équipement a un niveau et une rareté : %s" % recus["cle"])
-	if recus["rarete"] != "" and Catalogue.obtenir_rarete(recus["rarete"]).is_empty():
+	if recus["rarete"] != "" and not _se_donne(recus["rarete"]):
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
 	var apres := Butin.cle(recus["cle"].get_slice(":", 0), recus["rarete"] if recus["rarete"] != "" else avant["rarete"],
 		recus["niveau"] if recus["niveau"] > 0 else int(avant.get("niveau", 1)), avant.get("tendance", ""))

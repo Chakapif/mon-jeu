@@ -83,21 +83,19 @@ func _tester_tri() -> void:
 	joueur.free()
 
 
-# La longue-vue en main, l'arme d'avant attend dans le sac.
+# La longue-vue à sa place, l'arme reste équipée : ni l'une ni l'autre ne se vend.
 func _tester_arme_rangee() -> void:
 	print("-- La longue-vue en main --")
 	var joueur := Joueur.new()
 	var sac: Inventaire = joueur.inventaire
 	sac.charger_dictionnaire({"epee:rare:20": 2, "dague": 1, "longue_vue": 1})
 	joueur.equiper("arme", "epee:rare:20")
-	_verifier(joueur.arme_en_attente() == "", "l'épée en main : aucune arme en attente")
 	joueur.equiper("arme", "longue_vue")
-	joueur.marchand.vendre_tout(sac, joueur.arme_en_attente())
-	_verifier(sac.vers_dictionnaire() == {"epee:rare:20": 1}, "deux épées : celle d'avant reste, l'autre part : %s" % sac.vers_dictionnaire())
-	joueur.reprendre_l_arme()
-	_verifier(joueur.personnage.equipement.obtenir("arme") == "epee:rare:20" and sac.vers_dictionnaire() == {"longue_vue": 1},
-		"l'épée revient en main")
-	_verifier(joueur.marchand.vendre_tout(sac, joueur.arme_en_attente()).is_empty(), "la longue-vue ne part pas")
+	joueur.marchand.vendre_tout(sac)
+	_verifier(sac.vers_dictionnaire() == {}, "l'épée portée reste, celle du sac part : %s" % sac.vers_dictionnaire())
+	_verifier(joueur.personnage.equipement.obtenir("arme") == "epee:rare:20" and joueur.personnage.equipement.obtenir("longue_vue") == "longue_vue",
+		"l'épée et la longue-vue sont à leur place")
+	_verifier(joueur.marchand.vendre_tout(sac).is_empty(), "la longue-vue ne part pas")
 	joueur.free()
 
 
