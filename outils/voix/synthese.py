@@ -8,7 +8,7 @@ Il faut onnxruntime et numpy (environnement à part, hors du dépôt) et ffmpeg.
 
 Le calcul suit l'exemple officiel de Supertonic (py/helper.py, licence MIT, © Supertone Inc.),
 réduit à ce qui sert ici : une phrase à la fois, sur le processeur."""
-import json, os, re, subprocess, sys, unicodedata, wave
+import builtins, datetime, json, os, re, subprocess, sys, unicodedata, wave
 import numpy as np
 import onnxruntime as ort
 
@@ -45,6 +45,14 @@ def phrases():
 
 
 ETOILES = set()   # les erreurs marquées ★ : à faire d'abord
+
+
+JOURNAL = []   # le dossier de sortie : chaque ligne y est aussi écrite, avec l'heure, jamais effacée
+def print(*a, **k):
+    builtins.print(*a, **k)
+    if JOURNAL:
+        with open(os.path.join(JOURNAL[0], "journal.txt"), "a", encoding="utf8") as f:
+            f.write(datetime.datetime.now().strftime("%d/%m %H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
 
 
 class Synthese:
@@ -117,6 +125,8 @@ def mesurer(f):
 
 if __name__ == "__main__":
     modele, dossier, demandes = sys.argv[1], sys.argv[2], sys.argv[3:]
+    os.makedirs(dossier, exist_ok=True); JOURNAL.append(dossier)
+    print("départ :", " ".join(sys.argv[1:]))
     tout, s = phrases(), Synthese(modele)
     paires = list(zip(demandes[::2], demandes[1::2]))
     if demandes == ["etoiles"]:   # toutes les ★, dans l'ordre du document

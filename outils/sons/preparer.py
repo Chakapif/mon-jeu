@@ -7,7 +7,7 @@ Chaque clip de FSD50K devient <évènement>_<n>.ogg : mono, silences coupés, ni
 saturation ; une boucle se raccorde sur elle-même. Puis il est remesuré, et une ligne « À VOIR »
 dit ce qui sort des bornes. Écrit aussi credits.tsv (fichier, titre, auteur, licence, page) et sons_provisoires.json, la
 table du jeu (« jeu » : ses réglages). Un clip peut aussi être un fichier du dépôt (« assets/… »)."""
-import json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import builtins, datetime, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 ICI = os.path.dirname(os.path.abspath(__file__))
 INFOS = os.path.join(ICI, "infos_fsd50k.json")   # titre, auteur, licence des clips utiles : une fois pour toutes
 # Repérés pour le paquet 2 : leurs fiches sont gardées aussi, pour ne pas reprendre les grosses listes.
@@ -33,6 +33,14 @@ def prendre(chemin):
         open(c + ".x", "wb").write(d); os.rename(c + ".x", c)
         print(f"  pris : {chemin} ({len(d) // 1000} Ko)", flush=True)
     return c
+
+JOURNAL = []   # le dossier de sortie : chaque ligne y est aussi écrite, avec l'heure, jamais effacée
+def print(*a, **k):
+    builtins.print(*a, **k)
+    if JOURNAL:
+        with open(os.path.join(JOURNAL[0], "journal.txt"), "a", encoding="utf8") as f:
+            f.write(datetime.datetime.now().strftime("%d/%m %H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
+
 
 def ff(*a):
     r = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-y", *a], capture_output=True, text=True)
@@ -85,6 +93,8 @@ def fabriquer(source, sortie, f):
 
 choix, dossier, seuls = json.load(open(sys.argv[1], encoding="utf8")), sys.argv[2], sys.argv[3:]
 os.makedirs(dossier, exist_ok=True)
+JOURNAL.append(dossier)
+print("départ :", " ".join(sys.argv[1:]))
 utiles = {"dev": set(PAQUET_2), "eval": set()}
 for f in choix.values():
     for clip in f.get("clips", []):
