@@ -117,6 +117,35 @@ func _essayer(scene: String, id: String) -> void:
 	await _physique(2)
 
 
+# La peau dans son geste du moment, chaque point porté par tous ses os : ce que dessine la carte
+# graphique. Godot sait le faire (bake_mesh_from_current_skeleton_pose), mais pas sans écran.
+func _peau_posee(maille: MeshInstance3D, squelette: Skeleton3D) -> TriangleMesh:
+	var faces := PackedVector3Array()
+	var os: Array = []
+	for lien in maille.skin.get_bind_count():
+		var nom := maille.skin.get_bind_name(lien)
+		var rang := squelette.find_bone(nom) if nom != &"" else maille.skin.get_bind_bone(lien)
+		os.append(squelette.get_bone_global_pose(rang) * maille.skin.get_bind_pose(lien) if rang >= 0 else Transform3D())
+	for surface in maille.mesh.get_surface_count():
+		var listes: Array = maille.mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = listes[Mesh.ARRAY_VERTEX]
+		var liens: PackedInt32Array = listes[Mesh.ARRAY_BONES]
+		var poids: PackedFloat32Array = listes[Mesh.ARRAY_WEIGHTS]
+		var par_point := liens.size() / points.size()
+		var poses := PackedVector3Array()
+		for i in points.size():
+			var place := Vector3.ZERO
+			for j in range(i * par_point, (i + 1) * par_point):
+				if poids[j] > 0.0:
+					place += os[liens[j]] * points[i] * poids[j]
+			poses.append(place)
+		for rang: int in listes[Mesh.ARRAY_INDEX]:
+			faces.append(poses[rang])
+	var triangles := TriangleMesh.new()
+	triangles.create_from_faces(faces)
+	return triangles
+
+
 # Une grille de balles sur toute sa silhouette, contre sa vraie peau.
 func _comparer(ennemi: Node3D, bornes: Vector2, depart: Vector3) -> void:
 	var peaux: Array = []
@@ -124,10 +153,11 @@ func _comparer(ennemi: Node3D, bornes: Vector2, depart: Vector3) -> void:
 		if not maille.is_visible_in_tree() or maille.mesh == null or _soldat.corps_vise._attache(maille, ennemi.modele_racine) != null \
 				or _soldat.corps_vise._est_un_effet(maille):
 			continue
-		var posee: Mesh = maille.mesh
-		if maille.skin != null and _soldat.corps_vise._a_des_os(posee):
-			posee = maille.bake_mesh_from_current_skeleton_pose()
-		peaux.append([maille.global_transform.affine_inverse(), posee.generate_triangle_mesh()])
+		if maille.skin != null and _soldat.corps_vise._a_des_os(maille.mesh):
+			var squelette := maille.get_node(maille.skeleton) as Skeleton3D
+			peaux.append([squelette.global_transform.affine_inverse(), _peau_posee(maille, squelette)])
+		else:
+			peaux.append([maille.global_transform.affine_inverse(), maille.mesh.generate_triangle_mesh()])
 	var vus := 0
 	var par_corps := 0
 	var par_capsule := 0
