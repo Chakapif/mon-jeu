@@ -90,6 +90,8 @@ func _jouer() -> void:
 				await _boutons()
 			"vague2":
 				await _vague2()
+			"gros":
+				await _gros()
 			"images":
 				await _images_de_l_histoire()
 	noter("FIN étape %s : %s" % [etape, "PASSE" if _echecs == 0 else "%d échec(s)" % _echecs])
@@ -480,6 +482,7 @@ func _cartes() -> void:
 # ---------- la chaîne de l'histoire ----------
 
 const PAR_ETAPE_S := 25.0
+var _seul_geste := ""  # non vide : le seul geste lancé (avec l'attaque automatique)
 var _secours_dit := ""  # l'étape dont le repère de secours est déjà dit
 
 
@@ -595,7 +598,10 @@ func _faire_l_etape(h: Node, d, e: Dictionary) -> String:
 	while Time.get_ticks_msec() < fin and d.cle_de_l_etape() == cle:
 		var reperes: Array = h.reperes_de_secours() if h.has_method("reperes_de_secours") else []
 		var type := str(e.get("type", ""))
-		if cle.begins_with("04_") and get_first_node_in_group("histoire_phare") != null:
+		if cle == "14_vorndrak/vorndrak" and get_first_node_in_group("duel_dragons") != null:
+			dit = await _vorndrak(d, cle)
+			break
+		elif cle.begins_with("04_") and get_first_node_in_group("histoire_phare") != null:
 			dit = await _au_phare(d, e, cle)
 			if d.cle_de_l_etape() == cle:
 				break
@@ -732,10 +738,87 @@ func _jouer_au_lieu(d, e: Dictionary, cle: String) -> String:
 		return ""
 	if dit != "":
 		noter("CHAÎNE   en y allant : %s" % dit)
-	noter("CHAÎNE   au lieu ; il se bat avec sa barre, ou attend (immortel)")
-	var r := await _jouer_la_vague(d, cle, lieu, true, maxf(rayon, 40.0))
+	var trace := str(e.get("trace", ""))
+	var grands: Array = []
+	if trace.contains("boss") or str(e.get("cible", "")).contains("boss"):
+		grands.append("boss")
+	if trace.contains("dragon volant"):
+		grands.append("dragons_volants")
+	if str(e.get("script", "")).contains("melusine"):
+		# « Le héros revient près d'elle » : là où elle est, pas au lieu de la fiche.
+		var elle: Node3D = null
+		for n in get_nodes_in_group("pnj_amicaux"):
+			if str(n.get("id_pnj")) == "pnj_enchanteresse" and n is Node3D:
+				elle = n
+		if elle != null:
+			noter("CHAÎNE   Mélusine est en %s : il va près d'elle" % elle.global_position.snapped(Vector3.ONE * 0.1))
+			await _poser_le_heros(_sol_a(elle.global_position + Vector3(12, 0, 0)))
+			await _courir_vers(elle.global_position + Vector3(2, 0, 0), d, cle, 30.0)
+			var fin := Time.get_ticks_msec() + 60000
+			while d.cle_de_l_etape() == cle and Time.get_ticks_msec() < fin:
+				await _secondes(1.0)
+			return "" if d.cle_de_l_etape() != cle else "près de Mélusine, rien ne finit l'étape"
+	noter("CHAÎNE   au lieu ; il se bat avec sa barre, ou attend (immortel)%s" % (" ; il attend aussi %s, où qu'ils soient" % ", ".join(PackedStringArray(grands)) if not grands.is_empty() else ""))
+	var r := await _jouer_la_vague(d, cle, lieu, true, maxf(rayon, 40.0), grands)
 	noter("CHAÎNE   au lieu : %s en %.0f s de jeu, %d tués" % [r["cause"], r["duree"], r["tues"]])
 	return "" if d.cle_de_l_etape() != cle else "au lieu, rien ne finit l'étape (%s)" % r["cause"]
+
+
+## Quête 14 : Vorndrak en vol. Le pilote des tests (duel_dragons/pilote_dragons.gd) joue
+## chaque image : au sol, il court au tremplin de combat le plus proche ; en vol, voler().
+func _vorndrak(d, cle: String) -> String:
+	var duel := get_first_node_in_group("duel_dragons")
+	var heros := _heros() as CharacterBody3D
+	var Pilote: GDScript = load("res://scripts/duel_dragons/pilote_dragons.gd")
+	var pilote = Pilote.new(heros, duel)
+	var vol: Node = heros.get_node("VolPlane")
+	var volant: Node = duel.get("combat")
+	var t := 0.0
+	var decollages := 0
+	var en_l_air := false
+	var dit_a := -10.0
+	noter("CHAÎNE   Vorndrak : le pilote des dragons (tests) prend la main ; tremplins sur la carte : %d" % get_nodes_in_group("tremplin").size())
+	while d.cle_de_l_etape() == cle and t < 600.0:
+		await physics_frame
+		if paused:
+			continue
+		var dt := 1.0 / float(Engine.physics_ticks_per_second)
+		t += dt
+		if vol.en_vol_de_combat():
+			if not en_l_air:
+				decollages += 1
+				noter("CHAÎNE   Vorndrak : en vol de combat (%d), en %s" % [decollages, heros.global_position.snapped(Vector3.ONE * 0.1)])
+			en_l_air = true
+			pilote.voler(dt)
+		else:
+			if en_l_air:
+				noter("CHAÎNE   Vorndrak : posé, en %s" % heros.global_position.snapped(Vector3.ONE * 0.1))
+			en_l_air = false
+			Pilote.tout_relacher()
+			var plus_pres: Node3D = null
+			for tr in get_nodes_in_group("tremplin"):
+				if tr is Node3D and bool(tr.get("vol_de_combat")) and (plus_pres == null or tr.global_position.distance_to(heros.global_position) < plus_pres.global_position.distance_to(heros.global_position)):
+					plus_pres = tr
+			if plus_pres != null:
+				var vers := (plus_pres.global_position - heros.global_position) * Vector3(1, 0, 1)
+				if vers.length() > 0.05:
+					heros.tourner(wrapf(atan2(vers.x, vers.z) - float(heros.get("cap")), -PI, PI))
+				Input.action_press("avancer")
+			if t - dit_a >= 15.0:
+				dit_a = t
+				var tous: Array[String] = []
+				for tr in get_nodes_in_group("tremplin"):
+					if tr is Node3D:
+						tous.append("%s %s%s" % [tr.get("nom"), (tr as Node3D).global_position.snapped(Vector3.ONE * 0.1), " (combat)" if bool(tr.get("vol_de_combat")) else ""])
+				noter("CHAÎNE   Vorndrak : %s au sol en %s ; tremplin de combat %s ; tous : %s" % [heros.name, heros.global_position.snapped(Vector3.ONE * 0.1),
+					plus_pres.global_position.snapped(Vector3.ONE * 0.1) if plus_pres != null else "aucun", ", ".join(PackedStringArray(tous))])
+	Pilote.tout_relacher()
+	var vie := ""
+	if volant != null and is_instance_valid(volant.get("cible")):
+		var p = volant.cible.personnage
+		vie = "vie de Vorndrak %d/%d" % [p.obtenir_pv(), p.obtenir_pv_max()]
+	noter("CHAÎNE   Vorndrak : %.0f s de jeu, %d vol(s) ; %s" % [t, decollages, vie])
+	return "" if d.cle_de_l_etape() != cle else "Vorndrak vivant après %.0f s (%d vols, %s)" % [t, decollages, vie]
 
 
 func _village(_h: Node) -> Node:
@@ -1300,6 +1383,81 @@ func _vague2() -> void:
 		"TENUE" if r["tenue"] else "PERDUE", r["duree"], r["tues"], r["pv"], r["pv_max"], r["potions"], r["cause"], _histoire()])
 
 
+## Un gros ennemi des quêtes 7 à 11, sans /kill ni coup forcé, héros MORTEL, avec ce
+## qu'un joueur a sur lui à ce moment (preparer(quete) : niveau de la fiche, récompenses
+## d'avant). Arguments : quete=N pas=<id de l'étape> essai=<n>. Un lancement par essai.
+func _gros() -> void:
+	var quete := 7
+	var etape := ""
+	var n := 1
+	var matos := "preparer"  # faible : une épée commune de niveau 9, rien d'autre ; pieces : les pièces des quêtes, mises
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("quete="):
+			quete = int(a.substr(6))
+		elif a.begins_with("pas="):
+			etape = a.substr(4)
+		elif a.begins_with("matos="):
+			matos = a.substr(6)
+		elif a.begins_with("essai="):
+			n = int(a.substr(6))
+	var cartes: Dictionary = load("res://scripts/cartes.gd").CARTES
+	var essai := String(cartes["essai"]["scene"])
+	(load("res://scripts/horloge_du_monde.gd") as GDScript).set("imposee", 1)
+	await cliquer(_bouton_de_carte("essai"), "Carte d'essai")
+	if not await attendre_scene(essai):
+		noter("GROS q%d %s essai %d : la carte ne s'ouvre pas" % [quete, etape, n])
+		return
+	await _secondes(2.0)
+	var h := root.get_node_or_null("Histoire")
+	var d = h.deroulement
+	d.preparer(quete)
+	await _secondes(2.0)
+	for garde in 20:
+		if str(d.etape_en_cours().get("id", "")) == etape or d.etape_en_cours().is_empty():
+			break
+		d.finir_etape(str(d.etape_en_cours().get("id", "")))
+		await _images(5)
+	var nom := "GROS q%d %s %s essai %d" % [quete, etape, matos, n]
+	var perso = root.get_node("Joueur").personnage
+	var Butin: GDScript = load("res://scripts/butin.gd")
+	var Cat: GDScript = load("res://scripts/bdd/catalogue.gd")
+	if matos in ["faible", "pieces"]:
+		# Comme le joueur de ce soir : l'attaque automatique et le coup puissant, rien d'autre.
+		_seul_geste = "coup_puissant"
+		for emp in perso.equipement.portes().keys():
+			perso.equipement.retirer_objet(emp)
+	if matos == "faible":
+		perso.equipement.equiper_objet("arme", Butin.cle("epee", Butin.RARETE_COMMUNE, 9))
+	elif matos == "pieces":
+		var Pieces: GDScript = load("res://scripts/pieces_des_quetes.gd")
+		Pieces.rattraper(root.get_node("Joueur"), d)
+		var mises: Array[String] = []
+		for c in root.get_node("Joueur").inventaire.cases():
+			var cle_o := str(c.get("cle", c.get("id", "")))
+			if cle_o == "":
+				continue
+			var emp := str(Cat.obtenir_objet(str(Butin.objet_possede(cle_o)["id"])).get("emplacement", ""))
+			if emp != "" and perso.equipement.obtenir(emp) == "" and perso.equipement.equiper_objet(emp, cle_o):
+				mises.append("%s=%s" % [emp, cle_o])
+		if perso.equipement.obtenir("arme") == "":
+			perso.equipement.equiper_objet("arme", Butin.cle("epee", Butin.RARETE_COMMUNE, 9))
+			mises.append("arme=épée commune 9 (pas de pièce d'arme)")
+		noter("%s : pièces mises : %s ; reçues : %s" % [nom, ", ".join(PackedStringArray(mises)), Pieces.recues(root.get_node("Joueur"))])
+	await _images(10)
+	var e: Dictionary = d.etape_en_cours()
+	var cle: String = d.cle_de_l_etape()
+	noter("%s : départ %s ; niveau %d, vie %d/%d, arme %s, %d objet(s) au sac" % [nom, _histoire(), perso.obtenir_niveau(),
+		perso.obtenir_pv(), perso.obtenir_pv_max(), perso.equipement.obtenir("arme"), root.get_node("Joueur").inventaire.vers_dictionnaire().size()])
+	if str(e.get("id", "")) != etape or not e.get("lieu") is Array:
+		noter("%s : l'étape %s n'est pas là (%s)" % [nom, etape, cle])
+		return
+	var t0 := Time.get_ticks_msec()
+	var dit := await _jouer_au_lieu(d, e, cle)
+	var gagne: bool = d.cle_de_l_etape() != cle and perso.est_vivant()
+	noter("%s : %s ; vie %d/%d ; %s ; après : %s ; %.0f s de machine" % [nom, "GAGNÉ" if gagne else ("MORT" if not perso.est_vivant() else "PAS FINI"),
+		perso.obtenir_pv(), perso.obtenir_pv_max(), dit if dit != "" else "l'étape a changé", _histoire(), (Time.get_ticks_msec() - t0) / 1000.0])
+
+
 func _ennemis_de_la_vague(centre := PORTE_QUETE_2, rayon := 80.0) -> Array:
 	var vagues := get_first_node_in_group("vagues")
 	var L: Array = []
@@ -1317,7 +1475,7 @@ func _ennemis_de_la_vague(centre := PORTE_QUETE_2, rayon := 80.0) -> Array:
 
 # Il va à la porte, attend la cloche, puis frappe le plus proche avec ce qu'il a dans sa barre,
 # boit une potion sous un tiers de vie. Pas d'esquive : un joueur pressé.
-func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := true, rayon := 80.0) -> Dictionary:
+func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := true, rayon := 80.0, grands: Array = []) -> Dictionary:
 	var heros := _heros() as CharacterBody3D
 	var perso = root.get_node("Joueur").personnage
 	var combat: Node = heros.get_node_or_null("CombatJoueur") if heros != null else null
@@ -1358,6 +1516,10 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 			r["cause"] = "mort : " + (" | ".join(PackedStringArray(dernieres.slice(-3))) if not dernieres.is_empty() else "aucune ligne de coup")
 			break
 		var ennemis := _ennemis_de_la_vague(centre, rayon)
+		for g in grands:  # les gros (un boss, un dragon volant) : où qu'ils soient
+			for n in get_nodes_in_group(g):
+				if is_instance_valid(n) and n is Node3D and not n in ennemis and (not n.has_method("est_vivant") or n.est_vivant()):
+					ennemis.append(n)
 		for e in ennemis:
 			vus_vivants[e] = true
 		if not ennemis.is_empty():
@@ -1367,7 +1529,7 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 			if l.begins_with("[vagues] vague ") and (l.contains(" finie") or l.contains(" repoussée")):
 				finie = true
 				break
-		if lancee and (finie or ennemis.is_empty()):
+		if lancee and (finie or ennemis.is_empty()) and grands.is_empty():
 			r["tenue"] = true
 			r["cause"] = "vague finie" if finie else "plus personne"
 			break
@@ -1394,6 +1556,12 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 		var portee := 2.4
 		if vers.length() > (portee if cible != null else 0.8):
 			heros.global_position += vers.normalized() * minf(7.0 * dt, vers.length() - (1.6 if cible != null else 0.0))
+		elif gestes and _seul_geste != "" and cible != null:
+			if cible != engagee_sur and heros.has_node("Ciblage"):
+				engagee_sur = cible
+				heros.get_node("Ciblage").attaquer(cible)
+			if not combat.en_action():
+				combat.lancer(_seul_geste)
 		elif gestes and cible != null and not combat.en_action():
 			for i in 9:
 				if combat.lancer_case(i):
