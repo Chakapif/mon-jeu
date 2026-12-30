@@ -115,6 +115,7 @@
 	"gobelin_voleur": true,
 	"camera_dos_au_mur": true,
 	"choix_allumes": true,
+	"commandes_groupees": true,
 	"f1_lancer": true,
 	"potions_en_plus": true,
 	"une_potion_a_la_fois": true,

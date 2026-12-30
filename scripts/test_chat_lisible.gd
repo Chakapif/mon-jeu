@@ -219,8 +219,10 @@ func _essayer_un_autre_onglet() -> void:
 		"un autre onglet défile pareil")
 
 
+# L'aide par familles : celle de Jeanzantest. Les douze commandes ont leur test.
 func _essayer_l_aide() -> void:
 	print("\n-- /aide --")
+	Catalogue.forcer_systeme("commandes_groupees", false)
 	await _oublier()
 	await _demander("/aide")
 	var texte: String = _terminal._conversations.onglets[0]["messages"].back()["texte"]

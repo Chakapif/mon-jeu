@@ -121,6 +121,7 @@
 	"gobelin_voleur": false,
 	"camera_dos_au_mur": false,
 	"choix_allumes": false,
+	"commandes_groupees": false,
 	"f1_lancer": false,
 	"potions_en_plus": false,
 	"une_potion_a_la_fois": false,
