@@ -126,7 +126,6 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 		chiffre.genre = genre
 		chiffre.fort = false
 		chiffre.critique = false
-		chiffre.en_vol = false
 		chiffre.total = 0
 		chiffre.age = 0.0
 		chiffre.place = Vector2.INF
@@ -139,7 +138,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 	chiffre.total += nombre
 	chiffre.fort = chiffre.fort or tue or mot == "" and evite == "" and _est_gros(cible, chiffre.total)
 	chiffre.critique = chiffre.critique or critique and mot == ""
-	chiffre.en_vol = chiffre.en_vol or mot == "" and cible is DragonCible and cible.fois > 1.0
+	chiffre.en_vol = mot == "" and cible is DragonCible and cible.fois > 1.0
 	_habiller(chiffre, mot)
 	_silence = 0.0
 	if chiffre.total > _bilan["plus_gros"]:
