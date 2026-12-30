@@ -40,6 +40,8 @@
 		"approche_m": 2.8,
 		"tourne_deg_s": 150,
 		"entre_deux_s": 0.9,
+		"_rallume": "Fendu, il porte le signe commun « frappe maintenant » (signe_vulnerable.json), et aucun éclair ne court sur lui. Sa roche refermée, la foudre le reprend « rallume_s ».",
+		"rallume_s": 0.7,
 		"impact_du_geste_s": 1.3,
 		"fautes": {"majeure": 0.25, "mineure": 0.15},
 		"_revers": "Le seul qui se pare, si le bouclier est prêt « reaction_s » avant et la main libre. Paré, il titube « pare_s » : le temps d'aller planter une lance.",
