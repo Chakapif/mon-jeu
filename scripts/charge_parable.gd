@@ -95,6 +95,12 @@ func menace() -> bool:
 	return temps in [Temps.RECULE, Temps.ANNONCE, Temps.FONCE]
 
 
+## Pour les autres gestes et les contrôles (controles_ennemi.gd, arret_sur_coup.gd) : lancé, un
+## coup ne l'arrête pas ; seul un contrôle le fait (il annule alors la charge).
+func tient() -> bool:
+	return menace() or temps == Temps.FREINE
+
+
 func gronde() -> bool:
 	return temps == Temps.ANNONCE
 

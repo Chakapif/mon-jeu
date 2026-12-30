@@ -39,7 +39,7 @@ func _init(heros: CharacterBody3D, chef: CharacterBody3D, graine := 1) -> void:
 
 
 func jouer(delta: float) -> void:
-	if not _combat.est_vivant() or not is_instance_valid(_chef) or not _chef.est_vivant():
+	if not is_instance_valid(_combat) or not _combat.est_vivant() or not is_instance_valid(_chef) or not _chef.est_vivant():
 		return
 	_attend = maxf(_attend - delta, 0.0)
 	var vers := _regarder()

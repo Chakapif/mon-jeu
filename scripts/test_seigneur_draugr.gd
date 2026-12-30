@@ -46,6 +46,10 @@ func _lancer() -> void:
 	print("=== Le seigneur draugr ===")
 	var demandees := OS.get_cmdline_user_args()
 	await _ouvrir()
+	# Mourir ici ne fait rien perdre : la partie ne se recharge pas sous le pilote.
+	var gratuite := Node.new()
+	gratuite.add_to_group("mort_gratuite")
+	root.add_child(gratuite)
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
 	for partie: Array in [["duel", _duels], ["charge", _charge], ["mur", _mur], ["vide", _vide]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
@@ -166,13 +170,13 @@ func _un_duel(graine: int) -> Dictionary:
 	while m["duree"] < DUREE_MAX_S:
 		await physics_frame
 		var delta := 1.0 / Engine.physics_ticks_per_second
-		pilote.jouer(delta)
 		if not chef.est_vivant():
 			m["gagne"] = true
 			break
 		if not _combat.est_vivant():
 			m["mort"] = true
 			break
+		pilote.jouer(delta)
 		m["duree"] += delta
 		vu = vu or chef.etat != chef.Etat.REPOS
 		if not vu:
