@@ -465,7 +465,11 @@ func _colonne(parent: Control, titre: Label, montre: Inventaire, autre: Inventai
 	if en_onglet:  # 25 cases, sans défilement
 		defilement.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		defilement.custom_minimum_size.y = 0
-	var grille: GrilleSac = GrilleOnglet.new() if en_onglet else GrilleSac.new()
+	var grille: GrilleSac
+	if en_onglet:
+		grille = GrilleOnglet.new()
+	else:
+		grille = GrilleSac.new()
 	grille.taille = TAILLE_CASE_ONGLET if en_onglet else TAILLE_CASE
 	for sens in ["h_separation", "v_separation"]:
 		grille.add_theme_constant_override(sens, ECART)

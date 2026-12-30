@@ -197,7 +197,7 @@ func _tester_partie_d_avant(nom: String) -> void:
 
 	_auto.sauvegarder(lu["position"], _joueur)
 	var fichier := _lire()
-	_verifier(int(fichier["version"]) in [_auto.VERSION_SAUVEGARDE, _auto.VERSION_TENDANCES],
+	_verifier(int(fichier["version"]) in [SauvegardeNeuve.VERSION_SAUVEGARDE, SauvegardeNeuve.VERSION_TENDANCES],
 		"les onglets ne changent pas le numéro de format (%s)" % fichier["version"])
 	_relire()
 	_verifier(_auto.coffre.cases() == apres and _auto.coffre.vers_dictionnaire() == quantites
