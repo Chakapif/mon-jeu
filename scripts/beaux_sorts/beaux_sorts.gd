@@ -242,9 +242,9 @@ func _trace_du_souffle(racine: Node3D, monde: Node3D, centre: Vector3, rayon: fl
 # Une grande explosion au centre et sa lumière. Tout reste dans la zone.
 func _coeur_d_explosion(racine: Node3D, rayon: float, camp: String) -> void:
 	var r: Dictionary = reglages["feu"]["explosion"]
-	_feu(racine, "halo", camp, 0.0, 1.6, _eclat(rayon * r["part_eclair"], r["eclair_s"]), "eteint")
+	_feu(racine, "halo", camp, 0.0, r["force_eclair"], _eclat(rayon * r["part_eclair"], r["eclair_s"]), "eteint")
 	var boule: float = rayon * r["part_boule"]
-	_feu(racine, "explosion", camp, 1.0, 2.0, {
+	_feu(racine, "explosion", camp, 1.0, r["force_boule"], {
 		"amount": 1, "lifetime": r["boule_s"], "scale_amount_min": boule * 2.0,
 		"scale_amount_max": boule * 2.0, "angle_max": 360.0}, "gonfle")
 	eclairer(racine, "feu", camp, r["lumiere"] * pow(racine.get_meta(&"part"), 2.0), rayon * 2.2, r["lumiere_s"])
@@ -252,7 +252,7 @@ func _coeur_d_explosion(racine: Node3D, rayon: float, camp: String) -> void:
 
 func _petites_explosions(racine: Node3D, rayon: float, camp: String, complete: bool) -> void:
 	var r: Dictionary = reglages["feu"]["explosion"]
-	_feu(racine, "explosion_sombre", camp, 1.0, 1.5, {
+	_feu(racine, "explosion_sombre", camp, 1.0, r["force_bouffees"], {
 		"amount": 7 if complete else 3, "lifetime": r["boule_s"] * 0.9, "lifetime_randomness": 0.35,
 		"scale_amount_min": rayon * 0.55, "scale_amount_max": rayon * 0.85, "angle_max": 360.0,
 		"direction": Vector3.UP, "spread": 100.0, "initial_velocity_min": rayon * 0.9,
@@ -340,7 +340,8 @@ func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
 		racine.add_child(arcs)
 	marquer(racine, monde, arrivee, r["marque"], "marque_foudre", "foudre", camp,
 		{"rayon_marque": r["marque"], "duree_marque": r["marque_s"], "noirceur": 0.85,
-		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2}, false)
+		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2,
+		"tord": 1.0, "graine": randf() * 50.0}, false)
 
 
 ## La foudre tombe du ciel sur [param cible] : un gros éclair, et un éclat bref à l'écran.
@@ -431,13 +432,15 @@ func matiere(texture: String, genre: String, camp: String, opacite: float, energ
 		m.set_shader_parameter("relief", RELIEF.get(texture, 0.0))
 		if texture.begins_with("explosion"):
 			m.set_shader_parameter("suie", reglages["feu"]["explosion"]["fumee_opacite"])
+			m.set_shader_parameter("brasier", 1.0)
+			m.set_shader_parameter("premiere", 4.0 if texture == "explosion" else 1.0)
 		m.set_shader_parameter("opacite", opacite)
 		m.set_shader_parameter("energie", energie)
 		m.set_shader_parameter("fond_noir", 1.0 if texture == "boule" else 0.0)
 		if genre != "":
 			for nom in ["sombre", "milieu", "clair"]:
 				m.set_shader_parameter(nom, couleur(genre, camp, nom))
-			var teinte := 1.0 if texture == "halo" or genre == "foudre" \
+			var teinte := 1.0 if texture == "halo" or texture.begins_with("explosion") or genre == "foudre" \
 					else float(reglages["palettes"][camp][genre].get("recolore", 0.0))
 			m.set_shader_parameter("recolore", teinte)
 		_matieres[cle] = m
