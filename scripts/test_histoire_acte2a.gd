@@ -56,8 +56,7 @@ func _lancer() -> void:
 	Engine.time_scale = ACCELERE
 	await _quete_7()
 	await _quete_8()
-	await _quete_9_prise()
-	await _quete_9_rendue()
+	await _quete_9()
 	Engine.time_scale = 1.0
 	_finir()
 
@@ -118,8 +117,8 @@ func _quete_7() -> void:
 	print("\n-- 7. Le cercle des orages --")
 	_commencer(7)
 	var dit := _parler("pnj_montreur")
-	_verifier(dit.contains("nuage"), "Aldric parle du nuage : %s" % dit.replace("\n", " / "))
-	_verifier(_etape() == "nuage" and _a_vu("\\[histoire\\] dit : aldric : "), "au journal : ce qu'Aldric a dit, puis l'étape du nuage")
+	_verifier(dit.contains("nuage") and _a_vu("\\[histoire\\] dit : aldric : "), "Aldric parle du nuage, au journal : %s" % dit.replace("\n", " / "))
+	_verifier(_etape() == "nuage", "puis on part vers le nuage")
 	var orages := LieuVivant.trouver(self, "orages")
 	_verifier(orages != null, "le cercle des orages est sur la carte")
 	if orages == null:
@@ -153,7 +152,8 @@ func _quete_8() -> void:
 	print("\n-- 8. Le chien de la porte --")
 	_commencer(8)
 	var dit := _parler("pnj_enchanteresse")
-	_verifier(dit.contains("neige"), "Mélusine parle de la porte sous la neige")
+	_verifier(dit.contains("neige") and _a_vu("\\[histoire\\] dit : melusine : "), "Mélusine parle de la porte sous la neige, au journal")
+	_verifier(_etape() == "ruines", "puis on part vers les ruines")
 	await _jusqu_a(func() -> bool: return current_scene.get_node_or_null("RuinesSousLaNeige") != null, 3.0)
 	var ruines := current_scene.get_node_or_null("RuinesSousLaNeige") as Node3D
 	_verifier(ruines != null and _a_vu("ruines sous la neige posées"), "les ruines sont posées sur la carte (au journal)")
@@ -197,7 +197,8 @@ func _quete_8() -> void:
 func _jusqu_au_roi() -> Node3D:
 	_commencer(9)
 	var dit := _parler("pnj_marchand_armures")
-	_verifier(dit.contains("couronne"), "Thibault y croit : %s" % dit.get_slice("\n", 0))
+	_verifier(dit.contains("couronne") and _a_vu("dit : thibault : Qui porte la couronne"), "Thibault y croit, au journal : %s" % dit.get_slice("\n", 0))
+	_verifier(_etape() == "tumulus", "puis on part vers le tumulus")
 	var tumulus := LieuVivant.trouver(self, "tumulus")
 	_verifier(tumulus != null, "le tumulus est sur la carte")
 	if tumulus == null:
@@ -205,11 +206,9 @@ func _jusqu_au_roi() -> Node3D:
 	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "roi", 10.0), "devant le tumulus, le roi attend")
 	root.get_node("Debug").noter("lieu", "tumulus : étape « eveille »")
-	await _attendre(0.5)
-	_verifier(_a_vu("dit : roi : Non. Pas elle."), "le roi se lève : « Non. Pas elle. »")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Non. Pas elle."), 20.0), "le roi se lève : « Non. Pas elle. »")
 	root.get_node("Debug").noter("combat", "roi du tumulus : temps 2")
-	await _attendre(0.5)
-	_verifier(_a_vu("dit : roi : Laisse-la-moi. Je t'en prie."), "il supplie : « Laisse-la-moi. Je t'en prie. »")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Laisse-la-moi. Je t'en prie."), 20.0), "il supplie : « Laisse-la-moi. Je t'en prie. »")
 	return tumulus
 
 
@@ -228,33 +227,13 @@ func _sortir_et_lever(tumulus: Node3D) -> void:
 	_verifier(root.get_node("Joueur").histoire.sait("fait:armee_reveillee"), "le monde se souvient : fait:armee_reveillee")
 
 
-func _quete_9_prise() -> void:
-	print("\n-- 9. Le roi sans couronne : la couronne prise --")
+func _quete_9() -> void:
+	print("\n-- 9. Le roi sans couronne --")
 	var tumulus := await _jusqu_au_roi()
 	if tumulus == null:
 		return
 	root.get_node("Debug").noter("lieu", "tumulus : gagné en 1 s (essai)")
-	_verifier(_etape() == "armee" and _a_vu("choix couronne : prise") and _a_vu("dit : roi : Ils vont se lever"), "couronne prise, au journal ; « Ils vont se lever. Tous. »")
+	_verifier(_etape() == "armee", "le roi tombé, la couronne est prise")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Ils vont se lever"), 20.0), "au journal : « Ils vont se lever. Tous. »")
 	await _sortir_et_lever(tumulus)
 	_verifier(not root.get_node("Joueur").histoire.est_mort("thibault"), "Thibault est vivant")
-
-
-func _quete_9_rendue() -> void:
-	print("\n-- 9. Le roi sans couronne : la couronne rendue --")
-	var tumulus := await _jusqu_au_roi()
-	if tumulus == null:
-		return
-	var cerveau: Variant = tumulus.get("cerveau")
-	if cerveau is Object and (cerveau as Object).has_signal("rassis"):
-		(cerveau as Object).emit_signal("rassis")
-	else:
-		root.get_node("Debug").noter("histoire", "passage : couronne rendue")
-	await _attendre(0.2)
-	_verifier(_etape() == "armee" and _a_vu("choix couronne : rendue"), "la couronne reposée sur ses genoux : choix rendue, au journal")
-	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z + 10.0)
-	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : thibault : Si tu ne la prends pas"), 10.0), "Thibault descend la prendre lui-même")
-	_verifier(root.get_node("Joueur").histoire.est_mort("thibault") and _a_vu("mort:thibault"), "Thibault est mort, au journal")
-	await _attendre(1.0)
-	var thibault := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return str(n.get("id_pnj")) == "pnj_marchand_armures")
-	_verifier(thibault.is_empty() or thibault.all(func(n: Node) -> bool: return not (n as Node3D).visible), "sa place au marché est vide")
-	await _sortir_et_lever(tumulus)

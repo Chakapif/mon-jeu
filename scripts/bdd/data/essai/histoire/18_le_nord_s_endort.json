@@ -47,7 +47,16 @@
 			40.0,
 			120.0,
 			-160.0
-		]
+		],
+		"partie_suivante": {
+			"maelle_recule": [
+				3.0,
+				0.0,
+				-2.0
+			],
+			"cap_deg": 200.0,
+			"taille": 0.92
+		}
 	},
 	"etapes": [
 		{

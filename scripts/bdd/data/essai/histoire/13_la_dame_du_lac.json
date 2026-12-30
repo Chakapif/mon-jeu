@@ -9,7 +9,7 @@
 			"id": "pierre",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Mélusine a passé la nuit sur la pierre du lac. Elle est au nord de la cour.",
+			"journal": "Mélusine rentre de la pierre du lac. Elle est au marché, au nord de la cour.",
 			"phrases": [
 				{
 					"qui": "melusine",
@@ -55,7 +55,7 @@
 				},
 				{
 					"qui": "aldric",
-					"texte": "Elle est au lac, au nord de la forteresse.",
+					"texte": "La dame du lac, c'est Cethiel. Elle est au lac, au nord de la forteresse.",
 					"voix": ""
 				},
 				{
@@ -78,7 +78,7 @@
 			"cible": "dragon_boss",
 			"trace": "\\[combat\\] Évènement : mort : boss",
 			"exemple": "[combat] Évènement : mort : boss",
-			"journal": "Va au lac, au nord de la forteresse.",
+			"journal": "Cethiel, la dame du lac, est au lac, au nord de la forteresse. Va la voir.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -101,7 +101,10 @@
 	"donne": {},
 	"passe": "Mélusine avait lu la pierre. Aldric s'était mis en travers du chemin. Cethiel est morte la tête tournée vers le ciel. L'eau du lac est devenue noire.",
 	"a_tester": {
-		"commande": "/lieu melusine"
+		"commande": "/lieu melusine",
+		"remettre": [
+			"/stop"
+		]
 	},
 	"repliques": {
 		"maelle": [

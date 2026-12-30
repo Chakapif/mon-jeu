@@ -22,6 +22,7 @@ var _dossier := "photos"
 var _histoire: Node
 var _heros: CharacterBody3D
 var _camera: Camera3D
+var _journal: Array[String] = []
 
 
 func _initialize() -> void:
@@ -33,6 +34,7 @@ func _lancer() -> void:
 	if not mots.is_empty():
 		_dossier = mots[0]
 	DirAccess.make_dir_recursive_absolute(_dossier)
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _journal.append(t))
 	root.size = TAILLE
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
@@ -123,11 +125,11 @@ func _voix_dans_l_orage() -> void:
 		orages.passer_a("calme")
 	_poser_le_heros(c.x + 1.5, c.z + 4.0, c + Vector3(0, 0, -10))
 	Engine.time_scale = ACCELERE
-	var dit := func() -> bool: return _histoire.get("_sous_titre") != null and "cinq" in str(_histoire._sous_titre.text)
-	await _jusqu_a(dit, 60 * 40)
+	var dit := func() -> bool: return _journal.any(func(t: String) -> bool: return "Nous sommes cinq" in t)
+	await _jusqu_a(dit, 60 * 60)
 	Engine.time_scale = 1.0
 	var voix: Node = null
-	for n: Node in _histoire.get_children():
+	for n: Node in _histoire.get_children() + current_scene.get_children():
 		if n.has_method("_eclairer"):
 			voix = n
 	_viser(_heros.global_position + Vector3(3.5, 1.2, 6.0), _heros.global_position + Vector3(-2.0, 9.0, -14.0), 62.0)

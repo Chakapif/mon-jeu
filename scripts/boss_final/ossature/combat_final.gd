@@ -432,6 +432,7 @@ func _aller_a_la_plateforme() -> void:
 	plateforme.element = element
 	plateforme.position = _lieu_de_plateforme(element)
 	plateforme.autel_touche.connect(_sur_autel)
+	plateforme.a_dire.connect(ecran.dire)
 	add_child(plateforme)
 	for joueur in _vivants():
 		joueur.get_node("Ciblage").perdre()

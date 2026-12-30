@@ -2,10 +2,9 @@ extends Node
 ## =============================================================================
 ## etape_jouee.gd — Le socle des étapes « script » des quêtes 7 à 9 (acte 2)
 ## =============================================================================
-## histoire.gd crée ce nœud sous /root/Histoire et appelle commencer(deroulement, etape).
-## Le nœud reste d'une carte à l'autre : à chaque carte ouverte (ou rechargée après
-## une mort), _poser(carte) refait ce qu'il met dans le monde. Il s'en va quand
-## l'histoire a passé son étape (et celles de « vit_aussi_pendant »).
+## histoire.gd crée ce nœud et appelle commencer(deroulement, etape) ; il peut le refaire à
+## chaque carte ouverte. À chaque carte qu'il voit s'ouvrir, _poser(carte) refait ce qu'il
+## met dans le monde. Il s'en va quand l'histoire a passé son étape.
 ## Tout ce qu'il dit vient de la fiche : « suite » ([{"apres_s", "qui", "texte", "voix"}]).
 ## Tout ce qu'il fait est au journal de partie, catégorie « histoire ».
 ## Mode d'emploi de l'histoire : scripts/bdd/data/essai/histoire/LISEZMOI.md.
@@ -33,7 +32,8 @@ func commencer(le_deroulement, l_etape: Dictionary) -> void:
 	id_quete = str(deroulement.quete_en_cours().get("id", ""))
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	noter("script de l'étape %s (%s) : il commence" % [id_etape, id_quete])
-	get_node("/root/Debug").ligne_notee.connect(_sur_ligne)
+	if not get_node("/root/Debug").ligne_notee.is_connected(_sur_ligne):
+		get_node("/root/Debug").ligne_notee.connect(_sur_ligne)
 	_au_debut()
 
 
@@ -81,17 +81,15 @@ func _a_la_fin() -> void:
 
 # --- À appeler ----------------------------------------------------------------
 
-## Son étape, ou une de « vit_aussi_pendant », est encore celle de l'histoire.
+## Son étape est encore celle de l'histoire.
 func encore_la() -> bool:
 	if str(deroulement.quete_en_cours().get("id", "")) != id_quete:
 		return false
-	var en_cours := str(deroulement.etape_en_cours().get("id", ""))
-	return en_cours == id_etape or en_cours in etape.get("vit_aussi_pendant", [])
+	return str(deroulement.etape_en_cours().get("id", "")) == id_etape
 
 
-## Son étape à elle est en cours (pas une de celles d'après).
 func a_son_tour() -> bool:
-	return encore_la() and str(deroulement.etape_en_cours().get("id", "")) == id_etape
+	return encore_la()
 
 
 ## L'étape est faite : une ligne « passage », puis l'histoire avance.
@@ -102,14 +100,6 @@ func finir(passage := "") -> void:
 	if passage != "":
 		noter("passage : %s" % passage)
 	deroulement.finir_etape(id_etape)
-
-
-## La mémoire du monde, selon ce qui est déjà su : [{"si": {...}, "memoire": {...}}].
-func appliquer_si(regles: Array) -> void:
-	for regle: Dictionary in regles:
-		if deroulement._verifie(regle.get("si", {})):
-			deroulement.memoire().appliquer(regle.get("memoire", {}))
-			noter("mémoire du monde : %s" % JSON.stringify(regle.get("memoire", {})))
 
 
 func noter(message: String) -> void:

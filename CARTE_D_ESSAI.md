@@ -87,6 +87,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les ennemis entrent te chercher | jouable |
 | Ennemis debout : moins de calculs | jouable |
 | Ennemis qui s'entraident | jouable |
+| L'épave | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Esquive parfaite | jouable |
@@ -1514,6 +1515,22 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 |---|---|---|---|
 | Il appelle jusqu'à (m, 0 = jamais) | 0 | 8 | `scripts/bdd/data/reglages.json` |
 | Différence de hauteur au plus (m) | 4 | 4 | `scripts/bdd/data/reglages.json` |
+
+## L'épave
+
+**État** : jouable (suivi : [#1008](https://github.com/Chakapif/mon-jeu/issues/1008))
+
+Un engin venu d'ailleurs s'est écrasé dans la lande du nord-ouest. Il a labouré la terre sur trente mètres avant de s'y planter, le nez enfoui, la coupole brisée ; deux feux grésillent encore et la fumée monte de la brèche. Dessous, sur le plancher, un fusil. Le prendre change ta façon de jouer ; le reposer te rend ton héros, et le fusil reparaît dans l'épave. Tout est provisoire : la place, l'allure, les fumées, la portée.
+
+- **Où** : Au nord-ouest de la carte d'essai, dans la plaine entre la mare et le bord.
+- **Comment l'essayer** : Approche de la brèche, sur le flanc de la coupole. F ou un clic droit : prendre le fusil. T le repose : ton héros revient et le fusil est de nouveau là. À regarder : la terre repoussée devant, le sillon et les débris derrière, les feux qui s'éteignent un instant.
+- **Pour le mettre dans le jeu** : Mettre "epave": true dans scripts/bdd/data/systemes.json, ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json et poser scenes/essais/epave.tscn sur cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| orientation (degrés) | 35 | 35 | `scripts/bdd/data/epave.json` |
+| portée pour prendre le fusil (m) | 5 | 5 | `scripts/bdd/data/epave.json` |
+| terre brûlée : chaleur (0 à 1) | 0.18 | 0.18 | `scripts/bdd/data/epave.json` |
 
 ## Seize emplacements d'équipement
 
