@@ -9,7 +9,8 @@ extends Node
 ##   6 en cercle, sans ouverture, le renversent, après une alerte ;
 ##   8 autour de lui deviennent féroces : ils courent et frappent plus vite.
 ## Un sort des touches 2 à 6 le libère, et la touche 5 le relève. Rien ici ne se voit ni ne
-## s'entend : les signaux disent chaque moment. Réglages : assauts.json, « foule_qui_presse ».
+## s'entend : les signaux disent chaque moment, et foule_signes.gd les montre. Réglages :
+## assauts.json, « foule_qui_presse ».
 
 ## Ceux-là le collent : agrippé dans [param dans_s], sauf si agrippement_evite vient avant.
 signal bientot_agrippe(ennemis: Array, dans_s: float)
@@ -132,6 +133,23 @@ func a_terre() -> bool:
 
 func est_feroce() -> bool:
 	return _enrages
+
+
+## Ceux dont la course et les coups sont plus vifs en ce moment : ce sont les clés.
+func feroces() -> Dictionary:
+	return _calmes
+
+
+## Ceux qui l'attrapent ou le tiennent. Personne quand il est libre.
+func qui_le_tient() -> Array:
+	return _colles if _tenu or _colle_depuis > 0.0 else []
+
+
+## Ceux qui lui en veulent, à moins de « autour_m ».
+func presents() -> Array:
+	return _vagues._vivants.filter(func(ennemi: Node3D) -> bool:
+		return not _trop_gros(ennemi) and _en_veut_au_heros(ennemi) \
+			and ennemi.global_position.distance_to(_heros.global_position) < float(reglages()["autour_m"]))
 
 
 ## Il est mort, ou la vague est finie : plus rien ne presse, et tout est rendu.

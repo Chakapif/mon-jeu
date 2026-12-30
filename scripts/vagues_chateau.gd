@@ -26,6 +26,7 @@ const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const FouleQuiPresse := preload("res://scripts/foule_qui_presse.gd")
+const FouleSignes := preload("res://scripts/foule_signes.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
@@ -62,6 +63,7 @@ var _avant_le_tir := 0.0
 var _avant_le_suivant := 0.0  # secondes avant qu'un autre puisse frapper
 var _rythme := 0.0
 var _foule: FouleQuiPresse    # null sans le système « foule_qui_presse »
+var _signes: FouleSignes      # ce qu'on en voit et entend, null aussi
 var _barre: BarreBoss
 var _luthien: Node3D
 var _sous_titre: Label
@@ -96,6 +98,8 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("foule_qui_presse"):
 		_foule = FouleQuiPresse.new(self, _joueur)
 		add_child(_foule)
+		_signes = FouleSignes.new(_foule, self, _joueur)
+		add_child(_signes)
 	add_child(Fleches.new(_a_montrer, _joueur))
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
@@ -963,9 +967,13 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() \
 				and e.global_position.distance_to(_joueur.global_position) <= rayon).size()
 	var cause: String = _joueur.get_node("CombatJoueur").derniere_attaque
-	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
+	var bilan := {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
 		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre_de_la_cause(cause, autour), "autour": autour,
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
+	# Encore vivant : c'est le château qui est tombé, pas lui.
+	if _signes != null and not get_node("/root/Joueur").personnage.est_vivant():
+		bilan["phrase"] = _signes.cause(cause, autour)
+	return bilan
 
 
 ## « chateau », « mur », « dragon », « gardien », « chute », « foule », « seul » ou "". Une carte

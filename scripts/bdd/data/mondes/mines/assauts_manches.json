@@ -7,7 +7,8 @@
 		"arrivent": "Ils arrivent %s", "reprise": "Ils t'ont attendu.",
 		"chateau": "Tombeau", "entres": "Ils sont dans le tombeau ! Le nain fait le mort.", "boss_vaincu": "Démon d'en bas éteint", "tombe": "Le tombeau est en miettes",
 		"cachee": "Le nain s'est caché dans le tombeau. Plus de récompense pour cette manche.",
-		"foule": "une foule de %d gobelins", "autour": ", avec %d gobelins autour de toi"
+		"foule": "une foule de %d gobelins", "autour": ", avec %d gobelins autour de toi",
+		"renverse": "Renversé par %s", "agrippe": "Agrippé par %s", "acheve": ", achevé par : %s"
 	},
 	"_fin": "Comme ailleurs. causes : un mot de ce qui a tué le héros -> la moquerie du nain (nain.json, « moqueries »).",
 	"fin": { "rayon_foule_m": 8, "foule_des": 5, "court_s": 300, "causes": { "démon": "demon" } },

@@ -11,7 +11,8 @@
 		"arrivent": "Ils arrivent %s", "reprise": "Ils t'ont attendu.",
 		"chateau": "Château", "entres": "Ils sont dans la cour !", "tombe": "Le château est tombé",
 		"cachee": "Luthien s'est cachée dans la cave du donjon. Plus de récompense pour cette vague.",
-		"foule": "une foule de %d squelettes", "autour": ", avec %d squelettes autour de toi"
+		"foule": "une foule de %d squelettes", "autour": ", avec %d squelettes autour de toi",
+		"renverse": "Renversé par %s", "agrippe": "Agrippé par %s", "acheve": ", achevé par : %s"
 	},
 	"sons": {"alerte": "alerte_chateau"},
 	"_sortes": "Qui tient chaque rôle dans les vagues calculées (sans_fin) et dans la garde des gardiens.",
@@ -38,7 +39,11 @@
 		"agrippe": {"nombre": 3, "apres_s": 0.4, "vitesse": 0.5, "lache_s": 0.3, "recul_m": 2.0, "repit_s": 1.5},
 		"renverse": {"nombre": 6, "trou_max_degres": 90, "apres_s": [1.2, 1.2, 1.2, 1.2, 1.0], "alerte_s": 0.8, "a_terre_s": 1.8,
 			"vie_gardee": 0.0, "releve_autour_m": 3.0, "releve_recul_m": 2.5, "releve_souffle_s": 1.0, "repit_s": 6.0},
-		"feroce": {"des": 8, "calme_a": 4, "vitesse": 1.3, "rythme": 1.25, "vitesse_max": 11.0}
+		"feroce": {"des": 8, "calme_a": 4, "vitesse": 1.3, "rythme": 1.25, "vitesse_max": 11.0},
+		"_signes": "Ce qu'on en voit et entend (foule_signes.gd). coups_groupes_s : le bruit d'un coup et la secousse passent une fois par ce temps, la vie baisse à chaque coup. bras : combien tendent les bras à la fois. hurle_baisse_db : tout le reste baisse d'autant pendant hurle_s, pour que le hurlement passe devant. *_toutes_les_s : jamais deux fois en moins de temps. nommes : un mot du nom de ceux que l'écran de fin cite même en pleine foule.",
+		"signes": {"mots": {"agrippe": "AGRIPPÉ", "alerte": "ILS VONT TE RENVERSER"}, "coups_groupes_s": 0.1, "bras": 8,
+			"grogne_toutes_les_s": 2.0, "crie_toutes_les_s": 5.0, "hurle_toutes_les_s": 1.4, "hurle_s": 1.1, "hurle_baisse_db": -10,
+			"calme_recul_m": 0.8, "nommes": ["troll", "éléphant", "brute"]}
 	},
 	"_tirs": "Arbalétriers et mages de vague. a_la_fois : combien visent ou tirent ensemble ; chaque tir prend une place parmi les « attaquants ». vise_s : la ligne jaune, avant le tir. demi_largeur_m : celle de la ligne, autant que le corps du héros. approche_m : ils avancent avec la foule jusqu'à cette distance du héros. Plus loin, les autres se mettent devant eux et ils ne tirent presque plus ; plus près, ils collent le héros, qui ne peut plus s'écarter.",
 	"tirs": {"a_la_fois": 3, "vise_s": 1.0, "demi_largeur_m": 0.35, "approche_m": 1.6},

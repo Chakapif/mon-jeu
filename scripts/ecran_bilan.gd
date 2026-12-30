@@ -104,6 +104,8 @@ static func duree(secondes: float) -> String:
 
 
 static func _cause(bilan: Dictionary) -> String:
+	if bilan.get("phrase", "") != "":
+		return bilan["phrase"]
 	if bilan["genre"] == "chateau":
 		return Assaut.mot("tombe")
 	if bilan["genre"] == "foule":
