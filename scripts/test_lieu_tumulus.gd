@@ -17,7 +17,7 @@ const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
 const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "double", "voute",
-	"coiffe", "releve", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
+	"coiffe", "releve", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const ESSAIS_PAR_JOUEUR := 10
@@ -617,22 +617,6 @@ func _tester_releve() -> void:
 	roi.subir_degats(roi.pv_max * 100)
 	await _images(5)
 	_verifier(not _lieu.engage and _lieu.etape == "ouvert", "cette fois il est bien mort")
-
-
-func _tester_rendre() -> void:
-	await _neuf()
-	await _voler()
-	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 6.0)
-	_poser(1.0, -5.6)
-	await _images(2)
-	var genoux: Node = _lieu.get_node("Genoux")
-	_verifier(genoux.accepte(_lieu.couronne), "ses genoux l'attendent")
-	_lieu.duree = maxf(_lieu.duree, float(_lieu.fiche["rendre"]["pas_avant_s"]))  # le geste, F gardé : test_roi_tumulus.gd
-	_verifier(_lieu.rendre_la_couronne(), "rendue")
-	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 8.0), "rendue, il se rassoit et tout s'arrête")
-	_verifier(int(_lieu.memoire.get("morts", 0)) == 0, "ce n'est pas un échec")
-	_verifier(await _attendre(func() -> bool: return _lieu.etape == "dort", 6.0), "la dalle remonte, il se rendort")
-	_verifier(not _lieu._dalle.visible, "le passage est ouvert")
 
 
 func _tester_mort() -> void:

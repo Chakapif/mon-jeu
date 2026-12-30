@@ -18,9 +18,6 @@ extends Node
 ##
 ## Réglages : « roi » de data/lieux_vivants/tumulus.json.
 
-## Sa couronne est revenue sur ses genoux : il s'est rassis.
-signal rassis
-
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const Annonce := preload("res://scripts/effets_zone/annonce.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -36,7 +33,7 @@ const ENFERME_M := 1.5     # moins de place que cela de tous les côtés : il sa
 const SAUT_HAUT_M := 1.1   # un tombeau, sa dalle comprise, fait 0,98 m
 const Calques := preload("res://scripts/calques.gd")
 
-enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RENTRE, RECULE, APPELLE, EBRANLE, TOMBE }
+enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RECULE, APPELLE, EBRANLE, TOMBE }
 
 ## Il change de temps de combat : 2, sa garde se relève ; 3, il est seul ; 4, il s'est relevé.
 signal acte_change(acte: int)
@@ -131,12 +128,6 @@ func se_lever() -> void:
 	_noter("se lève")
 	_montrer_sa_vie(true)
 	_aviver(1.2)
-
-
-## On lui a rendu sa couronne : il retourne s'asseoir et n'attaque plus.
-func rentrer() -> void:
-	_annuler()
-	_passer(Temps.RENTRE)
 
 
 ## Ce que le coup annoncé touche : le même calcul que les dégâts.
@@ -235,12 +226,6 @@ func tenir(delta: float) -> bool:
 			if _reste <= 0.0:
 				_roi.lecteur.speed_scale = 1.0
 				_passer(Temps.CHERCHE)
-		Temps.RENTRE:
-			_marcher(delta, _trone.origin)
-			if _a_plat(_trone.origin) < 0.5:
-				_s_asseoir()
-				rassis.emit()
-				return true
 	_roi.move_and_slide()
 	return true
 
@@ -754,7 +739,7 @@ func _sonner() -> void:
 # --- Ce qu'il encaisse --------------------------------------------------------------------------
 
 func _encaisser(_ennemi: Node, montant: int) -> int:
-	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.RENTRE, Temps.APPELLE, Temps.TOMBE]:
+	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.APPELLE, Temps.TOMBE]:
 		_aviver(0.4)
 		return 0
 	var part := _part_encaissee()
@@ -811,8 +796,8 @@ func _passer(nouveau: Temps, duree := 0.0) -> void:
 
 func _s_asseoir() -> void:
 	_annuler()
-	# Rassis juste après s'être levé (couronne rendue, combat arrêté) : sans cela, la fin du
-	# geste debout le remonterait d'un mètre, assis dans le vide, la tête au plafond.
+	# Rassis juste après s'être levé : sans cela, la fin du geste debout le remonterait d'un
+	# mètre, assis dans le vide, la tête au plafond.
 	if _debout != null:
 		_debout.kill()
 		_debout = null

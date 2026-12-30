@@ -1,9 +1,9 @@
 extends SceneTree
 ## =============================================================================
-## test_roi_tumulus.gd — Le roi endormi ne se combat pas, la couronne ne se rend pas par erreur
+## test_roi_tumulus.gd — Le roi endormi ne se combat pas, la couronne prise ne se rend plus
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_roi_tumulus.gd
-##   … -- --seulement=endormi,rendre,rassis
+##   … -- --seulement=endormi,garder,rassis
 ## Sur la vraie carte d'essai, avec les vrais clics et la vraie touche F. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -13,7 +13,7 @@ const Porteur := preload("res://scripts/lieux/porteur.gd")
 const Roi := preload("res://scripts/lieux/tumulus/roi.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
-const PARTIES := ["endormi", "rendre", "rassis", "journal"]
+const PARTIES := ["endormi", "garder", "rassis", "journal"]
 
 var _joueur: CharacterBody3D
 var _combat: Node
@@ -99,7 +99,7 @@ func _face_au_roi(x := 0.0, z := -4.4) -> void:
 func _neuf() -> void:
 	_perso.restaurer_tout()
 	if _porteur.porte() != null:
-		_porteur.perdre()
+		_porteur.poser()
 	_joueur.get_node("Ciblage").perdre()
 	Lieu.commande(PackedStringArray(["tumulus", "dort"]), self)
 	await _images(20)
@@ -176,9 +176,9 @@ func _tester_endormi() -> void:
 	_verifier(_porteur.porte() == _lieu.couronne and _joueur.get_node("Ciblage").cible_actuelle() == null, "F la prend aussi")
 
 
-# --- 2. Elle ne se rend pas par erreur -------------------------------------------------------
+# --- 2. Prise, elle ne se rend plus ------------------------------------------------------------
 
-func _tester_rendre() -> void:
+func _tester_garder() -> void:
 	await _neuf()
 	await _face_au_roi()
 	var point := _ecran(_lieu.couronne.global_position)
@@ -187,35 +187,12 @@ func _tester_rendre() -> void:
 	await _images(50)
 	await _clic_droit(point)
 	_verifier(_porteur.porte() == _lieu.couronne and _lieu.engage, "un second clic au même endroit ne la rend pas")
-	_touche_f(true)
-	await _images(90)
-	_touche_f(false)
-	await _images(3)
-	_verifier(_porteur.porte() == _lieu.couronne and _lieu.engage, "F gardé dans les dix premières secondes : refusé")
-	# Loin de lui jusqu'à dix secondes de combat.
-	_poser(0.0, 5.0)
+	_verifier(_lieu.get_node_or_null("Genoux") == null and get_nodes_in_group(Porteur.SUPPORTS).is_empty(),
+		"ses genoux n'attendent plus rien")
 	await _attendre(func() -> bool:
 		_perso.restaurer_tout()
-		return _lieu.duree >= float(_lieu.fiche["rendre"]["pas_avant_s"]) + 0.5, 15.0)
-	await _attendre(func() -> bool:
-		_perso.restaurer_tout()
-		return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 5.0)
-	# Figé le temps du geste : un coup qui tombe ferait lâcher la couronne, ce n'est pas l'essai.
-	_lieu.roi.set_physics_process(false)
-	_poser(1.0, -5.6)
-	await _images(2)
-	_touche_f(true)
-	await _images(6)
-	_touche_f(false)
-	await _images(3)
-	_verifier(_porteur.porte() == _lieu.couronne and _lieu.engage, "F appuyé bref : pas rendue")
-	_perso.restaurer_tout()
-	_touche_f(true)
-	await _images(roundi(float(_lieu.fiche["rendre"]["garder_f_s"]) * 60.0) + 15)
-	_touche_f(false)
-	_verifier(_porteur.porte() == null and not _lieu.couronne.prenable, "F gardé près de lui : rendue")
-	_lieu.roi.set_physics_process(true)
-	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 8.0), "il se rassoit et tout s'arrête")
+		return false, 4.0)
+	_verifier(_lieu.engage and _lieu.etape == "eveille", "le combat continue : %.0f s" % _lieu.duree)
 
 
 # --- 3. Rassis juste après son réveil, il est sur son siège -----------------------------------------
@@ -243,13 +220,13 @@ func _tester_rassis() -> void:
 	_lieu.couronne.zone.clic_droit()
 	_verifier(await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.SE_LEVE, 3.0), "il se lève")
 	await _images(6)
-	_lieu.cerveau.rentrer()  # ce que fait une couronne rendue
-	await _images(90)
-	_sur_son_siege("rassis en se levant", tete_assis)
-	_verifier(not _lieu.engage, "le combat est fini")
+	_lieu.se_degager(Lieu.QUITTE)  # le combat s'arrête juste après son réveil : le héros part, ou meurt
+	_porteur.poser()
+	_verifier(await _attendre(func() -> bool: return _lieu.etape == "dort", 8.0), "le tumulus se rendort")
+	await _images(30)
+	_sur_son_siege("combat arrêté à son réveil", tete_assis)
 	var image := OS.get_environment("IMAGE_ROI")
 	if image != "":
-		_porteur.perdre()
 		await _face_au_roi(0.6, -3.6)
 		await _images(30)
 		get_root().get_texture().get_image().save_jpg(image, 0.9)
@@ -272,7 +249,7 @@ func _tester_rassis() -> void:
 	await _images(6)
 	var Commandes: GDScript = load("res://scripts/commandes_terminal.gd")
 	print("  ", Commandes.executer(commande))
-	_porteur.perdre()
+	_porteur.poser()
 	await _images(60)
 	_sur_son_siege("bouton de la quête 9", tete_assis)
 
@@ -291,8 +268,7 @@ func _ouvrir_le_journal() -> void:
 func _tester_journal() -> void:
 	var texte := _lignes()
 	for quoi: String in ["épargné : endormi sur son trône", "clic droit refusé : endormi", "coup de 500 refusé : endormi",
-			"ciblage refusé : endormi", "couronne prise", "couronne pas rendue : trop tôt", "couronne pas rendue : F lâché",
-			"couronne rendue après", "de nouveau à combattre", "roi du tumulus : se lève", "roi du tumulus : assis sur son trône"]:
+			"ciblage refusé : endormi", "couronne prise", "de nouveau à combattre", "roi du tumulus : se lève", "roi du tumulus : assis sur son trône"]:
 		_verifier(quoi in texte, "le journal dit : %s" % quoi)
 
 

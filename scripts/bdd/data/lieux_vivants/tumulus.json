@@ -96,8 +96,7 @@
 		"_releve": "Le coup qui devait le tuer l'abat seulement : il se relève une fois, « signe_s » après un premier frémissement, avec cette part de vie, sans couronne. Trois coups de suite sur le héros ; il n'encaisse que « part », sauf l'arme prise après le dernier (« prise_s »), ou paré.",
 		"ramasse_s": 1.1, "decoiffe_apres_part": 0.12, "couronne_vole_m": 3.5, "tete_m": 0.24, "sonne_s": 1.6
 	},
-	"rendre": {"garder_f_s": 1.0, "pas_avant_s": 10.0, "pres_m": 3.5},
-	"_rendre": "Choix provisoire. Rendre la couronne : F gardé « garder_f_s » près de ses genoux, jamais avant « pas_avant_s » de combat. Plus de clic droit : un second clic pour la prendre la rendait aussitôt.",
+	"_couronne": "Choix provisoire : prise, la couronne ne se rend plus. Le roi se réveille, et on se bat jusqu'au bout ; elle reste un appât.",
 	"recompense": {"rarete": "epique", "choix": ["epee", "ecu", "cuirasse"], "places": [[-1.5, 0.0, -4.9], [0.0, 0.0, -4.5], [1.5, 0.0, -4.9]]},
 	"_voleur_modele": "Le corps des voleurs morts à l'entrée. Vide : la place reste libre, en attendant un corps réaliste.",
 	"voleur_modele": "",
