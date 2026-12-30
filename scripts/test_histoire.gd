@@ -328,6 +328,11 @@ func _tester_la_relance() -> void:
 	d.relancer()
 	_verifier(demandes == ["a_lui", "a_lui"] and d.cle_de_l_etape() == "01_essai/a_lui",
 		"rechargée : la carte qui s'ouvre le redemande")
+	var dites: Array = []
+	d.dit.connect(func(qui: String, texte: String, _voix: String) -> void: dites.append([qui, texte]))
+	d.dire("Pas encore.", "maelle")
+	d.dire([{"qui": "roland", "texte": "Lève ta garde.", "voix": ""}, {"qui": "", "texte": "Rien.", "voix": "", "si": {"mort:roland": true}}])
+	_verifier(dites == [["maelle", "Pas encore."], ["roland", "Lève ta garde."]], "un script dit ses phrases : %s" % [dites])
 	d.finir_etape("a_lui")
 	d.relancer()
 	_verifier(demandes.size() == 2 and d.quete_en_cours().is_empty(), "l'étape finie, il n'est plus demandé")

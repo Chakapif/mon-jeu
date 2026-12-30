@@ -450,6 +450,14 @@ func _appliquer(changements: Dictionary, au_compte := true) -> void:
 			memoire().noter(cle, changements[cle])
 
 
+## Dire des phrases depuis un script d'étape : [{"qui", "texte", "voix", "si"}], ou un seul
+## texte. Elles passent par la file de l'écran et vont au journal, comme celles des fiches.
+func dire(phrases: Variant, qui := "") -> void:
+	if phrases is String:
+		phrases = [{"qui": qui, "texte": phrases, "voix": ""}]
+	_dire(phrases if phrases is Array else [])
+
+
 func _dire(phrases: Array) -> void:
 	for phrase: Dictionary in phrases:
 		if _verifie(phrase.get("si", {})):

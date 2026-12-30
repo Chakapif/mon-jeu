@@ -106,6 +106,8 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
   8 s selon leur longueur, 0,6 s d'écart), chacune au journal (`dit : …` quand elle est dite,
   `à l'écran : …` quand elle s'affiche).
 - **Crochet d'ouverture** : `a_l_ouverture.json`, et le signal `carte_rouverte(carte)`.
+- **Dire depuis un script** : `deroulement.dire([{"qui": "maelle", "texte": "…", "voix": ""}])`, ou
+  `deroulement.dire("…", "maelle")` : la même file, le même journal.
 
 ## Essayer
 
