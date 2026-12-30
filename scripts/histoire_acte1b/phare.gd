@@ -470,8 +470,10 @@ func _poser_les_epaves() -> void:
 	var bois := _matiere(reglages["bois"])
 	var posees := 0
 	for fiche: Dictionary in reglages["epaves"]:
-		if _poser_une_epave(fiche, bois, self) != null:
+		var epave := _poser_une_epave(fiche, bois, self)
+		if epave != null:
 			posees += 1
+			epave.name = "Epave%d" % posees
 	_noter("phare : %d épaves sur %d posées" % [posees, reglages["epaves"].size()])
 
 

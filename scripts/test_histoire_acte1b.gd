@@ -51,6 +51,10 @@ func _lancer() -> void:
 		await _tester_la_cale()
 		await _tester_la_messe()
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] quête 6 finie")), "le journal : la quête 6 est finie")
+	print("-- le journal de l'histoire --")
+	for ligne in _lignes:
+		if ligne.begins_with("[histoire]"):
+			print("    ", ligne)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -121,7 +125,7 @@ func _tester_le_phare() -> void:
 	var phare: Node3D = _acte.phare
 	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
 	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
-	_verifier(phare.find_children("Epave", "Node3D", false, false).size() >= 3, "des épaves sur la côte")
+	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() >= 3, "des épaves sur la côte")
 	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
 	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
@@ -193,6 +197,9 @@ func _tester_la_messe() -> void:
 	if messe.pretre != null:
 		messe.pretre.subir_degats(999999)
 	_verifier(await _jusqu_a("registre"), "le prêtre à terre : le registre")
+	for fidele in messe.fideles:
+		if is_instance_valid(fidele) and fidele.est_vivant():
+			fidele.subir_degats(999999)
 	_verifier(await _attendre(func() -> bool: return messe.registre != null, 3.0), "le registre est posé")
 	_poser_au_sol(messe.registre.global_position + Vector3(1.0, 0.0, 0.0))
 	await _images(5)
