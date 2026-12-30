@@ -50,6 +50,22 @@ Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par t
 
 - [ ] À voir en jouant : qui répond à tous les sauts ne trouve pas l'Ogre plus dur, chaque saut évité lui donne 3 s pour frapper.
 
+### L'Ogre pas battu à temps (`/epreuve 1`, puis `/epreuve depart`, y mène tout de suite)
+
+- [ ] 30 s après la vague 2, il disparaît de son coin dans la poussière, même en plein combat, et les siens tombent. Seule la phrase
+  « L'Ogre des cimes perd patience : il marche sur le château ! » le dit. Rien ne prévient avant : est-ce injuste quand il était presque mort ?
+- [ ] Ses squelettes qui tombent à ce moment-là rapportent leur expérience, comme quand il est battu. Est-ce voulu ?
+- [ ] À gauche : « L'Ogre des cimes marche sur le château ». Sans flèche, il est un point rouge parmi les autres sur la carte : le retrouve-t-on ?
+- [ ] Devant la herse, puis dans la cour : passe-t-il sans se coincer au milieu de toute la foule ? Voit-on sa zone sous les squelettes ?
+- [ ] Dans la cour, son saut quand le héros est sur un mur, dans un escalier ou derrière une porte.
+- [ ] Battu dans la cour, ses trois objets sont au milieu des combats. F fouille d'abord les corps : arrive-t-on à en prendre un ?
+- [ ] La vague ne finit pas sans lui. Toute la foule abattue, comprend-on qu'on l'attend ?
+
+Mesuré sans image, vague 2, le héros absent et personne d'abattu, compté depuis le départ de la vague : il part à 30 s, la foule casse
+la herse à 51 s, il est à la porte à 67 s, dans la cour à 70 s, et le château tombe à 97 s.
+Foule abattue : il casse la herse d'un coup, et le château perd 93 points sur 1 000 en 10 s, soit 1 min 48 pour tomber (calculé).
+Les gardiens des trois autres coins font le même trajet, de 36 à 38 s jusqu'à la porte. Le combat au château, lui, n'a pas été mesuré.
+
 ### Les trois objets de l'Ogre
 
 - [ ] Ils tombent de son corps, et on ne peut les prendre qu'au bout d'une seconde et demie : F sert aussi à fouiller les squelettes.
@@ -67,7 +83,8 @@ Mesuré par un robot, tenue blanche, niveau 2, six combats par ligne (deux par t
   pour les gardiens des îles et ceux des vagues 20, 40 et 60.
 - [ ] Quitter en plein combat, puis rouvrir : l'Ogre blessé et ses dix squelettes ne bougent pas pendant 3 s. Est-ce que cela se comprend, sans aucun mot à l'écran ?
 - [ ] Sa foule revient entière, même si on en avait tué la moitié avant de quitter.
-- [ ] Dans cette version, un Ogre pas battu reste dans son coin : la vague 2 finit sans lui, et il attend toujours.
+- [ ] Quitter pendant la marche de l'Ogre, puis rouvrir : il est au même endroit avec la même part de vie. Si le héros a gagné
+  des niveaux entre-temps, sa vie entière est recomptée, un peu plus haute. Déjà le cas dans son coin.
 
 Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 
@@ -90,6 +107,7 @@ Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 - [ ] `test_depart_seul.gd` : 35 contrôles bons le 30/12, mais encore rouge, à corriger. Déjà le cas avant les finitions :
   - deux erreurs de script : le test appelle « Accepter » alors que la fenêtre de Luthien est fermée. En jeu, le bouton n'est plus là.
   - parfois « deux cadeaux : deux armes » échoue : par chance, Luthien ajoute une tenue avec son arme, et le test en compte trois.
+- [ ] Le gardien en marche : `test_gardien_en_marche.gd` en entier (ses cinq groupes ont été lancés un par un), `test_assaut.gd`, `test_combat_du_lac.gd`.
 - [ ] Le saut de l'Ogre : `test_saut_de_l_ogre.gd` en entier, `test_coups_nommes.gd`, `test_brute.gd`, `test_ecran_bilan.gd`, `test_gardiens_de_vague.gd`.
 - [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.
 - [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
