@@ -42,6 +42,11 @@
 			"journal": "Va sous le nuage qui ne bouge pas, à l'ouest.",
 			"lieu_vivant": "orages",
 			"rayon_m": 45,
+			"en_chemin": [
+				{"pnj": "squelette_mage_foudre", "place": [6.0, 42.0]},
+				{"pnj": "squelette_mage_foudre", "place": [-7.0, 40.0]},
+				{"pnj": "squelette_chevalier", "place": [0.0, 37.0]}
+			],
 			"deja_fait": {
 				"etape_du_lieu": "calme",
 				"etape": "gardien"
@@ -54,7 +59,7 @@
 				},
 				{
 					"qui": "",
-					"texte": "Neuf pierres debout. Des lances de fer, plantées de travers.",
+					"texte": "Des morts à genoux sous la pluie. Ils prient le nuage. Ils se relèvent.",
 					"voix": ""
 				}
 			]

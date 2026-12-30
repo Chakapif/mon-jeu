@@ -121,6 +121,11 @@ func _quete_7() -> void:
 	_verifier(orages != null, "le cercle des orages est sur la carte")
 	if orages == null:
 		return
+	await _attendre(0.3)
+	var croises := current_scene.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("EnChemin"))
+	_verifier(croises.size() == 3 and _journal.filter(func(t: String) -> bool: return t.contains("en chemin vers orages")).size() == 3, "trois morts prient le nuage, chacun au journal")
+	for mort: Node in croises:
+		mort.queue_free()  # leur combat est celui de tous les squelettes
 	_poser_le_heros(orages.global_position.x, orages.global_position.z + 40.0)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "nuage", 10.0), "sous le nuage, l'étape est faite")
 	_verifier(_a_vu("\\[histoire\\] passage : arrivée : orages") and _a_vu("dit :  : La pluie tombe droit"), "au journal : l'arrivée et ce qu'on voit")

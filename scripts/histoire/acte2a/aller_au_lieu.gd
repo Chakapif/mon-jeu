@@ -12,13 +12,18 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   "repliques_du_lieu": [{"trace", "qui", "texte", "voix"}] : tant que le nœud vit (voir
 ##       « vit_aussi_pendant »), chaque ligne du journal qui reconnaît « trace » fait dire
 ##       sa phrase, une seule fois.
+##   "en_chemin": [{"pnj", "place": [x, z]}] : ceux qu'on croise en arrivant, dans le repère
+##       du lieu (tournés vers son milieu). Ils se battent comme les autres.
 ##   "rendre": {"signal": "rassis", "passage": "couronne rendue"} : le roi du tumulus
 ##       se rassoit, sa couronne sur les genoux : une ligne « passage » au journal.
+
+const Apparition := preload("res://scripts/apparition.gd")
 
 var _arrive := false
 var _dites := {}
 var _regex := {}
 var _ecoute_branchee: Object = null
+var _croises_sur: Node = null  # la carte où ceux du chemin sont posés
 
 
 func _vivre(_delta: float) -> void:
@@ -26,6 +31,9 @@ func _vivre(_delta: float) -> void:
 	_brancher_le_lieu(lieu)
 	if not a_son_tour() or _arrive or lieu == null:
 		return
+	if _croises_sur != get_tree().current_scene:
+		_croises_sur = get_tree().current_scene
+		_poser_ceux_du_chemin(lieu)
 	if distance_a(lieu.global_position) > float(etape.get("rayon_m", 40.0)):
 		return
 	_arrive = true
@@ -75,3 +83,16 @@ func _brancher_le_lieu(lieu: Node3D) -> void:
 
 func _sur_rendu() -> void:
 	noter("passage : %s" % etape.get("rendre", {}).get("passage", ""))
+
+
+func _poser_ceux_du_chemin(lieu: Node3D) -> void:
+	for i in etape.get("en_chemin", []).size():
+		var quoi: Dictionary = etape["en_chemin"][i]
+		var ici := vecteur(quoi.get("place", [0, 40]))
+		var monde := lieu.to_global(Vector3(ici.x, 0.0, ici.z))
+		var croise := Apparition.creer(str(quoi.get("pnj", "squelette_guerrier")))
+		croise.name = "EnChemin%d" % i
+		get_tree().current_scene.add_child(croise)
+		croise.global_position = Vector3(monde.x, sol(monde.x, monde.z) + 0.1, monde.z)
+		croise.look_at(Vector3(lieu.global_position.x, croise.global_position.y, lieu.global_position.z), Vector3.UP, true)
+		noter("en chemin vers %s : %s en (%.0f, %.0f)" % [etape.get("lieu_vivant", ""), quoi.get("pnj", ""), monde.x, monde.z])

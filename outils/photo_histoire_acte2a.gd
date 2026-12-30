@@ -113,6 +113,9 @@ func _voix_dans_l_orage() -> void:
 		print("ECHEC : pas de cercle des orages")
 		return
 	var c := orages.global_position
+	await _attendre(0.3)
+	for mort: Node in current_scene.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("EnChemin")):
+		mort.queue_free()
 	_poser_le_heros(c.x + 2.0, c.z + 34.0, c)
 	await _jusqu_a(func() -> bool: return _etape() != "nuage", 120)
 	if _etape() == "gardien":
