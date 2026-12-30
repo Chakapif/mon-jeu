@@ -850,7 +850,8 @@ sans arbre ni rocher. À 0, elle garde sa taille d'origine (14 m). 22 m sur la s
 Système `dragon_sur_l_ile` (la seule Jeanzantest) : le dragon vert se pose sur cette île au
 lieu de se combattre en vol. Durées, forme à frapper, couleurs, recul de la caméra et
 attaques une fois posé (`combat`) : `dragon_ile.json`. Vie : `dragon_ile`,
-dans `combat_final` d'`assauts.json`.
+dans `combat_final` d'`assauts.json`. Mesurer un combat entier au robot, pour les trois
+styles : `outils/mesurer_dragon_sol.gd`.
 
 ## Le corps des gardiens des îles (système `gardiens_realistes`)
 
