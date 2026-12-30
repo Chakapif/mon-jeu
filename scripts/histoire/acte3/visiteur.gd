@@ -25,6 +25,9 @@ var refus := ""
 var _depuis := 0.0
 var _dedans := {}  # id -> le héros y était à l'image d'avant
 var _cache := false
+var _dos := Vector3.FORWARD   # de Morvan, à l'opposé du héros : les portails s'ouvrent de ce côté
+var _centre := Vector3.ZERO    # là où était Morvan
+var _guet := 0.0
 
 
 func _init() -> void:
@@ -107,6 +110,7 @@ func _vivre(delta: float) -> void:
 			if not est_finie() and not encore_a_dire():
 				noter("passage : portails")
 				finir()
+	_guetter_les_suivants(delta)
 	_surveiller_les_portails()
 
 
@@ -131,18 +135,31 @@ func _ouvrir_les_portails() -> void:
 	var corps := heros()
 	var dos := morvan.global_position - (corps.global_position if corps != null else morvan.global_position + Vector3.BACK)
 	dos.y = 0.0
-	dos = dos.normalized() if dos.length() > 0.1 else Vector3.FORWARD
+	_dos = dos.normalized() if dos.length() > 0.1 else Vector3.FORWARD
+	_centre = morvan.global_position
+	_ouvrir_ceux_qui_peuvent()
+	dire(reglages.get("portails_ouverts", []), float(reglages.get("entre_phrases_s", 4.5)))
+
+
+# Ceux dont la condition « si » (mémoire du monde) est vraie, et pas encore ouverts. Renvoie combien.
+func _ouvrir_ceux_qui_peuvent() -> int:
 	var mondes := PassageMonde.mondes()
+	var memoire = deroulement.memoire() if deroulement != null else null
+	var ouverts := 0
 	for fiche: Dictionary in reglages.get("portails", []):
-		var direction := dos.rotated(Vector3.UP, deg_to_rad(float(fiche.get("angle_deg", 0.0))))
-		var place := au_sol(morvan.global_position + direction * float(fiche.get("distance_m", 9.0)))
+		if portails.any(func(p: Dictionary) -> bool: return p["fiche"]["id"] == fiche["id"]):
+			continue
+		if not fiche.get("si", {}).is_empty() and (memoire == null or not memoire.verifie(fiche["si"])):
+			continue
+		var direction := _dos.rotated(Vector3.UP, deg_to_rad(float(fiche.get("angle_deg", 0.0))))
+		var place := au_sol(_centre + direction * float(fiche.get("distance_m", 9.0)))
 		var porte := PortailCrocs.nouveau("vide")
 		porte.name = "Portail_" + str(fiche["id"])
 		porte.set("largeur", float(reglages["portail_m"][0]))
 		porte.set("hauteur", float(reglages["portail_m"][1]))
 		add_child(porte)
 		porte.global_position = place
-		var face := morvan.global_position - place
+		var face := _centre - place
 		porte.rotation.y = atan2(face.x, face.z)
 		porte.ouvrir()
 		var monde: Dictionary = mondes.get(str(fiche.get("monde", "")), {})
@@ -150,9 +167,20 @@ func _ouvrir_les_portails() -> void:
 		if not ouvert and porte.get("vigueur") != null:
 			porte.set("vigueur", float(reglages.get("sombre", 0.3)))
 		portails.append({"fiche": fiche, "noeud": porte, "ouvert": ouvert})
+		ouverts += 1
 		noter("portail de Morvan : %s (%s), %s, %s" % [fiche["id"], fiche.get("nom", ""), place.snappedf(0.1),
 			"ouvert vers « %s »" % fiche["monde"] if ouvert else "sombre, monde « %s » pas encore là" % fiche.get("monde", "")])
-	dire(reglages.get("portails_ouverts", []), float(reglages.get("entre_phrases_s", 4.5)))
+	return ouverts
+
+
+# Plus tard dans l'histoire (le ciel ouvert), d'autres portes s'ouvrent dans la cour.
+func _guetter_les_suivants(delta: float) -> void:
+	_guet -= delta
+	if _guet > 0.0 or temps != Temps.PARTI:
+		return
+	_guet = 1.0
+	if _ouvrir_ceux_qui_peuvent() > 0:
+		dire(reglages.get("portails_suivants", []), float(reglages.get("entre_phrases_s", 4.5)))
 
 
 func _s_effacer() -> void:

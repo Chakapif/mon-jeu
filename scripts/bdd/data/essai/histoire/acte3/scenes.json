@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Les scènes de l'acte 3 (quêtes 12 à 15), jouées par scripts/histoire/acte3/*.gd. Secondes, mètres. Les phrases s'écrivent comme dans les fiches : {\"qui\", \"texte\", \"voix\"} (voix vide en attendant). CHOIX PROVISOIRES : tout se change.",
 	"visiteur": {
-		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros.",
+		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. Un portail avec « si » (mémoire du monde) ne s'ouvre que quand c'est vrai : le ciel ouvert (quête 14), quatre autres portes s'ouvrent dans la cour, avec « portails_suivants ».",
 		"cour": [
 			66.5,
 			-8.0
@@ -43,6 +43,46 @@
 				"monde": "labyrinthe",
 				"angle_deg": 55,
 				"distance_m": 9.0
+			},
+			{
+				"id": "humbaba",
+				"nom": "la forêt de cèdres",
+				"monde": "foret_de_cedres",
+				"angle_deg": -110,
+				"distance_m": 10.0,
+				"si": {
+					"fait:14_vorndrak": true
+				}
+			},
+			{
+				"id": "naneferkaptah",
+				"nom": "la tombe du Livre",
+				"monde": "tombe_du_livre",
+				"angle_deg": 110,
+				"distance_m": 10.0,
+				"si": {
+					"fait:14_vorndrak": true
+				}
+			},
+			{
+				"id": "passeur",
+				"nom": "le fleuve du Passeur",
+				"monde": "passeur",
+				"angle_deg": -28,
+				"distance_m": 15.0,
+				"si": {
+					"fait:14_vorndrak": true
+				}
+			},
+			{
+				"id": "popiel",
+				"nom": "l'île de l'Immortel",
+				"monde": "ile_de_l_immortel",
+				"angle_deg": 28,
+				"distance_m": 15.0,
+				"si": {
+					"fait:14_vorndrak": true
+				}
 			}
 		],
 		"phrases": [
@@ -94,6 +134,13 @@
 			{
 				"qui": "",
 				"texte": "Derrière, il n'y a encore que le noir.",
+				"voix": ""
+			}
+		],
+		"portails_suivants": [
+			{
+				"qui": "",
+				"texte": "Le ciel s'est ouvert. Dans la cour, d'autres portes se sont ouvertes avec lui.",
 				"voix": ""
 			}
 		]

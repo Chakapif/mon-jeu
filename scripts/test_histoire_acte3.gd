@@ -188,6 +188,11 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(_au_journal("portail de %s : sombre" % sombre["fiche"]["id"]), "un portail sans monde reste sombre, et c'est au journal")
 	else:
 		_verifier(true, "les trois mondes sont là")
+	if comment == "reste":
+		joueur.histoire.noter("fait:14_vorndrak")
+		var suivants := await _attendre(scene, func() -> bool: return scene.portails.size() == 7)
+		_verifier(suivants and _au_journal("portail de Morvan : humbaba") and _au_journal("portail de Morvan : popiel"),
+			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % scene.portails.size())
 	_oublier(d)
 	scene.queue_free()
 	joueur.free()
