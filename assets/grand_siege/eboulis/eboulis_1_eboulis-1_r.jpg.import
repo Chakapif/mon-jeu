@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0owvy7nwu4td"
-path="res://.godot/imported/eboulis_1_eboulis-1_r.jpg-2829764eab8e5ff3b3efc9b43d647eb0.ctex"
+path.s3tc="res://.godot/imported/eboulis_1_eboulis-1_r.jpg-2829764eab8e5ff3b3efc9b43d647eb0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3f45d2087447669963afad28b407c3a8"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/grand_siege/eboulis/eboulis_1_eboulis-1_r.jpg"
-dest_files=["res://.godot/imported/eboulis_1_eboulis-1_r.jpg-2829764eab8e5ff3b3efc9b43d647eb0.ctex"]
+dest_files=["res://.godot/imported/eboulis_1_eboulis-1_r.jpg-2829764eab8e5ff3b3efc9b43d647eb0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

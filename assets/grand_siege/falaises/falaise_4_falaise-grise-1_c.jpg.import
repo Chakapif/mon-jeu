@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccrw2o0ugynj8"
-path="res://.godot/imported/falaise_4_falaise-grise-1_c.jpg-821188576670a1bbd6a56138e15aefae.ctex"
+path.s3tc="res://.godot/imported/falaise_4_falaise-grise-1_c.jpg-821188576670a1bbd6a56138e15aefae.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "13d7125d47802aa2f97f73b49e06675c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/grand_siege/falaises/falaise_4_falaise-grise-1_c.jpg"
-dest_files=["res://.godot/imported/falaise_4_falaise-grise-1_c.jpg-821188576670a1bbd6a56138e15aefae.ctex"]
+dest_files=["res://.godot/imported/falaise_4_falaise-grise-1_c.jpg-821188576670a1bbd6a56138e15aefae.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -40,6 +40,7 @@ const Calques := preload("res://scripts/calques.gd")
 const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/longue_vue.json"
@@ -92,9 +93,18 @@ var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
 
 
+## Les réglages communs, et par-dessus ceux de cette carte à part, si elle en a.
+static func lire_les_reglages(monde: String) -> Dictionary:
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	var a_elle := CHEMIN_REGLAGES.get_base_dir().path_join(Monde.PREFIXE + monde).path_join(CHEMIN_REGLAGES.get_file())
+	if monde != "" and FileAccess.file_exists(a_elle):
+		fiche.merge(JSON.parse_string(FileAccess.get_file_as_string(a_elle)), true)
+	return fiche
+
+
 ## Appelé par main.gd.
 static func poser(carte: Node3D) -> void:
-	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	var fiche := lire_les_reglages(Monde.ouvert)
 	(carte.get_node("Terrain/Sol") as CollisionObject3D).collision_layer |= Calques.SOL
 	var joueur_de_la_carte: CharacterBody3D = carte.get_node("Player")
 	var vol := VolMJ.new()
@@ -500,8 +510,11 @@ func zoomer(crans: float) -> void:
 	if _cran >= 0.0:
 		_ancrer()
 	var pas := log(reglages["pas_zoom"])
-	_cran = clampf(_cran + crans, -log(DISTANCE_MAX / _recul) / pas,
-		log(_zoom_de_l_angle() * maxf(_recul / DISTANCE_MIN, 1.0)) / pas)
+	var loin := DISTANCE_MAX if reglages["recul_max_m"] <= 0.0 else maxf(reglages["recul_max_m"], _recul)
+	var pres: float = _zoom_de_l_angle() * maxf(_recul / DISTANCE_MIN, 1.0)
+	if reglages["grossissement_max"] > 0.0:
+		pres = minf(pres, reglages["grossissement_max"])
+	_cran = clampf(_cran + crans, -log(loin / _recul) / pas, log(pres) / pas)
 	_placer()
 
 

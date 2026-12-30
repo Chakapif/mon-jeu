@@ -1,0 +1,7 @@
+{
+	"_lisez_moi": "Au grand siège, on vole au-dessus de la forteresse et du pied du mur. Plus loin, ou grossie davantage, l'armée montrerait que ses soldats du fond sont des images plates.",
+	"vol_min": [-46.0, -4.0, -14.0],
+	"vol_max": [46.0, 32.0, 118.0],
+	"grossissement_max": 8.0,
+	"recul_max_m": 45.0
+}

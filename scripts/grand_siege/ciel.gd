@@ -7,6 +7,7 @@ extends Node3D
 ## toit dans les deux rendus du jeu, et il coûterait plus.
 
 const CIEL := preload("res://scripts/grand_siege/ciel.gdshader")
+const Dome := preload("res://scripts/dome_magique.gd")
 const PLUIE := preload("res://scripts/grand_siege/pluie.gdshader")
 const TRAITS := 11000
 const LUNE := Vector3(-0.62, 0.50, -0.60)  # d'où elle éclaire
@@ -107,6 +108,7 @@ func _pleuvoir() -> void:
 	tas.custom_aabb = AABB(Vector3(-500, -100, -500), Vector3(1000, 300, 1000))
 	var vue := MultiMeshInstance3D.new()
 	vue.name = "Pluie"
+	vue.add_to_group(Dome.PAS_UN_OBSTACLE)
 	vue.multimesh = tas
 	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(vue)
