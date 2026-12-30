@@ -88,13 +88,16 @@ func ouvrir() -> void:
 	_fermer_les_autres()
 	add_to_group(GROUPE)
 	if _avec_onglets and OngletsCoffre.remettre_en_onglets(_sauvegarde().compte, _coffre):
-		get_node("/root/Debug").noter("butin", "coffre personnel rangé en %d onglets" % OngletsCoffre.nombre())
+		_noter("rangé en %d onglets de %d cases (%d objets) : %s" % [OngletsCoffre.nombre(),
+			OngletsCoffre.cases_par_onglet(_coffre), _coffre.places_prises(), ", ".join(noms())])
 		_sauvegarde().demander_sauvegarde()
 	message.text = ""
 	_au_coffre = _coffre.vers_dictionnaire()
 	panneau.visible = true
 	get_node("/root/Debug").noter("fenetre", "ouverte : coffre personnel")
 	_rafraichir()
+	if _avec_onglets:
+		_noter("ouvert sur %s" % _dire_onglet(onglet))
 	ouverture_change.emit(true)
 
 
@@ -190,8 +193,11 @@ func _rafraichir() -> void:
 
 func _envoyer(rang: int, depuis: Inventaire, vers: Inventaire) -> void:
 	if _avec_onglets and vers == _coffre:
+		var cle: String = depuis.cases()[rang].get("cle", "") if rang < depuis.cases().size() else ""
+		var avant := _coffre.cases()
 		var refus := OngletsCoffre.envoyer(depuis, rang, _coffre, onglet, true, noms()[onglet])
 		message.text = refus  # après : chaque déplacement vide le message
+		_noter_l_envoi("clic droit, case %d du sac" % (rang + 1), cle, onglet, avant, refus)
 	else:
 		message.text = depuis.envoyer(rang, vers)  # il vide lui-même l'ancien message
 	get_node("/root/Sauvegarde").demander_sauvegarde()
@@ -213,14 +219,45 @@ func choisir_onglet(numero: int) -> void:
 	finir_nom(true)
 	onglet = clampi(numero, 0, OngletsCoffre.nombre() - 1)
 	_rafraichir()
+	_noter("%s ouvert" % _dire_onglet(onglet))
 
 
 ## Trie l'onglet ouvert : emplacement, couleur, nom ; les piles se complètent.
 func ranger_l_onglet() -> void:
 	finir_nom(true)
 	if OngletsCoffre.ranger(_coffre, onglet):
-		get_node("/root/Debug").noter("butin", "onglet %d du coffre personnel rangé" % (onglet + 1))
+		var taille := OngletsCoffre.cases_par_onglet(_coffre)
+		var piles := _coffre.cases().slice(onglet * taille, (onglet + 1) * taille).filter(
+			func(pile: Dictionary) -> bool: return not pile.is_empty())
+		_noter("bouton « Ranger » : %s rangé, %d piles : %s" % [_dire_onglet(onglet), piles.size(),
+			", ".join(piles.map(func(pile: Dictionary) -> String: return "%s ×%d" % [pile["cle"], pile["quantite"]]))])
 		_sauvegarde().demander_sauvegarde()
+	else:
+		_noter("bouton « Ranger » : %s déjà rangé" % _dire_onglet(onglet))
+
+
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("butin", "coffre personnel : " + texte)
+
+
+# « onglet 2 « Potions » (3/25) »
+func _dire_onglet(numero: int) -> String:
+	return "onglet %d « %s » (%d/%d)" % [numero + 1, noms()[numero], OngletsCoffre.prises(_coffre, numero),
+		OngletsCoffre.cases_par_onglet(_coffre)]
+
+
+# Où est allé [param cle] (les cases du coffre où il a monté), ou pourquoi il est resté.
+func _noter_l_envoi(geste: String, cle: String, vers_onglet: int, avant: Array, refus: String) -> void:
+	var apres := _coffre.cases()
+	var cases: Array = []
+	for rang in apres.size():
+		var la: Dictionary = apres[rang]
+		var avant_la: Dictionary = avant[rang] if rang < avant.size() else {}
+		var monte := int(la.get("quantite", 0)) - (int(avant_la.get("quantite", 0)) if avant_la.get("cle") == cle else 0)
+		if la.get("cle") == cle and monte > 0:
+			cases.append("case %d ×%d" % [rang + 1, monte])
+	_noter("%s : %s vers %s -> %s%s" % [geste, cle, _dire_onglet(vers_onglet),
+		", ".join(cases) if not cases.is_empty() else "rien n'a bougé", "" if refus == "" else " (" + refus + ")"])
 
 
 ## Le champ du nom prend la place du nom de [param numero].
@@ -234,6 +271,7 @@ func renommer(numero: int) -> void:
 	champ_nom.text = noms()[numero]
 	champ_nom.visible = true
 	_retirer_les_touches()
+	_noter("onglet %d : on écrit son nom (« %s »), les touches du jeu sont retirées" % [numero + 1, champ_nom.text])
 	champ_nom.grab_focus()
 	champ_nom.edit()
 	champ_nom.select_all()
@@ -249,12 +287,14 @@ func finir_nom(garder: bool) -> void:
 		return
 	var numero := _renomme
 	_renomme = -1  # d'abord : cacher le champ lui retire le focus
+	var avant := noms()[numero]
 	if garder:
-		var avant := noms()[numero]
 		var garde := OngletsCoffre.renommer(_sauvegarde().compte, numero, champ_nom.text)
+		_noter("onglet %d : nom gardé, « %s » -> « %s » (écrit : « %s »)" % [numero + 1, avant, garde, champ_nom.text])
 		if garde != avant:
-			get_node("/root/Debug").noter("butin", "onglet %d du coffre personnel : « %s »" % [numero + 1, garde])
 			_sauvegarde().demander_sauvegarde()
+	else:
+		_noter("onglet %d : nom annulé (Échap ou fermé), il reste « %s » (écrit : « %s »)" % [numero + 1, avant, champ_nom.text])
 	champ_nom.visible = false
 	boutons_onglets[numero].visible = true
 	_rendre_les_touches()
@@ -316,8 +356,11 @@ func _deposer_sur(_ou: Vector2, donnees: Variant, numero: int) -> void:
 	# Bu, vendu ou perdu pendant le glissement : il n'y a plus rien à poser.
 	if donnees["rang"] >= piles.size() or piles[donnees["rang"]].get("cle") != donnees["cle"]:
 		return
+	var avant := _coffre.cases()
 	var refus := OngletsCoffre.envoyer(depuis, donnees["rang"], _coffre, numero, false, noms()[numero])
 	message.text = refus
+	_noter_l_envoi("glissé sur l'onglet %d, depuis la case %d %s" % [numero + 1, donnees["rang"] + 1,
+		"du coffre" if depuis == _coffre else "du sac"], donnees["cle"], numero, avant, refus)
 	_sauvegarde().demander_sauvegarde()
 
 
@@ -475,6 +518,8 @@ func _colonne(parent: Control, titre: Label, montre: Inventaire, autre: Inventai
 		grille.add_theme_constant_override(sens, ECART)
 	grille.relier(montre)
 	grille.case_choisie.connect(_envoyer.bind(montre, autre))
-	grille.refuse.connect(func(raison: String) -> void: message.text = raison)
+	grille.refuse.connect(func(raison: String) -> void:
+		message.text = raison
+		_noter("glissement refusé : " + raison))
 	defilement.add_child(grille)
 	return grille

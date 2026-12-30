@@ -14,7 +14,11 @@ func prise(rang: int, cle: String) -> Dictionary:
 
 
 func poser(donnees: Dictionary, rang: int) -> void:
+	var avant: Array = _inventaire.cases() if _inventaire != null else []
 	super(donnees, rang + decalage)
+	if _inventaire != null and donnees.get("inventaire") == _inventaire and _inventaire.cases() != avant:
+		get_node("/root/Debug").noter("butin", "coffre personnel : déplacé %s, case %d -> case %d (onglet %d)" % [
+			donnees["cle"], donnees["rang"] + 1, rang + decalage + 1, floori(float(rang + decalage) / maxi(get_child_count(), 1)) + 1])
 
 
 func _sur_clic_droit(cle: String, case: CaseObjet) -> void:

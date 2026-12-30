@@ -23,6 +23,7 @@ var _joueur: Node
 var _scene: Node
 var _coffre: Node3D
 var _fenetre: CanvasLayer
+var _journal: Array[String] = []
 
 
 func _initialize() -> void:
@@ -308,6 +309,9 @@ func _tester_ranger() -> void:
 
 func _tester_en_jeu() -> void:
 	print("\n-- En jeu : la fenêtre --")
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if ligne.contains("coffre personnel"):
+			_journal.append(ligne))
 	_auto.chemin = CHEMIN
 	_auto.coffre.vider()
 	_auto.compte = {}
@@ -391,9 +395,22 @@ func _tester_en_jeu() -> void:
 		and rangees[2] == "dague", "« Ranger cet onglet » : les armes rares d'abord, puis la dague %s" % [rangees])
 
 	await _tester_nommer()
+	_tester_journal()
 	await _tester_images()
 	_fenetre.fermer()
 	_auto.actif = false
+
+
+# Chaque geste a sa ligne au journal, avec ce qu'il a fait.
+func _tester_journal() -> void:
+	print("\n-- Le journal --")
+	for attendu: String in ["rangé en 4 onglets de 25 cases", "ouvert sur onglet 1 « Onglet 1 »", "onglet 2 « Onglet 2 » (0/25) ouvert",
+			"déplacé epee:rare:1:force, case", "clic droit, case 2 du sac : potion_vie vers onglet 2", "-> case 26 ×20",
+			"glissé sur l'onglet 3, depuis la case 3 du sac : casque:epique:1:force", "glissé sur l'onglet 1, depuis la case 33 du coffre",
+			"rien n'a bougé (L'onglet « Onglet 2 » est plein.)", "bouton « Ranger » : onglet 1", "on écrit son nom",
+			"nom gardé, « Onglet 1 » -> « Épées zqsd", "nom annulé (Échap ou fermé), il reste « Onglet 2 » (écrit : « Potions »)"]:
+		var trouvee := _journal.filter(func(ligne: String) -> bool: return ligne.contains(attendu))
+		_verifier(not trouvee.is_empty(), "au journal : « %s »%s" % [attendu, "" if trouvee.is_empty() else " — " + trouvee[0].right(110)])
 
 
 func _tester_nommer() -> void:
