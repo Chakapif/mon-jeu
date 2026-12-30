@@ -5,17 +5,21 @@ extends Node
 ## Système « dragon_sur_l_ile » (Jeanzantest), créé par dragon_combat.gd. Cethiel vaincu
 ## (« attendu », donné par evenement_manche.gd), il se pose au milieu de l'île dès que le
 ## héros y arrive, face à lui, et n'en repart plus : plus de combat en vol, plus de piqué
-## ni de mur de feu. On ne le blesse que posé, et depuis l'île.
+## ni de mur de feu. On ne le blesse que posé, et depuis l'île. Ce qu'il fait alors :
+## dragon_ile_attaques.gd.
 ## Réglages : data/dragon_ile.json.
 
 enum Etat { EN_VOL, ARRIVE, POSE }
 
+const AttaquesAuSol := preload("res://scripts/dragon_ile_attaques.gd")
 const CHEMIN := "res://scripts/bdd/data/dragon_ile.json"
 const DESSOUS := 1.0   # m sous le sol de l'île : on en est tombé
 const AU_BORD := 1.5   # m à l'intérieur du bord : on n'est plus sur le pont
 
 var reglages: Dictionary
 var etat := Etat.EN_VOL
+## Ce qu'il fait une fois posé.
+var coups: AttaquesAuSol
 ## Vrai quand Cethiel est vaincu : le dragon peut se poser.
 var attendu := false
 
@@ -34,6 +38,8 @@ func _init(dragon: Path3D, attaques: Node) -> void:
 	_dragon = dragon
 	_attaques = attaques
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	coups = AttaquesAuSol.new(self, dragon)
+	add_child(coups)
 
 
 ## Appelé à chaque image par dragon_combat.gd, tant que le dragon vit.
@@ -46,6 +52,8 @@ func avancer(joueur: CharacterBody3D, delta: float) -> void:
 				_quitter_le_ciel()
 		Etat.ARRIVE:
 			_descendre(delta)
+		Etat.POSE:
+			coups.avancer(joueur, delta)
 
 
 func pose() -> bool:
@@ -78,6 +86,11 @@ func cap() -> float:
 	return atan2(avant.x, avant.z)
 
 
+## Posé, il pivote sur place.
+func tourner(angle: float) -> void:
+	_dragon.imposer(_pose_au_sol(cap() + angle), 1.0)
+
+
 ## Il est trop grand pour la vue habituelle : elle recule tant qu'on se bat sur l'île.
 func ecarter_la_camera(oui: bool) -> void:
 	if oui == _camera_loin or not is_instance_valid(_joueur):
@@ -104,12 +117,16 @@ func _quitter_le_ciel() -> void:
 	if _attaques.phase != _attaques.Phase.REPOS:
 		_attaques._finir()
 	var vers := (_joueur.global_position - sol()) * Vector3(1, 0, 1)
-	_arrivee = Transform3D(Basis(Vector3.UP, atan2(vers.x, vers.z)), sol() + Vector3.UP * _dragon.hauteur_posee())
+	_arrivee = _pose_au_sol(atan2(vers.x, vers.z))
 	_temps = 0.0
 	_campe = false
 	etat = Etat.ARRIVE
 	_dragon.battre()
 	_dragon.imposer(_depart, 1.0)
+
+
+func _pose_au_sol(vers: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, vers), sol() + Vector3.UP * _dragon.hauteur_posee())
 
 
 # Il plonge vers l'île, puis descend tout droit.

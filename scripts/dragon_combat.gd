@@ -39,7 +39,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
 signal revenu
-## En plein duel : il annonce une « morsure » ou un « crachat ».
+## Il annonce une « morsure » ou un « crachat » en plein duel, une « mâchoire » au sol.
 signal geste_commence(genre: String)
 signal coup_porte(genre: String, degats: int)
 
@@ -711,6 +711,8 @@ func _mourir() -> void:
 	_duel = false
 	_recul = 0.0
 	_arreter_les_attaques()
+	if ile != null:
+		ile.coups.effacer()
 	_barre.visible = false
 	_attaques.arreter()   # tout le feu s'éteint
 	_attaques._journal("mort du dragon volant en %s" % _attaques._lieu(_dragon.corps().global_position))
