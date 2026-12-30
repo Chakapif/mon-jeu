@@ -238,8 +238,11 @@ func _touche() -> void:
 	var lance: Node3D = _lieu.lances[0]
 	var avant := "à %.1f m, libre %s, prenable %s, à portée %s, mains libres %s, porteur %s" % [_heros.global_position.distance_to(lance.global_position),
 		lance.libre(), lance.prenable, lance.zone.a_portee(), _combat.mains_libres(), _heros.has_node(Porteur.NOM)]
+	var passe: Array[String] = []
+	lance.pris.connect(func(_qui: Node) -> void: passe.append("prise"))
+	lance.pose.connect(func(_ou: Vector3) -> void: passe.append("posée"))
 	await _appuyer_sur_f()
-	_verifier(_lieu._en_main() == lance, "F prend la première lance (avant : %s ; après : libre %s)" % [avant, lance.libre()])
+	_verifier(_lieu._en_main() == lance, "F prend la première lance (avant : %s ; ensuite : %s)" % [avant, passe])
 	await _appuyer_sur_f()
 	_verifier(_lieu._en_main() == null and _lieu._plantee == _lieu.lances[0], "F la plante : la foudre la veut")
 

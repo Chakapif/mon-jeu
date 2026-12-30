@@ -34,7 +34,6 @@ const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
-const Effets := preload("res://scripts/effets_sorts.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const LANCE := "res://assets/lieux/orages/lance.glb"
 const BLEU := Color(0.62, 0.74, 1.0)
@@ -71,6 +70,7 @@ func _preparer() -> void:
 		var pierre := PierreLevee.new()
 		pierre.haut_m = 3.4 + 2.2 * fmod(i * 0.62, 1.0)
 		_poser(pierre, Vector2.from_angle(i * TAU / PIERRES + 0.2) * float(fiche["pierres_m"]))
+		_griser(pierre)
 		pierre.rotation.y = i * 1.7
 		_pierres.append(pierre)
 	for i in LANCES:
@@ -84,6 +84,13 @@ func _preparer() -> void:
 	for decor: Node3D in _pierres + lances:
 		_cacher_de_loin(decor)
 	_lever_l_orage()
+
+
+# La pierre de l'arène est brune ; ici, c'est la roche grise de la lande.
+func _griser(pierre: Node3D) -> void:
+	for maille: MeshInstance3D in pierre.find_children("*", "MeshInstance3D", true, false):
+		for i in maille.mesh.get_surface_count():
+			(maille.get_active_material(i) as BaseMaterial3D).albedo_color = Color(0.5, 0.58, 0.68)
 
 
 # Passé cette distance, ni pierre ni lance ne se dessine.
@@ -347,7 +354,7 @@ func _gresiller(delta: float) -> void:
 	_nuage.gronder()
 	var lance := _en_main()
 	if lance != null and tirage.randf() < delta * 7.0:
-		Effets.etincelle(self, lance.to_global(Vector3.UP * HAUT_DE_LANCE))
+		_petit_arc(lance.to_global(Vector3.UP * HAUT_DE_LANCE))
 
 
 # Au dernier tiers, porter la lance attire la foudre sans attendre son tour.
@@ -399,9 +406,14 @@ func _preparer_l_eclair(delta: float) -> void:
 		_signe.suivre(1.0 - zone["reste"] / zone["annonce"])
 	if tirage.randf() < delta * 9.0:
 		var bout := _haut_de(sur)
-		Effets.etincelle(self, bout)
+		_petit_arc(bout)
 	if zone["reste"] <= 0.0:
 		_tomber()
+
+
+func _petit_arc(de: Vector3) -> void:
+	var vers := Vector3(tirage.randf_range(-1.0, 1.0), tirage.randf_range(-0.8, 0.5), tirage.randf_range(-1.0, 1.0)).normalized()
+	FoudreDuCiel.arc(self, de, de + vers * tirage.randf_range(0.5, 1.1), BLEU, 0.06)
 
 
 func _haut_de(sur: Node3D) -> Vector3:
