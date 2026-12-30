@@ -76,19 +76,15 @@ func _couvrir(lieu: Node3D, du_jeu: Camera3D) -> void:
 	queue_free()
 
 
-# Dessine une fois tout ce qu'il y a dans ce lieu, la vue du jeu éteinte derrière l'écran noir : sans
+# Dessine une fois tout ce qu'il y a dans ce lieu, par la caméra du jeu, derrière l'écran noir : sans
 # cela, l'image s'arrête au moment où il se lève. [param dire] reçoit la part faite, de 0 à 1.
 func _decouvrir(lieu: Node3D, du_jeu: Camera3D, dire: Callable) -> void:
 	var nom := lieu.name
 	var dessins := PremiereVue.dessins(lieu)
-	var fenetre := du_jeu.get_viewport()
-	var eteinte := fenetre.disable_3d
-	fenetre.disable_3d = true
 	var vue := PremiereVue.new(du_jeu)
 	get_tree().current_scene.add_child(vue)
 	var debut := Time.get_ticks_msec()
 	await vue.montrer(dessins, dire, 1)
 	vue.finir()
-	fenetre.disable_3d = eteinte
 	get_node("/root/Debug").noter("lecture", "%s : %d dessins préparés en %d ms, le plus long %d ms (%s)" % [
 		nom, dessins.size(), Time.get_ticks_msec() - debut, roundi(vue.pire_ms), vue.pire_lot])

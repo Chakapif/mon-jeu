@@ -1,11 +1,11 @@
-extends SubViewport
+extends Node
 ## =============================================================================
-## premiere_vue.gd — Dessine le décor pour la première fois, par petits lots
+## premiere_vue.gd — Dessine un lieu pour la première fois, par petits lots
 ## =============================================================================
 ## Une matière se prépare à son premier dessin, et tout le jeu l'attend. Toutes à la fois, à
-## l'ouverture d'une carte, elles figeaient l'écran plus de dix secondes. Cette petite vue à
-## part regarde le même monde, mais seulement quelques dessins par image : l'écran de
-## chargement continue d'avancer. Posée par prechauffage_effets.gd, la vue du jeu éteinte.
+## l'arrivée dans un lieu, elles figent l'image plusieurs secondes. Ici, la caméra du jeu ne voit
+## que quelques dessins par image, et l'écran d'attente continue d'avancer. C'est bien celle du
+## jeu : une petite vue à part ne prépare pas les mêmes variantes (lumières, ombres, halo).
 
 const LOT := 1 << 18         # calque d'affichage à elle seule
 const PARTOUT := 16384.0     # mètres de marge : dessiné où qu'il soit
@@ -14,34 +14,31 @@ const LENT_MS := 150.0
 const LOT_MIN := 4           # jamais un par un : mille images de plus coûteraient plus que l'à-coup évité
 const LOT_MAX := 256
 
-var camera := Camera3D.new()
+var camera: Camera3D
 var pire_ms := 0.0           # le lot le plus long, et ce qu'il y avait dedans
 var pire_lot := ""
+var _masque := 0
 var _soleils := {}  # chaque soleil -> ce qui lui faisait de l'ombre
 
 
 func _init(du_jeu: Camera3D) -> void:
 	name = "PremiereVue"
-	size = Vector2i(64, 64)
-	world_3d = du_jeu.get_world_3d()
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	camera.cull_mask = LOT
-	camera.far = du_jeu.far
-	camera.environment = du_jeu.environment
-	camera.transform = du_jeu.global_transform
-	add_child(camera)
+	camera = du_jeu
 
 
 func _ready() -> void:
-	camera.make_current()
+	_masque = camera.cull_mask
+	camera.cull_mask = LOT
 	# L'ombre a sa propre version de chaque matière : elle suit les mêmes lots.
 	for soleil: DirectionalLight3D in get_tree().current_scene.find_children("*", "DirectionalLight3D", true, false):
 		_soleils[soleil] = soleil.shadow_caster_mask
 		soleil.shadow_caster_mask = LOT
 
 
-## Rend leurs ombres aux soleils, et s'en va.
+## Rend sa vue à la caméra et leurs ombres aux soleils, et s'en va.
 func finir() -> void:
+	if is_instance_valid(camera):
+		camera.cull_mask = _masque
 	for soleil in _soleils:
 		if is_instance_valid(soleil):
 			soleil.shadow_caster_mask = _soleils[soleil]
