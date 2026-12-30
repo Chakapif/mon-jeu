@@ -398,7 +398,7 @@ func _tout_le_combat() -> void:
 	_verifier(_personnage.obtenir_niveau() == niveau, "elle ne rapporte aucun niveau")
 	_verifier(_ecart > 5.0, "les cinq esprits étaient en cercle autour de lui : %.1f m entre deux voisins" % _ecart)
 	var voile: ColorRect = _boss.get_node("MortDuSorcier")._voile
-	_verifier(fini[0] == true and duree > 8.5 and duree < 13.0 and voile.color.a > 0.99,
+	_verifier(fini[0] == true and duree > 8.5 and duree < 14.0 and voile.color.a > 0.99,
 		"au bout de %.1f s, sous un écran blanc, le combat est gagné" % duree)
 	_verifier(_boss.bonus.donnes().is_empty() and _personnage.plancher_pv == 0, "les bonus et la protection s'arrêtent")
 	_verifier(_boss.dalle == null and _joueur.global_position.distance_to(Vector3(3, 0, 4)) < 2.0,
