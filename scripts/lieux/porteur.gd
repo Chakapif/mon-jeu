@@ -90,13 +90,15 @@ func porte() -> Node3D:
 func prendre(objet: Node3D) -> bool:
 	refus = "déjà %s en main" % _objet.fiche["nom"] if _objet != null \
 		else "occupé : déjà pris ou en vol" if not objet.libre() \
-		else "occupé : pas pour l'instant" if not objet.prenable \
+		else "occupé : %s" % (objet.pourquoi_pas if objet.pourquoi_pas != "" else "pas pour l'instant") if not objet.prenable \
 		else "occupé : les mains prises" if not _combat.mains_libres() else ""
 	var squelettes := _heros.get_node("Knight").find_children("*", "Skeleton3D", true, false)
 	if refus == "" and squelettes.is_empty():
 		refus = "pas de main pour le tenir"
 	if refus != "":
 		_noter("pas pris, %s" % refus, objet)
+		if not objet.prenable and objet.pourquoi_pas != "" and _heros.has_node("Ciblage"):
+			_heros.get_node("Ciblage").message(objet.pourquoi_pas)  # à l'écran aussi : sinon F ne fait rien, sans un mot
 		return false
 	_objet = objet
 	_attache = BoneAttachment3D.new()
@@ -252,6 +254,8 @@ func actions_speciales() -> Array:
 
 
 func _pourquoi_pas(objet: Node3D) -> String:
+	if objet.libre() and not objet.prenable and objet.pourquoi_pas != "":
+		return objet.pourquoi_pas
 	if not objet.libre() or not objet.prenable:
 		return "%s ne se prend pas" % objet.fiche["nom"]
 	if _objet != null and _objet != objet:

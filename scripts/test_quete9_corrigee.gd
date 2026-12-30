@@ -157,12 +157,12 @@ func _tester_vague() -> void:
 		autre.engage = true
 		await _face_au_roi()
 		var lu: String = _lieu.couronne._ce_qu_on_lit()
-		_verifier(lu.contains(autre.id) or lu.contains("ailleurs") or lu.contains("pas maintenant"), "un autre lieu engagé : la couronne dit pourquoi, « %s »" % lu)
+		_verifier(lu.contains("autre lieu"), "un autre lieu engagé : la couronne dit pourquoi, « %s »" % lu)
 		await _touche_f()
 		_verifier(_porteur.porte() == null, "elle ne se prend pas")
 		var dit := _message_a_l_ecran()
 		_verifier(dit != "", "et l'écran dit pourquoi : « %s »" % dit)
-		_verifier(_a_vu("couronne refusée : "), "au journal : couronne refusée, et la raison")
+		_verifier(_a_vu("(couronne refusée|pas pris).*autre lieu"), "au journal : refusée, et la raison")
 		autre.engage = false
 	vague.arreter()
 	await _neuf()

@@ -28,6 +28,8 @@ var en_vol := false
 var prenable := true
 ## Ce qui se lit à portée, à la place de « prendre <nom> ».
 var texte := ""
+## Pas prenable : pourquoi, lu à portée et dit à l'écran si on essaie quand même ("" : rien).
+var pourquoi_pas := ""
 
 var zone: Area3D
 
@@ -81,7 +83,9 @@ static func _tournure(tenue: Dictionary) -> Basis:
 
 
 func _ce_qu_on_lit() -> String:
-	if not libre() or not prenable:
+	if libre() and not prenable:
+		return pourquoi_pas
+	if not libre():
 		return ""
 	return texte if texte != "" else "prendre %s" % fiche["nom"]
 
