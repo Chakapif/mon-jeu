@@ -16,6 +16,9 @@ const Metiers := preload("res://scripts/metiers.gd")
 const PARTIE := "res://scripts/parties_d_essai/avant_metiers_et_classes.json"
 const COPIE := "user://test_partie_d_avant.json"
 const MARGE := 0.05  # m : le héros se pose au sol
+## Tirés au sort quand la partie ne les a pas encore : différents à chaque ouverture, avec ou
+## sans les métiers. Comparés seulement si la vieille partie les avait.
+const TIRES_AU_SORT := ["/partie/lieux/gardiens_iles/memoire"]
 
 var _nb := 0
 var _echecs := 0
@@ -51,6 +54,8 @@ func _lancer() -> void:
 	for fois in 2:
 		var fautes: Array[String] = []
 		_comparer(sans[fois], avec[fois], "", fautes)
+		fautes = fautes.filter(func(faute: String) -> bool: return not TIRES_AU_SORT.any(
+			func(chemin: String) -> bool: return faute.begins_with(chemin + "/") and not _a(avant, chemin)))
 		_verifier(fautes.is_empty(), "passage %d : les métiers ne changent rien %s" % [fois + 1, fautes])
 		var neuves: Array[String] = []
 		_chercher_les_neuves(sans[fois], avec[fois], "", neuves)
@@ -93,6 +98,15 @@ func _ouvrir_deux_fois(avant: Dictionary) -> Array[Dictionary]:
 	auto.actif = false
 	auto._automatique = false
 	return ecrites
+
+
+# Vrai si [param partie] a quelque chose à ce [param chemin] (« /a/b »).
+func _a(partie: Variant, chemin: String) -> bool:
+	for cle in chemin.split("/", false):
+		if not (partie is Dictionary and partie.has(cle)):
+			return false
+		partie = partie[cle]
+	return true
 
 
 func _lire(chemin: String) -> Dictionary:
