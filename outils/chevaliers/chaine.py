@@ -6,7 +6,8 @@
    ses articulations devinées, puis corrigées par « articulations » de la fiche. Regarde la planche os.png avant d'aller plus loin.
 3. outils/benkei/ossature.py : les os de nos humains (noms KayKit : hips, chest, upperarm.l…) et le poids de chaque point.
 4. outils/benkei/transposer.py : les gestes de nos ennemis (GESTES), recalculés sur ses longueurs ; morts posées au sol.
-5. Les prises « handslot.l/r », que le jeu cherche par leur nom, et le squelette nommé « Rig » comme les autres ennemis.
+5. Les prises « handslot.l/r », que le jeu cherche par leur nom, le squelette nommé « Rig », la tête à part (« Head ») et la version
+   simple « Loin » (outils/squelettes/loin.py), comme nos autres ennemis.
 6. --photo : une planche de quelques gestes (Cycles, sur le processeur), dans le dossier de travail.
 Dossier de travail : $CHAINE/<nom> (/tmp/chaine/<nom> sinon). La fiche dit d'où vient le modèle (« source », $BANQUE permis), où il va
 (« sortie », chemin du dépôt), et son auteur et sa licence pour les crédits. Rien de téléchargé ne s'exécute : on lit le maillage et ses images.
@@ -101,9 +102,45 @@ def finir(entree, sortie, mesures, fiche):
     while len(B) % 4: B.append(0)
     j['bufferViews'].append({'buffer': 0, 'byteOffset': len(B), 'byteLength': a.nbytes}); B += a.tobytes()
     j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5126, 'count': len(a), 'type': 'MAT4'}); sk['inverseBindMatrices'] = len(j['accessors']) - 1
+    tete(j, B)
     F = json.load(open(fiche)); j['asset']['generator'] = 'outils/chevaliers/chaine.py'
     j['asset']['copyright'] = '%s, %s (%s)' % (F.get('auteur', '?'), F.get('licence', '?'), F.get('lien', '?'))
     ecrire(sortie, j, B); dire('FINI', sortie, os.path.getsize(sortie) // 1024, 'Ko,', triangles(sortie), 'triangles,', len(j.get('animations', [])), 'gestes')
+
+
+def tete(j, B):
+    """Le maillage en deux, « Head » et « Corps », comme nos autres ennemis : la version simple garde ainsi plus de finesse à la tête.
+    Les deux morceaux se partagent les mêmes points ; seuls leurs triangles diffèrent."""
+    i = next(k for k, n in enumerate(j['nodes']) if 'mesh' in n and 'skin' in n); n = j['nodes'][i]; m = j['meshes'][n['mesh']]; p = m['primitives'][0]
+    sk = j['skins'][n['skin']]; noms = [j['nodes'][x].get('name') for x in sk['joints']]
+    J, W = acc(j, B, p['attributes']['JOINTS_0']).astype(int), acc(j, B, p['attributes']['WEIGHTS_0']); dom = J[np.arange(len(J)), W.argmax(1)]
+    F = acc(j, B, p['indices']).reshape(-1, 3); h = (np.array(noms)[dom[F]] == 'head').sum(1) >= 2
+    if h.sum() < 50 or (~h).sum() < 50: n['name'] = m['name'] = 'Corps'; return
+    for nom, garde in (('Corps', ~h), ('Head', h)):
+        a = F[garde].ravel().astype('<u4'); o = len(B)
+        while o % 4: B.append(0); o += 1
+        B += a.tobytes(); j['bufferViews'].append({'buffer': 0, 'byteOffset': o, 'byteLength': a.nbytes, 'target': 34963})
+        j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5125, 'count': len(a), 'type': 'SCALAR'})
+        q = dict(p, indices=len(j['accessors']) - 1)
+        if nom == 'Corps': m['primitives'] = [q]; m['name'] = n['name'] = 'Corps'
+        else:
+            j['meshes'].append({'name': 'Head', 'primitives': [q]}); j['nodes'].append({'name': 'Head', 'mesh': len(j['meshes']) - 1, 'skin': n['skin']})
+            pere = next(x for x in j['nodes'] if i in x.get('children', [])) if any(i in x.get('children', []) for x in j['nodes']) else None
+            (pere.setdefault('children', []) if pere else j['scenes'][0]['nodes']).append(len(j['nodes']) - 1)
+    dire('tête à part :', int(h.sum()), 'triangles')
+
+
+def loin(f):
+    """La version simple vue de loin et qui fait l'ombre (outils/squelettes/loin.py), pour les morceaux qu'il a."""
+    garde, sys.argv[:] = sys.argv[:], sys.argv[:1]
+    sys.path.insert(0, os.path.join(ICI, '..', 'squelettes')); import loin as L
+    sys.argv[:] = garde; L.PARTS['corps'] = 2200   # sans arme à part, le corps prend sa part
+    j, o = L.lire(f); L.enlever(j, o); morceaux, k, avant = [], 0, 0
+    for nom, voulu in L.PARTS.items():
+        try: P, F, U, W = L.corps(j, o, nom)
+        except ValueError: continue
+        V, G, uv, N, X = L.simplifier(P, F, U, W, voulu, nom == 'corps'); morceaux.append((V, G + k, uv, N, X)); k += len(V); avant += len(F)
+    V, G, uv, N, X = (np.concatenate(x) for x in zip(*morceaux)); L.ajouter(j, o, V, G, uv, N, X); L.ecrire(f, j, o); dire('loin :', avant, '->', len(G), 'triangles')
 
 
 def main():
@@ -118,7 +155,7 @@ def main():
     lancer(py, os.path.join(ICI, 'chaine_blender.py'), 'preparer', leger, prep, fiche, mes, os.path.join(T, 'os.png'))
     rig = os.path.join(T, 'rig.glb'); lancer(py, os.path.join(BENKEI, 'ossature.py'), '--', prep, rig, mes)
     gestes = os.path.join(T, 'gestes.glb'); lancer(py, os.path.join(BENKEI, 'transposer.py'), rig, gestes, kaykit(T), *GESTES, *(['ecart=%s' % F['ecart']] if 'ecart' in F else []))
-    sortie = os.path.join(T, nom + '.glb'); finir(gestes, sortie, mes, fiche)
+    sortie = os.path.join(T, nom + '.glb'); finir(gestes, sortie, mes, fiche); loin(sortie)
     if F.get('sortie'): d = os.path.join(DEPOT, F['sortie']); os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy(sortie, d); dire('posé dans le dépôt :', F['sortie'])
     if '--photo' in sys.argv:
         lancer(py, os.path.join(ICI, 'chaine_blender.py'), 'photo', sortie, os.path.join(T, 'gestes.jpg'), 'Idle@0.5', 'Running_A@0.3', '1H_Melee_Attack_Chop@0.45', 'Death_A@3')
