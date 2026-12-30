@@ -3,6 +3,8 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 // Les filaments de chaos : ils s'arrachent de lui, se tordent, montent et se défont. Un seul dessin pour
 // tous. Chacun est un ruban face à la caméra ; tout son chemin se calcule ici, sans une ligne de script.
 // INSTANCE_CUSTOM : x, son hasard ; y, sa durée ; z, sa longueur ; w, vers où il part (en tours).
+// Il se tord surtout de travers à l'écran, à peine vers nous : une courbe qui se tord vers la caméra
+// se replie en pointe une fois dessinée à plat, et le ruban y fait un coude.
 
 uniform vec3 vif : source_color = vec3(0.70, 0.42, 1.0);
 uniform vec3 noir : source_color = vec3(0.010, 0.005, 0.022);
@@ -18,16 +20,17 @@ float h(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
 }
 
-vec3 chemin(float t, float g, float tour) {
+// [param droite] : le travers de l'écran, à son pied ; [param vers_nous] : de son pied vers la caméra.
+vec3 chemin(float t, float g, float tour, vec3 droite, vec3 vers_nous) {
 	float a = (tour + 0.10 * sin(g * 9.0)) * TAU;
 	vec3 dehors = vec3(cos(a), 0.0, sin(a));
-	vec3 travers = vec3(-dehors.z, 0.0, dehors.x);
 	float u = TIME * 0.9 + g * 40.0;
-	// Il sort de côté, puis la montée l'emporte.
-	vec3 p = dehors * (0.34 * t - 0.12 * t * t) + vec3(0.0, 1.0, 0.0) * (0.12 * t + 0.88 * t * t);
-	p += travers * chaos * t * (sin(t * 4.2 - u) * 0.62 + sin(t * 8.5 - u * 1.7 + g * 6.0) * 0.20);
-	p += dehors * chaos * t * (sin(t * 5.1 - u * 1.2 + 2.0) * 0.5 + sin(t * 9.5 - u * 2.1) * 0.14);
-	p.y += chaos * 0.35 * t * sin(t * 6.0 - u * 1.3 + g * 3.0);
+	// Il sort de côté, en douceur, puis la montée l'emporte.
+	vec3 p = dehors * (0.30 * t - 0.10 * t * t) + vec3(0.0, 1.0, 0.0) * (0.22 * t + 0.78 * t * t);
+	p += droite * chaos * t * (sin(t * 4.2 - u) * 0.62 + sin(t * 8.5 - u * 1.7 + g * 6.0) * 0.20);
+	p += droite * chaos * t * (sin(t * 5.1 - u * 1.2 + 2.0) * 0.35 + sin(t * 9.5 - u * 2.1) * 0.10);
+	p += vers_nous * chaos * 0.12 * t * sin(t * 3.0 - u * 0.8 + g * 2.0);
+	p.y += chaos * 0.25 * t * sin(t * 6.0 - u * 1.3 + g * 3.0);
 	return p;
 }
 
@@ -42,8 +45,11 @@ void vertex() {
 	float longueur = INSTANCE_CUSTOM.z * (0.6 + 0.8 * hasard);
 	float taille = length(MODEL_MATRIX[0].xyz);
 	vec3 depart = MODEL_MATRIX[3].xyz;
-	vec3 ici = depart + chemin(le_long, g, tour) * longueur * taille;
-	vec3 la = depart + chemin(le_long + 0.03, g, tour) * longueur * taille;
+	vec3 vers_nous = CAMERA_POSITION_WORLD - depart;
+	vers_nous = normalize(vec3(vers_nous.x, 0.0, vers_nous.z) + vec3(1e-4, 0.0, 0.0));
+	vec3 droite = vec3(-vers_nous.z, 0.0, vers_nous.x);
+	vec3 ici = depart + chemin(le_long, g, tour, droite, vers_nous) * longueur * taille;
+	vec3 la = depart + chemin(le_long + 0.03, g, tour, droite, vers_nous) * longueur * taille;
 	vec3 cote = normalize(cross(la - ici, CAMERA_POSITION_WORLD - ici) + vec3(1e-5));
 	float epais = large * taille * (0.35 + 0.65 * sin(PI * clamp(le_long * 0.9 + 0.08, 0.0, 1.0))) * (0.6 + 0.8 * h(g));
 	VERTEX = ici + cote * (UV.x - 0.5) * epais;
