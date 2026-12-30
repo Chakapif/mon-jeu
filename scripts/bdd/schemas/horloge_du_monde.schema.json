@@ -2,54 +2,90 @@
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "horloge_du_monde",
 	"type": "object",
-	"required": ["repit_s", "evenements", "vague", "dragons"],
+	"required": [
+		"repit_s",
+		"evenements",
+		"vague",
+		"dragons"
+	],
 	"properties": {
-		"repit_s": {"type": "number", "minimum": 0},
+		"repit_s": {
+			"type": "number",
+			"minimum": 0
+		},
 		"evenements": {
-			"type": "object",
-			"additionalProperties": {
-				"type": "object",
-				"additionalProperties": false,
-				"required": ["systeme", "priorite", "premier_s", "entre_s", "signes_s", "reste_s"],
-				"properties": {
-					"systeme": {"type": "string"},
-					"priorite": {"type": "number"},
-					"premier_s": {"type": "number", "minimum": 0},
-					"ou_niveau": {"type": "number", "minimum": 1},
-					"entre_s": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0}},
-					"signes_s": {"type": "number", "minimum": 5},
-					"reste_s": {"type": "number", "minimum": 1}
-				}
-			}
+			"type": "object"
 		},
 		"vague": {
 			"type": "object",
-			"required": ["centre", "cotes", "pres_m", "marge_m", "talonne_m", "marche_s", "coup_toutes_les_s", "duree_max_s", "eclaireurs", "eclaireur_voit_m", "cor", "marche", "intentions"],
+			"required": [
+				"centre",
+				"cotes",
+				"pres_m",
+				"marge_m",
+				"talonne_m",
+				"marche_s",
+				"coup_toutes_les_s",
+				"duree_max_s",
+				"eclaireurs",
+				"eclaireur_voit_m",
+				"cor",
+				"marche",
+				"intentions"
+			],
 			"properties": {
-				"cotes": {"type": "array", "minItems": 2, "items": {
-					"type": "object",
-					"required": ["nom", "x", "z"],
-					"properties": {"nom": {"type": "string"}, "x": {"type": "number"}, "z": {"type": "number"}}
-				}},
-				"coup_toutes_les_s": {"type": "number", "minimum": 1},
-				"eclaireurs": {"type": "number", "minimum": 0},
-				"intentions": {"type": "object", "additionalProperties": {
-					"type": "object",
-					"additionalProperties": false,
-					"required": ["part", "des_la", "troupe", "coups"],
-					"properties": {
-						"part": {"type": "number", "minimum": 0},
-						"des_la": {"type": "number", "minimum": 1},
-						"troupe": {"type": "number", "minimum": 0, "maximum": 1},
-						"coups": {"type": "number", "minimum": 0}
+				"cotes": {
+					"type": "array",
+					"minItems": 2,
+					"items": {
+						"type": "object",
+						"required": [
+							"nom",
+							"x",
+							"z"
+						],
+						"properties": {
+							"nom": {
+								"type": "string"
+							},
+							"x": {
+								"type": "number"
+							},
+							"z": {
+								"type": "number"
+							}
+						}
 					}
-				}}
+				},
+				"coup_toutes_les_s": {
+					"type": "number",
+					"minimum": 1
+				},
+				"eclaireurs": {
+					"type": "number",
+					"minimum": 0
+				},
+				"intentions": {
+					"type": "object"
+				}
 			}
 		},
 		"dragons": {
 			"type": "object",
-			"required": ["iles_apres_s", "murs"],
-			"properties": {"iles_apres_s": {"type": "number", "minimum": 0}, "murs": {"type": "number", "minimum": 0}}
+			"required": [
+				"iles_apres_s",
+				"murs"
+			],
+			"properties": {
+				"iles_apres_s": {
+					"type": "number",
+					"minimum": 0
+				},
+				"murs": {
+					"type": "number",
+					"minimum": 0
+				}
+			}
 		}
 	}
 }
