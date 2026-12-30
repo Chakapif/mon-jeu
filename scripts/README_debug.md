@@ -698,7 +698,7 @@ siège, elle s'ouvre avec la carte.
 
 Elle vient du premier de ces trois endroits qui existe :
 
-1. ton fichier `a_tester.jsonl`, si le jeu est lancé avec `--terminal`, sur toutes les cartes ;
+1. ton fichier `a_tester.jsonl`, si le jeu est lancé avec `--terminal` et s'il a une ligne pour la carte ouverte ;
 2. `scripts/bdd/data/a_tester.json`, livré avec le jeu, une liste par carte ;
 3. les fiches d'essai jouables, dont le système est allumé (F2 les ouvre).
 
@@ -742,6 +742,8 @@ la partie. Une ligne par essai, à copier :
 | `id` | un mot, pour s'y retrouver ; sans lui, il vient de la fiche ou du texte |
 | `fiche` | une fiche d'essai : elle donne le nom, la trace et le bouton « Y aller » |
 | `lieu` | `[x, y, z]` : « Y aller » y pose le héros |
+| `retour` | « /phase 0 » : défait la commande ; une fois lancée, le bouton devient « Revenir », même en plein combat |
+| `carte` | la carte où la ligne se montre : `grand_siege`… ; sans elle, la carte d'essai |
 | `commande` | « /vague 5 » : « Y aller » la lance, après le déplacement s'il y a un `lieu` |
 | `trace` | expression cherchée dans les lignes `[categorie] message` du fichier de partie : la première trouvée coche la ligne |
 | `coche` | `true` ou `false` : cocher ou décocher depuis le fichier ; n'agit que lorsqu'il change |
