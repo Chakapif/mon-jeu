@@ -14,19 +14,19 @@
 				-10
 			],
 			"rayon_m": 14,
-			"journal": "Va à la forteresse, à l'est. Sa porte ouest d'abord.",
+			"journal": "Va à la forteresse, à l'est. À sa grande porte.",
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Les portes sont ouvertes. Personne ne les garde.",
+					"texte": "Les portes sont ouvertes.",
 					"voix": ""
 				}
 			],
-			"ou": "à la porte ouest de la forteresse, à l'est du camp",
+			"ou": "à la grande porte de la forteresse, à l'ouest de ses murs",
 			"phrases": [
 				{
 					"qui": "maelle",
-					"texte": "La forteresse est à l'est, au bout du chemin. Va à sa porte ouest.",
+					"texte": "La forteresse est à l'est. Va à sa grande porte.",
 					"voix": ""
 				}
 			]
