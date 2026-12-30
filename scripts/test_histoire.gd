@@ -32,6 +32,7 @@ func _lancer() -> void:
 	_tester_le_parcours()
 	_tester_sans_commande()
 	_tester_maelle_et_la_vague()
+	_tester_les_boutons()
 	_tester_la_mort()
 	_tester_une_ancienne_partie()
 	_tester_a_tester()
@@ -175,6 +176,37 @@ func _tester_maelle_et_la_vague() -> void:
 	d.sur_trace("[vagues] vague 2 finie en 80 s : 9 ennemis")
 	_verifier(d.etape_en_cours().get("id", "") == "mur", "repoussée : l'étape est faite, Roland attend")
 	joueur.free()
+
+
+# Chacun des dix-huit boutons emmène le héros quelque part, ou ouvre la page « à venir ».
+func _tester_les_boutons() -> void:
+	print("\n-- Les dix-huit boutons --")
+	var lieux := {}
+	for lieu: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/emmene_moi.json"))["lieux"]:
+		lieux[str(lieu["id"])] = true
+		for nom: String in lieu.get("noms", []):
+			lieux[nom] = true
+	var commandes := JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/chat_lisible.json"))["commandes"] as Dictionary
+	var nulle_part: Array[String] = []
+	var pages: Array[String] = []
+	for fiche: Dictionary in Recit.quetes():
+		var essai: Dictionary = fiche.get("a_tester", {})
+		var commande := str(essai.get("commande", ""))
+		var mot := commande.trim_prefix("/").get_slice(" ", 0)
+		if fiche.get("a_venir", false):
+			pages.append(str(fiche["numero"]))
+		elif essai.get("lieu") is Array:
+			pass
+		elif commande.begins_with("/lieu "):
+			if not lieux.has(commande.trim_prefix("/lieu ").get_slice(" ", 0)):
+				nulle_part.append("%d (%s : ce lieu n'existe pas)" % [fiche["numero"], commande])
+		elif commande == "" or not commandes.has(mot):
+			if fiche["numero"] in [8, 9] and commande == "":
+				print("        quête %d : son lieu vient de #1358 (histoire-acte2a)" % fiche["numero"])
+			else:
+				nulle_part.append("%d (%s)" % [fiche["numero"], commande if commande != "" else "aucune commande"])
+	_verifier(nulle_part.is_empty(), "chaque bouton emmène le héros, ou ouvre sa page (%s) ; nulle part : %s" % [
+		", ".join(pages), nulle_part])
 
 
 # Les catégories du journal qu'un script du jeu écrit vraiment : noter("vagues", …).
