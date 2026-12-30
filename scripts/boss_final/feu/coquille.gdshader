@@ -32,7 +32,7 @@ void fragment() {
 	vec4 serre = autour(place + (large.r - 0.5) * 0.3, n, 0.62);
 	float grain = autour(place, n, 1.9).r;
 	float ouvre = clamp((force - 1.0) * 0.35, 0.0, 1.0);
-	float fente = pow(clamp(large.b * 1.08, 0.0, 1.0), mix(16.0, 10.0, ouvre)) + 0.7 * pow(clamp(serre.b * 1.05, 0.0, 1.0), mix(16.0, 9.0, ouvre));
+	float fente = pow(clamp(large.b * 1.08, 0.0, 1.0), mix(11.5, 8.0, ouvre)) + 0.7 * pow(clamp(serre.b * 1.05, 0.0, 1.0), mix(11.5, 7.5, ouvre));
 	fente = clamp(fente * (0.8 + 0.5 * grain), 0.0, 1.0);
 	float bat = 0.8 + 0.2 * sin(TIME * 2.4 + large.r * 9.0);
 	float croute = 1.0 - smoothstep(0.08, 0.35, fente);
