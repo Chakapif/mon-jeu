@@ -248,7 +248,7 @@ func _loin(candidat: Dictionary, fiche: Dictionary) -> float:
 
 
 # Les zones à cliquer (zone_a_cliquer.gd) dont le texte du moment commence comme la
-# « zone » d'une action des données : la cloche, la herse, le feu... Rien à changer chez
+# « zone » d'une action des données : la herse, l'étai, le feu... Rien à changer chez
 # elles : leur clic droit se fait. Celles qui sont plus loin que de quoi les voir ne se lisent pas.
 func _zones() -> Array:
 	var trouvees := []
