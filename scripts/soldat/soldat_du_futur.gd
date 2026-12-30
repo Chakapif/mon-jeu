@@ -72,6 +72,8 @@ var recharge := 0.0    ## secondes avant la fin de la recharge
 var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
 var ecart := 0.0       ## degrés de plus, après une rafale
 var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
+var _a_la_lunette := false  # pour écrire au journal quand l'œil y entre et en sort
+var _trop_loin := false     # pour écrire au journal quand le viseur passe la portée
 var accroupi := false
 var vue: Camera3D
 var fusil: Node3D
@@ -262,7 +264,8 @@ func _lever() -> void:
 	vue.make_current()
 	_montrer_le_chargeur()
 	_son("soldat_fusil_leve")
-	_noter("fusil levé en " + get_node("/root/Debug").lieu(_joueur.global_position))
+	_noter("fusil levé en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
+		get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
 	leve.emit()
 
 
@@ -447,6 +450,13 @@ func _mesurer_le_viseur() -> void:
 		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
 	var coup := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
 	au_viseur = INF if coup.is_empty() else depart.distance_to(coup["position"])
+	var loin := au_viseur > portee_du_tir()
+	if loin != _trop_loin:
+		_trop_loin = loin
+		_noter("viseur : %s" % (("trop loin, %.0f m" % au_viseur if au_viseur < INF else "le ciel") if loin else "à portée, %.0f m" % au_viseur))
+	if dans_la_lunette() != _a_la_lunette:
+		_a_la_lunette = not _a_la_lunette
+		_noter("lunette : l'œil y entre, ×%.0f" % float(reglages["vue"]["lunette_grossit"]) if _a_la_lunette else "lunette : l'œil en sort")
 
 
 func _choisir_l_allure() -> void:
