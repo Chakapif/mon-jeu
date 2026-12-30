@@ -1,0 +1,829 @@
+extends Node
+## =============================================================================
+## soldat_du_futur.gd — Un fusil, des grenades, la vue à la première personne
+## =============================================================================
+## Une façon de jouer (facons_de_jouer.gd), système « soldat_du_futur », carte d'essai.
+## Réglages : data/soldat_du_futur.json. Le fusil n'est pas un objet : c'est un état du
+## moment, rien n'en est sauvegardé.
+##
+## Ici, ce qui décide ; l'arme à l'écran est dans fusil_vue.gd, le viseur et la barre dans
+## interface_soldat.gd, qui suivent les signaux. La caméra est à lui : celle du jeu reste
+## à sa place, il n'y a rien à y remettre. La souris passe par camera_rig.gd (vue_libre),
+## comme avec la longue-vue.
+##
+## Le fusil se baisse seul, et la barre du héros revient, tant que _empeche() a une raison :
+## vol, longue-vue, scène, plateformes du boss final. Il se relève ensuite.
+##
+## Touches, fusil en main : clic gauche tirer, clic droit viser, R recharger, G ou 2 la
+## grenade (tenir : voir l'arc), 1 la roulade, C s'accroupir, Maj courir, F parler et
+## fouiller, T reposer ou reprendre le fusil, 3 l'avion (ses touches sont dans avion.gd).
+
+signal leve
+signal baisse
+## Une balle est partie. [param touche] : l'ennemi touché ou null.
+signal tire(arrivee: Vector3, normale: Vector3, touche: Node3D, tete: bool)
+signal recharge_commencee(duree: float)
+signal recharge_finie
+## « chargeur_retire », « chargeur_mis » ou « culasse ».
+signal temps_de_recharge(lequel: String)
+signal or_eclate(point: Vector3)
+
+const SYSTEME := "soldat_du_futur"
+const ID := "soldat"
+const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
+const ROULADE := "roulade_soldat"
+const SORT_FUSIL := "tir_fusil"
+const SORT_GRENADE := "grenade_soldat"
+const Calques := preload("res://scripts/calques.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const ObjetLance := preload("res://scripts/objet_lance.gd")
+const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
+const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
+const Avion := preload("res://scripts/soldat/avion.gd")
+const Interface := preload("res://scripts/soldat/interface_soldat.gd")
+const COMBAT_FINAL := &"punitions_boss_final"
+## Calque d'affichage du corps du héros : sa caméra ne le dessine pas, son ombre reste.
+const CORPS := 1 << 17
+
+var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+var voulu := false     ## la façon est prise
+var en_main := false   ## le fusil est levé en ce moment
+var repose := false    ## T : il l'a reposé
+var balles := 0
+var grenades := 0
+var recharge := 0.0    ## secondes avant la fin de la recharge
+var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
+var ecart := 0.0       ## degrés de plus, après une rafale
+var accroupi := false
+var vue: Camera3D
+var fusil: Node3D
+var avion: Node             ## son coup ultime (avion.gd)
+
+var _facons: Node
+var _carte: Node
+var _joueur: CharacterBody3D
+var _combat: Node
+var _rig: Node3D
+var _hud: CanvasLayer
+var _interface: Control
+var _apercu: Node3D
+var _camera_du_jeu: Camera3D
+var _avant := {}            # ce que lever le fusil change, à remettre
+var _corps := {}            # maillage du héros -> son calque
+var _gachette := false
+var _nouvel_appui := false
+var _vise := false
+var _grenade_tenue := false
+var _avant_balle := 0.0
+var _depuis_balle := INF
+var _temps_joues := 0
+var _choc := 0.0            # le coup de la balle sur la vue, de 1 à 0
+var _avant_grenade := 0.0
+var _recul := Vector2.ZERO  # degrés : côté, haut
+var _hauteur := 0.0
+var _fenetre_active := true
+var _horloge := 0.0
+var _plein_jusqu_a := -1.0  # il était à pleine vie : le coup laisse un reste
+var _plancher := 0
+var _sursauts := {}         # ennemi (numéro) -> heure de son dernier sursaut
+var _chargeur := {}         # pour le journal : une ligne par chargeur
+var _avant_replique := 0.0
+var _encore_fragile := 0.0  # secondes, après avoir reposé le fusil
+var _secondes := -1         # celles de l'avion, déjà écrites
+
+
+func _init() -> void:
+	name = "SoldatDuFutur"
+
+
+func _ready() -> void:
+	_facons = get_parent()
+	_carte = _facons.get_parent()
+	_joueur = _carte.get_node("Player")
+	_combat = _joueur.get_node("CombatJoueur")
+	_rig = _joueur.camera_rig
+	_hud = _carte.get_node("Hud")
+	vue = Camera3D.new()
+	vue.name = "VueDuSoldat"
+	vue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	vue.near = 0.05
+	vue.cull_mask &= ~CORPS
+	add_child(vue)
+	fusil = FusilVue.new(self)
+	vue.add_child(fusil)
+	avion = Avion.new(self)
+	add_child(avion)
+	avion.embarque.connect(_sur_l_avion.bind(true))
+	avion.debarque.connect(_sur_l_avion.bind(false))
+	_apercu = ApercuLancer.new()
+	add_child(_apercu)
+	_interface = Interface.new(self, _hud)
+	var racine: Control = _hud.get_node("Racine")
+	racine.add_child(_interface)
+	racine.move_child(_interface, _hud.barre_sorts.get_index())  # sous les fenêtres
+	var evite := CoupEvite.de(_joueur)
+	if evite != null:
+		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
+	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre)
+	_activer(false)
+
+
+func _exit_tree() -> void:
+	rendre()
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_fenetre_active = true
+	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_fenetre_active = false
+		_tout_relacher()
+	elif quoi == NOTIFICATION_PAUSED:
+		_tout_relacher()
+
+
+func _activer(oui: bool) -> void:
+	set_process(oui)
+	set_physics_process(oui)
+	set_process_input(oui)
+	set_process_shortcut_input(oui)
+
+
+# --- Prendre, lever, baisser, rendre ---------------------------------------------------
+
+## Appelée par facons_de_jouer.gd. "" : c'est fait.
+func prendre() -> String:
+	if not _combat.est_vivant():
+		return "Pas maintenant"
+	voulu = true
+	repose = false
+	balles = int(reglages["fusil"]["balles"])
+	grenades = int(reglages["grenade"]["nombre"])
+	recharge = 0.0
+	_avant_grenade = 0.0
+	_avant_replique = 3.0
+	_chargeur = {}
+	_activer(true)
+	_suivre_la_situation()
+	return ""
+
+
+## Le héros d'avant revient tel quel. Peut être appelée deux fois.
+func rendre() -> void:
+	voulu = false
+	_encore_fragile = 0.0
+	if avion != null:
+		avion.couper("rendu")
+	_baisser("rendu")
+	if _combat != null and _combat.facon == self:
+		_combat.facon = null
+	_activer(false)
+
+
+## Pourquoi le fusil ne peut pas être levé ici, "" s'il le peut.
+func _empeche() -> String:
+	if avion.en_vol:
+		return ""
+	if repose:
+		return "reposé"
+	if _combat.longue_vue_en_main or VolMJ.en_vol(_joueur):
+		return "longue-vue"
+	if _joueur.get_node("RetourAuSpawn").en_cours():
+		return "mort"
+	if _joueur.get_node("VolPlane").actif():
+		return "vol"
+	if not _joueur.is_physics_processing():
+		return "scène"
+	if get_tree().get_node_count_in_group(COMBAT_FINAL) > 0:
+		return "boss final"
+	var active := get_viewport().get_camera_3d()
+	return "" if active == vue or active == _rig.get_node("PitchPivot/SpringArm3D/Camera3D") else "scène"
+
+
+func _suivre_la_situation() -> void:
+	var raison := _empeche()
+	if en_main and raison != "":
+		_baisser(raison)
+	elif voulu and not en_main and raison == "":
+		_lever()
+	# Une scène finie rend la caméra d'avant elle : si c'était la nôtre, le jeu reprend la sienne.
+	elif not en_main and vue.current and is_instance_valid(_camera_du_jeu):
+		_camera_du_jeu.make_current()
+
+
+func _lever() -> void:
+	en_main = true
+	_combat.interrompre()
+	if _combat.sorts_talents != null:
+		_combat.sorts_talents.tout_arreter()  # ni bulle ni course en cours
+	_combat.facon = self
+	var sorts: CarnetSorts = get_node("/root/Joueur").personnage.sorts
+	var cases := sorts.barre_a_lui()
+	cases.fill("")
+	sorts.preter(cases)
+	_hud.barre_sorts.visible = false
+	_avant = {"bas": _rig.pitch_min_deg, "haut": _rig.pitch_max_deg, "sensibilite": _rig.sensibilite}
+	_rig.pitch_min_deg = reglages["vue"]["regard_bas"]
+	_rig.pitch_max_deg = reglages["vue"]["regard_haut"]
+	_camera_du_jeu = _rig.get_node("PitchPivot/SpringArm3D/Camera3D")
+	vue.far = _camera_du_jeu.far
+	vue.environment = _camera_du_jeu.environment
+	vue.attributes = _camera_du_jeu.attributes
+	_cacher_le_corps()
+	_hauteur = reglages["vue"]["hauteur_debout_m"]
+	_recul = Vector2.ZERO
+	part_visee = 0.0
+	_placer_la_vue()
+	vue.make_current()
+	_montrer_le_chargeur()
+	_son("soldat_fusil_leve")
+	_noter("fusil levé en " + get_node("/root/Debug").lieu(_joueur.global_position))
+	leve.emit()
+
+
+func _baisser(raison: String) -> void:
+	if not en_main:
+		return
+	en_main = false
+	_tout_relacher()
+	accroupi = false
+	_ecrire_le_chargeur()
+	# Reposer le fusil juste avant un coup ne l'évite pas : il reste fragile un moment.
+	_encore_fragile = reglages["fragile"]["apres_l_avoir_repose_s"] if raison == "reposé" else 0.0
+	if _encore_fragile == 0.0 and _combat.facon == self:
+		_combat.facon = null
+	get_node("/root/Joueur").personnage.sorts.rendre()
+	if is_instance_valid(_hud):
+		_hud.barre_sorts.visible = true
+		_hud.rendre_la_mana()
+	_joueur.part_d_allure = 0.0
+	_rendre_le_corps()
+	_rig.vue_libre = false
+	_rig.pitch_min_deg = _avant["bas"]
+	_rig.pitch_max_deg = _avant["haut"]
+	_rig.sensibilite = _avant["sensibilite"]
+	_rig.tourner(0.0, 0.0, false)  # ramène le regard dans ses bornes
+	if vue.is_inside_tree() and vue.current and is_instance_valid(_camera_du_jeu):
+		_camera_du_jeu.make_current()
+	_noter("fusil baissé : " + raison)
+	baisse.emit()
+
+
+func _tout_relacher() -> void:
+	_gachette = false
+	_nouvel_appui = false
+	_vise = false
+	_grenade_tenue = false
+	if avion != null:
+		avion.relacher()
+	if _apercu != null:
+		_apercu.cacher()
+
+
+# Le corps passe sur un calque que seule sa caméra ignore : son ombre reste au sol, et toute
+# autre caméra le voit comme avant.
+func _cacher_le_corps() -> void:
+	for maille: GeometryInstance3D in _joueur.knight.find_children("*", "GeometryInstance3D", true, false):
+		if not _corps.has(maille):
+			_corps[maille] = maille.layers
+			maille.layers = CORPS
+
+
+func _rendre_le_corps() -> void:
+	for maille: Variant in _corps:
+		if is_instance_valid(maille):
+			maille.layers = _corps[maille]
+	_corps.clear()
+
+
+# --- Ce que CombatJoueur demande (« facon ») -------------------------------------------
+
+## Aucun sort, aucun coup automatique : seulement la roulade.
+func interdit(capacite: Dictionary) -> bool:
+	return en_main and capacite.get("id", "") != ROULADE
+
+
+func toucher(_index: int) -> bool:
+	return en_main  # les touches 1 à 6 sont à lui
+
+
+func part_recue() -> float:
+	return reglages["fragile"]["part_recue"]
+
+
+## Depuis la pleine vie, aucun coup ne tue, ni ceux qui arrivent avec lui.
+func limiter(perte: int) -> int:
+	var pv: int = _combat.stats.pv_courants
+	var maximum: int = _combat.stats.pv_max
+	var fragile: Dictionary = reglages["fragile"]
+	if pv >= maximum:
+		_plein_jusqu_a = _horloge + float(fragile["repit_s"])
+		_plancher = ceili(maximum * float(fragile["reste_au_pire"]))
+	if _horloge > _plein_jusqu_a:
+		return perte
+	var permise := mini(perte, maxi(pv - _plancher, 0))
+	if permise < perte:
+		_noter("coup retenu : %d au lieu de %d, il restait la pleine vie" % [permise, perte])
+	return permise
+
+
+# --- À chaque image --------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_suivre_la_situation()
+	if not en_main:
+		return
+	_rig.vue_libre = _souris_a_la_vue()
+	if not _rig.vue_libre:
+		_tout_relacher()
+	if avion.en_vol:
+		avion.mener(delta)
+		_montrer_l_avion()
+		return
+	var fiche: Dictionary = reglages["vue"]
+	part_visee = move_toward(part_visee, float(_vise and recharge <= 0.0), delta / float(fiche["passage_s"]))
+	_hauteur = move_toward(_hauteur, fiche["hauteur_accroupi_m" if accroupi else "hauteur_debout_m"], 5.0 * delta)
+	_recul = _recul.move_toward(Vector2.ZERO, float(reglages["recul_deg"]["revient_par_s"]) * maxf(_recul.length(), 0.2) * delta)
+	_choc = maxf(_choc - delta * 11.0, 0.0)
+	_rig.sensibilite = float(_avant["sensibilite"]) * vue.fov / float(fiche["champ"])
+	_placer_la_vue()
+	if _grenade_tenue:
+		_apercu.montrer(_chemin_de_la_grenade(), reglages["grenade"]["rayon_m"])
+
+
+func _placer_la_vue() -> void:
+	var fiche: Dictionary = reglages["vue"]
+	vue.fov = lerpf(fiche["champ"], fiche["champ_vise"], smoothstep(0.0, 1.0, part_visee)) + float(fiche["choc_champ"]) * _choc
+	var tangage: float = _rig.pitch_pivot.rotation.x + deg_to_rad(_recul.y)
+	vue.global_transform = Transform3D(
+		Basis.from_euler(Vector3(clampf(tangage, -1.55, 1.55), _rig.rotation.y + deg_to_rad(_recul.x), 0.0)),
+		_joueur.get_global_transform_interpolated().origin + Vector3.UP * _hauteur)
+	vue.global_position += vue.global_basis.z * float(fiche["choc_recul_m"]) * _choc
+
+
+# La souris est au regard : ni pause, ni fenêtre, et le jeu est au premier plan.
+func _souris_a_la_vue() -> bool:
+	var menu := _carte.get_node_or_null("MenuPause")
+	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte())
+
+
+func _physics_process(delta: float) -> void:
+	_horloge += delta
+	_avant_balle = maxf(_avant_balle - delta, -delta)
+	_depuis_balle += delta
+	if _depuis_balle > float(reglages["ecart_deg"]["retombe_apres_s"]):
+		ecart = maxf(ecart - float(reglages["ecart_deg"]["retombe_par_s"]) * delta, 0.0)
+	_faire_revenir_les_grenades(delta)
+	if _encore_fragile > 0.0:
+		_encore_fragile -= delta
+		if _encore_fragile <= 0.0 and not en_main and _combat.facon == self:
+			_combat.facon = null
+	if not en_main or avion.en_vol:
+		return
+	if recharge > 0.0:
+		recharge -= delta
+		_jouer_les_temps()
+		if recharge <= 0.0:
+			_remplir()
+	if _gachette and peut_tirer() and _avant_balle <= 0.0:
+		_tirer()
+	_choisir_l_allure()
+	_faire_parler(delta)
+
+
+func _choisir_l_allure() -> void:
+	var allures: Dictionary = reglages["allure"]
+	var court := Input.is_action_pressed("marcher") and not _gachette and not accroupi and part_visee == 0.0
+	_joueur.part_d_allure = float(allures["accroupi" if accroupi else "course" if court else "marche"]) \
+		* lerpf(1.0, allures["vise"], part_visee)
+
+
+func court() -> bool:
+	return _joueur.part_d_allure > 1.0 and _joueur.en_deplacement
+
+
+# --- Le fusil --------------------------------------------------------------------------
+
+func peut_tirer() -> bool:
+	return en_main and recharge <= 0.0 and _combat.est_vivant() and not _combat.en_dash() \
+		and not Etourdissement.est_etourdi(_joueur)
+
+
+## [param oui] : la gâchette est pressée, ou relâchée.
+func presser_la_gachette(oui: bool) -> void:
+	if oui and not _gachette:
+		_nouvel_appui = true
+		if balles == 0 and recharge <= 0.0:
+			_son("soldat_vide")
+			recharger()
+	_gachette = oui
+
+
+func viser(oui: bool) -> void:
+	_vise = oui
+
+
+func recharger() -> bool:
+	if not en_main or recharge > 0.0 or balles >= int(reglages["fusil"]["balles"]):
+		return false
+	recharge = reglages["fusil"]["recharge_s"]
+	_temps_joues = 0
+	_ecrire_le_chargeur()
+	_montrer_le_chargeur()
+	recharge_commencee.emit(recharge)
+	return true
+
+
+## Où en est la recharge, de 0 à 1.
+func part_de_recharge() -> float:
+	return 1.0 - recharge / float(reglages["fusil"]["recharge_s"]) if recharge > 0.0 else 0.0
+
+
+# Le chargeur sort, le neuf entre, la culasse claque : l'arme bouge et sonne aux mêmes instants.
+func _jouer_les_temps() -> void:
+	var temps: Array = reglages["temps_de_recharge"]["ordre"]
+	while _temps_joues < temps.size() and part_de_recharge() >= float(reglages["temps_de_recharge"][temps[_temps_joues]]):
+		_son("soldat_" + temps[_temps_joues])
+		temps_de_recharge.emit(temps[_temps_joues])
+		_temps_joues += 1
+
+
+func _remplir() -> void:
+	recharge = 0.0
+	balles = int(reglages["fusil"]["balles"])
+	_montrer_le_chargeur()
+	recharge_finie.emit()
+
+
+## Écart d'une balle tirée maintenant, en degrés.
+func ecart_total() -> float:
+	var fiche: Dictionary = reglages["ecart_deg"]
+	var base := lerpf(fiche["hanche"], fiche["vise"], part_visee)
+	if _joueur.en_deplacement:
+		base += float(fiche["en_marchant"]) * (1.0 - part_visee * 0.8)
+	return (base + ecart) * (float(fiche["accroupi_part"]) if accroupi else 1.0)
+
+
+func _tirer() -> void:
+	var fiche: Dictionary = reglages["fusil"]
+	var net := _nouvel_appui and _depuis_balle >= float(fiche["net_apres_s"])
+	_nouvel_appui = false
+	_avant_balle += float(fiche["entre_balles_s"])
+	_depuis_balle = 0.0
+	balles -= 1
+	_compter("tirees")
+	var ouverture := deg_to_rad(ecart_total()) * sqrt(randf())
+	var tour := randf() * TAU
+	var direction := (vue.global_basis * Vector3(sin(ouverture) * cos(tour), sin(ouverture) * sin(tour), -cos(ouverture))).normalized()
+	_envoyer(vue.global_position, direction, net)
+	var ecarts: Dictionary = reglages["ecart_deg"]
+	ecart = minf(ecart + lerpf(ecarts["par_balle"], ecarts["par_balle_vise"], part_visee), ecarts["maximum"])
+	var recul: Dictionary = reglages["recul_deg"]
+	_recul += Vector2(randf_range(-1.0, 1.0) * float(recul["cote"]), float(recul["haut"])) * lerpf(1.0, recul["vise_part"], part_visee)
+	_choc = 1.0
+	_son("soldat_tir")
+	var regeneration := _joueur.get_node_or_null("Regeneration")
+	if regeneration != null:
+		regeneration.signaler_combat()
+	_montrer_le_chargeur()
+	if balles == 0:
+		recharger()
+
+
+# La balle arrive tout de suite : un seul rayon, contre le décor et les corps.
+func _envoyer(depart: Vector3, direction: Vector3, net: bool) -> void:
+	var fin := depart + direction * float(reglages["fusil"]["portee_m"])
+	var rayon := PhysicsRayQueryParameters3D.create(depart, fin, Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
+	var coup := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	if coup.is_empty():
+		tire.emit(fin, Vector3.ZERO, null, false)
+		return
+	var ennemi := _ennemi_de(coup["collider"])
+	var tete := ennemi != null and _est_la_tete(ennemi, coup["position"])
+	if ennemi != null:
+		_blesser(ennemi, coup["position"], tete, net)
+	else:
+		_son("soldat_impact_decor", coup["position"])
+	tire.emit(coup["position"], coup["normal"], ennemi, tete)
+
+
+func _ennemi_de(corps: Node) -> Node3D:
+	while corps != null and not (corps.is_in_group("ennemis") and corps.has_method("subir_degats")):
+		corps = corps.get_parent()
+	if corps == null or not corps.est_vivant() or Coulisses.y_est(corps):
+		return null
+	return corps as Node3D
+
+
+func _est_la_tete(ennemi: Node3D, point: Vector3) -> bool:
+	var collision := ennemi.get("collision") as Node3D
+	return collision != null and point.y - ennemi.global_position.y \
+		>= collision.position.y * 2.0 * float(reglages["fusil"]["tete_part_du_corps"])
+
+
+func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
+	var fiche: Dictionary = reglages["fusil"]
+	if net:
+		_tirer_sur_l_or(ennemi)
+	if ennemi.has_method("provoquer"):
+		ennemi.provoquer(fiche["acharnement_s"])
+	var numero := ennemi.get_instance_id()
+	var debout: bool = _horloge - float(_sursauts.get(numero, -INF)) < float(fiche["sursaut_s"])
+	if not debout:
+		_sursauts[numero] = _horloge
+	if "encaisse_debout" in ennemi:
+		ennemi.encaisse_debout = debout
+	get_node("/root/Debug").annoncer_coup(SORT_FUSIL)
+	var donnes := CoupDonne.porter(ennemi, roundi(attaque() * float(fiche["part_de_l_attaque"]) * (float(fiche["tete"]) if tete else 1.0)))
+	if "encaisse_debout" in ennemi:
+		ennemi.encaisse_debout = false
+	_combat.coup_porte.emit(ennemi, donnes)
+	_montrer_l_impact(ennemi, point)
+	_compter("touchees")
+	_compter("tete", int(tete))
+	_compter("degats", donnes)
+	_son("soldat_tete" if tete else "soldat_impact_corps", point)
+
+
+# Un éclat au point touché, et le corps qui accuse le coup.
+func _montrer_l_impact(ennemi: Node3D, point: Vector3) -> void:
+	var sens := (point - vue.global_position).normalized()
+	if EffetsHeros.actifs():
+		EffetsHeros.impact(_carte, ennemi, point, sens, false)
+	var impact: Node = _joueur.get_node_or_null("Impact/ImpactDynamique")
+	if impact != null and ennemi.est_vivant():
+		impact.fremir(ennemi, sens)
+
+
+## Un coup automatique à distance de ce héros : son niveau, son arme, ses potions, sans ses
+## talents. La même force quelle que soit l'arme qu'il a posée pour le fusil.
+func attaque() -> int:
+	var donnees := get_node("/root/Joueur")
+	if donnees.attaque_fixee > 0:
+		return donnees.attaque_fixee
+	var heros: Personnage = donnees.personnage
+	return heros.degats_portes(int(Catalogue.reglage("auto_attaque_degats_distance")),
+		heros.bonus_de_degats(), heros.caracteristique_de({}))
+
+
+# Un tir au bon moment, pas une rafale : le coup doré éclate avant de s'abattre.
+func _tirer_sur_l_or(ennemi: Node3D) -> void:
+	var coup := ennemi.get_node_or_null(CoupAnnonce.NOM)
+	if coup == null or not coup.detourner(reglages["tir_sur_l_or"]["fenetre_s"]):
+		return
+	get_node("/root/Debug").noter_parade()
+	_noter("tir sur l'or : le gros coup de %s éclate" % get_node("/root/Debug").id_de(ennemi))
+	var point: Vector3 = ennemi.global_position + Vector3.UP * 1.4
+	if EffetsHeros.actifs():
+		EffetsHeros.jouer(_carte, "parade", point, _joueur.global_position - ennemi.global_position, ennemi.global_position.y)
+	_son("soldat_or", point)
+	or_eclate.emit(point)
+
+
+func _sur_esquive_parfaite() -> void:
+	if en_main:
+		_noter("roulade parfaite : chargeur plein")
+		_remplir()
+
+
+# --- La grenade --------------------------------------------------------------------------
+
+func _faire_revenir_les_grenades(delta: float) -> void:
+	if grenades >= int(reglages["grenade"]["nombre"]):
+		_avant_grenade = 0.0
+		return
+	if _avant_grenade <= 0.0:
+		_avant_grenade = reglages["grenade"]["une_toutes_les_s"]
+	_avant_grenade -= delta
+	if _avant_grenade <= 0.0:
+		grenades += 1
+
+
+## Part de l'attente de la prochaine, de 1 à 0 ; 0 si elles y sont toutes.
+func attente_de_grenade() -> float:
+	return maxf(_avant_grenade, 0.0) / float(reglages["grenade"]["une_toutes_les_s"])
+
+
+## La goupille : l'arc se montre tant qu'elle est tenue.
+func tenir_la_grenade() -> void:
+	if grenades <= 0:
+		_dire("Prochaine grenade dans %d s" % ceili(_avant_grenade))
+	elif peut_lancer():
+		_grenade_tenue = true
+		_son("soldat_goupille")
+
+
+## Vrai tant qu'il la tient, goupille retirée.
+func grenade_en_main() -> bool:
+	return _grenade_tenue
+
+
+func peut_lancer() -> bool:
+	return en_main and _combat.est_vivant() and not Etourdissement.est_etourdi(_joueur)
+
+
+func lancer_la_grenade() -> void:
+	if not _grenade_tenue:
+		return
+	_grenade_tenue = false
+	_apercu.cacher()
+	if not peut_lancer() or grenades <= 0:
+		return
+	grenades -= 1
+	var grenade := ObjetLance.new()
+	grenade.chemin = _chemin_de_la_grenade()
+	grenade.add_child(FusilVue.grenade())
+	grenade.arrive.connect(_eclater)
+	_carte.add_child(grenade)
+	_noter("grenade lancée, il en reste %d" % grenades)
+
+
+func _chemin_de_la_grenade() -> PackedVector3Array:
+	var fiche: Dictionary = reglages["grenade"]
+	var depart := vue.global_transform * Vector3(-0.15, -0.1, -0.4)
+	var vers := -vue.global_basis.z
+	var but := vue.global_position + vers * float(fiche["portee_m"])
+	var rayon := PhysicsRayQueryParameters3D.create(vue.global_position, but, Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()])
+	var vise := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	if not vise.is_empty():
+		but = vise["position"]
+	# Sur un ennemi, elle éclate contre lui ; sinon, au premier mur ou au sol.
+	return ObjetLance.calculer(_carte, depart, but, fiche, not vise.is_empty() and _ennemi_de(vise["collider"]) != null)
+
+
+func _eclater(point: Vector3) -> void:
+	var fiche: Dictionary = reglages["grenade"]
+	get_node("/root/Debug").annoncer_coup(SORT_GRENADE)
+	var blesses := Explosion.declencher(_carte, point, fiche["rayon_m"],
+		roundi(attaque() * float(fiche["part_de_l_attaque"])), "ennemis")
+	for blesse: Array in blesses:
+		_combat.coup_porte.emit(blesse[0], blesse[2])
+		if is_instance_valid(blesse[0]) and blesse[0].est_vivant():
+			Controles.appliquer(blesse[0], fiche["effet"], blesse[0].global_position - point)
+	Projectile.journaliser(get_tree(), SORT_GRENADE, null, blesses.map(func(b: Array) -> Array: return [b[0], b[2], b[1]]))
+	_son("soldat_grenade_explosion", point)
+
+
+# --- Les touches ---------------------------------------------------------------------------
+
+# Avant l'interface, la caméra, le ciblage et la fouille : le curseur caché est au milieu de
+# l'écran, un cadre y avalerait le clic. Un relâchement passe toujours : une fenêtre qui
+# s'ouvre l'attend peut-être aussi.
+func _input(evenement: InputEvent) -> void:
+	if avion.en_vol:
+		if evenement is InputEventMouseButton and avion.evenement(evenement, _souris_a_la_vue()):
+			get_viewport().set_input_as_handled()
+		return
+	if evenement is InputEventMouseButton:
+		if evenement.pressed and not _souris_a_la_vue():
+			return
+		if evenement.button_index == MOUSE_BUTTON_LEFT:
+			presser_la_gachette(evenement.pressed)
+		elif evenement.button_index == MOUSE_BUTTON_RIGHT:
+			viser(evenement.pressed)
+		if evenement.pressed:
+			get_viewport().set_input_as_handled()
+	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:
+		lancer_la_grenade()
+
+
+func _shortcut_input(evenement: InputEvent) -> void:
+	var touche := evenement as InputEventKey
+	# Alt + chiffre reste à la barre d'objets.
+	if touche == null or not touche.pressed or touche.echo or touche.alt_pressed or touche.ctrl_pressed:
+		return
+	if avion.en_vol:
+		if avion.evenement(touche, _souris_a_la_vue()):
+			get_viewport().set_input_as_handled()
+		return
+	if touche.physical_keycode == KEY_T:
+		basculer()
+	elif not _souris_a_la_vue():
+		return
+	elif touche.is_action_pressed("fouiller"):
+		if not _parler():
+			return  # fouiller, ouvrir, ramasser : chacun répond déjà à F
+	else:
+		match touche.physical_keycode:
+			KEY_R:
+				recharger()
+			KEY_G, KEY_2:
+				tenir_la_grenade()
+			KEY_1:
+				_combat.lancer(ROULADE)
+			KEY_3:
+				avion.appeler()
+			KEY_C:
+				accroupi = not accroupi
+				_son("soldat_accroupi")
+			KEY_4, KEY_5, KEY_6:
+				pass  # aucun sort
+			_:
+				return
+	get_viewport().set_input_as_handled()
+
+
+## Repose le fusil, ou le reprend.
+func basculer() -> void:
+	repose = not repose
+	_suivre_la_situation()
+	if repose:
+		_son("soldat_fusil_baisse")
+		_dire("T : reprendre le fusil")
+
+
+# F ne parlait à personne : fusil en main, l'habitant qu'il regarde.
+func _parler() -> bool:
+	var dialogue := _carte.get_node_or_null("Dialogue")
+	if dialogue == null:
+		return false
+	var devant: Node3D = dialogue.personnage_sous(get_viewport().get_visible_rect().get_center())
+	if devant == null or not devant.is_in_group("pnj_amicaux") or not dialogue._a_portee(devant):
+		return false
+	dialogue._ouvrir(devant)
+	return true
+
+
+# --- Le reste ------------------------------------------------------------------------------
+
+func _faire_parler(delta: float) -> void:
+	_avant_replique -= delta
+	if _avant_replique > 0.0:
+		return
+	_avant_replique = 1.0
+	var fiche: Dictionary = reglages["repliques"]
+	var dialogue := _carte.get_node_or_null("Dialogue")
+	if dialogue == null:
+		return
+	for habitant: Node3D in get_tree().get_nodes_in_group("pnj_amicaux"):
+		if habitant.global_position.distance_to(_joueur.global_position) <= float(fiche["distance_m"]):
+			_dire("%s : « %s »" % [dialogue._donnees(habitant).get("nom", "Un habitant"), fiche["textes"].pick_random()])
+			_avant_replique = fiche["entre_s"]
+			return
+
+
+# À bord, l'arme et la grenade tenue disparaissent ; la barre dit le temps qui reste.
+func _sur_l_avion(oui: bool) -> void:
+	_tout_relacher()
+	part_visee = 0.0
+	_recul = Vector2.ZERO
+	accroupi = false
+	fusil.visible = en_main and not oui
+	_secondes = -1
+	if not oui and en_main:
+		_montrer_le_chargeur()
+
+
+func _montrer_l_avion() -> void:
+	var secondes := ceili(avion.reste)
+	if secondes != _secondes:
+		_secondes = secondes
+		_hud.montrer_ressource(maxf(avion.vie, 0.0), avion.fiche["riposte"]["vie"], "Avion : %d s" % secondes,
+			Color(str(reglages["couleur_du_chargeur"])))
+
+
+func _montrer_le_chargeur() -> void:
+	var plein: int = int(reglages["fusil"]["balles"])
+	_hud.montrer_ressource(balles, plein, "Recharge…" if recharge > 0.0 else "%d / %d" % [balles, plein],
+		Color(str(reglages["couleur_du_chargeur"])))
+
+
+func _dire(texte: String) -> void:
+	var butin := _carte.get_node_or_null("ButinJoueur")
+	if butin != null:
+		butin.message(texte)
+
+
+# Rien tant que l'évènement n'est pas dans sons.json (« sons » de soldat_du_futur.json).
+func _son(evenement: String, ou: Variant = null) -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null and sons.evenements.has(evenement):
+		sons.jouer(evenement, ou if ou != null else _joueur.global_position)
+
+
+func _compter(quoi: String, combien := 1) -> void:
+	_chargeur[quoi] = int(_chargeur.get(quoi, 0)) + combien
+
+
+# Au journal, une ligne par chargeur, jamais une par balle.
+func _ecrire_le_chargeur() -> void:
+	if _chargeur.is_empty():
+		return
+	_noter("chargeur : %d tirées, %d touchées, %d à la tête, %d dégâts" % [_chargeur.get("tirees", 0),
+		_chargeur.get("touchees", 0), _chargeur.get("tete", 0), _chargeur.get("degats", 0)])
+	_chargeur = {}
+	_sursauts = {}
+
+
+func _noter(message: String) -> void:
+	if is_inside_tree():
+		get_node("/root/Debug").noter("soldat", message)
