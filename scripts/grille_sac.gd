@@ -8,7 +8,7 @@ extends GridContainer
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
 ## Appelée de nouveau, elle ne refait que les cases qui changent.
 ## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge,
-## protege} (les six derniers facultatifs), {} pour une case vide. "protege" : un
+## protege, cadre} (les sept derniers facultatifs), {} pour une case vide. "protege" : un
 ## cadenas dit qu'il ne se vend pas.
 ##
 ## RANGER À LA SOURIS : donner l'Inventaire montré à relier(), et afficher ses
@@ -128,6 +128,7 @@ static func case_icone(objet: Dictionary) -> TextureRect:
 		icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
 		icone.self_modulate = icone.couleur
 		icone.recharge = objet.get("recharge", Callable())
+		icone.dore = String(objet.get("cadre", ""))
 	if SIGNES.has(objet.get("avis", "")):
 		var signe := Label.new()
 		signe.name = "Avis"
