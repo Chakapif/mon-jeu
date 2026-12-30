@@ -8,8 +8,15 @@ for a; do case "$a" in --|++) break;; --headless|--version|--help|-h) sans=1;; e
 if [ -z "$sans" ]; then
 	export LIBGL_ALWAYS_SOFTWARE=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
 	case " $* " in *" --audio-driver "*) ;; *) set -- --audio-driver Dummy "$@";; esac
-	# le rendu de l'utilisateur (OpenGL), bien plus rapide ici que Vulkan, sauf demande contraire
-	case " $* " in *" --rendering-method "*|*" --rendering-driver "*) ;; *) set -- --rendering-method gl_compatibility --rendering-driver opengl3 "$@";; esac
+	# le rendu de l'utilisateur (OpenGL), bien plus rapide ici que Vulkan, sauf demande contraire.
+	# RENDU=aucun : rien d'ajouté, le jeu prend le rendu de project.godot (Forward+, comme F5 dans
+	# l'éditeur), et la relance de nos cartes (scripts/relance_rendu.gd) est coupée, car le jeu
+	# relancé sortirait de la cage ; MON_JEU_RELANCE=oui RENDU=aucun la laisse faire.
+	if [ "${RENDU:-}" = aucun ]; then
+		export MON_JEU_RELANCE=${MON_JEU_RELANCE:-non}
+		echo "godot-tour : RENDU=aucun, aucun rendu ajouté, relance ${MON_JEU_RELANCE}" >&2
+	else case " $* " in *" --rendering-method "*|*" --rendering-driver "*) ;; *) set -- --rendering-method gl_compatibility --rendering-driver opengl3 "$@";; esac
+	fi
 	[ -n "${DISPLAY:-}" ] || pre+=(xvfb-run -a -s "-screen 0 ${ECRAN:-1920x1080}x24 +extension GLX -nolisten tcp")
 fi
 exec "${pre[@]}" "$G" "$@"

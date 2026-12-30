@@ -2,7 +2,7 @@
 	"id": "tours_du_nord",
 	"nom": "Tours du dôme en vieille pierre",
 	"description": "Les quatre tours du dôme sont en pierre sombre, avec une galerie de bois, un toit d'ardoise, un porche et des créneaux. Le cristal est sombre, ses veines brillent et respirent lentement, et il éclaire les créneaux en violet : on le repère de loin. Rien ne change de place : la porte, l'escalier, la terrasse, le cristal et le dôme gardent leurs mesures.",
-	"ou": "Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.",
+	"ou": "Au milieu de chaque côté de la carte ; « Y aller » mène devant l'une d'elles.",
 	"lieu": [0, 1.5, 154],
 	"comment": "Regarder la tour de loin puis de près, entrer, monter jusqu'au cristal. Avec F1, « Tours du dôme en vieille pierre » décoché puis la carte rouverte, les anciennes tours reviennent.",
 	"trace": "\\[tour\\] entré : tour \\w+ du dôme",

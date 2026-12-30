@@ -11,6 +11,7 @@ extends SceneTree
 
 const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
 const TAILLE := Vector2i(1280, 720)
+const DESSINEES := 4  # images dessinées avant la prise : la minimap et l'écran se posent
 const CENTRE := Vector3(90.0, 0.0, 0.0)  # le donjon de la forteresse (chateau_nord.tscn)
 const ENDROITS := [
 	["1-ouest", Vector3(25.0, 0.0, -10.0)],
@@ -36,6 +37,8 @@ func _lancer() -> void:
 		_dossier = mots[0]
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	root.size = TAILLE
+	# Sans carte graphique, une image coûte des secondes : on ne dessine que pour prendre une vue.
+	RenderingServer.render_loop_enabled = false
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	for systeme in ["vagues", "meteores_boss"]:
@@ -98,11 +101,15 @@ func _lancer() -> void:
 
 func _attendre(s: float) -> void:
 	for i in roundi(s * 60.0):
-		await process_frame
+		await physics_frame
 
 
 func _image() -> Image:
+	RenderingServer.render_loop_enabled = true
+	for i in DESSINEES:
+		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
+	RenderingServer.render_loop_enabled = false
 	return image

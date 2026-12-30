@@ -498,6 +498,21 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **On réutilise** : objets_au_sol.gd (un objet posé au sol), la mémoire du monde de l'histoire (une fois par partie).
 - **État** : idée
 
+## 42. Les versions du jeu, jusqu'au monde en ligne
+
+Les noms des étapes, dans l'ordre. Rien n'est promis, et aucune date n'est fixée.
+
+| Version | Ce que c'est |
+|---|---|
+| **Alpha** | L'histoire se joue du début à la fin, sur la carte d'essai |
+| **Bêta** | Le jeu en solo, complet : environ 40 heures ([`EQUILIBRE.md`](./EQUILIBRE.md)), avec un vrai système de sauvegarde |
+| **V1** | Le jeu en solo, fini |
+| **V2** | Jouer ensemble, de 2 à 4 joueurs ([fiche 21](#21-jouer-à-deux)) |
+| **V3** | Un monde en ligne, massivement multijoueur : une seule carte, immense, et un monde persistant, qui continue quand on n'y est pas |
+
+- **À construire** : rien maintenant pour la V2 ni la V3. Presque tout le jeu suppose aujourd'hui un seul joueur. Pour la V3, le moteur reste à choisir : Unreal a été évoqué.
+- **État** : idée, pour après la V1
+
 ## Modèle de fiche
 
 Copier ce bloc au-dessus de ce titre et remplir ce qu'on sait. Une case vide ne gêne pas.
