@@ -174,7 +174,7 @@ func _tester_reputation() -> void:
 		_verifier(avant.keys().all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in ["commun", "peu_commun"])
 			and apres.size() == avant.size()
 			and apres.keys().all(func(cle: String) -> bool:
-				return cle.ends_with(":legendaire:60") or id == ARMES and cle.ends_with(":epique:60")),
+				return cle.contains(":legendaire:60:") or id == ARMES and cle.contains(":epique:60:")),
 			"%s : commun au début, légendaire et niveau 60 à 10 / 10" % id)
 	# Une quête rendue renouvelle les trois, quel que soit celui qu'on visite.
 	debut.marchand.stock[debut.marchand.articles_de(ARMES).keys()[0]] = 0

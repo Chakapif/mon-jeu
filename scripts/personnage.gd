@@ -95,6 +95,7 @@ var _mana_d_equipement := 0
 # Gardés jusqu'au prochain changement, {} : à recompter.
 var _valeurs := {}  # les six caractéristiques
 var _bilan := {}
+var _compensations := {}  # caractéristique -> compensation()
 # Par combien les talents multiplient le tout (1 : rien) ; à part, comme l'équipement.
 var _part_pv := 1.0
 var _part_mana := 1.0
@@ -510,7 +511,7 @@ func degats_au_niveau(base: int) -> int:
 ## "" : le niveau seul, sans les objets (héros de référence, objets lancés).
 func degats_de(base: int, bonus: int, id_caracteristique := "") -> int:
 	if RegleDegats.active():
-		return roundi(base * RegleDegats.facteur(facteur_de_degats(id_caracteristique), bonus))
+		return roundi(base * RegleDegats.facteur(facteur_de_degats(id_caracteristique), bonus) * compensation(id_caracteristique))
 	return degats_au_niveau(base) + bonus
 
 
@@ -549,6 +550,26 @@ func caracteristique(id: String) -> float:
 	if _valeurs.is_empty():
 		_valeurs = caracteristiques.valeurs(self, objets_de_combat())
 	return _valeurs[id]
+
+
+## Ce qui multiplie en plus les coups qui suivent [param id] : voir
+## Caracteristiques.compensation(). 1 sans caractéristique.
+func compensation(id: String) -> float:
+	if id == "":
+		return 1.0
+	if not _compensations.has(id):
+		_compensations[id] = Caracteristiques.compensation(self, objets_de_combat(), id)
+	return _compensations[id]
+
+
+## Dégâts d'un objet lancé, de base [param base] : le niveau et l'arme, sa qualité comprise,
+## sans ce que les objets donnent. Il peut être critique : la moyenne reste celle d'avant.
+func degats_d_un_lancer(base: int) -> int:
+	if not Caracteristiques.actif():
+		return degats_de(base, bonus_de_degats())
+	var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(arme_de_combat()).get("rarete", ""))
+	var arme := roundi(bonus_de_degats() * float(rarete.get("multiplicateur", 1.0)))
+	return roundi(degats_de(base, arme) / (1.0 + chance_de_critique() * (float(Caracteristiques.reglage("critique_multiplie")) - 1.0)))
 
 
 ## La Hâte, en part de coups en plus (0.096 : 9,6 %) ; 0 sans les caractéristiques.
@@ -598,6 +619,7 @@ func bilan() -> Dictionary:
 func _oublier_les_valeurs() -> void:
 	_valeurs = {}
 	_bilan = {}
+	_compensations = {}
 
 
 ## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet), ou la
