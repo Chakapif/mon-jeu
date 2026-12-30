@@ -104,7 +104,9 @@ func _dessiner_la_barre() -> void:
 	]
 	var large: float = cases.size() * CASE.x + (cases.size() - 1) * ESPACE
 	var barre: Rect2 = _hud.barre_sorts.get_rect()
-	var coin := Vector2((size.x - large) / 2.0, barre.end.y - CASE.y)
+	# Au milieu, sauf si les boutons du bas (Journal, Sac…) sont trop près : comme la barre de sorts.
+	var gauche := minf((size.x - large) / 2.0, _hud.barre_actions.position.x - _hud.MARGE_BARRE_SORTS - large)
+	var coin := Vector2(maxf(gauche, 0.0), barre.end.y - CASE.y)
 	var police := get_theme_default_font()
 	for i in cases.size():
 		var cadre := Rect2(coin + Vector2(i * (CASE.x + ESPACE), 0.0), CASE)

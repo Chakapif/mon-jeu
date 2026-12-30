@@ -52,7 +52,7 @@ func _ready() -> void:
 		[_tube(0.014, 0.16), Vector3(0, -0.004, 0.2), Vector3(90, 0, 0)],      # tube de crosse
 		[_boite(0.036, 0.11, 0.07), Vector3(0, -0.02, 0.27)],                  # crosse
 		[_boite(0.03, 0.1, 0.042), Vector3(0, -0.075, 0.085), Vector3(-18, 0, 0)],  # poignée
-		[_boite(0.032, 0.02, 0.055), Vector3(0, 0.056, -0.03)],                # pied du viseur
+		[_boite(0.03, 0.03, 0.05), Vector3(0, 0.059, -0.045)],                 # pied du viseur, jusqu'à l'anneau
 		[_anneau(0.019, 0.025), Vector3(0, 0.0945, -0.05), Vector3(90, 0, 0)], # viseur
 	], metal)
 	_poser([
