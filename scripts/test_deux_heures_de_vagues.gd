@@ -40,6 +40,8 @@ func _lancer() -> void:
 		var moyen := await _jouer(graine, true)
 		_verifier(absent["vagues"] >= 6, "tirage %d : %d vagues annoncées en deux heures" % [graine, absent["vagues"]])
 		_verifier(_part(absent["fin"]) >= 0.5, "absent : château perdu, %s" % _dire(absent["fin"]))
+		_verifier(absent["fin"][0] == absent["fin"][1] and absent["fin"][4] == absent["fin"][5] and absent["fin"][2] >= 3,
+			"absent : toutes les portes, tout le marché, et des murs")
 		_verifier(_part(absent["une_heure"]) < 1.0, "absent une heure : il reste des murs, %s" % _dire(absent["une_heure"]))
 		_verifier(_part(moyen["fin"]) <= 0.15 and _part(moyen["pire"]) <= 0.34, "moyen : château debout, %s ; au pire, %s" % [
 			_dire(moyen["fin"]), _dire(moyen["pire"])])

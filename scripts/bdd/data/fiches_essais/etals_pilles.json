@@ -41,7 +41,7 @@
 	"etat": "jouable",
 	"issue": 169,
 	"passer_au_jeu": "Avec les vagues qui viennent seules (fiche « Vagues et dragons viennent tout seuls ») et les trois marchands, ajouter \"jeu\" à la ligne « etals_pilles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
-	"noeud": "EtalsPilles",
+	"noeud": "",
 	"systeme": "etals_pilles",
 	"f1": "ennemis/vagues"
 }
