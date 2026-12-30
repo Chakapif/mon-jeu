@@ -153,7 +153,7 @@ func _eclairer() -> void:
 		_lune.light_color = COULEUR_LUNE if monte == 0.0 else Color(1.0, 0.64, 0.34).lerp(Color(1.0, 0.74, 0.48), part)
 		_lune.light_energy = FORCE_LUNE * (1.0 - _soleil / 0.3) if monte == 0.0 else lerpf(0.0, lerpf(2.4, 1.5, part), monte)
 		_lune.directional_shadow_max_distance = 70.0 if monte == 0.0 else 130.0
-		_lune.look_at_from_position((LUNE if monte == 0.0 else Vector3(0.829, lerpf(0.25, 0.34, part), -0.516)) * 100.0, Vector3.ZERO)
+		_lune.look_at_from_position((LUNE if monte == 0.0 else Vector3(0.625, lerpf(0.20, 0.34, part), -0.752)) * 100.0, Vector3.ZERO)
 		return
 	_lune.directional_shadow_max_distance = 70.0
 	_lune.light_color = COULEUR_LUNE.lerp(Color(1.0, 0.74, 0.48), part)
@@ -161,7 +161,7 @@ func _eclairer() -> void:
 	if part == 0.0:
 		_lune.look_at_from_position(LUNE * 100.0, Vector3.ZERO)
 	elif part >= 0.4:
-		_lune.look_at_from_position(Vector3(0.75, lerpf(0.12, 0.34, part), -0.5) * 100.0, Vector3.ZERO)
+		_lune.look_at_from_position(Vector3(0.58, lerpf(0.12, 0.34, part), -0.69) * 100.0, Vector3.ZERO)
 
 
 ## La pluie s'arrête avant le jour, [param part] de 0 à 1.

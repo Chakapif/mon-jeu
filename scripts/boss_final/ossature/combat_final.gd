@@ -6,7 +6,8 @@ extends Node3D
 ## l'enchaînement et ne dessine rien lui-même :
 ##
 ##   DUEL          on se bat jusqu'à la barrière suivante (80, 60, 40, 20, 0 %)
-##   BARRIERE      il incante, chrono de 3 minutes ; l'arche d'un esprit s'allume
+##   BARRIERE      il incante, chrono de 3 minutes ; l'arche d'un esprit s'allume. Aucun
+##                 chemin jusqu'à elle, même en dashant : c'est perdu. Tomber en y allant tue
 ##   PLATEFORME    le miniboss, puis l'autel (l'élément et son bonus)
 ##   RETOUR        l'élément se pose, la barrière jaunit et éclate : parer
 ##   A_TERRE       10 s pour frapper librement, puis DUEL
@@ -64,6 +65,8 @@ var chrono := 0.0
 var mannequins := false
 ## Commande /chrono : le temps ne passe plus.
 var chrono_arrete := false
+## Le temps est fini, et l'esprit nous renvoie : on le regarde faire.
+var _renvoi := false
 
 var portail: Passage          # le portail noir de l'île
 var dalle: Dalle
@@ -75,6 +78,7 @@ var punitions: Punitions
 var plateforme: PlateformeElement
 var passage: Passage          # celui qui mène à l'esprit suivant : son arche, sur la dalle
 var ecran: Ecran          # le temps qui reste, et la phrase de la fin
+var passage_coupe := false    # plus aucun chemin jusqu'à lui : le combat se termine
 var essai: EssaiMJ
 var coffre: CoffreDuNeant     # la récompense, sur l'île
 ## Où l'on revient, sur l'île.
@@ -87,6 +91,8 @@ var _soin := 0.0         # ce qu'il reprend par seconde pendant le dernier assau
 var _soin_du := 0.0      # le reste, moins d'un point de vie
 var _surveille := 0.0
 var _rappel := 0.0
+var _partis := []        # ceux qui ont eu du sol sous les pieds depuis que l'arche est allumée
+var _chemin_cherche := false
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
 
 
@@ -312,6 +318,9 @@ func _barrer() -> void:
 # L'arche de l'esprit suivant s'allume. Le mannequin n'en a pas : un simple portail s'ouvre.
 func _ouvrir_le_passage() -> void:
 	_fermer_le_passage()
+	_partis.clear()
+	_chemin_cherche = false
+	passage_coupe = false
 	var element := regles.suivant()
 	if "arches" in sorcier:
 		passage = sorcier.arches.allumer(element)
@@ -334,6 +343,58 @@ func _ouvrir_le_passage() -> void:
 
 func _sur_passage(_joueur: Node3D) -> void:
 	_aller_a_la_plateforme.call_deferred()
+
+
+# Une fois, quand chacun s'est posé : derrière sa barrière, le Sorcier ne casse plus rien. Un seul
+# joueur qui peut encore passer suffit, il emmène les autres.
+func _chercher_un_chemin() -> void:
+	if etape != Etape.BARRIERE or passage == null:
+		return
+	for joueur in _vivants():
+		if joueur.is_on_floor() and not joueur in _partis:
+			_partis.append(joueur)
+	if _chemin_cherche or not "arches" in sorcier or not _vivants().all(func(joueur: Node3D) -> bool: return joueur in _partis):
+		return
+	_chemin_cherche = true
+	var element := regles.suivant()
+	if not _vivants().any(func(joueur: Node3D) -> bool:
+			return sorcier.arches.chemin_possible(element, joueur.global_position, OutilsJoueur.plus_long_saut(joueur))):
+		_perdre_le_passage()
+
+
+# Il a laissé casser son chemin. Une phrase le dit, et il voit l'arche allumée hors d'atteinte, elle
+# s'éteint et se brise, et le Sorcier explose.
+func _perdre_le_passage() -> void:
+	passage_coupe = true
+	var tour := _tour
+	var fiche: Dictionary = _reglages["passage_coupe"]
+	ecran.dire(_reglages["ecran"]["phrases"]["passage"])
+	Punitions.noter("passage coupé : aucun chemin jusqu'à l'arche %s, le combat est perdu" % regles.suivant())
+	for joueur in _vivants():
+		_montrer(joueur, passage.global_position, float(fiche["regarde_s"]))
+	await _attendre(float(fiche["regarde_s"]))
+	if tour != _tour:
+		return
+	passage.briser(float(fiche["arche_s"]))
+	await _attendre(float(fiche["arche_s"]))
+	if tour != _tour:
+		return
+	for joueur in _vivants():
+		_montrer(joueur, sorcier.global_position, float(fiche["explose_s"]) / 2.0)
+	var gonfle := create_tween()
+	gonfle.tween_method(sorcier.menacer, 0.0, 1.0, float(fiche["explose_s"]))
+	await gonfle.finished
+	if tour != _tour:
+		return
+	_faire_eclater_la_barriere("passage coupé")
+
+
+# La vue se tourne vers ce point, comme pour la mort du Sorcier.
+func _montrer(joueur: Node3D, point: Vector3, duree: float) -> void:
+	var vers := point - joueur.global_position
+	var vue: Node3D = joueur.camera_rig
+	vue.create_tween().set_trans(Tween.TRANS_SINE).tween_property(vue, "rotation:y",
+		vue.rotation.y + angle_difference(vue.rotation.y, atan2(vers.x, vers.z) + PI), duree)
 
 
 func _fermer_le_passage() -> void:
@@ -369,7 +430,7 @@ func _aller_a_la_plateforme() -> void:
 
 
 func _sur_autel(_element: String) -> void:
-	if etape == Etape.PLATEFORME:
+	if etape == Etape.PLATEFORME and not _renvoi:
 		_revenir_avec_l_element.call_deferred()
 
 
@@ -431,9 +492,18 @@ func _a_terre() -> void:
 
 ## Le Sorcier a fini son sort.
 func _chrono_fini() -> void:
-	ecran.dire(_reglages["ecran"]["phrases"]["chrono"])
+	var phrases: Dictionary = _reglages["ecran"]["phrases"]
+	ecran.dire(phrases["chrono"] if plateforme == null else phrases.get("chrono_" + plateforme.element, phrases["chrono"]))
 	if plateforme != null:
-		plateforme.renvoyer()
+		chrono = 0.0  # l'écran reste à 0:00 tant que l'esprit nous renvoie
+		_renvoi = true
+		var secondes := plateforme.renvoyer()
+		if secondes > 0.0:
+			var tour := _tour
+			await _attendre(secondes)
+			if tour != _tour:
+				return
+		_renvoi = false
 		_retirer_la_plateforme()
 		_poser_sur_la_dalle()
 	_fermer_le_passage()
@@ -441,12 +511,7 @@ func _chrono_fini() -> void:
 	var perdu := regles.echouer()
 	Punitions.noter("chrono fini, élément détruit : %s" % (perdu if perdu != "" else "aucun, mort"))
 	if perdu == "":
-		_passer_a(Etape.BARRIERE)
-		chrono = INF
-		barriere.eclater(float(_reglages["dalle"]["diametre"]) / 2.0)
-		for joueur in _vivants():
-			Punitions.annoncer(sorcier, "chrono fini")
-			OutilsJoueur.combat(joueur).tuer(true)
+		_faire_eclater_la_barriere("chrono fini")
 		return
 	punitions.voix.dire(perdu, "detruit", 1)  # sa dernière phrase, coupée net
 	dalle.retirer(perdu)
@@ -462,6 +527,23 @@ func _chrono_fini() -> void:
 	_barrer()
 	chrono = float(_reglages["combat"]["chrono_s"])
 	_ouvrir_le_passage()
+
+
+# Plus d'esprit à perdre, ou plus de passage : sa barrière éclate et personne n'y survit.
+func _faire_eclater_la_barriere(cause: String) -> void:
+	_passer_a(Etape.BARRIERE)
+	passage = null
+	chrono = INF
+	barriere.eclater(float(_reglages["dalle"]["diametre"]) / 2.0)
+	for joueur in _vivants():
+		Punitions.annoncer(sorcier, cause)
+		OutilsJoueur.combat(joueur).tuer(true)
+	# Qui ne peut pas mourir (/immortel) resterait là, sans arche ni chrono : il refait le duel.
+	var tour := _tour
+	await _attendre(float(_reglages["passage_coupe"]["repit_s"]))
+	if tour == _tour and not _vivants().is_empty():
+		Punitions.noter("il ne peut pas mourir : le duel recommence, dalles entières")
+		_recommencer(regles.poses.duplicate())
 
 
 # --- Le dernier assaut et la fin --------------------------------------------------
@@ -689,7 +771,7 @@ func _surveiller_les_chutes() -> void:
 		elif dalle.tombe(joueur.global_position):
 			if etape == Etape.FIN:  # la scène ne punit plus personne
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
-			elif "air" in regles.poses:
+			elif "air" in regles.poses and not (etape == Etape.BARRIERE and joueur in _partis):
 				Punitions.noter_la_chute(joueur, "de la dalle", "l'Esprit du vent le repose au bord")
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
 				punitions.appliquer(joueur, "air", "bord", "neant")
@@ -809,7 +891,8 @@ func _physics_process(delta: float) -> void:
 		Etape.DERNIER_DUEL:
 			_tenir_l_assaut(delta)
 		Etape.BARRIERE, Etape.PLATEFORME:
-			if not chrono_arrete:
+			_chercher_un_chemin()
+			if not chrono_arrete and not _renvoi and not passage_coupe:
 				chrono -= delta
 				_rappeler(delta)
 				if chrono <= 0.0:
@@ -852,6 +935,7 @@ func _rappeler(delta: float) -> void:
 
 func _passer_a(nouvelle: Etape) -> void:
 	_tour += 1
+	_renvoi = false
 	etape = nouvelle
 	Punitions.noter("étape %s, posés : %s%s" % [Etape.keys()[etape], ", ".join(regles.poses),
 		" (essai)" if essai.en_essai else ""])

@@ -63,7 +63,7 @@ vec3 place(vec4 soi, out vec2 vers) {
 
 // Depuis combien de secondes la charge l'a renversé ; négatif : pas encore.
 float a_terre(vec2 p, float hasard) {
-	if (p.y > -1.0) {
+	if (p.y > -75.0) {  // devant le mur et dans la cour : la vague des chevaux
 		return (choc_m - dot(p - choc.xy, choc.zw) - fract(hasard * 91.0) * 3.0) / choc_vitesse;
 	}
 	return (deroute * 1.2 + p.y / 150.0 - fract(hasard * 91.0) * 0.06) * 9.0;

@@ -32,6 +32,7 @@ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const COLONNE_QUI_POUSSE := "res://assets/boss_final/ver/colonne_b.glb"  # 5,5 m
 const Monde := preload("res://scripts/boss_final/terre/monde/monde_terre.gd")
 const Rafale := preload("res://scripts/boss_final/commun/rafale.gd")
+const Renvoi := preload("res://scripts/boss_final/terre/renvoi_du_ver.gd")
 ## Secondes pour que le voile de sable (ou de nuit) couvre la vue, puis se lève.
 const VOILE_VIENT := 0.35
 const VOILE_PART := 0.5
@@ -58,6 +59,7 @@ var _temps := 0.0
 var _change := false
 var _tour := 0  # change quand gagner() coupe court
 var _conseils := {} # erreur -> combien de fois
+var _renvoi: Node3D  # il recrache le héros : le temps est fini
 
 @onready var _phases: Array = [$Sol, $Dos, $Ventre]
 
@@ -103,6 +105,8 @@ func arreter() -> void:
 	super()
 	if phase != null:
 		phase.arreter()
+	if _renvoi != null:
+		_renvoi.finir()
 	monde.rendre()
 	if examen != null:
 		examen.annuler()
@@ -121,6 +125,38 @@ func arreter() -> void:
 
 func _exit_tree() -> void:
 	arreter()
+
+
+## Le temps est fini : il ressort et recrache le héros (renvoi_du_ver.gd). Mort, il ne peut plus.
+func renvoyer() -> float:
+	if not en_cours or joueurs.is_empty() or not ver.est_vivant():
+		return super()
+	if _renvoi == null:
+		examen.annuler()
+		_tour += 1  # un changement d'endroit déjà commencé s'arrête là
+		_change = true
+		ver.touchable = false
+		phase.en_cours = false
+		for joueur in _portes.keys():
+			_deposer(joueur)
+		noter("le temps est fini, il recrache le héros (il était : %s)" % phase.name)
+		_renvoi = Renvoi.new()
+		add_child(_renvoi)
+		_renvoi.commencer(self, _phases[0].corps)
+	return _renvoi.duree()
+
+
+## Son île, sans aucun combat dessus.
+func montrer_le_dehors() -> void:
+	phase.arreter()
+	_phases[0].montrer_l_ile(true)
+	monde.au_sol(joueurs)
+	for joueur: Node3D in joueurs:
+		joueur.set_physics_process(false)  # la phase vient de le rendre
+
+
+func couleur_du_voile() -> Color:
+	return Monde.couleur_du_sable()
 
 
 func _physics_process(delta: float) -> void:

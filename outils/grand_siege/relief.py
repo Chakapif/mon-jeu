@@ -17,11 +17,12 @@ SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/
 COTE, PAS = 320, 1.0
 N = int(COTE / PAS) + 1
 FALAISE = 44.0
-# La pente des cavaliers : elle descend de la crête, à l'est, jusqu'à la cour basse. Les mêmes nombres
+# La pente des cavaliers : elle descend de la crête, à l'est, dans la vallée, devant le premier mur, au
+# flanc de l'armée. Les mêmes nombres
 # que « charge.pente » dans nuit.json. Le dernier pas est un ressaut : on le saute à cheval, on ne le
 # remonte pas à pied.
-PIED, SENS = (42.0, 17.0), (0.900, -0.436)
-LONGUE, CRETE, RESSAUT = 54.0, 30.0, 3.4
+PIED, SENS = (46.5, -30.0), (0.900, -0.436)
+LONGUE, CRETE, RESSAUT, BAS = 54.0, 31.0, 3.4, -5.0
 
 
 def doux(a, b, x):
@@ -90,7 +91,7 @@ def hauteurs():
 	travers = -(x - PIED[0]) * SENS[1] + (z - PIED[1]) * SENS[0]
 	ouvre = np.clip(le_long / LONGUE, 0, 1)  # elle s'élargit en montant
 	taille = np.minimum(doux(-16.0, -11.0, travers + 20 * ouvre), 1 - doux(23.0, 30.0, travers - 10 * ouvre)) * doux(-1.0, 0.0, le_long)
-	montee = RESSAUT * doux(-0.6, 0.9, le_long) + (CRETE - RESSAUT) * np.clip(le_long / LONGUE, 0, 1) ** 1.12
+	montee = BAS + RESSAUT * doux(-0.6, 0.9, le_long) + (CRETE - RESSAUT - BAS) * np.clip(le_long / LONGUE, 0, 1) ** 1.12
 	montee = np.where(le_long > LONGUE, CRETE - 0.02 * (le_long - LONGUE) ** 2, montee)
 	montee = np.where(le_long > LONGUE, np.maximum(montee, 6.0), montee) + 0.55 * fractal(x, z, 9, 71) * doux(1.0, 8.0, le_long)
 	y = y * (1 - taille) + montee * taille
