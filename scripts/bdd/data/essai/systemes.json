@@ -196,5 +196,6 @@
 	"meubles_maison": true,
 	"epave": true,
 	"orage_des_iles": true,
-	"sons_provisoires": true
+	"sons_provisoires": true,
+	"sacs_a_vendre": true
 }

@@ -51,6 +51,7 @@ signal panneau_ouvert_change
 
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const Sacs := preload("res://scripts/sacs.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
@@ -437,8 +438,10 @@ func _ajouter_bourse() -> void:
 
 func _peupler_sac() -> void:
 	var objets := fournisseur_donnees.obtenir_inventaire()
-	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	var sac = fournisseur_donnees.obtenir_sac() if fournisseur_donnees.has_method("obtenir_sac") else null
+	var cases: int = sac.nombre_de_cases() if sac is Inventaire else int(Catalogue.reglages_butin().get("cases_sac", 0))
 	grille_objets.afficher(objets, cases)
+	Sacs.faire_defiler(grille_objets, cases)
 	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
 	var pris := objets.filter(func(o: Dictionary) -> bool: return not o.is_empty()).size()
 	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [pris, cases]

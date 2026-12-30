@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_trois_marchands.gd
 
+const Sacs := preload("res://scripts/sacs.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
@@ -117,7 +118,9 @@ func _tester_rayons() -> void:
 	var fautes := []
 	for objet: Dictionary in Catalogue.lister_objets():
 		var attendu := POTIONS
-		if objet["type"] == "outil":
+		if Sacs.est_un_sac(objet["id"]):
+			attendu = Sacs.vendeur(objet["id"])  # un sac a son marchand écrit (sacs.gd)
+		elif objet["type"] == "outil":
 			pass  # même s'il se tient comme une arme
 		elif objet["emplacement"] in ["arme", "bouclier"]:
 			attendu = ARMES
@@ -174,7 +177,7 @@ func _tester_reputation() -> void:
 		_verifier(avant.keys().all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in ["commun", "peu_commun"])
 			and apres.size() == avant.size()
 			and apres.keys().all(func(cle: String) -> bool:
-				return cle.contains(":legendaire:60:") or id == ARMES and cle.contains(":epique:60:")),
+				return cle.contains(":legendaire:60:") or id == ARMES and cle.contains(":epique:60:") or Sacs.est_un_sac(cle)),
 			"%s : commun au début, légendaire et niveau 60 à 10 / 10" % id)
 	# Une quête rendue renouvelle les trois, quel que soit celui qu'on visite.
 	debut.marchand.stock[debut.marchand.articles_de(ARMES).keys()[0]] = 0

@@ -61,7 +61,7 @@ func _rafraichir() -> void:
 		return
 	var joueur := _joueur()
 	var sac: Inventaire = joueur.inventaire
-	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	var cases := sac.nombre_de_cases()
 	bourse.afficher(sac.pieces)
 	place.text = "Sac : %d / %d" % [sac.places_prises(), cases]
 	niveau.text = "équipement de niveau %d" % joueur.personnage.obtenir_niveau() \

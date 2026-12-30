@@ -467,6 +467,7 @@ func fouiller(corps: Node3D) -> bool:
 		if not en_or:
 			if not _donnees.inventaire.ramasser(cle, quantite):
 				message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+				get_node("/root/Debug").noter("butin", "sac plein (%d cases) : %s reste, %s" % [_donnees.inventaire.nombre_de_cases(), cle, source])
 				return false
 			get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 			JournalObjets.noter({cle: quantite}, provenance)
