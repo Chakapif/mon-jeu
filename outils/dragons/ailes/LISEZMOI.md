@@ -39,8 +39,13 @@ R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après 
 
     AILE="((np.abs(X) > 0.16) & (Z > 0.28) & (Y > -0.68)) | (np.abs(X) > 0.45)" python3 extraire.py lantra.blend base.npz
     python3 conformer2.py base.npz reperes_L.json os_cethiel.json pose.npz
-    ESPACE=1 MIN_CORPS=800 MIN_JETER=100000000 python3 recaler.py pose.npz cethiel_repos.npz os_cethiel.json recale.npz
-    python3 assembler.py recale.npz cethiel_repos.npz os_cethiel.json boss_resculpte.glb bete.blend
+    ZONE="lambda c: c.z > 4.8 and abs(c.y) < 0.8" LMIN=0.5 python3 boucher_npz.py pose.npz bouche.npz   # attache d'aile, pied du cou
+    RECOUVRE=0.3 TROUS=1 TROUS_OS=neck1,neck3,base TROU=0.12 HMIN=0.45 NMIN=40 DEPASSE=0.2 DESSUS=-2 \
+        python3 assembler.py bouche.npz cethiel_repos.npz os_cethiel.json boss_resculpte.glb bete.blend
+    GRIS=1 LUMIERE=0.5 python3 trois_vues.py bete.blend vues.jpg
+
+  (`recaler.py` avec `ESPACE=1` pose en plus la forme sur la peau de Cethiel ; essayé, mais la masse de lantra, que le
+  juge a retenue, s'y perd : la planche du 30/12 au soir est sans recalage.)
 
 - `reperes_L.json` : repères relevés sur `ortho_grille.py`, dans le repère de Cethiel (`"repere": "blender"`). Poids
   tirés de la seule place des sommets (`douceur`) : les pièces non soudées qui se chevauchent bougent ensemble. Le cou,
@@ -48,7 +53,12 @@ R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après 
 - `recaler.py` avec `ESPACE=1` : le déplacement est lissé dans l'espace et non le long du maillage, pour la même raison.
 - `assembler.py` lit alors la couleur de la base dans ses textures (le grain) et pose son relief (`*_normal`) ; les
   trous qui restent (attache des ailes) montrent la peau de Cethiel.
+- Pieds avant : ceux de lantra sont levés et crispés ; ils sont remplacés par une copie des pieds arrière (`copies` en
+  groupes, chacun avec son épaisseur et son demi-tour).
+- `assembler.py` : les pointes de Cethiel sont prises par leur hauteur au-dessus de sa propre peau lissée (soudée aux
+  coutures d'UV), la nuque suit la tête (`NUQUE`).
 - `planche_silhouettes.py` : les bases en gris, même longueur, de profil et de trois quarts, pour choisir.
+- `refondre.py` : une seule peau close par voxels, avant décimation et cuisson (à venir).
 
 ## La chaîne sur B et C (première piste)
 

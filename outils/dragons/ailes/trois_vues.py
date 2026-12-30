@@ -1,7 +1,9 @@
 """Trois vues à hauteur d'homme, la bête posée au sol : face, profil, trois quarts. À gauche la bête neuve, à droite la
 Cethiel du jeu (collection « reference »), même lumière, même caméra.
 
-    [OEIL=1.7] [DIST=19] python3 trois_vues.py <assemble.blend> <sortie.jpg>
+    [OEIL=1.7] [DIST=19] [GRIS=1] [LUMIERE=1.0] python3 trois_vues.py <assemble.blend> <sortie.jpg>
+
+GRIS=1 : tout en gris mat, pour lire la forme et le relief ; LUMIERE règle le ciel et le soleil (plus bas = plus sombre).
 """
 import bpy, sys, math, os, tempfile, mathutils
 from PIL import Image
@@ -11,9 +13,16 @@ sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get("ECH", "24")
 sc.render.resolution_x, sc.render.resolution_y = 900, 640
 sc.view_settings.view_transform = 'AgX'
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
-bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.55, 0.62, 0.72, 1); bg.inputs[1].default_value = 0.9
+lum = float(os.environ.get("LUMIERE", "1.0"))
+bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.55, 0.62, 0.72, 1); bg.inputs[1].default_value = 0.9 * lum
 sun = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", 'SUN')); sc.collection.objects.link(sun)
-sun.data.energy = 3.5; sun.rotation_euler = (math.radians(50), 0, math.radians(-35))
+sun.data.energy = 3.5 * lum; sun.rotation_euler = (math.radians(50), 0, math.radians(-35))
+if os.environ.get("GRIS") == "1":
+    gris = bpy.data.materials.new("gris"); gris.use_nodes = True
+    pb = gris.node_tree.nodes["Principled BSDF"]; pb.inputs[0].default_value = (0.42, 0.42, 0.44, 1); pb.inputs["Roughness"].default_value = 0.65
+    for o in sc.objects:
+        if o.type == 'MESH':
+            o.data.materials.clear(); o.data.materials.append(gris)
 bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0)); sol = bpy.context.object
 ms = bpy.data.materials.new("sol"); ms.use_nodes = True; ms.node_tree.nodes["Principled BSDF"].inputs[0].default_value = (0.28, 0.3, 0.22, 1)
 sol.data.materials.append(ms)

@@ -25,6 +25,10 @@ fdom = np.array([max(set(r), key=list(r).count) for r in dom[CF]])
 TETE = {"jaw_upper", "jaw_lower", "tongue"}
 pieds = np.char.find(fdom.astype(str), "foot") >= 0
 sel = np.isin(fdom, list(TETE)) | ((CM == 1) & ~pieds)
+# la nuque de Cethiel (fin de neck3) suit la tête : sinon un trou derrière le crâne
+a3, b3 = np.array(OS["neck3"][0]), np.array(OS["neck3"][1])
+t3 = ((CV[CF].mean(1) - a3) @ (b3 - a3)) / ((b3 - a3) @ (b3 - a3))
+sel |= (fdom == "neck3") & (t3 > float(os.environ.get("NUQUE", "0.6")))
 print("pièces de Cethiel", sel.sum(), "faces")
 # pièces de la peau de Cethiel qui dépassent du corps neuf (grandes pointes du dos et de la queue, plaques)
 from mathutils.bvhtree import BVHTree
@@ -37,6 +41,28 @@ for i in np.flatnonzero(~sel & (CM == 0)):
     if r[0] is not None: haut[i] = (cen[i] - np.array(r[0])) @ np.array(r[1]); loin[i] = r[3]
 # trous du corps neuf (attache des ailes...) : la peau de Cethiel y est à nu, loin du corps et de côté par rapport à lui
 trou = (loin > float(os.environ.get("TROU", "0.15"))) & (np.abs(haut) < 0.5 * loin) & (CM == 0) & ~np.isin(fdom, list(TETE))
+if os.environ.get("TROUS_OS"): trou &= np.isin(fdom, os.environ["TROUS_OS"].split(","))
+if os.environ.get("PIECES", "relief") == "relief":
+    # hauteur de la peau de Cethiel au-dessus d'elle-même lissée : les pointes ressortent, quelle que soit la base
+    import scipy.sparse as spc
+    # soudure par position : le glTF coupe la peau aux coutures d'UV
+    _, soude = np.unique(np.round(CV / 1e-5).astype(np.int64), axis=0, return_inverse=True); soude = soude.ravel()
+    CFs = soude[CF]; nc = soude.max() + 1; Ec = np.r_[CFs[:, [0, 1]], CFs[:, [1, 2]], CFs[:, [2, 0]]]
+    Ac = spc.csr_matrix((np.ones(len(Ec) * 2), (np.r_[Ec[:, 0], Ec[:, 1]], np.r_[Ec[:, 1], Ec[:, 0]])), (nc, nc))
+    Mc = spc.diags(1 / np.maximum(np.asarray(Ac.sum(1)).ravel(), 1)) @ Ac
+    Ls = np.zeros((nc, 3)); np.add.at(Ls, soude, CV); Ls /= np.bincount(soude, minlength=nc)[:, None]
+    for _ in range(int(os.environ.get("LISSE_CETHIEL", "60"))): Ls = 0.5 * Ls + 0.5 * (Mc @ Ls)
+    # la peau lisse de référence : la plus grande pièce de Cethiel (le corps) ; les pointes à part se mesurent contre elle
+    from scipy.sparse.csgraph import connected_components as ccc
+    _, labc = ccc(Ac, directed=False); grand = labc == np.bincount(labc).argmax()
+    fg = grand[CFs].all(1) & (CM == 0)
+    print("corps de Cethiel soudé :", grand.sum(), "sommets sur", nc)
+    arbre_l = BVHTree.FromPolygons([tuple(p) for p in Ls], [tuple(f) for f in CFs[fg]])
+    haut = np.zeros(len(CF))
+    for i in np.flatnonzero(CM == 0):
+        r = arbre_l.find_nearest(Vector(cen[i]), 3.0)
+        if r[0] is not None: haut[i] = (cen[i] - np.array(r[0])) @ np.array(r[1])
+    print("relief de Cethiel : hauteur max %.2f, faces > 0.3 : %d" % (haut.max(), (haut > 0.3).sum()))
 seuil = float(__import__("os").environ.get("DEPASSE", "0.12"))
 fn = np.cross(CV[CF[:, 1]] - CV[CF[:, 0]], CV[CF[:, 2]] - CV[CF[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
 # seulement le dessus (dos, crête) et le bout de la queue : les plaques du poitrail restent celles du corps neuf

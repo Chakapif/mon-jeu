@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-336 outils, 0 sans en-tête.
+337 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -82,6 +82,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `dragons/ailes/os_cethiel.py` | Écrit la place des os de Cethiel au repos (début, fin, parent), d'après boss.glb. |
 | `dragons/ailes/planche_silhouettes.py` | Planche de silhouettes : plusieurs bêtes en gris, même longueur (museau-bout de queue), posées au sol, de profil et de trois quarts, mêmes caméra et lumière. |
 | `dragons/ailes/recaler.py` | Recale la bête posée sur la peau de la Cethiel du jeu : sa forme lisse vient se poser sur la peau de Cethiel (os par os, champ de déplacement lissé), puis son relief (écailles, épines) est rajouté par-dessus. |
+| `dragons/ailes/refondre.py` | Refond en une seule peau close (remaillage par voxels) les objets d'un .blend : corps de la base et pièces de |
 | `dragons/ailes/sans_ailes.py` | Retire les ailes d'un dragon : réunit ses morceaux et efface les faces que désigne la règle AILE. |
 | `dragons/ailes/silhouette.py` | Donne à la bête posée la silhouette de la Cethiel du jeu, en gardant son relief. |
 | `dragons/ailes/solide.py` | Ferme une bête sans ailes par voxels : surface d'origine, solide sans trous, bouchons aux coupes. |

@@ -1,5 +1,5 @@
 {
- "note": "Dragon (lantra) : repères relevés sur les vues quadrillées, déjà dans le repère de Cethiel (tête vers -y, gauche = +x, z haut). Côté gauche ; le droit en miroir. Os : [début, fin, épaisseur, rayon d'influence]. Le cou, trop court, est remplacé par une copie de la queue (même relief, même épines), posée sur les os du cou.",
+ "note": "Dragon (lantra) : repères relevés sur les vues quadrillées, déjà dans le repère de Cethiel (tête vers -y, gauche = +x, z haut). Côté gauche ; le droit en miroir. Os : [début, fin, épaisseur, rayon d'influence]. Le cou, trop court, est remplacé par une copie de la queue (même relief, même épines), posée sur les os du cou ; les pieds avant, levés et crispés, sont remplacés par une copie des pieds arrière, posés au sol.",
  "repere": "blender",
  "points": {
   "poitrail": [
@@ -102,37 +102,37 @@
   "base": [
    "poitrail",
    "epaule",
-   1.0,
+   1.2,
    0.15
   ],
   "back1": [
    "epaule",
    "reins",
-   1.0,
+   1.2,
    0.15
   ],
   "back2": [
    "reins",
    "q0",
-   1.0,
+   1.2,
    0.14
   ],
   "tail1": [
    "q0",
    "q1",
-   1.0,
+   1.25,
    0.08
   ],
   "tail2": [
    "q1",
    "q2",
-   1.0,
+   1.25,
    0.05
   ],
   "tail3": [
    "q2",
    "q3",
-   1.0,
+   1.25,
    0.03
   ],
   "neck1": [
@@ -216,15 +216,31 @@
   "jaw_upper",
   "neck1",
   "neck2",
-  "neck3"
+  "neck3",
+  "leg_front_foot"
  ],
- "copies": {
-  "tail1": "neck1",
-  "tail2": "neck2",
-  "tail3": "neck3"
- },
- "copie_epaisseur": 1.4,
+ "copies": [
+  {
+   "os": {
+    "tail1": "neck1",
+    "tail2": "neck2",
+    "tail3": "neck3"
+   },
+   "epaisseur": {
+    "neck1": 1.9,
+    "neck2": 2.1,
+    "neck3": 2.8
+   },
+   "retourne": true
+  },
+  {
+   "os": {
+    "leg_back_foot": "leg_front_foot"
+   },
+   "epaisseur": 1.0,
+   "retourne": false
+  }
+ ],
  "diffusion": 0,
- "copie_retourne": true,
  "douceur": 3.0
 }

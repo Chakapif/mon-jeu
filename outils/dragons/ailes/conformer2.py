@@ -58,10 +58,14 @@ ret = np.isin(dom, R.get("retirer", []))
 garde = ~ret[F].any(1)
 parts_V, parts_F, parts_UV, parts_W, parts_N = [Vn], [F[garde]], [d["UV"][garde]], [W], []
 parts_M = [d["MAT"][garde]] if "MAT" in d else None
-# copies : les sommets de la patte, posés sur d'autres os
+# copies : des parties de la base posées sur d'autres os (une patte sur l'autre paire, la queue pour le cou).
+# Ancienne forme : {"source": "cible"} ; forme en groupes : [{"os": {...}, "epaisseur": x ou {cible: x}, "retourne": bool}]
 copies = R.get("copies", {})
-if copies:
-    src = [j for j, n in enumerate(noms) if n.rstrip("LR").rstrip("_") in copies]
+groupes = copies if isinstance(copies, list) else ([{"os": copies, "epaisseur": R.get("copie_epaisseur", 1.0),
+                                                     "retourne": R.get("copie_retourne", False)}] if copies else [])
+noms0 = list(noms)
+for g in groupes:
+    src = [j for j, n in enumerate(noms0) if n.rstrip("LR").rstrip("_") in g["os"]]
     sel = W[:, src].sum(1) > 0.5
     fsel = sel[F].all(1)
     idx = np.flatnonzero(sel); ren = -np.ones(len(V), int); ren[idx] = np.arange(len(idx))
@@ -69,13 +73,15 @@ if copies:
     lst = []
     for j in src:
         n, a, b, e, r, s = LISTE[j]; base = n.rstrip("LR").rstrip("_"); cote = n[len(base):]
-        lst.append((copies[base] + cote, a, b, e * R.get("copie_epaisseur", 1.0)))
-    Vcop = poser(V[idx], Wc, lst, R.get("copie_retourne", False))
+        ep = g.get("epaisseur", 1.0); ep = ep.get(g["os"][base], 1.0) if isinstance(ep, dict) else ep
+        lst.append((g["os"][base] + cote, a, b, e * ep))
+    Vcop = poser(V[idx], Wc, lst, g.get("retourne", False))
     off = sum(len(x) for x in parts_V)
     parts_V.append(Vcop); parts_F.append(ren[F[fsel]] + off); parts_UV.append(d["UV"][fsel])
     if parts_M is not None: parts_M.append(d["MAT"][fsel])
-    Wfull = np.zeros((len(idx), len(noms) + len(lst)), 'f4'); Wfull[:, len(noms):] = Wc
-    parts_W[0] = np.c_[W, np.zeros((len(W), len(lst)), 'f4')]; parts_W.append(Wfull)
+    nW = parts_W[0].shape[1]
+    Wfull = np.zeros((len(idx), nW + len(lst)), 'f4'); Wfull[:, nW:] = Wc
+    parts_W = [np.c_[x, np.zeros((len(x), len(lst)), 'f4')] for x in parts_W]; parts_W.append(Wfull)
     noms = noms + [x[0] for x in lst]
     print("copie", len(idx), "sommets,", fsel.sum(), "faces ->", [x[0] for x in lst])
 Vt = np.concatenate(parts_V); Ft = np.concatenate(parts_F); UVt = np.concatenate(parts_UV); Wt = np.concatenate(parts_W)
