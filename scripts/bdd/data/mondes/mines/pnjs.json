@@ -3,8 +3,9 @@
 		"id": "pnj_villageoise",
 		"nom": "Brugnon le fossoyeur",
 		"description": "Un nain qui creuse des tombes. Il avait déjà pris tes mesures.",
-		"modele": "res://scenes/mines/nain.tscn",
-		"gestes": { "faire_le_mort": "Death_A" }
+		"modele": "res://assets/mines/personnages/roi_nain.glb",
+		"animations": { "repos": "Idle", "parler": "Parler" },
+		"gestes": { "faire_le_mort": "Death" }
 	},
 	{
 		"id": "pnj_marchand",
