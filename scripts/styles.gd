@@ -90,7 +90,17 @@ static func encaisse(joueur: Node) -> Dictionary:
 static func armure_de(cle: String) -> float:
 	var fiche: Dictionary = reglages()["armure"]
 	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", "commun"))
-	return float(fiche["part"].get(sans_rarete(cle), 0.0)) * float(fiche["pour_cent"].get(rarete, 0.0)) / 100.0
+	var part := float(fiche["part"].get(sans_rarete(cle), 0.0)) * float(fiche["pour_cent"].get(rarete, 0.0)) / 100.0
+	return part * float(reglages()["quatre_coups"]["part_d_armure"]) if chance_de_rester_allumee(cle) > 0.0 else part
+
+
+## Avec les quatre coups, un bouclier protège moins mais sert à attaquer : la chance, de 0 à
+## 1, que l'autre touche reste allumée quand on en lance une. 0 pour tout autre objet.
+static func chance_de_rester_allumee(cle: String) -> float:
+	var regle: Dictionary = reglages()["quatre_coups"]
+	if not sans_rarete(cle) in regle["boucliers"] or not Catalogue.systeme_actif("quatre_coups"):
+		return 0.0
+	return selon_la_couleur(regle["reste_allumee"], cle)
 
 
 ## Part des coups arrêtée par tout ce qui est porté : la somme des pièces.
@@ -389,7 +399,12 @@ static func precision(objet: Dictionary) -> String:
 		return ""
 	var id := str(objet.get("id", ""))
 	var garde := Catalogue.obtenir_capacite("blocage")
-	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
+	var texte := str(reglages()["precisions"].get(sans_rarete(id), ""))
+	var chance := chance_de_rester_allumee(id)
+	if chance > 0.0:
+		texte += "\n" + reglages()["quatre_coups"]["precision_du_bouclier"]
+	return texte.format({
+		"reste": nombre(chance * 100.0),
 		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
 		"sauf_aux_coins": reglages()["sauf_aux_coins"] if Catalogue.systeme_actif("epreuves") else "",
 		"niveau": niveau_du_sort("blocage"),

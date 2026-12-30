@@ -25,6 +25,8 @@ signal allumage_change(ids: Array)
 const SYSTEME := "quatre_coups"
 
 var faits := 0
+## Le dé du bouclier, de 0 à 1.
+var hasard: Callable = randf
 
 var _combat: Node
 var _donnees: Node          # l'autoload Joueur
@@ -174,7 +176,8 @@ static func allumer_la_fiche(capacite: Dictionary) -> Dictionary:
 
 
 ## [param capacite] vient de partir, et sa recharge avec : c'est là, et pas à l'appui, que
-## l'allumage se dépense. Un refus ne coûte donc rien.
+## l'allumage se dépense. Un refus ne coûte donc rien. L'autre sort s'éteint, sauf si le
+## bouclier le garde : il lui reste alors le même temps.
 func noter_le_depart(id: String, capacite: Dictionary) -> void:
 	if not est_allumee(id):
 		return
@@ -184,7 +187,11 @@ func noter_le_depart(id: String, capacite: Dictionary) -> void:
 		return
 	_allumees.erase(id)
 	_de_cote.erase(id)
-	_eteindre()
+	if _allumees.is_empty() or hasard.call() >= _chance_du_bouclier():
+		_eteindre()
+	else:
+		get_node("/root/Debug").noter("sorts", "le bouclier garde %s allumé, %.1f s encore" % [_allumees[0], _reste])
+		allumage_change.emit(allumees())
 
 
 ## Vrai quand le temps ne compte pas : l'appui est fait, le coup en cours finit d'abord.
@@ -210,6 +217,10 @@ func touches() -> Array:
 	var barre: Array = _donnees.personnage.sorts.obtenir_barre()
 	return reglages()["cases"].filter(func(case: float) -> bool: return int(case) < barre.size() and barre[int(case)] != "").map(
 		func(case: float) -> String: return barre[int(case)])
+
+
+func _chance_du_bouclier() -> float:
+	return Styles.chance_de_rester_allumee(_donnees.personnage.equipement.obtenir("bouclier"))
 
 
 func _arme_et_tenue() -> Array:

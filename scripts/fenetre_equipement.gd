@@ -243,6 +243,8 @@ func _effets(objet: Dictionary) -> Array:
 		return Array(str(objet.get("detail", "")).split("\n", false)).map(func(ligne: String) -> String: return ligne.trim_suffix(",0"))
 	var valeurs := _valeurs(cle, id)
 	var lignes: Array = _phrases["objets"][id].duplicate()
+	if Catalogue.systeme_actif("quatre_coups"):
+		lignes = _phrases["objets_quatre_coups"].get(id, lignes).duplicate()
 	lignes.append(_phrases["avec_sa_tenue" if valeurs["bien_accompagne"] else "sans_sa_tenue"].get(id, ""))
 	return lignes.filter(func(ligne: String) -> bool:
 		return ligne != "" and not valeurs.keys().any(func(nom: String) -> bool: return valeurs[nom] is String and valeurs[nom] == "0" and ligne.contains("{%s}" % nom))
@@ -257,6 +259,7 @@ func _valeurs(cle: String, id: String) -> Dictionary:
 	var valeurs := {
 		"bien_accompagne": sien == style,
 		"arrete": Styles.nombre(Styles.armure_de(cle) * 100.0),
+		"reste": Styles.nombre(Styles.chance_de_rester_allumee(cle) * 100.0),
 		"n": _pour_cent(Styles.bonus_de(cle, style)),
 		"sien": _pour_cent(Styles.bonus_de(cle, sien)),
 		"contre": Styles.nombre(float(regles["contre"].get(Styles.style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),

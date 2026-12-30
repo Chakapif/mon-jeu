@@ -34,6 +34,7 @@ func _lancer() -> void:
 	await _pendant_un_coup_simple()
 	await _ce_qu_on_voit()
 	await _la_carte_trois_coups()
+	await _avec_un_bouclier()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -418,3 +419,32 @@ func _la_carte_trois_coups() -> void:
 	await _tirer()
 	_verifier(_quatre.allumees() == ["fleche_explosive", "pique"] and _quatre.faits == 1, "à l'arbalète, deux tirs allument, et un point reste d'avance (%d)" % _quatre.faits)
 	cartes.reinitialiser()
+
+
+# --- Le bouclier ----------------------------------------------------------------------
+
+func _avec_un_bouclier() -> void:
+	print("\n-- Avec un bouclier, l'autre touche peut rester allumée --")
+	var fautes := []
+	for cas: Array in [["ecu", 0.24, true], ["ecu", 0.26, false], ["ecu:legendaire", 0.39, true], ["ecu:legendaire", 0.41, false],
+			["bouclier_rond", 0.24, true], ["bouclier_rond", 0.26, false], ["bouclier_rond:legendaire", 0.39, true], ["", 0.0, false], ["anneau_elfique", 0.0, false]]:
+		await _se_preparer("epee", "cuirasse", cas[0])
+		_quatre.hasard = func() -> float: return cas[1]
+		_combat._recharges["lancer_hache"] = 3.0
+		_quatre.allumer()
+		await _temps(2.0)
+		_combat.lancer("coup_brutal")
+		var reste: Array = _quatre.allumees()
+		if reste != (["lancer_hache"] if cas[2] else []) or cas[2] and absf(_quatre.temps().x - 4.0) > 0.1 or _reste("coup_brutal") < 1.0 or (_reste("lancer_hache") == 0.0) != cas[2]:
+			fautes.append([cas, reste, _quatre.temps(), _reste("coup_brutal"), _reste("lancer_hache")])
+	_verifier(fautes.is_empty(), "blanc 25 %%, orange 40 %%, écu comme rond, et le temps continue %s" % [fautes])
+	await _se_preparer("epee", "cuirasse", "ecu")
+	_quatre.hasard = func() -> float: return 0.0
+	_quatre.allumer()
+	_combat.lancer("coup_brutal")
+	await _temps(1.0)
+	_combat.lancer("lancer_hache")
+	_verifier(_quatre.allumees() == [] and _reste("coup_brutal") > 0.0, "l'autre lancée à son tour ne rallume pas la première")
+	await _temps(2.0)
+	_quatre.hasard = randf
+	_s_equiper({"bouclier": ""})

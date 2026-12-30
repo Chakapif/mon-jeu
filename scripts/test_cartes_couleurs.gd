@@ -174,7 +174,7 @@ func _l_armure() -> void:
 		_joueur.personnage.equipement.equiper_objet("casque", "casque:" + couleur)
 		_joueur.personnage.equipement.equiper_objet("bouclier", "ecu:" + couleur)
 		recus.append(_coup_recu())
-	_verifier(recus == [330, 300, 270, 250, 250], "équipement complet et cartes pleines, du blanc à l'orange : jamais plus de 75 %% arrêtés %s" % [recus])
+	_verifier(recus == [357, 330, 303, 276, 250], "équipement complet et cartes pleines, du blanc à l'orange : jamais plus de 75 %% arrêtés %s" % [recus])
 	_joueur.reinitialiser()
 
 

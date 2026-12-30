@@ -1121,13 +1121,13 @@ func _armure() -> void:
 		for piece in [["torse", "cuirasse"], ["casque", "casque"], ["bouclier", "ecu"]]:
 			await _porter(piece[0], Butin.cle(piece[1], rarete))
 		completes.append(recu.call())
-	_verifier(completes == [550, 500, 450, 400, 350], "équipement complet, un coup de 1000 enlève %s" % [completes])
+	_verifier(completes == [595, 550, 505, 460, 415], "équipement complet, un coup de 1000 enlève %s" % [completes])
 	await _porter("torse", "cuirasse:legendaire")
 	await _porter("casque", "casque")
 	await _porter("bouclier", "ecu:rare")
-	_verifier(recu.call() == 1000 - 390 - 90 - 110, "couleurs mélangées : la somme des parts (%d)" % recu.call())
+	_verifier(recu.call() == 1000 - 390 - 90 - 55, "couleurs mélangées : la somme des parts (%d)" % recu.call())
 	var totaux: Dictionary = current_scene.get_node("Hud").fournisseur_donnees.obtenir_totaux()
-	_verifier(is_equal_approx(totaux["reduction"], 0.59) and "Armure : 59 % des coups arrêtés" in current_scene.get_node("Hud")._texte_totaux(totaux, "  "), "le profil dit la vraie part")
+	_verifier(is_equal_approx(totaux["reduction"], 0.535) and "Armure : 54 % des coups arrêtés" in current_scene.get_node("Hud")._texte_totaux(totaux, "  "), "le profil dit la vraie part")
 	await _porter("casque", "")
 	await _porter("bouclier", "")
 	await _porter("torse", "cuirasse")
@@ -1135,7 +1135,7 @@ func _armure() -> void:
 	var dits := {}
 	for cle in ["cuirasse", "cuirasse:legendaire", "casque:rare", "ecu"]:
 		dits[cle] = current_scene.get_node("Hud").fournisseur_donnees._effets(Catalogue.obtenir_objet(cle)).filter(func(l: String) -> bool: return l.begins_with("Arrête") or l.begins_with("Armure"))
-	_verifier(dits == {"cuirasse": ["Arrête 27 % des coups"], "cuirasse:legendaire": ["Arrête 39 % des coups"], "casque:rare": ["Arrête 11 % des coups"], "ecu": ["Arrête 9 % des coups"]}, "chaque pièce dit la sienne %s" % [dits])
+	_verifier(dits == {"cuirasse": ["Arrête 27 % des coups"], "cuirasse:legendaire": ["Arrête 39 % des coups"], "casque:rare": ["Arrête 11 % des coups"], "ecu": ["Arrête 4,5 % des coups"]}, "chaque pièce dit la sienne %s" % [dits])
 	_verifier(not "moitié" in str(Catalogue.obtenir_objet("cuirasse")["description"]), "la cuirasse ne parle plus de moitié : %s" % Catalogue.obtenir_objet("cuirasse")["description"])
 
 	print("  avec les cartes, 75 % au plus")
@@ -1145,7 +1145,7 @@ func _armure() -> void:
 		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2, "acquises": {"armure": 12}})
 		await _temps(0.1)
 		var cartes: float = Styles.valeur(_donnees, "armure", 1.0)
-		var attendu := maxi(roundi(1000.0 * maxf(0.25, (0.35 if cas[0] != "" else 1.0) * cartes)), 1)
+		var attendu := maxi(roundi(1000.0 * maxf(0.25, (0.415 if cas[0] != "" else 1.0) * cartes)), 1)
 		_verifier(recu.call() == attendu, "%s : %d, cartes %.2f" % ["tout en orange" if cas[0] != "" else "sans armure", recu.call(), cartes])
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	var sans_part := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool:

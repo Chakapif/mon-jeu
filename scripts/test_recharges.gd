@@ -190,15 +190,15 @@ func _le_bouclier_rond() -> void:
 			var cle: String = "%s:%s" % [id, rarete] if rarete != "commun" else id
 			_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": cle})
 			await _preparer()
-			parts[cle] = snappedf(Styles.armure_de(cle), 0.001)
+			parts[cle] = roundi(Styles.armure_de(cle) * 10000.0)
 			var garde := _adaptee(_barre()[4])
 			gardes[cle] = [garde["id"], garde["duree_blocage"], snappedf(garde["delai_recharge"], 0.001)]
 			dits[cle] = "\n".join(fournisseur._effets(Catalogue.obtenir_objet(cle)))
-	_verifier(parts == {"ecu": 0.09, "bouclier_rond": 0.045, "ecu:legendaire": 0.13, "bouclier_rond:legendaire": 0.065}, "coups arrêtés, blanc puis orange %s" % [parts])
+	_verifier(parts == {"ecu": 450, "bouclier_rond": 225, "ecu:legendaire": 650, "bouclier_rond:legendaire": 325}, "coups arrêtés, blanc puis orange %s" % [parts])
 	_verifier(gardes == {"ecu": ["blocage", 4.0, 36.0], "bouclier_rond": ["blocage", 4.0, 24.0], "ecu:legendaire": ["blocage", 4.0, 36.0], "bouclier_rond:legendaire": ["blocage", 4.0, 24.0]},
 		"4 s de garde chacun, puis 36 s ou 24 s %s" % [gardes])
-	_verifier("Arrête 4,5 % des coups" in dits["bouclier_rond"] and "protège 4 s au lieu de 2 s" in dits["bouclier_rond"] and "toutes les 28 s au lieu de 40 s avec un écu" in dits["bouclier_rond"]
-		and "Arrête 9 % des coups" in dits["ecu"] and "toutes les 40 s" in dits["ecu"] and "Deux fois plus solide qu'un bouclier rond" in dits["ecu"] and not "28" in dits["ecu"], "chacun dit ce qu'il donne %s" % [dits])
+	_verifier("Arrête 2,3 % des coups" in dits["bouclier_rond"] and "25 % de chances que l'autre reste allumée" in dits["bouclier_rond"] and "40 % de chances" in dits["ecu:legendaire"] and "protège 4 s au lieu de 2 s" in dits["bouclier_rond"] and "toutes les 28 s au lieu de 40 s avec un écu" in dits["bouclier_rond"]
+		and "Arrête 4,5 % des coups" in dits["ecu"] and "toutes les 40 s" in dits["ecu"] and "Deux fois plus solide qu'un bouclier rond" in dits["ecu"] and not "28" in dits["ecu"], "chacun dit ce qu'il donne %s" % [dits])
 	_verifier("Recharge : 28 s" in current_scene.get_node("Hud").emplacements_sorts[4]._get_tooltip(Vector2.ZERO), "la touche 5 dit 28 s avec le bouclier rond")
 
 	# En changer en pleine recharge ne compte que pour le temps où il est porté.
