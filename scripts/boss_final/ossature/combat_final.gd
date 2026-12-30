@@ -676,6 +676,7 @@ func _surveiller_les_chutes() -> void:
 		if plateforme != null:
 			# Chaque plateforme rattrape les siens ; ceci n'est qu'un filet.
 			if joueur.global_position.y < plateforme.global_position.y - float(_reglages["filet"]):
+				Punitions.noter_la_chute(joueur, "sous le monde « %s »" % plateforme.element, "reposé à l'arrivée")
 				OutilsJoueur.poser(joueur, plateforme.arrivee())
 		elif _emporte_par_le_demi_tour():
 			continue  # au bord, son arc passe loin sous la dalle : il ne tombe pas, il est porté
@@ -683,13 +684,28 @@ func _surveiller_les_chutes() -> void:
 			if etape == Etape.FIN:  # la scène ne punit plus personne
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
 			elif "air" in regles.poses:
+				Punitions.noter_la_chute(joueur, "de la dalle", "l'Esprit du vent le repose au bord")
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
 				punitions.appliquer(joueur, "air", "bord", "neant")
 			else:
-				Punitions.annoncer("neant", sorcier.nom_de_la_chute(joueur))
-				OutilsJoueur.combat(joueur).tuer(true)
+				_tomber_dans_le_vide(joueur)
 		elif joueur.global_position.distance_to(ici) > float(_reglages["lieu"]["nuit_rayon"]):
+			Punitions.noter_la_chute(joueur, "trop loin du Néant", "reposé sur la dalle")
 			OutilsJoueur.poser(joueur, dalle.arrivee())
+
+
+# C'est la mort. Mais s'il ne peut pas mourir (/immortel, « Invincible »), il tomberait jusqu'à la
+# carte et le combat continuerait sans lui : il revient sur la dalle, avec la vie qui lui reste.
+func _tomber_dans_le_vide(joueur: Node3D) -> void:
+	var depuis := joueur.global_position
+	Punitions.annoncer("neant", sorcier.nom_de_la_chute(joueur))
+	Punitions.noter_la_chute(joueur, "de la dalle", "le vide tue")
+	OutilsJoueur.combat(joueur).tuer(true)
+	if not OutilsJoueur.vivant(joueur) or essai.en_essai:
+		return  # un essai recommence sa phase
+	OutilsJoueur.poser(joueur, dalle.rattrapage(depuis))
+	Punitions.noter_la_chute(joueur, "", "il ne peut pas mourir : remis sur la dalle")
+	joueur.get_node("Ciblage").message(_reglages["portail"]["texte_chute"], float(_reglages["portail"]["message_s"]))
 
 
 # Le Sorcier de l'ossature, lui, n'a pas de dalles qui se retournent.
