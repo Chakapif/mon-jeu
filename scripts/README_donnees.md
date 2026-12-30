@@ -791,7 +791,12 @@ Système `foule_qui_presse` (les mines ; Jeanzantest a le droit de l'allumer) : 
 vague agrippe le héros, le renverse et devient féroce (`scripts/foule_qui_presse.gd`). Réglages :
 `assauts.json`, clé `foule_qui_presse`. La force de ses coups : `Danger.coup_de_foule()`.
 Le script ne montre rien : il émet un signal à chaque moment (`bientot_agrippe`, `agrippe`,
-`libere`, `alerte`, `renverse`, `releve`, `feroce`, `calme`), à écouter pour les signes et les sons.
+`libere`, `alerte`, `renverse`, `releve`, `feroce`, `calme`). `scripts/foule_signes.gd` les écoute :
+textes, cercle rouge, bras tendus, yeux, touches allumées, sons, cause de la mort. Réglages : clé
+`signes`. Sons : `foule_grogne`, `foule_feroce`, `foule_hurle`, à écrire dans les sons de la carte.
+Yeux : clé `yeux` des `habits` (`mines/assauts_ennemis.json`).
+Tant qu'il est là, le bruit d'un coup et la secousse passent une fois par dixième de seconde
+(`scripts/coups_groupes.gd`). Ailleurs, chaque coup garde les siens.
 Éteint, les vagues frappent comme avant, huit à la fois.
 
 `recompense_x` (`assauts.json`) multiplie l'expérience et le butin de chaque ennemi, vague par
