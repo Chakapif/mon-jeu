@@ -2,6 +2,7 @@ Ces fichiers ne sont pas des modèles de plus : chacun est le corps d'un squelet
 réunis en un seul maillage par outils/reunir_les_corps.gd. Ils suivent la licence de leur modèle :
 
 - Skeleton_*.res : KayKit Skeletons, voir assets/kaykit/skeletons/
+- chevalier-maudit : voir assets/creatures/chevaliers/License.txt (CC-BY 4.0, auteurs cités là-bas)
 - les autres : voir assets/creatures/squelettes/License.txt (CC-BY 4.0, auteurs cités là-bas)
 
 Relancer l'outil quand un de ces modèles change.
