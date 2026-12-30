@@ -3,8 +3,9 @@
 	"nom": "Passer une scène : maintenir Espace",
 	"description": "Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du sorcier, un petit rond le rappelle en bas de l'écran. Maintenir Espace une seconde le remplit : la fin de la scène se joue en un instant, derrière un voile noir, et tout est en place comme si on l'avait regardée. Un simple saut ne passe rien.",
 	"ou": "Au lac, à la vague 10, quand le sorcier arrive ; au combat final.",
-	"lieu": [55, 2.5, -58],
-	"comment": "S'approcher du lac pendant la vague 10. Quand le sorcier arrive, maintenir Espace une seconde. Cethiel doit être là, prête à se battre, et le héros libre.",
+	"lieu": null,
+	"commande": "/cethiel",
+	"comment": "« Y aller » mène au bord du lac et lance la vague 10. Quand le sorcier arrive, maintenir Espace une seconde. Cethiel doit être là, prête à se battre, et le héros libre.",
 	"trace": "\\[scene\\] .* : passée après",
 	"reglages": [
 		{"nom": "Temps à tenir la touche (s)", "fichier": "passer_les_scenes.json", "cle": "tenir_s"},

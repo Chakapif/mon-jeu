@@ -11,7 +11,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const EvenementManche := preload("res://scripts/evenement_manche.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
-const PARTIES := ["cethiel", "sorcier_final", "sorcier_du_lieu", "cartes"]
+const PARTIES := ["y_aller", "cethiel", "sorcier_final", "sorcier_du_lieu", "cartes"]
 
 var _echecs := 0
 var _nb := 0
@@ -92,6 +92,31 @@ func _maintenir_espace() -> void:
 	await _pas(45)
 	_verifier(not _passeur.passe and _passeur.part > 0.6 and _passeur._rond.visible, "le rond se remplit : %.2f" % _passeur.part)
 	await _pas(18)
+
+
+# --- Le bouton « Y aller » de sa fiche ------------------------------------------------
+
+# Comme un clic dans la liste à tester : il mène au lac, et la scène commence toute seule.
+func _y_aller() -> void:
+	await _ouvrir("essai")
+	_ev = current_scene.get_node("Essais/EvenementManche")
+	var panneaux := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("essayer") and "liste" in n)
+	if panneaux.is_empty():
+		print("[ABSENT] cette version n'a pas encore de bouton « Y aller »")
+		return
+	var lignes: Array = panneaux[0].liste.lignes.filter(func(l: Dictionary) -> bool: return l["id"] == "passer_les_scenes")
+	_verifier(lignes.size() == 1 and lignes[0]["commande"] == "/cethiel", "sa ligne est dans la liste à tester, avec son bouton")
+	if lignes.is_empty():
+		return
+	panneaux[0].essayer(lignes[0])
+	_verifier(await _jusqu_a(func() -> bool: return _ev.scene_a_passer() != "", 3000), "« Y aller » : la scène commence (%s)" % _ev.scene_a_passer())
+	_passeur = root.get_node_or_null("PasserLaScene")
+	await _pas(120)
+	await _maintenir_espace()
+	_verifier(_passeur.passe or _ev.scene_a_passer() == "", "une seconde : elle passe")
+	_verifier(await _jusqu_a(func() -> bool: return _ev.scene_a_passer() == "" and not _passeur.passe, 600) and Engine.time_scale == 1.0, "elle finit, le jeu a son allure")
+	_verifier(_ev._corps_du_boss().is_visible_in_tree() and _ev._corps_du_boss().can_process() and _corps.can_process(), "Cethiel est là, le héros est libre")
+	_verifier(panneaux[0].liste.est_cochee("passer_les_scenes"), "sa ligne se coche toute seule")
 
 
 # --- Cethiel ----------------------------------------------------------------------
