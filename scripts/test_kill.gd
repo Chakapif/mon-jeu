@@ -125,8 +125,8 @@ func _le_boss_et_le_dragon() -> void:
 	var dragon: Node3D = _combat_dragon().cible
 	var vie: Personnage = dragon.personnage
 	var dit := _kill(dragon)  # d'abord : les arguments, plus bas, lisent la vie d'après
-	_verifier(dit.begins_with("Ne peut pas mourir maintenant : %s (palier : sa vie s'arrête à %d sur %d, à refaire quand il"
-		% [_combat_dragon().reglages["nom"], vie.obtenir_pv(), vie.obtenir_pv_max()]), "dragon volant : la réponse dit le palier et quand recommencer")
+	_verifier(dit.begins_with("Ne peut pas mourir maintenant : Dragon vert (palier : sa vie s'arrête à %d sur %d, à refaire quand il"
+		% [vie.obtenir_pv(), vie.obtenir_pv_max()]), "dragon volant : la réponse dit le palier et quand recommencer")
 	_verifier(dragon.est_vivant() and vie.obtenir_pv() == dragon.plancher and vie.obtenir_pv() < vie.obtenir_pv_max(),
 		"il descend à son palier, pas plus (%d sur %d)" % [vie.obtenir_pv(), vie.obtenir_pv_max()])
 	# Son dernier vol : plus de palier.
