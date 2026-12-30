@@ -1,1 +1,23 @@
 # Les mines, le lieu : à vérifier avant la fusion
+
+Contrôle léger déjà fait : `test_mines_lieu` et `test_mines` passent. Une manche 7 entière (71 vivants à la fois) est entrée dans le tombeau en 70 s, sans un seul gobelin coincé ni tombé.
+
+## Tests à passer
+
+- [ ] `mines_lieu`, `mines`, `monde`, `reglages_cartes`, `cartes`, puis la liste complète (`outils/verifier.sh`).
+- [ ] « edge errors » de la carte des chemins au lancement : 11 avertissements vus sur la première version. Sans effet vu en manche.
+
+## À regarder en jeu
+
+- [ ] La lumière : les photos sont lisibles, mais personne n'a encore combattu dedans. Réglages : `FORCE` et `PORTEE_M` dans `scripts/mines/lieu.gd`, lumière ambiante dans `scenes/mondes/mines.tscn`.
+- [ ] Les torches éteintes, avec le démon : se voit-on assez ?
+- [ ] La caméra contre les murs, sous les balcons et dans les tunnels.
+- [ ] Sauter des tribunes (3,5 m) et des balcons (3,2 m) dans la foule : bonne hauteur ? Les gobelins y montent par l'escalier : est-ce qu'ils y viennent bien ?
+- [ ] Tomber du pont : on revient au milieu du pont, sans rien perdre. Pousser un gobelin dedans : il meurt, son corps revient au bord.
+- [ ] La fluidité avec 72 gobelins et 51 torches. Vide, la carte tient 97 images par seconde, fenêtre de 1280 × 720.
+- [ ] Le démon dans la salle : passe-t-il bien entre les statues et les tribunes ? L'allée promise (x de -14 à 14, z de -66 à -4) est libre.
+
+## Pour plus tard
+
+- [ ] De vrais modèles pour les statues de nains, la tombe et les colonnes. Tout est en blocs pour l'instant.
+- [ ] Le bruit du vide, des torches qui s'éteignent, de l'eau qui goutte.
