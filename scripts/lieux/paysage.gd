@@ -26,6 +26,7 @@ static var _buttes: Array = []
 
 var _corps: StaticBody3D
 var _roche: Material
+var _coques := {}  # dessin d'un rocher -> les points de sa forme pleine
 var _faces := PackedVector3Array()
 
 
@@ -183,7 +184,9 @@ func _roche_sombre(nature: Node) -> Material:
 
 # Un rocher arrête là où il se dessine.
 func _arreter(dessin: Mesh, place: Transform3D) -> void:
-	var points := (dessin.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+	if not _coques.has(dessin):
+		_coques[dessin] = (dessin.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+	var points: PackedVector3Array = _coques[dessin].duplicate()
 	for i in points.size():
 		points[i] = place * points[i]
 	var plein := ConvexPolygonShape3D.new()
