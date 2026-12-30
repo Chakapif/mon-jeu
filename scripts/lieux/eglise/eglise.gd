@@ -135,17 +135,19 @@ func _poser_le_perron() -> void:
 	var f: Dictionary = fiche["perron"]
 	var porte: Dictionary = fiche["nef"]["porte"]
 	var epais: float = Nef.EPAIS
-	var bord := float(fiche["nef"]["largeur_m"]) / 2.0 + epais + float(porte["porche_m"])
+	# Elle part du bord du seuil de pierre de la coque, à sa hauteur.
+	var bord := float(fiche["nef"]["largeur_m"]) / 2.0 + epais + float(porte["porche_m"]) + float(f["seuil_m"][0])
+	var dessus: float = f["seuil_m"][1]
 	var x: float = porte["x"]
 	var pente := deg_to_rad(float(f["pente_deg"]))
 	# La hauteur à monter se lit là où la pente touchera le sol : deux fois, la butte descend.
-	var haut := -_au_sol(Vector3(x, 0.0, bord + 1.0)).y
-	haut = -_au_sol(Vector3(x, 0.0, bord + maxf(haut, 0.0) / tan(pente))).y
+	var haut := dessus - _au_sol(Vector3(x, 0.0, bord + 1.0)).y
+	haut = dessus - _au_sol(Vector3(x, 0.0, bord + maxf(haut, 0.0) / tan(pente))).y
 	if haut <= float(f["sans_m"]):
 		return
 	var long := haut / tan(pente) + float(f["dans_le_sol_m"])
 	var tour := Basis(Vector3.RIGHT, pente)
-	var milieu := Vector3(x, 0.0, bord) + tour * Vector3(0.0, -epais / 2.0, long / 2.0)
+	var milieu := Vector3(x, dessus, bord) + tour * Vector3(0.0, -epais / 2.0, long / 2.0)
 	var taille := Vector3(float(porte["largeur_m"]) + epais * 2.0, epais, long)
 	var planches := MeshInstance3D.new()
 	planches.name = "Perron"

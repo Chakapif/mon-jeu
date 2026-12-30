@@ -54,7 +54,9 @@ func jouer() -> void:
 	var plantes: Array = debout.filter(func(v: Node) -> bool: return v.temps == Veille.Temps.PLANTE)
 	if not plantes.is_empty():
 		_regarder(plantes[0]._corps.global_position)
-	elif not leve.is_empty() and 1.0 - leve[0].tombe_dans() / float(leve[0].regles["annonce_s"]) > float(leve[0].regles["fend_des_part"]) + 0.08:
+	elif not leve.is_empty() and not _tard.get(leve[0], false) \
+			and 1.0 - leve[0].tombe_dans() / float(leve[0].regles["annonce_s"]) > float(leve[0].regles["fend_des_part"]) + 0.08:
+		# Celui qui a vu l'ombre trop tard ne pense pas non plus à se retourner.
 		_regarder(leve[0]._corps.global_position)
 	else:
 		_attendre_l_ombre()

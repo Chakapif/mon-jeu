@@ -140,10 +140,11 @@ func _neuf(x: float, z: float) -> void:
 	await _images(20)
 
 
-## Un seul Veillé debout, à la place voulue ; l'autre reste assis.
+## Un seul Veillé debout, à la place voulue ; l'autre est retiré (il a pu se lever pendant l'attente).
 func _un_seul(x: float, z: float) -> Node:
 	await _attendre(func() -> bool: return _lieu.etape == "eveil", 3.0)
-	_lieu.veilles[1].eveille = false
+	var autre: Node = _lieu.veilles.pop_back()
+	autre.get_parent().queue_free()
 	var v: Node = _lieu.veilles[0]
 	v._corps.global_position = _lieu.to_global(Vector3(x, 0.05, z))
 	if v.temps == Veille.Temps.ASSIS:
