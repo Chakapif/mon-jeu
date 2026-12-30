@@ -374,10 +374,15 @@ func _tester_en_jeu() -> void:
 	_verifier(corps.size() == 3 and niveau == 4, "trois squelettes battus : niveau %d" % niveau)
 
 	# Deux corps vidés par le même F, puis un troisième : jamais deux fois pareil.
+	# Toutes de la tendance de l'épée : tirée au hasard, une peu commune d'une autre tendance
+	# serait battue par une peu commune de la bonne, sans changer de rareté.
+	var au_hasard: float = Caracteristiques.reglage("tendance_selon_l_arme")
+	Catalogue.reglages_caracteristiques()["tendance_selon_l_arme"] = 1.0
 	joueur.inventaire.vider()
 	for ennemi in corps:
 		ennemi.butin = {"id": "epee", "rarete": "commun", "quantite": 1}
 	fouille.fouiller_autour()
+	Catalogue.reglages_caracteristiques()["tendance_selon_l_arme"] = au_hasard
 	var sac: Array = joueur.inventaire.vers_dictionnaire().keys()
 	_verifier(sac.map(_sans_tendance) == ["epee:commun:4", "epee:peu_commun:4", "epee:rare:4"], "trois épées d'un seul F, de mieux en mieux : %s" % [sac])
 	var textes: Array = fouille._messages.get_children().map(func(l): return l.text)
