@@ -32,5 +32,8 @@
 	"memoire": {},
 	"donne": {},
 	"passe": "Garm est mort. La sœur d'Isaure a montré ta main gauche. La porte s'est refermée.",
-	"a_tester": {}
+	"a_tester": {
+		"commande": "/garm",
+		"retour": "/lieu chateau"
+	}
 }

@@ -119,7 +119,8 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
   la mémoire d'avant (la première option de chaque choix). **Un essai ne change jamais la vraie
   partie** : elle est gardée, rien ne s'écrit pendant l'essai, mourir ne coûte rien, et `/histoire_fin`
   (ou la mort) rend le vrai héros, à sa place, octet par octet (`essai_de_quete.gd`).
-  `a_tester.retour` : la commande qui défait `a_tester.commande` en sortant (« /phase 0 »).
+  `a_tester.retour` : la commande qui défait `a_tester.commande` en sortant (« /phase 0 », « /lieu chateau »
+  au retour de chez Garm). Une carte qui se rouvre pendant l'essai le finit : elle relit la vraie partie.
 - `/histoire_passer` : l'étape en cours est faite. `/histoire_choix emmene` : choisir une option.
 - Le journal de partie note `[histoire] quête N commencée`, `étape …`, `dit : …`, `choix …`, `quête N finie`.
 - Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir),

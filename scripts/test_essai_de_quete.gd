@@ -41,6 +41,7 @@ func _lancer() -> void:
 	_tester_les_dix_huit_a_la_suite()
 	_tester_un_par_un()
 	_tester_le_journal()
+	_tester_le_jeu_normal()
 	_joueur.free()
 	_sauvegarde.free()
 	_nettoyer()
@@ -169,3 +170,32 @@ func _tester_le_journal() -> void:
 	var entrees := _notes.filter(func(n: String) -> bool: return n.begins_with("essai : entrée")).size()
 	var sorties := _notes.filter(func(n: String) -> bool: return n.begins_with("essai : sortie")).size()
 	_verifier(entrees == 36 and sorties == 19, "une ligne à chaque entrée (%d) et à chaque sortie (%d)" % [entrees, sorties])
+
+
+# Une vraie partie de niveau 60 s'ouvre, l'histoire allumée : la carte s'ouvre trois fois
+# (avancer et relancer, comme histoire.gd). Rien ne se perd : ni niveau, ni quête, ni personnage.
+func _tester_le_jeu_normal() -> void:
+	print("\n-- Le jeu normal, l'histoire allumée --")
+	_joueur.quetes.accepter("quete_squelettes")
+	var avant := _joueur.vers_dictionnaire().duplicate(true)
+	var morts := _joueur.histoire.faits.keys().filter(func(c: String) -> bool: return c.begins_with("mort:"))
+	var d := Deroulement.new(_joueur)
+	for i in 3:
+		d.avancer()
+		d.relancer()
+	var apres := _joueur.vers_dictionnaire().duplicate(true)
+	_verifier(_joueur.personnage.obtenir_niveau() == 60, "toujours niveau 60")
+	var quetes_avant: Dictionary = avant["quetes"]
+	var quetes_apres: Dictionary = apres["quetes"]
+	var perdues := 0
+	for cle: Variant in quetes_avant:
+		if not quetes_apres.has(cle) or (cle is String and not str(cle).begins_with("histoire_") and quetes_apres[cle] != quetes_avant[cle]):
+			perdues += 1
+	_verifier(perdues == 0 and _joueur.quetes.situation("quete_squelettes") == "en_cours", "aucune quête perdue ni changée (%d)" % perdues)
+	var morts_apres := _joueur.histoire.faits.keys().filter(func(c: String) -> bool: return c.begins_with("mort:"))
+	_verifier(morts_apres == morts, "personne de plus n'est mort : %s" % [morts_apres])
+	for cle in ["quetes", "histoire", "temps_de_jeu"]:
+		avant.erase(cle)
+		apres.erase(cle)
+	_verifier(apres == avant, "le héros, son sac et son équipement sont les mêmes")
+	_verifier(FileAccess.get_file_as_bytes(CHEMIN) == _octets, "et la partie n'a pas été réécrite")
