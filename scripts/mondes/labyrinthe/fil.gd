@@ -18,6 +18,13 @@ var _pas: float
 var _reprend: float
 var _maximum: int             # points
 var _sol: Callable
+var _detache := false  # le bout le plus ancien a quitté la porte
+
+
+func _noter(texte: String) -> void:
+	var debug: Node = get_node_or_null("/root/Debug") if is_inside_tree() else null
+	if debug != null:
+		debug.noter("labyrinthe", texte)
 
 
 func preparer(reglages: Dictionary, hauteur_du_sol: Callable) -> void:
@@ -54,6 +61,7 @@ func noue() -> bool:
 
 
 func nouer(ou: Vector2) -> void:
+	_detache = false
 	points = PackedVector2Array([ou])
 	_dessiner()
 
@@ -75,6 +83,7 @@ func suivre(ici: Vector2) -> void:
 	for i in points.size():
 		var droit := points[i].distance_to(ici)
 		if droit < _reprend and (points.size() - 1 - i) * _pas > droit + MOU:
+			_noter("le fil se rembobine de %.0f m, en (%.1f, %.1f)" % [(points.size() - 1 - i) * _pas, ici.x, ici.y])
 			points.resize(i + 1)
 			change = true
 			break
@@ -83,6 +92,9 @@ func suivre(ici: Vector2) -> void:
 		change = true
 	if points.size() > _maximum:
 		points = points.slice(points.size() - _maximum)
+		if not _detache:
+			_noter("le fil se détache de la porte : %.0f m déroulés, en (%.1f, %.1f)" % [longueur(), ici.x, ici.y])
+		_detache = true
 	if change:
 		_dessiner()
 
