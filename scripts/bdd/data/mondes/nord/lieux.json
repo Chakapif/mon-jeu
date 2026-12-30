@@ -35,7 +35,7 @@
 	{"id": "ruine_5", "nom": "Un pan de fort", "vu_m": 420, "genre": "lieu", "x": 34, "z": 274, "cap_deg": 82, "y": -3.6, "dans": "ruines", "discret": true, "scene": "res://scenes/mondes/forme_en_attente.tscn", "reglages": {"taille": [8, 5, 2], "rond": false, "vu_m": 420}, "_": "forme simple : modèle en attente de son choix"},
 	{"id": "ruine_6", "nom": "Un pan de fort", "vu_m": 420, "genre": "lieu", "x": 14, "z": 286, "cap_deg": -30, "y": -4.0, "dans": "ruines", "discret": true, "scene": "res://scenes/mondes/forme_en_attente.tscn", "reglages": {"taille": [4, 5, 2], "rond": false, "vu_m": 420}, "_": "forme simple : modèle en attente de son choix"},
 	{"id": "colosse", "nom": "La reine enchaînée", "genre": "repere", "x": 64, "z": 300, "rayon_m": 7, "cap_deg": -75, "y": -0.4, "repere": true, "haut_m": 14, "modele": "res://assets/mondes_modeles/statue_gothique.glb", "echelle": 8.5, "collision": "maillage"},
-	{"id": "abbaye", "nom": "L'abbaye en ruine", "genre": "lieu", "x": 32, "z": 318, "rayon_m": 10, "cap_deg": -150, "dans": "ruines", "repere": true, "scene": "res://scenes/mondes/abbaye.tscn"},
+	{"id": "abbaye", "nom": "L'abbaye en ruine", "genre": "lieu", "x": 32, "z": 318, "rayon_m": 10, "cap_deg": -150, "dans": "ruines", "repere": true, "scene": "res://scenes/mondes/forme_en_attente.tscn", "reglages": {"taille": [10, 30, 16], "vu_m": 700}, "_": "forme simple : modèle en attente de son choix"},
 	{"id": "nornes", "nom": "Les pierres levées", "vu_m": 450, "genre": "repere", "x": -38, "z": -96, "rayon_m": 18, "sol": "plat", "repere": true, "modele": "res://assets/mondes_modeles/pierre_levee.glb", "echelle": 1.7, "collision": "boite", "cercle": {"nombre": 11, "rayon_m": 13, "tailles": [0.75, 1.2], "enfoui_m": 0.5}},
 	{"id": "phare", "nom": "Le phare éteint", "genre": "repere", "x": -572, "z": 172, "rayon_m": 8, "repere": true},
 	{"id": "epaves", "nom": "Les épaves", "genre": "repere", "x": -608, "z": -60, "rayon_m": 18, "sol": "eau"},
@@ -65,6 +65,8 @@
 	{"id": "libre_nord_ouest", "nom": "Place libre", "genre": "vide", "x": -470, "z": -140, "rayon_m": 36, "sol": "plat"},
 	{"id": "libre_ouest", "nom": "Place libre", "genre": "vide", "x": -330, "z": 40, "rayon_m": 36, "sol": "plat"},
 	{"id": "village", "nom": "Le village", "genre": "lieu", "x": -60, "z": 350, "rayon_m": 38, "sol": "plat", "repere": true, "scene": "res://scenes/mondes/village.tscn"},
+	{"id": "forge_du_village", "nom": "La forge", "genre": "lieu", "x": -55, "z": 358, "cap_deg": -70, "dans": "village", "discret": true, "scene": "res://scenes/mondes/forme_en_attente.tscn", "reglages": {"taille": [3.5, 2.2, 2.5], "vu_m": 60}, "_": "forme simple : modèle en attente de son choix"},
+	{"id": "charrette_du_village", "nom": "La charrette", "genre": "lieu", "x": -65.6, "z": 360.7, "cap_deg": 14, "dans": "village", "discret": true, "scene": "res://scenes/mondes/forme_en_attente.tscn", "reglages": {"taille": [2.0, 1.8, 4.2], "vu_m": 60}, "_": "forme simple : modèle en attente de son choix"},
 	{"id": "libre_est", "nom": "Place libre", "genre": "vide", "x": 150, "z": -110, "rayon_m": 34, "sol": "plat"},
 	{"id": "libre_marais", "nom": "Place libre", "genre": "vide", "x": -500, "z": 330, "rayon_m": 34, "sol": "plat"}
 ]

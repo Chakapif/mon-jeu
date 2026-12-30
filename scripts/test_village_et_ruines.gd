@@ -20,7 +20,8 @@ const TRAJETS := {"entrée sud du village": Vector2(-60, 384), "rue du village":
 	"derrière l'abbaye": Vector2(66, 336), "bout du chemin de la tombe": Vector2(112, 352)}
 const CHEMIN_DE_LA_TOMBE := [Vector2(28, 292), Vector2(66, 336), Vector2(112, 352)]
 ## Ce que chaque lieu a le droit de coûter : bâtiments de près, triangles de près et de loin.
-const COUTS := {"village": [5, 75000, 9000], "abbaye": [1, 16000, 4000]}
+## L'abbaye n'a plus de modèle : une forme simple attend celui que l'utilisateur prendra.
+const COUTS := {"village": [5, 75000, 9000]}
 
 var _echecs := 0
 

@@ -1,9 +1,0 @@
-{
-	"_": "Le chevet d'une abbaye en ruine, dans les vieilles ruines, face au chemin qui y arrive. Il reste à moins de 9 m du milieu : le chemin de la tombe passe à 14 m. Il est tourné par « cap_deg » dans lieux.json. Après un changement : python3 outils/mondes/cuire_lieu.py abbaye. Choix provisoires.",
-	"pres_m": 80,
-	"vu_m": 700,
-	"images": {"abbaye_loin": 1024},
-	"batiments": [
-		{"modele": "abbaye", "x": 0, "z": 0, "cap_deg": 0, "y": -0.6, "loin": "abbaye_loin"}
-	]
-}

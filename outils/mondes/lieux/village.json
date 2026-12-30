@@ -1,39 +1,155 @@
 {
-	"_": "Le village au sud de la colline du départ : une rue du sud au nord, quatre chaumières relevées dans un vrai village médiéval reconstruit, une palissade, une forge et un feu. Mètres, autour du milieu du lieu. Après un changement : python3 outils/mondes/cuire_lieu.py village. Choix provisoires.",
+	"_": "Le village au sud de la colline du départ : une rue du sud au nord, quatre chaumières relevées dans un vrai village médiéval reconstruit, une palissade et un feu (la forge et la charrette attendent leur modèle : formes simples dans lieux.json). Mètres, autour du milieu du lieu. Après un changement : python3 outils/mondes/cuire_lieu.py village. Choix provisoires.",
 	"pres_m": 70,
 	"petits_vus_m": 60,
 	"vu_m": 450,
-	"images": {"duppel_06_loin": 512, "duppel_17_loin": 512, "duppel_palissade_loin": 512, "chariot_scan": 1024, "forge_soufflet": 1024, "enclume_auges": 512, "forge_outils": 512, "foyer_pierres": 512, "tonneau": 512, "caisse_1": 256, "caisse_2": 256},
+	"images": {
+		"duppel_06_loin": 512,
+		"duppel_17_loin": 512,
+		"duppel_palissade_loin": 512,
+		"foyer_pierres": 512,
+		"tonneau": 512,
+		"caisse_1": 256,
+		"caisse_2": 256
+	},
 	"batiments": [
-		{"modele": "duppel_12", "x": -8.5, "z": 3, "cap_deg": 115, "y": -0.18, "loin": "duppel_12_loin"},
-		{"modele": "duppel_06", "x": 9.5, "z": -3, "cap_deg": -35, "y": -0.1, "loin": "duppel_06_loin"},
-		{"modele": "duppel_10", "x": 10.5, "z": 12, "cap_deg": -60, "y": -0.22, "loin": "duppel_10_loin"},
-		{"modele": "duppel_17", "x": -13, "z": 15, "cap_deg": -20, "y": -0.2, "loin": "duppel_17_loin"},
-		{"modele": "duppel_palissade", "x": -1.5, "z": -15, "cap_deg": 90, "y": -0.05, "loin": "duppel_palissade_loin"}
+		{
+			"modele": "duppel_12",
+			"x": -8.5,
+			"z": 3,
+			"cap_deg": 115,
+			"y": -0.18,
+			"loin": "duppel_12_loin"
+		},
+		{
+			"modele": "duppel_06",
+			"x": 9.5,
+			"z": -3,
+			"cap_deg": -35,
+			"y": -0.1,
+			"loin": "duppel_06_loin"
+		},
+		{
+			"modele": "duppel_10",
+			"x": 10.5,
+			"z": 12,
+			"cap_deg": -60,
+			"y": -0.22,
+			"loin": "duppel_10_loin"
+		},
+		{
+			"modele": "duppel_17",
+			"x": -13,
+			"z": 15,
+			"cap_deg": -20,
+			"y": -0.2,
+			"loin": "duppel_17_loin"
+		},
+		{
+			"modele": "duppel_palissade",
+			"x": -1.5,
+			"z": -15,
+			"cap_deg": 90,
+			"y": -0.05,
+			"loin": "duppel_palissade_loin"
+		}
 	],
 	"petits": [
-		{"modele": "forge_soufflet", "x": 5.0, "z": 8.2, "cap_deg": -70, "bloque": true},
-		{"modele": "enclume_auges", "x": 3.4, "z": 9.5, "cap_deg": 25, "bloque": true},
-		{"modele": "forge_outils", "x": 6.9, "z": 9.0, "cap_deg": -110, "bloque": true},
-		{"modele": "chariot_scan", "x": -5.6, "z": 10.7, "cap_deg": 14, "bloque": true},
-		{"modele": "foyer_pierres", "x": -1.6, "z": 9.2, "cap_deg": 0, "y": -0.13},
-		{"modele": "tonneau", "x": -3.9, "z": 6.4, "cap_deg": 30, "bloque": true},
-		{"modele": "tonneau", "x": -4.7, "z": 6.7, "cap_deg": 80, "bloque": true},
-		{"modele": "tonneau", "x": 7.7, "z": 10.9, "cap_deg": 10, "bloque": true},
-		{"modele": "caisse_1", "x": -3.4, "z": 5.3, "cap_deg": 15, "bloque": true},
-		{"modele": "caisse_2", "x": -4.2, "z": 4.8, "cap_deg": 80, "bloque": true},
-		{"modele": "seau", "x": 2.4, "z": 10.4, "cap_deg": 0},
-		{"modele": "baquet", "x": -3.0, "z": 7.0, "cap_deg": 0},
-		{"modele": "panier_plat", "x": -2.7, "z": 5.8, "cap_deg": 40}
+		{
+			"modele": "foyer_pierres",
+			"x": -1.6,
+			"z": 9.2,
+			"cap_deg": 0,
+			"y": -0.13
+		},
+		{
+			"modele": "tonneau",
+			"x": -3.9,
+			"z": 6.4,
+			"cap_deg": 30,
+			"bloque": true
+		},
+		{
+			"modele": "tonneau",
+			"x": -4.7,
+			"z": 6.7,
+			"cap_deg": 80,
+			"bloque": true
+		},
+		{
+			"modele": "tonneau",
+			"x": 7.7,
+			"z": 10.9,
+			"cap_deg": 10,
+			"bloque": true
+		},
+		{
+			"modele": "caisse_1",
+			"x": -3.4,
+			"z": 5.3,
+			"cap_deg": 15,
+			"bloque": true
+		},
+		{
+			"modele": "caisse_2",
+			"x": -4.2,
+			"z": 4.8,
+			"cap_deg": 80,
+			"bloque": true
+		},
+		{
+			"modele": "seau",
+			"x": 2.4,
+			"z": 10.4,
+			"cap_deg": 0
+		},
+		{
+			"modele": "baquet",
+			"x": -3.0,
+			"z": 7.0,
+			"cap_deg": 0
+		},
+		{
+			"modele": "panier_plat",
+			"x": -2.7,
+			"z": 5.8,
+			"cap_deg": 40
+		}
 	],
 	"feux": [
-		{"x": -1.6, "y": 0.1, "z": 9.2, "taille_m": 0.8, "force": 1.8, "portee_m": 6.5},
-		{"x": 4.3, "y": 0.5, "z": 8.5, "taille_m": 0, "force": 1.0, "portee_m": 3.4}
+		{
+			"x": -1.6,
+			"y": 0.1,
+			"z": 9.2,
+			"taille_m": 0.8,
+			"force": 1.8,
+			"portee_m": 6.5
+		}
 	],
 	"fumees": [
-		{"x": -8.5, "y": 5.1, "z": 3, "haut_m": 8, "large_m": 1.6, "force": 0.5},
-		{"x": 9.0, "y": 5.7, "z": -1.5, "haut_m": 8, "large_m": 1.8, "force": 0.5},
-		{"x": 5.05, "y": 2.5, "z": 8.2, "haut_m": 5, "large_m": 0.8, "force": 0.5},
-		{"x": -1.6, "y": 0.9, "z": 9.2, "haut_m": 3.5, "large_m": 0.6, "force": 0.3}
+		{
+			"x": -8.5,
+			"y": 5.1,
+			"z": 3,
+			"haut_m": 8,
+			"large_m": 1.6,
+			"force": 0.5
+		},
+		{
+			"x": 9.0,
+			"y": 5.7,
+			"z": -1.5,
+			"haut_m": 8,
+			"large_m": 1.8,
+			"force": 0.5
+		},
+		{
+			"x": -1.6,
+			"y": 0.9,
+			"z": 9.2,
+			"haut_m": 3.5,
+			"large_m": 0.6,
+			"force": 0.3
+		}
 	]
 }

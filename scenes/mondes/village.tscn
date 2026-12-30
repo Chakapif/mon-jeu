@@ -15,8 +15,8 @@ script = ExtResource("script")
 pres_m = 70.0
 petits_vus_m = 60.0
 vu_m = 450.0
-feux = Array[Dictionary]([{"x": -1.6, "y": 0.1, "z": 9.2, "taille_m": 0.8, "force": 1.8, "portee_m": 6.5}, {"x": 4.3, "y": 0.5, "z": 8.5, "taille_m": 0, "force": 1.0, "portee_m": 3.4}])
-fumees = Array[Dictionary]([{"x": -8.5, "y": 5.1, "z": 3, "haut_m": 8, "large_m": 1.6, "force": 0.5}, {"x": 9.0, "y": 5.7, "z": -1.5, "haut_m": 8, "large_m": 1.8, "force": 0.5}, {"x": 5.05, "y": 2.5, "z": 8.2, "haut_m": 5, "large_m": 0.8, "force": 0.5}, {"x": -1.6, "y": 0.9, "z": 9.2, "haut_m": 3.5, "large_m": 0.6, "force": 0.3}])
+feux = Array[Dictionary]([{"x": -1.6, "y": 0.1, "z": 9.2, "taille_m": 0.8, "force": 1.8, "portee_m": 6.5}])
+fumees = Array[Dictionary]([{"x": -8.5, "y": 5.1, "z": 3, "haut_m": 8, "large_m": 1.6, "force": 0.5}, {"x": 9.0, "y": 5.7, "z": -1.5, "haut_m": 8, "large_m": 1.8, "force": 0.5}, {"x": -1.6, "y": 0.9, "z": 9.2, "haut_m": 3.5, "large_m": 0.6, "force": 0.3}])
 
 [node name="Loin" parent="." instance=ExtResource("village_loin")]
 
