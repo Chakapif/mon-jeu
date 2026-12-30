@@ -122,9 +122,9 @@ func _oursins_traverses() -> void:
 	var place: Array = _p.oursins.places[0]
 	var branche := int(place[0])
 	_c().placer(branche, maxf(float(place[1]) - 8.0, 0.5))
-	var depart := _c().distance
+	var depart: float = _c().distance
 	await _images(60)
-	var ou := _c().distance if _c().branche == branche else INF
+	var ou: float = _c().distance if _c().branche == branche else INF
 	_verifier(_note("empêché par Oursin") == 0, "porté sur l'oursin, rien ne l'arrête (%d heurts)" % _note("empêché par Oursin"))
 	_verifier(ou > float(place[1]) + 3.0, "il est passé au travers : %.1f m → %.1f m, l'oursin à %.1f m" % [depart, ou, float(place[1])])
 	_verifier(_note("les oursins ne retiennent pas") >= 1, "le journal dit que les oursins se traversent")
@@ -189,7 +189,7 @@ func _freiner() -> void:
 	Input.action_press("reculer")
 	await _images(60)
 	var freine := _joueur.get_real_velocity().length()
-	var dans := _c().branche
+	var dans: int = _c().branche
 	Input.action_release("reculer")
 	await _images(60)
 	var repart := _joueur.get_real_velocity().length()
