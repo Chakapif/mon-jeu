@@ -615,7 +615,8 @@ déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue r
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
 
 Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
-`/poser maison` au point visé, `/poser maison 26 159 90` à un endroit précis, `/retirer`
+`/poser maison` au point visé, `/poser maison 24 16 2` (façade, profondeur, étages, en mètres, 24 m et deux
+étages au plus), `/poser maison max`, `/poser maison x=26 z=159 angle=90` à un endroit précis, `/retirer`
 (celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`, `/deplacer`, `/tourner 45`,
 `/agrandir 1.5` (dans les bornes de chaque modèle ; une maison garde sa taille). Par la porte :
 `poser`, `poser_retirer`, `poser_deplacer`, `poser_tourner`, `poser_agrandir`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la

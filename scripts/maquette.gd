@@ -18,6 +18,7 @@ extends Node3D
 const Plan := preload("res://scripts/plan_maison.gd")
 const Maison := preload("res://scripts/maison.gd")
 const ChosePosee := preload("res://scripts/chose_posee.gd")
+const GrandeMaison := preload("res://scripts/grande_maison.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -29,6 +30,8 @@ const VERSION := 1
 const SOUS_TERRE := 0.3
 const MARCHE := 0.3   # du terrain au plancher
 const MARGE_M := 0.6  # de large, autour des murs
+const PETITE := [3, 3, 1]  # cases de large, de profond, étages : la maison d'une seule pièce
+const PIEDS_ETAGE := 4     # cases de côté, au moins, pour loger un escalier
 const SANS_TERRAIN := "il n'y a pas de terrain partout"
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
@@ -66,14 +69,15 @@ func _ready() -> void:
 
 ## Pose [param modele] à [param point], tourné de [param angle] degrés (0 : sa porte vers
 ## +z). Renvoie {"ok", "texte", "id"}.
-func poser(modele: String, point: Vector3, angle: float, par: String, taille := 1.0) -> Dictionary:
+func poser(modele: String, point: Vector3, angle: float, par: String, taille := 1.0, mesures := PETITE) -> Dictionary:
 	var nom := _modele(modele)
 	if nom == "":
 		return _non("Je ne sais pas poser « %s ». Je connais : %s." % [modele, ", ".join(reglages["modeles"].keys())])
 	if posees.size() >= int(reglages["posees_max"]):
 		return _non("Déjà %d choses posées, c'est le maximum : /retirer d'abord." % posees.size())
-	var fiche := _fiche(_suivant(), nom, point, angle, taille, par)
+	var fiche := _fiche(_suivant(), nom, point, angle, taille, par, mesures)
 	var refus := refus_de(fiche)
+	var debut := Time.get_ticks_usec()
 	if refus == "":
 		refus = _monter(fiche)
 	if refus != "":
@@ -82,9 +86,77 @@ func poser(modele: String, point: Vector3, angle: float, par: String, taille := 
 	posees.append(fiche)
 	Navigation.refaire(self)  # les ennemis le contournent
 	var ecrit := _ecrire()
-	_noter("%s, par %s%s" % [_ligne(fiche, "posé"), par, "" if ecrit else ", pas écrit"])
-	return {"ok": true, "id": fiche["id"], "texte": "Voilà %s (n° %d), à %.0f m de toi. /retirer l'enlève.%s" % [
-		reglages["modeles"][nom]["nom"], fiche["id"], _loin(_noeuds[fiche["id"]].get_meta("milieu")), "" if ecrit else " Le fichier n'a pas pu être écrit : ce ne sera pas gardé."]}
+	_noter("%s, par %s, en %.0f ms%s" % [_ligne(fiche, "posé"), par, (Time.get_ticks_usec() - debut) / 1000.0, "" if ecrit else ", pas écrit"])
+	_mesurer(fiche["id"])
+	return {"ok": true, "id": fiche["id"], "texte": "Voilà %s%s (n° %d), à %.0f m de toi. /retirer l'enlève.%s" % [
+		reglages["modeles"][nom]["nom"], _dire_les_mesures(fiche), fiche["id"], _loin(_noeuds[fiche["id"]].get_meta("milieu")),
+		"" if ecrit else " Le fichier n'a pas pu être écrit : ce ne sera pas gardé."]}
+
+
+## Des mètres aux cases : [largeur, profondeur, étages]. Un texte si ce n'est pas permis.
+func mesures_de(largeur: float, profondeur: float, etages: int) -> Variant:
+	var modele: Dictionary = reglages["modeles"]["maison"]
+	var petit: float = modele["cotes_m"][0]
+	var grand: float = modele["cotes_m"][1]
+	if minf(largeur, profondeur) < petit - 1.0 or maxf(largeur, profondeur) > grand or etages < 1 or etages > int(modele["etages_max"]):
+		return "Une maison fait de %d à %d m de côté, %d étages au plus. Pour un endroit précis : /poser maison x=26 z=159" % [petit, grand, modele["etages_max"]]
+	var mesures := [_en_cases(largeur), _en_cases(profondeur), etages]
+	if etages > 1 and mini(mesures[0], mesures[1]) < PIEDS_ETAGE:
+		return "Pour loger l'escalier d'un étage, il faut au moins %.0f m de côté" % (PIEDS_ETAGE * Plan.CASE)
+	return mesures
+
+
+func _en_cases(metres: float) -> int:
+	var cotes: Array = reglages["modeles"]["maison"]["cotes_m"]
+	return clampi(roundi(metres / Plan.CASE), roundi(cotes[0] / Plan.CASE), roundi(cotes[1] / Plan.CASE))
+
+
+func _dire_les_mesures(fiche: Dictionary) -> String:
+	if not _est_grande(fiche):
+		return ""
+	return " de %.0f m sur %.0f%s" % [fiche["largeur"] * Plan.CASE, fiche["profondeur"] * Plan.CASE, ", %d étages" % fiche["etages"] if fiche["etages"] > 1 else ""]
+
+
+static func _est_grande(fiche: Dictionary) -> bool:
+	return fiche.has("largeur") and [fiche["largeur"], fiche["profondeur"], fiche["etages"]] != PETITE
+
+
+# --- La vitesse du jeu, avant et après une pose ------------------------------------
+
+const IMAGES_MESUREES := 60
+var _durees := PackedFloat32Array()  # ms des dernières images
+var _derniere := 0
+
+
+func _process(_delta: float) -> void:
+	var ici := Time.get_ticks_usec()
+	if _derniere > 0:
+		_durees.append((ici - _derniere) / 1000.0)
+		if _durees.size() > IMAGES_MESUREES:
+			_durees.remove_at(0)
+	_derniere = ici
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_UNPAUSED:
+		_derniere = 0  # le temps en pause ne compte pas
+
+
+func _image_du_milieu() -> float:
+	var triees := _durees.duplicate()
+	triees.sort()
+	return triees[triees.size() / 2] if not triees.is_empty() else 0.0
+
+
+func _mesurer(id: int) -> void:
+	var avant := _image_du_milieu()
+	for i in IMAGES_MESUREES * 2 + 30:  # l'à-coup de la pose et les chemins ne comptent pas
+		if not is_inside_tree():  # carte fermée entre-temps
+			return
+		await get_tree().process_frame
+	if is_inside_tree():
+		_noter("n° %d : une image prend %.1f ms, avant la pose %.1f ms ; %d dessins" % [id, _image_du_milieu(), avant,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 
 ## Déplace, tourne ou agrandit une chose posée. [param numero] : 0, celle qu'on vise, sinon
@@ -100,7 +172,7 @@ func changer(numero: int, corps_vise: Node, change: Dictionary, par: String, tou
 	if change.has("taille") and modele["genre"] == "maison":
 		return _non("Une maison garde sa taille.")
 	var voulue := ancienne.merged(change, true)
-	var fiche := _fiche(ancienne["id"], ancienne["modele"], Vector3(voulue["x"], 0.0, voulue["z"]), voulue["angle"] + tourne, voulue["taille"], ancienne["par"])
+	var fiche := _fiche(ancienne["id"], ancienne["modele"], Vector3(voulue["x"], 0.0, voulue["z"]), voulue["angle"] + tourne, voulue["taille"], ancienne["par"], _mesures(ancienne))
 	if _heros_dessus(ancienne):
 		return _non("Tu es dessus ou dedans (n° %d) : sors d'abord." % ancienne["id"])
 	# La sienne ne doit pas la gêner : sans calque le temps de regarder.
@@ -125,16 +197,23 @@ func changer(numero: int, corps_vise: Node, change: Dictionary, par: String, tou
 
 
 # Une fiche aux valeurs permises : la maison au quart de tour, la taille dans ses bornes.
-func _fiche(id: int, nom: String, point: Vector3, angle: float, taille: float, par: String) -> Dictionary:
+func _fiche(id: int, nom: String, point: Vector3, angle: float, taille: float, par: String, mesures := PETITE) -> Dictionary:
 	var modele: Dictionary = reglages["modeles"][nom]
 	var maison: bool = modele["genre"] == "maison"
-	return {"id": id, "modele": nom, "x": snappedf(point.x, 0.01), "z": snappedf(point.z, 0.01),
+	var fiche := {"id": id, "modele": nom, "x": snappedf(point.x, 0.01), "z": snappedf(point.z, 0.01),
 		"angle": posmod(roundi(angle / 90.0) * 90 if maison else roundi(angle), 360),
 		"taille": 1.0 if maison else snappedf(clampf(taille, modele["tailles"][0], modele["tailles"][1]), 0.01), "par": par}
+	if maison:
+		fiche.merge({"largeur": int(mesures[0]), "profondeur": int(mesures[1]), "etages": int(mesures[2])})  # en cases
+	return fiche
+
+
+static func _mesures(fiche: Dictionary) -> Array:
+	return [fiche.get("largeur", PETITE[0]), fiche.get("profondeur", PETITE[1]), fiche.get("etages", PETITE[2])]
 
 
 func _ligne(fiche: Dictionary, fait: String) -> String:
-	return "n° %d, %s %s en (%.1f ; %.1f), angle %d, taille %s" % [fiche["id"], fiche["modele"], fait, fiche["x"], fiche["z"], fiche["angle"], fiche["taille"]]
+	return "n° %d, %s%s %s en (%.1f ; %.1f), angle %d, taille %s" % [fiche["id"], fiche["modele"], _dire_les_mesures(fiche), fait, fiche["x"], fiche["z"], fiche["angle"], fiche["taille"]]
 
 
 func _numero(numero: int) -> Dictionary:
@@ -161,7 +240,7 @@ func refus_de(fiche: Dictionary) -> String:
 			if raison != "":
 				return raison.left(1).to_lower() + raison.substr(1)
 	var sol := _terrain(_cases(fiche))
-	return sol["refus"] if sol["refus"] != "" else _qui_gene(fiche, sol["y"])
+	return sol["refus"] if sol["refus"] != "" else _qui_gene(fiche, sol)
 
 
 # --- Un modèle --------------------------------------------------------------------
@@ -238,21 +317,35 @@ func _terrain(cases: Array) -> Dictionary:
 		refus = "quelque chose gêne (%s)" % gene
 	elif bas < PlaceDeCombat.NIVEAU_EAU + 0.1:
 		refus = "c'est dans l'eau, ou trop près"
-	elif haut - bas > float(reglages["denivele_max_m"]):
+	elif haut - bas > float(reglages["denivele_max_m" if cases.size() <= PETITE[0] * PETITE[1] else "denivele_grande_m"]):
 		refus = "le terrain est trop en pente (%.1f m d'un bord à l'autre)" % (haut - bas)
 	return {"y": snappedf(haut + MARCHE, 0.01), "bas": snappedf(bas - SOUS_TERRE, 0.01), "refus": refus}
 
 
-func _qui_gene(fiche: Dictionary, y: float) -> String:
-	var cases: Array = reglages["modeles"][fiche["modele"]]["cases"]
-	var forme := BoxShape3D.new()
-	forme.size = Vector3(cases[0] * Plan.CASE + 2.0 * MARGE_M, Maison.HAUT_MUR + 2.0, cases[1] * Plan.CASE + 2.0 * MARGE_M)
-	var demande := PhysicsShapeQueryParameters3D.new()
-	demande.shape = forme
-	demande.transform = Transform3D(Basis.IDENTITY,
-		Plan.centre(Plan.sol(_case_du_milieu(fiche))) + Vector3.UP * (y + 0.05 + forme.size.y / 2.0))
-	demande.collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
-	return _qui_est_la(demande)
+func _qui_gene(fiche: Dictionary, sol: Dictionary) -> String:
+	var cases := _cases(fiche)
+	var coins := Rect2(Vector2(cases[0]), Vector2.ONE)
+	for case: Vector2i in cases:
+		coins = coins.merge(Rect2(Vector2(case), Vector2.ONE))
+	var taille := coins.size * Plan.CASE
+	var centre := GrandeMaison.milieu(cases)
+	var haut := Maison.HAUT_MUR * int(_mesures(fiche)[2]) + 2.0
+	# Les murs, puis le soubassement, qui s'évase jusqu'au bas de la pente.
+	var pied: float = (sol["y"] - sol["bas"]) * Maison.EVASEMENT if _est_grande(fiche) else 0.0
+	for volume: Array in [[Vector3(taille.x + 2.0 * MARGE_M, haut, taille.y + 2.0 * MARGE_M), sol["y"] + 0.05 + haut / 2.0],
+			[Vector3(taille.x + 2.0 * pied, 1.6, taille.y + 2.0 * pied), sol["bas"] + SOUS_TERRE + 0.9]]:
+		if volume[0].x <= taille.x:
+			continue
+		var forme := BoxShape3D.new()
+		forme.size = volume[0]
+		var demande := PhysicsShapeQueryParameters3D.new()
+		demande.shape = forme
+		demande.transform = Transform3D(Basis.IDENTITY, centre + Vector3.UP * float(volume[1]))
+		demande.collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
+		var refus := _qui_est_la(demande)
+		if refus != "":
+			return refus
+	return ""
 
 
 func _qui_est_la(demande: PhysicsShapeQueryParameters3D) -> String:
@@ -281,7 +374,13 @@ func _monter(fiche: Dictionary) -> String:
 		add_child(chose)
 		_noeuds[fiche["id"]] = chose
 		return ""
-	var modele: Dictionary = reglages["modeles"][fiche["modele"]]
+	if _est_grande(fiche):
+		var sol_large := _terrain(_cases(fiche))
+		if sol_large["refus"] == SANS_TERRAIN:
+			return SANS_TERRAIN
+		var grande := GrandeMaison.new(_cases(fiche), _cote_de_la_porte(fiche), sol_large, fiche["etages"])
+		_installer(fiche, grande, GrandeMaison.milieu(_cases(fiche)) + Vector3.UP * float(sol_large["y"]))
+		return ""
 	var cases := _cases(fiche)
 	var sol := _terrain(cases)
 	if sol["refus"] == SANS_TERRAIN:
@@ -292,7 +391,7 @@ func _monter(fiche: Dictionary) -> String:
 		maison.plan.pieces[Plan.sol(case)] = {"piece": "sol", "tour": 0, "y": sol["y"], "bas": sol["bas"]}
 	var milieu := _case_du_milieu(fiche)
 	var vers := _cote_de_la_porte(fiche)
-	var porte := Plan.bord(milieu + vers * (int(modele["cases"][0]) / 2), vers)
+	var porte := Plan.bord(milieu + vers * (PETITE[0] / 2), vers)
 	for case: Vector2i in cases:
 		for cote in Plan.VOISINES:
 			if case + cote not in cases:
@@ -301,6 +400,13 @@ func _monter(fiche: Dictionary) -> String:
 	for case: Vector2i in cases:
 		maison.plan.pieces[Plan.toit(case)] = {"piece": "toit", "tour": 0}
 	var centre := Plan.centre(Plan.sol(milieu)) + Vector3.UP * float(sol["y"])
+	_installer(fiche, maison, centre)
+	return ""
+
+
+# Dans la carte, meublée. [param centre] : au milieu du plancher.
+func _installer(fiche: Dictionary, maison: Node3D, centre: Vector3) -> void:
+	maison.name = "Posee%d" % fiche["id"]
 	maison.set_meta("milieu", centre)
 	maison.set_meta("maquette", fiche["id"])
 	add_child(maison)
@@ -308,10 +414,17 @@ func _monter(fiche: Dictionary) -> String:
 	for corps: Node in maison.find_children("*", "StaticBody3D", true, false):
 		if corps.has_meta("place"):
 			corps.remove_meta("place")
-	for meuble: Array in modele.get("meubles", []):
-		_meubler(maison, centre, meuble, fiche["angle"])
+	# Chaque meuble garde son coin ; avec un étage, celui de l'escalier passe devant.
+	var mesures := _mesures(fiche)
+	for meuble: Array in reglages["modeles"][fiche["modele"]].get("meubles", []):
+		var place := meuble.duplicate()
+		place[1] += signf(place[1]) * (mesures[0] - PETITE[0]) * Plan.CASE / 2.0
+		place[2] += signf(place[2]) * (mesures[1] - PETITE[1]) * Plan.CASE / 2.0
+		if mesures[2] > 1 and place[1] < 0.0 and place[2] < 0.0:
+			place[2] = -place[2]
+			place[3] += 180
+		_meubler(maison, centre, place, fiche["angle"])
 	_noeuds[fiche["id"]] = maison
-	return ""
 
 
 func _meubler(maison: Node3D, centre: Vector3, meuble: Array, angle: float) -> void:
@@ -373,7 +486,7 @@ func _est_dedans(point: Vector3, fiche: Dictionary) -> bool:
 	if noeud is ChosePosee:
 		return noeud.boite.grow(0.3).has_point(noeud.global_transform.affine_inverse() * (point + Vector3.UP * 0.3))
 	var milieu: Vector3 = noeud.get_meta("milieu")
-	return Plan.case_de(point) in _cases(fiche) and point.y > milieu.y - 1.0 and point.y < milieu.y + 9.0
+	return Plan.case_de(point) in _cases(fiche) and point.y > milieu.y - 1.0 and point.y < milieu.y + 25.0
 
 
 func _heros_dessus(fiche: Dictionary) -> bool:
@@ -384,8 +497,8 @@ func _heros_dessus(fiche: Dictionary) -> bool:
 # --- Où -------------------------------------------------------------------------
 
 ## Ce que montre le joueur : {"point", "corps"}. En visant à la longue-vue, son point ;
-## sinon le milieu de l'écran. Trop près ou rien : devant lui.
-func vise() -> Dictionary:
+## sinon le milieu de l'écran. Trop près (moins de [param recul]) ou rien : devant lui.
+func vise(recul := 0.0) -> Dictionary:
 	var heros := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	for noeud in get_tree().get_nodes_in_group("contexte_terminal"):
 		var contexte: Dictionary = noeud.contexte_terminal()
@@ -393,7 +506,7 @@ func vise() -> Dictionary:
 		if lu is Array:
 			var objet = contexte.get("objet_vise")
 			return {"point": Vector3(lu[0], lu[1], lu[2]), "corps": get_node_or_null(str(objet["chemin"])) if objet is Dictionary else null}
-	var pres := float(reglages["devant_m"])
+	var pres := maxf(float(reglages["devant_m"]), recul)
 	var devant: Vector3 = heros.global_position + heros.devant() * pres
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -434,16 +547,19 @@ static func _case_du_milieu(fiche: Dictionary) -> Vector2i:
 
 func _cases(fiche: Dictionary) -> Array:
 	var milieu := _case_du_milieu(fiche)
-	var taille: Array = reglages["modeles"][fiche["modele"]]["cases"]
+	var mesures := _mesures(fiche)
+	var de_face := _cote_de_la_porte(fiche).x == 0  # la largeur est celle de la façade
+	var en_x: int = mesures[0] if de_face else mesures[1]
+	var en_z: int = mesures[1] if de_face else mesures[0]
 	var cases := []
-	for i in int(taille[0]):
-		for j in int(taille[1]):
-			cases.append(milieu + Vector2i(i - int(taille[0]) / 2, j - int(taille[1]) / 2))
+	for i in en_x:
+		for j in en_z:
+			cases.append(milieu + Vector2i(i - (en_x - 1) / 2, j - (en_z - 1) / 2))
 	return cases
 
 
 static func _cote_de_la_porte(fiche: Dictionary) -> Vector2i:
-	return [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT][posmod(roundi(float(fiche["angle"]) / 90.0), 4)]
+	return [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT][posmod(roundi(float(fiche.get("angle", 0)) / 90.0), 4)]
 
 
 func _loin(point: Vector3) -> float:
@@ -507,7 +623,7 @@ func _lire() -> void:
 			for fiche in lecteur.data["posees"]:
 				if _fiche_saine(fiche):
 					posees.append(_fiche(_suivant(), fiche["modele"], Vector3(fiche["x"], 0.0, fiche["z"]), fiche["angle"],
-						fiche.get("taille", 1.0), str(fiche.get("par", ""))))
+						fiche.get("taille", 1.0), str(fiche.get("par", "")), _mesures(fiche)))
 				else:
 					_noter("une ligne illisible est laissée de côté")
 		else:
@@ -522,10 +638,19 @@ func _lire() -> void:
 
 
 func _fiche_saine(fiche: Variant) -> bool:
-	return posees.size() < int(reglages["posees_max"]) and fiche is Dictionary and fiche.get("modele") is String \
-		and reglages["modeles"].has(fiche["modele"]) and ["x", "z", "angle", "taille"].all(func(cle: String) -> bool:
-			var lu = fiche.get(cle, 1.0 if cle == "taille" else null)  # la première version n'avait pas de taille
-			return (lu is float or lu is int) and is_finite(lu) and absf(lu) < 1000.0)
+	if posees.size() >= int(reglages["posees_max"]) or not fiche is Dictionary or not fiche.get("modele") is String \
+			or not reglages["modeles"].has(fiche["modele"]):
+		return false
+	# Les premières versions n'avaient ni taille ni mesures.
+	var defauts := {"taille": 1.0, "largeur": PETITE[0], "profondeur": PETITE[1], "etages": PETITE[2]}
+	for cle: String in ["x", "z", "angle"] + defauts.keys():
+		var lu = fiche.get(cle, defauts.get(cle))
+		if not (lu is float or lu is int) or not is_finite(lu) or absf(lu) >= 1000.0:
+			return false
+	var maison: Dictionary = reglages["modeles"]["maison"]
+	var mesures := _mesures(fiche)
+	return mini(mesures[0], mesures[1]) >= PETITE[0] and maxi(mesures[0], mesures[1]) <= roundi(maison["cotes_m"][1] / Plan.CASE) \
+		and mesures[2] >= 1 and mesures[2] <= maison["etages_max"] and (mesures[2] < 2 or mini(mesures[0], mesures[1]) >= PIEDS_ETAGE)
 
 
 # D'abord à côté, puis à la place : une écriture coupée ne perd rien.

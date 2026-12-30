@@ -14,6 +14,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
+const Mots := preload("res://scripts/mots_proches.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -23,6 +24,7 @@ const MONTRES := 12       # au plus
 const ECART := 2.0        # m entre deux ennemis appelés ensemble
 const BORD := 245.0       # m du centre de la carte
 const NULLE_PART := 99999.0  # x, z ou angle pas donnés
+const LE_PLUS_GRAND := ["max", "maximum", "grande", "geante", "immense", "enorme"]
 const LECTURE := {"lecture": true}  # voir commandes_terminal.gd
 const HORS_PARTIE := {"hors_partie": true}
 
@@ -85,10 +87,13 @@ static func declarer(arbre: SceneTree) -> void:
 		_ennemis_retirer)
 	_ajouter(arbre, "poser", "pose un décor sur la carte, gardé d'une partie à l'autre", _poser, {
 		"modele": texte.call("nom dans maquette.json : maison"),
+		"largeur": _regle("nombre", "d'une maison, de façade, en mètres ; 0 : la petite", {"min": 0, "max": 24}, 0.0),
+		"profondeur": _regle("nombre", "d'une maison, en mètres ; 0 : comme la largeur", {"min": 0, "max": 24}, 0.0),
+		"etages": entier.call("d'une maison", 1, 2, 1),
 		"x": _regle("nombre", "en mètres ; sans x ni z : là où le joueur regarde", {"min": -BORD, "max": BORD}, NULLE_PART),
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, NULLE_PART),
 		"angle": _regle("nombre", "en degrés, une maison au quart de tour ; sans : l'avant vers le joueur", {"min": -360, "max": 360}, NULLE_PART),
-		"taille": _regle("nombre", "1 : sa vraie taille ; bornée par maquette.json", {"min": 0.1, "max": 5}, 1.0)})
+		"taille": _regle("nombre", "1 : sa vraie taille ; bornée par maquette.json", {"min": 0.1, "max": 5}, 1.0)}, {"lire": _lire_poser.bind(arbre)})
 	var numero: Dictionary = entier.call("son numéro ; 0 : celui qu'on regarde, sinon le dernier", 0, 999, 0)
 	for noms: Array in [["poser_deplacer", {"chat": false}], ["deplacer", {}]]:  # une pour la porte, une pour le chat
 		_ajouter(arbre, noms[0], "déplace une chose posée par /poser, là où l'on regarde ou en x z", _poser_deplacer, {
@@ -155,7 +160,7 @@ static func _ajouter(arbre: SceneTree, nom: String, description: String, fonctio
 	var fiche := {"parametres": parametres}
 	fiche.merge(nature)
 	Commandes.ajouter(nom, description, func(recus: Dictionary) -> Dictionary:
-		var refus := _refus(arbre, nature.is_empty())
+		var refus := _refus(arbre, not nature.get("lecture", false) and not nature.get("hors_partie", false))
 		return _non(refus) if refus != "" else fonction.call(arbre, recus), fiche)
 
 
@@ -454,15 +459,51 @@ static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 
 # --- Le décor --------------------------------------------------------------------
 
+# « /poser maison 24 16 2 », « /poser maison max », « /poser puits 26 159 90 », « /poser tour
+# x=26 z=159 ». Des nombres seuls : les mesures d'une maison, la place d'autre chose.
+static func _lire_poser(mots: PackedStringArray, arbre: SceneTree) -> Dictionary:
+	var recus := {}
+	var noms := []
+	var nombres := []
+	for mot in mots:
+		var egal := mot.find("=")
+		if egal > 0:
+			recus[mot.left(egal)] = mot.substr(egal + 1)
+		elif mot.is_valid_float():
+			nombres.append(mot)
+		elif Mots.simple(mot) in LE_PLUS_GRAND:
+			nombres = ["24", "24", "2"]
+		else:
+			noms.append(mot)
+	if not noms.is_empty():
+		recus["modele"] = " ".join(noms)
+	var maquette := arbre.get_first_node_in_group("maquette")
+	var maison: bool = maquette != null and maquette._modele(recus.get("modele", "")) == "maison"
+	var cles := ["largeur", "profondeur", "etages"] if maison else ["x", "z", "angle"]
+	for i in nombres.size():
+		recus[cles[i] if i < cles.size() else nombres[i]] = nombres[i]
+	return recus
+
+
 static func _poser(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var maquette := arbre.get_first_node_in_group("maquette")
 	if maquette == null:
 		return _non("On ne pose rien sur cette carte")
 	if (recus["x"] == NULLE_PART) != (recus["z"] == NULLE_PART):
 		return _non("Il faut x et z, ou aucun des deux")
-	var point: Vector3 = maquette.vise()["point"] if recus["x"] == NULLE_PART else Vector3(recus["x"], 0.0, recus["z"])
+	var mesures: Variant = maquette.PETITE
+	if recus["largeur"] > 0.0 or recus["profondeur"] > 0.0 or recus["etages"] > 1:
+		if maquette._modele(recus["modele"]) != "maison":
+			return _non("Les mesures sont pour une maison ; pour le reste : taille=1.5")
+		var largeur: float = recus["largeur"] if recus["largeur"] > 0.0 else (12.0 if recus["etages"] > 1 else 8.0)
+		mesures = maquette.mesures_de(largeur, recus["profondeur"] if recus["profondeur"] > 0.0 else largeur, recus["etages"])
+		if mesures is String:
+			return _non(mesures)
+	# Une grande maison se pose plus loin, pour ne pas tomber sur le joueur.
+	var recul: float = maxi(mesures[0], mesures[1]) * 2.7 / 2.0 * 1.42 + 3.0 if mesures != maquette.PETITE else 0.0
+	var point: Vector3 = maquette.vise(recul)["point"] if recus["x"] == NULLE_PART else Vector3(recus["x"], 0.0, recus["z"])
 	var angle: float = maquette.angle_vers_le_joueur(point) if recus["angle"] == NULLE_PART else recus["angle"]
-	var fait: Dictionary = maquette.poser(recus["modele"], point, angle, "une commande", recus["taille"])
+	var fait: Dictionary = maquette.poser(recus["modele"], point, angle, "une commande", recus["taille"], mesures)
 	return Commandes.reponse(fait["ok"], fait["texte"], {"numero": fait["id"], "posees": maquette.posees})
 
 
