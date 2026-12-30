@@ -1,5 +1,5 @@
 {
-	"_": "Le grand siège : ce qui diffère de la carte d'essai. Rien de ce qui demande l'autre carte (château, îles, vagues, marchands) ; et mourir n'y prend pas l'équipement : cela coûte déjà du temps, donc du terrain. retour_sur : ses refuges sont ceux de la carte d'essai, et la nuit commence par quatre-vingt-dix secondes sans ennemi.",
+	"_": "Le grand siège hérite de tout ce qui touche au héros et aux combats sur la carte d'essai, sa mort comprise, et éteint ici tout ce qui a besoin d'un lieu de l'autre carte (château, îles, vagues, marchands, combat final). retour_sur : ses refuges sont ceux de la carte d'essai, et la nuit commence par quatre-vingt-dix secondes sans ennemi.",
 	"coffres": false,
 	"trois_marchands": false,
 	"suivi_quetes": false,
@@ -20,7 +20,6 @@
 	"construction": false,
 	"maitre_d_armes": false,
 	"recompenses_des_vagues": false,
-	"tout_perdu_a_la_mort": false,
 	"chateau_cassable": false,
 	"maison_attaquee": false,
 	"lit_et_coffre": false,

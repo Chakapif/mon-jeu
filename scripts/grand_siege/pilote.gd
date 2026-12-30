@@ -15,6 +15,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const VITESSE := 10.0
 const CONTACT := 2.6         # m : à portée d'épée
 const DANGER := 3.4          # m : le coup de celui-là peut porter
+const LARGE := 8.0           # m : le plus grand coup annoncé va moins loin
 const DE_LOIN := Vector2(6.0, 18.0)  # m : assez loin pour préparer un sort, assez près pour toucher
 const DE_PRES := ["coup_puissant", "lancer_poignards"]
 const A_PREPARER := ["foudre", "boule_de_feu"]
@@ -272,8 +273,14 @@ func _se_battre(delta: float) -> bool:
 		aller(_refuge(), delta)
 		return true
 	var proches := _menaces(DANGER)
+	# Un grand coup annoncé porte plus loin : tant qu'il est levé, on n'est pas à l'abri à trois mètres.
+	var leves := _menaces(LARGE).filter(func(e: Node3D) -> bool: return _portee_du_coup(e) > 0.0)
+	for ennemi: Node3D in leves:
+		if not ennemi in proches and _distance(ennemi) < _portee_du_coup(ennemi):
+			proches.append(ennemi)
 	if proches.is_empty():
-		return _viser_de_loin()
+		# Sorti du cercle, il attend que le coup tombe au lieu d'y retourner.
+		return _viser_de_loin() or leves.any(func(e: Node3D) -> bool: return _distance(e) < _portee_du_coup(e) + 1.5)
 	contact_s += delta
 	if _parer(proches, delta):
 		return true
@@ -285,6 +292,14 @@ func _se_battre(delta: float) -> bool:
 	elif _attend <= 0.0 and not _combat.en_action():
 		_lancer(DE_PRES)
 	return true
+
+
+# Jusqu'où va le grand coup que cet ennemi annonce, avec un pas de marge ; 0 : il n'en lève pas.
+func _portee_du_coup(ennemi: Node3D) -> float:
+	var geste := ennemi.get_node_or_null("CoupAnnonce")
+	if geste == null or geste.annonce <= 0.0:
+		return 0.0
+	return float(geste.fiche["devant_m"]) + float(geste.fiche["rayon_m"]) + 0.4
 
 
 # Personne au contact : il prépare un sort sur le premier qui arrive, sans bouger.
