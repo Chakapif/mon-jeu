@@ -31,6 +31,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Butin := preload("res://scripts/butin.gd")
+const RegleUltimes := preload("res://scripts/regle_ultimes.gd")
 
 static var _reglages := {}
 
@@ -71,6 +72,8 @@ static func cycle(attaque: Dictionary) -> float:
 
 ## La base que la règle donne à une attaque, par cible touchée.
 static func attendu(attaque: Dictionary) -> float:
+	if RegleUltimes.concerne(attaque):
+		return RegleUltimes.base_de_reference(attaque)
 	var base := reglage("budget_par_seconde") * minf(cycle(attaque), reglage("cycle_max_s"))
 	if attaque["effet"] == "frappe":
 		base *= reglage("contact")

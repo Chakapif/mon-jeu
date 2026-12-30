@@ -1,0 +1,24 @@
+{
+	"id": "vol_combat_vif",
+	"nom": "Piloter au regard, et dash en vol de combat",
+	"f1": "heros/vol",
+	"description": "En planeur comme en vol de combat, regarder en bas suffit pour piquer et prendre de la vitesse ; regarder en haut fait remonter en la dépensant. Autour de l'horizon, une zone neutre ne change rien, plus large en combat pour viser. Avancer va un peu plus vite, reculer freine et redresse, Espace monte, X descend. En planeur, on ne monte qu'avec la vitesse gagnée en piquant. Clic gauche maintenu, on regarde autour sans dévier. En planeur, Espace deux fois, brièvement, ferme la voile ; tenir Espace ne la ferme jamais. En plein piqué : le vent souffle, la vue s'ouvre, la toile se tend et vibre. En vol de combat, le dash marche comme au sol : même touche, même distance, même attente, vers la direction tenue ; le héros garde sa hauteur, la voile reste ouverte et un mur l'arrête. Une ligne rappelle les touches au début du vol.",
+	"ou": "Tous les tremplins et le canon. Vol de combat contre le dragon : le tremplin au sommet des îles, une fois Cethiel vaincue au sol.",
+	"lieu": [-10, 0.3, 8],
+	"comment": "Le bouton pose dans l'anneau du grand tremplin : on décolle tout de suite. Baisser le regard sans rien tenir, puis le lever. Essayer X, Espace, puis reculer pour freiner. En vol de combat, dash avec sa case, dans la direction tenue.",
+	"trace": "\\[vol\\] (dash en vol|vol de combat de|touches rappelées)",
+	"reglages": [
+		{"nom": "Planeur : où commencent et finissent le piqué et la montée (degrés)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.zone_planeur"},
+		{"nom": "Vol de combat : les mêmes angles, zone neutre plus large (degrés)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.zone_combat"},
+		{"nom": "Vol de combat : descente en plein piqué (m/s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.chute_pique"},
+		{"nom": "Vol de combat : montée la plus rapide (m/s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.montee_max"},
+		{"nom": "Vol de combat : vitesse la plus grande après un piqué (m/s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.vitesse_max"},
+		{"nom": "De combien la vue s'ouvre en piqué (degrés)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.vue_pique_degres"},
+		{"nom": "Durée du rappel des touches en combat (s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.rappel_s"}
+	],
+	"etat": "jouable",
+	"issue": 123,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"vol_combat_vif\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "vol_combat_vif"
+}
