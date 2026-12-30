@@ -656,6 +656,7 @@ func _jouer_le_pilleur() -> void:
 			passer_a("dort")
 			return
 		_torche = Flamme.poser(self, Vector3(0.0, 1.5, 24.0), 0.6, 9.0)
+		_torche.suivre_son_porteur()
 	if _torche == null:
 		return
 	if _scene_faite == 1:
