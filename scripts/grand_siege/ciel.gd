@@ -35,6 +35,8 @@ var _prochain := 6.0
 var _eclat := 0.0
 var _jour := 0.0
 var _pale := 0.0
+var _soleil := 0.0
+var _tarie := 0.0
 
 
 func _init() -> void:
@@ -121,21 +123,13 @@ func aube(part: float) -> void:
 	_jour = part
 	palir(1.0 - part if part > 0.0 else 0.0)
 	var e := _environnement
-	e.ambient_light_color = AMBIANTE.lerp(Color(0.72, 0.64, 0.58), part)
-	e.ambient_light_energy = lerpf(FORCE_AMBIANTE, 0.8, part)
 	e.tonemap_exposure = lerpf(exposition.x, exposition.y, part)
-	_appoint.light_energy = lerpf(FORCE_APPOINT, 0.0, part)
 	e.fog_light_color = BRUME.lerp(Color(0.62, 0.45, 0.33), part)
-	_lune.light_color = COULEUR_LUNE.lerp(Color(1.0, 0.74, 0.48), part)
-	_lune.light_energy = FORCE_LUNE * (1.0 - part) if part < 0.4 else lerpf(FORCE_LUNE * 0.6, 1.5, (part - 0.4) / 0.6)
-	if part == 0.0:
-		_lune.look_at_from_position(LUNE * 100.0, Vector3.ZERO)
-	elif part >= 0.4:
-		_lune.look_at_from_position(Vector3(0.75, lerpf(0.12, 0.34, part), -0.5) * 100.0, Vector3.ZERO)
+	_eclairer()
 	var ciel := e.sky.sky_material as ShaderMaterial
 	ciel.set_shader_parameter("haut", Color(0.10, 0.13, 0.18).lerp(Color(0.30, 0.38, 0.50), part))
 	ciel.set_shader_parameter("bas", Color(0.22, 0.27, 0.33).lerp(Color(0.98, 0.62, 0.36), part))
-	_pluie.set_shader_parameter("force", clampf(1.0 - part * 1.6, 0.0, 1.0))
+	_mouiller()
 
 
 ## L'aube approche, [param part] de 0 à 1 : l'est pâlit. Qui perd la nuit voit ce qu'il lui manquait.
@@ -144,6 +138,52 @@ func palir(part: float) -> void:
 	if part != _pale and _environnement != null:
 		_pale = part
 		_environnement.sky.sky_material.set_shader_parameter("pale", part)
+
+
+# La lune s'éteint, puis le soleil, bas derrière la crête, borde d'or les pierres et couche les ombres
+# vers la cour. Sans charge (_soleil à 0), le jour se lève comme avant.
+func _eclairer() -> void:
+	var e := _environnement
+	var part := _jour
+	e.ambient_light_color = AMBIANTE.lerp(Color(0.72, 0.64, 0.58), maxf(part, 0.75 * _soleil))
+	e.ambient_light_energy = lerpf(FORCE_AMBIANTE, 0.8, part) * (1.0 - 0.4 * _soleil * (1.0 - part))
+	_appoint.light_energy = lerpf(FORCE_APPOINT, 0.0, maxf(part, _soleil))
+	if _soleil > 0.0:
+		var monte := clampf((_soleil - 0.3) / 0.7, 0.0, 1.0)
+		_lune.light_color = COULEUR_LUNE if monte == 0.0 else Color(1.0, 0.64, 0.34).lerp(Color(1.0, 0.74, 0.48), part)
+		_lune.light_energy = FORCE_LUNE * (1.0 - _soleil / 0.3) if monte == 0.0 else lerpf(0.0, lerpf(2.4, 1.5, part), monte)
+		_lune.directional_shadow_max_distance = 70.0 if monte == 0.0 else 130.0
+		_lune.look_at_from_position((LUNE if monte == 0.0 else Vector3(0.829, lerpf(0.25, 0.34, part), -0.516)) * 100.0, Vector3.ZERO)
+		return
+	_lune.directional_shadow_max_distance = 70.0
+	_lune.light_color = COULEUR_LUNE.lerp(Color(1.0, 0.74, 0.48), part)
+	_lune.light_energy = FORCE_LUNE * (1.0 - part) if part < 0.4 else lerpf(FORCE_LUNE * 0.6, 1.5, (part - 0.4) / 0.6)
+	if part == 0.0:
+		_lune.look_at_from_position(LUNE * 100.0, Vector3.ZERO)
+	elif part >= 0.4:
+		_lune.look_at_from_position(Vector3(0.75, lerpf(0.12, 0.34, part), -0.5) * 100.0, Vector3.ZERO)
+
+
+## La pluie s'arrête avant le jour, [param part] de 0 à 1.
+func tarir(part: float) -> void:
+	_tarie = part
+	_mouiller()
+
+
+func _mouiller() -> void:
+	_pluie.set_shader_parameter("force", minf(clampf(1.0 - _jour * 1.6, 0.0, 1.0), 1.0 - _tarie))
+
+
+## Le soleil perce derrière la crête, [param part] de 0 à 1.
+func percer(part: float) -> void:
+	part = snappedf(part, 0.04)  # le ciel se recalcule à chaque changement
+	if part != _soleil and _environnement != null:
+		_soleil = part
+		_environnement.sky.sky_material.set_shader_parameter("soleil", part)
+		# La brume monte du sol mouillé et prend la lumière.
+		_environnement.fog_height = 6.0
+		_environnement.fog_height_density = 0.055 * part
+		_eclairer()
 
 
 ## Un éclair au loin : le ciel et la lune blanchissent, deux fois de suite.
