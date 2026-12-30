@@ -237,7 +237,7 @@ func _charge() -> void:
 	chef = _seigneur(Vector3(0.0, 0.0, 9.0))
 	charge = chef.get_node("ChargeParable")
 	charge.attendre(0.3)
-	var avant := _donnees.personnage.obtenir_pv()
+	var avant: int = _donnees.personnage.obtenir_pv()
 	var depart := _joueur.global_position
 	var annonce_vue := await _attendre(func() -> bool: return charge.gronde(), 4.0)
 	_verifier(annonce_vue, "il s'arrête et gronde avant de partir")
@@ -300,7 +300,7 @@ func _mur() -> void:
 		chef = _seigneur(Vector3(0.0, 0.0, 9.0))
 		charge = chef.get_node("ChargeParable")
 		charge.attendre(0.3)
-		var pv := _donnees.personnage.obtenir_pv()
+		var pv: int = _donnees.personnage.obtenir_pv()
 		await _attendre(func() -> bool: return Etourdissement.est_etourdi(_joueur), 4.0)
 		await _images(20)
 		pertes.append(pv - _donnees.personnage.obtenir_pv())
