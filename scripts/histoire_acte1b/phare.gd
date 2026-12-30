@@ -807,6 +807,8 @@ func _poser_les_epaves() -> void:
 		if epave != null:
 			posees += 1
 			epave.name = "Epave%d" % posees
+			_noter("phare : épave %s posée en %s, modèle %s" % [epave.name, get_node("/root/Debug").lieu(epave.global_position),
+				str(fiche.get("modele", "")).get_file() if ResourceLoader.exists(str(fiche.get("modele", ""))) else "absent, en planches"])
 	_noter("phare : %d épaves sur %d posées" % [posees, reglages["epaves"].size()])
 
 
@@ -843,7 +845,28 @@ static func _poser_une_epave(fiche: Dictionary, bois: Material, repere: Node3D) 
 	var sol: Variant = PlaceDeCombat.terrain(repere, Vector3(place.x, 80.0, place.z))
 	porteur.global_position = Vector3(place.x, (float(sol) if sol != null else place.y) - float(fiche["enfonce_m"]), place.z)
 	porteur.rotation = Vector3(0.0, deg_to_rad(float(fiche["cap_deg"])), deg_to_rad(float(fiche["penche_deg"])))
+	if fiche.get("suit_le_sol", false):
+		_suivre_le_sol(porteur, place, float(fiche.get("sol_m", 6.0)), float(fiche["enfonce_m"]))
 	return porteur
+
+
+# Un scan posé avec son sable : il prend la pente du terrain sous lui (quatre points à [param d]
+# mètres), à la hauteur moyenne, pour que le bord de son sable entre partout dans la grève.
+static func _suivre_le_sol(porteur: Node3D, place: Vector3, d: float, enfonce: float) -> void:
+	var h := {}
+	for cote: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var y: Variant = PlaceDeCombat.terrain(porteur, Vector3(place.x, 80.0, place.z) + cote * d)
+		if y == null:
+			return
+		h[cote] = float(y)
+	var haut := Vector3(h[Vector3.LEFT] - h[Vector3.RIGHT], 2.0 * d, h[Vector3.FORWARD] - h[Vector3.BACK]).normalized()
+	var avant := porteur.global_basis.x
+	avant = (avant - haut * avant.dot(haut)).normalized()
+	porteur.global_basis = Basis(avant, haut, avant.cross(haut))
+	var moyenne := 0.0
+	for y: float in h.values():
+		moyenne += y / 4.0
+	porteur.global_position.y = moyenne - enfonce
 
 
 static func _boite_de(racine: Node3D) -> AABB:
