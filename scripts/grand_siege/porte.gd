@@ -13,6 +13,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
 const LARGEUR := 4.0
 const HAUTEUR := 5.0
+const EPAISSEUR := 0.3
 ## L'ordre où cèdent les planches : le milieu d'abord, là où frappe le tronc.
 const ORDRE := [3, 4, 2, 5, 1, 6, 0, 7]
 const PLACES_ETAIS := [0.0, -1.2, 1.2]
@@ -60,7 +61,7 @@ func _ready() -> void:
 	corps.collision_layer = Calques.DECOR
 	corps.collision_mask = 0
 	var boite := BoxShape3D.new()
-	boite.size = Vector3(LARGEUR, HAUTEUR, 0.3)
+	boite.size = Vector3(LARGEUR, HAUTEUR, EPAISSEUR)
 	_forme.shape = boite
 	_forme.position.y = HAUTEUR / 2.0
 	corps.add_child(_forme)

@@ -8,6 +8,7 @@ extends Node3D
 ## Ses porteurs sont de vrais squelettes, qu'on peut tuer : à chaque mort il va moins vite ; sans
 ## porteurs il s'arrête, jusqu'à la relève (nuit.json, « porteurs_du_belier »).
 
+const Porte := preload("res://scripts/grand_siege/porte.gd")
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const Apparition := preload("res://scripts/apparition.gd")
@@ -182,6 +183,7 @@ func _passer(nouveau: Etat) -> void:
 func _physics_process(delta: float) -> void:
 	# Sans porteurs, il ne monte ni ne frappe : il attend la relève.
 	_temps += delta * (_allure() if etat == Etat.MONTE or etat == Etat.FRAPPE else 1.0)
+	_tenir_la_brute_au_large()
 	match etat:
 		Etat.S_OUVRE:
 			if _temps >= float(_regles["ouvrir_s"]):
@@ -229,6 +231,18 @@ func _arriver() -> void:
 	brute.mort.connect(abandonner)
 	nuit.noter("le bélier est à la porte, une brute le garde")
 	a_la_porte.emit()
+
+
+# Contre la porte fermée, ses bras et sa masse passeraient au travers, à l'image : elle s'arrête
+# avant, à « ecart_porte_m » de son bois (nuit.json, belier.brute).
+func _tenir_la_brute_au_large() -> void:
+	if not is_instance_valid(brute) or not brute.est_vivant() or nuit.porte.est_tombee():
+		return
+	var ecart := float(_regles["brute"]["ecart_porte_m"])
+	var face: float = nuit.porte.global_position.z - Porte.EPAISSEUR / 2.0 - ecart
+	if brute.global_position.z > face and absf(brute.global_position.x - nuit.porte.global_position.x) < Porte.LARGEUR / 2.0 + ecart:
+		brute.global_position.z = face
+		brute.velocity.z = minf(brute.velocity.z, 0.0)
 
 
 # Un tour : il attend, recule pendant elan_s, part et touche en un dixième de seconde.
