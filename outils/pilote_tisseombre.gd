@@ -69,6 +69,8 @@ func _lancer() -> void:
 				reference = par_s
 			if reference > 0.0:
 				print("    %s : %d %% de l'arc" % [nom, roundi(100.0 * par_s / reference)])
+	if reference == 0.0:
+		print("(sans « arc » dans la liste, rien à comparer)")
 	print("=== fini ===")
 	quit()
 
@@ -95,8 +97,11 @@ func _jouer(nom: String, f: Dictionary) -> float:
 	var dedans := 0.0
 	var abandon_s := 0.0
 	var fin := -1.0
+	var place := ennemi.global_position
 	while temps < _duree:
 		await physics_frame
+		# Repoussé, il ne reviendrait pas : il est planté là, et tout finirait hors de portée.
+		ennemi.global_position = place
 		temps += 1.0 / 60.0
 		aveugle -= 1.0 / 60.0
 		p.definir_pv(p.obtenir_pv_max())
