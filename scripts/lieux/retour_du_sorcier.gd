@@ -255,6 +255,7 @@ func _partir_au_combat() -> void:
 		return
 	_menace.regler(0.0)
 	_fin_dans = -1.0  # le portail l'attend, quel que soit le temps du combat
+	await _combat.attendre()
 	if not _combat.lancer(qui):
 		noter("le combat ne s'ouvre pas")
 		se_degager(QUITTE)
