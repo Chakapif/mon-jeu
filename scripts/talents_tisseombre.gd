@@ -177,7 +177,7 @@ func trait_touche(cible: Node3D) -> bool:
 
 func _percer(cible: Node3D) -> void:
 	var r := regle("trait")
-	var sens := cible.global_position - _t._joueur.global_position
+	var sens: Vector3 = cible.global_position - _t._joueur.global_position
 	sens.y = 0.0
 	if sens.length() < 0.01:
 		return
@@ -304,7 +304,7 @@ func vide_fois() -> float:
 		fois *= float(regle("forme")["fois"])
 	elif a("forme", "bruler"):
 		fois *= float(regle("forme")["vide_fois"])
-	var nourrie := a("nourrir", "barre") and not _t._maudits.is_empty()
+	var nourrie: bool = a("nourrir", "barre") and not _t._maudits.is_empty()
 	if nourrie:
 		fois *= float(regle("nourrir")["vide_fois"])
 	if nourrie != _barre_nourrie:
@@ -361,7 +361,7 @@ func coup_du_dernier_mot(cible: Node3D, coup: int) -> int:
 		for m: Dictionary in _t._maudits.duplicate():
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
 				var morsures := ceili(float(m["reste"]) / float(_t.reglages()["malediction"]["toutes_les_s"]))
-				var de_plus := morsures * _t.force(_t.MALEDICTION)
+				var de_plus: int = morsures * _t.force(_t.MALEDICTION)
 				_t._maudits.erase(m)
 				_joue("eclater", "malédiction arrachée à %s : %d morsures d'un coup, +%d" % [_id(cible), morsures, de_plus])
 				coup += de_plus
