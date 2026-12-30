@@ -36,7 +36,8 @@ const SIGNES := "res://scripts/signes_tisseombre.gd"
 const CHEMIN := "res://scripts/bdd/data/facons/tisseombre.json"
 const SYSTEME := "tisseombre"
 const NOM := "Tisseombre"
-## Pour tout arrêter d'ailleurs : call_group("tisseombre", "couper_sans_mal", "raison").
+## Pour l'arrêter d'ailleurs : call_group("tisseombre", "partir", "raison"), qui se paie comme
+## une coupure, ou "couper_sans_mal" quand un essai rend de toute façon sa vie au héros.
 const GROUPE := &"tisseombre"
 const TRAIT := "trait_du_vide"
 const MALEDICTION := "malediction"
@@ -131,7 +132,11 @@ func prendre() -> String:
 func rendre() -> void:
 	if _combat.facon != self:
 		return
-	couper_sans_mal("style rendu")
+	# Mort, ou une autre partie en train de se lire (le prêt est déjà perdu) : rien à payer.
+	if _donnees.personnage.est_vivant() and _donnees.personnage.sorts.est_pretee():
+		partir("style rendu")
+	else:
+		couper_sans_mal("style rendu")
 	_combat.facon = null
 	_maudits.clear()
 	_epuise = 0.0
@@ -279,6 +284,7 @@ func _physics_process(delta: float) -> void:
 		if _epuise <= 0.0:
 			_noter("plus épuisé")
 			_passer_a(Etat.HORS)
+	_donnees.personnage.vie_engagee = reste if etat == Etat.ABANDON else 1.0
 	if etat == Etat.ABANDON:
 		_surveiller_la_cible()
 	if en_forme():
@@ -481,7 +487,17 @@ func _mourir() -> void:
 		_finir("barre vide, protégé de la mort")
 
 
-## Changement de monde, fin d'un essai, style rendu : tout s'arrête, sans rien coûter.
+## Changement de monde, carte quittée, style rendu : L'Abandon se coupe, au prix ordinaire.
+## Partir ne tue jamais, et ne fait rien éviter.
+func partir(pourquoi: String) -> void:
+	_noter("il part : " + pourquoi)
+	if etat == Etat.ABANDON:
+		couper()
+	else:
+		couper_sans_mal(pourquoi)
+
+
+## Fin d'un essai, retour en lieu sûr : tout s'arrête, sans rien coûter.
 func couper_sans_mal(pourquoi: String) -> void:
 	if en_forme():
 		_finir(pourquoi)
@@ -499,6 +515,7 @@ func _finir(pourquoi: String) -> void:
 
 
 func _ranger() -> void:
+	_donnees.personnage.vie_engagee = 1.0
 	_marquee = null
 	_case = -1
 	figee = false

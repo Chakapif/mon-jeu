@@ -95,9 +95,9 @@ func revenir(heros: CharacterBody3D) -> bool:
 	return true
 
 
-# Changer de monde n'a pas à tuer : L'Abandon du Tisseombre s'arrête là, sans rien coûter.
+# Changer de monde n'a pas à tuer : L'Abandon du Tisseombre s'arrête là, au prix ordinaire.
 func _arreter_ce_qui_tue() -> void:
-	get_tree().call_group(&"tisseombre", &"couper_sans_mal", "changement de monde")
+	get_tree().call_group(&"tisseombre", &"partir", "changement de monde")
 
 
 func _refus(heros: CharacterBody3D, fiche: Dictionary) -> String:

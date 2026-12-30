@@ -430,9 +430,18 @@ func _partir() -> void:
 	print("\n-- Partir pendant L'Abandon --")
 	await _nouveau()
 	await _abandon()
-	var vie := _p.obtenir_pv()
+	_t.reste = 0.4
 	PassageMonde.de(_banc.joueur)._arreter_ce_qui_tue()
-	_verifier(_t.etat == Etat.EPUISE and _p.obtenir_pv() == vie, "changer de monde coupe le fil sans rien coûter")
+	_verifier(_t.etat == Etat.EPUISE and absf(_part_de_vie() - 0.4) < 0.01, "changer de monde coupe le fil, au prix ordinaire")
+	await _nouveau()
+	await _entrer()
+	PassageMonde.de(_banc.joueur)._arreter_ce_qui_tue()
+	_verifier(_t.etat == Etat.EPUISE and _p.obtenir_pv() == _p.obtenir_pv_max(), "hors de L'Abandon, partir ne coûte rien")
+	await _nouveau()
+	await _abandon()
+	_t.reste = 0.4
+	_facons.rendre()
+	_verifier(absf(_part_de_vie() - 0.4) < 0.01 and _p.est_vivant(), "rendre le style aussi")
 	# Ce que donne la même partie relue sans le style : c'est à elle qu'il faut ressembler.
 	await _nouveau(false)
 	var rangee := _p.sorts.obtenir_barre()
@@ -445,11 +454,13 @@ func _partir() -> void:
 	_verifier(_p.sorts.barre_a_lui() == barre, "prendre le style ne touche pas la vraie barre %s" % [_p.sorts.barre_a_lui()])
 	await _abandon()
 	_t.reste = 0.05
+	await _images(1)
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	_donnees.charger_dictionnaire(partie)
 	await _secondes(3.0)
 	_p = _donnees.personnage
 	_verifier(_p.est_vivant() and not _t.en_forme() and _facons.en_cours == "", "une partie enregistrée pendant L'Abandon se rouvre sans lui, vivant")
+	_verifier(_part_de_vie() <= 0.051 and _p.vie_engagee == 1.0, "avec la part de vie qui restait dans la barre : quitter n'évite rien (%.1f %%)" % (_part_de_vie() * 100.0))
 	_verifier(_p.sorts.obtenir_barre() == barre, "avec la vraie barre %s" % [_p.sorts.obtenir_barre()])
 
 
@@ -458,8 +469,8 @@ func _quitter() -> void:
 	print("\n-- Quitter la carte pendant L'Abandon --")
 	await _nouveau()
 	await _abandon()
-	var vie := _p.obtenir_pv()
+	_t.reste = 0.4
 	await _banc.ouvrir("jeu")
 	_p = _donnees.personnage
-	_verifier(_p.est_vivant() and _p.obtenir_pv() >= mini(vie, _p.obtenir_pv_max()), "vivant, sans rien avoir payé")
+	_verifier(_p.est_vivant() and _p.vie_engagee == 1.0, "vivant, plus rien en jeu (vie : %d sur %d)" % [_p.obtenir_pv(), _p.obtenir_pv_max()])
 	_verifier(not _p.sorts.est_pretee() and _p.obtenir_mana() > 0, "sa barre à lui, et de la mana")

@@ -370,6 +370,10 @@ var invulnerable := false
 ## Jamais sauvegardé.
 var immortel := false
 
+## Ce qu'il a mis en jeu (L'Abandon du Tisseombre) : une partie écrite maintenant ne garde
+## que cette part de sa vie. Quitter ne fait pas éviter le prix. Jamais sauvegardé.
+var vie_engagee := 1.0
+
 ## Pendant un essai sans risque (gestes_boss.gd) : appelé à la place de la mort.
 ## Les points de vie reviennent au maximum sans être passés par 0 : personne n'est
 ## prévenu, donc rien n'est perdu. Vide le reste du temps, jamais sauvegardé.
@@ -471,7 +475,8 @@ func vers_dictionnaire() -> Dictionary:
 		"niveau": _niveau,
 		"experience": _experience,
 		"classe": _classe,
-		"points_de_vie": _points_de_vie,
+		"points_de_vie": _points_de_vie if vie_engagee >= 1.0 \
+			else mini(_points_de_vie, maxi(roundi(obtenir_pv_max() * vie_engagee), 1)),
 		"points_de_vie_max": _points_de_vie_max,
 		"mana": _mana,
 		"mana_max": _mana_max,
