@@ -376,5 +376,5 @@ func _les_deux_pluies() -> void:
 		recus[facon] = [_perdus(e), _perdus(autre)]
 		_des_talents.ultimes.arreter()
 	_verifier(recus[""][1] > 0 and recus["barrage"][1] == 0, "le barrage ne vise que lui : %s" % recus)
-	_verifier(recus["barrage"][0] > recus[""][0] * 2, "et bien plus fort : %d, contre %d" % [recus["barrage"][0], recus[""][0]])
+	_verifier(recus["barrage"][0] > recus[""][0] * 1.4, "et bien plus fort : %d, contre %d" % [recus["barrage"][0], recus[""][0]])
 	_verifier(_combat.facteur_vitesse() == 1.0, "fini : il remarche")

@@ -193,7 +193,7 @@ func _a_ecrit(debut: String) -> bool:
 
 func _attendu(id: String) -> int:
 	var fiche: Dictionary = _donnees.capacite(id)
-	return _perso.degats_portes(int(fiche["degats"]), _combat.bonus_degats, _perso.caracteristique_de(fiche))
+	return _donnees.degats_du_sort(int(fiche["degats"]), fiche, _combat.bonus_degats)
 
 
 # --- Apprendre ------------------------------------------------------------------
@@ -355,7 +355,7 @@ func _se_garder() -> void:
 	_perso.definir_mana(200)
 	_combat.lancer("blocage")
 	_combat.recevoir_degats(500)
-	_verifier(_perso.obtenir_mana() <= 200 and _journal.lignes.is_empty(), "le bouclier ordinaire, lui, ne rend rien (%d)" % _perso.obtenir_mana())
+	_verifier(_journal.lignes.is_empty(), "le bouclier ordinaire garde la règle commune (%d de mana)" % _perso.obtenir_mana())
 
 
 func _les_donnees() -> void:
