@@ -130,6 +130,7 @@ func _la_porte() -> void:
 	_aller(Vector3(0, 0, 0))
 	await _secondes(1.0)
 	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
+	var deja := _lignes.size()
 	_aller(Vector3(68, 0, -2))
 	var annonce := -1.0
 	var arrivee := -1.0
@@ -138,17 +139,17 @@ func _la_porte() -> void:
 	while t < 75.0 and coup < 0.0:
 		await physics_frame
 		t += 1.0 / 60.0
-		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne"):
+		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne", deja):
 			annonce = t
-		if arrivee < 0.0 and _vu("[histoire] la porte : la vague arrive maintenant"):
+		if arrivee < 0.0 and _vu("[histoire] la porte : la vague arrive maintenant", deja):
 			arrivee = t
-		if coup < 0.0 and _vu("[vagues] coup 1 au château"):
+		if coup < 0.0 and _vu("[vagues] coup 1 au château", deja):
 			coup = t
 	var venus := _nombre_venus()
 	print("        mesuré : cloche à %.1f s, vague là à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
 	_verifier(_vu("la vague est appelée, elle s'annonce, %d ennemis, par " % int(r["ennemis"])) and venus >= 10 and venus <= 12,
 		"dix à douze ennemis (%d)" % venus)
-	_verifier(_lignes.any(func(l: String) -> bool: return "dit : roland : Ils viennent par " in l), "Roland dit d'où ils viennent")
+	_verifier(_vu("dit : roland : Ils viennent par ", deja), "Roland dit d'où ils viennent")
 	_verifier(annonce >= 0.0 and coup >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de la venue au premier coup (%.1f s)" % (coup - arrivee))
 	_verifier(_etape() == "02_la_porte/vague", "la porte est frappée, l'étape tient (%s)" % _etape())
 	for ennemi in vagues.ennemis_vivants():
@@ -156,7 +157,7 @@ func _la_porte() -> void:
 			ennemi.subir_degats(10000000)
 	await _secondes(4.0)
 	Horloge.imposee = 0
-	_verifier(_etape() == "02_la_porte/mur" and _vu("[vagues] vague ") and _lignes.any(func(l: String) -> bool: return l.begins_with("[vagues] vague ") and " finie " in l),
+	_verifier(_etape() == "02_la_porte/mur" and _lignes.slice(deja).any(func(l: String) -> bool: return l.begins_with("[vagues] vague ") and " finie " in l),
 		"repoussée : Roland (%s)" % _etape())
 	_histoire.replique("pnj_maitre_d_armes")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
@@ -247,8 +248,8 @@ func _memoire():
 	return root.get_node("Joueur").histoire
 
 
-func _vu(debut: String) -> bool:
-	return _lignes.any(func(l: String) -> bool: return debut in l)
+func _vu(debut: String, depuis := 0) -> bool:
+	return _lignes.slice(depuis).any(func(l: String) -> bool: return debut in l)
 
 
 func _aller(ou: Vector3) -> void:
