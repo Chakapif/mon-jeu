@@ -1,0 +1,21 @@
+{
+	"id": "experience_sans_squelette",
+	"nom": "Expérience : plus aucun niveau par ennemi, la première victoire sur un boss rapporte",
+	"description": "Un ennemi ne donne plus de niveau (ses niveaux_donnes de pnjs.json sont multipliés par {reglages.json:niveaux_par_ennemi}), seulement un peu d'expérience. La première victoire de ce héros sur un boss rapporte son expérience, écrite avec sa pièce dans butin.json. Chaque niveau qui n'est plus donné est écrit au journal. Choix provisoires (issue #9).",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Tuer quelques squelettes : le niveau ne bouge presque pas. Battre Garm : beaucoup d'expérience la première fois, rien la deuxième.",
+	"trace": "niveau\\(x\\) non donné\\(s\\), niveaux_par_ennemi",
+	"reglages": [
+		{
+			"nom": "niveaux donnés par un ennemi, multipliés par",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "niveaux_par_ennemi"
+		}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Mettre niveaux_par_ennemi à 0 dans reglages.json, et l'expérience des boss dans butin.json.",
+	"noeud": "",
+	"systeme": ""
+}
