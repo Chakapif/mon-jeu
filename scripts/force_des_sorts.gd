@@ -33,6 +33,11 @@ static func colonne(cle_arme: String, tire: bool) -> String:
 	return "baton" if cle_arme.get_slice(":", 0) in BATONS else "contact"
 
 
+## La même, pour qui ne connaît que la clé de l'arme.
+static func colonne_de(cle_arme: String) -> String:
+	return colonne(cle_arme, Catalogue.capacite_selon_arme("coup_rapide", cle_arme).get("id", "") == "tir_rapide")
+
+
 ## Le coup automatique de cette colonne, au niveau 1 et sans arme.
 static func attaque(ou: String) -> float:
 	return float(table()["attaque"][ou])

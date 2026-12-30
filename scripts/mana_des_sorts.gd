@@ -41,15 +41,21 @@ static func suit_le_niveau(capacite: Dictionary) -> bool:
 
 
 ## [param capacite] à son prix pour une barre de [param mana_max] (celle du niveau, sans les
-## objets). Un talent qui baisse le coût baisse ce prix d'autant.
-static func au_prix(capacite: Dictionary, mana_max: int) -> Dictionary:
+## objets). Un talent qui baisse le coût baisse ce prix d'autant. [param ou] : la
+## colonne de l'arme en main (force_des_sorts.gd).
+static func au_prix(capacite: Dictionary, mana_max: int, ou := "contact") -> Dictionary:
 	if not suit_le_niveau(capacite):
 		return capacite
 	var cout := int(capacite["cout_mana"])
 	var id: String = capacite.get("id", "")
 	var ecrit := int(Catalogue.obtenir_capacite(id).get("cout_mana", cout))
-	var part := float(reglages()["parts"].get(id, ecrit / 10.0)) / 100.0
+	var part := float(reglages()["parts"].get(id, ecrit / 10.0)) / 100.0 * float(reglages()["par_arme"][ou]["prix"])
 	return capacite.merged({"cout_mana": maxi(roundi(part * mana_max * cout / ecrit), 1)}, true)
+
+
+## Par combien l'arme multiplie la mana qui remonte pendant un combat.
+static func retour(ou: String) -> float:
+	return float(reglages()["par_arme"][ou]["retour"]) if actif() else 1.0
 
 
 ## Vrai si [param mana] paie [param capacite] en laissant la réserve des gestes de survie.

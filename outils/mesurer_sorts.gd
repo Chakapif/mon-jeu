@@ -8,6 +8,8 @@ extends SceneTree
 ##   ... -- arc 60 minutes  : seulement des combats de deux minutes, avec la vraie mana
 ##   ... -- arc 60 minutes sans_ultimes : les mêmes, sans les coups ultimes (90 s d'attente)
 ##   ... -- baton 60 minutes sans=econome,esprit_clair cibles=5 : sans ces talents, contre cinq ennemis
+##   ... -- baton 60 grille=1.0:1.0:0.04,1.5:1.0:0.02 : prix, retour en combat et esquive essayés un à un,
+##                             sans Économe, puis avec lui à la place d'un talent de force
 ##
 ## Sur une plateforme en l'air (banc_combat.gd), des mannequins qui ne meurent pas : le
 ## vrai héros, équipement rare complet, et des points de talents : une branche pure, ou deux
@@ -48,6 +50,7 @@ var _places := {}
 var _sans_ultimes := false
 var _sans_talents: Array = []   # leurs points vont ailleurs
 var _cibles := 1                # combats de deux minutes : combien d'ennemis
+var _grille: Array = []
 
 
 func _initialize() -> void:
@@ -65,6 +68,9 @@ func _lancer() -> void:
 		if d.begins_with("sans="):
 			_sans_talents = Array(d.trim_prefix("sans=").split(","))
 			demandes.erase(d)
+		elif d.begins_with("grille="):  # prix:retour:esquive, plusieurs séparés par des virgules
+			_grille = Array(d.trim_prefix("grille=").split(","))
+			demandes.erase(d)
 		elif d.begins_with("cibles="):
 			_cibles = int(d.trim_prefix("cibles="))
 			demandes.erase(d)
@@ -74,7 +80,9 @@ func _lancer() -> void:
 	var niveaux := demandes.filter(func(d: String) -> bool: return d.is_valid_int()).map(func(d: String) -> int: return int(d))
 	for nom: String in PROFILS if noms.is_empty() else noms:
 		for niveau: int in POINTS if niveaux.is_empty() else niveaux:
-			if minutes:
+			if not _grille.is_empty():
+				await _balayer(nom, niveau)
+			elif minutes:
 				await _deux_minutes(nom, niveau)
 			else:
 				await _mesurer(nom, niveau)
@@ -320,3 +328,59 @@ func _force_entiere(id: String) -> int:
 	if c.has("facteur_degats"):  # le Géant renforce tout le reste : d'abord lui
 		return 1000000
 	return int(c["degats"]) * int(c.get("par_ennemi", c.get("nombre", 1)))
+
+
+## Le talent de force que quatre points d'Économe remplacent.
+const FORCE_CONTRE_ECONOME := {"arc": "pointes_affutees", "epee": "lame_lourde", "baton": "feu_ardent"}
+
+
+func _balayer(nom: String, niveau: int) -> void:
+	var arme: String = PROFILS[nom]["arme"]
+	var mana: Dictionary = load("res://scripts/mana_des_sorts.gd").reglages()
+	var ou: String = load("res://scripts/force_des_sorts.gd").colonne_de(arme)
+	var talents: RefCounted = _banc.donnees.talents
+	for econome: bool in [false, true]:
+		await _equiper(PROFILS[nom], niveau)
+		talents._rangs.erase("econome")
+		if econome:
+			talents._rangs.erase(FORCE_CONTRE_ECONOME[nom])
+			talents._rangs["econome"] = 4
+		talents._accorder()
+		await _banc.images(3)
+		var ids := _sorts(arme).filter(func(id: String) -> bool: return _banc.donnees.personnage.sorts.connait(id))
+		ids.sort_custom(func(a: String, b: String) -> bool: return _force_entiere(a) > _force_entiere(b))
+		for essai: String in _grille:
+			var n := essai.split(":")
+			mana["par_arme"][ou] = {"prix": float(n[0]), "retour": float(n[1])}
+			mana["rendue"]["esquive_parfaite"] = float(n[2])
+			var dit := []
+			for gestes: bool in [false, true]:
+				var b := await _combat_de_deux_minutes(arme, ids, gestes)
+				dit.append("%d par s, vide %s" % [b["force"], "jamais" if b["vide"] < 0.0 else "%.0f s" % b["vide"]])
+			print("GRILLE %s %d %s prix %s retour %s esquive %s | sans faute : %s | joue bien : %s" % [
+				nom, niveau, "AVEC econome" if econome else "sans econome", n[0], n[1], n[2], dit[0], dit[1]])
+
+
+func _combat_de_deux_minutes(arme: String, ids: Array, gestes: bool) -> Dictionary:
+	await _poser(arme, _cibles)
+	var p: Personnage = _banc.donnees.personnage
+	p.restaurer_tout()
+	_total = 0
+	_banc.auto._attente = 0.0
+	var debut := _banc.temps
+	var vide := -1.0
+	var faits := 0
+	while _banc.temps - debut < 120.0:
+		var t := _banc.temps - debut
+		_banc.auto.engagee = true
+		if vide < 0.0 and p.obtenir_mana() < 0.05 * p.obtenir_mana_max():
+			vide = t
+		if gestes and t >= 10.0 * (faits + 1):
+			faits += 1
+			_banc.combat.get_node("ManaDesSorts").rendre("esquive_parfaite")
+		for id: String in ids:
+			if _banc.combat.lancer(id):
+				break
+		await physics_frame
+		_remettre()
+	return {"force": _total / 120.0, "vide": vide}

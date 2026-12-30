@@ -6,6 +6,12 @@
 		"boule_de_feu": 10.0, "foudre": 16.0,
 		"charge_chevalier": 3.0, "coup_brutal_chevalier": 14.0, "tourbillon_lames": 10.0
 	},
+	"_par_arme": "Ce qui change selon l'arme en main, comme dans force_des_sorts.json. « prix » : multiplie toutes les parts du dessus. « retour » : multiplie la mana qui remonte pendant un combat. Chaque arme n'a ni les mêmes sorts ni le même rythme.",
+	"par_arme": {
+		"contact": {"prix": 1.0, "retour": 1.0},
+		"distance": {"prix": 1.0, "retour": 1.0},
+		"baton": {"prix": 1.0, "retour": 1.0}
+	},
 	"_prix_fixe": "Les effets qui gardent leur petit « cout_mana » à tout niveau : se sauver ne coûte presque rien.",
 	"prix_fixe": ["dash", "blocage", "bulle", "volte"],
 	"_reserve": "Points de mana que les autres sorts ne prennent jamais : de quoi dasher (15) et lever le bouclier (10), même barre vide.",

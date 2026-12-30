@@ -52,6 +52,7 @@ signal coup_arrete
 const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const RIEN_A_RENDRE := Vector2i(-1, -1)
@@ -561,7 +562,7 @@ func hate() -> float:
 ## et délai avant l'effet. Elle-même pour une esquive ou le bouclier.
 ## Son coût suit le niveau (mana_des_sorts.gd).
 func presser(capacite: Dictionary) -> Dictionary:
-	capacite = ManaDesSorts.au_prix(capacite, mana_max_sans_equipement())
+	capacite = ManaDesSorts.au_prix(capacite, mana_max_sans_equipement(), ForceDesSorts.colonne_de(arme_de_combat()))
 	var allure := 1.0 + hate()
 	if allure == 1.0 or capacite.is_empty() or capacite.get("effet", "") in Caracteristiques.reglage("sans_hate"):
 		return capacite
