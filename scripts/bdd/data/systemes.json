@@ -104,6 +104,7 @@
 	"gestes_boss": false,
 	"construction": false,
 	"esquive_parfaite": false,
+	"soldat_du_futur": false,
 	"mise_a_mort": false,
 	"heros_rodeur": false,
 	"heros_realiste": false,
@@ -138,6 +139,5 @@
 	"touche_5_etourdi": false,
 	"planeur": false,
 	"chute_au_sol": false,
-	"signes_realistes": false,
-	"soldat_du_futur": false
+	"signes_realistes": false
 }

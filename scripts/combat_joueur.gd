@@ -1099,12 +1099,12 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 		return
 	if montant > 0:
 		derniere_attaque = attaque
+		montant = ceili(montant * float(_demander(&"part_recue", [], 1.0)))
 		var joueur := get_node("/root/Joueur")
 		var passe: float = (1.0 - reduction_armure()) * (1.0 - protection) \
 			* joueur.personnage.effets.facteur("degats_recus")
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()
-		passe *= float(_demander(&"part_recue", [], 1.0))
 		montant = maxi(roundi(joueur.talents.valeur("degats_recus", montant * passe)), 1)
 	stats.blesser(montant)
 
@@ -1116,10 +1116,10 @@ func recevoir_part_de_vie(part: float, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(roundi(vie * part))
 	if _en_mort() or bloque_le_coup():
 		return
+	part *= float(_demander(&"part_recue", [], 1.0))
 	derniere_attaque = attaque
 	if pouvoirs != null:
 		part *= pouvoirs.part_du_moment()
-	part *= float(_demander(&"part_recue", [], 1.0))
 	stats.blesser(roundi(vie * part))
 
 
