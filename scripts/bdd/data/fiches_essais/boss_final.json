@@ -78,6 +78,16 @@
 			"cle": "assaut.duree_s"
 		},
 		{
+			"nom": "Ton ombre : combien à la fois",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "ombre.ton_ombre.au_plus"
+		},
+		{
+			"nom": "Ton ombre : secondes de coups pour la tuer, joueur moyen",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "ombre.ton_ombre.tue_en_s"
+		},
+		{
 			"nom": "Grosse erreur (part de la vie)",
 			"fichier": "scripts/bdd/data/boss_final/commun.json",
 			"cle": "punitions.majeure.part_vie"

@@ -912,27 +912,43 @@ func _tester_l_ombre_a_la_bascule() -> void:
 func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 	print("\n-- La bascule : rien ne touche celui qu'elle porte --")
 	var la := Vector3(0.0, 0.0, 14.0)
-	# L'ombre arrive sur lui 0,2 s après le début du demi-tour.
+	# Elle se bat tout près de lui pendant que la bascule approche : rien ne le touche pendant.
 	await _dresser(1)
 	_poser(la + Vector3(3.0, 0.0, 0.0))
 	_sorcier.magies["ombre"].lancer_le_grand()
 	var vu: Dictionary = await _une_bascule(5.0, {2.3: _poser.bind(la)})
-	_verifier(vu["pres"] <= 0.9 and vu["pendant"].is_empty() and vu["vie"] == 0, "ton ombre le rejoint (à %.1f m) : rien %s" % [vu["pres"], vu["pendant"]])
-	_verifier(vu["retenus"] == ["feu/ombre"], "le coup retenu s'écrit au journal %s" % [vu["retenus"]])
-	# Restée la tête en bas, en plein saut, elle le frôle à l'instant où il est lâché.
+	_verifier(vu["fois"] == 1 and vu["pendant"].is_empty() and vu["vie"] == 0, "ton ombre se bat près de lui (à %.1f m) : rien %s" % [vu["pres"], vu["pendant"]])
+	# Rien d'elle ne part qui finirait pendant le demi-tour, vol d'un tir compris.
 	await _dresser(1)
 	_poser(la)
 	_sorcier.magies["ombre"].lancer_le_grand()
-	vu = await _une_bascule(5.0, {1.52: _sauter})
-	_verifier(vu["pres_apres"] <= 0.9 and vu["apres"].is_empty(), "elle le frôle quand il est lâché (à %.1f m) : rien %s" % [vu["pres_apres"], vu["apres"]])
-	# Ses coups rejoués : l'épée de près, un sort de loin.
-	for cas: Array in [["coup_puissant", 1.8], ["boule_de_feu", 7.0]]:
-		await _dresser(1)
-		_poser(la)
-		_sorcier.magies["ombre"].lancer_le_grand()
-		var frapper := func() -> void: _sorcier.magies["ombre"].ton_ombre._retenir_le_coup(root.get_node("Joueur").capacite(cas[0]))
-		vu = await _une_bascule(5.0, {2.35: frapper, 2.3: _poser.bind(la - Vector3(0.0, 0.0, cas[1]))})
-		_verifier(vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"] == ["feu/ombre"], "elle rejoue « %s » vers lui : rien %s, retenu %s" % [cas[0], vu["pendant"], vu["retenus"]])
+	var ombre: CharacterBody3D = _sorcier.magies["ombre"].ombres[0]
+	var marge: float = float(_sorcier.reglages["ombre"]["ton_ombre"]["avant_bascule_s"])
+	var coup := {"genre": "coup_annonce", "annonce_s": 0.95}
+	var tir := {"genre": "tir", "annonce_s": 0.8, "vitesse_projectile": 20.0}
+	_sorcier._avant_bascule = 0.95 + marge + 0.05
+	_verifier(ombre.finit_avant_la_bascule(coup, 2.0) and not ombre.finit_avant_la_bascule(tir, 10.0),
+		"à %.2f s du demi-tour : son coup part, pas son tir de 10 m" % _sorcier._avant_bascule)
+	_sorcier._avant_bascule = 0.9
+	_verifier(not ombre.finit_avant_la_bascule(coup, 2.0), "à 0,9 s : son coup attend")
+	# Lancés quand même pendant le demi-tour : perdus, le doré retenu au journal.
+	_sorcier._avant_bascule = 3.0
+	var vie := 0
+	for i in 8 * 60:
+		if _sorcier.terrain.en_retournement:
+			break
+		_punitions.tout_lever()
+		_personnage.restaurer_tout()
+		vie = _personnage.obtenir_pv()
+		await _images(1)
+	_verifier(_sorcier.terrain.en_retournement and is_instance_valid(ombre), "le demi-tour commence, elle est là")
+	if _sorcier.terrain.en_retournement and is_instance_valid(ombre):
+		ombre._joueur = _joueur
+		ombre._blesser(ombre.sorts[0].merged({"genre": "tir"}, true))
+		ombre._blesser({"id": "coup_puissant", "genre": "coup_annonce"})
+		var retenus: Dictionary = _punitions.get("_retenus")
+		_verifier(_personnage.obtenir_pv() == vie and retenus.get(_joueur, []) == ["feu/ombre"],
+			"ses coups pendant le demi-tour : %d de vie perdue, retenu %s" % [vie - _personnage.obtenir_pv(), retenus.get(_joueur, [])])
 	# Les vrais fantômes, demandés trop tard : leur coup tombe pendant le demi-tour.
 	for cas: Array in [["air", 2.35], ["eau", 2.35], ["feu", 2.35], ["terre", 3.4]]:
 		await _dresser(4)  # au dernier assaut, plus de bascule
@@ -1003,8 +1019,10 @@ func _une_bascule(avant_s := 0.0, gestes := {}) -> Dictionary:
 			if _joueur.global_position.y < HAUT.y - 3.0:  # une zone l'a fait tomber
 				_poser(terrain.place_sure(HAUT) - HAUT)
 		await _images(1)
-		var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
-		var loin: float = ombre._copie.global_position.distance_to(_joueur.global_position) if ombre != null and ombre.est_la() else INF
+		var ombres: Array = _sorcier.magies["ombre"].ombres
+		var loin: float = INF
+		for ombre: Node3D in ombres:
+			loin = minf(loin, ombre.global_position.distance_to(_joueur.global_position))
 		if terrain.en_retournement:
 			vu["pres"] = minf(vu["pres"], loin)
 			vu["vie"] = maxi(vu["vie"], vie - _personnage.obtenir_pv())

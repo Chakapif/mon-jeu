@@ -662,6 +662,7 @@ func _annoncer(attaque: String) -> void:
 
 
 # Au journal de partie : lancée, puis touchée ou évitée. Le même nom que la punition (punitions.gd).
+# Ton ombre, qui reste jusqu'à sa mort, y écrit elle-même chacun de ses coups dorés.
 func _suivre_au_journal(erreur: Array, dans_s: float) -> void:
 	var debug := get_node("/root/Debug")
 	if debug.has_method("noter_attaque"):  # sur main depuis #665
@@ -708,6 +709,15 @@ func pare_dans() -> float:
 
 func jaune_permise() -> bool:
 	return _jaune_permise()
+
+
+## Secondes avant le prochain demi-tour ; 0 pendant ; INF : aucun dans ce duel.
+func avant_la_bascule() -> float:
+	if bascule_s() <= 0.0:
+		return INF
+	if terrain.en_retournement:
+		return 0.0
+	return _avant_bascule + (maxf(_temps, 0.0) if moment == Moment.A_TERRE else 0.0)
 
 
 ## Un coup à parer tombera dans [param secondes] : ses propres jaunes l'attendent.
@@ -802,9 +812,6 @@ func _lancer_un_grand() -> bool:
 			noter("grand sort : %s" % nom)
 			if nom == "neant":
 				_suivre_au_journal(["air", "regard"], magies[nom].duree_du_grand() + LE_TEMPS_DE_TOMBER_S)
-			elif nom == "ombre":
-				var copie: Dictionary = reglages["ombre"]["ton_ombre"]
-				_suivre_au_journal(copie["erreur"], float(copie["retard_s"]) + float(copie["duree_s"]))
 			return true
 	return false
 

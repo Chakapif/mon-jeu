@@ -291,7 +291,18 @@ func _decider(delta: float, vers: Vector3, distance: float) -> void:
 # --- Attaquer -----------------------------------------------------------------
 
 func _peut_partir(sort: Dictionary, distance: float) -> bool:
-	return not _trop_pres_d_une_jaune(sort) and super(sort, distance)
+	return not _trop_pres_d_une_jaune(sort) and finit_avant_la_bascule(sort, distance) and super(sort, distance)
+
+
+## Pendant le demi-tour, le joueur ne peut rien esquiver : comme les fantômes, elle ne lance
+## rien qui finirait après son début, vol d'un tir compris.
+func finit_avant_la_bascule(sort: Dictionary, distance: float) -> bool:
+	var avant: float = _magie.sorcier.avant_la_bascule()
+	if avant == INF:
+		return true
+	var vitesse := float(sort.get("vitesse_projectile", 0.0))
+	var vol := distance / vitesse if vitesse > 0.0 else 0.0
+	return avant >= float(sort["annonce_s"]) + vol + float(_regles["avant_bascule_s"])
 
 
 # Le bouclier du joueur met des secondes à revenir : son coup doré garde la même distance
@@ -317,12 +328,18 @@ func _commencer(sort: Dictionary, vers: Vector3) -> void:
 	var sol: Array = EffetZone.cone(global_position, _sens, float(sort["angle_degres"]), float(sort["rayon_m"]))
 	_annonce.annoncer(Transform3D.IDENTITY, sol[0], sol[1], global_position)
 	_magie.sorcier.retenir_les_jaunes(float(sort["annonce_s"]))
+	# Au journal de partie, comme les attaques du Sorcier : lancé, puis touché ou évité.
+	var debug := get_node("/root/Debug")
+	if debug.has_method("noter_attaque"):
+		debug.noter_attaque(self, Punitions.nom_de(_regles["erreur"][0], _regles["erreur"][1]), float(sort["annonce_s"]))
 
 
-# Le coup doré coûte ce que coûte une erreur ; les autres, leur part de vie.
+# Le coup doré coûte ce que coûte une erreur ; les autres, leur part de vie. Porté par la
+# bascule, le joueur ne peut rien esquiver : le coup est perdu (le doré, punitions.gd le retient).
 func _blesser(sort: Dictionary) -> void:
 	if sort["genre"] != "coup_annonce":
-		super(sort)
+		if not _terrain().transporte(_joueur):
+			super(sort)
 	elif not _magie.pare(_joueur):
 		_magie.punir(_joueur, _regles["erreur"])
 
@@ -361,7 +378,7 @@ func _foudroyer(sort: Dictionary) -> void:
 	if loin == INF:
 		super(sort)
 		return
-	Effets.eclair(_monde(), global_position + HAUTEUR_TIR, _bout(loin), str(sort.get("effet_visuel", "")))
+	Effets.eclair(_monde(), global_position + HAUTEUR_TIR, _bout(loin), str(sort.get("effet_visuel", "")), _magie.sorcier, "ennemi")
 	_toucher_le_sorcier(sort)
 
 
