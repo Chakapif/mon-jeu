@@ -8,6 +8,7 @@
 	"coups_plafonnes": ["essai"],
 	"portails_de_pierre": ["essai"],
 	"chateau_nord": ["essai"],
+	"marche_vers_le_nord": ["essai"],
 	"equipement_de_reference": ["essai"],
 	"_fiches": "« pnjs.x » : ce que la carte citée change à la fiche x (essai/pnjs.json) reste chez elle. Une carte qui reprend ses réglages garde la fiche commune, et peut toujours la changer dans son propre dossier.",
 	"pnjs.infernal": ["essai"],
@@ -84,6 +85,5 @@
 	"touche_5_etourdi": ["jeanzantest"],
 	"coup_mortel_entier": ["essai"],
 	"planeur": ["essai"],
-	"chute_au_sol": ["essai"],
-	"marche_vers_le_nord": ["essai"]
+	"chute_au_sol": ["essai"]
 }

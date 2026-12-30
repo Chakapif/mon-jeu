@@ -3,6 +3,7 @@
 	"bois": false,
 	"pierre": false,
 	"outils_qualite": false,
+	"marche_vers_le_nord": false,
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
@@ -134,6 +135,5 @@
 	"touche_5_etourdi": false,
 	"planeur": false,
 	"chute_au_sol": false,
-	"signes_realistes": false,
-	"marche_vers_le_nord": false
+	"signes_realistes": false
 }
