@@ -1,0 +1,31 @@
+{
+	"_etat": "passage : les dix vagues sont à relier",
+	"titre": "Les dix vagues",
+	"acte": 2,
+	"lieu": "le château, puis la route des sept feux",
+	"niveau": 25,
+	"etapes": [
+		{
+			"id": "vagues",
+			"type": "tenir",
+			"trace": "\\[vagues\\] vague \\d+ (repoussée|finie)",
+			"quantite": 10,
+			"journal": "L'armée marche. Tiens.",
+			"exemple": "[vagues] vague 3 repoussée en 40 s, château 100 %, sans perte, niveau 3"
+		},
+		{
+			"id": "repli",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : repli",
+			"journal": "Le château tombe. Replie-toi dans la gorge.",
+			"memoire": {
+				"fait:chateau_tombe": true
+			},
+			"exemple": "[histoire] passage : repli"
+		}
+	],
+	"memoire": {},
+	"donne": {},
+	"passe": "Dix vagues. Le château est tombé. Le mur des noms est resté derrière.",
+	"a_tester": {}
+}

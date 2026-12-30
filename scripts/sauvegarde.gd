@@ -53,6 +53,7 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const FormesGardees := preload("res://scripts/formes_gardees.gd")
+const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -305,6 +306,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	var voyage := _voyage()
 	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu if voyage == null else voyage.place_de_depart(),
 		"" if voyage == null else voyage.nom)  # s'écrit avec la partie neuve
+	HistoireDuCompte.retenir(compte, get_node("/root/Joueur"), manche())  # le mur des noms
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
@@ -363,6 +365,7 @@ func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	garder_une_copie("mort")
 	get_node("/root/Debug").noter("carte", "combat quitté en route : c'est une mort")
 	Fantomes.retenir(compte, joueur, lieu)
+	HistoireDuCompte.retenir(compte, joueur, manche())  # le mur des noms
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
 	_vider_la_carte()

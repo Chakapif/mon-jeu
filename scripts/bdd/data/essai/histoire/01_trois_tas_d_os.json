@@ -1,0 +1,46 @@
+{
+	"_etat": "branché : la quête de Maëlle (quete_squelettes)",
+	"titre": "Trois tas d'os",
+	"acte": 1,
+	"lieu": "la route",
+	"niveau": 1,
+	"etapes": [
+		{
+			"id": "reveil",
+			"type": "parler",
+			"qui": "maelle",
+			"journal": "Une femme attend au bord du chemin.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Lève-toi. {precedent} est resté couché.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "os",
+			"type": "quete",
+			"quete": "quete_squelettes",
+			"journal": "Couche les trois tas d'os, à l'ouest."
+		}
+	],
+	"phrases_fin": [
+		{
+			"qui": "maelle",
+			"texte": "Va à la forteresse. Ils viendront cette nuit.",
+			"voix": ""
+		}
+	],
+	"memoire": {
+		"fait:reveil": true
+	},
+	"donne": {
+		"emplacement": "torse",
+		"rarete": "commun"
+	},
+	"passe": "Tu t'es relevé sous la pluie. Les os sont restés à terre.",
+	"a_tester": {
+		"commande": "/lieu maelle"
+	}
+}

@@ -149,6 +149,7 @@ func _ready() -> void:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
 		add_child(BeauxSorts.new())
+	load("res://scripts/histoire/histoire.gd").demarrer(self)  # s'en va seul là où elle est éteinte
 	if Catalogue.systeme_actif("signes_realistes"):
 		add_child(load("res://scripts/signes/premier_dessin.gd").new())
 	var butin := ButinJoueur.new()

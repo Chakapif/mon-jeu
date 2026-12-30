@@ -92,6 +92,7 @@
 	"limite_rattrapage": true,
 	"lecture_d_avance": true,
 	"orage_electrique": true,
+	"histoire": true,
 	"ombres_au_loin": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,

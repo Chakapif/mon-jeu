@@ -1,0 +1,56 @@
+{
+	"_etat": "branché : la nuit du grand siège",
+	"titre": "La nuit du grand siège",
+	"acte": 2,
+	"lieu": "la gorge",
+	"niveau": 30,
+	"etapes": [
+		{
+			"id": "gorge",
+			"type": "aller",
+			"carte": "grand_siege",
+			"journal": "Ceux qui restent t'attendent dans la gorge."
+		},
+		{
+			"id": "nuit",
+			"type": "tenir",
+			"trace": "\\[siege\\] .*la nuit est tenue",
+			"journal": "Tiens jusqu'à l'aube.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Gaspard a ouvert la porte de l'intérieur. Son fils était devant l'armée.",
+					"voix": ""
+				},
+				{
+					"qui": "draugr",
+					"texte": "Ce n'est pas vous qu'il veut. Demande à celle qui ne vieillit pas.",
+					"voix": ""
+				}
+			],
+			"exemple": "[siege] 06:00 la nuit est tenue"
+		},
+		{
+			"id": "roland",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : nom de Roland",
+			"journal": "Grave le nom de Roland.",
+			"memoire": {
+				"fait:nom_roland": true
+			},
+			"exemple": "[histoire] passage : nom de Roland"
+		}
+	],
+	"memoire": {
+		"mort:gaspard": true,
+		"mort:roland": true
+	},
+	"donne": {
+		"emplacement": "jambes",
+		"rarete": "rare"
+	},
+	"passe": "Gaspard a ouvert la porte et n'est pas revenu. Roland a pris le coup qui était pour toi. Tu as gravé son nom.",
+	"a_tester": {
+		"commande": "/lieu chateau"
+	}
+}

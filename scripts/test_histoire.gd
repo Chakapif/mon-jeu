@@ -1,0 +1,276 @@
+extends SceneTree
+## =============================================================================
+## test_histoire.gd — L'histoire : les dix-huit quêtes, la mémoire, la sauvegarde, la mort
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_histoire.gd
+## Sans scène : deroulement.gd reçoit les évènements à la main.
+
+const Joueur := preload("res://scripts/joueur.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const Deroulement := preload("res://scripts/histoire/deroulement.gd")
+const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
+const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
+
+const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!"]
+
+var _nb_tests := 0
+var _nb_echecs := 0
+var _compte := {}
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Tests de l'histoire ===")
+	Catalogue.choisir_reglages("essai")
+	_tester_les_fiches()
+	_tester_la_memoire()
+	_tester_le_parcours()
+	_tester_la_mort()
+	_tester_une_ancienne_partie()
+	_tester_a_tester()
+	_tester_les_cartes()
+	Catalogue.choisir_reglages("")
+	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
+	quit(1 if _nb_echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb_tests += 1
+	if not condition:
+		_nb_echecs += 1
+	print("[OK]    " if condition else "[ECHEC] ", intitule)
+
+
+func _nouveau(joueur) -> Deroulement:
+	var d := Deroulement.new(joueur)
+	d.lire_compte = func() -> Dictionary: return _compte
+	return d
+
+
+func _tester_les_fiches() -> void:
+	print("\n-- Les fiches --")
+	Recit.oublier()
+	var fiches := Recit.quetes()
+	_verifier(fiches.size() == 18, "dix-huit quêtes (%d)" % fiches.size())
+	_verifier(range(1, 19).all(func(n: int) -> bool: return not Recit.par_numero(n).is_empty()), "numérotées de 1 à 18")
+	var fautes := Recit.fautes()
+	_verifier(fautes.is_empty(), "aucune faute dans les fiches %s" % [fautes])
+	var textes: Array[String] = []
+	for fiche: Dictionary in fiches:
+		textes.append(str(fiche["passe"]))
+		for etape: Dictionary in fiche["etapes"]:
+			textes.append(str(etape["journal"]))
+	var bavards := textes.filter(func(t: String) -> bool:
+		return MOTS_INTERDITS.any(func(m: String) -> bool: return m in t.to_lower()))
+	_verifier(bavards.is_empty(), "le journal n'annonce rien, ne met pas en garde %s" % [bavards])
+	var soldat := false
+	for fichier in DirAccess.get_files_at(Recit.DOSSIER):
+		soldat = soldat or "soldat du futur" in FileAccess.get_file_as_string(Recit.DOSSIER.path_join(fichier)).to_lower()
+	_verifier(not soldat, "le Soldat du futur n'apparaît nulle part")
+	for n in [1, 2, 7, 11, 13, 14, 16, 17]:
+		var fiche := Recit.par_numero(n)
+		var branchee := false
+		for e: Dictionary in fiche["etapes"]:
+			var par_trace: bool = e.has("trace") and not str(e["trace"]).begins_with("\\[histoire\\]")
+			branchee = branchee or e["type"] == "quete" or e.has("cible") or e.has("carte") or par_trace
+		_verifier(branchee, "quête %d : branchée sur son combat" % n)
+
+
+func _tester_la_memoire() -> void:
+	print("\n-- La mémoire du monde --")
+	var m := Memoire.new()
+	m.noter("mort:roland")
+	_verifier(not m.noter("mort:roland", false) and m.est_mort("roland"), "un mort ne revient pas")
+	m.ressusciter("roland")
+	_verifier(not m.est_mort("roland"), "sauf si l'histoire le dit")
+	m.noter("choix:enfant", "emmene")
+	_verifier(m.verifie({"choix:enfant": "emmene", "non:mort:roland": true, "sauve:enfant": false}), "conditions : égal, contraire, pas su")
+	_verifier(not m.verifie({"choix:enfant": "laisse"}), "une autre valeur ne convient pas")
+	var relue := Memoire.new()
+	relue.charger_dictionnaire(JSON.parse_string(JSON.stringify(m.vers_dictionnaire())))
+	_verifier(relue.faits == m.faits, "relue telle quelle")
+	relue.charger_dictionnaire({"faits": "abîmé", "compteurs": {"x": "y"}})
+	_verifier(relue.faits.is_empty() and relue.compteurs.is_empty(), "abîmée : oubliée, sans planter")
+
+
+# Fait l'étape en cours comme le ferait le joueur.
+func _faire(d: Deroulement, etape: Dictionary) -> String:
+	var joueur = d.joueur
+	match etape["type"]:
+		"aller":
+			if etape.has("carte"):
+				d.sur_position(Vector3.ZERO, str(etape["carte"]))
+			elif etape.get("lieu") is Array:
+				var l: Array = etape["lieu"]
+				d.sur_position(Vector3(l[0], l[1], l[2]), "essai")
+			else:
+				d.sur_trace(str(etape["exemple"]))
+		"parler", "porter":
+			if etape["type"] == "porter":
+				joueur.inventaire.ramasser(str(etape["objet"]))
+			return d.replique(Recit.pnj_de(str(etape["qui"])))
+		"battre", "tenir", "attendre":
+			for i in int(etape.get("quantite", 1)):
+				if etape.has("cible"):
+					var cible: Variant = etape["cible"]
+					d.sur_trace("[ennemi] mort : %s#%d (0, 0, 0), par dague" % [cible[0] if cible is Array else cible, 10 + i])
+				else:
+					d.sur_trace(str(etape["exemple"]))
+		"quete":
+			joueur.quetes.passer(str(etape["quete"]))
+			d.sur_quete_rendue(str(etape["quete"]))
+		"choisir":
+			var option: Dictionary = etape["options"][0]
+			if option.has("exemple"):
+				d.sur_trace(str(option["exemple"]))
+			else:
+				d.choisir(str(option["id"]))
+		"script":
+			d.finir_etape(str(etape["id"]))
+	return ""
+
+
+# Sauvé puis relu, comme le fait sauvegarde.gd (JSON, nombres en flottants).
+func _recharger(joueur):
+	var relu := Joueur.new()
+	relu.charger_dictionnaire(JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire())))
+	joueur.free()
+	return relu
+
+
+func _tester_le_parcours() -> void:
+	print("\n-- Les dix-huit, d'un bout à l'autre --")
+	_compte = {}
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	var notes: Array[String] = []
+	d.note.connect(notes.append)
+	d.avancer()
+	_verifier(d.quete_en_cours().get("numero", 0) == 1, "la première quête commence seule")
+	var pas_bloque := true
+	for numero in range(1, 19):
+		var fiche := d.quete_en_cours()
+		if fiche.get("numero", 0) != numero:
+			_verifier(false, "quête %d en cours (%s)" % [numero, fiche.get("numero", "aucune")])
+			pas_bloque = false
+			break
+		var milieu := int(fiche["etapes"].size() / 2.0)
+		for n in fiche["etapes"].size():
+			if n == milieu:  # au milieu : sauver, recharger
+				var avant := [d.numero_etape(), d.lignes_du_journal()]
+				joueur = _recharger(joueur)
+				d = _nouveau(joueur)
+				d.note.connect(notes.append)
+				d.avancer()
+				var apres := [d.numero_etape(), d.lignes_du_journal()]
+				if avant != apres:
+					_verifier(false, "quête %d : rechargée au milieu, la même étape %s / %s" % [numero, avant, apres])
+					pas_bloque = false
+			var etape := d.etape_en_cours()
+			var dite := _faire(d, etape)
+			if numero == 1 and n == 0:
+				_verifier("Lève-toi. Celui d'avant est resté couché." in dite, "Maëlle : « %s »" % dite)
+			if d.quete_en_cours().get("numero", 0) == numero and d.etape_en_cours() == etape:
+				_verifier(false, "quête %d : l'étape « %s » ne finit pas" % [numero, etape["id"]])
+				pas_bloque = false
+				break
+		if not pas_bloque:
+			break
+		_verifier(d.situation(fiche) == "finie" and joueur.histoire.sait("fait:" + fiche["id"]),
+			"quête %d finie : %s" % [numero, fiche["titre"]])
+	_verifier(pas_bloque and d.quete_en_cours().is_empty(), "l'histoire va jusqu'au bout")
+	var commencees := notes.filter(func(n: String) -> bool: return " commencée : " in n).size()
+	var finies := notes.filter(func(n: String) -> bool: return " finie : " in n).size()
+	var etapes := notes.filter(func(n: String) -> bool: return n.begins_with("étape ")).size()
+	var dites := notes.filter(func(n: String) -> bool: return n.begins_with("dit : ")).size()
+	var choix := notes.filter(func(n: String) -> bool: return n.begins_with("choix ")).size()
+	var pieces := notes.filter(func(n: String) -> bool: return n.begins_with("pièce ")).size()
+	_verifier(commencees == 18 and finies == 18 and etapes == 38 and dites > 10 and choix == 2 and pieces >= 5,
+		"tout est au journal : %d commencées, %d finies, %d étapes, %d phrases, %d choix, %d pièces" % [commencees, finies, etapes, dites, choix, pieces])
+	var memoire = joueur.histoire
+	_verifier(memoire.est_mort("roland") and memoire.est_mort("gaspard") and memoire.est_mort("maelle"),
+		"Roland, Gaspard et Maëlle sont morts")
+	_verifier(d.replique("pnj_maitre_d_armes") == "" and not d.attend("pnj_maitre_d_armes"), "un mort ne parle plus")
+	_verifier(memoire.sait("choix:enfant") and memoire.sait("choix:dernier_nom"), "les choix sont retenus")
+	var journal := d.lignes_du_journal()
+	_verifier(journal.size() == 18 and journal.all(func(l: Dictionary) -> bool: return l["etat"] == "terminée"),
+		"le journal garde le passé des dix-huit")
+	joueur.free()
+
+
+func _tester_la_mort() -> void:
+	print("\n-- Mourir au milieu --")
+	_compte = {}
+	var joueur = Joueur.new()
+	joueur.personnage.definir_nom("Le Veilleur")
+	var d := _nouveau(joueur)
+	d.preparer(5)
+	d.finir_etape(str(d.etape_en_cours()["id"]))
+	_verifier(d.quete_en_cours()["numero"] == 5 and d.numero_etape() == 1, "au milieu de la quête 5")
+	Compte.retenir(_compte, joueur, 1)
+	joueur.free()
+	_verifier(Compte.mur(_compte).size() == 1 and Compte.mur(_compte)[0]["quete"] == 5, "son nom est gravé sur le mur, dans le compte")
+	var neuf = Joueur.new()  # la partie neuve de sauvegarde.gd
+	neuf = _recharger(neuf)
+	var e := _nouveau(neuf)
+	e.avancer()
+	_verifier(neuf.histoire.faits.get("fait:01_trois_tas_d_os") == null and e.quete_en_cours()["numero"] == 1,
+		"le héros suivant repart de la première quête, sans la mémoire de l'autre")
+	var dite := e.replique("pnj_villageoise")
+	_verifier("Le Veilleur est resté couché" in dite, "Maëlle dit le nom du précédent : « %s »" % dite)
+	var compte_relu: Dictionary = JSON.parse_string(JSON.stringify(_compte))
+	_verifier(Compte.precedent(compte_relu) == "Le Veilleur", "le mur se relit")
+	neuf.free()
+
+
+func _tester_une_ancienne_partie() -> void:
+	print("\n-- Une partie d'aujourd'hui --")
+	_compte = {}
+	var ancien := Joueur.new()
+	ancien.quetes.passer("quete_squelettes")
+	ancien.personnage.gagner_niveaux(4)
+	var donnees: Dictionary = JSON.parse_string(JSON.stringify(ancien.vers_dictionnaire()))
+	_verifier(not donnees.has("histoire"), "sans histoire, rien n'est écrit en plus")
+	var avant := JSON.stringify(donnees, "", true)
+	ancien.free()
+	var joueur = Joueur.new()
+	joueur.charger_dictionnaire(donnees.duplicate(true))
+	_verifier(JSON.stringify(JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire())), "", true) == avant,
+		"elle s'ouvre et se réécrit sans rien perdre")
+	var d := _nouveau(joueur)
+	d.avancer()
+	d.replique("pnj_villageoise")
+	_verifier(d.quete_en_cours()["numero"] == 2, "la quête de Maëlle déjà rendue compte : on est à la deuxième")
+	_verifier(joueur.quetes.situation("quete_squelettes") == "terminee" and joueur.personnage.obtenir_niveau() == 5,
+		"ses quêtes et son niveau sont intacts")
+	joueur.free()
+
+
+func _tester_a_tester() -> void:
+	print("\n-- À tester --")
+	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["essai"]["lignes"]
+	for numero in range(1, 19):
+		var joueur = Joueur.new()
+		var d := _nouveau(joueur)
+		var fiche := d.preparer(numero)
+		var ok: bool = d.quete_en_cours().get("numero", 0) == numero and d.numero_etape() == 0 \
+			and joueur.personnage.obtenir_niveau() == int(fiche.get("niveau", 1))
+		for avant in range(1, numero):
+			ok = ok and joueur.histoire.sait("fait:" + Recit.par_numero(avant)["id"])
+		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %d" % numero)
+		_verifier(ok and ligne.size() == 1, "quête %d : son bouton mène à son début, niveau %d, mémoire d'avant" % [numero, fiche.get("niveau", 1)])
+		joueur.free()
+
+
+func _tester_les_cartes() -> void:
+	print("\n-- Où elle vit --")
+	for reglages: String in ["essai", "essai+mondes/grand_siege"]:
+		Catalogue.choisir_reglages(reglages)
+		_verifier(Catalogue.systeme_actif("histoire"), "allumée : %s" % reglages)
+	for reglages: String in ["", "essai+jeanzantest"]:
+		Catalogue.choisir_reglages(reglages)
+		_verifier(not Catalogue.systeme_actif("histoire"), "éteinte : %s" % (reglages if reglages != "" else "carte de jeu"))
+	Catalogue.choisir_reglages("essai")

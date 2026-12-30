@@ -1,0 +1,35 @@
+{
+	"_etat": "passage : à faire",
+	"titre": "Celle qui attendait",
+	"acte": 3,
+	"lieu": "le bord de la route",
+	"niveau": 55,
+	"etapes": [
+		{
+			"id": "route",
+			"type": "parler",
+			"qui": "maelle",
+			"journal": "Reviens au bord de la route.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "J'avais dix-neuf ans. J'ai entendu mon père pleurer. Puis j'ai entendu autre chose lui répondre.",
+					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"texte": "Je ne suis pas revenue seule.",
+					"voix": ""
+				}
+			]
+		}
+	],
+	"memoire": {
+		"vu:maelle_morte": true
+	},
+	"donne": {},
+	"passe": "Maëlle n'avait pas bougé. Elle n'est pas revenue seule.",
+	"a_tester": {
+		"commande": "/lieu maelle"
+	}
+}
