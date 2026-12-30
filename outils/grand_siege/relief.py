@@ -18,7 +18,7 @@ COTE, PAS = 320, 1.0
 N = int(COTE / PAS) + 1
 FALAISE = 44.0
 # La pente des cavaliers : elle descend de la crête, à l'est, dans la vallée, devant le premier mur, au
-# flanc de l'armée (D533 : elle finissait dans la cour basse, derrière lui). Les mêmes nombres
+# flanc de l'armée. Les mêmes nombres
 # que « charge.pente » dans nuit.json. Le dernier pas est un ressaut : on le saute à cheval, on ne le
 # remonte pas à pied.
 PIED, SENS = (46.5, -30.0), (0.900, -0.436)
