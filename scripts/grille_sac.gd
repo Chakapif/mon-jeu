@@ -82,6 +82,13 @@ static func colonnes_pour(cases: int) -> int:
 	return COLONNES_GRAND_SAC if cases > CASES_PETIT_SAC else COLONNES
 
 
+## « x3 » ; rien pour un seul exemplaire quand le sac est grand (carte d'essai) : l'icône suffit.
+## Avec un petit sac, « x1 » reste écrit, comme avant.
+static func nombre_a_dire(quantite: int) -> String:
+	var grand := int(Catalogue.reglages_butin().get("cases_sac", 0)) > CASES_PETIT_SAC
+	return "" if grand and quantite == 1 else "x%d" % quantite
+
+
 func _enlever(rang: int) -> void:
 	var case := get_child(rang)
 	remove_child(case)
@@ -202,10 +209,11 @@ func _case(objet: Dictionary) -> Control:
 	icone.cle = String(objet.get("cle", ""))
 	icone.utilise.connect(_sur_clic_droit.bind(icone))
 	icone.protection_demandee.connect(protection_demandee.emit)
-	icone.tooltip_text = infobulle("%s  x%d" % [nom, quantite], objet)
+	var nombre := nombre_a_dire(quantite)
+	icone.tooltip_text = infobulle(nom if nombre == "" else "%s  %s" % [nom, nombre], objet)
 
 	var etiquette := Label.new()
-	etiquette.text = "x%d" % quantite
+	etiquette.text = nombre
 	etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	etiquette.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	etiquette.add_theme_constant_override("outline_size", 4)
