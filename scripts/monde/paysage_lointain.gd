@@ -1,6 +1,6 @@
 extends Node3D
 ## =============================================================================
-## paysage_lointain.gd — Une montagne au-delà du terrain : le pic glacé, bientôt le volcan
+## paysage_lointain.gd — Une montagne au-delà du terrain : le pic glacé, le volcan
 ## =============================================================================
 ## Posée par lieux.json (« sol » : « air »), hors du terrain : ni ombre ni collision, et sa
 ## propre brume (assets/mondes_modeles/montagne_lointaine.gdshader), car celle de la carte

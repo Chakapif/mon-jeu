@@ -1,16 +1,19 @@
 extends SceneTree
 ## =============================================================================
-## test_pic_glace.gd — Le grand pic glacé ferme l'horizon au nord des terres du Nord
+## test_pic_glace.gd — Le grand pic glacé au nord des terres du Nord, le volcan au large à l'ouest
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_pic_glace.gd
-## Un décor lointain : posé hors du terrain, sans ombre ni collision, léger, et son sommet
-## se voit du départ et du gué, au-dessus des montagnes du nord.
+## Deux décors lointains : posés hors du terrain, sans ombre ni collision, légers, et leur
+## sommet se voit des points de vue choisis, au-dessus du relief.
 
 const Monde := preload("res://scripts/monde/monde.gd")
 const SCENE := "res://scenes/mondes/nord.tscn"
 const TRIANGLES_MAX := 3000
-## D'où on doit le voir : [x, z] au sol, l'œil à 1,7 m.
-const POINTS_DE_VUE := {"depart": [-170.0, 262.0], "gué": [-168.0, -62.0], "lac": [-158.0, 74.0]}
+## Chaque montagne, et d'où on doit la voir : [x, z] au sol, l'œil à 1,7 m.
+const MONTAGNES := {
+	"pic_glace": {"depart": [-170.0, 262.0], "gué": [-168.0, -62.0], "lac": [-158.0, 74.0]},
+	"volcan": {"depart": [-170.0, 262.0], "phare": [-572.0, 172.0]},
+}
 
 var _echecs := 0
 
@@ -34,10 +37,16 @@ func _lancer() -> void:
 			break
 	for i in 30:
 		await physics_frame
-	var pic := current_scene.get_node_or_null("Lieux/pic_glace") as Node3D
-	_verifier(pic != null, "le pic est posé")
+	for id: String in MONTAGNES:
+		_montagne(id, MONTAGNES[id])
+	_finir()
+
+
+func _montagne(id: String, points_de_vue: Dictionary) -> void:
+	print("— %s" % id)
+	var pic := current_scene.get_node_or_null("Lieux/" + id) as Node3D
+	_verifier(pic != null, "%s est posé" % id)
 	if pic == null:
-		_finir()
 		return
 	var dessins := pic.find_children("*", "MeshInstance3D", true, false)
 	_verifier(dessins.size() == 1, "un seul dessin (%d)" % dessins.size())
@@ -56,13 +65,12 @@ func _lancer() -> void:
 	var sommet := boite.get_center() + Vector3.UP * boite.size.y * 0.45
 	print("sommet vers %s, %.0f m de haut au-dessus de zéro" % [sommet.round(), boite.end.y])
 	var camera := root.get_camera_3d()
-	for nom: String in POINTS_DE_VUE:
-		var p: Array = POINTS_DE_VUE[nom]
+	for nom: String in points_de_vue:
+		var p: Array = points_de_vue[nom]
 		var oeil := Vector3(p[0], maxf(Monde.hauteur("nord", p[0], p[1]), -0.6) + 1.7, p[1])
 		_verifier(_visible(oeil, sommet), "du %s, on voit son sommet, à %.0f m" % [nom, oeil.distance_to(sommet)])
 		_verifier(camera.far > oeil.distance_to(boite.get_center()) + boite.size.length() * 0.5,
 			"la caméra va jusqu'à lui depuis le %s (%.0f m)" % [nom, camera.far])
-	_finir()
 
 
 func _distance_au_bord(bords: Rect2, p: Vector2) -> float:
