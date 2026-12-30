@@ -88,6 +88,8 @@ var souris_gardee := false
 ## Le clic gauche maintenu tourne aussi le héros. Demandé par longue_vue.gd en vol, où
 ## le clic droit maintenu sert à viser.
 var gauche_tourne_le_heros := false
+## A et D servent à autre chose : ils ne tournent rien. Demandé par soldat/avion.gd.
+var a_d_prises := false
 ## Vrai pendant la rotation à la souris.
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
@@ -237,7 +239,7 @@ func tourne_le_heros() -> bool:
 ## Vrai quand A et D tournent le héros ; faux, ce sont des pas de côté (player.gd). Avec le
 ## système « a_d_tournent » (carte d'essai), toujours vrai.
 func clavier_tourne() -> bool:
-	return not tourne_le_heros() or Catalogue.systeme_actif("a_d_tournent")
+	return not a_d_prises and (not tourne_le_heros() or Catalogue.systeme_actif("a_d_tournent"))
 
 # Seul ce qui dépasse le seuil tourne la vue : elle part de zéro, sans saut.
 func _suivre(mouvement: Vector2) -> void:

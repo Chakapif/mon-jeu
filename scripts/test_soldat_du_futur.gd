@@ -554,6 +554,16 @@ func _tester_l_avion() -> void:
 	_combat.recevoir_degats(500)
 	_verifier(_donnees.personnage.obtenir_pv() == pv, "aucun coup ne le touche")
 	_verifier(not _combat.lancer(_soldat.ROULADE), "ni roulade à bord")
+	_viser_de_l_avion(ennemi.global_position)
+	await _images()
+	var large: float = avion._pilote._rayon
+	Input.action_press("pivoter_droite")
+	await _physique(30)
+	Input.action_release("pivoter_droite")
+	await _images()
+	# L'angle, et non le point touché : un arbre peut passer entre les deux.
+	var ecart := rad_to_deg((-avion._regard().z).angle_to(ennemi.global_position - avion._pilote.place))
+	_verifier(absf(avion._pilote._rayon - large) > 0.5 and ecart < 1.0, "A et D changent le cercle sans bouger le viseur (%.2f°)" % ecart)
 	var vie: int = ennemi.personnage.obtenir_pv()
 	_viser_de_l_avion(ennemi.global_position + Vector3.UP * 0.5)
 	await _physique(25)
@@ -576,6 +586,7 @@ func _tester_l_avion() -> void:
 	await _physique(5)
 	_verifier(not avion.en_vol and _joueur.global_position.distance_to(place) < 1.0 and _joueur.knight.visible and not _combat.intouchable
 		and _joueur.is_physics_processing(), "/stop : au sol, à sa place, visible et vulnérable")
+	_verifier(not _soldat._rig.a_d_prises, "et A et D tournent de nouveau")
 	_verifier(_soldat.en_main and avion.attente > 60.0 and not avion.appeler(), "le fusil revient ; l'avion se fait attendre")
 	avion.attente = 0.0
 	avion.appeler()
