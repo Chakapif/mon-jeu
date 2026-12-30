@@ -1,10 +1,16 @@
 """outillage.py : ce qui se tient et ce qui se chausse : hache, pioche, flèche, gantelets, bottes, pierre (voir forge.py)."""
 import math
+import os
+import sys
 
 from mathutils import Matrix, Vector, noise
 
 from forge import Piece, tirer, unie
 from pieces import TAU, au_sol, boucle, cercle, dehors, finir, manchon
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from controle_signes import verifier  # noqa: E402
+from motifs_graves import ENTAILLES  # noqa: E402
 
 
 def doux(points, pas=4):
@@ -70,9 +76,10 @@ def hache_bucheron():
 	k = 22  # le talon, carré
 	bout = [Vector((.1005, h + .050 * math.copysign(abs(math.cos(a)) ** .55, math.cos(a)), .034 * math.copysign(abs(math.sin(a)) ** .75, math.sin(a)))) for a in (i * TAU / k for i in range(k))]
 	p.poser("fer", bout, [list(range(k))], [[(v.y * 3, v.z * 3) for v in bout]])
-	for z in (-1, 1):  # un signe frappé sur chaque joue
-		for a, b_ in (((-.045, .03), (-.045, -.035)), ((-.045, .03), (-.085, .005)), ((-.045, -.005), (-.085, -.03))):
-			o = [Vector((x, h + y, z * (.0275 if x > -.06 else .0215))) for x, y in (a, b_)]
+	verifier({"la marque de la hache": ENTAILLES})
+	for z in (-1, 1):  # trois entailles frappées sur chaque joue
+		for trait in ENTAILLES:
+			o = [Vector((-.065 + .02 * u, h - .002 + .032 * v, z * (.0245 + .003 * u))) for u, v in trait]
 			p.tube("fer_rouille", o, .0028, 4)
 	p.boite("bois_brut", (0, .967, 0), (.012, .012, .034), None, .002, .2)  # le coin
 	return finir(p)
