@@ -25,7 +25,8 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] Dedans, `test_premiere_amelioration`, `test_cartes_personnage` : une carte de plus dans le tirage.
 - [ ] Dedans, `test_couleur_des_armes`, `test_vagues_solides`, `test_elephant_de_vague`, `test_sortie_de_terre` : plus de limite de 65 % par coup.
 - [ ] `test_pouvoirs` : « les météores touchent le dragon à 12 m du sol » est rouge depuis que le dragon de l'île se pose, avant les quatre coups.
-- [ ] `test_six_sorts` : le coup ultime de l'arbalète blanche est rouge depuis l'équilibre de l'elfe (15 s pour 19 voulues).
+- [ ] `test_magicien` : le Baiser de dragon qui touche le dragon vert à 25 m en vol est rouge aussi avant les quatre coups.
+- [ ] `test_six_sorts` : deux rouges sur la jauge du coup ultime, à l'arme blanche. Les dégâts doublés la remplissent plus vite : contre Cethiel, 55 s pour l'elfe au lieu de 67 à l'arc et 63 à l'arbalète, contre un dragon 11 s à l'arc et 8,5 s à l'arbalète au lieu de 17 et 15. À régler avec la force, à l'étape 4, puis corriger la phrase sur la jauge dans `MON_JEU_CONTEXT.md`.
 - [ ] À la réunion avec la carte des mines : elle ne reçoit rien, `quatre_coups` y reste éteint. Vérifier que son Coup brutal se charge toujours en quatre coups et que sa limite par coup est toujours là (`os_ensorceles` dans `assauts_ennemis.json`).
 
 ## Réglages
