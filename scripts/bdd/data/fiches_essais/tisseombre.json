@@ -8,12 +8,12 @@
 	"comment": "Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.",
 	"trace": "\\[tisseombre\\] (forme du Vide : entrée|abandon : commencé)",
 	"reglages": [
-		{"nom": "Mana pour entrer dans la forme (part)", "fichier": "facons/tisseombre.json", "cle": "forme.mana_min"},
-		{"nom": "Ce que la barre perd par seconde (part)", "fichier": "facons/tisseombre.json", "cle": "forme.vide_par_s"},
-		{"nom": "Et de plus, pour chaque seconde passée dedans", "fichier": "facons/tisseombre.json", "cle": "forme.vide_de_plus"},
-		{"nom": "Ce que rend un trait qui touche (part)", "fichier": "facons/tisseombre.json", "cle": "rend.trait_du_vide"},
-		{"nom": "Vie perdue par Dernier mot si l'ennemi survit (part)", "fichier": "facons/tisseombre.json", "cle": "dernier_mot.part_de_vie"},
-		{"nom": "Vie gardée quand la cible marquée meurt (part)", "fichier": "facons/tisseombre.json", "cle": "abandon.gagner_vie"}
+		{"nom": "Mana pour entrer dans la forme (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "forme.mana_min"},
+		{"nom": "Ce que la barre perd par seconde (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "forme.vide_par_s"},
+		{"nom": "Et de plus, pour chaque seconde passée dedans", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "forme.vide_de_plus"},
+		{"nom": "Ce que rend un trait qui touche (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "rend.trait_du_vide"},
+		{"nom": "Vie perdue par Dernier mot si l'ennemi survit (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "dernier_mot.part_de_vie"},
+		{"nom": "Vie gardée quand la cible marquée meurt (part)", "fichier": "scripts/bdd/data/facons/tisseombre.json", "cle": "abandon.gagner_vie"}
 	],
 	"etat": "jouable",
 	"issue": 530,
