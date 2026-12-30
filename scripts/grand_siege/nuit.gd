@@ -95,6 +95,7 @@ var _voile: ColorRect
 var etat_porte: CanvasLayer
 var _pour_essayer := false    # partie d'un bouton d'essai : elle ne coûte rien
 var _doit_mourir := false      # la porte a cédé : la vraie mort attend son moment
+var feux_pour_essayer := {}   # avec « /nuit charge » : les feux qu'on suppose allumés, sinon ceux de la partie
 var _image_de_bruit: NoiseTexture2D
 
 
@@ -338,6 +339,7 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	if get_tree().get_first_node_in_group("retour_au_spawn").en_cours():
 		return "Attends d'être relevé"
 	var m: Dictionary = moments[nom]
+	feux_pour_essayer = {"feux": m["feux"], "duree_s": -1.0} if m.has("feux") else {}
 	recommencer()
 	_pour_essayer = true
 	heure = float(m["heure"])

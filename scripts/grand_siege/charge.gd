@@ -7,7 +7,8 @@ extends Node3D
 ## cour basse, que l'armée a envahie. La caméra reste au joueur.
 ##
 ## Combien ils sont, quand ils viennent et s'ils finissent la bataille : « charge » dans nuit.json,
-## selon les feux d'alarme. Aucun feu : personne ne vient, le soleil se lève sur une crête vide.
+## selon les feux d'alarme qui brûlaient sur la carte d'essai (lieux/feux/feux.gd) : sa partie est lue à
+## l'ouverture du siège, jamais écrite. Aucun feu : personne ne vient, le soleil se lève sur une crête vide.
 ##
 ## Ni squelette ni corps physique : les gestes sont dans une image (outils/grand_siege/cavalier.py),
 ## les chemins sont calculés une fois, et toute la troupe coûte deux dessins.
@@ -15,6 +16,8 @@ extends Node3D
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
+## Les feux d'alarme. Chargé à la demande : tant qu'ils ne sont pas dans le jeu, personne ne les allume.
+const FEUX := "res://scripts/lieux/feux/feux.gd"
 const PIECES := "res://assets/grand_siege/cavaliers/"
 const GESTES := "res://assets/mondes/grand_siege/cavaliers.json"
 const PAR_RANG := 17
@@ -73,18 +76,33 @@ var _deroute := 0.0
 func _ready() -> void:
 	name = "Charge"
 	_regles = nuit.reglages["charge"]
-	_venue = _regles.get(quelle_charge(int(_regles["feux"]), float(_regles["chaine_s"]), _regles), {})
+	var feux: Dictionary = nuit.feux_pour_essayer if not nuit.feux_pour_essayer.is_empty() else lire_les_feux(self)
+	var quelle := quelle_charge(int(feux["feux"]), _regles)
+	_venue = _regles.get(quelle, {}).duplicate()
 	_nombre = int(_venue.get("cavaliers", 0))
+	if quelle == "complete" and feux["duree_s"] >= 0.0 and feux["duree_s"] <= float(_regles["chaine_rapide_s"]):
+		_venue["avant_l_aube_s"] += float(_regles["avance_si_rapide_s"])
+	nuit.noter("%d feu(x) d'alarme brûlaient, chaîne en %.0f s : %d cavaliers viendront%s" % [feux["feux"], feux["duree_s"], _nombre, " (essai)" if not nuit.feux_pour_essayer.is_empty() else ""])
 	visible = false
 	if _nombre > 0:
 		_preparer()
 
 
-## Ce que valent les feux : [param feux] qui brûlaient au début de la nuit, chaîne faite en [param duree] secondes.
-static func quelle_charge(feux: int, duree: float, regles: Dictionary) -> String:
-	if feux >= int(regles["feux_en_tout"]) and duree <= float(regles["chaine_rapide_s"]):
+## Ce que valent [param feux] feux d'alarme allumés.
+static func quelle_charge(feux: int, regles: Dictionary) -> String:
+	if feux >= int(regles["feux_en_tout"]):
 		return "complete"
 	return "partielle" if feux >= int(regles["feux_au_moins"]) else "aucune"
+
+
+## Ce qui brûlait à la dernière sauvegarde de la carte d'essai : {"feux", "duree_s"}. Lecture seule.
+static func lire_les_feux(noeud: Node, chemin := "") -> Dictionary:
+	if not ResourceLoader.exists(FEUX):
+		return {"feux": 0, "duree_s": -1.0}
+	if chemin == "":
+		chemin = noeud.get_node("/root/Sauvegarde").chemin_de("essai")
+	var partie: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin)) if FileAccess.file_exists(chemin) else null
+	return load(FEUX).resultat_dans(partie if partie is Dictionary else {})
 
 
 ## Vrai si elle doit venir : l'aube attend alors le choc pour gagner la nuit.
@@ -244,7 +262,7 @@ func pas(delta: float) -> void:
 		return
 	var reste: float = nuit.suite.aube_s() - nuit.heure
 	var lui: CharacterBody3D = nuit.heros()
-	if not commencee and reste <= float(_regles["cour_envahie_s"]) and nuit.armee.front > 0.0 and nuit.suite.mur_tombe:
+	if not commencee and reste <= float(_venue["avant_l_aube_s"]) + float(_regles["cour_envahie_avant_s"]) and nuit.armee.front > 0.0 and nuit.suite.mur_tombe:
 		nuit.armee.avancer(-float(_regles["cour_envahie_m"]), float(_regles["envahir_en_s"]))
 		nuit.noter("l'armée entre dans la cour basse")
 	if lui != null and nuit.armee.front < 6.0:

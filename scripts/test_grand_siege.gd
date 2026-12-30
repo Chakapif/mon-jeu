@@ -79,7 +79,9 @@ func _ouvrir(graine: int) -> void:
 		await process_frame
 	_banc = Banc.new()
 	_banc.avec_image = false
-	_banc.nuit_prete.connect(func(nuit: Node3D) -> void: nuit.reglages["graine"] = graine)
+	_banc.nuit_prete.connect(func(nuit: Node3D) -> void:
+		nuit.reglages["graine"] = graine
+		nuit.feux_pour_essayer = {"feux": 7, "duree_s": -1.0})  # tous les feux d'alarme : la nuit finit par la charge
 	root.add_child(_banc)
 	_nuit = _banc.nuit
 	_heros = _banc.heros
@@ -243,10 +245,11 @@ func _tester_les_defenseurs() -> void:
 func _tester_la_charge() -> void:
 	print("-- La charge --")
 	var regles: Dictionary = _nuit.reglages["charge"]
-	_verifier(Charge.quelle_charge(7, 120.0, regles) == "complete" and Charge.quelle_charge(7, 900.0, regles) == "partielle"
-		and Charge.quelle_charge(3, 60.0, regles) == "partielle" and Charge.quelle_charge(1, 10.0, regles) == "aucune", "chaîne complète et rapide, partielle, ou personne")
+	_verifier(Charge.quelle_charge(7, regles) == "complete" and Charge.quelle_charge(6, regles) == "partielle"
+		and Charge.quelle_charge(1, regles) == "partielle" and Charge.quelle_charge(0, regles) == "aucune", "sept feux, de un à six, ou aucun : trois charges")
+	_lire_les_feux()
 	for feux: int in [7, 4, 0]:
-		regles["feux"] = feux
+		_nuit.feux_pour_essayer = {"feux": feux, "duree_s": -1.0}
 		_nuit.recommencer()
 		_fin.clear()
 		_poser(Vector3(-20, 7.05, 60))
@@ -270,8 +273,25 @@ func _tester_la_charge() -> void:
 			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
 		else:
 			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
-	regles["feux"] = 7
+	_nuit.feux_pour_essayer = {"feux": 7, "duree_s": -1.0}  # la suite de la nuit se joue avec la grande charge
 	_nuit.recommencer()
+
+
+# Une vraie partie de la carte d'essai, écrite pour l'essai : ses feux décident, rien n'y est changé.
+func _lire_les_feux() -> void:
+	if not ResourceLoader.exists(Charge.FEUX):
+		_verifier(Charge.lire_les_feux(_nuit)["feux"] == 0, "les feux d'alarme ne sont pas dans cette version : personne ne vient")
+		return
+	const FICHIER := "user://test_siege_feux.json"
+	for cas: Array in [[[510.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 7], [[0.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 6]]:
+		var fichier := FileAccess.open(FICHIER, FileAccess.WRITE)
+		fichier.store_string(JSON.stringify({"partie": {"lieux": {"feux": {"etape": "complete", "memoire": {"feux": cas[0], "duree_s": 96.3}}}}}))
+		fichier.close()
+		var empreinte := FileAccess.get_md5(FICHIER)
+		var lu := Charge.lire_les_feux(_nuit, FICHIER)
+		_verifier(int(lu["feux"]) == cas[1] and FileAccess.get_md5(FICHIER) == empreinte, "la partie de la carte d'essai dit %d feux, et reste intacte" % lu["feux"])
+	DirAccess.remove_absolute(FICHIER)
+	_verifier(int(Charge.lire_les_feux(_nuit, FICHIER)["feux"]) == 0, "sans partie : aucun feu")
 
 
 func _au_dessus_du_sol(qui: Node3D) -> float:

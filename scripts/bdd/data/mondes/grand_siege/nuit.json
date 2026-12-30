@@ -114,18 +114,21 @@
 		"echelles": {"acte": 0, "heure": 84, "ou": [2.0, 9.1, 0.6]},
 		"belier": {"acte": 1, "heure": 236, "ou": [12.0, 9.1, 0.2]},
 		"breche": {"acte": 3, "heure": 392, "ou": [4.0, 0.2, 26]},
-		"porte": {"acte": 3, "heure": 605, "ou": [0, 7.1, 66]}
+		"porte": {"acte": 3, "heure": 605, "ou": [0, 7.1, 66]},
+		"charge": {"acte": 3, "heure": 640, "ou": [7.0, 7.1, 50.5], "feux": 7},
+		"petite_charge": {"acte": 3, "heure": 650, "ou": [7.0, 7.1, 50.5], "feux": 3},
+		"crete_vide": {"acte": 3, "heure": 690, "ou": [7.0, 7.1, 50.5], "feux": 0}
 	},
-	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. acte : 0 attente, 1 échelles, 2 bélier, 3 mine.",
+	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. feux : ceux qu'on suppose allumés pour cet essai. acte : 0 attente, 1 échelles, 2 bélier, 3 mine.",
 	"charge": {
-		"feux": 7, "chaine_s": 120, "feux_en_tout": 7, "feux_au_moins": 2, "chaine_rapide_s": 180,
+		"feux_en_tout": 7, "feux_au_moins": 1, "chaine_rapide_s": 180, "avance_si_rapide_s": 30,
 		"complete": {"cavaliers": 48, "avant_l_aube_s": 23, "finit": true},
 		"partielle": {"cavaliers": 20, "avant_l_aube_s": 6, "finit": false},
 		"de_pres": 10, "vitesse_m_s": 14.0, "deroute_s": 9.0,
-		"cour_envahie_s": 75, "cour_envahie_m": 38, "envahir_en_s": 45,
+		"cour_envahie_avant_s": 52, "cour_envahie_m": 38, "envahir_en_s": 45,
 		"pente": {"pied": [42.0, 17.0], "sens": [0.900, -0.436], "longue_m": 54.0, "large": [-9.0, 18.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
 	},
-	"_charge": "Les cavaliers de l'aube (charge.gd). feux, chaine_s : combien de feux d'alarme brûlaient au début de la nuit, et en combien de temps la chaîne a été faite ; écrits ici en attendant que l'autre carte les donne. feux_en_tout en moins de chaine_rapide_s : « complete » ; feux_au_moins : « partielle » ; moins : personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_s : tant de secondes avant l'aube, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
+	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. Chaîne faite en moins de chaine_rapide_s : la charge complète vient avance_si_rapide_s plus tôt. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
 	"la_mort": {
 		"si_la_porte_cede": false,
 		"phrase": "Tiens jusqu'à l'aube. Chaque fois que tu tombes, cette porte perd un quart.\nSi elle cède, tu meurs pour de bon et ta partie est perdue.",
