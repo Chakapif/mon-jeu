@@ -321,7 +321,7 @@ func peut_frapper(cerveau: Node) -> bool:
 		return false
 	if _camera_serree > 0.0 and _camera_serree < float(r["camera_attend_s"]):
 		return false
-	return veilles.all(func(v: Node) -> bool: return v == cerveau or not is_instance_valid(v) or not v.frappe())
+	return veilles.all(func(v: Node) -> bool: return v == cerveau or not _debout(v) or not v.frappe())
 
 
 ## Mètres libres au plancher depuis [param de], au plus [param au_plus].
@@ -354,8 +354,8 @@ func _faire_vaciller(delta: float) -> void:
 			_rallumer()
 		return
 	var bouge := veilles.any(func(v: Node) -> bool:
-		return is_instance_valid(v) and v.temps != Veille.Temps.RODE and v.temps != Veille.Temps.ASSIS \
-			or is_instance_valid(v) and Vector2(v._corps.velocity.x, v._corps.velocity.z).length() > 0.5)
+		return _debout(v) and (v.temps != Veille.Temps.RODE and v.temps != Veille.Temps.ASSIS
+			or Vector2(v._corps.velocity.x, v._corps.velocity.z).length() > 0.5))
 	_immobiles = 0.0 if bouge else _immobiles + delta
 	if _immobiles >= float(fiche["vacille"]["apres_s"]):
 		_immobiles = 0.0
@@ -365,6 +365,11 @@ func _faire_vaciller(delta: float) -> void:
 		regle("lampe basse")
 		noter("personne n'a bougé depuis %.0f s : la lampe baisse %.1f s" % [float(fiche["vacille"]["apres_s"]), _noir_reste])
 		get_node("/root/Sons").jouer("bombe_fumigene_impact", lampe.global_position)
+
+
+## Un Veillé brisé garde l'état où il est tombé (fendu) : il ne compte plus.
+func _debout(v: Variant) -> bool:  # sans type : un Veillé retiré de la carte peut y passer
+	return is_instance_valid(v) and v._corps.est_vivant()
 
 
 func _rallumer() -> void:
@@ -384,7 +389,7 @@ func _sur_mort(corps: Node3D) -> void:
 	noter("un Veillé brisé")
 	_nuage(corps.global_position + Vector3.UP * 0.9, 24, 0.7, 1.4)
 	corps.modele_racine.visible = false
-	if veilles.all(func(v: Node) -> bool: return not is_instance_valid(v) or not v._corps.est_vivant()):
+	if not veilles.any(_debout):
 		se_degager.call_deferred(GAGNE)
 
 
