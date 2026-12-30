@@ -9,6 +9,7 @@
 		{"id": "vorndrak", "groupe": "Boss", "noms": ["dragon volant", "dragon vert"], "nom": "Vorndrak", "largeur_m": 28.0, "vide_m": 15.0, "dragon": true, "gestes": {"repos": "sol", "vol": "vol", "plane": "plane", "souffle": "souffle", "pique": "pique", "mort": "mort"}, "credits": {"vorndrak": {"auteur": "Pigcraft, modifié", "licence": "CC-BY 4.0"}, "na3ee1": {"auteur": "na3ee1, modifié", "licence": "CC-BY 3.0"}}},
 		{"id": "sorcier", "groupe": "Boss", "noms": ["sauron", "roi dechu"], "nom": "le Sorcier", "largeur_m": 6.0, "corps": "res://scripts/boss_final/sorcier/corps_sorcier.gd"},
 		{"id": "garm", "groupe": "Boss", "nom": "Garm", "largeur_m": 4.5, "montre": "res://scripts/galerie/montre_garm.gd", "credits": {"garm": {"auteur": "Pigcraft (le corps), Animal Animator (les gestes), modifié", "licence": "CC-BY 4.0"}}},
+		{"id": "ver", "groupe": "Boss", "noms": ["le ver", "ver des sables"], "nom": "le Ver", "largeur_m": 6.0, "vide_m": 4.0, "montre": "res://scripts/galerie/montre_ver.gd"},
 		{"id": "infernal", "groupe": "Créatures", "nom": "l'infernal", "largeur_m": 5.0, "pnj": "infernal", "script": "res://scripts/montre_infernal.gd"},
 		{"id": "elephant", "groupe": "Créatures", "noms": ["elephant de guerre"], "nom": "l'éléphant de guerre", "largeur_m": 7.0, "pnj": "elephant_guerre", "script": "res://scripts/montre_elephant.gd"},
 		{"id": "gobelin", "groupe": "Créatures", "noms": ["voleur", "gobelin voleur"], "nom": "le gobelin voleur", "largeur_m": 1.4, "pnj": "gobelin_voleur"},
