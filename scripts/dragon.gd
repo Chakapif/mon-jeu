@@ -26,7 +26,23 @@ const MODELES := {
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
+	## Le corps réaliste de Vorndrak (système « corps_vorndrak »). Fait par
+	## outils/dragons/animer_vorndrak.py.
+	"vorndrak": {
+		"scene": "res://assets/dragons/vorndrak/dragon.glb",
+		"battement": "vol",
+		"plane": "pique",       ## il fond ailes en arrière
+		"sol": "sol",           ## debout, après le piqué
+		"souffle": "souffle",   ## mêmes battements, cou tendu et gueule ouverte
+		"mort": "mort",         ## chute, choc, puis il s'affaisse
+		"mort_choc_s": 4.0,     ## le moment du choc dans ce geste
+		"envergure": 2.5,
+		"centre": 0.4,
+		"gueule": Vector3(0.0, 0.27, 0.4),  ## gueule ouverte, dans le modèle
+		"orientation_deg": 0.0,
+	},
 }
+const SYSTEME_CORPS := "corps_vorndrak"
 const GROUPE_OBSTACLES := "obstacles_volants"
 const GROUPE_JOUEUR := "joueur"
 ## Lumières et voiles qu'on traverse (le dôme magique) : rien à survoler.
@@ -74,6 +90,7 @@ var _cote := int(2.0 * DEMI_CARTE / CASE)
 var _penche := Node3D.new()
 var _pose_imposee := Transform3D.IDENTITY
 var _poids_pose := 0.0
+var _naturel: SkeletonModifier3D  # système « vol_naturel »
 
 
 func _ready() -> void:
@@ -117,6 +134,8 @@ func _construire_dragon() -> void:
 	_penche.name = "Inclinaison"
 	_penche.rotation.z = deg_to_rad(inclinaison_deg)
 	_suiveur.add_child(_penche)
+	if Catalogue.systeme_actif(SYSTEME_CORPS):
+		modele = "vorndrak"
 	_fiche = MODELES[modele]
 	var dragon: Node3D = load(_fiche["scene"]).instantiate()
 	var echelle: float = envergure / _fiche["envergure"]
@@ -125,7 +144,22 @@ func _construire_dragon() -> void:
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
+	for geste: String in ["battement", "plane", "sol", "souffle"]:
+		if _fiche.has(geste):
+			_animation.get_animation(_fiche[geste]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
+	if Catalogue.systeme_actif("vol_naturel"):
+		_rendre_naturel(dragon)
+
+
+# Pour l'œil seulement : virages penchés, battements irréguliers, tête et queue.
+func _rendre_naturel(dragon: Node3D) -> void:
+	_naturel = (load("res://scripts/vol_naturel.gd") as GDScript).new()
+	_naturel.corps = _penche
+	_naturel.modele = dragon
+	_naturel.animation = _animation
+	_naturel.battements = [_fiche["battement"], _fiche.get("souffle", "")]
+	_naturel.preparer(dragon.find_children("*", "Skeleton3D", true, false)[0])
 
 
 func _process(delta: float) -> void:
@@ -153,6 +187,8 @@ func _process(delta: float) -> void:
 		global_position = _centre
 
 	_appliquer_pose()
+	if _naturel != null:
+		_naturel.avancer(delta)
 
 
 ## Permet aux attaques de sortir le corps du cercle : poids 0 = sur le cercle,
@@ -184,13 +220,65 @@ func planer() -> void:
 
 ## Retour au battement, l'allure de tout le reste.
 func battre() -> void:
-	if _animation.current_animation != _fiche["battement"]:
+	if _fiche.has("souffle") and _animation.current_animation == _fiche["souffle"]:
+		_changer_en_plein_battement(_fiche["battement"])
+	elif _animation.current_animation != _fiche["battement"]:
 		_animation.play(_fiche["battement"], 0.4, vitesse_battement)
+
+
+# --- Les gestes que tous les corps n'ont pas : sans eux, rien ne change ---------------------
+
+## Gueule ouverte, jusqu'au prochain battre().
+func souffler() -> void:
+	if _fiche.has("souffle") and _animation.current_animation == _fiche["battement"]:
+		_changer_en_plein_battement(_fiche["souffle"])
+
+
+## Debout sur ses pattes, après le piqué.
+func se_poser() -> void:
+	if _fiche.has("sol"):
+		_animation.play(_fiche["sol"], 0.35)
+
+
+## Il tombe, et touche le sol dans [param chute_s] secondes.
+func mourir(chute_s: float) -> void:
+	if _fiche.has("mort"):
+		_animation.speed_scale = 1.0
+		_animation.play(_fiche["mort"], 0.3, float(_fiche["mort_choc_s"]) / maxf(chute_s, 0.1))
+
+
+## Au sol pour de bon. Le corps qui a un geste de mort finit de s'affaisser ; l'autre se fige.
+func gesir() -> void:
+	if not _fiche.has("mort"):
+		_animation.pause()
+		return
+	if _animation.current_animation != _fiche["mort"]:  # tombé sans chute
+		_animation.play(_fiche["mort"])
+	_animation.seek(maxf(_animation.current_animation_position, float(_fiche["mort_choc_s"])))
+
+
+# « vol » et « souffle » ont la même durée : les ailes continuent là où elles en étaient.
+func _changer_en_plein_battement(nom: String) -> void:
+	var ou := _animation.current_animation_position
+	_animation.play(nom, 0.35, vitesse_battement)
+	_animation.seek(ou)
+
+
+## Place de la gueule ouverte, par rapport au milieu du corps.
+func gueule_locale() -> Vector3:
+	if not _fiche.has("gueule"):
+		return Vector3.BACK * envergure * 0.25
+	return (Vector3(_fiche["gueule"]) - Vector3.UP * float(_fiche["centre"])) * envergure / float(_fiche["envergure"])
 
 
 ## Hauteur du milieu du corps quand les pattes touchent le sol.
 func hauteur_posee() -> float:
 	return _fiche["centre"] * envergure / _fiche["envergure"]
+
+
+## La même, mort. L'ancien corps n'a pas de geste couché : on l'enfonce un peu.
+func hauteur_couchee() -> float:
+	return hauteur_posee() * (1.0 if _fiche.has("mort") else 0.6)
 
 
 ## Plus haute des deux : au-dessus du joueur, ou au-dessus des obstacles que le
