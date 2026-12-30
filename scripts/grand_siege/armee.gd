@@ -147,6 +147,28 @@ func frapper_le_sol() -> void:
 	_coup = 0.0
 
 
+## La foule s'ouvre autour du héros : il n'est jamais dans un corps qu'il ne peut pas frapper.
+func s_ouvrir(ou: Vector3, rayon: float) -> void:
+	_regler("trou", Vector3(ou.x, ou.z, rayon))
+
+
+## La charge part de [param d_ou] vers [param sens] ; renverser() dit ensuite où elle en est.
+func charger(d_ou: Vector2, sens: Vector2, vitesse: float) -> void:
+	_regler("choc", Vector4(d_ou.x, d_ou.y, sens.x, sens.y))
+	_regler("choc_vitesse", vitesse)
+
+
+## [param metres] : le chemin de la charge dans la cour. [param dehors] de 0 à 1 : ce qui s'est effondré au loin.
+func renverser(metres: float, dehors: float) -> void:
+	_regler("choc_m", metres)
+	_regler("deroute", dehors)
+
+
+func _regler(nom: String, valeur: Variant) -> void:
+	for m in _matieres:
+		m.set_shader_parameter(nom, valeur)
+
+
 ## La file de feux qui va au pied de l'échelle [param k] (0, 1, 2), ou qui en revient.
 func file(k: int, voulue: bool) -> void:
 	_colonnes_voulues[k] = 1.0 if voulue else 0.0
@@ -164,6 +186,8 @@ func remettre() -> void:
 	_allee = 0.0
 	_allee_voulue = 0.0
 	_coup = -1.0
+	s_ouvrir(Vector3.ZERO, 0.0)
+	renverser(-1000.0, 0.0)
 
 
 func _process(delta: float) -> void:

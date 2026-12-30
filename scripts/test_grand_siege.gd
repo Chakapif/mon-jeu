@@ -14,6 +14,7 @@ extends SceneTree
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
+const Charge := preload("res://scripts/grand_siege/charge.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -48,6 +49,8 @@ func _tout() -> void:
 		await _tester_une_echelle()
 		await _tester_les_defenseurs()
 		await _tester_la_chute_du_heros()
+	if seul.is_empty() or "charge" in seul:
+		await _tester_la_charge()
 	if seul.is_empty():
 		await _tester_le_belier()
 		await _tester_le_repli()
@@ -236,6 +239,41 @@ func _tester_les_defenseurs() -> void:
 	_nuit.recommencer()
 
 
+# Les feux d'alarme décident qui vient, et si la bataille finit avec eux.
+func _tester_la_charge() -> void:
+	print("-- La charge --")
+	var regles: Dictionary = _nuit.reglages["charge"]
+	_verifier(Charge.quelle_charge(7, 120.0, regles) == "complete" and Charge.quelle_charge(7, 900.0, regles) == "partielle"
+		and Charge.quelle_charge(3, 60.0, regles) == "partielle" and Charge.quelle_charge(1, 10.0, regles) == "aucune", "chaîne complète et rapide, partielle, ou personne")
+	for feux: int in [7, 4, 0]:
+		regles["feux"] = feux
+		_nuit.recommencer()
+		_fin.clear()
+		_poser(Vector3(-20, 7.05, 60))
+		_nuit.heure = 402.5
+		_nuit._passer(_nuit.Acte.MINE)
+		_nuit.suite._entree_dans = 100000.0
+		await _images(60 * 3)
+		_nuit.heure = _nuit.suite.aube_s() - 60.0
+		await _images(60 * 20)
+		_verifier(_nuit.suite.seigneur != null, "le chef est entré")
+		_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
+		_nuit.suite.seigneur.distance_detection = 0.0
+		_nuit.heure = _nuit.suite.aube_s() - 23.5
+		await _images(60 * 32)
+		if feux == 0:
+			_verifier(_nuit.charge.get_child_count() == 0 and not _nuit.charge.commencee, "aucun feu : la crête reste vide")
+			continue
+		_verifier(_nuit.charge.a_choque, "%d cavaliers sont descendus" % _nuit.charge._nombre)
+		var chef: CharacterBody3D = _nuit.suite.seigneur
+		if feux == 7:
+			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
+		else:
+			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
+	regles["feux"] = 7
+	_nuit.recommencer()
+
+
 func _au_dessus_du_sol(qui: Node3D) -> float:
 	var ici := qui.global_position
 	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 0.8, ici + Vector3.DOWN * 12.0, 1)
@@ -329,7 +367,7 @@ func _tester_le_pilote() -> void:
 	_verifier(au_bord >= 1, "à l'aube, %d des nôtres sont debout au bord du second mur" % au_bord)
 	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
-	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "des feux s'allument sur les crêtes", "l'aube"]:
+	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
 
 
