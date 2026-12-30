@@ -25,11 +25,13 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Barres de boss ===")
+	# L'ancienne règle, celle des autres cartes (test_barres_en_haut) : forcée avant la carte.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("barres_en_haut", false)
 	_scene = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(20)
-	Catalogue.forcer_systeme("barres_en_haut", false)  # l'ancienne règle, celle des autres cartes (test_barres_en_haut)
 	_cible = get_first_node_in_group("joueur").get_node("Ciblage")._cadre
 	_vagues = get_first_node_in_group("vagues")
 	_butin = root.find_child("ButinJoueur", true, false)
