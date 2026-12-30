@@ -9,6 +9,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const Lieu := preload("res://scripts/mines/lieu.gd")
 const HEROS_M := 2.27  # du sol à son crâne
+const BARRES := 0.27   # part de l'écran, depuis le haut, sous la barre du tombeau et la sienne (barre_boss.gd)
+const REGARD_DE_DEPART := -PI / 9.0  # player.tscn
 
 var _echecs := 0
 var _heros: CharacterBody3D
@@ -95,12 +97,30 @@ func _sa_venue() -> void:
 	_verifier(taille >= HEROS_M * 4.0 - 0.02, "%.2f m au crâne, quatre fois le héros" % taille)
 	await _secondes(1.5)
 	_verifier(is_equal_approx(_camera().recul_ajoute, _camera_reculee()), "la caméra recule de %.1f m pour le montrer" % _camera().recul_ajoute)
+	_verifier(_hauteur_a_l_ecran(corps, 9.0) > BARRES, "à 9 m de lui, avec la vue de départ, son visage est sous les barres de vie")
 	corps.coup_annonce.connect(func(zone: Dictionary) -> void: _rond = zone.duplicate())
 	corps.coup_donne.connect(func() -> void: _pointe = _bas_de_la_lame(corps))
 
 
+# De 0 (tout en haut) à 1 (tout en bas) : où l'on voit ses yeux quand le héros est à [param loin] m,
+# avec le regard et le zoom d'une partie neuve.
+func _hauteur_a_l_ecran(corps: Node3D, loin: float) -> float:
+	var bras := _camera().get_node("PitchPivot/SpringArm3D") as SpringArm3D
+	var camera := bras.get_node("Camera3D") as Camera3D
+	var os: Skeleton3D = corps.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	var yeux := (os.global_transform * os.get_bone_global_rest(os.find_bone("Tete"))).origin.y - corps.global_position.y
+	var regard := REGARD_DE_DEPART + camera.rotation.x
+	var recule := cos(REGARD_DE_DEPART) * bras.spring_length + loin
+	var monte := yeux - _camera().position.y + sin(REGARD_DE_DEPART) * bras.spring_length
+	return 0.5 - tan(atan2(monte, recule) - regard) / tan(deg_to_rad(camera.fov) / 2.0) / 2.0
+
+
 func _camera() -> Node3D:
 	return _heros.get_node("CameraPivot")
+
+
+func _camera_au_repos() -> bool:
+	return is_zero_approx(_camera().recul_ajoute) and is_zero_approx(_camera().get_node("PitchPivot/SpringArm3D/Camera3D").rotation.x)
 
 
 func _camera_reculee() -> float:
@@ -235,7 +255,7 @@ func _il_s_en_va() -> void:
 	_vagues.commande(PackedStringArray(["stop"]))
 	await _secondes(1.5)
 	_verifier(_demon.corps == null and _demon.etape == _demon.Etape.ATTEND and _vagues._retenues.is_empty(), "il n'est plus là")
-	_verifier(is_zero_approx(_camera().recul_ajoute), "la caméra a repris sa place")
+	_verifier(_camera_au_repos(), "la caméra a repris sa place")
 	_verifier(_allumees() == _torches().size(), "les %d torches brûlent sur %d" % [_allumees(), _torches().size()])
 
 
@@ -256,6 +276,8 @@ func _sa_mort() -> void:
 	_verifier(is_instance_valid(corps) and not corps.butin.is_empty(), "un objet l'attend sur son corps : %s" % corps.butin)
 	_verifier(joueur.inventaire.pieces >= bourse + 500, "et de l'or dans la bourse")
 	await _secondes(5.0)
-	_verifier(is_zero_approx(_camera().recul_ajoute), "la caméra revient près du héros")
+	_verifier(is_equal_approx(_camera().recul_ajoute, _camera_reculee()), "la caméra montre sa chute")
+	await _secondes(2.5)
+	_verifier(_camera_au_repos(), "puis elle revient près du héros")
 	_verifier(_allumees() == _torches().size(), "les torches se rallument, %d sur %d" % [_allumees(), _torches().size()])
 	_verifier(_demon.etape == _demon.Etape.ATTEND and is_instance_valid(corps), "son corps reste jusqu'à la fouille")
