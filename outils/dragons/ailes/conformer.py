@@ -4,6 +4,7 @@
 
 Les repères de la base (épaule, coude, hanche, nuque...) sont relevés à la main sur ses vues ; les sommets suivent par
 poids lissés le long de la peau. Les mêmes poids servent ensuite à la peau du jeu.
+Les repères écrits ici sont ceux de la base B ; ceux de la base C restent à relever.
 """
 import sys, json, numpy as np, scipy.sparse as sp
 d = dict(np.load(sys.argv[1])); C = json.load(open(sys.argv[2]))
