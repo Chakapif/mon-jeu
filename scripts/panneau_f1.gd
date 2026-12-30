@@ -11,7 +11,7 @@ extends CanvasLayer
 ## changée ailleurs (menu Échap, /immortel).
 
 const Metiers := preload("res://scripts/metiers.gd")
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
@@ -41,6 +41,7 @@ const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_tombe_du_geant": "Tombe du géant", "lieu_village_abandonne": "Village abandonné",
+	"lieu_eglise_noire": "Église noire",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "lit_et_coffre": "Un lit et un coffre dans la maison", "meubles_maison": "Armoire, brasero et lustre dans la maison", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
@@ -195,7 +196,7 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
 			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
-	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+	for lieu in MarcheVersLeNord.lieux():
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 

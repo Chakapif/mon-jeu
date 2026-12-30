@@ -5,6 +5,8 @@
 	"pierre": true,
 	"metiers": true,
 	"outils_qualite": true,
+	"marche_vers_le_nord": true,
+	"paysage": true,
 	"armes_a_distance": true,
 	"auto_attaque_joueur": true,
 	"coffres": true,
@@ -142,6 +144,7 @@
 	"lieu_orages": true,
 	"lieu_sorcier": true,
 	"essai_garm": true,
+	"lieu_eglise_noire": true,
 	"geants_vague": true,
 	"necromancien": true,
 	"horloge_du_monde": true,
@@ -191,5 +194,6 @@
 	"lit_et_coffre": true,
 	"meubles_maison": true,
 	"epave": true,
+	"orage_des_iles": true,
 	"sons_provisoires": true
 }

@@ -267,6 +267,14 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 	var posees := _scene.get_node_or_null("Maquette")
 	if posees != null and posees.is_ancestor_of(contre):
 		return "grand obstacle"
+	# Leur dessin est à côté de leur corps : la campagne (paysage.gd, un dessin par carré), ses arbres
+	# (dessinés par nature.gd) et l'église noire (eglise.gd, coque et perron).
+	for nom: String in ["Paysage", "EgliseNoire"]:
+		var lieu := _scene.get_node_or_null(nom)
+		if lieu != null and lieu.is_ancestor_of(contre):
+			return "grand obstacle"
+	if contre.name.begins_with("TreePaysage"):
+		return "grand obstacle"
 	if contre.find_children("*", "MeshInstance3D", true, false).is_empty():
 		return "sans modèle"
 	return "grand obstacle"

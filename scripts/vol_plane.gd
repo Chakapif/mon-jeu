@@ -55,7 +55,8 @@ extends Node3D
 ##
 ## Aucun vol ne contourne la foudre qui ferme les îles (groupe "barriere_des_iles") :
 ## parti d'ailleurs, d'un tremplin ou du canon, qui s'y pose est foudroyé, et il
-## meurt. Sans explication : seul le fichier de partie dit pourquoi. Rien pour qui
+## meurt. Aucun texte : l'orage au-dessus des îles prévient (orage_des_iles.gd), et le
+## fichier de partie dit pourquoi. Rien pour qui
 ## était déjà là-haut, ou déjà en vol, quand elle s'est fermée. Avec le réglage
 ## « iles_fermees_tuent » à 0 (Jeanzantest), elle ne tue personne : seul un tir de canon
 ## qui s'y pose est ramené au canon.
@@ -340,9 +341,14 @@ func trop_pres_des_iles(courbe: PackedVector3Array) -> bool:
 			func(point: Vector3) -> bool: return iles.pose_dessus(point, MARGE_DES_ILES, HAUTEUR_DES_ARBRES)))
 
 
-## Vrai si, à finir ce vol sur les îles, il en mourrait.
+## Vrai si, à finir ce vol sur les îles, il en mourrait (orage_des_iles.gd l'en avertit).
 func foudre_l_attend() -> bool:
 	return _iles_defendues and _iles_fermees() and Catalogue.reglage("iles_fermees_tuent") > 0.0
+
+
+## Vrai du décollage au premier pas, plongeon et chute compris.
+func pas_encore_pose() -> bool:
+	return actif() or _chute_surveillee
 
 
 func _iles_fermees() -> bool:
