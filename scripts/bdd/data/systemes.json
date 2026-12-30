@@ -28,6 +28,8 @@
 	"vagues_solides": false,
 	"geants_vague": false,
 	"elephant_sauvage": false,
+	"elephant_chemin_commun": false,
+	"elephant_demolit": false,
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"mort_animee": false,

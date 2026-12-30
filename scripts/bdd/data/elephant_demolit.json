@@ -1,0 +1,6 @@
+{
+	"_": "Réglages de demolisseur.gd : ce que l'éléphant de guerre détruit en avançant (carte d'essai). PROVISOIRE (#352). cadence_s : il regarde ce qu'il touche tous les tant. chemins_apres_s : quand plus rien ne tombe depuis ce temps, la carte des chemins des autres ennemis s'ouvre d'un coup. arbres : marge_m, ce qui dépasse de son corps de chaque côté ; a_la_fois, au plus à chaque regard ; de_cote, 0 il tombe droit devant, 1 il tombe à 45 degrés. Un arbre couché repousse comme un arbre coupé (bois.json, repousse).",
+	"cadence_s": 0.1,
+	"chemins_apres_s": 1.5,
+	"arbres": {"marge_m": 0.3, "a_la_fois": 4, "de_cote": 1.2}
+}
