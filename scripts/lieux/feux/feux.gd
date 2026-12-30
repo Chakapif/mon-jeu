@@ -330,7 +330,7 @@ func _courir(delta: float) -> void:
 		bucher.prise = maxf(bucher.prise - coup, 0.0)
 		var contre: bool = reste > 0.0 and not torche.en_vol and _a_plat(ou, bucher.global_position) <= float(fiche["contre_m"]) \
 			and absf(ou.y - bucher.global_position.y) < 4.0
-		if bucher.chauffer(delta, fiche["buchers"][i].get("prend_s", fiche["prend_s"]), contre):
+		if bucher.chauffer(delta, fiche["buchers"][i].get("prend_s", fiche["prend_s"]), contre, fiche["refroidit_part"]):
 			_allumer(bucher, "à la torche")
 
 

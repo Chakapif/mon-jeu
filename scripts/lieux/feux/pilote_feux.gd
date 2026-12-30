@@ -4,8 +4,8 @@ extends RefCounted
 ## =============================================================================
 ## Il joue avec les vraies touches et suit la carte des chemins. Il prend la torche au
 ## brasero, la porte aux seuls bûchers qui ne répondent pas tout seuls, sort des coups
-## annoncés, et passe par un feu allumé quand sa flamme n'irait pas jusqu'au suivant. Il ne
-## tue que le garde qui l'empêche d'allumer.
+## annoncés, et passe par un feu allumé quand sa flamme n'irait pas jusqu'au suivant. Sa
+## flamme morte devant des gardes, il s'en débarrasse avant d'aller en rechercher une.
 ##   var pilote := Pilote.new(heros, feux)
 ##   pilote.maladresse = 0.5     part des coups annoncés qu'il voit trop tard
 ##   pilote.jouer()              à chaque image physique
@@ -48,6 +48,8 @@ func jouer() -> void:
 		return
 	if _esquiver():
 		return
+	if _lieu.reste <= 0.0 and _combattre():
+		return
 	if _porteur.porte() == null:
 		_reprendre_du_feu()
 		return
@@ -86,6 +88,15 @@ func _tenir_bon(bucher: Node3D) -> void:
 		if is_instance_valid(garde) and garde.est_vivant() and garde.global_position.distance_to(_heros.global_position) < 6.0:
 			_frapper(garde)
 			return
+
+
+func _combattre() -> bool:
+	for garde: Node3D in _gardes():
+		if garde.global_position.distance_to(_heros.global_position) < 14.0:
+			if _courir_a(garde.global_position, 1.9):
+				_frapper(garde)
+			return true
+	return false
 
 
 func _reprendre_du_feu() -> void:
