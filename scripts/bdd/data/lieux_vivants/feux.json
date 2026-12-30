@@ -50,7 +50,7 @@
 			"degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4}}
 	},
 	"_au_loin": "Les feux qui répondent hors de la carte, une fois le septième pris. « places » : x, hauteur, z, taille. Seulement si « systeme » est allumé : sans les terres du Nord, il n'y a que le ciel derrière la muraille.",
-	"au_loin": {"systeme": "pays_du_nord", "entre_s": [2.0, 3.2], "places": [
+	"au_loin": {"systeme": "pays_du_nord", "entre_s": [2.0, 3.0], "places": [
 		[-21.0, 46.1, -235.0, 0.7], [-117.0, 47.5, -251.0, 0.7], [43.0, 46.1, -251.0, 0.7], [-21.0, 39.5, -283.0, 0.7],
 		[-213.0, 42.8, -251.0, 0.7], [331.0, 112.2, -459.0, 1.21]]}
 }
