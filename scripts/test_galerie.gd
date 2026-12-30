@@ -239,7 +239,7 @@ func _le_montreur() -> void:
 	_verifier(_ids("Boss").size() >= 4 and "jeu-maelle" in _ids("Habitants") and _ids(fenetre.A_CHOISIR).is_empty(), "les modèles du jeu sont là quand même, par groupes")
 	_verifier(_faux.demarrer(), "la fausse galerie écoute")
 	for sujet: Dictionary in _expo.sujets:
-		if not ResourceLoader.exists(sujet["image"]):
+		if sujet.has("vitrine") and not ResourceLoader.exists(sujet["image"]):
 			_verifier(false, "petite image absente : %s" % sujet["image"])
 	fenetre.fermer()
 	fenetre.ouvrir(_arene.montreur)

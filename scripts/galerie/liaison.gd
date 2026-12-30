@@ -40,6 +40,8 @@ func repondre(reponse: Dictionary) -> Dictionary:
 		return {"sujets": liste}
 	if recu["code"] != 400:
 		_garder(envoi)
+		_noter("réponse gardée dans %s : %s, n° %s, %s (envoi %s, code %d)" % [en_attente, envoi.get("sujet"),
+			envoi.get("candidat"), envoi.get("reponse"), envoi["envoi"], recu["code"]])
 		return {"erreur": "la galerie ne répond pas", "garde": true}
 	var dit = JSON.parse_string(recu["corps"].get_string_from_utf8())
 	return {"erreur": str(dit["erreur"]) if dit is Dictionary and dit.has("erreur") else "refusé"}
@@ -55,12 +57,19 @@ func renvoyer() -> Array:
 	for envoi: Dictionary in attente():
 		var recu := await _demander("/api/reponse", ATTENTE_S, envoi)
 		if recu["code"] != 200 and recu["code"] != 400:
+			_noter("réponses gardées : la galerie ne répond toujours pas (code %d), elles attendent" % recu["code"])
 			break  # toujours éteinte : la suite attend aussi
 		faits[envoi["envoi"]] = recu["code"] == 200
+		_noter("réponse gardée, renvoyée : %s, %s (envoi %s) : %s" % [envoi.get("sujet"), envoi.get("reponse"), envoi["envoi"],
+			"arrivée" if recu["code"] == 200 else "refusée, la galerie la garde dans ses refus"])
 	var partis := attente().filter(func(envoi: Dictionary) -> bool: return faits.get(envoi["envoi"], false))
 	_ecrire_l_attente(attente().filter(func(envoi: Dictionary) -> bool: return not faits.has(envoi["envoi"])))
 	_renvoi = false
 	return partis
+
+
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("galerie", texte)
 
 
 ## Ce qui n'est pas encore parti.

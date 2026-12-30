@@ -81,8 +81,11 @@ func _brancher() -> void:
 	_panneau.commentaire_donne.connect(commenter)
 	_panneau.vue_demandee.connect(voir)
 	_panneau.place_demandee.connect(voir.bind(A_COTE))
-	_panneau.tour_demande.connect(func(oui: bool) -> void: tourne = oui)
+	_panneau.tour_demande.connect(func(oui: bool) -> void:
+		tourne = oui
+		_noter("tourner : %s" % ("oui" if oui else "non")))
 	_panneau.quart_demande.connect(func() -> void:
+		_noter("un quart de tour")
 		for etal: Etal in etals:
 			etal.pivot.rotation.y += PI / 2.0)
 	_panneau.geste_demande.connect(faire_le_geste)
@@ -133,6 +136,8 @@ func relire() -> void:
 			_noter("choix gardé, parti : %s" % parti["sujet"])
 			if parti.get("vu", {}).get("version") == Comparer.VERSION:
 				Comparer.retenir(parti)
+		if not Liaison.attente().is_empty():
+			_noter("%d choix gardés attendent encore la galerie" % Liaison.attente().size())
 	var lus = await liaison.sujets()
 	manque = ETEINTE if lus == null else ""
 	if lus == null:
@@ -276,7 +281,12 @@ func _poser_un_cote(etal: Etal, tour: int) -> bool:
 		if charge == null:
 			_noter("modèle absent ou abîmé : %s, n° %s, %s" % [sujets[rang]["id"], etal.candidat["numero"], chemin])
 			return false
-	return etal.poser_un_cote(charge)
+	var pose := etal.poser_un_cote(charge)
+	var cote: Dictionary = etal.candidat["cote"]
+	_noter("avant/après %s, n° %s : %s%s, %s, %.2f m de haut, %.2f m de large" % [sujets[rang]["id"], etal.candidat["numero"],
+		chemin if chemin != "" else JSON.stringify(Comparer.fiche_montrer(cote)).left(80), " tenu en main" if cote.get("tenu", false) else "",
+		"posé" if pose else "pas posé", etal.taille, etal.largeur])
+	return pose
 
 
 # Importé : par Godot, dans un fil à part. Sinon lu tel quel, ses images à leur finesse.
@@ -351,6 +361,8 @@ func examiner(lequel: int) -> void:
 ## milieu d'une chose ; « cote » : en pied, le héros debout à côté. Elle vaut pour les sujets
 ## suivants, jusqu'à ce qu'il en choisisse une autre, marche ou ferme le panneau.
 func voir(voulue: String) -> void:
+	if voulue != vue:
+		_noter("vue : %s" % voulue)
 	vue = voulue
 	_cadrer()
 
@@ -421,11 +433,14 @@ func faire_le_geste(geste: String, en_boucle: bool) -> void:
 		return
 	etals[examine].jouer(geste, en_boucle)
 	if not _compare():
+		_noter("geste %s, n° %s : %s%s" % [sujets[rang]["id"], etals[examine].candidat["numero"], geste, " en boucle" if en_boucle else ""])
 		return
 	var autre: Etal = etals[1 - examine]
 	var sien := Comparer.meme_geste(geste, autre.gestes(), reglages)
 	if sien != "":
 		autre.jouer(sien, en_boucle)
+	_noter("geste %s, n° %s : %s%s ; l'autre : %s" % [sujets[rang]["id"], etals[examine].candidat["numero"], geste,
+		" en boucle" if en_boucle else "", sien if sien != "" else "il ne l'a pas"])
 
 
 ## « jeu » : la lumière de la carte. Les autres ne touchent qu'au soleil de la carte et au
@@ -438,6 +453,7 @@ func eclairer(nom: String) -> void:
 		_soleil = {"light_color": soleil.light_color, "light_energy": soleil.light_energy,
 			"global_transform": soleil.global_transform}
 	lumiere = nom
+	_noter("lumière : %s" % nom)
 	var fiche: Dictionary = reglages["lumieres"][nom]
 	for feu in _feux:
 		feu.light_energy = fiche.get("feux", 0.0)

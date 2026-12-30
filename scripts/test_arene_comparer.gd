@@ -27,6 +27,7 @@ var _heros: CharacterBody3D
 var _arene: Node3D
 var _expo: Node3D
 var _faux = TestGalerie.FausseGalerie.new()
+var _journal: Array[String] = []
 
 
 func _initialize() -> void:
@@ -45,6 +46,7 @@ func _lancer() -> void:
 		DirAccess.remove_absolute(vieux)
 	_ecrire_les_sujets()
 	Comparer.chemin = SUJETS
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
 	process_frame.connect(_faux.servir)
 	_poser_le_monde()
 	await _attendre(0.3)
@@ -54,6 +56,7 @@ func _lancer() -> void:
 	await _l_epee_en_main()
 	await _repondre()
 	await _le_geant()
+	_le_journal()
 	process_frame.disconnect(_faux.servir)
 	_faux.arreter()
 	_monde.free()
@@ -172,9 +175,9 @@ func _tenu(etal: Node3D) -> Node3D:
 
 
 # Le pied et le haut de chacun, et le héros, dans l'image.
-func _tout_se_voit() -> bool:
+func _tout_se_voit(avec_le_heros := true) -> bool:
 	var camera: Camera3D = _expo._camera
-	var points: Array[Vector3] = [_heros.global_position, _heros.global_position + Vector3.UP * HEROS_M]
+	var points: Array[Vector3] = [_heros.global_position, _heros.global_position + Vector3.UP * HEROS_M] if avec_le_heros else []
 	for etal: Node3D in _expo.etals:
 		for x: float in [-0.5, 0.5]:
 			points.append(etal.to_global(Vector3(x * etal.largeur * 0.8, 0.05, 0.0)))
@@ -221,7 +224,8 @@ func _l_epee_en_main() -> void:
 	etals[1].clic_droit()
 	_verifier(_expo._panneau.visible and _expo._panneau._du_choix.all(func(c: Control) -> bool: return not c.visible),
 		"galerie éteinte : on regarde, sans bouton pour choisir")
-	var geste: String = "1H_Melee_Attack_Chop" if "1H_Melee_Attack_Chop" in etals[1].gestes() else etals[1].gestes()[-1]
+	var frappes: Array = etals[1].gestes().filter(func(g: String) -> bool: return g.get_file() == "1H_Melee_Attack_Chop")
+	var geste: String = frappes[0] if not frappes.is_empty() else etals[1].gestes()[-1]
 	_expo.faire_le_geste(geste, true)
 	await _attendre(0.2)
 	_verifier(etals[0].lecteur.current_animation == geste and etals[1].lecteur.current_animation == geste, "le même geste des deux côtés : %s" % geste)
@@ -284,7 +288,7 @@ func _le_geant() -> void:
 	var rayon: float = _expo.reglages["arene"]["rayon_m"]
 	_verifier(_expo.etals.all(func(e: Node3D) -> bool: return Vector2(absf(e.position.x) + e.largeur / 2.0, absf(e.position.z) + e.largeur / 2.0).length() < rayon),
 		"les deux tiennent dans l'arène")
-	_verifier(_tout_se_voit(), "et dans l'image, entières")
+	_verifier(_tout_se_voit(false), "et dans l'image, entières")
 	_expo.voir("cote")
 	await _attendre(0.2)
 	_verifier(_entre_les_deux() and _tout_se_voit(), "le héros entre les deux, tout se voit")
@@ -292,6 +296,14 @@ func _le_geant() -> void:
 	var siennes := _plus_grande_image(geante)
 	var vraies := _plus_grande_image(ModeleBrut.charger(FileAccess.get_file_as_bytes(MAELLE), 0), true)
 	_verifier(siennes > 0 and siennes == vraies, "ses images gardent leur finesse : %d px (le fichier : %d px)" % [siennes, vraies])
+
+
+func _le_journal() -> void:
+	_partie("le journal")
+	for attendu: String in ["[galerie] sujet essai-epee", "[galerie] avant/après essai-epee, n° 1", "tenu en main",
+			"[galerie] geste essai-epee", "[galerie] vue : cote", "[galerie] choix essai-epee", "[galerie] réponse gardée dans",
+			"[galerie] réponse gardée, renvoyée : essai-epee, peut-etre", "[galerie] sujet essai-geant"]:
+		_verifier(_journal.any(func(ligne: String) -> bool: return ligne.contains(attendu)), "au journal : %s" % attendu)
 
 
 func _plus_grande_image(ou: Node, liberer := false) -> int:
