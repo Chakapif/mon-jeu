@@ -19,6 +19,7 @@ func _lancer() -> void:
 	# On pose le joueur en l'air à côté du boss : sa chute ne doit pas passer pour un coup.
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("degats_de_chute", false)
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene

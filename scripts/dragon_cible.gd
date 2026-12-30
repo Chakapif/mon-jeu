@@ -37,6 +37,11 @@ var toujours_ciblable := false
 var au_sol := false
 ## La vie ne descend pas sous ce nombre pour l'instant (paliers du combat).
 var plancher := 0
+## Ce que vaut un coup du héros en ce moment (tenu à jour par dragon_combat.gd) : bien plus
+## quand il vole lui aussi. La jauge du coup ultime ne le compte pas (pouvoirs.gd).
+var fois := 1.0
+## Vrai : il s'enfuit, à bout de vie. Un coup de trop ne dit rien (coup_donne.gd).
+var s_envole := false
 ## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
 var prochaine_etape := "à la prochaine étape du combat"
 ## La fonction qui termine son combat comme s'il était gagné, pour /kill. Posée par le combat.
@@ -87,6 +92,11 @@ func distance_reelle(depuis: Vector3) -> float:
 ## Pour /kill : ce qui le protège en ce moment, "" si rien (un palier n'en est pas : voir « plancher »).
 func pourquoi_intouchable() -> String:
 	return "" if touchable else "hors d'atteinte, à refaire quand on peut le frapper"
+
+
+## Avant le critique et la résistance (coup_donne.gd) : tout coup du héros passe par là.
+func degats_encaisses(montant: int, _en_zone: bool) -> int:
+	return roundi(montant * fois)
 
 
 func subir_degats(montant: int) -> void:
