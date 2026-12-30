@@ -24,5 +24,6 @@
 	"issue": 454,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées. Ses vagues : les lignes « necromancien » de « renforts_vague », dans vagues.json.",
 	"noeud": "",
-	"systeme": "necromancien"
+	"systeme": "necromancien",
+	"f1": "ennemis/speciaux"
 }
