@@ -6,7 +6,8 @@ extends SceneTree
 ## Sur la carte d'essai : un seul Osric, dans la grande salle de la Forteresse du Nord ; son
 ## modèle (assets/osric/osric.glb) avec ses os ; le geste « assis » joué : les cuisses à plat,
 ## les tibias droits, le bassin à 10 cm au-dessus de l'assise ; il regarde vers la porte (+z de la
-## salle). Le journal dit qu'il est posé. Code 1 si échec.
+## salle). Le journal dit qu'il est posé. Puis l'histoire sait « fait:osric_debout » : il se
+## lève, la tête à hauteur d'homme, et le journal le dit. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -62,6 +63,17 @@ func _lancer() -> void:
 		_verifier(osric.to_local(tete).y > 0.6, "assis droit, la tête à %.2f m au-dessus de l'assise" % osric.to_local(tete).y)
 	var pose := _lignes.filter(func(l: String) -> bool: return l.begins_with("[osric] posé"))
 	_verifier(pose.size() == 1, "au journal : %s" % (pose[0] if pose.size() > 0 else "rien"))
+	# La quête 11 : Roland mort, il se lève.
+	root.get_node("Joueur").histoire.noter("fait:osric_debout")
+	for i in 10:
+		await physics_frame
+	_verifier(osric.geste == "debout" and osric.lecteur.current_animation == "debout", "fait:osric_debout : il est debout (%s)" % osric.lecteur.current_animation)
+	if squelette.size() == 1:
+		var s: Skeleton3D = squelette[0]
+		var tete := s.global_transform * s.get_bone_global_pose(s.find_bone("head")).origin
+		_verifier(osric.to_local(tete).y > 1.4, "debout, la tête à %.2f m du sol" % osric.to_local(tete).y)
+	var leve := _lignes.filter(func(l: String) -> bool: return l.begins_with("[osric] se lève"))
+	_verifier(leve.size() == 1, "au journal : %s" % (leve[0] if leve.size() > 0 else "rien"))
 	_finir()
 
 

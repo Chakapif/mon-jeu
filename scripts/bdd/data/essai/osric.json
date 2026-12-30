@@ -1,9 +1,22 @@
 {
 	"_lisez_moi": "Osric, le vieux roi de la forteresse (scripts/osric/osric.gd, posé dans scenes/chateau_nord/grande_salle.tscn). Choix provisoires du poseur, 30/12 : sa place, son geste.",
 	"modele": "res://assets/osric/osric.glb",
-	"_place": "Dans le repère de la grande salle, l'origine du geste « assis » sur le dessus de l'assise. Le trône de terres-du-nord (Trone/Siege, à 0 ; 1,38 ; -4,95) a son assise à 0,58 m environ ; Osric s'y adosse, le dos vers -z, il regarde la porte (+z). Si le trône change, seule cette ligne change.",
-	"place": [0.0, 1.96, -5.12],
-	"cap_deg": 0.0,
-	"_geste": "« assis » : immobile sur son trône, muet jusqu'à la quête 11 ; « debout » : la pose d'origine, mains sur l'épée. L'épée du geste « assis » est faite pour une assise à 0,58 m du sol (outils/poseur/roi_gestes.py).",
-	"geste": "assis"
+	"_assis": "Dans le repère de la grande salle, l'origine du geste « assis » sur le dessus de l'assise. Le trône de terres-du-nord (Trone/Siege, à 0 ; 1,38 ; -4,95) a son assise à 0,58 m environ ; Osric s'y adosse, le dos vers -z, il regarde la porte (+z). L'épée du geste est faite pour une assise à 0,58 m de ses pieds (outils/poseur/roi_gestes.py). Si le trône change, seule cette ligne change.",
+	"assis": {
+		"place": [
+			0.0,
+			1.96,
+			-5.12
+		],
+		"cap_deg": 0.0
+	},
+	"_debout": "Debout devant son trône, sur l'estrade, mains sur l'épée (la pose d'origine), dès que l'histoire sait « fait:osric_debout » (quête 11). L'origine du geste est sous ses pieds.",
+	"debout": {
+		"place": [
+			0.0,
+			1.38,
+			-3.9
+		],
+		"cap_deg": 0.0
+	}
 }
