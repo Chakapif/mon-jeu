@@ -42,6 +42,7 @@ func _ready() -> void:
 	regle = _donnees["regle"]
 	_geler_le_sol()
 	_poser_le_decor(JSON.parse_string(FileAccess.get_file_as_string(Monde.DONNEES + nom + "/decor.json")))
+	_prendre_le_navire_dans_la_glace()
 	_tendre_la_chaine()
 	Feu.allumer($Navire/Feu)  # la seule flamme du monde
 	_allumer_la_caverne()
@@ -170,7 +171,9 @@ func _poser_le_decor(lieux: Array) -> void:
 		var t: Vector3 = Vector3.ONE * taille if taille is float else Vector3(taille[0], taille[1], taille[2])
 		modele.basis = Basis.from_euler(Vector3(deg_to_rad(penche[0]), deg_to_rad(fiche.get("cap", 0.0)), deg_to_rad(penche[1]))).scaled_local(t)
 		parent.add_child(modele)
-		modele.global_position = to_global(Vector3(x, float(fiche.get("y", terrain.hauteur(x, z))) - float(fiche.get("enfonce", 0.0)), z))
+		# Le navire est encore droit ici : son repère est celui du monde, il penchera d'un bloc.
+		modele.position = (parent.transform.affine_inverse() if parent != self else Transform3D.IDENTITY) \
+			* Vector3(x, float(fiche.get("y", terrain.hauteur(x, z))) - float(fiche.get("enfonce", 0.0)), z)
 		_habiller(modele, str(fiche.get("matiere", "scan")))
 		if fiche.has("bloque"):
 			_bloquer(modele, fiche["bloque"])
@@ -182,6 +185,37 @@ func _habiller(modele: Node3D, matiere: String) -> void:
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		for k in maille.mesh.get_surface_count():
 			maille.set_surface_override_material(k, _matiere(matiere, maille.mesh.surface_get_material(k)))
+
+
+# Le navire pris dans la glace (monde.json, « navire ») : la coque s'enfonce jusqu'à
+# « noyee_part » de sa hauteur, gîte et pique du nez autour de son axe ; tout ce qui est à
+# bord penche avec elle. Le camp du mort (feu, mort, linceul, coffre) est sur la glace, à côté.
+func _prendre_le_navire_dans_la_glace() -> void:
+	var fiche: Dictionary = _donnees["navire"]
+	var navire := $Navire as Node3D
+	var coque := navire.get_node("Coque") as Node3D
+	var boite := AABB()
+	for maille: MeshInstance3D in coque.find_children("*", "MeshInstance3D", true, false):
+		var la := (navire.global_transform.affine_inverse() * maille.global_transform) * maille.get_aabb()  # dans le repère du navire
+		boite = la if boite.size == Vector3.ZERO else boite.merge(la)
+	var pied := coque.position
+	var glace_ici := terrain.hauteur(pied.x, pied.z)
+	var descend := boite.position.y + float(fiche["noyee_part"]) * boite.size.y - glace_ici
+	var axe := coque.basis.x.normalized()
+	var travers := coque.basis.z.normalized()
+	var penche := Basis(axe, deg_to_rad(float(fiche["gite_deg"]))) * Basis(travers, deg_to_rad(float(fiche["assiette_deg"])))
+	navire.transform = Transform3D(penche, pied - penche * pied + Vector3.DOWN * descend) * navire.transform
+	# Sa forme pour les collisions était déjà posée dans le monde : on la refait.
+	for corps: StaticBody3D in coque.find_children("*", "StaticBody3D", false, false):
+		coque.remove_child(corps)
+		corps.free()
+	_bloquer(coque, "forme")
+	for bout: String in ["Feu", "Mort", "Coffre", "Linceul"]:
+		var ici: Array = fiche["camp"][bout.to_lower()]
+		var chose := navire.get_node(bout) as Node3D
+		chose.global_transform = global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(float(ici[2]))),
+			Vector3(ici[0], terrain.hauteur(ici[0], ici[1]) + (float(ici[3]) if ici.size() > 3 else 0.0), ici[1]))
+	get_node("/root/Debug").noter("gnipa", "le navire est pris dans la glace : %.1f m plus bas, gîte %s°, assiette %s°" % [descend, fiche["gite_deg"], fiche["assiette_deg"]])
 
 
 func _bloquer(modele: Node3D, bloque: Variant) -> void:
