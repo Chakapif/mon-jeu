@@ -8,6 +8,8 @@ N=$((90 + RANDOM % 400))
 Xvfb ":$N" -screen 0 1280x720x24 +extension GLX -nolisten tcp >/dev/null 2>&1 & X=$!
 sleep 2; export DISPLAY=":$N"
 export XDG_DATA_HOME=$(mktemp -d /tmp/donnees-XXXXXX)
+# Le joueur a déjà répondu « Relancer avec le bon rendu » (sans cela, la question attendrait un clic).
+U="$XDG_DATA_HOME/godot/app_userdata/Mon Jeu 3D"; mkdir -p "$U"; printf '[rendu]\n\nchoix="relancer"\n' > "$U/rendu.cfg"
 echo "RELANCE départ $(date +%T), écran $DISPLAY"
 RENDU=aucun MON_JEU_RELANCE=oui bash outils/serveur/cote-serveur/dans-cage/godot-tour --path . --audio-driver Dummy --quit-after 300 \
 	-- --carte=essai > "$D/sortie.txt" 2>&1
