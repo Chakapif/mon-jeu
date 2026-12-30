@@ -46,6 +46,7 @@ var _petit: Label
 var _objectif: PanelContainer
 var _objectif_titre: Label
 var _objectif_ligne: Label
+var _objectif_ou: Label  # l'endroit : le lieu de la quête, et le but à tant de mètres, dans sa direction
 var _texte_objectif := ""
 var _page: ColorRect
 var _page_id := ""
@@ -259,6 +260,9 @@ func _placer_l_objectif() -> void:
 	_objectif_ligne = Suivi.etiquette("", Suivi.TAILLE_LIGNE, Color.WHITE)
 	_objectif_ligne.custom_minimum_size.x = LARGEUR_OBJECTIF - 12.0
 	colonne.add_child(_objectif_ligne)
+	_objectif_ou = Suivi.etiquette("", Suivi.TAILLE_LIGNE - 1, Color(0.8, 0.8, 0.8))
+	_objectif_ou.custom_minimum_size.x = LARGEUR_OBJECTIF - 12.0
+	colonne.add_child(_objectif_ou)
 	zone.add_child(_objectif)
 	var nom_carte := zone.get_node_or_null("NomCarte")
 	zone.move_child(_objectif, (nom_carte.get_index() + 1) if nom_carte != null else mini(1, zone.get_child_count() - 1))
@@ -276,9 +280,10 @@ func _rafraichir_objectif() -> void:
 	_objectif.visible = titre != ""
 	_objectif_titre.text = titre
 	_objectif_ligne.text = consigne
+	_ecrire_l_endroit()
 	var texte := "%s — %s" % [titre, consigne]
 	if titre != "" and texte != _texte_objectif:
-		_noter("objectif écrit : %s" % texte)
+		_noter("objectif écrit : %s (%s)" % [texte, endroit()])
 	_texte_objectif = texte
 
 
@@ -299,6 +304,33 @@ func _process(delta: float) -> void:
 		_rafraichir_objectif()
 	_poser_le_but()
 	_actualiser_les_signes()
+	_ecrire_l_endroit()
+
+
+const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
+
+
+## Le lieu de la quête (sa fiche), et le but : « à 120 m, au nord-ouest » (le nord est -z).
+func endroit() -> String:
+	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
+	var fiche: Dictionary = deroulement.quete_en_cours() if deroulement != null else {}
+	if fiche.is_empty():
+		return ""
+	var lieu := str(fiche.get("lieu", ""))
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
+	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
+		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
+		var ici := "ici" if ecart.length() < 6.0 else "à %d m, %s" % [roundi(ecart.length() / 5.0) * 5,
+			DIRECTIONS[posmod(roundi(ecart.angle() / (PI / 4.0)), 8)]]
+		return ("%s · %s" % [lieu, ici]) if lieu != "" else ici
+	return lieu.substr(0, 1).to_upper() + lieu.substr(1)
+
+
+func _ecrire_l_endroit() -> void:
+	if is_instance_valid(_objectif_ou):
+		var texte := endroit()
+		_objectif_ou.text = texte
+		_objectif_ou.visible = texte != ""
 
 
 ## Où va le héros : le lieu de l'étape (« repere » ou « lieu » de la fiche), sinon le

@@ -176,6 +176,7 @@ func _tester_le_repere(ecran: Node, carte: Node3D) -> void:
 	await process_frame
 	grande.free()
 	_verifier(_note("[histoire] repère montré : 01_la_route/aller"), "le repère au journal")
+	_verifier(ecran.endroit() == "la route · à 100 m, au sud-est", "l'endroit sous l'objectif : « %s »" % ecran.endroit())
 
 
 func _tester_l_etape_et_la_fin(histoire: Node, ecran: Node) -> void:
