@@ -39,6 +39,8 @@ const Commandes := "res://scripts/commandes_terminal.gd"
 const RELEVE := "relevé"  # l'origine de ceux d'un nécromancien (necromanciens.gd)
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Naissance := preload("res://scripts/naissance_ennemis.gd")
+const Marche := preload("res://scripts/marche_de_vague.gd")
 const HAUT := Vector3.UP
 const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vient pas
 const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
@@ -478,7 +480,25 @@ func _creer_le_suivant() -> void:
 			_renoncer_au_gros(arrivee.get("sinon", []))
 		return
 	_echecs = 0
-	_placer(_a_creer.pop_front(), lieu, _rapides.pop_front(), loin)
+	var ennemi := _placer(_a_creer.pop_front(), lieu, _rapides.pop_front(), loin)
+	var porte := Naissance.vers_la_porte(get_tree(), _joueur.global_position)
+	if not porte.is_empty():
+		_viser_la_porte(ennemi, porte)
+	get_node("/root/Debug").noter("vagues", "vague %d : %s naît en %s, à %.0f m du héros, %s" % [numero, ennemi.id_pnj,
+		Vector3(lieu).snappedf(0.1), Vector3(lieu).distance_to(_joueur.global_position),
+		"hors de sa vue" + (", dehors : le héros est dans l'enceinte, il vise %s" % porte["porte"] if not porte.is_empty() else "")])
+
+
+# Le héros est dans l'enceinte : il marche sur la porte, comme une vague venue seule.
+func _viser_la_porte(ennemi: Node3D, porte: Dictionary) -> void:
+	var reglages: Dictionary = Catalogue.reglages_horloge().get("vague", {})
+	if not reglages.has("marche") or not "marche" in ennemi:
+		return
+	var rang := _vivants.size()
+	var cote: Vector3 = (porte["regarde"] - porte["but"]).cross(Vector3.UP).normalized()
+	ennemi.marche = Marche.new(ennemi, reglages["marche"], cote * 1.6 * ceilf(rang / 2.0) * (1.0 if rang % 2 == 0 else -1.0))
+	ennemi.marche.aller(porte["but"], porte["regarde"])
+	ennemi.set_meta("vers_la_porte", true)
 
 
 # Le héros est dans une cour ou une forêt : le gros ne vient pas, et les petits dont il
@@ -563,6 +583,8 @@ func _lieu_libre(cache: bool) -> Variant:
 	var espace := get_world_3d().direct_space_state
 	var camera := get_viewport().get_camera_3d()
 	var sauvegarde := get_node("/root/Sauvegarde")
+	# Une carte avec une enceinte : jamais sous les yeux du joueur, même après trente échecs.
+	cache = cache or Naissance.enceinte().has_area()
 	# Près de l'escalier, il faut chercher plus loin que d'habitude.
 	var pres := _distance_escalier(ici) < degagement + distance_voulue
 	var pas := (degagement + 5.0) / 15.0 if pres else -0.3
@@ -575,7 +597,7 @@ func _lieu_libre(cache: bool) -> Variant:
 		if sol.is_empty() or absf(sol.position.y - ici.y) > 1.5:
 			continue
 		var point: Vector3 = sol.position + HAUT * 0.05
-		if _distance_escalier(point) < degagement:
+		if _distance_escalier(point) < degagement or Naissance.dans_l_enceinte(point):
 			continue
 		if cache and camera != null and camera.is_position_in_frustum(point + HAUT):
 			continue
@@ -591,15 +613,19 @@ func _lieu_d_un_gros(loin: float) -> Variant:
 	var ici := _ou_arriver()
 	for essai in 4:  # chacun coûte plus cher qu'une place de petit
 		var point := ici + Vector3.FORWARD.rotated(HAUT, randf() * TAU) * loin * randf_range(0.8, 1.2)
-		if _distance_escalier(point) >= degagement and PlaceDeCombat.libre(self, point) \
+		if _distance_escalier(point) >= degagement and Naissance.refus(get_viewport(), point) == "" and PlaceDeCombat.libre(self, point) \
 				and PlaceDeCombat.accessible(self, point, ici):
 			point.y = PlaceDeCombat.terrain(self, point + HAUT * 4.0) + 0.05
 			return point
 	return null
 
 
-# Autour du héros ; devant la porte s'il est dans un bâtiment où les ennemis entrent.
+# Autour du héros ; devant la porte s'il est dans un bâtiment où les ennemis entrent, ou
+# dehors, devant celle du château, s'il est dans l'enceinte.
 func _ou_arriver() -> Vector3:
+	var porte := Naissance.vers_la_porte(get_tree(), _joueur.global_position)
+	if not porte.is_empty():
+		return porte["depart"]
 	var batiment := _batiment_du_heros()
 	return batiment.devant() if batiment != null and batiment.get("ennemis_entrent") == true else _joueur.global_position
 
@@ -627,6 +653,14 @@ func _ramener_les_perdus() -> void:
 	var batiment := _batiment_du_heros()
 	if batiment != null and batiment.get("ennemis_entrent") != true:
 		return
+	# Le héros dans l'enceinte, ils vont à la porte ; sorti, ils le cherchent à nouveau.
+	if Naissance.dans_l_enceinte(_joueur.global_position):
+		return
+	for ennemi in _vivants:
+		if ennemi.get_meta("vers_la_porte", false):
+			ennemi.marche = null
+			ennemi.remove_meta("vers_la_porte")
+			get_node("/root/Debug").noter("vagues", "vague %d : %s quitte la porte, le héros est sorti" % [numero, ennemi.id_pnj])
 	var ici := _ou_arriver()
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
@@ -645,6 +679,8 @@ func _ramener_les_perdus() -> void:
 				or ennemi.global_position.distance_to(ici) > semee + loin:
 			var lieu = _lieu_d_un_gros(loin) if loin > 0.0 else _lieu_libre(true)
 			if lieu != null:
+				get_node("/root/Debug").noter("vagues", "vague %d : %s ramené en %s, hors de la vue du héros (%s)" % [numero,
+					ennemi.id_pnj, Vector3(lieu).snappedf(0.1), "semé" if cache <= patience else "caché trop longtemps"])
 				ennemi.global_position = lieu
 				ennemi.reset_physics_interpolation()
 				cache = 0.0
