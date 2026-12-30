@@ -4,13 +4,15 @@ extends Node3D
 ## =============================================================================
 ## Locale : épaisse sur la grève, elle s'efface vers les terres. Le mode d'affichage du jeu
 ## n'a pas de brume en volume ; c'est donc le brouillard de la carte, dosé d'après la place
-## de la caméra, et quelques nappes posées sur la mer, qui se voient de loin.
+## de la caméra, et quelques nappes posées sur la mer, qui se voient de loin. Le dôme brille
+## au travers de tout : là où elle est épaisse, elle le voile aussi, puis lui rend sa lumière.
 ##
 ## La nuit est à part (nuit(), avec ciel_sombre.gd) : le jour où la carte aura un vrai cycle
 ## du jour et de la nuit, c'est la seule fonction à changer.
 
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const BANC := preload("res://scripts/navire/banc_de_brume.gdshader")
+const DOME := &"dome_magique"
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 
 ## De 0, rien, à 1, au plus épais.
@@ -24,6 +26,7 @@ var _ciel: CielSombre
 var _monde: WorldEnvironment
 var _avant := {}         # le brouillard de la carte
 var _nappes: Array[MeshInstance3D] = []
+var _dome := {}          # matière du dôme -> sa force
 var _montee: Tween
 var _resserre: Tween
 
@@ -113,6 +116,7 @@ func _process(_delta: float) -> void:
 	if _avant.is_empty():
 		_avant = {"allume": e.fog_enabled, "couleur": e.fog_light_color, "debut": e.fog_depth_begin,
 			"fin": e.fog_depth_end, "opacite": e.fog_density, "ciel": e.fog_sky_affect, "mode": e.fog_mode}
+		_retenir_le_dome()
 	for nappe in _nappes:
 		(nappe.material_override as ShaderMaterial).set_shader_parameter("epaisseur", epaisseur)
 	if epaisseur <= 0.0:
@@ -120,6 +124,8 @@ func _process(_delta: float) -> void:
 		return
 	var dans_les_terres := camera.global_position.x - _cote_x
 	var part := epaisseur * (1.0 - smoothstep(float(_fiche["pres_m"]), float(_fiche["loin_m"]), dans_les_terres))
+	for matiere: ShaderMaterial in _dome:
+		matiere.set_shader_parameter("force", _dome[matiere] * (1.0 - float(_fiche["sur_le_dome"]) * part))
 	e.fog_enabled = true
 	e.fog_mode = Environment.FOG_MODE_DEPTH
 	e.fog_light_color = (_avant["couleur"] as Color).lerp(_couleur(_fiche["couleur"]), part)
@@ -138,11 +144,23 @@ func _rendre() -> void:
 	e.fog_depth_end = _avant["fin"]
 	e.fog_density = _avant["opacite"]
 	e.fog_sky_affect = _avant["ciel"]
+	for matiere: ShaderMaterial in _dome:
+		matiere.set_shader_parameter("force", _dome[matiere])
+	_dome.clear()
 	_avant = {}
 	for nappe in _nappes:
 		nappe.queue_free()
 	_nappes.clear()
 	set_process(false)
+
+
+func _retenir_le_dome() -> void:
+	for dome in get_tree().get_nodes_in_group(DOME):
+		for maille: MeshInstance3D in dome.find_children("*", "MeshInstance3D", true, false):
+			var matiere := maille.material_override as ShaderMaterial
+			if matiere != null and matiere.get_shader_parameter("allume") != null:
+				var force: Variant = matiere.get_shader_parameter("force")
+				_dome[matiere] = float(force) if force != null else 1.0
 
 
 # Un rideau par nappe, parallèle à la côte : un dessin chacun, sans ombre.
