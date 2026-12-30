@@ -29,6 +29,8 @@ func _lancer() -> void:
 	await _son_coup()
 	await _il_s_enerve()
 	_la_cuirasse()
+	await _sa_massue_ecrase_les_siens()
+	await _son_propre_coup_le_tue()
 	await _il_tombe()
 	await _le_coin_se_ferme()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -253,6 +255,103 @@ func _la_cuirasse() -> void:
 	var contre := Styles.contre(_joueur)
 	_verifier(Explosion.force_contre(_ogre(), 100, contre) == 100 and Explosion.force_contre(de_vague, 100, contre) == 150, "pareil pour les explosions et les tirs")
 	de_vague.queue_free()
+
+
+func _pouvoirs() -> Node:
+	return _corps.get_node("CombatJoueur").pouvoirs
+
+
+# --- L'astuce ---------------------------------------------------------------------
+
+# L'Ogre lève sa massue sur le héros, qui sort. [param combien] des siens restent dessous, les
+# autres au loin. Ce qui se passe : {"figes", "perdus", "tombes", "heros", "jauge"}.
+func _attirer_dessous(combien: int) -> Dictionary:
+	await _attendre_un_coup()
+	var ogre := _ogre()
+	var zone: Dictionary = ogre.zones[0]
+	var siens := _foule()
+	for i in siens.size():
+		siens[i].global_position = _vagues._au_sol(_centre() + Vector3(18.0, 0.0, i * 0.8 - 3.0)) + Vector3.UP * 0.1
+		siens[i].etourdir(8.0)
+	var devant: Vector3 = (zone["centre"] - ogre.global_position) * Vector3(1.0, 0.0, 1.0)
+	_poser(_vagues._navigation.au_plus_pres(zone["centre"] + devant.normalized() * 6.0) + Vector3.UP * 0.2)
+	_joueur.personnage.definir_pv(_joueur.personnage.obtenir_pv_max())
+	var vie_du_heros: int = _joueur.personnage.obtenir_pv()
+	var vie: int = ogre.personnage.obtenir_pv()
+	var jauge: float = _pouvoirs().jauge
+	while ogre.annonce > 0.85:
+		await _secondes(IMAGE)
+	for i in combien:
+		var tour := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / combien)
+		siens[i].global_position = _vagues._au_sol(zone["centre"] + tour * (1.2 if i % 2 == 0 else 2.6)) + Vector3.UP * 0.1
+		siens[i]._reaction = 0.0
+	while ogre.annonce > 0.7:
+		await _secondes(IMAGE)
+	var figes := siens.slice(0, combien).filter(func(e: Node) -> bool: return e.etat == e.Etat.TOUCHE and e._reaction > 0.8).size()
+	while not ogre.zones.is_empty():
+		await _secondes(IMAGE)
+	return {"figes": figes, "perdus": vie - ogre.personnage.obtenir_pv(), "tombes": siens.size() - _foule().size(),
+		"heros": vie_du_heros - _joueur.personnage.obtenir_pv(),
+		"jauge": _pouvoirs().jauge - jauge}
+
+
+func _sa_massue_ecrase_les_siens() -> void:
+	print("\n-- Sa massue écrase les siens --")
+	_joueur.personnage.equipement.charger_dictionnaire({})
+	_corps.get_parent().get_node("Reveil").equiper("mage")
+	await _ouvrir(3.0)
+	_epreuves.foule()._avant_renfort = INF
+	await _secondes(0.5)
+	_pouvoirs().jauge = 0.2
+	var coup := await _attirer_dessous(5)
+	_verifier(coup["figes"] == 5, "juste avant le coup, les cinq dessous se figent (%d)" % coup["figes"])
+	_verifier(coup["perdus"] == 1700 and coup["tombes"] == 5, "5 pris : ils meurent, et il perd 10 %% de sa vie (%d, %d)" % [coup["tombes"], coup["perdus"]])
+	_verifier(coup["heros"] == 0 and coup["jauge"] == 0.0, "héros sorti à temps : rien, et la jauge ne bouge pas (%d, %.4f)" % [coup["heros"], coup["jauge"]])
+	var ogre := _ogre()
+	var ici := ogre.global_position
+	_verifier(ogre.get_node_or_null("MotDuCoin") != null, "« Massue coincée ! » au-dessus de lui")
+	_rester_a_ses_pieds()
+	var bouge := 0.0
+	var coups := 0
+	for i in 170:
+		await _secondes(IMAGE)
+		_rester_a_ses_pieds()
+		bouge = maxf(bouge, ogre.global_position.distance_to(ici))
+		coups += ogre.zones.size()
+	_verifier(bouge < 0.1 and coups == 0, "massue coincée : presque 3 s sans bouger ni frapper (%.2f m, %d)" % [bouge, coups])
+	_verifier(await _attendre_un_coup(2.0) and ogre.get_node_or_null("MotDuCoin") == null, "puis il la relève, et frappe encore")
+	await _attendre_l_impact()
+	await _douze_pris_et_aucun()
+
+
+func _douze_pris_et_aucun() -> void:
+	for ennemi in _foule().slice(0, 2):
+		_tuer(ennemi)
+	_epreuves.foule()._avant_renfort = 0.0
+	await _secondes(2.2)
+	_epreuves.foule()._avant_renfort = INF
+	_verifier(_foule().size() >= 12, "des renforts (%d debout)" % _foule().size())
+	var coup := await _attirer_dessous(12)
+	_verifier(coup["tombes"] == 12 and coup["perdus"] == 3401, "12 pris : 20 %% de sa vie au plus (%d, %d)" % [coup["tombes"], coup["perdus"]])
+	await _secondes(3.2)
+	coup = await _attirer_dessous(0)
+	_verifier(coup["perdus"] == 0 and _ogre().get_node_or_null("MotDuCoin") == null, "aucun pris : il ne perd rien, et rien ne le retient")
+
+
+func _son_propre_coup_le_tue() -> void:
+	print("\n-- Son propre coup le tue --")
+	await _ouvrir(3.0)
+	_epreuves.foule()._avant_renfort = INF
+	await _secondes(0.5)
+	var vaincus := [0]
+	_ogre().vaincu.connect(func() -> void: vaincus[0] += 1)
+	_ogre().personnage.definir_pv(300)
+	_experience = 0
+	var coup := await _attirer_dessous(4)
+	_verifier(coup["perdus"] == 300 and _ogre() == null and vaincus[0] == 1, "4 pris, il lui restait 300 points : il tombe, battu une seule fois")
+	_verifier(_joueur.assaut.epreuve["etat"] == Assaut.VAINCU and _experience == 400 + 10 * 8, "l'expérience est la même (%d)" % _experience)
+	await _secondes(0.5)
+	_verifier(_epreuves.vivants() == 0, "et toute sa foule avec lui")
 
 
 # --- La fin ------------------------------------------------------------------------

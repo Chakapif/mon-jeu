@@ -168,14 +168,18 @@ func _rendre_les_places(delta: float) -> void:
 
 # --- S'en aller ---------------------------------------------------------------------------
 
-## Le gardien est tombé : tous tombent, et plus personne ne vient. Ce n'est pas un coup du
-## héros : ni ralenti, ni jauge du coup ultime (pouvoirs.gd).
+## Le gardien est tombé : tous tombent, et plus personne ne vient.
 func disperser() -> void:
 	_ne_plus_venir()
-	for ennemi in vivants():
-		ennemi.set_meta(&"sans_jauge", true)
-		ennemi.personnage.definir_pv(0)
-		ennemi._mourir()
+	vivants().map(faire_tomber)
+
+
+## Il meurt sans que le héros l'ait frappé : la même récompense, mais ni ralenti, ni jauge du
+## coup ultime (pouvoirs.gd).
+static func faire_tomber(ennemi: Node) -> void:
+	ennemi.set_meta(&"sans_jauge", true)
+	ennemi.personnage.definir_pv(0)
+	ennemi._mourir()
 
 
 ## Le coin se ferme sans que le gardien soit battu : ils ne sont plus là.
