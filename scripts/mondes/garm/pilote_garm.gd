@@ -126,6 +126,10 @@ func _archer(lui: Node3D) -> void:
 # Il prend la pierre que la chaîne touche déjà, sinon la plus proche ; il en fait le tour
 # dans le sens qui enroule, le chien derrière lui.
 func _tourner(lui: Node3D) -> void:
+	# Il tire sur sa pierre : il revient à sa portée, pour qu'il la lâche.
+	if lui.fait_quoi == lui.Garm.SECOUE:
+		_vers(_autour_des_pierres(lui.global_position))
+		return
 	# Semé de trop loin, le chien comprend et repart à l'envers : il l'attend.
 	if not lui.ficelle.contacts.is_empty() and _a_plat(lui.global_position - _heros.global_position).length() > _attend_a(lui):
 		_faire_face(lui.global_position)
