@@ -64,15 +64,30 @@ static func deja(joueur: Node, source: String) -> bool:
 	return joueur.gains_fixes.has(source)
 
 
+## Note [param source] comme gagnée par ce héros.
+static func noter(joueur: Node, source: String) -> void:
+	if not deja(joueur, source):
+		joueur.gains_fixes.append(source)
+
+
 ## Ce que donne [param source] à [param joueur], la première fois : des butins
 ## {"id", "rarete", "quantite", "cle"} (la clé est l'objet exact, à ramasser tel quel ;
 ## les pièces de monnaie n'en ont pas). La source est alors notée comme gagnée.
 ## Déjà gagnée, ou inconnue : [].
-static func gagner(joueur: Node, source: String) -> Array:
-	if not connue(source) or deja(joueur, source):
+static func gagner(joueur: Node, source: String, modele := "") -> Array:
+	var butins := contenu(joueur, source, modele)
+	if connue(modele if modele != "" else source) and not deja(joueur, source):
+		joueur.gains_fixes.append(source)
+	return butins
+
+
+## Ce que donnerait [param source], sans la noter comme gagnée (un coffre fermé). Les
+## réglages sont ceux de [param modele] s'il est donné : quatre coffres de tour, une ligne.
+static func contenu(joueur: Node, source: String, modele := "") -> Array:
+	var ecrite := modele if modele != "" else source
+	if not connue(ecrite) or deja(joueur, source):
 		return []
-	joueur.gains_fixes.append(source)
-	var ligne: Dictionary = reglages()["sources"][source]
+	var ligne: Dictionary = reglages()["sources"][ecrite]
 	var butins: Array = []
 	for ecrit: Dictionary in ligne.get("objets", []):
 		butins.append(objet(joueur, str(ecrit["objet"]), str(ecrit.get("rarete", Butin.RARETE_COMMUNE)),

@@ -1,5 +1,5 @@
 {
-	"_sans_hasard": "PROVISOIRE (sujet butin, issue #9, docs/conception/2026-12-30-butin-sans-hasard.md) : aucun tirage. Chaque source donne toujours la même chose, une fois par héros ; un ennemi ordinaire, toujours autant de pièces, une potion toutes les potion_toutes_les victoires, et son arme blanche tant que le héros n'en a pas. « arme » : l'arme du style tenu. Les pièces suivent la table de docs/conception/2026-12-30-butin-sans-hasard.md (colonne B) ; celles des quêtes sont dans leurs fiches. Coffres et marchands : ensuite.",
+	"_sans_hasard": "PROVISOIRE (sujet butin, issue #9, docs/conception/2026-12-30-butin-sans-hasard.md) : aucun tirage. Chaque source donne toujours la même chose, une fois par héros ; un ennemi ordinaire, toujours autant de pièces, une potion toutes les potion_toutes_les victoires, et son arme blanche tant que le héros n'en a pas. « arme » : l'arme du style tenu. Les pièces suivent la table de docs/conception/2026-12-30-butin-sans-hasard.md (colonne B) ; celles des quêtes sont dans leurs fiches. Coffres : contenu fixe, ouverts une fois par héros (« coffre:tour » vaut pour les quatre tours du dôme). Marchands : ensuite.",
 	"sans_hasard": {
 		"ennemi_ordinaire": {"pieces": 25, "potion": "potion_vie", "potion_toutes_les": 10, "arme_blanche": true},
 		"sources": {
@@ -16,7 +16,11 @@
 			"ennemi:seigneur_draugr": {"objets": [{"objet": "ceinturon", "rarete": "rare"}], "pieces": 300},
 			"ennemi:infernal": {"objets": [{"objet": "anneau_vie", "rarete": "rare"}]},
 			"ennemi:dragon_boss": {"objets": [{"objet": "cape", "rarete": "epique"}], "pieces": 600},
-			"ennemi:vorndrak": {"objets": [{"objet": "cuirasse", "rarete": "epique"}]}
+			"ennemi:vorndrak": {"objets": [{"objet": "cuirasse", "rarete": "epique"}]},
+			"coffre:CoffreDepart": {"objets": [{"objet": "potion_vie", "quantite": 2}], "pieces": 100},
+			"coffre:CoffrePlaine": {"objets": [{"objet": "potion_mana", "quantite": 2}], "pieces": 150},
+			"coffre:CoffreChateau": {"objets": [{"objet": "potion_vie", "quantite": 3}], "pieces": 200},
+			"coffre:tour": {"objets": [{"objet": "potion_vie", "quantite": 2}, {"objet": "potion_mana", "quantite": 2}], "pieces": 400}
 		}
 	},
 	"cases_sac": 32,

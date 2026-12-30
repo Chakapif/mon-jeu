@@ -71,8 +71,15 @@ func _tester_les_cartes() -> void:
 		return ligne["objets"].all(func(o: Dictionary) -> bool: return o["rarete"] != Butin.LEGENDAIRE)),
 		"aucune source ne donne de légendaire")
 	_verifier(sources.keys().all(func(source: String) -> bool:
-		return source == "ennemi:vorndrak" or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty()),
-		"chaque source est un ennemi qui existe")
+		return not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
+			or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty()),
+		"chaque ennemi source existe")
+	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
+		return ligne.get("objets", []).all(func(o: Dictionary) -> bool:
+			return o["objet"] == GainsFixes.ARME or not Catalogue.obtenir_objet(o["objet"]).is_empty())),
+		"chaque objet donné existe")
+	for nom: String in ["coffre:CoffreDepart", "coffre:CoffrePlaine", "coffre:CoffreChateau", "coffre:tour"]:
+		_verifier(GainsFixes.connue(nom), "%s a son contenu fixe" % nom)
 
 
 func _tester_une_fois_par_heros() -> void:
@@ -87,6 +94,12 @@ func _tester_une_fois_par_heros() -> void:
 	var encore := GainsFixes.gagner(_joueur, "ennemi:garm")
 	_verifier(encore.size() == 2 and encore[0]["id"] == "ecu", "un nouveau héros le regagne")
 	_verifier(GainsFixes.gagner(_joueur, "lieu:inconnu").is_empty(), "une source inconnue ne donne rien")
+	print("\n-- Un coffre de tour, une ligne pour quatre")
+	var nord := GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour")
+	_verifier(not nord.is_empty() and not GainsFixes.deja(_joueur, "coffre:tour:Nord"), "fermé, il montre son contenu sans être noté")
+	GainsFixes.noter(_joueur, "coffre:tour:Nord")
+	_verifier(GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour").is_empty(), "ouvert, il ne se remplit plus")
+	_verifier(GainsFixes.contenu(_joueur, "coffre:tour:Sud", "coffre:tour") == nord, "la tour d'à côté a le même contenu, encore là")
 
 
 func _tester_l_ennemi_ordinaire() -> void:
