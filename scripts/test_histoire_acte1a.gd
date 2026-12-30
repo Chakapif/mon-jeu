@@ -312,6 +312,7 @@ func _les_portes_visees() -> void:
 		for ennemi in vagues.ennemis_vivants():
 			if is_instance_valid(ennemi):
 				ennemi.subir_degats(10000000)
+		horloge.garde("vagues")["cote"] = 0  # la vague vit encore : elle ne doit pas lire un côté ôté
 		cotes.pop_back()
 		await _secondes(2.0)
 	if horloge.en_cours() != "":
