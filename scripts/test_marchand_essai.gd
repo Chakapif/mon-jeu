@@ -56,10 +56,9 @@ func _equipements() -> Array:
 		).map(func(o: Dictionary) -> String: return o["id"])
 
 
-## Les clés de [param stock] qui s'équipent.
+## Les clés de [param stock] qui s'équipent, outils à part (la longue-vue du marchand).
 func _pieces(stock: Dictionary) -> Array:
-	return stock.keys().filter(func(cle: String) -> bool:
-		return str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != "")
+	return stock.keys().filter(Butin.a_un_niveau)
 
 
 ## Celles qui ne sont tirées qu'en une seule qualité ("qualites_par_piece").
