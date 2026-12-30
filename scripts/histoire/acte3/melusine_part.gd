@@ -26,15 +26,24 @@ func _init() -> void:
 
 
 func _debuter() -> void:
+	_chercher()
+	noter("Mélusine %s" % ("attend près de son lutrin, %s" % melusine.global_position.snappedf(0.1) if melusine != null else "n'est pas sur la carte : ses phrases seront dites"))
+
+
+func _chercher() -> void:
+	melusine = null
 	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if str(pnj.get("id_pnj")) == MELUSINE and pnj is Node3D:
 			melusine = pnj
-	noter("Mélusine %s" % ("attend près de son lutrin, %s" % melusine.global_position.snappedf(0.1) if melusine != null else "n'est pas sur la carte : ses phrases seront dites"))
+
+
+func _la() -> bool:
+	return melusine != null and is_instance_valid(melusine)
 
 
 func _distance() -> float:
 	var corps := heros()
-	if corps == null or melusine == null:
+	if corps == null or not _la():
 		return 0.0
 	return corps.global_position.distance_to(melusine.global_position)
 
@@ -45,7 +54,11 @@ func _vivre(delta: float) -> void:
 		return
 	match temps:
 		Temps.ATTEND:
-			if melusine == null or _distance() <= float(reglages.get("parle_m", 8.0)):
+			if not _la():
+				_chercher()  # la carte a été rouverte
+			if not _la() and _depuis < float(reglages.get("sans_elle_s", 5.0)):
+				return
+			if not _la() or _distance() <= float(reglages.get("parle_m", 8.0)):
 				noter("Mélusine parle, héros à %.0f m" % _distance())
 				dire(reglages.get("phrases", []), float(reglages.get("entre_phrases_s", 4.5)))
 				_passer(Temps.PARLE)
@@ -60,7 +73,7 @@ func _vivre(delta: float) -> void:
 		Temps.MARCHE:
 			var duree := float(reglages.get("marche_s", 20.0))
 			var part := clampf(_depuis / maxf(duree, 0.01), 0.0, 1.0)
-			if melusine != null and is_instance_valid(melusine):
+			if _la():
 				melusine.global_position = _depart.lerp(_but, part)
 			if part >= 1.0:
 				_disparaitre()
@@ -77,7 +90,7 @@ func _passer(suivant: Temps) -> void:
 
 
 func _poser_le_livre() -> void:
-	var place := melusine.global_position if melusine != null else (heros().global_position if heros() != null else global_position)
+	var place := melusine.global_position if _la() else (heros().global_position if heros() != null else global_position)
 	livre = MeshInstance3D.new()
 	livre.name = "LivreDeMelusine"
 	var forme := BoxMesh.new()
@@ -88,7 +101,7 @@ func _poser_le_livre() -> void:
 	cuir.roughness = 0.85
 	livre.material_override = cuir
 	add_child(livre)
-	var devant := melusine.global_transform.basis.z if melusine != null else Vector3.FORWARD
+	var devant := melusine.global_transform.basis.z if _la() else Vector3.FORWARD
 	devant.y = 0.0
 	livre.global_position = au_sol(place + devant.normalized() * 0.6) + Vector3.UP * 0.035
 	livre.rotation.y = 0.4
@@ -97,7 +110,7 @@ func _poser_le_livre() -> void:
 
 
 func _partir() -> void:
-	if melusine == null:
+	if not _la():
 		return
 	_depart = melusine.global_position
 	var vers: Array = reglages.get("vers", [-8.0, 118.0])
@@ -113,7 +126,7 @@ func _partir() -> void:
 
 
 func _disparaitre() -> void:
-	if melusine != null and is_instance_valid(melusine):
+	if _la():
 		if melusine.has_method("courir"):
 			melusine.courir(false)
 		melusine.visible = false

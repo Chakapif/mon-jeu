@@ -145,6 +145,15 @@ func _tester_le_visiteur(comment: String) -> void:
 	_verifier(d.etape_en_cours().get("id", "") == "visiteur", "dans la cour : le vieil homme attend")
 	var scene: Node = _poser_scene(Visiteur, d, {"parle_au_plus_tard_s": 0.1, "entre_phrases_s": 0.05,
 		"attend_s": 0.4, "geste_s": 0.1, "apres_portails_s": 0.1, "disparait_s": 0.1})
+	var sauvegarde := root.get_node("Sauvegarde")
+	var carte_avant: String = sauvegarde.carte
+	sauvegarde.carte = "grand_siege"
+	for i in 3:
+		await process_frame
+	_verifier(scene.morvan == null, "sur une autre carte, il ne paraît pas")
+	sauvegarde.carte = carte_avant
+	await process_frame
+	await process_frame
 	_verifier(scene.morvan != null and scene.morvan.is_inside_tree(), "Morvan est là")
 	var echelle: float = scene.morvan.scale.x * float(scene.morvan.get("taille")) if scene.morvan.get("taille") != null else 0.0
 	_verifier(absf(echelle - 2.1) < 0.2, "un vieil homme, pas un géant (%.1f m)" % echelle)

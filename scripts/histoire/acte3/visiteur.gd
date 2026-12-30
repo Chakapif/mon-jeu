@@ -32,7 +32,18 @@ func _init() -> void:
 
 
 func _debuter() -> void:
+	noter("scène visiteur : il attend que le héros soit dans la cour de la carte d'essai")
+
+
+# Il ne paraît que sur la carte d'essai, le héros dans la cour.
+func _paraitre() -> bool:
 	var corps := heros()
+	if corps == null or carte() not in ["", "essai"]:
+		return false
+	var cour: Array = reglages.get("cour", [66.5, -8.0])
+	var loin := Vector2(corps.global_position.x - float(cour[0]), corps.global_position.z - float(cour[1])).length()
+	if loin > float(reglages.get("cour_m", 30.0)):
+		return false
 	var place := devant(float(reglages.get("devant_m", 9.0)))
 	morvan = Sorcier.creer("lac")
 	morvan.name = "Morvan"
@@ -41,10 +52,10 @@ func _debuter() -> void:
 	var voulu := float(reglages.get("taille_m", 2.1))
 	var taille := float(morvan.get("taille")) if morvan.get("taille") != null else voulu
 	morvan.scale = Vector3.ONE * (voulu / maxf(taille, 0.1))
-	if corps != null:
-		_tourner_vers(corps.global_position)
-	noter("Morvan paraît dans la cour, %s, à %.0f m du héros" % [place.snappedf(0.1),
-		corps.global_position.distance_to(place) if corps != null else 0.0])
+	_tourner_vers(corps.global_position)
+	noter("Morvan paraît dans la cour, %s, à %.0f m du héros" % [place.snappedf(0.1), corps.global_position.distance_to(place)])
+	_depuis = 0.0
+	return true
 
 
 func _tourner_vers(point: Vector3) -> void:
@@ -64,6 +75,8 @@ func _distance() -> float:
 func _vivre(delta: float) -> void:
 	_depuis += delta
 	_cacher_hors_de_la_carte()
+	if morvan == null and not _paraitre():
+		return
 	match temps:
 		Temps.PARAIT:
 			if heros() != null:
