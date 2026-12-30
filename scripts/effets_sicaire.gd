@@ -61,7 +61,7 @@ static func marquer(cible: Node3D, vers: Vector3, rang: int, saigne: bool) -> Me
 	entaille.mesh = _formes()[rang % FORMES]
 	entaille.material_override = matiere
 	entaille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	corps.add_child(entaille)
+	corps.add_child(entaille, true)
 	# Tout autour du buste, en quinconce : de face comme de dos, on en voit.
 	var sens := -vers.rotated(Vector3.UP, (rang % 5 - 2) * 0.42 + (PI if rang >= 5 else 0.0))
 	var place := cible.global_position + Vector3.UP * haut * (0.62 + 0.13 * (rang % 3 - 1)) + sens * (large + 0.03)
