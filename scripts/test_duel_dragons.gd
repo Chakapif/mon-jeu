@@ -28,6 +28,7 @@ const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "mur
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
+const LIMITE_EN_VOL_S := 1500.0   # un duel en vol qui n'en finit pas s'arrête là, perdu
 const ULTIME_S := 12.0
 # Un moment plus court est escamoté. Les deux petits de la couvée tiennent 11 et 8 s : abattus
 # sans perdre un coup, elle dure un peu plus de 20 s.
@@ -742,8 +743,21 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	combat.get_node("CoupAutomatique").frappe.connect(sur_auto)
 	combat.capacite_lancee.connect(sur_sort)
 	var vols := 0
-	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0 and b["s"] < _vol_max_s:
-		if not vol.actif():
+	var aux_tornades := false
+	b["sol"] = 0.0
+	b["tornades"] = 0
+	var portee_par := false
+	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0 and b["s"] < _vol_max_s \
+			and b["s"] < LIMITE_EN_VOL_S:
+		aux_tornades = aux_tornades or _duel.vol_aux_tornades()
+		if aux_tornades:
+			# Aux tornades, retombé, il en rejoint une à pied : pas de nouveau tremplin.
+			var porte: bool = _duel.tornades.qui_porte(_heros) != null
+			b["tornades"] += int(porte and not portee_par)
+			portee_par = porte
+			if not vol.actif() and not porte and _heros.is_on_floor():
+				b["sol"] += PAS
+		elif not vol.actif():
 			if vols >= 5:
 				break
 			vols += 1
@@ -757,7 +771,7 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		sans_ultime += maxi(avant - vie.obtenir_pv(), 0)
 		b["bas"] = minf(b["bas"], float(stats.pv_courants) / stats.pv_max)
 		b["haut"] = volant._dragon.corps().global_position.y - _attaques._sol(volant._dragon.corps().global_position).y
-		if not vol.en_vol_de_combat():
+		if not vol.en_vol_de_combat() and not aux_tornades:
 			vide = 0.0
 			active = ""
 			continue
@@ -796,6 +810,8 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	Pilote.tout_relacher()
 	combat.get_node("CoupAutomatique").frappe.disconnect(sur_auto)
 	combat.capacite_lancee.disconnect(sur_sort)
+	if aux_tornades:
+		print("     aux tornades : %d fois dans une tornade, %.0f s au sol" % [b["tornades"], b["sol"]])
 	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d par s ; %d coups automatiques (%d), sorts %s" % [
 		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
 		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), roundi((au_depart - vie.obtenir_pv()) / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])
