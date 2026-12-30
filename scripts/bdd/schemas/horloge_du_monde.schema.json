@@ -6,7 +6,8 @@
 		"repit_s",
 		"evenements",
 		"vague",
-		"dragons"
+		"dragons",
+		"pillage"
 	],
 	"properties": {
 		"repit_s": {
@@ -84,6 +85,53 @@
 				"murs": {
 					"type": "number",
 					"minimum": 0
+				}
+			}
+		},
+		"pillage": {
+			"type": "object",
+			"required": [
+				"des_la",
+				"coups",
+				"brule_s",
+				"reste",
+				"objet",
+				"rebatir",
+				"reste_debout",
+				"etals"
+			],
+			"properties": {
+				"des_la": {
+					"type": "number",
+					"minimum": 1
+				},
+				"coups": {
+					"type": "number",
+					"minimum": 1
+				},
+				"brule_s": {
+					"type": "number",
+					"minimum": 0
+				},
+				"reste": {
+					"type": "number",
+					"minimum": 1
+				},
+				"objet": {
+					"type": "string"
+				},
+				"rebatir": {
+					"type": "number",
+					"minimum": 0
+				},
+				"reste_debout": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"etals": {
+					"type": "object"
 				}
 			}
 		}

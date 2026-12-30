@@ -1,0 +1,47 @@
+{
+	"id": "etals_pilles",
+	"nom": "Le marché pillé",
+	"description": "Une vague trouve une porte ou un mur ouvert, et personne pour l'arrêter : elle entre, vide les étals du marché l'un après l'autre et y met le feu. Un étal brûlé reste noir. Son marchand achète toujours, mais ne vend plus que les {horloge_du_monde.json:pillage.reste} articles qu'il a sauvés. Ton sac et ton coffre ne risquent rien.",
+	"ou": "Dans la cour du château, au marché. En vrai, à partir de la vague n° {horloge_du_monde.json:pillage.des_la} venue seule.",
+	"lieu": [
+		77,
+		0.5,
+		-9
+	],
+	"commande": "/vague pillage",
+	"comment": "Le bouton t'amène au marché et brûle l'étal le plus proche. Parle à son marchand, puis rebâtis l'étal d'un clic droit : {horloge_du_monde.json:pillage.rebatir} bûches (/objet_donner buche 6). Ce qui a brûlé ne revient qu'avec le prochain stock, après une quête rendue.",
+	"trace": "\\[pillage\\] .* pillé et brûlé",
+	"reglages": [
+		{
+			"nom": "Coups qu'un étal supporte",
+			"fichier": "horloge_du_monde.json",
+			"cle": "pillage.coups"
+		},
+		{
+			"nom": "Articles que le marchand sauve",
+			"fichier": "horloge_du_monde.json",
+			"cle": "pillage.reste"
+		},
+		{
+			"nom": "Bûches pour rebâtir un étal",
+			"fichier": "horloge_du_monde.json",
+			"cle": "pillage.rebatir"
+		},
+		{
+			"nom": "Durée du feu (s)",
+			"fichier": "horloge_du_monde.json",
+			"cle": "pillage.brule_s"
+		},
+		{
+			"nom": "À partir de quelle venue",
+			"fichier": "horloge_du_monde.json",
+			"cle": "pillage.des_la"
+		}
+	],
+	"etat": "jouable",
+	"issue": 169,
+	"passer_au_jeu": "Avec les vagues qui viennent seules (fiche « Vagues et dragons viennent tout seuls ») et les trois marchands, ajouter \"jeu\" à la ligne « etals_pilles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "EtalsPilles",
+	"systeme": "etals_pilles",
+	"f1": "ennemis/vagues"
+}
