@@ -410,7 +410,7 @@ func _tester_sans_debug() -> void:
 	for fiche: Dictionary in Recit.quetes():
 		for etape: Dictionary in fiche["etapes"]:
 			for quoi: Dictionary in [etape] + etape.get("options", []):
-				if not quoi.has("trace") or quoi.has("quand") or quoi.has("cible"):
+				if not quoi.has("trace") or quoi.has("quand") or quoi.has("cible") or quoi.has("qui"):  # « qui » : lui parler suffit
 					continue
 				var la := "%d/%s" % [fiche["numero"], etape["id"]]
 				encore.append(la)
