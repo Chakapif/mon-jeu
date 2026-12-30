@@ -189,8 +189,8 @@ func _tester_place() -> void:
 
 
 func _tester_calme() -> void:
-	await _neuf(-4.0, 4.0)
-	_regarder(-4.0, 20.0)
+	await _neuf(-0.1, 4.0)
+	_regarder(-0.1, 20.0)
 	await _images(180)
 	_verifier(_lieu.etape == "veille" and not _lieu.engage, "près de la porte, rien ne commence")
 	_verifier(_lieu.veilles.all(func(v: Node) -> bool: return v.temps == Veille.Temps.ASSIS), "ils restent assis, même dans le dos")
@@ -200,19 +200,19 @@ func _tester_calme() -> void:
 
 
 func _tester_regard() -> void:
-	await _neuf(-1.0, 0.0)
-	var v: Node = await _un_seul(-7.0, 0.0)
-	_regarder(-9.0, 0.0)
+	await _neuf(1.5, 0.0)
+	var v: Node = await _un_seul(-4.5, 0.0)
+	_regarder(-6.0, 0.0)
 	await _images(10)
 	var depart: Vector3 = v._corps.global_position
 	await _images(180)
 	_verifier(v.vu and v._corps.global_position.distance_to(depart) < 0.05, "vu à l'écran, il ne bouge pas en 3 s")
-	_regarder(9.0, 0.0)
+	_regarder(6.0, 0.0)
 	await _images(60)
 	# Il vient vers la lampe, donc devant la caméra : il peut rentrer dans l'image et s'y figer.
 	_verifier(v._corps.global_position.distance_to(depart) > 1.0,
 		"le dos tourné, il avance (%.1f m en 1 s)" % v._corps.global_position.distance_to(depart))
-	_regarder(-9.0, 0.0)
+	_regarder(-6.0, 0.0)
 	await _images(4)
 	depart = v._corps.global_position
 	await _images(60)
@@ -220,9 +220,9 @@ func _tester_regard() -> void:
 
 
 func _tester_poteau() -> void:
-	await _neuf(-1.0, 0.0)
-	var v: Node = await _un_seul(-7.0, 0.0)
-	_regarder(-9.0, 0.0)
+	await _neuf(1.5, 0.0)
+	var v: Node = await _un_seul(-4.5, 0.0)
+	_regarder(-6.0, 0.0)
 	await _images(10)
 	_verifier(v.vu, "rien devant : il est vu")
 	var camera := root.get_camera_3d()
@@ -243,9 +243,9 @@ func _tester_poteau() -> void:
 
 
 func _tester_pause() -> void:
-	await _neuf(-1.0, 0.0)
-	var v: Node = await _un_seul(-7.0, 0.0)
-	_regarder(9.0, 0.0)
+	await _neuf(1.5, 0.0)
+	var v: Node = await _un_seul(-4.5, 0.0)
+	_regarder(6.0, 0.0)
 	await _images(20)
 	paused = true  # ce que fait la longue-vue (longue_vue.gd)
 	var depart: Vector3 = v._corps.global_position
@@ -256,9 +256,9 @@ func _tester_pause() -> void:
 
 
 func _tester_ricochet() -> void:
-	await _neuf(-1.0, 0.0)
-	var v: Node = await _un_seul(-3.0, 0.0)
-	_regarder(-9.0, 0.0)
+	await _neuf(1.5, 0.0)
+	var v: Node = await _un_seul(-0.5, 0.0)
+	_regarder(-6.0, 0.0)
 	await _images(10)
 	var vie: int = v._corps.personnage.obtenir_pv()
 	v._corps.subir_degats(50)
@@ -271,9 +271,9 @@ func _tester_ricochet() -> void:
 
 ## Il lève son ombre sur le héros, dos à la lampe. Faux s'il n'y arrive pas.
 func _une_ombre() -> Node:
-	await _neuf(-3.0, 0.0)
-	var v: Node = await _un_seul(3.0, 0.0)
-	_regarder(-9.0, 0.0)
+	await _neuf(-2.0, 0.0)
+	var v: Node = await _un_seul(2.5, 0.0)
+	_regarder(-6.0, 0.0)
 	return v if await _attendre(func() -> bool: return v.frappe(), 8.0) else null
 
 
@@ -290,7 +290,7 @@ func _tester_ombre() -> void:
 	var vie := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return not v.frappe(), 3.0)
 	_verifier(_perso.obtenir_pv() < vie, "resté dessous, il est blessé (%d %%)" % roundi(100.0 * (vie - _perso.obtenir_pv()) / _perso.obtenir_pv_max()))
-	_regarder(9.0, 0.0)
+	_regarder(6.0, 0.0)
 	_verifier(await _attendre(func() -> bool: return v.temps == Veille.Temps.FENDU, 0.5), "retourné, on le trouve fendu, le bras planté")
 	v = await _une_ombre()
 	if v == null:
@@ -303,7 +303,7 @@ func _tester_ombre() -> void:
 	v = await _une_ombre()
 	if v == null:
 		return
-	_regarder(9.0, 0.0)
+	_regarder(6.0, 0.0)
 	await _images(20)
 	_verifier(v.temps == Veille.Temps.LEVE, "regardé trop tôt, il reste dur, le bras à demi levé")
 	var reste: float = v.tombe_dans()
@@ -312,8 +312,8 @@ func _tester_ombre() -> void:
 
 
 func _tester_camera() -> void:
-	await _neuf(-1.0, 0.0)
-	var v: Node = await _un_seul(4.0, 0.0)
+	await _neuf(1.5, 0.0)
+	var v: Node = await _un_seul(3.5, 0.0)
 	_lieu._dernier_coup = INF
 	_lieu._camera_serree = 0.5
 	_verifier(not _lieu.peut_frapper(v), "la caméra collée au mur : pas de coup")
@@ -323,9 +323,9 @@ func _tester_camera() -> void:
 
 
 func _tester_noir() -> void:
-	await _neuf(-1.0, 0.0)
-	var v: Node = await _un_seul(-7.0, 0.0)
-	_regarder(-9.0, 0.0)
+	await _neuf(1.5, 0.0)
+	var v: Node = await _un_seul(-4.5, 0.0)
+	_regarder(-6.0, 0.0)
 	_lieu._immobiles = float(_lieu.fiche["vacille"]["apres_s"])
 	_verifier(await _attendre(func() -> bool: return _lieu.dans_le_noir, 1.0), "personne ne bouge : la lampe baisse")
 	var depart: Vector3 = v._corps.global_position
@@ -334,7 +334,7 @@ func _tester_noir() -> void:
 
 
 func _tester_fuite() -> void:
-	await _neuf(-1.0, 0.0)
+	await _neuf(1.5, 0.0)
 	await _attendre(func() -> bool: return _lieu.engage, 3.0)
 	_poser(0.0, 48.0)
 	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 6.0), "parti, le combat s'arrête")
@@ -343,7 +343,7 @@ func _tester_fuite() -> void:
 
 
 func _tester_mort() -> void:
-	await _neuf(-1.0, 0.0)
+	await _neuf(1.5, 0.0)
 	await _attendre(func() -> bool: return _lieu.engage, 3.0)
 	_combat.recevoir_degats(_perso.obtenir_pv_max() * 20, true, "Veillé")
 	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 4.0), "mort, le combat s'arrête")
@@ -355,7 +355,7 @@ func _tester_mort() -> void:
 # --- Jouer pour de bon ------------------------------------------------------------------------------
 
 func _jouer(maladresse: float, graine: int) -> Array:
-	await _neuf(-4.0, 4.0)
+	await _neuf(-0.1, 4.0)
 	seed(graine)
 	_lieu.tirage.seed = graine
 	var pilote := Pilote.new(_joueur, _lieu)
