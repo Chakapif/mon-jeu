@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/infernal.tscn" id="1_infernal"]
+[ext_resource type="Script" path="res://scripts/mines/demon_corps.gd" id="2_corps"]
+[ext_resource type="Script" path="res://scripts/mines/demon_feux.gd" id="3_feux"]
+
+[node name="Demon" instance=ExtResource("1_infernal")]
+script = ExtResource("2_corps")
+id_pnj = "demon_des_mines"
+
+[node name="Transparent" parent="."]
+rayon = 1.9
+
+[node name="Feux" type="Node3D" parent="."]
+script = ExtResource("3_feux")
