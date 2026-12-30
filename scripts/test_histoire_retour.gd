@@ -60,9 +60,14 @@ func _secondes(s: float) -> void:
 		await physics_frame
 
 
+# Le bouton, comme le joueur : une page « à venir » se lit, puis se ferme (elle met le jeu en pause).
 func _aller(numero: int) -> void:
 	_histoire._commande({"numero": numero})
 	await _secondes(1.0)
+	for ecran: Node in _histoire.find_children("*", "", true, false):
+		if ecran.has_method("page_ouverte") and ecran.page_ouverte():
+			ecran.fermer_la_page()
+			await _secondes(1.0)
 
 
 func _pnj(id_pnj: String) -> Node3D:
