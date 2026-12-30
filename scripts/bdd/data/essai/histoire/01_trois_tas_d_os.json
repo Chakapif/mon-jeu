@@ -18,7 +18,7 @@
 				},
 				{
 					"qui": "maelle",
-					"texte": "Trois tas d'os marchent encore. À l'ouest. Ils attendent debout.",
+					"texte": "Des tas d'os marchent encore. À l'ouest, à l'orée du bois. Ils attendent debout.",
 					"voix": ""
 				}
 			],
@@ -44,13 +44,13 @@
 				"squelette_mage_foudre"
 			],
 			"quantite": 3,
-			"journal": "Couche les trois tas d'os, à l'ouest. Ils attendent debout.",
+			"journal": "Couche trois tas d'os, à l'ouest, à l'orée du bois.",
 			"lieu": [
 				-35,
 				0.4,
 				-28
 			],
-			"ou": "à l'ouest, où des squelettes attendent debout"
+			"ou": "à l'ouest, à l'orée du bois, où des squelettes attendent debout"
 		}
 	],
 	"phrases_fin": [
@@ -74,7 +74,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "La pluie. Une dague dans la main.",
+			"texte": "La pluie. Rien dans les mains.",
 			"voix": ""
 		}
 	]
