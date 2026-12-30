@@ -700,14 +700,6 @@ func _combat_ici(cle: String) -> Dictionary:
 	var nuit := _noeud_au_script("grand_siege/nuit.gd")
 	if nuit != null and vise.call(["11"]):
 		return {"noeud": nuit, "nom": "le grand siège", "pilote": "res://scripts/grand_siege/pilote.gd", "args": "lieu_heros"}
-	var plus_pres := {}
-	for element: String in (PLATEFORMES if vise.call(["16", "17"]) else {}):
-		for n: Node in root.find_children("*", "Node3D", true, false):
-			if n.scene_file_path == "res://scenes/boss_final/%s/plateforme.tscn" % element and (n as Node3D).is_inside_tree() \
-					and _distance(n) < 80.0 and (plus_pres.is_empty() or _distance(n) < _distance(plus_pres["noeud"])):
-				plus_pres = {"noeud": n, "nom": "la plateforme %s" % element, "pilote": PLATEFORMES[element], "args": "heros_lieu"}
-	if not plus_pres.is_empty():
-		return plus_pres
 	var final := get_first_node_in_group("boss_final") as Node3D
 	if final != null and final.is_inside_tree() and vise.call(["16", "17"]):
 		return {"noeud": final, "nom": "Morvan", "pilote": "res://scripts/boss_final/sorcier/pilote.gd", "args": "heros_lieu"}
@@ -770,6 +762,15 @@ func _jouer_le_lieu(der, cle: String) -> String:
 				_tricher("grand siège : ennemis abattus en 2 s (tient = 2, le pilote du siège)")
 		_:
 			pilote = Pilote.new(_joueur, lieu)
+	if "plateformes" in pilote and "plateforme" in lieu:
+		# Le combat final : chaque vraie plateforme jouée par le pilote de son test.
+		var des_plateformes := {}
+		for element: String in PLATEFORMES:
+			pilote.plateformes[element] = func(delta: float) -> void:
+				if not des_plateformes.has(element) or des_plateformes[element][0] != lieu.plateforme:
+					des_plateformes[element] = [lieu.plateforme, load(PLATEFORMES[element]).new(_joueur, lieu.plateforme)]
+					_noter("combat final : la plateforme %s, jouée par %s" % [element, PLATEFORMES[element].get_file()])
+				des_plateformes[element][1].jouer(delta)
 	_noter("combat de lieu : %s, joué par son pilote" % nom)
 	_tricher("combat de lieu joué par son pilote (soigné chaque seconde)")
 	var avec_delta: bool = pilote.get_method_argument_count("jouer") > 0
