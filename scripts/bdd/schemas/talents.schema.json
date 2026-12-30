@@ -12,6 +12,9 @@
   "reprise": {
    "type": "boolean"
   },
+  "toutes_les_branches": {
+   "type": "boolean"
+  },
   "arbres_enregistres": {
    "type": "integer",
    "minimum": 1

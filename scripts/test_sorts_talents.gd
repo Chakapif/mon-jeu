@@ -100,9 +100,19 @@ func _ailleurs() -> void:
 
 # --- L'arbre ---------------------------------------------------------------------
 
+# Les deux règles : la tenue réveille sa branche, puis toutes les branches agissent.
 func _donnees_des_talents() -> void:
-	print("-- L'arbre les donne --")
 	Catalogue.forcer_systeme("maitre_d_armes", false)  # les arbres enregistrés ont leur test
+	var voulue: bool = Catalogue.arbre_talents()["toutes_les_branches"]
+	for melange: bool in [false, true]:
+		Catalogue.arbre_talents()["toutes_les_branches"] = melange
+		_l_arbre_les_donne(melange)
+	Catalogue.arbre_talents()["toutes_les_branches"] = voulue
+	Catalogue.forcer_systeme("maitre_d_armes", true)
+
+
+func _l_arbre_les_donne(melange: bool) -> void:
+	print("-- L'arbre les donne, %s --" % ("toutes les branches" if melange else "selon la tenue"))
 	var talents: RefCounted = _donnees.talents
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
@@ -119,12 +129,11 @@ func _donnees_des_talents() -> void:
 		var bonus: String = {"guerrier": "charge_enchainee", "elfe": "roulade_enchainee", "mage": "retour"}[branche]
 		_verifier(talents.permet(bonus), "%s : le talent « %s » agit" % [branche, bonus])
 	_donnees.equiper("torse", "cuirasse")
-	_verifier(not talents.permet("retour") and not _donnees.personnage.sorts.connait("teleportation_mage")
-		and _donnees.personnage.sorts.connait("soin"), "sans la robe : ni téléportation ni retour, le soin reste")
+	_verifier(talents.permet("retour") == melange and _donnees.personnage.sorts.connait("teleportation_mage") == melange
+		and _donnees.personnage.sorts.connait("soin"), "sans la robe : téléportation et retour %s, le soin reste" % ("restent" if melange else "dorment"))
 	talents.vider()
 	_verifier(not _donnees.personnage.sorts.connait("soin"), "sans point, rien")
 	_donnees.reinitialiser()
-	Catalogue.forcer_systeme("maitre_d_armes", true)
 
 
 # --- Charge --------------------------------------------------------------------
