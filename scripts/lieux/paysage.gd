@@ -3,7 +3,7 @@ extends Node3D
 ## paysage.gd — Remplir la carte autour du grand chemin : buttes, bosquets, vieux combats
 ## =============================================================================
 ## Carte d'essai, système « paysage », avec « marche_vers_le_nord ». Tout est dans
-## data/paysage_nord.json et paysage_sud.json, un fichier par tronçon. Trois couches :
+## data/paysage_nord.json, _sud et _ouest, un fichier par tronçon. Trois couches :
 ##   - le relief : des buttes. relever() change le terrain avant que la carte s'ouvre, donc
 ##     avant la nature, le sol, les chemins des ennemis et la partie enregistrée ;
 ##   - de vrais arbres et des buissons de plus : nature.gd les plante avec les siens (on coupe
@@ -12,7 +12,8 @@ extends Node3D
 ##     dessin par modèle et par carré de 60 m, sans ombre pour les petits, plus rien au-delà
 ##     de « vu_m ».
 
-const TRONCONS := ["res://scripts/bdd/data/paysage_nord.json", "res://scripts/bdd/data/paysage_sud.json"]
+const TRONCONS := ["res://scripts/bdd/data/paysage_nord.json", "res://scripts/bdd/data/paysage_sud.json",
+	"res://scripts/bdd/data/paysage_ouest.json"]
 const SYSTEME := "paysage"
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")

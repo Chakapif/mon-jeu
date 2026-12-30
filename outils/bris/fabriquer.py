@@ -71,3 +71,11 @@ for x, z, l, ry, rz in ((-1.5, .4, 5.2, .5, .42), (1.4, -.6, 4.6, -.7, .36), (2.
 for i in range(16): o.bloc('bois_brule', (H.uniform(.6, 1.9), .04, .16), (H.uniform(-3.6, 3.6), .06 + H.uniform(0, .12), H.uniform(-2.3, 2.3)), .01, ry=H.uniform(0, 3), rz=H.normal(0, .08))
 for k in range(15): e = 1.5 - .055 * k; o.bloc('pierre', (e, .31, e * .8), (-3.3 + H.normal(0, .02), .15 + k * .3, 0), .035, ry=H.normal(0, .03))
 o.ecrire(S + 'ferme_brulee.glb')
+# Le puits : une margelle de pierres, deux poteaux, le treuil et un bout de toit.
+o = Objet()
+for k in range(3):
+    for i in range(12): a = (i + .5 * (k % 2)) * math.tau / 12; o.bloc('pierre', (.47, .3, .3), (math.cos(a) * .82, k * .3 + .02, math.sin(a) * .82), .02, ry=math.pi / 2 - a)
+for x in (-1.0, 1.0): o.rond('bois', .09, .08, 2.6, (x, -.3, 0), 7, rz=H.normal(0, .03))
+o.rond('bois', .09, .09, 2.2, (1.1, 1.45, 0), 8, rz=math.pi / 2); o.bloc('bois', (2.5, .1, .1), (0, 2.28, 0))
+for i in range(7): o.bloc('bois', (.3, .04, 1.05), (i * .34 - 1.05, 2.06, .42), rx=.55); i in (1, 4, 5) or o.bloc('bois', (.3, .04, 1.05), (i * .34 - 1.05, 2.06, -.42), rx=-.55)
+o.ecrire(S + 'puits.glb')
