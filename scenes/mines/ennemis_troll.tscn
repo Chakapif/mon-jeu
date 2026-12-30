@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="1_ennemi"]
+[ext_resource type="Script" path="res://scripts/mines/ennemis_habit.gd" id="2_habit"]
+[ext_resource type="Script" path="res://scripts/mines/ennemis_annonce.gd" id="3_annonce"]
+[ext_resource type="Script" path="res://scripts/geant_transparent.gd" id="4_transparent"]
+
+[node name="Troll" instance=ExtResource("1_ennemi")]
+id_pnj = "troll_des_mines"
+
+[node name="Habit" type="Node" parent="."]
+script = ExtResource("2_habit")
+
+[node name="Annonce" type="Node" parent="."]
+script = ExtResource("3_annonce")
+
+[node name="Transparent" type="Node" parent="."]
+script = ExtResource("4_transparent")
+rayon = 1.8
