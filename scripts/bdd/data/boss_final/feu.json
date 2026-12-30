@@ -2,7 +2,7 @@
 	"_": "Le Phénix (boss final, troisième passage). La lave, les pierres et la boucle se règlent dans data/gestes/lave.json, le geste d'essai : ici, seulement ce qui change pendant le combat. Mètres, secondes, mètres par seconde ; une « part » est une part de 1.",
 	"camera": {"recul_m": 5, "plongee_deg": -34},
 	"phenix": {
-		"_": "« repit_s » : avant sa première attaque. « entre_deux_s » : entre la fin d'une attaque et l'annonce de la suivante. « jaune_entre_s » : au moins autant entre deux attaques à parer (le bouclier dure 2 s et revient en 5). « desequilibre_s » : le temps pour l'enfermer, une fois paré ; pas enfermé, il refait les « reprend » premières attaques de son ouverture avant son enchaînement. « retour_m_s » : il file vers sa place après une attaque ou une parade ; « monte_m_s » : il monte et plonge ; « vire_deg_s » : ses virages. Dans chaque vie, « vitesse » en vol, « vitesse_sonne » quand il tangue et qu'on en fait le tour.",
+		"_": "« repit_s » : avant sa première attaque (0,5 : choix provisoire, pour qu'il n'y ait pas de pause, et que la ligne de feu plus longue ne rallonge pas le combat). « entre_deux_s » : entre la fin d'une attaque et l'annonce de la suivante. « jaune_entre_s » : au moins autant entre deux attaques à parer (le bouclier dure 2 s et revient en 5). « desequilibre_s » : le temps pour l'enfermer, une fois paré ; pas enfermé, il refait les « reprend » premières attaques de son ouverture avant son enchaînement. « retour_m_s » : il file vers sa place après une attaque ou une parade ; « monte_m_s » : il monte et plonge ; « vire_deg_s » : ses virages. Dans chaque vie, « vitesse » en vol, « vitesse_sonne » quand il tangue et qu'on en fait le tour.",
 		"nom": "Phénix",
 		"rayon_m": 2.2,
 		"envergure_m": 9,
@@ -11,7 +11,7 @@
 		"facteur_en_vol": 0.1,
 		"loin_du_bord_m": 9,
 		"ile_fraiche_s": 1.5,
-		"repit_s": 1.5,
+		"repit_s": 0.5,
 		"entre_deux_s": 0.0,
 		"jaune_entre_s": 7,
 		"desequilibre_s": 4,
@@ -28,9 +28,9 @@
 	},
 	"vies": [
 		{
-			"_": "Chaque vie a son moment fort : ici trois murs de feu qui brûlent encore quand il tombe, puis les jaillissements, puis les trois oiseaux. « aile_toutes_les_s » : à terre.",
+			"_": "Chaque vie a son moment fort : ici trois murs de feu qui brûlent encore quand il tombe (une seule pluie de plumes avant eux : choix provisoire, les murs durent plus), puis les jaillissements, puis les trois oiseaux. « aile_toutes_les_s » : à terre.",
 			"nom": "orange", "couleur": "ffa83a", "couleur_bord": "e02a08", "vitesse": 9, "vitesse_sonne": 1.2, "mirages": 0, "sous_la_lave": false,
-			"ouverture": ["plumes", "vague_rase", "plumes", "traversee", "traversee"],
+			"ouverture": ["plumes", "vague_rase", "traversee", "traversee"],
 			"enchainement": ["traversee", "vague_rase", "aile"],
 			"mur_s": 16, "aile_toutes_les_s": 4,
 			"dalles": [[0, 21, 3.5], [-17, -4, 3.5], [15, -12, 3.5], [13, 9, 3]],
