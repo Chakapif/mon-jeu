@@ -1,6 +1,7 @@
 {
 	"id": "dragon_nomme",
 	"nom": "Le dragon volant s'appelle Vorndrak",
+	"f1": "boss/dragons",
 	"description": "Son nom s'affiche partout : sur sa barre de vie, dans la cible, et quand il te tue. Sur les autres cartes, il reste « Dragon vert ».",
 	"ou": "Dans les airs, au-dessus des îles.",
 	"lieu": null,

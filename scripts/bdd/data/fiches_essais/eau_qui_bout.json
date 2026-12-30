@@ -1,6 +1,7 @@
 {
 	"id": "eau_qui_bout",
 	"nom": "L'eau du lac bout sous le feu de Vorndrak",
+	"f1": "boss/dragons",
 	"description": "Pendant le combat des deux dragons, un mur ou des flammes de Vorndrak au-dessus du lac font bouillir l'eau pendant 30 s, au lieu de s'éteindre. Y entrer coûte 15 % de la vie. Le lac n'est plus un abri pour un archer ; l'eau peu profonde reste sans feu.",
 	"ou": "Au milieu du lac, pendant le combat de Cethiel et Vorndrak.",
 	"lieu": null,
