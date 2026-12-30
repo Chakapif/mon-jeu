@@ -134,7 +134,7 @@ Test : on peut parler plusieurs fois de suite sans rester bloqué.
 
 ## Étape 2.4 — Première quête
 
-> **État :** une autre quête est dans le jeu (abattre dix squelettes, un niveau, répétable). La quête des 3 objets n'est pas faite.
+> **État :** une autre quête est dans le jeu (abattre trois squelettes, un niveau, répétable). La quête des 3 objets n'est pas faite.
 
 1. Le Mage demande de trouver 3 objets.
 2. Compter les objets grâce à l'inventaire.
