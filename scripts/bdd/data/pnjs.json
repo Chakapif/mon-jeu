@@ -684,7 +684,7 @@
 			"mort": "Mort"
 		},
 		"points_de_vie": 700,
-		"tient_s": 34.0,
+		"tient_s": 52.00,
 		"degats": 0,
 		"distance_detection": 0.0,
 		"distance_abandon": 0.0,
