@@ -376,11 +376,10 @@ func _aller_a_la_plateforme() -> void:
 	EcranDePassage.pendant(plateforme, get_viewport().get_camera_3d())
 
 
-# La plateforme de cet élément, lue pendant qu'on se bat encore : y arriver ne fige plus l'image.
+# Les fichiers de cette plateforme, lus pendant qu'on se bat encore ; sa scène, en y arrivant.
 func _lire_d_avance(element: String) -> LectureDeFond:
 	if not _lectures.has(element):
-		var en_dernier: Array[String] = [SCENE_PLATEFORME % element]
-		_lectures[element] = LectureDeFond.pour(self, element, en_dernier)
+		_lectures[element] = LectureDeFond.pour(self, element)
 	return _lectures[element]
 
 
