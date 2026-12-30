@@ -12,8 +12,8 @@ puis retirer `esprit/erreur` de « provisoires » dans `scripts/bdd/data/boss_fi
 
 | Esprit | Voix du modèle | Phrases faites |
 |---|---|---|
-| Vent (`air/`) | F1, plus grave, écho | 14 erreurs, trois phrases chacune : `aile`, `bascule`, `chute`, `etreinte`, `explosion`, `hors_du_roc`, `jaillissement`, `meme_couleur`, `pique`, `rafale`, `rayon`, `regard`, `sol_efface`, `tentacule` |
-| Eau (`eau/`) | F2, plus grave, écho | 9 erreurs, trois phrases chacune : `avale`, `boule`, `courant_devie`, `eclair`, `encre`, `fantome_griffon`, `griffe`, `lances`, `traversee` |
-| Feu (`feu/`) | M2, plus grave, écho | 5 erreurs, trois phrases chacune : `lave`, `oeuf`, `ombre`, `plumes`, `sans_boucle` |
-| Terre (`terre/`) | M1, plus grave, écho | 5 erreurs, trois phrases chacune : `acide`, `case`, `dos`, `implosion`, `trou` |
-| Foudre (`foudre/`) | M3, plus grave, écho | 3 erreurs, trois phrases chacune : `chute`, `grand_eclair`, `pylones` |
+| Vent (`air/`) | F1, plus grave, écho | 21 erreurs, trois phrases chacune : `aile`, `bascule`, `bord`, `chute`, `epines`, `etreinte`, `explosion`, `hors_du_roc`, `ilot_effondre`, `jaillissement`, `meme_couleur`, `nid`, `pique`, `queue`, `rafale`, `rayon`, `regard`, `regard_trop_tot`, `serres`, `sol_efface`, `tentacule` |
+| Eau (`eau/`) | F2, plus grave, écho | 22 erreurs, trois phrases chacune : `avale`, `boule`, `corde`, `courant_devie`, `eclair`, `encre`, `fantome_foudre`, `fantome_griffon`, `fantome_kraken`, `fantome_phenix`, `geyser`, `griffe`, `lances`, `mirage`, `moitie`, `onde`, `oursin_manque`, `plongeon`, `sable`, `sceau`, `silence_rate`, `traversee` |
+| Feu (`feu/`) | M2, plus grave, écho | 14 erreurs, trois phrases chacune : `etincelles`, `examen`, `lave`, `mur`, `oeuf`, `oeuf_derive`, `oeuf_faux`, `ombre`, `onde`, `plumes`, `racines`, `sans_boucle`, `sorcier_debout`, `vague` |
+| Terre (`terre/`) | M1, plus grave, écho | 10 erreurs, trois phrases chacune : `acide`, `bruit`, `case`, `colonne`, `dos`, `examen`, `implosion`, `orbe`, `silence`, `trou` |
+| Foudre (`foudre/`) | M3, plus grave, écho | 6 erreurs, trois phrases chacune : `chute`, `examen`, `fil`, `grand_eclair`, `moities`, `pylones` |
