@@ -210,5 +210,5 @@ func _marcher(r: Node3D, but: Vector3, regard: Vector3, fin := Transform3D()) ->
 
 
 func _sol(point: Vector3, depuis_y: float) -> float:
-	var y: Variant = PlaceDeCombat.terrain(self, Vector3(point.x, depuis_y + 2.0, point.z))
+	var y: Variant = PlaceDeCombat.terrain(acte, Vector3(point.x, depuis_y + 2.0, point.z))
 	return y if y != null else depuis_y
