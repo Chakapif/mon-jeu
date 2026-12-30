@@ -5,6 +5,8 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
 ##   godot --headless --path . -s res://scripts/test_sac_32.gd
 ## Chaque relecture ferme le jeu et le rouvre : tout repasse par le fichier.
 
+const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const PLACES := {"jeu": 24, "essai": 32, "jeanzantest": 24}
 
 
@@ -31,8 +33,14 @@ func _lancer() -> void:
 func _differents(combien: int) -> Array:
 	var cles: Array = []
 	for i in combien:
-		cles.append("epee:rare:%d" % (i + 2))
+		cles.append(_epee(i + 2))
 	return cles
+
+
+# Telle que la relecture la rend : avec sa tendance, là où les objets en ont une.
+func _epee(niveau: int) -> String:
+	var cle := "epee:rare:%d" % niveau
+	return Butin.avec_tendance(cle, "") if Caracteristiques.actif() else cle
 
 
 func _partie(cles: Array, coffre := []) -> Dictionary:
@@ -82,7 +90,7 @@ func _tester_les_fenetres() -> void:
 	await _rouvrir(_partie(_differents(32)))
 	_verifier(_joueur.inventaire.places_prises() == 32 and not _joueur.inventaire.ramasser("casque"), "32 objets, et le 33e est refusé")
 	for vente in 6:
-		_joueur.marchand.vendre("epee:rare:%d" % (vente + 2), _joueur.inventaire)
+		_joueur.marchand.vendre(_epee(vente + 2), _joueur.inventaire)
 	var coffre: Node = _scene.get_node("Essais/CoffrePersonnel").fenetre
 	_scene.get_node("Essais/CoffrePersonnel").global_position = _scene.get_node("Player").global_position + Vector3(0, 0, 1.5)
 	var boutique: Node = _scene.get_node("Boutique")
