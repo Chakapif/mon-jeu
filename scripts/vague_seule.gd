@@ -56,7 +56,7 @@ func _ready() -> void:
 		return
 	_garde = _horloge.garde(ID)
 	_horloge.signes_commencent.connect(_sur_signes)
-	_horloge.arrive.connect(_sur_arrivee)
+	_horloge.est_la.connect(_sur_arrivee)
 	_horloge.pas.connect(_sur_pas)
 	_horloge.fini.connect(_sur_horloge_finie)
 	_vagues.ennemi_venu.connect(_mettre_en_route)
@@ -182,8 +182,13 @@ func _rentrer_les_eclaireurs() -> void:
 
 func _sonner_l_alerte() -> void:
 	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
-	if chateau != null:
-		chateau.cloche.sonner()
+	if chateau == null:
+		return
+	chateau.cloche.sonner()
+	# Ouvertes, elles ne se frapperaient pas : on les ferme, sauf sur quelqu'un.
+	for porte: Node in chateau.portes.values():
+		if porte.ouverte and not porte.est_perce() and porte.basculer():
+			_noter("on ferme %s" % porte.reglages["nom"])
 
 
 func _se_montrer_ou_non() -> void:

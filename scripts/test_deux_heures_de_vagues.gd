@@ -38,10 +38,11 @@ func _lancer() -> void:
 	for graine in [1, 2, 3]:
 		var absent := await _jouer(graine, false)
 		var moyen := await _jouer(graine, true)
-		_verifier(absent["vagues"] >= 6, "tirage %d : %d vagues en deux heures, la dixième vers %s" % [graine, absent["vagues"], absent["dixieme"]])
+		_verifier(absent["vagues"] >= 6, "tirage %d : %d vagues annoncées en deux heures" % [graine, absent["vagues"]])
 		_verifier(_part(absent["fin"]) >= 0.5, "absent : château perdu, %s" % _dire(absent["fin"]))
 		_verifier(_part(absent["une_heure"]) < 1.0, "absent une heure : il reste des murs, %s" % _dire(absent["une_heure"]))
-		_verifier(_part(moyen["fin"]) <= 0.15, "moyen : château debout, %s" % _dire(moyen["fin"]))
+		_verifier(_part(moyen["fin"]) <= 0.15 and _part(moyen["pire"]) <= 0.34, "moyen : château debout, %s ; au pire, %s" % [
+			_dire(moyen["fin"]), _dire(moyen["pire"])])
 		_verifier(moyen["pire_reparation"] < moyen["plus_court"], "réparer prend %.0f s au pire, la suivante vient %.0f s après au plus tôt" % [
 			moyen["pire_reparation"], moyen["plus_court"]])
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -81,18 +82,17 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 	current_scene.get_node("Player").global_position = LOIN
 	horloge.tirage.seed = graine
 	horloge.memoire["evenements"]["vagues"]["quand_s"] = horloge.reglages["evenements"]["vagues"]["premier_s"]
-	var releve := {"vagues": 0, "dixieme": "plus tard", "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
-	horloge.arrive.connect(func(id: String, rang: int) -> void:
-		if id != "vagues":
-			return
-		releve["vagues"] += 1
-		if rang == 10:
-			releve["dixieme"] = "%d min" % roundi(horloge.memoire["temps_s"] / 60.0)
+	var releve := {"vagues": 0, "pire": [0, 3, 0, 12], "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
+	# Aux signes, et non à l'arrivée : une troupe qui passe au loin finit à l'instant même.
+	horloge.signes_commencent.connect(func(id: String, _rang: int) -> void:
+		releve["vagues"] += int(id == "vagues")
 		if releve["fini_a"] > 0.0:
-			releve["plus_court"] = minf(releve["plus_court"], horloge.memoire["temps_s"] - releve["fini_a"]))
+			releve["plus_court"] = minf(releve["plus_court"], horloge.memoire["temps_s"] + horloge.dans(id) - releve["fini_a"]))
 	horloge.fini.connect(func(_id: String, _rang: int) -> void:
 		releve["fini_a"] = horloge.memoire["temps_s"]
 		if present:
+			if _part(ChateauFrappe.bilan(self)) > _part(releve["pire"]):
+				releve["pire"] = ChateauFrappe.bilan(self)
 			releve["pire_reparation"] = maxf(releve["pire_reparation"], _reparer(chateau)))
 	var pas := 0
 	while float(horloge.memoire["temps_s"]) < DUREE_S:
@@ -121,8 +121,6 @@ func _reparer(chateau: Node) -> float:
 		if porte.est_perce():
 			buches += int(porte.reglages["reparer"])
 		porte.reparer()
-		porte.ouverte = false  # relevée, il la referme
-		porte._montrer(false)
 	if pierres + buches == 0:
 		return 0.0
 	return ALLER_S + (ceilf(pierres / PIERRES) + ceilf(buches / BUCHES)) * RAMASSER_S

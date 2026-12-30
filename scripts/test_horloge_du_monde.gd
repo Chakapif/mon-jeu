@@ -11,7 +11,7 @@ const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
 const CHEMIN := "user://test_horloge_du_monde.json"
 const LOIN := Vector3(-90.0, 1.0, -20.0)    # à 180 m du château
 const DEVANT := Vector3(52.0, 1.0, 0.0)     # devant la grande porte
-const ATTENDUS := 46  # vérifications : moins, c'est que le test s'est arrêté en route
+const ATTENDUS := 60  # vérifications : moins, c'est que le test s'est arrêté en route
 
 var _nb := 0
 var _echecs := 0
@@ -173,7 +173,7 @@ func _eteinte_en_essai() -> void:
 func _vient_seule() -> void:
 	print("\n-- Une vague vient seule --")
 	_horloge.signes_commencent.connect(func(id: String, rang: int) -> void: _vus.append("signes %s %d" % [id, rang]))
-	_horloge.arrive.connect(func(id: String, rang: int) -> void: _vus.append("là %s %d" % [id, rang]))
+	_horloge.est_la.connect(func(id: String, rang: int) -> void: _vus.append("là %s %d" % [id, rang]))
 	_placer(DEVANT)
 	var ligne: Dictionary = _horloge.reglages["evenements"]["vagues"]
 	var attente := _avancer_jusqu_a(func() -> bool: return not _vus.is_empty(), 3000.0)
@@ -238,7 +238,8 @@ func _au_loin() -> void:
 	await _secondes(0.2)
 	_verifier(not _vagues.en_cours() and _vagues.ennemis_vivants().is_empty() and _seule.restants() > 0,
 		"aucun ennemi en scène, %d dans la liste" % _seule.restants())
-	_verifier(not root.get_node("Sauvegarde").chateau.is_empty(), "elle frappe le château")
+	var portes: Dictionary = root.get_node("Sauvegarde").chateau.get("portes", {})
+	_verifier(portes.values().any(func(p: Dictionary) -> bool: return p["coups"] > 0), "les portes fermées à l'alerte, elle en frappe une")
 	var reste: int = _seule.restants()
 	_placer(DEVANT)
 	_horloge.avancer(0.5)
