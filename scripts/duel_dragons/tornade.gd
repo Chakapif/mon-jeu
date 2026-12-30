@@ -164,7 +164,7 @@ func _libre(joueur: Node3D) -> bool:
 func _emporter(joueur: Node3D) -> void:
 	var ecart := joueur.global_position - global_position
 	_portes[joueur] = [atan2(ecart.x, ecart.z), minf(Vector2(ecart.x, ecart.z).length(), float(reglages["rayon_porte_m"])),
-		joueur.global_position.y]
+		joueur.global_position.y, 0.0]
 	var vol := joueur.get_node_or_null("VolPlane")
 	if vol != null and vol.actif():
 		vol.arreter("pris par une tornade")
@@ -186,11 +186,13 @@ func _porter(joueur: Node3D, delta: float) -> void:
 		lacher(joueur, false)
 		return
 	var porte_: Array = _portes[joueur]
+	porte_[3] += delta
 	porte_[0] += TAU * float(reglages["tours_par_s"]) * delta
 	var ici := global_position + Vector3(sin(porte_[0]), 0.0, cos(porte_[0])) * porte_[1]
 	var direction: Vector3 = joueur.direction_demandee() if joueur.has_method("direction_demandee") else Vector3.ZERO
 	direction.y = 0.0
-	if direction.length() > 0.1:
+	# Pris, il est d'abord aspiré : la touche de course qu'il tenait en entrant ne le ressort pas.
+	if direction.length() > 0.1 and porte_[3] >= float(reglages["prise_s"]):
 		# Il se dirige : l'axe recule devant lui, à « sortie_m_s ».
 		var pousse := direction.normalized() * float(reglages["sortie_m_s"]) * delta
 		var plat := Vector3(ici.x - global_position.x, 0.0, ici.z - global_position.z) + pousse
