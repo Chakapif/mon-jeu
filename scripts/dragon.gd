@@ -153,7 +153,7 @@ func _construire_dragon() -> void:
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
 	for geste: String in ["battement", "plane", "sol", "souffle", "pose"]:
-		if _fiche.has(geste):
+		if _sait(geste):
 			_animation.get_animation(_fiche[geste]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
 	if Catalogue.systeme_actif("vol_naturel"):
@@ -262,13 +262,19 @@ func planer() -> void:
 	_animation.play(_fiche["plane"], 0.4)
 
 
-## Au sol, sur ses pattes et ses poignets, ailes repliées.
+## Au sol, sur ses pattes et ses poignets, ailes repliées. Un autre corps : debout, s'il sait.
 func se_camper() -> void:
-	_animation.play(_fiche["pose"], 0.6)
+	for geste: String in ["pose", "sol"]:
+		if _sait(geste):
+			_animation.play(_fiche[geste], 0.6)
+			return
 
 
-## Campé, il s'effondre et reste couché. Durée du geste, en secondes.
+## Campé, il s'effondre et reste couché. Durée du geste, en secondes ; 0 s'il ne l'a pas,
+## et gesir() le couche alors.
 func s_effondrer() -> float:
+	if not _sait("meurt"):
+		return 0.0
 	_animation.play(_fiche["meurt"], 0.1)
 	return _animation.get_animation(_fiche["meurt"]).length
 
@@ -282,6 +288,11 @@ func battre() -> void:
 
 
 # --- Les gestes que tous les corps n'ont pas : sans eux, rien ne change ---------------------
+
+# Vrai si ce corps a ce geste, dans sa fiche et dans son modèle.
+func _sait(geste: String) -> bool:
+	return _fiche.has(geste) and _animation.has_animation(_fiche[geste])
+
 
 ## Gueule ouverte, jusqu'au prochain battre().
 func souffler() -> void:

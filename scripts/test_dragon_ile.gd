@@ -110,6 +110,7 @@ func _lancer() -> void:
 	await _quitter_en_plein_combat()
 	await _il_meurt()
 	await _une_ancienne_partie()
+	await _un_autre_corps()
 	_verifier(_matieres.perdues == 0, "aucun dragon remplacé n'est resté sans sa matière (%d)" % _matieres.perdues)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -409,3 +410,23 @@ func _une_ancienne_partie() -> void:
 	await _poser(_sommet() + Vector3(12.0, 0.0, 0.0))
 	_verifier(await _attendre(func() -> bool: return _combat.cible.touchable, 400) and _pv() == _combat.cible.personnage.obtenir_pv_max() and _pv() > 50000,
 		"le dragon vert se pose, avec toute sa vie (%d)" % _pv())
+
+
+
+# Un modèle qui n'a pas ces gestes se pose et tombe avec les siens, sans erreur.
+func _un_autre_corps() -> void:
+	print("\n-- Un corps sans ces gestes --")
+	var autre := Path3D.new()
+	autre.set_script(load("res://scripts/dragon.gd"))
+	autre.modele = "vorndrak"
+	current_scene.add_child(autre)
+	await _images(2)
+	autre.se_camper()
+	_verifier(autre._animation.current_animation == "sol", "il se tient debout (%s)" % autre._animation.current_animation)
+	_verifier(autre.s_effondrer() == 0.0, "il n'attend pas un geste qu'il n'a pas")
+	autre._fiche = autre._fiche.duplicate()
+	autre._fiche["pose"] = "absente"
+	autre._fiche["sol"] = "absente"
+	autre.se_camper()
+	_verifier(autre._animation.is_playing(), "sans aucun geste au sol, il garde le sien")
+	autre.queue_free()
