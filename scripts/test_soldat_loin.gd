@@ -60,25 +60,27 @@ func _eveilles() -> int:
 	return _soldat.ennemis_eveilles()
 
 
-# Un poste vivant, loin des autres : la bulle se juge sur lui.
-func _un_poste_isole() -> Dictionary:
-	var postes: Array = _bulle.obtenir_postes().filter(func(p: Dictionary) -> bool: return p["vivant"])
-	var mieux := {}
+# Le rang d'un poste vivant, loin des autres : la bulle se juge sur lui. -1 : aucun.
+func _un_poste_isole() -> int:
+	var postes: Array = _bulle.obtenir_postes()
+	var mieux := -1
 	var plus_seul := 0.0
-	for p: Dictionary in postes:
+	for i in postes.size():
+		if not postes[i]["vivant"]:
+			continue
 		var voisin := INF
-		for q: Dictionary in postes:
-			if q != p:
-				voisin = minf(voisin, Bulle.distance_a_plat(p["position"], q["position"]))
+		for j in postes.size():
+			if j != i and postes[j]["vivant"]:
+				voisin = minf(voisin, Bulle.distance_a_plat(postes[i]["position"], postes[j]["position"]))
 		if voisin > plus_seul:
 			plus_seul = voisin
-			mieux = p
+			mieux = i
 	return mieux
 
 
-func _charge(position: Vector3) -> bool:
-	return _bulle.obtenir_postes().any(func(p: Dictionary) -> bool:
-		return p["charge"] and Bulle.distance_a_plat(p["position"], position) < 1.0)
+# L'ordre des postes ne change pas : un ennemi chargé peut avoir quitté sa place.
+func _charge(rang: int) -> bool:
+	return _bulle.obtenir_postes()[rang]["charge"]
 
 
 # Le sol sous [param lieu] : un corps posé dans la colline en serait chassé.
@@ -97,22 +99,22 @@ func _aller_a(ici: Vector3) -> void:
 func _tester_la_bulle() -> void:
 	print("-- La bulle des ennemis --")
 	_verifier(is_equal_approx(Bulle.entree_ennemis(), 80.0) and is_equal_approx(Bulle.rayon_actif(), 50.0), "le héros normal : chargés à 80 m, éveillés à 50 m")
-	var poste := _un_poste_isole()
-	_verifier(not poste.is_empty(), "un poste d'ennemi sur la carte d'essai")
-	if poste.is_empty():
+	var rang := _un_poste_isole()
+	_verifier(rang >= 0, "un poste d'ennemi sur la carte d'essai")
+	if rang < 0:
 		return
-	var lieu: Vector3 = poste["position"] + Vector3(90.0, 0.0, 0.0)
+	var lieu: Vector3 = _bulle.obtenir_postes()[rang]["position"] + Vector3(90.0, 0.0, 0.0)
 	_aller_a(lieu)
 	await _physique(240)
 	var avant := _eveilles()
-	_verifier(not _charge(poste["position"]), "le héros normal à 90 m : pas encore là")
+	_verifier(not _charge(rang), "le héros normal à 90 m : pas encore là")
 	_facons.prendre("soldat")
 	await _physique(5)
 	_verifier(_soldat.en_main and Bulle.entree_ennemis() >= 120.0 and Bulle.rayon_actif() >= 110.0,
 		"fusil en main : chargés à %.0f m, éveillés à %.0f m" % [Bulle.entree_ennemis(), Bulle.rayon_actif()])
 	_aller_a(lieu)
 	await _physique(240)
-	_verifier(_charge(poste["position"]), "le soldat à 90 m : il est là")
+	_verifier(_charge(rang), "le soldat à 90 m : il est là (à %.0f m)" % Bulle.distance_a_plat(_bulle.obtenir_postes()[rang]["position"], _joueur.global_position))
 	var manquants: Array = _bulle.obtenir_postes().filter(func(p: Dictionary) -> bool:
 		return p["vivant"] and not p["charge"] and Bulle.distance_a_plat(p["position"], _joueur.global_position) < 100.0)
 	_verifier(manquants.is_empty(), "aucun ennemi vivant à moins de 100 m n'attend d'apparaître : %s" % [manquants])
