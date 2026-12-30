@@ -93,7 +93,7 @@ func _au_pied(x: float) -> Variant:
 # à moins de 0,8 m de la dernière.
 func _marcher(etapes: Array[Vector2], fini: Callable) -> bool:
 	var delta := 1.0 / 60.0
-	for but in etapes:
+	for but: Vector2 in etapes:
 		var temps := 0.0
 		while temps < PAR_PAS_S:
 			var ici := Vector2(_heros.global_position.x, _heros.global_position.z)

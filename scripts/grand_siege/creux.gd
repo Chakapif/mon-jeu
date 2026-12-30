@@ -64,7 +64,7 @@ func bord_autour(ici: Vector3) -> float:
 	for k in 8:
 		var sens := Vector2.from_angle(k * TAU / 8)
 		var plus_haut := -INF
-		for r in [1.5, rayon * 0.5, rayon * 0.75, rayon]:
+		for r: float in [1.5, rayon * 0.5, rayon * 0.75, rayon]:
 			var p := Vector2(ici.x, ici.z) + sens * r
 			plus_haut = maxf(plus_haut, get_parent().hauteur(p.x, p.y) - ici.y)
 		moins = minf(moins, plus_haut)
