@@ -14,6 +14,9 @@ const COUCHE := 1 << 18
 const SHADER := preload("res://scripts/beaux_sorts/planche.gdshader")
 const PLANCHE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 
+## Pour comparer en image (outils/photo_armes.gd) : une autre des « forces », "" pour celle des données.
+static var force_voulue := ""
+
 var _fiche := {}
 var _matieres: Array[StandardMaterial3D] = []
 var _lampe := OmniLight3D.new()
@@ -43,7 +46,9 @@ func eveil() -> float:
 
 
 func _preparer(arme: Node3D, fiche: Dictionary, joueur: Node) -> void:
-	_fiche = fiche
+	_fiche = fiche.duplicate()
+	var force: String = force_voulue if force_voulue != "" else str(fiche["force"])
+	_fiche.merge(fiche["forces"][force], true)
 	_arbre = joueur.find_child("ArbreAnimation", true, false)
 	var place: Array = fiche["place"]
 	position = Vector3(place[0], place[1], place[2])
