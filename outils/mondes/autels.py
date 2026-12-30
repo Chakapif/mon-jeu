@@ -10,9 +10,6 @@ import bpy, bmesh
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from motifs_graves import CADRES, CHEVRONS, COLONNES, CRENEAUX, ECHELLE, GRILLE, PALIERS, PEIGNE, PORTES
-
 SORTIE = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.threads_mode, bpy.context.scene.render.threads = 'FIXED', 2
@@ -71,9 +68,9 @@ def user(bm, graine, eclats, force=1.0):
         v.co = p + normales[v] * force * (0.018 * bruit(p * 2.3 + c) + 0.007 * bruit(p * 9 + c) - 0.012 * max(bruit(p * 4.5 + c * 2, 3), 0) ** 2 * 4)
 
 
-def graver(bm, rayon, z0, z1, motifs, large=0.028):
-    """Un motif par pan, en creux sombre à fleur de pierre."""
-    pans = len(motifs)
+def graver(bm, rayon, z0, z1, pans, graine, large=0.028):
+    """Un signe par pan : quelques traits droits, en creux sombre à fleur de pierre."""
+    alea = random.Random(graine)
     marque = bm.loops.layers.float_color['grave']
     for f in bm.faces:  # une couleur neuve est blanche : rien n'est encore gravé
         for b in f.loops:
@@ -82,8 +79,10 @@ def graver(bm, rayon, z0, z1, motifs, large=0.028):
         a = 2 * math.pi * (k + 0.5) / pans
         n = Vector((math.cos(a), math.sin(a), 0))
         u = Vector((-math.sin(a), math.cos(a), 0))
-        traits = [((x0 * 0.5, (y0 + 1) / 2), (x1 * 0.5, (y1 + 1) / 2))
-                  for ligne in motifs[k] for (x0, y0), (x1, y1) in zip(ligne, ligne[1:])]
+        traits = [((0, 0), (0, 1))]
+        for _ in range(alea.randint(2, 4)):
+            y = alea.choice((0.15, 0.4, 0.65, 0.9))
+            traits.append(((0, y), (alea.choice((-1, 1)) * alea.uniform(0.35, 0.6), y + alea.choice((-0.28, 0.0, 0.28)))))
         h = z1 - z0
         for (x0, y0), (x1, y1) in traits:
             p, q = [n * rayon + u * x * h * 0.6 + Vector((0, 0, z0 + y * h)) for x, y in ((x0, y0), (x1, y1))]
@@ -170,7 +169,7 @@ tour(bm, serrer([(1.0, 0.0), (1.0, 0.17), (0.93, 0.22), (0.84, 0.25), (0.80, 0.3
 user(bm, 3, 11)
 morceaux(bm, 0.98, 7, 4)
 bm.verts.index_update()
-graver(bm, 0.8, 0.38, 0.76, [ECHELLE, CHEVRONS, PORTES, PALIERS, COLONNES, GRILLE, PEIGNE, CADRES])
+graver(bm, 0.8, 0.38, 0.76, 8, 5)
 bm.verts.index_update()
 commun = poser('AutelCommun', bm)
 
@@ -181,7 +180,7 @@ tour(bm, serrer([(1.3, 0.0), (1.3, 0.14), (1.26, 0.17), (1.02, 0.17), (0.98, 0.2
 user(bm, 8, 9)
 morceaux(bm, 1.15, 6, 9)
 bm.verts.index_update()
-graver(bm, 0.53, 0.52, 1.16, [CRENEAUX, PALIERS, GRILLE, PORTES, ECHELLE, CHEVRONS])
+graver(bm, 0.53, 0.52, 1.16, 6, 11)
 bm.verts.index_update()
 air = poser('AutelAir', bm)
 
