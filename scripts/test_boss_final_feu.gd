@@ -461,6 +461,10 @@ func _encercler_au_pilote() -> void:
 			if _p.etat == _p.Etat.PIEGE:
 				pris += 1
 				temps.append(snappedf(_p.lac.temps - debut, 0.1))
+			else:
+				print("    raté %d : %d tours, %.1f s, à %.1f m de lui, %s" % [n, pilote.tours, _p.lac.temps - debut,
+					_p.lac.a_plat(_joueur).distance_to(_p.lac.a_plat(_boss())),
+					_journal.filter(func(l: String) -> bool: return "boucle" in l or "encercl" in l or "mur" in l)])
 			if n == 0 and profil[0] == "normal":
 				_verifier(ecrites.any(func(e: String) -> bool: return "Encercle" in e), "l'écran dit de l'encercler (%s)" % [ecrites])
 		print("  MESURE %s : encerclé %d fois sur 5, en %s s" % [profil[0], pris, temps])
