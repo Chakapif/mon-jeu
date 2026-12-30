@@ -8,6 +8,10 @@
 	"retour_a_m": 90.0,
 	"choix": 3,
 	"raretes": {"rare": 75, "epique": 25},
+	"_fumee": "La fumée du foyer et le souffle du guetteur qui sonne : des bouffées de Unity Labs (bouffees.gd). teintes : sombre, milieu, clair ; opacite : ce qu'elles cachent ; clarte : moins de 1, elles s'effacent sans noircir. banniere_tombee_deg : la bannière d'un camp pris, penchée de tant, pour qu'on la voie au-dessus de l'herbe.",
+	"fumee": {"teintes": ["#1E1B19", "#4A4541", "#8C8783"], "opacite": 0.75, "clarte": 0.8},
+	"souffle": {"teintes": ["#6E6E6C", "#B4B4B0", "#EDEDE8"], "opacite": 0.55, "clarte": 0.9},
+	"banniere_tombee_deg": 62.0,
 	"chef": {"nom": "Le chef du camp", "vie": 2.5, "degats": 1.3, "echelle": 1.2},
 	"camps": [
 		{

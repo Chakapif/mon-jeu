@@ -179,7 +179,7 @@ func _tester_la_prise() -> void:
 	var restent := await _attendre(func() -> bool:
 		return not _membres().any(func(e: CharacterBody3D) -> bool: return e.est_vivant()), 10.0)
 	_verifier(restent >= 0.0 and is_instance_valid(chef), "ils disparaissent ; le corps du chef reste, avec son butin")
-	_verifier(_camp["banniere_3d"].rotation_degrees.x > 80.0 and not _camp["feu_3d"].get_node("Fumee").emitting
+	_verifier(_camp["banniere_3d"].rotation_degrees.x > float(_points.reglages["banniere_tombee_deg"]) - 1.0 and not _camp["feu_3d"].get_node("Fumee").emitting
 		and not _points.obtenir_points()[0]["tenu"], "bannière au sol, plus de fumée, gris sur la carte")
 
 

@@ -76,7 +76,7 @@ func _lancer() -> void:
 	if chef != null:
 		chef.subir_degats(99999999)
 	await _attendre(4.0)
-	_viser(Vector3(8.0, 4.0, 9.0), Vector3(-2.6, 0.6, -1.8))
+	_viser(Vector3(4.5, 2.6, 6.5), Vector3(-2.6, 1.0, -0.5))  # la bannière tombée, le coffre, le foyer éteint
 	await _prendre("4-camp-pris")
 	_planche()
 	quit()

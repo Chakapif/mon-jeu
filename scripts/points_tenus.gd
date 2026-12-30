@@ -28,7 +28,7 @@ const GROUPE := &"points_tenus"
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
 const MODELES := "res://assets/objets/camp_%s.glb"  # outils/camp/camp_de_l_ouest.py
 const FLAMME := preload("res://scenes/effets/flamme_nord.tscn")
-const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
+const Bouffees := preload("res://scripts/boss_final/ossature/bouffees.gd")  # la fumée de Unity Labs (CC0)
 const GESTE_DU_COR := "Cheer"
 # Ce qu'on voit d'un camp selon la distance, en mètres : la version simple, puis la fumée seule.
 const SIMPLE_A := 35.0
@@ -178,14 +178,16 @@ static func _forme(corps: Node) -> CollisionShape3D:
 func _fumee() -> CPUParticles3D:
 	var bouffee := QuadMesh.new()
 	bouffee.size = Vector2.ONE * 2.0
-	bouffee.material = _matiere_de_fumee()
 	var fumee := CPUParticles3D.new()
+	fumee.material_override = _matiere_de_fumee(reglages["fumee"])
 	fumee.name = "Fumee"
 	fumee.mesh = bouffee
 	fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fumee.visibility_range_end = FUMEE_A
 	fumee.angle_max = 360.0
-	fumee.amount = 14
+	fumee.anim_speed_min = 1.0  # chaque bouffée lit sa planche une fois
+	fumee.anim_speed_max = 1.0
+	fumee.amount = 22
 	fumee.lifetime = 9.0
 	fumee.preprocess = 9.0
 	fumee.position.y = 1.5
@@ -202,21 +204,15 @@ func _fumee() -> CPUParticles3D:
 	taille.add_point(Vector2(1.0, 3.0))
 	fumee.scale_amount_curve = taille
 	var teinte := Gradient.new()
-	teinte.colors = PackedColorArray([Color(0.25, 0.23, 0.22, 0.0), Color(0.3, 0.28, 0.27, 0.45), Color(0.45, 0.44, 0.43, 0.0)])
+	teinte.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
 	teinte.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
 	fumee.color_ramp = teinte
 	return fumee
 
 
-static func _matiere_de_fumee() -> StandardMaterial3D:
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_texture = FUMEE
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.vertex_color_use_as_albedo = true
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	matiere.billboard_keep_scale = true
-	return matiere
+# Des bouffées animées aux bords doux (bouffees.gd), teintes et opacité dans les données.
+static func _matiere_de_fumee(fiche: Dictionary) -> ShaderMaterial:
+	return Bouffees.poudre(fiche["teintes"], float(fiche["opacite"]), float(fiche["clarte"]))
 
 
 func _sol(point: Vector3) -> float:
@@ -350,8 +346,8 @@ func _finir_le_geste(camp: Dictionary) -> void:
 func _souffle() -> CPUParticles3D:
 	var bouffee := QuadMesh.new()
 	bouffee.size = Vector2.ONE * 0.5
-	bouffee.material = _matiere_de_fumee()
 	var souffle := CPUParticles3D.new()
+	souffle.material_override = _matiere_de_fumee(reglages["souffle"])
 	souffle.name = "Souffle"
 	souffle.mesh = bouffee
 	souffle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -366,13 +362,15 @@ func _souffle() -> CPUParticles3D:
 	souffle.damping_min = 1.0
 	souffle.damping_max = 2.0
 	souffle.angle_max = 360.0
+	souffle.anim_speed_min = 1.0
+	souffle.anim_speed_max = 1.0
 	var taille := Curve.new()
 	taille.max_value = 2.5
 	taille.add_point(Vector2(0.0, 0.4))
 	taille.add_point(Vector2(1.0, 2.5))
 	souffle.scale_amount_curve = taille
 	var teinte := Gradient.new()
-	teinte.colors = PackedColorArray([Color(0.9, 0.9, 0.88, 0.0), Color(0.88, 0.88, 0.86, 0.7), Color(0.8, 0.8, 0.8, 0.0)])
+	teinte.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
 	teinte.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
 	souffle.color_ramp = teinte
 	return souffle
@@ -467,10 +465,10 @@ func _abaisser_la_banniere(camp: Dictionary, duree: float) -> void:
 	var banniere: StaticBody3D = camp["banniere_3d"]
 	_forme(banniere).set_deferred("disabled", true)
 	if duree == 0.0:
-		banniere.rotation_degrees.x = 86.0
+		banniere.rotation_degrees.x = float(reglages["banniere_tombee_deg"])
 		return
 	banniere.create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT) \
-		.tween_property(banniere, "rotation_degrees:x", 86.0, duree)
+		.tween_property(banniere, "rotation_degrees:x", float(reglages["banniere_tombee_deg"]), duree)
 
 
 func _sur_coffre_vide(camp: Dictionary) -> void:
