@@ -35,6 +35,7 @@ const COMPTE := "onglet_talents"  # dans Sauvegarde.compte
 const LISTE_D_ESSAIS := "res://scripts/panneau_essais.gd"
 ## « Mon héros » : deux colonnes de cases par branche, deux branches côte à côte.
 const COLONNES_DU_HEROS := 2
+const ICONE_D_ONGLET := 18  # px
 const DOUBLE_CLIC_MS := 400
 const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
@@ -256,6 +257,7 @@ func _faire_les_onglets() -> VBoxContainer:
 	_onglets.clip_tabs = true
 	_onglets.scrolling_enabled = true
 	_onglets.focus_mode = Control.FOCUS_NONE  # Espace saute, il ne change pas d'onglet
+	_onglets.add_theme_constant_override("icon_max_width", ICONE_D_ONGLET)
 	_onglets.tab_changed.connect(_montrer_la_page)
 	_onglets.tab_clicked.connect(_sur_onglet)
 	boite.add_child(_onglets)
@@ -267,7 +269,7 @@ func _faire_les_onglets() -> VBoxContainer:
 		_pages.append(branche["id"])
 		_corps.add_child(_page(branche))
 	for id in _pages:
-		_onglets.add_tab(_nom_de_l_onglet(id))
+		_onglets.add_tab(_nom_de_l_onglet(id), _icone_de_l_onglet(id))
 	_montrer_la_page(_onglets.current_tab)
 	return boite
 
@@ -296,6 +298,12 @@ func _sur_onglet(numero: int) -> void:
 	compte[COMPTE] = _pages[numero]
 	_noter("onglet : %s" % _nom_de_l_onglet(_pages[numero]))
 	modifie.emit()
+
+
+# Celle de la branche (« icone » dans talents.json) ; « Mon héros » et une branche sans icône : aucune.
+func _icone_de_l_onglet(id: String) -> Texture2D:
+	var chemin: String = "" if id == HEROS else String(_talents.branche(id).get("icone", ""))
+	return load(chemin) as Texture2D if chemin != "" and ResourceLoader.exists(chemin) else null
 
 
 func _nom_de_l_onglet(id: String) -> String:
@@ -500,7 +508,8 @@ func _mettre(id: String) -> void:
 	if _talents.mettre(id):
 		_pris_a = Time.get_ticks_msec()
 		_dire("")
-		_noter_point("point mis" if remplace == "" else "choix changé, %s rendu" % remplace, id)
+		var quoi := "choix pris" if _talents.talent(id).has("choix") or _talents.talent(id).has("demande") else "point mis"
+		_noter_point(quoi if remplace == "" else "choix changé, %s rendu" % remplace, id)
 		if pose != null and _talents.talent(id).has("debloque"):
 			pose.annoncer(_talents.talent(id)["debloque"])
 		modifie.emit()

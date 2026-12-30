@@ -30,11 +30,12 @@
 		{"nom": "Ciel en feu", "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 4}
 	],
 	"branches": [
-		{"id": "elfe", "nom": "Arc"},
-		{"id": "guerrier", "nom": "Épée"},
-		{"id": "mage", "nom": "Magie"},
-		{"id": "sicaire", "nom": "Sicaire"},
-		{"id": "tous", "nom": "Pour tous"}
+		{"id": "elfe", "nom": "Arc", "icone": "res://assets/icones/objets/arc.svg"},
+		{"id": "guerrier", "nom": "Épée", "icone": "res://assets/icones/objets/epee.svg"},
+		{"id": "mage", "nom": "Magie", "icone": "res://assets/icones/objets/baton.svg"},
+		{"id": "sicaire", "nom": "Sicaire", "icone": "res://assets/icones/classes/piqure.svg"},
+		{"id": "tisseombre", "nom": "Tisseombre", "icone": "res://assets/icones/tisseombre/forme_du_vide.svg"},
+		{"id": "tous", "nom": "Pour tous", "icone": "res://assets/icones/talents/elan.svg"}
 	],
 	"_choix": "Le titre de chaque groupe où l'on ne prend qu'une option, quand il ne suit pas un sort de l'arbre.",
 	"choix": {"tir_puissant": "Tir puissant", "regle_elfe": "Ta règle d'archer", "coup_puissant": "Coup puissant", "regle_guerrier": "Ta règle de chevalier", "boule_de_feu": "Boule de feu", "regle_mage": "Ta règle de mage", "regle_sicaire": "Ta règle de sicaire", "survie": "Ta survie", "regle_tous": "Ta mana"},

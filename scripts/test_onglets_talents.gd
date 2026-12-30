@@ -113,7 +113,12 @@ func _cliquer_l_onglet(numero: int) -> void:
 func _tester_les_onglets(journal: FauxJournal) -> void:
 	print("-- Un onglet par branche --")
 	await _ouvrir()
-	_verifier(_titres() == ["Mon héros", "Arc", "Épée", "Magie", "Sicaire", "Pour tous"], "onglets : %s" % [_titres()])
+	_verifier(_titres() == ["Mon héros", "Arc", "Épée", "Magie", "Sicaire", "Tisseombre", "Pour tous"], "onglets : %s" % [_titres()])
+	var sans_icone: Array = range(1, _panneau._onglets.tab_count).filter(func(i: int) -> bool: return _panneau._onglets.get_tab_icon(i) == null)
+	_verifier(sans_icone.is_empty(), "chaque classe a son icône (sans : %s)" % [sans_icone])
+	var textes: Array = _panneau.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text) \
+		+ range(_panneau._onglets.tab_count).map(func(i: int) -> String: return _panneau._onglets.get_tab_title(i))
+	_verifier(not textes.any(func(t: String) -> bool: return "soldat" in t.to_lower()), "rien dans la fenêtre ne nomme le Soldat")
 	_verifier(_panneau.onglet() == "elfe", "la première fois : %s" % _panneau.onglet())
 	journal.lignes.clear()
 	await _cliquer_l_onglet(3)
@@ -126,6 +131,20 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 		"un point mis : %s" % [_titres()])
 	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "19 points à placer",
 		"les points restants se lisent : « %s »" % _panneau._points.text)
+	_verifier(journal.lignes.any(func(l: String) -> bool: return l.begins_with("point mis : ")), "au journal, le point mis : %s" % [journal.lignes])
+	_panneau.montrer("tous")
+	await _images()
+	_verifier(_panneau._points.is_visible_in_tree(), "les points restants se lisent aussi dans Pour tous")
+	_panneau.montrer("elfe")
+	await _images()
+	journal.lignes.clear()
+	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center())
+	_verifier(_talents.rang("perforante") == 1 and journal.lignes.any(func(l: String) -> bool: return l.begins_with("choix pris : ")),
+		"au journal, le choix pris : %s" % [journal.lignes])
+	await _images(30)  # pas un double clic
+	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	_verifier(_talents.rang("perforante") == 0 and journal.lignes.any(func(l: String) -> bool: return l.begins_with("point repris : ")),
+		"au journal, le point repris : %s" % [journal.lignes])
 	_hud._fermer_tous_les_panneaux()
 	_panneau.montrer("elfe")
 	await _ouvrir()
@@ -264,7 +283,7 @@ func _tester_beaucoup_de_branches() -> void:
 				if enfant.is_visible_in_tree() and not _qui_defile(enfant) and not _panneau._heros.is_ancestor_of(enfant) and enfant != _panneau._heros \
 						and not fenetre.grow(-6.0).encloses(enfant.get_global_rect()):
 					fautes.append("%s dépasse %s" % [enfant.name, enfant.get_global_rect()])
-		_verifier(barre.tab_count == 14 and fautes.is_empty(), "%s : quatorze onglets, tous atteints, rien ne dépasse %s" % [taille, fautes.slice(0, 4)])
+		_verifier(barre.tab_count == 15 and fautes.is_empty(), "%s : quinze onglets, tous atteints, rien ne dépasse %s" % [taille, fautes.slice(0, 4)])
 	root.size = taille_d_avant
 	arbre["branches"] = avant
 	_hud._fermer_tous_les_panneaux()

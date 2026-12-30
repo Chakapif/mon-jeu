@@ -81,6 +81,9 @@
      "nom": {
       "type": "string"
      },
+     "icone": {
+      "type": "string"
+     },
      "paliers": {
       "type": "array",
       "items": {
