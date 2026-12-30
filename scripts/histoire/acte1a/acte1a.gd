@@ -137,6 +137,7 @@ func _veiller_la_vague() -> void:
 		_serie = false
 		_refus = ""
 		_attente = 0.0
+		_reessai = 0.0
 		return
 	var lui := heros()
 	if lui == null:
