@@ -190,6 +190,8 @@ func _rhabiller(habits: Dictionary) -> void:
 	for lumiere: Node3D in $Lumieres.get_children():
 		lumiere.get_node("Flamme").visible = false
 		var ancienne: Node3D = $Salle/Decor.get_node(NodePath(String(lumiere.name).replace("Flamme", "Torche")))
+		if ancienne.scene_file_path == habits.torche:  # la scène la porte déjà
+			continue
 		var torche: Node3D = load(habits.torche).instantiate()
 		torche.transform = Transform3D(ancienne.basis.orthonormalized(), lumiere.position)
 		habillage.add_child(torche)
