@@ -35,15 +35,15 @@ func est_vide() -> bool:
 
 
 ## L'objet le plus cher du sac de [param joueur] parmi ceux qui se volent, "" s'il n'y en
-## a pas. Jamais un objet verrouillé par le cadenas, de quête, un outil, ni l'arme qui
-## attend au sac pendant qu'il tient la longue-vue. Ce qu'il porte n'est pas dans le sac.
+## a pas. Jamais un objet verrouillé par le cadenas, de quête, ni un outil. Ce qu'il porte
+## n'est pas dans le sac.
 static func le_plus_cher(joueur: Node, rarete_min: String) -> String:
 	var rangs: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	var choisi := ""
 	for objet_cle: String in joueur.inventaire.vers_dictionnaire():
 		var objet := Catalogue.obtenir_objet(objet_cle)
 		if objet.is_empty() or objet.get("type", "") == Inventaire.TYPE_QUETE or Outils.est_un_outil(objet_cle) \
-				or joueur.inventaire.est_protege(objet_cle) or objet_cle == joueur.arme_en_attente() \
+				or joueur.inventaire.est_protege(objet_cle) \
 				or rangs.find(objet.get("rarete", "")) < rangs.find(rarete_min):
 			continue
 		if choisi == "" or Marchand.prix_achat(objet_cle) > Marchand.prix_achat(choisi):

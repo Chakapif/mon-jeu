@@ -252,7 +252,7 @@ func _tester_gaspard() -> void:
 		_verifier(marchand.stock[outil] == 1, "de retour à la visite suivante, sans quête rendue")
 	marchand.stock = {"epee": 2}
 	marchand.renouveler_si_besoin(_joueur.quetes, hasard)
-	_verifier(marchand.stock == {"epee": 2, HACHE: 1, PIOCHE: 1}, "le stock d'une ancienne sauvegarde les reçoit aussi")
+	_verifier(marchand.stock == {"epee": 2, HACHE: 1, PIOCHE: 1, "longue_vue_commune": 1}, "le stock d'une ancienne sauvegarde les reçoit aussi")
 
 
 func _tester_bois_eteint() -> void:

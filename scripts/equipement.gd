@@ -40,12 +40,18 @@ static func emplacements_pour(sorte: String) -> Array:
 		func(e: Dictionary) -> String: return e["id"])
 
 
+## Vrai pour un emplacement de cette carte qui n'est pas une pièce d'équipement (la
+## longue-vue) : il n'ajoute rien à la force du héros.
+static func a_part(emplacement: String) -> bool:
+	return Catalogue.lister_emplacements_a_part().any(func(e: Dictionary) -> bool: return e["id"] == emplacement)
+
+
 ## Place [param id_objet] dans [param emplacement], en écrasant l'objet
 ## précédent s'il y en avait un (il est perdu : c'est à l'appelant de le
 ## récupérer AVANT, via retirer_objet(), s'il doit être conservé).
 ## Refuse si l'emplacement n'existe pas.
 func equiper_objet(emplacement: String, id_objet: String) -> bool:
-	if not emplacements().has(emplacement):
+	if not emplacements().has(emplacement) and not a_part(emplacement):
 		push_warning("equipement.gd : emplacement inconnu '%s'" % emplacement)
 		return false
 	_objets_equipes[emplacement] = id_objet

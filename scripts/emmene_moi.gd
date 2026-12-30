@@ -274,7 +274,7 @@ static func _poser_les_pieds(arbre: SceneTree, heros: CharacterBody3D) -> void:
 		return
 	if volait:
 		mj.eteindre()
-		arbre.root.get_node("Joueur").reprendre_l_arme()
+		arbre.root.get_node("Joueur").tenir_la_longue_vue(false)
 		var combat := heros.get_node("CombatJoueur")
 		mj.etat = mj.Etat.SOL  # sans attendre la chute
 		combat.intouchable = false

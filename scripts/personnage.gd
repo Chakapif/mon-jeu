@@ -62,7 +62,7 @@ var equipement: Equipement
 var caracteristiques := Caracteristiques.new()
 var sorts: CarnetSorts
 var effets := EffetsPotions.new()  # des potions bues ; ni sauvegardés, ni gardés à la mort
-var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
+var arme_rangee := ""  # parties d'avant le 29/12 : l'arme que la longue-vue remplaçait (joueur.gd)
 
 var _nom: String
 var _niveau: int
@@ -619,11 +619,10 @@ func bonus_de_degats() -> int:
 	return bonus
 
 
-## L'arme qui compte pour la force du joueur : un outil tenu à sa place (la
-## longue-vue) n'affaiblit ni ne renforce les ennemis réglés sur elle.
+## L'arme qui compte pour la force du joueur. La longue-vue a sa place à elle :
+## la tenir n'affaiblit ni ne renforce les ennemis réglés sur l'arme.
 func arme_de_combat() -> String:
-	var tenue := equipement.obtenir("arme")
-	return arme_rangee if Catalogue.obtenir_objet(tenue).get("type", "") == "outil" else tenue
+	return equipement.obtenir("arme")
 
 
 ## Ce qu'il porte, avec l'arme qui compte à la place d'un outil tenu.
