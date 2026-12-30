@@ -81,6 +81,8 @@ func _ready() -> void:
 	_avant = global_position
 	a_l_echelle(global_basis.y.length())
 	_reposer_la_cape()
+	_noter("allure « %s » : %d fumées, %d filaments ; attente « %s »" % [_fiche["allure"],
+		int(_fiche.get("volutes", {}).get("nombre", 0)), int(_fiche.get("filaments", {}).get("nombre", 0)), _fiche["attentes"]["choix"]])
 
 
 # --- Ce qu'on lui demande ---------------------------------------------------------
@@ -185,11 +187,20 @@ func _varier_l_attente(delta: float) -> void:
 			_variante_dans = _prochaine_variante()
 			_suite.xfade_time = FONDU_ATTENTE
 			_arbre["parameters/gestes/transition_request"] = _attente()["base"]
+			_noter("attente : revient à « %s »" % _attente()["base"])
 	elif _variante_dans <= 0.0 and _marche <= 0.0 and not choix.is_empty():
 		_variante = choix.pick_random()
 		_variante_dans = _longueur(_variante) - FONDU_ATTENTE
 		_suite.xfade_time = FONDU_ATTENTE
 		_arbre["parameters/gestes/transition_request"] = _variante
+		_noter("attente : « %s », pour %.1f s" % [_variante, _variante_dans])
+
+
+# Une ligne au journal de partie, avec l'endroit où il est.
+func _noter(quoi: String) -> void:
+	var journal := get_node_or_null("/root/Debug")
+	if journal != null and is_inside_tree():
+		journal.noter("sorcier", "%s, en %s" % [quoi, journal.lieu(global_position)])
 
 
 func _process(delta: float) -> void:

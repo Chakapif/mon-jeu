@@ -105,6 +105,9 @@ func _gestes() -> void:
 
 # Il ne reste pas figé, il change d'attente de temps en temps, et un coup demandé passe devant.
 func _attentes() -> void:
+	var lignes: Array[String] = []
+	var noter := func(texte: String) -> void: lignes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
 	for famille: String in _corps._fiche["attentes"]:
 		if famille == "choix":
 			continue
@@ -126,6 +129,9 @@ func _attentes() -> void:
 		_verifier(_corps._variante == "" and _corps.geste() == "frappe", "« %s » : un coup la coupe aussitôt" % famille)
 		await _attendre(3.0)
 	_corps._fiche["attentes"]["choix"] = _fiche["attentes"]["choix"]
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sorcier] attente : « ")), "le journal dit quand il change d'attente")
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sorcier] attente : revient")), "et quand il revient à la sienne")
 
 
 func _os(nom: String) -> Vector3:
