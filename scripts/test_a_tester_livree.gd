@@ -119,7 +119,7 @@ func _lancer() -> void:
 		var refus := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"].filter(func(m: String) -> bool: return m in dit)
 		_verifier(sur_place and (ligne["commande"] == "" or dit != "" and refus.is_empty()), "%s : %s %s" % [ligne["id"], ligne["commande"], dit.get_slice("\n", 0)])
 		if ligne["retour"] != "":
-			await _revenir(ligne, bouton, chat)
+			await _revenir(ligne, chat)
 		chat.lancer("/stop", "un test")
 		chat.lancer("/degats normal", "un test")
 		await _images(30)
@@ -233,15 +233,17 @@ func _essayer_le_siege(voulues: Array) -> void:
 
 
 # « Revenir » défait la ligne : sur elle, ou seul à l'écran si le combat cache la liste.
-func _revenir(ligne: Dictionary, bouton: Button, chat: Node) -> void:
+func _revenir(ligne: Dictionary, chat: Node) -> void:
+	# Cochée entre-temps, sa rangée a été refaite : le bouton se reprend à chaque fois.
+	var sur_la_ligne := func() -> Button: return _panneau._contenu.get_node(ligne["id"] + "/Aller")
 	var combat := get_first_node_in_group("boss_final")
 	var en_combat: bool = ligne["commande"].begins_with("/phase") or ligne["commande"].begins_with("/plateforme")
 	var a_l_ecran: bool = _panneau._retour.is_visible_in_tree() and root.get_visible_rect().encloses(_panneau._retour.get_global_rect())
-	_verifier(bouton.text == "Revenir" and a_l_ecran == en_combat and _panneau.est_ouvert() != en_combat, "%s : « Revenir » %s" % [ligne["id"], "seul à l'écran" if en_combat else "sur la ligne"])
-	(_panneau._retour if en_combat else bouton).pressed.emit()
+	_verifier(sur_la_ligne.call().text == "Revenir" and a_l_ecran == en_combat and _panneau.est_ouvert() != en_combat, "%s : « Revenir » %s" % [ligne["id"], "seul à l'écran" if en_combat else "sur la ligne"])
+	(_panneau._retour if en_combat else sur_la_ligne.call()).pressed.emit()
 	await _images(30)
 	var dit: String = chat._conversations.onglets[0]["messages"].back()["texte"]
-	_verifier(not combat.en_cours() and not _panneau._retour.visible and _panneau.est_ouvert() and bouton.text == "Y aller" and "Aucun" not in dit, "%s : revenu, la liste aussi : %s" % [ligne["id"], dit.get_slice("\n", 0)])
+	_verifier(not combat.en_cours() and not _panneau._retour.visible and _panneau.est_ouvert() and sur_la_ligne.call().text == "Y aller" and "Aucun" not in dit, "%s : revenu, la liste aussi : %s" % [ligne["id"], dit.get_slice("\n", 0)])
 
 
 ## Appuie sur le bouton d'une ligne qui change de carte, et attend l'autre.
