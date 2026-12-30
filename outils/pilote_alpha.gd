@@ -542,6 +542,88 @@ func _jouer_l_histoire() -> void:
 		(" ; pas essayé par le pilote : %s" % ", ".join(PackedStringArray(jamais.map(func(n: int) -> String: return str(n))))) if not jamais.is_empty() else ""]
 
 
+const PILOTES_DE_LIEU := {"orages": "res://scripts/lieux/orages/pilote_orages.gd",
+	"tumulus": "res://scripts/lieux/tumulus/pilote_tumulus.gd"}
+const PILOTE_GARM := "res://scripts/mondes/garm/pilote_garm.gd"
+const LIEU_MAX_S := 420.0
+
+
+## Le lieu vivant tout près (lieu_vivant.gd), ou la cour de Garm ; null sinon.
+func _lieu_proche() -> Node3D:
+	var cour := _noeud_au_script("mondes/garm/cour_de_garm.gd")
+	if cour != null:
+		return cour
+	if not ResourceLoader.exists("res://scripts/lieux/lieu_vivant.gd"):
+		return null
+	var Lieu = load("res://scripts/lieux/lieu_vivant.gd")
+	for nom: String in PILOTES_DE_LIEU:
+		var lieu: Node3D = Lieu.trouver(self, nom)
+		if lieu != null and lieu.is_inside_tree() and _distance(lieu) < 70.0:
+			return lieu
+	return null
+
+
+func _noeud_au_script(fin: String) -> Node3D:
+	for n: Node in root.find_children("*", "Node3D", true, false):
+		var script: Script = n.get_script()
+		if script != null and script.resource_path.ends_with(fin) and (n as Node3D).is_inside_tree():
+			return n
+	return null
+
+
+## Le combat d'un lieu, joué par le pilote de ce lieu (les vraies touches, ce qu'on voit) ; avant,
+## une arche ouverte à portée (Garm) est traversée. Le héros est soigné chaque seconde (combat
+## raccourci). Renvoie ce qui a été fait, "" si rien ne se joue ici.
+func _jouer_le_lieu(der, cle: String) -> String:
+	var dit := ""
+	for n: Node in _scene.find_children("*", "Node3D", true, false):
+		if n.has_signal("traverse") and n.has_method("ouvrir") and _distance(n) < 80.0:
+			_noter("une arche ouverte en %s : il la traverse" % _arrondi((n as Node3D).global_position))
+			var avant := current_scene
+			await _aller_vers(n, 0.4, 20.0)
+			for i in 40:
+				await _attendre(0.25)
+			if current_scene != avant:
+				await _attendre_la_carte()
+			dit = "arche traversée"
+			break
+	var lieu := _lieu_proche()
+	if lieu == null or der.cle_de_l_etape() != cle:
+		return dit
+	var pilote: Object
+	var nom := ""
+	if lieu.get("combat") != null and ResourceLoader.exists(PILOTE_GARM):
+		pilote = load(PILOTE_GARM).new(_joueur, lieu, lieu.combat.garm)
+		nom = "Garm"
+	else:
+		nom = str(lieu.get("id"))
+		pilote = load(PILOTES_DE_LIEU[nom]).new(_joueur, lieu)
+	_noter("combat de lieu : %s, joué par son pilote" % nom)
+	_tricher("combat de lieu joué par son pilote (soigné chaque seconde)")
+	var avec_delta: bool = pilote.get_method_argument_count("jouer") > 0
+	var debut := _temps
+	var soin := 0.0
+	while der.cle_de_l_etape() == cle and _temps - debut < LIEU_MAX_S and is_instance_valid(lieu) and lieu.is_inside_tree():
+		if avec_delta:
+			pilote.jouer(1.0 / 60.0)
+		else:
+			pilote.jouer()
+		await physics_frame
+		_temps += 1.0 / 60.0
+		soin += 1.0 / 60.0
+		if soin >= 1.0:
+			soin = 0.0
+			_personnage().restaurer_tout()
+	for m in ["lacher_tout", "relacher"]:
+		if pilote.has_method(m):
+			pilote.call(m)
+	for touche in ["avancer", "reculer", "pas_gauche", "pas_droite", "fouiller"]:
+		if InputMap.has_action(touche):
+			Input.action_release(touche)
+	_noter("combat de lieu %s : %s en %d s" % [nom, "étape faite" if der.cle_de_l_etape() != cle else "étape PAS faite", roundi(_temps - debut)])
+	return (dit + " ; " if dit != "" else "") + "combat de %s joué %d s" % [nom, roundi(_temps - debut)]
+
+
 ## Ce que le pilote ne sait pas jouer dans cette étape (pilote_alpha.json « pas_su », un script) ; "" s'il sait.
 func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 	var cibles: Array = etape["cible"] if etape.get("cible") is Array else ([etape["cible"]] if etape.has("cible") else [])
@@ -654,9 +736,11 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 			fait += "parlé à %s" % qui
 		"battre":
 			var cibles: Array = etape["cible"] if etape.get("cible") is Array else ([etape["cible"]] if etape.has("cible") else [])
-			if _ce_que_le_pilote_ne_sait_pas(etape) != "":
+			if _ce_que_le_pilote_ne_sait_pas(etape) != "" and _lieu_proche() == null:
 				return "pas essayé"
-			if cibles.is_empty():
+			if _lieu_proche() != null:
+				fait = "combat de lieu"
+			elif cibles.is_empty():
 				fait = "rien à frapper d'écrit (trace %s)" % etape.get("trace", "")
 			else:
 				while der.cle_de_l_etape() == cle and _temps - debut < ETAPE_MAX_S:
@@ -703,6 +787,10 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 			fait = "script %s" % etape.get("script", "")
 		_:
 			fait = "type « %s » inconnu du pilote" % type
+	# Un lieu qui se joue (le cercle des orages, le tumulus, la cour de Garm) : son propre pilote.
+	var joue := await _jouer_le_lieu(der, cle)
+	if joue != "":
+		fait += " ; " + joue
 	# Le joueur a fait ce qui est écrit : il attend, frappe ce qui l'attaque, et rien d'autre.
 	var attente := _temps
 	while der.cle_de_l_etape() == cle and _temps - attente < RIEN_S:
@@ -713,6 +801,10 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 			if proche != null:
 				await _tuer(proche)
 	if der.cle_de_l_etape() == cle:
+		if etape.get("lieu") is Array:
+			var l: Array = etape["lieu"]
+			fait += " (héros à %d m du lieu, rayon %s ; « joueur » : %s)" % [roundi(Vector2(_joueur.global_position.x - float(l[0]),
+				_joueur.global_position.z - float(l[2])).length()), etape.get("rayon_m", 10), _arrondi((get_first_node_in_group("joueur") as Node3D).global_position)]
 		return "%s, puis rien pendant %d s" % [fait, roundi(RIEN_S)]
 	return fait
 
@@ -1244,8 +1336,7 @@ func _tuer(cible: Node3D) -> bool:
 
 ## Une ligne au journal du pilote : heure de jeu, place du héros, ce qui arrive.
 func _noter(texte: String) -> void:
-	_ecrire("pilote", texte)
-	root.get_node("Debug").noter("pilote", texte)
+	_ecrire("pilote", texte)  # jamais dans le journal du jeu : l'histoire y lit ses traces
 
 
 func _sur_ligne_notee(texte: String) -> void:
