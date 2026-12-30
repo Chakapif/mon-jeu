@@ -34,7 +34,7 @@
 		"_force": "En tout, 42 s d'attaques bien visées au fusil (environ 167 % de l'attaque par seconde) : deux tiers au canon, un tiers à la bombe.",
 		"canon": { "entre_s": 0.9, "vitesse": 150.0, "rayon_m": 4.5, "part_de_l_attaque": 1.45, "effet": { "recul": 1.5, "interrompt": true } },
 		"bombe": {
-			"nombre": 1, "chute_s": 2.2, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"nombre": 1, "chute_s": 2.2, "fumee_s": 4.0, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
 			"_casse": "Ce qui se casse déjà dans le jeu, et rien d'autre : jamais une maison, un marchand, un coffre ni un objet posé.",
 			"casse": { "rayon_m": 11.0, "arbres_max": 12, "coups_au_mur": 2, "vitesse_du_rocher": 12.0 }
 		},

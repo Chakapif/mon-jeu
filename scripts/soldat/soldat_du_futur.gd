@@ -50,6 +50,8 @@ const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
+## Une vraie explosion, celle de la boule de feu et des bombes du jeu (beaux_sorts.gd).
+const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
 ## Calque d'affichage du corps du héros : sa caméra ne le dessine pas, son ombre reste.
 const CORPS := 1 << 17
@@ -674,7 +676,7 @@ func _eclater(point: Vector3) -> void:
 	var fiche: Dictionary = reglages["grenade"]
 	get_node("/root/Debug").annoncer_coup(SORT_GRENADE)
 	var blesses := Explosion.declencher(_carte, point, fiche["rayon_m"],
-		roundi(attaque() * float(fiche["part_de_l_attaque"])), "ennemis")
+		roundi(attaque() * float(fiche["part_de_l_attaque"])), "ennemis", null, FEU)
 	for blesse: Array in blesses:
 		_combat.coup_porte.emit(blesse[0], blesse[2])
 		if is_instance_valid(blesse[0]) and blesse[0].est_vivant():

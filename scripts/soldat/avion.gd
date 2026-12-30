@@ -22,13 +22,16 @@ signal debarque
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
-const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Pilotage := preload("res://scripts/soldat/pilotage_avion.gd")
 const AvionVue := preload("res://scripts/soldat/avion_vue.gd")
+## La terre soulevée et la fumée d'une météorite, faites pour un rayon de 4 m.
+const CHOC := preload("res://scenes/effets/meteorite_choc.tscn")
+const FUMEE := preload("res://scenes/effets/meteorite_fumee.tscn")
+const RAYON_DES_SCENES := 4.0
 const CANON := "canon_avion"
 const BOMBE := "bombe_avion"
 const CIEL_M := 300.0
@@ -199,6 +202,11 @@ func relacher() -> void:
 
 # --- Ce qui tombe ------------------------------------------------------------------------
 
+## Où il est, pour ce qui part de lui à l'écran.
+func place() -> Vector3:
+	return _pilote.place
+
+
 ## Ce que touche le milieu de l'écran.
 func point_vise() -> Vector3:
 	var fin := _pilote.place - _regard().z * LOIN
@@ -231,7 +239,7 @@ func _eclater(point: Vector3, bombe: bool) -> void:
 	var sort := BOMBE if bombe else CANON
 	get_node("/root/Debug").annoncer_coup(sort)
 	var blesses := Explosion.declencher(_carte, point + Vector3.UP * 0.4, arme["rayon_m"],
-		roundi(_soldat.attaque() * float(arme["part_de_l_attaque"])), "ennemis")
+		roundi(_soldat.attaque() * float(arme["part_de_l_attaque"])), "ennemis", null, _soldat.FEU)
 	for blesse: Array in blesses:
 		_combat.coup_porte.emit(blesse[0], blesse[2])
 		_compter("degats", blesse[2])
@@ -241,9 +249,30 @@ func _eclater(point: Vector3, bombe: bool) -> void:
 		Projectile.journaliser(get_tree(), sort, null, blesses.map(func(b: Array) -> Array: return [b[0], b[2], b[1]]))
 	_soldat._son("soldat_avion_bombe_impact" if bombe else "soldat_avion_obus_impact", point)
 	if bombe:
-		if EffetsHeros.actifs():
-			EffetsHeros.jouer(_carte, "choc_sol", point + Vector3.UP * 0.2, Vector3.UP, point.y)
+		_soulever_la_terre(point, arme["rayon_m"])
 		_casser_autour(point)
+
+
+# La terre projetée, puis une fumée qui reste au-dessus du trou.
+func _soulever_la_terre(point: Vector3, rayon: float) -> void:
+	var trou := Node3D.new()
+	trou.name = "TrouDeBombe"
+	_carte.add_child(trou)
+	trou.global_position = point
+	trou.reset_physics_interpolation()
+	var choc: Node3D = CHOC.instantiate()
+	choc.get_node("Pierres").free()  # la météorite taille les siennes elle-même
+	var fumee: CPUParticles3D = FUMEE.instantiate()
+	for effet: Node3D in [choc, fumee]:
+		effet.scale = Vector3.ONE * rayon / RAYON_DES_SCENES
+		trou.add_child(effet)
+	for gerbe: CPUParticles3D in choc.find_children("*", "CPUParticles3D"):
+		gerbe.emitting = true
+	var eclair: OmniLight3D = choc.get_node("Eclair")
+	eclair.create_tween().tween_property(eclair, "light_energy", 0.0, 1.0)
+	var fin := trou.create_tween()
+	fin.tween_callback(fumee.set_emitting.bind(false)).set_delay(fiche["bombe"]["fumee_s"])
+	fin.tween_callback(trou.queue_free).set_delay(fumee.lifetime + 0.2)
 
 
 # Seulement ce qui se casse ou se pousse déjà dans le jeu, et rien d'autre.

@@ -10,6 +10,9 @@ const OBUS := 8
 const TIRS := 6
 const TIR_S := 0.4
 const ECLAT_S := 0.45
+## D'où sortent les obus et la bombe, dans la vue : sous l'image, un peu de côté. On les voit
+## donc en long, comme un trait, et non par la pointe.
+const SOUS_LE_VISEUR := Vector3(3.0, -9.0, -6.0)
 
 var _avion: Node
 var _a_bord := false
@@ -28,7 +31,7 @@ func _init(avion: Node) -> void:
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for i in OBUS:
-		_obus.append({"noeud": _libre(_capsule(0.16, 1.3), _lueur(Color(1.0, 0.72, 0.36))), "duree": 0.0, "age": 1.0, "bombe": false})
+		_obus.append({"noeud": _libre(_capsule(0.07, 5.0), _lueur(Color(1.0, 0.72, 0.36))), "duree": 0.0, "age": 1.0, "bombe": false})
 	for i in TIRS:
 		_tirs.append({"noeud": _libre(_capsule(0.09, 1.6), _lueur(Color(1.0, 0.36, 0.2))), "duree": 0.0, "age": 1.0, "bombe": false})
 	_bombe = _libre(_capsule(0.34, 2.1), _matiere_du_monde(Color(0.13, 0.14, 0.11)))
@@ -60,18 +63,18 @@ func _sur_bord(oui: bool) -> void:
 
 
 func envoyer(de: Vector3, a: Vector3, duree: float, bombe: bool) -> void:
-	_lancer(_obus, de, a, duree, bombe)
+	_lancer(_obus, de, a, duree, bombe, true)
 
 
 ## Un tir ennemi monte vers l'avion.
 func riposte(de: Vector3, a: Vector3) -> void:
-	_lancer(_tirs, de, a, TIR_S, false)
+	_lancer(_tirs, de, a, TIR_S, false, false)
 
 
-func _lancer(paquet: Array, de: Vector3, a: Vector3, duree: float, bombe: bool) -> void:
+func _lancer(paquet: Array, de: Vector3, a: Vector3, duree: float, bombe: bool, du_bord: bool) -> void:
 	for libre: Dictionary in paquet:
 		if libre["age"] >= libre["duree"]:
-			libre.merge({"de": de, "a": a, "duree": duree, "age": 0.0, "bombe": bombe}, true)
+			libre.merge({"de": de, "a": a, "duree": duree, "age": 0.0, "bombe": bombe, "du_bord": du_bord}, true)
 			return
 
 
@@ -95,6 +98,8 @@ func _faire_voler(vol: Dictionary, delta: float) -> void:
 	var de: Vector3 = vol["de"]
 	var a: Vector3 = vol["a"]
 	var ici := de.lerp(a, part)
+	if vol["du_bord"]:  # l'avion avance : sans cela, l'obus partirait d'à côté du viseur
+		ici += (_avion.place() + global_basis * SOUS_LE_VISEUR - de) * (1.0 - part)
 	if vol["bombe"]:  # elle part à plat, puis tombe
 		ici.y = lerpf(de.y, a.y, part * part)
 	var vers := (a - ici).normalized()
