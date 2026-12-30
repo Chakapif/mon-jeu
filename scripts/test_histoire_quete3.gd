@@ -105,8 +105,38 @@ func _marcher() -> void:
 	_verifier(vues == ORDRE, "les étapes dans l'ordre, aucune sautée : %s" % [vues])
 	_verifier(village.etat == Village.Etat.SORT and village.enfant.visible,
 		"à la trappe, l'enfant sort (%.1f m de la trappe)" % Acte.a_plat(_heros.global_position, village.trappe.global_position))
+	await _ramener_l_enfant(village)
 	for quoi in ["les tables", "les portes", "la trappe"]:
 		_verifier(_lignes.any(func(l: String) -> bool: return ("village vide : " + quoi) in l), "au journal : « village vide : %s »" % quoi)
+
+
+# L'enfant sorti, le héros court vers ce que l'écran montre, presque aussi vite qu'en jeu : la forge
+# d'Isaure, ou l'enfant s'il s'est arrêté. Il doit arriver avec lui.
+func _ramener_l_enfant(village: Village) -> void:
+	await _secondes(3.0)
+	var ecrit: String = _ecran.objectif_ecrit()
+	_verifier(village.etat == Village.Etat.SUIT and "Emmène l'enfant à la forge d'Isaure" in ecrit, "l'enfant suit : « %s »" % ecrit)
+	var pos := _heros.global_position
+	var marche := 0.0
+	var arrets := 0
+	var suivait := true
+	while _etape() == "plancher" and marche < 700.0:
+		var la: Variant = _ecran.ou_aller()
+		if not (la is Vector3):
+			break
+		if village.etat == Village.Etat.ATTEND and suivait:
+			arrets += 1
+			await _secondes(0.6)
+			_verifier("s'est arrêté" in _ecran.objectif_ecrit(), "il s'arrête : « %s »" % _ecran.objectif_ecrit())
+		suivait = village.etat != Village.Etat.ATTEND
+		var avant := pos
+		pos = pos.move_toward(Vector3(la.x, pos.y, la.z), 0.95)
+		_poser(pos)
+		pos = _heros.global_position
+		marche += maxf(Acte.a_plat(avant, pos), 0.1)
+		await _secondes(0.1)
+	print("        jusqu'à la forge : %.0f m, il s'est arrêté %d fois" % [marche, arrets])
+	_verifier(_etape() == "retour" and root.get_node("Joueur").histoire.sait("sauve:enfant"), "suivre le repère ramène l'enfant à Isaure (%s)" % _etape())
 
 
 # Ce qu'on lit sous la minimap : le geste, la chose, et pas de point cardinal au village.
