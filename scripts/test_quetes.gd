@@ -61,16 +61,17 @@ func _tester_donnees() -> void:
 			func(cle): return String(textes.get(cle, "")) != ""), "%s : les 4 textes" % quete["id"])
 
 
-## Sur la carte d'essai, les squelettes sont à l'ouest : Maëlle le dit, et elle
-## n'en demande que trois, pour essayer vite.
+## Sur la carte d'essai, les squelettes sont à l'orée du bois : Maëlle le dit, sans côté écrit
+## (il ne serait vrai que d'un endroit), et elle n'en demande que trois, pour essayer vite.
 func _tester_textes_d_essai() -> void:
 	var commune: Dictionary = Catalogue.obtenir_quete(QUETE).duplicate(true)
 	Catalogue.choisir_reglages("essai")
 	var essai := Catalogue.obtenir_quete(QUETE)
 	var phrases := [essai["description"], essai["textes"]["proposition"], essai["textes"]["en_cours"]]
 	_verifier(phrases.all(func(t: String) -> bool:
-		return "à l'ouest" in t and not "abords" in t and not "du côté du château" in t),
-		"carte d'essai : les squelettes sont annoncés à l'ouest")
+		return "à l'orée du bois" in t and not "abords" in t and not "du côté du château" in t
+			and RegEx.create_from_string("(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b").search(t) == null),
+		"carte d'essai : les squelettes sont annoncés à l'orée du bois, sans côté écrit")
 	_verifier(essai["textes"].keys() == commune["textes"].keys(), "carte d'essai : aucun texte oublié")
 	_verifier(int(essai["objectif"]["quantite"]) == 3 and "trois" in essai["description"]
 		and ["proposition", "en_cours", "proposition_suivante"].all(func(cle: String) -> bool:
