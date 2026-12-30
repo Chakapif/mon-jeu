@@ -142,7 +142,7 @@ func _tester_l_autre_arme() -> void:
 			sac.ajouter(objet["id"], 1)
 			remplis += 1
 	var avant := sac.vers_dictionnaire()
-	var refus := _facons.prendre("soldat")
+	var refus: String = _facons.prendre("soldat")
 	_verifier(sac.place_pour(fusil) <= 0 and refus != "" and _facons.en_cours == "" and equipement.a_lui("arme") == "lance" and sac.vers_dictionnaire() == avant,
 		"sac plein : « %s », rien ne change, rien n'est perdu" % refus)
 	sac.charger_dictionnaire({})

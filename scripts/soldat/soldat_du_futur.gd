@@ -123,6 +123,7 @@ var _malus_la := false      # pour écrire au journal son arrivée et son dépar
 var _arme_vue := ""          # l'arme équipée à la dernière vérification
 var _arme_d_avant := ""      # celle qu'il tenait avant le fusil : elle revient quand il est rendu
 var _range_par := ""         # ce qui a rangé le fusil au sac
+var _donnees: Node           # /root/Joueur, gardé : il sert encore quand la carte se ferme
 var _s_equipe := false       # c'est lui qui change l'équipement : rien à suivre
 var _reprise_demandee := false
 var _liste_vue := false      # la liste « À tester » était ouverte à l'image d'avant
@@ -138,6 +139,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_donnees = get_node("/root/Joueur")
 	corps_vise = CorpsVise.new(reglages["fusil"])
 	# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
 	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / float(reglages["vue"]["lunette_grossit"])))
@@ -232,8 +234,9 @@ func prendre() -> String:
 ## Le héros d'avant revient tel quel : le fusil au sac, son arme en main. Peut être appelée
 ## deux fois. Une partie chargée garde l'équipement qu'elle dit.
 func rendre() -> void:
-	_rendre(_facons == null or _facons.pourquoi_rendue != "partie chargée")
-	if fusil_equipe():
+	var garder: bool = _facons != null and _facons.pourquoi_rendue in ["partie chargée", "carte quittée"]
+	_rendre(not garder and is_inside_tree())
+	if is_inside_tree() and fusil_equipe():
 		_demander_la_reprise("partie chargée, le fusil équipé")
 
 
@@ -253,7 +256,7 @@ func _rendre(ranger: bool) -> void:
 
 
 func _equipement() -> Equipement:
-	return get_node("/root/Joueur").personnage.equipement
+	return _donnees.personnage.equipement
 
 
 ## Le fusil est à la place de l'arme, à lui (pas prêté).
