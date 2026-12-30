@@ -57,3 +57,4 @@ func _exit_tree() -> void:
 func _raccorder_cartes() -> void:
 	$Minimap.visible = false
 	$Minimap.process_mode = Node.PROCESS_MODE_DISABLED
+	$Hud.bouton_carte.visible = false
