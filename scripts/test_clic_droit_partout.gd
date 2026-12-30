@@ -22,6 +22,8 @@ const REPONDENT_A_F := {
 	"figure_fantome.gd": "le fantôme du héros : essayé dans test_ton_fantome.gd",
 	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
 	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
+	"prise_oeuf.gd": "l'œuf de dragon à prendre : essayé dans test_oeuf_dragon.gd",
+	"dragon_allie.gd": "le dragon à monter : essayé dans test_oeuf_dragon.gd",
 	"soldat_du_futur.gd": "fusil en main, le clic droit vise : F parle à l'habitant regardé ; essayé dans test_soldat_du_futur.gd",
 	"coffre_de_l_aube.gd": "le coffre du grand siège, sur l'autre carte : essayé dans test_grand_siege.gd",
 	"porteur.gd": "ce qui se porte, une torche ou une couronne : essayé dans test_porter_un_objet.gd, test_lieu_feux.gd et test_lieu_tumulus.gd",

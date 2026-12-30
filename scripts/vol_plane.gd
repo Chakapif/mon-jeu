@@ -63,6 +63,9 @@ extends Node3D
 ## Ce que l'on voit de l'aile (système « planeur ») est dans planeur.gd ; sans lui,
 ## une voile en toile au-dessus du dos.
 ##
+## Monture (enfourcher(), dragon_allie.gd) : c'est elle qui déplace le héros, sans durée,
+## jusqu'à ce qu'elle appelle arreter(). Ni voile, ni sorts du héros.
+##
 ## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
 ## Vrai au décollage, faux à la fin du vol.
@@ -79,7 +82,7 @@ signal atterrissage(position: Vector3)
 ## l'arme et le bouclier dans le dos.
 signal mains_prises(oui: bool)
 
-enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR }
+enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR, MONTURE }
 
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
@@ -116,6 +119,9 @@ var point_de_depart: Vector3
 ## Le dernier vol a fini parce que le joueur a fermé sa voile : la chute qui suit compte
 ## (degats_de_chute.gd).
 var fermee_par_le_joueur := false
+
+## Ce qui porte le héros, ou null : a conduire(delta), attaquer(), quitter_la_selle(pourquoi).
+var monture: Node3D
 
 var _communs: Dictionary   # vol.json
 var _combat_prevu := false
@@ -279,6 +285,25 @@ func decoller(propres := {}, combat := false, origine := "?") -> void:
 	vol_change.emit(true)
 
 
+## Le héros monte sur [param porteur], qui décide de tout jusqu'à arreter(). Faux s'il ne
+## le peut pas.
+func enfourcher(porteur: Node3D) -> bool:
+	if actif() or not _joueur.get_node("CombatJoueur").est_vivant():
+		return false
+	_joueur.get_node("CombatJoueur").interrompre()
+	monture = porteur
+	_combat_prevu = false
+	_atterrissage_attendu = false
+	_chute_surveillee = false
+	etat = Etat.MONTURE
+	point_de_depart = _joueur.global_position
+	_derniere_position = _joueur.global_position
+	_origine = "monture"
+	_duree = 0.0
+	vol_change.emit(true)
+	return true
+
+
 ## Tire le joueur comme un boulet, à [param vitesse] (m/s) ; vol plané ensuite.
 func tirer(vitesse: Vector3) -> void:
 	decoller({}, false, "canon")
@@ -366,6 +391,9 @@ func arreter(pourquoi := "interrompu") -> void:
 			_noter_le_vol()
 	etat = Etat.SOL
 	fermee_par_le_joueur = pourquoi == FERMEE
+	if is_instance_valid(monture):
+		monture.quitter_la_selle(pourquoi)
+	monture = null
 	_chute_surveillee = true
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
@@ -403,6 +431,13 @@ func avancer(delta: float) -> void:
 		_iles_defendues = false  # emmené là, il n'y a pas volé
 		_joueur.velocity = Vector3.ZERO
 		arreter("emmené ailleurs")
+		return
+	if etat == Etat.MONTURE:
+		if is_instance_valid(monture):
+			monture.conduire(delta)
+		else:
+			arreter("monture partie")
+		_derniere_position = _joueur.global_position
 		return
 	if _vif != null:
 		_vif.lire(delta)
