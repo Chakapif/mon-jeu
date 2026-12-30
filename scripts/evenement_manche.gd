@@ -90,6 +90,7 @@ var _horloge: Node          # null : la manche vient des vagues
 var _a_son_heure := false   # cette manche-ci est venue de l'horloge
 var _vie_du_boss := -1.0    # part de vie à lui rendre : partie quittée en plein combat
 var _vie_notee_dans := 0.0
+var _iles_rendues := false  # les gardiens battus avant de quitter le sont de nouveau
 var _combat := {}      # le combat en cours contre le boss : {"nom", "niveau", "duree", "contact"}
 var _baisses := []  # [bus, effet] posés pendant la voix
 var _voix := []     # lecteurs de la voix en cours
@@ -173,10 +174,7 @@ func _venue_seule() -> bool:
 func _sur_vague_commencee(numero: int) -> void:
 	if _venue_seule():
 		return
-	if _a_son_heure:  # un essai par-dessus : ce qui est dans la partie n'est plus touché
-		_a_son_heure = false
-		memoire.partie = null
-		memoire.oublier_la_manche(0)
+	commencer_un_essai()
 	demarrer(numero)
 
 
@@ -213,8 +211,8 @@ func _sur_heure(id: String, rang: int) -> void:
 		return
 	_a_son_heure = true
 	_vie_du_boss = -1.0
+	memoire.oublier_la_manche(0)  # un essai a pu laisser le même numéro
 	memoire.partie = _horloge.garde(DRAGONS)
-	memoire.ne_pas_ecrire = _en_essai
 	# Leur force suit leurs venues, comme elle suivait les manches.
 	demarrer(int(_fiche.get("premiere_manche", 10)) + (rang - 1) * int(_fiche.get("tous_les", 10)))
 	_ciel.assombrir(0.0)
@@ -226,9 +224,13 @@ func _sur_horloge_finie(id: String, _rang: int) -> void:
 		_ciel.eclaircir(4.0)
 
 
-# Un essai prête à l'évènement un faux état, puis rend le vrai.
-func _en_essai() -> bool:
-	return is_inside_tree() and get_tree().get_first_node_in_group("essai_en_cours") != null
+## Un essai (/vague, /dragons) se sert de l'évènement : ce qui est dans la partie n'est plus
+## touché, et _reprendre_a_l_horloge() le rendra.
+func commencer_un_essai() -> void:
+	if _a_son_heure:
+		_a_son_heure = false
+		memoire.partie = null
+		memoire.oublier_la_manche(0)
 
 
 ## La partie rouverte, ou un essai fini : l'évènement tel qu'il est dans la partie. Faux si
@@ -241,7 +243,6 @@ func _reprendre_a_l_horloge() -> bool:
 		_ciel.assombrir.call_deferred(maxf(_horloge.dans(DRAGONS), 1.0))
 	if not memoire.relire(garde):
 		return false
-	memoire.ne_pas_ecrire = _en_essai
 	_a_son_heure = true
 	_victoire = memoire.etat.get("cycle_fini", false)
 	var vie: Variant = memoire.etat.get("vie_boss", -1.0)
@@ -262,8 +263,12 @@ func _tout_est_joue() -> bool:
 
 # Le temps du monde, arrêté pendant une scène ou un combat.
 func _sur_pas(_secondes: float) -> void:
-	if not _a_son_heure or _horloge.etat(DRAGONS) != HorlogeDuMonde.LA or _en_cours \
-			or int(memoire.etat.get("etape", 0)) != 1:
+	if _horloge.etat(DRAGONS) != HorlogeDuMonde.LA or _en_cours:
+		return
+	if not _a_son_heure:  # un essai gagné n'a rien rendu
+		_reprendre_a_l_horloge()
+		return
+	if int(memoire.etat.get("etape", 0)) != 1:
 		return
 	var depuis: float = _horloge.depuis(DRAGONS)
 	var toutes := Catalogue.reglages_horloge()
@@ -457,7 +462,8 @@ func _reprise() -> bool:
 ## Un essai est arrêté (/dragons) : plus de dragons, plus d'îles, sauf celles qui étaient déjà
 ## là. [param acquis] : ce que la mémoire gardait avant lui.
 func finir_l_essai(acquis: Dictionary) -> void:
-	_tout_oublier(acquis)
+	if not _reprendre_a_l_horloge():
+		_tout_oublier(acquis)
 
 
 ## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
@@ -512,6 +518,7 @@ func _commencer() -> void:
 	_barriere_attendue = false
 	_incante = false
 	_vol_refuse = false
+	_iles_rendues = false
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
 	_preparer_le_tremplin(false)
@@ -1364,7 +1371,22 @@ func _suivre_les_gardiens() -> void:
 		gardiens.renfort_vie = _renfort("vie_par_vague")
 		gardiens.force = _renfort("degats_par_vague")
 		gardiens.garder_les_gagnees = _duel() != null
+		_garder_les_iles_gagnees(gardiens)
 		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
+
+
+# Les gardiens battus restent battus quand la partie est rouverte.
+func _garder_les_iles_gagnees(gardiens: Node) -> void:
+	if not _a_son_heure or not _cycle_ouvert() or gardiens.barrieres.is_empty():
+		return
+	var gardees: Array = memoire.etat.get("iles_gagnees", [])
+	if not _iles_rendues:
+		_iles_rendues = true
+		for ile: Variant in gardees:
+			gardiens.rouvrir(int(ile))
+	elif gardees.size() != gardiens.gagnees.size():
+		memoire.etat["iles_gagnees"] = gardiens.gagnees.keys()
+		memoire.enregistrer()
 
 
 ## Le tremplin des îles donne le vol de combat pendant l'évènement seulement, et

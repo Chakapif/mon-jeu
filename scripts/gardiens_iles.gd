@@ -289,6 +289,14 @@ func _fermer_le_portail() -> void:
 	_portail = null
 
 
+## Partie rouverte : cette île avait déjà été gagnée.
+func rouvrir(i: int) -> void:
+	if barrieres.has(i):
+		gagnees[i] = true
+		for barriere: Barriere in barrieres[i]:
+			barriere.ouvrir(true)
+
+
 ## Nouvelle montée : tout se referme, chaque île redemande un monstre.
 ## [param sauf_les_gagnees] : les îles déjà gagnées restent ouvertes.
 func reinitialiser(sauf_les_gagnees := false) -> void:
