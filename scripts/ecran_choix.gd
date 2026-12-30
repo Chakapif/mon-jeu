@@ -18,9 +18,13 @@ extends CanvasLayer
 ##
 ## La pause fait lâcher la souris à la caméra (camera_rig.gd) : le curseur est
 ## libre ici, et le reste ensuite, même si un bouton était tenu.
+##
+## Le chat s'ouvre par-dessus (terminal_test.gd) : tant qu'on y écrit, aucune carte ne se
+## prend, ni au clavier ni à la souris.
 
 const Butin := preload("res://scripts/butin.gd")
 const GROUPE := &"ecran_choix"
+const SOUS_LE_CHAT := &"contexte_terminal"  # sa pause n'empêche pas d'écrire
 const NOMBRE_CARTES := 3
 const ATTENTE_S := 1.0
 const CALME_S := 0.8
@@ -112,12 +116,13 @@ func _process(delta: float) -> void:
 	_calme = 0.0 if TOUCHES.any(Input.is_physical_key_pressed) else _calme + delta
 	# Invisible pour la souris plutôt que désactivée : un bouton réactivé prendrait le
 	# relâchement d'un clic commencé trop tôt.
+	var filtre := Control.MOUSE_FILTER_IGNORE if _ouvert_depuis < ATTENTE_S or _on_ecrit() else Control.MOUSE_FILTER_STOP
 	for carte: Button in _cartes.get_children():
-		carte.mouse_filter = Control.MOUSE_FILTER_IGNORE if _ouvert_depuis < ATTENTE_S else Control.MOUSE_FILTER_STOP
+		carte.mouse_filter = filtre
 		if carte.has_meta("bat"):
 			carte.pivot_offset = carte.size / 2.0
 			carte.scale = Vector2.ONE * (1.0 + 0.03 * _battement(_ouvert_depuis))
-	_relance.mouse_filter = Control.MOUSE_FILTER_IGNORE if _ouvert_depuis < ATTENTE_S else Control.MOUSE_FILTER_STOP
+	_relance.mouse_filter = filtre
 	_cartes.modulate.a = move_toward(_cartes.modulate.a, 1.0 if _touches_pretes() else PALEUR, delta / FONDU_S)
 
 
@@ -131,9 +136,19 @@ func _touches_pretes() -> bool:
 	return _ouvert_depuis >= ATTENTE_S and _calme >= CALME_S
 
 
+func _on_ecrit() -> bool:
+	var chat := get_tree().get_first_node_in_group("terminal")
+	return chat != null and chat.est_ouvert()
+
+
+## Ce que le chat ajoute à un message écrit devant les cartes : rien.
+func contexte_terminal() -> Dictionary:
+	return {}
+
+
 # Avant tout le monde : Échap n'ouvre pas le menu, 1 à 3 ne lancent pas de coup.
 func _input(evenement: InputEvent) -> void:
-	if not est_ouvert() or not evenement is InputEventKey:
+	if not est_ouvert() or _on_ecrit() or not evenement is InputEventKey:
 		return
 	var touche := evenement as InputEventKey
 	var rang := TOUCHES.find(touche.physical_keycode)
@@ -242,6 +257,7 @@ func _ouvrir(question: Dictionary) -> void:
 		_cartes.add_child(_creer_bouton(i, question["boutons"][i]))
 	_montrer_la_relance()
 	_fond.visible = true
+	add_to_group(SOUS_LE_CHAT)
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_cartes.modulate.a = 0.0
@@ -260,6 +276,7 @@ func _montrer_la_relance() -> void:
 func _fermer() -> void:
 	_question = {}
 	_fond.visible = false
+	remove_from_group(SOUS_LE_CHAT)
 	if _pause_mise:
 		get_tree().paused = false
 
