@@ -20,8 +20,6 @@ const SUJETS := {
 		"vues": [
 			["jour-allee", Vector3(0.0, 1.7, 56.0), Vector3(0.0, 7.0, 0.0), 60.0, "jour"],
 			["jour-haut", Vector3(-26.0, 22.0, 62.0), Vector3(0.0, 4.0, 14.0), 55.0, "jour"],
-			["jour-pieds", Vector3(2.0, 1.6, 13.0), Vector3(0.0, 9.0, 0.0), 70.0, "jour"],
-			["nuit-allee", Vector3(0.0, 1.7, 56.0), Vector3(0.0, 7.0, 0.0), 60.0, "nuit"],
 			["nuit-pieds", Vector3(2.0, 1.6, 13.0), Vector3(0.0, 9.0, 0.0), 70.0, "nuit"],
 		],
 	},
@@ -30,12 +28,8 @@ const SUJETS := {
 		"point": Vector2(-75.0, -203.0), "cap_deg": 0.0,
 		"heros": Vector3(0.0, 0.0, 110.0),
 		"vues": [
-			["jour-20m", Vector3(3.0, 1.7, 22.0), Vector3(0.0, 4.2, 0.0), 55.0, "jour"],
 			["jour-herse", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "jour"],
-			["jour-biais", Vector3(-6.0, 1.4, 4.0), Vector3(1.0, 3.0, 0.0), 55.0, "jour"],
-			["jour-pointes", Vector3(0.6, 0.6, 3.2), Vector3(0.0, 1.0, 0.0), 60.0, "jour"],
 			["nuit-20m", Vector3(3.0, 1.7, 22.0), Vector3(0.0, 4.2, 0.0), 55.0, "nuit"],
-			["torche-herse", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "torche"],
 			["torche-biais", Vector3(-6.0, 1.4, 4.0), Vector3(1.0, 3.0, 0.0), 55.0, "torche"],
 		],
 	},
@@ -122,18 +116,22 @@ func _lancer() -> void:
 	quit(0)
 
 
-# Un point du repère, sa hauteur comptée depuis le sol qui porte (le héros exclu).
+# Un point du repère, sa hauteur comptée depuis le terrain (le mur, la porte et le héros ne
+# comptent pas : comme scripts/test_obstacles.gd).
 func _au_sol(point: Vector3) -> Vector3:
 	var ici := _repere * Vector3(point.x, 0.0, point.z)
-	var touche := {}
-	for masque in [Calques.SOL, Calques.DECOR]:   # le terrain seul d'abord : la porte n'est pas le sol
-		var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 80.0, ici + Vector3.DOWN * 80.0, masque)
-		if _heros != null:
-			rayon.exclude = [_heros.get_rid()]
-		touche = root.world_3d.direct_space_state.intersect_ray(rayon)
-		if not touche.is_empty():
+	var terrain := current_scene.get_node_or_null("Terrain")
+	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 200.0, ici + Vector3.DOWN * 50.0, Calques.DECOR)
+	var exclus: Array[RID] = []
+	for i in 40:
+		rayon.exclude = exclus
+		var touche := root.world_3d.direct_space_state.intersect_ray(rayon)
+		if touche.is_empty():
 			break
-	return (ici if touche.is_empty() else touche["position"]) + Vector3.UP * point.y
+		if terrain == null or terrain.is_ancestor_of(touche["collider"]):
+			return touche["position"] + Vector3.UP * point.y
+		exclus.append(touche["rid"])
+	return ici + Vector3.UP * point.y
 
 
 # Comme outils/squelettes/photo_jeu.gd : le soleil et le ciel baissés, les feux restent.
