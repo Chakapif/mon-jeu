@@ -1,8 +1,8 @@
 {
-	"_etat": "jouable, premier jet (agent histoire-acte2b) : les vagues du château menées par dix_vagues.gd, une pause entre deux ; les mercenaires se payent en parlant à Thibault avant la vague suivante ; payés, Thibault survit à la dixième ; les feux d'alarme (lieu « feux ») comptent pour l'aube du grand siège ; le repli se fait à pied, par la route des sept feux jusqu'à la porte de guerre (le septième bûcher), puis partir.gd (quête 11) emmène au siège. Choix provisoires : nombre de vagues, pauses, prix. L'ossature des dix vagues (siege-deux-temps) pourra remplacer dix_vagues.gd et noter elle-même « passage : repli ».",
+	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. Les feux d'alarme n'y comptent plus (21 h 23) : la porte de guerre n'est qu'un repère. Puis partir.gd (quête 11) emmène au grand siège. Choix provisoires.",
 	"titre": "Les dix vagues",
 	"acte": 2,
-	"lieu": "le château, puis la route des sept feux",
+	"lieu": "le château, puis la porte de guerre",
 	"niveau": 25,
 	"phrases": [
 		{
@@ -45,11 +45,11 @@
 			"id": "armee",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/dix_vagues.gd",
-			"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)",
+			"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
 			"reglages": {
-				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues. part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
 				"vagues": 10,
 				"premiere": 4,
 				"premiere_pause_s": 6.0,
@@ -127,8 +127,8 @@
 		{
 			"id": "premieres",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ finie",
-			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
+			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
+			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
 			"quantite": 3,
 			"journal": "Tiens le château.",
 			"lieu": [
@@ -165,11 +165,13 @@
 					"memoire": {
 						"vu:mercenaires": true,
 						"paye:mercenaires": true
-					}
+					},
+					"trace": "\\[siège\\] cinq mercenaires recrutés",
+					"exemple": "[siège] cinq mercenaires recrutés pour 40 argent"
 				},
 				{
 					"id": "sans",
-					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)",
+					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
 					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 					"memoire": {
 						"perdu:mercenaires": true
@@ -184,16 +186,16 @@
 			"ou": "près de Thibault, au marché, au nord de la cour"
 		},
 		{
-			"id": "feux",
+			"id": "milieu",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ finie",
-			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
+			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
+			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
 			"quantite": 3,
-			"journal": "Tiens. Au sud, sept bûchers attendent une torche.",
+			"journal": "Tiens. Ce qui casse reste cassé.",
 			"phrases": [
 				{
-					"qui": "maelle",
-					"texte": "Allume les feux. S'il reste des vivants, ils les verront.",
+					"qui": "roland",
+					"texte": "Répare ce que tu peux. Le reste, on le tiendra avec nos corps.",
 					"voix": ""
 				}
 			],
@@ -202,14 +204,14 @@
 				0,
 				9
 			],
-			"ou": "sur les murs ; les sept bûchers sont au sud",
+			"ou": "sur les murs de la forteresse, là où tu es",
 			"ici": true
 		},
 		{
 			"id": "dernieres",
 			"type": "tenir",
-			"trace": "\\[vagues\\] vague \\d+ finie",
-			"exemple": "[vagues] vague 6 finie en 52 s : 18 ennemis",
+			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
+			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
 			"quantite": 4,
 			"journal": "Tiens encore.",
 			"phrases": [
@@ -244,7 +246,7 @@
 				},
 				{
 					"id": "reste",
-					"trace": "\\[histoire\\] passage : Thibault reste|\\[vagues\\] vague \\d+ finie",
+					"trace": "\\[histoire\\] passage : Thibault reste",
 					"exemple": "[histoire] passage : Thibault reste",
 					"memoire": {
 						"mort:thibault": true
@@ -295,7 +297,7 @@
 				},
 				{
 					"qui": "roland",
-					"texte": "La route des sept feux part au nord-ouest, jusqu'à la porte de guerre.",
+					"texte": "La route de la gorge part au nord-ouest, par la porte de guerre.",
 					"voix": ""
 				}
 			],
@@ -313,9 +315,9 @@
 		{
 			"id": "repli",
 			"type": "aller",
-			"trace": "\\[histoire\\] passage : repli",
+			"trace": "\\[histoire\\] passage : repli|\\[siège\\] départ vers la gorge",
 			"exemple": "[histoire] passage : repli",
-			"journal": "Replie-toi par la route des sept feux, au nord-ouest, vers la porte de guerre.",
+			"journal": "Replie-toi au nord-ouest, jusqu'à la porte de guerre.",
 			"phrases": [
 				{
 					"qui": "",
@@ -340,7 +342,7 @@
 				-203.0
 			],
 			"rayon_m": 15.0,
-			"ou": "à la porte de guerre, au nord-ouest de la forteresse, par la route des sept feux"
+			"ou": "à la porte de guerre, au nord-ouest de la forteresse"
 		}
 	],
 	"memoire": {},
