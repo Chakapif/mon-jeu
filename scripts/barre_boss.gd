@@ -241,7 +241,7 @@ func _tenir_le_corps() -> void:
 
 func _trouver_le_corps() -> Node3D:
 	var lui: Variant = _qui.call() if _qui.is_valid() else null
-	if lui is Node3D and is_instance_valid(lui):
+	if is_instance_valid(lui) and lui is Node3D:
 		return lui
 	if get_parent() is Node3D and get_parent().get("personnage") != null:
 		return get_parent()
@@ -274,7 +274,7 @@ func _tenir_le_cadre_de_la_cible() -> void:
 		return
 	var ciblage := get_tree().get_first_node_in_group("ciblage")
 	var cible: Variant = ciblage.cible_actuelle() if ciblage != null else null
-	var en_haut_aussi: bool = cible is Node and is_instance_valid(cible) and (cible as Node).has_meta(META_EN_HAUT)
+	var en_haut_aussi: bool = is_instance_valid(cible) and cible is Node and (cible as Node).has_meta(META_EN_HAUT)
 	_effacer_dans_le_cadre(cadre_cible, en_haut_aussi)
 
 
@@ -289,7 +289,7 @@ static func _effacer_dans_le_cadre(cadre_cible: Node, effacer: bool) -> void:
 func _cadre_cible() -> Node:
 	var ciblage := get_tree().get_first_node_in_group("ciblage")
 	var cadre_cible: Variant = ciblage.get("_cadre") if ciblage != null else null
-	return cadre_cible if cadre_cible is CanvasLayer and is_instance_valid(cadre_cible) and cadre_cible.is_node_ready() else null
+	return cadre_cible if is_instance_valid(cadre_cible) and cadre_cible is CanvasLayer and cadre_cible.is_node_ready() else null
 
 
 # La ligne du haut : côte à côte, au centre, chacune un quart de la largeur au plus, toutes
