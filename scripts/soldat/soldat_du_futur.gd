@@ -373,6 +373,8 @@ func _suivre_le_malus() -> void:
 
 ## Depuis la pleine vie, aucun coup ne tue, ni ceux qui arrivent avec lui.
 func limiter(perte: int) -> int:
+	if malus_actif():
+		_noter("malus : coup aggravé, %d au lieu d'environ %d (×%.2f)" % [perte, roundi(perte / part_recue()), part_recue()])
 	var pv: int = _combat.stats.pv_courants
 	var maximum: int = _combat.stats.pv_max
 	var fragile: Dictionary = reglages["fragile"]
@@ -381,8 +383,6 @@ func limiter(perte: int) -> int:
 		_plancher = ceili(maximum * float(fragile["reste_au_pire"]))
 	if _horloge > _plein_jusqu_a:
 		return perte
-	if malus_actif():
-		_noter("malus : coup aggravé, %d au lieu d'environ %d (×%.2f)" % [perte, roundi(perte / part_recue()), part_recue()])
 	var permise := mini(perte, maxi(pv - _plancher, 0))
 	if permise < perte:
 		_noter("coup retenu : %d au lieu de %d, il restait la pleine vie" % [permise, perte])
