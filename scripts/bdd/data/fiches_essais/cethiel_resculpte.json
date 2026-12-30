@@ -1,0 +1,21 @@
+{
+	"id": "cethiel_resculpte",
+	"nom": "Cethiel resculpté",
+	"description": "Le même dragon, moins dessin animé : de vraies écailles, des plaques, une tête plus longue. Ses deux bouts d'ailes deviennent des piquants. Son combat ne change pas.",
+	"ou": "Autour du lac, à la place de l'ancien Cethiel.",
+	"lieu": [139.5, 3.42, -101.5],
+	"trace": "allure boss_dragon_resculpte",
+	"comment": "Aller au bord du lac et le regarder de près, puis l'attaquer.",
+	"reglages": [
+		{
+			"nom": "Scène du nouveau corps",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "dragon_boss.boss.modele_resculpte"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « cethiel_resculpte » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "cethiel_resculpte"
+}
