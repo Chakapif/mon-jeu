@@ -720,7 +720,7 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, le rythme d'avant, sans arrêt ni secousse en plus, et le dash attend la fin du geste : seule reste la touche retenue.
+Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, les coups simples gardent ce rythme et la touche reste retenue ; mais ni arrêt ni secousse en plus, les gestes des sorts sont ceux d'avant, et le dash attend leur fin.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Clic droit sur un squelette et laisser frapper. Appuyer sur 1 puis tout de suite sur 4 : les deux partent. Appuyer sur 1 puis aussitôt sur 3 : le dash part sans attendre. F1 règle la secousse, d'aucune à forte.
@@ -1226,13 +1226,13 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 |---|---|---|---|
 | Durée du tourbillon (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
 | Portée du tourbillon (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'une passe du tourbillon | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une passe du tourbillon | 110 | 110 | `scripts/bdd/data/capacites.json` |
 | Vitesse gardée pendant le tourbillon (part) | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
-| Dégâts du coup brutal | 240 | 240 | `scripts/bdd/data/capacites.json` |
+| Dégâts du coup brutal | 600 | 600 | `scripts/bdd/data/capacites.json` |
 | Temps pour lever le coup brutal (s) | 0.8 | 0.8 | `scripts/bdd/data/capacites.json` |
 | Étourdissement s'il préparait un gros coup (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'une flèche de l'éventail | 40 | 40 | `scripts/bdd/data/capacites.json` |
-| Écart entre deux flèches (degrés) | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une flèche de l'éventail | 120 | 120 | `scripts/bdd/data/capacites.json` |
+| Écart entre deux flèches (degrés) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 | Mèche de la flèche explosive (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 | Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
 | Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
@@ -2088,18 +2088,18 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Recharge (s) : poignards | 2 | 1 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : boule de feu | 14 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : boule de feu | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : boule de feu | 30 | 135 | `scripts/bdd/data/capacites.json` |
+| Dégâts : boule de feu | 30 | 270 | `scripts/bdd/data/capacites.json` |
 | Rayon d'explosion (m) : boule de feu | 2.5 | 5 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'explosion : boule de feu | 20 | 135 | `scripts/bdd/data/capacites.json` |
-| Recharge (s) : boule de feu | 5 | 3 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'explosion : boule de feu | 20 | 270 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : boule de feu | 5 | 7.2 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : boule de feu | — | 1.5 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : boule de feu | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
 | Durée du geste (s) : boule de feu | 0.8 | 0.3 | `scripts/bdd/data/capacites.json` |
 | Annulée en bougeant : boule de feu | — | true | `scripts/bdd/data/capacites.json` |
 | Portée (m) : foudre | 10 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : foudre | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : foudre | 40 | 225 | `scripts/bdd/data/capacites.json` |
-| Recharge (s) : foudre | 6 | 3 | `scripts/bdd/data/capacites.json` |
+| Dégâts : foudre | 40 | 450 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : foudre | 6 | 7.6 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : foudre | — | 2 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
 | Durée du geste (s) : foudre | 0.8 | 0.2 | `scripts/bdd/data/capacites.json` |
@@ -2369,12 +2369,12 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 
 ## Force des sorts en % de l'attaque
 
-**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+**État** : jouable (suivi : [#1011](https://github.com/Chakapif/mon-jeu/issues/1011))
 
-Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.
+Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau, et l'info-bulle montre les deux : « 258 % de ton attaque, soit 974 ». L'attaque automatique est la même partout, boss compris : de petits coups rapides. Le tir puissant et le coup puissant restent rapides ; tous les autres sorts partent deux fois moins souvent et frappent au moins deux fois plus fort. Les poignards partent par trois. L'œuf du Phénix demande cinq coups.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.
+- **Comment l'essayer** : D'abord, contre un boss : regarder les flèches, le même nombre que contre un squelette. Puis s'approcher à moins de 4 m d'un gros ennemi et tirer en éventail : trois gros coups. Passer la souris sur un sort pour lire son pourcentage.
 - **Pour le mettre dans le jeu** : Demande la règle des dégâts et le coup automatique. Mettre "sorts_en_pourcentage": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les pourcentages sont dans scripts/bdd/data/force_des_sorts.json.
 
 ## Sorts de l'arbre : bouger et survivre
@@ -2390,8 +2390,8 @@ Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent l
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Distance de la charge (m) | 14 | 14 | `scripts/bdd/data/capacites.json` |
-| Dégâts de la charge | 106 | 106 | `scripts/bdd/data/capacites.json` |
-| Attente de la charge (s) | 8 | 8 | `scripts/bdd/data/capacites.json` |
+| Dégâts de la charge | 159 | 159 | `scripts/bdd/data/capacites.json` |
+| Attente de la charge (s) | 12 | 12 | `scripts/bdd/data/capacites.json` |
 | Distance de la téléportation (m) | 15 | 15 | `scripts/bdd/data/capacites.json` |
 | Temps pour revenir, avec Pas de côté (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 | Durée du bouclier magique (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
