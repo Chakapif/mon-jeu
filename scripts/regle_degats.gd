@@ -76,7 +76,7 @@ static func cycle(attaque: Dictionary) -> float:
 ## La base que la règle donne à une attaque, par cible touchée.
 static func attendu(attaque: Dictionary) -> float:
 	if RegleUltimes.concerne(attaque):
-		return RegleUltimes.base_de_reference(attaque)
+		return RegleUltimes.base(attaque)
 	var compte := cycle(attaque)
 	if compte >= ULTIME_S:
 		compte = reglage("cycle_max_s")

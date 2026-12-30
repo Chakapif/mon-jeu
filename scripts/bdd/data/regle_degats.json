@@ -24,13 +24,10 @@
 	"mortel_annonce_min_s": 2.0,
 	"marge": 0.05,
 	"ultimes": {
-		"_": "Un coup ultime de l'arbre (regle_ultimes.gd) vaut, sur sa cible principale, « secondes » d'attaques normales de l'arme en main. autres : la part de chaque autre ennemi ; autres_au_plus : tous les autres ensemble, pour qu'une vague ne disparaisse pas d'un coup. attaques : les sorts de base de chaque arme, en plus du coup automatique. reference : l'arme qui donne les dégâts de base écrits dans capacites.json.",
-		"secondes": 12.0,
+		"_": "Partage d'un coup ultime de l'arbre (regle_ultimes.gd). Sa force est un pourcentage de l'attaque automatique, dans force_des_sorts.json ; reference : la colonne qui donne la base écrite dans capacites.json. autres : la part de chaque ennemi autre que la cible principale ; autres_au_plus : tous les autres ensemble, pour qu'une vague ne disparaisse pas d'un coup.",
 		"autres": 0.4,
 		"autres_au_plus": 2.0,
-		"attaques": {"defaut": ["coup_puissant"], "baton": ["boule_de_feu", "foudre"]},
-		"sans_automatique": ["baton"],
-		"reference": {"pluie_fleches": "arc", "pluie_meteores": "baton"}
+		"reference": {"pluie_fleches": "distance", "pluie_meteores": "baton"}
 	},
 	"exceptions": ["attaque_1_zone"]
 }

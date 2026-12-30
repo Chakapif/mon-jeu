@@ -347,8 +347,9 @@ func _le_cercle() -> void:
 # --- Ce qu'ils valent (regle_ultimes.gd) ----------------------------------------------------------
 
 # Douze secondes d'attaques normales, puis le coup ultime, sur la même cible qui ne meurt pas.
+# Une pluie : chaque coup, son pourcentage de l'attaque ; le Géant : ses coups multipliés.
 func _puissance() -> void:
-	print("-- Ce que vaut un coup ultime, en secondes d'attaques normales --")
+	print("-- Ce que vaut un coup ultime : son pourcentage de l'attaque --")
 	for cas: Array in PUISSANCES:
 		await _armer(cas[0])
 		var vise := _poser(_face_a_lui(cas[2]))
@@ -370,9 +371,18 @@ func _puissance() -> void:
 		var fiche := Catalogue.obtenir_capacite(cas[1])
 		print("MESURE %s : attaques normales %.0f par seconde ; coup ultime %.0f en %.1f s, soit %.0f par seconde ; il vaut %.1f s d'attaques normales" % [
 			fiche["nom"], normal, gagne, fiche["duree"], gagne / float(fiche["duree"]), gagne / maxf(normal, 1.0)])
-		if ResourceLoader.exists(REGLE):
-			var secondes: float = load(REGLE).nombres()["secondes"]
-			_verifier(gagne / normal > secondes * 0.7 and gagne / normal < secondes * 1.5, "%s : à peu près %.0f s d'attaques normales (%.1f)" % [fiche["nom"], secondes, gagne / normal])
+		if cas[1] == "geant_chevalier":  # il multiplie ses coups ; les critiques se tirent des deux côtés
+			var de_plus := float(fiche["facteur_degats"]) - 1.0
+			_verifier(gagne / (normal * 10.0) > de_plus * 0.6 and gagne / (normal * 10.0) < de_plus * 1.5,
+				"%s : ses coups valent %.1f fois plus (%.2f)" % [fiche["nom"], de_plus, gagne / (normal * 10.0)])
+		else:  # un coup vaut son pourcentage de l'attaque (force_des_sorts.json)
+			var capacite: Dictionary = _donnees.capacite(cas[1])
+			var un_coup: int = _donnees.degats_du_sort(int(capacite["degats"]), capacite, _combat.bonus_degats)
+			var voulu := float(load(REGLE).coups(capacite) * un_coup)
+			var haut := 1.6 if cas[1] == "pluie_fleches_elfe" else float(capacite["max_par_ennemi"]) / int(capacite["par_ennemi"]) * 1.6
+			_verifier(gagne > voulu * 0.8 and gagne < voulu * haut,
+				"%s : %d coups de %d (%.0f %% de l'attaque), %.0f voulu, %.0f reçu" % [fiche["nom"], load(REGLE).coups(capacite), un_coup,
+				100.0 * un_coup / _donnees.attaque_automatique(), voulu, gagne])
 
 
 # Ce que perd [param vise] en tant de secondes, tout lancé dès que c'est prêt.
