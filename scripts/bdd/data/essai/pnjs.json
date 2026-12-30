@@ -20,7 +20,7 @@
 		"animations": { "repos": "vol", "poursuite": "vol", "attaque": "pique", "touche": "vol", "mort": "mort" } },
 	{ "id": "infernal", "vitesse": 5.0, "tient_s": 16.0,
 		"modele": "res://assets/creatures/infernal_lave/infernal_lave.glb", "geste_porte": "Passe",
-		"feu": { "couleur": "vert", "selon_l_origine": { "vague": "orange" }, "couleurs": {
+		"feu": { "couleur": "vert", "selon_l_origine": { "vague": "orange", "cethiel": "orange" }, "couleurs": {
 			"vert": { "image": "res://assets/creatures/infernal_lave/feu_vert.jpg", "force": 1.6, "lueur": [0.35, 1.0, 0.2],
 				"flamme": [[0.02, 0.28, 0.01], [0.22, 0.95, 0.07], [0.85, 1.0, 0.65]] },
 			"orange": { "image": "res://assets/creatures/infernal_lave/feu_orange.jpg", "force": 1.8, "lueur": [1.0, 0.42, 0.12],

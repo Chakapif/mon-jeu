@@ -156,7 +156,8 @@ func _zones() -> Array:
 			return boss.distance_bord(p) < float(griffes.reglages["portee_m"]) + MARGE \
 					and _ecart(p) < float(griffes.reglages["angle_deg"]) / 2.0 + 8.0, _duel._griffes._annonce])
 	for menace: Array in _duel.couvee.menaces():
-		zones.append(["gardien %s" % _duel.couvee.a_abattre()._but, menace[0], menace[1]])
+		var qui: Object = menace[0].get_object()
+		zones.append(["couvée %d %s" % [qui.get_instance_id(), qui.get("_but")], menace[0], menace[1]])
 	for porteur: Variant in [boss, _duel.combat.cible]:
 		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
 		if runes != null and runes.salve_en_cours() and runes.doree == null:
