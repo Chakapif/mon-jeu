@@ -154,7 +154,7 @@ func _tester_le_titre_et_l_objectif(ecran: Node, carte: Node3D) -> void:
 func _tester_le_repere(ecran: Node, carte: Node3D) -> void:
 	print("\n-- Le repère du but --")
 	ecran._poser_le_but()
-	var buts := root.get_nodes_in_group(EcranHistoire.GROUPE_BUT)
+	var buts: Array = root.get_nodes_in_group(EcranHistoire.GROUPE_BUT)
 	_verifier(buts.size() == 1 and (buts[0] as Node3D).global_position.is_equal_approx(Vector3(40, 0, 30)),
 		"un but, au lieu de l'étape")
 	var vue: Control = carte.get_node("Minimap/ZoneMinimap/Cadre/Vue")
