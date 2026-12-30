@@ -129,6 +129,14 @@ func _ready() -> void:
 	_eveiller(false)
 
 
+## Ses sorts selon son arbre (talents_tisseombre.gd) : un point mis ou repris, la barre suit.
+func relire_la_barre() -> void:
+	var cases: Array = talents.barre(reglages()["barre"])
+	if cases != _donnees.personnage.sorts.obtenir_barre():
+		_donnees.personnage.sorts.preter(cases)
+		_noter("barre selon l'arbre : " + ", ".join(cases.map(func(c: String) -> String: return c if c != "" else "—")))
+
+
 ## Appelée par FaconsDeJouer ; "" : c'est fait.
 func prendre() -> String:
 	if not _donnees.personnage.est_vivant():
@@ -136,7 +144,7 @@ func prendre() -> String:
 	_combat.facon = self
 	if _combat.bouclier_leve():  # il n'en a pas : celui qui était levé se baisse
 		_combat.interrompre()
-	_donnees.personnage.sorts.preter(reglages()["barre"])
+	_donnees.personnage.sorts.preter(talents.barre(reglages()["barre"]))
 	# Avant les signes : ils se posent sur le corps habillé.
 	var tenue := _tenue()
 	_donnees.personnage.equipement.preter(tenue)
@@ -532,7 +540,11 @@ func _suivre_la_touche(delta: float) -> void:
 			return
 		_tenu += delta
 		if _tenu >= float(reglages()["abandon"]["tenir_s"]):
-			_abandonner()
+			if talents.sait("abandon"):
+				_abandonner()
+			else:
+				_case = -1
+				_dire("L'Abandon s'apprend dans l'arbre")
 
 
 func _abandonner() -> void:

@@ -27,6 +27,8 @@ var _trophee := 0.0           # secondes de forme gardées pour la prochaine ent
 var _depart := Vector3.ZERO   # où Dispersion a commencé
 var _brume := 0.0             # temps avant que la brume ronge encore
 var _barre_nourrie := false   # « La barre » ralentit en ce moment
+## Vrai : l'arbre décide de ses sorts même sans la branche dans talents.json (essais).
+var arbre_decide := false
 
 
 static func reglages() -> Dictionary:
@@ -55,6 +57,37 @@ func _init() -> void:
 func _ready() -> void:
 	_t = get_parent()
 	_t._combat.capacite_lancee.connect(func(_c: Dictionary) -> void: _immobile_s = 0.0)
+	var arbre = get_node("/root/Joueur").get("talents")
+	if arbre != null:
+		arbre.change.connect(_sorts_changes)
+
+
+## Vrai si ses sorts viennent de l'arbre : la branche est dans talents.json et l'arbre actif.
+func decide() -> bool:
+	if arbre_decide:
+		return true
+	var arbre = get_node("/root/Joueur").get("talents") if is_inside_tree() else null
+	return arbre != null and Talents.actif() and not arbre.branche(str(reglages()["branche"])).is_empty()
+
+
+## Vrai s'il sait [param sort] (« abandon » compris) : sans arbre qui décide, toujours.
+func sait(sort: String) -> bool:
+	if not decide():
+		return true
+	for p: Dictionary in reglages()["points"]:
+		if p.get("donne", "") == sort:
+			return choix(p["id"]) != ""
+	return true
+
+
+## La barre du style, les sorts qu'il ne sait pas encore laissés vides.
+func barre(cases: Array) -> Array:
+	return cases.map(func(id: String) -> String: return id if sait(id) else "")
+
+
+func _sorts_changes() -> void:
+	if _t._combat.facon == _t:
+		_t.relire_la_barre()
 
 
 ## Le choix pris au point [param id] ; "" : aucun.
@@ -87,12 +120,15 @@ func forcer(id: String, c: String) -> bool:
 	if c != "" and not point(id)["choix"].has(c):
 		return false
 	_forces[id] = c
+	if is_inside_tree() and _t._combat != null and _t._combat.facon == _t:
+		_t.relire_la_barre()
 	_t._noter("talent forcé : %s → %s" % [point(id)["nom"], point(id)["choix"][c]["nom"] if c != "" else "aucun"])
 	return true
 
 
 func oublier_les_forces() -> void:
 	_forces.clear()
+	arbre_decide = false
 
 
 func _joue(id: String, texte: String) -> void:
