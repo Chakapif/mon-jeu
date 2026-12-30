@@ -1007,7 +1007,10 @@ func _mourir_par_le_portail_du_sorcier() -> void:
 	_verifier(_boss.essai.en_essai and not auto.quitter_tue, "/phase : un essai, sans marque")
 	var vie_d_essai: int = _boss.sorcier.personnage.obtenir_pv_max()
 	_ecouter_le_journal()
+	print("    avant : vie %d, répit %s, invulnérable %s, protégé %s, plancher %d, étape %s" % [_personnage.obtenir_pv(),
+		_personnage.repit, _personnage.invulnerable, _personnage.protege, _personnage.plancher_pv, _boss.etape])
 	_combat.tuer(true)
+	print("    après : vie %d" % _personnage.obtenir_pv())
 	await _secondes(1.0)
 	_verifier(_personnage.est_vivant() and _boss.en_cours(), "y mourir recommence la phase, rien n'est perdu")
 	_verifier("Tombé" in _boss.ecran.phrase_affichee(), "et l'écran le dit : « %s »" % _boss.ecran.phrase_affichee())
