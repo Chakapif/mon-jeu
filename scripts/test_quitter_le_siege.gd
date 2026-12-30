@@ -3,8 +3,9 @@ extends SceneTree
 ## test_quitter_le_siege.gd — Entrer au grand siège et en sortir sans toucher à l'autre partie
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_quitter_le_siege.gd
-## Chaque carte a son fichier. On joue le siège, on y meurt, on le quitte par le menu, vivant, en
-## pleine chute ou la partie perdue : celle de la carte d'essai doit rester la même, octet pour octet.
+## Chaque carte a son fichier. On joue le siège, on le quitte par le menu, avant ou pendant
+## l'assaut, immortel, coupé net, en pleine chute ou la porte enfoncée. Celle de la carte d'essai
+## doit rester la même, octet pour octet ; celle du siège n'est perdue que par une mort ou une fuite.
 ## N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -110,31 +111,46 @@ func _lancer() -> void:
 	var empreinte := FileAccess.get_md5(FICHIER)
 	_verifier(empreinte != "", "elle est écrite")
 
-	for comment: String in ["vivant", "en pleine chute", "la partie du siège perdue"]:
+	# Ce qu'on fait au siège avant de le quitter, et si la partie du siège y passe.
+	for cas: Array in [["avant l'assaut", false], ["en plein assaut", true], ["en plein assaut, /immortel", false],
+			["le jeu s'arrête net en plein assaut", false], ["en pleine chute", true], ["la dernière porte enfoncée", true]]:
+		var comment: String = cas[0]
 		print("\n-- Le siège quitté : %s --" % comment)
 		await _ouvrir("grand_siege")
 		var nuit: Node3D = current_scene.nuit
 		var lui: Personnage = _joueur.personnage
 		_verifier(lui.obtenir_niveau() == 60 and _joueur.inventaire.compter("potion_vie") > 0, "le héros du siège, niveau %d" % lui.obtenir_niveau())
 		_verifier(FileAccess.get_md5(FICHIER) == empreinte, "entrer n'a rien changé à l'autre partie")
-		nuit._passer(nuit.Acte.ECHELLES)
-		nuit._attente_echelle = 100000.0
-		lui.modifier_pv(-lui.obtenir_pv())
-		await _pas(20)
-		if comment == "vivant":
-			for i in 60 * 20:
-				await physics_frame
-				if lui.est_vivant() and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
-					break
-			_verifier(lui.est_vivant() and nuit.en_cours(), "tombé, relevé, la nuit continue")
-		elif comment != "en pleine chute":
-			nuit.reglages["la_mort"]["si_la_porte_cede"] = true
+		_joueur.inventaire.gagner_pieces(1000 - _joueur.inventaire.pieces)
+		lui.immortel = "/immortel" in comment
+		if comment != "avant l'assaut":
+			nuit._passer(nuit.Acte.ECHELLES)
+			nuit._attente_echelle = 100000.0
+		await _pas(60)
+		_verifier(_auto.quitter_tue == (comment != "avant l'assaut" and not lui.immortel), "quitter %s" % ("tuerait" if _auto.quitter_tue else "ne coûte rien"))
+		if _auto.quitter_tue:
+			_verifier("Pas maintenant" in Commandes.executer("/lieu essai"), "/lieu essai refuse de le laisser fuir")
+		if comment == "en pleine chute":
+			lui.modifier_pv(-lui.obtenir_pv())
+		elif comment == "la dernière porte enfoncée":
 			nuit.suite.cible_salle.recevoir(100000000, null)
-			await _pas(10)
-			_verifier(not lui.est_vivant() and _auto.tout_perdu(), "la dernière porte a cédé, il est mort pour de bon")
+		await _pas(20)
+		_verifier(lui.est_vivant() == not comment in ["en pleine chute", "la dernière porte enfoncée"], "debout" if lui.est_vivant() else "il est mort")
+		_auto._sauvegarder_partie()
+		var coupe := FileAccess.get_file_as_string(du_siege)
 		await _quitter()
+		if "s'arrête net" in comment:  # le fichier est resté comme pendant l'assaut
+			var fichier := FileAccess.open(du_siege, FileAccess.WRITE)
+			fichier.store_string(coupe)
+			fichier.close()
 		_verifier(not paused and get_first_node_in_group("ecran_mort") == null, "rien du siège ne reste à l'écran")
 		_verifier(FileAccess.get_md5(FICHIER) == empreinte, "l'autre partie est restée la même, octet pour octet")
+		await _ouvrir("grand_siege")
+		await _pas(60)
+		_verifier((_joueur.inventaire.pieces == 1000) == not cas[1] and _joueur.personnage.est_vivant() and not _auto.quitter_tue,
+			"rouvert : %s (%d pièces)" % ["partie perdue" if cas[1] else "partie gardée", _joueur.inventaire.pieces])
+		_verifier(("tu es mort" in current_scene.nuit.etat_porte.phrase()) == (comment == "en plein assaut"), "l'écran dit : « %s »" % current_scene.nuit.etat_porte.phrase().replace("\n", " "))
+		await _quitter()
 
 	await _par_les_boutons()
 
@@ -143,7 +159,7 @@ func _lancer() -> void:
 	var perso: Personnage = _joueur.personnage
 	_verifier(perso.obtenir_niveau() == 7 and perso.equipement.obtenir("arme") == "epee" and _joueur.inventaire.pieces == 123,
 		"le héros est celui d'avant : niveau %d, arme « %s », %d pièces" % [perso.obtenir_niveau(), perso.equipement.obtenir("arme"), _joueur.inventaire.pieces])
-	_verifier(perso.est_vivant() and not _auto.mort_definitive, "debout, et tomber y coûte ce que ça coûtait")
+	_verifier(perso.est_vivant() and not _auto.quitter_tue, "debout, et la marque du siège ne l'a pas suivi")
 
 	_auto.actif = false  # la mort qui suit n'est que pour l'essai
 	perso.definir_pv(0)
