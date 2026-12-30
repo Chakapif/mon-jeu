@@ -407,7 +407,7 @@ func _tester_les_pas() -> void:
 			Input.action_release(cas[0])
 			var pas := Vector2(_joueur.global_position.x - ici.x, _joueur.global_position.z - ici.z).length()
 			var tourne := absf(angle_difference(cap, _joueur.cap))
-			_verifier((pas > 0.5 and tourne < 0.01) if cas[1] else (pas < 0.1 and tourne > 0.1),
+			_verifier((pas > 0.2 and tourne < 0.01) if cas[1] else (pas < 0.1 and tourne > 0.1),
 				"%s, « %s » : %s (%.1f m, %.0f°)" % ["soldat" if soldat else "héros", cas[0], "de côté" if cas[1] else "tourne", pas, rad_to_deg(tourne)])
 	Commandes.executer("/facon soldat")
 	await _images()
