@@ -27,7 +27,7 @@
 		"combat/armes": ["armes_a_distance", "attaque_1_zone", "auto_attaque", "bouclier", "combats_dynamiques", "controles", "esquive_parfaite", "mise_a_mort", "objets_a_lancer", "plongeon"],
 		"combat/sorts": ["arbre_talents", "frappes_talents", "mana", "portee_sorts", "sorts_talents"],
 		"combat/effets": ["beaux_sorts", "chiffres_degats", "coup_mortel_entier", "degats_recus", "eclats_os", "effets_heros", "etourdi_sans_etoiles", "impact", "vraie_poussiere"],
-		"combat/regles": ["attaque_fixee", "sorts_en_pourcentage", "equipement_de_reference", "regle_degats"],
+		"combat/regles": ["attaque_fixee", "sorts_en_pourcentage", "equipement_de_reference", "murs_arretent_les_coups", "regle_degats"],
 		"ennemis/reactions": ["chemins_ennemis", "ennemis_agressifs", "ennemis_dans_les_tours", "entraide", "gros_coup", "squelette_perche", "tireurs", "vie_en_secondes"],
 		"ennemis/vagues": ["geants_vague", "recompenses_des_vagues", "vagues", "vagues_solides"],
 		"ennemis/speciaux": ["elephant_sauvage", "elephants_guerre", "gobelin_voleur", "infernal", "infernal_sol_fendu", "loup_compagnon"],

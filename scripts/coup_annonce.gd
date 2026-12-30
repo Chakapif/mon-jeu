@@ -27,6 +27,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const MurEntre := preload("res://scripts/mur_entre.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json, ou le coup de la suite
 var annonce := 0.0          ## secondes avant que le coup s'abatte
@@ -144,6 +145,8 @@ func _peut_commencer() -> bool:
 	var au_contact: bool = _ennemi.etat == _ennemi.Etat.ATTAQUE and distance <= _ennemi.portee_attaque
 	if not au_contact and (distance > fiche.get("debut_m", 0.0) or not _ennemi._voit_joueur()):
 		return false
+	if au_contact and MurEntre.arrete(_ennemi, _ennemi._joueur):
+		return false
 	# Son tour en dernier : demandé et obtenu, il est pris.
 	return absf(ecart.y) < HAUTEUR_TOUCHEE \
 		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
@@ -181,6 +184,9 @@ func _abattre() -> void:
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
+			continue
+		if MurEntre.arrete(_ennemi, joueur):
+			suites.append("arrêté par un mur")
 			continue
 		# La part écrite est celle que perd le héros de référence, son armure comptée ;
 		# elle suit la force de la vague. Sans référence sur cette carte : la part écrite.
