@@ -109,7 +109,7 @@ func _casser() -> void:
 			var part := (n % MORCEAUX + randf()) / MORCEAUX
 			var ou := epine * Vector3(0.0, part, 0.0)
 			semis.set_instance_transform(i, Transform3D(Basis.from_scale(
-				Vector3(randf_range(0.7, 1.2), randf_range(0.6, 1.0), randf_range(0.7, 1.2)) * haut * lerpf(0.26, 0.09, part)), ou))
+				Vector3(randf_range(0.7, 1.2), randf_range(0.6, 1.0), randf_range(0.7, 1.2)) * haut * lerpf(0.42, 0.16, part)), ou))
 			var elan := (ou.normalized() + Vector3(randf_range(-0.5, 0.5), randf_range(-0.3, 0.6), randf_range(-0.8, 0.8))) * randf_range(2.0, 6.0)
 			semis.set_instance_custom_data(i, Color(elan.x, elan.y, elan.z, randf()))
 		var image := MultiMeshInstance3D.new()
