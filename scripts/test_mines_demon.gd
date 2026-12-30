@@ -41,6 +41,7 @@ func _init() -> void:
 	await _sa_colere()
 	await _il_s_en_va()
 	await _sa_mort()
+	await _il_tue_le_heros()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -281,3 +282,17 @@ func _sa_mort() -> void:
 	_verifier(_camera_au_repos(), "puis elle revient près du héros")
 	_verifier(_allumees() == _torches().size(), "les torches se rallument, %d sur %d" % [_allumees(), _torches().size()])
 	_verifier(_demon.etape == _demon.Etape.ATTEND and is_instance_valid(corps), "son corps reste jusqu'à la fouille")
+
+
+# Le héros meurt pendant le coup : le démon lâche son attaque au même instant.
+func _il_tue_le_heros() -> void:
+	print("\n-- Sa coulée tue le héros --")
+	_appeler()
+	while _demon.corps == null or not _demon.corps.est_sorti():
+		await _secondes(0.1)
+	_perso.immortel = false
+	await _essayer("coulee", Vector3(0, 0, 12))
+	_perso.definir_pv(1)
+	await _secondes(1.6)
+	_verifier(not _perso.est_vivant(), "il ne lui restait qu'un point de vie")
+	_verifier(not _demon.corps.feux._flambees.is_empty(), "le feu court quand même sur le sol")

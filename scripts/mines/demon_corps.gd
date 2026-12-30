@@ -212,8 +212,8 @@ func _porter_le_coup() -> void:
 			zone = {}
 			coup_fini.emit(true)
 		"coulee":
+			feux.flamber_les_bandes(coup["bandes"])  # avant de blesser : le héros mort, il lâche son attaque
 			_toucher(dans_la_coulee, float(fiche["part_de_vie"]), "sa coulée de feu")
-			feux.flamber_les_bandes(coup["bandes"])
 		"onde":
 			var centre := global_position
 			var rayon := float(fiche["rayon_m"])
