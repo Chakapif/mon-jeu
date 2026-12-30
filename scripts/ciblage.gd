@@ -84,6 +84,12 @@ func _sur_personnage_clique(personnage: Node3D) -> void:
 
 
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
+	# Un étai, un levier, une porte sous le clic, assez près : le clic est pour eux, pas pour
+	# l'ennemi derrière (touche_fouiller.gd).
+	var pris := ToucheFouiller.prend_le_clic(self, point)
+	if pris != null:
+		_noter("clic droit pris par %s : aucun ennemi visé" % get_node("/root/Debug").id_et_lieu(pris))
+		return
 	# Un ennemi seulement à côté du curseur : le coffre, la porte ou l'arbre dessous
 	# passent d'abord, hors combat (butin_joueur.gd).
 	var butin := ToucheFouiller.butin_joueur(self)

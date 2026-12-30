@@ -39,6 +39,36 @@ static func sous(depuis: Node, point: Vector2) -> Node3D:
 	var ecrite := texte_sous(depuis, point)
 	if ecrite != null:
 		return ecrite
+	var touche: Object = _au_bout_du_rayon(depuis, camera, point)
+	var noeud := _du_groupe(touche)
+	if noeud == null and not (touche is CollisionObject3D and touche.collision_layer & (Calques.PERSONNAGES | Calques.CLIC_PNJ)):
+		return _passage_sous(depuis, point, camera.project_ray_origin(point), camera.project_ray_normal(point))
+	return noeud
+
+
+## Ce que le clic touche lui-même, sous le curseur, quand le héros en est assez près : un
+## étai, un levier, une porte. Ce clic-là est pour lui : il ne vise aucun ennemi, même juste
+## à côté à l'écran, et n'affiche aucun refus s'il n'y a rien à y faire en ce moment
+## (butin_joueur.gd, ciblage.gd). Une créature touchée n'en est pas : null, comme sinon.
+static func prend_le_clic(depuis: Node, point: Vector2) -> Node3D:
+	var camera := depuis.get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var objet := texte_sous(depuis, point)
+	if objet == null:
+		var touche: Object = _au_bout_du_rayon(depuis, camera, point)
+		if touche is CharacterBody3D:
+			return null  # une bête, un compagnon : pas une chose
+		objet = _du_groupe(touche)
+	return objet if objet != null and assez_pres(objet) else null
+
+
+## Vrai si le héros en est assez près, qu'il y ait quelque chose à faire ou non.
+static func assez_pres(objet: Node) -> bool:
+	return objet.assez_pres() if objet.has_method("assez_pres") else objet.a_portee()
+
+
+static func _au_bout_du_rayon(depuis: Node, camera: Camera3D, point: Vector2) -> Object:
 	var depart := camera.project_ray_origin(point)
 	var rayon := PhysicsRayQueryParameters3D.create(depart,
 		depart + camera.project_ray_normal(point) * PORTEE_DU_CLIC,
@@ -46,12 +76,13 @@ static func sous(depuis: Node, point: Vector2) -> Node3D:
 	rayon.collide_with_areas = true
 	for joueur: CollisionObject3D in depuis.get_tree().get_nodes_in_group("joueur"):
 		rayon.exclude += [joueur.get_rid()]
-	var touche: Object = camera.get_world_3d().direct_space_state.intersect_ray(rayon).get("collider")
-	var noeud: Node = touche
+	return camera.get_world_3d().direct_space_state.intersect_ray(rayon).get("collider")
+
+
+static func _du_groupe(touche: Object) -> Node3D:
+	var noeud: Node = touche as Node
 	while noeud != null and not noeud.is_in_group(GROUPE):
 		noeud = noeud.get_parent()
-	if noeud == null and not (touche is CollisionObject3D and touche.collision_layer & (Calques.PERSONNAGES | Calques.CLIC_PNJ)):
-		return _passage_sous(depuis, point, depart, camera.project_ray_normal(point))
 	return noeud as Node3D
 
 

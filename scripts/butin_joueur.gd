@@ -244,6 +244,9 @@ func sous_le_curseur(point: Vector2) -> Vise:
 func _chercher_sous(point: Vector2) -> Vise:
 	if ToucheFouiller.texte_sous(self, point) != null:
 		return Vise.OBJET
+	# Un étai, un levier, une porte touchés eux-mêmes, et assez près : l'ennemi d'à côté attend.
+	if ToucheFouiller.prend_le_clic(self, point) != null:
+		return Vise.OBJET
 	var personnage: Node3D = _dialogue.personnage_sous(point) if _dialogue != null else null
 	if personnage != null and not personnage.is_in_group("ennemis"):
 		return Vise.PERSONNAGE
@@ -317,13 +320,15 @@ func _ouvrir_sous(point: Vector2) -> void:
 	if Catalogue.systeme_actif(SYSTEME_VISE):
 		if premier_sous(point) != Vise.OBJET:
 			return
-	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
+	elif _ciblage != null and _ciblage.ennemi_sous(point) != null and ToucheFouiller.prend_le_clic(self, point) == null:
 		return
 	var suite := "trop loin"
 	if objet.a_portee():
 		suite = "utilisé" if objet.clic_droit() else "refusé"
 		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
 			suite += ", " + objet.get_parent().raison_du_refus()
+	elif ToucheFouiller.assez_pres(objet):
+		suite = "rien à y faire en ce moment, aucun message"  # un étai en train d'être posé : il n'est pas loin
 	else:
 		message("Trop loin")
 		suite += ", à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
