@@ -150,6 +150,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
 	if Catalogue.systeme_actif("lieu_village_abandonne"):
 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
+	if Catalogue.systeme_actif("bois"):  # la scierie, là où l'on coupe le bois (poseur-4)
+		add_child(load("res://scenes/lieux/scierie.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):

@@ -33,6 +33,16 @@ const SUJETS := {
 			["nuit-lueur", Vector3(1.0, 1.7, 30.0), Vector3(-9.6, 1.2, 3.6), 55.0, "nuit"],
 		],
 	},
+	# La scierie (poseur-4) : de près, à hauteur d'homme ; puis de haut et de loin, comme la caméra du jeu.
+	"scierie": {
+		"lieu": "scierie",
+		"heros": Vector3(45.0, 0.0, 45.0),
+		"vues": [
+			["jour-pres", Vector3(12.0, 1.7, 9.0), Vector3(0.0, 2.2, -1.0), 60.0, "jour"],
+			["jour-jeu", Vector3(20.0, 15.0, 20.0), Vector3(0.0, 1.0, 0.0), 55.0, "jour"],
+			["jour-dos", Vector3(-14.0, 6.0, -16.0), Vector3(0.0, 1.5, 0.0), 60.0, "jour"],
+		],
+	},
 	# La porte du Nord : son origine est le milieu du seuil, la carte vers +z (porte_de_guerre.gd).
 	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
 	"porte_de_guerre": {
