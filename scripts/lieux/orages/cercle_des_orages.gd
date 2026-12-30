@@ -29,6 +29,7 @@ const Nuage := preload("res://scripts/lieux/orages/nuage_orage.gd")
 const PierreLevee := preload("res://scripts/lieux/pierre_levee.gd")
 const ObjetPorte := preload("res://scripts/lieux/objet_porte.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
+const Gresillement := preload("res://scripts/lieux/orages/gresillement.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
@@ -39,7 +40,8 @@ const LANCE := "res://assets/lieux/orages/lance.glb"
 const BLEU := Color(0.62, 0.74, 1.0)
 const PIERRES := 9
 const LANCES := 4
-const HAUT_DE_LANCE := 2.35
+const HAUT_DE_LANCE := 2.8
+const TAILLE_DE_LANCE := Vector3(2.1, 1.1, 2.1)  # plus épaisse : de loin, c'était un trait
 const COUP_MAX := 0.5         # part de la vie du héros, même sans armure
 const MORT_GRATUITE := &"mort_gratuite"
 
@@ -62,6 +64,7 @@ var _coups_restants := 0     # ceux qui tomberont encore dans la fente
 var _signe: Node3D
 var _cailloux: CPUParticles3D
 var _porteur: Node
+var _gresillement: Node3D
 var _dort := false
 
 
@@ -135,6 +138,17 @@ func _notification(quoi: int) -> void:
 func _forger() -> Node3D:
 	var modele: Node3D = (load(LANCE) as PackedScene).instantiate()
 	Matieres.habiller(modele)
+	modele.scale = TAILLE_DE_LANCE
+	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		for i in maille.mesh.get_surface_count():
+			# Un fer poli par la pluie : il doit accrocher la lumière, même la nuit.
+			var fer := maille.get_active_material(i) as StandardMaterial3D
+			fer.albedo_color = Color(0.4, 0.42, 0.46)
+			fer.metallic = 0.55
+			fer.roughness = 0.4
+			fer.rim_enabled = true
+			fer.rim = 0.35
+			fer.rim_tint = 0.2
 	return modele
 
 
@@ -318,7 +332,7 @@ func _faire_l_orage(delta: float) -> void:
 	if _prochaine > 0.0:
 		return
 	if etape == "combat" and fichee == null and not _elle_le_cherche() and (_plantee == null or not _plantee.libre()):
-		_gresiller(delta)
+		_gresiller()
 		if _prochaine > -float(fiche["foudre"]["patiente_s"]):
 			return
 	var sur := _choisir()
@@ -363,11 +377,19 @@ func _dormir(oui: bool) -> void:
 
 
 # L'orage est prêt et attend : cela se voit au nuage et à la lance que le héros tient.
-func _gresiller(delta: float) -> void:
+func _gresiller() -> void:
 	_nuage.gronder()
 	var lance := _en_main()
-	if lance != null and tirage.randf() < delta * 7.0:
-		_petit_arc(lance.to_global(Vector3.UP * HAUT_DE_LANCE))
+	if lance == null:
+		return
+	if _gresillement == null:
+		_gresillement = Gresillement.new()
+		_gresillement.teinte = BLEU
+		add_child(_gresillement)
+	var bouts := [lance.to_global(Vector3.ZERO), lance.to_global(Vector3.UP * HAUT_DE_LANCE)]
+	if bouts[0].y > bouts[1].y:
+		bouts.reverse()
+	_gresillement.courir(bouts[0], bouts[1], _pied_de(heros))
 
 
 # Au dernier tiers, porter la lance attire la foudre sans attendre son tour.
