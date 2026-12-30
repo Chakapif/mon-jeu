@@ -85,6 +85,12 @@ func _ouvrir(chemin: String) -> void:
 	# Un coffre posé sur un point d'essai arrêterait la flèche.
 	for coffre in get_nodes_in_group("coffres"):
 		coffre.queue_free()
+	# Le départ peut être loin d'eux : ils n'existent que près du héros.
+	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
+	for i in 60:
+		if _scene.get_node("Ennemis").get_child_count() > 0:
+			break
+		await _images(5)
 	# Un seul ennemi, immobile : les autres ne doivent pas s'en mêler.
 	for noeud in _scene.find_children("*", "", true, false):
 		if noeud.is_in_group("postes_ennemis"):
