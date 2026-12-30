@@ -75,7 +75,7 @@ func _barre_vide(nom: String, niveau: int) -> void:
 	while _banc.temps - debut < 12.0:
 		_banc.auto.engagee = true
 		var prix := p.presser(_banc.donnees.capacite(rapide))
-		var seule_la_mana := _banc.combat.recharge_restante(rapide) == 0.0 and not _banc.combat.en_action() and not Mana.assez(prix, p.obtenir_mana())
+		var seule_la_mana: bool = _banc.combat.recharge_restante(rapide) == 0.0 and not _banc.combat.en_action() and not Mana.assez(prix, p.obtenir_mana())
 		attend = attend + 1.0 / 60.0 if seule_la_mana else 0.0
 		trop_cher = maxf(trop_cher, attend)
 		for id: String in ids:

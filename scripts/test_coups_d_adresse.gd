@@ -102,6 +102,14 @@ func _face(part := 1.0, distance := 2.0, arme := "epee", id := "squelette_guerri
 	return e
 
 
+## Le même, qui survit à tous les sorts : tué, il donnerait des niveaux, et la barre changerait.
+func _face_increvable(distance: float) -> Node3D:
+	var e := await _face(1.0, distance)
+	e.personnage.definir_pv_max(_banc.INCREVABLE)
+	e.personnage.definir_pv(_banc.INCREVABLE)
+	return e
+
+
 func _attendre(condition: Callable, au_plus: float) -> bool:
 	for i in roundi(au_plus * 60.0):
 		if condition.call():
@@ -249,7 +257,7 @@ func _sort_immediat() -> void:
 	var parfaite: Node = combat.get_node("EsquiveParfaite")
 	var lances: Array = []
 	combat.capacite_lancee.connect(func(c: Dictionary) -> void: lances.append(c["id"]))
-	var e := await _face(1.0, 12.0)
+	var e := await _face_increvable(12.0)
 	_banc.combat.lancer("dash")
 	await _banc.secondes(0.25)
 	_abattre(2.5)
@@ -274,7 +282,7 @@ func _sort_immediat() -> void:
 
 	print("-- Une touche pressée pendant l'esquive --")
 	combat.stats.restaurer_mana(100000)
-	e = await _face(1.0, 12.0)
+	e = await _face_increvable(12.0)
 	_banc.combat.lancer("dash")
 	await _banc.secondes(0.2)
 	_abattre(2.5)
@@ -290,7 +298,7 @@ func _sort_immediat() -> void:
 	parfaite.reste = 0.0
 
 	print("-- Trop tard, mort, sort sans incantation --")
-	e = await _face(1.0, 2.0)
+	e = await _face_increvable(2.0)
 	parfaite._sur_evite(e, "essai", "dash")
 	_banc.appuyer("coup_puissant")
 	await _banc.secondes(0.6)
@@ -363,10 +371,9 @@ func _hauteur_de_la_tete(e: Node3D) -> float:
 
 # Couché par une bombe de choc (mise_a_terre.gd) : achevé là où il est, sans se redresser.
 func _mise_a_mort_a_terre() -> void:
-	var e := await _face(0.15, 2.0)
+	var e := await _face(1.0, 2.0)
 	_banc.choisir(e, true)
 	await _banc.images(2)
-	e.personnage.definir_pv(ceili(e.pv_max * 0.15))
 	var controles: Node = load("res://scripts/controles_ennemi.gd").de(e)
 	controles.projeter(Vector3.UP, 0.01, 0.0)  # sur place
 	var terre: Node = controles.get_node("MiseATerre")
@@ -375,6 +382,8 @@ func _mise_a_mort_a_terre() -> void:
 			break
 		await _banc.images(1)
 	await _banc.images(12)
+	e.personnage.definir_pv(ceili(e.pv_max * 0.15))  # au sol seulement : l'arme frappe toute seule
+	await _banc.images(2)
 	var couche := _hauteur_de_la_tete(e)
 	_verifier(terre.etape == terre.Etape.AU_SOL and _banc.appuyer("coup_puissant") and _banc.combat.met_a_mort() and couche < 0.8,
 		"à terre, tête à %.2f m : la touche 1 est la mise à mort" % couche)
