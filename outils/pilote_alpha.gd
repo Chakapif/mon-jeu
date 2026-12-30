@@ -579,6 +579,45 @@ const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "
 	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
 
 
+## Les gestes tenus à côté (geste_tenu.gd : la porte murée, le feu, une page) : il va à
+## portée, frappe d'abord ce qui l'attaque (un coup reçu arrête le geste), appuie sur F et
+## reste là tant que le geste se fait. Rien s'il n'y en a pas, permis, à moins de 30 m.
+func _faire_les_gestes(der, cle: String) -> String:
+	var faits: PackedStringArray = []
+	var debut := _temps
+	while der.cle_de_l_etape() == cle and _temps - debut < 180.0:
+		var geste: Node3D = null
+		for n: Node in get_nodes_in_group("clic_droit"):
+			var g := n as Node3D
+			if g != null and g.is_inside_tree() and "fini" in g and "duree_s" in g and "permis" in g \
+					and not g.fini and g.permis and _distance(g) < 30.0 and (geste == null or _distance(g) < _distance(geste)):
+				geste = g
+		if geste == null:
+			break
+		var quoi := str(geste.get("quoi"))
+		await _aller_vers(geste, maxf(float(geste.portee_m) - 0.8, 0.8))
+		for i in 8:
+			var ennemi := _ennemi_proche(12.0)
+			if ennemi == null:
+				break
+			await _tuer(ennemi)
+		if not is_instance_valid(geste) or not geste.is_inside_tree():
+			continue
+		await _aller_vers(geste, maxf(float(geste.portee_m) - 0.8, 0.8))
+		await _viser(geste)
+		await _appuyer(KEY_F)
+		_noter("geste « %s » : F à %.1f m (%s)" % [quoi, _distance(geste), "commencé" if geste.en_cours else "rien"])
+		var tenu := _temps
+		while is_instance_valid(geste) and geste.en_cours and _temps - tenu < float(geste.duree_s) + 10.0:
+			await _attendre(0.25)
+		if is_instance_valid(geste) and geste.fini:
+			faits.append("geste « %s » fait" % quoi)
+		elif _temps - debut > 60.0 and faits.is_empty():
+			faits.append("geste « %s » pas fait" % quoi)
+			break
+	return " ; ".join(faits)
+
+
 ## Le combat qui se joue ici, et son pilote (ceux des tests de chaque lieu et de chaque boss) :
 ## {"noeud", "nom", "pilote": chemin, "args": "heros_lieu" ou "lieu_heros" ou "garm"} ; {} sinon.
 func _combat_ici() -> Dictionary:
@@ -846,6 +885,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		_:
 			fait = "type « %s » inconnu du pilote" % type
 	# Un lieu qui se joue (le cercle des orages, le tumulus, la cour de Garm) : son propre pilote.
+	var geste := await _faire_les_gestes(der, cle)
+	if geste != "":
+		fait += " ; " + geste
 	var joue := await _jouer_le_lieu(der, cle)
 	if joue != "":
 		fait += " ; " + joue
@@ -1081,6 +1123,10 @@ func _reparler_a_maelle(ligne: Dictionary) -> void:
 		return
 	var dits: PackedStringArray = []
 	for fois in 3:
+		maelle = _pnj("pnj_villageoise")
+		if maelle == null or _dialogue == null or not is_instance_valid(_dialogue):
+			ligne["notes"].append("Maëlle partie pendant qu'il lui reparlait (fois %d)" % (fois + 1))
+			break
 		await _aller_vers(maelle, 2.5)
 		await _parler(maelle, ligne)
 		var quete: String = _dialogue._quete if _dialogue.est_ouvert() else ""
@@ -1340,6 +1386,8 @@ func _cliquer(cible: Control) -> void:
 
 
 func _viser(cible: Node3D) -> void:
+	if not is_instance_valid(cible) or not cible.is_inside_tree():
+		return
 	var vers := cible.global_position - _joueur.global_position
 	_pivot.rotation.y = atan2(-vers.x, -vers.z)
 	_pivot.aligner_le_heros()
@@ -1348,11 +1396,18 @@ func _viser(cible: Node3D) -> void:
 
 func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 	for essai in 3:
+		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
+			_noter("le personnage à qui parler n'est plus là (carte changée ?)")
+			return
 		await _viser(pnj)
+		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
+			return
 		await _clic(_camera.unproject_position(pnj.global_position + Vector3(0.0, 1.2, 0.0)), MOUSE_BUTTON_RIGHT)
 		if _dialogue.est_ouvert():
 			return
 		await _aller_vers(pnj, 1.8)
+	if not is_instance_valid(pnj) or not pnj.is_inside_tree():
+		return
 	_tricher("dialogue ouvert sans clic (le clic droit n'a pas pris)")
 	_noter("clic droit sans effet sur %s, à %.1f m : dialogue ouvert directement" % [pnj.name, _distance(pnj)])
 	ligne["notes"].append("dialogue ouvert sans clic")
