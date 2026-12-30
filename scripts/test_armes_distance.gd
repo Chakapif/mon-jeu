@@ -163,10 +163,10 @@ func _perdus() -> int:
 	return _ennemi.pv_max - _ennemi.personnage.obtenir_pv()
 
 
-# Dégâts de la capacité, arme et niveau compris.
+# Dégâts de la capacité telle que le héros la lance, arme et niveau compris.
 func _attendu(id := "tir_rapide") -> int:
-	return mini(_donnees.personnage.degats_de(int(Catalogue.obtenir_capacite(id)["degats"]),
-		_combat.bonus_degats), _ennemi.pv_max)
+	var fiche: Dictionary = _donnees.capacite(id)
+	return mini(_donnees.degats_du_sort(int(fiche["degats"]), fiche, _combat.bonus_degats), _ennemi.pv_max)
 
 
 func _tirer_et_attendre(id := "coup_rapide", duree := 2.5) -> bool:
