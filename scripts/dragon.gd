@@ -22,8 +22,12 @@ const MODELES := {
 		"scene": "res://assets/dragons/na3ee1/dragon.glb",
 		"battement": "vol",
 		"plane": "plane",       ## ailes tendues ; pas en vol normal
+		"pose": "pose",         ## campé au sol, ailes repliées
+		"meurt": "meurt",       ## campé, il s'effondre
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
+		"museau": ["Head.005", 0.0159],   ## l'os, et où est sa pointe au bout de lui
+		"menton": ["Jaw.002", 0.0151],
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
 	## Le corps réaliste de Vorndrak (système « corps_vorndrak »). Fait par
@@ -148,7 +152,7 @@ func _construire_dragon() -> void:
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
-	for geste: String in ["battement", "plane", "sol", "souffle"]:
+	for geste: String in ["battement", "plane", "sol", "souffle", "pose"]:
 		if _fiche.has(geste):
 			_animation.get_animation(_fiche[geste]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
@@ -164,6 +168,24 @@ func _rendre_naturel(dragon: Node3D) -> void:
 	_naturel.animation = _animation
 	_naturel.battements = [_fiche["battement"], _fiche.get("souffle", "")]
 	_naturel.preparer(dragon.find_children("*", "Skeleton3D", true, false)[0])
+
+
+## Repeint ce dragon seul : {matière du modèle : couleur}. [param lueur] : part de sa
+## couleur qu'il garde même à l'ombre. Le métal d'origine, lui, renvoie celle du ciel.
+func teindre(couleurs: Dictionary, lueur: float) -> void:
+	for forme: MeshInstance3D in _penche.find_children("*", "MeshInstance3D", true, false):
+		for i in forme.mesh.get_surface_count():
+			var origine: BaseMaterial3D = forme.mesh.surface_get_material(i)
+			if not couleurs.has(origine.resource_name):
+				continue
+			var matiere: BaseMaterial3D = origine.duplicate()
+			matiere.albedo_color = Color(str(couleurs[origine.resource_name]))
+			matiere.metallic = 0.0
+			matiere.roughness = 0.7
+			matiere.emission_enabled = true
+			matiere.emission = matiere.albedo_color
+			matiere.emission_energy_multiplier = lueur
+			forme.set_surface_override_material(i, matiere)
 
 
 func _process(delta: float) -> void:
@@ -223,9 +245,27 @@ func corps() -> Node3D:
 	return _penche
 
 
+## Où est le bout de son « museau » ou de son « menton », dans le monde.
+func pointe(nom: String) -> Vector3:
+	var squelette: Skeleton3D = _penche.find_children("*", "Skeleton3D", true, false)[0]
+	var os: Transform3D = squelette.get_bone_global_pose(squelette.find_bone(_fiche[nom][0]))
+	return squelette.global_transform * os * Vector3(0.0, _fiche[nom][1], 0.0)
+
+
 ## Ailes tendues, pour le piqué.
 func planer() -> void:
 	_animation.play(_fiche["plane"], 0.4)
+
+
+## Au sol, sur ses pattes et ses poignets, ailes repliées.
+func se_camper() -> void:
+	_animation.play(_fiche["pose"], 0.6)
+
+
+## Campé, il s'effondre et reste couché. Durée du geste, en secondes.
+func s_effondrer() -> float:
+	_animation.play(_fiche["meurt"], 0.1)
+	return _animation.get_animation(_fiche["meurt"]).length
 
 
 ## Retour au battement, l'allure de tout le reste.

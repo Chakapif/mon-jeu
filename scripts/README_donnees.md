@@ -844,6 +844,13 @@ monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui rest
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
 compte depuis le plus haut des deux points du tronçon : elle est donc un minimum.
 
+`ile_du_sommet_rayon_m` (`reglages.json`) : rayon de la dernière île volante, qui est alors
+sans arbre ni rocher. À 0, elle garde sa taille d'origine (14 m). 22 m sur la seule Jeanzantest.
+
+Système `dragon_sur_l_ile` (la seule Jeanzantest) : le dragon vert se pose sur cette île au
+lieu de se combattre en vol. Durées, forme à frapper, couleurs et recul de la caméra : `dragon_ile.json`. Vie : `dragon_ile`,
+dans `combat_final` d'`assauts.json`.
+
 ## Le corps des gardiens des îles (système `gardiens_realistes`)
 
 La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gardiens_iles.json` :
