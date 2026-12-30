@@ -248,6 +248,8 @@ func _ouvrir(duree: float) -> void:
 
 
 func _finir_le_coup(suite: String) -> void:
+	if coup.is_empty():
+		return  # déjà fini : le héros est tombé sous ce coup
 	_noter("%s : %s" % [coup["nom"], suite])
 	var pause := float(coup["pause_s"])
 	if _suite.is_empty():
