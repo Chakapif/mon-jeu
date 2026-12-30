@@ -989,6 +989,11 @@ func degats_encaisses(montant: int, en_zone: bool) -> int:
 	return roundi(montant * fragilite * (1.0 - donnees["resiste_zone"] if en_zone else 1.0))
 
 
+## Vrai le temps d'un coup qui blesse sans l'ébranler : une balle dans une rafale. Sans cela,
+## dix balles par seconde le figeraient.
+var encaisse_debout := false
+
+
 ## Appelé par l'attaque du joueur.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
@@ -1010,7 +1015,7 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if renonce or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.leve():
+	if renonce or encaisse_debout or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.leve():
 		return
 	# Frappé pendant qu'il est sonné : il le reste au moins aussi longtemps.
 	var deja := _reaction if etat == Etat.TOUCHE else 0.0

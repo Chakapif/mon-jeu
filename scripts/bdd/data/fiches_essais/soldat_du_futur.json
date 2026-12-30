@@ -1,0 +1,27 @@
+{
+	"id": "soldat_du_futur",
+	"nom": "Le Soldat du futur",
+	"description": "Un soldat moderne au milieu du monde médiéval. Fusil en main, tu vois par ses yeux et tu n'as plus aucun sort : un fusil, trois grenades, une roulade, et un avion pour trente secondes. Il fait mal, mais il subit {soldat_du_futur.json:fragile.part_recue} fois les dégâts. Repose le fusil et ton héros revient avec sa barre, ses sorts et ses points. Rien n'est écrit dans ta sauvegarde. L'arme et les bras sont provisoires, les sons sont vides. Les combats de boss ne sont pas réglés pour lui.",
+	"ou": "Partout sur la carte d'essai, sauf en vol, avec la longue-vue et sur les plateformes du combat final : le fusil s'y baisse seul.",
+	"lieu": null,
+	"commande": "/facon soldat",
+	"comment": "La souris dirige la vue. Clic gauche : tirer. Clic droit tenu : viser. R : recharger. G : grenade, tenir montre l'arc, lâcher lance. 1 : roulade. 3 : l'avion, à ciel ouvert ; à bord, clic gauche : canon, G : la bombe, molette : zoom, A et D : resserrer ou élargir le cercle, 3 : sauter plus tôt. C : s'accroupir. Maj : courir. A et D : pas de côté. F : parler, fouiller, ouvrir. T : reposer ou reprendre le fusil. À essayer : tenir la gâchette puis tirer par petits coups, et comparer. Quand un squelette lève son arme dans un cercle doré, tirer un seul coup sur lui juste avant qu'il frappe : son attaque éclate et il reste ouvert.",
+	"trace": "\\[soldat\\] (chargeur|grenade|tir sur l'or|avion)",
+	"reglages": [
+		{"nom": "force d'une balle (part de l'attaque)", "fichier": "soldat_du_futur.json", "cle": "fusil.part_de_l_attaque"},
+		{"nom": "balle à la tête (multiplie)", "fichier": "soldat_du_futur.json", "cle": "fusil.tete"},
+		{"nom": "recharge (s)", "fichier": "soldat_du_futur.json", "cle": "fusil.recharge_s"},
+		{"nom": "écart de plus à chaque balle (degrés)", "fichier": "soldat_du_futur.json", "cle": "ecart_deg.par_balle"},
+		{"nom": "force d'une grenade (part de l'attaque)", "fichier": "soldat_du_futur.json", "cle": "grenade.part_de_l_attaque"},
+		{"nom": "avion : cercle ou libre", "fichier": "soldat_du_futur.json", "cle": "avion.pilotage"},
+		{"nom": "avion : secondes avant de le rappeler", "fichier": "soldat_du_futur.json", "cle": "avion.attente_s"},
+		{"nom": "dégâts subis (multiplie)", "fichier": "soldat_du_futur.json", "cle": "fragile.part_recue"},
+		{"nom": "tir sur l'or : au plus tard avant le coup (s)", "fichier": "soldat_du_futur.json", "cle": "tir_sur_l_or.fenetre_s"}
+	],
+	"f1": "essais/outils",
+	"etat": "jouable",
+	"issue": 1008,
+	"passer_au_jeu": "Mettre \"soldat_du_futur\": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.",
+	"noeud": "",
+	"systeme": "soldat_du_futur"
+}

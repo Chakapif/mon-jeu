@@ -93,6 +93,24 @@ func annuler() -> bool:
 	return true
 
 
+## Un tir arrivé dans ses dernières [param fenetre_s] sur un coup qui se pare : il éclate
+## avant de s'abattre, et l'ennemi reste ouvert comme après une parade. Vrai si c'est fait.
+func detourner(fenetre_s: float) -> bool:
+	if not fiche["parable"] or annonce <= 0.0 or annonce > fenetre_s:
+		return false
+	annonce = 0.0
+	_attente = fiche["recharge_s"]
+	_repos = float(fiche.get("repos_selon", {}).get("pare", fiche.get("repos_s", 0.0)))
+	_ennemi._recharge = _ennemi.cadence_attaque
+	remove_from_group(GROUPE)
+	fini.emit(false)
+	if fiche.get("ouvert_x", 1.0) > 1.0:
+		_ennemi.fragilite = fiche["ouvert_x"]
+		ouvert.emit(_repos)
+	_noter("détourné d'un tir")
+	return true
+
+
 ## Vrai si [param point] est dans le cercle dessiné.
 func touche(point: Vector3) -> bool:
 	var ecart := point - centre
