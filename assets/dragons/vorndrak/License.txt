@@ -8,3 +8,5 @@ Credit obligatoire. Aucune etiquette NoAI sur la page.
 Modifications : moins de triangles, modele tourne vers +Z et reuni en
 un seul morceau, squelette, poids et animations « vol », « plane », « pique », « sol »,
 « souffle » et « mort » ajoutes (outils/dragons/animer_vorndrak.py).
+« dragon_ferme.glb », celui du jeu : la même peau, allégée d'un seul tenant pour qu'aucun trou ne s'ouvre
+(outils/dragons/alleger_vorndrak.py). « dragon.glb » : la version d'avant, gardée.
