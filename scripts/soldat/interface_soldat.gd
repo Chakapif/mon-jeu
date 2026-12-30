@@ -110,22 +110,18 @@ func _dire(rang: int, reste: float, duree: float, texte: String, pale := false) 
 	case.modulate = PALE if pale else Color.WHITE
 
 
-# À la place de la barre de sorts ; comme elle, sans passer sur les boutons du bas.
+# Au milieu de la barre de sorts, plus large qu'elle : le HUD la tient loin des boutons.
 func _placer_la_barre() -> void:
 	var besoin := _barre.get_combined_minimum_size()
-	var gauche := minf((size.x - besoin.x) / 2.0, _hud.barre_actions.position.x - _hud.MARGE_BARRE_SORTS - besoin.x)
+	var sorts: Rect2 = _hud.barre_sorts.get_rect()
 	_barre.size = besoin
-	_barre.position = Vector2(maxf(gauche, 0.0), _hud.barre_sorts.position.y + _hud.barre_sorts.size.y - besoin.y)
+	_barre.position = Vector2(maxf(sorts.get_center().x - besoin.x / 2.0, 0.0), sorts.end.y - besoin.y)
 
 
 func _draw() -> void:
 	var centre := size / 2.0
 	if _soldat.avion.en_vol:
-		draw_arc(centre, 34.0, 0.0, TAU, 64, Color(0, 0, 0, 0.6), 4.0, true)
-		draw_arc(centre, 34.0, 0.0, TAU, 64, CLAIR, 1.6, true)
-		for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			_trait(centre + sens * 34.0, centre + sens * 58.0, CLAIR, 1.6)
-			_trait(centre + sens * 5.0, centre + sens * 12.0, CLAIR, 1.6)
+		_dessiner_l_ecran_de_visee(centre)
 		return
 	var a_l_oeil: float = _soldat.part_visee
 	if a_l_oeil > 0.9:
@@ -145,6 +141,38 @@ func _draw() -> void:
 		draw_arc(centre, lerpf(46.0, 20.0, _or / OR_S), 0.0, TAU, 48, Color(couleur, _or / OR_S), 3.0, true)
 	if _soldat.recharge > 0.0:
 		draw_arc(centre, 24.0, -PI / 2.0, -PI / 2.0 + TAU * _soldat.part_de_recharge(), 48, CLAIR, 3.0, true)
+
+
+# À bord : un écran de visée. Un cadre fin, des coins, un réticule, et deux nombres.
+func _dessiner_l_ecran_de_visee(centre: Vector2) -> void:
+	var avion: Node = _soldat.avion
+	# Les bords s'assombrissent, comme sur un écran ; le milieu reste intact.
+	var ombre := Color(0.0, 0.02, 0.01, 0.5)
+	var rien := Color(0.0, 0.02, 0.01, 0.0)
+	var large := size.y * 0.3
+	for bord: Array in [[Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, large), Vector2(0, large)],
+			[Vector2(0, size.y), size, size - Vector2(0, large), Vector2(0, size.y - large)],
+			[Vector2.ZERO, Vector2(0, size.y), Vector2(large, size.y), Vector2(large, 0)],
+			[Vector2(size.x, 0), size, size - Vector2(large, 0), Vector2(size.x - large, 0)]]:
+		draw_polygon(PackedVector2Array(bord), PackedColorArray([ombre, ombre, rien, rien]))
+	var cadre := Rect2(centre - Vector2(size.y * 0.52, size.y * 0.33), Vector2(size.y * 1.04, size.y * 0.66))
+	for coin: Array in [[cadre.position, 1, 1], [Vector2(cadre.end.x, cadre.position.y), -1, 1],
+			[Vector2(cadre.position.x, cadre.end.y), 1, -1], [cadre.end, -1, -1]]:
+		_trait(coin[0], coin[0] + Vector2(34.0 * coin[1], 0), CLAIR, 1.4)
+		_trait(coin[0], coin[0] + Vector2(0, 34.0 * coin[2]), CLAIR, 1.4)
+	for sens: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		_trait(centre + sens * 16.0, centre + sens * 74.0, CLAIR, 1.4)
+		var travers := sens.orthogonal() * 5.0
+		for i in [32.0, 48.0]:
+			_trait(centre + sens * i - travers, centre + sens * i + travers, CLAIR, 1.0)
+	draw_circle(centre, 1.8, CLAIR, true, -1.0, true)
+	var police := get_theme_default_font()
+	var loin: float = _soldat.vue.global_position.distance_to(avion.point_vise())
+	for texte: Array in [["%d m" % roundi(loin), cadre.position + Vector2(8.0, -8.0)],
+			["× %s" % String.num(tan(deg_to_rad(avion.fiche["vue"]["champ"]) / 2.0) / tan(deg_to_rad(_soldat.vue.fov) / 2.0), 1).replace(".", ","),
+				Vector2(cadre.end.x - 46.0, cadre.position.y - 8.0)]]:
+		draw_string_outline(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+		draw_string(police, texte[1], texte[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CLAIR)
 
 
 # Cerné de noir : il se lit sur la neige comme dans la nuit.
