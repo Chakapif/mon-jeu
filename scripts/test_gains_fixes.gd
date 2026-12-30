@@ -97,7 +97,7 @@ func _tester_une_fois_par_heros() -> void:
 	_verifier(not GainsFixes.deja(_joueur, "ennemi:garm") and GainsFixes.gagner(_joueur, "ennemi:garm").size() == premiere.size(),
 		"rien de ramassé : il n'est pas gagné, son corps suivant porte encore tout")
 	GainsFixes.pris(_joueur, premiere[0])
-	_verifier(Array(_journal).any(func(l: String) -> bool: return "ramassé, gagné une fois par ce héros : ennemi:garm#0" in l),
+	_verifier(Array(_journal).any(func(l: String) -> bool: return "gagné une fois par ce héros, ramassé : ennemi:garm#0" in l),
 		"l'écu ramassé : gagné, au journal")
 	var reste := GainsFixes.gagner(_joueur, "ennemi:garm")
 	_verifier(reste.size() == premiere.size() - 1 and not reste.any(func(b: Dictionary) -> bool: return b["id"] == "ecu")
