@@ -39,6 +39,7 @@
 | `boss_final/terre/sable_rides, sable_meuble` — « Ground 055 S » (https://ambientcg.com/a/Ground055S) et « Ground 093 C » (https://ambientcg.com/a/Ground093C), images réunies et réduites | Lennart Demes (ambientCG) | CC0 | aucune |
 | `boss_final/terre/sable_grain` — « Sand 03 » (https://polyhaven.com/a/sand_03), image réduite | Charlotte Baglioni (Poly Haven) | CC0 | aucune |
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
+| `mondes_modeles/pierre_levee.glb` — « Boscawen-Ûn stone, St Buryan, Cornwall, UK » (https://zenodo.org/records/21870792), allégée, coupée et redressée | Francesco Giuri, Ivan Ferrari et Alfonsina Pagano | CC-BY 4.0 | citer auteurs, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `habitants/` — Maëlle, Isaure et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, iedalton, rakutin, Elisey ; têtes de Maëlle et d'Isaure : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -55,6 +56,7 @@ Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
 Kervran) viennent de Poly Haven, en CC0 : auteurs et pages dans leurs `SOURCES.md`.
+comme le cerf (`quaternius/animaux`), et comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)
