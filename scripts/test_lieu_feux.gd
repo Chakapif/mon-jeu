@@ -5,6 +5,12 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lieu_feux.gd
 ##   … -- --seulement=pilote,maladroit --essais=0,3 --trace    (essais : du premier, combien)
 ## Le lieu entier est sur la vraie carte d'essai. Un pilote court toute la chaîne avec les vraies touches. Code 1 si échec.
+## Partagé en trois morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les 84 vérifications
+## du test entier (641 s d'affilée le 30/12), plus les deux de l'ouverture que chaque morceau refait :
+##   test_lieu_feux.gd            tout sauf « moyen » et « maladroit » (195 s)
+##   test_lieu_feux_moyen.gd      moyen (245 s)
+##   test_lieu_feux_maladroit.gd  maladroit (250 s)
+## « -- --tout » : toutes les parties d'affilée, comme avant.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -38,6 +44,11 @@ func _initialize() -> void:
 	_lancer.call_deferred()
 
 
+## Les parties jouées quand rien n'est demandé ; chaque autre morceau (test_lieu_feux_*.gd) donne les siennes.
+func _morceau() -> Array:
+	return PARTIES.filter(func(p: String) -> bool: return p not in ["moyen", "maladroit"])
+
+
 func _verifier(ok: bool, texte: String) -> void:
 	print("[OK]    " if ok else "[ECHEC] ", texte)
 	if not ok:
@@ -45,7 +56,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
-	var parties: Array = PARTIES
+	var parties: Array = PARTIES if "--tout" in OS.get_cmdline_user_args() else _morceau()
 	for argument in OS.get_cmdline_user_args():
 		_trace = _trace or argument == "--trace"
 		if argument.begins_with("--essais="):
