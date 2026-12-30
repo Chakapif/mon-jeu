@@ -71,6 +71,8 @@
 				"argent": [500, 900]
 			}
 		} },
+	{"id": "noye_gabier", "vitesse": 7.0, "tient_s": 6.0, "degats": 18},
+	{"id": "noye_harponneur", "vitesse": 4.0, "tient_s": 9.0, "degats": 20},
 	{"id": "elephant_guerre", "vitesse": 4.5, "tient_s": 12.0},
 	{"id": "gobelin_voleur", "vitesse": 6.3, "tient_s": 4.0}
 ]
