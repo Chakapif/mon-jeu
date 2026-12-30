@@ -60,6 +60,12 @@ func _ouvrir() -> void:
 # Fermer le jeu, puis le relancer.
 func _quitter_et_revenir() -> void:
 	_auto.conclure()
+	await _a_l_accueil()
+	await _ouvrir()
+
+
+# La partie relue, la carte pas encore ouverte.
+func _a_l_accueil() -> void:
 	paused = false
 	change_scene_to_file(Cartes.ACCUEIL)
 	for i in 900:
@@ -70,7 +76,6 @@ func _quitter_et_revenir() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
 	_auto.chemin = CHEMIN
 	_auto.demarrer()
-	await _ouvrir()
 
 
 # Le coin [param rang] ouvert, son gardien abattu à [param ou], le héros à deux pas.

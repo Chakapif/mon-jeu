@@ -235,6 +235,7 @@ func _tout_recommence() -> void:
 func _nouvelle_partie() -> void:
 	_assaut.nouvelle_partie()
 	_assaut.attendre_le_reveil()
+	_fermer_le_coin()
 	get_node("/root/Joueur").recompenses_dues = 0
 	_quetes.abandonner(Assaut.QUETE)
 	if Assaut.reglages()["introduction"]:
@@ -247,6 +248,11 @@ func _nouvelle_partie() -> void:
 	if reveil != null:
 		reveil.reposer.call_deferred()
 	_noter(0)
+
+
+func _fermer_le_coin() -> void:
+	if _epreuves != null:
+		_epreuves.fermer()
 
 
 func restants() -> int:
@@ -1212,6 +1218,7 @@ func _mettre_a_la_porte() -> String:
 
 func commande(arguments: PackedStringArray) -> String:
 	if not arguments.is_empty() and arguments[0].to_lower() == "stop":
+		_fermer_le_coin()
 		return super(arguments)
 	if not arguments.is_empty() and arguments[0].to_lower() == "porte":
 		return _mettre_a_la_porte()
@@ -1219,6 +1226,7 @@ func commande(arguments: PackedStringArray) -> String:
 	var derniere := Assaut.derniere() if Assaut.derniere() > 0 else 999
 	if voulue < 1 or voulue > derniere:
 		return "De 1 à %d" % derniere
+	_fermer_le_coin()
 	_assaut.essai = true
 	if en_cours():
 		arreter()

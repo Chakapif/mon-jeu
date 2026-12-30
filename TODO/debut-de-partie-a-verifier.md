@@ -33,6 +33,12 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] L'arme va dans le sac, la main est déjà prise. « Ouvre ton sac (B), clic droit pour l'équiper » : assez clair, assez long à l'écran ?
 - [ ] Partir sans choisir, puis revenir bien plus tard : ils sont encore là. Seul le suivi, à gauche, le rappelle, jusqu'à la vague suivante.
 
+### Quitter, mourir, recommencer
+
+- [ ] Quitter en plein combat, puis rouvrir : l'Ogre blessé et ses dix squelettes ne bougent pas pendant 3 s. Est-ce que cela se comprend, sans aucun mot à l'écran ?
+- [ ] Sa foule revient entière, même si on en avait tué la moitié avant de quitter.
+- [ ] Dans cette version, un Ogre pas battu reste dans son coin : la vague 2 finit sans lui, et il attend toujours.
+
 Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 
 | Tenue | Foule attirée exprès | Sans chercher l'astuce | Astuce éteinte | Coups de massue pour mourir |
@@ -48,13 +54,17 @@ Mesuré par un robot, tenue blanche, niveau 2, trois combats par case :
 ## À lancer au coucher
 
 - [ ] `test_jeanzantest.gd` : long, changé pour les cinq sorts dès le niveau 1 et la fin des trois squelettes, jamais lancé depuis.
-- [ ] `test_restart.gd`, `test_quitter_la_vague.gd`, `test_cethiel_au_reveil.gd`, `test_combat_du_lac.gd`, `test_sorts.gd` et
-  `test_fiches_essais.gd` : ils ne parlent plus de la quête des trois squelettes, pas relancés depuis.
-- [ ] `test_assaut.gd` : deux nouvelles données dans la partie écrite (le coin ouvert, les cadeaux dus), une phrase de plus pour Luthien.
+- [ ] `test_cethiel_au_reveil.gd`, `test_combat_du_lac.gd`, `test_sorts.gd` et `test_fiches_essais.gd` : ils ne parlent plus de la
+  quête des trois squelettes, pas relancés depuis.
+- [ ] `test_assaut.gd` : trois nouvelles données dans la partie écrite (le coin ouvert, les cadeaux dus, les objets au sol), une
+  phrase de plus pour Luthien.
+- [ ] `test_offrandes.gd`, `test_epreuves.gd`, `test_gardiens_des_coins.gd` et `test_depart_seul.gd` : pas relancés depuis que la place et
+  les blessures du gardien s'écrivent dans la partie, et que /vague ferme le coin.
+- [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.
 - [ ] `test_plaisirs.gd` : la flèche des trois derniers sert aussi au coin ouvert, en doré.
 - [ ] `test_six_sorts.gd` : la jauge du coup ultime ne compte plus un ennemi marqué « sans_jauge ».
 - [ ] `test_couleur_des_armes.gd` et `test_sorts.gd` : les 50 % contre les gros passent par une condition de plus.
-- [ ] `test_vagues_chateau.gd` et `test_depart_seul.gd` : les vivants du coin comptent dans la limite des 72 de la vague.
+- [ ] `test_vagues_chateau.gd` : les vivants du coin comptent dans la limite des 72 de la vague.
 - [ ] La liste complète des tests.
 - [ ] À la réunion avec la carte des mines (`"comme": "jeanzantest"`) : `reveil_blanc` et `epreuves` sont réservés à Jeanzantest,
   les mines gardent donc un sort de plus aux niveaux 2, 4, 6, 8 et 10, et leur quête des trois squelettes.
