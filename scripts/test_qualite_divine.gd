@@ -76,7 +76,7 @@ func _tester_le_sac() -> void:
 	print("\n-- Une partie d'avant --")
 	await _rouvrir(_ancienne({VUE: 1, "epee:rare": 1, "casque": 1}))
 	var sac: Inventaire = _joueur.inventaire
-	_verifier(sac.compter(VUE) == 1 and sac.possede("epee:rare") and sac.possede("casque"), "une seule longue-vue, le reste est là : %s" % _voir(sac))
+	_verifier(sac.compter(VUE) == 1 and sac.possede(_ici("epee:rare")) and sac.possede("casque"), "une seule longue-vue, le reste est là : %s" % _voir(sac))
 	await _rouvrir()
 	_verifier(_joueur.inventaire.compter(VUE) == 1, "rouverte : toujours une seule")
 	var hud: Node = _scene.get_node("Hud")
@@ -120,9 +120,9 @@ func _tester_la_porte() -> void:
 	donner.call(VUE, "rare")
 	_verifier(_joueur.inventaire.vers_dictionnaire() == avant, "objet_donner refuse une épée divine et une longue-vue rare")
 	ActionsEssai._objet_changer(self, {"cle": VUE, "rarete": "rare", "niveau": 0})
-	ActionsEssai._objet_changer(self, {"cle": "epee:rare", "rarete": DIVIN, "niveau": 0})
+	ActionsEssai._objet_changer(self, {"cle": _ici("epee:rare"), "rarete": DIVIN, "niveau": 0})
 	ActionsEssai._objets_plafonner(self, {"niveau": 1})
-	_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"),
+	_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede(_ici("epee:rare")),
 		"objet_changer et objets_plafonner les laissent tels quels : %s" % _voir(_joueur.inventaire))
 
 
@@ -169,12 +169,12 @@ func _tester_les_autres_cartes() -> void:
 	for carte: String in ["jeu", "jeanzantest"]:
 		print("\n-- %s : un objet divin au sac --" % Cartes.CARTES[carte]["nom"])
 		await _rouvrir(_ancienne({VUE: 1, "epee:rare": 1}), carte)
-		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "la partie s'ouvre, rien ne manque")
+		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede(_ici("epee:rare")), "la partie s'ouvre, rien ne manque")
 		_verifier(not _joueur.equiper("longue_vue", VUE) and not _joueur.tenir_la_longue_vue(true), "ni emplacement, ni longue-vue en main")
 		for i in 60:
 			await process_frame
 		await _rouvrir({}, carte)
-		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "enregistrée et rouverte : toujours là")
+		_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede(_ici("epee:rare")), "enregistrée et rouverte : toujours là")
 	await _rouvrir(_nouvelle(), "jeu")
 	_verifier(_joueur.inventaire.compter(VUE) == 0, "la carte de jeu n'en donne pas")
 
@@ -191,7 +191,7 @@ func _tester_perdue() -> void:
 		lue["partie"]["joueur"]["cadeaux"] = CADEAUX + [VUE, "cuirasse", "cape_elfe", "robe_magicien"]
 		return lue
 	await _rouvrir(partie.call({"epee:rare": 1}))
-	_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "nulle part : elle est de retour (%s)" % _voir(_joueur.inventaire))
+	_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede(_ici("epee:rare")), "nulle part : elle est de retour (%s)" % _voir(_joueur.inventaire))
 	await _rouvrir()
 	_verifier(_combien() == 1, "rouverte : toujours une seule")
 	for cas: Array in [["portée", {}, {"longue_vue": VUE}, [], []], ["au coffre", {}, {}, [{"cle": VUE, "quantite": 1}], []],

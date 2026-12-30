@@ -186,14 +186,14 @@ func _tester_partie_d_avant() -> void:
 	var avant := _partie({"epee:rare:20": 1, "dague": places - 1}, {"arme": VUE})
 	avant["partie"]["joueur"]["personnage"]["arme_rangee"] = "epee:rare:20"
 	await _rouvrir(avant)
-	_verifier(_joueur.inventaire.compter("dague") == places - 1 and not _joueur.inventaire.possede("epee:rare:20") and _porte("arme") == "epee:rare:20" and _porte(VUE) == VUE,
+	_verifier(_joueur.inventaire.compter("dague") == places - 1 and not _joueur.inventaire.possede(_ici("epee:rare:20")) and _porte("arme") == _ici("epee:rare:20") and _porte(VUE) == VUE,
 		"sac plein : l'arme d'avant est en main, elle est à sa place, rien d'autre n'a bougé (%s)" % _voir(_joueur.inventaire))
 	await create_timer(1.6).timeout
 	var dit := func() -> Array: return get_first_node_in_group("terminal").find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return "sa place à elle" in l.text)
 	_verifier(dit.call().size() == 1, "un message le dit")
 	await _rouvrir()
 	await create_timer(1.6).timeout
-	_verifier(_combien() == 1 and _porte("arme") == "epee:rare:20" and dit.call().is_empty(), "rouverte : pareil, sans message")
+	_verifier(_combien() == 1 and _porte("arme") == _ici("epee:rare:20") and dit.call().is_empty(), "rouverte : pareil, sans message")
 	avant = _partie({"dague": 2}, {"arme": VUE})
 	avant["partie"]["joueur"]["personnage"]["arme_rangee"] = "epee:rare:20"  # vendue depuis
 	await _rouvrir(avant)
@@ -205,21 +205,21 @@ func _tester_partie_d_avant() -> void:
 func _tester_version_d_avant() -> void:
 	print("\n-- Relue par une version d'avant --")
 	await _rouvrir(_partie({VUE: 1, "epee:rare:20": 1}))
-	_joueur.equiper("arme", "epee:rare:20")
+	_joueur.equiper("arme", _ici("epee:rare:20"))
 	_joueur.equiper(VUE, VUE)
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	var ecrite := _lire()
 	var lu: Dictionary = ecrite["partie"]["joueur"]
-	_verifier(lu["inventaire"].get(VUE) == 1.0 and not lu["personnage"]["equipement"].has(VUE) and lu["personnage"]["equipement"]["arme"] == "epee:rare:20",
+	_verifier(lu["inventaire"].get(VUE) == 1.0 and not lu["personnage"]["equipement"].has(VUE) and lu["personnage"]["equipement"]["arme"] == _ici("epee:rare:20"),
 		"le fichier la garde dans le sac, l'épée à l'arme : cette version la trouve")
 	lu.erase("longue_vue_a_sa_place")  # ce qu'elle réécrit
 	await _rouvrir(ecrite)
-	_verifier(_combien() == 1 and _joueur.inventaire.possede(VUE) and _porte("arme") == "epee:rare:20", "revenue ici : une seule, dans le sac")
+	_verifier(_combien() == 1 and _joueur.inventaire.possede(VUE) and _porte("arme") == _ici("epee:rare:20"), "revenue ici : une seule, dans le sac")
 	lu["personnage"]["equipement"]["arme"] = VUE
 	lu["personnage"]["arme_rangee"] = "epee:rare:20"
 	lu["inventaire"] = {"epee:rare:20": 1.0}
 	await _rouvrir(ecrite)
-	_verifier(_combien() == 1 and _porte(VUE) == VUE and _porte("arme") == "epee:rare:20", "tenue là-bas à la place de l'arme : chacune retrouve la sienne")
+	_verifier(_combien() == 1 and _porte(VUE) == VUE and _porte("arme") == _ici("epee:rare:20"), "tenue là-bas à la place de l'arme : chacune retrouve la sienne")
 
 
 func _tester_les_autres_cartes() -> void:

@@ -59,6 +59,12 @@ func _rouvrir(partie := {}, carte := "essai") -> void:
 	await _attendre_la_carte(false)
 
 
+## Le nom qu'un objet d'une partie d'avant prend ici : avec les caractéristiques, il a une
+## tendance, celle de l'arme tenue (une épée : la force). Ailleurs, il ne change pas.
+func _ici(cle: String) -> String:
+	return load("res://scripts/butin.gd").avec_tendance(cle, "force") if Catalogue.systeme_actif("caracteristiques") else cle
+
+
 func _nouvelle_partie() -> void:
 	_nettoyer()
 	await _rouvrir({"version": 5, "compte": {}})
