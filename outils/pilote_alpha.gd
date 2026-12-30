@@ -848,29 +848,36 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			_pivot.aligner_le_heros()
 			await physics_frame
 			_temps += 1.0 / 60.0
-		_touche(KEY_W, false)
-		await _attendre(0.5)
 		_noter("rampe du phare : %.1f m sur %.1f, %d saut(s) en chemin" % [plus_haut, float(phare.hauteur), sauts])
-		# Les derniers pas : du bout de la rampe vers le milieu de la dalle.
+		# En haut, sans s'arrêter (W toujours tenu) : tourné vers la dalle, il saute dessus, comme le
+		# vrai joueur, de (-119.0, 14.3, -164.7) vers (-120.5, 14.92, -165.8).
 		var rayon := float(phare.reglages["tour"]["rayon_m"]) + 0.6
 		var milieu := Marker3D.new()
 		_scene.add_child(milieu)
 		milieu.global_position = phare.global_position + SUR_LA_DALLE
-		await _aller_vers(milieu, 1.0, 8.0, true)
 		var bord := _obstacle_vers(milieu.global_position)
 		for saut in 3:
-			# Une marche trop haute entre le palier et la dalle : il saute, comme un joueur.
 			var la := phare.to_local(_joueur.global_position)
-			if Vector2(la.x, la.z).length() < float(phare.reglages["tour"]["rayon_m"]) - 0.5:
+			if Vector2(la.x, la.z).length() < float(phare.reglages["tour"]["rayon_m"]) - 0.3 and la.y > float(phare.hauteur) - 0.3:
 				break
-			_noter("pas sur la dalle (%.1f m de haut, %.1f m du centre), devant : %s ; il saute vers le foyer" % [la.y,
-				Vector2(la.x, la.z).length(), _obstacle_vers(milieu.global_position)])
+			if la.y < float(phare.hauteur) - 2.0:
+				_noter("tombé de la rampe (%.1f m) : il n'essaie plus de sauter" % la.y)
+				break
+			_noter("au bout de la rampe (%.1f m de haut, %.1f m du centre), devant : %s ; il saute sur la dalle (%d)" % [la.y,
+				Vector2(la.x, la.z).length(), _obstacle_vers(milieu.global_position), saut + 1])
 			_touche(KEY_W, true)
-			await _attendre(0.1)
+			await _viser(milieu)
 			await _appuyer(KEY_SPACE)
-			await _attendre(0.8)
+			for f in 50:
+				var vers := milieu.global_position - _joueur.global_position
+				_pivot.rotation.y = atan2(-vers.x, -vers.z)
+				_pivot.aligner_le_heros()
+				await physics_frame
+				_temps += 1.0 / 60.0
 			_touche(KEY_W, false)
-			await _aller_vers(milieu, 1.0, 3.0, true)
+			await _attendre(0.3)
+		_touche(KEY_W, false)
+		await _aller_vers(milieu, 0.8, 3.0, true)
 		milieu.queue_free()
 		var ici := phare.to_local(_joueur.global_position)
 		var du_centre := Vector2(ici.x, ici.z).length()
