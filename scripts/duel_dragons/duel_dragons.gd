@@ -486,7 +486,7 @@ func _ciel_degage(en_partant := false) -> Vector3:
 	var fiche: Dictionary = reglages["retrait"]
 	var dragon: Node3D = attaques._dragon
 	var depuis: Vector3 = dragon.place_sur_le_cercle() + Vector3.UP * float(dragon.hauteur)
-	var la := depuis * Vector3(1, 0, 1)
+	var la: Vector3 = (dragon.corps().global_position - joueur.global_position) * Vector3(1, 0, 1)
 	var choisi := Vector3.ZERO
 	var meilleur := -INF
 	for i in 24:
@@ -495,7 +495,7 @@ func _ciel_degage(en_partant := false) -> Vector3:
 		var vus := 0
 		for autour: Vector3 in [Vector3.ZERO, Vector3.UP * 6.0, sens.cross(Vector3.UP) * 12.0, sens.cross(Vector3.UP) * -12.0]:
 			vus += int(_se_voit(joueur.global_position + depuis + ecart + autour))
-		var note: float = vus - (sens.dot(la.normalized()) if en_partant else ecart.distance_to(_au_large) / 1000.0)
+		var note: float = vus - (((depuis + ecart) * Vector3(1, 0, 1)).normalized().dot(la.normalized()) if en_partant else ecart.distance_to(_au_large) / 1000.0)
 		if note > meilleur:
 			meilleur = note
 			choisi = ecart
