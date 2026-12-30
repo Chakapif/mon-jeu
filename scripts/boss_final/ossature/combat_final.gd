@@ -360,12 +360,13 @@ func _chercher_un_chemin() -> void:
 		_perdre_le_passage()
 
 
-# Il a laissé casser son chemin. Rien n'est écrit : il voit l'arche allumée hors d'atteinte, elle
+# Il a laissé casser son chemin. Une phrase le dit, et il voit l'arche allumée hors d'atteinte, elle
 # s'éteint et se brise, et le Sorcier explose.
 func _perdre_le_passage() -> void:
 	passage_coupe = true
 	var tour := _tour
 	var fiche: Dictionary = _reglages["passage_coupe"]
+	ecran.dire(_reglages["ecran"]["phrases"]["passage"])
 	Punitions.noter("passage coupé : aucun chemin jusqu'à l'arche %s, le combat est perdu" % regles.suivant())
 	for joueur in _vivants():
 		_montrer(joueur, passage.global_position, float(fiche["regarde_s"]))
@@ -526,6 +527,12 @@ func _faire_eclater_la_barriere(cause: String) -> void:
 	for joueur in _vivants():
 		Punitions.annoncer(sorcier, cause)
 		OutilsJoueur.combat(joueur).tuer(true)
+	# Qui ne peut pas mourir (/immortel) resterait là, sans arche ni chrono : il refait le duel.
+	var tour := _tour
+	await _attendre(float(_reglages["passage_coupe"]["repit_s"]))
+	if tour == _tour and not _vivants().is_empty():
+		Punitions.noter("il ne peut pas mourir : le duel recommence, dalles entières")
+		_recommencer(regles.poses.duplicate())
 
 
 # --- Le dernier assaut et la fin --------------------------------------------------

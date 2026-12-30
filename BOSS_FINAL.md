@@ -342,7 +342,9 @@ Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus 
 | 0 %, dernier duel | le Néant se déchire | + Élémentaire |
 
 ### Se tromper contre lui
-Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
+Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau. Exception : une fois l'arche allumée, tomber en y allant tue, même avec l'Esprit du vent.
+
+**Le chemin vers l'arche peut être cassé** par ses attaques de zone : au joueur de les attirer ailleurs. Un trou se passe d'un saut, ou au dash s'il est trop large. S'il ne reste aucun chemin, même en sautant et en dashant, le combat est perdu tout de suite : l'arche s'éteint, se brise, et le Sorcier explose.
 
 💡 Les autres esprits font pareil avec une sorte d'erreur chacun : l'eau quand on est touché, le feu contre notre propre ombre, la terre contre les points qui aspirent. Tant que l'esprit n'est pas acquis, l'erreur coûte 25 % de vie.
 

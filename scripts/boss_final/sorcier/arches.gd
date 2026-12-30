@@ -105,7 +105,15 @@ func chemin_possible(element: String, depuis: Vector3, trou_max: float) -> bool:
 		for z in range(-loin, loin + 1):
 			if Vector2(x, z).length() <= trou_max + 1.0:
 				sauts.append(Vector2i(x, z))
-	while not suite.is_empty():
+	var bords: Array[Vector2i] = []
+	while not suite.is_empty() or not bords.is_empty():
+		if suite.is_empty():  # tout ce qui se rejoint à pied est vu : on saute, d'un bord à la fois
+			var bord: Vector2i = bords.pop_back()
+			for saut in sauts:
+				if sol.has(bord + saut) and not vus.has(bord + saut):
+					vus[bord + saut] = true
+					suite.append(bord + saut)
+			continue
 		var ici: Vector2i = suite.pop_back()
 		if Vector2(ici - la).length() <= 1.5:
 			return true
@@ -117,12 +125,8 @@ func chemin_possible(element: String, depuis: Vector3, trou_max: float) -> bool:
 				if sol.has(voisine) and not vus.has(voisine):
 					vus[voisine] = true
 					suite.append(voisine)
-		if not au_bord:
-			continue
-		for saut in sauts:
-			if sol.has(ici + saut) and not vus.has(ici + saut):
-				vus[ici + saut] = true
-				suite.append(ici + saut)
+		if au_bord:
+			bords.append(ici)
 	return false
 
 
