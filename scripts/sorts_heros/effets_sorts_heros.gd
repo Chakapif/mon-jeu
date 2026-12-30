@@ -292,7 +292,8 @@ func _givrer_le_sol(monde: Node3D, nom: String, ou: Vector3, tient: float) -> Ef
 # --- Le bouclier magique ------------------------------------------------------------------
 
 func matiere_de_coque() -> ShaderMaterial:
-	return _matiere(COQUE, {"nuages": NUAGES, "leve": 0.0})
+	var r: Dictionary = sorts["bouclier"]
+	return _matiere(COQUE, {"nuages": NUAGES, "leve": 0.0, "garnie": r["garnie"], "ronde": r["ronde"]})
 
 
 ## La coque : les quatre-vingts plaques de l'ancienne, sans fente, et assez fines pour que la
@@ -339,6 +340,7 @@ func _couper_une_plaque(outil: SurfaceTool, coins: Array, tirage: float) -> void
 
 ## Le froid qui la fait monter, à ses pieds.
 func lever_la_coque(heros: Node3D) -> Node3D:
+	_beaux.noter("bouclier magique : lames de glace levées, %d %% des plaques" % int(100.0 * float(sorts["bouclier"]["garnie"])))
 	var e := _givrer_le_sol(heros.get_parent(), "Froid", heros.global_position, 1.2)
 	var quoi: Array[Dictionary] = []
 	for i in 10:
@@ -694,6 +696,8 @@ func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float) -> Node3D:
 	sol.extra_cull_margin = Sol.DESCENTE
 	e.add_child(sol)
 	e.suivre(sol.material_override)
+	_beaux.noter("pluie de météores : cercle de feu posé, %.1f m, %d flammes par foyers, bande brûlée de %.1f m" % [
+		rayon, combien, minf(float(r["bande_m"]), rayon)])
 	var lampe := OmniLight3D.new()
 	lampe.light_color = Color(1.0, 0.5, 0.18)
 	lampe.light_energy = r["lueur"]
@@ -758,6 +762,7 @@ func eteindre_le_cercle(e: Node3D) -> void:
 			var m: ShaderMaterial = braises.material_override
 			braises.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("energie", v), 1.6, 0.0, 0.6)
 		e.duree = e.age + 1.2  # le feu s'éteint avec le sort : il ne trompe pas sur la zone
+		_beaux.noter("pluie de météores : cercle de feu éteint après %.1f s, parti en 1.2 s" % e.age)
 		var lampe: OmniLight3D = e.get_meta("lampe")
 		lampe.create_tween().tween_property(lampe, "light_energy", 0.0, 0.5)
 

@@ -16,7 +16,7 @@
 		"silhouette_s": 0.95, "poudre": 190, "givre_m": 1.35, "givre": "b9c8d1", "eclats": 16, "corps_s": 0.75,
 		"retour_cristaux": 9, "retour_haut_m": 0.55
 	},
-	"bouclier": {"leve_s": 0.35, "brume": "c3d3da", "eclats": 40},
+	"bouclier": {"leve_s": 0.35, "brume": "c3d3da", "eclats": 40, "_garnie": "Lames de glace qui flottent : part des plaques gardées (le reste est du vide), et « ronde » leur tour, en radians par seconde. Choix provisoire.", "garnie": 0.62, "ronde": 0.22},
 	"tourbillon": {"brins": 90, "cailloux": 34, "bouffees": 54, "poussiere_opacite": 0.62, "vitesse": 7.5, "lame_opacite": 0.55},
 	"coup_brutal": {"choc_m": 1.9, "debris": 22, "_choc_m": "Le sol fendu sous l'ennemi frappé : une allure, il n'ajoute aucun dégât."},
 	"eventail": {"_": "Une allure : les flèches n'en dépendent pas. bouffees, debris et loin_m : la poussière et la terre sous chaque flèche ; recul : celle que ses pieds chassent de chaque côté.", "bouffees": 13, "recul": 8, "debris": 7, "loin_m": 7.0, "eclat_m": 1.7},
