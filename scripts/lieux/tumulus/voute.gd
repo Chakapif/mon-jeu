@@ -91,7 +91,6 @@ func _annoncer_une_pierre() -> void:
 	effet.geste = "esquiver"
 	effet.forme = "gerbe"
 	effet.tombe_de = Vector3.UP  # de la voûte : tout droit
-	effet.relief = effet.relief_du_monde(self)
 	add_child(effet)
 	var centre := to_global(ou)
 	var rond: Array = effet.rond(float(_reglage["rayon_m"]))

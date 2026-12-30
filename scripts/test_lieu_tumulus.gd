@@ -151,7 +151,7 @@ func _poser(x: float, z: float) -> void:
 
 
 ## Tout reprend sa place, le héros devant le trône et en pleine forme.
-func _neuf(x := 0.0, z := -5.0) -> void:
+func _neuf(x := 0.0, z := -5.3) -> void:
 	_perso.restaurer_tout()
 	_combat._recharges.clear()
 	_combat._bouclier = 0.0
@@ -203,6 +203,7 @@ func _tester_place() -> void:
 	var os: Skeleton3D = _lieu.roi.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
 	var pied: float = _lieu.to_local(os.global_transform * os.get_bone_global_pose(os.find_bone("toes.l")).origin).y
 	_verifier(pied > -0.05 and pied < 0.2, "ses pieds touchent le sol, à %.2f m" % pied)
+	_verifier(not _lieu.roi.get_node("BarreVie").visible, "endormi, aucune barre de vie")
 	for lande: Node in get_nodes_in_group("herbe_lande"):
 		var masque: Image = lande.herbe.material_override.get_shader_parameter("masque").get_image()
 		var zone: Vector4 = lande.herbe.material_override.get_shader_parameter("zone")
@@ -284,6 +285,9 @@ func _tester_esquive() -> void:
 		var voulu: float = _lieu.fiche["roi"][quoi]["degats_part"]
 		_verifier(_lieu.cerveau.touche(_joueur.global_position), "le héros est dans la zone")
 		_verifier(_lieu.cerveau._lueur != null and _lieu.cerveau._lueur.get_child_count() > 0, "la zone rougeoie dans le noir")
+		_verifier(quoi == "trancher" or not _lieu.cerveau._effet.relief.is_valid(), "son annonce est sur le sol de la salle, pas sur le toit")
+		_verifier(_lieu.roi.get_node("BarreVie").visible and _lieu._feu_bleu.all(func(l: OmniLight3D) -> bool: return l.visible and l.light_energy > 1.0),
+			"debout, sa vie se voit et son feu bleu éclaire la salle")
 		await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.ANNONCE, 2.0)
 		var perdu := float(pv - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
 		_verifier(perdu > voulu * 0.55 and perdu < voulu * 1.4,

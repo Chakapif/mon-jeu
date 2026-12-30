@@ -85,7 +85,7 @@ func _il_y_va(roi: Node) -> bool:
 
 func _prendre_la_couronne() -> void:
 	_jetee = false
-	if aller_vers(_lieu.couronne.global_position, 2.0):
+	if aller_vers(_lieu.couronne.global_position, 2.3):
 		_lieu.couronne.zone.clic_droit()
 
 

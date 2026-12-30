@@ -7,6 +7,7 @@ extends Node
 ##   "forme": "bande"   tout droit ; "avance_m" : il traverse la bande en courant
 ##   "forme": "cone"    devant lui ; "souffle": true, ce qui brûle dans la main s'éteint
 ##   "forme": "rond"    là où se tenait sa cible
+##   "sol_plat": sous un toit, l'annonce ne suit pas le relief : vu d'en haut, c'est le toit
 ##   "lueur": dans le noir, ses réglages (lueur_d_annonce.gd)
 ##   "fleche": vrai, une flèche file au-dessus de la bande quand le coup part
 ##
@@ -153,7 +154,8 @@ func _commencer() -> bool:
 	_effet.boss = regles["matiere"]
 	_effet.geste = "esquiver"
 	_effet.forme = regles["trace"]
-	_effet.relief = _effet.relief_du_monde(_lieu)
+	if not regles.get("sol_plat", false):
+		_effet.relief = _effet.relief_du_monde(_lieu)
 	_lieu.add_child(_effet)
 	var zone: Array
 	match regles["forme"]:

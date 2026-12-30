@@ -114,7 +114,8 @@ func se_lever() -> void:
 		return
 	_passer(Temps.SE_LEVE, regles["se_leve_s"])
 	_geste("trone/Sit_Chair_StandUp", 1.0)
-	_roi.create_tween().tween_property(_roi.modele_racine, "position:y", 0.0, 0.45)  # ses pieds restent au sol
+	_roi.create_tween().tween_property(_roi.modele_racine, "position", Vector3.ZERO, 0.45)  # ses pieds restent au sol
+	_montrer_sa_vie(true)
 	_aviver(1.2)
 
 
@@ -458,18 +459,17 @@ func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	get_node("/root/Debug").noter_attaque(_roi, quoi, _annonce_s + 0.3)
 
 
-# Une lampe par bout de zone : tout ce qui touche rougeoie, le reste de la salle reste noir.
+# Une lampe, deux pour la longue fente : un même mur n'en reçoit que huit à la fois.
 func _eclairer_la_zone(quoi: String, r: Dictionary) -> Node3D:
 	var points := [centre]
 	var rayon: float = r.get("rayon_m", 0.0)
 	match quoi:
 		"faucher":
-			rayon *= 0.6
-			points = [-1.0, 1.0].map(func(cote: float) -> Vector3:
-				return centre + _sens.rotated(Vector3.UP, cote * deg_to_rad(r["angle_deg"]) / 4.0) * rayon)
+			points = [centre + _sens * rayon * 0.5]
+			rayon *= 0.75
 		"fendre":
-			rayon = clampf(_longueur / 5.0, float(r["largeur_m"]), 3.2)
-			points = [1.0, 3.0, 5.0].map(func(part: float) -> Vector3: return centre + _sens * _longueur * part / 6.0)
+			rayon = clampf(_longueur / 4.0, float(r["largeur_m"]), 4.0)
+			points = [1.0, 3.0].map(func(part: float) -> Vector3: return centre + _sens * _longueur * part / 4.0)
 	return LueurDAnnonce.poser(_lieu, points, rayon, _lieu.fiche["lueur"], quoi == "trancher")
 
 
@@ -484,7 +484,7 @@ func _montrer_la_zone(quoi: String, r: Dictionary) -> void:
 	_effet.boss = "pierre"
 	_effet.geste = "esquiver"
 	_effet.forme = {"abattre": "cratere", "faucher": "sillons", "fendre": "entailles"}[quoi]
-	_effet.relief = _effet.relief_du_monde(_lieu)
+	# Pas de relief : le sol de la salle est plat, et vu d'en haut le monde s'arrête au toit.
 	_lieu.add_child(_effet)
 	var forme: Array
 	match quoi:
@@ -643,7 +643,8 @@ func _s_asseoir() -> void:
 	acte_du = 1
 	_roi.global_transform = _trone
 	_roi.modele_racine.rotation = Vector3.ZERO
-	_roi.modele_racine.position.y = -float(regles["assis_plus_bas_m"])
+	_roi.modele_racine.position = Vector3(0.0, -float(regles["assis_plus_bas_m"]), -float(regles["assis_recul_m"]))
+	_montrer_sa_vie(false)
 	_roi.reset_physics_interpolation()
 	_roi.velocity = Vector3.ZERO
 	_sur_place = 0
@@ -652,6 +653,13 @@ func _s_asseoir() -> void:
 	_roi.lecteur.speed_scale = 1.0
 	_roi.lecteur.play(ASSISE)
 	_passer(Temps.ASSIS)
+
+
+# Endormi, c'est un mort sur son trône : rien ne dit qu'il se battra.
+func _montrer_sa_vie(oui: bool) -> void:
+	var barre := _roi.get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.visible = oui
 
 
 ## [param duree] : le geste y tient tout entier. Sinon, à [param allure].

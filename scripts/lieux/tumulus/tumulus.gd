@@ -48,6 +48,8 @@ var _torche: Node3D              # celle du pilleur
 var _premier_garde := false      # le seul qui se lève avant l'appel
 var _roule: Tween                # la couronne qui roule par terre
 var _leve_dans := 0.0            # secondes avant le prochain garde
+var _feu_bleu: Array[OmniLight3D] = []  # celui de la salle, celui du roi
+var _feu_bleu_bouge: Tween
 var _scene_faite := 0            # où en est la petite scène en cours
 
 
@@ -71,6 +73,7 @@ func _preparer() -> void:
 	_poser_la_couronne()
 	_poser_la_dalle()
 	_poser_le_faite()
+	_dedans.add_child(_lampe_bleue(Vector3(0.0, 4.4, 0.0), "salle"))
 	var noir := Obscurite.new()
 	noir.part = _noir_ici
 	noir.ambiante = fiche["ambiante"]
@@ -118,7 +121,7 @@ func _meubler() -> void:
 	var siege: MeshInstance3D = butte.pierre(Vector3(assise[0], assise[1], assise[2]))
 	siege.position = Vector3(0.0, float(assise[1]) / 2.0, float(fiche["trone"]["z"]) - float(fiche["trone"]["recul_m"]))
 	_dedans.add_child(siege)
-	var dossier: MeshInstance3D = butte.rocher({"modele": "menhir_b", "x": 0.0, "y": -0.2, "z": float(fiche["trone"]["z"]) - 1.25,
+	var dossier: MeshInstance3D = butte.rocher({"modele": "menhir_b", "x": 0.0, "y": -0.2, "z": float(fiche["trone"]["z"]) - 1.45,
 		"tour_deg": 90, "echelle": 0.78, "etire": [0.55, 1.0, 1.0]})
 	dossier.material_override = butte.matiere_de_roche(true)
 	_dedans.add_child(dossier)
@@ -147,6 +150,34 @@ func _foyer(parent: Node3D, place: Array, taille: float, dessous: bool) -> Node3
 	foyer.add_child(socle)
 	foyer.set_meta("flamme", Flamme.poser(foyer, Vector3.UP * 0.5, taille))
 	return foyer
+
+
+# Le feu bleu du roi monte quand il se lève : on voit les murs et toute sa silhouette.
+func _lampe_bleue(ou: Vector3, sorte: String) -> OmniLight3D:
+	var r: Dictionary = fiche["feu_bleu"]
+	var lampe := OmniLight3D.new()
+	lampe.light_color = Color(str(r["couleur"]))
+	lampe.omni_range = r[sorte]["portee_m"]
+	lampe.omni_attenuation = 0.8
+	lampe.light_energy = 0.0
+	lampe.visible = false
+	lampe.position = ou
+	lampe.set_meta("energie", float(r[sorte]["energie"]))
+	_feu_bleu.append(lampe)
+	return lampe
+
+
+func _monter_le_feu_bleu(allume: bool) -> void:
+	if _feu_bleu_bouge != null:
+		_feu_bleu_bouge.kill()
+	_feu_bleu.assign(_feu_bleu.filter(func(l: Variant) -> bool: return is_instance_valid(l) and not l.is_queued_for_deletion()))
+	_feu_bleu_bouge = create_tween().set_parallel()
+	for lampe in _feu_bleu:
+		lampe.visible = true
+		_feu_bleu_bouge.tween_property(lampe, "light_energy", lampe.get_meta("energie") if allume else 0.0, fiche["feu_bleu"]["monte_s"])
+	if not allume:
+		for lampe in _feu_bleu:
+			_feu_bleu_bouge.chain().tween_callback(lampe.hide)
 
 
 func _poser_la_couronne() -> void:
@@ -260,12 +291,14 @@ func _rendormir() -> void:
 	_faire_un_roi()
 	for feu in _feux_dedans:
 		feu.get_meta("flamme").allumer()
+	_monter_le_feu_bleu(false)
 
 
 func _faire_un_roi() -> void:
 	roi = Apparition.creer(fiche["roi"]["pnj"])
 	roi.name = "Roi"
 	_dedans.add_child(roi)
+	roi.add_child(_lampe_bleue(Vector3(0.0, 3.1, 0.0), "roi"))
 	cerveau = Roi.new()
 	cerveau.preparer(roi, couronne, self, global_transform * Transform3D(Basis.IDENTITY,
 		Vector3(0.0, 0.02, float(fiche["trone"]["z"]) + float(fiche["trone"]["assise_m"][2]) / 2.0)))
@@ -298,6 +331,7 @@ func _vivre(delta: float) -> void:
 		"eveille":
 			if _scene_faite == 0 and depuis >= float(fiche["roi"]["se_leve_apres_s"]):
 				_scene_faite = 1
+				_monter_le_feu_bleu(true)
 				cerveau.se_lever()
 			if cerveau.acte == 2:
 				_veiller(delta)
@@ -476,7 +510,7 @@ func _lever_un_garde() -> bool:
 		return a.global_position.distance_to(heros.global_position) > b.global_position.distance_to(heros.global_position))
 	var pnjs: Array = fiche["gardes"]["pnjs"]
 	var coup: Node = prets[0].lever(pnjs[tombeaux.find(prets[0]) % pnjs.size()], _dedans,
-		fiche["gardes"]["se_releve_s"], fiche["gardes"]["coup"].merged({"lueur": fiche["lueur"]}), self)
+		fiche["gardes"]["se_releve_s"], fiche["gardes"]["coup"].merged({"lueur": fiche["lueur"], "sol_plat": true}), self)
 	coup.peut = _rien_n_est_annonce
 	coup.tombe.connect(func(touches: Array) -> void: regle("garde esquivé" if touches.is_empty() else "garde a touché"))
 	regle("garde levé")
@@ -541,6 +575,7 @@ func _ouvrir_le_faite(ouvert: bool) -> void:
 func _ouvrir_la_tombe() -> void:
 	_lever_la_dalle(fiche["dalle"]["remonte_s"])
 	couronne.prenable = true
+	_monter_le_feu_bleu(false)
 	_image.briller(0.35, 1.5)
 	_choir_le_faite()
 	_poser_les_offrandes()
