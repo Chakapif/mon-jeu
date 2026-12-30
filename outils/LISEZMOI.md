@@ -1,7 +1,7 @@
 # Les outils de développement
 
 Ils servent à fabriquer et à vérifier le jeu. Aucun n'est dans une version exportée. Chacun dit son usage complet en tête
-de fichier, ou dans le `LISEZMOI.md` de son dossier.
+de fichier, ou dans le `LISEZMOI.md` de son dossier. Comment on travaille : [`REGLES_DE_TRAVAIL.md`](./REGLES_DE_TRAVAIL.md).
 
 | Outil | À quoi il sert |
 |---|---|
