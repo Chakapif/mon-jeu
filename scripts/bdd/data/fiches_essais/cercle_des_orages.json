@@ -6,7 +6,7 @@
 	"lieu": null,
 	"commande": "/lieu orages",
 	"f1": "decor/aller",
-	"comment": "Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit ou F sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.",
+	"comment": "Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.",
 	"trace": "\\[lieu\\] orages : engagé",
 	"reglages": [
 		{"nom": "Entre le crépitement et l'éclair (s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.annonce_s"},
