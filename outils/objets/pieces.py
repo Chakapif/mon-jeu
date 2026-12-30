@@ -394,7 +394,9 @@ def monnaie(p, centre, rayon, M, mat):
 	pied = [q + (vers[i - 1] + vers[i]).cross(Vector((0, 1, 0))) * -.035 for i, q in enumerate(tour)]
 	V = [q - Vector((0, .098, 0)) for q in pied] + [q - Vector((0, .165, 0)) for q in tour]
 	F = [list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
-	p.poser(mat, V, F, [[((V[i].x + V[i].y) / .9, (V[i].z + V[i].y) / .9) for i in face] for face in F], 1.3)
+	quels = p.poser(mat, V, F, [[((V[i].x + V[i].y) / .9, (V[i].z + V[i].y) / .9) for i in face] for face in F])
+	for k, i in enumerate(quels):  # le dessus poli par les doigts, le pied encrassé : on la lit de loin
+		p.nuances[i] = (.25, .25, .25, 1.) if k < n else (.75, .75, .75, 1.)
 	p.repere = avant
 
 
