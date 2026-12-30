@@ -149,7 +149,6 @@
 	"f1_lancer": true,
 	"potions_en_plus": true,
 	"une_potion_a_la_fois": true,
-	"deux_qualites": false,
 	"murs_cassables": true,
 	"chateau_cassable": true,
 	"objets_realistes": true,

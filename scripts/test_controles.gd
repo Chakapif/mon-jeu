@@ -679,7 +679,13 @@ func _suite_de_coups() -> void:
 	chef.inebranlable = true
 	chef.donnees = chef.donnees.duplicate(true)
 	chef.donnees["geste_annonce"].merge({"degats_part": 0.001, "etourdi_s": 0.0, "repos_s": 0.0, "recharge_s": 0.0}, true)
-	chef.donnees["geste_annonce"].erase("repos_selon")  # celui d'un ennemi ordinaire ; un chef a « repos_s », coup par coup
+	# Un squelette ordinaire tient le rôle : sans ses habitudes, qu'un chef n'a pas. Son repos dépend
+	# de l'issue du coup, et il enchaîne parfois un second coup, au hasard (conduite_vive.gd).
+	chef.donnees["geste_annonce"].erase("repos_selon")
+	if chef._vif != null:
+		chef.coup_donne.disconnect(chef._vif._apres_un_coup)
+		chef._vif._attente_bond = INF
+		chef._vif._attente_esquive = INF
 	var coup: Node = chef.get_node("CoupAnnonce")
 	coup._suite = [{"annonce_s": 0.5, "puis_s": 0.2}, {"annonce_s": 0.4, "puis_s": 0.2},
 		{"annonce_s": 0.9, "rayon_m": 4.0, "parable": false, "repos_s": 1.5}]
