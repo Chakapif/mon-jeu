@@ -2,9 +2,10 @@ extends SceneTree
 ## =============================================================================
 ## test_avion_pilote.gd — L'avion du soldat : vu de derrière, il vire vers la souris
 ## =============================================================================
-## Appel, virage vers la souris, piqué, remontée, roulis, gaz, tir, zoom, retour à pied, saut,
-## /avion, changement de carte en vol, et le choc qui détruit l'avion et tue. Chaque étape
-## a sa ligne au journal.
+## Le modèle lu en tâche de fond, le décollage vertical à côté du soldat (train qui rentre), virage
+## vers la souris, piqué, remontée, roulis et gouvernes, gaz, tir, zoom, retour à pied, saut,
+## /avion, changement de carte en vol, et le choc qui détruit l'avion et tue. Chaque étape a sa
+## ligne au journal.
 ##   godot --headless --path . -s res://scripts/test_avion_pilote.gd
 
 const Calques := preload("res://scripts/calques.gd")
@@ -93,6 +94,14 @@ func _au_journal(texte: String, depuis := 0) -> bool:
 	return false
 
 
+# Jusqu'à la fin de la montée verticale, s'il y en a une.
+func _attendre_le_decollage() -> void:
+	for i in 600:
+		if not _avion.decolle():
+			return
+		await physics_frame
+
+
 func _au_sol() -> void:
 	_joueur.get_node("VolPlane").arreter()
 	_joueur.global_position = ICI
@@ -125,6 +134,11 @@ func _lancer() -> void:
 	if _avion != null:
 		_facons.prendre("soldat")
 		await _au_sol()
+		for i in 1200:
+			if _avion._vue.modele_pret():
+				break
+			await process_frame
+		_verifier(_avion._vue.modele_pret(), "le modèle est lu en tâche de fond")
 		await _tester_l_appel()
 		if _avion.en_vol:
 			await _tester_le_pilotage()
@@ -151,6 +165,17 @@ func _tester_l_appel() -> void:
 	_verifier(_avion.en_vol and vue.current, "touche 3 : à bord")
 	if not _avion.en_vol:
 		return
+	var vue_avion: Node = _avion._vue
+	var a_cote := Vector2(pilote.place.x - place.x, pilote.place.z - place.z).length()
+	_verifier(vue_avion._modele != null and vue_avion._modele.is_visible_in_tree() and vue_avion._gouvernes.size() >= 8,
+		"le vrai modèle est là (%s), avec %d gouvernes" % [vue_avion.nom(), vue_avion._gouvernes.size()])
+	_verifier(_avion.decolle() and a_cote < float(_avion.fiche["decollage"]["ecart_m"]) + 3.0 and _avion.hauteur() < 6.0 and not vue_avion.train_rentre(),
+		"posé à %.0f m de lui, train sorti, il décolle à la verticale" % a_cote)
+	var bas: float = pilote.place.y
+	await _attendre_le_decollage()
+	_verifier(not _avion.decolle() and pilote.place.y > bas + float(_avion.fiche["decollage"]["hauteur_m"]) * 0.8 and vue_avion.train_rentre()
+		and pilote.allure > 30.0, "décollé : %.0f m plus haut, train rentré, %.0f m/s" % [pilote.place.y - bas, pilote.allure])
+	_verifier(_au_journal("train rentré", depuis) and _au_journal("décollage fini", depuis), "au journal : le décollage")
 	var recul: Vector3 = vue.global_position - pilote.place
 	_verifier(recul.dot(_avion.nez()) < -5.0 and recul.length() < 30.0, "la vue est derrière l'avion : %.0f m" % recul.length())
 	_verifier(_avion._vue._appareil.visible and _avion._vue._appareil.global_position.distance_to(pilote.place) < 0.1, "l'avion se voit, là où il vole")
@@ -199,11 +224,14 @@ func _tester_les_touches() -> void:
 	var cap: float = pilote.cap
 	Input.action_press("pivoter_gauche")
 	await _physique(30)
+	var aileron: Dictionary = _avion._vue._gouvernes.filter(func(g: Dictionary) -> bool: return g["genre"] == "elevons_g").front()
+	var braque: float = rad_to_deg((aileron["noeud"] as Node3D).quaternion.angle_to(aileron["repos"]))
 	var roulis: float = pilote.roulis
 	var vire := angle_difference(cap, pilote.cap)
 	Input.action_release("pivoter_gauche")
 	await _physique(2)
 	_verifier(roulis > 0.8 and vire > 0.15, "A : il roule à gauche (%.0f°) et vire (%.0f°)" % [rad_to_deg(roulis), rad_to_deg(vire)])
+	_verifier(braque > 5.0, "les ailerons suivent : %.0f°" % braque)
 	var garde: float = pilote.cap
 	await _physique(40)
 	_verifier(absf(angle_difference(garde, pilote.cap)) < 0.12 and absf(pilote.roulis) < roulis * 0.6,
@@ -284,7 +312,7 @@ func _tester_le_retour() -> void:
 	_verifier(_soldat.en_main and _avion.attente > 60.0, "le fusil revient, l'avion se fait attendre")
 	_avion.attente = 0.0
 	_avion.appeler()
-	await _images()
+	await _attendre_le_decollage()
 	_touche(KEY_3)
 	await _physique(5)
 	_verifier(not _avion.en_vol and _joueur.get_node("VolPlane").actif(), "3 à bord : il saute, en vol plané")
@@ -321,7 +349,7 @@ func _tester_le_choc() -> void:
 	print("-- Le choc --")
 	_avion.attente = 0.0
 	_avion.appeler()
-	await _images()
+	await _attendre_le_decollage()
 	_donnees.personnage.immortel = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	var place: Vector3 = _avion._pilote.centre

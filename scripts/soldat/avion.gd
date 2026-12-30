@@ -15,7 +15,12 @@ extends Node
 ## Q et E poussent le nez à plat pour ajuster un tir ; W et S règlent les gaz, qui restent où
 ## on les laisse. Le canon tire dans l'axe du nez, la bombe part avec la vitesse de l'avion.
 ## Clic gauche : canon. G : la bombe. Molette : zoom. 3 : sauter plus tôt. /avion : à bord tout
-## de suite (commande cachée).
+## de suite (commande cachée) ; /avion <nom> change d'avion (« modele.avions »).
+##
+## Un avion qui décolle à la verticale (« vertical ») se pose à côté du soldat, train sorti, et
+## monte de « decollage.hauteur_m » en « decollage.duree_s » ; le train rentre en route, la
+## tuyère revient à l'horizontale et il part. Sans place pour lui, ou sans modèle encore lu, il
+## arrive en vol, de derrière le soldat.
 ##
 ## Toucher le sol, une montagne, un mur, un arbre ou l'eau, c'est s'écraser : l'avion est
 ## détruit et le pilote meurt (« ecrasement.tue », sinon une part de sa vie). L'épave ne blesse
@@ -71,6 +76,9 @@ var _avant_riposte := 0.0
 var _bilan := {}
 var _avant_note := 0.0       # avant la prochaine ligne « gaz et hauteur » au journal
 var _rafale := 0             # obus de la rafale en cours, écrits quand elle finit
+var _decollage := 0.0        # secondes de montée verticale qui restent ; 0 : il vole
+var _sol := Vector3.ZERO     # d'où il décolle
+var _train_rentre := false
 
 
 func _init(soldat: Node) -> void:
@@ -100,8 +108,20 @@ func _exit_tree() -> void:
 
 
 # /avion : le soldat s'il ne l'est pas, l'attente oubliée, et à bord dès que le fusil est levé.
-func _commande(_mots: PackedStringArray) -> String:
-	_soldat._noter("avion : commande /avion")
+func _commande(mots: PackedStringArray) -> String:
+	_soldat._noter("avion : commande /avion %s" % " ".join(mots))
+	if not mots.is_empty():
+		var id := mots[0].to_lower()
+		if not fiche["modele"]["avions"].has(id):
+			return "Avions : %s" % ", ".join(PackedStringArray(fiche["modele"]["avions"].keys()))
+		fiche["modele"]["actuel"] = id
+		_vue.choisir(id)
+		_soldat._noter("avion : au prochain vol, %s" % id)
+		if en_vol:
+			couper("changement d'avion")
+			attente = 0.0
+			_monter_des_que_pret()
+			return "Au prochain vol : %s." % id
 	if en_vol:
 		return "Tu es déjà à bord."
 	var facons := _carte.get_node_or_null("FaconsDeJouer")
@@ -119,8 +139,8 @@ func _commande(_mots: PackedStringArray) -> String:
 
 
 func _monter_des_que_pret() -> void:
-	for i in 120:
-		if _soldat.en_main or not is_inside_tree():
+	for i in 600:  # le fusil levé, et le modèle lu s'il est en route
+		if _soldat.en_main and _vue.modele_pret() or not is_inside_tree():
 			break
 		await get_tree().process_frame
 	if not en_vol and is_inside_tree() and _soldat.en_main:
@@ -162,6 +182,10 @@ func appeler() -> bool:
 	_vif.commencer(fiche["vol"])
 	_pilote = Pilotage.new(fiche["vol"], _vif, _joueur.global_position, _joueur.devant(),
 		_joueur.get_node("VolPlane")._niveau_de_l_eau(), _exclus(), _espace())
+	_vue.monter_le_modele()
+	_decollage = 0.0
+	_train_rentre = true
+	var a_cote := _place_pour_decoller()
 	_combat.interrompre()
 	_avant = {"intouchable": _combat.intouchable, "visible": _joueur.knight.visible,
 		"bas": _rig.pitch_min_deg, "haut": _rig.pitch_max_deg}
@@ -172,13 +196,79 @@ func appeler() -> bool:
 	_joueur.knight.visible = false
 	_rig.pitch_min_deg = fiche["vue"]["regard_bas"]
 	_rig.pitch_max_deg = fiche["vue"]["regard_haut"]
-	_regarder(_pilote.centre)
+	if a_cote != Vector3.INF:
+		_poser_pour_decoller(a_cote)
+	else:
+		_vue.en_vol()
+		_regarder(_pilote.centre)
 	add_to_group("essai_en_cours")  # /stop et F1 savent l'arrêter
-	_soldat._noter("avion : à bord depuis %s, il arrive en %s à %.0f m" % [_debug().lieu(_joueur.global_position),
-		_debug().lieu(_pilote.place), _pilote.place.y - _pilote.centre.y])
+	_soldat._noter("avion : à bord depuis %s, %s %s en %s à %.0f m" % [_debug().lieu(_joueur.global_position), _vue.nom(),
+		"décolle à la verticale" if _decollage > 0.0 else "arrive", _debug().lieu(_pilote.place), _pilote.place.y - _pilote.centre.y])
 	_soldat._son("soldat_avion_arrive")
 	embarque.emit()
 	return true
+
+
+# Un sol libre à côté du soldat, et le ciel au-dessus : Vector3.INF s'il n'y en a pas.
+func _place_pour_decoller() -> Vector3:
+	if not _vue.vertical():
+		return Vector3.INF
+	var regle: Dictionary = fiche["decollage"]
+	var cote := _joueur.devant().cross(Vector3.UP).normalized()
+	var ici := _joueur.global_position + cote * float(regle["ecart_m"])
+	var sol := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 12.0, ici + Vector3.DOWN * 20.0,
+		Calques.DECOR, _exclus()))
+	if sol.is_empty() or sol["normal"].y < 0.85:
+		return Vector3.INF
+	var bas: Vector3 = sol["position"]
+	for ecart: Vector3 in [Vector3.ZERO, cote * 6.0, -cote * 6.0]:  # le corps et les ailes
+		var ciel := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(bas + ecart + Vector3.UP * 1.5,
+			bas + ecart + Vector3.UP * (float(regle["hauteur_m"]) + 10.0), Calques.OBSTACLES, _exclus()))
+		if not ciel.is_empty():
+			return Vector3.INF
+	return bas
+
+
+func _poser_pour_decoller(bas: Vector3) -> void:
+	var devant := _joueur.devant()
+	_pilote.place = bas + Vector3.UP * _vue.hauteur_des_roues()
+	_pilote.cap = atan2(-devant.x, -devant.z)
+	_pilote.tangage = 0.0
+	_pilote.roulis = 0.0
+	_pilote.allure = 0.0
+	_sol = _pilote.place
+	_decollage = fiche["decollage"]["duree_s"]
+	_train_rentre = false
+	_vue.decoller()
+	_regarder(_pilote.place + Vector3(devant.x, 0.0, devant.z).normalized() * 200.0)
+
+
+# La montée verticale : il prend de la hauteur, puis de la vitesse, le nez vers le regard.
+func _monter(delta: float) -> Dictionary:
+	var regle: Dictionary = fiche["decollage"]
+	_decollage = maxf(_decollage - delta, 0.0)
+	var part := 1.0 - _decollage / float(regle["duree_s"])
+	_pilote.cap = rotate_toward(_pilote.cap, _rig.rotation.y, deg_to_rad(regle["virage_deg_s"]) * delta)
+	var avance := float(fiche["vol"]["vitesse_combat"]) * smoothstep(float(regle["part_avant_d_avancer"]), 1.0, part)
+	var monte := _sol.y + float(regle["hauteur_m"]) * smoothstep(0.0, float(regle["part_avant_d_avancer"]) + 0.2, part)
+	var a_plat := Vector3(-sin(_pilote.cap), 0.0, -cos(_pilote.cap))
+	var heurt := _pilote.deplacer(a_plat * avance * delta + Vector3.UP * (monte - _pilote.place.y), _espace())
+	_pilote.allure = maxf(avance, 0.0)
+	if not _train_rentre and part >= float(regle["part_train"]):
+		_train_rentre = true
+		_vue.rentrer_le_train()
+		_vue.passer_en_vol()
+		_soldat._noter("avion : train rentré à %.0f m, la tuyère revient à l'horizontale" % (_pilote.place.y - _sol.y))
+	if _decollage <= 0.0:
+		_vif.allure = float(fiche["vol"]["vitesse_combat"])
+		_pilote.allure = _vif.allure
+		_soldat._noter("avion : décollage fini, %.0f m au-dessus du sol, en %s" % [hauteur(), _debug().lieu(_pilote.place)])
+	return heurt
+
+
+## Vrai tant qu'il monte à la verticale.
+func decolle() -> bool:
+	return en_vol and _decollage > 0.0
 
 
 # Tourné vers [param point], dans les bornes du regard.
@@ -205,7 +295,7 @@ func mener(delta: float) -> void:
 	_rig.rotation.y = _pilote.cap + clampf(angle_difference(_pilote.cap, _rig.rotation.y), -large, large)
 	_vif.passer(delta)
 	var cap_avant := _pilote.cap
-	var heurt := _pilote.avancer(delta, Vector2(_rig.pitch_pivot.rotation.x, _rig.rotation.y), aide, _espace())
+	var heurt := _monter(delta) if _decollage > 0.0 else _pilote.avancer(delta, Vector2(_rig.pitch_pivot.rotation.x, _rig.rotation.y), aide, _espace())
 	if not heurt.is_empty():
 		_s_ecraser(heurt)
 		return
@@ -220,6 +310,16 @@ func mener(delta: float) -> void:
 			roundi(_pilote.allure * 3.6), hauteur(), roundi(fposmod(rad_to_deg(-_pilote.cap), 360.0)), _debug().lieu(_pilote.place)])
 
 
+# Ce que les gouvernes montrent : x le nez à monter, y le roulis en cours, z le pied.
+var _roulis_vu := 0.0
+func _commande_des_gouvernes(delta: float) -> Vector3:
+	var vol: Dictionary = fiche["vol"]
+	var roule := angle_difference(_roulis_vu, _pilote.roulis) / maxf(delta * deg_to_rad(vol["roulis_deg_s"]), 0.0001)
+	_roulis_vu = _pilote.roulis
+	var pique := angle_difference(_pilote.tangage, _rig.pitch_pivot.rotation.x) / 0.35
+	return Vector3(clampf(pique, -1.0, 1.0), clampf(roule, -1.0, 1.0), _touches_de_vol().y)
+
+
 # Derrière lui et un peu au-dessus, tournée vers le rond de visée ; jamais dans la terre.
 func _placer_la_vue(delta: float) -> void:
 	var vue: Camera3D = _soldat.vue
@@ -232,7 +332,7 @@ func _placer_la_vue(delta: float) -> void:
 		voulue = mur["position"] + (place - voulue).normalized() * 0.6
 	var vise := place - regard.z * 400.0
 	vue.global_transform = Transform3D(Basis.looking_at(vise - voulue), voulue)
-	_vue.placer_l_appareil(Transform3D(_pilote.base(), place))
+	_vue.placer_l_appareil(Transform3D(_pilote.base(), place), _commande_des_gouvernes(delta), clampf((1.0 - _pilote.gaz) / 0.3, 0.0, 1.0))
 
 
 # x : A et D, le virage serré ; y : Q et E, le nez à plat. Positif à gauche.
@@ -505,6 +605,9 @@ func _riposter(delta: float) -> void:
 ## Il saute de l'avion et finit en vol plané : il choisit où se poser.
 func debarquer(raison: String) -> void:
 	if not en_vol:
+		return
+	if _decollage > 0.0 and hauteur() < 12.0:  # encore au ras du sol : il descend, sans sauter
+		couper("%s avant d'avoir décollé" % raison)
 		return
 	var saut := _point_de_saut()
 	_finir(raison)
