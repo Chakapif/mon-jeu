@@ -192,8 +192,12 @@ func _tester_la_morsure() -> void:
 	ennemi.personnage.definir_pv(1000000)
 	ciblage.choisir(null)
 	await _pas(90)
-	_verifier(loup.cible == null, "sans cible choisie, il laisse l'ennemi tranquille")
+	var menace: bool = ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]
+	_verifier(loup.cible == (ennemi if menace else null),
+		"sans cible choisie : %s" % ("il mord celui qui menace le héros" if menace else "il laisse l'ennemi tranquille"))
 	ciblage.choisir(ennemi)
+	await _pas(2)
+	_verifier(loup.cible == ennemi, "la cible du héros, dès qu'elle est désignée")
 	var morsures := []
 	loup.a_mordu.connect(func(_c: Node3D, degats: int) -> void: morsures.append(degats))
 	var ralenti := [false]
@@ -202,11 +206,14 @@ func _tester_la_morsure() -> void:
 		loup.vie = 1.0
 		ralenti[0] = ralenti[0] or loup._retient_dans > 0.0
 	var regle: Dictionary = Loup.reglages()["morsure"]
-	_verifier(morsures.size() >= 3 and morsures.size() <= 6, "%d morsures en 12 s (la proie finit à l'état %d)" % [morsures.size(), ennemi.etat])
+	var attendues := 12.0 / float(regle["recharge_s"])
+	_verifier(morsures.size() >= roundi(attendues * 0.6) and morsures.size() <= ceili(attendues) + 1,
+		"%d morsures en 12 s, une toutes les %.1f s (la proie finit à l'état %d)" % [morsures.size(), regle["recharge_s"], ennemi.etat])
 	_verifier(ralenti[0], "il retient sa proie")
-	var heros: float = loup.RegleDegats.reglage("budget_par_seconde") * _moi.personnage.degats_portes(100, 0) / 100.0
-	var part: float = (morsures[0] if not morsures.is_empty() else 0.0) / float(regle["recharge_s"]) / heros
-	_verifier(part > 0.07 and part < 0.13, "il fait %.0f %% des dégâts du héros" % (part * 100.0))
+	var part: float = (morsures[0] if not morsures.is_empty() else 0.0) / float(_moi.attaque_automatique())
+	var voulue := float(regle["part_de_l_attaque"])
+	_verifier(absf(part - voulue) < 0.05 + 1.0 / _moi.attaque_automatique(),
+		"une morsure vaut %.0f %% de l'attaque du héros (%d), %.0f %% voulus" % [part * 100.0, _moi.attaque_automatique(), voulue * 100.0])
 	ennemi.queue_free()
 	await _pas(5)
 	_verifier(loup.cible == null and loup.etat != Loup.Etat.MORD, "l'ennemi disparu, il revient au héros")
@@ -295,7 +302,7 @@ func _ouvrir_le_journal() -> void:
 func _tester_le_journal() -> void:
 	print("-- Le journal --")
 	var texte := FileAccess.get_file_as_string(_journal._chemin_fichier)
-	for attendu: String in ["blessé en", "soin refusé", "sauvé avec potion_vie", "rejoint le héros", "mord et retient",
+	for attendu: String in ["blessé en", "soin refusé", "sauvé avec potion_vie", "rejoint le héros", "mord et retient", "morsure : ",
 			"tombé en", "retrouvé en", "soigné avec potion_vie"]:
 		_verifier("[loup] " + attendu in texte, "écrit : « %s »" % attendu)
 	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/fiches_essais/loup_compagnon.json"))
