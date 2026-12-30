@@ -218,7 +218,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `objets/pieces.py` | la forme de chaque objet (voir forge.py). |
 | `objets/ranger.py` | Range les modèles fabriqués dans le jeu, en partageant leurs matières. |
 | `photo_armes.gd` | Une arme ou un objet tenu par le héros, sous tous les angles |
-| `photo_avion.gd` | L'avion du soldat en images, dans la carte d'essai, vu de derrière |
+| `photo_avion.gd` | Un modèle en images, sous plusieurs angles |
 | `photo_modeles/lumiere_jeu.py` | pose dans un mini-projet la lumière de la carte d'essai, prise dans les fichiers du jeu. |
 | `photo_modeles/photo_modeles.py` | une planche de modèles .glb, photographiés par Godot dans la lumière de la carte d'essai. |
 | `photo_modeles/silhouette.py` | silhouette.py <sortie.glb> : une silhouette humaine de 1,80 m, grise et mate, sans visage. |

@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## photo_avion.gd — L'avion du soldat en images, dans la carte d'essai, vu de derrière
+## photo_avion.gd — Un modèle en images, sous plusieurs angles
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_avion.gd -- dossier
 ## Trois vues : en vol à plat, couché dans un virage serré, en rase-mottes. N'écrit que ces images.
