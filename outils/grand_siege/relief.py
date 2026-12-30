@@ -23,6 +23,12 @@ FALAISE = 44.0
 # remonte pas à pied.
 PIED, SENS = (46.5, -30.0), (0.900, -0.436)
 LONGUE, CRETE, RESSAUT, BAS = 54.0, 31.0, 3.4, -5.0
+# Les bords de la chaussée et du palier : 0,6 m de haut par mètre (31°). Le héros monte jusqu'à 45°.
+PENTE = 0.6
+# Le haut du glacis, contre le mur, sous la chaussée (m) : il touche la vallée vers z = -6,6.
+GLACIS = 1.8
+# Ce qu'on monte encore à pied d'un mètre au suivant, pour chercher les creux dont on ne sort pas.
+MONTE_A_PIED = 0.8
 
 
 def doux(a, b, x):
@@ -65,7 +71,8 @@ def hauteurs():
 	a = np.linspace(-COTE / 2, COTE / 2, N)
 	x, z = np.meshgrid(a, a)
 	dehors = fond(z) + 0.45 * fractal(x, z, 14, 3) + 0.9 * fractal(x, z, 46, 9)
-	dehors -= 0.5 * doux(-10, -7, z) * (1 - doux(-3.4, -2.2, z))  # le fossé, au pied du mur
+	# Le fond de la vallée s'abaisse doucement vers le pied des échelles, où commence le glacis.
+	dehors -= 0.5 * doux(-12, -6.6, z) * (1 - doux(-3.4, -2.2, z))
 	cour = np.where(z < 47.0, 0.0, 7.0) + 0.05 * fractal(x, z, 6, 5)
 	y = np.where(z < -1.0, dehors, cour)
 	# La chaussée, 6 m de large, monte vers la porte (x = 12).
@@ -73,9 +80,19 @@ def hauteurs():
 	rampe = fond(np.full_like(z, -46.0)) * (1 - np.clip((z + 46) / 38.0, 0, 1))
 	sur = (1 - doux(3.0, 4.3, np.abs(x - 12.0))) * (z > -47) * (z < -1.0)
 	y = np.where(z < -1.0, y * (1 - sur) + np.where(z > -8, 0.0, rampe) * sur, y)
-	# Le palier de la poterne (x = 24) rejoint la chaussée devant la tour.
-	palier = np.minimum(1 - doux(27.0, 28.2, x), doux(13.0, 14.0, x)) * doux(-12.4, -11.2, z) * (z < -1.0) * np.where(z > -7.2, doux(20.4, 21.4, x), 1.0)
+	# Le palier de la poterne (x = 24) rejoint la chaussée devant la tour. Il va jusqu'à la tour : entre
+	# les deux, une fente de 4 m de fond gardait qui y tombait.
+	palier = np.minimum(1 - doux(27.0, 28.2, x), doux(13.0, 14.0, x)) * doux(-12.4, -11.2, z) * (z < -1.0)
 	y = y * (1 - palier) + -0.05 * palier
+	# Leurs bords descendent en pente douce dans la vallée : qui tombe de la chaussée y remonte à pied.
+	cote_chaussee = np.where(z > -8, 0.0, rampe) - PENTE * np.maximum(np.abs(x - 12.0) - 3.0, 0.0)
+	cote_palier = -0.05 - PENTE * np.hypot(np.maximum(np.maximum(13.6 - x, x - 27.6), 0.0), np.maximum(-11.8 - z, 0.0))
+	bords = np.where(z > -47, np.maximum(cote_chaussee, cote_palier), cote_palier)
+	y = np.where(z < -1.0, np.maximum(y, bords), y)
+	# Tout le pied du mur, comblé en glacis : du mur, il descend dans la vallée à la même pente, et
+	# la rejoint au pied des échelles (« echelles.pied » dans nuit.json), qui ne bougent pas.
+	glacis = -GLACIS - PENTE * np.maximum(-2.2 - z, 0.0)
+	y = np.where(z < -1.0, np.maximum(y, glacis), y)
 	# La rampe derrière la herse (x = -12), en tranchée dans la cour haute.
 	tranchee = (np.abs(x + 12.0) < 2.6) & (z >= 47.0) & (z < 62.0)
 	y = np.where(tranchee, 7.0 * np.clip((z - 48.5) / 12.5, 0, 1), y)
@@ -96,6 +113,47 @@ def hauteurs():
 	montee = np.where(le_long > LONGUE, np.maximum(montee, 6.0), montee) + 0.55 * fractal(x, z, 9, 71) * doux(1.0, 8.0, le_long)
 	y = y * (1 - taille) + montee * taille
 	return x, z, y.astype(np.float32), ecart * (1 - taille) - 3.0 * taille, taille
+
+
+def creux_sans_sortie(x, z, y):
+	"""Les points où l'on peut tomber et d'où l'on ne revient plus à pied ni sur la chaussée, ni dans
+	les cours. Un pas d'un mètre au suivant se marche s'il monte ou descend d'au plus MONTE_A_PIED ;
+	plus bas, on tombe ; plus haut, on ne passe pas. Les murs et les tours ferment le passage, la
+	grande porte comprise (fermée la nuit). Rend une liste de (x, z, hauteur, nombre de points)."""
+	from scipy import ndimage, sparse
+	from scipy.sparse import csgraph
+	dans = lambda x0, x1, z0, z1: (x >= x0) & (x <= x1) & (z >= z0) & (z <= z1)
+	ferme = dans(-51, 51, -2.4, 2.4) | dans(5.8, 10.2, -6.6, -1.2) | dans(13.8, 18.2, -6.6, -1.2)
+	ferme |= dans(41.3, 50.7, -4.7, 4.7) | dans(-50.7, -41.3, -4.7, 4.7) | (dans(-60, 60, 44.4, 47.6) & ~dans(-14.4, -9.6, 44, 48))
+	ferme |= (np.abs(x) > COTE / 2 - 4.0) | (np.abs(z) > COTE / 2 - 4.0)
+	ici = np.arange(N * N).reshape(N, N)
+	de, vers = [], []
+	for dz, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+		coupe = (slice(0, N - dz), slice(max(0, -dx), N - max(0, dx)))  # le voisin (dx, dz) existe
+		a, b = ici[coupe], np.roll(ici, (-dz, -dx), (0, 1))[coupe]
+		ha, hb = y.ravel()[a], y.ravel()[b]
+		libre = ~ferme.ravel()[a] & ~ferme.ravel()[b]
+		pas = MONTE_A_PIED * np.hypot(dx, dz)
+		marche = libre & (np.abs(ha - hb) <= pas)
+		for u, v, ok in ((a, b, marche | (libre & (ha - hb > pas))), (b, a, marche | (libre & (hb - ha > pas)))):
+			de.append(u[ok]); vers.append(v[ok])
+	de, vers = np.concatenate(de), np.concatenate(vers)
+	but = (dans(10, 14, -40, -8) | dans(-30, 30, 10, 40) | dans(0, 20, 55, 65)) & ~ferme
+	source = N * N
+	de = np.concatenate([de, np.full(but.sum(), source)])
+	vers = np.concatenate([vers, ici[but]])
+	g = sparse.coo_matrix((np.ones(len(de), bool), (de, vers)), shape=(N * N + 1,) * 2).tocsr()
+	atteint = np.zeros(N * N + 1, bool)
+	atteint[csgraph.breadth_first_order(g, source, return_predecessors=False)] = True
+	# Pour revenir : les mêmes pas, à l'envers, depuis les buts.
+	de_retour = np.concatenate([vers[:-but.sum()], np.full(but.sum(), source)])
+	vers_retour = np.concatenate([de[:-but.sum()], ici[but]])
+	r = sparse.coo_matrix((np.ones(len(de_retour), bool), (de_retour, vers_retour)), shape=(N * N + 1,) * 2).tocsr()
+	revient = np.zeros(N * N + 1, bool)
+	revient[csgraph.breadth_first_order(r, source, return_predecessors=False)] = True
+	piege = (atteint & ~revient)[:-1].reshape(N, N)
+	morceaux, n = ndimage.label(piege, np.ones((3, 3)))
+	return [(float(x[morceaux == i].mean()), float(z[morceaux == i].mean()), float(y[morceaux == i].min()), int((morceaux == i).sum())) for i in range(1, n + 1)]
 
 
 def ecrire_exr(chemin, y):
@@ -131,6 +189,10 @@ def main():
 	for nom, px, pz in (("au pied du mur", -20, -6), ("chaussée, devant la porte", 12, -8), ("chaussée, en bas", 12, -44), ("poterne", 24, -5),
 			("cour basse", 0, 20), ("cour haute", 10, 60), ("au loin", 0, -90)):
 		print("  %-28s %.2f" % (nom, y[int(pz + COTE / 2), int(px + COTE / 2)]))
+	creux = creux_sans_sortie(x, z, y)
+	print("creux dont on ne sort pas à pied :", len(creux) or "aucun")
+	for cx, cz, bas, n in creux:
+		print("  vers (%.1f, %.1f), %d m², fond à %.2f m" % (cx, cz, n, bas))
 
 
 if __name__ == "__main__":
