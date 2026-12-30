@@ -106,6 +106,10 @@
 		"res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf": "res://assets/objets/fleche.glb",
 		"res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf": "res://assets/objets/fleche.glb"
 	},
+	"_portes": "Ce qu'un ennemi porte sur lui : l'ancien modèle, puis le nouveau, de la même taille.",
+	"portes": {
+		"res://assets/quaternius/marchands/sac_a_dos.glb": "res://assets/objets/sac_de_butin.glb"
+	},
 	"_decors": "Trois coffres de butin, posés selon l'endroit (« coffres », plus bas), le coffre personnel, le mannequin, la cloche de la cour et son portique.",
 	"decors": {
 		"coffre_ferrures": "res://assets/objets/coffre_ferronnerie.glb",

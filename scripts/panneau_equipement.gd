@@ -12,12 +12,13 @@ extends HBoxContainer
 ## avec une arme à deux mains) est grisée, sous un cadenas, et ne répond pas.
 
 signal retire(emplacement: String)
-## Clic gauche sur un objet à part (la longue-vue) : s'en servir.
+## Clic gauche sur un objet à part (la longue-vue) : s'en servir. Le clic droit aussi, par « retire ».
 signal pris(cle: String)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const LARGEUR_NOM := 148.0
 const CADENAS := "res://assets/icones/interface/cadenas.svg"
+const ENLEVER := "\nClic droit : enlever"
 const GRIS := Color(0.72, 0.72, 0.76)  # le nom d'un emplacement vide
 
 var textes := VBoxContainer.new()
@@ -80,8 +81,7 @@ func _ligne(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 		nom.add_theme_color_override("font_color", GRIS)
 	else:
 		icone.cle = String(objet.get("cle", ""))
-		icone.tooltip_text = "%s\nClic droit : enlever" % GrilleSac.infobulle(
-			"%s : %s" % [emplacement["nom"], objet["nom"]], objet)
+		icone.tooltip_text = GrilleSac.infobulle("%s : %s" % [emplacement["nom"], objet["nom"]], objet) + ENLEVER
 		icone.utilise.connect(retire.emit.bind(String(emplacement["id"])).unbind(1))
 		nom.add_theme_color_override("font_color", icone.couleur)
 		nom.add_theme_constant_override("outline_size", 4)
@@ -101,7 +101,7 @@ func _ligne_a_part(emplacement: Dictionary, objet: Dictionary) -> HBoxContainer:
 	if objet.is_empty():
 		icone.tooltip_text += "\nClic droit dessus dans le sac pour la mettre ici"
 		return ligne
-	icone.tooltip_text += "\nClic gauche : la prendre en main, ou la ranger"
+	icone.tooltip_text = icone.tooltip_text.trim_suffix(ENLEVER) + "\nClic : la prendre en main, ou la ranger"
 	icone.gui_input.connect(func(evenement: InputEvent) -> void:
 		var clic := evenement as InputEventMouseButton
 		if clic != null and clic.button_index == MOUSE_BUTTON_LEFT and not clic.pressed and not icone.get_viewport().gui_is_dragging():

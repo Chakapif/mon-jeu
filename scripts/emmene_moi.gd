@@ -282,7 +282,7 @@ static func _quitter_l_essai(arbre: SceneTree, heros: CharacterBody3D, fiche: Di
 	return ""
 
 
-# En vol, tout est refusé, et retomber de haut tuerait : au sol d'abord, longue-vue rangée.
+# En vol, tout est refusé, et retomber de haut tuerait : au sol d'abord. La longue-vue reste en main.
 static func _poser_les_pieds(arbre: SceneTree, heros: CharacterBody3D) -> void:
 	var plane := heros.get_node_or_null("VolPlane")
 	var mj := heros.get_node_or_null("VolMJ")
@@ -292,7 +292,6 @@ static func _poser_les_pieds(arbre: SceneTree, heros: CharacterBody3D) -> void:
 		return
 	if volait:
 		mj.eteindre()
-		arbre.root.get_node("Joueur").tenir_la_longue_vue(false)
 		var combat := heros.get_node("CombatJoueur")
 		mj.etat = mj.Etat.SOL  # sans attendre la chute
 		combat.intouchable = false

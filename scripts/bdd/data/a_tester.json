@@ -35,7 +35,7 @@
 				{"id": "marchands", "fiche": "habitants_realistes", "texte": "Parle aux marchands du château", "trace": "\\[fenetre\\] ouverte : (conversation|marchand).*(Gaspard|Isaure|Thibault)"},
 				{"id": "arene", "fiche": "galerie", "texte": "Fais venir des créatures chez Aldric"},
 				{"id": "planeur", "fiche": "vol_combat_vif", "texte": "Saute du tremplin et pique vers le bas", "trace": "\\[vol\\] vol plané .*jauge jusqu'à [1-9]"},
-				{"id": "longue_vue", "fiche": "longue_vue", "texte": "Longue-vue : tiens V, puis clic droit pour viser"},
+				{"id": "longue_vue", "fiche": "longue_vue", "texte": "Longue-vue : V, puis Espace tenu pour voler", "commande": "/longue_vue prendre", "trace": "\\[longue_vue\\] envol en"},
 				{"id": "commandes", "texte": "Choisis où aller, depuis le chat", "commande": "/lieu", "trace": "\\[terminal\\] /(aide|lieu)"}
 			]
 		},
@@ -48,7 +48,7 @@
 				{"id": "siege_breche", "texte": "Le mur tombe : la brèche", "trace": "\\[siege\\] .*le mur tombe", "commande": "/nuit breche"},
 				{"id": "siege_herse", "texte": "La herse : abats la brute qui la soulève", "trace": "\\[siege\\] .*(la herse retombe|la herse est enfoncée)", "commande": "/nuit herse"},
 				{"id": "siege_porte", "texte": "La dernière porte, le chef et l'aube", "trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)", "commande": "/nuit porte"},
-				{"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend", "commande": "/longue_vue"},
+				{"id": "siege_longue_vue", "texte": "La longue-vue arrête la nuit pendant qu'on vise", "trace": "\\[longue_vue\\] visée fermée : le jeu reprend", "commande": "/longue_vue prendre"},
 				{"id": "siege_charge", "texte": "L'aube, tous les feux allumés : la grande charge", "trace": "\\[siege\\] .*48 cavaliers derrière la crête", "commande": "/nuit charge"},
 				{"id": "siege_petite_charge", "texte": "L'aube, quelques feux : la petite charge, puis le chef", "trace": "\\[siege\\] .*20 cavaliers derrière la crête", "commande": "/nuit petite_charge"},
 				{"id": "siege_crete_vide", "texte": "L'aube, aucun feu : la crête vide, le chef à abattre seul", "trace": "\\[siege\\] .*crête vide", "commande": "/nuit crete_vide"},

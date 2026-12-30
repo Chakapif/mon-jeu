@@ -631,7 +631,7 @@ fermé, les enlève toutes. Au journal : `[fenetres]`. Test : `scripts/test_peti
 au plus près, là où le sol est plat et sec, sans toit ni ennemi à moins de 25 m ; sinon il
 ne bouge pas, et le chat dit pourquoi. `/lieu` seul donne la liste. Un nom de boss lance son
 combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une commande qui
-déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
+déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue toujours en main : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
 
 `/souris` prend, déplace et tourne (molette) ce qui est posé, avec un aperçu vert ou rouge (`scripts/souris_maquette.gd`,

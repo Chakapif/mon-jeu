@@ -13,7 +13,6 @@ extends Node
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
-const LongueVue := preload("res://scripts/longue_vue.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const PierreDuBaton := preload("res://scripts/pierre_du_baton.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
@@ -534,9 +533,9 @@ func _outil_en_plus(corps: Node3D) -> void:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
-	# La longue-vue à sa place : en main, ou rangée. L'arme reste équipée.
-	if objet.get("type", "") == "outil" and personnage.equipement.obtenir(objet["emplacement"]) == cle:
-		_donnees.tenir_la_longue_vue(not _donnees.longue_vue_en_main)
+	if _donnees.est_une_longue_vue(cle):  # en main, ou rangée ; l'arme reste équipée
+		if _donnees.basculer_la_longue_vue(cle):
+			get_node("/root/Sauvegarde").demander_sauvegarde()
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
@@ -548,8 +547,7 @@ func utiliser(cle: String) -> void:
 			get_node("/root/Debug").noter("objet", "refusé : %s, %s" % [cle, refus.to_lower()])
 			return
 		var bouclier: String = personnage.equipement.obtenir("bouclier")
-		if _donnees.equiper(objet["emplacement"], cle) and objet["type"] == "outil":
-			message("%s à sa place, dans ton profil. %s : regarder" % [objet["nom"], LongueVue.touche()])
+		_donnees.equiper(objet["emplacement"], cle)
 		if bouclier != "" and personnage.equipement.obtenir("bouclier") == "":
 			message("Arme à deux mains : ton bouclier est dans le sac")
 	elif rendu != Vector2i.ZERO:
@@ -616,10 +614,14 @@ func _changer_la_protection(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-## Clic droit sur un objet porté, dans le profil : il va dans le sac.
+## Clic droit sur un objet porté, dans le profil : il va dans le sac. La longue-vue, elle, s'allume ou
+## s'éteint, comme partout.
 func enlever(emplacement: String) -> void:
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
 	if cle == "" or not _donnees.personnage.est_vivant():
+		return
+	if emplacement == _donnees.PLACE_LONGUE_VUE:
+		utiliser(cle)
 		return
 	if _donnees.personnage.equipement.est_pretee(emplacement):
 		message(_donnees.TENUE_PRETEE, Color(1.0, 0.5, 0.4))

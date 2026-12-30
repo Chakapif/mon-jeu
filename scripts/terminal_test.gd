@@ -367,14 +367,15 @@ func _sur_tab(en_arriere: bool) -> void:
 		_onglets.avancer(-1 if en_arriere else 1)
 
 
-func _prendre_la_longue_vue(_arguments) -> String:
+func _prendre_la_longue_vue(arguments) -> String:
 	var joueur := get_node("/root/Joueur")
+	if "prendre" in arguments:  # le bouton d'un essai : déjà en main, elle y reste
+		joueur.prendre_la_longue_vue()
+	else:
+		joueur.basculer_la_longue_vue()
 	if joueur.longue_vue_portee() == "":
-		var sienne: String = joueur.longue_vue_du_sac()
-		if sienne == "" or not joueur.equiper(joueur.PLACE_LONGUE_VUE, sienne):
-			return "Pas de longue-vue dans ton sac"
-	joueur.tenir_la_longue_vue(not joueur.longue_vue_en_main)
-	return "Longue-vue en main : un coup reçu ou une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
+		return "Pas de longue-vue dans ton sac"
+	return "Longue-vue en main : une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
 
 
 # Celle du marchand, sans la payer. La divine retourne au sac.
