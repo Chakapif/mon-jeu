@@ -47,6 +47,8 @@ func _lancer() -> void:
 	_verifier(_acte != null and await _attendre(func() -> bool: return _acte.pret, 5.0), "les lieux des quêtes 4 à 6 sont posés")
 	if _histoire != null and _acte != null and _acte.pret:
 		root.get_node("/root/Joueur").personnage.definir_pv(999999)
+		root.get_node("/root/Joueur").personnage.immortel = true
+		_joueur.get_node("StatsVitales").invincible = true  # les gestes s'arrêtent à chaque coup reçu
 		await _tester_le_phare()
 		await _tester_la_cale()
 		await _tester_la_messe()
@@ -163,11 +165,7 @@ func _tester_la_cale() -> void:
 	await _commencer(5)
 	var cale: Node3D = _acte.cale
 	if cale.navire() != null:
-		print("(le navire fantôme est là : la quête l'attend, l'essai passe ses étapes)")
-		_histoire._commande_passer({})
-		_histoire._commande_passer({})
-		await _images(5)
-		_histoire._commande_choix({"option": "abattue"})
+		await _tester_le_navire(cale)
 	else:
 		_verifier(await _attendre(func() -> bool: return cale.epave != null, 3.0), "sans navire : une épave échouée")
 		_poser_au_sol(cale.trappe.global_position + Vector3(1.0, 0.0, 0.0))
@@ -185,6 +183,31 @@ func _tester_la_cale() -> void:
 	_verifier(_histoire.deroulement.situation(Recit.par_numero(5)) == "finie", "quête 5 finie")
 	for ligne in ["[histoire] choix soeur : abattue", "[histoire] quête 5 finie"]:
 		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
+
+
+# Le vrai navire fantôme (système « navire_fantome ») : le feu l'appelle, on monte, on ouvre.
+func _tester_le_navire(cale: Node3D) -> void:
+	print("(le navire fantôme est là)")
+	var navire: Node = cale.navire()
+	var horloge: Node = load("res://scripts/horloge_du_monde.gd").de(cale)
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : le feu du phare appelle le navire"), 10.0), "le feu appelle le navire")
+	for i in 400:
+		if horloge.etat("navire") != "signes":
+			break
+		horloge.avancer(0.5)
+		await physics_frame
+	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
+	if navire.pont == null:
+		return
+	_poser(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))  # contre la trappe
+	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
+	_verifier(navire.trappe.clic_droit(), "on arrache les planches")
+	_verifier(await _jusqu_a("soeur", 30.0), "la trappe ouverte : quelqu'un se relève")
+	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "la sœur d'Isaure sort la dernière")
+	if cale.soeur != null:
+		_verifier(cale.soeur in navire.equipage.tous(), "elle est de l'équipage : elle part avec le navire")
+		cale.soeur.subir_degats(999999)
+	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
 
 
 # --- Quête 6 ----------------------------------------------------------------------------------
