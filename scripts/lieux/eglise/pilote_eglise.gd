@@ -6,13 +6,12 @@ extends RefCounted
 ## l'ombre annoncée au sol, et le bras planté. Son idée : tourner le dos à la lampe, sortir
 ## de l'ombre, se retourner à la fin du geste, et courir frapper celui qui s'est fendu.
 ##   var pilote := Pilote.new(heros, eglise)
-##   pilote.maladresse = 0.5     part des ombres qu'il voit trop tard
+##   pilote.maladresse = 0.5     part des ombres qu'il ne voit pas venir
 ##   pilote.jouer()              à chaque image physique
 ##   pilote.lacher_tout()        à la fin
 
 const Veille := preload("res://scripts/lieux/eglise/veille.gd")
 const AU_CONTACT_M := 1.9
-const EN_RETARD_S := 0.12
 const MARGE_M := 0.6
 const ATTAQUES := ["coup_puissant", "lancer_poignards"]
 
@@ -86,8 +85,8 @@ func _attendre_l_ombre() -> void:
 func _s_ecarter(v: Node) -> bool:
 	if not _tard.has(v):
 		_tard[v] = tirage.randf() < maladresse
-	if _tard[v] and v.tombe_dans() > EN_RETARD_S:
-		tenir("avancer", false)  # il n'a rien vu : il reste où il est
+	if _tard[v]:
+		tenir("avancer", false)  # il n'a rien vu : il reste dessous (même un saut au dernier moment le sauverait)
 		return true
 	var travers: Vector3 = v._sens.cross(Vector3.UP).normalized()
 	if not [0.0, MARGE_M, -MARGE_M].any(func(m: float) -> bool: return v.touche(_heros.global_position + travers * m)):
