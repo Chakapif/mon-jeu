@@ -174,6 +174,13 @@ func _tester_place() -> void:
 	_verifier(rad_to_deg(_lieu.global_basis.z.angle_to(vers)) < 2.0, "sa porte regarde le chemin")
 	var feux: int = _lieu.find_children("*", "CPUParticles3D", true, false).size()
 	_verifier(feux >= 11, "dix feux dehors, un dedans (%d)" % feux)
+	for lande: Node in get_nodes_in_group("herbe_lande"):
+		var masque: Image = lande.herbe.material_override.get_shader_parameter("masque").get_image()
+		var zone: Vector4 = lande.herbe.material_override.get_shader_parameter("zone")
+		for ou: Vector3 in [Vector3.ZERO, Vector3(-5.0, 0.0, -4.0), Vector3(-0.1, 0.0, 7.0)]:
+			var la: Vector3 = _lieu.to_global(ou)
+			var ici := Vector2i(Vector2(la.x - zone.x, la.z - zone.y) / Vector2(zone.z, zone.w) * Vector2(masque.get_size()))
+			_verifier(masque.get_pixelv(ici).g == 0.0, "aucune herbe ne traverse le plancher en %s" % ou)
 	var lampes: Array = _lieu.get_children().filter(func(n: Node) -> bool:
 		return n is OmniLight3D or is_instance_valid(n.get("lampe")))
 	_verifier(lampes.size() <= 3, "trois lampes dehors au plus, celle de la porte comprise (%d)" % lampes.size())

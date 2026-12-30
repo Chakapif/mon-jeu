@@ -61,6 +61,7 @@ func _preparer() -> void:
 	_dedans.add_child(nef)
 	nef.batir(fiche["nef"])
 	_poser_le_perron()
+	_faucher_l_herbe()
 	Navigation.refaire(self)
 	_poser_la_lampe()
 	await get_tree().process_frame
@@ -167,6 +168,40 @@ func _poser_le_perron() -> void:
 	corps.add_child(forme)
 	add_child(corps)
 	noter("perron posé : %.2f m à monter, %.1f m de long" % [haut, long])
+
+
+# L'herbe suit le terrain, donc aussi sous le plancher, qu'elle traverse : son image du sol
+# dit « pas ici » sur la salle et son porche (comme tumulus.gd).
+func _faucher_l_herbe() -> void:
+	var f: Dictionary = fiche["nef"]
+	var demi := Vector2(float(f["longueur_m"]) / 2.0, float(f["largeur_m"]) / 2.0) + Vector2.ONE * 0.6
+	var porche := float(f["porte"]["porche_m"]) + Nef.EPAIS + float(fiche["perron"]["seuil_m"][0])
+	var rayon := demi.length() + porche
+	var fauchees := 0
+	for lande: Node in get_tree().get_nodes_in_group("herbe_lande"):
+		var matiere := lande.herbe.material_override as ShaderMaterial
+		var image := matiere.get_shader_parameter("masque") as Texture2D if matiere != null else null
+		var masque: Image = image.get_image() if image != null else null
+		if masque == null:
+			continue
+		if masque.is_compressed():
+			masque.decompress()
+		var zone: Vector4 = matiere.get_shader_parameter("zone")
+		var pas := Vector2(zone.z / masque.get_width(), zone.w / masque.get_height())
+		var ici := Vector2(global_position.x - zone.x, global_position.z - zone.y)
+		for x in range(maxi(int((ici.x - rayon) / pas.x), 0), mini(ceili((ici.x + rayon) / pas.x), masque.get_width())):
+			for y in range(maxi(int((ici.y - rayon) / pas.y), 0), mini(ceili((ici.y + rayon) / pas.y), masque.get_height())):
+				var monde := (Vector2(x, y) + Vector2.ONE * 0.5) * pas + Vector2(zone.x, zone.y)
+				var la := to_local(Vector3(monde.x, global_position.y, monde.y))
+				var dans_la_salle := absf(la.x) < demi.x and absf(la.z) < demi.y
+				var dans_le_porche := absf(la.x - float(f["porte"]["x"])) < 1.6 and la.z >= 0.0 and la.z < demi.y + porche
+				if dans_la_salle or dans_le_porche:
+					var teinte := masque.get_pixel(x, y)
+					teinte.g = 0.0
+					masque.set_pixel(x, y, teinte)
+					fauchees += 1
+		matiere.set_shader_parameter("masque", ImageTexture.create_from_image(masque))
+	noter("herbe fauchée sous la salle : %d points du sol" % fauchees)
 
 
 func _poser_la_lampe() -> void:
