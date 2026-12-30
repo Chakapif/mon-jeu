@@ -190,7 +190,7 @@ func _tester_armee() -> void:
 	var cardinaux := POINTS_CARDINAUX.filter(func(p: String) -> bool: return RegEx.create_from_string("\\b%s\\b" % p).search(basse + " " + str(etape.get("ou", "")).to_lower()) != null)
 	_verifier(cardinaux.is_empty(), "sans point cardinal %s" % [cardinaux])
 	var repere: Variant = etape.get("repere", etape.get("lieu"))
-	var dehors := repere is Array and repere.size() == 3 \
+	var dehors: bool = repere is Array and repere.size() == 3 \
 		and Vector2(float(repere[0]) - _lieu.global_position.x, float(repere[2]) - _lieu.global_position.z).length() >= float(etape.get("sortie_m", 24.0))
 	_verifier(dehors, "son repère est dehors, là où ça commence : %s" % [repere])
 	_verifier(not str(etape.get("ou", "")).contains("là où tu es"), "son endroit ne dit pas « là où tu es » : « %s »" % etape.get("ou", ""))
