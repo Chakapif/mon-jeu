@@ -5,6 +5,9 @@ extends SceneTree
 ##   godot --headless --path . -s res://outils/pilote_alpha.gd -- [acc=4] [vieille] [table=res://alpha_table.md] [journal=res://alpha_journal.txt]
 ##   vieille : une vieille partie, niveau 60, les anciennes quêtes déjà rendues, au lieu d'une neuve
 ##   dague : le héros neuf reçoit une dague en main (la partie neuve de l'essai n'en a pas)
+##   partie=res://…/apres_06.json : repart d'une partie gardée (alpha_parties/apres_NN.json, une
+##     par quête finie) ; jusqu_a=11 : s'arrête une fois la quête 11 finie (un morceau de la chaîne)
+##   depuis=N : exploration seulement, commence à la quête N par /histoire N (pas une preuve)
 ##   planche=res://planche quetes=1,2,7 : à chaque étape de ces quêtes, l'écran entier (etape-NN.jpg)
 ##     et ses textes (etape-NN.txt) ; ce qu'il fallait faire, à part, dans reponses.txt (à côté de la
 ##     table). Les autres quêtes sont sautées par /histoire N ; ni mort ni rechargement. Avec une fenêtre :
@@ -83,6 +86,7 @@ var _photos := 0
 var _images := true               # planche : faux, les textes seulement (sans rendu)
 var _dague := false
 var _pas_su := {}                 # pilote_alpha.json « pas_su » : ce que le pilote ne sait pas jouer
+var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
 var _partie_de_depart := ""       # une vraie sauvegarde, copiée dans PARTIE avant d'ouvrir la carte
 var _origine := ""                # d'où part ce passage, pour la ligne CHAÎNE
@@ -131,6 +135,8 @@ func _lancer() -> void:
 			_vieille = true
 		elif mot.begins_with("planche="):
 			_planche = mot.substr(8)
+		elif mot.begins_with("jusqu_a="):
+			_jusqu_a = int(mot.substr(8))
 		elif mot.begins_with("depuis="):
 			_depuis = int(mot.substr(7))
 		elif mot.begins_with("partie="):
@@ -436,6 +442,7 @@ func _jouer_l_histoire() -> void:
 	var finies: Array[int] = []
 	var jamais: Array[int] = []      # quêtes dont une étape n'a pas été essayée
 	var bloque_a := ""
+	var bout_voulu := false
 	der.avancer()
 	for garde in fiches.size() + 2:
 		var fiche: Dictionary = der.quete_en_cours()
@@ -528,7 +535,8 @@ func _jouer_l_histoire() -> void:
 		ligne["minimap"] = "%d / %d" % [vus_carte, etapes]
 		ligne["ou"] = "%d / %d" % [etapes - sans_ou.size(), etapes]
 		if not sans_ou.is_empty():
-			rouges.append("ne dit pas où : " + ", ".join(sans_ou))
+			ligne["a_revoir"] = "phrase sans repère : " + ", ".join(sans_ou)
+			ligne["notes"].append(ligne["a_revoir"])
 		if der.situation(fiche) == "finie":
 			ligne["finie"] = _heure(_temps)
 			if _temps - debut < 1.0:
@@ -561,12 +569,16 @@ func _jouer_l_histoire() -> void:
 		_finir_la_ligne(ligne, debut)
 		if arret != "":
 			break
+		if _jusqu_a > 0 and numero >= _jusqu_a and der.situation(fiche) == "finie":
+			_noter("morceau voulu jusqu'à la quête %d : fini, il s'arrête là" % _jusqu_a)
+			bout_voulu = true
+			break
 	var toutes := fiches.size()
 	var premiere: int = finies.min() if not finies.is_empty() else _depuis
 	var suite: int = finies.max() if not finies.is_empty() else 0
 	_chaine = "CHAÎNE : quêtes %d à %d sur %d%s, %s%s" % [premiere if premiere > 0 else 1, suite, toutes,
 		(" (depuis %s)" % _origine) if _origine != "" else "",
-		("bloque à " + bloque_a) if bloque_a != "" else ("rien ne bloque" if suite == toutes else "s'arrête sans blocage"),
+		("bloque à " + bloque_a) if bloque_a != "" else ("rien ne bloque" if suite == toutes else ("morceau fini, arrêté là (jusqu_a=%d)" % _jusqu_a if bout_voulu else "s'arrête sans blocage")),
 		(" ; pas essayé par le pilote : %s" % ", ".join(PackedStringArray(jamais.map(func(n: int) -> String: return str(n))))) if not jamais.is_empty() else ""]
 
 
@@ -574,6 +586,8 @@ const PILOTES_DE_LIEU := {"orages": "res://scripts/lieux/orages/pilote_orages.gd
 	"tumulus": "res://scripts/lieux/tumulus/pilote_tumulus.gd"}
 const PILOTE_GARM := "res://scripts/mondes/garm/pilote_garm.gd"
 const LIEU_MAX_S := 600.0
+## Un pilote de lieu ne sert qu'aux quêtes qui visent ce lieu (le numéro au début de la clé d'étape).
+const QUETES_DES_LIEUX := {"orages": ["07"], "tumulus": ["09"]}
 const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "eau": "res://scripts/boss_final/eau/pilote_kraken.gd",
 	"feu": "res://scripts/boss_final/feu/pilote_phenix.gd", "foudre": "res://scripts/boss_final/foudre/pilote_foudre.gd",
 	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
@@ -668,15 +682,17 @@ func _faire_les_gestes(der, cle: String) -> String:
 
 ## Le combat qui se joue ici, et son pilote (ceux des tests de chaque lieu et de chaque boss) :
 ## {"noeud", "nom", "pilote": chemin, "args": "heros_lieu" ou "lieu_heros" ou "garm"} ; {} sinon.
-func _combat_ici() -> Dictionary:
+func _combat_ici(cle: String) -> Dictionary:
+	var quete := cle.left(2)
+	var vise := func(noms: Array) -> bool: return quete in noms
 	var cour := _noeud_au_script("mondes/garm/cour_de_garm.gd")
-	if cour != null:
+	if cour != null and vise.call(["08"]):
 		return {"noeud": cour, "nom": "Garm", "pilote": PILOTE_GARM, "args": "garm"}
 	var nuit := _noeud_au_script("grand_siege/nuit.gd")
-	if nuit != null:
+	if nuit != null and vise.call(["11"]):
 		return {"noeud": nuit, "nom": "le grand siège", "pilote": "res://scripts/grand_siege/pilote.gd", "args": "lieu_heros"}
 	var plus_pres := {}
-	for element: String in PLATEFORMES:
+	for element: String in (PLATEFORMES if vise.call(["16", "17"]) else {}):
 		for n: Node in root.find_children("*", "Node3D", true, false):
 			if n.scene_file_path == "res://scenes/boss_final/%s/plateforme.tscn" % element and (n as Node3D).is_inside_tree() \
 					and _distance(n) < 80.0 and (plus_pres.is_empty() or _distance(n) < _distance(plus_pres["noeud"])):
@@ -684,22 +700,24 @@ func _combat_ici() -> Dictionary:
 	if not plus_pres.is_empty():
 		return plus_pres
 	var final := get_first_node_in_group("boss_final") as Node3D
-	if final != null and final.is_inside_tree():
+	if final != null and final.is_inside_tree() and vise.call(["16", "17"]):
 		return {"noeud": final, "nom": "Morvan", "pilote": "res://scripts/boss_final/sorcier/pilote.gd", "args": "heros_lieu"}
 	var duel := get_first_node_in_group("duel_dragons") as Node3D
-	if duel != null and duel.is_inside_tree() and _distance(duel) < 150.0:
+	if duel != null and duel.is_inside_tree() and _distance(duel) < 150.0 and vise.call(["13", "14"]):
 		return {"noeud": duel, "nom": "les dragons", "pilote": "res://scripts/duel_dragons/pilote_dragons.gd", "args": "heros_lieu"}
 	if ResourceLoader.exists("res://scripts/lieux/lieu_vivant.gd"):
 		var Lieu = load("res://scripts/lieux/lieu_vivant.gd")
 		for nom: String in PILOTES_DE_LIEU:
+			if not vise.call(QUETES_DES_LIEUX.get(nom, [])):
+				continue
 			var lieu: Node3D = Lieu.trouver(self, nom)
 			if lieu != null and lieu.is_inside_tree() and _distance(lieu) < 70.0:
 				return {"noeud": lieu, "nom": nom, "pilote": PILOTES_DE_LIEU[nom], "args": "heros_lieu"}
 	return {}
 
 
-func _lieu_proche() -> Node3D:
-	return _combat_ici().get("noeud")
+func _lieu_proche(cle: String) -> Node3D:
+	return _combat_ici(cle).get("noeud")
 
 
 func _noeud_au_script(fin: String) -> Node3D:
@@ -726,7 +744,7 @@ func _jouer_le_lieu(der, cle: String) -> String:
 				await _attendre_la_carte()
 			dit = "arche traversée"
 			break
-	var ici := _combat_ici()
+	var ici := _combat_ici(cle)
 	if ici.is_empty() or der.cle_de_l_etape() != cle or not ResourceLoader.exists(str(ici["pilote"])):
 		return dit
 	var lieu: Node3D = ici["noeud"]
@@ -881,9 +899,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 			fait += "parlé à %s" % qui
 		"battre":
 			var cibles: Array = etape["cible"] if etape.get("cible") is Array else ([etape["cible"]] if etape.has("cible") else [])
-			if _ce_que_le_pilote_ne_sait_pas(etape) != "" and _lieu_proche() == null:
+			if _ce_que_le_pilote_ne_sait_pas(etape) != "" and _lieu_proche(cle) == null:
 				return "pas essayé"
-			if _lieu_proche() != null:
+			if _lieu_proche(cle) != null:
 				fait = "combat de lieu"
 			elif cibles.is_empty():
 				fait = "rien à frapper d'écrit (trace %s)" % etape.get("trace", "")
@@ -1587,6 +1605,8 @@ func _etat(ligne: Dictionary) -> String:
 		return "pas essayé"
 	if ligne["bloque"] != "":
 		return "BLOQUÉE"
+	if ligne["finie"] != "" and str(ligne.get("a_revoir", "")) != "":
+		return "finie, phrase à revoir"
 	return "finie" if ligne["finie"] != "" else "pas finie"
 
 
