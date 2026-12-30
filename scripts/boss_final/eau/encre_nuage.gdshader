@@ -10,28 +10,28 @@ varying vec3 sens;
 varying float dedans;  // la caméra est avalée : de 0 à 1
 
 // Le même bruit vu de trois côtés : ni couture ni pôle.
-float volutes(vec3 p, float serre, float va) {
+float volutes(vec3 p, float serre, float va, float flou) {
 	vec3 w = p * p;
 	vec3 q = p * serre + vec3(0.0, -TIME * va, TIME * va * 0.6);
-	return textureLod(bruit, q.yz, 1.0).r * w.x + textureLod(bruit, q.zx + 0.37, 1.0).r * w.y
-		+ textureLod(bruit, q.xy + 0.71, 1.0).r * w.z;
+	return textureLod(bruit, q.yz, flou).r * w.x + textureLod(bruit, q.zx + 0.37, flou).r * w.y
+		+ textureLod(bruit, q.xy + 0.71, flou).r * w.z;
 }
 
 void vertex() {
 	sens = normalize(VERTEX);
 	dedans = 1.0 - smoothstep(0.6, 1.0, distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD) / length(MODEL_MATRIX[0].xyz));
-	// Des bosses et des creux : la silhouette bouillonne.
-	VERTEX *= 1.0 - 0.45 * (1.0 - smoothstep(0.25, 0.75, volutes(sens, 0.55, 0.05)));
+	// De larges bosses, douces : plus serrées, la peau se plierait en éclats.
+	VERTEX *= 1.0 - 0.22 * (1.0 - smoothstep(0.35, 0.65, volutes(sens, 0.3, 0.04, 5.0)));
 }
 
 void fragment() {
 	vec3 p = normalize(sens);
-	float gros = volutes(p, 0.7, 0.05);
-	float fin = volutes(p, 2.3, 0.09);
+	float gros = volutes(p, 0.45, 0.04, 3.0);
+	float fin = volutes(p, 1.3, 0.07, 1.0);
 	float matiere = gros * 0.65 + fin * 0.35;
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	// De dehors, le bord s'effiloche ; de dedans, le même noir partout.
-	float dehors = smoothstep(0.12, 0.62, face + (matiere - 0.5) * 1.1);
+	float dehors = smoothstep(0.08, 0.6, face * (0.35 + 1.5 * matiere));
 	float jour = smoothstep(0.5, 0.8, matiere) * (0.35 + 0.65 * smoothstep(-0.4, 1.0, p.y));
 	ALBEDO = mix(encre, clair, FRONT_FACING ? jour : jour * 0.4);
 	ALPHA = FRONT_FACING ? 0.94 * dehors : 0.8 * dedans;
