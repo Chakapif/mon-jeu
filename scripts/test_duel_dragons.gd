@@ -6,6 +6,7 @@ extends SceneTree
 ##   … -- seulement=combats                 une partie (voir PARTIES)
 ##   … -- seulement=combats graines=5       plus de combats
 ##   … -- seulement=archer tours_a_l_arc=3  les trois tours à l'arc
+##   … -- seulement=un_moment moment=4      un seul de ses moments, au pilote : court
 ##   … -- seulement=combats sans=dragonnets un système allumé, éteint pour comparer
 ##
 ## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
@@ -22,7 +23,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "un_moment", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -39,6 +40,7 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
+var _moment := 0        # « _partie » ne joue que celui-là ; 0 : tous
 var _guide := true      # « sans_guide » : il n'attire jamais Cethiel contre un rocher
 var _sur_lui := false   # l'archer ne vise que Vorndrak tant qu'il est là
 var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » secondes de ses coups
@@ -73,6 +75,8 @@ func _lancer() -> void:
 			_premiere = int(argument.trim_prefix("premiere="))
 		elif argument.begins_with("tours_a_l_arc="):
 			_tours_a_l_arc = int(argument.trim_prefix("tours_a_l_arc="))
+		elif argument.begins_with("moment="):
+			_moment = int(argument.trim_prefix("moment="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
 		elif argument.begins_with("avec="):
@@ -1629,6 +1633,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		if _sur_lui:
 			volant.cible.personnage.definir_pv(roundi(volant.cible.personnage.obtenir_pv_max() * _vie_au_vol))
 		_evenement._regler_la_vie(_boss)
+		if _moment > 0:
+			_boss.personnage.definir_pv(roundi(_boss.pv_max * _duel.moments.debut(_moment - 1)))
 		_heure = 0.0
 		_releve = {"passages": [], "autres": [], "choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
 			"petits": 0, "calcul": 0.0, "calcul_max": 0.0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0, "traque": 0.0,
@@ -1643,7 +1649,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		var bas: float = 1.0
 		var retire_a := -1.0
 		var reste: float = 1.0  # la vie de Cethiel : elle se soigne à la mort du héros
-		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S * (1.5 if _sur_lui else 1.0):
+		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S * (1.5 if _sur_lui else 1.0) \
+				and (_moment == 0 or _duel.moments.rang < _moment):
 			juge.regarder(PAS)
 			if joue:
 				pilote.jouer(PAS)
@@ -1738,6 +1745,18 @@ func _dire(message: String) -> void:
 func _compter(quoi: String, nom: String) -> void:
 	if _releve.has(quoi):
 		_releve[quoi][nom] = _releve[quoi].get(nom, 0) + 1
+
+
+## Un seul moment, au pilote : sa durée, et des coups toujours annoncés. « combats » les enchaîne.
+func _un_moment() -> void:
+	var voulu := _moment
+	_moment = voulu if voulu > 0 else 4
+	for graine in range(_premiere, _premiere + _graines):
+		var ligne: Dictionary = (await _partie("appliqué", graine, 0.35, 0.0))[0]
+		_verifier(_heros.get_node("StatsVitales").pv_courants > 0 and ligne["s"] >= 25.0 and ligne["s"] <= 120.0,
+			"moment %d, « %s » : %.0f s (de 25 à 120)" % [_moment, _duel.moments.tous()[_moment - 1]["nom"], ligne["s"]])
+		_verifier(ligne["injustes"] == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % ligne["injustes"])
+	_moment = voulu
 
 
 ## Un joueur appliqué, à l'épée : 5 minutes pour Cethiel, et aucun moment escamoté.
