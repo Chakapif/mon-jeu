@@ -5,8 +5,8 @@ extends SceneTree
 ##   godot --path . --resolution 1280x720 --fixed-fps 30 -s res://outils/photos/pilotes.gd -- <dossier> <quêtes : 1,2,4> [première quête]
 ## Ne se lance pas à la main : pilotes.py le fait, par lots, et repart après une quête qui fait tomber Godot.
 ## Sur la carte d'essai, chaque quête est ouverte par son bouton (« /histoire N »), puis, étape par étape :
-##   <qNN-eK>-arrivee.jpg  la caméra du jeu, le héros posé à quelques pas, tourné vers l'endroit de l'étape
-##   <qNN-eK>-chose.jpg    une caméra plus près, sur l'endroit lui-même
+##   <qNN-eK>-arrivee.jpg  la caméra du jeu, le héros posé à quelques pas, face à l'endroit de l'étape
+##   <qNN-eK>-chose.jpg    une caméra plus près, sur vu de près
 ## et l'étape est passée (comme « /passer ») pour la suivante. Une étape sans endroit, ou sur une autre carte, n'a que
 ## la vue d'arrivée là où le héros se trouve. Une ligne par vue dans <dossier>/legendes.txt : l'endroit, ce que dit le
 ## journal (ce qu'on devrait y voir). Marques : « @@PHOTO DEBUT n », « @@PHOTO VUE fichier », « @@PHOTO FIN n code ».
@@ -114,7 +114,7 @@ func _deux_vues(nom: String, texte: String, de: Vector3, cible: Vector3) -> int:
 	_jeu()
 	for i in POSEES:
 		await physics_frame
-	var pire := await _photo(nom + "-arrivee", texte + " — ce que voit le joueur en arrivant")
+	var pire := await _photo(nom + "-arrivee", texte + " — à hauteur du héros, en arrivant")
 	if _camera == null or not is_instance_valid(_camera):
 		_camera = Camera3D.new()
 		_camera.far = 900.0
@@ -123,7 +123,7 @@ func _deux_vues(nom: String, texte: String, de: Vector3, cible: Vector3) -> int:
 	var oeil := cible - sens * PRES + Vector3.UP * 3.0
 	_camera.look_at_from_position(oeil, cible + Vector3.UP * 0.8, Vector3.UP)
 	_camera.current = true
-	pire = maxi(pire, await _photo(nom + "-chose", texte + " — l'endroit lui-même"))
+	pire = maxi(pire, await _photo(nom + "-chose", texte + " — vu de près"))
 	_jeu()
 	return pire
 
@@ -168,7 +168,7 @@ func _vues_de(nom: String, liste: Array) -> int:
 		_jeu()
 		for i in POSEES:
 			await physics_frame
-		pire = maxi(pire, await _photo("%s-%s" % [nom, une[0]], "%s, à %d m, vue du joueur : %s" % [une[0], int(AUPRES), une[2]]))
+		pire = maxi(pire, await _photo("%s-%s" % [nom, une[0]], "%s, à %d m, à hauteur du héros : %s" % [une[0], int(AUPRES), une[2]]))
 	return pire
 
 
