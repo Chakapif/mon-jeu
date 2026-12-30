@@ -28,7 +28,8 @@ static func tendre(depart: Node3D, cible: Node3D, duree: float, largeur: float, 
 	fil._largeur = largeur
 	fil._creux = randf_range(-0.5, 0.5)
 	fil._matiere.set_shader_parameter("coeur", Color(str(couleurs["coeur"])))
-	fil._matiere.set_shader_parameter("bord", Color(str(couleurs["bord"])))
+	fil._matiere.set_shader_parameter("bord", Color(str(couleurs["bord_du_fil"])))
+	fil._matiere.set_shader_parameter("lueur", Color(str(couleurs["bord"])))
 	return fil
 
 

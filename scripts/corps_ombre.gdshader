@@ -1,13 +1,14 @@
 // Le corps du Tisseombre pendant la forme : posé par-dessus ses matières
 // (material_overlay), il les mange par lambeaux, des mains et des pieds vers le cœur.
 // Éclairé comme le reste : sans lumière, ce serait un aplat de peinture. Des veines y
-// luisent à peine.
+// luisent de plus en plus : le danger se lit sur lui.
 shader_type spatial;
 render_mode depth_draw_never, shadows_disabled;
 
 uniform vec3 coeur : source_color = vec3(0.11, 0.04, 0.09);
 uniform vec3 bord : source_color = vec3(0.86, 0.71, 0.80);
 uniform float force = 0.0;   // 0 : son corps ; 1 : presque plus que de l'ombre
+uniform float veines = 0.0;  // suit la puissance : à peine d'abord, nettes à +80 %
 
 varying vec3 ici;
 
@@ -42,7 +43,7 @@ void fragment() {
 	ALBEDO = mix(coeur * 0.35, bord * 0.5, lisere * 0.5);
 	float veine = smoothstep(0.045, 0.0, abs(bruit(ici * vec3(11.0, 6.0, 11.0) + bruit(ici * 19.0) * 0.8) - 0.5));
 	float bat = 0.55 + 0.45 * sin(TIME * 2.6 - ici.y * 4.0);
-	EMISSION = bord * veine * plein * bat * force * 0.16;
+	EMISSION = bord * veine * smoothstep(0.0, 0.12, mange) * bat * mix(0.05, 1.1, veines * veines);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
 	ALPHA = clamp(plein * 0.93 + lisere * 0.25, 0.0, 0.95);

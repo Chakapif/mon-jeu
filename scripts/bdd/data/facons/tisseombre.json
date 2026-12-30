@@ -53,6 +53,7 @@
 		"plein": "7a2f5c",
 		"bord": "dcb6cb",
 		"fumee": "4b3645",
+		"bord_du_fil": "4a1c3a",
 		"mortel": "c8323c"
 	},
 	"_robe": "La cape du héros, déchirée tant qu'il est Tisseombre (robe_tisseombre.gd). « choisie » : le modèle porté. lanieres : combien en largeur ; longueur : la plus courte et la plus longue, en part de la cape ; trous et noircie : de 0 à 1 ; repos : ce qui est déjà déchiré hors de la forme, qui finit de la défaire.",

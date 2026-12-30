@@ -21,6 +21,8 @@ const TAILLE_FUMEE := 0.65    # m
 ## La force du corps mangé : à l'entrée, puis au bout de MANGE_S secondes.
 const MANGE := Vector2(0.35, 0.8)
 const MANGE_S := 40.0
+## La puissance en plus où ses veines luisent nettement (0,8 : +80 %).
+const VEINES_NETTES := 0.8
 
 var _regles: Node
 var _joueur: CharacterBody3D
@@ -80,6 +82,7 @@ func _process(_delta: float) -> void:
 	if _regles.en_forme():
 		var part := clampf(_regles._temps / MANGE_S, 0.0, 1.0)
 		_corps.set_shader_parameter("force", lerpf(MANGE.x, MANGE.y, part))
+		_corps.set_shader_parameter("veines", clampf((_regles.puissance() - 1.0) / VEINES_NETTES, 0.0, 1.5))
 		if _robe != null:
 			_robe.avancer(part)
 	for r: Array in _rongeurs.duplicate():
