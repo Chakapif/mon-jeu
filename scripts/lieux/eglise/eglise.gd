@@ -56,7 +56,8 @@ func _preparer() -> void:
 	_dedans.name = "Dedans"
 	_dedans.visible = false
 	add_child(_dedans)
-	await get_tree().process_frame
+	if not await _encore_sur_la_carte():
+		return
 	nef = Nef.new()
 	_dedans.add_child(nef)
 	nef.batir(fiche["nef"])
@@ -64,16 +65,27 @@ func _preparer() -> void:
 	_faucher_l_herbe()
 	Navigation.refaire(self)
 	_poser_la_lampe()
-	await get_tree().process_frame
+	if not await _encore_sur_la_carte():
+		return
 	for place: Array in fiche["veilles"]["figes"]:
 		_figes.append(_asseoir_un_fige(place))
-		await get_tree().process_frame
+		if not await _encore_sur_la_carte():
+			return
 	var noir := Obscurite.new()
 	noir.part = _noir_ici
 	noir.ambiante = fiche["ambiante"]
 	add_child(noir)
 	_pret = true
 	_installer(etape)
+
+
+# Une image plus tard : la carte a pu être quittée entre-temps (retour à l'accueil), on n'installe plus rien.
+func _encore_sur_la_carte() -> bool:
+	await get_tree().process_frame
+	if not is_inside_tree():
+		(Engine.get_main_loop() as SceneTree).root.get_node("Debug").noter("lieu", "%s : carte quittée avant la fin de la pose, rien de plus n'est posé" % id)
+		return false
+	return true
 
 
 func _poser_la_coque() -> void:
