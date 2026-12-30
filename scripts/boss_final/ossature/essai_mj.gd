@@ -7,7 +7,7 @@ extends Node
 ##     /plateforme feu     aller tout de suite sur la plateforme du feu
 ##     /element eau        poser l'eau dans le Néant, ou la détruire si elle y est
 ##     /chrono             arrêter le chrono de 3 minutes, ou le relancer
-##     /sauron griffe      Sauron seul refait cette attaque en boucle, /immortel allumé
+##     /boucle griffe      Sauron seul refait cette attaque en boucle, /immortel allumé
 ##
 ## L'essai commence par une vraie sauvegarde, puis plus rien n'est écrit. À la fin
 ## (combat fini, /phase 0 ou carte quittée), le joueur retrouve tout ce qu'il avait,
@@ -19,7 +19,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Immortel := preload("res://scripts/immortel.gd")
-## Celles que /sauron refait en boucle (sorcier.json) : les boutons de la liste « À tester ».
+## Celles que /boucle refait en boucle (sorcier.json) : les boutons de la liste « À tester ».
 const ATTAQUES := ["lances", "croix", "cercle", "griffe", "deux_griffes", "implosion", "rayon", "orbe", "sceau"]
 ## Points de vie sous lesquels on ne descend pas pendant un essai.
 const PLANCHER := 1
@@ -47,7 +47,7 @@ func _ready() -> void:
 	Commandes.ajouter("plateforme", "boss final : aller à une plateforme (air, eau, feu, terre, foudre)", _plateforme)
 	Commandes.ajouter("element", "boss final : poser un élément dans le Néant, ou le détruire s'il y est", _element)
 	Commandes.ajouter("chrono", "boss final : arrêter ou relancer le chrono de 3 minutes", _chrono)
-	Commandes.ajouter("sauron", "boss final : Sauron seul refait une attaque en boucle (%s)" % ", ".join(ATTAQUES), _sauron)
+	Commandes.ajouter("boucle", "boss final : Sauron seul refait une attaque en boucle (%s)" % ", ".join(ATTAQUES), _boucle)
 
 
 ## Vrai pendant un combat qui compte, jusqu'au retour sur la carte.
@@ -206,9 +206,9 @@ func _chrono(_arguments: PackedStringArray) -> String:
 
 # Sauron seul, au premier duel : ni esprits, ni fantômes, ni bascule, ni sol qui tombe, ni
 # changement de phase. Il refait cette attaque, avec son annonce et sa pause du vrai combat.
-func _sauron(arguments: PackedStringArray) -> String:
+func _boucle(arguments: PackedStringArray) -> String:
 	if arguments.is_empty() or not arguments[0].to_lower() in ATTAQUES:
-		return "/sauron %s ; /phase 0 pour arrêter." % ", ".join(ATTAQUES)
+		return "/boucle %s ; /phase 0 pour arrêter." % ", ".join(ATTAQUES)
 	if not _pret():
 		return PAS_MAINTENANT
 	if not commencer():

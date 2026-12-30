@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_boss_final_entrainement.gd — /sauron : une seule attaque de Sauron, en boucle
+## test_boss_final_entrainement.gd — /boucle : une seule attaque de Sauron, en boucle
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_entrainement.gd
 ## Pour chacun des neuf boutons de la liste « À tester » : la commande lance le combat,
@@ -58,14 +58,14 @@ func _boutons() -> void:
 	var donnees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))
 	var lignes: Array = donnees["listes"]["essai"]["lignes"]
 	for attaque: String in EssaiMJ.ATTAQUES:
-		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/sauron " + attaque)
+		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/boucle " + attaque)
 		_verifier(ligne.size() == 1 and ligne[0].get("retour", "") == "/phase 0", "un bouton pour « %s »" % attaque)
 
 
 func _une(attaque: String) -> void:
-	print("\n-- /sauron %s --" % attaque)
+	print("\n-- /boucle %s --" % attaque)
 	_journal.clear()
-	var dit := Commandes.executer("/sauron " + attaque)
+	var dit := Commandes.executer("/boucle " + attaque)
 	_verifier("en boucle" in dit, "la commande répond : %s" % dit)
 	_verifier(_final.en_cours() and _final.essai.en_essai, "le combat commence, en essai : rien n'est perdu")
 	_verifier(_personnage.immortel, "/immortel allumé")
@@ -98,8 +98,11 @@ func _une(attaque: String) -> void:
 # À 1 point de vie, l'essai recommence : avec la même attaque.
 func _repart_avec_elle() -> void:
 	print("\n-- À 1 point de vie, puis /phase 0 --")
-	Commandes.executer("/sauron orbe")
-	await physics_frame
+	# Par le chat, comme le bouton : aucun autre mot ne la prend pour lui.
+	get_first_node_in_group("terminal").lancer("/boucle orbe", "un test")
+	for i in 5:
+		await physics_frame
+	_verifier(_final.en_cours() and _final.entrainement == "orbe", "par le chat aussi, c'est l'orbe en boucle")
 	var avant: Node = _final.sorcier
 	_personnage.definir_pv(EssaiMJ.PLANCHER)
 	for i in 10:

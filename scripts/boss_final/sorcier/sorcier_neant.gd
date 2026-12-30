@@ -98,7 +98,7 @@ var _place_vue := []         # [la dalle, ses changements, son rayon, sa place] 
 var _sans_sol_s := 0.0
 var _reculs := {}            # joueur -> mètres ajoutés à sa caméra
 var _vue_m := 0.0            # la vue recule au moins comme s'il avait cette taille
-## Une seule attaque, refaite en boucle (/sauron, essai_mj.gd) : ni bascule, ni grand sort,
+## Une seule attaque, refaite en boucle (/boucle, essai_mj.gd) : ni bascule, ni grand sort,
 ## et le sol ne tombe pas. Vide : le vrai combat.
 var entrainement := ""
 

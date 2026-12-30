@@ -64,7 +64,7 @@ var chrono := 0.0
 var mannequins := false
 ## Commande /chrono : le temps ne passe plus.
 var chrono_arrete := false
-## Une seule attaque du Sorcier, en boucle, seul (/sauron, essai_mj.gd) : au plancher, il
+## Une seule attaque du Sorcier, en boucle, seul (/boucle, essai_mj.gd) : au plancher, il
 ## reprend sa vie au lieu de changer de phase. Vide : le vrai combat.
 var entrainement := ""
 
