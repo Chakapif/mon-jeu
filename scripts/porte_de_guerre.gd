@@ -58,7 +58,7 @@ func _ready() -> void:
 	for nom: String in ["battant_gauche", "battant_droit"]:
 		var battant := _corps(modele.find_child(nom, true, false), AnimatableBody3D.new())
 		var sens := -signf(battant.position.x)  # du gond vers le milieu
-		_bloquer(battant, Vector3(sens * 1.95, 4.8, 0.0), Vector3(3.9, 9.5, 0.4))
+		_bloquer(battant, Vector3(sens * 2.0, 4.8, 0.0), Vector3(4.0, 9.5, 0.4))  # ils se recouvrent : un tir ne passe pas entre eux
 		_battants.append(battant)
 	_herse = _corps(modele.find_child("herse", true, false), AnimatableBody3D.new())
 	_bloquer(_herse, HERSE[0], HERSE[1])

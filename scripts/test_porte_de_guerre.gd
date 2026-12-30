@@ -103,6 +103,11 @@ func _tester_blocage(porte: Node3D) -> void:
 			for sens: float in [1.0, -1.0]:
 				if _passe(Vector3(0.3, 0.6, 0.3), i * 0.5, 9.0 * sens, -9.0 * sens, bas):
 					trous.append([i * 0.5, bas, sens])
+	for sens: float in [1.0, -1.0]:
+		for haut: float in [1.0, 3.0, 5.0, 8.0]:
+			var rayon := PhysicsRayQueryParameters3D.create(Vector3(0.0, haut, 9.0 * sens), Vector3(0.0, haut, -9.0 * sens), 1)
+			if root.world_3d.direct_space_state.intersect_ray(rayon).is_empty():
+				trous.append(["entre les battants", haut, sens])
 	_verifier(trous.is_empty(), "rien ne passe, ni au milieu, ni de côté, ni au-dessus %s" % [trous.slice(0, 5)])
 
 
@@ -133,7 +138,11 @@ func _tester_ouverture(porte: Node3D) -> void:
 		_verifier(_passe(A_PIED, 0.0, 9.0 * sens, -9.0 * sens) and _passe(A_PIED, 1.9, 9.0 * sens, -9.0 * sens)
 			and _passe(A_PIED, -1.9, 9.0 * sens, -9.0 * sens), "on passe à pied, %s" % ("en partant" if sens > 0.0 else "en revenant"))
 		_verifier(_passe(A_CHEVAL, 0.0, 9.0 * sens, -9.0 * sens), "et à cheval")
-	_verifier(not _passe(A_PIED, 3.4, 0.0, -8.0) and not _passe(A_PIED, -3.4, 0.0, -8.0), "pas à travers les battants ouverts")
+	# Parti devant le cadre : une forme déjà dans un battant ne le verrait pas.
+	_verifier(not _passe(A_PIED, 3.4, 9.0, -9.0) and not _passe(A_PIED, -3.4, 9.0, -9.0), "pas à travers les battants ouverts")
+	for cote: float in [-1.0, 1.0]:
+		var rayon := PhysicsRayQueryParameters3D.create(Vector3(0.0, 3.0, -2.5), Vector3(cote * 6.0, 3.0, -2.5), 1)
+		_verifier(not root.world_3d.direct_space_state.intersect_ray(rayon).is_empty(), "un battant ouvert arrête un tir")
 	_verifier(not _passe(A_PIED, 6.0, 9.0, -9.0) and not _passe(A_PIED, 0.0, 9.0, -9.0, 8.0), "ni par les montants, ni au-dessus de la herse")
 
 	print("\n-- Il s'éloigne --")
