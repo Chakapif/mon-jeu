@@ -27,6 +27,7 @@ signal etape_changee(avant: String, apres: String)
 signal engage_change(engage: bool, issue: String)
 
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const DOSSIER := "res://scripts/bdd/data/lieux_vivants/%s.json"
 const GROUPE := &"lieux_vivants"
@@ -167,9 +168,10 @@ func noter(quoi: String) -> void:
 	get_node("/root/Debug").noter("lieu", "%s : %s" % [id, quoi])
 
 
-## Vrai si rien d'autre n'occupe la carte : ni vague, ni boss, ni un autre lieu engagé.
+## Vrai si rien d'autre n'occupe la carte : ni vague, ni grand événement, ni boss, ni un
+## autre lieu engagé.
 func calme() -> bool:
-	return not get_tree().get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours()) \
+	return not HorlogeDuMonde.occupee(self) and not get_tree().get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours()) \
 		and not get_tree().get_nodes_in_group("boss").any(
 			func(b: Node) -> bool: return b.has_method("en_combat") and b.en_combat()) \
 		and not get_tree().get_nodes_in_group(GROUPE).any(func(l: Node) -> bool: return l != self and l.engage)
