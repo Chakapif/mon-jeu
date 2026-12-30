@@ -15,7 +15,7 @@ const RAYON_COUR := 25.0
 const FLOTTE := 0.15
 
 var _echecs := 0
-var _lignes: PackedStringArray = []
+var _lignes: Array[String] = []
 
 
 func _initialize() -> void:
