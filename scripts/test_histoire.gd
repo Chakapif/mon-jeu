@@ -43,6 +43,7 @@ func _lancer() -> void:
 	_tester_les_cartes()
 	_tester_la_relance()
 	_tester_le_don_sous_condition()
+	_tester_le_vieux_roi()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -767,3 +768,48 @@ func _tester_la_relance() -> void:
 	joueur.free()
 	DirAccess.remove_absolute(dossier.path_join("01_essai.json"))
 	Recit.oublier()
+
+
+## Le vieux roi, Aldebrand (clé « osric ») : un seul nom, écrit une fois (personnages.json). Muet jusqu'à la mort de
+## Roland ; lui parler ne donne qu'une description. La quête 11 le lève, il parle ensuite.
+func _tester_le_vieux_roi() -> void:
+	print("\n-- Le vieux roi --")
+	var osric: Dictionary = Recit.personnages().get("osric", {})
+	_verifier(str(osric.get("nom", "")) == "Aldebrand", "son nom, dans une seule donnée : %s" % osric.get("nom", "?"))
+	var dit := {}  # numéro -> ce qu'il dit, ou ce qu'on dit de lui
+	for fiche: Dictionary in Recit.quetes():
+		var a_dire: Array = fiche.get("phrases", []).duplicate()
+		for etape: Dictionary in fiche["etapes"]:
+			a_dire.append_array(etape.get("phrases", []) + etape.get("phrases_fin", []))
+			for liste: Variant in etape.get("reglages", {}).values():
+				if liste is Array:
+					a_dire.append_array(liste.filter(func(x: Variant) -> bool: return x is Dictionary and x.has("texte")))
+		for phrase: Dictionary in a_dire:
+			var texte := str(phrase["texte"])
+			if phrase.get("qui", "") == "osric" or "le roi" in texte.to_lower() and not "sans couronne" in texte:
+				dit.get_or_add(int(fiche["numero"]), []).append("%s : %s" % [phrase.get("qui", ""), texte])
+	print("        %s" % [dit])
+	var parle_avant := false
+	for numero: int in dit:
+		if numero < 11:
+			parle_avant = parle_avant or (dit[numero] as Array).any(func(l: String) -> bool: return l.begins_with("osric :"))
+	_verifier([2, 10, 11, 12, 18].all(func(n: int) -> bool: return dit.has(n)) and not parle_avant,
+		"on parle de lui aux quêtes 2, 10, 11, 12 et 18 ; lui ne dit rien avant la 11")
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(5)
+	var muet := d.replique("osric")
+	d.preparer(12)
+	var debout := d.replique("osric")
+	_verifier(muet.begins_with("Il ") and debout != muet and debout != "",
+		"lui parler avant la 11 : une description (« %s ») ; après : il répond (« %s »)" % [muet, debout])
+	# Le cavalier de la quête 10 : son signe dans une seule donnée, dit une fois, au départ.
+	var cavalier: Dictionary = Recit.personnages().get("cavalier", {})
+	var ou_dit: Array[String] = []
+	for fiche: Dictionary in Recit.quetes():
+		if "{signe_du_cavalier}" in JSON.stringify(fiche):
+			ou_dit.append(str(fiche["numero"]))
+	var phrase := d._remplir("Roland fait partir un cavalier, {signe_du_cavalier}.")
+	_verifier(str(cavalier.get("signe", "")) != "" and ou_dit == ["10"] and str(cavalier.get("signe_dit", "")) in phrase
+		and not "{" in phrase, "le cavalier : son signe « %s » écrit une fois, dit au départ seulement (quête %s)" % [cavalier.get("signe", ""), ou_dit])
+	joueur.free()

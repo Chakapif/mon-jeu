@@ -128,6 +128,21 @@
 						"qui": "roland",
 						"texte": "Lève ta garde.",
 						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Le roi se lève.",
+						"voix": ""
+					},
+					{
+						"qui": "osric",
+						"texte": "Mon cheval.",
+						"voix": ""
+					},
+					{
+						"qui": "osric",
+						"texte": "Ceux qui tiennent debout, avec moi.",
+						"voix": ""
 					}
 				]
 			},
@@ -187,7 +202,8 @@
 	],
 	"memoire": {
 		"mort:gaspard": true,
-		"mort:roland": true
+		"mort:roland": true,
+		"fait:osric_debout": true
 	},
 	"donne": {
 		"emplacement": "jambes",
