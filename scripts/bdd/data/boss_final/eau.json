@@ -58,9 +58,9 @@
 		"_": "Deux, de part et d'autre de lui ; leurs places sont dans chaque plan : [courant, mètres]. « touche_m » : leur grosseur pour une attaque. « lame_apres_s » : une épée ne touche pas dès le début du geste.",
 		"nom": "Oursin", "retour_s": 1.5, "rayon_m": 2, "touche_m": 2.5, "lame_apres_s": 0.15,
 		"elan": {
-			"_": "Un coup : il bondit de « bond_m_s » de plus que le joueur, puis se laisse rejoindre, à « fin_m_s », pile quand l'attaque est prête plus « marge_s ». Dépassé de « depasse_m », il est perdu pour ce tour.",
+			"_": "Un coup : il bondit de « bond_m_s » de plus que le joueur, puis se laisse rejoindre, à « fin_m_s », pile quand l'attaque est prête plus « marge_s ». Dépassé de « depasse_m », il est perdu pour ce tour (2 : choix provisoire ; 1,5 avant, un coup en le doublant arrivait trop tard ; à 3, un oursin qui file à l'allure du héros ne se perdait plus).",
 			"marge_s": 0.4, "bond_m_s": 14, "bond_min_m_s": 4, "fin_m_s": 3.5, "rejoint_au_plus_m_s": 10,
-			"rappel": 2.5, "acceleration": 90, "depasse_m": 3, "patience_s": 3,
+			"rappel": 2.5, "acceleration": 90, "depasse_m": 2, "patience_s": 3,
 			"_auto": "Le coup automatique ne lance pas un oursin qui attend, mais il soutient celui qui file : à chaque coup, cette part du temps jusqu'au suivant. Sous 1, il ne suffit jamais seul.",
 			"auto_prolonge": 0.5
 		},

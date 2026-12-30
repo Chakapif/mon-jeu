@@ -325,8 +325,9 @@ func _oursins() -> void:
 	_gueule_ailleurs(0)
 	_suivre(0, 6.0)
 	_toucher(0, "coup_rapide")
-	await _jusqu_a(func() -> bool: return _p.oursins.ecart(0, _c()) < -2.0, 10.0)
-	_joueur.get_node("CombatJoueur")._recharges.clear()
+	await _jusqu_a(func() -> bool: return _p.oursins.ecart(0, _c()) < -1.5, 10.0)
+	# Comme en jeu : quand le coup touche, sa recharge vient de partir.
+	_joueur.get_node("CombatJoueur")._recharges["coup_puissant"] = float(Catalogue.obtenir_capacite("coup_puissant")["delai_recharge"])
 	_toucher(0, "coup_puissant")
 	await _images(40)
 	_verifier(not _note("oursin dépassé") and _p.oursins.ecart(0, _c()) > 0.0, "frappé en le doublant, il repasse devant (%.1f m)" % _p.oursins.ecart(0, _c()))
