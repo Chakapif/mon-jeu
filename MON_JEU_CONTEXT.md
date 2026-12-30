@@ -279,7 +279,7 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus onze systèmes 
 - La même foule de 60 ennemis serrés de la vague 8, au niveau 10, tenue complète, vidée par un robot en blanc, bleu et violet : chevalier 5,1, 4,0 et 3,9 s, arc 5,6, 3,8 et 2,8 s, arbalète 5,1, 3,6 et 3,0 s, magicien 2,9, 2,2 et 2,2 s. Le magicien y est donc presque deux fois plus rapide que le chevalier.
 - Chaque combat contre Cethiel laisse une ligne `[partie]` : gagné ou perdu, style, arme, niveau, durée, part du temps à portée d'épée, cartes, et l'attaque qui a tué (`evenement_manche.gd`).
 - Le butin de Cethiel et du dragon vert : un objet chacun, en trois parts égales, chevalier, elfe et magicien, orange une fois sur dix, sinon trois bleus pour un violet (`boss` et `raretes_boss` de `jeanzantest/butin.json`, `Butin.du_boss()`, `test_butin_boss.gd`). Les deux sont vides sur les autres cartes, où chaque boss garde les siens.
-- Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/niveau 8`, `/ulti` (à partir du niveau 10), `/vague 10`.
+- Pour essayer, dans le terminal : `/style guerrier`, `/style elfe violet` (ou `epique`, `epic`), `/style mage`, `/niveau 8`, `/ulti` (à partir du niveau 10), `/vague 10`.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
