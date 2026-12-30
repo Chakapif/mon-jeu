@@ -1,0 +1,522 @@
+#!/usr/bin/env bash
+# godot-tour : lance Godot chacun son tour, sur un ordinateur a la memoire courte. S'utilise
+# comme Godot : memes arguments, meme sortie, meme code de sortie. Linux et WSL.
+#   GODOT_REEL=/chemin/de/godot GODOT_BIN=outils/godot-tour outils/verifier.sh --paralleles 3
+#   GODOT_REEL           le vrai Godot (sinon « godot » dans le PATH).
+#   8 places : 1 reservee (GODOT_PRIORITE=1), 7 partagees.
+#   Fichier PLACES (dans le dossier de godot-tour) : nombre de places partagees, de 0 a 7,
+#   relu a chaque essai, donc valable aussi pour les demandes deja en attente.
+#   Absent ou illisible = 7 ; 0 = la place reservee seule, sans import. Le baisser ne
+#   tue aucun Godot : les departs attendent que le compte redescende.
+#   --import prend 2 places, un seul import a la fois ; celui qui attend la fin
+#   d'un autre laisse passer les tests.
+#   Memoire : aucun depart sous 3000 Mo disponibles, une fois retire ce que les Godot en
+#   cours peuvent encore prendre, quel que soit leur age : un test qui charge une carte
+#   attend parfois une minute avant de grossir d'un coup (170 Mo a 20 s, 720 a 58 s).
+#   6 s au moins entre deux departs, sauf s'il reste plus de 4000 Mo disponibles.
+#   GODOT_MEMOIRE_MIN_MO=3000  cette reserve ; a baisser si l'ordinateur a moins de memoire.
+#   Processeur (GODOT_PRIORITE=1 passe outre) : aucun depart si la moyenne sur 10 s
+#   de "some" dans /proc/pressure/cpu depasse le seuil.
+#   GODOT_CPU_MAX=75       ce seuil, en pour cent (100 sinon : pas de frein).
+#   Limite par Godot sans fenetre (--headless) : au-dela de 3500 Mo de memoire
+#   residente, il est arrete (code 143), et sa sortie d'erreur dit pourquoi ; une
+#   ligne aussi dans memoire.log. Avec une fenetre : pas de limite.
+#   GODOT_MEMOIRE_MAX_MO=3500  cette limite ; 0 = aucune.
+#   GODOT_SANS_FENETRE=1   refuse d'ouvrir une fenetre sur l'ecran (:0) : il faut
+#                          --headless ou un ecran virtuel (Xvfb). Utile a un programme
+#                          qui lance des tests pendant que quelqu'un travaille.
+#   File d'attente : ordre d'arrivee, les prioritaires d'abord. Seule la tete de
+#   file peut prendre une place. Un ticket (file/) par demande, verrouille
+#   tant que son processus vit : un ticket non verrouille est retire.
+#   GODOT_ATTENTE_MAX=600  attente maximale en secondes ; au-dela, code 75.
+#   GODOT_DUREE_MAX=N      limite de duree de Godot, attente NON comptee (code 124).
+#   godot-tour --pause     plus aucun lancement ne demarre (ceux en cours finissent).
+#   godot-tour --reprise   fin de la pause. L'attente due a la pause n'est PAS
+#                          comptee dans GODOT_ATTENTE_MAX. La pause est le fichier
+#                          PAUSE ; ignoree au-dela de 2 heures (avertissement).
+#   Donnees (user://) : chaque lancement a son dossier vide a lui, efface a la fin
+#   (donnees/lancement-*). Deux tests en meme temps ne se genent plus.
+#   XDG_DATA_HOME deja defini = respecte, et jamais efface : a faire pour garder
+#   les donnees d'un lancement a l'autre, ou pour les lire apres.
+#   L'editeur (--import, --editor, --export-..., etc.) garde les donnees communes.
+#   Son dossier : ~/.cache/godot-tour, ou GODOT_TOUR_DIR.
+#   Pour essayer le lanceur : GODOT_PAUSE_FICHIER, GODOT_PLACES_FICHIER,
+#   GODOT_MEMINFO_FICHIER, GODOT_PRESSION_FICHIER, GODOT_DONNEES_DIR.
+# Les verrous (flock) passent a Godot lui-meme : ils tombent quand il meurt.
+set -u
+
+REEL="${GODOT_REEL:-$(command -v godot || true)}"
+DOSSIER="${GODOT_TOUR_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/godot-tour}"
+MEMOIRE_MIN="${GODOT_MEMOIRE_MIN_MO:-3000}"
+MEMOIRE_AISEE=4000   # au-dessus, pas d'espacement entre deux departs
+MEMOIRE_TEST=950     # ce que prend au plus un Godot de test, en Mo (vu : 933)
+MEMOIRE_IMPORT=930   # ce que prend un import, en Mo
+MEMOIRE_MAX="${GODOT_MEMOIRE_MAX_MO:-3500}"
+ESPACEMENT=6         # secondes entre deux departs
+MEMINFO="${GODOT_MEMINFO_FICHIER:-/proc/meminfo}"
+CPU_MAX="${GODOT_CPU_MAX:-100}"
+PRESSION="${GODOT_PRESSION_FICHIER:-/proc/pressure/cpu}"
+PLACES_MAX=7
+FICHIER_PLACES="${GODOT_PLACES_FICHIER:-$DOSSIER/PLACES}"
+ATTENTE_MAX="${GODOT_ATTENTE_MAX:-600}"
+DUREE_MAX="${GODOT_DUREE_MAX:-}"
+PAUSE="${GODOT_PAUSE_FICHIER:-$DOSSIER/PAUSE}"
+PAUSE_MAX=7200
+DONNEES="${GODOT_DONNEES_DIR:-$DOSSIER/donnees}"
+
+erreur() { echo "godot-tour : $*" >&2; exit 2; }
+
+# GODOT_SANS_FENETRE=1 : jamais :0, qui est l'ecran de quelqu'un, ni Wayland.
+if [[ "${GODOT_SANS_FENETRE:-}" == 1 ]]; then
+	case " $* " in
+		*" --headless "*|*" --version "*|*" --help "*|*" --pause "*|*" --reprise "*) ;;
+		*)
+			case "${DISPLAY:-}" in
+				""|:0|:0.*) erreur "refuse : une fenetre s'ouvrirait. Ajoute --headless, ou passe par un ecran virtuel (Xvfb)." ;;
+			esac
+			unset WAYLAND_DISPLAY
+			case " $* " in *" --audio-driver "*) ;; *) set -- --audio-driver Dummy "$@" ;; esac
+			;;
+	esac
+fi
+
+if [[ $# -eq 1 && "$1" == --pause ]]; then
+	mkdir -p "$(dirname "$PAUSE")"
+	touch "$PAUSE" || erreur "impossible de creer $PAUSE"
+	echo "godot-tour : pause (aucun nouveau lancement). Fin : godot-tour --reprise"
+	exit 0
+fi
+if [[ $# -eq 1 && "$1" == --reprise ]]; then
+	rm -f "$PAUSE" || erreur "impossible de supprimer $PAUSE"
+	echo "godot-tour : reprise"
+	exit 0
+fi
+
+# Vrai si une pause de moins de PAUSE_MAX secondes est posee.
+perimee_signalee=""
+en_pause() {
+	local date_pause
+	date_pause="$(stat -c %Y "$PAUSE" 2>/dev/null)" || return 1
+	[[ $(($(date +%s) - date_pause)) -gt $PAUSE_MAX ]] || return 0
+	if [[ -z "$perimee_signalee" ]]; then
+		echo "godot-tour : ATTENTION, pause de plus de 2 heures ignoree ($PAUSE)" >&2
+		perimee_signalee=1
+	fi
+	return 1
+}
+[[ -x "$REEL" ]] || erreur "Godot introuvable (${REEL:-rien dans le PATH}) : GODOT_REEL=/chemin/de/godot"
+[[ "$ATTENTE_MAX" =~ ^[0-9]+$ ]] || erreur "GODOT_ATTENTE_MAX doit etre un nombre de secondes"
+[[ -z "$DUREE_MAX" || "$DUREE_MAX" =~ ^[1-9][0-9]*$ ]] || erreur "GODOT_DUREE_MAX doit etre un nombre de secondes"
+[[ "$CPU_MAX" =~ ^[0-9]{1,3}$ ]] || erreur "GODOT_CPU_MAX doit etre un pourcentage entier"
+[[ "$MEMOIRE_MIN" =~ ^[0-9]+$ ]] || erreur "GODOT_MEMOIRE_MIN_MO doit etre un nombre de Mo"
+[[ "$MEMOIRE_MAX" =~ ^[0-9]{1,6}$ ]] || erreur "GODOT_MEMOIRE_MAX_MO doit etre un nombre de Mo"
+mkdir -p "$DOSSIER" || erreur "impossible de creer $DOSSIER"
+
+NB=1
+for a in "$@"; do
+	[[ "$a" == "--" ]] && break
+	[[ "$a" == "--import" ]] && NB=2
+done
+
+# Met dans nb_places le nombre de places partagees permis en ce moment.
+lire_places() {
+	local v essai
+	nb_places=$PLACES_MAX
+	for essai in 1 2; do
+		[[ -e "$FICHIER_PLACES" ]] || return 0
+		v=""
+		{ read -r v <"$FICHIER_PLACES"; } 2>/dev/null
+		v="${v%$'\r'}"
+		if [[ "$v" =~ ^[0-9]{1,3}$ ]]; then
+			nb_places=$((10#$v < PLACES_MAX ? 10#$v : PLACES_MAX))
+			return 0
+		fi
+		# Lu pendant son ecriture, le fichier parait vide : on relit une fois.
+		sleep 0.1
+	done
+}
+
+PRIS=()
+liberer() {
+	local fd
+	for fd in "${PRIS[@]}"; do exec {fd}>&-; done
+	PRIS=()
+}
+
+# Prend NB places d'un coup, ou aucune (deux imports ne se bloquent pas).
+# S'appelle avec depart.lock : le compte des places prises ne bouge pas.
+prendre() {
+	local i fd besoin=$NB occupees=0 libres=()
+	if [[ "${GODOT_PRIORITE:-}" == 1 ]]; then
+		exec {fd}>>"$DOSSIER/integrateur.lock"
+		if flock -n "$fd"; then
+			PRIS+=("$fd")
+			besoin=$((besoin - 1))
+			[[ $besoin -gt 0 ]] || return 0
+		else
+			exec {fd}>&-
+		fi
+	fi
+	# Toutes les places sont comptees, meme au-dela de la limite du moment.
+	for ((i = PLACES_MAX; i >= 1; i--)); do
+		exec {fd}>>"$DOSSIER/partagee-$i.lock"
+		if flock -n "$fd"; then
+			libres+=("$fd")
+		else
+			exec {fd}>&-
+			occupees=$((occupees + 1))
+		fi
+	done
+	lire_places
+	# Avec une seule place permise, un import passe quand meme, seul.
+	if [[ $nb_places -eq 1 && $besoin -eq 2 && $occupees -eq 0 ]]; then
+		nb_places=2
+	fi
+	if [[ $((occupees + besoin)) -gt $nb_places ]]; then
+		raison="pas de place libre ($occupees prises sur $nb_places)"
+		besoin=0
+	fi
+	PRIS+=("${libres[@]:0:besoin}")
+	for fd in "${libres[@]:besoin}"; do exec {fd}>&-; done
+	[[ $besoin -eq 0 ]] || return 0
+	liberer
+	return 1
+}
+
+# Vrai si un import tourne : il garde import.lock jusqu'a sa fin.
+import_en_cours() { ! flock -n -s "$DOSSIER/import.lock" true; }
+
+# Met dans libre la memoire disponible en Mo (vide si elle est illisible).
+memoire_libre() {
+	local cle valeur reste
+	libre=""
+	while read -r cle valeur reste; do
+		[[ "$cle" == MemAvailable: ]] || continue
+		libre=$((valeur / 1024))
+		return 0
+	done 2>/dev/null <"$MEMINFO"
+}
+
+# Vrai si le processeur est sature (jamais vrai si la mesure n'existe pas).
+processeur_sature() {
+	local ligne
+	{ read -r ligne <"$PRESSION"; } 2>/dev/null || return 1
+	[[ "$ligne" =~ ^some\ avg10=([0-9]+)\.([0-9][0-9]) ]] || return 1
+	pression="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+	[[ $((10#${BASH_REMATCH[1]}${BASH_REMATCH[2]})) -gt $((10#$CPU_MAX * 100)) ]]
+}
+
+# Date en millisecondes.
+maintenant() { local t="${EPOCHREALTIME/[.,]/}"; ms=$((10#$t / 1000)); }
+
+# Met dans promis la memoire (Mo) que les Godot en cours peuvent encore prendre,
+# et dans plus_jeune l'age en secondes du dernier parti (au plus ESPACEMENT). Les
+# Godot lances sans godot-tour comptent aussi. Le noyau coupe les noms a 15
+# caracteres.
+regarder_les_godot() {
+	local age rss args prevu nom="${REEL##*/}"
+	promis=0
+	plus_jeune=$ESPACEMENT
+	while read -r age rss args; do
+		[[ "$age" =~ ^[0-9]+$ ]] || continue
+		[[ $age -ge $plus_jeune ]] || plus_jeune=$age
+		prevu=$MEMOIRE_TEST
+		[[ " $args " != *" --import "* ]] || prevu=$MEMOIRE_IMPORT
+		prevu=$((prevu - rss / 1024))
+		[[ $prevu -le 0 ]] || promis=$((promis + prevu))
+	done < <(ps -C "${nom:0:15}" -o etimes=,rss=,args= 2>/dev/null)
+}
+
+# Vrai si un Godot peut partir maintenant : processeur, memoire, espacement.
+# Garde alors depart.lock (DEPART), a rendre par finir_depart : un seul
+# lanceur a la fois verifie puis part. Sinon, raison dit pourquoi.
+DEPART=""
+feu_vert() {
+	local dernier ecart
+	if [[ "${GODOT_PRIORITE:-}" != 1 ]] && processeur_sature; then
+		raison="processeur sature (${pression} % > ${CPU_MAX} %)"
+		return 1
+	fi
+	exec {DEPART}>>"$DOSSIER/depart.lock"
+	if ! flock -n "$DEPART"; then
+		raison="un autre depart est en cours"
+		finir_depart
+		return 1
+	fi
+	memoire_libre
+	[[ -n "$libre" ]] || return 0
+	regarder_les_godot
+	if [[ $((libre - promis)) -lt $MEMOIRE_MIN ]]; then
+		raison="memoire libre ${libre} Mo, dont ${promis} Mo pour les Godot en cours, reserve ${MEMOIRE_MIN} Mo"
+		finir_depart
+		return 1
+	fi
+	# Memoire brute ici : avec promis, les tests courts qui se suivent
+	# espaceraient tous les departs, et la file n'avancerait plus.
+	[[ $libre -le $MEMOIRE_AISEE ]] || return 0
+	dernier=""
+	{ read -r dernier <"$DOSSIER/dernier-depart"; } 2>/dev/null
+	[[ "$dernier" =~ ^[0-9]{1,15}$ ]] || dernier=0
+	maintenant
+	ecart=$((ms - dernier))
+	# Un ecart negatif : l'horloge a recule, la date ne veut plus rien dire.
+	if [[ $plus_jeune -lt $ESPACEMENT || ($ecart -ge 0 && $ecart -lt $((ESPACEMENT * 1000))) ]]; then
+		raison="un Godot vient de partir, ${ESPACEMENT} s entre deux departs"
+		finir_depart
+		return 1
+	fi
+	return 0
+}
+
+finir_depart() {
+	[[ -n "$DEPART" ]] || return 0
+	exec {DEPART}>&-
+	DEPART=""
+}
+
+# Tickets : "0-..." prioritaire, "1-..." normal ; l'ordre des noms est l'ordre
+# de service.
+FILE="$DOSSIER/file"
+mkdir -p "$FILE" || erreur "impossible de creer $FILE"
+CLASSE=1
+[[ "${GODOT_PRIORITE:-}" != 1 ]] || CLASSE=0
+TICKET=""
+TFD=""
+
+prendre_ticket() {
+	local c n
+	exec {c}>>"$FILE/compteur.lock"
+	flock "$c"
+	n="$(cat "$FILE/compteur" 2>/dev/null)"
+	n=$((10#${n:-0} + 1))
+	echo "$n" >"$FILE/compteur"
+	# Verrouille avant de porter son nom de ticket, sinon il passerait pour mort.
+	exec {TFD}>"$FILE/.$$.tmp"
+	flock -n "$TFD"
+	echo "pid=$$ places=$NB cwd=$PWD args=$*" >&"$TFD"
+	printf -v TICKET '%s/%s-%012d' "$FILE" "$CLASSE" "$n"
+	mv "$FILE/.$$.tmp" "$TICKET"
+	exec {c}>&-
+}
+
+rendre_ticket() {
+	[[ -n "$TICKET" ]] || return 0
+	rm -f "$TICKET"
+	exec {TFD}>&-
+	TICKET=""
+}
+
+# Vrai si aucune demande vivante n'est avant la mienne.
+mon_tour() {
+	local f fd
+	[[ -e "$TICKET" ]] || { rendre_ticket; prendre_ticket "$@"; }
+	for f in "$FILE"/[01]-*; do
+		[[ "$f" != "$TICKET" ]] || return 0
+		{ exec {fd}<"$f"; } 2>/dev/null || continue
+		if flock -n "$fd"; then
+			rm -f "$f"
+			exec {fd}<&-
+			continue
+		fi
+		exec {fd}<&-
+		# Un import qui attend la fin d'un autre ne retient pas les tests.
+		if [[ $NB -eq 1 && "$(cat "$f" 2>/dev/null)" == *" places=2 "* ]] && import_en_cours; then
+			continue
+		fi
+		return 1
+	done
+	return 0
+}
+
+# Vrai si Godot s'ouvre comme editeur : il lui faut ses donnees habituelles
+# (modeles d'export, liste des projets).
+mode_editeur() {
+	local a
+	for a in "$@"; do
+		case "$a" in
+			-- | ++) return 1 ;;
+			--import | -e | --editor | -p | --project-manager | --recovery-mode) return 0 ;;
+			--export-* | --build-solutions | --install-android-build-template) return 0 ;;
+			--doctool | --gdscript-docs | --convert-3to4 | --validate-conversion-3to4) return 0 ;;
+		esac
+	done
+	return 1
+}
+
+# Le gardien : un petit processus a part, qui attend la fin de Godot puis efface
+# son dossier de donnees. $1 = ce dossier, $2 = DONNEES. Godot tient un verrou
+# sur son dossier (herite, comme les places) : le noyau le rend quand il meurt,
+# quelle que soit la facon. Le gardien ferme d'abord tout ce qu'il a herite,
+# sinon il garderait la place de Godot.
+# Puis il efface les restes (gardien tue, machine eteinte) : seulement les
+# lancement-* dont le processus n'existe plus et que personne ne verrouille.
+GARDIEN='
+for f in /proc/$$/fd/*; do
+	n=${f##*/}
+	[[ $n -le 2 ]] || exec {n}>&-
+done
+exec {v}<"$1" || exit 0
+flock "$v" || exit 0
+rm -rf -- "$1"
+exec {v}<&-
+exec {m}>>"$2/menage.lock" || exit 0
+flock -n "$m" || exit 0
+for d in "$2"/lancement-*-??????; do
+	[[ -d "$d" && ! -L "$d" ]] || continue
+	p=${d##*/lancement-}
+	p=${p%-*}
+	[[ "$p" =~ ^[0-9]+$ && ! -e "/proc/$p" ]] || continue
+	{ exec {v}<"$d"; } 2>/dev/null || continue
+	flock -n "$v" && rm -rf -- "$d"
+	exec {v}<&-
+done
+'
+
+# Donne a ce lancement son propre dossier de donnees. menage.lock empeche un
+# gardien d'effacer un dossier tout neuf, pas encore verrouille.
+isoler_donnees() {
+	local menage vie dossier=""
+	[[ -z "${XDG_DATA_HOME:-}" ]] || return 0
+	! mode_editeur "$@" || return 0
+	if mkdir -p "$DONNEES" && { exec {menage}>>"$DONNEES/menage.lock"; }; then
+		if flock -s -w 10 "$menage" &&
+			dossier="$(mktemp -d "$DONNEES/lancement-$$-XXXXXX")" &&
+			{ exec {vie}<"$dossier"; } && flock -n "$vie"; then
+			export XDG_DATA_HOME="$dossier"
+		fi
+		exec {menage}>&-
+	fi
+	if [[ -z "${XDG_DATA_HOME:-}" ]]; then
+		echo "godot-tour : ATTENTION, pas de dossier de donnees a part dans $DONNEES, user:// est commun" >&2
+		return 0
+	fi
+	# setsid : arreter le test n'arrete pas son gardien.
+	(setsid bash -c "$GARDIEN" gardien "$dossier" "$DONNEES" </dev/null >/dev/null 2>&1 &)
+}
+
+# La limite de memoire : un autre petit processus a part, qui regarde toutes les
+# 2 s. TOUR = ce lanceur, qui devient Godot (ou timeout, dont Godot est l'enfant),
+# LIMITE en Mo, JOURNAL, REEL = le chemin de Godot. Comme le gardien,
+# il ferme ce dont il herite. Il n'arrete que ce Godot-la : le programme est
+# verifie a chaque fois, un numero de processus peut resservir.
+SURVEILLANT='
+for f in /proc/$$/fd/*; do
+	n=${f##*/}
+	[[ $n -le 2 ]] || exec {n}>&-
+done
+godot() {
+	local p
+	for p in "$1" $(cat "/proc/$1/task/$1/children" 2>/dev/null); do
+		[[ "/proc/$p/exe" -ef "$2" ]] && { echo "$p"; return; }
+	done
+}
+page=$(getconf PAGESIZE)
+debut=$(cut -d" " -f22 "/proc/$TOUR/stat" 2>/dev/null) || exit 0
+while sleep 2; do
+	[[ "$(cut -d" " -f22 "/proc/$TOUR/stat" 2>/dev/null)" == "$debut" ]] || exit 0
+	p=$(godot "$TOUR" "$REEL")
+	[[ -n "$p" ]] || continue
+	{ read -r _ pages _ <"/proc/$p/statm"; } 2>/dev/null || continue
+	mo=$((pages * page / 1048576))
+	[[ $mo -gt $LIMITE ]] || continue
+	texte="godot-tour : arrete, $mo Mo de memoire pour une limite de $LIMITE Mo (GODOT_MEMOIRE_MAX_MO)"
+	echo "$(date "+%F %T") $texte : $(tr "\0" " " <"/proc/$p/cmdline" 2>/dev/null)" >>"$JOURNAL"
+	{ echo "$texte" >>"/proc/$p/fd/2"; } 2>/dev/null
+	kill "$p"
+	sleep 5
+	[[ "/proc/$p/exe" -ef "$REEL" ]] && kill -9 "$p"
+	exit 0
+done
+'
+
+surveiller_memoire() {
+	local a sans_fenetre=""
+	for a in "$@"; do
+		[[ "$a" != "--" && "$a" != "++" ]] || break
+		[[ "$a" != "--headless" ]] || sans_fenetre=1
+	done
+	[[ -n "$sans_fenetre" && $((10#$MEMOIRE_MAX)) -gt 0 ]] || return 0
+	# Par l'environnement : qui cherche « Godot » dans la liste des processus ne doit
+	# pas tomber sur le surveillant.
+	(SURVEILLANT="$SURVEILLANT" TOUR=$$ LIMITE=$((10#$MEMOIRE_MAX)) JOURNAL="$DOSSIER/memoire.log" \
+		REEL="$REEL" setsid bash -c 'eval "$SURVEILLANT"' surveillant </dev/null >/dev/null 2>&1 &)
+}
+
+trap '[[ -z "$TICKET" ]] || rm -f "$TICKET"' EXIT
+prendre_ticket "$@"
+
+# Un import en tete ferme la porte, pour que les tests lui laissent ses deux places.
+PORTE=""
+IMPORT=""
+debut=$SECONDS
+prochain_message=0
+message_pause=0
+while :; do
+	if en_pause; then
+		# La porte est rendue, et le temps passe ici ne compte pas.
+		[[ -z "$PORTE" ]] || { exec {PORTE}>&-; PORTE=""; }
+		if [[ $SECONDS -ge $message_pause ]]; then
+			echo "godot-tour : en pause ($PAUSE), attente" >&2
+			message_pause=$((SECONDS + 300))
+		fi
+		avant=$SECONDS
+		sleep 0.5
+		debut=$((debut + SECONDS - avant))
+		continue
+	fi
+	memoire_libre
+	if [[ -n "$libre" && $libre -lt $MEMOIRE_MIN ]]; then
+		raison="memoire libre ${libre} Mo < ${MEMOIRE_MIN} Mo"
+	elif ! mon_tour "$@"; then
+		raison="d'autres demandes sont avant"
+		# Sinon un import prioritaire, passe devant, l'attendrait sans fin.
+		[[ -z "$PORTE" ]] || { exec {PORTE}>&-; PORTE=""; }
+	elif feu_vert; then
+		raison="pas de place libre"
+		if [[ $NB -eq 2 ]] && import_en_cours; then
+			raison="un import tourne deja"
+			[[ -z "$PORTE" ]] || { exec {PORTE}>&-; PORTE=""; }
+		elif [[ $NB -eq 2 ]]; then
+			if [[ -z "$PORTE" ]]; then
+				exec {PORTE}>>"$DOSSIER/porte.lock"
+				flock -n "$PORTE" || { exec {PORTE}>&-; PORTE=""; }
+			fi
+			if [[ -n "$PORTE" ]]; then
+				# Reste ouvert si les places sont prises : Godot en herite.
+				exec {IMPORT}>>"$DOSSIER/import.lock"
+				flock -n "$IMPORT" && prendre && break
+				exec {IMPORT}>&-
+			fi
+		else
+			if [[ "${GODOT_PRIORITE:-}" == 1 ]] || flock -n -s "$DOSSIER/porte.lock" true; then
+				prendre && break
+			else
+				raison="un import attend ses deux places"
+			fi
+		fi
+	fi
+	finir_depart
+	attendu=$((SECONDS - debut))
+	if [[ $attendu -ge $ATTENTE_MAX ]]; then
+		echo "godot-tour : abandon apres ${attendu}s d'attente ($raison)" >&2
+		exit 75
+	fi
+	if [[ $attendu -ge $prochain_message ]]; then
+		echo "godot-tour : en attente depuis ${attendu}s ($raison)" >&2
+		prochain_message=$((attendu + 60))
+	fi
+	sleep 0.5
+done
+maintenant
+echo "$ms" >"$DOSSIER/dernier-depart"
+[[ -z "$PORTE" ]] || exec {PORTE}>&-
+rendre_ticket
+isoler_donnees "$@"
+surveiller_memoire "$@"
+# En dernier, juste avant Godot : le suivant le comptera.
+finir_depart
+
+if [[ -n "$DUREE_MAX" ]]; then
+	exec timeout --foreground --kill-after=10 "$DUREE_MAX" "$REEL" "$@"
+fi
+exec "$REEL" "$@"
