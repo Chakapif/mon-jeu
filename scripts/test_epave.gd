@@ -45,7 +45,7 @@ func _lancer() -> void:
 	_verifier(epave.global_position.distance_to(place) < 0.01, "à la place de ses réglages %s" % place)
 	for piece: String in ["Coque", "Verre", "Terre", "Sol", "Debris", "Feux"]:
 		_verifier(epave.find_child(piece, true, false) is MeshInstance3D, "le modèle a sa pièce « %s »" % piece)
-	_verifier(epave.get_node("Corps").get_child_count() == 3, "la coque, la coupole et la terre arrêtent le héros")
+	_verifier(epave.get_node("Corps").get_child_count() == epave.DURES.size(), "la coque, la coupole et la terre arrêtent le héros")
 
 	# Un rayon tombé sur la coupole s'arrête sur elle, pas sur l'herbe.
 	var espace := epave.get_world_3d().direct_space_state

@@ -3,9 +3,10 @@ extends Node3D
 ## epave.gd — L'épave du nord-ouest, et le fusil tombé dedans
 ## =============================================================================
 ## Posée sous Essais (scenes/essais/epave.tscn), système « epave », carte d'essai seulement.
-## Réglages : data/epave.json. Modèle : assets/epave/epave.glb, fait par
-## outils/epave/fabriquer.py ; ses repères « PlaceDuFusil », « Breche » et « Fente » disent
-## où vont le fusil et les fumées.
+## Réglages : data/epave.json. Le modèle y est nommé (« modele ») : en changer ne demande
+## que les noms de ses pièces (Coque, Verre, Terre, Sol, Debris, Feux, Machine, toutes
+## facultatives) et de ses repères (« PlaceDuFusil », « Breche », « Fente » : où vont le
+## fusil et les fumées). Celui d'aujourd'hui sort de outils/epave/fabriquer.py.
 ##
 ## F ou un clic droit près de la brèche prend le fusil : la façon de jouer « soldat »
 ## (facons_de_jouer.gd) commence. Quand le héros revient, le fusil reparaît à sa place.
@@ -15,7 +16,6 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CHEMIN := "res://scripts/bdd/data/epave.json"
-const MODELE := "res://assets/epave/epave.glb"
 const FUSIL := "res://assets/soldat/fusil_et_bras.glb"
 const BRAS := ["BrasDroit", "BrasGauche"]
 const FUMEE := "res://scenes/effets/meteorite_fumee.tscn"
@@ -50,7 +50,7 @@ func _ready() -> void:
 	var place: Array = reglages["place"]
 	position = Vector3(place[0], place[1], place[2])
 	rotation.y = deg_to_rad(float(reglages["cap_deg"]))
-	var modele: Node3D = (load(MODELE) as PackedScene).instantiate()
+	var modele: Node3D = (load(reglages["modele"]) as PackedScene).instantiate()
 	add_child(modele)
 	_habiller(modele)
 	_durcir(modele)
@@ -103,7 +103,7 @@ func _durcir(modele: Node3D) -> void:
 	corps.collision_mask = 0
 	add_child(corps)
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
-		if maille.name in DURES:
+		if maille.name in DURES and maille.mesh != null:
 			var forme := CollisionShape3D.new()
 			forme.shape = maille.mesh.create_trimesh_shape()
 			forme.transform = global_transform.affine_inverse() * maille.global_transform
