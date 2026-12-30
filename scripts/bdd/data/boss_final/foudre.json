@@ -1,11 +1,10 @@
 {
 	"_lisez_moi": "La plateforme de l'Élémentaire de foudre (carte d'essai, système « boss_final »). Mètres et secondes. Deux charges : 1, une boule pleine bleue ; 0, un anneau vide violet. Thème : logique et résolution de problème.",
 	"couleurs": {
-		"_": "positif : 1. negatif : 0. Le rouge veut toujours dire « dash », le jaune « parade » : aucun mur ni aucun signe n'en a. case : la foudre qui n'est ni l'un ni l'autre. pierre : la teinte de la vieille pierre.",
+		"_": "positif : 1. negatif : 0. Le rouge veut toujours dire « dash », l'or « parade », le même que chez tous les boss (effets_zone.json, « parer ») : aucun mur ni aucun signe n'en a. case : la foudre qui n'est ni l'un ni l'autre. pierre : la teinte de la vieille pierre.",
 		"positif": "#2f9bff",
 		"negatif": "#b04bff",
 		"rouge": "#ff2a1a",
-		"jaune": "#ffd21f",
 		"case": "#c9ecff",
 		"pierre": "#b9c2da"
 	},
