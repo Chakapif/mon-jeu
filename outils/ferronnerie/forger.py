@@ -183,23 +183,23 @@ if quoi == 'garm':
         tas.mettre(Q, F, ton, U)
     # Le cuir déborde de la bande de fer de chaque côté : c'est lui qui touche le poil. Choix provisoire.
     HAUT, FER, BORD = 1.45, .92, .34
-    cuir = Tas(); bande(cuir, HAUT * K, .26 * K, -.10 * K, .11, .08 * K, .5, tord=.07, bosses=.03, use=.5)
-    f = Tas(); bande(f, FER * K, .13 * K, .09 * K, .09, .025 * K, .45, tord=.03, bosses=.07)
+    cuir = Tas(); bande(cuir, HAUT * K, .32 * K, -.10 * K, .11, .08 * K, .5, tord=.07, bosses=.03, use=.5)
+    f = Tas(); bande(f, FER * K, .22 * K, .14 * K, .09, .04 * K, .45, tord=.03, bosses=.07)
     nuque = max(T, key=lambda t: sur(t)[1])
     # La fermeture, sur la nuque : un bout de la bande passe sur l'autre, quatre rivets
-    le_long(f, [sur(nuque + k * .03, .20 * K, .015 * K) for k in range(-4, 5)], (FER * 1.02 * K, .11 * K), .025 * K, .02 * K, .006 * K, haut=dehors(nuque))
+    le_long(f, [sur(nuque + k * .03, .30 * K, .015 * K) for k in range(-4, 5)], (FER * 1.02 * K, .14 * K), .025 * K, .02 * K, .006 * K, haut=dehors(nuque))
     for k in (-1.8, 1.8):
-        for c in (-1, 1): rivet(f, sur(nuque + k * .03, .27 * K, c * BORD * .8 * K), dehors(nuque + k * .03), .085 * K * R.uniform(.92, 1.1), .7, 9)
+        for c in (-1, 1): rivet(f, sur(nuque + k * .03, .38 * K, c * BORD * .8 * K), dehors(nuque + k * .03), .10 * K * R.uniform(.92, 1.1), .7, 9)
     # Deux rangs de rivets, posés à la main : pas réguliers, têtes inégales, quelques-uns perdus
-    N = 36
+    N = 28
     for i in range(N):
         for c in (-1, 1):
             t = 6.28319 * (i + .5 + R.uniform(-.18, .18)) / N
             if abs(math.remainder(t - nuque, 6.28319)) < .16 or R.random() < .06: continue
-            rivet(f, sur(t, .155 * K, c * (BORD + R.uniform(-.025, .025)) * K), dehors(t), .068 * K * R.uniform(.85, 1.15), R.uniform(.5, .75), 9)
+            rivet(f, sur(t, .25 * K, c * (BORD + R.uniform(-.025, .025)) * K), dehors(t), .085 * K * R.uniform(.85, 1.15), R.uniform(.5, .75), 9)
     # l'attache de la chaîne, sous la gorge : une platine, deux oreilles, un axe, un anneau épais
-    bas = min(T, key=lambda t: sur(t)[1]); d = dehors(bas); tg = np.cross(axe, d); base = sur(bas, .22 * K)
-    le_long(f, [sur(bas + k * .05, .25 * K) for k in range(-4, 5)], (1.25 * K, .22 * K), .05 * K, .05 * K, .012 * K, haut=d)
+    bas = min(T, key=lambda t: sur(t)[1]); d = dehors(bas); tg = np.cross(axe, d); base = sur(bas, .32 * K)
+    le_long(f, [sur(bas + k * .05, .33 * K) for k in range(-4, 5)], (1.25 * K, .24 * K), .05 * K, .05 * K, .012 * K, haut=d)
     for c in (-1, 1): le_long(f, [base + axe * c * .37 * K + d * x * K for x in (0, .25, .5, .75, 1.0)], (.66 * K, .20 * K), .05 * K, .04 * K, 0, haut=axe, serre=lambda q: (1.15 - .4 * q, 1.))
     le_long(f, [base + d * .66 * K + axe * x * K for x in (-.64, -.45, 0, .45, .64)], (.34 * K, .34 * K), .09 * K, .03 * K, 0, haut=d, section=rond(.34 * K, .34 * K, 16))
     RA, FA = .92, .44   # l'anneau : son rayon, l'épaisseur de son fer (un peu plus que les maillons, il tire tout)

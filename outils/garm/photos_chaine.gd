@@ -10,12 +10,13 @@ extends SceneTree
 
 const CorpsGarm := preload("res://scripts/mondes/garm/corps_garm.gd")
 const FORGE := preload("res://assets/creatures/garm/garm_fer.glb")
-const FER := preload("res://assets/matieres/fer_forge.tres")
+## Le fer de Garm : celui de fer_forge.tres, plus sombre et plus rouillé (au soleil sur la neige, l'autre blanchit).
+const FER := preload("res://assets/matieres/fer_forge_garm.tres")
 const CUIR := preload("res://assets/matieres/cuir_use.tres")
 const DOSSIER := "res://photos_garm/"
 const GARROT_M := 17.5
 ## L'anneau sous sa gorge, en unités du modèle (ce que forger.py écrit : « FORGE anneau »).
-const ANNEAU := Vector3(-0.0341, 0.2705, 0.539)
+const ANNEAU := Vector3(-0.0341, 0.2658, 0.5402)
 ## Le maillon : 2,7 m de long, son fil de 0,44 m ; d'un maillon au suivant, ce qui reste dedans (2,7 - 2 × 0,44).
 const PAS_M := 1.82
 const COLONNE := Vector3(-13.0, 0.0, 36.0)
