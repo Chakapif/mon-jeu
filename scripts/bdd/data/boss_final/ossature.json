@@ -31,6 +31,10 @@
 		"explosion_annonce_s": 1.0,
 		"fantome_cycle_s": 20.0
 	},
+	"passage_coupe": {
+		"_": "L'arche vient de s'allumer et il ne reste aucun chemin jusqu'à elle, même en sautant et en dashant : le combat est perdu tout de suite. Une phrase le dit (« ecran »), et on le voit : la vue se tourne vers l'arche (« regarde_s »), elle s'éteint et se brise (« arche_s »), puis le Sorcier gonfle, se fend et explose (« explose_s »). « repit_s » : avant de recommencer, pour qui ne peut pas mourir.",
+		"regarde_s": 1.2, "arche_s": 1.4, "explose_s": 1.4, "repit_s": 3.0
+	},
 	"fin": {
 		"_": "La mort du Sorcier, dans l'ordre (mort_du_sorcier.gd). « genoux_s » : il tombe à genoux, et la vue se tourne vers lui, plongée de « plongee_deg ». « arrivee_s » : d'un esprit au suivant ; chacun met « vol_s » à prendre sa place, et le Sorcier rapetisse jusqu'à « taille_m ». « rayons_s » : leurs cinq rayons le frappent, il se fend et gonfle. « eclat_s » : il explose, les dalles se brisent. Puis l'écran devient blanc (« blanchit_s »), le reste (« blanc_s »), et s'éclaircit (« eclaircit_s ») devant le portail, qui se brise en « portail_s ». En tout, une dizaine de secondes, sans temps mort.",
 		"genoux_s": 1.6,
@@ -54,7 +58,8 @@
 		"_": "Ce qui s'écrit pendant le combat (ecran_combat.gd). « temps » : devant chaque décompte. « bat_a_s » : il rougeoie et bat dans ces dernières secondes ; « battement » : de combien il grossit. « phrases » : dites en grand quand le temps a décidé, pendant « phrase_s » ; « chrono_ » et le nom d'un élément : celle de son monde.",
 		"bat_a_s": 10, "battement": 0.3, "phrase_s": 3.5,
 		"temps": {"chrono": "Temps restant", "a_terre": "Il se relève dans", "assaut": "Ne le laisse pas guérir"},
-		"phrases": {"chrono": "Trop lent : Sauron a fini son sort.", "chrono_terre": "Trop lent : le Ver t'a recraché.", "assaut": "Trop lent : Sauron s'est soigné."}
+		"phrases": {"chrono": "Trop lent : Sauron a fini son sort.", "chrono_terre": "Trop lent : le Ver t'a recraché.", "assaut": "Trop lent : Sauron s'est soigné.",
+			"passage": "Le chemin est brisé : plus rien ne mène à l'arche."}
 	},
 	"assaut": {
 		"_": "Le dernier assaut : « duree_s » à garder le Sorcier à « garde_a » de sa vie. Il se soigne sans arrêt ; « soin » : part du seuil d'un examen de la même durée (80 % d'un joueur parfait, commun.json). Il explose et tue s'il remonte à « explose_a », ou si, à la fin, il a repris plus de « tenu_a » de cet écart. Sa barre, pleine, montre « explose_a ». Il gonfle de « gonfle » et se fend en « couleur ». « repit_s » : avant de recommencer, pour qui ne peut pas mourir.",
