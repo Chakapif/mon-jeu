@@ -243,10 +243,9 @@ func _sortir_de_la_main() -> Node3D:
 
 ## Ce qu'il tient disparaît avec le lieu d'où ça vient : rien ne tombe, sa main se libère.
 func perdre() -> void:
-	if _objet == null:
+	if _objet == null or not is_inside_tree():  # toute la carte s'en va, le héros avec
 		return
-	if is_inside_tree():  # sinon toute la carte s'en va, le héros avec
-		_noter("perdu", _objet)
+	_noter("perdu", _objet)
 	_objet = null
 	_ne_plus_viser()
 	_attache.queue_free()  # et l'objet avec
