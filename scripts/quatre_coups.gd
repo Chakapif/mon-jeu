@@ -19,6 +19,8 @@ extends Node
 ##
 ## Pendant ce temps, l'attente des sorts allumés est mise de côté. Celui qu'on lance repart
 ## pour la sienne, entière ; l'autre s'éteint et reprend celle qu'il lui restait.
+##
+## Le temps ne court ni pendant le bond de géant, ni pendant le rebond du piqué.
 
 ## Les coups déjà donnés, ou combien il en faut, ont changé.
 signal points_change(faits: int, requis: int)
@@ -198,9 +200,10 @@ func noter_le_depart(id: String, capacite: Dictionary) -> void:
 		allumage_change.emit(allumees())
 
 
-## Vrai quand le temps ne compte pas : l'appui est fait, le coup en cours finit d'abord.
+## Vrai quand le temps ne compte pas : l'appui est fait, le coup en cours finit d'abord ; ou il
+## est en plein bond, ou en plein rebond. Un simple saut ne l'arrête pas.
 func en_pause() -> bool:
-	return est_allumee(_combat._appui_garde)
+	return est_allumee(_combat._appui_garde) or _combat.pouvoirs.en_bond()
 
 
 ## Les secondes qui restent, et combien il y en avait.

@@ -24,6 +24,7 @@ func _lancer() -> void:
 	await _une_vieille_fleche_plantee()
 	await _les_tirs_ne_rapprochent_plus()
 	await _comme_du_haut_du_bond()
+	await _le_temps_s_arrete_en_l_air()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -157,3 +158,49 @@ func _comme_du_haut_du_bond() -> void:
 	_verifier(absi(pertes["allumé double saut"][0] - 2 * pertes["éteint double saut"][0]) <= 2, "encore plus fort de plus haut (%d)" % pertes["allumé double saut"][0])
 	var bulle: String = QuatreCoups.explication(_donnees, Catalogue.obtenir_capacite(PIQUE))
 	_verifier("même depuis le sol" in bulle and not "{" in bulle, "au survol : « %s »" % bulle)
+
+
+# Ce que le temps allumé perd en [param secondes].
+func _ecoule(secondes: float) -> float:
+	var avant: float = _quatre.temps().x
+	await _temps(secondes)
+	return snappedf(avant - _quatre.temps().x, 0.01)
+
+
+func _le_temps_s_arrete_en_l_air() -> void:
+	print("\n-- Les 6 s ne courent ni pendant le bond, ni pendant le rebond --")
+	await _se_preparer()
+	_quatre.allumer()
+	_combat.lancer("bond")
+	await _temps(0.1)
+	var en_bond := await _ecoule(2.0)
+	_verifier(_pouvoirs.en_bond() and en_bond == 0.0, "deux secondes de bond : %.2f s de moins" % en_bond)
+	await _retomber()
+	await _temps(0.1)
+	var au_sol := await _ecoule(1.0)
+	_verifier(_joueur.is_on_floor() and is_equal_approx(au_sol, 1.0), "au sol, il court de nouveau (%.2f s en une seconde)" % au_sol)
+
+	await _se_preparer()
+	_quatre.allumer()
+	for quoi in ["un saut simple", "un double saut"]:
+		Input.action_press("sauter")
+		await _temps(0.1)
+		Input.action_release("sauter")
+		var en_sautant := await _ecoule(0.2)
+		_verifier(not _joueur.is_on_floor() and is_equal_approx(en_sautant, 0.2), "%s ne l'arrête pas (%.2f s en 0,2 s)" % [quoi, en_sautant])
+
+	# Allumé en plein rebond d'un piqué éteint, puis gardé par le bouclier après un piqué allumé.
+	for gauche in ["", "ecu"]:
+		await _se_preparer("arc", gauche)
+		_quatre.hasard = func() -> float: return 0.0
+		if gauche != "":
+			_quatre.allumer()
+		await _piquer()
+		if gauche == "":
+			_quatre.allumer()
+		var en_rebond := await _ecoule(0.7)
+		_verifier(_quatre.est_allumee(EXPLOSIVE) and not _joueur.is_on_floor() and en_rebond == 0.0, "%s : le rebond l'arrête (%.2f s en 0,7 s)" % ["avec un écu, la touche 2 restée allumée" if gauche != "" else "allumé pendant le rebond", en_rebond])
+		await _retomber()
+		var apres := await _ecoule(0.5)
+		_verifier(is_equal_approx(apres, 0.5), "retombé, il court (%.2f s en 0,5 s)" % apres)
+	_quatre.hasard = randf
