@@ -23,9 +23,17 @@ On peut en ajouter un (`_3`) en l'écrivant aussi dans « fichiers ».
 | `siege_*` | le grand siège : cors, cadence, échelles, bélier, herse, murs, charge, pluie (boucle), tonnerre ; la clé de chaque moment est dans `mondes/grand_siege/nuit.json`, « sons » |
 | `soldat_*` | le Soldat du futur : tirs, chargeur, grenade, avion (`soldat_du_futur.json`, « sons ») |
 | `trait_du_vide*`, `malediction`, `dernier_mot`, `forme_du_vide`, `tisseombre_*` | le Tisseombre (`facons/tisseombre.json`, « _sons ») |
+| `cri_alerte_<famille>_*`, `cri_attaque_<famille>_*` | un ennemi qui voit le héros, puis qui lève son arme (`sons_jeu.gd`) ; famille de `pnjs.json` : squelette, draugr, gardien, gobelin, fantome, necromancien, infernal, elephant, dragonnet. Pas plus d'un cri toutes les 2,5 s par ennemi, jamais pour un boss |
 
 Voix des esprits du boss final : `assets/voix/boss_final/<esprit>/<erreur>_<1 à 3>.ogg`
-(lues par `boss_final/commun/voix_esprits.gd`, sur le bus « Voix »).
+(lues par `boss_final/commun/voix_esprits.gd`, sur le bus « Voix »). Les provisoires sont des voix
+de synthèse (`outils/voix/synthese.py`), listées dans `boss_final/commun.json`, « voix » > « provisoires ».
+
+## Écouter sans jouer
+
+`/son <nom>` (terminal, carte d'essai) joue un son provisoire tel quel : `/son siege_belier`.
+`/son air/chute` dit les trois phrases d'une erreur d'esprit. Sans nom : la liste.
+Les lignes « Écoute… » de la liste « À tester » font la même chose d'un clic.
 
 ## Volumes
 
