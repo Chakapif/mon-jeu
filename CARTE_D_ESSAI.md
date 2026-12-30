@@ -1521,7 +1521,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, mur qui tombe, dernière porte.
 
 - **Où** : Sa propre carte, dans le menu du jeu : « Le grand siège ».
-- **Comment l'essayer** : Ouvrir la carte, choisir trois préparatifs, puis tenir douze minutes.
+- **Comment l'essayer** : Ouvrir la carte, préparer ce qu'on a le temps de préparer, puis tenir douze minutes.
 - **Pour le mettre dans le jeu** : Rien à faire : la carte est déjà à part, dans le menu.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

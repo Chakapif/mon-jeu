@@ -5,7 +5,7 @@
 	"ou": "Sa propre carte, dans le menu du jeu : « Le grand siège ».",
 	"lieu": null,
 	"sans_bouton": "C'est une autre carte : elle s'ouvre depuis le menu.",
-	"comment": "Ouvrir la carte, choisir trois préparatifs, puis tenir douze minutes.",
+	"comment": "Ouvrir la carte, préparer ce qu'on a le temps de préparer, puis tenir douze minutes.",
 	"trace": "\\[siege\\] .*(la nuit est tenue|la nuit est perdue)",
 	"reglages": [
 		{
