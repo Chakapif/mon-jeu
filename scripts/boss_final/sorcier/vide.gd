@@ -88,7 +88,7 @@ func _frapper_orbe() -> void:
 	laisser_finir(_lueur)
 	if not OutilsJoueur.vivant(_visee):
 		effacer_les_dessins()
-	elif pare(_visee):
+	elif pare(_visee, reglages["orbe"]["erreur"]):
 		sorcier.noter("orbe paré")
 		_rendu = _coeur
 		_dessins.erase(_rendu)

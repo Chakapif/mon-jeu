@@ -249,8 +249,14 @@ func vivants() -> Array:
 	return sorcier.joueurs.filter(OutilsJoueur.vivant)
 
 
-func pare(joueur: Node3D) -> bool:
-	return OutilsJoueur.combat(joueur).bloque_le_coup()
+## Vrai s'il arrête le coup. Avec une arme à deux mains, une petite part du prix de
+## [param erreur] (comme punir()) passe quand même ; vide : ce coup-là ne prend pas de vie.
+func pare(joueur: Node3D, erreur := []) -> bool:
+	if not OutilsJoueur.combat(joueur).bloque_le_coup():
+		return false
+	if not erreur.is_empty():
+		sorcier.punitions.payer_la_parade(joueur, erreur[0], erreur[1], sorcier)
+	return true
 
 
 ## [param erreur] : [l'esprit concerné, le nom de l'erreur], tel que dans les réglages.
