@@ -253,3 +253,10 @@ func _tester_le_heros(ou: String, place: Vector3) -> void:
 	_verifier(_heros_en_surete(), "il est au sec, au sol, hors des murs (%s)" % _joueur.global_position)
 	_verifier(_objets_montres().size() == 1 and _auto.au_sol.size() == 1 and _auto.au_sol[0]["position"][1] > PlaceDeCombat.NIVEAU_EAU,
 		"son objet n'est ni perdu ni noyé")
+	var pose: Node = _scene.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+		return n.is_in_group("objets_au_sol"))[0]
+	for i in 200:
+		print("DIAG image %d : en attente %d, dernier sol %s, héros au sol %s, fiche y %.2f" % [pose._images, pose._a_montrer.size(), pose._dernier_sol, _joueur.is_on_floor(), _auto.au_sol[0]["position"][1] if not _auto.au_sol.is_empty() else NAN])
+		if pose._a_montrer.is_empty():
+			break
+		await physics_frame
