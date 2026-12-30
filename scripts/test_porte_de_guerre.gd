@@ -67,9 +67,11 @@ func _tester_modele(porte: Node3D) -> void:
 	var loin := 0
 	var sans_matiere := []
 	for vue: MeshInstance3D in porte.find_children("*", "MeshInstance3D", true, false):
+		if not _est_de_la_porte(vue):
+			continue  # la doublure, les braseros et les torches
 		var compte := 0
 		for surface in vue.mesh.get_surface_count():
-			compte += vue.mesh.surface_get_array_index_len(surface) / 3
+			compte += (vue.mesh as ArrayMesh).surface_get_array_index_len(surface) / 3
 		if vue.material_override == null and vue.get_active_material(0) == null:
 			sans_matiere.append(vue.name)
 		if vue.visibility_range_begin > 0.0:
@@ -80,6 +82,10 @@ func _tester_modele(porte: Node3D) -> void:
 	_verifier(pres > 0 and pres <= TRIANGLES_MAX, "%d triangles de près" % pres)
 	_verifier(loin > 0 and loin <= LOIN_MAX, "%d triangles de loin" % loin)
 	_verifier(sans_matiere.is_empty(), "chaque morceau a sa matière %s" % [sans_matiere])
+
+
+func _est_de_la_porte(vue: MeshInstance3D) -> bool:
+	return ["cadre", "battant", "barre", "herse"].any(func(debut: String) -> bool: return String(vue.name).begins_with(debut))
 
 
 # Ce qui passe d'un côté à l'autre, au milieu ou de côté.
@@ -114,9 +120,9 @@ func _tester_blocage(porte: Node3D) -> void:
 
 func _tester_les_feux(porte: Node3D) -> void:
 	print("\n-- Ses feux --")
-	var lueurs := porte.find_children("*", "OmniLight3D", true, false)
+	var lueurs := porte.find_children("*", "OmniLight3D", true, false).filter(func(l: Node3D) -> bool: return l.is_visible_in_tree())
 	_verifier(lueurs.size() == 2 and lueurs.all(func(l: OmniLight3D) -> bool: return not l.shadow_enabled), "deux braseros, sans ombre")
-	_verifier(not _passe(A_PIED, 6.4, 9.0, 4.4), "on ne traverse pas un brasero")
+	_verifier(not _passe(A_PIED, 6.8, 9.0, 4.4), "on ne traverse pas un brasero")
 
 
 func _tester_ouverture(porte: Node3D) -> void:
@@ -129,6 +135,14 @@ func _tester_ouverture(porte: Node3D) -> void:
 	var pays := Pays.new()
 	root.add_child(pays)
 	pays.add_to_group(PAYS)
+	var sol := StaticBody3D.new()  # celui du pays
+	var dalle := CollisionShape3D.new()
+	dalle.shape = BoxShape3D.new()
+	dalle.shape.size = Vector3(40.0, 1.0, 20.0)
+	sol.add_child(dalle)
+	root.add_child(sol)
+	sol.global_position = Vector3(0.0, -0.5, -12.0)
+	await _physique(2)
 	porte.regarder(heros)
 	_verifier(not porte.ouverte, "le pays n'est pas encore posé : fermée")
 	pays.la = true
@@ -142,6 +156,8 @@ func _tester_ouverture(porte: Node3D) -> void:
 	_verifier(not _passe(A_PIED, 0.0, 6.0, -8.0), "à peine entrouverte, on ne passe pas encore")
 	await _physique(300)
 	_verifier(not porte.en_mouvement(), "elle a fini de s'ouvrir")
+	var allumes := porte.find_children("*", "OmniLight3D", true, false).filter(func(l: Node3D) -> bool: return l.is_visible_in_tree())
+	_verifier(allumes.size() == 4 and allumes.all(func(l: Node3D) -> bool: return absf(l.get_parent().global_position.y) < 0.2), "deux feux de plus derrière elle, posés sur le sol")
 	for sens: float in [1.0, -1.0]:
 		_verifier(_passe(A_PIED, 0.0, 9.0 * sens, -9.0 * sens) and _passe(A_PIED, 1.9, 9.0 * sens, -9.0 * sens)
 			and _passe(A_PIED, -1.9, 9.0 * sens, -9.0 * sens), "on passe à pied, %s" % ("en partant" if sens > 0.0 else "en revenant"))
@@ -176,6 +192,7 @@ func _tester_ouverture(porte: Node3D) -> void:
 	await _tester_blocage(porte)
 	heros.free()
 	pays.free()
+	sol.free()
 
 
 func _tester_sans_pays() -> void:

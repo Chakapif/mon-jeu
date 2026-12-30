@@ -17,6 +17,7 @@ const MODELE := preload("res://assets/portes/porte_de_guerre.glb")
 const BOIS := preload("res://assets/portes/bois.tres")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Brasero := preload("res://scenes/chateau_nord/brasero.tscn")
+const Torche := preload("res://scenes/chateau_nord/torche.tscn")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := &"portes_de_guerre"
 const LOIN := "_loin"
@@ -28,9 +29,13 @@ const CADRE := [
 	[Vector3(-7.0, 3.9, 2.4), Vector3(1.9, 9.0, 1.8)], [Vector3(7.0, 3.9, 2.4), Vector3(1.9, 9.0, 1.8)],
 	[Vector3(0.0, 12.1, -0.15), Vector3(7.8, 5.2, 4.1)],
 ]
-## Deux feux devant elle, au pied des tours : place, et taille par rapport à ceux de la cour.
-const FEUX := [Vector3(-6.4, 0.05, 5.4), Vector3(6.4, 0.05, 5.4)]
+## Deux feux devant elle, au pied des tours, et deux derrière si l'on y va : place, et taille par rapport à ceux de la cour.
+const FEUX := [Vector3(-6.8, 0.05, 6.3), Vector3(6.8, 0.05, 6.3)]
+const FEUX_DEHORS := [Vector3(-6.8, 0.0, -6.3), Vector3(6.8, 0.0, -6.3)]
 const TAILLE_DES_FEUX := 1.7
+## Deux torches en haut, sur le parapet ; sans lueur : elles se voient, elles n'éclairent pas.
+const TORCHES := [Vector3(-4.0, 13.6, 2.85), Vector3(4.0, 13.6, 2.85)]
+const TAILLE_DES_TORCHES := 1.5
 ## Une doublure derrière les planches : le jour ne passe pas entre elles. Milieu, vu du gond, et taille (m).
 const DOUBLURE := [Vector3(1.94, 3.95, 0.0), Vector3(3.8, 7.75, 0.05)]
 const NOIR := Color(0.035, 0.028, 0.022)
@@ -50,6 +55,7 @@ var _herse: Node3D
 var _barre: Node3D
 var _repos := {}      # morceau -> sa place, fermée
 var _mouvement: Tween
+var _feux_dehors: Array[Node3D] = []  # cachés tant qu'il n'y a pas de sol sous eux
 var _attente := 0.0
 var _dit := false
 
@@ -75,6 +81,16 @@ func _ready() -> void:
 		_repos[morceau] = morceau.position
 	for place: Vector3 in FEUX:
 		_allumer(place)
+	for place: Vector3 in TORCHES:
+		var torche := Torche.instantiate()
+		torche.transform = Transform3D(Basis.from_scale(Vector3.ONE * TAILLE_DES_TORCHES), place)
+		add_child(torche)
+	if fiche.has("mene_a"):
+		for place: Vector3 in FEUX_DEHORS:
+			var feu := _allumer(place)
+			feu.visible = false
+			feu.process_mode = Node.PROCESS_MODE_DISABLED
+			_feux_dehors.append(feu)
 
 
 # --- Le modèle --------------------------------------------------------------------
@@ -114,8 +130,9 @@ func _doublure(sens: float) -> MeshInstance3D:
 
 # Un brasero de la cour, plus grand, et sa lueur sur la pierre. Le corps garde sa taille : Godot
 # n'aime pas qu'on étire ce qui bloque.
-func _allumer(place: Vector3) -> void:
-	var feu := Brasero.instantiate()
+func _allumer(place: Vector3) -> Node3D:
+	var feu := Brasero.instantiate() as StaticBody3D
+	feu.disable_mode = CollisionObject3D.DISABLE_MODE_REMOVE
 	feu.position = place
 	for enfant: Node3D in feu.get_children():
 		if enfant is CollisionShape3D:
@@ -126,10 +143,9 @@ func _allumer(place: Vector3) -> void:
 			enfant.position *= TAILLE_DES_FEUX
 		else:
 			enfant.transform = Transform3D(Basis.from_scale(Vector3.ONE * TAILLE_DES_FEUX), Vector3.ZERO) * enfant.transform
-	add_child(feu)
 	var lueur := OmniLight3D.new()
 	lueur.name = "Lueur"
-	lueur.position = place + Vector3(0.0, 3.4, 0.4)
+	lueur.position = Vector3(0.0, 3.4, 0.0)
 	lueur.light_color = Color(1.0, 0.6, 0.28)
 	lueur.light_energy = float(reglages["feu"]["force"])
 	lueur.omni_range = float(reglages["feu"]["portee_m"])
@@ -137,7 +153,23 @@ func _allumer(place: Vector3) -> void:
 	lueur.distance_fade_enabled = true
 	lueur.distance_fade_begin = float(reglages["feu"]["vu_m"])
 	lueur.distance_fade_length = 20.0
-	add_child(lueur)
+	feu.add_child(lueur)
+	add_child(feu)
+	return feu
+
+
+# Le pays d'en face est là : ses feux se posent sur son sol, avant que les battants s'écartent.
+func _allumer_dehors() -> void:
+	for feu: Node3D in _feux_dehors.duplicate():
+		var ici := Vector3(feu.global_position.x, global_position.y, feu.global_position.z)
+		var touche := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 7.0, ici + Vector3.DOWN * 5.0, Calques.DECOR))
+		if touche.is_empty():
+			continue
+		feu.global_position = touche["position"]
+		feu.visible = true
+		feu.process_mode = Node.PROCESS_MODE_INHERIT
+		_feux_dehors.erase(feu)
 
 
 # Le morceau du modèle, porté par un corps qui bloque, à la même place.
@@ -204,6 +236,8 @@ func basculer(vers_ouverte: bool) -> void:
 	if ouverte == vers_ouverte or en_mouvement():
 		return
 	ouverte = vers_ouverte
+	if ouverte:
+		_allumer_dehors()
 	var debug := get_node("/root/Debug")
 	debug.noter("porte", "%s : %s" % [fiche["nom"], "s'ouvre" if ouverte else "se ferme"])
 	var sons := get_node_or_null("/root/Sons")
@@ -229,6 +263,8 @@ func mettre(vers_ouverte: bool) -> void:
 	if _mouvement != null:
 		_mouvement.kill()
 	ouverte = vers_ouverte
+	if ouverte:
+		_allumer_dehors()
 	_herse.position = _place_de_la_herse()
 	_barre.position = _place_de_la_barre()
 	for battant in _battants:
