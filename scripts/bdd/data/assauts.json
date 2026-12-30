@@ -1,6 +1,8 @@
 {
 	"_": "Les vagues de Luthien. PROVISOIRE. Distances en mètres, durées en secondes, points en [x, z].",
 	"chateau": {"vie": 1000, "perte_s": 2.8, "perte_par_squelette_s": 1.08, "perte_max_s": 22.2, "repare_par_vague": 0.15, "cour": [60.94, -29.06, 119.06, 29.06]},
+	"_reparation": "Chez Gaspard, entre deux vagues, en plus de repare_par_vague. part : la vie rendue, de 0 à 1. prix : en cuivre (10000 = 1 or), multiplie : par combien il monte à chaque réparation. Il redescend d'un cran par vague repoussée.",
+	"reparation": {"actif": true, "part": 0.25, "prix": 10000, "multiplie": 2},
 	"luthien": {"place": [92, -4], "atteinte_m": 2.0},
 	"introduction": true,
 	"reprise_s": 3,
