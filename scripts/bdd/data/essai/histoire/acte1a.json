@@ -204,8 +204,8 @@
 		"tables_vues_m": 4.0,
 		"portes": [
 			{
-				"x": -10.4,
-				"z": 2.4,
+				"x": -6.0,
+				"z": 12.0,
 				"tour_deg": 110.0,
 				"couchee": true
 			},
@@ -294,6 +294,7 @@
 					"voix": ""
 				}
 			]
-		}
+		},
+		"_portes_places": "La première, couchée dans l'herbe à plus de 6 m de la trappe et loin du feu de la maison : la regarder n'ouvre pas aussi la trappe."
 	}
 }
