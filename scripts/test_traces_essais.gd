@@ -306,6 +306,8 @@ func _tester_fenetres() -> void:
 		if fiche["montreur"]:
 			genre = "montreur"
 		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
+		if fiche["chauffeur"]:
+			ouverte = "le train"
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
 		dialogue._ouvrir(pnj)
