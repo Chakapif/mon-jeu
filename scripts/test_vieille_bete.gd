@@ -205,6 +205,7 @@ func _elle_se_secoue() -> void:
 	_perso.protege = true
 	_bete.jeter(_joueur)
 	_verifier(not vol.actif() and _perso.obtenir_pv() == _perso.obtenir_pv_max(), "sous la bulle, il n'est ni jeté, ni blessé")
+	_verifier("secousse parée : le héros est protégé" in _journal(), "la secousse parée par la bulle s'écrit au journal")
 	_joueur.get_node("CombatJoueur").pouvoirs._baisser_la_bulle()
 	# Cette fois il tient bon.
 	Commandes.executer("/bete")
@@ -215,6 +216,7 @@ func _elle_se_secoue() -> void:
 	await _attendre(_bete.Humeur.SECOUE)
 	await _attendre(_bete.Humeur.CALME)
 	_verifier(lance.tenue_par == _joueur and _perso.obtenir_pv() == _perso.obtenir_pv_max(), "la secousse passe, il est toujours là")
+	_verifier("secousse parée : le héros a tenu bon à une lance" in _journal(), "tenir bon s'écrit au journal")
 	# Tirer pendant la secousse fait lâcher.
 	await _attendre(_bete.Humeur.SECOUE)
 	Input.action_press("reculer")

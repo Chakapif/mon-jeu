@@ -78,6 +78,7 @@ var _tangage := 0.0
 var _roulis := 0.0
 var _temps := 0.0            # dans l'humeur du moment
 var _avant_secousse := 0.0   # ce qu'elle supporte encore
+var _issues: Dictionary = {}  # pendant une secousse : ce qui est déjà écrit au journal, par héros (jeté, protégé)
 
 
 func _ready() -> void:
@@ -200,6 +201,7 @@ func _suivre_l_humeur(delta: float) -> void:
 			if _temps > 0.12 and reste > 0.25:
 				_jeter_qui_ne_tient_pas()
 			if reste <= 0.0:
+				_noter_qui_a_tenu()
 				_avant_secousse = float(reglages["entre_secousses_s"]) * (1.0 + 0.5 * _nombre(Lance.Etat.SORTIE))
 				_changer(Humeur.CALME)
 		Humeur.FUIT:
@@ -211,6 +213,8 @@ func _suivre_l_humeur(delta: float) -> void:
 func _changer(nouvelle: Humeur) -> void:
 	humeur = nouvelle
 	_temps = 0.0
+	if humeur == Humeur.SECOUE:
+		_issues = {}
 	if humeur == Humeur.RAIDIE:
 		_noter("elle frémit : secousse dans %.1f s" % float(reglages["annonce_s"]))
 	humeur_change.emit(humeur)
@@ -227,13 +231,25 @@ func _jeter_qui_ne_tient_pas() -> void:
 ## esquive, il reste : rien ne le blesse ni ne le déplace.
 func jeter(heros: CharacterBody3D) -> void:
 	if heros.get_node("CombatJoueur").protege():
+		if not _issues.has("%d protégé" % heros.get_instance_id()):
+			_issues["%d protégé" % heros.get_instance_id()] = true
+			_noter("secousse parée : le héros est protégé (bulle ou esquive), il reste, en %s" % _debug().lieu(heros.global_position))
 		return
+	_issues[heros.get_instance_id()] = true
 	_debug().annoncer_attaque("vieille bête", "secousse")
 	heros.get_node("CombatJoueur").recevoir_degats(roundi(get_node("/root/Joueur").personnage.obtenir_pv_max()
 			* float(reglages["part_secousse"])), true, "vieille bête")
 	_noter("secousse : le héros est jeté en l'air, en %s" % _debug().lieu(heros.global_position))
 	if heros.get_node("CombatJoueur").est_vivant():
 		heros.get_node("VolPlane").decoller({"hauteur_saut": reglages["jete_m"]}, false, "vieille bête")
+
+
+# Fin de la secousse : qui tenait une lance a tenu bon.
+func _noter_qui_a_tenu() -> void:
+	for lance: Node3D in lances:
+		if lance.tenue_par != null and not _issues.has(lance.tenue_par.get_instance_id()):
+			_issues[lance.tenue_par.get_instance_id()] = true
+			_noter("secousse parée : le héros a tenu bon à une lance, en %s" % _debug().lieu(lance.tenue_par.global_position))
 
 
 func _nombre(etat_voulu: int) -> int:
