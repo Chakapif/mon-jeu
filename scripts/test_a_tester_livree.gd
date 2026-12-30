@@ -214,7 +214,9 @@ func _essayer_le_siege(voulues: Array) -> void:
 	await _ouvrir("grand_siege")
 	_verifier(_panneau.liste.sorte == Liste.LIVREE and _rangees() == ids, "un fichier local sans ligne pour le siège : les boutons du siège restent")
 	_verifier(FileAccess.get_file_as_string(Liste.FICHIER) == d_ici, "et le jeu n'a pas changé ce fichier")
-	_verifier(_panneau.liste.ajouter({"texte": "Encore une"})["ok"] and _rangees() == ids + ["encore_une"], "une ligne ajoutée au siège vient après les siennes")
+	var fait: Dictionary = _panneau.liste.ajouter({"texte": "Encore une"})
+	await _images()  # l'écran suit à l'image d'après
+	_verifier(fait["ok"] and _rangees() == ids + ["encore_une"], "une ligne ajoutée au siège vient après les siennes %s" % [_rangees()])
 	_verifier(FileAccess.get_file_as_string(Liste.FICHIER).begins_with(d_ici), "la ligne de la carte d'essai est toujours dans le fichier")
 	await _ouvrir("essai")
 	_verifier(_panneau.liste.sorte == Liste.LOCALE and _rangees() == ["a_moi"], "carte d'essai : la liste locale passe avant, sans les lignes du siège %s" % [_rangees()])
@@ -223,7 +225,9 @@ func _essayer_le_siege(voulues: Array) -> void:
 	local.close()
 	await _ouvrir("grand_siege")
 	_verifier(_panneau.liste.sorte == Liste.LOCALE and _rangees() == ["au_siege"], "une ligne locale qui nomme le siège y passe avant %s" % [_rangees()])
-	_verifier(_panneau.liste.remplacer([])["ok"] and FileAccess.get_file_as_string(Liste.FICHIER) == d_ici and _rangees() == ids, "vider la liste du siège garde celle de la carte d'essai")
+	fait = _panneau.liste.remplacer([])
+	await _images()
+	_verifier(fait["ok"] and FileAccess.get_file_as_string(Liste.FICHIER) == d_ici and _rangees() == ids, "vider la liste du siège garde celle de la carte d'essai %s" % [_rangees()])
 	DirAccess.remove_absolute(Liste.FICHIER)
 	Liste.par_le_fichier = false
 	await _ouvrir("grand_siege")
