@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""degager-liaison : répare la liaison WSL -> Windows quand powershell.exe ne répond plus.
+
+Chaque appel à un programme Windows demande au noyau 512 Ko de mémoire d'un seul tenant. Quand le cache
+des fichiers a tout morcelé, il n'y en a plus, et l'appel échoue après 10 s (« accept4 failed 110 »).
+Ici on demande de la mémoire par morceaux, puis on la rend : le vieux cache s'efface et la place se
+regroupe.
+Aucun droit d'administrateur, aucun réglage changé, aucun programme arrêté.
+Usage : degager-liaison              (code 0 : il y a de la place ; 1 : toujours morcelé). 5 à 30 secondes.
+        degager-liaison --si-besoin  (rien si la place suffit déjà : à mettre devant un appel à Windows)
+        degager-liaison --voir       (ne change rien, dit seulement l'état)
+"""
+import fcntl, mmap, os, sys
+
+
+def grands_blocs():
+    """Nombre de blocs libres de 512 Ko, au moins, que le noyau peut donner tout de suite."""
+    n = 0
+    for ligne in open("/proc/buddyinfo"):
+        cases = [int(x) for x in ligne.split("zone", 1)[1].split()[1:]]
+        n += sum(c << (ordre - 7) for ordre, c in enumerate(cases) if ordre >= 7)
+    return n
+
+
+def disponible_mo():
+    for ligne in open("/proc/meminfo"):
+        if ligne.startswith("MemAvailable"):
+            return int(ligne.split()[1]) // 1024
+    return 0
+
+
+PEU = 24      # un lancement en prend quelques-uns, et les rend à la fin
+SEUIL = 128
+avant = grands_blocs()
+if "--voir" in sys.argv:
+    print(f"{avant} blocs libres de 512 Ko")
+    sys.exit(0 if avant >= PEU else 1)
+if "--si-besoin" in sys.argv and avant >= PEU:
+    sys.exit(0)
+with open("/tmp/degager-liaison-%d.verrou" % os.getuid(), "w") as verrou:
+    fcntl.flock(verrou, fcntl.LOCK_EX)  # un seul à la fois ; le suivant trouve la place déjà faite
+    # Par pas de 256 Mo, tant qu'il reste 2,5 Go pour les autres : le vieux cache s'efface, la place se regroupe.
+    for morceaux in (6, 12, 20):
+        if grands_blocs() >= SEUIL:
+            break
+        pris = []
+        while disponible_mo() > 2560 + 256 and len(pris) < morceaux:
+            m = mmap.mmap(-1, 256 << 20, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
+            for i in range(0, 256 << 20, 4096):
+                m[i] = 1
+            pris.append(m)
+        for m in pris:
+            m.close()
+apres = grands_blocs()
+print(f"blocs libres de 512 Ko : {avant} avant, {apres} après")
+sys.exit(0 if apres >= PEU else 1)
