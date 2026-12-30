@@ -84,6 +84,8 @@
 	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8},
 	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup.",
 	"sortie": {"rentrer_s": 12, "poursuivants": 3},
+	"herse_frappee_a_m": 0.9,
+	"_herse_frappee_a_m": "Ceux qui frappent la herse baissée visent ce point, tant de mètres devant la grille : ni leur corps ni leur arme ne passe à travers. Choix d'essai, à revoir.",
 	"preparatifs": {
 		"signal": {"texte": "allumer le feu du signal", "s": 5.0, "ou": [8, 7, 58], "aube_plus_tot_s": 60},
 		"etayer": {"texte": "étayer la porte", "s": 5.0, "ou": [12, 0, -0.6]},

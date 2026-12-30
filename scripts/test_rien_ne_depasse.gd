@@ -108,7 +108,10 @@ func _la_herse() -> void:
 	_heros.global_position = Vector3(-9.0, 7.1, 52.5)
 	var herse: Node3D = _nuit.suite.herse
 	var plan: float = herse._seuil.z
+	# Seulement herse baissée : soulevée, on passe dessous.
 	var pire := await _mesurer(func() -> Array:
+		if herse.etat != herse.Etat.BASSE:
+			return []
 		return _nuit.vivants().filter(func(e: Node3D) -> bool: return e != herse.brute and e.global_position.z < plan), 1.0, 20.0)
 	_verifier(pire < plan, "ceux qui la frappent vont jusqu'à z = %.2f, la herse est à %.2f" % [pire, plan])
 
