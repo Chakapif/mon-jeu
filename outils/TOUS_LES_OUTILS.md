@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-288 outils, 0 sans en-tête.
+313 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -239,6 +239,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `poste/degager-liaison` | répare la liaison WSL -> Windows quand powershell.exe ne répond plus. |
 | `poste/envoyer` | envoyer <copie git> [options de git push] : envoie la branche de cette copie vers GitHub, un seul envoi à la fois sur le poste (la ligne est lente), après avoir cherché ce qui ne doit pas être public. |
 | `poste/noter` | ajoute UNE ligne à l'historique du travail (dossier traces/ de MON_JEU_DONNEES). |
+| `poste/regles` | regles [--nom <agent>] [arguments de l'outil…] : affiche les règles du moment (REGLES.md, dans MON_JEU_DONNEES) que cet agent n'a pas encore vues (deux fois chacune), et rien s'il n'y a rien de neuf. |
 | `poulpe/arbre.py` | arbre.py <id> x y z : soude la numérisation, part de la bouche, trouve les huit bras et leur ligne du milieu |
 | `poulpe/balanes.py` | vrais coquillages (balanes) semés sur la peau |
 | `poulpe/bec.py` | le vrai bec du poulpe, tiré d'un calmar de Humboldt ; une bibliothèque, pas une commande. |
@@ -258,6 +259,30 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `reglages.sh` | Lu par les outils en bash : les réglages du poste, sinon leurs valeurs habituelles (reglages.exemple). |
 | `renforcer_les_groupes.gd` | Des groupes plus nombreux, aux mêmes endroits |
 | `reunir_les_corps.gd` | Écrit d'avance les corps réunis des squelettes |
+| `serveur/agents` | nos agents vivent sur le serveur, on les tient d'ici. |
+| `serveur/calcul` | lance un calcul sur le serveur, comme s'il était ici. |
+| `serveur/cote-serveur/agents-cage/a-juger` | a-juger <image> "ce qui a changé" : range l'image là où le juge la trouve, et l'inscrit dans la liste |
+| `serveur/cote-serveur/agents-cage/cage-interieure` | cage-interieure "<commande>" : Claude Code passe par ici pour chaque commande, crochet ou serveur MCP (CLAUDE_CODE_SHELL_PREFIX). |
+| `serveur/cote-serveur/agents-cage/consignes` | consignes [--attendre 600] [--toutes] : les nouvelles consignes du lanceur, chacune une seule fois. |
+| `serveur/cote-serveur/agents-cage/dire` | dire "…" : une ligne au journal, que le lanceur lit |
+| `serveur/cote-serveur/agents-cage/essai` | demande un calcul à la file commune, sur le dernier commit de la copie. |
+| `serveur/cote-serveur/agents.py` | fait vivre nos agents sur le serveur. |
+| `serveur/cote-serveur/cage` | cage [--reseau] <commande> : la cage d'administration. |
+| `serveur/cote-serveur/dans-cage/blender` | blender 4.5.18, le même que sur le PC, sans fenêtre, avec le nombre de fils réservé |
+| `serveur/cote-serveur/dans-cage/godot` | godot, godot-tour : Godot 4.8 dans la cage du serveur. |
+| `serveur/cote-serveur/dans-cage/godot-tour` | godot, godot-tour : Godot 4.8 dans la cage du serveur. |
+| `serveur/cote-serveur/dans-cage/image.gd` | Ouvre une scène du jeu, laisse passer quelques images, enregistre la vue. |
+| `serveur/cote-serveur/dans-cage/jeu-image` | jeu-image <scène> <sortie.jpg> [images à laisser passer : 60] [options de Godot…] : une vue du jeu, 1280×720, dessinée par le processeur |
+| `serveur/cote-serveur/dans-cage/jeu-test` | jeu-test scripts/test_x.gd : un test comme outils/verifier.sh (options de l'en-tête). |
+| `serveur/cote-serveur/detache` | detache [--reseau] <nom> <fichier de sortie> <commande> : lance dans la cage un travail qui continue si la connexion coupe. |
+| `serveur/cote-serveur/jeu.py` | la file commune du serveur. |
+| `serveur/cote-serveur/jumeaux.py` | Fichiers jumeaux : deux fichiers au contenu identique partagent leurs morceaux de disque. |
+| `serveur/cote-serveur/tranche` | tient la limite commune de mémoire (MEMOIRE_GO, fichier « limites ») par le système (unité systemd temporaire, aucun fichier écrit par nous) et la vérifie. |
+| `serveur/envoyeur/envoyer` | demande à l'envoyeur de porter ton travail sur GitHub. |
+| `serveur/envoyeur/envoyeur.py` | L'envoyeur : porte sur GitHub le travail des agents du serveur. |
+| `serveur/envoyeur/test_envoyeur.py` | Essaie l'envoyeur sans rien envoyer : un faux GitHub et un faux gh, dans un dossier jetable. |
+| `serveur/journal-local` | un seul programme lit le journal du serveur, une fois par minute, pour tout le poste. |
+| `serveur/test_agents.py` | Essais de l'outil « agents », sans serveur : ce qui ne doit jamais partir, et ce qui revient. |
 | `signes_fer.py` | Dessine les signes flottants et les pointeurs de la carte d'essai (assets/interface/signes/). |
 | `signes_halo.py` | Dessine la bande de signes du halo divin (scripts/halo_divin.gd) : |
 | `sketchfab/sketchfab` | Cherche et prend des modèles libres sur Sketchfab. |
