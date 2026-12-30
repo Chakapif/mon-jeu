@@ -106,7 +106,7 @@ func _tester_le_niveau_max() -> void:
 	autre.ajouter_experience(grande)
 	_verifier(_joueur.inventaire.vers_dictionnaire() == avant, "un autre personnage que le héros n'en donne pas au héros")
 	Catalogue.choisir_reglages("")
-	var sur_le_jeu := _joueur.inventaire.vers_dictionnaire().get("pierre_xp_grande", 0)
+	var sur_le_jeu := int(_joueur.inventaire.vers_dictionnaire().get("pierre_xp_grande", 0))
 	_joueur.personnage.ajouter_experience(grande)
 	_verifier(_joueur.inventaire.vers_dictionnaire().get("pierre_xp_grande", 0) == sur_le_jeu, "carte de jeu : rien ne change")
 	Catalogue.choisir_reglages("essai")
