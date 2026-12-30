@@ -315,7 +315,7 @@ func _eau_qui_bout() -> void:
 	mur.avancer(6.0)
 	var mouillees := 0
 	for pied: Vector3 in _pieds_des_flammes(dessin):
-		mouillees += int(pied.x > 9.5 + LOIN.x)
+		mouillees += int(pied.x >= 10.0 + LOIN.x)  # l'eau commence là ; sur l'herbe, une flamme penche de 0,8 m au plus
 	_verifier(mouillees == 0 and dessin._combien > 0, "pas une flamme sur l'eau")
 	_verifier(dessin._vapeur.material_override.get_shader_parameter("force") > avant and dessin._nappe.material_override.get_shader_parameter("force") == 1.0, "puis elle bout")
 	mur.eteindre(6.0, 1.0)
