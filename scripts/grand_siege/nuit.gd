@@ -341,7 +341,6 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	var m: Dictionary = moments[nom]
 	feux_pour_essayer = {"feux": m["feux"]} if m.has("feux") else {}
 	recommencer()
-	recommencer()
 	_pour_essayer = true
 	heure = float(m["heure"])
 	_passer(int(m["acte"]) as Acte)
