@@ -231,6 +231,7 @@ func _lever() -> void:
 	cases.fill("")
 	sorts.preter(cases)
 	_hud.barre_sorts.visible = false
+	_montrer_les_talents(false)
 	_avant = {"bas": _rig.pitch_min_deg, "haut": _rig.pitch_max_deg, "sensibilite": _rig.sensibilite}
 	_rig.pitch_min_deg = reglages["vue"]["regard_bas"]
 	_rig.pitch_max_deg = reglages["vue"]["regard_haut"]
@@ -264,6 +265,7 @@ func _baisser(raison: String) -> void:
 	get_node("/root/Joueur").personnage.sorts.rendre()
 	if is_instance_valid(_hud):
 		_hud.barre_sorts.visible = true
+		_montrer_les_talents(true)
 		_hud.rendre_la_mana()
 	_joueur.part_d_allure = 0.0
 	_rendre_le_corps()
@@ -287,6 +289,14 @@ func _tout_relacher() -> void:
 		avion.relacher()
 	if _apercu != null:
 		_apercu.cacher()
+
+
+# Il n'a aucun talent : ni bouton, ni fenêtre, ni message. Ceux du héros l'attendent.
+func _montrer_les_talents(oui: bool) -> void:
+	if _hud.bouton_talents != null:
+		_hud.bouton_talents.visible = oui
+	if not oui and _hud.panneau_talents != null and _hud.panneau_ouvert == _hud.panneau_talents:
+		_hud._fermer_tous_les_panneaux()
 
 
 # Le corps passe sur un calque que seule sa caméra ignore : son ombre reste au sol, et toute
@@ -725,8 +735,8 @@ func _shortcut_input(evenement: InputEvent) -> void:
 			KEY_C:
 				accroupi = not accroupi
 				_son("soldat_accroupi")
-			KEY_4, KEY_5, KEY_6:
-				pass  # aucun sort
+			KEY_4, KEY_5, KEY_6, KEY_N:
+				pass  # aucun sort, aucun talent
 			_:
 				return
 	get_viewport().set_input_as_handled()
