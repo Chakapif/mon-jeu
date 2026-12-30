@@ -697,17 +697,6 @@
 		"butin_table": [], "dialogue_id": "", "equipement": []
 	},
 	{
-		"id": "feux_archer", "nom": "Garde des feux, l'archer", "famille": "draugr", "attitude": "hostile", "niveau": 9,
-		"description": "Garde le plus haut bûcher et fait la ronde. Il bande son arc longtemps, et sa flèche ouvre le sol tout droit.",
-		"modele": "res://assets/creatures/squelettes/squelette-archer.glb", "armes_dans_le_modele": true,
-		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "Tir_Arc", "touche": "Hit_A", "mort": "Death_A"},
-		"attaque": {"effet": "projectile", "vitesse_projectile": 16.0, "portee": 15.0, "modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf", "effet_visuel": ""},
-		"points_de_vie": 200, "tient_s": 11.0, "degats": 14, "cadence_attaque": 3.0, "delai_impact": 0.35, "distance_min": 6.0,
-		"portee_attaque": 12.0, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 5.0, "duree_reaction": 0.2,
-		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
-		"butin_table": [], "dialogue_id": "", "equipement": []
-	},
-	{
 		"id": "feux_souffleur", "nom": "Garde des feux, le souffleur", "famille": "draugr", "attitude": "hostile", "niveau": 9,
 		"description": "Garde un bûcher d'alarme. Son souffle de givre éteint les torches.",
 		"modele": "res://assets/creatures/squelettes/mage-draugr.glb", "armes_dans_le_modele": true, "fumee": 0.8,

@@ -7,7 +7,8 @@ extends Node
 ##   "forme": "bande"   tout droit ; "avance_m" : il traverse la bande en courant
 ##   "forme": "cone"    devant lui ; "souffle": true, ce qui brûle dans la main s'éteint
 ##   "forme": "rond"    là où se tenait sa cible
-##   "fleche": vrai, une flèche file au-dessus de la bande quand le coup part
+##   "sol_plat": sous un toit, l'annonce ne suit pas le relief : vu d'en haut, c'est le toit
+##   "lueur": dans le noir, ses réglages (lueur_d_annonce.gd)
 ##
 ##     var coup := CoupDeGarde.new()
 ##     coup.preparer(ennemi, regles, lieu)
@@ -19,7 +20,7 @@ signal tombe(touches: Array)
 signal a_touche(heros: Node3D)
 
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
-const Fleche := preload("res://scripts/lieux/fleche.gd")
+const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 enum Temps { ATTEND, ANNONCE, AVANCE, SOUFFLE }
@@ -32,6 +33,7 @@ var temps := Temps.ATTEND
 var _ennemi: CharacterBody3D
 var _lieu: Node3D
 var _effet: Node3D
+var _lueur: Node3D
 var _depart := Vector3.ZERO
 var _sens := Vector3.BACK
 var _reste := 0.0
@@ -85,6 +87,8 @@ func tenir(delta: float) -> bool:
 	match temps:
 		Temps.ANNONCE:
 			_effet.suivre(1.0 - maxf(_reste, 0.0) / float(regles["annonce_s"]))
+			if _lueur != null:
+				_lueur.suivre(1.0 - _reste / float(regles["annonce_s"]))
 			if _reste <= 0.0:
 				_frapper()
 		Temps.AVANCE:
@@ -113,6 +117,7 @@ func annuler() -> bool:
 	if is_instance_valid(_effet):
 		_effet.annuler()
 	_effet = null
+	_eteindre()
 	_ennemi.lecteur.speed_scale = 1.0
 	temps = Temps.ATTEND
 	_recharge = regles["recharge_s"]
@@ -123,6 +128,8 @@ func annuler() -> bool:
 func _exit_tree() -> void:
 	if is_instance_valid(_effet):
 		_effet.queue_free()
+	if is_instance_valid(_lueur):
+		_lueur.queue_free()
 
 
 func _commencer() -> bool:
@@ -145,7 +152,8 @@ func _commencer() -> bool:
 	_effet.boss = regles["matiere"]
 	_effet.geste = "esquiver"
 	_effet.forme = regles["trace"]
-	_effet.relief = _effet.relief_du_monde(_lieu)
+	if not regles.get("sol_plat", false):
+		_effet.relief = _effet.relief_du_monde(_lieu)
 	_lieu.add_child(_effet)
 	var zone: Array
 	match regles["forme"]:
@@ -153,6 +161,9 @@ func _commencer() -> bool:
 		"cone": zone = _effet.cone(Vector3.ZERO, _sens, regles["angle_deg"], regles["longueur_m"])
 		_: zone = _effet.rond(regles["rayon_m"])
 	_effet.annoncer(Transform3D(Basis.IDENTITY, _depart), zone[0], zone[1], _ennemi.global_position)
+	if regles.has("lueur"):
+		var portee := float(regles.get("longueur_m", 0.0)) / 2.0
+		_lueur = LueurDAnnonce.poser(_lieu, [_depart + _sens * portee], maxf(portee, float(regles.get("rayon_m", 0.0))), regles["lueur"], false)
 	_ennemi._jouer(_ennemi.anim_attaque, true)
 	_ennemi.lecteur.speed_scale = float(regles["impact_s"]) / float(regles["annonce_s"])
 	get_node("/root/Sons").jouer("coup_annonce", _ennemi.global_position)
@@ -161,11 +172,16 @@ func _commencer() -> bool:
 	return true
 
 
+func _eteindre() -> void:
+	if is_instance_valid(_lueur):
+		_lueur.finir()
+	_lueur = null
+
+
 func _frapper() -> void:
 	_effet.frapper()
 	_effet = null
-	if regles.get("fleche", false):
-		_faire_filer_la_fleche()
+	_eteindre()
 	_ennemi.coup_donne.emit()
 	get_node("/root/Sons").jouer("coup_annonce_impact", _depart)
 	var rarete: String = _ennemi.rarete_de_reference()
@@ -188,17 +204,6 @@ func _frapper() -> void:
 		_ennemi._jouer(_ennemi.anim_poursuite, true)
 	else:
 		_souffler()
-
-
-# Le sol s'ouvre sous elle : une image seulement, le coup est déjà compté.
-func _faire_filer_la_fleche() -> void:
-	var fleche := Fleche.creer()
-	_lieu.add_child(fleche)
-	fleche.global_position = _depart + Vector3.UP * 1.4 + _sens * 0.6
-	fleche.global_basis = Basis.looking_at(_sens)
-	var vol := fleche.create_tween()
-	vol.tween_property(fleche, "global_position", _depart + Vector3.UP * 0.4 + _sens * float(regles["longueur_m"]), 0.2)
-	vol.tween_callback(fleche.queue_free)
 
 
 func _souffler() -> void:

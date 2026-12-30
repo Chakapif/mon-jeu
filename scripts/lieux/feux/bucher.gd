@@ -24,10 +24,13 @@ const FUMEE_M := 34.0
 var allume := false
 ## De 0 à 1 : où en est le bois qu'on allume.
 var prise := 0.0
-## Le garde de ce sommet, null s'il n'y en a pas.
-var garde: CharacterBody3D
-## Secondes avant que son garde l'étouffe.
+## Ceux qui tiennent ce sommet. Un mort finit par disparaître : à lire avec is_instance_valid().
+var gardes := []
+## Secondes avant qu'il s'éteigne, et depuis qu'il a pris.
 var reste := 0.0
+var depuis := 0.0
+## À poser avant de l'ajouter à la scène : un brasero, plus bas, sans fumée ni colonne.
+var petit := false
 
 var _flamme: Node3D
 var _amorce: Node3D     # la petite flamme du bois qui prend
@@ -41,6 +44,8 @@ static var _gris: ShaderMaterial
 
 func _ready() -> void:
 	_empiler()
+	if petit:
+		scale = Vector3.ONE * 0.45
 	_flamme = Flamme.poser(self, Vector3.UP * HAUT * 0.75, FLAMME, 17.0)
 	_flamme.energie = 2.6
 	_amorce = Flamme.poser(self, Vector3(0.55, 0.35, 0.0), 0.7, 5.0)
@@ -55,7 +60,7 @@ func allumer(duree := 1.2) -> void:
 	prise = 0.0
 	_flamme.allumer(duree)
 	_amorce.eteindre(0.6)
-	_fumee.emitting = true
+	_fumee.emitting = not petit
 	_vers(1.0, duree * 2.0)
 
 
@@ -221,6 +226,8 @@ func _dresser_la_colonne() -> void:
 
 
 func _montrer_la_colonne(force: float) -> void:
+	if petit:
+		force = 0.0
 	_force = force
 	_colonne.visible = force > 0.01
 	(_colonne.material_override as ShaderMaterial).set_shader_parameter("force", force)

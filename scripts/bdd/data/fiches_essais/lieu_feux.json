@@ -1,24 +1,23 @@
 {
 	"id": "lieu_feux",
 	"nom": "Les feux d'alarme",
-	"description": "Sept collines, sept bûchers, un seul brûle encore. On porte le feu de l'un à l'autre avant que la torche s'éteigne et que les gardes étouffent ce qu'on a allumé.",
-	"ou": "Sur les sept collines autour du départ. Celle qui fume est au nord.",
-	"lieu": [-1, 8, -64],
-	"comment": "Clic droit sur le feu qui fume pour y prendre une torche. Elle brûle {scripts/bdd/data/lieux_vivants/feux.json:torche_s} s, chaque feu la ranime. Reste contre un bûcher {scripts/bdd/data/lieux_vivants/feux.json:prend_s} s et il prend ; un coup reçu, et c'est à refaire. Trois sommets sont gardés. Un garde laissé derrière étouffe son feu {scripts/bdd/data/lieux_vivants/feux.json:etouffe_apres_s} s plus tard. La torche se lance aussi, sur un bûcher ou sur un garde. Terminal : /lieu feux pour y aller, /lieu feux veille pour recommencer, /lieu feux ronde pour voir ce qui s'y passe sans toi.",
-	"trace": "\\[lieu\\] feux : (gagné|perdu|quitté) en \\d+ s",
+	"description": "Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et les autres répondent au loin l'un après l'autre. Mais deux maillons sont cassés : il faut y porter le feu soi-même avant que la torche s'éteigne.",
+	"ou": "Le brasero de la première torche est à la fourche du départ, au sud. Les bûchers suivent le grand chemin vers le nord.",
+	"lieu": [-32, 0.5, 156],
+	"comment": "Clic droit ou F sur le brasero pour y prendre une torche. Elle brûle {scripts/bdd/data/lieux_vivants/feux.json:torche_s} s, chaque feu la ranime. Reste contre un bûcher et il prend ; un vrai coup reçu, et c'est à refaire. Le deuxième est tenu par deux gardes, le sixième a son bois mouillé. Un feu tient {scripts/bdd/data/lieux_vivants/feux.json:brule_s} s. Terminal : /lieu feux pour y aller.",
+	"trace": "\\[lieu\\] feux : feu \\d allumé",
 	"reglages": [
 		{"nom": "secondes de flamme d'une torche", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "torche_s"},
 		{"nom": "secondes contre le bois pour qu'il prenne", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "prend_s"},
-		{"nom": "secondes avant qu'un garde étouffe son feu", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "etouffe_apres_s"},
+		{"nom": "secondes avant que le feu suivant réponde", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "repond_s"},
+		{"nom": "secondes où un feu brûle", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "brule_s"},
 		{"nom": "secondes de flamme perdues par coup reçu", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "coup_coute_s"},
-		{"nom": "secondes sans flamme avant l'abandon", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "abandon_s"},
 		{"nom": "place des bûchers (m)", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "buchers"},
-		{"nom": "coups des gardes", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "gardes"},
-		{"nom": "récompense provisoire (pièces)", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "recompense.pieces"}
+		{"nom": "coups des gardes", "fichier": "scripts/bdd/data/lieux_vivants/feux.json", "cle": "gardes"}
 	],
 	"etat": "jouable",
-	"issue": 848,
-	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut sept hauteurs autour du départ : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.",
+	"issue": 521,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut un chemin et sept hauteurs qui se voient : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.",
 	"noeud": "",
 	"systeme": "lieu_feux"
 }

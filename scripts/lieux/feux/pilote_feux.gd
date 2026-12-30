@@ -2,9 +2,10 @@ extends RefCounted
 ## =============================================================================
 ## pilote_feux.gd — Un coureur appliqué, pour les tests et les images des feux d'alarme
 ## =============================================================================
-## Il joue avec les vraies touches et suit la carte des chemins. Il prend la torche au feu
-## qui fume, allume les bûchers dans l'ordre donné, sort des coups annoncés, et retourne à
-## un feu quand sa flamme est morte. Il ne tue que le garde qui l'empêche d'allumer.
+## Il joue avec les vraies touches et suit la carte des chemins. Il prend la torche au
+## brasero, la porte aux seuls bûchers qui ne répondent pas tout seuls, sort des coups
+## annoncés, et passe par un feu allumé quand sa flamme n'irait pas jusqu'au suivant. Il ne
+## tue que le garde qui l'empêche d'allumer.
 ##   var pilote := Pilote.new(heros, feux)
 ##   pilote.maladresse = 0.5     part des coups annoncés qu'il voit trop tard
 ##   pilote.jouer()              à chaque image physique
@@ -13,12 +14,11 @@ const Porteur := preload("res://scripts/lieux/porteur.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const MARGE_M := 0.7
 const EN_RETARD_S := 0.15
+const ALLURE := 8.5   # m/s, détours compris
 const ATTAQUES := ["coup_puissant", "lancer_poignards"]
 
 var maladresse := 0.0
 var tirage := RandomNumberGenerator.new()
-## Les rangs des bûchers, dans l'ordre où il y va.
-var ordre: Array = [0, 2, 3, 4, 5, 6]
 
 var _heros: CharacterBody3D
 var _combat: Node
@@ -43,7 +43,7 @@ func _init(heros: CharacterBody3D, lieu: Node3D) -> void:
 
 
 func jouer() -> void:
-	if not _combat.est_vivant() or _lieu.etape == "allumes":
+	if not _combat.est_vivant() or _lieu.etape == "complete":
 		lacher_tout()
 		return
 	if _esquiver():
@@ -54,20 +54,38 @@ func jouer() -> void:
 	if _lieu.reste <= 0.0:
 		_courir_a(_le_feu_le_plus_proche(), 3.6)
 		return
-	for rang: int in ordre:
+	for rang: int in _lieu.buchers.size():
 		var bucher: Node3D = _lieu.buchers[rang]
-		if not bucher.allume:
-			if _courir_a(bucher.global_position, 2.4):
-				_tenir_bon(bucher)
-			return
+		if bucher.allume or not _lieu.fiche["buchers"][rang].get("a_la_torche", false):
+			continue
+		var relais := _relais_vers(bucher.global_position)
+		if _courir_a(relais if relais.is_finite() else bucher.global_position, 2.4) and not relais.is_finite():
+			_tenir_bon(bucher)
+		return
+	tenir("avancer", false)
+
+
+# Un feu allumé sur le chemin, si la flamme ne tiendrait pas jusqu'au bout. INF : tout droit.
+func _relais_vers(but: Vector3) -> Vector3:
+	if _a_plat(but) / ALLURE + 3.0 < _lieu.reste:
+		return Vector3.INF
+	var mieux := Vector3.INF
+	for bucher: Node3D in _lieu.buchers:
+		var ici := bucher.global_position
+		if not bucher.allume or _a_plat(ici) < 4.0 or absf(ici.y - _heros.global_position.y) > 14.0 \
+				or _a_plat(ici) / ALLURE + 1.0 > _lieu.reste or ici.distance_to(but) > _heros.global_position.distance_to(but):
+			continue
+		if not mieux.is_finite() or ici.distance_to(but) < mieux.distance_to(but):
+			mieux = ici
+	return mieux
 
 
 # Le bois prend : il reste contre lui et rend les coups.
 func _tenir_bon(bucher: Node3D) -> void:
-	if bucher.garde == null or not is_instance_valid(bucher.garde) or not bucher.garde.est_vivant():
-		return
-	if bucher.garde.global_position.distance_to(_heros.global_position) < 6.0:
-		_frapper(bucher.garde)
+	for garde: Variant in bucher.gardes:
+		if is_instance_valid(garde) and garde.est_vivant() and garde.global_position.distance_to(_heros.global_position) < 6.0:
+			_frapper(garde)
+			return
 
 
 func _reprendre_du_feu() -> void:
@@ -75,15 +93,15 @@ func _reprendre_du_feu() -> void:
 		if _courir_a(_lieu.torche.global_position, 2.0):
 			_lieu.torche.zone.clic_droit()
 		return
-	for bucher: Node3D in _lieu.buchers:
-		if bucher.global_position == _le_feu_le_plus_proche() and _courir_a(bucher.global_position, 3.0):
-			bucher.get_node("ZoneACliquer").clic_droit()
+	for feu: Node3D in [_lieu.source] + _lieu.buchers:
+		if feu.global_position == _le_feu_le_plus_proche() and _courir_a(feu.global_position, 2.8):
+			feu.get_node("ZoneACliquer").clic_droit()
 
 
 func _le_feu_le_plus_proche() -> Vector3:
-	var mieux: Vector3 = _lieu.buchers[int(_lieu.fiche["premier"])].global_position
+	var mieux: Vector3 = _lieu.source.global_position
 	for bucher: Node3D in _lieu.buchers:
-		if bucher.allume and bucher.global_position.distance_to(_heros.global_position) < mieux.distance_to(_heros.global_position):
+		if bucher.allume and absf(bucher.global_position.y - _heros.global_position.y) < 14.0 and bucher.global_position.distance_to(_heros.global_position) < mieux.distance_to(_heros.global_position):
 			mieux = bucher.global_position
 	return mieux
 
@@ -100,17 +118,15 @@ func _frapper(garde: CharacterBody3D) -> void:
 # --- Éviter --------------------------------------------------------------------------------
 
 func _esquiver() -> bool:
-	for bucher: Node3D in _lieu.buchers:
-		if not is_instance_valid(bucher.garde) or not bucher.garde.est_vivant():
-			continue
-		var coup: Node = bucher.garde.get_node("CoupDeGarde")
+	for garde: Node3D in _gardes():
+		var coup: Node = garde.get_node("CoupDeGarde")
 		var reste: float = coup.tombe_dans()
 		if reste == INF:
-			_vu.erase(bucher)
+			_vu.erase(garde)
 			continue
-		if not _vu.has(bucher):
-			_vu[bucher] = tirage.randf() < maladresse
-		if _vu[bucher] and reste > EN_RETARD_S or not _dessous(coup, _heros.global_position):
+		if not _vu.has(garde):
+			_vu[garde] = tirage.randf() < maladresse
+		if _vu[garde] and reste > EN_RETARD_S or not _dessous(coup, _heros.global_position):
 			continue
 		var sens := _sortie(coup)
 		_heros.cap = atan2(sens.x, sens.z)
@@ -120,6 +136,13 @@ func _esquiver() -> bool:
 		_but = Vector3.INF  # il recalcule sa route
 		return true
 	return false
+
+
+func _gardes() -> Array:
+	var debout := []
+	for bucher: Node3D in _lieu.buchers:
+		debout.append_array(bucher.gardes.filter(func(g: Variant) -> bool: return is_instance_valid(g) and g.est_vivant()))
+	return debout
 
 
 func _dessous(coup: Node, point: Vector3) -> bool:
