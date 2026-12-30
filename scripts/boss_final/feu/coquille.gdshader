@@ -32,7 +32,7 @@ void fragment() {
 	vec4 serre = autour(place + (large.r - 0.5) * 0.3, n, 0.62);
 	float grain = autour(place, n, 1.9).r;
 	float ouvre = clamp((force - 1.0) * 0.35, 0.0, 1.0);
-	float fente = pow(clamp(large.b * 1.08, 0.0, 1.0), mix(11.5, 8.0, ouvre)) + 0.7 * pow(clamp(serre.b * 1.05, 0.0, 1.0), mix(11.5, 7.5, ouvre));
+	float fente = pow(clamp(large.b * 1.08, 0.0, 1.0), mix(8.0, 6.0, ouvre)) + 0.7 * pow(clamp(serre.b * 1.05, 0.0, 1.0), mix(9.0, 6.5, ouvre));
 	fente = clamp(fente * (0.8 + 0.5 * grain), 0.0, 1.0);
 	float bat = 0.8 + 0.2 * sin(TIME * 2.4 + large.r * 9.0);
 	float croute = 1.0 - smoothstep(0.08, 0.35, fente);
@@ -43,5 +43,7 @@ void fragment() {
 	vec3 braise = couleur * vec3(0.55, 0.22, 0.16);
 	EMISSION = mix(mix(braise, couleur, smoothstep(0.2, 0.7, fente)), vec3(1.0, 0.95, 0.85), smoothstep(0.75, 1.0, fente) * 0.45)
 		* smoothstep(0.03, 0.3, fente) * bat * (0.75 + 0.35 * force);
+	// La lave l'éclaire par-dessous et sur les bords : sa forme se détache de la roche noire.
+	EMISSION += vec3(0.55, 0.16, 0.04) * croute * (0.16 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0) + 0.10 * smoothstep(0.2, -1.0, n.y)) * (0.4 + 1.2 * grain);
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(large.r - 0.5, grain - 0.5, serre.r - 0.5, 0.0)).xyz * 1.3 * croute);
 }
