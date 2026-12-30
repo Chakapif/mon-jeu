@@ -154,6 +154,9 @@ func _dix_vagues(reglages: Dictionary) -> void:
 		_verifier(_seule.intention() == "porte" and _seule.restants() > 0, "elle vient pour de bon : « %s », %d ennemis" % [_seule.intention(), _seule.restants()])
 		_verifier(_seule.numero() == numero_avant + 1, "plus forte que la précédente : vague n° %d des vagues" % _seule.numero())
 		numero_avant = _seule.numero()
+		if n == 2:
+			_verifier(not _siege.entre_deux_vagues() and _siege.compagnie.texte_du_recruteur() == "" and not _siege.compagnie.recruter(),
+				"pas de recrue pendant qu'une vague s'annonce")
 		_verifier(_toujours_la(a_terre, _a_terre()), "rien n'a été réparé pour elle %s" % [_a_terre()])
 		_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.LA, 400.0)
 		var venue := float(_horloge.memoire["temps_s"])
@@ -167,8 +170,6 @@ func _dix_vagues(reglages: Dictionary) -> void:
 		var lignes := ["vague %d sur %d : elle s'annonce" % [n, nombre], "vague %d sur %d : elle est là" % [n, nombre],
 			"à l'écran : « Vague %d sur %d »" % [n, nombre], "vague %d sur %d : finie" % [n, nombre]]
 		_verifier(lignes.all(_au_journal), "le journal a son annonce, son arrivée, ce qui s'affiche et sa fin")
-		if n == 2:
-			_verifier(_siege.compagnie.texte_du_recruteur() == "" and not _siege.compagnie.recruter(), "pas de recrue pendant une vague")
 		a_terre = _a_terre()
 		print("  à terre : %s" % [a_terre])
 		if n == 1:
@@ -196,7 +197,7 @@ func _recruter() -> void:
 	print("\n-- Recruter --")
 	var compagnie: Node = _siege.compagnie
 	var prix := int(_siege.reglages["mercenaires"]["prix"])
-	var sac: Node = _joueur.inventaire
+	var sac: Variant = _joueur.inventaire  # Inventaire, un RefCounted
 	sac.payer(sac.pieces)
 	_verifier(_siege.entre_deux_vagues() and compagnie.texte_du_recruteur().begins_with("recruter cinq mercenaires"),
 		"entre deux vagues, le recruteur propose : « %s »" % compagnie.texte_du_recruteur())

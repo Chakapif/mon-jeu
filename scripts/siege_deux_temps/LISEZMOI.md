@@ -59,7 +59,7 @@ Tant qu'une clé retient le départ, le feu du repli ne propose rien. `siege.par
  "portes_debout": 1, "etals_debout": 2, "feux": 4, "gorge": {…les règles du moment…}}
 ```
 
-Ce dictionnaire est écrit dans la partie au départ (`memoire["emporte"]`). Dans la gorge, `arrivee_gorge.gd` le lit et règle la nuit : défenseurs par poste, pierres au-dessus de la porte, étais déjà posés. Les feux d'alarme comptent déjà pour les cavaliers de l'aube (`charge.gd`). Dans la gorge, le nœud du groupe `arrivee_gorge` émet `arrive(emporte, regle)` une fois la nuit réglée ; `regle` vaut `{"par_poste", "pierres", "etais"}`.
+Ce dictionnaire est écrit dans la partie au départ (`memoire["emporte"]`). Dans la gorge, `arrivee_gorge.gd` le lit et règle la nuit : défenseurs par poste, pierres au-dessus de la porte, étais déjà posés. Les feux d'alarme comptent déjà pour les cavaliers de l'aube (`charge.gd`). Dans la gorge, le nœud du groupe `arrivee_gorge` émet `nuit_reglee(emporte, regle)` une fois la nuit réglée ; `regle` vaut `{"par_poste", "pierres", "etais"}`.
 
 ## Ce qu'il ne faut pas faire
 

@@ -21,7 +21,7 @@ var _echecs := 0
 var _joueur: Node
 var _siege: Node
 var _vagues: Node
-var _journal: Array[String] = []
+var _journal: Array[String] = []  # les lignes « [siège] » et « [combat] »
 
 
 func _initialize() -> void:
@@ -35,8 +35,8 @@ func _verifier(condition: bool, texte: String) -> void:
 
 
 func _noter(ligne: String) -> void:
-	if ligne.begins_with("[siège] "):
-		_journal.append(ligne.trim_prefix("[siège] "))
+	if ligne.begins_with("[siège] ") or ligne.begins_with("[combat] "):
+		_journal.append(ligne)
 
 
 func _au_journal(morceau: String) -> bool:

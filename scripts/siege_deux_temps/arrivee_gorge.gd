@@ -12,12 +12,13 @@ extends Node
 ## comptent déjà pour les cavaliers de l'aube (charge.gd, qui lit la partie).
 ## Choix provisoires : « gorge » de data/siege_deux_temps.json.
 
-signal arrive(emporte: Dictionary, regle: Dictionary)
+## Pas « arrive » : sons_jeu.gd y reconnaît un projectile.
+signal nuit_reglee(emporte: Dictionary, regle: Dictionary)
 
 const GROUPE := &"arrivee_gorge"
 
 var emporte: Dictionary
-## Ce qui a été réglé : {"defenseurs", "pierres", "etais"}.
+## Ce qui a été réglé : {"par_poste", "pierres", "etais"}.
 var regle := {}
 
 
@@ -44,7 +45,7 @@ func _ready() -> void:
 		int(emporte.get("etals_debout", 0)), int(emporte.get("feux", 0))])
 	_noter("la nuit est réglée : %d défenseurs (%d par poste), %d pierres, %d étais" % [
 		nuit.defenseurs.size(), int(regle["par_poste"]), int(regle["pierres"]), nuit.porte.etais])
-	arrive.emit(emporte, regle)
+	nuit_reglee.emit(emporte, regle)
 
 
 ## Ce que vaut [param ce_qui_vient] pour la nuit : {"par_poste", "pierres", "etais"}.
