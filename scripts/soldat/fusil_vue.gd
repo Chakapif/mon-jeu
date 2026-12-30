@@ -26,6 +26,7 @@ const OEIL := Vector3(0.0, -0.0945 * GRANDEUR, -0.27)  # le viseur de l'arme au 
 const COURSE := Vector3(0.05, -0.2, -0.42)
 
 var _soldat: Node
+var _arme: Node3D         # l'arme et les bras, sans les douilles ni les marques
 var _chargeur: Node3D
 var _chargeur_au_repos := CHARGEUR
 var _bras_gauche: Node3D  # null avec les formes simples : il fait partie du reste
@@ -56,6 +57,8 @@ func _init(soldat: Node) -> void:
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	scale = Vector3.ONE * GRANDEUR
+	_arme = Node3D.new()
+	add_child(_arme)
 	if ResourceLoader.exists(MODELE):
 		_poser_le_modele()
 	else:
@@ -75,7 +78,7 @@ func _ready() -> void:
 # Le vrai modèle : ses matières se dessinent tout près de l'œil, comme les formes simples.
 func _poser_le_modele() -> void:
 	var modele := (load(MODELE) as PackedScene).instantiate() as Node3D
-	add_child(modele)
+	_arme.add_child(modele)
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in maille.mesh.get_surface_count():
@@ -89,7 +92,7 @@ func _poser_le_modele() -> void:
 	_culasse = modele.find_child("Culasse", true, false) as Node3D
 	if _culasse == null:
 		_culasse = Node3D.new()  # rien à voir bouger, l'arme claque quand même
-		add_child(_culasse)
+		_arme.add_child(_culasse)
 
 
 func _poser_les_formes() -> void:
@@ -188,10 +191,11 @@ func _process(delta: float) -> void:
 	tour.x -= _secoue * 0.05
 	position = position.lerp(but, clampf(delta * 18.0, 0.0, 1.0))
 	rotation = rotation.lerp(tour, clampf(delta * 14.0, 0.0, 1.0))
+	_arme.visible = not _soldat.dans_la_lunette()
 	if _reste_eclair > 0.0:
 		_reste_eclair -= delta
-		_eclair.visible = _reste_eclair > 0.0
-		_lampe.visible = _eclair.visible
+		_lampe.visible = _reste_eclair > 0.0
+	_eclair.visible = _lampe.visible and _arme.visible
 	_faire_voler_les_douilles(delta)
 
 
@@ -291,7 +295,7 @@ func _poser(formes: Array, matiere: Material) -> MeshInstance3D:
 	noeud.mesh = outil.commit()
 	noeud.material_override = matiere
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(noeud)
+	_arme.add_child(noeud)
 	return noeud
 
 
