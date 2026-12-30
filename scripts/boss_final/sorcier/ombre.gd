@@ -18,6 +18,7 @@ var _fins: Array = []      # secondes entre l'annonce et chacun de ces coups
 var _vague: Node3D         # celle du cercle (effets_zone/cercle.gd)
 var _rayon := 0.0          # celui du cercle, qui se referme
 var _touches: Array = []   # ceux que le cercle a déjà touchés
+var _centre_fige := Vector3.INF  # là où était le joueur quand il a sauté ; INF : elle le suit
 
 
 func _init() -> void:
@@ -111,10 +112,12 @@ func _frapper_croix() -> void:
 
 # --- Rouge : le cercle, une vague de roche ------------------------------------------------
 
-# Il reste centré sur le joueur : on ne le fuit pas, on le saute quand il arrive.
+# Il reste centré sur le joueur : on ne le fuit pas, on le saute quand il arrive. Dès qu'il
+# saute, le centre se fige : passé par-dessus, il est dehors, et elle se referme derrière lui.
 func _annoncer_cercle() -> void:
 	var fiche: Dictionary = reglages["cercle"]
 	_touches.clear()
+	_centre_fige = Vector3.INF
 	_rayon = float(fiche["rayon"])
 	_vague = load(EFFETS % "cercle").instantiate()
 	montrer(_vague)
@@ -130,7 +133,10 @@ func _suivre_cercle(part: float, _delta: float) -> void:
 	var fiche: Dictionary = reglages["cercle"]
 	var avant := _rayon
 	_rayon = float(fiche["rayon"]) * (1.0 - part)
-	var centre := au_sol(_visee)
+	if _centre_fige == Vector3.INF and _visee.global_position.y - sorcier.terrain.hauteur_du_sol(_visee.global_position) > float(fiche["saute_des_m"]):
+		_centre_fige = au_sol(_visee)
+		sorcier.noter("vague figée : il saute, elle est à %.1f m de lui" % _rayon)
+	var centre := au_sol(_visee) if _centre_fige == Vector3.INF else _centre_fige
 	_vague.suivre(centre, _rayon)
 	for joueur in vivants():
 		var loin: float = ((joueur.global_position - centre) * Vector3(1, 0, 1)).length()
@@ -145,8 +151,7 @@ func _frapper_cercle() -> void:
 	laisser_finir(_vague)
 	if OutilsJoueur.vivant(_visee):
 		sonner("cercle", _visee.global_position)
-		if not _visee in _touches:
-			sorcier.noter("cercle sauté")
+		sorcier.noter("vague reçue" if _visee in _touches else "vague sautée")
 
 
 # --- Jaunes : la griffe, et les deux griffes de suite ------------------------------------

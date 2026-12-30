@@ -59,8 +59,8 @@
 			"couleur": "rouge", "efface": true, "temps": [2.5, 1.5], "longueur": 6.0, "longueur_par_metre": 1.0, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "sans_le_ver": true, "erreur": ["eau", "croix"]
 		},
 		"cercle": {
-			"_": "« rayon » : au départ. « hauteur » : celle de la vague de roche, à sauter. « epaisseur » : de part et d'autre du cercle.",
-			"couleur": "rouge", "rayon": 9.0, "hauteur": 0.8, "epaisseur": 0.4, "sans_le_ver": true, "erreur": ["eau", "cercle"]
+			"_": "« rayon » : au départ. « hauteur » : celle de la vague de roche, à sauter. « epaisseur » : de part et d'autre du cercle. « saute_des_m » : le joueur plus haut que cela au-dessus du sol, le centre se fige (choix provisoire).",
+			"couleur": "rouge", "rayon": 9.0, "hauteur": 0.8, "epaisseur": 0.4, "saute_des_m": 0.15, "sans_le_ver": true, "erreur": ["eau", "cercle"]
 		},
 		"griffe": { "couleur": "jaune", "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.2, "erreur": ["eau", "griffe"] },
 		"deux_griffes": {
