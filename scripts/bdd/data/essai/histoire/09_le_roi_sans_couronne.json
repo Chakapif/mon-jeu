@@ -120,7 +120,8 @@
 				0.5,
 				-65
 			],
-			"ou": "au fond du tumulus, là où tu es"
+			"ou": "au fond du tumulus, là où tu es",
+			"ici": true
 		},
 		{
 			"id": "armee",
