@@ -357,7 +357,7 @@ func _noter_trop_loin() -> void:
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
 		var loin := _heros.global_position.distance_to(objet.zone.global_position)
 		if objet.libre() and loin <= objet.zone.portee * 2.0:
-			_noter("F : trop loin, à %.1f m (%.1f au plus)" % [loin, objet.zone.portee], objet)
+			_noter("touche F sans effet : trop loin, à %.1f m (%.1f au plus)" % [loin, objet.zone.portee], objet)
 
 
 func _noter(quoi: String, objet := _objet) -> void:

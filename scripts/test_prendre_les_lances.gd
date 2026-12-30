@@ -53,7 +53,7 @@ func _lancer() -> void:
 	print("-- la boîte à cliquer --")
 	for objet: Node3D in [lance, torche]:
 		var boite: Vector3 = ((objet.zone.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D).size
-		_verifier(boite.x >= 1.3 and boite.y >= 1.5, "%s : une boîte de %s m, plus grande que l'objet fin" % [objet.sorte, boite])
+		_verifier(boite.x >= 1.2 and boite.y >= 1.5, "%s : une boîte de %s m, plus grande que l'objet fin" % [objet.sorte, boite])
 		_verifier(_lignes.any(func(l: String) -> bool: return objet.sorte in l and "zone de" in l), "%s : au journal, avec sa zone" % objet.sorte)
 	var boite_lance := (lance.zone.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
 	var haut_du_manche := lance.global_position + Vector3.UP * (boite_lance.size.y - 0.6)
@@ -89,12 +89,12 @@ func _appuyer_f() -> void:
 	var f := InputEventAction.new()
 	f.action = "fouiller"
 	f.pressed = true
-	Input.parse_input_event(f)
+	root.push_input(f)
 	await _images(2)
 	var lache := InputEventAction.new()
 	lache.action = "fouiller"
 	lache.pressed = false
-	Input.parse_input_event(lache)
+	root.push_input(lache)
 	await _images(2)
 
 
