@@ -143,5 +143,6 @@
 	"signes_realistes": false,
 	"maison_realiste": false,
 	"canon_realiste": false,
-	"lit_de_repos": false
+	"lit_de_repos": false,
+	"petites_barres": false
 }

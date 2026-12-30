@@ -129,5 +129,6 @@
 	"maison_realiste": true,
 	"canon_realiste": true,
 	"maison_attaquee": true,
-	"lit_de_repos": true
+	"lit_de_repos": true,
+	"petites_barres": true
 }
