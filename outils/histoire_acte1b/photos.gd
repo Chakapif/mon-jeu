@@ -2,7 +2,8 @@ extends SceneTree
 ## Quêtes 4 à 6 de l'histoire, sur la vraie carte d'essai, la nuit : trois photos pour le juge.
 ##   phare-mur.png    dans le phare : la phrase écrite des dizaines de fois, le gardien debout
 ##   phare-feu-*.png  le phare allumé, ses faisceaux, la côte (trois vues)
-##   messe.png        devant l'église : le prêtre et ses fidèles
+##   messe*.png       la messe : le prêtre et ses fidèles ; -entree, -fideles, -autel pour la galerie
+## « -- messe » après le script : la messe seule.
 ## Dans photos_acte1b/. godot --path . -s res://outils/histoire_acte1b/photos.gd
 
 const DOSSIER := "res://photos_acte1b/"
@@ -58,6 +59,14 @@ func _lancer() -> void:
 	_cam = Camera3D.new()
 	_carte.add_child(_cam)
 	_cam.make_current()
+	if not "messe" in OS.get_cmdline_user_args():  # « -- messe » : la messe seule, pour la galerie
+		await _photos_du_phare()
+	await _photos_de_la_messe()
+	print("=== photos faites ===")
+	quit(0)
+
+
+func _photos_du_phare() -> void:
 	# Quête 4 : la porte ouverte, avant le feu.
 	_histoire._commande({"numero": 4})
 	await _attendre(40)
@@ -95,6 +104,9 @@ func _lancer() -> void:
 		await _photo(nom, phare.to_global(Vector3(0.0, phare.hauteur * 0.55, 0.0)), phare.to_global(depuis), 60.0)
 	clair.queue_free()
 	phare.set_process(true)
+
+
+func _photos_de_la_messe() -> void:
 	# Quête 6 : la messe.
 	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
 	_histoire._commande({"numero": 6})
@@ -105,10 +117,13 @@ func _lancer() -> void:
 	for e in get_nodes_in_group("ennemis"):
 		e.set_physics_process(false)
 		e.set_process(false)
+	var ici := messe.global_position
 	# Derrière les rangs : leurs dos, l'autel et ses cierges, le prêtre en face.
-	await _photo("messe", messe.global_position + Vector3(0.0, 0.8, 1.2), messe.global_position + Vector3(3.6, 3.0, 9.5), 52.0)
-	print("=== photos faites ===")
-	quit(0)
+	await _photo("messe", ici + Vector3(0.0, 0.8, 1.2), ici + Vector3(3.6, 3.0, 9.5), 52.0)
+	# Pour la galerie : de l'entrée, de près sur les fidèles, l'autel.
+	await _photo("messe-entree", ici + Vector3(0.0, 1.0, 2.0), ici + Vector3(0.6, 2.2, 15.0), 48.0)
+	await _photo("messe-fideles", ici + Vector3(-0.8, 1.25, 4.4), ici + Vector3(1.6, 1.45, 1.8), 50.0)
+	await _photo("messe-autel", ici + Vector3(0.0, 1.15, 0.8), ici + Vector3(1.9, 1.7, 3.3), 48.0)
 
 
 func _nuit() -> void:
