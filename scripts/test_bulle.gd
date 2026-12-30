@@ -38,6 +38,7 @@ const CONNUS := {
 	"hors_carte.gd": "ramène au départ après une chute hors de la carte",
 	"mise_en_scene.gd": "met les acteurs et le héros en place",
 	"montrer.gd": "les modèles que /montrer pose devant le héros, jamais lui",
+	"nature.gd": "à l'ouverture de la carte, un arbre ou un rocher posé sur une route glisse à côté ; jamais le héros",
 	"panneau_essais.gd": "voyage choisi par le joueur",
 	"panneau_f1.gd": "voyage choisi par le joueur",
 	"personnage.gd": "le seul endroit de la protection",
