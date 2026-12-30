@@ -45,6 +45,7 @@ func _preparer() -> void:
 	Engine.physics_ticks_per_second = 240
 	Engine.time_scale = 4.0
 	_vol = _joueur.get_node("VolPlane")
+	_vol._vif = null  # les règles des autres cartes ; allumé, voir test_vol_combat_vif.gd
 	_barre = current_scene.get_node("Hud/Racine/ZoneVitales/BarreVitesse")
 
 
@@ -439,7 +440,7 @@ func _piquer_sur(but: Vector3) -> Dictionary:
 
 
 func _tester_vol_de_combat() -> void:
-	print("\n-- Vol de combat : inchangé --")
+	print("\n-- Vol de combat, sans « vol_combat_vif » : inchangé --")
 	_poser(Vector3(-60, 1, 100))
 	await _images(30)
 	_vol.decoller({}, true)

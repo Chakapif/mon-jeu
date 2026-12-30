@@ -573,16 +573,30 @@ func _voile_fermee() -> void:
 	_vol._planer()
 	await _images(110)  # l'élan du départ est fini, il descend
 	_corps.global_position.y = DALLE.y + 18.0  # plus haut, il en mourrait
+	_vol._retenir_la_position()  # sinon le vol s'arrête là, « emmené ailleurs »
 	await _images(2)
 	var haut := [0.0]
 	var perdu := await _perte(func() -> void:
-		Input.action_press("sauter")
-		await physics_frame
-		await physics_frame
+		await _fermer_la_voile()
 		haut[0] = _corps.global_position.y - DALLE.y
-		Input.action_release("sauter")
 		await _jusqu_au_sol())
 	_verifier(haut[0] > 14.0 and _vaut(perdu, (haut[0] - 10.0) * 8.0), "voile fermée à %.1f m du sol : %d points de vie" % [haut[0], perdu])
+
+
+# Deux appuis brefs avec « vol_combat_vif », un seul sans.
+func _fermer_la_voile() -> void:
+	if _vol._vif != null:
+		_vol._vif._appuis = 0
+		_vol._vif._calme = 1.0  # il n'y a pas touché depuis un moment
+	for i in 2 if _vol._vif != null else 1:
+		Input.action_press("sauter")
+		await _images(2)
+		Input.action_release("sauter")
+		await _images(4)
+	for i in 30:
+		if not _vol.actif():
+			break
+		await _images(1)
 
 
 # Le vrai piqué (PR 310) : avancer en regardant vers le bas.

@@ -132,8 +132,9 @@ static func tir_fort(capacite: Dictionary) -> bool:
 
 
 ## Une esquive : la poussière du départ, l'air fendu pendant [param duree] secondes, puis la
-## poussière du freinage. En l'air, seulement l'air fendu.
-static func dash(monde: Node3D, heros: CharacterBody3D, sens: Vector3, duree: float) -> void:
+## poussière du freinage. En l'air, seulement l'air fendu. [param onde] : de combien ces
+## filets d'air ondulent (m).
+static func dash(monde: Node3D, heros: CharacterBody3D, sens: Vector3, duree: float, onde := 0.0) -> void:
 	_poussiere_du_dash("dash", heros, sens)
 	var minuteur := heros.get_tree().create_timer(duree, false)
 	var cote := sens.cross(Vector3.UP).normalized()
@@ -143,8 +144,12 @@ static func dash(monde: Node3D, heros: CharacterBody3D, sens: Vector3, duree: fl
 		var ecart := cote * float(place[0]) + Vector3.UP * float(place[1])
 		monde.add_child(_trainee("dash", func() -> Array:
 			var suivi := lien.get_ref() as Node3D
-			return [] if suivi == null or minuteur.time_left <= 0.0 \
-				else [suivi.get_global_transform_interpolated().origin + ecart]), true)
+			if suivi == null or minuteur.time_left <= 0.0:
+				return []
+			# Chaque filet a sa phase, d'après sa hauteur : ils se croisent au lieu de se suivre.
+			var phase := TAU * minuteur.time_left / duree + float(place[1]) * 4.0
+			return [suivi.get_global_transform_interpolated().origin + ecart
+				+ (Vector3.UP * sin(phase) + cote * cos(phase)) * onde]), true)
 
 
 static func _poussiere_du_dash(nom: String, heros: CharacterBody3D, sens: Vector3) -> void:

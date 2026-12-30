@@ -131,6 +131,7 @@
 	"themes_interface": true,
 	"affiche_fps": true,
 	"planeur": true,
+	"vol_combat_vif": true,
 	"chute_au_sol": true,
 	"corps_au_sol": true,
 	"portails_de_pierre": true,
