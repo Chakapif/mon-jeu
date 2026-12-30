@@ -38,7 +38,7 @@ static var echec := ""
 ## Le choix retenu du joueur : "" (demander), "relancer" ou "continuer". Un test le déplace.
 static var chemin_choix := "user://rendu.cfg"
 const CHOIX := {"": "Me demander", "relancer": "Relancer avec le bon rendu", "continuer": "Continuer comme ça"}
-const QUESTION := "Cette carte a été réglée pour un autre rendu de l'image : ici, elle sera moins belle.\nLe jeu peut redémarrer tout seul avec le bon rendu et revenir sur cette carte."
+const QUESTION := "Cette carte a été réglée pour un autre rendu de l'image : ici, elle sera moins belle.\nAvec le bon rendu, la fenêtre du jeu va se fermer puis se rouvrir toute seule sur cette carte."
 const MESSAGE := "Le jeu redémarre une fois pour avoir la même image que chez l'équipe.\n\nIl revient tout seul sur la carte choisie. Laisse faire, cela prend quelques secondes."
 
 
