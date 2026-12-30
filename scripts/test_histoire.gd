@@ -202,6 +202,20 @@ func _tester_le_parcours() -> void:
 		"Roland, Gaspard et Maëlle sont morts")
 	_verifier(d.replique("pnj_maitre_d_armes") == "" and not d.attend("pnj_maitre_d_armes"), "un mort ne parle plus")
 	_verifier(memoire.sait("choix:enfant") and memoire.sait("choix:dernier_nom"), "les choix sont retenus")
+	_verifier(Compte.sait(_compte, "fin_vue") and not memoire.faits.has("compte:fin_vue"),
+		"« compte:fin_vue » va au compte : il survit au héros")
+	var e := _nouveau(Joueur.new())
+	_verifier(e.verifie({"compte:fin_vue": true}) and not e.verifie({"non:compte:fin_vue": true}),
+		"un héros neuf le lit dans ses conditions")
+	e.joueur.free()
+	var essai_compte := {}
+	_compte = essai_compte
+	var f := _nouveau(Joueur.new())
+	f.preparer(18)
+	_verifier(essai_compte.is_empty(), "un essai n'écrit rien au compte")
+	f.joueur.free()
+	_compte = {}
+	_verifier(Recit.a_l_ouverture() is Array, "a_l_ouverture.json se lit")
 	var journal := d.lignes_du_journal()
 	_verifier(journal.size() == 18 and journal.all(func(l: Dictionary) -> bool: return l["etat"] == "terminée"),
 		"le journal garde le passé des dix-huit")

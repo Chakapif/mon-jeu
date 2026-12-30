@@ -156,7 +156,7 @@ func finir_etape(id_etape := "") -> void:
 	if etape.is_empty() or id_etape != "" and str(etape.get("id", "")) != id_etape:
 		return
 	memoire().compteurs.erase(_cle_compteur())
-	memoire().appliquer(etape.get("memoire", {}))
+	_appliquer(etape.get("memoire", {}))
 	for qui: String in etape.get("revient", []):
 		memoire().ressusciter(qui)
 	_dire(etape.get("phrases_fin", []))
@@ -171,7 +171,7 @@ func finir_etape(id_etape := "") -> void:
 
 
 func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
-	memoire().appliquer(fiche.get("memoire", {}))
+	_appliquer(fiche.get("memoire", {}))
 	memoire().noter("fait:" + str(fiche["id"]))
 	_dire(fiche.get("phrases_fin", []))
 	if etat.donner_recompense():
@@ -310,7 +310,7 @@ func choisir(id_option: String) -> bool:
 
 func _choisir(etape: Dictionary, option: Dictionary) -> void:
 	memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
-	memoire().appliquer(option.get("memoire", {}))
+	_appliquer(option.get("memoire", {}))
 	_noter("choix %s : %s" % [etape.get("choix", etape.get("id", "")), option["id"]])
 	finir_etape(str(etape.get("id", "")))
 
@@ -371,14 +371,14 @@ func preparer(numero: int) -> Dictionary:
 			etat.avancer_etape()
 		etat.donner_recompense()
 		for etape: Dictionary in fiche["etapes"]:
-			memoire().appliquer(etape.get("memoire", {}))
+			_appliquer(etape.get("memoire", {}), false)
 			if etape["type"] == "choisir":
 				var option: Dictionary = etape["options"][0]
 				memoire().noter("choix:" + str(etape.get("choix", etape.get("id", ""))), option["id"])
-				memoire().appliquer(option.get("memoire", {}))
-		memoire().appliquer(fiche.get("memoire", {}))
+				_appliquer(option.get("memoire", {}), false)
+		_appliquer(fiche.get("memoire", {}), false)
 		memoire().noter("fait:" + str(fiche["id"]))
-	memoire().appliquer(voulue.get("a_tester", {}).get("memoire", {}))
+	_appliquer(voulue.get("a_tester", {}).get("memoire", {}), false)
 	var niveau := int(voulue.get("niveau", 1))
 	var personnage: Personnage = joueur.personnage
 	if personnage.obtenir_niveau() < niveau:
@@ -410,17 +410,44 @@ func _cle_compteur() -> String:
 	return "%s/%d" % [fiche["id"], numero_etape()]
 
 
-## Les conditions de la mémoire, plus « compte:precedent » (un héros est déjà tombé).
+## Les conditions de la mémoire, plus celles du compte : « compte:precedent » (un héros est
+## déjà tombé), « compte:<fait> » (un fait qui survit au héros, histoire_du_compte.gd).
+func verifie(si: Dictionary) -> bool:
+	return _verifie(si)
+
+
 func _verifie(si: Dictionary) -> bool:
 	var de_la_memoire := {}
 	for cle: String in si:
-		if cle.trim_prefix("non:") == "compte:precedent":
-			var tombe := Compte.heros_tombes(lire_compte.call()) > 0
-			if tombe != (bool(si[cle]) != cle.begins_with("non:")):
-				return false
-		else:
+		var nom := cle.trim_prefix("non:")
+		if not nom.begins_with("compte:"):
 			de_la_memoire[cle] = si[cle]
+			continue
+		var compte: Dictionary = lire_compte.call()
+		var voulu: Variant = si[cle]
+		var ok: bool
+		if nom == "compte:precedent":
+			ok = (Compte.heros_tombes(compte) > 0) == (not voulu is bool or voulu)
+		elif voulu is bool:
+			ok = Compte.sait(compte, nom.trim_prefix("compte:")) == voulu
+		else:
+			ok = Memoire.egal(Compte.valeur(compte, nom.trim_prefix("compte:")), voulu)
+		if ok == cle.begins_with("non:"):
+			return false
 	return memoire().verifie(de_la_memoire)
+
+
+## Note [param changements] : les clés « compte:<fait> » vont au compte (elles survivent au
+## héros), les autres à la mémoire du monde. [param au_compte] : faux pour un essai (preparer).
+func _appliquer(changements: Dictionary, au_compte := true) -> void:
+	for cle: String in changements:
+		if cle.begins_with("compte:"):
+			if not au_compte:
+				continue
+			Compte.noter(lire_compte.call(), cle.trim_prefix("compte:"), changements[cle])
+			_noter("compte : %s = %s" % [cle.trim_prefix("compte:"), changements[cle]])
+		else:
+			memoire().noter(cle, changements[cle])
 
 
 func _dire(phrases: Array) -> void:

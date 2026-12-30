@@ -55,7 +55,8 @@
 		}
 	],
 	"memoire": {
-		"fait:fin": true
+		"fait:fin": true,
+		"compte:fin_vue": true
 	},
 	"donne": {},
 	"passe": "Le Néant s'est refermé. Les morts se reposent, et Maëlle aussi.",

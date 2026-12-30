@@ -84,6 +84,12 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
 - Écrire, dans le code : `.noter("sauve:enfant")`, `.noter("paye:mercenaires", 3)`.
 - **Un mort ne revient jamais** : `noter("mort:x", false)` est refusé. Mort, un personnage de
   `personnages.json` qui a un `pnj` disparaît de sa place et ne parle plus.
+- **Ce qui survit au héros** : une clé `compte:<fait>` (dans `memoire`, ou en condition `si`) va au
+  compte, avec le coffre (`histoire_du_compte.gd` : `noter`, `sait`, `valeur`). Exemple : la quête 18
+  note `compte:fin_vue` ; la partie suivante le lit. Un essai (`/histoire N`) n'en écrit jamais.
+- **À chaque ouverture de carte** : `a_l_ouverture.json` liste des scripts (`{"script", "si"}`) posés
+  sur la carte qui s'ouvre, `ouvrir(deroulement)` appelé ; pour le code, le signal
+  `carte_rouverte(carte)` de `/root/Histoire`.
 - Elle est sauvée avec la partie, et se perd avec le héros. Ce qui survit est dans le compte, avec le
   coffre : le mur des noms (`histoire_du_compte.gd`). Le héros qui tombe y est gravé.
 

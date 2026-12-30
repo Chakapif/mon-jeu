@@ -25,5 +25,8 @@
 	},
 	"donne": {},
 	"passe": "Morvan est mort. Rien ne s'est arrêté.",
-	"a_tester": {}
+	"a_tester": {
+		"commande": "/phase 1",
+		"retour": "/phase 0"
+	}
 }

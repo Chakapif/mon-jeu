@@ -9,6 +9,7 @@ extends RefCounted
 
 const DOSSIER := "res://scripts/bdd/data/essai/histoire"
 const PERSONNAGES := "personnages.json"
+const OUVERTURE := "a_l_ouverture.json"
 const TYPES := ["aller", "parler", "tenir", "battre", "porter", "choisir", "quete", "script", "attendre"]
 
 static var _quetes: Array = []
@@ -56,6 +57,13 @@ static func pnj_de(qui: String, dossier := DOSSIER) -> String:
 
 static func nom_de(qui: String, dossier := DOSSIER) -> String:
 	return str(personnages(dossier).get(qui, {}).get("nom", qui))
+
+
+## Ce qui se lance à chaque ouverture de carte : [{"script", "si"}] (a_l_ouverture.json).
+static func a_l_ouverture(dossier := DOSSIER) -> Array:
+	var lu: Variant = _json(dossier.path_join(OUVERTURE))
+	var liste: Variant = lu.get("scripts", []) if lu is Dictionary else []
+	return (liste if liste is Array else []).filter(func(e: Variant) -> bool: return e is Dictionary and e.has("script"))
 
 
 static func oublier() -> void:

@@ -44,6 +44,30 @@ static func precedent(compte: Dictionary) -> String:
 	return "" if nom == NOM_PAR_DEFAUT else nom
 
 
+## Un fait du compte : il survit au héros (« fin_vue » : l'histoire a été finie une fois).
+static func noter(compte: Dictionary, cle: String, valeur: Variant = true) -> void:
+	var garde: Variant = compte.get(CLE, {})
+	if not garde is Dictionary:
+		garde = {}
+	var faits: Variant = garde.get("faits", {})
+	if not faits is Dictionary:
+		faits = {}
+	faits[cle] = valeur
+	garde["faits"] = faits
+	compte[CLE] = garde
+
+
+static func valeur(compte: Dictionary, cle: String) -> Variant:
+	var garde: Variant = compte.get(CLE, {})
+	var faits: Variant = garde.get("faits", {}) if garde is Dictionary else {}
+	return faits.get(cle) if faits is Dictionary else null
+
+
+static func sait(compte: Dictionary, cle: String) -> bool:
+	var v: Variant = valeur(compte, cle)
+	return typeof(v) != TYPE_NIL and not (v is bool and v == false)
+
+
 static func heros_tombes(compte: Dictionary) -> int:
 	return mur(compte).filter(func(ligne: Dictionary) -> bool: return ligne.get("quoi") == "heros").size()
 

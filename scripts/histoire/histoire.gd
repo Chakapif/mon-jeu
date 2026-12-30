@@ -19,6 +19,10 @@ const NOM := "Histoire"
 const INTERVALLE_S := 0.5
 const DUREE_PHRASE_S := 5.0
 
+## À chaque ouverture de carte, après la relance des étapes (pour le code ; les données ont
+## a_l_ouverture.json).
+signal carte_rouverte(carte: Node)
+
 var deroulement: Deroulement
 var _attente := 0.0
 var _sous_titre: Label
@@ -93,8 +97,10 @@ func carte_ouverte() -> void:
 	_ajouter_les_commandes()
 	deroulement.avancer()
 	deroulement.relancer()
+	_lancer_l_ouverture()
 	_cacher_les_morts()
 	_rafraichir()
+	carte_rouverte.emit(get_tree().current_scene)
 
 
 # Chaque carte a ses commandes : elles sont remises à chaque ouverture.
@@ -214,6 +220,24 @@ func _lancer_script(etape: Dictionary) -> void:
 	if fait.has_method("commencer"):
 		fait.commencer(deroulement, etape)
 	get_node("/root/Debug").noter("histoire", "script d'étape lancé : %s (%s)" % [etape["script"], cle])
+
+
+# a_l_ouverture.json : chaque script dont « si » est vrai est posé sur la carte qui s'ouvre
+# (un nœud) ; ouvrir(deroulement) est appelé. Rien n'est gardé : la carte suivante refait tout.
+func _lancer_l_ouverture() -> void:
+	for entree: Dictionary in Recit.a_l_ouverture():
+		if not deroulement.verifie(entree.get("si", {})):
+			continue
+		var modele: Variant = load(str(entree["script"])) if ResourceLoader.exists(str(entree["script"])) else null
+		if not modele is GDScript:
+			get_node("/root/Debug").noter("histoire", "ouverture : script introuvable : %s" % entree["script"])
+			continue
+		var fait = modele.new()
+		if fait is Node and get_tree().current_scene != null:
+			get_tree().current_scene.add_child(fait)
+		if fait.has_method("ouvrir"):
+			fait.ouvrir(deroulement)
+		get_node("/root/Debug").noter("histoire", "ouverture : %s" % entree["script"])
 
 
 # Les scripts des étapes finies s'en vont.
