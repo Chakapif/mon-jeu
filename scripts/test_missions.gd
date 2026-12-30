@@ -26,6 +26,7 @@ func _tout_tester() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme(CHATEAU, true)
+	_tester_ce_que_l_ennemi_lui_demande()
 	await _ouvrir("essai")
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
@@ -37,6 +38,18 @@ func _tout_tester() -> void:
 	await _tester_la_suivante()
 	await _tester_la_porte_fermee()
 	await _tester_heros_mort()
+
+
+# ennemi.gd lit une mission comme une route de vague. Ce qui n'y serait pas arrêterait net
+# chaque ennemi du grand siège, à chaque image.
+func _tester_ce_que_l_ennemi_lui_demande() -> void:
+	print("-- Une mission a tout ce que l'ennemi demande à sa route --")
+	var noms := {}
+	for trouve in RegEx.create_from_string("\\bmarche\\.(\\w+)").search_all(FileAccess.get_file_as_string("res://scripts/ennemi.gd")):
+		noms[trouve.get_string(1)] = true
+	var mission: RefCounted = Mission.new()
+	var manquent := noms.keys().filter(func(nom: String) -> bool: return not nom in mission and not mission.has_method(nom))
+	_verifier(noms.has("doit_marcher") and manquent.is_empty(), "%d noms lus, il manque : %s" % [noms.size(), manquent])
 
 
 # Un coffre neuf dans la cour, un squelette neuf en mission, le héros ailleurs.
