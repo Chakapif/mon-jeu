@@ -261,7 +261,8 @@ func _lacher_le_corps(pourquoi: String) -> void:
 	var vie := _corps.get_node_or_null("BarreVie") as Node3D
 	var perso = _corps.get("personnage")
 	if vie != null and perso != null:
-		vie.visible = perso.obtenir_pv() > 0
+		# Pas à combattre maintenant (ennemi.gd, epargner()) : sans barre rouge.
+		vie.visible = perso.obtenir_pv() > 0 and str(_corps.get("epargne") if "epargne" in _corps else "") == ""
 	_corps = null
 
 
