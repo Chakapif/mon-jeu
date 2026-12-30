@@ -95,6 +95,9 @@ func _attendre_la_fin(id: String, secondes: float, faire := Callable()) -> bool:
 	while fin > 0.0:
 		if _d().etat_de(chapitre, id) != "":
 			return true
+		# Mort pendant l'étape : on y revient, et c'est à lui de relancer.
+		if _d().etape_en_cours().has("commande") and not _d()._lancee and not _d().fini and root.get_node("Joueur").personnage.est_vivant():
+			_d().y_aller()
 		if faire.is_valid():
 			await faire.call()
 		await physics_frame
