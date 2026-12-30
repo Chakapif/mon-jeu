@@ -108,6 +108,9 @@ func _ready() -> void:
 	_donnees.coup_donne.connect(_sur_coup_donne)
 	var garde := ConfigFile.new()
 	explique = garde.load(DEJA_VU) == OK and bool(garde.get_value("tisseombre", "explique", false))
+	# Le jeu se ferme pour de bon : L'Abandon se paie avant que la partie s'écrive. Un plantage,
+	# lui, ne prévient pas : la dernière partie écrite a toute sa vie, il n'est jamais puni.
+	get_node("/root/Sauvegarde").bientot_fermee.connect(partir.bind("jeu quitté"))
 	facons.ajouter(SYSTEME, ["tisse ombre", "tisseur d'ombre"], prendre, rendre)
 	_eveiller(false)
 
@@ -218,14 +221,15 @@ func presser(capacite: Dictionary) -> Dictionary:
 
 ## Par combien la forme multiplie les dégâts de ce sort.
 func facteur(id: String) -> float:
-	return puissance() if id in SORTS else 1.0
+	return puissance() if id in SORTS or id == "auto_attaque" else 1.0
 
 
 func puissance() -> float:
 	if not en_forme():
 		return 1.0
 	var forme: Dictionary = reglages()["forme"]
-	var bonus := float(forme["puissance_entree"]) + float(forme["puissance_par_s"]) * _temps
+	var bonus := float(forme["puissance_entree"]) + float(forme["puissance_par_s"]) * _temps \
+		+ float(forme["puissance_de_plus"]) * _temps * _temps
 	return 1.0 + (bonus if etat == Etat.ABANDON else minf(bonus, float(forme["puissance_max"])))
 
 
@@ -284,7 +288,6 @@ func _physics_process(delta: float) -> void:
 		if _epuise <= 0.0:
 			_noter("plus épuisé")
 			_passer_a(Etat.HORS)
-	_donnees.personnage.vie_engagee = reste if etat == Etat.ABANDON else 1.0
 	if etat == Etat.ABANDON:
 		_surveiller_la_cible()
 	if en_forme():
@@ -490,8 +493,8 @@ func _mourir() -> void:
 ## Changement de monde, carte quittée, style rendu : L'Abandon se coupe, au prix ordinaire.
 ## Partir ne tue jamais, et ne fait rien éviter.
 func partir(pourquoi: String) -> void:
-	_noter("il part : " + pourquoi)
 	if etat == Etat.ABANDON:
+		_noter("il part : " + pourquoi)
 		couper()
 	else:
 		couper_sans_mal(pourquoi)
@@ -515,7 +518,6 @@ func _finir(pourquoi: String) -> void:
 
 
 func _ranger() -> void:
-	_donnees.personnage.vie_engagee = 1.0
 	_marquee = null
 	_case = -1
 	figee = false

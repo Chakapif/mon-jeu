@@ -2539,9 +2539,9 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Mana pour entrer dans la forme (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
-| Ce que la barre perd par seconde (part) | 0.03 | 0.03 | `scripts/bdd/data/facons/tisseombre.json` |
+| Ce que la barre perd par seconde (part) | 0.04 | 0.04 | `scripts/bdd/data/facons/tisseombre.json` |
 | Et de plus, pour chaque seconde passée dedans | 0.0035 | 0.0035 | `scripts/bdd/data/facons/tisseombre.json` |
-| Ce que rend un trait qui touche (part) | 0.07 | 0.07 | `scripts/bdd/data/facons/tisseombre.json` |
+| Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 

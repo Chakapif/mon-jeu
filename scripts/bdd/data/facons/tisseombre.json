@@ -1,14 +1,15 @@
 {
 	"_lisez_moi": "Le Tisseombre (système « tisseombre », réservé à la carte d'essai) : scripts/tisseombre.gd. On le prend avec « /heros style tisseombre », on le quitte avec « /heros style normal ». Toutes les parts vont de 0 à 1, les durées sont en secondes de jeu. La force des sorts est ailleurs, en % de l'attaque automatique : force_des_sorts.json. Tout est provisoire.",
 	"barre": ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dash", "blocage"],
-	"_forme": "mana_min : ce qu'il faut de mana pour y entrer. Elle se vide de « vide_par_s », plus « vide_de_plus » pour chaque seconde passée dedans. puissance_entree, puis puissance_par_s à chaque seconde ; puissance_max ne vaut pas pendant L'Abandon. allure_par_s : les sorts de la branche partent et se rechargent plus vite, jusqu'à allure_max. epuise_s : ensuite, plus aucun sort de la branche. mana_apres : ce qu'il reste, de quoi esquiver et parer.",
+	"_forme": "mana_min : ce qu'il faut de mana pour y entrer. Elle se vide de « vide_par_s », plus « vide_de_plus » pour chaque seconde passée dedans. puissance_entree, puis puissance_par_s à chaque seconde, et puissance_de_plus multiplié par le carré des secondes : tenir longtemps paie bien plus, coup automatique compris ; puissance_max ne vaut pas pendant L'Abandon. allure_par_s : les sorts de la branche partent et se rechargent plus vite, jusqu'à allure_max. epuise_s : ensuite, plus aucun sort de la branche. mana_apres : ce qu'il reste, de quoi esquiver et parer.",
 	"forme": {
 		"mana_min": 0.5,
-		"vide_par_s": 0.03,
+		"vide_par_s": 0.04,
 		"vide_de_plus": 0.0035,
 		"puissance_entree": 0.1,
-		"puissance_par_s": 0.02,
-		"puissance_max": 0.8,
+		"puissance_par_s": 0.015,
+		"puissance_de_plus": 0.001,
+		"puissance_max": 1.6,
 		"allure_par_s": 0.02,
 		"allure_max": 2.0,
 		"epuise_s": 4.0,
@@ -16,7 +17,7 @@
 	},
 	"_rend": "La part de la barre rendue par un trait qui touche, et par chaque morsure d'une malédiction. Hors de la forme, c'est de la mana. morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
 	"rend": {
-		"trait_du_vide": 0.07,
+		"trait_du_vide": 0.1,
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
@@ -35,7 +36,7 @@
 	"_abandon": "Dans la forme, tenir sa touche « tenir_s » secondes, une cible choisie : elle est marquée. rend_fois : ce que rendent les sorts, multiplié. Trois fins. Couper (la même touche, un appui, « coupe_prete_apres_s » après l'avoir relâchée) : la vie descend à la part de barre qui reste, et ne remonte jamais. Gagner (la cible marquée meurt ou se retire) : la vie va à « gagner_vie » ; avant « gagner_apres_s », elle peut seulement y descendre, pour que marquer un petit squelette ne soigne pas. Barre vide : la mort. alertes : les parts où l'écran prévient.",
 	"abandon": {
 		"tenir_s": 1.0,
-		"rend_fois": 2.0,
+		"rend_fois": 1.8,
 		"coupe_prete_apres_s": 2.0,
 		"gagner_vie": 0.5,
 		"gagner_apres_s": 15.0,

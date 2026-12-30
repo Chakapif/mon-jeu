@@ -15,7 +15,7 @@ const Tisseombre := preload("res://scripts/tisseombre.gd")
 const NIVEAU := 60
 const ABANDON_S := 60.0      # les dernières secondes du combat
 const DERNIERS_MOTS := 3     # sans soin, un quart de vie à chaque fois
-const AVEUGLE_S := 1.2       # le mal joué : ce qu'il perd entre deux sorts
+const RETARD_S := 1.2        # le mal joué : un sort prêt attend ce temps avant de partir
 const FACONS := {
 	"arc": {"arme": "arc", "a": 12.0, "sorts": ["fleche_explosive", "tir_en_eventail", "coup_puissant", "boule_de_feu"]},
 	"arc_seul": {"arme": "arc", "a": 12.0, "sorts": ["coup_puissant"]},
@@ -92,7 +92,7 @@ func _jouer(nom: String, f: Dictionary) -> float:
 	_faits = {}
 	_formes = []
 	var mots := DERNIERS_MOTS
-	var aveugle := 0.0
+	var attente := 0.0
 	var temps := 0.0
 	var dedans := 0.0
 	var abandon_s := 0.0
@@ -103,7 +103,6 @@ func _jouer(nom: String, f: Dictionary) -> float:
 		# Repoussé, il ne reviendrait pas : il est planté là, et tout finirait hors de portée.
 		ennemi.global_position = place
 		temps += 1.0 / 60.0
-		aveugle -= 1.0 / 60.0
 		p.definir_pv(p.obtenir_pv_max())
 		if f.get("tisse", false):
 			var en_forme: bool = _t.en_forme()
@@ -119,7 +118,7 @@ func _jouer(nom: String, f: Dictionary) -> float:
 					break
 			if f.get("abandon", false) and _t.etat == Tisseombre.Etat.FORME and temps > _duree - ABANDON_S:
 				_t._abandonner()
-		if aveugle > 0.0 or _combat.en_action():
+		if _combat.en_action():
 			continue
 		var voulus: Array = f.get("sorts", [])
 		if f.get("tisse", false):
@@ -131,12 +130,15 @@ func _jouer(nom: String, f: Dictionary) -> float:
 			if mots > 0 and (not f.get("forme", false) or _t._temps > 15.0 and _t.en_forme()):
 				voulus.append(Tisseombre.DERNIER_MOT)
 			voulus.append(Tisseombre.TRAIT)
+		voulus = voulus.filter(func(id: String) -> bool: return _combat.recharge_restante(id) == 0.0)
+		attente = attente + 1.0 / 60.0 if not voulus.is_empty() else 0.0
+		if f.get("mal", false) and attente < RETARD_S:
+			continue
 		for id: String in voulus:
-			if _combat.recharge_restante(id) == 0.0 and _combat.lancer(id):
+			if _combat.lancer(id):
+				attente = 0.0
 				if id == Tisseombre.DERNIER_MOT:
 					mots -= 1
-				if f.get("mal", false):
-					aveugle = AVEUGLE_S
 				break
 	var total := 0
 	for sort: String in _faits:

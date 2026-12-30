@@ -197,7 +197,8 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var degats := CombatsDynamiques.part(get_node("/root/Joueur").attaque_automatique(), _part)
+	var degats := CombatsDynamiques.part(roundi(get_node("/root/Joueur").attaque_automatique()
+		* float(_combat._demander(&"facteur", ["auto_attaque"], 1.0))), _part)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	degats = CoupDonne.porter(_cible, degats)
