@@ -579,6 +579,54 @@ const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "
 	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
 
 
+## Ce qui se monte : la rampe du phare (au pas, W, tourné le long de la rampe, comme
+## _monter_la_rampe de test_histoire_acte1b.gd) ; le pont du navire fantôme (posé contre
+## la trappe, comme le test : déplacement direct, dit).
+func _monter_ce_qui_se_monte(der, cle: String) -> String:
+	var phare := _noeud_au_script("histoire_acte1b/phare.gd")
+	if phare != null and cle.ends_with("/sommet") and _distance(phare) < 40.0 and "reglages" in phare:
+		var rampe: Dictionary = phare.reglages["rampe"]
+		var R := float(rampe["rayon_m"])
+		var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
+		var pied := phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R))
+		var repere := Marker3D.new()
+		_scene.add_child(repere)
+		repere.global_position = pied
+		await _aller_vers(repere, 1.0, 20.0)
+		repere.queue_free()
+		var plus_haut := 0.0
+		_touche(KEY_W, true)
+		for i in 60 * 60:
+			var ici := phare.to_local(_joueur.global_position)
+			plus_haut = maxf(plus_haut, ici.y)
+			if ici.y > float(phare.hauteur) - 0.8 or der.cle_de_l_etape() != cle:
+				break
+			var angle := atan2(ici.z, ici.x)
+			var a_plat := Vector2(ici.x, ici.z).length()
+			var devant := Vector3(-sin(angle), 0.0, cos(angle)) * 4.0 + Vector3(cos(angle), 0.0, sin(angle)) * (R - a_plat) * 3.0
+			var dir: Vector3 = phare.global_transform.basis * devant
+			_pivot.rotation.y = atan2(-dir.x, -dir.z)
+			_pivot.aligner_le_heros()
+			await physics_frame
+			_temps += 1.0 / 60.0
+		_touche(KEY_W, false)
+		await _attendre(1.0)
+		_noter("rampe du phare : %.1f m sur %.1f" % [plus_haut, float(phare.hauteur)])
+		return "rampe montée à pied jusqu'à %.0f m" % plus_haut
+	var cale := _noeud_au_script("histoire_acte1b/cale.gd")
+	if cale != null and cale.has_method("navire") and cle.ends_with("/cale"):
+		for i in 120:
+			var navire: Node = cale.navire()
+			if navire != null and navire.get("pont") != null:
+				_tricher("déplacement direct : posé sur le pont du navire fantôme, contre la trappe (comme le test)")
+				await _teleporter(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))
+				return "posé sur le pont du navire"
+			if navire == null:
+				break
+			await _attendre(1.0)
+	return ""
+
+
 ## Les gestes tenus à côté (geste_tenu.gd : la porte murée, le feu, une page) : il va à
 ## portée, frappe d'abord ce qui l'attaque (un coup reçu arrête le geste), appuie sur F et
 ## reste là tant que le geste se fait. Rien s'il n'y en a pas, permis, à moins de 30 m.
@@ -885,6 +933,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		_:
 			fait = "type « %s » inconnu du pilote" % type
 	# Un lieu qui se joue (le cercle des orages, le tumulus, la cour de Garm) : son propre pilote.
+	var monte := await _monter_ce_qui_se_monte(der, cle)
+	if monte != "":
+		fait += " ; " + monte
 	var geste := await _faire_les_gestes(der, cle)
 	if geste != "":
 		fait += " ; " + geste
