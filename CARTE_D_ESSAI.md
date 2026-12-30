@@ -145,8 +145,8 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
-| Regarder un modèle du jeu, avec /montrer | jouable |
 | Gnipa, le monde de glace | jouable |
+| Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | Aucun coup à travers un mur | jouable |
 | Murs qui se cassent | jouable |
@@ -2518,22 +2518,6 @@ Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche ex
 | La flèche explosive met à terre | — | true | `scripts/bdd/data/capacites.json` |
 | Ce que dit la flèche explosive | Se plante, puis explose après {meche_s} s et repousse à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | Se plante, puis explose après {meche_s} s et renverse tout à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | `scripts/bdd/data/capacites.json` |
 
-## Regarder un modèle du jeu, avec /montrer
-
-**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
-
-Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés vers toi : Cethiel, Vorndrak, le Sorcier, l'infernal, l'éléphant, des squelettes, les habitants. Ce sont seulement des corps à regarder : ils ne bougent pas de leur place, n'attaquent pas, et on passe au travers. Deux dragons gardent 15 m entre eux.
-
-- **Où** : Partout sur la carte d'essai, mieux en plaine : Vorndrak fait 28 m d'une aile à l'autre.
-- **Comment l'essayer** : Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.
-- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, éteint avec « actions_essai ».
-
-| Réglage | Carte de jeu | Carte d'essai | Fichier |
-|---|---|---|---|
-| Ce qu'on peut montrer | voir le fichier | voir le fichier | `scripts/bdd/data/montrer.json` |
-| Vide entre deux modèles (m) | 1.5 | 1.5 | `scripts/bdd/data/montrer.json` |
-| Recul devant le plus gros (m) | 4 | 4 | `scripts/bdd/data/montrer.json` |
-
 ## Gnipa, le monde de glace
 
 **État** : jouable (suivi : [#556](https://github.com/Chakapif/mon-jeu/issues/556))
@@ -2549,6 +2533,22 @@ Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de
 | Combien de fois plus loin sur la glace | 3 | 3 | `scripts/bdd/data/mondes/gnipa/monde.json` |
 | Part de vie perdue contre une pierre | 0.25 | 0.25 | `scripts/bdd/data/mondes/gnipa/monde.json` |
 | Part de vie que coûte une crevasse au héros | 0.2 | 0.2 | `scripts/bdd/data/mondes/gnipa/monde.json` |
+
+## Regarder un modèle du jeu, avec /montrer
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés vers toi : Cethiel, Vorndrak, le Sorcier, l'infernal, l'éléphant, des squelettes, les habitants. Ce sont seulement des corps à regarder : ils ne bougent pas de leur place, n'attaquent pas, et on passe au travers. Deux dragons gardent 15 m entre eux.
+
+- **Où** : Partout sur la carte d'essai, mieux en plaine : Vorndrak fait 28 m d'une aile à l'autre.
+- **Comment l'essayer** : Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, éteint avec « actions_essai ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce qu'on peut montrer | voir le fichier | voir le fichier | `scripts/bdd/data/montrer.json` |
+| Vide entre deux modèles (m) | 1.5 | 1.5 | `scripts/bdd/data/montrer.json` |
+| Recul devant le plus gros (m) | 4 | 4 | `scripts/bdd/data/montrer.json` |
 
 ## Mort du héros
 

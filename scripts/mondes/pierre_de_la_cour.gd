@@ -20,6 +20,7 @@ func tomber(vers: Vector3) -> void:
 	if sens == Vector3.ZERO:
 		sens = Vector3.BACK
 	get_node("/root/Sons").jouer("rocher_casse", global_position)
+	get_node("/root/Debug").noter("gnipa", "la pierre %s tombe en (%.1f, %.1f, %.1f), vers (%.2f, %.2f)" % [name, global_position.x, global_position.y, global_position.z, sens.x, sens.z])
 	var debut := global_basis
 	var haut := debut.y.normalized()
 	var couchee := (sens + Vector3.UP * 0.06).normalized()
