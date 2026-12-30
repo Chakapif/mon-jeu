@@ -34,6 +34,8 @@
 	"contre_m": 3.2,
 	"prend_s": 5.0,
 	"_prend_s": "Torche contre le bois. Un vrai coup reçu, et tout est à refaire.",
+	"refroidit_part": 0.05,
+	"_refroidit_part": "Torche écartée, le bois refroidit à cette part de l'allure où il prend : sortir d'un coup, ou aller rechercher du feu, ne fait presque rien perdre.",
 	"poste_m": 5.0,
 	"_poste_m": "Les gardes se tiennent à cette distance de leur bûcher.",
 	"brule": {"rayon_m": 2.2, "part": 0.12, "sonne_s": 2.5},
