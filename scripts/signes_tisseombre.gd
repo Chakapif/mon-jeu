@@ -7,6 +7,9 @@ extends Node
 ## jamais de lumière. Tout est sur lui, sur sa cible, ou un fil entre les deux.
 ## Coût tenu : FILS rubans au plus (un dessin chacun), FUMEES petites bouffées collées au
 ## corps, et un passage de plus sur son corps pendant la forme.
+## Dispersion : il se fond dans une brume noire et violette. Une bouffée qui s'ouvre à
+## l'entrée et à la sortie, une brume épaisse tout le temps, et son corps presque mangé.
+## Deux teintes : le noir se lit de jour, le violet pâle de nuit.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
 const FilOmbre := preload("res://scripts/fil_ombre.gd")
@@ -23,6 +26,10 @@ const MANGE := Vector2(0.35, 0.8)
 const MANGE_S := 40.0
 ## La puissance en plus où ses veines luisent nettement (0,8 : +80 %).
 const VEINES_NETTES := 0.8
+const BRUME := 30             # par teinte, pendant Dispersion
+const BOUFFEE := 40           # à l'entrée et à la sortie
+const TAILLE_BRUME := 1.1     # m
+const MANGE_DISPERSE := 0.95  # son corps, dispersé
 
 var _regles: Node
 var _joueur: CharacterBody3D
@@ -34,6 +41,7 @@ var _fumees: Array[CPUParticles3D] = []
 var _rongeurs: Array = []     # [fumée, l'ennemi maudit]
 var _fils: Array = []
 var _robe: RefCounted         # null si le héros n'a pas de cape
+var _brume: Array[CPUParticles3D] = []  # noire puis violette, pendant Dispersion
 
 
 func _init() -> void:
@@ -53,7 +61,10 @@ func _ready() -> void:
 	_robe = Robe.poser(_joueur, Tisseombre.reglages()["robe"], Color(str(_couleurs["coeur"])))
 	for i in 2:
 		_fumees.append(_fumee(_joueur, FUMEES))
+	for teinte: String in ["coeur", "veine"]:
+		_brume.append(_nuee(BRUME, teinte, false))
 	_regles.etat_change.connect(_sur_etat)
+	_regles.dispersion.connect(_sur_dispersion)
 	_regles.maudit.connect(_sur_maudit)
 	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.55))
 
@@ -62,7 +73,7 @@ func _exit_tree() -> void:
 	_deshabiller()
 	if _robe != null:
 		_robe.retirer()
-	for reste in _fumees + _rongeurs.map(func(r: Array): return r[0]) + _fils:
+	for reste in _fumees + _brume + _rongeurs.map(func(r: Array): return r[0]) + _fils:
 		if is_instance_valid(reste):
 			reste.queue_free()
 
@@ -71,7 +82,7 @@ func _sur_etat(etat: int) -> void:
 	var en_forme: bool = _regles.en_forme()
 	_fumees[0].emitting = en_forme
 	_fumees[1].emitting = etat == Tisseombre.Etat.ABANDON
-	if not en_forme:
+	if not en_forme and not _regles.disperse():
 		_deshabiller()
 		if _robe != null:
 			_robe.avancer(0.0)
@@ -80,9 +91,12 @@ func _sur_etat(etat: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _regles.en_forme():
-		var part := clampf(_regles._temps / MANGE_S, 0.0, 1.0)
+	var part := clampf(_regles._temps / MANGE_S, 0.0, 1.0)
+	if _regles.disperse():
+		_corps.set_shader_parameter("force", MANGE_DISPERSE)
+	elif _regles.en_forme():
 		_corps.set_shader_parameter("force", lerpf(MANGE.x, MANGE.y, part))
+	if _regles.en_forme():
 		_corps.set_shader_parameter("veines", clampf((_regles.puissance() - 1.0) / VEINES_NETTES, 0.0, 1.0))
 		if _robe != null:
 			_robe.avancer(part)
@@ -138,6 +152,46 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 	fumee.color_ramp = fondu
 	sur.add_child(fumee)
 	return fumee
+
+
+# --- Dispersion -----------------------------------------------------------------------
+
+func _sur_dispersion(oui: bool) -> void:
+	for teinte: String in ["coeur", "veine"]:
+		var bouffee := _nuee(BOUFFEE, teinte, true)
+		bouffee.finished.connect(bouffee.queue_free)
+		bouffee.emitting = true
+	for brume: CPUParticles3D in _brume:
+		brume.emitting = oui
+	if oui and _habilles.is_empty():
+		_habiller()
+	elif not oui and not _regles.en_forme():
+		_deshabiller()
+
+
+# Une brume autour de lui, plus large que la fumée de la forme. [param jaillit] : une seule
+# bouffée qui s'ouvre vite, sinon une brume qui roule sur lui tant qu'elle émet.
+func _nuee(nombre: int, teinte: String, jaillit: bool) -> CPUParticles3D:
+	var brume := _fumee(_joueur, nombre)
+	brume.mesh.size = Vector2.ONE * TAILLE_BRUME
+	brume.color = Color(Color(str(_couleurs[teinte])), 0.8 if teinte == "coeur" else 0.45)
+	brume.emission_box_extents = Vector3(0.55, 0.9, 0.55)
+	brume.scale_amount_max = 1.6
+	brume.lifetime = 0.9 if jaillit else 1.4
+	if jaillit:
+		brume.one_shot = true
+		brume.explosiveness = 0.85
+		brume.direction = Vector3.ZERO
+		brume.spread = 180.0
+		brume.initial_velocity_min = 1.6
+		brume.initial_velocity_max = 3.2
+		brume.damping_min = 3.0
+		brume.damping_max = 4.0
+	else:
+		brume.gravity = Vector3(0.0, 0.25, 0.0)
+		brume.tangential_accel_min = 0.6
+		brume.tangential_accel_max = 1.4
+	return brume
 
 
 func _sur_maudit(cible: Node3D) -> void:
