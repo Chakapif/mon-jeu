@@ -36,6 +36,9 @@ const SYSTEME := "arbre_talents"
 const SYSTEME_MAITRE := "maitre_d_armes"
 const EN_COMBAT := "Pas en plein combat : on change ses talents au calme"
 
+## Pour un test : la règle du jeu seule, sans ce que les niveaux ajoutent (« acquis »).
+static var sans_acquis := false
+
 ## Les arbres enregistrés : un identifiant de talent par point, dans l'ordre où ils
 ## ont été mis. Tous les points placés sont dans l'arbre utilisé ; ses autres points
 ## attendent.
@@ -562,7 +565,7 @@ func _accorder(barre: Array = []) -> void:
 		change.emit()
 		return
 	var arbre := Catalogue.arbre_talents()
-	for effet: Dictionary in arbre.get("acquis", []):
+	for effet: Dictionary in arbre.get("acquis", []) if not sans_acquis else []:
 		var entier := float(effet.get("au_niveau", arbre.get("acquis_au_niveau", 1)))
 		# Rien au niveau 1, tout au niveau « entier ».
 		_compter(effet, 1.0 if entier <= 1.0 else clampf((_personnage.obtenir_niveau() - 1.0) / (entier - 1.0), 0.0, 1.0))

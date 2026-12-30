@@ -32,6 +32,7 @@ func _verifier(condition: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
+	load("res://scripts/talents.gd").sans_acquis = true  # ce que les niveaux ajoutent : test_talents_arc.gd
 	_joueur = root.get_node("Joueur")
 	for carte: String in ["", "essai+jeanzantest"]:
 		_ailleurs(carte)
@@ -49,7 +50,6 @@ func _lancer() -> void:
 
 
 func _tenir(arme: String, niveau: int, qualite := "commun") -> void:
-	Catalogue.arbre_talents()["acquis"] = []  # ce que les niveaux ajoutent a son test (test_talents_arc.gd)
 	var p: Personnage = _joueur.personnage
 	p.perdre_les_niveaux()
 	p.gagner_niveaux(niveau - 1)
