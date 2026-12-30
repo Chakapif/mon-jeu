@@ -10,6 +10,7 @@ extends Node
 ## et c'est premier_sous() qui dit laquelle : ce qui est sous le curseur d'abord, le
 ## corps à fouiller en dernier. Le ciblage, les métiers et le curseur suivent sa réponse.
 
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PierresExperience := preload("res://scripts/pierres_experience.gd")
@@ -460,6 +461,7 @@ func fouiller(corps: Node3D) -> bool:
 			_donnees.tenue_trouvee = true
 			if not en_or:
 				message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
+	GainsFixes.pris(_donnees, trouve)  # sans hasard : gagné une fois, ramassé
 	get_node("/root/Debug").raconter(corps, "fouillé", {"objet": cle, "quantite": quantite})
 	corps.prendre_butin()
 	_outil_en_plus(corps)
