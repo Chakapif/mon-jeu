@@ -14,6 +14,7 @@
 		"mat, metal": "facultatif : rugosité au moins, métal au plus (0.42 et 1)",
 		"fissures, lueur": "facultatif, combat final : finesse du réseau de fissures (15) et force du violet (1.6)",
 		"faces, image": "facultatif : faces au plus (9000), côté des images (1024)",
+		"forge": "facultatif : un métal clair et poli devient du fer forgé sombre et mat : [clarté gardée, rugosité au moins] (choix provisoire : 0.35 et 0.62 pour la cage du bâton)",
 		"pierre": "facultatif : la couleur dont luit sa pierre bleue, et son reflet sur le fer autour (rouge, vert, bleu, de 0 à 1)",
 		"rouille": "facultatif : la part de l'arme couverte de rouille, de 0 à 1 (choix provisoire : 0.45 pour la dague rouillée)",
 		"decoupe": "facultatif : plumes découpées au lieu de transparentes",
@@ -32,6 +33,6 @@
 		{"id": "epee_deux_mains", "genre": "lame", "longueur": 1.9, "main": 0.14, "modele": "banque/objaverse/armes_deux_mains/zweihander_a5dbfd4e.glb", "neant": false},
 		{"id": "marteau", "genre": "manche", "longueur": 1.69, "main": 0.21, "modele": "banque/objaverse/armes_deux_mains/war-hammer_a93db43f.glb", "neant": false, "ensuite": "marteler.py"},
 		{"id": "lance", "genre": "lame", "longueur": 2.62, "main": 1.015, "modele": "banque/objaverse/armes_deux_mains/medieval-spear_f6107094.glb", "neant": false},
-		{"id": "baton", "genre": "manche", "longueur": 1.51, "main": 0.63, "modele": "banque/sketchfab/batons/baton_sorcier.glb", "pierre": [0.10, 0.42, 1.0]}
+		{"id": "baton", "genre": "manche", "longueur": 1.51, "main": 0.63, "modele": "banque/sketchfab/batons/baton_sorcier.glb", "pierre": [0.10, 0.42, 1.0], "forge": [0.35, 0.62]}
 	]
 }
