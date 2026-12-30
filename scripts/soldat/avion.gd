@@ -10,8 +10,16 @@ extends Node
 ## n'est déplacé qu'à la toute fin, pour sauter en vol plané (vol_plane.gd), avec les règles
 ## de tout vol.
 ##
-## Il vise à la souris ; la vue garde le point visé pendant que l'avion tourne. Clic gauche :
-## canon. G : la bombe. Molette : zoom. 3 : sauter plus tôt.
+## On le voit de derrière. La souris déplace le rond de visée, et l'avion s'incline et vire de
+## lui-même pour y amener son nez. A et D le font rouler, et il vire autant qu'il est couché ;
+## Q et E poussent le nez à plat pour ajuster un tir ; W et S règlent les gaz, qui restent où
+## on les laisse. Le canon tire dans l'axe du nez, la bombe part avec la vitesse de l'avion.
+## Clic gauche : canon. G : la bombe. Molette : zoom. 3 : sauter plus tôt. /avion : à bord tout
+## de suite (commande cachée).
+##
+## Toucher le sol, une montagne, un mur, un arbre ou l'eau, c'est s'écraser : l'avion est
+## détruit et le pilote meurt (« ecrasement.tue », sinon une part de sa vie). L'épave ne blesse
+## personne.
 ##
 ## La bombe couche des arbres, fissure les murs cassables et pousse les rochers. Rien
 ## d'autre : une maison, un marchand, un coffre ou ce qu'on a posé n'en savent rien.
@@ -20,6 +28,7 @@ signal embarque
 signal debarque
 
 const Calques := preload("res://scripts/calques.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -28,15 +37,14 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Pilotage := preload("res://scripts/soldat/pilotage_avion.gd")
 const AvionVue := preload("res://scripts/soldat/avion_vue.gd")
-## La terre soulevée et la fumée d'une météorite, faites pour un rayon de 4 m.
-const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
-const CHOC := preload("res://scenes/effets/meteorite_choc.tscn")
-const FUMEE := preload("res://scenes/effets/meteorite_fumee.tscn")
-const RAYON_DES_SCENES := 4.0
+const VolCombatVif := preload("res://scripts/vol_combat_vif.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
+const TrouDeBombe := preload("res://scripts/soldat/trou_de_bombe.gd")
 const CANON := "canon_avion"
 const BOMBE := "bombe_avion"
 const CIEL_M := 300.0
 const LOIN := 700.0
+const COMMANDE := "avion"
 
 var fiche: Dictionary
 var en_vol := false
@@ -53,12 +61,16 @@ var _combat: Node
 var _carte: Node
 var _rig: Node3D
 var _pilote: Pilotage
+var _vif: Node               # les règles de vitesse du planeur, aux chiffres de l'avion
 var _vue: Node3D
 var _appuie := false
 var _avant := {}
 var _chutes: Array = []      # obus et bombe en route : {"dans", "point", "bombe"}
+var _impact: Array = []      # où tomberait la bombe : [point, durée]
 var _avant_riposte := 0.0
 var _bilan := {}
+var _avant_note := 0.0       # avant la prochaine ligne « gaz et hauteur » au journal
+var _rafale := 0             # obus de la rafale en cours, écrits quand elle finit
 
 
 func _init(soldat: Node) -> void:
@@ -72,8 +84,49 @@ func _ready() -> void:
 	_combat = _soldat._combat
 	_carte = _soldat._carte
 	_rig = _soldat._rig
+	var calque := CanvasLayer.new()
+	add_child(calque)
+	_vif = VolCombatVif.new()
+	add_child(_vif)
+	_vif.installer(_joueur, calque, fiche["vol"]["vif"])
 	_vue = AvionVue.new(self)
 	_soldat.vue.add_child(_vue)
+	Commandes.ajouter(COMMANDE, "aux commandes de l'avion, tout de suite", _commande)
+
+
+func _exit_tree() -> void:
+	if Commandes.existe(COMMANDE) and Commandes._table[COMMANDE]["fonction"] == _commande:
+		Commandes.oublier(COMMANDE)  # pas celle de la carte qui la remplace
+
+
+# /avion : le soldat s'il ne l'est pas, l'attente oubliée, et à bord dès que le fusil est levé.
+func _commande(_mots: PackedStringArray) -> String:
+	_soldat._noter("avion : commande /avion")
+	if en_vol:
+		return "Tu es déjà à bord."
+	var facons := _carte.get_node_or_null("FaconsDeJouer")
+	if facons != null and facons.en_cours != "soldat":
+		var pas_soldat: String = facons.prendre("soldat")
+		if pas_soldat != "":
+			return pas_soldat
+	attente = 0.0
+	var pourquoi := refus()
+	if pourquoi != "":
+		_soldat._noter("avion : /avion refusée (%s)" % pourquoi)
+		return pourquoi
+	_monter_des_que_pret()
+	return "Aux commandes."
+
+
+func _monter_des_que_pret() -> void:
+	for i in 120:
+		if _soldat.en_main or not is_inside_tree():
+			break
+		await get_tree().process_frame
+	if not en_vol and is_inside_tree() and _soldat.en_main:
+		appeler()
+	elif not en_vol:
+		_soldat._noter("avion : /avion sans effet, le fusil n'est pas levé")
 
 
 ## Pourquoi il ne peut pas venir, "" s'il le peut. Rien n'est dépensé.
@@ -101,23 +154,28 @@ func appeler() -> bool:
 	champ = fiche["vue"]["champ"]
 	avant_obus = 0.3
 	_avant_riposte = 2.0
+	_avant_note = 0.0
+	_rafale = 0
 	_appuie = false
 	_chutes.clear()
 	_bilan = {}
-	_pilote = Pilotage.new(fiche, _joueur.global_position, _espace())
+	_vif.commencer(fiche["vol"])
+	_pilote = Pilotage.new(fiche["vol"], _vif, _joueur.global_position, _joueur.devant(),
+		_joueur.get_node("VolPlane")._niveau_de_l_eau(), _exclus(), _espace())
 	_combat.interrompre()
 	_avant = {"intouchable": _combat.intouchable, "visible": _joueur.knight.visible,
 		"bas": _rig.pitch_min_deg, "haut": _rig.pitch_max_deg}
 	_combat.intouchable = true
+	_rig.a_d_prises = true
 	_joueur.velocity = Vector3.ZERO
 	_joueur.set_physics_process(false)
 	_joueur.knight.visible = false
 	_rig.pitch_min_deg = fiche["vue"]["regard_bas"]
 	_rig.pitch_max_deg = fiche["vue"]["regard_haut"]
-	_rig.a_d_prises = true  # à bord, elles changent la route
 	_regarder(_pilote.centre)
 	add_to_group("essai_en_cours")  # /stop et F1 savent l'arrêter
-	_soldat._noter("avion : à bord depuis %s, pilotage %s" % [get_node("/root/Debug").lieu(_joueur.global_position), fiche["pilotage"]])
+	_soldat._noter("avion : à bord depuis %s, il arrive en %s à %.0f m" % [_debug().lieu(_joueur.global_position),
+		_debug().lieu(_pilote.place), _pilote.place.y - _pilote.centre.y])
 	_soldat._son("soldat_avion_arrive")
 	embarque.emit()
 	return true
@@ -137,15 +195,99 @@ func _regard() -> Basis:
 
 ## Appelée à chaque image par soldat_du_futur.gd, à la place de la vue à pied.
 func mener(delta: float) -> void:
-	# Le point visé, à la hauteur du combat, reste au milieu de l'écran pendant qu'il tourne.
-	var vers := -_regard().z
-	var loin := minf((_pilote.centre.y - _pilote.place.y) / minf(vers.y, -0.02), LOIN)
-	var au_sol := _pilote.place + vers * loin
-	_pilote.avancer(delta)
-	_regarder(au_sol)
+	var aide := _touches_de_vol()
+	var vol: Dictionary = fiche["vol"]
+	_rig.sensibilite = float(_soldat._avant["sensibilite"]) * _soldat.vue.fov / float(_soldat.reglages["vue"]["champ"])
+	# Q et E poussent le rond de visée : lâchées, l'avion garde le cap qu'il a pris.
+	_rig.rotation.y += deg_to_rad(aide.y * float(vol["pied_deg_s"])) * delta
+	# Le regard mène le nez, sans jamais partir derrière lui.
+	var large := deg_to_rad(fiche["vue"]["regard_large"])
+	_rig.rotation.y = _pilote.cap + clampf(angle_difference(_pilote.cap, _rig.rotation.y), -large, large)
+	_vif.passer(delta)
+	var cap_avant := _pilote.cap
+	var heurt := _pilote.avancer(delta, Vector2(_rig.pitch_pivot.rotation.x, _rig.rotation.y), aide, _espace())
+	if not heurt.is_empty():
+		_s_ecraser(heurt)
+		return
+	if aide.x != 0.0:  # au roulis, le rond suit le virage : lâché, il garde ce cap
+		_rig.rotation.y += angle_difference(cap_avant, _pilote.cap)
+	_impact = _pilote.chute_de_la_bombe(_joueur.gravite, _espace()) if bombes > 0 else []
+	_placer_la_vue(delta)
+	_avant_note -= delta
+	if _avant_note <= 0.0:
+		_avant_note = fiche["journal_s"]
+		_soldat._noter("avion : gaz %d %%, %d km/h, %.0f m au-dessus du sol, cap %d°, en %s" % [roundi(_pilote.gaz * 100.0),
+			roundi(_pilote.allure * 3.6), hauteur(), roundi(fposmod(rad_to_deg(-_pilote.cap), 360.0)), _debug().lieu(_pilote.place)])
+
+
+# Derrière lui et un peu au-dessus, tournée vers le rond de visée ; jamais dans la terre.
+func _placer_la_vue(delta: float) -> void:
 	var vue: Camera3D = _soldat.vue
 	vue.fov = move_toward(vue.fov, champ, 160.0 * delta)
-	vue.global_transform = Transform3D(_regard(), _pilote.place)
+	var regard := _regard()
+	var place := _pilote.place
+	var voulue := place + regard.z * float(fiche["vue"]["derriere_m"]) + Vector3.UP * float(fiche["vue"]["dessus_m"])
+	var mur := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(place, voulue, Calques.DECOR, _exclus()))
+	if not mur.is_empty():
+		voulue = mur["position"] + (place - voulue).normalized() * 0.6
+	var vise := place - regard.z * 400.0
+	vue.global_transform = Transform3D(Basis.looking_at(vise - voulue), voulue)
+	_vue.placer_l_appareil(Transform3D(_pilote.base(), place))
+
+
+# x : A et D, le virage serré ; y : Q et E, le nez à plat. Positif à gauche.
+func _touches_de_vol() -> Vector2:
+	if not _soldat._souris_a_la_vue():
+		return Vector2.ZERO
+	return Vector2(Input.get_axis("pivoter_droite", "pivoter_gauche"), Input.get_axis("pas_droite", "pas_gauche"))
+
+
+## Les touches du bord, telles que le joueur les a réglées : une ligne, au départ.
+func aide_des_touches() -> String:
+	var t := func(action: String) -> String: return _vif._touche(action)
+	return "Souris : diriger   ·   %s %s : gaz   ·   %s %s : rouler   ·   %s %s : ajuster   ·   Clic : canon   ·   G : bombe   ·   3 : sauter" % [
+		t.call("avancer"), t.call("reculer"), t.call("pivoter_gauche"), t.call("pivoter_droite"), t.call("pas_gauche"), t.call("pas_droite")]
+
+
+# L'avion est détruit, et le pilote avec lui. L'explosion ne touche personne.
+func _s_ecraser(heurt: Dictionary) -> void:
+	var point: Vector3 = heurt["position"]
+	var cause := _cause(heurt)
+	Effets.explosion(_carte, point, fiche["ecrasement"]["rayon_m"], _soldat.FEU)
+	TrouDeBombe.poser(_carte, point, fiche["ecrasement"]["rayon_m"], fiche["bombe"]["trou"])
+	_soldat._son("soldat_avion_ecrase", point)
+	var vitesse := roundi(_pilote.allure * 3.6)
+	couper("écrasé contre %s en %s, à %d km/h, gaz %d %%" % [cause, _debug().lieu(point), vitesse, roundi(_pilote.gaz * 100.0)])
+	_soldat._dire("L'avion s'est écrasé contre %s" % cause)
+	_debug().annoncer_attaque("avion", "avion écrasé")
+	if bool(fiche["ecrasement"].get("tue", false)):
+		_soldat._noter("avion : le pilote meurt dans le choc (%s)" % cause)
+		_combat.tuer(true, "avion écrasé")
+	else:
+		_combat.stats.blesser(roundi(_combat.stats.pv_max * float(fiche["ecrasement"]["part_de_vie"])))
+
+
+# Ce qu'il a heurté, en mots, pour le joueur et le journal.
+func _cause(heurt: Dictionary) -> String:
+	var corps: Object = heurt.get("collider")
+	if corps == null:
+		return "l'eau"
+	if corps is StaticBody3D and Arbres.est_un_arbre(corps):
+		return "un arbre"
+	if MurCassable.de(corps) != null:
+		return "un mur"
+	if corps is Node and String((corps as Node).get_path()).contains("Terrain"):
+		return "le sol" if heurt.get("normal", Vector3.UP).y > 0.8 else "une montagne"
+	return "« %s »" % (corps as Node).name if corps is Node else "un obstacle"
+
+
+# Lui, et les murs invisibles du bord du monde.
+func _exclus() -> Array[RID]:
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	var murs := _carte.get_node_or_null("Terrain/MursInvisibles") as CollisionObject3D
+	if murs != null:
+		exclus.append(murs.get_rid())
+	return exclus
 
 
 func _physics_process(delta: float) -> void:
@@ -155,7 +297,7 @@ func _physics_process(delta: float) -> void:
 	reste -= delta
 	avant_obus = maxf(avant_obus - delta, 0.0)
 	if _appuie and avant_obus <= 0.0:
-		_tirer(false)
+		_tirer()
 	for chute: Dictionary in _chutes.duplicate():
 		chute["dans"] -= delta
 		if chute["dans"] <= 0.0:
@@ -178,6 +320,8 @@ func evenement(quoi: InputEvent, a_la_vue: bool) -> bool:
 			return false
 		if clic.button_index == MOUSE_BUTTON_LEFT:
 			_appuie = clic.pressed
+			if not _appuie:
+				_finir_la_rafale()
 		elif clic.pressed and clic.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var pas: float = fiche["vue"]["pas"]
 			champ = clampf(champ * (pas if clic.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / pas),
@@ -200,6 +344,13 @@ func evenement(quoi: InputEvent, a_la_vue: bool) -> bool:
 
 func relacher() -> void:
 	_appuie = false
+	_finir_la_rafale()
+
+
+func _finir_la_rafale() -> void:
+	if _rafale > 0:
+		_soldat._noter("avion : rafale de %d obus, vers %s" % [_rafale, _debug().lieu(point_vise())])
+		_rafale = 0
 
 
 # --- Ce qui tombe ------------------------------------------------------------------------
@@ -209,11 +360,35 @@ func place() -> Vector3:
 	return _pilote.place
 
 
-## Ce que touche le milieu de l'écran.
+## Vers où va le nez, et à quelle vitesse (m/s) : pour l'écran.
+func nez() -> Vector3:
+	return _pilote.sens()
+
+
+func allure() -> float:
+	return _pilote.allure
+
+
+## Les mètres d'air sous lui.
+func hauteur() -> float:
+	return _pilote.hauteur_sur_le_sol(_espace())
+
+
+## Vers où va le rond de visée : l'avion y amène son nez.
+func regard() -> Vector3:
+	return -_regard().z
+
+
+## Où tomberait la bombe, ou null.
+func point_de_la_bombe():
+	return null if _impact.is_empty() else _impact[0]
+
+
+## Ce que touche l'axe du canon.
 func point_vise() -> Vector3:
-	var fin := _pilote.place - _regard().z * LOIN
+	var fin := _pilote.place + _pilote.sens() * LOIN
 	var coup := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(_pilote.place, fin,
-		Calques.OBSTACLES | Calques.PERSONNAGES, [_joueur.get_rid()]))
+		Calques.OBSTACLES | Calques.PERSONNAGES, _exclus()))
 	return coup["position"] if not coup.is_empty() else fin
 
 
@@ -221,17 +396,25 @@ func larguer() -> void:
 	if bombes <= 0:
 		_soldat._dire("Plus de bombe")
 		return
+	_impact = _pilote.chute_de_la_bombe(_joueur.gravite, _espace())
+	if _impact.is_empty():
+		_soldat._dire("Rien dessous")
+		return
 	bombes -= 1
-	_tirer(true)
+	_soldat._noter("avion : bombe larguée de %.0f m, elle tombe en %s dans %.1f s" % [hauteur(), _debug().lieu(_impact[0]), _impact[1]])
+	_envoyer(_impact[0], _impact[1], true)
 
 
-func _tirer(bombe: bool) -> void:
+func _tirer() -> void:
+	avant_obus = fiche["canon"]["entre_s"]
+	_rafale += 1
 	var point := point_vise()
-	var duree: float = fiche["bombe"]["chute_s"] if bombe else _pilote.place.distance_to(point) / float(fiche["canon"]["vitesse"])
-	if not bombe:
-		avant_obus = fiche["canon"]["entre_s"]
+	_envoyer(point, _pilote.place.distance_to(point) / float(fiche["canon"]["vitesse"]), false)
+
+
+func _envoyer(point: Vector3, duree: float, bombe: bool) -> void:
 	_chutes.append({"dans": duree, "point": point, "bombe": bombe})
-	_vue.envoyer(_pilote.place, point, duree, bombe)
+	_vue.envoyer(_pilote.place, point, duree, bombe, _pilote.vitesse().y)
 	_soldat._son("soldat_avion_bombe" if bombe else "soldat_avion_canon")
 	_compter("bombe" if bombe else "obus")
 
@@ -239,7 +422,7 @@ func _tirer(bombe: bool) -> void:
 func _eclater(point: Vector3, bombe: bool) -> void:
 	var arme: Dictionary = fiche["bombe" if bombe else "canon"]
 	var sort := BOMBE if bombe else CANON
-	get_node("/root/Debug").annoncer_coup(sort)
+	_debug().annoncer_coup(sort)
 	var blesses := Explosion.declencher(_carte, point + Vector3.UP * 0.4, arme["rayon_m"],
 		roundi(_soldat.attaque() * float(arme["part_de_l_attaque"])), "ennemis", null, _soldat.FEU)
 	for blesse: Array in blesses:
@@ -251,32 +434,8 @@ func _eclater(point: Vector3, bombe: bool) -> void:
 		Projectile.journaliser(get_tree(), sort, null, blesses.map(func(b: Array) -> Array: return [b[0], b[2], b[1]]))
 	_soldat._son("soldat_avion_bombe_impact" if bombe else "soldat_avion_obus_impact", point)
 	if bombe:
-		_soulever_la_terre(point, arme["rayon_m"])
+		TrouDeBombe.poser(_carte, point, arme["rayon_m"], arme["trou"])
 		_casser_autour(point)
-
-
-# La terre projetée, puis une fumée qui reste au-dessus du trou.
-func _soulever_la_terre(point: Vector3, rayon: float) -> void:
-	var trou := Node3D.new()
-	trou.name = "TrouDeBombe"
-	_carte.add_child(trou)
-	trou.global_position = point
-	trou.reset_physics_interpolation()
-	var choc: Node3D = CHOC.instantiate()
-	choc.get_node("Pierres").free()  # la météorite taille les siennes elle-même
-	var fumee: CPUParticles3D = FUMEE.instantiate()
-	Poussiere.au_lieu_des_taches([choc.get_node("Anneau"), choc.get_node("Colonne"), choc.get_node("Terre")])
-	Poussiere.au_lieu_des_taches([fumee], Color(0.45, 0.42, 0.4))
-	for effet: Node3D in [choc, fumee]:
-		effet.scale = Vector3.ONE * rayon / RAYON_DES_SCENES
-		trou.add_child(effet)
-	for gerbe: CPUParticles3D in choc.find_children("*", "CPUParticles3D"):
-		gerbe.emitting = true
-	var eclair: OmniLight3D = choc.get_node("Eclair")
-	eclair.create_tween().tween_property(eclair, "light_energy", 0.0, 1.0)
-	var fin := trou.create_tween()
-	fin.tween_callback(fumee.set_emitting.bind(false)).set_delay(fiche["bombe"]["fumee_s"])
-	fin.tween_callback(trou.queue_free).set_delay(fumee.lifetime + 0.2)
 
 
 # Seulement ce qui se casse ou se pousse déjà dans le jeu, et rien d'autre.
@@ -335,6 +494,10 @@ func _riposter(delta: float) -> void:
 		vie -= float(regle["par_tir"])
 		_soldat._son("soldat_avion_touche")
 		_compter("touche")
+		_soldat._noter("avion : touché par %s à %.0f m, l'avion a encore %.0f / %.0f" % [tireur.get("id_pnj"),
+			tireur.global_position.distance_to(_pilote.place), maxf(vie, 0.0), float(regle["vie"])])
+	else:
+		_compter("manque")
 
 
 # --- Redescendre ---------------------------------------------------------------------------
@@ -345,6 +508,7 @@ func debarquer(raison: String) -> void:
 		return
 	var saut := _point_de_saut()
 	_finir(raison)
+	_soldat._noter("avion : il saute en %s, %.0f m au-dessus d'où il l'avait appelé" % [_debug().lieu(saut), saut.y - _pilote.centre.y])
 	_joueur.global_position = saut
 	_joueur.reset_physics_interpolation()
 	_joueur.get_node("VolPlane").decoller({"hauteur_saut": 1.0}, false, "avion")
@@ -371,7 +535,15 @@ func _point_de_saut() -> Vector3:
 
 
 func _finir(raison: String) -> void:
+	_finir_la_rafale()
 	en_vol = false
+	if _vif.is_inside_tree():
+		_vif.finir()
+	else:  # la carte s'en va : ses enfants sont déjà partis, le journal reste
+		_soldat._noter("avion : vol de combat coupé avec la carte")
+	_rig.a_d_prises = false
+	_rig.sensibilite = _soldat._avant["sensibilite"]
+	_impact = []
 	remove_from_group("essai_en_cours")
 	_appuie = false
 	_chutes.clear()
@@ -380,11 +552,11 @@ func _finir(raison: String) -> void:
 	_joueur.set_physics_process(true)
 	_rig.pitch_min_deg = _avant["bas"]
 	_rig.pitch_max_deg = _avant["haut"]
-	_rig.a_d_prises = false
 	_rig.tourner(0.0, 0.0, false)
 	_rig.aligner_le_heros()
-	_soldat._noter("avion : fini (%s) après %.0f s, %d obus, %d bombe, %d dégâts, touché %d fois" % [raison, float(fiche["duree_s"]) - reste,
-		_bilan.get("obus", 0), _bilan.get("bombe", 0), _bilan.get("degats", 0), _bilan.get("touche", 0)])
+	_soldat._noter("avion : fini (%s) après %.0f s, %d obus, %d bombe, %d dégâts, touché %d fois, manqué %d fois ; descend en %s" % [raison,
+		float(fiche["duree_s"]) - reste, _bilan.get("obus", 0), _bilan.get("bombe", 0), _bilan.get("degats", 0), _bilan.get("touche", 0),
+		_bilan.get("manque", 0), _debug().lieu(_joueur.global_position)])
 	debarque.emit()
 
 
@@ -394,3 +566,8 @@ func _espace() -> PhysicsDirectSpaceState3D:
 
 func _compter(quoi: String, combien := 1) -> void:
 	_bilan[quoi] = int(_bilan.get(quoi, 0)) + combien
+
+
+# Le journal, même quand la carte s'en va et que lui est déjà sorti de l'arbre.
+func _debug() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("Debug")

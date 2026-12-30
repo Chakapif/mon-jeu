@@ -326,7 +326,8 @@ func _plus_grande_image(ou: Node, liberer := false) -> int:
 func _les_vrais_sujets() -> void:
 	_partie("data/comparer.json")
 	var lignes: Array = Comparer.donnees()["sujets"]
-	_verifier(not lignes.is_empty() and Comparer.sujets().size() == lignes.size(), "chaque sujet est montré (%d)" % lignes.size())
+	# La liste peut être vide, quand tout est choisi : la rubrique ne se montre pas (fenetre_montreur.gd).
+	_verifier(Comparer.sujets().size() == lignes.size(), "chaque sujet est montré (%d)" % lignes.size())
 	for ligne: Dictionary in lignes:
 		_verifier(Comparer.existe(ligne["avant"]) and Comparer.existe(ligne["apres"]), "%s : les deux côtés existent" % ligne["id"])
 		_verifier(RegEx.create_from_string("^[a-z0-9][a-z0-9-]{0,60}$").search(ligne["id"]) != null, "%s : un nom que la galerie accepte" % ligne["id"])
