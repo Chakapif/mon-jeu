@@ -16,6 +16,7 @@ const EPAISSEUR := 0.6  # m : un tir s'arrête au plus tard là, derrière la fa
 
 var _echecs := 0
 var _heros: CharacterBody3D
+var _fond := INF  # le plus loin où le dernier est allé, à tout instant : négatif, il a traversé
 
 
 func _initialize() -> void:
@@ -67,7 +68,7 @@ func _images(nombre: int) -> void:
 # --- Les trois qui essaient de passer ---------------------------------------------------
 
 # Le héros court tout droit, touches enfoncées. Rend l'endroit où il finit, vu de la porte.
-func _courir(porte: Node3D, de: Vector3, vers: Vector3, en_dash := false) -> Vector3:
+func _courir(porte: Node3D, de: Vector3, vers: Vector3, comment := "marche") -> Vector3:
 	var depart := porte.to_global(de)
 	var sens := (porte.to_global(vers) - depart).normalized()
 	_heros.velocity = Vector3.ZERO
@@ -77,15 +78,41 @@ func _courir(porte: Node3D, de: Vector3, vers: Vector3, en_dash := false) -> Vec
 	_heros.get_node("CameraPivot").rotation.y = cap
 	_heros.cap = cap + PI
 	await _images(20)
+	_fond = INF
 	Input.action_press("avancer")
 	for i in int(COURSE_S * Engine.physics_ticks_per_second):
-		if en_dash and i % 30 == 15:
+		if comment == "dash" and i % 30 == 15:
 			_heros.get_node("CombatJoueur").lancer("dash")
+		elif comment == "saut" and i % 25 == 5:
+			Input.action_press("sauter")
 		await physics_frame
+		Input.action_release("sauter")
+		_fond = minf(_fond, porte.to_local(_heros.global_position).z)
 	Input.action_release("avancer")
 	var fin := porte.to_local(_heros.global_position)
 	await _images(30)
 	return fin
+
+
+# Lancé en vol plané droit sur la porte, à cette hauteur (vol_plane.gd, comme au canon).
+func _planer(porte: Node3D, x: float, haut: float) -> bool:
+	var vol: Node = _heros.get_node("VolPlane")
+	_heros.velocity = Vector3.ZERO
+	_heros.global_position = porte.to_global(Vector3(x, haut, 14.0))
+	_heros.reset_physics_interpolation()
+	var sens := -porte.global_basis.z
+	_heros.get_node("CameraPivot").rotation.y = atan2(-sens.x, -sens.z)
+	await _images(2)
+	vol.tirer(sens * 16.0 + Vector3.UP * 2.0)
+	var a_plane: bool = vol.actif()
+	_fond = INF
+	for i in int(2.5 * Engine.physics_ticks_per_second):
+		await physics_frame
+		_fond = minf(_fond, porte.to_local(_heros.global_position).z)
+	if vol.actif():
+		vol.arreter()
+	await _images(10)
+	return a_plane
 
 
 # Un ennemi poussé à la vitesse de sa course, avec sa vraie forme et ses vrais calques.
@@ -130,11 +157,21 @@ func _tester_fermee(porte: Node3D) -> void:
 	print("\n-- %s, fermée --" % porte.fiche["nom"])
 	porte.mettre(false)
 	await _images(2)
-	for x: float in [0.0, 2.0, -2.0, 3.8, -3.8]:
-		var fin := await _courir(porte, Vector3(x, 0.0, PRES), Vector3(x, 0.0, -PRES))
-		_verifier(fin.z > 0.0 and fin.y > -1.0, "le héros s'arrête, parti de %.1f m du milieu (à %.1f m d'elle)" % [x, fin.z])
-	var dash := await _courir(porte, Vector3(0.0, 0.0, PRES), Vector3(0.0, 0.0, -PRES), true)
-	_verifier(dash.z > 0.0, "ni d'un dash (à %.1f m d'elle)" % dash.z)
+	# La porte du nord sur toute sa largeur ; les deux autres sont la même, un passage suffit.
+	var places := range(-4, 5).map(func(n: int) -> float: return n * 0.95) if porte.fiche.has("mene_a") else [0.0, 2.9]
+	for comment: String in ["marche", "saut", "dash"]:
+		var pire := INF
+		for x: float in places:
+			await _courir(porte, Vector3(x, 0.0, PRES), Vector3(x, 0.0, -PRES), comment)
+			pire = minf(pire, _fond)
+		_verifier(pire > 0.0 and pire < PRES - 2.0, "le héros, %s : arrêté partout, en %d places (au plus près : %.1f m)" % [comment, places.size(), pire])
+	var vols := 0
+	var au_fond := INF
+	for haut: float in [2.0, 5.0, 9.0, 13.0, 18.0]:
+		for x: float in ([0.0, -3.0, 3.0] if porte.fiche.has("mene_a") else [0.0]):
+			vols += int(await _planer(porte, x, haut))
+			au_fond = minf(au_fond, _fond)
+	_verifier(vols > 0 and au_fond > 0.0 and au_fond < 10.0, "ni en planant : %d vols, de 2 à 18 m de haut (au plus près : %.1f m)" % [vols, au_fond])
 	for x: float in [0.0, 2.0, -3.8]:
 		var fin := await _pousser_un_ennemi(porte, Vector3(x, 0.0, PRES), Vector3(x, 0.0, -PRES))
 		_verifier(fin.z > 0.0 and fin.y > -1.0, "un ennemi s'arrête, parti de %.1f m du milieu (à %.1f m d'elle)" % [x, fin.z])
