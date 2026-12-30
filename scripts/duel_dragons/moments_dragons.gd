@@ -1,6 +1,6 @@
 extends Node
 ## =============================================================================
-## moments_dragons.gd — Les cinq moments de Cethiel, dans un seul long combat
+## moments_dragons.gd — Les moments de Cethiel, dans un seul long combat
 ## =============================================================================
 ## Un moment est une part de sa vie. Il dit quelles attaques elle a, ce que fait Vorndrak,
 ## et surtout ce qui ouvre sa roche : c'est ce que le joueur doit faire. Aucun ne revient.
@@ -29,7 +29,18 @@ func _ready() -> void:
 
 
 func tous() -> Array:
-	return duel.reglages["moments"]
+	return permis(duel.reglages["moments"])
+
+
+## Un moment qui dépend d'un système éteint n'existe pas : le suivant prend sa part de vie.
+static func permis(liste: Array) -> Array:
+	return liste.filter(func(moment: Dictionary) -> bool:
+		return not moment.has("systeme") or Catalogue.systeme_actif(moment["systeme"]))
+
+
+## Le moment où elle en est, même seule.
+func en_cours() -> Dictionary:
+	return tous()[rang]
 
 
 ## Vorndrak retiré ou mort, elle est seule : ce qu'elle fait de pire, celui de la fin, où rien ne

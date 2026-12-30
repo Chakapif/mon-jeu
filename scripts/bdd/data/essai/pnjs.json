@@ -14,7 +14,9 @@
 	{ "id": "squelette_golem", "vitesse": 6.0, "tient_s": 8.0, "degats": 24,
 		"geste_annonce": { "annonce_s": 1.1, "rayon_m": 3.5, "devant_m": 2.0, "degats_part": 0.293, "etourdi_s": 0.8,
 			"repos_s": 2.5, "recharge_s": 3.0, "parable": false, "debut_m": 4.5, "ouvert_x": 1.5 } },
-	{ "id": "dragonnet", "degats": 16 },
+	{ "id": "dragonnet", "nom": "Petit de Cethiel", "degats": 16, "description": "Un petit de Cethiel : il garde sa mère, ou lui prend ses runes.",
+		"modele": "res://assets/dragons/vorndrak/dragon.glb", "duree_reaction": 0.0,
+		"animations": { "repos": "vol", "poursuite": "vol", "attaque": "souffle", "touche": "vol", "mort": "mort" } },
 	{ "id": "infernal", "vitesse": 5.0, "tient_s": 16.0,
 		"modele": "res://assets/creatures/infernal_lave/infernal_lave.glb", "geste_porte": "Passe",
 		"feu": { "couleur": "vert", "selon_l_origine": { "vague": "orange" }, "couleurs": {
