@@ -42,11 +42,13 @@ R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après 
     ZONE="lambda c: c.z > 4.8 and abs(c.y) < 0.8" LMIN=0.5 python3 boucher_npz.py pose.npz bouche.npz   # attache d'aile, pied du cou
     RECOUVRE=0.3 TROUS=1 TROUS_OS=neck1,neck3,base TROU=0.12 HMIN=0.45 NMIN=40 DEPASSE=0.2 DESSUS=-2 \
         python3 assembler.py bouche.npz cethiel_repos.npz os_cethiel.json boss_resculpte.glb bete.blend
-    GARDER="tete:(M == 0) | ((M == 1) & ((Y < -1.9) | (Z > 8.1)))" FERME2=0.5 RETRAIT=0.08 \
-        python3 peau_close.py bete.blend peau.blend
+    GARDER="tete:(M == 0) | ((M == 1) & ((Y < -1.9) | (Z > 8.1)))" AUSSI="(M == 1) & (Y > -2.4) & (Z < 8.1)" \
+        FERME2=0.5 RETRAIT=0.08 python3 peau_close.py bete.blend peau.blend
     GAIN=2 EFFACE=0.85 DMAX=1.2 FIN=2 HMAX=0.25 HMIN=-0.2 python3 plaques.py peau.blend cethiel_repos.npz plaques.blend
     python3 cuire.py plaques.blend cuit.blend <dossier des textures>
     GRIS=1 LUMIERE=0.5 python3 trois_vues.py cuit.blend vues.jpg
+    RAYON=0.9 python3 greffer.py cuit.blend bouche.npz cethiel_repos.npz boss.glb greffe.blend cethiel_neuve.glb
+    python3 gestes_vues.py greffe.blend gestes.jpg
 
   (`recaler.py` avec `ESPACE=1` pose en plus la forme sur la peau de Cethiel ; essayé, mais la masse de lantra, que le
   juge a retenue, s'y perd : la planche du 30/12 au soir est sans recalage.)
@@ -71,6 +73,9 @@ R a servi à monter la chaîne ; **L** (lantra) est proposée au juge, d'après 
 - `cuire.py` : la peau close réduite à 36 000 faces, dépliée ; relief (avec un grain d'écailles) et couleurs cuits
   depuis la peau fine en deux textures 2048. Les couleurs des pointes sont lues dans les textures de Cethiel (sRGB vers
   linéaire).
+- `greffer.py` : la bête cuite sur les os et les dix gestes de `boss.glb`, noms inchangés. La peau close prend les poids
+  du corps posé ; près de la tête gardée (`RAYON`), ceux de Cethiel, pour que la nuque ne s'ouvre pas quand le cou plie.
+- `gestes_vues.py` : la bête greffée au milieu de six gestes, de trois quarts, pour voir si la peau suit.
 - `trois_vues.py` : `GRIS=1` garde les cartes de normales, pour juger le relief cuit ; la bête neuve est tout objet
   visible hors de la référence (la sphère cachée de la référence n'entre plus dans le calage au sol).
 

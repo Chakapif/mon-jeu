@@ -69,6 +69,7 @@ dec = jeu.modifiers.new("reduire", "DECIMATE"); dec.ratio = FACES / len(me.polyg
 bpy.context.view_layer.objects.active = jeu
 for o in sc.objects: o.select_set(o == jeu)
 bpy.ops.object.modifier_apply(modifier="reduire")
+jeu.data.validate()   # la réduction laisse quelques faces dégénérées
 for p in jeu.data.polygons: p.use_smooth = True
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.003, area_weight=0.0)

@@ -39,7 +39,10 @@ for o in obs:
         import bmesh
         bm = bmesh.new(); bm.from_mesh(g.data); bm.faces.ensure_lookup_table()
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if not gp[f.index]], context="FACES"); bm.to_mesh(g.data); bm.free()
-        F = F[~gp[tp]]
+        # AUSSI : faces gardées qui entrent quand même dans la grille (bande de recouvrement : la peau passe sous le
+        # bord de la tête gardée, et le bord ne s'ouvre pas quand le cou plie)
+        aussi = np.asarray(eval(os.environ["AUSSI"]), bool) if os.environ.get("AUSSI") else np.zeros_like(gp)
+        F = F[~gp[tp] | aussi[tp]]
         print("gardé de", o.name, int(gp.sum()), "faces")
     o.evaluated_get(dg).to_mesh_clear()
     T = V[F]; aire = 0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1)

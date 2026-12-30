@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-340 outils, 0 sans en-tête.
+342 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -75,6 +75,8 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `dragons/ailes/conformer_os.py` | Pose une bête munie d'os sur ceux de Cethiel : ses propres poids, renommés, disent quel os de Cethiel porte chaque sommet. |
 | `dragons/ailes/cuire.py` | Cuisson de la bête neuve sur un maillage de jeu : la peau close (fine, avec les plaques) est réduite à FACES triangles, dépliée, puis son relief est cuit dans une carte de normales et ses couleurs dans une texture. |
 | `dragons/ailes/extraire.py` | Range l'objet « base » d'un .blend dans un .npz : sommets, triangles, UV par coin, matière par face, chemins des images. |
+| `dragons/ailes/gestes_vues.py` | Planche des gestes : la bête greffée, de trois quarts, au milieu de chacun des gestes demandés, pour voir si la peau suit les os sans se déchirer. |
+| `dragons/ailes/greffer.py` | Greffe la bête cuite sur le squelette du jeu : les os et les dix gestes de boss.glb, sans en changer un nom. |
 | `dragons/ailes/lisser_dos.py` | Lisse fortement le solide près des coupes des ailes (dos, épaules), sans toucher aux pattes ni au ventre. |
 | `dragons/ailes/npz_blend.py` | Range un maillage d'un fichier .npz (sommets, triangles) dans un .blend, pour le regarder. |
 | `dragons/ailes/npz_scene.py` | Fait un .blend avec la bête posée (npz : V, F, UV, images) et, à côté ou superposée, la Cethiel du jeu au repos. |
