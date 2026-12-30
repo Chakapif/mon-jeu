@@ -46,6 +46,7 @@ func bruler() -> void:
 	habit.set_shader_parameter("bruit", BRUIT)
 	habit.set_shader_parameter("ecorce", ecorce.albedo_texture)
 	habit.set_shader_parameter("teinte", ecorce.albedo_color)
+	habit.set_shader_parameter("part", 0.0)
 	for morceau: MeshInstance3D in _forme.find_children("*", "MeshInstance3D", true, false):
 		morceau.material_override = habit
 	var places := []
@@ -54,6 +55,7 @@ func bruler() -> void:
 		places.append(Vector3(loin.x, 0.0, loin.y))
 	var feu := Flammes.semer(self, Flammes.matiere(1.7, Color.TRANSPARENT), places)
 	feu.matiere.set_shader_parameter("force", 0.0)
+	feu.matiere.render_priority = 3  # le sable est dessiné avec ce qui est transparent : elles passent après lui
 	var fin := create_tween()
 	fin.tween_property(feu.matiere, "shader_parameter/force", 1.0, 0.12)
 	fin.parallel().tween_property(habit, "shader_parameter/part", 1.0, BRULE_S)

@@ -16,12 +16,13 @@ void vertex() {
 
 void fragment() {
 	float n = 0.65 * texture(bruit, ici.xz * 0.30 + ici.y * 0.21).r + 0.35 * texture(bruit, ici.zy * 0.9 + ici.x * 0.5).r;
-	float reste = n - mix(0.05, 1.0, part);  // sous zéro : déjà en cendre
+	n = smoothstep(0.28, 0.72, n);  // étalé de 0 à 1 : le feu avance d'un bout à l'autre
+	float reste = n - mix(-0.12, 1.02, part);  // sous zéro : déjà en cendre
 	if (reste < 0.0) {
 		discard;
 	}
-	float noirci = 1.0 - smoothstep(0.02, 0.30, reste);
-	float feu = 1.0 - smoothstep(0.0, 0.07, reste);
+	float noirci = 1.0 - smoothstep(0.04, 0.45, reste);
+	float feu = 1.0 - smoothstep(0.0, 0.12, reste);
 	float fentes = smoothstep(0.62, 0.8, texture(bruit, ici.xy * 1.3 + ici.z).b) * noirci;
 	ALBEDO = mix(texture(ecorce, UV).rgb * teinte * COLOR.rgb, vec3(0.018, 0.015, 0.013), noirci);
 	ROUGHNESS = 1.0;
