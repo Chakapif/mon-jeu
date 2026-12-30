@@ -455,8 +455,11 @@ func _suivre_la_suite(delta: float) -> void:
 	if not _suite["annoncee"]:
 		if not _suite["doree"] and (_temps_de(_attaque)[0] - _reste < float(fiche["apres_s"]) or temps_libre() > duree_de(nom)):
 			return
-		if not _jaune_permise() or not _possible(nom) or float(_suite["reste"]) < _reste + float(fiche["ecart_s"]):
+		if not _jaune_permise(float(_suite["reste"]) if _suite["doree"] else -1.0) or not _possible(nom) \
+				or float(_suite["reste"]) < _reste + float(fiche["ecart_s"]):
 			_sacs["jaune"].push_front(nom)  # ce n'est que partie remise
+			if _suite["doree"]:
+				noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise(float(_suite["reste"])) else "pas le temps"))
 			_suite = {}
 			return
 		_annoncer_la_suite(nom)
@@ -593,7 +596,7 @@ func _lancer_la_doree() -> bool:
 	if sac.is_empty():
 		sac.append_array(_attaques("jaune"))
 		_melanger(sac)
-	if _jaune_permise():
+	if _jaune_permise(float(fiche["annonce_s"])):
 		for nom: String in sac:
 			_lente = {nom: float(fiche["annonce_s"])}
 			if _possible(nom):
@@ -605,7 +608,7 @@ func _lancer_la_doree() -> bool:
 				noter("à parer après la bascule : %s, annoncée %.1f s" % [nom, _temps_de(nom)[0]])
 				return true
 	_lente = {}
-	noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise() else "aucune n'a le temps"))
+	noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise(float(fiche["annonce_s"])) else "aucune n'a le temps"))
 	return false
 
 
@@ -735,9 +738,10 @@ func _retenir(nom: String) -> void:
 
 # Le bouclier dure 2 s et met 5 s à revenir, et les fantômes ont aussi des attaques
 # jaunes : trop près d'une autre, avant ou après, personne ne pourrait la parer.
-func _jaune_permise() -> bool:
+# [param annonce] : la sienne, si elle est plus longue que d'habitude (« apres_bascule »).
+func _jaune_permise(annonce := -1.0) -> bool:
 	var ecart: float = reglages["rythme"]["entre_deux_jaunes_s"]
-	return minf(_depuis_jaune, _depuis_fantome) + float(reglages["rythme"]["annonce_s"]) >= ecart \
+	return minf(_depuis_jaune, _depuis_fantome) + (annonce if annonce >= 0.0 else float(reglages["rythme"]["annonce_s"])) >= ecart \
 		and _fantomes_jaunes().all(func(fantome: Fantome) -> bool:
 			return not fantome.en_attaque() and fantome.get_parent().avant_son_tour(fantome.element) >= ecart)
 
