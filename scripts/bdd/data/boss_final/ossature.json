@@ -14,7 +14,7 @@
 		"message_s": 4.0,
 		"texte_ferme": "Portail fermé : il s'ouvre au niveau %d",
 		"texte_risque": "Quitter le jeu pendant ce combat, c'est mourir",
-		"texte_quitte": "Tu as quitté le combat final : tu es mort",
+		"texte_quitte": "Tu as quitté le combat : tu es mort",
 		"du_tremplin": [8.0, 12.0],
 		"du_bord": 2.5,
 		"degage": 2.2,
