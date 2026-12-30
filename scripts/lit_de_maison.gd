@@ -54,6 +54,7 @@ var _examen_dans := 0.0
 var _pv_vus := 0
 var _pv_max_vus := 0
 var _f_a_servi := false
+var _capes: Array = []        # cachées pendant le repos
 
 
 func _ready() -> void:
@@ -215,7 +216,7 @@ func _s_allonger() -> void:
 	_debout = _heros.knight.transform
 	_depart = _heros.knight.global_transform
 	_jouer("Lie_Down")
-	_replier_la_cape(true)
+	_cacher_la_cape(true)
 	_lecteur.queue(BIBLIOTHEQUE + "/Lie_Idle")
 	var ici := global_position
 	var sauvegarde := get_node("/root/Sauvegarde")
@@ -295,24 +296,20 @@ func _liberer(pourquoi: String) -> void:
 	if combat.capacite_lancee.is_connected(_sur_capacite):
 		combat.capacite_lancee.disconnect(_sur_capacite)
 	_heros.knight.transform = _debout
-	_replier_la_cape(false)
+	_cacher_la_cape(false)
 	_heros.set_physics_process(true)
 	if pourquoi != "mort":  # la chute a déjà commencé (retour_au_spawn.gd)
 		_lecteur.stop()
 		_heros.reprendre_animation()
 
 
-# Couché dessus, sa cape percerait la couverture : elle se replie à ses épaules.
-func _replier_la_cape(oui: bool) -> void:
-	for cape: SpringBoneSimulator3D in _heros.knight.find_children("*", "SpringBoneSimulator3D", true, false):
-		cape.active = not oui
-		var squelette := cape.get_skeleton()
-		for i in cape.setting_count:
-			var os := squelette.find_bone(cape.get_root_bone_name(i))
-			if os >= 0:
-				squelette.set_bone_pose_scale(os, Vector3.ONE * (0.01 if oui else 1.0))
-		if not oui:
-			cape.reset()
+# Couché dessus, sa cape percerait la couverture et le traverserait : elle attend qu'il se lève.
+func _cacher_la_cape(oui: bool) -> void:
+	if oui:
+		_capes = _heros.knight.find_children("*_Cape", "MeshInstance3D", true, false).filter(func(c: Node3D) -> bool: return c.visible)
+	for cape: Node3D in _capes:
+		if is_instance_valid(cape):
+			cape.visible = not oui
 
 
 func _jouer(geste: String) -> void:
