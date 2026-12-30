@@ -115,7 +115,9 @@ func _decocher(la: Vector3) -> void:
 	var visee: Variant = _cible
 	var part := float(_regles["arc"]["part"])
 	nuit.noter("un archer en (%.1f, %.1f, %.1f) tire sur %s, à %.0f m" % [global_position.x, global_position.y, global_position.z, _qui(visee), global_position.distance_to(la)])
-	nuit.fleches.tirer(_pose.main_gauche.origin, la, func() -> void: _toucher(visee, part))
+	# Un nœud se garde de loin : il peut disparaître pendant que la flèche vole.
+	var garde: Variant = weakref(visee) if visee is Node else visee
+	nuit.fleches.tirer(_pose.main_gauche.origin, la, func() -> void: _toucher(garde.get_ref() if garde is WeakRef else garde, part))
 	_vise = 0.0
 	_recharge = float(_regles["arc"]["recharge_s"]) * nuit.hasard.randf_range(0.8, 1.25)
 

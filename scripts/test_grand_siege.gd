@@ -188,6 +188,9 @@ func _tester_une_echelle() -> void:
 	while not poste.est_pris and _nuit.heure < debut + 120.0:
 		await _images(10)
 	_verifier(poste.est_pris, "poste abandonné, le flot y monte : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
+	if not poste.est_pris:
+		print("   le feu à %d sur %d ; des nôtres debout : %d sur %d ; ennemis en haut : %d ; encore à monter : %d ; vrais : %d" % [poste.cible.pv, poste.cible.pv_max,
+			poste.defenseurs.filter(func(h: Node3D) -> bool: return h.debout()).size(), poste.defenseurs.size(), poste.ennemis_en_haut(), poste._a_venir, _nuit.vivants().size()])
 	_nuit.recommencer()
 
 
@@ -447,6 +450,10 @@ func _tester_le_pilote() -> void:
 	_poser(Vector3(0, 0.05, 24))
 	await _derouler(HABILE)
 	_verifier(_fin == [true], "il tient jusqu'à l'aube (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	if _fin != [true]:  # de quoi comprendre : la fin de la nuit, sans les flèches
+		var recit := Array(_nuit.histoire).filter(func(l: String) -> bool: return not "flèche" in l and not "tire sur" in l)
+		for ligne: String in recit.slice(maxi(recit.size() - 25, 0)):
+			print("        " + ligne)
 	_verifier(_nuit.traces.visibles > 500, "la nuit a laissé ses traces : %d flèches, armes et corps" % _nuit.traces.visibles)
 	await _images(60 * 25)
 	var au_bord: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0).size()
