@@ -2,6 +2,8 @@
 
 | Élément | Auteur | Licence | Obligation |
 |---|---|---|---|
+| `sons/provisoires/` — sons de remplacement, en attendant les vrais : clips de FSD50K (sons de Freesound classés par l'Universitat Pompeu Fabra), coupés, mis au même niveau, souvent ralentis, assourdis ou passés dans un écho ; un par un, auteur, titre, page et licence dans `sons/provisoires/CREDITS.md` | les auteurs de Freesound nommés dans ce fichier ; Kenney | CC0, CC-BY 3.0 ou 4.0, CC-BY-NC (selon le son) | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué ; un son CC-BY-NC ne peut pas rester dans un jeu vendu |
+| `voix/boss_final/` — voix provisoires des esprits, **voix de synthèse** faites avec Supertonic 3 (https://huggingface.co/Supertone/supertonic-3), puis traitées ; détail dans `voix/boss_final/CREDITS.md` | Supertone Inc. (le modèle) | OpenRAIL-M (le modèle ; aucun droit réclamé sur les sons) | dire que ces voix sont faites par une machine, aussi dans le jeu distribué |
 | `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
 | `creatures/chevaliers` — chevalier maudit : « Strong Knight » de DJMaesen (CC-BY 4.0), modifié ; statue du cavalier : « 1964.88 Armor for Man and Horse », Cleveland Museum of Art (CC0). Pages et modifications dans `creatures/chevaliers/License.txt` | DJMaesen, Cleveland Museum of Art | CC-BY 4.0 et CC0 | citer DJMaesen, aussi dans le jeu distribué |
 | `creatures/squelettes` — squelettes et draugrs, os de BodyParts3D (© The Database Center for Life Science, CC Attribution 4.0 International) et douze modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | The Database Center for Life Science (BodyParts3D), Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
@@ -85,7 +87,7 @@
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
-Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
+Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire, sauf les sons provisoires (`sons/provisoires/`, ligne du tableau).
 Le bloc de glace de Garm (`lieux/gnipa/bloc.glb`, https://polyhaven.com/a/boulder_01) vient de Poly Haven, en CC0 ; son maillon de chaîne est fait par nous.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.

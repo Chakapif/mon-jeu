@@ -1,7 +1,7 @@
 # Fabriquer les voix des esprits (boss final)
 
 Les cinq esprits parlent à voix haute. Leurs phrases : [2026-12-27-phrases-esprits.md](2026-12-27-phrases-esprits.md).
-**Les voix de synthèse sont écartées.** Les sons du boss final se feront à la fin. D'ici là, leur emplacement est prévu et reste vide : sans fichier, un esprit ne dit rien, et le combat marche quand même.
+**30/12 : des voix de synthèse sont acceptées en provisoire** (Supertonic 3, Pocket TTS), signalées comme telles, en attendant les vraies. Avant : elles étaient écartées, et les sons du boss final se feraient à la fin. D'ici là, leur emplacement est prévu et reste vide : sans fichier, un esprit ne dit rien, et le combat marche quand même.
 Ce document garde la comparaison des outils et leurs licences.
 
 ## Ce qu'on cherchait
