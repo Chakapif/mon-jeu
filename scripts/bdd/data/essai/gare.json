@@ -1,0 +1,9 @@
+{
+	"destinations": [
+		{
+			"carte": "jeu",
+			"nom": "La carte de jeu",
+			"texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Tu arrives sur le quai, et un train te ramène ici. Celui-ci t'attend sur le quai, rien n'est mélangé."
+		}
+	]
+}

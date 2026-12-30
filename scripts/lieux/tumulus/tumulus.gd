@@ -51,6 +51,7 @@ var _leve_dans := 0.0            # secondes avant le prochain garde
 var _feu_bleu: Array[OmniLight3D] = []  # celui de la salle, celui du roi
 var _feu_bleu_bouge: Tween
 var _scene_faite := 0            # où en est la petite scène en cours
+var _pas_calme := ""             # ce qui empêchait de prendre la couronne, la dernière fois vu
 
 
 # --- Construire ------------------------------------------------------------------------------
@@ -84,7 +85,7 @@ func _preparer() -> void:
 
 # Rien n'est retiré de la carte : ils ne se voient plus et ne gênent plus.
 func _ecarter_les_arbres() -> void:
-	var loin := float(fiche["butte"]["rayon_m"]) + 1.0
+	var loin := float(fiche["butte"]["rayon_m"]) + float(fiche["butte"]["evase_m"]) + 1.0
 	for decor: String in ["DecorsForest", "ForestFar"]:
 		var foret := get_parent().find_child(decor, true, false)
 		if foret == null:
@@ -257,6 +258,8 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 
 
 func _installer(quoi: String) -> void:
+	if not is_inside_tree():  # la carte se referme : l'étape est gardée, rien à montrer
+		return
 	_ouvrir_le_faite(quoi == "ouvert")
 	_montrer_les_voleurs()
 	for i in _feux_dehors.size():
@@ -326,6 +329,8 @@ func _vivre(delta: float) -> void:
 	if heros != null:
 		Porteur.de(heros)  # dès qu'il est là : sans lui, F ne prendrait pas la couronne
 	_dedans.visible = distance_du_heros() < float(fiche["dedans_visible_m"])
+	if etape != "dort":
+		couronne.pourquoi_pas = ""
 	match etape:
 		"eveille":
 			if _scene_faite == 0 and depuis >= float(fiche["roi"]["se_leve_apres_s"]):
@@ -335,10 +340,22 @@ func _vivre(delta: float) -> void:
 			if cerveau.acte == 2:
 				_veiller(delta)
 		"dort":
-			couronne.prenable = calme()
+			_dire_si_elle_se_prend()
 		"pilleur":
 			couronne.prenable = false
 			_jouer_le_pilleur()
+
+
+# Le roi dort : elle se prend si rien d'autre ne se joue (une vague au château ne compte pas,
+# "malgre_les_vagues"). Sinon, à portée et à l'écran, on lit pourquoi ; au journal, à chaque fois
+# que ça change.
+func _dire_si_elle_se_prend() -> void:
+	var pas := pas_calme()
+	couronne.prenable = pas == ""
+	couronne.pourquoi_pas = "" if pas == "" else "La couronne ne se prend pas : %s" % pas
+	if pas != _pas_calme:
+		noter("couronne : %s" % ("elle se prend" if pas == "" else "elle ne se prend pas, %s" % pas))
+		_pas_calme = pas
 
 
 func _se_relacher(issue: String) -> void:
@@ -375,7 +392,9 @@ func prendre_la_couronne() -> bool:
 	if heros == null:
 		raison = "aucun héros"
 	elif not couronne.prenable:
-		raison = "elle ne se prend pas maintenant (étape « %s »)" % etape
+		raison = "elle ne se prend pas maintenant (étape « %s »%s)" % [etape, ", %s" % _pas_calme if etape == "dort" and _pas_calme != "" else ""]
+		if couronne.pourquoi_pas != "" and heros.has_node("Ciblage"):
+			heros.get_node("Ciblage").message(couronne.pourquoi_pas)
 	elif not couronne.libre():
 		raison = "déjà en main ou en l'air"
 	elif not Porteur.de(heros).prendre(couronne):
@@ -392,6 +411,8 @@ func _sur_prise(_porteur: Node) -> void:
 	if etape == "dort":
 		if s_engager():
 			passer_a("eveille")
+		else:
+			noter("couronne prise, mais le roi ne s'éveille pas : %s" % pas_calme())
 
 
 func _sur_pose(_point: Vector3) -> void:

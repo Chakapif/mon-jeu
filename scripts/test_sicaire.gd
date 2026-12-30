@@ -18,6 +18,10 @@ const SORTS := ["piqure", "rouvrir_plaies", "volte", "detourner"]
 class FauxJournal extends Node:
 	var lignes: Array = []
 
+	# Le panneau « À tester » y lit le nom du fichier du journal.
+	func chemin_a_cote(debut: String, fin: String) -> String:
+		return "user://logs/%sessai%s" % [debut, fin]
+
 	func info(categorie: String, message: String) -> void:
 		if categorie == "sicaire":
 			lignes.append(message)

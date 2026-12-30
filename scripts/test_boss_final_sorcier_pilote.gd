@@ -50,6 +50,8 @@ var _personnage: Personnage
 var _echecs := 0
 var _trace := false
 var _phase := 1            # celle qui se joue
+var _relie := {}           # dalle -> l'arche de ce duel s'y rejoint en sautant : « saut » ou « coupé »
+var _relie_au_duel := 0
 var _reprises := {}        # phase -> fois où il a fallu la recommencer
 var _erreurs := {}         # phase -> erreurs
 var _durees := {}          # phase -> secondes passées contre le Sorcier
@@ -74,6 +76,9 @@ var _hors_vue_s := 0.0 # et combien de temps le Sorcier n'y est pas en entier
 var _vie_avant_la_fin := -1
 var _fin_s := 0.0      # du dernier coup au coffre
 var _coups_de_la_fin := 0  # la vie perdue pendant ce temps
+var _vie_vue := -1         # celle du Sorcier, à la dernière ligne de la trace
+var _sans_effet_s := 0     # secondes de trace sans qu'elle baisse
+var _sans_passage := false # la dernière défaite : plus aucun chemin vers l'arche
 var _perdus := 0           # éléments détruits par le Sorcier : un passage trop long
 var _faites := {}          # attaque du Sorcier -> combien de fois elle s'est annoncée
 var _coups := {}           # attaque du Sorcier -> combien de ses coups sont tombés
@@ -122,6 +127,7 @@ func _lancer() -> void:
 		_final.sorcier.set_physics_process(false)
 		await _tester_les_ronds_rouges()
 		await _tester_les_trous()
+		await _tester_les_arches_apres_les_zones()
 		await _tester_le_dash_en_sautant()
 		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 		quit(1 if _echecs > 0 else 0)
@@ -181,13 +187,15 @@ func _jouer_plusieurs_parties(depart: int, parties: int) -> void:
 func _pourquoi_perdue(temps: float) -> String:
 	if _perte != "":
 		return _perte
+	if _sans_passage:
+		return "plus aucun chemin vers l'arche"
 	if not _reprises.is_empty():
 		return "1 point de vie"
 	return "l'arche n'a pas été atteinte" if _perdus > 0 else "trop long (%s)" % _minutes(temps)
 
 
 func _oublier_la_partie() -> void:
-	for note: Variant in [_reprises, _erreurs, _durees, _a_sec, _suites, _sol, _casses, _acces, _faites, _coups, _vues, _injustes, _pendant_le_tour]:
+	for note: Variant in [_reprises, _erreurs, _durees, _a_sec, _suites, _sol, _casses, _acces, _faites, _coups, _vues, _injustes, _pendant_le_tour, _relie]:
 		note.clear()
 	_gagne = false
 	_perte = ""
@@ -200,6 +208,7 @@ func _oublier_la_partie() -> void:
 	_fin_s = 0.0
 	_coups_de_la_fin = 0
 	_perdus = 0
+	_sans_passage = false
 	_avant = ""
 	_personnage.restaurer_tout()
 
@@ -320,6 +329,7 @@ func _sur_la_fin(gagne: bool) -> void:
 
 
 func _sur_une_defaite() -> void:
+	_sans_passage = _final.passage_coupe
 	_reprises[_phase] = _reprises.get(_phase, 0) + 1
 
 
@@ -344,6 +354,7 @@ func _surveiller_le_sol(temps: float) -> void:
 	var changements: int = terrain.bas.changements + terrain.haut.changements
 	if _changements >= 0 and changements != _changements:
 		_casses[_phase] = _casses.get(_phase, 0) + 1
+		_noter_le_chemin(temps)
 	_changements = changements
 	var pose: bool = not terrain.en_retournement and sorcier.moment != sorcier.Moment.RETOMBE
 	# Tout à la fin, il ne reste parfois aucun morceau de sol à sa taille : il se tient là où il
@@ -363,6 +374,33 @@ func _surveiller_le_sol(temps: float) -> void:
 		print("      SOL %s, phase %d : Sorcier de %.1f m, corps de %.2f m, tenu sur %.1f m, en %s, « %s » ; la place la plus proche à sa taille : %s" % [
 			_minutes(temps), _phase, sorcier.taille, sorcier.rayon_corps, tenu, sorcier.global_position - terrain.global_position,
 			sorcier._magie_en_cours, terrain.place_du_corps(sorcier.global_position, sorcier.rayon_corps) - terrain.global_position])
+
+
+# Du sol vient de tomber : l'arche de ce duel se rejoint-elle encore de là, sur chaque dalle ? Une
+# ligne « CHEMIN » quand ça change, avec l'attaque et les places de chacun.
+func _noter_le_chemin(temps: float) -> void:
+	var sorcier: Node3D = _final.sorcier
+	var terrain: Node3D = sorcier.terrain
+	if _final.regles.suivant() == "" or _pilote._pilote_sol == null:
+		return
+	if _relie_au_duel != _phase:
+		_relie_au_duel = _phase
+		_relie.clear()  # une autre arche
+	var ici := _joueur.global_position
+	for dalle: Node3D in [terrain.bas, terrain.haut]:
+		var devant: Vector3 = _pilote._prochaine_arche(dalle)
+		var maintenant := "saut" if _pilote._pilote_sol.mene_a(dalle, devant, ici) else "coupé"
+		if _relie.get(dalle, maintenant) != maintenant:
+			print("      CHEMIN %s, duel %d, %s : %s -> %s ; %s (%s), héros %s, Sorcier %s, arche %s, il lui reste %.0f %%, sol %s" % [
+				_minutes(temps), _phase, "dalle du bas" if dalle == terrain.bas else "dalle d'en face", _relie[dalle], maintenant,
+				sorcier._attaque, "à %.0f m" % (ici - sorcier.global_position).length(), _au_sol(ici), _au_sol(sorcier.global_position), _au_sol(devant),
+				100.0 * _pilote._reste_du_duel(sorcier), terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0))])
+		_relie[dalle] = maintenant
+
+
+func _au_sol(point: Vector3) -> String:
+	var ici := point - _final.dalle.global_position
+	return "(%.0f, %.0f)" % [ici.x, ici.z]
 
 
 func _dire_le_sol() -> void:
@@ -606,6 +644,51 @@ func _un_moment(secondes: float) -> void:
 		await physics_frame
 
 
+# Le sol cassé par ses vraies zones, au hasard, la barrière levée : quand le jeu dit qu'une arche
+# s'atteint, il doit y arriver.
+func _tester_les_arches_apres_les_zones() -> void:
+	var faits := {}
+	var rates := []
+	for usure in 4:
+		Commandes.executer("/phase %d" % (usure + 2))
+		_final.set_physics_process(false)
+		var sorcier: Node3D = _final.sorcier
+		sorcier.set_physics_process(false)
+		_final.etape = Etape.BARRIERE
+		_pilote = Pilote.new(_joueur, _final)
+		var terrain: Node3D = sorcier.terrain
+		for zone in 14 + 6 * usure:
+			var attaque: Array = [["ombre", "lances"], ["ombre", "croix"], ["vide", "implosion"], ["neant", "rayon"]].pick_random()
+			sorcier.global_position = terrain.global_position + _au_hasard(22.0)
+			terrain.effacer(terrain.bas, sorcier.magies[attaque[0]].zones(attaque[1], terrain.global_position + _au_hasard(27.0)))
+		for element: String in ReglagesBossFinal.ELEMENTS:
+			var devant: Vector3 = sorcier.arches.seuil(sorcier.arches.de(terrain.bas, element))
+			for depart in 3:
+				var la: Vector3 = terrain.sol_le_plus_proche(terrain.global_position + _au_hasard(27.0))
+				OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, la + Vector3.UP * 0.1))
+				_pilote.lacher_tout()
+				await _un_moment(2.1)  # son dash est revenu
+				var acces: String = sorcier.arches.acces(element, _joueur.global_position, OutilsJoueur.elan_du_dash(_joueur, INF))
+				if acces == "hors d'atteinte":
+					continue
+				var temps := 0.0
+				var tombe := false
+				while temps < 20.0 and not tombe and not _pilote._aller(devant):
+					_pilote._relacher_le_saut()
+					await physics_frame
+					temps += PAS_S
+					tombe = _joueur.global_position.y < terrain.global_position.y - 1.0
+				_pilote.lacher_tout()
+				if temps < 20.0 and not tombe:
+					faits[acces] = faits.get(acces, 0) + 1
+				else:
+					rates.append("%s, arche %s %s : de %s à %s, resté en %s, saut prévu %s" % ["tombé" if tombe else "bloqué", element, acces,
+						la - terrain.global_position, devant - terrain.global_position, _joueur.global_position - terrain.global_position, _pilote._saut_prevu])
+					print("        ", rates[-1])
+					_dessiner_le_sol(terrain, devant)
+	_verifier(rates.is_empty(), "arches rejointes entre de vraies zones : %s, %d ratées" % [faits, rates.size()])
+
+
 func _mesurer_la_portee() -> void:
 	for phase: int in [1, 2, 4]:
 		for dash_apres: float in [-1.0, 0.05, 0.3, 0.5, 0.65]:
@@ -645,6 +728,19 @@ func _mesurer_la_portee() -> void:
 				else:
 					break
 			print("phase %d, vitesse %.1f, dash à %.2f s : trou passé %.0f m" % [phase, _joueur.vitesse, dash_apres, passe])
+
+
+func _dessiner_le_sol(terrain: Node3D, but: Vector3) -> void:
+	for z in range(-30, 31):
+		var ligne := ""
+		for x in range(-30, 31):
+			var point: Vector3 = terrain.global_position + Vector3(x, 0.0, z)
+			var signe := "#" if terrain.porte(point) else "."
+			for qui: Array in [[but, "A"], [_joueur.global_position, "J"]]:
+				if absf(qui[0].x - point.x) <= 0.5 and absf(qui[0].z - point.z) <= 0.5:
+					signe = qui[1]
+			ligne += signe
+		print("      ", ligne)
 
 
 func _au_hasard(rayon: float) -> Vector3:
@@ -731,7 +827,7 @@ func _noter_l_attaque() -> void:
 	else:
 		nom = _avant
 	if nom != "" and nom != _avant:
-		if sorcier.magies["ombre"].ton_ombre != null and nom == nom.to_lower():
+		if not sorcier.magies["ombre"].ombres.is_empty() and nom == nom.to_lower():
 			nom += "+OMBRE"
 		_suites[_phase] = _suites.get(_phase, []) + [nom]
 		nom = nom.trim_suffix("+OMBRE")
@@ -747,10 +843,42 @@ func _tracer(temps: float) -> void:
 		sorcier._magie_en_cours, sorcier._sorte, sorcier._reste, "incante " if _pilote._combat.incante() else "",
 		"court " if _joueur.en_deplacement else "", "bouclier " if _pilote._combat.bouclier_leve() else "",
 		sorcier.terrain.bas.surface()])
+	_dire_pourquoi_rien_ne_part(sorcier)
 	if is_instance_valid(_final.passage):
 		var lieu := _final.passage.global_position - _final.dalle.global_position
 		print("      passage (%.1f %.1f %.1f), au sec : %s, saut prévu %s, élan %s" % [lieu.x, lieu.y, lieu.z,
 			sorcier.terrain.porte(_final.passage.global_position), _pilote._saut_prevu, _pilote._elan])
+
+
+# Sa vie ne baisse plus : ce qui empêche de tirer, et, toutes les 10 s, le sol vu de dessus
+# (# du sol, S le Sorcier, J le joueur).
+func _dire_pourquoi_rien_ne_part(sorcier: Node3D) -> void:
+	var vie: int = sorcier.personnage.obtenir_pv()
+	_sans_effet_s = _sans_effet_s + 1 if vie == _vie_vue else 0
+	_vie_vue = vie
+	if _sans_effet_s < 3 or _final.etape != Etape.DUEL:
+		return
+	var combat: Node = _pilote._combat
+	var ciblage := _joueur.get_node("Ciblage")
+	print("      rien depuis %d s : cible %s, touchable %s, refus « %s », occupé %.1f, effet dans %.1f, retenu %s, à terre %s, Sorcier en %s, portée %s" % [
+		_sans_effet_s, ciblage.cible_actuelle(), sorcier.touchable, combat._refus_de_visee(sorcier, {"portee": 40.0}),
+		combat._occupe, combat._effet_dans, _pilote._retenu, _joueur.is_on_floor(),
+		sorcier.global_position - _final.dalle.global_position,
+		Pilote.SORTS.map(func(sort: String) -> float: return combat.recharge_restante(sort))])
+	if _sans_effet_s % 10 != 3:
+		return
+	var terrain: Node3D = sorcier.terrain
+	for z in range(-30, 31, 2):
+		var ligne := ""
+		for x in range(-30, 31, 1):
+			var point: Vector3 = terrain.global_position + Vector3(x, 0.0, z)
+			var signe := "#" if terrain.porte(point) else "."
+			for qui: Array in [[sorcier, "S"], [_joueur, "J"]]:
+				var ecart: Vector3 = (qui[0].global_position - point).abs()
+				if ecart.x <= 0.5 and ecart.z <= 1.0:
+					signe = qui[1]
+			ligne += signe
+		print("      ", ligne)
 
 
 func _vie() -> int:

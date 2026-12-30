@@ -1,0 +1,37 @@
+{
+	"id": "lieu_tombe_du_geant",
+	"nom": "La tombe du géant",
+	"description": "Au bout d'une allée de pierres et de feux, un géant mort est assis dans la neige. Quelqu'un entretient les feux. Quand on arrive à ses pieds, l'allée s'éteint derrière soi, un feu après l'autre.",
+	"ou": "Dans la plaine, passé la fourche du départ : une allée de feux entre des pierres levées.",
+	"lieu": [-160, 0.5, 106],
+	"comment": "Marcher dans l'allée jusqu'à ses pieds, puis se retourner. Tout se rallume quand on est reparti.",
+	"trace": "\\[lieu\\] tombe_du_geant : étape « silence »",
+	"reglages": [
+		{
+			"nom": "où elle est (m)",
+			"fichier": "scripts/bdd/data/lieux_vivants/tombe_du_geant.json",
+			"cle": "x"
+		},
+		{
+			"nom": "à quelle distance de lui l'allée s'éteint (m)",
+			"fichier": "scripts/bdd/data/lieux_vivants/tombe_du_geant.json",
+			"cle": "arrive_m"
+		},
+		{
+			"nom": "un feu s'éteint toutes les (s)",
+			"fichier": "scripts/bdd/data/lieux_vivants/tombe_du_geant.json",
+			"cle": "eteint_tous_les_s"
+		},
+		{
+			"nom": "la neige autour : largeur et quantité",
+			"fichier": "scripts/bdd/data/lieux_vivants/tombe_du_geant.json",
+			"cle": "neige"
+		}
+	],
+	"etat": "jouable",
+	"issue": 539,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_tombe_du_geant » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tombe_du_geant.json.",
+	"noeud": "",
+	"systeme": "lieu_tombe_du_geant",
+	"f1": "decor/aller"
+}

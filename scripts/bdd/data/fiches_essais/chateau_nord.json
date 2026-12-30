@@ -1,8 +1,8 @@
 {
 	"id": "chateau_nord",
 	"nom": "La Forteresse du Nord",
-	"description": "Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : une grande à l'ouest, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.",
-	"ou": "Le château, à l'est du départ.",
+	"description": "Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : la grande, face au chemin, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.",
+	"ou": "Le château, au bout du chemin.",
 	"lieu": [48, 0.5, -10],
 	"comment": "Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.",
 	"trace": "\\[tour\\] entré : ",

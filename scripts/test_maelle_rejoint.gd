@@ -3,7 +3,7 @@ extends SceneTree
 ## test_maelle_rejoint.gd — Maëlle rejoint le joueur, et l'objet au choix
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_maelle_rejoint.gd
-## Carte d'essai : trois squelettes tués, elle vient ; on choisit un objet légendaire
+## Carte d'essai, l'histoire éteinte (elle fait taire cette quête) : trois squelettes tués, elle vient ; on choisit un objet légendaire
 ## à la souris ; elle rentre quand on accepte ou refuse la suite. Carte de jeu :
 ## elle ne bouge pas.
 
@@ -59,6 +59,11 @@ func _lancer() -> void:
 	Engine.max_physics_steps_per_frame = 8 * ACCELERATION
 	Engine.time_scale = ACCELERATION
 	_donnees = root.get_node("Joueur")
+	# L'ancienne quête de Maëlle (quete_squelettes) : l'histoire la fait taire sur la carte d'essai
+	# (« taire_ses_quetes »). Elle sert encore sans l'histoire : on la joue l'histoire éteinte.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("histoire", false)
+	_donnees.relire_donnees()
 	_debut = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	await _ouvrir("res://scenes/essai.tscn")
 	await _elle_rejoint()
@@ -247,9 +252,11 @@ func _elle_rentre() -> void:
 	await _rentree()
 
 
+# Sa place est à près de 200 m de CHAMP depuis que l'on part du sud.
 func _rentree() -> void:
-	_verifier(await _jusqu_a(func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE, 25.0)
-		and _ecart(_maelle.global_position, _place) < 0.1, "revenue à sa place")
+	_verifier(await _jusqu_a(func() -> bool: return _suite.etat == _suite.Etat.A_SA_PLACE, 60.0)
+		and _ecart(_maelle.global_position, _place) < 0.1, "revenue à sa place (%s, à %.1f m, en %s)"
+		% [_suite.Etat.keys()[_suite.etat], _ecart(_maelle.global_position, _place), _maelle.global_position.snappedf(0.1)])
 	_verifier(_maelle.collision_layer != 0 and _maelle.lecteur.current_animation == "pnj/" + _maelle.donnees["animations"]["repos"],
 		"elle y reprend corps et son repos")
 

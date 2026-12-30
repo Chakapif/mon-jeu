@@ -1,0 +1,12 @@
+{
+	"_lisez_moi": "Système « barres_en_haut » (barre_boss.gd ; carte d'essai, grand siège, combat final) : une barre fine par boss, collée en haut de l'écran au centre, le nom en petit dessus. « largeur_part » : sa largeur au plus, en part de l'écran ; « ligne_part » : la place de toute la ligne quand plusieurs boss se battent (côte à côte, plus petites). « haut_px » : du bord de l'écran ; « hauteur_px » : la barre ; « texte_px » : le nom ; « opacite » : 1 opaque ; « ecart_px » : entre deux barres ; « marge_px » : entre la ligne et le cadre de la cible, qui descend d'autant (« haut_du_cadre_px » : sa place sans barre). Pixels de l'interface (648 de haut). Choix provisoires.",
+	"largeur_part": 0.25,
+	"ligne_part": 0.5,
+	"haut_px": 3.0,
+	"hauteur_px": 10.0,
+	"texte_px": 11,
+	"opacite": 0.8,
+	"ecart_px": 8.0,
+	"marge_px": 4.0,
+	"haut_du_cadre_px": 12.0
+}

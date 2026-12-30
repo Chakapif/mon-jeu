@@ -299,7 +299,7 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 
 ### Ses trois magies
 
-**L'ombre : il nous copie.** Notre ombre se détache et refait tous nos gestes 2,5 s plus tard, coups compris. Elle nous blesse, mais elle peut aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
+**L'ombre : il nous copie.** Notre ombre se détache et se bat contre nous comme un autre joueur, jusqu'à ce qu'on la tue ([plus bas](#ton-ombre)). Ses coups peuvent aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
 
 **Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers et en morceaux. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
 - 💡 Le sol luit en violet là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
@@ -319,7 +319,15 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 - Chaque magie a aussi deux petites attaques. Ombre : des lances au sol (rouge) et une griffe (jaune). Vide : un point qui aspire puis éclate (rouge) et un orbe à renvoyer (jaune).
 
 ### Quand le frapper
-💡 Chaque grand sort retourné contre lui le met à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+💡 Trois coups d'une même ombre le mettent à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+
+### Ton ombre
+Son grand sort d'ombre. Elle se détache de nous et **se bat comme nous** : notre arme, nos sorts, notre vitesse, notre dash et notre bouclier au moment où elle naît. Si l'on change d'arme, la suivante a la nouvelle. **Elle ne part que quand on la tue**, et plusieurs peuvent être là ensemble.
+- Un corps de noir qui s'effiloche, pâle de loin, et qui fume : on ne la confond ni avec nous ni avec le violet de Sauron. Le doré au sol n'apparaît que pour son gros coup, à parer.
+- 💡 Trois au plus. Une ombre demande environ 7 s de coups. Le duel dure toujours deux minutes : les tuer prend sur ce temps.
+- 💡 Ses coups touchent aussi le Sorcier s'il est sur leur chemin. Elle évite ses zones ; si elle tombe quand même, elle perd un quart de sa vie et remonte.
+- 💡 Quand il est à terre, ou quand un sceau paré lui retire l'ombre, elle se fige : elle ne frappe plus, mais reste là.
+- 💡 Elle ne boit pas de potion. Tous ses nombres sont dans `sorcier.json`, `ton_ombre`.
 
 ### Il grandit
 Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 3, 4,5, 6,8, 10 et enfin 15 m. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.

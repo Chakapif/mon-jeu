@@ -13,7 +13,7 @@ const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
-const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
+const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -229,6 +229,65 @@ func _ricoche() -> void:
 	_verifier(_lui.personnage.obtenir_pv() == avant - 20, "fendu par la foudre, tout passe")
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi != _lui.Gardien.FENDU, 8.0)
 	_verifier(_lui.fait_quoi == _lui.Gardien.MARCHE, "sa roche se referme")
+
+
+# Le signe « frappe maintenant » (signe_vulnerable.gd) : allumé pendant toute la fenêtre, jamais
+# en dehors, aussi long que la fenêtre des données, et son battement accélère à la fin.
+func _signe() -> void:
+	await _engage()
+	var signe: Node3D = _lui.signe_vulnerable
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void:
+		if "vulnérable" in ligne:
+			lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var faux := [0]
+	var allume_s := [0.0]
+	var periodes: Array[float] = []
+	var compter := func() -> void:
+		if signe.allume != (_lui.fait_quoi == _lui.Gardien.FENDU):
+			faux[0] += 1
+		if signe.allume:
+			allume_s[0] += PAS
+			periodes.append(signe.periode)
+	physics_frame.connect(compter)
+	await _attendre(1.0)
+	_verifier(not signe.allume and _eclat() == 0.0, "sur sa roche, aucun signe")
+	var fend := float(LieuVivant.lire("orages")["foudre"]["fend_s"])
+	_lui.foudroyer(fend)
+	_verifier(signe.allume, "foudroyé : le signe s'allume aussitôt")
+	await _attendre(0.1)
+	_verifier(_eclat() > 1.0 and _terne() > 0.0, "ses fentes luisent (%.1f) et sa pierre se ternit (%.2f)" % [_eclat(), _terne()])
+	_lui.subir_degats(20)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi != _lui.Gardien.FENDU, fend + 2.0)
+	_verifier(not signe.allume and _eclat() == 0.0 and _terne() == 0.0, "sa roche refermée, tout s'éteint d'un coup")
+	await _attendre(1.0)
+	physics_frame.disconnect(compter)
+	_verifier(faux[0] == 0, "allumé pendant toute la fenêtre, et jamais en dehors (%d image(s) fausse(s))" % faux[0])
+	_verifier(absf(allume_s[0] - fend) < 0.1, "allumé %.2f s : la fenêtre des données (%.1f s)" % [allume_s[0], fend])
+	var lent: float = periodes[0] if not periodes.is_empty() else 0.0
+	var vite: float = periodes[-1] if not periodes.is_empty() else 0.0
+	_verifier(lent > 1.0 and vite < lent * 0.4, "un battement lent (%.2f s), plus vif sur la dernière seconde (%.2f s)" % [lent, vite])
+	_verifier(lignes.size() == 2 and "début" in lignes[0] and "fin" in lignes[1] and "20 dégâts" in lignes[1],
+		"au journal : le début, la fin et les dégâts reçus pendant %s" % [lignes])
+	lignes.clear()
+	_lui.foudroyer(fend)
+	_lui.subir_degats(_lui.personnage.obtenir_pv())
+	_verifier(not signe.allume and lignes.size() == 2 and "il tombe" in lignes[1], "il tombe pendant la fenêtre : le signe s'éteint %s" % [lignes])
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+
+
+func _matiere_du_gardien() -> ShaderMaterial:
+	var maille: MeshInstance3D = _lui.modele_racine.find_children("*", "MeshInstance3D", true, false)[0]
+	return maille.get_surface_override_material(0) as ShaderMaterial
+
+
+func _eclat() -> float:
+	return float(_matiere_du_gardien().get_shader_parameter("vulnerable"))
+
+
+func _terne() -> float:
+	return float(_matiere_du_gardien().get_shader_parameter("terne"))
 
 
 # La vraie touche F, dès la première lance : rien ne l'a préparée.

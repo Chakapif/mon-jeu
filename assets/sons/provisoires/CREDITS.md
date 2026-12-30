@@ -1,0 +1,95 @@
+# Sons provisoires : d'où ils viennent
+
+Sons de remplacement, en attendant les vrais (système « sons_provisoires », carte d'essai et grand siège).
+Presque tous viennent de FSD50K (https://zenodo.org/records/4060432), des sons de Freesound classés par
+l'équipe de Freesound (Universitat Pompeu Fabra) ; pris sur la copie Hugging Face Fhrozen/FSD50k.
+Tous ont été coupés, mis au même niveau et souvent ralentis, assourdis ou passés dans un écho.
+Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_provisoires.md).
+
+| Fichier | Titre d'origine | Auteur | Licence | Page |
+|---|---|---|---|---|
+| `cloche_du_chateau_1.ogg` | Church Clock Strikes 1.wav | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/219047/ |
+| `cri_alerte_dragonnet_1.ogg` | CREATURE_SMALL_HIGH_PITCH_ROAR.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/121893/ |
+| `cri_alerte_draugr_1.ogg` | Zombie Breathing Groan | xSylviaMoonx | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/377337/ |
+| `cri_alerte_draugr_2.ogg` | zombie breath | derjuli | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/426229/ |
+| `cri_alerte_elephant_1.ogg` | Rhinoceros Trumpeting Angry | benjaminharveydesign | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/350424/ |
+| `cri_alerte_fantome_1.ogg` | Creepy Wind like in Thief | qubodup | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/211604/ |
+| `cri_alerte_gardien_1.ogg` | Beast Roar from raw to finish.wav | cylon8472 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/326743/ |
+| `cri_alerte_gardien_2.ogg` | Roar.wav | waxsocks | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/410343/ |
+| `cri_alerte_gobelin_1.ogg` | Goblin Cackle.wav | spookymodem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/202096/ |
+| `cri_alerte_infernal_1.ogg` | Monster 02.wav | michael_kur95 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/333010/ |
+| `cri_alerte_necromancien_1.ogg` | EvilManLaugh.wav | bbakersvoice | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/400503/ |
+| `cri_alerte_squelette_1.ogg` | Rattling Bones.wav | spookymodem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/202102/ |
+| `cri_attaque_draugr_1.ogg` | SRSFX_LargeBeast_LongGrunts.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/186673/ |
+| `cri_attaque_gardien_1.ogg` | SRSFX_LargeBeast_LongGrunts.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/186673/ |
+| `cri_attaque_gobelin_1.ogg` | Goblin Heavy Breathing.wav | spookymodem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/202095/ |
+| `cri_attaque_infernal_1.ogg` | Roar.wav | waxsocks | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/410343/ |
+| `cri_attaque_squelette_1.ogg` | Skulls.wav | Garold | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/166737/ |
+| `dernier_mot_1.ogg` | Energy explosion 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413220/ |
+| `forme_du_vide_1.ogg` | Ominous whispers.wav | xtrgamr | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/257784/ |
+| `malediction_1.ogg` | Four_Voices_Whispering.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/143902/ |
+| `siege_belier_1.ogg` | Punching a Door | Kodack | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/256857/ |
+| `siege_belier_2.ogg` | door knocking pounding.wav | ghaelen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/336391/ |
+| `siege_cadence_1.ogg` | Timpani - F2 (Timpani1_Hit_v3_rr1_Sum.wav) | Samulis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/373914/ |
+| `siege_cadence_2.ogg` | Timpani - A#2 (Timpani2_Hit_v1_rr1_Sum.wav) | Samulis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/373910/ |
+| `siege_choc_de_la_charge_1.ogg` | Heavy Impacts | RICHERlandTV | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/232358/ |
+| `siege_cloche_de_l_aube_1.ogg` | Church bells | Maurice_J_K | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/394148/ |
+| `siege_cor_de_la_charge_1.ogg` | horncall_beethoven3_Eflatmajor.wav | TaranP | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/361688/ |
+| `siege_cor_des_morts_1.ogg` | horncall_bruckner4_Bbminor.wav | TaranP | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/361681/ |
+| `siege_cor_des_secours_1.ogg` | horncall_beethoven7_Amajor.wav | TaranP | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/361677/ |
+| `siege_cor_du_mur_1.ogg` | horncall_haydn31_hornsignal_Dmajor.wav | TaranP | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/361680/ |
+| `siege_cri_de_la_charge_1.ogg` | Battle Cry 2 | LiamG_SFX | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/323080/ |
+| `siege_cri_de_la_charge_2.ogg` | Battle Cry 5 | LiamG_SFX | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/323083/ |
+| `siege_cri_de_la_charge_3.ogg` | Warcry Yarghh! - British Male | theuncertainman | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/402645/ |
+| `siege_defenseur_tombe_1.ogg` | male scream.aif | MAJ061785 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/85554/ |
+| `siege_defenseur_tombe_2.ogg` | Man Getting Shot.wav | 18hiltc | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/198121/ |
+| `siege_echelle_1.ogg` | Hit on wood - 2 | Aiwha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/190020/ |
+| `siege_echelle_2.ogg` | Hit on wood - 5 | Aiwha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/190025/ |
+| `siege_galop_1.ogg` | Horse Galopp Race Pferderennen 01 .mp3 | taddeo67 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/392235/ |
+| `siege_galop_2.ogg` | Horse Galopp Race Pferderennen 02 .mp3 | taddeo67 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/392237/ |
+| `siege_herse_retombe_1.ogg` | Gate-Heavy-OpenClose-WAV.wav | Omnisis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/336888/ |
+| `siege_herse_soulevee_1.ogg` | Rollercoaster ratchet.wav | esperar | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/171510/ |
+| `siege_mur_tombe_1.ogg` | Explosion and Rubble/Debris | CkSned | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/132929/ |
+| `siege_mur_tremble_1.ogg` | Concrete block hitting the ground.flac | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/93959/ |
+| `siege_pluie_1.ogg` | Rain-Heavy-Loopable.wav | svampen | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/334149/ |
+| `siege_porte_tombe_1.ogg` | Metal Boom | Johnnyfarmer | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/209772/ |
+| `siege_poste_pris_1.ogg` | Timpani Roll kevinsticks.aif | hallkev | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/428611/ |
+| `siege_tonnerre_1.ogg` | 2 distant thunder claps.wav | mattoad | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/434352/ |
+| `siege_tonnerre_2.ogg` | thunderclap.wav | heptor | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/155833/ |
+| `soldat_accroupi_1.ogg` | handleSmallLeather.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/handleSmallLeather.ogg`, voir `License.txt` à côté |
+| `soldat_avion_arrive_1.ogg` | ps_fast_flighby_01.wav | laribum | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/215447/ |
+| `soldat_avion_bombe_1.ogg` | metalPot1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalPot1.ogg`, voir `License.txt` à côté |
+| `soldat_avion_bombe_impact_1.ogg` | Explosion | frolickingdp1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/353928/ |
+| `soldat_avion_canon_1.ogg` | Mk 46 30mm gun - single shot | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/162258/ |
+| `soldat_avion_obus_impact_1.ogg` | Explosion.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388329/ |
+| `soldat_avion_touche_1.ogg` | BS_Hit_15.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/337354/ |
+| `soldat_chargeur_mis_1.ogg` | metalLatch.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalLatch.ogg`, voir `License.txt` à côté |
+| `soldat_chargeur_retire_1.ogg` | Ratchet - Vlc - Tighten 1 | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386203/ |
+| `soldat_culasse_1.ogg` | Airsoft GBB-r M4 | IlDucci | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/198952/ |
+| `soldat_douille_1.ogg` | Shell_.30-06_Winchester_01.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/158993/ |
+| `soldat_douille_2.ogg` | Shell_.30-06_Winchester_03.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/158997/ |
+| `soldat_fusil_baisse_1.ogg` | beltHandle2.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/beltHandle2.ogg`, voir `License.txt` à côté |
+| `soldat_fusil_leve_1.ogg` | beltHandle1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/beltHandle1.ogg`, voir `License.txt` à côté |
+| `soldat_goupille_1.ogg` | Ratchet - Vlc - Tighten 1 short | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386204/ |
+| `soldat_grenade_explosion_1.ogg` | Explosion with Debris.wav | FxKid2 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/367622/ |
+| `soldat_grenade_rebond_1.ogg` | Rubber Metal Wood Impact Collision Bang | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/54850/ |
+| `soldat_impact_corps_1.ogg` | Fist Hitting Hand | Timmeh515 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413292/ |
+| `soldat_impact_corps_2.ogg` | smack.WAV | mrawsome14 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/175345/ |
+| `soldat_impact_decor_1.ogg` | Bullet hit | coolguy244e | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/267341/ |
+| `soldat_impact_decor_2.ogg` | Ricochet wood2.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/96635/ |
+| `soldat_impact_decor_3.ogg` | Ricochet wood3.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/96636/ |
+| `soldat_or_1.ogg` | Up Chime 4 | FoolBoyMedia | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/352669/ |
+| `soldat_roulade_1.ogg` | cloth3.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/cloth3.ogg`, voir `License.txt` à côté |
+| `soldat_tete_1.ogg` | BellPing2.flac | kwahmah_02 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/258179/ |
+| `soldat_tir_1.ogg` | Single Gunshot 5.3.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/391180/ |
+| `soldat_tir_2.ogg` | Single Gunshot 3.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/371041/ |
+| `soldat_tir_3.ogg` | Single Gunshot 6.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388054/ |
+| `soldat_vide_1.ogg` | metalClick.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalClick.ogg`, voir `License.txt` à côté |
+| `tisseombre_abandon_1.ogg` | wind_monster01.mp3 | Taira Komori | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/211707/ |
+| `tisseombre_alerte_1.ogg` | Pulsacions del cor.wav | flosicalcat59 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/238929/ |
+| `tisseombre_coupe_1.ogg` | backwards swoosh with fast delay.wav | Chriddof | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/135508/ |
+| `tisseombre_epuise_1.ogg` | Breathless Panting_1 | Drkvixn91 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/317477/ |
+| `tisseombre_gagne_1.ogg` | Four_Voices_Whispering_4.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/193809/ |
+| `trait_du_vide_1.ogg` | backwards swoosh with fast delay.wav | Chriddof | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/135508/ |
+| `trait_du_vide_impact_1.ogg` | Energy impact 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413219/ |
+| `sauron_destruction_1.ogg` | « Destruction ! », **voix de synthèse** (Supertonic 3, voix M5), plus grave, doublée, déformée (`outils/voix/cri_de_sauron.py`) | Supertone Inc. (le modèle) | OpenRAIL-M (faite par une machine) | https://huggingface.co/Supertone/supertonic-3 |

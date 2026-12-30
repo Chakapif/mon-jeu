@@ -16,6 +16,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Butin := preload("res://scripts/butin.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 
 const PREFIXE := "histoire_"
 const RAYON_M := 10.0
@@ -219,29 +220,23 @@ func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
 	_dire(fiche.get("phrases_fin", []))
 	if etat.donner_recompense():
 		var dons: Variant = fiche.get("donne", {})
-		for don: Variant in (dons if dons is Array else [dons]):
+		var liste: Array = dons if dons is Array else [dons]
+		for rang in liste.size():
+			var don: Variant = liste[rang]
 			if don is Dictionary and _verifie(don.get("si", {})):
-				_donner(don)
+				_donner(don, fiche, rang)
 			elif don is Dictionary:
 				_noter("pièce non donnée : %s %s (si %s)" % [don.get("objet", don.get("emplacement", "")), don.get("rarete", ""), JSON.stringify(don["si"])])
 	_noter("quête %d finie : %s" % [fiche["numero"], fiche["titre"]])
 	quete_finie.emit(fiche)
 
 
-# La pièce fixe de la quête (docs/conception/2026-12-30-butin-sans-hasard.md) :
-# {"objet": id, "rarete": "rare"} entre dans le sac ; {"emplacement", "rarete"} seul
-# attend que le butin sans hasard la fabrique (noté au journal). Une liste en donne plusieurs ;
-# chacune peut avoir son « si » (mémoire du monde) : sans lui, elle n'est pas donnée.
-func _donner(donne: Dictionary) -> void:
-	if donne.is_empty():
-		return
-	var id := str(donne.get("objet", ""))
-	if id != "" and not Catalogue.obtenir_objet(id).is_empty() and joueur.get("inventaire") != null:
-		var cle := Butin.cle(id, str(donne.get("rarete", Butin.RARETE_COMMUNE)))
-		if joueur.inventaire.ramasser(cle):
-			_noter("pièce donnée : %s" % cle)
-			return
-	_noter("pièce à fabriquer : %s %s" % [donne.get("emplacement", id), donne.get("rarete", "")])
+# La pièce fixe de la quête : {"emplacement", "rarete"} est fabriquée au niveau du héros,
+# {"objet": id, "rarete"} donnée telle quelle (pieces_des_quetes.gd : une fois par héros ;
+# sac plein, elle reste due). Une liste en donne plusieurs ; chacune peut avoir son « si »
+# (mémoire du monde) : sans lui, elle n'est pas donnée.
+func _donner(donne: Dictionary, fiche := {}, rang := 0) -> void:
+	PiecesDesQuetes.donner(joueur, fiche, rang, donne, "", _noter)
 
 
 # --- Évènements ---------------------------------------------------------------
@@ -671,7 +666,10 @@ func _texte(phrases: Array) -> String:
 
 func _remplir(texte: String) -> String:
 	var precedent := Compte.precedent(lire_compte.call())
-	return texte.format({"heros": joueur.personnage.obtenir_nom(), "precedent": precedent if precedent != "" else "Celui d'avant"})
+	# {signe_du_cavalier} : son signe, écrit une seule fois (personnages.json, « cavalier »), que la charge de l'aube lui met.
+	var signe := str(Recit.personnages(dossier).get("cavalier", {}).get("signe_dit", ""))
+	return texte.format({"heros": joueur.personnage.obtenir_nom(), "precedent": precedent if precedent != "" else "Celui d'avant",
+		"signe_du_cavalier": signe})
 
 
 func _cherche(motif: String, texte: String) -> bool:

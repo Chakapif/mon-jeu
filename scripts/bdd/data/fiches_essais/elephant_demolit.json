@@ -1,15 +1,11 @@
 {
 	"id": "elephant_demolit",
-	"nom": "L'éléphant couche les arbres",
-	"description": "L'éléphant de guerre ne traverse plus les arbres comme un fantôme : il les couche de chaque côté de lui, en marchant comme en chargeant, avec de la terre au pied. Le tronc disparaît ensuite et l'arbre repousse au bout de trois minutes, comme un arbre coupé à la hache. Il ne donne pas de bois. Les autres ennemis passent par le chemin ouvert.",
-	"ou": "L'éléphant posé derrière le château, et ceux des vagues. Les arbres les plus proches sont autour du château.",
-	"lieu": [
-		115,
-		0.5,
-		55
-	],
-	"comment": "L'attirer jusqu'à un bois et passer derrière les arbres.",
-	"trace": "\\[elephant\\] \\d+ arbre\\(s\\) couché\\(s\\) sur son passage",
+	"nom": "L'éléphant détruit le décor",
+	"description": "L'éléphant de guerre ne contourne plus le petit décor. En marchant comme en chargeant, il couche les arbres de chaque côté de lui et fait éclater les étals, la charrette, la clôture de l'arène et les petits rochers : leurs morceaux volent, rebondissent, puis disparaissent. Tout revient au bout de trois minutes. Il contourne encore l'eau, les falaises, les gros rochers et les bâtiments. Les marchands, les coffres et les mannequins de Roland n'ont rien. Les autres ennemis passent par le chemin ouvert.",
+	"ou": "L'éléphant posé derrière le château, et ceux des vagues. Les étals sont dans la cour du château.",
+	"lieu": [178, 0.5, 40],
+	"comment": "L'attirer jusqu'à un bois et passer derrière les arbres, ou jusqu'à un étal.",
+	"trace": "\\[elephant\\] (\\d+ arbre\\(s\\) couché\\(s\\) sur son passage|.* brisé, en)",
 	"reglages": [
 		{
 			"nom": "ce qui dépasse de son corps de chaque côté (m)",
@@ -20,6 +16,11 @@
 			"nom": "un arbre couché repousse après (s)",
 			"fichier": "bois.json",
 			"cle": "repousse"
+		},
+		{
+			"nom": "un objet brisé revient après (s)",
+			"fichier": "elephant_demolit.json",
+			"cle": "revient_s"
 		}
 	],
 	"etat": "jouable",

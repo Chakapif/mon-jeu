@@ -41,7 +41,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Sons** : aucun hennissement ni bruit de sabots. Seuls les bruits de pas du chevalier existent (`assets/sons/kenney_rpg/footstep00.ogg` à `footstep09.ogg`).
 - **On réutilise** : les déplacements du chevalier et la caméra.
 - **À construire** : monter et descendre, asseoir le chevalier sur la bête, la vitesse à cheval, ce qu'on peut faire ou non en selle.
-- **Variante** : monter le dragon volant, question posée dans [#131](https://github.com/Chakapif/mon-jeu/issues/131).
+- **Variante** : monter un dragon, en essai avec [l'œuf de dragon](#19-lœuf-de-dragon) ; question posée dans [#131](https://github.com/Chakapif/mon-jeu/issues/131).
 - **État** : idée
 
 ## 3. Un village portuaire attaqué
@@ -209,13 +209,14 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## 19. L'œuf de dragon
 
-- **En jeu** : le dragon vert vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
+- **En jeu** : Vorndrak vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
 - **Modèles** :
   - `banque/quaternius/objets/egg_ngjyRi84lk.glb` (non animé)
-  - `assets/dragons/na3ee1/dragon.glb` (le dragon vert, animé)
+  - `assets/dragons/vorndrak/dragon.glb` (le corps de Vorndrak, animé)
 - **On réutilise** : la monture ([fiche 2](#2-une-monture), qui propose déjà de monter le dragon), le butin des boss.
-- **À construire** : faire éclore l'œuf, voler assis sur le dragon, ses attaques et leurs commandes.
-- **État** : retenue, pour la carte d'essai
+- **Fait** : l'œuf laissé par le dragon volant, posé une minute devant un feu de camp ; le petit suit le héros, grandit en trois minutes, puis le porte. En selle, c'est lui qui attaque, d'un souffle aussi fort que le héros. Il évite les îles encore fermées et se pose dès qu'un boss se bat. Il est perdu à la mort du héros.
+- **Reste à faire** : le nourrir ou s'en occuper autrement, d'autres couleurs, d'autres attaques, le faire couver dans la maison.
+- **État** : en essai (`/oeuf`)
 - **Issue** : [#131](https://github.com/Chakapif/mon-jeu/issues/131)
 
 ## 20. Un compagnon : le loup
@@ -496,6 +497,21 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **En jeu** : Une arme simple posée près du réveil, celle du héros d'avant, que Maëlle montre : gardée pour plus tard, le début se gagne à mains nues (3 à 13 secondes par squelette).
 - **On réutilise** : objets_au_sol.gd (un objet posé au sol), la mémoire du monde de l'histoire (une fois par partie).
 - **État** : idée
+
+## 42. Les versions du jeu, jusqu'au monde en ligne
+
+Les noms des étapes, dans l'ordre. Rien n'est promis, et aucune date n'est fixée.
+
+| Version | Ce que c'est |
+|---|---|
+| **Alpha** | L'histoire se joue du début à la fin, sur la carte d'essai |
+| **Bêta** | Le jeu en solo, complet : environ 40 heures ([`EQUILIBRE.md`](./EQUILIBRE.md)), avec un vrai système de sauvegarde |
+| **V1** | Le jeu en solo, fini |
+| **V2** | Jouer ensemble, de 2 à 4 joueurs ([fiche 21](#21-jouer-à-deux)) |
+| **V3** | Un monde en ligne, massivement multijoueur : une seule carte, immense, et un monde persistant, qui continue quand on n'y est pas |
+
+- **À construire** : rien maintenant pour la V2 ni la V3. Presque tout le jeu suppose aujourd'hui un seul joueur. Pour la V3, le moteur reste à choisir : Unreal a été évoqué.
+- **État** : idée, pour après la V1
 
 ## Modèle de fiche
 

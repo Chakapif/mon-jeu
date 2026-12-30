@@ -2,8 +2,10 @@ extends SceneTree
 ## =============================================================================
 ## test_soldat_bascule.gd — Le fusil du Soldat du futur cède la place
 ## =============================================================================
-## Une autre arme équipée repose le fusil : vue, touches et pointeur normaux, le malus part
-## après ses 1,5 s ; T le reprend. Fusil en main, chaque fenêtre (profil, sac, carte, liste
+## Le fusil est un objet, à la place de l'arme. Une autre arme équipée le range au sac : vue,
+## touches et pointeur normaux, le malus part après ses 1,5 s ; équipé depuis le sac, tout
+## revient. Sac plein : rien de perdu. La partie le garde. La longue-vue le baisse, il revient
+## quand on la range. Fusil en main, chaque fenêtre (profil, sac, carte, liste
 ## « À tester », menu) rend le pointeur, qui repart quand elle se ferme ; P ouvre le profil,
 ## C s'accroupit toujours. Le journal dit chaque entrée et sortie, avec la raison.
 ##   godot --headless --path . -s res://scripts/test_soldat_bascule.gd
@@ -76,40 +78,115 @@ func _lancer() -> void:
 	await _physique(10)
 	await _tester_l_autre_arme()
 	await _tester_les_fenetres()
-	_facons.rendre()
-	await _physique(3)
+	await _tester_la_mort()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
 
+# La mort fait perdre le fusil partout : en main, au sac, au coffre du compte.
+func _tester_la_mort() -> void:
+	print("-- La mort --")
+	var donnees := root.get_node("Joueur")
+	var fusil: String = _soldat.FUSIL
+	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
+	coffre.ajouter(fusil, 1)
+	donnees.inventaire.ajouter(fusil, 1)
+	_verifier(_soldat.en_main and _soldat.possede_un_fusil(), "fusil en main, un autre au sac, un au coffre")
+	_lignes.clear()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	donnees.personnage.immortel = false
+	_combat.tuer(true, "essai")
+	await _images(3)
+	_verifier(not _soldat.possede_un_fusil() and donnees.personnage.equipement.a_lui("arme") != fusil
+		and not donnees.inventaire.possede(fusil, 1) and not coffre.possede(fusil, 1), "mort : plus aucun fusil, ni en main, ni au sac, ni au coffre")
+	_verifier(_facons.en_cours == "" and not _soldat.en_main, "et le Soldat est rendu")
+	_verifier(_dit("[soldat] fusil perdu (mort) : en main, au sac, au coffre"), "le journal le dit : %s" % _lignes.filter(func(l: String) -> bool: return "perdu" in l))
+	var epave := _carte.find_child("Epave", true, false)
+	if epave != null:
+		await _images(3)
+		_verifier(epave.fusil.visible, "le fusil attend de nouveau dans l'épave")
+	await _physique(3)
+
+
 func _tester_l_autre_arme() -> void:
-	print("-- Une autre arme --")
-	var equipement: Equipement = root.get_node("Joueur").personnage.equipement
-	var d_avant := equipement.a_lui("arme")
+	print("-- Le fusil, un objet --")
+	var donnees := root.get_node("Joueur")
+	var equipement: Equipement = donnees.personnage.equipement
+	var sac: Inventaire = donnees.inventaire
+	var fusil: String = _soldat.FUSIL
+	_verifier(not Catalogue.lister_equipements().any(func(o: Dictionary) -> bool: return o["id"] == fusil),
+		"ni butin ni marchand : il n'est pas dans la liste des équipements à tirer")
+	sac.ajouter("lance", 1)
+	donnees.equiper("arme", "lance")
 	_facons.prendre("soldat")
 	await _images(5)
-	_verifier(_soldat.en_main and _soldat.vue.current and _rig.vue_libre == _soldat._souris_a_la_vue(), "fusil en main, sa vue")
+	_verifier(equipement.a_lui("arme") == fusil and equipement.obtenir("arme") == fusil and not sac.possede(fusil, 1),
+		"pris : le fusil est à la place de l'arme (le profil le montre)")
+	_verifier(sac.possede("lance", 1) and _dit("[soldat] fusil donné") and _dit("[soldat] fusil équipé, à la place de : Lance"),
+		"la lance d'avant est au sac, le journal le dit")
+	_verifier(_soldat.en_main and _soldat.vue.current, "fusil en main, sa vue")
 	_verifier(_dit("[soldat] fusil levé (pris)"), "le journal dit qu'il est pris")
-	equipement.equiper_objet("arme", "lance")
+	# Une autre arme : le fusil va au sac.
+	_lignes.clear()
+	donnees.equiper("arme", "lance")
 	await _images(3)
-	_verifier(not _soldat.en_main and _soldat.repose, "la lance équipée : le fusil est reposé")
+	_verifier(not _soldat.en_main and sac.possede(fusil, 1) and equipement.a_lui("arme") == "lance", "la lance équipée : le fusil est rangé au sac")
 	_verifier(not _soldat.vue.current and not _rig.vue_libre and not _rig.a_d_de_cote and _hud.barre_sorts.visible,
 		"vue, pointeur, touches et barre du héros reviennent")
-	_verifier(_dit("[soldat] fusil baissé : reposé : ") and _dit("équipée"), "le journal dit pourquoi : %s" % _lignes.filter(func(l: String) -> bool: return "baissé" in l))
+	_verifier(_dit("[soldat] fusil rangé au sac : Lance équipée") and _dit("[soldat] fusil baissé : rangé : Lance équipée"),
+		"le journal dit pourquoi")
 	_verifier(_soldat.malus_actif(), "le malus est encore là un instant")
 	await _physique(100)
-	_verifier(not _soldat.malus_actif(), "puis il part, après ses 1,5 s")
+	_verifier(not _soldat.malus_actif() and _facons.en_cours == "", "puis il part, après ses 1,5 s, et le Soldat est rendu")
+	# Repris depuis le sac : tout revient.
 	_lignes.clear()
-	_soldat.basculer()
+	donnees.equiper("arme", fusil)
 	await _images(5)
-	_verifier(_soldat.en_main and _soldat.vue.current and _soldat.malus_actif(), "T : le fusil revient, et le malus")
-	_verifier(_dit("[soldat] fusil levé (après : reposé : "), "le journal dit ce qui l'avait baissé")
-	equipement.equiper_objet("arme", d_avant)
+	_verifier(_facons.en_cours == "soldat" and _soldat.en_main and _soldat.vue.current and _soldat.malus_actif(),
+		"équipé depuis le sac : le Soldat revient, sa vue et le malus aussi")
+	_verifier(_dit("[soldat] le Soldat revient : fusil équipé depuis le sac") and sac.possede("lance", 1), "le journal le dit ; la lance est au sac")
+	_soldat.basculer()
 	await _images(3)
-	_verifier(not _soldat.en_main if d_avant != "" else _soldat.en_main, "rééquiper l'arme d'avant (%s) : %s" % [d_avant, "reposé aussi" if d_avant != "" else "rien ne change"])
-	if not _soldat.en_main:
-		_soldat.basculer()
-		await _images(5)
+	_verifier(not _soldat.en_main and _soldat.repose, "T : reposé, le fusil reste équipé")
+	_soldat.basculer()
+	await _images(3)
+	_verifier(_soldat.en_main, "T : repris")
+	# Rendu : le fusil au sac, la lance revient.
+	_facons.rendre()
+	await _images(3)
+	_verifier(equipement.a_lui("arme") == "lance" and sac.possede(fusil, 1) and _dit("[soldat] fusil rangé au sac, le Soldat rendu ; en main : Lance"),
+		"rendu : le fusil au sac, la lance en main, le journal le dit")
+	# Sac plein : un message, rien de perdu.
+	sac.retirer(fusil, 1)
+	for i in 100:  # une arme par case
+		if sac.place_pour(fusil) <= 0:
+			break
+		sac.ajouter("baton", 1)
+	var avant := sac.vers_dictionnaire()
+	var refus: String = _facons.prendre("soldat")
+	_verifier(sac.place_pour(fusil) <= 0 and refus != "" and _facons.en_cours == "" and equipement.a_lui("arme") == "lance" and sac.vers_dictionnaire() == avant,
+		"sac plein : « %s », rien ne change, rien n'est perdu" % refus)
+	sac.charger_dictionnaire({})
+	# La partie le garde : relue, le Soldat revient.
+	_facons.prendre("soldat")
+	await _images(5)
+	var partie: Dictionary = JSON.parse_string(JSON.stringify(donnees.vers_dictionnaire()))
+	_verifier(fusil in JSON.stringify(partie), "la partie garde le fusil")
+	donnees.charger_dictionnaire(partie)
+	await _images(8)
+	_verifier(_facons.en_cours == "soldat" and _soldat.en_main and equipement.a_lui("arme") == fusil, "relue : le fusil équipé, le Soldat revient")
+	# La longue-vue le baisse, et il revient quand on la range.
+	sac.ajouter("longue_vue", 1)
+	_lignes.clear()
+	var prise: bool = donnees.prendre_la_longue_vue("longue_vue")
+	await _images(5)
+	_verifier(prise and not _soldat.en_main and _dit("[soldat] fusil baissé : longue-vue"), "la longue-vue en main : le fusil est baissé, le journal le dit")
+	donnees.tenir_la_longue_vue(false)
+	for i in 300:
+		await process_frame
+		if _soldat.en_main:
+			break
+	_verifier(_soldat.en_main and _dit("[soldat] fusil levé (après : longue-vue)"), "rangée : il revient tout seul en main, le journal le dit")
 
 
 func _tester_les_fenetres() -> void:

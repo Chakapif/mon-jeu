@@ -6,7 +6,7 @@ extends SceneTree
 ##
 ## Elle est posée là où ses réglages le disent, arrête le héros, et le fusil tombé dedans
 ## se prend avec F depuis le point d'arrivée de sa fiche : la façon de jouer « soldat »
-## commence. Rendue, le fusil reparaît. Sur la carte de jeu, rien.
+## commence. Rendue, le fusil reste au héros, dans son sac ; perdu à la mort, il reparaît. Sur la carte de jeu, rien.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/epave.json"
@@ -109,7 +109,12 @@ func _lancer() -> void:
 	if facons != null:
 		facons.rendre("test")
 	await _physique(3)
-	_verifier(epave.fusil.visible, "le héros revenu, le fusil reparaît")
+	_verifier(not epave.fusil.visible, "le héros revenu, le fusil est dans son sac : l'épave reste vide")
+	var soldat: Node = facons.get_node_or_null("SoldatDuFutur") if facons != null else null
+	if soldat != null:
+		soldat._perdre_les_fusils("essai")
+	await _physique(3)
+	_verifier(epave.fusil.visible and epave.zone.texte.call() != "", "perdu (à la mort), le fusil reparaît dans l'épave, à reprendre")
 
 	carte.queue_free()
 	await _physique(3)

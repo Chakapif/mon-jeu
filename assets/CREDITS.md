@@ -2,6 +2,8 @@
 
 | Élément | Auteur | Licence | Obligation |
 |---|---|---|---|
+| `sons/provisoires/` — sons de remplacement, en attendant les vrais : clips de FSD50K (sons de Freesound classés par l'Universitat Pompeu Fabra), coupés, mis au même niveau, souvent ralentis, assourdis ou passés dans un écho ; un par un, auteur, titre, page et licence dans `sons/provisoires/CREDITS.md` | les auteurs de Freesound nommés dans ce fichier ; Kenney | CC0, CC-BY 3.0 ou 4.0, CC-BY-NC (selon le son) | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué ; un son CC-BY-NC ne peut pas rester dans un jeu vendu |
+| `voix/boss_final/` — voix provisoires des esprits, **voix de synthèse** faites avec Supertonic 3 (https://huggingface.co/Supertone/supertonic-3), puis traitées ; détail dans `voix/boss_final/CREDITS.md` | Supertone Inc. (le modèle) | OpenRAIL-M (le modèle ; aucun droit réclamé sur les sons) | dire que ces voix sont faites par une machine, aussi dans le jeu distribué |
 | `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
 | `creatures/chevaliers` — chevalier maudit : « Strong Knight » de DJMaesen (CC-BY 4.0), modifié ; statue du cavalier : « 1964.88 Armor for Man and Horse », Cleveland Museum of Art (CC0). Pages et modifications dans `creatures/chevaliers/License.txt` | DJMaesen, Cleveland Museum of Art | CC-BY 4.0 et CC0 | citer DJMaesen, aussi dans le jeu distribué |
 | `creatures/squelettes` — squelettes et draugrs, os de BodyParts3D (© The Database Center for Life Science, CC Attribution 4.0 International) et douze modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | The Database Center for Life Science (BodyParts3D), Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
@@ -14,6 +16,7 @@
 | `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
 | `creatures/loup_gris` — « Gray Wolf: Textured 3D Model » (https://sketchfab.com/3d-models/191489fd583b4a729698c556c16cab9f), tête redressée ; squelette et gestes de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b), adaptés | itzKiiro (corps) ; Animal Animator (squelette et gestes) | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `creatures/garm` — « Black Wolf – Pale-Eyed Fierce Dark Predator » (https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77), fait par son auteur avec un outil d'IA : allégé, squelette et collier de fer ajoutés, poitrail et cou élargis, mèches de poil et yeux ajoutés ; ses gestes viennent de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b, https://animalanimator.com), recopiés sur son corps, et six autres en sont tirés | Pigcraft (le corps) ; Animal Animator (les gestes) | CC-BY 4.0 pour les deux | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
+| `dragons/oeufs` — œuf fabriqué par nous, pierre de Poly Haven | nous | CC0 | aucune |
 | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
 | `dragons/cethiel/boss_resculpte.glb` et ses images — nouvelle peau faite pour le jeu par `outils/dragons/sculpture/`, posée sur le squelette et les gestes du modèle ci-dessus (`outils/dragons/resculpter.py`) | sculpture maison, d'après Drummyfish et Cethiel | CC0 | aucune |
 | `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -81,11 +84,17 @@
 | `armes_heros/epee_deux_mains` — « Zweihänder sword » (https://sketchfab.com/3d-models/a5dbfd4e49c44e1e8fac6652e064042b), mise à la taille, images réduites | Lisov1k | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `armes_heros/lance` — « Medieval Spear » (https://sketchfab.com/3d-models/f61070945153418fa11c4abae286b292), mise à la taille, images réduites | iedalton | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `armes_heros/marteau` — « War hammer » (https://sketchfab.com/3d-models/a93db43f956f440b840b5c93708f0281), mis à la taille, images réduites, manche aminci, acier refait (martelé, sombre) avec une matière de Poly Haven (CC0) par `outils/armes/marteler.py` | Danila (danila_) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `lieux/tombe_du_geant/geant_assis` — os de BodyParts3D (http://lifesciencedb.jp/bp3d/), agrandis, assis dans une autre pose, réunis et allégés | The Database Center for Life Science | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
 | `lieux/village_abandonne/duppel_06`, `_10`, `_12`, `_17`, `_palissade` — « Museum Village Düppel », House 6, 10, 12, 17 et House 1 Palisade (pages dans `lieux/village_abandonne/SOURCES.md`), allégées, images réduites | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+| `bris/mur_cyclopeen.glb` — « Cyclopean masonry » (https://sketchfab.com/3d-models/60646e866cfb448c96cfb5a516a89c34), allégé | Simurghson | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `lieux/eglise_noire` — « Heddal stavkirke » (https://sketchfab.com/3d-models/70ca2fbacde140339ab18effe7010084), assombri, tourné, croix coupées, pointes des porches raccourcies, socle et tombes retirés, porte percée (`outils/eglise_noire/coque.py`, détail dans `lieux/eglise_noire/License.txt`) | Kulturarv i Telemark fylkeskommune | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/klamath.glb`, `gare/klamath-tender.glb` — « Klamath & Hoppow Valley RR number 10 » (https://sketchfab.com/3d-models/00626c8d16c54450809ca54d6e1b5afd), coupée en deux voitures, allégée, trous bouchés, couleurs assombries, inscriptions effacées, roues détachées | Petra54 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/wagon-1922.glb` — le wagon de « 1922 Steam locomotive with wooden carriage » (https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7), séparé de sa machine, allégé, plancher ajouté, couleurs éteintes | laszlog | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/halle_chaume.glb` — « Museum Village Düppel - House 12 » (https://sketchfab.com/3d-models/85e3f7af143d4611beb923ff7f1c0fe9), allégée, redressée, sol du relevé coupé, un peu réduite | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
-Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
+Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire, sauf les sons provisoires (`sons/provisoires/`, ligne du tableau).
 Le bloc de glace de Garm (`lieux/gnipa/bloc.glb`, https://polyhaven.com/a/boulder_01) vient de Poly Haven, en CC0 ; son maillon de chaîne est fait par nous.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
@@ -100,6 +109,9 @@ Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages 
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)
 viennent de Poly Haven, en CC0.
+De même le train et son chauffeur (`quaternius/train`).
+Le reste de la gare de la carte d'essai (`gare/` : quai, grumes, panneau, lanternes, caisses, tonneaux) est fait par nous,
+avec des matières et des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).

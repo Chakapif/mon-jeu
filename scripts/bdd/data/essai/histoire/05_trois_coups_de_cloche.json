@@ -177,7 +177,7 @@
 	"memoire": {},
 	"donne": {
 		"emplacement": "arme",
-		"rarete": "rare"
+		"rarete": "peu_commun"
 	},
 	"passe": "La sœur d'Isaure était dans la cale. Il était trop tard. Isaure ne pleure pas.",
 	"a_tester": {

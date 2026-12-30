@@ -104,7 +104,6 @@ var horloge: CanvasLayer      # l'heure de la nuit, à l'écran
 var _annonces := 0            # combien de phrases sur l'aube ont été dites
 var _pour_essayer := false    # partie d'un bouton d'essai : elle ne coûte rien
 var _marque_dans := 0.0       # secondes avant de revoir si quitter compte comme une mort
-var feux_pour_essayer := {}   # avec « /nuit charge » : les feux qu'on suppose allumés, sinon ceux de la partie
 var _image_de_bruit: NoiseTexture2D
 
 
@@ -141,6 +140,8 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	ciel = Ciel.new()
 	ciel.bruit = bruit()
 	ciel.exposition = Vector2(reglages["lumiere"]["exposition"], reglages["lumiere"]["exposition_a_l_aube"])
+	ciel.son_pluie = reglages["sons"].get("pluie", "")
+	ciel.son_tonnerre = reglages["sons"].get("tonnerre", "")
 	# À l'abri : la grande salle, et le passage de la porte.
 	ciel.toits.append(AABB(Vector3(-10, 0, 80), Vector3(20, 17, 34)))
 	ciel.toits.append(AABB(Vector3(10, 0, -5.2), Vector3(4, 5, 7.4)))
@@ -360,7 +361,7 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 func _moment_a(voulue: float) -> Dictionary:
 	var avant := {}
 	for m: Dictionary in reglages["moments"].values():
-		if not m.has("feux") and float(m["heure"]) <= voulue and (avant.is_empty() or float(m["heure"]) >= float(avant["heure"])):
+		if not m.get("a_part", false) and float(m["heure"]) <= voulue and (avant.is_empty() or float(m["heure"]) >= float(avant["heure"])):
 			avant = m
 	var acte_d_alors: int = Acte.ECHELLES if int(avant["acte"]) == Acte.ATTENTE and voulue >= float(reglages["attente"]["duree_s"]) else int(avant["acte"])
 	return {"acte": acte_d_alors, "ou": avant["ou"], "heure": minf(voulue, float(reglages["suite"]["aube_s"]) - 1.0)}
@@ -369,7 +370,6 @@ func _moment_a(voulue: float) -> Dictionary:
 func _repartir(nom: String, m: Dictionary) -> String:
 	if get_tree().get_first_node_in_group("retour_au_spawn").en_cours():
 		return "Attends d'être relevé"
-	feux_pour_essayer = {"feux": m["feux"]} if m.has("feux") else {}
 	_pour_essayer = true
 	recommencer()
 	heure = float(m["heure"])
@@ -466,8 +466,10 @@ func noter(message: String) -> void:
 
 func son(nom: String, ou: Variant = null) -> void:
 	var evenement: String = reglages["sons"].get(nom, "")
-	if evenement != "":
-		get_node("/root/Sons").jouer(evenement, ou)
+	var sons := get_node_or_null("/root/Sons")
+	# Un son provisoire n'existe que là où sa couche est allumée : ailleurs, rien.
+	if evenement != "" and sons != null and sons.evenements.has(evenement):
+		sons.jouer(evenement, ou)
 
 
 func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
@@ -807,18 +809,15 @@ func _tuer_le_heros() -> void:
 	lui.get_node("CombatJoueur").tuer(true, "la porte de la grande salle, enfoncée")
 
 
-# La charge complète finit la bataille. Sinon l'aube ne suffit pas : il reste leur chef à abattre.
+# La charge vient à chaque aube. Si elle finit la bataille, le choc la gagne ; sinon il reste leur
+# chef à abattre. Jamais sans le choc : l'armée tient jusque-là.
 func _est_gagnee() -> bool:
-	if charge.finit_la_bataille():
-		return charge.a_choque
-	return suite.est_l_aube() and suite.chef_abattu() and (charge.a_choque or not charge.attendue())
+	return charge.a_choque and (charge.finit_la_bataille() or suite.chef_abattu())
 
 
 func _voir_l_aube() -> void:
-	noter("l'aube : la nuit est tenue")
+	noter("l'aube : la nuit est tenue ; l'armée ne s'en va pas, la charge la brise sur place")
 	_passer(Acte.AUBE)
-	if not charge.a_choque:  # brisée, elle ne s'en va pas : elle est à terre
-		armee.avancer(float(reglages["armee"]["loin_m"]) + 60.0, 30.0)
 	son("cor_des_secours")
 	finie.emit(true)
 
@@ -826,13 +825,13 @@ func _voir_l_aube() -> void:
 func _poser_le_coffre() -> void:
 	var regles: Dictionary = reglages["recompense"]
 	var debout := defenseurs.filter(func(d: Node3D) -> bool: return d.debout()).size()
-	var part: float = Coffre.merite(debout, defenseurs.size(), charge.allumes, int(reglages["charge"]["feux_en_tout"]))
+	var part: float = Coffre.merite(debout, defenseurs.size())
 	coffre = Coffre.new()
 	coffre.position = Vector3(regles["ou"][0], regles["ou"][1], regles["ou"][2])
 	_vif.add_child(coffre)
 	coffre.remplir(int(regles["choix"]), Coffre.raretes(part, regles), hasard)
-	noter("un coffre attend : %d défenseur(s) debout, %d feu(x) d'alarme, la nuit vaut %d %%, il propose %s" % [
-		debout, charge.allumes, roundi(100.0 * part), ", ".join(coffre.objets)])
+	noter("un coffre attend : %d défenseur(s) debout, la nuit vaut %d %%, il propose %s" % [
+		debout, roundi(100.0 * part), ", ".join(coffre.objets)])
 
 
 func _voiler() -> void:

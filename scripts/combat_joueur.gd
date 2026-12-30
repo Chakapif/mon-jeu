@@ -102,7 +102,6 @@ const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
-const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
@@ -278,6 +277,10 @@ func _demander(quoi: StringName, arguments: Array, sinon: Variant) -> Variant:
 
 ## Lance la capacité rangée dans la case [param index] de la barre.
 func lancer_case(index: int) -> bool:
+	# En selle, c'est la monture qui attaque, quelle que soit la touche.
+	var vol := _joueur.get_node_or_null("VolPlane")
+	if vol != null and is_instance_valid(vol.monture):
+		return vol.monture.attaquer()
 	if _demander(&"toucher", [index], false):
 		return true
 	var barre := _barre()
@@ -1292,7 +1295,7 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 		derniere_attaque = attaque
 		montant = ceili(montant * float(_demander(&"part_recue", [], 1.0)))
 		var joueur := get_node("/root/Joueur")
-		var passe: float = (1.0 - reduction_armure()) * (1.0 - protection) * PartieDecouverte.part_des_coups \
+		var passe: float = (1.0 - reduction_armure()) * (1.0 - protection) \
 			* joueur.personnage.effets.facteur("degats_recus")
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()
@@ -1313,7 +1316,6 @@ func recevoir_part_de_vie(part: float, attaque := "") -> void:
 		return
 	part *= float(_demander(&"part_recue", [], 1.0))
 	derniere_attaque = attaque
-	part *= PartieDecouverte.part_des_coups
 	if pouvoirs != null:
 		part *= pouvoirs.part_du_moment()
 	if sorts_talents != null:

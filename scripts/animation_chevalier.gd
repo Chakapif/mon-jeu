@@ -297,7 +297,7 @@ func _un_coup(entree: float, sortie: float) -> AnimationNodeOneShot:
 func _process(delta: float) -> void:
 	if tree_root == null:
 		return
-	# En vol plané, étourdi, mort, couché, en incantation, la hache, la pioche ou un outil de métier en main, un
+	# En vol plané, étourdi, mort, couché, en incantation, au choc du plongeon, la hache, la pioche ou un outil de métier en main, un
 	# autre script a sa propre pose sur l'AnimationPlayer : l'arbre s'efface,
 	# sinon il la masque.
 	var vol := _joueur.get_node_or_null("VolPlane")
@@ -305,7 +305,7 @@ func _process(delta: float) -> void:
 	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
 		or Etourdissement.est_etourdi(_joueur) or _combat.incante() and not _combat.prepare_en_bougeant() \
 		or (_combat.has_method("plane") and _combat.plane()) \
-		or _lecteur.current_animation.get_slice("/", 0) in ["bois", "pierre", "lit", "metiers"]
+		or _lecteur.current_animation.get_slice("/", 0) in ["bois", "pierre", "lit", "metiers", "plongeon"]
 	if active == efface:
 		active = not efface
 		if _bassin != null:

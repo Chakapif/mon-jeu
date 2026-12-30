@@ -700,7 +700,7 @@ Pour en poser sur une carte :
 1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
 2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
 3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
-   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+   `{"postes": [{"x": 178, "z": 40, "cap_degres": -90}]}`.
 
 Ses archers sont sous `"equipage"` : quel tireur de `pnjs.json`, leur `nombre` (0 : aucun ;
 trois places dans la nacelle, `places_m`, en mètres : côté, hauteur, avant), et le temps
@@ -833,6 +833,35 @@ quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.adopter(ennem
 
 Pour une carte : ajouter son nom à la ligne `necromancien` de `systemes_reserves.json`,
 puis allumer le système dans son `systemes.json`.
+
+## La gare et le train (`gare.gd`, `voyage.gd`, `gare.json`, système `gare`)
+
+`gare.json` : `destinations` (la carte, son nom, ce que dit le chauffeur ; `{etat}` y
+devient l'état de la partie de l'autre carte), vitesses en m/s, durées en secondes.
+`trace` : la voie et le quai. `train` : les voitures, de la tête à la queue, avec leur
+modèle ; leur taille se mesure toute seule. `decor` : les objets du quai. Chacun se
+remplace en entier dans `essai/gare.json`. Une seule destination :
+son avertissement s'affiche tout de suite ; plusieurs : d'abord la liste. Le chauffeur
+est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
+
+À bord, le nœud Player porte la méta `position_a_ecrire` : c'est elle que
+`sauvegarde.gd` écrit, pas la place dans le wagon. Au départ c'est le quai ; à
+l'arrivée, l'ancienne place, jusqu'à la descente.
+
+Deux sortes de voie (`voie.gd`). `"boucle": false`, carte de jeu : une impasse, le train
+arrive la locomotive devant et repart en reculant. `"boucle": true`, carte d'essai : il
+n'y va que dans un sens. Les rails sont partout au-dessus du sol : à revoir si le terrain
+change au sud du château. La gare de la carte de jeu ne change qu'avec l'accord du game
+designer : `test_gare.gd` vérifie ses nombres.
+
+Pour ne presque rien coûter de loin (`vue_de_loin.gd`) : `loin` et `loin_m` donnent à une
+voiture, au quai ou à un objet une version simple et sans ombre au-delà de cette distance ;
+`visible_m` cache un petit objet. Un modèle changé : refaire sa version simple avec
+`python3 outils/gare/loin.py assets/gare`. Galerie fermée, son intérieur ne se dessine pas.
+
+Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
+retour au quai (demandé, ou l'autre carte ne s'ouvre pas), carte changée (avec la durée du
+tunnel), à quai, et qui se tenait sur la voie quand le train s'est arrêté (il est posé à côté).
 
 ## Boss, créatures neutres, étourdissement
 
@@ -1342,6 +1371,27 @@ du héros, et l'aile se place d'elle-même entre ses deux mains.
 
 La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
 `assets/planeur/planeur.glb`.
+
+## L'œuf de dragon (`oeuf_dragon.json`)
+
+`oeuf_de_la_carte.gd` suit l'œuf, de la chute du dragon volant à l'éclosion ;
+`dragon_allie.gd` est le dragon qui en sort. L'étape (`porte`, `couve`, `petit`, `grand`)
+et le temps qui reste sont dans la partie (`joueur.gd`, `dragon`). Dans `oeuf_dragon.json` :
+
+- `oeuf` : le temps devant le feu, la distance pour agir, le modèle
+  (fabriqué par nous), sa hauteur et sa `lueur`, froid puis brûlant ;
+- `feux` : où sont les feux de camp ;
+- `grandit` : le temps, et l'envergure au début et à la fin ;
+- `modele` : la scène, son envergure et la hauteur du corps à l'échelle 1, l'os de la gueule, et
+  ses `gestes` (clip, vitesse) : `vol`, et `repos` s'il sait se tenir au sol (il se pose alors
+  quand le héros s'arrête) ;
+- `suit` : sa place à côté du héros ;
+- `monte` : vitesses, plafond, distance gardée avec les îles fermées, place du héros ;
+- `souffle` : sa part des dégâts du héros, son attente, sa portée.
+
+En selle, `vol_plane.gd` est dans l'état `MONTURE` : c'est la monture qui déplace le héros
+(`conduire`), et `combat_joueur.gd` lui passe toutes les touches de sorts (`attaquer`).
+Une autre monture n'a qu'à répondre à ces fonctions et appeler `enfourcher(self)`.
 
 ## Piloter au regard, dash en vol (`vol_combat_vif.gd`, bloc `vif` de `vol.json`, système `vol_combat_vif`)
 

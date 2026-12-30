@@ -265,7 +265,7 @@ func _coucher_les_arbres(v: Vector3, delta: float) -> void:
 		if not Arbres.est_un_arbre(arbre):
 			continue
 		for metier in get_tree().get_nodes_in_group("metiers"):
-			if metier.systeme == "bois" and metier.renverser(arbre, v):
+			if metier.get("systeme") == "bois" and metier.renverser(arbre, v):
 				bilan["arbres"] += 1
 				linear_velocity *= 1.0 - float(reglages["perte_par_arbre"])
 				vitesse = linear_velocity

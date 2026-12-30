@@ -1,0 +1,209 @@
+{
+ "note": "Riggable dragon (Irankunda000) : repères pris sur ses os (repère Blender, tête vers -y, gauche = +x). Côté gauche ; le droit en miroir.",
+ "points": {
+  "epaule": [
+   0.0,
+   -0.29,
+   0.49
+  ],
+  "reins": [
+   0.0,
+   0.3,
+   0.44
+  ],
+  "n1": [
+   0.0,
+   -0.489,
+   0.614
+  ],
+  "n3": [
+   0.0,
+   -0.709,
+   0.855
+  ],
+  "n4": [
+   0.0,
+   -0.833,
+   0.891
+  ],
+  "museau": [
+   0.0,
+   -0.95,
+   0.86
+  ],
+  "q0": [
+   0.0,
+   0.601,
+   0.393
+  ],
+  "q1": [
+   0.0,
+   1.022,
+   0.267
+  ],
+  "q2": [
+   0.0,
+   1.428,
+   0.197
+  ],
+  "q3": [
+   0.0,
+   1.632,
+   0.188
+  ],
+  "hanche": [
+   0.081,
+   0.302,
+   0.433
+  ],
+  "genou": [
+   0.201,
+   0.181,
+   0.282
+  ],
+  "jarret": [
+   0.196,
+   0.357,
+   0.138
+  ],
+  "orteils": [
+   0.197,
+   0.141,
+   0.014
+  ],
+  "garrot": [
+   0.091,
+   -0.282,
+   0.478
+  ],
+  "coude": [
+   0.186,
+   -0.181,
+   0.289
+  ],
+  "poignet": [
+   0.186,
+   -0.264,
+   0.113
+  ],
+  "doigts": [
+   0.187,
+   -0.426,
+   0.018
+  ]
+ },
+ "os": {
+  "back1": [
+   "epaule",
+   "reins",
+   1.0
+  ],
+  "back2": [
+   "reins",
+   "q0",
+   1.0
+  ],
+  "tail1": [
+   "q0",
+   "q1",
+   1.0
+  ],
+  "tail2": [
+   "q1",
+   "q2",
+   1.0
+  ],
+  "tail3": [
+   "q2",
+   "q3",
+   1.0
+  ],
+  "neck1": [
+   "epaule",
+   "n1",
+   1.0
+  ],
+  "neck2": [
+   "n1",
+   "n3",
+   1.0
+  ],
+  "neck3": [
+   "n3",
+   "n4",
+   1.0
+  ],
+  "jaw_upper": [
+   "n4",
+   "museau",
+   1.0
+  ],
+  "leg_back_upper": [
+   "hanche",
+   "genou",
+   1.0
+  ],
+  "leg_back_lower": [
+   "genou",
+   "jarret",
+   1.0
+  ],
+  "leg_back_foot": [
+   "jarret",
+   "orteils",
+   1.0
+  ],
+  "leg_front_upper": [
+   "garrot",
+   "coude",
+   1.0
+  ],
+  "leg_front_lower": [
+   "coude",
+   "poignet",
+   1.0
+  ],
+  "leg_front_foot": [
+   "poignet",
+   "doigts",
+   1.0
+  ]
+ },
+ "poids": {
+  "GLTF_created_0_rootJoint": "back2",
+  "hips": "back2",
+  "spine": "back1",
+  "chest": "back1",
+  "leg_upper.": "leg_back_upper",
+  "leg_lower.": "leg_back_lower",
+  "leg_foot.": "leg_back_foot",
+  "leg_toe": "leg_back_foot",
+  "arm_upper.": "leg_front_upper",
+  "arm_lower.": "leg_front_lower",
+  "arm_foot.": "leg_front_foot",
+  "arm_toe": "leg_front_foot",
+  "neck1": "neck1",
+  "neck2": "neck2",
+  "neck3": "neck2",
+  "neck4": "neck3",
+  "head": "jaw_upper",
+  "jaw": "jaw_upper",
+  "tail1": "back2",
+  "tail2": "tail1",
+  "tail3": "tail1",
+  "tail4": "tail2",
+  "tail5": "tail2",
+  "tail6": "tail3",
+  "wing": "AILE",
+  "finger": "AILE"
+ },
+ "epaisseur": 7.5,
+ "retirer": [
+  "AILE",
+  "jaw_upper"
+ ],
+ "portion": {
+  "leg_back_foot": 0.8,
+  "leg_front_foot": 0.7
+ }
+}

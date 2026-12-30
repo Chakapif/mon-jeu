@@ -5,6 +5,8 @@
 	"x": -108.0, "z": -80.0, "cap_deg": 53.5, "rayon_m": 20.0,
 	"arrivee_m": [0.0, 0.0, 25.0],
 	"depart": "dort",
+	"malgre_les_vagues": true,
+	"_malgre_les_vagues": "Le tumulus est loin du château : une vague là-bas n'empêche ni de prendre la couronne ni le combat (quête 9 jouée pendant une vague). Un boss, un autre lieu ou un grand événement l'empêchent encore, et l'écran dit pourquoi. Choix provisoire.",
 	"etapes": {
 		"dort": {"dure_s": [70, 140], "puis": "pilleur", "attend_le_calme": true},
 		"pilleur": {"dure_s": [15, 15], "puis": "dort", "reprise": "dort"},
@@ -17,6 +19,8 @@
 	"dedans_visible_m": 38.0,
 	"butte": {
 		"rayon_m": 16.0, "hauteur_m": 8.2, "pied_m": 0.7, "bosses_m": 0.7, "herbe": "2c6c11",
+		"_evase": "Choix provisoire. Le pied s'évase dès « evase_depuis » du rayon, sur « evase_m » de plus : 39° au plus, sous les 45° que le héros monte.",
+		"evase_depuis": 0.75, "evase_m": 3.0,
 		"salle_m": 9.0, "mur_m": 2.7, "gradin_m": [1.25, 0.58], "cheminee_m": 1.7, "couloir_m": [2.5, 2.8], "seuil_m": [[17.6, -0.5], [14.6, 0.0]],
 		"pierres_du_mur": 18,
 		"roche": {"teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 0.45, "moyenne": 0.052, "lueur": 0.16},

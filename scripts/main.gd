@@ -48,6 +48,9 @@ const CommandesStyles := preload("res://scripts/commandes_styles.gd")
 const CommandesSorts := preload("res://scripts/commandes_sorts.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const Gare := preload("res://scripts/gare.gd")
 
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
@@ -77,10 +80,16 @@ func _enter_tree() -> void:
 				get_node(panneau).free()
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
+	Paysage.relever(self)  # d'abord : tout le reste se pose sur ce relief
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.deplacer(self)
+		get_node("/root/Debug").noter("carte", "marche vers le Nord : départ en (%.0f ; %.0f)" % [$SpawnPoint.position.x, $SpawnPoint.position.z])
 	get_node("/root/Joueur").donner_le_depart()
 
 
 func _ready() -> void:
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.habiller(self)  # la nature est prête : elle est dans la carte
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
@@ -123,6 +132,10 @@ func _ready() -> void:
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
+	if Catalogue.systeme_actif("gare"):
+		Gare.poser(self)  # elle perce un mur : avant ce qui les lit
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		add_child(load("res://scripts/oeuf_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
@@ -144,10 +157,14 @@ func _ready() -> void:
 		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
 	if Catalogue.systeme_actif("lieu_feux"):
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_eglise_noire"):
+		add_child(load("res://scenes/lieux/eglise_noire.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_tumulus"):
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
 	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
 		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
+	if Catalogue.systeme_actif("lieu_tombe_du_geant"):
+		add_child(load("res://scenes/lieux/tombe_du_geant.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_village_abandonne"):
 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
@@ -164,6 +181,8 @@ func _ready() -> void:
 		var lancer := LancerObjets.new()
 		add_child(lancer)
 		lancer.configurer($Player, $Hud, butin.message)
+	if has_node("Gare"):
+		_raccorder_gare(butin)
 	if has_node("Dialogue"):
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
@@ -315,6 +334,20 @@ func _raccorder_boutique() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())
 	$Carte.ouverte.connect($Boutique.fermer)
+
+
+## Le chauffeur ouvre la fenêtre du départ ; une autre fenêtre la ferme.
+func _raccorder_gare(butin: ButinJoueur) -> void:
+	$Dialogue.chauffeur_demande.connect(func(_pnj: Node3D) -> void:
+		_fermer_les_autres(null)
+		$Gare.proposer())
+	for ouverture: Signal in [$Dialogue.conversation_ouverte, $Carte.ouverte]:
+		ouverture.connect($Gare.fenetre.fermer)
+	$Dialogue.commerce_demande.connect($Gare.fenetre.fermer.unbind(1))
+	$Hud.panneau_ouvert_change.connect(func() -> void:
+		if $Hud.panneau_ouvert != null:
+			$Gare.fenetre.fermer())
+	$Gare.message.connect(butin.message)
 
 
 ## Ouvrir une fenêtre ferme toutes les autres. Le coffre personnel le fait déjà

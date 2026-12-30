@@ -98,6 +98,7 @@ const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
+const CHEMIN_GARE := "res://scripts/bdd/data/gare.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
 const CHEMIN_HORLOGE := "res://scripts/bdd/data/horloge_du_monde.json"
@@ -149,6 +150,7 @@ static var _geants: Dictionary = {}
 static var _horloge: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
+static var _gare: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
@@ -207,6 +209,7 @@ static func _assurer_chargement() -> void:
 		_qualites[qualite["id"]] = qualite
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
+	_gare = _lire_reglages(CHEMIN_GARE, "gare")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_horloge = _lire_reglages(CHEMIN_HORLOGE, "horloge_du_monde")
@@ -659,7 +662,8 @@ static func emplacement_connu(id: String) -> bool:
 
 ## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
 ## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas. Une arme du Néant non
-## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron.
+## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron. Ni ce qui est « a_part » :
+## le fusil du Soldat du futur, qu'on a seulement en devenant le Soldat.
 static func lister_equipements() -> Array:
 	var sortes: Array = []
 	for emplacement in lister_emplacements():
@@ -668,7 +672,8 @@ static func lister_equipements() -> Array:
 	var resultat: Array = []
 	for sorte: String in sortes:
 		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
-			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and not "a_part" in o["tags"] \
+				and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
 	return resultat
 
 
@@ -955,6 +960,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
 		"enchanteur": bool(p.get("enchanteur", false)),
 		"montreur": bool(p.get("montreur", false)),
+		"chauffeur": bool(p.get("chauffeur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
@@ -977,6 +983,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"mort": animations.get("mort", "Death_A"),
 		},
 		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
+		"reactions": p.get("reactions", {}),  # {"tisseombre": {"phrase"...}} (tisseombre.gd)
 		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
 		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
@@ -1144,6 +1151,12 @@ static func reglages_outils() -> Dictionary:
 static func reglages_murs() -> Dictionary:
 	_assurer_chargement()
 	return _murs
+
+
+## Où mène le train de cette carte, et comment il roule (gare.gd).
+static func reglages_gare() -> Dictionary:
+	_assurer_chargement()
+	return _gare
 
 
 ## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
@@ -1339,6 +1352,7 @@ static func _charger_objets() -> Dictionary:
 			"modele_realiste": o.get("modele_realiste", ""),  # le vrai modèle, là où un système le demande
 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
 			"pile_max": int(o.get("pile_max", 1)),
+			"cases": int(o.get("cases", 0)), "vendeur": str(o.get("vendeur", "")),  # un sac (sacs.gd)
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
 			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
@@ -1405,6 +1419,7 @@ static func _habiller_les_habitants() -> void:
 		_pnjs[id]["modele"] = apparences[id]["modele"]
 		_pnjs[id]["animations"].merge(apparences[id]["animations"], true)
 		_pnjs[id]["lueur"] = apparences[id].get("lueur", {})
+		_pnjs[id]["teintes"] = apparences[id].get("teintes", {})
 
 
 ## Système « squelettes_realistes » : les mêmes ennemis sous d'autres modèles. Vie,

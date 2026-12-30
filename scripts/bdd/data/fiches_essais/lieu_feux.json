@@ -2,7 +2,7 @@
 	"id": "lieu_feux",
 	"nom": "Les feux d'alarme",
 	"description": "Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et les autres répondent au loin l'un après l'autre. Mais deux maillons sont cassés : il faut y porter le feu soi-même. Rien ne presse, et plus il y a de feux allumés, plus les cavaliers seront nombreux à l'aube du grand siège.",
-	"ou": "Le brasero de la première torche est à la fourche du départ, au sud. Les bûchers suivent le grand chemin vers le nord.",
+	"ou": "Le brasero de la première torche est à la fourche du départ. Les bûchers suivent le grand chemin.",
 	"lieu": [-32, 0.5, 156],
 	"comment": "Clic droit sur le brasero pour y prendre une torche. Elle ne s'use pas, mais le souffle d'un garde l'éteint : un feu la ranime. Reste contre un bûcher et il prend ; un vrai coup reçu, et c'est à refaire. Le deuxième est tenu par deux gardes, le sixième a son bois mouillé. Un feu pris ne s'éteint plus. Terminal : /lieu feux pour y aller, /lieu feux veille pour tout éteindre et recommencer.",
 	"trace": "\\[lieu\\] feux : feu \\d allumé",

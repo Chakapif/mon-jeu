@@ -1074,7 +1074,7 @@ func epargner(raison: String) -> void:
 		add_to_group(EPARGNES)
 	var barre := get_node_or_null("BarreVie") as Node3D
 	if barre != null:
-		barre.visible = raison == "" and est_vivant()
+		barre.visible = raison == "" and est_vivant() and not has_meta(&"barre_en_haut")  # barre_boss.gd
 	if raison != "" and is_inside_tree():
 		for ciblage in get_tree().get_nodes_in_group("ciblage"):
 			if ciblage.cible_actuelle() == self:

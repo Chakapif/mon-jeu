@@ -57,6 +57,7 @@ const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const FormesGardees := preload("res://scripts/formes_gardees.gd")
 const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
 
+const VOISINE_M := 6.0  # une place enregistrée dans le décor se remplace par une autre, à cette distance au plus
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
 ## Version du format de sauvegarde. À incrémenter dès que la structure du
@@ -474,6 +475,7 @@ func demarrer() -> void:
 	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
+	_lire_morceaux(PARTIE, null)  # sans fichier à lire, rien ne reste du héros d'avant
 	_vider_la_carte()
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
@@ -509,7 +511,14 @@ func suivre(corps: CharacterBody3D) -> void:
 			corps.global_position = _position_relue
 			corps.reset_physics_interpolation()  # pas de glissade depuis le départ
 		else:
-			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
+			var voisine := place_voisine(corps, _position_relue)
+			if voisine.is_finite():
+				corps.global_position = voisine
+				corps.reset_physics_interpolation()
+				get_node("/root/Debug").noter("sauvegarde", "place enregistrée %s dans le décor : reposé à %.1f m, en %s" % [
+					_position_relue, voisine.distance_to(_position_relue), voisine.snappedf(0.01)])
+			else:
+				push_warning("sauvegarde.gd : position enregistrée invalide %s, rien où tenir debout autour, retour au départ" % _position_relue)
 		if abri != null:
 			_verifier_la_place.call_deferred(corps, abri, corps.global_position)
 		_position_relue = null
@@ -575,6 +584,36 @@ func position_valide(corps: CharacterBody3D, position: Vector3) -> bool:
 	return true
 
 
+## La place la plus proche de [param voulue] où l'on tient debout, à VOISINE_M au plus ;
+## Vector3.INF s'il n'y en a pas. Du même côté des murs d'abord, à défaut n'importe laquelle.
+func place_voisine(corps: CharacterBody3D, voulue: Vector3) -> Vector3:
+	if not voulue.is_finite() or voulue.length() > 10000.0:
+		return Vector3.INF
+	var espace := corps.get_world_3d().direct_space_state
+	var derriere := Vector3.INF
+	var rayon := 0.0
+	while rayon <= VOISINE_M:
+		var tours := 1 if rayon == 0.0 else 16
+		for i in tours:
+			var ici := voulue + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / tours) * rayon
+			var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+				ici + Vector3.UP * 1.5, ici + Vector3.DOWN * 2.0, corps.collision_mask, [corps.get_rid()]))
+			if sol.is_empty() or not sol["collider"] is StaticBody3D or sol["normal"].y < 0.7:
+				continue
+			ici.y = sol["position"].y + 0.05
+			if not position_valide(corps, ici):
+				continue
+			# Un mur entre les deux ? Celui où il était pris, tout contre lui, ne compte pas.
+			var mur := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+				ici + Vector3.UP, voulue + Vector3.UP, corps.collision_mask, [corps.get_rid()]))
+			if mur.is_empty() or mur["position"].distance_to(voulue + Vector3.UP) < 1.0:
+				return ici
+			if not derriere.is_finite():
+				derriere = ici
+		rayon += 0.5
+	return derriere
+
+
 ## Écrit la partie à la fin de l'image en cours : plusieurs demandes dans la
 ## même image ne donnent qu'une écriture. Sans effet hors partie.
 func demander_sauvegarde() -> void:
@@ -594,6 +633,12 @@ func suspendre() -> void:
 
 func reprendre() -> void:
 	_suspendue = false
+
+
+## Tout de suite, et dit si c'est fait : avant de quitter la carte pour une autre
+## (voyage.gd).
+func ecrire_maintenant() -> bool:
+	return _sauvegarder_partie()
 
 
 func _sauvegarder_partie() -> bool:
@@ -652,8 +697,10 @@ func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
 
 
 # Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
-# ni hors de la carte, ni en plein ciel.
+# ni hors de la carte, ni en plein ciel. Dans le train, au quai (gare.gd).
 func _ou_reprendre() -> Vector3:
+	if _corps.has_meta(&"position_a_ecrire"):
+		return _corps.get_meta(&"position_a_ecrire")
 	if not visite.is_empty():
 		return visite["position"]
 	var voyage := _voyage()

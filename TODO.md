@@ -2,6 +2,21 @@
 
 Les questions de game design sont dans les [issues](https://github.com/Chakapif/mon-jeu/issues), les grands chantiers dans la [feuille de route](./ROADMAP.md). Ici, les tâches qui restent.
 
+## Petits défauts connus
+
+Ils n'empêchent pas de jouer. Les plus visibles d'abord. Tous sur la carte d'essai, liste du 31/12.
+
+- [ ] Phare, quête 4 : la dernière marche ne se monte qu'en sautant
+- [ ] Métiers : cinq os tombent par terre comme une image plate
+- [ ] Château : une vague part parfois vers un étal du marché au lieu de la porte annoncée
+- [ ] Quête 1 : à la fin, Maëlle parle de loin au lieu de s'approcher
+- [ ] Portes du château : deux ferrures toutes noires, sans matière
+- [ ] Château : un ennemi se coince devant le donjon
+- [ ] Phare, quête 4 : on monte sur la rampe sans ouvrir la porte murée
+- [ ] Le héros bute encore sur 24 petits obstacles en courant
+- [ ] Minimap : la flèche montre toujours le haut (à vérifier avec un héros qui tourne)
+- [ ] Journal de Godot : deux petites erreurs du moteur à l'ouverture
+
 ## À essayer en jouant
 
 Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
@@ -13,6 +28,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : « Tout vendre » et le cadenas : le menu du clic droit ralentit-il la vente d'un seul objet ? (#12)
 - [ ] Boutique à deux onglets (carte d'essai) : lisibilité, bord vert et prix en rouge assez visibles ? (#10)
 - [ ] Carte d'essai : l'argent de Maëlle à la place d'un objet : la bonne somme ? (#10)
+- [ ] La gare et le train, sur les deux cartes : la porte sud, le chauffeur, l'allure du tunnel, l'arrivée sur le quai ; les squelettes qui passent par la porte gênent-ils ? (#257)
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
@@ -90,6 +106,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
 - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
 - [ ] Carte d'essai : Cethiel et Vorndrak à deux (`/dragons`, `/dragons 2`, `/dragons 3`) : les attaques se lisent-elles, la place manque-t-elle, le tour est-il trop long ?
+- [ ] Carte d'essai : l'œuf de dragon (`/oeuf`, à chaque fois l'étape suivante) : une minute de feu puis trois pour grandir, trop long ? en vol, la vitesse et la caméra vont ? son souffle est-il assez fort, ou trop ?
+- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#7)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)

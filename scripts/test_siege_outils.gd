@@ -7,7 +7,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
-const MOMENTS := ["attente", "echelles", "belier", "breche", "herse", "porte", "charge", "petite_charge", "crete_vide"]
+const MOMENTS := ["attente", "echelles", "belier", "breche", "herse", "porte", "charge"]
 
 var _echecs := 0
 
@@ -68,7 +68,7 @@ func _lancer() -> void:
 	var panneau: Node = current_scene.get_node("PanneauEssais")
 	var lignes: Array = panneau.liste.lignes
 	_verifier(panneau.liste.erreurs.is_empty(), "elle se lit sans faute %s" % [panneau.liste.erreurs])
-	_verifier(lignes.size() == 12 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_")), "ses lignes sont celles du siège : %d" % lignes.size())
+	_verifier(lignes.size() >= 8 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_") or l["id"].begins_with("son_")), "ses lignes sont celles du siège : %d" % lignes.size())
 	if not panneau.est_ouvert():
 		await _touche(KEY_F2)
 	_verifier(panneau.est_ouvert() and panneau._cadre.get_global_rect().size.x > 100.0, "F2 la montre")

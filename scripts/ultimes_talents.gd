@@ -11,7 +11,7 @@ extends "res://scripts/ultimes.gd"
 ##                        pas trois fois plus mal ;
 ##                        ni autre attaque ni autre sort, mais il court, pare et esquive
 ##                        Barrage (talents.json) : sur place, toutes sur un seul ennemi
-##                        Dégâts des deux pluies : regle_ultimes.gd
+##                        Dégâts des deux pluies : un coup, son % de l'attaque (force_des_sorts.json)
 ##   pluie_meteores_mage  le cercle se place pendant l'incantation, puis ne bouge plus ;
 ##                        chaque point de chute se voit avant (meteore_du_heros.gd)
 ## Ce qu'on voit d'autre est dans signes_ultimes.gd, qui suit les signaux.
@@ -94,7 +94,7 @@ func commencer(capacite: Dictionary) -> void:
 			_donnees.personnage.force_du_moment = facteur_degats()
 		FLECHES:
 			_retenir_l_arme(_restant)
-			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
+			_force = _donnees.degats_du_sort(int(_capacite["degats"]), _capacite, _combat.bonus_degats)
 			_principale = null
 			_barrage = _donnees.talents.permet("barrage")
 			if _barrage:
@@ -105,7 +105,7 @@ func commencer(capacite: Dictionary) -> void:
 			_centre = _devant_lui(_capacite)
 			_rayon_du_cercle = float(_capacite["rayon"])
 			_pris = {}
-			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
+			_force = _donnees.degats_du_sort(int(_capacite["degats"]), _capacite, _combat.bonus_degats)
 			_principale = null
 			if _donnees.talents.permet("astre"):
 				_force *= _donnees.talents.reglage("astre", "fois")

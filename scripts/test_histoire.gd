@@ -43,6 +43,7 @@ func _lancer() -> void:
 	_tester_les_cartes()
 	_tester_la_relance()
 	_tester_le_don_sous_condition()
+	_tester_le_vieux_roi()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -218,11 +219,14 @@ func _tester_ou_aller() -> void:
 
 ## Un côté écrit n'est vrai que d'un endroit : « à l'est » depuis le départ devient faux
 ## au nord de la forteresse. Les phrases, objectifs, « ou », le journal, quetes.json, les
-## paroles, la note « À tester » et les textes des scripts de l'histoire n'en ont aucun.
-## Les noms propres restent (« Le Nord s'endort »), le verbe « est » aussi.
-const NOMS_AVEC_UN_COTE := ["Le Nord s'endort", "le Nord dort"]
-const CLES_SANS_TEXTE := ["id", "trace", "exemple", "quand", "qui", "voix", "commande", "cle", "choix", "script", "scene", "modele", "noeud"]
-const COTES_ECRITS := "(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b|\\b(nord|sud)-est\\b"
+## paroles, la note « À tester », les fiches d'essai et les textes des scripts de l'histoire
+## n'en ont aucun : un repère qu'on voit à la place. Les noms propres restent (« Le Nord
+## s'endort »), le verbe « est » aussi : « est » seul n'est vu qu'avec « l' », un trait
+## d'union (« nord-est ») ou une majuscule au milieu d'une phrase (« la tour Est »).
+const NOMS_AVEC_UN_COTE := ["Le Nord s'endort", "le Nord dort", "Forteresse du Nord"]
+const CLES_SANS_TEXTE := ["id", "trace", "exemple", "quand", "qui", "voix", "commande", "cle", "choix", "script", "scene",
+	"modele", "noeud", "systeme", "f1", "etat"]
+const COTES_ECRITS := "(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b|\\b(nord|sud)-est\\b|(?-i:[^.!?«\\s]\\s+Est\\b)"
 
 
 func _tester_aucun_cote_ecrit() -> void:
@@ -235,11 +239,12 @@ func _tester_aucun_cote_ecrit() -> void:
 		for nom: String in DirAccess.get_files_at(dossier):
 			if nom.ends_with(".json"):
 				fichiers.append(dossier.path_join(nom))
+	fichiers.append_array(_fiches_d_essai(data + "fiches_essais"))
 	for chemin: String in fichiers:
 		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 		if chemin.ends_with("a_tester.json"):
 			lu = [lu["listes"]["essai"], lu["listes"]["grand_siege"]]
-		_relever_les_textes(lu, chemin.get_file(), textes)
+		_relever_les_textes(lu, chemin.trim_prefix(data), textes)
 	for chemin: String in _scripts_de_l_histoire("res://scripts/histoire"):
 		var n := 0
 		for ligne: String in FileAccess.get_file_as_string(chemin).split("\n"):
@@ -257,13 +262,24 @@ func _tester_aucun_cote_ecrit() -> void:
 	print("        %d textes lus, %d avec un côté écrit" % [textes.size(), fautes.size()])
 	for faute: String in fautes:
 		print("        " + faute)
-	_verifier(textes.size() > 500 and fautes.is_empty(), "aucun côté écrit dans les textes de l'histoire ni dans la note « À tester » (%d lus) : %s" % [textes.size(), fautes])
+	_verifier(textes.size() > 500 and fautes.is_empty(), "aucun côté écrit dans les textes de l'histoire, la note « À tester » ni les fiches d'essai (%d lus) : %s" % [textes.size(), fautes])
 	# Le garde lui-même : il voit un côté, et laisse le verbe et les noms propres.
-	var garde := ["Va à la forteresse, à l'est.", "au nord-ouest", "Sa porte ouest d'abord.", "vers le Sud", "la colline du sud-est"].all(
+	var garde := ["Va à la forteresse, à l'est.", "au nord-ouest", "Sa porte ouest d'abord.", "vers le Sud", "la colline du sud-est", "la tour Est"].all(
 		func(x: String) -> bool: return _cote_ecrit(x, cotes) != "")
-	var laisse := ["La forteresse est au bout du chemin.", "Est-ce loin ?", "Quête 18 : Le Nord s'endort, le lac"].all(
+	var laisse := ["La forteresse est au bout du chemin.", "Est-ce loin ?", "C'est loin. Est-ce vrai ?", "« Est-ce là ? »",
+		"Quête 18 : Le Nord s'endort, le lac", "La Forteresse du Nord"].all(
 		func(x: String) -> bool: return _cote_ecrit(x, cotes) == "")
 	_verifier(garde and laisse, "le garde voit « à l'est », « au nord-ouest », « porte ouest », et laisse le verbe « est » et « Le Nord s'endort »")
+
+
+func _fiches_d_essai(dossier: String) -> Array[String]:
+	var liste: Array[String] = []
+	for nom: String in DirAccess.get_files_at(dossier):
+		if nom.ends_with(".json"):
+			liste.append(dossier.path_join(nom))
+	for sous: String in DirAccess.get_directories_at(dossier):
+		liste.append_array(_fiches_d_essai(dossier.path_join(sous)))
+	return liste
 
 
 ## Le côté écrit dans le texte, "" s'il n'y en a pas (les noms propres ôtés d'abord).
@@ -752,3 +768,48 @@ func _tester_la_relance() -> void:
 	joueur.free()
 	DirAccess.remove_absolute(dossier.path_join("01_essai.json"))
 	Recit.oublier()
+
+
+## Le vieux roi, Aldebrand (clé « osric ») : un seul nom, écrit une fois (personnages.json). Muet jusqu'à la mort de
+## Roland ; lui parler ne donne qu'une description. La quête 11 le lève, il parle ensuite.
+func _tester_le_vieux_roi() -> void:
+	print("\n-- Le vieux roi --")
+	var osric: Dictionary = Recit.personnages().get("osric", {})
+	_verifier(str(osric.get("nom", "")) == "Aldebrand", "son nom, dans une seule donnée : %s" % osric.get("nom", "?"))
+	var dit := {}  # numéro -> ce qu'il dit, ou ce qu'on dit de lui
+	for fiche: Dictionary in Recit.quetes():
+		var a_dire: Array = fiche.get("phrases", []).duplicate()
+		for etape: Dictionary in fiche["etapes"]:
+			a_dire.append_array(etape.get("phrases", []) + etape.get("phrases_fin", []))
+			for liste: Variant in etape.get("reglages", {}).values():
+				if liste is Array:
+					a_dire.append_array(liste.filter(func(x: Variant) -> bool: return x is Dictionary and x.has("texte")))
+		for phrase: Dictionary in a_dire:
+			var texte := str(phrase["texte"])
+			if phrase.get("qui", "") == "osric" or "le roi" in texte.to_lower() and not "sans couronne" in texte:
+				dit.get_or_add(int(fiche["numero"]), []).append("%s : %s" % [phrase.get("qui", ""), texte])
+	print("        %s" % [dit])
+	var parle_avant := false
+	for numero: int in dit:
+		if numero < 11:
+			parle_avant = parle_avant or (dit[numero] as Array).any(func(l: String) -> bool: return l.begins_with("osric :"))
+	_verifier([2, 10, 11, 12, 18].all(func(n: int) -> bool: return dit.has(n)) and not parle_avant,
+		"on parle de lui aux quêtes 2, 10, 11, 12 et 18 ; lui ne dit rien avant la 11")
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(5)
+	var muet := d.replique("osric")
+	d.preparer(12)
+	var debout := d.replique("osric")
+	_verifier(muet.begins_with("Il ") and debout != muet and debout != "",
+		"lui parler avant la 11 : une description (« %s ») ; après : il répond (« %s »)" % [muet, debout])
+	# Le cavalier de la quête 10 : son signe dans une seule donnée, dit une fois, au départ.
+	var cavalier: Dictionary = Recit.personnages().get("cavalier", {})
+	var ou_dit: Array[String] = []
+	for fiche: Dictionary in Recit.quetes():
+		if "{signe_du_cavalier}" in JSON.stringify(fiche):
+			ou_dit.append(str(fiche["numero"]))
+	var phrase := d._remplir("Roland fait partir un cavalier, {signe_du_cavalier}.")
+	_verifier(str(cavalier.get("signe", "")) != "" and ou_dit == ["10"] and str(cavalier.get("signe_dit", "")) in phrase
+		and not "{" in phrase, "le cavalier : son signe « %s » écrit une fois, dit au départ seulement (quête %s)" % [cavalier.get("signe", ""), ou_dit])
+	joueur.free()

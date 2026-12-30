@@ -9,6 +9,7 @@ extends SceneTree
 const Montrer := preload("res://scripts/montrer.gd")
 const DOSSIER := "res://assets/interface/montreur/"
 const TAILLE := Vector2i(144, 108)
+const MARGE := 1.08          # autour de sa sphère : rien n'est coupé par le bord
 
 
 func _initialize() -> void:
@@ -40,13 +41,13 @@ func _lancer() -> void:
 		if fait.is_empty():
 			print("absent : ", fiche["id"])
 			continue
+		_cacher_la_pierre(fait["corps"])  # le même fond pour tous : l'objet seul, sans sa pierre
 		for i in 6:
 			await process_frame
 		var boite := _boite(fait["corps"])
 		var vise := boite.get_center()
-		if fiche.has("objet"):  # l'objet, pas la pierre
-			vise.y = boite.end.y - 0.05
-		var recul := maxf(boite.size.y, maxf(boite.size.x, boite.size.z) * 0.8) * (1.0 if fiche.has("objet") else 1.9) + boite.size.z / 2.0
+		# Tout entier dans l'image, quel que soit son côté : sa sphère tient dans l'angle de vue.
+		var recul := boite.size.length() / 2.0 / sin(deg_to_rad(camera.fov) / 2.0) * MARGE
 		camera.look_at_from_position(vise + Vector3(0.45, 0.6 if fiche.has("objet") else 0.18, 0.9).normalized() * recul, vise)
 		for i in 3:
 			await process_frame
@@ -58,6 +59,13 @@ func _lancer() -> void:
 	quit()
 
 
+# La pierre qui porte une arme dans l'arène (montrer.gd) : une boîte posée à côté de l'objet.
+static func _cacher_la_pierre(corps: Node3D) -> void:
+	for enfant in corps.get_children():
+		if enfant is MeshInstance3D and enfant.mesh is BoxMesh:
+			enfant.visible = false
+
+
 # Sur les os s'il y en a : la maille d'un corps peut être dans une autre unité.
 static func _boite(corps: Node3D) -> AABB:
 	var points: Array[Vector3] = []
@@ -66,6 +74,8 @@ static func _boite(corps: Node3D) -> AABB:
 			points.append(squelette.global_transform * squelette.get_bone_global_pose(os).origin)
 	if points.is_empty():
 		for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
+			if not maille.is_visible_in_tree():
+				continue
 			for i in 8:
 				points.append(maille.global_transform * maille.get_aabb().get_endpoint(i))
 	var boite := AABB(points[0], Vector3.ZERO)
