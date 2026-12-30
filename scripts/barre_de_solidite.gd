@@ -119,7 +119,7 @@ func sous(point: Vector2) -> Dictionary:
 			return {}
 		if place == null and noeud.has_method("texte") and noeud.has_method("clic_droit"):
 			place = noeud
-		var piece := MurCassable.de(noeud)
+		var piece: Node = noeud if noeud.has_method("solidite") else MurCassable.de(noeud)
 		if piece != null and piece.has_method("solidite"):
 			var fiche: Dictionary = piece.solidite(touche["position"])
 			if place != null and place.texte() != "":
