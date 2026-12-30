@@ -11,7 +11,7 @@ extends CanvasLayer
 ## changée ailleurs (menu Échap, /immortel).
 
 const Metiers := preload("res://scripts/metiers.gd")
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
