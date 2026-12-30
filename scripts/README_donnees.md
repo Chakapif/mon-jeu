@@ -1360,6 +1360,7 @@ du héros, et l'aile se place d'elle-même entre ses deux mains.
 
 La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
 `assets/planeur/planeur.glb`.
+
 ## L'œuf de dragon (`oeuf_dragon.json`)
 
 `oeuf_de_la_carte.gd` suit l'œuf, de la chute du dragon volant à l'éclosion ;
