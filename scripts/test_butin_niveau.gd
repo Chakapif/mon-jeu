@@ -521,7 +521,7 @@ func _tester_attente(joueur: Node, fouille: Node, hud: CanvasLayer, epee: String
 	for potion in [["potion_vie", "rouge"], ["potion_mana", "bleu"]]:
 		var case := _case(hud, potion[0])
 		var teinte := _teinte(case.texture)
-		_verifier((teinte.r > 0.8 and teinte.b < 0.5) if potion[1] == "rouge" else (teinte.b > 0.8 and teinte.r < 0.5),
+		_verifier((teinte.r > 1.4 * teinte.b) if potion[1] == "rouge" else (teinte.b > 1.15 * teinte.r),
 			"%s : image en %s (%s)" % [potion[0], potion[1], teinte.to_html(false)])
 		_verifier(case.self_modulate == Color.WHITE, "cadre à la couleur de la rareté")
 

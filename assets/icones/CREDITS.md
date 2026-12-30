@@ -6,6 +6,9 @@ y compris dans le jeu distribué.
 
 **Icons made by Lorc, Delapouite, Faithtoken, Willdabeast, Carl Olsen, Skoll, Zeromancer, DarkZaitzev, Lucas, Irongamer and Sbed.**
 
+Les images de `photos/` sont des photos des modèles du jeu, faites par `outils/photos_objets.gd` :
+leurs auteurs et leurs licences sont ceux de ces modèles, dans `assets/CREDITS.md`.
+
 Modification apportée : le carré noir de fond a été retiré (dessin blanc sur fond transparent).
 
 | Fichier | Icône d'origine | Auteur |

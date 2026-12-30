@@ -41,6 +41,7 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
 	_tester_les_fichiers()
+	_tester_les_photos()
 	_tester_les_tailles()
 	_tester_au_sol()
 	_tester_les_coffres()
@@ -111,6 +112,17 @@ func _tester_les_fichiers() -> void:
 		_verifier(not "kaykit" in str(Catalogue.obtenir_capacite(id)["modele"]), "%s : le héros tire la vraie flèche" % id)
 	for id: String in ["casque", "anneau_elfique", "longue_vue"]:
 		_verifier(Catalogue.obtenir_objet(id)["modele"] == "", "%s : rien de plus en main" % id)
+
+
+# Sa petite image est la photo de son modèle, pas un dessin.
+func _tester_les_photos() -> void:
+	var sans := []
+	for objet: Dictionary in Catalogue.lister_objets():
+		if not ObjetsRealistes.est_une_photo(str(objet["icone"])) and ObjetsRealistes.modele_a_photographier(objet) != "":
+			sans.append(objet["id"])
+	_verifier(sans.is_empty(), "chaque objet a sa photo dans le sac %s" % [sans])
+	for sorte: String in ["or", "argent", "cuivre"]:
+		_verifier(ObjetsRealistes.image("piece_" + sorte, "") != "", "la pièce : %s" % sorte)
 
 
 func _tester_les_tailles() -> void:
@@ -240,6 +252,8 @@ func _garder_les_anciens(carte: String) -> void:
 	var changes := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool: return o["modele"] != avant.get(o["id"], "")).map(
 		func(o: Dictionary) -> String: return o["id"])
 	_verifier(changes.is_empty(), "%s : aucun objet n'a changé de modèle %s" % [carte, changes])
+	_verifier(Catalogue.lister_objets().all(func(o: Dictionary) -> bool: return not ObjetsRealistes.est_une_photo(str(o["icone"]))),
+		"%s : les petites images d'avant" % carte)
 	_verifier(Catalogue.lister_pnjs().all(func(p: Dictionary) -> bool: return not NOUVEAUX in str(p["attaque"].get("modele", ""))),
 		"%s : les ennemis gardent leur flèche" % carte)
 	_verifier(TIRS_DU_HEROS.all(func(id: String) -> bool: return not NOUVEAUX in str(Catalogue.obtenir_capacite(id)["modele"])),

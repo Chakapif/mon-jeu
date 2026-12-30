@@ -247,6 +247,7 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	var icone: String = objet.get("icone", "")
 	if icone != "" and ResourceLoader.exists(icone):
 		bouton.icon = load(icone)
+		bouton.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
 	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana

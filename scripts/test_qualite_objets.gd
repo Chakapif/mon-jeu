@@ -51,7 +51,7 @@ func _lancer() -> void:
 		var couleur := Color(rarete["couleur"])
 		_verifier(texte.text.contains("\n%s — %s" % [rarete["nom"], _effet(portes[emplacements[i]][0])])
 			and texte.get_theme_color("font_color").is_equal_approx(couleur)
-			and icone.self_modulate.is_equal_approx(couleur) and icone.texture != null
+			and icone.couleur.is_equal_approx(couleur) and icone.photo and icone.texture != null
 			and icone.tooltip_text.contains(rarete["nom"]),
 			"profil, %s : « %s » à sa couleur" % [emplacements[i], texte.text.replace("\n", " / ")])
 	_verifier_la_place(hud)
@@ -71,7 +71,7 @@ func _lancer() -> void:
 		var cases: Array = hud.grille_objets.get_children().filter(
 			func(c): return c.get("cle") == cle)
 		_verifier(not cases.is_empty()
-			and cases[0].self_modulate.is_equal_approx(Color(rarete["couleur"]))
+			and cases[0].couleur.is_equal_approx(Color(rarete["couleur"])) and cases[0].photo
 			and cases[0].tooltip_text.contains("\n" + rarete["nom"]),
 			"sac, %s %s : couleur et qualité" % [emplacement, rarete["nom"]])
 
