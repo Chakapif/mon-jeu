@@ -3,6 +3,8 @@
 Ici, ce sont des idées : rien n'est décidé, et rien n'est promis.
 Chacun peut en ajouter une, avec le [modèle de fiche](#modèle-de-fiche) en bas de page.
 
+L'équilibre décidé pour la carte d'essai (durée, équipement, difficulté) est dans [`EQUILIBRE.md`](./EQUILIBRE.md).
+
 Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [liste des tâches](./TODO.md). Ce qui est déjà en préparation sur la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). La direction du jeu est dans [#68](https://github.com/Chakapif/mon-jeu/issues/68).
 
 **Les états possibles** : idée · proposée · retenue · en essai · prise dans le jeu · écartée.

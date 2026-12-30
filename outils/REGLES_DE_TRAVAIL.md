@@ -2,6 +2,7 @@
 
 Pour tous ceux qui travaillent sur le jeu, agents compris. Les règles du moment (qui tient quoi, ce qui est fermé ce soir)
 restent sur le poste ; celles-ci durent. Les outils cités sont dans la [liste des outils](./LISEZMOI.md).
+L'équilibre du jeu (durée, équipement, difficulté) a son document : [`EQUILIBRE.md`](../EQUILIBRE.md).
 
 ## Le dépôt
 
