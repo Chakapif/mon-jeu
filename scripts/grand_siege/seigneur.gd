@@ -114,7 +114,7 @@ func _appeler_la_garde(qui: Dictionary) -> void:
 		garde_.distance_detection = 300.0  # ils viennent au héros
 		garde_.distance_abandon = 0.0
 		gardes.append(garde_)
-	var deja := nuit.vivants().filter(func(e: CharacterBody3D) -> bool:
+	var deja: Array = nuit.vivants().filter(func(e: CharacterBody3D) -> bool:
 		return e != lui and not e in gardes and e.global_position.distance_to(ici) < GARDE_M)
 	deja.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ici) < b.global_position.distance_to(ici))
 	for e: CharacterBody3D in deja.slice(0, voulus - gardes.size()):
