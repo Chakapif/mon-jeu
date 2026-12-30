@@ -480,7 +480,7 @@ func _tester_nommer() -> void:
 
 
 func _tester_images() -> void:
-	var images := OS.get_cmdline_user_args().filter(func(a: String) -> bool: return a.begins_with("--image"))
+	var images := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--image"))
 	if images.is_empty():
 		return
 	print("\n-- Les images --")
