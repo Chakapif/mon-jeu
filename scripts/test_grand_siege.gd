@@ -401,7 +401,8 @@ func _tester_le_repli() -> void:
 	_nuit.suite.herse.lacher()
 	await _images(60 * 25)
 	var dehors: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z < 46.0).size()
-	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
+	# Une place reste gardée pour sa brute (nuit.gd, place_libre) : moins de monde devant.
+	_verifier(dehors >= 1 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
 	var debut: float = _nuit.heure
 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
 		await _images(20)
