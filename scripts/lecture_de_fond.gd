@@ -12,8 +12,9 @@ extends Node
 ## nous : arrêté pour l'attendre, le jeu ne répondait plus, et ce fil non plus. Ce qui est lu
 ## reste en mémoire : la seconde fois, rien n'est relu.
 ##
-## Jamais un script, ni une scène qui en porte : lus dans un autre fil pendant que le jeu en lit
-## aussi, les deux s'attendent parfois sans fin et le jeu ne répond plus (7 fois sur 60, 30/12).
+## Jamais un script, ni une scène qui en porte, dans un autre fil : le jeu en lit aussi, et les deux
+## s'attendent parfois sans fin (7 fois sur 60, 30/12). Ils se lisent dans le jeu, à la fin, un par
+## image : leurs modèles et leurs images sont déjà en mémoire.
 ##
 ## La liste d'un lieu, scripts/chargements/lieux/<nom>.json, est écrite par outils/lister_lieu.gd.
 ## Elle peut vieillir sans rien casser : un fichier disparu est sauté, un fichier oublié est lu
@@ -21,13 +22,14 @@ extends Node
 
 const DOSSIER := "res://scripts/chargements/lieux/"
 const ENSEMBLE := 4  # fichiers lus en même temps
-const JAMAIS := ["gd", "tscn"]
+const JAMAIS_EN_FIL := ["gd", "tscn"]
 
 static var _gardes := {}  # nom du lieu -> ses fichiers
 
 var _nom := ""
 var _reste: Array[String] = []
 var _en_cours: Array[String] = []
+var _dans_le_jeu: Array[String] = []  # scènes et scripts, en dernier
 var _lus: Array[Resource] = []
 var _total := 0
 var _debut := 0
@@ -38,7 +40,8 @@ static func pour(parent: Node, nom: String, en_plus: Array[String] = []) -> Node
 	var lecture: Node = (load("res://scripts/lecture_de_fond.gd") as GDScript).new()
 	lecture.name = "Lecture_" + nom
 	lecture._nom = nom
-	lecture._reste = (liste(nom) + en_plus).filter(func(chemin: String) -> bool: return not chemin.get_extension() in JAMAIS)
+	for chemin: String in liste(nom) + en_plus:
+		(lecture._dans_le_jeu if chemin.get_extension() in JAMAIS_EN_FIL else lecture._reste).append(chemin)
 	parent.add_child(lecture)
 	return lecture
 
@@ -55,7 +58,7 @@ static func liste(nom: String) -> Array[String]:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # le jeu peut être en pause derrière un écran d'attente
-	_total = _reste.size()
+	_total = _reste.size() + _dans_le_jeu.size()
 	_debut = Time.get_ticks_msec()
 	if finie():
 		set_process(false)
@@ -68,8 +71,12 @@ func _process(_delta: float) -> void:
 		if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_prendre(chemin)
 	_demander()
-	if _en_cours.is_empty():
+	if not _en_cours.is_empty():
+		return
+	if _dans_le_jeu.is_empty():
 		_conclure()
+	else:
+		_lire_dans_le_jeu()
 
 
 func _demander() -> void:
@@ -92,12 +99,18 @@ static func oublier(nom: String) -> void:
 	_gardes.erase(nom)
 
 
+func _lire_dans_le_jeu() -> void:
+	var chemin: String = _dans_le_jeu.pop_front()
+	if ResourceLoader.exists(chemin):
+		_lus.append(load(chemin))
+
+
 func finie() -> bool:
 	return _gardes.has(_nom)
 
 
 func part() -> float:
-	return 1.0 if finie() or _total == 0 else float(_total - _reste.size() - _en_cours.size()) / _total
+	return 1.0 if finie() or _total == 0 else float(_total - _reste.size() - _en_cours.size() - _dans_le_jeu.size()) / _total
 
 
 ## Finit tout de suite. Renvoie les millisecondes perdues : 0 si tout était prêt.
@@ -109,6 +122,8 @@ func attendre() -> int:
 		_demander()
 		if not _en_cours.is_empty():
 			_prendre(_en_cours[0])
+	while not _dans_le_jeu.is_empty():
+		_lire_dans_le_jeu()
 	_conclure()
 	return Time.get_ticks_msec() - debut
 
