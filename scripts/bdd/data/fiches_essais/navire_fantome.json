@@ -47,6 +47,16 @@
 			"nom": "Les captifs : combien, leur chemin, ce qu'ils rapportent",
 			"fichier": "navire_fantome.json",
 			"cle": "captifs"
+		},
+		{
+			"nom": "Le gabier : vitesse, secondes de coups pour l'abattre, dégâts",
+			"fichier": "pnjs.json",
+			"cle": "noye_gabier"
+		},
+		{
+			"nom": "Le harponneur : vitesse, secondes de coups pour l'abattre, dégâts",
+			"fichier": "pnjs.json",
+			"cle": "noye_harponneur"
 		}
 	],
 	"etat": "en préparation",
