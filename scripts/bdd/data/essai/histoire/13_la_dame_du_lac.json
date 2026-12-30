@@ -62,6 +62,20 @@
 	"repliques": {
 		"maelle": [
 			{
+				"si": {
+					"choix:visiteur": "dos"
+				},
+				"texte": "Tu lui as tourné le dos. Moi aussi, une fois.",
+				"voix": ""
+			},
+			{
+				"si": {
+					"choix:visiteur": "reste"
+				},
+				"texte": "Tu l'as laissé parler. Il pleurait ?",
+				"voix": ""
+			},
+			{
 				"si": {},
 				"texte": "Mélusine lit trop vite. Les pierres, elles, ne sont pas pressées.",
 				"voix": ""

@@ -167,6 +167,9 @@ func _tester_le_visiteur(comment: String) -> void:
 	_verifier(scene.portails.size() == 3 and scene.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
 		"trois portails dans la cour")
 	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
+	var dit_maelle := d.replique("pnj_villageoise")
+	_verifier(("tourné le dos" in dit_maelle) == (comment == "dos") and ("laissé parler" in dit_maelle) == (comment == "reste"),
+		"le refus se paye : Maëlle le sait (« %s »)" % dit_maelle)
 	var phrases_dites := _lignes.filter(func(l: String) -> bool: return l.begins_with("[histoire] dit : morvan"))
 	_verifier(phrases_dites.size() >= 4, "Morvan parle, et c'est au journal (%d phrases)" % phrases_dites.size())
 	for morceau: String in ["scène visiteur : commence", "Morvan paraît", "Morvan parle", "choix visiteur : %s" % comment,
