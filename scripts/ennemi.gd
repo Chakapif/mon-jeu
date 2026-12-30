@@ -400,11 +400,12 @@ func _varier_les_animations() -> void:
 
 
 func _clips_en_plus() -> Array:
-	var danses: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
+	var toujours: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
+	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {}))
 	var variete := _variete()
 	if variete.is_empty():
-		return danses + MiseATerre.clips()
-	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips() \
+		return toujours + MiseATerre.clips()
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + toujours + ConduiteVive.clips() \
 		+ MiseATerre.clips()
 	if anim_recul != "":
 		clips.append(anim_recul)
