@@ -171,7 +171,12 @@ func tarir(part: float) -> void:
 
 
 func _mouiller() -> void:
-	_pluie.set_shader_parameter("force", minf(clampf(1.0 - _jour * 1.6, 0.0, 1.0), 1.0 - _tarie))
+	_pluie.set_shader_parameter("force", pluie_qui_tombe())
+
+
+## De 1, elle bat son plein, à 0.
+func pluie_qui_tombe() -> float:
+	return minf(clampf(1.0 - _jour * 1.6, 0.0, 1.0), 1.0 - _tarie)
 
 
 ## Le soleil perce derrière la crête, [param part] de 0 à 1.

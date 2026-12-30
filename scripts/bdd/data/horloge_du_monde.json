@@ -4,7 +4,8 @@
 	"_evenements": "Une ligne par événement. systeme : éteint, il ne vient pas. priorite : le plus grand nombre passe, l'autre attend. premier_s : sa première venue. ou_niveau (facultatif) : ou plus tôt, dès ce niveau du héros. entre_s : d'une venue à la suivante, au hasard entre les deux. signes_s : combien de temps il s'annonce. reste_s : ce qu'il dure au plus sans le héros. Prévus, pas encore écrits : siège, orages, pluie d'étoiles, voleur, infernal, météorites.",
 	"evenements": {
 		"vagues": {"systeme": "vagues", "priorite": 10, "premier_s": 480, "entre_s": [480, 960], "signes_s": 60, "reste_s": 240},
-		"dragons": {"systeme": "horloge_du_monde", "priorite": 20, "premier_s": 3600, "entre_s": [3600, 5400], "signes_s": 180, "reste_s": 720}
+		"dragons": {"systeme": "horloge_du_monde", "priorite": 20, "premier_s": 3600, "entre_s": [3600, 5400], "signes_s": 180, "reste_s": 720},
+		"grand_siege": {"systeme": "siege_du_monde", "priorite": 30, "premier_s": 7200, "ou_niveau": 30, "entre_s": [9000, 12600], "signes_s": 720, "reste_s": 720}
 	},
 	"_vague": "Une vague vise le château, pas le héros (vague_seule.gd). cotes : d'où elle vient, à plus de 40 m des tours du dôme et des feux d'alarme, et jamais dans leur direction vue du château : on ne doit pas les confondre. pres_m : héros à cette distance du milieu du château, ou à talonne_m d'elle, elle est là pour de vrai ; plus loin, elle n'est plus qu'une liste. marge_m : pour ne pas hésiter entre les deux. marche_s : le temps d'arriver au mur quand elle est loin. coup_toutes_les_s : entre deux coups au château. eclaireurs : combien se montrent pendant les signes. duree_max_s : même avec le héros, elle finit par s'en aller. cor : un son de sons.json, vide tant qu'il n'est pas fourni.",
 	"vague": {
@@ -36,5 +37,16 @@
 	"dragons": {
 		"iles_apres_s": 45,
 		"murs": 1
+	},
+	"_siege": "Le grand siège (siege_du_monde.gd). messager : il attend près de « noeud », décalé de tant de mètres (x, z). attente_s : le temps que met l'assaut à venir sur sa carte ; arrivé en retard, on l'ajoute. sans_lui : combien de coups le château reçoit d'une nuit sans le héros, selon les feux d'alarme allumés quand l'assaut commence ; la dernière ligne atteinte compte. lueur : au nord, derrière les montagnes.",
+	"siege": {
+		"attente_s": 90,
+		"messager": {"noeud": "Chateau/Porte_Ouest", "decale": [-9.0, 5.0], "angle": -90},
+		"lueur": {"ou": [40, 0, -250], "large_m": 300, "haut_m": 90, "teinte": "2f6cff", "coeur": "9fd0ff"},
+		"sans_lui": [
+			{"feux_au_moins": 0, "coups": 12},
+			{"feux_au_moins": 1, "coups": 6},
+			{"feux_au_moins": 7, "coups": 0}
+		]
 	}
 }
