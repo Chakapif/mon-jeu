@@ -13,6 +13,11 @@ Il faut Python 3, `curl` et ta propre clé Sketchfab (elle est dans les réglage
 | `… controler` | lit la fiche des modèles inscrits : licence et étiquette NoAI |
 | `… refuser <identifiant> --raison "<raison>"` | écarte un modèle à la main |
 | `… comptes` | les comptes refusés, et ce qui attend un contrôle |
+| `… relire [numéro]` | remontre une recherche gardée (1 : la dernière), avec les comptes refusés depuis ; rien au site |
+| `… retenir <identifiant…> --pour "<sujet>"` | met des candidats dans la liste « à prendre » |
+| `… a-prendre [--oublier <identifiant…>]` | la liste « à prendre », et quand la prochaine prise sera permise |
+| `… prendre --liste` | prend le premier de la liste ; pris ou refusé, il en sort ; un téléchargement raté y reste |
+| `… non-commercial` | les modèles pris sous licence « non commercial », à signaler dans `assets/CREDITS.md` |
 
 Tout est rangé hors du dépôt, dans `~/.local/share/mon-jeu-sketchfab` ou `SKETCHFAB_DOSSIER` : `recherches/`, `modeles/`,
 `fiches/`. Le fichier `comptes-refuses.txt` (facultatif, une ligne par compte : `nom | raison`) écarte des comptes d'office.
@@ -29,7 +34,8 @@ Tout est rangé hors du dépôt, dans `~/.local/share/mon-jeu-sketchfab` ou `SKE
 
 ## Ménager le site
 
-20 recherches par heure, 20 modèles par jour, cinq minutes entre deux. Ces plafonds sont les nôtres. Au premier frein ou
+20 recherches par heure, 20 modèles par jour, cinq minutes entre deux. Les cinq dernières recherches de l'heure sont gardées au contrôle NoAI :
+une recherche s'arrête à 15, un contrôle passe jusqu'à 20 (choix provisoire, `RESERVE_CONTROLE`). Ces plafonds sont les nôtres. Au premier frein ou
 refus du site, tout s'arrête (code 76) et `ARRET.txt` dit pourquoi : règle le problème avant de supprimer ce fichier.
 
 Tester, sans rien demander au site : `python3 outils/sketchfab/test_sketchfab.py`.

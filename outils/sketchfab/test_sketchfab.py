@@ -81,6 +81,63 @@ class Sketchfab(unittest.TestCase):
         r = self.lancer("prendre", "f" * 32)
         self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
 
+    def compteur(self, n, quoi="recherche"):
+        (self.d / "donnees").mkdir(exist_ok=True)
+        ici = int(__import__("time").time())
+        with open(self.d / "donnees/compteur.jsonl", "a") as f:
+            f.writelines(json.dumps({"t": ici - i, "quoi": quoi}) + "\n" for i in range(n))
+
+    def test_part_gardee_au_controle(self):
+        self.assertEqual(self.lancer("declarer", UID, "--pour", "essai").returncode, 0)
+        self.compteur(15)
+        r = self.lancer("chercher", "shield")
+        self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
+        self.assertIn("gardées au contrôle", r.stderr)
+        r = self.lancer("controler")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("permis", r.stdout)
+        self.compteur(5)
+        self.assertEqual(self.lancer("controler").returncode, 0, "plus rien à contrôler")
+
+    def test_liste_a_prendre(self):
+        autre = "f" * 32
+        r = self.lancer("retenir", UID, autre, "--pour", "bouclier")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("2. " + autre, self.lancer("a-prendre").stdout)
+        self.assertEqual(self.lancer("prendre", "--liste").returncode, 0)
+        self.assertTrue((self.d / f"donnees/fiches/{UID}.json").exists())
+        r = self.lancer("a-prendre")
+        self.assertNotIn(UID, r.stdout)
+        self.assertIn("prochaine prise : dans", r.stdout)
+        self.assertEqual(self.lancer("prendre", "--liste").returncode, 75, "la suivante attend le plafond")
+        self.assertIn(autre, self.lancer("a-prendre").stdout, "et reste dans la liste")
+        self.lancer("a-prendre", "--oublier", autre)
+        self.assertIn("rien à prendre", self.lancer("a-prendre").stdout)
+
+    def test_refus_quitte_la_liste(self):
+        self.regler(tags=[{"name": "NoAI"}])
+        self.lancer("retenir", UID, "--pour", "bouclier")
+        self.assertEqual(self.lancer("prendre", "--liste").returncode, 1)
+        self.assertIn("rien à prendre", self.lancer("a-prendre").stdout)
+
+    def test_relire_et_non_commercial(self):
+        self.regler(license={"label": "CC Attribution-NonCommercial"})
+        recherche = {"results": [MODELE | {"license": {"label": "CC Attribution-NonCommercial"}, "user": {"displayName": "Autrice"}}]}
+        (self.d / "modele.json").write_text(json.dumps(recherche))
+        self.assertEqual(self.lancer("chercher", "shield").returncode, 0)
+        demandes = (self.d / "demandes.txt").read_text()
+        (self.d / "donnees/comptes-refuses.txt").write_text("Autrice | essai\n")
+        r = self.lancer("relire", "1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("REFUS : compte refusé", r.stdout)
+        self.assertEqual((self.d / "demandes.txt").read_text(), demandes, "la relecture ne demande rien au site")
+        (self.d / "donnees/comptes-refuses.txt").unlink()
+        self.regler(license={"label": "CC Attribution-NonCommercial"})
+        self.assertEqual(self.lancer("prendre", UID).returncode, 0)
+        r = self.lancer("non-commercial")
+        self.assertIn(UID, r.stdout)
+        self.assertIn("1 modèle(s)", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

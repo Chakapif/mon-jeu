@@ -36,10 +36,13 @@ HEURE = 3600
 # abus (429) et interdit une charge disproportionnée. Ne pas les monter sans une limite confirmée par lui.
 PLAFONDS = {"prise": [(20, 24 * HEURE, "par jour (24 heures)"), (1, 5 * 60, "toutes les cinq minutes")],
             "recherche": [(20, HEURE, "par heure")]}
+# Part des recherches gardée au contrôle NoAI : une recherche s'arrête plus tôt, un contrôle peut toujours passer.
+# Choix provisoire : 5 sur 20.
+RESERVE_CONTROLE = 5
 MEMOIRE = 24 * HEURE  # une réponse du site se relit pendant une journée
-COMPTEUR, ARRET = DOSSIER / "compteur.jsonl", DOSSIER / "ARRET.txt"
+COMPTEUR, ARRET, A_PRENDRE = DOSSIER / "compteur.jsonl", DOSSIER / "ARRET.txt", DOSSIER / "a-prendre.json"
 CACHE = RECHERCHES / ".cache"
-CODE_ATTENDRE, CODE_ARRET, CODE_INTROUVABLE = 75, 76, 4
+CODE_ATTENDRE, CODE_ARRET, CODE_INTROUVABLE, RATE = 75, 76, 4, 2
 MAX_RECHERCHE, MAX_PRISE = 40, 6
 # « Non commercial » accepté : le jeu n'est pas vendu. À signaler dans les crédits. Jamais les licences ND.
 LICENCES = {"CC Attribution": "CC-BY 4.0", "CC0 Public Domain": "CC0",
@@ -128,21 +131,23 @@ def frein():
     return max([0] + [l["jusqua"] - time.time() for l in compteur() if l["quoi"] == "429"])
 
 
-def attente(quoi):
-    """Rend (secondes à attendre, raison) ; (0, "") si la demande est permise."""
+def attente(quoi, controle=False):
+    """Rend (secondes à attendre, raison) ; (0, "") si la demande est permise. Une recherche laisse sa part au contrôle."""
     lignes, ici = compteur(), time.time()
     pire = (frein(), "le site a demandé une pause (429)") if frein() else (0, "")
     for nombre, fenetre, nom in PLAFONDS[quoi]:
+        garde = 0 if controle or quoi != "recherche" else RESERVE_CONTROLE
         dates = sorted(l["t"] for l in lignes if l["quoi"] == quoi and l["t"] > ici - fenetre)
-        if len(dates) >= nombre:
-            pire = max(pire, (dates[-nombre] + fenetre - ici, f"plafond atteint : {nombre} {quoi}(s) {nom}"))
+        if len(dates) >= nombre - garde:
+            reste = f", les {garde} dernières sont gardées au contrôle NoAI" if garde else ""
+            pire = max(pire, (dates[garde - nombre] + fenetre - ici, f"plafond atteint : {nombre} {quoi}(s) {nom}{reste}"))
     return pire
 
 
-def permis(quoi):
+def permis(quoi, controle=False):
     if ARRET.exists():
         arret(f"TOUT EST ARRÊTÉ. {ARRET.read_text().strip()}", CODE_ARRET)
-    secondes, raison = attente(quoi)
+    secondes, raison = attente(quoi, controle)
     if secondes:
         arret(f"{raison}. Réessaie dans {duree(secondes)}. Ne boucle pas.", CODE_ATTENDRE)
 
@@ -179,7 +184,7 @@ def api(chemin, quoi="recherche", memoire=True, controle=False, **parametres):
         if connu is not None:
             return connu
         for _ in range(1 if controle else 3):  # contrôle NoAI : jamais de nouvel essai
-            permis(quoi)
+            permis(quoi, controle)
             time.sleep(max(0.0, min(PAUSE, os.fstat(f.fileno()).st_mtime + PAUSE - time.time())))
             compter(quoi)
             code, delai, corps, erreur = curl(adresse)
@@ -199,10 +204,10 @@ def api(chemin, quoi="recherche", memoire=True, controle=False, **parametres):
             pause = max(int(delai) if delai.isdigit() else 0, (15 * 60, HEURE, HEURE)[min(recents, 2)])
             compter("429", jusqua=round(time.time() + pause))
             tout_arreter("le site a freiné (429) : arrêt complet au premier frein")
-            permis(quoi)
+            permis(quoi, controle)
         if controle and code != "404":  # 404 : page retirée, ce n'est pas un refus, elle est notée « à revoir »
             tout_arreter(f"contrôle NoAI : le site n'a pas donné la fiche ({f'code {code}' if code else erreur}) : arrêt complet au premier refus, sans nouvel essai")
-            permis(quoi)
+            permis(quoi, controle)
         if code in ("401", "403"):
             # Refus de la clé ou du compte, ou seulement de ce modèle ? Le site le dit sur /me.
             time.sleep(PAUSE)
@@ -386,30 +391,150 @@ def chercher(o):
             shutil.copyfile(CACHE / f"{fiche['identifiant']}.jpg", dossier / fiche["vignette"])
     signaler_copies(modeles, modeles + deja_vus())
     (dossier / "liste.json").write_text(json.dumps({"mots": o.mots, "modeles": modeles}, ensure_ascii=False, indent=1) + "\n")
+    montrer(modeles)
+    print(f"\nVignettes et liste.json : {dossier}\nPlanche numérotée : {planche(dossier, modeles) or 'non faite'}")
+
+
+def montrer(modeles):
     for i, m in enumerate(modeles, 1):
         triangles = f"{m['triangles']:,}".replace(",", " ") if m["triangles"] is not None else "?"
         print(f"{i}. {m['identifiant']} | {m['nom']} | {m['auteur']} | {m['licence']} | {triangles} triangles | {m['animations']} anim. | {m['adresse']}")
         if m["refus"] or m["doute"]:
             print(f"   {'REFUS' if m['refus'] else 'ATTENTION'} : {m['refus'] or m['doute']}")
-    print(f"\nVignettes et liste.json : {dossier}\nPlanche numérotée : {planche(dossier, modeles) or 'non faite'}")
+
+
+def recherches():
+    """Les recherches gardées, de la plus récente à la plus ancienne."""
+    return sorted((f.parent for f in RECHERCHES.glob("*/liste.json")), key=lambda d: d.stat().st_mtime, reverse=True)
+
+
+def relire(o):
+    """Remontre une recherche gardée, avec les comptes refusés et les copies d'aujourd'hui. Rien au site."""
+    toutes = recherches()
+    if o.recherche is None:
+        for i, d in enumerate(toutes[:20], 1):
+            print(f"{i}. {d.name} | {net(json.loads((d / 'liste.json').read_text()).get('mots'))}")
+        if not toutes:
+            print("aucune recherche gardée")
+        return 0
+    choix = [d for d in toutes if d.name.startswith(o.recherche)]
+    if o.recherche.isdigit() and 0 < int(o.recherche) <= len(toutes):
+        choix = [toutes[int(o.recherche) - 1]]
+    if len(choix) != 1:
+        arret(f"recherche introuvable ou ambiguë : {net(o.recherche)} ; « sketchfab relire » les liste")
+    dossier = choix[0]
+    modeles = json.loads((dossier / "liste.json").read_text())["modeles"]
+    for m in modeles:  # un compte refusé depuis la recherche est refusé à la relecture
+        raison = compte_refuse(m["auteur"])
+        if raison and not m["refus"]:
+            m["refus"] = f"{COMPTE_REFUSE} ({net(raison)})"
+        m["doute"] = None if m["refus"] else re.sub(r"^copie probable[^;]*(; )?", "", m["doute"] or "") or None
+    signaler_copies(modeles, deja_vus())
+    retenus = {r["identifiant"] for r in lire_a_prendre()}
+    for m in modeles:
+        if m["identifiant"] in retenus:
+            m["nom"] += " [à prendre]"
+    montrer(modeles)
+    print(f"\nVignettes : {dossier}")
+    return 0
+
+
+def lire_a_prendre():
+    try:
+        return json.loads(A_PRENDRE.read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def ecrire_a_prendre(liste):
+    provisoire = A_PRENDRE.with_suffix(".tmp")
+    provisoire.write_text(json.dumps(liste, ensure_ascii=False, indent=1) + "\n")
+    provisoire.replace(A_PRENDRE)
+
+
+def identifiant(x):
+    m = re.search(r"(?:^|[-/])([0-9a-f]{32})(?:$|[/?#])", x)
+    if not m:
+        arret(f"identifiant illisible : {net(x)}")
+    return m[1]
+
+
+def retenir(o):
+    """Met des candidats de côté, à prendre un par un quand les plafonds le permettent. Rien au site."""
+    with tour():
+        liste = lire_a_prendre()
+        connus = {r["identifiant"] for r in liste}
+        vus = {m["identifiant"]: m for m in deja_vus()}
+        for uid in map(identifiant, o.identifiants):
+            m = vus.get(uid, {})
+            if uid in connus:
+                print(f"{uid} : déjà à prendre")
+            elif (FICHES / f"{uid}.json").exists():
+                print(f"{uid} : déjà pris")
+            elif m.get("refus"):
+                print(f"{uid} : REFUS à la recherche ({m['refus']}), pas retenu")
+            else:
+                liste.append({"identifiant": uid, "nom": m.get("nom", "?"), "auteur": m.get("auteur", "?"), "pour": net(o.pour),
+                              "date": datetime.now().astimezone().isoformat(timespec="seconds")})
+                connus.add(uid)
+                print(f"{uid} : à prendre, pour {net(o.pour)}")
+        ecrire_a_prendre(liste)
+
+
+def a_prendre(o):
+    """La liste « à prendre », et quand la prochaine prise sera permise. Rien au site."""
+    liste = lire_a_prendre()
+    if o.oublier:
+        oublies = set(map(identifiant, o.oublier))
+        with tour():
+            liste = [r for r in lire_a_prendre() if r["identifiant"] not in oublies]
+            ecrire_a_prendre(liste)
+    for i, r in enumerate(liste, 1):
+        print(f"{i}. {r['identifiant']} | {r['nom']} | {r['auteur']} | pour {r['pour']}")
+    if not liste:
+        print("rien à prendre")
+        return 0
+    secondes, raison = attente("prise")
+    print(f"\nprochaine prise : {'dans ' + duree(secondes) + ' (' + raison + ')' if secondes else 'permise maintenant'} ; « sketchfab prendre --liste »")
+    return 0
+
+
+def non_commercial(o):
+    """Les modèles pris sous une licence « non commercial » : à signaler dans assets/CREDITS.md. Rien au site."""
+    trouves = 0
+    for f in sorted(FICHES.glob("*.json")):
+        d = json.loads(f.read_text())
+        if re.search(r"-NC\b", str(d.get("licence") or "")) and not d.get("refus") and not d.get("noai"):
+            trouves += 1
+            print(f"{d['identifiant']} | {d['nom']} | {d['auteur']} | {d['licence']} | {d['adresse']}\n  crédit : {d.get('credit', '?')}, non commercial")
+    print(f"{trouves} modèle(s) non commercial(aux) : le jeu n'est pas vendu ; chacun se signale dans assets/CREDITS.md")
+    return 0
 
 
 def prendre(o):
+    if o.liste:
+        if o.identifiants:
+            arret("--liste ou des identifiants, pas les deux")
+        liste = lire_a_prendre()
+        if not liste:
+            arret("rien à prendre ; « sketchfab retenir <identifiant> --pour \"<sujet>\" »")
+        o.identifiants = [liste[0]["identifiant"]]  # un seul : la prise suivante attend cinq minutes
+    if not o.identifiants:
+        arret("donne un identifiant, ou --liste")
     if len(o.identifiants) > MAX_PRISE:
         arret(f"{MAX_PRISE} modèles au plus à la fois : seulement les candidats choisis")
-    uids = []
-    for x in o.identifiants:
-        m = re.search(r"(?:^|[-/])([0-9a-f]{32})(?:$|[/?#])", x)
-        if not m:
-            arret(f"identifiant illisible : {net(x)}")
-        uids.append(m[1])
+    uids = [identifiant(x) for x in o.identifiants]
     FICHES.mkdir(exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     rates = 0
     for uid in dict.fromkeys(uids):
         with open(CACHE / f"{uid}.prise", "w") as verrou:
             fcntl.flock(verrou, fcntl.LOCK_EX)  # deux commandes, le même modèle : la seconde reçoit le chemin
-            rates = max(rates, prendre_un(o, uid))
+            rate = prendre_un(o, uid)
+            rates = max(rates, rate)
+        if rate != RATE:  # pris, déjà pris ou refusé : il quitte la liste ; un téléchargement raté y reste
+            with tour():
+                ecrire_a_prendre([r for r in lire_a_prendre() if r["identifiant"] != uid])
     return rates
 
 
@@ -420,7 +545,7 @@ def ecrire_fiche(chemin, fiche):
 
 
 def prendre_un(o, uid):
-    """Rend 0 si le modèle est ici, 1 sinon."""
+    """Rend 0 si le modèle est ici, 1 s'il est refusé, RATE si le téléchargement a raté."""
     chemin_fiche = FICHES / f"{uid}.json"
     if chemin_fiche.exists():
         deja = json.loads(chemin_fiche.read_text())
@@ -465,7 +590,7 @@ def prendre_un(o, uid):
     if t.returncode or provisoire.stat().st_size != archive.get("size", provisoire.stat().st_size):
         provisoire.unlink(missing_ok=True)
         print("  RATÉ : " + net(re.sub(r"https://\S+", "<adresse>", t.stderr) or "taille reçue différente de celle annoncée", 300))
-        return 1
+        return RATE
     provisoire.replace(chemin)
     empreinte = hashlib.sha256(chemin.read_bytes()).hexdigest()
     fiche = {k: r[k] for k in ("identifiant", "nom", "auteur", "licence", "adresse", "triangles", "animations")}
@@ -566,6 +691,9 @@ def etat(o):
             print(f"{quoi}s : {fait} sur {nombre} {nom}")
         secondes, raison = attente(quoi)
         print(f"  attendre {duree(secondes)} ({raison})" if secondes else "  permis maintenant")
+        if quoi == "recherche":
+            print(f"  dont {RESERVE_CONTROLE} gardées au contrôle NoAI : " + ("permis" if not attente(quoi, controle=True)[0] else "attendre"))
+    print(f"à prendre : {len(lire_a_prendre())}")
 
 
 def main():
@@ -576,7 +704,8 @@ def main():
     c.add_argument("--anime", action="store_true", help="seulement les modèles animés")
     c.add_argument("--max", type=int, default=24, help=f"nombre de résultats, {MAX_RECHERCHE} au plus")
     t = s.add_parser("prendre")
-    t.add_argument("identifiants", nargs="+")
+    t.add_argument("identifiants", nargs="*")
+    t.add_argument("--liste", action="store_true", help="prend le premier de la liste « à prendre »")
     t.add_argument("--verifie", metavar="RAISON", help="passe un REFUS d'origine, après avoir lu la fiche")
     s.add_parser("comptes", help="les comptes refusés, et ce qui a déjà été pris chez eux")
     v = s.add_parser("controler", help="contrôle NoAI des modèles déjà pris")
@@ -589,11 +718,20 @@ def main():
     q.add_argument("identifiant")
     q.add_argument("--raison", required=True)
     s.add_parser("etat", help="ce qui reste avant les plafonds")
+    r = s.add_parser("relire", help="remontre une recherche gardée, sans rien demander au site")
+    r.add_argument("recherche", nargs="?", help="son numéro (1 : la dernière) ou le début de son dossier")
+    g = s.add_parser("retenir", help="met des candidats dans la liste « à prendre »")
+    g.add_argument("identifiants", nargs="+")
+    g.add_argument("--pour", metavar="SUJET", required=True)
+    a = s.add_parser("a-prendre", help="la liste « à prendre »")
+    a.add_argument("--oublier", nargs="+", metavar="IDENTIFIANT", help="retire de la liste")
+    s.add_parser("non-commercial", help="les modèles pris sous licence « non commercial »")
     o = p.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     for d in (RECHERCHES, FICHES):
         d.mkdir(parents=True, exist_ok=True)
-    return {"chercher": chercher, "prendre": prendre, "comptes": comptes, "etat": etat, "controler": controler, "declarer": declarer, "refuser": refuser}[o.action](o)
+    return {"chercher": chercher, "prendre": prendre, "comptes": comptes, "etat": etat, "controler": controler, "declarer": declarer, "refuser": refuser,
+            "relire": relire, "retenir": retenir, "a-prendre": a_prendre, "non-commercial": non_commercial}[o.action](o)
 
 
 if __name__ == "__main__":
