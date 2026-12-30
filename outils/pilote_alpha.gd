@@ -795,7 +795,8 @@ func _ramener_l_enfant(village: Node3D) -> String:
 ## la trappe, comme le test : déplacement direct, dit).
 func _monter_ce_qui_se_monte(der, cle: String) -> String:
 	var phare := _noeud_au_script("histoire_acte1b/phare.gd")
-	if phare != null and cle.ends_with("/sommet") and _distance(phare) < 40.0 and "reglages" in phare:
+	if phare != null and _distance(phare) < 40.0 and "reglages" in phare and (cle.ends_with("/sommet")
+			or cle.ends_with("/allumer") and phare.to_local(_joueur.global_position).y < float(phare.hauteur) - 1.0):
 		var rampe: Dictionary = phare.reglages["rampe"]
 		var R := float(rampe["rayon_m"])
 		var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
@@ -1234,7 +1235,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	# Le repère du but (ecran_histoire.gd, groupe « but_histoire ») : là où la minimap envoie.
 	var but := get_first_node_in_group("but_histoire") as Node3D
 	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle) \
-			and not cle == "04_le_phare/sommet":  # au milieu de la tour : on monte par la rampe du dehors
+			and not cle in ["04_le_phare/sommet", "04_le_phare/allumer"]:  # au milieu de la tour : on monte par la rampe du dehors
 		_noter("repère du but en %s, %s : il y va" % [_arrondi(but.global_position), _cote_et_distance(but.global_position)])
 		await _aller_au_point(but.global_position, 3.0)
 	match type:
