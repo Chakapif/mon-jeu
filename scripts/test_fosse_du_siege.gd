@@ -159,7 +159,7 @@ func _tester_la_ou_il_est_tombe() -> void:
 		if ici.x > CHAUSSEE_X:
 			_verifier(_nuit.hauteur(ici.x, ici.y) > -0.5, "en (%.1f, %.1f) le sol est à %.2f m, au niveau du palier" % [ici.x, ici.y, _nuit.hauteur(ici.x, ici.y)])
 		else:
-			var mur := _nuit.hauteur(ici.x, -2.6)
+			var mur: float = _nuit.hauteur(ici.x, -2.6)
 			_verifier(mur > -2.5, "en (%.1f, %.1f), le glacis monte jusqu'au mur : %.2f m au pied, %.2f m contre le mur" % [ici.x, ici.y, _nuit.hauteur(ici.x, ici.y), mur])
 		_verifier(_creux.bord_autour(Vector3(ici.x, _nuit.hauteur(ici.x, ici.y), ici.y)) < float(_creux.reglages["bord_m"]), "ce n'est plus un creux")
 		_poser(ici)

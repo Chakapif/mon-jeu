@@ -35,7 +35,7 @@ func _lancer() -> void:
 	var nuit: Node3D = banc.nuit
 	for i in 60 * 3:
 		await physics_frame
-	var sol := nuit.hauteur(CREUX.x, CREUX.y)
+	var sol: float = nuit.hauteur(CREUX.x, CREUX.y)
 	banc.heros.global_position = Vector3(19.2, nuit.hauteur(19.2, -6.8) + 0.05, -6.8)
 	var lampe := OmniLight3D.new()
 	lampe.omni_range = 30.0
