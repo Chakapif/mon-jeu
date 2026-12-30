@@ -224,16 +224,16 @@ func _degager_les_routes(racine: Node) -> void:
 func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Array[Vector3]) -> void:
 	var r: Dictionary = reglages["routes"]
 	var groupe: Groupe = groupes[modele]
-	var corps: StaticBody3D = groupe.corps.get(rang)
+	var tronc: StaticBody3D = groupe.corps.get(rang)  # ou un rocher ; jamais le héros
 	var loin: float = r["au_plus"]
 	var bloque := _ce_qui_bloque(modele, rang)
-	var voisins: Array = [] if corps == null else ronds.filter(func(v: Vector3) -> bool:
+	var voisins: Array = [] if tronc == null else ronds.filter(func(v: Vector3) -> bool:
 		var ecart := Vector2(v.x, v.y).distance_to(ici)
 		return ecart > 0.05 and ecart < loin + bloque + v.z)
 	var la := routes.a_cote(ici, rayon + float(r["marge"]), loin, func(p: Vector2) -> bool:
 		return hauteur_du_sol(p.x, p.y) > float(r["au_sec"]) and voisins.all(func(v: Vector3) -> bool:
 			return Vector2(v.x, v.y).distance_to(p) > v.z + bloque + float(r["marge"])))
-	ecartes.append({"modele": modele, "rang": rang, "de": ici, "vers": la, "corps": corps})
+	ecartes.append({"modele": modele, "rang": rang, "de": ici, "vers": la, "corps": tronc})
 	if la == Vector2.INF:
 		return
 	var t: Transform3D = groupe.reperes[rang]
@@ -246,8 +246,8 @@ func _ecarter(modele: String, rang: int, ici: Vector2, rayon: float, ronds: Arra
 	if _anciens.has(ancien):
 		_anciens[_case(t.origin)] = _anciens[ancien]
 		_anciens.erase(ancien)
-	if corps != null:
-		corps.global_position += pas
+	if tronc != null:
+		tronc.global_position += pas
 		for i in ronds.size():
 			if Vector2(ronds[i].x, ronds[i].y).distance_to(ici) < 0.05:
 				ronds[i] = Vector3(la.x, la.y, ronds[i].z)
