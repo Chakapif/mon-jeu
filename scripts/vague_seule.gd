@@ -13,7 +13,9 @@ extends Node3D
 ## le jeu, c'est pareil. Ses coups donnés, ou trop longtemps restée, elle s'en va.
 ##
 ## Un passage ouvert, et des coups à donner encore : elle entre et pille le marché, un étal
-## après l'autre (etals_pilles.gd).
+## après l'autre (etals_pilles.gd). Partie vers une porte (pas de passage quand elle s'est
+## mise en route), elle la frappe d'abord : un passage ouvert en chemin ne la mène aux étals
+## qu'après son premier coup. La porte qu'on annonce est celle qu'elle frappe.
 ##
 ## Jamais deux fois de suite la même intention ni le même côté.
 
@@ -98,6 +100,7 @@ func _preparer(rang: int) -> void:
 	_garde["cote"] = autres[_horloge.tirage.randi() % autres.size()]
 	_garde["intention"] = _une_intention(rang)
 	_garde["coups"] = 0
+	_garde.erase("pille_d_entree")
 	_garde["frappe_s"] = 0.0
 	_garde["commencee"] = false
 	_garde["repart"] = false
@@ -268,6 +271,8 @@ func _envoyer(ennemi: Node3D) -> void:
 	if _repart:
 		ennemi.marche.aller(origine(), origine())
 	else:
+		if not _garde.has("pille_d_entree"):
+			_garde["pille_d_entree"] = _passage_et_envie()  # ce qu'elle vise en partant
 		var but := _but()
 		ennemi.marche.aller(but, _cible().get("point", but))
 
@@ -415,6 +420,12 @@ func _cible() -> Dictionary:
 
 
 func _peut_piller() -> bool:
+	if not _passage_et_envie():
+		return false
+	return int(_garde.get("coups", 0)) > 0 or bool(_garde.get("pille_d_entree", true))
+
+
+func _passage_et_envie() -> bool:
 	var veut: Dictionary = reglages["intentions"].get(intention(), {})
 	if not veut.get("pille", false) or not Catalogue.systeme_actif(EtalsPilles.SYSTEME) \
 			or _horloge.rang(ID) < int(Catalogue.reglages_horloge()["pillage"]["des_la"]) and not _horloge.appele(ID):
