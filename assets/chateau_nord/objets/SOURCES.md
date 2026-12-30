@@ -34,3 +34,10 @@ modèle de Sketchfab. Fichiers et fiches consultés le 2026-12-28 ; licences rel
 Modifiés par `outils/chateau_nord/objets.py` : un seul maillage, moins de triangles pour la torche,
 le crâne, la tête de cerf et les armes, images réduites à 512 pixels (256 pour la torche), taille en mètres. Les
 couleurs du crâne et de la tête de cerf sont ternies.
+
+## Le trône de pierre de la grande salle
+
+`trone_de_pierre.glb` est fait ici, par `outils/chateau_nord/trone_de_pierre.py` (blocs, dossier,
+pierres levées, estrade), d'après l'image choisie le 30/12 (sujet « trone-du-nord »). Sa pierre :
+« Rock Boulder Dry », https://polyhaven.com/a/rock_boulder_dry (Dimitrios Savva, Rico Cilliers),
+CC0, images 1K. Les deux braseros devant sont `brasero.glb` (Sky_Hunter, plus haut).

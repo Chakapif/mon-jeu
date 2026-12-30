@@ -3,8 +3,8 @@ extends SceneTree
 ## test_trone.gd — Le trône au fond de la grande salle (carte d'essai)
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_trone.gd
-## Sur son estrade de pierre, au milieu du mur du fond, tourné vers la porte, le coffre personnel
-## sur le côté ; il arrête le héros, ne touche ni l'escalier ni ses piliers, et laisse libre le passage de la porte.
+## Le trône de pierre sur son estrade de trois marches, au milieu du mur du fond, dans l'axe des
+## portes, le coffre personnel sur le côté ; il arrête le héros, ne touche ni l'escalier ni ses piliers, et laisse libre le passage de la porte.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -55,8 +55,8 @@ func _lancer() -> void:
 	var porte: Vector3 = donjon.entree_dedans
 	var devant: Vector3 = (batiment.global_basis.inverse() * siege.global_basis.z).normalized()
 	_verifier(devant.dot((porte - place).normalized()) > 0.95, "il regarde la porte")
-	var marche := trone.get_node("Marche") as MeshInstance3D
-	var bas: float = ici.call(marche.global_position).y - (marche.mesh as BoxMesh).size.y / 2.0
+	var marche := trone.get_node("FormeMarche1") as CollisionShape3D
+	var bas: float = ici.call(marche.global_position).y - (marche.shape as BoxShape3D).size.y / 2.0
 	_verifier(absf(bas - SOL) < 0.03, "l'estrade est posée sur le sol (%.2f m, sol à %.2f)" % [bas, SOL])
 	var dessins := siege.find_children("*", "MeshInstance3D", true, false)
 	var triangles := 0
@@ -66,6 +66,13 @@ func _lancer() -> void:
 	_verifier(dessins.all(func(d: MeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "dessiné de près seulement, comme le reste de la salle")
 	_verifier(trone.collision_layer & Calques.DECOR != 0, "il arrête le héros (calque %d)" % trone.collision_layer)
 	_verifier(_ne_touche_rien(donjon, trone), "il ne touche ni l'escalier, ni les piliers, ni les autres murs, ni la place du coffre")
+	var haut := 0.0
+	for d: MeshInstance3D in dessins:
+		haut = maxf(haut, (batiment.global_transform.affine_inverse() * d.global_transform * d.get_aabb()).end.y)
+	_verifier(haut - SOL > 4.0, "le dossier et les pierres levées montent à %.1f m au-dessus du sol" % (haut - SOL))
+	var assise := trone.get_node("FormeSiege") as CollisionShape3D
+	var dessus: float = ici.call(assise.global_position).y + (assise.shape as BoxShape3D).size.y / 2.0 - 0.35
+	_verifier(absf(dessus - SOL - 1.0) < 0.1, "l'assise à %.2f m du sol, pour le vieux roi" % (dessus - SOL))
 	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var vers := func(a: Vector3, b: Vector3) -> Dictionary:
 		var de: Vector3 = batiment.to_global(a)
@@ -81,20 +88,30 @@ func _lancer() -> void:
 	_finir()
 
 
-# Les formes du trône, dans le repère du bâtiment, contre celles de la salle.
+# Les formes du trône contre celles de la salle, par le moteur physique (pas leurs boîtes :
+# l'escalier monte en biais au-dessus du dossier). La place du coffre, elle, est une boîte.
 func _ne_touche_rien(donjon: Node3D, trone: StaticBody3D) -> bool:
 	var batiment := donjon.get_parent() as Node3D
+	var corps := donjon.get_node("Corps") as StaticBody3D
+	var espace := trone.get_world_3d().direct_space_state
 	var touche := []
-	var formes := func(n: Node) -> Array: return n.get_children().filter(func(e: Node) -> bool: return e is CollisionShape3D)
+	var formes := trone.get_children().filter(func(e: Node) -> bool: return e is CollisionShape3D)
 	# La place du coffre personnel, comme test_donjon_ouvert.gd la veut libre : au-dessus de 1,06 m.
 	var coffre := donjon.get_node("PlaceCoffrePersonnel") as Node3D
 	var place_du_coffre := AABB(batiment.to_local(coffre.global_position) + Vector3(-1.2, 0.1, -0.8), Vector3(2.4, 2.0, 1.6))
-	for forme: CollisionShape3D in formes.call(trone):
-		var boite := _boite(batiment, forme).grow(-0.02)
-		for autre: CollisionShape3D in formes.call(donjon.get_node("Corps")):
-			if not autre.name in VOISINS and boite.intersects(_boite(batiment, autre)):
-				touche.append("%s/%s" % [forme.name, autre.name])
-		if boite.intersects(place_du_coffre):
+	for forme: CollisionShape3D in formes:
+		var requete := PhysicsShapeQueryParameters3D.new()
+		requete.shape = forme.shape
+		requete.transform = forme.global_transform
+		requete.margin = -0.02
+		requete.exclude = [trone.get_rid()]
+		for choc: Dictionary in espace.intersect_shape(requete, 32):
+			if choc["collider"] != corps:
+				continue
+			var nom := String(corps.shape_owner_get_owner(corps.shape_find_owner(choc["shape"])).name)
+			if not nom in VOISINS:
+				touche.append("%s/%s" % [forme.name, nom])
+		if _boite(batiment, forme).grow(-0.02).intersects(place_du_coffre):
 			touche.append("%s/coffre personnel" % forme.name)
 	if not touche.is_empty():
 		print("  touche : ", touche)
