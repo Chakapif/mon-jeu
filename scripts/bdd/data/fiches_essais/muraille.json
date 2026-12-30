@@ -1,5 +1,6 @@
 {
 	"id": "muraille",
+	"f1": "decor/nature",
 	"nom": "La muraille et le chemin du lac",
 	"description": "Une haute muraille de pierre, avec ses tours, entoure la carte à la place des montagnes. La rivière sort par une arche, la gare a sa porte, et une grande porte de guerre ferme le nord. Un chemin plat va du château au lac, sans colline à monter.",
 	"ou": "Tout autour de la carte d'essai, et entre le château et le lac.",
