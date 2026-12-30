@@ -267,6 +267,8 @@ func _tester_les_armes() -> void:
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
 			continue
+		if prises.get(String(objet["modele"]).get_file().get_basename(), {}).has("au_creux"):
+			continue  # sans poignée ni sangle : le livre a son test, dans test_armes_heros.gd
 		_donnees.inventaire.ajouter(objet["id"])
 		_donnees.equiper(place, objet["id"])
 		await _images(20)
