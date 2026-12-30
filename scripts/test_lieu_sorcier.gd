@@ -49,7 +49,11 @@ func _lancer() -> void:
 		if partie == "cartes":
 			continue
 		print("--- ", partie)
-		await call("_combat_derriere" if partie == "combat" else "_" + partie)
+		if partie == "combat":
+			for allume: bool in [false, true]:
+				await _combat_derriere(allume)
+		else:
+			await call("_" + partie)
 	Input.action_release("avancer")
 	_monde.free()
 	Catalogue.choisir_reglages("")
@@ -280,10 +284,13 @@ func _entrer_au_combat() -> bool:
 
 # Un vrai combat : le même que par le portail noir. Ce qu'il coûte à la partie, écrite sur le
 # disque, est dans test_boss_final_ossature.gd ; ici, le chemin jusqu'à lui et ce qui n'en sort pas.
-func _combat_derriere() -> void:
+# [param allume] : le portail noir existe aussi sur la carte, ou le sorcier seul y mène.
+func _combat_derriere(allume: bool) -> void:
+	print("  combat final ", "allumé" if allume else "éteint")
+	Catalogue.forcer_systeme("boss_final", allume)
 	await _neuf()
 	_lieu.fiche["destination"] = "combat_final"
-	_verifier(not Catalogue.systeme_actif("boss_final") and _combat_final() == null, "le combat final est éteint, il n'existe pas")
+	_verifier(Catalogue.systeme_actif("boss_final") == allume and _combat_final() == null, "le combat final est %s, il n'existe pas sur ce terrain" % ("allumé" if allume else "éteint"))
 	var perso: Personnage = root.get_node("Joueur").personnage
 	_devant(_lieu.portail, 25.0)
 	_lieu.passer_a("ouvert")
