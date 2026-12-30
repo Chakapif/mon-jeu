@@ -15,6 +15,7 @@ enum Role { GARDIEN, VOLEUR }
 const SCENE := "res://scenes/ennemi.tscn"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const RunesVolees := preload("res://scripts/duel_dragons/runes_volees.gd")
 const BORD := preload("res://scripts/duel_dragons/bord_de_lumiere.gdshader")
 const PLIE_S := 0.55   # avant de fondre : il plie les ailes et pique du nez
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
@@ -22,12 +23,13 @@ const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 var duel: Node         # duel_dragons.gd
 var role := Role.GARDIEN
 var reglage: Dictionary
-var portees := 0       ## runes volées, encore sur lui
-var _runes: Array[Node3D] = []
+var portees: int:      ## runes volées, encore sur lui
+	get: return _butin.nombre
+	set(valeur): _butin.nombre = valeur
+var _butin := RunesVolees.new()
 var _temps := 0.0      # dans le pas en cours
 var _attente := 2.0    # avant le prochain vol, ou la prochaine morsure
 var _cap := 0.0        # du voleur, autour du héros
-var _tour := 0.0       # des runes, autour de lui
 var _fond := false     # le gardien plonge
 var _but := Vector3.ZERO
 var _ciel := Vector3.ZERO  # d'où il fond
@@ -51,6 +53,7 @@ static func faire_surgir(le_duel: Node, le_role: Role, ou: Vector3) -> Node3D:
 func _ready() -> void:
 	super()
 	add_to_group("dragonnets")
+	_butin.preparer(self, duel, reglage)
 	encaisse_debout = true
 	_joueur = duel.joueur
 	modele_racine.scale = Vector3.ONE * 0.05
@@ -167,6 +170,11 @@ func dans_la_zone(point: Vector3) -> bool:
 	return is_instance_valid(_anneau) and Vector2(point.x - _but.x, point.z - _but.z).length() <= float(reglage["rayon_m"])
 
 
+## Un rond de braise est-il au sol ?
+func menace() -> bool:
+	return is_instance_valid(_anneau)
+
+
 func dans_combien() -> float:
 	return maxf(float(reglage["annonce_s"]) - _temps, 0.0)
 
@@ -213,53 +221,12 @@ func _voler(delta: float) -> void:
 			_temps = 0.0
 		elif _temps >= float(reglage["prend_s"]):
 			_prendre()
-	_tour += delta * 3.0
-	for i in _runes.size():
-		_runes[i].position = Vector3.UP * float(reglage["runes_haut_m"]) + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / _runes.size() + _tour) * float(reglage["runes_loin_m"])
+	_butin.tourner(delta)
 
 
 func _prendre() -> void:
 	_attente = float(reglage["vole_tous_les_s"])
-	var siennes: Node = duel.cethiel.get_node_or_null("Runes")
-	if siennes == null:
-		return
-	portees += 1
-	var rune: Node3D = siennes._runes[(portees - 1) % siennes._runes.size()].duplicate()
-	add_child(rune)
-	rune.scale = Vector3.ONE * float(reglage["runes_taille"])
-	_faire_luire(rune)
-	_runes.append(rune)
-	duel.attaques._jouer_son("rune_allumee", global_position)
-	duel.noter("le voleur prend une rune : %d" % portees)
-	if portees >= int(reglage["runes_max"]):
-		siennes.allumees = siennes._runes.size()  # il les rend toutes, d'un coup : la salve dorée part
-		duel.noter("le voleur jette ses runes")
-		_vider()
-
-
-# Volée, elle rougeoie et traîne des braises derrière elle : on voit qu'elle est à lui, plus à sa mère.
-func _faire_luire(rune: Node3D) -> void:
-	var corps: MeshInstance3D = rune.get_child(0)
-	corps.material_override = corps.material_override.duplicate()
-	corps.material_override.set_shader_parameter("chaud", 2.4)
-	var halo: MeshInstance3D = rune.get_child(1)
-	halo.visible = true
-	halo.scale = Vector3.ONE * 0.7
-	var braises: CPUParticles3D = rune.get_child(2)
-	braises.local_coords = false
-	braises.amount = 24
-	braises.lifetime = 0.6
-	braises.gravity = Vector3.ZERO
-	braises.initial_velocity_min = 0.0
-	braises.initial_velocity_max = 0.15
-	braises.emitting = true
-
-
-func _vider() -> void:
-	portees = 0
-	for rune in _runes:
-		rune.queue_free()
-	_runes.clear()
+	_butin.prendre()
 
 
 # --- La fin ------------------------------------------------------------------------------
@@ -271,7 +238,7 @@ func fauche() -> void:
 
 ## Le moment est passé : il s'en va, sans rien donner.
 func partir() -> void:
-	_vider()
+	_butin.vider()
 	if est_vivant():
 		_mourir()
 
@@ -280,7 +247,7 @@ func _mourir() -> void:
 	_effacer_l_anneau()
 	super()
 	duel.couvee.tombe(self)
-	_vider()
+	_butin.vider()
 
 
 # Les clips des squelettes n'ont aucun sens sur lui.

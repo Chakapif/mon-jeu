@@ -27,6 +27,9 @@ const CHUTE := 1.0             # durée visible de la chute, comprise dans l'ann
 const MONTEE := 0.8
 const INCLINAISON := 0.35      # radians : la gueule vers le ciel
 
+## Une boule vient de toucher le sol : son rang dans la salve, et où (le cratère s'ouvre là).
+signal tombee(rang: int, centre: Vector3)
+
 enum Etape { RIEN, CRACHAT, ANNONCE }
 
 var etape := Etape.RIEN
@@ -314,6 +317,7 @@ func _exploser(i: int) -> bool:
 		Effets.poussiere_ronde(ancre, 0.5, rayon, 2.0)
 		get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
 	_son("son_impact", centre)
+	tombee.emit(i, centre)
 	var joueur := _joueur()
 	if _boss.duel != null:
 		var brule: bool = _boss.duel.coups.frapper("cethiel", "météorite", func(p: Vector3) -> bool: return dans_la_zone(i, p))

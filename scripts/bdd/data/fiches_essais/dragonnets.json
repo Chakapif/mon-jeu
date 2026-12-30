@@ -1,16 +1,26 @@
 {
 	"id": "dragonnets",
 	"f1": "boss/dragons",
-	"nom": "Les deux petits de Cethiel",
-	"description": "Au quatrième moment du combat des dragons, Cethiel appelle deux petits, une seule fois. Le gardien se tient devant elle : lui vivant, sa roche ne s'ouvre pas. Le voleur lui prend ses runes une à une, tourne autour du héros, et les jette quand il en a {duel_dragons.json:dragonnets.runes_max}. Abattu à moins de {duel_dragons.json:dragonnets.eclate_a_m} m d'elle, le gardien déjà tombé, ses runes éclatent sur elle : elle perd de la vie et sa roche s'ouvre, plus longtemps s'il en portait plus.",
+	"nom": "Les deux infernaux de Cethiel",
+	"description": "Au quatrième moment du combat des dragons, Cethiel crache ses météorites, et deux infernaux sortent des cratères, une seule fois. Le gardien : lui vivant, sa roche ne s'ouvre pas. Le voleur attire ses runes une à une, et les lui rend quand il en a {duel_dragons.json:dragonnets.runes_max}. Abattu à moins de {duel_dragons.json:dragonnets.eclate_a_m} m d'elle, le gardien déjà tombé, ses runes éclatent sur elle : elle perd de la vie et sa roche s'ouvre, plus longtemps s'il en portait plus.",
 	"ou": "Autour du lac, pendant le combat des dragons. Tout de suite : /dragons 4.",
 	"lieu": null,
 	"commande": "/dragons 4",
-	"comment": "Le gardien d'abord : un rond de braise annonce son plongeon, en sortir. Puis laisser le voleur se charger, et l'abattre tout près de sa mère. La charge de Cethiel, attirée sur eux, leur enlève la moitié de leur vie. F1 les éteint : le combat garde ses cinq autres moments.",
+	"comment": "Sortir des zones, puis abattre le gardien : le sol se fend là où ses poings vont tomber. Ensuite laisser le voleur se charger de runes, l'attirer tout près de Cethiel et l'abattre là. La charge de Cethiel, attirée sur eux, leur enlève la moitié de leur vie. F1 les éteint : le combat garde ses cinq autres moments.",
 	"trace": "\\[duel\\] .*(le voleur tombe|le gardien tombe)",
 	"reglages": [
 		{
-			"nom": "Les deux petits : vie, runes, morsure, distances",
+			"nom": "Les infernaux : vitesse, coup annoncé, cratère, runes",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "dragonnets.infernaux"
+		},
+		{
+			"nom": "Qui vient : « infernaux », ou « petits » (ses deux petits dragons)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "dragonnets.corps"
+		},
+		{
+			"nom": "Leur vie, et ce que valent les runes",
 			"fichier": "scripts/bdd/data/duel_dragons.json",
 			"cle": "dragonnets"
 		},

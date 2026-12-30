@@ -970,11 +970,17 @@ func _arret() -> void:
 		_personnage().immortel = false
 
 
-## Ses deux petits : une seule fois, au bon moment. Le gardien vivant, rien n'ouvre sa roche ;
+## Ses deux créatures : une seule fois, au bon moment. Le gardien vivant, rien n'ouvre sa roche ;
 ## le voleur abattu près d'elle, chargé, l'ouvre ; loin d'elle, non. Le moment passé, ils partent.
+## Des infernaux, sortis des cratères de ses météorites ; et ses petits dragons, encore permis.
 func _couvee() -> void:
-	for loin: bool in [false, true]:
+	for cas: Array in [["infernaux", false], ["infernaux", true], ["petits", false]]:
+		var corps: String = cas[0]
+		var loin: bool = cas[1]
+		print("     ", corps, ", loin d'elle" if loin else "")
 		await _ouvrir()
+		_duel.reglages["dragonnets"]["corps"] = corps
+		var crateres: Array[Vector3] = []
 		_evenement.reprise_imposee = false
 		var rang: int = _duel.moments.tous().find_custom(func(m: Dictionary) -> bool: return m.get("couvee", false))
 		if not loin:
@@ -986,15 +992,23 @@ func _couvee() -> void:
 		Commandes.executer("/dragons %d" % (rang + 1))
 		await _images(150)
 		_retrouver()
+		_boss._salve.tombee.connect(func(_rang: int, centre: Vector3) -> void: crateres.append(centre))
 		_heros.get_node("CombatJoueur").intouchable = true
-		for i in 240:
+		for i in 1800:
 			if _duel.couvee.vivants().size() == 2:
 				break
 			await physics_frame
 		var petits: Array = _duel.couvee.vivants()
-		_verifier(petits.size() == 2 and petits[0].role == 0 and petits[1].role == 1, "deux petits, un gardien et un voleur (%d)" % petits.size())
+		_verifier(petits.size() == 2 and petits[0].role == 0 and petits[1].role == 1, "deux %s, un gardien et un voleur (%d)" % [corps, petits.size()])
 		if petits.size() != 2:
 			continue
+		if corps == "infernaux":
+			var ouverts := _scene.find_children("Meteorite*", "", true, false).filter(func(c: Node) -> bool: return "etape" in c)
+			_verifier(ouverts.size() == 2 and petits.all(func(p: Node3D) -> bool:
+				return ouverts.any(func(c: Node3D) -> bool: return Vector2(c.global_position.x - p.global_position.x, c.global_position.z - p.global_position.z).length() < 1.0)),
+				"chacun sort d'un cratère (%d)" % ouverts.size())
+			print("     %d boules de sa salve sont tombées" % crateres.size())
+			_verifier(not petits[1].est_sorti(), "il sort encore de terre : on le voit monter")
 		_duel.ouvrir_la_roche(5.0, "runes volées")
 		_verifier(_duel.couvee.protege() and not _duel.est_ouverte(), "le gardien vivant, sa roche reste fermée")
 		var annonces := 0
@@ -1005,7 +1019,9 @@ func _couvee() -> void:
 			portees = maxi(portees, petits[1].portees)
 		_verifier(portees >= 1, "le voleur a pris %d rune(s)" % portees)
 		_verifier(annonces > 30, "le gardien annonce ses plongeons (%d images de braise)" % annonces)
-		_verifier(petits.all(func(p: Node3D) -> bool: return p.global_position.y > _attaques._sol(p.global_position + Vector3.UP * 4.0).y), "ils volent au-dessus du sol")
+		_verifier(petits.all(func(p: Node3D) -> bool:
+			var haut: float = p.global_position.y - _attaques._sol(p.global_position + Vector3.UP * 4.0).y
+			return haut > 0.0 if corps == "petits" else absf(haut) < 0.6), "ils volent au-dessus du sol" if corps == "petits" else "ils marchent sur le sol")
 		petits[0].subir_degats(100000000)
 		await _images(5)
 		_verifier(not _duel.couvee.protege() and not _duel.est_ouverte(), "le gardien tombé, sa roche peut s'ouvrir")
