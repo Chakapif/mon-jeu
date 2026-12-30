@@ -19,7 +19,6 @@ const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const AnimationsKayKit := preload("res://scripts/animations_kaykit.gd")
-const GestesRepris := preload("res://scripts/lieux/gestes_repris.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 
 const QUETE := "06_l_eglise_noire"
@@ -186,7 +185,7 @@ func _desarmer(mort: CharacterBody3D, oui: bool) -> void:
 
 
 # Debout, immobile, les bras le long du corps : le repos KayKit d'un homme, repris sur ces
-# corps (gestes_repris.gd) ; la tête et le buste baissés par-dessus (Recueilli). Sans ce
+# corps, ses rotations seules ; la tête et le buste baissés par-dessus (Recueilli). Sans ce
 # geste, il garde son repos, tête baissée quand même.
 func _prier(mort: CharacterBody3D) -> void:
 	var fiche: Dictionary = reglages["eglise"].get("priere", {})
@@ -213,24 +212,15 @@ func _prier(mort: CharacterBody3D) -> void:
 		lecteur.play(joue, 0.4)
 
 
-# Comme gestes_repris.gd : rotations gardées, le bassin à la longueur de ses jambes.
-func _mettre_le_bassin(gestes: AnimationLibrary, modele: Node) -> void:
-	var os: Skeleton3D = modele.find_children("*", "Skeleton3D", true, false)[0]
-	var hanches := os.find_bone(GestesRepris.HANCHES)
-	if hanches < 0:
-		return
-	var bassin := os.get_bone_rest(hanches).origin
+# Comme gestes_repris.gd, mais sans déplacement du tout : rotations gardées, le bassin reste
+# où le corps le porte (ce geste vient d'un autre squelette ; immobile, il n'en a pas besoin).
+func _mettre_le_bassin(gestes: AnimationLibrary, _modele: Node) -> void:
 	for nom in gestes.get_animation_list():
 		var geste := gestes.get_animation(nom)
 		for piste in range(geste.get_track_count() - 1, -1, -1):
 			var sorte := geste.track_get_type(piste)
-			if sorte == Animation.TYPE_SCALE_3D or sorte == Animation.TYPE_POSITION_3D \
-					and geste.track_get_path(piste).get_concatenated_subnames() != GestesRepris.HANCHES:
+			if sorte == Animation.TYPE_SCALE_3D or sorte == Animation.TYPE_POSITION_3D:
 				geste.remove_track(piste)
-			elif sorte == Animation.TYPE_POSITION_3D:
-				for cle in geste.track_get_key_count(piste):
-					var ecart: Vector3 = geste.track_get_key_value(piste, cle) - GestesRepris.BASSIN_D_ORIGINE
-					geste.track_set_key_value(piste, cle, bassin + ecart * bassin.y / GestesRepris.BASSIN_D_ORIGINE.y)
 
 
 func _ceux_de_la_messe() -> Array[CharacterBody3D]:
@@ -301,9 +291,9 @@ func _batir_l_autel() -> void:
 	for x in [-0.78, -0.62, -0.5, 0.5, 0.64, 0.8]:
 		_cierge(Vector3(x, 1.12, 0.85 + hasard.randf_range(-0.1, 0.12)), hasard.randf_range(0.08, 0.32), 0.045, cire, hasard)
 	var fer := StandardMaterial3D.new()
-	fer.albedo_color = Color(0.07, 0.065, 0.06)
-	fer.metallic = 0.6
-	fer.roughness = 0.55
+	fer.albedo_color = Color(0.22, 0.2, 0.18)
+	fer.metallic = 0.35
+	fer.roughness = 0.5
 	var cierges: Array = fiche.get("cierges", [[-3.2, 1.2], [3.2, 1.2], [-3.2, 6.0], [3.2, 6.0]])
 	for i in cierges.size():
 		var pied := Vector3(float(cierges[i][0]), 0.0, float(cierges[i][1]))
@@ -341,8 +331,8 @@ func _chandelier(pied: Vector3, fer: Material) -> void:
 	_autel.add_child(chandelier)
 	var tige := MeshInstance3D.new()
 	var barre := CylinderMesh.new()
-	barre.top_radius = 0.018
-	barre.bottom_radius = 0.028
+	barre.top_radius = 0.025
+	barre.bottom_radius = 0.04
 	barre.height = 1.2
 	tige.mesh = barre
 	tige.material_override = fer
@@ -351,7 +341,7 @@ func _chandelier(pied: Vector3, fer: Material) -> void:
 	for k in 3:
 		var branche := MeshInstance3D.new()
 		var patte := BoxMesh.new()
-		patte.size = Vector3(0.03, 0.03, 0.34)
+		patte.size = Vector3(0.045, 0.045, 0.38)
 		branche.mesh = patte
 		branche.material_override = fer
 		branche.rotation = Vector3(-0.5, TAU * k / 3.0, 0.0)
