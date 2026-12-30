@@ -146,12 +146,15 @@ func _tester_repos(lit: Node3D) -> void:
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
 	_verifier(part > 0.38 and part < 0.45, "après 2 secondes, deux parts sur cinq (%.2f)" % part)
 	_verifier(lecteur.current_animation == "lit/Lie_Idle", "il est allongé")
+	var capes: Array = _heros().knight.find_children("*_Cape", "MeshInstance3D", true, false)
+	_verifier(capes.size() == 1 and not capes[0].visible, "sa cape est cachée (%d)" % capes.size())
 	_dire_la_pose(lit)
 	await _secondes(3.0)
 	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max() and _perso.obtenir_mana() == _perso.obtenir_mana_max(), "après 5 secondes, vie et mana pleines")
 	await _secondes(3.0)
 	_verifier(lit.etat == Lit.Etat.LIBRE and _heros().is_physics_processing(), "il se relève tout seul")
 	_verifier(_heros().global_position.distance_to(ici) < 0.2 and _heros().knight.transform.origin.distance_to(pose.origin) < 0.02, "là où il était")
+	_verifier(capes.all(func(c: Node3D) -> bool: return c.visible), "sa cape revient")
 	_verifier(_journal("s'allonge en") and _journal("relevé, reposé"), "le journal le raconte")
 
 
