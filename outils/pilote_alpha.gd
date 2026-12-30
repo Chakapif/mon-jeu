@@ -647,6 +647,10 @@ const PILOTE_GARM := "res://scripts/mondes/garm/pilote_garm.gd"
 const LIEU_MAX_S := 600.0
 ## Un pilote de lieu ne sert qu'aux quêtes qui visent ce lieu (le numéro au début de la clé d'étape).
 const QUETES_DES_LIEUX := {"orages": ["07"], "tumulus": ["09"]}
+## Le trajet d'un vrai joueur au phare (quête 4), par rapport au pied de la tour : le pied de la
+## rampe, puis, en haut, la dalle où il saute.
+const PIED_DE_LA_RAMPE := Vector3(-2.9, 1.05, 2.6)
+const SUR_LA_DALLE := Vector3(0.5, 15.0, 2.2)
 const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "eau": "res://scripts/boss_final/eau/pilote_kraken.gd",
 	"feu": "res://scripts/boss_final/feu/pilote_phenix.gd", "foudre": "res://scripts/boss_final/foudre/pilote_foudre.gd",
 	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
@@ -784,15 +788,26 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		var rampe: Dictionary = phare.reglages["rampe"]
 		var R := float(rampe["rayon_m"])
 		var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
-		var pied := phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R))
-		# Au pied de la rampe par le dehors : en arc autour de la tour, jamais par la porte ouverte.
+		# Le pied de la rampe d'un vrai joueur (son trajet : (-123.9, 0.95, -165.4) pour une tour en
+		# (-121, -0.1, -168)), gardé par rapport à la tour.
+		var pied: Vector3 = phare.global_position + PIED_DE_LA_RAMPE
+		a = atan2(PIED_DE_LA_RAMPE.z, PIED_DE_LA_RAMPE.x)
+		R = Vector2(PIED_DE_LA_RAMPE.x, PIED_DE_LA_RAMPE.z).length()
 		var repere := Marker3D.new()
 		_scene.add_child(repere)
 		var ici0 := phare.to_local(_joueur.global_position)
+		var r_tour := float(phare.reglages["tour"]["rayon_m"]) + float(phare.reglages["tour"]["epaisseur_m"])
+		if Vector2(ici0.x, ici0.z).length() < r_tour:
+			# Entré dans la tour (le repère du but est en son milieu) : ressortir par la porte, vers +x.
+			_noter("dans la tour, en %s : il ressort par la porte" % _arrondi(_joueur.global_position))
+			repere.global_position = phare.to_global(Vector3(r_tour + 2.5, 0.0, 0.0))
+			await _aller_vers(repere, 1.0, 8.0, true)
+			ici0 = phare.to_local(_joueur.global_position)
+		# Au pied de la rampe par le dehors : en arc autour de la tour, jamais par la porte ouverte.
 		var depuis := atan2(ici0.z, ici0.x)
 		for i in 7:
 			var b := lerp_angle(depuis, a, (i + 1) / 7.0)
-			repere.global_position = phare.to_global(Vector3(cos(b), 0.0, sin(b)) * (R + 2.0))
+			repere.global_position = phare.to_global(Vector3(cos(b), 0.0, sin(b)) * (r_tour + 2.5))
 			await _aller_vers(repere, 1.2, 5.0, true)
 		repere.global_position = pied
 		await _aller_vers(repere, 1.0, 8.0, true)
@@ -819,7 +834,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		var rayon := float(phare.reglages["tour"]["rayon_m"]) + 0.6
 		var milieu := Marker3D.new()
 		_scene.add_child(milieu)
-		milieu.global_position = phare.to_global(Vector3(0.0, float(phare.hauteur), 0.0))
+		milieu.global_position = phare.global_position + SUR_LA_DALLE
 		await _aller_vers(milieu, 1.0, 8.0, true)
 		var bord := _obstacle_vers(milieu.global_position)
 		for saut in 3:
@@ -1190,7 +1205,8 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		fait = "marché au repère de secours"
 	# Le repère du but (ecran_histoire.gd, groupe « but_histoire ») : là où la minimap envoie.
 	var but := get_first_node_in_group("but_histoire") as Node3D
-	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle):
+	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle) \
+			and not cle == "04_le_phare/sommet":  # au milieu de la tour : on monte par la rampe du dehors
 		_noter("repère du but en %s, %s : il y va" % [_arrondi(but.global_position), _cote_et_distance(but.global_position)])
 		await _aller_au_point(but.global_position, 3.0)
 	match type:
