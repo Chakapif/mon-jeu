@@ -153,11 +153,9 @@ func _lancer() -> void:
 	_onglets.demander_par_nom("Systeme_planeur", false)
 	_onglets.demander_par_nom("Reglage_vitesse_joueur", false)
 	_verifier("3 choix" in _onglets._attente.text, _onglets._attente.text)
-	root.get_node("Sauvegarde").actif = true
 	var scene := current_scene
 	_onglets.appliquer()
 	await _attendre_la_carte(scene)
-	root.get_node("Sauvegarde").actif = false
 	_verifier(current_scene != scene and not Catalogue.systeme_actif("nage") and not Catalogue.systeme_actif("planeur")
 		and Catalogue.est_ecarte("reglages.json", "vitesse_joueur"), "les trois sont appliqués, la carte rechargée")
 	_panneau.basculer()

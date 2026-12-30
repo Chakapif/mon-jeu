@@ -37,6 +37,7 @@ var _reserve: Control       # les rangées de panneau_f1.gd qui ne sont pas à l
 var _barre: HBoxContainer
 var _attente: Label
 var _entrees: Array = []    # tout ce qui se règle, voir _lister()
+var _prevenu := false       # la page dit déjà ce que veut dire le trait
 var _en_attente := {}       # clé -> valeur voulue, avant « Appliquer »
 var _allumes: Array = []    # les systèmes allumés au départ sur cette carte
 
@@ -134,6 +135,7 @@ func _init(panneau: Node) -> void:
 	corps.add_theme_constant_override("separation", 12)
 	add_child(corps)
 	_colonne = VBoxContainer.new()
+	_colonne.custom_minimum_size.x = 142.0  # l'onglet choisi, au bord plus large, garde sa dernière lettre
 	corps.add_child(_colonne)
 	var groupe := ButtonGroup.new()
 	for onglet: Dictionary in [{"id": LANCER, "nom": "Lancer"}] + table()["onglets"] + [{"id": TOUT, "nom": "Tout"}]:
@@ -291,6 +293,7 @@ func _montrer() -> void:
 
 # Les rangées de panneau_f1.gd resservent : elles repartent en réserve, le reste s'efface.
 func _vider() -> void:
+	_prevenu = false
 	for entree: Dictionary in _entrees:
 		if entree["sorte"] == "rangee" and entree["noeud"].get_parent() != _reserve:
 			_prendre(entree["noeud"], _reserve)
@@ -347,7 +350,9 @@ func _remplir(colonne: VBoxContainer, entrees: Array) -> void:
 	if rechargent.is_empty():
 		return
 	colonne.add_child(HSeparator.new())
-	colonne.add_child(_texte("Ces choix rechargent la carte : ils attendent « Appliquer ».", 13))
+	if not _prevenu:  # une fois par page suffit : le trait revient dans chaque groupe
+		_prevenu = true
+		colonne.add_child(_texte("Sous un trait, les choix rechargent la carte : ils attendent « Appliquer ».", 13))
 	for entree: Dictionary in rechargent.filter(func(e: Dictionary) -> bool: return e["sorte"] == "systeme"):
 		colonne.add_child(_ligne(entree))
 	var valeurs := rechargent.filter(func(e: Dictionary) -> bool: return e["sorte"] == "reglage")
