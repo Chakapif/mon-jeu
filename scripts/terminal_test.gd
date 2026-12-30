@@ -445,10 +445,9 @@ func _input(evenement: InputEvent) -> void:
 	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
-			if _commentee.is_empty():
-				texte = AideCommandes.avec_barre(texte)
+			var tapee := AideCommandes.avec_barre(texte)
 			if _chez_l_assistant() and _commentee.is_empty() \
-					and (Groupees.se_lit(get_tree(), texte) if Groupees.actif() else AideCommandes.se_lit(texte)):
+					and (Groupees.se_lit(get_tree(), tapee) if Groupees.actif() else AideCommandes.se_lit(tapee)):
 				_aider(texte)
 				get_viewport().set_input_as_handled()
 				return
@@ -794,7 +793,8 @@ func _envoyer_capture(capture: Dictionary) -> void:
 
 ## Ce que le joueur a tapé : seul chemin qui peut lancer une commande.
 func envoyer(texte: String) -> void:
-	texte = AideCommandes.avec_barre(texte)
+	# Dans les autres onglets, privés, ce qui commence par un tiret reste un message.
+	texte = AideCommandes.avec_barre(texte) if _chez_l_assistant() else texte.strip_edges()
 	if texte.is_empty():
 		return
 	if not _chez_l_assistant():
