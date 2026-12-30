@@ -20,7 +20,7 @@ Résultat : <sortie>/resultat.txt (une ligne par test, les rouges en haut, puis 
 (seulement ce qui la regarde : c'est ce qu'on donne à son auteur), journaux de chaque test à côté, compressés.
 Code de sortie : 0 au moins une branche prête et rien de rouge, 1 sinon, 2 demande illisible.
 """
-import os, re, sys, json, gzip, time, shutil, subprocess, threading, concurrent.futures as cf
+import os, re, sys, json, gzip, time, shutil, subprocess, threading
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'tests_groupes'))
@@ -98,6 +98,11 @@ class Calcul:
             with s.verrou: s.d.git('worktree', 'remove', '--force', w, ok=True)
 
 
+# Codes qui ne disent rien du test : jamais lancé (75), cage ou file en panne (76), file arrêtée (130, 143).
+# Un tel code interdit « PRÊT » et n'accuse aucune branche.
+NON_JOUE = {75, 76, 130, 143}
+
+
 def ecrire(p, t):
     with open(p, 'w', encoding='utf-8') as f: f.write(t)
 
@@ -147,6 +152,8 @@ def lire_groupe(ou, tests):
 class Train:
     def __init__(s, o, d, joueur):
         s.o = o; s.d = d; s.joueur = joueur; s.cote = {}; s.sur_base = {}; s.passages = 0; s.verrou = threading.Lock()
+        s.laisses = {}     # fichier lu par plus de max_touches tests -> (combien le lisent, les tests laissés de côté)
+        s.indecis = {}     # test -> pourquoi aucune branche n'en est accusée (non joué quelque part)
 
     def mettre_de_cote(s, b, raison): s.cote[b] = raison; print(f'train : {b} mis de côté : {raison}', flush=True)
 
@@ -211,7 +218,8 @@ class Train:
         for f in F:
             lus = a.touches([f], T)
             if len(lus) > s.o.max_touches:
-                n = os.path.basename(f).encode(); lus = [t for t in T if n in a.textes().get(t, b'')]
+                n = os.path.basename(f).encode(); nomment = [t for t in T if n in a.textes().get(t, b'')]
+                s.laisses[f] = (len(lus), sorted(set(lus) - set(nomment) - directs)); lus = nomment
             R |= set(lus)
         return sorted(directs | R)
 
@@ -240,28 +248,39 @@ class Train:
         ou = os.path.join(s.o.sortie, f'passage-{k}')
         print(f'train : passage {k}, {quoi} : {len(tests)} test(s) sur {commit[:12]}', flush=True)
         if s.o.a_blanc: return {t: (0, 0.0, '') for t in tests}
-        R = s.joueur(commit, tests, ou, quoi)
+        R = dict(s.joueur(commit, tests, ou, quoi) or {})
+        for t in tests: R.setdefault(t, (75, 0.0, 'jamais lancé : le serveur ne l\'a pas rendu'))
         for t, (c, d, j) in R.items():   # le journal de chaque test, gardé compressé
             os.makedirs(os.path.join(ou, 'journaux'), exist_ok=True)
             with gzip.open(os.path.join(ou, 'journaux', os.path.basename(t)[:-3] + '.log.gz'), 'wt', encoding='utf-8') as f: f.write(j)
         return R
 
     @staticmethod
-    def rouges(R): return [t for t, (c, _, _) in R.items() if c != 0]
+    def rouges(R):
+        """Les rouges vraiment joués ; un test non joué (NON_JOUE) n'est ni vert ni rouge."""
+        return [t for t, (c, _, _) in R.items() if c != 0 and c not in NON_JOUE]
+
+    @staticmethod
+    def non_joues(R): return [t for t, (c, _, _) in R.items() if c in NON_JOUE]
 
     def coupable(s, B, rouges, profondeur=0):
         """Les branches de B qui font rougir ces tests, en coupant B en deux tant qu'il y en a plus d'une."""
         if len(B) == 1: return {B[0]['branche']: rouges}
-        A, Z = B[:len(B) // 2], B[len(B) // 2:]; F = {}
-        with cf.ThreadPoolExecutor(2) as x:
-            def moitie(M, n):
-                c, M2 = s.reunion(M, f'moitie-{profondeur}-{n}-{int(time.time())}')
-                return (M2, s.rouges(s.jouer(c, rouges, f'moitié {n} : ' + ', '.join(b['branche'] for b in M2)))) if c else (M2, [])
-            ra, rz = x.map(lambda m: moitie(*m), [(A, 'a'), (Z, 'z')])
+        A, Z = B[:len(B) // 2], B[len(B) // 2:]; F = {}; nj = set()
+
+        def moitie(M, n):   # une moitié à la fois : une seule copie du dépôt sur le PC
+            c, M2 = s.reunion(M, f'moitie-{profondeur}-{n}-{int(time.time())}')
+            if not c: return M2, []
+            R = s.jouer(c, rouges, f'moitié {n} : ' + ', '.join(b['branche'] for b in M2))
+            nj.update(s.non_joues(R)); return M2, s.rouges(R)
+        ra = moitie(A, 'a'); rz = moitie(Z, 'z')
+        for t in nj: s.indecis[t] = 'non joué pendant la recherche de la fautive'
         for M, r in (ra, rz):
+            r = [t for t in r if t not in nj]
             if r: F.update(s.coupable(M, r, profondeur + 1))
-        if not F:   # rouge seulement quand les deux moitiés sont ensemble : la seconde est mise de côté (choix provisoire)
-            F = {b['branche']: rouges for b in rz[0]}
+        seuls = [t for t in rouges if t not in nj]
+        if not F and seuls:   # rouge seulement quand les deux moitiés sont ensemble : la seconde est mise de côté (choix provisoire)
+            F = {b['branche']: seuls for b in rz[0]}
             for b in rz[0]: b['interaction'] = ', '.join(x['branche'] for x in ra[0])
         return F
 
@@ -279,7 +298,9 @@ class Train:
             if neufs:
                 Rb = s.jouer(s.d.sha(s.o.base), neufs, 'la base seule'); s.sur_base.update(Rb)
                 deja.update({t: Rb[t] for t in s.rouges(Rb)})
-            r = [t for t in r if t not in deja]
+            for t in r:   # non joué sur la base : on ne sait pas si c'est la faute d'une branche
+                if t in s.non_joues({t: s.sur_base[t]}): s.indecis[t] = 'non joué sur la base seule'
+            r = [t for t in r if t not in deja and t not in s.indecis]
             if not r: break
             for b, rr in s.coupable(B, r).items():
                 x = next(y for y in B if y['branche'] == b)
@@ -301,12 +322,13 @@ class Train:
         for b in getattr(s, 'tous', B):
             for f in b.get('fichiers', []): qui.setdefault(f, set()).add(b['branche'])
         L = []
-        for t in sorted(R, key=lambda t: (R[t][0] == 0, t)):
+        for t in sorted(R, key=lambda t: (R[t][0] == 0, R[t][0] not in NON_JOUE, t)):
             code, duree, j = R[t]; n = os.path.basename(t)[:-3]
             if code == 0: L.append(f'OK     {n:<44} {duree:7.1f} s'); continue
+            if code in NON_JOUE: L.append(f'NON JOUÉ  {n:<41} code {code}  le serveur ne l\'a pas joué : ni vert ni rouge'); continue
             lieu, texte = premiere_erreur(j, t); br = sorted(qui.get(lieu.split(':')[0], ()))
             L.append(f'ECHEC  {n:<44} {duree:7.1f} s  code {code}  {lieu}  {texte}' + (f'  [touché par : {", ".join(br)}]' if br else '')
-                     + ('  (déjà rouge sur la base)' if t in deja else ''))
+                     + ('  (déjà rouge sur la base)' if t in deja else '') + (f'  (aucune branche accusée : {s.indecis[t]})' if t in s.indecis else ''))
         # le test du journal : la ligne de chaque système, cherchée dans ce que les tests ont écrit
         tout = '\n'.join(j for _, _, j in R.values()); J = []
         for b in B:
@@ -317,13 +339,19 @@ class Train:
         for b in sans_journal: s.mettre_de_cote(b, 'test du journal : un système n\'écrit pas sa ligne')
         prets = [b for b in B if b['branche'] not in s.cote]
         rouges = [t for t in R if R[t][0] != 0 and t not in deja]
+        nj = s.non_joues(R); pret = bool(c and prets and R and not rouges and not sans_journal)
         tete = []
-        if c and prets and not rouges and not sans_journal:
+        if pret:
             tete.append(f'PRÊT À FUSIONNER : {len(prets)} branche(s), réunion {c}')
             tete += [f"  {b['branche']} @ {b['commit']}" + (f" (PR #{b['pr']})" if b['pr'] else '') for b in prets]
+        elif prets and not R: tete.append('PAS PRÊT : le serveur n\'a joué aucun test')
+        elif prets and nj: tete.append(f'PAS PRÊT : {len(nj)} test(s) non joué(s) par le serveur, {len(rouges) - len(nj)} rouge(s) sans coupable trouvé')
         else: tete.append('RIEN DE PRÊT' if not prets else f'PAS PRÊT : {len(rouges)} rouge(s) sans coupable trouvé')
         tete += [f'DE CÔTÉ  {b} : {r}' for b, r in s.cote.items()]
-        texte = tete + [l for _, l in J] + L
+        # un fichier lu par trop de tests : seuls ceux qui le nomment sont joués ; les autres sont dits ici
+        X = [f'LAISSÉS  {f} : lu par {n} tests, seuls ceux qui le nomment sont joués ; {len(l)} laissé(s) de côté : '
+             + ', '.join(os.path.basename(t)[:-3] for t in l) for f, (n, l) in sorted(s.laisses.items()) if l]
+        texte = tete + X + [l for _, l in J] + L
         ecrire(os.path.join(s.o.sortie, 'resultat.txt'), '\n'.join(texte) + '\n')
         # à chaque auteur, seulement ses lignes
         for b in {x['branche'] for x in B} | set(s.cote):
@@ -333,7 +361,7 @@ class Train:
             m += [l for l in L if any(os.path.basename(t)[:-3] in l.split()[1:2] for t in x.get('rouges', []))]
             ecrire(os.path.join(s.o.sortie, f'pour-{re.sub(r"[^A-Za-z0-9._-]", "-", b)}.txt'), '\n'.join(dict.fromkeys(y for y in m if y)) + '\n')
         print('\n'.join(texte), flush=True)
-        return 0 if c and prets and not rouges and not sans_journal else 1
+        return 0 if pret else 1
 
 
 class Options:

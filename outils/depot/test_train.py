@@ -5,6 +5,8 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -80,6 +82,45 @@ class TestTrain(unittest.TestCase):
         # un seul passage complet, puis seulement des rouges
         self.assertIn("test_a", " ".join(self.joues[0][1]))
         self.assertTrue(all(len(t) <= 2 for _, t in self.joues[1:]), self.joues)
+
+    def lancer(self, *branches, joueur=None, plus=()):
+        sortie = os.path.join(self.d, "sortie")
+        code = train.main(["--locales", "--sans-controle", "--base", "main", "--sortie", sortie, *plus, *branches],
+                          joueur=joueur or self.joueur, cwd=self.d)
+        return code, pathlib.Path(sortie, "resultat.txt").read_text()
+
+    # Chacun des trois suivants donnait un faux vert, ou une accusation sans preuve, avant d'être corrigé.
+    def test_serveur_qui_ne_joue_rien_n_est_pas_pret(self):
+        for nom, joueur in (("rien rendu", lambda c, t, o, q: {}), ("tout en 75", lambda c, t, o, q: {x: (75, 0.0, "") for x in t})):
+            code, res = self.lancer("chantier-bon", "chantier-casse", joueur=joueur)
+            self.assertNotEqual(code, 0, nom); self.assertNotIn("PRÊT À FUSIONNER", res, nom)
+            self.assertNotIn("DE CÔTÉ  chantier", res, nom)   # aucune branche accusée
+            self.assertIn("non joué", res, nom)
+
+    def test_non_joue_pendant_la_coupe_n_accuse_personne(self):
+        def joueur(c, t, o, q):
+            return {x: (75, 0.0, "") for x in t} if q.startswith("moitié") else self.joueur(c, t, o, q)
+        code, res = self.lancer("chantier-bon", "chantier-casse", joueur=joueur)
+        self.assertNotEqual(code, 0); self.assertNotIn("DE CÔTÉ  chantier", res); self.assertNotIn("PRÊT À FUSIONNER", res)
+
+    def test_fichier_trop_lu_dit_les_tests_laisses(self):
+        self.ecrire("scripts/w.gd", 'extends RefCounted\nconst Y := preload("res://scripts/y.gd")\n')
+        self.ecrire("scripts/test_d.gd", 'extends SceneTree\nconst L := preload("res://scripts/w.gd")\n')
+        self.commit("un test qui lit y.gd sans le nommer")
+        self.branche("chantier-y", "scripts/y.gd", "extends RefCounted\nconst W := 5\n")
+        code, res = self.lancer("chantier-y", plus=("--max-touches", "1"))
+        self.assertRegex(res, r"LAISSÉS  scripts/y.gd : lu par 2 tests.*1 laissé\(s\) de côté : test_d")
+
+    def test_les_moities_une_a_la_fois(self):
+        verrou = threading.Lock(); n = [0, 0]
+        def joueur(c, t, o, q):
+            with verrou: n[0] += 1; n[1] = max(n[1], n[0])
+            time.sleep(0.2); R = self.joueur(c, t, o, q)
+            with verrou: n[0] -= 1
+            return R
+        code, res = self.lancer("chantier-bon", "chantier-casse", "chantier-bon2", joueur=joueur)
+        self.assertIn("DE CÔTÉ  chantier-casse : rouge : test_a", res)
+        self.assertEqual(n[1], 1, "deux passages en même temps : deux copies du dépôt sur le PC")
 
     def test_refuse_les_commandes_de_fusion(self):
         for c in ("merge", "push", "pull", "rebase", "reset", "checkout"):
