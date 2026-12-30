@@ -161,13 +161,18 @@ func _tester_les_chemins() -> void:
 
 const FAUSSES_VAGUES := """extends Node
 signal vague_finie(numero: int)
+signal vague_preparee(numero: int, composition: Array)
 var numero := 0
 var lancees: Array = []
+var compositions: Array = []
 func en_cours() -> bool:
 	return numero > 0
 func lancer(depart := 1) -> void:
 	numero = depart
 	lancees.append(depart)
+	var composition: Array = ["squelette_guerrier"]
+	vague_preparee.emit(depart, composition)
+	compositions.append(composition)
 	get_node("/root/Debug").noter("vagues", "vague %d lancée : 12 ennemis" % depart)
 func arreter() -> void:
 	numero = 0
@@ -218,6 +223,9 @@ func _tester_les_vagues() -> void:
 			d.replique(Recit.pnj_de("thibault"))
 	await _attendre(0.2)
 	_verifier(vagues.lancees == [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "dix vagues, chacune plus forte : %s" % [vagues.lancees])
+	_verifier(vagues.compositions.size() == 10 and "necromancien" in vagues.compositions[4] and vagues.compositions[7].count("necromancien") == 2
+		and not "necromancien" in vagues.compositions[0], "des nécromanciens en plus à la cinquième et à la huitième")
+	_verifier(_au_journal("\\[histoire\\] vague 5 sur 10 : en plus, necromancien"), "au journal : qui vient en plus")
 	_verifier(joueur.inventaire.pieces == 500 and joueur.histoire.valeur("paye:mercenaires") == 500, "les mercenaires prennent la moitié de la bourse (%d)" % joueur.inventaire.pieces)
 	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "noms", "payés, Thibault revient de la brèche")
 	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 10", "\\[histoire\\] pause entre deux vagues",

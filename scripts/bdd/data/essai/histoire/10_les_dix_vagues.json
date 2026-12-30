@@ -38,13 +38,22 @@
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
 			"reglages": {
-				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues. part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires.",
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues. part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague).",
 				"vagues": 10,
 				"premiere": 4,
 				"premiere_pause_s": 6.0,
 				"pause_s": 90.0,
 				"part_de_la_bourse": 0.5,
-				"prix_min": 150
+				"prix_min": 150,
+				"en_plus": {
+					"5": [
+						"necromancien"
+					],
+					"8": [
+						"necromancien",
+						"necromancien"
+					]
+				}
 			}
 		},
 		{

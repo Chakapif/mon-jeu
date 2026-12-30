@@ -51,9 +51,11 @@ func _physics_process(delta: float) -> void:
 		return
 	_pause = -1.0
 	noter("l'armée envoie sa vague %d sur %d (vague %d des vagues)" % [_tenues + 1, int(reglages.get("vagues", 10)), _suivante])
-	_vagues.lancer(_suivante)
 	if not _vagues.vague_finie.is_connected(_sur_vague_finie):
 		_vagues.vague_finie.connect(_sur_vague_finie)
+	if _vagues.has_signal("vague_preparee") and not _vagues.vague_preparee.is_connected(_sur_vague_preparee):
+		_vagues.vague_preparee.connect(_sur_vague_preparee)
+	_vagues.lancer(_suivante)
 
 
 # Une des nôtres est tenue : la série s'arrête là, la suivante attend la pause.
@@ -70,6 +72,17 @@ func _sur_vague_finie(numero: int) -> void:
 		return
 	_pause = float(reglages.get("pause_s", 90.0))
 	noter("pause entre deux vagues : %d s avant la vague %d sur %d" % [roundi(_pause), _tenues + 1, total])
+
+
+# Certaines des dix ont quelqu'un en plus (« en_plus » : {"5": ["necromancien"]}, rang dans les dix).
+func _sur_vague_preparee(numero: int, composition: Array) -> void:
+	if numero != _suivante:
+		return
+	var en_plus: Array = reglages.get("en_plus", {}).get(str(_tenues + 1), [])
+	if en_plus.is_empty():
+		return
+	composition.append_array(en_plus)
+	noter("vague %d sur %d : en plus, %s" % [_tenues + 1, int(reglages.get("vagues", 10)), ", ".join(en_plus)])
 
 
 func _sur_ligne(ligne: String) -> void:
