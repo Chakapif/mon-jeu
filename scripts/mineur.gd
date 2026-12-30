@@ -115,10 +115,10 @@ func _abattre(vers: Vector3) -> void:
 
 
 ## Un choc le brise (Cethiel, duel_dragons.gd), sans pioche et sans donner de pierre.
-func renverser(rocher: StaticBody3D, vers: Vector3, repousse := true) -> bool:
+func renverser(rocher: StaticBody3D, vers: Vector3, repousse := true, chemin := true) -> bool:
 	var largeur := _largeur
 	_largeur = Arbres.rayon_tronc(rocher)
-	var fait := super(rocher, vers, repousse)
+	var fait := super(rocher, vers, repousse, chemin)
 	_largeur = largeur
 	return fait
 
