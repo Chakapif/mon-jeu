@@ -602,6 +602,61 @@ const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "
 	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
 
 
+## Le village vide (quête 3, village_vide.gd) : comme un joueur qui fouille, il passe près de
+## chaque table, puis de chaque porte griffée, puis va à la trappe ; l'enfant sorti, il le
+## ramène à Isaure à pied, en l'attendant quand il traîne.
+func _fouiller_le_village(der, cle: String) -> String:
+	var village := _noeud_au_script("acte1a/village_vide.gd")
+	if village == null or not cle.begins_with("03_"):
+		return ""
+	var etape := cle.get_slice("/", 1)
+	var choses: Array = []
+	match etape:
+		"tables":
+			choses = village.tables
+		"portes":
+			choses = village.portes
+		"plancher":
+			if village.trappe != null:
+				choses = [village.trappe]
+		_:
+			return ""
+	var vues := 0
+	for chose in choses:
+		if der.cle_de_l_etape() != cle or not is_instance_valid(chose):
+			break
+		await _aller_vers(chose, {"tables": 3.0, "portes": 2.0}.get(etape, 1.2), 20.0)
+		vues += 1
+		await _attendre(1.0)
+	var dit := "fouillé le village : %d %s vue(s)" % [vues, etape]
+	_noter(dit)
+	if etape == "plancher" and is_instance_valid(village.enfant):
+		await _attendre(4.0)  # la trappe s'ouvre, l'enfant sort
+		dit += " ; " + await _ramener_l_enfant(village)
+	return dit
+
+
+func _ramener_l_enfant(village: Node3D) -> String:
+	var isaure := _pnj("pnj_marchande_armes")
+	if isaure == null:
+		return "Isaure introuvable"
+	var debut := _temps
+	while _distance(isaure) > 6.0 and _temps - debut < 240.0:
+		var ennemi := _ennemi_proche(10.0)
+		if ennemi != null:
+			await _tuer(ennemi)
+			continue
+		if is_instance_valid(village.enfant) and village.enfant.global_position.distance_to(_joueur.global_position) > 12.0:
+			await _attendre(1.0)  # il traîne : on l'attend
+			if _temps - debut > 200.0:
+				break
+			continue
+		await _aller_vers(isaure, 6.0, 1.5, true)
+	var loin: float = village.enfant.global_position.distance_to(_joueur.global_position) if is_instance_valid(village.enfant) else -1.0
+	_noter("ramené l'enfant à pied : Isaure à %.0f m, l'enfant à %.0f m du héros" % [_distance(isaure), loin])
+	return "enfant ramené à pied (à %.0f m du héros)" % loin
+
+
 ## Ce qui se monte : la rampe du phare (au pas, W, tourné le long de la rampe, comme
 ## _monter_la_rampe de test_histoire_acte1b.gd) ; le pont du navire fantôme (posé contre
 ## la trappe, comme le test : déplacement direct, dit).
@@ -961,6 +1016,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		_:
 			fait = "type « %s » inconnu du pilote" % type
 	# Un lieu qui se joue (le cercle des orages, le tumulus, la cour de Garm) : son propre pilote.
+	var fouille := await _fouiller_le_village(der, cle)
+	if fouille != "":
+		fait += " ; " + fouille
 	var monte := await _monter_ce_qui_se_monte(der, cle)
 	if monte != "":
 		fait += " ; " + monte
@@ -1504,8 +1562,8 @@ func _fermer_le_dialogue() -> void:
 
 
 ## Avance avec W, tourné vers la cible ; de loin, posé à 6 m d'abord.
-func _aller_vers(cible: Node3D, distance: float, limite := 30.0) -> bool:
-	if is_instance_valid(cible) and _distance(cible) > LOIN_M:
+func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false) -> bool:
+	if is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
 		var vers := _joueur.global_position - cible.global_position
 		_tricher("déplacement direct (plus de %d m)" % roundi(LOIN_M))
 		await _teleporter(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * 6.0)
