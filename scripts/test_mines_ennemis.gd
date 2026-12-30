@@ -56,7 +56,7 @@ func _init() -> void:
 		ennemi.free()
 	OS.add_logger(_oreille)
 	var choix := OS.get_cmdline_user_args()
-	for partie: Callable in [_l_allure, _la_herse, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
+	for partie: Callable in [_l_allure, _les_galeries, _la_herse, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
 		if choix.is_empty() or partie.get_method() in choix:
 			await partie.call()
 	OS.remove_logger(_oreille)
@@ -170,6 +170,32 @@ func _l_allure() -> void:
 		loin = maxf(loin, Vector2(ecart.x, ecart.z).length())
 		haut = maxf(haut, absf(ecart.y))
 	_verifier(loin > 1.0 and haut < 0.2, "morts, ils s'envolent jusqu'à %.1f m et retombent au sol" % loin)
+
+
+# Un paquet par galerie, à chaque départ : les trois se rejoignent devant la porte.
+func _les_galeries() -> void:
+	print("\n-- Les trois galeries --")
+	var groupes := Assaut.composition(3, 7)
+	var departs := {}
+	for groupe: Dictionary in groupes:
+		departs[groupe["apres_s"]] = departs.get(groupe["apres_s"], []) + [groupe["route"]]
+	_verifier(groupes.all(func(g: Dictionary) -> bool: return g["recul_m"] == 0.0)
+		and departs.values().all(func(routes: Array) -> bool: return routes.size() == 3), "à chaque départ, une troupe par galerie, à la même distance (%s)" % [departs.keys()])
+	_vagues._retirer_les_ennemis()
+	_joueur.assaut.nouvelle_partie()
+	_place = Lieu.place(A_L_ABRI) + Vector3(4.0, 0.1, 8.0)
+	_vagues.lancer(3)
+	var arrives := {}  # galerie -> à quelle seconde sa première troupe est devant la porte
+	for i in 3600:
+		await _tenir(1)
+		for rang in mini(3, _vagues._paquets.size()):
+			var paquet: Dictionary = _vagues._paquets[rang]
+			if not arrives.has(rang) and paquet["membres"].any(func(e: Node3D) -> bool: return e.global_position.length() < 12.0):
+				arrives[rang] = i / 60.0
+		if arrives.size() == 3:
+			break
+	var quand := arrives.values()
+	_verifier(arrives.size() == 3 and quand.max() - quand.min() < 2.0, "devant la porte ensemble : %s s" % [quand.map(func(s: float) -> float: return snappedf(s, 0.1))])
 
 
 func _la_herse() -> void:
