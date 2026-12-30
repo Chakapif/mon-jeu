@@ -128,6 +128,7 @@ func _touche(code: Key) -> void:
 func _lancer() -> void:
 	root.size = Vector2i(1280, 720)
 	Liste.par_le_fichier = true
+	Liste.livree = ""  # elle a son test : test_a_tester_livree.gd
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
 		if texte.begins_with("[essai]"):
 			_notees.append(texte))

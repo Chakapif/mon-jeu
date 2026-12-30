@@ -3,10 +3,12 @@ extends CanvasLayer
 ## panneau_essais.gd — F2 : la liste à cocher, à droite sous la minimap
 ## =============================================================================
 ## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
-## ce qu'il y a à tester avec --terminal, les fiches d'essai jouables sans lui. Une
+## ce qu'il y a à tester, ou les fiches d'essai sur une carte sans liste. Une
 ## ligne se coche seule quand l'essai est fait, ou d'un clic sur sa case. F2 et le
 ## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît. Quand un
-## combat cache la minimap, la liste se cache avec elle.
+## combat cache la minimap, la liste se cache avec elle. Là où une liste est livrée avec
+## le jeu, F2 passe de cette liste au catalogue des fiches, puis cache tout.
+## Une autre carte l'a si sa liste est allumée dans data/a_tester.json : poser().
 ## Même allure que le suivi des quêtes, en face (suivi_quetes.gd). Elle passe sous les
 ## fenêtres et ne prend la souris que sur ses cases et ses boutons « Y aller ».
 
@@ -64,6 +66,12 @@ class Case extends CheckBox:
 		return aide
 
 
+## Pose le panneau sur [param carte], sauf si elle l'a déjà ou si sa liste est éteinte.
+static func poser(carte: Node, nom: String) -> void:
+	if ListeATester.est_allumee(nom) and carte.find_child("PanneauEssais", true, false) == null:
+		carte.add_child(load("res://scenes/panneau_essais.tscn").instantiate())
+
+
 func _ready() -> void:
 	layer = 0  # sous le HUD et toutes les fenêtres
 	process_mode = PROCESS_MODE_ALWAYS  # à jour pendant la pause du chat
@@ -77,7 +85,11 @@ func _ready() -> void:
 	_bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bouton.pressed.connect(basculer)
 	_zone = get_tree().get_first_node_in_group("zone_minimap") as Control
+	if _zone != null and not _zone.is_visible_in_tree():
+		_zone = null  # une carte sans minimap (le grand siège) : le panneau se place seul
 	(_zone if _zone != null else self).add_child(_bouton)
+	if _zone == null:
+		_bouton.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGE))
 	if _zone != null:
 		_zone.item_rect_changed.connect(_placer)
 		_zone.visibility_changed.connect(_montrer)
@@ -85,7 +97,7 @@ func _ready() -> void:
 	_contenu.minimum_size_changed.connect(_placer)
 
 	# Une liste à tester est là d'office ; le catalogue des fiches, sur demande.
-	_voulue = ListeATester.par_le_fichier and not _cachee
+	_voulue = liste.est_a_tester() and not _cachee
 	for ligne in liste.lignes:
 		_cochees[ligne["id"]] = liste.est_cochee(ligne["id"])
 	_actualiser()
@@ -143,7 +155,7 @@ func _actualiser() -> void:
 		if cochee:
 			Suivi.eclat(rangee.get_node("Texte"))
 	var tout := faites == liste.lignes.size()
-	_titre.text = "%s  %d/%d" % ["À tester" if ListeATester.par_le_fichier else "Essais jouables",
+	_titre.text = "%s  %d/%d" % ["À tester" if liste.est_a_tester() else "Essais jouables",
 		faites, liste.lignes.size()]
 	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
 	_bouton.visible = not liste.lignes.is_empty()
@@ -191,9 +203,7 @@ func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
 func _placer() -> void:
 	if not is_inside_tree():
 		return
-	var haut := MARGE
-	if _zone != null:
-		haut = _zone.get_global_rect().end.y + ECART
+	var haut := (_zone if _zone != null else _bouton).get_global_rect().end.y + ECART
 	_cadre.offset_top = haut
 	_cadre.offset_bottom = haut  # sa hauteur : celle de son contenu
 	var place := get_viewport().get_visible_rect().size.y - haut - PLACE_DU_BAS \
@@ -220,7 +230,12 @@ func basculer() -> void:
 		if chat != null:
 			chat.noter("Rien à tester pour l'instant")
 		return
-	_voulue = not _voulue
+	if liste.sorte == ListeATester.LIVREE and _voulue:
+		liste.catalogue = true  # elle, puis toutes les fiches, puis rien
+	else:
+		liste.catalogue = false
+		_voulue = not _voulue
+	liste.relire()
 	_cachee = not _voulue
 	_montrer()
 
@@ -229,7 +244,7 @@ func _montrer() -> void:
 	_cadre.visible = _voulue and not liste.lignes.is_empty() and not _sans_minimap()
 	_placer()
 	# Le catalogue des fiches se ferme avec Échap ; la liste à tester reste en jeu.
-	if _cadre.visible and not ListeATester.par_le_fichier:
+	if _cadre.visible and not liste.est_a_tester():
 		add_to_group(GROUPE)
 	elif is_in_group(GROUPE):
 		remove_from_group(GROUPE)

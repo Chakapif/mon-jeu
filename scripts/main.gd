@@ -25,6 +25,7 @@ const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
+const PanneauEssais := preload("res://scripts/panneau_essais.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
@@ -168,6 +169,7 @@ func _ready() -> void:
 			add_child(Maquette.new())  # après la construction, dont elle suit les règles
 	if ValeursEnDirect.actif():
 		add_child(ValeursEnDirect.new())
+	PanneauEssais.poser(self, carte)
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if FACONS.keys().any(Catalogue.systeme_actif):

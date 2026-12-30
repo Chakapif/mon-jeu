@@ -12,11 +12,14 @@ extends Node
 ## par rien d'autre. Une commande que le jeu ne connaît pas est refusée.
 ## "trace" : l'évènement qui coche la ligne, cherché dans ce que le journal de partie
 ## note (Debug.ligne_notee). "coche": true ou false, coché d'office ou à refaire.
-## Sans --terminal, les lignes sont les fiches jouables (fiches_essais.gd) dont le
+## Sans ce fichier, la liste est celle livrée avec le jeu, data/a_tester.json, la même pour
+## tout le monde : une par carte, refaite à chaque version, contrôlée par controler().
+## Une carte où elle est éteinte montre les fiches jouables (fiches_essais.gd) dont le
 ## système est allumé sur la carte ouverte. Éteint avec F1 pour comparer, il garde sa
 ## fiche ; allumé avec F1, il la fait venir.
 ##
-## Ce qui est coché est écrit dans a_tester_etat.json, par le jeu seulement. La porte
+## Ce qui est coché est écrit chez le joueur, un fichier par sorte de liste (ETATS), par
+## le jeu seulement. La porte
 ## de l'assistant passe par lire(), ajouter(), cocher(), retirer() et remplacer() ;
 ## toutes renvoient {"ok", "texte", "donnees"}.
 ## Aucun système de Godot ne fait cela ; le fichier suit la forme de reponses.jsonl.
@@ -29,6 +32,13 @@ const DOSSIER := "user://messages"
 const FICHIER := DOSSIER + "/a_tester.jsonl"
 const ETAT := DOSSIER + "/a_tester_etat.json"
 const ETAT_FICHES := DOSSIER + "/fiches_essais_etat.json"
+const ETAT_LIVREE := DOSSIER + "/a_tester_livree_etat.json"
+const CLES_LIVREES := ["id", "texte", "fiche", "trace", "commande", "lieu", "au_clic", "sans_bouton"]
+const TEXTE_MAX := 160
+const LOCALE := "locale"    # messages/a_tester.jsonl
+const LIVREE := "livrée"    # data/a_tester.json
+const FICHES := "fiches"    # le catalogue des fiches d'essai
+const ETATS := {LOCALE: ETAT, LIVREE: ETAT_LIVREE, FICHES: ETAT_FICHES}
 const INTERVALLE := 1.0  # s entre deux lectures
 const BORD := 2000.0     # m : au-delà, ce n'est pas un lieu
 const GARDES := 200      # états retenus pour des lignes qui ne sont plus dans la liste
@@ -37,14 +47,25 @@ const PAR_LE_JOURNAL := "par le journal"
 const AU_CLIC := "au clic"
 const PAR_L_ASSISTANT := "par l'assistant"
 
-## Faux : la liste suit les fiches d'essai. Un test le change.
+## Vrai : le fichier local compte, et la porte peut le changer. Un test le change.
 static var par_le_fichier := OS.get_cmdline_user_args().has("--terminal")
+## La liste livrée avec le jeu. Un test la change ; "" : aucune.
+static var livree := "res://scripts/bdd/data/a_tester.json"
+
+## Ce qui n'a rien à faire dans une liste publique : chemins, adresses.
+static var _prive := RegEx.create_from_string("(?i)/home/|/mnt/|[a-z]:\\\\|user://|https?://|@")
 
 ## Dans l'ordre : {"id", "texte", "fiche", "trace", "commande", "lieu"} ; lieu : [x, y, z], ou [].
 var lignes: Array[Dictionary] = []
+## LOCALE, LIVREE ou FICHES : d'où viennent les lignes en ce moment.
+var sorte := ""
+## Vrai : les fiches, même si la carte a une liste livrée (panneau_essais.gd, F2).
+var catalogue := false
 ## Ce qui n'a pas pu être lu, en clair.
 var erreurs: Array[String] = []
 
+var _carte := ""
+var _livrees: Array = []  # les lignes livrées pour cette carte
 var _fiches := {}       # id -> fiche
 var _allumes: Array = []  # systèmes allumés par les données de la carte
 var _lignes_du_fichier: Array[Dictionary] = []  # {"id", "brut"}, les illisibles aussi
@@ -58,11 +79,12 @@ func _ready() -> void:
 	name = "ListeATester"
 	process_mode = PROCESS_MODE_ALWAYS  # le chat ouvert met le jeu en pause
 	add_to_group("liste_a_tester")
-	var carte: String = get_node("/root/Sauvegarde").carte
-	_allumes = Fiches.systemes_allumes(carte)
-	for fiche in Fiches.lire(carte):
+	_carte = get_node("/root/Sauvegarde").carte
+	_allumes = Fiches.systemes_allumes(_carte)
+	for fiche in Fiches.lire(_carte):
 		_fiches[fiche["id"]] = fiche
-	_lire_etats()
+	if est_allumee(_carte):
+		_livrees = lire_la_livree()["listes"][_carte]["lignes"]
 	relire()
 	get_node("/root/Debug").ligne_notee.connect(_sur_ligne_notee)
 	var minuterie := Timer.new()
@@ -87,8 +109,91 @@ func cliquer(id: String) -> void:
 	_enregistrer()
 
 
+## Ce que le jeu apporte lui-même, {} s'il n'y a rien ou si c'est illisible.
+static func lire_la_livree() -> Dictionary:
+	if livree == "" or not FileAccess.file_exists(livree):
+		return {}
+	var lue: Variant = JSON.parse_string(FileAccess.get_file_as_string(livree))
+	return lue if lue is Dictionary else {}
+
+
+## Les fautes de la liste livrée, en clair ; vide si tout va bien. [param cartes] : les seules
+## qui peuvent en avoir une. [param fiches] : les fiches d'essai, par identifiant.
+static func controler(donnees: Dictionary, cartes: Array, fiches: Dictionary) -> Array:
+	var fautes: Array = []
+	if str(donnees.get("version", "")) == "":
+		fautes.append("« version » : à quelle version du jeu va cette liste ?")
+	for carte: String in donnees.get("listes", {}):
+		var liste: Dictionary = donnees["listes"][carte]
+		if carte not in cartes:
+			fautes.append("« %s » : pas de liste pour cette carte (%s)" % [carte, ", ".join(cartes)])
+		if not liste.get("allumee") is bool or not liste.get("lignes") is Array:
+			fautes.append("« %s » : il faut « allumee » (true ou false) et « lignes »" % carte)
+			continue
+		var vus := []
+		for ligne: Variant in liste["lignes"]:
+			if not ligne is Dictionary or str(ligne.get("id", "")) == "":
+				fautes.append("%s : une ligne sans « id » : %s" % [carte, ligne])
+				continue
+			var ou := "%s, « %s »" % [carte, ligne["id"]]
+			if ligne["id"] in vus:
+				fautes.append(ou + " : deux fois")
+			vus.append(ligne["id"])
+			for cle: String in ligne:
+				if cle not in CLES_LIVREES:
+					fautes.append("%s : « %s » n'existe pas (%s)" % [ou, cle, ", ".join(CLES_LIVREES)])
+			if str(ligne.get("texte", "")).length() not in range(10, TEXTE_MAX + 1):
+				fautes.append("%s : « texte » de 10 à %d signes" % [ou, TEXTE_MAX])
+			if _prive.search(str(ligne)) != null:
+				fautes.append(ou + " : un chemin ou une adresse, à enlever : cette liste est publique")
+			if ligne.has("fiche") and not fiches.has(ligne["fiche"]):
+				fautes.append("%s : fiche inconnue, « %s »" % [ou, ligne["fiche"]])
+			# Ce que la ligne ne dit pas vient de sa fiche.
+			var fiche: Dictionary = fiches.get(ligne.get("fiche", ""), {})
+			var commande := str(ligne.get("commande", fiche.get("commande", "")))
+			var lieu: Variant = ligne.get("lieu", fiche.get("lieu"))
+			var trace := str(ligne.get("trace", fiche.get("trace", "")))
+			if commande != "" and not commande_connue(commande):
+				fautes.append("%s : commande inconnue, « %s »" % [ou, commande])
+			if lieu != null and _lieu(lieu).is_empty():
+				fautes.append(ou + " : « lieu » s'écrit [x, y, z]")
+			if commande == "" and lieu == null and not ligne.get("sans_bouton", false) and not fiche.has("sans_bouton"):
+				fautes.append(ou + " : « commande » ou « lieu » pour son bouton, sinon \"sans_bouton\": true")
+			if not ligne.get("au_clic", false) and (trace == "" or not RegEx.create_from_string(trace, false).is_valid()):
+				fautes.append(ou + " : une « trace » du journal la coche, sinon \"au_clic\": true")
+	return fautes
+
+
+## Vrai si la liste de [param carte] est allumée dans data/a_tester.json.
+static func est_allumee(carte: String) -> bool:
+	return lire_la_livree().get("listes", {}).get(carte, {}).get("allumee", false)
+
+
+## Vrai si la liste se montre d'office ; le catalogue des fiches attend F2.
+func est_a_tester() -> bool:
+	return sorte != FICHES
+
+
+func _quelle_sorte() -> String:
+	if par_le_fichier and FileAccess.file_exists(FICHIER):
+		return LOCALE
+	if not _livrees.is_empty():
+		return FICHES if catalogue else LIVREE
+	return LOCALE if par_le_fichier else FICHES
+
+
 ## Relit la source si elle a changé.
 func relire() -> void:
+	if _quelle_sorte() != sorte:
+		# La porte ajoute une ligne à la liste livrée : ce qui était coché le reste.
+		var voulue := _quelle_sorte()
+		var avant := _etats.duplicate() if sorte == LIVREE and voulue == LOCALE else {}
+		sorte = voulue
+		_source = null
+		_etats.clear()
+		_ecrit = ""
+		_lire_etats()
+		_etats.merge(avant)
 	var source := _lire_la_source()
 	if source == _source:
 		return
@@ -114,7 +219,9 @@ func _est_dans_la_liste(id: String) -> bool:
 
 
 func _lire_la_source() -> String:
-	if par_le_fichier:
+	if sorte == LIVREE:
+		return "\n".join(_livrees.map(func(l: Variant) -> String: return JSON.stringify(l, "", false)))
+	if sorte == LOCALE:
 		var fichier := FileAccess.open(FICHIER, FileAccess.READ)
 		if fichier != null:
 			return fichier.get_as_text()
@@ -256,7 +363,7 @@ func _marquer(id: String, coche: bool, facon: String, preuve := "") -> void:
 # --- L'état, gardé d'un lancement à l'autre ------------------------------------
 
 func _chemin_etat() -> String:
-	return ETAT if par_le_fichier else ETAT_FICHES
+	return ETATS[sorte]
 
 
 func _lire_etats() -> void:
