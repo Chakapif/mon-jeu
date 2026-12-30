@@ -34,6 +34,8 @@
 		"dossier": "res://assets/voix/boss_final",
 		"volume_db": 3.0,
 		"baisse_db": -11.0,
-		"fondu_s": 0.3
+		"fondu_s": 0.3,
+		"_provisoires": "Phrases faites par une voix de synthèse (Supertonic 3, outils/voix/synthese.py), en attendant les vraies : esprit/erreur. Pour la vraie voix, déposer un fichier du même nom ; puis retirer la ligne.",
+		"provisoires": ["air/chute"]
 	}
 }

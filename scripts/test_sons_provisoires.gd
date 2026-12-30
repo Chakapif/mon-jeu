@@ -39,6 +39,9 @@ func _lancer() -> void:
 	_verifier(sons.evenements.has("neuf"), "la carte d'essai reçoit l'évènement vide")
 	_verifier(not sons.evenements["connu"].has("provisoire"), "un évènement de sons.json ne change pas")
 	_verifier(sons.jouer("neuf") != null, "il se joue")
+	var Commandes := preload("res://scripts/commandes_terminal.gd")
+	_verifier(Commandes.existe("son") and "provisoire" in sons._commande_son(PackedStringArray(["neuf"])),
+		"/son neuf le fait entendre (bouton « À tester »)")
 	sons.regler_boucle("neuf", 1.0)
 	await process_frame
 	_verifier(sons.lecteur_boucle("neuf") != null, "un son provisoire peut tourner en boucle (la pluie)")
@@ -47,6 +50,7 @@ func _lancer() -> void:
 	await process_frame
 	_verifier(sons.evenements.keys() == ["connu"], "retirés en quittant la carte")
 	_verifier(sons.lecteur_boucle("neuf") == null, "sa boucle s'en va avec lui")
+	_verifier(not Commandes.existe("son"), "et /son avec eux")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 

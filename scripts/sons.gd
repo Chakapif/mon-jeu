@@ -21,6 +21,7 @@ extends Node
 ## table là où le système « sons_provisoires » est allumé, et s'en vont ailleurs.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
 const CHEMIN_PROVISOIRES := "res://scripts/bdd/data/sons_provisoires.json"
 const SYSTEME_PROVISOIRES := "sons_provisoires"
@@ -170,6 +171,7 @@ func _suivre_les_provisoires() -> void:
 		return
 	_provisoires_poses = voulus
 	if not voulus:
+		Commandes.oublier("son")
 		for evenement in _provisoires:
 			if is_same(evenements.get(evenement), _provisoires[evenement]):
 				evenements.erase(evenement)
@@ -186,7 +188,51 @@ func _suivre_les_provisoires() -> void:
 		evenements[evenement] = _provisoires[evenement]
 		for chemin in _provisoires[evenement].get("fichiers", []):
 			_demander(chemin)
+	Commandes.ajouter("son", "écouter un son provisoire, ici, sans rien lancer : /son cloche_du_chateau (sans nom : la liste)", _commande_son)
 	get_node("/root/Debug").noter("sons", "sons provisoires posés : %d évènements" % _provisoires.size())
+
+
+## /son <nom> : pour les lignes « À tester », un son provisoire joué tel quel, non situé.
+func _commande_son(arguments: PackedStringArray) -> String:
+	var nom := arguments[0] if not arguments.is_empty() else ""
+	if "/" in nom:
+		return _ecouter_la_voix(nom)
+	if not _provisoires.has(nom) or not evenements.has(nom):
+		return "Sons provisoires : " + ", ".join(PackedStringArray(_provisoires.keys()))
+	var lecteur := jouer(nom)   # sans position : entendu tel quel, où qu'on soit
+	if lecteur == null:
+		return "Fichier introuvable pour « %s »" % nom
+	get_node("/root/Debug").noter("sons", "son provisoire écouté : %s" % nom)
+	return "« %s » (son provisoire) : %s" % [nom, lecteur.stream.resource_path.get_file()]
+
+
+const DOSSIER_VOIX := "res://assets/voix/boss_final/"
+var _voix_ecoutee: AudioStreamPlayer
+
+
+## /son air/chute : les trois indices d'une voix d'esprit, l'un après l'autre, sur le bus Voix.
+func _ecouter_la_voix(nom: String) -> String:
+	var chemins := []
+	for i in range(1, 4):
+		if ResourceLoader.exists("%s%s_%d.ogg" % [DOSSIER_VOIX, nom, i]):
+			chemins.append("%s%s_%d.ogg" % [DOSSIER_VOIX, nom, i])
+	if chemins.is_empty():
+		return "Aucune voix pour « %s » (esprit/erreur, comme air/chute)" % nom
+	if _voix_ecoutee == null:
+		_voix_ecoutee = AudioStreamPlayer.new()
+		_voix_ecoutee.bus = &"Voix"
+		add_child(_voix_ecoutee)
+	_dire_a_la_suite(chemins)
+	get_node("/root/Debug").noter("sons", "son provisoire écouté : %s" % nom)
+	return "« %s » : %d phrases (voix de synthèse, provisoire)" % [nom, chemins.size()]
+
+
+func _dire_a_la_suite(chemins: Array) -> void:
+	for chemin: String in chemins:
+		_voix_ecoutee.stream = load(chemin)
+		_voix_ecoutee.play()
+		await _voix_ecoutee.finished
+		await get_tree().create_timer(0.6).timeout
 
 
 # Lu sur un autre fil, avant qu'on en ait besoin : aucun arrêt d'image au premier coup.

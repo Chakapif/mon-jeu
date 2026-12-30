@@ -36,7 +36,9 @@
 				{"id": "arene", "fiche": "galerie", "texte": "Fais venir des créatures chez Aldric"},
 				{"id": "planeur", "fiche": "vol_combat_vif", "texte": "Saute du tremplin et pique vers le bas", "trace": "\\[vol\\] vol plané .*jauge jusqu'à [1-9]"},
 				{"id": "longue_vue", "fiche": "longue_vue", "texte": "Longue-vue : V, puis Espace tenu pour voler", "commande": "/longue_vue prendre", "trace": "\\[longue_vue\\] envol en"},
-				{"id": "commandes", "texte": "Choisis où aller, depuis le chat", "commande": "/lieu", "trace": "\\[terminal\\] /(aide|lieu)"}
+				{"id": "commandes", "texte": "Choisis où aller, depuis le chat", "commande": "/lieu", "trace": "\\[terminal\\] /(aide|lieu)"},
+				{"id": "son_cloche", "texte": "Écoute la cloche du château (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : cloche_du_chateau", "commande": "/son cloche_du_chateau"},
+				{"id": "voix_vent_chute", "texte": "Écoute le Vent : trois indices (voix de synthèse)", "trace": "\\[sons\\] son provisoire écouté : air/chute", "commande": "/son air/chute"}
 			]
 		},
 		"grand_siege": {
@@ -53,6 +55,15 @@
 				{"id": "siege_petite_charge", "texte": "L'aube, quelques feux : la petite charge, puis le chef", "trace": "\\[siege\\] .*20 cavaliers derrière la crête", "commande": "/nuit petite_charge"},
 				{"id": "siege_crete_vide", "texte": "L'aube, aucun feu : la crête vide, le chef à abattre seul", "trace": "\\[siege\\] .*crête vide", "commande": "/nuit crete_vide"},
 				{"id": "siege_coffre", "texte": "La nuit tenue : ouvre le coffre de l'aube", "trace": "\\[siege\\] .*un coffre attend", "commande": "/nuit charge"},
+				{"id": "son_cor_des_morts", "texte": "Écoute le cor des morts (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_cor_des_morts", "commande": "/son siege_cor_des_morts"},
+				{"id": "son_cor_du_mur", "texte": "Écoute le cor du mur (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_cor_du_mur", "commande": "/son siege_cor_du_mur"},
+				{"id": "son_cor_des_secours", "texte": "Écoute le cor des secours (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_cor_des_secours", "commande": "/son siege_cor_des_secours"},
+				{"id": "son_cor_de_la_charge", "texte": "Écoute le cor de la charge (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_cor_de_la_charge", "commande": "/son siege_cor_de_la_charge"},
+				{"id": "son_belier", "texte": "Écoute le bélier contre la porte (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_belier", "commande": "/son siege_belier"},
+				{"id": "son_herse_soulevee", "texte": "Écoute la herse qu'on soulève (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_herse_soulevee", "commande": "/son siege_herse_soulevee"},
+				{"id": "son_herse_retombe", "texte": "Écoute la herse qui retombe (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_herse_retombe", "commande": "/son siege_herse_retombe"},
+				{"id": "son_mur_tombe", "texte": "Écoute le mur qui tombe (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_mur_tombe", "commande": "/son siege_mur_tombe"},
+				{"id": "son_pluie", "texte": "Écoute la pluie du siège (son provisoire)", "trace": "\\[sons\\] son provisoire écouté : siege_pluie", "commande": "/son siege_pluie"},
 				{"id": "siege_revenir", "texte": "Revenir à la carte d'essai, ta partie intacte", "trace": "\\[carte\\] /lieu essai", "commande": "/lieu essai"}
 			]
 		},
