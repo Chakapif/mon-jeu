@@ -173,7 +173,7 @@
 		"crachat": { "degats_part": 0.15, "intervalle_s": 4.0 }
 	},
 	"_dragonnets": "Système « dragonnets » : le moment « la couvée » (duel_dragons/couvee.gd, dragonnet.gd). Deux petits de Cethiel. « vie_s » : secondes qu'un joueur moyen met à abattre chacun. GARDIEN : à « devant_m » du corps de sa mère, entre elle et le héros ; lui vivant, sa roche reste fermée. Toutes les « repos_s », si le héros est à moins de « fond_a_m », un rond de braise de « rayon_m » pendant « annonce_s », puis il y fond : « morsure_part » de la vie. VOLEUR : il tourne autour du héros à « tourne_m » ; toutes les « vole_tous_les_s », il prend une rune à sa mère en « prend_s » ; à « runes_max », il les jette toutes : la salve dorée part. Abattu à moins de « eclate_a_m » d'elle, gardien tombé, chaque rune portée lui coûte « blesse_part_par_rune » de sa vie et ouvre sa roche « ouvre_s_par_rune » secondes. « fauche_part » : ce que la charge de leur mère leur enlève.",
-	"dragonnets": { "vie_s": { "gardien": 10.0, "voleur": 7.0 }, "echelle": 1.6, "teinte": [1.9, 1.05, 0.95], "hauteur_m": 1.4, "vitesse_m_s": 11.0,
+	"dragonnets": { "vie_s": { "gardien": 10.0, "voleur": 7.0 }, "echelle": 1.6, "teinte": [1.3, 1.25, 1.8], "hauteur_m": 1.4, "vitesse_m_s": 11.0,
 		"devant_m": 3.0, "fond_a_m": 12.0, "annonce_s": 1.1, "rayon_m": 2.6, "fond_m_s": 22.0, "morsure_part": 0.15, "repos_s": 5.0,
 		"tourne_m": 4.0, "tourne": 0.9, "vole_tous_les_s": 6.0, "prend_s": 1.2, "runes_max": 5, "eclate_a_m": 14.0, "ouvre_s_par_rune": 3.0, "blesse_part_par_rune": 0.012, "fauche_part": 0.5 },
 	"meteorites": { "crachat": 0.2, "annonce": 2.5, "intervalle": 0.5 }

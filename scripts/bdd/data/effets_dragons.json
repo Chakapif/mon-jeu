@@ -38,6 +38,12 @@
 			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.35, "chauffe_du_coup": 0.5, "fend_m": 0.17, "leve_m": 0.32, "penche": 0.6, "tremble": 1.0, "depart_m": 2.0, "onde_s": 0.12, "refroidit_s": 1.6, "projette": 4.2, "pose_s": 3.2 },
 			"gravats": 90, "poussieres": 26, "pics_pas_m": 0.62, "pics_haut_m": [1.3, 2.7], "pics_tient_s": 1.25, "pierres": 70, "nuage": 60, "etincelles": 40
 		},
+		"plongeon": {
+			"_": "Un petit de Cethiel fond sur ce rond (dragonnet.gd).",
+			"scene": "coup_de_pied", "geste": "esquiver", "morceau_m": 0.7, "epaisseur_m": 0.45, "levees": 0.45, "reste_s": 4.0,
+			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.35, "chauffe_du_coup": 0.4, "fend_m": 0.14, "leve_m": 0.2, "penche": 0.5, "tremble": 0.8, "onde_s": 0.1, "refroidit_s": 1.6, "projette": 3.5, "pose_s": 2.4 },
+			"gravats": 30, "poussieres": 10, "pics_pas_m": 0.8, "pics_haut_m": [0.4, 0.9], "pics_tient_s": 0.8, "pierres": 24, "nuage": 18, "etincelles": 16
+		},
 		"charge": {
 			"scene": "charge", "geste": "esquiver", "morceau_m": 1.0, "epaisseur_m": 0.55, "levees": 0.45, "reste_s": 7.0,
 			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.3, "chauffe_du_coup": 0.35, "fend_m": 0.16, "leve_m": 0.26, "penche": 0.5, "tremble": 0.9, "refroidit_s": 1.6, "projette": 4.5, "pose_s": 3.5 },

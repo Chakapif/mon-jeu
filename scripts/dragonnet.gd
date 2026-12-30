@@ -15,7 +15,7 @@ enum Role { GARDIEN, VOLEUR }
 const SCENE := "res://scenes/ennemi.tscn"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
-const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 
 var duel: Node         # duel_dragons.gd
 var role := Role.GARDIEN
@@ -119,7 +119,10 @@ func _garder(delta: float) -> void:
 		return
 	var vers := (ici - mere.global_position) * Vector3(1, 0, 1)
 	vers = vers.normalized() if vers.length() > 0.5 else mere.avant()
-	var place: Vector3 = mere.global_position + vers * (float(mere.rayon_corps) + float(reglage["devant_m"]))
+	# Son corps est long : devant sa gueule comme sur ses flancs, il reste dehors.
+	var place := mere.global_position
+	while mere.distance_bord(place) < float(reglage["devant_m"]):
+		place += vers * 0.5
 	_filer(_sol(place) + Vector3.UP * float(reglage["hauteur_m"]), float(reglage["vitesse_m_s"]), delta, ici)
 	if _attente <= 0.0 and Vector2(ici.x - global_position.x, ici.z - global_position.z).length() <= float(reglage["fond_a_m"]):
 		_annoncer()
@@ -128,10 +131,7 @@ func _garder(delta: float) -> void:
 func _annoncer() -> void:
 	_temps = 0.0
 	_but = _sol(_joueur.global_position)
-	var tour := PackedVector3Array()
-	for k in 20:
-		tour.append(_but + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 20.0) * float(reglage["rayon_m"]))
-	_anneau = Effets.lisere(duel.cethiel, tour, 0.35, BRAISE, duel.attaques.RECHERCHE_SOL)
+	_anneau = duel.annoncer("plongeon", EffetsDragons.tour_rond(_but, float(reglage["rayon_m"])), float(reglage["annonce_s"]), {}, _but)
 	duel.attaques._jouer_son("dragon_feu", global_position)
 	_jouer(anim_attaque, true)
 
@@ -149,8 +149,12 @@ func _mordre() -> void:
 	if dans_la_zone(_joueur.global_position) and _joueur.global_position.y - _but.y < 2.5:
 		get_node("/root/Debug").annoncer_attaque(self, "morsure")
 		_joueur.get_node("CombatJoueur").recevoir_part_de_vie(float(reglage["morsure_part"]), "morsure du gardien")
-	Effets.poussiere_ronde(self, 0.4, float(reglage["rayon_m"]), 1.5)
-	_effacer_l_anneau()
+	if _anneau.has_method("frapper"):
+		_anneau.frapper()  # le sol éclate, puis la zone s'efface toute seule
+		_anneau = null
+	else:
+		Effets.poussiere_ronde(self, 0.4, float(reglage["rayon_m"]), 1.5)
+		_effacer_l_anneau()
 	_fond = false
 	_attente = float(reglage["repos_s"])
 	_jouer(anim_poursuite)
@@ -158,7 +162,10 @@ func _mordre() -> void:
 
 func _effacer_l_anneau() -> void:
 	if is_instance_valid(_anneau):
-		_anneau.queue_free()
+		if _anneau.has_method("lacher"):
+			_anneau.lacher()
+		else:
+			_anneau.queue_free()
 	_anneau = null
 
 

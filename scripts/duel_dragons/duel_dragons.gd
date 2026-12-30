@@ -1152,13 +1152,14 @@ func _mur_devant(longueur: float, devant: Vector3 = cethiel.avant()) -> float:
 
 ## La zone d'une attaque de Cethiel, au bord exact de ce qui blesse. Le dessin en relief
 ## vient d'effets_dragons.gd ; sans lui, un mince liseré de braise.
-func annoncer(attaque: String, tour: PackedVector3Array, duree: float, plus := {}) -> Node3D:
+## [param centre] : d'où le sol se fend ; sans lui, de Cethiel.
+func annoncer(attaque: String, tour: PackedVector3Array, duree: float, plus := {}, centre := Vector3.INF) -> Node3D:
 	var effets := effets_dragons()
 	if effets != null:
 		var connues: Dictionary = effets.reglages()["attaques"]
 		var cle := attaque if connues.has(attaque) else attaque.trim_suffix("_long")
 		if connues.has(cle) and connues[cle].has("scene"):
-			return effets.annoncer(cethiel, cle, "cethiel", tour, cethiel.global_position, duree, plus)
+			return effets.annoncer(cethiel, cle, "cethiel", tour, centre if centre.is_finite() else cethiel.global_position, duree, plus)
 	# Un point tous les deux mètres : le liseré suit le relief.
 	var points := PackedVector3Array()
 	for i in tour.size():
