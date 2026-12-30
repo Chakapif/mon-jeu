@@ -116,10 +116,10 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond"]
+const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "pique"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
-const URGENTS := ["charge", "traversee", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
+const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle"]
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
@@ -854,14 +854,14 @@ func interrompre() -> void:
 	_appui_garde = ""
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
-		pouvoirs.ranger_la_dague()
+		pouvoirs.pique.arreter()
 	if sorts_talents != null:
 		sorts_talents.interrompre()
 
 
-## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
+## Vrai pendant le bond de géant ou le piqué : il n'est pas perché, il va retomber.
 func en_bond() -> bool:
-	return pouvoirs != null and pouvoirs.en_bond()
+	return pouvoirs != null and (pouvoirs.en_bond() or pouvoirs.pique.en_cours())
 
 
 ## Vrai pendant la mise à mort : ni pas ni saut, seule une esquive en sort (player.gd).

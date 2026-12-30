@@ -188,18 +188,11 @@ func _ce_qui_reste() -> void:
 	await _cas("tout en blanc sur lui, la même épée dans le sac", tenue, {"epee": 1}, "Vendre 1 objet blanc, 1 argent 60 cuivre", {}, 160)
 
 
-# Son coup de dague frappe avec la meilleure dague qu'il a, même rangée dans le sac.
+# Aucun de ses sorts ne se sert plus d'une dague rangée dans le sac.
 func _la_dague_de_l_elfe() -> void:
 	print("\n-- La dague de l'elfe --")
-	var elfe := {"arme": "arc", "torse": "cape_elfe"}
-	await _cas("elfe : une dague reste, l'autre part", elfe, {"dague": 2, "hache": 1}, "Vendre 2 objets blancs, 2 argent 60 cuivre", {"dague": 1}, 260)
-	_verifier(Styles.meilleure_dague(_joueur) == "dague", "son coup de dague garde sa force (%s)" % Styles.meilleure_dague(_joueur))
-	await _cas("elfe, une seule dague", elfe, {"dague": 1}, RIEN, {"dague": 1}, 0)
-	await _cas("elfe, une meilleure dans le sac", elfe, {"dague": 1, "dague:rare": 1}, "Vendre 1 objet blanc, 80 cuivre", {"dague:rare": 1}, 80)
-	await _cas("elfe, dague en main", {"arme": "dague", "torse": "cape_elfe"}, {"dague": 1}, "Vendre 1 objet blanc, 80 cuivre", {}, 80)
-	await _cas("elfe, dague rouillée", elfe, {"dague_rouillee": 1}, "Vendre 1 objet blanc, 8 cuivre", {}, 8)
-	await _cas("chevalier", {"arme": "epee", "torse": "cuirasse"}, {"dague": 1}, "Vendre 1 objet blanc, 80 cuivre", {}, 80)
-	await _cas("magicien", {"arme": "baton", "torse": "robe_magicien"}, {"dague": 1}, "Vendre 1 objet blanc, 80 cuivre", {}, 80)
+	await _cas("elfe : ses dagues blanches partent avec le reste", {"arme": "arc", "torse": "cape_elfe"}, {"dague": 2, "dague:rare": 1, "dague_rouillee": 1, "hache": 1},
+		"Vendre 4 objets blancs, 3 argent 48 cuivre", {"dague:rare": 1}, 348)
 
 
 # Les deux journaux, sans l'heure ni l'endroit.

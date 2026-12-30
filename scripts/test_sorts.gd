@@ -27,7 +27,7 @@ func _lancer() -> void:
 	await _bond()
 	await _bond_et_foule()
 	await _bond_et_lieux()
-	await _coup_de_dague()
+	await _pique()
 	await _esquive()
 	await _fin_d_esquive()
 	await _tourbillon()
@@ -67,8 +67,8 @@ func _la_table() -> void:
 	_verifier(Styles.sorts_de("epee", "guerrier", 1) == ["coup_simple", "", "", "", "", ""]
 		and Styles.sorts_de("epee", "guerrier", 3) == ["coup_simple", "coup_brutal", "", "", "", ""]
 		and Styles.sorts_de("hache:rare", "guerrier", 10) == ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", "geant"], "chevalier")
-	_verifier(Styles.sorts_de("arc:rare", "elfe", 10) == ["tir_puissant", "fleche_explosive", "bond", "coup_dague", "esquive", "pluie_fleches"]
-		and Styles.sorts_de("arbalete", "elfe", 10) == ["tir_rapide", "fleche_explosive", "bond", "coup_dague", "esquive", "pluie_fleches"], "elfe, à l'arc et à l'arbalète")
+	_verifier(Styles.sorts_de("arc:rare", "elfe", 10) == ["tir_puissant", "fleche_explosive", "bond", "pique", "esquive", "pluie_fleches"]
+		and Styles.sorts_de("arbalete", "elfe", 10) == ["tir_rapide", "fleche_explosive", "bond", "pique", "esquive", "pluie_fleches"], "elfe, à l'arc et à l'arbalète")
 	var fautes := []
 	for arme in ARMES:
 		for tenue in TENUES:
@@ -79,7 +79,7 @@ func _la_table() -> void:
 						fautes.append("%s, %s, %d : %s" % [arme, tenue, niveau, id])
 	_verifier(fautes.is_empty(), "jamais deux fois le même, jamais avant son niveau, jamais un inconnu %s" % [fautes])
 	_verifier(Styles.niveau_du_sort("esquive") == 8 and Styles.niveau_du_sort("dash") == 0, "chaque sort a son niveau")
-	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 4 : Bond de géant. Niveau 6 : Coup de dague. Niveau 8 : Esquive."
+	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 4 : Bond de géant. Niveau 6 : Piqué. Niveau 8 : Esquive."
 		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")) == "Niveau 1 : Tir puissant. Niveau 2 : Flèche explosive. Niveau 10 : Pluie de flèches." and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
 		"la cape dit ses sorts : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe")))
 
@@ -595,55 +595,37 @@ func _bond_et_lieux() -> void:
 	await _tremplin_du_sommet(iles)
 
 
-func _coup_de_dague() -> void:
-	print("\n-- Le coup de dague --")
+# Le reste est dans test_elfe.gd : hauteur, direction, foule, murs, coupures.
+func _pique() -> void:
+	print("\n-- Le piqué --")
 	await _au_niveau(10)
-	await _style("cape_elfe", "arbalete")
-	await _preparer()
-	for cle: String in _donnees.inventaire.vers_dictionnaire():
-		if Styles.sans_rarete(cle) in ["dague", "dague_rouillee"]:
-			_donnees.inventaire.retirer(cle, _donnees.inventaire.compter(cle))
-	var fiche := Catalogue.obtenir_capacite("coup_dague")
-	var forces := [_pouvoirs.degats(120, fiche)]
-	for cle in ["dague", "dague:legendaire"]:
-		_donnees.inventaire.ajouter(cle)
-		forces.append(_pouvoirs.degats(120, fiche))
-	_verifier(forces == [68, 137, 410], "sans dague 68, dague commune 137, légendaire trois fois plus %s" % [forces])
-	_donnees.inventaire.retirer("dague:legendaire")
-	_verifier(is_equal_approx(Styles.recharge(_donnees, fiche), 6.0), "prêt en 6 s, quelle que soit la dague")
-	var cible := await _poser(Vector3(0.0, 0.0, 2.0))
-	var place := cible.global_position
-	var squelette: Skeleton3D = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
-	_combat._charges = 0
-	_combat.lancer("coup_dague")
-	await _temps(0.1)
-	_verifier(squelette.has_node("DagueEnMain") and not squelette.get_node("Equipement_arme").visible, "la dague en main, l'arbalète cachée")
-	await _temps(0.6)
-	_verifier(_perdu(cible) == 137 and cible.global_position.distance_to(place) < 0.5 and _combat._charges == 0, "%d dégâts, sans le pousser (%.1f m) ni charger le coup brutal" % [_perdu(cible), cible.global_position.distance_to(place)])
-	_verifier(not squelette.has_node("DagueEnMain") and squelette.get_node("Equipement_arme").visible, "puis l'arbalète revient")
-	for cas in [["mort", func() -> void: _combat.tuer(true)], ["étourdi", func() -> void: Etourdissement.appliquer(_joueur, 0.5)], ["tenue changée", func() -> void: await _porter("torse", "cuirasse")],
-			["arme changée", func() -> void: await _porter("arme", "arc")]]:
-		await _style("cape_elfe", "arbalete")
-		await _preparer()
-		_combat.lancer("coup_dague")
-		await _temps(0.1)
-		await cas[1].call()
-		await _temps(0.05)
-		_verifier(not squelette.has_node("DagueEnMain") and squelette.get_node("Equipement_arme").visible, "%s en plein geste : plus de dague en main" % cas[0])
-		if cas[0] == "mort":
-			await _laisser_revenir()
-		else:
-			await _temps(1.0)
-		await _au_niveau(10)
 	await _style("cape_elfe", "arc")
 	await _preparer()
-	cible = await _poser(Vector3(0.0, 0.0, 10.0), 50000)  # encore devant lui après la traversée
+	var cible := await _poser(Vector3(0.0, 0.0, 2.0), 50000)
+	var place := cible.global_position
+	_combat._charges = 0
 	_joueur.get_node("Ciblage").choisir(cible)
-	_combat.lancer("coup_dague")
+	_combat.lancer("pique")
 	await _temps(0.6)
 	var apres := _perdu(cible)
+	_verifier(apres > 0 and cible.global_position.distance_to(place) < 0.5 and _combat._charges == 0, "%d dégâts, sans le pousser (%.1f m) ni charger le coup brutal" % [apres, cible.global_position.distance_to(place)])
 	await _temps(2.0)
 	_verifier(_perdu(cible) > apres, "et l'arc tire de nouveau tout seul (%d)" % (_perdu(cible) - apres))
+	await _style("cape_elfe", "arbalete")
+	await _preparer()
+	_combat.lancer("pique")
+	await _temps(0.1)
+	await _porter("arme", "epee")
+	await _temps(1.0)
+	_verifier(not _pouvoirs.pique.en_cours() and _joueur.is_on_floor() and _joueur.is_physics_processing(), "une autre arme en plein vol : il finit son piqué")
+	await _style("cape_elfe", "arc")
+	await _preparer()
+	_combat.lancer("pique")
+	await _temps(0.15)
+	var en_l_air: bool = _pouvoirs.pique.en_cours()
+	_combat.tuer(true)
+	_verifier(en_l_air and not _pouvoirs.pique.en_cours() and _joueur.is_physics_processing(), "mort en plein vol : il s'arrête là")
+	await _laisser_revenir()
 
 
 func _esquive() -> void:
@@ -922,7 +904,7 @@ func _enchainer(premier: String, second: String, apres: float, coupure := Callab
 
 func _aucun_appui_perdu() -> void:
 	print("\n-- Aucun appui perdu : bouger ou se défendre pendant un autre sort --")
-	const URGENTS := ["charge", "blocage", "bond", "coup_dague", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
+	const URGENTS := ["charge", "blocage", "bond", "pique", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
@@ -1209,7 +1191,7 @@ func _contre_les_dragons() -> void:
 	await _au_niveau(10)
 	var fautes := []
 	for cas in [["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"], 1.25],
-			["cape_elfe", "arc", ["auto", "tir_puissant", "fleche_explosive", "coup_dague", "pluie_fleches"], 1.1],
+			["cape_elfe", "arc", ["auto", "tir_puissant", "fleche_explosive", "pique", "pluie_fleches"], 1.1],
 			["cape_elfe", "arbalete", ["tir_rapide", "fleche_explosive"], 1.1],
 			["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"], 1.5],
 			["cuirasse", "arbalete", ["tir_rapide", "fleche_explosive"], 1.5], ["cape_elfe", "epee", ["coup_simple"], 1.1], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:
