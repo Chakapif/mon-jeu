@@ -26,6 +26,7 @@ var _neant: Node3D
 var _sorcier: Node3D
 var _punitions: Punitions
 var _erreurs: Array = []
+var _tout_le_journal := false  # DIAG, à retirer
 
 
 func _initialize() -> void:
@@ -57,7 +58,7 @@ func _lancer() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	# Ce que ton ombre écrit au journal de partie, pour suivre son histoire dans la sortie.
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
-		if "ton ombre" in ligne:
+		if "ton ombre" in ligne or _tout_le_journal:  # DIAG : _tout_le_journal, à retirer
 			print("        journal : " + ligne))
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
@@ -644,7 +645,9 @@ func _tester_ton_ombre() -> void:
 	_verifier(magie.lancer_le_grand() and magie.ombres.size() == 1, "elle se détache du joueur")
 	var ombre: CharacterBody3D = magie.ombres[0]
 	var nee := Engine.get_physics_frames()
+	_tout_le_journal = true
 	ombre.tree_exiting.connect(func() -> void:  # DIAG, à retirer
+		_tout_le_journal = false
 		var chaine := []
 		var n: Node = ombre
 		while n != null:
