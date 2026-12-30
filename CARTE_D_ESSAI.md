@@ -54,9 +54,11 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
-| Dragon vert toujours ciblable | jouable |
-| Dragon volant | jouable |
+| Le dragon volant s'appelle Vorndrak | jouable |
+| Vorndrak toujours ciblable | jouable |
+| Vorndrak, le dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Les effets des dragons | jouable |
 | Effets des coups du héros | jouable |
 | Effets préparés pendant le chargement | jouable |
 | Éléphant de guerre, version sauvage | jouable |
@@ -164,6 +166,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
+| Vorndrak vole plus naturellement | jouable |
 | Tremplin et vol plané | jouable |
 | Vraie poussière | jouable |
 | Attaques des gardiens : le sol se fend | jouable |
@@ -411,7 +414,7 @@ Dans la fenêtre de Maëlle, le coffre personnel et le menu d'Échap, les bouton
 
 Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
-- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
+- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, Vorndrak.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
 - **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories, armures et tout_au_maximum de essai/butin.json dans butin.json.
 
@@ -617,7 +620,7 @@ Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic dro
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
 
-La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.
+La cible n'est plus perdue avec la distance, Tab porte plus loin et Vorndrak, le dragon vert, reste ciblable à portée de sort.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cibler le dragon pendant un vol de combat, puis s'éloigner.
@@ -946,17 +949,31 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 | Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 | Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
-## Dragon vert toujours ciblable
+## Le dragon volant s'appelle Vorndrak
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Le dragon vert se cible et se blesse dès qu'il est à portée.
+Son nom s'affiche partout : sur sa barre de vie, dans la cible, et quand il te tue. Sur les autres cartes, il reste « Dragon vert ».
+
+- **Où** : Dans les airs, au-dessus des îles.
+- **Comment l'essayer** : Prendre un vol de combat, viser le dragon et lire sa barre de vie.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "dragon_nomme" dans scripts/bdd/data/systemes_reserves.json, mettre "dragon_nomme": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Son nom | Vorndrak | Vorndrak | `scripts/bdd/data/dragon_combat.json` |
+
+## Vorndrak toujours ciblable
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Vorndrak, le dragon vert, se cible et se blesse dès qu'il est à portée.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Pendant un vol de combat, viser le dragon vert.
+- **Comment l'essayer** : Pendant un vol de combat, viser Vorndrak.
 - **Pour le mettre dans le jeu** : Mettre "dragon_toujours_ciblable": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Dragon volant
+## Vorndrak, le dragon volant
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
@@ -982,6 +999,21 @@ Les os volent quand un squelette meurt.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Les effets des dragons
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Les attaques de Cethiel et de Vorndrak se lisent dans le décor : l'herbe roussit et fume avant le souffle, le sol se fend et se soulève avant le coup de pied, la charge et le piqué, un talus de terre se lève et fume avant le mur de feu, des rochers en feu montent avant les météorites. La limite est une fissure où la braise perce ; elle passe au bord de la zone, ou 30 cm plus loin au plus. Autour, le sol abîmé se perd dans l'herbe. Au coup : pics de roche, terre projetée, vraies flammes et fumée épaisse. La terre et la braise pour Cethiel, un feu vert-de-gris pour Vorndrak. Zones, dégâts et délais sont ceux d'avant.
+
+- **Où** : Contre Cethiel, au lac, et contre Vorndrak dans les airs.
+- **Comment l'essayer** : Laisser Cethiel frapper le sol puis souffler, et sortir de la terre fendue à temps.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "effets_dragons" dans scripts/bdd/data/systemes_reserves.json, mettre "effets_dragons": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de flammes dans le souffle (à baisser d'abord si le jeu ralentit ; les autres quantités sont à côté) | 150 | 150 | `scripts/bdd/data/effets_dragons.json` |
+| Couleur du feu de Vorndrak (les autres couleurs sont à côté) | 26785a | 26785a | `scripts/bdd/data/effets_dragons.json` |
 
 ## Effets des coups du héros
 
@@ -1167,7 +1199,7 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 |---|---|---|---|
 | Ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
 | Gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Cethiel et Vorndrak | rare | rare | `scripts/bdd/data/regle_degats.json` |
 | Miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
 | Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
 | Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
@@ -2856,6 +2888,21 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 | Vitesse du squelette arbalétrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette mage de feu (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette mage de foudre (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+
+## Vorndrak vole plus naturellement
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Il penche dans les virages, ses battements ne sont jamais réguliers, son corps monte et descend avec ses ailes, sa tête regarde où il va et sa queue suit avec retard. Son trajet et ce qu'on peut frapper ne changent pas.
+
+- **Où** : Dans le ciel, partout sur la carte.
+- **Comment l'essayer** : Lever la caméra et le regarder tourner, puis cracher son mur de feu.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "vol_naturel" dans scripts/bdd/data/systemes_reserves.json, mettre "vol_naturel": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Inclinaison la plus forte | voir le fichier | voir le fichier | `scripts/vol_naturel.gd` |
+| Retard de la queue (s par os) | voir le fichier | voir le fichier | `scripts/vol_naturel.gd` |
 
 ## Tremplin et vol plané
 
