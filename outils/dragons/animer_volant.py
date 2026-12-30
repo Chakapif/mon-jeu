@@ -12,6 +12,9 @@ deux gestes sans retour, `mord` (campe, il leve la tete puis la jette au sol, la
 gueule se ferme a la derniere image) et `meurt` (campe, il s'effondre et reste
 couche), et deux autres boucles : `essouffle`, la tete dans l'herbe apres `mord`,
 et `pietine`, un poignet et la patte d'en face se levent tour a tour quand il pivote.
+Son feu : `inspire` (il recule la tete, puis la jette en avant, gueule ouverte, a la
+derniere image), `brule` (boucle : il souffle) et `crache` (la gueule vers le ciel,
+cinq a-coups, puis il se recampe).
 Toutes les rotations sont exprimees dans les axes du monde : X vers la gauche
 du dragon, Y vers le haut, Z vers la tete.
 """
@@ -31,6 +34,10 @@ CHUTE = 1.5       # le temps de s'effondrer
 MORSURE = 1.1     # la derniere image est le coup ; le jeu l'accorde a son annonce
 HALETE = 1.1      # une respiration, la tete au sol
 PAS = 1.0         # deux pas sur place : un de chaque cote
+INSPIRE = 1.8     # comme la morsure : la derniere image est le coup
+BRULE = 0.4       # un tremblement, pendant qu'il souffle
+CRACHE = 2.5
+CRACHATS = (0.24, 0.36, 0.48, 0.6, 0.72)  # quand part chaque boule (dragon.gd les connait)
 
 # Le cou, de la base au crane (degres vers le bas), puis le crane, puis de quel cote vont
 # le cou et le crane (le modele regarde un peu a gauche), et la gueule (0 : grande
@@ -38,6 +45,10 @@ PAS = 1.0         # deux pas sur place : un de chaque cote
 LEVEE = ((-20, -22, -14, 6, 24), 26, (-3, -8), 4)
 TENDUE = ((8, 15, 18, 16, 14), -30, (-4, -1), 4)  # en route vers le sol, encore ouverte
 MORDUE = ((13, 19, 22, 19, 17), -37, (-4, -1), -20)
+RECULEE = ((-23, -15, -1, 16, 28), 39, (-4, -15), -20)
+SOUFFLEE = ((-1, 2, 10, 18, 22), 5, (-4, -3), 4)
+AU_CIEL = ((-6, -13, -16, -14, -11), 1, (-5, -8), 4)
+A_COUP = ((-4, -10, -13, -11, -8), 5, (-5, -8), 0)  # au moment ou une boule part
 
 # Une aile gauche au sol : ou se plante le poignet, de quel cote sort le coude, et vers
 # ou part chacun des quatre doigts, segment par segment.
@@ -268,6 +279,33 @@ def fabriquer(source, sortie):
     g.animer("mord", MORSURE, mord, os_animes, ips=30)
     g.animer("essouffle", HALETE, lambda t: tendre_le_cou(g, campe, MORDUE, 0.5 - 0.5 * np.cos(2 * np.pi * t / HALETE)),
              os_animes, ips=12)
+
+    reculee, soufflee, au_ciel, a_coup = (tendre_le_cou(g, campe, geste) for geste in (RECULEE, SOUFFLEE, AU_CIEL, A_COUP))
+
+    def inspire(t):
+        u = t / INSPIRE
+        if u < 0.4:
+            v = u / 0.4
+            return entre(campe_souffle, reculee, v * v * (3 - 2 * v))
+        if u < 0.85:  # il prend son souffle
+            return reculee
+        return entre(reculee, soufflee, ((u - 0.85) / 0.15) ** 2)
+
+    def crache(t):
+        u = t / CRACHE
+        if u < 0.2:
+            v = u / 0.2
+            return entre(campe_souffle, au_ciel, v * v * (3 - 2 * v))
+        if u > 0.8:
+            v = (u - 0.8) / 0.2
+            return entre(au_ciel, campe_souffle, v * v * (3 - 2 * v))
+        coup = max(max(0.0, 1.0 - abs(u - quand) / 0.04) for quand in CRACHATS)
+        return entre(au_ciel, a_coup, coup)
+
+    g.animer("inspire", INSPIRE, inspire, os_animes, ips=30)
+    g.animer("brule", BRULE, lambda t: tendre_le_cou(g, campe, SOUFFLEE, 0.25 - 0.25 * np.cos(2 * np.pi * t / BRULE)),
+             os_animes, ips=20)
+    g.animer("crache", CRACHE, crache, os_animes, ips=30)
 
     def pietine(t):
         a = 2 * np.pi * t / PAS
