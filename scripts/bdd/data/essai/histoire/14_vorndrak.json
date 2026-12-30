@@ -11,7 +11,7 @@
 			"quand": "dragon_tue",
 			"trace": "\\[combat\\] mort du dragon volant",
 			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
-			"journal": "Il tourne au-dessus d'elle. Il crie.",
+			"journal": "Il tourne au-dessus du lac. Monte l'escalier des îles : au sommet, le souffle te jette jusqu'à lui.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -20,12 +20,11 @@
 				}
 			],
 			"lieu": [
-				67,
+				60,
 				0,
 				-104
 			],
-			"ou": "au-dessus du lac, là où tu es",
-			"ici": true
+			"ou": "au pied de l'escalier des îles, au bord du lac"
 		},
 		{
 			"id": "ciel",
