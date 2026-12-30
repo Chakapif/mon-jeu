@@ -133,7 +133,7 @@ func _tester_au_sol_divin() -> void:
 	var sac: Inventaire = _joueur.inventaire
 	var rang := _rang(VUE)
 	var voulu := Catalogue.reglage("halo_divin")
-	Catalogue._reglages["halo_divin"] = 1.0  # éteint pour l'instant dans le jeu : le contrôle suit, à la réouverture
+	Catalogue._reglages["halo_divin"] = 1.0
 	for i in 30:
 		await physics_frame
 	sol._lacher(Vector2.ZERO, {"rang": rang, "cle": VUE})

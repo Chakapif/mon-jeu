@@ -32,5 +32,6 @@
 	"lieu_sorcier": false,
 	"bois": false,
 	"pierre": false,
-	"galerie": false
+	"galerie": false,
+	"boss_final": false
 }
