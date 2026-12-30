@@ -146,7 +146,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Mana : remontée rapide | jouable |
 | Poser une maison ou un décor pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
-| La marche vers le Nord : on part du sud | jouable |
+| La grande marche : on part de loin | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
@@ -175,7 +175,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Passer une scène : maintenir Espace | jouable |
-| Le paysage autour du grand chemin (nord) | jouable |
+| Le paysage autour du grand chemin, après le lac | jouable |
 | Petites barres de vie des deux dragons | jouable |
 | Petites fenêtres à l'écran | jouable |
 | Le Phénix : l'aigle brûlé | jouable |
@@ -511,7 +511,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; une erreur coûte 25 % de la vie, une petite 15 % (voir « Cethiel et Vorndrak ensemble »). À la manche 10, le sorcier s'en mêle.
 
-- **Où** : Autour du lac, au nord du château (crâne sur les cartes).
+- **Où** : Autour du lac (crâne sur les cartes).
 - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
@@ -650,7 +650,7 @@ Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : el
 
 Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
 
-- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Où** : Au sommet de la tour de guet ronde, dans la cour du château.
 - **Comment l'essayer** : Monter le colimaçon, clic droit sur le canon, viser à la souris, clic gauche pour partir. Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
 - **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
 
@@ -666,7 +666,7 @@ Un canon au sommet de la tour de guet lance le héros à travers la carte. On vi
 
 Le canon de la tour de guet devient un vrai canon ancien : fût de fonte, affût et plateau de bois usés, boulets. Le tir crache du feu, des étincelles et une fumée de poudre qui traîne. Rien d'autre ne change : on entre, on vise et on part comme avant.
 
-- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Où** : Au sommet de la tour de guet ronde, dans la cour du château.
 - **Comment l'essayer** : Monter le colimaçon, tourner autour du canon, clic droit pour entrer, viser haut puis bas, clic gauche pour partir. Éteindre « canon_realiste » dans F1 remet l'ancien canon au prochain chargement de la carte.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" ou "jeanzantest" à la ligne « canon_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans les réglages de cette carte.
 
@@ -717,7 +717,7 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 
 Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre lances de fer : la foudre tombe sur l'une, puis sur l'autre. Au milieu, un gardien de pierre. Tes coups ricochent sur lui ; seule la foudre le fend, et là il faut frapper. Arrache une lance (plus de bouclier), plante-la près de lui, écarte-toi. Les mains libres, son revers se pare (lumière d'or) et le fait tituber. À la moitié, il jette les lances. À la fin, la foudre tombe sur celui qui porte la lance : lance-la sur lui. Y mourir coûte autant que partout ailleurs.
 
-- **Où** : Au sud-ouest du départ : le nuage noir et ses éclairs se voient de loin.
+- **Où** : Le nuage noir et ses éclairs se voient de loin.
 - **Comment l'essayer** : Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_orages" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_orages": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/cercle_des_orages.tscn dans la carte (sa place : data/lieux_vivants/orages.json).
 
@@ -767,7 +767,7 @@ Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long mess
 
 Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Trois portes : la grande à l'entrée, une plus petite à gauche et une à droite. Fermées, les ennemis doivent les enfoncer ou passer par une brèche. Un éléphant ne passe par aucune : il casse le mur. Quand un mur ou une porte tombe, la cloche de la cour sonne. Les dégâts restent en quittant le jeu ; la mort qui fait tout perdre refait le château.
 
-- **Où** : Le château : la grande porte est à l'ouest, les deux autres au fond du mur nord et du mur sud. La cloche est dans la cour, à gauche en entrant.
+- **Où** : Le château : la grande porte face au chemin, la porte de gauche et la porte de droite au fond des deux murs de côté. La cloche est dans la cour, à gauche en entrant.
 - **Comment l'essayer** : Clic droit sur une porte pour la fermer ou l'ouvrir. Dans le terminal, /porte frappe la plus proche et /mur frappe le mur le plus proche. Puis, hors combat, clic droit sur la brèche ou sous l'arche pour réparer : des pierres pour un mur, des bûches pour une porte.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chateau_cassable » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -786,9 +786,9 @@ Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Troi
 
 **État** : jouable (suivi : [#447](https://github.com/Chakapif/mon-jeu/issues/447))
 
-Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : une grande à l'ouest, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.
+Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : la grande, face au chemin, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.
 
-- **Où** : Le château, à l'est du départ.
+- **Où** : Le château, au bout du chemin.
 - **Comment l'essayer** : Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chateau_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -816,7 +816,7 @@ Sur les îles volantes, le monstre ne reste plus bloqué contre un arbre ou un r
 
 Ils passent la porte du château sans se coincer, coupent devant toi quand tu cours, et rentrent si tu es perché là où ils ne peuvent pas monter.
 
-- **Où** : Partout sur la carte d'essai ; le plus net : la porte ouest du château.
+- **Où** : Partout sur la carte d'essai ; le plus net : la grande porte du château.
 - **Comment l'essayer** : Attirer des squelettes, entrer dans la cour et se mettre derrière un mur : ils font le tour par la porte. Puis courir en travers devant eux, ou monter sur une tour.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "chemins_ennemis" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et la valeur du réglage dans scripts/bdd/data/reglages.json.
 
@@ -967,7 +967,7 @@ Trois coffres (départ, plaine, château) : équipement de rareté tirée au sor
 
 En haut de chacune des quatre tours du dôme, un coffre contre les créneaux, de l'autre côté du cristal. Il contient toujours un équipement, légendaire une fois sur dix, et se remplit à nouveau comme les autres coffres.
 
-- **Où** : Au sommet des tours du dôme ; « Y aller » mène devant la tour Sud.
+- **Où** : Au sommet des tours du dôme ; « Y aller » mène devant l'une d'elles.
 - **Comment l'essayer** : Monter l'escalier, faire le tour du cristal, clic droit sur le coffre. D'en bas, il est hors de portée.
 - **Pour le mettre dans le jeu** : Avec les tours ouvertes (fiche « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « coffres_des_tours » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json et recopier « sortes » dans scripts/bdd/data/coffres.json.
 
@@ -1232,16 +1232,16 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 
 Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. Elle est en quatre pans, un par tour. Elle n'arrête que le héros en vol, très haut.
 
-- **Où** : Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle de l'est, derrière le château.
+- **Où** : Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle qui est derrière le château.
 - **Comment l'essayer** : Regarder le cristal en haut de la tour et son rayon.
 - **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "dome_magique": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Place de la tour nord (x, z) | [0.0, -172.0] | [0.0, -172.0] | `scripts/bdd/data/ambiance.json` |
-| Place de la tour est (x, z) | [172.0, 0.0] | [172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
-| Place de la tour sud (x, z) | [0.0, 172.0] | [0.0, 172.0] | `scripts/bdd/data/ambiance.json` |
-| Place de la tour ouest (x, z) | [-172.0, 0.0] | [-172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour du haut de la carte (x, z) | [0.0, -172.0] | [0.0, -172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour de droite sur la carte (x, z) | [172.0, 0.0] | [172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour du bas de la carte (x, z) | [0.0, 172.0] | [0.0, 172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour de gauche sur la carte (x, z) | [-172.0, 0.0] | [-172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
 | Force de la barrière | 1.6 | 1.6 | `scripts/bdd/data/ambiance.json` |
 | Hauteur où elle arrête le héros (m, 0 = jamais) | 90 | 90 | `scripts/bdd/data/ambiance.json` |
 
@@ -1423,7 +1423,7 @@ Contre les arrêts de l'image en plein combat : les portails et les acteurs de l
 
 L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand tu as bougé, et jamais tous à la même image. Il marche, tourne, charge et ouvre les murs comme avant ; quand aucun chemin ne va plus près de toi, il ne s'arrête pas : il vient tout droit et charge ce qui l'en empêche. Seuls l'eau et le vide le retiennent.
 
-- **Où** : L'éléphant posé à l'est du château, et ceux des vagues.
+- **Où** : L'éléphant posé derrière le château, et ceux des vagues.
 - **Comment l'essayer** : L'attirer, puis garder un mur du château ou un gros rocher entre lui et toi : il en fait le tour.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « chemins_ennemis », ajouter "jeu" à la ligne « elephant_chemin_commun » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1433,7 +1433,7 @@ L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand
 
 L'éléphant de guerre ne contourne plus le petit décor. En marchant comme en chargeant, il couche les arbres de chaque côté de lui et fait éclater les étals, la charrette, la clôture de l'arène et les petits rochers : leurs morceaux volent, rebondissent, puis disparaissent. Tout revient au bout de trois minutes. Il contourne encore l'eau, les falaises, les gros rochers et les bâtiments. Les marchands, les coffres et les mannequins de Roland n'ont rien. Les autres ennemis passent par le chemin ouvert.
 
-- **Où** : L'éléphant posé à l'est du château, et ceux des vagues. Les étals sont dans la cour du château.
+- **Où** : L'éléphant posé derrière le château, et ceux des vagues. Les étals sont dans la cour du château.
 - **Comment l'essayer** : L'attirer jusqu'à un bois et passer derrière les arbres, ou jusqu'à un étal.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « bois », ajouter "jeu" à la ligne « elephant_demolit » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
@@ -1467,7 +1467,7 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 
 Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.
 
-- **Où** : Un seul, à l'est du château, en terrain plat, loin de la gare.
+- **Où** : Un seul, derrière le château, en terrain plat, loin de la gare.
 - **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
 
@@ -1530,7 +1530,7 @@ De loin, un squelette bondit là où la terre se fend, dans un cercle au liseré
 
 Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les quatre tours du dôme, la tour de guet et le donjon, et montent jusqu'au toit. Ils montent tous en même temps. Une porte fermée les retient 2 secondes, moins s'ils sont plusieurs. Les vagues arrivent devant la porte. Les plus gros (boss, éléphants) restent dehors.
 
-- **Où** : Dans toutes les tours et le donjon ; « Y aller » mène devant la tour Sud.
+- **Où** : Dans toutes les tours et le donjon ; « Y aller » mène devant l'une d'elles.
 - **Comment l'essayer** : Attirer des squelettes, entrer, refermer la porte derrière soi (clic droit) et monter. Ou lancer une vague (/vague) et l'attendre sur le toit.
 - **Pour le mettre dans le jeu** : Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
 
@@ -1749,7 +1749,7 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 
 Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.
 
-- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied.
+- **Où** : Au-delà de la gare. On y entre à pied.
 - **Comment l'essayer** : Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.
 - **Pour le mettre dans le jeu** : Elle n'y passe pas : c'est un outil pour choisir les modèles pendant le développement.
 
@@ -1817,9 +1817,9 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 
 **État** : jouable (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
 
-Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.
+Une porte dans le mur de droite du château, un quai, et un train à vapeur qui mène à la carte de jeu. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu. La carte de jeu n'a pas de gare : on y arrive là où on l'avait quittée, et l'on revient ici par l'accueil.
 
-- **Où** : Au sud du château : sortir par la porte de droite du mur sud. Le quai est à gauche, au sud-est du château.
+- **Où** : Au château, sortir par la porte de droite : le quai est à gauche.
 - **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train finit son tour tout seul. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.
 - **Pour le mettre dans le jeu** : Accord du game designer donné (issue 257), mais pour l'instant la gare n'est que sur la carte d'essai. Pour la carte de jeu : ajouter "jeu" à la ligne « gare » de systemes_reserves.json, mettre "gare": true dans systemes.json, et choisir entre l'impasse de gare.json et la boucle de essai/gare.json. Reste aussi à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde.
 
@@ -2234,7 +2234,7 @@ Les sons et les effets du combat sont lus sur le disque juste après l'ouverture
 
 Une vieille église de bois sur sa butte, dix feux devant, une seule lampe dedans. Des gens de bois sont assis sur les bancs. Va au fond.
 
-- **Où** : Au nord-est du grand chemin, après le lac : l'allée de feux.
+- **Où** : À l'écart du grand chemin, après le lac : l'allée de feux.
 - **Comment l'essayer** : Remonter l'allée, entrer, aller vers la lampe. La porte reste ouverte. Terminal : /lieu eglise_noire pour y aller, /lieu eglise_noire veille pour recommencer, /lieu eglise_noire ouverte pour voir la fin.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_eglise_noire » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/eglise_noire.json.
 
@@ -2257,7 +2257,7 @@ Une vieille église de bois sur sa butte, dix feux devant, une seule lampe dedan
 
 Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et les autres répondent au loin l'un après l'autre. Mais deux maillons sont cassés : il faut y porter le feu soi-même. Rien ne presse, et plus il y a de feux allumés, plus les cavaliers seront nombreux à l'aube du grand siège.
 
-- **Où** : Le brasero de la première torche est à la fourche du départ, au sud. Les bûchers suivent le grand chemin vers le nord.
+- **Où** : Le brasero de la première torche est à la fourche du départ. Les bûchers suivent le grand chemin.
 - **Comment l'essayer** : Clic droit sur le brasero pour y prendre une torche. Elle ne s'use pas, mais le souffle d'un garde l'éteint : un feu la ranime. Reste contre un bûcher et il prend ; un vrai coup reçu, et c'est à refaire. Le deuxième est tenu par deux gardes, le sixième a son bois mouillé. Un feu pris ne s'éteint plus. Terminal : /lieu feux pour y aller, /lieu feux veille pour tout éteindre et recommencer.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut un chemin et sept hauteurs qui se voient : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.
 
@@ -2274,7 +2274,7 @@ Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et 
 
 Au bout d'une allée de pierres et de feux, un géant mort est assis dans la neige. Quelqu'un entretient les feux. Quand on arrive à ses pieds, l'allée s'éteint derrière soi, un feu après l'autre.
 
-- **Où** : Au sud-ouest de la carte, à l'ouest de la fourche du départ.
+- **Où** : Dans la plaine, passé la fourche du départ : une allée de feux entre des pierres levées.
 - **Comment l'essayer** : Marcher dans l'allée jusqu'à ses pieds, puis se retourner. Tout se rallume quand on est reparti.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tombe_du_geant » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tombe_du_geant.json.
 
@@ -2284,7 +2284,6 @@ Au bout d'une allée de pierres et de feux, un géant mort est assis dans la nei
 | à quelle distance de lui l'allée s'éteint (m) | 10 | 10 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
 | un feu s'éteint toutes les (s) | 0.9 | 0.9 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
 | la neige autour : largeur et quantité | { "rayon_m": 46.0, "quantite": 0.7 } | { "rayon_m": 46.0, "quantite": 0.7 } | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
-| les pierres, leur taille et leur place | [{ "modele": "geant", "x": 0.0, "z": 0.0 }, { "modele": "menhir_a", "x": 0.5, "z": -8.5, "tour_deg": 20.0, "haut_m": 17.0, "enfonce": 0.5, "penche_deg": [-3.0, 2.0] }, { "modele": "menhir_b", "x": -9.0, "z": -6.0, "tour_deg": 80.0, "haut_m": 12.5, "enfonce": 0.5, "penche_deg": [4.0, -5.0] }, { "mode… (la suite dans le fichier) | [{ "modele": "geant", "x": 0.0, "z": 0.0 }, { "modele": "menhir_a", "x": 0.5, "z": -8.5, "tour_deg": 20.0, "haut_m": 17.0, "enfonce": 0.5, "penche_deg": [-3.0, 2.0] }, { "modele": "menhir_b", "x": -9.0, "z": -6.0, "tour_deg": 80.0, "haut_m": 12.5, "enfonce": 0.5, "penche_deg": [4.0, -5.0] }, { "mode… (la suite dans le fichier) | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
 
 ## Le tumulus : le roi sans couronne
 
@@ -2292,7 +2291,7 @@ Au bout d'une allée de pierres et de feux, un géant mort est assis dans la nei
 
 Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.
 
-- **Où** : Sous la grande butte aux pierres debout, à l'ouest.
+- **Où** : Sous la grande butte aux pierres debout, après le camp des morts.
 - **Comment l'essayer** : Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance. Posée sur un tombeau, le roi l'écrase et son arme y reste prise 3,2 s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.
 
@@ -2318,7 +2317,7 @@ Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la da
 
 Cinq maisons vides derrière une palissade. Un feu brûle pourtant au seuil de l'une d'elles. Qui s'en approche le voit s'éteindre ; plus tard, il reprend devant une autre maison.
 
-- **Où** : Au sud de la carte, au bord de la route du sud.
+- **Où** : Au bord de la route, une heure de marche après la forteresse.
 - **Comment l'essayer** : Marcher vers le feu. Il s'éteint à 11 m. Attendre une minute, ou s'éloigner, et regarder où il reprend.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_village_abandonne » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/village_abandonne.json.
 
@@ -2351,7 +2350,7 @@ Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu d
 
 Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près. Après une mort, on repart du dernier lit où l'on a dormi.
 
-- **Où** : Dans les maisons posées avec /poser maison ; la première attend près de la tour sud du dôme.
+- **Où** : Dans les maisons posées avec /poser maison ; la première attend près d'une tour du dôme.
 - **Comment l'essayer** : Perdre un peu de vie, s'éloigner des ennemis, attendre 10 secondes, puis clic droit sur le lit. Essayer aussi juste après un coup : une phrase dit pourquoi c'est refusé.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lit_de_repos » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans scripts/bdd/data/systemes.json, et poser scenes/lit_de_maison.tscn dans la carte.
 
@@ -2520,7 +2519,7 @@ Le mana remonte bien plus vite, même en combat.
 
 /poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. On peut aussi poser une tour, un puits, une forge, une charrette, des étals, un mannequin, un rocher, un menhir ou un arbre, puis /souris pour le prendre et le tourner à la molette, ou /deplacer, /tourner 45, /agrandir 1.5. L'assistant peut faire la même chose pendant que tu joues.
 
-- **Où** : Partout sur la terre ferme de la carte d'essai. Une première maison attend près de la tour sud du dôme.
+- **Où** : Partout sur la terre ferme de la carte d'essai. Une première maison attend près d'une tour du dôme.
 - **Comment l'essayer** : Entrée, /poser maison. Le chat dit pourquoi si l'endroit ne va pas. /retirer enlève celle que tu regardes, sinon la dernière ; /retirer tout les enlève toutes.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Une maison qui plaît se recopie dans les données de la carte.
 
@@ -2548,14 +2547,14 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
 | Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 3 | `scripts/bdd/data/marchand.json` |
 
-## La marche vers le Nord : on part du sud
+## La grande marche : on part de loin
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-La carte d'essai refaite, étape par étape. Le départ est au sud, vers (-20 ; 184), et un grand chemin mène au nord ; un sentier passe par l'ouest. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin vers le nord, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on repart du nouveau départ. Le château, le lac, les îles et les quatre tours ne bougent pas.
+La carte d'essai refaite, étape par étape. Le départ est loin du château, vers (-20 ; 184), et un grand chemin y mène ; un sentier fait le détour. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin sur le chemin, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on repart du nouveau départ. Le château, le lac, les îles et les quatre tours ne bougent pas.
 
-- **Où** : Au sud de la carte, à 23 m de la tour du dôme.
-- **Comment l'essayer** : Appuyer sur « Y aller », puis marcher vers le nord. Dix secondes plus loin, le tremplin lance jusque dans la cour du château. L'interrupteur remet la carte d'avant, après un rechargement.
+- **Où** : Au bout du grand chemin, à 23 m d'une tour du dôme.
+- **Comment l'essayer** : Appuyer sur « Y aller », puis suivre le grand chemin. Dix secondes plus loin, le tremplin lance jusque dans la cour du château. L'interrupteur remet la carte d'avant, après un rechargement.
 - **Pour le mettre dans le jeu** : Rien à reprendre : la carte de jeu garde son départ.
 
 ## Matières sobres
@@ -2617,7 +2616,7 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 
 Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps tout seul, puis on choisit une seule part à garder : des os longs, ou l'os que la mort a laissé (feu, foudre, tué étourdi), ou la moelle noire d'un gardien, d'un dragon ou d'un boss. À l'enclume du château, on choisit la pièce portée, la qualité visée et la matière ; le résultat est annoncé, et la forge réussit toujours, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
 
-- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.
+- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château.
 - **Comment l'essayer** : Fouille un corps, puis clic droit de nouveau, tout près : le héros le dépèce, et tu choisis ce que tu gardes. À l'enclume, clic droit, choisis une pièce et une qualité, puis « Forger ». Bouger arrête le travail, sans rien coûter. F1 donne les matières et les rangs pour aller plus vite.
 - **Pour le mettre dans le jeu** : Ajouter « jeu » à "metiers" dans scripts/bdd/data/systemes_reserves.json, mettre "metiers": true dans scripts/bdd/data/systemes.json.
 
@@ -3045,14 +3044,14 @@ Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du so
 | Temps où l'aide se montre (s) | 5 | 5 | `scripts/bdd/data/passer_les_scenes.json` |
 | Vitesse de la fin de la scène | 25 | 25 | `scripts/bdd/data/passer_les_scenes.json` |
 
-## Le paysage autour du grand chemin (nord)
+## Le paysage autour du grand chemin, après le lac
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-Entre le lac et la porte du Nord, la plaine n'est plus vide : des buttes, des bosquets, des arbres morts, un vieux champ de bataille et un camp de siège abandonné. Du décor à regarder, sans rôle dans le jeu. Les arbres se coupent et les rochers se minent. Les autres tronçons suivront.
+Entre le lac et la porte de guerre, la plaine n'est plus vide : des buttes, des bosquets, des arbres morts, un vieux champ de bataille et un camp de siège abandonné. Du décor à regarder, sans rôle dans le jeu. Les arbres se coupent et les rochers se minent. Les autres tronçons suivront.
 
-- **Où** : Au nord de la carte d'essai, du lac au mur.
-- **Comment l'essayer** : Appuyer sur « Y aller », puis suivre la route vers le nord. L'interrupteur remet la plaine nue, après un rechargement.
+- **Où** : Le long du grand chemin, du lac au mur.
+- **Comment l'essayer** : Appuyer sur « Y aller », puis suivre la route vers le mur. L'interrupteur remet la plaine nue, après un rechargement.
 - **Pour le mettre dans le jeu** : Rien à reprendre : la carte de jeu garde son relief.
 
 ## Petites barres de vie des deux dragons
@@ -3227,7 +3226,7 @@ Des crocs de pierre jaillissent du sol l'un après l'autre, puis le passage s'ou
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur vers l'ouest, où ils sont.
+Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur à l'orée du bois, où ils sont.
 
 - **Où** : Autour du château.
 - **Comment l'essayer** : Sortir du château par la porte ; parler à Maëlle, près du départ.
@@ -3443,7 +3442,7 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. On y entre à tout niveau, et des os d'anciens héros gisent devant. Mort là-bas, le portail est refermé : le héros suivant attend que le sorcier revienne. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1.
 
-- **Où** : Au sud du château, dans la plaine vide : la foudre violette se voit de loin.
+- **Où** : Dans la plaine vide : la foudre violette se voit de loin.
 - **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : les os d'anciens héros devant le portail, te plaisent-ils ou faut-il les retirer ; ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_sorcier" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_sorcier": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/retour_du_sorcier.tscn dans la carte (sa place : data/lieux_vivants/sorcier.json).
 
@@ -3479,7 +3478,7 @@ Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta
 
 En haut de quelques collines attend un rocher plus gros que le héros. Un coup, et il dévale : il écrase les ennemis, couche les arbres, creuse un sillon, et continue. Il écrase aussi le héros.
 
-- **Où** : En haut de la colline du sud-ouest, de la grande colline à l'ouest du départ, et de deux autres.
+- **Où** : En haut de quatre collines, dont la grande colline près du départ.
 - **Comment l'essayer** : Écrire /rocher dans le terminal (Entrée) pour arriver derrière un rocher, face à la pente ; /rocher encore pour le suivant, /rocher ici pour en poser un devant soi. Clic droit dessus : il part à l'opposé du héros, plus vite si l'on arrive en courant. On peut le rattraper et le frapper encore.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "rochers_roulants" dans scripts/bdd/data/systemes_reserves.json, mettre "rochers_roulants": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/rochers_roulants.tscn dans la carte.
 
@@ -3796,6 +3795,7 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 | Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
 | Dégâts en moins pendant Dispersion (part, 1 : aucun) | 1 | 1 | `scripts/bdd/data/facons/tisseombre.json` |
+| À quelle distance Maëlle le voit faire, et réagit (m) | — | 15 | `scripts/bdd/data/pnjs.json` |
 
 ## Ton fantôme
 
@@ -3827,7 +3827,7 @@ Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son é
 
 La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
-- **Où** : Au sud-ouest de la cour du château, la tour ronde.
+- **Où** : Dans la cour du château, la tour ronde.
 - **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes y entrent et montent te chercher.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
@@ -3842,7 +3842,7 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 
 On entre dans les quatre tours du dôme par leur grande porte de bois. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
 
-- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
+- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant l'une d'elles.
 - **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis entrent et montent te chercher. Les plus gros (boss, éléphants) restent dehors : de l'intérieur, tes coups ne les blessent pas (« Bloqué »).
 - **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
@@ -3858,7 +3858,7 @@ On entre dans les quatre tours du dôme par leur grande porte de bois. Dedans : 
 
 Les quatre tours du dôme sont en pierre sombre, avec une galerie de bois, un toit d'ardoise, un porche et des créneaux. Le cristal est sombre, ses veines brillent et respirent lentement, et il éclaire les créneaux en violet : on le repère de loin. Rien ne change de place : la porte, l'escalier, la terrasse, le cristal et le dôme gardent leurs mesures.
 
-- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
+- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant l'une d'elles.
 - **Comment l'essayer** : Regarder la tour de loin puis de près, entrer, monter jusqu'au cristal. Avec F1, « Tours du dôme en vieille pierre » décoché puis la carte rouverte, les anciennes tours reviennent.
 - **Pour le mettre dans le jeu** : Avec les tours ouvertes (fiche « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « tours_du_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 

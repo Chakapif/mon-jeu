@@ -112,6 +112,7 @@
 		"cercle": "coup_puissant",
 		"griffe": "coup_puissant",
 		"implosion": "foudre",
+		"cri_implosion": "sauron_destruction",
 		"orbe": "foudre_echo",
 		"rayon": "foudre",
 		"sceau": "portail_grave_fermeture",

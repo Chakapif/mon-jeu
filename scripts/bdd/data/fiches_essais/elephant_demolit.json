@@ -2,7 +2,7 @@
 	"id": "elephant_demolit",
 	"nom": "L'éléphant détruit le décor",
 	"description": "L'éléphant de guerre ne contourne plus le petit décor. En marchant comme en chargeant, il couche les arbres de chaque côté de lui et fait éclater les étals, la charrette, la clôture de l'arène et les petits rochers : leurs morceaux volent, rebondissent, puis disparaissent. Tout revient au bout de trois minutes. Il contourne encore l'eau, les falaises, les gros rochers et les bâtiments. Les marchands, les coffres et les mannequins de Roland n'ont rien. Les autres ennemis passent par le chemin ouvert.",
-	"ou": "L'éléphant posé à l'est du château, et ceux des vagues. Les étals sont dans la cour du château.",
+	"ou": "L'éléphant posé derrière le château, et ceux des vagues. Les étals sont dans la cour du château.",
 	"lieu": [178, 0.5, 40],
 	"comment": "L'attirer jusqu'à un bois et passer derrière les arbres, ou jusqu'à un étal.",
 	"trace": "\\[elephant\\] (\\d+ arbre\\(s\\) couché\\(s\\) sur son passage|.* brisé, en)",

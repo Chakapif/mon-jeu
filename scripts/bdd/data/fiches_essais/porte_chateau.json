@@ -1,7 +1,7 @@
 {
 	"id": "porte_chateau",
 	"nom": "Porte du château dégagée",
-	"description": "Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur vers l'ouest, où ils sont.",
+	"description": "Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur à l'orée du bois, où ils sont.",
 	"ou": "Autour du château.",
 	"lieu": null,
 	"commande": "/lieu porte",
