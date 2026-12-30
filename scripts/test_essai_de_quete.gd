@@ -23,6 +23,7 @@ var _sauvegarde: Sauvegarde
 var _joueur: Joueur
 var _octets := PackedByteArray()
 var _heros := {}
+var _heros_relu := {}  # ce qu'un lancement du jeu lit dans le fichier d'avant l'essai
 var _coffre: Array = []
 var _compte := {}
 var _notes: Array[String] = []
@@ -89,6 +90,13 @@ func _preparer_le_vrai_heros() -> void:
 	_heros = _joueur.vers_dictionnaire().duplicate(true)
 	_coffre = _sauvegarde.coffre.cases().duplicate(true)
 	_compte = _sauvegarde.compte.duplicate(true)
+	var lecteur := Sauvegarde.new()
+	lecteur.chemin = CHEMIN
+	var relu := Joueur.new()
+	lecteur.charger(relu)
+	_heros_relu = relu.vers_dictionnaire().duplicate(true)
+	relu.free()
+	lecteur.free()
 
 
 func _intact(quand: String) -> void:
@@ -146,7 +154,7 @@ func _tester_un_par_un() -> void:
 			relance.chemin = CHEMIN
 			var relu := Joueur.new()
 			var lu := relance.charger(relu)
-			_verifier(lu["reussite"] and relu.vers_dictionnaire() == _heros and relance.coffre.cases() == _coffre,
+			_verifier(lu["reussite"] and relu.vers_dictionnaire() == _heros_relu and relance.coffre.cases() == _coffre,
 				"quitté pendant l'essai de la quête 9 : au lancement suivant, c'est le vrai héros")
 			relu.free()
 			relance.free()
