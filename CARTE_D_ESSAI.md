@@ -124,6 +124,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
 | Les feux d'alarme | jouable |
+| Le tumulus : le roi sans couronne | jouable |
 | Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Un lit et un coffre chez toi | jouable |
@@ -2136,6 +2137,32 @@ Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et 
 | secondes avant que le feu suivant réponde | 7 | 7 | `scripts/bdd/data/lieux_vivants/feux.json` |
 | place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
 | coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
+
+## Le tumulus : le roi sans couronne
+
+**État** : jouable (suivi : [#849](https://github.com/Chakapif/mon-jeu/issues/849))
+
+Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.
+
+- **Où** : Sous la grande butte aux pierres debout, à l'ouest.
+- **Comment l'essayer** : Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance. Posée sur un tombeau, le roi l'écrase et son arme y reste prise 3,2 s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est (m) | -108 | -108 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| secondes de coups pour l'abattre | 40 | 40 | `scripts/bdd/data/pnjs.json` |
+| vitesse du roi (m/s) | 5.2 | 5.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| temps pour sortir du grand coup (s) | 1.05 | 1.05 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| dégâts du grand coup, en part de la vie | 0.45 | 0.45 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| dégâts du balayage, en part de la vie | 0.27 | 0.27 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| arme prise dans un tombeau (s) | 3.2 | 3.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| ce qu'il encaisse de face, en part du coup | 0.2 | 0.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| vie du roi où il appelle sa garde | 0.5 | 0.5 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| secondes avant qu'un garde tombé se relève | 11 | 11 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| pierres qui tombent de la voûte | 6 | 6 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| lumière qui reste dans le noir | 0.12 | 0.12 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+| récompense, une parmi trois | ["epee", "ecu", "cuirasse"] | ["epee", "ecu", "cuirasse"] | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 
 ## Au ralenti plutôt que saccadé
 
