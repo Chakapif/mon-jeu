@@ -8,6 +8,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const ELEPHANT := "elephant_guerre"
 const CHEMIN := "user://test_quitter_la_vague.json"
 const LOIN := Vector3(0.0, 1.0, 200.0)
 
@@ -151,14 +152,17 @@ func _en_pleine_vague(numero: int, fois: int) -> void:
 		await _secondes(3.5)
 		_verifier(_photo() != apres, "puis ils repartent")
 	var fin := 0.0
+	var archers := 0  # l'éléphant mort, ses deux archers descendent se battre : la vague les compte en plus
 	while _vagues.en_cours() and fin < 120.0:
 		_joueur.assaut.vie = 0.6
 		for e in _vagues.ennemis_vivants():
 			_tuer(e)
 			tues += 1
+			archers += 2 if e.get_meta("sorte") == ELEPHANT else 0
 		await _secondes(0.25)
 		fin += 0.25
-	_verifier(not _vagues.en_cours() and tues == total and _joueur.assaut.prochaine == numero + 1, "vague finie : %d tués en tout sur %d" % [tues, total])
+	_verifier(not _vagues.en_cours() and tues == total + archers and _joueur.assaut.prochaine == numero + 1,
+		"vague finie : %d tués en tout sur %d, et %d archers descendus" % [tues, total, archers])
 	_verifier(_joueur.assaut.foule.is_empty(), "plus rien à reprendre")
 
 
