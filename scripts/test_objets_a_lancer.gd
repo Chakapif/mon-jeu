@@ -50,7 +50,7 @@ func _tout() -> void:
 	print("=== Objets à lancer ===")
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["donnees", _donnees_et_butin], ["bref", _appui_bref],
-			["garde", _touche_gardee], ["sol", _s_arreter_au_sol], ["course", _en_courant], ["refus", _refus], ["feu", _feu],
+			["garde", _touche_gardee], ["explique", _on_l_explique], ["sol", _s_arreter_au_sol], ["course", _en_courant], ["refus", _refus], ["feu", _feu],
 			["choc", _choc], ["givre", _givre], ["fumee", _fumee], ["aimant", _aimant],
 			["boss", _boss], ["ecran", _a_l_ecran], ["heritiere", _carte_heritiere]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
@@ -390,6 +390,39 @@ func _touche_gardee() -> void:
 	_clavier(KEY_2, false)
 	await _images(2)
 	_verifier(_reste("bombe_choc") == 8, "puis le chiffre : l'objet part")
+
+
+# On le dit trois fois, à qui lance sans viser ; puis l'info-bulle suffit.
+func _on_l_explique() -> void:
+	print("-- Expliquer comment viser --")
+	var compte: Dictionary = root.get_node("Sauvegarde").compte
+	compte.erase(LancerObjets.DIT)
+	var dit := []
+	for i in 4:
+		await _vider()
+		for ligne: Node in _scene.get_node("ButinJoueur")._messages.get_children():
+			ligne.free()
+		await _appui_court("bombe_choc")
+		dit.append(_message_affiche("Maintiens Alt + 2 pour viser"))
+	_verifier(dit == [true, true, true, false], "appuis brefs : dit trois fois, pas quatre %s" % [dit])
+	compte.erase(LancerObjets.DIT)
+	await _vider()
+	await _touche("bombe_choc", true)
+	await _secondes(0.4)
+	await _touche("bombe_choc", false)
+	_verifier(int(compte.get(LancerObjets.DIT, 0)) == 3, "il a visé : plus besoin de lui dire")
+	await _vider()
+	var bulle: String = _scene.get_node("Hud")._barre_objets.get_child(1).tooltip_text
+	_verifier(bulle.contains("Touche : Alt + 2") and bulle.contains("Maintiens Alt + 2 pour viser"), "l'info-bulle de sa case le dit toujours : %s" % bulle.replace("\n", " / "))
+	var avant := InputMap.action_get_events("objet_2")
+	var autre := InputEventKey.new()
+	autre.physical_keycode = KEY_G
+	InputMap.action_erase_events("objet_2")
+	InputMap.action_add_event("objet_2", autre)
+	_verifier(LancerObjets.comment_viser(1) == "Maintiens G pour viser", "touche changée : la phrase suit (%s)" % LancerObjets.comment_viser(1))
+	InputMap.action_erase_events("objet_2")
+	for evenement in avant:
+		InputMap.action_add_event("objet_2", evenement)
 
 
 # Sur le vrai terrain, pas sur la plateforme : il ne se touche que par-dessus. À moins de
