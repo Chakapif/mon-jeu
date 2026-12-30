@@ -37,6 +37,7 @@ const Immortel := preload("res://scripts/immortel.gd")
 const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
+const Titres := preload("res://scripts/titres/titres.gd")
 const ONGLET_ASSISTANT := 0
 const DUREE_AFFICHAGE := 8.0
 const LIGNES_AFFICHEES := 8
@@ -263,9 +264,18 @@ func _ajouter_au_journal(message: Dictionary, premier: bool) -> void:
 	_journal.push_color(GRIS)
 	_journal.add_text(_heure(message["t"]) + "  ")
 	_journal.pop()
-	_journal.push_color(COULEURS.get(message["auteur"], Color.WHITE))
-	_journal.add_text(NOMS.get(message["auteur"], message["auteur"]) + " : ")
+	var couleur: Color = COULEURS.get(message["auteur"], Color.WHITE)
+	var titre := Titres.du_joueur(self) if message["auteur"] == Conversations.MOI else {}
+	_journal.push_color(couleur)
+	_journal.add_text(NOMS.get(message["auteur"], message["auteur"]) + (", " if not titre.is_empty() else " : "))
 	_journal.pop()
+	if not titre.is_empty():  # celui que porte le joueur (titres.gd), dans sa couleur
+		_journal.push_color(Titres.couleur(titre))
+		_journal.add_text(titre["nom"])
+		_journal.pop()
+		_journal.push_color(couleur)
+		_journal.add_text(" : ")
+		_journal.pop()
 	if message["auteur"] == Conversations.JEU and AideCommandes.actif():
 		_ajouter_des_commandes(message["texte"])
 	else:
@@ -328,7 +338,8 @@ func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> v
 		_plus_bas.visible = plus_haut
 	else:
 		_onglets.remplir()  # la pastille
-	noter("%s : %s" % [NOMS[auteur], _texte_de(message)], COULEURS[auteur])
+	var titre := Titres.du_joueur(self) if auteur == Conversations.MOI else {}
+	noter("%s : %s" % [NOMS[auteur] + (", " + titre["nom"] if not titre.is_empty() else ""), _texte_de(message)], COULEURS[auteur])
 
 
 # --- Les commandes qu'on peut taper --------------------------------------------

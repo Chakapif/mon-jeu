@@ -34,6 +34,8 @@
 		"dossier": "res://assets/voix/boss_final",
 		"volume_db": 3.0,
 		"baisse_db": -11.0,
-		"fondu_s": 0.3
+		"fondu_s": 0.3,
+		"_provisoires": "Phrases faites par une voix de synthèse (Supertonic 3, outils/voix/synthese.py), en attendant les vraies : esprit/erreur. Pour la vraie voix, déposer un fichier du même nom ; puis retirer la ligne.",
+		"provisoires": ["air/aile", "air/bascule", "air/chute", "air/etreinte", "air/explosion", "air/hors_du_roc", "air/jaillissement", "air/meme_couleur", "air/pique", "air/rafale", "air/rayon", "air/regard", "air/sol_efface", "air/tentacule", "eau/avale", "eau/boule", "eau/courant_devie", "eau/eclair", "eau/encre", "eau/fantome_griffon", "eau/griffe", "eau/lances", "eau/traversee", "feu/lave", "feu/oeuf", "feu/ombre", "feu/plumes", "feu/sans_boucle", "foudre/chute", "foudre/grand_eclair", "foudre/pylones", "terre/acide", "terre/case", "terre/dos", "terre/implosion", "terre/trou"]
 	}
 }

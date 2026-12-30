@@ -173,6 +173,7 @@
 	"planeur": true,
 	"vol_combat_vif": true,
 	"chute_au_sol": true,
+	"gare": true,
 	"corps_au_sol": true,
 	"portails_de_pierre": true,
 	"ton_fantome": true,
@@ -188,5 +189,6 @@
 	"tisseombre": true,
 	"lit_et_coffre": true,
 	"meubles_maison": true,
-	"epave": true
+	"epave": true,
+	"sons_provisoires": true
 }

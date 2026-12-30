@@ -1,0 +1,40 @@
+{
+	"_lisez_moi": "Choix provisoire : la voix de Supertonic 3 de chaque esprit et son traitement (outils/voix/synthese.py). voix : style du modèle (M1 à M5, F1 à F5) ; vitesse : 1 normal ; grave : hauteur (moins de 1 : plus grave) ; garder_le_debit : la hauteur baisse sans ralentir ; sature : légère saturation ; filtre : l'écho (ffmpeg).",
+	"air": {
+		"voix": "F1",
+		"vitesse": 1.1,
+		"grave": 0.9,
+		"garder_le_debit": true,
+		"filtre": "aecho=0.8:0.4:40|75:0.25|0.15"
+	},
+	"eau": {
+		"voix": "F2",
+		"vitesse": 0.85,
+		"grave": 0.85,
+		"garder_le_debit": true,
+		"filtre": "aecho=0.8:0.6:90|170|260:0.3|0.22|0.14"
+	},
+	"feu": {
+		"voix": "M2",
+		"vitesse": 1.0,
+		"grave": 0.88,
+		"garder_le_debit": true,
+		"sature": true,
+		"filtre": "aecho=0.8:0.5:60|110|190:0.30|0.20|0.12"
+	},
+	"terre": {
+		"voix": "M1",
+		"vitesse": 0.8,
+		"grave": 0.78,
+		"garder_le_debit": true,
+		"filtre": "aecho=0.8:0.7:120|230|380:0.35|0.25|0.18"
+	},
+	"foudre": {
+		"voix": "M3",
+		"vitesse": 1.25,
+		"grave": 0.9,
+		"garder_le_debit": true,
+		"sature": true,
+		"filtre": "aecho=0.8:0.4:35|70:0.25|0.15"
+	}
+}

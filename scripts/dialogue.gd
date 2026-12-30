@@ -30,6 +30,8 @@ signal maitre_demande(pnj: Node3D)
 signal enchanteur_demande(pnj: Node3D)
 ## Le même clic sur le montreur de l'arène : il propose quoi voir (galerie/fenetre_montreur.gd).
 signal montreur_demande(pnj: Node3D)
+## Le même clic sur le chauffeur du train : la fenêtre du départ s'ouvre.
+signal chauffeur_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
@@ -262,7 +264,8 @@ func _ouvrir(pnj: Node3D) -> void:
 		_ouvrir_la_reprise(pnj, reprise)
 		return
 	for metier: Array in [["marchand", commerce_demande], ["maitre_d_armes", maitre_demande],
-			["enchanteur", enchanteur_demande], ["montreur", montreur_demande]]:
+			["enchanteur", enchanteur_demande], ["montreur", montreur_demande],
+			["chauffeur", chauffeur_demande]]:
 		if _donnees(pnj).get(metier[0], false) and not attendu:
 			fermer()
 			if joueur != null:
