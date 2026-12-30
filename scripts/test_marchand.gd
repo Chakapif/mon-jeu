@@ -108,6 +108,7 @@ func _tester_en_jeu() -> void:
 	root.add_child(scene)
 	await _images(20)
 	var donnees := root.get_node("Joueur")
+	donnees.inventaire.retirer("longue_vue", donnees.inventaire.compter("longue_vue"))  # avant d'ouvrir : la vente vise la première case
 	var corps: CharacterBody3D = scene.get_node("Player")
 	var pnj: Node3D = scene.get_node("Pnjs/Gaspard")
 	var boutique: CanvasLayer = scene.get_node("Boutique")
@@ -135,7 +136,6 @@ func _tester_en_jeu() -> void:
 	await _clic(point, MOUSE_BUTTON_RIGHT)
 	_verifier(boutique.est_ouvert() and not dialogue.est_ouvert(), "clic droit bref : la boutique s'ouvre")
 
-	donnees.inventaire.retirer("longue_vue", donnees.inventaire.compter("longue_vue"))  # la vente vise la première case
 	donnees.inventaire.gagner_pieces(100000)
 	await _images(2)
 	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
