@@ -77,5 +77,6 @@
 	"foule_un_sur_deux_des": 8,
 	"foule_un_sur_trois_des": 20,
 	"niveaux_par_choix": 10,
+	"_niveaux_par_ennemi": "Les niveaux_donnes d'un ennemi tué (pnjs.json), multipliés par ce nombre. 1 : comme avant ; 0 sur la carte d'essai (sujet butin, PROVISOIRE).",
 	"niveaux_par_ennemi": 1.0
 }
