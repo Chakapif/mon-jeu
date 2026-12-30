@@ -3,6 +3,14 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
 ## Une partie seulement : ajouter « -- modele », « vue », « sol », « dos », « ventre », « coeur », « fantome »,
 ## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
+## Partagé en quatre morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les
+## 698 vérifications que le test entier (805 s d'affilée le 30/12) :
+##   test_boss_final_terre.gd            modele, vue, sol, ventre, fantome, passif, combat, branchement (180 s)
+##   test_boss_final_terre_dos.gd        dos (245 s)
+##   test_boss_final_terre_coeur.gd      coeur (109 s)
+##   test_boss_final_terre_maladroit.gd  maladroit (268 s)
+## « -- tout » : toutes les parties d'affilée, comme avant.
+const MORCEAU := ["modele", "vue", "sol", "ventre", "fantome", "passif", "combat", "branchement"]
 
 const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/terre/fantome.tscn"
@@ -64,12 +72,14 @@ func _lancer() -> void:
 	_base = _graine()
 	seed(_base)
 	_ecouter_le_journal()
-	var choix := OS.get_cmdline_user_args()
+	var choix := Array(OS.get_cmdline_user_args())
 	var parties := {"modele": _tester_le_modele, "vue": _tester_la_vue, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
 		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
 		"maladroit": _tester_un_combat_maladroit,
 		"branchement": _tester_le_branchement}
-	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
+	if not "tout" in choix and not parties.keys().any(func(nom: String) -> bool: return nom in choix):
+		choix.append_array(_morceau())  # rien de demandé : les parties de ce morceau-ci
+	var tout := "tout" in choix
 	for nom: String in parties:
 		if tout or nom in choix:
 			print("=== ", nom, " ===")
@@ -79,6 +89,11 @@ func _lancer() -> void:
 	await _images(5)
 	print("Terminé : %d échec(s)" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+## Les parties jouées quand rien n'est demandé ; chaque autre morceau (test_boss_final_terre_*.gd) donne les siennes.
+func _morceau() -> Array:
+	return MORCEAU
 
 
 func _ecouter_le_journal() -> void:
