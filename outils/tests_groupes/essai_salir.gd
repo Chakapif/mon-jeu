@@ -7,6 +7,9 @@ const Reglages := preload("res://scripts/reglages_image.gd")
 
 
 func _initialize() -> void:
+	# Seul, les singletons finissent de s'installer après _initialize : on salit une fois qu'ils sont prêts.
+	for i in 3:
+		await process_frame
 	Reglages.chemin_reglages = "user://sali.cfg"
 	Engine.time_scale = 0.25
 	paused = true
