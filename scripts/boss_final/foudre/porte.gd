@@ -81,6 +81,10 @@ func _montrer_ouverte() -> void:
 		nom, global_position.snappedf(0.1)])
 
 
+func nom_au_journal() -> String:
+	return "porte « %s »" % nom
+
+
 ## Vrai une fois ouverte : sa stèle s'éteint, le passage s'éclaire (pour les tests).
 func eclairee() -> bool:
 	return _lumiere != null

@@ -614,6 +614,17 @@ func _tester_portes() -> void:
 			func(m: MeshInstance3D) -> float: return float(m.material_override.get_shader_parameter("force")))
 		_verifier(porte.franchissable and porte.eclairee() and not forces.is_empty() and forces.max() <= 0.2,
 			"        ouverte, elle se voit : stèle éteinte (force %s), passage éclairé" % [forces.max() if not forces.is_empty() else -1.0])
+		# Revenir sur son choix : refusé, et dit (à l'écran une fois, au journal chaque fois).
+		var lignes: Array = []
+		var retenir := func(ligne: String) -> void: lignes.append(ligne)
+		root.get_node("Debug").ligne_notee.connect(retenir)
+		_poser(porte.pylone_de(Formes.contraire(bon[0])).global_position + (porte.global_position - porte.pylone_de(Formes.contraire(bon[0])).global_position).normalized() * 1.0)
+		await _secondes(0.2)
+		root.get_node("Debug").ligne_notee.disconnect(retenir)
+		var refus: bool = lignes.any(func(l: String) -> bool: return "changement refusé, pylône" in l and "le choix est fait" in l)
+		_verifier(refus and porte.charges() == bon, "        revenu au pylône : changement refusé, au journal, et le choix reste %s" % [porte.charges()])
+		if etape == 0:
+			_verifier(Aide.dites(_p).has("foudre/choix_fait"), "        et l'écran dit pourquoi : « %s »" % Aide.phrase("foudre/choix_fait"))
 
 	# La décharge se voit, puis tombe sur les entrées.
 	_p.phase.aller_a(1)
