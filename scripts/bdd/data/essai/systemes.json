@@ -177,11 +177,11 @@
 	"canon_realiste": true,
 	"maison_attaquee": true,
 	"lit_de_repos": true,
-	"coffre_onglets": true,
 	"dragonnets": true,
 	"petites_barres": true,
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,
-	"meubles_maison": true
+	"meubles_maison": true,
+	"coffre_onglets": true
 }

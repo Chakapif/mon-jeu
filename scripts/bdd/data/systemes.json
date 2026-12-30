@@ -194,7 +194,7 @@
 	"maison_realiste": false,
 	"canon_realiste": false,
 	"lit_de_repos": false,
-	"coffre_onglets": false,
 	"petites_barres": false,
-	"cethiel_resculpte": false
+	"cethiel_resculpte": false,
+	"coffre_onglets": false
 }
