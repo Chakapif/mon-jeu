@@ -294,8 +294,8 @@ func _genou() -> void:
 	_lui.foudroyer(fend)
 	await _attendre(float(r["chancelle_s"]) + float(r["descend_s"]) + 0.3)
 	_verifier(_lui.genou == _lui.Genou.A_GENOU and not _lui.lecteur.is_playing(), "il chancelle, puis tombe sur un genou et y reste")
-	var tete := _lui._os.find_bone("head")
-	var avant := _lui._os.get_bone_pose_rotation(tete) if tete >= 0 else Quaternion.IDENTITY
+	var tete: int = _lui._os.find_bone("head")
+	var avant: Quaternion = _lui._os.get_bone_pose_rotation(tete) if tete >= 0 else Quaternion.IDENTITY
 	await _attendre(float(r["souffle_s"]) * 0.25)
 	_verifier(tete < 0 or not _lui._os.get_bone_pose_rotation(tete).is_equal_approx(_lui._pose_a_genou.get(tete, avant)), "tête basse, il respire")
 	var duree := await _jusqu_a(func() -> bool: return _lui.fait_quoi != _lui.Gardien.FENDU, fend + 2.0)
