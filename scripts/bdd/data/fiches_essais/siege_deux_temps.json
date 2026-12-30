@@ -2,7 +2,7 @@
 	"id": "siege_deux_temps",
 	"nom": "Le siège en deux temps : dix vagues au château",
 	"description": "Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix, chacune plus forte que la précédente, sans menu ni mise en garde, plus souvent qu'avant et toujours pour de bon. Quand l'une arrive, « Vague 3 sur 10 » s'affiche. Rien n'est réparé entre deux : un mur percé, une porte enfoncée ou un étal pillé le restent, même en quittant le jeu, jusqu'à ce qu'on les répare. Entre deux vagues, un recruteur dans la cour loue cinq mercenaires pour de l'or : ils tiennent la grande porte jusqu'à leur mort. À la dixième, la grande porte cède : un feu au fond de la cour fait partir vers la gorge (le grand siège), avec ce qui reste. Les mercenaires debout, les murs et les portes encore debout règlent la nuit : défenseurs, pierres, étais. Les feux d'alarme allumés amènent les cavaliers de l'aube.",
-	"ou": "Le château : les vagues arrivent d'un côté qui change à chaque fois. Le recruteur est dans la cour, à gauche en entrant ; le feu du repli au fond, côté est.",
+	"ou": "Le château : les vagues arrivent d'un côté qui change à chaque fois. Le recruteur, un garde à l’armure rouge sombre, est dans la cour, à gauche en entrant, une fois le siège commencé ; le feu du repli au fond de la cour, une grande flamme au sol, qui n'apparaît qu'une fois la grande porte tombée.",
 	"lieu": [
 		64,
 		0.5,

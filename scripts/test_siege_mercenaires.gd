@@ -86,6 +86,12 @@ func _lancer() -> void:
 		"chacun a ses gestes : repos, course, attaque, mort")
 	_verifier(compagnie.membres.all(func(m: Node) -> bool: return not "/kaykit/" in m.chemin_modele)
 		and not "/kaykit/" in str(_siege.reglages["mercenaires"]["recruteur"]["modele"]), "aucun corps de dessin animé")
+	var tenues := {}
+	for m: Node in compagnie.membres + [compagnie._recruteur]:
+		var vue: MeshInstance3D = m.find_children("*", "MeshInstance3D", true, false)[0]
+		var matiere: Variant = vue.get_surface_override_material(0)
+		tenues[(matiere.albedo_color.to_html(false) if matiere is BaseMaterial3D else "modèle") + " " + str(m.get("chemin_modele"))] = true
+	_verifier(tenues.size() == 6, "six tenues différentes, recruteur compris %s" % [tenues.keys()])
 	await _combat(compagnie)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	Horloge.imposee = 0

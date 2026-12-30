@@ -92,6 +92,7 @@ func _poser_le_recruteur() -> void:
 	add_child(homme)
 	_recruteur = homme
 	_mettre_a_la_taille(modele, float(lui.get("taille_m", 1.8)))
+	teindre(modele, lui.get("teinte", ""))
 	var lecteur: AnimationPlayer = modele.find_child("AnimationPlayer", true, false)
 	if lecteur != null and lecteur.has_animation(lui["repos"]):
 		lecteur.get_animation(lui["repos"]).loop_mode = Animation.LOOP_LINEAR
@@ -107,6 +108,21 @@ func montrer_le_recruteur(oui: bool) -> void:
 	if is_instance_valid(_recruteur):
 		_recruteur.visible = oui
 		_recruteur.process_mode = Node.PROCESS_MODE_INHERIT if oui else Node.PROCESS_MODE_DISABLED
+
+
+## Sa tenue prend la couleur [param teinte] ("#rrggbb" ; "" : celle du modèle). Les matières
+## sont copiées : les autres corps du même modèle gardent la leur.
+static func teindre(modele: Node, teinte: String) -> void:
+	if teinte == "":
+		return
+	for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		for i in vue.mesh.get_surface_count():
+			var matiere := vue.mesh.surface_get_material(i) as BaseMaterial3D
+			if matiere == null:
+				continue
+			var tenue := matiere.duplicate() as BaseMaterial3D
+			tenue.albedo_color = Color(teinte)
+			vue.set_surface_override_material(i, tenue)
 
 
 ## [param modele] mesure [param taille] mètres, pieds au sol.
