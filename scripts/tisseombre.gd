@@ -347,7 +347,9 @@ func _est_figee(delta: float) -> bool:
 		_gel -= delta
 		return true
 	var p: Personnage = _donnees.personnage
-	if p.invulnerable or p.repit or _combat.stats.invincible or _combat.longue_vue_en_main or _combat._en_mort():
+	# Pas la longue-vue en main : le jeu continue, le Vide aussi. Quand elle vise, tout est en
+	# pause, ce nœud compris.
+	if p.invulnerable or p.repit or _combat.stats.invincible or _combat._en_mort():
 		return true
 	if not intouchable(_marquee if etat == Etat.ABANDON else _combat._cible_du_clic()):
 		return false
@@ -391,6 +393,10 @@ func _ecrire_la_mana() -> void:
 
 
 func _rendre(part: float) -> void:
+	# Figée par une cible intouchable ou une scène, rien ne la remplit : ce serait un abri. Après
+	# un arrêt d'image, si : un trait déjà parti n'est pas perdu.
+	if figee and _gel <= 0.0:
+		return
 	if en_forme():
 		reste = minf(reste + part * (float(reglages()["abandon"]["rend_fois"]) if etat == Etat.ABANDON else 1.0), 1.0)
 	elif etat == Etat.HORS:

@@ -8,8 +8,8 @@ render_mode depth_draw_never, shadows_disabled;
 uniform vec3 coeur : source_color = vec3(0.11, 0.04, 0.09);
 uniform vec3 bord : source_color = vec3(0.86, 0.71, 0.80);
 uniform float force = 0.0;   // 0 : son corps ; 1 : presque plus que de l'ombre
-uniform vec3 veine_pale : source_color = vec3(0.50, 0.33, 0.56);
-uniform float veines = 0.0;  // suit la puissance : à peine d'abord, nettes à +80 %
+uniform vec3 veine_pale : source_color = vec3(0.48, 0.18, 0.55);
+uniform float veines = 0.0;  // suit la puissance : 0, à peine visibles ; 1, nettes et battantes
 
 varying vec3 ici;
 
@@ -48,8 +48,10 @@ void fragment() {
 	vec3 tordu = ici * vec3(9.0, 4.0, 9.0) + vec3(bruit(ici * 7.0), bruit(ici * 7.0 + 5.0), bruit(ici * 7.0 + 9.0)) * 2.2;
 	float relief = bruit(tordu) * 0.7 + bruit(tordu * 2.3 + 4.0) * 0.3;
 	float veine = 1.0 - smoothstep(0.2, 1.0, abs(relief - 0.5) / (fwidth(relief) * 0.8 + 0.004));
-	float bat = 0.55 + 0.45 * sin(TIME * 2.6 - ici.y * 4.0);
-	EMISSION = veine_pale * veine * smoothstep(0.0, 0.12, mange) * bat * mix(0.02, 0.3, veines * veines);
+	// Un cœur qui cogne : un coup bref, puis rien ; presque immobile tant qu'elles dorment.
+	float coup = pow(0.5 + 0.5 * sin(TIME * 7.5 - ici.y * 3.0), 3.0);
+	float bat = mix(0.8, 0.45 + coup, veines);
+	EMISSION = veine_pale * veine * smoothstep(0.0, 0.12, mange) * bat * mix(0.03, 0.62, veines);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
 	ALPHA = clamp(plein * 0.93 + lisere * 0.25, 0.0, 0.95);

@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_tisseombre.gd -- dossier
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
-## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
+## Sept vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
@@ -107,9 +107,11 @@ func _lancer() -> void:
 	camera.look_at_from_position(_joueur.global_position + _joueur.devant() * 3.6 + Vector3(0.9, 1.4, 0.0),
 		_joueur.global_position + Vector3.UP * 1.0)
 	camera.current = true
-	_t._temps = 35.0
-	await _attendre(0.4)
-	await _prendre("4-de-pres")
+	for temps: float in [5.0, 14.0, 22.0, 35.0]:  # les veines montent avec la puissance
+		_t._temps = temps
+		_t.reste = 0.8
+		await _attendre(0.4)
+		await _prendre("4-de-pres-puissance-%d" % roundi((_t.puissance() - 1.0) * 100.0))
 	quit()
 
 

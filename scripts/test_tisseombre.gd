@@ -372,6 +372,29 @@ func _figee() -> void:
 	await _nouveau()
 	await _abandon()
 	_t.reste = 0.5
+	_combat.longue_vue_en_main = true
+	await _secondes(1.0)
+	_verifier(_t.reste < 0.48 and not _t.figee, "la longue-vue en main n'abrite pas : la barre se vide (%.3f)" % _t.reste)
+	await _appuyer()
+	_combat.longue_vue_en_main = false
+	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "et la touche coupe toujours")
+
+	var maudit := await _nouveau()
+	await _abandon()
+	_t._maudire(maudit)
+	var loin := Intouchable.new()
+	_banc.scene.add_child(loin)
+	_t._marquee = loin
+	_t.reste = 0.5
+	await _images(2)
+	reste = _t.reste
+	await _secondes(2.0)
+	_verifier(_t.reste == reste, "figée, une malédiction ne la remplit pas non plus")
+	loin.free()
+
+	await _nouveau()
+	await _abandon()
+	_t.reste = 0.5
 	await _images(1)
 	reste = _t.reste
 	paused = true
