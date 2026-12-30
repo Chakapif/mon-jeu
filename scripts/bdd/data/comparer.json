@@ -10,14 +10,6 @@
 	"_image_max_px": "Côté des images d'un GLB jamais importé, au plus. 0 : telles quelles ; deux modèles seulement sont chargés à la fois.",
 	"sujets": [
 		{
-			"id": "comparer-epee",
-			"titre": "L'épée en main : avant, après",
-			"groupe": "Armes",
-			"question": "Laquelle garder pour le héros ?",
-			"avant": {"nom": "L'épée de la carte de jeu", "explication": "Celle de la carte de jeu aujourd'hui.", "glb": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf", "comme": "epee", "tenu": true, "auteur": "KayKit", "licence": "CC0"},
-			"apres": {"nom": "La vraie épée ancienne", "explication": "Celle de la carte d'essai.", "objet": "epee", "tenu": true, "auteur": "The Oakeshott Institute, « German Arming Sword », modifiée", "licence": "CC-BY 4.0"}
-		},
-		{
 			"id": "comparer-cethiel",
 			"titre": "Cethiel : avant, après",
 			"groupe": "Boss",
