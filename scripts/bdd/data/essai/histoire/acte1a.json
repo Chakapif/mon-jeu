@@ -17,7 +17,7 @@
 		"couleur": "b8c4d066"
 	},
 	"vague": {
-		"_": "Quête 2, étape « vague » : le héros à moins de « pres_m » du château, on appelle la vague de l'horloge du monde (horloge_du_monde.gd, appeler). Refusée : on réessaie toutes les « reessai_s ».",
+		"_": "Quête 2, étape « vague » : le héros à moins de « pres_m » du château, on appelle la vague de l'horloge du monde (horloge_du_monde.gd, appeler). Refusée : on réessaie toutes les « reessai_s », et au bout de « secours_s » une vague simple part (vagues.gd).",
 		"quete": "02_la_porte",
 		"etape": "vague",
 		"centre": [
@@ -25,7 +25,8 @@
 			0
 		],
 		"pres_m": 70.0,
-		"reessai_s": 15.0
+		"reessai_s": 15.0,
+		"secours_s": 8.0
 	},
 	"mur": {
 		"_": "Le mur des noms, dans la cour. Les anciens : ceux d'avant le joueur, cent ans de héros, usés. Puis les héros tombés du joueur (le compte), puis le héros en vie, une fois que Roland l'a gravé (fait:nom_grave). « places » : les noms qui tiennent sur la face ; au-delà, l'écriture se serre.",

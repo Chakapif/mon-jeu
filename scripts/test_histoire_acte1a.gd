@@ -75,8 +75,24 @@ func _le_mur() -> void:
 func _la_porte() -> void:
 	print("\n-- La porte --")
 	var d = _histoire.deroulement
+	# Sans l'horloge (un test l'arrête) : une vague simple part au bout de quelques secondes.
+	d.preparer(2)
+	_aller(Vector3(62, 0, -10))
+	await _secondes(1.2)
+	_verifier(_etape() == "02_la_porte/vague", "à la porte : la vague (%s)" % _etape())
+	await _secondes(float(_acte.reglages["vague"]["secours_s"]) + 1.5)
+	var vagues := get_first_node_in_group("vagues")
+	_verifier(_vu("[histoire] passage : la porte, la vague attend : ") and _vu("une vague simple est lancée")
+		and vagues != null and vagues.en_cours(), "l'horloge refuse : une vague simple part")
+	root.get_node("Debug").noter("vagues", "vague 1 finie en 40 s : 6 ennemis")
+	await _secondes(1.0)
+	_verifier(_etape() == "02_la_porte/mur" and not vagues.en_cours() and _vu("la série de vagues s'arrête"),
+		"tenue : la série s'arrête, Roland attend (%s)" % _etape())
+	# Avec l'horloge du monde : c'est sa vague qu'on appelle.
 	d.preparer(2)
 	_verifier(_etape() == "02_la_porte/route", "quête 2 : la route (%s)" % _etape())
+	_aller(Vector3(0, 0, 0))
+	await _secondes(1.0)
 	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
 	_aller(Vector3(62, 0, -10))
 	await _secondes(1.2)

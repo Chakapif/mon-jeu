@@ -27,6 +27,8 @@ var pluie: Pluie
 var _veille := 0.0
 var _reessai := 0.0
 var _refus := ""
+var _attente := 0.0  # secondes à la porte sans vague
+var _serie := false  # une vague simple lancée par nous
 
 
 static func lire() -> Dictionary:
@@ -121,33 +123,50 @@ func _process(delta: float) -> void:
 	_veiller_la_vague()
 
 
-# La fiche attend « vague N finie » : elle vient de l'horloge du monde, qu'on appelle tant
-# que le héros est à la forteresse. Refusée (autre événement, outil ouvert) : plus tard.
+# La fiche attend « vague N finie » : l'histoire la provoque. Le héros à la forteresse, on
+# appelle celle de l'horloge du monde ; refusée (autre événement, outil), ou sans horloge,
+# une vague simple (vagues.gd, lancer) part au bout de « secours_s ». Tenue, la série
+# qu'on a lancée s'arrête là.
 func _veiller_la_vague() -> void:
 	var r: Dictionary = reglages["vague"]
+	var vagues := get_tree().get_first_node_in_group("vagues")
 	if not en_cours(str(r["quete"]), str(r["etape"])):
+		if _serie and vagues != null and vagues.en_cours():
+			vagues.arreter()
+			noter("passage : la porte tenue, la série de vagues s'arrête")
+		_serie = false
 		_refus = ""
+		_attente = 0.0
 		return
-	_reessai -= VEILLE_S
 	var lui := heros()
-	if _reessai > 0.0 or lui == null:
+	if lui == null:
 		return
 	var centre := Vector3(float(r["centre"][0]), 0.0, float(r["centre"][1]))
 	if a_plat(lui.global_position, centre) > float(r["pres_m"]):
 		return
-	_reessai = float(r["reessai_s"])
 	var horloge := Horloge.de(self)
-	if horloge == null:
-		_refuser("pas d'horloge du monde sur cette carte")
-		return
-	if horloge.en_cours() == "vagues":
-		return  # elle vient déjà
-	var raison: String = horloge.appeler("vagues")
-	if raison == "":
-		_refus = ""
-		noter("passage : la porte, la nuit tombe, la vague est appelée, héros à %d m" % roundi(a_plat(lui.global_position, centre)))
-	else:
+	if horloge != null and horloge.en_cours() == "vagues" or vagues != null and vagues.en_cours():
+		return  # elle vient
+	_attente += VEILLE_S
+	_reessai -= VEILLE_S
+	if horloge != null and _reessai <= 0.0:
+		_reessai = float(r["reessai_s"])
+		var raison: String = horloge.appeler("vagues")
+		if raison == "":
+			_refus = ""
+			noter("passage : la porte, la nuit tombe, la vague est appelée, héros à %d m" % roundi(a_plat(lui.global_position, centre)))
+			return
 		_refuser(raison)
+	elif horloge == null:
+		_refuser("pas d'horloge du monde sur cette carte")
+	if _attente < float(r["secours_s"]) or _serie:
+		return
+	if vagues == null:
+		_refuser("pas de vagues sur cette carte")
+		return
+	vagues.lancer(1)
+	_serie = true
+	noter("passage : la porte, la nuit tombe, une vague simple est lancée après %d s (%s)" % [roundi(_attente), _refus])
 
 
 func _refuser(raison: String) -> void:
