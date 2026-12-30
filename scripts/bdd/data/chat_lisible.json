@@ -87,6 +87,7 @@
 		"objets_plafonner": {"famille": "personnage", "exemple": "/objets_plafonner 60", "systeme": "actions_essai"},
 		"style": {"famille": "personnage", "exemple": "/style mage", "systeme": "styles"},
 		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles", "a_la_place": "/heros niveau={mot}"},
+		"gloire": {"famille": "personnage", "exemple": "/gloire", "cachee": true, "groupe": "technique"},
 		"facon": {"famille": "personnage", "exemple": "/facon tisseombre", "systeme": "actions_essai", "cachee": true, "groupe": "heros", "mots": {"style normal": "/facon normal", "style soldat": "/facon soldat", "style tisseombre": "/facon tisseombre"}},
 		"hostile": {"famille": "personnage", "exemple": "/hostile 3", "systeme": "actions_essai", "cachee": true, "groupe": "heros"},
 		"avion": {"famille": "personnage", "exemple": "/avion", "systeme": "actions_essai", "cachee": true},
@@ -171,6 +172,7 @@
 
 	"_boutons": "Les boutons de F1 > Lancer (onglet_lancer.gd). Sans entrée ici, une commande a déjà le sien : une valeur « parmi » qu'elle déclare, sinon son « exemple ». Une entrée : soit la liste des valeurs (« suite » : ce qu'on taperait après la commande ; « confirmer » : ce qu'on peut y perdre, un deuxième clic est demandé), soit {\"liste\"} que la carte connaît (lieux, mondes, ennemis, gestes, objets), soit une phrase : pourquoi elle n'a pas de bouton.",
 	"boutons": {
+		"gloire": "Réservée à la liste privée.",
 		"poser": [{"suite": "maison", "nom": "Une maison"}, {"suite": "tour", "nom": "Tour de guet"}, {"suite": "puits", "nom": "Puits"}, {"suite": "forge", "nom": "Forge"}, {"suite": "charrette", "nom": "Charrette"}, {"suite": "etal", "nom": "Étal d'armes"}, {"suite": "etal_armures", "nom": "Étal d'armures"}, {"suite": "etal_potions", "nom": "Étal de potions"}, {"suite": "mannequin", "nom": "Mannequin"}, {"suite": "rocher", "nom": "Rocher"}, {"suite": "menhir", "nom": "Menhir"}, {"suite": "arbre", "nom": "Vieux pin"}, {"suite": "arbre_mort", "nom": "Arbre mort"}],
 		"souris": [{"suite": "", "nom": "Déplacer à la souris"}],
 		"deplacer": [{"suite": "", "nom": "Amener le dernier posé là où je regarde"}],
