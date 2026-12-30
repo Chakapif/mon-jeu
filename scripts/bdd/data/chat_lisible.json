@@ -51,6 +51,8 @@
 		"deplacer": {"famille": "decor", "exemple": "/deplacer", "systeme": "actions_essai", "groupe": "poser", "mots": {"deplacer": "/deplacer {suite}"}},
 		"tourner": {"famille": "decor", "exemple": "/tourner 45", "systeme": "actions_essai", "groupe": "poser", "mots": {"tourner": "/tourner {suite|45}"}},
 		"agrandir": {"famille": "decor", "exemple": "/agrandir 1.5", "systeme": "actions_essai", "groupe": "poser", "mots": {"agrandir": "/agrandir {suite|1.5}"}},
+		"ennemi": {"famille": "combats", "exemple": "/ennemi vie 2", "systeme": "valeurs_en_direct", "groupe": "reglage", "mots": {"ennemi": "/ennemi {suite}"}},
+		"lumiere": {"famille": "decor", "exemple": "/lumiere 0.5", "systeme": "valeurs_en_direct", "groupe": "reglage", "mots": {"lumiere": "/lumiere {suite}"}},
 
 		"mur": {"famille": "lieux", "exemple": "/mur reparer", "systeme": "murs_cassables"},
 		"porte": {"famille": "lieux", "exemple": "/porte reparer", "systeme": "chateau_cassable", "phrase": "frappe la porte du château la plus proche (reparer : les relève toutes)"},

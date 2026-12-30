@@ -1,0 +1,20 @@
+{
+	"id": "valeurs_en_direct",
+	"nom": "Changer un ennemi ou la lumière en jouant",
+	"description": "/ennemi vie 2 double la vie de l'ennemi que tu as choisi ; /ennemi vitesse 0.5 squelettes ralentit tous les squelettes, et ceux qui viendront. On change la vie, la vitesse et les dégâts. /lumiere 0.5 assombrit la carte. Rien n'est gardé après la partie. L'assistant peut faire la même chose pendant que tu joues.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Clique sur un ennemi, puis Entrée, /ennemi vie 2. /ennemi seul dit ce qui est changé, /ennemi normal remet tout comme avant, /lumiere 1 aussi.",
+	"trace": "\\[valeurs\\] ",
+	"reglages": [
+		{"nom": "Vie : combien de fois au plus", "fichier": "scripts/bdd/data/valeurs_en_direct.json", "cle": "ennemi.vie.max"},
+		{"nom": "Vitesse : combien de fois au plus", "fichier": "scripts/bdd/data/valeurs_en_direct.json", "cle": "ennemi.vitesse.max"},
+		{"nom": "Dégâts : combien de fois au plus", "fichier": "scripts/bdd/data/valeurs_en_direct.json", "cle": "ennemi.degats.max"},
+		{"nom": "Lumière : combien de fois au plus", "fichier": "scripts/bdd/data/valeurs_en_direct.json", "cle": "lumiere.max"}
+	],
+	"etat": "jouable",
+	"issue": 319,
+	"passer_au_jeu": "Il n'y passe pas : c'est un outil d'essai. Une valeur qui plaît se recopie dans pnjs.json.",
+	"noeud": "",
+	"systeme": "valeurs_en_direct"
+}

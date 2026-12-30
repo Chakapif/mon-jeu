@@ -17,6 +17,7 @@
 	"chat_lisible": true,
 	"retour_sur": true,
 	"maquette": true,
+	"valeurs_en_direct": true,
 	"actions_essai": true,
 	"vagues": true,
 	"vagues_solides": true,

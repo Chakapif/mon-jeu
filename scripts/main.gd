@@ -32,6 +32,7 @@ const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Maquette := preload("res://scripts/maquette.gd")
+const ValeursEnDirect := preload("res://scripts/valeurs_en_direct.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -150,6 +151,8 @@ func _ready() -> void:
 		add_child(construction)
 		if Catalogue.systeme_actif(Maquette.SYSTEME):
 			add_child(Maquette.new())  # après la construction, dont elle suit les règles
+	if ValeursEnDirect.actif():
+		add_child(ValeursEnDirect.new())
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):

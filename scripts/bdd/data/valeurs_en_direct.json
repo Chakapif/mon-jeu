@@ -1,0 +1,9 @@
+{
+	"_lisez_moi": "Ce que /ennemi et /lumiere savent changer en jouant (scripts/valeurs_en_direct.gd), carte d'essai. La liste est fermée : une ligne de plus ici ne suffit pas, le jeu doit savoir l'appliquer. « min » et « max » : combien de fois la valeur d'origine (2 : le double, 0.5 : la moitié). Rien n'est gardé d'une partie à l'autre.",
+	"ennemi": {
+		"vie": {"nom": "la vie", "min": 0.1, "max": 10.0},
+		"vitesse": {"nom": "la vitesse", "min": 0.2, "max": 3.0},
+		"degats": {"nom": "les dégâts", "min": 0.1, "max": 5.0}
+	},
+	"lumiere": {"nom": "la lumière", "min": 0.3, "max": 2.5}
+}
