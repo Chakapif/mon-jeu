@@ -67,7 +67,7 @@ func _annoncer(feux: int) -> void:
 	_joueur.inventaire.gagner_pieces(123)
 	_auto.lieux["feux"] = {"etape": "", "memoire": {"feux": range(7).map(func(i: int) -> float: return 1.0 if i < feux else 0.0)}}
 	var dit: String = _horloge.appeler(ID)
-	_verifier(dit == "" and _horloge.etat(ID) == Horloge.SIGNES and _siege.messager != null, "les signes commencent, un messager attend %s" % dit)
+	_verifier(dit == "" and _horloge.etat(ID) == Horloge.SIGNES and _siege.messager != null and _siege._cendre.amount_ratio < 0.3, "les signes commencent : un peu de cendre, un messager %s" % dit)
 
 
 func _avancer(secondes: float) -> void:
@@ -101,7 +101,7 @@ func _lancer() -> void:
 		dure = float(_horloge.reglages["evenements"][ID]["reste_s"])
 		var avant := ChateauFrappe.bilan(self)
 		await _avancer(signes + 1.0)
-		_verifier(_horloge.etat(ID) == Horloge.LA, "l'assaut commence sans attendre personne")
+		_verifier(_horloge.etat(ID) == Horloge.LA and _siege._cendre.amount_ratio == 1.0, "l'assaut commence sans attendre personne, sous une cendre épaisse")
 		await _avancer(dure + 1.0)
 		var coups := int(_horloge.garde(ID)["coups"])
 		_verifier(coups == cas[1] and _horloge.etat(ID) == Horloge.ATTENTE, "la nuit finie : %d coup(s) au château" % coups)

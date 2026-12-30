@@ -801,6 +801,7 @@ func _poser_le_coffre() -> void:
 	var part: float = Coffre.merite(debout, defenseurs.size(), charge.allumes, int(reglages["charge"]["feux_en_tout"]))
 	coffre = Coffre.new()
 	coffre.position = Vector3(regles["ou"][0], regles["ou"][1], regles["ou"][2])
+	coffre.rotation.y = PI  # la serrure vers la cour basse, d'où l'on arrive, et le soleil dedans
 	_vif.add_child(coffre)
 	coffre.remplir(int(regles["choix"]), Coffre.raretes(part, regles), hasard)
 	noter("un coffre attend : %d défenseur(s) debout, %d feu(x) d'alarme, la nuit vaut %d %%, il propose %s" % [

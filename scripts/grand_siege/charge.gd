@@ -27,7 +27,7 @@ const TAILLE := 1.2           # de grands chevaux de guerre
 const DERRIERE := 15.0        # m : d'où ils montent, cachés par la crête
 const SAUT := 7.0             # m, du bord du ressaut à là où ils retombent
 const FONDU_S := 0.25         # d'un geste à l'autre
-const OR := Color(1.9, 1.35, 0.80)     # la poussière, prise dans le soleil
+const OR := Color(1.32, 1.14, 0.86)    # la poussière, beige, prise dans le soleil : plus rouge, on croit au feu
 const TOUCHE_M := 2.4         # un ennemi plus près d'un cheval est renversé
 const A_TERRE_S := 6.0        # le chef, quand la charge ne finit pas la bataille
 ## Le déroulé, en secondes depuis le début de la scène.
@@ -47,6 +47,7 @@ signal choc
 var nuit: Node3D
 var commencee := false
 var a_choque := false
+var _envahie := false
 ## Combien de feux d'alarme brûlaient quand la nuit a commencé.
 var allumes := 0
 
@@ -264,7 +265,8 @@ func pas(delta: float) -> void:
 		return
 	var reste: float = nuit.suite.aube_s() - nuit.heure
 	var lui: CharacterBody3D = nuit.heros()
-	if not commencee and reste <= float(_venue["avant_l_aube_s"]) + float(_regles["cour_envahie_avant_s"]) and nuit.armee.front > 0.0 and nuit.suite.mur_tombe:
+	if not _envahie and not commencee and reste <= float(_venue["avant_l_aube_s"]) + float(_regles["cour_envahie_avant_s"]) and nuit.suite.mur_tombe:
+		_envahie = true  # un seul ordre : redonné à chaque image, l'armée ralentirait sans fin
 		nuit.armee.avancer(-float(_regles["cour_envahie_m"]), float(_regles["envahir_en_s"]))
 		nuit.noter("l'armée entre dans la cour basse")
 	if lui != null and nuit.armee.front < 6.0:

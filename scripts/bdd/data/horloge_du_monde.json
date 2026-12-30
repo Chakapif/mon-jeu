@@ -38,10 +38,11 @@
 		"iles_apres_s": 45,
 		"murs": 1
 	},
-	"_siege": "Le grand siège (siege_du_monde.gd). messager : il attend près de « noeud », décalé de tant de mètres (x, z). attente_s : le temps que met l'assaut à venir sur sa carte ; arrivé en retard, on l'ajoute. sans_lui : combien de coups le château reçoit d'une nuit sans le héros, selon les feux d'alarme allumés quand l'assaut commence ; la dernière ligne atteinte compte. lueur : au nord, derrière les montagnes.",
+	"_siege": "Le grand siège (siege_du_monde.gd). messager : il attend près de « noeud », décalé de tant de mètres (x, z). attente_s : le temps que met l'assaut à venir sur sa carte ; arrivé en retard, on l'ajoute. sans_lui : combien de coups le château reçoit d'une nuit sans le héros, selon les feux d'alarme allumés quand l'assaut commence ; la dernière ligne atteinte compte. cendre : ce qui tombe autour de l'œil pendant les signes et la nuit ; au_debut : la part des grains au premier instant, tous à l'assaut. lueur : au nord, derrière les montagnes ; de la forêt, on ne la voit pas.",
 	"siege": {
 		"attente_s": 90,
 		"messager": {"noeud": "Chateau/Porte_Ouest", "decale": [-9.0, 5.0], "angle": -90},
+		"cendre": {"grains": 420, "au_debut": 0.12, "grain_m": 0.05, "couleur": "bfe0ffd0"},
 		"lueur": {"ou": [40, 0, -250], "large_m": 300, "haut_m": 90, "teinte": "2f6cff", "coeur": "9fd0ff"},
 		"sans_lui": [
 			{"feux_au_moins": 0, "coups": 12},

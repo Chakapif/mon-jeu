@@ -276,6 +276,8 @@ func _tester_la_charge() -> void:
 			_verifier(_nuit.charge.get_child_count() == 0 and not _nuit.charge.commencee, "aucun feu : la crête reste vide")
 			continue
 		_verifier(_nuit.charge.a_choque, "%d cavaliers sont descendus" % _nuit.charge._nombre)
+		var ordres := Array(_nuit.histoire).filter(func(l: String) -> bool: return "l'armée entre dans la cour basse" in l).size()
+		_verifier(ordres == 1, "l'armée reçoit une seule fois l'ordre d'entrer dans la cour (%d)" % ordres)
 		var chef: CharacterBody3D = _nuit.suite.seigneur
 		if feux == 7:
 			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")

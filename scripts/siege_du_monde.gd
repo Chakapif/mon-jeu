@@ -2,8 +2,8 @@ extends Node3D
 ## =============================================================================
 ## siege_du_monde.gd — Le grand siège vient tout seul, que le héros y aille ou non
 ## =============================================================================
-## Sur la carte d'essai, à l'heure de horloge_du_monde.gd. Rien à l'écran : une lueur froide
-## monte au nord pendant les signes, et un messager attend devant la porte du château. Le
+## Sur la carte d'essai, à l'heure de horloge_du_monde.gd. Rien à l'écran : une cendre froide
+## tombe du ciel, de plus en plus serrée, une lueur bleue monte au nord, et un messager attend devant la porte du château. Le
 ## suivre, c'est partir avec sa partie (Sauvegarde.partir_en_visite()) : avant l'assaut, le
 ## siège l'attend ; après, il arrive en retard, la nuit déjà commencée (nuit.gd, entrer_a()).
 ##
@@ -30,6 +30,8 @@ var messager: Node3D
 var _horloge: Node
 var _garde: Dictionary
 var _lueur: MeshInstance3D
+var _cendre: GPUParticles3D
+var _a_l_abri := false
 
 
 func _init() -> void:
@@ -58,7 +60,7 @@ func _ready() -> void:
 	Commandes.ajouter("siege", "fait commencer les signes du grand siège, le vrai : ton héros y joue sa vie",
 		func(_mots: PackedStringArray) -> String:
 			var refus: String = _horloge.appeler(ID)
-			return refus if refus != "" else "Une lueur monte au nord. Un messager t'attend devant la porte du château.")
+			return refus if refus != "" else "Une cendre froide se met à tomber. Un messager t'attend devant la porte du château.")
 	_reprendre()
 
 
@@ -84,8 +86,10 @@ func _montrer() -> void:
 	if _lueur != null:
 		return
 	_lueur = _une_lueur()
+	_cendre = _une_cendre()
 	_appeler_le_messager()
-	_noter("la lueur monte au nord, un messager attend")
+	_eclairer()
+	_noter("une cendre froide tombe, une lueur monte au nord, un messager attend")
 
 
 func _une_lueur() -> MeshInstance3D:
@@ -115,6 +119,57 @@ func _eclairer() -> void:
 	var signes := float(_horloge.reglages["evenements"][ID]["signes_s"])
 	var part := 1.0 if _horloge.etat(ID) == Horloge.LA else clampf(_horloge.depuis(ID) / signes, 0.0, 1.0)
 	(_lueur.material_override as ShaderMaterial).set_shader_parameter("force", lerpf(0.15, 1.0, part))
+	_cendre.amount_ratio = lerpf(float(reglages["cendre"]["au_debut"]), 1.0, part)
+	# Sous un toit, rien ne tombe.
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		var ici := camera.global_position
+		_a_l_abri = not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(ici, ici + Vector3.UP * 14.0, 1)).is_empty()
+	_cendre.emitting = not _a_l_abri
+
+
+# Elle se voit de partout, en forêt comme au château : elle tombe autour de l'œil.
+func _une_cendre() -> GPUParticles3D:
+	var c: Dictionary = reglages["cendre"]
+	var chute := ParticleProcessMaterial.new()
+	chute.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	chute.emission_box_extents = Vector3(18.0, 1.0, 18.0)
+	chute.direction = Vector3(0.35, -1.0, 0.15)
+	chute.spread = 14.0
+	chute.initial_velocity_min = 0.9
+	chute.initial_velocity_max = 1.7
+	chute.gravity = Vector3.ZERO
+	chute.turbulence_enabled = false
+	chute.scale_min = 0.6
+	chute.scale_max = 1.5
+	var grain := QuadMesh.new()
+	grain.size = Vector2.ONE * float(c["grain_m"])
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.albedo_color = Color(c["couleur"])
+	grain.material = matiere
+	var vue := GPUParticles3D.new()
+	vue.name = "CendreFroide"
+	vue.amount = int(c["grains"])
+	vue.lifetime = 8.0
+	vue.preprocess = 6.0
+	vue.local_coords = false
+	vue.process_material = chute
+	vue.draw_pass_1 = grain
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vue.visibility_aabb = AABB(Vector3(-24, -16, -24), Vector3(48, 20, 48))
+	add_child(vue)
+	return vue
+
+
+func _process(_delta: float) -> void:
+	if _cendre == null:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		_cendre.global_position = camera.global_position + Vector3.UP * 7.0
 
 
 func _appeler_le_messager() -> void:
@@ -207,10 +262,11 @@ func _finir_la_nuit(coups: int) -> void:
 
 # Fini, ou arrêté par /stop : plus rien n'en reste ici.
 func _ranger() -> void:
-	for vue: Node in [_lueur, messager]:
+	for vue: Node in [_lueur, _cendre, messager]:
 		if vue != null:
 			vue.queue_free()
 	_lueur = null
+	_cendre = null
 	messager = null
 
 

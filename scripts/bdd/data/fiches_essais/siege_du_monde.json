@@ -1,7 +1,7 @@
 {
 	"id": "siege_du_monde",
 	"nom": "Le grand siège vient tout seul",
-	"description": "Une lueur froide monte au nord, de plus en plus claire, et un messager attend devant la porte du château. Le suivre, c'est partir au siège avec ton héros : ce que tu y gagnes revient avec toi, et y mourir est une vraie mort. Sans toi, la nuit se joue quand même : selon les feux d'alarme allumés, des morts passent et frappent le château.",
+	"description": "Une cendre froide tombe du ciel, de plus en plus serrée, une lueur bleue monte au nord, et un messager attend devant la porte du château. Le suivre, c'est partir au siège avec ton héros : ce que tu y gagnes revient avec toi, et y mourir est une vraie mort. Sans toi, la nuit se joue quand même : selon les feux d'alarme allumés, des morts passent et frappent le château.",
 	"ou": "Vers {horloge_du_monde.json:evenements.grand_siege.premier_s} secondes de jeu, ou dès le niveau {horloge_du_monde.json:evenements.grand_siege.ou_niveau}.",
 	"lieu": null,
 	"commande": "/siege",
