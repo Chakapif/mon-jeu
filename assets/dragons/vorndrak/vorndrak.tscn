@@ -1,0 +1,43 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/dragons/vorndrak/dragon_ferme.glb" id="corps"]
+[ext_resource type="PackedScene" path="res://assets/dragons/vorndrak/yeux.glb" id="yeux"]
+[ext_resource type="Shader" path="res://assets/dragons/vorndrak/yeux.gdshader" id="braise"]
+[ext_resource type="Shader" path="res://assets/dragons/vorndrak/lueur_yeux.gdshader" id="lueur"]
+
+[sub_resource type="ShaderMaterial" id="oeil"]
+shader = ExtResource("braise")
+shader_parameter/force = 1.0
+
+[sub_resource type="ShaderMaterial" id="halo"]
+shader = ExtResource("lueur")
+shader_parameter/force = 0.18
+
+[sub_resource type="QuadMesh" id="carre"]
+material = SubResource("halo")
+size = Vector2(0.05, 0.05)
+
+[node name="Vorndrak" instance=ExtResource("corps")]
+
+[node name="Crane" type="BoneAttachment3D" parent="Skeleton3D" index="1"]
+bone_name = "SkullControl"
+
+[node name="Repos" type="Node3D" parent="Skeleton3D/Crane" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.37, -0.315)
+
+[node name="yeux" parent="Skeleton3D/Crane/Repos" index="0" instance=ExtResource("yeux")]
+
+[node name="Yeux" parent="Skeleton3D/Crane/Repos/yeux" index="0"]
+material_override = SubResource("oeil")
+
+[node name="HaloGauche" type="MeshInstance3D" parent="Skeleton3D/Crane/Repos" index="1"]
+transform = Transform3D(0.573462, 0.180051, 0.799201, 0, 0.975549, -0.21978, -0.819232, 0.126036, 0.559441, 0.042592, 0.340602, 0.358794)
+cast_shadow = 0
+mesh = SubResource("carre")
+
+[node name="HaloDroit" type="MeshInstance3D" parent="Skeleton3D/Crane/Repos" index="2"]
+transform = Transform3D(0.573462, -0.180051, -0.799201, -0, 0.975549, -0.21978, 0.819232, 0.126036, 0.559441, -0.042592, 0.340602, 0.358794)
+cast_shadow = 0
+mesh = SubResource("carre")
+
+[editable path="Skeleton3D/Crane/Repos/yeux"]
