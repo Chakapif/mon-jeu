@@ -60,6 +60,7 @@ func _preparer() -> void:
 	nef = Nef.new()
 	_dedans.add_child(nef)
 	nef.batir(fiche["nef"])
+	_poser_le_perron()
 	Navigation.refaire(self)
 	_poser_la_lampe()
 	await get_tree().process_frame
@@ -127,6 +128,41 @@ func _poser_l_allee() -> void:
 	porte.omni_range = f["porte_portee_m"]
 	porte.position = _vecteur(f["porte_m"])
 	add_child(porte)
+
+
+## Une pente de planches du terrain au porche : sans elle, le plancher est trop haut pour y monter.
+func _poser_le_perron() -> void:
+	var f: Dictionary = fiche["perron"]
+	var porte: Dictionary = fiche["nef"]["porte"]
+	var epais: float = Nef.EPAIS
+	var bord := float(fiche["nef"]["largeur_m"]) / 2.0 + epais + float(porte["porche_m"])
+	var x: float = porte["x"]
+	var haut := -_au_sol(Vector3(x, 0.0, bord + 1.0)).y
+	if haut <= float(f["sans_m"]):
+		return
+	var pente := deg_to_rad(float(f["pente_deg"]))
+	var long := haut / tan(pente) + float(f["dans_le_sol_m"])
+	var tour := Basis(Vector3.RIGHT, pente)
+	var milieu := Vector3(x, 0.0, bord) + tour * Vector3(0.0, -epais / 2.0, long / 2.0)
+	var taille := Vector3(float(porte["largeur_m"]) + epais * 2.0, epais, long)
+	var planches := MeshInstance3D.new()
+	planches.name = "Perron"
+	var boite := BoxMesh.new()
+	boite.size = taille
+	planches.mesh = boite
+	planches.material_override = BOIS
+	planches.transform = Transform3D(tour, milieu)
+	add_child(planches)
+	var corps := StaticBody3D.new()
+	corps.name = "PerronChoc"
+	var forme := CollisionShape3D.new()
+	var bloc := BoxShape3D.new()
+	bloc.size = taille
+	forme.shape = bloc
+	corps.transform = planches.transform
+	corps.add_child(forme)
+	add_child(corps)
+	noter("perron posé : %.2f m à monter, %.1f m de long" % [haut, long])
 
 
 func _poser_la_lampe() -> void:
@@ -317,7 +353,7 @@ func _faire_vaciller(delta: float) -> void:
 		return
 	var bouge := veilles.any(func(v: Node) -> bool:
 		return is_instance_valid(v) and v.temps != Veille.Temps.RODE and v.temps != Veille.Temps.ASSIS \
-			or is_instance_valid(v) and v._corps.velocity.length() > 0.5)
+			or is_instance_valid(v) and Vector2(v._corps.velocity.x, v._corps.velocity.z).length() > 0.5)
 	_immobiles = 0.0 if bouge else _immobiles + delta
 	if _immobiles >= float(fiche["vacille"]["apres_s"]):
 		_immobiles = 0.0

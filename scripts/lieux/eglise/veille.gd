@@ -110,6 +110,8 @@ func tenir(delta: float) -> bool:
 	_corps.velocity = Vector3(0.0, 0.0 if _corps.is_on_floor() else _corps.velocity.y - _corps.gravite * delta, 0.0)
 	match temps:
 		Temps.ASSIS:
+			# Assis, il ne tombe pas : sinon sa chute s'accumule et il passe au travers du plancher en se levant.
+			_corps.velocity = Vector3.ZERO
 			if eveille and libre and _lieu.heros != null:
 				_se_lever()
 			return true
@@ -138,6 +140,7 @@ func tenir(delta: float) -> bool:
 
 
 func _se_lever() -> void:
+	_corps.velocity = Vector3.ZERO
 	_corps.modele_racine.position.y = 0.0
 	# Devant son banc, pas dedans.
 	_corps.global_position += _corps.modele_racine.global_basis.z.normalized() * float(regles["devant_le_banc_m"])

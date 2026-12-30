@@ -53,6 +53,7 @@ func _lancer() -> void:
 		await _tester_autres_cartes()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("meteorites", false)  # elles tombent aussi près de l'église
 	await _ouvrir("essai")
 	_lieu = Lieu.trouver(self, "eglise_noire")
 	_verifier(_lieu != null, "carte d'essai : l'église existe")
@@ -128,12 +129,14 @@ func _regarder(x: float, z: float) -> void:
 func _neuf(x: float, z: float) -> void:
 	_perso.restaurer_tout()
 	_combat._recharges.clear()
+	# D'abord à sa place : resté au fond, le héros relancerait le combat avant le « veille » différé de la fuite.
+	_poser(x, z)
 	if _lieu.engage:
 		_lieu.se_degager(Lieu.QUITTE)
-		await _images(2)
+		await process_frame
+		await process_frame
 	_lieu.memoire.clear()
 	_lieu.passer_a("veille")
-	_poser(x, z)
 	await _images(20)
 
 
@@ -191,6 +194,9 @@ func _tester_calme() -> void:
 	await _images(180)
 	_verifier(_lieu.etape == "veille" and not _lieu.engage, "près de la porte, rien ne commence")
 	_verifier(_lieu.veilles.all(func(v: Node) -> bool: return v.temps == Veille.Temps.ASSIS), "ils restent assis, même dans le dos")
+	# Sinon sa chute s'accumule, et il passe au travers du plancher en se levant.
+	_verifier(_lieu.veilles.all(func(v: Node) -> bool: return v._corps.velocity.length() < 0.01),
+		"assis, ils ne tombent pas %s" % [_lieu.veilles.map(func(v: Node) -> float: return v._corps.velocity.y)])
 
 
 func _tester_regard() -> void:
@@ -203,7 +209,8 @@ func _tester_regard() -> void:
 	_verifier(v.vu and v._corps.global_position.distance_to(depart) < 0.05, "vu à l'écran, il ne bouge pas en 3 s")
 	_regarder(9.0, 0.0)
 	await _images(60)
-	_verifier(not v.vu and v._corps.global_position.distance_to(depart) > 1.0,
+	# Il vient vers la lampe, donc devant la caméra : il peut rentrer dans l'image et s'y figer.
+	_verifier(v._corps.global_position.distance_to(depart) > 1.0,
 		"le dos tourné, il avance (%.1f m en 1 s)" % v._corps.global_position.distance_to(depart))
 	_regarder(-9.0, 0.0)
 	await _images(4)
