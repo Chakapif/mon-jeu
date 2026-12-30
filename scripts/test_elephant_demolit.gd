@@ -4,13 +4,14 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elephant_demolit.gd
 ## Sur la carte d'essai : un vrai arbre entre lui et le héros, puis une dalle dans le ciel
-## où sa route ne mène nulle part. Code 1 si échec.
+## avec une caisse, une clôture, et une route qui ne mène nulle part. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const DecorBrise := preload("res://scripts/decor_brise.gd")
 const SYSTEME := "elephant_demolit"
 const DALLE := Vector3(0, 300, 0)
 const RECUL := 12.0  # m entre l'arbre et lui, au départ
@@ -63,6 +64,10 @@ func _lancer() -> void:
 	if arbre != null:
 		await _tester_l_arbre(arbre)
 		await _tester_eteint(arbre)
+	_boite(DALLE + Vector3.DOWN * 0.5, Vector3(90, 1, 90))
+	await _tester_ce_qui_se_casse()
+	await _tester_une_caisse()
+	await _tester_une_cloture()
 	await _tester_au_bout_du_chemin()
 	for stub in _stubs:
 		stub.free()
@@ -183,9 +188,108 @@ func _tester_eteint(arbre: StaticBody3D) -> void:
 	Catalogue.forcer_systeme(SYSTEME, true)
 
 
+# Le vrai décor de la carte, sans l'éléphant.
+func _tester_ce_qui_se_casse() -> void:
+	print("-- Ce qui se casse, ce qui tient --")
+	var noms := []
+	for corps: StaticBody3D in _scene.find_children("*", "StaticBody3D", true, false):
+		if not DecorBrise.fiche_de(corps).is_empty():
+			noms.append(String(corps.name))
+			if corps.collision_layer == 0 or corps.has_meta("calque_d_avant"):
+				_verifier(false, "%s a retrouvé ses collisions après le calcul des chemins" % corps.name)
+	_verifier("EtalArmes" in noms and "Rock_1_A" in noms and "Charrette" in noms, "étals, charrette, petits rochers : %s" % [noms])
+	_verifier(not "MannequinGauche" in noms and not "MannequinDroit" in noms, "les mannequins de Roland, qui frappent, tiennent")
+	_verifier(noms.all(func(n: String) -> bool: return not n.begins_with("Rocher") and not n.begins_with("Mur") and not n.begins_with("Donjon")),
+		"les gros rochers et le château ne sont pas de ce décor-là")
+	var decor: Node = DecorBrise.de(_joueur)
+	var etal: StaticBody3D = _scene.find_child("EtalArmes", true, false)
+	var isaure: Node3D = _scene.find_child("Isaure", true, false)
+	var forme: CollisionShape3D = etal.find_children("*", "CollisionShape3D", true, false)[0]
+	_verifier(decor.casser(etal, forme, Vector3.RIGHT) and not decor.casser(etal, forme, Vector3.RIGHT), "l'étal d'armes éclate, une seule fois")
+	await _images(3)
+	_verifier(not etal.visible and forme.disabled and isaure.is_visible_in_tree(), "il n'est plus là, et sa marchande n'a rien")
+	var tas: Array = get_nodes_in_group("debris")
+	_verifier(tas.size() == 1 and tas[0].find_children("*", "MeshInstance3D", true, false).size() >= 5
+		and tas[0].find_children("*", "CollisionObject3D", true, false).is_empty(), "ses vrais morceaux volent, et n'arrêtent personne")
+	await _attendre(func() -> bool: return get_nodes_in_group("debris").is_empty(), 20.0)
+	_verifier(get_nodes_in_group("debris").is_empty(), "plus rien par terre")
+	var petite: Node = Navigation.pour(_joueur)
+	_verifier(petite._trous.has(etal), "les autres ennemis passent à sa place")
+	decor._brises[etal]["reste"] = 0.01
+	await _images(5)
+	_verifier(etal.visible and not forme.disabled and not petite._trous.has(etal), "il est revenu")
+	var notees := _lignes.filter(func(l: String) -> bool: return l.begins_with("[elephant] EtalArmes "))
+	_verifier(notees.size() >= 2 and notees[0].begins_with("[elephant] EtalArmes brisé, en (") and ": bois, " in notees[0]
+		and notees[-1].begins_with("[elephant] EtalArmes est revenu, en ("), "au journal, avec l'endroit et la matière : %s" % [notees])
+
+
+func _tester_une_caisse() -> void:
+	print("-- Une caisse sur son passage --")
+	var caisse := _boite(DALLE + Vector3(0, 1, -6), Vector3(2, 2, 2), "CaisseEssai")
+	var modele := MeshInstance3D.new()
+	modele.mesh = BoxMesh.new()
+	modele.mesh.size = Vector3(2, 2, 2)
+	caisse.add_child(modele)
+	await _poser_l_elephant(DALLE + Vector3(0, 0.1, -22), DALLE + Vector3(0, 0.05, 30), SansChemin.new())
+	var fins := []
+	_elephant.charge_finie.connect(func(resultat: String, _contre: Node) -> void: fins.append(resultat))
+	var decor: Node = DecorBrise.de(_joueur)
+	var casse := await _attendre(func() -> bool: return decor.est_brise(caisse), 20.0)
+	_verifier(casse >= 0.0, "il la brise en %.1f s" % casse)
+	var passe := await _attendre(func() -> bool: return _elephant.global_position.z > DALLE.z - 3.0, 20.0)
+	_verifier(passe >= 0.0 and "mur" not in fins, "il passe sans qu'elle l'arrête (charges : %s)" % [fins])
+	_verifier(_lignes.any(func(l: String) -> bool: return "CaisseEssai brisé" in l), "une ligne au journal")
+	_elephant.free()
+	caisse.free()
+	decor._brises.clear()
+	decor._a_ouvrir.clear()
+
+
+# Deux pans dans un seul modèle, comme l'arène de la forteresse.
+func _tester_une_cloture() -> void:
+	print("-- Une clôture, pan par pan --")
+	var corps := StaticBody3D.new()
+	corps.name = "AreneEssai"
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var planche := BoxMesh.new()
+	planche.size = Vector3(4, 1.5, 0.2)
+	var formes: Array[CollisionShape3D] = []
+	for x: float in [-3.0, 3.0]:
+		outil.append_from(planche, 0, Transform3D(Basis.IDENTITY, Vector3(x, 0.75, 0)))
+		var forme := CollisionShape3D.new()
+		forme.shape = BoxShape3D.new()
+		forme.shape.size = planche.size
+		forme.position = Vector3(x, 0.75, 0)
+		corps.add_child(forme)
+		formes.append(forme)
+	var modele := MeshInstance3D.new()
+	modele.mesh = outil.commit()
+	corps.add_child(modele)
+	corps.position = DALLE + Vector3(20, 0, 0)
+	_scene.add_child(corps)
+	await _images(2)
+	var entier: Mesh = modele.mesh
+	var decor: Node = DecorBrise.de(_joueur)
+	decor.casser(corps, formes[0], Vector3.BACK)
+	await _images(3)
+	_verifier(formes[0].disabled and not formes[1].disabled and corps.visible, "un pan tombe, l'autre tient")
+	var tas: Node3D = get_nodes_in_group("debris")[-1]
+	await _attendre(func() -> bool: return tas._poses, 10.0)
+	var haut := 0.0
+	for morceau: Dictionary in tas._corps:
+		haut = maxf(haut, morceau["place"].y - DALLE.y)
+	_verifier(haut < 1.0, "ses morceaux sont au sol, aucun ne flotte (le plus haut à %.2f m)" % haut)
+	var boite := DecorBrise._boite_dessinee(modele.mesh)
+	_verifier(boite.position.x > 0.9 and boite.end.x > 4.9, "il n'est plus dans le dessin non plus : %s" % boite)
+	decor._brises[formes[0]]["reste"] = 0.01
+	await _images(5)
+	_verifier(modele.mesh == entier and not formes[0].disabled, "réparée, elle est entière")
+	corps.free()
+
+
 func _tester_au_bout_du_chemin() -> void:
 	print("-- Aucun chemin ne mène au héros --")
-	_boite(DALLE + Vector3.DOWN * 0.5, Vector3(90, 1, 90))
 	var mur := _boite(DALLE + Vector3(0, 3, 4), Vector3(20, 6, 1.5))
 	await _images(3)
 	await _poser_l_elephant(DALLE + Vector3(0, 0.1, -22), DALLE + Vector3(0, 0.05, 20), BoutDuChemin.new())
@@ -201,8 +305,9 @@ func _tester_au_bout_du_chemin() -> void:
 	_elephant.free()
 
 
-func _boite(centre: Vector3, taille: Vector3) -> StaticBody3D:
+func _boite(centre: Vector3, taille: Vector3, nom := "Boite") -> StaticBody3D:
 	var corps := StaticBody3D.new()
+	corps.name = nom
 	var forme := CollisionShape3D.new()
 	forme.shape = BoxShape3D.new()
 	forme.shape.size = taille
