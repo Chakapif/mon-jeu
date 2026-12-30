@@ -3,7 +3,7 @@ extends Node3D
 ## paysage.gd — Remplir la carte autour du grand chemin : buttes, bosquets, vieux combats
 ## =============================================================================
 ## Carte d'essai, système « paysage », avec « marche_vers_le_nord ». Tout est dans
-## data/paysage_nord.json. Trois couches :
+## data/paysage_nord.json et paysage_sud.json, un fichier par tronçon. Trois couches :
 ##   - le relief : des buttes. relever() change le terrain avant que la carte s'ouvre, donc
 ##     avant la nature, le sol, les chemins des ennemis et la partie enregistrée ;
 ##   - de vrais arbres et des buissons de plus : nature.gd les plante avec les siens (on coupe
@@ -12,7 +12,7 @@ extends Node3D
 ##     dessin par modèle et par carré de 60 m, sans ombre pour les petits, plus rien au-delà
 ##     de « vu_m ».
 
-const CHEMIN := "res://scripts/bdd/data/paysage_nord.json"
+const TRONCONS := ["res://scripts/bdd/data/paysage_nord.json", "res://scripts/bdd/data/paysage_sud.json"]
 const SYSTEME := "paysage"
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
@@ -34,9 +34,18 @@ static func actif() -> bool:
 	return Catalogue.systeme_actif(SYSTEME) and Catalogue.systeme_actif("marche_vers_le_nord")
 
 
+## Les tronçons réunis : leurs listes bout à bout, leurs modèles ensemble.
 static func donnees() -> Dictionary:
 	if _donnees.is_empty():
-		_donnees = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+		var tous := {"buttes": [], "arbres": [], "buissons": [], "objets": [], "modeles": {}}
+		for chemin: String in TRONCONS:
+			var troncon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+			for cle: String in tous:
+				if tous[cle] is Array:
+					tous[cle].append_array(troncon[cle])
+				else:
+					tous[cle].merge(troncon[cle])
+		_donnees = tous
 	return _donnees
 
 
@@ -154,7 +163,7 @@ func _dessiner(modele: Dictionary, milieu: Vector3, objets: Array, nature: Node)
 	paquet.visibility_range_end = float(modele["vu_m"]) + CARRE * 0.7  # le demi-carré, en plus
 	if modele.has("roche"):
 		paquet.material_override = _roche_sombre(nature)
-	elif not modele.has("bloc"):
+	elif not (modele.has("bloc") or modele.has("creux")):
 		paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in objets.size():
 		var o: Array = objets[i]
@@ -165,6 +174,8 @@ func _dessiner(modele: Dictionary, milieu: Vector3, objets: Array, nature: Node)
 		paquet.multimesh.set_instance_transform(i, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici - milieu))
 		if modele.has("bloc"):
 			_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
+		elif modele.has("creux"):
+			_heurter(vue.mesh, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici))
 		elif modele.has("roche"):
 			_arreter(vue.mesh, Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici))
 	add_child(paquet)
@@ -195,6 +206,16 @@ func _arreter(dessin: Mesh, place: Transform3D) -> void:
 	forme.shape = plein
 	_corps.add_child(forme)
 	_faces.append_array(place * dessin.get_faces())
+
+
+# Une ruine : on entre dans ses creux, on heurte ses murs.
+func _heurter(dessin: Mesh, place: Transform3D) -> void:
+	var murs := ConcavePolygonShape3D.new()
+	murs.set_faces(place * dessin.get_faces())
+	var forme := CollisionShape3D.new()
+	forme.shape = murs
+	_corps.add_child(forme)
+	_faces.append_array(murs.get_faces())
 
 
 func _bloquer(bloc: Array, place: Transform3D, taille: float) -> void:
