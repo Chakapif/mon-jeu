@@ -3,10 +3,11 @@
   bruit.png       filaments et volutes, pour tout ce qui ondule (rouge et vert : filaments,
                   bleu : volutes douces, transparence : nuages)
   gravure.png     la bande gravée des pierres (rouge : ce qui est creusé, vert : les signes,
-                  qui luisent). Les signes sont inventés : des traits au hasard sur huit points.
+                  qui luisent). Une écriture inventée, sans aucune vraie rune : voir SIGNES.
   lieu_*.jpg      ce qu'on devine derrière chaque passage
 
     python3 outils/neant/images_portail.py <ciels> assets/boss_final/neant
+    python3 outils/neant/images_portail.py - assets/boss_final/neant      la gravure seulement
 
 <ciels> : un dossier avec trois panoramas de https://polyhaven.com/hdris (CC0), l'image
 « tonemapped » de chacun : seal_point_rocks.jpg, quarry_cloudy.jpg et goegap.jpg. La lave et
@@ -46,6 +47,41 @@ def dessiner_le_bruit(n=1024):
 
 # --- La gravure ----------------------------------------------------------------------
 
+# Des lunes, des vagues, des cercles et des points : une écriture inventée. Jamais de fût droit
+# avec des traits obliques, ni flèche, éclair, croix, crochet ou losange : tout cela est, ou
+# rappelle, une vraie rune nordique, et plusieurs ont servi d'emblème aux nazis.
+def lune(y, r, ouverte):
+    """Un arc de 220 degrés. ouverte : où est l'ouverture (0 à droite, 90 en bas, 180 à gauche, 270 en haut)."""
+    return ("trait", [(r * np.cos(np.radians(ouverte + a)), y + r * np.sin(np.radians(ouverte + a))) for a in range(70, 291, 10)])
+
+
+def rond(y, r):
+    return ("trait", [(r * np.cos(np.radians(a)), y + r * np.sin(np.radians(a))) for a in range(0, 371, 10)])
+
+
+def vague(y, creux=5):
+    return ("trait", [(x, y + creux * np.sin(x / 18 * np.pi)) for x in range(-19, 20)])
+
+
+def point(x, y, r=5):
+    return ("point", (x, y, r))
+
+
+SIGNES = [
+    [lune(-18, 18, 270), rond(24, 9)],
+    [vague(-32), rond(0, 13), vague(32)],
+    [lune(0, 20, 0), point(4, 0), point(0, -38), point(0, 38)],
+    [rond(-24, 14), point(0, -24, 4), vague(8), vague(28)],
+    [lune(-22, 17, 90), lune(22, 17, 270), point(0, 0)],
+    [point(0, -36), lune(0, 19, 180), vague(34)],
+    [rond(20, 17), rond(20, 6), point(-12, -24), point(12, -24)],
+    [lune(-26, 15, 0), lune(10, 19, 0), point(0, 40)],
+    [vague(-34), vague(-16), lune(20, 19, 270)],
+    [lune(24, 18, 90), point(0, 26), point(0, -8), point(0, -32)],
+    [rond(-28, 10), lune(16, 20, 90), point(0, 18, 4)],
+]
+
+
 def dessiner_la_gravure(large=2048, haut=256, signes=34):
     hasard = np.random.default_rng(77)
     fin = 2                                             # dessinée deux fois trop grande
@@ -54,23 +90,29 @@ def dessiner_la_gravure(large=2048, haut=256, signes=34):
 
     def ligne(calque, points, epais):
         calque.line([(x * fin, y * fin) for x, y in points], fill=255, width=epais * fin, joint="curve")
+
+    def disque(calque, x, y, r):
+        calque.ellipse(((x - r) * fin, (y - r) * fin, (x + r) * fin, (y + r) * fin), fill=255)
     for y, epais in ((40, 4), (52, 7), (204, 7), (216, 4)):
         ligne(filets, [(0, y), (large, y)], epais)
     pas = large / signes
+    suite = [i for _ in range(signes // len(SIGNES) + 1) for i in hasard.permutation(len(SIGNES))]
     for i in range(signes):
         x = (i + .5) * pas
-        gauche, droite, haute, milieu, basse = x - pas * .24, x + pas * .24, 84, 128, 172
-        if i % 9 == 4:                                  # un losange, de loin en loin
-            for demi_l, demi_h, epais in ((27, 52, 7), (12, 24, 5)):
-                ligne(traits, [(x, 128 - demi_h), (x + demi_l, 128), (x, 128 + demi_h), (x - demi_l, 128), (x, 128 - demi_h)], epais)
+        if i % 9 == 4:                                  # deux cercles, de loin en loin
+            for forme in (rond(0, 26), rond(0, 13), point(0, 0, 4)):
+                if forme[0] == "trait":
+                    ligne(traits, [(x + u, 128 + v) for u, v in forme[1]], 7 if forme[1][0][0] > 20 else 5)
+                else:
+                    disque(traits, x + forme[1][0], 128 + forme[1][1], forme[1][2])
             continue
-        fut = [x, gauche, droite][hasard.integers(0, 3)]
-        ligne(traits, [(fut, haute), (fut, basse)], 7)
-        points = [(gauche, haute), (droite, haute), (gauche, milieu), (droite, milieu),
-                  (gauche, basse), (droite, basse), (x, haute), (x, basse)]
-        for _ in range(hasard.integers(2, 4)):
-            a, b = hasard.choice(8, 2, replace=False)
-            ligne(traits, [points[a], points[b]], 6)
+        for sorte, quoi in SIGNES[suite[i]]:
+            if sorte == "trait":
+                ligne(traits, [(x + u, 128 + v) for u, v in quoi], 6)
+                for u, v in (quoi[0], quoi[-1]):        # des bouts ronds
+                    disque(traits, x + u, 128 + v, 3)
+            else:
+                disque(traits, x + quoi[0], 128 + quoi[1], quoi[2])
     usure = gaussian_filter(hasard.normal(0, 1, (haut, large)), 14, mode="wrap")
     usure = np.clip(.9 + 1.6 * usure / np.abs(usure).max(), .10, 1)
     f, t = (np.clip(gaussian_filter(np.asarray(c.resize((large, haut), Image.LANCZOS)) / 255., 1.1, mode="wrap") * usure, 0, 1)
@@ -206,8 +248,10 @@ def garder(nom, image, large=110):
     Image.fromarray(octets(np.clip(image, 0, 1) ** (1 / 2.2))).save(f"{SORTIE}/lieu_{nom}.jpg", quality=90)
 
 
-dessiner_le_bruit()
 dessiner_la_gravure()
+if CIELS == "-":
+    sys.exit()
+dessiner_le_bruit()
 carriere = photo("quarry_cloudy")
 garder("air", air(carriere))
 garder("feu", feu(carriere))

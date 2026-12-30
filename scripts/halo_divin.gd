@@ -25,6 +25,7 @@ var _gravure: MeshInstance3D
 func _ready() -> void:
 	_gravure = MeshInstance3D.new()
 	_gravure.name = "Gravure"
+	_gravure.mesh = ArrayMesh.new()  # jamais sans maillage, même avant de toucher le sol
 	_gravure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var matiere := ShaderMaterial.new()
 	matiere.shader = GRAVURE

@@ -138,7 +138,7 @@ func _tester_au_sol() -> void:
 		root.add_child(pose)
 		if not pose.find_children("*", "Sprite3D", true, false).is_empty():
 			fautes["icône"].append(objet["id"])
-		var boite := _boite(pose)
+		var boite := _boite(pose._visuel)
 		if absf(boite.position.y) > 0.05:
 			fautes["flotte"].append("%s (%.2f m)" % [objet["id"], boite.position.y])
 		if (str(objet["emplacement"]) != "" or objet["type"] == "outil") and boite.size.y > 0.75:
