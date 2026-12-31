@@ -73,7 +73,9 @@ func _etiquette(taille: int) -> Label:
 func lignes() -> Array[String]:
 	var fiche: Dictionary = _soldat.reglages["malus"]
 	var plus := roundi((float(_soldat.reglages["fragile"]["part_recue"]) - 1.0) * 100.0)
-	return [str(fiche["nom"]), str(fiche["phrase"]), str(fiche["degats"]) % plus]
+	var meteorites: Dictionary = _soldat.reglages["meteorites"]
+	return [str(fiche["nom"]), str(fiche["phrase"]), str(fiche["degats"]) % plus,
+		str(fiche["meteorites"]) % [roundi((float(meteorites["plus_souvent"]) - 1.0) * 100.0), roundi((float(meteorites["plus_pres"]) - 1.0) * 100.0)]]
 
 
 ## [param reste] : secondes avant qu'il parte ; INF tant qu'il est permanent.
