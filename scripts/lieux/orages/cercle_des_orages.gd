@@ -647,10 +647,7 @@ func _sur_prise(objet: Node3D) -> void:
 		add_child(eclair_du_heros)
 	eclair_du_heros.reste = float(fiche["charge"]["porte_s"])
 	_arme_chargee = str(get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
-	# Le prix : le nuage est prêt plus tôt, et cet éclair-là sera pour lui.
-	if not zone.is_empty() and zone["sur"] != fichee:
-		_retirer_l_annonce()
-	_prochaine = minf(_prochaine, float(fiche["charge"]["attire_dans_s"]))
+	# Le prix : le prochain éclair, à son heure, sera pour lui (_choisir).
 	get_node("/root/Debug").noter("orages", "lance chargée reprise : le héros porte l'éclair %.0f s, et l'attire" % eclair_du_heros.reste)
 
 

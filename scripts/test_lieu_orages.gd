@@ -327,9 +327,11 @@ func _charge() -> void:
 	var eclair: Node3D = _lieu.eclair_du_heros
 	_verifier(eclair != null and _lieu.chargees.is_empty() and _lumiere(eclair) > 0.2 and _portee(eclair) < portee_lance
 		and _dans(journal, "lance chargée reprise"), "reprise, l'éclair passe au héros, plus doux que sur la lance")
+	_verifier(_lieu._prochaine > 5.0, "le nuage se recharge comme avant : pas plus tôt pour lui (encore %.1f s)" % _lieu._prochaine)
 	_heros.global_position = _lui.centre + Vector3(0.0, 0.1, 3.5)
+	_lieu._prochaine = 0.0  # le nuage est prêt
 	temps = await _jusqu_a(func() -> bool: return _lieu.zone.get("sur") == _heros, 4.0)
-	_verifier(_lieu.zone.get("sur") == _heros and temps < float(reglage["attire_dans_s"]) + 0.3, "il attire l'éclair suivant (%.1f s après)" % temps)
+	_verifier(_lieu.zone.get("sur") == _heros and temps < 0.3, "le nuage prêt, l'éclair est pour lui, sans attendre une lance (%.1f s)" % temps)
 	_heros.global_position += Vector3(2.0, 0.0, 0.0)
 	await _attendre(0.2)
 	_verifier(Pilote._a_plat(_lieu.zone["point"] - _heros.global_position).length() < 0.3, "l'annonce le suit")
