@@ -236,11 +236,6 @@ func _lancer() -> void:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
 		var etape: Dictionary = der.etape_en_cours()
-		if _depuis != "" and cle == "06_l_eglise_noire/registre":
-			var place := _depuis.split(",")
-			_dire("FABRIQUÉ : posé en (%s) avant le registre : %s" % [_depuis, Commandes.executer("/teleporter x=%s z=%s" % [place[0], place[1]])])
-			_depuis = ""
-			await _attendre(1.0)
 		var dit := await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
@@ -285,6 +280,12 @@ func _lancer() -> void:
 func _jouer_le_module(module, der, etape: Dictionary, cle: String) -> String:
 	if not bool(await module.debut(self, etape)):
 		return ""
+	if _depuis != "" and cle == "06_l_eglise_noire/registre":  # après ses derniers combats : la place exacte
+		var place := _depuis.split(",")
+		_dire("FABRIQUÉ : posé en (%s) avant le registre : %s" % [_depuis, Commandes.executer("/teleporter x=%s z=%s" % [place[0], place[1]])])
+		_depuis = ""
+		await _attendre(0.5)
+		_dire("place : %s" % _joueur.global_position)
 	var t0 := _temps
 	var images := 0
 	while _heros_vivant() and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
