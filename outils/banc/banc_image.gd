@@ -17,7 +17,9 @@ extends SceneTree
 ## Horloge du monde, vagues et ennemis figés. Ne lit ni n'écrit aucune sauvegarde (avec
 ## --nouvelle-partie ; le lanceur Windows donne aussi un dossier de données neuf) ni réglage
 ## du joueur, coupe le son, n'affiche rien. Échap : arrêt tout de suite, résultat déjà écrit.
-## Se ferme seul : la mesure s'arrête vers 5 min 30, et au bout de 7 min tout s'arrête.
+## Se ferme seul : la mesure s'arrête 5 min 30 après la carte ouverte, et à 7 min tout s'arrête
+## (la carte pas ouverte au bout de 5 min : tout s'arrête aussi). --places=depart,cour : ceux-là seuls.
+## --rapide : deux images par mesure (serveur). --duree-max=<s> : une limite depuis le lancement.
 ## Écrit dans <dossier> : banc_<version>_<heure>.txt (lisible, refait après chaque mesure) et
 ## banc_<version>_<heure>_brut.jsonl (une ligne par mesure, écrite tout de suite).
 ## Ce qui n'existe pas dans la version mesurée est sauté, et dit.
@@ -47,8 +49,10 @@ const ETEINT_S := 1.5           # une chose éteinte
 const RALLUME_S := 1.0          # la même rallumée
 const POSE_S := 0.4             # images jetées après chaque changement
 const IMAGES_MIN := 5           # même si l'image est très lente (serveur sans carte graphique)
+## Comptés depuis la carte ouverte (l'ouverture elle-même a sa limite à part).
 const MESURE_MAX_S := 330.0     # au-delà, plus de nouvelle mesure : on écrit et on ferme
 const ARRET_S := 420.0          # tout s'arrête, même bloqué
+const OUVERTURE_MAX_S := 300.0  # la carte n'est pas ouverte au bout de ce temps : tout s'arrête
 
 ## Écart toléré entre « rallumé » et « tout allumé » avant de dire que la mesure ne vaut rien.
 const ECART_PART := 0.15
@@ -61,6 +65,9 @@ var _brut: FileAccess
 var _debut_us := 0
 var _mesure_max_s := MESURE_MAX_S
 var _arret_s := ARRET_S
+var _ouverture_max_s := OUVERTURE_MAX_S
+var _ouverte_us := 0            # quand la carte a fini de s'ouvrir ; 0 : pas encore
+var _places_voulues: Array = []  # --places=depart,cour ; vide : toutes
 var _photos := false
 ## --rapide (serveur sans carte graphique, deux secondes par image) : moins d'images par mesure.
 var _images_min := IMAGES_MIN
@@ -74,6 +81,7 @@ var _resultats := {}            # place -> {base, choses: {id: ligne}, fin}
 var _entete: Array[String] = []
 var _remarques: Array[String] = []
 var _gpu_vu := false
+var _depuis_le_lancement := false
 var _fini := false
 var _garde: Thread
 var _garde_stop := false
@@ -102,8 +110,13 @@ func _lire_arguments() -> void:
 		elif mot.begins_with("--version="):
 			_version = mot.trim_prefix("--version=")
 		elif mot.begins_with("--duree-max="):
+			# Serveur : une seule limite, comptée depuis le lancement, ouverture comprise.
 			_arret_s = float(mot.trim_prefix("--duree-max="))
+			_ouverture_max_s = _arret_s
 			_mesure_max_s = _arret_s - (ARRET_S - MESURE_MAX_S)
+			_depuis_le_lancement = true
+		elif mot.begins_with("--places="):
+			_places_voulues = Array(mot.trim_prefix("--places=").split(",", false))
 		elif mot == "--photos":
 			_photos = true
 		elif mot == "--rapide":
@@ -114,18 +127,27 @@ func _lire_arguments() -> void:
 		_version = str(ProjectSettings.get_setting("application/config/version", "?"))
 
 
-## Fil à part : si le jeu se bloque (chargement, boucle), il ferme tout au bout de « _arret_s ».
+## Fil à part : si le jeu se bloque (ouverture, boucle), il ferme tout : « _ouverture_max_s » pour
+## ouvrir la carte, puis « _arret_s » depuis la carte ouverte.
 func _garder() -> void:
 	while not _garde_stop:
 		OS.delay_msec(250)
-		if _secondes() > _arret_s:
-			printerr("BANC arrêt de sûreté : %d s dépassées, le jeu est fermé" % int(_arret_s))
+		var ouverte := _ouverte_us > 0
+		if (not ouverte and _secondes_du_lancement() > _ouverture_max_s) or (ouverte and _secondes() > _arret_s):
+			printerr("BANC arrêt de sûreté : %s, le jeu est fermé" % ("%d s depuis la carte ouverte" % int(_arret_s) if ouverte
+					else "carte toujours pas ouverte au bout de %d s" % int(_ouverture_max_s)))
 			OS.kill(OS.get_process_id())
 			return
 
 
-func _secondes() -> float:
+func _secondes_du_lancement() -> float:
 	return (Time.get_ticks_usec() - _debut_us) / 1000000.0
+
+
+## Le compte des durées : depuis la carte ouverte (depuis le lancement avec --duree-max).
+func _secondes() -> float:
+	var depuis := _debut_us if _depuis_le_lancement or _ouverte_us == 0 else _ouverte_us
+	return (Time.get_ticks_usec() - depuis) / 1000000.0
 
 
 # ---------------------------------------------------------------------------
@@ -159,6 +181,7 @@ func _lancer() -> void:
 			return
 	await _images(_images_ouverture)
 	var ouverture_s := (Time.get_ticks_msec() - t) / 1000.0
+	_ouverte_us = Time.get_ticks_usec()
 	_couper_ce_qui_ecrit()
 	_vp = root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_vp, true)
@@ -170,6 +193,9 @@ func _lancer() -> void:
 	for place: Dictionary in PLACES:
 		if _fini:
 			return
+		if not _places_voulues.is_empty() and not place["id"] in _places_voulues:
+			_remarques.append("%s : pas demandé (--places)" % place["nom"])
+			continue
 		if _secondes() > _mesure_max_s:
 			_remarques.append("%s : pas mesuré, temps écoulé (%d s)" % [place["nom"], int(_secondes())])
 			_noter("saute", {"place": place["id"], "pourquoi": "temps écoulé"})
@@ -674,7 +700,7 @@ func _interface() -> Array:
 
 func _noter(quoi: String, valeurs: Dictionary) -> void:
 	valeurs["quoi"] = quoi
-	valeurs["t_s"] = snappedf(_secondes(), 0.01)
+	valeurs["t_s"] = snappedf(_secondes_du_lancement(), 0.01)
 	var ligne := JSON.stringify(valeurs)
 	if _brut != null:
 		_brut.store_line(ligne)
@@ -829,7 +855,8 @@ func _finir(pourquoi: String) -> void:
 	var suspects := nouveaux.filter(func(f: String) -> bool:
 		var nom := f.get_file()
 		return nom.begins_with("sauvegarde") or nom.ends_with(".cfg") or nom.begins_with("petites_fenetres"))
-	_remarques.append("Fin : %s, au bout de %d s." % [pourquoi, int(_secondes())])
+	_remarques.append("Fin : %s, %d s après le lancement, dont %d s de mesure après la carte ouverte." % [pourquoi,
+		int(_secondes_du_lancement()), int(_secondes()) if _ouverte_us > 0 else 0])
 	_remarques.append("Fichiers nouveaux dans les données du jeu : %d (journaux compris) ; sauvegarde ou réglage écrit : %s" % [
 		nouveaux.size(), ", ".join(suspects) if not suspects.is_empty() else "aucun"])
 	_noter("fin", {"pourquoi": pourquoi, "nouveaux": nouveaux, "sauvegarde_ou_reglage": suspects, "gpu_mesure": _gpu_vu})

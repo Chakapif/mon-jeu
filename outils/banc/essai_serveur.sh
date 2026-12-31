@@ -6,8 +6,8 @@
 D=${1:?dossier}; V=${2:-serveur}; mkdir -p "$D"; D=$(cd "$D" && pwd)
 echo "ESSAI banc, commit $(git rev-parse --short HEAD 2>/dev/null), départ $(date +%T)"
 DEBUT=$(date +%s)
-godot --path . --resolution 640x360 -s res://outils/banc/banc_image.gd -- --nouvelle-partie \
-	"--sortie=$D" "--version=$V" --petite --photos --rapide --duree-max=1700 \
+godot --path . --resolution 320x170 -s res://outils/banc/banc_image.gd -- --nouvelle-partie \
+	"--sortie=$D" "--version=$V" --petite --photos --rapide --places=${PLACES:-depart} --duree-max=${DUREE:-1700} \
 	> "$D/sortie.txt" 2>&1
 rc=$?
 echo "ESSAI fin : code $rc, $(( $(date +%s) - DEBUT )) s"
