@@ -16,6 +16,7 @@ const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/main
 const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Defense := preload("res://outils/pilote_combats/defense.gd")
+const ALOeil := preload("res://outils/pilote_combats/12_le_visiteur/a_l_oeil.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]
@@ -28,6 +29,9 @@ const PORTE_Z := 54.0         # la porte au fil au sud, celle de la mer au nord 
 const PARVIS_Z := -60.0
 
 var echec := ""
+var a_l_oeil := false     # sans lire le plan du labyrinthe (a_l_oeil.gd)
+var _oeil = null
+var _oeil_dit := false
 
 var _mains: Mains
 var _joueur: CharacterBody3D
@@ -392,6 +396,9 @@ func _contre_talos(monde: Node3D, delta: float) -> void:
 			_mains.courir(vers)
 			_debloquer(vers, delta)
 		return
+	if _oeil != null and not _oeil_dit:
+		_oeil_dit = true
+		_mains.noter("q12 : sorti du labyrinthe à l'œil, %.0f s après être entré : %s" % [_temps, _oeil.bilan()])
 	_dire("le duel du parvis")
 	if _duel.etat == _duel.Etat.MORT:
 		_mains.arreter()
@@ -429,7 +436,16 @@ func _traverser_le_labyrinthe(monde: Node3D, ici: Vector2, delta: float) -> void
 	var case: int = murs.case_de(ici.x, ici.y)
 	var but := Vector2(0.0, PORTE_Z) if ici.y > 0.0 else Vector2(0.0, PARVIS_Z - 6.0)
 	if case >= 0:
-		var route: Array = murs.trajet(case, murs.case_de(0.0, -PORTE_Z))
+		var sortie: int = murs.case_de(0.0, -PORTE_Z)
+		var route: Array = []
+		if a_l_oeil:
+			if _oeil == null:
+				_oeil = ALOeil.new(murs, monde, _joueur)
+				_mains.noter("q12 : il ne connaît pas le plan : à l'œil")
+			var suivante: int = sortie if case == sortie else _oeil.prochaine(ici, sortie, delta)
+			route = [case] if case == sortie else ([case, suivante] if suivante >= 0 else [])
+		else:
+			route = murs.trajet(case, sortie)
 		if route.is_empty():
 			_mains.arreter()  # enfermé : les murs rebougeront
 			return

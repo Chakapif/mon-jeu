@@ -92,6 +92,7 @@ var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : i
 var _depuis := ""
 var _des := ""
 var _garde := ""           # « partie=<fichier> » : la partie d'une chaîne, telle quelle (pilote_combats_essai/)
+var _oeil := false         # quete=12 : le labyrinthe sans connaître son plan
 var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
 var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
 var _dragons := ""         # « dragons=maison » : l'évènement de Vorndrak appelé au début de cette étape
@@ -150,6 +151,8 @@ func _lancer() -> void:
 		elif mot.begins_with("partie="):
 			_garde = "res://outils/pilote_combats_essai/" + mot.substr(7)
 			_reel = true
+		elif mot == "oeil":
+			_oeil = true
 		elif mot == "arrive":
 			_arrive = true
 		elif mot.begins_with("poser="):
@@ -241,6 +244,8 @@ func _lancer() -> void:
 	_dire("départ : bourse %d pièce(s) ; sac : %s" % [int(inventaire.pieces), JSON.stringify(inventaire.vers_dictionnaire())])
 	await _placer_les_points()
 	var module = load(essai["module"]).new()
+	if _oeil:
+		module.set("a_l_oeil", true)
 	_surveiller()
 	var der = histoire.deroulement
 	var debut := _temps

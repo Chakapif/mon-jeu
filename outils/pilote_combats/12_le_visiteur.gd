@@ -43,6 +43,7 @@ const TEMPS := ["paraît", "parle", "attend", "geste", "portails", "parti"]
 
 var noter := Callable()
 var bilan := {}
+var a_l_oeil := false          # le labyrinthe sans son plan : pour un essai, « oeil »
 
 var _arbre: SceneTree
 var _heros: CharacterBody3D
@@ -107,6 +108,7 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 		return true
 	if _cle.get_slice("/", 1) in PORTES:
 		_portes = Portes.new(MainsDesPortes.new(pilote), _etape)
+		_portes.a_l_oeil = a_l_oeil
 		return true
 	if _a_plat(COUR) > DANS_LA_COUR_M:
 		var horloge := [_temps]
