@@ -35,6 +35,8 @@ const SERRE_M := 1.6       # entre deux ennemis devant le même mur
 var reglages: Dictionary
 ## Vrai quand ses ennemis sont en scène, faux quand elle n'est qu'une liste.
 var presente := false
+## Les intentions qu'un autre système interdit pour un temps (le siège, siege_deux_temps.gd).
+var intentions_ecartees: Array = []
 
 var _vagues: Node3D
 var _horloge: Node
@@ -122,9 +124,11 @@ func _preparer(rang: int) -> void:
 func _une_intention(rang: int) -> String:
 	var intentions: Dictionary = reglages["intentions"]
 	var choix := intentions.keys().filter(func(nom: String) -> bool:
-		return nom != _garde.get("intention", "") and rang >= int(intentions[nom]["des_la"]) \
+		return nom != _garde.get("intention", "") and rang >= int(intentions[nom]["des_la"]) and not nom in intentions_ecartees \
 			and not (_horloge.appele(ID) and float(intentions[nom]["troupe"]) == 0.0))  # un essai montre une troupe
 	if choix.is_empty():  # une seule possible à cette venue
+		choix = intentions.keys().filter(func(nom: String) -> bool: return not nom in intentions_ecartees).slice(0, 1)
+	if choix.is_empty():
 		choix = [intentions.keys()[0]]
 	return choix[_horloge.tirage.rand_weighted(PackedFloat32Array(choix.map(
 		func(nom: String) -> float: return intentions[nom]["part"])))]
@@ -286,7 +290,7 @@ func _physics_process(delta: float) -> void:
 		_sortir_de_scene()
 		return
 	for ennemi: Node3D in _vagues.ennemis_vivants():
-		if not is_instance_valid(ennemi) or ennemi.marche == null:
+		if not is_instance_valid(ennemi) or not ennemi.marche is Marche:  # détourné un moment (compagnie.gd)
 			continue
 		if _repart and ennemi.marche.arrive():
 			_vagues.laisser_partir(ennemi)
@@ -309,7 +313,7 @@ func _sur_pas(secondes: float) -> void:
 		if not _repart and depuis > float(reglages["duree_max_s"]):
 			_s_en_aller("elle est là depuis trop longtemps")
 		elif not _repart and _vagues.ennemis_vivants().any(func(e: Variant) -> bool:
-				return is_instance_valid(e) and e.marche != null and e.marche.arrive()):
+				return is_instance_valid(e) and e.marche is Marche and e.marche.arrive()):
 			_frapper(secondes)
 		return
 	if _heros_pres(0.0):
@@ -341,7 +345,7 @@ func _s_en_aller(pourquoi: String) -> void:
 	_repart = true
 	_garde["repart"] = true
 	for ennemi: Variant in _vagues.ennemis_vivants():
-		if is_instance_valid(ennemi) and ennemi.marche != null:
+		if is_instance_valid(ennemi) and ennemi.marche is Marche:
 			ennemi.marche.repart = true
 
 

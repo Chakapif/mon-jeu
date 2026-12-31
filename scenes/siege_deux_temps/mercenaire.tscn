@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/pnj.tscn" id="1_pnj"]
+[ext_resource type="Script" path="res://scripts/siege_deux_temps/mercenaire.gd" id="2_script"]
+
+[node name="Mercenaire" instance=ExtResource("1_pnj")]
+script = ExtResource("2_script")

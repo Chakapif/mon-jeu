@@ -75,6 +75,7 @@ func _quitter() -> void:
 
 func _rouvrir() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("siege_deux_temps", false)  # les vagues ordinaires ; celles du siège : test_siege_deux_temps.gd
 	root.get_node("Sauvegarde").chemin = CHEMIN
 	root.get_node("Sauvegarde").demarrer()
 	await _ouvrir()

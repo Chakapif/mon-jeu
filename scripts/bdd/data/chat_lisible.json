@@ -34,6 +34,7 @@
 		"plateforme": {"famille": "boss", "au_sol": true, "exemple": "/plateforme feu", "systeme": "boss_final", "phrase": "boss final : aller à une plateforme (air, eau, feu, terre, foudre)"},
 
 		"vague": {"famille": "combats", "exemple": "/vague 5", "systeme": "vagues"},
+		"siege": {"famille": "combats", "exemple": "/siege", "systeme": "siege_deux_temps", "cachee": true, "groupe": "technique"},
 		"dragons": {"famille": "combats", "exemple": "/dragons 1", "systeme": "duel_dragons", "hors_essai": true, "au_sol": true},
 		"geant": {"famille": "combats", "exemple": "/geant elephant", "systeme": "geants_vague"},
 		"garlon": {"famille": "combats", "au_sol": true, "exemple": "/garlon", "groupe": "boss", "mots": {"garlon": "/garlon"}, "systeme": "actions_essai"},
@@ -191,6 +192,7 @@
 		"phase": [{"suite": "1", "nom": "Phase 1"}, {"suite": "2", "nom": "Phase 2"}, {"suite": "3", "nom": "Phase 3"}, {"suite": "4", "nom": "Phase 4"}, {"suite": "5", "nom": "Phase 5"}, {"suite": "6", "nom": "Dernier duel"}],
 		"element": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
 		"vague": [{"suite": "", "nom": "Depuis le début"}, {"suite": "seule", "nom": "Une vague qui vient seule"}, {"suite": "pillage", "nom": "L'étal le plus proche brûle"}, {"suite": "3", "nom": "Vague 3"}, {"suite": "5", "nom": "Vague 5"}, {"suite": "9", "nom": "Vague 9"}, {"suite": "10", "nom": "Vague 10 : les dragons"}, {"suite": "15", "nom": "Vague 15"}, {"suite": "20", "nom": "Vague 20"}, {"suite": "stop", "nom": "Arrêter"}],
+		"siege": [{"suite": "", "nom": "Où en est le siège"}, {"suite": "mercenaires", "nom": "Cinq mercenaires, sans payer"}, {"suite": "vague 1", "nom": "Vague 1 du siège"}, {"suite": "vague 5", "nom": "Vague 5 du siège"}, {"suite": "vague 10", "nom": "Vague 10 : la porte cède"}, {"suite": "repli", "nom": "La porte cède, le repli"}, {"suite": "gorge", "nom": "Partir vers la gorge", "confirmer": "On quitte le château pour le grand siège."}],
 		"geant": [{"suite": "", "nom": "Au hasard"}, {"suite": "elephant", "nom": "Éléphant de guerre"}, {"suite": "infernal", "nom": "Infernal"}],
 		"ennemis_appeler": {"liste": "ennemis"},
 		"geste": {"liste": "gestes"},

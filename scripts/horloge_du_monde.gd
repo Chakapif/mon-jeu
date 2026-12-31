@@ -49,6 +49,10 @@ var tirage := RandomNumberGenerator.new()
 var reglages: Dictionary
 var memoire: Dictionary
 
+## id -> [au moins, au plus] : un autre système impose le temps d'une venue à la suivante,
+## à la place d'« entre_s » (le siège, siege_deux_temps.gd). Rien d'écrit avec la partie.
+var rythmes := {}
+
 var _ordre: Array = []   # les identifiants, du plus important au moins important
 var _raison := "?"       # la dernière écrite au journal
 
@@ -290,7 +294,7 @@ func _faire_arriver(id: String) -> void:
 
 
 func _au_sort(id: String) -> float:
-	var entre: Array = reglages["evenements"][id]["entre_s"]
+	var entre: Array = rythmes.get(id, reglages["evenements"][id]["entre_s"])
 	return tirage.randf_range(entre[0], entre[1])
 
 

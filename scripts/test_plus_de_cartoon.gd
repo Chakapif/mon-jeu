@@ -50,6 +50,7 @@ func _lancer() -> void:
 		if nom == "essai":
 			await _poser_les_objets(nom)
 			await _faire_venir_les_ennemis(nom)
+			await _faire_venir_les_mercenaires(nom)
 	_verifier(not "/kaykit/" in FileAccess.get_file_as_string("res://scenes/tour_du_dome.tscn"),
 		"les tours du dôme n'ont plus aucune pièce ancienne dans leur scène, torches comprises")
 	for chemin: String in EXCEPTIONS:
@@ -123,6 +124,18 @@ func _faire_venir_les_ennemis(carte: String) -> void:
 			corps.queue_free()
 		await _images(2)
 	_juger(trouves, carte + ", ennemis et habitants")
+
+
+# Les mercenaires du siège et leur recruteur ne sont là qu'une fois le siège commencé et le
+# groupe payé : /siege mercenaires fait les deux.
+func _faire_venir_les_mercenaires(carte: String) -> void:
+	var siege := current_scene.get_tree().get_first_node_in_group(&"siege_deux_temps")
+	if siege == null:
+		return
+	siege.commande(PackedStringArray(["mercenaires"]))
+	await _images(30)
+	_verifier(siege.compagnie.debout().size() == 5, "%s : cinq mercenaires et leur recruteur" % carte)
+	_juger(Anciens.chercher(siege), carte + ", mercenaires du siège")
 
 
 func _juger(trouves: Dictionary, ou: String) -> void:
