@@ -187,6 +187,46 @@
 	],
 	"etapes": [
 		{
+			"id": "geant",
+			"_choix": "Choix provisoires : textes, place où elle est laissée (le marché, rayon 40 ; 90 s près du géant). Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[lieu\\] tombe_du_geant : étape « silence »",
+			"exemple": "[lieu] tombe_du_geant : étape « silence »",
+			"journal": "Une allée de feux dans la neige, sur ta route. Quelqu'un veille.",
+			"lieu": [
+				-160,
+				0,
+				160
+			],
+			"ou": "au bout de l'allée de feux, aux pieds du géant",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					70,
+					-12,
+					40
+				],
+				"laisse_apres_s": 90
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les feux s'éteignent un à un derrière toi. Il ne s'est pas réveillé.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/geant": true
+					}
+				}
+			]
+		},
+		{
 			"id": "melusine",
 			"type": "parler",
 			"qui": "melusine",
