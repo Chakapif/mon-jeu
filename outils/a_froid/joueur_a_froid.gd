@@ -1538,9 +1538,22 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 	var t := 0.0
 	var vus_vivants := {}
 	var lancee := false
-	while t < VAGUE_MAX_S:
+	var max_s := VAGUE_MAX_S * (2.0 if not grands.is_empty() else 1.0)  # un boss dure plus qu'une vague
+	var vie_dite := -1
+	while t < max_s:
 		await physics_frame
 		var dt := 1.0 / float(Engine.physics_ticks_per_second)
+		if not grands.is_empty() and int(t / 30.0) != vie_dite:
+			vie_dite = int(t / 30.0)
+			var vies: Array[String] = []
+			for g in grands:
+				for n in get_nodes_in_group(g):
+					if is_instance_valid(n) and n.get("personnage") != null:
+						vies.append("%s %s %d/%d%s" % [g, n.name, n.personnage.obtenir_pv(), n.personnage.obtenir_pv_max(),
+							"" if (n as Node3D).is_visible_in_tree() and n.can_process() else " (caché)"])
+			var p = root.get_node("Joueur").personnage
+			noter("CHAÎNE   combat, %.0f s : %s ; héros %d/%d, niveau %d" % [t, ", ".join(PackedStringArray(vies)) if not vies.is_empty() else "aucun grand",
+				p.obtenir_pv(), p.obtenir_pv_max(), p.obtenir_niveau()])
 		if paused:  # le jeu arrêté (un menu, une fenêtre) : ce temps-là ne compte pas
 			en_pause += dt
 			if int(en_pause / 5.0) != pause_dite:
@@ -1617,8 +1630,8 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 					break
 		if perso.obtenir_pv() < perso.obtenir_pv_max() / 3 and _boire_une_potion():
 			r["potions"] += 1
-	if t >= VAGUE_MAX_S:
-		r["cause"] = "pas de vague en %d s" % int(VAGUE_MAX_S) if not lancee else "la vague dure plus de %d s" % int(VAGUE_MAX_S)
+	if t >= max_s:
+		r["cause"] = "pas de vague en %d s" % int(max_s) if not lancee else "la vague dure plus de %d s" % int(max_s)
 	r["duree"] = t
 	r["reel"] = (Time.get_ticks_msec() - t_machine) / 1000.0
 	r["pause"] = en_pause
