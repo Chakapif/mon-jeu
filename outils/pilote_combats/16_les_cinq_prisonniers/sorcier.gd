@@ -29,8 +29,11 @@ const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Etape := CombatFinal.Etape
-## Ce qui rend le plus par seconde d'abord. Avec un arc, « coup_puissant » tire.
-const SORTS := ["foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]
+## Ce qui rend le plus par seconde d'abord, parmi ceux de sa barre. Avec un arc, « coup_puissant »
+## tire ; les quatre premiers viennent des talents de l'elfe, ceux que le pilote prend à l'arbalète.
+const SORTS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant",
+	"foudre", "boule_de_feu", "lancer_poignards"]
+const SOIN_SOUS := 0.6       # part de sa vie : dessous, au calme, il se soigne (une seconde sans bouger)
 const A_PLAT := Vector3(1, 0, 1)
 const COURSE := 10.0        # m/s
 const REFLEXE_S := 0.35     # ce qu'il garde d'avance sur un danger
@@ -62,7 +65,7 @@ const A_L_AISE_M := 6.0     # il se rapproche d'autant de plus que la portée de
 const PLACE_TOUTES_LES_S := 0.8  # il revoit alors où faire tomber les prochaines zones
 const HAUT_DE_L_ECRAN_DEG := 27.0  # la caméra voit à 35° au-dessus de son axe ; en haut, sa barre de vie
 const CLIC_TOUTES_LES_S := 0.4  # un clic qui n'a rien pris se refait, pas à chaque image
-const MANA_GARDEE := 35     # jamais dépensée en sorts : sans elle, plus de parade ni de dash
+const GARDES := ["blocage", "dash"]  # leur prix n'est jamais dépensé en sorts : la parade et le dash passent avant
 
 ## Faux : il ne pense pas au sol que ses zones vont détruire (pour comparer).
 var se_place := true
@@ -409,7 +412,7 @@ func _finit_le_duel(sorcier: Node3D) -> bool:
 
 
 func _touche_depuis(ici: Vector3, sorcier: Node3D, marge: float) -> bool:
-	var portee := float(Catalogue.capacite_selon_arme(SORTS[0], _personnage().equipement.obtenir("arme"))["portee"])
+	var portee := float(Catalogue.capacite_selon_arme("coup_puissant", _personnage().equipement.obtenir("arme"))["portee"])
 	return ici.distance_to(sorcier.global_position) - sorcier.rayon_corps <= portee - marge \
 		and Explosion.voit(_joueur.get_parent(), ici + _combat.HAUTEUR_TIR, sorcier.global_position + _combat.HAUTEUR_TIR, sorcier)
 
@@ -827,15 +830,29 @@ func _attaquer(cible: Node3D, temps: float) -> void:
 		return
 	var arme: String = _personnage().equipement.obtenir("arme")
 	var distance: float = _plat(cible.global_position - _joueur.global_position).length()
+	var barre: Array = _personnage().sorts.obtenir_barre()
+	var gardee := 0
+	for sort: String in GARDES:
+		if sort in barre:
+			gardee += _prix_en_mana(Catalogue.obtenir_capacite(sort))
+	# Le soin, d'abord : seulement s'il a le temps de le finir sans bouger.
+	if "soin" in barre and temps > 1.3 and _personnage().obtenir_pv() < _personnage().obtenir_pv_max() * SOIN_SOUS \
+			and _combat.recharge_restante("soin") <= 0.0 and _mains.lancer("soin"):
+		return
 	for sort: String in SORTS:
 		var fiche := Catalogue.capacite_selon_arme(sort, arme)
-		if _personnage().obtenir_mana() < int(fiche["cout_mana"]) + MANA_GARDEE:
+		if not sort in barre or _personnage().obtenir_mana() < _prix_en_mana(fiche) + gardee:
 			continue
 		var prepare: float = float(fiche.get("incantation_s", 0.0)) * (1.0 - _combat.incantation_en_moins)
 		if prepare > 0.0 and prepare > temps or distance > float(fiche["portee"]):
 			continue
 		if _combat.recharge_restante(sort) <= 0.0 and _mains.lancer(sort):
 			return
+
+
+# Ce que ce sort coûte à ce héros : le prix grandit avec son niveau (personnage.gd, presser).
+func _prix_en_mana(fiche: Dictionary) -> int:
+	return int(_personnage().presser(fiche).get("cout_mana", 0))
 
 
 func _reste_d_incantation() -> float:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 13
+## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 18
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 (ou 10b) [acc=4]
 ##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
@@ -52,6 +52,11 @@ const ESSAIS := {
 	"11_la_nuit_du_grand_siege": "",
 	"12_le_visiteur": "",
 	"13_la_dame_du_lac": "",
+	"14_vorndrak": "",
+	"15_celle_qui_attendait": "",
+	"16_les_cinq_prisonniers": "",
+	"17_morvan": "",
+	"18_le_nord_s_endort": "",
 }
 const ESSAI_MAX_S := 4000.0
 const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
@@ -154,6 +159,7 @@ func _lancer() -> void:
 		_finir("JEU", "pas de système histoire sur la carte d'essai")
 		return
 	_fabriquer(histoire.deroulement)
+	await _placer_les_points()  # avant /histoire : la 16 commence dans le combat, sans une seconde de calme
 	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
 	await _attendre(2.0)
 	await _carte_prete()
@@ -161,6 +167,7 @@ func _lancer() -> void:
 	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
 		_heros.get_node("StatsVitales").pv_max, _equipement()])
 	var inventaire = root.get_node("Joueur").inventaire
+	_dire("départ : barre %s ; mana %d" % [personnage.sorts.obtenir_barre(), personnage.obtenir_mana()])
 	_dire("départ : bourse %d pièce(s) ; sac : %s" % [int(inventaire.pieces), JSON.stringify(inventaire.vers_dictionnaire())])
 	await _placer_les_points()
 	var module = load(essai["module"]).new()
@@ -277,6 +284,26 @@ func _clic(ou: Vector2, bouton: MouseButton) -> void:
 	_souris(ou, bouton, false)
 	await process_frame
 	await process_frame
+
+
+func _personnage() -> Personnage:
+	return root.get_node("Joueur").personnage
+
+
+func _hud() -> Node:
+	for n: Node in current_scene.find_children("*", "", true, false):
+		if n.get("emplacements_sorts") != null:
+			return n
+	return null
+
+
+func _prochain_pas(vers: Vector3) -> Vector3:
+	for nav: Node in get_nodes_in_group("navigations_ennemis"):
+		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
+			for point: Vector3 in nav.chemin(_joueur.global_position, vers):
+				if Vector2(point.x - _joueur.global_position.x, point.z - _joueur.global_position.z).length() > 1.5:
+					return point
+	return vers
 
 
 func _noter(texte: String) -> void:
