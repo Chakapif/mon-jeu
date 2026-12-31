@@ -1207,6 +1207,10 @@ func _boss_vaincu() -> bool:
 
 
 func _reprendre_le_cycle() -> void:
+	# Déjà gagné : les scènes rejouées à l'ouverture ont refermé l'escalier, et plus rien ne le rouvrirait.
+	if memoire.etat.get("cycle_fini", false):
+		_oublier_la_barriere()
+		_preparer_le_tremplin(false)
 	if not _cycle_ouvert():
 		return
 	# Partie quittée pendant qu'il se relevait : il est debout, le combat reprend.
