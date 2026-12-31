@@ -160,10 +160,12 @@ func _tester_arete() -> void:
 	Catalogue.choisir_reglages("")
 	_verifier(not Catalogue.systeme_actif(AreteCachee.SYSTEME), "carte de jeu : le remède des arêtes reste éteint")
 	await _charger(Callable(), true)
+	# Sur cette carte, des squelettes de la carte de jeu ne sont plus là : un de ceux qui restent.
+	var restes: Array = _ennemis.filter(func(n: Variant) -> bool: return is_instance_valid(n) and n is CharacterBody3D)
 	var e: CharacterBody3D = _scene.get_node_or_null("Ennemis/SqueletteDroite2")
 	if e == null:
-		e = _ennemis[0]
-	for autre in _ennemis:
+		e = restes[0]
+	for autre: Node in restes:
 		if autre != e:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
 	_joueur.global_position = _sol(Vector3(80, 0, -24))
