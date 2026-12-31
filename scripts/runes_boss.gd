@@ -15,6 +15,7 @@ extends Node3D
 
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CHEMIN := "res://scripts/bdd/data/runes_boss.json"
@@ -277,6 +278,7 @@ func _juger_la_doree(joueur: CharacterBody3D) -> void:
 		EffetsSorts.explosion(joueur.get_parent(), joueur.global_position + Vector3.UP, float(_reglages["rayon_m"]), FEU)
 		_son("rune_impact", 1.0, 0.0, joueur.global_position)
 		doree.duel.coups.toucher_le_joueur("cethiel" if _porteur == doree.duel.cethiel else "vorndrak", "runes")
+		CoupDore.toucher(joueur, "salve dorée", _porteur, false)
 		doree.expliquer_trop_tot(joueur)
 		doree.eteindre()
 	else:

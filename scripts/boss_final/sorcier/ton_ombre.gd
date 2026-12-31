@@ -358,6 +358,7 @@ func _commencer(sort: Dictionary, vers: Vector3) -> void:
 
 # Le coup doré coûte ce que coûte une erreur ; les autres, leur part de vie. Porté par la
 # bascule, le joueur ne peut rien esquiver : le coup est perdu (le doré, punitions.gd le retient).
+# Non paré, le doré étourdit : magie.gd, pare() (CoupDore).
 func _blesser(sort: Dictionary) -> void:
 	if sort["genre"] != "coup_annonce":
 		if not _terrain().transporte(_joueur):
