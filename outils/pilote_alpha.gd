@@ -115,6 +115,8 @@ var _fini_sur_mort := false
 var _vie_tenue := false
 var _annonce_a := -100.0           # l'heure du dernier gros coup annoncé à l'écran
 var _ecarts := 0
+var _blocages := 0
+var _en_deblocage := false
 var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _commit := ""
@@ -2290,6 +2292,8 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		var loin := 30.0 if _sans_aide else (25.0 if autour >= 3 else 6.0)
 		await _teleporter(_au_sol(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * loin))
 	var ecoule := 0.0
+	var bloque_ici := _joueur.global_position
+	var bloque_t := _temps
 	_touche(KEY_W, true)
 	while is_instance_valid(cible) and _distance(cible) > distance and not _fini_sur_mort and ecoule < limite:
 		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
@@ -2305,7 +2309,16 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		if roundi(ecoule * 60.0) % 6 == 0:
 			_tenir_la_vie()
 		ecoule += 1.0 / 60.0
-		_temps += 1.0 / 60.0
+		if _traversee != "" and _temps - bloque_t > 1.0:
+			# Rien gagné en une seconde, touche tenue : comme un joueur, il cherche à passer.
+			if _joueur.global_position.distance_to(bloque_ici) < 0.3 and is_instance_valid(cible) and not _en_deblocage:
+				_touche(KEY_W, false)
+				_en_deblocage = true
+				await _debloquer(cible)
+				_en_deblocage = false
+				_touche(KEY_W, true)
+			bloque_ici = _joueur.global_position
+			bloque_t = _temps
 	_touche(KEY_W, false)
 	await physics_frame
 	return is_instance_valid(cible) and _distance(cible) <= distance
@@ -2519,6 +2532,30 @@ func _se_reposer() -> void:
 		await _attendre(1.0)
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
 		" (un ennemi le voit)" if _ennemi_eveille(20.0) != null else ""])
+
+
+## Bloqué contre quelque chose (une porte fermée, un mur, un étal) : F s'il y a une porte,
+## sinon le chemin des ennemis s'il passe ailleurs, sinon un saut et un pas de côté.
+func _debloquer(cible: Node3D) -> void:
+	_blocages += 1
+	if _blocages <= 5 or _blocages % 20 == 0:
+		_noter("bloqué en %s vers %s (%d fois) ; devant : %s" % [_arrondi(_joueur.global_position), _arrondi(cible.global_position),
+			_blocages, _obstacle_vers(cible.global_position)])
+	if await _ouvrir_une_porte_proche():
+		return
+	var pas := _prochain_pas(cible.global_position)
+	if pas.distance_to(cible.global_position) > 1.0 and Vector2(pas.x - _joueur.global_position.x, pas.z - _joueur.global_position.z).length() > 1.0:
+		var marque := Node3D.new()
+		current_scene.add_child(marque)
+		marque.global_position = pas
+		await _aller_vers(marque, 0.8, 2.5, true)
+		marque.queue_free()
+		return
+	_touche(KEY_Q if _blocages % 2 == 0 else KEY_E, true)
+	await _appuyer(KEY_SPACE)
+	await _attendre(0.5)
+	_touche(KEY_Q, false)
+	_touche(KEY_E, false)
 
 
 ## L'étape que le pilote joue n'est plus celle de l'histoire (finie pendant qu'il marchait).
