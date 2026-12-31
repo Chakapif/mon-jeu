@@ -4,6 +4,7 @@ extends RefCounted
 ## référence, son armure comptée.
 
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const TOUCHE := "touché"
 const PARE := "paré"
 
@@ -15,6 +16,8 @@ static func porter(heros: Node3D, part: float, parable: bool, rarete: String, no
 	var maximum: int = heros.get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var brut := part if rarete == "" else RegleDegats.avant_armure(part, rarete)
 	combat.recevoir_degats(roundi(maximum * brut), not parable, nom)
+	if parable:  # un coup doré : non paré, il étourdit (coup_dore.gd)
+		CoupDore.toucher(heros, "gros coup du navire", nom, pare)
 	return PARE if pare else TOUCHE
 
 
