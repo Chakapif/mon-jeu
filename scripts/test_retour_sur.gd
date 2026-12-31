@@ -95,6 +95,17 @@ func _depart() -> Vector3:
 	return current_scene.get_node("SpawnPoint").global_position
 
 
+# Pour un témoin rouge : les ennemis les plus proches de [param point] (ou ceux de [param id]),
+# vivants ou non, même sous terre, avec leurs groupes.
+func _ou_sont_ils(point: Vector3, id: String) -> String:
+	var tous := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e is Node3D and (id == "" or e.get("id_pnj") == id))
+	tous.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(point) < b.global_position.distance_to(point))
+	return " (près de %s : %s)" % [point.snappedf(0.1), ", ".join(tous.slice(0, 4).map(func(e: Node3D) -> String:
+		return "%s à %.0f m, vivant %s, %s" % [e.get("id_pnj"), e.global_position.distance_to(point), e.est_vivant(),
+			"sous terre" if e.is_in_group("en_coulisses") else "debout"]))]
+
+
 func _elephant() -> Array:
 	return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get("id_pnj") == "elephant_guerre" and e.est_vivant())
@@ -172,8 +183,9 @@ func _la_scene() -> void:
 	_verifier(_perso().immortel, "/immortel est toujours actif")
 	_verifier(_perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().obtenir_mana() == _perso().obtenir_mana_max(), "vie et mana pleines")
 	var elephants := _elephant()
-	_verifier(not elephants.is_empty() and elephants[0].global_position.distance_to(DERNIER_SOL) < 60.0,
-		"témoin : l'éléphant est près du dernier sol touché")
+	# Son poste est passé à l'est du château, loin de la gare (essai/elephants_guerre.json) : à 67 m.
+	_verifier(not elephants.is_empty() and elephants[0].global_position.distance_to(DERNIER_SOL) < 80.0,
+		"témoin : l'éléphant est près du dernier sol touché%s" % _ou_sont_ils(DERNIER_SOL, "elephant_guerre"))
 	_verifier(elephants.all(func(e: Node3D) -> bool: return e.global_position.distance_to(ici) >= 25.0), "l'éléphant est à plus de 25 m")
 	if _abri() != null:
 		var refus: String = _abri().pourquoi_pas_sur(_heros(), ici)
@@ -240,15 +252,23 @@ func _place_sure() -> void:
 	_verifier(_heros().global_position.distance_to(cour) < 1.0, "rendu au lieu demandé à commencer()")
 
 
-# Devant le portail du sorcier, un poste de squelettes est à vingt-cinq mètres : le héros partait à
-# l'autre bout de la carte. Une arrivée qu'il a choisie ne se refuse plus.
+# Devant le portail du sorcier, un poste de squelettes était à vingt-cinq mètres : le héros partait à
+# l'autre bout de la carte. Une arrivée qu'il a choisie ne se refuse plus. Le poste n'y est plus :
+# le test pose un squelette immobile à vingt mètres, comme lui.
 func _arrivee_choisie() -> void:
 	print("\n-- Une arrivée choisie --")
 	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
 	var devant: Vector3 = lieu.portail.to_global(Vector3(0.0, 0.0, 5.0))
 	devant.y = lieu.sol(devant) + 0.1
+	var garde: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	garde.id_pnj = "squelette_guerrier"
+	garde.position = lieu.portail.to_global(Vector3(0.0, 0.0, 25.0))
+	garde.position.y = lieu.sol(garde.position) + 0.2
+	current_scene.add_child(garde)
+	garde.process_mode = Node.PROCESS_MODE_DISABLED
+	await _images(3)
 	var refus: String = _abri().pourquoi_pas_sur(_heros(), devant)
-	_verifier(refus.begins_with("un ennemi à"), "témoin : devant le portail, %s" % refus)
+	_verifier(refus.begins_with("un ennemi à"), "témoin : devant le portail, %s%s" % [refus, _ou_sont_ils(devant, "")])
 	_abri().mettre_a_l_abri(_heros(), devant)
 	_verifier(_heros().global_position.distance_to(devant) > 20.0, "témoin : pas choisie, elle est refusée")
 	_poser(_depart())
@@ -257,6 +277,8 @@ func _arrivee_choisie() -> void:
 	await _secondes(0.3)
 	_taper("/phase 0")
 	_verifier(_heros().global_position.distance_to(devant) < 1.0 and _perso().repit, "choisie : il y revient, protégé")
+	garde.queue_free()
+	await _images(3)
 	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 	ennemi.id_pnj = "squelette_guerrier"
 	ennemi.position = devant + Vector3(3.0, 0.2, 0.0)
