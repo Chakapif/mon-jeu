@@ -99,6 +99,7 @@ func _lancer() -> void:
 			var libre: bool = outil.degage(ou, largeur, hauteur, porte.rotation.y)
 			_verifier(a_pied and hauteur_ok and libre, "%s en %s : à pied %s, %.1f m plus haut que le héros, passage %s" % [
 				id, ou.snappedf(0.1), "oui" if a_pied else "NON", ou.y - ici.y, "libre" if libre else "BARRÉ"])
+			_verifier(not portes.entre_les_murs(ici) or portes.entre_les_murs(ou), "%s : le héros dans la cour, elle ne s'ouvre pas hors des murs" % id)
 		portes.queue_free()
 		await process_frame
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] portail de") and "sol à pied" in l),

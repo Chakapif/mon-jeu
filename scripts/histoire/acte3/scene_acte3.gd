@@ -168,6 +168,7 @@ func degage(sol: Vector3, largeur: float, hauteur: float, cap: float) -> bool:
 ## La place la plus proche de [param voulu] où l'on va à pied depuis [param depuis], avec la
 ## place d'une chose de [param largeur] × [param hauteur] qui regarde [param depuis], à
 ## [param ecart_m] au moins de chacune des [param prises]. null s'il n'y en a pas.
+## Parti d'entre les murs (« murs » des réglages), on n'en sort pas, même par une porte ouverte.
 func place_a_pied(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: float, prises: Array = [], ecart_m := 0.0) -> Variant:
 	var candidats: Array[Vector3] = [voulu]
 	for rayon: float in RAYONS_M:
@@ -177,7 +178,10 @@ func place_a_pied(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: floa
 		candidats.append(voulu.lerp(depuis, part))
 	candidats.sort_custom(func(a: Vector3, b: Vector3) -> bool:
 		return Vector2(a.x - voulu.x, a.z - voulu.z).length_squared() < Vector2(b.x - voulu.x, b.z - voulu.z).length_squared())
+	var dedans := entre_les_murs(depuis)
 	for candidat: Vector3 in candidats:
+		if dedans and not entre_les_murs(candidat):
+			continue
 		var plat := Vector2(candidat.x - depuis.x, candidat.z - depuis.z)
 		if plat.length() < largeur * 0.5 + 1.5:
 			continue  # pas sur le héros
@@ -190,6 +194,13 @@ func place_a_pied(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: floa
 		if degage(sol, largeur, hauteur, cap) and a_pied(depuis, sol):
 			return sol
 	return null
+
+
+## Vrai entre les « murs » des réglages (x et z, de l'un à l'autre en mètres) ; faux s'ils n'y sont pas.
+func entre_les_murs(ici: Vector3) -> bool:
+	var murs: Dictionary = reglages.get("murs", {})
+	return not murs.is_empty() and ici.x >= float(murs["x"][0]) and ici.x <= float(murs["x"][1]) \
+			and ici.z >= float(murs["z"][0]) and ici.z <= float(murs["z"][1])
 
 
 ## À plat, du héros au milieu du lac (« centre » [x, z] des réglages) ; INF sans héros.
