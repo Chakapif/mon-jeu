@@ -623,7 +623,8 @@ func _jouer_l_histoire() -> void:
 		if arret != "" and bloque_a == "":
 			bloque_a = "quête %d (%s), %s" % [numero, fiche["titre"], arret]
 		if der.situation(fiche) == "finie" and _planche == "":
-			if not _mort_faite and not _sans_aide:
+			# La mort voulue, une fois, dans une partie neuve seulement : sur l'essai, elle repart de zéro.
+			if not _mort_faite and not _sans_aide and _depuis <= 1 and _partie_de_depart == "":
 				await _mourir(ligne)
 				ligne["notes"].append("après la mort, histoire : %s" % ("quête %d en cours" % int(der.quete_en_cours()["numero"])
 					if not der.quete_en_cours().is_empty() else "rien en cours"))
