@@ -359,7 +359,7 @@ func _corps_proche_ou_non() -> void:
 		if pixels > 0.0:
 			_verifier(not "Trop loin pour fouiller" in _textes(), "trop loin, clic à %d pixels : rien n'est dit %s" % [pixels, _textes()])
 			_effacer_textes()
-	var vise := _butin.sous_le_curseur(_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4))
+	var vise: int = _butin.sous_le_curseur(_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4))
 	_verifier(_textes() == ["Trop loin pour fouiller (× 3)"], "visé trois fois : une seule ligne %s (%s)" % [_textes(), _butin.Vise.keys()[vise]])
 
 
