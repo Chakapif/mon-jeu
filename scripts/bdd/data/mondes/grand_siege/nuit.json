@@ -115,7 +115,7 @@
 		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
 		"butee_m": 3.0,
 		"chef": {"coups": 4, "secousse_m": 0.16},
-		"devant_m": 1.4
+		"devant_m": 1.6
 	},
 	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève cinq par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle (devant sa boîte, devant_m : il s'y arrête pour la frapper), le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
 	"suite": {
