@@ -481,6 +481,17 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
 	if navire.pont == null:
 		return
+	# Au pied du phare, là où l'étape montre la grève, rien ne la finit : seulement monter à bord.
+	var phare: Node3D = _acte.phare
+	var lieu := Vector3(-121.0, 0.0, -168.0)
+	var a_cote := lieu
+	for k in 16:
+		a_cote = lieu + Vector3(7.0, 0.0, 0.0).rotated(Vector3.UP, k * TAU / 16.0)
+		if Vector2(a_cote.x - phare.global_position.x, a_cote.z - phare.global_position.z).length() > float(phare.reglages["tour"]["rayon_m"]) + 3.0:
+			break
+	_poser_au_sol(a_cote)
+	await _images(150)
+	_verifier(_etape() == "cloche", "à 7 m du lieu de l'étape, au pied du phare, sans monter : on attend encore le navire (%s)" % _etape())
 	# Comme un joueur, la touche avancer tenue : de la grève, dans l'eau jusqu'au pied du mât
 	# cassé, le long du mât jusqu'au pont, par l'escalier côté côte jusqu'au pont arrière,
 	# puis jusqu'à la trappe ; F. Le navire avance pendant ce temps, les points le suivent.
