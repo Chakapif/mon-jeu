@@ -1454,9 +1454,14 @@ func _se_voit(dalle: Dalle, camera: Camera3D, point: Vector3) -> bool:
 	return false
 
 
-## Un peu après le gong, tout ce que montre l'écran tombe, et rien d'autre.
+## Un peu après le gong, s'il le regarde encore, tout ce que montre l'écran tombe, et rien
+## d'autre ; s'il ne le regarde plus, rien ne tombe.
 func _tester_le_regard() -> void:
 	print("\n-- Le néant : le regard --")
+	var notes := []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "regard " in ligne:
+			notes.append(ligne))
 	for de_dos: bool in [false, true]:
 		await _dresser(2)
 		var neant: Node3D = _sorcier.magies["neant"]
@@ -1470,11 +1475,23 @@ func _tester_le_regard() -> void:
 			_joueur.cap += PI
 			_joueur.camera_rig.tourner(PI, 0.0, true)
 		await _secondes(1.75)
+		if de_dos:
+			_verifier(neant._allumees.is_empty() and terrain.parts() == [1.0, 1.0], "de dos, au gong : rien ne s'éclaire")
+			notes.clear()
+			await _secondes(0.32)
+			_verifier(terrain.parts() == [1.0, 1.0] and terrain.porte(_joueur.global_position),
+				"de dos : rien ne tombe, sur aucune des deux dalles (%s)" % [terrain.parts()])
+			_verifier(notes.any(func(n: String) -> bool: return "rien ne tombe" in n and "° de lui" in n),
+				"le journal dit l'angle de la caméra et que rien ne tombe (%s)" % [notes])
+			_verifier(not neant.l_occupe() and neant._allumees.is_empty(), "il reprend aussitôt ses attaques")
+			await _secondes(0.5)
+			_verifier(_joueur.global_position.y > HAUT.y - 0.2, "le joueur reste debout")
+			continue
 		_verifier(neant._allumees.size() == 2 and terrain.parts() == [1.0, 1.0], "au gong, ce qui va tomber s'éclaire")
 		await _secondes(0.2)
 		var camera: Camera3D = _joueur.camera_rig.get_node("PitchPivot/SpringArm3D/Camera3D")
 		var vus := {}
-		# Ce qui tient, même vu : sous lui, sous le joueur qui lui tourne le dos, au pied des arches.
+		# Ce qui tient, même vu : sous lui, au pied des arches.
 		var tient := {terrain.bas: neant.ce_qui_se_voit()[0][2] + terrain.bas.protegees, terrain.haut: terrain.haut.protegees}
 		for dalle: Dalle in [terrain.bas, terrain.haut]:
 			for i in 600:
@@ -1484,43 +1501,75 @@ func _tester_le_regard() -> void:
 					vus[[dalle, point]] = _se_voit(dalle, camera, point)
 		await _secondes(0.12)
 		var justes := vus.keys().filter(func(cle: Array) -> bool: return cle[0].porte(cle[0].to_local(cle[1])) != vus[cle]).size()
-		_verifier(justes >= vus.size() - 12, "%s : tout morceau qui se voit tombe, rien d'autre (%d points sur %d)" % ["de dos" if de_dos else "de face", justes, vus.size()])
-		_verifier(terrain.porte(_joueur.global_position) == de_dos, "sous ses pieds, le sol %s" % ("tient" if de_dos else "part aussi"))
+		_verifier(justes >= vus.size() - 12, "de face : tout morceau qui se voit tombe, rien d'autre (%d points sur %d)" % [justes, vus.size()])
+		_verifier(not terrain.porte(_joueur.global_position), "sous ses pieds, le sol part aussi")
+		_verifier(notes.any(func(n: String) -> bool: return "il le regarde" in n), "le journal dit qu'il le regardait (%s)" % [notes.slice(-1)])
 		_verifier(terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) and _sorcier.moment == _sorcier.Moment.COMBAT and _sorcier.touchable,
 			"lui ne tombe pas, et son morceau de sol tient")
 		_verifier(not neant.l_occupe() and neant._allumees.is_empty(), "il reprend aussitôt ses attaques")
 		await _secondes(0.5)
-		_verifier((_joueur.global_position.y > HAUT.y - 0.2) == de_dos, "le joueur %s" % ("reste debout" if de_dos else "tombe"))
-	# Ce que coûte un regard, selon la place et la hauteur de la vue.
-	var couts := {}
+		_verifier(_joueur.global_position.y < HAUT.y - 0.2, "le joueur tombe")
+	# De dos, où qu'il soit, quelle que soit la taille du Sorcier et la hauteur de la vue : rien ne
+	# tombe. De face, ce que montre l'écran.
 	for taille: float in [2.0, 7.25]:
-		for place: float in [6.0, 14.0, 28.5]:
+		for place: float in [6.0, 28.5]:
 			for plongee: float in [-20.0, 10.0]:
 				await _dresser(2)
 				_sorcier.grandir(taille)
 				await _secondes(4.0)  # la vue recule
-				couts[[taille, place, plongee]] = await _un_regard(Vector3(0.0, 0.0, place), true, plongee)
-				print("        de dos à %.0f m du milieu, lui haut de %.0f m, vue à %+.0f° : %.1f %% en bas, %.1f %% en haut"
-					% [place, taille, plongee, couts[[taille, place, plongee]][0] * 100.0, couts[[taille, place, plongee]][1] * 100.0])
+				var cout: Array = await _un_regard(Vector3(0.0, 0.0, place), true, plongee)
+				_verifier(cout == [0.0, 0.0], "de dos à %.0f m du milieu, lui haut de %.0f m, vue à %+.0f° : rien ne tombe (%.1f %% en bas, %.1f %% en haut)"
+					% [place, taille, plongee, cout[0] * 100.0, cout[1] * 100.0])
 		await _dresser(2)
 		_sorcier.grandir(taille)
 		await _secondes(4.0)
 		var face: Array = await _un_regard(Vector3(0.0, 0.0, 14.0), false)
-		print("        de face à 14 m, lui haut de %.0f m : %.1f %% en bas, %.1f %% en haut" % [taille, face[0] * 100.0, face[1] * 100.0])
-		_verifier(couts[[taille, 28.5, -20.0]][0] < couts[[taille, 6.0, -20.0]][0] / 2.0 and face[0] > couts[[taille, 14.0, -20.0]][0],
-			"haut de %.0f m : au bord et de dos, on perd bien moins" % taille)
-	# Une demi-seconde après le gong, pas plus.
-	for essai: Array in [[0.44, "reussi", "retourné 0,44 s après le gong : à temps"], [0.58, "trop_tard", "retourné 0,58 s après le gong : trop tard"], [-1.5, "reussi", "retourné bien avant : à temps"]]:
+		_verifier(face[0] > 0.05, "de face à 14 m, lui haut de %.0f m : son écran tombe (%.1f %% en bas, %.1f %% en haut)" % [taille, face[0] * 100.0, face[1] * 100.0])
+	# Une demi-seconde après le gong, pas plus. À temps, la dalle reste entière ; en retard, elle
+	# tombe. 0,40 s avant le gong : le cas d'un premier duel, qui perdait du sol en réussissant.
+	for essai: Array in [[0.44, "reussi", "retourné 0,44 s après le gong : à temps"], [0.58, "trop_tard", "retourné 0,58 s après le gong : trop tard"],
+			[-0.40, "reussi", "retourné 0,40 s avant le gong : à temps"], [-1.5, "reussi", "retourné bien avant : à temps"]]:
 		await _dresser(2)
 		var issues := []
 		_sorcier.magies["neant"].incantation.issue.connect(func(nom: String) -> void: issues.append(nom))
 		_poser(Vector3(0.0, 0.0, 12.0))
 		await _images(5)
+		var avant: Array = _sorcier.terrain.parts()
 		_sorcier.magies["neant"].lancer_le_grand()
 		await _secondes(2.5 + float(essai[0]))
 		_joueur.camera_rig.tourner(PI, 0.0, true)
 		await _secondes(maxf(1.0, 0.7 - float(essai[0])))
-		_verifier(issues == [essai[1]], "%s %s" % [essai[2], issues])
+		var intacte: bool = _sorcier.terrain.parts() == avant
+		_verifier(issues == [essai[1]] and intacte == (essai[1] == "reussi"), "%s %s, la dalle %s" % [essai[2], issues, "intacte" if intacte else "entamée"])
+	# Au ras du bord de l'écran, il ne compte pas comme vu : la marge est pour le joueur.
+	await _dresser(2)
+	_poser(Vector3(0.0, 0.0, 12.0))
+	await _images(5)
+	var neant_bord: Node3D = _sorcier.magies["neant"]
+	neant_bord.lancer_le_grand()
+	var camera_bord: Camera3D = _joueur.camera_rig.get_node("PitchPivot/SpringArm3D/Camera3D")
+	var largeur: float = camera_bord.get_viewport().get_visible_rect().size.x
+	var marge := float(_sorcier.reglages["neant"]["regard"]["bord_ecran"])
+	var juge := false
+	for pas in 240:
+		_joueur.camera_rig.tourner(deg_to_rad(0.4), 0.0, true)
+		await _images(1)
+		# Le plus loin du bord de tous ses points encore à l'écran : sous la marge, il est au ras.
+		var dedans := -1.0
+		for part: float in [0.05, 0.5, 0.95]:
+			for cote: float in [-1.0, 0.0, 1.0]:
+				var point: Vector3 = _sorcier.global_position + Vector3.UP * _sorcier.taille * part + camera_bord.global_basis.x * _sorcier.rayon_corps * cote
+				if camera_bord.is_position_in_frustum(point):
+					var x := camera_bord.unproject_position(point).x
+					dedans = maxf(dedans, minf(x, largeur - x) / largeur)
+		if dedans < 0.0:
+			break
+		if dedans < marge * 0.8:
+			_verifier(not neant_bord.incantation.vu(), "au ras du bord (%.1f %% de l'écran), il ne compte pas comme vu" % (dedans * 100.0))
+			juge = true
+			break
+	_verifier(juge, "on l'a bien amené au ras du bord")
+	neant_bord.couper()
 	# On lui tourne le dos, même tout contre lui ou quand il est au milieu avec nous.
 	for place: Vector3 in [Vector3(0.0, 0.0, 3.0), Vector3.ZERO]:
 		for taille: float in [2.0, 7.25]:
