@@ -28,3 +28,7 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 | 31/12/2026 | des elfes, mais pas partout | [`16-les-aulnes.md`](./05-habitants/peuples/16-les-aulnes.md) |
 | 31/12/2026 | des trolls | [`17-les-trolls.md`](./05-habitants/peuples/17-les-trolls.md), [`conflits.md`](./03-histoire/conflits.md) |
 | 31/12/2026 | le corps du Tisseombre marqué par le Vide, et ce qu'il voit | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md), [`reputation.md`](./09-systemes/reputation.md) |
+| 31/12/2026 | des laissez-passer vendus par les nomades | [`laissez-passer.md`](./09-systemes/laissez-passer.md) |
+| 31/12/2026 | aucune conséquence ne doit bloquer le jeu | [`toujours-une-sortie.md`](./09-systemes/toujours-une-sortie.md) |
+| 31/12/2026 | des quêtes rangées par zone, et une histoire propre à l'alpha | [`alpha.md`](./03-histoire/alpha.md) |
+| 31/12/2026 | tous les morts se relèvent, et peu gardent la raison | [`les-morts.md`](./05-habitants/les-morts.md) |

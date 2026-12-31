@@ -35,12 +35,22 @@
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Le temps et la réparation
-- **Le temps** : un petit fait s'oublie, un grave reste. Un mort conscient oublie quand sa conscience s'use.
-- **Réparer** : refaire dix fois le même service ne compte pas dix fois. Il faut faire quelque chose pour ceux qu'on a blessés.
+- **Le temps** : un petit fait s'oublie, un grave reste. Un mort qui a gardé la raison oublie quand elle s'use.
+- **Réparer** : refaire dix fois le même service ne compte pas dix fois. Il faut faire quelque chose pour ceux qu'on a blessés, ou pour leur famille s'ils ne sont plus là.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
+## Acheter un passage, pas une réputation
+- **Quoi** : un [laissez-passer](./laissez-passer.md) ouvre une porte, mais ne change rien à ce qu'on raconte de nous.
+- **S'il est trahi** (proposé) : ce papier est perdu, et le prochain coûte plus cher. La caravane emporte la nouvelle partout.
+- **État** : décidée ; les détails sont proposés
+
+## Une faute ne ferme rien pour toujours
+- **Quoi** : une mauvaise réputation rend tout plus cher, plus long ou plus dangereux. Elle ne rend rien impossible.
+- **Lié à** : [toujours une sortie](./toujours-une-sortie.md)
+- **État** : décidée
+
 ## Ça ouvre et ça ferme
-- **Quoi** : un maître d'armes n'enseigne qu'à quelqu'un dont il a entendu du bien. Un voleur n'approche que quelqu'un dont il a entendu du mal. Une mauvaise réputation est aussi une porte.
+- **Quoi** : un maître d'armes n'enseigne qu'à quelqu'un dont il a entendu du bien. Un voleur n'approche que quelqu'un dont il a entendu du mal. Une mauvaise réputation est aussi une porte. Aucune des deux portes n'est fermée à clé : il y a une épreuve, un garant ou un détour.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Ce que ça demande

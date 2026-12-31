@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui
 - **Déjà pris ailleurs ?** rien trouvé. Le « tsurugi » est une épée droite à deux tranchants, pas le sabre courbe. *Ancien nom : Tsurugawa, abandonné car le sens était douteux.*
 - **Quoi** : des guerriers dont le duel ne finit jamais. Chaque sabre planté est un serment. Inspiré du Japon.
-- **Sa réponse à la mort** : personne ne meurt, donc aucun duel ne se termine.
+- **Sa réponse à la mort** : celui qui tombe se relève, donc aucun duel ne se termine. Même sans raison, leurs mains connaissent encore les gestes.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le pont des mille sabres et Benkei, tous deux dans le jeu.
 - **Spécialité** (proposé) : l'art du combat : ils enseignent des gestes plus qu'ils ne vendent. Le sabre, et lui seul, est à eux

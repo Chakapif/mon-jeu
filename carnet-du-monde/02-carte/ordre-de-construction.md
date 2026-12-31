@@ -5,23 +5,33 @@
 Proposé le 31/12/2026, pas choisi. Une seule chose est décidée : on commence par le centre.
 
 ## L'ordre
-| Étape | Ce qu'on construit | Pourquoi maintenant |
+| Étape | Ce qu'on construit | Pourquoi |
 |---|---|---|
-| 1 | **Le cœur d'Arvance** : la route du début, la forteresse, un village, des champs, un bois | c'est le centre, et les trois premières quêtes s'y passent |
-| 2 | **Le reste d'Arvance** : la capitale, les autres villages, les pierres des Tudvaen, l'Ordre du Repos | un pays entier, et le début de son premier conflit, le blé |
-| 3 | **Les Hrafnar** | on a déjà des maisons, des armes et des paysages de neige, et c'est l'autre moitié du conflit du blé |
-| 4 | **Mornuit** | la réponse opposée à celle d'Arvance : le marché de nuit, les morts conscients, le regard sur la magie |
+| 1 | **Le cœur d'Arvance** : une route, la forteresse, un village, des champs, un bois | c'est le centre |
+| 2 | **Le reste d'Arvance** : la capitale et les autres villages | un pays entier, avec son premier conflit, le blé |
+| 3 | **Une région choisie** | celle qui donne le plus envie, parmi celles dont on a les modèles |
 | Ensuite | une région à la fois | l'ordre se choisira en jouant |
 
 - **Avec Arvance, si on a le temps** : la salle de nains au sud, le marais des trolls, la forêt des elfes. Un seul des trois d'abord.
-- **La côte** : la quête 4 demande un phare, et Arvance n'a pas de mer. Le rivage des Hrafnar ou de Mornuit peut le donner, à l'étape 3 ou 4. D'ici là, l'histoire s'arrête à la quête 3.
+- **À savoir** : le peuple d'Arvance n'a pas encore été choisi.
 - **État** : décidée (le centre d'abord) ; la suite est proposée
 
-## Ce qui peut changer cet ordre
-- **Pas encore choisis** : Arvance, les Hrafnar et Mornuit, donc les quatre étapes du tableau.
-- **Déjà choisis** : Haeryong, Tsurugikawa, Anthuy, Iarou, Kéris et les nains.
-- **Une autre suite possible** : Arvance, puis Haeryong avec Anthuy. Haeryong a déjà son mobilier et ses falaises, et une côte où poser le phare de la quête 4.
-- **État** : idée, proposée le 31/12/2026, pas choisie
+## Quelle région en troisième ?
+L'ordre dépend de deux choses seulement : ce qui donne envie, et les modèles qu'on a.
+
+| Région | Son peuple | Modèles notés dans sa fiche |
+|---|---|---|
+| Hrafnar | proposé | 14 |
+| Haeryong | **choisi** | 15 |
+| Tsurugikawa | **choisi** | 3 |
+| Iarou | **choisi** | 13 |
+| Arzour | proposé | 7 |
+| Mornuit | proposé | 13 |
+
+- **Pour comparer** : Arvance en a 13.
+- **Attention** : un nombre ne dit pas tout. Il faut des maisons et des gens, pas seulement des armes. Le détail est dans les [fiches des peuples](../05-habitants/peuples/LISEZMOI.md).
+- **Lié à** : M15
+- **État** : à trancher
 
 ## Quand passe-t-on à l'étape suivante ?
 - **C'est beau** : on s'y promène sans voir de trou ni de répétition.

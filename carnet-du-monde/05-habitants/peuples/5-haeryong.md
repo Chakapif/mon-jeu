@@ -17,7 +17,7 @@
 - **Magies mal vues** : toute magie qui touche aux morts : le prêtre pourrait coucher le roi, le démoniste pourrait lui commander. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
 - **Ses conflits** (proposés) : la mer, avec sa rivale et cliente Arzour ; au dedans, le roi mort, ses héritiers vivants et les ministres. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : le palais lui-même, ses toits et ses murs ; les gens de la cour et leurs habits ; les maisons du peuple ; des armes.
-- **À savoir** : les morts se relèvent depuis cent ans seulement. Un seul roi suffit donc : personne ne se souvient d'en avoir connu un autre.
+- **À savoir** : le roi est l'un des rares morts qui ont gardé la raison : c'est ce qui lui vaut son trône. Mais elle s'use, et ses ministres le cachent peut-être. Les morts se relèvent depuis cent ans seulement, donc un seul roi suffit : personne ne se souvient d'en avoir connu un autre.
 - **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a

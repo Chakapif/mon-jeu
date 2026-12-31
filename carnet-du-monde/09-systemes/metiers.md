@@ -13,9 +13,9 @@
 - **Quoi** : les morts font les meilleures potions.
 - **Pourquoi eux** (proposé) : aucun poison ne les tue, donc ils goûtent tout. Et les plus vieux travaillent depuis cent ans, sans dormir.
 - **Leur faiblesse** (proposé) : ils ne savent plus ce qui fait mal à un vivant. Ils cherchent des vivants pour essayer, et paient bien. Le joueur peut goûter, à ses risques.
-- **Leur drame** (proposé) : leur conscience s'use. Un grand alchimiste oublie un jour sa meilleure recette.
+- **Ils sont peu nombreux** (proposé) : presque aucun mort ne garde la raison. Chaque alchimiste est donc précieux.
+- **Leur drame** (proposé) : leur raison s'use. Un grand alchimiste oublie un jour sa meilleure recette.
 - **Ce que ça crée** (proposé) : tout le monde a besoin d'eux. L'Ordre du Repos brûle les morts, et ses paladins se soignent avec leurs potions, achetées en cachette. Un prêtre ou un paladin n'entre pas à Mornuit : il paie plus cher, à la caravane de Kokhtal.
-- **À relier** : Gaspard vend déjà des potions à la forteresse. D'où viennent-elles ? L'histoire a une réponse toute prête, voir [la fin](../03-histoire/la-fin.md).
 - **Lié à** : [les morts](../05-habitants/les-morts.md), [Mornuit](../05-habitants/peuples/4-mornuit.md)
 - **État** : décidée (les morts sont les meilleurs) ; le reste est proposé
 
@@ -23,7 +23,7 @@
 - **Quoi** : les chevaliers font les meilleures armes et les meilleures armures.
 - **Pourquoi eux** (proposé) : des générations de guerre, et une forge dans chaque château.
 - **Ce qui leur manque** (proposé) : le métal vient des nains, qui le creusent et ne forgent pas d'armes. La meilleure trempe est un bain d'alchimie, donc une recette des morts.
-- **Leur faute** (proposé) : des mines profondes, où travaillent des morts sans conscience, qui ne se fatiguent pas. Des nains leur en vendent. L'Ordre du Repos le sait et ne dit rien.
+- **Leur faute** (proposé) : des mines profondes, où travaillent des morts sans raison, qui ne se fatiguent pas. Des nains leur en vendent. L'Ordre du Repos le sait et ne dit rien.
 - **Lié à** : [Arvance](../05-habitants/peuples/1-arvance.md), [les nains](../05-habitants/peuples/15-les-harrimendi.md), [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md)
 - **État** : décidée (les chevaliers sont les meilleurs) ; le reste est proposé
 

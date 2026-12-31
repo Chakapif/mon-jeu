@@ -46,7 +46,7 @@ Le froid est au nord, le chaud au sud. On tourne dans le sens des aiguilles d'un
 
 ## Ce que la mer apporte
 - **Quoi** : les six régions du tour ont toutes une côte, donc un port possible. Les fjords des Hrafnar, le port d'Arzour et le grand fleuve d'Iarou trouvent leur place.
-- **Attention** : le centre n'a pas de mer. Le phare de la quête 4 est donc à plus de 6 minutes de course d'Arvance. Un [fleuve navigable](./chemins-et-voyages.md) aiderait.
+- **Attention** : le centre n'a pas de mer. Un [fleuve navigable](./chemins-et-voyages.md) le relierait à la côte.
 - **Ce qui ferme le monde** : la haute mer. Il reste à trouver ce qui arrête un bateau au bord : question M22.
 - **Lié à** : [la mer](../04-lieux/la-mer.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie

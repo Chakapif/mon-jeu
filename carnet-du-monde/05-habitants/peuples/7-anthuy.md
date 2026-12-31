@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui
 - **Déjà pris ailleurs ?** rien trouvé dans un jeu. An Thủy est le nom de plusieurs vraies communes du Viêt Nam.
 - **Quoi** : des tombeaux construits de leur vivant, au milieu de l'eau et des brumes. Inspiré du Viêt Nam impérial.
-- **Sa réponse à la mort** : ils habitent leur tombeau en attendant d'en avoir besoin.
+- **Sa réponse à la mort** : ils habitent leur tombeau en attendant d'en avoir besoin. Le jour venu, les leurs n'ont qu'à fermer la porte.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la région des brumes. Aucun boss écrit pour l'instant.
 - **Spécialité** (proposé) : les jardins, les plantes et la cuisine

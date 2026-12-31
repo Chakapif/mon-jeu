@@ -14,7 +14,7 @@ Du plus soudé au moins soudé.
 | Peuple | Ce qui le tient | Ce qui peut le défaire |
 |---|---|---|
 | Haeryong | un roi mort qui règne depuis cent ans : soudé, mais figé | un héritier qui refuse d'attendre |
-| Mornuit | soudée en apparence : la même peur de mourir, et le nom du Sorcier, dont on se réclame | une dispute entre ceux qui parlent en son nom |
+| Mornuit | soudée en apparence : la même peur de mourir | une dispute entre les quelques morts qui ont gardé la raison |
 | Arvance | un seul fil, le vieux roi muet | sa mort, ou sa première parole |
 | Iarou | les villages du fleuve obéissent, les oasis non | une bonne année de pluie |
 | Arzour | une ligue de familles et de ports, unie quand ça rapporte | une mauvaise dette |
@@ -80,7 +80,7 @@ Du plus soudé au moins soudé.
 ## À l'intérieur, trois forces au moins
 | Où | La première | La deuxième | La troisième |
 |---|---|---|---|
-| **Arvance** | des barons veulent la guerre | d'autres veulent la paix, parce que leurs fils tombés vivent à Mornuit | des familles cachent leurs morts chez elles, et [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md) les cherche |
+| **Arvance** | des barons veulent la guerre | d'autres veulent la paix, parce que leurs fils tombés sont gardés à Mornuit | des familles cachent leurs morts chez elles, et [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md) les cherche |
 | **Les Hrafnar** | le clan du fjord, qui tient le seul port libre de glace | le clan des hauteurs, qui a faim et qui pille | le clan des navires, qui a des bateaux et pas de port |
 | **Haeryong** | le roi mort, qui gouverne plutôt bien | ses héritiers vivants, dont le tour ne viendra jamais | les ministres, qui préfèrent un roi qui ne change plus |
 | **Tsurugikawa** | une école de sabre veut rendre l'eau | l'autre veut la garder | les paysans paient pour les deux, et veulent que le duel cesse |
@@ -93,7 +93,7 @@ Du plus soudé au moins soudé.
 | **Anthuy** | ceux qui soignent leur tombeau et attendent | ceux qui veulent en ouvrir la porte aux étrangers, contre du riz | les jeunes, qui veulent une maison et pas une tombe |
 | **Les Aulnes** | se cacher et s'éteindre en paix | dire enfin ce qu'ils savent | aller à Mornuit, apprendre à durer |
 | **Les Trolls** | reprendre les pierres, mur après mur | négocier, et on a tout le temps | les laisser dormir : ils n'ont pas l'air malheureux |
-| **Les Harrimendi** | ceux qui veulent ouvrir les murs, parce que ce sont leurs pères | ceux qui veulent murer plus épais | ceux qui vendent aux mines d'Arvance les morts sans conscience |
+| **Les Harrimendi** | ceux qui veulent ouvrir les murs, parce que ce sont leurs pères | ceux qui veulent murer plus épais | ceux qui vendent aux mines d'Arvance les morts sans raison |
 | **Les Kéris** | ceux qui se vengent | ceux qui veulent qu'on les oublie | ceux qui voudraient remonter |
 
 - **À savoir** : Arvance, Haeryong et Mornuit viennent de la première proposition. Les autres ont été complétés sur le même modèle.
@@ -113,7 +113,7 @@ Il sert de modèle pour écrire les autres.
 | Il aide la fille | un chef vivant pour le fjord | le clan se coupe en deux, et les navires changent de camp |
 | Il ne fait rien | - | l'hiver décide |
 
-- **Le chef relevé va-t-il avec l'histoire ?** Oui : le roi sans couronne et Maëlle sont morts, conscients, et ils parlent. Reste un détail. Les Hrafnar brûlent leurs morts : pourquoi pas lui ? Une réponse possible : la moitié de son clan a refusé d'allumer le bûcher. Ce serait la même faute que celle du Sorcier avec sa fille, et par amour aussi.
+- **Un chef qui parle encore** : c'est l'un des rares morts qui ont gardé la raison. Reste un détail. Les Hrafnar brûlent leurs morts : pourquoi pas lui ? Une réponse possible : la moitié de son clan a refusé d'allumer le bûcher, par amour.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Les murs d'Arvance
@@ -136,8 +136,9 @@ Ils n'ont personne pour se disputer. Ce sont les autres qui se disputent à leur
 - **Quoi** : personne ne dit au joueur qui a raison. Aucun menu pour choisir un camp, aucune jauge du bien et du mal.
 - **Le prix** : aider l'un coûte toujours quelque chose à un autre. On le voit plus tard : un étal vide, un pont gardé, une famille partie.
 - **Sans le joueur** : les conflits avancent. Un village peut changer de mains pendant son absence.
-- **Pourquoi ça ne s'arrête pas** : un soldat tombé se relève. Une guerre ne finit donc jamais d'elle-même.
+- **Pourquoi ça ne s'arrête pas** : un soldat tombé se relève, presque toujours sans sa raison. Il attaque alors les deux camps. Une guerre ne finit donc jamais d'elle-même.
 - **Ce que ça demande** : des villages qui ont plusieurs états, gardés dans la partie. Et des gens qui parlent de ce qu'on a fait.
+- **Jamais de blocage** : un port fermé rouvre, un village perdu laisse des gens qu'on retrouve ailleurs. Voir [toujours une sortie](../09-systemes/toujours-une-sortie.md).
 - **Ce que les gens en retiennent** : des faits, jamais une note. Voir [la réputation](../09-systemes/reputation.md).
 - **Attention** : le jeu montre une quinzaine de personnages à la fois. Une guerre se voit donc par ses traces : un pont coupé, une ferme brûlée, une colonne au loin, un duel.
 - **État** : idée, proposée le 31/12/2026, pas choisie
@@ -146,25 +147,3 @@ Ils n'ont personne pour se disputer. Ce sont les autres qui se disputent à leur
 - **Quoi** : par le centre. Le blé, vu d'Arvance, avec ses trois forces. L'eau et les morts viennent quand leurs régions s'ouvrent.
 - **Pourquoi** : tout écrire d'un coup, c'est trop de travail, et trop à suivre pour le joueur.
 - **État** : idée, proposée le 31/12/2026, pas choisie
-
-## Ce qui ne colle pas encore avec l'histoire
-Comparé avec [« Là où rien ne meurt »](../../docs/conception/2026-12-30-la-ou-rien-ne-meurt.md) le 31/12/2026.
-
-| Le point | Ce que dit l'histoire | Ce que disent les conflits | Une sortie possible |
-|---|---|---|---|
-| **Que devient un mort ?** | certains parlent encore, comme le roi sans couronne ; la sœur d'Isaure, elle, est perdue | deux sortes de morts, et un soldat tombé se relève | les deux vont ensemble. Reste à dire ce qui fait garder sa conscience : question M24 |
-| **Où ?** | plus aucun mort du Nord ne repose | c'est vrai dans tous les pays | le mal est parti du Nord, et a gagné le monde en cent ans |
-| **Le mot « Nord »** | c'est le pays de la forteresse | la forteresse est au centre, et les Hrafnar sont au nord | « le Nord » nomme tout le pays connu, ou on change ce mot |
-| **Un monde presque vide** | la forteresse ne sait pas s'il reste des vivants ailleurs | sept villes et 24 villages sont habités | cette histoire a été écrite pour la petite carte d'essai. Ce point est à reprendre pour l'alpha |
-| **Qui commande** | Roland donne les ordres à la forteresse, à la place du roi | des barons d'Arvance décident de la guerre ou de la paix | les barons tiennent les villages, Roland la forteresse, et ils ne le reconnaissent pas |
-| **Le roi muet** | il se lève et parle à la quête 11, puis tient la forteresse | les barons profitent de son silence | l'équilibre change ce jour-là : qui obéit à un roi qui parle ? |
-| **L'armée des morts** | elle suit la couronne, puis le seigneur draugr, dont on ne connaît pas la raison | Mornuit a ses raisons et ses propres disputes | l'armée n'est pas Mornuit, dont une partie la craint aussi. Et le seigneur draugr a besoin d'une raison |
-| **Le Sorcier et Mornuit** | c'est l'ancien sorcier de la forteresse, et un père ; il ne règne sur aucun pays | on s'y réclame de lui | il en est sorti, ou ces gens ont fait une foi de son refus. La place du chef reste ouverte : question M28 |
-| **Le roi mort de Haeryong** | les morts se relèvent depuis cent ans | il règne depuis cent ans | rien à changer, les deux vont ensemble |
-| **Le navire fantôme** | des morts-vivants enlèvent des gens pour les nécromanciens, et on ne sait pas ce qui les y pousse | les Varechs vendent des morts à Mornuit | ce sont deux trafics : l'un achète des morts, l'autre vole des vivants. Mornuit peut condamner le second |
-| **La fin** | tous les morts se couchent pour de bon | Mornuit, les Kéris, le roi de Haeryong et les cavaliers morts de Kokhtal ne tiennent que parce que rien ne meurt | rien à corriger, c'est une force : voir [la fin](./la-fin.md) |
-| **Les elfes** | plus aucun mort du Nord ne repose | les elfes, eux, meurent pour de bon | ils sont l'exception, et c'est un indice : question M32 |
-
-- **Ce qui colle bien** : le bûcher des Hrafnar, les noms gravés d'Arvance, et la guerre sans fin. Et la dernière quête suit déjà la règle : gagner coûte quelqu'un.
-- **Lié à** : M6, M24, [la fin](./la-fin.md)
-- **État** : à trancher

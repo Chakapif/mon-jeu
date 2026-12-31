@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui
 - **Déjà pris ailleurs ?** c'est le vrai nom du paradis des anciens Égyptiens. Sous l'autre orthographe, « Aaru », il sert déjà dans Assassin's Creed Origins et Genshin Impact, et dans un jeu annoncé, Fields of Aaru. Avec notre orthographe, on peut le garder.
 - **Quoi** : des colonnes, des sarcophages, une vallée de tombeaux, le désert.
-- **Sa réponse à la mort** : il prépare sa mort toute sa vie.
+- **Sa réponse à la mort** : il prépare sa mort toute sa vie, pour être de ceux qui gardent la raison. Les autres restent enfermés dans leur tombeau.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la tombe du Livre et son prince Naneferkaptah. Le désert, l'un des trois pays lointains.
 - **Spécialité** (proposé) : la pierre, les tombeaux, les serrures et les pièges

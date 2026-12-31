@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : non : aucun sens à vérifier
 - **Déjà pris ailleurs ?** rien trouvé. Le plus proche est « Arvan », un livre de jeu de rôle peu connu.
 - **Quoi** : des châteaux, des chevaliers, des forges, des auberges. Le peuple de la forteresse.
-- **Sa réponse à la mort** : il enterre ses morts et grave leurs noms, pour qu'on ne les oublie pas.
+- **Sa réponse à la mort** : il enterre ses morts sous des dalles lourdes et grave leurs noms, pour qu'on ne les oublie pas.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la forteresse et son mur des noms, la forge, la taverne, le village abandonné, la gorge du grand siège. Personnages : Roland, Aldebrand, Isaure, Thibault.
 - **Spécialité** (décidé) : les armes et les armures, par ses chevaliers
@@ -17,7 +17,7 @@
 - **Magies mal vues** : celles du Tisseombre et du démoniste : elles touchent aux morts. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
 - **Ses conflits** (proposés) : le blé, avec les Hrafnar, Arzour et Mornuit ; le métal, avec les nains ; au dedans, des barons partagés et des familles qui cachent leurs morts. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : des femmes du peuple, des enfants, des vieillards ; des bannières ; des bêtes de ferme ; des intérieurs de maison.
-- **À savoir** : graver les noms existe déjà dans l'histoire. Ce peuple s'y accorde tout de suite.
+- **À savoir** : graver les noms existe déjà dans la pré-alpha.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
 
 ## Les modèles qu'on a

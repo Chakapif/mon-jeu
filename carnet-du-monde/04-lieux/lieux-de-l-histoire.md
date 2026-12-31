@@ -1,4 +1,6 @@
-# Les lieux de l'histoire
+# Les lieux de l'histoire actuelle
+
+Ils viennent de la pré-alpha, et leurs états aussi. L'alpha peut s'en servir, rien ne l'y oblige : question M35.
 
 ## Le bord de la route
 - **Quoi** : l'endroit où l'on se réveille, sous la pluie. Une femme est assise.

@@ -21,7 +21,7 @@
 ## Les géants sous la neige
 - **Quoi** : entre les Hrafnar et Haeryong, les Bergbuar dorment dans la montagne. Les nains en ont fait le tour en creusant, puis ont rebouché.
 - **Lié à** : [la tombe du géant](./lieux-de-l-histoire.md)
-- **Attention** : l'histoire met les tombes des géants devant la forteresse, qu'ils gardent. Il peut y en avoir aux deux endroits : ceux qui montaient la garde, et tous les autres.
+- **Attention** : la pré-alpha met les tombes des géants devant la forteresse, qu'ils gardent. Il peut y en avoir aux deux endroits : ceux qui montaient la garde, et tous les autres.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Ce que ça demande
