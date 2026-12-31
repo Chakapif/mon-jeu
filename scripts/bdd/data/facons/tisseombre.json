@@ -28,9 +28,9 @@
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
-	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ».",
+	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ».",
 	"malediction": {
-		"duree_s": 12.0,
+		"duree_s": 6.0,
 		"toutes_les_s": 1.0,
 		"voisins": 2,
 		"rayon_m": 10.0,
@@ -38,9 +38,9 @@
 		"vie_rendue": 1.0,
 		"vie_regroupee_s": 1.0
 	},
-	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit. S'il meurt : rien.",
+	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit, fois la part de vie qui lui reste après le coup : intact, toute ; à moitié, la moitié ; mort, rien. C'est un plafond pour un même lancer, relances comprises (Chaîne) : aucun talent ni forme ne le dépasse.",
 	"dernier_mot": {
-		"part_de_vie": 0.25
+		"part_de_vie": 0.2
 	},
 	"_abandon": "Dans la forme, tenir sa touche « tenir_s » secondes, une cible choisie : elle est marquée. rend_fois : ce que rendent les sorts, multiplié. Trois fins. Couper (la même touche, un appui, « coupe_prete_apres_s » après l'avoir relâchée) : la vie descend à la part de barre qui reste, et ne remonte jamais. Gagner (la cible marquée meurt ou se retire) : la vie va à « gagner_vie » ; avant « gagner_apres_s », elle peut seulement y descendre, pour que marquer un petit squelette ne soigne pas. Barre vide : la mort. alertes : les parts où l'écran prévient.",
 	"abandon": {
@@ -105,7 +105,7 @@
 		{
 			"id": "malediction",
 			"nom": "Malédiction",
-			"explication": "Ronge l'ennemi pendant 12 s, une fois par seconde. S'il meurt, elle passe à deux voisins. Ce qu'elle ronge te revient en vie.",
+			"explication": "Ronge l'ennemi pendant 6 s, une fois par seconde. S'il meurt, elle passe à deux voisins. Ce qu'elle ronge te revient en vie.",
 			"icone": "res://assets/icones/tisseombre/malediction.svg",
 			"type": "magique",
 			"cout_mana": 20,
@@ -118,16 +118,16 @@
 			"delai_impact": 0.2,
 			"duree_action": 0.4,
 			"portee": 30.0,
-			"degats": 20
+			"degats": 50
 		},
 		{
 			"id": "dernier_mot",
 			"nom": "Dernier mot",
-			"explication": "Un coup énorme, à préparer 2 s sans bouger. Si l'ennemi survit, tu perds un quart de ta vie : tu peux en mourir. S'il meurt, rien.",
+			"explication": "Un coup énorme, à préparer 2 s sans bouger. Si l'ennemi survit, tu perds jusqu'à 20 % de ta vie, moins s'il est presque mort : tu peux en mourir. S'il meurt, rien.",
 			"icone": "res://assets/icones/tisseombre/dernier_mot.svg",
 			"type": "magique",
 			"cout_mana": 0,
-			"prix": "¼ de vie",
+			"prix": "20 % de vie au plus",
 			"incantation_s": 2.0,
 			"annulee_en_bougeant": true,
 			"delai_recharge": 10.0,

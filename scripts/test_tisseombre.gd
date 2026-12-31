@@ -267,8 +267,8 @@ func _sorts() -> void:
 	ennemi.personnage.definir_pv(1)
 	await _secondes(1.3)
 	_verifier(not ennemi.est_vivant() and _t.est_maudit(voisin) and not _t.est_maudit(loin), "l'ennemi mort, elle passe au voisin, pas à celui qui est loin")
-	await _secondes(12.5)
-	_verifier(not _t.est_maudit(voisin), "elle finit au bout de 12 s")
+	await _secondes(6.5)
+	_verifier(not _t.est_maudit(voisin), "elle finit au bout de 6 s")
 	_banc.choisir(voisin)
 	# Les nombres du sort, sans la hâte de ce héros-ci, qui presse la préparation.
 	var fiche := Catalogue.obtenir_capacite(Tisseombre.TRAIT)
@@ -377,7 +377,7 @@ func _sous_la_cible() -> void:
 	await _secondes(1.0)
 	var voile: Node = case.call().get_node("Voile") if case.call() != null else null
 	var reste: float = _t.reste_de_malediction(ennemi)
-	_verifier(voile != null and voile.visible and reste > 10.5 and voile.etiquette.text == "%ds" % ceili(reste),
+	_verifier(voile != null and voile.visible and reste > 4.5 and voile.etiquette.text == "%ds" % ceili(reste),
 		"une case sous sa barre, le temps qui reste : « %s » pour %.1f s" % [voile.etiquette.text if voile != null else "rien", reste])
 	_banc.choisir(autre)
 	await _images(2)
@@ -385,7 +385,7 @@ func _sous_la_cible() -> void:
 	_banc.choisir(ennemi)
 	await _images(2)
 	_verifier(case.call() != null, "de retour sur la maudite : la case revient")
-	await _secondes(11.5)
+	await _secondes(5.5)
 	_verifier(case.call() == null, "la malédiction finie, la case part")
 	_combat.lancer(Tisseombre.MALEDICTION)
 	await _secondes(0.5)
@@ -400,7 +400,18 @@ func _dernier_mot() -> void:
 	var vie := _p.obtenir_pv()
 	_combat.lancer(Tisseombre.DERNIER_MOT)
 	await _secondes(2.6)
-	_verifier(vie - _p.obtenir_pv() == _t.prix_du_dernier_mot(), "il survit : un quart de la vie perdu (%d)" % (vie - _p.obtenir_pv()))
+	_verifier(vie - _p.obtenir_pv() == _t.prix_du_dernier_mot(), "il survit, intact : 20 %% de la vie perdus (%d sur %d)" % [vie - _p.obtenir_pv(), _p.obtenir_pv_max()])
+	ennemi = await _nouveau()
+	ennemi.personnage.definir_pv(ennemi.personnage.obtenir_pv_max() / 2 + _t.force(Tisseombre.DERNIER_MOT))
+	vie = _p.obtenir_pv()
+	var lignes := _traces.size()
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(2.6)
+	var part: float = float(ennemi.personnage.obtenir_pv()) / ennemi.personnage.obtenir_pv_max()
+	_verifier(ennemi.est_vivant() and vie - _p.obtenir_pv() == _t.prix_du_dernier_mot(part) and vie - _p.obtenir_pv() < _t.prix_du_dernier_mot() * 0.6,
+		"il survit à %d %% : %d perdus, moins de la moitié du prix entier (%d)" % [roundi(part * 100.0), vie - _p.obtenir_pv(), _t.prix_du_dernier_mot()])
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] dernier mot : il survit à ") and "payés" in l),
+		"le journal dit sa part de vie et le prix payé")
 	ennemi = await _nouveau()
 	ennemi.personnage.definir_pv(1)
 	vie = _p.obtenir_pv()

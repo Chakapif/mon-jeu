@@ -96,6 +96,7 @@ var _mana_ecrite := 0
 var _mana_max := 0
 var _prochaine_ecriture := 0.0
 var _maudits: Array = []      # {cible, ou, reste, morsure}
+var _mot_paye := 0            # la vie déjà payée pour ce Dernier mot, relances comprises
 var _nourri := 0              # vie rendue par la malédiction, pas encore montrée
 var _nourri_depuis := 0.0
 var _nourri_par := {}         # les ennemis rongés pendant ce temps
@@ -353,9 +354,11 @@ func allure() -> float:
 	return minf(1.0 + float(forme["allure_par_s"]) * _temps, float(forme["allure_max"])) if en_forme() else 1.0
 
 
-## Ce que Dernier mot prendrait maintenant, en points de vie.
-func prix_du_dernier_mot() -> int:
-	return roundi(_donnees.personnage.obtenir_pv_max() * float(reglages()["dernier_mot"]["part_de_vie"]))
+## Ce que Dernier mot prend, en points de vie : « part_de_vie » de sa vie maximale, fois la part
+## de vie qui reste à la cible après le coup. Sans [param reste] : le plus qu'il puisse coûter.
+func prix_du_dernier_mot(reste_a_la_cible := 1.0) -> int:
+	return roundi(_donnees.personnage.obtenir_pv_max() * float(reglages()["dernier_mot"]["part_de_vie"])
+		* clampf(reste_a_la_cible, 0.0, 1.0))
 
 
 ## Fait l'effet de [param capacite] ; faux s'il n'est pas d'ici.
@@ -767,7 +770,11 @@ func _payer(pv: int, cause: String) -> void:
 
 # --- Les sorts --------------------------------------------------------------------------
 
-func _dire_le_dernier_mot(cible: Node3D) -> void:
+## [param premier] : faux quand un talent le relance (Chaîne) ; le prix d'un même lancer, relances
+## comprises, ne passe jamais prix_du_dernier_mot().
+func _dire_le_dernier_mot(cible: Node3D, premier := true) -> void:
+	if premier:
+		_mot_paye = 0
 	var coup: int = talents.coup_du_dernier_mot(cible, _combat._degats("degats"))
 	get_node("/root/Debug").annoncer_coup(DERNIER_MOT)
 	var donnes := CoupDonne.porter(cible, coup)
@@ -779,8 +786,12 @@ func _dire_le_dernier_mot(cible: Node3D) -> void:
 		_noter("dernier mot : achevé, rien à payer")
 		talents.apres_le_dernier_mot(cible, true)
 		return
-	var prix := prix_du_dernier_mot()
-	_noter("dernier mot : il survit, %d de vie perdus sur %d" % [prix, _donnees.personnage.obtenir_pv()])
+	var fiche: Personnage = cible.get("personnage")
+	var reste_a_la_cible := float(fiche.obtenir_pv()) / maxi(fiche.obtenir_pv_max(), 1) if fiche != null else 1.0
+	var prix := mini(prix_du_dernier_mot(reste_a_la_cible), prix_du_dernier_mot() - _mot_paye)
+	_mot_paye += prix
+	_noter("dernier mot : il survit à %d %% de sa vie, %d de vie payés sur %d (au plus %d)" % [roundi(reste_a_la_cible * 100.0),
+		prix, _donnees.personnage.obtenir_pv(), prix_du_dernier_mot()])
 	talents.apres_le_dernier_mot(cible, false)
 	_payer(prix, "Dernier mot")
 
