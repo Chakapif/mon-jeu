@@ -254,6 +254,8 @@ func _tester_partout() -> void:
 			depart.permis = true
 			depart.tirer()
 		else:
+			_joueur.cap = _cap_degage(depart.global_position + Vector3.UP * 10.0)
+			_joueur.camera_rig.rotation.y = _joueur.cap + PI
 			_poser(depart.global_position + Vector3.UP * 0.3)
 		if not await _attendre_le_plane():
 			_verifier(false, "%s : il ne plane pas (%s)" % [nom, _vol.etat])
@@ -278,3 +280,19 @@ func _tester_partout() -> void:
 		_verifier(plus_vite > 1.5 * avant and jauge > 0.3 and monte > 1.0,
 			"%s : piqué de %.0f à %.0f m/s, jauge à %.0f %%, puis remonté de %.1f m" % [nom, avant, plus_vite, jauge * 100.0, monte])
 		await _au_sol()
+
+
+# Le premier cap où rien n'arrête la vue sur 120 m, vers le bas aussi : il plane au-dessus
+# du vide, pas vers son île.
+func _cap_degage(de: Vector3) -> float:
+	var espace := _joueur.get_world_3d().direct_space_state
+	for pas in 16:
+		var cap := TAU * pas / 16.0
+		var loin := de + Vector3(sin(cap), 0.0, cos(cap)) * 120.0
+		var libre := true
+		for bout in [loin, loin + Vector3.DOWN * 40.0]:
+			var rayon := PhysicsRayQueryParameters3D.create(de, bout, 1, [_joueur.get_rid()])
+			libre = libre and espace.intersect_ray(rayon).is_empty()
+		if libre:
+			return cap
+	return 0.0
