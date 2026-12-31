@@ -119,12 +119,16 @@ func _l_accueil() -> void:
 	await _une_page("Touches", ["Bouger", "Retour"], -1)
 	_ranger_une_partie(ecran)
 	ecran.montrer_les_autres(true)
-	await _une_page("Autres mondes", ["Découverte guidée", "Carte de jeu", "Jeanzantest", "Retour"], -1)
+	await _une_page("Autres mondes", ["Découverte guidée", "Le premier monde", "Jeanzantest", "Retour"], -1)
 	for carte: String in Cartes.CARTES:
 		if carte != textes["histoire"] and Cartes.CARTES[carte].get("menu", true):
 			_verifier(ecran._autres.get_node("Liste").has_node(NodePath(carte)), "autres mondes : « %s » y est" % carte)
 	ecran.montrer_les_autres(false)
 	_verifier(ecran._jouer.is_visible_in_tree() and not ecran._autres.visible, "Retour ramène à « Jouer »")
+	for fichier in ["res://scripts/bdd/data/gare.json", "res://scripts/bdd/data/essai/gare.json"]:
+		var trains: Array = JSON.parse_string(FileAccess.get_file_as_string(fichier))["destinations"]
+		var dit := " ".join(VersionJoueurs.destinations(trains).map(func(d: Dictionary) -> String: return "%s : %s" % [d["nom"], d["texte"]]))
+		_verifier(RegEx.create_from_string("(?i)carte d'essai|carte de jeu|brouillon").search(dit) == null, "le chauffeur du train : « %s »" % dit)
 	VersionJoueurs.force = 0
 	_verifier(VersionJoueurs.cartes(Cartes.CARTES) == Cartes.CARTES, "sans le repère : nos cartes gardent leurs noms et leurs textes")
 	VersionJoueurs.force = 1

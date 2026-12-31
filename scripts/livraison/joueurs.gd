@@ -82,6 +82,14 @@ static func cartes(toutes: Dictionary) -> Dictionary:
 	return siennes
 
 
+## Où mène le train (gare.json), avec les mots écrits pour un joueur (« train »).
+static func destinations(toutes: Array) -> Array:
+	if not actif():
+		return toutes
+	var textes: Dictionary = donnees().get("train", {})
+	return toutes.map(func(d: Dictionary) -> Dictionary: return d.merged(textes.get(d["carte"], {}), true))
+
+
 ## Les thèmes de l'écran des touches (touches.json), sans les actions de nos coulisses.
 static func themes_des_touches(themes: Array) -> Array:
 	if not actif():
