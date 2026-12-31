@@ -2215,6 +2215,14 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 			_noter("le personnage à qui parler n'est plus là (carte changée ?)")
 			return
+		if _traversee != "":
+			# Comme un joueur : d'abord ce qui l'attaque, puis jusqu'à elle (ou elle qui vient), tout près.
+			await _se_defendre(null)
+			var depuis := _temps
+			while _distance(pnj) > 2.2 and _temps - depuis < 90.0 and not _fini_sur_mort:
+				await _aller_vers(pnj, 1.8, 10.0)
+				if _distance(pnj) > 2.2:
+					await _se_defendre(null)
 		await _viser(pnj)
 		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 			return
@@ -2269,7 +2277,11 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	_touche(KEY_W, true)
 	while is_instance_valid(cible) and _distance(cible) > distance and not _fini_sur_mort and ecoule < limite:
 		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
-			break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
+			if _traversee == "":
+				break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
+			_touche(KEY_W, false)
+			await _se_defendre(cible)  # la traversée se bat, puis repart
+			_touche(KEY_W, true)
 		var vers := cible.global_position - _joueur.global_position
 		_pivot.rotation.y = atan2(-vers.x, -vers.z)
 		_pivot.aligner_le_heros()
