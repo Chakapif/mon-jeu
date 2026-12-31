@@ -106,6 +106,11 @@ static func themes_des_touches(themes: Array) -> Array:
 	return gardes
 
 
+## Vrai si le montreur de l'arène montre ce [param groupe] de modèles (montrer.json).
+static func montreur_montre(groupe: String) -> bool:
+	return not (actif() and groupe in donnees().get("montreur_sans", []))
+
+
 ## Faux si [param option] est refusée dans la version des joueurs.
 static func option_permise(option: String) -> bool:
 	return not (actif() and option in donnees().get("options_refusees", []))
