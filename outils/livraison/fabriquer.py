@@ -486,8 +486,8 @@ def regler_projet(copie, version):
 
 
 LICENCE_FICHIER = re.compile(r"(^|/)(licen[cs]e[^/]*|credits[^/]*|sources\.md|ofl\.txt|copying[^/]*|notice[^/]*)$", re.I)
-## Ce qu'une ligne de assets/CREDITS.md ne doit pas dire pour un jeu gratuit distribué.
-LICENCE_A_VOIR = re.compile(r"\bNC\b|non.commercial|\bND\b|no.deriv|standard|editorial|inconnu|\?", re.I)
+## Ce qu'une ligne de assets/CREDITS.md ne doit pas dire. « Non commercial » passe, auteur cité : le jeu est gratuit.
+LICENCE_A_VOIR = re.compile(r"\bND\b|no.deriv|standard|editorial|inconnu|\?", re.I)
 
 
 def credits_dans_la_copie(projet, copie):
