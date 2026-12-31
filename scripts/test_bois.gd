@@ -246,7 +246,9 @@ func _tester_priorite() -> void:
 	print("\n-- Un ennemi passe avant l'arbre --")
 	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_02")
 	await _devant(arbre)
-	var ennemi: Node3D = _scene.get_node("Ennemis").get_child(0)
+	# Debout : ceux du champ des morts sont couchés, sans corps, tant qu'on n'y est pas (champ_des_morts.gd).
+	var ennemi: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get_parent() == _scene.get_node("Ennemis") and e.est_vivant() and e.collision_layer != 0)[0]
 	var camera := root.get_camera_3d()
 	var visee := arbre.global_position + Vector3.UP * 1.5
 	camera.look_at(visee)
