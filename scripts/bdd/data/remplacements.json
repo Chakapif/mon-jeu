@@ -17,8 +17,8 @@
 		},
 		"marchands": {
 			"source": "Poly Haven, wine_barrel_01 et wooden_crate_01 (CC0)",
-			"_": "Posés à la main dans ces « scenes » : elles chargent déjà le nouveau ; leur script le note au journal (Remplacements.noter_la_scene).",
-			"scenes": ["res://scenes/marche.tscn"],
+			"_": "Sur les étals de cette scène : la carte garde l'ancien, les objets réalistes posent le nouveau (« etals » de objets_realistes.json).",
+			"etals": "res://scenes/marche.tscn",
 			"modeles": {
 				"res://assets/quaternius/marchands/tonneau.glb": "res://assets/objets/tonneau.glb",
 				"res://assets/quaternius/marchands/caisse.glb": "res://assets/objets/caisse.glb"
