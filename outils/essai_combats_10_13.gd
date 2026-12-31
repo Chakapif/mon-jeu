@@ -91,6 +91,11 @@ var _erreurs := 0
 var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : il y relève le héros
 var _depuis := ""
 var _des := ""
+var _garde := ""           # « partie=<fichier> » : la partie d'une chaîne, telle quelle (pilote_combats_essai/)
+var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
+var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
+var _dragons := ""         # « dragons=maison » : l'évènement de Vorndrak appelé au début de cette étape
+const FIN_DE_LA_11 := "roland"
 var _commit := ""
 var _charger_seulement := false
 var _reel := false         # le héros que le pilote a vraiment, au lieu du niveau de la fiche
@@ -141,6 +146,15 @@ func _lancer() -> void:
 			_phase = int(mot.substr(6))
 		elif mot.begins_with("depuis="):   # quete=6 : la place d'où il part lire le registre, « x,z »
 			_depuis = mot.substr(7)
+		elif mot.begins_with("partie="):
+			_garde = "res://outils/pilote_combats_essai/" + mot.substr(7)
+			_reel = true
+		elif mot == "arrive":
+			_arrive = true
+		elif mot.begins_with("poser="):
+			_poser = mot.substr(6)
+		elif mot.begins_with("dragons="):
+			_dragons = mot.substr(8)
 		elif mot.begins_with("des="):   # les étapes d'avant celle-ci passées par commande : « des=labyrinthe »
 			_des = mot.substr(4)
 		elif mot == "charger":
@@ -168,7 +182,9 @@ func _lancer() -> void:
 	var essai := {"quete": id, "module": "res://outils/pilote_combats/%s.gd" % id, "fin": ESSAIS[id]}
 	_dire("=== Essai ciblé, quête %s : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
 	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; bourse vide, au sac seulement les dons des fiches d'avant" % PARTIE)
-	if _reel:
+	if _garde != "":
+		_dire("HÉROS RÉEL : %s, telle quelle ; les quêtes entre elle et la %s sont sautées par /histoire, rien n'est fabriqué" % [_garde.get_file(), _quete])
+	elif _reel:
 		_dire("HÉROS RÉEL : la partie gardée par le pilote après la quête 4 (044795, quatre quêtes d'une même chaîne), au lieu de l'arbalète fabriquée ; niveau monté à celui relevé dans ses passages ; pièces des quêtes suivantes fabriquées à ce niveau, mises")
 	else:
 		_dire("HÉROS AU NIVEAU DE LA FICHE : moins haut que celui du pilote qui arrive en jouant (« reel »)")
@@ -184,7 +200,7 @@ func _lancer() -> void:
 			DirAccess.remove_absolute(PARTIE + suffixe)
 	if _reel:
 		var partie := FileAccess.open(PARTIE, FileAccess.WRITE)
-		partie.store_string(FileAccess.get_file_as_string(PARTIES_GARDEES.get(_quete, PARTIE_DU_PILOTE)))
+		partie.store_string(FileAccess.get_file_as_string(_garde if _garde != "" else PARTIES_GARDEES.get(_quete, PARTIE_DU_PILOTE)))
 		partie.close()
 	sauvegarde.chemin_carnet = "user://essai_pilote_combats_manches.cfg"
 	sauvegarde._automatique = true
@@ -205,7 +221,12 @@ func _lancer() -> void:
 		return
 	_fabriquer(histoire.deroulement)
 	await _placer_les_points()  # avant /histoire : la 16 commence dans le combat, sans une seconde de calme
-	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
+	if _arrive and _quete == "12":
+		_dire("commande : %s" % Commandes.executer("/histoire 11 %s" % FIN_DE_LA_11))
+		await _attendre(2.0)
+		_dire("commande : /histoire_passer → %s ; il est en %s" % [Commandes.executer("/histoire_passer"), _heros.global_position.snappedf(1.0)])
+	else:
+		_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
 	if _phase > 0:
 		_dire("commande : /phase %d (un essai plus court : les duels d'avant ne sont pas joués) : %s" % [_phase, Commandes.executer("/phase %d" % _phase)])
 	if not _quete in ["16", "17"]:  # là, le héros est déjà en plein combat, au-dessus du vide
@@ -249,6 +270,7 @@ func _lancer() -> void:
 			_dire("étape %s : pas l'objet de cet essai, /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
 			await _attendre(1.5)
 			continue
+		await _preparer_l_etape(cle.get_slice("/", 1))
 		var dit := "" if cle in PASSEES_ICI else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
@@ -285,6 +307,21 @@ func _lancer() -> void:
 	await _attendre(2.0)
 	_dire("après : étape en cours %s" % der.cle_de_l_etape())
 	_finir("", "")
+
+
+func _preparer_l_etape(etape: String) -> void:
+	if _dragons == etape:
+		_dragons = ""
+		var horloge := get_first_node_in_group("horloge_du_monde")
+		var refus: String = horloge.appeler("dragons") if horloge != null else "pas d'horloge"
+		if refus == "":
+			horloge.avancer(170.0)
+		_dire("FABRIQUÉ : l'évènement des dragons appelé à l'étape %s, ses 180 s d'annonce avancées de 170 : %s" % [etape, refus if refus != "" else "fait"])
+	if _poser.begins_with(etape + ":"):
+		var place := _poser.get_slice(":", 1).split(",")
+		_poser = ""
+		_dire("FABRIQUÉ : posé loin au début de l'étape %s : %s" % [etape, Commandes.executer("/teleporter x=%s z=%s" % [place[0], place[1]])])
+		await _attendre(0.5)
 
 
 ## Comme _jouer_le_module du pilote de l'alpha (outils/pilote_alpha.gd) : debut, image à chaque
@@ -594,6 +631,9 @@ func _fabriquer(der) -> void:
 		var arbalete := Butin.cle("arbalete", "commun", 1)
 		joueur.inventaire.ajouter(arbalete, 1)
 		_dire("fabriqué : arbalète %s, mise : %s" % [arbalete, joueur.equiper("arme", arbalete)])
+	if _garde != "":
+		personnage.restaurer_tout()
+		return
 	if _reel and PARTIES_GARDEES.has(_quete):
 		_dire("PARTIE GARDÉE d'une chaîne, telle quelle : %s ; rien de fabriqué" % PARTIES_GARDEES[_quete])
 		return

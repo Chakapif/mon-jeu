@@ -16,7 +16,7 @@ extends RefCounted
 ## permet. Il passe la porte de l'étape suivante (portes.gd), ou parle à Mélusine au marché
 ## (12_le_visiteur/parler.gd). S'il n'y arrive pas, il attend sur place que l'étape se laisse (tenir.gd).
 ## « nuit » : il va à la place et y reste en se battant ; elle finit quand tous sont abattus.
-## L'étape « cour » est un « aller » : le pilote de l'alpha la sait.
+## « cour » : il y marche, en se battant s'il le faut (tenir.gd aussi).
 ## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque temps de la scène (visiteur.gd, « temps »), le choix noté.
 
@@ -29,7 +29,7 @@ const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Tenir := preload("res://outils/pilote_combats/tenir.gd")
 const Parler := preload("res://outils/pilote_combats/12_le_visiteur/parler.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
-const PLACES := ["breche", "maison", "nuit"]
+const PLACES := ["cour", "breche", "maison", "nuit"]
 const EN_CHEMIN := ["forge", "breche"]
 const PLACE_MAX_S := 1000.0
 const PORTES := ["arene", "sabres", "labyrinthe"]
