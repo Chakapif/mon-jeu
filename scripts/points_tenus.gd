@@ -94,8 +94,10 @@ func _installer(ligne: Dictionary) -> void:
 		_vider(camp)
 		_abaisser_la_banniere(camp, 0.0)
 		camp["feu_3d"].get_node("Fumee").emitting = false
-		camp["coffre_3d"].graine = garde["graine"]
-		camp["coffre_3d"].etat = CoffreDeCamp.Etat.VIDE if garde["coffre"] else CoffreDeCamp.Etat.OUVRABLE
+		if garde["coffre"]:
+			camp["coffre_3d"].etat = CoffreDeCamp.Etat.VIDE
+		else:
+			camp["coffre_3d"].rendre_ouvrable()
 
 
 # Au sol, à x et z mètres du centre.
@@ -131,7 +133,7 @@ func _decorer(camp: Dictionary) -> void:
 	camp["banniere_3d"] = _corps("banniere", [0.4, 3.0, 0.4])
 	camp["banniere_3d"].position = _place(camp, camp["banniere"][0], camp["banniere"][1])
 	var coffre: StaticBody3D = CoffreDeCamp.new()
-	coffre.reglages = reglages
+	coffre.source = "coffre:" + camp["id"]
 	coffre.position = _place(camp, camp["coffre"][0], camp["coffre"][1])
 	coffre.rotation_degrees.y = camp["coffre"][2]
 	coffre.vide.connect(_sur_coffre_vide.bind(camp))
@@ -428,15 +430,15 @@ func _prendre(camp: Dictionary) -> void:
 		_finir_le_geste(camp)
 	camp["tenu"] = false
 	camp["alerte"] = false
-	camp["coffre_3d"].graine = randi()
-	_sauvegarde.camps_pris[camp["id"]] = {"retour_s": float(reglages["retour_s"]), "coffre": false,
-		"graine": camp["coffre_3d"].graine}
+	var coffre: StaticBody3D = camp["coffre_3d"]
+	coffre.rendre_ouvrable()
+	var deja_vide: bool = coffre.etat == CoffreDeCamp.Etat.VIDE  # sa pièce, ce héros l'a déjà
+	_sauvegarde.camps_pris[camp["id"]] = {"retour_s": float(reglages["retour_s"]), "coffre": deja_vide}
 	_sauvegarde.demander_sauvegarde()
 	_abaisser_la_banniere(camp, 1.2)
 	camp["feu_3d"].get_node("Fumee").emitting = false
-	camp["coffre_3d"].etat = CoffreDeCamp.Etat.OUVRABLE
-	_message("%s est pris : le coffre est à toi" % camp["nom"], OR)
-	_noter(camp, "pris")
+	_message("%s est pris : %s" % [camp["nom"], "son coffre est vide, tu l'as déjà pris" if deja_vide else "le coffre est à toi"], OR)
+	_noter(camp, "pris, coffre %s (%s)" % ["déjà vidé par ce héros" if deja_vide else "à ouvrir", coffre.source])
 	var fuyards: Array = camp["renforts_venus"].filter(func(e) -> bool: return is_instance_valid(e) and e.est_vivant())
 	for nom: String in camp["membres"]:
 		var ennemi: CharacterBody3D = _bulle.noeud_de(nom)
@@ -478,7 +480,7 @@ func _abaisser_la_banniere(camp: Dictionary, duree: float) -> void:
 func _sur_coffre_vide(camp: Dictionary) -> void:
 	if _sauvegarde.camps_pris.has(camp["id"]):
 		_sauvegarde.camps_pris[camp["id"]]["coffre"] = true
-	_noter(camp, "coffre ouvert")
+	_noter(camp, "coffre ouvert et vidé, %s gagné pour cette partie" % camp["coffre_3d"].source)
 	_sauvegarde.demander_sauvegarde()
 
 

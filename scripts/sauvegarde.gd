@@ -172,7 +172,7 @@ var lieux: Dictionary = {}
 ## Les coffres vidés (coffre.gd) : chemin du coffre -> secondes avant qu'il se remplisse. Dans
 ## la partie, donc perdu avec elle.
 var coffres: Dictionary = {}
-## Les camps pris (points_tenus.gd) : identifiant -> {"retour_s", "coffre", "graine"}.
+## Les camps pris (points_tenus.gd) : identifiant -> {"retour_s", "coffre"}.
 ## La mort qui fait tout perdre les rend aux ennemis.
 var camps_pris := {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
@@ -1160,8 +1160,7 @@ func _lire_les_camps(lu, abimes: Array) -> Dictionary:
 	var bons := {}
 	for camp: String in lu if lu is Dictionary else {}:
 		if lu[camp] is Dictionary and typeof(lu[camp].get("retour_s")) in [TYPE_FLOAT, TYPE_INT]:
-			bons[camp] = {"retour_s": float(lu[camp]["retour_s"]), "coffre": lu[camp].get("coffre") == true,
-				"graine": int(lu[camp].get("graine", 0))}
+			bons[camp] = {"retour_s": float(lu[camp]["retour_s"]), "coffre": lu[camp].get("coffre") == true}
 	if not lu is Dictionary or bons.size() != lu.size():
 		abimes.append("camps_pris")
 	return bons

@@ -27,6 +27,7 @@
 			"coffre:CoffrePlaine": {"objets": [{"objet": "potion_mana", "quantite": 2}], "pieces": 150},
 			"coffre:CoffreChateau": {"objets": [{"objet": "potion_vie", "quantite": 3}], "pieces": 200},
 			"coffre:tour": {"objets": [{"objet": "potion_vie", "quantite": 2}, {"objet": "potion_mana", "quantite": 2}], "pieces": 400},
+			"coffre:camp_ouest": {"objets": [{"objet": "bottes", "rarete": "rare"}]},
 			"coffre:aube": {"objets": [{"objet": "jambieres", "rarete": "rare"}]}
 		}
 	},

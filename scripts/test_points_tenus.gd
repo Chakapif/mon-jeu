@@ -206,8 +206,8 @@ func _tester_le_coffre() -> void:
 	for cle in propose:
 		var objet := Butin.objet_possede(cle)
 		sorties[objet["id"]] = objet["rarete"]
-	_verifier(sorties.size() == 3 and sorties.values().all(func(r: String) -> bool: return r in _points.reglages["raretes"]),
-		"trois équipements différents, bleus ou violets : %s" % [propose])
+	_verifier(sorties.size() == 1 and sorties.values().all(func(r: String) -> bool: return r != Butin.LEGENDAIRE),
+		"sa pièce fixe, en une version par style d'arme, jamais légendaire : %s" % [propose])
 	coffre.etat = CoffreDeCamp.Etat.OUVRABLE
 	_verifier(coffre.objets() == propose, "relu, il propose les mêmes")
 	_aller(0.0, 1.8)
@@ -216,7 +216,7 @@ func _tester_le_coffre() -> void:
 	coffre.fenetre.fermer()
 	_verifier(coffre.etat == CoffreDeCamp.Etat.OUVRABLE, "« Plus tard » : il attend")
 	coffre.clic_droit()
-	var bouton: Button = coffre.fenetre.choix.boutons[1]
+	var bouton: Button = coffre.fenetre.choix.boutons[mini(1, coffre.fenetre.choix.boutons.size() - 1)]
 	bouton.button_pressed = true
 	var cle: String = bouton.get_meta("cle")
 	var sac: Inventaire = root.get_node("Joueur").inventaire

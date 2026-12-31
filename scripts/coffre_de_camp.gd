@@ -2,15 +2,17 @@ extends StaticBody3D
 ## =============================================================================
 ## coffre_de_camp.gd — Le coffre d'un camp : fermé tant que le chef est debout
 ## =============================================================================
-## Créé par points_tenus.gd. Une fois le camp pris, un clic droit (ou F) montre
-## plusieurs pièces d'équipement, au niveau du joueur : il en garde une. Nombre
-## d'objets et raretés : data/points_tenus.json, "choix" et "raretes".
-## Le siège du château donne sa récompense avec le même coffre (siege.gd).
+## Créé par points_tenus.gd. Une fois le camp pris, un clic droit (ou F) montre sa
+## pièce fixe, sans hasard : celle de la source « coffre:<id du camp> » (butin.json,
+## « sans_hasard »), au niveau du héros, en une version par style d'arme ; il en garde
+## une. Une fois par héros (gains_fixes.gd) : vidé, il reste vide, même repris et
+## reconquis ; un nouveau héros, après une mort, la retrouve.
 
 signal vide
 
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const FenetreChoix := preload("res://scripts/fenetre_choix_coffre.gd")
@@ -27,11 +29,9 @@ var etat := Etat.GARDE:
 		_objets.clear()
 		if _couvercle != null:
 			_montrer_l_etat()
-var reglages: Dictionary
 var nom := "coffre du camp"
-## Fixée à la prise du camp et gardée dans la partie : quitter et revenir ne change pas
-## ce que le coffre propose.
-var graine := 0
+## Sa ligne dans butin.json, « sans_hasard » : « coffre:camp_ouest ».
+var source := ""
 var fenetre: FenetreChoix
 
 var _objets: Array[String] = []
@@ -105,36 +105,38 @@ func clic_droit() -> bool:
 		return false
 	if etat == Etat.GARDE:
 		_message(FERME, Color(1.0, 0.7, 0.4))
+		get_node("/root/Debug").noter("camp", "%s fermé en %s : le chef est debout" % [nom, _ici()])
 		return true
-	fenetre.ouvrir(objets())
+	var propose := objets()
+	if propose.is_empty():  # rien dans les réglages, ou déjà gagné par ce héros
+		get_node("/root/Debug").noter("camp", "%s ouvert en %s : vide pour ce héros (%s)" % [nom, _ici(), source])
+		etat = Etat.VIDE
+		vide.emit()
+		return true
+	get_node("/root/Debug").noter("camp", "%s ouvert en %s : %s propose %s" % [nom, _ici(), source, ", ".join(propose)])
+	fenetre.ouvrir(propose)
 	return true
 
 
-## Ce qu'il propose : des équipements tous différents, au niveau du joueur.
+## Ce qu'il propose : sa pièce fixe, en une version par style d'arme ; [] une fois gagnée.
 func objets() -> Array[String]:
-	if not _objets.is_empty():
-		return _objets
-	var joueur := get_node("/root/Joueur")
-	var hasard := RandomNumberGenerator.new()
-	hasard.seed = graine
-	var ids := {}
-	for _essai in 60:
-		if _objets.size() >= int(reglages["choix"]):
-			break
-		var tire := Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), hasard, reglages["raretes"])
-		if tire.is_empty():
-			break
-		var id := Butin.piece_pour(joueur, tire["id"], hasard, tire["rarete"])
-		if id == "":
-			id = tire["id"]  # tout est au mieux : il choisit quand même
-		if not ids.has(id):
-			ids[id] = true
-			_objets.append(Butin.au_niveau(joueur, id, tire["rarete"]))
+	if _objets.is_empty():
+		_objets = GainsFixes.choix_en_versions(get_node("/root/Joueur"), source, nom)
 	return _objets
+
+
+## Le camp est pris : il s'ouvre s'il reste sa pièce pour ce héros, sinon il est vide.
+func rendre_ouvrable() -> void:
+	etat = Etat.VIDE if GainsFixes.contenu(get_node("/root/Joueur"), source).is_empty() else Etat.OUVRABLE
+
+
+func _ici() -> String:
+	return "(%.0f, %.0f)" % [global_position.x, global_position.z]
 
 
 func _donner(cle: String) -> void:
 	get_node("/root/Joueur").inventaire.ajouter(cle)
+	GainsFixes.noter(get_node("/root/Joueur"), source)
 	get_node("/root/Debug").noter_objet("reçu", cle, 1, nom)
 	JournalObjets.noter({cle: 1}, nom)
 	_message("+ " + Butin.nom(cle), Color(Catalogue.obtenir_rarete(Butin.objet_possede(cle)["rarete"])["couleur"]))

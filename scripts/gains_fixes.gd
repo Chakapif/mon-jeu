@@ -305,9 +305,15 @@ const SOURCE_AUBE := "coffre:aube"
 ## du héros, en une version par style d'arme (arme, arc, magie : force, agilité,
 ## intelligence) ; il en garde une. Une fois par héros : déjà gagnée, rien.
 static func choix_de_l_aube(joueur: Node) -> Array[String]:
+	return choix_en_versions(joueur, SOURCE_AUBE, "coffre de l'aube")
+
+
+## Pareil pour tout coffre à pièce fixe ([param source], [param nom] pour le journal) :
+## le coffre d'un camp (coffre_de_camp.gd).
+static func choix_en_versions(joueur: Node, source: String, nom: String) -> Array[String]:
 	const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 	var choix: Array[String] = []
-	for trouve: Dictionary in contenu(joueur, SOURCE_AUBE):
+	for trouve: Dictionary in contenu(joueur, source):
 		if not trouve.has("cle"):
 			continue
 		var piece := Butin.objet_possede(trouve["cle"])
@@ -319,10 +325,10 @@ static func choix_de_l_aube(joueur: Node) -> Array[String]:
 			if cle not in choix:
 				choix.append(cle)
 	if choix.is_empty():
-		_noter(joueur, "coffre de l'aube : déjà gagné par ce héros, il ne propose rien" if deja(joueur, SOURCE_AUBE)
-			else "coffre de l'aube : rien dans les réglages")
+		_noter(joueur, "%s : déjà gagné par ce héros, il ne propose rien" % nom if deja(joueur, source)
+			else "%s : rien dans les réglages" % nom)
 	else:
-		_noter(joueur, "coffre de l'aube : il propose %s, un seul à prendre" % ", ".join(choix))
+		_noter(joueur, "%s : il propose %s, un seul à prendre" % [nom, ", ".join(choix)])
 	return choix
 
 
