@@ -16,6 +16,7 @@ extends RefCounted
 ## plus bas. Chaque esquive, chaque cible, chaque coup reçu va au journal par « noter ».
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
@@ -54,6 +55,7 @@ var _esquives := 0
 var _dashs := 0
 var _blocages := 0
 var _roulades := 0
+var _vivres
 var _pris := {}
 var _bas := 1.0
 var _derniere_ligne := -100.0
@@ -85,6 +87,13 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
 	_hasard.seed = 13
+	_vivres = Vivres.new(_mains, pilote, _heros)
+	_vivres.noter = noter
+	var horloge := [_temps]
+	if int(pilote.root.get_node("Joueur").inventaire.pieces) > 0:
+		_noter(await _vivres.ravitailler(horloge))
+	await _vivres.avant_le_combat(horloge)
+	_temps = float(horloge[0])
 	_echec = await _aller_au_lac(_cle)
 	if _echec == "":
 		_echec = await _attendre_les_dragons(_cle)
@@ -106,7 +115,11 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	var stats: Node = _heros.get_node("StatsVitales")
 	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
 	_reste_min = minf(_reste_min, float(_boss.personnage.obtenir_pv()) / maxf(_boss.pv_max, 1.0))
-	_cerveau()
+	# Au sac (une potion) : il ne fait rien d'autre ; jamais pendant une salve de runes.
+	if not _vivres.image(false):
+		if not _salve_en_route():
+			_vivres.boire_si_il_faut()
+		_cerveau()
 	if _temps - _derniere_ligne >= 15.0:
 		_derniere_ligne = _temps
 		_noter("combat %.0f s : Cethiel %d %%, héros %d %%, %s m d'elle, roche %s, moment %s" % [_temps - _debut_combat,
@@ -132,7 +145,7 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		coups += int(_pris[a])
 	bilan = {"gagne": gagne, "mort": not _vivant(), "duree_s": roundi(_temps - _debut_combat), "vie_cethiel": roundi(reste * 100.0),
 		"coups_recus": coups, "pris": _pris.duplicate(), "vie_au_plus_bas": roundi(_bas * 100.0), "esquives": _esquives,
-		"dashs": _dashs, "blocages": _blocages, "roulades": _roulades, "gestes": _mains.gestes.duplicate()}
+		"dashs": _dashs, "blocages": _blocages, "roulades": _roulades, "bues": _vivres.bues if _vivres != null else 0, "achats": _vivres.achats.duplicate() if _vivres != null else [], "gestes": _mains.gestes.duplicate()}
 	_noter("combat fini : Cethiel %s en %d s ; vie de Cethiel %d %% au plus bas ; %d coups reçus %s ; vie du héros au plus bas %d %% ; %d esquives, %d dashs, %d blocages" % [
 		"tuée" if gagne else ("PAS tuée, héros mort" if bilan["mort"] else "PAS tuée, temps passé"), bilan["duree_s"], bilan["vie_cethiel"],
 		coups, _pris, bilan["vie_au_plus_bas"], _esquives, _dashs, _blocages])
