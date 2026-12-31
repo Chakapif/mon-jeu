@@ -139,7 +139,8 @@ func _quete_7() -> void:
 		orages.se_degager(LieuVivant.GAGNE)
 	_verifier(_etape() == "voix", "le gardien tombé, la voix (%s)" % _etape())
 	# À pied dans le cercle, la touche avancer tenue ; puis loin, et revenu. Le combat n'est pas
-	# l'essai : le héros ne prend pas de coups, et l'on dit ce qui l'a frappé.
+	# l'essai : ceux qu'il croise le suivent, il ne prend pas leurs coups ; ce qui le frappe quand
+	# même (le terrain, l'eau, l'orage) est dit.
 	var dedans := Vector3(orages.global_position.x + 3.0, 0.0, orages.global_position.z)
 	_heros.get_node("CombatJoueur").intouchable = true
 	root.get_node("Joueur").personnage.immortel = true
@@ -158,9 +159,10 @@ func _quete_7() -> void:
 		for ligne: String in _journal.slice(lu_avant):
 			if ligne.contains("héros") or ligne.contains("dégât") or ligne.contains("coup"):
 				print("      ", ligne)
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("\\[histoire\\] quête 7 finie"), 60.0), "revenu, elle finit : quête 7 finie")
+	# Ceux qu'il a croisés en chemin l'ont suivi : il les laisse, l'essai suivant le pose ailleurs.
 	_heros.get_node("CombatJoueur").intouchable = false
 	root.get_node("Joueur").personnage.immortel = false
-	_verifier(await _jusqu_a(func() -> bool: return _a_vu("\\[histoire\\] quête 7 finie"), 60.0), "revenu, elle finit : quête 7 finie")
 	_verifier(_a_vu("éclair muet dans le nuage") and _a_vu("passage : voix dans l'orage"), "au journal : les éclairs et la voix")
 	_verifier(root.get_node("Joueur").histoire.sait("vu:cinq"), "le monde se souvient : vu:cinq")
 
