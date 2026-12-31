@@ -284,7 +284,9 @@ func _torches() -> void:
 	torche.global_position = ici + Vector3(0, 0.75, 0)
 	torche.rotation_degrees.z = 12.0
 	torche.montrer(true)
+	RenderingServer.render_loop_enabled = true  # la flamme ne vit que si l'on dessine
 	await _images(90)
+	RenderingServer.render_loop_enabled = false
 	await _photo_de("torche-pres", ici + Vector3(0.7, 1.45, 0.7), ici + Vector3(0, 1.2, 0))
 	await _photo_de("torche-loin", ici + Vector3(2.2, 1.7, 2.2), ici + Vector3(0, 1.0, 0))
 	torche.queue_free()
@@ -292,9 +294,12 @@ func _torches() -> void:
 		if noeud.get_script() != null and noeud.get_script().resource_path.ends_with("cercle_des_orages.gd") and noeud.get("_cailloux") != null:
 			var cailloux: CPUParticles3D = noeud.get("_cailloux")
 			cailloux.global_position = ici
+			cailloux.emission_sphere_radius = 0.8  # pour la photo : tous près de l'appareil
 			cailloux.emitting = true
+			RenderingServer.render_loop_enabled = true
 			await _images(50)
-			await _photo_de("cailloux-orage", ici + Vector3(2.0, 1.0, 2.0), ici + Vector3(0, 0.6, 0))
+			RenderingServer.render_loop_enabled = false
+			await _photo_de("cailloux-orage", ici + Vector3(1.1, 0.7, 1.1), ici + Vector3(0, 0.5, 0))
 			return
 	print("pas de cercle des orages chargé : pas de photo des cailloux")
 
