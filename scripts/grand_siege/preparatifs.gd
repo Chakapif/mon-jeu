@@ -98,7 +98,9 @@ func _etayer_par_la_porte() -> void:
 	var devant: float = zone.to_local(to_global(_ou("etayer"))).z  # la place de l'attente, devant la porte
 	var forme: CollisionShape3D = zone.find_children("", "CollisionShape3D", false, false)[0]
 	var boite: BoxShape3D = forme.shape
-	var fond := -boite.size.z / 2.0
+	# Elle s'arrête au bois de la porte : du dehors, on n'étaie pas (sa portée ne passe plus au
+	# travers, test_clic_du_siege.gd).
+	var fond: float = zone.to_local(nuit.porte.to_global(Vector3(0, 0, 0.15))).z
 	var bord := devant + 1.0
 	boite.size.z = bord - fond
 	zone.position.z += (fond + bord) / 2.0
