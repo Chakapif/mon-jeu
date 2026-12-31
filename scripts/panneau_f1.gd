@@ -50,7 +50,6 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"armes_realistes": "Armes réalistes (sinon celles du chevalier)",
 	"loup_compagnon": "Un loup à sauver",
 	"decoincer": "Héros coincé : remis un peu en arrière",
-	"maillages_pleins": "Décor qui arrête des deux côtés",
 	"a_d_tournent": "A et D tournent toujours, même souris tenue",
 	"passer_les_scenes": "Passer une scène : maintenir Espace",
 	"vieux_poulpe": "Le Kraken : un vieux poulpe (sinon l'ancien modèle)",
