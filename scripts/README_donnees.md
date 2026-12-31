@@ -492,7 +492,8 @@ identifiant par point dans l'ordre où ils ont été mis, et le numéro de l'arb
 (0 : le premier). Tous manquent quand ils ne servent pas.
 
 **Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
-et garde `compte`, donc le coffre et les arbres de talents. Sac et coffre sont écrits dans le même fichier, d'un
+et garde `compte`, donc le coffre et les arbres de talents, sauf avec
+`coffre_perdu_a_la_mort`. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
@@ -504,6 +505,8 @@ nulle part : sac, équipement, sol ou coffre.
 **Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
 éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
 système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
+Pour qu'un objet disparaisse d'une carte, le nommer dans `retires` (`butin.json` de la
+carte) : toute sauvegarde qui en a le perd en s'ouvrant, où qu'il soit rangé.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
@@ -644,6 +647,10 @@ ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la lig
   dans un paquet d'`assauts.json` (`"ennemis": {"squelette_guerrier": 5, "infernal": 1}`),
   ou `Apparition.creer("infernal")` dans un script. Il arrive alors à pied. Pareil pour
   `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
+- **Sorti de terre** : un ennemi nommé dans `sorties` (`assauts.json`, l'infernal aujourd'hui)
+  ne marche pas avec son paquet. Le sol rougit `annonce_s` secondes sur la route, à
+  `avant_porte_m` de la porte, puis il apparaît là (`sortie_de_terre.gd`). S'il a une
+  fonction `sortir()`, elle est appelée.
 - L'infernal de la carte d'essai a un autre corps (`outils/infernal_lave/`), et la clé `feu`
   de `essai/pnjs.json` choisit la couleur de ses fentes et de ses flammes : `"couleur": "vert"` ou `"orange"` ;
   `selon_l_origine` en donne une autre selon d'où il vient (`"vague": "orange"`).
@@ -885,6 +892,10 @@ tunnel), à quai, et qui se tenait sur la voie quand le train s'est arrêté (il
   autres options sont en tête du script.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
+
+Système `herse` (la seule Jeanzantest) : la herse de la porte du château. Durée, taille de la
+foule qui l'use au plus vite, place et distances : `herse.json`. Sons : `herse_tombe`,
+`herse_coup` et `herse_casse`.
 
 `mur_de_feu_hauteur_m` (`reglages.json`) : jusqu'où le mur de feu du dragon vert brûle,
 monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
@@ -1135,8 +1146,11 @@ départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
 `recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
 jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
 restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
-mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
-plus doux, sont éteints partout.
+mort va là. Allumés sur la carte d'essai et sur Jeanzantest. Là, `coffre_perdu_a_la_mort`
+vide aussi le coffre et `compte`, sauf ce que nomme `COMPTE_GARDE` (le record des vagues) :
+le signal `partie_finie` laisse le noter avant que la partie neuve s'écrive.
+`niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`, plus doux, ne servent que si
+`tout_perdu_a_la_mort` est éteint.
 
 ## Habitants réalistes (système `habitants_realistes`, carte d'essai)
 
@@ -1413,6 +1427,22 @@ l'horizon. Le planeur garde ses vitesses, au début de `vol.json`.
 | `rappel_s` | en combat, durée du rappel des touches |
 | `sans_elan`, `plus_de_montee`, `explications_par_vol` | ce qu'on dit quand « sauter » ne peut pas faire monter, et combien de fois par vol |
 | `double_appui` | fermer la voile du planeur : durée d'un appui bref, délai du second, calme demandé avant |
+
+## Les cartes du héros (`ameliorations.json`, système `ameliorations`)
+
+Une ligne par carte. `agit_sur` dit ce qu'elle change (les noms sont en tête de `styles.gd`).
+
+- `multiplie` : l'effet en blanc, 1.12 pour +12 %. Les autres couleurs multiplient l'écart
+  par le `multiplicateur` de `raretes.json`, au pour cent près.
+- `valeurs` : pour une carte qui ajoute, ses cinq effets, de commun à légendaire.
+- `limite` : ce que toutes ses prises réunies ne dépassent jamais. Une seule prise
+  légendaire doit rester en dessous (`test_cartes_couleurs.gd`).
+- `maximum` : nombre de prises à la fois ; `par_partie` : combien de fois elle peut servir.
+- `rarete_fixe` : toujours cette couleur, avec l'effet de base. `poids` : 1 par défaut.
+- `chance` : sa propre chance de sortir, un nombre ou `"orange"`.
+- `style` et `sorts` : sa classe, et les sorts sans lesquels elle dort.
+
+Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes`).
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 

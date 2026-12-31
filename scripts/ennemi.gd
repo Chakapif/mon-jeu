@@ -196,8 +196,11 @@ var part_de_recompense := 1.0
 var raretes_du_butin := {}
 ## Rien ne le repousse ni ne l'étourdit : la Charge s'arrête sur lui.
 var inebranlable := false
-## Le coup levé de la Brute : voir coup_de_brute.gd.
+## Le coup levé de la Brute (coup_de_brute.gd), ou le tir visé d'un tireur (tir_de_vague.gd).
 var coup_leve: Node = null
+## Un tireur mêlé à la foule avance jusqu'à cette distance du héros (m) ; 0 : il garde
+## ses distances.
+var approche := 0.0
 ## Pas à combattre en ce moment (endormi, en scène, en dialogue, étape pas atteinte) : la
 ## raison, "" sinon. Ni ciblé, ni blessé, sans barre rouge. Le lieu l'allume et l'éteint
 ## (epargner()) ; chaque clic ou coup refusé pour cela s'écrit au journal (refuser()).
@@ -533,7 +536,8 @@ func _physics_process(delta: float) -> void:
 	if _perdu_de_vue > 0.0:
 		_chercher_dans_la_fumee(delta, du_poste)
 		return
-	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > maxf(distance_abandon, abandon_au_moins):
+	var vue := Styles.vue_des_ennemis()
+	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > maxf(distance_abandon * vue, abandon_au_moins):
 		_abandon = true
 		abandon_au_moins = 0.0
 		_changer_etat(Etat.RETOUR)
@@ -551,7 +555,7 @@ func _physics_process(delta: float) -> void:
 	elif etat == Etat.RETOUR:
 		var ecart := _joueur.global_position - global_position
 		if (du_poste <= RAYON_REPRISE or _renonce and not _abandon) \
-				and Vector2(ecart.x, ecart.z).length() <= distance_detection \
+				and Vector2(ecart.x, ecart.z).length() <= distance_detection * vue \
 				and donnees["attitude"] == "hostile":
 			if du_poste <= RAYON_REPRISE:
 				_soigner()
@@ -571,7 +575,7 @@ func _physics_process(delta: float) -> void:
 		match etat:
 			Etat.REPOS:
 				# Un neutre ne se bat que si on le blesse.
-				if distance <= distance_detection and donnees["attitude"] == "hostile":
+				if distance <= distance_detection * vue and donnees["attitude"] == "hostile":
 					_changer_etat(Etat.POURSUITE)
 			Etat.POURSUITE:
 				if a_portee:
@@ -691,6 +695,9 @@ func _en_marche(delta: float) -> bool:
 	_changer_etat(Etat.MARCHE)
 	vitesse = marche.allure() * essai["vitesse"]
 	if marche.arrive():
+		if marche.chasseur:
+			_jouer(anim_repos)  # il attend le héros, le château ne l'intéresse pas
+			return true
 		_regarder(marche.regard())
 		if not lecteur.is_playing() or not lecteur.current_animation.ends_with(anim_attaque):
 			_jouer(anim_attaque, true)  # arrivé, il casse tout
@@ -921,6 +928,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
+				combat.frappe_par.emit(self)
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
@@ -944,10 +952,15 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
 		_changer_etat(Etat.POURSUITE)
-	elif _recharge <= 0.0 and _son_tour():
+	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
 		_recharge = cadence_attaque
+		if coup_leve != null:
+			coup_leve.lever(vers_joueur)
+			return
 		_impact_dans = delai_impact
 		_jouer(anim_attaque, true)
+	elif approche > 0.0:
+		_se_meler_a_la_foule(delta, vers_joueur)
 	elif _recharge < cadence_attaque - delai_impact - 0.4 \
 			and Vector2(vers_joueur.x, vers_joueur.z).length() < distance_min:
 		# Recule entre deux tirs, moins vite que le joueur : on le rattrape.
@@ -961,6 +974,16 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 
 func _son_tour(gros_coup := false, parable := false) -> bool:
 	return tours == null or tours.demander(self, gros_coup, parable)
+
+
+# Arrivé, il ne repart que si le héros s'éloigne d'un mètre de plus : pas de sur-place.
+func _se_meler_a_la_foule(delta: float, vers_joueur: Vector3) -> void:
+	var court := lecteur.is_playing() and lecteur.current_animation.ends_with(anim_poursuite)
+	if Vector2(vers_joueur.x, vers_joueur.z).length() > approche + (0.0 if court else 1.0):
+		_avancer(delta, _joueur.global_position)
+		_jouer(anim_poursuite)
+	elif court or not lecteur.is_playing():
+		_jouer(anim_repos)
 
 
 func _degats_du_coup() -> int:
@@ -984,11 +1007,14 @@ func _verrait_joueur(ici: Vector3) -> bool:
 	return touche.is_empty() or touche.collider == _joueur
 
 
-## Vise là où se trouve le joueur à cet instant : en bougeant, il esquive.
-func _tirer() -> void:
+## Vise là où se trouve le joueur à cet instant : en bougeant, il esquive. Ou suit la
+## [param direction] visée plus tôt. [param arrete_par_les_siens] : un squelette sur le
+## chemin l'arrête, sans être blessé ; sinon il les traverse.
+func _tirer(direction := Vector3.ZERO, arrete_par_les_siens := false) -> void:
 	var depart := global_position + HAUTEUR_TIR
 	var projectile := Projectile.new()
-	projectile.direction = (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
+	projectile.direction = direction if direction != Vector3.ZERO \
+		else (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = _degats_du_coup()
@@ -996,7 +1022,8 @@ func _tirer() -> void:
 	projectile.cause = personnage.obtenir_nom()
 	projectile.chemin_modele = attaque.get("modele", "")
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
-	projectile.masque = Projectile.MASQUE_ENNEMI
+	projectile.masque = Projectile.MASQUE_JOUEUR if arrete_par_les_siens else Projectile.MASQUE_ENNEMI
+	projectile.camp = "ennemis" if arrete_par_les_siens else ""
 	projectile.tireur = get_rid()
 	projectile.id_tireur = get_node("/root/Debug").id_de(self)
 	projectile.add_to_group("projectiles_ennemis")
@@ -1124,7 +1151,7 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if renonce or encaisse_debout or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.leve():
+	if renonce or encaisse_debout or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.tient_bon():
 		return
 	# Frappé pendant qu'il est sonné : il le reste au moins aussi longtemps.
 	var deja := _reaction if etat == Etat.TOUCHE else 0.0
@@ -1146,6 +1173,8 @@ func repousser(direction: Vector3, distance: float) -> void:
 		return
 	if not Styles.actif() or etat == Etat.MORT or not repoussable() or distance <= 0.0:
 		return
+	if coup_leve != null and not coup_leve.tient_bon():
+		coup_leve.baisser()
 	_poussee = Vector3(direction.x, 0.0, direction.z).normalized() * distance / DUREE_POUSSEE
 	_poussee_restante = DUREE_POUSSEE
 
@@ -1328,10 +1357,11 @@ func _laisser_butin() -> void:
 	if joueur != null and not _tenue_deja_par_terre():
 		objets.append(Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense))
 	if (objets.is_empty() or objets[0].is_empty()) and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
+		var raretes := Butin.avec_de_la_chance(raretes_du_butin)
 		for i in int(donnees["tirages_butin"]):
-			objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))  # tirer() remplit ce qu'il reçoit
+			objets.append(Butin.butin_de(donnees, tirage, raretes.duplicate()))  # tirer() remplit ce qu'il reçoit
 			if gain_en_plus > 0.0 and not objets[-1].is_empty() and tirage.randf() < gain_en_plus:
-				objets.append(Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate()))
+				objets.append(Butin.butin_de(donnees, tirage, raretes.duplicate()))
 	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
 	if objets.is_empty():
 		return

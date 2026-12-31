@@ -24,7 +24,8 @@ static func coup(numero: int, niveau: int, base: int) -> float:
 	var secondes: Array = fiche["secondes"]
 	var i := clampi(numero, 1, secondes.size()) - 1
 	var part := float(fiche["force_du_heros"][i]) / (float(secondes[i]) * float(fiche["attaquants"]) / CADENCE)
-	var monte := pow(float(Assaut.reglages()["sans_fin"]["degats_par_vague"]), maxi(numero - secondes.size(), 0))
+	var suite: Dictionary = Assaut.reglages()["sans_fin"]
+	var monte := pow(float(suite["degats_par_vague"]), maxi(numero - int(suite["des"]), 0))
 	return _vie_du_niveau(niveau) * part * monte * base / DEGATS_DU_GUERRIER
 
 
@@ -38,6 +39,11 @@ static func attaquants(numero: int) -> int:
 	var fiche := reglages()
 	var de_plus := maxi(numero - int(fiche["secondes"].size()), 0) / int(fiche["un_de_plus_toutes_les"])
 	return mini(int(fiche["attaquants"]) + de_plus, int(fiche["attaquants_max"]))
+
+
+## Combien de tireurs peuvent viser ou tirer en même temps, parmi ceux qui frappent.
+static func tirs_a_la_fois() -> int:
+	return int(Assaut.reglages()["tirs"]["a_la_fois"])
 
 
 ## Les dégâts à annoncer au héros, dont l'armure ([param reduction]) s'applique ensuite :

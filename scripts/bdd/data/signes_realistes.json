@@ -31,6 +31,7 @@
 			"sort": { "haut": "f3dfae", "bas": "b9853c", "chaud": 0.0 },
 			"fort": { "haut": "ffc069", "bas": "d23c0c", "chaud": 1.0 },
 			"critique": { "haut": "fff2d2", "bas": "f0701f", "chaud": 1.0 },
+			"total": { "haut": "f1f3f2", "bas": "98a1a6", "chaud": 0.0 },
 			"mot": { "haut": "cfd6da", "bas": "8d969c", "chaud": 0.0 },
 			"en_vol": { "haut": "eefaff", "bas": "3f9fd0", "chaud": 0.0 },
 			"en_vol_critique": { "haut": "ffffff", "bas": "58c4f2", "chaud": 0.0 },

@@ -23,6 +23,7 @@ extends Node
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
 ##              perdre : le coffre personnel, les arbres de talents, les fantômes
 ##              (registre_fantomes.gd). Le reste est recopié tel quel à chaque écriture.
+##              Avec "coffre_perdu_a_la_mort", seul COMPTE_GARDE reste.
 ## Un système qui a quelque chose à garder n'écrit rien ici : il range son morceau
 ## avec ranger() (voir « Les morceaux des systèmes », plus bas).
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
@@ -83,6 +84,7 @@ const VERSION_MINIMALE := 1
 var chemin: String = CHEMIN_SAUVEGARDE
 
 const INTERVALLE_AUTO := 60.0  # secondes
+const COMPTE_GARDE := ["record_vagues"]
 
 ## Types attendus dans la section "joueur" (JSON : tout nombre est un float).
 const FORME_JOUEUR := {
@@ -102,10 +104,11 @@ const FORME_JOUEUR := {
 	"cadeaux": [],
 	"proteges": [],
 	"attentes": {"*": TYPE_FLOAT},
+	"combat": {"recharges": {"*": TYPE_FLOAT}, "jauge": TYPE_FLOAT, "boule": TYPE_FLOAT, "coups": TYPE_FLOAT},
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"larcin": {"cle": TYPE_STRING, "quantite": TYPE_FLOAT, "pieces": TYPE_FLOAT},
 	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT,
-		"tirage": []},
+		"prises": [], "en_attente": [], "usees": {"*": TYPE_FLOAT}},
 	"style": {"depart_donne": TYPE_BOOL, "tenue_trouvee": TYPE_BOOL, "bisous": TYPE_FLOAT,
 		"recompenses_dues": TYPE_FLOAT, "barre": TYPE_BOOL, "sorts_vus": []},
 	"quetes": {"*": {
@@ -128,6 +131,10 @@ var _original_a_copier := false
 
 ## Émis quand la partie en cours vient d'être écrite (exemplaires.gd s'écrit avec elle).
 signal partie_ecrite
+
+## Émis quand une partie finit et que tout va être perdu, avant toute écriture : ce qui
+## doit en rester se note encore dans compte.
+signal partie_finie
 
 ## Émis à la mort qui fait tout perdre, la partie neuve déjà écrite. Le Joueur garde
 ## encore ses valeurs.
@@ -281,7 +288,8 @@ func _de_sa_carte(quoi: String) -> Variant:
 
 ## --- Tout perdre à la mort -------------------------------------------------
 ## Système "tout_perdu_a_la_mort" de data/systemes.json : partie neuve, carte
-## rechargée. Seul "compte" reste.
+## rechargée. Seul "compte" reste, et avec "coffre_perdu_a_la_mort", seulement ce que
+## nomme COMPTE_GARDE.
 
 func tout_perdu() -> bool:
 	return Catalogue.systeme_actif("tout_perdu_a_la_mort")
@@ -309,7 +317,12 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 		depart = visite["depart"]
 		lieu = visite["position"]
 	garder_une_copie("mort")
-	var compte_d_avant := compte.duplicate()
+	partie_finie.emit()  # avant de copier le compte : un record s'y écrit
+	var coffre_perdu := Catalogue.systeme_actif("coffre_perdu_a_la_mort")
+	var compte_d_avant := _compte_a_ecrire()
+	var au_coffre := coffre.vers_dictionnaire()
+	if coffre_perdu:
+		_vider_le_compte()
 	var voyage := _voyage()
 	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu if voyage == null else voyage.place_de_depart(),
 		"" if voyage == null else voyage.nom)  # s'écrit avec la partie neuve
@@ -342,14 +355,25 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 			coffres = vides
 			if en_visite():
 				visite["garde"] = garde
-			compte = compte_d_avant
+			_lire_compte(compte_d_avant)
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
+	if coffre_perdu:
+		for cle: String in au_coffre:
+			get_node("/root/Debug").noter_objet("perdu", cle, au_coffre[cle], "dans le coffre personnel")
 	partie_perdue.emit()
 	return true
+
+
+func _vider_le_compte() -> void:
+	var garde := {}
+	for cle: String in COMPTE_GARDE:
+		if compte.has(cle):
+			garde[cle] = compte[cle]
+	_lire_compte(garde)
 
 
 # Ce que la partie laisse sur la carte.
@@ -920,6 +944,10 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
 
+	# Ce que cette carte n'a plus s'en va d'abord.
+	var retires: Array = Catalogue.reglages_butin().get("retires", [])
+	if not retires.is_empty():
+		contenu = _sans_les_retires(contenu, retires)
 	# Aucun objet ne dépasse le niveau maximum, et chacun a sa tendance.
 	var tendance := _tendance_de_l_arme(contenu) if Caracteristiques.actif() else ""
 	var donnees: Dictionary = _refaire_les_cles(contenu, func(cle: String) -> String:
@@ -1270,6 +1298,28 @@ func _refaire_les_cles(valeur, refaire: Callable):
 		if copie.get(voulue) is float and lu is float:
 			lu += copie[voulue]
 		copie[voulue] = lu
+	return copie
+
+
+## Copie de [param valeur] sans les objets que cette carte n'a plus ("retires",
+## butin.json), où qu'ils soient rangés. Une case de la barre ou du coffre reste, vide.
+func _sans_les_retires(valeur, retires: Array):
+	var retire := func(cle) -> bool: return cle is String and cle.get_slice(":", 0) in retires
+	if valeur is String:
+		return "" if retire.call(valeur) else valeur
+	if valeur is Array:
+		return valeur.map(_sans_les_retires.bind(retires))
+	if not valeur is Dictionary:
+		return valeur
+	if retire.call(valeur.get("cle")):
+		return {}
+	var copie := {}
+	for cle in valeur:
+		if retire.call(cle):
+			continue
+		copie[cle] = _sans_les_retires(valeur[cle], retires)
+		if cle == "au_sol" and copie[cle] is Array:  # une fiche vide y passerait pour abîmée
+			copie[cle] = copie[cle].filter(func(fiche) -> bool: return not fiche is Dictionary or not fiche.is_empty())
 	return copie
 
 

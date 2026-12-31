@@ -1,9 +1,10 @@
 [
 	{
 		"id": "boule_de_feu",
-		"explication": "Explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
+		"explication": "Part là où tu regardes, explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
+		"visee": "camera",
 		"annulee_en_bougeant": false,
-		"degats": 120,
+		"degats": 280,
 		"degats_explosion": 120,
 		"delai_recharge": 2.0,
 		"cout_mana": 20
@@ -37,15 +38,22 @@
 		"_arbalete": "lente et lourde : autant de dégâts par seconde qu'avec 90 toutes les 1,2 s. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
 		"nom": "Tir lourd",
-		"explication": "Un carreau lent à recharger, mais énorme.",
-		"degats": 150,
+		"explication": "Un carreau énorme qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
+		"traverse": 1.2,
+		"rapproche": "tir_multiple",
+		"rapproche_s": 1.0,
+		"degats": 122,
 		"delai_recharge": 2.0,
 		"cout_mana": 0,
 		"icone": "res://assets/icones/objets/arbalete.svg"
 	},
 	{
 		"id": "tir_puissant",
-		"degats": 120,
+		"explication": "Une flèche qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
+		"traverse": 1.2,
+		"rapproche": "tir_multiple",
+		"rapproche_s": 1.0,
+		"degats": 110,
 		"delai_recharge": 2.5,
 		"cout_mana": 10,
 		"recul": 0.0,

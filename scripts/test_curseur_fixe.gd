@@ -78,11 +78,9 @@ func _tester_clics_qui_tremblent() -> void:
 	_ennemi.subir_degats(1000000)
 	_ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	await _images(10)
-	# Sur la carte d'essai, l'épée est au niveau du joueur, que cette mort vient de monter.
-	var epee: String = Butin.creer_objet(root.get_node("Joueur"), "epee", "rare")
-	var avant := sac.compter(epee)
+	var avant := _epees_rares(sac)
 	_clic(DROIT, _a_l_ecran(_ennemi.global_position + Vector3.UP * 0.4), TREMBLE)
-	_verifier_clic(sac.compter(epee) == avant + 1, "clic droit sur un corps : fouillé")
+	_verifier_clic(_epees_rares(sac) == avant + 1 and _ennemi.butin.is_empty(), "clic droit sur un corps : fouillé")
 
 	var bucheron := _scene.get_node_or_null("Bucheron")
 	if bucheron != null and Catalogue.systeme_actif("bois"):
@@ -99,6 +97,18 @@ func _tester_clics_qui_tremblent() -> void:
 	_verifier_clic(dialogue.est_ouvert(), "clic droit sur Maëlle : on lui parle")
 	dialogue.fermer()
 	await _placer(PLAINE)
+
+
+# Sur la carte d'essai, elle porte le niveau du joueur et une tendance parfois tirée au
+# hasard : seuls son nom et sa rareté sont sûrs.
+func _epees_rares(sac: Inventaire) -> int:
+	var total := 0
+	var contenu := sac.vers_dictionnaire()
+	for cle: String in contenu:
+		var objet := Butin.objet_possede(cle)
+		if objet["id"] == "epee" and objet["rarete"] == "rare":
+			total += int(contenu[cle])
+	return total
 
 
 func _verifier_clic(effet: bool, texte: String) -> void:

@@ -43,6 +43,7 @@ const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const CompteurCartes := preload("res://scripts/compteur_cartes.gd")
 const BarreAmeliorations := preload("res://scripts/barre_ameliorations.gd")
 const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
+const LueurDague := preload("res://scripts/lueur_dague.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
@@ -114,8 +115,6 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("suivi_quetes"):
 		var suivi := SuiviQuetes.new()
 		add_child(suivi)
-		if Catalogue.systeme_actif("ameliorations"):  # sous les cartes du joueur
-			suivi.panneau.position.y = BarreAmeliorations.POSITION.y + BarreAmeliorations.COTE + 8.0
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	if Catalogue.systeme_actif("potions_en_plus"):
 		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
@@ -271,7 +270,10 @@ func _ready() -> void:
 	# En dernier : son Échap passe avant celui des autres.
 	add_child(MenuPause.new(carte))
 	if Catalogue.systeme_actif("ameliorations"):
-		$Hud/Racine.add_child(BarreAmeliorations.new())
+		var barre := BarreAmeliorations.new()
+		$Hud/Racine.add_child(barre)
+		if has_node("SuiviQuetes"):
+			barre.pousser($SuiviQuetes.panneau)
 		$Hud/Racine.add_child(CompteurCartes.new($Hud))
 		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
 	if Styles.actif():
@@ -312,12 +314,14 @@ func _changer_de_chateau() -> void:
 func _raccorder_les_styles() -> void:
 	var combat := $Player/CombatJoueur
 	$Player.add_child(ApparenceHeros.new())
+	$Player.add_child(LueurDague.new())
 	$Hud/Racine.add_child(JaugeUltime.new($Hud, combat))
 	add_child(RecompenseQuete.new())
 	add_child(CommandesStyles.new(combat))
 	add_child(AnnonceSort.new($Hud, combat))
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))
+	combat.recharge_avancee.connect($Hud.eclairer_la_case)
 
 
 # Le terminal est posé à la racine : il part avec la carte. Pas quand elle se
