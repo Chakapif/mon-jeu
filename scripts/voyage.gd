@@ -13,12 +13,17 @@ extends CanvasLayer
 ##   4. son héros est mis dans le wagon de sa gare, au fond de la même galerie.
 ## Jamais deux cartes à la fois dans l'arbre. ResourceLoader fait la lecture en tâche de
 ## fond et SubViewport le monde à part : rien d'autre à écrire soi-même.
+## La lecture passe par ouverture_d_avance.gd, comme à l'accueil : la scène, puis ce que la carte
+## lit en s'ouvrant (sans script, le jeu tournant), et la carte quittée reste en mémoire : le
+## retour ne relit rien.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Accueil := preload("res://scripts/accueil.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
 const Train := preload("res://scripts/train.gd")
 const Voie := preload("res://scripts/voie.gd")
+const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+const Mots := preload("res://scripts/mots_du_chargement.gd")
 const GROUPE := &"voyage"
 const MORCEAUX := 7
 const LONG := 12.0
@@ -51,7 +56,19 @@ var _depuis := 0.0
 
 ## La lecture commence dès que le train part : le tunnel en sera plus court.
 static func precharger(destination: Dictionary) -> void:
+	if _par_l_ouverture(destination):
+		var journal: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
+		OuvertureDAvance.demander(destination["carte"], _scene_de(destination), journal, true)
+		OuvertureDAvance.avancer(journal)
+		return
 	ResourceLoader.load_threaded_request(_scene_de(destination))
+
+
+# Une de nos cartes : la même voie que l'accueil (ouverture_d_avance.gd). Pas la carte qu'un
+# test donne exprès (« scene »).
+static func _par_l_ouverture(destination: Dictionary) -> bool:
+	return not destination.has("scene") and Cartes.CARTES.has(destination.get("carte", "")) \
+		and OuvertureDAvance.active() and OuvertureDAvance.pour(destination["carte"])
 
 
 # "scene" : seuls les tests s'en servent, pour une carte qui ne se lit pas.
@@ -138,6 +155,21 @@ func _montrer(voyageur: CharacterBody3D) -> void:
 	air.fog_density = 0.035
 	_camera.environment = air
 	_camera.make_current()
+	# Où l'on va, en bas de l'image : il se fond avec elle.
+	var ou := Label.new()
+	ou.name = "OuLOnVa"
+	var vers: String = _destination.get("carte", "")
+	ou.text = Mots.dire("voyage", [Cartes.CARTES[vers]["nom"] if Cartes.CARTES.has(vers) else vers])
+	ou.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ou.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	ou.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	ou.offset_top -= 60.0
+	ou.offset_bottom -= 60.0
+	ou.add_theme_font_size_override("font_size", 22)
+	ou.add_theme_constant_override("outline_size", 6)
+	ou.add_theme_color_override("font_outline_color", Color.BLACK)
+	_image.add_child(ou)
+	Mots.noter(get_node_or_null("/root/Debug"), "train", ou.text)
 	create_tween().tween_property(_image, "modulate:a", 1.0, FONDU)
 
 
@@ -164,6 +196,8 @@ func _reculer() -> void:
 
 func _process(delta: float) -> void:
 	_depuis += delta
+	if _par_l_ouverture(_destination):
+		OuvertureDAvance.avancer(get_node("/root/Debug"))
 	var pas := float(_reglages["vitesse_m_s"]) * minf(delta, 0.1)
 	_defiler(pas)
 	_train.rouler(pas)
@@ -233,6 +267,8 @@ func _rendre_la_vue(joueur: CharacterBody3D, tourne: float) -> void:
 
 # La lecture en tâche de fond, déjà demandée au départ. null si elle échoue ou dure trop.
 func _lire(chemin: String) -> PackedScene:
+	if _par_l_ouverture(_destination):
+		return await _lire_par_l_ouverture(chemin)
 	if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(chemin)
 	while _depuis < float(_reglages["attente_max_s"]):
@@ -245,6 +281,24 @@ func _lire(chemin: String) -> PackedScene:
 			_:
 				return null
 	return null
+
+
+# Par ouverture_d_avance.gd : la scène, puis ce que la carte lit en s'ouvrant, tant que le
+# tunnel peut attendre. null si la scène ne se lit pas.
+func _lire_par_l_ouverture(chemin: String) -> PackedScene:
+	var journal := get_node("/root/Debug")
+	OuvertureDAvance.demander(_destination["carte"], chemin, journal, true)
+	var debut := _depuis
+	while _depuis < float(_reglages["attente_max_s"]):
+		OuvertureDAvance.avancer(journal)
+		if OuvertureDAvance.finie() or (OuvertureDAvance.lue(chemin) == null and not OuvertureDAvance.en_lecture(chemin)):
+			break
+		await get_tree().process_frame
+	var scene := OuvertureDAvance.lue(chemin) as PackedScene
+	journal.noter("ouverture", "voyage vers %s : %s en %.1f s de tunnel, %s" % [_destination["carte"],
+		"carte lue" if scene != null else "carte pas lue", _depuis - debut,
+		"tout est lu" if OuvertureDAvance.finie() else "le reste se lit pendant l'arrivée"])
+	return scene if scene != null and scene.can_instantiate() else null
 
 
 # Le tour de caméra de prechauffage.gd est fini, et les images sont redevenues courtes.
