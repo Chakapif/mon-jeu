@@ -21,7 +21,14 @@ Cette page raconte la fin du jeu. L'histoire entière est dans [« Là où rien 
 | Juste après | la forteresse | presque vide, Aldebrand à la porte, une dernière place sur le mur des noms |
 | Partie suivante | la route du début | l'enfant du village, grandi, assis à la place de Maëlle |
 
+## Ce que le joueur perd en gagnant
+- **Quoi** : quand le Néant se ferme, tous les morts se couchent. Ceux qui avaient encore leur conscience aussi. Le marchand à la lanterne, le roi de Haeryong, l'alchimiste de Mornuit, toute la ville de Kéris.
+- **Pourquoi c'est fort** : le joueur aura connu ces gens. Il aura acheté leurs potions et porté des nouvelles à leur famille. Personne ne lui dit d'avance que gagner les emporte.
+- **Ce que ça demande** : que ces morts comptent bien avant la fin. Et qu'on puisse revoir leurs lieux ensuite, vides, avec les lanternes éteintes.
+- **Lié à** : [les morts](../05-habitants/les-morts.md)
+- **État** : idée, proposée le 31/12/2026 (l'effet vient de la fin déjà décidée)
+
 ## Un problème à régler plus tard
-- **Quoi** : la dernière image se passe devant le mur des noms. Or ce mur est dans le château, qui tombe à la quête 10.
+- **Quoi** : la dernière image se passe devant le mur des noms. Or ce mur est dans le château, qui tombe à la quête 10. Dans le texte de cette quête, on le voit même brûler derrière soi.
 - **Quand** : on en parlera avec le château, question M6.
 - **État** : à trancher
