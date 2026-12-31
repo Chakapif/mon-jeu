@@ -282,7 +282,8 @@ else
 fi
 
 # --- 2. import --------------------------------------------------------
-reimporter_les_modeles_sans_images
+# Seulement quand il y a un import a faire : ce controle lit tous les modeles importes.
+[[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" == "$NOUVEAU" ]] || reimporter_les_modeles_sans_images
 if [[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" != "$NOUVEAU" ]]; then
   echo "[windows] import (sans fenetre)..."
   if ! (cd "$JEU" && "$CONSOLE" --headless --path . --import </dev/null >"$BASE/import.log" 2>&1); then
