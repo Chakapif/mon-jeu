@@ -82,6 +82,7 @@ var _oreille := Oreille.new()
 var _temps := 0.0           # secondes de jeu (le module y ajoute les siennes)
 var _heros: CharacterBody3D
 var _erreurs := 0
+var _points_vains := -1   # points de talent restés sans case qui réponde
 var _commit := ""
 var _charger_seulement := false
 var _reel := false         # le héros que le pilote a vraiment, au lieu du niveau de la fiche
@@ -354,8 +355,14 @@ func _noter(texte: String) -> void:
 ## branches « tous » et « elfe » (celles du pilote pour l'arbalète), un talent qui débloque d'abord.
 func _placer_les_points() -> void:
 	var talents = root.get_node("Joueur").get("talents")
-	if talents == null or talents.points_restants() <= 0:
-		return
+	if talents == null or talents.points_restants() <= 0 or talents.points_restants() == _points_vains:
+		return  # rien de neuf depuis la dernière fois qu'aucune case ne répondait
+	# Personne n'ouvre ses talents avec un ennemi sur lui.
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and e.get("etat") != null and int(e.get("etat")) in [1, 2, 3] and is_instance_valid(_joueur) \
+				and _joueur.is_inside_tree() and e.is_inside_tree() \
+				and (e as Node3D).global_position.distance_to(_joueur.global_position) < 40.0:
+			return
 	await _carte_prete()
 	var hud: Node = null
 	for n: Node in current_scene.find_children("*", "", true, false):
@@ -400,6 +407,7 @@ func _placer_les_points() -> void:
 			absentes[choix] = true
 			continue
 		_dire("talent placé à l'écran : %s (%d restants)" % [choix, talents.points_restants()])
+	_points_vains = talents.points_restants()
 	if is_instance_valid(panneau) and panneau.visible:
 		await _appuyer(KEY_N)
 

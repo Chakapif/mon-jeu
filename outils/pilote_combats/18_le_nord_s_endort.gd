@@ -10,10 +10,16 @@ extends RefCounted
 ##   geste        la désigner (Tab, sinon un clic droit bref) et frapper une fois
 ##   dernier_nom  CHOIX PROVISOIRE : prendre sa lueur (marcher dessus), puis marcher au mur
 ##                des noms : son nom à elle
+## Des squelettes ordinaires l'attendent au bord du lac : attaqué, il se bat d'abord (defense.gd),
+## à l'étape geste au plus DEFENSE_MAX_S (le vide avance).
 ## Il lit le jeu, il n'écrit rien : touches et souris par 16_les_cinq_prisonniers/mains.gd.
 
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Montee := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/montee.gd")
+const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Defense := preload("res://outils/pilote_combats/defense.gd")
+const DEFENSE_MAX_S := 200.0
 const SORTS := ["coup_puissant", "lancer_poignards", "boule_de_feu", "foudre"]
 const PRES_M := 1.0
 const COINCE_S := 1.0
@@ -31,6 +37,10 @@ var _coince_ici := Vector3.INF
 var _coince_s := 0.0
 var _deblocages := 0
 var _frappes := 0
+var _mains_combat
+var _defense
+var _defenses := 0
+var _se_bat := false
 
 
 func debut(pilote, etape: Dictionary) -> bool:
@@ -38,6 +48,12 @@ func debut(pilote, etape: Dictionary) -> bool:
 		return false  # la carte change : le héros d'avant est libéré
 	if _mains == null or _mains.pilote != pilote:
 		_mains = Mains.new(pilote)
+	if _defense == null or _mains_combat.heros != pilote._joueur:
+		_mains_combat = Mains10.new(pilote, pilote._joueur)
+		_mains_combat.noter = _mains.noter
+		var vivres = Vivres.new(_mains_combat, pilote, pilote._joueur)
+		vivres.noter = _mains.noter
+		_defense = Defense.new(_mains_combat, vivres, pilote, pilote._joueur)
 	_debut_s = float(pilote._temps)
 	if _fiche.is_empty():
 		var Recit = load("res://scripts/histoire/recit.gd")
@@ -73,23 +89,29 @@ func image(pilote, etape: Dictionary) -> bool:
 					return true
 				_descend = false
 				_mains.noter("descendu des îles, en %s" % _arrondi(pilote._joueur.global_position))
+			if _se_defendre(delta):
+				return true
 			_mains.tic(delta)
 			var place: Variant = _reglage("place_maelle")
 			if place == null:
 				return false  # la fiche ne dit pas où : le pilote commun la cherche
 			_marcher(pilote, place, 6.0, delta)
 		"geste":
+			if float(pilote._temps) - _debut_s < DEFENSE_MAX_S and _se_defendre(delta):
+				return true
 			_mains.tic(delta)
 			_frapper_maelle(pilote)
 		"dernier_nom":
+			if _se_defendre(delta):
+				return true
 			_mains.tic(delta)
-			var lueur := _mains.du_script_d_etape("_lueur") as Node3D  # le_nord_s_endort.gd
+			var lueur := _du_decor(pilote, "_lueur")  # le_nord_s_endort.gd
 			if not _lueur_prise and lueur != null:
 				if _marcher(pilote, lueur.global_position, 0.6, delta):
 					_lueur_prise = true
 					_mains.noter("sur la lueur de Maëlle, en %s" % _arrondi(pilote._joueur.global_position))
 				return true
-			var mur := _mains.du_script_d_etape("_mur") as Node3D
+			var mur := _du_decor(pilote, "_mur")
 			if mur == null:
 				return false
 			_marcher(pilote, mur.global_position, 1.5, delta)
@@ -104,8 +126,10 @@ func fin(pilote, etape: Dictionary) -> void:
 	if _mains == null:
 		return
 	_mains.lacher_tout()
-	_mains.noter("quête 18, étape %s : fin après %d s, %d déblocages, %d touches de sort" % [str(etape.get("id", "")),
-		roundi(float(pilote._temps) - _debut_s), _deblocages, _frappes])
+	_mains_combat.lacher_tout()
+	_se_bat = false
+	_mains.noter("quête 18, étape %s : fin après %d s, %d déblocages, %d touches de sort, %d combats, %d abattus" % [
+		str(etape.get("id", "")), roundi(float(pilote._temps) - _debut_s), _deblocages, _frappes, _defenses, _defense.abattus])
 
 
 # Par les chemins de la carte, comme un joueur ; vrai une fois à « pres » m.
@@ -164,8 +188,39 @@ func _frapper_maelle(pilote) -> void:
 
 
 # Ce qu'on frappe sur elle : la cible que le script de l'étape (le_nord_s_endort.gd) a posée.
-func _cible_de_maelle(_pilote) -> Node3D:
-	return _mains.du_script_d_etape("_cible") as Node3D
+func _cible_de_maelle(pilote) -> Node3D:
+	return _du_decor(pilote, "_cible")
+
+
+# La fin est un décor de la fiche, pas un script d'étape : histoire.gd le garde dans _decors.
+func _du_decor(pilote, propriete: String) -> Node3D:
+	var histoire: Object = pilote._histoire
+	if not is_instance_valid(histoire) or not histoire.get("_decors") is Dictionary:
+		return null
+	for pose: Variant in histoire._decors.values():
+		if not is_instance_valid(pose):
+			continue
+		var valeur: Variant = (pose as Object).get(propriete)
+		if is_instance_valid(valeur) and valeur is Node3D and (valeur as Node3D).is_inside_tree():
+			return valeur
+	return null
+
+
+# Vrai tant qu'il se bat. Une seule paire de mains à la fois : l'autre lâche tout avant.
+func _se_defendre(delta: float) -> bool:
+	if _defense.jouer():
+		if not _se_bat:
+			_se_bat = true
+			_defenses += 1
+			_mains.lacher_tout()
+			_mains.noter("attaqué : il se bat")
+		_mains_combat.appliquer(delta)
+		return true
+	if _se_bat:
+		_se_bat = false
+		_mains_combat.lacher_tout()
+		_mains.noter("plus personne contre lui, %d abattus en tout : il repart" % _defense.abattus)
+	return false
 
 
 func _reglage(cle: String) -> Variant:
