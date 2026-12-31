@@ -1036,6 +1036,18 @@ func _pourquoi_pas_frappe(e: Node3D) -> String:
 	return "état %s, à %.0f m, %s" % [str(e.get("etat")), _distance(e), "vu" if _distance(e) < INF else "hors de vue"]
 
 
+var _vers_l_entree := false
+
+
+## Le bâtiment ouvert (batiment_ouvert.gd : le donjon…) dont [param point] est dedans, à 1 m près ;
+## null s'il est dehors. Lu dans le jeu : ses collisions (la boîte de son StaticBody), sa porte.
+func _batiment_de(point: Vector3) -> Node3D:
+	for n: Node in get_nodes_in_group("batiments_ouverts"):
+		if n is Node3D and is_instance_valid(n) and n.is_inside_tree() and n.has_method("devant") and n.has_method("porte") and n.porte(point):
+			return n
+	return null
+
+
 var _bloque_pos := Vector3(INF, INF, INF)
 var _bloque_ici := 0
 
@@ -2361,6 +2373,9 @@ func _vers_le_chateau() -> void:
 	var centre: Array = reglages.get("centre", [90, 0])
 	if _traversee == "":
 		_tricher("déplacement direct (attendre la vague au château)")
+	if _traversee != "":
+		await _marcher_vers(_au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1]))), 45.0)  # un détour : 45 s au plus
+		return
 	await _teleporter(_au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1]))))
 
 
@@ -2816,6 +2831,23 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	# Un personnage libéré et remplacé en route (Maëlle qui vient vers lui) : retrouvé par son
 	# identifiant à chaque image.
 	var id_suivi := str(cible.get("id_pnj")) if is_instance_valid(cible) and cible.get("id_pnj") != null else ""
+	if _traversee != "" and not _vers_l_entree and is_instance_valid(cible) and _distance(cible) > 4.0:
+		# Ce qu'il cherche est dans un bâtiment (le coffre, dans le donjon) et lui dehors : d'abord
+		# devant l'entrée, lue dans le jeu (batiment_ouvert.gd, devant()), puis dedans (044455 :
+		# quatre minutes contre le mur ouest du donjon).
+		var bat := _batiment_de(cible.global_position)
+		if bat != null and _batiment_de(_joueur.global_position) != bat:
+			var entree: Vector3 = bat.devant()
+			if Vector2(entree.x - _joueur.global_position.x, entree.z - _joueur.global_position.z).length() > 1.5:
+				_noter("%s est dans %s : d'abord devant son entrée, %s" % [cible.name, bat.name, _arrondi(entree)])
+				_vers_l_entree = true
+				var balise := Node3D.new()
+				_scene.add_child(balise)
+				balise.global_position = entree
+				await _aller_vers(balise, 1.2, 45.0)
+				balise.queue_free()
+				_vers_l_entree = false
+				await _ouvrir_une_porte_proche()
 	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
 		if _distance(cible) > 60.0 and _part_de_vie() < 0.95 and _ennemi_a_ses_trousses(25.0) == null \
@@ -4947,7 +4979,7 @@ func _passer_au_coffre() -> void:
 		return
 	_coffre_a = _temps
 	_noter("coffre personnel, à %.0f m%s : il y va" % [_distance(coffre), " (après la mort n° %d)" % _morts_traversee if apres_une_mort else ""])
-	await _aller_vers(coffre, 1.6, 120.0)
+	await _aller_vers(coffre, 1.6, 45.0)  # renonce après 45 s, comme pour les courses
 	if _fini_sur_mort or _distance(coffre) > 2.6:
 		_noter("coffre personnel : pas arrivé (%.1f m) : il laisse" % _distance(coffre))
 		return
