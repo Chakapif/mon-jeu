@@ -18,7 +18,7 @@
 				},
 				{
 					"qui": "maelle",
-					"texte": "Des tas d'os marchent encore, sur un vieux champ de bataille, à l'orée du bois. Ils attendent debout.",
+					"texte": "Des tas d'os, sur un vieux champ de bataille, à l'orée du bois. Ils dorment sous la terre. Ils ont le sommeil léger.",
 					"voix": ""
 				}
 			],
@@ -50,7 +50,7 @@
 				0.4,
 				-28
 			],
-			"ou": "au vieux champ de bataille, à l'orée du bois, où des squelettes attendent debout"
+			"ou": "au vieux champ de bataille, à l'orée du bois, où des squelettes dorment sous la terre"
 		},
 		{
 			"id": "retour",
