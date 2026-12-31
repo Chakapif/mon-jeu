@@ -165,6 +165,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Mise à mort | jouable |
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
 | Gnipa, le monde de glace | jouable |
+| Le labyrinthe, dont les murs bougent | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | La muraille et le chemin du lac | jouable |
@@ -2882,6 +2883,22 @@ Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de
 | Combien de fois plus loin sur la glace | 3 | 3 | `scripts/bdd/data/mondes/gnipa/monde.json` |
 | Part de vie perdue contre une pierre | 0.25 | 0.25 | `scripts/bdd/data/mondes/gnipa/monde.json` |
 | Part de vie que coûte une crevasse au héros | 0.2 | 0.2 | `scripts/bdd/data/mondes/gnipa/monde.json` |
+
+## Le labyrinthe, dont les murs bougent
+
+**État** : jouable (suivi : [#556](https://github.com/Chakapif/mon-jeu/issues/556))
+
+Un autre monde, atteint par un portail : une île au couchant, une terrasse, et en contrebas un labyrinthe de pierre autour d'une tour où brûle un feu. Passée la porte, on déroule un fil rouge. À chaque mugissement, la poussière monte au pied des murs qui vont bouger, puis ils rentrent sous terre ou en sortent, sauf autour des cases où passe le fil. Le fil fait 60 m : au-delà, le bout le plus ancien se détache. On peut toujours atteindre la mer, de l'autre côté. Un des quatorze visages de marbre tourne la tête quand on ne le regarde pas. Sur le parvis attend Talos, un géant de bronze (forme provisoire).
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /monde labyrinthe. Descendre la rampe, passer sous la tête de taureau et traverser jusqu'au parvis sur la mer. Pour garder un chemin ouvert, y faire passer le fil ; pour qu'un mur bouge, s'en éloigner. Retour : le portail du parvis, rouvert quand Talos est vaincu, ou /monde seul.
+- **Pour le mettre dans le jeu** : Le lieu s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Secondes entre deux mugissements | 24 | 24 | `scripts/bdd/data/mondes/labyrinthe/monde.json` |
+| Secondes de poussière avant que les murs bougent | 1.6 | 1.6 | `scripts/bdd/data/mondes/labyrinthe/monde.json` |
+| Longueur du fil (m) | 60 | 60 | `scripts/bdd/data/mondes/labyrinthe/monde.json` |
 
 ## Regarder un modèle du jeu, avec /montrer
 
