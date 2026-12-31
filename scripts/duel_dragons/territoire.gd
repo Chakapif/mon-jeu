@@ -8,7 +8,7 @@ extends Node
 ##             l'extérieur ne lui fait rien, et ses blessures remontent aussitôt.
 ##   VORNDRAK  suit le héros partout (dragon_attaques.gd), sauf dans la cour (« zones_sures » de
 ##             dragon_attaques.json) : là, il se tient au loin dans le ciel, et reprend dès la sortie.
-## Hors combat, la vie des deux remonte (soin_hors_combat.gd). La première fois qu'un héros poursuivi
+## Hors combat, la vie des deux remonte (soin_hors_combat.gd) ; jamais tant que le héros se bat au lac. La première fois qu'un héros poursuivi
 ## entre dans la cour, quelqu'un le dit, une seule fois dans la partie.
 
 const Soin := preload("res://scripts/soin_hors_combat.gd")
@@ -82,6 +82,11 @@ func _engage() -> bool:
 func _soigner(delta: float) -> void:
 	if not _engage():
 		return
+	# Le héros dans sa zone, Cethiel debout : c'est le combat, pour les deux. Vorndrak retiré, blessé,
+	# n'y revient qu'à la mort de Cethiel (duel_dragons.gd) : il ne se remet pas pendant ce temps.
+	if duel.est_la("cethiel") and not dehors:
+		_soin_d_elle.coup()
+		_soin_de_lui.coup()
 	if duel.est_la("cethiel") and duel.cethiel.has_meta("vie_reglee") \
 			and _soin_d_elle.avancer(delta, duel.cethiel.personnage):
 		duel.cethiel._barre.actualiser(duel.cethiel.personnage.obtenir_pv())

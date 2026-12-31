@@ -144,6 +144,13 @@ func _loin() -> void:
 		await _secondes(1.0)
 		attendu += 1.0
 	_verifier(not duel.retire(), "il se remet, puis revient, après %.0f s" % attendu)
+	_placer(LAC)
+	await _secondes(4.0)
+	CoupDonne.porter(lui, 1000000000, false)
+	await _secondes(50.0)
+	_verifier(duel.retire() and _vie_de(lui) <= 0.051, "au lac, Cethiel debout : retiré, il ne se remet pas et ne revient pas (%.1f %%)" % (_vie_de(lui) * 100.0))
+	_blesser(lui, 0.5)
+	await _secondes(2.0)
 
 
 func _chateau() -> void:
