@@ -35,10 +35,15 @@ lancer ouverture 90; c=$?
 parties="$neuf/maison/.local/share/mon-jeu"
 noter "dossier des parties après l'ouverture : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
 # 2) et 3) Piloté : une partie, l'autre carte, Échap > Quitter ; puis rouvrir.
+# Le jeu exporté ignore --script : le pilote entre par override.cfg (réglage de Godot lu à côté du jeu),
+# posé seulement pendant ces deux tours, puis retiré. Le paquet ne change pas.
 cp "$ici/pilote_paquet.gd" "$neuf/pilote_paquet.gd"
-lancer premier 900 --script "$neuf/pilote_paquet.gd" -- --pilote=premier --rapport="$rapport/pilote.txt"
+printf '[autoload]\n\nPilote="*%s"\n' "$neuf/pilote_paquet.gd" > "$dossier/override.cfg"
+lancer premier 900 -- --pilote=premier --rapport="$rapport/pilote.txt"
 noter "parties après le premier tour : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
-lancer second 900 --script "$neuf/pilote_paquet.gd" -- --pilote=second --rapport="$rapport/pilote.txt"
+lancer second 900 -- --pilote=second --rapport="$rapport/pilote.txt"
+rm -f "$dossier/override.cfg"
+[ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
