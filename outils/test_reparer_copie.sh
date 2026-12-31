@@ -79,6 +79,9 @@ if [[ -n "$ANCIEN" ]]; then
   jouer_import "$ANCIEN" "$A"
   [[ $? -ne 0 ]] && ok "script ANCIEN : la copie reste refusee" || faux "script ANCIEN : la copie est dite prete"
   [[ ! -e "$A.base/.commit-importe" ]] || faux "script ANCIEN : marquee importee"
+  # Refusee pour la bonne raison : des images manquent, pas une panne de l'essai.
+  grep -qE 'MODELE CASSE : .* : manque res://.*_.*\.(jpg|png)' "$A.sortie" && ok "script ANCIEN : refus pour images manquantes" ||
+    { faux "script ANCIEN : refus pour une autre raison"; sed 's/^/  | /' "$A.sortie"; }
 fi
 jouer_import "$SCRIPT" "$J"; code=$?
 [[ $code -eq 0 ]] && ok "nouveau script : prete" || { faux "nouveau script : refusee (code $code)"; sed 's/^/  | /' "$J.sortie"; }
