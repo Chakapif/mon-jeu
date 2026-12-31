@@ -164,7 +164,7 @@ func _tester_le_calme() -> void:
 	for ennemi: CharacterBody3D in _membres() + _camp["renforts_venus"]:
 		ennemi.oublier_joueur()  # comme à la mort du héros : sans attendre qu'ils se lassent
 	var calme := await _attendre(func() -> bool: return not _camp["alerte"], 60.0)
-	var agites := (_membres() + _camp["renforts_venus"]).filter(func(e) -> bool:
+	var agites: Array = (_membres() + _camp["renforts_venus"]).filter(func(e) -> bool:
 		return is_instance_valid(e) and e.est_vivant() and e.etat != e.Etat.REPOS).map(func(e: CharacterBody3D) -> String:
 			return "%s état %d à %.0f m de son poste" % [e.name, e.etat, Bulle.distance_a_plat(e.global_position, e.poste)])
 	_verifier(calme >= 0.0 and _camp["renforts_venus"].is_empty() and _camp["tenu"],
