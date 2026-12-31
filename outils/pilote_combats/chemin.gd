@@ -22,6 +22,7 @@ var noter := Callable()
 var serre := 0          # combien de fois il a dû serrer
 
 var _temps := 0.0
+var _derniere_image := -100
 var _repere := Vector3.INF
 var _repere_a := 0.0
 var _serre_jusqu_a := -1.0
@@ -44,8 +45,9 @@ func serrer(secondes := SERRE_S) -> void:
 func pas(heros: CharacterBody3D, but: Vector3, carte: Node = null) -> Vector3:
 	_temps += heros.get_physics_process_delta_time()
 	var ici := heros.global_position
-	if _temps - _repere_a > PIETINE_S + 1.0:
-		_repere = Vector3.INF  # il ne marchait plus : une autre marche commence
+	if Engine.get_physics_frames() - _derniere_image > 4:
+		_repere = Vector3.INF  # il ne marchait plus (un combat, un repas) : une autre marche commence
+	_derniere_image = Engine.get_physics_frames()
 	if _repere == Vector3.INF or _temps - _repere_a >= PIETINE_S:
 		if _repere != Vector3.INF and _a_plat(ici - _repere) < AVANCE_M and _a_plat(but - ici) > AVANCE_M:
 			_il_pietine(heros, but)
