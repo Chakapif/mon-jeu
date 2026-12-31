@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** ce nom n'a pas été cherché dans les jeux. *Ancien nom : les Thursar, abandonné car c'est un peuple jouable de Mortal Online.*
 - **Quoi** : des golems, des trônes et des tombes immenses. Plus personne de vivant.
 - **Sa réponse à la mort** : un peuple entier qui s'est endormi.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la tombe du géant, la forteresse qu'ils ont bâtie, le gardien des orages, la carcasse du géant, les ruines antiques. Boss : Talos.
 - **Ce qui manque** : un vrai visage de géant, entier. Des objets de tous les jours à leur taille : une coupe, un banc, un escalier.
 - **À savoir** : ils peuvent expliquer les ruines de toutes les autres régions. C'est le seul peuple qui n'a pas besoin de gens vivants.

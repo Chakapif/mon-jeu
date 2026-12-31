@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** rien trouvé.
 - **Quoi** : des pierres dressées, des pierres gravées, des tumulus. Peu de maisons, beaucoup de lieux sacrés.
 - **Sa réponse à la mort** : ils parlent aux morts, et savent les écouter.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le cercle des orages et son gardien, le tumulus et le roi sans couronne, la bataille dans la brume. Personnage : Mélusine, qui lit les runes.
 - **Ce qui manque** : les gens eux-mêmes : aucun modèle choisi ne leur ressemble. Leurs huttes, leurs habits, leurs objets de tous les jours.
 - **À savoir** : « parler aux morts » demande de vraies phrases à écrire, pas seulement un décor.

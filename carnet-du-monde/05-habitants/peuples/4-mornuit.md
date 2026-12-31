@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** rien trouvé.
 - **Quoi** : des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine.
 - **Sa réponse à la mort** : elle a choisi de ne plus mourir.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : l'église noire, les nécromanciens, le navire fantôme qui travaille pour eux, le Sorcier.
 - **Ce qui manque** : un château debout pour elle ; des serviteurs encore vivants ; une vie de cour, sinon ce n'est qu'une armée de plus.
 - **À savoir** : c'est le peuple le mieux fourni. Ne pas laisser les monstres sombres prendre toute la place : la règle est « un peu de tout ».

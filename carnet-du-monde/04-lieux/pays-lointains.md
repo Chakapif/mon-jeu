@@ -1,12 +1,12 @@
 # Les pays lointains et les autres mondes
 
-Deux familles, à ne pas mélanger. Un **pays lointain** existe pour de vrai : on y va en train ou en bateau. Un **monde magique** est ailleurs : on y entre par un portail, et c'est rare.
+Deux familles, à ne pas mélanger. Un **pays lointain** existe pour de vrai : on y va en train ou en bateau, sans quitter la carte (proposition du 31/12/2026). Un **monde magique** est ailleurs : on y entre par un portail, et c'est rare.
 
 ## Le désert, le Japon, la Méditerranée
 - **Quoi** : trois pays ordinaires, avec leurs maisons, leurs gens et leurs bêtes.
-- **Où** : au bout du train et des bateaux
+- **Où** : sur la carte, chacun autour de sa ville, derrière une montagne ou un bras de mer (proposition)
 - **Ce que ça demande** : des maisons et des habitants d'ailleurs. On n'a presque rien aujourd'hui.
-- **Lié à** : M8, M15, [les peuples](../05-habitants/peuples/LISEZMOI.md), [les voyages](../02-carte/chemins-et-voyages.md)
+- **Lié à** : M15, [le découpage](../02-carte/decoupage.md), [les peuples](../05-habitants/peuples/LISEZMOI.md), [les voyages](../02-carte/chemins-et-voyages.md)
 - **État** : décidée (la façon d'y aller) ; leur contenu est à écrire
 
 ## Les mondes tirés de vieux récits

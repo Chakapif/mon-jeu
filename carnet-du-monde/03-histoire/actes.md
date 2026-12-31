@@ -1,6 +1,6 @@
 # Les actes
 
-L'histoire s'appelle « Là où rien ne meurt » : dans ce pays, plus aucun mort ne repose. Dix-huit quêtes, une seule fin, 40 heures pour un bon joueur. Elle a été écrite pour la carte d'essai ; les noms et les textes peuvent encore changer.
+L'histoire s'appelle « Là où rien ne meurt » : dans ce pays, plus aucun mort ne repose. Dix-huit quêtes, une seule fin, 40 heures pour un bon joueur. Elle a été écrite pour la carte d'essai ; les noms et les textes peuvent encore changer. Le texte entier est [ici](../../docs/conception/2026-12-30-la-ou-rien-ne-meurt.md), et [une page à part](./la-fin.md) dit ce que la fin demande à la carte.
 
 | Acte | Niveaux | Durée visée | Ce que la carte doit offrir |
 |---|---|---|---|

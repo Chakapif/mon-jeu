@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** rien trouvé. Le plus proche est « Arvan », un livre de jeu de rôle peu connu.
 - **Quoi** : des châteaux, des chevaliers, des forges, des auberges. Le peuple de la forteresse.
 - **Sa réponse à la mort** : il enterre ses morts et grave leurs noms, pour qu'on ne les oublie pas.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la forteresse et son mur des noms, la forge, la taverne, le village abandonné, la gorge du grand siège. Personnages : Roland, Aldebrand, Isaure, Thibault.
 - **Ce qui manque** : des femmes du peuple, des enfants, des vieillards ; des bannières ; des bêtes de ferme ; des intérieurs de maison.
 - **À savoir** : graver les noms existe déjà dans l'histoire. Ce peuple s'y accorde tout de suite.

@@ -6,7 +6,8 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | Date | Décision |
 |---|---|
 | 31/12/2026 | L'alpha se joue sur une carte neuve. La carte d'essai continue de servir d'atelier. |
-| 31/12/2026 | La carte mesure 8 192 × 8 192 m, environ 67 millions de m². |
+| 31/12/2026 | La carte mesure 8 192 m de côté, environ 67 km². Taille confirmée (ancienne question M20). |
+| 31/12/2026 | Le monde a sept régions de même taille, avec une ville dans chacune. Leur forme et leur place restent à choisir. |
 | 31/12/2026 | Le joueur ne voit jamais d'attente : le monde se prépare devant lui pendant qu'il marche. |
 | 31/12/2026 | Le point de départ est un terrain plat et gris, sans rien dessus. |
 | 31/12/2026 | La carte se construit du centre vers les bords, chaque anneau fini avant le suivant, avec beaucoup de détails. |

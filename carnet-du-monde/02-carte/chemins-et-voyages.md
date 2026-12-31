@@ -11,14 +11,14 @@
 - **État** : idée
 
 ## Le train
-- **Quoi** : une locomotive à vapeur, ancienne, petite et simple. On parle au chauffeur, on choisit, elle part. Il mène aux pays lointains.
-- **Ce que ça demande** : une gare près de la forteresse, une ligne qui traverse la carte, un tunnel ou un col pour sortir du monde. Les modèles récents ou trop gros ont été refusés.
+- **Quoi** : une locomotive à vapeur, ancienne, petite et simple. On parle au chauffeur, on choisit, elle part. Il relie les villes entre elles (proposition).
+- **Ce que ça demande** : une gare par grande ville, une ligne qui traverse la carte, des tunnels et des ponts. Les modèles récents ou trop gros ont été refusés.
 - **Lié à** : M4, M9, [les pays lointains](../04-lieux/pays-lointains.md)
 - **État** : décidée (il existe dans le jeu, sur la carte d'essai) ; la ligne est à tracer
 
 ## Les bateaux
-- **Quoi** : depuis un port de la côte, on embarque pour un pays lointain.
-- **Ce que ça demande** : une côte, un port, un navire où l'on peut marcher.
+- **Quoi** : on embarque d'un port à un autre, entre les villes au bord de l'eau (proposition).
+- **Ce que ça demande** : une côte, au moins deux ports, un navire où l'on peut marcher.
 - **Lié à** : M4, [la côte](./regions.md)
 - **État** : décidée
 

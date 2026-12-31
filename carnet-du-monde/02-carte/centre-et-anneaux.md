@@ -25,7 +25,8 @@ La carte de l'alpha est environ 270 fois plus grande que la carte d'essai.
 - **Quoi** : une fois le premier rond fini, on ajoute une bande tout autour, au même niveau de détail.
 - **Ce que ça demande** : à la limite du rond, quelque chose doit arrêter le regard en attendant la suite : une brume, une crête, une forêt serrée.
 - **Lié à** : [l'horizon](./reperes.md)
-- **État** : décidée (la méthode) ; la taille des anneaux est à trancher
+- **À savoir** : [le découpage proposé](./decoupage.md) ouvre l'anneau part après part, au lieu d'une bande entière.
+- **État** : décidée (du centre vers les bords) ; la forme de chaque étape est à trancher
 
 ## Le danger monte avec la distance
 - **Quoi** : plus on s'éloigne du centre, plus c'est dur. Un signe prévient avant : des os, une brume, un bruit.

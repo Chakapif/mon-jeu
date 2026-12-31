@@ -4,8 +4,8 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui, surtout
 - **Déjà pris ailleurs ?** ce nom n'a pas été cherché dans les jeux. *Ancien nom : Nokor Reus, abandonné car Reus est un jeu vidéo de 2013 et une ville d'Espagne.*
 - **Quoi** : une ville mangée par les racines. Inspiré des Khmers.
-- **Sa réponse à la mort** : pas encore écrite. L'idée dit à quoi ressemble la ville, pas ce qu'ils font de leurs morts.
-- **Où** : à choisir (M15)
+- **Sa réponse à la mort** : ils confiaient leurs morts aux arbres, qui les gardaient. Maintenant les racines bougent, et la ville respire.
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : aucun lieu ni boss écrit pour l'instant.
 - **Ce qui manque** : les temples : tours, visages sculptés, galeries. De très grands arbres à racines, une forêt chaude, des habitants.
 - **À savoir** : c'est le peuple le moins fourni : aucun de ces modèles ne vient de là-bas. Une forêt chaude ne va pas à côté de la neige : plutôt un pays lointain.

@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** rien cherché dans les jeux : c'est un mot ordinaire. Le vieux sens est confirmé par le dictionnaire de l'Académie de 1762 : ce que la mer jette à la côte, herbes ou débris.
 - **Quoi** : des bateaux, du bois flotté, des ports sur pilotis.
 - **Sa réponse à la mort** : ils rendent leurs morts à la mer, et certains les vendent.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la côte aux épaves, le phare, le navire fantôme, le port d'où partent les bateaux. Boss : le Passeur, et Ys.
 - **Ce qui manque** : les gens : aucun marin choisi dans cette liste. Des cabanes sur pilotis, des filets, des poissons, des mouettes.
 - **À savoir** : « certains les vendent » s'accorde avec le navire qui capture des gens pour les nécromanciens. Il faut une côte : voir M4.

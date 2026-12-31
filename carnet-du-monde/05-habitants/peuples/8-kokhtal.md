@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** rien trouvé dans un jeu. Un vrai village du Kazakhstan s'appelle Koktal.
 - **Quoi** : un peuple toujours en route, à cheval, avec ses aigles. Inspiré des Mongols.
 - **Sa réponse à la mort** : ils ne laissent personne derrière eux : leurs morts chevauchent avec eux.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : les grandes plaines, qu'ils rempliraient sans les encombrer. Le cheval, si on en fait une monture (M9). Aucun boss écrit.
 - **Ce qui manque** : les cavaliers, leurs habits, leurs tentes rondes, les chariots, les troupeaux.
 - **À savoir** : un peuple qui se déplace n'a pas besoin d'une région à lui : on peut le croiser partout.

@@ -21,8 +21,8 @@ Rien ne se pose sur la carte tant que ce n'est pas écrit ici.
 | Dossier | Ce qu'on y range | Idées | Ce qui manque |
 |---|---|---|---|
 | [`01-vision/`](./01-vision) | [l'ambiance](./01-vision/ambiance.md), [les règles du monde](./01-vision/regles-du-monde.md), [ce qu'on ne veut pas](./01-vision/ce-qu-on-ne-veut-pas.md) | 13 | l'ambiance générale (M2) |
-| [`02-carte/`](./02-carte) | [centre et anneaux](./02-carte/centre-et-anneaux.md), [régions](./02-carte/regions.md), [villes](./02-carte/surfaces-et-villes.md), [voyages](./02-carte/chemins-et-voyages.md), [repères](./02-carte/reperes.md), [ce qui reste à l'atelier](./02-carte/reste-a-l-atelier.md) | 28 | rien n'est placé : M1, M3, M4 |
-| [`03-histoire/`](./03-histoire) | [les actes](./03-histoire/actes.md), [ce que chaque quête demande](./03-histoire/quetes-et-lieux.md) | 4, et 18 quêtes | le sort du château (M6) |
+| [`02-carte/`](./02-carte) | [centre et anneaux](./02-carte/centre-et-anneaux.md), [régions](./02-carte/regions.md), [découpage](./02-carte/decoupage.md), [villes](./02-carte/surfaces-et-villes.md), [voyages](./02-carte/chemins-et-voyages.md), [repères](./02-carte/reperes.md), [ce qui reste à l'atelier](./02-carte/reste-a-l-atelier.md) | 32 | l'ordre des régions, la mer et les montagnes : M1, M3, M4 |
+| [`03-histoire/`](./03-histoire) | [les actes](./03-histoire/actes.md), [ce que chaque quête demande](./03-histoire/quetes-et-lieux.md), [la fin](./03-histoire/la-fin.md) | 6, et 18 quêtes | le sort du château (M6) |
 | [`04-lieux/`](./04-lieux) | [forteresse](./04-lieux/la-forteresse.md), [gorge](./04-lieux/la-gorge.md), [lac et îles](./04-lieux/le-lac-et-les-iles.md), [lieux de l'histoire](./04-lieux/lieux-de-l-histoire.md), [lieux vivants](./04-lieux/lieux-vivants.md), [paysages](./04-lieux/paysages.md), [pays lointains](./04-lieux/pays-lointains.md) | 54 | les villes, les fermes, les grottes et les chutes d'eau |
 | [`05-habitants/`](./05-habitants) | [personnages](./05-habitants/personnages.md), [vie de tous les jours](./05-habitants/vie-de-tous-les-jours.md), [les peuples](./05-habitants/peuples/LISEZMOI.md) | 28 | les gens ordinaires, le choix des peuples (M15) |
 | [`06-betes-et-creatures/`](./06-betes-et-creatures) | [bêtes](./06-betes-et-creatures/betes.md), [créatures](./06-betes-et-creatures/creatures.md) | 17 | les poissons, les insectes, les bêtes de chaque région |
@@ -31,7 +31,7 @@ Rien ne se pose sur la carte tant que ce n'est pas écrit ici.
 | [`09-systemes/`](./09-systemes) | [butin et marchands](./09-systemes/butin-et-marchands.md), [métiers](./09-systemes/metiers.md), [maison](./09-systemes/maison.md), [événements](./09-systemes/evenements.md) | 17 | le jour et la nuit (M16), la météo |
 | [`10-ambiance/`](./10-ambiance) | [ciel et lumière](./10-ambiance/ciel-et-lumiere.md), [sons](./10-ambiance/sons.md) | 10 | presque tout reste à inventer |
 | [`11-objets/`](./11-objets) | [les familles d'objets](./11-objets/familles.md) | 6 | la vie de tous les jours : 16 familles vides |
-| [`12-technique/`](./12-technique) | [le budget du monde](./12-technique/LISEZMOI.md), [taille et chargement](./12-technique/taille-et-chargement.md), [la recherche complète](./12-technique/grand-monde-optimisations.md) | 5 | les premières mesures |
+| [`12-technique/`](./12-technique) | [le budget du monde](./12-technique/LISEZMOI.md), [taille et chargement](./12-technique/taille-et-chargement.md), [la recherche complète](./12-technique/grand-monde-optimisations.md) | 6 | les premières mesures |
 
 **À lire avant d'inventer un lieu** : [le budget du monde](./12-technique/LISEZMOI.md). En une phrase : beaucoup de formes, mais des images partagées.
 

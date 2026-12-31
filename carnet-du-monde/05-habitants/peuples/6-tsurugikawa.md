@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** rien trouvé. Le « tsurugi » est une épée droite à deux tranchants, pas le sabre courbe. *Ancien nom : Tsurugawa, abandonné car le sens était douteux.*
 - **Quoi** : des guerriers dont le duel ne finit jamais. Chaque sabre planté est un serment. Inspiré du Japon.
 - **Sa réponse à la mort** : personne ne meurt, donc aucun duel ne se termine.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le pont des mille sabres et Benkei, tous deux dans le jeu.
 - **Ce qui manque** : tout le reste : maisons, jardins, habitants, armures, autres combattants. Un seul masque.
 - **À savoir** : c'est le seul de ces peuples d'Asie qui a déjà un combat. Benkei est une vraie légende ; le peuple, lui, est inventé.

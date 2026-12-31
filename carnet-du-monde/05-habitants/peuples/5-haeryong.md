@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** pas comme royaume connu. C'est aussi une vraie commune de Corée du Sud, et un mot courant là-bas.
 - **Quoi** : un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte. Inspiré de la Corée royale.
 - **Sa réponse à la mort** : les rois morts ne quittent pas leur trône : ils règnent tous encore.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : aucun lieu ni boss écrit pour l'instant. La côte aux falaises ou un haut plateau peuvent porter le palais.
 - **Ce qui manque** : le palais lui-même, ses toits et ses murs ; les gens de la cour et leurs habits ; les maisons du peuple ; des armes.
 - **À savoir** : un pays où tous les anciens rois donnent encore des ordres : qui obéit à qui ? C'est une histoire à écrire.

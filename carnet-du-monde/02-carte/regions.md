@@ -1,6 +1,6 @@
 # Les régions
 
-Aucune n'est placée. Combien, et lesquelles : question M3. Chacune doit se reconnaître d'un coup d'œil, par son sol, ses arbres, sa lumière, ses bruits et ses ennemis.
+Il y en aura sept, de même taille, avec une ville chacune : voir [le découpage](./decoupage.md). Les paysages ci-dessous sont à répartir entre elles. Chacune doit se reconnaître d'un coup d'œil, par son sol, ses arbres, sa lumière, ses bruits et ses ennemis.
 
 ## La lande
 - **Quoi** : herbe sèche, vent, ciel ouvert. Le pays du départ dans le plan « La Roue ».

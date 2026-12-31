@@ -5,7 +5,7 @@
 - **Déjà pris ailleurs ?** pas ce mot exact, mais les clans du corbeau sont fréquents : on en trouve dans Assassin's Creed Valhalla et Northgard. À garder si on veut, en sachant que l'idée est courante.
 - **Quoi** : des maisons de bois, des boucliers ronds, des drakkars.
 - **Sa réponse à la mort** : ils brûlent leurs morts, pour que rien ne puisse se relever.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : les deux reines de pierre et leur drakkar, les feux d'alarme, la porte de Gnipa et Garm, le pic glacé, le col enneigé.
 - **Ce qui manque** : des habitants en paix (on n'a presque que des guerriers) ; un drakkar entier où l'on marche ; des chiens, des moutons, des rennes ; des intérieurs.
 - **À savoir** : c'est la réponse la plus sûre dans ce monde, et la plus dure pour les familles.

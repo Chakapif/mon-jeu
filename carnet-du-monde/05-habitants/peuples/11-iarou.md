@@ -5,10 +5,10 @@
 - **Déjà pris ailleurs ?** c'est le vrai nom du paradis des anciens Égyptiens. Sous l'autre orthographe, « Aaru », il sert déjà dans Assassin's Creed Origins et Genshin Impact, et dans un jeu annoncé, Fields of Aaru. Avec notre orthographe, on peut le garder.
 - **Quoi** : des colonnes, des sarcophages, une vallée de tombeaux, le désert.
 - **Sa réponse à la mort** : il prépare sa mort toute sa vie.
-- **Où** : à choisir (M15)
+- **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la tombe du Livre et son prince Naneferkaptah. Le désert, l'un des trois pays lointains.
 - **Ce qui manque** : les vivants : aucun habitant, aucune maison, aucun habit. Des palmiers et des plantes du désert (un seul arbre choisi). Des chameaux. Du sable.
-- **À savoir** : ce pays se rejoint en train ou en bateau. Est-il hors de la carte, ou une région de la carte ? Voir M8 et M15.
+- **À savoir** : un désert à côté d'un pays froid demande une vraie coupure entre les deux : montagnes ou bras de mer.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
 
 ## Les modèles qu'on a
