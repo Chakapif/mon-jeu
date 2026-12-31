@@ -365,7 +365,7 @@ func _batir_le_dessus(corps: StaticBody3D, depart: float, fin: float, R: float, 
 # Les derniers degrés de la rampe montent en pente douce jusqu'à la dalle, sur presque toute
 # sa largeur : sur les rebord_deg du bout, on y tourne vers le foyer quand on veut, la pente en
 # travers reste sous 30°. Avant, sur rebord_naissance_deg, le rebord naît à ras de la rampe et
-# monte doucement (sous 40°, même contre la tour) ; là, entre lui et la dalle, la tour et le
+# monte doucement, en ligne droite contre la tour ; là, entre lui et la dalle, la tour et le
 # parapet font un mur. Contre la tour, une bande à plat : aucun coin de pan ne dépasse. Plein
 # jusqu'à la rampe : aucun creux dessous.
 func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
@@ -388,8 +388,10 @@ func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
 		var pente_bas := []
 		for angle: float in [a, b]:
 			var rampe := hauteur - (fin - angle) * monte
+			# Contre la tour, le bord monte en ligne droite, de la rampe à la dalle : il quitte la
+			# rampe sans pli (7°), jamais plus raide que sa moyenne (24°).
 			var part := clampf((angle - (fin - plein - naissance)) / naissance, 0.0, 1.0)
-			var y_dedans := rampe + part * (hauteur - rampe)
+			var y_dedans := lerpf(hauteur - (plein + naissance) * monte, hauteur, part)
 			var radial := Vector3(cos(angle), 0.0, sin(angle))
 			var dessous := Vector3.UP * (rampe - 0.35)
 			plat_haut.append([radial * dedans + Vector3.UP * y_dedans, radial * bande + Vector3.UP * y_dedans])
