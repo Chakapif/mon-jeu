@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; La moelle noire, au cœur de l'os cassé : noire et luisante.
+[resource]
+albedo_color = Color(0.05, 0.03, 0.03, 1)
+roughness = 0.35

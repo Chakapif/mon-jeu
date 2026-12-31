@@ -1,0 +1,56 @@
+# Les os des matières des métiers (os_des_metiers.py), pris dans BodyParts3D par prendre_os.py : numéro du fichier, nom
+FJ1254	left lower first secondary molar tooth
+FJ1255	left lower first secondary premolar tooth
+FJ1256	left lower second secondary molar tooth
+FJ1257	left lower second secondary premolar tooth
+FJ1258	left lower central secondary incisor tooth
+FJ1259	left lower lateral secondary incisor tooth
+FJ1260	left lower secondary canine tooth
+FJ1261	left upper first secondary molar tooth
+FJ1262	left upper first secondary premolar tooth
+FJ1263	left upper second secondary molar tooth
+FJ1264	left upper second secondary premolar tooth
+FJ1265	left upper central secondary incisor tooth
+FJ1266	left upper lateral secondary incisor tooth
+FJ1267	left upper secondary canine tooth
+FJ1268	right lower first secondary molar tooth
+FJ1269	right lower first secondary premolar tooth
+FJ1270	right lower second secondary molar tooth
+FJ1271	right lower second secondary premolar tooth
+FJ1272	right lower central secondary incisor tooth
+FJ1273	right lower lateral secondary incisor tooth
+FJ1274	right lower secondary canine tooth
+FJ1275	right upper second secondary molar tooth
+FJ1276	right upper first secondary molar tooth
+FJ1277	right upper first secondary premolar tooth
+FJ1278	right upper second secondary premolar tooth
+FJ1279	right upper central secondary incisor tooth
+FJ1280	right upper lateral secondary incisor tooth
+FJ1281	right upper secondary canine tooth
+FJ3200	frontal bone
+FJ3259	left femur
+FJ3262	left humerus
+FJ3263	left inferior nasal concha
+FJ3265	left lacrimal bone
+FJ3269	left maxilla
+FJ3272	left nasal bone
+FJ3273	left palatine bone
+FJ3274	left parietal bone
+FJ3281	left temporal bone
+FJ3282	left tibia
+FJ3287	left zygomatic bone
+FJ3289	mandible
+FJ3309	occipital bone
+FJ3365	right femur
+FJ3368	right humerus
+FJ3369	right inferior nasal concha
+FJ3371	right lacrimal bone
+FJ3375	right maxilla
+FJ3378	right nasal bone
+FJ3379	right palatine bone
+FJ3380	right parietal bone
+FJ3386	right temporal bone
+FJ3387	right tibia
+FJ3392	right zygomatic bone
+FJ3394	sphenoid bone
+FJ3395	vomer

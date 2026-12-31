@@ -99,6 +99,21 @@
 				20,
 				90
 			]
+		},
+		"os_long": {
+			"modele": "res://assets/metiers/os_long.tscn"
+		},
+		"os_calcine": {
+			"modele": "res://assets/metiers/os_calcine.tscn"
+		},
+		"os_foudroye": {
+			"modele": "res://assets/metiers/os_foudroye.tscn"
+		},
+		"crane_intact": {
+			"modele": "res://assets/metiers/crane_intact.tscn"
+		},
+		"moelle_noire": {
+			"modele": "res://assets/metiers/moelle_noire.tscn"
 		}
 	},
 	"_projectiles": "Ce que tirent les ennemis et le héros : l'ancien modèle, puis le nouveau.",

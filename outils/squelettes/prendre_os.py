@@ -1,6 +1,6 @@
 """Prend les os et les muscles de `os_bp3d.txt` dans l'archive publique de BodyParts3D
 (© The Database Center for Life Science, CC-BY 4.0), sans la télécharger en entier :
-python3 -I outils/squelettes/prendre_os.py <atelier>"""
+python3 -I outils/squelettes/prendre_os.py <atelier> [liste, os_bp3d.txt sans rien]"""
 import io, os, struct, sys, time, urllib.request, zipfile, zlib
 
 ARCHIVE = 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip'
@@ -38,7 +38,8 @@ class Distant(io.RawIOBase):
 
 
 os.makedirs(SORTIE, exist_ok=True)
-voulus = {l.split('\t')[0] for l in open(ICI + '/os_bp3d.txt', encoding='utf-8') if '\t' in l}
+LISTE = sys.argv[2] if len(sys.argv) > 2 else ICI + '/os_bp3d.txt'
+voulus = {l.split('\t')[0] for l in open(LISTE, encoding='utf-8') if '\t' in l}
 table = sorted((i.header_offset, i.compress_size, i.file_size, os.path.basename(i.filename)[:-4]) for i in zipfile.ZipFile(Distant()).infolist())
 suivant = {a[0]: b[0] for a, b in zip(table, table[1:])}
 lots = []
