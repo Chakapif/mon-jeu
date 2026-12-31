@@ -12,6 +12,7 @@
 		"scene": "res://scenes/mondes/arene_vide.tscn",
 		"place": [-2000, 0, 0],
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
+		"ambiance_son": "ambiance_cour_de_garm",
 		"portail": { "couleur": "#8c4dff" }
 	},
 	"pont_des_sabres": {
@@ -28,6 +29,7 @@
 		"scene": "res://scenes/mondes/cour_de_garm.tscn",
 		"place": [-2000, 0, 1000],
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
+		"ambiance_son": "ambiance_cour_de_garm",
 		"portail": { "couleur": "#8c4dff" }
 	}
 }

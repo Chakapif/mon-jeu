@@ -1,6 +1,15 @@
 {
 	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides ; un évènement de sons.json n'est remplacé que si le provisoire porte « remplace » (il revient quand le système s'éteint). Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.",
 	"evenements": {
+		"ambiance_cour_de_garm": {
+			"fichiers": [
+				"res://assets/sons/provisoires/ambiance_cour_de_garm_1.ogg",
+				"res://assets/sons/provisoires/ambiance_cour_de_garm_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -14,
+			"bus": "Ambiance"
+		},
 		"boule_de_feu": {
 			"fichiers": [
 				"res://assets/sons/provisoires/boule_de_feu_1.ogg",

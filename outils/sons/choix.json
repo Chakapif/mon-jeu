@@ -1330,5 +1330,24 @@
    "hauteur": 0.06,
    "portee": 30
   }
+ },
+ "ambiance_cour_de_garm": {
+  "clips": [
+   [
+    "dev",
+    "400992"
+   ],
+   [
+    "dev",
+    "407029"
+   ]
+  ],
+  "filtre": "lowpass=f=2500,highpass=f=60",
+  "duree_s": 20,
+  "boucle": true,
+  "jeu": {
+   "volume_db": -14,
+   "bus": "Ambiance"
+  }
  }
 }
