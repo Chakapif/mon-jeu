@@ -38,7 +38,9 @@ while (-not (Test-Path $Arret) -and ((Get-Date) - $debut).TotalSeconds -lt $MaxS
 			foreach ($p in $jeu) { $gJeu += ($moteurs | Where-Object { $_.Name -like "pid_$($p.Id)_*" } | Measure-Object -Property UtilizationPercentage -Sum).Sum }
 		}
 		$ms = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-		Add-Content -Encoding ascii $Fichier ("{0};{1};{2:F1};{3};{4}" -f $ms, $total, $cpuJeu, $gTotal, $gJeu)
+		# Point décimal quelle que soit la langue de Windows : le jeu lit « 12.5 », pas « 12,5 ».
+		$ligne = [string]::Format([Globalization.CultureInfo]::InvariantCulture, "{0};{1};{2:F1};{3};{4}", $ms, $total, $cpuJeu, $gTotal, $gJeu)
+		Add-Content -Encoding ascii $Fichier $ligne
 	} catch {
 		Add-Content -Encoding ascii $Fichier ("# erreur {0}" -f $_.Exception.Message)
 	}
