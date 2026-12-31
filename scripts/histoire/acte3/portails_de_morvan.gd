@@ -108,6 +108,8 @@ func placer(voulu: Vector3, id: String) -> Vector3:
 	var vers := Vector3(voulu.x - _depuis.x, 0.0, voulu.z - _depuis.z)
 	vers = vers.normalized() if vers.length() > 0.1 else Vector3.FORWARD
 	trouve = place_a_pied(_depuis + vers * (largeur + 2.0), _depuis, largeur, hauteur, prises, ecart)
+	if trouve == null:  # la cour est pleine par ici : ailleurs entre les murs, plutôt que l'une dans l'autre
+		trouve = place_dans_la_cour(voulu, _depuis, largeur, hauteur, prises, ecart)
 	if trouve == null:
 		trouve = place_a_pied(_depuis + vers * (largeur + 2.0), _depuis, largeur, hauteur, [], 0.0)
 	if trouve != null:

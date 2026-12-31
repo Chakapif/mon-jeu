@@ -107,8 +107,16 @@ func _mesurer_sous_la_tombe(place: Array) -> void:
 	_verifier(touches.is_empty(), "aucun sol de la carte ne monte dans la tombe, posée à %s %s" % [place, touches])
 
 
+# Les dalles de la cour, cherchées de quinze mètres : sous ce qui flotte très haut au-dessus d'elle.
+func _dalles(x: float, z: float) -> Variant:
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 15.0, z), Vector3(x, -5.0, z), 1, [_joueur.get_rid()])
+	var touche := root.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return touche["position"].y if not touche.is_empty() else null
+
+
 func _la_porte_de_morvan() -> Node3D:
-	var y: Variant = _sol(COUR.x, COUR.y)
+	var y: Variant = _dalles(COUR.x, COUR.y)
+	_verifier(y != null and absf(float(y)) < 3.0, "le sol de la cour est sous ses pieds (%s)" % y)
 	print("   sol de la cour en %s : %s m" % [COUR, y])
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, Vector3(COUR.x, (0.0 if y == null else float(y)) + 0.3, COUR.y)))
 	await _images(20)
@@ -185,7 +193,7 @@ func _revenir() -> void:
 	_verifier(await _attendre(func() -> bool: return passage.nom == "" and not passage._en_route, 8.0), "par le portail du retour, il revient")
 	await _images(30)
 	var ici := _joueur.global_position
-	var y: Variant = _sol(ici.x, ici.z)
+	var y: Variant = _dalles(ici.x, ici.z)
 	print("   revenu en %s, sol de la carte à %s m, au sol : %s" % [ici.snappedf(0.1), y, _joueur.is_on_floor()])
 	_verifier(y != null and absf(ici.y - float(y)) < 0.6 and _joueur.is_on_floor(), "revenu dans la cour, debout au sol")
 	_verifier(_a_vu("revenu de « tombe_du_livre »"), "au journal : revenu de la tombe")
