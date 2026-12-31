@@ -485,13 +485,6 @@
 					"texte": "Mine un gros rocher à la pioche"
 				},
 				{
-					"id": "barres_plates",
-					"fiche": "barres_plates",
-					"texte": "Clique la barre d'un squelette serré pour le cibler",
-					"commande": "/barres_essai",
-					"trace": "\\[barres\\] cible prise par la barre"
-				},
-				{
 					"id": "depecer",
 					"texte": "Dépèce un ennemi : clic droit sur son corps fouillé",
 					"commande": "/ennemis_appeler squelette_guerrier 3",
