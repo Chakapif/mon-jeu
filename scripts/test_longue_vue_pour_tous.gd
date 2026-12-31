@@ -24,6 +24,7 @@ func _lancer() -> void:
 	await _tester_sans_place()
 	await _tester_ni_vendue_ni_jetee()
 	await _tester_perdue_quand_meme()
+	await _tester_v_en_trouve_toujours_une()
 	await _tester_pas_de_divine()
 	_joueurs(false)
 	await _tester_un_mj()
@@ -163,7 +164,8 @@ func _tester_partie_commencee() -> void:
 	var au_sol := _partie({})
 	au_sol["partie"]["au_sol"] = [_fiche_au_sol(COMMUNE, 0)]
 	await _rouvrir(au_sol)
-	_verifier(_en_tout(COMMUNE) == 1 and _auto.au_sol.size() == 1, "achetée, jetée au sol : elle y est toujours, rien de plus (%d)" % _en_tout(COMMUNE))
+	_une_seule("au sac", "achetée, jetée au sol avec une version d'avant : elle est revenue")
+	_verifier(_auto.au_sol.is_empty() and _scene.get_node("Essais/ObjetsAuSol")._objets().is_empty(), "et le sol n'en a plus")
 	await _rouvrir(_ancienne({}, {}))
 	_une_seule("au sac", "une très ancienne partie, sans note des cadeaux")
 
@@ -247,6 +249,29 @@ func _tester_perdue_quand_meme() -> void:
 	_joueur.reinitialiser()
 	await _rouvrir()
 	_une_seule("au sac", "remis à zéro : le héros suivant en a une")
+
+
+## Une étape de l'histoire la demande : V doit toujours en prendre une.
+func _tester_v_en_trouve_toujours_une() -> void:
+	print("\n-- V en prend toujours une --")
+	for cas: String in ["au coffre", "nulle part", "au coffre, sac plein", "nulle part, sac plein"]:
+		_joueur.tenir_la_longue_vue(false)
+		_joueur.desequiper(VUE)
+		_joueur.inventaire.vider()
+		_auto.coffre.vider()
+		if "coffre" in cas:
+			_auto.coffre.ajouter(COMMUNE)
+		if "plein" in cas:
+			_joueur.inventaire.ajouter("epee:rare", _places())
+		_lignes.clear()
+		await _touche_v(true)
+		await _touche_v(false)
+		_une_seule("à sa place", "elle était %s" % cas)
+		_verifier(_joueur.longue_vue_en_main and _au_journal("rappelée, " + COMMUNE), "%s : en main, le journal le dit" % cas)
+	_verifier(_joueur.inventaire.compter("epee:rare") == _places(), "le sac plein n'a rien perdu")
+	_joueur.inventaire.vider()
+	await _rouvrir()
+	_une_seule("à sa place", "rouverte")
 
 
 func _tester_pas_de_divine() -> void:

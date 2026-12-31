@@ -1019,6 +1019,9 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
 		joueur.inventaire.ranger_comme(partie["places_sac"])
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
+	if not MaitreDuJeu.oui() and Catalogue.systeme_actif("longue_vue"):
+		# Jetée avec une version d'avant : butin_joueur.gd lui en remet une dans le sac.
+		au_sol = au_sol.filter(func(fiche: Dictionary) -> bool: return fiche["cle"] != Joueur.LONGUE_VUE_COMMUNE)
 	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
 	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
 	coffres = _lire_coffres(partie.get("coffres", {}), abimes)

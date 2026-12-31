@@ -479,12 +479,31 @@ func tenir_la_longue_vue(oui: bool, raison := "") -> bool:
 
 
 ## La prend en main, où qu'elle soit : à sa place, ou dans le sac, d'où elle va d'abord à sa
-## place. [param cle] : laquelle des deux ; "" : celle qui est à sa place, sinon celle du sac.
-## Faux s'il ne l'a pas, ou s'il ne peut rien tenir.
+## place. [param cle] : laquelle des deux ; "" : celle qui est à sa place, sinon celle du sac, sinon
+## la sienne lui revient. Faux s'il ne peut rien tenir.
 func prendre_la_longue_vue(cle := "") -> bool:
 	if cle == "":
 		cle = longue_vue_portee() if longue_vue_portee() != "" else longue_vue_du_sac()
+	if cle == "":
+		cle = _rappeler_la_longue_vue()
 	return cle != "" and personnage.est_vivant() and equiper(PLACE_LONGUE_VUE, cle) and tenir_la_longue_vue(true)
+
+
+# Ni portée, ni au sac : la sienne revient du coffre, ou une autre si elle n'est plus nulle part. Il
+# en a donc toujours une à prendre, sac plein compris : elle va droit à sa place. Celle qu'un maître
+# du jeu a jetée au sol y reste ; un joueur ne jette pas la sienne.
+func _rappeler_la_longue_vue() -> String:
+	if not is_inside_tree() or not personnage.est_vivant() or not Equipement.a_part(PLACE_LONGUE_VUE):
+		return ""
+	var sienne := sa_longue_vue()
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if sauvegarde.au_sol.any(func(fiche: Dictionary) -> bool: return fiche["cle"] == sienne):
+		return ""
+	var du_coffre: bool = sauvegarde.coffre.retirer(sienne)
+	inventaire.ajouter(sienne)
+	get_node("/root/Debug").noter("longue_vue", "rappelée, %s : %s" % [sienne, "elle était au coffre" if du_coffre else "elle n'était plus nulle part"])
+	_noter("reçu", sienne, 1, "rappelée par sa touche")
+	return sienne
 
 
 ## Le geste de tout le monde (V, sa case de la barre, un clic sur elle, /longue_vue) : en main,

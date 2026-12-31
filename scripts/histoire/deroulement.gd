@@ -359,22 +359,8 @@ func _vague_partie_d_elle_meme(texte: String) -> bool:
 func _finie_par_la_ligne(quoi: Dictionary, texte: String) -> bool:
 	if signaux and (quoi.has("quand") or quoi.has("cible")):
 		return false  # ecoute_du_jeu.gd le dit
-	return quoi.has("trace") and _cherche(str(quoi["trace"]), texte) and _assez_pres(quoi, texte) \
+	return quoi.has("trace") and _cherche(str(quoi["trace"]), texte) \
 		or quoi.has("cible") and not signaux and _mort_de(quoi["cible"], texte)
-
-
-const PLACE_LUE := "\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)"
-
-
-## « trace_a_m » : la ligne ne compte que si la place qu'elle donne, « (x, y, z) », est à tant de mètres
-## au plus du « lieu » de l'étape.
-func _assez_pres(quoi: Dictionary, texte: String) -> bool:
-	if not quoi.has("trace_a_m"):
-		return true
-	var lue := RegEx.create_from_string(PLACE_LUE).search(texte)
-	var lieu: Array = quoi["lieu"]
-	return lue != null and Vector2(lue.get_string(1).to_float() - lieu[0], lue.get_string(3).to_float() - lieu[2]).length() \
-		<= float(quoi["trace_a_m"])
 
 
 ## Un vrai signal du jeu (ecoute_du_jeu.gd) : [param nom] dans Recit.EVENEMENTS, [param sujet] ce qu'il

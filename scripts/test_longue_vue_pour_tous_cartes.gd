@@ -121,28 +121,18 @@ func _tester_la_quete_14() -> void:
 	_perso().immortel = true
 	for i in 120:
 		await physics_frame
-	_d().preparer(14)
-	_d().relancer()
-	_verifier(_d().etape_en_cours().get("id", "") == "longue_vue", "l'étape est là")
-	_une_seule("au sac", "au début de la quête 14")
-	await _poser(0.0, 150.0)
-	await _regarder()
-	_verifier(_au_journal("visée ouverte") and _d().etape_en_cours().get("id", "") == "longue_vue", "loin du lac, regarder ne compte pas")
-	await _poser(62.0, -100.0)
-	await _regarder()
-	_verifier(_d().etape_en_cours().get("id", "") == "vorndrak", "au bord du lac, avec la sienne : l'étape est faite (%s)" % _d().etape_en_cours().get("id", ""))
-	_une_seule("à sa place", "après l'étape, rien de plus dans le sac")
-
-	print("\n-- Quête 14, sans longue-vue --")
-	_joueur.desequiper(VUE)
-	_joueur.inventaire.retirer(COMMUNE)
-	_verifier(_en_tout(COMMUNE) == 0, "il ne l'a plus")
-	_d().preparer(14)
-	_d().relancer()
-	await _poser(62.0, -100.0)
-	for i in 60 * 45:
-		await physics_frame
-		if _d().etape_en_cours().get("id", "") != "longue_vue":
-			break
-	_verifier(_d().etape_en_cours().get("id", "") == "vorndrak", "resté au lac : l'histoire continue sans elle (%s)" % _d().etape_en_cours().get("id", ""))
+	for cas: String in ["dans son sac", "rangée au coffre", "perdue"]:
+		_joueur.tenir_la_longue_vue(false)
+		if cas != "dans son sac":
+			_joueur.desequiper(VUE)
+			_joueur.inventaire.retirer(COMMUNE)
+		if cas == "rangée au coffre":
+			_auto.coffre.ajouter(COMMUNE)
+		_d().preparer(14)
+		_d().relancer()
+		_verifier(_d().etape_en_cours().get("id", "") == "longue_vue", "%s : l'étape est là" % cas)
+		await _poser(62.0, -100.0)
+		await _regarder()
+		_verifier(_d().etape_en_cours().get("id", "") == "vorndrak", "%s : il regarde, l'étape est faite (%s)" % [cas, _d().etape_en_cours().get("id", "")])
+		_une_seule("à sa place", "%s, après l'étape" % cas)
 	_perso().immortel = false

@@ -1569,7 +1569,8 @@ d'essai.
 **Qui a laquelle** : `fournis` donne « longue_vue ». Le maître du jeu reçoit la divine, chaque
 joueur la simple (`longue_vue_commune`) : `Joueur.sa_longue_vue()`, d'après `maitre_du_jeu.gd`.
 Une seule, comptée dans le sac, portée, au sol et au coffre ; plus nulle part, elle revient à
-l'ouverture de la carte ; sac plein, elle va à sa place dans le profil. Un joueur ne peut ni la
+l'ouverture de la carte, ou dès l'appui sur V, qui la reprend aussi au coffre
+(`_rappeler_la_longue_vue()`) ; sac plein, elle va à sa place dans le profil. Un joueur ne peut ni la
 vendre, ni la jeter, ni en racheter une. Une divine dans une partie de joueur en est retirée à
 la lecture (`sauvegarde.gd`). Journal : `[longue_vue] au départ : …`, `[longue_vue] divine refusée…`.
 Jeanzantest n'a ni l'une ni l'autre.

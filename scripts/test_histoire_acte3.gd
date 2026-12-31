@@ -108,8 +108,6 @@ func _tester_la_longue_vue(d: Deroulement) -> void:
 	for i in 3:
 		garde._vivre(1.0)
 	_verifier(_au_journal("dit :  : Il tourne trop haut"), "au journal : il tourne trop haut pour l'œil")
-	d.sur_trace("[longue_vue] visée ouverte en (0.0, 1.6, 180.0)")
-	_verifier(d.etape_en_cours().get("id", "") == "longue_vue", "regarder depuis le départ, loin du lac, ne compte pas")
 	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
 	await process_frame
 	_verifier(d.etape_en_cours().get("id", "") == "vorndrak", "la visée ouverte, l'étape est faite : Vorndrak (%s)" % d.etape_en_cours().get("id", ""))

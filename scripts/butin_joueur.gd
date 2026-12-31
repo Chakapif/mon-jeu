@@ -820,7 +820,8 @@ func _fournir() -> void:
 					if not _a_sa_place(id):
 						dus.append(id)
 						continue
-					message("Sac plein : ta longue-vue est à sa place, dans ton profil")
+					if id == _donnees.LONGUE_VUE_COMMUNE:
+						message("Sac plein : ta longue-vue est à sa place, dans ton profil")
 				get_node("/root/Debug").noter_objet("reçu", id, 1, "rendu, il n'était plus nulle part" if deja else "donné au départ")
 				if deja:
 					message("%s te revient" % Butin.nom(id), Color(Catalogue.obtenir_rarete(Catalogue.obtenir_objet(id)["rarete"])["couleur"]))
