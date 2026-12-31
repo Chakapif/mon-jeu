@@ -180,7 +180,7 @@ func _interruptions() -> void:
 
 	_boss.remove_from_group("boss")
 
-	for point in [Vector3(1.8, 0, -4), Vector3(90, 0, 0)]:
+	for point in [Vector3(90, 0, 0)]:  # la cour du château : son seul refuge
 		await _repartir(_sol(point.x, point.z))
 		_attaques.attente = 0.0
 		_pas(3.0)
