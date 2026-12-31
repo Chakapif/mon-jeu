@@ -8,6 +8,7 @@ extends SceneTree
 ##   … -- seulement=archer tours_a_l_arc=3  les trois tours à l'arc
 ##   … -- seulement=un_moment moment=4      un seul de ses moments, au pilote : court
 ##   … -- seulement=combats sans=dragonnets un système allumé, éteint pour comparer
+##   … -- seulement=en_vol arme=arc vol_max_s=120 bavard   le duel en vol, à l'arc, ses deux premières minutes
 ##
 ## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
 ## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
@@ -27,6 +28,7 @@ const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "mur
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
+const LIMITE_EN_VOL_S := 1500.0   # un duel en vol qui n'en finit pas s'arrête là, perdu
 const ULTIME_S := 12.0
 # Un moment plus court est escamoté. Les deux petits de la couvée tiennent 11 et 8 s : abattus
 # sans perdre un coup, elle dure un peu plus de 20 s.
@@ -42,6 +44,7 @@ var _premiere := 0             # la première graine jouée : « premiere=7 grai
 var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
+var _vol_max_s := INF   # « vol_max_s=120 » : le duel en vol s'arrête là, pour mesurer un début
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
 var _moment := 0        # « _partie » ne joue que celui-là ; 0 : tous
 var _guide := true      # « sans_guide » : il n'attire jamais Cethiel contre un rocher
@@ -82,6 +85,10 @@ func _lancer() -> void:
 			_moment = int(argument.trim_prefix("moment="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
+		elif argument.begins_with("arme="):  # « arme=arc » : le duel en vol avec cette arme
+			_arme = argument.trim_prefix("arme=")
+		elif argument.begins_with("vol_max_s="):
+			_vol_max_s = float(argument.trim_prefix("vol_max_s="))
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		elif argument.begins_with("sans="):
@@ -637,7 +644,7 @@ func _dix_coups(volant: Node) -> void:
 			await physics_frame
 		totaux.append(avant - cible.personnage.obtenir_pv())
 	root.get_node("Joueur").coup_donne.disconnect(ecouter)
-	_verifier(totaux[0] == 7000 and totaux[1] == 7000 * int(_duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
+	_verifier(totaux[0] == 7000 and totaux[1] == 10 * roundi(700 * _duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
 	_verifier(montres.size() == 20 and not 0 in montres, "les vingt sont montrés, aucun à zéro : %s" % [montres])
 	var chiffres: Node = root.find_child("ChiffresDegats", true, false)
 	_verifier(chiffres != null and chiffres._actifs.any(func(c: RefCounted) -> bool: return c.sorte == "en_vol"), "les chiffres du vol ont leur métal")
@@ -722,9 +729,45 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var ultime_a := INF
 	var sans_ultime := 0.0  # vie retirée par ses coups ordinaires
 	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: b["pris"][a] = b["pris"].get(a, 0) + 1)
+	# Où part le temps : à portée d'arme, à moins de « pres_m », plus loin ; ce que font ses coups.
+	var combat: Node = _heros.get_node("CombatJoueur")
+	var portee := {"arme": 0.0, "pres": 0.0, "loin": 0.0}
+	var auto := [0, 0]   # coups, dégâts
+	var sorts := {}
+	var pres: float = float(_duel.reglages["duel_en_vol"]["pres_m"])
+	var sur_auto := func(_c: Node, degats: int) -> void:
+		auto[0] += 1
+		auto[1] += degats
+	var sur_sort := func(capacite: Dictionary) -> void:
+		sorts[capacite.get("id", "")] = sorts.get(capacite.get("id", ""), 0) + 1
+	combat.get_node("CoupAutomatique").frappe.connect(sur_auto)
+	combat.capacite_lancee.connect(sur_sort)
 	var vols := 0
-	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0:
-		if not vol.actif():
+	var aux_tornades := false
+	b["sol"] = 0.0
+	b["tornades"] = 0
+	b["jetes"] = 0
+	b["souffles"] = 0
+	var portee_par := false
+	var jete_avant := false
+	var volait := true
+	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0 and b["s"] < _vol_max_s \
+			and b["s"] < LIMITE_EN_VOL_S:
+		aux_tornades = aux_tornades or _duel.vol_aux_tornades()
+		if aux_tornades:
+			# Aux tornades, retombé, il redécolle sur un souffle chaud : pas de nouveau tremplin.
+			var porte: bool = _duel.tornades.qui_porte(_heros) != null
+			b["tornades"] += int(porte and not portee_par)
+			portee_par = porte
+			var jete: bool = _duel.tornades.jete(_heros)
+			b["jetes"] += int(jete and not jete_avant)
+			jete_avant = jete
+			# Reparti en vol sans tornade : un souffle chaud.
+			b["souffles"] += int(vol.actif() and not volait and not porte)
+			volait = vol.actif() or porte
+			if not vol.actif() and not porte and _heros.is_on_floor():
+				b["sol"] += PAS
+		elif not vol.actif():
 			if vols >= 5:
 				break
 			vols += 1
@@ -738,11 +781,22 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		sans_ultime += maxi(avant - vie.obtenir_pv(), 0)
 		b["bas"] = minf(b["bas"], float(stats.pv_courants) / stats.pv_max)
 		b["haut"] = volant._dragon.corps().global_position.y - _attaques._sol(volant._dragon.corps().global_position).y
-		if not vol.en_vol_de_combat():
+		if not vol.en_vol_de_combat() and not aux_tornades:
 			vide = 0.0
 			active = ""
 			continue
 		b["s"] += PAS
+		if volant.cible != null:
+			var loin: float = _heros.global_position.distance_to(volant.cible.global_position)
+			portee["arme" if combat._a_portee(volant.cible, Catalogue.obtenir_capacite("coup_puissant")["portee"]) \
+				else "pres" if loin < pres else "loin"] += PAS
+			if _bavard and int(b["s"] / 2.0) != int((b["s"] - PAS) / 2.0):
+				var ecart: Vector3 = volant.cible.global_position - _heros.global_position
+				var sous_lui: Vector3 = _attaques._sol(volant.cible.global_position)
+				_dire("à %.0f s : cible à %.1f m à plat, %+.1f m en hauteur ; héros à %.0f m du sol, lui %s ; pas %s, palier %d, vie %d %%" % [b["s"],
+					Vector2(ecart.x, ecart.z).length(), ecart.y, _heros.global_position.y - _attaques._sol(_heros.global_position).y,
+					"sans sol dessous" if sous_lui == volant.cible.global_position else "à %.0f m du sol" % (volant.cible.global_position.y - sous_lui.y),
+					_duel.vol.Pas.keys()[_duel.vol.pas], _duel.vol.palier(), roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max())])
 		if b["s"] >= ultime_a and volant.cible != null and volant.cible.est_vivant():
 			ultime_a = INF
 			var fois: float = volant.cible.get("fois") if volant.cible.get("fois") != null else 1.0
@@ -764,6 +818,14 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 				derniere = fait
 		active = fait
 	Pilote.tout_relacher()
+	combat.get_node("CoupAutomatique").frappe.disconnect(sur_auto)
+	combat.capacite_lancee.disconnect(sur_sort)
+	if aux_tornades:
+		print("     aux tornades : %d fois dans une tornade, %d fois jeté à pied, %d envols sur un souffle chaud, %.0f s au sol" % [
+			b["tornades"], b["jetes"], b["souffles"], b["sol"]])
+	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d par s ; %d coups automatiques (%d), sorts %s" % [
+		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
+		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), roundi((au_depart - vie.obtenir_pv()) / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])
 	b["gagne"] = volant.cible == null or not volant.cible.est_vivant()
 	b["vols"] = vols
 	b["par_minute"] = b["attaques"].values().reduce(func(x: int, y: int) -> int: return x + y, 0) * 60.0 / maxf(b["s"], 1.0)
