@@ -4032,16 +4032,19 @@ func _pas_entre_les_portails(vers: Vector3) -> Vector3:
 	var route := _grille.get_id_path(ici, la)
 	if route.is_empty():
 		return Vector3.INF
-	# La case la plus loin qu'il voit en ligne droite, à 8 m au plus.
-	var pas := route[0]
+	# La case la plus loin qu'il voit en ligne droite, à 8 m au plus ; jamais à moins de 2 m : il s'y
+	# croirait déjà et ne bougerait pas (045920, quarante secondes sur place).
+	var heros := Vector2(_joueur.global_position.x, _joueur.global_position.z)
+	var pas := la
+	var assez := false
 	for c in route:
-		if Vector2(c).distance_to(Vector2(ici)) > 8.0 or not _droit_devant(ici, c):
+		var loin := Vector2(c).distance_to(heros)
+		if assez and (loin > 8.0 or not _droit_devant(ici, c)):
 			break
 		pas = c
-	if pas == ici and route.size() > 1:
-		pas = route[1]
-	if pas == la and ici == la:
-		return Vector3.INF
+		assez = assez or loin >= 2.0
+	if not assez:
+		return Vector3.INF  # il y est presque : tout droit
 	return Vector3(pas.x, _joueur.global_position.y, pas.y)
 
 
