@@ -82,7 +82,10 @@ func _lancer() -> void:
 	_verifier(pire < GEL_MAX_MS, "aucune image ne gèle plus de %d ms pendant la lecture" % GEL_MAX_MS)
 	_verifier(current_scene != null and current_scene.scene_file_path == essai and current_scene.carte == "essai"
 		and current_scene.has_node("Player"), "la carte d'essai s'ouvre, avec son héros")
-	_verifier(_lignes("%s : lu en tâche de fond" % essai) == 1, "la scène lue en tâche de fond, au journal")
+	_verifier(_lignes("essai : scène lue dans le jeu") == 1, "la scène lue dans le jeu, jamais dans un fil, au journal")
+	_verifier(_lignes("SECOURS") == 0 and _lignes("abandonné") == 0, "aucune sortie de secours ni fichier abandonné")
+	_verifier(_lignes(".tscn : lu en tâche de fond") == 0 and _lignes(".gd : lu en tâche de fond") == 0,
+		"aucune scène ni aucun script lu dans un fil")
 	_verifier(_lignes("l'écran de chargement a attendu la lecture") == 1, "l'attente de l'écran au journal")
 	_verifier(_lignes("tout est lu en tâche de fond") == 1, "la fin de la lecture au journal")
 
@@ -96,7 +99,8 @@ func _lancer() -> void:
 	current_scene.choisir("essai")
 	await _attendre_la_carte(essai)
 	_verifier(_lignes("essai : déjà lue en tâche de fond, rien à attendre") == 1, "second clic : rien à attendre, au journal")
-	_verifier(_lignes("%s : lu en tâche de fond" % essai) == 1, "la scène n'a pas été relue")
+	_verifier(_lignes("essai : scène lue dans le jeu") == 1 and _lignes("essai : scène déjà en mémoire") == 1,
+		"la scène n'a pas été relue")
 	_verifier(current_scene.scene_file_path == essai, "la carte d'essai se rouvre (%d ms)" % (Time.get_ticks_msec() - debut))
 
 	print("\n-- La carte de jeu se lit comme avant --")

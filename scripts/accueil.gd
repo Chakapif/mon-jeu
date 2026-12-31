@@ -236,20 +236,34 @@ func _ouvrir(carte: String) -> void:
 	for i in 2:
 		await get_tree().process_frame
 	var chemin: String = Cartes.CARTES[carte]["scene"]
-	var lue := await _attendre_la_lecture(carte)
-	if lue is PackedScene:
+	if not lire_d_avance():
+		get_tree().change_scene_to_file(chemin)
+		return
+	await _attendre_la_lecture(carte)
+	# La scène et ses scripts se lisent ici, dans le jeu (jamais dans un fil) ; le lourd est déjà là.
+	var journal := get_node("/root/Debug")
+	var lue := OuvertureDAvance.lue(chemin) as PackedScene
+	if lue == null:
+		var debut := Time.get_ticks_msec()
+		lue = load(chemin) as PackedScene
+		journal.noter("ouverture", "%s : scène lue dans le jeu en %d ms" % [carte, Time.get_ticks_msec() - debut])
+		if OuvertureDAvance.pour(carte):
+			OuvertureDAvance.garder(carte, chemin, lue)
+	else:
+		journal.noter("ouverture", "%s : scène déjà en mémoire" % carte)
+	if lue != null:
 		get_tree().change_scene_to_packed(lue)
 	else:
 		get_tree().change_scene_to_file(chemin)
 
 
-## Au clic, avant que le jeu lise quoi que ce soit lui-même (un seul lecteur à la fois) : la carte
-## finit de se lire en tâche de fond pendant que l'écran vit et que sa barre avance. Une carte
-## qui ne se lit pas d'avance attend seulement le fichier en cours. Rend la scène lue d'avance,
-## ou null : la carte se lit alors d'un coup, comme avant.
-func _attendre_la_lecture(carte: String) -> Resource:
+## Au clic, avant que le jeu lise quoi que ce soit lui-même : ce qui se lit en tâche de fond finit,
+## pendant que l'écran vit et que sa barre avance. Une carte qui ne se lit pas d'avance attend
+## seulement les fichiers en cours. Sortie de secours : au-delà de « clic_max_s » (ouverture.json),
+## on n'attend plus, le journal le dit, et la carte se lit à l'ancienne.
+func _attendre_la_lecture(carte: String) -> void:
 	if not lire_d_avance():
-		return null
+		return
 	var journal := get_node("/root/Debug")
 	var chemin: String = Cartes.CARTES[carte]["scene"]
 	if OuvertureDAvance.pour(carte):
@@ -257,18 +271,22 @@ func _attendre_la_lecture(carte: String) -> Resource:
 	else:
 		OuvertureDAvance.arreter(journal)
 	OuvertureDAvance.avancer(journal)
-	if not OuvertureDAvance.finie():
-		var barre := BarreDeChargement.new()
-		add_child(barre)
-		barre.offset_top += 150.0
-		barre.offset_bottom += 150.0
-		var depuis := Time.get_ticks_msec()
-		while not OuvertureDAvance.finie():
-			await get_tree().process_frame
-			OuvertureDAvance.avancer(journal)
-			barre.avancer(OuvertureDAvance.part())
-		journal.noter("ouverture", "%s : l'écran de chargement a attendu la lecture %d ms, l'image vivante" % [
-			carte, Time.get_ticks_msec() - depuis])
-	else:
+	if OuvertureDAvance.finie():
 		journal.noter("ouverture", "%s : déjà lue en tâche de fond, rien à attendre" % carte)
-	return OuvertureDAvance.lue(chemin)
+		return
+	var barre := BarreDeChargement.new()
+	add_child(barre)
+	barre.offset_top += 150.0
+	barre.offset_bottom += 150.0
+	var depuis := Time.get_ticks_msec()
+	var limite := float(OuvertureDAvance.reglages().get("clic_max_s", 60.0)) * 1000.0
+	while not OuvertureDAvance.finie() and Time.get_ticks_msec() - depuis < limite:
+		await get_tree().process_frame
+		OuvertureDAvance.avancer(journal)
+		barre.avancer(OuvertureDAvance.part())
+	if not OuvertureDAvance.finie():
+		OuvertureDAvance.arreter(journal)
+		journal.noter("ouverture", "%s : SECOURS, la lecture de fond dure plus de %.0f s : on n'attend plus, la carte se lit à l'ancienne" % [
+			carte, limite / 1000.0])
+	journal.noter("ouverture", "%s : l'écran de chargement a attendu la lecture %d ms, l'image vivante" % [
+		carte, Time.get_ticks_msec() - depuis])
