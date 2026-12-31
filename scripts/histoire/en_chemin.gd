@@ -69,9 +69,10 @@ func _vivre(delta: float) -> void:
 		_passer("laissé")
 
 
-# La porte de l'étape suivante, et elle seule : il continue sa route.
+# La porte de l'étape suivante, et elle seule : il continue sa route. Mené là par une commande
+# (« essai » de passage_monde.gd), ça ne compte pas.
 func _sur_une_porte(_qui: Node3D, monde: String) -> void:
-	if monde == str(_regle["porte"]):
+	if monde == str(_regle["porte"]) and PassageMonde.de(self).get("essai") != true:
 		_passer("laissé")
 
 

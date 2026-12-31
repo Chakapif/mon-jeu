@@ -490,6 +490,11 @@ func _les_facultatives() -> void:
 		passage.parti.emit(_heros, "arene_vide")
 		_verifier(_etape(d) == cas[0], "« %s » : une autre porte ne la laisse pas" % cas[0])
 		passage.nom = cas[1]
+		if "essai" in passage:
+			passage.set("essai", true)
+			passage.parti.emit(_heros, cas[1])
+			_verifier(_etape(d) == cas[0], "« %s » : la même, par une commande, ne la laisse pas" % cas[0])
+			passage.set("essai", false)
 		passage.parti.emit(_heros, cas[1])
 		_verifier(_etape(d) == cas[2], "« %s » : la porte de la suite la laisse (%s)" % [cas[0], _etape(d)])
 		_verifier(str(joueur.histoire.valeur("passe:12_le_visiteur/" + cas[0])) == "laissé", "« %s » : la partie s'en souvient" % cas[0])
