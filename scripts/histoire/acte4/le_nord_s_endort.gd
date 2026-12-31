@@ -44,7 +44,8 @@ var _vide: MeshInstance3D      # l'anneau qui se resserre
 var _vide_depuis := -1.0       # secondes depuis que le ciel descend ; -1 : pas encore
 var _frappee := false
 var _sans_geste_s := 0.0
-var _silence := ""             # l'objectif d'avant l'aide, rendu en partant
+var _silence := ""             # l'objectif d'avant l'aide, rendu dès le geste, ou en partant
+var _aidee := {}               # l'étape dont l'objectif a changé
 var _lueur: Node3D             # ce qui reste d'elle
 var _lueur_suit := false
 var _mur: Node3D
@@ -123,17 +124,23 @@ func _aider() -> void:
 	if _sans_geste_s < float(aide["apres_s"]):
 		return
 	_silence = str(etape["journal"])
+	_aidee = etape
 	etape["journal"] = aide["journal"]
 	Outils.noter(self, "fin : %.0f s sans un geste, l'objectif dit « %s »" % [_sans_geste_s, aide["journal"]])
 	_deroulement.change.emit()
 
 
 func _exit_tree() -> void:
-	if _silence == "":
-		return
-	for etape: Dictionary in _fiche["etapes"]:
-		if etape["id"] == "geste":
-			etape["journal"] = _silence
+	_rendre_l_objectif()
+
+
+# Vrai s'il y avait une aide à retirer.
+func _rendre_l_objectif() -> bool:
+	if _aidee.is_empty():
+		return false
+	_aidee["journal"] = _silence
+	_aidee = {}
+	return true
 
 
 # L'aube se voit au lac : le héros y reste « aube_s », qu'il y arrive ou qu'il y soit déjà.
@@ -272,6 +279,8 @@ func _dernier_geste() -> void:
 	_vide_depuis = -1.0
 	_cible.touchable = false
 	Outils.noter(self, "fin : Maëlle frappée, elle ne s'est pas défendue")
+	if _rendre_l_objectif():  # c'est fait : l'objectif ne le demande plus
+		_deroulement.change.emit()
 	var pose: Tween = _maelle.create_tween()
 	# Un geste : elle baisse la tête et se laisse aller à genoux, lentement.
 	var lent := float(_r("geste_s", 1.6))

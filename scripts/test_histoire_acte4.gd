@@ -356,8 +356,15 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	_verifier(_note("[histoire] fin : le ciel descend"), "au journal, sans rien à l'écran")
 	var cible = noeud.get("_cible")
 	_verifier(cible != null and cible.touchable, "elle peut être frappée")
+	var geste: Dictionary = d.etape_en_cours()
+	var delai: float = geste["aide"]["apres_s"]
+	geste["aide"]["apres_s"] = 0.5
+	await _attendre(1.2)
+	geste["aide"]["apres_s"] = delai
+	_verifier(geste["id"] == "geste" and geste["journal"] == geste["aide"]["journal"], "sans un geste, l'objectif aide (« %s »)" % geste["journal"])
 	if cible != null:
 		cible.subir_degats(25)
+	_verifier(geste["journal"] == "Le ciel descend.", "dès le geste, il ne le demande plus (« %s »)" % geste["journal"])
 	await _attendre(0.8)
 	_verifier(_note("[histoire] fin : Maëlle frappée") and _note("[histoire] passage : dernier geste"), "un geste, le silence, au journal")
 	_verifier(_note("[histoire] dit : maelle : Merci. Les autres n'ont jamais pu."), "ses derniers mots, avant sa mort")
