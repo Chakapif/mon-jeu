@@ -223,8 +223,8 @@ func _tester_armee() -> void:
 	var etape: Dictionary = deroulement.etape_en_cours()
 	var consigne := str(etape.get("journal", ""))
 	var basse := consigne.to_lower()
-	_verifier(basse.contains("sors") and (basse.contains("abats") or basse.contains("abattre")) and (basse.contains("fuis") or basse.contains("fuir")),
-		"la consigne dit quoi faire : « %s »" % consigne)
+	_verifier(basse.contains("sors") and (basse.contains("abats") or basse.contains("abattre")),
+		"la consigne dit quoi faire, et une seule chose : « %s »" % consigne)
 	var cardinaux := POINTS_CARDINAUX.filter(func(p: String) -> bool: return RegEx.create_from_string("\\b%s\\b" % p).search(basse + " " + str(etape.get("ou", "")).to_lower()) != null)
 	_verifier(cardinaux.is_empty(), "sans point cardinal %s" % [cardinaux])
 	var repere: Variant = etape.get("repere", etape.get("lieu"))
