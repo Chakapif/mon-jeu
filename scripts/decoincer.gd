@@ -17,6 +17,8 @@ extends Node
 ## herse refermée derrière lui reste fermée. Il n'agit que si le héros ne peut aller dans aucun
 ## des huit sens : adossé à un mur ou le poussant exprès, rien. En combat (un coup donné ou reçu
 ## il y a peu, un ennemi à moins de « ennemi_m »), rien.
+## Enfoncé dans le sol (vu une fois devant Talos à genoux, 31/12, cause pas prouvée), il est remonté
+## dessus, touche tenue ou non, en combat ou non : de là, il ne pourrait plus rien faire.
 ## Au journal, « [heros] » : coincé, où, contre quelles formes, et où il est remis.
 
 const REGLAGES := "res://scripts/bdd/data/decoincer.json"
@@ -24,6 +26,7 @@ const LEVES_M := [0.25, 0.05]  # remis un peu au-dessus de sa place : il retombe
 const HAUTEURS_M := [0.3, 0.9, 1.6]  # les rayons vers la place : pieds, taille, tête
 const SENS := 8
 const ESSAI_M := 0.05  # le pas tenté dans chacun des huit sens
+const SOUS_LE_SOL_S := 0.4  # suspendu sans tomber, le sol au-dessus de ses pieds, depuis ce temps
 const PERSONNAGES := 2  # couche « personnages » : un ennemi n'est pas un mur
 
 var reglages: Dictionary
@@ -32,6 +35,8 @@ var _chemin: Array[Vector3] = []   # ses places libres, de la plus vieille à la
 var _depuis_la_derniere := 0.0
 var _ancre := Vector3.INF
 var _immobile := 0.0
+var _avant := Vector3.INF
+var _suspendu := 0.0               # ni au sol, ni en train de tomber ou de monter
 var _gene := ""                    # ce qui occupait la dernière place essayée
 
 
@@ -58,12 +63,32 @@ func _physics_process(delta: float) -> void:
 	elif demande:
 		_immobile += delta
 	_retenir(ici, delta)
+	_suspendu = _suspendu + delta if not _heros.is_on_floor() and ici.distance_to(_avant) < 0.02 and (vol == null or not vol.actif()) else 0.0
+	_avant = ici
+	if _suspendu >= SOUS_LE_SOL_S:
+		_suspendu = 0.0
+		_remonter_du_sol(ici)
 	if not demande:
 		return
 	if _immobile >= float(reglages["coince_s"]):
 		_immobile = 0.0
 		if not _en_combat() and _pris_de_tous_cotes():
 			_remettre(ici)
+
+
+# Le sol du monde (« Sol » : terrain des cartes et des mondes) au-dessus de ses pieds : il est dedans.
+func _remonter_du_sol(ici: Vector3) -> void:
+	var espace := _heros.get_world_3d().direct_space_state
+	for sens: Array in [[0.05, 4.0], [4.0, 0.05]]:  # une carte de hauteurs se lit d'en dessous, un maillage aussi d'en dessus
+		var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * sens[0], ici + Vector3.UP * sens[1],
+			_heros.collision_mask & ~(1 << (PERSONNAGES - 1)), _siens())
+		var touche := espace.intersect_ray(rayon)
+		if touche.is_empty() or not touche["collider"] is Node or (touche["collider"] as Node).name != &"Sol":
+			continue
+		var dessus: Vector3 = touche["position"]
+		_poser(dessus, LEVES_M[1])
+		_noter("enfoncé de %.1f m dans le sol en %s : remonté" % [dessus.y - ici.y, _ou(ici)])
+		return
 
 
 func _en_combat() -> bool:
@@ -77,12 +102,13 @@ func _en_combat() -> bool:
 	return false
 
 
-# Pris : un petit pas, dans chacun des huit sens à plat, bute partout.
+# Pris : un petit pas, dans chacun des huit sens à plat, est refusé. De là où il est, ou d'un rien plus
+# haut : au dos d'une face, il ne peut rien faire d'ici, et tout paraît libre deux centimètres au-dessus.
 func _pris_de_tous_cotes() -> bool:
 	var depart := _heros.global_transform.translated(Vector3.UP * 0.02)
 	for i in SENS:
 		var sens := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / SENS) * ESSAI_M
-		if not _heros.test_move(depart, sens):
+		if not _heros.test_move(depart, sens) and not _heros.test_move(_heros.global_transform, sens):
 			return false
 	return true
 
