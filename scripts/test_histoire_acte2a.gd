@@ -138,8 +138,13 @@ func _quete_7() -> void:
 		orages.s_engager()
 		orages.se_degager(LieuVivant.GAGNE)
 	_verifier(_etape() == "voix", "le gardien tombé, la voix (%s)" % _etape())
-	# À pied dans le cercle, la touche avancer tenue ; puis loin, et revenu.
+	# À pied dans le cercle, la touche avancer tenue ; puis loin, et revenu. Le combat n'est pas
+	# l'essai : le héros ne prend pas de coups, et l'on dit ce qui l'a frappé.
 	var dedans := Vector3(orages.global_position.x + 3.0, 0.0, orages.global_position.z)
+	_heros.get_node("CombatJoueur").intouchable = true
+	root.get_node("Joueur").personnage.immortel = true
+	var pv_avant: int = root.get_node("Joueur").personnage.obtenir_pv()
+	var lu_avant := _journal.size()
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, dedans, "dans le cercle", 60.0), "à pied, jusque dans le cercle")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("Nous sommes cinq"), 40.0), "la voix dit : « Nous sommes cinq. »")
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(orages.global_position.x + 60.0, 0.0, orages.global_position.z), "loin du cercle", 60.0),
@@ -147,6 +152,14 @@ func _quete_7() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la voix de l'orage se tait"), 5.0), "loin du cercle, elle se tait (au journal)")
 	await _attendre(3.0)
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, dedans, "revenu dans le cercle", 60.0), "à pied, revenu dans le cercle")
+	var pv_apres: int = root.get_node("Joueur").personnage.obtenir_pv()
+	if pv_apres < pv_avant:
+		print("    en chemin, le héros a perdu %d PV :" % (pv_avant - pv_apres))
+		for ligne: String in _journal.slice(lu_avant):
+			if ligne.contains("héros") or ligne.contains("dégât") or ligne.contains("coup"):
+				print("      ", ligne)
+	_heros.get_node("CombatJoueur").intouchable = false
+	root.get_node("Joueur").personnage.immortel = false
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("\\[histoire\\] quête 7 finie"), 60.0), "revenu, elle finit : quête 7 finie")
 	_verifier(_a_vu("éclair muet dans le nuage") and _a_vu("passage : voix dans l'orage"), "au journal : les éclairs et la voix")
 	_verifier(root.get_node("Joueur").histoire.sait("vu:cinq"), "le monde se souvient : vu:cinq")
