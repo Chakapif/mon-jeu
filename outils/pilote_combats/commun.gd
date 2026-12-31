@@ -38,6 +38,15 @@ static func noeud_au_script(p, fin: String) -> Node3D:
 	return null
 
 
+## Le même, pour un nœud qui n'est pas en 3D (une étape jouée, le passage vers un monde).
+static func noeud_du_script(p, fin: String) -> Node:
+	for n: Node in p.root.find_children("*", "Node", true, false):
+		var script: Script = n.get_script()
+		if script != null and script.resource_path.ends_with(fin) and n.is_inside_tree():
+			return n
+	return null
+
+
 static func vivant(n: Variant) -> bool:
 	return n is Node3D and is_instance_valid(n) and (n as Node3D).is_inside_tree() and n.has_method("est_vivant") and n.est_vivant()
 
