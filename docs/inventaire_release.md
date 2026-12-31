@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 72 sur le chemin de l'histoire, 39 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 79 sur le chemin de l'histoire, 33 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -15,10 +15,10 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les terres du Nord, collées à la carte | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par la porte de guerre et le défilé. |  |
 | La carte de jeu, par le train |  | à mettre dans l'histoire | à pied — La gare au sud-est du château ; un autre personnage. |  |
 | La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
-| Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
+| Le pont des mille sabres | 12 — sabres | dans l'histoire | par la quête 12 — La porte du pont, dans la cour ; il faut battre celui qui le garde. |  |
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
-| L'arène à la dérive |  | à mettre dans l'histoire | **rien n'y mène** — Dans mondes.json, mais le portail du sorcier mène au combat final, et aucun autre n'y va. Aucun boss n'y est branché. | Rien de simple sans contenu neuf : elle reste vide tant qu'aucun boss n'y est branché. Reste pour plus tard. |
+| L'arène à la dérive | 12 — arene | dans l'histoire | par la quête 12 — La porte par où Morvan est parti, dans la cour. |  |
 | Le labyrinthe (portail de Talos) |  | plus tard | pas dans la release — Pas dans main ; le portail de Morvan reste sombre. Branche chantier-labyrinthe-3. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
@@ -78,7 +78,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le roi sans couronne | 9 | dans l'histoire | par la quête 9 |  |
 | Le seigneur draugr et ses gardes | 11 | dans l'histoire | par la quête 11 |  |
 | Le golem d'os | 11 | dans l'histoire | par la quête 11 |  |
-| Le moine aux sept armes, sur le pont | 12 | dans l'histoire | par la quête 12 |  |
+| Le moine aux sept armes, sur le pont | 12 — sabres | dans l'histoire | par la quête 12 — Au bout du pont. |  |
 | Garlon, dans sa clairière | 12 | dans l'histoire | par la quête 12 |  |
 | Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Vorndrak, en plein ciel | 14 | dans l'histoire | par la quête 14 |  |
@@ -142,7 +142,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Épée, hache, dague, arc, arbalète, bâton | 5 — la quête 5 donne une arme | dans l'histoire | chez un marchand — Isaure, et les pièces des quêtes. |  |
-| L'épée à deux mains, le marteau, la lance |  | à mettre dans l'histoire | chez un marchand — Isaure. |  |
+| L'épée à deux mains, le marteau, la lance | 12 — forge | dans l'histoire | par la quête 12 — Isaure donne l'épée à deux mains ; les autres se vendent chez elle. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
 | Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
@@ -157,10 +157,10 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
-| Miner la pierre |  | à mettre dans l'histoire | chez un marchand — La pioche, chez Gaspard. |  |
-| Forger à l'enclume de la cour |  | à mettre dans l'histoire | à pied |  |
+| Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
+| Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
 | Dépecer un corps |  | partout | dès la partie neuve |  |
-| Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
+| Bâtir une maison (H), ses meubles, son lit | 12 — maison | dans l'histoire | par la quête 12 — Un toit hors des murs, et un lit dessous (H). |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
 | Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la sixième vague, l'étal d'Isaure prend feu. |  |
 
@@ -191,9 +191,9 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
 | Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
-| La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
+| La maison attaquée | 12 — nuit | dans l'histoire | par la quête 12 — La nuit d'après, les derniers morts du siège la trouvent. |  |
 | L'orage des îles |  | à mettre dans l'histoire | un événement du monde |  |
-| Les murs et la tour qui se cassent |  | à mettre dans l'histoire | un événement du monde |  |
+| Les murs et la tour qui se cassent | 12 — breche | dans l'histoire | par la quête 12 — Un pan se fend au départ de Morvan ; aussi pendant les vagues. |  |
 | Le siège du château en deux temps | 10 | dans l'histoire | par la quête 10 |  |
 | La nuit du grand siège, ses sept temps | 11 | dans l'histoire | par la quête 11 |  |
 
