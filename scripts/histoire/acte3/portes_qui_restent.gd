@@ -4,7 +4,7 @@ extends Node
 ## =============================================================================
 ## Décor de 12_le_visiteur.json, dès que Morvan est parti. Ses portes sont posées par sa scène
 ## (visiteur.gd) et s'en allaient avec la carte : ici, elles reviennent quand le héros est
-## dans la cour, au même endroit (« cour »), s'il n'y en a pas déjà.
+## dans la cour, autour de « cour », du côté « dos », s'il n'y en a pas déjà.
 
 const PortailsDeMorvan := preload("res://scripts/histoire/acte3/portails_de_morvan.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
@@ -12,6 +12,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 var _deroulement
 var _cour := Vector3.ZERO
 var _cour_m := 30.0
+var _dos := Vector3.BACK  # le côté dégagé de la cour : elles s'y ouvrent toutes, jamais hors des murs
 var _attente := 1.0
 
 
@@ -19,6 +20,8 @@ func poser(deroulement, decor: Dictionary) -> void:
 	_deroulement = deroulement
 	_cour = Vector3(decor["cour"][0], 0.0, decor["cour"][1])
 	_cour_m = float(decor.get("cour_m", 30.0))
+	if decor.has("dos"):
+		_dos = Vector3(decor["dos"][0], 0.0, decor["dos"][1]).normalized()
 
 
 func _process(delta: float) -> void:
@@ -34,5 +37,5 @@ func _process(delta: float) -> void:
 	vers.y = 0.0
 	if vers.length() > _cour_m:
 		return
-	PortailsDeMorvan.poser(carte, _deroulement, _cour, vers.normalized() if vers.length() > 1.0 else Vector3.FORWARD)
+	PortailsDeMorvan.poser(carte, _deroulement, _cour, _dos)
 	get_node("/root/Debug").noter("histoire", "les portes de Morvan sont toujours dans la cour")

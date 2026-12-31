@@ -11,10 +11,14 @@
 				"vu:depart_de_morvan": true
 			},
 			"cour": [
-				66.5,
-				-8
+				78,
+				-4
 			],
-			"cour_m": 30
+			"cour_m": 30,
+			"dos": [
+				0,
+				1
+			]
 		}
 	],
 	"etapes": [
@@ -57,11 +61,11 @@
 			"exemple": "[histoire] passage : retour de arene_vide",
 			"journal": "Une quatrième porte : celle par où il est parti.",
 			"lieu": [
-				66.5,
+				72,
 				0,
-				-8
+				4
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour vide, à l'écart des trois autres",
 			"monde": "arene_vide",
 			"dedans": [
 				{
@@ -206,11 +210,11 @@
 			"exemple": "[histoire] passage : un lit sous son toit, 9 pièces",
 			"journal": "Bâtis-toi un toit hors des murs ({construire}), et poses-y un lit.",
 			"lieu": [
-				25,
+				42,
 				0,
-				-18
+				98
 			],
-			"ou": "hors des murs, au bord du grand chemin",
+			"ou": "hors des murs, dans la plaine au pied de la colline du feu",
 			"nuit_dans_s": 900,
 			"en_chemin": {
 				"dit": [
@@ -252,9 +256,9 @@
 			"exemple": "[histoire] passage : la nuit au toit, 5 morts abattus",
 			"journal": "La nuit vient. Ils ont suivi tes traces.",
 			"lieu": [
-				25,
+				42,
 				0,
-				-18
+				98
 			],
 			"ou": "là où tu es",
 			"ici": true,
