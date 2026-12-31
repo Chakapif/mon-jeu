@@ -148,6 +148,17 @@ func _touches_allumees() -> void:
 	await _temps(reste - 0.05)
 	_verifier(quatre.allumees() == [] and _memes({"coup_brutal": 4.0, "lancer_hache": 3.0}, _attentes()), "puis éteintes : l'attente d'avant, pas offerte %s" % [_attentes()])
 	await _temps(0.5)
+	# Le bouclier a gardé la touche 4 allumée : la 2, déjà lancée, ne se rallume pas.
+	await _preparer()
+	_pouvoirs.quatre_coups.hasard = func() -> float: return 0.0
+	_pouvoirs.quatre_coups.allumer(4.0)
+	_combat.lancer("coup_brutal")
+	await _temps(1.0)
+	await _quitter_et_reprendre()
+	quatre = _pouvoirs.quatre_coups
+	_verifier(quatre.allumees() == ["lancer_hache"] and quatre.temps().x > 2.0 and _attentes().get("coup_brutal", 0.0) > 4.0,
+		"la touche 2 lancée avant de quitter : la 4 seule est allumée %s, la 2 attend %s" % [quatre.allumees(), _attentes()])
+	await _temps(0.5)
 
 
 func _la_garde_levee() -> void:
@@ -194,9 +205,9 @@ func _les_vieilles_parties() -> void:
 		and _donnees.personnage.equipement.obtenir("bouclier") == "ecu", "sans ces nombres : elle s'ouvre, tous les sorts prêts %s" % [_attentes()])
 	await _temps(0.5)
 	await _quitter_et_reprendre(func(joueur: Dictionary) -> void:
-		joueur["combat"] = {"recharges": {"charge": 1e9, "lancer_hache": -4.0, "inconnu": 5.0, "blocage": "x"}, "jauge": 7.0, "boule": -2.0, "coups": 1e9, "allume": 1e9})
+		joueur["combat"] = {"recharges": {"charge": 1e9, "lancer_hache": -4.0, "inconnu": 5.0, "blocage": "x"}, "jauge": 7.0, "boule": -2.0, "coups": 1e9, "allume": 1e9, "allumees": ["coup_brutal", "charge", "inconnu", 3.0]})
 	var quatre: Node = _pouvoirs.quatre_coups
-	_verifier(quatre.faits == 3 and quatre.temps().x <= 6.0 and quatre.est_allumee("coup_brutal"), "trois points et six secondes au plus (%d, %.1f s)" % [quatre.faits, quatre.temps().x])
+	_verifier(quatre.faits == 3 and quatre.temps().x <= 6.0 and quatre.allumees() == ["coup_brutal"], "trois points et six secondes au plus (%d, %.1f s)" % [quatre.faits, quatre.temps().x])
 	_verifier(_memes({"charge": 60.0}, _attentes()) and _pouvoirs.jauge == 1.0 and _pouvoirs._instantanee_dans == 0.0, "nombres fous : ramenés à une minute au plus %s" % [_attentes()])
 	await _temps(0.5)
 	await _quitter_et_reprendre(func(joueur: Dictionary) -> void: joueur["combat"] = {"recharges": {}, "jauge": 0.0, "boule": 0.0, "coups": 2.0})

@@ -99,11 +99,12 @@ func compter(capacite: Dictionary, serie_au_depart: int) -> void:
 	points_change.emit(faits, requis())
 
 
-## Allume les touches 2 et 4 pour [param reste_s] secondes, -1 : la durée entière.
-func allumer(reste_s := -1.0) -> void:
+## Allume [param ids], les touches 2 et 4 d'habitude, pour [param reste_s] secondes, -1 : la
+## durée entière.
+func allumer(reste_s := -1.0, ids := touches()) -> void:
 	_total = float(reglages()["duree_s"])
 	_reste = _total if reste_s < 0.0 else minf(reste_s, _total)
-	_allumees = touches()
+	_allumees = ids
 	_serie += 1
 	for id: String in _allumees:
 		_de_cote[id] = maxf(_combat.recharge_restante(id), _de_cote.get(id, 0.0))
@@ -158,10 +159,12 @@ func de_cote() -> Dictionary:
 
 
 ## Reprend une partie quittée. Un fichier abîmé ne donne rien de plus que la règle.
-func reprendre(coups: int, reste_s: float) -> void:
+## [param ids] : les sorts encore allumés. Celui que le bouclier n'a pas gardé attend.
+func reprendre(coups: int, reste_s: float, ids: Array) -> void:
 	faits = clampi(coups, 0, requis() - 1)
-	if reste_s > 0.0:
-		allumer(reste_s)
+	var encore := touches().filter(func(id: String) -> bool: return id in ids)
+	if reste_s > 0.0 and not encore.is_empty():
+		allumer(reste_s, encore)
 
 
 ## La fiche de ce sort telle qu'elle part : inchangée s'il est éteint. À appeler avant

@@ -145,6 +145,7 @@ func _ce_qu_il_attend() -> Dictionary:
 	if quatre_coups != null:
 		attentes["coups"] = quatre_coups.faits
 		attentes["allume"] = quatre_coups.temps().x
+		attentes["allumees"] = quatre_coups.allumees()
 	return attentes if attentes.values().any(func(valeur: Variant) -> bool: return true if valeur else false) else {}
 
 
@@ -154,7 +155,7 @@ func _reprendre_la_partie() -> void:
 	_donnees.lire_le_combat = _ce_qu_il_attend
 	_combat.reprendre_les_recharges(quittee.get("recharges", {}))
 	if quatre_coups != null:
-		quatre_coups.reprendre(int(quittee.get("coups", 0)), quittee.get("allume", 0.0))
+		quatre_coups.reprendre(int(quittee.get("coups", 0)), quittee.get("allume", 0.0), quittee.get("allumees", []))
 	else:
 		_combat._charges = maxi(int(quittee.get("coups", 0)), 0)
 	jauge = clampf(quittee.get("jauge", 0.0), 0.0, 1.0)
