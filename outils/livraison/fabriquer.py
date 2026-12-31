@@ -208,14 +208,14 @@ def remplacer_noms(copie, remplacer):
     return restes
 
 
-def lire_pck(chemin):
-    """Les chemins rangés dans un .pck de Godot 4 (format 2 ou 3)."""
+def lire_pck(chemin, detail=False):
+    """Les chemins rangés dans un .pck de Godot 4 (format 2 ou 3) ; detail : [(chemin, position, taille, md5)]."""
     with open(chemin, "rb") as f:
         if f.read(4) != b"GDPC":
             return None
         version, _ma, _mi, _pa = struct.unpack("<4I", f.read(16))
         drapeaux, = struct.unpack("<I", f.read(4))
-        _base, = struct.unpack("<Q", f.read(8))
+        base, = struct.unpack("<Q", f.read(8))
         if version >= 3:
             dossier, = struct.unpack("<Q", f.read(8))
             f.seek(dossier)
@@ -224,12 +224,89 @@ def lire_pck(chemin):
         if drapeaux & 1:
             return None  # dossier chiffré
         nombre, = struct.unpack("<I", f.read(4))
-        chemins = []
+        entrees = []
         for _ in range(nombre):
             longueur, = struct.unpack("<I", f.read(4))
-            chemins.append(f.read(longueur).rstrip(b"\0").decode("utf-8", "replace"))
-            f.read(8 + 8 + 16 + (4 if version >= 2 else 0))
-        return chemins
+            nom = f.read(longueur).rstrip(b"\0").decode("utf-8", "replace")
+            position, taille_f = struct.unpack("<QQ", f.read(16))
+            md5 = f.read(16).hex()
+            f.read(4 if version >= 2 else 0)
+            entrees.append((nom, base + position, taille_f, md5))
+        return entrees if detail else [e[0] for e in entrees]
+
+
+def peser(pck, copie, sortie, c):
+    """Ce qui pèse dans le paquet : poids-<c>.txt. Par dossier d'origine, les plus gros fichiers, les doublons
+    (même contenu), les images de 4096 points ou plus, et les fichiers que rien ne nomme (jamais ouverts ?)."""
+    entrees = lire_pck(pck, detail=True)
+    if not entrees:
+        return
+    par_chemin = {e[0].removeprefix("res://"): e for e in entrees}
+    # Fichier importé -> sa source (le .import le dit) ; sinon lui-même.
+    source_de = {}
+    for rel in par_chemin:
+        if rel.endswith(".import") and (copie / rel).is_file():
+            t = (copie / rel).read_text(errors="replace")
+            for m in re.finditer(r'"res://(\.godot/imported/[^"]+)"', t):
+                source_de[m.group(1)] = rel[:-7]
+    poids, fichiers = {}, {}
+    for rel, (_n, _p, t, _m) in par_chemin.items():
+        src = source_de.get(rel, rel.removesuffix(".remap"))
+        fichiers[src] = fichiers.get(src, 0) + t
+        cle = "/".join(src.split("/")[:2]) if not src.startswith(".godot") else ".godot (autres)"
+        poids[cle] = poids.get(cle, 0) + t
+    total = sum(e[2] for e in entrees)
+    lignes = [f"Paquet {c} : {total / 1e6:.1f} Mo, {len(entrees)} fichiers", "", "== Par dossier d'origine (Mo)"]
+    lignes += [f"{v / 1e6:9.1f}  {k}" for k, v in sorted(poids.items(), key=lambda x: -x[1])[:60]]
+    lignes += ["", "== Les 60 plus gros (Mo, source)"]
+    lignes += [f"{v / 1e6:9.1f}  {k}" for k, v in sorted(fichiers.items(), key=lambda x: -x[1])[:60]]
+    # Doublons : même md5 dans le paquet.
+    par_md5 = {}
+    for rel, (_n, _p, t, m) in par_chemin.items():
+        if t > 65536:
+            par_md5.setdefault(m, []).append(rel)
+    doubles = sorted(((par_chemin[v[0]][2] * (len(v) - 1), v) for v in par_md5.values() if len(v) > 1), reverse=True)
+    lignes += ["", f"== Doublons (même contenu) : {sum(d for d, _ in doubles) / 1e6:.1f} Mo de trop"]
+    lignes += [f"{d / 1e6:9.1f}  " + " = ".join(source_de.get(x, x) for x in v) for d, v in doubles[:40]]
+    # Grandes images : en-tête GST2 des .ctex (largeur, hauteur).
+    grandes = []
+    with open(pck, "rb") as f:
+        for rel, (_n, position, t, _m) in par_chemin.items():
+            if rel.endswith(".ctex"):
+                f.seek(position)
+                tete = f.read(16)
+                if tete[:4] == b"GST2":
+                    _v, largeur, hauteur = struct.unpack("<III", tete[4:16])
+                    if max(largeur, hauteur) >= 4096:
+                        grandes.append((t, largeur, hauteur, source_de.get(rel, rel)))
+    lignes += ["", f"== Images de 4096 points ou plus : {len(grandes)}, {sum(g[0] for g in grandes) / 1e6:.1f} Mo"]
+    lignes += [f"{t / 1e6:9.1f}  {l}x{h}  {src}" for t, l, h, src in sorted(grandes, reverse=True)[:60]]
+    # Jamais nommés : ni leur chemin ni leur uid dans un texte du jeu (un chemin fabriqué échappe à ce compte).
+    textes = []
+    for racine, _d, fs in os.walk(copie):
+        if os.path.relpath(racine, copie).startswith(".godot"):
+            continue
+        for x in fs:
+            if x.endswith((".gd", ".tscn", ".tres", ".json", ".godot", ".gdshader", ".gdshaderinc", ".cfg")):
+                textes.append(open(os.path.join(racine, x), errors="replace").read())
+    tout = "\n".join(textes)
+    seuls = []
+    for src, t in fichiers.items():
+        if t < 1_000_000 or src.startswith(".godot") or src.endswith((".gd", ".json", ".tscn", ".tres")):
+            continue
+        uid = ""
+        if (copie / (src + ".import")).is_file():
+            m = re.search(r'uid="(uid://[^"]+)"', (copie / (src + ".import")).read_text(errors="replace"))
+            uid = m.group(1) if m else ""
+        if src not in tout and os.path.basename(src) not in tout and (not uid or uid not in tout):
+            seuls.append((t, src))
+    lignes += ["", f"== Que rien ne nomme (peut-être jamais ouverts) : {len(seuls)}, {sum(t for t, _ in seuls) / 1e6:.1f} Mo"]
+    lignes += [f"{t / 1e6:9.1f}  {src}" for t, src in sorted(seuls, reverse=True)[:80]]
+    (sortie / f"poids-{c}.txt").write_text("\n".join(lignes) + "\n")
+    noter(f"poids {c} (poids-{c}.txt) : doublons {sum(d for d, _ in doubles) / 1e6:.0f} Mo, grandes images "
+          f"{sum(g[0] for g in grandes) / 1e6:.0f} Mo, jamais nommés {sum(t for t, _ in seuls) / 1e6:.0f} Mo")
+    for k, v in sorted(poids.items(), key=lambda x: -x[1])[:8]:
+        noter(f"   {v / 1e6:7.1f} Mo  {k}")
 
 
 def controler_pck(pck, remplacer, sortie, c):
@@ -456,6 +533,10 @@ def main(a):
                 continue
             noter(f"export {preset} :", exe, taille(dossier / exe), "|", pck.name, taille(pck))
             controler_pck(pck, noms, sortie, c)
+            try:
+                peser(pck, copie, sortie, c)
+            except Exception as e:  # une pesée ratée n'arrête pas la livraison
+                noter("ATTENTION : pesée du paquet ratée :", repr(e)[:300])
             licences(projet, dossier, godot, env, sortie)
             lisez = ICI / "LISEZMOI.txt"
             if lisez.is_file():
