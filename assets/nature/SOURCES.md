@@ -23,6 +23,8 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `fougere*` | https://polyhaven.com/a/fern_02 | trois touffes, allégées |
 | `ortie*` | https://polyhaven.com/a/nettle_plant | deux pieds, allégés |
 | `herbe_folle_a*` | https://polyhaven.com/a/weed_plant_02 | un pied, allégé |
+| `ile_a*`, `ile_b*`, `ile_c*` | https://polyhaven.com/a/island_tree_01, https://polyhaven.com/a/island_tree_02, https://polyhaven.com/a/island_tree_03 | feuilles photographiées en panneaux, tronc allégé (`outils/poseur/feuillus_vues.py`, puis `feuillus.py`) |
+| `jeune_a*` | https://polyhaven.com/a/tree_small_02 | idem |
 | `lichen*` | https://polyhaven.com/a/lichen_rock | WebP |
 | `sous_bois*` | https://polyhaven.com/a/withered_grass | WebP, 1024 points |
 | `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |

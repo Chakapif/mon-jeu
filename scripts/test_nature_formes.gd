@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_nature_formes.gd
 ## Sur la carte d'essai (nature.gd, « formes » de nature.json) : dans la zone du départ et du
 ## grand chemin, les pins, les menhirs, les blocs et les cailloux ont chacun au moins trois
-## formes ; deux arbres ou rochers voisins (à moins de « voisins_m ») n'ont jamais la même ;
+## formes, les feuillus en sont ; chaque version allégée garde l'image de sa forme ; deux arbres ou rochers voisins (à moins de « voisins_m ») n'ont jamais la même ;
 ## chaque tronc et chaque rocher qui bloque est sous son dessin ; le journal dit les formes
 ## posées. Code 1 si échec.
 
@@ -56,6 +56,14 @@ func _lancer() -> void:
 				vues[p[0]] = int(vues.get(p[0], 0)) + 1
 		_verifier(vues.size() >= 3 or vues.values().reduce(func(a: int, b: int) -> int: return a + b, 0) < 3,
 			"dans la zone, %s : %s" % [famille[0], vues])
+	var feuillus := posees.filter(func(p: Array) -> bool: return p[2] and p[0] in ["ile_a", "ile_b", "ile_c", "jeune_a"])
+	_verifier(feuillus.size() > 0, "dans la zone, %d feuillus parmi les arbres" % feuillus.size())
+	var mal := []
+	for modele: String in nature.groupes:
+		var de: Dictionary = nature.reglages["matiere_de"]
+		if de.has(modele) and nature._nom_de_matiere(modele + "_leger") != de[modele]:
+			mal.append(modele)
+	_verifier(mal.is_empty(), "chaque version allégée a la matière de sa forme (%s)" % [mal])
 	# Les voisins, dans la zone : jamais deux pareils parmi ce qui a trois formes ou plus.
 	var a_trois := {}
 	for base: String in listes:
