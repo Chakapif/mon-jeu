@@ -79,21 +79,25 @@ func _a_chaque_image(_module, cle: String) -> bool:
 	if not cle.ends_with("/portail") or _final.portail == null:
 		return false
 	var ici: Vector3 = _final.portail.to_local(_joueur.global_position)
-	return ici.z < 0.0 and ici.z > -7.0 and absf(ici.x) < 4.0 and absf(ici.y) < 2.0
+	return Vector2(ici.x, ici.z).length() < 7.0 and absf(ici.y) < 2.0 and _joueur.is_on_floor()
 
 
 func _entrer_en_selle() -> void:
+	if _final.en_cours():
+		_verifier(false, "il est déjà entré, à pied")
+		return
 	if not await _monter_sur_le_dragon():
 		_verifier(false, "il monte sur son dragon devant le portail")
 		return
 	var mains := MainsDesPortes.new(self)
 	var t0 := _temps
 	var vol: Node = _joueur.get_node("VolPlane")
+	var cote := -1.0 if _final.portail.to_local(_joueur.global_position).z < 0.0 else 1.0  # il se traverse des deux côtés
 	while not _final.en_cours() and _temps - t0 < 40.0 and vol.actif() and _final.portail != null:
 		var p: Node3D = _final.portail
 		var ici: Vector3 = p.to_local(_joueur.global_position)
 		# D'abord en face, à la bonne hauteur ; puis tout droit au travers.
-		var but: Vector3 = p.to_global(Vector3(0.0, 2.0, 0.0) if absf(ici.x) < 1.0 and ici.y < 4.5 and ici.z < 0.0 else Vector3(0.0, 2.0, -6.0))
+		var but: Vector3 = p.to_global(Vector3(0.0, 2.0, 0.0) if absf(ici.x) < 1.0 and ici.y < 4.5 and ici.z * cote > 0.0 else Vector3(0.0, 2.0, 6.0 * cote))
 		mains._en_selle_s = 0.0  # ici il reste en selle
 		mains.tourner_vers(but)
 		mains.tic(1.0 / 60.0)
