@@ -4956,7 +4956,7 @@ func _placer_les_points(au_depart := false) -> void:
 	sans_case = sans_case or eventail
 	if not sans_case and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
 		return
-	if _temps - _coup_recu_a < 6.0 or _ennemi_a_ses_trousses(30.0) != null:
+	if _temps - _coup_recu_a < 6.0 or _ennemi_a_ses_trousses(30.0) != null or _pres_d_un_lieu_engage():
 		return  # jamais la fenêtre des talents tant qu'on le touche ou qu'on le poursuit
 	var hud := _hud()
 	var panneau: Control = hud.get("panneau_talents") if hud != null else null
@@ -5172,10 +5172,21 @@ func _boire_s_il_faut(seuil := 0.35) -> void:
 
 
 ## Hors combat, sous 60 % : manger ce que le sac a, puis rester là le temps du repas.
+## Un lieu encore engagé à côté (l'église noire, quête 6 : l'ombre d'un Veillé porte à 18 m, dehors aussi) : ni
+## fenêtre, ni repas ; il s'éloigne d'abord (051586, mort devant la porte, sa fenêtre puis son sac ouverts).
+func _pres_d_un_lieu_engage() -> bool:
+	if _traversee == "" or not _heros_la():
+		return false
+	return get_nodes_in_group(&"lieux_vivants").any(func(lieu: Node) -> bool:
+		return lieu is Node3D and lieu.is_inside_tree() and lieu.get("engage") == true \
+			and Vector2(lieu.global_position.x - _joueur.global_position.x, lieu.global_position.z - _joueur.global_position.z).length() \
+				< (float(lieu.fiche.get("rayon_m", 20.0)) if lieu.get("fiche") is Dictionary else 20.0) + 25.0)
+
+
 func _manger_s_il_faut() -> bool:
 	var p = _personnage()
 	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.75 \
-			or _ennemi_a_ses_trousses(20.0) != null or _temps - _coup_recu_a < 3.0:
+			or _ennemi_a_ses_trousses(20.0) != null or _temps - _coup_recu_a < 3.0 or _pres_d_un_lieu_engage():
 		return false
 	var avant: int = p.obtenir_pv()
 	var prise := await _prendre_dans_le_sac(false)
@@ -5183,7 +5194,8 @@ func _manger_s_il_faut() -> bool:
 		return false
 	_consommer("repas")
 	var depuis := _temps
-	while _temps - depuis < 22.0 and not _fini_sur_mort and p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _ennemi_eveille(12.0) == null:
+	while _temps - depuis < 22.0 and not _fini_sur_mort and p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _ennemi_eveille(12.0) == null \
+			and _coup_recu_a < depuis:
 		await _attendre(1.0)
 	_noter("mangé %s : vie %d → %d sur %d" % [prise, avant, p.obtenir_pv(), p.obtenir_pv_max()])
 	return true
