@@ -25,11 +25,11 @@ func _noter(ok: bool, quoi: String) -> void:
 		f.close()
 
 
-func _attendre_la_carte(nom: String, images := 2400) -> bool:
+func _attendre_la_carte(noms: Array, images := 2400) -> bool:
 	for i in images:
 		await process_frame
 		var s := current_scene
-		if s != null and s.is_node_ready() and s.scene_file_path.get_file().get_basename() == nom and get_first_node_in_group("joueur") != null:
+		if s != null and s.is_node_ready() and s.scene_file_path.get_file().get_basename() in noms and get_first_node_in_group("joueur") != null:
 			for _j in 120:
 				await process_frame
 			return true
@@ -80,14 +80,16 @@ func _lancer() -> void:
 		_noter(partie != "Nouvelle partie", "la partie d'avant est là : " + partie)
 	accueil.choisir("essai")
 	_repondre_au_rendu()
-	_noter(await _attendre_la_carte("essai"), "« Jeu libre » ouvre la carte d'essai")
+	# Au second tour, la partie reprend là où elle a été quittée : au siège, ou chez elle.
+	var voulues := ["essai"] if tour == "premier" else ["essai", "grand_siege"]
+	_noter(await _attendre_la_carte(voulues), "« Jeu libre » ouvre la partie : %s" % (current_scene.scene_file_path.get_file() if current_scene else "?"))
 	var heros := get_first_node_in_group("joueur") as Node3D
 	_noter(heros != null, "le héros est là, en %s" % (heros.global_position.snappedf(0.1) if heros else "?"))
 	_noter(current_scene.get_node_or_null("Essais/PanneauF1") == null and get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
 	if tour == "premier":
 		var sauvegarde := get_root().get_node("Sauvegarde")
 		_noter(sauvegarde.partir_en_visite("grand_siege"), "départ pour le grand siège (changement de carte)")
-		_noter(await _attendre_la_carte("grand_siege"), "le grand siège s'ouvre")
+		_noter(await _attendre_la_carte(["grand_siege"]), "le grand siège s'ouvre")
 	var menu := current_scene.find_child("MenuPause", true, false)
 	_noter(menu != null, "le menu Échap est là")
 	print("[pilote] fin du tour %s : %d échec(s)" % [tour, _echecs])
