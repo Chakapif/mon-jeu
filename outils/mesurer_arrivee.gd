@@ -109,7 +109,7 @@ func _sur_ajout(noeud: Node) -> void:
 
 
 func _sur_retrait(noeud: Node) -> void:
-	if noeud.name == "PremiereVue" and _etape == "petits lots" and not _decompose:
+	if str(noeud.name).contains("PremiereVue") and _etape == "petits lots" and not _decompose:
 		_decompose = true
 		_cacher_le_reste()
 		_etape = "le lieu seul"
