@@ -101,11 +101,21 @@ func _le_sol_et_les_murs(lieu: Node3D) -> void:
 		var pente: float = sols.max() - sols.min()
 		_verifier(pente < 1.5, "le sol sous elle ne descend que de %.1f m (le bas du scan va 2,5 m sous le plancher) : %s" % [pente, sols])
 		_verifier(absf(piece.global_position.y + 0.15 - lieu.sol(piece.global_position)) < 0.3, "plancher au ras du sol")
+	var formes := piece.find_children("*", "CollisionShape3D", true, false)
+	var faces := 0
+	for forme: CollisionShape3D in formes:
+		if forme.shape is ConcavePolygonShape3D:
+			faces += forme.shape.get_faces().size() / 3
+	_verifier(formes.size() == 1 and faces > 20000, "sa forme suit le modèle : %d forme(s), %d faces, couche %d" % [formes.size(), faces, piece.collision_layer])
 	var espace := lieu.get_world_3d().direct_space_state
 	var rayon := PhysicsRayQueryParameters3D.create(lieu.to_global(Vector3(0, 30, -2)), lieu.to_global(Vector3(0, -5, -2)))
 	var touche := espace.intersect_ray(rayon)
 	_verifier(not touche.is_empty() and touche["collider"] == piece and touche["position"].y - lieu.global_position.y > 3.0,
-		"le toit arrête ce qui tombe, à %.1f m" % (touche["position"].y - lieu.global_position.y if not touche.is_empty() else -1.0))
+		"le toit arrête ce qui tombe, à %.1f m, sur %s" % [touche["position"].y - lieu.global_position.y if not touche.is_empty() else -1.0,
+		touche["collider"].name if not touche.is_empty() else "rien"])
+	var mur := PhysicsRayQueryParameters3D.create(lieu.to_global(Vector3(15, 1.5, 0)), lieu.to_global(Vector3(0, 1.5, 0)))
+	touche = espace.intersect_ray(mur)
+	_verifier(not touche.is_empty() and touche["collider"] == piece, "le mur arrête le héros : %s" % (touche["collider"].name if not touche.is_empty() else "rien"))
 
 
 func _l_arrivee(lieu: Node3D) -> void:
