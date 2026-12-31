@@ -167,6 +167,13 @@ var _reponses: PackedStringArray = []
 class Oreille extends Logger:
 	var _verrou := Mutex.new()
 	var _vues := {}
+	var premiere_erreur := {}  # la première erreur de script : l'essai finit en rouge tout de suite
+
+	func erreur_de_script() -> Dictionary:
+		_verrou.lock()
+		var e := premiere_erreur
+		_verrou.unlock()
+		return e
 
 	func _log_error(fonction: String, fichier: String, ligne: int, code: String, raison: String,
 			_editeur: bool, genre: int, piles: Array[ScriptBacktrace]) -> void:
@@ -179,6 +186,8 @@ class Oreille extends Logger:
 			raison if raison != "" else code, ou]
 		_verrou.lock()
 		_vues[texte] = _vues.get(texte, 0) + 1
+		if genre == ERROR_TYPE_SCRIPT and premiere_erreur.is_empty():
+			premiere_erreur = {"texte": raison if raison != "" else code, "ou": ou, "fonction": fonction}
 		_verrou.unlock()
 
 	func prendre() -> Dictionary:
@@ -191,6 +200,33 @@ class Oreille extends Logger:
 
 func _initialize() -> void:
 	_lancer.call_deferred()
+
+
+## Une erreur de script, du jeu ou du pilote : l'essai finit en rouge tout de suite (code 1),
+## avec la ligne ARRÊT, au lieu de rester figé jusqu'à la fin de sa durée.
+var _erreur_vue := false
+var _code_de_sortie := 0
+
+
+func _process(_delta: float) -> bool:
+	if _erreur_vue or _oreille.erreur_de_script().is_empty():
+		return false
+	_erreur_vue = true
+	var e := _oreille.erreur_de_script()
+	var ou := str(e["ou"])
+	var quoi := "erreur de script : %s (%s, %s)" % [e["texte"], ou, e["fonction"]]
+	_code_de_sortie = 1
+	_lacher_tout()
+	_noter("ROUGE : " + quoi)
+	if _traversee != "":
+		_a_terre = false
+		_arreter_la_traversee("PILOTE" if ou.begins_with("res://outils/") else "PANNE", quoi)
+	else:
+		_fini = true
+		_ecrire_la_table()
+		print("=== fini ===")
+		(func() -> void: quit(1)).call_deferred()
+	return false
 
 
 func _lancer() -> void:
@@ -2890,7 +2926,7 @@ func _arreter_la_traversee(genre: String, pourquoi: String) -> void:
 		_image.call_deferred("arret-q%02d" % numero)
 	_ecrire_la_table()
 	print("=== fini ===")
-	(func() -> void: quit(0)).call_deferred()
+	(func() -> void: quit(_code_de_sortie)).call_deferred()
 
 
 ## À la fin : le journal relu ; une aide trouvée, la réussite est refusée.
