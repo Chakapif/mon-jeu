@@ -96,6 +96,12 @@ func _tenir_les_portes() -> void:
 
 func _la_breche() -> void:
 	print("-- La brèche --")
+	# Personne ne se bat, les nôtres non plus : ce qu'ils abattent se mesure dans test_soldats_du_siege.gd.
+	var regles: Dictionary = _nuit.reglages["defenseurs"]
+	var frappe: float = regles["frappe_part"]
+	var arc: float = regles["arc"]["part"]
+	regles["frappe_part"] = 0.0
+	regles["arc"]["part"] = 0.0
 	_nuit.aller_au_moment(PackedStringArray(["breche"]))
 	_heros.global_position = Vector3(26, 7.1, 72)
 	while not _nuit.suite.mur_tombe:
@@ -140,6 +146,8 @@ func _la_breche() -> void:
 	while _nuit.en_cours() and _nuit.heure < _nuit.suite.aube_s():
 		await _images(10)
 	_verifier(not _nuit.en_cours() and _nuit.heure < _nuit.suite.aube_s(), "personne ne se bat : la grande salle tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	regles["frappe_part"] = frappe
+	regles["arc"]["part"] = arc
 	# La foule simple n'a pas de nœud : chacun de ses gestes a quand même sa ligne au journal.
 	var un: Variant = _nuit.flot.le_plus_pres(Vector3(0, 7, 70), INF)
 	if un != null:
