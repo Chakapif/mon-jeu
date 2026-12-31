@@ -29,6 +29,12 @@ const ETAPES := {
 	"15_celle_qui_attendait/sorcier": "_sorcier",
 	"15_celle_qui_attendait/tour": "_tour",
 	"16_les_cinq_prisonniers/dragon": "_dragon",
+	# Skydown, écrites sur la description de l'agent des lieux reliés, avant le code du jeu.
+	"08_le_chien_de_la_porte/lances": "_abattre",
+	"09_le_roi_sans_couronne/epees": "_abattre",
+	"09_le_roi_sans_couronne/fosse": "_abattre",
+	"11_la_nuit_du_grand_siege/abbaye": "_abattre",
+	"11_la_nuit_du_grand_siege/pierres": "_abattre",
 }
 const RECOLTE_M := 160.0   # il ne va pas chercher plus loin
 
@@ -832,3 +838,26 @@ func _dragon(etape: Dictionary) -> void:
 	if is_instance_valid(dragon) and dragon.en_selle:
 		await p._appuyer(KEY_F)
 	await _se_poser()
+
+
+## Skydown : des morts qui sortent de terre à l'approche ; tous les abattre, ceux du lieu seulement.
+func _abattre(etape: Dictionary) -> void:
+	var la := _lieu(etape)
+	var depuis: float = p._temps
+	await _marcher(Vector3(la.x, p._joueur.global_position.y, la.z), 9.0, 240.0)
+	while p._temps - depuis < 420.0 and not _arret():
+		if p._part_de_vie() < 0.45 and p._ennemi_a_ses_trousses(20.0) == null:
+			await p._se_reposer()
+		var qui: Node3D = null
+		for e: Node in p.get_nodes_in_group("ennemis"):
+			if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and not p._mannequin(e) and p._visible_et_debout(e) \
+					and Vector2(e.global_position.x - la.x, e.global_position.z - la.z).length() < 45.0 \
+					and (qui == null or p._distance(e) < p._distance(qui)):
+				qui = e
+		if qui != null:
+			await p._tuer(qui)
+			continue
+		# Personne debout : il s'approche encore, le dernier se lève peut-être de l'autre côté.
+		var pas := Vector3(la.x, 0.0, la.z) + Vector3(6.0, 0.0, 0.0).rotated(Vector3.UP, float(int(p._temps) % 6))
+		await p._aller_au_point(pas, 2.0)
+		await p._attendre(1.0)
