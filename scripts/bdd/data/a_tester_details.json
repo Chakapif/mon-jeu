@@ -71,6 +71,7 @@
 		"village_du_nord": {"faire": "Fais le tour des maisons et des feux.", "regarder": "Le village a-t-il l'air abandonné la veille ?"},
 		"abbaye": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Les ruines tiennent-elles debout, de près ?"},
 		"pierres_levees": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Le cercle se voit-il de loin ?"},
+		"arene_a_la_derive": {"faire": "Marche jusqu'au bord, puis reviens par le portail.", "regarder": "L'arène vide dit-elle quelque chose de Morvan ?"},
 		"marche": {"faire": "Parle au marchand, puis clic droit sur l'étal.", "regarder": "Le prix à payer est-il juste ?"},
 		"feux": {"faire": "Prends la torche au brasero, et porte-la d'un feu à l'autre.", "regarder": "La chaîne de feux, vue de loin."},
 		"dome": {"faire": "Ouvre la porte, prends l'escalier.", "regarder": "La montée, et la vue."},
