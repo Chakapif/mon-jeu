@@ -138,12 +138,15 @@ func _quete_7() -> void:
 		orages.s_engager()
 		orages.se_degager(LieuVivant.GAGNE)
 	_verifier(_etape() == "voix", "le gardien tombé, la voix (%s)" % _etape())
-	_poser_le_heros(orages.global_position.x + 3.0, orages.global_position.z)
+	# À pied dans le cercle, la touche avancer tenue ; puis loin, et revenu.
+	var dedans := Vector3(orages.global_position.x + 3.0, 0.0, orages.global_position.z)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, dedans, "dans le cercle", 60.0), "à pied, jusque dans le cercle")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("Nous sommes cinq"), 40.0), "la voix dit : « Nous sommes cinq. »")
-	_poser_le_heros(orages.global_position.x + 60.0, orages.global_position.z)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(orages.global_position.x + 60.0, 0.0, orages.global_position.z), "loin du cercle", 60.0),
+		"à pied, loin du cercle")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la voix de l'orage se tait"), 5.0), "loin du cercle, elle se tait (au journal)")
 	await _attendre(3.0)
-	_poser_le_heros(orages.global_position.x + 3.0, orages.global_position.z)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, dedans, "revenu dans le cercle", 60.0), "à pied, revenu dans le cercle")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("\\[histoire\\] quête 7 finie"), 60.0), "revenu, elle finit : quête 7 finie")
 	_verifier(_a_vu("éclair muet dans le nuage") and _a_vu("passage : voix dans l'orage"), "au journal : les éclairs et la voix")
 	_verifier(root.get_node("Joueur").histoire.sait("vu:cinq"), "le monde se souvient : vu:cinq")
