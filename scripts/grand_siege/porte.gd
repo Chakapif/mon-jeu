@@ -46,11 +46,13 @@ func _ready() -> void:
 		planche.position.x = -1.75 + i * 0.5
 		_battant.add_child(planche)
 		_planches.append(planche)
+	var fer := FER.duplicate() as ShaderMaterial  # plus sombre : la lumière du siège est forte
+	fer.set_shader_parameter("clarte", float(nuit.reglages["lumiere"]["fer_clarte"]))
 	for y: float in [0.8, 2.3, 3.7]:
 		var bande := Forteresse.vue("ferrure")
 		bande.position = Vector3(0, y, -0.11)
 		for vue: MeshInstance3D in bande.find_children("*", "MeshInstance3D", true, false):
-			vue.material_override = FER
+			vue.material_override = fer
 		_battant.add_child(bande)
 		_ferrures.append(bande)
 	for x: float in PLACES_ETAIS:

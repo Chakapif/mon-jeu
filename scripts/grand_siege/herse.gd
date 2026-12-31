@@ -260,7 +260,9 @@ func _preparer_le_metal() -> void:
 	_tableaux[Mesh.ARRAY_VERTEX] = _droite
 	_tableaux[Mesh.ARRAY_NORMAL] = sorties[1]
 	_tableaux[Mesh.ARRAY_TEX_UV] = sorties[2]
-	_maille.material_override = FER  # une barre tordue montre l'autre face : _forger() la double
+	var fer := FER.duplicate() as ShaderMaterial  # plus sombre : la lumière du siège est forte
+	fer.set_shader_parameter("clarte", float(nuit.reglages["lumiere"]["fer_clarte"]))
+	_maille.material_override = fer  # une barre tordue montre l'autre face : _forger() la double
 	_forger(0.0)
 
 

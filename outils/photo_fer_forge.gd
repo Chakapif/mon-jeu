@@ -80,11 +80,14 @@ func _lancer() -> void:
 		quit(1)
 		return
 	var porte: Node3D = portes[0]
+	if porte.ouverte:
+		porte.basculer()  # fermée : ses battants et leurs ferrures de face
+	await _images(150)
 	var camera := Camera3D.new()
 	current_scene.add_child(camera)
 	camera.fov = 55.0
 	camera.make_current()
-	camera.global_position = porte.to_global(Vector3(1.2, 2.0, 5.5))
+	camera.global_position = porte.to_global(Vector3(0.8, 1.8, 3.8))
 	camera.look_at(porte.to_global(Vector3(0.0, 1.6, 0.0)))
 	await _photo("porte_chateau")
 	quit(0)
