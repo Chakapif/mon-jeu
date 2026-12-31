@@ -8,13 +8,15 @@ extends Node
 ## exécutent du code libre : d'où cette porte, réduite à une liste fermée.
 ##
 ## Ouverte par debug.gd, seulement si tout est réuni : option --terminal, système
-## « actions_essai » (carte d'essai), jeu non exporté. Rien n'écoute sur le réseau.
-## Chaque demande porte le secret de ce lancement-ci. La première qui peut changer la
-## partie la fait d'abord copier (sauvegarde.gd). Tout s'affiche dans l'onglet 1 et
-## s'écrit au journal.
+## « actions_essai » (carte d'essai), jeu non exporté. Sur Jeanzantest, il faut en plus
+## l'option --porte-d-essai (actions_essai.gd). Rien n'écoute sur le réseau.
+## Chaque demande porte le secret de ce lancement-ci. La première qui peut changer une
+## partie la fait d'abord copier (sauvegarde.gd), et de même pour celle qui suit une mort.
+## Tout s'affiche dans l'onglet 1 et s'écrit au journal.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PassageFichiers := preload("res://scripts/passage_fichiers.gd")
+const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const VERSION := 1  # de la forme des messages ; la même dans serveur.py
 const INTERVALLE := 0.1        # s entre deux lectures
 const DEMANDE_MAX := 10000     # caractères
@@ -39,12 +41,18 @@ func _ready() -> void:
 	minuterie.autostart = true
 	minuterie.timeout.connect(_relever)
 	add_child(minuterie)
+	get_node("/root/Sauvegarde").manche_commencee.connect(_sur_partie_neuve)
 	_annoncer()
 
 
 func _exit_tree() -> void:
 	passage.fermer()
 	_noter("fermée")
+
+
+# La copie d'avant est celle de la partie perdue.
+func _sur_partie_neuve(_numero: int) -> void:
+	_copie_faite = false
 
 
 # Chaque système ajoute ses commandes quand il démarre : la liste peut s'allonger.
@@ -97,11 +105,20 @@ func _traiter(ligne: String) -> void:
 func _executer(nom: String, parametres: Variant) -> Dictionary:
 	var recus: Dictionary = parametres.duplicate() if parametres is Dictionary else {}
 	var refus := Commandes.refus_de(nom, recus) if parametres is Dictionary else "« parametres » attend un objet"
-	if refus == "" and Commandes.change_la_partie(nom):
-		refus = _copier_la_partie()
+	var change := refus == "" and Commandes.change_la_partie(nom)
+	if change:
+		refus = ActionsEssai.empechement(get_tree())
+		if refus == "":
+			refus = _copier_la_partie()
+	var assaut = get_node("/root/Joueur").assaut
+	var essai: bool = assaut.essai
+	if change and refus == "" and ActionsEssai.a_la_demande():
+		assaut.essai = true  # avant d'agir : la partie peut finir pendant l'action
 	var reponse: Dictionary = Commandes.reponse(false, refus) if refus != "" else await Commandes.appeler(nom, recus)
-	if reponse["ok"] and Commandes.change_la_partie(nom):
+	if change and reponse["ok"]:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+	elif change:
+		assaut.essai = essai
 	var issue := "fait" if reponse["ok"] else "refusé"
 	# La liste « à tester » coche une ligne quand le journal contient sa trace : écrire
 	# ici la ligne demandée la cocherait toute seule.

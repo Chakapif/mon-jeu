@@ -12,7 +12,8 @@ import time
 import uuid
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
-PAS_OUVERTE = "La porte du jeu est fermée : le jeu doit être lancé avec --terminal, sur la carte d'essai."
+PAS_OUVERTE = ("La porte du jeu est fermée : le jeu doit être lancé avec --terminal, sur la carte d'essai, "
+               "ou avec --terminal --porte-d-essai, sur Jeanzantest.")
 
 
 class Ferme(Exception):
