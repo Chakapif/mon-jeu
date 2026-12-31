@@ -319,6 +319,7 @@ func _jusqu_au_roi() -> Node3D:
 	var dit := _parler("pnj_marchand_armures")
 	_verifier(dit.contains("couronne") and _a_vu("dit : thibault : Qui porte la couronne"), "Thibault y croit, au journal : %s" % dit.get_slice("\n", 0))
 	await _le_trone()
+	await _le_toit()
 	_verifier(_etape() == "tumulus", "puis on part vers le tumulus")
 	var tumulus := LieuVivant.trouver(self, "tumulus")
 	_verifier(tumulus != null, "le tumulus est sur la carte")
@@ -346,6 +347,24 @@ func _le_trone() -> void:
 	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, devant.global_position - Vector3.UP * 0.7))
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "trone", 5.0), "devant le trône, l'étape est faite (%s)" % _etape())
 	_verifier(_a_vu("\\[salle\\] devant le trône") and _a_vu("dit :  : Il ne lève pas les yeux"), "au journal : devant le trône, et ce qu'on voit")
+
+
+# Le souffle du toit du donjon (en_chemin.gd) : le tremplin lance le héros, l'étape est faite.
+func _le_toit() -> void:
+	_verifier(_etape() == "toit" and _a_vu("dit :  : Du toit du donjon"), "puis le toit du donjon (%s)" % _etape())
+	# Hors du groupe « tremplin » (batiment_ouvert.gd : le dragon ne mène qu'aux îles).
+	var tremplin := current_scene.get_node_or_null("Chateau/Donjon/DonjonOuvert/Haut/Tremplin") as Node3D
+	_verifier(tremplin != null, "le tremplin est sur le toit du donjon")
+	if tremplin == null:
+		return
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, tremplin.global_position + Vector3(0.0, 2.0, 3.0)))
+	await _attendre(0.3)
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, tremplin.global_position + Vector3.UP * 0.2))
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "toit", 5.0), "sur le tremplin du toit, l'étape est faite (%s)" % _etape())
+	_verifier(_a_vu("\\[vol\\] décollage en .* : tremplin, toit du donjon") and _a_vu("dit :  : Le vent te prend"), "au journal : le décollage du toit, et ce qu'on voit")
+	var vol := _heros.get_node_or_null("VolPlane")
+	if vol != null and vol.actif():
+		vol.arreter("essai : la suite")
 
 
 func _sortir_et_lever(tumulus: Node3D) -> void:
