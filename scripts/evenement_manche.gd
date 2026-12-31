@@ -217,9 +217,12 @@ func _sur_heure(id: String, rang: int) -> void:
 	_vie_du_boss = -1.0
 	memoire.oublier_la_manche(0)  # un essai a pu laisser le même numéro
 	memoire.partie = _horloge.garde(DRAGONS)
-	# Leur force suit leurs venues, comme elle suivait les manches.
-	demarrer(int(_fiche.get("premiere_manche", 10)) + (rang - 1) * int(_fiche.get("tous_les", 10)))
+	demarrer(_manche_de_la_venue(rang))
 	_ciel.assombrir(0.0)
+
+
+func _manche_de_la_venue(rang: int) -> int:
+	return int(_fiche.get("premiere_manche", 10)) + (rang - 1) * int(_fiche.get("tous_les", 10))
 
 
 # Arrêtés par /stop pendant leurs signes : le ciel se rend.
@@ -1363,13 +1366,15 @@ func _oublier_la_barriere() -> void:
 
 
 ## Ce que la manche ajoute à ses boss et à leurs monstres (data/vagues.json) :
-## rien à la première manche de l'évènement, puis autant qu'aux squelettes.
+## rien à la première manche de l'évènement, puis autant qu'aux squelettes. Venus à leur heure, leur
+## force suit leurs venues, sauf celles de l'histoire (rang_de_force(), horloge_du_monde.gd).
 func _renfort(reglage: String) -> float:
 	if not est_la_manche():
 		return 1.0
 	if Assaut.actif():  # la vie, elle, est dans vie_selon_niveau.gd
 		return float(Assaut.boss_de(memoire.manche).get("degats", 1.0)) if reglage == "degats_par_vague" else 1.0
-	return Vagues.renfort(reglage, memoire.manche, int(_fiche.get("premiere_manche", 10)))
+	var manche: int = _manche_de_la_venue(_horloge.rang_de_force(DRAGONS)) if _a_son_heure and _horloge != null else memoire.manche
+	return Vagues.renfort(reglage, manche, int(_fiche.get("premiere_manche", 10)))
 
 
 ## La vie de Cethiel, gardée avec la partie : quitter en plein combat ne la soigne pas.
@@ -1414,12 +1419,24 @@ func _suivre_le_dragon() -> void:
 	if not _vie_reprise:
 		_vie_reprise = true
 		if gardee.size() == 2:
-			combat.reprendre_vie(int(gardee[0]), int(gardee[1]))
+			combat.reprendre_vie(roundi(int(gardee[0]) * combat.renfort_vie / _renfort_gardee(combat.renfort_vie)), int(gardee[1]))
+			memoire.etat["vie_dragon_renfort"] = combat.renfort_vie
 		else:
 			combat.reprendre_vie()
 	elif gardee.size() != 2 or int(gardee[0]) != actuelle[0] or int(gardee[1]) != actuelle[1]:
 		memoire.etat["vie_dragon"] = actuelle
+		memoire.etat["vie_dragon_renfort"] = combat.renfort_vie
 		memoire.enregistrer()
+
+
+# Avec quelle hausse sa vie a été écrite. Une partie d'avant cette règle comptait toutes les venues : il
+# reprend la même part de sa vie, pas les mêmes points.
+func _renfort_gardee(sinon: float) -> float:
+	if memoire.etat.has("vie_dragon_renfort"):
+		return float(memoire.etat["vie_dragon_renfort"])
+	if not _a_son_heure or Assaut.actif():
+		return sinon
+	return Vagues.renfort("vie_par_vague", memoire.manche, int(_fiche.get("premiere_manche", 10)))
 
 
 ## Le sorcier n'appelle de monstres sur les îles que tant qu'il faut y monter :

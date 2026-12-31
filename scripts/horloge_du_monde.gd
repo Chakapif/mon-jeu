@@ -95,6 +95,12 @@ func rang(id: String) -> int:
 	return int(memoire["evenements"][id]["rang"])
 
 
+## Celui qui compte pour sa force : 1 pour la première venue, et pour toutes celles d'avant la fin de
+## l'histoire si ses données disent « force_monte_pendant_l_histoire » faux.
+func rang_de_force(id: String) -> int:
+	return maxi(rang(id) - int(memoire["evenements"][id].get("sans_force", 0)), 1)
+
+
 func depuis(id: String) -> float:
 	return float(memoire["temps_s"]) - float(memoire["evenements"][id]["depuis_s"])
 
@@ -134,6 +140,18 @@ static func lieu_retenu(lieu: Node, id: String) -> bool:
 
 
 ## « des » (facultatif) : le fait qui le libère avant la fin.
+# Les venues de l'histoire ne comptent pas pour la force. Une partie d'avant cette règle, l'histoire
+# déjà finie : celles qu'elle a comptées non plus.
+func _oublier_pour_la_force(id: String) -> void:
+	if bool(reglages["evenements"][id].get("force_monte_pendant_l_histoire", true)) or not Catalogue.systeme_actif("histoire"):
+		return
+	var fiche: Dictionary = memoire["evenements"][id]
+	if not get_node("/root/Joueur").histoire.sait(FIN_DE_L_HISTOIRE):
+		fiche["sans_force"] = int(fiche["rang"])
+	elif not fiche.has("sans_force"):
+		fiche["sans_force"] = maxi(int(fiche["rang"]) - (0 if fiche["etat"] == ATTENTE else 1), 0)
+
+
 static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 	if bool(regle.get("pendant_l_histoire", true)) or not Catalogue.systeme_actif("histoire"):
 		return false
@@ -325,6 +343,7 @@ func _commencer_les_signes(id: String) -> void:
 	var fiche: Dictionary = memoire["evenements"][id]
 	fiche["etat"] = SIGNES
 	fiche["rang"] = int(fiche["rang"]) + 1
+	_oublier_pour_la_force(id)
 	fiche["depuis_s"] = memoire["temps_s"]
 	fiche.erase("cede_a")
 	# Même en retard, les signes durent toujours autant : jamais une venue sans prévenir.
@@ -370,6 +389,7 @@ func _relire() -> void:
 		memoire["evenements"][id] = anciens[id] if _lisible(anciens.get(id)) else {
 			"etat": ATTENTE, "rang": 0, "depuis_s": temps, "garde": {},
 			"quand_s": temps + float(reglages["evenements"][id]["premier_s"])}
+		_oublier_pour_la_force(id)
 	# Éteint dans F1 pour un moment, il retrouvera sa place.
 	for id: String in anciens:
 		if not memoire["evenements"].has(id) and _lisible(anciens[id]):
