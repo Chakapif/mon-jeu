@@ -7,6 +7,7 @@ extends Node
 ## par toutes les nuées qui ont la même image et le même liseré.
 ## Les versions et tous leurs nombres sont dans data/effets_vide.json. « aujourdhui » : rien
 ## n'est dessiné ici, signes_tisseombre.gd garde ses dessins d'avant.
+## Les planches animées de Unity Labs (CC0) déjà dans le jeu sont nommées dans « planches ».
 ## Pour chaque sort : la préparation dans la main, le vol, l'impact, et ce qui reste sur la
 ## cible. Au-delà de « lointain_m » de la caméra, ce qui reste sur une cible ne se dessine plus.
 
@@ -16,6 +17,7 @@ const MATIERE := preload("res://scripts/vide_fumee.gdshader")
 const CORPS := preload("res://scripts/corps_ombre.gdshader")
 const CHEMIN := "res://scripts/bdd/data/effets_vide.json"
 const IMAGES := "res://assets/effets/particules/%s.png"
+const PLANCHES := "res://assets/effets/%s"
 const AUJOURDHUI := "aujourdhui"
 const HAUTEUR_CIBLE := 1.8
 const MAINS := ["handslot.r", "hand.r", "wrist.r"]
@@ -327,7 +329,13 @@ func _matiere(fiche: Dictionary) -> ShaderMaterial:
 		_bruit.noise = bruit
 	var m := ShaderMaterial.new()
 	m.shader = MATIERE
-	m.set_shader_parameter("image", load(IMAGES % fiche["image"]))
+	var planche: Array = donnees().get("planches", {}).get(str(fiche["image"]), [])
+	if planche.is_empty():
+		m.set_shader_parameter("image", load(IMAGES % fiche["image"]))
+	else:
+		m.set_shader_parameter("image", load(PLANCHES % planche[0]))
+		m.set_shader_parameter("cases", Vector2(planche[1][0], planche[1][1]))
+		m.set_shader_parameter("transparence", 1.0)
 	m.set_shader_parameter("bruit", _bruit)
 	if fiche.has("lisere"):
 		m.set_shader_parameter("lisere", Color(str(fiche["lisere"])))

@@ -4,6 +4,8 @@ shader_type spatial;
 // ajoutée : son cœur est noir, il se lit de jour. En vieillissant, elle se ronge par le bord
 // (un bruit), et ce bord rongé prend un liseré violet : c'est lui qu'on voit de nuit.
 // Les images de assets/effets/particules ont un fond noir : leur clarté sert de transparence.
+// Une planche d'images animées (Unity Labs, assets/effets/unity_labs) se lit une fois dans la
+// vie du grain, deux images fondues : « cases » donne sa grille, sa transparence sert de matière.
 // Une seule matière par image : tous les ennemis maudits la partagent.
 render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;
 
@@ -14,6 +16,8 @@ uniform float force_lisere = 0.9;   // 0 : rien que du noir
 uniform float ronge = 0.55;         // la part mangée au bout de sa vie
 uniform float largeur_lisere = 0.18;
 uniform float densite = 1.4;        // plus de 1 : un cœur plein, opaque
+uniform vec2 cases = vec2(1.0);     // la grille de la planche ; (1, 1) : une seule image
+uniform float transparence = 0.0;   // 1 : la planche a sa transparence, 0 : sa clarté en tient lieu
 
 varying float age;
 varying float graine;
@@ -30,8 +34,15 @@ void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * face;
 }
 
+vec4 case_de(float n, vec2 uv) {
+	n = min(floor(n), cases.x * cases.y - 1.0);
+	return texture(image, (uv + vec2(mod(n, cases.x), floor(n / cases.x))) / cases);
+}
+
 void fragment() {
-	float a = texture(image, UV).r;
+	float vue = age * (cases.x * cases.y - 1.0);
+	vec4 t = mix(case_de(vue, UV), case_de(vue + 1.0, UV), fract(vue));
+	float a = mix(t.r, t.a, transparence);
 	float n = texture(bruit, UV * 0.7 + vec2(graine * 3.7, graine * 1.9 + age * 0.15)).r;
 	float matiere = a * (0.55 + 0.9 * n);
 	float seuil = 0.04 + age * ronge;

@@ -60,7 +60,7 @@ def main():
                           "-c:v", anime, "-loop", "0", "-quality", "62", "-compression_level", "4",
                           os.path.join(sortie, nom + ".webp")):
                     vues.append({"fichier": nom + ".webp", "vue": f"{moment}, à gauche aujourd'hui, à droite « {fiche['nom']} »"})
-            fixe = os.path.join(apres, "0040.jpg" if sort == "trait_du_vide" else "0060.jpg")
+            fixe = os.path.join(apres, "0038.jpg" if sort == "trait_du_vide" else "0050.jpg")
             if os.path.exists(fixe):
                 shutil.copy(fixe, os.path.join(sortie, f"{nom}-fixe.jpg"))
                 vues.append({"fichier": f"{nom}-fixe.jpg", "vue": f"{moment}, une image"})
@@ -68,11 +68,11 @@ def main():
             "numero": numero,
             "nom": fiche["nom"],
             "explication": f"{fiche['nom']} : la version d'aujourd'hui à gauche, la nouvelle à droite.",
-            "auteur": "Fait pour ce jeu ; images de fumée : Kenney (Particle Pack)",
-            "licence": "AGPLv3 (le jeu) ; images de fumée CC0",
+            "auteur": "Fait pour ce jeu ; fumées : Unity Labs Paris (WispySmoke01, Explosion00) et Kenney (Particle Pack)",
+            "licence": "AGPLv3 (le jeu) ; fumées CC0",
             "images": vues,
             "fiche": {
-                "Ce que c'est": "Particules de Godot et une matière partagée ; images de fumée déjà dans le jeu.",
+                "Ce que c'est": "Particules de Godot, une matière partagée, et les planches de fumée Unity Labs déjà dans le jeu.",
                 "Tourné": "Dans le jeu, carte d'essai, sur un squelette, de jour puis de nuit.",
                 "Si oui": "Seule la version choisie se dessine ; les autres restent dans les données.",
             },
@@ -81,12 +81,14 @@ def main():
     for moment in ["jour", "nuit"]:
         dossiers = [os.path.join(images, f"{sort}-{moment}-{v}") for v in ["aujourdhui", *versions.keys()]]
         dossiers = [d for d in dossiers if os.path.isdir(d)]
-        if len(dossiers) == 4:
+        if len(dossiers) >= 2:
             args = []
             for d in dossiers:
                 args += entree(d)
-            ffmpeg(*args, "-filter_complex", "[0:v][1:v][2:v][3:v]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0[v]",
-                   "-map", "[v]", "-c:v", video, "-b:v", "12M", "-pix_fmt", "yuv420p",
+            k = len(dossiers)
+            filtre = ("[0:v][1:v][2:v][3:v]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0[v]" if k == 4
+                      else "".join(f"[{i}:v]" for i in range(k)) + f"hstack=inputs={k}[v]")
+            ffmpeg(*args, "-filter_complex", filtre, "-map", "[v]", "-c:v", video, "-b:v", "12M", "-pix_fmt", "yuv420p",
                    os.path.join(sortie, f"ensemble-{moment}.mp4"))
     titre = {"trait_du_vide": "Le Trait du Vide", "malediction": "La Malédiction"}.get(sort, sort)
     sujet = {

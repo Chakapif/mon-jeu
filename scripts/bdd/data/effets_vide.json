@@ -1,72 +1,577 @@
 {
-	"_lisez_moi": "Ce qu'on voit des sorts du Tisseombre (effets_vide.gd, posé par signes_tisseombre.gd). « choisies » : la version jouée de chaque sort ; « aujourdhui » garde le dessin d'avant, rien de neuf n'est dessiné. Les autres versions attendent le choix dans la galerie (choix provisoire : aujourdhui partout). Une version : preparation (dans la main, pendant l'incantation), vol (le trait en route), impact (une ou plusieurs bouffées), reste (sur la cible tant qu'elle est maudite). « fil » : le fil d'ombre d'avant est gardé ; « trainee » : la traînée d'avant du trait est gardée. Couleurs : celles du héros, jamais le violet bleu du Vide ennemi ni l'or « à parer ».",
-	"choisies": { "trait_du_vide": "aujourdhui", "malediction": "aujourdhui" },
+	"_lisez_moi": "Ce qu'on voit des sorts du Tisseombre (effets_vide.gd, posé par signes_tisseombre.gd). « choisies » : la version jouée de chaque sort ; « aujourdhui » garde le dessin d'avant, rien de neuf n'est dessiné. Les autres versions (refaites le 31/12 avec les planches Unity Labs ; Rongé gardé) attendent le choix dans la galerie (choix provisoire : aujourdhui partout). Une version : preparation (dans la main, pendant l'incantation), vol (le trait en route), impact (une ou plusieurs bouffées), reste (sur la cible tant qu'elle est maudite). « fil » : le fil d'ombre d'avant est gardé ; « trainee » : la traînée d'avant du trait est gardée. Couleurs : celles du héros, jamais le violet bleu du Vide ennemi ni l'or « à parer ».",
+	"choisies": {
+		"trait_du_vide": "aujourdhui",
+		"malediction": "aujourdhui"
+	},
 	"_nuee": "Une nuée : image (assets/effets/particules, Kenney, CC0), nombre, vie_s, taille_m [min, max], grandit [au début, à la fin] (part de la taille), couleur, opacite, forme (point, sphere, anneau), rayon_m, vitesse [min, max], direction, ouverture (degrés), gravite, frein, tourne (autour de son centre), aspire (négatif : vers le centre), explosif (0 à 1), rotation (degrés par s), lisere, force_lisere, ronge, au_pied (part de la hauteur de la cible, 0 : ses pieds).",
 	"lointain_m": 45.0,
 	"versions": {
 		"trait_du_vide": {
-			"encre": {
-				"nom": "Encre",
+			"volutes": {
+				"nom": "Volutes",
 				"trainee": false,
-				"preparation": { "image": "smoke_07", "nombre": 18, "vie_s": 0.55, "taille_m": [0.16, 0.34], "grandit": [1.0, 0.3], "couleur": "120610", "opacite": 0.95, "forme": "sphere", "rayon_m": 0.55, "vitesse": [0.0, 0.2], "aspire": -9.0, "rotation": 120.0, "lisere": "7f3f8f", "force_lisere": 0.9, "ronge": 0.35 },
-				"vol": { "image": "smoke_07", "nombre": 34, "vie_s": 0.38, "taille_m": [0.22, 0.42], "grandit": [1.0, 0.25], "couleur": "0d040c", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.06, "vitesse": [0.1, 0.5], "ouverture": 180.0, "rotation": 90.0, "lisere": "8a4a9a", "force_lisere": 1.0, "ronge": 0.5 },
+				"preparation": {
+					"image": "fumee",
+					"nombre": 8,
+					"vie_s": 0.7,
+					"taille_m": [
+						0.35,
+						0.55
+					],
+					"grandit": [
+						1.0,
+						0.35
+					],
+					"couleur": "0d040c",
+					"opacite": 1.0,
+					"forme": "sphere",
+					"rayon_m": 0.45,
+					"vitesse": [
+						0.0,
+						0.1
+					],
+					"aspire": -6.0,
+					"rotation": 40.0,
+					"lisere": "8a4a9a",
+					"force_lisere": 0.9,
+					"ronge": 0.25
+				},
+				"vol": {
+					"image": "fumee",
+					"nombre": 22,
+					"vie_s": 0.5,
+					"taille_m": [
+						0.45,
+						0.7
+					],
+					"grandit": [
+						0.8,
+						1.3
+					],
+					"couleur": "0a0309",
+					"opacite": 1.0,
+					"forme": "sphere",
+					"rayon_m": 0.08,
+					"vitesse": [
+						0.0,
+						0.3
+					],
+					"ouverture": 180.0,
+					"rotation": 60.0,
+					"lisere": "8a4a9a",
+					"force_lisere": 1.0,
+					"ronge": 0.35
+				},
 				"impact": [
-					{ "image": "smoke_03", "nombre": 16, "vie_s": 0.7, "taille_m": [0.5, 1.0], "grandit": [0.5, 1.4], "couleur": "0b030a", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.15, "vitesse": [2.5, 5.5], "ouverture": 180.0, "frein": 6.0, "explosif": 1.0, "une_fois": true, "rotation": 60.0, "lisere": "7f3f8f", "force_lisere": 0.9, "ronge": 0.7 }
+					{
+						"image": "explosion_sombre",
+						"nombre": 3,
+						"vie_s": 0.8,
+						"taille_m": [
+							1.6,
+							2.2
+						],
+						"grandit": [
+							0.6,
+							1.2
+						],
+						"couleur": "080207",
+						"opacite": 1.0,
+						"forme": "sphere",
+						"rayon_m": 0.1,
+						"vitesse": [
+							0.0,
+							0.2
+						],
+						"explosif": 1.0,
+						"une_fois": true,
+						"rotation": 20.0,
+						"lisere": "9a55b0",
+						"force_lisere": 1.0,
+						"ronge": 0.2
+					},
+					{
+						"image": "fumee",
+						"nombre": 8,
+						"vie_s": 1.2,
+						"taille_m": [
+							0.7,
+							1.1
+						],
+						"grandit": [
+							0.5,
+							1.4
+						],
+						"couleur": "0b030a",
+						"opacite": 0.95,
+						"forme": "sphere",
+						"rayon_m": 0.2,
+						"vitesse": [
+							1.5,
+							3.0
+						],
+						"ouverture": 180.0,
+						"frein": 4.0,
+						"explosif": 1.0,
+						"une_fois": true,
+						"rotation": 30.0,
+						"lisere": "8a4a9a",
+						"force_lisere": 0.9,
+						"ronge": 0.35
+					}
 				],
-				"reste": { "image": "smoke_07", "nombre": 6, "vie_s": 1.1, "taille_m": [0.25, 0.45], "grandit": [0.6, 1.2], "couleur": "140712", "opacite": 0.8, "forme": "sphere", "rayon_m": 0.25, "au_pied": 0.6, "vitesse": [0.3, 0.7], "direction": [0, 1, 0], "ouverture": 25.0, "une_fois": true, "explosif": 0.6, "lisere": "6e3a7e", "force_lisere": 0.7, "ronge": 0.6 }
+				"reste": {
+					"image": "fumee",
+					"nombre": 4,
+					"vie_s": 1.4,
+					"taille_m": [
+						0.5,
+						0.8
+					],
+					"grandit": [
+						0.6,
+						1.2
+					],
+					"couleur": "120610",
+					"opacite": 0.85,
+					"forme": "sphere",
+					"rayon_m": 0.25,
+					"au_pied": 0.6,
+					"vitesse": [
+						0.4,
+						0.7
+					],
+					"direction": [
+						0,
+						1,
+						0
+					],
+					"ouverture": 25.0,
+					"une_fois": true,
+					"explosif": 0.5,
+					"retard_s": 0.3,
+					"lisere": "6e3a7e",
+					"force_lisere": 0.8,
+					"ronge": 0.35
+				}
 			},
-			"dechirure": {
-				"nom": "Déchirure",
-				"trainee": false,
-				"preparation": { "image": "twirl_02", "nombre": 8, "vie_s": 0.6, "taille_m": [0.35, 0.55], "grandit": [0.4, 1.0], "couleur": "0a0309", "opacite": 1.0, "forme": "point", "vitesse": [0.0, 0.0], "rotation": -540.0, "lisere": "9a55b0", "force_lisere": 1.0, "ronge": 0.4 },
-				"vol": { "image": "twirl_01", "nombre": 20, "vie_s": 0.3, "taille_m": [0.45, 0.6], "grandit": [1.0, 0.2], "couleur": "070206", "opacite": 1.0, "forme": "point", "vitesse": [0.0, 0.1], "rotation": -720.0, "lisere": "a060b8", "force_lisere": 1.0, "ronge": 0.45 },
-				"impact": [
-					{ "image": "twirl_03", "nombre": 10, "vie_s": 0.4, "taille_m": [0.9, 1.3], "grandit": [1.3, 0.1], "couleur": "070206", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.05, "vitesse": [0.0, 0.2], "explosif": 1.0, "une_fois": true, "rotation": -600.0, "lisere": "a060b8", "force_lisere": 1.0, "ronge": 0.3 },
-					{ "image": "flame_03", "nombre": 12, "vie_s": 0.6, "taille_m": [0.35, 0.7], "grandit": [0.6, 1.2], "couleur": "0b030a", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.3, "vitesse": [1.5, 3.5], "direction": [0, 1, 0], "ouverture": 70.0, "frein": 3.0, "explosif": 0.9, "une_fois": true, "retard_s": 0.18, "lisere": "8a4a9a", "force_lisere": 0.9, "ronge": 0.6 }
-				],
-				"reste": { "image": "flame_05", "nombre": 6, "vie_s": 0.7, "taille_m": [0.25, 0.45], "grandit": [1.0, 0.4], "couleur": "100510", "opacite": 0.9, "forme": "sphere", "rayon_m": 0.3, "au_pied": 0.55, "vitesse": [0.6, 1.2], "direction": [0, 1, 0], "ouverture": 20.0, "une_fois": true, "explosif": 0.3, "retard_s": 0.35, "lisere": "7f3f8f", "force_lisere": 0.8, "ronge": 0.5 }
-			},
-			"cendre": {
-				"nom": "Cendre",
+			"encre_lourde": {
+				"nom": "Encre lourde",
 				"trainee": true,
-				"preparation": { "image": "smoke_05", "nombre": 14, "vie_s": 0.8, "taille_m": [0.12, 0.24], "grandit": [1.0, 0.6], "couleur": "1a0c18", "opacite": 0.9, "forme": "sphere", "rayon_m": 0.15, "vitesse": [0.2, 0.5], "direction": [0, 1, 0], "ouverture": 40.0, "gravite": [0, 0.8, 0], "tourne": 1.5, "rotation": 45.0, "lisere": "6e3a7e", "force_lisere": 0.8, "ronge": 0.55 },
-				"vol": { "image": "smoke_05", "nombre": 26, "vie_s": 0.6, "taille_m": [0.18, 0.32], "grandit": [1.0, 1.6], "couleur": "160914", "opacite": 0.85, "forme": "sphere", "rayon_m": 0.05, "vitesse": [0.0, 0.3], "ouverture": 180.0, "gravite": [0, -0.6, 0], "rotation": 40.0, "lisere": "6e3a7e", "force_lisere": 0.7, "ronge": 0.65 },
+				"preparation": {
+					"image": "fumee",
+					"nombre": 6,
+					"vie_s": 0.9,
+					"taille_m": [
+						0.25,
+						0.4
+					],
+					"grandit": [
+						0.6,
+						1.2
+					],
+					"couleur": "0d040c",
+					"opacite": 1.0,
+					"forme": "sphere",
+					"rayon_m": 0.1,
+					"vitesse": [
+						0.0,
+						0.15
+					],
+					"gravite": [
+						0,
+						-1.2,
+						0
+					],
+					"rotation": 25.0,
+					"lisere": "8a4a9a",
+					"force_lisere": 0.8,
+					"ronge": 0.3
+				},
+				"vol": {
+					"image": "fumee",
+					"nombre": 30,
+					"vie_s": 0.7,
+					"taille_m": [
+						0.35,
+						0.55
+					],
+					"grandit": [
+						0.7,
+						1.5
+					],
+					"couleur": "0a0309",
+					"opacite": 1.0,
+					"forme": "sphere",
+					"rayon_m": 0.06,
+					"vitesse": [
+						0.0,
+						0.2
+					],
+					"ouverture": 180.0,
+					"gravite": [
+						0,
+						-0.8,
+						0
+					],
+					"rotation": 30.0,
+					"lisere": "8a4a9a",
+					"force_lisere": 0.9,
+					"ronge": 0.4
+				},
 				"impact": [
-					{ "image": "smoke_10", "nombre": 14, "vie_s": 1.0, "taille_m": [0.5, 1.1], "grandit": [0.6, 1.5], "couleur": "120610", "opacite": 0.95, "forme": "sphere", "rayon_m": 0.2, "vitesse": [1.5, 4.0], "ouverture": 180.0, "frein": 4.5, "explosif": 1.0, "une_fois": true, "rotation": 30.0, "lisere": "6e3a7e", "force_lisere": 0.7, "ronge": 0.7 },
-					{ "image": "dirt_02", "nombre": 16, "vie_s": 1.4, "taille_m": [0.05, 0.11], "grandit": [1.0, 0.6], "couleur": "0d050c", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.3, "vitesse": [1.0, 3.0], "ouverture": 180.0, "gravite": [0, -2.5, 0], "frein": 1.5, "explosif": 1.0, "une_fois": true, "rotation": 200.0, "lisere": "5a2f66", "force_lisere": 0.4, "ronge": 0.3 }
+					{
+						"image": "fumee",
+						"nombre": 14,
+						"vie_s": 1.6,
+						"taille_m": [
+							0.9,
+							1.5
+						],
+						"grandit": [
+							0.3,
+							1.6
+						],
+						"couleur": "090208",
+						"opacite": 1.0,
+						"forme": "sphere",
+						"rayon_m": 0.2,
+						"vitesse": [
+							0.8,
+							2.2
+						],
+						"ouverture": 180.0,
+						"frein": 3.0,
+						"explosif": 1.0,
+						"une_fois": true,
+						"rotation": 15.0,
+						"lisere": "8a4a9a",
+						"force_lisere": 0.9,
+						"ronge": 0.4
+					}
 				],
-				"reste": { "image": "smoke_05", "nombre": 8, "vie_s": 1.4, "taille_m": [0.15, 0.3], "grandit": [1.0, 1.5], "couleur": "140712", "opacite": 0.8, "forme": "sphere", "rayon_m": 0.35, "au_pied": 0.7, "vitesse": [0.1, 0.3], "gravite": [0, -0.3, 0], "une_fois": true, "explosif": 0.4, "lisere": "5a2f66", "force_lisere": 0.6, "ronge": 0.6 }
+				"reste": {
+					"image": "fumee",
+					"nombre": 4,
+					"vie_s": 1.8,
+					"taille_m": [
+						0.5,
+						0.8
+					],
+					"grandit": [
+						0.6,
+						1.3
+					],
+					"couleur": "120610",
+					"opacite": 0.85,
+					"forme": "sphere",
+					"rayon_m": 0.25,
+					"au_pied": 0.55,
+					"vitesse": [
+						0.05,
+						0.2
+					],
+					"gravite": [
+						0,
+						-0.4,
+						0
+					],
+					"une_fois": true,
+					"explosif": 0.5,
+					"retard_s": 0.4,
+					"lisere": "6e3a7e",
+					"force_lisere": 0.8,
+					"ronge": 0.4
+				}
 			}
 		},
 		"malediction": {
 			"linceul": {
 				"nom": "Linceul",
 				"fil": false,
-				"preparation": { "image": "smoke_07", "nombre": 12, "vie_s": 0.5, "taille_m": [0.2, 0.4], "grandit": [0.5, 1.2], "couleur": "120610", "opacite": 0.95, "forme": "sphere", "rayon_m": 0.12, "vitesse": [0.6, 1.4], "direction": [0, 1, 0], "ouverture": 50.0, "explosif": 0.7, "une_fois": true, "lisere": "7f3f8f", "force_lisere": 0.9, "ronge": 0.5 },
-				"vol": { "image": "smoke_07", "nombre": 40, "vie_s": 0.3, "taille_m": [0.2, 0.36], "grandit": [1.0, 0.5], "couleur": "0d040c", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.08, "vitesse": [0.0, 0.3], "ouverture": 180.0, "rotation": 120.0, "lisere": "8a4a9a", "force_lisere": 1.0, "ronge": 0.5, "vitesse_vol_m_s": 28.0 },
+				"preparation": {
+					"image": "fumee",
+					"nombre": 5,
+					"vie_s": 0.6,
+					"taille_m": [
+						0.35,
+						0.5
+					],
+					"grandit": [
+						0.5,
+						1.2
+					],
+					"couleur": "0d040c",
+					"opacite": 1.0,
+					"forme": "sphere",
+					"rayon_m": 0.1,
+					"vitesse": [
+						0.5,
+						1.0
+					],
+					"direction": [
+						0,
+						1,
+						0
+					],
+					"ouverture": 40.0,
+					"explosif": 0.8,
+					"une_fois": true,
+					"lisere": "8a4a9a",
+					"force_lisere": 0.9,
+					"ronge": 0.3
+				},
+				"vol": {
+					"image": "fumee",
+					"nombre": 18,
+					"vie_s": 0.35,
+					"taille_m": [
+						0.35,
+						0.5
+					],
+					"grandit": [
+						1.0,
+						0.6
+					],
+					"couleur": "0a0309",
+					"opacite": 1.0,
+					"forme": "sphere",
+					"rayon_m": 0.08,
+					"vitesse": [
+						0.0,
+						0.2
+					],
+					"ouverture": 180.0,
+					"rotation": 60.0,
+					"lisere": "8a4a9a",
+					"force_lisere": 1.0,
+					"ronge": 0.35,
+					"vitesse_vol_m_s": 24.0
+				},
 				"impact": [
-					{ "image": "smoke_03", "nombre": 20, "vie_s": 0.9, "taille_m": [0.4, 0.8], "grandit": [0.5, 1.3], "couleur": "0b030a", "opacite": 1.0, "forme": "anneau", "rayon_m": 0.55, "au_pied": 0.0, "vitesse": [1.5, 2.6], "direction": [0, 1, 0], "ouverture": 15.0, "tourne": 4.0, "frein": 1.5, "explosif": 0.9, "une_fois": true, "lisere": "7f3f8f", "force_lisere": 0.9, "ronge": 0.6 }
+					{
+						"image": "fumee",
+						"nombre": 10,
+						"vie_s": 1.2,
+						"taille_m": [
+							0.7,
+							1.0
+						],
+						"grandit": [
+							0.5,
+							1.3
+						],
+						"couleur": "090208",
+						"opacite": 1.0,
+						"forme": "anneau",
+						"rayon_m": 0.5,
+						"au_pied": 0.0,
+						"vitesse": [
+							1.2,
+							2.0
+						],
+						"direction": [
+							0,
+							1,
+							0
+						],
+						"ouverture": 15.0,
+						"tourne": 3.0,
+						"frein": 1.5,
+						"explosif": 0.9,
+						"une_fois": true,
+						"lisere": "8a4a9a",
+						"force_lisere": 0.9,
+						"ronge": 0.35
+					}
 				],
-				"reste": { "image": "smoke_07", "nombre": 10, "vie_s": 1.6, "taille_m": [0.35, 0.6], "grandit": [0.6, 1.1], "couleur": "100510", "opacite": 0.85, "forme": "anneau", "rayon_m": 0.45, "au_pied": 0.05, "vitesse": [0.5, 0.9], "direction": [0, 1, 0], "ouverture": 10.0, "tourne": 1.6, "rotation": 30.0, "lisere": "7a3f8a", "force_lisere": 0.85, "ronge": 0.6 }
-			},
-			"encre": {
-				"nom": "Encre dans l'eau",
-				"fil": true,
-				"preparation": { "image": "smoke_02", "nombre": 8, "vie_s": 0.6, "taille_m": [0.15, 0.3], "grandit": [0.4, 1.4], "couleur": "120610", "opacite": 0.95, "forme": "sphere", "rayon_m": 0.08, "vitesse": [0.1, 0.4], "ouverture": 180.0, "frein": 2.0, "explosif": 0.8, "une_fois": true, "lisere": "7f3f8f", "force_lisere": 0.8, "ronge": 0.45 },
-				"impact": [
-					{ "image": "smoke_02", "nombre": 12, "vie_s": 1.4, "taille_m": [0.3, 0.6], "grandit": [0.3, 1.8], "couleur": "0b030a", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.15, "au_pied": 0.6, "vitesse": [0.4, 1.2], "ouverture": 180.0, "frein": 1.2, "explosif": 0.9, "une_fois": true, "rotation": 25.0, "lisere": "7f3f8f", "force_lisere": 0.85, "ronge": 0.65 }
-				],
-				"reste": { "image": "smoke_02", "nombre": 8, "vie_s": 2.2, "taille_m": [0.3, 0.5], "grandit": [0.3, 1.6], "couleur": "0e040d", "opacite": 0.85, "forme": "sphere", "rayon_m": 0.22, "au_pied": 0.6, "vitesse": [0.05, 0.25], "ouverture": 180.0, "gravite": [0, -0.35, 0], "frein": 0.5, "rotation": 20.0, "lisere": "6e3a7e", "force_lisere": 0.8, "ronge": 0.7 }
+				"reste": {
+					"image": "fumee",
+					"nombre": 6,
+					"vie_s": 2.0,
+					"taille_m": [
+						0.6,
+						0.9
+					],
+					"grandit": [
+						0.6,
+						1.2
+					],
+					"couleur": "100510",
+					"opacite": 0.85,
+					"forme": "anneau",
+					"rayon_m": 0.45,
+					"au_pied": 0.05,
+					"vitesse": [
+						0.4,
+						0.7
+					],
+					"direction": [
+						0,
+						1,
+						0
+					],
+					"ouverture": 10.0,
+					"tourne": 1.4,
+					"rotation": 20.0,
+					"lisere": "7a3f8a",
+					"force_lisere": 0.85,
+					"ronge": 0.35
+				}
 			},
 			"ronge": {
 				"nom": "Rongé",
 				"fil": true,
 				"corps": 0.55,
 				"impact": [
-					{ "image": "smoke_07", "nombre": 10, "vie_s": 0.7, "taille_m": [0.3, 0.6], "grandit": [0.6, 1.3], "couleur": "0b030a", "opacite": 1.0, "forme": "sphere", "rayon_m": 0.35, "au_pied": 0.5, "vitesse": [0.5, 1.4], "ouverture": 180.0, "frein": 2.0, "explosif": 1.0, "une_fois": true, "lisere": "7f3f8f", "force_lisere": 0.9, "ronge": 0.6 }
+					{
+						"image": "smoke_07",
+						"nombre": 10,
+						"vie_s": 0.7,
+						"taille_m": [
+							0.3,
+							0.6
+						],
+						"grandit": [
+							0.6,
+							1.3
+						],
+						"couleur": "0b030a",
+						"opacite": 1.0,
+						"forme": "sphere",
+						"rayon_m": 0.35,
+						"au_pied": 0.5,
+						"vitesse": [
+							0.5,
+							1.4
+						],
+						"ouverture": 180.0,
+						"frein": 2.0,
+						"explosif": 1.0,
+						"une_fois": true,
+						"lisere": "7f3f8f",
+						"force_lisere": 0.9,
+						"ronge": 0.6
+					}
 				],
-				"reste": { "image": "smoke_07", "nombre": 5, "vie_s": 1.3, "taille_m": [0.25, 0.4], "grandit": [0.6, 1.2], "couleur": "120610", "opacite": 0.75, "forme": "sphere", "rayon_m": 0.3, "au_pied": 0.55, "vitesse": [0.3, 0.6], "direction": [0, 1, 0], "ouverture": 25.0, "lisere": "6e3a7e", "force_lisere": 0.7, "ronge": 0.6 }
+				"reste": {
+					"image": "smoke_07",
+					"nombre": 5,
+					"vie_s": 1.3,
+					"taille_m": [
+						0.25,
+						0.4
+					],
+					"grandit": [
+						0.6,
+						1.2
+					],
+					"couleur": "120610",
+					"opacite": 0.75,
+					"forme": "sphere",
+					"rayon_m": 0.3,
+					"au_pied": 0.55,
+					"vitesse": [
+						0.3,
+						0.6
+					],
+					"direction": [
+						0,
+						1,
+						0
+					],
+					"ouverture": 25.0,
+					"lisere": "6e3a7e",
+					"force_lisere": 0.7,
+					"ronge": 0.6
+				}
+			},
+			"ronge_volutes": {
+				"nom": "Rongé, sous les volutes",
+				"fil": true,
+				"corps": 0.55,
+				"impact": [
+					{
+						"image": "fumee",
+						"nombre": 6,
+						"vie_s": 1.0,
+						"taille_m": [
+							0.6,
+							0.9
+						],
+						"grandit": [
+							0.6,
+							1.3
+						],
+						"couleur": "090208",
+						"opacite": 1.0,
+						"forme": "sphere",
+						"rayon_m": 0.3,
+						"au_pied": 0.5,
+						"vitesse": [
+							0.5,
+							1.2
+						],
+						"ouverture": 180.0,
+						"frein": 2.0,
+						"explosif": 1.0,
+						"une_fois": true,
+						"lisere": "8a4a9a",
+						"force_lisere": 0.9,
+						"ronge": 0.35
+					}
+				],
+				"reste": {
+					"image": "fumee",
+					"nombre": 4,
+					"vie_s": 1.8,
+					"taille_m": [
+						0.5,
+						0.8
+					],
+					"grandit": [
+						0.6,
+						1.2
+					],
+					"couleur": "120610",
+					"opacite": 0.8,
+					"forme": "sphere",
+					"rayon_m": 0.3,
+					"au_pied": 0.6,
+					"vitesse": [
+						0.3,
+						0.5
+					],
+					"direction": [
+						0,
+						1,
+						0
+					],
+					"ouverture": 25.0,
+					"rotation": 15.0,
+					"lisere": "6e3a7e",
+					"force_lisere": 0.8,
+					"ronge": 0.35
+				}
 			}
 		}
+	},
+	"_planches": "Planches animées déjà dans le jeu : Unity Labs (CC0), assets/effets/unity_labs/License.txt. Nom -> [fichier sous assets/effets, [colonnes, lignes]]. « fumee » : WispySmoke01 ; « explosion_sombre » : Explosion00, dont le feu devient une ombre (seule sa forme compte, la couleur est celle de la nuée).",
+	"planches": {
+		"fumee": [
+			"unity_labs/fumee_8x8.webp",
+			[
+				8,
+				8
+			]
+		],
+		"explosion_sombre": [
+			"unity_labs/explosion_sombre_5x5.webp",
+			[
+				5,
+				5
+			]
+		]
 	}
 }

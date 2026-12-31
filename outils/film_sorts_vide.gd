@@ -4,6 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --fixed-fps 30 --path . -s res://outils/film_sorts_vide.gd -- dossier trait_du_vide
 ##   ... -- dossier malediction
+##   ... -- dossier trait_du_vide court : une seule version neuve, de jour, 45 images (vérifier
+##   que tout se dessine avant le long tournage)
 ## Sur la carte d'essai, de jour puis de nuit, sur un vrai squelette qui ne bouge pas : la
 ## version d'aujourd'hui, puis chaque version de data/effets_vide.json. Une image par image
 ## affichée, dans dossier/<sort>-<jour|nuit>-<version>/0000.jpg ; montage_sorts_vide.py en
@@ -14,8 +16,8 @@ const EffetsVide := preload("res://scripts/effets_vide.gd")
 const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(1280, 720)
 const IPS := 30
-const IMAGES := 150           # 5 s
-const ECART_M := 7.0          # du héros au squelette
+const IMAGES := 120           # 4 s : le serveur dessine sans carte graphique, 4 s par image
+const ECART_M := 5.0          # du héros au squelette, la caméra assez près pour voir sa main
 const NOMS := {"trait_du_vide": "Trait du Vide", "malediction": "Malédiction"}
 
 var _dossier := "films"
@@ -26,6 +28,7 @@ var _t: Node
 var _cible: Node3D
 var _etiquette: Label
 var _p: Personnage
+var _images := IMAGES
 
 
 func _initialize() -> void:
@@ -65,7 +68,12 @@ func _lancer() -> void:
 	_cadrer()
 	await _attendre(1.0)
 	var versions: Array = [EffetsVide.AUJOURDHUI] + EffetsVide.donnees()["versions"][_sort].keys()
-	for moment: String in ["jour", "nuit"]:
+	var moments := ["jour", "nuit"]
+	if "court" in mots:
+		versions = [versions[1]]
+		moments = ["jour"]
+		_images = 45
+	for moment: String in moments:
 		if moment == "nuit":
 			_eteindre_le_soleil()
 		for v: String in versions:
@@ -92,12 +100,12 @@ func _cadrer() -> void:
 	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
 		calque.visible = false
 	var camera := Camera3D.new()
-	camera.fov = 50.0
+	camera.fov = 45.0
 	_scene.add_child(camera)
 	var devant: Vector3 = _joueur.devant()
 	var cote: Vector3 = devant.cross(Vector3.UP).normalized()
 	var milieu: Vector3 = _joueur.global_position + devant * ECART_M * 0.5
-	camera.look_at_from_position(milieu + cote * 5.4 - devant * 0.6 + Vector3.UP * 1.7, milieu + Vector3.UP * 1.0)
+	camera.look_at_from_position(milieu + cote * 4.0 - devant * 0.3 + Vector3.UP * 1.5, milieu + Vector3.UP * 1.1)
 	camera.current = true
 	var calque := CanvasLayer.new()
 	calque.layer = 120
@@ -139,8 +147,8 @@ func _tourner(moment: String, version: String) -> void:
 	var debut := Time.get_ticks_msec()
 	var dessins: Array[float] = []
 	var triangles: Array[float] = []
-	for i in IMAGES:
-		if i == 4 or (_sort == Tisseombre.TRAIT and i == 80):
+	for i in _images:
+		if i == 4 or (_sort == Tisseombre.TRAIT and i == 64):
 			combat._recharges.clear()
 			_p.restaurer_tout()
 			_joueur.get_node("Ciblage").choisir(_cible)
@@ -153,7 +161,7 @@ func _tourner(moment: String, version: String) -> void:
 		root.get_texture().get_image().save_jpg(ici.path_join("%04d.jpg" % i), 0.88)
 	RenderingServer.render_loop_enabled = false
 	print("film_sorts_vide : %s, %d images en %d ms ; appels de dessin moyen %.0f, au plus %.0f ; triangles moyen %.0f, au plus %.0f" % [
-		ici, IMAGES, Time.get_ticks_msec() - debut, _moyenne(dessins), dessins.max(), _moyenne(triangles), triangles.max()])
+		ici, _images, Time.get_ticks_msec() - debut, _moyenne(dessins), dessins.max(), _moyenne(triangles), triangles.max()])
 
 
 func _moyenne(l: Array[float]) -> float:
