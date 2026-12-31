@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "trone",
-			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Le trône de pierre de main, inchangé. Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[salle\\] devant le trône",
@@ -61,11 +61,6 @@
 						"texte": "Le vieux roi n'en a jamais porté. Va le voir, au fond de la grande salle.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					-60,
-					-40,
-					70
 				]
 			},
 			"phrases_fin": [
@@ -89,7 +84,7 @@
 		},
 		{
 			"id": "toit",
-			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[vol\\] décollage en .* : tremplin, toit du donjon",
@@ -102,11 +97,6 @@
 			],
 			"ou": "sur le toit du donjon, dans le souffle",
 			"en_chemin": {
-				"depasse": [
-					-60,
-					-40,
-					70
-				]
 			},
 			"phrases_fin": [
 				{
@@ -121,9 +111,9 @@
 		},
 		{
 			"id": "rocher",
-			"_choix": "Choix provisoires : textes ; laissée au tumulus (rayon 40) ou après 60 s près du rocher. Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
+			"script": "res://scripts/histoire/acte2a/rocher_de_la_colline.gd",
 			"trace": "^\\[rocher\\] frappé en ",
 			"exemple": "[rocher] frappé en (-78.0, 6.1, -10.0) : il part à 12 m/s",
 			"journal": "Un rocher tient à peine, en haut de la grande colline.",
@@ -134,19 +124,14 @@
 			],
 			"ou": "en haut de la grande colline, au-dessus du champ des morts",
 			"en_chemin": {
+				"demande": {"groupe": "rochers_roulants"},
 				"dit": [
 					{
 						"qui": "",
 						"texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					-108,
-					-80,
-					40
-				],
-				"laisse_apres_s": 60
+				]
 			},
 			"phrases_fin": [
 				{

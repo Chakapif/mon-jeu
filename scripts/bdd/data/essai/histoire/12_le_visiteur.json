@@ -76,9 +76,11 @@
 				0,
 				23.4
 			],
-			"ou": "à l'enclume de la cour ; ou passe la porte du pont",
+			"ou": "à l'enclume de la cour",
 			"en_chemin": {
-				"porte": "pont_des_sabres",
+				"demande": {"systeme": "metiers"},
+				"besoin": {"epee_deux_mains": 1, "os_long": 6, "pierre": 2, "buche": 2},
+				"dit_besoin": [{"qui": "isaure", "texte": "Tu as tout perdu en route. Il m'en restait, tiens.", "voix": ""}],
 				"dit": [
 					{
 						"qui": "isaure",
@@ -96,15 +98,7 @@
 					"os_long": 6,
 					"pierre": 2,
 					"buche": 2
-				},
-				"laisse_apres_s": 240,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Le feu baisse. L'épée restera comme elle est.",
-						"voix": ""
-					}
-				]
+				}
 			}
 		},
 		{
@@ -151,12 +145,15 @@
 				0,
 				27
 			],
-			"ou": "au pied du mur fendu, dans la cour ; ou passe la porte du labyrinthe",
+			"ou": "les rochers, dehors ; le mur fendu est dans la cour",
 			"mur": "Mur_Sud_1",
 			"moitie": 1,
 			"coups": 2,
 			"en_chemin": {
-				"porte": "labyrinthe",
+				"demande": {"groupe": "chateau_cassable"},
+				"besoin": {"pioche": 1},
+				"pres_m": 60,
+				"consignes": {"mur": {"journal": "Tu as assez de pierre. Referme le mur fendu.", "ou": "au pied du mur fendu, dans la cour"}},
 				"dit": [
 					{
 						"qui": "",
@@ -171,20 +168,12 @@
 				],
 				"donne": {
 					"pioche": 1
-				},
-				"laisse_apres_s": 300,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Le mur restera ouvert.",
-						"voix": ""
-					}
-				]
+				}
 			}
 		},
 		{
 			"id": "labyrinthe",
-			"fini_par": "héros : passer la porte et en revenir, gagné ou non",
+			"fini_par": "héros : gagner derrière la porte et en revenir ; elle reste ouverte",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
 			"trace": "\\[histoire\\] passage : retour de labyrinthe",
@@ -198,7 +187,7 @@
 			"ou": "dans la cour vide, parmi les portes",
 			"monde": "labyrinthe",
 			"vaincu": "^\\[talos\\] vaincu",
-			"combat": "le gardien de bronze vaincu, puis le retour ; ou le héros repart, et l'étape est laissée",
+			"combat": "le gardien de bronze vaincu, puis le retour",
 			"dedans": [
 				{
 					"qui": "",
@@ -222,14 +211,6 @@
 					"si": {
 						"non:passe:12_le_visiteur/labyrinthe": true
 					}
-				}
-			],
-			"laisser": true,
-			"dit_laisse": [
-				{
-					"qui": "",
-					"texte": "Derrière toi, on marche encore. Lourdement.",
-					"voix": ""
 				}
 			]
 		},
@@ -271,11 +252,12 @@
 				0,
 				98
 			],
-			"ou": "hors des murs, au pied de la colline du feu ; ou parle à Mélusine, au marché",
-			"nuit_dans_s": 900,
+			"ou": "hors des murs, au pied de la colline du feu, ou ailleurs dans la plaine",
 			"en_chemin": {
-				"parle": "melusine",
-				"parle_dit": [{"qui": "melusine", "texte": "Laisse tes planches. La nuit vient, toit ou pas.", "voix": ""}],
+				"deja": "maison",
+				"demande": {"systeme": "construction"},
+				"besoin": {"hache_bucheron": 1},
+				"pres_m": 60,
 				"dit": [
 					{
 						"qui": "thibault",
@@ -297,25 +279,7 @@
 				"donne": {
 					"buche": 10,
 					"pierre": 8
-				},
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "La nuit tombe. Tu n'as pas de toit.",
-						"voix": "",
-						"si": {
-							"non:vu:toit_commence": true
-						}
-					},
-					{
-						"qui": "",
-						"texte": "La nuit tombe. Ton toit n'est pas fini.",
-						"voix": "",
-						"si": {
-							"vu:toit_commence": true
-						}
-					}
-				]
+				}
 			}
 		},
 		{

@@ -37,14 +37,7 @@
 						"texte": "C'est loin, à pied. Il y a un canon, en haut de la tour. Il ne sert plus qu'à ça.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					-121,
-					-168,
-					80
-				],
-				"laisse_apres_s": 90,
-				"pres_m": 12
+				]
 			},
 			"phrases_fin": [
 				{

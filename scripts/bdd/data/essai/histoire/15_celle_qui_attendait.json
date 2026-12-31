@@ -8,7 +8,7 @@
 		{
 			"id": "oeuf",
 			"type": "script",
-			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
+			"script": "res://scripts/histoire/acte3/oeuf_et_dragon.gd",
 			"trace": "^\\[œuf de dragon\\] étape : couve",
 			"exemple": "[œuf de dragon] étape : couve",
 			"journal": "L'œuf de Vorndrak est froid. Pose-le devant le feu de la forteresse.",
@@ -20,24 +20,14 @@
 			"ou": "devant le feu de camp, au pied de la forteresse",
 			"en_chemin": {
 				"deja": "oeuf",
+				"demande": {"groupe": "oeuf_de_la_carte"},
+				"oeuf_ou": [60, 0, -98],
+				"dit_quand": "porte",
+				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}},
 				"dit": [
 					{
 						"qui": "",
 						"texte": "L'œuf est froid contre toi. Un feu brûle au pied de la forteresse.",
-						"voix": ""
-					}
-				],
-				"depasse": [
-					-12,
-					150,
-					80
-				],
-				"laisse_apres_s": 45,
-				"pres_m": 30,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "L'œuf reste froid. Il attendra.",
 						"voix": ""
 					}
 				]
@@ -55,10 +45,9 @@
 		},
 		{
 			"id": "sorcier",
+			"fini_par": "fait : sa porte ouverte, le héros assez près pour la voir ; refermée, il revient",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
-			"trace": "^\\[lieu\\] sorcier : portail ouvert vers",
-			"exemple": "[lieu] sorcier : portail ouvert vers « combat_final »",
 			"journal": "Sur la route, la foudre violette tombe toujours au même endroit.",
 			"lieu": [
 				-8,
@@ -67,27 +56,14 @@
 			],
 			"ou": "sur la route, entre la forteresse et le bord de la route",
 			"en_chemin": {
-				"deja": "sorcier",
+				"demande": {"lieu_vivant": "sorcier"},
 				"reveille": "sorcier",
 				"reveille_m": 80,
+				"voit_m": 45,
 				"dit": [
 					{
 						"qui": "",
 						"texte": "Le ciel se fend au-dessus de la route. Toujours au même endroit.",
-						"voix": ""
-					}
-				],
-				"depasse": [
-					-16,
-					178,
-					25
-				],
-				"laisse_apres_s": 60,
-				"pres_m": 40,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Derrière toi, la foudre tombe encore.",
 						"voix": ""
 					}
 				]
@@ -106,7 +82,7 @@
 		{
 			"id": "tour",
 			"type": "script",
-			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
+			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[tour\\] arrivé en haut : tour .+ du dôme",
 			"exemple": "[tour] arrivé en haut : tour sud du dôme, 24 s après l'entrée",
 			"journal": "Une tour du dôme est ouverte, au bord de la route. Monte à son cristal.",
@@ -121,15 +97,6 @@
 					{
 						"qui": "",
 						"texte": "La porte de la tour bat dans le vent, près de la route.",
-						"voix": ""
-					}
-				],
-				"laisse_apres_s": 60,
-				"pres_m": 35,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Là-haut, le cristal brille sans toi.",
 						"voix": ""
 					}
 				]
