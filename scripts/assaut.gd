@@ -252,13 +252,26 @@ static func dans_la_cour(point: Vector3) -> bool:
 	return Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1]).has_point(Vector2(point.x, point.z))
 
 
+## Combien de sauts de force jusqu'à cette vague : un aux vagues 6, 11, 16, 21, si
+## « saut_toutes_les » vaut 5. 0 sans ce réglage.
+static func paliers(numero: int) -> int:
+	var pas := int(reglages()["sans_fin"].get("saut_toutes_les", 0))
+	return maxi(numero - 1, 0) / pas if pas > 0 else 0
+
+
+## Ceux que les vagues écrites à la main ne comptent pas déjà.
+static func sauts_calcules(numero: int) -> int:
+	return maxi(paliers(numero) - paliers(int(reglages()["sans_fin"]["des"])), 0)
+
+
 ## Par combien la vague multiplie la vie d'un ennemi, à part du niveau du héros.
 static func vie_de(numero: int) -> float:
 	var ecrite: Array = reglages()["renfort"]["vie"]
 	if numero <= ecrite.size():
 		return float(ecrite[maxi(numero, 1) - 1])
 	var fiche: Dictionary = reglages()["sans_fin"]
-	var valeur := float(ecrite[-1]) + (numero - ecrite.size()) * float(fiche["vie_par_vague"])
+	var valeur := float(ecrite[-1]) + (numero - ecrite.size()) * float(fiche["vie_par_vague"]) \
+		+ sauts_calcules(numero) * float(fiche.get("vie_au_saut", 0.0))
 	return minf(valeur * pow(float(fiche["vie_apres_40"]), maxi(numero - 40, 0)), float(fiche["vie_max"]))
 
 

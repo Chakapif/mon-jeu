@@ -172,9 +172,34 @@ func _la_formule() -> void:
 		foules[str(Assaut.composition(34, graine))] = true
 	_verifier(foules.size() > 3, "d'autres graines, d'autres foules (%d sur 20)" % foules.size())
 	_trois_chemins([11, 19, 25, 34, 59, 98, 499], range(1, 21), 6)
-	_verifier(is_equal_approx(Assaut.vie_de(9), 2.1) and is_equal_approx(Assaut.vie_de(11), 2.4)
-		and is_equal_approx(Assaut.vie_de(40), 6.75) and Assaut.vie_de(41) > 6.75 * 1.03
-		and is_equal_approx(Assaut.vie_de(999), 1000.0), "vie : 2,1 à la 9, 2,4 à la 11, 6,75 à la 40, 1000 au plus")
+	_la_vie_des_vagues()
+	_les_touches_allumees()
+
+
+func _la_vie_des_vagues() -> void:
+	print("\n-- Plus de vie à chaque vague, un saut toutes les cinq --")
+	var hausses := range(2, 101).map(func(n: int) -> float: return Assaut.vie_de(n) - Assaut.vie_de(n - 1))
+	_verifier(hausses.min() > 0.0, "de la 1 à la 100, chaque vague est plus solide que celle d'avant (au moins +%.2f)" % hausses.min())
+	for saut in [6, 11, 16, 21, 26]:
+		var ce_saut: float = hausses[saut - 2]
+		_verifier(ce_saut > 3.0 * hausses[saut - 3] and ce_saut > 3.0 * hausses[saut - 1], "vague %d : le saut se sent (+%.2f, contre +%.2f après)" % [saut, ce_saut, hausses[saut - 1]])
+	_verifier([5, 6, 10, 11, 15, 16, 20, 21].map(Assaut.paliers) == [0, 1, 1, 2, 2, 3, 3, 4], "les sauts tombent aux vagues 6, 11, 16 et 21")
+	_verifier(is_equal_approx(Assaut.vie_de(999), 1000.0), "1000 fois au plus")
+
+
+# Un squelette ordinaire survit au Coup brutal éteint et tombe à l'allumé, avec l'arme de la
+# couleur courante à cette vague, et les cartes de dégâts qu'on a alors.
+func _les_touches_allumees() -> void:
+	print("\n-- Une touche allumée tue, une éteinte non --")
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	var brutal := float(Catalogue.obtenir_capacite("coup_brutal")["degats"])
+	for cas in [[4, 6, 1.0], [5, 7, 1.0], [6, 8, 1.25], [7, 10, 1.25], [8, 11, 1.6], [9, 12, 1.6], [11, 14, 1.6], [12, 15, 1.6], [15, 17, 2.2],
+			[16, 18, 2.2 * 1.2], [19, 20, 2.2 * 1.3], [21, 22, 3.0 * 1.15], [25, 25, 3.0 * 1.3]]:
+		personnage.definir_niveau(cas[1])
+		var vie := 75.0 * Styles.force_des_ennemis(root.get_node("Joueur"), "squelette").x * Assaut.vie_de(cas[0])
+		var eteint: float = personnage.degats_au_niveau(roundi(brutal)) * float(cas[2])
+		_verifier(eteint < vie * 0.95 and 2.0 * eteint >= vie, "vague %d, arme et cartes x%.2f : %d de vie, %d éteint, %d allumé" % [cas[0], cas[2], vie, eteint, 2.0 * eteint])
+	personnage.definir_niveau(1)
 
 
 func _les_boss() -> void:
@@ -344,7 +369,7 @@ func _les_phrases() -> void:
 		"d'où ils viennent")
 	var fausses := []
 	for i in 9:
-		for texte: String in Assaut.textes()["avant"][str(i + 1)]:
+		for texte: String in Assaut.textes()["avant"].get(str(i + 1), []):  # à la 4, elle se tait
 			if not "{nombre}" in texte or not "{route}" in texte or ["ouest", "nord", "sud", "partout"].any(func(mot: String) -> bool: return mot in texte):
 				fausses.append(texte)
 	_verifier(fausses.is_empty(), "avant chaque vague, Luthien dit le vrai nombre et la vraie route %s" % [fausses.slice(0, 2)])

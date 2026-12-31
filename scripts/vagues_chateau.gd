@@ -687,7 +687,8 @@ func _meler_a_la_foule(tireur: CharacterBody3D) -> void:
 
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
 	ennemi.personnage.definir_nom(special["nom"])
-	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1)), 1.0)
+	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1))
+		* pow(float(special.get("vie_x_au_saut", 1.0)), Assaut.paliers(numero)), 1.0)
 	ennemi.inebranlable = special.get("inebranlable", false)
 	ennemi.portee_attaque = float(special["portee"])
 	ennemi.marche.pas_a_lui = float(special["allure"])
@@ -729,7 +730,7 @@ func _halo(couleur: Color, echelle: float) -> MeshInstance3D:
 ## Son coup, au moment de l'impact : jamais plus qu'une part de la vie du héros.
 func _coup_final(ennemi: CharacterBody3D) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
-	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"))
+	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"), numero)
 
 
 # Os ensorcelés, sur une carte qui les a (« os_ensorceles » dans ses assauts) : un gros coup
