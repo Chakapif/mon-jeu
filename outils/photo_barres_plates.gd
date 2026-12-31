@@ -14,12 +14,14 @@ extends SceneTree
 ## est dessinée par le processeur (plusieurs secondes chacune) : rien n'est dessiné pendant la
 ## mise en place, seulement DESSINEES images avant chaque photo et chaque mesure. Les temps par
 ## image n'y veulent rien dire ; les appels de dessin et les triangles, si. Le temps de calcul
-## du nœud des barres est mesuré à part, sans dessin.
+## du nœud des barres est mesuré à part, sans dessin : tout immobile, la caméra qui tourne,
+## et les quarante qui bougent (toutes les places refaites à chaque passe) ; puis le dessin
+## seul, quand il est refait.
 
 const TAILLE := Vector2i(1280, 720)
 const MESURE_IMAGES := 4
 const DESSINEES := 3
-const PASSES_CHRONO := 300
+const IMAGES_CHRONO := 600
 
 var _dossier := "photos_barres"
 var _lignes: Array[String] = []
@@ -119,6 +121,10 @@ func _lancer() -> void:
 	_mesurer_les_anciennes(false, barres)
 	await _attendre(0.5)
 	await _mesurer("après (barres à plat)")
+	var redessins: int = barres.dessins_faits
+	await _attendre(1.0)
+	_lignes.append("tout immobile : %d redessins en 60 images" % (barres.dessins_faits - redessins))
+	await _chronometrer_dessin(barres)
 	var fichier := FileAccess.open(_dossier.path_join("mesures.txt"), FileAccess.WRITE)
 	fichier.store_string("\n".join(_lignes) + "\n")
 	fichier.close()
@@ -158,17 +164,44 @@ func _mesurer(quoi: String) -> void:
 # (frequence_hz par seconde) et le glissement de chaque image.
 func _chronometrer(barres: CanvasLayer) -> void:
 	var camera := root.get_camera_3d()
-	var debut := Time.get_ticks_usec()
-	for i in PASSES_CHRONO:
-		barres._placer(camera)
-	var passe := float(Time.get_ticks_usec() - debut) / PASSES_CHRONO / 1000.0
-	debut = Time.get_ticks_usec()
-	for i in PASSES_CHRONO:
-		barres._glisser(camera, 1.0 / 60.0)
-	var image := float(Time.get_ticks_usec() - debut) / PASSES_CHRONO / 1000.0
-	var hz := float(barres.reglages["frequence_hz"])
-	_lignes.append("nœud des barres, processeur : une passe %.3f ms (%d par seconde), glissement %.3f ms par image : %.3f ms par image à 60 images par seconde"
-		% [passe, int(hz), image, image + passe * hz / 60.0])
+	var ennemis: Array = get_nodes_in_group("ennemis")
+	var places: Array = ennemis.map(func(e: Node3D) -> Vector3: return e.global_position)
+	var tourne := camera.rotation
+	for cas: String in ["tout immobile", "la caméra tourne", "les quarante bougent"]:
+		var refaits: int = barres.empilements
+		var gardes: int = barres.empilements_gardes
+		var temps := 0
+		for i in IMAGES_CHRONO:
+			if cas == "la caméra tourne":
+				camera.rotation = tourne + Vector3(0.0, 0.12 * sin(i * 0.03), 0.0)
+			elif cas == "les quarante bougent":
+				for k in ennemis.size():
+					ennemis[k].global_position = places[k] + Vector3(cos(i * 0.05 + k), 0.0, sin(i * 0.05 + k)) * 0.6
+			var debut := Time.get_ticks_usec()
+			barres._process(1.0 / 60.0)
+			temps += Time.get_ticks_usec() - debut
+		camera.rotation = tourne
+		for k in ennemis.size():
+			ennemis[k].global_position = places[k]
+		_lignes.append("nœud des barres, processeur, %s : %.3f ms par image (moyenne sur %d images à 60 par seconde ; empilements refaits %d, gardés %d)"
+			% [cas, float(temps) / IMAGES_CHRONO / 1000.0, IMAGES_CHRONO, barres.empilements - refaits,
+			barres.empilements_gardes - gardes])
+	for i in 30:
+		barres._process(1.0 / 60.0)
+
+
+# Le dessin, quand il est refait : quatre images redessinées de force.
+func _chronometrer_dessin(barres: CanvasLayer) -> void:
+	RenderingServer.render_loop_enabled = true
+	var us: int = barres.dessin_us
+	var faits: int = barres.dessins_faits
+	for i in MESURE_IMAGES:
+		barres.dessin.queue_redraw()
+		await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	var n: int = barres.dessins_faits - faits
+	_lignes.append("dessin des barres, quand il est refait : %.3f ms (%d images)" % [
+		float(barres.dessin_us - us) / maxf(n, 1.0) / 1000.0, n])
 
 
 func _photo(nom: String, barres: CanvasLayer) -> void:

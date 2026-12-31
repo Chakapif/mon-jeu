@@ -51,7 +51,6 @@ const MINCE := 1
 const CACHEE := 2
 const ORIGINE := "appelé par une action d'essai"  # comme actions_essai.gd : /ennemis_retirer les reprend
 const Coulisses := preload("res://scripts/coulisses.gd")
-const Explosion := preload("res://scripts/explosion.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -74,6 +73,15 @@ class Barre:
 	var poussee := 0.0       # vers le haut, en pixels, à l'image
 	var poussee_visee := 0.0
 	var cote := 0.0          # de côté, en pixels, à l'image
+	var ecran_passe := Vector2.ZERO  # l'ancre à l'écran, à la passe
+	var place_ecran := Vector2.INF   # l'ancre à l'écran au dernier empilement
+	var place_taille := Vector2.ZERO # sa taille pleine au dernier empilement
+	var place_taille_finale := Vector2.ZERO  # pleine ou mince, ce qu'il a choisi
+	var place_seau := -1             # son rang d'importance (cible, nom, attaquant, autre)
+	var place_cible := false
+	var monde_vu := Vector3.INF      # l'ancre dans le monde, à la dernière image refaite
+	var rayon_depuis := Vector3.INF  # la caméra au dernier rayon
+	var rayon_vers := Vector3.INF    # l'ancre au dernier rayon
 	var cote_vise := 0.0
 	var echelle := 1.0
 	var opacite := 0.0
@@ -131,6 +139,23 @@ var _noms_allumes := false
 var _noms_voulus := true   # la case d'Options
 var _noms_note := -1
 var _tisse: Node           # le Tisseombre, cherché une fois par passe
+var _actives: Array = []   # celles qui se voient ou s'effacent : les seules qui glissent
+var _deja_placees := {}    # id -> vrai, l'ensemble du dernier empilement
+var empilements := 0       ## empilements refaits (les tests et l'outil de mesure les comptent)
+var empilements_gardes := 0  ## passes où rien n'avait bougé l'une par rapport à l'autre
+var _r := {}               # les réglages lus à chaque image, en nombres
+var _change := false       # cette passe a changé une place, une taille ou ce qui est écrit
+var _sale := true          # il faut redessiner
+var _souris := Vector2.INF
+var _vue := Transform3D()  # la caméra à la dernière image : si rien n'a bougé, rien n'est refait
+var _fov := 0.0
+var _taille_vue := Vector2.ZERO
+var _liste_dessin: Array = []  # l'ordre du dessin : celles qui s'effacent, les autres, la cible
+var _requete := PhysicsRayQueryParameters3D.new()
+var _exclus: Array[RID] = []
+var _lunette := false
+var dessin_us := 0         ## temps passé à dessiner, en microsecondes (l'outil de mesure le lit)
+var dessins_faits := 0     ## images redessinées
 var _fournisseurs: Array = []
 
 
@@ -182,6 +207,9 @@ func _init() -> void:
 func _ready() -> void:
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 	_barres_allumees = actif()
+	for cle: String in ["frequence_hz", "vitesse_glissement", "pas_max_px", "fondu_s", "case_effet_cible_px",
+			"case_effet_px", "hauteur_cible_px", "hauteur_px", "garde_empilement_px", "rayon_bouge_m", "rayon_age_passes"]:
+		_r[cle] = float(reglages[cle])
 	_noms_allumes = noms_actifs()
 	_noms_voulus = noms_voulus()
 	layer = int(reglages["calque"])
@@ -227,13 +255,21 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	_depuis += delta
 	_depuis_note += delta
-	if _depuis >= 1.0 / float(reglages["frequence_hz"]):
+	_change = false
+	if _depuis >= 1.0 / _r["frequence_hz"]:
 		_depuis = 0.0
 		_placer(camera)
-	_glisser(camera, delta)
-	survolee = barre_sous(dessin.get_local_mouse_position()) \
-		if _clic_possible() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED else null
-	dessin.queue_redraw()
+	_glisser(camera, delta, _change)
+	_sale = _sale or _change
+	var souris := dessin.get_local_mouse_position()
+	if _sale or souris != _souris:
+		_souris = souris
+		var avant := survolee
+		survolee = barre_sous(souris) if _clic_possible() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED else null
+		_sale = _sale or survolee != avant
+	if _sale:
+		_sale = false
+		dessin.queue_redraw()
 
 
 # --- Chaque passe : qui a une barre, à quelle taille, poussée de combien -------------
@@ -244,6 +280,11 @@ func _placer(camera: Camera3D) -> void:
 	_tisse = get_tree().get_first_node_in_group(Tisseombre.GROUPE)
 	_fournisseurs = get_tree().get_nodes_in_group(GROUPE_EFFETS)
 	var rayons := int(reglages["rayons_par_passe"])
+	_lunette = _noms_allumes and _dans_la_lunette()
+	_exclus.clear()
+	for joueur: Node in get_tree().get_nodes_in_group("joueur"):
+		if joueur is CollisionObject3D:
+			_exclus.append(joueur.get_rid())
 	for ennemi: Node in (get_tree().get_nodes_in_group("ennemis") if _barres_allumees else []):
 		var ancre := ennemi.get_node_or_null("BarreVie") as Node3D
 		if ancre == null or not ennemi is Node3D:
@@ -278,17 +319,31 @@ func _placer(camera: Camera3D) -> void:
 		if pourquoi != "":
 			barre.montree = false
 			barre.opacite_visee = 0.0
+			_change = _change or avant
 			if avant and pourquoi == "mort":
 				_noter_retiree(barre, pourquoi)
 			continue
 		a_verifier.append(barre)
-	a_verifier.sort_custom(func(a: Barre, b: Barre) -> bool: return a.rayon_passe < b.rayon_passe)
-	for barre: Barre in a_verifier.slice(0, rayons):
+	# Un rayon seulement pour ce qui a bougé, ce qui était derrière un mur, ou ce qui n'a pas
+	# été vérifié depuis « rayon_age_passes » passes.
+	var bouge: float = _r["rayon_bouge_m"]
+	var age := int(_r["rayon_age_passes"])
+	var depuis := camera.global_position if camera != null else Vector3.ZERO
+	var a_tirer: Array = a_verifier.filter(func(b: Barre) -> bool: return b.rayon_passe < 0 or b.mur \
+		or _passe - b.rayon_passe >= age or b.rayon_depuis.distance_to(depuis) > bouge \
+		or b.rayon_vers.distance_to(b.point()) > bouge)
+	a_tirer.sort_custom(func(a: Barre, b: Barre) -> bool: return a.rayon_passe < b.rayon_passe)
+	for barre: Barre in a_tirer.slice(0, rayons):
+		var vers := barre.point()
+		var mur := not _voit(camera, depuis, vers, barre.ennemi)
+		_change = _change or mur != barre.mur or barre.rayon_passe < 0
 		barre.rayon_passe = _passe
-		barre.mur = not Explosion.voit(camera, camera.global_position,
-			barre.point(), barre.ennemi)
+		barre.rayon_depuis = depuis
+		barre.rayon_vers = vers
+		barre.mur = mur
 	for barre: Barre in a_verifier:
 		if barre.rayon_passe < 0 or barre.mur:
+			_change = _change or barre.opacite_visee > 0.0
 			barre.montree = false
 			barre.opacite_visee = 0.0
 			continue
@@ -300,6 +355,16 @@ func _placer(camera: Camera3D) -> void:
 		montrees.append(barre)
 	_empiler(montrees)
 	montrees = montrees.filter(func(b: Barre) -> bool: return b.forme != CACHEE)
+	# Ne glissent et ne se dessinent que celles qui se voient ou s'effacent encore.
+	var actives: Array = _barres.values().filter(func(b: Barre) -> bool: return b.opacite > 0.0 or b.opacite_visee > 0.0)
+	if actives != _actives:
+		_change = true
+	_actives = actives
+	var liste: Array = _actives.filter(func(b: Barre) -> bool: return not b.montree)  # elles s'effacent
+	var cibles: Array = []
+	for barre: Barre in montrees:
+		(cibles if barre.est_cible else liste).append(barre)
+	_liste_dessin = liste + cibles
 	var noms := montrees.filter(func(b: Barre) -> bool: return b.nom).size()
 	if noms != _noms_note and _depuis_note >= float(reglages["journal_nombre_s"]):
 		_noms_note = noms
@@ -318,22 +383,22 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 	var ennemi := barre.ennemi
 	if ennemi.has_method("est_vivant") and not ennemi.est_vivant():
 		return "mort"
-	if not barre.ancre.visible or not ennemi.is_visible_in_tree():
-		return "sans barre"  # barre_vie_ennemi.gd : vie à 0, épargné, vie en haut de l'écran
-	if ennemi.is_in_group("boss") or ennemi.has_meta(&"barre_en_haut") or Coulisses.y_est(ennemi):
-		return "boss"
 	if camera == null:
 		return "sans caméra"
+	# Le moins cher d'abord : la plupart des ennemis de la carte sont loin.
 	var ou := barre.point()
 	var loin := camera.global_position.distance_to(ou)
 	if loin > float(reglages["distance_max_cible_m" if ennemi == cible else "distance_max_m"]):
 		return "loin"
 	if camera.is_position_behind(ou):
 		return "derrière"
-	var ecran := camera.unproject_position(ou)
-	var bord := float(reglages["hors_ecran_px"])
-	if not dessin.get_rect().grow(bord).has_point(ecran):
+	barre.ecran_passe = camera.unproject_position(ou)
+	if not dessin.get_rect().grow(float(reglages["hors_ecran_px"])).has_point(barre.ecran_passe):
 		return "hors de l'écran"
+	if not barre.ancre.visible or not ennemi.is_visible_in_tree():
+		return "sans barre"  # barre_vie_ennemi.gd : vie à 0, épargné, vie en haut de l'écran
+	if ennemi.is_in_group("boss") or ennemi.has_meta(&"barre_en_haut") or Coulisses.y_est(ennemi):
+		return "boss"
 	return ""
 
 
@@ -346,7 +411,7 @@ func _sans_nom(barre: Barre, camera: Camera3D) -> String:
 		return "caché"
 	if gens.get("en_dialogue") == true:
 		return "en dialogue"
-	if _dans_la_lunette():
+	if _lunette:
 		return "lunette"
 	if camera == null:
 		return "sans caméra"
@@ -355,9 +420,15 @@ func _sans_nom(barre: Barre, camera: Camera3D) -> String:
 		return "loin"
 	if camera.is_position_behind(ou):
 		return "derrière"
-	if not dessin.get_rect().grow(float(reglages["hors_ecran_px"])).has_point(camera.unproject_position(ou)):
+	barre.ecran_passe = camera.unproject_position(ou)
+	if not dessin.get_rect().grow(float(reglages["hors_ecran_px"])).has_point(barre.ecran_passe):
 		return "hors de l'écran"
-	if _etiquette(gens) == "":
+	var texte := _etiquette(gens)
+	if texte != barre.etiquette and _police != null:
+		barre.etiquette = texte
+		barre.largeur_texte = _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, int(reglages["noms"]["texte_px"])).x
+		_change = true
+	if texte == "":
 		return "sans nom"
 	return ""
 
@@ -385,6 +456,20 @@ func _dans_la_lunette() -> bool:
 	return soldat != null and soldat.has_method("dans_la_lunette") and soldat.dans_la_lunette()
 
 
+# Comme Explosion.voit, une requête gardée d'une passe à l'autre : les murs et les arbres,
+# sans le héros ni celui que l'on regarde.
+func _voit(camera: Camera3D, depuis: Vector3, vers: Vector3, cible: Node) -> bool:
+	_requete.from = depuis
+	_requete.to = vers
+	_requete.collision_mask = Calques.OBSTACLES
+	var exclus: Array[RID] = []
+	exclus.append_array(_exclus)
+	if cible is CollisionObject3D:
+		exclus.append(cible.get_rid())
+	_requete.exclude = exclus
+	return camera.get_world_3d().direct_space_state.intersect_ray(_requete).is_empty()
+
+
 func _mesurer_le_nom(barre: Barre, camera: Camera3D) -> void:
 	var fiche: Dictionary = reglages["noms"]
 	var loin := camera.global_position.distance_to(barre.point())
@@ -392,14 +477,10 @@ func _mesurer_le_nom(barre: Barre, camera: Camera3D) -> void:
 	var fondu := float(fiche["distance_fondu_m"])
 	barre.opacite_visee = 1.0 - clampf((loin - fondu) / maxf(float(fiche["distance_max_m"]) - fondu, 0.01), 0.0, 1.0)
 	barre.echelle = 1.0
-	var texte := _etiquette(barre.ennemi)
-	if texte != barre.etiquette and _police != null:
-		barre.etiquette = texte
-		barre.largeur_texte = _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fiche["texte_px"])).x
 	barre.taille = Vector2(ceilf(barre.largeur_texte) + 2.0 * float(fiche["marge_px"]), float(fiche["texte_px"]) + 4.0)
-	barre.y_passe = camera.unproject_position(barre.point()).y
+	barre.y_passe = barre.ecran_passe.y
 	if barre.nouvelle:
-		barre.ecran = camera.unproject_position(barre.point())
+		barre.ecran = barre.ecran_passe
 
 
 func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
@@ -420,13 +501,17 @@ func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
 			barre.pv = pv
 			barre.part = clampf(float(pv) / maxf(float(personnage.obtenir_pv_max()), 1.0), 0.0, 1.0)
 			barre.texte = "%d %%" % ceili(barre.part * 100.0) if pv > 0 else "0 %"
+			_change = true
+	var avait := not barre.coup.is_empty() or not barre.effets.is_empty()
 	barre.coup = _coup_prepare(barre.ennemi)
 	barre.effets = _effets_sur(barre.ennemi)
+	# Un coup qui se prépare, un effet qui s'écoule : redessinés à chaque passe.
+	_change = _change or avait or not barre.coup.is_empty() or not barre.effets.is_empty() or est_cible != barre.est_cible
 	barre.est_cible = est_cible
 	barre.taille = _taille(barre, est_cible)
-	barre.y_passe = camera.unproject_position(barre.point()).y
+	barre.y_passe = barre.ecran_passe.y
 	if barre.nouvelle:
-		barre.ecran = camera.unproject_position(barre.point())
+		barre.ecran = barre.ecran_passe
 
 
 # Largeur et hauteur du bloc : les effets dessus, la vie, le coup dessous.
@@ -447,7 +532,16 @@ func _taille(barre: Barre, est_cible: bool) -> Vector2:
 ## trouvent pas de place pleine, deviennent un trait mince ; sans place, elles s'effacent.
 ## Celle qui était pleine garde « bonus_garde_m » d'avance : rien ne clignote d'une passe à
 ## l'autre.
+##
+## Si rien n'a bougé l'un par rapport à l'autre depuis le dernier empilement (les mêmes,
+## de la même taille, chacun décalé de la même chose à « garde_empilement_px » près), les
+## places restent : elles sont comptées par rapport à l'ancre.
 func _empiler(montrees: Array) -> void:
+	if _garder(montrees):
+		empilements_gardes += 1
+		return
+	empilements += 1
+	_change = true
 	var bonus := float(reglages["bonus_garde_m"])
 	for barre: Barre in montrees:
 		barre.rang = _importance(barre) + (bonus if barre.forme == PLEINE else 0.0)
@@ -459,34 +553,64 @@ func _empiler(montrees: Array) -> void:
 	var pleines_max := int(reglages["pleines_max"])
 	var pleines := 0
 	var posees: Array[Rect2] = []  # déjà placés, agrandis de leur écart
+	_deja_placees.clear()
 	for barre: Barre in ordre:
+		_deja_placees[barre] = true
+		barre.place_ecran = barre.ecran_passe
+		barre.place_taille = barre.taille
+		barre.place_cible = barre.est_cible
+		barre.place_seau = _seau(barre)
 		var limite := float(reglages["poussee_max_hauteurs"]) * (float(reglages["hauteur_px"]) + ecart) * barre.echelle
 		var bas := barre.y_passe
 		var forme := CACHEE
 		var bloc := Rect2()
 		if barre.est_cible or barre.nom or pleines < pleines_max:
-			bloc = _trouver_place(posees, barre.ecran.x, bas, barre.taille, ecart, INF if barre.est_cible else limite)
+			bloc = _trouver_place(posees, barre.ecran_passe.x, bas, barre.taille, ecart, INF if barre.est_cible else limite)
 			if bloc.size != Vector2.ZERO:
 				forme = PLEINE
 				pleines += 0 if barre.nom else 1
 		if forme == CACHEE and not barre.nom:
 			var mince := Vector2(roundf(barre.taille.x * float(reglages["mince_largeur_part"])), float(reglages["mince_px"]))
-			bloc = _trouver_place(posees, barre.ecran.x, bas, mince, ecart_mince, limite)
+			bloc = _trouver_place(posees, barre.ecran_passe.x, bas, mince, ecart_mince, limite)
 			if bloc.size != Vector2.ZERO:
 				forme = MINCE
 				barre.taille = mince
 		barre.forme = forme
+		barre.place_taille_finale = barre.taille
 		if forme == CACHEE:
 			barre.montree = false
 			barre.opacite_visee = 0.0
 			continue
 		posees.append(bloc)
 		barre.poussee_visee = bas - (bloc.end.y)
-		barre.cote_vise = bloc.position.x + ecart_de(barre, ecart, ecart_mince) + barre.taille.x / 2.0 - barre.ecran.x
+		barre.cote_vise = bloc.position.x + ecart_de(barre, ecart, ecart_mince) + barre.taille.x / 2.0 - barre.ecran_passe.x
 		if barre.nouvelle:
 			barre.poussee = barre.poussee_visee
 			barre.cote = barre.cote_vise
 			barre.nouvelle = false
+
+
+# Vrai si les places du dernier empilement tiennent encore (voir _empiler).
+func _garder(montrees: Array) -> bool:
+	if montrees.size() != _deja_placees.size():
+		return false
+	var tolerance: float = _r["garde_empilement_px"]
+	var decalage := Vector2.INF
+	for barre: Barre in montrees:
+		if not _deja_placees.has(barre) or barre.taille != barre.place_taille or barre.est_cible != barre.place_cible \
+				or _seau(barre) != barre.place_seau:
+			return false
+		var d := barre.ecran_passe - barre.place_ecran
+		if decalage == Vector2.INF:
+			decalage = d
+		elif absf(d.x - decalage.x) > tolerance or absf(d.y - decalage.y) > tolerance:
+			return false
+	for barre: Barre in montrees:
+		barre.taille = barre.place_taille_finale  # la mince garde sa taille de trait
+		if barre.forme == CACHEE:
+			barre.montree = false
+			barre.opacite_visee = 0.0
+	return true
 
 
 # Le bloc agrandi de [param ecart] le plus près de l'ancre (bas en [param bas]) qui ne touche
@@ -530,43 +654,70 @@ static func ecart_de(barre: Barre, ecart: float, ecart_mince: float) -> float:
 
 # Plus c'est grand, plus elle passe tôt : la cible, un nom, un attaquant, puis les plus proches.
 func _importance(barre: Barre) -> float:
+	return [0.0, 10000.0, 50000.0, 100000.0][_seau(barre)] - (0.0 if barre.est_cible else barre.distance)
+
+
+# 3 la cible, 2 un nom, 1 un ennemi qui attaque le héros ou prépare son coup, 0 les autres.
+func _seau(barre: Barre) -> int:
 	if barre.est_cible:
-		return 100000.0
-	var loin := barre.distance
+		return 3
 	if barre.nom:
-		return 50000.0 - loin
+		return 2
 	var ennemi := barre.ennemi
 	var attaque: bool = not barre.coup.is_empty() or ennemi is Ennemi \
 		and ennemi.etat in [Ennemi.Etat.POURSUITE, Ennemi.Etat.ATTAQUE, Ennemi.Etat.TOUCHE]
-	return (10000.0 if attaque else 0.0) - loin
+	return 1 if attaque else 0
 
 
 # --- Chaque image : suivre l'ancre, glisser, s'effacer -------------------------------
 
-func _glisser(camera: Camera3D, delta: float) -> void:
-	var vitesse := 1.0 - exp(-float(reglages["vitesse_glissement"]) * delta)
-	var pas_max := float(reglages["pas_max_px"])
-	var fondu := delta / maxf(float(reglages["fondu_s"]), 0.01)
-	for barre: Barre in _barres.values():
+# Seules bougent celles dont l'ancre ou la caméra a bougé, ou qui glissent et s'effacent
+# encore ; [param tout] : la passe a changé des places ou des tailles.
+func _glisser(camera: Camera3D, delta: float, tout: bool) -> void:
+	var vitesse := 1.0 - exp(-_r["vitesse_glissement"] * delta)
+	var pas_max: float = _r["pas_max_px"]
+	var fondu := delta / maxf(_r["fondu_s"], 0.01)
+	var vue := camera.global_transform if camera != null else Transform3D()
+	var fov := camera.fov if camera != null else 0.0
+	if vue != _vue or fov != _fov or dessin.size != _taille_vue:
+		tout = true
+		_vue = vue
+		_fov = fov
+		_taille_vue = dessin.size
+	for barre: Barre in _actives:
 		if not is_instance_valid(barre.ancre):
-			barre.opacite = 0.0
+			if barre.opacite > 0.0:
+				barre.opacite = 0.0
+				_sale = true
 			continue
-		if camera != null and not camera.is_position_behind(barre.point()):
-			barre.ecran = camera.unproject_position(barre.point())
+		var ou := barre.point()
+		if not tout and ou == barre.monde_vu and barre.poussee == barre.poussee_visee and barre.cote == barre.cote_vise \
+				and barre.opacite == barre.opacite_visee:
+			continue
+		_sale = true
+		barre.monde_vu = ou
+		if camera != null and not camera.is_position_behind(ou):
+			barre.ecran = camera.unproject_position(ou)
 		else:
 			barre.opacite = 0.0
-		barre.poussee += clampf((barre.poussee_visee - barre.poussee) * vitesse, -pas_max, pas_max)
-		barre.cote += clampf((barre.cote_vise - barre.cote) * vitesse, -pas_max, pas_max)
+		barre.poussee = _vers(barre.poussee, barre.poussee_visee, vitesse, pas_max)
+		barre.cote = _vers(barre.cote, barre.cote_vise, vitesse, pas_max)
 		barre.opacite = move_toward(barre.opacite, barre.opacite_visee, fondu)
 		var bas := roundf(barre.ecran.y - barre.poussee)
 		barre.rect = Rect2(roundf(barre.ecran.x + barre.cote - barre.taille.x / 2.0), bas - barre.taille.y, barre.taille.x, barre.taille.y)
-		if barre.forme == MINCE:
+		if barre.forme == MINCE or barre.nom:
 			barre.vie = barre.rect
 			continue
 		var dessus := 0.0 if barre.effets.is_empty() else \
-			roundf(float(reglages["case_effet_cible_px" if barre.est_cible else "case_effet_px"]) * barre.echelle) + 2.0
+			roundf(_r["case_effet_cible_px" if barre.est_cible else "case_effet_px"] * barre.echelle) + 2.0
 		barre.vie = Rect2(barre.rect.position + Vector2(0.0, dessus), Vector2(barre.rect.size.x,
-			roundf(float(reglages["hauteur_cible_px" if barre.est_cible else "hauteur_px"]) * barre.echelle)))
+			roundf(_r["hauteur_cible_px" if barre.est_cible else "hauteur_px"] * barre.echelle)))
+
+
+# Un pas de glissement, au plus [param pas_max] pixels ; tout près, il arrive.
+static func _vers(de: float, a: float, vitesse: float, pas_max: float) -> float:
+	var reste := a - de
+	return a if absf(reste) < 0.25 else de + clampf(reste * vitesse, -pas_max, pas_max)
 
 
 ## La barre montrée sous ce point de l'écran (zone de clic élargie), ou null. Si deux zones
@@ -707,19 +858,19 @@ func _icone(chemin: String) -> Texture2D:
 # --- Le dessin --------------------------------------------------------------------
 
 func _dessiner(toile: Control) -> void:
-	# La cible en dernier, par-dessus tout ce qui glisse encore.
-	var liste: Array = _ordre.filter(func(b: Barre) -> bool: return b.opacite > 0.01 and is_instance_valid(b.ennemi))
-	liste.sort_custom(func(a: Barre, b: Barre) -> bool: return int(a.est_cible) < int(b.est_cible))
-	for barre: Barre in _barres.values():
-		if barre.opacite > 0.01 and not barre in liste and is_instance_valid(barre.ennemi):
-			liste.push_front(barre)  # elle s'efface
-	for barre: Barre in liste:
+	# Celles qui s'effacent d'abord, la cible en dernier, par-dessus tout ce qui glisse encore.
+	var debut := Time.get_ticks_usec()
+	for barre: Barre in _liste_dessin:
+		if barre.opacite <= 0.01 or not is_instance_valid(barre.ennemi):
+			continue
 		if barre.nom:
 			_dessiner_nom(toile, barre)
 		elif barre.forme == MINCE:
 			_dessiner_mince(toile, barre, barre == survolee)
 		else:
 			_dessiner_barre(toile, barre, barre.est_cible, barre == survolee)
+	dessin_us += Time.get_ticks_usec() - debut
+	dessins_faits += 1
 
 
 # Un trait : la vie seule, ou la couleur du gros coup qui se prépare.
