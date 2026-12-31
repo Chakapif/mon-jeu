@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-519 outils, 1 sans en-tête.
+520 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -160,6 +160,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `films/scenarios/ver.gd` | Le Ver géant, l'esprit de la terre, à l'arc : au sol, sur son dos, puis dans son ventre. |
 | `films/textes_film.gd` | Les petits textes dans le coin d'un film |
 | `fluidite/allure.gd` | La façon de bouger du héros et d'un ennemi, écrite image par image |
+| `fluidite/carte_graphique.gd` | Où passe le temps de la carte graphique, en un seul lancement |
 | `fluidite/coeurs.py` | combien de cœurs une partie seule occupe vraiment, et lesquels de ses fils travaillent. |
 | `fluidite/comparer_allure.py` | comparer_allure.py avant.json apres.json : ce qui a changé dans la façon de bouger (fichiers de allure.gd). |
 | `fluidite/lire_profil.py` | les vingt scripts qui prennent le plus de temps sur le fil principal. |

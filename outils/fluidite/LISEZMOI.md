@@ -1,7 +1,7 @@
 # Mesurer la fluidité du jeu
 
 Tout se joue sans fenêtre, sur le serveur : scripts et physique seulement. La carte graphique se mesure sur un vrai poste
-(`outils/rendu/`). Une mesure compte si elle est faite trois fois, sur une machine au calme, avec un « témoin » stable.
+(`carte_graphique.gd`, et `outils/rendu/`). Une mesure compte si elle est faite trois fois, sur une machine au calme, avec un « témoin » stable.
 
 | Question | Commande |
 |---|---|
@@ -10,6 +10,7 @@ Tout se joue sans fenêtre, sur le serveur : scripts et physique seulement. La c
 | Que coûtent les gestes, les os, les ennemis ? | la même, avec `sans` à la fin |
 | Quels scripts coûtent le plus ? | `bash outils/fluidite/profil.sh siege 60 p1.txt`, trois fois, puis `python3 -I outils/fluidite/lire_profil.py p1.txt p2.txt p3.txt` |
 | Que coûte un pas d'ennemi, et où ? | `godot --headless --fixed-fps 60 --path . -s res://outils/fluidite/pas_au_sol.gd` |
+| Où passe le temps de la carte graphique ? | sur un vrai poste, au calme : `godot --path . --gpu-profile --audio-driver Dummy -s res://outils/fluidite/carte_graphique.gd` |
 | La façon de bouger a-t-elle changé ? | `allure.gd -- avant.json`, `allure.gd -- apres.json`, puis `comparer_allure.py avant.json apres.json` |
 
 **Pièges connus**
