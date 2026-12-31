@@ -84,6 +84,7 @@ var brute_abattue := false
 var sol := ShaderMaterial.new()
 ## Combien d'ennemis debout au plus à la fois, depuis le début : lu par les tests.
 var plus_grand_nombre := 0
+var quand_le_plus := ""       # l'heure et qui était là, pour l'essai
 
 var _vif: Node3D                      # tout ce qui repart de zéro avec la nuit
 var _vivants: Array[CharacterBody3D] = []
@@ -466,7 +467,7 @@ func vivants() -> Array[CharacterBody3D]:
 ## Une place est gardée pour la brute qui monte avec le bélier, pour celle qui vient soulever la
 ## herse, et pour le seigneur des morts.
 func place_libre() -> bool:
-	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() or suite.herse.attend_sa_brute() else 0
+	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.garde_sa_place() or suite.herse.attend_sa_brute() else 0
 	return vivants().size() + gardee < int(reglages["debout_max"])
 
 
@@ -493,7 +494,9 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	ennemi.tours = _tours
 	ennemi.coup_final = _coup_ordinaire
 	_vivants.append(ennemi)
-	plus_grand_nombre = maxi(plus_grand_nombre, vivants().size())
+	if vivants().size() > plus_grand_nombre:
+		plus_grand_nombre = _vivants.size()
+		quand_le_plus = ", à %d:%02d : %s" % [int(heure) / 60, int(heure) % 60, ", ".join(_vivants.map(func(e: CharacterBody3D) -> String: return e.id_pnj))]
 	return ennemi
 
 

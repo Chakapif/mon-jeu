@@ -441,7 +441,7 @@ func _tester_le_pilote() -> void:
 	await _images(60 * 25)
 	var au_bord: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0).size()
 	_verifier(au_bord >= 1, "à l'aube, %d des nôtres sont debout au bord du second mur" % au_bord)
-	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
+	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d%s)" % [_nuit.plus_grand_nombre, _nuit.quand_le_plus])
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
 	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)

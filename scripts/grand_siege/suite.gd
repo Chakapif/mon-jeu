@@ -88,7 +88,12 @@ func pas(delta: float) -> void:
 
 
 func attend_le_seigneur() -> bool:
-	return not _seigneur_venu and mur_tombe and nuit.heure >= aube_s() - float(_regles["seigneur"]["avant_l_aube_s"])
+	return garde_sa_place(0.0)
+
+
+## Vrai s'il arrive dans moins de [param avant] secondes : on lui garde une place, sinon il serait un de trop.
+func garde_sa_place(avant := 15.0) -> bool:
+	return not _seigneur_venu and mur_tombe and nuit.heure >= aube_s() - float(_regles["seigneur"]["avant_l_aube_s"]) - avant
 
 
 ## L'heure où la mine saute : plus tard après une sortie réussie.
