@@ -1,11 +1,10 @@
 extends SceneTree
 ## =============================================================================
-## photos.gd — Les rochers de la lande, avant et après leur remplacement
+## photos.gd — Les gros blocs et les souches de la lande, avant et après leur remplacement
 ## =============================================================================
 ##   godot --path . --resolution 960x540 -s res://outils/remplacements/photos.gd -- <dossier>
 ## Ouvre deux fois la carte d'essai : sans remplacement (« avant »), puis avec (« apres »).
-## Trois vues, les mêmes : le gros bloc de près, des cailloux au pied d'un arbre, la lande au
-## loin. Pour chacune, une image et les comptes (appels de dessin, triangles, ombres comprises)
+## Trois vues, les mêmes : le gros bloc de près, une souche, la lande au loin. Pour chacune, une image et les comptes (appels de dessin, triangles, ombres comprises)
 ## dans <dossier>/mesure.json et une ligne « MESURE » par vue.
 
 const Remplacements := preload("res://scripts/remplacements.gd")
@@ -72,29 +71,30 @@ func _photographier(temps: String) -> void:
 	cam.queue_free()
 
 
-# Le gros bloc qui a le plus de cailloux autour de lui, et le caillou le plus proche d'un autre.
+# Le gros bloc qui a le plus de cailloux et de souches autour de lui, et la souche la plus proche.
 func _choisir(nature: Node) -> void:
 	var blocs: Array = nature.groupes["bloc_b"].reperes
-	var cailloux: Array[Transform3D] = []
-	for m: String in ["caillou_a", "caillou_b", "caillou_c"]:
+	var autour: Array[Transform3D] = []
+	for m: String in ["caillou_a", "caillou_b", "caillou_c", "souche"]:
 		if nature.groupes.has(m):
-			cailloux.append_array(nature.groupes[m].reperes)
+			autour.append_array(nature.groupes[m].reperes)
 	var meilleur: Transform3D = blocs[0]
 	var compte := -1
 	for b: Transform3D in blocs:
-		var n := cailloux.filter(func(c: Transform3D) -> bool: return c.origin.distance_to(b.origin) < 14.0).size()
+		var n := autour.filter(func(c: Transform3D) -> bool: return c.origin.distance_to(b.origin) < 14.0).size()
 		if n > compte:
 			compte = n
 			meilleur = b
 	var ici := meilleur.origin
 	_vues["bloc"] = [ici + Vector3(6.5, 2.6, 4.0), ici + Vector3(0, 0.9, 0)]
-	var petit: Transform3D = cailloux[0] if not cailloux.is_empty() else meilleur
-	for c: Transform3D in cailloux:
+	var souches: Array = nature.groupes["souche"].reperes if nature.groupes.has("souche") else [meilleur]
+	var petit: Transform3D = souches[0]
+	for c: Transform3D in souches:
 		if c.origin.distance_to(ici) < petit.origin.distance_to(ici):
 			petit = c
-	_vues["cailloux"] = [petit.origin + Vector3(2.0, 1.3, 1.4), petit.origin + Vector3(0, 0.15, 0)]
+	_vues["souche"] = [petit.origin + Vector3(2.2, 1.5, 1.6), petit.origin + Vector3(0, 0.2, 0)]
 	_vues["lande"] = [ici + Vector3(22.0, 7.0, 16.0), ici + Vector3(0, 1.0, 0)]
-	print("MESURE places : bloc %s (%d cailloux autour), caillou %s" % [ici, compte, petit.origin])
+	print("MESURE places : bloc %s (%d cailloux et souches autour), souche %s" % [ici, compte, petit.origin])
 
 
 func _mesurer(n: int) -> Dictionary:
