@@ -410,7 +410,7 @@ func _toucher(heros: Node3D, combat: Node) -> void:
 	if recul > 0.05:
 		Bousculade.bousculer(heros, sens, recul)
 	var etourdi := float(_fiche["etourdi_s"])
-	if etourdi > 0.0:
+	if etourdi > 0.0 or CoupDore.actif():  # la ruée aussi : tout coup doré étourdit
 		_etourdir(heros, etourdi)
 	_son("impact", heros.global_position)
 	if contre_un_mur:
