@@ -76,11 +76,11 @@ ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath
 noter "départ du jeu (données neuves : $DONNEES)"
 DEBUT=$(date +%s)
 rc=0
-APPDATA="$(wslpath -w "$DONNEES")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" timeout --kill-after=10 480 "$CONSOLE" "${ARGS[@]}" \
+APPDATA="$(wslpath -w "$DONNEES")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" timeout --kill-after=10 500 "$CONSOLE" "${ARGS[@]}" \
   > "$SORTIE/sortie-$DATE.txt" 2>&1 || rc=$?
 noter "fin du jeu : code $rc, $(( $(date +%s) - DEBUT )) s"
 if [[ $rc -eq 124 || $rc -eq 137 ]]; then
-  noter "arrêté au bout de 8 minutes : le jeu Windows est fermé de force"
+  noter "arrêté au bout de 8 min 20 (le banc aurait dû se fermer seul à 8 min) : le jeu Windows est fermé de force"
   taskkill.exe /F /IM "$(basename "$CONSOLE")" >/dev/null 2>&1 || true
   taskkill.exe /F /IM "$(basename "$EXE")" >/dev/null 2>&1 || true
 fi

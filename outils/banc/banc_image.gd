@@ -17,8 +17,9 @@ extends SceneTree
 ## Horloge du monde, vagues et ennemis figés. Ne lit ni n'écrit aucune sauvegarde (avec
 ## --nouvelle-partie ; le lanceur Windows donne aussi un dossier de données neuf) ni réglage
 ## du joueur, coupe le son, n'affiche rien. Échap : arrêt tout de suite, résultat déjà écrit.
-## Se ferme seul : la mesure s'arrête 5 min 30 après la carte ouverte, et à 7 min tout s'arrête
-## (la carte pas ouverte au bout de 5 min : tout s'arrête aussi). --places=depart,cour : ceux-là seuls.
+## Se ferme seul : la mesure s'arrête 5 min 30 après la carte ouverte, et à 7 min tout s'arrête ;
+## la carte pas ouverte au bout de 5 min, ou 8 min depuis le lancement : tout s'arrête aussi, même
+## si la boucle du jeu est bloquée (un fil à part tue le processus). --places=depart,cour : ceux-là seuls.
 ## --rapide : deux images par mesure (serveur). --duree-max=<s> : une limite depuis le lancement.
 ## Écrit dans <dossier> : banc_<version>_<heure>.txt (lisible, refait après chaque mesure) et
 ## banc_<version>_<heure>_brut.jsonl (une ligne par mesure, écrite tout de suite).
@@ -53,6 +54,7 @@ const IMAGES_MIN := 5           # même si l'image est très lente (serveur sans
 const MESURE_MAX_S := 330.0     # au-delà, plus de nouvelle mesure : on écrit et on ferme
 const ARRET_S := 420.0          # tout s'arrête, même bloqué
 const OUVERTURE_MAX_S := 300.0  # la carte n'est pas ouverte au bout de ce temps : tout s'arrête
+const ARRET_TOTAL_S := 480.0    # depuis le lancement, ouverture comprise : tout s'arrête quoi qu'il arrive
 
 ## Écart toléré entre « rallumé » et « tout allumé » avant de dire que la mesure ne vaut rien.
 const ECART_PART := 0.15
@@ -66,6 +68,7 @@ var _debut_us := 0
 var _mesure_max_s := MESURE_MAX_S
 var _arret_s := ARRET_S
 var _ouverture_max_s := OUVERTURE_MAX_S
+var _arret_total_s := ARRET_TOTAL_S
 var _ouverte_us := 0            # quand la carte a fini de s'ouvrir ; 0 : pas encore
 var _places_voulues: Array = []  # --places=depart,cour ; vide : toutes
 var _photos := false
@@ -113,6 +116,7 @@ func _lire_arguments() -> void:
 			# Serveur : une seule limite, comptée depuis le lancement, ouverture comprise.
 			_arret_s = float(mot.trim_prefix("--duree-max="))
 			_ouverture_max_s = _arret_s
+			_arret_total_s = _arret_s
 			_mesure_max_s = _arret_s - (ARRET_S - MESURE_MAX_S)
 			_depuis_le_lancement = true
 		elif mot.begins_with("--places="):
@@ -133,11 +137,17 @@ func _garder() -> void:
 	while not _garde_stop:
 		OS.delay_msec(250)
 		var ouverte := _ouverte_us > 0
-		if (not ouverte and _secondes_du_lancement() > _ouverture_max_s) or (ouverte and _secondes() > _arret_s):
-			printerr("BANC arrêt de sûreté : %s, le jeu est fermé" % ("%d s depuis la carte ouverte" % int(_arret_s) if ouverte
-					else "carte toujours pas ouverte au bout de %d s" % int(_ouverture_max_s)))
+		var total := _secondes_du_lancement()
+		if total > _arret_total_s or (not ouverte and total > _ouverture_max_s) or (ouverte and _secondes() > _arret_s):
+			printerr("BANC arrêt de sûreté au bout de %d s (%s), le jeu est fermé" % [int(total),
+					"carte ouverte" if ouverte else "carte pas encore ouverte"])
 			OS.kill(OS.get_process_id())
 			return
+
+
+## Plus de nouvelle mesure : 5 min 30 après la carte ouverte, ou 30 s avant l'arrêt total.
+func _temps_ecoule() -> bool:
+	return _secondes() > _mesure_max_s or _secondes_du_lancement() > _arret_total_s - 30.0
 
 
 func _secondes_du_lancement() -> float:
@@ -196,7 +206,7 @@ func _lancer() -> void:
 		if not _places_voulues.is_empty() and not place["id"] in _places_voulues:
 			_remarques.append("%s : pas demandé (--places)" % place["nom"])
 			continue
-		if _secondes() > _mesure_max_s:
+		if _temps_ecoule():
 			_remarques.append("%s : pas mesuré, temps écoulé (%d s)" % [place["nom"], int(_secondes())])
 			_noter("saute", {"place": place["id"], "pourquoi": "temps écoulé"})
 			continue
@@ -222,7 +232,7 @@ func _mesurer_la_place(place: Dictionary, choses: Array) -> void:
 	for chose: Dictionary in _a_mesurer(place, choses):
 		if _fini:
 			return
-		if _secondes() > _mesure_max_s:
+		if _temps_ecoule():
 			_resultats[id]["choses"][chose["id"]] = {"nom": chose["nom"], "saute": "temps écoulé"}
 			continue
 		await _mesurer_une_chose(id, chose, base)
@@ -424,6 +434,7 @@ func _echap() -> bool:
 func _couper_ce_qui_ecrit() -> void:
 	var sauvegarde := root.get_node_or_null("Sauvegarde")
 	if sauvegarde != null:
+		sauvegarde.set("_automatique", false)  # comme --nouvelle-partie : ouvrir la carte ne lit ni n'écrit la partie
 		sauvegarde.set("actif", false)
 		sauvegarde.set("chemin_carnet", "")
 	var sons := root.get_node_or_null("Sons")
