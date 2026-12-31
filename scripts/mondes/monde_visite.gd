@@ -29,6 +29,7 @@ var reperes := {"arrivee": "Arrivee", "retour": "Retour"}
 var terrain: TerrainMonde
 var navigation: Node
 var ennemis: Array = []
+var chutes := 0               # combien de fois le héros est tombé dans le combat, depuis qu'il est entré
 var combat: Node = null       # celui du boss, s'il y en a un
 
 var _donnees: Dictionary
@@ -78,8 +79,26 @@ func retour_permis() -> bool:
 
 # --- Pour le combat du boss -----------------------------------------------------
 
+## Sauf si le héros y est déjà tombé (heros_tombe) : il n'est plus retenu.
 func retenir() -> void:
-	_retient = true
+	_retient = not peut_repartir()
+
+
+## Le héros est à bout dans le combat, qui recommence : le portail du retour se rouvre. Une
+## faute ou un combat trop dur ne le retient jamais ; il repart, et revient quand il veut.
+func heros_tombe() -> void:
+	chutes += 1
+	if chutes != int(Catalogue.reglage("monde_retour_apres_chutes")):
+		return
+	liberer()
+	noter("le portail du retour se rouvre : le héros est tombé %d fois, il peut repartir et revenir" % chutes)
+	if _heros != null and _heros.has_node("Ciblage"):
+		_heros.get_node("Ciblage").message("Le portail du retour s'est rouvert.", 6.0)
+
+
+## Vrai une fois le héros tombé (reglages.json, « monde_retour_apres_chutes »).
+func peut_repartir() -> bool:
+	return chutes >= int(Catalogue.reglage("monde_retour_apres_chutes"))
 
 
 func liberer() -> void:

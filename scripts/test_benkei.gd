@@ -411,6 +411,15 @@ func _essai() -> void:
 	await _pas(5)
 	_verifier(_heros.get_node("CombatJoueur").est_vivant() and _part_de_vie() == 1.0, "à bout de vie, le héros ne meurt pas : il est remis sur pied")
 	_verifier(_benkei.cible.personnage.obtenir_pv() == _benkei.cible.personnage.obtenir_pv_max(), "et le combat recommence")
+	_verifier(_pont.retour_permis() and _au_journal("le portail du retour se rouvre"), "tombé une fois, il n'est plus retenu : le portail du retour est rouvert, et c'est au journal")
+	_verifier([-1, 1].all(func(bout: int) -> bool:
+		return _pont.get_node("Pont/Barriere%d/Corps" % bout).collision_layer == 0), "les lances des deux bouts du pont sont baissées")
+	var dehors: Vector3 = _pont.get_node("Arrivee").global_position
+	_heros.global_position = dehors + Vector3.UP * 0.1
+	_heros.velocity = Vector3.ZERO
+	await _pas(30)
+	_verifier(_heros.global_position.distance_to(dehors) < 1.5, "il quitte le pont, rien ne l'y ramène")
+	_pont.chutes = 0
 	# Le sabre arraché au pont, trois fois plus fort contre lui aussi.
 	await _preparer("sans_defense", 2.0)
 	_benkei._entrer_dans(3)

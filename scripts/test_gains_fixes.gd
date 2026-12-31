@@ -88,7 +88,7 @@ func _tester_les_cartes() -> void:
 		return ligne.get("objets", []).all(func(o: Dictionary) -> bool:
 			return o["objet"] == GainsFixes.ARME or not Catalogue.obtenir_objet(o["objet"]).is_empty())),
 		"chaque objet donné existe")
-	for nom: String in ["coffre:CoffreDepart", "coffre:CoffrePlaine", "coffre:CoffreChateau", "coffre:CoffreGnipa", "coffre:tour"]:
+	for nom: String in ["coffre:CoffreDepart", "coffre:CoffrePlaine", "coffre:CoffreChateau", "coffre:CoffreGnipa", "coffre:CoffreDuBassin", "coffre:CoffreDuParvis", "coffre:tour"]:
 		_verifier(GainsFixes.connue(nom), "%s a son contenu fixe" % nom)
 
 

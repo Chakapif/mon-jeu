@@ -253,7 +253,7 @@ func _entrer_en_scene() -> void:
 	sortie = PassageMonde.de(self)._sortie
 	essai.commencer()
 	_monde.retenir()
-	_monde.barrer(true)
+	_monde.barrer(not _monde.peut_repartir())
 	_monde.calmer_les_morts()
 	_monde.garder_sa_place(_place_du_heros().origin)
 	barre.actualiser(cible.personnage.obtenir_pv())
@@ -267,6 +267,7 @@ func _reprendre_le_combat() -> void:
 		return
 	_noter("le héros est à bout : le combat recommence (Benkei à %d %%, %s)" % [roundi(_part_de_vie() * 100.0), famille])
 	_rendre_l_arme("le héros est à bout")
+	_monde.heros_tombe()
 	get_node("/root/Debug").annoncer_soin(get_node("/root/Joueur").personnage, "essai")
 	get_node("/root/Joueur").personnage.restaurer_tout()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
@@ -1032,7 +1033,7 @@ func _garder_sur_le_pont(proie: CharacterBody3D) -> void:
 	if _monde.sur_le_pont(la.x, la.z) and la.y > _monde.tablier(la.x) - SOUS_LE_PONT:
 		if proie.is_on_floor() and absf(la.x) < float(reglages["benkei"]["bout_m"]) and absf(la.z) < 1.8:
 			_monde.garder_sa_place(proie.global_position)
-	elif la.y < _monde.tablier(clampf(la.x, -LONG, LONG)) - SOUS_LE_PONT or absf(la.x) > LONG + 1.0:
+	elif la.y < _monde.tablier(clampf(la.x, -LONG, LONG)) - SOUS_LE_PONT or absf(la.x) > LONG + 1.0 and not _monde.peut_repartir():
 		_monde.repecher(float(reglages["rive"]["part"]), "la rivière")
 
 

@@ -87,7 +87,8 @@ func _rien_ne_change(carte: String) -> void:
 	print("-- %s, sans voyage" % carte)
 	await _ouvrir(carte)
 	_verifier(get_nodes_in_group(SolGlissant.GROUPE).is_empty(), "aucun sol glissant")
-	_verifier(_scene.get_node_or_null(PassageMonde.NOM) == null, "aucun passage posé d'avance")
+	var passage := _scene.get_node_or_null(PassageMonde.NOM)  # une quête peut l'avoir posé pour savoir où est le héros
+	_verifier(passage == null or not passage.ailleurs(), "aucun voyage en cours")
 	_verifier(SolGlissant.facteur(_heros) == 1.0, "le facteur vaut 1")
 	_verifier(Bousculade.bousculer(_heros, Vector3.RIGHT, 3.0), "le héros peut être bousculé")
 	var etat := _heros.get_node(Bousculade.NOM)
