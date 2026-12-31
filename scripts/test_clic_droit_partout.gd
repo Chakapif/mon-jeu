@@ -34,6 +34,7 @@ const REPONDENT_A_F := {
 	"provisions.gd": "de quoi manger, dans un lieu : essayé dans test_nourriture.gd",
 	"trappe_clouee.gd": "la trappe clouée du navire : essayée dans test_navire_fantome.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
+	"coffre_de_camp.gd": "le coffre du camp de l'ouest : essayé dans test_points_tenus.gd",
 }
 ## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit, et une
 ## lance du cercle des orages ne se plante qu'avec F.

@@ -212,7 +212,8 @@ const EPARGNES := &"ennemis_epargnes"
 static var _dernier_tour := 0
 var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
 
-var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
+var _danse := ""  # le geste qu'il répète sur place, "" : aucun (feter, signaler)
+var _fuit := false  # il court loin d'ici et ne se bat plus (fuir)
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
@@ -426,7 +427,7 @@ func _varier_les_animations() -> void:
 
 
 func _clips_en_plus() -> Array:
-	var toujours: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
+	var toujours: Array = DANSES if donnees.get("famille", "") == "squelette" and (Catalogue.systeme_actif("assauts") or Catalogue.systeme_actif("camps")) else []
 	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {})) + ChargeParable.clips(donnees.get("charge", {}))
 	var variete := _variete()
 	if variete.is_empty():
@@ -672,6 +673,28 @@ func feter() -> void:
 	_changer_etat(Etat.REPOS)
 	_jouer(_danse, true)
 	lecteur.seek(randf() * lecteur.current_animation_length)  # chacun à son rythme
+
+
+## Il s'arrête et répète ce geste, sans rien faire d'autre (points_tenus.gd) ; "" : il reprend.
+func signaler(geste: String) -> void:
+	if etat == Etat.MORT:
+		return
+	_danse = geste
+	_jouer(geste if geste != "" else anim_poursuite, true)
+
+
+## Il oublie le héros et court jusque-là, sans jamais revenir au combat.
+func fuir(vers: Vector3) -> void:
+	if etat == Etat.MORT:
+		return
+	signaler("")
+	poste = vers
+	distance_detection = 0.0
+	distance_abandon = 0.0
+	_acharne = 0.0
+	_fuit = true
+	_changer_etat(Etat.RETOUR)
+	_abandon = true  # frappé dans le dos, il ne se retourne pas
 
 
 func danse() -> bool:
@@ -1214,7 +1237,7 @@ func etourdir(duree: float) -> void:
 ## Appelé par un tir venu de loin, juste avant les dégâts : même en train de
 ## rentrer, il se retourne et poursuit au lieu de se laisser tuer.
 func provoquer(duree: float) -> void:
-	if etat == Etat.MORT:
+	if etat == Etat.MORT or _fuit:
 		return
 	_acharne = duree
 	if etat == Etat.RETOUR:

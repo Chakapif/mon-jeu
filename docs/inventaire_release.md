@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 61 sur le chemin de l'histoire, 50 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**144 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -65,6 +65,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
 | Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
 | L'arbre-monde et les pans de fort du Nord |  | plus tard | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
+| Le camp de l'ouest, son chef et son coffre (des bottes bleues, une fois par héros) |  | à mettre dans l'histoire | à pied — Dans la plaine à l'ouest, la fumée se voit de loin. L'histoire ne le cite pas. |  |
 | Le ciel spatial, le dôme violet, les landes, arbres et rochers | 1 — on s'éveille dessous | dans l'histoire | dès la partie neuve |  |
 
 ## Boss
