@@ -1105,6 +1105,13 @@ func _ajouter(corps: StaticBody3D, maillage: Mesh, ou: Transform3D, matiere: Mat
 		trace.begin(Mesh.PRIMITIVE_TRIANGLES)
 		par_matiere[matiere] = [trace, nom, 0]
 	var tas: Array = par_matiere[matiere]
+	# Les boîtes de Godot ont une liste d'indices, les maillages tracés ici n'en ont pas : ajoutés
+	# tels quels à des boîtes, leurs points sont là mais aucun triangle ne les prend, rien ne se voit.
+	if maillage is ArrayMesh and maillage.surface_get_array_index_len(0) == 0:
+		var indexe := SurfaceTool.new()
+		indexe.create_from(maillage, 0)
+		indexe.index()
+		maillage = indexe.commit()
 	(tas[0] as SurfaceTool).append_from(maillage, 0, ou)
 	tas[2] = int(tas[2]) + 1
 
