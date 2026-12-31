@@ -377,7 +377,7 @@ func essayer(ligne: Dictionary) -> void:
 	var gardes: Dictionary = get_node("/root/Sauvegarde").lieux.duplicate(true)  # avant la ligne
 	var vivants := get_tree().get_nodes_in_group(LieuVivant.GROUPE)
 	var notes := {}
-	for vivant: Node in vivants:
+	for vivant in vivants:
 		notes[vivant] = func(_avant: String, _apres: String) -> void: choisis[vivant] = true
 		vivant.etape_changee.connect(notes[vivant])
 	var lieu: Array = ligne["lieu"]
@@ -390,7 +390,7 @@ func essayer(ligne: Dictionary) -> void:
 		_parti = _sans_minimap() and not _a_rendre.is_empty()
 		_montrer()
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	for vivant: Node in vivants:
+	for vivant in vivants:  # sans type : la ligne a pu en effacer un (carte rechargée)
 		if not is_instance_valid(vivant):
 			continue
 		vivant.etape_changee.disconnect(notes[vivant])

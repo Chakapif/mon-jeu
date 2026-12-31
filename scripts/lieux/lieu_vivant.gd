@@ -264,10 +264,13 @@ func _garder() -> void:
 	get_node("/root/Sauvegarde").lieux[id] = {"etape": etape, "memoire": memoire}
 
 
-## Vrai si ce point est dans le lieu ou devant lui (là où /lieu <id> pose le héros).
+## Vrai si ce point est dans le lieu ou devant lui (là où /lieu <id> pose le héros). Un lieu
+## sans « arrivee_m » (les feux, sur toute la carte) n'est pas un endroit où l'on va.
 func y_est(point: Vector3) -> bool:
-	var arrivee: Array = fiche.get("arrivee_m", [0.0, 0.0, float(fiche["rayon_m"]) + 4.0])
-	var loin := maxf(float(fiche["rayon_m"]), Vector2(arrivee[0], arrivee[2]).length()) + 10.0
+	if not fiche.has("arrivee_m"):
+		return false
+	var arrivee: Array = fiche["arrivee_m"]
+	var loin := maxf(float(fiche["rayon_m"]), Vector2(arrivee[0], arrivee[2]).length()) + 5.0
 	return Vector2(point.x - global_position.x, point.z - global_position.z).length() <= loin
 
 
