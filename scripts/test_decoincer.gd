@@ -3,10 +3,11 @@ extends SceneTree
 ## test_decoincer.gd — Le héros coincé deux secondes est remis sur son propre chemin
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_decoincer.gd
-## Sur la carte d'essai, au vrai contrôleur (la touche « avancer » tenue) : le héros marche dans
-## un coin de murs posés pour l'essai et y reste planté ; il doit revenir, 2 m au plus, du côté
-## d'où il vient, avec sa ligne au journal. Puis contre un mur seul, de biais : il glisse, rien
-## ne le déplace.
+## Sur la carte d'essai, au vrai contrôleur (la touche « avancer » tenue) : le héros marche, et
+## des blocs posés pour l'essai le prennent de tous côtés ; il doit revenir, 2 m au plus, en
+## arrière sur son chemin, avec sa ligne au journal. Pris de même avec une porte refermée
+## derrière lui : il reste de son côté. Pris avec un ennemi au contact : rien. Poussant un mur
+## de face, exprès, ou le longeant de biais : rien.
 
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -42,8 +43,13 @@ func _lancer() -> void:
 	root.get_node("Joueur").personnage.immortel = true
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+		if ennemi is Node3D and ennemi.global_position.distance_to(_joueur.global_position) < 60.0:
+			ennemi.global_position += Vector3(400.0, 0.0, 0.0)  # loin des essais : un ennemi proche l'éteint
 	_verifier(_joueur.has_node("Decoincer"), "le filet est sur le héros")
-	await _le_coin()
+	await _pris()
+	await _pris_porte_fermee()
+	await _pris_ennemi_au_contact()
+	await _mur_pousse_expres()
 	await _le_mur_de_biais()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -72,35 +78,96 @@ func _mur(centre: Vector3, taille: Vector3, tour := 0.0) -> StaticBody3D:
 	return corps
 
 
-func _le_coin() -> void:
-	print("-- dans un coin --")
-	var depart: Vector3 = _joueur.global_position
-	await _poser(depart)
-	depart = _joueur.global_position
-	# Un coin fermé, 5 m devant : deux murs en V qui se rejoignent sur l'axe.
-	var pointe := depart + Vector3(0.0, 1.0, -5.0)
-	var murs := [_mur(pointe + Vector3(-0.7, 0.0, 0.7), Vector3(0.3, 3.0, 2.2), PI / 4.0),
-		_mur(pointe + Vector3(0.7, 0.0, 0.7), Vector3(0.3, 3.0, 2.2), -PI / 4.0)]
+# Quatre blocs qui se chevauchent sur lui, chacun le contenant : il ne peut aller nulle part,
+# et rien ne l'en sort de lui-même. Ses rayons partent du dedans des blocs : ils ne les voient pas.
+func _prendre(c: Vector3) -> Array[StaticBody3D]:
+	var y := c.y + 1.1
+	return [_mur(Vector3(c.x, y, c.z - 0.2), Vector3(1.2, 2.8, 0.8)), _mur(Vector3(c.x, y, c.z + 0.2), Vector3(1.2, 2.8, 0.8)),
+		_mur(Vector3(c.x - 0.2, y, c.z), Vector3(0.8, 2.8, 1.2)), _mur(Vector3(c.x + 0.2, y, c.z), Vector3(0.8, 2.8, 1.2))]
+
+
+# Il marche une seconde vers -z, puis est pris, la touche toujours tenue, au plus 5 s.
+func _marcher_puis_prendre(decale: Vector3, avec: Callable) -> Dictionary:
+	await _poser(_joueur.global_position + decale)
 	_lignes.clear()
 	Input.action_press("avancer")
-	var coince_a := Vector3.INF
-	var remis := false
-	for i in 60 * 8:
+	await _images(60)
+	var pris_en: Vector3 = _joueur.global_position
+	var blocs := _prendre(pris_en)
+	var autres: Array = avec.call(pris_en)
+	var ligne := ""
+	for i in 60 * 5:
 		await physics_frame
-		if coince_a == Vector3.INF and _lignes.any(func(l: String) -> bool: return "[heros] coincé" in l):
-			remis = true
+		for l in _lignes:
+			if "[heros] coincé" in l:
+				ligne = l
+		if ligne != "":
 			break
+	await physics_frame
 	var apres: Vector3 = _joueur.global_position
 	Input.action_release("avancer")
-	var ligne: String = ""
-	for l in _lignes:
-		if "[heros] coincé" in l:
-			ligne = l
-	print("        ", ligne)
-	_verifier(remis and "remis" in ligne and "MurDEssai" in ligne, "planté dans le coin : remis, au journal, avec les murs touchés")
-	_verifier(apres.z > pointe.z + 0.3 and apres.distance_to(depart) < 5.5, "du côté d'où il vient, pas au-delà du coin (z %.2f, pointe %.2f)" % [apres.z, pointe.z])
-	for mur in murs:
-		mur.queue_free()
+	print("        ", ligne if ligne != "" else "(rien au journal)")
+	for corps in blocs + autres:
+		if corps is StaticBody3D:
+			corps.queue_free()
+	await _images(5)
+	return {"ligne": ligne, "pris_en": pris_en, "apres": apres}
+
+
+func _pris() -> void:
+	print("-- pris de tous côtés --")
+	var fin: Dictionary = await _marcher_puis_prendre(Vector3.ZERO, func(_c: Vector3) -> Array: return [])
+	var ligne: String = fin["ligne"]
+	var dz: float = fin["apres"].z - fin["pris_en"].z
+	_verifier("remis" in ligne and "MurDEssai" in ligne, "pris : remis, au journal, avec les blocs touchés")
+	_verifier(dz > 0.6 and dz < 2.2, "en arrière sur son chemin, hors des blocs (%.2f m)" % dz)
+
+
+func _pris_porte_fermee() -> void:
+	print("-- pris, une porte refermée derrière lui --")
+	var porte_z := [0.0]
+	var fin: Dictionary = await _marcher_puis_prendre(Vector3(6.0, 0.0, 0.0), func(c: Vector3) -> Array:
+		porte_z[0] = c.z + 0.85
+		var porte := _mur(Vector3(c.x, c.y + 1.5, c.z + 0.85), Vector3(4.0, 3.0, 0.2))
+		porte.name = "PorteDEssai"
+		return [porte])
+	var ligne: String = fin["ligne"]
+	_verifier("aucune place" in ligne and "PorteDEssai" in ligne, "la porte cache toutes les places : il n'est pas remis, le journal la nomme")
+	_verifier(fin["apres"].z < porte_z[0], "il reste de son côté de la porte (z %.2f, porte %.2f)" % [fin["apres"].z, porte_z[0]])
+
+
+func _pris_ennemi_au_contact() -> void:
+	print("-- pris, un ennemi au contact --")
+	var ennemi: Node3D = null
+	for e in get_nodes_in_group("ennemis"):
+		if e is Node3D:
+			ennemi = e
+			break
+	if ennemi == null:
+		_verifier(false, "un ennemi sur la carte d'essai, pour l'essai")
+		return
+	var avant := ennemi.global_position
+	var fin: Dictionary = await _marcher_puis_prendre(Vector3(6.0, 0.0, 0.0), func(c: Vector3) -> Array:
+		ennemi.global_position = c + Vector3(1.0, 0.0, 0.0)
+		return [])
+	ennemi.global_position = avant
+	_verifier(fin["ligne"] == "", "en combat, rien ne se passe")
+	_verifier(fin["apres"].distance_to(fin["pris_en"]) < 0.5, "il n'a pas été déplacé")
+
+
+func _mur_pousse_expres() -> void:
+	print("-- un mur poussé de face, exprès --")
+	await _poser(_joueur.global_position + Vector3(6.0, 0.0, 0.0))
+	var ici: Vector3 = _joueur.global_position
+	var mur := _mur(ici + Vector3(0.0, 1.0, -1.5), Vector3(4.0, 3.0, 0.3))
+	_lignes.clear()
+	Input.action_press("avancer")
+	await _images(60 * 4)
+	var apres: Vector3 = _joueur.global_position
+	Input.action_release("avancer")
+	_verifier(not _lignes.any(func(l: String) -> bool: return "[heros] coincé" in l), "adossé, il peut reculer : rien ne se passe")
+	_verifier(apres.z < ici.z - 0.5, "il est resté contre le mur (avancé de %.2f m)" % (ici.z - apres.z))
+	mur.queue_free()
 	await _images(5)
 
 

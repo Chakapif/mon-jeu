@@ -1186,10 +1186,10 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Un filet, provisoire : le héros qui demande à bouger, au sol, et ne bouge pas d'un millimètre pendant 2 secondes est remis à la dernière place libre de son propre chemin, à moins de 2 m. Jamais ailleurs : une place qu'il n'a pas foulée pourrait être de l'autre côté d'un mur. Une ligne au journal dit où, contre quelles formes, et où il est remis.
+Un filet, provisoire : le héros qui demande à bouger, au sol, ne bouge pas d'un millimètre pendant 2 secondes et ne peut aller dans aucun des huit sens est remis à la dernière place libre de son propre chemin, à moins de 2 m, qu'il voit d'où il est. Jamais ailleurs : une place qu'il n'a pas foulée, ou cachée par une porte refermée, pourrait être de l'autre côté d'un mur. Rien en combat. Une ligne au journal dit où, contre quelles formes, et où il est remis.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Marcher droit dans un coin de mur et tenir la touche : au bout de 2 secondes, le héros revient un peu en arrière.
+- **Comment l'essayer** : Rare exprès : il faut que le héros soit pris dans le décor sans pouvoir aller dans aucun sens, la touche tenue ; au bout de 2 secondes, il revient un peu en arrière sur son chemin. Poussant un mur, adossé, ou en combat : rien ne se passe.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « decoincer » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
