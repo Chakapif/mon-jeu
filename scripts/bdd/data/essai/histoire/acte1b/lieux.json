@@ -9,7 +9,7 @@
 		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "depart_deg": 90.0, "rebord_deg": 32.0, "rebord_naissance_deg": 100.0, "parapet_apres_palier_rad": 0.6},
 		"sommet": {"rayon_m": 5.2, "foyer_tenir_s": 4.0, "portee_m": 3.3, "sans_la_porte": "Le foyer ne prendra pas. Pas encore. En bas, la porte murée."},
 		"_ecrit": "La phrase, sur le mur du dedans, autant de fois : à plat sur les pans, jamais coupée, de plusieurs mains (les polices), de plusieurs tailles, usée. Rien derrière le gardien sous libre_sous_m. La bougie à ses pieds.",
-		"ecrit": {"texte": "Ne pas allumer.", "fois": 60, "de_y": 0.35, "a_y": 3.3, "libre_sous_m": 2.2, "tailles": [20, 48], "pixel_m": 0.0035,
+		"ecrit": {"texte": "Ne pas allumer.", "fois": 60, "vu_jusqu_m": 28.0, "de_y": 0.35, "a_y": 3.3, "libre_sous_m": 2.2, "tailles": [20, 48], "pixel_m": 0.0035,
 			"mains": ["res://assets/polices/alegreya/Alegreya-Italic[wght].ttf", "res://assets/polices/alegreya/Alegreya[wght].ttf", "res://assets/polices/cinzel/Cinzel[wght].ttf"],
 			"encres": [[0.8, 0.77, 0.7], [0.62, 0.55, 0.48], [0.7, 0.68, 0.66]],
 			"bougie": {"energie": 1.8, "portee_m": 6.0}},
