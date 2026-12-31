@@ -38,7 +38,7 @@ DATA = os.path.join(RACINE, "scripts", "bdd", "data")
 INVENTAIRE = os.path.join(ICI, "inventaire.json")
 
 ## Les états qui n'ont pas à passer par une quête.
-SANS_QUETE = {"partout", "réservé", "refusé", "outil d'essai", "technique", "hors de la release", "à réunir", "alpha"}
+SANS_QUETE = {"partout", "réservé", "refusé", "outil d'essai", "technique", "hors de la release", "à réunir", "plus tard"}
 
 
 def empreinte(nom):

@@ -18,14 +18,14 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
-| L'arène à la dérive |  | à mettre dans l'histoire | **rien n'y mène** — Dans mondes.json, mais le portail du sorcier mène au combat final, et aucun autre n'y va. Aucun boss n'y est branché. | Rien de simple sans contenu neuf : elle reste vide tant qu'aucun boss n'y est branché. Reste dans l'alpha. |
-| Le labyrinthe (portail de Talos) |  | alpha | pas dans la release — Pas dans main ; le portail de Morvan reste sombre. Branche chantier-labyrinthe-3. |  |
-| La forêt de cèdres (portail de Humbaba) |  | alpha | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
+| L'arène à la dérive |  | à mettre dans l'histoire | **rien n'y mène** — Dans mondes.json, mais le portail du sorcier mène au combat final, et aucun autre n'y va. Aucun boss n'y est branché. | Rien de simple sans contenu neuf : elle reste vide tant qu'aucun boss n'y est branché. Reste pour plus tard. |
+| Le labyrinthe (portail de Talos) |  | plus tard | pas dans la release — Pas dans main ; le portail de Morvan reste sombre. Branche chantier-labyrinthe-3. |  |
+| La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
-| Le fleuve du Passeur |  | alpha | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| L'île de l'Immortel |  | alpha | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| Gnipa, le monde de glace |  | alpha | pas dans la release — Pas dans main (branche chantier-gnipa-4) ; la gueule du loup, dans le Nord, est un repère sans passage. |  |
-| La ville noyée |  | alpha | pas dans la release — Monde absent ; repère dans le Nord. |  |
+| Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
+| L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
+| Gnipa, le monde de glace |  | plus tard | pas dans la release — Pas dans main (branche chantier-gnipa-4) ; la gueule du loup, dans le Nord, est un repère sans passage. |  |
+| La ville noyée |  | plus tard | pas dans la release — Monde absent ; repère dans le Nord. |  |
 
 ## Lieux
 
@@ -64,7 +64,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
 | Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
 | Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
-| L'arbre-monde et les pans de fort du Nord |  | alpha | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
+| L'arbre-monde et les pans de fort du Nord |  | plus tard | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
 | Le ciel spatial, le dôme violet, les landes, arbres et rochers | 1 — on s'éveille dessous | dans l'histoire | dès la partie neuve |  |
 
 ## Boss
@@ -91,7 +91,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les sept portes (monde de la foudre) | 16 | dans l'histoire | par la quête 16 |  |
 | Le sorcier du Néant, et ton ombre | 17 | dans l'histoire | par la quête 17 — Aussi derrière le portail du sorcier. |  |
 | Morvan | 17 | dans l'histoire | par la quête 17 |  |
-| Le chevalier du pont |  | alpha | pas dans la release — Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main. |  |
+| Le chevalier du pont |  | plus tard | pas dans la release — Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main. |  |
 | L'éléphant de guerre, sauvage |  | à mettre dans l'histoire | à pied — À l'est du château. |  |
 | L'infernal (le sol se fend) | 13 | dans l'histoire | par la quête 13 — Deux sortent des cratères du lac pendant les dragons. |  |
 | Les gardes des feux (le fonceur, le souffleur) |  | à mettre dans l'histoire | à pied |  |
@@ -114,7 +114,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le loup à sauver |  | à mettre dans l'histoire | à pied — À cinquante mètres du départ, près du chemin du château. |  |
 | Le gobelin voleur |  | à mettre dans l'histoire | un événement du monde — Sort d'un des neuf terriers. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Ton fantôme, celui d'avant |  | partout | en mourant |  |
-| La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Une ligne dans un lieux.json du lac : contenu posé de neuf, à décider ; reste dans l'alpha. |
+| La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Une ligne dans un lieux.json du lac : contenu posé de neuf, à décider ; reste pour plus tard. |
 | Les mannequins de Roland | 10 | dans l'histoire | par la quête 10 |  |
 | L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe ; posé devant un feu de camp, il éclot. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
@@ -149,6 +149,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
 | Les sacs plus grands |  | à mettre dans l'histoire | chez un marchand — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
+| Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |
 | Les potions (vie, mana, force, vitesse, résistance, régénération) |  — chez Gaspard dès la quête 2 | partout | chez un marchand |  |
 
 ## Métiers
@@ -215,10 +216,9 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Jeanzantest |  | hors de la release | pas dans la release — Carte d'essai des styles : cachée de l'accueil dans la version des testeurs. |  |
 | Le banc, la démonstration des zones, les gestes d'essai, le panneau « À tester » |  | outil d'essai | pas dans la release — Nos outils d'essai. |  |
-| Le butin sans hasard, et les marchands à stock fixe |  | à réunir | pas dans la release — Sur une branche de réunion (3af0b3842), pas dans main. |  |
 | Les premiers pas, dans le panneau « À tester » |  | outil d'essai | dès la partie neuve |  |
 
-## Ce qui était rangé pour l'alpha
+## Ce qui était rangé pour plus tard
 
 | Chose | État | Ce qu'il en est |
 |---|---|---|
@@ -234,7 +234,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La caverne au lac, le canyon de lave, le col enneigé | pas commencé | Brouillons mis à l'abri sur chantier-paysages-nord-brouillons (un commit, 53 fichiers), sans scène posée ni essai. |
 | Des ennemis qui attaquent ou défendent un point | presque | Les champs des morts sont dans main ; le camp de l'ouest (#904, fermé, éteint, pas testé) tient un point avec guetteurs, chef et coffre. Le reste : pas commencé. |
 | Orages, voleur, infernal, météorites et siège dans l'horloge du monde | pas commencé | L'horloge de main ne mène que les vagues, les dragons et le navire. |
-| Les traces du Vide (veines noires par paliers) | pas commencé | Écrites seulement dans le carnet du monde (chantier-alpha-carnet-9). |
+| Les traces du Vide (veines noires par paliers) | pas commencé | Écrites seulement dans le carnet du monde. |
 | Les murmures | pas commencé | Aucune branche. |
 | Voir dans le Vide | pas commencé | Écrit seulement dans le carnet du monde. |
 | La dette du Vide | pas commencé | Aucune branche. |
@@ -246,8 +246,8 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|
 | #1605 | Photos de la statue | DEHORS | Un outil d'essai. |
 | #1594 | Le seigneur draugr donne ses ordres | FERMÉE |  |
-| #1587 | L'église noire meublée | ALPHA | Brouillon, sa liste de ce qui manque. |
-| #1584 | Réunion à reprendre (sons, journal, Tisseombre, tumulus, butin) | ALPHA | Rouge (033649). |
+| #1587 | L'église noire meublée | PLUS TARD | Brouillon, sa liste de ce qui manque. |
+| #1584 | Réunion à reprendre (sons, journal, Tisseombre, tumulus, butin) | PLUS TARD | Rouge (033649). |
 | #1583 | Sol de la lande allégé (vitesse) | PRESQUE | Vert ; l'allure n'a pas été revue à l'image. Une image à juger, une demi-heure. |
 | #1581 | Le Cerf et le Fléau morts reposent au sol | PRESQUE | Vert ; il manque les photos. |
 | #1580 | Une erreur du moteur rend un test rouge | DEHORS | Nos outils d'essai, pas finie. |
@@ -259,11 +259,11 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | #1564 | Arches du combat final allumées | PRESQUE | Brouillon ; trois tests verts écrits. |
 | #1563 | Voix provisoires des esprits (111 phrases) | ENTRE | Verts écrits ; des sons, rien de lent. Une demi-heure. |
 | #1562 | Torches et cailloux des orages : de vrais modèles | ENTRE | Vert (033800), six fichiers, plus de dessin animé. Une demi-heure. |
-| #1559 | Bâton : pierre, fumée, cage de fer | ALPHA | En cours (31/12, 2 h 43). |
+| #1559 | Bâton : pierre, fumée, cage de fer | PLUS TARD | En cours (31/12, 2 h 43). |
 | #1557 | Clés de MJ | DEHORS | Un outil, sans code de clé. |
 | #1553 | Garm chez Aldric | PRESQUE | Il manque sa petite image. |
 | #1551 | Garm au repos : collier et chaîne | PRESQUE | Aucun essai écrit. |
-| #1550 | Cethiel plus détaillée | ALPHA | Attend sa cuisson. |
+| #1550 | Cethiel plus détaillée | PLUS TARD | Attend sa cuisson. |
 | #1548 | Grand siège : les porteurs de la mine | PRESQUE | Le test de la mine n'a pas tourné. |
 | #1536 | Quête 3 : le vrai garçon | ENTRE | Vert (033681) ; en conflit, une branche neuve. Une demi-heure. |
 | #1520 | Tisseombre : une fumée à l'impact des sorts | ENTRE | Vert ; en conflit, une branche neuve. Une demi-heure. |
@@ -276,7 +276,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | #1405 | Flammes des dragons moins chères (vitesse) | ENTRÉ | Dans main (système flammes_legeres). |
 | #1386 | Gobelin voleur : un sac de toile mat | ENTRE | Verts (030098, 030099), trois fichiers, plus de dessin animé. Un quart d'heure. |
 | #1327 | Sketchfab : la part gardée au contrôle | DEHORS | Nos outils. |
-| #1329 | Gnipa, le monde de glace | ALPHA | Vert, sans conflit, mais sans son boss ni passage pour un joueur. |
+| #1329 | Gnipa, le monde de glace | PLUS TARD | Vert, sans conflit, mais sans son boss ni passage pour un joueur. |
 | #1207 | Combat final : l'écran qui avance | REMPLACÉ PAR 159dc23811 |  |
 | #1195 | Sol de la lande allégé | REMPLACÉ PAR #1583 |  |
 | #1139 | Une gare et un train | REMPLACÉ PAR f35b757f09 |  |
@@ -289,21 +289,21 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | #997 | Le grand chemin vers le Nord | REMPLACÉ PAR b2f229eaa9 | Ses fichiers sont dans main ; à confirmer d'un coup d'œil. |
 | #995 | La pluie d'étoiles | PRESQUE | Rien de prouvé, en conflit. Une heure et demie. |
 | #906 | Qualité de l'image dans le menu | REMPLACÉ | Le système reglages_image de main (Échap, Options). |
-| #904 | Un camp ennemi à prendre | ALPHA | Éteint, pas testé. |
-| #901 | Des fissures de braise dans le dos de Cethiel | ALPHA | Le relief des attaques est dans main (9d41083ccc) ; le dos fendu, pas. |
+| #904 | Un camp ennemi à prendre | PLUS TARD | Éteint, pas testé. |
+| #901 | Des fissures de braise dans le dos de Cethiel | PLUS TARD | Le relief des attaques est dans main (9d41083ccc) ; le dos fendu, pas. |
 | #900 | Carte de jeu : donjon et tour ouverts | DEHORS | La carte de jeu ne change pas. |
-| #895 | Le village et l'abbaye du Nord | ALPHA | Pas testé ; le reste des terres est dans main (70bde1b00d). |
-| #891 | La vieille bête qu'on escalade | ALPHA | Pas testée. |
+| #895 | Le village et l'abbaye du Nord | PLUS TARD | Pas testé ; le reste des terres est dans main (70bde1b00d). |
+| #891 | La vieille bête qu'on escalade | PLUS TARD | Pas testée. |
 | #885 | Le chevalier du pont | PRESQUE | Le duel est testé, ses photos pas vues ; en conflit. Une heure. |
 | #883 | Les terres du Nord, première version | REMPLACÉ PAR 70bde1b00d |  |
-| #877 | Cinq mercenaires à recruter | ALPHA | Il manque les imports des modèles ; la quête 10 paie ses mercenaires autrement. |
-| #843 | Le labyrinthe | ALPHA | Pas testé. |
+| #877 | Cinq mercenaires à recruter | PLUS TARD | Il manque les imports des modèles ; la quête 10 paie ses mercenaires autrement. |
+| #843 | Le labyrinthe | PLUS TARD | Pas testé. |
 | #828 | Flammes des dragons moins chères | REMPLACÉ PAR #1405 |  |
 | #824 | L'œuf de dragon | REMPLACÉ PAR 4ec1444baa |  |
 | #820 | La mort du sorcier en deux temps | REMPLACÉ PAR d16776bbea |  |
-| #791 | Plongeon : un genou à terre | ALPHA | Pas testé. |
+| #791 | Plongeon : un genou à terre | PLUS TARD | Pas testé. |
 | #784 | L'orage des îles | REMPLACÉ PAR 9086a1886d |  |
-| #745 | Siège : l'infernal passe les petites portes | ALPHA | Pas testé. |
-| #737 | Siège : la grande tour s'ouvre | ALPHA | Pas testé. |
+| #745 | Siège : l'infernal passe les petites portes | PLUS TARD | Pas testé. |
+| #737 | Siège : la grande tour s'ouvre | PLUS TARD | Pas testé. |
 | #734 | Pilote du combat final | REMPLACÉ PAR 3603a40901 |  |
 | #708 | Gnipa, première version | REMPLACÉ PAR #1329 |  |

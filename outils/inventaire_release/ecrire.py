@@ -40,7 +40,7 @@ def main():
     choses = [c for c in choses if c.get("etat") != "réservé"]
     dedans = [c for c in choses if c.get("etat") == "dans l'histoire"]
     a_relier = [c for c in choses if c.get("etat") in ("à mettre dans l'histoire", "à vérifier")]
-    dehors = [c for c in choses if c.get("etat") in ("alpha", "hors de la release", "outil d'essai", "refusé")]
+    dehors = [c for c in choses if c.get("etat") in ("plus tard", "hors de la release", "outil d'essai", "refusé")]
     lignes = [
         "# Inventaire de la release",
         "",
@@ -67,8 +67,8 @@ def main():
             lignes.append("| %s | %s | %s | %s | %s |" % (c["nom"], quete, c.get("etat", ""), comment, c.get("relier", "")))
         lignes.append("")
     donnees = json.load(open(SOURCE, encoding="utf-8"))
-    lignes += ["## Ce qui était rangé pour l'alpha", "", "| Chose | État | Ce qu'il en est |", "|---|---|---|"]
-    for a in donnees.get("alpha", []):
+    lignes += ["## Ce qui était rangé pour plus tard", "", "| Chose | État | Ce qu'il en est |", "|---|---|---|"]
+    for a in donnees.get("plus_tard", []):
         lignes.append("| %s | %s | %s |" % (a["chose"], a["etat"], a["detail"]))
     lignes += ["", "## Les brouillons ouverts", "", "| PR | Ce qu'elle porte | Verdict | Pourquoi |", "|---|---|---|---|"]
     for b in donnees.get("brouillons", []):

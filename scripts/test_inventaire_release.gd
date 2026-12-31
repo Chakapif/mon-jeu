@@ -13,7 +13,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 
 const INVENTAIRE := "res://outils/inventaire_release/inventaire.json"
 const ETATS := ["dans l'histoire", "à mettre dans l'histoire", "partout", "technique", "réservé", "refusé",
-	"outil d'essai", "à réunir", "alpha", "hors de la release", "à vérifier"]
+	"outil d'essai", "à réunir", "plus tard", "hors de la release", "à vérifier"]
 
 var _nb_tests := 0
 var _nb_echecs := 0
