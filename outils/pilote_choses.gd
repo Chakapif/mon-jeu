@@ -625,12 +625,21 @@ func _enchanter(_etape: Dictionary) -> void:
 		if not fenetre.est_ouverte():
 			await p._fermer_le_dialogue()
 			continue
-		for liste: String in ["liste_pieces", "liste_choix", "liste_sac"]:
-			var lignes: Array = fenetre.get(liste).find_children("*", "Button", true, false)
-			if lignes.is_empty():
-				_noter("%s : vide" % liste)
+		# La première pièce qu'il peut payer : près d'elle, le jeu donne le prix de la moins chère, pas des autres (049229).
+		var combien: int = fenetre.liste_pieces.find_children("*", "Button", true, false).size()
+		for k in combien:
+			var vide := ""
+			for liste: String in ["liste_pieces", "liste_choix", "liste_sac"]:
+				var lignes: Array = fenetre.get(liste).find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.is_queued_for_deletion())
+				if lignes.is_empty():
+					vide = liste
+					break
+				await _clic_bouton(lignes[mini(k, lignes.size() - 1)] if liste == "liste_pieces" else lignes[0])
+			if vide != "":
+				_noter("%s : vide" % vide)
+			if not fenetre.bouton_enchanter.disabled or _arret():
 				break
-			await _clic_bouton(lignes[0])
+			_noter("pièce %d sur %d : %s" % [k + 1, combien, fenetre.bilan.text])
 		if fenetre.bouton_enchanter.disabled:
 			_noter("« Enchanter » grisé : %s" % fenetre.bilan.text)
 		else:
