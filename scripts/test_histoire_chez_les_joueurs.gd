@@ -6,13 +6,15 @@ extends SceneTree
 ## La carte d'essai ouverte comme chez un joueur (livraison/joueurs.gd, forcé). Chaque personnage à qui
 ## une étape envoie parler est sur la carte, et chaque système qu'une étape demande est allumé. Puis
 ## Aldric : sa fenêtre montre les modèles du jeu, rien de notre galerie de choix, et Vorndrak vient.
-## Code 1 si échec.
+## Et l'inverse : rien de nos coulisses n'y est (systèmes, panneaux, touches F1 et F2, terminal, mots à
+## l'écran). Code 1 si échec.
 
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
-const COULISSES := "(?i)galerie|candidat|à choisir|avant, après|peau \\d|je prends"
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
+const COULISSES := "(?i)galerie|candidat|à choisir|avant, après|peau \\d|je prends|à tester|essais|\\bF1\\b|\\bF2\\b|terminal|immortel|licence|carte d.essai|logs/"
 
 var _nb := 0
 var _echecs := 0
@@ -53,6 +55,7 @@ func _lancer() -> void:
 	for i in 120:
 		await physics_frame
 	_les_gens()
+	await _nos_coulisses()
 	await _aldric()
 	VersionJoueurs.force = -1
 	_verifier(_nb >= 12, "tout a été vérifié : %d" % _nb)
@@ -77,6 +80,31 @@ func _les_gens() -> void:
 				var la: bool = Catalogue.systeme_actif(nom) if genre == "systeme" else LieuVivant.trouver(self, nom) != null if genre == "lieu_vivant" \
 					else get_first_node_in_group(nom) != null
 				_verifier(la, "quête %s, « %s » : %s « %s » y est, l'étape ne se ferme pas sans un mot" % [Recit.dite_de(fiche), etape["id"], genre, nom])
+
+
+# L'autre sens : ce qui n'a rien à faire chez un joueur n'y est pas, même en appuyant sur nos touches.
+func _nos_coulisses() -> void:
+	print("\n-- Rien de nos coulisses --")
+	var d := VersionJoueurs.donnees()
+	var allumes: Array = d["systemes_eteints"].filter(func(s: String) -> bool: return Catalogue.systeme_actif(s))
+	_verifier(allumes.is_empty(), "nos systèmes sont tous éteints %s" % [allumes])
+	var restent: Array = d["noeuds_retires"].filter(func(n: String) -> bool: return current_scene.has_node(n))
+	_verifier(restent.is_empty(), "ni F1 ni la liste des essais sur la carte %s" % [restent])
+	_verifier(not MaitreDuJeu.oui(), "un joueur n'est pas maître du jeu")
+	_verifier(not VersionJoueurs.option_permise("--terminal"), "le terminal ne s'ouvre pas, même demandé au lancement")
+	_mots("l'écran de jeu", root)
+	for touche: Key in [KEY_F1, KEY_F2, KEY_F3, KEY_F9, KEY_ENTER, KEY_KP_ENTER]:
+		for appuyee: bool in [true, false]:
+			var e := InputEventKey.new()
+			e.physical_keycode = touche
+			e.keycode = touche
+			e.pressed = appuyee
+			Input.parse_input_event(e)
+			for i in 4:
+				await process_frame
+		_mots("après la touche %s" % OS.get_keycode_string(touche), root)
+	for nom: String in ["terminal", "panneau_f1", "liste_a_tester"]:
+		_verifier(get_nodes_in_group(nom).is_empty(), "aucun nœud « %s »" % nom)
 
 
 func _aldric() -> void:
@@ -134,6 +162,8 @@ func _mots(ou: String, racine: Node) -> void:
 		var texte := ""
 		if n is RichTextLabel:
 			texte = n.get_parsed_text()
+		elif n is LineEdit:
+			texte = n.placeholder_text
 		elif n is Label or n is Button:
 			texte = n.text
 		if cherche.search(texte) != null:
