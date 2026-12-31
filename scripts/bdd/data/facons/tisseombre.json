@@ -1,10 +1,13 @@
 {
 	"_lisez_moi": "Le Tisseombre (système « tisseombre », réservé à la carte d'essai) : scripts/tisseombre.gd. On le prend avec « /heros style tisseombre », on le quitte avec « /heros style normal ». Toutes les parts vont de 0 à 1, les durées sont en secondes de jeu. La force des sorts est ailleurs, en % de l'attaque automatique : force_des_sorts.json. Tout est provisoire.",
 	"barre": ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dash", "dispersion"],
-	"_dispersion": "À la place du bouclier : il n'en a pas, et n'en lève aucun. Pendant « duree_s », chaque coup lui prend « reduction » de moins : à 1, rien ne l'atteint, ni coup, ni zone, ni brûlure, ni poison, ni coup doré, ni étourdissement, ni recul. Seule une mort imposée, le vide sous ses pieds, passe encore (provisoire). Il marche, mais n'attaque pas et ne lance rien, pas même l'esquive. La barre du Vide et la montée de la puissance s'arrêtent, puis reprennent où elles en étaient. Sa recharge est « delai_recharge » de son sort. Provisoire.",
+	"_dispersion": "À la place du bouclier : il n'en a pas, et n'en lève aucun. Pendant « duree_s », chaque coup lui prend « reduction » de moins : à 1, rien ne l'atteint, ni coup, ni zone, ni brûlure, ni poison, ni coup doré, ni étourdissement, ni recul. Seule une mort imposée, le vide sous ses pieds, passe encore (provisoire). Il marche, mais n'attaque pas et ne lance rien, pas même l'esquive. La barre du Vide et la montée de la puissance s'arrêtent, puis reprennent où elles en étaient. Elle commence dès l'appui. C'est la parade du Tisseombre : « duree_s » comme sa garde (2 s), et sa recharge est celle du sort « recharge_de » (capacites.json), comptée depuis la fin ; le « delai_recharge » du sort plus bas n'est que la valeur d'aujourd'hui, recalculée en jeu. recharge_partagee : la parade et elle n'ont qu'une recharge à elles deux. comme_une_parade : un gros coup doré qui la trouve dispersé est paré, l'ennemi s'ouvre comme devant une parade. Provisoire.",
 	"dispersion": {
-		"duree_s": 6.0,
-		"reduction": 1.0
+		"duree_s": 2.0,
+		"reduction": 1.0,
+		"recharge_de": "parade",
+		"recharge_partagee": true,
+		"comme_une_parade": true
 	},
 	"_forme": "mana_min : ce qu'il faut de mana pour y entrer. Elle se vide de « vide_par_s », plus « vide_de_plus » pour chaque seconde passée dedans. puissance_entree, puis puissance_par_s à chaque seconde, et puissance_de_plus multiplié par le carré des secondes : tenir longtemps paie bien plus, coup automatique compris ; puissance_max ne vaut pas pendant L'Abandon. allure_par_s : les sorts de la branche partent et se rechargent plus vite, jusqu'à allure_max. epuise_s : ensuite, plus aucun sort de la branche. mana_apres : ce qu'il reste, de quoi esquiver et parer.",
 	"forme": {
@@ -157,11 +160,11 @@
 		{
 			"id": "dispersion",
 			"nom": "Dispersion",
-			"explication": "Tu te fonds dans l'ombre pendant 6 s : plus rien ne t'atteint, ni coup, ni zone, ni étourdissement, ni recul. Seul le vide peut encore te tuer. Tu peux marcher, mais ni attaquer ni lancer de sort. La barre du Vide et ta puissance s'arrêtent, puis reprennent où elles en étaient. Recharge : 2 min.",
+			"explication": "Ta parade : dès l'appui, tu te fonds dans l'ombre pendant 2 s. Plus rien ne t'atteint, ni coup, ni zone, ni étourdissement, ni recul ; seul le vide peut encore te tuer. Prise au bon moment, elle pare un coup doré comme une parade. Tu peux marcher, mais ni attaquer ni lancer de sort. La barre du Vide et ta puissance s'arrêtent, puis reprennent où elles en étaient. Recharge : celle de la parade, 36 s après la fin, partagée avec elle.",
 			"icone": "res://assets/icones/objets/bombe_fumigene.svg",
 			"type": "magique",
 			"cout_mana": 0,
-			"delai_recharge": 120.0,
+			"delai_recharge": 38.0,
 			"animation": "Spellcast_Raise",
 			"effet": "dispersion",
 			"visee": "devant",

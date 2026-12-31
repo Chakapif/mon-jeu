@@ -585,16 +585,19 @@ func _figee() -> void:
 
 
 func _dispersion() -> void:
-	print("\n-- Dispersion --")
+	print("\n-- Dispersion, sa parade --")
 	await _nouveau()
 	var regle: Dictionary = Tisseombre.reglages()["dispersion"]
 	var duree := float(regle["duree_s"])
-	var recharge := float(_donnees.capacite(Tisseombre.DISPERSION)["delai_recharge"])
-	_verifier(_case(Tisseombre.DISPERSION) >= 0 and _case("blocage") < 0, "Dispersion à la place du bouclier : %s" % [_combat._barre()])
+	var parade: Dictionary = Catalogue.obtenir_capacite("parade")
+	var recharge := duree + float(parade["delai_recharge"])
+	_verifier(duree == float(parade["duree_blocage"]) and recharge == 38.0, "2 s comme la garde de la parade, et sa recharge comptée depuis la fin : %.0f s" % recharge)
+	_verifier(_case(Tisseombre.DISPERSION) >= 0, "Dispersion dans sa barre : %s" % [_combat._barre()])
 	var sans := _pertes()
 	await _entrer()
 	await _secondes(1.0)
-	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse(), "elle part, dans la forme")
+	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse() and _combat.pare(), "elle part dans la forme, et protège dès l'appui")
+	var debut := Engine.get_physics_frames()
 	await _images(2)
 	var reste: float = _t.reste
 	var force: float = _t.puissance()
@@ -610,26 +613,23 @@ func _dispersion() -> void:
 	_verifier(not Bousculade.bousculer(_banc.joueur, Vector3.FORWARD, 5.0), "rien ne le repousse")
 	var signes: Node = _t.get_node("Signes")
 	_verifier(signes._brume.all(func(b: CPUParticles3D) -> bool: return b.emitting), "une brume noire et violette l'entoure")
-	_clavier(true)
-	await _secondes(1.2)
-	_clavier(false)
-	_verifier(_t.etat == Etat.FORME and _t.part_tenue() == 0.0, "la touche de la forme ne fait rien : pas d'Abandon")
-	# Le geste de Dispersion est fini depuis longtemps : seule elle les refuse.
+	await _secondes(0.35)  # le geste de Dispersion fini : seule elle les refuse
 	_verifier(not _combat.en_action() and not _combat.lancer(Tisseombre.TRAIT) and not _combat.lancer(Tisseombre.MALEDICTION)
 		and not _combat.lancer("dash") and not _combat.lancer(Tisseombre.DISPERSION), "ni sort ni esquive")
 	var auto: Node = _combat.get_node_or_null("CoupAutomatique")
 	_verifier(auto == null or auto._empeche(), "ni coup automatique")
 	var depart := _banc.joueur.global_position
 	Input.action_press("avancer")
-	await _secondes(1.0)
+	await _secondes(0.6)
 	Input.action_release("avancer")
 	_verifier(_banc.joueur.global_position.distance_to(depart) > 1.0, "il marche (%.1f m)" % _banc.joueur.global_position.distance_to(depart))
-	await _secondes(duree - 2.5)
+	while Engine.get_physics_frames() < debut + roundi((duree - 0.2) * 60.0):
+		await physics_frame
 	_verifier(_t.disperse() and _t.reste == reste and _t.puissance() == force and _t.figee,
-		"%.1f s plus tard, encore là : la barre (%.3f) et la puissance (×%.2f) n'ont pas bougé" % [duree - 0.3, _t.reste, _t.puissance()])
-	await _secondes(0.4)
+		"%.1f s plus tard, encore là : la barre (%.3f) et la puissance (×%.2f) n'ont pas bougé" % [duree - 0.2, _t.reste, _t.puissance()])
+	await _secondes(0.3)
 	# Depuis la fin, un dixième de seconde : la barre a juste recommencé à se vider.
-	_verifier(not _t.disperse() and _t.reste < reste and _t.reste > reste - 0.01,
+	_verifier(not _t.disperse() and not _combat.pare() and _t.reste < reste and _t.reste > reste - 0.01,
 		"finie au bout de %.0f s : la barre reprend où elle était (%.3f puis %.3f)" % [duree, reste, _t.reste])
 	await _secondes(1.0)
 	_verifier(_t.reste < reste - 0.02 and _t.puissance() > force, "puis elle se vide, et la puissance remonte")
@@ -639,9 +639,11 @@ func _dispersion() -> void:
 	_verifier(Etourdissement.est_etourdi(_banc.joueur), "et l'on peut de nouveau l'étourdir")
 	await _secondes(0.6)
 	_verifier(_combat.lancer(Tisseombre.TRAIT), "les sorts reviennent")
+	var passe := (Engine.get_physics_frames() - debut) / 60.0
 	var attente: float = _combat.recharge_restante(Tisseombre.DISPERSION)
-	_verifier(not _combat.lancer(Tisseombre.DISPERSION) and absf(attente - (recharge - duree - 1.7)) < 0.5,
-		"%d s de recharge : encore %.0f s" % [roundi(recharge), attente])
+	_verifier(not _combat.lancer(Tisseombre.DISPERSION) and absf(attente - (recharge - passe)) < 0.5,
+		"%d s de recharge depuis l'appui : encore %.0f s" % [roundi(recharge), attente])
+	_verifier(absf(_combat.recharge_restante("parade") - attente) < 0.1, "la parade attend autant : une recharge pour les deux (%.0f s)" % _combat.recharge_restante("parade"))
 	# Hors de la forme aussi, et la mort l'arrête.
 	await _nouveau()
 	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse() and _t.etat == Etat.HORS, "hors de la forme aussi")
@@ -653,11 +655,11 @@ func _dispersion() -> void:
 
 
 func _bouclier() -> void:
-	print("\n-- Pas de bouclier pour lui, les autres gardent le leur --")
+	print("\n-- Le bouclier, la parade et Dispersion --")
 	var salve := SalveDoree.new()
 	await _nouveau(false)
 	await _banc.vider("epee")  # au bâton, à deux mains, ce serait une parade : une part passe
-	_verifier(_combat.lancer("blocage") and _combat.bouclier_leve(), "sans le style, le bouclier se lève")
+	_verifier(_combat.lancer("blocage") and _combat.bouclier_leve() and _combat.pare(), "sans le style, le bouclier se lève et pare")
 	_verifier(_perte(func() -> void: _combat.recevoir_degats(roundi(_p.obtenir_pv_max() * 0.4), false, "un coup")) == 0
 		and _perte(func() -> void: _combat.recevoir_part_de_vie(0.3, "salve dorée")) == 0, "et arrête tout, comme avant")
 	_verifier(not salve._sans_bouclier(_combat), "la salve dorée compte sur son bouclier")
@@ -665,7 +667,7 @@ func _bouclier() -> void:
 	await _images(2)
 	_verifier(not _combat.bouclier_leve(), "le style pris, le bouclier levé se baisse")
 	_combat._recharges.clear()
-	_verifier(not _combat.lancer("blocage") and not _combat.bouclier_leve(), "le Tisseombre ne le lève pas, même appelé par son nom")
+	_verifier(not _combat.lancer("blocage") and not _combat.bouclier_leve(), "pris par /facon, le Tisseombre ne le lève pas, même appelé par son nom")
 	_verifier(not _combat.bloque_le_coup() and _perte(func() -> void: _combat.recevoir_degats(50, false, "un coup")) > 0, "rien ne l'arrête")
 	_verifier(salve._sans_bouclier(_combat), "la salve dorée ne compte que sur son dash")
 	_facons.rendre()
@@ -675,6 +677,31 @@ func _bouclier() -> void:
 	_verifier(not salve._sans_bouclier(_combat), "et la salve compte de nouveau sur lui")
 	_combat.interrompre()
 	salve.free()
+	# Éveillé par un point de sa branche : sa parade et Dispersion, dans la même partie, une
+	# seule recharge pour les deux.
+	await _nouveau(false)
+	var arbre = _donnees.talents
+	_t.talents.tout_su = false
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)
+	arbre.vider()
+	_p.gagner_niveaux(12)
+	arbre.mettre("tisseombre_dispersion_retour")
+	await _images(3)
+	var parade: Dictionary = Catalogue.obtenir_capacite("parade")
+	var ensemble := float(parade["duree_blocage"]) + float(parade["delai_recharge"])
+	_combat._recharges.clear()
+	_verifier(_combat.facon == _t and _combat.lancer("parade") and _combat.bouclier_leve(), "éveillé par son arbre, il pare toujours (%s)" % [_p.sorts.obtenir_barre()])
+	var attente: float = _combat.recharge_restante(Tisseombre.DISPERSION)
+	_verifier(absf(attente - ensemble) < 0.2 and not _combat.lancer(Tisseombre.DISPERSION), "Dispersion attend avec la parade, %.0f s : on ne les enchaîne pas" % attente)
+	_combat.interrompre()
+	await _images(2)
+	_combat._recharges.clear()
+	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse() and absf(_combat.recharge_restante("parade") - ensemble) < 0.2,
+		"Dispersion partie, la parade attend autant (%.0f s)" % _combat.recharge_restante("parade"))
+	await _secondes(2.2)
+	arbre.vider()
+	_t.talents.tout_su = true
+	await _images(3)
 
 
 func _maelle() -> void:
