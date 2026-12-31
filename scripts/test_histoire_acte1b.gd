@@ -69,6 +69,7 @@ func _lancer() -> void:
 		root.get_node("/root/Joueur").personnage.definir_pv(999999)
 		root.get_node("/root/Joueur").personnage.immortel = true
 		_joueur.get_node("StatsVitales").invincible = true  # les gestes s'arrêtent à chaque coup reçu
+		await _tester_le_canon()
 		await _tester_le_phare()
 		await _tester_la_cale()
 		await _tester_la_scene_de_la_cale()
@@ -267,6 +268,42 @@ func _jusqu_a(etape: String, secondes := 6.0) -> bool:
 
 
 # --- Quête 4 ----------------------------------------------------------------------------------
+
+# Du haut de la tour de guet (l'escalier : test_tour_ouverte), le canon porte vers la côte.
+func _tester_le_canon() -> void:
+	print("-- quête 4, le canon de la tour --")
+	_histoire.deroulement.preparer(4)
+	var canon: Node3D = current_scene.get_node("Essais/Canon")
+	var phare: Node3D = _acte.phare
+	var vol: Node3D = _joueur.get_node("VolPlane")
+	_poser(canon.global_position + Vector3(0.0, 0.3, 1.8))
+	await _images(60)
+	_verifier(_etape() == "canon", "quête 4 : au canon d'abord (%s)" % _etape())
+	var repere: Variant = _ecran.ou_aller()
+	_verifier(repere is Vector3 and Vector2(repere.x - canon.global_position.x, repere.z - canon.global_position.z).length() < 6.0, "le repère est sur la tour")
+	await _f_au_clavier()
+	_verifier(canon.occupe, "F : dans le canon")
+	var vers := phare.global_position - canon.global_position
+	canon.lacet = atan2(vers.x, vers.z)
+	canon.angle = 42.0
+	canon._orienter()
+	await _images(5)
+	_verifier(canon.permis, "rien ne barre le tir vers la côte")
+	canon.tirer()
+	await _images(5)
+	_verifier(_etape() == "cote" and not _histoire.deroulement.memoire().sait("passe:04_le_phare/canon"), "tiré : la côte (%s)" % _etape())
+	Input.action_press("avancer")
+	var images := 0
+	while vol.actif() and images < 3600 and _etape() == "cote":
+		vers = phare.global_position - _joueur.global_position
+		_joueur.tourner(angle_difference(_joueur.cap, atan2(vers.x, vers.z)))
+		await physics_frame
+		images += 1
+	Input.action_release("avancer")
+	var reste := Vector2(phare.global_position.x - _joueur.global_position.x, phare.global_position.z - _joueur.global_position.z).length()
+	_verifier(reste < 100.0, "posé à %.0f m du phare après %.0f s de vol, en %s" % [reste, images / 60.0, _joueur.global_position.snappedf(0.1)])
+	vol.arreter()
+
 
 func _tester_le_phare() -> void:
 	print("-- quête 4, le phare --")
