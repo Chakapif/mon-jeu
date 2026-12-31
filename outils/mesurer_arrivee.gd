@@ -95,25 +95,41 @@ func _cible() -> bool:
 
 
 func _sur_ajout(noeud: Node) -> void:
-	# Celui de la lecture part dans la même image : Godot renomme le suivant (« @EcranDePassage@… »).
-	if not str(noeud.name).contains("EcranDePassage") or not _cible():
+	if str(noeud.name).contains("Ecran") or str(noeud.name).contains("PremiereVue"):
+		print("MESURE ajouté : %s, étape %s, cible %s" % [noeud.name, _etape, _cible()])
+
+
+# La première vue des petits lots (premiere_vue.gd), posée sur la carte : quand elle s'en va, tout
+# ce qui n'est pas le lieu se cache, avant la première image entière.
+func _guetter_les_lots() -> void:
+	if not _cible() or current_scene == null:
 		return
-	_lieu = _boss.dalle if lieu_voulu == "sauron" else _boss.plateforme
-	if _lieu == null or not _lieu.is_inside_tree():
-		return  # l'écran d'attente de la lecture : le lieu n'est pas encore là
-	for dessin in PremiereVue.dessins(_lieu):
-		_prevus[dessin] = true
-		_vus[dessin] = true
-	print("MESURE écran de passage : %d dessins préparés par lots" % _prevus.size())
-	_etape = "petits lots"
+	for enfant in current_scene.get_children():
+		if not str(enfant.name).contains("PremiereVue"):
+			continue
+		_lieu = _boss.dalle if lieu_voulu == "sauron" else _boss.plateforme
+		if _lieu == null or not _lieu.is_inside_tree():
+			return
+		for dessin in PremiereVue.dessins(_lieu):
+			_prevus[dessin] = true
+			_vus[dessin] = true
+		print("MESURE petits lots : %d dessins préparés, sous %s" % [_prevus.size(), _lieu.name])
+		_etape = "petits lots"
+		enfant.tree_exiting.connect(_sur_fin_des_lots, CONNECT_ONE_SHOT)
+		return
 
 
-func _sur_retrait(noeud: Node) -> void:
-	if str(noeud.name).contains("PremiereVue") and _etape == "petits lots" and not _decompose:
-		_decompose = true
-		_cacher_le_reste()
-		_etape = "le lieu seul"
-		_remontrer.call_deferred()
+func _sur_fin_des_lots() -> void:
+	if _decompose:
+		return
+	_decompose = true
+	_cacher_le_reste()
+	_etape = "le lieu seul"
+	_remontrer.call_deferred()
+
+
+func _sur_retrait(_noeud: Node) -> void:
+	pass
 
 
 # --- Chaque image ---------------------------------------------------------------------
@@ -129,6 +145,7 @@ func _apres_image() -> void:
 		"textures_mo": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
 		"pipelines": _pipelines()}
 	_images.append(image)
+	_guetter_les_lots()
 	if _etape == "jeu" and ms > LENTE_MS and is_instance_valid(_lieu):
 		image["nouveaux"] = _nouveaux_dans_le_lieu()
 	if _etape == "carte" or (_etape in ["dalle", "lecture", "petits lots", "jeu"] and ms < LENTE_MS):
