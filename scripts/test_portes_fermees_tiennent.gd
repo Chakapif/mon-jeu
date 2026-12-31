@@ -8,7 +8,10 @@ extends SceneTree
 ## jeu (vagues.gd : dehors, devant la porte la plus proche du héros) et viennent le chercher.
 ## Tant que la porte tient (ni enfoncée, ni ouverte), personne n'est dans la cour ; puis le
 ## héros marche droit sur elle, et ne passe pas non plus. Leur force et la sienne ne changent
-## pas. Chaque fautif est écrit avec sa naissance et ses dernières places. Code 1 si échec.
+## pas. Chaque fautif est écrit avec sa naissance et ses dernières places.
+## Puis la vague de l'horloge (vague_seule.gd), arrivée devant une porte de côté pendant que le
+## héros n'était pas là : quand il revient, sa troupe reparaît autour de ce point, jamais dans
+## l'enceinte ni de l'autre côté d'un mur. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -19,6 +22,7 @@ const DUREE_S := 20.0
 const DERRIERE_M := 1.2   # le héros, derrière le bois de la porte
 const MARGE_M := 0.45     # au-delà du bois, côté cour : un corps est passé
 const HEROS_S := 3.0
+const TIRAGES := 5        # fois la troupe entière, pour chaque porte de côté
 
 var _echecs := 0
 var _vagues: Node3D
@@ -70,6 +74,8 @@ func _lancer() -> void:
 		return
 	for nom: String in chateau.portes:
 		await _une_porte(chateau, nom)
+	for nom: String in ["PorteGauche", "PorteDroite"]:
+		await _la_vague_reparait(chateau, nom)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -164,3 +170,56 @@ func _une_porte(chateau: Node, nom: String) -> void:
 	_heros.set_physics_process(true)
 	root.get_node("Debug").noter("test", "porte %s : %d passés, tenue %.1f s, héros au plus %.2f m au-delà du bois" % [
 		nom, passes.size(), tenue, heros_loin])
+
+
+# La vague de l'horloge est arrivée devant la porte [param nom] sans le héros ; il revient,
+# elle reparaît (vague_seule.gd, _entrer_en_scene()) : où chacun est-il posé ?
+func _la_vague_reparait(chateau: Node, nom: String) -> void:
+	var porte: Node3D = chateau.portes[nom]
+	var titre := "%s (%s), la vague de l'horloge" % [porte.reglages["nom"], nom]
+	await _fermer_tout(chateau)
+	_heros.global_position = porte.to_global(Vector3(0.0, 0.1, -float(porte.reglages["recul_m"]) - DERRIERE_M))
+	var seule: Node = _vagues.get_node_or_null("VagueSeule")
+	if seule == null:
+		_verifier(false, "%s : pas de vague de l'horloge sur la carte" % titre)
+		return
+	var horloge: Node = seule._horloge
+	var evenement: Dictionary = horloge.memoire["evenements"][seule.ID]
+	var garde: Dictionary = seule._garde
+	# Le côté d'où elle vise cette porte.
+	var cote := -1
+	for i in seule.reglages["cotes"].size():
+		garde["cote"] = i
+		garde.erase("porte_d_abord")
+		if str(seule._cible_du_moment().get("nom", "")) == porte.reglages["nom"]:
+			cote = i
+			break
+	_verifier(cote >= 0, "%s : un côté de la carte d'où elle vise cette porte (%d)" % [titre, cote])
+	if cote < 0:
+		return
+	var espace := current_scene.get_world_3d().direct_space_state
+	var mal := []
+	var poses := 0
+	for tirage in TIRAGES:
+		evenement["depuis_s"] = float(horloge.memoire["temps_s"]) - 10.0 * float(seule.reglages["marche_s"])  # arrivée
+		var fiches := []
+		for i in NOMBRE:
+			fiches.append({"id": SORTE, "rapide": false, "vie": 1.0, "arrivee": {}})
+		garde.merge({"cote": cote, "fiches": fiches, "repart": false, "commencee": true, "coups": 0}, true)
+		var ici: Vector3 = seule._ou_elle_est()
+		seule._entrer_en_scene()
+		seule.set_physics_process(false)
+		seule.presente = false
+		_vagues._gardees.clear()
+		for fiche: Dictionary in garde["fiches"]:
+			if not fiche.has("lieu"):
+				continue
+			poses += 1
+			var ou := Vector3(fiche["lieu"][0], fiche["lieu"][1], fiche["lieu"][2])
+			var vue := PhysicsRayQueryParameters3D.create(ici + Vector3.UP, ou + Vector3.UP, 1)
+			if Naissance.dans_l_enceinte(ou) or _dedans(porte, ou) > -MARGE_M or not espace.intersect_ray(vue).is_empty():
+				mal.append(ou.snappedf(0.1))
+	print("   arrivée devant %s en %s ; mal placés : %s" % [nom, seule._ou_elle_est().snappedf(0.1), mal])
+	_verifier(poses == NOMBRE * TIRAGES and mal.is_empty(), "%s : %d places sur %d, aucune dans l'enceinte ni derrière un mur (%d mal placées)" % [
+		titre, poses, NOMBRE * TIRAGES, mal.size()])
+	root.get_node("Debug").noter("test", "vague de l'horloge devant %s : %d places mal placées sur %d" % [nom, mal.size(), poses])
