@@ -166,8 +166,8 @@ func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 		return false
 	_clic_a = _temps
 	_souris(ecran)
-	_clics.append([1, _bouton(ecran, true)])
-	_clics.append([2, _bouton(ecran, false)])
+	_clics.append([1, ecran, true])
+	_clics.append([2, ecran, false])
 	_compter("clic droit")
 	return true
 
