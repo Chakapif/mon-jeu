@@ -114,7 +114,7 @@ func _essayer(id: String, facon: String) -> void:
 	_clic_droit(point)
 	var marche: bool = _equarrisseur.au_travail() or _equarrisseur._choix != null
 	var attendu := _peau_attendue(id)
-	var ok := not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi
+	var ok: bool = not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi
 	_verifier(ok, "%s, %s : invite %s, clic %s%s" % [id, facon, "oui" if invite else "non", "dépèce" if marche else "rien",
 			"" if ok else " (%s ; journal : %s)" % [etat, " | ".join(_recues)]])
 	_equarrisseur.interrompre("essai")
