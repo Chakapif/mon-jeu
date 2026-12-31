@@ -1371,6 +1371,7 @@ static func _charger_objets() -> Dictionary:
 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
 			"pile_max": int(o.get("pile_max", 1)),
 			"cases": int(o.get("cases", 0)), "vendeur": str(o.get("vendeur", "")),  # un sac (sacs.gd)
+			"experience_contenue": int(o.get("experience_contenue", 0)),  # une pierre d'expérience
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
 			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.

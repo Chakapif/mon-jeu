@@ -33,8 +33,9 @@ const VAINCU := "#vaincu"
 ## Ce que ce héros a gagné, dans [param donnees] (Joueur.vers_dictionnaire()). Rien
 ## d'écrit tant qu'il n'a rien gagné : la partie reste celle d'avant.
 static func ecrire(joueur: Node, donnees: Dictionary) -> void:
-	if not joueur.gains_fixes.is_empty() or joueur.victoires_ordinaires > 0:
-		donnees["gains_fixes"] = {"sources": joueur.gains_fixes.duplicate(), "victoires": joueur.victoires_ordinaires}
+	if not joueur.gains_fixes.is_empty() or joueur.victoires_ordinaires > 0 or joueur.reste_pierres > 0:
+		donnees["gains_fixes"] = {"sources": joueur.gains_fixes.duplicate(), "victoires": joueur.victoires_ordinaires,
+			"reste_pierres": joueur.reste_pierres}
 
 
 ## Relit ce qu'écrit ecrire(). Une partie d'avant, ou un champ abîmé : rien de gagné,
@@ -43,8 +44,11 @@ static func lire(joueur: Node, donnees: Dictionary) -> void:
 	var lus = donnees.get("gains_fixes")
 	joueur.gains_fixes = []
 	joueur.victoires_ordinaires = 0
+	joueur.reste_pierres = 0
 	if not lus is Dictionary:
 		return
+	var reste = lus.get("reste_pierres")
+	joueur.reste_pierres = maxi(int(reste), 0) if reste is float or reste is int else 0
 	if lus.get("sources") is Array:
 		joueur.gains_fixes = lus["sources"].filter(func(source) -> bool: return source is String)
 	var victoires = lus.get("victoires")

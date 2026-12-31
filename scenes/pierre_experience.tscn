@@ -1,0 +1,51 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StandardMaterial3D" id="matiere"]
+albedo_color = Color(0.36, 0.78, 1, 1)
+metallic = 0.2
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.25, 0.65, 1, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="CylinderMesh" id="corps"]
+material = SubResource("matiere")
+top_radius = 0.07
+bottom_radius = 0.05
+height = 0.16
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="pointe"]
+material = SubResource("matiere")
+top_radius = 0.0
+bottom_radius = 0.07
+height = 0.1
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="base"]
+material = SubResource("matiere")
+top_radius = 0.05
+bottom_radius = 0.0
+height = 0.05
+radial_segments = 6
+rings = 1
+
+[node name="PierreExperience" type="Node3D"]
+
+[node name="Corps" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+mesh = SubResource("corps")
+
+[node name="Pointe" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
+mesh = SubResource("pointe")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+mesh = SubResource("base")
+
+[node name="Eclat" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.55, -0.2, 0, 0.2, 0.55, 0, 0, 0, 0.55, 0.07, 0.07, 0.02)
+mesh = SubResource("pointe")
