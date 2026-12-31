@@ -269,6 +269,10 @@ func _personne() -> void:
 func _a_l_horloge() -> void:
 	Horloge.imposee = 1
 	var horloge: Node = Horloge.de(_pluie)
+	# Elle s'est mise à tourner après le chargement : personne n'a rappelé l'étoile.
+	_verifier(_pluie._horloge == null and horloge.appeler(ETOILES) == "", "l'horloge part en cours de jeu, une étoile vient")
+	await _images(30)
+	_verifier(horloge.etat(ETOILES) == Horloge.ATTENTE and _pluie._horloge == horloge, "l'étoile la finit : elle ne bloque pas les vagues ni les dragons")
 	_pluie._ecouter_l_horloge()
 	_verifier(_pluie._horloge == horloge and _pluie.prochaine_dans() == 0.0, "l'horloge dit l'heure, plus sa minuterie")
 	await _poser(DEPARTS[0])

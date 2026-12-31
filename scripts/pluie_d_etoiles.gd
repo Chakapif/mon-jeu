@@ -97,12 +97,16 @@ func _ecouter_l_horloge() -> void:
 	var horloge := Horloge.de(self)
 	# Sous un outil (test, film, photo), l'horloge ne tourne pas : sa propre minuterie.
 	var tourne: bool = Horloge.imposee > 0 or Horloge.imposee == 0 and horloge != null and not horloge._sous_un_outil()
-	if horloge != null and tourne and horloge.reglages["evenements"].has(A_L_HORLOGE) \
-			and Catalogue.systeme_actif(Horloge.SYSTEME):
+	var nous_connait: bool = horloge != null and horloge.reglages["evenements"].has(A_L_HORLOGE) \
+			and Catalogue.systeme_actif(Horloge.SYSTEME)
+	# Branchée même si l'horloge ne tourne pas encore : mise en route plus tard, elle ferait venir une
+	# étoile que personne ne finit, et plus aucune vague ni aucun dragon n'arriverait.
+	if nous_connait and not horloge.est_la.is_connected(_sur_l_heure):
+		horloge.est_la.connect(_sur_l_heure)
+		horloge.fini.connect(_sur_fin_de_l_horloge)
+	if nous_connait and (tourne or horloge.etat(A_L_HORLOGE) == Horloge.LA):
 		_horloge = horloge
 		_heure.stop()
-		_horloge.est_la.connect(_sur_l_heure)
-		_horloge.fini.connect(_sur_fin_de_l_horloge)
 		if _horloge.etat(A_L_HORLOGE) == Horloge.LA:  # partie relue en pleine étoile
 			_sur_l_heure(A_L_HORLOGE, 0)
 		return
@@ -110,8 +114,12 @@ func _ecouter_l_horloge() -> void:
 
 
 func _sur_l_heure(id: String, _rang: int) -> void:
-	if id == A_L_HORLOGE:
-		_c_est_l_heure()
+	if id != A_L_HORLOGE:
+		return
+	if _horloge == null:  # elle s'est mise à tourner après le chargement : c'est elle qui dit l'heure
+		_horloge = Horloge.de(self)
+		_heure.stop()
+	_c_est_l_heure()
 
 
 # /stop, ou l'horloge qui la finit elle-même.

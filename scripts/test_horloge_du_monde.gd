@@ -12,6 +12,7 @@ const CHEMIN := "user://test_horloge_du_monde.json"
 const CHEMIN_SIEGE := "user://test_horloge_du_monde_siege.json"
 const LOIN := Vector3(-90.0, 1.0, -20.0)    # à 180 m du château
 const DEVANT := Vector3(52.0, 1.0, 0.0)     # devant la grande porte
+const SANS_SIGNES := ["etoiles"]  # arrive sans prévenir, exprès (pluie_d_etoiles.gd)
 const ATTENDUS := 60  # vérifications : moins, c'est que le test s'est arrêté en route
 
 var _nb := 0
@@ -151,7 +152,7 @@ func _eteinte_en_essai() -> void:
 	for id: String in _horloge.reglages["evenements"]:
 		var ligne: Dictionary = _horloge.reglages["evenements"][id]
 		_verifier(ligne.has_all(["systeme", "priorite", "premier_s", "entre_s", "signes_s", "reste_s"]) and ligne["entre_s"].size() == 2
-			and ligne["entre_s"][0] <= ligne["entre_s"][1] and ligne["signes_s"] >= 5.0, "ligne « %s » complète, avec ses signes" % id)
+			and ligne["entre_s"][0] <= ligne["entre_s"][1] and (ligne["signes_s"] >= 5.0 or id in SANS_SIGNES), "ligne « %s » complète, avec ses signes" % id)
 	for nom: String in _seule.reglages["intentions"]:
 		_verifier(_seule.reglages["intentions"][nom].has_all(["part", "des_la", "troupe", "coups"]), "intention « %s » complète" % nom)
 	_verifier(_horloge.pourquoi_arretee() == "essai lancé par un outil", "arrêtée d'office dans un test")
