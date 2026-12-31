@@ -112,9 +112,10 @@ func _lancer() -> void:
 	_poser(66.5, -8.0)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "arene", 90.0), "Morvan parle, ouvre ses portes, s'en va (« %s »)" % _etape())
 	await _l_arene()
-	await _le_mur()
 	await _l_enclume()
 	await _le_pont()
+	await _le_mur()
+	await _le_labyrinthe()
 	await _le_toit_et_la_nuit()
 	await _ce_qu_on_laisse()
 	root.get_node("Sauvegarde").actif = false
@@ -140,7 +141,7 @@ func _l_arene() -> void:
 	_verifier(await _passer_la_porte("morvan", "arene_vide"), "elle mène à l'arène à la dérive")
 	_verifier(_etape() == "arene", "tant qu'on y est, l'étape dure")
 	await _rentrer()
-	_verifier(_etape() == "breche", "revenu : le mur (« %s »)" % _etape())
+	_verifier(_etape() == "forge", "revenu : l'enclume (« %s »)" % _etape())
 
 
 func _le_mur() -> void:
@@ -155,7 +156,7 @@ func _le_mur() -> void:
 	sac.ajouter("pierre", 10)
 	var places := mur.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("raison_du_refus") and int(n.quoi["combien"].call()) > 0)
 	_verifier(not places.is_empty() and places[0].a_portee() and places[0].clic_droit(), "un clic au pied du mur le répare")
-	_verifier(await _jusqu_a(func() -> bool: return _etape() == "forge", 30.0), "refermé : l'enclume (« %s »)" % _etape())
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "labyrinthe", 30.0), "refermé : le labyrinthe (« %s »)" % _etape())
 
 
 func _l_enclume() -> void:
@@ -190,6 +191,17 @@ func _le_pont() -> void:
 	_verifier(await _passer_la_porte("benkei", "pont_des_sabres"), "la porte est restée ouverte")
 	root.get_node("Debug").noter("benkei", "vaincu, mort debout ; pour l'essai")
 	_verifier(_etape() == "sabres", "gagné : il reste à revenir")
+	await _rentrer()
+	_verifier(_etape() == "breche", "revenu : le mur s'est fendu (« %s »)" % _etape())
+
+
+# Le duel lui-même : test_talos. Ici, la porte, la victoire et le retour.
+func _le_labyrinthe() -> void:
+	print("\n-- Le labyrinthe --")
+	_poser(66.5, -8.0)
+	_verifier(await _passer_la_porte("talos", "labyrinthe"), "la porte du labyrinthe s'ouvre dans la cour")
+	root.get_node("Debug").noter("talos", "vaincu, face contre le parvis ; pour l'essai")
+	_verifier(_etape() == "labyrinthe", "gagné : il reste à revenir")
 	await _rentrer()
 	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
 
@@ -234,9 +246,9 @@ func _ce_qu_on_laisse() -> void:
 	root.get_node("Histoire")._commande({"numero": "12"})
 	for etape: String in ["cour", "visiteur", "arene"]:
 		_d().finir_etape(etape)
-	for etape: String in ["breche", "forge", "maison"]:
-		if etape == "maison":
-			_d().finir_etape("sabres")
+	for etape: String in ["forge", "breche", "maison"]:
+		for avant: String in {"breche": ["sabres"], "maison": ["labyrinthe"]}.get(etape, []):
+			_d().finir_etape(avant)
 		var lieu: Array = _d().etape_en_cours()["lieu"]
 		_poser(lieu[0], lieu[2])
 		var temps := 920.0 if etape == "maison" else 320.0
