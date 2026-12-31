@@ -8,7 +8,7 @@
 	},
 	"_os": "Ce que chaque os porte d'aile, et de bord d'aile (nom de l'os, avec * ; le premier qui va gagne). Les autres os : 0.",
 	"peaux": {
-		"charbon": {"nom": "charbon, l'actuelle"},
+		"charbon": {"nom": "charbon, l'ancienne"},
 		"braise_sourde": {
 			"nom": "braise sourde",
 			"rouge": "#1f0a08",
