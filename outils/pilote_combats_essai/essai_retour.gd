@@ -26,7 +26,9 @@ func _jouer_l_histoire() -> void:
 				suivi["vie"] = minf(suivi["vie"], _part_de_vie())
 				await physics_frame
 		regarder.call()
+		_abri_dragons = true  # sinon il attendrait dedans que les dragons repartent (046153)
 		await _rentrer_a_la_cour(sure)
+		_abri_dragons = false
 		suivi["fini"] = true
 		var vert: bool = a_l_aller < 10.0 and _heros_la() and _en_zone_sure(_joueur.global_position) and suivi["haut"] < 15.0
 		verts += int(vert)
