@@ -12,6 +12,8 @@ extends Node
 ## Deux teintes : le noir se lit de jour, le violet pâle de nuit.
 ## Le Trait du Vide et la Malédiction ont d'autres dessins à choisir (effets_vide.gd,
 ## data/effets_vide.json) : tant que la version choisie est « aujourdhui », rien ne change ici.
+## Déferlante, seule exception à « jamais une zone » : une vague de fumée noire et violette
+## qui roule depuis la cible jusqu'au bord de son rayon et monte haut, pour se lire de loin.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
 const FilOmbre := preload("res://scripts/fil_ombre.gd")
@@ -33,6 +35,8 @@ const BRUME := 30             # par teinte, pendant Dispersion
 const BOUFFEE := 40           # à l'entrée et à la sortie
 const TAILLE_BRUME := 1.1     # m
 const MANGE_DISPERSE := 0.95  # son corps, dispersé
+const VAGUE := 70             # bouffées par teinte, à chaque Déferlante
+const TAILLE_VAGUE := 2.2     # m
 
 var _regles: Node
 var _joueur: CharacterBody3D
@@ -72,6 +76,8 @@ func _ready() -> void:
 	_regles.etat_change.connect(_sur_etat)
 	_regles.dispersion.connect(_sur_dispersion)
 	_regles.maudit.connect(_sur_maudit)
+	_regles.deferle.connect(_sur_deferlante)
+	_regles.empile.connect(_sur_empile)
 	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.55))
 
 
@@ -97,7 +103,7 @@ func _sur_etat(etat: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	var part := clampf(_regles._temps / MANGE_S, 0.0, 1.0)
+	var part := clampf(_regles.temps_compte() / MANGE_S, 0.0, 1.0)
 	if _regles.disperse():
 		_corps.set_shader_parameter("force", MANGE_DISPERSE)
 	elif _regles.en_forme():
@@ -198,6 +204,48 @@ func _nuee(nombre: int, teinte: String, jaillit: bool) -> CPUParticles3D:
 		brume.tangential_accel_min = 0.6
 		brume.tangential_accel_max = 1.4
 	return brume
+
+
+# Une fois : elle naît en anneau serré autour de la cible, file vers le bord du rayon en
+# ralentissant, roule sur elle-même et s'élève. Rien de plat : des bouffées en volume.
+func _sur_deferlante(ou: Vector3, rayon: float) -> void:
+	for teinte: String in ["coeur", "veine"]:
+		var vague := _fumee(_joueur.get_parent(), VAGUE)
+		vague.top_level = true
+		vague.global_position = ou + Vector3.UP * 0.6
+		vague.mesh.size = Vector2.ONE * TAILLE_VAGUE
+		vague.color = Color(Color(str(_couleurs[teinte])), 0.85 if teinte == "coeur" else 0.5)
+		vague.one_shot = true
+		vague.explosiveness = 0.9
+		vague.lifetime = 1.6
+		vague.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		vague.emission_ring_axis = Vector3.UP
+		vague.emission_ring_radius = 0.8
+		vague.emission_ring_inner_radius = 0.3
+		vague.emission_ring_height = 0.8
+		vague.direction = Vector3(1.0, 0.25, 0.0)
+		vague.spread = 180.0
+		vague.flatness = 0.7
+		# Freinée, elle s'arrête vers le bord du rayon.
+		vague.initial_velocity_min = rayon * 1.3
+		vague.initial_velocity_max = rayon * 1.7
+		vague.damping_min = rayon * 1.0
+		vague.damping_max = rayon * 1.2
+		vague.gravity = Vector3(0.0, 1.2 if teinte == "coeur" else 1.8, 0.0)
+		vague.scale_amount_min = 0.7
+		vague.scale_amount_max = 1.8
+		vague.angular_velocity_min = -60.0
+		vague.angular_velocity_max = 60.0
+		vague.finished.connect(vague.queue_free)
+		vague.emitting = true
+
+
+# Plus de charges, plus de fumée sur lui : elles se lisent de loin.
+func _sur_empile(cible: Node3D, charges: int) -> void:
+	for r: Array in _rongeurs:
+		if is_instance_valid(r[0]) and r[1] == cible:
+			r[0].amount = FUMEES_MAUDIT * charges
+			r[0].scale_amount_min = 0.5 + 0.25 * (charges - 1)
 
 
 func _sur_maudit(cible: Node3D) -> void:

@@ -8,6 +8,7 @@ extends SceneTree
 
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const Tisseombre := preload("res://scripts/tisseombre.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -63,7 +64,7 @@ func _lancer() -> void:
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
 	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["nourrir", _nourrir], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["nourrir", _nourrir], ["empiler", _empiler], ["minute", _minute], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["maelle", _maelle], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
@@ -367,6 +368,106 @@ func _nourrir() -> void:
 	_verifier(r[0] == 0 and r[2] == 0 and r[3] == 0, "un ennemi intouchable : rien de rendu (%d, %d de vie gagnés)" % [r[2], r[1]])
 
 
+func _relancer() -> void:
+	_combat._recharges.clear()
+	_combat.lancer(Tisseombre.MALEDICTION)
+	await _secondes(0.5)
+
+
+## Une morsure de l'ennemi [param e] : sa force, critique ôté, à la morsure suivante.
+func _morsure_de(e: Node3D) -> int:
+	var vue := [0]
+	var voir := func(c: Node3D, sort: String, voulu: int, _pris: int, _ev: String, critique: bool) -> void:
+		if c == e and sort == Tisseombre.MALEDICTION and vue[0] == 0:
+			vue[0] = roundi(voulu / float(Caracteristiques.reglage("critique_multiplie"))) if critique else voulu
+	_donnees.coup_donne.connect(voir)
+	for i in 200:
+		await physics_frame
+		if vue[0] > 0:
+			break
+	_donnees.coup_donne.disconnect(voir)
+	return vue[0]
+
+
+func _minute() -> void:
+	print("\n-- La forme d'une minute, par son bouton --")
+	await _nouveau()
+	_facons.rendre()
+	await _images(3)
+	var regle: Dictionary = Tisseombre.reglages()["forme_d_une_minute"]
+	var lignes := _traces.size()
+	var dit: String = _t._commande_minute(PackedStringArray())
+	await _images(3)
+	var boss: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.get_meta("origine", "") == "forme d'une minute")
+	_verifier(_t.minute and _combat.facon == _t and Tisseombre.MALEDICTION in _p.sorts.obtenir_barre() and Tisseombre.FORME in _p.sorts.obtenir_barre(),
+		"le bouton : le style, ses sorts (%s) — « %s »" % [_p.sorts.obtenir_barre(), dit])
+	_verifier(boss.size() == 1 and boss[0].personnage.obtenir_pv() == int(regle["boss_vie"]) and boss[0].portee_attaque == 0.0,
+		"un boss debout devant, %d points de vie, qui ne frappe pas" % int(regle["boss_vie"]))
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] forme d'une minute : prête")), "le journal le dit (la ligne « À tester » se coche)")
+	_t._temps = 0.0
+	_verifier(absf(_t.fonte() - float(regle["vide_par_s"])) < 0.0001, "elle fond comme la forme d'une minute (%.4f par s)" % _t.fonte())
+	_facons.rendre()
+	await _images(3)
+	_verifier(not _t.minute and absf(_t.fonte() - float(Tisseombre.reglages()["forme"]["vide_par_s"])) < 0.0001,
+		"le style rendu (« Revenir »), la forme d'avant revient")
+	_verifier(not get_nodes_in_group("ennemis").any(func(e: Node) -> bool: return e.get_meta("origine", "") == "forme d'une minute"),
+		"et son boss s'en va avec")
+
+
+func _empiler() -> void:
+	print("\n-- La malédiction s'empile --")
+	var ennemi := await _nouveau()
+	await _relancer()
+	await _relancer()
+	_verifier(not _t.minute and _t.charges_de_malediction(ennemi) == 1, "la forme d'avant : relancée, elle ne s'empile pas")
+	# La forme d'une minute (son bouton) : elle change la puissance, l'empilement va avec.
+	ennemi = await _nouveau()
+	_t.minute = true
+	var lignes := _traces.size()
+	var charges: Array = []
+	var restes: Array = []
+	for i in 4:
+		await _relancer()
+		charges.append(_t.charges_de_malediction(ennemi))
+		restes.append(snappedf(_t.reste_de_malediction(ennemi), 0.1))
+	_verifier(charges == [1, 2, 3, 3], "relancée, une charge de plus, trois au plus (%s)" % [charges])
+	_verifier(restes[1] > 8.0 and restes[1] <= 9.0 and restes[2] > 11.0 and restes[3] > 11.0, "son temps repart : 6, 9 puis 12 s (%s)" % [restes])
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] malédiction relancée sur") and "3 charges" in l), "le journal le dit")
+	var base: int = _t.force(Tisseombre.MALEDICTION)
+	var trois: int = await _morsure_de(ennemi)
+	_verifier(absi(trois - base * 2) <= 2, "trois charges : chaque morsure 2 fois la valeur de base (%d, base %d)" % [trois, base])
+	ennemi = await _nouveau()
+	_t.minute = true
+	await _relancer()
+	await _relancer()
+	var deux: int = await _morsure_de(ennemi)
+	_verifier(absi(deux - roundi(base * 1.5)) <= 2, "deux charges : 1,5 fois (%d)" % deux)
+	var case: Node = _banc.joueur.get_node("Ciblage/CadreCible").effets.get_node_or_null("Malediction/Charges")
+	_verifier(case != null and case.text == "×2", "sous la cible, à côté du temps : « %s »" % [case.text if case != null else "rien"])
+	# La forme du Vide : 5 % plus vite et plus fort par seconde, sans plafond, ni puissance ni allure en plus.
+	ennemi = await _nouveau()
+	_t.minute = true
+	await _entrer()
+	_t._temps = 20.0
+	_t.reste = 1.0
+	_t._maudire(ennemi)
+	var avant: int = ennemi.personnage.obtenir_pv()
+	var en_forme: int = await _morsure_de(ennemi)
+	var fois: float = 1.0 + float(Tisseombre.reglages()["malediction"]["en_forme_par_s"]) * _t._temps
+	_verifier(absi(en_forme - roundi(base * fois)) <= base * 0.1, "20 s de forme : morsures ×%.2f (%d, base %d), pas la puissance de la forme en plus" % [fois, en_forme, base])
+	var pv: int = ennemi.personnage.obtenir_pv()
+	await _secondes(2.0)
+	var morsures: float = float(pv - ennemi.personnage.obtenir_pv()) / maxi(en_forme, 1)
+	_verifier(morsures >= 3.0, "et plus vite : %.1f morsures en 2 s (2 hors de la forme)" % morsures)
+	_facons.rendre()
+	await _images(3)
+	ennemi = await _nouveau()
+	_t.minute = true
+	await _relancer()
+	var apres: int = await _morsure_de(ennemi)
+	_verifier(avant > 0 and absi(apres - base) <= 2, "la forme finie, tout retombe (%d)" % apres)
+
+
 func _sous_la_cible() -> void:
 	print("\n-- Sa malédiction, sous la barre de la cible --")
 	var ennemi := await _nouveau()
@@ -630,7 +731,7 @@ func _dispersion() -> void:
 		"%.1f s plus tard, encore là : la barre (%.3f) et la puissance (×%.2f) n'ont pas bougé" % [duree - 0.2, _t.reste, _t.puissance()])
 	await _secondes(0.3)
 	# Depuis la fin, un dixième de seconde : la barre a juste recommencé à se vider.
-	_verifier(not _t.disperse() and not _combat.pare() and _t.reste < reste and _t.reste > reste - 0.01,
+	_verifier(not _t.disperse() and not _combat.pare() and _t.reste < reste and _t.reste > reste - _t.fonte() * 0.5,
 		"finie au bout de %.0f s : la barre reprend où elle était (%.3f puis %.3f)" % [duree, reste, _t.reste])
 	await _secondes(1.0)
 	_verifier(_t.reste < reste - 0.02 and _t.puissance() > force, "puis elle se vide, et la puissance remonte")

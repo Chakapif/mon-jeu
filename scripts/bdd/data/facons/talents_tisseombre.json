@@ -1,19 +1,21 @@
 {
 	"_lisez_moi": "L'arbre du Tisseombre (talents_tisseombre.gd), carte d'essai seulement. Dix points, dans l'ordre où on les prend ; à chaque point, UN choix. Un choix est pris si le talent « tisseombre_<point>_<choix> » de talents.json (branche tisseombre, « choix » tisseombre_<point>) a un point (talents.gd), ou s'il est forcé (talents_tisseombre.gd, forcer : les essais). Aucun choix n'adoucit la mort par ses propres sorts, et Dispersion reste une immunité totale. Les durées en secondes de jeu, les distances en mètres, les parts de 0 à 1. Tout est provisoire.",
 	"_donne": "Le sort que le premier point du palier apprend avec son choix (« abandon » : tenir la touche de la forme). Arbre éteint (carte de jeu) ou talents.json sans ses talents : il les sait tous, comme avant l'arbre ; sinon, seulement ceux de ses paliers pris. Les autres cases de sa barre restent vides.",
+	"_minute": "« minute » dans un choix : ce qui change pour la forme du Vide d'une minute (tisseombre.json, « forme_d_une_minute »), pris à la place du reste.",
 	"_demande": "Un point qui transforme un sort : il ne joue qu'une fois l'un de ces sorts appris. Le point reste pris, il attend.",
 	"branche": "tisseombre",
 	"prefixe": "tisseombre_",
 	"points": [
 		{ "id": "trait", "donne": "trait_du_vide", "nom": "Le trait", "choix": {
 			"percant": { "nom": "Perçant", "effet": "Le trait traverse sa cible et touche aussi celle de derrière.", "derriere_m": 8.0, "ecart_m": 1.5 },
-			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit relance ses 6 s de malédiction, mais ne rend plus de mana." },
-			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien." }
+			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit relance ses 6 s de malédiction, mais ne rend plus de mana.", "minute": { "effet": "Un trait sur un ennemi maudit fait repartir le temps de sa malédiction, charges gardées ; hors de la forme du Vide, il ne rend plus de mana." } },
+			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien.", "minute": { "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien : dans la forme du Vide, la barre ne tient plus qu'une dizaine de secondes." } }
 		} },
 		{ "id": "etendre", "donne": "malediction", "nom": "La malédiction s'étend", "choix": {
 			"contagion": { "nom": "Contagion", "effet": "Quand elle finit, elle saute sur l'ennemi le plus proche au lieu de s'éteindre.", "rayon_m": 10.0 },
 			"double": { "nom": "Double", "effet": "Chaque malédiction prend aussi l'ennemi le plus proche de la cible : deux de 3 s au lieu d'une de 6 s.", "rayon_m": 8.0, "duree_fois": 0.5 },
-			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses 2 dernières secondes.", "dernieres_s": 2.0, "morsure_fois": 0.5 }
+			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses 2 dernières secondes.", "dernieres_s": 2.0, "morsure_fois": 0.5 },
+			"deferlante": { "nom": "Déferlante", "effet": "La touche 2 devient Déferlante : toutes les 10 s, elle maudit d'un coup tous les ennemis autour de ta cible. Contre un seul ennemi, 4 s sur 10 sans malédiction." }
 		} },
 		{ "id": "eclater", "demande": ["malediction"], "nom": "La malédiction éclate", "choix": {
 			"eclatement": { "nom": "Éclatement", "effet": "L'ennemi maudit qui meurt éclate et maudit tous ceux qui sont près de lui.", "rayon_m": 5.0 },
@@ -21,13 +23,14 @@
 			"echo": { "nom": "Écho", "effet": "Chaque trait qui touche un maudit fait partir une onde qui blesse ses voisins.", "rayon_m": 4.0, "part": 0.5 }
 		} },
 		{ "id": "nourrir", "demande": ["malediction"], "nom": "La malédiction nourrit", "choix": {
-			"barre": { "nom": "La barre", "effet": "Tant qu'un ennemi est maudit, la barre du Vide descend moins vite.", "vide_fois": 0.6 },
-			"puissance": { "nom": "La puissance", "effet": "Chaque morsure fait monter la forme du Vide comme une seconde de plus : plus forte, plus vite vide.", "secondes_par_morsure": 1.0 },
-			"mot": { "nom": "Le mot", "effet": "Chaque maudit qui tombe raccourcit la recharge de Dernier mot.", "secondes": 3.0 }
+			"barre": { "nom": "La barre", "effet": "Tant qu'un ennemi est maudit, la barre du Vide descend moins vite.", "vide_fois": 0.6, "minute": { "effet": "Tant qu'un ennemi est maudit, la barre du Vide fond un cinquième moins vite.", "vide_fois": 0.8 } },
+			"puissance": { "nom": "La puissance", "effet": "Chaque morsure fait monter la forme du Vide comme une seconde de plus : plus forte, plus vite vide.", "secondes_par_morsure": 1.0, "minute": { "effet": "Dans la forme du Vide, chaque morsure compte comme 0,3 s de plus : plus forte, mais la barre fond plus vite.", "secondes_par_morsure": 0.3 } },
+			"mot": { "nom": "Le mot", "effet": "Chaque maudit qui tombe raccourcit la recharge de Dernier mot.", "secondes": 3.0 },
+			"faim": { "nom": "La faim", "effet": "Dans la forme du Vide, chaque morsure remonte la barre 2,5 fois plus. Contre une foule maudite, elle tient bien plus longtemps.", "fois": 2.5 }
 		} },
 		{ "id": "forme", "donne": "forme_du_vide", "nom": "La forme du Vide", "choix": {
-			"tenir": { "nom": "Tenir", "effet": "La puissance monte lentement, mais la barre descend lentement aussi : on reste longtemps.", "fois": 0.5 },
-			"bruler": { "nom": "Brûler", "effet": "On entre tout de suite à la plus grande puissance, et la barre fond deux fois plus vite.", "vide_fois": 2.0 },
+			"tenir": { "nom": "Tenir", "effet": "La puissance monte lentement, mais la barre descend lentement aussi : on reste longtemps.", "fois": 0.5, "minute": { "effet": "La puissance monte un quart moins vite, la barre fond un quart moins vite : 11 s à ne rien faire au lieu de 8.", "fois": 0.75 } },
+			"bruler": { "nom": "Brûler", "effet": "On entre tout de suite à la plus grande puissance, et la barre fond deux fois plus vite.", "vide_fois": 2.0, "minute": { "effet": "On entre tout de suite à la plus grande puissance, mais la barre fond deux fois plus vite : 4 s à ne rien faire.", "vide_fois": 2.0 } },
 			"respirer": { "nom": "Respirer", "effet": "Un appui bref sur sa touche quitte la forme, et ce qui reste de la barre redevient de la mana." }
 		} },
 		{ "id": "incantation", "demande": ["trait_du_vide", "dernier_mot"], "nom": "Les incantations", "choix": {
