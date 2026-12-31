@@ -6,7 +6,7 @@
 	"ou": "Loin de la carte : on n'y va pas à pied.",
 	"lieu": null,
 	"commande": "/monde labyrinthe",
-	"comment": "Entrée, puis /monde labyrinthe. Descendre la rampe, passer sous la tête de taureau et traverser jusqu'au parvis sur la mer. Pour garder un chemin ouvert, y faire passer le fil ; pour qu'un mur bouge, s'en éloigner. Retour : le portail du parvis, rouvert quand Talos est vaincu, ou /monde seul.",
+	"comment": "Entrée, puis /monde labyrinthe. Descendre la rampe, passer sous la tête de taureau et traverser jusqu'au parvis sur la mer. Pour garder un chemin ouvert, y faire passer le fil ; pour qu'un mur bouge, s'en éloigner. Retour : le portail du parvis, fermé pendant le combat, rouvert dès que le héros est tombé une fois ou que Talos est vaincu ; ou /monde seul.",
 	"reglages": [
 		{
 			"nom": "Secondes entre deux mugissements",

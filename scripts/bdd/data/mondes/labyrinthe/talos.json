@@ -32,8 +32,8 @@
 		"main": { "_": "Il se penche, son ombre s'étale devant lui. Passer entre ses jambes.", "annonce_s": 1.7, "reprise_s": 1.8, "long_m": 13.0, "large_m": 12.0, "entre_jambes_m": 1.4, "part": 0.15, "tous_les_s": 10.0 },
 		"paume": { "_": "À genoux : la main tombe là où est le héros. Il y laisse son poids : le talon est en l'air derrière lui.", "annonce_s": 1.8, "fixe_s": 0.45, "reprise_s": 1.8, "rayon_m": 2.6, "part": 0.25 }
 	},
-	"_retour": "Le héros à bout : rien n'est perdu, le combat recommence à neuf (essai_mj.gd). Où le héros revient : au milieu du parvis, à « devant_m » de Talos.",
-	"retour": { "devant_m": 9.0 },
+	"_retour": "Le héros à bout : rien n'est perdu, le combat recommence à neuf (essai_mj.gd). Où le héros revient : au milieu du parvis, à « devant_m » de Talos. « ouvert_apres_chutes » : le portail du retour, fermé pendant le combat, se rouvre quand le héros est tombé tant de fois ; il peut repartir, et revenir plus tard. CHOIX PROVISOIRE.",
+	"retour": { "devant_m": 9.0, "ouvert_apres_chutes": 1 },
 	"_etape": "L'étape de quête qui s'allumera plus tard, éteinte : aucune quête ne l'attend. Talos vaincu, le journal note « [histoire] passage : talos ».",
 	"etape": { "id": "talos", "type": "attendre", "eteinte": true, "trace": "\\[histoire\\] passage : talos", "exemple": "[histoire] passage : talos", "journal": "Le géant de bronze garde le parvis sur la mer.", "ou": "sur le parvis du labyrinthe" }
 }

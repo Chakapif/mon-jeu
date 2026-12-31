@@ -264,3 +264,32 @@ func _battu() -> void:
 		_verifier(JSON.stringify(root.get_node("Joueur").inventaire.vers_dictionnaire()) == sac, "rien ne manque au sac")
 	var or_apres: int = root.get_node("Joueur").personnage.get("or") if root.get_node("Joueur").personnage.get("or") != null else 0
 	_verifier(or_apres == or_avant, "ni à sa bourse")
+	await _tomber_sortir_revenir()
+
+
+# Tombé une fois, le héros n'est pas retenu : il part à pied par le portail, sans commande, et
+# revient ; là, tout est comme à la première fois.
+func _tomber_sortir_revenir() -> void:
+	print("-- Tomber, sortir, revenir")
+	_verifier(_talos.en_cours() and _talos.chutes == 1 and _lieu.retour_permis(), "tombé une fois : le combat continue, le portail du retour est rouvert")
+	_verifier(_journal("le portail du retour se rouvre"), "au journal : le portail se rouvre")
+	await _pas(40)  # le portail relit la permission de temps en temps
+	var passage := PassageMonde.de(_heros)
+	_verifier(not passage.portail.verrouille, "et il se voit ouvert")
+	var ici: Vector3 = passage.portail.global_position
+	_heros.global_position = ici + Vector3(0.0, 0.1, 4.0)
+	_heros.velocity = Vector3.ZERO
+	_heros.reset_physics_interpolation()
+	await _pas(2)
+	for i in 60 * 6:
+		if passage._en_route or not passage.ailleurs():
+			break
+		_heros.global_position = _heros.global_position.move_toward(ici + Vector3.UP * 0.1, 0.12)
+		await physics_frame
+	_verifier(await _attendre(func() -> bool: return not passage.ailleurs() and not passage._en_route, 15.0), "il sort par le portail, sans commande, Talos encore debout")
+	_verifier(_personnage().plancher_pv == 0 and _personnage().est_vivant(), "dehors, il est vivant et peut de nouveau mourir")
+	await _aller_au_labyrinthe()
+	_verifier(_talos.etat == Talos.Etat.ATTEND and _talos._part_de_vie() == 1.0 and _talos.chutes == 0 and _lieu.retour_permis(),
+		"revenu : Talos attend, entier, et le portail est ouvert tant qu'on ne le réveille pas")
+	_placer(Vector2(0.0, -66.0))
+	_verifier(await _attendre(func() -> bool: return _talos.etat == Talos.Etat.MARCHE, 8.0) and not _lieu.retour_permis(), "le combat reprend, le portail se referme")
