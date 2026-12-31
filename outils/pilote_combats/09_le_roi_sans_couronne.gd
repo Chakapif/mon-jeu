@@ -30,6 +30,7 @@ const PARE_A_S := 0.45       # avant l'impact
 const ECART_M := 5.0         # du roi, pour tirer : hors de son coup, à portée de pas
 const PRENDRE_M := 2.6
 const FUIR_SOUS := 0.3
+const CHERCHE_S := 90.0
 const BIEN := 0.9            # la vie qu'il lui faut avant de prendre la couronne, ou de ressortir
 
 var noter := Callable()
@@ -57,6 +58,7 @@ var _coince_ici := Vector3.INF
 var _coince_a := 0.0
 var _coince := 0
 var _fuit := false
+var _seul_depuis := 0.0
 var _dit := ""
 var _faits := {}
 
@@ -88,6 +90,7 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 	_bas = 1.0
 	_faits = {}
 	_fuit = false
+	_seul_depuis = _temps
 	_rang = 0
 	_dedans = _dans_la_salle(0.0)
 	_noter("étape %s, à %.0f m du tumulus (« %s »)" % [_id, _a_plat(_lieu.global_position - _heros.global_position).length(), _lieu.etape])
@@ -403,8 +406,32 @@ func _jouer_l_armee() -> void:
 			return
 		_sortir()
 		return
-	if not _defense.jouer():
+	if _defense.jouer():
+		_seul_depuis = _temps
+		return
+	var reste := _un_mort_debout()
+	if reste == null or _temps - _seul_depuis < 3.0:
 		_marcher(_point(_etape["lieu"]))
+		return
+	# Il en reste, qui ne viennent pas : il va les chercher ; introuvables, il s'en va comme on le lui dit.
+	if _temps - _seul_depuis > CHERCHE_S:
+		_fuit = true
+		_noter("armée : il reste des morts qu'il n'atteint pas (%s en %s) : il s'éloigne" % [reste.name, reste.global_position.snappedf(0.1)])
+		return
+	_dire("il va chercher ceux qui restent")
+	if _a_plat(reste.global_position - _heros.global_position).length() < 24.0 and _mains.en_vue(reste):
+		_viser_et_tirer(reste)
+	else:
+		_marcher(reste.global_position)
+
+
+func _un_mort_debout() -> Node3D:
+	var choisi: Node3D = null
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if e is Node3D and e.is_inside_tree() and str(e.get("id_pnj")).begins_with("garde_du_tumulus") and e.est_vivant() \
+				and (choisi == null or e.global_position.distance_to(_heros.global_position) < choisi.global_position.distance_to(_heros.global_position)):
+			choisi = e
+	return choisi
 
 
 # --- Marcher ---------------------------------------------------------------------------------------
