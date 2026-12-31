@@ -256,8 +256,8 @@ func _vers_la_gorge() -> void:
 	_verifier(nuit != null and arrivee != null, "on arrive dans la gorge")
 	if nuit == null or arrivee == null:
 		return
-	_verifier(arrivee.regle == regle and regle["par_poste"] == 2, "ce qu'on emporte règle la nuit %s" % [arrivee.regle])
-	_verifier(nuit.defenseurs.size() == nuit.postes.size() * int(regle["par_poste"]), "%d défenseurs sur les murs" % nuit.defenseurs.size())
+	_verifier(arrivee.regle == regle and regle["par_poste"] == 3, "ce qu'on emporte règle la nuit %s" % [arrivee.regle])
+	_verifier(nuit.defenseurs.size() == nuit.postes.size() * int(regle["par_poste"]) * 2 + nuit.reglages["defenseurs"]["reserve"].size(), "%d défenseurs : lanciers, archers et réserve" % nuit.defenseurs.size())
 	_verifier(nuit.porte.etais == int(regle["etais"]) and int(nuit.reglages["preparatifs"]["pierres"]["nombre"]) == int(regle["pierres"]),
 		"%d étais déjà posés, %d pierres à monter" % [nuit.porte.etais, int(regle["pierres"])])
 	_verifier(_au_journal("gorge : arrivée dans la gorge après la vague 10") and _au_journal("gorge : la nuit est réglée"), "le journal le dit")

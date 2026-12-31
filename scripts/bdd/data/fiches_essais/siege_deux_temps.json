@@ -48,7 +48,7 @@
 			"cle": "mercenaires.entre_deux_vagues"
 		},
 		{
-			"nom": "mercenaires debout pour deux défenseurs par poste dans la gorge",
+			"nom": "mercenaires debout pour que tous nos défenseurs soient aux postes dans la gorge",
 			"fichier": "siege_deux_temps.json",
 			"cle": "gorge.deux_par_poste"
 		},

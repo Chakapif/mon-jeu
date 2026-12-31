@@ -5,7 +5,8 @@ extends Node
 ## Posé par siege_deux_temps.gd (poser()) sur le grand siège, quand on y arrive depuis la
 ## carte d'essai après le repli. Il règle la nuit qui commence (nuit.gd) d'après ce qui est
 ## parti (siege_deux_temps.gd, emporte()), puis la fait repartir de son début :
-##   soldats     deux défenseurs par poste si assez de mercenaires sont debout, sinon un ;
+##   soldats     à chaque poste, tous les lanciers et archers de la nuit si assez de mercenaires
+##               sont debout, sinon un de chaque ; la réserve de la grande salle ne change pas ;
 ##   munitions   les pierres au-dessus de la porte, selon les pans de mur intacts ;
 ##   préparatifs un étai déjà posé par porte du château encore debout.
 ## Sans mise en garde : la phrase d'avant l'assaut est celle de « gorge.phrase ».
@@ -37,6 +38,7 @@ func _ready() -> void:
 	regle = ce_que_ca_donne(emporte, nuit.reglages)
 	var places: Array = nuit.reglages["defenseurs"]["places"]
 	nuit.reglages["defenseurs"]["places"] = places.slice(0, int(regle["par_poste"]))
+	nuit.reglages["defenseurs"]["archers"] = nuit.reglages["defenseurs"]["archers"].slice(0, int(regle["par_poste"]))
 	nuit.reglages["preparatifs"]["pierres"]["nombre"] = int(regle["pierres"])
 	# Une vraie mort, sans mise en garde : la nuit ne dit plus « tu meurs ».
 	if emporte.get("gorge", {}).has("phrase"):
@@ -47,7 +49,7 @@ func _ready() -> void:
 		int(emporte.get("vague", 0)), emporte.get("mercenaires", []).size(), ", ".join(emporte.get("mercenaires", [])),
 		int(emporte.get("pans_intacts", 0)), int(emporte.get("pans", 0)), int(emporte.get("portes_debout", 0)),
 		int(emporte.get("etals_debout", 0)), int(emporte.get("feux", 0))])
-	_noter("la nuit est réglée : %d défenseurs (%d par poste), %d pierres, %d étais" % [
+	_noter("la nuit est réglée : %d défenseurs (%d lanciers et autant d'archers par poste), %d pierres, %d étais" % [
 		nuit.defenseurs.size(), int(regle["par_poste"]), int(regle["pierres"]), nuit.porte.etais])
 	nuit_reglee.emit(emporte, regle)
 
