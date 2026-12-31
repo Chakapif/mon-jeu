@@ -600,7 +600,7 @@ func _tester_le_rechargement() -> void:
 			_oublier(d)
 			joueur.free()
 			continue
-		d.sur_trace("[carte] ouverte : essai")
+		d.sur_trace("[histoire] passage : portails")
 		if d.etape_en_cours() == avant:  # celle-là, c'est son combat qui la finit
 			d.sur_trace(str(avant.get("exemple", "")))
 		_verifier(not avant.is_empty() and d.etape_en_cours() != avant,
