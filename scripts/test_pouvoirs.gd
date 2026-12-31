@@ -491,7 +491,7 @@ func _magicien() -> void:
 	_combat._recharges.clear()
 	_combat.lancer("boule_de_feu")
 	_verifier(_combat.incante(), "la suivante se prépare")
-	_verifier(is_equal_approx(_combat._incantation["incantation_s"], 1.5 * 0.85), "15 %% plus vite (%.2f s)" % _combat._incantation["incantation_s"])
+	_verifier(is_equal_approx(_combat._incantation["incantation_s"], float(Catalogue.obtenir_capacite("boule_de_feu")["incantation_s"]) * 0.85), "15 %% plus vite (%.2f s)" % _combat._incantation["incantation_s"])
 	_combat.interrompre()
 	await _temps(8.6)
 	_verifier(_pouvoirs.instantanee_prete(), "de nouveau instantanée après 10 s")

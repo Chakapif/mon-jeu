@@ -87,7 +87,7 @@ func _chronometre() -> void:
 	print("\n-- Chronométré en jeu, la touche tenue --")
 	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 6.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.12],
 			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 1.0], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0],
-			["baton", "cuirasse", "boule_de_feu", 3.5]]:  # 1,5 s de préparation, puis 2 s
+			["baton", "cuirasse", "boule_de_feu", 1.0]]:  # 0,4 s de préparation, puis 0,6 s
 		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
 		var sans := await _entre_deux(cas[2])
 		_s_equiper({"bouclier": ANNEAU})
