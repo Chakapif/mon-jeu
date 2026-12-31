@@ -16,6 +16,7 @@ const VU_M := 38.0
 const LOIN_M := 12.0
 const REACTION := 0.35
 const CHERCHE_M := 28.0
+const RENONCE_S := 6.0
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]
 
 var abattus := 0
@@ -32,6 +33,10 @@ var _cible: Node3D = null
 var _frappe_a := -100.0
 var _vie := -1
 var _se_bat := false
+var _coince_ici := Vector3.INF
+var _coince_a := 0.0
+var _coince := 0
+var _renonce_a := -100.0
 
 
 func _init(mains, vivres, arbre: SceneTree, heros: CharacterBody3D) -> void:
@@ -54,7 +59,7 @@ func jouer() -> bool:
 	if _vivres.image(not contre.is_empty()):
 		return true
 	_vivres.boire_si_il_faut()
-	if contre.is_empty():
+	if contre.is_empty() or _temps - _renonce_a < RENONCE_S:
 		_place = null
 		return false
 	var ici := _heros.global_position
@@ -146,6 +151,25 @@ func _vers(e: Node3D) -> void:
 	var pas: Vector3 = _mains.prochain_pas(e.global_position)
 	_mains.tourner_vers(pas)
 	_mains.aller_vers(pas)
+	_debloquer()
+
+
+# Contre un mur, touche tenue : il saute, puis serre son chemin ; au bout de trois fois au même
+# endroit il laisse ce combat RENONCE_S et reprend sa route, hors de la vue du tireur.
+func _debloquer() -> void:
+	var ici := _heros.global_position
+	if ici.distance_to(_coince_ici) > 1.5:
+		_coince_ici = ici
+		_coince_a = _temps
+		_coince = 0
+	elif _temps - _coince_a > 1.2:
+		_coince_a = _temps
+		_coince += 1
+		_mains.sauter()
+		_mains.suivre_de_pres()
+		if _coince >= 3:
+			_coince = 0
+			_renonce_a = _temps
 
 
 func _tirer(cible: Node3D, tranquille: bool) -> void:

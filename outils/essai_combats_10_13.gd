@@ -219,6 +219,11 @@ func _lancer() -> void:
 			essai = {"quete": suivante, "module": "res://outils/pilote_combats/%s.gd" % suivante, "fin": ESSAIS[suivante]}
 			_fiche = Recit.trouver(Recit.dite_de(Recit.quetes(der.dossier).filter(func(f: Dictionary) -> bool: return f["id"] == suivante)[0]))
 			module = load(essai["module"]).new()
+			# « /histoire 13 » ou « 14 » appelle les dragons par la vague 10 d'une série de /vague, qui
+			# continue sans fin après eux. En jouant, c'est l'horloge du monde : aucune série.
+			var vagues := get_first_node_in_group("vagues")
+			if not suivante.get_slice("_", 0) in ["10", "11", "13", "14"] and vagues != null and vagues.en_cours() and not vagues.seule:
+				_dire("RÉTABLI : la série de vagues lancée par /histoire, /vague stop → %s" % Commandes.executer("/vague stop"))
 		if not cle.begins_with(essai["quete"] + "/") or cle == essai["fin"]:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
