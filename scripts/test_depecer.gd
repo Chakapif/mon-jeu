@@ -43,8 +43,10 @@ func _lancer() -> void:
 func _les_ennemis() -> Array:
 	var fiches = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/pnjs.json"))
 	var liste: Array = fiches if fiches is Array else fiches.get("pnjs", [])
-	# Le fantôme du héros et ton ombre naissent d'un héros (fantome_combat.gd) : pas seuls ici.
-	return liste.filter(func(p) -> bool: return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin", "fantome"]) \
+	# Le fantôme du héros et ton ombre naissent d'un héros (fantome_combat.gd), Garm de sa chaîne
+	# (test_essai_garm.gd) : pas seuls ici. Le clic de leur corps passe par le même dialogue.gd.
+	return liste.filter(func(p) -> bool: return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin", "fantome"]
+			and p["id"] != "garm") \
 		.map(func(p: Dictionary) -> String: return str(p["id"]))
 
 
@@ -91,6 +93,7 @@ func _point_de(corps: Node3D) -> Vector2:
 
 
 func _essayer(id: String, facon: String) -> void:
+	_sac.vider()  # de la place pour son butin, puis pour les os
 	var ennemi := _ennemi(id)
 	ennemi.global_position = _joueur.global_position + _devant_le_heros() * (1.6 + float(ennemi.get("rayon_corps") if ennemi.get("rayon_corps") != null else 0.0))
 	await _images(2)
@@ -125,6 +128,7 @@ func _essayer(id: String, facon: String) -> void:
 
 func _tester_un_corps_parti() -> void:
 	print("\n-- Un corps qui a disparu --")
+	_sac.vider()
 	var bete := _ennemi("gardien_yeti")
 	await _images(2)
 	_tuer(bete, "arme")
@@ -155,6 +159,7 @@ func _tester_un_corps_parti() -> void:
 
 func _tester_le_journal() -> void:
 	print("\n-- Un clic sans effet --")
+	_sac.vider()
 	var bete := _ennemi("gardien_ogre")
 	await _images(2)
 	_tuer(bete, "sort")
