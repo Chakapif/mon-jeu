@@ -110,10 +110,12 @@ func _lancer() -> void:
 			_verifier(false, "%s : plus de panneau après la ligne d'avant" % ligne["id"])
 			break
 		var id_du_lieu: String = await _lieu_de(panneau, ligne)
-		if id_du_lieu == "":
+		await _pas(30)  # une carte qui change le fait ici
+		var lieu: Node = LieuVivant.trouver(self, id_du_lieu) if id_du_lieu != "" else null
+		if lieu == null or current_scene.scene_file_path != Cartes.CARTES["essai"]["scene"]:
 			continue
 		vus[id_du_lieu] = true
-		await _rejouer(panneau, ligne, LieuVivant.trouver(self, id_du_lieu))
+		await _rejouer(panneau, ligne, lieu)
 	_verifier(vus.has("orages"), "le cercle des orages a son bouton (%s)" % ", ".join(vus.keys()))
 	_finir()
 
@@ -146,6 +148,16 @@ class FauxDeroulement:
 
 # Le panneau de la carte en cours, et son héros ; la carte rechargée, on l'attend.
 func _panneau() -> Node:
+	var essai: String = Cartes.CARTES["essai"]["scene"]
+	if current_scene == null or current_scene.scene_file_path != essai:
+		# La ligne d'avant mène sur une autre carte (le grand siège) : on revient.
+		await process_frame
+		change_scene_to_file(essai)
+		for i in 900:
+			await process_frame
+			if i > 10 and current_scene != null and current_scene.scene_file_path == essai and current_scene.is_node_ready():
+				break
+		await _pas(60)
 	for i in 900:
 		if current_scene != null and current_scene.is_node_ready() and current_scene.get_node_or_null("Player") != null:
 			var trouves := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool:
