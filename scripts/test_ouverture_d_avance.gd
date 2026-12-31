@@ -83,7 +83,14 @@ func _lancer() -> void:
 	_verifier(current_scene != null and current_scene.scene_file_path == essai and current_scene.carte == "essai"
 		and current_scene.has_node("Player"), "la carte d'essai s'ouvre, avec son héros")
 	_verifier(_lignes("essai : scène lue dans le jeu") == 1, "la scène lue dans le jeu, jamais dans un fil, au journal")
-	_verifier(_lignes("SECOURS") == 0 and _lignes("abandonné") == 0, "aucune sortie de secours ni fichier abandonné")
+	# « , abandonné : » et pas « abandonné » : la ligne de fin (« 0 ratés ou abandonnés ») le contient toujours.
+	var perdus := _journal.filter(func(l: String) -> bool: return l.contains("SECOURS") or l.contains(", abandonné :")
+		or l.contains("tâche de fond ratée") or l.contains("demande refusée"))
+	for ligne in perdus:
+		print("  perdu : ", ligne)
+	_verifier(perdus.is_empty(), "aucune sortie de secours, aucun fichier abandonné ni raté")
+	for ligne in _journal.filter(func(l: String) -> bool: return l.contains("tout est lu en tâche de fond") or l.contains("a attendu la lecture")):
+		print("  ", ligne)
 	_verifier(_lignes(".tscn : lu en tâche de fond") == 0 and _lignes(".gd : lu en tâche de fond") == 0,
 		"aucune scène ni aucun script lu dans un fil")
 	_verifier(_lignes("l'écran de chargement a attendu la lecture") == 1, "l'attente de l'écran au journal")
