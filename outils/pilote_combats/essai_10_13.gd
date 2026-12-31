@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/pilote_combats/essai_10_13.gd -- quete=13 [acc=4]
 ##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
+##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
 ## Il trouve des pannes ; il ne prouve jamais que la quête marche.
 ##
 ## CE QUI EST FABRIQUÉ, et pourquoi (dit aussi en tête de la sortie) :
@@ -49,6 +50,7 @@ var _temps := 0.0           # secondes de jeu (le module y ajoute les siennes)
 var _heros: CharacterBody3D
 var _erreurs := 0
 var _commit := ""
+var _charger_seulement := false
 
 
 class Oreille extends Logger:
@@ -81,6 +83,8 @@ func _lancer() -> void:
 			_quete = int(mot.substr(6))
 		elif mot.begins_with("acc="):
 			_acc = maxi(1, int(mot.substr(4)))
+		elif mot == "charger":
+			_charger_seulement = true
 		elif mot.begins_with("commit="):
 			_commit = mot.substr(7)
 		elif mot.begins_with("journal="):
@@ -90,6 +94,9 @@ func _lancer() -> void:
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _ecrire("jeu", texte))
+	if _charger_seulement:
+		_charger()
+		return
 	if not ESSAIS.has(_quete):
 		_finir("PILOTE", "aucun module pour la quête %d (connues : %s)" % [_quete, ESSAIS.keys()])
 		return
@@ -177,6 +184,28 @@ func _lancer() -> void:
 func _heros_vivant() -> bool:
 	var heros := get_first_node_in_group("joueur")
 	return heros != null and heros.is_inside_tree() and heros.get_node("CombatJoueur").est_vivant()
+
+
+## « charger » : chaque script du dossier se compile et chaque module se crée, rien d'autre.
+func _charger() -> void:
+	var fautes := 0
+	var dossier := "res://outils/pilote_combats/"
+	for nom: String in DirAccess.get_files_at(dossier):
+		if not nom.ends_with(".gd") or nom == "essai_10_13.gd":
+			continue
+		var script: Script = load(dossier + nom)
+		var ok := script != null and script.can_instantiate()
+		if ok and nom.begins_with("1") or nom.begins_with("0"):
+			var module = script.new()
+			ok = module.has_method("sait") and module.has_method("jouer")
+		_dire("%s %s" % ["[OK]   " if ok else "[ECHEC]", nom])
+		fautes += 0 if ok else 1
+	for v in _oreille.prendre():
+		_dire("[ECHEC] " + v)
+		fautes += 1
+	_dire("charger : %d faute(s)" % fautes)
+	_erreurs = fautes
+	_finir("", "")
 
 
 ## Ce qu'un joueur a en arrivant à cette quête, fabriqué par le jeu lui-même.
