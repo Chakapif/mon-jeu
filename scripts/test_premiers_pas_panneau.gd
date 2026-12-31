@@ -62,6 +62,19 @@ func _lancer() -> void:
 	for carte: String in ["essai", "grand_siege"]:
 		var sans: Array = PremiersPas.lignes_de(carte).map(func(l: Dictionary) -> String: return PremiersPas.texte_de(l, []))
 		_verifier(sans.all(func(x: String) -> bool: return not "?" in x and not "{" in x), "%s, barre vide : ni « ? » ni accolade %s" % [carte, sans])
+	var apres: Array = PremiersPas.lignes_de("essai").filter(func(l: Dictionary) -> bool: return l.get("plus_tard", false))
+	_verifier(apres.size() == 8 and apres.all(func(l: Dictionary) -> bool: return panneau.find_child(l["id"], true, false) == null),
+		"les %d gestes à faire plus tard ne sont pas à l'écran d'une partie neuve" % apres.size())
+	_verifier(apres.all(func(l: Dictionary) -> bool: return panneau.liste.lignes.any(func(m: Dictionary) -> bool: return m["id"] == l["id"])), "ils sont dans la liste de l'onglet")
+	_verifier(panneau.liste.de_depart().size() == 5, "une partie neuve a toujours ses cinq lignes (%d)" % panneau.liste.de_depart().size())
+	for ligne: String in ["[nage] nage en (100, -105), 1.2 m d'eau", "[plongeon] choc en (3, 4) : tombé de 12 m, 1 touché(s)", "[butin] construit (lustre)",
+			"[lieu] mur_de_boucliers : Poste004 (squelette_guerrier) se relève du sol en (32, -86) : le héros à 12.0 m ; debout dans 1.6 s",
+			"[château] réparé : la grande porte, 4 bûches, en (61, 0)", "[talents] fenêtre ouverte chez Roland", "[météorites] choc en (1, 2)", "[fantome] n° 3 défié : niveau 4"]:
+		root.get_node("Debug").ligne_notee.emit(ligne)
+	await process_frame
+	var pas_cochees: Array = apres.map(func(l: Dictionary) -> String: return l["id"]).filter(func(id: String) -> bool: return not panneau.liste.est_cochee(id))
+	_verifier(pas_cochees.is_empty(), "chacun se coche par sa ligne du journal ; pas cochés : %s" % [pas_cochees])
+	_verifier(not panneau.liste.tout_fait() and is_instance_valid(panneau), "et les cinq du départ restent à faire")
 	# Le joueur change sa touche : la ligne suit.
 	InputMap.action_erase_events("avancer")
 	var nouvelle := InputEventKey.new()
