@@ -1,12 +1,12 @@
 #!/usr/bin/python3 -I
-"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
+"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
 
 Travaille dans une copie (liens durs, .godot recopié) : le projet ne change pas. Dans la copie :
 réglages d'export (presets.cfg), dossiers de coulisses retirés (dehors.txt). Godot exporte avec
 l'interrupteur « joueurs » ; le zip contient un seul dossier, le jeu, son .pck et LISEZMOI.txt.
 Tout ce qui se passe est écrit dans <sortie>/fabriquer.log (heure, étape, valeurs), ratés compris.
 
-Modèles d'export : $MODELES_EXPORT, sinon les dossiers habituels de Godot (export_templates/4.8.stable).
+Modèles d'export : $MODELES_EXPORT (un dossier, ou l'archive officielle .tpz, vérifiée), sinon les dossiers habituels de Godot (export_templates/4.8.stable).
 Chaque fichier doit avoir la somme SHA512 de modeles-4.8.stable.sha512 (tirée de l'archive officielle
 Godot_v4.8-stable_export_templates.tpz, elle-même vérifiée contre SHA512-SUMS.txt de la release).
 Godot : $GODOT, sinon « godot » ; il doit dire 4.8.stable.
@@ -22,6 +22,8 @@ CIBLES = {
     "windows": ("Windows", "windows_release_x86_64.exe", NOM + ".exe"),
 }
 LOG = None
+## Les contrôles rouges (coulisses ou noms dans le paquet, erreurs d'export) ; avec --strict, un seul arrête tout.
+ROUGES = []
 
 
 def noter(*m):
@@ -49,13 +51,36 @@ def taille(p):
     return f"{os.path.getsize(p) / 1e6:.1f} Mo"
 
 
-def trouver_modeles(fichiers):
+## L'archive officielle Godot_v4.8-stable_export_templates.tpz : SHA512-SUMS.txt de la release 4.8-stable.
+TPZ_SHA512 = "1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307"
+
+
+def depuis_le_tpz(tpz, fichiers, dossier):
+    """MODELES_EXPORT=<archive .tpz> : somme officielle vérifiée, puis seulement les fichiers utiles sortis."""
+    t = time.time()
+    s = sha512(tpz)
+    if s != TPZ_SHA512:
+        arreter(f"{tpz} : somme SHA512 fausse ({s[:16]}…), pas l'archive officielle {VERSION_GODOT}")
+    noter(f"archive officielle vérifiée (SHA512, {time.time() - t:.0f} s) :", tpz)
+    os.makedirs(dossier, exist_ok=True)
+    with zipfile.ZipFile(tpz) as z:
+        for f in fichiers:
+            with z.open("templates/" + f) as src, open(os.path.join(dossier, f), "wb") as dst:
+                shutil.copyfileobj(src, dst, 1 << 20)
+            os.chmod(os.path.join(dossier, f), 0o755)
+    noter("sortis de l'archive :", ", ".join(fichiers))
+    return dossier
+
+
+def trouver_modeles(fichiers, travail=None):
     sommes = {}
     for l in (ICI / "modeles-4.8.stable.sha512").read_text().split("\n"):
         if l.strip():
             s, n = l.split()
             sommes[os.path.basename(n)] = s
     lieux = [os.environ.get("MODELES_EXPORT", "")]
+    if lieux[0].endswith(".tpz") and os.path.isfile(lieux[0]):
+        lieux[0] = depuis_le_tpz(lieux[0], fichiers, tempfile.mkdtemp(prefix="modeles-", dir=travail))
     for base in (os.environ.get("XDG_DATA_HOME", ""), os.path.expanduser("~/.local/share"),
                  os.environ.get("APPDATA", "")):
         if base:
@@ -97,10 +122,30 @@ def est_dehors(rel, dehors, garder):
 RECOPIES = (".import", ".uid", ".godot", ".cfg")
 
 
-def copier_projet(projet, copie, dehors, garder):
-    """Liens durs pour le reste (rien n'y est écrit en place), vraie copie de .godot et de RECOPIES."""
+def fichiers_suivis(projet, liste):
+    """Seulement ce que git suit : rien de ce qui traîne sur le disque (un fichier privé, un essai) ne part.
+    --liste <fichier> (git ls-tree -r --name-only <commit>, pour une copie sans .git), sinon git ls-files ;
+    sinon on refuse. Un fichier suivi modifié et pas enregistré : on refuse aussi."""
+    if liste:
+        noms = [l for l in Path(liste).read_text().split("\n") if l]
+        noter(f"fichiers suivis : {len(noms)}, d'après {liste}")
+        return set(noms)
+    if not (projet / ".git").exists():
+        arreter("ni .git ni --liste : on ne sait pas ce que git suit, rien ne part")
+    r = subprocess.run(["git", "-C", str(projet), "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True)
+    if r.returncode or r.stdout.strip():
+        arreter("des fichiers suivis sont modifiés sans être enregistrés : " + r.stdout.strip()[:300])
+    tete = subprocess.run(["git", "-C", str(projet), "describe", "--tags", "--always", "--dirty"], capture_output=True, text=True).stdout.strip()
+    noms = subprocess.run(["git", "-C", str(projet), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0")
+    noter(f"fichiers suivis : {len([n for n in noms if n])}, git ls-files à {tete}")
+    return set(n for n in noms if n)
+
+
+def copier_projet(projet, copie, dehors, garder, suivis):
+    """Seulement les fichiers suivis par git. Liens durs (rien n'y est écrit en place), vraie copie de .godot
+    (le cache d'import : il ne part que pour ce qui est suivi) et de RECOPIES."""
     t = time.time()
-    n = laisses = 0
+    n = laisses = absents = 0
     for racine, dossiers, fichiers in os.walk(projet):
         rel = os.path.relpath(racine, projet)
         rel = "" if rel == "." else rel
@@ -111,6 +156,9 @@ def copier_projet(projet, copie, dehors, garder):
         os.makedirs(os.path.join(copie, rel), exist_ok=True)
         for f in fichiers:
             r = os.path.join(rel, f)
+            if r not in suivis:
+                absents += 1
+                continue
             if est_dehors(r, dehors, garder):
                 laisses += 1
                 continue
@@ -124,10 +172,40 @@ def copier_projet(projet, copie, dehors, garder):
                     shutil.copy2(src, dst)
             n += 1
     if os.path.isdir(os.path.join(projet, ".godot")):
-        shutil.copytree(os.path.join(projet, ".godot"), os.path.join(copie, ".godot"), symlinks=True)
+        copier_cache(os.path.join(projet, ".godot"), os.path.join(copie, ".godot"), copie)
     else:
         noter("attention : pas de .godot dans le projet, Godot va tout importer (long)")
-    noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors :", copie)
+    noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors, "
+          f"{absents} pas suivis par git (jamais copiés) :", copie)
+
+
+## « res://.godot/imported/arbre.png-<md5 du chemin>.s3tc.ctex » : la clé va jusqu'au md5 (le .md5 et
+## les variantes du même fichier ont la même).
+IMPORTE = re.compile(r'"res://\.godot/imported/([^"/]+-[0-9a-f]{32})')
+CLE_IMPORTE = re.compile(r'^(.+-[0-9a-f]{32})')
+
+
+def copier_cache(source, cible, copie):
+    """Le cache d'import, seulement pour les fichiers de la copie : rien d'un fichier privé, d'un banc ou d'un
+    test resté dans le cache n'entre (il ne part pas, et le disque ne se remplit pas pour rien). Une vraie copie :
+    Godot y réécrit. Ce qui manque, l'import de la copie le refait."""
+    gardes = set()
+    for racine, _, fichiers in os.walk(copie):
+        for f in fichiers:
+            if f.endswith(".import"):
+                gardes.update(IMPORTE.findall(Path(racine, f).read_text(errors="ignore")))
+    importes = os.path.join(source, "imported")
+    shutil.copytree(source, cible, symlinks=True, ignore=lambda d, _: ["imported"] if d == source else [])
+    os.makedirs(os.path.join(cible, "imported"), exist_ok=True)
+    n = laisses = 0
+    for f in os.listdir(importes) if os.path.isdir(importes) else []:
+        cle = CLE_IMPORTE.match(f)
+        if cle and cle.group(1) in gardes:
+            shutil.copy2(os.path.join(importes, f), os.path.join(cible, "imported", f))
+            n += 1
+        else:
+            laisses += 1
+    noter(f"cache d'import repris : {n} fichiers, {laisses} laissés (sources absentes de la copie)")
 
 
 ## Fichiers qu'on peut relire et réécrire comme du texte.
@@ -185,14 +263,14 @@ def remplacer_noms(copie, remplacer):
     return restes
 
 
-def lire_pck(chemin):
-    """Les chemins rangés dans un .pck de Godot 4 (format 2 ou 3)."""
+def lire_pck(chemin, detail=False):
+    """Les chemins rangés dans un .pck de Godot 4 (format 2 ou 3) ; detail : [(chemin, position, taille, md5)]."""
     with open(chemin, "rb") as f:
         if f.read(4) != b"GDPC":
             return None
         version, _ma, _mi, _pa = struct.unpack("<4I", f.read(16))
         drapeaux, = struct.unpack("<I", f.read(4))
-        _base, = struct.unpack("<Q", f.read(8))
+        base, = struct.unpack("<Q", f.read(8))
         if version >= 3:
             dossier, = struct.unpack("<Q", f.read(8))
             f.seek(dossier)
@@ -201,12 +279,89 @@ def lire_pck(chemin):
         if drapeaux & 1:
             return None  # dossier chiffré
         nombre, = struct.unpack("<I", f.read(4))
-        chemins = []
+        entrees = []
         for _ in range(nombre):
             longueur, = struct.unpack("<I", f.read(4))
-            chemins.append(f.read(longueur).rstrip(b"\0").decode("utf-8", "replace"))
-            f.read(8 + 8 + 16 + (4 if version >= 2 else 0))
-        return chemins
+            nom = f.read(longueur).rstrip(b"\0").decode("utf-8", "replace")
+            position, taille_f = struct.unpack("<QQ", f.read(16))
+            md5 = f.read(16).hex()
+            f.read(4 if version >= 2 else 0)
+            entrees.append((nom, base + position, taille_f, md5))
+        return entrees if detail else [e[0] for e in entrees]
+
+
+def peser(pck, copie, sortie, c):
+    """Ce qui pèse dans le paquet : poids-<c>.txt. Par dossier d'origine, les plus gros fichiers, les doublons
+    (même contenu), les images de 4096 points ou plus, et les fichiers que rien ne nomme (jamais ouverts ?)."""
+    entrees = lire_pck(pck, detail=True)
+    if not entrees:
+        return
+    par_chemin = {e[0].removeprefix("res://"): e for e in entrees}
+    # Fichier importé -> sa source (le .import le dit) ; sinon lui-même.
+    source_de = {}
+    for rel in par_chemin:
+        if rel.endswith(".import") and (copie / rel).is_file():
+            t = (copie / rel).read_text(errors="replace")
+            for m in re.finditer(r'"res://(\.godot/imported/[^"]+)"', t):
+                source_de[m.group(1)] = rel[:-7]
+    poids, fichiers = {}, {}
+    for rel, (_n, _p, t, _m) in par_chemin.items():
+        src = source_de.get(rel, rel.removesuffix(".remap"))
+        fichiers[src] = fichiers.get(src, 0) + t
+        cle = "/".join(src.split("/")[:2]) if not src.startswith(".godot") else ".godot (autres)"
+        poids[cle] = poids.get(cle, 0) + t
+    total = sum(e[2] for e in entrees)
+    lignes = [f"Paquet {c} : {total / 1e6:.1f} Mo, {len(entrees)} fichiers", "", "== Par dossier d'origine (Mo)"]
+    lignes += [f"{v / 1e6:9.1f}  {k}" for k, v in sorted(poids.items(), key=lambda x: -x[1])[:60]]
+    lignes += ["", "== Les 60 plus gros (Mo, source)"]
+    lignes += [f"{v / 1e6:9.1f}  {k}" for k, v in sorted(fichiers.items(), key=lambda x: -x[1])[:60]]
+    # Doublons : même md5 dans le paquet.
+    par_md5 = {}
+    for rel, (_n, _p, t, m) in par_chemin.items():
+        if t > 65536:
+            par_md5.setdefault(m, []).append(rel)
+    doubles = sorted(((par_chemin[v[0]][2] * (len(v) - 1), v) for v in par_md5.values() if len(v) > 1), reverse=True)
+    lignes += ["", f"== Doublons (même contenu) : {sum(d for d, _ in doubles) / 1e6:.1f} Mo de trop"]
+    lignes += [f"{d / 1e6:9.1f}  " + " = ".join(source_de.get(x, x) for x in v) for d, v in doubles[:40]]
+    # Grandes images : en-tête GST2 des .ctex (largeur, hauteur).
+    grandes = []
+    with open(pck, "rb") as f:
+        for rel, (_n, position, t, _m) in par_chemin.items():
+            if rel.endswith(".ctex"):
+                f.seek(position)
+                tete = f.read(16)
+                if tete[:4] == b"GST2":
+                    _v, largeur, hauteur = struct.unpack("<III", tete[4:16])
+                    if max(largeur, hauteur) >= 4096:
+                        grandes.append((t, largeur, hauteur, source_de.get(rel, rel)))
+    lignes += ["", f"== Images de 4096 points ou plus : {len(grandes)}, {sum(g[0] for g in grandes) / 1e6:.1f} Mo"]
+    lignes += [f"{t / 1e6:9.1f}  {l}x{h}  {src}" for t, l, h, src in sorted(grandes, reverse=True)[:60]]
+    # Jamais nommés : ni leur chemin ni leur uid dans un texte du jeu (un chemin fabriqué échappe à ce compte).
+    textes = []
+    for racine, _d, fs in os.walk(copie):
+        if os.path.relpath(racine, copie).startswith(".godot"):
+            continue
+        for x in fs:
+            if x.endswith((".gd", ".tscn", ".tres", ".json", ".godot", ".gdshader", ".gdshaderinc", ".cfg")):
+                textes.append(open(os.path.join(racine, x), errors="replace").read())
+    tout = "\n".join(textes)
+    seuls = []
+    for src, t in fichiers.items():
+        if t < 1_000_000 or src.startswith(".godot") or src.endswith((".gd", ".json", ".tscn", ".tres")):
+            continue
+        uid = ""
+        if (copie / (src + ".import")).is_file():
+            m = re.search(r'uid="(uid://[^"]+)"', (copie / (src + ".import")).read_text(errors="replace"))
+            uid = m.group(1) if m else ""
+        if src not in tout and os.path.basename(src) not in tout and (not uid or uid not in tout):
+            seuls.append((t, src))
+    lignes += ["", f"== Que rien ne nomme (peut-être jamais ouverts) : {len(seuls)}, {sum(t for t, _ in seuls) / 1e6:.1f} Mo"]
+    lignes += [f"{t / 1e6:9.1f}  {src}" for t, src in sorted(seuls, reverse=True)[:80]]
+    (sortie / f"poids-{c}.txt").write_text("\n".join(lignes) + "\n")
+    noter(f"poids {c} (poids-{c}.txt) : doublons {sum(d for d, _ in doubles) / 1e6:.0f} Mo, grandes images "
+          f"{sum(g[0] for g in grandes) / 1e6:.0f} Mo, jamais nommés {sum(t for t, _ in seuls) / 1e6:.0f} Mo")
+    for k, v in sorted(poids.items(), key=lambda x: -x[1])[:8]:
+        noter(f"   {v / 1e6:7.1f} Mo  {k}")
 
 
 def controler_pck(pck, remplacer, sortie, c):
@@ -214,12 +369,15 @@ def controler_pck(pck, remplacer, sortie, c):
     chemins = lire_pck(pck)
     if chemins is None:
         noter("ATTENTION : contenu du .pck illisible (format inconnu)")
+        ROUGES.append(f"{c} : contenu du .pck illisible")
         return
     (sortie / f"contenu-{c}.txt").write_text("\n".join(sorted(chemins)) + "\n")
     interdits = [p for p in chemins if re.search(r"(^|/)(test_[^/]*|outils/(?!terrain_modifications)|docs/|banque/|[^/]*\.md$)", p.removeprefix("res://"))]
     noter(f"paquet {c} : {len(chemins)} fichiers (contenu-{c}.txt) ; coulisses trouvées : {len(interdits)}")
     for p in interdits[:20]:
         noter("  ATTENTION, coulisse dans le paquet :", p)
+    if interdits:
+        ROUGES.append(f"{c} : {len(interdits)} coulisse(s) dans le paquet")
     if remplacer:
         motif = re.compile(b"|".join(re.escape(a.encode()) for a in remplacer), re.I)
         dedans = [p for p in chemins if motif.search(p.encode())]
@@ -228,6 +386,8 @@ def controler_pck(pck, remplacer, sortie, c):
         noter(f"paquet {c} : noms à remplacer dans les chemins : {len(dedans)} ; dans les octets (hors parties compressées) : {vus}")
         for p in dedans[:20]:
             noter("  ATTENTION, nom dans un chemin :", p)
+        if dedans:
+            ROUGES.append(f"{c} : {len(dedans)} nom(s) à remplacer dans les chemins du paquet")
 
 
 ## Le dossier des parties des joueurs : fixe, il ne change jamais d'une version à l'autre.
@@ -261,11 +421,127 @@ def regler_projet(copie, version):
     p.write_text(t, encoding="utf-8")
 
 
+LICENCE_FICHIER = re.compile(r"(^|/)(licen[cs]e[^/]*|credits[^/]*|sources\.md|ofl\.txt|copying[^/]*|notice[^/]*)$", re.I)
+## Ce qu'une ligne de assets/CREDITS.md ne doit pas dire pour un jeu gratuit distribué.
+LICENCE_A_VOIR = re.compile(r"\bNC\b|non.commercial|\bND\b|no.deriv|standard|editorial|inconnu|\?", re.I)
+
+
+def credits_dans_la_copie(projet, copie):
+    """Les crédits lus par le jeu (scripts/livraison/credits.gd) : res://credits/*.txt, car les .md ne partent pas."""
+    if not (copie / "scripts/livraison/credits.gd").is_file():
+        arreter("pas d'écran des crédits (scripts/livraison/credits.gd) : nos licences demandent de citer les auteurs dans le jeu")
+    (copie / "credits").mkdir(exist_ok=True)
+    for src, dst in (("assets/CREDITS.md", "assets.txt"), ("assets/icones/CREDITS.md", "icones.txt"),
+                     ("assets/sons/provisoires/CREDITS.md", "sons.txt")):
+        if (projet / src).is_file():
+            shutil.copy(projet / src, copie / "credits" / dst)
+        else:
+            arreter(f"crédits introuvables : {src}")
+    noter("crédits du jeu rangés dans res://credits/")
+
+
+def godot_composants(copie, godot, env, cible):
+    """Licence de Godot et de ses composants, écrite par Godot lui-même (licences_godot.gd)."""
+    script = copie / "livraison_licences_godot.gd"
+    shutil.copy(ICI / "licences_godot.gd", script)
+    r = subprocess.run([godot, "--headless", "--path", str(copie), "--script", "res://" + script.name, "--", str(cible),
+                        str(cible.parent / "AUTEURS.txt")],
+                       capture_output=True, text=True, env=env)
+    script.unlink()
+    noter("licences des composants de Godot :", "écrites" if cible.is_file() else "RATÉES " + r.stdout[-300:] + r.stderr[-300:])
+
+
+## La marque de scripts/livraison/credits.gd (SANS_TITRE) : l'œuvre garde son auteur, sa page et sa licence, pas son titre.
+SANS_TITRE = "(à l’écran : sans titre)"
+
+
+def dossiers_sans_titre(credits):
+    """Les dossiers de assets/ dont une ligne de CREDITS.md porte la marque."""
+    return {m.group(1) for l in credits.split("\n") if SANS_TITRE in l for m in [re.match(r"\| `([^/`]+)/", l)] if m}
+
+
+def texte_sans_titre(texte):
+    """D'un fichier de licence d'un tel dossier, le seul texte de licence à livrer (MIT) ; rien s'il n'y en a pas :
+    l'auteur, la page et la licence des autres sont dans AUTEURS.txt."""
+    m = re.search(rb"MIT License.*?DEALINGS IN THE\s+SOFTWARE\.\n?", texte, re.S)
+    return m.group(0) if m else b""
+
+
+def licences(projet, dossier, godot, env, sortie):
+    """Le dossier Licences du paquet : celle du jeu, celles de Godot, et chaque fichier de licence de assets/.
+    Écrit aussi sortie/credits-a-verifier.txt : licences douteuses et auteurs manquants."""
+    lic = dossier / "Licences"
+    lic.mkdir()
+    shutil.copy(projet / "LICENSE", lic / "LICENCE-DU-JEU.txt")
+    shutil.copy(ICI / "GODOT.txt", lic / "GODOT.txt")
+    composants = sortie / "GODOT-COMPOSANTS.txt"
+    if composants.is_file():
+        shutil.copy(composants, lic / "GODOT-COMPOSANTS.txt")
+    else:
+        noter("ATTENTION : pas de GODOT-COMPOSANTS.txt dans Licences/")
+    # À plat, des noms qui ne disent rien du jeu : licence-01.txt… (un texte identique n'est gardé qu'une fois).
+    # Les chemins de nos dossiers ne quittent pas le paquet (rien ne doit trahir ce qu'il contient).
+    credits = (projet / "assets/CREDITS.md").read_text(encoding="utf-8") if (projet / "assets/CREDITS.md").is_file() else ""
+    discrets = dossiers_sans_titre(credits)
+    vus, n = {}, 0
+    for racine, _d, fichiers in sorted(os.walk(projet / "assets")):
+        for f in sorted(fichiers):
+            rel = os.path.relpath(os.path.join(racine, f), projet)
+            if not LICENCE_FICHIER.search(rel) or f.endswith(".import") or f.lower() == "credits.md":
+                continue
+            texte = open(os.path.join(racine, f), "rb").read()
+            if rel.split(os.sep)[1] in discrets:
+                texte = texte_sans_titre(texte)
+                if not texte:
+                    continue
+            cle = hashlib.sha256(texte).hexdigest()
+            if cle in vus:
+                continue
+            n += 1
+            vus[cle] = f"licence-{n:03d}.txt"
+            (lic / vus[cle]).write_bytes(texte)
+    auteurs = sortie / "AUTEURS.txt"
+    if auteurs.is_file():
+        shutil.copy(auteurs, lic / "AUTEURS.txt")
+    else:
+        noter("ATTENTION : pas de AUTEURS.txt (crédits rangés par auteur) dans Licences/")
+    noter(f"licences : {n} textes différents de assets/, à plat dans Licences/ (licence-001.txt…)")
+    a_voir = []
+    for l in credits.split("\n"):
+        cases = [c.strip() for c in l.strip().strip("|").split("|")] if l.startswith("| ") else []
+        if len(cases) < 3 or cases[0].startswith("---") or cases[0] == "Élément":
+            continue
+        element = cases[0].split(" — ")[0]
+        if not cases[1] or cases[1] in ("?", "-"):
+            a_voir.append(f"AUTEUR MANQUANT : {element}")
+        if LICENCE_A_VOIR.search(cases[2]):
+            a_voir.append(f"LICENCE À VOIR ({cases[2][:80]}) : {element}")
+    # Les dossiers de modèles et de sons que CREDITS.md ne nomme pas, sans fichier de licence au-dessus d'eux.
+    for racine, _d, fichiers in os.walk(projet / "assets"):
+        rel = os.path.relpath(racine, projet / "assets")
+        if not any(f.endswith((".glb", ".gltf", ".fbx", ".obj", ".ogg", ".wav", ".mp3", ".res")) for f in fichiers):
+            continue
+        morceaux = rel.split(os.sep)
+        nomme = any("/".join(morceaux[:i]) in credits for i in range(1, len(morceaux) + 1))
+        licence_au_dessus = any(LICENCE_FICHIER.search(g) for i in range(1, len(morceaux) + 1)
+                                for g in os.listdir(projet / "assets" / os.sep.join(morceaux[:i])))
+        if not nomme and not licence_au_dessus:
+            a_voir.append(f"NI DANS CREDITS.md NI LICENCE À CÔTÉ : assets/{rel}")
+        elif not nomme and len(morceaux) == 1:
+            # Sa licence part dans Licences/, mais l'écran des crédits ne lit que CREDITS.md.
+            a_voir.append(f"PAS DANS LES CRÉDITS DU JEU (licence à côté seulement) : assets/{rel}")
+    (sortie / "credits-a-verifier.txt").write_text("\n".join(a_voir) + "\n")
+    noter(f"crédits à vérifier : {len(a_voir)} (credits-a-verifier.txt)")
+    for x in a_voir:
+        noter("  ", x)
+
+
 def zipper(dossier, zip_chemin, executable):
     t = time.time()
     racine = os.path.basename(dossier)
+    tous = sorted(os.path.relpath(os.path.join(r, f), dossier) for r, _d, fs in os.walk(dossier) for f in fs)
     with zipfile.ZipFile(zip_chemin, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
-        for f in sorted(os.listdir(dossier)):
+        for f in tous:
             p = os.path.join(dossier, f)
             info = zipfile.ZipInfo.from_file(p, racine + "/" + f)
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -292,13 +568,15 @@ def main(a):
     noter("Godot :", godot, "->", v.stdout.strip() or v.stderr.strip()[-200:])
     if not v.stdout.strip().startswith(VERSION_GODOT):
         arreter(f"Godot n'est pas {VERSION_GODOT}")
-    modeles = trouver_modeles([CIBLES[c][1] for c in cibles])
     dehors, garder = lister_dehors()
     noter("dehors :", ", ".join(dehors), "| gardés :", ", ".join(garder) or "rien")
     travail = Path(tempfile.mkdtemp(prefix="livraison-", dir=a[a.index("--travail") + 1] if "--travail" in a else None))
     try:
+        # Les modèles sortis de l'archive vont dans la copie d'export : effacés avec elle à la fin.
+        modeles = trouver_modeles([CIBLES[c][1] for c in cibles], str(travail))
         copie = travail / "jeu"
-        copier_projet(str(projet), str(copie), dehors, garder)
+        copier_projet(str(projet), str(copie), dehors, garder,
+                      fichiers_suivis(projet, a[a.index("--liste") + 1] if "--liste" in a else ""))
         exclure = ", ".join(d + ("/*" if (projet / d).is_dir() else "") for d in dehors
                             if not any(g.startswith(d + "/") for g in garder))
         num = "".join(ch for ch in version if ch.isdigit() or ch == ".").strip(".") or "0"
@@ -308,7 +586,11 @@ def main(a):
         (copie / "export_presets.cfg").write_text(presets)
         regler_projet(copie, version)
         noms = json.loads((ICI / "noms.json").read_text()).get("remplacer", {})
-        remplacer_noms(str(copie), noms)
+        credits_dans_la_copie(projet, copie)
+        restes = remplacer_noms(str(copie), noms) or []
+        textes_restes = [r for r in restes if "(texte" in r]
+        if textes_restes:
+            ROUGES.append(f"{len(textes_restes)} texte(s) où un nom reste : {textes_restes[:3]}")
         donnees = travail / "donnees"
         (donnees / "godot" / "export_templates").mkdir(parents=True)
         os.symlink(modeles, donnees / "godot" / "export_templates" / VERSION_GODOT)
@@ -318,6 +600,7 @@ def main(a):
             r = subprocess.run([godot, "--headless", "--path", str(copie), "--import"], stdout=lg,
                                stderr=subprocess.STDOUT, env=env)
         noter(f"import de la copie : code {r.returncode}, {time.time() - t:.0f} s (godot-import.log)")
+        godot_composants(copie, godot, env, sortie / "GODOT-COMPOSANTS.txt")
         rate = []
         for c in cibles:
             preset, _, exe = CIBLES[c]
@@ -335,6 +618,8 @@ def main(a):
             noter(f"export {preset} : code {r.returncode}, {time.time() - t:.0f} s, {len(erreurs)} ligne(s) ERROR (voir {log_godot.name})")
             for l in erreurs[:15]:
                 noter("  ", l.strip()[:300])
+            if erreurs:
+                ROUGES.append(f"export {preset} : {len(erreurs)} ligne(s) ERROR")
             pck = dossier / (NOM + ".pck")
             if r.returncode != 0 or not (dossier / exe).is_file() or not pck.is_file():
                 noter(f"ECHEC : export {preset} sans {exe} ou sans {pck.name}")
@@ -342,6 +627,11 @@ def main(a):
                 continue
             noter(f"export {preset} :", exe, taille(dossier / exe), "|", pck.name, taille(pck))
             controler_pck(pck, noms, sortie, c)
+            try:
+                peser(pck, copie, sortie, c)
+            except Exception as e:  # une pesée ratée n'arrête pas la livraison
+                noter("ATTENTION : pesée du paquet ratée :", repr(e)[:300])
+            licences(projet, dossier, godot, env, sortie)
             lisez = ICI / "LISEZMOI.txt"
             if lisez.is_file():
                 shutil.copy(lisez, dossier / "LISEZMOI.txt")
@@ -355,6 +645,13 @@ def main(a):
                     h.update(b)
             noter("sha256", h.hexdigest(), z.name)
             shutil.rmtree(dossier)
+        for r in ROUGES:
+            noter("ROUGE :", r)
+        if "--strict" in a and ROUGES:
+            noter(f"ECHEC : {len(ROUGES)} contrôle(s) rouge(s), --strict : rien n'est livré")
+            for z in sortie.glob("*.zip"):
+                z.unlink()
+            return 1
         noter("fin :", "ratés : " + ", ".join(rate) if rate else "tout est fait")
         return 1 if rate else 0
     finally:

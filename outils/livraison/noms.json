@@ -3,5 +3,12 @@
 	"remplacer": {
 		"sauron": "ombremage",
 		"luthien": "lunelle"
+	},
+	"_lisibles": "Pour les notes de version (release.py) : ce qu'on lit à la place. Les plus longs d'abord.",
+	"lisibles": {
+		"de sauron": "du Sorcier",
+		"à sauron": "au Sorcier",
+		"sauron": "le Sorcier",
+		"luthien": "Lunelle"
 	}
 }
