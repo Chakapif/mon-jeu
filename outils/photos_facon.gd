@@ -1,10 +1,9 @@
 extends SceneTree
 ## Hors liste.
-## La planche du Soldat du futur : son arme à la hanche, au tir, quatre moments de la recharge,
-## la lunette de près et la lunette trop loin, puis le fusil de précision. Pour juger le modèle et sa place à l'écran.
+## La planche d'une façon de jouer, moment par moment. Pour juger le modèle et sa place à l'écran.
 ## Il faut un écran (réel ou virtuel), pas « --headless » :
 ##   godot --path . --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --windowed \
-##         --resolution 1280x720 --fixed-fps 60 --audio-driver Dummy -s res://outils/photos_soldat.gd -- <dossier existant>
+##         --resolution 1280x720 --fixed-fps 60 --audio-driver Dummy -s res://outils/photos_facon.gd -- <dossier existant>
 
 ## La plaine dégagée de outils/beaux_sorts/photos.gd.
 const LIEU := Vector3(-96, 0, -48)

@@ -1,12 +1,12 @@
 extends SceneTree
 ## =============================================================================
-## test_surprise_cachee.gd — Une surprise reste une surprise
+## test_listes_livrees.gd — Ce que les listes livrées ne disent pas
 ## =============================================================================
-## Le Soldat du futur, son avion et l'ovni se découvrent tout seuls : ni la liste « À tester »
+## Certaines choses se découvrent toutes seules : ni la liste « À tester »
 ## livrée, ni les quêtes, ni le journal, ni Premiers pas, ni les Nouveautés, ni la découverte
 ## guidée n'en parlent. Tout le reste des données non plus, sauf les fichiers de OU_IL_VIT : un
 ## fichier nouveau est donc surveillé sans rien ajouter ici. Le Tisseombre n'est pas caché.
-##   godot --headless --path . -s res://scripts/test_surprise_cachee.gd
+##   godot --headless --path . -s res://scripts/test_listes_livrees.gd
 
 const Liste := preload("res://scripts/liste_a_tester.gd")
 const DONNEES := "res://scripts/bdd/data"

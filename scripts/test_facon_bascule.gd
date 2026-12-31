@@ -1,18 +1,18 @@
 extends SceneTree
 ## =============================================================================
-## test_soldat_bascule.gd — Le fusil du Soldat du futur cède la place
+## test_facon_bascule.gd — Une façon de jouer cède la place à une autre arme
 ## =============================================================================
-## Le fusil est un objet, à la place de l'arme. Une autre arme équipée le range au sac : vue,
+## Son arme est un objet, à la place de l'arme. Une autre arme équipée le range au sac : vue,
 ## touches et pointeur normaux, le malus part après ses 1,5 s ; équipé depuis le sac, tout
-## revient. Sac plein : rien de perdu. La partie le garde. La longue-vue le baisse, il revient
-## quand on la range. Fusil en main, chaque fenêtre (profil, sac, carte, liste
+## revient. Sac plein : rien de perdu. La partie le garde. La longue-vue la baisse, elle revient
+## quand on la range. En main, chaque fenêtre (profil, sac, carte, liste
 ## « À tester », menu) rend le pointeur, qui repart quand elle se ferme ; P ouvre le profil,
 ## C s'accroupit toujours. Le journal dit chaque entrée et sortie, avec la raison.
-##   godot --headless --path . -s res://scripts/test_soldat_bascule.gd
+##   godot --headless --path . -s res://scripts/test_facon_bascule.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
-const CARNET := "user://test_soldat_bascule.cfg"
+const CARNET := "user://test_facon_bascule.cfg"
 
 var _echecs := 0
 var _nb := 0

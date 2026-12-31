@@ -1,6 +1,6 @@
 {
-	"_lisez_moi": "L'épave du nord-ouest (scripts/epave/epave.gd), système « epave », carte d'essai seulement. Modèle : assets/epave/epave.glb, fait par outils/epave/fabriquer.py. Tout est provisoire : la place, l'allure, la portée.",
-	"_modele": "Le modèle de l'épave, posé au sol (y = 0), le nez vers +X. Pièces lues par leur nom, toutes facultatives : Coque, Verre, Terre (elles arrêtent le héros), Sillon, Sol, Debris, Feux, Machine ; repères PlaceDuFusil, Breche, Fente. En changer : outils/epave/fabriquer.py, ou un autre fichier qui a ces noms.",
+	"_lisez_moi": "L'épave du nord-ouest (scripts/epave/epave.gd), système « epave », carte d'essai seulement. Modèle : assets/epave/epave.glb, fait par outils/piece_no/fabriquer.py. Tout est provisoire : la place, l'allure, la portée.",
+	"_modele": "Le modèle de l'épave, posé au sol (y = 0), le nez vers +X. Pièces lues par leur nom, toutes facultatives : Coque, Verre, Terre (elles arrêtent le héros), Sillon, Sol, Debris, Feux, Machine ; repères PlaceDuFusil, Breche, Fente. En changer : outils/piece_no/fabriquer.py, ou un autre fichier qui a ces noms.",
 	"modele": "res://assets/epave/epave.glb",
 	"place": [-100.0, 0.0, -105.0],
 	"cap_deg": 35.0,

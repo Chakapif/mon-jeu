@@ -48,7 +48,7 @@
 		"balles_par_squelette": 3, "marge": 1.02, "recul_ennemi_m": 0.25,
 		"part_de_l_attaque": 0.32, "tete": 3.0, "tete_boss": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0, "changement_s": 0.6,
-		"_modele": "L'arme à l'écran, bras compris (DJMaesen, CC-BY 4.0, assets/soldat/LICENSE.txt). Fait par outils/soldat_glb.py depuis la banque. Une seule animation : moments_s dit où s'y placer (secondes). viseur, bouche, ejection : dans le modèle, avant grandeur. hanche, oeil : où va son viseur, en mètres devant l'œil (x à droite, y en haut, z derrière). Choix provisoires : le tir est le petit mouvement du début ; bouche et ejection sont estimées.",
+		"_modele": "L'arme à l'écran, bras compris (DJMaesen, CC-BY 4.0, assets/soldat/LICENSE.txt). Fait par outils/facon_glb.py depuis la banque. Une seule animation : moments_s dit où s'y placer (secondes). viseur, bouche, ejection : dans le modèle, avant grandeur. hanche, oeil : où va son viseur, en mètres devant l'œil (x à droite, y en haut, z derrière). Choix provisoires : le tir est le petit mouvement du début ; bouche et ejection sont estimées.",
 		"modele": {
 			"chemin": "res://assets/soldat/carabine.glb", "grandeur": 0.4, "tourne_deg": 180.0,
 			"viseur": [0.0, 0.459, 0.095], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21], "bouche": [0.0, 0.318, 1.39], "ejection": [-0.03, 0.32, 0.28],

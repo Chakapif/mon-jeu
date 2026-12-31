@@ -1,13 +1,12 @@
 extends SceneTree
 ## =============================================================================
-## test_epave.gd — L'épave du nord-ouest, dans la vraie carte d'essai
+## test_piece_no.gd — Un coin du nord-ouest, dans la vraie carte d'essai
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_epave.gd
+##   godot --headless --path . -s res://scripts/test_piece_no.gd
 ##
-## Elle est posée là où ses réglages le disent, arrête le héros, et le fusil tombé dedans
-## se prend avec F depuis le point d'arrivée de sa fiche : la façon de jouer « soldat »
-## commence ; le fusil de précision, à côté, se prend aussi. Rendue, les fusils restent au héros,
-## dans son sac ; perdus à la mort, ils reparaissent. Sur la carte de jeu, rien.
+## La pièce est posée là où ses réglages le disent, arrête le héros, et ce qui s'y trouve se prend
+## avec F depuis le point d'arrivée de sa fiche. Rendu, il reste au héros, dans son sac ; perdu à
+## la mort, il reparaît. Sur la carte de jeu, rien.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/epave.json"

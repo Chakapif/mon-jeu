@@ -1,14 +1,14 @@
 extends SceneTree
 ## =============================================================================
-## test_soldat_malus.gd — « Vous n'avez rien à faire là ! », le malus du Soldat du futur
+## test_facon_malus.gd — « Vous n'avez rien à faire là ! », un malus
 ## =============================================================================
-## Là tant que le fusil est en main, encore 1,5 s après l'avoir reposé, puis parti. À gauche de
+## Là tant que l'arme est en main, encore 1,5 s après l'avoir reposée, puis parti. À gauche de
 ## la minimap, sans la couvrir ni le compteur d'images. Le nombre vient des réglages, et le
 ## journal dit l'arrivée, le départ et chaque coup aggravé.
-##   godot --headless --path . -s res://scripts/test_soldat_malus.gd
+##   godot --headless --path . -s res://scripts/test_facon_malus.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
-const CARNET := "user://test_soldat_malus.cfg"
+const CARNET := "user://test_facon_malus.cfg"
 
 var _echecs := 0
 var _nb := 0

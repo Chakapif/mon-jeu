@@ -1,8 +1,8 @@
 extends SceneTree
 ## =============================================================================
-## test_soldat_corps_vise.gd — Les balles du Soldat touchent le corps que l'on voit
+## test_facon_corps_vise.gd — Les tirs touchent le corps que l'on voit
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_soldat_corps_vise.gd
+##   godot --headless --path . -s res://scripts/test_facon_corps_vise.gd
 ## Plusieurs ennemis, du plus petit au plus grand : tête, pieds, à côté. La peau posée comme à
 ## l'écran sert de vérité, triangle par triangle.
 

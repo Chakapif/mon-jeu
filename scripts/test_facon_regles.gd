@@ -1,15 +1,15 @@
 extends SceneTree
 ## =============================================================================
-## test_soldat_du_futur.gd — Le fusil, ses coups, sa fragilité, et le héros rendu tel quel
+## test_facon_regles.gd — Une façon de jouer : ses coups, sa fragilité, et le héros rendu tel quel
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_soldat_du_futur.gd
+##   godot --headless --path . -s res://scripts/test_facon_regles.gd
 
 const Calques := preload("res://scripts/calques.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Groupees := preload("res://scripts/commandes_groupees.gd")
-const CHEMIN := "user://test_soldat.json"
-const CARNET := "user://test_soldat_manches.cfg"
+const CHEMIN := "user://test_facon_regles.json"
+const CARNET := "user://test_facon_regles.cfg"
 const ICI := Vector3(0.0, 1.0, 12.0)
 
 var _echecs := 0

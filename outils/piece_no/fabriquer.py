@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
-"""Fabrique l'épave du bord nord-ouest (carte d'essai) à partir du modèle libre d'origine.
+"""Fabrique une pièce du bord nord-ouest (carte d'essai) à partir du modèle libre d'origine.
 
 Hors liste.
 
-    python3 -I outils/epave/fabriquer.py <modele_d_origine.glb> assets/epave/epave.glb
+    python3 -I outils/piece_no/fabriquer.py <modele_d_origine.glb> assets/epave/epave.glb
 
 Modèle d'origine : « ufo(spaceship) », MAD_DUDE, Sketchfab, CC-BY 4.0
 (https://sketchfab.com/3d-models/ufospaceship-77a99a30b7eb42a3b7017dd97e5885b1), pris par Objaverse.

@@ -1,16 +1,16 @@
 extends SceneTree
 ## =============================================================================
-## test_avion_pilote.gd — L'avion du soldat : vu de derrière, il vire vers la souris
+## test_facon_pilote.gd — Une façon de jouer, le pilotage : tout suit la souris
 ## =============================================================================
 ## Appel, virage vers la souris, piqué, remontée, roulis, gaz, tir, zoom, retour à pied, saut,
-## /avion, changement de carte en vol, et le choc qui détruit l'avion et tue. Chaque étape
+## la commande, changement de carte en vol, et le choc. Chaque étape
 ## a sa ligne au journal.
-##   godot --headless --path . -s res://scripts/test_avion_pilote.gd
+##   godot --headless --path . -s res://scripts/test_facon_pilote.gd
 
 const Calques := preload("res://scripts/calques.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
-const CARNET := "user://test_avion_pilote_manches.cfg"
+const CARNET := "user://test_facon_pilote_manches.cfg"
 const ICI := Vector3(0.0, 1.0, 12.0)
 
 var _echecs := 0
