@@ -19,6 +19,7 @@ const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+const Mots := preload("res://scripts/mots_du_chargement.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -237,6 +238,11 @@ func _ouvrir(carte: String) -> void:
 		await get_tree().process_frame
 	var chemin: String = Cartes.CARTES[carte]["scene"]
 	var lue := await _attendre_la_lecture(carte)
+	# La carte s'installe d'un coup : l'image va s'arrêter, l'écran le dit avant.
+	chargement.text = Mots.dire("installation")
+	Mots.noter(get_node("/root/Debug"), "accueil, %s" % carte, chargement.text)
+	for i in 2:
+		await get_tree().process_frame
 	if lue is PackedScene:
 		get_tree().change_scene_to_packed(lue)
 	else:
@@ -267,6 +273,8 @@ func _attendre_la_lecture(carte: String) -> Resource:
 			await get_tree().process_frame
 			OuvertureDAvance.avancer(journal)
 			barre.avancer(OuvertureDAvance.part())
+			chargement.text = Mots.lecture(barre.part())
+			Mots.noter(journal, "accueil, %s" % carte, chargement.text)
 		journal.noter("ouverture", "%s : l'écran de chargement a attendu la lecture %d ms, l'image vivante" % [
 			carte, Time.get_ticks_msec() - depuis])
 	else:

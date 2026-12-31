@@ -23,6 +23,7 @@ const Tunnel := preload("res://scripts/tunnel.gd")
 const Train := preload("res://scripts/train.gd")
 const Voie := preload("res://scripts/voie.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+const Mots := preload("res://scripts/mots_du_chargement.gd")
 const GROUPE := &"voyage"
 const MORCEAUX := 7
 const LONG := 12.0
@@ -154,6 +155,21 @@ func _montrer(voyageur: CharacterBody3D) -> void:
 	air.fog_density = 0.035
 	_camera.environment = air
 	_camera.make_current()
+	# Où l'on va, en bas de l'image : il se fond avec elle.
+	var ou := Label.new()
+	ou.name = "OuLOnVa"
+	var vers: String = _destination.get("carte", "")
+	ou.text = Mots.dire("voyage", [Cartes.CARTES[vers]["nom"] if Cartes.CARTES.has(vers) else vers])
+	ou.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ou.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	ou.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	ou.offset_top -= 60.0
+	ou.offset_bottom -= 60.0
+	ou.add_theme_font_size_override("font_size", 22)
+	ou.add_theme_constant_override("outline_size", 6)
+	ou.add_theme_color_override("font_outline_color", Color.BLACK)
+	_image.add_child(ou)
+	Mots.noter(get_node_or_null("/root/Debug"), "train", ou.text)
 	create_tween().tween_property(_image, "modulate:a", 1.0, FONDU)
 
 
