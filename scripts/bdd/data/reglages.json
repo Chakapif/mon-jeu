@@ -10,6 +10,7 @@
 	"jeter_attente_s": 1.0,
 	"obstacles_visibles": 0.0,
 	"gros_rochers": 1.0,
+	"bouton_du_moment": 1.0,
 	"iles_fermees_tuent": 1.0,
 	"degagement_escalier": 0.0,
 	"vitesse_joueur": 5.0,
@@ -88,5 +89,7 @@
 	"mort_ouverture_s": 0.5,
 	"foule_un_sur_deux_des": 8,
 	"foule_un_sur_trois_des": 20,
-	"niveaux_par_choix": 10
+	"niveaux_par_choix": 10,
+	"cartes_personnage_arme_de_depart": 1,
+	"cartes_personnage_premier_choix": 1
 }

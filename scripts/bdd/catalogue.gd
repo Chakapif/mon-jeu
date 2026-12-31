@@ -108,6 +108,7 @@ const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
 const CHEMIN_HABITANTS := "res://scripts/bdd/data/apparences_habitants.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
+const CHEMIN_CHIFFRES := "res://scripts/bdd/data/chiffres_degats.json"
 
 static var _objets: Dictionary = {}
 static var _objets_composes: Dictionary = {}  # "epee:rare:25" -> son objet, déjà calculé
@@ -153,6 +154,7 @@ static var _geants: Dictionary = {}
 static var _horloge: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
+static var _chiffres: Dictionary = {}
 static var _gare: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
@@ -217,6 +219,7 @@ static func _assurer_chargement() -> void:
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_horloge = _lire_reglages(CHEMIN_HORLOGE, "horloge_du_monde")
 	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
+	_chiffres = _lire_reglages(CHEMIN_CHIFFRES, "chiffres_degats")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	if _derniere_couche() != "":
@@ -1199,6 +1202,12 @@ static func reglages_voleur() -> Dictionary:
 	return _voleur
 
 
+## Les nombres au-dessus des ennemis touchés (chiffres_degats.gd).
+static func reglages_chiffres() -> Dictionary:
+	_assurer_chargement()
+	return _chiffres
+
+
 # ---------------------------------------------------------------------------
 # Niveaux et expérience
 # ---------------------------------------------------------------------------
@@ -1552,9 +1561,15 @@ static func _charger_ameliorations() -> Dictionary:
 			"effet": a.effet,  # {n} : le chiffre, voir ameliorations.gd
 			"icone": a.icone,
 			"agit_sur": a.agit_sur,
-			"multiplie": float(a.get("multiplie", 1.0)),
-			"ajoute": float(a.get("ajoute", 0.0)),
-			"maximum": int(a.maximum),
+			"multiplie": float(a.get("multiplie", 1.0)),  # en blanc
+			"ajoute": float(a.get("ajoute", a.get("valeurs", [0.0])[0])),
+			"valeurs": a.get("valeurs", []),  # ce qu'elle ajoute, de blanc à orange
+			"limite": float(a.get("limite", 0.0)),  # toutes ses prises réunies, 0 : aucune
+			"maximum": int(a.get("maximum", 0)),  # nombre de prises, 0 : autant qu'on veut
+			"par_partie": int(a.get("par_partie", 0)),  # combien de fois elle peut servir, 0 : toujours
+			"poids": float(a.get("poids", 1.0)),
+			"rarete_fixe": a.get("rarete_fixe", ""),
+			"chance": a.get("chance"),  # sa propre chance de sortir : un nombre, ou "orange"
 			"style": a.get("style", ""),  # sa classe, "" pour tous
 			"sorts": a.get("sorts", []),  # ne sert qu'avec l'arme ou la tenue qui en donne un
 		}

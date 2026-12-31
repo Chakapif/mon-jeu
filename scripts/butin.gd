@@ -337,10 +337,34 @@ static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> 
 	if parts.is_empty():
 		for rarete in Catalogue.lister_raretes():
 			parts[rarete["id"]] = rarete["chance"]
+		parts = avec_de_la_chance(parts)
 	var lignes: Array = []
 	for id_rarete in parts:
 		lignes.append({"id": id_rarete, "poids": parts[id_rarete]})
 	return str(_choisir(rng, lignes).get("id", RARETE_COMMUNE))
+
+
+## [param parts] avec la carte « Chanceux » : plus de bleu, de violet et d'orange, pour
+## le même total. Ne sert pas chez Gaspard, qui a ses propres chances.
+static func avec_de_la_chance(parts: Dictionary) -> Dictionary:
+	var facteur := chance()
+	if facteur == 1.0:
+		return parts
+	var total := 0.0
+	var nouveau := 0.0
+	var lues := {}
+	for id_rarete in parts:
+		lues[id_rarete] = float(parts[id_rarete]) * (facteur if id_rarete in Ameliorations.BELLES else 1.0)
+		total += float(parts[id_rarete])
+		nouveau += lues[id_rarete]
+	for id_rarete in lues:
+		lues[id_rarete] *= total / nouveau
+	return lues
+
+
+static func chance() -> float:
+	var joueur := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Joueur")
+	return Styles.valeur(joueur, "chance", 1.0) if joueur != null and Styles.actif() else 1.0
 
 
 ## Un objet tiré dans [param table] : [{"objet": id, "poids": p, "quantite":
@@ -434,6 +458,10 @@ static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := fals
 	var contenu := _sortes(reglages.get("contenu", []))
 	if equipement_voulu:
 		contenu = contenu.filter(func(c: Dictionary) -> bool: return c["categorie"] in ["legendaire", "equipement"])
+	var facteur := chance()
+	if facteur != 1.0:
+		contenu = contenu.map(func(c: Dictionary) -> Dictionary:
+			return c if c["categorie"] != "legendaire" else c.merged({"poids": float(c["poids"]) * facteur}, true))
 	match str(_choisir(rng, contenu).get("categorie", "")):
 		"legendaire":
 			if str(reglages.get("liste_legendaire", "")) != "":

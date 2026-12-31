@@ -13,11 +13,17 @@
    "agit_sur": {"type": "string"},
    "multiplie": {"type": "number"},
    "ajoute": {"type": "number"},
+   "valeurs": {"type": "array", "items": {"type": "number"}, "minItems": 5, "maxItems": 5},
+   "limite": {"type": "number"},
    "maximum": {"type": "integer"},
+   "par_partie": {"type": "integer"},
+   "poids": {"type": "number"},
+   "rarete_fixe": {"type": "string", "x-reference": "raretes"},
+   "chance": {"type": ["number", "string"]},
    "style": {"type": "string", "enum": ["guerrier", "elfe", "mage"]},
    "sorts": {"type": "array", "items": {"type": "string", "x-reference": "capacites"}}
   },
   "additionalProperties": false,
-  "required": ["id", "nom", "phrase", "effet", "icone", "agit_sur", "maximum"]
+  "required": ["id", "nom", "phrase", "effet", "icone", "agit_sur"]
  }
 }

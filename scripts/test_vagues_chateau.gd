@@ -49,6 +49,11 @@ func _poser(ou: Vector3) -> void:
 
 func _ouvrir_la_carte(carte := "jeanzantest") -> void:
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	await _suivre_la_carte(carte)
+
+
+# Celle qui s'ouvre, ou que la mort vient de recharger.
+func _suivre_la_carte(carte := "jeanzantest") -> void:
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.has_node("Vagues"):
@@ -69,6 +74,7 @@ func _ouvrir_la_carte(carte := "jeanzantest") -> void:
 
 func _lancer() -> void:
 	await _ouvrir_la_carte()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	await _luthien_dans_la_cour()
 	await _l_introduction()
 	await _la_vue_de_cote()
@@ -245,6 +251,7 @@ func _les_paquets() -> void:
 		var vus := {}
 		var vivants_max := 0
 		var coupe := false
+		var archers := 0  # l'éléphant mort, ses deux archers descendent se battre : la vague les compte en plus
 		for i in 300:
 			_joueur.assaut.vie = 1.0
 			await _secondes(0.25)
@@ -256,9 +263,11 @@ func _les_paquets() -> void:
 			if i % 40 == 39 and _vagues.ennemis_vivants().size() > 45:  # on en tue pour laisser venir les derniers
 				for e in _vagues.ennemis_vivants().slice(0, 36):
 					_tuer(e)
-			if vus.size() == cas[1]:
+					archers += 2 if e.get_meta("sorte") == "elephant_guerre" else 0
+			if vus.size() == cas[1] + archers:
 				break
-		_verifier(vus.size() == cas[1] and vivants_max > 45 and vivants_max <= 72 and not coupe, "vague %d : %d en tout, %d vivants au plus, aucun paquet coupé" % [cas[0], vus.size(), vivants_max])
+		_verifier(vus.size() == cas[1] + archers and _vagues._total == vus.size() and vivants_max > 45 and vivants_max <= 72 and not coupe, "vague %d : %d en tout, dont %d archers descendus, %d vivants au plus, aucun paquet coupé" % [
+			cas[0], vus.size(), archers, vivants_max])
 		_vagues.commande(PackedStringArray(["stop"]))
 		await _secondes(0.2)
 		_verifier(_vagues.ennemis_vivants().is_empty() and _joueur.quetes.situation("quete_vagues") == "a_donner", "/vague stop : plus personne, elle la repropose")
@@ -289,8 +298,10 @@ func _le_butin() -> void:
 	var un: Node = _vagues.ennemis_vivants()[0]
 	_verifier(is_equal_approx(un.raretes_du_butin["epique"], 8.5) and is_equal_approx(un.part_de_recompense, 0.24)
 		and un.experience_donnee == roundi(un.donnees["experience_donnee"] * 0.24), "ceux de la vague 5 portent leurs chances, et un quart de l'expérience")
-	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.get("marche") == null and "raretes_du_butin" in e)
-	_verifier(du_monde.all(func(e: Node) -> bool: return e.raretes_du_butin.is_empty() and e.part_de_recompense == 1.0), "pas ceux de la carte")
+	# Les archers encore dans la nacelle ne marchent pas, mais ils sont venus avec la vague.
+	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get("marche") == null and "raretes_du_butin" in e and not str(e.get_meta("origine", "")).begins_with("vague"))
+	_verifier(not du_monde.is_empty() and du_monde.all(func(e: Node) -> bool: return e.raretes_du_butin.is_empty() and e.part_de_recompense == 1.0), "pas ceux de la carte")
 	_vagues.commande(PackedStringArray(["stop"]))
 
 
@@ -311,10 +322,14 @@ func _le_chateau() -> void:
 	_verifier(absf(_joueur.assaut.vie - 0.907) < 0.012, "6 dedans pendant 10 s : %.3f" % _joueur.assaut.vie)
 	_verifier(_vagues._barre.valeur() < 925, "et la barre le montre (%d)" % _vagues._barre.valeur())
 	foule.map(_tuer)
+	_joueur.assaut.vie = 0.58
 	await _vider_la_vague()
-	var reste: float = _joueur.assaut.vie
-	await _secondes(5.0)
-	_verifier(_joueur.assaut.vie == reste and not _vagues._barre.visible, "vague finie : il ne se répare pas, et sa barre s'en va")
+	_verifier(is_equal_approx(_joueur.assaut.vie, 0.73) and "73 %" in _vagues._sous_titre.text, "vague finie à 58 %% : « %s »" % _vagues._sous_titre.text)
+	var debut: int = _vagues._barre.valeur()
+	await _secondes(2.5)
+	_verifier(debut < 650 and _vagues._barre.visible and _vagues._barre.valeur() == 730, "sa barre reste et remonte de %d à %d" % [debut, _vagues._barre.valeur()])
+	await _secondes(4.0)
+	_verifier(is_equal_approx(_joueur.assaut.vie, 0.73) and not _vagues._barre.visible, "puis elle s'en va, et il ne se répare plus")
 
 
 func _luthien_atteinte() -> void:
@@ -350,8 +365,8 @@ func _luthien_atteinte() -> void:
 func _commandes() -> void:
 	print("\n-- Les commandes --")
 	var avant: int = _joueur.assaut.prochaine
-	_verifier(_vagues.commande(PackedStringArray(["11"])) == "De 1 à 10" and _vagues.commande(PackedStringArray(["abc"])) == "De 1 à 10"
-		and _joueur.assaut.prochaine == avant and not _vagues.en_cours(), "/vague 11 et /vague abc : « De 1 à 10 », rien ne change")
+	_verifier(_vagues.commande(PackedStringArray(["1000"])) == "De 1 à 999" and _vagues.commande(PackedStringArray(["abc"])) == "De 1 à 999"
+		and _joueur.assaut.prochaine == avant and not _vagues.en_cours(), "/vague 1000 et /vague abc : « De 1 à 999 », rien ne change")
 	_verifier(_joueur.assaut.essai, "une commande marque la partie comme un essai")
 	await _lancer_la(1)
 	await _secondes(4.0)
@@ -451,7 +466,7 @@ func _mourir_dans_la_foule() -> void:
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.assaut.prochaine == 1 and _joueur.assaut.vie == 1.0
 		and not _vagues.en_cours() and _vagues.ennemis_vivants().is_empty(), "niveau 1, vague 1, château plein, plus un squelette de vague")
 	_verifier(_joueur.inventaire.pieces == bourse and root.get_node("Sauvegarde").coffre.possede("epee:rare")
-		and _joueur.quetes.total_rendues() == reputation, "or, coffre et réputation gardés")
+		and _joueur.quetes.total_rendues() == reputation, "sans « tout perdu » : or, coffre et réputation gardés (test_partie_neuve.gd pour la vraie règle)")
 	_verifier(_joueur.quetes.situation("quete_premiers_os") == "a_donner" and "Va voir Luthien" in _suivi(), "elle redemande trois squelettes")
 	_verifier(int(_record()["vague"]) == 2 and int(_record()["tues"]) == 31, "record gardé : vague 2")
 	await _secondes(1.0)
@@ -514,4 +529,4 @@ func _gagner() -> void:
 	await _secondes(1.0)
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.assaut.prochaine == 1 and not _joueur.assaut.gagnee
 		and not _vagues.en_cours() and _joueur.quetes.situation("quete_premiers_os") == "a_donner", "acceptée : une nouvelle partie, sans mourir")
-	Assaut.reglages()["derniere_vague"] = 10
+	Assaut.reglages()["derniere_vague"] = 0

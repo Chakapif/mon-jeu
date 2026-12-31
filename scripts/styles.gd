@@ -21,6 +21,7 @@ const CHEMIN := "res://scripts/bdd/data/styles.json"
 const CASES := 6
 
 static var _lus := {}
+static var _vue := 1.0   # voir vue_des_ennemis()
 
 
 static func actif() -> bool:
@@ -62,10 +63,10 @@ static func set_complet(joueur: Node) -> bool:
 	return style != "" and arme != "" and famille(arme) == famille(reglages()["arme_du_style"][style])
 
 
-## Par combien le set de [param joueur] multiplie ses dégâts, selon la famille de
-## l'ennemi. {} sans set complet. À lire au départ du coup, à compter une seule fois.
+## Par combien la tenue de [param joueur] multiplie ses dégâts, avec toute arme, selon la
+## famille de l'ennemi. À lire au départ du coup, à compter une seule fois.
 static func contre(joueur: Node) -> Dictionary:
-	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if set_complet(joueur) else {}
+	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if actif() else {}
 
 
 static func facteur_contre(joueur: Node, ennemi: Node) -> float:
@@ -100,7 +101,7 @@ static func armure(equipement: Equipement) -> float:
 ## cartes réunis n'arrêtent jamais plus que « totale_max ».
 static func part_des_cartes_d_armure(joueur: Node) -> float:
 	var passe: float = 1.0 - joueur.personnage.reduction_armure()
-	var plancher := (1.0 - float(reglages()["armure"]["totale_max"])) / passe
+	var plancher := _passe_au_moins() / passe
 	return clampf(plancher, valeur(joueur, "armure", 1.0), 1.0)
 
 
@@ -161,7 +162,7 @@ static func dague_du_sac(joueur: Node) -> String:
 	return dague
 
 
-## Attente entre deux coups : 0,6 pour la dague, 1,5 pour la hache.
+## Attente entre deux coups : 0,6 pour la dague, 1,6 pour la hache.
 static func rythme(cle_arme: String) -> float:
 	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
 
@@ -178,12 +179,15 @@ static func recharge(joueur: Node, capacite: Dictionary) -> float:
 
 
 ## Ce que ces objets portés changent à la recharge de ce seul sort : 0.85, 15 % de temps
-## en moins. La robe de magicien presse les sorts qu'elle donne, pas ceux de l'arme.
+## en moins. La robe de magicien presse les sorts qu'elle donne, pas ceux de l'arme, et le
+## bouclier rond la garde.
 static func part_du_sort(id: String, portes: Array) -> float:
 	var part := 1.0
 	for cle: String in portes:
 		if id in reglages()["sorts"]["tenue"].get(style_de_la_tenue(cle), []):
 			part *= 1.0 - _attente_de_ses_sorts(cle) / 100.0
+		if id in meme_recharge("blocage"):
+			part *= _part_de_la_garde(cle)
 	return part
 
 
@@ -205,6 +209,15 @@ static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
 		"projectile", "eclair":
 			return valeur(joueur, "cadence_arc", duree) if famille_de_capacite(capacite) == "arc" else duree
 	return duree
+
+
+# Ce que devient la recharge de la garde avec cet objet : 1 si elle n'y change pas.
+static func _part_de_la_garde(cle: String) -> float:
+	var garde := Catalogue.obtenir_capacite("blocage")
+	var levee := float(garde["duree_blocage"])
+	var recharge_ordinaire := float(garde["delai_recharge"])
+	var entre_deux := float(reglages()["garde_toutes_les_s"].get(sans_rarete(cle), levee + recharge_ordinaire))
+	return (entre_deux - levee) / recharge_ordinaire
 
 
 ## Vrai si une coiffe (« coiffes », styles.json) donne tout, avec la tenue de ce
@@ -256,6 +269,15 @@ static func fleche_doree_toutes_les(cle_tenue: String) -> int:
 	return int(selon_la_couleur(reglages()["fleche_doree"]["toutes_les"], cle_tenue))
 
 
+## Avec la cape, une flèche ou une boule de feu sur combien est dorée. 0 : jamais.
+static func un_tir_dore_sur(joueur: Node, capacite: Dictionary) -> int:
+	var tenue: String = joueur.personnage.equipement.obtenir("torse")
+	if style_de_la_tenue(tenue) != "elfe":
+		return 0
+	var fleche := set_complet(joueur) and famille_de_capacite(capacite) == "arc"
+	return fleche_doree_toutes_les(tenue) if fleche or capacite.get("id", "") in reglages()["fleche_doree"]["aussi"] else 0
+
+
 ## Avec cette robe, les secondes entre deux boules de feu instantanées.
 static func boule_instantanee_s(cle_tenue: String) -> float:
 	return selon_la_couleur(reglages()["boule_instantanee_s"], cle_tenue)
@@ -276,6 +298,34 @@ static func valeur(joueur: Node, nom: String, base: float) -> float:
 		if bonus.has(nom):
 			resultat = resultat * float(bonus[nom][0]) + float(bonus[nom][1])
 	return joueur.ameliorations.valeur(nom, resultat)
+
+
+## La part des coups que l'équipement et les cartes arrêtent ensemble. [param en_plus] :
+## avec une carte de plus (-0.18 pour -18 %).
+static func coups_arretes(joueur: Node, en_plus := 0.0) -> float:
+	var passe: float = 1.0 - joueur.personnage.reduction_armure()
+	var plus_bas := 1.0 + Ameliorations.limite_de(Catalogue.obtenir_amelioration("armure"))
+	var cartes := maxf(valeur(joueur, "armure", 1.0) + en_plus, plus_bas) if en_plus != 0.0 else valeur(joueur, "armure", 1.0)
+	return 1.0 - passe * maxf(cartes, minf(_passe_au_moins() / passe, 1.0))
+
+
+## Vrai quand une carte d'armure de plus ne changerait rien.
+static func armure_au_plus_haut(joueur: Node) -> bool:
+	return actif() and (1.0 - joueur.personnage.reduction_armure()) * valeur(joueur, "armure", 1.0) <= _passe_au_moins() + 0.0001
+
+
+static func _passe_au_moins() -> float:
+	return 1.0 - float(reglages()["armure"]["totale_max"])
+
+
+## Par combien les squelettes voient le héros de plus loin (carte « Grande gueule »).
+## Gardé d'une image à l'autre : chacun d'eux le demande sans arrêt.
+static func vue_des_ennemis() -> float:
+	return _vue if actif() else 1.0
+
+
+static func retenir_la_vue(joueur: Node) -> void:
+	_vue = valeur(joueur, "gueule", 1.0)
 
 
 ## Vrai si le héros est assez haut pour qu'une zone dessinée au sol ne le touche pas.
@@ -350,10 +400,13 @@ static func precision(objet: Dictionary) -> String:
 	if not actif():
 		return ""
 	var id := str(objet.get("id", ""))
+	var garde := Catalogue.obtenir_capacite("blocage")
 	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
 		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
 		"niveau": niveau_du_sort("blocage"),
-		"avec": nombre(Catalogue.obtenir_capacite("blocage")["duree_blocage"]),
+		"avec": nombre(garde["duree_blocage"]),
+		"retour": nombre(garde["duree_blocage"] + garde["delai_recharge"] * _part_de_la_garde(id)),
+		"ordinaire": nombre(garde["duree_blocage"] + garde["delai_recharge"]),
 		"sans": nombre(Catalogue.obtenir_capacite(reglages()["sans_bouclier"]["blocage"])["duree_blocage"])})
 
 

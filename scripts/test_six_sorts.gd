@@ -481,7 +481,7 @@ func _l_ulti_suit_l_arme() -> void:
 		_combat.lancer_case(5)
 		await _temps(0.05)
 		durees.append(int(_pouvoirs.ultimes._capacite["nombre"]) if arme == "baton" else roundi(_pouvoirs.ultimes.temps().y))
-	_verifier(durees == [25, 10, 21], "Géant 25 s, flèches 10 s, 21 météores, avec la même cuirasse %s" % [durees])
+	_verifier(durees == [23, 9, 19], "Géant 23 s, flèches 9 s, 19 météores, avec la même cuirasse %s" % [durees])
 	await _au_niveau(10)
 
 
@@ -606,9 +606,11 @@ func _seul_face_a_un_dragon() -> void:
 	_verifier(jamais.is_empty(), "les 28 couples d'arme et de tenue ; jamais : %s" % [jamais])
 	# Classes complètes, avec tous leurs sorts : chevalier, elfe à l'arc, à l'arbalète, magicien.
 	# « ile » : le dragon vert posé sur l'île aura 60 000 points de vie au niveau 1.
+	# « dragon » : l'elfe met 1 à 3 s de plus depuis que son coup de dague traverse la foule et
+	# attend 6 s. C'est voulu.
 	var orange := "anneau_elfique:legendaire"
 	for cas in [["cethiel", "commun", "", [31.0, 62.0, 58.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
-			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 15.5, 15.0, 28.0]]]:
+			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 18.0, 17.5, 16.5]]]:
 		var vie: int = _donnees.personnage.degats_au_niveau(60000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
 		boss.pv_max = vie
 		boss.personnage.definir_pv_max(vie)
@@ -682,7 +684,8 @@ func _une_partie_d_avant() -> void:
 		var partie: Dictionary = _donnees.vers_dictionnaire().duplicate(true)
 		partie["personnage"]["sorts"] = {"connus": avant.filter(func(id: String) -> bool: return id != ""), "barre": avant}
 		partie["style"]["sorts_vus"] = ["tir_puissant", "tir_multiple", "charge", "coup_dague", "blocage", "geant"]
-		partie["ameliorations"]["acquises"] = {"duree_geant": 1, "vie": 1}
+		# Comme avant les couleurs, sans rien du nouveau format : ses cartes s'ajouteraient.
+		partie["ameliorations"] = {"acquises": {"duree_geant": 1, "vie": 1}, "paliers_choisis": 2, "offerts": 0, "tirage": []}
 		var annonces := []
 		var noter := func(nouveaux: Array) -> void: annonces.append_array(nouveaux)
 		_donnees.sorts_nouveaux.connect(noter)

@@ -30,7 +30,10 @@ const REMPLACES := {
 	"signes_coup_annonce.gd": "effets_heros",
 	"ultimes.gd": "beaux_sorts",
 	"pouvoirs.gd": "-styles",
+	"viseur.gd": "-styles",
 	"coup_de_brute.gd": "-assauts",
+	"sortie_de_terre.gd": "-assauts",
+	"tir_de_vague.gd": "-assauts",
 	"boss_final/ossature/sorcier_simple.gd": "",
 	"boss_final/ossature/fantome_simple.gd": "",
 }

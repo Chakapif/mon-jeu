@@ -4,5 +4,6 @@
 	"vie_par_vague": 0.0,
 	"degats_par_vague": 0.0,
 	"vie_par_vague_ensuite": 0.0,
-	"degats_par_vague_ensuite": 0.0
+	"degats_par_vague_ensuite": 0.0,
+	"enceinte": []
 }

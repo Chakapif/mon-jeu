@@ -104,6 +104,7 @@
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire, sauf les sons provisoires (`sons/provisoires/`, ligne du tableau).
+Le battement de cœur (`sons/coeur`) a été fabriqué pour ce jeu, en CC0 aussi.
 Le bloc de glace de Garm (`lieux/gnipa/bloc.glb`, https://polyhaven.com/a/boulder_01) vient de Poly Haven, en CC0 ; son maillon de chaîne est fait par nous.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.

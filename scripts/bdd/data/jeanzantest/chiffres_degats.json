@@ -1,0 +1,20 @@
+{
+	"_": "De petits nombres blancs, dorés pour un critique. Au-delà de 5 ennemis touchés, un seul total au milieu du groupe. « reserve » : jamais plus d'étiquettes à la fois.",
+	"duree_s": 0.6,
+	"montee": 14.0,
+	"elan": 0.0,
+	"groupe_des": 6,
+	"fenetres_s": { "tir_multiple": 0.4, "pluie_fleches": 0.7, "pluie_meteores": 0.7 },
+	"milliers": " ",
+	"eviter": ["annonce_sol", "lignes_de_tir"],
+	"reserve": 12,
+	"styles": {
+		"auto": { "taille": 16, "couleur": "#ffffff" },
+		"sort": { "taille": 16, "couleur": "#ffffff" },
+		"fort": { "taille": 16, "couleur": "#ffffff" },
+		"critique": { "taille": 46, "couleur": "#ffe98a" },
+		"total": { "taille": 24, "couleur": "#ffffff" },
+		"mot": { "taille": 16, "couleur": "#c9d3e0" }
+	},
+	"mots": {}
+}

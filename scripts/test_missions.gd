@@ -8,6 +8,7 @@ extends "res://scripts/test_mur_cassable.gd"
 
 const Mission := preload("res://scripts/mission.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const ROUTES := ["mission", "marche_de_vague", "marche_foule"]  # ce que porte « marche » d'ennemi.gd
 const CHATEAU := "chateau_cassable"
 const DEHORS := Vector3(44, 0.2, -10)
 const DANS_LA_COUR := Vector3(74, 0.2, -2)
@@ -26,6 +27,7 @@ func _tout_tester() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme(CHATEAU, true)
+	_tester_ce_que_l_ennemi_lui_demande()
 	await _ouvrir("essai")
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
@@ -37,6 +39,20 @@ func _tout_tester() -> void:
 	await _tester_la_suivante()
 	await _tester_la_porte_fermee()
 	await _tester_heros_mort()
+
+
+# ennemi.gd lit toutes les routes de la même façon : ce qui manquerait à l'une d'elles
+# arrêterait net chaque ennemi qui la suit, à chaque image.
+func _tester_ce_que_l_ennemi_lui_demande() -> void:
+	print("-- Chaque route a tout ce que l'ennemi lui demande --")
+	var noms := {}
+	for trouve in RegEx.create_from_string("\\bmarche\\.(\\w+)").search_all(FileAccess.get_file_as_string("res://scripts/ennemi.gd")):
+		noms[trouve.get_string(1)] = true
+	for route: String in ROUTES:
+		var script: GDScript = load("res://scripts/%s.gd" % route)
+		var siens := (script.get_script_property_list() + script.get_script_method_list()).map(func(fiche: Dictionary) -> String: return fiche["name"])
+		var manquent := noms.keys().filter(func(nom: String) -> bool: return not nom in siens)
+		_verifier(noms.has("doit_marcher") and manquent.is_empty(), "%s : %d noms lus, il manque : %s" % [route, noms.size(), manquent])
 
 
 # Un coffre neuf dans la cour, un squelette neuf en mission, le héros ailleurs.

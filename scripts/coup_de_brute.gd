@@ -31,6 +31,11 @@ func retombe_dans() -> float:
 	return _reste
 
 
+## Les coups reçus ne l'arrêtent pas.
+func tient_bon() -> bool:
+	return leve()
+
+
 func lever(vers_joueur: Vector3) -> void:
 	_reste = float(_fiche["leve_s"])
 	_ennemi._recharge += _reste  # le repos compte après le coup

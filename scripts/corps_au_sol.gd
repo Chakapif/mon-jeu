@@ -9,7 +9,10 @@ extends Node
 ##  - sans butin, cinq minutes aussi, mais au-delà de « corps_max » corps, les plus anciens
 ##    sans butin partent d'abord. Un corps qui porte quelque chose ne part jamais pour cela ;
 ##  - tombé dans le vide ou resté en l'air, il est posé là où l'on peut aller ;
-##  - son geste de mort fini, il est figé : ni calcul, ni collision, ni animation.
+##  - son geste de mort fini, il est figé : ni calcul, ni collision, ni animation ;
+##  - son signe de butin ne se montre que si le corps est en vue (rien du décor entre la
+##    caméra et lui) ou à moins de « signe_en_vue_m » du héros : pas d'étoiles à travers
+##    les murs.
 ## Les boss et les gardiens ont leur propre attente, sans limite (corps_boss.gd).
 ##
 ## Ceux qui retiraient les corps (vagues, bulle, réapparition) demandent garde().
@@ -37,6 +40,7 @@ class Corps:
 var _reglages: Dictionary
 var _corps := {}  # nœud -> Corps, le plus ancien d'abord
 var _attente := 0.0
+var _caches_notes := -1  # signes cachés à la dernière ligne du journal
 # Gardé : en quittant la carte, ce nœud s'en va avant les corps et ne trouve plus rien.
 var _debug: Node
 
@@ -93,12 +97,14 @@ func avancer(secondes: float) -> void:
 			_voir_de_moins_loin(noeud)
 		if not corps.fige:
 			_figer(noeud, corps)
+		_montrer_si_en_vue(noeud)
 		if noeud.has_method("garde_l_objet_vole") and noeud.garde_l_objet_vole():
 			continue  # l'objet du joueur attend aussi longtemps qu'il faut (voleur.gd)
 		corps.reste -= secondes
 		if corps.reste <= 0.0:
 			_retirer(noeud, "%d s passées" % roundi(corps.age))
 	_limiter()
+	_noter_les_caches()
 
 
 func _sur_butin_pris(noeud: Node3D) -> void:
@@ -158,6 +164,48 @@ func _voir_de_moins_loin(noeud: Node3D) -> void:
 	var signe := noeud.get_node_or_null("SigneButin") as GeometryInstance3D
 	if signe != null:
 		signe.visibility_range_end = float(_reglages["signe_visible_m"])
+
+
+# Le signe se voit à travers le décor (signe_butin.gd) : il ne se montre donc que si le corps est
+# en vue directe de la caméra, ou tout près du héros.
+func _montrer_si_en_vue(noeud: Node3D) -> void:
+	var signe := noeud.get_node_or_null("SigneButin") as Node3D
+	if signe == null:
+		return
+	signe.visible = en_vue(signe.global_position)
+
+
+## Vrai si [param point] est à moins de « signe_en_vue_m » du héros, ou si rien du décor ne le
+## cache à la caméra.
+func en_vue(point: Vector3) -> bool:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if heros != null and heros.global_position.distance_to(point) <= float(_reglages["signe_en_vue_m"]):
+		return true
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	var sauf: Array[RID] = []
+	for corps: Node in get_tree().get_nodes_in_group("joueur"):  # il est sur le calque du décor
+		if corps is CollisionObject3D:
+			sauf.append(corps.get_rid())
+	var rayon := PhysicsRayQueryParameters3D.create(camera.global_position, point, Calques.DECOR, sauf)
+	return camera.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
+
+
+# Une ligne quand le nombre de signes cachés change, une par seconde au plus.
+func _noter_les_caches() -> void:
+	var avec_signe := 0
+	var caches := 0
+	for noeud: Node in _corps:
+		var signe := noeud.get_node_or_null("SigneButin") as Node3D
+		if signe != null:
+			avec_signe += 1
+			caches += int(not signe.visible)
+	if caches != _caches_notes and _debug.une_par_seconde("signes_de_butin_caches"):
+		var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+		_debug.noter("butin", "signes de butin cachés par le décor : %d sur %d (héros en %s, en vue à %.0f m)" % [
+			caches, avec_signe, heros.global_position.round() if heros != null else Vector3.ZERO, float(_reglages["signe_en_vue_m"])])
+		_caches_notes = caches
 
 
 # En l'air, il descend jusqu'au sol. Au-dessus du vide, il va au plus proche endroit où l'on

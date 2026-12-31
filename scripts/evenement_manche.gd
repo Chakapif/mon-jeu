@@ -193,8 +193,7 @@ func _sur_serie_arretee(_derniere: int) -> void:
 func _sur_vague_preparee(numero: int, composition: Array) -> void:
 	if _venue_seule():
 		return
-	var premiere := int(_fiche.get("premiere_manche", 10))
-	if numero >= premiere and (numero - premiere) % maxi(int(_fiche.get("tous_les", 10)), 1) == 0:
+	if _est_manche(numero):
 		composition.clear()
 		_retenir(true)
 
@@ -341,7 +340,9 @@ func numero_de_manche() -> int:
 	var source := get_tree().get_first_node_in_group("vagues")
 	if source != null and int(source.get("numero")) > 0 and not _venue_seule():
 		return source.numero
-	return memoire.manche
+	# Vagues de Luthien : la partie sait si une vague est en cours. Sans elle, le combat
+	# en mémoire est celui d'une partie perdue.
+	return 0 if Assaut.actif() else memoire.manche
 
 
 ## Vrai depuis la victoire sur le dragon volant, jusqu'à la prochaine mort.
@@ -366,6 +367,8 @@ func est_la_manche() -> bool:
 
 
 func _est_manche(numero: int) -> bool:
+	if Assaut.actif():  # les vagues de Luthien ont leur table de boss
+		return Assaut.boss_de(numero).get("genre", "") == "cethiel"
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
 	return numero >= premiere and (numero - premiere) % pas == 0
@@ -1309,6 +1312,8 @@ func _oublier_la_barriere() -> void:
 func _renfort(reglage: String) -> float:
 	if not est_la_manche():
 		return 1.0
+	if Assaut.actif():  # la vie, elle, est dans vie_selon_niveau.gd
+		return float(Assaut.boss_de(memoire.manche).get("degats", 1.0)) if reglage == "degats_par_vague" else 1.0
 	return Vagues.renfort(reglage, memoire.manche, int(_fiche.get("premiere_manche", 10)))
 
 

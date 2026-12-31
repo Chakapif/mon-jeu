@@ -79,6 +79,11 @@ var attente_potion := 0.0
 ## Les potions qui ont leur propre attente (« attente_s » dans objets.json) : identifiant
 ## -> secondes avant la prochaine. Gardées dans la partie : la quitter n'en dispense pas.
 var attentes := {}
+## Ce que le combat attendait quand la partie a été quittée (recharges, jauge du coup
+## ultime) : pouvoirs.gd le reprend à l'ouverture de la carte.
+var combat_a_reprendre := {}
+## Posé par pouvoirs.gd : rend ce que le combat attend en ce moment, sur la carte ouverte.
+var lire_le_combat := Callable()
 ## Secondes avant le prochain objet à lancer (data/objets_a_lancer.json).
 var attente_objet := 0.0
 
@@ -176,6 +181,7 @@ func actualiser_le_style() -> void:
 		Styles.valeur(self, "mana_max", 1.0), _equipement_change)
 	personnage.definir_part_experience(Styles.valeur(self, "experience", 1.0))
 	personnage.definir_critique(Styles.valeur(self, "critique", 0.0))
+	Styles.retenir_la_vue(self)
 	_equipement_change = false
 	style_change.emit()
 
@@ -767,6 +773,9 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["proteges"] = inventaire.proteges.duplicate()
 	if not attentes.is_empty():
 		donnees["attentes"] = attentes.duplicate()
+	var combat: Dictionary = lire_le_combat.call() if lire_le_combat.is_valid() else combat_a_reprendre
+	if not combat.is_empty():
+		donnees["combat"] = combat.duplicate(true)
 	if not histoire.faits.is_empty() or not histoire.compteurs.is_empty():
 		donnees["histoire"] = histoire.vers_dictionnaire()
 	return donnees
@@ -821,6 +830,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		var reste := minf(float(relues[id]), Catalogue.obtenir_objet(id).get("attente_s", 0.0))
 		if reste > 0.0:
 			attentes[id] = reste
+	var combat = donnees.get("combat")
+	combat_a_reprendre = combat.duplicate(true) if combat is Dictionary else {}
 	personnage.effets.vider()
 	attente_objet = 0.0
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
