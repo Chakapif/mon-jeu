@@ -41,6 +41,7 @@ func _ready() -> void:
 	PartieDecouverte.finir()
 	Cartes.quitter(get_tree())
 	chargement.visible = false
+	CarteGraphique.au_lancement(self)  # une fois par lancement : la qualité d'après la carte
 	_ajouter_les_mondes()
 	for carte in boutons:
 		var bouton: Button = boutons[carte]
@@ -59,7 +60,6 @@ func _ready() -> void:
 		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
-	CarteGraphique.au_lancement(self)  # une fois par lancement : la qualité d'après la carte
 	if not _saut_fait:
 		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
 	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
