@@ -70,7 +70,6 @@
 		"village_du_nord": {"faire": "Fais le tour des maisons et des feux.", "regarder": "Le village a-t-il l'air abandonné la veille ?"},
 		"abbaye": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Les ruines tiennent-elles debout, de près ?"},
 		"pierres_levees": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Le cercle se voit-il de loin ?"},
-		"seuils": {"faire": "Lis la phrase. Il n'y a encore rien à voir : c'est un des six endroits d'où partira une porte.", "regarder": "Une phrase suffit-elle, ou faut-il montrer quelque chose ?"},
 		"marche": {"faire": "Parle au marchand, puis clic droit sur l'étal.", "regarder": "Le prix à payer est-il juste ?"},
 		"feux": {"faire": "Prends la torche au brasero, et porte-la d'un feu à l'autre.", "regarder": "La chaîne de feux, vue de loin."},
 		"dome": {"faire": "Ouvre la porte, prends l'escalier.", "regarder": "La montée, et la vue."},
