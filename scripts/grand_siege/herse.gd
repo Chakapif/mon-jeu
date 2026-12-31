@@ -101,9 +101,10 @@ func _chef() -> CharacterBody3D:
 	return lui if is_instance_valid(lui) and lui.est_vivant() else null
 
 
-# Devant elle, dans le passage.
+# Devant elle, dans le passage. Compté depuis le devant de sa boîte (« devant_m ») : c'est là
+# qu'ils s'arrêtent pour la frapper, plus loin que les barreaux.
 func _bute(ou: Vector3) -> bool:
-	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["butee_m"]) \
+	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["devant_m"]) - float(_regles["butee_m"]) \
 		and absf(ou.x - _seuil.x) < DEMI_LARGE + 0.5 and absf(ou.y - _seuil.y) < 3.0
 
 

@@ -11,6 +11,7 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Mission := preload("res://scripts/mission.gd")
 const ICI := Vector3(-22.0, 0.1, 26.0)
 const SORTES := ["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_hache_bouclier",
 	"squelette_chevalier", "squelette_golem", "seigneur_draugr", "infernal"]
@@ -140,5 +141,12 @@ func _derriere_la_herse() -> void:
 	_coups = 0
 	await _secondes(15.0)
 	_verifier(_coups == 0, "trois ennemis à la herse baissée : %d coup(s) au travers en 15 s" % _coups)
+	# Qui vient la frapper s'arrête à sa portée devant la boîte : là, elle le retient (« butee_m »),
+	# le héros derrière ne le détourne pas. Depuis que la herse est épaissie (#1570), ils
+	# s'arrêtaient juste au-delà : plus personne n'était retenu.
+	var seuil: Vector3 = suite.herse.cible.global_position
+	for ennemi in eux.slice(1):  # le golem est la brute : elle, elle la soulève
+		var arret: float = suite.herse.cible.rayon + float(ennemi.portee_attaque) + Mission.MARGE
+		_verifier(suite.herse._bute(seuil - Vector3(0, 0, arret)), "%s s'arrête à %.1f m pour la frapper : elle le retient" % [ennemi.name, arret])
 	for ennemi in eux:
 		ennemi.queue_free()
