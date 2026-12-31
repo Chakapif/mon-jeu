@@ -139,6 +139,17 @@ func talents_perdus() -> Array:
 		if actif() else []
 
 
+## Vrai tant que le joueur n'a pas lu que l'arbre a changé et que ses points sont à replacer
+## (annonce_talents.gd). « dit » reste avec les arbres d'avant, dans le compte.
+func changement_a_dire() -> bool:
+	return actif() and not _anciens.is_empty() and not bool(_anciens.get("dit", false)) and points_restants() > 0
+
+
+func changement_dit() -> void:
+	if not _anciens.is_empty():
+		_anciens["dit"] = true
+
+
 # --- Points -------------------------------------------------------------------
 
 func points_gagnes() -> int:

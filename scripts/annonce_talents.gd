@@ -5,6 +5,8 @@ extends PanelContainer
 ## Une partie d'avant l'arbre de talents perd les sorts qui s'y apprennent : sans
 ## un mot, le joueur les croirait disparus. Une seule ligne ; les détails sont dans la
 ## fenêtre, sur le sort à reprendre (case_talent.gd).
+## L'arbre a changé depuis sa dernière partie : une fois, l'annonce dit aussi pourquoi ses
+## points sont à replacer, même s'il n'y a perdu aucun sort (Talents.changement_a_dire()).
 ## Il revient à chaque ouverture de la carte, DUREE secondes, tant qu'ils ne sont
 ## pas repris et qu'il reste des points (Talents.perdus) ; puis plus jamais.
 ## Créé par hud.gd, au-dessus de la barre de sorts. Il ne prend jamais la souris.
@@ -18,6 +20,7 @@ var _talents: RefCounted  # talents.gd
 var _fenetre: Control     # l'arbre ouvert dit déjà tout
 var _reste := DUREE
 var _note := false
+var _montre := false
 
 
 func _init(talents: RefCounted, fenetre: Control) -> void:
@@ -51,15 +54,24 @@ func _process(delta: float) -> void:
 		_reste -= delta
 		if _reste <= 0.0:
 			visible = false
+			_talents.changement_dit()
 
 
 func rafraichir() -> void:
 	var perdus: Array = _talents.talents_perdus()
-	visible = not perdus.is_empty() and _reste > 0.0 and not _fenetre.visible
+	var change: bool = _talents.changement_a_dire()
+	if change and _montre and _fenetre.visible:
+		_talents.changement_dit()  # il l'a lu, et il ouvre l'arbre
+	visible = (change or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
 	if not visible:
 		return
+	_montre = true
 	var points: int = _talents.points_restants()
 	texte.text = "%d point%s à placer, touche N" % [points, "s de talents" if points > 1 else " de talent"]
+	if change:
+		texte.text = "L'arbre de talents a changé : tes points te sont rendus.\n" + texte.text
+		if not perdus.is_empty():
+			texte.text += ". Tes sorts d'avant attendent, grisés dans la barre."
 	# Il rétrécit avec le texte, en restant posé au même endroit.
 	offset_left = 0.0
 	offset_right = 0.0
@@ -67,5 +79,5 @@ func rafraichir() -> void:
 	offset_bottom = -MARGE_BAS
 	if not _note:
 		_note = true
-		get_node("/root/Debug").noter("talents", "sorts à reprendre dans l'arbre : %s, %d à placer" % [
+		get_node("/root/Debug").noter("talents", "%ssorts à reprendre dans l'arbre : %s, %d à placer" % ["annoncé, l'arbre a changé ; " if change else "",
 			", ".join(perdus.map(func(t: Dictionary) -> String: return t["debloque"])), points])
