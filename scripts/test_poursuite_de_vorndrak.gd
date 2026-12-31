@@ -16,6 +16,7 @@ extends "res://scripts/test_force_des_dragons.gd"
 
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const DEHORS := Vector3(-20.0, 1.0, -60.0)   # à 128 m du lac, loin du château
 const COUR := Vector3(90.0, 1.0, 0.0)
 const EGLISE := Vector3(61.6, 1.0, -168.1)   # au fond, sous la lampe
@@ -46,6 +47,12 @@ func _lancer() -> void:
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	DirAccess.remove_absolute(CHEMIN)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Sur le vrai sol : posé trop bas, il passerait sous la carte et reviendrait au départ.
+func _placer(ou: Vector3) -> void:
+	var y: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, 60.0, ou.z)) if ou == DEHORS else null
+	super(Vector3(ou.x, float(y) + 0.3, ou.z) if y != null else ou)
 
 
 func _duel() -> Node:
@@ -88,7 +95,7 @@ func _zone() -> void:
 	await _secondes(60.0)
 	_verifier(not duel.mene() and _attaques_d_elle == 0, "hors de la zone : Cethiel n'attaque plus (%d)" % _attaques_d_elle)
 	_verifier(_a_plat(elle.global_position, elle.poste) < 6.0, "elle est à sa place, à %.1f m" % _a_plat(elle.global_position, elle.poste))
-	_verifier(_attaques_de_lui >= 4 and _a_plat(_lui(), DEHORS) < 60.0, "Vorndrak l'a suivi et l'attaque : %d fois, à %.0f m" % [_attaques_de_lui, _a_plat(_lui(), DEHORS)])
+	_verifier(_attaques_de_lui >= 4 and _a_plat(_lui(), DEHORS) < 60.0, "Vorndrak l'a suivi et l'attaque : %d fois, à %.0f m (héros en %s)" % [_attaques_de_lui, _a_plat(_lui(), DEHORS), _corps.global_position.snappedf(1.0)])
 	_verifier(_vie_de(elle) > 0.53 and _vie_de(elle) < 0.62, "elle se remet : %.1f %%" % (_vie_de(elle) * 100.0))
 	_verifier(absf(_vie_de(duel.combat.cible) - 0.5) < 0.005, "lui, qui attaque, non : %.1f %%" % (_vie_de(duel.combat.cible) * 100.0))
 	var rang: int = _horloge.rang("dragons")
