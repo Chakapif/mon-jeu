@@ -34,15 +34,28 @@ static func attendre(arbre: SceneTree, lecture: Node) -> void:
 	var barre: Barre = ecran._noircir()
 	var en_pause := arbre.paused
 	arbre.paused = true
+	# Rien ne se voit derrière le noir : sans la 3D, chaque image ne coûte presque rien et la
+	# lecture, qui avance d'image en image, finit bien plus tôt. Redite à chaque image, puis
+	# toujours rallumée : ni une autre attente, ni le préchauffage de la carte (prechauffage.gd),
+	# ni une carte quittée en route ne peuvent la laisser éteinte.
+	var fenetre := arbre.root.get_viewport()
+	ecran.tree_exited.connect(func() -> void: fenetre.disable_3d = false)  # dès qu'il ne couvre plus rien
 	var debut := Time.get_ticks_msec()
+	var images := 0
 	while is_instance_valid(lecture) and not lecture.finie():
+		if not is_instance_valid(ecran) or not ecran.is_inside_tree():
+			break  # la carte est quittée : plus rien ne couvre l'écran
+		fenetre.disable_3d = true
 		barre.avancer(lecture.part())
 		await arbre.process_frame
+		images += 1
+	fenetre.disable_3d = false
 	if not en_pause:
 		arbre.paused = false
-	ecran.queue_free()
-	arbre.root.get_node("Debug").noter("lecture", "%s : écran noir %d ms, le temps de finir la lecture" % [
-		lecture.name if is_instance_valid(lecture) else "lecture partie avant la fin", Time.get_ticks_msec() - debut])
+	if is_instance_valid(ecran):
+		ecran.queue_free()
+	arbre.root.get_node("Debug").noter("lecture", "%s : écran noir %d ms en %d images, la 3D éteinte, le temps de finir la lecture" % [
+		lecture.name if is_instance_valid(lecture) else "lecture partie avant la fin", Time.get_ticks_msec() - debut, images])
 
 
 func _init() -> void:
