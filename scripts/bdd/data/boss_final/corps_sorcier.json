@@ -143,11 +143,11 @@
   "corps": [["hips", "head", 0.21], ["upperleg.l", "lowerleg.l", 0.18], ["upperleg.r", "lowerleg.r", 0.18], ["lowerleg.l", "foot.l", 0.1], ["lowerleg.r", "foot.r", 0.1]]
  },
 
- "_matieres": "Un réglage de corps_sorcier.gdshader par morceau du modèle, par-dessus « commun ». « vide » : on voit les étoiles au travers. « bas » : en dessous, il s'effiloche. « lueur » : il brille de lui-même. « contour » : la part du contour qu'il garde. « etoffe » : 1, un tissu, râpé de couleur « usure » sur les arêtes de ses plis et au bord de ses déchirures ; « lustre » : le reflet qui court sur ses plis. La lame : du métal qui renvoie la lumière, plus un trou d'étoiles, pour qu'elle ait du volume (choix provisoire du 31 décembre).",
+ "_matieres": "Un réglage de corps_sorcier.gdshader par morceau du modèle, par-dessus « commun ». « vide » : on voit les étoiles au travers. « bas » : en dessous, il s'effiloche. « lueur » : il brille de lui-même. « contour » : la part du contour qu'il garde. « etoffe » : 1, un tissu, râpé de couleur « usure » sur les arêtes de ses plis et au bord de ses déchirures ; « lustre » : le reflet qui court sur ses plis.",
  "commun": {"teinte": "#6d717f", "gris": 0.8, "clair": 1.2, "metal": 0.5, "remplir": 0.2},
  "matieres": {
   "cape": {"teinte": "#1A1A20", "metal": 0.0, "brillant": 0.35, "fentes_max": 0.0, "bas": 0.10, "bas_haut": 0.32, "etoffe": 1.0, "usure": "#3A3840", "lustre": 0.12},
-  "lame": {"vide": 0.0, "teinte": "#6a6480", "metal": 0.9, "brillant": 0.85, "lueur": 0.2, "reflet_part": 1.0},
+  "lame": {"vide": 1.0, "lueur": 0.35, "reflet_part": 0.35},
   "bras_du_vide": {"vide": 1.0},
   "noir": {"clair": 0.0, "remplir": 0.0, "fentes_max": 0.0, "reflet_part": 0.0}
  },
