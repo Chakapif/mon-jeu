@@ -72,6 +72,9 @@ func _ouvrir(carte: String) -> void:
 	_scene = current_scene
 	Catalogue.forcer_systeme("attaque_1_zone", false)  # on compte les coups d'un seul ennemi
 	await _images(5)
+	# Les morts des champs de bataille dorment sous terre : ici, on pousse des ennemis debout.
+	for champ in _scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.scene_file_path.ends_with("champ_des_morts.tscn")):
+		champ.free()
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis"]:
 		var noeud := _scene.get_node_or_null(nom)
 		if noeud != null:
