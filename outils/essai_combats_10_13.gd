@@ -53,6 +53,7 @@ const PARTIE := "user://essai_pilote_combats.json"
 ## module est res://outils/pilote_combats/<identifiant>.gd, comme pour le pilote de l'alpha.
 const ESSAIS := {
 	"06_l_eglise_noire": "",
+	"09_le_roi_sans_couronne": "",
 	"10_les_dix_vagues": "10_les_dix_vagues/noms",
 	"10b_les_sept_feux": "",
 	"11_la_nuit_du_grand_siege": "",
@@ -65,10 +66,10 @@ const ESSAIS := {
 	"18_le_nord_s_endort": "",
 }
 ## Le vrai héros du pilote : sa partie, et le niveau relevé à l'entrée des quêtes (un squelette
-## donne un niveau). 5 et 6 : 44, dans cette partie. 7 à 11 : 47, le moins qu'on ait relevé. Après la
+## donne un niveau). 49 dans cette partie, gardé jusqu'à la 11 : il ne peut qu'en avoir plus. Après la
 ## nuit du siège : 60, atteint dans l'essai 044572 en partant pourtant du niveau 30.
-const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044253.json"
-const NIVEAUX_REELS := {"5": 44, "6": 44, "7": 47, "8": 47, "9": 47, "10": 47, "10 bis": 47, "11": 47}
+const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044795.json"
+const NIVEAUX_REELS := {"5": 49, "6": 49, "7": 49, "8": 49, "9": 49, "10": 49, "10 bis": 49, "11": 49}
 const NIVEAU_REEL_ENSUITE := 60
 const ESSAI_MAX_S := 6000.0
 const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
@@ -154,7 +155,7 @@ func _lancer() -> void:
 	_dire("=== Essai ciblé, quête %s : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
 	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; bourse vide, au sac seulement les dons des fiches d'avant" % PARTIE)
 	if _reel:
-		_dire("HÉROS RÉEL : la partie gardée par le pilote après la quête 4 (044253), au lieu de l'arbalète fabriquée ; niveau monté à celui relevé dans ses passages ; pièces des quêtes suivantes fabriquées à ce niveau, mises")
+		_dire("HÉROS RÉEL : la partie gardée par le pilote après la quête 4 (044795, quatre quêtes d'une même chaîne), au lieu de l'arbalète fabriquée ; niveau monté à celui relevé dans ses passages ; pièces des quêtes suivantes fabriquées à ce niveau, mises")
 	else:
 		_dire("HÉROS AU NIVEAU DE LA FICHE : moins haut que celui du pilote qui arrive en jouant (« reel »)")
 	_dire("COMMANDES : /histoire %s (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)

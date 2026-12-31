@@ -1,213 +1,185 @@
-extends "res://outils/pilote_combats/commun.gd"
+extends RefCounted
 ## =============================================================================
-## 09_le_roi_sans_couronne.gd — Quête 9 : le roi du tumulus, pour le pilote de l'alpha
+## 09_le_roi_sans_couronne.gd — Quête 9 pour le pilote de l'alpha : le tumulus, à l'arbalète
 ## =============================================================================
-## « roi » : il entre par le couloir (à pied, W, A, D), prend la couronne sur les genoux du
-## roi (F tout près), et joue l'idée du pilote du test (scripts/lieux/tumulus/pilote_tumulus.gd),
-## refaite avec les touches seulement : la couronne en main, il la pose sur un tombeau entier
-## (F) ; le roi vient l'écraser, son arme reste prise dans la pierre : il est à découvert, on
-## le frappe (clic droit sur lui, le tir part seul, la touche 1 et les attaques de la barre).
-## Plus de tombeau : il la lance par-dessus le roi (la touche du bouclier, qui lance tant qu'il
-## porte). Ce qui s'annonce (le roi, la voûte, les gardes) : il en sort, et pare le coup du
-## roi qui se pare (la touche du blocage de la barre). Au deuxième temps, un garde à moins de
-## 7 m passe avant le roi, qui ne sent rien derrière sa garde.
-## « armee » : le pilote commun (il sort, et se bat contre ceux qui se lèvent).
+##   trone, toit, rocher  pris sur le chemin, jamais obligés (en_chemin.gd) : il va au tumulus
+##   tumulus              y aller
+##   roi                  manger s'il le faut, entrer, prendre la couronne et vaincre le roi
+##   armee                manger, sortir, battre ceux qui se lèvent ; mal en point, il fuit à « fuite_m »
+##   retour               rentrer dans la cour
+## Le roi va où est sa couronne (roi.gd). L'idée est celle du pilote du test
+## (scripts/lieux/tumulus/pilote_tumulus.gd), jouée de loin : la couronne sur un tombeau entier (F),
+## il s'en écarte et tire dans le dos du roi qui vient l'écraser, puis pendant que l'arme est prise.
+## Les gardes passent avant le roi qu'ils protègent. Plus de tombeau : la couronne lancée par-dessus
+## lui (la touche du bouclier). « Trancher » se pare, le reste s'évite.
+## Interface : debut, image, fin. Touches et souris seulement ; rien n'est écrit dans le jeu.
 
+const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Defense := preload("res://outils/pilote_combats/defense.gd")
 const Roi := preload("res://scripts/lieux/tumulus/roi.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
+
+const QUETE := "09_le_roi_sans_couronne"
+const ETAPES := ["trone", "toit", "rocher", "tumulus", "roi", "armee", "retour"]
+const ETAPE_MAX_S := 700.0
+const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards", "coup_rapide"]
 const MARGE_M := 0.7
-const AU_CONTACT_M := 1.9
-const PARE_A_S := 0.45
-const ATTAQUES := ["foudre", "coup_puissant", "lancer_poignards"]
-const ENTREE_S := 90.0
+const REACTION := 0.25
+const PARE_A_S := 0.45       # avant l'impact
+const ECART_M := 5.0         # du roi, pour tirer : hors de son coup, à portée de pas
+const PRENDRE_M := 2.6
+const FUIR_SOUS := 0.3
+const BIEN := 0.9            # la vie qu'il lui faut avant de prendre la couronne, ou de ressortir
 
-var _lieu: Node3D
+var noter := Callable()
+var bilan := {}
+
+var _arbre: SceneTree
+var _heros: CharacterBody3D
+var _mains
+var _vivres
+var _defense
 var _porteur: Node
-var _jetee := false
+var _lieu: Node3D
+var _cle := ""
+var _id := ""
+var _etape := {}
+var _temps := 0.0
+var _depart := 0.0
+var _bas := 1.0
 var _f_a := -100.0
-var _vue: Node3D = null      # la cible montrée (clic gauche), pour ne pas recliquer
+var _jetee := false
+var _vus := {}               # danger -> depuis quand il se voit
+var _dedans := false         # il est entré dans la salle
+var _rang := 0               # du couloir
+var _coince_ici := Vector3.INF
+var _coince_a := 0.0
+var _coince := 0
+var _fuit := false
+var _dit := ""
+var _faits := {}
 
 
-func debut(p, etape: Dictionary) -> bool:
-	au_but = false
+func sait(cle: String) -> bool:
+	return cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in ETAPES
+
+
+func debut(pilote: SceneTree, etape: Dictionary) -> bool:
+	_arbre = pilote
+	_etape = etape
+	_cle = _cle_de()
+	_id = _cle.get_slice("/", 1)
+	if not sait(_cle):
+		return false
+	if pilote.has_method("_noter"):
+		noter = Callable(pilote, "_noter")
+	_heros = pilote.get_first_node_in_group("joueur") as CharacterBody3D
+	_lieu = _tumulus()
+	if _heros == null or _lieu == null:
+		_noter("pas de héros ou pas de tumulus sur la carte")
+		return false
+	_mains = Mains.new(pilote, _heros)
+	_mains.noter = noter
+	_vivres = Vivres.new(_mains, pilote, _heros)
+	_vivres.noter = noter
+	_defense = Defense.new(_mains, _vivres, pilote, _heros)
+	_depart = _temps
+	_bas = 1.0
+	_faits = {}
 	_fuit = false
-	combattre_en_chemin = true
-	var id := str(etape.get("id", ""))
-	if id == "tumulus":
-		# Fait à « rayon_m » du milieu du tumulus (aller_au_lieu.gd).
-		var lieu := lieu_vivant(p, str(etape.get("lieu_vivant", "tumulus")))
-		var point := _point_de(etape)
-		if lieu == null and point == Vector3.INF:
-			p._noter("tumulus : ni lieu ni point, le pilote commun joue l'étape")
-			return false
-		aller_au_but(p, lieu, point, float(etape.get("rayon_m", 30.0)) * 0.6, "le tumulus")
-		return true
-	if id == "armee":
-		return await _l_armee(p, etape)
-	if id != "roi":
-		return false
-	_lieu = _le_tumulus(p)
-	if _lieu == null:
-		p._noter("tumulus : pas de lieu « tumulus » sur la carte, le pilote commun joue l'étape")
-		return false
-	_porteur = Porteur.de(p._joueur)
-	if not _dans_la_salle(p):
-		await _entrer(p)
-	p._noter("tumulus : héros %s la salle, étape du lieu « %s », engagé %s, roi %s" % ["dans" if _dans_la_salle(p) else "HORS de",
-		_lieu.etape, _lieu.engage, _vie_de(_lieu.roi)])
-	viser(p, _lieu.roi, "le roi du tumulus")
+	_rang = 0
+	_dedans = _dans_la_salle(0.0)
+	_noter("étape %s, à %.0f m du tumulus (« %s »)" % [_id, _a_plat(_lieu.global_position - _heros.global_position).length(), _lieu.etape])
 	return true
 
 
-func image(p, _etape: Dictionary) -> bool:
-	battement(p, "le combat de l'étape")
-	if au_but:
-		_fuir_s_il_le_faut(p)
-		return tenir_le_but(p)
-	if not heros_vivant(p) or not is_instance_valid(_lieu) or _lieu.etape == "ouvert":
-		lacher(p)
+func image(_pilote: SceneTree, _e: Dictionary) -> bool:
+	if _cle_de() != _cle or not _vivant() or _temps - _depart > ETAPE_MAX_S or not is_instance_valid(_lieu):
 		return false
-	_pv_min = mini(_pv_min, vie(p))
+	_temps += 1.0 / 60.0
+	_bas = minf(_bas, _vie())
+	match _id:
+		"roi":
+			_jouer_le_roi()
+		"armee":
+			_jouer_l_armee()
+		"retour":
+			if _dans_le_couloir():
+				_sortir()
+			elif not _defense.jouer():
+				_marcher(_point(_etape["lieu"]))
+		_:
+			if not _defense.jouer():
+				_marcher(_devant_la_porte())
+	_mains.appliquer(1.0 / 60.0)
+	return true
+
+
+func fin(_pilote: SceneTree, _e: Dictionary) -> void:
+	if _mains != null:
+		_mains.lacher_tout()
+	bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "duree_s": roundi(_temps - _depart),
+		"vie_au_plus_bas": roundi(_bas * 100.0), "bues": _vivres.bues, "abattus": _defense.abattus, "faits": _faits, "fuite": _fuit}
+	if is_instance_valid(_lieu) and is_instance_valid(_lieu.roi):
+		bilan["vie_du_roi"] = roundi(100.0 * _lieu.roi.personnage.obtenir_pv() / maxf(_lieu.roi.pv_max, 1.0))
+	_noter("étape %s %s : %s" % [_id, "finie" if bilan["finie"] else "PAS finie", JSON.stringify(bilan)])
+
+
+# --- Le roi ------------------------------------------------------------------------------------
+
+func _jouer_le_roi() -> void:
+	if _lieu.etape == "ouvert":
+		return
+	if not _lieu.engage:
+		if _vivres.image(false):
+			return
+		if not _dans_la_salle(0.0) and _defense.jouer():
+			return
+		if _vivres.manger_si_il_faut(false, BIEN):
+			return
+		if not _dedans:
+			_entrer()
+			return
+		_dire("il va prendre la couronne")
+		_prendre_la_couronne()
+		return
 	var roi: Node = _lieu.cerveau
 	if roi == null or not is_instance_valid(_lieu.roi):
-		return true  # entre deux rois (la carte, le réveil)
-	if not _lieu.engage:
-		_prendre_la_couronne(p)
-		return true
+		return
+	if _porteur == null or not is_instance_valid(_porteur):
+		_porteur = Porteur.de(_heros)
+	_dire("le combat du roi, temps %d" % roi.acte)
+	var presse := _esquiver(roi)
+	if _vivres.image(true):
+		return
+	if presse:
+		return
+	_vivres.boire_si_il_faut()
 	var ouvert: bool = roi.a_decouvert() or roi.temps == Roi.Temps.COINCE and roi.acte == 1
-	var visee: Node3D = _lieu.roi if ouvert else _la_cible(p, roi)
-	if _esquiver(p, roi):
-		return true
+	var cible: Node3D = _lieu.roi if ouvert else _la_cible(roi)
 	if ouvert:
-		_frapper(p, visee)
+		_tirer(cible, float(roi._reste) > 2.0)
 	elif _porteur.porte() != null:
-		_appater(p)
-	elif not roi.coiffe and _lieu.couronne.libre() and _lieu.couronne.prenable \
-			and _lieu.tombeau_sous(_lieu.couronne) == null and not _il_y_va(roi):
-		_prendre_la_couronne(p)
+		_appater(cible)
+	elif not roi.coiffe and _lieu.couronne.libre() and _lieu.tombeau_sous(_lieu.couronne) != null \
+			and _lieu.tombeau_sous(_lieu.couronne).tient():
+		_attendre_a_l_ecart(_lieu.couronne.global_position, cible)
+	elif not roi.coiffe and _lieu.couronne.libre() and _lieu.couronne.prenable and not _il_y_va(roi) and roi.acte < 4:
+		_prendre_la_couronne()
+		_tirer_en_marchant(cible)
 	else:
-		_frapper(p, visee)
-	return true
+		_a_distance(cible)
 
 
-func fin(p, _etape: Dictionary) -> void:
-	lacher(p)
-	if au_but:
-		p._noter("tumulus, au but%s : %s ; fait : %s" % [" (il a fui)" if _fuit else "", chiffres(p), JSON.stringify(_faits)])
-		return
-	var roi: Node = _lieu.cerveau if is_instance_valid(_lieu) else null
-	p._noter("tumulus, roi : %s ; étape du lieu « %s », acte %s ; fait : %s" % [chiffres(p), _lieu.etape if is_instance_valid(_lieu) else "?",
-		roi.acte if roi != null else "?", JSON.stringify(_faits)])
-
-
-# --- L'armée : sortir, se battre, fuir ----------------------------------------------------
-# l_armee_se_reveille.gd : elle se lève quand il est sorti (« sortie_m ») ; l'étape est faite
-# quand tous sont tombés, ou qu'il est à « fuite_m » du tumulus. Il sort par le couloir, va au
-# repère du but (« lieu »), combat ceux qui se lèvent ; sous FUIR_SOUS de sa vie, il fuit au-delà
-# de « fuite_m », comme un joueur qui ne veut pas mourir.
-
-const FUIR_SOUS := 0.35
-
-var _fuit := false
-var _fuite_m := 95.0
-
-
-static func _point_de(etape: Dictionary) -> Vector3:
-	if etape.get("lieu") is Array:
-		return Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
-	return Vector3.INF
-
-
-func _l_armee(p, etape: Dictionary) -> bool:
-	_lieu = _le_tumulus(p)
-	var point := _point_de(etape)
-	if _lieu == null or point == Vector3.INF:
-		p._noter("tumulus, armée : ni tumulus ni repère, le pilote commun joue l'étape")
-		return false
-	_fuite_m = float(etape.get("fuite_m", 95.0))
-	var dedans := _a_plat(_lieu.to_local(p._joueur.global_position)).length() < float(_lieu.fiche["butte"]["seuil_m"][0][0]) - 0.5
-	if dedans:
-		await _sortir(p)
-	aller_au_but(p, null, point, 2.5, "l'armée du tumulus : dehors, au repère")
-	return true
-
-
-func _sortir(p) -> void:
-	var depuis: float = p._temps
-	var seuil: Array = _lieu.fiche["butte"]["seuil_m"]
-	var repere: Node3D = _lieu.get("butte") if _lieu.get("butte") is Node3D else _lieu
-	for local: Vector3 in [Vector3(0.0, 0.0, float(seuil[1][0])), Vector3(0.0, 0.0, float(seuil[0][0])),
-			Vector3(0.0, 0.0, float(seuil[0][0]) + 4.0)]:
-		var point: Vector3 = repere.to_global(local)
-		while heros_vivant(p) and p._temps - depuis < ENTREE_S and _a_plat(point - p._joueur.global_position).length() > 1.2:
-			var vers: Vector3 = point - p._joueur.global_position
-			p._orienter(vers)
-			tenir(p, KEY_W, absf(angle_difference(float(p._joueur.get("cap")), atan2(vers.x, vers.z))) < 0.8)
-			await p.physics_frame
-	lacher(p)
-	p._noter("tumulus : sorti par le couloir en %d s, héros à %.0f m du milieu" % [roundi(p._temps - depuis),
-		_a_plat(p._joueur.global_position - _lieu.global_position).length()])
-
-
-func _fuir_s_il_le_faut(p) -> void:
-	if _fuit or not is_instance_valid(_lieu) or not heros_vivant(p) or vie(p) >= vie_max(p) * FUIR_SOUS:
-		return
-	_fuit = true
-	combattre_en_chemin = false
-	lacher(p)
-	cible = null
-	var loin := _a_plat(p._joueur.global_position - _lieu.global_position)
-	var sens := loin.normalized() if loin.length() > 1.0 else Vector3.BACK
-	_but = null
-	_but_point = _lieu.global_position + sens * (_fuite_m + 15.0)
-	_but_m = 5.0
-	_compter("fuite")
-	p._noter("tumulus, armée : vie %d / %d, il fuit à %.0f m du tumulus" % [vie(p), vie_max(p), _fuite_m + 15.0])
-
-
-# --- Entrer -----------------------------------------------------------------------------
-
-func _le_tumulus(p) -> Node3D:
-	for n: Node in p.get_nodes_in_group(&"lieux_vivants"):
-		if str(n.get("id")) == "tumulus" and (n as Node3D).is_inside_tree():
-			return n
-	return null
-
-
-## Devant le couloir, puis dedans, jusqu'au milieu de la salle. Le couloir part vers +z de la
-## butte (butte.gd) ; ses bouts : « seuil_m » de la fiche du lieu ([z, y] dehors, puis dedans).
-func _entrer(p) -> void:
-	var depuis: float = p._temps
-	var butte: Dictionary = _lieu.fiche["butte"]
-	var seuil: Array = butte["seuil_m"]
-	var dehors := float(seuil[0][0]) + 3.0
-	var etapes: Array[Vector3] = [Vector3(0.0, 0.0, dehors), Vector3(0.0, 0.0, float(seuil[1][0])),
-		Vector3(0.0, 0.0, float(butte["salle_m"]) * 0.4)]
-	var repere: Node3D = _lieu.get("butte") if _lieu.get("butte") is Node3D else _lieu
-	for local: Vector3 in etapes:
-		var point: Vector3 = repere.to_global(local)
-		while heros_vivant(p) and p._temps - depuis < ENTREE_S and _a_plat(point - p._joueur.global_position).length() > 1.2:
-			var vers: Vector3 = point - p._joueur.global_position
-			if local.z >= dehors and vers.length() > 12.0:
-				vers = p._prochain_pas(point) - p._joueur.global_position  # par les chemins, jusqu'au seuil
-			p._orienter(vers)
-			tenir(p, KEY_W, absf(angle_difference(float(p._joueur.get("cap")), atan2(vers.x, vers.z))) < 0.8)
-			await p.physics_frame
-	lacher(p)
-	p._noter("tumulus : entré par le couloir en %d s, héros en %s (%s la salle)" % [roundi(p._temps - depuis),
-		p._arrondi(p._joueur.global_position), "dans" if _dans_la_salle(p) else "HORS de"])
-
-
-# --- Ce qu'il fait ----------------------------------------------------------------------
-
-
-func _la_cible(p, roi: Node) -> Node3D:
+# Sa garde le protège : elle d'abord.
+func _la_cible(roi: Node) -> Node3D:
 	if roi.acte != 2:
 		return _lieu.roi
 	var pres: Node3D = _lieu.roi
-	var loin := 7.0
-	for garde: Node3D in p.get_nodes_in_group(Roi.GARDES):
-		var ici := garde.global_position.distance_to(p._joueur.global_position)
+	var loin := INF
+	for garde: Node3D in _arbre.get_nodes_in_group(Roi.GARDES):
+		var ici := garde.global_position.distance_to(_heros.global_position)
 		if garde.est_vivant() and ici < loin:
 			loin = ici
 			pres = garde
@@ -218,47 +190,163 @@ func _il_y_va(roi: Node) -> bool:
 	return roi.acte == 3 and _jetee and roi.temps in [Roi.Temps.CHERCHE, Roi.Temps.RAMASSE]
 
 
-func _prendre_la_couronne(p) -> void:
-	_jetee = false
-	if _aller_vers(p, _lieu.couronne.global_position, 2.0):
-		_f(p, "prendre la couronne")
+func _prendre_la_couronne() -> void:
+	var ou: Vector3 = _lieu.couronne.global_position
+	_mains.tourner_vers(ou)
+	if _aller(ou, PRENDRE_M) and _lieu.couronne.prenable and _f("prendre"):
+		_jetee = false
 
 
-func _dangers(p, roi: Node) -> Array:
+func _appater(cible: Node3D) -> void:
+	var entiers: Array = _lieu.tombeaux.filter(func(t: Node3D) -> bool: return t.tient())
+	if entiers.is_empty():
+		_jeter_derriere_lui()
+		return
+	entiers = entiers.filter(func(t: Node3D) -> bool: return not t.garde_debout())
+	if entiers.is_empty():
+		_a_distance(cible)
+		return
+	var ici := _heros.global_position
+	entiers.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ici) < b.global_position.distance_to(ici))
+	var ou: Vector3 = entiers[0].global_position
+	_mains.tourner_vers(ou)
+	if _aller(ou, 2.2) and _porteur.support_a_portee() != null:
+		_f("poser sur un tombeau")
+	else:
+		_tirer_en_marchant(cible)
+
+
+func _jeter_derriere_lui() -> void:
+	var roi: Vector3 = _lieu.roi.global_position
+	if _a_plat(roi - _heros.global_position).length() > 4.2:
+		_mains.tourner_vers(roi)
+		_aller(roi, 3.8)
+		return
+	if _mains.tourner_vers(roi) and _mains.lancer("blocage"):
+		_jetee = true
+		_compter("couronne lancée")
+
+
+# Le roi vient écraser le tombeau : loin de la pierre, du côté du dos du roi.
+func _attendre_a_l_ecart(pierre: Vector3, cible: Node3D) -> void:
+	var roi: Vector3 = _lieu.roi.global_position
+	var sens := _a_plat(roi - pierre)
+	if sens.length() < 1.0:
+		sens = _a_plat(_heros.global_position - pierre)
+	var mieux := INF
+	var place: Variant = null
+	for angle: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
+		for loin: float in [7.5, 6.0, 5.0]:
+			var la: Vector3 = pierre + sens.normalized().rotated(Vector3.UP, angle) * loin
+			if not _praticable(la) or _a_plat(la - roi).length() < 3.0:
+				continue
+			var cout := _a_plat(la - _heros.global_position).length() + absf(angle) * 2.0
+			if cout < mieux:
+				mieux = cout
+				place = la
+	if place != null and (_a_plat(_heros.global_position - pierre).length() < 4.6 or mieux > 3.0):
+		_aller(place, 0.6)
+	_viser_et_tirer(cible)
+
+
+# À ECART_M de lui, sans courir : un coup à parer ne vient que s'il est tout près.
+func _a_distance(cible: Node3D) -> void:
+	var de_lui := _a_plat(_heros.global_position - cible.global_position)
+	if de_lui.length() < ECART_M - 1.0 and cible != _lieu.roi:
+		_reculer_de(cible)
+	_viser_et_tirer(cible)
+
+
+func _reculer_de(cible: Node3D) -> void:
+	var de_lui := _a_plat(_heros.global_position - cible.global_position).normalized()
+	for angle: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.7, -1.7]:
+		var la := _heros.global_position + de_lui.rotated(Vector3.UP, angle) * 2.0
+		if _praticable(la):
+			_mains.aller_vers(la)
+			return
+
+
+func _tirer(cible: Node3D, long: bool) -> void:
+	_mains.tourner_vers(cible.global_position)
+	_mains.cibler(cible, 1.5)
+	if not _mains.vise(cible):
+		return
+	if long and _mains.incanter("boule_de_feu"):
+		return
+	_lancer_les_tirs()
+
+
+func _viser_et_tirer(cible: Node3D) -> void:
+	_mains.tourner_vers(cible.global_position)
+	_tirer_en_marchant(cible)
+
+
+func _tirer_en_marchant(cible: Node3D) -> void:
+	_mains.cibler(cible, 1.5)
+	if _mains.vise(cible):
+		_lancer_les_tirs()
+
+
+func _lancer_les_tirs() -> void:
+	for sort: String in TIRS:
+		_mains.lancer(sort)
+
+
+func _f(pourquoi: String) -> bool:
+	if _temps - _f_a < 0.8:
+		return false
+	_f_a = _temps
+	_compter(pourquoi)
+	_mains.taper("fouiller")
+	return true
+
+
+# --- Éviter --------------------------------------------------------------------------------------
+
+func _dangers(roi: Node) -> Array:
 	var tous := [roi, roi.voute]
-	for garde: Node3D in p.get_nodes_in_group(Roi.GARDES):
+	for garde: Node3D in _arbre.get_nodes_in_group(Roi.GARDES):
 		if garde.est_vivant() and garde.has_node("CoupDeGarde"):
 			tous.append(garde.get_node("CoupDeGarde"))
 	return tous
 
 
-func _esquiver(p, roi: Node) -> bool:
+# Vrai s'il ne pense qu'à cela.
+func _esquiver(roi: Node) -> bool:
 	var vus := []
 	var reste := INF
-	for danger: Node in _dangers(p, roi):
+	for danger: Node in _dangers(roi):
 		var dans: float = danger.tombe_dans()
 		if dans == INF:
+			_vus.erase(danger)
 			continue
-		vus.append(danger)
-		reste = minf(reste, dans)
+		if not _vus.has(danger):
+			_vus[danger] = _temps
+		if _temps - float(_vus[danger]) >= REACTION:
+			vus.append(danger)
+			reste = minf(reste, dans)
 	if vus.is_empty():
 		return false
-	var combat: Node = p._joueur.get_node("CombatJoueur")
-	if roi in vus and roi.se_pare():
-		if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and _porteur.porte() == null \
-				and float(combat.recharge_restante("blocage")) <= 0.0:
-			aller_dans(p, Vector3.ZERO)
-			if barre(p, ["blocage"], "parer le roi"):
+	var combat: Node = _heros.get_node("CombatJoueur")
+	if roi in vus and roi.se_pare() and _porteur.porte() == null and _dessous([roi], _heros.global_position):
+		var peut: bool = combat.bouclier_leve() or _mains.pret("blocage")
+		if peut:
+			var face: bool = _mains.tourner_vers(_lieu.roi.global_position)
+			if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and face and _mains.lancer("blocage"):
 				_compter("parade")
-		if combat.bouclier_leve():
-			aller_dans(p, Vector3.ZERO)
 			return true
-	if not _dessous(vus, p._joueur.global_position):
+	if not _dessous(vus, _heros.global_position):
 		return false
-	_compter("esquive")
-	aller_dans(p, _sortie(p, vus))
-	if reste < 0.35:
-		barre(p, ["dash", "roulade"], "esquive")
+	_compter_une("esquive", roi.coup)
+	var sens := _sortie(vus)
+	var la := _heros.global_position + sens * 4.0
+	_mains.aller_vers(la)
+	if reste > 0.5 or sens.dot(_mains.devant()) > 0.3:
+		_mains.tourner_vers(la)
+	if reste < 0.4 and sens.dot(_mains.devant()) > 0.75:
+		_mains.lancer("dash")
+	elif reste < 0.4 and sens.dot(_mains.devant()) < -0.75:
+		_mains.lancer("roulade")
 	return true
 
 
@@ -269,16 +357,15 @@ func _dessous(vus: Array, point: Vector3) -> bool:
 	return false
 
 
-func _sortie(p, vus: Array) -> Vector3:
-	var cap: float = float(p._joueur.get("cap"))
-	var choix := Vector3(sin(cap), 0.0, cos(cap))
+# La direction où il est le plus vite dehors, sans finir dans le mur ni sur un tombeau.
+func _sortie(vus: Array) -> Vector3:
+	var choix: Vector3 = _mains.devant()
 	var mieux := INF
-	var ici: Vector3 = p._joueur.global_position
-	var libre_des := 1 if _praticable(ici) else 4
+	var libre_des := 1 if _praticable(_heros.global_position) else 4
 	for i in 16:
 		var sens := Vector3.BACK.rotated(Vector3.UP, i * TAU / 16.0)
 		for pas in range(1, 14):
-			var la: Vector3 = ici + sens * (pas * 0.5)
+			var la: Vector3 = _heros.global_position + sens * (pas * 0.5)
 			if not _praticable(la):
 				if pas >= libre_des:
 					break
@@ -299,97 +386,171 @@ func _praticable(point: Vector3) -> bool:
 		return Vector2(t.global_position.x - point.x, t.global_position.z - point.z).length() > 1.7)
 
 
-func _appater(p) -> void:
-	var entiers: Array = _lieu.tombeaux.filter(func(t: Node3D) -> bool: return t.tient())
-	if entiers.is_empty():
-		_jeter_derriere_lui(p)
+# --- L'armée --------------------------------------------------------------------------------------
+
+func _jouer_l_armee() -> void:
+	if not _fuit and _vie() < FUIR_SOUS and not _dans_la_salle(0.0):
+		_fuit = true
+		_noter("armée : vie à %d %%, il fuit" % roundi(_vie() * 100.0))
+	if _fuit:
+		var sens := _a_plat(_heros.global_position - _lieu.global_position)
+		sens = sens.normalized() if sens.length() > 1.0 else _lieu.global_basis.z
+		_vivres.image(true)
+		_marcher(_lieu.global_position + sens * (float(_etape.get("fuite_m", 95.0)) + 15.0))
 		return
-	entiers = entiers.filter(func(t: Node3D) -> bool: return not t.garde_debout())
-	if entiers.is_empty():
-		_frapper(p, _la_cible(p, _lieu.cerveau))
+	if _dans_le_couloir():
+		if _vivres.image(false) or _vivres.manger_si_il_faut(false, BIEN):
+			return
+		_sortir()
 		return
-	var ici: Vector3 = p._joueur.global_position
-	entiers.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ici) < b.global_position.distance_to(ici))
-	if _aller_vers(p, entiers[0].global_position, 2.0) and _porteur.support_a_portee() != null:
-		if _f(p, "poser la couronne sur un tombeau"):
-			_compter("tombeau")
+	if not _defense.jouer():
+		_marcher(_point(_etape["lieu"]))
 
 
-func _jeter_derriere_lui(p) -> void:
-	var vers: Vector3 = _a_plat(_lieu.roi.global_position - p._joueur.global_position)
-	if vers.length() > 4.0:
-		_aller_vers(p, _lieu.roi.global_position, 3.6)
-		return
-	aller_dans(p, Vector3.ZERO)
-	if p._orienter(vers) and barre(p, ["blocage"], "lancer la couronne par-dessus le roi"):
-		_jetee = true
-		_compter("lancer")
+# --- Marcher ---------------------------------------------------------------------------------------
+
+func _devant_la_porte() -> Vector3:
+	return _lieu.to_global(Vector3(0.0, 0.0, 21.0))
 
 
-func _frapper(p, qui: Node3D) -> void:
-	if not vivant(qui):
+# Le couloir part vers +z du lieu : devant, au seuil, puis dans la salle.
+func _entrer() -> void:
+	var points := [Vector3(0.0, 0.0, 20.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 3.0)]
+	_dire("il entre par le couloir")
+	var la := _lieu.to_global(points[_rang])
+	var loin := _a_plat(la - _heros.global_position).length()
+	if loin < (2.0 if _rang == 0 else 1.0):
+		_rang += 1
+		if _rang == points.size():
+			_dedans = true
+			_noter("dans la salle, en %.0f s ; roi « %s », vie %d %%" % [_temps - _depart, _lieu.etape, roundi(_vie() * 100.0)])
 		return
-	var loin := distance(p, qui)
-	var portee_ici := minf(portee(p) * 0.8, 6.0)  # dans la salle : jamais loin
-	if loin > portee_ici:
-		_aller_vers(p, qui.global_position, portee_ici)
+	if _rang == 0 and loin > 6.0:
+		_marcher(la)
 	else:
-		aller_dans(p, Vector3.ZERO)
-	var tourne: bool = p._orienter(qui.global_position - p._joueur.global_position)
-	if not tourne:
+		_droit(la)
+
+
+func _sortir() -> void:
+	_dire("il sort par le couloir")
+	var ici: Vector3 = _lieu.to_local(_heros.global_position)
+	if ici.z < 7.0 or absf(ici.x) > 1.0:
+		if not _aller(_lieu.to_global(Vector3(0.0, 0.0, 7.2)), 0.4) and ici.z < 6.6:
+			_mains.tourner_vers(_lieu.to_global(Vector3(0.0, 0.0, 7.2)))
+			_debloquer()
+			return
+	_droit(_lieu.to_global(Vector3(0.0, 0.0, 24.0)))
+
+
+func _droit(la: Vector3) -> void:
+	_mains.tourner_vers(la)
+	_mains.aller_vers(la)
+	_debloquer()
+
+
+func _marcher(la: Vector3) -> void:
+	if _a_plat(la - _heros.global_position).length() < 1.5:
 		return
-	if qui != cible or not _engagee(p):
-		if p._temps - _clic_a > CLIC_S:
-			_clic_a = p._temps
-			_clics += 1
-			cible = qui
-			var ecran: Vector3 = qui.global_position + Vector3.UP
-			if not p._camera.is_position_behind(ecran):
-				p._clic(p._camera.unproject_position(ecran), MOUSE_BUTTON_RIGHT)
-	var combat: Node = p._joueur.get_node("CombatJoueur")
-	if p._temps - _barre_a > 0.5 and not combat.en_action():
-		for id: String in ATTAQUES:
-			if id == "foudre" and _lieu.cerveau.temps != Roi.Temps.COINCE:
-				continue
-			if barre(p, [id], "frapper"):
-				_barre_a = p._temps
-				return
-		if p._temps - _un_a > TOUCHE_1_S:
-			_un_a = p._temps
-			p._appuyer(KEY_1)
+	_droit(_mains.prochain_pas(la))
 
 
-## F, au plus une fois par seconde (porteur.gd : prendre, ou poser sur le support à portée).
-func _f(p, pourquoi: String) -> bool:
-	if p._temps - _f_a < 1.0:
-		return false
-	_f_a = p._temps
-	_compter("F : " + pourquoi)
-	p._appuyer(KEY_F)
-	return true
-
-
-## Vers [param point] (W, S, Q, E sans tourner), un tombeau en travers contourné ; vrai s'il y est.
-func _aller_vers(p, point: Vector3, pres: float) -> bool:
-	var vers := _a_plat(point - p._joueur.global_position)
+## Dans la salle, un tombeau en travers contourné ; vrai s'il y est.
+func _aller(point: Vector3, pres: float) -> bool:
+	var vers := _a_plat(point - _heros.global_position)
 	if vers.length() <= pres:
-		aller_dans(p, Vector3.ZERO)
 		return true
 	var sens := vers.normalized()
-	if vers.length() > 2.6 and _dans_la_salle(p):
-		for angle: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
-			var essai := sens.rotated(Vector3.UP, angle)
-			if _praticable(p._joueur.global_position + essai * 1.4):
-				sens = essai
-				break
-	aller_dans(p, sens)
+	for angle: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+		var essai := sens.rotated(Vector3.UP, angle)
+		if vers.length() < 1.6 or _praticable(_heros.global_position + essai * 1.4):
+			sens = essai
+			break
+	_mains.aller_vers(_heros.global_position + sens * 3.0)
+	_debloquer()
 	return false
 
 
-func _dans_la_salle(p) -> bool:
-	var ici: Vector3 = _lieu.to_local(p._joueur.global_position)
-	return Vector2(ici.x, ici.z).length() < float(_lieu.fiche["butte"]["salle_m"]) - 1.3
+# Il n'avance plus, touche tenue : un saut, puis un pas vers le milieu de la salle.
+func _debloquer() -> void:
+	var ici := _heros.global_position
+	if ici.distance_to(_coince_ici) > 0.6:
+		_coince_ici = ici
+		_coince_a = _temps
+		_coince = 0
+		return
+	if _temps - _coince_a < 0.9:
+		return
+	if _temps - _coince_a > 1.6:
+		_coince_a = _temps
+		_coince += 1
+		_mains.sauter()
+		_mains.suivre_de_pres()
+	elif _coince % 2 == 1 and _dans_la_salle(0.0):
+		_mains.aller_vers(_lieu.global_position)
+
+
+func _dans_la_salle(marge: float) -> bool:
+	var ici: Vector3 = _lieu.to_local(_heros.global_position)
+	return Vector2(ici.x, ici.z).length() < float(_lieu.fiche["butte"]["salle_m"]) - marge
+
+
+func _dans_le_couloir() -> bool:
+	var ici: Vector3 = _lieu.to_local(_heros.global_position)
+	return _dans_la_salle(0.0) or absf(ici.x) < 2.0 and ici.z > 0.0 and ici.z < 18.0
+
+
+# --- Lire -------------------------------------------------------------------------------------------
+
+func _tumulus() -> Node3D:
+	for n: Node in _arbre.get_nodes_in_group(&"lieux_vivants"):
+		if str(n.get("id")) == "tumulus" and n is Node3D and n.is_inside_tree():
+			return n
+	return null
+
+
+static func _point(la: Array) -> Vector3:
+	return Vector3(float(la[0]), float(la[1]), float(la[2]))
 
 
 static func _a_plat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
+
+
+func _vie() -> float:
+	var stats: Node = _heros.get_node("StatsVitales")
+	return float(stats.pv_courants) / maxf(stats.pv_max, 1.0)
+
+
+func _cle_de() -> String:
+	var histoire: Node = _arbre.root.get_node_or_null("Histoire")
+	return str(histoire.deroulement.cle_de_l_etape()) if histoire != null and histoire.get("deroulement") != null else ""
+
+
+func _vivant() -> bool:
+	return is_instance_valid(_heros) and _heros.is_inside_tree() and _heros.get_node("CombatJoueur").est_vivant()
+
+
+func _compter(quoi: String) -> void:
+	_faits[quoi] = int(_faits.get(quoi, 0)) + 1
+	_noter("%s (%d), vie %d %%" % [quoi, _faits[quoi], roundi(_vie() * 100.0)])
+
+
+# Une fois par coup annoncé, pas à chaque image.
+var _dernier_coup := ""
+func _compter_une(quoi: String, coup: String) -> void:
+	if coup != _dernier_coup:
+		_dernier_coup = coup
+		_faits[quoi] = int(_faits.get(quoi, 0)) + 1
+
+
+func _dire(texte: String) -> void:
+	if texte != _dit:
+		_dit = texte
+		_noter(texte)
+
+
+func _noter(texte: String) -> void:
+	if noter.is_valid():
+		noter.call("q9 : " + texte)
+	else:
+		print("q9 : " + texte)
