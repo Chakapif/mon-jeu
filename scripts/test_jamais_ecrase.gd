@@ -50,6 +50,7 @@ func _lancer() -> void:
 		for noeud in get_nodes_in_group(groupe):
 			noeud.set_physics_process(false)
 	await _les_autres()
+	await _un_ennemi()
 	await _talos()
 	_verifier(_nb >= 6, "tout a été vérifié : %d" % _nb)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -112,6 +113,34 @@ func _les_autres() -> void:
 				corps.queue_free()
 				await _images(3)
 		_verifier(pire > -0.12 and pris == 0, "%s : ses pieds restent au sol (au plus bas %.2f m), il repart (pris %d fois sur 6)" % [nom, pire, pris])
+
+
+# Un vrai ennemi, à sa taille puis géant, qui retombe sur lui (un bond, une charge).
+func _un_ennemi() -> void:
+	print("\n-- Un vrai ennemi retombe sur lui --")
+	_poser(Vector3(-30.0, 2.0, 150.0))
+	await _images(60)
+	var ici := _heros.global_position
+	var pire := INF
+	var pris := 0
+	for taille: float in [1.0, 2.5]:
+		for ecart: Vector3 in [Vector3(0.0, 0.3, 0.0), Vector3(0.3, 1.2, 0.0)]:
+			_poser(ici)
+			await _images(10)
+			var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+			ennemi.set("id_pnj", "squelette_guerrier")
+			ennemi.position = ici + Vector3.UP * 30.0
+			current_scene.add_child(ennemi)
+			ennemi.set_physics_process(false)
+			ennemi.scale = Vector3.ONE * taille
+			await _images(3)
+			ennemi.global_position = ici + ecart
+			pire = minf(pire, await _plus_bas(ici.y, 40))
+			if not await _repart():
+				pris += 1
+			ennemi.queue_free()
+			await _images(3)
+	_verifier(pire > -0.12 and pris == 0, "ses pieds restent au sol (au plus bas %.2f m), il repart (pris %d fois sur 4)" % [pire, pris])
 
 
 func _talos() -> void:

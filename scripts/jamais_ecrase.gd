@@ -6,7 +6,8 @@ extends Node
 ## image : quand il tombe, s'agenouille ou se pose, ce corps arrive d'un coup sur le héros, et le
 ## moteur les sépare en poussant le héros là où il peut, même sous le sol (Talos, 31/12). Ici, un
 ## corps qui se retrouve sur lui cesse de le pousser, le temps qu'ils ne se touchent plus : il en
-## sort en marchant. Rien d'autre ne change : ni les coups, ni la place où on le frappe.
+## sort en marchant. Un ennemi qui marche (il a son masque de collision) garde ses contacts, sauf s'il
+## vient de l'enfoncer : le héros revient alors où il était. Rien d'autre ne change : ni les coups, ni la place où on le frappe.
 
 const PERSONNAGES := 2    # la couche des corps qu'on vise
 const PRES_M := 25.0
@@ -41,7 +42,8 @@ func _physics_process(_delta: float) -> void:
 		ici = _avant
 	for corps in get_tree().get_nodes_in_group("ennemis"):
 		if corps is CollisionObject3D and corps.collision_layer & PERSONNAGES and corps not in _laisses \
-				and corps.global_position.distance_squared_to(ici) < PRES_M * PRES_M and _enfonce(corps, ici) > (-RAYON if pousse else DEDANS_M):
+				and (pousse or corps.collision_mask == 0) and corps.global_position.distance_squared_to(ici) < PRES_M * PRES_M \
+				and _enfonce(corps, ici) > (-RAYON if pousse else DEDANS_M):
 			_laisses.append(corps)
 			_heros.add_collision_exception_with(corps)
 	for i in range(_laisses.size() - 1, -1, -1):
