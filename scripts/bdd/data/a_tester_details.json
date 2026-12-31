@@ -12,6 +12,7 @@
 		"histoire_08": {"faire": "Passe l'arche des ruines et bats Garm.", "regarder": "Le lieu, et la difficulté du combat."},
 		"histoire_09": {"faire": "Prends la couronne : le roi se lève et la salle se ferme.", "regarder": "Le combat dans la salle fermée."},
 		"histoire_10": {"faire": "Défends le château, vague après vague.", "regarder": "La longueur, et ce que rapportent les vagues."},
+		"histoire_10b": {"faire": "Prends une torche à la fourche et allume les feux jusqu'à la porte de guerre.", "regarder": "Le feu qui passe d'un bûcher à l'autre, et le combat sur la colline."},
 		"histoire_11": {"faire": "Pars au grand siège et tiens jusqu'à l'aube.", "regarder": "Le rythme de la nuit, moment par moment."},
 		"histoire_12": {"faire": "Va dans la cour et écoute le visiteur.", "regarder": "La scène, et l'envie de prendre un portail."},
 		"histoire_13": {"faire": "Parle à Mélusine, puis à Aldric, et va au lac.", "regarder": "Le combat contre Cethiel, dans l'histoire."},

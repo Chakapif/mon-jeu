@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 59 sur le chemin de l'histoire, 51 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 61 sur le chemin de l'histoire, 49 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -55,7 +55,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
 | Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
 | La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
-| Les sept feux d'alarme |  | à mettre dans l'histoire | à pied — La quête 10 ne les compte plus ; aucune phrase n'y mène. | Une étape dans une quête : voir le tableau de l'histoire. |
+| Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | La statue du cavalier |  | à mettre dans l'histoire | à pied |  |
@@ -94,7 +94,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le chevalier du pont |  | plus tard | pas dans la release — Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main. |  |
 | L'éléphant de guerre, sauvage |  | à mettre dans l'histoire | à pied — À l'est du château. |  |
 | L'infernal (le sol se fend) | 13 | dans l'histoire | par la quête 13 — Deux sortent des cratères du lac pendant les dragons. |  |
-| Les gardes des feux (le fonceur, le souffleur) |  | à mettre dans l'histoire | à pied |  |
+| Les gardes des feux (le fonceur, le souffleur) | 10b — colline | dans l'histoire | par la quête 10 bis |  |
 
 ## Personnages
 
