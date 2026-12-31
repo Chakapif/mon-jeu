@@ -19,6 +19,8 @@ extends Node
 ##
 ## Les sons provisoires (scripts/bdd/data/sons_provisoires.json) s'ajoutent à la
 ## table là où le système « sons_provisoires » est allumé, et s'en vont ailleurs.
+## Un provisoire marqué « remplace » prend la place de l'évènement de sons.json du même
+## nom, qui revient quand le système s'éteint ; les autres ne remplissent que les vides.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -49,6 +51,7 @@ var _volumes_choisis := {}  # seuls ceux-là sont écrits dans reglages.cfg
 
 var _provisoires := {}         # les évènements de sons_provisoires.json
 var _provisoires_poses := false
+var _remplaces := {}           # évènement -> sa fiche de sons.json, mise de côté par un provisoire « remplace »
 var _demandes := {}            # chemins en cours de lecture, sur un autre fil
 
 var _flux := {}      # chemin -> AudioStream (null = introuvable)
@@ -152,6 +155,7 @@ func charger_table(table: Dictionary) -> void:
 	evenements = table.get("evenements", {})
 	_provisoires = table.get("provisoires", {})
 	_provisoires_poses = false
+	_remplaces.clear()
 	reglages = table.get("reglages", {})
 	# Créés tout de suite : le nombre de nœuds ne change pas en cours de jeu.
 	for evenement in BOUCLES:
@@ -162,7 +166,8 @@ func charger_table(table: Dictionary) -> void:
 # --- Sons provisoires --------------------------------------------------------
 
 # La carte ouverte peut changer, et F1 aussi : on regarde à chaque image. Un évènement de
-# sons.json n'est jamais remplacé : la couche ne fait que remplir des emplacements vides.
+# sons.json n'est remplacé que si le provisoire le demande (« remplace ») ; il revient quand
+# le système s'éteint. Les autres ne font que remplir des emplacements vides.
 func _suivre_les_provisoires() -> void:
 	if _provisoires.is_empty():
 		return
@@ -175,6 +180,9 @@ func _suivre_les_provisoires() -> void:
 		for evenement in _provisoires:
 			if is_same(evenements.get(evenement), _provisoires[evenement]):
 				evenements.erase(evenement)
+				if _remplaces.has(evenement):
+					evenements[evenement] = _remplaces[evenement]
+					_remplaces.erase(evenement)
 				# Une boucle provisoire (la pluie du siège) s'en va avec sa fiche.
 				_cibles.erase(evenement)
 				_gains.erase(evenement)
@@ -184,12 +192,15 @@ func _suivre_les_provisoires() -> void:
 		return
 	for evenement in _provisoires:
 		if evenements.has(evenement):
-			continue
+			if not _provisoires[evenement].get("remplace", false) or is_same(evenements[evenement], _provisoires[evenement]):
+				continue
+			_remplaces[evenement] = evenements[evenement]
 		evenements[evenement] = _provisoires[evenement]
 		for chemin in _provisoires[evenement].get("fichiers", []):
 			_demander(chemin)
 	Commandes.ajouter("son", "écouter un son provisoire, ici, sans rien lancer : /son cloche_du_chateau (sans nom : la liste)", _commande_son)
-	get_node("/root/Debug").noter("sons", "sons provisoires posés : %d évènements" % _provisoires.size())
+	get_node("/root/Debug").noter("sons", "sons provisoires posés : %d évènements, dont %d à la place des anciens (%s)" % [
+		_provisoires.size(), _remplaces.size(), ", ".join(PackedStringArray(_remplaces.keys()))])
 
 
 ## /son <nom> : pour les lignes « À tester », un son provisoire joué tel quel, non situé.
