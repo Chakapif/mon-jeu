@@ -34,8 +34,9 @@ func preparer(modeles: Array) -> void:
 	lieu.y = minf(lieu.y, joueur.global_position.y - SOUS_LE_JOUEUR)
 	global_position = lieu
 	_lumiere()
-	for modele: Node in modeles:
-		_formes(modele)
+	for modele: Variant in modeles:
+		if is_instance_valid(modele):  # une partie avancée en a libéré pendant l'image d'attente
+			_formes(modele)
 	_matieres()
 	Cascades.temoins(self)
 	_feu()
