@@ -35,6 +35,7 @@
 	],
 	"boss": [],
 	"raretes_boss": {},
+	"legendaires": [],
 	"armures": [
 		{"objet": "casque", "poids": 1},
 		{"objet": "cuirasse", "poids": 1},
