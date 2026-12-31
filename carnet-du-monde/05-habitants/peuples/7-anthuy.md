@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : les impôts et les digues de Haeryong ; au dedans, attendre, ouvrir la porte, ou partir. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les habitants et leurs habits, des barques, des ponts de jardin, les objets de tous les jours.
 - **À savoir** : le pavillon et la cour viennent d'un vrai tombeau impérial. On s'en inspire et on le transforme, on ne le recopie pas.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.

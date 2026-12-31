@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : leurs morts volés, et des navires coulés sans trier les innocents ; au dedans, se venger, se faire oublier, ou remonter. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : presque tout ce qui fait un peuple : la ville, les maisons, les habitants, leurs habits, leurs objets. Des coraux, des algues, des bancs de poissons. On a surtout des monstres marins.
 - **À savoir** : c'est une huitième ville, cachée, en plus des sept. Il faut savoir comment on respire et si on se bat en bas : question M21.
-- **État** : retenue sur le principe le 31/12/2026 : un peuple vit au fond de la mer. Son nom et son histoire sont une proposition, pas choisie.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.

@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : l'eau du fleuve, avec Iarou et Kokhtal ; au dedans, deux écoles de sabre et des paysans qui paient pour les deux. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : tout le reste : maisons, jardins, habitants, armures, autres combattants. Un seul masque.
 - **À savoir** : c'est le seul de ces peuples d'Asie qui a déjà un combat. Benkei est une vraie légende ; le peuple, lui, est inventé.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.

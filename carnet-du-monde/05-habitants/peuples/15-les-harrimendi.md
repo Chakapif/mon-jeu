@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : le métal vendu à Arvance, le train qui prend ses clients à Kokhtal, et des morts vendus aux mines ; au dedans, ouvrir les murs, les épaissir, ou en faire commerce. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les nains eux-mêmes : aucun modèle. Il les faut réalistes et dignes, avec de vrais corps et de vrais visages, hommes, femmes et enfants. Des rails, des wagonnets, des étais, des ascenseurs, des lampes de mine, des salles taillées.
 - **À savoir** : ce n'est pas une huitième région : ils vivent sous les frontières des autres. Leur nom et celui des Bergbuar parlent tous deux de montagne : à garder si on veut les lier, à changer sinon.
-- **État** : retenue le 31/12/2026 : des nains vivent dans certaines montagnes, pas dans toutes. Leur nom et les détails sont une proposition, pas choisie.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.
