@@ -69,6 +69,7 @@ func repoussable() -> bool:
 func subir_degats(montant: int) -> void:
 	if montant <= 0:
 		return
+	get_node("/root/Debug").noter("mannequin", "%s frappé : %d" % [name, montant])
 	if _paille != null:
 		_secouer()
 	_jouer(anim_touche, true)

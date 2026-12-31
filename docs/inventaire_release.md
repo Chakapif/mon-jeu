@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 66 sur le chemin de l'histoire, 47 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -58,7 +58,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
-| La statue du cavalier |  | à mettre dans l'histoire | à pied |  |
+| La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
 | Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
 | Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
 | Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
@@ -116,7 +116,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le gobelin voleur |  | à mettre dans l'histoire | un événement du monde — Sort d'un des neuf terriers. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Ton fantôme, celui d'avant |  | partout | en mourant |  |
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Une ligne dans un lieux.json du lac : contenu posé de neuf, à décider ; reste pour plus tard. |
-| Les mannequins de Roland | 10 | dans l'histoire | par la quête 10 |  |
+| Les mannequins de Roland | 10 — paille | dans l'histoire | par la quête 10 — Roland veut voir le bras du héros avant l'armée. |  |
 | L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe ; posé devant un feu de camp, il éclot. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
 
@@ -158,13 +158,13 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
-| Couper du bois |  | à mettre dans l'histoire | chez un marchand — La hache du bûcheron, chez Gaspard. |  |
+| Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
 | Miner la pierre |  | à mettre dans l'histoire | chez un marchand — La pioche, chez Gaspard. |  |
 | Forger à l'enclume de la cour |  | à mettre dans l'histoire | à pied |  |
 | Dépecer un corps |  | partout | dès la partie neuve |  |
 | Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
-| Manger, la nourriture |  | partout | dès la partie neuve |  |
-| Rebâtir l'étal brûlé |  | à mettre dans l'histoire | un événement du monde |  |
+| Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
+| Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la sixième vague, l'étal d'Isaure prend feu. |  |
 
 ## Moyens de voyager
 
@@ -192,7 +192,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
-| Le marché qui brûle |  | à mettre dans l'histoire | un événement du monde |  |
+| Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
 | La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
 | L'orage des îles |  | à mettre dans l'histoire | un événement du monde |  |
 | Les murs et la tour qui se cassent |  | à mettre dans l'histoire | un événement du monde |  |
