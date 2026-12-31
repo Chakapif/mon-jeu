@@ -226,8 +226,10 @@ func _annonce_suivante() -> void:
 # L'objectif sous la minimap, caché pendant que le titre du milieu y file, puis rendu. Il reste
 # « visible » : sa place sert de but au titre, et objectif_ecrit() le lit toujours.
 func _objectif_en_attente(oui: bool) -> void:
-	if is_instance_valid(_objectif):
-		_objectif.modulate.a = 0.0 if oui else 1.0
+	if not is_instance_valid(_objectif) or (_objectif.modulate.a == 0.0) == oui:
+		return
+	_objectif.modulate.a = 0.0 if oui else 1.0
+	_noter("objectif sous la minimap : %s" % ("caché, le titre y va" if oui else "montré"))
 
 
 func _eclat_objectif() -> void:
