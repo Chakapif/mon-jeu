@@ -471,6 +471,14 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_joueur.get_node("CombatJoueur").intouchable = true
 	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
 	print("    la trappe, sur le pont : %s" % pont.to_local(navire.trappe.global_position).snappedf(0.01))
+	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
+	for z in range(13, -18, -1):
+		var ligne := "    pont z %+3d :" % z
+		for x in range(-4, 14):
+			var p := pont.to_global(Vector3(x, 0.0, z))
+			var touche: Dictionary = espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 30.0, p + Vector3.DOWN * 2.0, Calques.DECOR))
+			ligne += " %4.1f" % pont.to_local(touche["position"]).y if not touche.is_empty() and touche["collider"] == pont else "    ."
+		print(ligne)
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
 	await _images(10)
 	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0), Vector3(-1.9, 0.0, -7.6)],
