@@ -16,6 +16,8 @@ const Calques := preload("res://scripts/calques.gd")
 const REACTION := 0.35
 const SORTIR := 0.45      # le temps de quitter une zone rouge au dash
 const LECTURE := 0.6      # le temps de lire une posture avant de partir
+## À l'arbalète, le plus fort d'abord ; ceux qui ne sont pas dans la barre ne partent pas.
+const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const VUE := 4.0          # rad/s, la main sur la souris
 const RAYON_DES_MURS := 7.8  # aux Ruines, du centre aux murs
@@ -232,6 +234,13 @@ func _se_battre(delta: float) -> void:
 	# Derrière son mur, il attend sans s'écarter.
 	if _griffon.etat in [_griffon.Etat.AILES, _griffon.Etat.RAFALE] and _arene.a_l_abri(_heros):
 		return
+	# Le bec planté ou délogé du Nid, il ne se défend plus : la boule de feu a le temps de partir.
+	if _style == "arc" and _griffon.etat in [_griffon.Etat.PLANTE, _griffon.Etat.SONNE] and _mains.a_sort("boule_de_feu") \
+			and _combat.recharge_restante("boule_de_feu") == 0.0 and not _combat.en_action() and _assez_de_temps("boule_de_feu"):
+		_voulu = Vector3.ZERO
+		if not _mains.en_mouvement():
+			_mains.lancer("boule_de_feu")
+		return
 	if _style == "sorts":
 		# Un pas de côté entre deux sorts : rester sur place attire les serres.
 		if _pas > 0.0:
@@ -243,7 +252,7 @@ func _se_battre(delta: float) -> void:
 				_pas = 0.3
 				_sens = -_sens
 				return
-	for attaque: String in (["lancer_poignards"] if _style == "epee" else ["coup_puissant", "lancer_poignards"]):
+	for attaque: String in (["lancer_poignards"] if _style == "epee" else TIRS):
 		if _style == "sorts" and attaque == "coup_puissant":
 			continue
 		_mains.lancer(attaque)

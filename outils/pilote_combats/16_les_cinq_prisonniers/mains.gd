@@ -134,6 +134,11 @@ func sauter() -> bool:
 	return true
 
 
+## Ce sort est dans une case de sa barre.
+func a_sort(sort: String) -> bool:
+	return pilote._personnage().sorts.obtenir_barre().find(sort) in range(9)
+
+
 ## La touche de la case de ce sort. Faux s'il n'est pas dans la barre, recharge encore ou si la
 ## touche vient d'être pressée : comme un joueur qui voit la case grise.
 func lancer(sort: String) -> bool:

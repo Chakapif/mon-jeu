@@ -39,7 +39,7 @@ const PAS_S := 0.1          # il regarde devant lui par dixièmes de seconde
 const MARGE_PIERRE_M := 0.5
 const DETOUR_M := 2.2       # au-delà, il aime mieux attendre
 const TOURNE_RAD_S := 2.2   # la vue, pas plus vite qu'une main
-const SORTS := ["foudre", "boule_de_feu", "lancer_poignards"]
+const SORTS := ["fleche_explosive", "tir_en_eventail", "foudre", "boule_de_feu", "lancer_poignards"]
 const ARME_SEULE := 30.0    # dégâts par seconde du coup automatique, à peu près
 const PREVOIT := 5          # attaques d'avance, pour choisir la première
 
@@ -182,7 +182,7 @@ func attaquer(cible: Node3D, libre := 10.0) -> void:
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
 	var recharges := {}
 	var fiches := {}
-	for id: String in ([] if sorts_seuls else ["coup_puissant"]) + SORTS:
+	for id: String in (([] if sorts_seuls else ["coup_puissant"]) + SORTS).filter(_mains.a_sort):
 		recharges[id] = _combat.recharge_restante(id)
 		fiches[id] = Catalogue.capacite_selon_arme(id, arme)
 	var fin: float = _p.examen.restant if _p.examen.ouvert() else 10.0
@@ -228,7 +228,7 @@ func _frapper_en_courant(cible: Node3D) -> void:
 		_clic_a = _temps
 		_mains.designer(cible)
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
-	for id: String in ([] if sorts_seuls else ["coup_puissant"]) + ["lancer_poignards"]:
+	for id: String in ([] if sorts_seuls else ["coup_puissant"]) + ["fleche_explosive", "tir_en_eventail", "lancer_poignards"]:
 		if cible.distance_bord(_heros.global_position) < Catalogue.capacite_selon_arme(id, arme)["portee"] - 0.1 \
 				and _combat.recharge_restante(id) <= 0.0 and _mains.lancer(id):
 			_vises[cible.get_instance_id()] = _temps

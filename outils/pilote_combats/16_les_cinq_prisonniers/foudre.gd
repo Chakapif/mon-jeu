@@ -19,7 +19,7 @@ const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
 ## Ses attaques, de la plus forte à la plus faible ; les lentes s'incantent.
 const LENTS := ["foudre", "boule_de_feu"]
-const RAPIDES := ["coup_puissant", "lancer_poignards"]
+const RAPIDES := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]
 ## Sous une zone rouge, il en sort quand il lui reste moins que cela.
 const SORT_S := 1.8
 const FIN_D_EXAMEN_S := 0.4  # entre la fin d'une incantation et le coup, avec une marge

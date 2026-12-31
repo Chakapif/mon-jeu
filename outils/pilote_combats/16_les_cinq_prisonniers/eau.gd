@@ -20,7 +20,7 @@ const AVANT_LE_JAUNE_S := 0.7   # et si longtemps avant un jaune, il lève le bo
 const SEPARES_M := 28.0       # passé un carrefour, là où les courants ne se touchent plus
 # Pour les oursins : ce qui se lance en conduisant, de la plus longue recharge à la plus
 # courte.
-const EN_ROUTE := ["coup_puissant", "lancer_poignards", "coup_rapide"]
+const EN_ROUTE := ["fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards", "coup_rapide"]
 const A_L_AISE_M := 18.5      # assez près pour tout lancer, trop loin pour ses crispations
 const FREIN_AVANT_M := 30.0   # un oursin qui attend, plus près : arrivera-t-il trop tôt ?
 const Oursins := preload("res://scripts/boss_final/eau/oursins_a_frapper.gd")
@@ -29,7 +29,7 @@ const Oursins := preload("res://scripts/boss_final/eau/oursins_a_frapper.gd")
 var coups := 0
 ## Les attaques qu'il s'autorise sur les oursins, et pendant un silence.
 var attaques: Array = EN_ROUTE
-var au_silence := ["foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]
+var au_silence := ["fleche_explosive", "tir_en_eventail", "foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]
 var echappees := 0
 ## Secondes entre ce qu'il voit et ce qu'il fait ; part des gestes qu'il rate. Un joueur
 ## moins bon : 0,4 et 0,2.
@@ -280,8 +280,9 @@ func _frapper_l_oursin(delta: float) -> void:
 		_pret = 0.0
 		return
 	var cible: Node3D = _p.oursins.elans[rang].cible
-	if _heros.get_node("Ciblage").cible_actuelle() != cible:
-		_heros.get_node("Ciblage").choisir(cible)
+	if _heros.get_node("Ciblage").cible_actuelle() != cible and _temps - _clic_a > 0.4:
+		_clic_a = _temps
+		_mains.designer(cible)
 	var choix := _attaque_prete(rang)
 	if choix == "":
 		_pret = 0.0
@@ -333,6 +334,8 @@ func _attaque_prete(rang: int) -> String:
 	var loin := _metres_jusqu_a(o.branche, o.distance)
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
 	for id: String in attaques:
+		if not _mains.a_sort(id):
+			continue
 		var fiche := Catalogue.capacite_selon_arme(id, arme)
 		var portee: float = float(fiche["portee"]) + _p.oursins.elans[rang].cible.rayon_corps - 0.5
 		if fiche.get("effet") == "frappe":
@@ -411,7 +414,7 @@ func _frapper() -> void:
 
 func _recharges() -> Dictionary:
 	var recharges := {}
-	for id: String in au_silence:
+	for id: String in au_silence.filter(_mains.a_sort):
 		recharges[id] = _combat.recharge_restante(id)
 	return recharges
 

@@ -21,7 +21,7 @@ const LIBRE_M := 4.9         # autour d'un oiseau à enfermer : ni mur, ni bord
 const DEBOUT_S := 1.2        # il ne reste pas plus longtemps sur la même pierre
 const SAUTE_S := 0.24        # il saute si longtemps avant que ça passe sous ses pieds
 const TOURNE_RAD_S := 14.0   # un coup de souris
-const RAPIDES := ["coup_puissant", "lancer_poignards"]  # se lancent en courant
+const RAPIDES := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]  # se lancent en courant
 const BORD_M := 2.0          # il emmène la ligne de feu jusque-là du bord du lac
 
 ## Boucles commencées, pour le bilan du test.
