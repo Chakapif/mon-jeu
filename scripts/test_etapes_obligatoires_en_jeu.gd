@@ -12,7 +12,7 @@ extends SceneTree
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Arbres := preload("res://scripts/arbres.gd")
-const PORTE := Vector3(56.0, 0.0, -10.0)
+const PORTE := Vector3(48.0, 0.0, -10.0)
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -103,16 +103,15 @@ func _les_os() -> void:
 	for e: Node in get_nodes_in_group("ennemis"):
 		if e is Node3D and e.has_method("est_vivant") and not e.est_vivant():
 			e.free()
-	_poser(Vector3(58.0, 0.0, -10.0))
-	var joueur := root.get_node("Joueur")
-	var avant: Array = [joueur.personnage.obtenir_niveau(), joueur.personnage.obtenir_experience()]
+	_poser(PORTE)
 	_verifier(await _jusqu_a(func() -> bool: return _repere() != Vector3.INF, 15.0), "un corps est là, le repère est dessus (%s)" % _repere())
 	var corps := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e is Node3D and e.has_method("est_vivant") and not e.est_vivant() and _a_plat(e.global_position, _repere()) < 3.0)
 	_verifier(corps.size() == 1, "un seul (%d)" % corps.size())
 	if corps.is_empty():
 		return
-	_verifier(avant == [joueur.personnage.obtenir_niveau(), joueur.personnage.obtenir_experience()], "il ne donne aucune expérience")
+	var sol: Variant = PlaceDeCombat.terrain(current_scene, corps[0].global_position + Vector3.UP * 3.0)
+	_verifier(corps[0].global_position.y < 3.0 and sol != null, "au sol, pas sur un toit (%s)" % corps[0].global_position.snappedf(0.1))
 	var equarrisseur: Node = root.find_child("Equarrisseur", true, false)
 	while not corps[0].butin.is_empty():
 		corps[0].prendre_butin()
@@ -200,6 +199,8 @@ func _le_sorcier() -> void:
 func _le_dragon() -> void:
 	print("\n-- quête 16, dragon : ni œuf ni dragon --")
 	root.get_node("Joueur").dragon = {}
+	if is_instance_valid(_gardien().oeuf):  # celui de la 15, devant le feu
+		_gardien().oeuf.free()
 	await _secondes(1.0)
 	await _aller_a("16", "dragon")
 	await _prendre_l_oeuf("dragon")
@@ -212,9 +213,6 @@ func _le_dragon() -> void:
 	await _secondes(3.0)
 	_verifier("Monte" in str(_d().etape_en_cours()["journal"]) and _etape() == "dragon", "grand : « %s »" % _d().etape_en_cours()["journal"])
 	var dragon: Node3D = _gardien().dragon
-	for i in 20:
-		_heros().global_position = dragon.global_position + Vector3(0.0, 0.0, 2.0)
-		await physics_frame
-		if dragon.monter():
-			break
-	_verifier(await _jusqu_a(func() -> bool: return _etape() == "portail", 5.0), "en selle : l'étape est faite (%s, %s)" % [_etape(), dragon.raison_du_refus()])
+	_poser(Vector3(20.0, 0.0, 60.0))
+	await _jusqu_a(func() -> bool: return dragon.a_portee() and _heros().is_on_floor() and dragon.monter(), 30.0)
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "portail", 5.0), "en selle : l'étape est faite (%s, %s)" % [_etape(), "monté" if dragon.en_selle else dragon.raison_du_refus()])

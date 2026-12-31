@@ -153,7 +153,7 @@
 				"demande": {"systeme": "metiers"},
 				"pres_m": 60,
 				"corps_m": 60,
-				"corps_ou": [57, -14],
+				"corps_ou": [50, -12],
 				"dit": [
 					{
 						"qui": "",

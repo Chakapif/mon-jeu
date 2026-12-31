@@ -39,7 +39,7 @@ func _suivre() -> void:
 		return
 	match _temps():
 		"":
-			if not is_instance_valid(gardien.oeuf):
+			if not is_instance_valid(gardien.oeuf) or not is_instance_valid(gardien._prise):  # pas un œuf qu'on ne pourrait pas prendre
 				gardien.laisser(vecteur(_regle["oeuf_ou"]))
 				noter("étape %s : ni œuf ni dragon, l'œuf est au lac, en %s" % [id_etape, gardien.oeuf.global_position.snappedf(0.1)])
 			consigne("lac")
