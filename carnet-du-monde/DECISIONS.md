@@ -29,7 +29,7 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | En forme du Vide, le Tisseombre voit des choses que les autres ne voient pas. |
 | 31/12/2026 | La mer a ses îles de pirates. Chaque équipage ressemble à la région d'en face. |
 | 31/12/2026 | Un peuple de nains vit dans certaines montagnes, jamais dans toutes. Son nom et ses détails sont proposés. |
-| 31/12/2026 | Six peuples sont choisis : Haeryong, Tsurugikawa, Anthuy, Iarou, Kéris et les Harrimendi (les nains). C'est le peuple et son allure qui sont choisis ; les détails restent proposés. |
+| 31/12/2026 | Dix peuples sont choisis. Les sept des sept villes : Arvance, les Hrafnar, Haeryong, Tsurugikawa, Iarou, Arzour et Mornuit. Et trois autres : Anthuy, Kéris et les Harrimendi (les nains). C'est le peuple et son allure qui sont choisis ; les détails restent proposés. |
 | 31/12/2026 | Pas de peuple de cavaliers ailés. |
 | 31/12/2026 | Il y a des elfes et des trolls. Où ils vivent et qui ils sont : c'est proposé. |
 | 31/12/2026 | Chaque peuple est le meilleur dans une chose, que les autres n'ont pas. |

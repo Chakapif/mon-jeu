@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : l'argent prêté à tout le monde, et les Varechs qu'elle couvre ; au dedans, les prêteurs, les armateurs et les veuves de marins. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les cèdres, un port de pierre, un vrai navire marchand, les habitants, les étoffes, des tablettes d'écriture. Des maisons d'Orient attendent un choix dans la galerie.
 - **À savoir** : le mur des noms de la forteresse leur ferait peur, ou envie. Attention à la couleur : le violet est réservé au Néant, leur pourpre doit donc tirer vers le rouge.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.
