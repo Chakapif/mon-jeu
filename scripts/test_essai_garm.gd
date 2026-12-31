@@ -242,7 +242,7 @@ func _bond() -> void:
 # basse. La caméra recule pour le voir, et revient.
 func _taille() -> void:
 	await _neuf()
-	var garrot: float = _lui.corps._echelle * _lui.corps.GARROT_DU_MODELE
+	var garrot: float = _lui.corps._echelle * (load("res://scripts/mondes/garm/corps_garm.gd") as GDScript).get_script_constant_map()["GARROT_DU_MODELE"]
 	_verifier(absf(garrot - float(_lui.regles["garrot_m"])) < 0.1, "il est grand : %.1f m au garrot" % garrot)
 	var patte: Vector3 = _lui.os_du_corps("hand_L")
 	_heros.global_position = Vector3(patte.x, 0.2, patte.z) + _lui._devant() * 2.5
