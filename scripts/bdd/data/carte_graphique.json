@@ -1,0 +1,19 @@
+{
+	"_": "carte_graphique.gd : à la première ouverture, la qualité de l'image (reglages_image.json, « finesses ») se choisit d'après la carte graphique, puis reste dans user://reglages.cfg ; le joueur la change dans Échap > Options. Choix provisoire (31/12) : les mots qui reconnaissent une carte, la qualité de chaque sorte, les messages.",
+	"_reconnaitre": "Le nom et le fabricant que Godot lit au pilote (RenderingServer.get_video_adapter_name et _vendor), en minuscules. La première sorte dont un mot y est trouvé l'emporte ; « sauf » : des mots qui l'écartent (une Intel Arc n'est pas une puce intégrée). Aucune : « forte ».",
+	"sortes": [
+		{ "id": "logicielle", "mots": ["llvmpipe", "softpipe", "swiftshader", "microsoft basic render", "gdi generic", "software rasterizer", "lavapipe"], "qualite": "legere", "message": "logicielle" },
+		{ "id": "ancienne", "mots": ["angle", "direct3d9", "d3d9"], "qualite": "legere", "message": "ancienne" },
+		{ "id": "integree", "mots": ["intel", "uhd graphics", "iris", "hd graphics", "radeon(tm) graphics", "radeon graphics", "radeon vega", "vega 8", "vega 7", "vega 6", "vega 3", "680m", "780m", "760m", "740m", "mali", "adreno", "powervr", "apple m"], "sauf": ["arc"], "qualite": "moyenne", "message": "" },
+		{ "id": "forte", "mots": [], "qualite": "entiere", "message": "" }
+	],
+	"_memoire_go": "Moins de mémoire vive que cela : le message « memoire » s'ajoute et la qualité descend d'un niveau.",
+	"memoire_go": 6,
+	"_messages": "Ce que l'accueil dit au joueur, en mots simples. Il revient à chaque ouverture tant que la cause reste.",
+	"messages": {
+		"logicielle": "Le jeu ne trouve pas de carte graphique : l'image est faite par le processeur, elle sera très lente.\nMets à jour le pilote de ta carte graphique, puis relance le jeu. La qualité est réglée au plus bas.",
+		"ancienne": "Ta carte graphique est ancienne ou son pilote n'est pas à jour : le jeu passe par un chemin de secours.\nIl peut ramer. La qualité est réglée au plus bas ; mettre à jour le pilote peut aider.",
+		"memoire": "Ton ordinateur a peu de mémoire (%d Go) : les grandes cartes peuvent mettre longtemps à s'ouvrir, ou ramer."
+	},
+	"bouton": "Compris"
+}

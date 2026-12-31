@@ -671,7 +671,7 @@ Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| ce que donne chaque source | {  } | { "ennemi_ordinaire": { "pieces": 25.0, "potion": "potion_vie", "potion_toutes_les": 10.0, "arme_blanche": true }, "sources": { "ennemi:necromancien": { "objets": [{ "objet": "grimoire", "rarete": "peu_commun" }], "pieces": 100.0 }, "ennemi:gobelin_voleur": { "objets": [{ "objet": "gantelets", "rare… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
+| ce que donne chaque source | {  } | { "marchand": { "paliers": [{ "quetes": 0.0, "rarete": "commun" }, { "quetes": 2.0, "rarete": "peu_commun" }] }, "ennemi_ordinaire": { "pieces": 25.0, "potion": "potion_vie", "potion_toutes_les": 10.0, "arme_blanche": true }, "sources": { "ennemi:necromancien": { "objets": [{ "objet": "grimoire", "r… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
 
 ## Caméra : dos à un mur, elle passe au-dessus
 
