@@ -273,6 +273,10 @@ func _taille() -> void:
 	var vers: Vector3 = _lui.os_du_corps("pelvis") - pied.global_position
 	var ecart := rad_to_deg(absf(angle_difference(pied.global_rotation.y, atan2(-vers.x, -vers.z))))
 	_verifier(ecart < float(_lui.regles["camera"]["garde_deg"]) + 5.0, "vue tournée ailleurs : elle revient sur lui (%.0f° du centre)" % ecart)
+	var objectif: Camera3D = bras.get_node("Camera3D")
+	var tete: Vector3 = _lui.os_du_corps("head") + Vector3.UP * float(_lui.regles["camera"]["tete_haut_m"]) - objectif.global_position
+	var monte := rad_to_deg(atan2(tete.dot(objectif.global_basis.y), tete.dot(-objectif.global_basis.z)))
+	_verifier(monte <= objectif.fov / 2.0, "le haut de sa tête est dans l'image (%.0f° au-dessus du centre, bord à %.0f°)" % [monte, objectif.fov / 2.0])
 	_lui.regles["reveil_m"] = 0.0
 	_lui.regles["reveil_tout_pres_m"] = 0.0
 	_lui._se_recoucher()

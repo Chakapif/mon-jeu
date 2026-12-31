@@ -91,11 +91,24 @@ func _avant(passage: Node) -> void:
 func _profil(cour: Node3D, garm: Node3D) -> void:
 	garm.corps.tenir("debout")
 	print("[OK] garrot ", garm.regles["garrot_m"], ", collier à ", garm.corps.collier() - garm.global_position)
-	# De profil et de près : le héros devant son pied avant, entre lui et la caméra.
+	# De profil et de près : la caméra là où aucun fût ne passe devant son poitrail ni sa tête,
+	# le héros entre elle et lui, à 12 m d'elle.
 	var o := garm.global_position
-	var cote: Vector3 = garm.avant().cross(Vector3.UP)
-	_heros.global_position = o + garm.avant() * 10.0 + cote * 8.0 + Vector3.UP * 0.2
-	_heros.cap = atan2(-cote.x, -cote.z)
+	var avant: Vector3 = garm.avant()
+	var vise: Vector3 = o + avant * 3.0 + Vector3.UP * 7.0
+	var depuis := Vector3.INF
+	for sens: float in [1.0, -1.0]:
+		for degres: float in [0.0, 12.0, -12.0, 24.0, -24.0, 36.0]:
+			var cote: Vector3 = avant.cross(Vector3.UP).rotated(Vector3.UP, deg_to_rad(degres)) * sens
+			var ici := o + avant * 8.0 + cote * 26.0 + Vector3.UP * 3.0
+			if depuis == Vector3.INF and _a_vue(cour, ici, [garm.os_du_corps("spine_05"), garm.os_du_corps("neck_02"), garm.os_du_corps("head")]):
+				depuis = ici
+	if depuis == Vector3.INF:
+		print("[!] aucune place sans fût devant lui : vue de côté quand même")
+		depuis = o + avant * 8.0 + avant.cross(Vector3.UP) * 26.0 + Vector3.UP * 3.0
+	var vers_lui := Vector3(vise.x - depuis.x, 0.0, vise.z - depuis.z).normalized()
+	_heros.global_position = Vector3(depuis.x, o.y + 0.2, depuis.z) + vers_lui * 12.0 + vers_lui.cross(Vector3.UP) * 2.5
+	_heros.cap = atan2(vers_lui.x, vers_lui.z)
 	for i in 30:
 		await physics_frame
 	var cam := Camera3D.new()
@@ -103,11 +116,20 @@ func _profil(cour: Node3D, garm: Node3D) -> void:
 	cam.environment = _heros.camera_rig.spring_arm.get_node("Camera3D").environment
 	cour.add_child(cam)
 	cam.fov = 62.0
-	cam.look_at_from_position(o + garm.avant() * 10.0 + cote * 25.0 + Vector3.UP * 2.5, o + garm.avant() * 3.0 + Vector3.UP * 7.0)
+	cam.look_at_from_position(depuis, vise)
 	cam.make_current()
 	await _photo("profil")
 	cam.queue_free()
 	_heros.camera_rig.spring_arm.get_node("Camera3D").make_current()
+
+
+# Rien du décor (calque 1) entre [param depuis] et chacun des [param points].
+func _a_vue(cour: Node3D, depuis: Vector3, points: Array) -> bool:
+	var espace := cour.get_world_3d().direct_space_state
+	for point: Vector3 in points:
+		if not espace.intersect_ray(PhysicsRayQueryParameters3D.create(depuis, point, 1)).is_empty():
+			return false
+	return true
 
 
 func _arrive(passage: Node, nom: String) -> void:

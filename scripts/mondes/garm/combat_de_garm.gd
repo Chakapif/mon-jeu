@@ -28,6 +28,7 @@ var _fini := false
 var _recul := 0.0        # m ajoutés au bras de la caméra du héros
 var _vue: Node3D         # le pied de caméra du héros, tant qu'on l'a changé
 var _vue_avant := {}
+var _tete_notee := -INF  # quand elle a levé les yeux vers sa tête pour la dernière fois (journal)
 var _cadre_note := -INF  # quand la vue a tourné vers lui pour la dernière fois (journal)
 
 
@@ -65,22 +66,32 @@ func _physics_process(delta: float) -> void:
 
 
 # On ne cherche pas un loup de 17 m : tant que le joueur ne tient pas la vue, elle tourne juste
-# assez pour le garder à « garde_deg » du centre. Tenue (un bouton de souris), elle est au joueur.
+# assez pour le garder à « garde_deg » du centre, et lève les yeux pour ne pas couper le haut de
+# sa tête (« tete_marge_deg » sous le bord). Tenue (un bouton de souris), elle est au joueur.
 func _process(delta: float) -> void:
 	if _vue == null or not is_instance_valid(_vue) or garm == null or not garm.en_combat() or _vue.en_rotation():
 		return
 	var fiche: Dictionary = garm.regles["camera"]
+	var vitesse := deg_to_rad(float(fiche["tourne_deg_s"])) * delta
 	var vers: Vector3 = garm.os_du_corps("pelvis") - _vue.global_position
 	if Vector2(vers.x, vers.z).length() < 2.0:
 		return
 	var ecart := angle_difference(_vue.global_rotation.y, atan2(-vers.x, -vers.z))
 	var garde := deg_to_rad(float(fiche["garde_deg"]))
-	if absf(ecart) <= garde:
-		return
-	_vue.rotation.y += signf(ecart) * minf(absf(ecart) - garde, deg_to_rad(float(fiche["tourne_deg_s"])) * delta)
-	if duree - _cadre_note > 5.0:
-		_noter("caméra : Garm sortait du cadre (%.0f° du centre), elle tourne vers lui ; le joueur la reprend d'un clic" % rad_to_deg(absf(ecart)))
-	_cadre_note = duree
+	if absf(ecart) > garde:
+		_vue.rotation.y += signf(ecart) * minf(absf(ecart) - garde, vitesse)
+		if duree - _cadre_note > 5.0:
+			_noter("caméra : Garm sortait du cadre (%.0f° du centre), elle tourne vers lui ; le joueur la reprend d'un clic" % rad_to_deg(absf(ecart)))
+		_cadre_note = duree
+	var camera: Camera3D = _vue.spring_arm.get_node("Camera3D")
+	var tete: Vector3 = garm.os_du_corps("head") + Vector3.UP * float(fiche["tete_haut_m"]) - camera.global_position
+	var monte := atan2(tete.dot(camera.global_basis.y), tete.dot(-camera.global_basis.z))
+	var bord := deg_to_rad(camera.fov / 2.0 - float(fiche["tete_marge_deg"]))
+	if monte > bord:
+		_vue.tourner(0.0, minf(monte - bord, vitesse), false)
+		if duree - _tete_notee > 5.0:
+			_noter("caméra : le haut de sa tête sortait de l'image (%.0f° au-dessus du centre), elle lève les yeux" % rad_to_deg(monte))
+		_tete_notee = duree
 
 
 # Il fait 17 m : la caméra du héros recule, monte et s'ouvre pour le voir en entier. Elle bute
