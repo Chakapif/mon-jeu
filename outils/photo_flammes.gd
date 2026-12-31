@@ -43,6 +43,11 @@ func _lancer() -> void:
 	if boss != null:
 		boss.set_physics_process(false)
 		boss.set_process(false)
+	# L'heure des flammes avance dans le _physics_process de dragon_attaques.gd : arrêtée, aucune
+	# flamme ne naît (deux planches vides). On le laisse tourner, sans attaque (« suspendu »).
+	_attaques.suspendu = true
+	_attaques.set_physics_process(true)
+	_attaques.process_mode = Node.PROCESS_MODE_ALWAYS
 	var centre := Vector3.INF
 	for k in 48:
 		var p: Vector3 = _attaques._sol(joueur.global_position + Vector3.UP * 30.0 + Vector3.FORWARD.rotated(Vector3.UP, k * PI / 4.0) * (20.0 + 15.0 * (k / 8)))
@@ -70,7 +75,10 @@ func _lancer() -> void:
 			await _images(DESSINEES)
 			await RenderingServer.frame_post_draw
 			images[[legeres, v]] = root.get_texture().get_image()
-		print("photo_flammes : flammes %s photographiées en %s" % ["légères" if legeres else "d'origine", centre.snappedf(0.1)])
+		var vues := 0
+		for f in _attaques.flaques:
+			vues += f.find_children("*", "GeometryInstance3D", true, false).filter(func(g: Node) -> bool: return g.is_visible_in_tree()).size()
+		print("photo_flammes : flammes %s photographiées en %s, %d objets de feu visibles" % ["légères" if legeres else "d'origine", centre.snappedf(0.1), vues])
 	var planche := Image.create(TAILLE.x * 2, TAILLE.y * VUES.size(), false, Image.FORMAT_RGB8)
 	for cle: Array in images:
 		var image: Image = images[cle]
