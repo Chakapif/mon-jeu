@@ -17,6 +17,7 @@ var _chemin: Array[Vector3] = []   # ses places libres, de la plus vieille à la
 var _depuis_la_derniere := 0.0
 var _ancre := Vector3.INF
 var _immobile := 0.0
+var _gene := ""                    # ce qui occupait la dernière place essayée
 
 
 func _init() -> void:
@@ -67,12 +68,17 @@ func _retenir(ici: Vector3, delta: float) -> void:
 
 func _remettre(ici: Vector3) -> void:
 	var formes := _formes_touchees()
+	var essayees := 0
+	_gene = ""
 	for i in range(_chemin.size() - 1, -1, -1):
 		var place: Vector3 = _chemin[i]
 		var loin := place.distance_to(ici)
 		if loin > float(reglages["rayon_m"]):
 			break
-		if loin < float(reglages["ecart_m"]) or not _libre(place):
+		if loin < float(reglages["ecart_m"]):
+			continue
+		essayees += 1
+		if not _libre(place):
 			continue
 		_heros.velocity = Vector3.ZERO
 		_heros.global_position = place + Vector3.UP * LEVE_M
@@ -81,8 +87,9 @@ func _remettre(ici: Vector3) -> void:
 		_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
 			float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
 		return
-	_noter("coincé %.0f s en %s, contre %s : aucune place libre de son chemin à moins de %.0f m" % [
-		float(reglages["coince_s"]), _ou(ici), formes, float(reglages["rayon_m"])])
+	_noter("coincé %.0f s en %s, contre %s : aucune place libre de son chemin à moins de %.0f m (%d retenues, %d essayées%s)" % [
+		float(reglages["coince_s"]), _ou(ici), formes, float(reglages["rayon_m"]), _chemin.size(), essayees,
+		", gênées par " + _gene if _gene != "" else ""])
 
 
 func _formes_touchees() -> String:
@@ -108,7 +115,10 @@ func _libre(place: Vector3) -> bool:
 			question.transform = Transform3D(enfant.global_basis, place + Vector3.UP * LEVE_M + (enfant.global_position - _heros.global_position))
 			question.collision_mask = _heros.collision_mask
 			question.exclude = siens
-			if not _heros.get_world_3d().direct_space_state.intersect_shape(question, 1).is_empty():
+			var touche := _heros.get_world_3d().direct_space_state.intersect_shape(question, 1)
+			if not touche.is_empty():
+				var autre: Object = touche[0]["collider"]
+				_gene = str((autre as Node).name) if autre is Node else "?"
 				return false
 	return true
 
