@@ -114,11 +114,11 @@ func _la_grande_porte() -> void:
 	_nuit.belier.set_physics_process(false)  # la porte tient
 	var brute: CharacterBody3D = _nuit.belier.brute
 	brute.tours = null
-	brute.global_position = Vector3(12.4, 0.1, -5.6)
+	brute.global_position = Vector3(12.4, 0.1, -7.0)
 	_dire("la brute du bélier", await _suivre(brute, face, 14.0), "à la grande porte")
 	brute.queue_free()
 	for sorte: String in SORTES:
-		var ennemi := _creer(sorte, Vector3(12.4, 0.1, -5.6))
+		var ennemi := _creer(sorte, Vector3(12.4, 0.1, -7.0))
 		_dire(sorte, await _suivre(ennemi, face, DUREE_S), "à la grande porte")
 		ennemi.queue_free()
 	await physics_frame

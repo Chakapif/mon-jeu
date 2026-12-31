@@ -109,16 +109,18 @@ func _derriere_la_porte() -> void:
 	var brute: CharacterBody3D = _nuit.belier.brute
 	brute.tours = null
 	var depart := brute.global_position
-	brute.global_position = Vector3(12.4, 0.1, -5.6)
+	brute.global_position = Vector3(12.4, 0.1, -7.0)
 	_coups = 0
 	await _secondes(20.0)
 	_verifier(_coups == 0, "la brute du bélier : %d coup(s) à travers la grande porte en 20 s" % _coups)
 	_verifier(brute.global_position.distance_to(depart) < 8.0 and brute.global_position.z < -4.0, "elle reste dehors, à %.1f m de son poste" % brute.global_position.distance_to(depart))
-	brute.global_position = Vector3(12.4, 0.1, -5.6)
+	brute.global_position = Vector3(12.4, 0.1, -7.0)
 	Catalogue.forcer_systeme("murs_arretent_les_coups", false)
 	_coups = 0
 	await _secondes(20.0)
-	_verifier(_coups > 0, "témoin, le système éteint : elle touche à travers la porte (%d coup(s))" % _coups)
+	# La porte la tient maintenant à distance du bois (porte.gd, « devant_m ») : même sans le
+	# système, son coup n'atteint plus le héros collé derrière.
+	_verifier(_coups == 0 and brute.global_position.z < -5.5, "le système éteint, la porte épaisse la tient encore à distance (%d coup(s), z %.1f)" % [_coups, brute.global_position.z])
 	Catalogue.forcer_systeme("murs_arretent_les_coups", true)
 	brute.queue_free()
 	await _secondes(0.2)
@@ -134,7 +136,7 @@ func _derriere_la_herse() -> void:
 	_heros.global_position = Vector3(-12.0, 0.1, 46.8)
 	var eux: Array[CharacterBody3D] = []
 	for sorte: String in ["squelette_golem", "squelette_hache", "squelette_guerrier"]:
-		eux.append(_creer(sorte, Vector3(-13.2 + eux.size() * 1.2, 0.1, 44.2)))
+		eux.append(_creer(sorte, Vector3(-13.2 + eux.size() * 1.2, 0.1, 43.2)))
 	_coups = 0
 	await _secondes(15.0)
 	_verifier(_coups == 0, "trois ennemis à la herse baissée : %d coup(s) au travers en 15 s" % _coups)

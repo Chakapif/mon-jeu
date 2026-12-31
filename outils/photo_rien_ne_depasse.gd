@@ -57,7 +57,7 @@ func _lancer() -> void:
 	_nuit.belier.set_physics_process(false)
 	var brute: CharacterBody3D = _nuit.belier.brute
 	brute.tours = null
-	brute.global_position = Vector3(12.4, 0.1, -5.6)
+	brute.global_position = Vector3(12.4, 0.1, -7.0)
 	_oeil.global_position = Vector3(15.2, 2.2, 0.6)
 	_oeil.look_at(Vector3(12.2, 1.9, -4.5))
 	await _le_pire("porte", brute, _face_du_dedans(_nuit.porte), 16.0)
