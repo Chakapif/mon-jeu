@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 76 sur le chemin de l'histoire, 37 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 78 sur le chemin de l'histoire, 35 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -144,7 +144,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Épée, hache, dague, arc, arbalète, bâton | 5 — la quête 5 donne une arme | dans l'histoire | chez un marchand — Isaure, et les pièces des quêtes. |  |
-| L'épée à deux mains, le marteau, la lance |  | à mettre dans l'histoire | chez un marchand — Isaure. |  |
+| L'épée à deux mains, le marteau, la lance | 12 — forge | dans l'histoire | par la quête 12 — Isaure donne l'épée à deux mains ; les autres se vendent chez elle. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
 | Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
@@ -160,7 +160,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
 | Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
-| Forger à l'enclume de la cour |  | à mettre dans l'histoire | à pied |  |
+| Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
 | Dépecer un corps |  | partout | dès la partie neuve |  |
 | Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
