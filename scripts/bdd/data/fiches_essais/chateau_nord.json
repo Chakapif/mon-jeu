@@ -7,6 +7,7 @@
 	"comment": "Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.",
 	"trace": "\\[tour\\] entré : ",
 	"reglages": [
+		{"nom": "À la meurtrière, clic droit tenu : la caméra à tant de mètres devant le héros (0 : jamais)", "fichier": "scripts/bdd/data/essai/reglages.json", "cle": "camera_meurtriere_m"},
 		{"nom": "Hauteur et épaisseur des murs (HM, EP, en m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py)", "fichier": "outils/chateau_nord/murs.py", "cle": ""},
 		{"nom": "Place et taille des petites portes (PORTE_X, PORTE_L, PORTE_H, en m)", "fichier": "outils/chateau_nord/murs.py", "cle": ""},
 		{"nom": "Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": ""},
