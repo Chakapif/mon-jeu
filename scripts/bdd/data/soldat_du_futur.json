@@ -23,7 +23,7 @@
 	"fusil": {
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
-		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0,
+		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0, "changement_s": 0.6,
 		"_modele": "L'arme à l'écran, bras compris (DJMaesen, CC-BY 4.0, assets/soldat/LICENSE.txt). Fait par outils/soldat_glb.py depuis la banque. Une seule animation : moments_s dit où s'y placer (secondes). viseur, bouche, ejection : dans le modèle, avant grandeur. hanche, oeil : où va son viseur, en mètres devant l'œil (x à droite, y en haut, z derrière). Choix provisoires : le tir est le petit mouvement du début ; bouche et ejection sont estimées.",
 		"modele": {
 			"chemin": "res://assets/soldat/carabine.glb", "grandeur": 0.4, "tourne_deg": 180.0,
@@ -33,6 +33,17 @@
 	},
 	"_loin": "Fusil en main seulement. ennemis_de_plus_m : les ennemis sont chargés de tant de mètres plus loin (80 + 50 = 130 m, retirés à 145 m), actif_de_plus_m : éveillés aussi plus loin (50 + 80 = 130 m) ; on ne voit jamais un ennemi apparaître à moins de 100 m. poursuite_m : un ennemi touché le poursuit jusqu'à tant de mètres de son poste (50 ou 60 sinon). Choix provisoires.",
 	"loin": { "ennemis_de_plus_m": 50.0, "actif_de_plus_m": 80.0, "poursuite_m": 150.0 },
+	"_precision": "Le fusil de précision : la molette passe de la carabine à lui (pas à bord, où elle reste le zoom). Il ne dit que ce qui change de « fusil ». Un coup par appui (coup_par_coup), le verrou entre deux (entre_balles_s). Dégâts par seconde à peu près ceux de la rafale, recharges comprises : 30 × 0,32 en 5 s, contre 5 × 3,3 en 8,5 s. recul_fois : multiplie le recul. changement_s (dans fusil) : le geste, sans tirer. Tout est un choix provisoire.",
+	"precision": {
+		"balles": 5, "entre_balles_s": 1.5, "recharge_s": 2.5, "portee_m": 100.0, "coup_par_coup": true,
+		"part_de_l_attaque": 3.3, "tete": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0,
+		"modele": {
+			"chemin": "res://assets/soldat/precision.glb", "grandeur": 0.0087, "tourne_deg": 180.0,
+			"viseur": [0.0, 17.846, 3.461], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21],
+			"bouche": [0.0, 11.378, 106.9], "ejection": [-1.5, 11.0, 12.0],
+			"moments_s": { "repos": 0.0, "tir": [0.0, 1.42], "recharge": [1.42, 3.26], "sortie": [6.1, 6.67] }
+		}
+	},
 	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent. Calés sur l'animation de la carabine (2,72 s, 3,46 s, 3,94 s), choix provisoire.",
 	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.18, "chargeur_mis": 0.54, "culasse": 0.79 },
 	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",

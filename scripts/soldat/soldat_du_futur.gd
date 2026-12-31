@@ -33,6 +33,8 @@ signal recharge_finie
 ## « chargeur_retire », « chargeur_mis » ou « culasse ».
 signal temps_de_recharge(lequel: String)
 signal or_eclate(point: Vector3)
+## La molette : il change d'arme (« carabine » ou « precision »), avec le geste.
+signal arme_changee(nom: String)
 
 const SYSTEME := "soldat_du_futur"
 const ID := "soldat"
@@ -76,6 +78,8 @@ const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
 ## Calque d'affichage du corps du héros : sa caméra ne le dessine pas, son ombre reste.
 const CORPS := 1 << 17
+## Les deux armes, dans l'ordre de la molette. « precision » ne dit que ce qui change.
+const ARMES := ["carabine", "precision"]
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 var voulu := false     ## la façon est prise
@@ -87,6 +91,11 @@ var recharge := 0.0    ## secondes avant la fin de la recharge
 var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
 var ecart := 0.0       ## degrés de plus, après une rafale
 var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
+var arme := "carabine" ## celle qu'il a en main
+## Les réglages de l'arme en main : « fusil », ou « fusil » et « precision » réunis.
+var fiche_arme: Dictionary = reglages["fusil"]
+var _balles_de := {}        # ce qui reste dans le chargeur de l'arme posée
+var _avant_changement := 0.0
 var _a_la_lunette := false  # pour écrire au journal quand l'œil y entre et en sort
 var _trop_loin := false     # pour écrire au journal quand le viseur passe la portée
 var _portees_d_avant := {}  # dessin (numéro) -> [dessin, début, fin] : la lunette les a grossies
@@ -152,7 +161,7 @@ func _ready() -> void:
 	_donnees = get_node("/root/Joueur")
 	corps_vise = CorpsVise.new(reglages["fusil"])
 	# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
-	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / float(reglages["vue"]["lunette_grossit"])))
+	_calculer_la_lunette()
 	_facons = get_parent()
 	_carte = _facons.get_parent()
 	_joueur = _carte.get_node("Player")
@@ -236,7 +245,9 @@ func prendre() -> String:
 		return "Pas maintenant"
 	voulu = true
 	repose = false
-	balles = int(reglages["fusil"]["balles"])
+	_prendre_l_arme("carabine")
+	_balles_de = {}
+	balles = int(fiche_arme["balles"])
 	grenades = int(reglages["grenade"]["nombre"])
 	recharge = 0.0
 	_avant_grenade = 0.0
@@ -477,7 +488,7 @@ func _lever() -> void:
 	_montrer_le_chargeur()
 	_son("soldat_fusil_leve")
 	_noter("fusil levé (%s) en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
-		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
+		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), grossit()])
 	_voir_loin(true)
 	leve.emit()
 
@@ -720,7 +731,9 @@ func _physics_process(delta: float) -> void:
 		_jouer_les_temps()
 		if recharge <= 0.0:
 			_remplir()
-	if _gachette and peut_tirer() and _avant_balle <= 0.0:
+	_avant_changement = maxf(_avant_changement - delta, 0.0)
+	# Coup par coup : une balle par appui, et le verrou entre deux.
+	if _gachette and peut_tirer() and _avant_balle <= 0.0 and (_nouvel_appui or not fiche_arme.get("coup_par_coup", false)):
 		_tirer()
 	_mesurer_le_viseur()
 	_choisir_l_allure()
@@ -768,7 +781,7 @@ func ennemis_eveilles() -> int:
 
 ## Au-delà, une balle ne fait rien.
 func portee_du_tir() -> float:
-	return reglages["fusil"]["portee_m"]
+	return fiche_arme["portee_m"]
 
 
 # Un rayon par image, au milieu de la vue : le viseur dit si c'est trop loin.
@@ -783,11 +796,11 @@ func _mesurer_le_viseur() -> void:
 		_trop_loin = loin
 		_noter("viseur : %s" % (("trop loin, %.0f m" % au_viseur if au_viseur < INF else "le ciel") if loin else "à portée, %.0f m" % au_viseur))
 	if _a_la_lunette and Engine.get_physics_frames() % 12 == 0:
-		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"])  # ceux qui viennent d'arriver
+		_grossir_les_ennemis(grossit())  # ceux qui viennent d'arriver
 	if dans_la_lunette() != _a_la_lunette:
 		_a_la_lunette = not _a_la_lunette
-		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"] if _a_la_lunette else 1.0)
-		_noter("lunette : l'œil y entre, ×%.0f" % float(reglages["vue"]["lunette_grossit"]) if _a_la_lunette else "lunette : l'œil en sort")
+		_grossir_les_ennemis(grossit() if _a_la_lunette else 1.0)
+		_noter("lunette : l'œil y entre, ×%.0f" % grossit() if _a_la_lunette else "lunette : l'œil en sort")
 
 
 func _choisir_l_allure() -> void:
@@ -823,9 +836,9 @@ func viser(oui: bool) -> void:
 
 
 func recharger() -> bool:
-	if not en_main or recharge > 0.0 or balles >= int(reglages["fusil"]["balles"]):
+	if not en_main or recharge > 0.0 or balles >= int(fiche_arme["balles"]):
 		return false
-	recharge = reglages["fusil"]["recharge_s"]
+	recharge = fiche_arme["recharge_s"]
 	_temps_joues = 0
 	_ecrire_le_chargeur()
 	_montrer_le_chargeur()
@@ -835,7 +848,7 @@ func recharger() -> bool:
 
 ## Où en est la recharge, de 0 à 1.
 func part_de_recharge() -> float:
-	return 1.0 - recharge / float(reglages["fusil"]["recharge_s"]) if recharge > 0.0 else 0.0
+	return 1.0 - recharge / float(fiche_arme["recharge_s"]) if recharge > 0.0 else 0.0
 
 
 # Le chargeur sort, le neuf entre, la culasse claque : l'arme bouge et sonne aux mêmes instants.
@@ -849,9 +862,46 @@ func _jouer_les_temps() -> void:
 
 func _remplir() -> void:
 	recharge = 0.0
-	balles = int(reglages["fusil"]["balles"])
+	balles = int(fiche_arme["balles"])
 	_montrer_le_chargeur()
 	recharge_finie.emit()
+
+
+## Combien la lunette de l'arme en main grossit.
+func grossit() -> float:
+	return fiche_arme.get("lunette_grossit", reglages["vue"]["lunette_grossit"])
+
+
+# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
+func _calculer_la_lunette() -> void:
+	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / grossit()))
+
+
+func _prendre_l_arme(nom: String) -> void:
+	arme = nom
+	fiche_arme = reglages["fusil"] if nom == "carabine" else reglages["fusil"].merged(reglages[nom], true)
+	_calculer_la_lunette()
+
+
+## La molette : l'autre arme, chacune garde son chargeur. Pas à bord, ni pendant le geste.
+## Une recharge commencée est perdue.
+func changer_d_arme() -> bool:
+	if not en_main or avion.en_vol or _avant_changement > 0.0:
+		return false
+	_ecrire_le_chargeur()
+	_balles_de[arme] = balles
+	_prendre_l_arme(ARMES[(ARMES.find(arme) + 1) % ARMES.size()])
+	balles = int(_balles_de.get(arme, fiche_arme["balles"]))
+	recharge = 0.0
+	_temps_joues = 0
+	_avant_changement = reglages["fusil"]["changement_s"]
+	_avant_balle = maxf(_avant_balle, _avant_changement)
+	ecart = 0.0
+	_montrer_le_chargeur()
+	_son("soldat_fusil_leve")
+	_noter("arme : %s, %d / %d balles, portée %.0f m, lunette ×%.0f" % [arme, balles, int(fiche_arme["balles"]), portee_du_tir(), grossit()])
+	arme_changee.emit(arme)
+	return true
 
 
 ## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.
@@ -869,7 +919,7 @@ func ecart_total() -> float:
 
 
 func _tirer() -> void:
-	var fiche: Dictionary = reglages["fusil"]
+	var fiche: Dictionary = fiche_arme
 	var net := _nouvel_appui and _depuis_balle >= float(fiche["net_apres_s"])
 	_nouvel_appui = false
 	_avant_balle += float(fiche["entre_balles_s"])
@@ -885,7 +935,8 @@ func _tirer() -> void:
 	var ecarts: Dictionary = reglages["ecart_deg"]
 	ecart = minf(ecart + lerpf(ecarts["par_balle"], ecarts["par_balle_vise"], part_visee), ecarts["maximum"])
 	var recul: Dictionary = reglages["recul_deg"]
-	_recul += Vector2(randf_range(-1.0, 1.0) * float(recul["cote"]), float(recul["haut"])) * lerpf(1.0, recul["vise_part"], part_visee)
+	_recul += Vector2(randf_range(-1.0, 1.0) * float(recul["cote"]), float(recul["haut"])) * lerpf(1.0, recul["vise_part"], part_visee) \
+		* float(fiche.get("recul_fois", 1.0))
 	_choc = 1.0
 	_son("soldat_tir")
 	var regeneration := _joueur.get_node_or_null("Regeneration")
@@ -953,7 +1004,7 @@ func _est_la_tete(ennemi: Node3D, point: Vector3) -> bool:
 
 
 func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
-	var fiche: Dictionary = reglages["fusil"]
+	var fiche: Dictionary = fiche_arme
 	if net:
 		_tirer_sur_l_or(ennemi)
 	if ennemi.has_method("provoquer"):
@@ -1115,6 +1166,8 @@ func _input(evenement: InputEvent) -> void:
 			presser_la_gachette(evenement.pressed)
 		elif evenement.button_index == MOUSE_BUTTON_RIGHT:
 			viser(evenement.pressed)
+		elif evenement.pressed and evenement.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			changer_d_arme()
 		if evenement.pressed:
 			get_viewport().set_input_as_handled()
 	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:
@@ -1225,7 +1278,7 @@ func _montrer_l_avion() -> void:
 
 
 func _montrer_le_chargeur() -> void:
-	var plein: int = int(reglages["fusil"]["balles"])
+	var plein: int = int(fiche_arme["balles"])
 	_hud.montrer_ressource(balles, plein, "Recharge…" if recharge > 0.0 else "%d / %d" % [balles, plein],
 		Color(str(reglages["couleur_du_chargeur"])))
 

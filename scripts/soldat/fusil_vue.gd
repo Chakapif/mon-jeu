@@ -55,6 +55,7 @@ var _bouche := Vector3(0, 0.008, -0.64)     # l'éclair part d'ici
 var _ejection := Vector3(0.035, 0.02, -0.02)  # et la douille d'ici
 ## L'arme animée : son lecteur, ses moments (secondes de l'animation), et où on en est.
 var _anim: AnimationPlayer
+var _armes := {}          # nom -> ce que _poser_l_arme_animee() a posé
 var _hanche := HANCHE
 var _oeil := OEIL
 var _moments := {}
@@ -74,13 +75,21 @@ func _ready() -> void:
 	add_child(_arme)
 	var anime: Dictionary = _soldat.reglages["fusil"].get("modele", {})
 	if not anime.is_empty() and ResourceLoader.exists(anime["chemin"]):
-		_poser_l_arme_animee(anime)
+		_armes["carabine"] = _poser_l_arme_animee(anime)
+		var autre: Dictionary = _soldat.reglages.get("precision", {}).get("modele", {})
+		if not autre.is_empty() and ResourceLoader.exists(autre["chemin"]):
+			_armes["precision"] = _poser_l_arme_animee(autre)
+		_culasse = Node3D.new()  # l'animation fait tout bouger
+		_arme.add_child(_culasse)
+		_chargeur = _culasse
 	elif ResourceLoader.exists(MODELE):
 		_poser_le_modele()
 	else:
 		_poser_les_formes()
 	_culasse_au_repos = _culasse.position.z
 	_creer_l_eclair()
+	if not _armes.is_empty():
+		_choisir("carabine")
 	_creer_les_douilles()
 	_creer_les_marques()
 	_creer_la_poussiere()
@@ -88,6 +97,7 @@ func _ready() -> void:
 	_soldat.baisse.connect(_sur_baisse)
 	_soldat.tire.connect(_sur_tir)
 	_soldat.temps_de_recharge.connect(_sur_temps)
+	_soldat.arme_changee.connect(_sur_arme)
 	_sur_baisse()
 
 
@@ -111,34 +121,54 @@ func _poser_le_modele() -> void:
 		_arme.add_child(_culasse)
 
 
-# Placée pour que son viseur tombe sur VISEUR ; le canon vers -Z.
-func _poser_l_arme_animee(fiche: Dictionary) -> void:
+# Placée pour que son viseur tombe sur VISEUR ; le canon vers -Z. Cachée jusqu'à _choisir().
+func _poser_l_arme_animee(fiche: Dictionary) -> Dictionary:
 	var modele := (load(fiche["chemin"]) as PackedScene).instantiate() as Node3D
 	_arme.add_child(modele)
+	modele.visible = false
 	var tour := Basis(Vector3.UP, deg_to_rad(float(fiche["tourne_deg"]))).scaled(Vector3.ONE * float(fiche["grandeur"]) / GRANDEUR)
 	var dans_le_noeud := func(point: Array) -> Vector3:
 		return VISEUR + tour * (Vector3(point[0], point[1], point[2]) - Vector3(fiche["viseur"][0], fiche["viseur"][1], fiche["viseur"][2]))
 	modele.transform = Transform3D(tour, dans_le_noeud.call([0.0, 0.0, 0.0]))
-	_bouche = dans_le_noeud.call(fiche["bouche"])
-	# Où va son viseur devant l'œil, à la hanche puis en visant.
-	_hanche = Vector3(fiche["hanche"][0], fiche["hanche"][1], fiche["hanche"][2]) - VISEUR * GRANDEUR
-	_oeil = Vector3(fiche["oeil"][0], fiche["oeil"][1], fiche["oeil"][2]) - VISEUR * GRANDEUR
-	_ejection = dans_le_noeud.call(fiche["ejection"])
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in maille.mesh.get_surface_count():
 			var matiere := maille.get_active_material(i)
 			if matiere is BaseMaterial3D:
 				maille.set_surface_override_material(i, _pres_de_l_oeil(matiere.duplicate()))
-	_anim = modele.find_children("*", "AnimationPlayer", true, false).front() as AnimationPlayer
-	_moments = fiche["moments_s"]
-	var nom: StringName = _anim.get_animation_list()[0]
-	_anim.get_animation(nom).loop_mode = Animation.LOOP_NONE
-	_anim.play(nom)
-	_anim.pause()
-	_culasse = Node3D.new()  # l'animation fait tout bouger
-	_arme.add_child(_culasse)
-	_chargeur = _culasse
+	var anim := modele.find_children("*", "AnimationPlayer", true, false).front() as AnimationPlayer
+	var nom: StringName = anim.get_animation_list()[0]
+	anim.get_animation(nom).loop_mode = Animation.LOOP_NONE
+	anim.play(nom)
+	anim.pause()
+	# Où va son viseur devant l'œil, à la hanche puis en visant.
+	return {"noeud": modele, "anim": anim, "moments": fiche["moments_s"],
+		"hanche": Vector3(fiche["hanche"][0], fiche["hanche"][1], fiche["hanche"][2]) - VISEUR * GRANDEUR,
+		"oeil": Vector3(fiche["oeil"][0], fiche["oeil"][1], fiche["oeil"][2]) - VISEUR * GRANDEUR,
+		"bouche": dans_le_noeud.call(fiche["bouche"]), "ejection": dans_le_noeud.call(fiche["ejection"])}
+
+
+# L'arme de ce nom en main, l'autre cachée. Sans son modèle, celui de la carabine.
+func _choisir(nom: String) -> void:
+	var choisie: Dictionary = _armes.get(nom, _armes["carabine"])
+	for une: Dictionary in _armes.values():
+		une["noeud"].visible = une == choisie
+	_anim = choisie["anim"]
+	_moments = choisie["moments"]
+	_hanche = choisie["hanche"]
+	_oeil = choisie["oeil"]
+	_bouche = choisie["bouche"]
+	_ejection = choisie["ejection"]
+	_eclair.position = _bouche
+	_lampe.position = _bouche + Vector3(0, 0.042, -0.11)
+
+
+# La molette : l'autre arme sort, avec son geste.
+func _sur_arme(nom: String) -> void:
+	if not _armes.is_empty():
+		_choisir(nom)
+	_sortie = 0.0
+	_depuis_tir = INF
 
 
 ## La seconde de l'animation à montrer : l'arme qui sort, la recharge, le coup, ou le repos.
@@ -214,6 +244,8 @@ func _sur_leve() -> void:
 	position = COURSE + Vector3(0, -0.25, 0)
 	_sortie = 0.0
 	_depuis_tir = INF
+	if not _armes.is_empty():
+		_choisir(_soldat.arme)
 	set_process(true)
 
 

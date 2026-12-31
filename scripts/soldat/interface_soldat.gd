@@ -132,7 +132,7 @@ func _remplir_les_cases() -> void:
 		_dire(2, 0.0, 1.0, "bombe" if avion.bombes > 0 else "larguée", avion.bombes == 0)
 		_dire(3, 0.0, 1.0, "%d s" % ceili(avion.reste))
 		return
-	var fusil: Dictionary = _soldat.reglages["fusil"]
+	var fusil: Dictionary = _soldat.fiche_arme
 	var grenade: Dictionary = _soldat.reglages["grenade"]
 	_dire(0, _soldat._combat.recharge_restante(_soldat.ROULADE), Catalogue.obtenir_capacite(_soldat.ROULADE)["delai_recharge"], "")
 	_dire(1, _soldat.recharge, fusil["recharge_s"], "%d / %d" % [_soldat.balles, int(fusil["balles"])])

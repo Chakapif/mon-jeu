@@ -161,6 +161,7 @@ func _lancer() -> void:
 		await _tester_les_degats()
 		await _tester_la_portee()
 		await _tester_les_touches()
+		await _tester_la_precision()
 		await _tester_la_fragilite()
 		await _tester_l_or()
 		await _tester_la_roulade()
@@ -446,6 +447,73 @@ func _tester_les_touches() -> void:
 	await _physique(10)
 	_regarder_au_large()
 	await _physique(5)
+
+
+func _molette(vers_le_haut := false) -> void:
+	for enfonce: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_WHEEL_UP if vers_le_haut else MOUSE_BUTTON_WHEEL_DOWN
+		e.pressed = enfonce
+		e.position = Vector2(root.size) / 2.0
+		root.push_input(e, true)
+
+
+# Le fusil de précision : la molette, un coup par appui, 100 m, et la tête compte plus.
+func _tester_la_precision() -> void:
+	print("-- Fusil de précision --")
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	_joueur.global_position = ICI
+	await _physique(10)
+	_regarder_au_large()
+	await _physique(5)
+	_soldat.balles = 17
+	_molette()
+	await _images()
+	_verifier(_soldat.arme == "precision" and _soldat.balles == 5 and is_equal_approx(_soldat.portee_du_tir(), 100.0),
+		"molette : le fusil de précision, 5 balles, 100 m (%s, %d, %.0f)" % [_soldat.arme, _soldat.balles, _soldat.portee_du_tir()])
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] arme : precision")), "le journal le dit")
+	_verifier(_soldat.fusil._anim == null or _soldat.fusil._anim == _soldat.fusil._armes.get("precision", _soldat.fusil._armes["carabine"])["anim"], "son modèle en main")
+	_molette()
+	await _images()
+	_verifier(_soldat.arme == "precision", "pendant le geste, la molette ne fait rien")
+	await _physique(45)
+	# Coup par coup : la gâchette tenue ne tire qu'une balle.
+	_soldat.presser_la_gachette(true)
+	await _physique(150)
+	_soldat.presser_la_gachette(false)
+	_verifier(_soldat.balles == 4, "gâchette tenue 2,5 s : une seule balle (%d restent)" % _soldat.balles)
+	_soldat.presser_la_gachette(true)
+	await _physique(2)
+	_soldat.presser_la_gachette(false)
+	_verifier(_soldat.balles == 3, "un nouvel appui tire, après le verrou (%d restent)" % _soldat.balles)
+	# Les mêmes dégâts par seconde, à peu près, recharges comprises.
+	var c: Dictionary = _soldat.reglages["fusil"]
+	var p: Dictionary = _soldat.fiche_arme
+	var rafale := float(c["balles"]) * float(c["part_de_l_attaque"]) / (float(c["balles"]) * float(c["entre_balles_s"]) + float(c["recharge_s"]))
+	var precis := float(p["balles"]) * float(p["part_de_l_attaque"]) / (float(p["balles"]) * float(p["entre_balles_s"]) + float(p["recharge_s"]) - float(p["entre_balles_s"]))
+	_verifier(absf(precis / rafale - 1.0) < 0.2 and float(p["tete"]) > float(c["tete"]),
+		"par seconde : %.2f contre %.2f à la rafale ; la tête ×%.1f contre ×%.1f" % [precis, rafale, p["tete"], c["tete"]])
+	_verifier(_soldat.grossit() >= 4.0, "sa lunette grossit %.0f fois" % _soldat.grossit())
+	# 95 m : touché ; 105 m : rien. En l'air, vers le haut : rien entre les deux.
+	for cas: Array in [[95.0, true], [105.0, false]]:
+		var ennemi := await _poser_un_ennemi()
+		ennemi.set_physics_process(false)
+		var sens := (_joueur.devant() + Vector3.UP * 0.45).normalized()
+		ennemi.global_position = _soldat.vue.global_position + sens * float(cas[0]) - Vector3.UP * 0.9
+		await _physique(3)
+		_viser(ennemi.global_position + Vector3.UP * 0.9)
+		var coup: Dictionary = _soldat._suivre_la_balle(_soldat.vue.global_position, -_soldat.vue.global_basis.z)
+		_verifier((coup["ennemi"] == ennemi) == cas[1], "ennemi à %.0f m : %s" % [cas[0], "touché" if coup["ennemi"] == ennemi else "rien"])
+		ennemi.queue_free()
+		await _physique(2)
+	_molette()
+	await _images()
+	_verifier(_soldat.arme == "carabine" and _soldat.balles == 17 and is_equal_approx(_soldat.grossit(), 4.0), "et la carabine revient, son chargeur tel quel")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_soldat.balles = 30
+	await _physique(45)
 
 
 func _tester_la_fragilite() -> void:

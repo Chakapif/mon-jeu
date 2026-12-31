@@ -28,3 +28,12 @@ This work is based on "fps animated carbine"
 by DJMaesen (https://sketchfab.com/bumstrum)
 licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
 Changes: packed into one .glb, textures reduced to 1024 pixels (outils/soldat_glb.py).
+
+---------------------------------------------------------------------------
+precision.glb
+
+This work is based on "sniper animated"
+(https://sketchfab.com/3d-models/sniper-animated-b48999a250b2433da59f705c371a49b2)
+by DJMaesen (https://sketchfab.com/bumstrum)
+licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+Changes: packed into one .glb, textures reduced to 1024 pixels (outils/soldat_glb.py).
