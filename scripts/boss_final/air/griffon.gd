@@ -58,6 +58,7 @@ const DESCENTE_S := 1.4  # du ciel au Nid
 const PRIORITE_S := 0.1
 ## Où il se pose au Nid, du centre de l'îlot vers l'extérieur.
 const PLACE_AU_NID := 4.2
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 var arene: Node3D      # plateforme_air.gd
 var reglages: Dictionary
@@ -94,7 +95,7 @@ func _ready() -> void:
 ## Sa vie est fixée ici : elle dépend du niveau du combat et du nombre de joueurs.
 func reveiller(_joueurs: Array) -> void:
 	var fiche: Dictionary = reglages["griffon"]
-	var vie := ExamenDegats.vie_pour(self, float(fiche["vie_s"]))
+	var vie := ExamenDegats.vie_pour(self, VieSuitLesSorts.avant("griffon.vie_s", float(fiche["vie_s"])))
 	cible = Cible.new({"nom": fiche["nom"], "niveau": ExamenDegats.niveau_du_combat(self), "points_de_vie": vie,
 		"rayon_corps": fiche["rayon_corps_m"], "famille": "griffon"})
 	cible.touchable = true

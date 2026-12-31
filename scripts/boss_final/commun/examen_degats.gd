@@ -31,6 +31,7 @@ const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Fissures := preload("res://scripts/boss_final/commun/fissures.gd")
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 var cible: Node3D
 var seuil := 1.0
@@ -86,7 +87,7 @@ func annuler() -> void:
 static func seuil_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
 		resistances := {}) -> float:
 	return _joueurs(noeud) * float(_reglages()["part"]) \
-		* degats_parfaits(_heros_attendu(noeud), duree_s, adversaire, resistances)
+		* degats_parfaits(_heros_attendu(noeud), duree_s, adversaire, resistances) * _suit_les_sorts(noeud)
 
 
 ## La vie d'un combattant qui doit tenir [param duree_s] secondes face à des joueurs
@@ -95,7 +96,15 @@ static func seuil_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFi
 static func vie_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
 		resistances := {}) -> int:
 	return maxi(roundi(_joueurs(noeud) * _degats(_heros_attendu(noeud), duree_s, adversaire,
-		VieSelonNiveau.reglage("part_reelle"), VieSelonNiveau.reglage("part_contact"), resistances)), 1)
+		VieSelonNiveau.reglage("part_reelle"), VieSelonNiveau.reglage("part_contact"), resistances)
+		* _suit_les_sorts(noeud)), 1)
+
+
+# La vie suit la force des sorts (vie_suit_les_sorts.gd) : 1.0 tant que la règle est éteinte.
+static func _suit_les_sorts(noeud: Node) -> float:
+	if not VieSuitLesSorts.actif():
+		return 1.0
+	return VieSuitLesSorts.facteur_du_heros(noeud.get_node("/root/Joueur"), niveau_du_combat(noeud))
 
 
 ## Dégâts d'un joueur parfait du niveau de [param personnage], avec l'arme de

@@ -1,0 +1,29 @@
+{
+	"_lisez_moi": "La vie des boss suit la force des sorts (vie_suit_les_sorts.gd). Avec les talents (#1617), une ouverture d'un boss lui coûte bien plus qu'avant : la foudre passe de 682 à 1748 % d'une attaque plus faible, les poignards partent par trois. Allumée, cette règle multiplie la vie de chaque boss par ce qu'une ouverture retire de plus qu'avant les talents, à niveau et arme égaux : même part de vie par ouverture qu'avant. « actif » : le seul réglage ; éteinte, rien ne change, au coup près. « avant_talents » : la force des sorts du 30/12 au soir (force_des_sorts.json avant #1617) et le coup automatique d'alors sur la carte d'essai (reglages : 33 au contact, 50 à distance). « ouverture » : les sorts d'une ouverture, colonne par colonne (ceux du joueur de test_gardiens.gd et d'outils/forces_et_vies.gd). « boss » : les ennemis à « tient_s » (pnjs.json) qui sont des boss ; les autres ne bougent pas. « repris_a_la_main » : les boss déjà renforcés à la main pour les talents ; allumée, la règle repart de leur valeur d'avant, pour ne pas compter deux fois. Proposition, en attente du game designer.",
+	"actif": false,
+	"avant_talents": {
+		"attaque": {"contact": 33.0, "distance": 50.0, "baton": 33.0},
+		"_baton": "avant, le bâton prenait la colonne « contact »",
+		"pour_cent": {
+			"coup_puissant": {"contact": 242},
+			"tir_puissant": {"distance": 120},
+			"coup_rapide": {"contact": 97},
+			"tir_rapide": {"distance": 50},
+			"lancer_poignards": {"contact": 91, "distance": 60},
+			"boule_de_feu": {"contact": 409, "distance": 270},
+			"foudre": {"contact": 682, "distance": 450}
+		}
+	},
+	"ouverture": {
+		"contact": ["coup_puissant", "foudre", "boule_de_feu", "coup_rapide"],
+		"distance": ["tir_puissant", "foudre", "boule_de_feu", "tir_rapide"],
+		"baton": ["coup_puissant", "foudre", "boule_de_feu", "coup_rapide"]
+	},
+	"boss": ["roi_du_tumulus", "gardien_orages", "veille_de_l_eglise", "feux_fonceur", "feux_souffleur", "seigneur_draugr", "garm"],
+	"repris_a_la_main": {
+		"_": "clé : où vit la valeur ; nombre : la valeur d'avant les talents.",
+		"griffon.vie_s": 140.0,
+		"roi_du_tumulus.tient_s": 40.0,
+		"gardiens.vie_part": {"gardien_ogre": 1.78, "gardien_yeti": 1.78, "gardien_elementaire": 1.6, "gardien_geant": 1.78}
+	}
+}

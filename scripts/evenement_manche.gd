@@ -41,6 +41,7 @@ const VolMJ := preload("res://scripts/vol_mj.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 signal etape_finie(numero: int)
 
@@ -1598,7 +1599,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
-	pv = roundi(pv * _part_du_duel())
+	pv = roundi(pv * _part_du_duel() * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
 	if du_final > 0:
 		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois
