@@ -3499,6 +3499,11 @@ func _talent_a_prendre(talents) -> String:
 		var id := str(t.get("id", ""))
 		if not str(t.get("branche", "")) in _branches_voulues() or talents.refus(id) != "" or _cases_absentes.has(id):
 			continue
+		# panneau_talents.gd, _mettre : un talent déjà pris, cliqué, est REPRIS (le point rendu) ;
+		# un choix qui en remplace un autre ne coûte rien et défait le premier. Ni l'un ni l'autre.
+		if talents.rang(id) > 0 or (talents.has_method("pris_a_la_place") and str(talents.pris_a_la_place(id)) != "") \
+				or (talents.has_method("est_pret") and not talents.est_pret(t)):
+			continue
 		if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
 			choix = id
 	return choix
@@ -3543,9 +3548,10 @@ func _placer_les_points() -> void:
 		var avant: int = talents.points_mis()
 		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 		await _attendre(0.2)
-		if talents.points_mis() == avant:
-			_noter("points : clic sur « %s » sans effet (%s)" % [choix, talents.refus(choix)])
-			break
+		if talents.points_mis() == avant and talents.rang(choix) == 0:
+			_noter("points : clic sur « %s » sans effet (%s) : un autre" % [choix, talents.refus(choix)])
+			_cases_absentes[choix] = true  # celui-là ne prend pas d'ici : il en essaie un autre
+			continue
 		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
 	if panneau.visible:
 		await _appuyer(KEY_N)
