@@ -125,13 +125,19 @@ func _crier(phrase: String, duree: float) -> void:
 	crieur.crier(phrase, duree)
 
 
-# Le sous-titre : ce qu'il crie, et le temps qui reste tant que la herse est levée.
+# Vrai si ce qu'il crie se lit déjà au-dessus de lui : ses paroles se voient à travers les murs (crieur.gd).
+func _se_lit_sur_lui() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and camera.is_position_in_frustum(crieur.global_position + Vector3.UP * 2.35)
+
+
+# Le sous-titre : ce qu'il crie, si on ne le voit pas, et le temps qui reste tant que la herse est levée.
 func _dire(delta: float) -> void:
 	_phrase_dure = maxf(_phrase_dure - delta, 0.0)
 	var lignes := PackedStringArray()
-	if _phrase_dure > 0.0:
+	if _phrase_dure > 0.0 and not _se_lit_sur_lui():
 		lignes.append(_phrase)
-	if annonce and not _ordre and _phrase_dure < float(_regles["cri_s"]) - 1.0:
+	if annonce and not _ordre and (lignes.is_empty() or _phrase_dure < float(_regles["cri_s"]) - 1.0):
 		lignes.append(str(_regles["dits"]["compte"]) % ceili(_reste))
 	_sous_titre.text = "\n".join(lignes)
 	_sous_titre.visible = not lignes.is_empty() and nuit.en_cours()

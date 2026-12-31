@@ -58,8 +58,23 @@ func _le_repli() -> void:
 	var temps: float = repli.reste()
 	_verifier(temps >= 15.0, "il reste %.0f s pour rentrer" % temps)
 	await _images(2)
-	_verifier(repli.crieur.dit() == repli.sous_titre() and "herse" in repli.sous_titre(), "il le crie, écrit au-dessus de lui et en bas : « %s »" % repli.sous_titre())
+	_verifier("herse" in repli.crieur.dit(), "il le crie, écrit au-dessus de lui : « %s »" % repli.crieur.dit())
 	_verifier(repli.crieur.global_position.z < 45.0 and repli.crieur.global_position.distance_to(herse.cible.global_position) < 9.0, "on le voit près de la porte, à %.1f m" % repli.crieur.global_position.distance_to(herse.cible.global_position))
+	# Vu, il ne se répète pas en bas ; le compte, lui, y reste.
+	var oeil := Camera3D.new()
+	root.add_child(oeil)
+	oeil.global_position = repli.crieur.global_position + Vector3(0, 2, -14)
+	oeil.look_at(repli.crieur.global_position + Vector3.UP * 2)
+	oeil.make_current()
+	await process_frame
+	await process_frame
+	_verifier(repli.crieur.dit() != "" and not repli.crieur.dit() in repli.sous_titre() and "dans" in repli.sous_titre(), "quand on le voit, en bas il ne reste que le compte : « %s »" % repli.sous_titre())
+	oeil.look_at(oeil.global_position + Vector3(0, 0, -10))
+	await process_frame
+	await process_frame
+	_verifier(repli.crieur.dit() in repli.sous_titre(), "de dos, la phrase revient en bas")
+	oeil.queue_free()
+	await process_frame
 	var courent: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.COURT).size()
 	_verifier(courent == _nuit.defenseurs.size(), "nos hommes courent : %d sur %d" % [courent, _nuit.defenseurs.size()])
 	var comptes := {}
@@ -70,7 +85,7 @@ func _le_repli() -> void:
 		_soigner()
 		if "dans" in repli.sous_titre():
 			comptes[repli.sous_titre()] = true
-		ordre = ordre or repli.crieur.dit() == "Baissez la herse !" and "Baissez la herse !" in repli.sous_titre()
+		ordre = ordre or repli.crieur.dit() == "Baissez la herse !"
 		if rentres_a < 0.0 and _nuit.defenseurs.all(func(h: Node3D) -> bool: return h.global_position.z > 46.5):
 			rentres_a = repli.reste()
 	_verifier(comptes.size() >= 10, "le temps qui reste se lit, seconde par seconde (%d textes)" % comptes.size())
