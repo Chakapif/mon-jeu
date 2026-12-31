@@ -22,7 +22,10 @@ const ENDROITS := [
 	[110.0, -22.0, 45.0, "le coin nord-est"],
 	[114.0, 20.0, 135.0, "le coin sud-est"],
 	[80.0, 24.0, 180.0, "contre le mur sud"],
-	[108.0, 6.0, 90.0, "contre le mur est"],
+	# (108, 6), « contre le mur est », est dans la grande salle depuis que le donjon s'ouvre, à 44 m de la
+	# cour : Morvan ne paraît qu'à 30 m (scenes.json, « cour_m »). À sa place, le pire qui peut arriver.
+	[91.0, 0.0, 90.0, "face à la porte du donjon, au plus loin où il paraît"],
+	[88.0, -10.0, 60.0, "contre le donjon"],
 	[54.0, -10.0, -90.0, "dehors, au pied du rempart ouest, devant la porte"],
 	[64.0, 26.0, -135.0, "le coin sud-ouest"],
 ]
