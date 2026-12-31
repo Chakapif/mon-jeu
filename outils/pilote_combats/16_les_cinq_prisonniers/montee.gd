@@ -103,7 +103,7 @@ func _chemin_des_iles(iles: Node3D) -> String:
 		_points.append(iles.to_global(p))
 	# D'île en île, par le plus court chemin de ponts, de celle de l'escalier au sommet.
 	var ponts: Array = trajets.slice(1)
-	var liaisons: Array = iles.get("liaisons")
+	var liaisons: Array = (iles.get("liaisons") as Array).duplicate()  # une copie : rien n'est écrit dans les îles
 	var nombre: int = (iles.get("positions") as Array).size()
 	if liaisons.is_empty():
 		for i in nombre - 1:

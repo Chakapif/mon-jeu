@@ -84,7 +84,7 @@ func fin(pilote, etape: Dictionary) -> void:
 # Ce qu'on frappe sur lui : la cible posée sur « MorvanDevant » (morvan_devant.gd).
 func _morvan(pilote) -> Node3D:
 	var scene: Node = pilote._joueur.get_tree().current_scene
-	var corps := scene.get_node_or_null("MorvanDevant") if scene != null else null
+	var corps: Node = scene.get_node_or_null("MorvanDevant") if scene != null else null
 	if corps == null:
 		return null
 	for enfant in corps.get_children():

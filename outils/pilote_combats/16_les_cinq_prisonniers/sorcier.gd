@@ -380,7 +380,7 @@ func _se_recevoir(delta: float) -> bool:
 	if reste <= DASH_S + TOURNER_AVANT_DASH_S and _reagit("chute %d" % _terrain().fois) and not _combat.dashe():
 		# Le dash part droit devant : la souris tourne le héros vers le meilleur côté, d'avance.
 		var mieux := INF
-		var cap_du_dash := _joueur.cap
+		var cap_du_dash: float = _joueur.cap
 		for i in 16:
 			var sens := Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0)
 			var prix := _cout(ici + sens * DASH_M, dangers, LARGE_M)
