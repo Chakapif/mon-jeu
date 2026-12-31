@@ -1497,8 +1497,16 @@ func _oeil(vers: Vector3) -> Vector3:
 	plat = plat.normalized()
 	var ceinture := _joueur.global_position + Vector3.UP * 0.6
 	var requete := PhysicsRayQueryParameters3D.create(ceinture, ceinture + plat * PENCHE_M, Calques.CRENEAUX)
-	if _joueur.get_world_3d().direct_space_state.intersect_ray(requete).is_empty():
+	var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(requete)
+	if touche.is_empty():
 		return tir
+	# Dans une meurtrière, il avance dans l'axe de la fente, pas vers la cible : de biais, son œil serait dans la pierre.
+	var forme: Object = touche["collider"].shape_owner_get_owner(touche["collider"].shape_find_owner(touche["shape"])) \
+		if touche["collider"] is CollisionObject3D else null
+	if forme is Node and (String(forme.name).begins_with("CollisionMeurtriere") or forme.has_meta("meurtriere")):
+		var axe := -Vector3(touche["normal"].x, 0.0, touche["normal"].z)
+		if axe.length() > 0.5:
+			plat = axe.normalized()
 	return _joueur.global_position + Vector3.UP * HAUTEUR_OEIL + plat * PENCHE_M
 
 
