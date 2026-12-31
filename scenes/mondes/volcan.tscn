@@ -43,6 +43,13 @@ transform = Transform3D(1, 0, 0, 0, 1.55, 0, 0, 0, 1, 0, 0, 0)
 material_override = ExtResource("2")
 cast_shadow = 0
 
+[node name="Cratere" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 235, -50)
+light_color = Color(1, 0.38, 0.12, 1)
+light_energy = 6.0
+omni_range = 170.0
+omni_attenuation = 1.6
+
 [node name="Fumee" type="GPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 215, -50)
 cast_shadow = 0
