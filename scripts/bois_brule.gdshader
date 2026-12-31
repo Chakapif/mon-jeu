@@ -29,11 +29,20 @@ float bruit(vec3 p) {
 float fentes(vec3 p) {
 	vec3 i = floor(p), f = fract(p);
 	float d1 = 8.0, d2 = 8.0;
-	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-		vec3 c = vec3(float(x), float(y), float(z));
-		vec3 o = c + vec3(alea(i + c), alea(i + c + 17.0), alea(i + c + 41.0)) - f;
-		float d = dot(o, o);
-		if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			for (int z = -1; z <= 1; z++) {
+				vec3 c = vec3(float(x), float(y), float(z));
+				vec3 o = c + vec3(alea(i + c), alea(i + c + vec3(17.0)), alea(i + c + vec3(41.0))) - f;
+				float d = dot(o, o);
+				if (d < d1) {
+					d2 = d1;
+					d1 = d;
+				} else if (d < d2) {
+					d2 = d;
+				}
+			}
+		}
 	}
 	return sqrt(d2) - sqrt(d1);
 }
