@@ -318,6 +318,8 @@ func _lancer() -> void:
 			_essai_rampe = true
 		elif mot.begins_with("essai="):
 			_essai_n = mot.substr(6)
+		elif mot == "essai_quai":
+			_essai_quai = true
 		elif mot == "essai_marche":
 			_essai_marche = true
 		elif mot == "combat=facon":
@@ -446,6 +448,9 @@ func _lancer() -> void:
 			return
 		if _essai_marche:
 			await _essai_du_marche()
+			return
+		if _essai_quai:
+			await _essai_du_quai()
 			return
 		await _jouer_l_histoire()
 	else:
@@ -1001,6 +1006,40 @@ func _obstacle_vers(point: Vector3) -> String:
 			var nom := str((qui as Node).get_path()) if qui is Node else str(qui)
 			dits.append("à %.1f m de haut, %s en %s, à %.1f m" % [haut, nom, _arrondi(choc["position"]), de.distance_to(choc["position"])])
 	return " ; ".join(dits)
+
+
+var _bloque_pos := Vector3(INF, INF, INF)
+var _bloque_ici := 0
+
+
+func _sortir_du_coin(cible: Node3D) -> void:
+	var vers := cible.global_position - _joueur.global_position
+	vers.y = 0.0
+	var gauche := Vector3.UP.cross(vers).normalized()  # à gauche de qui regarde vers la cible
+	var etape := _bloque_ici - 3
+	var quoi := ["il saute", "recul de 3 m, puis à gauche", "recul de 3 m, puis à droite", "recul de 3 m, puis un détour de 10 m à gauche",
+		"recul de 3 m, puis un détour de 10 m à droite"]
+	if etape >= quoi.size():
+		_noter("bloqué %d fois en %s : il refait son chemin d'ici" % [_bloque_ici, _arrondi(_joueur.global_position)])
+		_bloque_ici = 0
+		_bloque_pos = Vector3(INF, INF, INF)
+		return
+	_noter("bloqué %d fois en %s vers %s : %s ; devant : %s" % [_bloque_ici, _arrondi(_joueur.global_position), _arrondi(cible.global_position),
+		quoi[etape], _obstacle_vers(cible.global_position)])
+	if etape == 0:
+		_touche(KEY_W, true)
+		_orienter(vers)
+		await _appuyer(KEY_SPACE)
+		await _attendre(0.8)
+		_touche(KEY_W, false)
+		return
+	var ici := _joueur.global_position
+	await _aux_touches_vers(ici - vers.normalized() * 3.0, 3.0)
+	var cote: Vector3 = gauche if etape in [1, 3] else -gauche
+	var loin := 10.0 if etape >= 3 else 3.5
+	var biais := ici - vers.normalized() * 3.0 + cote * loin
+	await _aux_touches_vers(biais, 6.0)
+	await _aux_touches_vers(biais + vers.normalized() * (loin + 3.0), 6.0)
 
 
 ## Un personnage (un corps qui bouge, pas le décor) entre le héros et [param point], à moins de
@@ -3160,6 +3199,17 @@ func _debloquer(cible: Node3D) -> void:
 			_blocages, _obstacle_vers(cible.global_position)])
 	if await _ouvrir_une_porte_proche():
 		return
+	# Bloqué plusieurs fois au même endroit (Thibault au marché, le bord du quai de la gare) :
+	# 3e fois il saute ; puis il recule de 3 m et prend la gauche, puis la droite, puis un détour
+	# de 10 m ; ensuite il refait son chemin d'ici. Touches seulement.
+	if _bloque_pos.distance_to(_joueur.global_position) < 2.0:
+		_bloque_ici += 1
+	else:
+		_bloque_pos = _joueur.global_position
+		_bloque_ici = 1
+	if _bloque_ici >= 3:
+		await _sortir_du_coin(cible)
+		return
 	var gene := _personnage_devant(cible.global_position)
 	if gene != null:
 		# Un personnage arrêté sur la ligne droite (043592 : Thibault, au marché) : la carte des
@@ -4228,6 +4278,51 @@ var _etape_d_arrivee := ""
 
 var _essai_rampe := false
 var _essai_marche := false
+var _essai_quai := false
+
+
+## essai_quai : « /histoire 3 » et posé en (106, 1, 52) au bas du quai de la gare (déclarés) ;
+## puis le pilote va au chauffeur comme en traversée (touches, souris, son déblocage), et F.
+## NE PROUVE PAS LA QUÊTE.
+func _essai_du_quai() -> void:
+	print("ESSAI CIBLÉ | quai de la gare, quête 3 | « /histoire 3 », posé en (106, 1, 52) (déclaré) ; ensuite le pilote, touches et souris, comme en traversée | NE PROUVE PAS LA QUÊTE")
+	_commande("/histoire 3")
+	await _attendre_sans_veiller(4.0)
+	if not _heros_la():
+		await _attendre_la_carte()
+	await _teleporter(_au_sol(Vector3(106.0, 1.0, 52.0)))
+	await _attendre(1.0)
+	_triches.clear()
+	_traversee = "essai"  # plus d'aide possible : une aide demandée arrêterait l'essai, et le dirait
+	var chauffeur := _pnj("pnj_chauffeur")
+	if chauffeur == null:
+		print("QUAI | pas de chauffeur sur la carte")
+		quit(1)
+		return
+	var t0 := _temps
+	var trajet: PackedStringArray = []
+	var suivre := func() -> void:
+		while _heros_la() and _temps - t0 < 120.0:
+			trajet.append(str(_arrondi(_joueur.global_position)))
+			await _attendre_sans_veiller(1.0)
+	suivre.call()
+	while _temps - t0 < 120.0 and not _a_portee_de_parler(chauffeur) and _heros_la():
+		await _aller_vers(chauffeur, 1.8, 10.0)
+		chauffeur = _retrouve(chauffeur, "pnj_chauffeur")
+	var a_portee := _a_portee_de_parler(chauffeur)
+	var parle := false
+	if a_portee:
+		await _viser(chauffeur)
+		await _appuyer(KEY_F)
+		await _attendre(0.6)
+		parle = _dialogue != null and _dialogue.est_ouvert()
+	var texte := "QUAI | %s | %d s | chauffeur à %.1f m, à portée %s, F %s | trajet : %s | aides : %s" % [
+		"monté" if a_portee else "PAS MONTÉ", roundi(_temps - t0), _distance(chauffeur), "oui" if a_portee else "non",
+		"ouvre la conversation" if parle else "sans conversation", " ".join(trajet.slice(0, 40)),
+		", ".join(PackedStringArray(_triches.keys())) if not _triches.is_empty() else "aucune"]
+	print(texte)
+	_noter(texte)
+	quit(0)
 
 
 ## essai_marche : au marché, de (86, 0, -15) vers Isaure en (77, 0, -15), Thibault arrêté entre
