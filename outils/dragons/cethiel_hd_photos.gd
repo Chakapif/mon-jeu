@@ -11,11 +11,11 @@ const MODELES := [["avant", "res://scenes/boss_dragon_resculpte.tscn"], ["apres"
 ## Là où Cethiel se promène (fiche « cethiel_resculpte »).
 const LAC := Vector3(139.5, 0, -101.5)
 ## (nom, geste, instant, œil, but, champ) ; œil et but par rapport à ses pieds. Elle regarde vers +Z.
-const PLANS := [["trois_quarts", "attente", 1.2, Vector3(17, 7, 22), Vector3(0, 4.2, 1), 50.0],
-	["profil", "attente", 1.2, Vector3(31, 5, 1), Vector3(0, 4.2, 0.5), 50.0],
-	["arriere", "attente", 1.2, Vector3(-17, 9, -21), Vector3(0, 4.0, -1), 50.0],
-	["tete", "attente", 1.2, Vector3(5.5, 8.6, 12.5), Vector3(0, 7.4, 4.0), 40.0],
-	["marche", "marche", 0.5, Vector3(17, 7, 22), Vector3(0, 4.2, 1), 50.0]]
+const PLANS := [["trois_quarts", "attente", 1.2, Vector3(10, 5.5, 13), Vector3(0, 4.0, 0.5), 50.0],
+	["profil", "attente", 1.2, Vector3(19, 4.5, 0.5), Vector3(0, 3.8, -0.5), 50.0],
+	["arriere", "attente", 1.2, Vector3(-10, 7.5, -12.5), Vector3(0, 3.8, -0.5), 50.0],
+	["tete", "attente", 1.2, Vector3(3.0, 7.6, 8.5), Vector3(0, 6.6, 3.6), 38.0],
+	["marche", "marche", 0.5, Vector3(10, 5.5, 13), Vector3(0, 4.0, 0.5), 50.0]]
 const CASE := Vector2i(640, 360)
 
 var _carte: Node3D
@@ -33,7 +33,9 @@ func _lancer() -> void:
 	_dossier = OS.get_cmdline_user_args()[0]
 	root.disable_3d = true
 	Catalogue.choisir_reglages("essai")
-	for systeme in ["vagues", "meteores_boss", "terminal", "horloge_du_monde"]:
+	# rien que la carte et sa lumière de jour : ni récit à l'écran, ni ciel d'orage ou d'étoiles
+	for systeme in ["vagues", "meteores_boss", "terminal", "horloge_du_monde", "suivi_quetes", "decouverte_guidee", "histoire",
+			"boss_final", "ciel_spatial", "orage_electrique", "lieu_orages", "meteorites"]:
 		Catalogue.forcer_systeme(systeme, false)
 	root.get_node("Joueur").reinitialiser()
 	_carte = load("res://scenes/essai.tscn").instantiate()
@@ -60,7 +62,7 @@ func _lancer() -> void:
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_carte.add_child(_cam)
 	_cam.make_current()
-	for calque: CanvasLayer in _carte.find_children("*", "CanvasLayer", true, false):
+	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
 		calque.visible = false
 	await _attendre(30)
 	for moment in ["jour", "nuit"]:

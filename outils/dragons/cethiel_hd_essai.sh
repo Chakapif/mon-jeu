@@ -16,6 +16,8 @@ python3 -I - <<'PY'
 import re
 t = open("hd_rapport/resculpter.txt").read()
 v = re.search(r"GUEULE := \[([^\]]*)\]", t).group(1)
+q = [x.strip() for x in v.split(",")]
+v = ", ".join(q[i] for i in (0, 3, 6, 1, 4, 7, 2, 5, 8, 9, 10, 11))      # la scène écrit la base ligne par ligne
 p = "scenes/boss_dragon_hd.tscn"
 s = open(p).read()
 s = re.sub(r"(\[node name=\"Gueule\"[^\n]*\ntransform = )Transform3D\([^)]*\)", lambda m: m.group(1) + "Transform3D(" + v + ")", s)
