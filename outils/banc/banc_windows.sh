@@ -16,7 +16,8 @@
 set -euo pipefail
 
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJET="$(cd "$ICI/../.." && pwd)"
+# Le dépôt : celui où l'on est (le banc peut venir d'une autre branche, sorti dans /tmp), sinon celui du banc.
+PROJET="${PROJET:-$(git rev-parse --show-toplevel 2>/dev/null || (cd "$ICI/../.." && pwd))}"
 VERSION=""
 TAILLE=""
 while [[ $# -gt 0 ]]; do
