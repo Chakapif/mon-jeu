@@ -2443,10 +2443,24 @@ func _mannequin(e_brut) -> bool:
 	var script: Script = e.get_script()
 	if script == null:
 		return false
-	var chemin := script.resource_path
-	if chemin.ends_with("/dragon_cible.gd"):
-		return not (_cle_en_cours.begins_with("13_") or _cle_en_cours.begins_with("14_"))
-	return chemin.ends_with("/mannequin.gd")
+	# Un vrai ennemi est un ennemi.gd, ou un script qui en hérite. Le reste du groupe
+	# « ennemis » (les cibles « Cible » des dragons et des boss de dragon_cible.gd et
+	# de ses héritiers) ne se combat que
+	# là où le jeu le met en combat : les quêtes 13 et 14 (dragons), 17 et 18 (fin), ou
+	# quand sa barre de boss est en haut de l'écran.
+	if e.get("ne_perd_jamais_de_vie") == true:
+		return true  # le mannequin d'entraînement (mannequin.gd) : il ne perd jamais de vie
+	var s: Script = script
+	while s != null:
+		if s.resource_path.ends_with("/scripts/ennemi.gd"):
+			return false
+		s = s.get_base_script()
+	if e.has_meta(&"barre_en_haut"):
+		return false
+	for cle in ["13_", "14_", "17_", "18_"]:
+		if _cle_en_cours.begins_with(cle):
+			return false
+	return true
 
 
 func _ennemi_proche(rayon: float, ids: Array = []) -> Node3D:
