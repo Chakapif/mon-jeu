@@ -5,6 +5,7 @@ extends SceneTree
 ## Cethiel ne sortait plus pendant deux heures (une constante déjà déclarée chez son parent), et
 ## aucun essai court ne l'avait dit. À lancer sur chaque lot qui touche un .gd, une vingtaine de
 ## secondes sans fenêtre ni carte. Les essais (test_*) sont chargés aussi.
+## Il refuse aussi les appels qui rendent vide dans le jeu exporté (scripts/test_appels_exportes.gd).
 ## Sort en 0 si tout va, en 1 en nommant les scripts sinon.
 
 const DOSSIER := "res://scripts"
@@ -29,4 +30,8 @@ func _initialize() -> void:
 				casses += 1
 				print("SCRIPT CASSE : ", chemin)
 	print("SCRIPTS : %d chargés, %d cassés, %.1f s" % [lus, casses, (Time.get_ticks_msec() - debut) / 1000.0])
-	quit(1 if casses > 0 else 0)
+	var refuses: PackedStringArray = load("res://scripts/test_appels_exportes.gd").appels_refuses()
+	for appel in refuses:
+		print("APPEL REFUSÉ : ", appel)
+	print("APPELS : %d refusés dans les scripts livrés" % refuses.size())
+	quit(1 if casses > 0 or not refuses.is_empty() else 0)
