@@ -22,6 +22,8 @@ const PREUVES := ["mort : ", "abattu", "vague \\d+ finie", "vague \\d+ sur \\d+ 
 	"mort du dragon", "étape FIN"]
 ## Un duel qui commence n'est pas un combat gagné : l'étape d'après, elle, attend la fin.
 const DEBUTS := ["étape DUEL"]
+## Une fiche dit dans « combat » qu'il n'y a rien à gagner ici : la scène d'avant ou d'après s'en charge.
+const PAS_ENCORE := ["aucun à gagner", "commence ici"]
 const NAISSANCES := ["Apparition.creer(", "_vagues.lancer(", "vagues.lancer("]
 
 var _echecs := 0
@@ -81,6 +83,8 @@ func _lancer() -> void:
 			var la := "%s/%s" % [fiche["id"], etape["id"]]
 			var preuve := _preuve(etape)
 			_verifier(preuve != "", "%s : finit par une preuve de combat (%s)" % [la, preuve if preuve != "" else "aucune"])
+			if PAS_ENCORE.any(func(p: String) -> bool: return str(etape.get("combat", "")).begins_with(p)):
+				continue
 			var reste := _reste_sans_se_battre(int(fiche["numero"]), n)
 			_verifier(reste == "", "%s : ne se passe pas sans se battre%s" % [la, "" if reste == "" else ", passée par : " + reste])
 	_verifier(combats >= 15, "%d étapes de combat lues" % combats)
