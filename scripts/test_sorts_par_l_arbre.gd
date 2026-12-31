@@ -20,7 +20,7 @@ class FauxJournal extends Node:
 		if categorie in ["sorts", "talents"]:
 			lignes.append(message)
 
-	func chemin_a_cote(_nom: String) -> String:
+	func chemin_a_cote(_debut: String, _fin: String) -> String:
 		return ""
 
 

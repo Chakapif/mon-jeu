@@ -21,6 +21,9 @@ class FauxJournal extends Node:
 		if categorie == "sorts":
 			lignes.append(message)
 
+	func chemin_a_cote(_debut: String, _fin: String) -> String:
+		return ""
+
 
 var _echecs := 0
 var _joueur: Node
