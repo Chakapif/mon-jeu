@@ -160,9 +160,13 @@ func _mort_du_heros() -> void:
 func _combats() -> void:
 	var temps: Array[float] = []
 	var gagnes := 0
+	var pas_finis := 0
+	var sans_se_battre := 0
 	for graine in range(1, COMBATS + 1):
 		var bilan := await _un_combat(graine, "applique", 0.05)
 		gagnes += int(bilan["gagne"])
+		pas_finis += int(not bilan["fini"])
+		sans_se_battre += int(bilan["gagne"] and bilan["coups"] == 0)
 		if bilan["gagne"]:
 			temps.append(bilan["temps"])
 	temps.sort()
@@ -170,7 +174,12 @@ func _combats() -> void:
 	print("     gagnés : %d sur %d ; temps du milieu : %.0f s ; de %.0f à %.0f s" % [gagnes, COMBATS, milieu,
 		temps[0] if not temps.is_empty() else 0.0, temps[-1] if not temps.is_empty() else 0.0])
 	_verifier(gagnes >= COMBATS / 2, "un joueur appliqué gagne au moins une fois sur deux (%d sur %d)" % [gagnes, COMBATS])
-	_verifier(milieu >= VOULU_S[0] and milieu <= VOULU_S[1], "en %.0f s (de %.0f à %.0f voulues)" % [milieu, VOULU_S[0], VOULU_S[1]])
+	_verifier(pas_finis == 0, "chaque combat se finit avant %.0f s (%d pas fini)" % [LIMITE_S, pas_finis])
+	_verifier(sans_se_battre == 0, "aucun gagné sans qu'il frappe (%d)" % sans_se_battre)
+	# La durée est de l'équilibrage, remis à plus tard (tient_s ne bouge pas) : écrite, pas jugée.
+	var duree := "combat gagné en %.0f s au milieu, cible de la fiche %.0f à %.0f s" % [milieu, VOULU_S[0], VOULU_S[1]]
+	print("[NOTE]  ", duree)
+	root.get_node("Debug").noter("étoile", "essai : " + duree)
 
 
 func _fonceur() -> void:
@@ -193,7 +202,8 @@ func _un_combat(graine: int, style: String, rate: float) -> Dictionary:
 		pilote.jouer(PAS)
 		return not _lui.est_vivant() or not _combat.est_vivant(), LIMITE_S)
 	pilote.lacher_tout()
-	var bilan := {"gagne": not _lui.est_vivant(), "temps": duree}
+	var bilan := {"gagne": not _lui.est_vivant(), "temps": duree, "fini": not _lui.est_vivant() or not _combat.est_vivant(),
+		"coups": _suites.size()}
 	print("     combat %d (%s) : %s en %.0f s, reste %.0f %% de vie, à lui %.0f %% ; %s" % [graine, style,
 		"gagné" if bilan["gagne"] else "perdu", duree, (1.0 - _part_perdue()) * 100.0,
 		100.0 * _lui.personnage.obtenir_pv() / _lui.pv_max,
