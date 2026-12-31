@@ -15,6 +15,7 @@ const PRES_M := 6.0  # du repère au personnage, à plat
 const NULLE_PART := ["forge d'isaure", "sa forge", "à la forge", "la forge,"]
 ## [quête/étape] : la place que lui donne une scène (fiche ou réglage), [x, z], et pourquoi.
 const AILLEURS := {
+	"02_la_porte/mur": [[81.0, 9.0], "porte.gd : à l'aube, Roland quitte ses mannequins et vient vers le héros, au mur des noms"],
 	"13_la_dame_du_lac/aldric": [[128.0, 108.0], "le repère est l'entrée de l'arène ; Aldric est dedans, à quelques pas"],
 	"07_le_cercle_des_orages/aldric": [[128.0, 108.0], "le repère est l'entrée de l'arène ; Aldric est dedans, à quelques pas"],
 }
