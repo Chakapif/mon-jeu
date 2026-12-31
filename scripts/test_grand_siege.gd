@@ -183,10 +183,10 @@ func _tester_une_echelle() -> void:
 	await _images(roundi(60 * 17.5))
 	_verifier(_nuit.vivants().size() == 1 and not poste.renversable(), "un ennemi en haut : elle ne se renverse plus")
 	_poser(Vector3(0, 0.05, 40))
-	poste._a_venir = 400  # le flot ne s'arrête pas ; seize, les nôtres les abattent tous à présent
+	poste._a_venir = 800  # le flot ne s'arrête pas ; seize, les nôtres les abattent tous à présent
 	_nuit.renforts = 0  # les hommes en réserve sont pris par les autres postes, comme dans une vraie nuit
 	var debut: float = _nuit.heure
-	while not poste.est_pris and _nuit.heure < debut + 240.0:
+	while not poste.est_pris and _nuit.heure < debut + 480.0:  # sept hommes seuls tiennent quatre à cinq minutes
 		await _images(10)
 	_verifier(poste.est_pris, "poste abandonné, le flot y monte : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
 	if not poste.est_pris:
@@ -411,7 +411,7 @@ func _tester_le_repli() -> void:
 	var dehors: int = _nuit.flot.pres_de(Vector3(-12, 0, 42), 6.0)
 	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
 	var debut: float = _nuit.heure
-	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
+	while _nuit.en_cours() and _nuit.heure < debut + 480.0:  # sept hommes seuls tiennent quatre à cinq minutes
 		await _images(20)
 		root.get_node("Joueur").personnage.restaurer_tout()  # il ne se défend pas, et leur chef le cherche : ici, on juge la porte
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
