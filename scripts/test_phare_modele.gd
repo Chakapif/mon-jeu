@@ -116,6 +116,9 @@ func _tester_le_phare(phare: Node3D) -> void:
 		and pierre_rampe.albedo_color.get_luminance() < Color(teinte_tour[0], teinte_tour[1], teinte_tour[2]).get_luminance(),
 		"la rampe en un dessin, de pierre plus sombre que la tour (%d dessin(s))" % vues.size())
 	var marches_vues := int(phare.reglages["rampe"]["marches"]) * int(phare.reglages["rampe"].get("marches_par_dalle", 2))
+	# Cinq faces de deux triangles par marche, comptées dans ce qui se dessine vraiment.
+	var dessines := marches.mesh.get_faces().size() / 3 if marches != null else 0
+	_verifier(dessines >= marches_vues * 10, "chaque marche se voit : %d triangles dessinés pour %d marches" % [dessines, marches_vues])
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : la rampe en %d marches" % marches_vues)), "au journal : la rampe en %d marches" % marches_vues)
 	var vasque := phare.get_node_or_null("Vasque") as MeshInstance3D
 	var braises := vasque.material_override as ShaderMaterial if vasque != null else null
