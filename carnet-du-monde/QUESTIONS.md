@@ -142,3 +142,10 @@ On ne veut pas de flèche dans le décor. Mais sans repère, à l'essai, on ne s
 - A. **Une tempête** qui grossit, puis renvoie le bateau vers la côte. B. **Des courants.** C. **Une brume** où l'on tourne en rond.
 - À savoir : au milieu de chaque côté, la mer ne fait que 300 m de large. L'arrêt doit y être très rapide.
 - Conseil : A dans les coins, C dans les passages étroits, où elle cache aussi le bord.
+
+### M23. La caravane des nomades passe-t-elle par Mornuit ?
+Les terres y sont mortes, et ses habitants ont choisi de ne plus mourir.
+- A. **Oui, comme partout.** Le commerce n'a pas d'ennemi. Il faut alors dire ce qu'elle y vend.
+- B. **Oui, mais elle n'entre pas** : l'échange se fait à la frontière, la nuit.
+- C. **Non** : elle prend un bateau, ou coupe par Arvance.
+- Conseil : B. Le joueur peut tomber dessus par hasard, et se demander ce qui s'échange.

@@ -3,13 +3,24 @@
 - **Le nom** : « steppe bleue » (mongol)
 - **À faire vérifier par quelqu'un qui parle la langue** : oui, surtout
 - **Déjà pris ailleurs ?** rien trouvé dans un jeu. Un vrai village du Kazakhstan s'appelle Koktal.
-- **Quoi** : un peuple toujours en route, à cheval, avec ses aigles. Inspiré des Mongols.
-- **Sa réponse à la mort** : ils ne laissent personne derrière eux : leurs morts chevauchent avec eux.
+- **Quoi** : des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles. Inspiré des Mongols.
+- **Sa réponse à la mort** : ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
-- **Lieux et boss qui lui vont** : les grandes plaines, qu'ils rempliraient sans les encombrer. Le cheval, si on en fait une monture (M9). Aucun boss écrit.
-- **Ce qui manque** : les cavaliers, leurs habits, leurs tentes rondes, les chariots, les troupeaux.
-- **À savoir** : un peuple qui se déplace n'a pas besoin d'une région à lui : on peut le croiser partout.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **Lieux et boss qui lui vont** : les routes, les marchés des villes, le port d'Arzour. Le cheval, si on en fait une monture (M9). Aucun boss écrit.
+- **Ce qui manque** : les cavaliers, leurs habits, leurs tentes rondes, les chariots, les bêtes de charge, les marchandises.
+- **À savoir** : ils n'ont pas de région à eux. On les croise sur les routes, au fil de leur tour. Leur nom parle d'une steppe, et aucune région n'en a une pour l'instant : c'est le pays qu'ils ont perdu, ou un paysage à ajouter.
+- **État** : retenue le 31/12/2026 : des nomades vivent du commerce. Leur nom et les détails sont une proposition, pas choisie.
+
+## La caravane
+Tout ce qui suit est proposé, pas choisi.
+
+- **Son tour** : elle passe par les six régions extérieures, environ 16 km. Au pas, il lui faut un peu plus de deux heures de jeu, sans compter les haltes. Elle campe près d'une ville, puis repart, que le joueur soit là ou non.
+- **Comment on la trouve** : ni menu, ni marqueur. Des traces sur la route, la fumée du camp, ce que racontent les villageois.
+- **Ce qu'elle vend** : ce que la région n'a pas, acheté dans les régions d'avant. Cela dépend de l'endroit où elle est, jamais du hasard.
+- **Ce qui peut lui arriver** : attaquée ou bloquée, elle a du retard ou n'a plus rien. Les prix montent alors en ville.
+- **Avec Arzour** : Arzour fait le commerce par la mer, Kokhtal par la terre. Ils se croisent au port d'Arzour.
+- **Ce que ça demande** : des routes qui font le tour complet, assez larges pour des chariots. Loin du joueur, la caravane avance sans être dessinée. De près, elle compte dans la quinzaine de personnages que le jeu peut montrer.
+- **À trancher** : passe-t-elle par Mornuit, et qu'y vend-elle ? Question M23.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.

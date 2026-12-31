@@ -12,3 +12,4 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 | 31/12/2026 | des paysages variés dans chaque région, avec leur contraire | [`regles-du-monde.md`](./01-vision/regles-du-monde.md), [`regions.md`](./02-carte/regions.md) |
 | 31/12/2026 | des bateaux, donc une grande mer, peuplée jusqu'au fond | [`la-mer.md`](./04-lieux/la-mer.md), [`14-keris.md`](./05-habitants/peuples/14-keris.md) |
 | 31/12/2026 | combien de villages par région, selon les terres | [`surfaces-et-villes.md`](./02-carte/surfaces-et-villes.md), [`regles-du-monde.md`](./01-vision/regles-du-monde.md) |
+| 31/12/2026 | des nomades qui font du commerce | [`8-kokhtal.md`](./05-habitants/peuples/8-kokhtal.md) |

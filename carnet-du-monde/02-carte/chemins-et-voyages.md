@@ -10,6 +10,12 @@
 - **Quoi** : aucun cul-de-sac vide. Depuis chaque lieu, on aperçoit le suivant, ou un signe de lui.
 - **État** : idée
 
+## La route des caravanes
+- **Quoi** : une route qui fait le tour des six régions extérieures, de ville en ville, sur environ 16 km. Les nomades marchands la suivent.
+- **Ce que ça demande** : assez large pour des chariots, avec des ponts, des cols et des places de camp près des villes.
+- **Lié à** : [Kokhtal](../05-habitants/peuples/8-kokhtal.md), [le découpage](./decoupage.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Le train
 - **Quoi** : une locomotive à vapeur, ancienne, petite et simple. On parle au chauffeur, on choisit, elle part. Il relie les villes entre elles (proposition).
 - **Ce que ça demande** : une gare par grande ville, une ligne qui traverse la carte, des tunnels et des ponts. Les modèles récents ou trop gros ont été refusés.

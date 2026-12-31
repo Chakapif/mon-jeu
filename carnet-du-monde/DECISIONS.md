@@ -10,6 +10,7 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | Le monde a sept régions de même taille, avec une ville dans chacune. Leur forme et leur place restent à choisir. |
 | 31/12/2026 | Aucune région n'a qu'un seul paysage. Chacune a un caractère qui domine et son contraire quelque part, avec un passage en douceur de l'un à l'autre. |
 | 31/12/2026 | Le nombre d'habitants et de villages change d'une région à l'autre, selon le terrain et la richesse du sol. |
+| 31/12/2026 | Un peuple nomade parcourt le monde et vit du commerce. Son nom et sa route sont proposés. |
 | 31/12/2026 | La mer a sa place et n'est pas vide : un peuple vit au fond. Retenu sur le principe ; son nom, sa ville et son histoire sont proposés. |
 | 31/12/2026 | Le joueur ne voit jamais d'attente : le monde se prépare devant lui pendant qu'il marche. |
 | 31/12/2026 | Le point de départ est un terrain plat et gris, sans rien dessus. |

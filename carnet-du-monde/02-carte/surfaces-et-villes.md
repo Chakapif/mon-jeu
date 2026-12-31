@@ -79,7 +79,7 @@ Arvance (la capitale), Hrafnar, Haeryong, Tsurugikawa, Arzour, Iarou, Mornuit. L
 | Les Tudvaen | un village de pierre, en Arvance |
 | Les Varechs | un village fait d'épaves, chez Arzour |
 | Anthuy | un village de jardins sur l'eau, chez Haeryong |
-| Kokhtal | un camp qui se déplace, autour d'Iarou |
+| Kokhtal | une caravane de marchands, qui fait le tour des six régions |
 | Nokor Roeus | une ville morte |
 | Les Bergbuar | des tombes, plus personne |
 

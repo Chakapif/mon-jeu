@@ -1,6 +1,6 @@
 # Les peuples
 
-Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf l'idée d'un peuple sous la mer, retenue sur le principe. On en garde trois ou dix, on les mélange, on les renomme.
+Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf deux idées retenues sur le principe : un peuple sous la mer, et des nomades marchands. Pour le reste, on en garde trois ou dix, on les mélange, on les renomme.
 
 Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la mort.
 
@@ -13,7 +13,7 @@ Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la 
 | [Haeryong](./5-haeryong.md) | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | les rois morts ne quittent pas leur trône : ils règnent tous encore | le palais, les gens |
 | [Tsurugikawa](./6-tsurugikawa.md) | « rivière des sabres » | des guerriers dont le duel ne finit jamais | personne ne meurt, donc aucun duel ne se termine | presque tout, sauf le combat |
 | [Anthuy](./7-anthuy.md) | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin | les gens, les barques |
-| [Kokhtal](./8-kokhtal.md) | « steppe bleue » | un peuple toujours en route, à cheval, avec ses aigles | ils ne laissent personne derrière eux : leurs morts chevauchent avec eux | les cavaliers, les tentes |
+| [Kokhtal](./8-kokhtal.md) | « steppe bleue » | des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles | ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane | les cavaliers, les tentes |
 | [Nokor Roeus](./9-nokor-roeus.md) | « la cité des racines » | une ville mangée par les racines | ils confiaient leurs morts aux arbres, qui les gardaient. Maintenant les racines bougent, et la ville respire | les temples |
 | [Arzour](./10-arzour.md) | « arz », le cèdre, et « sour », le rocher | des marins et des marchands entre la montagne et la mer | ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les morts viennent réclamer leur nom | les cèdres, le port, les gens |
 | [Iarou](./11-iarou.md) | les champs de roseaux de l'au-delà | des colonnes, des sarcophages, une vallée de tombeaux, le désert | il prépare sa mort toute sa vie | les gens, les maisons, le sable |
