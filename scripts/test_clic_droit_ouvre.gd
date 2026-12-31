@@ -116,7 +116,7 @@ func _tester_coffre_personnel() -> void:
 	await _devant(_coffre, 7.0)
 	_verifier(_curseur() == "normal", "trop loin : curseur ordinaire")
 	await _clic_droit()
-	_verifier(not _fenetre.est_ouverte() and _messages() == "Trop loin" and _journal.ligne.ends_with(" : trop loin"),
+	_verifier(not _fenetre.est_ouverte() and _messages() == "Trop loin" and _journal.ligne.contains(" : trop loin, à "),
 		"trop loin : « %s », et dans le fichier de partie : « %s »" % [_messages(), _journal.ligne])
 
 
