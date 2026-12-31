@@ -7,7 +7,6 @@
 	"comment": "Regarder la tour de loin puis de près, entrer, monter jusqu'au cristal. Avec F1, « Tours du dôme en vieille pierre » décoché puis la carte rouverte, les anciennes tours reviennent.",
 	"trace": "\\[tour\\] entré : tour \\w+ du dôme",
 	"reglages": [
-		{"nom": "À la meurtrière, clic droit tenu : la caméra à tant de mètres devant le héros (0 : jamais)", "fichier": "scripts/bdd/data/essai/reglages.json", "cle": "camera_meurtriere_m"},
 		{"nom": "Modèle, porte, torches et matières de la tour", "fichier": "scripts/bdd/data/ambiance.json", "cle": "dome.tour_du_nord"},
 		{"nom": "Éclat du cristal (1 : normal ; 0.4 : sombre ; 2 : très vif)", "fichier": "scripts/bdd/data/ambiance.json", "cle": "dome.tour_du_nord.cristal.eclat"},
 		{"nom": "Force de la respiration du cristal (0 : fixe), et sa durée (s)", "fichier": "scripts/bdd/data/ambiance.json", "cle": "dome.tour_du_nord.cristal.pulsation"},
