@@ -37,6 +37,22 @@ func _lancer() -> void:
 	_verifier(VersionJoueurs.categories_du_journal(categories) == categories, "sans le repère : le journal reste tel quel")
 	VersionJoueurs.force = 1
 
+	# L'écran des touches : ni fiches d'essai ni liste des essais, et rien d'autre ne manque.
+	var themes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/touches.json"))["themes"]
+	var actions := func(liste: Array) -> Array:
+		var noms := []
+		for theme: Dictionary in liste:
+			noms.append_array(theme["actions"].map(func(a: Array) -> String: return a[0]))
+		return noms
+	var retirees: Array = d.get("touches_retirees", [])
+	var chez_eux: Array = VersionJoueurs.themes_des_touches(themes)
+	_verifier(not retirees.is_empty() and retirees.all(func(a: String) -> bool: return a in actions.call(themes)), "touches à retirer connues : %s" % [retirees])
+	_verifier(actions.call(chez_eux) == actions.call(themes).filter(func(a: String) -> bool: return not a in retirees), "avec le repère : l'écran des touches sans elles, le reste y est")
+	_verifier(not chez_eux.any(func(t: Dictionary) -> bool: return t["titre"] == "Essais"), "aucun thème « Essais »")
+	VersionJoueurs.force = 0
+	_verifier(VersionJoueurs.themes_des_touches(themes) == themes, "sans le repère : l'écran des touches reste tel quel")
+	VersionJoueurs.force = 1
+
 	var connus := {}
 	for chemin in ["res://scripts/bdd/data/systemes.json", "res://scripts/bdd/data/essai/systemes.json"]:
 		connus.merge(JSON.parse_string(FileAccess.get_file_as_string(chemin)))

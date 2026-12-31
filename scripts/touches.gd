@@ -17,6 +17,7 @@ extends Node
 signal changees(action: String)
 
 const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 
 const REGLAGES := "res://scripts/bdd/data/touches.json"
 const VERSION := 1
@@ -34,6 +35,7 @@ var a_dire: Array[String] = []
 
 func _ready() -> void:
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES))
+	reglages["themes"] = VersionJoueurs.themes_des_touches(reglages["themes"])  # version des joueurs seulement
 	chemin = reglages["fichier"]
 	charger()
 

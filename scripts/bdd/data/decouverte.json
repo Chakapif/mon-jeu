@@ -132,7 +132,7 @@
 					"touches": [{"sort": "coup_puissant", "sert": "frapper un oursin"}, {"sort": "dash", "sert": "échapper à la gueule"}, {"sort": "blocage", "sert": "parer l'or"}]},
 				{"id": "boule", "texte": "Chez l'esprit de la foudre, pare une boule d'éclairs.", "aide": "D'abord la porte : prends une charge à un pylône, pose-la au sol devant l'arche. Rien ne s'ouvre ? Essaie l'autre. La boule vient après le pont.", "commande": "/plateforme foudre", "bouton": "Y monter", "fait": {"trace": "\\[boss final\\] foudre, phase \\d : boule parée"}, "arreter": true,
 					"touches": [{"sort": "blocage", "sert": "parer la boule"}, {"sort": "dash", "sert": "sortir de l'éclair"}]},
-				{"id": "tenir", "texte": "Reste une minute et demie face à Sauron.", "aide": "Quand tu tombes, le combat repart aussitôt.", "commande": "/phase 1", "bouton": "Lancer le combat", "fait": {"tenir_s": 90}, "unite": " secondes", "arreter": true,
+				{"id": "tenir", "texte": "Reste une minute et demie face au Sorcier.", "aide": "Quand tu tombes, le combat repart aussitôt.", "commande": "/phase 1", "bouton": "Lancer le combat", "fait": {"tenir_s": 90}, "unite": " secondes", "arreter": true,
 					"touches": [{"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]}
 			]
 		},

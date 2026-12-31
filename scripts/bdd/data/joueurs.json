@@ -24,6 +24,14 @@
 	"options_refusees": [
 		"--terminal"
 	],
+	"_touches_retirees": "Options, Touches : les actions de nos coulisses n'y ont pas de ligne (touches.gd), et le thème qui les portait change de titre.",
+	"touches_retirees": [
+		"fiches_essais",
+		"liste_essais"
+	],
+	"titres_des_touches": {
+		"essais": "Bâtir, cartes"
+	},
 	"_journal_categories_retirees": "Le journal de partie, sur le disque du joueur, ne les écrit pas : « arbre » nommerait chaque nœud de la carte (debug_log.gd).",
 	"journal_categories_retirees": [
 		"arbre"

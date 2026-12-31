@@ -11,7 +11,7 @@ extends RefCounted
 
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
-const SAURON := "C'est le vrai combat contre Sauron : il ne s'arrête pas. On en sort en gagnant ou en mourant."
+const SAURON := "C'est le vrai combat contre le Sorcier : il ne s'arrête pas. On en sort en gagnant ou en mourant."
 const APPELES := ["panneau F1", ActionsEssai.ORIGINE, "/infernal"]  # « origine » des ennemis appelés
 
 
@@ -29,7 +29,7 @@ static func _arreter(arbre: SceneTree) -> String:
 	if final != null and final.en_cours():
 		if not final.essai.peut_sortir():
 			return SAURON
-		tournait.append("le combat contre Sauron")
+		tournait.append("le combat contre le Sorcier")
 	var gestes := arbre.get_first_node_in_group("gestes_boss")
 	if gestes != null and gestes.en_cours():
 		tournait.append("le geste")

@@ -334,7 +334,7 @@ func _combat_derriere(allume: bool) -> void:
 		_verifier(_au_combat() and not combat.essai.en_essai and not combat.chrono_arrete and combat.regles.poses.is_empty(), "%s n'y change rien : %s" % [ligne, dit])
 	for commande: String in ["/stop", "/lieu"]:
 		var dit := _par_commande(commande)
-		_verifier(_au_combat() and "Sauron" in dit, "sans /immortel, %s n'en fait pas sortir : %s" % [commande, dit])
+		_verifier(_au_combat() and "le Sorcier" in dit, "sans /immortel, %s n'en fait pas sortir : %s" % [commande, dit])
 	_verifier(perso.plancher_pv == 0, "aucun plancher de vie : on peut y mourir")
 	_combat.tuer(true)
 	await _jusqu_a(func() -> bool: return _combat.est_vivant() and not _au_combat(), 20.0)

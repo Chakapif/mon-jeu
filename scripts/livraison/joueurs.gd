@@ -71,6 +71,22 @@ static func categories_du_journal(categories: Array[String]) -> Array[String]:
 	return gardees
 
 
+## Les thèmes de l'écran des touches (touches.json), sans les actions de nos coulisses.
+static func themes_des_touches(themes: Array) -> Array:
+	if not actif():
+		return themes
+	var retirees: Array = donnees().get("touches_retirees", [])
+	var titres: Dictionary = donnees().get("titres_des_touches", {})
+	var gardes := []
+	for theme: Dictionary in themes:
+		var copie := theme.duplicate(true)
+		copie["actions"] = copie["actions"].filter(func(a: Array) -> bool: return not a[0] in retirees)
+		copie["titre"] = titres.get(copie["id"], copie["titre"])
+		if not copie["actions"].is_empty():
+			gardes.append(copie)
+	return gardes
+
+
 ## Faux si [param option] est refusée dans la version des joueurs.
 static func option_permise(option: String) -> bool:
 	return not (actif() and option in donnees().get("options_refusees", []))
