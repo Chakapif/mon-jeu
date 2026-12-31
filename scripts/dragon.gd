@@ -55,10 +55,14 @@ const CASE := 10.0
 const DEMI_CARTE := 260.0
 const Monde := preload("res://scripts/monde/monde.gd")
 
-@export var modele := "na3ee1"
+## Lues aussi par montrer.gd : dans le jeu exporté, get_property_default_value() rend vide (051737).
+const MODELE_DEFAUT := "na3ee1"
+const ENVERGURE_DEFAUT := 28.0
+
+@export var modele := MODELE_DEFAUT
 @export_group("Vol")
 ## Envergure à l'écran, en mètres.
-@export var envergure := 28.0
+@export var envergure := ENVERGURE_DEFAUT
 ## Altitude au-dessus du joueur, en mètres.
 @export var hauteur := 30.0
 ## Rayon du cercle, en mètres.
