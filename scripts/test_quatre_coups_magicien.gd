@@ -33,6 +33,7 @@ func _lancer() -> void:
 	await _le_souffle_allume()
 	await _il_enflamme()
 	await _deux_brulures()
+	await _une_foule_qui_brule()
 	await _la_touche_4_de_la_robe()
 	await _trois_secondes()
 	await _ce_qui_l_interrompt()
@@ -301,6 +302,26 @@ func _deux_brulures() -> void:
 		await _temps(3.3)
 		pertes.append([_perdu(cible), feux])
 	_verifier(pertes == [[600, 1], [600, 1]], "600 puis 300, 300 puis 600 : %s" % [pertes])
+
+
+# Cent coups dans la même image la faisaient durer quatre fois plus longtemps.
+func _une_foule_qui_brule() -> void:
+	print("\n-- Une foule qui brûle : jamais tous blessés dans la même image --")
+	await _en_mage()
+	for i in 60:
+		await _poser(Vector3(-4.5 + i % 10, 0.0, 4.0 + i / 10), 900000)
+	var par_image := {}
+	var noter := func(_cible: Node3D, _sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
+		par_image[Engine.get_physics_frames()] = par_image.get(Engine.get_physics_frames(), 0) + 1
+	_donnees.coup_donne.connect(noter)
+	for ennemi in _ennemis:
+		Brulure.poser(ennemi, 600, 3.0, 0.5, Color.WHITE, BAISER, {})
+	await _temps(2.8)
+	var feux := _brulures()
+	await _temps(0.6)
+	_donnees.coup_donne.disconnect(noter)
+	_verifier(par_image.values().max() <= 10, "60 ennemis : %d coups au plus par image" % par_image.values().max())
+	_verifier(_ennemis.all(func(e: Node3D) -> bool: return _perdu(e) == 600) and feux == 60 and _brulures() == 0, "chacun perd autant, et brûle 3 s (%d à 2,8 s, %d à 3,4 s)" % [feux, _brulures()])
 
 
 # --- Rocher de feu ----------------------------------------------------------------------
