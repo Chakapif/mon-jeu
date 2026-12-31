@@ -9,6 +9,7 @@ extends Node
 ## Au journal, « [heros] » : coincé, où, contre quelles formes, et où il est remis.
 
 const REGLAGES := "res://scripts/bdd/data/decoincer.json"
+const LEVE_M := 0.25  # remis un peu au-dessus de sa place : il retombe dessus
 
 var reglages: Dictionary
 var _heros: CharacterBody3D
@@ -74,7 +75,7 @@ func _remettre(ici: Vector3) -> void:
 		if loin < float(reglages["ecart_m"]) or not _libre(place):
 			continue
 		_heros.velocity = Vector3.ZERO
-		_heros.global_position = place + Vector3.UP * 0.05
+		_heros.global_position = place + Vector3.UP * LEVE_M
 		_heros.reset_physics_interpolation()
 		_chemin.resize(i + 1)
 		_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
@@ -94,15 +95,19 @@ func _formes_touchees() -> String:
 	return ", ".join(noms) if not noms.is_empty() else "rien de touché"
 
 
-# La forme du héros, posée là, ne mord dans rien.
+# La forme du héros, posée là un peu au-dessus du sol, ne mord dans rien (ni lui, ni ce qu'il
+# porte).
 func _libre(place: Vector3) -> bool:
+	var siens: Array[RID] = [_heros.get_rid()]
+	for corps in _heros.find_children("*", "CollisionObject3D", true, false):
+		siens.append((corps as CollisionObject3D).get_rid())
 	for enfant in _heros.get_children():
 		if enfant is CollisionShape3D and not enfant.disabled:
 			var question := PhysicsShapeQueryParameters3D.new()
 			question.shape = enfant.shape
-			question.transform = Transform3D(enfant.global_basis, place + Vector3.UP * 0.05 + (enfant.global_position - _heros.global_position))
+			question.transform = Transform3D(enfant.global_basis, place + Vector3.UP * LEVE_M + (enfant.global_position - _heros.global_position))
 			question.collision_mask = _heros.collision_mask
-			question.exclude = [_heros.get_rid()]
+			question.exclude = siens
 			if not _heros.get_world_3d().direct_space_state.intersect_shape(question, 1).is_empty():
 				return false
 	return true
