@@ -46,7 +46,7 @@ var _eclairs := ImmediateMesh.new()
 var _lumiere := OmniLight3D.new()
 var _realiste := false  # dessinée par foudre_realiste.gd, et non par _eclairs
 var _attente := 0.0
-var _crepitement := 0.0
+var _crepite := 0  # son crépitement (sons.gd, repeter) : quelques secondes vraies, puis silence
 
 
 func _ready() -> void:
@@ -103,6 +103,9 @@ func fermer() -> void:
 	if joueur != null:
 		joueur.collision_mask |= calque
 	_jouer(sons_fermeture)
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		_crepite = sons.repeter("barriere_boucle", self, 0.9, float(sons.reglages.get("barriere_crepite_s", 4.0)))
 
 
 func ouvrir(en_silence := false) -> void:
@@ -110,6 +113,8 @@ func ouvrir(en_silence := false) -> void:
 		return
 	fermee = false
 	visible = false
+	if has_node("/root/Sons"):
+		get_node("/root/Sons").cesser(_crepite, "la barrière s'ouvre")
 	for mur in _murs:
 		mur.set_deferred("disabled", true)
 	if not en_silence:
@@ -185,10 +190,6 @@ func _joueur() -> CollisionObject3D:
 func _process(delta: float) -> void:
 	if not fermee:
 		return
-	_crepitement -= delta
-	if _crepitement <= 0.0:
-		_crepitement = 0.9
-		_jouer(["barriere_boucle"] as Array[String])
 	_attente -= delta
 	if _attente > 0.0 or _realiste:
 		return

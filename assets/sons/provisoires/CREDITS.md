@@ -8,6 +8,8 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 
 | Fichier | Titre d'origine | Auteur | Licence | Page |
 |---|---|---|---|---|
+| `ambiance_cour_de_garm_1.ogg` | Winter Winds | UrsaDaBear | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/400992/ |
+| `ambiance_cour_de_garm_2.ogg` | Wind_Arctic_Storm_Breeze-021.wav | erothebest | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/407029/ |
 | `boule_de_feu_1.ogg` | Designed Fire - Swooshes - Bursts, evolving | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421879/ |
 | `boule_de_feu_2.ogg` | fire-whoosh.wav | hnhnh | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/244926/ |
 | `boule_de_feu_impact_1.ogg` | Designed Fire - Impacts - Complex | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421881/ |

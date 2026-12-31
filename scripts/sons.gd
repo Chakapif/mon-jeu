@@ -23,6 +23,9 @@ extends Node
 ## nom, qui revient quand le système s'éteint ; les autres ne remplissent que les vides.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
+
+## Chaque son qui part (jouer, attacher) : ce qui l'écoute peut en dresser la liste.
+signal joue(evenement: String)
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
 const CHEMIN_PROVISOIRES := "res://scripts/bdd/data/sons_provisoires.json"
@@ -362,6 +365,7 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.play()
 	_compter(evenement, position if situe else null)
 	_compter_la_seconde(evenement)
+	joue.emit(evenement)
 	if fiche.get("provisoire", false):
 		var ou := " en (%.1f, %.1f, %.1f)" % [position.x, position.y, position.z] if situe else ""
 		get_node("/root/Debug").noter("sons", "son provisoire : %s%s, %s, %.1f dB" % [
@@ -404,6 +408,7 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 	var debug := get_node("/root/Debug")
 	var sur := str(noeud.name)
 	debug.noter("sons", "boucle %s : commence, sur %s (%s)" % [evenement, sur, qui])
+	joue.emit(evenement)
 	lecteur.tree_exiting.connect(func() -> void:
 		if is_instance_valid(debug):
 			debug.noter("sons", "boucle %s : finie, sur %s, après %.1f s (%s)" % [
@@ -547,6 +552,82 @@ func relever() -> String:
 	return "" if morceaux.is_empty() else "en une minute : " + " ; ".join(morceaux)
 
 
+# --- Sons qui reviennent ------------------------------------------------------
+# La seule façon de faire revenir un son de lui-même, au même endroit (un crépitement,
+# une alerte) : le temps y compte en vrai, pause comprise ; pendant une pause (chat,
+# fenêtre, menu : l'arbre arrêté) ou si son lieu est arrêté (un autre monde visité), il
+# se tait ; il s'arrête à la fin de sa durée, et quand son porteur quitte l'arbre.
+
+var _revenants := {}   # numéro -> {evenement, porteur, tous_les_ms, fin_ms, prochain_ms, au_hasard, fois, debut_ms, qui, tu}
+var _numero_revenant := 0
+var _image_ms := 0     # la dernière image où ils ont été suivis : un trou, c'est une pause
+
+
+## Fait revenir [param evenement] tous les [param tous_les_s] secondes, sur [param porteur],
+## pendant [param pendant_s] secondes vraies (INF : jusqu'à cesser()). [param au_hasard] :
+## la part d'écart sur l'intervalle. Le premier part tout de suite. Renvoie son numéro.
+func repeter(evenement: String, porteur: Node3D, tous_les_s: float, pendant_s := INF, au_hasard := 0.0) -> int:
+	_numero_revenant += 1
+	var maintenant := Time.get_ticks_msec()
+	_revenants[_numero_revenant] = {"evenement": evenement, "porteur": porteur, "tous_les_ms": maxi(roundi(tous_les_s * 1000.0), 50),
+		"fin_ms": INF if is_inf(pendant_s) else maintenant + roundi(pendant_s * 1000.0), "prochain_ms": maintenant,
+		"au_hasard": au_hasard, "fois": 0, "debut_ms": maintenant, "qui": _qui_demande(), "tu": false}
+	get_node("/root/Debug").noter("sons", "revient : %s sur %s, toutes les %.1f s, %s (%s)" % [evenement, porteur.name,
+		tous_les_s, "sans fin" if is_inf(pendant_s) else "pendant %.1f s vraies" % pendant_s, _revenants[_numero_revenant]["qui"]])
+	_faire_revenir()
+	return _numero_revenant
+
+
+## Arrête le son [param numero] de repeter() (0 ou déjà fini : rien).
+func cesser(numero: int, pourquoi := "arrêté") -> void:
+	if _revenants.has(numero):
+		_finir_le_revenant(numero, pourquoi)
+
+
+## Les sons qui reviennent encore : [evenement, porteur].
+func revenants() -> Array:
+	return _revenants.values().map(func(r: Dictionary) -> Array: return [r["evenement"], r["porteur"]])
+
+
+func _faire_revenir() -> void:
+	if _revenants.is_empty():
+		_image_ms = 0
+		return
+	var maintenant := Time.get_ticks_msec()
+	var arret := get_tree().paused
+	if _image_ms > 0 and maintenant - _image_ms > 300:
+		get_node("/root/Debug").noter("sons", "%.1f s de pause : %s se sont tus, leur temps a compté" % [
+			(maintenant - _image_ms) / 1000.0, ", ".join(PackedStringArray(_revenants.values().map(
+				func(r: Dictionary) -> String: return r["evenement"])))])
+	_image_ms = maintenant
+	for numero: int in _revenants.keys():
+		var r: Dictionary = _revenants[numero]
+		var porteur = r["porteur"]
+		if not is_instance_valid(porteur) or not porteur.is_inside_tree():
+			_finir_le_revenant(numero, "son porteur est parti")
+		elif maintenant >= r["fin_ms"]:
+			_finir_le_revenant(numero, "fini")
+		elif maintenant >= r["prochain_ms"]:
+			var ecart := 1.0 + randf_range(-r["au_hasard"], r["au_hasard"])
+			r["prochain_ms"] = maintenant + roundi(r["tous_les_ms"] * ecart)
+			if arret or not porteur.can_process() or not porteur.is_visible_in_tree():
+				if not r["tu"]:
+					r["tu"] = true
+					get_node("/root/Debug").noter("sons", "se tait : %s sur %s, %s" % [r["evenement"], porteur.name,
+						"jeu en pause" if arret else "son lieu est arrêté ou caché"])
+				continue
+			r["tu"] = false
+			r["fois"] += 1
+			jouer(r["evenement"], porteur.global_position)
+
+
+func _finir_le_revenant(numero: int, pourquoi: String) -> void:
+	var r: Dictionary = _revenants[numero]
+	_revenants.erase(numero)
+	get_node("/root/Debug").noter("sons", "ne revient plus : %s, %s, après %.1f s vraies et %d fois (%s)" % [r["evenement"],
+		pourquoi, (Time.get_ticks_msec() - r["debut_ms"]) / 1000.0, r["fois"], r["qui"]])
+
+
 # --- Boucles (musique et ambiance) -------------------------------------------
 
 ## Amène la boucle [param evenement] vers le volume [param cible] (0 à 1), en
@@ -567,6 +648,7 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 func _process(delta: float) -> void:
 	_ecrire_la_seconde(delta)
+	_faire_revenir()
 	_suivre_les_provisoires()
 	_ranger_les_demandes()
 	_releve_dans -= delta

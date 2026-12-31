@@ -35,6 +35,8 @@ var _points_eau := PackedVector2Array()
 var _eau: MeshInstance3D
 var _panneaux_changes := []  # ouvertures (true) et fermetures de cette image
 var _vent: AudioStreamPlayer3D
+var _ambiance_du_lieu := ""   # l'ambiance du monde où est le héros (mondes.json, « ambiance_son »)
+var _mondes_lus = null        # mondes.json, lu une fois
 
 
 func _ready() -> void:
@@ -352,6 +354,7 @@ func surveiller(duree: float) -> void:
 	if joueur == null:
 		for boucle in ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]:
 			_sons.regler_boucle(boucle, 0.0)
+		_changer_d_ambiance("", "plus de héros")
 		en_combat = false
 		return
 
@@ -365,11 +368,45 @@ func surveiller(duree: float) -> void:
 
 	_sons.regler_boucle("musique_exploration", 0.0 if en_combat else 1.0)
 	_sons.regler_boucle("musique_combat", 1.0 if en_combat else 0.0)
-	_sons.regler_boucle("ambiance_foret", 1.0)
+	# Dans un autre monde (la cour de Garm), la forêt et l'eau de la carte se taisent :
+	# ce monde a son ambiance à lui, s'il en a une.
+	var monde := _monde_du_heros(joueur)
+	_sons.regler_boucle("ambiance_foret", 0.0 if monde != "" else 1.0)
+	_changer_d_ambiance(_son_du_monde(monde), "le héros est dans « %s »" % monde if monde != "" else "retour sur la carte")
 	var pres := float(_sons.reglages.get("eau_pres", 4.0))
 	var loin := float(_sons.reglages.get("eau_loin", 28.0))
-	_sons.regler_boucle("ambiance_eau",
+	_sons.regler_boucle("ambiance_eau", 0.0 if monde != "" else
 		(loin - distance_eau(joueur.global_position)) / maxf(loin - pres, 0.01))
+
+
+# Le passage entre les mondes est posé sous la racine de la scène ; on ne le crée pas ici.
+func _monde_du_heros(joueur: Node) -> String:
+	var racine := joueur
+	while racine.get_parent() != null and racine.get_parent() != get_tree().root:
+		racine = racine.get_parent()
+	var passage := racine.get_node_or_null("PassageMonde")
+	return str(passage.nom) if passage != null and "nom" in passage else ""
+
+
+func _son_du_monde(monde: String) -> String:
+	if monde == "":
+		return ""
+	if _mondes_lus == null:
+		_mondes_lus = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/mondes.json"))
+	var lu = _mondes_lus
+	var son := str(lu.get(monde, {}).get("ambiance_son", "")) if lu is Dictionary else ""
+	return son if _sons.evenements.has(son) else ""
+
+
+func _changer_d_ambiance(son: String, pourquoi: String) -> void:
+	if son == _ambiance_du_lieu:
+		return
+	if _ambiance_du_lieu != "":
+		_sons.regler_boucle(_ambiance_du_lieu, 0.0)
+	if son != "":
+		_sons.regler_boucle(son, 1.0)
+	get_node("/root/Debug").noter("sons", "ambiance du lieu : %s, %s" % [son if son != "" else "aucune (forêt de la carte)", pourquoi])
+	_ambiance_du_lieu = son
 
 
 # La distance compte : un ennemi semé continue de poursuivre sans fin.

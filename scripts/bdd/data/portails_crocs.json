@@ -1,9 +1,8 @@
 {
-	"_lisez_moi": "Les portails entre des crocs de pierre (système portails_de_pierre). Valeurs provisoires : le game designer tranche. « crocs » : dans l'ordre où ils sortent, chacun des deux côtés ; « pied », « coude » et « pointe » en demi-largeurs et demi-hauteurs du passage, « avance_m » et « rayon_m » pour un passage de 5 m. « part_crocs » : la part de l'ouverture où les crocs sortent, avant que le passage s'ouvre ; « part_d_un_croc » : le temps de chacun. « crepite_s » : les secondes où il crépite, depuis son ouverture ; ensuite, silence. L'ouverture dure autant qu'avant. « gravats » : la terre soulevée au pied de chaque croc ; « taille » et « ecart » en rayons du croc.",
+	"_lisez_moi": "Les portails entre des crocs de pierre (système portails_de_pierre). Valeurs provisoires : le game designer tranche. « crocs » : dans l'ordre où ils sortent, chacun des deux côtés ; « pied », « coude » et « pointe » en demi-largeurs et demi-hauteurs du passage, « avance_m » et « rayon_m » pour un passage de 5 m. « part_crocs » : la part de l'ouverture où les crocs sortent, avant que le passage s'ouvre ; « part_d_un_croc » : le temps de chacun. Il ne crépite pas : un seul son, à l'ouverture. L'ouverture dure autant qu'avant. « gravats » : la terre soulevée au pied de chaque croc ; « taille » et « ecart » en rayons du croc.",
 	"part_crocs": 0.68,
 	"part_d_un_croc": 0.26,
 	"fermeture_s": 0.9,
-	"crepite_s": 4.0,
 	"gravats": {"nombre": 11, "taille": [0.55, 1.25], "ecart": [0.85, 1.45]},
 	"crocs": [
 		{"pied": [1.75, -0.5], "coude": [2.1, 0.4], "pointe": [1.6, 0.8], "avance_m": 0.1, "rayon_m": 0.27},
