@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 		var entre: Array = reglages["eclair_s"]
 		_avant_l_eclair = _hasard.randf_range(float(entre[0]), float(entre[1]))
 		_eclair_reste = 0.25
-		_eclair.position = Vector3(0.0, _hasard.randf_range(20.0, float(reglages["hauteur_m"]) * 0.7), 0.0)
+		_eclair.position = Vector3(0.0, _hasard.randf_range(20.0, float(reglages["hauteur_vue_m"]) * 0.7), 0.0)
 		# Une lueur, et deux plus petites au-dessus et au-dessous : un éclair qui court dedans.
 		for k in _lueurs.size():
 			_lueurs[k].position = _eclair.position + Vector3(_hasard.randf_range(-1.5, 1.5),
@@ -351,7 +351,7 @@ func _montrer() -> void:
 # La colonne tourne (rotate_y), et ses particules avec elle (coordonnées locales).
 func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs := false, au_bord := 0.0) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	var hauteur := float(reglages["hauteur_m"])
+	var hauteur := float(reglages["hauteur_vue_m"])
 	var montee := float(reglages["aspire_m_s"]) * 0.8
 	p.amount = maxi(nombre, 1)
 	p.lifetime = hauteur / montee
