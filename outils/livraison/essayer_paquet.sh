@@ -27,7 +27,7 @@ lancer() {  # lancer <nom> <durée max> <arguments…>
 	pids+=($!); wait $!; local c=$?
 	local e; e=$(grep -cE "SCRIPT ERROR|Invalid call" "$rapport/$nom.txt")
 	noter "$nom : code $c, $e erreur(s) de script, $(wc -l < "$rapport/$nom.txt") lignes ($nom.txt)"
-	grep -E "SCRIPT ERROR|ERROR:" "$rapport/$nom.txt" | head -8 | while read -r l; do noter "   $l"; done
+	grep -E "SCRIPT ERROR|ERROR:|Segmentation fault|Aborted" "$rapport/$nom.txt" | head -8 | while read -r l; do noter "   $l"; done
 	return $c
 }
 # 1) Comme un double-clic : rien d'autre que le jeu, 90 s, puis on le ferme.
@@ -42,14 +42,14 @@ noter "dossier des parties après l'ouverture : $(ls "$parties" 2>/dev/null | tr
 # posé seulement pendant ces deux tours, puis retiré. Le paquet ne change pas.
 cp "$ici/pilote_paquet.gd" "$neuf/pilote_paquet.gd"
 printf '[autoload]\n\nPilote="*%s"\n' "$neuf/pilote_paquet.gd" > "$dossier/override.cfg"
-lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos="$rapport"
+lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos="$rapport"; c1=$?
 noter "parties après le premier tour : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
-lancer second 2400 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"
+lancer second 2400 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"; c2=$?
 rm -f "$dossier/override.cfg"
 [ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
 erreurs=$(cat "$rapport"/{ouverture,premier,second}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script"
-[ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ]
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2 (139 : le jeu a planté)"
+[ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$c1" = 0 ] && [ "$c2" = 0 ]

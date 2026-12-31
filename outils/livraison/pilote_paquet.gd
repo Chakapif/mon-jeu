@@ -194,12 +194,15 @@ func _heros():
 	return get_tree().get_first_node_in_group("joueur")
 
 
+## La carte est là quand le joueur peut jouer : le héros y est, et l'écran de chargement
+## (prechauffage.gd, groupe « prechauffage ») est parti. Avant, un clic tombe sur cet écran.
 func _attendre_la_carte(noms: Array, secondes := 900.0) -> bool:
 	var fin := Time.get_ticks_msec() + secondes * 1000.0
 	while Time.get_ticks_msec() < fin:
 		await _images(1)
 		var s := get_tree().current_scene
-		if s != null and s.is_node_ready() and _carte() in noms and _heros() != null:
+		if s != null and s.is_node_ready() and _carte() in noms and _heros() != null \
+				and get_tree().get_first_node_in_group("prechauffage") == null:
 			await _secondes(5.0)
 			return true
 	return false
@@ -337,7 +340,7 @@ func _lancer() -> void:
 		await _quitter_par_le_menu()
 		return
 	await _photo("partie-" + tour)
-	_noter(true, "le héros est là, en %s, niveau %s" % [heros.global_position.snappedf(0.1), get_node("/root/Joueur").personnage.get("niveau")])
+	_noter(true, "le héros est là, en %s ; écran de chargement parti" % heros.global_position.snappedf(0.1))
 	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and get_tree().get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
 	if tour == "premier":
 		await _marcher_un_peu()
