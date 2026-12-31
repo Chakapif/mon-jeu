@@ -23,6 +23,8 @@ var _vagues: Node
 var _seule: Node
 var _horloge: Node
 var _vus: Array = []
+## Ici, ils viennent à leur heure même pendant l'histoire. La règle : test_dragons_a_leur_quete.gd.
+var _dragons_a_leur_heure := true
 
 
 func _initialize() -> void:
@@ -57,6 +59,8 @@ func _ouvrir(carte := "essai") -> void:
 	_corps = current_scene.get_node("Player")
 	_vagues = current_scene.get_node_or_null("Vagues")
 	_horloge = get_first_node_in_group("horloge_du_monde")
+	if _horloge != null and _dragons_a_leur_heure:
+		_horloge.reglages["evenements"]["dragons"]["pendant_l_histoire"] = true
 	_seule = _vagues.get_node_or_null("VagueSeule") if _vagues != null else null
 	_joueur.personnage.immortel = true  # le feu des dragons tue d'un coup
 	for i in 20:

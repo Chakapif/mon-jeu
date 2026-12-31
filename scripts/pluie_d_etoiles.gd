@@ -46,7 +46,7 @@ const FONDU_S := 8.0         # le cratère s'efface en autant de secondes
 const LONGTEMPS := 100000.0
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const A_L_HORLOGE := "etoiles"  # son nom dans horloge_du_monde.json
-const FIN_DE_L_HISTOIRE := "fait:fin_eteinte"  # le_nord_s_endort.gd
+const FIN_DE_L_HISTOIRE := Horloge.FIN_DE_L_HISTOIRE
 
 static var _lus := {}
 

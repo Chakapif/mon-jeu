@@ -1244,7 +1244,7 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Un filet, provisoire : le héros qui demande à bouger, au sol, ne bouge pas d'un millimètre pendant 2 secondes et ne peut aller dans aucun des huit sens est remis à la dernière place libre de son propre chemin, à moins de 2 m, qu'il voit d'où il est. Jamais ailleurs : une place qu'il n'a pas foulée, ou cachée par une porte refermée, pourrait être de l'autre côté d'un mur. Rien en combat. Une ligne au journal dit où, contre quelles formes, et où il est remis.
+Un filet, provisoire : le héros qui demande à bouger, au sol, reste sur place pendant 2 secondes (même s'il glisse d'un centimètre) et ne peut aller dans aucun des huit sens est remis à la dernière place libre de son propre chemin, à moins de 2 m, qu'il voit d'où il est. Jamais ailleurs : une place qu'il n'a pas foulée, ou cachée par une porte refermée, pourrait être de l'autre côté d'un mur. Rien en combat. Une ligne au journal dit où, contre quelles formes, et où il est remis.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Rare exprès : il faut que le héros soit pris dans le décor sans pouvoir aller dans aucun sens, la touche tenue ; au bout de 2 secondes, il revient un peu en arrière sur son chemin. Poussant un mur, adossé, ou en combat : rien ne se passe.
@@ -1254,7 +1254,7 @@ Un filet, provisoire : le héros qui demande à bouger, au sol, ne bouge pas d'u
 |---|---|---|---|
 | immobile pendant (s) | 2 | 2 | `scripts/bdd/data/decoincer.json` |
 | remis au plus loin (m) | 2 | 2 | `scripts/bdd/data/decoincer.json` |
-| ce qui compte comme bouger (m) | 0.001 | 0.001 | `scripts/bdd/data/decoincer.json` |
+| ce qui compte comme bouger (m) | 0.06 | 0.06 | `scripts/bdd/data/decoincer.json` |
 
 ## Découverte guidée
 
@@ -2203,7 +2203,7 @@ Dix-neuf quêtes, une seule fin. Maëlle attend au bord de la route. Chaque quê
 
 **État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
 
-Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.
+Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Pendant l'histoire, les dragons ne viennent qu'à leurs quêtes. L'histoire finie, ils viennent à leur heure : le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.
 
 - **Où** : Première vague vers 480 secondes de jeu, dragons vers 3600.
 - **Comment l'essayer** : Le bouton en annonce une tout de suite ; sinon, elle vient à son heure. Regarde le ciel et l'horizon autour du château. Tuer les éclaireurs réduit la troupe. Les dégâts du château se réparent avec du bois et de la pierre. Pour essayer autre chose au calme, éteins ce réglage dans F1.
@@ -2212,7 +2212,7 @@ Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Première vague, écart entre deux, durée des signes (s) | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | `scripts/bdd/data/horloge_du_monde.json` |
-| Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0, "pendant_l_histoire": false, "quetes": ["13_la_dame_du_lac", "14_vorndrak"] } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0, "pendant_l_histoire": false, "quetes": ["13_la_dame_du_lac", "14_vorndrak"] } | `scripts/bdd/data/horloge_du_monde.json` |
 | Répit après un grand événement (s) | 90 | 90 | `scripts/bdd/data/horloge_du_monde.json` |
 | Secondes entre deux coups au château | 15 | 15 | `scripts/bdd/data/horloge_du_monde.json` |
 | Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |

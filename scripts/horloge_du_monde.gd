@@ -39,6 +39,7 @@ const GROUPE := &"horloge_du_monde"
 ## Un nœud de ce groupe dont en_cours() est vrai arrête le temps : une étape de la découverte
 ## guidée (decouverte.gd). Rien n'est annulé, l'événement vient après.
 const RETIENT := &"retient_le_monde"
+const FIN_DE_L_HISTOIRE := "fait:fin_eteinte"  # memoire_du_monde.gd ; écrit par le_nord_s_endort.gd
 const PAS_S := 0.5
 const ATTENTE := "attente"
 const SIGNES := "signes"
@@ -119,6 +120,13 @@ func en_cours() -> String:
 ## Vrai s'il vient à son propre rythme, à côté des autres.
 func a_part(id: String) -> bool:
 	return bool(reglages["evenements"][id].get("a_part", false))
+
+
+## Vrai s'il ne vient pas de lui-même en ce moment : l'histoire dure encore, et ses données disent
+## « pendant_l_histoire » faux. appeler() le fait venir quand même.
+func retenu(id: String) -> bool:
+	return not bool(reglages["evenements"][id].get("pendant_l_histoire", true)) and Catalogue.systeme_actif("histoire") \
+		and not get_node("/root/Joueur").histoire.sait(FIN_DE_L_HISTOIRE)
 
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
@@ -236,6 +244,7 @@ func _battre() -> void:
 ## Un pas de [param secondes]. Un test l'appelle lui-même pour aller plus vite.
 func avancer(secondes: float) -> void:
 	memoire["temps_s"] = float(memoire["temps_s"]) + secondes
+	_repousser_les_retenus(secondes)
 	var id := en_cours()
 	if id == "":
 		_annoncer_le_prochain()
@@ -251,12 +260,25 @@ func avancer(secondes: float) -> void:
 	pas.emit(secondes)
 
 
+# Retenu par l'histoire, son attente ne passe pas : son heure recule d'autant. Sans cela elle serait
+# dépassée, et les vagues, qui lui cèdent, l'attendraient jusqu'à la fin de l'histoire.
+func _repousser_les_retenus(secondes: float) -> void:
+	for id: String in _ordre:
+		if not retenu(id):
+			continue
+		var fiche: Dictionary = memoire["evenements"][id]
+		if etat(id) == ATTENTE:
+			fiche["quand_s"] = float(fiche["quand_s"]) + secondes
+		elif _nombre(fiche.get("prevu_s")):
+			fiche["prevu_s"] = float(fiche["prevu_s"]) + secondes
+
+
 func _annoncer_le_prochain() -> void:
 	if float(memoire["temps_s"]) < float(memoire["repit_s"]):
 		return
 	for i in _ordre.size():
 		var id: String = _ordre[i]
-		if a_part(id) or not _est_l_heure(id):
+		if a_part(id) or retenu(id) or not _est_l_heure(id):
 			continue
 		var plus_grand := _un_plus_grand_approche(i)
 		if plus_grand != "":
@@ -282,7 +304,7 @@ func _un_plus_grand_approche(place: int) -> String:
 	var donnees: Dictionary = reglages["evenements"][_ordre[place]]
 	var dure := float(donnees["signes_s"]) + float(donnees["reste_s"])
 	for id: String in _ordre.slice(0, place):
-		if not a_part(id) and dans(id) - float(reglages["evenements"][id]["signes_s"]) < dure:
+		if not a_part(id) and not retenu(id) and dans(id) - float(reglages["evenements"][id]["signes_s"]) < dure:
 			return id
 	return ""
 
