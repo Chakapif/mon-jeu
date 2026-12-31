@@ -93,6 +93,8 @@ func _ver(chemin: String, rayon: float) -> Node3D:
 func _triangles(ver: Node3D) -> int:
 	var n := 0
 	for morceau: MeshInstance3D in ver.find_children("*", "MeshInstance3D", true, false):
+		if not morceau.mesh is ArrayMesh:
+			continue  # la silhouette
 		for i in morceau.mesh.get_surface_count():
 			n += morceau.mesh.surface_get_array_len(i) / 3 if morceau.mesh.surface_get_array_index_len(i) <= 0 \
 				else morceau.mesh.surface_get_array_index_len(i) / 3
