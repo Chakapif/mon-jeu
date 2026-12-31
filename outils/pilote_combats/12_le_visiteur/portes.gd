@@ -16,6 +16,7 @@ const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/main
 const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Defense := preload("res://outils/pilote_combats/defense.gd")
+const Garlon := preload("res://outils/pilote_combats/12_le_visiteur/garlon.gd")
 const ALOeil := preload("res://outils/pilote_combats/12_le_visiteur/a_l_oeil.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -29,6 +30,9 @@ const PORTE_Z := 54.0         # la porte au fil au sud, celle de la mer au nord 
 const PARVIS_Z := -60.0
 
 var echec := ""
+var _garlon = null
+var _garlon_tombe := false
+var _duel_a := 0.0
 var a_l_oeil := false     # sans lire le plan du labyrinthe (a_l_oeil.gd)
 var _oeil = null
 var _oeil_dit := false
@@ -99,6 +103,8 @@ func jouer(delta: float) -> bool:
 		_defense = Defense.new(mains, vivres, _joueur.get_tree(), _joueur)
 		_vivres = Vivres.new(_mains, _joueur.get_tree(), _joueur)
 		_vivres.noter = _mains.noter
+	if echec != "":
+		return false
 	if not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
 		return true
 	if not passage.ailleurs():
@@ -114,7 +120,9 @@ func jouer(delta: float) -> bool:
 				_mains.arreter()  # une demi-seconde, le sac ouvert : une potion
 				return true
 			_vivres.boire_si_il_faut()
-		if _duel.get("armes") != null:
+		if monde.get("sapins") != null:
+			_contre_garlon(monde, delta)
+		elif _duel.get("armes") != null:
 			_contre_benkei(monde, delta)
 		else:
 			_contre_talos(monde, delta)
@@ -139,6 +147,8 @@ func _en_duel(passage: Node) -> bool:
 
 
 func _gagne() -> bool:
+	if _garlon_tombe:
+		return true
 	var histoire: Object = _mains.pilote._histoire
 	return is_instance_valid(histoire) and histoire.deroulement.memoire().sait("fait:vaincu_" + _monde_voulu)
 
@@ -377,6 +387,24 @@ func _sortie(ici: Vector2) -> Vector2:
 			if absf(point.x) < BOUT_M + 1.0 and _marge(point) > 0.45 and point.distance_to(ici) < choisie.distance_to(ici):
 				choisie = point
 	return choisie if choisie != Vector2.INF else ici
+
+
+# --- Garlon --------------------------------------------------------------------------------------
+
+func _contre_garlon(monde: Node3D, delta: float) -> void:
+	_dire("le duel de la clairière")
+	if _garlon == null:
+		_garlon = Garlon.new(self)
+		_duel_a = _temps
+	if _duel.etat == _duel.Etat.MORT:
+		_garlon_tombe = true
+		_mains.arreter()
+		_mains.noter("q12 : Garlon vaincu en %.0f s, vie au plus bas %d %%, coups vus %s, %s" % [_temps - _duel_a, vie_au_plus_bas(), _garlon.esquives, _duel.compte])
+		return
+	# Dans ce duel, à un point de vie, le jeu recommence tout : ce n'est pas une victoire sans mort.
+	if _mains.pilote._personnage().obtenir_pv() <= 1:
+		echec = "à bout contre Garlon (%d %% de sa vie), en %.0f s" % [roundi(100.0 * _duel._part_de_vie()), _temps - _duel_a]
+	_garlon.jouer(monde, _duel, delta)
 
 
 # --- Talos ---------------------------------------------------------------------------------------

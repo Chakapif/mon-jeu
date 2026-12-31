@@ -32,7 +32,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const PLACES := ["cour", "breche", "maison", "nuit"]
 const EN_CHEMIN := ["forge", "breche"]
 const PLACE_MAX_S := 1000.0
-const PORTES := ["arene", "sabres", "labyrinthe"]
+const PORTES := ["arene", "sabres", "labyrinthe", "garlon"]
 const PORTE_MAX_S := 880.0
 const QUETE := "12_le_visiteur"
 const COUR := Vector3(66.5, 0.0, -8.0)   # acte3/scenes.json « visiteur », « cour »
@@ -106,7 +106,7 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 			return true
 		_noter("étape %s : il va à sa place, à %.0f m, et la tient" % [_cle, _a_plat(Vector3(float(la[0]), 0.0, float(la[2])))])
 		return true
-	if _cle.get_slice("/", 1) in PORTES:
+	if _cle.get_slice("/", 1) in PORTES or str(_etape.get("script", "")).ends_with("derriere_la_porte.gd"):
 		_portes = Portes.new(MainsDesPortes.new(pilote), _etape)
 		_portes.a_l_oeil = a_l_oeil
 		return true

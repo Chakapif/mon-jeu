@@ -92,10 +92,14 @@ var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : i
 var _depuis := ""
 var _des := ""
 var _garde := ""           # « partie=<fichier> » : la partie d'une chaîne, telle quelle (pilote_combats_essai/)
+var _duels_de_garlon := false  # quete=12 : la porte de Garlon, trois fois, à la place de l'étape « maison »
 var _oeil := false         # quete=12 : le labyrinthe sans connaître son plan
 var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
 var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
 var _dragons := ""         # « dragons=maison » : l'évènement de Vorndrak appelé au début de cette étape
+const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
+const MainsDesPortes := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Paroles := preload("res://outils/pilote_combats/paroles.gd")
 const FIN_DE_LA_11 := "roland"
 var _commit := ""
@@ -151,6 +155,8 @@ func _lancer() -> void:
 		elif mot.begins_with("partie="):
 			_garde = "res://outils/pilote_combats_essai/" + mot.substr(7)
 			_reel = true
+		elif mot == "garlon":
+			_duels_de_garlon = true
 		elif mot == "oeil":
 			_oeil = true
 		elif mot == "arrive":
@@ -276,6 +282,10 @@ func _lancer() -> void:
 			_dire("étape %s : pas l'objet de cet essai, /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
 			await _attendre(1.5)
 			continue
+		if _duels_de_garlon and cle == "12_le_visiteur/maison":
+			etat = await _jouer_garlon()
+			mort = not _heros_vivant()
+			break
 		await _preparer_l_etape(cle.get_slice("/", 1))
 		var dit := "" if cle in PASSEES_ICI else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
@@ -319,6 +329,33 @@ func _lancer() -> void:
 	await _attendre(2.0)
 	_dire("après : étape en cours %s" % der.cle_de_l_etape())
 	_finir("", "")
+
+
+# Sa porte est ouverte dans la cour, mais aucune étape de cette version ne la demande : le module la
+# prend comme une étape « derrière la porte », et il en revient.
+func _jouer_garlon() -> String:
+	var gagnes := 0
+	for tour in 3:
+		await _attendre(2.0)
+		var portes = Portes.new(MainsDesPortes.new(self), {"monde": "clairiere", "vaincu": "garlon"})
+		var t0 := _temps
+		while _heros_vivant() and _temps - t0 < 600.0:
+			if not portes.jouer(1.0 / 60.0):
+				break
+			portes._mains.livrer()
+			await physics_frame
+			_temps += 1.0 / 60.0
+			if _erreurs > 0:
+				return "erreur"
+			if portes._garlon_tombe and not PassageMonde.de(_joueur).ailleurs():
+				gagnes += 1
+				break
+		portes._mains.lacher_tout()
+		_dire("GARLON | duel %d | %s | %d s | vie au plus bas %d %% | %s" % [tour + 1, "gagné, et revenu" if portes._garlon_tombe else "PAS gagné",
+			roundi(_temps - t0), portes.vie_au_plus_bas(), portes.echec])
+		if not portes._garlon_tombe:
+			break
+	return "gagné : Garlon %d sur 3" % gagnes if gagnes == 3 else "bloqué : Garlon %d sur 3" % gagnes
 
 
 func _preparer_l_etape(etape: String) -> void:
