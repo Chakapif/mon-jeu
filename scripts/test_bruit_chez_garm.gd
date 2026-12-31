@@ -158,11 +158,13 @@ func _ce_qui_s_entend() -> Array[String]:
 
 
 func _nom(lecteur: Node) -> String:
-	if lecteur.has_meta("evenement"):
-		return str(lecteur.get_meta("evenement")) + " (accroché)"
 	for evenement: String in _sons._boucles:
 		if _sons._boucles[evenement] == lecteur:
 			return evenement + " (boucle)"
+	if lecteur.is_in_group(_sons.ATTACHES):
+		return str(lecteur.get_meta("evenement")) + " (accroché)"
+	if lecteur.has_meta("evenement"):
+		return str(lecteur.get_meta("evenement"))
 	var chemin := ""
 	if lecteur.stream != null:
 		chemin = lecteur.stream.resource_path if lecteur.stream.resource_path != "" else lecteur.stream.resource_name
