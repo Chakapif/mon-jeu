@@ -8,10 +8,12 @@ extends Node
 ## tombe du Livre. Ce nœud, posé à chaque ouverture de carte, les repose quand le héros entre
 ## dans la cour (« cour », « cour_m » de la scène « visiteur », acte3/scenes.json), comme Morvan :
 ## devant lui, de l'autre côté. Ce qui s'ouvre dépend de la mémoire du monde, comme avant.
-## Encore là (la partie n'a pas été fermée) : il ne fait rien. Tout au journal.
+## Encore là (la partie n'a pas été fermée) : il ne fait rien. Elles se posent sur la carte, là où la
+## scène de Morvan (visiteur.gd) pose les siennes : un seul jeu, qui s'en va avec elle. Tout au journal.
 
 const PortailsDeMorvan := preload("res://scripts/histoire/acte3/portails_de_morvan.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const GUET_S := 1.0
 
 var deroulement
@@ -42,7 +44,7 @@ func _process(delta: float) -> void:
 		return
 	var corps := get_tree().get_first_node_in_group("joueur") as Node3D
 	var sauvegarde := get_node_or_null("/root/Sauvegarde")
-	if corps == null or (sauvegarde != null and str(sauvegarde.carte) not in ["", "essai"]):
+	if corps == null or (sauvegarde != null and str(sauvegarde.carte) not in ["", "essai"]) or PassageMonde.de(corps).ailleurs():
 		return
 	var cour: Array = _reglages.get("cour", [66.5, -8.0])
 	var milieu := Vector3(float(cour[0]), corps.global_position.y, float(cour[1]))
@@ -55,23 +57,15 @@ func _process(delta: float) -> void:
 	if not vers.is_finite() or vers.length() < 0.5:
 		vers = Vector3.FORWARD
 	var centre := corps.global_position + vers * float(_reglages.get("devant_m", 9.0))
-	var parent: Node = get_node_or_null("/root/Histoire")
-	if parent == null:
-		parent = get_tree().root
-	var portes: Node3D = PortailsDeMorvan.poser(parent, deroulement, centre, vers)
+	var portes: Node3D = PortailsDeMorvan.poser(get_parent(), deroulement, centre, vers)
 	_fait = true
 	_noter("portes de Morvan reposées dans la cour, autour de %s : %d portes" % [centre.snappedf(0.1), portes.portails.size()])
 
 
-# Les portes vivantes, sous /root/Histoire (en jeu) ou à la racine (essais).
+# Les portes vivantes, à côté de ce décor : sur la carte.
 func _deja_la() -> Node:
-	for parent: Node in [get_node_or_null("/root/Histoire"), get_tree().root]:
-		if parent == null:
-			continue
-		var portes := parent.get_node_or_null(PortailsDeMorvan.NOM)
-		if portes != null and not portes.is_queued_for_deletion():
-			return portes
-	return null
+	var portes := get_parent().get_node_or_null(PortailsDeMorvan.NOM)
+	return portes if portes != null and not portes.is_queued_for_deletion() else null
 
 
 func _noter(message: String) -> void:

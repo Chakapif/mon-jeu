@@ -191,7 +191,20 @@ func _tester_les_portes_qui_restent() -> void:
 	_verifier(_au_journal("portes de Morvan déjà là"), "au journal : déjà là")
 	for n in [decor, autre, portes]:
 		if is_instance_valid(n):
-			n.queue_free()
+			n.free()
+	# Comme en jeu à la fin de la 12 : la scène de Morvan a posé les siennes sur la carte, le décor arrive.
+	var carte := Node3D.new()
+	root.add_child(carte)
+	(load("res://scripts/histoire/acte3/portails_de_morvan.gd") as GDScript).poser(carte, d, Vector3(66.5, 0.0, -8.0), Vector3.FORWARD)
+	var restent: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
+	carte.add_child(restent)
+	restent.poser(d, decors[0])
+	for i in 90:
+		await process_frame
+	var jeux := root.find_children("PortailsDeMorvan*", "", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	_verifier(jeux.size() == 1 and jeux[0].get_parent() == carte, "Morvan vient de les ouvrir : un seul jeu de portes, sur la carte (%d)" % jeux.size())
+	carte.free()
+	_verifier(root.find_children("PortailsDeMorvan*", "", true, false).is_empty(), "la carte quittée, elles s'en vont avec elle")
 	_oublier(d)
 	await process_frame
 	joueur.free()
