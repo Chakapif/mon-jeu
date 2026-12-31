@@ -75,7 +75,7 @@ func _lancer() -> void:
 	if arguments.is_empty():
 		arguments = _morceau()  # rien de demandé : les parties de ce morceau-ci
 	var parties: Array = PARTIES
-	for argument in arguments:
+	for argument: String in arguments:
 		_trace = _trace or argument == "--trace"
 		if argument.begins_with("--essais="):  # « --essais=5,3 » : trois, à partir du sixième
 			var lesquels := argument.get_slice("=", 1).split(",")
