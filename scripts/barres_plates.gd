@@ -196,7 +196,7 @@ func _placer(camera: Camera3D) -> void:
 	if montrees.size() != _nombre_note and _depuis_note >= float(reglages["journal_nombre_s"]):
 		_nombre_note = montrees.size()
 		_depuis_note = 0.0
-		get_node("/root/Debug").noter("barres", "%d barre%s à l'écran" % [montrees.size(), "s" if montrees.size() > 1 else ""])
+		get_node("/root/Debug").noter("barres", "barres à l'écran : %d" % montrees.size())
 
 
 # "" si l'ennemi a une barre à cette passe, sinon pourquoi pas.

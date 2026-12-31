@@ -71,7 +71,8 @@ func _lancer() -> void:
 	var vues: Array = _vues(barres, douze)
 	_verifier(vues.size() == 12, "les douze ont une barre à l'écran (%d)" % vues.size())
 	_sans_recouvrement(barres, douze, "sans cible")
-	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] ") and l.contains("barres à l'écran")),
+	await _images(80)  # le nombre s'écrit au plus toutes les « journal_nombre_s »
+	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] barres à l'écran : 1")),
 		"le nombre de barres s'écrit au journal")
 	# Aucun saut, même quand la cible change et que tout se range de nouveau.
 	var avant := _places(barres, douze)
@@ -189,9 +190,10 @@ func _lancer() -> void:
 	forme.shape = boite
 	mur.add_child(forme)
 	scene.add_child(mur)
-	var devant := -camera.global_basis.z
-	mur.global_position = camera.global_position + devant * 2.5
-	mur.look_at(camera.global_position + devant * 10.0)
+	# Entre le héros et eux : plus près, le bras de la caméra le prendrait et passerait devant.
+	var devant := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+	mur.global_position = heros.global_position + devant * 4.0 + Vector3.UP * 2.0
+	mur.look_at(mur.global_position + devant)
 	for i in 40:
 		await physics_frame
 	await _images(20)
