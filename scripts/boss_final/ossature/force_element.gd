@@ -217,16 +217,16 @@ func _frapper() -> void:
 	if _esprit != "foudre":  # son éclair la relie déjà à lui
 		var habit := _habit_du_coup()
 		var rayon := float(_fiche["rayon_m"])
-		var trait := Bouffees.souffler(ici, habit, int(coup["grains"]), vie, Vector2(0.35, 0.8) * rayon)
-		trait.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		var fil := Bouffees.souffler(ici, habit, int(coup["grains"]), vie, Vector2(0.35, 0.8) * rayon)
+		fil.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		var points := PackedVector3Array()
 		for i in 12:
 			points.append(_depart.lerp(_but, i / 11.0) - _but)
-		trait.emission_points = points
-		trait.direction = (_but - _depart).normalized()
-		trait.spread = 12.0
-		trait.initial_velocity_min = float(coup["vitesse"]) * 0.3
-		trait.initial_velocity_max = float(coup["vitesse"]) * 0.6
+		fil.emission_points = points
+		fil.direction = (_but - _depart).normalized()
+		fil.spread = 12.0
+		fil.initial_velocity_min = float(coup["vitesse"]) * 0.3
+		fil.initial_velocity_max = float(coup["vitesse"]) * 0.6
 		var gerbe := Bouffees.souffler(ici, habit, int(coup["gerbe"]), vie, Vector2(0.25, 0.6) * rayon)
 		gerbe.direction = (_depart - _but).normalized()
 		gerbe.spread = 70.0
