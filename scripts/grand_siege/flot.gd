@@ -318,8 +318,10 @@ func _frapper(s: Soldat, delta: float) -> void:
 	s.coup -= delta
 	if s.coup <= 0.0:
 		s.coup = float(_regles["cadence_s"]) * nuit.hasard.randf_range(0.85, 1.15)
-		s.but.recevoir(int(_regles["degats"]), null)
-		_noter("%s frappe %s : %d, il lui reste %d sur %d" % [_nom(s), s.but.nom, int(_regles["degats"]), s.but.pv, s.but.pv_max])
+		# Le coup peut l'abattre, et chacun revoit alors son but (revoir) : on garde celui-ci.
+		var vise: Node3D = s.but
+		vise.recevoir(int(_regles["degats"]), null)
+		_noter("%s frappe %s : %d, il lui reste %d sur %d" % [_nom(s), vise.nom, int(_regles["degats"]), vise.pv, vise.pv_max])
 
 
 # --- Simple ou vrai --------------------------------------------------------------------
