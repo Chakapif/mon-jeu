@@ -27,6 +27,7 @@ const PRES_DU_LAC := 50.0                  # il s'arrête là (« pres_m » : 75
 const MARGE := 0.7
 const TIR := 14.0
 const REACTION := 0.35
+const MAINS_LIBRES_S := 0.7    # avant l'or plein des runes : ni tir, ni roulade, ni dash
 const VOISIN_M := 5.0          # il ne laisse pas un autre ennemi venir plus près
 const VOISIN_VU_M := 14.0
 const AU_MILIEU_M := 38.0      # plus loin du milieu du lac, les gardes du château le voient
@@ -407,18 +408,20 @@ func _parer_les_runes() -> bool:
 		if runes._salve_dans <= _parade:
 			if _tente_a < 0.0:
 				_tente_a = _temps
-				if _mains.lancer("dash"):
-					_dashs += 1
-					_noter("runes dorées : dash, %.2f s avant l'impact" % runes._salve_dans)
-				elif _mains.lancer("blocage"):
+				# Le bouclier d'abord : il coupe le geste en cours, renvoie la salve et ouvre la roche.
+				# Le dash, lui, attend la fin d'un tir, et passe alors l'or plein.
+				if _mains.lancer("blocage"):
 					_blocages += 1
-					_noter("runes dorées : blocage (dash pas prêt), %.2f s avant l'impact" % runes._salve_dans)
+					_noter("runes dorées : blocage, %.2f s avant l'impact" % runes._salve_dans)
+				elif _mains.lancer("dash"):
+					_dashs += 1
+					_noter("runes dorées : dash (blocage pas prêt), %.2f s avant l'impact" % runes._salve_dans)
 			elif _temps - _tente_a > 0.05 and not _combat.en_dash() and not _combat.bouclier_leve() and _mains.lancer("blocage"):
 				_blocages += 1
 				_noter("runes dorées : le dash n'est pas parti, blocage, %.2f s avant l'impact" % runes._salve_dans)
 			return true
 		# Il garde ses mains libres juste avant : un geste en cours retarderait la réponse.
-		if runes._salve_dans <= fenetre + 0.25:
+		if runes._salve_dans <= fenetre + MAINS_LIBRES_S:
 			_esquiver()
 			return true
 		return false
@@ -546,6 +549,8 @@ func _tirer(cible: Node3D = null) -> void:
 	if cible == null:
 		cible = _duel.cethiel
 	_mains.tourner_vers(cible.global_position)
+	if _runes_dans() < MAINS_LIBRES_S + 0.35:
+		return
 	_mains.lancer("pluie_fleches_elfe")
 	_mains.lancer("coup_puissant")
 	_mains.lancer("fleche_explosive")
