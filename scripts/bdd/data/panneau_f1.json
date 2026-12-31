@@ -48,6 +48,7 @@
 	},
 	"_systemes": "Les systèmes qui n'ont pas de fiche.",
 	"systemes": {
+		"arene_vide": {"place": "boss/sorcier", "nom": "Le monde de l'arène vide", "phrase": "En réserve : aucun chemin n'y mène."},
 		"caracteristiques": {"place": "heros/progression", "nom": "Force, agilité et les autres nombres du héros", "phrase": "Le profil et les objets montrent six nombres, et ils comptent dans les combats."},
 		"equipement_perdu_a_la_mort": {"place": "heros/mort", "nom": "Mourir fait perdre l'équipement", "phrase": "Sans perdre le reste. Pour tout perdre, voir « Tout perdu à la mort »."},
 		"niveaux_perdus_a_la_mort": {"place": "heros/mort", "nom": "Mourir fait perdre les niveaux", "phrase": "Sans perdre le reste. Pour tout perdre, voir « Tout perdu à la mort »."}
