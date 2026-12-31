@@ -1008,6 +1008,34 @@ func _obstacle_vers(point: Vector3) -> String:
 	return " ; ".join(dits)
 
 
+var _note_d_avant := ""
+var _note_d_avant_a := -1.0
+var _meme_note := 0
+var _boucle_vue := false
+
+
+## Visible et pas sous terre (un squelette qui se lève est encore couché sous le sol).
+func _visible_et_debout(e: Node) -> bool:
+	if not e is Node3D or not is_instance_valid(e) or not (e as Node3D).is_inside_tree():
+		return false
+	if not (e as Node3D).is_visible_in_tree():
+		return false
+	return not _heros_la() or (e as Node3D).global_position.y > _joueur.global_position.y - 3.0
+
+
+## Pourquoi on ne le frappe pas : mort, caché, sous terre, laissé, trop loin.
+func _pourquoi_pas_frappe(e: Node3D) -> String:
+	if not is_instance_valid(e):
+		return "parti"
+	if e.has_method("est_vivant") and not e.est_vivant():
+		return "déjà mort"
+	if not e.is_visible_in_tree():
+		return "caché (invisible)"
+	if _heros_la() and e.global_position.y < _joueur.global_position.y - 1.5:
+		return "sous terre, à %.1f m sous le héros" % (_joueur.global_position.y - e.global_position.y)
+	return "état %s, à %.0f m, %s" % [str(e.get("etat")), _distance(e), "vu" if _distance(e) < INF else "hors de vue"]
+
+
 var _bloque_pos := Vector3(INF, INF, INF)
 var _bloque_ici := 0
 
@@ -1954,8 +1982,17 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 					if cible == null:
 						break
 					var nom := String(cible.name)
+					var t_avant := _temps
 					var tue := await _tuer(cible)
 					_noter("%s %s : %s %d / %d" % [nom, "tué" if tue else "PAS tué", cle, der.compte_de_l_etape(), int(etape.get("quantite", 1))])
+					if not tue and (_temps - t_avant < 0.5 or _boucle_vue):
+						# Un combat qui rend la main aussitôt (044201 : SqueletteDroite2, 6,5 millions de fois
+						# à 30:13) : il attend une seconde et le laisse, il en cherche un autre.
+						_boucle_vue = false
+						if is_instance_valid(cible):
+							_laisses[cible.get_instance_id()] = true
+							_noter("%s laissé : son combat rend la main sans que le temps passe (%s)" % [nom, _pourquoi_pas_frappe(cible)])
+						await _attendre(1.0)
 				fait = "frappé %s" % [cibles]
 		"quete":
 			var id: String = etape["quete"]
@@ -2357,7 +2394,7 @@ func _ennemi_proche(rayon: float, ids: Array = []) -> Node3D:
 	for e in get_nodes_in_group("ennemis"):
 		if _fini_sur_mort:
 			return null
-		if not is_instance_valid(e) or not e.is_inside_tree() or e.is_queued_for_deletion():
+		if not is_instance_valid(e) or not e.is_inside_tree() or e.is_queued_for_deletion() or not _visible_et_debout(e):
 			continue
 		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon and not _mannequin(e) \
 				and (ids.is_empty() or str(e.get("id_pnj")) in ids) \
@@ -2504,7 +2541,7 @@ func _ennemi(cible: String) -> Node3D:
 	for essai in 20:
 		var meilleur: Node3D = null
 		for e in get_nodes_in_group("ennemis"):
-			if not e.has_method("est_vivant") or not e.est_vivant():
+			if not e.has_method("est_vivant") or not e.est_vivant() or _mannequin(e) or not _visible_et_debout(e):
 				continue
 			var donnees = e.get("donnees")
 			var famille: String = donnees.get("famille", "") if donnees is Dictionary else ""
@@ -3021,6 +3058,20 @@ func _tuer(cible: Node3D) -> bool:
 
 ## Une ligne au journal du pilote : heure de jeu, place du héros, ce qui arrive.
 func _noter(texte: String) -> void:
+	# Garde générale : la même ligne au même instant, trois fois, c'est une boucle ; dix fois, il
+	# s'arrête (ARRÊT), plutôt que de tourner sans fin sans que le temps passe.
+	if texte == _note_d_avant and _temps == _note_d_avant_a:
+		_meme_note += 1
+		if _meme_note == 3:
+			_boucle_vue = true
+		if _meme_note >= 10:
+			if _meme_note == 10:
+				_arreter_tout("PILOTE", "la même ligne dix fois sans que le temps passe : « %s »" % texte.left(160))
+			return
+	else:
+		_note_d_avant = texte
+		_note_d_avant_a = _temps
+		_meme_note = 1
 	_derniere_note_a = _temps
 	_ecrire("pilote", texte)  # jamais dans le journal du jeu : l'histoire y lit ses traces
 
