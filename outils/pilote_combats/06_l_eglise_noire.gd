@@ -1,79 +1,280 @@
-extends "res://outils/pilote_combats/commun.gd"
+extends RefCounted
 ## =============================================================================
-## 06_l_eglise_noire.gd — Quête 6 : la messe du prêtre, pour le pilote de l'alpha
+## 06_l_eglise_noire.gd — Quête 6 : la messe du prêtre, à l'arbalète, pour le pilote de l'alpha
 ## =============================================================================
-## Sur le parvis, le prêtre (un nécromancien) dit la messe devant six morts à genoux
-## (scripts/histoire_acte1b/messe.gd). Tant qu'ils prient, personne ne se vise : il marche
-## vers le prêtre (W, A, D) jusqu'à la rompre (à 6 m). Puis il vise le prêtre d'abord, jusqu'à
-## ce qu'il tombe : c'est ce qui finit l'étape « messe ». À l'étape « registre », les fidèles
-## encore debout à moins de 25 m : un par un, le plus proche d'abord ; puis le pilote commun
-## va lire le registre.
+## Sur le parvis, le prêtre (un nécromancien) dit la messe devant six morts en rangs
+## (scripts/histoire_acte1b/messe.gd). Tant qu'ils prient, personne ne se vise ; à moins de 6 m
+## de l'un d'eux, tous se lèvent ensemble : on ne peut pas les attirer un par un. Sa mort
+## suffit à finir l'étape « messe ». Comme un bon joueur :
+##   - il fait le tour et rompt la messe dans le dos du prêtre, du côté où il n'y a que lui ;
+##   - il le vise tout de suite et ne vise que lui ; le tir puissant coupe ses sorts ;
+##   - un fidèle à moins de PRES_M : il court (devant ou de côté, jamais à reculons) vers la
+##     place la plus loin d'eux, en tirant : ses tirs partent dans tous les sens ;
+##   - un coup annoncé sous lui (le crâne vert, une hache, un bond) : il en sort, au dash si c'est
+##     pressé ;
+##   - personne à LOIN_M : le temps d'une boule de feu.
+## À l'étape « registre », les fidèles encore debout, de la même façon ; puis le pilote commun lit.
+## Interface du pilote de l'alpha : debut, image, fin. Bilan : « bilan ». Rien n'est écrit dans le jeu.
 
-const AUTOUR_M := 25.0
+const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 
+const QUETE := "06_l_eglise_noire"
+const PRES_M := 6.0
+const LOIN_M := 12.0
+const REACTION := 0.35
+const ETAPE_MAX_S := 420.0
+const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]
+
+var noter := Callable()
+var bilan := {}
+
+var _arbre: SceneTree
+var _heros: CharacterBody3D
+var _mains
+var _vivres
 var _messe: Node3D
-var _rompue_dite := false
+var _pretre: Node3D
+var _cle := ""
+var _temps := 0.0
+var _depart := 0.0
+var _rompue_a := -1.0
+var _au_dos := false
+var _bas := 1.0
+var _vie_avant := -1
+var _coups: Array[int] = []        # la vie perdue à chaque coup reçu
+var _vies := {}                    # ennemi (numéro) -> sa vie à l'image d'avant
+var _infliges := 0                 # ce que le héros a retiré, tous ensemble
+var _abattus := 0
+var _place: Variant = null
+var _place_a := -100.0
+var _zones_vues := {}
+var _dashs := 0
+var _derniere_ligne := -100.0
 
 
-func debut(p, etape: Dictionary) -> bool:
-	_messe = noeud_au_script(p, "histoire_acte1b/messe.gd")
-	if _messe == null:
+func debut(pilote: SceneTree, etape: Dictionary) -> bool:
+	_arbre = pilote
+	_cle = _cle_de()
+	_heros = pilote.get_first_node_in_group("joueur") as CharacterBody3D
+	_messe = pilote.get_first_node_in_group(&"histoire_messe") as Node3D
+	if _heros == null or _messe == null or not _cle.begins_with(QUETE + "/"):
 		return false
+	if pilote.has_method("_noter"):
+		noter = Callable(pilote, "_noter")
+	if _mains == null or _mains.heros != _heros:
+		_mains = Mains.new(pilote, _heros)
+		_mains.noter = noter
+		_vivres = Vivres.new(_mains, pilote, _heros)
+		_vivres.noter = noter
 	match str(etape.get("id", "")):
 		"messe":
-			var depuis: float = p._temps
-			while not vivant(_messe.get("pretre")) and p._temps - depuis < 20.0:
-				await attendre(p, 0.25)
-			if not vivant(_messe.get("pretre")):
-				p._noter("messe : le prêtre n'est pas là en %d s, le pilote commun joue l'étape" % roundi(p._temps - depuis))
+			var horloge := [_temps]
+			while not _debout(_messe.get("pretre")) and float(horloge[0]) - _temps < 20.0:
+				await _mains.image_suivante()
+				horloge[0] = float(horloge[0]) + 1.0 / 60.0
+			if not _debout(_messe.get("pretre")):
+				_noter("le prêtre n'est pas là : le pilote commun joue l'étape")
 				return false
-			viser(p, _messe.pretre, "le prêtre, %s, %d fidèles" % ["en prière" if _messe.get("en_messe") else "messe rompue",
-				_messe.get("fideles").size()])
+			await _vivres.avant_le_combat(horloge)
+			_temps = float(horloge[0])
+			_pretre = _messe.get("pretre")
+			_depart = _temps
+			var stats: Node = _heros.get_node("StatsVitales")
+			_noter("avant : héros niveau %d, %d / %d, arme « %s » ; prêtre %d ; fidèles %s" % [pilote.root.get_node("Joueur").personnage.obtenir_niveau(),
+				stats.pv_courants, stats.pv_max, pilote.root.get_node("Joueur").personnage.equipement.obtenir("arme"), _vie(_pretre),
+				_fideles().map(func(f: Node3D) -> String: return "%s %d" % [f.name, _vie(f)])])
 			return true
 		"registre":
-			# Les fidèles debout : un par un, avant d'aller lire. Puis le pilote commun (le registre).
-			var depuis: float = p._temps
-			var abattus := 0
-			while heros_vivant(p) and p._temps - depuis < 300.0:
-				var f := _fidele_proche(p)
-				if f == null:
-					break
-				viser(p, f, "un fidèle encore debout, avant le registre")
-				while frapper(p) and p._temps - depuis < 300.0:
-					await p.physics_frame
-				p._noter("messe, fidèle : %s" % chiffres(p))
-				abattus += 0 if vivant(f) else 1
-			lacher(p)
-			p._noter("messe : %d fidèle(s) abattus avant le registre, en %d s ; le pilote commun va lire" % [abattus, roundi(p._temps - depuis)])
-			return false
+			_pretre = null
+			_depart = _temps
+			while _vivant() and not _fideles().is_empty() and _temps - _depart < 240.0:
+				_une_image()
+				_mains.appliquer(1.0 / 60.0)
+				_temps += 1.0 / 60.0
+				await pilote.physics_frame
+			_mains.lacher_tout()
+			_noter("avant le registre : %d fidèle(s) encore debout, %d s" % [_fideles().size(), roundi(_temps - _depart)])
 	return false
 
 
-func image(p, _etape: Dictionary) -> bool:
-	battement(p, "le combat de l'étape")
-	if is_instance_valid(_messe) and _messe.get("en_messe") and vivant(cible):
-		# Rien ne se vise pendant la messe : marcher à lui, jusqu'à 4 m.
-		var vers: Vector3 = cible.global_position - p._joueur.global_position
-		p._orienter(vers)
-		tenir(p, KEY_W, Vector2(vers.x, vers.z).length() > 4.0)
-		return true
-	if not _rompue_dite and is_instance_valid(_messe):
-		_rompue_dite = true
-		p._noter("messe : rompue, héros à %.1f m du prêtre, %s" % [distance(p, cible) if vivant(cible) else -1.0, _vie_de(cible)])
-	return frapper(p)
+func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _cle_de() != _cle or not _vivant() or _temps - _depart > ETAPE_MAX_S:
+		return false
+	_une_image()
+	_mains.appliquer(1.0 / 60.0)
+	_temps += 1.0 / 60.0
+	return true
 
 
-func fin(p, _etape: Dictionary) -> void:
-	var debout := 0
-	if is_instance_valid(_messe):
-		for f: Variant in _messe.get("fideles"):
-			debout += 1 if vivant(f) else 0
-	p._noter("messe, prêtre : %s ; fidèles debout : %d" % [chiffres(p), debout])
+func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
+	if _mains != null:
+		_mains.lacher_tout()
+	var combat_s := _temps - _rompue_a if _rompue_a >= 0.0 else 0.0
+	bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "duree_s": roundi(combat_s), "vie_au_plus_bas": roundi(_bas * 100.0),
+		"coups_recus": _coups.duplicate(), "infliges": _infliges, "par_minute": roundi(_infliges * 60.0 / maxf(combat_s, 1.0)), "abattus": _abattus,
+		"vie_du_pretre": _vie(_pretre), "fideles_debout": _fideles().size(), "dashs": _dashs,
+		"bues": _vivres.bues, "gestes": _mains.gestes.duplicate()}
+	_noter("messe %s, %.0f s après la rupture : héros au plus bas %d %%, coups reçus %s ; %d infligés, %d par minute ; prêtre %d, %d fidèles debout" % [
+		"finie" if bilan["finie"] else "PAS finie", combat_s, bilan["vie_au_plus_bas"], _coups, _infliges, bilan["par_minute"], bilan["vie_du_pretre"], bilan["fideles_debout"]])
 
 
-func _fidele_proche(p) -> Node3D:
-	var meilleur: Node3D = null
-	for f: Variant in _messe.get("fideles"):
-		if vivant(f) and distance(p, f) < AUTOUR_M and (meilleur == null or distance(p, f) < distance(p, meilleur)):
-			meilleur = f
-	return meilleur
+# --- Une image ------------------------------------------------------------------------------
+
+func _une_image() -> void:
+	_compter()
+	if bool(_messe.get("en_messe")) and _debout(_pretre):
+		_faire_le_tour()
+		return
+	if _rompue_a < 0.0:
+		_rompue_a = _temps
+		_noter("messe rompue à %.1f m du prêtre, le fidèle le plus proche à %.1f m" % [_loin(_pretre) if _debout(_pretre) else -1.0, _plus_proche_m()])
+	if _vivres.image(true):
+		return
+	_vivres.boire_si_il_faut()
+	var ici := _heros.global_position
+	var fideles := _fideles()
+	var cible: Node3D = _pretre if _debout(_pretre) else _le_plus_proche(fideles)
+	var pres := _plus_proche_m()
+	var zones := _zones()
+	var dessous := zones.filter(func(z: Array) -> bool: return z[1].call(ici))
+	if not dessous.is_empty() or pres < PRES_M or _place != null and pres < LOIN_M * 0.75:
+		if _place == null or _temps - _place_a > 0.5 or ici.distance_to(_place) < 1.0 or zones.any(func(z: Array) -> bool: return z[1].call(_place)):
+			_place = _mains.sortie(zones, fideles, cible.global_position if cible != null else ici, 9.0)
+			_place_a = _temps
+		if _place != null:
+			_mains.tourner_vers(_place)
+			_mains.aller_vers(_place)
+			var vers: Vector3 = ((_place as Vector3) - ici) * Vector3(1, 0, 1)
+			var presse := dessous.any(func(z: Array) -> bool: return float(z[2]) < 0.6)
+			if (presse or pres < 2.5) and vers.length() > 0.5 and vers.normalized().dot(_mains.devant()) > 0.8 and _mains.lancer("dash"):
+				_dashs += 1
+		_tirer(cible, false)
+		return
+	_place = null
+	if cible == null:
+		return
+	if not _mains.en_vue(cible) or _loin(cible) > 24.0 or _mains.tire_pour_rien(cible) > 4.0:
+		var pas: Vector3 = _mains.prochain_pas(cible.global_position)
+		_mains.tourner_vers(pas)
+		_mains.aller_vers(pas)
+		_tirer(cible, false)
+		return
+	_mains.tourner_vers(cible.global_position)
+	_tirer(cible, pres > LOIN_M and zones.is_empty())
+
+
+# Dans le dos du prêtre, au large des fidèles : de côté d'abord, puis derrière, puis sur lui.
+func _faire_le_tour() -> void:
+	var milieu := Vector3.ZERO
+	for f: Node3D in _fideles():
+		milieu += f.global_position / maxf(_fideles().size(), 1.0)
+	var la := _pretre.global_position
+	var dos := ((la - milieu) * Vector3(1, 0, 1)).normalized()
+	var ici := (_heros.global_position - la) * Vector3(1, 0, 1)
+	var cote := dos.cross(Vector3.UP) * (1.0 if ici.dot(dos.cross(Vector3.UP)) >= 0.0 else -1.0)
+	var but := la + dos * 2.0
+	if not _au_dos:
+		_au_dos = ici.dot(dos) > 3.0 and ici.dot(dos) > absf(ici.dot(cote))
+		but = la + cote * 10.0 + dos * 2.0 if ici.dot(dos) < 0.0 else la + dos * 8.0
+		if _temps - _depart > 40.0:
+			_au_dos = true  # pas de passage derrière : d'où il est
+	var pas: Vector3 = _mains.prochain_pas(but)
+	_mains.tourner_vers(pas)
+	_mains.aller_vers(pas)
+
+
+func _tirer(cible: Node3D, tranquille: bool) -> void:
+	if cible == null:
+		return
+	_mains.cibler(cible, 1.2)
+	if not _mains.vise(cible):
+		return
+	if tranquille and _mains.incanter("boule_de_feu"):
+		return
+	for sort: String in TIRS:
+		_mains.lancer(sort)
+
+
+# Les coups annoncés, vus depuis REACTION : ceux des fidèles, et le crâne vert du prêtre.
+func _zones() -> Array:
+	var zones: Array = _mains.coups_annonces(_heros.global_position, 18.0)
+	if _debout(_pretre) and _pretre.get("sort") != null and int(_pretre.sort) == int(_pretre.Magie.CRANE):
+		for lieu: Vector3 in _pretre.lieux:
+			zones.append(["crâne %s" % lieu.snappedf(0.1), func(p: Vector3) -> bool:
+				return Vector2(p.x - lieu.x, p.z - lieu.z).length() < 3.3, float(_pretre.reste)])
+	return zones.filter(func(z: Array) -> bool:
+		if not _zones_vues.has(z[0]) or _temps - float(_zones_vues[z[0]][1]) > 0.3:
+			_zones_vues[z[0]] = [_temps, _temps]
+		_zones_vues[z[0]][1] = _temps
+		return _temps - float(_zones_vues[z[0]][0]) >= REACTION)
+
+
+# --- Ce qui se compte ---------------------------------------------------------------------------
+
+func _compter() -> void:
+	var stats: Node = _heros.get_node("StatsVitales")
+	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+	if _vie_avant > stats.pv_courants:
+		_coups.append(_vie_avant - stats.pv_courants)
+	_vie_avant = stats.pv_courants
+	var tous := _fideles()
+	if _debout(_pretre):
+		tous.append(_pretre)
+	var ici := {}
+	for e: Node3D in tous:
+		ici[e.get_instance_id()] = _vie(e)
+	for n: int in _vies:
+		var reste: int = ici.get(n, 0)
+		_infliges += maxi(_vies[n] - reste, 0)
+		_abattus += 0 if ici.has(n) else 1
+	_vies = ici
+	if _temps - _derniere_ligne >= 5.0 and _rompue_a >= 0.0:
+		_derniere_ligne = _temps
+		_noter("%.0f s : héros %d / %d, prêtre %s, fidèles debout %d, le plus proche à %.1f m" % [_temps - _rompue_a, stats.pv_courants, stats.pv_max,
+			"%d à %.0f m" % [_vie(_pretre), _loin(_pretre)] if _debout(_pretre) else "à terre", _fideles().size(), _plus_proche_m()])
+
+
+func _fideles() -> Array:
+	return (_messe.get("fideles") as Array).filter(func(f: Variant) -> bool: return _debout(f))
+
+
+func _debout(e: Variant) -> bool:
+	return is_instance_valid(e) and e is Node3D and e.is_inside_tree() and e.est_vivant()
+
+
+func _vie(e: Variant) -> int:
+	return e.personnage.obtenir_pv() if _debout(e) else 0
+
+
+func _loin(e: Node3D) -> float:
+	return Vector2(e.global_position.x - _heros.global_position.x, e.global_position.z - _heros.global_position.z).length()
+
+
+func _le_plus_proche(liste: Array) -> Node3D:
+	var choisi: Node3D = null
+	for e: Node3D in liste:
+		if choisi == null or _loin(e) < _loin(choisi):
+			choisi = e
+	return choisi
+
+
+func _plus_proche_m() -> float:
+	var e := _le_plus_proche(_fideles())
+	return _loin(e) if e != null else 999.0
+
+
+func _cle_de() -> String:
+	var histoire: Node = _arbre.root.get_node_or_null("Histoire")
+	return str(histoire.deroulement.cle_de_l_etape()) if histoire != null and histoire.get("deroulement") != null else ""
+
+
+func _vivant() -> bool:
+	return is_instance_valid(_heros) and _heros.is_inside_tree() and _heros.get_node("CombatJoueur").est_vivant()
+
+
+func _noter(texte: String) -> void:
+	if noter.is_valid():
+		noter.call("q6 : " + texte)
+	else:
+		print("q6 : " + texte)

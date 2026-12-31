@@ -1,10 +1,13 @@
 extends SceneTree
 ## =============================================================================
-## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 18
+## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 6 et 10 à 18
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 (ou 10b) [acc=4]
 ##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
 ##   … -- quete=16 phase=3 : la commande /phase 3 en plus, pour essayer un duel et sa plateforme
+##   … -- quete=10 reel : LE HÉROS QUE LE PILOTE A VRAIMENT en arrivant là (liste/PILOTES.md) : la
+##        partie qu'il a gardée après la quête 4 (044253), son niveau relevé, puis les pièces que le
+##        jeu donne aux quêtes suivantes, à ce niveau-là. Sans « reel » : le niveau de la fiche.
 ##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
 ## Il trouve des pannes ; il ne prouve jamais que la quête marche.
 ##
@@ -48,6 +51,7 @@ const PARTIE := "user://essai_pilote_combats.json"
 ## Par quête (son identifiant) : l'étape où l'essai s'arrête gagné ("" : la quête finie). Le
 ## module est res://outils/pilote_combats/<identifiant>.gd, comme pour le pilote de l'alpha.
 const ESSAIS := {
+	"06_l_eglise_noire": "",
 	"10_les_dix_vagues": "10_les_dix_vagues/noms",
 	"10b_les_sept_feux": "",
 	"11_la_nuit_du_grand_siege": "",
@@ -59,6 +63,12 @@ const ESSAIS := {
 	"17_morvan": "",
 	"18_le_nord_s_endort": "",
 }
+## Le vrai héros du pilote : sa partie, et le niveau relevé à l'entrée des quêtes (un squelette
+## donne un niveau). 5 et 6 : 44, dans cette partie. 7 à 11 : 47, le moins qu'on ait relevé. Après la
+## nuit du siège : 60, atteint dans l'essai 044572 en partant pourtant du niveau 30.
+const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044253.json"
+const NIVEAUX_REELS := {"5": 44, "6": 44, "7": 47, "8": 47, "9": 47, "10": 47, "10b": 47, "11": 47}
+const NIVEAU_REEL_ENSUITE := 60
 const ESSAI_MAX_S := 4000.0
 const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
 
@@ -73,6 +83,7 @@ var _heros: CharacterBody3D
 var _erreurs := 0
 var _commit := ""
 var _charger_seulement := false
+var _reel := false         # le héros que le pilote a vraiment, au lieu du niveau de la fiche
 var _phase := 0            # quêtes 16 et 17 : commencer à ce duel (commande /phase, déclarée)
 var _tenues := {}           # touches enfoncées par _touche
 var _joueur: CharacterBody3D:
@@ -111,6 +122,8 @@ func _lancer() -> void:
 			_quete = mot.substr(6)
 		elif mot.begins_with("acc="):
 			_acc = maxi(1, int(mot.substr(4)))
+		elif mot == "reel":
+			_reel = true
 		elif mot.begins_with("phase="):
 			_phase = int(mot.substr(6))
 		elif mot == "charger":
@@ -135,6 +148,10 @@ func _lancer() -> void:
 	var essai := {"quete": id, "module": "res://outils/pilote_combats/%s.gd" % id, "fin": ESSAIS[id]}
 	_dire("=== Essai ciblé, quête %s : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
 	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; bourse vide, au sac seulement les dons des fiches d'avant" % PARTIE)
+	if _reel:
+		_dire("HÉROS RÉEL : la partie gardée par le pilote après la quête 4 (044253), au lieu de l'arbalète fabriquée ; niveau monté à celui relevé dans ses passages ; pièces des quêtes suivantes fabriquées à ce niveau, mises")
+	else:
+		_dire("HÉROS AU NIVEAU DE LA FICHE : moins haut que celui du pilote qui arrive en jouant (« reel »)")
 	_dire("COMMANDES : /histoire %s (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
 	_dire("ARRÊT : %s, héros mort, une étape que le module laisse telle quelle, ou %d s de jeu" % [
 		"l'étape " + essai["fin"] if essai["fin"] != "" else "la quête finie", roundi(ESSAI_MAX_S)])
@@ -145,6 +162,10 @@ func _lancer() -> void:
 	for suffixe in ["", ".precedent", ".tmp"]:
 		if FileAccess.file_exists(PARTIE + suffixe):
 			DirAccess.remove_absolute(PARTIE + suffixe)
+	if _reel:
+		var partie := FileAccess.open(PARTIE, FileAccess.WRITE)
+		partie.store_string(FileAccess.get_file_as_string(PARTIE_DU_PILOTE))
+		partie.close()
 	sauvegarde.chemin_carnet = "user://essai_pilote_combats_manches.cfg"
 	sauvegarde._automatique = true
 	sauvegarde._autre_chemin = PARTIE
@@ -412,14 +433,20 @@ func _charger() -> void:
 func _fabriquer(der) -> void:
 	var joueur := root.get_node("Joueur")
 	var personnage: Personnage = joueur.personnage
-	var arbalete := Butin.cle("arbalete", "commun", 1)
-	joueur.inventaire.ajouter(arbalete, 1)
-	_dire("fabriqué : arbalète %s, mise : %s" % [arbalete, joueur.equiper("arme", arbalete)])
+	if _reel:
+		_dire("repris : niveau %d, vie %d, %s ; sac %s" % [personnage.obtenir_niveau(), personnage.obtenir_pv_max(), _equipement(),
+			JSON.stringify(joueur.inventaire.vers_dictionnaire())])
+	else:
+		var arbalete := Butin.cle("arbalete", "commun", 1)
+		joueur.inventaire.ajouter(arbalete, 1)
+		_dire("fabriqué : arbalète %s, mise : %s" % [arbalete, joueur.equiper("arme", arbalete)])
 	for fiche: Dictionary in Recit.quetes(der.dossier):
 		if fiche["rang"] >= _fiche["rang"]:
 			continue
 		var numero := Recit.dite_de(fiche)
 		var niveau := int(fiche.get("niveau", 1))
+		if _reel:
+			niveau = int(NIVEAUX_REELS.get(numero, NIVEAU_REEL_ENSUITE)) if int(fiche["rang"]) > int(Recit.trouver("4")["rang"]) else 0
 		if personnage.obtenir_niveau() < niveau:
 			personnage.gagner_niveaux(niveau - personnage.obtenir_niveau())
 		var dons: Variant = fiche.get("donne", {})
@@ -439,6 +466,10 @@ func _fabriquer(der) -> void:
 				mise = joueur.equiper(str(don.get("emplacement", Catalogue.obtenir_objet(Butin.objet_possede(nouvelle)["id"]).get("emplacement", ""))), nouvelle)
 			_dire("fabriqué : quête %s, niveau %d, %s %s → %s%s" % [numero, niveau, don.get("emplacement", don.get("objet", "")),
 				don.get("rarete", ""), nouvelle if donnee else "PAS donnée", ", mise" if mise else ", pas mise"])
+	if _reel:
+		var ici := int(NIVEAUX_REELS.get(Recit.dite_de(_fiche), NIVEAU_REEL_ENSUITE))
+		if personnage.obtenir_niveau() < ici:
+			personnage.gagner_niveaux(ici - personnage.obtenir_niveau())
 	personnage.restaurer_tout()
 
 
