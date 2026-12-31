@@ -1187,7 +1187,12 @@ func _prochain_pas(vers: Vector3) -> Vector3:
 		if detour != Vector3.INF:
 			_plan_suivi_a = _temps
 			return detour
+	var recul := _revenir_sur_ses_pas(vers)
+	if recul != Vector3.INF:
+		return recul
 	vers = _sans_passer_la_crete(vers)
+	if not _retour.is_empty():
+		return _retour[0]
 	for nav: Node in get_nodes_in_group("navigations_ennemis"):
 		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
 			var route: PackedVector3Array = nav.chemin(_joueur.global_position, vers)
@@ -1223,6 +1228,8 @@ func _sans_passer_la_crete(vers: Vector3) -> Vector3:
 		return vers
 	_crete_vue_a = _temps
 	var direct := _prix_du_chemin(ici, vers)
+	if direct["prix"] == INF and _chercher_ses_pas(vers):
+		return vers
 	if direct["monte"] <= maxf(MONTER_M, vers.y - ici.y + 4.0):
 		return vers
 	var axe := Vector3(vers.x - ici.x, 0.0, vers.z - ici.z)
@@ -5183,29 +5190,63 @@ func _place_sure() -> Vector3:
 	return _au_sol(Vector3(_cour_sure.get_center().x, 0.0, _cour_sure.get_center().y))
 
 
-# Ses pas depuis la cour, tous les 12 m, sans les boucles : le chemin du retour. Emporté ailleurs
-# (portail, train), ils ne valent plus rien : effacés.
-const MIETTE_M := 12.0
+# Ses pas, tous les 8 m, sans les boucles. Emporté ailleurs (portail, train), ils ne valent plus
+# rien : effacés.
+const MIETTE_M := 8.0
+const MIETTES_MAX := 400
 var _miettes: Array[Vector3] = []
 var _miette_vue := Vector3.INF
-var _sur_ses_pas := false
+var _retour: Array[Vector3] = []   # ceux qu'il refait à l'envers, le prochain d'abord
+var _retour_pour := Vector3.INF
 
 
 func _semer() -> void:
 	var ici := _joueur.global_position
 	if _miette_vue != Vector3.INF and _miette_vue.distance_to(ici) > 30.0:
 		_miettes.clear()
+		_retour.clear()
 	_miette_vue = ici
-	if _en_zone_sure(ici):
-		_miettes.assign([ici])
-		return
-	if _sur_ses_pas or _miettes.is_empty() or _miettes[-1].distance_to(ici) < MIETTE_M or not _joueur.is_on_floor():
+	if not _retour.is_empty() or not _joueur.is_on_floor() or not _miettes.is_empty() and _miettes[-1].distance_to(ici) < MIETTE_M:
 		return
 	for i in _miettes.size() - 1:
-		if _miettes[i].distance_to(ici) < MIETTE_M * 0.8:
+		if _miettes[i].distance_to(ici) < MIETTE_M * 0.6:
 			_miettes.resize(i + 1)
 			return
 	_miettes.append(ici)
+	if _miettes.size() > MIETTES_MAX:
+		_miettes.pop_front()
+
+
+## Là où il va n'est pas atteint par les chemins d'ici (le nord et le château ne tiennent que par un
+## passage que la carte des chemins ignore : elle finit en cul-de-sac sur la crête, 046129) : il
+## refait ses pas à l'envers, jusqu'au premier d'où l'on y va. Vector3.INF si rien à refaire.
+func _revenir_sur_ses_pas(vers: Vector3) -> Vector3:
+	if not _retour.is_empty() and _retour_pour.distance_to(vers) > 25.0:
+		_retour.clear()  # il va ailleurs
+	while not _retour.is_empty() and Vector2(_retour[0].x - _joueur.global_position.x, _retour[0].z - _joueur.global_position.z).length() < 3.0:
+		_retour.pop_front()
+		if _miettes.size() > 1:
+			_miettes.pop_back()
+	return _retour[0] if not _retour.is_empty() else Vector3.INF
+
+
+func _chercher_ses_pas(vers: Vector3) -> bool:
+	for i in range(_miettes.size() - 1, -1, -3):
+		if _mene(_miettes[i], vers):
+			_retour.assign(_miettes.slice(i))
+			_retour.reverse()
+			_retour_pour = vers
+			_noter("aucun chemin d'ici vers %s : il revient sur ses pas jusqu'en %s (%d pas)" % [_arrondi(vers), _arrondi(_miettes[i]), _retour.size()])
+			return true
+	return false
+
+
+func _mene(de: Vector3, a: Vector3) -> bool:
+	for nav: Node in get_nodes_in_group("navigations_ennemis"):
+		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
+			var route: PackedVector3Array = nav.chemin(de, a)
+			return not route.is_empty() and Vector2(route[-1].x - a.x, route[-1].z - a.z).length() < 12.0
+	return false
 
 
 # Une forte pente devant : il la descend en marchant (Maj), pour ne pas décoller en haut.
@@ -5223,29 +5264,9 @@ func _regarder_la_pente(vers: Vector3) -> void:
 		_envoyer_la_touche(KEY_SHIFT, raide)
 
 
-## Par où il est venu : tout droit, il passait par-dessus la montagne et en tombait (045526, traite 2,
-## vingt-cinq mètres, toute la vie d'un coup, à la 11). Sans ses pas : par les chemins, vers [param balise].
+## Par les chemins ; le nord n'y tient que par ses propres pas (_revenir_sur_ses_pas).
 func _rentrer_a_la_cour(balise: Node3D) -> void:
 	var depuis := _temps
-	var pas := _miettes.size() - 1
-	if pas > 2 and _en_zone_sure(_miettes[0]):
-		_noter("il rentre par où il est venu : %d pas gardés" % _miettes.size())
-		var retour := _miettes.duplicate()
-		var pose := Node3D.new()
-		_scene.add_child(pose)
-		_sur_ses_pas = true
-		var ratees := 0
-		while pas >= 0 and ratees < 6 and _temps - depuis < 240.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
-			pose.global_position = retour[pas]
-			if _distance(pose) >= 6.0:
-				await _aller_vers(pose, 5.0, 8.0, true)
-			if not _heros_la() or _distance(pose) >= 6.0:
-				ratees += 1  # un combat, un obstacle : il reprend le même pas
-				continue
-			ratees = 0
-			pas -= 1
-		_sur_ses_pas = false
-		pose.queue_free()
 	while _temps - depuis < 300.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
 		await _aller_vers(balise, 4.0, 60.0)
 
