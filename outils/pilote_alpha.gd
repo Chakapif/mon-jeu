@@ -1809,7 +1809,8 @@ func _jouer_le_lieu(der, cle: String) -> String:
 		_noter("armée du tumulus : %d abattus en %d s, %s" % [abattus, roundi(_temps - debut_armee), "étape faite" if der.cle_de_l_etape() != cle else "étape PAS faite"])
 		return "armée combattue, %d abattus" % abattus
 	for n: Node in _scene.find_children("*", "Node3D", true, false):
-		if n.has_signal("traverse") and n.has_method("ouvrir") and _distance(n) < 80.0:
+		if n.has_signal("traverse") and n.has_method("ouvrir") and _distance(n) < 80.0 \
+				and not (_traversee != "" and _portails_a_eviter().any(func(p: Array) -> bool: return p[0] == n)):
 			_noter("une arche ouverte en %s : il la traverse" % _arrondi((n as Node3D).global_position))
 			var avant := current_scene
 			await _aller_vers(n, 0.4, 20.0)
@@ -1833,7 +1834,8 @@ func _jouer_le_lieu(der, cle: String) -> String:
 	var nom := str(ici["nom"])
 	if _traversee != "":
 		# Les pilotes de lieu des tests écrivent le cap, la position ou les dégâts : pas des touches.
-		_arreter_la_traversee("PILOTE", "combat de lieu « %s » : seul son pilote de test sait le jouer, et il écrit le cap ou la position du héros (%s)" % [nom, ici["pilote"]])
+		_arreter_la_traversee("PILOTE", ("combat de lieu « %s » : le module de la quête a rendu la main ; il a dit : « %s »" % [nom, _mot_du_module])
+			if _mot_du_module != "" else "combat de lieu « %s » : aucun module ne le joue, et son pilote de test écrit le cap ou la position du héros (%s)" % [nom, ici["pilote"]])
 		return dit
 	var Pilote: Script = load(str(ici["pilote"]))
 	var pilote: Object
@@ -3371,6 +3373,8 @@ func _tuer(cible_brut) -> bool:
 
 ## Une ligne au journal du pilote : heure de jeu, place du héros, ce qui arrive.
 func _noter(texte: String) -> void:
+	if _module_joue != "" and not texte.begins_with("toujours là"):
+		_mot_du_module = texte.left(220)
 	# Garde générale : la même ligne au même instant, trois fois, c'est une boucle ; dix fois, il
 	# s'arrête (ARRÊT), plutôt que de tourner sans fin sans que le temps passe.
 	if texte == _note_d_avant and _temps == _note_d_avant_a:
@@ -4684,6 +4688,7 @@ func _module_presse(etape: Dictionary, cle: String) -> bool:
 ## Le module prend l'étape si debut() rend vrai : image() à chaque image tant qu'elle rend
 ## vrai, que l'étape dure et que le héros vit ; puis fin(). Rend "" si aucun module ne la prend.
 var _rendus_aussitot := 0
+var _mot_du_module := ""   # la dernière ligne qu'un module a notée : la raison d'un arrêt, s'il rend la main
 var _module_joue := ""   # l'étape que le module joue en ce moment ("" : c'est le pilote)
 
 
@@ -4707,6 +4712,7 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 		if _fini_sur_mort or der.cle_de_l_etape() != cle:
 			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
 	_module_joue = cle
+	_mot_du_module = ""
 	var pris: bool = bool(await module.debut(self, etape))
 	if not pris:
 		_module_joue = ""
@@ -4747,7 +4753,7 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 		return await _jouer_le_module(der, etape, cle)
 	_rendus_aussitot = 0
 	return "module %s : %d s, %d images, étape %s" % [_module_de, roundi(_temps - t0), images,
-		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
+		"passée" if der.cle_de_l_etape() != cle else "pas passée ; il a dit : « %s »" % _mot_du_module]
 
 
 # --- Ramasser, fuir ---------------------------------------------------------------------------
