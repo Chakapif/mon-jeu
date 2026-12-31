@@ -121,15 +121,22 @@ void fragment() {
 	bool simple = simple_m > 0.0 && length(VERTEX) > simple_m;
 	if (!que_roche) {
 		vec2 px = mx.xz, py = my.xz;
-		vec3 ia = simple ? textureLod(sol_a, p / tailles.x, 12.0).rgb : lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
-		vec3 ib = simple ? textureLod(sol_b, p / tailles.y, 12.0).rgb : lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
+		vec3 ia, ib;
+		if (simple) { // un vrai saut : une carte graphique n'y lit pas les deux côtés
+			ia = textureLod(sol_a, p / tailles.x, 12.0).rgb;
+			ib = textureLod(sol_b, p / tailles.y, 12.0).rgb;
+		} else {
+			ia = lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
+			ib = lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
+		}
 		ha = dot(ia, vec3(0.5));
 		hb = dot(ib, vec3(0.5));
 		// herbe / feuilles
 		float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
 		col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
 		col *= mix(0.62, 1.38, large * 0.5 + large2 * 0.5);
-		rel = simple ? vec3(0.0, 0.0, 1.0) : bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
+		rel = vec3(0.0, 0.0, 1.0);
+		if (!simple) { rel = bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6); }
 		// terre : pentes, bords usés, rives
 		float t = clamp(1.0 - smoothstep(0.02, 0.16, vert) + m.b * 0.75, 0.0, 1.0);
 		vec3 it = vec3(0.0);
