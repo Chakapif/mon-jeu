@@ -1,0 +1,86 @@
+extends SceneTree
+## =============================================================================
+## test_remplacements.gd — Les anciens modèles remplacés, et leurs remplaçants
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_remplacements.gd
+## Chaque remplaçant de data/remplacements.json existe, se charge, n'a pas plus de triangles
+## que l'ancien, garde sa place et à peu près sa taille ; l'ancien fichier est toujours là.
+## Le remplacement s'écrit au journal, et la lande dessine bien les remplaçants.
+
+const Remplacements := preload("res://scripts/remplacements.gd")
+const Nature := preload("res://scripts/nature.gd")
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _maille(chemin: String) -> Dictionary:
+	var scene := (load(chemin) as PackedScene).instantiate()
+	var boite := AABB()
+	var triangles := 0
+	var premier := true
+	for d: MeshInstance3D in ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
+			func(n: Node) -> bool: return n is MeshInstance3D):
+		boite = d.get_aabb() if premier else boite.merge(d.get_aabb())
+		premier = false
+		for s in d.mesh.get_surface_count():
+			var indices: PackedInt32Array = d.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
+			@warning_ignore("integer_division")
+			triangles += indices.size() / 3
+	scene.free()
+	return {"boite": boite, "triangles": triangles}
+
+
+func _lancer() -> void:
+	var lignes: Array[String] = []
+	var debug: Node = root.get_node("Debug")
+	debug.ligne_notee.connect(func(l: String) -> void: lignes.append(l))
+	var donnees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Remplacements.DONNEES))
+	for famille: String in donnees["familles"]:
+		var modeles: Dictionary = donnees["familles"][famille]["modeles"]
+		for ancien: String in modeles:
+			var nouveau: String = modeles[ancien]
+			_verifier(ResourceLoader.exists(ancien), "%s : l'ancien fichier reste" % ancien.get_file())
+			_verifier(ResourceLoader.exists(nouveau), "%s : son remplaçant existe (%s)" % [ancien.get_file(), nouveau])
+			if not ResourceLoader.exists(nouveau) or not ResourceLoader.exists(ancien):
+				continue
+			_verifier(Remplacements.chemin(ancien) == nouveau, "%s : chemin() donne le remplaçant" % ancien.get_file())
+			var a := _maille(ancien)
+			var n := _maille(nouveau)
+			print("    %s : %d -> %d triangles, boîte %s -> %s" % [ancien.get_file(), a["triangles"], n["triangles"],
+				a["boite"].size, n["boite"].size])
+			_verifier(n["triangles"] <= a["triangles"] + 2, "%s : pas plus de triangles que l'ancien" % ancien.get_file())
+			var ca: Vector3 = a["boite"].get_center()
+			var cn: Vector3 = n["boite"].get_center()
+			_verifier(Vector2(ca.x - cn.x, ca.z - cn.z).length() < 0.15 * a["boite"].size.length(),
+				"%s : même place au sol" % ancien.get_file())
+			var sa: Vector3 = a["boite"].size
+			var sn: Vector3 = n["boite"].size
+			_verifier(sn.x / sa.x > 0.8 and sn.x / sa.x < 1.3 and sn.z / sa.z > 0.8 and sn.z / sa.z < 1.3,
+				"%s : même largeur à 20-30 %% près" % ancien.get_file())
+			_verifier(a["boite"].end.y - n["boite"].end.y < 0.4 * sa.y, "%s : pas beaucoup plus bas" % ancien.get_file())
+	_verifier(lignes.any(func(l: String) -> bool: return l.contains("decor") and l.contains("remplacé : ")),
+		"chaque remplacement s'écrit au journal (%d lignes)" % lignes.filter(func(l: String) -> bool: return l.contains("remplacé : ")).size())
+	Remplacements.coupe = true
+	_verifier(Remplacements.chemin("res://assets/nature/caillou_a.glb") == "res://assets/nature/caillou_a.glb",
+		"coupé, rien n'est remplacé")
+	Remplacements.coupe = false
+	# La lande : la matière qui va avec l'image du remplaçant.
+	var nature := Nature.new()
+	for m: String in nature.reglages["matiere_remplacee"]:
+		var maille := nature.maillage(m)
+		var matiere := maille.surface_get_material(0) as ShaderMaterial
+		var image: Texture2D = matiere.get_shader_parameter("image")
+		_verifier(image != null and image.resource_path.contains("/namaqua/"), "lande, %s : l'image de son remplaçant" % m)
+	nature.free()
+	print("\n%s : %d échec(s)" % ["ECHEC" if _echecs else "OK", _echecs])
+	quit(1 if _echecs else 0)

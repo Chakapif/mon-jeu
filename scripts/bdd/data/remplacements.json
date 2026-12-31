@@ -1,0 +1,15 @@
+{
+	"_": "Les anciens modèles que l'utilisateur a remplacés, famille par famille (scripts/remplacements.gd) : l'ancien chemin donne le nouveau. Même rôle, même place, même taille, mêmes collisions. L'ancien fichier reste ; plus rien ne le charge. Les remplaçants sont faits par outils/remplacements/mailles.py.",
+	"familles": {
+		"rochers": {
+			"source": "Poly Haven, namaqualand_boulder_02 (CC0)",
+			"modeles": {
+				"res://assets/nature/caillou_a.glb": "res://assets/nature/namaqua/caillou_a.glb",
+				"res://assets/nature/caillou_b.glb": "res://assets/nature/namaqua/caillou_b.glb",
+				"res://assets/nature/caillou_c.glb": "res://assets/nature/namaqua/caillou_c.glb",
+				"res://assets/nature/bloc_b.glb": "res://assets/nature/namaqua/bloc_b.glb",
+				"res://assets/nature/bloc_b_leger.glb": "res://assets/nature/namaqua/bloc_b_leger.glb"
+			}
+		}
+	}
+}
