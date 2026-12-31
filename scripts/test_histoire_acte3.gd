@@ -94,7 +94,7 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 func _tester_la_longue_vue(d: Deroulement) -> void:
 	print("\n-- 14 : Vorndrak à la longue-vue, au bord du lac --")
 	var e: Dictionary = d.etape_en_cours()
-	_verifier(e.get("id", "") == "longue_vue" and e.get("script", "") == EnChemin.resource_path,
+	_verifier(e.get("id", "") == "longue_vue" and e.get("script", "") == "res://scripts/histoire/en_chemin.gd",
 		"Cethiel morte : la première chose est la longue-vue, prise sur le chemin (%s)" % e.get("id", ""))
 	_verifier(not e.has("quand") and not e.has("cible") and str(e.get("trace", "")).contains("longue_vue"),
 		"elle se finit par la vraie ligne de la longue-vue, rien d'autre")
