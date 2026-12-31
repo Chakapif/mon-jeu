@@ -24,6 +24,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const SIMULATION := "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"
 const ASSIS := "Sit_Chair_Idle"
 const BARRES_DE_BOSS := &"barres_boss"
@@ -238,12 +239,23 @@ func clic_droit() -> bool:
 	return a_portee() and monter()
 
 
+## Pourquoi il ne se laisse pas monter maintenant (refus.gd), "" s'il se laisse monter.
+func raison_du_refus() -> String:
+	if en_selle:
+		return ""
+	if not est_grand():
+		return "ton dragon est encore trop petit pour te porter"
+	if un_boss_se_bat():
+		return "ton dragon refuse : un boss se bat"
+	return "pose-toi d'abord au sol" if not _joueur.is_on_floor() else ""
+
+
 ## Faux, avec la raison à l'écran, quand il refuse.
 func monter() -> bool:
 	if not est_grand() or en_selle:
 		return false
 	if un_boss_se_bat():
-		_dire("Ton dragon refuse : un boss se bat.")
+		Refus.dire(self, "le dragon", "ton dragon refuse : un boss se bat")
 		_noter("refus : un boss se bat")
 		return false
 	if not _joueur.is_on_floor() or not _vol.enfourcher(self):

@@ -70,6 +70,11 @@ func a_portee() -> bool:
 		and heros.global_position.distance_to(global_position) <= float(_reglages["portee_m"])
 
 
+## Pourquoi elle ne s'ouvre pas maintenant (refus.gd), "" si elle s'ouvre.
+func raison_du_refus() -> String:
+	return "le forgeron est au travail : attends qu'il ait fini" if forgeron.au_travail() else ""
+
+
 func clic_droit() -> bool:
 	if forgeron.au_travail():
 		return false
