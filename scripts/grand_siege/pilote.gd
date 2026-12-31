@@ -135,8 +135,6 @@ func _choisir() -> Array:
 	if but != null:
 		return ["au contact", _y_aller.bind(but.global_position, 2.0)]
 	if _nuit.acte >= _nuit.Acte.MINE:
-		if _nuit.suite.mur_tombe and _nuit.suite.herse.peut_tomber():
-			return ["la herse", _cliquer.bind(_nuit.suite.herse, 2.0)]
 		return ["cour haute", _y_aller.bind(Vector3(-6.0, 7.05, 60.0), 0.7)]
 	var a_terre := _homme_a_relever()
 	if a_terre != null:

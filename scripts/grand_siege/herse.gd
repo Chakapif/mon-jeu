@@ -1,9 +1,9 @@
 extends Node3D
 ## =============================================================================
-## herse.gd — La herse du second mur : on la lâche, ils la tordent, une brute la soulève
+## herse.gd — La herse du second mur : elle tombe après le repli, ils la tordent, une brute la soulève
 ## =============================================================================
-## Elle ne tombe que si le héros coupe sa corde : trop tôt, il donne la cour ; trop tard, ils
-## sont déjà passés. Baissée, elle arrête l'armée, pas pour toujours : leurs coups la tordent à
+## Nos gardes la baissent d'eux-mêmes après l'ordre crié (repli.gd), que le héros soit rentré ou non ; il n'y
+## touche pas. Baissée, elle arrête l'armée, pas pour toujours : leurs coups la tordent à
 ## vue d'œil, et une brute vient la soulever. Tant que la brute la porte, les autres passent
 ## dessous, et le métal plie. La brute abattue, la herse retombe sur ceux qui sont dessous, le
 ## héros compris. Pliée jusqu'au bout, elle est enfoncée.
@@ -14,7 +14,6 @@ extends Node3D
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
-const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const RELEVEE_M := 4.4      # m au-dessus du seuil, quand elle est ouverte
 const PAS_DU_PLI := 0.08    # la part de vie perdue entre deux formes
@@ -51,7 +50,6 @@ var _coups_du_chef := 0
 var _z_grille := 0.0
 var _secousse: Tween
 var _frappee_a := -1  # ms, son dernier coup
-var _zone_du_treuil: Area3D
 
 
 func _ready() -> void:
@@ -67,9 +65,6 @@ func _ready() -> void:
 	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), float(_regles["devant_m"]))
 	cible.touchee.connect(_sur_un_coup)
 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
-	var t: Array = _regles["treuil"]
-	var treuil := Forteresse.poser(self, "etai", Vector3(t[0], t[1], t[2]))
-	_zone_du_treuil = ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte, _treuil)
 	add_to_group(SOLIDITES)
 
 
@@ -272,37 +267,28 @@ func _dessous(ou: Vector3) -> bool:
 	return absf(ou.x - _seuil.x) < DEMI_LARGE and absf(ou.z - _seuil.z) < 0.9 and ou.y < _seuil.y + 3.0
 
 
-# --- Le treuil -------------------------------------------------------------------------
+# --- Baissée, relevée -------------------------------------------------------------------
 
 func peut_tomber() -> bool:
 	return not nuit.attente() and nuit.en_cours() and etat == Etat.HAUTE
 
 
-func peut_remonter() -> bool:
-	return nuit.en_cours() and etat == Etat.BASSE
-
-
-func _texte() -> String:
-	if nuit.effort.occupe():
-		return ""
-	return "lâcher la herse" if peut_tomber() else ("relever la herse" if peut_remonter() else "")
-
-
-func _treuil() -> bool:
-	if etat == Etat.BASSE:
-		return nuit.effort.commencer("relever la herse", float(_regles["relever_s"]), peut_remonter, remonter)
-	return nuit.effort.commencer("lâcher la herse", float(_regles["lacher_s"]), peut_tomber, lacher)
+## Vrai si l'on passe dessous.
+func laisse_passer() -> bool:
+	return etat in [Etat.HAUTE, Etat.ENFONCEE]
 
 
 func lacher() -> void:
 	etat = Etat.BASSE
 	_brute_dans = float(_regles["brute"]["apres_s"])
 	_glisser(0.0, 0.6, Tween.EASE_IN)
+	_mouvement.tween_callback(func() -> void: nuit.son("herse_retombe", _seuil))
 	var dedans: int = nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > _seuil.z).size()
 	nuit.noter("la herse tombe ; %d ennemi(s) déjà de l'autre côté" % dedans)
 	bougee.emit()
 
 
+## L'aube est là : nos gardes la remontent (suite.gd).
 func remonter() -> void:
 	etat = Etat.HAUTE
 	_laisser_aller("elle remonte")
@@ -472,7 +458,7 @@ func solidite(_point: Vector3) -> Dictionary:
 		Etat.ENFONCEE: "enfoncée",
 	}[etat]
 	return {"nom": "La herse du second mur", "vie": cible.pv, "max": cible.pv_max, "etat": etat_dit,
-		"solidite": comment, "texte": _zone_du_treuil.invite() if _zone_du_treuil.a_portee() else ""}
+		"solidite": comment, "texte": ""}
 
 
 ## Secondes depuis son dernier coup ; INF sinon.
