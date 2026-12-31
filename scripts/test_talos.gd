@@ -3,7 +3,7 @@ extends SceneTree
 ## test_talos.gd — Talos, le géant de bronze du parvis : un combat mené par un pilote
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_talos.gd
-## À vitesse réelle, comme un joueur. Après « -- » : ailleurs, eveil, combat, battu.
+## À vitesse réelle, comme un joueur. Après « -- » : ailleurs, eveil, attaques, combat, battu.
 ## « -- combat 3 0.2 » : trois combats, un geste raté sur cinq. « trace » : le détail.
 ## Sans rien : tout, avec un combat sans faute.
 
@@ -27,7 +27,7 @@ func _lancer() -> void:
 	print("=== Talos ===")
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
 	var recus := OS.get_cmdline_user_args()
-	var parties := ["ailleurs", "eveil", "combat", "battu"]
+	var parties := ["ailleurs", "eveil", "attaques", "combat", "battu"]
 	var veut := func(partie: String) -> bool:
 		return partie in recus or not parties.any(func(p: String) -> bool: return p in recus)
 	await _ouvrir_l_essai()
@@ -36,6 +36,8 @@ func _lancer() -> void:
 	await _aller_au_labyrinthe()
 	if veut.call("eveil"):
 		await _eveil()
+	if veut.call("attaques"):
+		await _attaques()
 	if veut.call("combat"):
 		var nombres := Array(recus).filter(func(a: String) -> bool: return a.is_valid_float())
 		await _combats(int(nombres[0]) if not nombres.is_empty() else 1, float(nombres[1]) if nombres.size() > 1 else 0.0)
@@ -131,6 +133,43 @@ func _eveil() -> void:
 	var grand: float = _talos.corps.hauteur_totale() - _lieu.to_global(Vector3(0.0, _lieu.hauteur(0.0, -94.0), 0.0)).y
 	_verifier(grand > 9.5 and grand < 13.0, "il est grand : %.1f m (environ 11)" % grand)
 	_verifier(_journal("[talos] les deux colonnes étaient ses jambes"), "au journal : son éveil")
+
+
+# --- Chaque attaque a sa réponse ------------------------------------------------------
+
+# Chacune, seule : le héros qui reste là est touché ; celui qui fait le bon geste ne l'est pas.
+func _attaques() -> void:
+	print("-- Chaque attaque a sa réponse")
+	for nom: String in ["ecrasement", "balayage", "rocher", "brulant", "main"]:
+		var issues := []
+		for repond: bool in [false, true]:
+			_personnage().restaurer_tout()
+			_talos.recommencer()
+			await _pas(3)
+			var ou: Vector2 = _talos.ici() + Vector2.from_angle(_talos._cap) * (17.0 if nom == "rocher" else 3.5)
+			_placer(ou)
+			await _pas(3)
+			_talos._avant_coup = 99.0
+			var fini := [null]
+			var sur_fin := func(n: String, touche: bool, paree: bool) -> void:
+				if n == nom:
+					fini[0] = [touche, paree]
+			_talos.attaque_finie.connect(sur_fin)
+			var pilote := Pilote.new(_heros, _talos)
+			pilote.frappe = false
+			_talos._lancer(nom)
+			await _attendre(func() -> bool:
+				if repond:
+					pilote.jouer(1.0 / 60.0)
+				return fini[0] != null, 15.0)
+			Pilote.tout_relacher()
+			_talos.attaque_finie.disconnect(sur_fin)
+			issues.append(fini[0])
+		var reste_la: Variant = issues[0]
+		var repond_bien: Variant = issues[1]
+		_verifier(reste_la != null and reste_la[0] and repond_bien != null and not repond_bien[0],
+			"%s : qui reste là est touché, qui répond ne l'est pas (%s, puis %s)" % [nom, reste_la, repond_bien])
+	_personnage().restaurer_tout()
 
 
 # --- Le combat --------------------------------------------------------------------
