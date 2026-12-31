@@ -394,6 +394,8 @@ func _loin_des_dalles(ici: Vector2) -> Vector2:
 	var libre := float(fiche["phenix"]["libre_des_dalles_m"])
 	var bord := rayon() - float(fiche["phenix"]["loin_du_bord_m"])
 	for d: Array in lac.dalles:
+		if float(d[1]) >= rayon():
+			continue  # tout le lac figé : il n'y a plus de trace à fermer
 		var centre: Vector2 = d[0]
 		var loin: float = float(d[1]) + libre
 		var ecart := ici - centre
