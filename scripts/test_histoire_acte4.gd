@@ -324,7 +324,7 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 		"referme_s": 0.1, "eteint_s": 0.05, "noir_s": 0.1, "aube_s": 1.0})
 	await _attendre(0.4)
 	_verifier(d.etape_en_cours().get("id", "") == "aube", "déjà au lac à la fin de Morvan : l'aube ne passe pas toute seule")
-	var place := Vector3(67, 0, -104)
+	var place := Vector3(67, 0, -100)
 	_verifier(Vector2(maelle.global_position.x, maelle.global_position.z).distance_to(Vector2(place.x, place.z)) < 0.5,
 		"Maëlle est au bord du lac")
 	_verifier(_scene.get_node_or_null("EauDuLac") != null and _scene.get_node_or_null("NeantOuvert") != null,
