@@ -15,7 +15,6 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
-const Coups := preload("res://scripts/mission.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
@@ -212,7 +211,7 @@ func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
 		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
 		nuit.compter_un_coup("nos lances", simple.mort >= 0.0)
 	elif nuit.est_un_soldat(ennemi):
-		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
+		nuit.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
 		nuit.compter_un_coup("nos lances", not ennemi.est_vivant())
 	else:  # un chef ou une brute : sa lance n'y fait rien
 		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))

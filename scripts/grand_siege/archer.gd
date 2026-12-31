@@ -132,7 +132,7 @@ func _toucher(visee: Variant, part: float) -> void:
 	if visee is Node3D:
 		# Un chef ou une brute n'est pas à eux : la flèche y compte dix fois moins.
 		var compte := part if nuit.est_un_soldat(visee) else part * 0.1
-		Mission.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
+		nuit.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
 		nuit.compter_un_coup("nos archers", not visee.est_vivant())
 		marquer_le_coup(visee, null, global_position)
 	else:

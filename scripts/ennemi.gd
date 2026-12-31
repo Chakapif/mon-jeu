@@ -1356,6 +1356,8 @@ func _prevoir_retour() -> void:
 
 # Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
 func _laisser_butin() -> void:
+	if has_meta(&"sans_butin"):  # abattu par un autre que le héros (les soldats du grand siège, nuit.gd)
+		return
 	if _laisser_butin_fixe(float(Catalogue.reglages_butin()["duree_cadavre_butin"]), 0.9):
 		return
 	var joueur := get_node_or_null("/root/Joueur")

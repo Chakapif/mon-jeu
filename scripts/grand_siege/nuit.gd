@@ -711,6 +711,14 @@ func _passer(nouvel: Acte) -> void:
 	acte_change.emit(acte)
 
 
+## Un des nôtres blesse un vrai ennemi. S'il l'abat, le corps ne laisse rien à fouiller : ce que les nôtres
+## tuent n'est pas au héros, et leurs signes cachaient la bataille sur le rempart (choix provisoire).
+func blesser(ennemi: CharacterBody3D, montant: int, de: String, avec: String) -> void:
+	ennemi.set_meta(&"sans_butin", true)
+	Mission.blesser(ennemi, montant, de, avec)
+	ennemi.remove_meta(&"sans_butin")
+
+
 ## Un coup des nôtres (defenseur.gd, archer.gd), ou un des nôtres à terre : compté pour la
 ## ligne du journal qui dit, toutes les « bilan_s », ce qu'ils ont fait.
 func compter_un_coup(qui: String, tue: bool) -> void:
