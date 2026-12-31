@@ -10,8 +10,10 @@ extends RefCounted
 ##   - une vague là : il prend le plus proche de ceux de la vague (ou celui qui le frappe), à
 ##     portée d'arbalète, d'un clic droit (le tir simple part seul), se tourne vers lui (A/D) et
 ##     tape les cases de coup_puissant et coup_rapide (qui tirent) ;
-##   - quelqu'un à moins de RECUL_M : il recule en tirant (W/S/Q/E, sans quitter le château de
-##     plus de LAISSE_M), dash s'il est pris de près et blessé ;
+##   - un coup annoncé au sol (la zone de l'infernal, le cercle d'un gros coup) et il est dedans :
+##     il en sort vers une place libre, après 0,35 s de réaction, dash si c'est pressé ;
+##   - quelqu'un à moins de ECART_M : il s'écarte vers une place où l'on marche, sans mur entre
+##     elle et lui, loin d'eux, plutôt vers le poste, en tirant s'il peut rester tourné vers lui ;
 ##   - personne à portée depuis ATTENTE_S : il va au-devant, jusqu'à portée, puis revient.
 ## L'étape « mercenaires » (un choix : parler à Thibault) et « noms », « repli » (parler, aller)
 ## sont celles du pilote de l'alpha. Rien n'est écrit dans le jeu : mains_10_13.gd.
@@ -26,8 +28,8 @@ const QUETE := "10_les_dix_vagues"
 const ETAPES := ["armee", "premieres", "milieu", "dernieres", "chute"]
 const POSTE := Vector3(81.0, 0.0, 9.0)
 const PORTEE_M := 30.0        # le tir : 40 m (capacites.json) ; un peu moins pour toucher
-const RECUL_M := 5.0
-const LAISSE_M := 28.0
+const ECART_M := 7.0         # plus près, il s'écarte (l'arbalète tire de loin)
+const REACTION := 0.35
 const ATTENTE_S := 15.0
 const ETAPE_MAX_S := 2400.0   # quatre vagues et leurs pauses (90 s) au plus
 
@@ -49,6 +51,12 @@ var _vus := {}               # ennemi -> vivant à la dernière image
 var _derniere_ligne := -100.0
 var _frappe_a := -100.0
 var _vie_avant := -1
+var _zones_vues := {}
+var _fuite: Variant = null
+var _fuite_a := -100.0
+var _ecart: Variant = null
+var _ecart_a := -100.0
+var _esquives := 0
 
 
 func sait(cle: String) -> bool:
@@ -86,7 +94,7 @@ func jouer(arbre: SceneTree, cle: String, _etape: Dictionary) -> String:
 	if debug.ligne_notee.is_connected(_sur_ligne):
 		debug.ligne_notee.disconnect(_sur_ligne)
 	bilan = {"etape": cle, "finie": _etape_passee(cle), "mort": not _vivant(), "duree_s": roundi(_temps - depart), "tenues": _tenues,
-		"abattus": _abattus, "vie_au_plus_bas": roundi(_bas * 100.0), "reculs": _reculs, "dashs": _dashs, "gestes": _mains.gestes.duplicate()}
+		"abattus": _abattus, "vie_au_plus_bas": roundi(_bas * 100.0), "reculs": _reculs, "esquives": _esquives, "dashs": _dashs, "gestes": _mains.gestes.duplicate()}
 	var dit := "étape %s %s en %d s : %d vagues tenues, %d abattus, vie au plus bas %d %%, %d reculs, %d dashs" % [cle,
 		"finie" if bilan["finie"] else ("PAS finie, héros mort" if bilan["mort"] else "PAS finie, temps passé"), bilan["duree_s"],
 		_tenues, _abattus, bilan["vie_au_plus_bas"], _reculs, _dashs]
@@ -111,11 +119,42 @@ func _cerveau() -> void:
 			_vus.erase(e)
 	for e in vague:
 		_vus[e] = true
-	var proches := _proches(RECUL_M)
+	var ici := _heros.global_position
+	var proches := _proches(ECART_M)
 	var cible := _cible(vague, proches)
+	# 1. Un coup annoncé au sol, et il est dedans : il en sort (après son temps de réaction).
+	var zones: Array = _mains.coups_annonces(ici, 25.0).filter(func(z: Array) -> bool:
+		if not _zones_vues.has(z[0]):
+			_zones_vues[z[0]] = _temps
+		return _temps - float(_zones_vues[z[0]]) >= REACTION)
+	if zones.any(func(z: Array) -> bool: return z[1].call(ici)):
+		if _fuite == null or _temps - _fuite_a > 0.5 or zones.any(func(z: Array) -> bool: return z[1].call(_fuite)):
+			_fuite = _mains.sortie(zones, proches, POSTE, 7.0)
+			_fuite_a = _temps
+			_esquives += 1
+			if _esquives <= 5 or _esquives % 10 == 0:
+				_noter("coup annoncé (%s) : il en sort, vers %s" % [", ".join(zones.map(func(z: Array) -> String: return z[0])), _fuite])
+		if _fuite != null:
+			_courir_vers(_fuite, cible)
+			var presse: bool = zones.any(func(z: Array) -> bool: return z[1].call(ici) and float(z[2]) < 0.6)
+			var vers: Vector3 = ((_fuite as Vector3) - ici) * Vector3(1, 0, 1)
+			if presse and vers.length() > 0.5 and vers.normalized().dot(_combat._devant()) > 0.7 and _mains.lancer("dash"):
+				_dashs += 1
+			return
+	_fuite = null
+	# 2. Trop près : il s'écarte vers une place libre, loin d'eux, sans mur derrière lui.
 	if not proches.is_empty():
-		_reculer(proches)
-	elif cible == null and not vague.is_empty():
+		if _ecart == null or _temps - _ecart_a > 0.6 or _a_plat(_ecart) < 1.0:
+			_ecart = _mains.sortie(zones, proches, POSTE, 8.0)
+			_ecart_a = _temps
+		if _ecart != null:
+			_reculs += 1
+			_courir_vers(_ecart, cible)
+		_tirer(cible)
+		return
+	_ecart = null
+	# 3. Personne de près : il tire, ou va au-devant, ou rentre au poste.
+	if cible == null and not vague.is_empty():
 		_sans_cible_depuis += 1.0 / 60.0
 		if _sans_cible_depuis > ATTENTE_S:
 			var loin: Node3D = _plus_proche(vague)
@@ -129,10 +168,26 @@ func _cerveau() -> void:
 		_mains.tourner_vers(retour)
 	if cible != null:
 		_sans_cible_depuis = 0.0
-		_mains.cibler(cible, 1.0)
+		_tirer(cible)
+
+
+# Tourné vers sa cible s'il peut fuir de côté ; dos à elle si la place est derrière lui.
+func _courir_vers(point: Vector3, cible: Node3D) -> void:
+	_mains.aller_vers(point)
+	var vers := (point - _heros.global_position) * Vector3(1, 0, 1)
+	if cible == null or vers.length() < 0.3 or absf(_mains.devant().signed_angle_to(vers, Vector3.UP)) > deg_to_rad(110.0):
+		_mains.tourner_vers(point)
+	else:
 		_mains.tourner_vers(cible.global_position)
-		_mains.lancer("coup_puissant")
-		_mains.lancer("coup_rapide")
+
+
+func _tirer(cible: Node3D) -> void:
+	if cible == null:
+		return
+	_mains.cibler(cible, 1.0)
+	_mains.tourner_vers(cible.global_position)
+	_mains.lancer("coup_puissant")
+	_mains.lancer("coup_rapide")
 
 
 # Ceux de la vague en vie, et ceux qui l'attaquent de près (un ennemi d'ailleurs).
@@ -172,25 +227,6 @@ func _plus_proche(liste: Array) -> Node3D:
 		if meilleur == null or _a_plat(e.global_position) < _a_plat(meilleur.global_position):
 			meilleur = e
 	return meilleur
-
-
-# À reculons, loin du milieu de ceux qui sont sur lui, sans s'éloigner du château.
-func _reculer(proches: Array) -> void:
-	var milieu := Vector3.ZERO
-	for e: Node3D in proches:
-		milieu += e.global_position
-	milieu /= proches.size()
-	var fuite := (_heros.global_position - milieu) * Vector3(1, 0, 1)
-	fuite = fuite.normalized() if fuite.length() > 0.1 else -_mains.devant()
-	if _a_plat(POSTE) > LAISSE_M:
-		fuite = (fuite + (POSTE - _heros.global_position).normalized() * Vector3(1, 0, 1)).normalized()
-	_mains.aller_vers(_heros.global_position + fuite * 5.0)
-	_reculs += 1
-	var stats: Node = _heros.get_node("StatsVitales")
-	if proches.size() >= 2 and float(stats.pv_courants) / maxf(stats.pv_max, 1.0) < 0.5 \
-			and fuite.dot(_combat._devant()) > 0.7 and _mains.lancer("dash"):
-		_dashs += 1
-		_noter("dash : %d sur lui, vie %d" % [proches.size(), stats.pv_courants])
 
 
 # --- Outils ------------------------------------------------------------------------------

@@ -214,6 +214,61 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 	return ""
 
 
+## Les coups annoncés au sol autour de [param centre] (à [param rayon] m) : chacun
+## [nom, Callable(point) -> bool dedans, secondes avant le coup]. Ce qu'on voit : la zone rouge
+## de l'infernal (infernal.gd, « zone »), le cercle d'un gros coup (coup_annonce.gd).
+func coups_annonces(centre: Vector3, rayon: float) -> Array:
+	var zones := []
+	for e: Node in arbre.get_nodes_in_group("ennemis"):
+		if not e is Node3D or not (e as Node3D).is_inside_tree() or (e as Node3D).global_position.distance_to(centre) > rayon:
+			continue
+		var zone: Variant = e.get("zone")
+		if zone is Dictionary and not (zone as Dictionary).is_empty() and (zone as Dictionary).has("centre"):
+			var c: Vector3 = zone["centre"]
+			var r: float = float(zone.get("rayon", 3.0)) + 0.8
+			zones.append(["%s zone" % e.name, func(p: Vector3) -> bool: return Vector2(p.x - c.x, p.z - c.z).length() < r,
+				float(e.get("_impact_dans")) if e.get("_impact_dans") != null else 0.5])
+		var geste := e.get_node_or_null("CoupAnnonce")
+		if geste != null and float(geste.get("annonce")) > 0.0 and geste.has_method("touche"):
+			zones.append(["%s gros coup" % e.name, func(p: Vector3) -> bool: return geste.touche(p), float(geste.get("annonce"))])
+	return zones
+
+
+## Une place sûre près du héros : hors de [param zones] (coups_annonces), loin de [param menaces]
+## (des Node3D), où l'on marche (carte des chemins) et sans mur entre lui et elle ; plutôt vers
+## [param prefere]. null : aucune.
+func sortie(zones: Array, menaces: Array, prefere: Vector3, loin_max := 9.0) -> Variant:
+	var ici := heros.global_position
+	var carte: Node = Navigation.pour(heros)
+	var espace := heros.get_world_3d().direct_space_state
+	var choisie: Variant = null
+	var meilleur := INF
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		for pas in range(1, 5):
+			var point: Vector3 = ici + sens * (loin_max * pas / 4.0)
+			if carte != null and carte.est_prete():
+				var sol: Vector3 = carte.point_praticable(point)
+				if Vector2(sol.x - point.x, sol.z - point.z).length() > 0.8 or absf(sol.y - ici.y) > 1.5:
+					continue
+			if zones.any(func(z: Array) -> bool: return z[1].call(point)):
+				continue
+			var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 1.0, point + Vector3.UP * 1.0)
+			rayon.exclude = [heros.get_rid()]
+			var choc := espace.intersect_ray(rayon)
+			if not choc.is_empty() and not choc["collider"] is CharacterBody3D:
+				continue  # un mur entre les deux
+			var pres := 30.0
+			for m: Variant in menaces:
+				if is_instance_valid(m):
+					pres = minf(pres, Vector2(point.x - m.global_position.x, point.z - m.global_position.z).length())
+			var cout: float = -pres * 1.5 + 0.1 * Vector2(point.x - prefere.x, point.z - prefere.z).length() + 0.2 * ici.distance_to(point)
+			if cout < meilleur:
+				meilleur = cout
+				choisie = point
+	return choisie
+
+
 ## Lâche tout, tout de suite.
 func lacher_tout() -> void:
 	_voulues.clear()
