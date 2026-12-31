@@ -94,6 +94,19 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
          and not (monde / "assets/mondes/nord/chemins.res.import").exists() and not (monde / "assets/arbre.png.import").exists(),
          "une image y garde ses octets, une ressource n'en a pas besoin, le reste du projet ne change pas")
 
+    # La réserve : ce que rien ne charge reste dehors ; au moindre doute, il part.
+    jeu = t / "reserve"
+    for rel in ["pack/seul.ogg", "pack/nomme.ogg", "pack/serie_1.ogg", "pack/commente.ogg", "pack/table_bois.png", "pack/planche.png", "utile/x.png"]:
+        ecrire(jeu, "assets/" + rel)
+    ecrire(jeu, "assets/pack/table.gltf", '{"images": [{"uri": "planche.png"}], "buffers": []}')
+    ecrire(jeu, "assets/pack/seul.ogg.import", 'uid="uid://seul"')
+    ecrire(jeu, "scripts/jeu.gd", 'var a := "nomme"\nvar b := "res://assets/pack/serie_%d.ogg" % 1\nvar c := load("res://assets/pack/table.gltf")\n# commente.ogg\n')
+    ecrire(jeu, "scripts/d.json", '{"_doc": "commente et seul ne chargent rien", "x": 1}')
+    sys.path.insert(0, str(f.ICI))
+    import reserve
+    seuls = reserve.jamais_charges(str(jeu), ["assets/pack"])
+    voir(seuls == ["assets/pack/commente.ogg", "assets/pack/seul.ogg"], "la réserve, seulement ce que rien ne charge : " + ", ".join(seuls))
+
     # --liste : la liste dit ce qui est suivi (la file n'a pas de .git).
     liste = t / "liste.txt"
     liste.write_text("project.godot\nscripts/jeu.gd\n")

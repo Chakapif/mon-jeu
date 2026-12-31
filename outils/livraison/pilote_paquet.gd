@@ -6,9 +6,9 @@ extends Node
 ## Le jeu exporté ignore --script : le pilote entre par un override.cfg posé à côté du jeu (un réglage
 ## de Godot, lu au lancement), comme autoload ; le paquet lui-même ne change pas.
 ##   override.cfg : [autoload] Pilote="*/chemin/pilote_paquet.gd"
-##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes --rapport=<fichier> [--photos=<dossier>]
-## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; W tenue quelques
-##   secondes, A et D : le héros marche et tourne ; Échap puis clic sur « Quitter » : la partie s'écrit.
+##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes|avancee --rapport=<fichier> [--photos=<dossier>]
+## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; une minute
+##   aux touches : il marche, tourne, saute, frappe, ouvre son sac ; Échap puis clic sur « Quitter » : la partie s'écrit.
 ## second : l'accueil dit « Continuer » et l'état de la partie ; clic : la partie revient ; Échap,
 ##   « Changer de carte », « Autres mondes », un autre monde : il s'ouvre ; Échap, « Changer de
 ##   carte », « Continuer » : retour dans la partie ; Échap puis « Quitter ».
@@ -16,6 +16,8 @@ extends Node
 ##   (sans dessin, le jeu ne touche jamais à une vraie partie : elle se compare au tour « second »).
 ##   Le relief de chaque monde est dans le paquet et n'est pas plat ; chaque carte des « Autres mondes » s'ouvre, puis on
 ##   revient à l'accueil ; l'histoire en dernier, et « Quitter ».
+## avancee : une partie déjà longue (partie_avancee.json, posée par essayer_paquet.sh) : « Continuer », elle se
+##   compare à son fichier, « Quitter » ; joué deux fois, la seconde relit ce que le jeu a écrit.
 ## Chaque étape écrit une ligne dans le rapport : « OK … » ou « ECHEC … », avec sa durée.
 
 const W := KEY_W
@@ -267,21 +269,32 @@ func _par_le_menu(texte: String) -> bool:
 	return false
 
 
-## W tenue, puis A, puis D : le héros marche et tourne. Rend la distance faite.
-func _marcher_un_peu() -> float:
+## Une minute de jeu, aux touches : il marche et tourne, saute, frappe, ouvre son sac (B) et le referme.
+func _jouer_une_minute() -> void:
 	var heros = _heros()
 	var depart: Vector3 = heros.global_position
 	var cap: float = heros.cap
-	for touche: Key in [W, A, W, D]:
-		_touche(touche, true)
-		await _secondes(4.0)
-		_touche(touche, false)
-		await _images(3)
+	var debut := Time.get_ticks_msec()
+	for tour in 3:
+		for touche: Key in [W, A, W, D]:
+			_touche(touche, true)
+			await _secondes(4.0)
+			_touche(touche, false)
+			await _images(3)
+		await _taper(ESPACE)
+		await _taper(KEY_1)
+		await _secondes(1.0)
 	heros = _heros()
 	var fait := _a_plat(heros.global_position - depart).length()
-	_noter(fait > 0.5,
-		"au clavier (W, A, W, D, 4 s chacune) : %.1f m faits, cap %.2f -> %.2f rad" % [fait, cap, heros.cap])
-	return fait
+	_noter(fait > 0.5, "au clavier (W, A, W, D trois fois, saut, première case) : %.1f m faits, cap %.2f -> %.2f rad" % [fait, cap, heros.cap])
+	var sac := get_tree().root.find_child("PanneauSac", true, false) as Control
+	await _taper(KEY_B)
+	await _secondes(2.0)
+	var ouvert := sac != null and sac.is_visible_in_tree()
+	await _photo("sac")
+	await _taper(KEY_B)
+	await _secondes(2.0)
+	_noter(ouvert and not sac.is_visible_in_tree(), "B ouvre le sac, B le ferme ; %s de jeu aux touches" % _depuis_s(debut))
 
 
 ## Échap, puis clic sur « Quitter » : la partie s'écrit, le jeu se ferme.
@@ -352,10 +365,14 @@ func _lancer() -> void:
 	await _photo("partie-" + tour)
 	_noter(true, "le héros est là, en %s ; écran de chargement parti" % heros.global_position.snappedf(0.1))
 	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and get_tree().get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
+	if tour == "avancee":
+		_la_meme_partie(ecrite, "avancée, rouverte")
+		await _quitter_par_le_menu()
+		return
 	if tour == "second":
 		_la_meme_partie(ecrite, "rouverte après « Quitter »")
 	if tour == "premier":
-		await _marcher_un_peu()
+		await _jouer_une_minute()
 		await _quitter_par_le_menu()
 		return
 	# Second tour : changer de carte et revenir, au menu et à la souris.
@@ -510,7 +527,10 @@ func _partie_ecrite() -> Dictionary:
 		return {}
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	var partie = lu.get("partie") if lu is Dictionary else null
-	return partie if partie is Dictionary and partie.get("joueur") is Dictionary and partie.get("position") is Dictionary else {}
+	if not partie is Dictionary or not partie.get("joueur") is Dictionary or not partie.get("position") is Dictionary:
+		return {}
+	partie["compte"] = lu.get("compte", {})  # le coffre personnel, et ce que la mort laisse
+	return partie
 
 
 ## Tout ce que le héros a (niveau, sac, quêtes, talents, or…) et sa place, face au fichier lu avant de rouvrir.
@@ -521,10 +541,17 @@ func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
 	var ici = JSON.parse_string(JSON.stringify(get_node("/root/Joueur").vers_dictionnaire()))
 	var ecarts := PackedStringArray()
 	_comparer(ecrite["joueur"], ici, "", ecarts)
+	_comparer(ecrite["compte"], JSON.parse_string(JSON.stringify(get_node("/root/Sauvegarde")._compte_a_ecrire())), "compte", ecarts)
 	var place := Vector3(ecrite["position"]["x"], 0.0, ecrite["position"]["z"])
 	var loin := _a_plat(_heros().global_position - place).length()
-	_noter(ecarts.is_empty() and loin < 3.0, "partie %s : %d fiches comparées, écarts : %s ; le héros à %.1f m de sa place" % [
-		quand, (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin])
+	# La règle du jeu (retour_sur.gd) : un ennemi trop près de sa place, et il rouvre au refuge. Les ennemis bougent :
+	# dix mètres de plus que la règle.
+	var abri = load("res://scripts/retour_sur.gd").de(get_node("/root/Sauvegarde"))
+	var ennemi: float = INF if abri == null else abri.ennemi_le_plus_proche(Vector3(place.x, float(ecrite["position"]["y"]), place.z))
+	var ecarte: bool = loin >= 3.0 and abri != null and ennemi < float(abri._reglages["ennemis_m"]) + 10.0
+	_noter(ecarts.is_empty() and (loin < 3.0 or ecarte), "partie %s : niveau %d, %d fiches comparées et son coffre, écarts : %s ; le héros à %.1f m de sa place%s" % [
+		quand, int(ici["personnage"]["niveau"]), (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin,
+		", au refuge : un ennemi à %.0f m de là" % ennemi if ecarte else ""])
 
 
 func _comparer(avant: Variant, apres: Variant, ou: String, ecarts: PackedStringArray) -> void:
