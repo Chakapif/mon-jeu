@@ -33,6 +33,7 @@ const Voie := preload("res://scripts/voie.gd")
 const VueDeLoin := preload("res://scripts/vue_de_loin.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const Calques := preload("res://scripts/calques.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const PNJ_AMICAL := preload("res://scenes/pnj_amical.tscn")
 const GROUPE := &"gare"
 const SYSTEME := "gare"
@@ -331,7 +332,7 @@ func _ouvrir_la_galerie(ouvrir: bool) -> void:
 
 ## Ouverte par le chauffeur (main.gd).
 func proposer() -> void:
-	fenetre.ouvrir(reglages["destinations"], chauffeur.donnees.get("nom", "Le chauffeur"))
+	fenetre.ouvrir(VersionJoueurs.destinations(reglages["destinations"]), chauffeur.donnees.get("nom", "Le chauffeur"))
 
 
 ## Pourquoi le train ne part pas maintenant, ou "".

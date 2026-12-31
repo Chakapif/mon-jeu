@@ -38,10 +38,15 @@
 		"decouverte": "Le jeu pas à pas, une chose à la fois. Mourir n'y fait rien perdre.",
 		"cartes": {
 			"essai": {"nom": "L'histoire", "explication": "Une nuit, une route, et trois tas d'os au bord du chemin."},
-			"jeu": {"explication": "Le premier monde : le château, ses marchands, et les squelettes qui rôdent autour."},
+			"jeu": {"_choix": "Provisoire (31/12) : chez les joueurs, notre « Carte de jeu » s'appelle « Le premier monde ».", "nom": "Le premier monde", "explication": "Le château, ses marchands, et les squelettes qui rôdent autour."},
 			"jeanzantest": {"explication": "Le chevalier, l'elfe ou le mage, seul contre la foule."},
 			"nord": {"explication": "Une grande carte : le lac au centre, et une région à chaque horizon."}
 		}
+	},
+	"_train": "Ce que dit le chauffeur du train (gare.json), par carte où il mène, à la place de nos mots à nous. {etat} : la partie de là-bas. Choix provisoire (31/12).",
+	"train": {
+		"essai": {"nom": "L'histoire", "texte": "Ce train mène à l'histoire. Tu y joues un autre personnage. Sa partie : {etat}. Ta partie d'ici ne bouge pas, elle t'attend sur le quai."},
+		"jeu": {"nom": "Le premier monde"}
 	},
 	"_options_refusees": "Options de lancement sans effet chez les joueurs.",
 	"options_refusees": [
