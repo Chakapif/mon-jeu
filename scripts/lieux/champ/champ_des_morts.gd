@@ -149,11 +149,13 @@ func _rendre(mort: CharacterBody3D) -> void:
 
 # --- Les armes ------------------------------------------------------------------------
 
-## Celles de « usees » : la rouille et la terre par-dessus leurs images.
+## Toutes : vues jusqu'à « vu_m ». Celles de « usees » : la rouille et la terre par-dessus leurs images.
 func _user_les_armes() -> void:
 	var usees: Array = fiche.get("usees", [])
 	for i in decor.pieces.size():  # dans l'ordre de la fiche : les noms en double sont changés
 		var piece: Node3D = decor.pieces[i]
+		for maille: GeometryInstance3D in piece.find_children("*", "GeometryInstance3D", true, false):
+			maille.visibility_range_end = float(fiche["vu_m"])  # de petites choses : rien à dessiner de loin
 		if str(fiche["pieces"][i]["modele"]) in usees:
 			for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
 				maille.material_overlay = rouille()

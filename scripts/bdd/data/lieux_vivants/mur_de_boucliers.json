@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées ; vu_m : au-delà, on ne les dessine plus. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
 	"nom": "Le mur de boucliers",
 	"systeme": "lieu_champs_des_morts",
 	"_place": "Groupe 4 (postes 4 à 6, posés là par deplacements_ennemis.json), à 19 m d'un bûcher des feux : des boucliers tombés en rang, quelques épées.",
@@ -30,6 +30,7 @@
 		"bouclier_rond",
 		"ecu"
 	],
+	"vu_m": 90.0,
 	"modeles": {
 		"bouclier_rond": {
 			"fichier": "res://assets/armes_heros/bouclier_rond.glb"
