@@ -22,6 +22,12 @@ func _jouer_l_histoire() -> void:
 		quit(1)
 		return
 	_cle_en_cours = voulue
+	if voulue == "10_les_dix_vagues/etal":
+		# Les vagues d'avant ont été sautées : la première partirait dans la seconde. La pause est celle du jeu.
+		var vagues := _noeud_au_script("histoire_acte2b/dix_vagues.gd")
+		if vagues != null:
+			vagues._pause = float(vagues.reglages.get("pause_s", 90.0))
+			print("ESSAI CIBLÉ | pause entre deux vagues remise à %d s, comme en jeu" % vagues._pause)
 	var depuis := _temps
 	await _attendre(1.0)
 	var etape: Dictionary = der.etape_en_cours()

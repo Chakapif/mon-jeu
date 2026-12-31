@@ -109,10 +109,16 @@ func _cliquer(point: Vector3, bouton := MOUSE_BUTTON_RIGHT) -> bool:
 	if not p._heros_la() or p._camera.is_position_behind(point):
 		return false
 	var ou: Vector2 = p._camera.unproject_position(point)
-	if not Rect2(Vector2.ZERO, Vector2(p.root.size)).has_point(ou):
+	if not _ecran().has_point(ou):
+		_noter("%s n'est pas à l'écran (%s dans %s)" % [p._arrondi(point), ou.round(), _ecran().size])
 		return false
 	await p._clic(ou, bouton)
 	return true
+
+
+## L'image du jeu, pas la fenêtre : sans écran, elle fait 64 points de côté (047460, aucun clic ne partait).
+func _ecran() -> Rect2:
+	return p.root.get_visible_rect()
 
 
 func _metier(nom: String) -> Node:
@@ -465,11 +471,11 @@ func _canon(_etape: Dictionary) -> void:
 			break
 		var souris := InputEventMouseMotion.new()
 		souris.relative = Vector2(clampf(-ecart / canon._sensibilite(), -40.0, 40.0), (-3.0 if trop_court > 0.0 else 3.0) if absf(trop_court) > 25.0 else 0.0)
-		souris.position = Vector2(p.root.size) / 2.0
+		souris.position = _ecran().get_center()
 		p.root.push_input(souris, true)
 		await p.physics_frame
 	_noter("canon : cap et angle %s, tir permis %s" % [canon._visee(), canon.permis])
-	await p._clic(Vector2(p.root.size) / 2.0, MOUSE_BUTTON_LEFT)
+	await p._clic(_ecran().get_center(), MOUSE_BUTTON_LEFT)
 	await _se_poser()
 
 
@@ -608,10 +614,10 @@ func _longue_vue(_etape: Dictionary) -> void:
 		if not p._joueur_commun.longue_vue_en_main:
 			await p._appuyer(KEY_V)
 			await p._attendre(0.3)
-		p._souris(Vector2(p.root.size) / 2.0, MOUSE_BUTTON_RIGHT, true)
+		p._souris(_ecran().get_center(), MOUSE_BUTTON_RIGHT, true)
 		for i in 60:
 			await p.process_frame
-		p._souris(Vector2(p.root.size) / 2.0, MOUSE_BUTTON_RIGHT, false)
+		p._souris(_ecran().get_center(), MOUSE_BUTTON_RIGHT, false)
 		for i in 30:
 			await p.process_frame
 	p._longue_vue_voulue = false
