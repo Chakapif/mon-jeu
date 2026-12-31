@@ -148,6 +148,7 @@ func _carte(manche: int, reprise := true) -> Array:
 	var attaques := FauxAttaques.new()
 	carte.add_child(attaques)
 	root.add_child(carte)
+	current_scene = carte  # la foudre des îles se pose dans la scène en cours
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 10:
 		await physics_frame
@@ -155,6 +156,7 @@ func _carte(manche: int, reprise := true) -> Array:
 
 
 func _fermer(carte: Node) -> void:
+	current_scene = null
 	carte.queue_free()
 	for i in 3:
 		await physics_frame
@@ -202,9 +204,16 @@ func _tout() -> void:
 		if not await _poser_a(ev, degres):
 			continue
 		var scene: Dictionary = ev._mise.place(corps.global_position, Vector2(100, -105), 25.0)
+		# Le jeu tourne la vue vers la place trouvée : elle n'est pas toujours droit devant le lac.
+		ev._scene = scene
+		ev._tourner_vers_la_scene()
+		for i in 75:  # une seconde, en douceur
+			await physics_frame
+		# Plus près que 28 m, faute de place : le haut de sa tête dépasse un peu (mise_en_scene.gd, DISTANCES).
+		var tient_entier: bool = scene["portail"].distance_to(corps.global_position) >= 27.5
 		var camera := root.get_viewport().get_camera_3d()
 		var tout_vu: bool = [scene["sorcier"] + Vector3.UP * 3.0, scene["boss"] + Vector3.UP * 6.0,
-				scene["boss"] + Vector3.UP * 10.3].all(func(q): return _dans_le_champ(camera, q))
+				scene["boss"] + Vector3.UP * (10.3 if tient_entier else 7.0)].all(func(q): return _dans_le_champ(camera, q))
 		_verifier(tout_vu, "à %d degrés : sorcier et boss dans le champ" % degres)
 		var droite := camera.global_basis.x
 		_verifier((scene["boss"] - scene["sorcier"]).dot(droite) > 8.0
@@ -212,6 +221,7 @@ func _tout() -> void:
 		_verifier(scene["boss"].distance_to(corps.global_position) >= 15.0, "à %d degrés : boss à 15 m au moins" % degres)
 		vues += 1
 	print("places trouvées : %d sur %d positions" % [vues, essais])
+	ev._scene = {}
 	_verifier(vues >= 10, "dix positions avec une place")
 	ev.set_process(true)
 	ev.allure = 0.5
@@ -421,6 +431,7 @@ func _vrais_acteurs() -> void:
 	ev.fichier_memoire = FICHIER
 	ev.allure = 0.05
 	root.add_child(carte)
+	current_scene = carte  # la foudre des îles se pose dans la scène en cours
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 30:
 		await physics_frame

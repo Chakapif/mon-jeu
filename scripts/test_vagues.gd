@@ -88,7 +88,9 @@ func _lancer() -> void:
 	# Depuis son arrivée : une seconde après, il est parfois déjà au contact.
 	_verifier(distance < arrivees[0] - 1.0, "ils viennent vers le joueur (%.1f m, puis %.1f m, puis %.1f m)" % [
 		arrivees[0], avant, distance])
-	premier.global_position = moi.global_position + Vector3(60, 0, 0)
+	# Plus loin que la limite (vagues.json, « distance_semee », et la place laissée par les îles) :
+	# en deçà, il revient en courant.
+	premier.global_position = moi.global_position + Vector3(90, 0, 0)
 	await _secondes(0.5)
 	_verifier(premier.global_position.distance_to(moi.global_position) < 20.0, "semé : il revient")
 	await _tuer(vagues)
