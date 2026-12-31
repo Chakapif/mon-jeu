@@ -91,7 +91,7 @@ func _tester_sans_le_systeme(carte: String) -> void:
 	_verifier_l_origine(carte)
 	var menu: Node = current_scene.get_node("MenuPause")
 	var textes: Array = menu._fond.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	_verifier(textes == ["Reprendre", "Changer de carte", "Quitter"], "menu Échap : %s" % [textes])
+	_verifier(textes == ["Reprendre", "Signaler un problème", "Changer de carte", "Quitter"], "menu Échap : %s" % [textes])
 
 
 func _verifier_l_origine(ou: String) -> void:

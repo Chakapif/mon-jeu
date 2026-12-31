@@ -13,6 +13,7 @@ const COPIE := "user://essai_a_tester.json"
 const ESSAYEE := "histoire_01"  # une ligne dont l'avis se donne à la main
 const MAUVAISE := "baton"       # celle qui reçoit la croix
 const Panneau := preload("res://scripts/panneau_essais.gd")
+const PremiersPasPanneau := preload("res://scripts/premiers_pas_panneau.gd")
 ## Ce qu'une réponse du jeu dit quand le bouton ne mène nulle part.
 const REFUS := ["n'existe pas", "inconnu", "Usage", "Impossible", "indisponible", "éteint", "ne marche que", "Aucun"]
 
@@ -64,6 +65,9 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	_effacer()
 	Liste.par_le_fichier = false
+	# Une partie neuve montre « Premiers pas » à la place de cette liste, et la cache : ici, comme
+	# après « Plus tard ».
+	PremiersPasPanneau.plus_tard = true
 	await _ouvrir("essai")
 
 	print("\n-- La liste --")

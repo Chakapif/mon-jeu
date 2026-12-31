@@ -80,9 +80,7 @@ func _charger(chemin: String) -> void:
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
 	_ennemi = _scene.get_node("Ennemis").get_child(0)
-	# La cible des essais ne meurt pas sous les coups doublés.
-	_ennemi.personnage.definir_pv_max(100000)
-	_ennemi.personnage.definir_pv(100000)
+	_cible_solide()
 	# La carte d'essai s'ouvre presque vide : il faut un voisinage à la cible.
 	var groupe := _scene.get_node("Ennemis")
 	while groupe.get_child_count() < 5:
@@ -97,6 +95,13 @@ func _charger(chemin: String) -> void:
 	for corps in _scene.find_children("*", "CollisionObject3D", true, false):
 		corps.collision_layer &= ~Calques.ARBRES
 	await _placer_joueur(PLAINE)
+
+
+# La cible des essais ne meurt pas sous les coups doublés. À refaire quand le niveau du héros
+# change : la vie des ennemis le suit (ennemi.gd, accorder_sa_vie) et reprend sa vraie valeur.
+func _cible_solide() -> void:
+	_ennemi.personnage.definir_pv_max(100000)
+	_ennemi.personnage.definir_pv(100000)
 
 
 func _placer_joueur(lieu: Vector3) -> void:
@@ -349,6 +354,7 @@ func _tester_explosion() -> void:
 func _tester_gros_ennemi() -> void:
 	await _charger(ESSAI)
 	root.get_node("Joueur").personnage.perdre_les_niveaux()  # gagnés plus haut : ils changent les dégâts
+	_cible_solide()  # morte, elle ferait monter le héros, et la boule suivante viserait le gros
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)
