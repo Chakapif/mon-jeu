@@ -104,8 +104,14 @@ func _fenetres() -> Array:
 	var boutique: CanvasLayer = _scene.get_node("Boutique")
 	liste.append(["marchand", _dialogue._ouvrir.bind(_pnj), func() -> void: boutique.fermer(); _dialogue.fermer(), boutique.panneau])
 	if _scene.has_node("Essais/CoffrePersonnel"):
-		var coffre: CanvasLayer = _scene.get_node("Essais/CoffrePersonnel").fenetre
-		liste.append(["coffre", coffre.ouvrir, coffre.fermer, coffre.panneau])
+		# Il ne s'ouvre qu'à portée : posé près du héros, derrière la caméra.
+		var meuble: Node3D = _scene.get_node("Essais/CoffrePersonnel")
+		var coffre: CanvasLayer = meuble.fenetre
+		var approcher := func() -> void:
+			var heros: Node3D = _scene.get_node("Player")
+			meuble.global_position = heros.global_position + _camera.global_basis.z.normalized() * 1.2
+			coffre.ouvrir()
+		liste.append(["coffre", approcher, coffre.fermer, coffre.panneau])
 	for nom: String in ["PanneauF1", "PanneauEssais"]:
 		if _scene.has_node("Essais/" + nom):
 			var panneau: CanvasLayer = _scene.get_node("Essais/" + nom)
@@ -164,7 +170,7 @@ func _rectangle(fenetre: Node) -> Rect2:
 	var tous: Array = [fenetre] + fenetre.find_children("*", "Control", true, false)
 	for c in tous:
 		if c is Control and c.is_visible_in_tree() and c.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-			var r: Rect2 = c.get_global_rect()
+			var r: Rect2 = c.get_global_rect().intersection(root.get_visible_rect())  # ce qui est à l'écran
 			if r.get_area() > meilleur.get_area() and r.size.x < 1279.0:
 				meilleur = r
 	return meilleur
