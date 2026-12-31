@@ -9,7 +9,8 @@ extends SceneTree
 ## chaque vue, la caméra est vérifiée : ni dans une île, ni dans la forêt, rien entre elle
 ## et la colonne ; sinon on tourne autour de la tornade. Écrit les vues dans le dossier, une
 ## planche (planche.jpg) et, au texte, ce que coûte une tornade : dessins et triangles avec
-## elle seule, puis sans aucune.
+## elle seule, puis sans aucune. Sur le serveur, une image se dessine en secondes : on ne
+## dessine que les vues, le reste du temps passe sans dessin (render_loop_enabled).
 
 const Tornades := preload("res://scripts/duel_dragons/tornades.gd")
 const CARTE := "res://scenes/essai.tscn"
@@ -39,6 +40,7 @@ func _lancer() -> void:
 		_dossier = mots[0]
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	root.size = TAILLE
+	RenderingServer.render_loop_enabled = false
 	var sauvegarde := root.get_node_or_null("Sauvegarde")
 	if sauvegarde != null:
 		sauvegarde.actif = false
@@ -206,19 +208,22 @@ func _cout(une: Node3D) -> void:
 func _mesurer() -> Dictionary:
 	var dessins := 0
 	var triangles := 0
-	for i in 10:
-		await process_frame
-	for i in 10:
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	for i in 3:
 		await RenderingServer.frame_post_draw
 		dessins = maxi(dessins, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		triangles = maxi(triangles, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	RenderingServer.render_loop_enabled = false
 	return {"dessins": dessins, "triangles": triangles}
 
 
 func _prendre(nom: String) -> void:
-	for i in 4:
+	RenderingServer.render_loop_enabled = true
+	for i in 2:
 		await process_frame
 	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
 	var chemin := _dossier.path_join(nom + ".jpg")
