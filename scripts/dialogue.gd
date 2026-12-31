@@ -227,6 +227,11 @@ func personnage_sous(point: Vector2) -> Node3D:
 		return null
 	if ToucheFouiller.texte_sous(self, point) != null:
 		return null  # le texte d'une porte, devant lui
+	var nomme: Node3D = load("res://scripts/barres_plates.gd").personne_sous(self, point)
+	# Son nom écrit au-dessus de lui (barres_plates.gd) : comme un clic sur lui. Pas pendant un
+	# combat où elle laisse viser derrière elle : le clic va à ce qui est dessous.
+	if nomme != null and not nomme.get("laisse_viser_derriere"):
+		return nomme
 	var depart := camera.project_ray_origin(point)
 	var requete := PhysicsRayQueryParameters3D.create(
 		depart, depart + camera.project_ray_normal(point) * 100.0, 

@@ -92,6 +92,8 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
 		_options.add_child(RelanceRendu.creer_le_reglage(get_node("/root/Debug")))
 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
 		_options.add_child(AfficheFps.case())
+	if Catalogue.systeme_actif("noms_au_dessus"):
+		_options.add_child(load("res://scripts/barres_plates.gd").case_des_noms())
 	if Catalogue.systeme_actif("sons_provisoires"):
 		_creer_les_volumes()
 	_bouton(_options, "Retour", montrer_les_options.bind(false))
