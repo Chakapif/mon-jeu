@@ -8,6 +8,9 @@ extends StaticBody3D
 ## toile teinte des tentures). Il écrit une ligne au journal de partie, la première fois que le
 ## héros arrive devant : « [salle] devant le trône ».
 
+## Au-delà, on est dehors : le trône ne se dessine plus (m).
+const VU_M := 28.0
+
 @export var pierre: Material
 @export var tenture: Material
 
@@ -19,6 +22,8 @@ func _ready() -> void:
 		maille.material_override = pierre
 	for maille: MeshInstance3D in $Tentures.find_children("*", "MeshInstance3D", true, false):
 		maille.material_override = tenture
+	for dessin: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		dessin.visibility_range_end = VU_M
 	$Devant.body_entered.connect(_arrivee)
 
 
