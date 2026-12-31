@@ -3,6 +3,8 @@
 STRICT=1 : toutes les étapes se jouent (etapes=toutes), et une seule pas faite : « FINI, MAIS PAS RÉUSSI ».
 JOUEURS=1 : la version des joueurs, sans nos outils (joueurs=1) ; chaque départ écrit « VERSION | des joueurs ;
 systèmes éteints : … », et s'arrête si ce n'est pas elle.
+VITE=1 : godot reçoit --fixed-fps 60, même pas de temps sans attendre l'horloge ; pour chercher les pannes,
+la preuve se joue à vitesse normale. Chaque départ l'écrit.
 
 La chaîne par relais : plusieurs exemplaires jouent la même quête depuis la même partie, héros réel,
 sans aucune commande. Le premier qui la passe donne sa partie enregistrée aux autres, pour la suivante.
@@ -42,12 +44,14 @@ BUT = rang(derniere + "_")
 if BUT == (0, ""):
     sys.exit(f"dernière quête inconnue : {derniere}")
 STRICT = os.environ.get("STRICT", "") == "1"
+VITE = os.environ.get("VITE", "") == "1"
 JOUEURS = os.environ.get("JOUEURS", "") == "1"
 tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
 if NEUVE:
     tete["f"] = tete["debut"] = "neuve"
 else:
     shutil.copy(partie, tete["f"])
+RIEN = ((0, ""), -1)
 pas_faites = {}
 departs, rates, arrets = 0, 0, []
 en_cours = {}
@@ -64,11 +68,11 @@ def lancer(n):
     env = dict(os.environ, XDG_DATA_HOME=f"/tmp/relais-{departs}")
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
-    p = subprocess.Popen(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
+    p = subprocess.Popen(["godot", *(["--fixed-fps", "60"] if VITE else []), "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
                           *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
-    dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])})")
+    dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])}){' | HORLOGE RAPIDE (--fixed-fps 60) : pour chercher, pas une preuve' if VITE else ''}")
 
 
 def fermer(n):
@@ -103,6 +107,10 @@ while not fini:
                 print(f"{n:02d} {l[:230]}", flush=True)
         c["lu"] = fin
         c["pas"] = re.findall(r"^ÉTAPES PAS FAITES \| (\S+) \| (.*)$", t, re.M)
+        # La dernière quête gagnée, dite par le pilote : la 13, la 16 et la 17 finissent en plein combat, où le
+        # jeu n'enregistre pas. Sans ceci, une victoire repartait à zéro (048534, 048538).
+        if "gagne" not in c and any(rang(q) >= BUT for q in re.findall(r"^TRAVERSEE \|(?:[^|]*\|){3} (\S+) \| réussie", t, re.M)):
+            c["gagne"] = time.time()
         # Une quête de plus passée ?
         for f in sorted(glob.glob(f"{c['d']}/alpha_parties/apres_*_*.json"), key=lambda x: rang(os.path.basename(x)[6:])):
             r = rang(os.path.basename(f)[6:])
@@ -117,7 +125,7 @@ while not fini:
                 time.sleep(1)
                 garde = "relais/" + os.path.basename(f)
                 shutil.copy(f, garde)
-                tete.update(rang=r, f=garde, debut=garde, calme=-1, ratees=0)
+                tete.update(rang=r, f=garde, debut=garde, calme=RIEN, ratees=0)
                 rates, arrets = 0, []
                 pas_faites.update(dict(c["pas"]))
                 dire(f"RELAIS | quête {os.path.basename(f)[6:-5]} passée par l'exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | empreinte {empreinte(garde)}")
@@ -128,20 +136,24 @@ while not fini:
             rang_c = int(rang_c)
             # Seulement une partie de la quête qui suit la dernière passée (047004 : celle du village,
             # quête 11, prise pour la suite de la 11).
-            if not BLOC and c["rang"] == tete["rang"] and rang(quete) > tete["rang"] and rang_c > tete.get("calme", -1):
+            if not BLOC and c["rang"] == tete["rang"] and rang(quete) > tete["rang"] and (rang(quete), rang_c) > tete.get("calme", RIEN):
                 time.sleep(1)
                 garde = f"relais/calme_{quete}_{rang_c:02d}.json"
                 shutil.copy(calme, garde)
-                tete.update(f=garde, calme=rang_c, ratees=0)
+                tete.update(f=garde, calme=(rang(quete), rang_c), ratees=0)
                 dire(f"PARTIE AU CALME | {n} | {c['d']} | étape n° {rang_c} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
                 garder()
         mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
         arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
-        if (BLOC or tete["rang"] >= BUT) and c["rang"] >= BUT:
+        if "gagne" in c and c["rang"] < BUT and time.time() - c["gagne"] < (12 if c["p"].poll() is not None else 90):
+            continue  # il écrit sa partie, relit son journal et s'arrête
+        if "gagne" in c or ((BLOC or tete["rang"] >= BUT) and c["rang"] >= BUT):
             for _ in range(20):  # qu'il relise son journal et finisse seul
                 if c["p"].poll() is not None:
                     break
                 time.sleep(3)
+            if c["rang"] < BUT:
+                dire(f"QUÊTE PASSÉE, SANS PARTIE GARDÉE | {derniere} | {c['d']} | elle finit en plein combat, le jeu n'enregistre pas ; rien ne peut repartir d'après elle")
             relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "relue" in l or "REFUS" in l]
             pas_faites.update(dict(c["pas"]))
             manque = " ; ".join(pas_faites.values())
@@ -171,7 +183,7 @@ while not fini:
             tete["ratees"] = tete.get("ratees", 0) + 1
             if tete["ratees"] >= 4 and tete["f"] != tete["debut"]:
                 dire(f"RETOUR AU DÉBUT | quatre départs ratés depuis {tete['f']} : on reprend {tete['debut']}")
-                tete.update(f=tete["debut"], calme=99, ratees=0)
+                tete.update(f=tete["debut"], calme=((99, ""), 99), ratees=0)
             arrets = (arrets + [etape] if quoi != "MORT" else [])[-4:]
             fermer(n)
             garder()
