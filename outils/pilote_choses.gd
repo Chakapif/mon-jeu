@@ -43,10 +43,15 @@ func _init(pilote) -> void:
 
 
 ## Dans une partie, seulement celles dont l'essai court est vert ; les autres se laissent, comme avant.
-const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visiteur/maison"]  # 047532
+const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visiteur/maison",  # 047532
+	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal"]  # 047590
 
 
 func sait(cle: String) -> bool:
+	# « choses=<étape>,<étape> » sur la ligne de commande : celles qu'un essai joue dans une vraie quête.
+	for mot in OS.get_cmdline_user_args():
+		if mot.begins_with("choses=") and cle in mot.substr(7).split(","):
+			return ETAPES.has(cle)
 	return cle in PROUVEES and ETAPES.has(cle)
 
 
