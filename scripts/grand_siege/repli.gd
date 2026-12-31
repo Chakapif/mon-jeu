@@ -2,8 +2,8 @@ extends Node3D
 ## =============================================================================
 ## repli.gd — « Baissez la herse ! » : le repli annoncé, compté, puis la herse descend seule
 ## =============================================================================
-## Le mur va tomber : un cor sonne, un des nôtres (crieur.gd) appelle au repli depuis le second mur, et nos
-## hommes y courent. On lit combien de temps il reste. Puis il crie « Baissez la herse ! », on entend la
+## Le mur va tomber : un cor sonne, un des nôtres (crieur.gd) appelle au repli devant la porte du second mur, et
+## nos hommes y courent. On lit combien de temps il reste. Puis il crie « Baissez la herse ! », on entend la
 ## chaîne du treuil, et elle tombe, que le héros soit rentré ou non. Personne ne la lâche à sa place, et
 ## elle ne remonte qu'à l'aube.
 ## Réglages : « repli » dans nuit.json. Choix provisoire.
@@ -18,6 +18,8 @@ var _regles: Dictionary
 var _reste := 0.0             # s avant que la herse tombe
 var _ordre := false           # « Baissez la herse ! » est crié
 var _fini := false
+var _rentre := false          # le crieur est passé dessous
+var _parti := false           # et il monte à la salle
 var _calque := CanvasLayer.new()
 var _sous_titre := Label.new()
 var _phrase := ""
@@ -27,11 +29,10 @@ var _phrase_dure := 0.0
 func _ready() -> void:
 	name = "Repli"
 	_regles = nuit.reglages["repli"]
-	var p: Array = _regles["crieur"]
 	crieur = Crieur.new()
 	crieur.name = "Crieur"
 	crieur.nuit = nuit
-	crieur.place = Vector3(p[0], p[1], p[2])
+	crieur.place = _la(_regles["crieur"])
 	var salle: Array = nuit.reglages["defenseurs"]["salle"]
 	crieur.a_la_salle = Vector3(salle[0], salle[1], salle[2] - 2.0)
 	add_child(crieur)
@@ -50,6 +51,10 @@ func _ready() -> void:
 	_sous_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sous_titre.visible = false
 	_calque.add_child(_sous_titre)
+
+
+func _la(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])
 
 
 ## Ce qui se lit en bas de l'écran, ou "".
@@ -80,6 +85,8 @@ func passer() -> void:
 	annonce = true
 	_ordre = true
 	_fini = true
+	_rentre = true
+	_reste = 0.0
 
 
 func _process(delta: float) -> void:
@@ -87,11 +94,17 @@ func _process(delta: float) -> void:
 
 
 func pas(delta: float) -> void:
-	if nuit.suite.herse_perdue():
-		crieur.rentrer()
-	if not annonce or _fini:
+	if not annonce or _parti:
 		return
 	_reste -= delta
+	if not _rentre and _reste <= float(_regles["rentre_avant_s"]):
+		_rentre = true
+		crieur.courir_a(_la(_regles["derriere"]))
+	if _reste <= -float(_regles["cri_s"]):
+		_parti = true
+		crieur.courir_a(crieur.a_la_salle)
+	if _fini:
+		return
 	if not _ordre and _reste <= float(_regles["ordre_avant_s"]):
 		_ordre = true
 		_crier(_regles["dits"]["herse"], float(_regles["cri_s"]))

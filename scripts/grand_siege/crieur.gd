@@ -1,11 +1,11 @@
 extends "res://scripts/grand_siege/defenseur.gd"
 ## =============================================================================
-## crieur.gd — Celui des nôtres qui commande le repli, au-dessus de la porte du second mur
+## crieur.gd — Celui des nôtres qui commande le repli, devant la porte du second mur
 ## =============================================================================
-## Debout au bord du second mur, sa torche levée : on le voit de toute la cour basse. Il annonce le
-## repli, puis crie « Baissez la herse ! ». Ce qu'il crie s'écrit au-dessus de lui (repli.gd met la même
-## phrase en sous-titre). Personne ne le vise, il ne compte pas parmi ceux qui tiennent la salle.
-## La herse enfoncée, il court à la salle.
+## Debout à côté de la porte, sa torche levée : on le voit de toute la cour basse. Il annonce le repli, passe
+## dessous le dernier, puis crie « Baissez la herse ! » et monte à la salle. Ce qu'il crie s'écrit au-dessus de
+## lui (repli.gd met la même phrase en sous-titre). Personne ne le vise, il ne compte pas parmi ceux qui tiennent
+## la salle.
 
 var _paroles := Label3D.new()
 var _parle_encore := 0.0
@@ -46,10 +46,9 @@ func dit() -> String:
 	return _paroles.text if _parle_encore > 0.0 else ""
 
 
-## La herse est enfoncée : il ne reste pas seul au bord du mur.
-func rentrer() -> void:
-	if etat == Etat.DEBOUT:
-		_courir_a(a_la_salle, Etat.DEBOUT)
+## Il court là-bas et s'y tient.
+func courir_a(ou: Vector3) -> void:
+	_courir_a(ou, Etat.DEBOUT)
 
 
 func _peut_se_relever() -> bool:

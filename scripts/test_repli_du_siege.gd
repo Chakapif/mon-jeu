@@ -59,7 +59,7 @@ func _le_repli() -> void:
 	_verifier(temps >= 15.0, "il reste %.0f s pour rentrer" % temps)
 	await _images(2)
 	_verifier(repli.crieur.dit() == repli.sous_titre() and "herse" in repli.sous_titre(), "il le crie, écrit au-dessus de lui et en bas : « %s »" % repli.sous_titre())
-	_verifier(repli.crieur.global_position.z > 45.0 and repli.crieur.global_position.distance_to(herse.cible.global_position) < 9.0, "on le voit près de la porte, à %.1f m" % repli.crieur.global_position.distance_to(herse.cible.global_position))
+	_verifier(repli.crieur.global_position.z < 45.0 and repli.crieur.global_position.distance_to(herse.cible.global_position) < 9.0, "on le voit près de la porte, à %.1f m" % repli.crieur.global_position.distance_to(herse.cible.global_position))
 	var courent: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.COURT).size()
 	_verifier(courent == _nuit.defenseurs.size(), "nos hommes courent : %d sur %d" % [courent, _nuit.defenseurs.size()])
 	var comptes := {}
@@ -76,6 +76,7 @@ func _le_repli() -> void:
 	_verifier(comptes.size() >= 10, "le temps qui reste se lit, seconde par seconde (%d textes)" % comptes.size())
 	_verifier(ordre, "« Baissez la herse ! », juste avant qu'elle tombe")
 	_verifier(herse.barre(), "elle tombe toute seule")
+	_verifier(repli.crieur.global_position.z > 46.5, "le crieur est passé dessous, en z = %.1f" % repli.crieur.global_position.z)
 	_verifier(rentres_a >= 0.0, "nos hommes sont tous rentrés, %.1f s avant" % rentres_a)
 	var ennemis: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 45.6).size()
 	_verifier(ennemis == 0, "aucun ennemi n'est passé avant elle (%d)" % ennemis)
