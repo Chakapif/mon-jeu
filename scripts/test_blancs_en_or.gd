@@ -128,7 +128,8 @@ func _lancer() -> void:
 		await _aller(carte)
 		_porter({"arme": "hache:rare"})
 		_fouiller(await _un_mort(_objet("hache")))
-		_verifier(_sac().size() == 1 and _sac().keys()[0].begins_with("hache") and _joueur.inventaire.pieces == 0,
+		# Sur la carte d'essai, le corps a aussi sa petite monnaie ; vendue, la hache ne serait pas dans le sac.
+		_verifier(_sac().size() == 1 and _sac().keys()[0].begins_with("hache") and (carte == "essai" or _joueur.inventaire.pieces == 0),
 			"%s : la hache blanche va dans le sac, %s" % [carte, _sac()])
 
 	print("\n-- Jeanzantest --")
