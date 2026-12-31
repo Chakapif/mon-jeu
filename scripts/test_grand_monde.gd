@@ -135,7 +135,7 @@ func _verifier_le_lieu() -> void:
 	_verifier(_heros.is_on_floor() and absf(depart.y) < 0.1 and absf(depart.x) < 0.01 and absf(depart.z) < 0.01,
 		"le héros est debout au centre exact : (%.3f ; %.3f), y %.3f" % [depart.x, depart.z, depart.y])
 	var limite: StaticBody3D = _carte.get_node("Limite")
-	_verifier(limite.get_child_count() == 8 and is_equal_approx((limite.get_node("Est") as CollisionShape3D).position.x, _demi + 1.0),
+	_verifier(limite.get_child_count() == 12 and is_equal_approx((limite.get_node("Est") as CollisionShape3D).position.x, _demi + 1.0),
 		"le bord est à %.0f m du centre, tiré du même côté" % _demi)
 	var etiquette: Label = _carte.get_node("Repere").etiquette
 	_verifier(etiquette.visible and "bord à %d m" % roundi(_demi) in etiquette.text, "position et bord affichés : %s" % etiquette.text.replace("\n", " / "))

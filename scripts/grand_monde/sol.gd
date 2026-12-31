@@ -21,6 +21,9 @@ const CARRE_M := 128.0
 const EPAISSEUR_MUR_M := 2.0
 ## Les murs descendent sous le sol : un bas de mur au ras du sol repousserait le héros vers le bas.
 const PIED_MUR_M := 50.0
+## Chaque coin est coupé d'un pan à 45°, à PAN_COIN_M du coin le long de chaque mur : dans un coin
+## droit, le héros qui y court oscillait d'un pas entre les deux murs (test_grand_monde.gd).
+const PAN_COIN_M := 1.0
 
 
 static func construire(carte: Node3D, fiche: Dictionary) -> void:
@@ -91,3 +94,13 @@ static func _poser_le_bord(carte: Node3D, cote: float, bord: Dictionary) -> void
 		dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dessin.position = sens * (demi + 0.05) + Vector3(0.0, visible / 2.0, 0.0)
 		limite.add_child(dessin)
+	var cote_pan := PAN_COIN_M * sqrt(2.0)  # un carré tourné de 45° autour du coin
+	for coin: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		var pan := BoxShape3D.new()
+		pan.size = Vector3(cote_pan, haut + PIED_MUR_M, cote_pan)
+		var forme := CollisionShape3D.new()
+		forme.name = "Coin%+d%+d" % [coin.x, coin.y]
+		forme.shape = pan
+		forme.position = Vector3(coin.x * demi, (haut - PIED_MUR_M) / 2.0, coin.y * demi)
+		forme.rotation.y = PI / 4.0
+		limite.add_child(forme)
