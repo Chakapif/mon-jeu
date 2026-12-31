@@ -5,17 +5,17 @@ extends RefCounted
 ## Aucun combat imposé. « oeuf », « sorcier » et « tour » se prennent sur le chemin et ne
 ## retiennent rien : resté assez longtemps près du lieu, l'étape passe seule (en_chemin.gd,
 ## « laisse_apres_s »). Il marche donc jusqu'au bord de chaque lieu et y attend, à ECART_M de
-## lui : un portail ouvert l'emporterait. Un ennemi sur lui : il tire, sans quitter la place.
+## lui : un portail ouvert l'emporterait. Attaqué, tireurs compris, il se bat (defense.gd).
 ## « route » (parler à quelqu'un) est au pilote de l'alpha.
 ## Interface : debut, image, fin. Rien n'est écrit dans le jeu.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Defense := preload("res://outils/pilote_combats/defense.gd")
 
 const QUETE := "15_celle_qui_attendait"
 const ETAPES := ["oeuf", "sorcier", "tour"]
 const ECART_M := 16.0
-const MENACE_M := 14.0
 const ETAPE_MAX_S := 420.0
 
 var noter := Callable()
@@ -25,6 +25,7 @@ var _arbre: SceneTree
 var _heros: CharacterBody3D
 var _mains
 var _vivres
+var _defense
 var _cle := ""
 var _lieu := Vector3.ZERO
 var _temps := 0.0
@@ -55,6 +56,7 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 	_mains.noter = noter
 	_vivres = Vivres.new(_mains, pilote, _heros)
 	_vivres.noter = noter
+	_defense = Defense.new(_mains, _vivres, pilote, _heros)
 	_lieu = Vector3(float(lieu[0]), float(lieu[1]), float(lieu[2]))
 	_depart = _temps
 	_arrive = -1.0
@@ -68,16 +70,14 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	_temps += 1.0 / 60.0
 	var stats: Node = _heros.get_node("StatsVitales")
 	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
-	var ennemi := _plus_proche(MENACE_M)
-	if not _vivres.image(ennemi != null):
-		_vivres.boire_si_il_faut()
-		if ennemi != null:
-			_se_defendre(ennemi)
-		elif _loin() > ECART_M:
+	if not _defense.jouer():
+		if _loin() > ECART_M:
 			_marcher(_lieu)
-		elif _arrive < 0.0:
-			_arrive = _temps
-			_noter("arrivé près du lieu, en %.0f s ; il attend" % (_temps - _depart))
+		else:
+			if _arrive < 0.0:
+				_arrive = _temps
+				_noter("arrivé près du lieu, en %.0f s ; il attend" % (_temps - _depart))
+			_vivres.manger_si_il_faut(false, 0.9)
 	_mains.appliquer(1.0 / 60.0)
 	return true
 
@@ -86,37 +86,8 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 	if _mains != null:
 		_mains.lacher_tout()
 	bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "duree_s": roundi(_temps - _depart),
-		"vie_au_plus_bas": roundi(_bas * 100.0), "sauts": _sauts}
+		"vie_au_plus_bas": roundi(_bas * 100.0), "sauts": _sauts, "abattus": _defense.abattus, "bues": _vivres.bues}
 	_noter("étape %s %s en %d s, vie au plus bas %d %%" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"]])
-
-
-# Il tire ; un ennemi au contact, ou un coup annoncé sous lui : il s'écarte en tirant.
-func _se_defendre(ennemi: Node3D) -> void:
-	var ici := _heros.global_position
-	var zones: Array = _mains.coups_annonces(ici, 15.0)
-	if ici.distance_to(ennemi.global_position) < 5.0 or zones.any(func(z: Array) -> bool: return z[1].call(ici)):
-		var sortie: Variant = _mains.sortie(zones, [ennemi], ici, 8.0)
-		if sortie != null:
-			_mains.aller_vers(sortie)
-	_mains.cibler(ennemi, 1.0)
-	_mains.tourner_vers(ennemi.global_position)
-	for sort: String in ["fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]:
-		_mains.lancer(sort)
-
-
-func _plus_proche(rayon: float) -> Node3D:
-	var choisi: Node3D = null
-	for e: Node in _arbre.get_nodes_in_group("ennemis"):
-		if not e is Node3D or not e.is_inside_tree() or not e.has_method("est_vivant") or not e.est_vivant():
-			continue
-		var script: Script = e.get_script()
-		if script != null and script.resource_path.ends_with("/mannequin.gd"):
-			continue
-		var loin: float = _heros.global_position.distance_to(e.global_position)
-		if loin < rayon:
-			rayon = loin
-			choisi = e
-	return choisi
 
 
 func _marcher(ou: Vector3) -> void:

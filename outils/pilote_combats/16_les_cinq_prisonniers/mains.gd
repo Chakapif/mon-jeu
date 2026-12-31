@@ -426,7 +426,9 @@ func du_script_d_etape(propriete: String) -> Node:
 	if not (fait is Object) or not is_instance_valid(fait):
 		return null
 	var valeur: Variant = (fait as Object).get(propriete)
-	return valeur if valeur is Node and is_instance_valid(valeur) and (valeur as Node).is_inside_tree() else null
+	if not is_instance_valid(valeur) or not valeur is Node:
+		return null  # validité d'abord : « is » sur un nœud libéré est une erreur
+	return valeur if (valeur as Node).is_inside_tree() else null
 
 
 ## Un clic droit bref dans le ciel : plus de cible.
