@@ -9,6 +9,7 @@ extends SceneTree
 
 const Remplacements := preload("res://scripts/remplacements.gd")
 const Nature := preload("res://scripts/nature.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 
 var _echecs := 0
 
@@ -77,14 +78,16 @@ func _lancer() -> void:
 				"%s : même largeur à 20-30 %% près" % ancien.get_file())
 			_verifier(a["boite"].end.y - n["boite"].end.y < 0.4 * sa.y, "%s : pas beaucoup plus bas" % ancien.get_file())
 	for famille: Dictionary in donnees["familles"].values():
-		for scene: String in famille.get("scenes", []):
-			var texte := FileAccess.get_file_as_string(scene)
-			for ancien: String in famille["modeles"]:
-				_verifier(not texte.contains('path="%s"' % ancien), "%s : plus de %s" % [scene.get_file(), ancien.get_file()])
-			var posee := (load(scene) as PackedScene).instantiate()
-			var avant := lignes.size()
-			Remplacements.noter_la_scene(posee)
-			_verifier(lignes.size() > avant, "%s : ses remplaçants s'écrivent au journal" % scene.get_file())
+		if famille.has("etals"):
+			# La carte garde l'ancien ; les objets réalistes posent le nouveau à chaque place.
+			var etals: Dictionary = ObjetsRealistes.fiche()["etals"]
+			var posee := (load(famille["etals"]) as PackedScene).instantiate()
+			for enfant: Node in posee.find_children("*", "", true, false):
+				if famille["modeles"].has(enfant.scene_file_path):
+					var place := str(posee.get_path_to(enfant))
+					_verifier(etals.get(place, {}).get("modele", "") == famille["modeles"][enfant.scene_file_path],
+						"%s, %s : les objets réalistes y posent %s" % [famille["etals"].get_file(), place,
+							famille["modeles"][enfant.scene_file_path].get_file()])
 			posee.free()
 	_verifier(lignes.any(func(l: String) -> bool: return l.contains("decor") and l.contains("remplacé : ")),
 		"chaque remplacement s'écrit au journal (%d lignes)" % lignes.filter(func(l: String) -> bool: return l.contains("remplacé : ")).size())

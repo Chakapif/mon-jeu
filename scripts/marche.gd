@@ -8,7 +8,6 @@ extends Node3D
 ## "trois_marchands" éteint : rien n'est posé, et Gaspard vend tout.
 
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
-const Remplacements := preload("res://scripts/remplacements.gd")
 
 
 # Avant que les enfants entrent dans la carte : la carte des chemins des ennemis
@@ -19,4 +18,3 @@ func _enter_tree() -> void:
 			enfant.free()
 		return
 	ObjetsRealistes.garnir(self)
-	Remplacements.noter_la_scene(self)
