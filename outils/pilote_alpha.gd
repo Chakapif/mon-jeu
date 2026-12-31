@@ -1082,8 +1082,19 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			await _aller_vers(repere, 1.2, 5.0, true)
 		repere.global_position = pied
 		await _aller_vers(repere, 1.0, 8.0, true)
-		if _distance(repere) > 1.5:
-			# Une aide : dans la traversée, elle l'arrête (PILOTE), et il le dit.
+		for essai in 4:
+			# Comme un joueur : il insiste, un saut vers le pied de la rampe (une butte sous la tour).
+			if _distance(repere) <= 1.5 or _fini_sur_mort or not _heros_la():
+				break
+			_touche(KEY_W, true)
+			_orienter(repere.global_position - _joueur.global_position)
+			await _appuyer(KEY_SPACE)
+			await _aller_vers(repere, 1.0, 6.0, true)
+		_touche(KEY_W, false)
+		if _distance(repere) > 1.5 and _traversee != "":
+			_noter("pied de la rampe pas atteint à %.1f m, en %s : il monte d'où il est, en sautant" % [_distance(repere), _arrondi(_joueur.global_position)])
+		elif _distance(repere) > 1.5:
+			# Une aide, hors traversée seulement, et il le dit.
 			_tricher("déplacement direct : posé au pied de la rampe du phare (pas rejoint à pied)")
 			await _teleporter(pied)
 		repere.queue_free()
