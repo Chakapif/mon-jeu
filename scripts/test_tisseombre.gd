@@ -410,8 +410,8 @@ func _minute() -> void:
 	await _images(3)
 	_verifier(not _t.minute and absf(_t.fonte() - float(Tisseombre.reglages()["forme"]["vide_par_s"])) < 0.0001,
 		"le style rendu (« Revenir »), la forme d'avant revient")
-	for e: Node in boss:
-		e.queue_free()
+	_verifier(not get_nodes_in_group("ennemis").any(func(e: Node) -> bool: return e.get_meta("origine", "") == "forme d'une minute"),
+		"et son boss s'en va avec")
 
 
 func _empiler() -> void:
