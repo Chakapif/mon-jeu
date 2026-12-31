@@ -29,7 +29,7 @@ const FINS := ["héros : ", "fait : ", "temps : ", "voulu : "]
 ## Ce qu'écrit une voix ou un sous-titre : couvert par un autre, il ne vient pas.
 const PAROLES := ["voix prévue", "voix :", "dit : ", "à l'écran : "]
 ## Un script qui écoute une parole : la partie 2 doit le jouer sans elle.
-const ECOUTE_UNE_PAROLE := ["voix prévue", "phrase_dite", ".parle()"]
+const ECOUTE_UNE_PAROLE := ["voix prévue", ".phrase_dite", ".parle()"]
 const JOUES_SANS_PAROLE := ["res://scripts/histoire/acte4/nuit_des_esprits.gd"]
 ## Les scripts du combat final, raccourcis.
 const RAPIDE := {"duree_s": 0.3, "fondu_s": 0.02, "apres_s": 0.05, "rien_s": 0.1, "a_genoux_s": 0.05, "patience_s": 0.2}
