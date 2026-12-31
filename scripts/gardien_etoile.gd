@@ -20,6 +20,8 @@ signal coup_fini(suite: String)  ## « touché », « paré », « esquivé » o
 signal ouvert(duree: float)
 
 const Pluie := preload("res://scripts/pluie_d_etoiles.gd")
+const SigneVulnerable := preload("res://scripts/signe_vulnerable.gd")
+const BORD_ALLUME := preload("res://scripts/signe_vulnerable_bord.gdshader")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
@@ -46,6 +48,7 @@ var _centre := Vector3.ZERO
 var _cap_du_coup := Vector3.BACK
 var _zone: EffetZone
 var _ouvert := 0.0
+var signe_vulnerable: Node3D   # « frappe maintenant », le même que chez les autres boss
 var _souffle := 0.0            # secondes avant son prochain coup
 var _suite: Array = []         # les coups qui restent dans cet enchaînement
 var _dernier: Array = []       # l'enchaînement d'avant
@@ -58,6 +61,13 @@ func _ready() -> void:
 	super()
 	rayon_corps = float(reglage["corps_m"])
 	ecart_heros = 0.0  # il ne recule devant personne
+	signe_vulnerable = SigneVulnerable.new()
+	add_child(signe_vulnerable)
+	var bord := ShaderMaterial.new()
+	bord.shader = BORD_ALLUME
+	signe_vulnerable.brancher(bord)
+	for maillage: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		maillage.material_overlay = bord
 
 
 func _clips_en_plus() -> Array:
@@ -115,8 +125,10 @@ func _physics_process(delta: float) -> void:
 	_appeler_les_etoiles(delta)
 	if _ouvert > 0.0 and etat != Etat.MORT:
 		_ouvert -= delta
+		signe_vulnerable.suivre(_ouvert, delta)
 		if _ouvert <= 0.0:
 			fragilite = 1.0
+			signe_vulnerable.fermer()
 		velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
 		move_and_slide()
 		return
@@ -243,6 +255,7 @@ func _frapper() -> void:
 func _ouvrir(duree: float) -> void:
 	_ouvert = duree
 	fragilite = float(reglage["ouvert_x"])
+	signe_vulnerable.ouvrir()
 	_noter("ouvert %.1f s" % duree)
 	ouvert.emit(duree)
 
@@ -366,6 +379,8 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 			_etoiles = 0
 			_ouvert = 0.0
 			fragilite = 1.0
+			if signe_vulnerable != null:  # l'état change déjà pendant sa mise en place
+				signe_vulnerable.fermer()
 	super(nouvel_etat)
 
 

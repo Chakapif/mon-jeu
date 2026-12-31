@@ -98,6 +98,7 @@ func _taille() -> void:
 	await _un_coup("taille", 0.3)
 	_verifier(_suites == ["paré"] and _part_perdue() < 0.001, "le bouclier l'arrête %s" % [_suites])
 	_verifier(_lui.fragilite > 1.0 and _lui._ouvert > 1.0, "et il reste ouvert")
+	_verifier(_lui.signe_vulnerable.allume, "ouvert, ça se voit : le signe « frappe maintenant » est allumé")
 	await _attendre(float(_lui.reglage["contre_s"]) + 0.1)
 	_verifier(_lui.fragilite == 1.0, "puis se reprend")
 	await _face_a_face()
