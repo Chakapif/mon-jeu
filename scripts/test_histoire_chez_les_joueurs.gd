@@ -11,6 +11,7 @@ extends SceneTree
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const COULISSES := "(?i)galerie|candidat|à choisir|avant, après|peau \\d|je prends"
 
 var _nb := 0
@@ -69,9 +70,13 @@ func _les_gens() -> void:
 				if id != "" and not vus.has(id):
 					vus[id] = true
 					_verifier(_pnj(id) != null, "quête %s, « %s » : %s est sur la carte" % [Recit.dite_de(fiche), etape["id"], quoi["qui"]])
-			var systeme := str(etape.get("en_chemin", {}).get("demande", {}).get("systeme", ""))
-			if systeme != "":
-				_verifier(Catalogue.systeme_actif(systeme), "quête %s, « %s » : le système « %s » est allumé" % [Recit.dite_de(fiche), etape["id"], systeme])
+			var regle: Variant = etape.get("en_chemin")  # une liste, pour ceux qu'on croise en route
+			var demande: Dictionary = regle.get("demande", {}) if regle is Dictionary else {}
+			for genre: String in demande:
+				var nom := str(demande[genre])
+				var la: bool = Catalogue.systeme_actif(nom) if genre == "systeme" else LieuVivant.trouver(self, nom) != null if genre == "lieu_vivant" \
+					else get_first_node_in_group(nom) != null
+				_verifier(la, "quête %s, « %s » : %s « %s » y est, l'étape ne se ferme pas sans un mot" % [Recit.dite_de(fiche), etape["id"], genre, nom])
 
 
 func _aldric() -> void:
@@ -83,6 +88,18 @@ func _aldric() -> void:
 	var heros: CharacterBody3D = get_first_node_in_group("joueur")
 	heros.global_position = aldric.global_position + Vector3(1.5, 0.3, 0.0)
 	await physics_frame
+	var histoire: Node = root.get_node("Histoire")
+	for numero: int in [7, 13]:
+		histoire.deroulement.preparer(numero)
+		for garde in 6:
+			if histoire.deroulement.etape_en_cours().get("id", "") == "aldric":
+				break
+			histoire.deroulement.finir_etape()
+		_verifier(histoire.attend("pnj_montreur"), "quête %d : l'histoire attend qu'on lui parle" % numero)
+		current_scene.get_node("Dialogue")._ouvrir(aldric)
+		await physics_frame
+		_verifier(histoire.deroulement.etape_en_cours().get("id", "") != "aldric", "quête %d : on lui parle, l'étape est faite (« %s »)" % [numero, histoire.deroulement.cle_de_l_etape()])
+		current_scene.get_node("Dialogue").fermer()
 	var arene: Node = current_scene.get_node("Galerie")
 	arene.fenetre.ouvrir(aldric)
 	await _jusqu_a(func() -> bool: return not arene.exposition.sujets.is_empty(), 20.0)
@@ -96,6 +113,8 @@ func _aldric() -> void:
 	await process_frame
 	_mots("le panneau de Vorndrak", arene.exposition._panneau)
 	arene.exposition.faire_le_geste("vol", false)
+	_verifier(arene.exposition.attaques().is_empty(), "aucune commande d'essai proposée")
+	_verifier(arene.exposition.liaison.get("appels") == 0, "aucun appel au réseau, même local (%s)" % arene.exposition.liaison.get("appels"))
 	_verifier(_lignes.any(func(l: String) -> bool: return "[galerie] geste jeu-vorndrak" in l), "un geste se demande, et le journal l'écrit")
 
 
