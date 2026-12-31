@@ -389,6 +389,9 @@ func _tester_en_jeu() -> void:
 	_verifier(sac.possede("arc:rare:1:force") and _fenetre.message.text == "L'onglet « Onglet 2 » est plein.",
 		"glissé sur un onglet plein : « %s », l'arc reste dans le sac" % _fenetre.message.text)
 	await _clic(onglets[0], MOUSE_BUTTON_LEFT)
+	var ici := root.gui_get_hovered_control()
+	_verifier(_fenetre.onglet == 0, "clic sur « Onglet 1 » : il s'ouvre (onglet %d ; ici : %s ; glisse : %s ; au journal : %s)" % [
+		_fenetre.onglet + 1, ici.get_path() if ici != null else "rien", root.gui_is_dragging(), " / ".join(_journal.slice(-3))])
 	await _clic(_fenetre.bouton_ranger, MOUSE_BUTTON_LEFT)
 	var dessous := root.gui_get_hovered_control()
 	_verifier(dessous == _fenetre.bouton_ranger, "sous la souris, le bouton « Ranger » %s, fenêtre %s, écran %s (ici : %s)" % [
