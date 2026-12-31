@@ -413,10 +413,10 @@ static func _heros(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("Le niveau va de 1 à %d" % Catalogue.niveau_max())
 	if recus["vie"] == 0:
 		return _non("La vie est d'au moins 1")
-	var rendues := quetes.total_rendues() - quetes.nombre_rendues(REPUTATION)
+	var rendues := quetes.total_rendues() - quetes.nombre_rendues(REPUTATION) + quetes.reputation_de_l_histoire()
 	var palier_max := Catalogue.paliers_reputation().size() - 1
 	if recus["reputation"] >= 0 and (recus["reputation"] < rendues or recus["reputation"] > palier_max):
-		return _non("La réputation va de %d (quêtes rendues) à %d" % [rendues, palier_max])
+		return _non("La réputation va de %d (quêtes déjà faites) à %d" % [rendues, palier_max])
 	var dits: PackedStringArray = []
 	if recus["niveau"] > 0:
 		# Comme une mort puis des niveaux gagnés : les gains de chaque palier suivent.

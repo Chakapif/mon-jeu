@@ -59,6 +59,7 @@ const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := "souris_seuil_rotation_px"
 const DUREE_TROP_LOIN := 1.5    # s
 const DUREE_ANNONCE := 3.0      # s
+const SOUS_L_HISTOIRE := 80.0   # px : sous « Quête terminée » (ecran_histoire.gd)
 const SAC_PLEIN := "Sac plein : vends un objet ou prends l'argent."
 const ALERTE := Color("#ffb066")
 const APRES_UNE_VAGUE := 800    # ms sans pouvoir accepter la suivante
@@ -107,13 +108,19 @@ func _ready() -> void:
 	$AnnonceReputation.visible = false
 	$MinuterieAnnonce.timeout.connect($AnnonceReputation.hide)
 	_donnees_joueur().quetes.quete_rendue.connect(_annoncer_reputation)
+	_donnees_joueur().quetes.reputation_montee.connect(_montrer_la_reputation.bind(SOUS_L_HISTOIRE))
 
 
 func _annoncer_reputation(_id_quete: String, _nombre: int) -> void:
 	var quetes: GestionnaireQuetes = _donnees_joueur().quetes
-	if not quetes.reputation_vient_de_monter():
-		return
-	$AnnonceReputation.text = "Réputation : %s" % quetes.texte_reputation()
+	if quetes.reputation_vient_de_monter():
+		_montrer_la_reputation()
+
+
+func _montrer_la_reputation(plus_bas := 0.0) -> void:
+	$AnnonceReputation.offset_top = plus_bas - 20.0
+	$AnnonceReputation.offset_bottom = plus_bas + 20.0
+	$AnnonceReputation.text = "Réputation : %s" % _donnees_joueur().quetes.texte_reputation()
 	$AnnonceReputation.show()
 	$MinuterieAnnonce.start(DUREE_ANNONCE)
 

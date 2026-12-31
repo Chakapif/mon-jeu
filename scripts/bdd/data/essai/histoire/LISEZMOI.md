@@ -37,6 +37,7 @@ reconnaît à son `id`, se range par son `rang` et se dit par `Recit.dite_de(fic
   Une liste en donne plusieurs, et chacune peut avoir son `si` (mémoire du monde, lue à la fin de la
   quête) : `[{"objet": "epee_longue", "rarete": "rare", "si": {"fait:anneau_rapporte": true}}]`. Sans
   lui, elle n'est pas donnée (`pièce non donnée` au journal).
+- La réputation que donne une quête finie : `reputation.json`, à côté, `{id: points}`. Elle ouvre les outils de Gaspard, rien d'autre.
 - `repliques` : ce que disent les personnages pendant cette quête, avant celles de `personnages.json`.
 
 ## Une phrase

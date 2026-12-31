@@ -1,0 +1,15 @@
+{
+	"_": "La réputation que donne chaque quête de l'histoire, une fois finie (gestionnaire_quetes.gd, reputation_de_l_histoire). Elle s'ajoute aux quêtes rendues du catalogue, jusqu'au dernier palier de data/reputation.json (10). Elle ne change que son nom à l'écran et les outils de Gaspard (qualites_outils.json, « marchand_par_reputation ») : cuivre à 2, fer à 5, or à 7, cristal à 10. L'équipement et les potions des marchands suivent les seules quêtes rendues : aucun combat n'est plus facile. Une quête absente d'ici ne donne rien. PROVISOIRE.",
+	"quetes": {
+		"01_trois_tas_d_os": 1,
+		"02_la_porte": 1,
+		"04_le_phare": 1,
+		"05_trois_coups_de_cloche": 1,
+		"06_l_eglise_noire": 1,
+		"08_le_chien_de_la_porte": 1,
+		"09_le_roi_sans_couronne": 1,
+		"10_les_dix_vagues": 1,
+		"10b_les_sept_feux": 1,
+		"11_la_nuit_du_grand_siege": 1
+	}
+}

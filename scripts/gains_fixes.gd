@@ -240,7 +240,7 @@ static func _noter(joueur: Node, texte: String) -> void:
 ## les outils, de la qualité la plus probable de leur palier ; ni légendaire tiré.
 static func stock_du_marchand(marchand: RefCounted, quetes: GestionnaireQuetes, arme: String) -> Dictionary:
 	const Caracteristiques := preload("res://scripts/caracteristiques.gd")
-	var stock := _outils_du_marchand(quetes.reputation())
+	var stock := outils_du_marchand(quetes.reputation())
 	var rarete := couleur_du_marchand(quetes.total_rendues())
 	for ligne: Dictionary in Catalogue.reglages_marchand().get("stock", []):
 		if not ligne.get("toujours", false):
@@ -278,7 +278,7 @@ static func couleur_du_marchand(rendues: int) -> String:
 
 # Chaque outil de la carte, une fois, de la qualité la plus probable du palier de
 # réputation (la première en cas d'égalité) ; la première qualité ne se vend pas.
-static func _outils_du_marchand(reputation: int) -> Dictionary:
+static func outils_du_marchand(reputation: int) -> Dictionary:
 	const Outils := preload("res://scripts/outils.gd")
 	var articles := {}
 	var paliers: Array = Catalogue.reglages_outils().get("marchand_par_reputation", [])
