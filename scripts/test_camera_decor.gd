@@ -16,6 +16,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
 const Maison := preload("res://scripts/maison.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
+const Arbres := preload("res://scripts/arbres.gd")
 const LIEUX := ["maison", "eglise", "tour", "phare", "crypte", "marche", "foret"]
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const VU := 0.9
@@ -105,8 +106,13 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			continue
 		var forme := lot.mesh.create_trimesh_shape()
 		var matiere: Material = paquet.material_override if paquet.material_override != null else lot.mesh.surface_get_material(0)
+		for surface in lot.mesh.get_surface_count():  # celle qui s'efface, s'il y en a une
+			if lot.mesh.surface_get_material(surface) in _fondu.materiaux:
+				matiere = lot.mesh.surface_get_material(surface)
+		var tampon := lot.buffer
 		for i in lot.instance_count:
-			var place := paquet.global_transform * lot.get_instance_transform(i)
+			# Par le tampon : en --headless, get_instance_transform() ne rend rien (arbres.gd).
+			var place := paquet.global_transform * Arbres.lire_dans(tampon, lot.instance_count, i)
 			if place.origin.distance_to(centre) > rayon:
 				continue
 			var corps := StaticBody3D.new()
@@ -399,7 +405,7 @@ func _foret() -> void:
 			places["entre les arbres de %s" % paquet.name] = _debout_pres_de(arbre.origin, 2.5)
 	var rochers: Node3D = current_scene.get_node_or_null("Essais/Rochers")
 	if rochers != null:
-		places["contre les rochers"] = _debout_pres_de(rochers.global_position, 2.5)
+		places["contre les rochers"] = _debout_pres_de(rochers.global_position + Vector3(0.0, 0.0, 6.0), 2.5)
 	_verifier(not places.is_empty(), "des arbres sur la carte d'essai")
 	await _essayer("la forêt", [rochers] if rochers != null else [], places)
 
