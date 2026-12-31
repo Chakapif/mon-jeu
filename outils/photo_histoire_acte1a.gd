@@ -8,7 +8,7 @@ extends SceneTree
 ##   2-mur       le mur des noms dans la cour, un héros tombé et le tien gravés ;
 ##   3-enfant    le village vide : les tables mises, la trappe ouverte, l'enfant dessous.
 ## Plus 4-porte (une porte griffée, de près) et 5-forge (l'enfant ramené, près d'Isaure) ;
-## l'enfant debout : 8 de près, 9 à distance de jeu, 10 à côté du héros.
+## l'enfant debout : 8 de près, 9 à distance de jeu, 10 à côté du héros ; 11 l'enfant qui marche.
 ## N'écrit que ces images, et une ligne par image.
 
 const Acte := preload("res://scripts/histoire/acte1a/acte1a.gd")
@@ -118,6 +118,18 @@ func _lancer() -> void:
 	await _prendre("9-enfant-a-distance-de-jeu")
 	_viser(ici + face * 3.6 + village.global_basis.x * 0.6 + Vector3.UP * 1.4, ici + village.global_basis.x * 0.6 + Vector3.UP * 0.9)
 	await _prendre("10-enfant-a-cote-du-heros")
+	# 11. L'enfant qui marche, de trois quarts : le geste « marche », pied en avant.
+	var lecteur: AnimationPlayer = village._lecteur
+	var marche := str(village.reglages["enfant"].get("gestes", {}).get("marche", "marche"))
+	if lecteur != null and lecteur.has_animation(marche):
+		lecteur.play(marche)
+		lecteur.seek(lecteur.current_animation_length * 0.25, true)
+		lecteur.pause()
+	print("11 : geste « %s » %s" % [marche, "posé" if lecteur != null and lecteur.has_animation(marche) else "absent"])
+	_joueur.global_position = ici + village.global_basis.x * 6.0 + Vector3.UP * 0.3
+	await _attendre(0.3)
+	_viser(ici + face * 2.4 + village.global_basis.x * 1.4 + Vector3.UP * 1.0, ici + Vector3.UP * 0.7)
+	await _prendre("11-enfant-qui-marche")
 	quit()
 
 

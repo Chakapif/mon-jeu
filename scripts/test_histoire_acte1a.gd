@@ -4,7 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_acte1a.gd
 ## Sur la vraie carte d'essai, en jouant : le héros va où il faut, parle à qui il faut,
-## et tout doit être au journal de partie. Code 1 si échec.
+## et tout doit être au journal de partie. Code 1 si échec ; à la première erreur de
+## script, d'où qu'elle vienne, il s'arrête aussitôt (code 1).
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Acte := preload("res://scripts/histoire/acte1a/acte1a.gd")
@@ -16,6 +17,17 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const Ecran := preload("res://scripts/histoire/ecran_histoire.gd")
 const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
 
+## Les erreurs de script : la première arrête l'essai.
+class Oreille extends Logger:
+	var erreurs: Array[String] = []
+
+	func _log_error(fonction: String, fichier: String, ligne: int, _code: String, raison: String,
+			_notifier: bool, sorte: int, _piles: Array[ScriptBacktrace]) -> void:
+		if sorte == ERROR_TYPE_SCRIPT:
+			erreurs.append("%s:%d %s : %s" % [fichier, ligne, fonction, raison])
+
+
+var _oreille := Oreille.new()
 var _echecs := 0
 var _lignes: Array[String] = []
 var _heros: CharacterBody3D
@@ -24,7 +36,17 @@ var _acte: Node
 
 
 func _initialize() -> void:
+	OS.add_logger(_oreille)
 	_lancer.call_deferred()
+
+
+func _process(_delta: float) -> bool:
+	if _oreille.erreurs.is_empty():
+		return false
+	print("[ECHEC] erreur de script, l'essai s'arrête : ", _oreille.erreurs[0])
+	print("=== %d échec(s) ===" % (_echecs + 1))
+	quit(1)
+	return true
 
 
 func _verifier(ok: bool, texte: String) -> void:
@@ -262,8 +284,15 @@ func _le_village(emmene: bool) -> void:
 		await _secondes(3.0)
 		_verifier(village.etat == Village.Etat.SUIT, "il suit le héros")
 	if emmene:
-		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "l'enfant ramené à la forge", 150.0),
-			"à pied, l'enfant derrière, jusqu'à la forge")
+		var palissade := _la_palissade(village)
+		_dans_la_palissade = 0
+		_sortie = Vector3.INF
+		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "l'enfant ramené à la forge", 150.0,
+			func() -> bool: return _suivre_l_enfant(village, palissade)), "à pied, l'enfant derrière, jusqu'à la forge")
+		# La palissade du village (lieu « village_abandonne ») barre le nord-est ; la route passe à côté.
+		_verifier(not palissade.is_empty() and _dans_la_palissade == 0 and _sortie != Vector3.INF,
+			"l'enfant sort par l'entrée, pas à travers la palissade (%d pièce(s) de palissade, %d images dedans, passé en x %.1f z %.1f du village)" % [
+			palissade.size(), _dans_la_palissade, _sortie.x, _sortie.z])
 		var venus := _acte.get_children().filter(func(n: Node) -> bool: return n.get_meta("origine", "") == "village vide")
 		_verifier(venus.size() == 3, "en chemin, ils sortent des maisons (%d)" % venus.size())
 		for ennemi in venus:
@@ -286,6 +315,36 @@ func _le_village(emmene: bool) -> void:
 	dite = _histoire.replique("pnj_marchande_armes")
 	_verifier(("Ce n'est pas le sien" in dite) == emmene and ("Personne d'autre" in dite) != emmene, "Isaure : « %s »" % dite.replace("\n", " / "))
 	_verifier(_memoire().sait("fait:03_le_village_vide"), "la quête 3 est finie")
+
+
+var _dans_la_palissade := 0  # images où l'enfant est dans une pièce de la palissade
+var _sortie := Vector3.INF   # là où il a passé la ligne de la palissade, dans le repère du village
+const LIGNE_DE_LA_PALISSADE_Z := 27.0  # village_abandonne.json, la pièce « duppel_palissade »
+
+
+# Les formes de la palissade du lieu, si le lieu est là.
+func _la_palissade(village: Village) -> Array[MeshInstance3D]:
+	var formes: Array[MeshInstance3D] = []
+	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
+		if lieu.get("id") != village.reglages["lieu"]:
+			continue
+		for piece: Node in lieu.find_children("*", "Node3D", true, false):
+			if piece.scene_file_path.ends_with("duppel_palissade.glb"):
+				for forme: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+					formes.append(forme)
+	return formes
+
+
+# À chaque image de la marche : l'enfant est-il dans la palissade, et où passe-t-il sa ligne.
+func _suivre_l_enfant(village: Village, palissade: Array[MeshInstance3D]) -> bool:
+	var pied: Vector3 = village.enfant.global_position + Vector3.UP * 0.5
+	for forme in palissade:
+		if forme.get_aabb().grow(0.25).has_point(forme.global_transform.affine_inverse() * pied):
+			_dans_la_palissade += 1
+	var ici: Vector3 = village.to_local(village.enfant.global_position)
+	if _sortie == Vector3.INF and ici.z > LIGNE_DE_LA_PALISSADE_Z:
+		_sortie = ici
+	return false
 
 
 func _le_journal() -> void:
