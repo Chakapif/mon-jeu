@@ -442,7 +442,7 @@ func _input(evenement: InputEvent) -> void:
 				_defiler(PAGES[touche.keycode], "Page haut ou bas")
 		elif touche.is_action_pressed("capture"):
 			capturer_et_commenter()
-		elif entree:
+		elif entree and not (get_viewport().gui_get_focus_owner() is LineEdit):  # Entrée dans un champ du jeu : pour lui
 			ouvrir()
 		else:
 			return

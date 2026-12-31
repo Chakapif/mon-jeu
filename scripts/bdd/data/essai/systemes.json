@@ -200,5 +200,6 @@
 	"epave": true,
 	"orage_des_iles": true,
 	"sons_provisoires": true,
-	"sacs_a_vendre": true
+	"sacs_a_vendre": true,
+	"coffre_onglets": true
 }
