@@ -90,6 +90,7 @@ var _heros: CharacterBody3D
 var _erreurs := 0
 var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : il y relève le héros
 var _depuis := ""
+var _des := ""
 var _commit := ""
 var _charger_seulement := false
 var _reel := false         # le héros que le pilote a vraiment, au lieu du niveau de la fiche
@@ -140,6 +141,8 @@ func _lancer() -> void:
 			_phase = int(mot.substr(6))
 		elif mot.begins_with("depuis="):   # quete=6 : la place d'où il part lire le registre, « x,z »
 			_depuis = mot.substr(7)
+		elif mot.begins_with("des="):   # les étapes d'avant celle-ci passées par commande : « des=labyrinthe »
+			_des = mot.substr(4)
 		elif mot == "charger":
 			_charger_seulement = true
 		elif mot.begins_with("commit="):
@@ -240,6 +243,12 @@ func _lancer() -> void:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
 		var etape: Dictionary = der.etape_en_cours()
+		if _des != "" and cle.get_slice("/", 1) == _des:
+			_des = ""
+		elif _des != "":
+			_dire("étape %s : pas l'objet de cet essai, /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
+			await _attendre(1.5)
+			continue
 		var dit := "" if cle in PASSEES_ICI else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
