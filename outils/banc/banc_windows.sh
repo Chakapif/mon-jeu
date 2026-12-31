@@ -4,8 +4,9 @@
 #   outils/banc/banc_windows.sh                       la branche main de ton dépôt
 #   outils/banc/banc_windows.sh --version b4203e8ce   une autre version (branche ou commit)
 #   outils/banc/banc_windows.sh --taille 1920x1080    fenêtre de cette taille (sinon : agrandie)
-#   outils/banc/banc_windows.sh --banc 2              le second banc (échelle, fond, matières, sol, lampes,
-#                                                     lissage, ciel, environnement, eau ; 3 endroits, mesures doublées)
+#   outils/banc/banc_windows.sh --banc 2              le second banc : réglages de l'image un par un (anticrénelage,
+#                                                     ciel, sol, brume, lueurs, environnement, filtre des ombres, eau,
+#                                                     moitié de définition), départ et église, mesures doublées (~3 min)
 #
 # 1. outils/jouer_windows.sh --sans-lancer copie la version et l'importe (rien ne s'ouvre ; long si la
 #    version change beaucoup d'images). 2. banc_image.gd est posé à côté, dans <copie>/banc_pose/ : la

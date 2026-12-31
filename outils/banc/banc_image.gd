@@ -20,9 +20,9 @@ extends SceneTree
 ## Se ferme seul : la mesure s'arrête 5 min 30 après la carte ouverte, et à 7 min tout s'arrête ;
 ## la carte pas ouverte au bout de 5 min, ou 8 min depuis le lancement : tout s'arrête aussi, même
 ## si la boucle du jeu est bloquée (un fil à part tue le processus). --places=depart,cour : ceux-là seuls.
-## --rapide : deux images par mesure (serveur). --banc=2 : le second banc (départ, cour, marché ; échelle
-## de l'image, coût de fond, matières unies, sol, lampes, lissage, ciel et dôme, environnement, eau, et les
-## cinq plus chères du premier), chaque chose éteinte deux fois en alternant, avec l'écart entre les deux. --duree-max=<s> : une limite depuis le lancement.
+## --rapide : deux images par mesure (serveur). --banc=2 : le second banc (départ et église ; anticrénelage,
+## ciel, matière du sol, brume, lueurs, chaque réglage de l'environnement, filtre des ombres, eau, et l'image
+## à moitié de définition pour comprendre), chaque chose éteinte deux fois en alternant, avec l'écart. --duree-max=<s> : une limite depuis le lancement.
 ## Écrit dans <dossier> : banc_<version>_<heure>.txt (lisible, refait après chaque mesure) et
 ## banc_<version>_<heure>_brut.jsonl (une ligne par mesure, écrite tout de suite).
 ## Ce qui n'existe pas dans la version mesurée est sauté, et dit.
@@ -31,9 +31,7 @@ extends SceneTree
 const CARTE := "res://scenes/essai.tscn"
 const VERSION_BANC := 2
 ## Banc 2 (--banc=2) : trois endroits, et ce que le premier banc n'expliquait pas (la carte graphique).
-const PLACES_BANC_2 := ["depart", "cour", "marche"]
-## Les plus chères du premier banc (au départ, chez l'utilisateur), gardées dans le second.
-const GARDEES_BANC_1 := ["ombres_soleil", "herbe", "personnages", "chateau", "muraille"]
+const PLACES_BANC_2 := ["depart", "eglise"]
 const SHADERS_EAU := ["res://scripts/eau.gdshader", "res://scripts/eau_lande.gdshader", "res://scripts/iles_eau.gdshader"]
 const SHADERS_SOL := ["res://scripts/sol_lande.gdshader", "res://scripts/ambiance_sol.gdshader", "res://scripts/monde/sol_monde.gdshader"]
 
@@ -45,14 +43,15 @@ const PLACES := [
 	{"id": "cour", "nom": "cour du château", "joueur": Vector3(88, 0, 5), "cam": Vector3(80, 4.0, 3), "vise": Vector3(98, 1.5, 6), "tout": true},
 	{"id": "marche", "nom": "marché", "joueur": Vector3(77, 0, -7), "cam": Vector3(77, 4.0, -3), "vise": Vector3(77, 1.5, -18), "propres": ["personnages"]},
 	{"id": "porte_nord", "nom": "porte de guerre du nord", "joueur": Vector3(-75, 0, -186), "cam": Vector3(-75, 5.0, -180), "vise": Vector3(-75, 4.0, -215), "propres": ["terres_du_nord", "muraille"], "attente_max_s": 14.0},
-	{"id": "eglise", "nom": "église noire", "joueur": Vector3(38, 0, -160), "cam": Vector3(36, 5.0, -158), "vise": Vector3(60, 4.0, -169), "propres": ["eglise"]},
+	{"id": "eglise", "nom": "église noire", "joueur": Vector3(38, 0, -160), "cam": Vector3(36, 5.0, -158), "vise": Vector3(60, 4.0, -169), "propres": ["eglise"], "attente_max_s": 15.0},
 ]
 ## Combien des plus grosses choses (mesurées au départ et dans la cour) aux trois autres endroits.
 const PLUS_GROSSES := 4
 
 ## Durées, en secondes de vraie horloge.
 const ATTENTE_MIN_S := 2.0      # après le déplacement, avant tout
-const ATTENTE_MAX_S := 8.0      # au plus, si le temps d'image ne se calme pas
+const ATTENTE_MAX_S := 10.0     # au plus, si le temps d'image ne se calme pas
+const CALMES := 3               # fenêtres d'une demi-seconde de suite à moins de 5 % d'écart : c'est calme
 const BASE_S := 2.0             # tout allumé
 const ETEINT_S := 1.5           # une chose éteinte
 const RALLUME_S := 1.0          # la même rallumée
@@ -262,6 +261,7 @@ func _mesurer_la_place(place: Dictionary, choses: Array) -> void:
 		await _mesurer_une_chose(id, chose, base)
 	if _fini:
 		return
+	await _attendre_le_calme(4.0)
 	var fin := await _mesurer(BASE_S * 0.75)
 	_resultats[id]["fin"] = fin
 	_noter("base_fin", {"place": id, "mesure": fin})
@@ -366,9 +366,14 @@ func _aller(place: Dictionary) -> void:
 	_cam.make_current()
 	_figer()
 	_noter("aller", {"place": place["id"], "joueur": sol, "camera": cam, "vise": vise})
-	# Attendre que le temps d'image se calme : ce qui se charge autour, les matières à préparer.
+	await _attendre_le_calme(place.get("attente_max_s", ATTENTE_MAX_S))
+	_figer()
+	_noter("calme", {"place": place["id"]})
+
+
+## Attendre que le temps d'image se calme : ce qui se charge autour, les matières à préparer.
+func _attendre_le_calme(maxi: float) -> void:
 	var t0 := _secondes()
-	var maxi: float = place.get("attente_max_s", ATTENTE_MAX_S)
 	var avant := -1.0
 	var calmes := 0
 	while _secondes() - t0 < maxi:
@@ -378,13 +383,12 @@ func _aller(place: Dictionary) -> void:
 		var ici: float = m["image"]["mediane"]
 		if _secondes() - t0 >= ATTENTE_MIN_S and avant > 0.0 and absf(ici - avant) <= maxf(avant * 0.05, 0.2):
 			calmes += 1
-			if calmes >= 2:
+			if calmes >= CALMES:
 				break
 		else:
 			calmes = 0
 		avant = ici
-	_figer()
-	_noter("calme", {"place": place["id"], "attente_s": snappedf(_secondes() - t0, 0.1)})
+	_noter("attente", {"secondes": snappedf(_secondes() - t0, 0.1), "calme": calmes >= CALMES})
 
 
 func _poser() -> void:
@@ -402,6 +406,17 @@ func _mesurer(duree: float, images_min := -1, garder := true) -> Dictionary:
 	var images: Array[float] = []
 	var dessin: Array[float] = []
 	var carte: Array[float] = []
+	# Les trois temps de chaque image, à l'horloge : scripts (du début de l'image au dessin), envoi du
+	# dessin, puis le reste (physique, attente de la carte graphique, échange des images).
+	var scripts: Array[float] = []
+	var envoi: Array[float] = []
+	var reste: Array[float] = []
+	var bornes := [0, 0]  # début et fin du dessin de la dernière image
+	var au_dessin := func() -> void: bornes[0] = Time.get_ticks_usec()
+	var apres_dessin := func() -> void: bornes[1] = Time.get_ticks_usec()
+	if garder:
+		RenderingServer.frame_pre_draw.connect(au_dessin)
+		RenderingServer.frame_post_draw.connect(apres_dessin)
 	var sommes := {}
 	var t0 := Time.get_ticks_usec()
 	var avant := t0
@@ -410,8 +425,15 @@ func _mesurer(duree: float, images_min := -1, garder := true) -> Dictionary:
 		await process_frame
 		var maintenant := Time.get_ticks_usec()
 		if _echap():
+			if garder:
+				RenderingServer.frame_pre_draw.disconnect(au_dessin)
+				RenderingServer.frame_post_draw.disconnect(apres_dessin)
 			_finir("Échap")
 			return {}
+		if garder and bornes[0] > avant and bornes[1] >= bornes[0] and n > 0:
+			scripts.append((bornes[0] - avant) / 1000.0)
+			envoi.append((bornes[1] - bornes[0]) / 1000.0)
+			reste.append((maintenant - bornes[1]) / 1000.0)
 		if n % 10 == 0:
 			_reaffirmer()
 		n += 1
@@ -428,15 +450,22 @@ func _mesurer(duree: float, images_min := -1, garder := true) -> Dictionary:
 			_ajouter(sommes, "appels_ombres", root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 			_ajouter(sommes, "triangles_ombres", root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
 			_ajouter(sommes, "appels_tout", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-			_ajouter(sommes, "scripts_ms", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
-			_ajouter(sommes, "physique_ms", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+			# Les moniteurs du moteur : le PIRE temps de la seconde passée, pas celui de cette image.
+			_ajouter(sommes, "scripts_pire_s_ms", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+			_ajouter(sommes, "physique_pire_s_ms", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		if (maintenant - t0) / 1000000.0 >= duree and n >= images_min:
 			break
+	if garder:
+		RenderingServer.frame_pre_draw.disconnect(au_dessin)
+		RenderingServer.frame_post_draw.disconnect(apres_dessin)
 	var m := {"n": n, "image": _stats(images)}
 	if not garder:
 		return m
 	m["dessin"] = _stats(dessin)
 	m["carte"] = _stats(carte)
+	m["scripts"] = _stats(scripts)
+	m["envoi"] = _stats(envoi)
+	m["reste"] = _stats(reste)
 	for k: String in sommes:
 		m[k] = roundi(sommes[k] / n) if not k.ends_with("_ms") else snappedf(sommes[k] / n, 0.01)
 	m["ennemis"] = get_nodes_in_group("ennemis").size()
@@ -588,32 +617,93 @@ func _choses() -> Array:
 	]
 
 
-## Banc 2, dans l'ordre où les couper si le temps manque : 1, 9, 8, 3, 7, 2, (banc 1), 4, 6, 5.
+## Banc 2 : les réglages de l'image, un par un, au départ et à l'église. L'image à moitié de sa
+## définition en dernier, pour comprendre seulement (on ne baissera pas celle du joueur).
 func _choses_2() -> Array:
-	var r: Array = [
-		{"id": "echelle_075", "nom": "image à 75 % de sa taille", "sans_dessin": true, "collecte": _echelle.bind(0.75)},
-		{"id": "echelle_05", "nom": "image à 50 % de sa taille", "sans_dessin": true, "collecte": _echelle.bind(0.5)},
-		{"id": "fond", "nom": "tout sauf le ciel et l'interface (coût de fond)", "collecte": _tout_sauf_le_ciel},
-		{"id": "matieres_unies", "nom": "toutes les matières (une matière unie à la place)", "sans_dessin": true, "collecte": _matieres_unies},
-		{"id": "sol_uni", "nom": "matière du sol et des chemins (unie à la place)", "sans_dessin": true, "collecte": _sol.bind(true)},
-		{"id": "sol_cache", "nom": "sol et chemins (cachés)", "collecte": _sol.bind(false)},
-		{"id": "lampes", "nom": "lampes (éteintes)", "collecte": _lampes},
-		{"id": "msaa", "nom": "lissage MSAA", "sans_dessin": true, "collecte": _lissage.bind("msaa_3d", Viewport.MSAA_DISABLED), "absent": "MSAA déjà éteint"},
-		{"id": "fxaa", "nom": "lissage FXAA", "sans_dessin": true, "collecte": _lissage.bind("screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED), "absent": "FXAA déjà éteint"},
-	]
-	for c: Dictionary in _choses():
-		if c["id"] in GARDEES_BANC_1:
-			r.append(c)
-	r.append_array([
+	return [
+		{"id": "msaa", "nom": "anticrénelage MSAA", "sans_dessin": true, "collecte": _lissage.bind("msaa_3d", Viewport.MSAA_DISABLED), "absent": "MSAA déjà éteint"},
+		{"id": "fxaa", "nom": "anticrénelage FXAA", "sans_dessin": true, "collecte": _lissage.bind("screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED), "absent": "FXAA déjà éteint"},
 		{"id": "ciel", "nom": "ciel (une couleur à la place)", "sans_dessin": true, "collecte": _ciel, "absent": "pas de ciel dessiné"},
-		{"id": "dome", "nom": "dôme violet", "collecte": _par_chemins.bind(["Essais/Ambiance/Dome"], ["res://scripts/dome_magique.gd"])},
-		{"id": "lueur", "nom": "lueur (glow)", "sans_dessin": true, "collecte": _environnement.bind("glow_enabled", false), "absent": "lueur déjà éteinte"},
+		{"id": "sol_uni", "nom": "matière du sol et des chemins (unie à la place)", "sans_dessin": true, "collecte": _sol.bind(true)},
+		{"id": "brume", "nom": "brume (volumes et nappes)", "collecte": _brume},
+		{"id": "lueur", "nom": "lueur de l'image (glow)", "sans_dessin": true, "collecte": _environnement.bind("glow_enabled", false), "absent": "lueur déjà éteinte"},
+		{"id": "lueurs_posees", "nom": "lueurs posées dans le décor", "collecte": _lueurs_posees, "absent": "aucune lueur posée"},
 		{"id": "brouillard", "nom": "brouillard de l'environnement", "sans_dessin": true, "collecte": _environnement.bind("fog_enabled", false), "absent": "brouillard déjà éteint"},
-		{"id": "couleurs", "nom": "corrections de couleur (adjustment)", "sans_dessin": true, "collecte": _environnement.bind("adjustment_enabled", false), "absent": "corrections déjà éteintes"},
-		{"id": "tonemap", "nom": "courbe de tons (tonemap, linéaire à la place)", "sans_dessin": true, "collecte": _environnement.bind("tonemap_mode", Environment.TONE_MAPPER_LINEAR), "absent": "déjà linéaire"},
+		{"id": "couleurs", "nom": "corrections de couleur", "sans_dessin": true, "collecte": _environnement.bind("adjustment_enabled", false), "absent": "corrections déjà éteintes"},
+		{"id": "tonemap", "nom": "courbe de tons (linéaire à la place)", "sans_dessin": true, "collecte": _environnement.bind("tonemap_mode", Environment.TONE_MAPPER_LINEAR), "absent": "déjà linéaire"},
+		{"id": "reflets_ciel", "nom": "reflets du ciel sur les matières", "sans_dessin": true, "collecte": _environnement.bind("reflected_light_source", Environment.REFLECTION_SOURCE_DISABLED), "absent": "déjà sans reflets"},
+		{"id": "ambiante_ciel", "nom": "lumière ambiante prise au ciel (une couleur à la place)", "sans_dessin": true, "collecte": _ambiante, "absent": "l'ambiante ne vient pas du ciel"},
+		{"id": "filtre_ombres", "nom": "filtre des ombres (ombres dures à la place)", "sans_dessin": true, "collecte": _filtre_ombres, "absent": "ombres déjà dures"},
 		{"id": "eau", "nom": "eau", "collecte": _eau, "absent": "aucune eau trouvée"},
-	])
+		{"id": "echelle_05", "nom": "image à 50 % de sa définition (pour comprendre seulement)", "sans_dessin": true, "collecte": _echelle.bind(0.5)},
+	]
+
+
+func _brume() -> Array:
+	var motif := RegEx.create_from_string("(?i)(brume|brouillard|nuee|nuée|fog|mist)")
+	var noeuds := _tous("FogVolume")
+	noeuds.append_array(_tous("Node3D").filter(func(n) -> bool: return n.is_visible_in_tree() and motif.search(n.name) != null))
+	var r := []
+	for n: Node in _au_plus_haut(noeuds):
+		r.append([n, "visible", false])
+	r.append_array(_environnement("volumetric_fog_enabled", false))
 	return r
+
+
+func _lueurs_posees() -> Array:
+	var motif := RegEx.create_from_string("(?i)^(lueur|halo|glow)")
+	var noeuds := _tous("Node3D").filter(func(n) -> bool: return n.is_visible_in_tree() and motif.search(n.name) != null)
+	var r := []
+	for n: Node in _au_plus_haut(noeuds):
+		r.append([n, "visible", false])
+	return r
+
+
+func _ambiante() -> Array:
+	var r := []
+	for env: Environment in _environnements():
+		if env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY or (env.ambient_light_source == Environment.AMBIENT_SOURCE_BG and env.background_mode == Environment.BG_SKY):
+			r.append([env, "ambient_light_source", Environment.AMBIENT_SOURCE_COLOR])
+	return r
+
+
+## Le filtre des ombres n'est pas une propriété d'un nœud : un petit objet le porte.
+class FiltreOmbres:
+	extends RefCounted
+	var directionnel := 0
+	var positionnel := 0
+	var qualite := -1:
+		set(v):
+			qualite = v
+			RenderingServer.directional_soft_shadow_filter_set_quality(directionnel if v < 0 else v)
+			RenderingServer.positional_soft_shadow_filter_set_quality(positionnel if v < 0 else v)
+
+
+var _filtre: FiltreOmbres
+
+
+## Ce que vaut le filtre maintenant : celui des réglages, ou celui que l'ambiance a posé.
+func _filtre_ombres() -> Array:
+	if _filtre == null:
+		_filtre = FiltreOmbres.new()
+		_filtre.directionnel = int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
+		_filtre.positionnel = int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality"))
+		var ambiance := current_scene.get_node_or_null("Essais/Ambiance")
+		if ambiance != null and ambiance.get("reglages") is Dictionary and ambiance.get("_ombres_avant") is Dictionary \
+				and not (ambiance.get("_ombres_avant") as Dictionary).is_empty():
+			var reglages: Dictionary = ambiance.get("reglages")
+			var r: Dictionary = (ambiance.get("_ombres_avant") as Dictionary).duplicate()
+			var choisi: String = str(ambiance.get_script().get("ombres_choisies")) if ambiance.get_script() != null else ""
+			var loin: Dictionary = reglages.get("ombres_au_loin", {})
+			var id: String = choisi if choisi != "" else str(loin.get("depart", ""))
+			for choix: Dictionary in loin.get("choix", []):
+				if choix.get("id", "") == id:
+					r.merge(choix, true)
+			_filtre.directionnel = int(r.get("douceur", _filtre.directionnel))
+		_noter("filtre_ombres", {"directionnel": _filtre.directionnel, "positionnel": _filtre.positionnel})
+	if _filtre.directionnel == RenderingServer.SHADOW_QUALITY_HARD and _filtre.positionnel == RenderingServer.SHADOW_QUALITY_HARD:
+		return []
+	return [[_filtre, "qualite", RenderingServer.SHADOW_QUALITY_HARD]]
 
 
 func _echelle(part: float) -> Array:
@@ -963,9 +1053,11 @@ func _ecrire_lisible() -> void:
 		if not r.has("base"):
 			continue
 		var b: Dictionary = r["base"]
-		t.append("== %s : image %.2f ms (pire %.2f), processeur %.2f ms, carte %.2f ms (pire %.2f) ; %d appels, %d triangles, %d appels d'ombre, scripts %.2f ms, physique %.2f ms" % [
+		t.append("== %s : image %.2f ms (pire %.2f), processeur %.2f ms, carte %.2f ms (pire %.2f) ; %d appels, %d triangles" % [
 			r["nom"], b["image"]["mediane"], b["image"]["pire"], b["dessin"]["mediane"], b["carte"]["mediane"], b["carte"]["pire"],
-			b["appels"], b["triangles"], b["appels_ombres"], b["scripts_ms"], b["physique_ms"]])
+			b["appels"], b["triangles"]])
+		t.append("   une image, à l'horloge (médianes) : scripts %.2f ms, envoi du dessin %.2f ms, reste (physique, attente de la carte, échange) %.2f ms ; pire de la seconde selon le moteur : scripts %.2f ms, physique %.2f ms" % [
+			b["scripts"]["mediane"], b["envoi"]["mediane"], b["reste"]["mediane"], b["scripts_pire_s_ms"], b["physique_pire_s_ms"]])
 		var ids: Array = r["choses"].keys()
 		ids.sort_custom(func(a: String, c: String) -> bool:
 			return _gain(r["choses"][a]) > _gain(r["choses"][c]))
