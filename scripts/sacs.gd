@@ -67,15 +67,19 @@ static func acheter(marchand: RefCounted, cle: String, inventaire: Inventaire) -
 ## Range la taille du sac dans le compte, pour le Joueur de l'arbre seulement (un Joueur
 ## de test ne la remplace pas). À appeler depuis Joueur._init().
 static func ranger_plus_tard(joueur: Node) -> void:
-	(func() -> void:
-		if not is_instance_valid(joueur) or not joueur.is_inside_tree() or joueur.get_path() != ^"/root/Joueur":
-			return
-		var sauvegarde := joueur.get_node_or_null("/root/Sauvegarde")
-		if sauvegarde == null or not sauvegarde.has_method("ranger"):
-			return
-		sauvegarde.ranger(MORCEAU, func() -> Variant: return ecrire(joueur.inventaire),
-			func(valeur: Variant) -> void: joueur.inventaire.cases_achetees = lire(valeur), sauvegarde.COMPTE)
-	).call_deferred()
+	# Son numéro, pas lui : un Joueur de passage (l'accueil, les tests) est parti avant la fin de l'image.
+	_ranger.bind(joueur.get_instance_id()).call_deferred()
+
+
+static func _ranger(id_joueur: int) -> void:
+	var joueur := instance_from_id(id_joueur) as Node
+	if joueur == null or not joueur.is_inside_tree() or joueur.get_path() != ^"/root/Joueur":
+		return
+	var sauvegarde := joueur.get_node_or_null("/root/Sauvegarde")
+	if sauvegarde == null or not sauvegarde.has_method("ranger"):
+		return
+	sauvegarde.ranger(MORCEAU, func() -> Variant: return ecrire(joueur.inventaire),
+		func(valeur: Variant) -> void: joueur.inventaire.cases_achetees = lire(valeur), sauvegarde.COMPTE)
 
 
 ## Ce qui s'écrit : la taille achetée, null s'il n'en a jamais acheté.
