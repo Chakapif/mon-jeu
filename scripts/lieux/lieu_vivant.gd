@@ -13,7 +13,9 @@ extends Node3D
 ##                                               attend passer_a()
 ##                         "puis": "autre",      l'étape suivante, une fois ce temps passé
 ##                         "attend_le_calme": true,  pas pendant une vague, un boss, un autre lieu
-##   "malgre_les_vagues": true   une vague au château ne compte pas (un lieu loin de lui)
+##   "malgre_les_vagues": true   une vague au château ne compte pas (un lieu loin de lui) ;
+##                        "scene"   seulement pendant une étape de l'histoire qui arrête l'horloge du
+##                        monde : la vague ne finirait pas (retenue_du_monde.gd)
 ##                         "reprise": "autre" } }    où il en est quand on relit la partie
 ##
 ## À redéfinir : _preparer(), _entrer_dans(), _vivre(), _se_relacher().
@@ -189,11 +191,10 @@ func calme() -> bool:
 ## Ce qui occupe la carte, en clair pour l'écran (« une vague au château »), ou "".
 func pas_calme() -> String:
 	# Une vague venue à son heure est aussi un événement de l'horloge.
-	var malgre_la_vague: bool = fiche.get("malgre_les_vagues", false) and HorlogeDuMonde.de(self) != null \
-			and HorlogeDuMonde.de(self).en_cours() == "vagues"
-	if HorlogeDuMonde.occupee(self) and not malgre_la_vague:
+	var malgre := _malgre_les_vagues()
+	if HorlogeDuMonde.occupee(self) and not (malgre and HorlogeDuMonde.de(self).en_cours() == "vagues"):
 		return "un grand événement occupe la carte"
-	if not fiche.get("malgre_les_vagues", false) and get_tree().get_nodes_in_group("vagues").any(func(v: Variant) -> bool: return v.en_cours()):
+	if not malgre and get_tree().get_nodes_in_group("vagues").any(func(v: Variant) -> bool: return v.en_cours()):
 		return "une vague attaque le château"
 	for b: Variant in get_tree().get_nodes_in_group("boss"):
 		if b.has_method("en_combat") and b.en_combat():
@@ -202,6 +203,13 @@ func pas_calme() -> String:
 		if l != self and l.engage:
 			return "un autre lieu se joue déjà (%s)" % str(l.fiche.get("nom", l.id)).to_lower()
 	return ""
+
+
+func _malgre_les_vagues() -> bool:
+	var regle: Variant = fiche.get("malgre_les_vagues", false)
+	if regle is bool:
+		return regle
+	return str(regle) == "scene" and get_tree().get_nodes_in_group(HorlogeDuMonde.RETIENT).any(func(n: Node) -> bool: return n.en_cours())
 
 
 func distance_du_heros() -> float:

@@ -5,6 +5,8 @@
 	"x": -108,
 	"z": 75,
 	"cap_deg": 0,
+	"malgre_les_vagues": "scene",
+	"_malgre_les_vagues": "« scene » : à la quête 7, son étape arrête l'horloge du monde, et une vague au château ne finirait pas (jusqu'à cinq minutes d'attente) ; le gardien s'éveille donc sans l'attendre. En dehors de cette étape, une vague le laisse de pierre, comme avant.",
 	"rayon_m": 24,
 	"arrivee_m": [0, 0, 27],
 	"depart": "orage",
