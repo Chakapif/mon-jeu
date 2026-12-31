@@ -85,7 +85,9 @@ func _tout() -> void:
 	print("SOLDATS : seul, le poste tient %.0f s puis %.0f s avec ses hommes, %.0f s s'ils ne blessaient personne" % [avec["s"], encore["s"], sans["s"]])
 	# Le temps que tient un poste change trop d'une fois à l'autre (de 77 à 300 s, où l'essai s'arrête) : ce sont les
 	# ennemis abattus qui disent si leurs coups comptent.
-	_verifier(encore["tues"] >= 10 + 3 * sans["tues"], "ce sont leurs coups qui abattent : %d tués, %d s'ils ne blessaient personne" % [encore["tues"], sans["tues"]])
+	var arme: float = encore["tues"] / maxf(encore["s"] / 60.0, 0.01)
+	var inoffensif: float = sans["tues"] / maxf(sans["s"] / 60.0, 0.01)
+	_verifier(arme >= 5.0 and arme > 5.0 * inoffensif, "ce sont leurs coups qui abattent : %.1f tués par minute, %.1f s'ils ne blessaient personne" % [arme, inoffensif])
 	_verifier(avec["s"] >= 45.0, "seuls, ils tiennent le temps que le héros arrive (%.0f s)" % avec["s"])
 	await _sans_le_heros()
 	print("SOLDATS DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
