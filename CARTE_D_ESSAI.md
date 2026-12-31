@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Ciel spatial | jouable |
 | Le clic droit va à ce qui est sous le curseur | pris dans le jeu |
 | Cibler au clic gauche | jouable |
+| Le coffre du héros en quatre onglets | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Un coffre en haut de chaque tour | jouable |
@@ -998,6 +999,22 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
 - **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Le coffre du héros en quatre onglets
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Le coffre personnel se range en quatre onglets de 25 cases, sans défilement. On leur donne un nom. Au coffre, une pile monte à 99.
+
+- **Où** : Dans la grande tour du château, au fond de la salle, face à la porte.
+- **Comment l'essayer** : Ouvrir le coffre. Clic droit ou crayon sur un onglet : changer son nom, Entrée pour garder, Échap pour annuler. Glisser un objet sur un onglet pour l'y ranger. « Ranger cet onglet » le trie.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coffre_onglets » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre d'onglets | 4 | 4 | `scripts/bdd/data/reglages.json` |
+| Pile la plus haute au coffre | 99 | 99 | `scripts/bdd/data/reglages.json` |
+| Lettres au plus dans un nom | 20 | 20 | `scripts/bdd/data/reglages.json` |
+
 ## Coffre personnel
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -1885,10 +1902,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Frappe au sol (Brute) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Bond (Tisseuse) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.92 | 1.92 | `scripts/bdd/data/gardiens_realistes.json` |
-| Balayage (Fléau, Ossuaire) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
