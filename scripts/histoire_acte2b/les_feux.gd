@@ -25,7 +25,7 @@ func _physics_process(delta: float) -> void:
 	_dans -= delta
 	if _dans > 0.0:
 		return
-	if not en_cours(str(etape.get("id", ""))):
+	if not encore_la():
 		_liberer_le_siege()
 		return
 	_dans = REGARDE_S
@@ -51,12 +51,18 @@ func _exit_tree() -> void:
 
 # Les feux sont pris, il ne reste que le repli : on peut partir. Sinon, l'étape suivante retient.
 func _liberer_le_siege() -> void:
-	if deroulement != null and not deroulement.etape_en_cours().has("script"):
+	var quete_en_cours: bool = deroulement != null and str(deroulement.quete_en_cours().get("id", "")) == quete
+	if not quete_en_cours or not deroulement.etape_en_cours().has("script"):
 		_retenir_le_siege(false)
 
 
 func _arreter() -> void:
-	_retenir_le_siege(false)
+	_liberer_le_siege()
+
+
+## Un script par feu : le sien pris, il s'en va ; celui du feu suivant est déjà là.
+func encore_la() -> bool:
+	return en_cours(str(etape.get("id", "")))
 
 
 func _eteindre_ceux_d_avant(lieu: Node) -> void:
