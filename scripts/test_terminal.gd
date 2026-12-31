@@ -8,12 +8,15 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 
 # Les erreurs du moteur ne font échouer un test que si on les relève.
+## Les erreurs du moteur, pas ses avertissements : recharger la carte en donne d'autres,
+## comme celui du maillage des chemins (« edge error(s) »), qui ne viennent pas du terminal.
 class Erreurs extends Logger:
 	var vues: Array = []
 
 	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
-			_prevenir: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
-		vues.append("%s:%d %s %s" % [fichier, ligne, code, raison])
+			_prevenir: bool, type: int, _piles: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			vues.append("%s:%d %s %s" % [fichier, ligne, code, raison])
 
 
 var _nb := 0
