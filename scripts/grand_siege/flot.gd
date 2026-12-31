@@ -106,7 +106,9 @@ func pres_de(ici: Vector3, rayon: float) -> int:
 ## Le soldat simple le plus proche de [param ici], ou null.
 func le_plus_pres(ici: Vector3, rayon: float) -> Soldat:
 	var choisi: Soldat = null
-	for s in debout():
+	for s in soldats:  # sans debout() : chacun des nôtres le demande, plusieurs fois par seconde
+		if s.mort >= 0.0:
+			continue
 		var loin := s.ou.distance_to(ici)
 		if loin < rayon:
 			rayon = loin
@@ -334,7 +336,9 @@ func _echanger() -> void:
 	var ici := lui.global_position
 	var proche := le_plus_pres(ici, INF)
 	var libres: int = int(nuit.reglages["debout_max"]) - nuit.vivants().size()
-	if proche != null and libres > int(_regles["gardees"]):
+	# Seulement s'il est vraiment près : au-delà de « vrai_m », il redeviendrait simple aussitôt, et le même homme
+	# changeait de corps trois fois par seconde (430 fois dans une nuit).
+	if proche != null and libres > int(_regles["gardees"]) and proche.ou.distance_to(ici) <= float(_regles["vrai_m"]):
 		_rendre_vrai(proche)
 		return
 	# Plus de place : le vrai le plus loin la rend, s'il ne se bat pas.
@@ -346,8 +350,10 @@ func _echanger() -> void:
 	if loin == null:
 		return
 	var a := loin.global_position.distance_to(ici)
-	if a > float(_regles["vrai_m"]) and libres <= int(_regles["gardees"]) \
-			or proche != null and a > proche.ou.distance_to(ici) + float(_regles["marge_m"]):
+	if a > float(_regles["vrai_m"]) + float(_regles["marge_m"]) and (libres <= int(_regles["gardees"]) \
+			or proche != null and a > proche.ou.distance_to(ici) + float(_regles["marge_m"])) \
+			or proche != null and libres <= int(_regles["gardees"]) and proche.ou.distance_to(ici) <= float(_regles["vrai_m"]) \
+			and a > proche.ou.distance_to(ici) + float(_regles["marge_m"]):
 		_rendre_simple(loin)
 
 
