@@ -129,11 +129,13 @@ func _regarder(point: Vector3) -> void:
 
 
 ## Un clic à l'endroit de l'écran où est [param point] ; faux s'il n'est pas à l'écran.
-func _cliquer(point: Vector3, bouton := MOUSE_BUTTON_RIGHT) -> bool:
+func _cliquer(point: Vector3, bouton := MOUSE_BUTTON_RIGHT, sans_bruit := false) -> bool:
 	if not p._heros_la() or p._camera.is_position_behind(point):
 		return false
 	var ou: Vector2 = p._camera.unproject_position(point)
 	if not _ecran().has_point(ou):
+		if sans_bruit:
+			return false
 		_noter("%s n'est pas à l'écran (%s dans %s)" % [p._arrondi(point), ou.round(), _ecran().size])
 		return false
 	await p._clic(ou, bouton)
@@ -216,8 +218,36 @@ func _a_reparer(objet: String, pres_de: Vector3) -> Area3D:
 	return mieux
 
 
+## Des points à cliquer sur une place à réparer, repère de la place : le milieu, puis de part et d'autre, plus haut
+## et plus bas ; ceux du bas, à hauteur d'homme, d'abord après le milieu.
+func _points_de(place: Area3D, _ici: Vector3) -> Array[Vector3]:
+	var t: Vector3 = place.taille
+	var long := Vector3.RIGHT if t.x >= t.z else Vector3.BACK
+	var points: Array[Vector3] = [Vector3.ZERO, Vector3.UP * 0.6, Vector3.DOWN * 0.6]
+	for haut: float in [-t.y / 2.0 + 1.2, -t.y / 2.0 + 2.2, -t.y / 2.0 + 0.5, 0.0]:
+		for cote: float in [0.0, 0.25, -0.25, 0.42, -0.42]:
+			points.append(long * maxf(t.x, t.z) * cote + Vector3.UP * haut)
+	return points
+
+
+## De face, à deux mètres et demi du bord, du côté de [param pres_de] ; à chaque essai, un peu à côté.
+func _reculer_devant(place: Area3D, pres_de: Vector3, essai: int) -> void:
+	var t: Vector3 = place.taille
+	var mince := Vector3.BACK if t.x >= t.z else Vector3.RIGHT
+	var long := Vector3.RIGHT if t.x >= t.z else Vector3.BACK
+	var cote := 1.0 if place.to_local(Vector3(pres_de.x, place.global_position.y, pres_de.z)).dot(mince) >= 0.0 else -1.0
+	var ou: Vector3 = place.to_global(mince * cote * (minf(t.x, t.z) / 2.0 + 2.5) + long * [0.0, 1.8, -1.8][essai % 3])
+	var balise := Node3D.new()
+	p._scene.add_child(balise)
+	balise.global_position = Vector3(ou.x, p._joueur.global_position.y, ou.z)
+	await p._aller_vers(balise, 0.6, 8.0)
+	if is_instance_valid(balise):
+		balise.queue_free()
+
+
 func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
 	var depuis: float = p._temps
+	var essais := 0
 	while p._temps - depuis < limite and not _arret():
 		var place := _a_reparer(objet, pres_de)
 		if place == null:
@@ -234,15 +264,21 @@ func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
 		await p._se_defendre(null)
 		if _arret():
 			return
+		if essais > 0:
+			await _reculer_devant(place, pres_de, essais)
 		await _regarder(place.global_position)
-		for haut: float in [0.0, 0.6, -0.6]:
-			await _cliquer(place.global_position + Vector3.UP * haut)
+		# Le milieu d'abord, puis d'autres points de la place : un pan tombé tout entier est un trou, le clic
+		# passe au travers ou s'arrête sur un reste de mur (050143, quinze pierres en poche, un quart d'heure).
+		var ici: Vector3 = place.to_local(p._joueur.global_position)
+		for point: Vector3 in _points_de(place, ici):
+			await _cliquer(place.to_global(point), MOUSE_BUTTON_RIGHT, true)
 			await p._attendre(0.3)
-			if place.en_cours():
+			if place.en_cours() or _finie():
 				break
 		if not place.en_cours() and not _finie():
-			_noter("%s : le clic ne prend pas (à portée %s, « %s »)" % [place.quoi["nom"], place.a_portee(), place.raison_du_refus()])
-			await p._aller_vers(place, 1.2, 6.0)
+			essais += 1
+			_noter("%s : le clic ne prend pas, essai %d (à portée %s, « %s », héros en %s, place en %s, %s m)" % [place.quoi["nom"], essais, place.a_portee(),
+				place.raison_du_refus(), p._arrondi(p._joueur.global_position), place.global_position.snappedf(0.1), place.taille])
 		while is_instance_valid(place) and place.en_cours() and p._heros_la():
 			await p._attendre(0.2)
 		await p._attendre(0.5)
