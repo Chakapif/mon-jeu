@@ -1,0 +1,11 @@
+La côte de la quête 4 (assets/lieux/cote/)
+
+carcasse.glb — la carcasse dans le sable, au pied du phare :
+  « Shipwreck » par bckface
+  https://sketchfab.com/3d-models/shipwreck-1bedc7892b9e4666b89c0d25cf2a6d1e
+  Licence : Creative Commons Attribution 4.0 (CC BY 4.0)
+  http://creativecommons.org/licenses/by/4.0/
+  Licence lue dans le license.txt de l'archive téléchargée de Sketchfab, le 30/12/2026.
+  Modifications : allégée (3 000 244 triangles ramenés à 30 000), image ramenée à 1024 et
+  passée en WebP, mise à plat, sable du scan et éclats retirés (seule la coque reste),
+  taches claires du scan teintées couleur de rouille, recentrée.
