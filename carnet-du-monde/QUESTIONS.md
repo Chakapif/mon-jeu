@@ -207,3 +207,9 @@ Depuis cent ans, les morts ne meurent plus, et les elfes vieillissent. Les deux 
 - C. **Personne ne sait**, eux non plus.
 - À savoir : avec A, la fin de l'histoire rend aux elfes ce qu'ils ont perdu. Gagner sauve les uns et emporte les autres.
 - Conseil : A.
+
+### M33. Les traces du Vide s'effacent-elles ?
+- A. **Jamais**, tant que ce héros vit. Chaque minute en forme est un choix.
+- B. **Avec le temps**, si on arrête de se servir de cette forme.
+- C. **Contre un prix** : quelqu'un sait les enlever, et demande quelque chose en échange.
+- Conseil : A. C'est la branche la plus puissante du jeu : son prix doit rester.

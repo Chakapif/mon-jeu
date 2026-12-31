@@ -18,7 +18,7 @@
 - **État** : décidée
 
 ## Le Tisseombre
-- **Quoi** : une branche qui tire son pouvoir du Néant. La plus forte du jeu, et la seule qui peut nous tuer avec ses propres sorts.
+- **Quoi** : une branche qui tire son pouvoir du Néant. La plus forte du jeu, et la seule qui peut nous tuer avec ses propres sorts. Rester longtemps en forme du Vide marque le corps, et fait voir ce que les autres ne voient pas : [les traces et le regard](./magie-et-regards.md).
 - **État** : dans le jeu ; son arbre reste à faire
 
 ## Des maîtres sur la carte
