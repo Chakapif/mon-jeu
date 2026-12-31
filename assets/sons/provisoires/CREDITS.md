@@ -45,6 +45,9 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `foudre_effet_2.ogg` | thunderclap_unprocessed.flac | Theon144 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/195738/ |
 | `foudre_effet_3.ogg` | Thunder clap 03 | Marth8880 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/199943/ |
 | `malediction_1.ogg` | Four_Voices_Whispering.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/143902/ |
+| `musique_exploration_1.ogg` | Sad Violin and Orchestra.wav | Cunningar0807 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/394288/ |
+| `musique_exploration_2.ogg` | Introduction 01 | Tristan_Lohengrin | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/243398/ |
+| `musique_exploration_3.ogg` | Oboe slow improvisation.wav | piermic | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/323041/ |
 | `sauron_destruction_1.ogg` | « Destruction ! », **voix de synthèse** (Supertonic 3, voix M5), plus grave, doublée, déformée (`outils/voix/cri_de_sauron.py`) | Supertone Inc. (le modèle) | OpenRAIL-M (faite par une machine) | https://huggingface.co/Supertone/supertonic-3 |
 | `siege_belier_1.ogg` | Punching a Door | Kodack | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/256857/ |
 | `siege_belier_2.ogg` | door knocking pounding.wav | ghaelen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/336391/ |

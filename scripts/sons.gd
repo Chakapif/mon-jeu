@@ -186,6 +186,8 @@ func _suivre_les_provisoires() -> void:
 				if _remplaces.has(evenement):
 					evenements[evenement] = _remplaces[evenement]
 					_remplaces.erase(evenement)
+					_oublier_la_boucle(evenement)
+					continue  # sa boucle à elle revient avec sa fiche
 				# Une boucle provisoire (la pluie du siège) s'en va avec sa fiche.
 				_cibles.erase(evenement)
 				_gains.erase(evenement)
@@ -198,6 +200,7 @@ func _suivre_les_provisoires() -> void:
 			if not _provisoires[evenement].get("remplace", false) or is_same(evenements[evenement], _provisoires[evenement]):
 				continue
 			_remplaces[evenement] = evenements[evenement]
+			_oublier_la_boucle(evenement)  # la musique d'avant laisse place à la provisoire
 		evenements[evenement] = _provisoires[evenement]
 		for chemin in _provisoires[evenement].get("fichiers", []):
 			_demander(chemin)
@@ -685,9 +688,51 @@ func _process(delta: float) -> void:
 				or (gain == cible and not is_equal_approx(lecteur.volume_db, volume)):
 			lecteur.volume_db = volume
 		if gain > 0.0 and not lecteur.playing:
-			lecteur.play()
+			if fiche.get("morceaux", false):
+				_morceau_suivant(evenement, lecteur, fiche)
+			else:
+				lecteur.play()
 		elif gain <= 0.0 and cible <= 0.0 and lecteur.playing and not fiche.get("continue", false):
 			lecteur.stop()
+
+
+# Une musique « en morceaux » ne tourne pas sans fin : un morceau, une à trois minutes de
+# silence (« musique_silence_s » de sons.json, l'ambiance seule), puis un autre morceau.
+var _reprises := {}   # musique en morceaux -> l'heure (ms, en vrai) où elle reprend ; 0 : pas de silence en cours
+
+func _morceau_suivant(evenement: String, lecteur: AudioStreamPlayer, fiche: Dictionary) -> void:
+	var maintenant := Time.get_ticks_msec()
+	var reprise: int = _reprises.get(evenement, 0)
+	if reprise == 0 and lecteur.has_meta("a_joue"):
+		var bornes: Array = reglages.get("musique_silence_s", [60.0, 180.0])
+		var silence := randf_range(float(bornes[0]), float(bornes[-1]))
+		_reprises[evenement] = maintenant + roundi(silence * 1000.0)
+		get_node("/root/Debug").noter("sons", "musique %s : se tait %.0f s, l'ambiance seule" % [evenement, silence])
+		return
+	if maintenant < reprise:
+		return
+	_reprises.erase(evenement)
+	# Un autre morceau que le dernier, s'il y en a plusieurs.
+	var avant: AudioStream = lecteur.stream
+	var flux := _choisir_flux(evenement, fiche)
+	for essai in 4:
+		if flux == null or flux != avant or fiche.get("fichiers", []).size() < 2:
+			break
+		flux = _choisir_flux(evenement, fiche)
+	if flux == null:
+		return
+	lecteur.stream = flux
+	lecteur.set_meta("a_joue", true)
+	lecteur.play()
+	get_node("/root/Debug").noter("sons", "musique %s : un morceau, %s, %.0f s" % [evenement, flux.resource_path.get_file(), flux.get_length()])
+
+
+# Le lecteur d'une boucle dont la fiche change : il sera refait, au même volume.
+func _oublier_la_boucle(evenement: String) -> void:
+	if _boucles.has(evenement):
+		_boucles[evenement].queue_free()
+		_boucles.erase(evenement)
+	_reprises.erase(evenement)
 
 
 func _creer_boucle(evenement: String) -> AudioStreamPlayer:
@@ -696,7 +741,8 @@ func _creer_boucle(evenement: String) -> AudioStreamPlayer:
 	if flux == null:
 		return null
 	var lecteur := AudioStreamPlayer.new()
-	lecteur.stream = _en_boucle(flux)
+	# En morceaux : _morceau_suivant() choisit et lance chacun, sans boucle.
+	lecteur.stream = null if fiche.get("morceaux", false) else _en_boucle(flux)
 	lecteur.bus = fiche.get("bus", "Ambiance")
 	add_child(lecteur)
 	_boucles[evenement] = lecteur

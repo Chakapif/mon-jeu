@@ -8,6 +8,7 @@
 		"eau_pres": 4.0,
 		"eau_loin": 28.0,
 		"intervalle_pas": 0.4,
+		"musique_silence_s": [60.0, 180.0],
 		"barriere_crepite_s": 4.0,
 		"pas_ennemis_max": 4,
 		"tirs": {"squelette_arbaletrier": "arbalete", "squelette_mage_feu": "boule_de_feu", "squelette_mage_foudre": "foudre"}
@@ -116,7 +117,7 @@
 		"vent_vol": {"fichiers": ["res://assets/sons/vent/vent_boucle.ogg"], "volume_db": -6, "portee": 40, "pique_db": 8, "pique_ton": 0.35},
 		"musique_exploration": {"fichiers": ["res://assets/musiques/exploration/exploration_theme.ogg"], "bus": "Musique", "volume_db": -6, "continue": true},
 		"musique_combat": {"fichiers": ["res://assets/musiques/combat/battle_theme_boucle.ogg"], "bus": "Musique", "volume_db": -6},
-		"ambiance_foret": {"fichiers": ["res://assets/musiques/foret/foret.mp3"], "bus": "Ambiance", "volume_db": -10},
+		"ambiance_foret": {"fichiers": ["res://assets/musiques/foret/foret.mp3"], "bus": "Ambiance", "volume_db": -14},
 		"cascade_boucle": {"fichiers": ["res://assets/musiques/riviere/riviere.mp3"], "bus": "Ambiance", "volume_db": -2, "ton": 1.25, "portee": 65},
 		"ambiance_eau": {"fichiers": ["res://assets/musiques/riviere/riviere.mp3"], "bus": "Ambiance", "volume_db": -6}
 	}

@@ -236,6 +236,18 @@
 			"provisoire": true,
 			"volume_db": -4
 		},
+		"musique_exploration": {
+			"fichiers": [
+				"res://assets/sons/provisoires/musique_exploration_1.ogg",
+				"res://assets/sons/provisoires/musique_exploration_2.ogg",
+				"res://assets/sons/provisoires/musique_exploration_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -15,
+			"bus": "Musique",
+			"remplace": true,
+			"morceaux": true
+		},
 		"sauron_destruction": {
 			"fichiers": [
 				"res://assets/sons/provisoires/sauron_destruction_1.ogg"
