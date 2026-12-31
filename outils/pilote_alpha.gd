@@ -765,6 +765,7 @@ func _jouer_l_histoire() -> void:
 		ligne["commencee"] = _heure(_temps)
 		if _traversee != "" and _essai_combat == "":
 			await _faire_les_courses()  # avant la suite : à manger et à boire, s'il a des pièces
+			await _passer_au_coffre()   # le coffre personnel : reprendre après une mort, mettre en réserve
 			await _porter_le_meilleur()
 		var vus_ecran := 0
 		var vus_carte := 0
@@ -4702,6 +4703,104 @@ func _arme_permise(cle: String) -> bool:
 		"arc": return cle.begins_with("arc")
 		"epee": return _est_de_melee(cle)
 	return true
+
+
+# --- Le coffre personnel (coffre_personnel.gd) : ce qui reste après la mort -----------------------
+
+const COFFRE_TOUS_LES_S := 600.0
+var _coffre_a := -1000.0
+var _morts_au_coffre := 0
+
+
+## Comme un joueur : à pied au coffre de la grande tour, F (ou clic droit), la fenêtre ouverte ;
+## un clic droit sur une case l'envoie de l'autre côté (fenetre_coffre.gd). Après une mort il
+## y reprend une arme de sa façon, ce qui vaut mieux que ce qu'il porte, et des provisions ; il y
+## laisse ce qu'il a en double : une arme, une pièce d'armure, les provisions au-delà de six.
+func _passer_au_coffre() -> void:
+	if _traversee == "" or _fini_sur_mort or not _heros_la() or _temps - _coffre_a < COFFRE_TOUS_LES_S:
+		return
+	var coffre := _noeud_au_script("/coffre_personnel.gd")
+	var apres_une_mort := _morts_traversee > _morts_au_coffre
+	if coffre == null or _distance(coffre) > (260.0 if apres_une_mort else 120.0):
+		return
+	_coffre_a = _temps
+	_noter("coffre personnel, à %.0f m%s : il y va" % [_distance(coffre), " (après la mort n° %d)" % _morts_traversee if apres_une_mort else ""])
+	await _aller_vers(coffre, 1.6, 120.0)
+	if _fini_sur_mort or _distance(coffre) > 2.6:
+		_noter("coffre personnel : pas arrivé (%.1f m) : il laisse" % _distance(coffre))
+		return
+	var fen = coffre.get("fenetre")
+	await _viser(coffre)
+	await _appuyer(KEY_F)
+	await _attendre(0.5)
+	if fen == null or not fen.est_ouverte():
+		await _clic(_camera.unproject_position(coffre.global_position + Vector3.UP * 0.5), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.5)
+	fen = coffre.get("fenetre")
+	if fen == null or not fen.est_ouverte():
+		_noter("coffre personnel : la fenêtre ne s'ouvre pas (F puis clic droit)")
+		return
+	_morts_au_coffre = _morts_traversee
+	var repris: PackedStringArray = []
+	var laisses: PackedStringArray = []
+	for fois in 16:
+		var c: Control = _case_du_coffre(fen.grille_coffre, true, repris)
+		if c == null:
+			break
+		repris.append(str(c.get("cle")))
+		await _clic(c.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.3)
+	for fois in 8:
+		var c: Control = _case_du_coffre(fen.grille_sac, false, laisses)
+		if c == null:
+			break
+		laisses.append(str(c.get("cle")))
+		await _clic(c.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.3)
+	await _appuyer(KEY_ESCAPE)
+	await _attendre(0.3)
+	_noter("coffre personnel : repris %s ; laissé %s ; %d provisions au sac" % [", ".join(repris) if not repris.is_empty() else "rien",
+		", ".join(laisses) if not laisses.is_empty() else "rien", _provisions()])
+
+
+## La case à envoyer : du coffre ([param reprendre]) ce qui sert, du sac ce qui est en double.
+func _case_du_coffre(grille: Control, reprendre: bool, deja: PackedStringArray) -> Control:
+	if grille == null:
+		return null
+	var armes_au_sac := 0
+	var pieces_au_sac := 0
+	if not reprendre:
+		for n: Node in grille.get_children():
+			var k := str(n.get("cle")) if n.get("cle") != null else ""
+			if k == "":
+				continue
+			if _est_une_arme(k) and _arme_permise(k):
+				armes_au_sac += 1
+			elif str(Catalogue.obtenir_objet(k.get_slice(":", 0)).get("emplacement", "")) != "":
+				pieces_au_sac += 1
+	for n: Node in grille.get_children():
+		var cle := str(n.get("cle")) if n.get("cle") != null else ""
+		if cle == "" or not n is Control or cle in deja or not (n as Control).is_visible_in_tree():
+			continue
+		var bulle := str((n as Control).tooltip_text)
+		var place := str(Catalogue.obtenir_objet(cle.get_slice(":", 0)).get("emplacement", ""))
+		if reprendre:
+			var tenue := str(_personnage().equipement.obtenir("arme"))
+			if _est_une_arme(cle) and _arme_permise(cle) and (not _arme_permise(tenue) or tenue == "" or _vaut_mieux(cle)):
+				return n
+			if place != "" and not _est_une_arme(cle) and _vaut_mieux(cle):
+				return n
+			if _soigne(cle, bulle) and _provisions() < 6:
+				return n
+		else:
+			if _est_une_arme(cle) and _arme_permise(cle) and armes_au_sac >= 1 and str(_personnage().equipement.obtenir("arme")) != "":
+				return n  # une arme de réserve : le héros suivant la reprendra
+			if place != "" and not _est_une_arme(cle) and pieces_au_sac >= 1 and not _vaut_mieux(cle):
+				return n
+			var q := maxi(1, int(n.get("quantite")) if n.get("quantite") != null else 1)
+			if _soigne(cle, bulle) and _provisions() - q >= 6:
+				return n  # en réserve, sans descendre sous six au sac
+	return null
 
 
 ## Mieux que ce qu'il porte : la même lecture que la boutique (rayon_marchand.gd, _vaut_mieux).
