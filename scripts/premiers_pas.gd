@@ -52,4 +52,15 @@ func _lire_le_fichier() -> void:
 func _lire_la_source() -> String:
 	var barre: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
 	return "\n".join(_livrees.map(func(ligne: Dictionary) -> String:
-		return JSON.stringify(ligne.merged({"texte": NomsDeTouches.dans(ligne["texte"], barre)}, true), "", false)))
+		var montree := ligne.merged({"texte": texte_de(ligne, barre)}, true)
+		montree.erase("sans_le_sort")
+		return JSON.stringify(montree, "", false)))
+
+
+## Le texte de [param ligne] pour cette barre : si son sort n'y est pas, « sans_le_sort » dit quoi
+## faire, au lieu d'une touche « ? ».
+static func texte_de(ligne: Dictionary, barre: Array) -> String:
+	for morceau: String in String(ligne["texte"]).split("{sort:").slice(1):
+		if ligne.has("sans_le_sort") and not morceau.get_slice("}", 0) in barre:
+			return NomsDeTouches.dans(ligne["sans_le_sort"], barre)
+	return NomsDeTouches.dans(ligne["texte"], barre)

@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_premiers_pas_panneau.gd
 
+const PremiersPas := preload("res://scripts/premiers_pas.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Panneau := preload("res://scripts/premiers_pas_panneau.gd")
 const Liste := preload("res://scripts/liste_a_tester.gd")
@@ -54,6 +55,13 @@ func _lancer() -> void:
 	var touche := NomsDeTouches.des_actions(["avancer"])
 	_verifier(premiere != null and premiere.text.contains("Marche : " + touche) and not premiere.text.contains("{"),
 		"la première ligne dit la vraie touche (%s)" % (premiere.text if premiere != null else "absente"))
+	# Un héros neuf a ses sorts de départ : aucune touche inconnue. Sans le sort sur la barre, la
+	# ligne dit quoi faire.
+	var inconnues := panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return "?" in l["texte"]).map(func(l: Dictionary) -> String: return l["texte"])
+	_verifier(inconnues.is_empty(), "partie neuve : chaque ligne nomme sa touche %s" % [inconnues])
+	for carte: String in ["essai", "grand_siege"]:
+		var sans := PremiersPas.lignes_de(carte).map(func(l: Dictionary) -> String: return PremiersPas.texte_de(l, []))
+		_verifier(sans.all(func(x: String) -> bool: return not "?" in x and not "{" in x), "%s, barre vide : ni « ? » ni accolade %s" % [carte, sans])
 	# Le joueur change sa touche : la ligne suit.
 	InputMap.action_erase_events("avancer")
 	var nouvelle := InputEventKey.new()
