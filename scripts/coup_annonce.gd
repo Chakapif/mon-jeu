@@ -195,7 +195,7 @@ func _abattre() -> void:
 		var part: float = fiche["degats_part"] if rarete == "" \
 			else _ennemi.force * RegleDegats.avant_armure(fiche["degats_part"], rarete)
 		var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
-		var pare: bool = fiche["parable"] and combat.bouclier_leve()
+		var pare: bool = fiche["parable"] and combat.pare()
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
 		arrete = arrete or pare

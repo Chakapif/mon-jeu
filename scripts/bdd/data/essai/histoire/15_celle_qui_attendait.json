@@ -40,7 +40,10 @@
 	"memoire": {
 		"vu:maelle_morte": true
 	},
-	"donne": {},
+	"donne": {
+		"emplacement": "casque",
+		"rarete": "epique"
+	},
 	"passe": "Maëlle n'avait pas bougé. Elle avait dix-neuf ans. Elle n'est pas revenue seule.",
 	"a_tester": {
 		"commande": "/lieu maelle"

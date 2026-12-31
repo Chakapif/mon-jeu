@@ -53,6 +53,7 @@ var _monte_a := -1.0
 var _regarde_dans := 0.0
 var _tournes := {}          # les morts de la côte déjà tournés vers la mer
 var _retenu := {}           # qui le retient (une scène de quête) : il ne repart pas, il attend
+var _a_quai := false        # retenu à quai : il n'avance plus du tout (un essai de la scène)
 
 
 static func lire() -> Dictionary:
@@ -115,6 +116,7 @@ func _venir(depuis_s: float) -> void:
 	a_bord = false
 	_monte_a = -1.0
 	_retenu.clear()
+	_a_quai = false
 	_fin = INF
 	pont = Pont.new(reglages["navire"])
 	add_child(pont)
@@ -151,7 +153,7 @@ func _physics_process(delta: float) -> void:
 	if pont == null:
 		return
 	temps += delta
-	var attend := not _retenu.is_empty() and temps >= _fin  # son heure passée, retenu : il ne bouge plus
+	var attend := not _retenu.is_empty() and (temps >= _fin or _a_quai)  # son heure passée, retenu : il ne bouge plus
 	if not attend:
 		pont.avancer(Vector3(0.0, 0.0, float(reglages["couloir"]["vitesse"])) * delta, equipage.tous())
 	_suivre_le_heros()
@@ -162,16 +164,22 @@ func _physics_process(delta: float) -> void:
 
 
 ## [param qui] le retient (vrai) : la troisième cloche sonne, mais il ne repart pas, il
-## attend. Laissé (faux) : s'il devait déjà être parti, il part sursis_s plus tard.
-func retenir(qui: String, oui: bool) -> void:
-	if oui == _retenu.has(qui) or pont == null:
+## attend ; [param a_quai] : il n'avance plus du tout. Laissé (faux) : s'il devait déjà
+## être parti, il part sursis_s plus tard.
+func retenir(qui: String, oui: bool, a_quai := false) -> void:
+	if pont == null:
+		return
+	_a_quai = a_quai and oui or _a_quai and oui
+	if oui == _retenu.has(qui):
 		return
 	if oui:
 		_retenu[qui] = true
 	else:
 		_retenu.erase(qui)
-		if _retenu.is_empty() and _fin < INF:
-			_fin = maxf(_fin, temps + float(reglages["cloche"]["sursis_s"]))
+		if _retenu.is_empty():
+			_a_quai = false
+			if _fin < INF:
+				_fin = maxf(_fin, temps + float(reglages["cloche"]["sursis_s"]))
 	_noter("%s : %s" % [qui, "retenu, il ne repart pas avant la fin de la scène" if oui else "laissé, il peut repartir"])
 
 

@@ -532,8 +532,10 @@ func _verifier_le_sol() -> void:
 	_sol_a_verifier = false
 	if _sait_revenir():
 		return
+	# Le bout du chemin vers le dernier point sûr ; aucun chemin : ce point-là, droit devant.
+	var route: PackedVector3Array = _ennemi._navigation.chemin(_dernier_sur, _ennemi.global_position)
 	_retour = _regles["sol"]["retour_max_s"]
-	_but = _ennemi._navigation.chemin(_dernier_sur, _ennemi.global_position)[-1]
+	_but = route[-1] if not route.is_empty() else _dernier_sur
 	_ennemi._jouer(_ennemi.anim_poursuite)
 
 

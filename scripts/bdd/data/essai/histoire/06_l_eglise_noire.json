@@ -61,7 +61,7 @@
 				0.0,
 				-150.0
 			],
-			"ou": "dans l'église, là où tu es",
+			"ou": "sur le parvis de l'église, là où tu es",
 			"ici": true
 		},
 		{
@@ -70,7 +70,7 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : registre lu",
 			"exemple": "[histoire] passage : registre lu",
-			"journal": "Le prêtre tenait un registre.",
+			"journal": "Le prêtre tenait un registre. Entre dans l'église, lis-le.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -92,12 +92,11 @@
 				"vu:registre": true
 			},
 			"lieu": [
-				50.0,
+				61.6,
 				0.0,
-				-150.0
+				-168.1
 			],
-			"ou": "dans l'église, là où tu es",
-			"ici": true
+			"ou": "dans l'église, au fond, sous la lampe"
 		}
 	],
 	"memoire": {},

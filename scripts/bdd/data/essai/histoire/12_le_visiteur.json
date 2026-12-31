@@ -48,7 +48,10 @@
 		"choix:refus_morvan": true,
 		"fait:portails_morvan": true
 	},
-	"donne": {},
+	"donne": {
+		"emplacement": "arme",
+		"rarete": "epique"
+	},
 	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé trois portes ouvertes.",
 	"a_tester": {
 		"commande": "/lieu chateau"

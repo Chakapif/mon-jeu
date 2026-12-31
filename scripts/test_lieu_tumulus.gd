@@ -529,7 +529,9 @@ func _tester_voute() -> void:
 	_perso.restaurer_tout()
 	var pv := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
-	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["roi"]["fendre"]["degats_part"])) < 0.02, "resté dessus, il perd ce qui est écrit")
+	var perdu := float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()
+	_verifier(absf(perdu - float(_lieu.fiche["roi"]["fendre"]["degats_part"])) < 0.02, "resté dessus, il perd ce qui est écrit : %.0f %% de sa vie pour %.0f %% (%d → %d, sans équipement %d, au plus %d, coup « %s »)" % [
+		perdu * 100.0, float(_lieu.fiche["roi"]["fendre"]["degats_part"]) * 100.0, pv, _perso.obtenir_pv(), _perso.pv_max_sans_equipement(), _perso.obtenir_pv_max(), cerveau.coup])
 	_coucher_les_gardes()
 	for tombeau in _lieu.tombeaux:
 		_lieu.frappe_ici(tombeau.global_position, 2.9)

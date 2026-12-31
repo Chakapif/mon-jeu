@@ -308,11 +308,13 @@ func _foncer(delta: float) -> void:
 			continue
 		_touches.append(heros)
 		var combat: Node = heros.get_node("CombatJoueur")
-		if not combat.est_vivant() or combat.protege():
+		if not combat.est_vivant():
 			continue
-		if combat.bouclier_leve():
+		if combat.pare():  # le bouclier, ou Dispersion qui en tient lieu
 			_paree(heros)
 			return
+		if combat.protege():
+			continue
 		_toucher(heros, combat)
 	if not _sol_devant(sens):
 		_finir("au bord", 0.0)

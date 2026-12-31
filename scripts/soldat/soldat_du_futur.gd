@@ -7,8 +7,9 @@ extends Node
 ## de l'arme : le prendre (/facon soldat) le donne s'il ne l'a pas et l'équipe, l'arme d'avant au
 ## sac ; une autre arme équipée le range au sac ; l'équiper depuis le sac fait revenir le Soldat.
 ## Rendu, le fusil retourne au sac et l'arme d'avant revient. La partie le garde, comme tout objet.
-## À la mort, il est perdu : ni sac, ni arme, ni coffre du compte. L'épave (epave.gd) le montre de
-## nouveau, à reprendre, dès que le héros n'en a plus aucun (possede_un_fusil()).
+## Le fusil de précision (PRECISION) est un second objet : la molette passe de l'un à l'autre s'il
+## a les deux. À la mort, tous sont perdus : ni sac, ni arme, ni coffre du compte. L'épave
+## (epave.gd) montre de nouveau chacun, à reprendre, dès que le héros ne l'a plus (possede()).
 ##
 ## Ici, ce qui décide ; l'arme à l'écran est dans fusil_vue.gd, le viseur et la barre dans
 ## interface_soldat.gd, qui suivent les signaux. La caméra est à lui : celle du jeu reste
@@ -33,9 +34,13 @@ signal recharge_finie
 ## « chargeur_retire », « chargeur_mis » ou « culasse ».
 signal temps_de_recharge(lequel: String)
 signal or_eclate(point: Vector3)
+## La molette : il change d'arme (« carabine » ou « precision »), avec le geste.
+signal arme_changee(nom: String)
 
 const SYSTEME := "soldat_du_futur"
 const ID := "soldat"
+## L'action qui libère le pointeur en vue du fusil (InputMap), posée par ce script si elle manque.
+const POINTEUR := "liberer_pointeur"
 const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
 const ROULADE := "roulade_soldat"
 const SORT_FUSIL := "tir_fusil"
@@ -43,8 +48,12 @@ const SORT_GRENADE := "grenade_soldat"
 const Bulle := preload("res://scripts/bulle_monde.gd")
 ## L'objet fusil : une surprise, ni marchand ni butin (étiquette « a_part », catalogue.gd).
 const FUSIL := "fusil_du_futur"
-## Tous les fusils du Soldat : la mort les fait perdre.
-const FUSILS := [FUSIL]
+## Le fusil de précision, un autre objet, à part lui aussi.
+const PRECISION := "fusil_de_precision"
+## Tous les fusils du Soldat, dans l'ordre de la molette : la mort les fait perdre.
+const FUSILS := [FUSIL, PRECISION]
+## L'arme que tient le héros, selon l'objet équipé.
+const ARME_DE := {FUSIL: "carabine", PRECISION: "precision"}
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -59,12 +68,14 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
+const Meteorites := preload("res://scripts/meteorites.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
 const Malus := preload("res://scripts/soldat/malus_soldat.gd")
 const MondeHostile := preload("res://scripts/soldat/monde_hostile.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
 const LIRE_UN_CORPS_S := 0.1
@@ -86,6 +97,22 @@ var recharge := 0.0    ## secondes avant la fin de la recharge
 var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
 var ecart := 0.0       ## degrés de plus, après une rafale
 var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
+var arme := "carabine" ## celle qu'il a en main
+## Le fusil que prendre() équipe quand aucun n'est en main : le dernier ramassé.
+var fusil_voulu: String = FUSIL
+var _ramasse := ""  # le fusil que l'épave donne, le temps de ramasser()
+var _zoom := {}         # arme : grossissement de sa lunette en ce moment
+var _zoom_voulu := {}   # arme : celui que la molette a choisi ; il y glisse
+var _deux_dit := false  # la phrase des deux fusils, une fois
+## Le pointeur libre (POINTEUR, Alt gauche) : tenu, ou laissé libre par un appui bref.
+var _pointeur_tenu := false
+var _pointeur_garde := false
+var _pointeur_depuis := 0.0
+var _pointeur_chiffre := false  # un chiffre pendant la touche tenue (Alt + 1 à 6) : rien n'est gardé
+## Les réglages de l'arme en main : « fusil », ou « fusil » et « precision » réunis.
+var fiche_arme: Dictionary = reglages["fusil"]
+var _balles_de := {}        # ce qui reste dans le chargeur de l'arme posée
+var _avant_changement := 0.0
 var _a_la_lunette := false  # pour écrire au journal quand l'œil y entre et en sort
 var _trop_loin := false     # pour écrire au journal quand le viseur passe la portée
 var _portees_d_avant := {}  # dessin (numéro) -> [dessin, début, fin] : la lunette les a grossies
@@ -151,7 +178,7 @@ func _ready() -> void:
 	_donnees = get_node("/root/Joueur")
 	corps_vise = CorpsVise.new(reglages["fusil"])
 	# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
-	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / float(reglages["vue"]["lunette_grossit"])))
+	_calculer_la_lunette()
 	_facons = get_parent()
 	_carte = _facons.get_parent()
 	_joueur = _carte.get_node("Player")
@@ -185,10 +212,12 @@ func _ready() -> void:
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
-	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre)
+	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre, possede_un_fusil)  # caché sans fusil
+	_poser_l_action_du_pointeur()
 	_activer(false)
 	_equipement().change.connect(_sur_l_equipement)
 	_donnees.personnage.pv_change.connect(_sur_la_vie)
+	_donnees.inventaire.change.connect(_sur_le_sac)
 	_arme_vue = _equipement().a_lui("arme")
 	if fusil_equipe():  # une partie, une carte : le fusil était équipé, le Soldat revient
 		_demander_la_reprise("fusil équipé à l'arrivée")
@@ -200,8 +229,12 @@ func _exit_tree() -> void:
 		_equipement().change.disconnect(_sur_l_equipement)
 	if _donnees.personnage.pv_change.is_connected(_sur_la_vie):
 		_donnees.personnage.pv_change.disconnect(_sur_la_vie)
+	if _donnees.inventaire.change.is_connected(_sur_le_sac):
+		_donnees.inventaire.change.disconnect(_sur_le_sac)
 	_voir_loin(false)
 	Commandes.oublier("hostile")
+	Meteorites.plus_souvent = 1.0
+	Meteorites.plus_pres = 1.0
 
 
 func _commande_du_monde(mots: PackedStringArray) -> String:
@@ -213,6 +246,7 @@ func _notification(quoi: int) -> void:
 		_fenetre_active = true
 	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_fenetre_active = false
+		_pointeur_tenu = false  # Alt+Tab : la touche lâchée ailleurs ne revient pas
 		_tout_relacher()
 	elif quoi == NOTIFICATION_PAUSED:
 		_tout_relacher()
@@ -223,6 +257,7 @@ func _activer(oui: bool) -> void:
 	set_physics_process(oui)
 	set_process_input(oui)
 	set_process_shortcut_input(oui)
+	set_process_unhandled_input(oui)
 
 
 # --- Prendre, lever, baisser, rendre ---------------------------------------------------
@@ -233,7 +268,9 @@ func prendre() -> String:
 		return "Pas maintenant"
 	voulu = true
 	repose = false
-	balles = int(reglages["fusil"]["balles"])
+	_prendre_l_arme("carabine")
+	_balles_de = {}
+	balles = int(fiche_arme["balles"])
 	grenades = int(reglages["grenade"]["nombre"])
 	recharge = 0.0
 	_avant_grenade = 0.0
@@ -245,8 +282,11 @@ func prendre() -> String:
 	if refus != "":
 		voulu = false
 		return refus
+	_prendre_l_arme(ARME_DE[fusil_en_main()])
+	balles = int(fiche_arme["balles"])
 	_range_par = ""
 	_baisse_par = "pris"
+	_dire_les_deux_fusils()
 	_activer(true)
 	_suivre_la_situation()
 	return ""
@@ -284,19 +324,47 @@ func _equipement() -> Equipement:
 	return _donnees.personnage.equipement
 
 
-## Le fusil est à la place de l'arme, à lui (pas prêté).
+## Un fusil du Soldat est à la place de l'arme, à lui (pas prêté).
 func fusil_equipe() -> bool:
-	return _equipement().a_lui("arme") == FUSIL
+	return fusil_en_main() != ""
+
+
+## L'objet fusil équipé, "" si aucun.
+func fusil_en_main() -> String:
+	var cle: String = _equipement().a_lui("arme")
+	return cle if cle in FUSILS else ""
+
+
+## Vrai si ce fusil est au sac.
+func au_sac(cle: String) -> bool:
+	return _donnees.inventaire.possede(cle, 1)
+
+
+## Ramasser un fusil (l'épave) : il est donné et équipé ; le Soldat commence s'il ne l'était pas.
+func ramasser(cle: String) -> String:
+	fusil_voulu = cle
+	_ramasse = cle
+	var refus: String
+	if voulu and _facons != null and _facons.en_cours == ID:
+		refus = _mettre_le_fusil()
+	else:
+		refus = _facons.prendre(ID) if _facons != null else "Pas maintenant"
+	_ramasse = ""
+	return refus
 
 
 ## Vrai si le héros a un fusil du Soldat : en main, au sac ou dans le coffre du compte.
 func possede_un_fusil() -> bool:
-	var coffre: Inventaire = _coffre_du_compte()
 	for cle: String in FUSILS:
-		if _equipement().a_lui("arme") == cle or _donnees.inventaire.possede(cle, 1) \
-				or coffre != null and coffre.possede(cle, 1):
+		if possede(cle):
 			return true
 	return false
+
+
+## Vrai si le héros a ce fusil : en main, au sac ou dans le coffre du compte.
+func possede(cle: String) -> bool:
+	var coffre: Inventaire = _coffre_du_compte()
+	return _equipement().a_lui("arme") == cle or au_sac(cle) or coffre != null and coffre.possede(cle, 1)
 
 
 func _coffre_du_compte() -> Inventaire:
@@ -313,24 +381,32 @@ func _sur_la_vie(pv: int, _pv_max: int) -> void:
 
 func _perdre_les_fusils(pourquoi: String) -> void:
 	var perdus: Array[String] = []
+	var lesquels: Array[String] = []
 	var coffre: Inventaire = _coffre_du_compte()
 	_s_equipe = true
 	for cle: String in FUSILS:
+		if possede(cle):
+			lesquels.append(cle)
 		if _equipement().a_lui("arme") == cle:
 			_equipement().retirer_objet("arme")
-			perdus.append("en main")
+			_ajouter_une_fois(perdus, "en main")
 			if _arme_d_avant != "" and _donnees.inventaire.possede(_arme_d_avant, 1):
 				_donnees.equiper("arme", _arme_d_avant)
 		var au_sac: int = _donnees.inventaire.compter(cle)
 		if au_sac > 0:
 			_donnees.inventaire.retirer(cle, au_sac)
-			perdus.append("au sac")
+			_ajouter_une_fois(perdus, "au sac")
 		if coffre != null and coffre.possede(cle, 1):
 			coffre.retirer(cle, coffre.compter(cle))
-			perdus.append("au coffre")
+			_ajouter_une_fois(perdus, "au coffre")
 	_s_equipe = false
 	_arme_vue = _equipement().a_lui("arme")
-	_noter("fusil perdu (%s) : %s ; il attend dans l'épave" % [pourquoi, ", ".join(perdus)])
+	_noter("fusil perdu (%s) : %s (%s) ; l'épave l'attend" % [pourquoi, ", ".join(perdus), ", ".join(lesquels)])
+
+
+func _ajouter_une_fois(liste: Array[String], quoi: String) -> void:
+	if not quoi in liste:
+		liste.append(quoi)
 
 
 func _nom_de(cle: String) -> String:
@@ -339,26 +415,42 @@ func _nom_de(cle: String) -> String:
 
 # Prendre le Soldat : le fusil dans le sac s'il n'y est pas, puis à la place de l'arme. Sac plein :
 # rien ne change, un message le dit. "" : il est équipé.
+# Un fusil déjà en main reste. Sinon le dernier voulu s'il est au sac, un autre au sac, ou le voulu,
+# donné. Ramassé (l'épave) : celui-là, donné s'il le faut, change de place avec celui en main.
+# Une autre arme garde sa place au sac pour le retour.
 func _mettre_le_fusil() -> String:
-	if fusil_equipe():
+	if _ramasse == "" and fusil_equipe():
+		return ""
+	var cle := _ramasse if _ramasse != "" else fusil_voulu
+	if _ramasse == "" and not au_sac(cle):
+		for autre: String in FUSILS:
+			if au_sac(autre):
+				cle = autre
+				break
+	if fusil_en_main() == cle:
 		return ""
 	var donnees := get_node("/root/Joueur")
 	var sac: Inventaire = donnees.inventaire
-	if not sac.possede(FUSIL, 1):
-		if sac.place_pour(FUSIL) <= 0:
+	if not sac.possede(cle, 1):
+		if sac.place_pour(cle) <= 0:
 			_noter("fusil : sac plein, rien n'est donné ni perdu")
 			return "Sac plein : fais une place pour le fusil"
-		sac.ajouter(FUSIL, 1)
-		_noter("fusil donné, dans le sac")
-	_arme_d_avant = _equipement().a_lui("arme")
+		sac.ajouter(cle, 1)
+		_noter("fusil donné, dans le sac : " + cle)
+	var avant: String = _equipement().a_lui("arme")
+	if not avant in FUSILS:
+		_arme_d_avant = avant
 	_s_equipe = true
-	var fait: bool = donnees.equiper("arme", FUSIL)
+	var fait: bool = donnees.equiper("arme", cle)
 	_s_equipe = false
 	_arme_vue = _equipement().a_lui("arme")
 	if not fait:
 		_noter("fusil : il ne s'équipe pas ici")
 		return "Le fusil ne s'équipe pas ici"
-	_noter("fusil équipé, à la place de : %s (au sac)" % _nom_de(_arme_d_avant))
+	_noter("fusil équipé, à la place de : %s (au sac) ; %s" % [_nom_de(avant), cle])
+	if voulu and avant in FUSILS:
+		_passer_a(ARME_DE[cle])
+	_dire_les_deux_fusils()
 	return ""
 
 
@@ -400,13 +492,16 @@ func _sur_l_equipement() -> void:
 		return
 	var avant := _arme_vue
 	_arme_vue = arme
-	if arme == FUSIL:
-		_arme_d_avant = avant  # au sac à sa place : elle reviendra quand il sera rendu
+	if arme in FUSILS:
+		if not avant in FUSILS:
+			_arme_d_avant = avant  # au sac à sa place : elle reviendra quand il sera rendu
 		if voulu:
-			_noter("fusil repris : équipé depuis le sac")
+			_noter("fusil repris : équipé depuis le sac (%s)" % arme)
+			if ARME_DE[arme] != self.arme:
+				_passer_a(ARME_DE[arme])
 		else:
 			_demander_la_reprise("fusil équipé depuis le sac")
-	elif avant == FUSIL and voulu:
+	elif avant in FUSILS and voulu:
 		_range_par = "%s équipée" % _nom_de(arme) if arme != "" else "retiré"
 		_noter("fusil rangé au sac : " + _range_par)
 
@@ -474,7 +569,7 @@ func _lever() -> void:
 	_montrer_le_chargeur()
 	_son("soldat_fusil_leve")
 	_noter("fusil levé (%s) en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
-		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), float(reglages["vue"]["lunette_grossit"])])
+		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), grossit()])
 	_voir_loin(true)
 	leve.emit()
 
@@ -483,6 +578,8 @@ func _baisser(raison: String) -> void:
 	if not en_main:
 		return
 	en_main = false
+	_pointeur_tenu = false
+	_pointeur_garde = false
 	_tout_relacher()
 	accroupi = false
 	corps_vise.oublier()
@@ -577,6 +674,9 @@ func _suivre_le_malus() -> void:
 	if la == _malus_la:
 		return
 	_malus_la = la
+	var meteorites: Dictionary = reglages["meteorites"]
+	Meteorites.plus_souvent = float(meteorites["plus_souvent"]) if la else 1.0
+	Meteorites.plus_pres = float(meteorites["plus_pres"]) if la else 1.0
 	if malus == null:
 		return
 	var lignes: Array[String] = malus.lignes()
@@ -617,6 +717,7 @@ func _process(delta: float) -> void:
 	_rig.vue_libre = a_la_vue
 	if not _rig.vue_libre:
 		_tout_relacher()
+	_taire_les_invites.call_deferred()
 	# À pied : A et D font les pas de côté, Q et E tournent. À bord, A et D sont à l'avion.
 	_rig.a_d_de_cote = not avion.en_vol
 	if avion.en_vol:
@@ -628,6 +729,7 @@ func _process(delta: float) -> void:
 	_hauteur = move_toward(_hauteur, fiche["hauteur_accroupi_m" if accroupi else "hauteur_debout_m"], 5.0 * delta)
 	_recul = _recul.move_toward(Vector2.ZERO, float(reglages["recul_deg"]["revient_par_s"]) * maxf(_recul.length(), 0.2) * delta)
 	_choc = maxf(_choc - delta * 11.0, 0.0)
+	_glisser_le_zoom(delta)
 	_rig.sensibilite = float(_avant["sensibilite"]) * vue.fov / float(fiche["champ"])
 	_placer_la_vue()
 	if _grenade_tenue:
@@ -651,7 +753,68 @@ func _placer_la_vue() -> void:
 func _souris_a_la_vue() -> bool:
 	var menu := _carte.get_node_or_null("MenuPause")
 	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte()) \
-		and not _liste_prise
+		and not _liste_prise and not pointeur_libre()
+
+
+## Vrai tant que la touche POINTEUR le laisse libre : la vue ne tourne pas, le fusil ne tire pas.
+func pointeur_libre() -> bool:
+	return _pointeur_tenu or _pointeur_garde
+
+
+func _poser_l_action_du_pointeur() -> void:
+	if InputMap.has_action(POINTEUR):
+		return
+	InputMap.add_action(POINTEUR)
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_ALT
+	touche.location = KEY_LOCATION_LEFT
+	InputMap.action_add_event(POINTEUR, touche)
+
+
+# Tenue : libre jusqu'à ce qu'on la lâche. Brève : libre jusqu'au prochain appui ou au prochain
+# clic dans la vue (_unhandled_input), qui ne tire pas. Un chiffre pendant qu'elle est tenue (Alt + 1 à 6, les
+# objets) reprend le pointeur et ne garde rien. Vrai : l'événement est à elle.
+func _suivre_la_touche_du_pointeur(evenement: InputEvent) -> bool:
+	if evenement is InputEventKey and evenement.is_action(POINTEUR) and not evenement.is_echo():
+		if evenement.pressed:
+			if _pointeur_garde:
+				_pointeur_garde = false
+				_noter("pointeur : repris (deuxième appui)")
+				return false
+			_pointeur_tenu = true
+			_pointeur_chiffre = false
+			_pointeur_depuis = _horloge
+		elif _pointeur_tenu:
+			_pointeur_tenu = false
+			if not _pointeur_chiffre and _horloge - _pointeur_depuis <= float(reglages["pointeur"]["bref_s"]):
+				_pointeur_garde = true
+				_noter("pointeur : laissé libre (appui bref)")
+		return false
+	if evenement is InputEventKey and evenement.pressed and _pointeur_tenu \
+			and evenement.physical_keycode >= KEY_1 and evenement.physical_keycode <= KEY_6:
+		_pointeur_tenu = false
+		_pointeur_chiffre = true
+		return false
+	return false
+
+
+# Laissé libre, un clic que l'interface n'a pas pris est dans la vue : il reprend le pointeur
+# et ne tire pas.
+func _unhandled_input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseButton and evenement.pressed and _pointeur_garde and not _pointeur_tenu and en_main:
+		_pointeur_garde = false
+		_noter("pointeur : repris (clic dans la vue, sans tirer)")
+		get_viewport().set_input_as_handled()
+
+
+# En vue du fusil, le clic droit vise : l'invite « Clic droit : dépecer » d'un corps se tait.
+func _taire_les_invites() -> void:
+	if not en_main:
+		return
+	for corps: Node in get_tree().get_nodes_in_group("ennemis"):
+		var invite := corps.get_node_or_null("SigneButin/Invite") as Label3D
+		if invite != null and invite.visible and invite.text.begins_with("Clic droit"):
+			invite.visible = false
 
 
 func _suivre_la_liste() -> void:
@@ -714,7 +877,9 @@ func _physics_process(delta: float) -> void:
 		_jouer_les_temps()
 		if recharge <= 0.0:
 			_remplir()
-	if _gachette and peut_tirer() and _avant_balle <= 0.0:
+	_avant_changement = maxf(_avant_changement - delta, 0.0)
+	# Coup par coup : une balle par appui, et le verrou entre deux.
+	if _gachette and peut_tirer() and _avant_balle <= 0.0 and (_nouvel_appui or not fiche_arme.get("coup_par_coup", false)):
 		_tirer()
 	_mesurer_le_viseur()
 	_choisir_l_allure()
@@ -762,7 +927,7 @@ func ennemis_eveilles() -> int:
 
 ## Au-delà, une balle ne fait rien.
 func portee_du_tir() -> float:
-	return reglages["fusil"]["portee_m"]
+	return fiche_arme["portee_m"]
 
 
 # Un rayon par image, au milieu de la vue : le viseur dit si c'est trop loin.
@@ -777,11 +942,11 @@ func _mesurer_le_viseur() -> void:
 		_trop_loin = loin
 		_noter("viseur : %s" % (("trop loin, %.0f m" % au_viseur if au_viseur < INF else "le ciel") if loin else "à portée, %.0f m" % au_viseur))
 	if _a_la_lunette and Engine.get_physics_frames() % 12 == 0:
-		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"])  # ceux qui viennent d'arriver
+		_grossir_les_ennemis(grossit())  # ceux qui viennent d'arriver
 	if dans_la_lunette() != _a_la_lunette:
 		_a_la_lunette = not _a_la_lunette
-		_grossir_les_ennemis(reglages["vue"]["lunette_grossit"] if _a_la_lunette else 1.0)
-		_noter("lunette : l'œil y entre, ×%.0f" % float(reglages["vue"]["lunette_grossit"]) if _a_la_lunette else "lunette : l'œil en sort")
+		_grossir_les_ennemis(grossit() if _a_la_lunette else 1.0)
+		_noter("lunette : l'œil y entre, ×%.0f" % grossit() if _a_la_lunette else "lunette : l'œil en sort")
 
 
 func _choisir_l_allure() -> void:
@@ -817,9 +982,9 @@ func viser(oui: bool) -> void:
 
 
 func recharger() -> bool:
-	if not en_main or recharge > 0.0 or balles >= int(reglages["fusil"]["balles"]):
+	if not en_main or recharge > 0.0 or balles >= int(fiche_arme["balles"]):
 		return false
-	recharge = reglages["fusil"]["recharge_s"]
+	recharge = fiche_arme["recharge_s"]
 	_temps_joues = 0
 	_ecrire_le_chargeur()
 	_montrer_le_chargeur()
@@ -829,7 +994,7 @@ func recharger() -> bool:
 
 ## Où en est la recharge, de 0 à 1.
 func part_de_recharge() -> float:
-	return 1.0 - recharge / float(reglages["fusil"]["recharge_s"]) if recharge > 0.0 else 0.0
+	return 1.0 - recharge / float(fiche_arme["recharge_s"]) if recharge > 0.0 else 0.0
 
 
 # Le chargeur sort, le neuf entre, la culasse claque : l'arme bouge et sonne aux mêmes instants.
@@ -843,14 +1008,119 @@ func _jouer_les_temps() -> void:
 
 func _remplir() -> void:
 	recharge = 0.0
-	balles = int(reglages["fusil"]["balles"])
+	balles = int(fiche_arme["balles"])
 	_montrer_le_chargeur()
 	recharge_finie.emit()
+
+
+## Combien la lunette de l'arme en main grossit : son réglage, puis ce que la molette a choisi.
+func grossit() -> float:
+	return float(_zoom.get(arme, fiche_arme.get("lunette_grossit", reglages["vue"]["lunette_grossit"])))
+
+
+## Clic droit tenu, la molette règle la lunette, entre les bornes de l'arme (lunette_de) ; chaque
+## arme garde le sien. Le grossissement y glisse en lunette_glisse_s.
+func zoomer(crans: int) -> void:
+	var bornes: Array = fiche_arme.get("lunette_de", [grossit(), grossit()])
+	var avant: float = float(_zoom_voulu.get(arme, grossit()))
+	var voulu := clampf(avant * pow(float(reglages["vue"]["lunette_cran"]), crans), float(bornes[0]), float(bornes[1]))
+	_zoom_voulu[arme] = voulu
+	if not is_equal_approx(voulu, avant):
+		_noter("lunette : ×%.1f (%s)" % [voulu, arme])
+
+
+func _glisser_le_zoom(delta: float) -> void:
+	if not _zoom_voulu.has(arme):
+		return
+	var voulu: float = _zoom_voulu[arme]
+	var ici := grossit()
+	if is_equal_approx(ici, voulu):
+		return
+	# Presque tout le chemin en lunette_glisse_s, puis il s'y pose.
+	var suivant := ici * pow(voulu / ici, clampf(3.0 * delta / float(reglages["vue"]["lunette_glisse_s"]), 0.0, 1.0))
+	if absf(suivant / voulu - 1.0) < 0.01:
+		suivant = voulu
+	_zoom[arme] = suivant
+	_calculer_la_lunette()
+	if suivant == voulu and _a_la_lunette:
+		_grossir_les_ennemis(1.0)
+		_grossir_les_ennemis(grossit())
+
+
+func _sur_le_sac() -> void:
+	if voulu:
+		_dire_les_deux_fusils()
+
+
+# La première fois qu'il a les deux fusils, une phrase dit la touche.
+func _dire_les_deux_fusils() -> void:
+	if _deux_dit or not FUSILS.all(func(cle: String) -> bool: return _equipement().a_lui("arme") == cle or au_sac(cle)):
+		return
+	_deux_dit = true
+	_dire(reglages["deux_fusils"])
+	_noter("deux fusils : la phrase de la molette dite")
+
+
+# Grossir quatre fois, c'est voir une image quatre fois plus étroite.
+func _calculer_la_lunette() -> void:
+	_champ_vise = rad_to_deg(2.0 * atan(tan(deg_to_rad(reglages["vue"]["champ"]) / 2.0) / grossit()))
+
+
+func _prendre_l_arme(nom: String) -> void:
+	arme = nom
+	fiche_arme = reglages["fusil"] if nom == "carabine" else reglages["fusil"].merged(reglages[nom], true)
+	_calculer_la_lunette()
+
+
+## La molette : l'autre arme, chacune garde son chargeur. Pas à bord, ni pendant le geste.
+## Une recharge commencée est perdue.
+## Il faut avoir l'autre fusil au sac : il prend la place de celui en main, qui va au sac.
+func changer_d_arme() -> bool:
+	if not en_main or avion.en_vol or _avant_changement > 0.0:
+		return false
+	var tenu := fusil_en_main()
+	var autre: String = FUSILS[(FUSILS.find(tenu) + 1) % FUSILS.size()]
+	if not au_sac(autre):
+		_noter("molette : un seul fusil (%s), l'autre n'est pas au sac" % tenu)
+		return false
+	_s_equipe = true
+	var fait: bool = _donnees.equiper("arme", autre)
+	_s_equipe = false
+	_arme_vue = _equipement().a_lui("arme")
+	if not fait:
+		return false
+	_passer_a(ARME_DE[autre])
+	return true
+
+
+# L'arme en main change : chacune garde son chargeur, le geste empêche de tirer un instant.
+func _passer_a(nom: String) -> void:
+	_ecrire_le_chargeur()
+	_balles_de[arme] = balles
+	_prendre_l_arme(nom)
+	balles = int(_balles_de.get(arme, fiche_arme["balles"]))
+	recharge = 0.0
+	_temps_joues = 0
+	_avant_changement = reglages["fusil"]["changement_s"]
+	_avant_balle = maxf(_avant_balle, _avant_changement)
+	ecart = 0.0
+	_montrer_le_chargeur()
+	_son("soldat_fusil_leve")
+	_noter("arme : %s, %d / %d balles, portée %.0f m, lunette ×%.0f" % [arme, balles, int(fiche_arme["balles"]), portee_du_tir(), grossit()])
+	arme_changee.emit(arme)
 
 
 ## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.
 func dans_la_lunette() -> bool:
 	return part_visee > 0.8 and en_main and not avion.en_vol
+
+
+## L'arme ne se dessine pas : l'œil est dans la lunette, ou l'image y est déjà bien grossie
+## (elle cacherait ce qui est visé), à chaque image, quoi qu'il arrive à l'arme.
+func arme_cachee() -> bool:
+	if not en_main or avion.en_vol:
+		return false
+	return dans_la_lunette() or vue != null and vue.fov < float(reglages["vue"]["champ"]) * 0.8
 
 
 ## Écart d'une balle tirée maintenant, en degrés.
@@ -863,7 +1133,7 @@ func ecart_total() -> float:
 
 
 func _tirer() -> void:
-	var fiche: Dictionary = reglages["fusil"]
+	var fiche: Dictionary = fiche_arme
 	var net := _nouvel_appui and _depuis_balle >= float(fiche["net_apres_s"])
 	_nouvel_appui = false
 	_avant_balle += float(fiche["entre_balles_s"])
@@ -879,7 +1149,8 @@ func _tirer() -> void:
 	var ecarts: Dictionary = reglages["ecart_deg"]
 	ecart = minf(ecart + lerpf(ecarts["par_balle"], ecarts["par_balle_vise"], part_visee), ecarts["maximum"])
 	var recul: Dictionary = reglages["recul_deg"]
-	_recul += Vector2(randf_range(-1.0, 1.0) * float(recul["cote"]), float(recul["haut"])) * lerpf(1.0, recul["vise_part"], part_visee)
+	_recul += Vector2(randf_range(-1.0, 1.0) * float(recul["cote"]), float(recul["haut"])) * lerpf(1.0, recul["vise_part"], part_visee) \
+		* float(fiche.get("recul_fois", 1.0))
 	_choc = 1.0
 	_son("soldat_tir")
 	var regeneration := _joueur.get_node_or_null("Regeneration")
@@ -947,7 +1218,7 @@ func _est_la_tete(ennemi: Node3D, point: Vector3) -> bool:
 
 
 func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
-	var fiche: Dictionary = reglages["fusil"]
+	var fiche: Dictionary = fiche_arme
 	if net:
 		_tirer_sur_l_or(ennemi)
 	if ennemi.has_method("provoquer"):
@@ -962,9 +1233,17 @@ func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
 	if "encaisse_debout" in ennemi:
 		ennemi.encaisse_debout = debout
 	get_node("/root/Debug").annoncer_coup(SORT_FUSIL)
-	var donnes := CoupDonne.porter(ennemi, roundi(attaque() * float(fiche["part_de_l_attaque"]) * (float(fiche["tete"]) if tete else 1.0)))
+	var metres := vue.global_position.distance_to(point)
+	var donnes := CoupDonne.porter(ennemi, degats_d_une_balle(ennemi, tete, metres))
 	if "encaisse_debout" in ennemi:
 		ennemi.encaisse_debout = false
+	# Il encaisse et recule d'un pas, un boss ne bouge pas.
+	var recul: float = fiche.get("recul_ennemi_m", 0.0)
+	if recul > 0.0 and not est_un_boss(ennemi) and ennemi.has_method("est_vivant") and ennemi.est_vivant():
+		var pousse := Controles.de(ennemi)
+		var sens := Vector3(point.x - vue.global_position.x, 0.0, point.z - vue.global_position.z).normalized()
+		if pousse != null and sens != Vector3.ZERO:
+			pousse.repousser(sens, recul, false)
 	_combat.coup_porte.emit(ennemi, donnes)
 	_montrer_l_impact(ennemi, point, tete)
 	_compter("touchees")
@@ -981,6 +1260,56 @@ func _montrer_l_impact(ennemi: Node3D, point: Vector3, tete: bool) -> void:
 	var impact: Node = _joueur.get_node_or_null("Impact/ImpactDynamique")
 	if impact != null and ennemi.est_vivant():
 		impact.fremir(ennemi, sens)
+
+
+## Ce que fait une balle de l'arme en main. Un ennemi ordinaire : la vie d'un squelette de base au
+## niveau du héros, partagée en balles_par_squelette (marge comprise) ; un boss, la part de
+## l'attaque d'avant (part_de_l_attaque), pour que rien ne casse. La tête multiplie ; au-delà de
+## sans_perte_m, la balle perd jusqu'à au_bout à la portée.
+func degats_d_une_balle(ennemi: Node, tete: bool, metres: float) -> int:
+	var fiche: Dictionary = fiche_arme
+	var force: float
+	if est_un_boss(ennemi) or not fiche.has("balles_par_squelette"):
+		force = attaque() * float(fiche["part_de_l_attaque"]) * (float(fiche.get("tete_boss", fiche["tete"])) if tete else 1.0)
+	else:
+		force = vie_d_un_squelette() / float(fiche["balles_par_squelette"]) * float(fiche.get("marge", 1.0)) \
+			* (float(fiche["tete"]) if tete else 1.0)
+	return maxi(roundi(force * part_a_distance(metres)), 1)
+
+
+## 1 jusqu'à sans_perte_m, puis jusqu'à au_bout à la portée.
+func part_a_distance(metres: float) -> float:
+	var sans_perte: float = fiche_arme.get("sans_perte_m", portee_du_tir())
+	if metres <= sans_perte:
+		return 1.0
+	var bout: float = fiche_arme.get("au_bout", 1.0)
+	return lerpf(1.0, bout, clampf((metres - sans_perte) / maxf(portee_du_tir() - sans_perte, 0.01), 0.0, 1.0))
+
+
+## La vie d'un squelette de base (degats.reference) au niveau du héros, comme ennemi.gd la fixe :
+## sa fiche et le style, puis, s'il tient un temps (tient_s), la règle des dégâts.
+func vie_d_un_squelette() -> float:
+	var id: String = reglages["degats"]["reference"]
+	var fiche := Catalogue.obtenir_pnj(id)
+	var famille := str(fiche.get("famille", ""))
+	var hausse: Vector2 = Styles.force_des_ennemis(_donnees, famille)
+	var vie := float(roundi(float(fiche.get("points_de_vie", 100)) * hausse.x))
+	var tient: float = float(fiche.get("tient_s", 0.0)) if RegleDegats.vie_active() else 0.0
+	if tient > 0.0:
+		var heros: Personnage = _donnees.personnage
+		var rarete: String = RegleDegats.rarete_de_reference(id, famille)
+		vie = RegleDegats.vie(tient, heros.obtenir_niveau(), rarete) if rarete != "" \
+			else RegleDegats.vie_sans_reference(tient, heros.facteur_de_degats())
+	return float(roundi(vie))
+
+
+## Les boss gardent l'ancienne force : groupes « boss », « boss_final », ou une vie réglée
+## pour tenir au moins degats.boss_des_tient_s secondes.
+func est_un_boss(ennemi: Node) -> bool:
+	if ennemi.is_in_group("boss") or ennemi.is_in_group("boss_final"):
+		return true
+	var donnees: Variant = ennemi.get("donnees")
+	return donnees is Dictionary and float((donnees as Dictionary).get("tient_s", 0.0)) >= float(reglages["degats"]["boss_des_tient_s"])
 
 
 ## Un coup automatique à distance de ce héros : son niveau, son arme, ses potions, sans ses
@@ -1120,6 +1449,9 @@ func _eclater(point: Vector3) -> void:
 # l'écran, un cadre y avalerait le clic. Un relâchement passe toujours : une fenêtre qui
 # s'ouvre l'attend peut-être aussi.
 func _input(evenement: InputEvent) -> void:
+	if en_main and _suivre_la_touche_du_pointeur(evenement):
+		get_viewport().set_input_as_handled()
+		return
 	if avion.en_vol:
 		if evenement is InputEventMouseButton and avion.evenement(evenement, _souris_a_la_vue()):
 			get_viewport().set_input_as_handled()
@@ -1131,6 +1463,11 @@ func _input(evenement: InputEvent) -> void:
 			presser_la_gachette(evenement.pressed)
 		elif evenement.button_index == MOUSE_BUTTON_RIGHT:
 			viser(evenement.pressed)
+		elif evenement.pressed and evenement.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if _vise or dans_la_lunette():
+				zoomer(1 if evenement.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			else:
+				changer_d_arme()
 		if evenement.pressed:
 			get_viewport().set_input_as_handled()
 	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:
@@ -1241,7 +1578,7 @@ func _montrer_l_avion() -> void:
 
 
 func _montrer_le_chargeur() -> void:
-	var plein: int = int(reglages["fusil"]["balles"])
+	var plein: int = int(fiche_arme["balles"])
 	_hud.montrer_ressource(balles, plein, "Recharge…" if recharge > 0.0 else "%d / %d" % [balles, plein],
 		Color(str(reglages["couleur_du_chargeur"])))
 

@@ -64,7 +64,7 @@ func _ready() -> void:
 	var repere := Node3D.new()
 	repere.position = _seuil
 	add_child(repere)
-	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
+	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), float(_regles["devant_m"]))
 	cible.touchee.connect(_sur_un_coup)
 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
 	var t: Array = _regles["treuil"]
@@ -100,9 +100,10 @@ func _chef() -> CharacterBody3D:
 	return lui if is_instance_valid(lui) and lui.est_vivant() else null
 
 
-# Devant elle, dans le passage.
+# Devant elle, dans le passage. Compté depuis le devant de sa boîte (« devant_m ») : c'est là
+# qu'ils s'arrêtent pour la frapper, plus loin que les barreaux.
 func _bute(ou: Vector3) -> bool:
-	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["butee_m"]) \
+	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["devant_m"]) - float(_regles["butee_m"]) \
 		and absf(ou.x - _seuil.x) < DEMI_LARGE + 0.5 and absf(ou.y - _seuil.y) < 3.0
 
 
@@ -319,8 +320,28 @@ func _glisser(hauteur: float, duree: float, comment: Tween.EaseType) -> void:
 
 # --- Le métal --------------------------------------------------------------------------
 
+# Une boîte devant ses barreaux, qui monte et descend avec elle : collé au fer, un ennemi
+# passerait le bras à travers en frappant.
+func _epaissir_vers_le_dehors() -> void:
+	var tout := AABB()
+	var premiere := true
+	for forme: CollisionShape3D in _grille.find_children("*", "CollisionShape3D", true, false):
+		var boite := forme.transform * forme.shape.get_debug_mesh().get_aabb()
+		tout = boite if premiere else tout.merge(boite)
+		premiere = false
+	var devant := float(_regles["devant_m"])
+	var epais := BoxShape3D.new()
+	epais.size = Vector3(tout.size.x, tout.size.y, devant)
+	var forme := CollisionShape3D.new()
+	forme.name = "Devant"
+	forme.shape = epais
+	forme.position = Vector3(tout.get_center().x, tout.get_center().y, tout.position.z - devant / 2.0)
+	_grille.add_child(forme)
+
+
 # Des barreaux droits n'ont de points qu'à leurs bouts : on les coupe, pour qu'ils puissent plier.
 func _preparer_le_metal() -> void:
+	_epaissir_vers_le_dehors()
 	_maille = _grille.find_children("*", "MeshInstance3D", true, false)[0]
 	var sources := _maille.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = sources[Mesh.ARRAY_VERTEX]

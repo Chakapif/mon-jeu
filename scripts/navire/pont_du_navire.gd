@@ -148,38 +148,52 @@ func _allumer() -> void:
 		var flamme := MeshInstance3D.new()
 		flamme.mesh = boule
 		flamme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flamme.material_override = _lueur(teinte, false)
+		flamme.material_override = _lueur(teinte)
 		lampe.add_child(flamme)
 		var halo := MeshInstance3D.new()
 		var carre := QuadMesh.new()
 		carre.size = Vector2.ONE * 4.2
 		halo.mesh = carre
 		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		halo.material_override = _lueur(teinte, true)
+		halo.material_override = _halo(teinte)
 		lampe.add_child(halo)
 		_lanternes.append({"lampe": lampe, "coup": int(lanterne["coup"])})
 
 
 # La brume ne les éteint pas : c'est par elles qu'on devine le navire de loin.
-func _lueur(teinte: Color, en_halo: bool) -> StandardMaterial3D:
+func _lueur(teinte: Color) -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.disable_fog = true
 	matiere.albedo_color = teinte.lightened(0.6)
-	if en_halo:
-		var fondu := Gradient.new()
-		fondu.colors = PackedColorArray([Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0)])
-		fondu.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-		var image := GradientTexture2D.new()
-		image.gradient = fondu
-		image.fill = GradientTexture2D.FILL_RADIAL
-		image.fill_from = Vector2(0.5, 0.5)
-		image.fill_to = Vector2(1.0, 0.5)
-		matiere.albedo_texture = image
-		matiere.albedo_color = Color(teinte, 0.55)
-		matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		matiere.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	return matiere
+
+
+# Le halo : un rond qui s'efface jusqu'à zéro avant le bord du carré, calculé ici plutôt que
+# lu dans une image, et mélangé, pas ajouté : en gl_compatibility, un carré ajouté sous la
+# brume montrait ses bords.
+const HALO := """
+shader_type spatial;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec3 teinte : source_color;
+uniform float force = 0.55;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;  // 0 au milieu, 1 au bord
+	float a = 1.0 - smoothstep(0.0, 0.95, d);
+	ALBEDO = teinte;
+	ALPHA = force * a * a;
+}
+"""
+
+
+func _halo(teinte: Color) -> ShaderMaterial:
+	var matiere := ShaderMaterial.new()
+	matiere.shader = Shader.new()
+	matiere.shader.code = HALO
+	matiere.set_shader_parameter("teinte", teinte.lightened(0.3))
 	return matiere
 
 

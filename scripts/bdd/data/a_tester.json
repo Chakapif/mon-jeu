@@ -39,6 +39,12 @@
 					"trace": "\\[histoire\\] quête 5 finie"
 				},
 				{
+					"id": "histoire_05_cale",
+					"texte": "Quête 5 : la cale du navire, la trappe à ouvrir",
+					"commande": "/cale",
+					"trace": "\\[histoire\\] passage : sœur abattue"
+				},
+				{
 					"id": "histoire_06",
 					"texte": "Quête 6 : L'église noire, la messe",
 					"commande": "/histoire 6",

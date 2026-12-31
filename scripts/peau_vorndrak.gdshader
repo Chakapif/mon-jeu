@@ -19,6 +19,11 @@ uniform float transparence = 0.0;
 uniform float tranche = 0.0;
 uniform float contour = 0.0;
 uniform float lueur_contour = 0.0;
+// La nuit : un liseré de lune (0 : la couleur de la lune, 1 : celle de la peau) et des braises
+// à peine visibles au fond des creux, même sans lumière.
+uniform float teinte_contour = 0.45;
+uniform float braises = 0.0;
+uniform vec3 braise : source_color = vec3(0.55, 0.09, 0.02);
 uniform float rugosite = 0.9;
 uniform float reflet = 0.15;
 // Par os de sa peau (numéro de « Skin ») : ce qu'il porte d'aile, et de bord d'aile.
@@ -67,8 +72,8 @@ void fragment() {
 	ROUGHNESS = clamp(rugosite - tranche * 0.3 * bosse, 0.3, 1.0);
 	SPECULAR = clamp(reflet + tranche * 0.25 * bosse, 0.0, 1.0);
 	RIM = contour;
-	RIM_TINT = 0.45;
+	RIM_TINT = teinte_contour;
 	BACKLIGHT = rouge * transparence * clamp(aile, 0.0, 1.0);
 	float bord_de_vue = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
-	EMISSION = rouge * lueur_contour * bord_de_vue * (0.4 + 0.6 * rougi);
+	EMISSION = rouge * lueur_contour * bord_de_vue * (0.4 + 0.6 * rougi) + braise * braises * creux * creux;
 }
