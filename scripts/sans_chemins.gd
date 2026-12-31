@@ -33,6 +33,10 @@ func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
 	return PackedVector3Array()
 
 
+func chemin_complet(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
+	return PackedVector3Array()
+
+
 func point_praticable(point: Vector3) -> Vector3:
 	return point
 
@@ -86,4 +90,12 @@ func murer(_cle: String) -> void:
 
 
 func fermer_passage(_cle: String) -> void:
+	pass
+
+
+func ajouter_un_pays(_nom: String, _maillage: NavigationMesh, _decalage: Vector3) -> void:
+	pass
+
+
+func retirer_un_pays(_nom: String) -> void:
 	pass
