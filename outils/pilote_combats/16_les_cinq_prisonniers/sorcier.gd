@@ -37,6 +37,7 @@ const REFLEXE_S := 0.35     # ce qu'il garde d'avance sur un danger
 const PARADE_S := 0.3       # le bouclier se lève à ce moment avant le coup
 const DASH_S := 0.32        # et il dashe à ce moment avant de toucher le sol, après une bascule
 const DASH_M := 6.0
+const ALIGNE_POUR_DASH_RAD := 0.35  # le dash part devant : pas plus de 20° d'écart avec la fuite
 const TOURNER_AVANT_DASH_S := 0.4  # le temps de tourner le cap à la souris avant un dash
 const SAUT_S := 0.35        # il saute à ce moment avant que le cercle de lances n'arrive
 const BONNE_DISTANCE := 12.0
@@ -280,8 +281,17 @@ func _se_battre(delta: float) -> void:
 		if _combat.incante():
 			return
 	_aller(_but)
-	if delai < trajet - REFLEXE_S and _joueur.is_on_floor() and _chemin_libre(_joueur.global_position, _joueur.global_position + _joueur.devant() * 7.0):
-		_mains.lancer("dash")
+	# Le dash part devant lui : pressé, il se tourne d'abord vers où il fuit (souris), et ne
+	# dashe qu'aligné, le chemin libre et l'arrivée hors du danger. Sinon il courrait dans le coup.
+	var ici := _joueur.global_position
+	var fuite := _plat(_but - ici)
+	if delai < trajet - REFLEXE_S and _joueur.is_on_floor() and fuite.length() > 1.0:
+		_mains.tourner_vers(_but)
+		_vue_tenue = true
+		var devant := _plat(_joueur.devant()).normalized()
+		if devant.angle_to(fuite.normalized()) < ALIGNE_POUR_DASH_RAD and _chemin_libre(ici, ici + devant * 7.0) \
+				and _delai(ici + devant * DASH_M, dangers) == INF:
+			_mains.lancer("dash")
 	_attaquer(cible, 0.0)
 
 
@@ -898,6 +908,13 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 		if _dash_au_vol and _combat.recharge_restante("dash") > 0.0:
 			_arreter(false)  # il l'attend au bord
 			return false
+		if _dash_au_vol:
+			# Le dash en l'air part devant lui : tourné vers l'autre bord avant de sauter.
+			_mains.tourner_vers(ici + sens * 10.0)
+			_vue_tenue = true
+			if _plat(_joueur.devant()).normalized().angle_to(sens) >= ALIGNE_POUR_DASH_RAD:
+				_arreter(false)
+				return false
 		_atterrissage = ici + sens * (bords[0] + 0.4)
 		_sauter()
 		_courir(_atterrissage, 0.3)
