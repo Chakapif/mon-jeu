@@ -435,12 +435,12 @@ func _tester_l_etoile_apres_la_fin() -> void:
 	joueur.free()
 
 
-# Après la fin, la forteresse se vide, mais le chauffeur reste à la gare : la carte de jeu
-# reste atteignable, rien ne se ferme.
+# Après la fin, la forteresse se vide, mais le chauffeur reste à la gare et Aldric à son arène,
+# loin d'elle : la carte de jeu et ses créatures restent atteignables, rien ne se ferme.
 func _tester_le_train_apres_la_fin() -> void:
 	print("\n-- Après la fin : le train part toujours --")
 	var poses: Dictionary = {}
-	for id_pnj: String in ["pnj_chauffeur", "pnj_marchande_armes", "pnj_marchand"]:
+	for id_pnj: String in ["pnj_chauffeur", "pnj_montreur", "pnj_marchande_armes", "pnj_marchand"]:
 		var modele := GDScript.new()
 		modele.source_code = "extends Node3D\nvar id_pnj := \"%s\"\n" % id_pnj
 		modele.reload()
@@ -450,6 +450,7 @@ func _tester_le_train_apres_la_fin() -> void:
 		poses[id_pnj] = pnj
 	var partis := Apres.vider_la_forteresse(_scene, Recit.quete("18_le_nord_s_endort"))
 	_verifier(poses["pnj_chauffeur"].visible and poses["pnj_chauffeur"].is_in_group("pnj_amicaux"), "le chauffeur reste à la gare")
+	_verifier(poses["pnj_montreur"].visible and poses["pnj_montreur"].is_in_group("pnj_amicaux"), "Aldric reste à son arène")
 	_verifier(poses["pnj_marchande_armes"].visible and not poses["pnj_marchand"].visible and partis >= 1,
 		"Isaure reste, les autres sont partis (%d)" % partis)
 	for pnj: Node3D in poses.values():
