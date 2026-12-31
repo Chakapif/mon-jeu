@@ -37,6 +37,7 @@ func _lancer() -> void:
 	_sons = root.get_node("Sons")
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	Catalogue.choisir_reglages("essai")
+	root.get_node("Sauvegarde").carte = "essai"  # le panneau « À tester » lit la carte ouverte
 	var qui_joue: Node = _sons.get_node("QuiJoue")
 	_verifier(qui_joue != null and qui_joue.process_mode == Node.PROCESS_MODE_ALWAYS, "sons.gd a son écoute, qui marche en pause")
 	_sons.reglages["son_long_s"] = 1.0
@@ -51,6 +52,7 @@ func _lancer() -> void:
 	inconnu.name = "BruitInconnu"
 	var flux: AudioStream = load(FICHIER).duplicate()
 	flux.loop = true
+	flux.resource_name = FICHIER  # une copie perd son chemin : elle garde là son nom, comme dans sons.gd
 	inconnu.stream = flux
 	decor.add_child(inconnu)
 	inconnu.play()
