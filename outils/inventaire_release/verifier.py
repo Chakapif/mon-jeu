@@ -17,6 +17,8 @@ porte des empreintes (sha256 du nom, 16 signes) : ce qu'elle couvre n'est jamais
 
 --noms FICHIER : un nom par ligne (les demandes, gardées à part) ; chacun doit se retrouver
 dans un nom ou un id de l'inventaire, sinon il sort en rouge.
+--contenu : seuls le contenu sans ligne et le contenu disparu sont rouges (avant une fusion,
+avant une release) ; les lignes pas encore dans l'histoire sont dites, sans rougir.
 --git : ce qui a existé dans main puis a disparu (mondes, lieux, scènes, données), sauf ce que
 l'inventaire range dans « disparus_voulus ».
 Code de sortie : 0 sans rouge, 1 sinon, 2 si le vérificateur lui-même est en panne.
@@ -137,6 +139,7 @@ def main():
     parseur.add_argument("--noms", help="un fichier de noms, un par ligne")
     parseur.add_argument("--git", action="store_true", help="aussi ce qui a disparu de main")
     parseur.add_argument("--rapport", help="écrire aussi le rapport dans ce fichier")
+    parseur.add_argument("--contenu", action="store_true", help="rouge seulement pour un contenu sans ligne ou disparu")
     args = parseur.parse_args()
     try:
         inventaire = lire(INVENTAIRE)
@@ -172,8 +175,9 @@ def main():
             continue
         if not str(chose.get("quete", "")).strip():
             hors_histoire.append(chose["id"])
+    a_dire = []
     for i in hors_histoire:
-        rouge.append("SANS QUÊTE : %s" % i)
+        (a_dire if args.contenu else rouge).append("SANS QUÊTE : %s" % i)
     if args.noms:
         connus = " ".join([c["id"] + " " + c.get("nom", "") for c in choses] + list(couvert)).lower()
         with open(args.noms, encoding="utf-8") as f:
@@ -193,7 +197,7 @@ def main():
     lignes = [
         "INVENTAIRE : %d choses ; %d sur le chemin de l'histoire ; %d à y mettre ; %d à réunir ; %d noms trouvés dans les données"
         % (len(choses), dans_histoire, len(hors_histoire), a_reunir, len(trouve)),
-    ] + rouge + ["%s en %.1f s" % ("ROUGE : %d" % len(rouge) if rouge else "VERT", time.time() - debut)]
+    ] + rouge + (["(pas encore dans l'histoire : %d)" % len(a_dire)] if a_dire else []) + ["%s en %.1f s" % ("ROUGE : %d" % len(rouge) if rouge else "VERT", time.time() - debut)]
     texte = "\n".join(lignes)
     print(texte)
     if args.rapport:
