@@ -85,6 +85,11 @@ func _devant() -> int:
 		return e.global_position.z < _seuil.z and e.global_position.distance_to(_seuil) < 6.0).size()
 
 
+## Vrai si sa brute va venir : la nuit lui garde une place (nuit.gd, place_libre).
+func attend_sa_brute() -> bool:
+	return etat == Etat.BASSE and not _la_brute_vit()
+
+
 func _la_brute_vit() -> bool:
 	return is_instance_valid(brute) and brute.est_vivant()
 
@@ -94,10 +99,10 @@ func _faire_venir_la_brute(delta: float) -> void:
 		if brute.marche != null and brute.marche.arrive():
 			_empoigner()
 		return
-	if _devant() == 0:
-		return
 	_brute_dans -= delta
-	if _brute_dans > 0.0:
+	# Elle vient même si personne n'est devant ; la nuit lui garde sa place tant que la herse est
+	# baissée, et elle attend celle-là : jamais plus de « debout_max » ennemis debout (nuit.json).
+	if _brute_dans > 0.0 or nuit.vivants().size() >= int(nuit.reglages["debout_max"]):
 		return
 	_brute_dans = float(_regles["brute"]["encore_s"])
 	appeler_la_brute(nuit.suite.entree())
