@@ -20,7 +20,9 @@
 		"_epaves": "modele : l'épave du galion de The Dark Mod (CC BY-NC-SA 3.0, assets/the_dark_mod/epaves/LICENCE.txt), choisie : son allure est définitive. Déjà à l'échelle : long_m 0 la garde ; repeindre faux : elle garde ses images. x, z : autour du phare. penche_deg : couchée sur le flanc (32 à 38°). enfonce_m : dans le sable (les 2/5 de la coque).",
 		"epaves": [
 			{"modele": "res://assets/the_dark_mod/epaves/epave_proue.glb", "x": -17.0, "z": 16.0, "cap_deg": 25.0, "long_m": 0.0, "repeindre": false, "penche_deg": 36.0, "enfonce_m": 3.0},
-			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0}
+			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0},
+			{"_carcasse": "« Shipwreck » de bckface (CC-BY 4.0, assets/lieux/cote/License.txt), choisie le 30/12 : la carcasse dans le sable, au pied du phare, avec son sable. suit_le_sol : elle prend la pente de la grève (sur sol_m) ; enfonce_m : le bord de son sable 12 cm sous la grève. Place et cap : choix provisoires.",
+				"modele": "res://assets/lieux/cote/carcasse.glb", "x": -10.0, "z": -6.0, "cap_deg": 75.0, "long_m": 0.0, "repeindre": false, "penche_deg": 0.0, "enfonce_m": 0.8, "suit_le_sol": true, "sol_m": 7.0}
 		],
 		"bois": [0.3, 0.27, 0.24],
 		"_matieres": "[image, relief, échelle] des matières du jeu, posées sur le monde. pierre : la tour ; muree : les pierres de la porte ; bois : la rampe (les épaves gardent leurs images).",
