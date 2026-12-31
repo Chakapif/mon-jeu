@@ -13,6 +13,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 
 | Fichier | Icône d'origine | Auteur |
 |---|---|---|
+| `jeu/icone.svg` (l'icône du jeu, provisoire : dorée, sur un fond bleu nuit) | [winged-sword](https://game-icons.net/1x1/lorc/winged-sword.html) | Lorc |
 | `interface/sac.svg` | [knapsack](https://game-icons.net/1x1/lorc/knapsack.html) | Lorc |
 | `interface/journal.svg` | [scroll-quill](https://game-icons.net/1x1/delapouite/scroll-quill.html) | Delapouite |
 | `interface/equipement.svg` | [visored-helm](https://game-icons.net/1x1/lorc/visored-helm.html) | Lorc |

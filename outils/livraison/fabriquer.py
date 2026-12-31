@@ -26,8 +26,11 @@ NOM = "".join(ch for ch in unicodedata.normalize("NFKD", NOM_AFFICHE) if ch.isas
 
 def nommer(texte):
     """@NOM@ : le nom comme il se lit ; @FICHIER@ : celui des fichiers ; @PARTIES@ : le dossier des parties."""
-    return texte.replace("@NOM@", NOM_AFFICHE).replace("@FICHIER@", NOM).replace("@PARTIES@", DOSSIER_PARTIES)
+    return texte.replace("@NOM@", NOM_AFFICHE).replace("@FICHIER@", NOM).replace("@PARTIES@", DOSSIER_PARTIES).replace("@DISCORD@", DISCORD)
 
+
+## Le Discord des testeurs : ce lien part dans « discord.txt », à côté du programme, et dans les pages. Un seul endroit.
+DISCORD = "https://discord.gg/wgwTphCmxU"
 
 CIBLES = {
     "linux": ("Linux", "linux_release.x86_64", NOM + ".x86_64"),
@@ -750,6 +753,7 @@ def main(a):
                 noter("  ATTENTION, ancien nom :", x)
             if restes:
                 ROUGES.append(f"{c} : l'ancien nom du jeu est encore dans le paquet")
+            (dossier / "discord.txt").write_text(DISCORD + "\n", encoding="utf-8")  # le jeu le lit : une ligne, le lien
             z = sortie / f"{nom_dossier}.zip"
             zipper(str(dossier), str(z), exe)
             if c == "windows" and NOM_AFFICHE.encode("utf-16-le") not in (dossier / exe).read_bytes():
