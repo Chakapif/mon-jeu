@@ -80,7 +80,27 @@ static func _au_bout_du_rayon(depuis: Node, camera: Camera3D, point: Vector2) ->
 	for epargne: Node in depuis.get_tree().get_nodes_in_group(&"ennemis_epargnes"):
 		if epargne is CollisionObject3D:
 			rayon.exclude += [epargne.get_rid()]
-	return camera.get_world_3d().direct_space_state.intersect_ray(rayon).get("collider")
+	# Une zone vide (rien à faire, rien à dire : un bûcher éteint) devant une autre qui offre
+	# quelque chose (le brasero à côté) laisse passer le clic. Sinon elle le garde : un mur ou
+	# un ennemi derrière elle ne le prend pas.
+	var espace := camera.get_world_3d().direct_space_state
+	var vide: Object = null
+	for i in 4:
+		var touche: Object = espace.intersect_ray(rayon).get("collider")
+		var zone := _du_groupe(touche)
+		if zone == null or not _sans_rien(zone):
+			return touche if vide == null or zone != null else vide
+		if vide == null:
+			vide = touche
+		rayon.exclude += [(touche as CollisionObject3D).get_rid()]
+	return vide
+
+
+# Une zone à cliquer qui n'a, en ce moment, ni texte ni refus.
+static func _sans_rien(zone: Node3D) -> bool:
+	if not zone is Area3D or not zone.get("texte") is Callable or not zone.get("refus") is Callable:
+		return false
+	return zone.texte.call() == "" and (not zone.refus.is_valid() or str(zone.refus.call()) == "")
 
 
 static func _du_groupe(touche: Object) -> Node3D:

@@ -337,12 +337,8 @@ func _decrire(sous: Node3D, point: Vector2) -> String:
 	if sous != null:
 		return "%s « %s »%s" % [root.get_node("Debug").id_et_lieu(sous), sous.texte.call() if sous.get("texte") != null else "",
 			"" if not sous.has_method("pourquoi_pas") else " " + sous.pourquoi_pas()]
-	var depart := _oeil.project_ray_origin(point)
-	var rayon := PhysicsRayQueryParameters3D.create(depart, depart + _oeil.project_ray_normal(point) * 100.0,
-		Calques.OBSTACLES | Calques.PERSONNAGES | Calques.CLIC_PNJ, [_heros.get_rid()])
-	rayon.collide_with_areas = true
-	var touche := root.get_world_3d().direct_space_state.intersect_ray(rayon)
-	return "rien ; le rayon touche %s" % (root.get_node("Debug").id_et_lieu(touche["collider"]) if not touche.is_empty() else "rien") \
+	var touche: Object = ToucheFouiller._au_bout_du_rayon(current_scene, _oeil, point)
+	return "rien ; le rayon touche %s" % (root.get_node("Debug").id_et_lieu(touche as Node3D) if touche is Node3D else str(touche)) \
 		+ ", l'œil en %s" % _oeil.global_position.snappedf(0.1)
 
 func _carte_d_essai() -> void:
