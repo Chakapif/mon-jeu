@@ -1666,6 +1666,87 @@ func _descendre_du_phare(vers: Vector3) -> void:
 			phare.to_local(_joueur.global_position).y, roundi(_temps - depuis), pv, _personnage().obtenir_pv(), _arrondi(_joueur.global_position)])
 
 
+## En haut d'une tour à colimaçon (celles du dôme, quête 15), et ce qu'il cherche est en bas : il redescend
+## comme il est monté (050858 : il poussait contre le mur, à 33 m, puis il est tombé). L'escalier est lu
+## dans la scène (escalier_colimacon.gd) ; sur le palier, il fait le tour du trou jusqu'à la dernière marche.
+func _descendre_de_la_tour(vers: Vector3) -> void:
+	if _joueur.global_position.y < 6.0:
+		return
+	var tour: Node3D = null
+	var escalier: Node3D = null
+	for b: Node in get_nodes_in_group("batiments_ouverts"):
+		if not b is Node3D or Vector2(b.global_position.x - _joueur.global_position.x, b.global_position.z - _joueur.global_position.z).length() > 9.5:
+			continue
+		for n: Node in b.find_children("*", "Node3D", true, false):
+			if n.get_script() != null and str(n.get_script().resource_path).ends_with("escalier_colimacon.gd"):
+				tour = b
+				escalier = n
+	if escalier == null or not tour.has_method("devant"):
+		return
+	var la := escalier.to_local(_joueur.global_position)
+	if la.y < 4.0 or escalier.to_local(vers).y > la.y - 4.0:
+		return
+	_sur_la_rampe = true
+	var depuis := _temps
+	var haut := la.y
+	var milieu := (float(escalier.rayon_interieur) + float(escalier.rayon_sortie)) / 2.0
+	var total := float(escalier.angle_total)
+	var angle := total
+	_touche(KEY_SHIFT, true)
+	if la.y > float(escalier.hauteur) - 0.8:
+		# Autour du trou, entre le garde-corps et le mur, jusqu'au-delà de la dernière marche.
+		var bord := float(escalier.rayon_sortie) + 0.75
+		var fin := deg_to_rad(total + float(escalier.angle_depart) + 22.0)
+		var ici := atan2(la.x, la.z)
+		if Vector2(la.x, la.z).length() > milieu + 0.6 or absf(angle_difference(ici, fin)) > 0.5:
+			for i in range(1, 9):
+				var b := lerp_angle(ici, fin, i / 8.0)
+				await _au_pas_vers(escalier.to_global(Vector3(sin(b) * bord, la.y, cos(b) * bord)), 0.5, 4.0)
+		await _au_pas_vers(escalier.to_global(escalier.point(total, milieu)), 0.5, 5.0)
+	else:
+		# Déjà dans l'escalier : la marche où il est, d'après sa hauteur.
+		angle = total * clampf(la.y / float(escalier.hauteur), 0.0, 1.0)
+	var rates := 0
+	while angle > 0.0 and rates < 8 and not _fini_sur_mort and _heros_la():
+		var pas := maxf(angle - 18.0, 0.0)
+		if await _au_pas_vers(escalier.to_global(escalier.point(pas, milieu)), 0.6, 4.0):
+			angle = pas
+			rates = 0
+			continue
+		rates += 1
+		await _appuyer(KEY_SPACE)
+		await _attendre(0.4)
+		if _heros_la():
+			angle = clampf(total * escalier.to_local(_joueur.global_position).y / float(escalier.hauteur), 0.0, total)
+	_touche(KEY_SHIFT, false)
+	if not _fini_sur_mort and _heros_la():
+		_noter("tour : descendu de %.0f m à %.1f m par l'escalier, en %d s, héros en %s" % [haut, escalier.to_local(_joueur.global_position).y,
+			roundi(_temps - depuis), _arrondi(_joueur.global_position)])
+		# Le couloir de l'entrée, puis dehors.
+		var dehors: Vector3 = tour.devant()
+		var dedans := escalier.global_position.lerp(dehors, 0.5)
+		await _au_pas_vers(Vector3(dedans.x, _joueur.global_position.y, dedans.z), 0.6, 6.0)
+		await _ouvrir_une_porte_proche()
+		await _au_pas_vers(dehors, 1.0, 8.0)
+	_touche(KEY_W, false)
+	_lacher_les_pivots()
+	_sur_la_rampe = false
+
+
+## Vers ce point, tourné d'abord ; vrai s'il y est, à [param rayon] m à plat et 1,6 m de haut près.
+func _au_pas_vers(ou: Vector3, rayon: float, limite: float) -> bool:
+	var depuis := _temps
+	while _temps - depuis < limite and not _fini_sur_mort and _heros_la():
+		var ecart := ou - _joueur.global_position
+		if Vector2(ecart.x, ecart.z).length() < rayon and absf(ecart.y) < 1.6:
+			_touche(KEY_W, false)
+			return true
+		_avancer_tourne(Vector3(ecart.x, 0.0, ecart.z))
+		await physics_frame
+	_touche(KEY_W, false)
+	return false
+
+
 ## W seulement une fois tourné vers [param vers] (20 degrés) : un pas sûr, au bord du vide.
 func _avancer_tourne(vers: Vector3) -> void:
 	_orienter(vers, true)
@@ -3468,6 +3549,9 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 			return false
 	if _traversee != "" and not _sur_la_rampe and is_instance_valid(cible):
 		await _descendre_du_phare(cible.global_position)
+		cible = cible_brut if is_instance_valid(cible_brut) else null
+		if is_instance_valid(cible) and not _fini_sur_mort and _heros_la():
+			await _descendre_de_la_tour(cible.global_position)
 		cible = cible_brut if is_instance_valid(cible_brut) else null
 		if _fini_sur_mort or not _heros_la():
 			return false
