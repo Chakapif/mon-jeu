@@ -39,9 +39,12 @@ func _touche(code: Key, signe := 0) -> void:
 		await get_tree().process_frame
 
 
+# Sans dessin pendant la frappe : une image du serveur, sans carte graphique, prend des secondes.
 func _ecrire(texte: String) -> void:
+	RenderingServer.render_loop_enabled = false
 	for c in texte:
 		await _touche(KEY_SPACE if c == " " else KEY_A, c.unicode_at(0))
+	RenderingServer.render_loop_enabled = true
 
 
 func _photo(nom: String) -> void:
@@ -104,16 +107,19 @@ func _lancer() -> void:
 
 func _jouer(carte: String) -> void:
 	get_tree().current_scene.choisir(carte)
+	RenderingServer.render_loop_enabled = false  # la carte s'ouvre sans se dessiner
 	if carte == "jeanzantest":
 		var la: bool = await _attendre(func() -> bool:
 			var s := get_tree().current_scene
 			return s != null and s.has_node("Player") and get_tree().get_first_node_in_group("prechauffage") == null and not get_tree().paused, 600.0)
+		RenderingServer.render_loop_enabled = true
 		_dire(la and get_tree().get_nodes_in_group("terminal").all(func(c: Node) -> bool: return not c.sans_commandes), "Jeanzantest ouverte : aucun chat ajouté")
 		return
 	var prete: bool = await _attendre(func() -> bool:
 		var s := get_tree().current_scene
 		return s != null and s.has_node("Player") and get_tree().get_first_node_in_group("terminal") != null \
 			and get_tree().get_first_node_in_group("prechauffage") == null and not get_tree().paused, 600.0)
+	RenderingServer.render_loop_enabled = true
 	var chat := get_tree().get_first_node_in_group("terminal")
 	_dire(prete and chat.sans_commandes == (carte in ["jeu"] or OS.has_feature("testeur")), "carte %s ouverte, le chat est là%s" % [carte, ", sans commande" if prete and chat.sans_commandes else ""])
 	if not prete:
