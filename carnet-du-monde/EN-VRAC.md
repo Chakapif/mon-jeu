@@ -4,3 +4,7 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 
 | Date | Idée | Rangée dans |
 |---|---|---|
+| 31/12/2026 | des civilisations tirées des modèles qu'on a | [`05-habitants/peuples/`](./05-habitants/peuples/LISEZMOI.md) |
+| 31/12/2026 | plus de civilisations différentes dans les modèles | [`A-CHERCHER.md`](./05-habitants/peuples/A-CHERCHER.md) |
+| 31/12/2026 | combien de villes, avec de la place pour la nature | [`surfaces-et-villes.md`](./02-carte/surfaces-et-villes.md) |
+| 31/12/2026 | des modèles de grottes, de chutes d'eau et de ruisseaux | [`familles.md`](./11-objets/familles.md) |

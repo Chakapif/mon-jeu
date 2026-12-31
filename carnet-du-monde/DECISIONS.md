@@ -13,3 +13,19 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | Rien n'est construit avant d'être écrit dans ce carnet. |
 | 31/12/2026 | On rejoint les pays lointains par le rail ou par la mer. Un portail ne mène qu'à un lieu magique, et il y en a peu. |
 | 31/12/2026 | Les bêtes ordinaires ont leur propre vie. On peut les chasser, et en apprivoiser quelques-unes. |
+
+## Ce qui vient de la carte d'essai et reste vrai
+| Date | Décision |
+|---|---|
+| 28 au 30/12/2026 | Tout est réaliste et sombre. Plus aucun modèle de dessin animé. |
+| 30/12/2026 | Le violet et le noir sont réservés au Néant ; la braise dit d'esquiver, l'or de parer. |
+| 30/12/2026 | 40 heures pour un bon joueur. Un joueur moyen ne va pas au bout. |
+| 30/12/2026 | Une seule fin. |
+| 30/12/2026 | Les événements arrivent sans prévenir et avancent sans le joueur. |
+| 30/12/2026 | Le butin ne dépend jamais du hasard : une source fixe par pièce. |
+| 30/12/2026 | 20 points de talent au niveau 60. Même la parade s'apprend. |
+| 30/12/2026 | Les deux sièges n'en font qu'un : dix vagues au château, puis la nuit dans la gorge. |
+| 30/12/2026 | La longue-vue marche partout et tout le temps. |
+| 31/12/2026 | Un vieux champ de bataille remplace les camps de squelettes. |
+| 31/12/2026 | Un objet qui revient souvent a au moins trois formes. |
+| 31/12/2026 | Le vieux roi s'appelle Aldebrand. |
