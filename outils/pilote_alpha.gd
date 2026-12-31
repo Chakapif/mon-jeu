@@ -1159,6 +1159,11 @@ func _personnage_devant(point: Vector3) -> Node3D:
 ## Le prochain point du chemin à pied vers « vers », d'après la carte des chemins des ennemis
 ## (navigation_ennemis.gd) ; tout droit si elle n'est pas prête.
 func _prochain_pas(vers: Vector3) -> Vector3:
+	if _portail_entre(vers):
+		var detour := _pas_entre_les_portails(vers)
+		if detour != Vector3.INF:
+			_plan_suivi_a = _temps
+			return detour
 	for nav: Node in get_nodes_in_group("navigations_ennemis"):
 		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
 			var route: PackedVector3Array = nav.chemin(_joueur.global_position, vers)
@@ -3100,7 +3105,7 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 	if _traversee != "" and _module_joue == "" and not _au_retour and is_instance_valid(cible) and _distance(cible) > 400.0:
 		await _rentrer_du_monde()
 		cible = _retrouve(cible, id_suivi)
-	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
+	if _traversee != "" and not a_pied and is_instance_valid(cible) and (_distance(cible) > 15.0 or _portail_entre(cible.global_position)):
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
 		if _distance(cible) > 60.0 and _part_de_vie() < _vie_pour_partir() and _ennemi_a_ses_trousses(25.0) == null \
 				and _joueur.global_position.distance_to(_dernier_combat_ou) > 30.0:
@@ -3110,7 +3115,7 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 		current_scene.add_child(marque)
 		var depuis := _temps
 		var loin_s := maxf(limite, _distance(cible) / 2.5)
-		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort \
+		while is_instance_valid(cible) and _distance(cible) > distance and (_distance(cible) > 15.0 or _portail_entre(cible.global_position)) and _temps - depuis < loin_s and not _fini_sur_mort \
 				and not _etape_changee():
 			if await _s_abriter_des_dragons():
 				depuis = _temps
@@ -3907,8 +3912,8 @@ var _cotes_a := {}
 
 ## [param vers], ou un détour si la ligne droite passe trop près d'un portail à éviter.
 func _contourner_les_portails(vers: Vector3) -> Vector3:
-	if not _heros_la():
-		return vers
+	if not _heros_la() or _temps - _plan_suivi_a < 2.5:
+		return vers  # il suit un chemin qui compte déjà les portails comme des murs
 	var plat := Vector2(vers.x, vers.z)
 	if plat.length() < 0.05:
 		return vers
@@ -3946,6 +3951,121 @@ func _contourner_les_portails(vers: Vector3) -> Vector3:
 			pas = (du_portail.normalized() if du_portail.length() > 0.5 else -sens) * 6.0
 		return Vector3(pas.x, vers.y, pas.y)
 	return vers
+
+
+# Dans la cour, quatre portes de Morvan entre les tours : le détour au jugé le poussait contre la tour
+# de guet, à 3 m de l'une d'elles, et l'y tenait (045880, cinq minutes en (70, 7)). Là, un vrai chemin :
+# une grille d'un mètre (AStarGrid2D), le décor touché par une forme à sa taille, les portails en murs.
+const COUR := Rect2(51.0, -39.0, 78.0, 78.0)
+var _plan_suivi_a := -100.0
+var _grille: AStarGrid2D = null
+var _murs_lus_a := -100.0
+var _murs: Array[Vector2i] = []
+
+
+## Un portail à éviter est-il en travers de la ligne droite vers [param vers], tous deux dans la cour ?
+func _portail_entre(vers: Vector3) -> bool:
+	if _traversee == "" or not _heros_la():
+		return false
+	var ici := Vector2(_joueur.global_position.x, _joueur.global_position.z)
+	var la := Vector2(vers.x, vers.z)
+	if not COUR.has_point(ici) or not COUR.has_point(la):
+		return false
+	for p: Array in _portails_a_eviter():
+		var centre := Vector2(p[0].global_position.x, p[0].global_position.z)
+		if COUR.has_point(centre) and Geometry2D.get_closest_point_to_segment(centre, ici, la).distance_to(centre) < p[1] + PORTAIL_DETOUR_M \
+				and la.distance_to(centre) > p[1] + PORTAIL_GARDE_M:
+			return true
+	return false
+
+
+# Les cases où il ne tient pas debout. Les passants n'en sont pas : ils bougent.
+func _lire_les_murs() -> void:
+	_murs_lus_a = _temps
+	_murs.clear()
+	var espace := _joueur.get_world_3d().direct_space_state
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.45
+	forme.height = 1.4
+	var essai := PhysicsShapeQueryParameters3D.new()
+	essai.shape = forme
+	for x in range(int(COUR.position.x), int(COUR.end.x)):
+		for z in range(int(COUR.position.y), int(COUR.end.y)):
+			var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, _joueur.global_position.y + 1.8, z), Vector3(x, -2.0, z), _joueur.collision_mask, [_joueur.get_rid()]))
+			if sol.is_empty() or absf(sol["position"].y - _joueur.global_position.y) > 1.3:
+				_murs.append(Vector2i(x, z))
+				continue
+			essai.transform = Transform3D(Basis(), sol["position"] + Vector3.UP * 1.05)
+			essai.collision_mask = _joueur.collision_mask
+			for choc: Dictionary in espace.intersect_shape(essai, 6):
+				if not choc["collider"] is CharacterBody3D and not choc["collider"] is RigidBody3D:
+					_murs.append(Vector2i(x, z))
+					break
+
+
+## Le prochain point d'un chemin de la cour qui passe entre les portails ; INF s'il n'y en a pas.
+func _pas_entre_les_portails(vers: Vector3) -> Vector3:
+	if _temps - _murs_lus_a > 30.0:
+		_lire_les_murs()
+	_grille = AStarGrid2D.new()
+	_grille.region = Rect2i(COUR)
+	_grille.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grille.update()
+	for m in _murs:
+		_grille.set_point_solid(m)
+	for p: Array in _portails_a_eviter():
+		var centre := Vector2(p[0].global_position.x, p[0].global_position.z)
+		var large := ceili(p[1] + PORTAIL_DETOUR_M)
+		for dx in range(-large, large + 1):
+			for dz in range(-large, large + 1):
+				var c := Vector2i(centre.round()) + Vector2i(dx, dz)
+				if _grille.is_in_boundsv(c):
+					var loin := Vector2(c).distance_to(centre)
+					if loin < p[1] + PORTAIL_GARDE_M + 0.4:
+						_grille.set_point_solid(c)
+					elif loin < p[1] + PORTAIL_DETOUR_M:
+						_grille.set_point_weight_scale(c, 4.0)  # il préfère passer au large
+	var ici := _case_libre(_joueur.global_position)
+	var la := _case_libre(vers)
+	if ici.x < 0 or la.x < 0:
+		return Vector3.INF
+	var route := _grille.get_id_path(ici, la)
+	if route.is_empty():
+		return Vector3.INF
+	# La case la plus loin qu'il voit en ligne droite, à 8 m au plus.
+	var pas := route[0]
+	for c in route:
+		if Vector2(c).distance_to(Vector2(ici)) > 8.0 or not _droit_devant(ici, c):
+			break
+		pas = c
+	if pas == ici and route.size() > 1:
+		pas = route[1]
+	if pas == la and ici == la:
+		return Vector3.INF
+	return Vector3(pas.x, _joueur.global_position.y, pas.y)
+
+
+func _case_libre(ou: Vector3) -> Vector2i:
+	var centre := Vector2i(roundi(ou.x), roundi(ou.z))
+	var mieux := Vector2i(-1, -1)
+	var loin := INF
+	for dx in range(-5, 6):
+		for dz in range(-5, 6):
+			var c := centre + Vector2i(dx, dz)
+			var d := Vector2(c).distance_to(Vector2(ou.x, ou.z))
+			if _grille.is_in_boundsv(c) and not _grille.is_point_solid(c) and d < loin:
+				loin = d
+				mieux = c
+	return mieux
+
+
+func _droit_devant(de: Vector2i, a: Vector2i) -> bool:
+	var pas := maxi(1, ceili(Vector2(de).distance_to(Vector2(a)) * 2.0))
+	for i in pas + 1:
+		var c := Vector2i(Vector2(de).lerp(Vector2(a), float(i) / pas).round())
+		if _grille.is_point_solid(c) or (_grille.get_point_weight_scale(c) > 1.0 and _grille.get_point_weight_scale(de) <= 1.0):
+			return false
+	return true
 
 
 ## À chaque image : trop près d'un portail, quoi qu'il fasse (combat, fuite, esquive), les
