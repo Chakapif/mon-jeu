@@ -320,12 +320,15 @@ func _jusqu_au_roi() -> Node3D:
 	_verifier(dit.contains("couronne") and _a_vu("dit : thibault : Qui porte la couronne"), "Thibault y croit, au journal : %s" % dit.get_slice("\n", 0))
 	await _le_trone()
 	await _le_toit()
-	_verifier(_etape() == "tumulus", "puis on part vers le tumulus")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit :  : Sur la grande colline, un rocher"), 3.0) and _etape() == "rocher",
+		"puis le rocher de la grande colline (%s)" % _etape())
 	var tumulus := LieuVivant.trouver(self, "tumulus")
 	_verifier(tumulus != null, "le tumulus est sur la carte")
 	if tumulus == null:
 		return null
+	# Le rocher laissé (en_chemin.gd) : arrivé au tumulus sans l'avoir poussé, l'histoire continue.
 	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z)
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("étape rocher : laissé, l'histoire continue"), 5.0), "au tumulus sans pousser le rocher : laissé, au journal")
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "roi", 10.0), "devant le tumulus, le roi attend")
 	root.get_node("Debug").noter("lieu", "tumulus : étape « eveille »")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Non. Pas elle."), 20.0), "le roi se lève : « Non. Pas elle. »")

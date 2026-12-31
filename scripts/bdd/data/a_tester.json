@@ -434,6 +434,12 @@
 					"commande": "/mur"
 				},
 				{
+					"id": "rochers",
+					"texte": "Jamais vu : pousse un rocher de la colline",
+					"trace": "\\[rocher\\] frappé en",
+					"lieu": [-72.0, 1.0, -4.0]
+				},
+				{
 					"id": "elephant",
 					"fiche": "elephant_sauvage",
 					"texte": "Jamais vu : l'éléphant sauvage charge",

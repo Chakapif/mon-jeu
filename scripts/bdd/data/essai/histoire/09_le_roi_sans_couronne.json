@@ -120,6 +120,46 @@
 			]
 		},
 		{
+			"id": "rocher",
+			"_choix": "Choix provisoires : textes ; laissée au tumulus (rayon 40) ou après 60 s près du rocher. Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[rocher\\] frappé en ",
+			"exemple": "[rocher] frappé en (-78.0, 6.1, -10.0) : il part à 12 m/s",
+			"journal": "Un rocher tient à peine, en haut de la grande colline.",
+			"lieu": [
+				-78,
+				0,
+				-10
+			],
+			"ou": "en haut de la grande colline, au-dessus du champ des morts",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-108,
+					-80,
+					40
+				],
+				"laisse_apres_s": 60
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il dévale. En bas, la terre gronde, puis se tait.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/rocher": true
+					}
+				}
+			]
+		},
+		{
 			"id": "tumulus",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
