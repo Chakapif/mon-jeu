@@ -4,6 +4,7 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue. Affiche aussi des mesures.
 
 const IMAGE := 1.0 / 60.0
+const AreteCachee := preload("res://scripts/arete_cachee.gd")
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -41,12 +42,14 @@ func _ajouter_mur(scene: Node, position: Vector3) -> void:
 	scene.add_child(mur)
 
 
-## "preparer" modifie la scène avant qu'elle démarre.
-func _charger(preparer := Callable()) -> void:
+## "preparer" modifie la scène avant qu'elle démarre. [param essai] : la carte d'essai, avec ses
+## réglages ; sinon la carte de jeu.
+func _charger(preparer := Callable(), essai := false) -> void:
 	if _scene != null:
 		_scene.free()
+	Catalogue.choisir_reglages("essai" if essai else "")
 	root.get_node("Joueur").personnage.restaurer_tout()
-	_scene = load("res://scenes/main.tscn").instantiate()
+	_scene = load("res://scenes/essai.tscn" if essai else "res://scenes/main.tscn").instantiate()
 	if preparer.is_valid():
 		preparer.call(_scene)
 	root.add_child(_scene)
@@ -152,9 +155,14 @@ func _tester_pente_et_tronc() -> void:
 
 ## Pile contre l'arête du socle, à la porte ouest : Godot l'arrêtait sans signaler de mur, et il
 ## poussait sans fin. Ces places ont été relevées sur des poursuites restées collées (arete_cachee.gd).
+## Carte d'essai : le remède y est réservé (système « chemins_ennemis ») ; la carte de jeu ne change pas.
 func _tester_arete() -> void:
-	await _charger()
-	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
+	Catalogue.choisir_reglages("")
+	_verifier(not Catalogue.systeme_actif(AreteCachee.SYSTEME), "carte de jeu : le remède des arêtes reste éteint")
+	await _charger(Callable(), true)
+	var e: CharacterBody3D = _scene.get_node_or_null("Ennemis/SqueletteDroite2")
+	if e == null:
+		e = _ennemis[0]
 	for autre in _ennemis:
 		if autre != e:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
@@ -172,7 +180,7 @@ func _tester_arete() -> void:
 				await physics_frame
 			if e.global_position.distance_to(place) < 1.0:
 				colles += 1
-	_verifier(colles == 0, "contre l'arête du socle : %d fois collé sur %d, après 3 s" % [colles, places.size() * 4])
+	_verifier(colles == 0, "carte d'essai, contre l'arête du socle : %d fois collé sur %d, après 3 s" % [colles, places.size() * 4])
 
 
 ## Prend des troncs de la forêt sur terrain plat et place l'ennemi juste derrière.
