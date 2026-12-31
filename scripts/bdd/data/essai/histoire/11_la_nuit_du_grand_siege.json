@@ -12,7 +12,10 @@
 			},
 			"marge_m": 12.0,
 			"phrases": {
-				"gare_plateau": "Le haut plateau. D'ici on voit tout le pays, et rien n'y bouge."
+				"gare_plateau": "Le haut plateau. D'ici on voit tout le pays, et rien n'y bouge.",
+				"abbaye": "Une abbaye en ruine. Plus personne n'y sonne l'heure.",
+				"colosse": "Une reine de pierre, dans les ruines de sa ville.",
+				"nornes": "Onze pierres debout. Il y en avait douze."
 			}
 		}
 	],
