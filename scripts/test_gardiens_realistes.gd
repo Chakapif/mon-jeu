@@ -194,11 +194,24 @@ func _part_au_sol(bete: Node3D) -> float:
 	for maillage: MeshInstance3D in bete.modele_racine.find_children("*", "MeshInstance3D", true, false):
 		if not maillage.is_visible_in_tree() or maillage.skin == null:
 			continue
-		var cuit := maillage.bake_mesh_from_current_skeleton_pose()
-		for surface in cuit.get_surface_count():
-			var points: PackedVector3Array = cuit.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		# Sa pose, os par os : sans écran, le moteur ne sait pas la figer dans un maillage.
+		var squelette: Skeleton3D = maillage.get_node(maillage.skeleton)
+		var os: Array[Transform3D] = []
+		for lien in maillage.skin.get_bind_count():
+			var qui := maillage.skin.get_bind_bone(lien)
+			if qui < 0:
+				qui = squelette.find_bone(maillage.skin.get_bind_name(lien))
+			os.append(squelette.global_transform * squelette.get_bone_global_pose(qui) * maillage.skin.get_bind_pose(lien))
+		for surface in maillage.mesh.get_surface_count():
+			var tableaux := maillage.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+			var liens: PackedInt32Array = tableaux[Mesh.ARRAY_BONES]
+			var poids: PackedFloat32Array = tableaux[Mesh.ARRAY_WEIGHTS]
+			var par_point := liens.size() / maxi(points.size(), 1)
 			for i in range(0, points.size(), 25):
-				var g := maillage.global_transform * points[i]
+				var g := Vector3.ZERO
+				for k in par_point:
+					g += os[liens[i * par_point + k]] * points[i] * poids[i * par_point + k]
 				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3.UP * 3.0, g + Vector3.DOWN * 20.0, 0xFFFFFFFF, exclus))
 				hauteurs.append(g.y - touche["position"].y if not touche.is_empty() else INF)
 	if hauteurs.is_empty():
