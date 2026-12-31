@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**146 choses : 94 sur le chemin de l'histoire, 21 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 95 sur le chemin de l'histoire, 20 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -64,7 +64,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le village et l'abbaye en ruine du Nord | 11 — village | dans l'histoire | par la quête 11 — Le village est sur la route de la gorge ; l'abbaye, plus loin, a sa phrase. |  |
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
 | Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) | 11 | dans l'histoire | par la quête 11 — La reine de pierre, les pierres levées et l'abbaye ont une phrase quand on en approche. Le phare, les épaves et la cascade n'ont encore rien à montrer. |  |
-| Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
+| Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) | 11 | dans l'histoire | par la quête 11 — Rien à voir sur place pour l'instant : une phrase chacun, quand on en approche. |  |
 | L'arbre-monde et les pans de fort du Nord |  | plus tard | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
 | Le ciel spatial, le dôme violet, les landes, arbres et rochers | 1 — on s'éveille dessous | dans l'histoire | dès la partie neuve |  |
 
