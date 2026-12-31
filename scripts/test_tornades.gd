@@ -33,6 +33,7 @@ func _lancer() -> void:
 	await _a_pied_jete()
 	await _jamais_dans_un_mur()
 	await _souffles_chauds()
+	await _voile_en_tombant()
 	_reglages_de_la_carte()
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 or _nb == 0 else 0)
@@ -282,6 +283,37 @@ func _souffles_chauds() -> void:
 	vol.origine = ""
 	await _images(int(float(r["souffles"]["reprend_apres_s"]) / PAS) + 5)
 	_verifier(vol.origine == "", "qui plane déjà n'est pas relancé")
+	tornades.arreter()
+	tornades.queue_free()
+	heros.queue_free()
+	await _images(2)
+
+
+# Posé haut, il en saute : la voile s'ouvre s'il tombe vite d'assez haut ; pas d'un petit saut.
+func _voile_en_tombant() -> void:
+	_journal.clear()
+	var heros := _heros()
+	root.add_child(heros)
+	var tornades: Node3D = await _poser([heros])
+	for tornade: Node3D in tornades.tornades:  # ici, seule la chute compte
+		tornade.joueurs = []
+	for souffle: Node3D in tornades.souffles:
+		souffle.joueurs = []
+	var r: Dictionary = tornades.reglages["en_tombant"]
+	var vol: Node = _vol(heros)
+	var cas := []
+	for essai: Array in [[float(r["hauteur_m"]) + 20.0, -float(r["vitesse_m_s"]) - 4.0, true],
+			[float(r["hauteur_m"]) * 0.5, -float(r["vitesse_m_s"]) - 4.0, false],
+			[float(r["hauteur_m"]) + 20.0, -1.0, false]]:
+		vol.vole = false
+		vol.origine = ""
+		heros.global_position = Vector3(0.0, essai[0], 0.0)
+		heros.velocity = Vector3(0.0, essai[1], 0.0)
+		await _images(2)
+		cas.append(vol.vole and vol.origine == "voile ouverte en tombant")
+		_verifier(cas[-1] == essai[2], "à %.0f m, en tombant à %.0f m/s : %s" % [essai[0], -essai[1],
+			"la voile s'ouvre" if cas[-1] else "rien"])
+	_verifier(_journal.any(func(m: String) -> bool: return "la voile s'ouvre" in m), "au journal : la voile s'ouvre")
 	tornades.arreter()
 	tornades.queue_free()
 	heros.queue_free()

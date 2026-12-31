@@ -163,6 +163,8 @@ func _voler_aux_tornades(vol: Node, volant: Node) -> void:
 		var danger := proche != null and Bulle.distance_a_plat(ici, proche.pied()) < float(tornades.reglages["rayon_m"]) + 6.0
 		if danger:
 			_marcher_vers(ici + (ici - proche.pied()) * Vector3(1, 0, 1))
+		elif hauteur > float(tornades.reglages["en_tombant"]["hauteur_m"]) + 3.0 and proche != null:
+			_marcher_vers(proche.pied())  # posé haut : il saute vers une tornade, la voile s'ouvre
 		elif souffle != null:
 			_marcher_vers(souffle.pied())
 		return

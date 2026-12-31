@@ -166,6 +166,26 @@ func _physics_process(delta: float) -> void:
 					tornade.vie_s += 2.0
 	_vorndrak_traverse()
 	_compter_le_sol(delta)
+	_ouvrir_en_tombant()
+
+
+# Posé haut (une île, un sommet où l'on atterrit en sortant d'une tornade), il en saute : la
+# voile s'ouvre d'elle-même s'il tombe vite, assez haut au-dessus du sol (« en_tombant »).
+func _ouvrir_en_tombant() -> void:
+	var r: Dictionary = reglages["en_tombant"]
+	for joueur: Node3D in joueurs:
+		if not is_instance_valid(joueur) or not joueur.is_physics_processing() or not joueur is CharacterBody3D:
+			continue
+		var vol := joueur.get_node_or_null("VolPlane")
+		var combat := joueur.get_node_or_null("CombatJoueur")
+		if vol == null or vol.actif() or combat != null and not combat.est_vivant() or qui_porte(joueur) != null \
+				or jete(joueur) or (joueur as CharacterBody3D).is_on_floor():
+			continue
+		if (joueur as CharacterBody3D).velocity.y > -float(r["vitesse_m_s"]) \
+				or joueur.global_position.y - _sol(joueur.global_position) < float(r["hauteur_m"]):
+			continue
+		vol.decoller(reglages["planeur"].merged(r["elan"], true), true, "voile ouverte en tombant")
+		_noter("en tombant de haut en %s : la voile s'ouvre, il plane" % _lieu(joueur.global_position))
 
 
 # Dans son secteur, à l'écart des autres ; [param tout_de_suite] : sans annonce au sol.
