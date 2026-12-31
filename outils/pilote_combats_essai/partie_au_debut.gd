@@ -9,6 +9,8 @@ extends SceneTree
 ##   - une partie neuve de la carte d'essai, dans son propre fichier (la vraie n'est jamais touchée) ;
 ##   - la commande d'essai « /histoire N » : les quêtes d'avant faites par le chemin ordinaire, la
 ##     mémoire avec, le héros au niveau de la fiche (« niveau ») : c'est le niveau prévu par l'histoire ;
+##   - avec base=<fichier>, la partie d'un pilote au lieu d'une neuve : son niveau, son sac et ses
+##     talents restent (« /histoire N » ne baisse jamais un niveau) ;
 ##   - rien d'autre : aucun objet, soin ni niveau en plus. Les pièces des quêtes d'avant arrivent
 ##     d'elles-mêmes à la prochaine ouverture de la carte (pieces_des_quetes.gd, « rattraper »), au
 ##     niveau du héros : un peu mieux qu'un joueur qui les a eues plus tôt (dit au journal).
@@ -20,6 +22,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 var _quete := 4
 var _partie := ""
 var _copie := ""
+var _base := ""   # base=<fichier> : la partie enregistrée par un pilote, au lieu d'une partie neuve : le héros réel
 
 
 func _initialize() -> void:
@@ -41,13 +44,20 @@ func _lancer() -> void:
 			_partie = mot.substr(7)
 		elif mot.begins_with("copie="):
 			_copie = mot.substr(6)
+		elif mot.begins_with("base="):
+			_base = mot.substr(5)
 	if _partie == "":
 		_partie = "user://pilote_combats_q%02d.json" % _quete
-	_noter("FABRIQUÉE, pas jouée : partie neuve de la carte d'essai, puis « /histoire %d » (commande d'essai : " % _quete
-		+ "les quêtes d'avant faites par le chemin ordinaire, le héros au niveau de la fiche) ; fichier %s" % _partie)
+	var de_quoi := "la partie d'un pilote, %s" % _base.get_file() if _base != "" else "partie neuve de la carte d'essai"
+	_noter("FABRIQUÉE, pas jouée : %s, puis « /histoire %d » (commande d'essai : les quêtes d'avant faites par le chemin ordinaire, le héros au niveau de la fiche au moins) ; fichier %s" % [
+		de_quoi, _quete, _partie])
 	for suffixe in ["", ".precedent", ".tmp"]:
 		if FileAccess.file_exists(_partie + suffixe):
 			DirAccess.remove_absolute(_partie + suffixe)
+	if _base != "":
+		var f := FileAccess.open(_partie, FileAccess.WRITE)
+		f.store_string(FileAccess.get_file_as_string(_base))
+		f.close()
 	var auto := root.get_node("Sauvegarde")
 	auto.chemin_carnet = "user://pilote_combats_manches.cfg"
 	auto._automatique = true
