@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-343 outils, 0 sans en-tête.
+506 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -12,6 +12,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `armes/bandes_bouclier_rond.py` | Bouclier rond : cinq bandes de fer égales, à bouts droits et rivetés, à la place des huit du modèle. |
 | `armes/fabriquer.py` | Fabrique les armes du héros : assets/armes_heros/<id>.glb et <id>_neant.glb. |
 | `armes/marteler.py` | Refait l'acier du marteau de guerre d'Isaure : martelé, sombre, usé aux arêtes ; et amincit son manche. |
+| `attentes_roi_dechu.py` | Compose les attentes du Sorcier : assets/boss_final/roi_dechu/attentes.glb. |
 | `balayer_chemins.gd` | Où les ennemis se coincent, sur toute la carte d'essai |
 | `banque/lister.py` | Écrit la liste de la banque (pack, nom, auteur, licence, lien) d'après les SOURCES.md de banque/, sans ouvrir un modèle. |
 | `beaux_sorts/photos.gd` | Quatre photos des beaux sorts dans la vraie carte d'essai, puis la planche qui les réunit : feu dans la main, explosion, foudre dans la main, éclair. |
@@ -33,6 +34,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `benkei/tete_posee.py` | tete_posee.py modele.glb tete.npz sortie.glb : remplace la tête allégée (visage, capuche, yeux) par celle du modèle d'origine : même place, même image, sans déchirure. |
 | `benkei/transposer.py` | transposer.py corps.glb sortie.glb dossier_des_gestes nom=Fichier/Clip … [ecart=8] [jambe=1.2] [garder=1 : garde aussi les anciens gestes] [zero=1 : le corps flottait debout, ses pieds sont ramenés à la hauteur zéro] : pose nos gestes sur un corps humanoïde, sans Blender ni serveur (numpy, quelques secondes). |
 | `benkei/voir.py` | voir.py modele.glb sortie.jpg vue … ; vue = geste@instant,angle,hauteur visée,rayon[,x,z] : dessine un modèle animé sur le processeur, en deux secondes, sans carte graphique ni file d'attente. |
+| `bris/fabriquer.py` | Les petites choses brisées au bord du chemin : lances plantées, clôtures, charrette, gibet, palissade. |
 | `bruit_effets_zone.py` | Fabrique assets/effets/effets_zone/bruit.png, l'image commune des effets de zone. |
 | `camp/fabriquer.py` | tente, bannière, feu de camp, cloche et son portique, or perdu, terrier. |
 | `canon/fabriquer_canon.py` | le canon de la carte d'essai, à partir de « Cannon 01 » de Poly Haven (CC0). |
@@ -53,8 +55,13 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `chateau_nord/sol.py` | ce qui traîne dans la cour, la charrette de foin et la paille. |
 | `chateau_nord/sol_images.py` | les images de la terre battue de la cour, lues par assets/chateau_nord/sol_cour.gdshader. |
 | `chateau_nord/tours.py` | la grande tour et la tour de guet, creuses. |
+| `chateau_nord/trone_de_pierre.py` | le trône de pierre de la grande salle, et ses deux tentures, faits ici. |
 | `chateau_nord/vantaux.py` | les battants ferrés de la grande porte et des portes de côté. |
+| `chemins_surs.py` | un modèle ne fait lire que les fichiers de son dossier. |
 | `chevaliers/assembler.py` | assembler.py chevalier/statue entrée.glb sortie.glb : range un modèle fini pour qu'il coûte peu à dessiner. |
+| `chevaliers/chaine.py` | chaine.py fiche.json [--photo] : un chevalier trouvé, debout, sans os ni gestes, devient un personnage du jeu. |
+| `chevaliers/chaine_blender.py` | chaine_blender.py preparer/photo … : les deux étapes de chaine.py qui ont besoin de Blender (bpy en module Python). |
+| `compter_matieres.gd` | Les matières de la carte d'essai, rangées par shader à préparer |
 | `controle_signes.py` | Refuse, dans nos signes gravés, toute lettre runique connue et toute croix. |
 | `corps_des_squelettes.gd` | Les morceaux à réunir de chaque squelette du jeu, habillé et armé comme en jeu. |
 | `deplacer_ennemis.gd` | Dégage la porte et les murs du château (carte d'essai) |
@@ -63,7 +70,9 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/perdu_entre.py` | Ce qu'une version du jeu a perdu ou gagné par rapport à une autre : outils/depot/perdu_entre.py <avant> <après> |
 | `depot/reunir` | reunir <branche neuve> <base> <tête> <message> [<tête> <message>…] : réunit plusieurs branches en une, un commit de fusion par tête, sans toucher aux fichiers de la copie de travail. |
 | `depot/test_listes.py` | Vérifie les deux listes écrites d'après le dépôt (outils et banque) : python3 outils/depot/test_listes.py |
+| `depot/test_train.py` | Vérifie train.py dans un dépôt jetable, sans serveur : python3 outils/depot/test_train.py |
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
+| `depot/train.py` | réunir les branches prêtes, les essayer une seule fois ensemble, et trouver seul celle qui casse. |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
 | `dragons/ailes/assembler.py` | Assemble la bête neuve : corps de la base (posé, bouché, ajusté) + tête, crête, défenses et pointes de la Cethiel du jeu. |
 | `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
@@ -107,22 +116,29 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `dragons/sculpture/finir.py` | La bête du jeu : maillage léger, textures cuites, squelette, gestes, GLB. |
 | `dragons/sculpture/moteur.py` | Moteur de sculpture : un corps décrit par des volumes, une peau d'écailles, des cornes, un squelette, des textures. |
 | `dragons/yeux_vorndrak.py` | Fabrique assets/dragons/vorndrak/yeux.glb : les deux yeux de Vorndrak, posés sous ses arcades. |
+| `ecrire_partie_d_avant.gd` | La fausse partie de scripts/parties_d_essai/ |
 | `ecrire_parties_a_la_longue_vue.gd` | Des parties enregistrées longue-vue en main |
 | `ecrire_parties_a_sa_place.gd` | Des parties où la longue-vue a déjà son emplacement |
 | `ecrire_parties_anciennes.gd` | Les fausses parties de scripts/parties_d_essai/ |
 | `ecrire_parties_de_main.gd` | Quatre parties enregistrées par le jeu d'avant #703 |
+| `eglise_noire/coque.py` | La coque de l'église noire, tirée du modèle d'origine (licence : assets/lieux/eglise_noire/License.txt). |
 | `elephant/commun.py` | Outils partagés de l'atelier de l'éléphant : pièces, matières calculées, cuisson. |
 | `elephant/corps.py` | Le corps de l'éléphant : celui de 0 A.D., arrondi, puis sculpté (plis, anneaux de la trompe, ongles). |
 | `elephant/fabriquer.py` | Fabrique assets/creatures/elephant_guerre/elephant_guerre.glb. |
 | `elephant/fabriquer_sauvage.py` | Fabrique elephant_sauvage.glb : l'éléphant de guerre de la carte d'essai. |
 | `elephant/gestes.py` | Les gestes de l'éléphant, lus par fabriquer.py (qui fournit bpy, math, Vector, sc et arm). |
 | `elephant/lire_dae.py` | Lit un modèle .dae de 0 A.D. |
+| `epave/fabriquer.py` | Fabrique l'épave du bord nord-ouest (carte d'essai) à partir du modèle libre d'origine. |
+| `epave/photo.gd` | L'épave du nord-ouest en images, dans la carte d'essai |
 | `equilibrage/simu_caracteristiques.py` | Caractéristiques : le joueur type et les vagues, aujourd'hui et avec le plan. |
 | `equilibrage/simu_vagues.py` | Vagues : le joueur type (butin, boutique, quêtes) et ce que chaque vague lui prend. |
 | `extraire_terrain.gd` | Outil "source de verite" -- extraction. |
 | `fabriquer_anciens_heros.gd` | Les os de ceux qui sont venus trop tôt, devant le portail du sorcier |
 | `fabriquer_infernal.py` | Fabrique assets/creatures/infernal/infernal.glb : une créature de blocs de roche et de lave. |
 | `fabriquer_planeur.py` | Fabrique assets/planeur/planeur.glb : un deltaplane de toile, de cuir et de bois. |
+| `ferronnerie/forger.py` | forger.py <ce qu'on forge> <entrée> <sortie>.glb : de la vraie ferronnerie, barre par barre. |
+| `film_sorts_vide.gd` | Les versions des sorts du Tisseombre, filmées dans le jeu |
+| `film_sorts_vide.sh` | film_sorts_vide.sh <sortie> <sort> : filme les versions d'un sort du Tisseombre dans le jeu (film_sorts_vide.gd), puis en fait les vidéos et le sujet de galerie (montage_sorts_vide.py). |
 | `films/camera_film.gd` | La caméra d'observateur des films |
 | `films/combat_esprit.gd` | La base des films d'un esprit : le combat entier |
 | `films/film.gd` | La base d'un film : la carte, les titres, les fondus, la caméra |
@@ -139,6 +155,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `films/scenarios/premier_film.gd` | Le plus petit film : le héros va voir Gaspard. |
 | `films/scenarios/ver.gd` | Le Ver géant, l'esprit de la terre, à l'arc : au sol, sur son dos, puis dans son ventre. |
 | `films/textes_film.gd` | Les petits textes dans le coin d'un film |
+| `forces_et_vies.gd` | Ce que le héros retire par seconde, et la vie de ceux qu'il affronte |
 | `foudre/chevalier/attente.py` | attente.py corps.glb : « attente », sa pose d'origine (les deux mains sur l'épée plantée), qui respire à peine ; « a_terre » ; et la course calmée. |
 | `foudre/chevalier/au_sol.py` | au_sol.py entree.glb sortie.glb [nom de geste …] : pose le corps au sol pendant une mort (sinon il finit couché dans le vide). |
 | `foudre/chevalier/planche.py` | planche.py corps.glb sortie.jpg nom@t … : chaque geste à un instant donné, de trois quarts et de côté. |
@@ -148,15 +165,26 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `galerie/galerie` | Galerie locale : on voit les candidats (modèles, lieux, images) dans son navigateur, et on clique. |
 | `galerie/test_galerie.py` | Vérifie la galerie avec son sujet d'exemple, dans un dossier temporaire : python3 outils/galerie/test_galerie.py |
 | `galerie/test_page.py` | Vérifie dans Firefox qu'aucune réponse ne se perd : python3 outils/galerie/test_page.py |
+| `gardien_etoile/fabriquer.py` | le gardien de l'étoile, « Le damné », prêt pour le jeu (damne.glb). |
+| `gare/commun.py` | Outils communs : ouvrir un modèle, le fondre en une maille, lire et poser ses points. |
+| `gare/fabriquer.py` | blender -b -P outils/gare/fabriquer.py -- assets/gare : la gare de pierre et de vieux bois (quai, abri, lanterne, caisses, tonneaux) |
+| `gare/halte.py` | blender -b -P outils/gare/halte.py -- assets/gare objets : la halte des bûcherons de la carte d'essai (quai de planches, halle de chaume, grumes, panneau) |
+| `gare/loin.py` | python3 outils/gare/loin.py assets/gare : les versions simples, vues de loin (« -loin.glb »), des gros modèles de la gare gltfpack fond les pièces et enlève des triangles ; on retire ensuite les images : dans le jeu, vue_de_loin.gd leur donne les matières du modèle entier, par leur nom. |
+| `gare/matiere.py` | Retouches de matière : ce sont les images elles-mêmes qui changent (comme dans le jeu), pas un réglage de rendu. |
+| `gare/pieces.py` | ce qui sert à toutes les gares (fabriquer.py, halte.py) : blocs, planches, tubes, matières, vieux bois, écriture des .glb |
+| `gare/roues.py` | blender -b -P outils/gare/roues.py -- voiture.glb reglages.json nom sortie.glb : des roues et des bielles qui bougent |
+| `gare/separer_roues.py` | blender -b -P separer_roues.py -- voiture.glb reglages.json nom sortie.glb : les vraies roues d'un relevé, détachées pour tourner |
 | `generer_carte.gd` | Dessine la carte du monde vue de dessus (relief, eau, rochers, forêts, château) à partir des données du monde, sans caméra ni rendu : marche en --headless. |
 | `generer_carte_essai.gd` | Récrit CARTE_D_ESSAI.md d'après les fiches : |
 | `generer_ciel.gd` | Prépare les images du ciel spatial (assets/ciel/) |
 | `generer_terrain.gd` | Outil "source de verite" -- generation. |
+| `generer_terrain_lande.gd` | Le sol de la carte d'essai avec la muraille : celui de la carte de jeu, montagne rabotée au bord et chemins aplanis vers le lac (bdd/data/muraille.json, « relief »). |
 | `generer_themes.gd` | Écrit les thèmes de l'interface (assets/interface/themes/) |
 | `gestes/copier.py` | modele.glb sortie.glb source.glb table.json geste=Clip … : recopie les gestes d'une bête sur une autre. |
 | `gestes/fabriquer_gestes.gd` | Fabrique les gestes réalistes des humanoïdes |
 | `gestes/inventer.py` | source.glb sortie.glb gestes.json : invente des gestes sur le squelette KayKit, par directions. |
 | `gestes/poser_gestes.py` | poser_gestes.py modele.glb sortie.glb [options] [nom=Fichier/Clip …] : pose nos gestes sur un corps humanoïde dont les os ont d'autres noms (quelques secondes). |
+| `gestes_du_gardien.gd` | Les gestes du corps du gardien des orages, et ceux de la banque |
 | `gestes_garm.py` | gestes_garm.py loup.glb garm.glb : ajoute au loup son collier de fer et les gestes de Garm qui lui manquent. |
 | `gestes_phenix.gd` | Prépare les gestes du corps du Phénix |
 | `gestes_roi_dechu.gd` | Prépare les gestes et le bruit du corps du Sorcier |
@@ -169,6 +197,9 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `grand_siege/foule_squelettes.py` | les premiers rangs de l'armée, tirés des squelettes du jeu (assets/creatures/squelettes). |
 | `grand_siege/imports.py` | dit à Godot de reprendre, pour chaque pièce, les matières de la Forteresse du Nord. |
 | `grand_siege/relief.py` | les hauteurs de la gorge du grand siège, et où vont ses matières. |
+| `histoire_acte1a_anims.py` | **sans en-tête** |
+| `histoire_acte1b/photos.gd` | Quêtes 4 à 6 de l'histoire, sur la vraie carte d'essai, la nuit : trois photos pour le juge. |
+| `histoire_acte1b/photos_navire.gd` | Quête 5, la nuit, sur la vraie carte d'essai : ce qui montre au joueur le chemin à bord. |
 | `iles/exporter_formes.gd` | Écrit formes.json : ce que l'on touche sur les îles (collisions), pour y coller le nouveau dessin. |
 | `iles/fabriquer.py` | Refait les modèles des îles volantes de la carte d'essai (assets/iles/). |
 | `iles/iles.py` | Les sept îles volantes : de la roche arrachée à la terre, collée à ce que l'on touche. |
@@ -184,11 +215,29 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `infernal_lave/passe.py` | passe.py modele.glb [sortie.glb] : ajoute le geste « Passe » (franchir une porte de côté, accroupi, épaule gauche devant). |
 | `infernal_lave/points_de_feu.py` | points_de_feu.py modele.glb feu.jpg sortie.json [nombre] : où naissent les flammes de l'infernal. |
 | `infernal_lave/squelette.py` | squelette.py A/B <projet> <sortie.glb> : le squelette et les gestes de l'infernal du jeu, aux proportions de chaque version. |
+| `inventaire_release/avant_fusion.sh` | À lancer par l'intégrateur avant chaque fusion dans main, depuis la copie de la réunion : s'arrête (code 1) si un contenu neuf n'a pas sa ligne dans |
+| `inventaire_release/ecrire.py` | Écrit docs/inventaire_release.md d'après outils/inventaire_release/inventaire.json. |
+| `inventaire_release/epreuve.py` | L'épreuve du vérificateur : muet sur une copie complète, il retrouve un boss, un lieu et un sort cachés exprès dans une autre copie. |
+| `inventaire_release/fin_de_tour.sh` | À ajouter au contrôle de fin de tour d'un agent du serveur (celui qui dit |
+| `inventaire_release/images_des_modeles.py` | Un modèle dont le « .import » est dans le dépôt y a-t-il aussi ses images ? |
+| `inventaire_release/modeles_repris.sh` | Tous les modèles se chargent-ils quand l'import est REPRIS d'une copie d'avant ? |
+| `inventaire_release/verifier.py` | Le vérificateur de contenu : rien de fait n'est oublié. |
 | `jouer_windows.sh` | depuis WSL, joue avec le Godot de Windows, donc avec la carte graphique. |
 | `lance_orage.py` | forge la lance de fer du cercle des orages. |
+| `lieux/geant.py` | geant.py os.npz sortie.glb : le géant assis dans sa tombe, un seul morceau et sa version de loin. |
+| `lieux/photos_butte.gd` | Photos de la butte du tumulus (comme outils/lieux/photos_lieu.gd), dans la vraie carte d'essai : de jour, de nuit, à la torche |
+| `lieux/photos_lieu.gd` | Photos d'un lieu, dans la vraie carte d'essai : de jour, de nuit, à la torche |
 | `lire_partie.py` | Ce qui est arrivé dans une partie : ennemis, objets, blocages, combats, essais faits. |
 | `lister_combat.gd` | Écrit la liste des fichiers lus pour la première fois en combat |
 | `lister_lieu.gd` | Écrit la liste des fichiers qu'un lieu lit en s'ouvrant |
+| `lister_ouverture.gd` | Écrit la liste des fichiers qu'une carte lit en s'ouvrant |
+| `livraison/essayer_paquet.sh` | essayer_paquet.sh <MonJeu3D-…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot, sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd), commence une partie, change de carte par le train, se ferme par Échap > Quitter, se rouvre et retrouve la partie ; seulement des touches et des clics (pilote_paquet.gd). |
+| `livraison/fabriquer.py` | fabriquer.py <linux/windows/tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée). |
+| `livraison/licences_godot.gd` | licences_godot.gd <fichier> [auteurs] : écrit la licence de Godot et celles de ses composants (Engine), et la liste des auteurs rangée par nom (scripts/livraison/credits.gd), pour le dossier Licences de la version des joueurs (outils/livraison/fabriquer.py). |
+| `livraison/pilote_paquet.gd` | joue une version des joueurs exportée, comme un joueur, pour essayer_paquet.sh. |
+| `livraison/release.py` | release.py <étiquette> --zips <dossier> --sortie <dossier> [--depuis <étiquette d'avant>] : le dossier prêt à verser d'une release. |
+| `livraison/test_copie.py` | ce que fabriquer.py met dans la copie d'export, sans Godot et sans rien exporter. |
+| `livraison/tester.sh` | tester.sh <test> <fichier> : un test (jeu-test), arrêté à la première faute de script ou s'il ne dit rien pendant 3 minutes ; code du test, ou 98 (faute de script), 97 (muet). |
 | `maison/fabriquer.py` | les pièces de la maison à construire, en deux ensembles (« torchis », « rondins »). |
 | `maison/formes.py` | les briques de fabriquer.py (poutres, pierres, enduit), en Python et numpy. |
 | `maison/literie.py` | La literie du lit de la maison : une couverture de laine à plis (couverture.glb) et un drap de lin usé, à la place du drap uni de « Gothic Bed 01 ». |
@@ -196,9 +245,13 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `matieres/matieres.py` | matieres.py mesurer modele.glb [...] : lumière renvoyée par chaque matière d'un modèle, pesée par la surface vraiment visible. |
 | `matieres/metal_vrai.py` | metal_vrai.py entree.glb sortie.glb : rend leur métal aux armures qui sortent noires dans le jeu. |
 | `matieres/sommets_en_image.py` | sommets_en_image.py entree.glb sortie.glb : range les couleurs par sommet (COLOR_0) dans une petite image. |
+| `mesure_talos.gd` | Ce que Talos coûte à dessiner, dans le labyrinthe et ailleurs |
+| `mesurer_arrivee.gd` | Ce que dessine la première image entière en arrivant dans un lieu |
 | `mesurer_combats.gd` | Le rythme des combats de la carte d'essai, en chiffres |
 | `mesurer_iles.gd` | Coût d'affichage des îles volantes, avec et sans, depuis le départ et près du lac. |
 | `mesurer_lointains.gd` | Ce que coûtent les ennemis vus de très loin (ennemis_lointains.gd), carte d'essai : au-dessus du château et de la plaine, à 110 m, sans puis avec. |
+| `mesurer_sorts.gd` | Ce que vaut chaque sort du héros sur la carte d'essai, en chiffres |
+| `metiers/outils_metiers.py` | Le couteau à dépecer et la lame rougie de la forge. |
 | `monde/bruit.py` | Le bruit des ciels, des nuages et du sable des plateformes : assets/boss_final/monde/bruit.webp. |
 | `monde/roches.py` | De la roche calculée, pour les mondes du combat final : ce que partagent les scripts de |
 | `monde_foudre/fissures.py` | Les fissures où court la foudre : assets/boss_final/foudre/fissures.webp, qui se répète sans couture. |
@@ -209,15 +262,34 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `mondes/apercu.gd` | Photographie le monde d'un esprit, sans combat ni joueur. |
 | `mondes/apercu_autels.gd` | Photographie les autels du combat final, éteints puis allumés. |
 | `mondes/autels.py` | autels.py <sortie.glb> : l'autel commun des esprits et celui de l'air. |
+| `mondes/clairiere_neige.py` | La neige vierge de la clairière, tirée de celle de Gnipa (Poly Haven, snow_02, CC0). |
+| `mondes/clairiere_relief.py` | Le relief et les matières de la clairière de Garlon. |
+| `mondes/cuire_chemins.gd` | La carte des chemins d'un monde, calculée d'avance |
+| `mondes/cuire_formes.gd` | Ce qui bloque de chaque sorte de rocher, calculé d'avance |
+| `mondes/cuire_lieu.py` | cuire_lieu.py <lieu…> : fabrique la scène d'un lieu fait de plusieurs modèles, légère à dessiner. |
+| `mondes/defile.py` | Les falaises du défilé, seul passage entre la carte d'essai et les terres du Nord. |
+| `mondes/dessiner.py` | Un monde vu de dessus : l'image de la grande carte du jeu, et le plan annoté pour choisir. |
+| `mondes/fabriquer.py` | Fabrique les images d'un monde d'après relief.json et lieux.json. |
 | `mondes/fond_marin.py` | fond_marin.py <dossier des rocs> <sortie.glb> : le fond de la boule d'eau, un temple noyé. |
+| `mondes/garlon_matieres.py` | Réunit les matières de Garlon et de son cheval, sans changer leur allure. |
 | `mondes/glb.py` | écrit des maillages dans un .glb (positions, normales, ombre des creux, coordonnées d'image). |
+| `mondes/gnipa_relief.gd` | Fabrique le relief du monde de glace « gnipa » |
+| `mondes/grand_arbre.py` | L'arbre-monde : un arbre mort de 75 m, vu de partout. |
 | `mondes/ilots.py` | ilots.py <sortie.glb> : ce qui est bâti ou posé sur les îlots du Griffon, et les sommets au loin. |
 | `mondes/ilots_releves.py` | ilots_releves.py <dossier des sources> : les trois îlots du ciel, dans de la vraie roche. |
 | `mondes/images.py` | Les images d'un monde : relief.exr (hauteurs en mètres) et matieres.png. |
+| `mondes/labyrinthe.py` | Fabrique le relief, les matières et les pièces du labyrinthe. |
+| `mondes/leger.py` | Allège un scan : maillage réduit, dépliage neuf, couleur et relief d'origine cuits dessus. |
 | `mondes/matieres_feu.py` | fabrique assets/boss_final/monde/croute[_relief].webp, la croûte de la lave, et scories[_relief].webp, le basalte cassé de la rive et des plateaux. |
 | `mondes/matieres_roches.py` | matieres_roches.py <dossier des images> <sortie> <nom>=<image>:<saturation>:<clarté>… : prépare des roches Poly Haven. |
 | `mondes/parois.py` | parois.py <dossier des sources> : les parois du cratère et les blocs de sa rive, tirés de vrais relevés. |
+| `mondes/photographier_carte.gd` | Images d'une carte faite d'un monde, comme en jouant |
 | `mondes/photographier_monde.gd` | Images d'un autre monde, sans ouvrir la carte ni jouer |
+| `mondes/photos_tombe.gd` | Photos de la tombe du Livre, seule, sans la carte d'essai |
+| `mondes/pieces.py` | Bâtit les pièces d'architecture des vues : pierres usées, colonnes, arbres géants, lames, chaîne, clocher, pont. |
+| `mondes/pont_des_sabres_images.py` | Le relief et les images du pont des mille sabres. |
+| `mondes/pont_des_sabres_pieces.py` | Bâtit les pièces du pont des mille sabres : le pont, trois sabres, le naginata. |
+| `montage_sorts_vide.py` | Les films de film_sorts_vide.gd, prêts pour la galerie. |
 | `motifs_graves.py` | Les motifs gravés dans la pierre du combat final : portails, pierres de la foudre, signe du Sorcier, autels. |
 | `nature/arbres.py` | une seule image pour tous les arbres (écorces + branches), et leurs maillages légers |
 | `nature/cuire.py` | cuire.py essence indice nb_grappes nb_modeles : dessine à plat des branches de l'arbre source (vue de dessus et de côté) |
@@ -226,10 +298,12 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `nature/herbe.py` | touffes d'herbe vues de côté (4 par image), fougère, et rochers ramenés à la taille des anciens |
 | `nature/legers.py` | legers.py [dossier] : la version vue de loin des gros rochers, à côté d'eux (<nom>_leger.glb). |
 | `nature/lire.py` | lit les modèles .gltf de NATURE_TRAVAIL/sources (maillages, matières) pour les outils de la nature ; une bibliothèque, pas une commande. |
-| `nature/masque.py` | masque.py <dossier du jeu> : masque.png, un point par mètre de carte : chemins, herbe, usure, distance aux arbres |
+| `nature/masque.py` | masque.py <dossier du jeu> : masque.png, un point par mètre de carte : chemins, herbe, usure, distance aux arbres masque.py <dossier du jeu> <marche_vers_le_nord.json> : le même avec les « routes » et les « usures » de ce fichier, sous le nom « masque » |
+| `nature/muraille.py` | pans, tours, coins, arches et porte de la muraille, entièrement calculés (aucun modèle d'origine). |
 | `nature/nues.py` | branches nues (sans aiguilles) : pour les arbres morts et les moignons. |
 | `nature/ombres.py` | pour chaque arbre, une silhouette pleine (tronc et branches en losanges), sans image ni transparence : elle ne sert qu'à faire l'ombre. |
 | `nature/petits.py` | rochers, souches et troncs couchés allégés (Blender), sans image |
+| `nature/porte_de_guerre.py` | porte_de_guerre.py maquette.glb assets/portes/porte_de_guerre.glb : la porte de la muraille, prête pour le jeu. |
 | `nature/prendre_ph.py` | prendre_ph.py res nom... |
 | `nature/rides.py` | Fait l'image des rides du vent sur l'eau (assets/nature/rides.png), qui se répète sans couture. |
 | `nature/rochers.py` | les rochers de petits.py, étirés à la taille des anciens rochers de la carte (leurs boîtes et leurs noms ci-dessous), puis rangés dans jeu/ sous leur nom d'aujourd'hui |
@@ -247,15 +321,61 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `objets/outillage.py` | ce qui se tient et ce qui se chausse : hache, pioche, flèche, gantelets, bottes, pierre (voir forge.py). |
 | `objets/pieces.py` | la forme de chaque objet (voir forge.py). |
 | `objets/ranger.py` | Range les modèles fabriqués dans le jeu, en partageant leurs matières. |
+| `pannes/essai_trame_include.gd` | La copie tramée d'un shader garde ses #include |
+| `photo_acte3.gd` | Les scènes de l'acte 3 de l'histoire (quêtes 12 à 15), dans le jeu |
+| `photo_acte4.gd` | L'histoire, quêtes 16 à 18 : la scène la plus forte de chacune |
+| `photo_arene.gd` | Une image d'un sujet de l'arène du montreur, sur la carte d'essai |
 | `photo_armes.gd` | Une arme ou un objet tenu par le héros, sous tous les angles |
 | `photo_avion.gd` | Un modèle en images, sous plusieurs angles |
+| `photo_barres_boss.gd` | Les barres de vie pendant un combat de boss, en photos |
+| `photo_barres_plates.gd` | Les barres de vie à plat, en photos et mesurées |
+| `photo_bouton_special.gd` | Le bouton de l'action du moment, allumé, au cercle des orages |
+| `photo_chaudron_du_siege.gd` | Le chaudron du rempart, de nuit, pour le juge |
+| `photo_choc_du_siege.gd` | L'aube du grand siège, trois vues pour le juge |
+| `photo_cotes.gd` | Les cartes ne sont pas en miroir : quatre endroits autour de la forteresse |
+| `photo_cour_roland.gd` | Roland et ses deux mannequins, dans la cour du château |
+| `photo_dans_la_carte.gd` | Images d'un coin d'une carte, vues depuis un de ses nœuds |
+| `photo_eglise.gd` | L'église noire dans la vraie carte d'essai : trois vues sur une planche |
+| `photo_etapes.gd` | Une image par étape d'une quête de l'histoire, dans le jeu |
+| `photo_flammes.gd` | Les flammes au sol des dragons, avant et après « flammes_legeres » |
+| `photo_fosse_du_siege.gd` | Devant la tour de la porte du grand siège, deux vues pour le juge |
+| `photo_gardiens_morts.gd` | Les gardiens des îles morts : couchés au sol, ou en l'air ? |
+| `photo_histoire_acte1a.gd` | Les quêtes 1 à 3 en images, sur la carte d'essai |
+| `photo_histoire_acte2a.gd` | Les quêtes 7 à 9 en images : la scène la plus forte de chacune |
+| `photo_histoire_acte2b.gd` | La nuit du grand siège, deux images pour le juge |
+| `photo_histoire_ecran.gd` | Ce que le joueur voit de l'histoire, en images |
+| `photo_implosion.gd` | L'implosion de Sauron efface-t-elle le sol ? |
+| `photo_kraken_au_bord.gd` | Le Kraken surgit au bord de la dalle du Néant (en images) |
+| `photo_lance_chargee.gd` | La lance qui garde l'éclair, et le héros qui le porte |
+| `photo_meurtrieres.gd` | Les meurtrières de la Forteresse du Nord, en images (carte d'essai) |
 | `photo_modeles/lumiere_jeu.py` | pose dans un mini-projet la lumière de la carte d'essai, prise dans les fichiers du jeu. |
 | `photo_modeles/photo_modeles.py` | une planche de modèles .glb, photographiés par Godot dans la lumière de la carte d'essai. |
 | `photo_modeles/silhouette.py` | silhouette.py <sortie.glb> : une silhouette humaine de 1,80 m, grise et mate, sans visage. |
 | `photo_modeles/studio.gd` | Une planche de modèles .glb, photographiés par la carte graphique |
+| `photo_mort_sorcier.gd` | La mort du Sorcier en images, une par seconde, du début à la fin |
+| `photo_navire.gd` | Le navire fantôme sur la carte d'essai, de nuit puis de jour |
+| `photo_nuit_acte1a.gd` | La nuit de la quête 2, avant et après les torches |
+| `photo_orages.gd` | Le gardien des orages fendu, en images, sur la carte d'essai |
+| `photo_orbe_sceau.gd` | L'orbe et le sceau de Sauron en images, sur la dalle du Néant |
+| `photo_peaux_vorndrak.gd` | Les peaux de Vorndrak côte à côte : de près, en vol, de nuit |
+| `photo_pique.gd` | Le piqué du planeur en images (carte d'essai) |
+| `photo_quetes_en_chemin.gd` | Les choses prises en chemin, quêtes 1 à 5, comme à l'écran |
+| `photo_remparts.gd` | Le passage de la tour du rempart ouest, en images (carte d'essai) |
+| `photo_repas.gd` | Le héros assis qui mange : de près, et à distance de jeu |
+| `photo_rien_ne_depasse.gd` | Vu de l'intérieur, au pire moment du geste |
+| `photo_sorcier.gd` | Le Sorcier en images, de près et de loin, avec ce que coûte son allure |
+| `photo_statue.gd` | La statue du vainqueur, pour le juge : de loin, de près, la nuit |
+| `photo_tetes_du_ver.gd` | Les têtes du Ver à choisir, dans les matières du jeu |
 | `photo_tisseombre.gd` | Le Tisseombre en images, dans le jeu |
+| `photo_ton_ombre.gd` | Ton ombre en images, sur la dalle du Néant |
+| `photo_touches.gd` | Échap > Options > Touches, en photo, un échange proposé |
+| `photo_trou_du_ver.gd` | Les trous du Ver, vus de près, de biais et du bord |
+| `photos_arches/arches_allumees.gd` | Les cinq arches des esprits, toutes allumées, sur l'anneau de la dalle |
 | `photos_objets.gd` | Les petites images des objets, photographiées sur leur modèle |
+| `photos_soldat.gd` | La planche du Soldat du futur : son arme à la hanche, au tir, quatre moments de la recharge, la lunette de près et la lunette trop loin, puis le fusil de précision. |
+| `pilote_forme_tisseombre.gd` | Combien de temps tient la forme du Vide, et ce qu'elle fait |
 | `pilote_tisseombre.gd` | Les dégâts du Tisseombre, comparés à l'arc, l'épée et le bâton |
+| `pilote_vie_tisseombre.gd` | La vie que sa malédiction rend au Tisseombre, contre une vague et contre un gros ennemi seul, sans (0) puis avec (1) la vie rendue |
 | `placer_ennemis.gd` | Calcule les postes des ennemis d'après la carte |
 | `plus_de_cartoon/planche.py` | planche.py <dossier> <sortie> : range les photos en planches légères et numérotées (12 par planche). |
 | `plus_de_cartoon/tour.gd` | Le tour en photos : la carte telle qu'on la voit, et ses fenêtres |
@@ -265,6 +385,13 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `porte_mcp/serveur.py` | Serveur MCP du jeu : chaque action annoncée par la partie ouverte devient un outil. |
 | `porte_mcp/test_bout_en_bout.py` | Du client MCP au vrai jeu, sans fenêtre : ramener des objets trop forts. |
 | `porte_mcp/test_serveur.py` | Vérifie le serveur MCP avec un faux jeu, par le vrai protocole (stdio) : <venv>/bin/python outils/porte_mcp/test_serveur.py |
+| `poseur/photos_osric.gd` | Osric sur son trône, de près et à distance de jeu |
+| `poseur/roi_alleger.py` | le vieux roi (« Ancient Germanic Warrior King », Pigcraft) allégé, debout, face à +Z du jeu. |
+| `poseur/roi_gestes.py` | les poses du vieux roi, sur le squelette d'outils/benkei/ossature.py. |
+| `poseur_cote/phare.py` | Le phare aux deux étages (« Lighthouse_of_X-FivE ») mis aux mesures du phare du jeu : tout le dehors entre le mur du jeu (r >= 3.05) et la rampe (r <= 3.55), le sol de la terrasse du haut sous la dalle (y 14.9), la lanterne posée sur la dalle (y 15), la porte ouverte en +x, une brèche dans le parapet là où la rampe arrive. |
+| `poseur_cote/phare_loin.py` | Version de loin du phare : allège le modèle, puis remet ses normales à l'endroit. |
+| `poseur_cote/photos.gd` | Les modèles posés sur la côte de la quête 4 (le phare, la carcasse, la coque), sur la vraie carte d'essai : deux photos de chacun pour le juge, une de près, une à distance de jeu. |
+| `poseur_cote/photos_phare.gd` | Le phare de près, pour le juge : le pied de la rampe, ses marches, le sommet, le foyer éteint puis allumé, et le passage du modèle à sa version légère (à 40 et 51 m). |
 | `poste/au-calme` | au-calme <commande…> : lance une commande locale en basse priorité, peu à la fois sur le poste. |
 | `poste/copie-legere` | copie-legere <branche> <dossier> : copie de travail git sans images ni modèles (environ 10 Mo au lieu de plusieurs Go), à partir de origin/main, ou de la branche si elle existe déjà. |
 | `poste/degager-liaison` | répare la liaison WSL -> Windows quand powershell.exe ne répond plus. |
@@ -286,9 +413,25 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `poulpe/oursin_jeu.py` | l'oursin n° 1 de la galerie (« Épines fines »), allégé, prêt pour boss_final/eau/oursins.gd. |
 | `poulpe/points.py` | points.py <id>... |
 | `poulpe/voir_corps.py` | remonte le GLB du corps et ses huit bras comme le jeu, et photographie : repos, bec ouvert, avaler, mort |
-| `quetes_c2/photos.gd` | Les sept choses de la route des quêtes 7 à 9, dans la vraie carte d'essai : une photo chacune, en planche |
+| `quetes_c2/photos.gd` | Les sept choses de la route des quêtes 7 à 9, dans la vraie carte d'essai |
 | `reglages.py` | Les réglages du poste pour les outils en Python : lire("MON_JEU_CACHE"). |
 | `reglages.sh` | Lu par les outils en bash : les réglages du poste, sinon leurs valeurs habituelles (reglages.exemple). |
+| `remplacements/carre_uv.py` | carre_uv.py scan.gltf : le plus grand carré de pierre pleine dans l image du scan, pour peindre le dessous que mailles.py ferme |
+| `remplacements/mailles.py` | mailles.py (Blender) source.gltf sortie_dossier modeles.json [clé] : les remplaçants d'anciens modèles, tirés d'un scan |
+| `remplacements/objets.py` | objets.py (Blender) modeles.json famille sortie_dossier : les remplaçants d'objets peints (tonneau, caisse…), pris d'un modèle |
+| `remplacements/photo_seule.gd` | Un ancien modèle et son remplaçant, seuls dans une petite scène, avec leur mesure |
+| `remplacements/recadre.py` | recadre.py source_dossier sortie_dossier gauche haut droite bas cote : les images d'un modèle à plusieurs pièces sur une seule planche, réduites au carré d'une pièce (fractions de la planche, l'origine en haut à gauche) et à cote x cote pixels. |
+| `rendu/mesure_eglise.gd` | Ce que coûte l'église noire, dehors, dans la nef et au départ |
+| `rendu/mesure_lenteur.gd` | Ce que la carte d'essai donne à dessiner, au château (88 ; 5) |
+| `rendu/mesure_ombres.gd` | Les ombres d'avant contre les ombres réduites, mêmes vues, même partie |
+| `rendu/mesure_premiere_partie.gd` | Ce que coûte la préparation des shaders à la première partie |
+| `rendu/mesure_premiere_partie.sh` | La première partie d'un joueur neuf : ce que coûtent les shaders |
+| `rendu/photo_question.gd` | La question du rendu, à l'accueil, pour le juge : |
+| `rendu/preuve.sh` | preuve.sh <rendu> <dossier> : les mêmes vues de la carte d'essai dans un rendu nommé exprès (forward_plus ou gl_compatibility), pour comparer l'image de l'éditeur (F5) et celle de nos lanceurs. |
+| `rendu/qualite.gd` | La même vue du camp de la carte d'essai à chaque niveau de « Qualité de l'image » (reglages_image.json, « largeur »), pour comparer les deux rendus. |
+| `rendu/qualite.sh` | qualite.sh <rendu> <dossier> : les niveaux de « Qualité de l'image » dans un rendu nommé exprès. |
+| `rendu/reglages.gd` | Écrit le rendu réellement pris et les réglages d'image qui pourraient différer entre deux lancements. |
+| `rendu/relance_reelle.sh` | relance_reelle.sh <dossier> : la vraie relance, avec une fenêtre. |
 | `renforcer_les_groupes.gd` | Des groupes plus nombreux, aux mêmes endroits |
 | `reunir_les_corps.gd` | Écrit d'avance les corps réunis des squelettes |
 | `serveur/agents` | nos agents vivent sur le serveur, on les tient d'ici. |
@@ -319,12 +462,19 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `signes_halo.py` | Dessine la bande de signes du halo divin (scripts/halo_divin.gd) : |
 | `sketchfab/sketchfab` | Cherche et prend des modèles libres sur Sketchfab. |
 | `sketchfab/test_sketchfab.py` | Vérifie outils/sketchfab sans rien demander au site : un faux curl répond. |
+| `soldat_glb.py` | Fait un .glb d'une archive glTF de la banque (scene.gltf, scene.bin, textures/). |
+| `sons/chercher.py` | Cherche des clips de FSD50K par mots (titre et mots-clés), licences acceptées seulement. |
+| `sons/choix.py` | Écrit choix.json : quel clip pour quel emplacement (paquet 1). |
+| `sons/lister_fsd50k.py` | Lit les fiches de FSD50K (Freesound, UPF, publié sur Zenodo, copie Hugging Face) et garde une ligne par son utile : licence CC0 ou CC-BY, classe utile. |
+| `sons/preparer.py` | Prépare les sons provisoires, sur le serveur (ffmpeg, Internet). |
+| `sons/preparer.sh` | Sur le serveur : prépare les sons de choix.json et les range dans sons.tar. |
+| `sons/ranger.py` | Range ce que preparer.py a fait dans le dépôt. |
 | `squelettes/champ.py` | outils de forme. |
 | `squelettes/corps.py` | corps.py [finesse en mm] [variante] : un vieux mort-vivant à partir d'un vrai squelette (BodyParts3D, CC-BY 4.0) : les os, des tendons secs là où étaient les muscles, une peau tendue et déchirée par-dessus, le tout fondu en un seul maillage. |
 | `squelettes/exporter.py` | exporter.py role... |
 | `squelettes/gestes_kk.py` | relève les gestes du jeu : rotation de chaque os depuis la pose T, et déplacement des hanches |
-| `squelettes/hache_en_main.py` | hache_en_main.py allegee.glb sortie.glb longueur prise : une hache prête pour la main d'un draugr (« arme_en_main », pnjs.json) : manche debout, tranchant vers +X, prise à l'origine |
 | `squelettes/habiller.py` | habiller.py variante [triangles] : du maillage fin au corps du jeu : allège, relie aux os, déplie, peint (os taché et fissuré, peau et tendons bruns), met en pose T, range dans brouillons/corps-<v>.blend |
+| `squelettes/hache_en_main.py` | hache_en_main.py allegee.glb sortie.glb longueur prise : une hache prête pour la main d'un draugr (« arme_en_main », pnjs.json) |
 | `squelettes/lire_os.py` | la liste des os et des muscles pris dans BodyParts3D, et leur lecture (points et triangles, en millimètres) |
 | `squelettes/loin.py` | loin.py modele.glb… : ajoute à un ennemi fini sa version simple, le maillage « Loin » : mêmes os, une seule matière. |
 | `squelettes/monter.py` | outils communs. |
@@ -332,24 +482,34 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `squelettes/prendre.py` | Prend les douze modèles de départ (CC-BY 4.0, auteurs dans assets/creatures/squelettes/License.txt) dans Objaverse, où des copies sont publiées par l'Allen Institute for AI : python3 -I outils/squelettes/prendre.py <atelier> |
 | `squelettes/prendre_os.py` | Prend les os et les muscles de `os_bp3d.txt` dans l'archive publique de BodyParts3D (© The Database Center for Life Science, CC-BY 4.0), sans la télécharger en entier : |
 | `squelettes/roles.py` | roles.py role... |
+| `squelettes/tas_d_os.py` | Le tas d'os que laisse un squelette tombé : les os du squelette archer, défaits et posés au sol. |
 | `squelettes/verif.py` | verif.py modele clip:image[:tete] ... |
 | `suivi_chemins.gd` | Observe un ennemi qui court vers son but, image par image |
 | `taille_de_pierre.py` | ce que partagent les décors taillés pierre par pierre. |
 | `terrain_lib.gd` | Chargement : `const TerrainLib = preload("res://outils/terrain_lib.gd")` (pas de class_name : ce projet n'a pas de cache de classes globales en mode --script headless, le preload explicite est plus fiable). |
 | `terrain_modifs.gd` | Coeur de calcul du pipeline : applique les modifications declarees en donnees (terrain_modifications.json) a une grille de base (la source de verite). |
+| `test_chemins_des_modeles.py` | Un modèle ou une archive piégés ne font lire aucun fichier hors de leur dossier. |
 | `test_lire_partie.py` | Vérifie outils/lire_partie.py sur une petite partie inventée : python3 outils/test_lire_partie.py |
+| `test_reparer_copie.sh` | la copie Windows abimee se repare-t-elle ? |
+| `tests_groupes/empreinte.py` | ce qu'un test lit, d'après le dépôt git, et une empreinte de tout cela. |
 | `textures_carte.py` | Dessine à l'encre les petites images de la carte en parchemin (assets/carte/parchemin/). |
 | `textures_fer.py` | Dessine les textures du thème « Fer et parchemin » (assets/interface/themes/fer/). |
 | `tracer_circuit_boss.gd` | Calcule la ronde du dragon autour du lac |
 | `ver/exporter.py` | Range les images et les modèles dans le jeu. |
 | `ver/fabriquer.py` | Les modèles du Ver et des ruines, calculés : tête, anneau, petite tête, colonnes, côtes. |
+| `ver/gueules.py` | Trois têtes du Ver à proposer, calculées : une vraie gueule de ver géant, ronde, plusieurs rangs de dents, une peau plissée et usée, du volume même de profil. |
 | `ver/matieres.py` | Les matières du Ver, calculées et sans couture : écailles, chair, os. |
 | `ver/rochers.py` | Les trois rochers de Poly Haven, allégés, dans un .glb chacun (bpy). |
 | `verif_chargement_scene.gd` | Verifie que la scene principale se charge et s'instancie sans erreur. |
 | `verifier.sh` | la seule commande a lancer pour savoir si le projet est en bon etat. |
+| `verifier_modeles.gd` | après l'import, compte tous les modèles, scènes et matières de la copie qui ne se chargent pas. |
 | `verifier_monde.gd` | contrôle permanent des invariants géométriques du monde |
+| `verifier_scripts.gd` | charge chaque script du jeu, et nomme ceux qui ne s'analysent pas. |
 | `verifier_terrain.gd` | Outil "source de verite" -- verification. |
 | `version_testeur/essayer.sh` | Sur le serveur, un jeu à la fois : « complet », ou le nom d'un chapitre pas encore prêt. |
 | `version_testeur/faire.sh` | Fabrique la version à donner à un testeur : un dossier compressé, sans installation. |
 | `version_testeur/regler.sh` | Sur le serveur : un chapitre avec plusieurs héros, pour choisir sa difficulté. |
 | `vignettes_montreur.gd` | Les petites images de la fenêtre du montreur |
+| `voix/cri_de_sauron.py` | Le cri provisoire de Sauron à l'implosion, « Destruction ! |
+| `voix/ordres_du_seigneur.py` | Les ordres provisoires du seigneur draugr, à son entrée dans la salle : voix de synthèse (Supertonic 3, M4), plus grave, rauque, creuse, écho de crypte ; forte (-15 LUFS) sans saturer. |
+| `voix/synthese.py` | Voix provisoires des esprits du boss final : Supertonic 3 (Supertone Inc., modèle sous OpenRAIL-M), puis un traitement (plus grave, écho de pierre, souffle, légère saturation). |
