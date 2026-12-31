@@ -393,6 +393,59 @@
 			"ici": true
 		},
 		{
+			"id": "gnipa",
+			"_choix": "Choix provisoires : textes, place et couleur de l'arche, 60 s devant les ruines avant qu'elle s'éteigne. Une chose prise en chemin (arche_de_gnipa.gd, sur en_chemin.gd) ; le retour est le portail de Gnipa.",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/arche_de_gnipa.gd",
+			"trace": "^\\[monde\\] arrivé dans « gnipa »",
+			"exemple": "[monde] arrivé dans « gnipa » en 412 ms",
+			"journal": "Une arche froide, devant la porte. Un vent de mer gelée en sort.",
+			"lieu": [
+				-152,
+				0,
+				-6
+			],
+			"ou": "devant la porte des ruines, là où était l'arche de Garm",
+			"arche": {
+				"place": [
+					0.0,
+					0.0,
+					12.0
+				],
+				"tour_deg": 0.0,
+				"couleur": "9fd4ff",
+				"voit": "eau",
+				"monde": "gnipa"
+			},
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Là où l'arche s'est éteinte, une autre s'éclaire. Il en sort un vent de mer gelée.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 60,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "L'arche froide s'éteint. Le vent tombe.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Un fjord pris dans la glace. Un navire mort, debout dans le gel.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/gnipa": true
+					}
+				}
+			]
+		},
+		{
 			"id": "ombres",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
