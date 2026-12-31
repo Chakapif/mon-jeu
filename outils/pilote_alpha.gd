@@ -113,9 +113,13 @@ var _derniere_mort := ""           # la dernière trace de mort du héros, au jo
 var _mort_en_cours := false        # la mort voulue (_mourir) : la carte se rouvre, c'est prévu
 var _fini := false                 # la traversée (ou la chaîne) est finie : il quitte
 var _a_terre := false              # traversée : le héros vient de mourir, il se relève (_se_relever)
+var _reprendre := false            # traversée : une erreur du pilote, l'étape est reprise
+var _erreurs_pilote := 0
+var _erreurs_par_etape := {}       # clé d'étape -> {erreur: true}
+var _reprises := {}                # clé d'étape -> reprises après une erreur
 ## Vrai quand ce qu'il fait doit s'arrêter : la fin, ou une mort pas encore relevée.
 var _fini_sur_mort: bool:
-	get: return _fini or _a_terre
+	get: return _fini or _a_terre or _reprendre
 	set(v): _fini = v
 var _morts_de_quete := {}          # numéro -> morts pendant la quête (traversée)
 var _debut_de_quete := {}          # numéro -> heure du premier essai de la quête
@@ -223,6 +227,20 @@ func _process(_delta: float) -> bool:
 		_code_de_sortie = 1
 		if ou.begins_with("res://outils/") and (_a_terre or _temps - _releve_a < 5.0):
 			_noter("ROUGE, pendant la mort (ce qu'il faisait a cassé, le passage continue) : " + quoi)
+			continue
+		if ou.begins_with("res://outils/") and _traversee != "":
+			# Comme un joueur : il recommence l'étape (au plus trois fois) ; plus de deux erreurs
+			# différentes sur la même étape, il s'arrête. L'essai finira en rouge.
+			_erreurs_pilote += 1
+			var vues: Dictionary = _erreurs_par_etape.get(_cle_en_cours, {})
+			vues[ou + " " + str(e["texte"])] = true
+			_erreurs_par_etape[_cle_en_cours] = vues
+			_noter("ERREUR DU PILOTE n° %d | étape %s | %s" % [_erreurs_pilote, _cle_en_cours, quoi])
+			_lacher_tout()
+			if vues.size() > 2:
+				_arreter_tout("PILOTE", "%d erreurs du pilote différentes à l'étape %s, la dernière : %s" % [vues.size(), _cle_en_cours, quoi])
+				return false
+			_reprendre = true
 			continue
 		if ou.begins_with("res://outils/"):
 			_noter("ROUGE : " + quoi)
@@ -705,6 +723,8 @@ func _jouer_l_histoire() -> void:
 		var etapes := 0
 		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
 			var etape: Dictionary = der.etape_en_cours()
+			if _reprendre and not _fini and not _a_terre:
+				_reprendre = false  # une erreur du pilote entre deux étapes : celle-ci commence propre
 			if etape.is_empty() or _fini_sur_mort:
 				break
 			etapes += 1
@@ -740,6 +760,8 @@ func _jouer_l_histoire() -> void:
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
+			if await _reprendre_l_etape(cle):
+				continue
 			if _fini_sur_mort:
 				break
 			if photo and _planche == "":
@@ -748,6 +770,8 @@ func _jouer_l_histoire() -> void:
 				# Une seconde fois, comme un joueur qui recommence ce qu'il a lu.
 				_noter("étape %s pas finie (%s) : il recommence une fois" % [cle, dit])
 				dit = await _faire_l_etape(der, etape, cle, ligne)
+				if await _reprendre_l_etape(cle):
+					continue
 				if _fini_sur_mort:
 					break
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
@@ -2986,6 +3010,8 @@ func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
 	for quoi in _triches:
 		aides += int(_triches[quoi])
 	var comment := "sans aide" if _commandes == 0 and aides == 0 else "avec commandes (%d commandes, %d aides)" % [_commandes, aides]
+	if _erreurs_pilote > 0:
+		raison = ("%s ; " % raison if raison != "" else "") + "%d erreur(s) du pilote, étapes reprises" % _erreurs_pilote
 	var texte := "TRAVERSEE | %s | %s | %s | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
 		comment, numero,
 		"réussie" if reussie else "arrêtée", roundi(_temps - float(_debut_de_quete.get(numero, _debut_quete))),
@@ -3652,4 +3678,18 @@ func _part_de_vie() -> float:
 	if p == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv_max() <= 0:
 		return 1.0
 	return float(p.obtenir_pv()) / float(p.obtenir_pv_max())
+
+
+## Une erreur du pilote pendant l'étape : vrai s'il la reprend (au plus trois fois).
+func _reprendre_l_etape(cle: String) -> bool:
+	if not _reprendre or _fini or _a_terre:
+		return false
+	_reprendre = false
+	_reprises[cle] = int(_reprises.get(cle, 0)) + 1
+	if int(_reprises[cle]) > 3:
+		_arreter_la_traversee("PILOTE", "étape %s reprise trois fois après une erreur du pilote, sans passer" % cle)
+		return false
+	_noter("étape %s reprise après une erreur du pilote (%d sur 3)" % [cle, int(_reprises[cle])])
+	await _attendre(1.0)
+	return true
 
