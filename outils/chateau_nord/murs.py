@@ -470,15 +470,16 @@ def tour_carree(P):
 	passage(Q_, -PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -face, face, dehors=1)
 	P.greffer(Q_, VERS_X)
 	etat = R.getstate()
+	epais = X / 2 - .22 * (HM + 1) / h + .02 - (PASSAGE_DEMI - PASSAGE_MI)
 	for x in FENTES_DE_LA_TOUR:
-		meurtriere_ouverte(P, vers_le_dehors(x), X / 2 - .22 * (HM + 1) / h + .02 - (PASSAGE_DEMI - PASSAGE_MI))
+		meurtriere_ouverte(P, vers_le_dehors(x), epais)
 	R.setstate(etat)
 	etais(P, G, G, X - .3, X - .3, h)
 	hourd(P, G, G, h, 2.5)
 	toit(P, (0, h + 2.45, 0), G / 2 + .55, 6.6, k=6)
 	poutre(P, (0, h + 8.8, 0), (0, h + 10.4, 0), .1, "fer")
 	P.choc("CollisionPilier", (0, HM / 2, 0), (X, HM, X))
-	chocs_du_passage(P, X, X, h, FENTES_DE_LA_TOUR)
+	chocs_du_passage(P, X, X, h, FENTES_DE_LA_TOUR, epais)
 	P.torches.append((Vector((0, HM + 1.55, PASSAGE_MI + PASSAGE_DEMI - .45)), math.pi))  # contre le mur côté cour
 
 
@@ -491,11 +492,12 @@ FENTES_DE_LA_TOUR = (-1.0, 1.0)  # PROVISOIRE : les x des meurtrières des tours
 FENTES_DE_LA_PORTE = (-3.2, 0.0, 3.2)  # et celles du passage au-dessus de la grande porte
 
 
-def chocs_du_passage(P, long, large, h, fentes=()):
+def chocs_du_passage(P, long, large, h, fentes=(), face=None):
 	"""Autour d'un passage le long de x, dans un bloc long × large (x, z) qui monte jusqu'à h : ses deux murs et sa voûte.
-	fentes : les x des meurtrières du mur du dehors."""
+	fentes : les x des meurtrières du mur du dehors ; face : l'épaisseur de ce mur là où elles sont (le fruit le rentre),
+	pour que rien d'invisible ne dépasse devant elles."""
 	a, b = PASSAGE_MI - PASSAGE_DEMI, PASSAGE_MI + PASSAGE_DEMI
-	chocs_perces(P, vers_le_dehors(0), "CollisionPassageDehors", -long / 2, long / 2, 0, h - HM, a + large / 2, [-x for x in fentes])
+	chocs_perces(P, vers_le_dehors(0), "CollisionPassageDehors", -long / 2, long / 2, 0, h - HM, face or a + large / 2, [-x for x in fentes])
 	P.choc("CollisionPassageCour", (0, (HM + h) / 2, (b + large / 2) / 2), (long, h - HM, large / 2 - b))
 	bas = HM + PASSAGE_PIED + PASSAGE_DEMI * .7  # la voûte arrête un peu plus bas que sa clé : on ne s'y cogne pas dans le vide
 	P.choc("CollisionVoute", (0, (bas + h) / 2, PASSAGE_MI), (long, h - bas, b - a))
@@ -662,7 +664,7 @@ def porte_ouest(nom="porte_ouest", graine=23):
 	passage(C, -PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -face, face, dehors=1)
 	P.greffer(C, VERS_X)
 	R.setstate(etat)
-	chocs_du_passage(P, 2 * (3.3 + 1.8), 5.4, h, FENTES_DE_LA_PORTE)
+	chocs_du_passage(P, 2 * (3.3 + 1.8), 5.4, h, FENTES_DE_LA_PORTE, D / 2 - .16 * (HM + 1) / h + .02 - (PASSAGE_DEMI - PASSAGE_MI))
 	P.torches.append((Vector((0, HM + 1.55, PASSAGE_MI + PASSAGE_DEMI - .45)), math.pi))
 	montants(P, 0, dm, 0, naissance, 0, D + .24, (.36, .5))
 	for sens in (-1, 1):

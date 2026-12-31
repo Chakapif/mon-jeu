@@ -95,12 +95,17 @@ func _lancer() -> void:
 			and corps["position"].distance_to(ceinture) < 1.0 and corps_ennemi["position"].distance_to(ceinture) < 1.0
 		# La cible à 60 m, droit devant ; un arbre ou une butte la cache-t-il, on tourne un peu, dans le champ de la fente.
 		var raison := ""
+		var droit_devant := ""
 		var angle_trouve := INF
 		for angle: float in ANGLES:
 			raison = await _tirer(combat, longue_vue, cible, repere.global_position, vers.rotated(Vector3.UP, deg_to_rad(angle)))
+			if angle == 0.0:
+				droit_devant = raison
 			if raison == "":
 				angle_trouve = angle
 				break
+		if raison != "":
+			raison = "droit devant, " + droit_devant
 		var ok: bool = raison == "" and camera_ok and bloque
 		if ok:
 			touchees += 1

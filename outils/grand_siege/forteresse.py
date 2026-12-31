@@ -192,10 +192,10 @@ def _tour_de_porte(graine, s):
 	R.setstate(etat)
 	P.choc("CollisionTour", (0, (H - SOUS) / 2, 0), (X, H + SOUS, Z))
 	P.choc("CollisionTour", (0, (H + SALLE_H + haut) / 2, 0), (X, haut - H - SALLE_H, Z))
-	chocs_perces(P, devant, "CollisionTour", -X / 2, X / 2, 0, SALLE_H, Z / 2 + a, [0])
+	chocs_perces(P, devant, "CollisionTour", -X / 2, X / 2, 0, SALLE_H, Z / 2 - rentre + a + .02, [0])  # jusqu'à la face, pas plus
 	P.choc("CollisionTour", (0, H + SALLE_H / 2, (b + Z / 2) / 2), (X, SALLE_H, Z / 2 - b))
 	cotes = sorted((-s * (a + .4), -s * (b + .4)))  # le flanc, de a à b, dans le repère de sa meurtrière
-	chocs_perces(P, flanc, "CollisionTour", cotes[0], cotes[1], 0, SALLE_H, X / 2 - x, [0])
+	chocs_perces(P, flanc, "CollisionTour", cotes[0], cotes[1], 0, SALLE_H, X / 2 - rentre - x + .02, [0])
 	for z0, z1, y0 in ((a, PORTE_SALLE[0], H), (PORTE_SALLE[1], b, H), (PORTE_SALLE[0], PORTE_SALLE[1], H + PORTE_SALLE[2])):
 		P.choc("CollisionTour", (-s * (x + X / 2) / 2, (y0 + H + SALLE_H) / 2, (z0 + z1) / 2), (X / 2 - x, H + SALLE_H - y0, z1 - z0))
 	return P
