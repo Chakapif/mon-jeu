@@ -137,6 +137,9 @@ func _les_sorts(combat: Node, mots: PackedStringArray) -> void:
 	camera.look_at_from_position(cible.global_position - _joueur.devant() * 1.5 + cote * 3.2 + Vector3.UP * 1.6,
 		cible.global_position.lerp(milieu, 0.2) + Vector3.UP * 1.0)
 	camera.current = true
+	var auto := _joueur.get_node_or_null("CoupAutomatique")
+	if auto != null:  # seulement ses sorts : l'attaque automatique a son propre impact
+		auto.engagee = false
 	combat.lancer(Tisseombre.FORME)
 	await _attendre(1.0)
 	for vue: Array in [[Tisseombre.TRAIT, "vide_trait", "trait"],
