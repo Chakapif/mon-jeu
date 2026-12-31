@@ -19,6 +19,7 @@ const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const Signaler := preload("res://scripts/signaler.gd")
 const PageTouches := preload("res://scripts/page_touches.gd")
 const SYSTEME_TOUCHES := "touches_du_joueur"
+const MARGE_DES_OPTIONS := 140.0  # le cadre, « Retour » et un peu d'air, dans l'écran de 720 de haut
 ## Une réglette par clé de sons.gd (BUS).
 const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
@@ -27,6 +28,8 @@ var _fond: ColorRect
 var _reprendre: Button
 var _page: VBoxContainer     # reprendre, changer de carte, quitter
 var _options: VBoxContainer  # null s'il n'y a rien à régler sur cette carte
+var _page_options: VBoxContainer  # ce qui se voit : les réglages qui défilent, « Retour » dessous
+var _defile: ScrollContainer
 var _page_touches: VBoxContainer  # Options > Touches ; null sans « touches_du_joueur »
 
 
@@ -87,11 +90,22 @@ func _colonne(cadre: Control) -> VBoxContainer:
 	return colonne
 
 
-# La page Options : le style de l'interface et la qualité de l'image, selon la carte.
+# La page Options : le style de l'interface et la qualité de l'image, selon la carte. Plus haute
+# que l'écran, elle défile ; « Retour » reste toujours en vue.
 func _creer_les_options(cadre: Control, image: Node) -> void:
-	_options = _colonne(cadre)
+	_page_options = _colonne(cadre)
+	_page_options.name = "PageOptions"
+	_defile = ScrollContainer.new()
+	_defile.name = "Defile"
+	_defile.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_defile.follow_focus = true
+	_page_options.add_child(_defile)
+	_options = _colonne(_defile)
 	_options.name = "Options"
-	_options.visible = false
+	_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_voir_les_options(false)
+	if Catalogue.systeme_actif(SYSTEME_TOUCHES):
+		_bouton(_options, "Touches", montrer_les_touches.bind(true)).name = "Touches"
 	if ThemeInterface.actif():
 		_creer_les_styles()
 	if image != null:
@@ -105,9 +119,7 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
 		_options.add_child(load("res://scripts/barres_plates.gd").case_des_noms())
 	if Catalogue.systeme_actif("sons_provisoires"):
 		_creer_les_volumes()
-	if Catalogue.systeme_actif(SYSTEME_TOUCHES):
-		_bouton(_options, "Touches", montrer_les_touches.bind(true)).name = "Touches"
-	_bouton(_options, "Retour", montrer_les_options.bind(false))
+	_bouton(_page_options, "Retour", montrer_les_options.bind(false)).name = "Retour"
 	if Catalogue.systeme_actif(SYSTEME_TOUCHES):
 		_page_touches = PageTouches.new()
 		_page_touches.visible = false
@@ -206,14 +218,23 @@ func montrer_les_options(oui: bool) -> void:
 	if _page_touches != null:
 		_page_touches.visible = false
 	_page.visible = not oui
+	_voir_les_options(oui)
+	(_page_options.get_node("Retour") if oui else _reprendre).grab_focus()
+
+
+# La page Options, pas plus haute que l'écran : ses réglages défilent au-dessus de « Retour ».
+func _voir_les_options(oui: bool) -> void:
 	_options.visible = oui
-	(_options.get_child(-1) if oui else _reprendre).grab_focus()
+	_page_options.visible = oui
+	if oui:
+		_defile.custom_minimum_size.y = minf(_options.get_combined_minimum_size().y,
+			get_viewport().get_visible_rect().size.y - MARGE_DES_OPTIONS)
 
 
 ## Options > Touches, ou le retour aux Options.
 func montrer_les_touches(oui: bool) -> void:
 	get_node("/root/Debug").noter("touches", "Options > Touches %s" % ("ouvert" if oui else "fermé"))
-	_options.visible = not oui
+	_voir_les_options(not oui)
 	_page_touches.visible = oui
 	if not oui:
 		(_options.get_node("Touches") as Button).grab_focus()

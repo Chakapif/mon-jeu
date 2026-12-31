@@ -107,6 +107,28 @@ func _ouvrir() -> void:
 	_hud = _scene.find_child("Hud", true, false)
 
 
+# La page Options tient dans l'écran : « Touches » et « Retour » s'y cliquent, le reste défile.
+func _options_dans_l_ecran() -> void:
+	var menu := _scene.find_child("MenuPause", true, false)
+	menu.ouvrir()
+	menu.montrer_les_options(true)
+	await _images(3)
+	var ecran := root.get_visible_rect()
+	for nom: String in ["Defile/Options/Touches", "Retour"]:
+		var bouton := menu.find_child("PageOptions", true, false).get_node(nom) as Button
+		_verifier(bouton.is_visible_in_tree() and ecran.encloses(bouton.get_global_rect()),
+			"Options : « %s » est dans l'écran (%s dans %s)" % [bouton.text, bouton.get_global_rect(), ecran.size])
+	var defile := menu.find_child("Defile", true, false) as ScrollContainer
+	var options := defile.get_node("Options") as Control
+	defile.scroll_vertical = 100000
+	await _images(3)
+	var dernier := options.get_child(-1) as Control
+	_verifier(defile.get_global_rect().grow(2.0).encloses(dernier.get_global_rect()),
+		"en bas de la page, le dernier réglage se voit en entier (%s)" % dernier.name)
+	menu.fermer()
+	await _images(2)
+
+
 func _ouvrir_le_menu() -> Node:
 	var menu := _scene.find_child("MenuPause", true, false)
 	menu.ouvrir()
@@ -121,6 +143,7 @@ func _ouvrir_le_menu() -> Node:
 
 func _menu() -> void:
 	print("-- le menu --")
+	await _options_dans_l_ecran()
 	var menu := await _ouvrir_le_menu()
 	_verifier(_page != null and _page.is_visible_in_tree(), "Échap > Options > Touches : la page est là")
 	var themes := _page.get_node("Themes")
