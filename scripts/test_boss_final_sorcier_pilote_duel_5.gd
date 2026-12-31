@@ -5,4 +5,4 @@ extends "res://scripts/test_boss_final_sorcier_pilote.gd"
 
 
 func _morceau() -> PackedStringArray:
-	return PackedStringArray(["5", "seul"])
+	return PackedStringArray(["5", "seul", "fin"])

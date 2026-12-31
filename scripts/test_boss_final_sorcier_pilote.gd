@@ -151,7 +151,7 @@ func _lancer() -> void:
 		quit(1 if _echecs > 0 else 0)
 		return
 	if "seul" in arguments:
-		await _jouer_un_duel(depart)
+		await _jouer_un_duel(depart, "fin" in arguments)
 		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 		quit(1 if _echecs > 0 else 0)
 		return
@@ -209,8 +209,8 @@ func _jouer_plusieurs_parties(depart: int, parties: int) -> void:
 
 ## Un duel seul, de « /phase N » au début du suivant (le dernier : jusqu'à la fin). Ce qui doit être vrai de la partie
 ## entière l'est de chaque duel ; les DUELS_MIN premiers doivent être passés, comme dans la partie entière.
-func _jouer_un_duel(duel: int) -> void:
-	_seul = duel
+func _jouer_un_duel(duel: int, jusqu_a_la_fin := false) -> void:
+	_seul = 0 if jusqu_a_la_fin else duel  # le dernier va jusqu'au coffre : la fin se vérifie avec lui
 	var temps := await _jouer(duel)
 	var passe := _gagne or _phase > duel
 	print("\n== duel %d : %s en %s, vie %d %% au plus bas%s" % [duel, "passé" if passe else "perdu", _minutes(temps), _vie_min,
