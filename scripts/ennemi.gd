@@ -660,8 +660,28 @@ func _faire_son_pas() -> void:
 			and pas - _dernier_pas <= PAS_SANS_BOUGER:
 		return
 	_dernier_pas = pas
+	var couche := _suivre_la_pente()
 	move_and_slide()
+	if couche:
+		# Lancé vers le haut, Godot ne recolle pas au sol en haut de la pente, et garde la montée en vitesse.
+		if not is_on_floor():
+			apply_floor_snap()
+		velocity.y = 0.0
 	_debout_ici = global_position if debout else Vector3.INF
+
+
+# Au sol, une vitesse à plat heurte la pente, glisse et recommence : trois essais par pas, dix fois le prix.
+# En montée, on la couche d'abord sur le sol : même vitesse qu'après ces glissades, un seul essai. En descente,
+# Godot colle déjà au sol sans rien heurter. Une vitesse déjà montante ou descendante (en l'air, poussé) reste
+# comme elle est. Rend true si la vitesse a été couchée.
+func _suivre_la_pente() -> bool:
+	if velocity.y != 0.0 or not is_on_floor():
+		return false
+	var sol := get_floor_normal()
+	if sol.y > 0.9999 or velocity.dot(sol) >= 0.0:
+		return false
+	velocity = velocity.slide(sol)
+	return true
 
 
 ## Le héros est tombé : il s'arrête et danse, tourné vers lui (vagues_chateau.gd).
