@@ -35,7 +35,7 @@ const ETAPES := {
 	"09_le_roi_sans_couronne/epees": "_abattre",
 	"09_le_roi_sans_couronne/fosse": "_abattre",
 	"11_la_nuit_du_grand_siege/abbaye": "_abattre",
-	"11_la_nuit_du_grand_siege/pierres": "_abattre",
+	"12_le_visiteur/pierres": "_abattre",
 }
 const RECOLTE_M := 160.0   # il ne va pas chercher plus loin
 
