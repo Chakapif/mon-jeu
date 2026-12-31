@@ -107,6 +107,7 @@ func _neuf() -> void:
 	_lieu.fiche["destination"] = "mondes"  # le voyage se juge dans le monde sans combat
 	Catalogue.forcer_systeme("arene_vide", true)  # en réserve
 	_lieu.fiche["mondes"] = ["arene_vide"]
+	_lieu.essayer_ici()  # la règle de l'histoire : test_sorcier_a_sa_quete.gd
 	var fiche := LieuVivant.lire("sorcier")
 	_heros.global_position = Vector3(fiche["x"], 0.1, fiche["z"] - 20.0)
 	_heros.velocity = Vector3.ZERO
@@ -119,6 +120,7 @@ func _passage() -> Node:
 
 ## Le portail ouvert, le héros devant : il marche dedans et arrive de l'autre côté.
 func _franchir() -> float:
+	_lieu.essayer_ici()
 	_lieu.passer_a("ouvert")
 	await _attendre(1.5)
 	_devant(_lieu.portail, 5.0)
@@ -296,6 +298,7 @@ func _combat_derriere(allume: bool) -> void:
 	_verifier(Catalogue.systeme_actif("boss_final") == allume and _combat_final() == null, "le combat final est %s, il n'existe pas sur ce terrain" % ("allumé" if allume else "éteint"))
 	var perso: Personnage = root.get_node("Joueur").personnage
 	_devant(_lieu.portail, 25.0)
+	_lieu.essayer_ici()
 	_lieu.passer_a("ouvert")
 	await _attendre(1.0)
 	_verifier(_lieu.sorcier == null and _lieu._menace.force() == 0.0, "de loin, rien")
@@ -403,6 +406,7 @@ func _sortir_immortel(commande: String, perso: Personnage) -> void:
 # Il se voit partir : sa lueur baisse avant qu'il se ferme.
 func _lueur() -> void:
 	await _neuf()
+	_lieu.essayer_ici()
 	_lieu.passer_a("ouvert")
 	await _attendre(2.0)
 	var vive: float = _lieu.portail._lumiere.light_energy
@@ -412,6 +416,7 @@ func _lueur() -> void:
 	_verifier(_lieu.portail._lumiere.light_energy < vive * 0.5 and _lieu.etape == "ouvert", "dix secondes avant la fin, sa lueur a baissé : %.2f au lieu de %.2f" % [_lieu.portail._lumiere.light_energy, vive])
 	await _jusqu_a(func() -> bool: return _lieu.etape == "ferme", 15.0)
 	_verifier(_lieu.etape == "ferme", "puis il se ferme")
+	_lieu.essayer_ici()
 	_lieu.passer_a("ouvert")
 	await _attendre(0.5)
 	_verifier(_lieu.portail.vigueur == 1.0, "rouvert, il brille de nouveau")

@@ -533,6 +533,10 @@ func _tester_les_feux_en_jeu() -> void:
 		pilote._courir_a(porte, 3.0)
 		await physics_frame
 	pilote.lacher_tout()
+	if d.quete_en_cours().get("numero", 0) != 11:  # où il s'est arrêté, et pourquoi
+		var heros: CharacterBody3D = current_scene.get_node("Player")
+		print("   arrêté en %s, vitesse %s, au sol %s, agit %s, pause %s\n      %s" % [heros.global_position.snappedf(0.1), heros.get_real_velocity().snappedf(0.1),
+			heros.is_on_floor(), heros.can_process(), paused, "\n      ".join(_lignes.slice(-25))])
 	_verifier(d.quete_en_cours().get("numero", 0) == 11 and root.get_node("Joueur").histoire.sait("fait:10b_les_sept_feux"), "à la porte de guerre, la quête finit et la nuit commence")
 	_verifier(_au_journal("\\[lieu\\] feux : feu 2 allumé") and _au_journal("\\[histoire\\] passage : feu 6 pris"), "chaque feu au journal")
 	await _tester_la_route_en_jeu(d, pilote)

@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "sorcier",
-			"fini_par": "fait : sa porte ouverte, le héros assez près pour la voir ; refermée, il revient",
+			"fini_par": "fait : il passe, le héros assez près pour le voir ; manqué, il revient",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
 			"journal": "La foudre violette tombe sur la route. Va voir qui l'appelle.",
@@ -65,7 +65,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Il est passé sans te regarder. Sa porte reste ouverte derrière lui.",
+					"texte": "Il est passé sans te regarder. Sa porte s'est refermée derrière lui.",
 					"voix": "",
 					"si": {
 						"non:passe:15_celle_qui_attendait/sorcier": true

@@ -125,8 +125,17 @@ func a_part(id: String) -> bool:
 ## Vrai s'il ne vient pas de lui-même en ce moment : l'histoire dure encore, et ses données disent
 ## « pendant_l_histoire » faux. appeler() le fait venir quand même.
 func retenu(id: String) -> bool:
-	return not bool(reglages["evenements"][id].get("pendant_l_histoire", true)) and Catalogue.systeme_actif("histoire") \
-		and not get_node("/root/Joueur").histoire.sait(FIN_DE_L_HISTOIRE)
+	return attend_la_fin(self, reglages["evenements"][id])
+
+
+## La même règle pour un lieu vivant, qui n'est pas un événement de l'horloge (« lieux »).
+static func lieu_retenu(lieu: Node, id: String) -> bool:
+	return attend_la_fin(lieu, Catalogue.reglages_horloge().get("lieux", {}).get(id, {}))
+
+
+static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
+	return not bool(regle.get("pendant_l_histoire", true)) and Catalogue.systeme_actif("histoire") \
+		and not noeud.get_node("/root/Joueur").histoire.sait(FIN_DE_L_HISTOIRE)
 
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son

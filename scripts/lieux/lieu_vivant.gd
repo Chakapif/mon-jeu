@@ -329,8 +329,8 @@ static func commande(mots: PackedStringArray, arbre: SceneTree) -> String:
 		if not lieu.fiche["etapes"].has(mots[1].to_lower()):
 			return "Ses étapes : %s" % ", ".join(lieu.fiche["etapes"].keys())
 		lieu.se_degager(QUITTE)
-		lieu.passer_a(mots[1].to_lower())
 		lieu.essayer_ici()
+		lieu.passer_a(mots[1].to_lower())
 		return "%s : étape « %s »" % [lieu.fiche["nom"], lieu.etape]
 	return lieu.amener_le_heros()
 
