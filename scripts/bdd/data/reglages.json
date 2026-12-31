@@ -58,6 +58,8 @@
 	"mana_par_seconde_en_combat": 0.0,
 	"mana_barre_pleine_s": 0.0,
 	"mana_barre_pleine_en_combat_s": 0.0,
+	"_mana_payee_est_un_combat": "1 : lancer un sort coupe le repos, même loin de tout ennemi. 0 (carte d'essai) : seuls un coup donné, un coup reçu ou un ennemi qui vise le héros sont un combat (regeneration.gd).",
+	"mana_payee_est_un_combat": 1.0,
 	"auto_attaque_degats": 50,
 	"auto_attaque_degats_distance": 50,
 	"auto_attaque_intervalle_s": 1.0,

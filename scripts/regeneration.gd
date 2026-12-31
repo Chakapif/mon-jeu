@@ -16,6 +16,8 @@ extends Node
 ## ou signaler_combat() du système de combat), ou un ennemi qui vise le héros (il le
 ## poursuit ou le frappe). La mana qui baisse n'en est pas un : une forme comme celle
 ## du Vide, ou un sort lancé dans le vide, ne coupe pas le repos.
+## Sur la carte d'essai seulement : ailleurs (« mana_payee_est_un_combat » à 1), la mana qui
+## baisse est encore un combat, comme avant, et un ennemi qui vise n'en est pas un.
 
 const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
@@ -54,7 +56,8 @@ func _ready() -> void:
 	_du_joueur = joueur != null and joueur.get("personnage") == personnage
 	if _du_joueur and joueur.has_signal("coup_donne"):
 		joueur.coup_donne.connect(func(_cible: Node3D, _sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
-			signaler_combat())
+			if _la_mana_seule_ne_compte_pas():
+				signaler_combat())
 
 
 func _physics_process(delta: float) -> void:
@@ -62,8 +65,12 @@ func _physics_process(delta: float) -> void:
 	_regard_dans -= delta
 	if _du_joueur and _regard_dans <= 0.0:
 		_regard_dans = ENTRE_DEUX_REGARDS
-		if _un_ennemi_le_vise():
+		if _la_mana_seule_ne_compte_pas() and _un_ennemi_le_vise():
 			signaler_combat()
+
+
+static func _la_mana_seule_ne_compte_pas() -> bool:
+	return Catalogue.reglage("mana_payee_est_un_combat") <= 0.0
 
 
 ## Vrai si un ennemi vivant poursuit ou frappe le héros, sans mission qui l'en détourne.
@@ -149,6 +156,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_pv_vus = pv
 
 
-# La mana suivie seulement : la payer n'est pas combattre.
+# Sur la carte d'essai, la payer n'est pas combattre.
 func _sur_mana_change(mana: int, _mana_max: int) -> void:
+	if mana < _mana_vue and not personnage.change_d_equipement and not _la_mana_seule_ne_compte_pas():
+		signaler_combat()
 	_mana_vue = mana
