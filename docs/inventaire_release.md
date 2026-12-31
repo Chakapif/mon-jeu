@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 67 sur le chemin de l'histoire, 46 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 68 sur le chemin de l'histoire, 45 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -54,7 +54,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
 | Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
-| La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
+| La tombe du géant | 8 — en sortant du cercle des orages, l'allée de feux : aux pieds du géant, ou laissée | dans l'histoire | par la quête 8 — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. |  |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |

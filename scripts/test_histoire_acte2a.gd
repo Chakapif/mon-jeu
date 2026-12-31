@@ -187,6 +187,7 @@ func _la_bete_d_aldric() -> void:
 func _quete_8() -> void:
 	print("\n-- 8. Le chien de la porte --")
 	_commencer(8)
+	await _la_tombe_du_geant()
 	var dit := _parler("pnj_enchanteresse")
 	_verifier(dit.contains("neige") and _a_vu("\\[histoire\\] dit : melusine : "), "Mélusine parle de la porte sous la neige, au journal")
 	_verifier(_etape() == "ruines", "puis on part vers les ruines")
@@ -235,6 +236,24 @@ func _quete_8() -> void:
 	dit = _parler("pnj_marchande_armes")
 	_verifier(dit.contains("main gauche") and _a_vu("\\[histoire\\] quête 8 finie"), "Isaure parle de la main gauche : quête 8 finie")
 	_verifier(root.get_node("Joueur").histoire.sait("vu:soeur_isaure_ombre"), "le monde se souvient : vu:soeur_isaure_ombre")
+
+
+# Sorti du cercle des orages, la tombe du géant sur sa route (en_chemin.gd) : aux pieds du géant,
+# les feux s'éteignent, l'étape est faite.
+func _la_tombe_du_geant() -> void:
+	_verifier(_etape() == "geant", "la quête 8 commence par la tombe du géant (%s)" % _etape())
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit :  : Sur ta route, une allée de feux"), 3.0), "au journal : l'allée de feux dans la neige")
+	var tombe := LieuVivant.trouver(self, "tombe_du_geant")
+	_verifier(tombe != null, "la tombe du géant est sur la carte")
+	if tombe == null:
+		return
+	var loin := tombe.to_global(Vector3(0.0, 0.0, 30.0))
+	_poser_le_heros(loin.x, loin.z)
+	await _attendre(1.0)
+	var pres := tombe.to_global(Vector3(0.0, 0.0, 7.0))
+	_poser_le_heros(pres.x, pres.z)
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "geant", 10.0), "aux pieds du géant, l'étape est faite (%s)" % _etape())
+	_verifier(_a_vu("\\[lieu\\] tombe_du_geant : étape « silence »") and _a_vu("dit :  : Les feux s'éteignent"), "au journal : le silence du géant, et ce qu'on voit")
 
 
 # --- 9. Le roi sans couronne ---------------------------------------------------------------
