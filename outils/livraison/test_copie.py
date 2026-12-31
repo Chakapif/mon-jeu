@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
     voir(ailleurs == [], "aucun outil de livraison n'écrit le nom lui-même : %s" % (", ".join(ailleurs) or "aucun"))
     voir(all("@" not in f.nommer(m) for m in ("@NOM@", "@FICHIER@", "@PARTIES@")), "les pages reçoivent le nom et le dossier des parties")
     voir(f.DOSSIER_PARTIES == "Skydown", "le dossier des parties des joueurs, qui ne change plus jamais : « %s »" % f.DOSSIER_PARTIES)
-    boite = tmp / "boite"
+    boite = Path(t) / "boite"
     ecrire(boite, "Skydown.txt", "Le code : https://github.com/Chakapif/mon-jeu")
     propre = f.restes_du_nom(boite)
     ecrire(boite, "MonJeu3D.txt", "Mon Jeu 3D, dans %APPDATA%\\mon-jeu")
