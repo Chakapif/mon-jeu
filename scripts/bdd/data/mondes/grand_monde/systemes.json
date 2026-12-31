@@ -50,9 +50,6 @@
 	"galerie": false,
 	"boss_final": false,
 	"tout_perdu_a_la_mort": false,
-	"_outils": "Les outils d'essai (terminal, commandes, images par seconde, valeurs en direct) : l'alpha se joue sans eux, et ils coûtaient 0,4 s à l'ouverture.",
-	"terminal": false,
-	"actions_essai": false,
-	"affiche_fps": false,
+	"_outils": "Le terminal, ses commandes et les images par seconde restent allumés : c'est l'atelier où la carte se construit et où sa vitesse se juge. Leurs scripts se lisent pendant l'accueil (monde.json, « lire_aussi »).",
 	"valeurs_en_direct": false
 }

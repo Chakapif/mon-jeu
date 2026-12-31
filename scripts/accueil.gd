@@ -108,7 +108,8 @@ func _lire_en_fond() -> void:
 		if erreur != OK:
 			_en_fond.erase(scene)
 		for chemin: String in Cartes.CARTES[carte].get("lire_aussi", []):
-			ResourceLoader.load_threaded_request(chemin)  # gardés en cache : main.gd les retrouve
+			if ResourceLoader.exists(chemin):  # les outils d'essai manquent aux versions publiées
+				ResourceLoader.load_threaded_request(chemin)  # gardés en cache : main.gd les retrouve
 
 
 func _proposer_la_decouverte() -> void:
