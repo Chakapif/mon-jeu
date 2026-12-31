@@ -32,6 +32,7 @@ signal termine(gagne: bool)
 
 enum Etape { DEHORS, DUEL, BARRIERE, PLATEFORME, RETOUR, A_TERRE, DERNIER_DUEL, FIN }
 
+const ETAPE_DU_PORTAIL := "16_les_cinq_prisonniers/portail"  # deroulement.gd, cle_de_l_etape()
 const Regles := preload("res://scripts/boss_final/ossature/regles_combat.gd")
 const Dalle := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
 const Barriere := preload("res://scripts/boss_final/ossature/barriere_neant.gd")
@@ -139,7 +140,7 @@ func _surveiller_le_portail() -> void:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
 	var iles := get_tree().get_first_node_in_group("iles_volantes") as Node3D
 	var victoire: bool = evenement != null and evenement.victoire()
-	_deja_gagne = _deja_gagne and victoire
+	_deja_gagne = _deja_gagne and victoire and not _l_histoire_l_attend()
 	var voulu: bool = victoire and not _deja_gagne and _iles_la(iles)
 	if voulu and portail == null:
 		var fiche: Dictionary = _reglages["portail"]
@@ -159,6 +160,14 @@ func _surveiller_le_portail() -> void:
 		portail = null
 	if portail != null and not en_cours():
 		portail.verrouille = not _assez_fort()
+
+
+# Le Sorcier battu avant que l'histoire en parle, puis l'étape du portail : il se rouvre pour elle.
+func _l_histoire_l_attend() -> bool:
+	if not _deja_gagne or en_cours():
+		return false
+	var histoire: Node = load("res://scripts/histoire/histoire.gd").ici(self)
+	return histoire != null and histoire.deroulement != null and histoire.deroulement.cle_de_l_etape() == ETAPE_DU_PORTAIL
 
 
 # Construites ne suffit pas : cachées par l'évènement, elles n'ont pas de sol.

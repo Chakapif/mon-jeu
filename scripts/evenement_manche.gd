@@ -14,6 +14,7 @@ extends Node3D
 ## dragon volant ouvre un mur du château et repart. Les vagues lancées à la main (/vague 10)
 ## marchent comme avant.
 
+const VICTOIRE := "victoire"  # dans memoire.acquis, à côté des îles
 const Monde := preload("res://scripts/monde/monde.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -245,7 +246,9 @@ func _reprendre_a_l_horloge() -> bool:
 	if not memoire.relire(garde):
 		return false
 	_a_son_heure = true
-	_victoire = memoire.etat.get("cycle_fini", false)
+	if memoire.etat.get("cycle_fini", false):
+		memoire.acquis[VICTOIRE] = true  # une partie d'avant : la victoire n'y était que dans « etat »
+	_victoire = memoire.acquis.get(VICTOIRE, false)
 	var vie: Variant = memoire.etat.get("vie_boss", -1.0)
 	_vie_du_boss = float(vie) if vie is float else -1.0
 	_noter("reprise dans la partie : manche %d, étape %d" % [memoire.manche, int(memoire.etat.get("etape", 0))])
@@ -1215,6 +1218,9 @@ func _avancer_le_cycle() -> void:
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
 		memoire.etat["cycle_fini"] = true
 		_victoire = true
+		# Les dragons reviennent à leur heure et effacent « etat ». La victoire, elle, reste avec la
+		# partie, jusqu'à la mort : le portail noir ne se referme pas sur qui n'y est pas encore entré.
+		memoire.acquis[VICTOIRE] = true
 		_noter("victoire")
 		_achever_le_boss()
 		_oublier_la_barriere()
