@@ -12,13 +12,15 @@ const DEPECE := &"depece"
 const SANS_CORPS_S := 3.0
 
 var _sans := 0.0
+var _equarrisseur: Node  # cherché une fois par carte
 
 
 func _suivre() -> void:
-	var equarrisseur := get_tree().root.find_child("Equarrisseur", true, false)
-	if equarrisseur == null:
-		return  # la carte se pose
-	var corps := _corps(equarrisseur)
+	if not is_instance_valid(_equarrisseur):
+		_equarrisseur = get_tree().current_scene.find_child("Equarrisseur", true, false)
+		if _equarrisseur == null:
+			return  # la carte se pose
+	var corps := _corps(_equarrisseur)
 	if corps.is_empty():
 		_sans += VEILLE_S
 		if _sans >= SANS_CORPS_S and sur_place():

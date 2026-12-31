@@ -12,6 +12,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const CHERCHE_S := 4.0
 
 var _cherche_dans := 0.0
+var _rochers: Array = []  # ceux de la carte, cherchés une fois : elle est grande
 
 
 func _suivre() -> void:
@@ -47,8 +48,10 @@ func _a_refermer(chateau: Node) -> Array:
 
 func _rocher() -> Node3D:
 	var choisi: Node3D = null
-	for rocher: Node3D in get_tree().current_scene.find_children(Arbres.ROCHER + "*", "StaticBody3D", true, false):
-		if Arbres.est_debout(rocher) and Arbres.est_dessine(rocher) \
+	if _rochers.is_empty():
+		_rochers = get_tree().current_scene.find_children(Arbres.ROCHER + "*", "StaticBody3D", true, false)
+	for rocher: Variant in _rochers:
+		if is_instance_valid(rocher) and Arbres.est_debout(rocher) and Arbres.est_dessine(rocher) \
 				and (choisi == null or distance_a(rocher.global_position) < distance_a(choisi.global_position)):
 			choisi = rocher
 	return choisi
