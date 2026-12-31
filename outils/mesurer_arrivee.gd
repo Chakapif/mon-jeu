@@ -95,7 +95,8 @@ func _cible() -> bool:
 
 
 func _sur_ajout(noeud: Node) -> void:
-	if noeud.name != "EcranDePassage" or not _cible():
+	# Celui de la lecture part dans la même image : Godot renomme le suivant (« @EcranDePassage@… »).
+	if not str(noeud.name).contains("EcranDePassage") or not _cible():
 		return
 	_lieu = _boss.dalle if lieu_voulu == "sauron" else _boss.plateforme
 	if _lieu == null or not _lieu.is_inside_tree():
@@ -198,7 +199,7 @@ func _cacher_le_reste() -> void:
 			_vues.append([vue, vue.render_target_update_mode])
 			vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
-		if calque.visible and calque.name != "EcranDePassage" and calque.get_parent().name != "EcranDePassage":
+		if calque.visible and not str(calque.name).contains("EcranDePassage") and not str(calque.get_parent().name).contains("EcranDePassage"):
 			_calques.append(calque)
 			calque.visible = false
 	print("MESURE calques d'écran cachés : %s" % ", ".join(_calques.map(func(c: CanvasLayer) -> String: return "%s (%d)" % [c.name, c.layer])))
