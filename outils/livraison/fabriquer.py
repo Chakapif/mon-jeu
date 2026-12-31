@@ -765,6 +765,10 @@ def main(a):
             if restes:
                 ROUGES.append(f"{c} : l'ancien nom du jeu est encore dans le paquet")
             (dossier / "discord.txt").write_text(DISCORD + "\n", encoding="utf-8")  # le jeu le lit : une ligne, le lien
+            trous = re.findall(r"@[A-Z_]+@", "".join((dossier / x).read_text(encoding="utf-8") for x in ("LISEZMOI.txt", "discord.txt") if (dossier / x).is_file()))
+            if trous:
+                noter("ATTENTION : LISEZMOI.txt garde", ", ".join(trous))
+                ROUGES.append(f"{c} : un mot à remplacer est resté dans LISEZMOI.txt : {', '.join(trous)}")
             z = sortie / f"{nom_dossier}.zip"
             zipper(str(dossier), str(z), exe)
             trop = ce_qui_est_de_trop(z)

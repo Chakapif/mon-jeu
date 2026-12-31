@@ -119,9 +119,10 @@ def installation(etiquette, sortie):
         t = t.replace(f"@ZIP_{c.upper()}@", zip_).replace(f"@PLACE_{c.upper()}@", place)
     reste = sorted(set(re.findall(r"@[A-Z_]+@", t)))
     if reste:
-        noter("ATTENTION : INSTALLATION.md garde", ", ".join(reste))
+        noter("REFUS : INSTALLATION.md garde", ", ".join(reste))
     (sortie / "INSTALLATION.md").write_text(t)
     noter("INSTALLATION.md :", "depuis " + str(page) if t else "ATTENTION, page absente")
+    return bool(t) and not reste
 
 
 def credits(sortie, zips):
@@ -205,7 +206,8 @@ def main(a):
         noter("REFUS : aucun zip pour", etiquette)
         return 3
     notes(etiquette, depuis, sortie)
-    installation(etiquette, sortie)
+    if not installation(etiquette, sortie):
+        return 3
     credits(sortie, zips)
     fichiers += ["INSTALLATION.md", "CREDITS.txt"]
     with open(sortie / "SHA256SUMS.txt", "w") as s:

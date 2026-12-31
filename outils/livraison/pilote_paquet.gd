@@ -375,6 +375,7 @@ func _lancer() -> void:
 	if tour == "testeur":
 		_les_gens_de_l_histoire()
 		await _le_chat(chat)
+		await _parler_a_aldric()
 		await _fermer_comme_un_testeur()
 		return
 	if tour == "avancee":
@@ -451,6 +452,33 @@ func _les_gens_de_l_histoire() -> void:
 	var absents: Array = voulus.keys().filter(func(id: String) -> bool: return not la.has(id)).map(func(id: String) -> String: return voulus[id])
 	_noter(voulus.size() >= 5 and absents.is_empty(), "ceux à qui l'histoire envoie parler sont tous là : %d ; absents : %s" % [voulus.size(), "aucun" if absents.is_empty() else "; ".join(absents)])
 	_noter(la.has("pnj_montreur"), "Aldric, le montreur de la quête 7, est là")
+
+
+# Les quêtes 7 et 13 attendent qu'on lui parle. Ici, l'histoire est posée à cette étape : pas une preuve qu'on y arrive.
+func _parler_a_aldric() -> void:
+	var histoire: Node = load("res://scripts/histoire/histoire.gd").ici(get_tree().current_scene)
+	var dialogue: Node = get_tree().current_scene.get_node("Dialogue")
+	var aldric: Node = null
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		if str(pnj.get("id_pnj")) == "pnj_montreur":
+			aldric = pnj
+	if aldric == null:
+		_noter(false, "Aldric n'est pas là : ni la quête 7 ni la 13 ne se finissent")
+		return
+	_heros().global_position = aldric.global_position + Vector3(1.5, 0.3, 0.0)
+	await _images(3)
+	for numero: int in [7, 13]:
+		histoire.deroulement.preparer(numero)
+		for garde in 6:
+			if histoire.deroulement.etape_en_cours().get("id", "") == "aldric":
+				break
+			histoire.deroulement.finir_etape()
+		var attendait: bool = histoire.attend("pnj_montreur")
+		dialogue._ouvrir(aldric)
+		await _images(3)
+		_noter(attendait and histoire.deroulement.etape_en_cours().get("id", "") != "aldric", "quête %d : on parle à Aldric, et l'histoire avance (%s)" % [numero, histoire.deroulement.cle_de_l_etape()])
+		dialogue.fermer()
+		await _images(3)
 
 
 func _jusqu_a(quoi: Callable, secondes: float) -> bool:
@@ -548,7 +576,8 @@ func _fermer_comme_un_testeur() -> void:
 	_noter(montree, "l'archive est prête, dite dans une petite fenêtre, en %s" % _depuis_s(debut))
 	if not montree:
 		return  # le jeu se ferme quand même, sans ce pilote
-	_noter("discord.gg" in veille._boite.dialog_text or veille._boite.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return "Discord" in b.text), "elle mène au Discord")
+	var lien := FileAccess.get_file_as_string(OS.get_executable_path().get_base_dir().path_join("discord.txt")).strip_edges()
+	_noter(lien.begins_with("https://discord.gg/") and lien in veille._boite.dialog_text, "elle mène au Discord : %s" % lien)
 	await _photo("testeur-fenetre")
 	print("[pilote] fin : %d échec(s), clic sur « Fermer »" % _echecs)
 	veille._boite.get_ok_button().pressed.emit()

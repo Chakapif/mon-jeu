@@ -134,6 +134,12 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
         f.zipper(str(d), str(d) + ".zip", exe)
         voir(juste == [] and f.ce_qui_est_de_trop(str(d) + ".zip") == ["override.cfg", "discord.txt (absent)"],
              "un zip fini ne contient que le jeu (%s) : un override.cfg oublié se voit" % exe)
+    import release
+    release.LOG = None
+    ici = Path(t) / "page"
+    ici.mkdir()
+    voir(release.installation("pre-alpha-essai", ici) and "@" not in re.sub(r"\S+@\S+\.\w+", "", (ici / "INSTALLATION.md").read_text(encoding="utf-8")), "la page d'installation : aucun mot resté entre @")
+    voir(not re.findall(r"@[A-Z_]+@", f.nommer((f.ICI / "LISEZMOI.txt").read_text(encoding="utf-8"))), "LISEZMOI.txt : pareil")
     boite = Path(t) / "boite"
     ecrire(boite, "Skydown.txt", "Le code : https://github.com/Chakapif/mon-jeu")
     propre = f.restes_du_nom(boite)
