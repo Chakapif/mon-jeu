@@ -5,7 +5,8 @@ extends Node
 ## Histoire, quête 16 (« Les cinq prisonniers »), une étape « script » par esprit.
 ## Dans la fiche : « esprit » (air, eau, feu, terre, foudre) et « reglages »
 ## {« duree_s », « fondu_s »}. Le combat n'est pas touché : on attend sa ligne
-## « [boss final] voix prévue : <esprit>/vaincu », et l'on montre, sans un mot, une
+## « [boss final] voix prévue : <esprit>/vaincu », ou, s'il s'est tu (une autre voix parlait, l'autel
+## touché avant sa phrase), son élément posé (« étape A_TERRE, posés : … »). On montre alors, sans un mot, une
 ## scène courte, à part, dans son propre monde (SubViewport) :
 ##   air     les cris sur le mur
 ##   eau     la fièvre
@@ -77,11 +78,19 @@ func _finir() -> void:
 
 
 func _sur_ligne(texte: String) -> void:
-	if texte.begins_with("[boss final] voix prévue : %s/vaincu" % esprit):
+	if texte.begins_with("[boss final] voix prévue : %s/vaincu" % esprit) or _pose(texte):
 		get_node("/root/Debug").ligne_notee.disconnect(_sur_ligne)
 		if _deroulement != null:
 			_deroulement.memoire().noter(_vaincu())
 		montrer.call_deferred()
+
+
+# « [boss final] étape A_TERRE, posés : air, eau (essai) » : cet élément y est.
+func _pose(texte: String) -> bool:
+	if not texte.begins_with("[boss final] étape "):
+		return false
+	var poses := texte.get_slice("posés : ", 1).get_slice(" (", 0) if texte.contains("posés : ") else ""
+	return esprit != "" and esprit in Array(poses.split(", ", false)).map(func(mot: String) -> String: return mot.strip_edges())
 
 
 ## La scène, du noir au noir. Aussi appelée par les tests.
