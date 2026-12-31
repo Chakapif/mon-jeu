@@ -22,6 +22,7 @@ const ANGLES: Array[float] = [0.0, 8.0, -8.0, 16.0, -16.0]
 var _echecs := 0
 var _heros: CharacterBody3D
 var _lignes: Array[String] = []
+var _forteresse: Node3D
 
 
 func _initialize() -> void:
@@ -61,6 +62,7 @@ func _lancer() -> void:
 	var rig: Node3D = _heros.camera_rig
 	var longue_vue: Node = null  # celle du banc ne suit pas ce héros : test_meurtrieres.gd la vérifie
 	var forteresse: Node3D = banc.find_child("Forteresse", true, false)
+	_forteresse = forteresse
 	var reperes := forteresse.find_children("Meurtriere*", "Marker3D", true, false)
 	_verifier(reperes.size() == 4, "%d meurtrières : 2 par tour de la porte, devant et de flanc" % reperes.size())
 	var cible: CharacterBody3D = nuit.creer_un_soldat(Vector3(0, 0.1, -30), "un essai")
@@ -69,6 +71,7 @@ func _lancer() -> void:
 	var espace := _heros.get_world_3d().direct_space_state
 	var rates: Array[String] = []
 	var touchees := 0
+	var cachees: Array[String] = []  # ouvertes, mais un arbre ou le relief de la carte cache la cible
 	for repere: Marker3D in reperes:
 		var nom := "%s/%s" % [repere.get_parent().name, repere.name]
 		var vers := -repere.global_basis.z
@@ -109,12 +112,15 @@ func _lancer() -> void:
 		var ok: bool = raison == "" and camera_ok and bloque
 		if ok:
 			touchees += 1
+		elif droit_devant.begins_with("CARTE:") and camera_ok and bloque:
+			cachees.append("%s : %s" % [nom, droit_devant.trim_prefix("CARTE:")])
 		else:
 			rates.append("%s (%s) : %s ; caméra %s en %s ; corps arrêtés par %s / %s" % [nom, repere.global_position, raison,
 				dans, camera, _nom(corps), _nom(corps_ennemi)])
 		root.get_node("Debug").noter("meurtrieres", "%s en %s : cible à %.0f m %s" % [nom, repere.global_position, LOIN,
 			("touchée (à %+.0f°), et le héros touchable" % angle_trouve) if ok else "MANQUÉE : " + raison])
-	_verifier(rates.is_empty(), "Verrou, %d sur %d : de chaque meurtrière, la cible à 60 m est vue et touchée, le héros aussi ; les corps ne passent pas %s" % [
+	print("Ouvertes, mais la carte cache la cible à 60 m (rien de la forteresse n'arrête la flèche) : %s" % [cachees])
+	_verifier(rates.is_empty() and touchees > 0, "%d cachées par la carte seulement ; " % cachees.size() + "Verrou, %d sur %d : de chaque meurtrière, la cible à 60 m est vue et touchée, le héros aussi ; les corps ne passent pas %s" % [
 		touchees, reperes.size(), rates])
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("dans l'embrasure")), "au journal, la caméra dans l'embrasure")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("[meurtrieres]")), "au journal, chaque meurtrière essayée")
@@ -149,8 +155,29 @@ func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3
 		lv = _nom(vue)
 	if refus == "" and touchee and arrive and vu_d_en_face and vue_ok:
 		return ""
+	# Manqué : si rien de la forteresse n'arrête la flèche, ni à l'aller ni au retour, la meurtrière est ouverte ;
+	# c'est la carte (un arbre, une butte) qui cache la cible.
+	var bouche_aller := _bouche_par_la_forteresse(depart, cible.global_position + Vector3.UP, Projectile.MASQUE_JOUEUR, cible)
+	var bouche_retour := _bouche_par_la_forteresse(cible.global_position + Vector3.UP, _heros.global_position + Vector3.UP,
+		Projectile.MASQUE_ENNEMI, _heros)
+	if bouche_aller == "" and bouche_retour == "":
+		return "CARTE:" + _nom(vol)
 	return "cible en %s : « %s », flèche sur %s, retour sur %s (l'ennemi le voit : %s), longue-vue sur %s" % [
 		cible.global_position, refus, _nom(vol), _nom(retour), vu_d_en_face, lv]
+
+
+## Ce que la forteresse met entre [param de] et [param a] (« » si rien) : le décor de la carte est passé.
+func _bouche_par_la_forteresse(de: Vector3, a: Vector3, masque: int, vise: Node) -> String:
+	var espace := _heros.get_world_3d().direct_space_state
+	var exclus: Array[RID] = [_heros.get_rid()] if vise != _heros else []
+	for essai in 30:
+		var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, a, masque, exclus))
+		if touche.is_empty() or touche["collider"] == vise:
+			return ""
+		if _forteresse.is_ancestor_of(touche["collider"]):
+			return _nom(touche)
+		exclus.append((touche["collider"] as CollisionObject3D).get_rid())
+	return "trop d'obstacles"
 
 
 func _nom(touche: Dictionary) -> String:
