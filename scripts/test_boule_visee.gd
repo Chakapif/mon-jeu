@@ -39,6 +39,11 @@ func _pret() -> void:
 	_arrivees.clear()
 
 
+# Attend cette part de la préparation en cours : sa durée se règle dans capacites.json.
+func _preparee(part: float) -> void:
+	await _temps(part * float(_combat.incantation().get("incantation_s", 0.0)))
+
+
 func _regarder(degres: float) -> void:
 	_joueur.get_node("CameraPivot").rotation.y = PI + deg_to_rad(degres)
 
@@ -68,7 +73,7 @@ func _a_la_fin_de_la_preparation() -> void:
 	var avant := await _poser(Vector3(0.0, 0.0, 12.0), 90000)
 	var apres := await _poser(Vector3(12.0, 0.0, 0.0), 90000)
 	_combat.lancer(BOULE)
-	await _temps(1.0)
+	await _preparee(0.67)
 	_verifier(_combat.incante(), "encore en préparation quand il tourne la caméra")
 	_regarder(90.0)
 	await _temps(2.5)
@@ -104,9 +109,9 @@ func _ennemi_clique() -> void:
 	var devant := await _poser(Vector3(0.0, 0.0, 12.0), 90000)
 	_joueur.get_node("Ciblage").choisir(clique)
 	_combat.lancer(BOULE)
-	await _temps(0.8)
+	await _preparee(0.5)
 	clique.global_position += Vector3(0.0, 0.0, -4.0)
-	await _temps(0.2)
+	await _temps(0.1)
 	var ecart: float = _a_plat(_rond().global_position - clique.global_position) if _rond() != null else INF
 	_verifier(ecart < 0.5, "le rond est sur lui, même s'il bouge (%.1f m)" % ecart)
 	while _combat.incante():
@@ -138,7 +143,7 @@ func _cible_morte() -> void:
 		var derriere := await _poser(Vector3(0.0, 0.0, 14.0), 90000)
 		_joueur.get_node("Ciblage").choisir(cible)
 		_combat.lancer(BOULE)
-		await _temps(0.6)
+		await _preparee(0.4)
 		if cas == "morte":
 			cible.subir_degats(999999)
 		else:
@@ -161,7 +166,7 @@ func _le_rond() -> void:
 		await _temps(0.1)
 		var sans := _rond() == null
 		_combat.lancer(BOULE)
-		await _temps(1.0)
+		await _preparee(0.67)
 		var rond := _rond()
 		var ou := rond.global_position if rond != null else Vector3.INF
 		_verifier(sans and rond != null, "%s : il apparaît avec la préparation" % cas)
@@ -176,10 +181,10 @@ func _le_rond() -> void:
 	await _discret()
 	await _pret()
 	_combat.lancer(BOULE)
-	await _temps(0.3)
+	await _preparee(0.4)
 	var ici := _rond().global_position if _rond() != null else Vector3.INF
 	_regarder(60.0)
-	await _temps(0.2)
+	await _temps(0.1)
 	_verifier(_rond() != null and _rond().global_position.distance_to(ici) > 5.0, "il suit le regard")
 	_combat.interrompre()
 	await _temps(0.1)
@@ -217,7 +222,7 @@ func _lancer_sur(gros: Node3D, nom: String) -> void:
 	gros.personnage.definir_pv_max(900000)
 	gros.personnage.definir_pv(900000)
 	_combat.lancer(BOULE)
-	await _temps(1.0)
+	await _preparee(0.67)
 	var rond := _rond()
 	var au_bord: bool = rond != null and _a_plat(rond.global_position - gros.global_position) < 10.0
 	await _temps(3.5)
