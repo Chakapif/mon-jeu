@@ -31,6 +31,7 @@ const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const Sacs := preload("res://scripts/sacs.gd")
 const MemoireDuMonde := preload("res://scripts/histoire/memoire_du_monde.gd")
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -98,7 +99,8 @@ signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: Str
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
 const CASES_BARRE_OBJETS := 6
-const LONGUE_VUE := "longue_vue"
+const LONGUE_VUE := "longue_vue"  # la divine, au maître du jeu
+const LONGUE_VUE_COMMUNE := "longue_vue_commune"  # celle de chaque joueur
 const PLACE_LONGUE_VUE := "longue_vue"  # emplacements.json, « a_part »
 
 ## Le héros la tient, ou l'a rangée. Jamais enregistré : une partie se reprend l'arme en main.
@@ -370,6 +372,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 ## Pourquoi [param cle], qu'il a dans son sac, ne s'équipe pas : "" s'il le peut. Une
 ## arme à deux mains verrouille l'emplacement du bouclier, qui doit tenir dans le sac.
 func refus_d_equiper(cle: String) -> String:
+	if cle == LONGUE_VUE and not MaitreDuJeu.oui():
+		return MaitreDuJeu.REFUS
 	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
 	if personnage.equipement.est_pretee(sorte) and sorte != "":
 		return TENUE_PRETEE
@@ -475,12 +479,31 @@ func tenir_la_longue_vue(oui: bool, raison := "") -> bool:
 
 
 ## La prend en main, où qu'elle soit : à sa place, ou dans le sac, d'où elle va d'abord à sa
-## place. [param cle] : laquelle des deux ; "" : celle qui est à sa place, sinon celle du sac.
-## Faux s'il ne l'a pas, ou s'il ne peut rien tenir.
+## place. [param cle] : laquelle des deux ; "" : celle qui est à sa place, sinon celle du sac, sinon
+## la sienne lui revient. Faux s'il ne peut rien tenir.
 func prendre_la_longue_vue(cle := "") -> bool:
 	if cle == "":
 		cle = longue_vue_portee() if longue_vue_portee() != "" else longue_vue_du_sac()
+	if cle == "":
+		cle = _rappeler_la_longue_vue()
 	return cle != "" and personnage.est_vivant() and equiper(PLACE_LONGUE_VUE, cle) and tenir_la_longue_vue(true)
+
+
+# Ni portée, ni au sac : la sienne revient du coffre, ou une autre si elle n'est plus nulle part. Il
+# en a donc toujours une à prendre, sac plein compris : elle va droit à sa place. Celle qu'un maître
+# du jeu a jetée au sol y reste ; un joueur ne jette pas la sienne.
+func _rappeler_la_longue_vue() -> String:
+	if not is_inside_tree() or not personnage.est_vivant() or not Equipement.a_part(PLACE_LONGUE_VUE):
+		return ""
+	var sienne := sa_longue_vue()
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if sauvegarde.au_sol.any(func(fiche: Dictionary) -> bool: return fiche["cle"] == sienne):
+		return ""
+	var du_coffre: bool = sauvegarde.coffre.retirer(sienne)
+	inventaire.ajouter(sienne)
+	get_node("/root/Debug").noter("longue_vue", "rappelée, %s : %s" % [sienne, "elle était au coffre" if du_coffre else "elle n'était plus nulle part"])
+	_noter("reçu", sienne, 1, "rappelée par sa touche")
+	return sienne
 
 
 ## Le geste de tout le monde (V, sa case de la barre, un clic sur elle, /longue_vue) : en main,
@@ -542,17 +565,31 @@ static func est_une_longue_vue(cle: String) -> bool:
 	return Catalogue.obtenir_objet(cle).get("emplacement", "") == PLACE_LONGUE_VUE
 
 
+## Celle que le jeu lui donne : la divine au maître du jeu, la simple à tous les autres.
+static func sa_longue_vue() -> String:
+	return LONGUE_VUE if MaitreDuJeu.oui() else LONGUE_VUE_COMMUNE
+
+
+## Pourquoi un joueur n'achète pas [param cle] : il a déjà une longue-vue, portée, au sac ou au
+## coffre, et elle ne se revendrait pas. "" s'il le peut.
+func refus_d_acheter(cle: String) -> String:
+	if not est_une_longue_vue(cle) or MaitreDuJeu.oui():
+		return ""
+	var au_coffre: bool = is_inside_tree() and get_node("/root/Sauvegarde").coffre.possede(cle)
+	return "Tu as déjà une longue-vue." if au_coffre or longue_vue_portee() != "" or longue_vue_du_sac() != "" else ""
+
+
 ## Celle qui est à sa place, "" sinon.
 func longue_vue_portee() -> String:
 	return personnage.equipement.obtenir(PLACE_LONGUE_VUE)
 
 
-## Celle du sac, la divine d'abord ; "" s'il n'y en a pas.
+## Celle du sac, la sienne d'abord (sa_longue_vue()) ; "" s'il n'y en a pas qu'il puisse prendre.
 func longue_vue_du_sac() -> String:
-	if inventaire.possede(LONGUE_VUE):
-		return LONGUE_VUE
+	if inventaire.possede(sa_longue_vue()):
+		return sa_longue_vue()
 	for cle: String in inventaire.vers_dictionnaire():
-		if est_une_longue_vue(cle):
+		if est_une_longue_vue(cle) and refus_d_equiper(cle) == "":
 			return cle
 	return ""
 

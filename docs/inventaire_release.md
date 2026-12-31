@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**147 choses : 105 sur le chemin de l'histoire, 12 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**147 choses : 105 sur le chemin de l'histoire, 11 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -149,7 +149,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
 | Les enchantements de Mélusine | 8 — après Mélusine, sa rune : gravée, ou laissée en partant | dans l'histoire | par la quête 8 |  |
-| La longue-vue | 14 — au bord du lac, Vorndrak trop haut : on le regarde à la longue-vue (laissée après 30 s) | dans l'histoire | par la quête 14 — Donnée à chaque héros dès le départ (butin.json, « fournis ») ; la commune, chez Gaspard. |  |
+| La longue-vue | 14 — au bord du lac, Vorndrak trop haut : on le regarde à la longue-vue (laissée après 30 s) | dans l'histoire | par la quête 14 — La simple est donnée à chaque joueur dès le départ (butin.json, « fournis »), et Gaspard en vend ; la divine, au maître du jeu seul. |  |
 | Les sacs plus grands | 3 — sac : Gaspard montre ses sacs plus grands | dans l'histoire | par la quête 3 — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube | 11 — coffre | dans l'histoire | par la quête 11 — Le coffre de l'aube, une fois la nuit tenue ; les coffres des tours, à pied. |  |
 | Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |
@@ -173,7 +173,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Nager, plonger |  | partout | dès la partie neuve |  |
 | Le planeur (du tremplin, du toit du donjon) | 1 — souffle : le vol du tremplin, au-dessus du grand chemin ; quête 9 : le souffle du toit du donjon (quête 9) ; celui du grand chemin (quête 1) | dans l'histoire | par la quête 1 |  |
-| Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
+| Le vol à la longue-vue |  | outil d'essai | pas dans la release — Avec la divine, réservée au maître du jeu. |  |
 | Le train vers la carte de jeu | 3 — halte : le chauffeur propose le départ, au clic suivant | dans l'histoire | par la quête 3 |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
 | La porte du Nord, vers les terres du Nord | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par elle. |  |
