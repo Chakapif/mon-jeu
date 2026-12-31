@@ -176,6 +176,23 @@ func place_a_pied(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: floa
 			candidats.append(voulu + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0) * rayon)
 	for part: float in [0.25, 0.5, 0.75]:
 		candidats.append(voulu.lerp(depuis, part))
+	return _la_premiere(candidats, voulu, depuis, largeur, hauteur, prises, ecart_m)
+
+
+## La même chose, dans toute la cour (« murs » des réglages), tous les deux mètres : quand il n'y a plus
+## de place près de l'endroit voulu. null aussi si [param depuis] n'est pas entre les murs.
+func place_dans_la_cour(voulu: Vector3, depuis: Vector3, largeur: float, hauteur: float, prises: Array, ecart_m: float) -> Variant:
+	if not entre_les_murs(depuis):
+		return null
+	var murs: Dictionary = reglages["murs"]
+	var candidats: Array[Vector3] = []
+	for x in range(ceili(murs["x"][0]), floori(murs["x"][1]) + 1, 2):
+		for z in range(ceili(murs["z"][0]), floori(murs["z"][1]) + 1, 2):
+			candidats.append(Vector3(x, voulu.y, z))
+	return _la_premiere(candidats, voulu, depuis, largeur, hauteur, prises, ecart_m)
+
+
+func _la_premiere(candidats: Array[Vector3], voulu: Vector3, depuis: Vector3, largeur: float, hauteur: float, prises: Array, ecart_m: float) -> Variant:
 	candidats.sort_custom(func(a: Vector3, b: Vector3) -> bool:
 		return Vector2(a.x - voulu.x, a.z - voulu.z).length_squared() < Vector2(b.x - voulu.x, b.z - voulu.z).length_squared())
 	var dedans := entre_les_murs(depuis)
