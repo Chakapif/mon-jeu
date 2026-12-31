@@ -55,6 +55,7 @@ func _lancer() -> void:
 	await _tester_le_souffle()
 	await _tester_les_iles()
 	await _tester_les_boss()
+	await _tester_le_combat_final()
 	await _tester_la_mort_du_heros()
 	_tester_le_journal()
 	_fermer_le_journal()
@@ -407,6 +408,41 @@ func _tester_les_boss() -> void:
 	_verifier(not dragon.clic_droit() and not _vol.actif(), "et il refuse de repartir")
 	barre.free()
 	_verifier(await _monter(), "le combat fini, il accepte")
+	await _descendre()
+
+
+# Le duel du combat final n'a pas de barre en haut (ecran_combat.gd). Fabriqué ici : le combat, réduit à
+# ce que les autres en lisent, le groupe « boss_final » et en_cours().
+func _tester_le_combat_final() -> void:
+	print("-- Le combat final --")
+	var dragon: Node3D = _carte.dragon
+	await _aller(current_scene.get_node("SpawnPoint").global_position)
+	await _monter()
+	await _pas(90)
+	var regle := GDScript.new()
+	regle.source_code = "extends Node\nfunc en_cours() -> bool:\n\treturn true\n"
+	regle.reload()
+	var combat := Node.new()
+	combat.set_script(regle)
+	combat.add_to_group("boss_final")
+	current_scene.add_child(combat)
+	for i in 60 * 10:
+		await physics_frame
+		if not _vol.actif():
+			break
+	_verifier(not _vol.actif() and _corps.is_on_floor(), "le combat final commence : le dragon se pose")
+	if _vol.actif():
+		await _descendre()
+	await _pas(180)  # il revient à côté du héros
+	_verifier(_corps.global_position.distance_to(dragon.global_position) < float(Allie.reglages()["monte"]["portee_m"]), "le dragon est tout près")
+	_verifier(not dragon.a_portee() and not dragon._invite.visible, "il ne se propose pas : ni texte, ni F")
+	_verifier(dragon._zone.collision_layer == 0, "le clic droit passe à travers lui, vers le boss")
+	_verifier(not dragon.clic_droit() and not _vol.actif(), "le héros ne monte pas dessus")
+	if _vol.actif():
+		await _descendre()
+	combat.free()
+	_verifier(await _monter(), "le combat fini, il accepte")
+	_verifier(dragon._zone.collision_layer == Calques.CLIC_PNJ, "et se clique de nouveau")
 	await _descendre()
 
 
