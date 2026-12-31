@@ -11,12 +11,13 @@ extends RefCounted
 ##   Livre.reste(monde)              les morts encore debout
 
 const Coup := preload("res://outils/pilote_combats/mains_10_13.gd")
-const TENUE_M := 5.5          # du milieu du rayon : hors de portée d'une hache qui en sort
+const TENUE_M := 4.7          # du milieu du rayon : entre lui et les colonnes, et hors de portée d'une hache
 const PRES_M := 3.4           # un mort plus près que ça, dans le noir : il tourne autour du rayon
 const REVEILLE_M := 9.0
 const VU_M := 30.0
 
 var reveils := 0
+var demi_tours := 0
 
 var _p                         # portes.gd
 var _lit                       # mains_10_13.gd : pour lire les coups annoncés, aucune touche
@@ -24,6 +25,9 @@ var _temps := 0.0
 var _seul_a := 0.0
 var _sortie: Variant = null
 var _sortie_a := -10.0
+var _cote := 0.0              # de quel côté il tourne ; 0 : il ne tourne pas
+var _la_ou := Vector2.INF
+var _la_a := 0.0
 
 
 func _init(portes) -> void:
@@ -67,31 +71,51 @@ func jouer(monde: Node3D, delta: float) -> void:
 			return
 		_p._mains.tourner_vers(lui.global_position)
 		return
-	# Le rayon entre eux : en face de celui qui vient, de l'autre côté.
-	var sens := (bas - la).normalized() if bas.distance_to(la) > 0.6 else (ici - bas).normalized()
-	var place := bas + sens * TENUE_M
-	var eclaire: bool = monde.dans_la_lumiere(lui.global_position + Vector3.UP)
-	if eclaire and ici.distance_to(la) > PRES_M:
-		_p._mains.arreter()  # il a pris corps, et il est encore loin : tout part
-	elif ici.distance_to(place) > 0.7:
-		_p._aller(monde, _autour(ici, bas, place, la))
+	# Le rayon entre eux. Un mort sur ses talons, dans le noir : il court autour du rayon, plus vite que
+	# lui, du même côté jusqu'à l'avoir en face ; le mort coupe alors par la lumière.
+	var vers_moi := ici - bas if ici.distance_to(bas) > 0.3 else Vector2(0.0, 1.0)
+	var entre_eux := absf(vers_moi.angle_to(la - bas))
+	var touchable := _un_eclaire(monde, ici, suivent)
+	var eclaire := touchable != null and ici.distance_to(la) > PRES_M
+	if not eclaire and (entre_eux < 1.9 or ici.distance_to(la) < PRES_M or _cote != 0.0 and entre_eux < 2.6):
+		if _cote == 0.0:
+			_cote = -1.0 if vers_moi.angle_to(la - bas) >= 0.0 else 1.0
+			_la_ou = ici
+			_la_a = _temps
+		elif ici.distance_to(_la_ou) > 1.5:
+			_la_ou = ici
+			_la_a = _temps
+		elif _temps - _la_a > 0.8:  # une colonne, un mort en travers : de l'autre côté
+			_cote = -_cote
+			_la_ou = ici
+			_la_a = _temps
+			demi_tours += 1
+			_p._mains.sauter()
+		var but := bas + vers_moi.normalized().rotated(_cote * 0.8) * TENUE_M
+		if ici.distance_to(la) < 2.6:
+			_p._filer(monde, but)  # collé : tourné vers sa sortie, un dash
+			return
+		_p._aller(monde, but)
 	else:
-		_p._mains.arreter()
-	if eclaire:
-		_p._tirer(lui)
+		_cote = 0.0
+		var place := bas + (bas - la).normalized() * TENUE_M if bas.distance_to(la) > 0.6 else ici
+		if eclaire or ici.distance_to(place) < 0.7 or entre_eux > 2.6 and absf(ici.distance_to(bas) - TENUE_M) < 0.8:
+			_p._mains.arreter()
+		else:
+			_p._aller(monde, bas + vers_moi.normalized() * TENUE_M if entre_eux > 2.6 else place)
+	if touchable != null:
+		_p._tirer(touchable)
 	else:
 		_p._mains.tourner_vers(lui.global_position)
 
 
-# Il ne traverse pas le rayon pour se placer : il en fait le tour, du côté opposé au mort.
-func _autour(ici: Vector2, bas: Vector2, place: Vector2, mort: Vector2) -> Vector2:
-	if Geometry2D.get_closest_point_to_segment(bas, ici, place).distance_to(bas) > 3.0:
-		return place
-	var depuis := ici - bas
-	var tour := depuis.angle_to(place - bas)
-	if absf(tour) > 2.6:  # presque en face : du côté où le mort n'est pas
-		tour = -signf(depuis.angle_to(mort - bas)) * PI * 0.5
-	return bas + depuis.normalized().rotated(clampf(tour, -0.7, 0.7)) * maxf(depuis.length(), TENUE_M)
+func _un_eclaire(monde: Node3D, ici: Vector2, liste: Array) -> Node3D:
+	var choisi: Node3D = null
+	for e: Node3D in liste:
+		if monde.dans_la_lumiere(e.global_position + Vector3.UP) and (choisi == null
+				or ici.distance_to(_p._plan(monde, e.global_position)) < ici.distance_to(_p._plan(monde, choisi.global_position))):
+			choisi = e
+	return choisi
 
 
 func _le_plus_proche(monde: Node3D, ici: Vector2, liste: Array) -> Node3D:
