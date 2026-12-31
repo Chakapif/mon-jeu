@@ -20,6 +20,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Barre des sorts au centre | jouable |
 | Barre d'objets | jouable |
 | Barres de vie des boss en haut de l'écran | jouable |
+| Barres de vie des ennemis à plat, cliquables | jouable |
 | Sorts du héros, réalistes | jouable |
 | Benkei, le moine aux sept armes | jouable |
 | Couper du bois à la hache | jouable |
@@ -170,6 +171,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Haute lande froide | jouable |
 | Le navire fantôme | jouable |
 | Nécromancien | jouable |
+| Le nom des gens au-dessus de leur tête | jouable |
 | Manger pour remonter sa vie et sa mana | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
@@ -458,6 +460,22 @@ Une seule barre par boss, fine et un peu transparente, collée en haut de l'écr
 | Largeur (part de l'écran) | 0.25 | 0.25 | `scripts/bdd/data/barres_en_haut.json` |
 | Hauteur (px) | 10 | 10 | `scripts/bdd/data/barres_en_haut.json` |
 | Opacité | 0.8 | 0.8 | `scripts/bdd/data/barres_en_haut.json` |
+
+## Barres de vie des ennemis à plat, cliquables
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Les barres de vie des ennemis sont dessinées à plat sur l'écran, par un seul nœud. Deux barres ne se chevauchent pas : elles se rangent l'une au-dessus de l'autre en glissant. Un clic gauche sur une barre prend l'ennemi pour cible, y compris quand son corps est masqué par un voisin ; la vue et l'arme ne bougent pas. La cible a une barre plus grande, bordée de clair ; au survol, un liseré. On y lit la vie en %, le gros coup qui se prépare (doré : à parer) et la malédiction du Tisseombre avec le temps qui reste. Rien sur un corps, un boss, à travers un mur ; plus l'ennemi est loin, plus la barre est petite, jusqu'à partir en fondu.
+
+- **Où** : Partout sur la carte d'essai et au grand siège.
+- **Comment l'essayer** : /barres_essai pose douze squelettes serrés devant le héros : cliquer leurs barres l'une après l'autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « barres_plates » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur (px) | 64 | 64 | `scripts/bdd/data/barres_plates.json` |
+| Largeur de la cible (px) | 100 | 100 | `scripts/bdd/data/barres_plates.json` |
+| Distance max (m) | 40 | 40 | `scripts/bdd/data/barres_plates.json` |
 
 ## Sorts du héros, réalistes
 
@@ -2419,10 +2437,10 @@ Cinq maisons vides derrière une palissade. Un feu brûle pourtant au seuil de l
 |---|---|---|---|
 | où il est (m) | 66 | 66 | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
 | à quelle distance on souffle le feu (m) | 11 | 11 | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
-| où les feux prennent | [{ "x": -9.6, "z": 3.6 }, { "x": 7.6, "z": -10.5 }, { "x": -10.8, "z": 14.0 }, { "x": -3.0, "z": -20.0 }] | [{ "x": -9.6, "z": 3.6 }, { "x": 7.6, "z": -10.5 }, { "x": -10.8, "z": 14.0 }, { "x": -3.0, "z": -20.0 }] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| où les feux prennent | [{ "x": -7.5, "z": 4.75 }, { "x": 7.6, "z": -10.5 }, { "x": 19.2, "z": 15.0 }, { "x": -3.0, "z": -20.0 }] | [{ "x": -7.5, "z": 4.75 }, { "x": 7.6, "z": -10.5 }, { "x": 19.2, "z": 15.0 }, { "x": -3.0, "z": -20.0 }] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
 | combien de temps il fait noir (s) | [45.0, 80.0] | [45.0, 80.0] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
 | la neige autour : largeur et quantité | { "rayon_m": 44.0, "quantite": 0.75 } | { "rayon_m": 44.0, "quantite": 0.75 } | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
-| les maisons et leur place | [{ "modele": "duppel_06", "x": -13.0, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.45 }, { "modele": "duppel_12", "x": 12.0, "z": 4.0, "tour_deg": -60.0, "enfonce": 0.4 }, { "modele": "duppel_17", "x": 9.0, "z": -17.0, "tour_deg": 75.0, "enfonce": 0.4 }, { "modele": "duppel_10", "x": -15.0, "z": 17.0, "tour_deg": 30.0, "enfonce": 0.4 }, { "modele": "duppel_12", "x": -7.0, "z": -26.0, "tour_deg": 170.0, "enfonce": 0.4 }, { "modele": "duppel_palissade", "x": 0.0, "z": 27.0, "tour_deg": 90.0, "enfonce": 0.35 }, { "modele": "puits", "x": 1.5, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.15 }, { "modele": "charrette_bras", "x": 5.5, "z": 11.0, "tour_deg": 140.0, "enfonce": 0.18, "penche_deg": [0.0, 14.0] }, { "modele": "tas_pierres", "x": -4.5, "z": -12.0, "tour_deg": 0.0, "enfonce": 0.1 }] | [{ "modele": "duppel_06", "x": -13.0, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.45 }, { "modele": "duppel_12", "x": 12.0, "z": 4.0, "tour_deg": -60.0, "enfonce": 0.4 }, { "modele": "duppel_17", "x": 9.0, "z": -17.0, "tour_deg": 75.0, "enfonce": 0.4 }, { "modele": "duppel_10", "x": -15.0, "z": 17.0, "tour_deg": 30.0, "enfonce": 0.4 }, { "modele": "duppel_12", "x": -7.0, "z": -26.0, "tour_deg": 170.0, "enfonce": 0.4 }, { "modele": "duppel_palissade", "x": 0.0, "z": 27.0, "tour_deg": 90.0, "enfonce": 0.35 }, { "modele": "puits", "x": 1.5, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.15 }, { "modele": "charrette_bras", "x": 5.5, "z": 11.0, "tour_deg": 140.0, "enfonce": 0.18, "penche_deg": [0.0, 14.0] }, { "modele": "tas_pierres", "x": -4.5, "z": -12.0, "tour_deg": 0.0, "enfonce": 0.1 }] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
+| les maisons et leur place | [{ "modele": "duppel_06", "x": -13.0, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.45 }, { "modele": "duppel_12", "x": 12.0, "z": 4.0, "tour_deg": -60.0, "enfonce": 0.4 }, { "modele": "duppel_17", "x": 9.0, "z": -17.0, "tour_deg": 75.0, "enfonce": 0.4 }, { "modele": "duppel_10", "x": 15.0, "z": 18.0, "tour_deg": 30.0, "enfonce": 0.4 }, { "modele": "duppel_12", "x": -7.0, "z": -26.0, "tour_deg": 170.0, "enfonce": 0.4 }, { "modele": "duppel_palissade", "x": 20.0, "z": 27.0, "tour_deg": 90.0, "enfonce": 0.35 }, { "modele": "puits", "x": 1.5, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.15 }, { "modele": "charrette_bras", "x": 5.5, "z": 11.0, "tour_deg": 140.0, "enfonce": 0.18, "penche_deg": [0.0, 14.0] }, { "modele": "tas_pierres", "x": -4.5, "z": -12.0, "tour_deg": 0.0, "enfonce": 0.1 }] | [{ "modele": "duppel_06", "x": -13.0, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.45 }, { "modele": "duppel_12", "x": 12.0, "z": 4.0, "tour_deg": -60.0, "enfonce": 0.4 }, { "modele": "duppel_17", "x": 9.0, "z": -17.0, "tour_deg": 75.0, "enfonce": 0.4 }, { "modele": "duppel_10", "x": 15.0, "z": 18.0, "tour_deg": 30.0, "enfonce": 0.4 }, { "modele": "duppel_12", "x": -7.0, "z": -26.0, "tour_deg": 170.0, "enfonce": 0.4 }, { "modele": "duppel_palissade", "x": 20.0, "z": 27.0, "tour_deg": 90.0, "enfonce": 0.35 }, { "modele": "puits", "x": 1.5, "z": -1.0, "tour_deg": 20.0, "enfonce": 0.15 }, { "modele": "charrette_bras", "x": 5.5, "z": 11.0, "tour_deg": 140.0, "enfonce": 0.18, "penche_deg": [0.0, 14.0] }, { "modele": "tas_pierres", "x": -4.5, "z": -12.0, "tour_deg": 0.0, "enfonce": 0.1 }] | `scripts/bdd/data/lieux_vivants/village_abandonne.json` |
 
 ## Au ralenti plutôt que saccadé
 
@@ -2986,6 +3004,21 @@ Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : t
 | sa vitesse (m/s) | 3.5 | 6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 8 | `scripts/bdd/data/pnjs.json` |
 
+## Le nom des gens au-dessus de leur tête
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Marchands, maîtres et personnages de l'histoire ont leur nom écrit au-dessus d'eux, couleur parchemin, dans le même dessin que les barres de vie des ennemis et rangé avec elles : jamais l'un sur l'autre. Jusqu'à 25 m, en fondu ; pas derrière un mur, ni quand on lui parle, ni l'œil dans la lunette. Cliquer le nom revient à cliquer la personne. Une case dans Options les cache.
+
+- **Où** : Partout sur la carte d'essai et au grand siège, près des gens.
+- **Comment l'essayer** : S'approcher d'un marchand : son nom au-dessus de lui ; clic droit sur le nom pour lui parler.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « noms_au_dessus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance max (m) | 25 | 25 | `scripts/bdd/data/barres_plates.json` |
+| Taille du texte (px) | 11 | 11 | `scripts/bdd/data/barres_plates.json` |
+
 ## Manger pour remonter sa vie et sa mana
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -3118,8 +3151,8 @@ Au départ, rien ne change. « Allégées au loin » soulage la carte graphique 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Choix du départ | avant | avant | `scripts/bdd/data/ambiance.json` |
-| Les choix proposés dans F1 | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }] | `scripts/bdd/data/ambiance.json` |
+| Choix du départ | reduites | reduites | `scripts/bdd/data/ambiance.json` |
+| Les choix proposés dans F1 | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }, { "id": "reduites", "nom": "Réduites", "distance_m": 40.0, "decoupes": 1.0, "carte_px": 1024.0, "sans_ombre": { "decors": ["Essais/Muraille", "ForestFar"], "ecrits": true, "petits_m": 0.5 } }] | [{ "id": "avant", "nom": "D\'avant" }, { "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024.0, "partage": 0.15 }, { "id": "reduites", "nom": "Réduites", "distance_m": 40.0, "decoupes": 1.0, "carte_px": 1024.0, "sans_ombre": { "decors": ["Essais/Muraille", "ForestFar"], "ecrits": true, "petits_m": 0.5 } }] | `scripts/bdd/data/ambiance.json` |
 
 ## Ombres du soleil plus légères
 
@@ -3588,7 +3621,7 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Choix du départ (celui du joueur passe avant) | { "finesses": "entiere", "rythmes": "ecran" } | { "finesses": "entiere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
+| Choix du départ (celui du joueur passe avant) | { "finesses": "entiere", "rythmes": "ecran", "ombres": "reduites" } | { "finesses": "entiere", "rythmes": "ecran", "ombres": "reduites" } | `scripts/bdd/data/reglages_image.json` |
 | Niveaux de qualité (largeur du décor, en pixels) | [{ "id": "entiere", "nom": "Haute (high)", "aide": "la plus nette", "largeur": 0.0 }, { "id": "moyenne", "nom": "Moyenne (middle)", "aide": "équilibrée", "largeur": 1480.0, "anciens": ["fine"] }, { "id": "legere", "nom": "Basse (low)", "aide": "la plus fluide", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Haute (high)", "aide": "la plus nette", "largeur": 0.0 }, { "id": "moyenne", "nom": "Moyenne (middle)", "aide": "équilibrée", "largeur": 1480.0, "anciens": ["fine"] }, { "id": "legere", "nom": "Basse (low)", "aide": "la plus fluide", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
 | Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
 
