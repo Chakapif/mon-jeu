@@ -9,7 +9,6 @@ Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai s
 - [ ] Quête 5 : le navire fantôme glisse sur l'herbe et traverse six arbres et un rocher ; il lui manque une mer
 - [ ] La longue-vue en main range l'arme : on ne peut plus attaquer, et rien ne le dit (V la range)
 - [ ] Métiers : cinq os tombent par terre comme une image plate
-- [ ] Phare, quête 4 : contre la tour, le héros bute parfois à mi-rampe ; il passe en s'écartant d'un pas
 - [ ] Fin de la quête 1 : un clic droit sur Maëlle pendant qu'elle marche n'a rien fait, une fois
 - [ ] Portes du château : deux ferrures toutes noires, sans matière
 - [ ] Combat final : l'orbe du Sorcier est coupé à plat par le sol
