@@ -46,6 +46,7 @@
 		"sauron_rayon": {"faire": "Il refait la même attaque, tu ne peux pas mourir.", "regarder": "L'annonce se voit-elle assez tôt ?"},
 		"sauron_orbe": {"faire": "Il refait la même attaque, tu ne peux pas mourir.", "regarder": "L'annonce se voit-elle assez tôt ?"},
 		"sauron_sceau": {"faire": "Il refait la même attaque, tu ne peux pas mourir.", "regarder": "L'annonce se voit-elle assez tôt ?"},
+		"barres_plates": {"faire": "Clique la barre de vie d'un squelette caché derrière un autre.", "regarder": "Prend-il la cible ? Les barres restent-elles lisibles, sans se toucher ?"},
 		"sauron_ombre": {"faire": "Ton ombre sort et se bat contre toi ; morte, une autre revient.", "regarder": "Comprend-on que c'est ton ombre, et comment la battre ?"},
 		"sauron_regard": {"faire": "Son œil s'ouvre, le gong sonne : tourne-lui le dos à temps.", "regarder": "Qui ne le regarde plus ne perd rien ; qui le regarde perd le sol qu'il voit."},
 		"sauron": {"faire": "Passe le portail du sorcier. Ici, la mort compte.", "regarder": "L'arrivée devant lui."},
