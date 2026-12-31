@@ -154,7 +154,7 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 	if fiche.get("ou") != ou:
 		fiche["ou"] = ou
 		d.change.emit()  # l'écran relit l'objectif ; le repère, il le relit tout seul
-		_noter("cale : l'objectif va %s, le repère suit le navire, en (%.0f, %.0f)" % [ou, point.x, point.z])
+		_noter("cale : l'objectif, %s ; le repère suit le navire, en (%.0f, %.0f)" % [ou, point.x, point.z])
 	if etape == "cloche" and not _mat_dit:
 		_mat_dit = true
 		d.dire(str(regle["phrase_mat"]))

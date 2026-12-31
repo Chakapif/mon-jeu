@@ -490,7 +490,7 @@ func _tester_le_navire(cale: Node3D) -> void:
 	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
 	# Ce que voit le joueur : la phrase et l'objectif nomment le mât, le repère y est et suit le navire.
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : Son grand mât"), 3.0), "une phrase nomme le mât brisé")
-	_verifier(_a_dit("[histoire] cale : l'objectif va au pied du mât brisé"), "l'objectif va au pied du mât")
+	_verifier(_a_dit("[histoire] cale : l'objectif, au pied du mât brisé"), "l'objectif va au pied du mât")
 	_verifier(await _repere_sur(func() -> Vector3: return pont.to_global(Vector3(12.5, 0.0, 3.0))), "le repère est au pied du mât, et le suit")
 	pied_du_mat = pont.to_global(Vector3(12.5, 0.0, 3.0))
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
