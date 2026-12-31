@@ -14,6 +14,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const PORTE := preload("res://scenes/porte_battante.tscn")
 const MAISON := Vector2(1.5, 2.85)  # maison.gd, PASSAGE
 const RAYON := 0.35                 # player.tscn
@@ -209,9 +210,8 @@ func _tester_un_ennemi(porte: Node3D) -> void:
 	squelette.global_position = porte.to_global(Vector3(0.2, 0.1, porte._forme.position.z + 0.2))
 	await _images(3)
 	_verifier(porte._invite.text == "Un ennemi bloque la porte", "dans le passage, l'écran dit : « %s »" % porte._invite.text)
-	var messages: Node = current_scene.get_node("ButinJoueur")._messages
-	_verifier(not porte.clic_droit() and porte.ouverte
-		and messages.get_children().any(func(l: Label) -> bool: return l.text.begins_with("Un ennemi bloque")), "elle reste ouverte, et le dit")
+	_verifier(not porte.clic_droit() and porte.ouverte and Refus.texte(porte).begins_with("Un ennemi bloque"),
+		"elle reste ouverte, et le dit près du héros : « %s »" % Refus.texte(porte))
 	squelette.free()
 	await _images(2)
 	_verifier(porte.clic_droit(), "lui parti, elle se ferme")
