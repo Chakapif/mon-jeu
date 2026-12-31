@@ -1116,6 +1116,58 @@ func _arracher_la_trappe(navire) -> String:
 	return fait + " ; descendu du navire à pied"
 
 
+## Le registre est au fond de l'église noire : devant le perron, la porte, puis la salle, à pied
+## (la porte se passe droite, dans l'axe : en biais, le héros y bute). Puis les Veillés, par
+## le pilote du lieu (vraies touches) ; hors traversée, soigné chaque seconde (aide dite).
+func _entrer_dans_l_eglise(vers: Node3D) -> void:
+	for eglise: Node in get_nodes_in_group("lieux_vivants"):
+		if str(eglise.get("id")) != "eglise_noire" or not eglise.get("fiche") is Dictionary:
+			continue
+		var la: Vector3 = eglise.to_local(vers.global_position)
+		var ici: Vector3 = eglise.to_local(_joueur.global_position)
+		var mur := float(eglise.fiche["nef"]["largeur_m"]) / 2.0
+		if absf(la.x) > 6.4 or absf(la.z) > mur or (absf(ici.x) < 6.4 and absf(ici.z) < mur):
+			return
+		var x := float(eglise.fiche["nef"]["porte"]["x"])
+		var devant: Vector3 = eglise.to_global(Vector3(x, 0.3, mur + 9.0))
+		var depuis := _temps
+		var marque := Node3D.new()
+		current_scene.add_child(marque)
+		while Vector2(devant.x - _joueur.global_position.x, devant.z - _joueur.global_position.z).length() > 1.0 \
+				and _temps - depuis < 40.0 and not _fini_sur_mort:
+			marque.global_position = _prochain_pas(devant)
+			await _aller_vers(marque, 0.8, 2.0, true)
+		marque.queue_free()
+		for z: float in [mur + 6.0, mur + 2.0, mur - 1.5, 1.0]:
+			var pas := Marker3D.new()
+			_scene.add_child(pas)
+			pas.global_position = eglise.to_global(Vector3(x, 0.3, z))
+			await _aller_vers(pas, 0.6, 6.0, true)
+			_tenir_la_vie()
+			pas.queue_free()
+		var dedans: Vector3 = eglise.to_local(_joueur.global_position)
+		_noter("entré dans l'église par la porte, à pied : héros %s, en %s du lieu%s" % [
+			"dedans" if absf(dedans.x) < 6.4 and absf(dedans.z) < mur else "PAS dedans", dedans.snappedf(0.1),
+			"" if absf(dedans.x) < 6.4 and absf(dedans.z) < mur else " ; devant : " + _obstacle_vers(eglise.to_global(Vector3(x, 1.0, 0.0)))])
+		# Les Veillés : ils ne se battent que si l'on sait détourner les yeux ; leur pilote le sait.
+		var Pilote: Script = load("res://scripts/lieux/eglise/pilote_eglise.gd")
+		var pilote: Object = Pilote.new(_joueur, eglise)
+		var debut := _temps
+		var soin := 0.0
+		if _traversee == "":
+			_tricher("combat de lieu joué par son pilote (soigné chaque seconde)")
+		while str(eglise.get("etape")) != "ouverte" and _temps - debut < 300.0 and not _fini_sur_mort:
+			pilote.jouer()
+			await physics_frame
+			soin += 1.0 / 60.0
+			if soin >= 1.0:
+				soin = 0.0
+				_soigner()
+		pilote.lacher_tout()
+		_noter("église noire : %s après %d s contre les Veillés" % ["ouverte" if str(eglise.get("etape")) == "ouverte" else "PAS ouverte", roundi(_temps - debut)])
+		return
+
+
 ## Les gestes tenus à côté (geste_tenu.gd : la porte murée, le feu, une page) : il va à
 ## portée, frappe d'abord ce qui l'attaque (un coup reçu arrête le geste), appuie sur F et
 ## reste là tant que le geste se fait. Rien s'il n'y en a pas, permis, à moins de 30 m.
@@ -1132,7 +1184,7 @@ func _faire_les_gestes(der, cle: String) -> String:
 		if geste == null:
 			break
 		var quoi := str(geste.get("quoi"))
-		await _passer_la_porte_de_l_eglise(geste)
+		await _entrer_dans_l_eglise(geste)
 		await _aller_vers(geste, maxf(float(geste.portee_m) - 0.8, 0.8))
 		var avant_le_combat := _joueur.global_position
 		for i in 8:
@@ -1161,42 +1213,6 @@ func _faire_les_gestes(der, cle: String) -> String:
 			faits.append("geste « %s » pas fait" % quoi)
 			break
 	return " ; ".join(faits)
-
-
-## Le registre est dans l'église noire : la porte se passe droite, dans l'axe de l'allée
-## (en biais, le héros y bute), d'abord devant elle par le chemin des ennemis, puis tout droit.
-func _passer_la_porte_de_l_eglise(cible: Node3D) -> void:
-	var eglise: Node3D = null
-	for lieu: Node in get_nodes_in_group("lieux_vivants"):
-		if str(lieu.get("id")) == "eglise_noire" and lieu is Node3D:
-			eglise = lieu
-	if eglise == null or not is_instance_valid(cible):
-		return
-	var fiche: Dictionary = eglise.get("fiche") if eglise.get("fiche") is Dictionary else {}
-	var nef: Dictionary = fiche.get("nef", {})
-	var demi_z := float(nef.get("largeur_m", 11.0)) / 2.0
-	var demi_x := float(nef.get("longueur_m", 12.8)) / 2.0
-	var porte_x := float(nef.get("porte", {}).get("x", 0.0))
-	var la := eglise.to_local(cible.global_position)
-	var dedans := func(v: Vector3) -> bool: return absf(v.z) < demi_z and absf(v.x) < demi_x
-	if not dedans.call(la) or dedans.call(eglise.to_local(_joueur.global_position)):
-		return
-	var marque := Node3D.new()
-	current_scene.add_child(marque)
-	var devant := eglise.to_global(Vector3(porte_x, 0.0, demi_z + 9.0))
-	var debut := _temps
-	while Vector2(devant.x - _joueur.global_position.x, devant.z - _joueur.global_position.z).length() > 1.0 \
-			and _temps - debut < 40.0 and not _fini_sur_mort:
-		marque.global_position = _prochain_pas(devant)
-		await _aller_vers(marque, 0.8, 2.0, true)
-	for z in [demi_z + 3.0, demi_z - 2.5]:
-		marque.global_position = eglise.to_global(Vector3(porte_x, 0.0, z))
-		await _aller_vers(marque, 0.6, 8.0, true)
-	marque.queue_free()
-	var ici := eglise.to_local(_joueur.global_position)
-	_noter("église noire : porte passée droite, dans l'axe ; héros %s, en %s (%s dans l'église)%s" % [
-		"dedans" if dedans.call(ici) else "PAS dedans", _arrondi(_joueur.global_position), ici.snappedf(0.1),
-		"" if dedans.call(ici) else " ; devant : " + _obstacle_vers(eglise.to_global(Vector3(porte_x, 1.0, 0.0)))])
 
 
 ## Le combat qui se joue ici, et son pilote (ceux des tests de chaque lieu et de chaque boss) :
