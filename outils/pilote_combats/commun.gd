@@ -57,7 +57,7 @@ static func noeud_du_script(p, fin: String) -> Node:
 
 
 static func vivant(n: Variant) -> bool:
-	return n is Node3D and is_instance_valid(n) and (n as Node3D).is_inside_tree() and n.has_method("est_vivant") and n.est_vivant()
+	return is_instance_valid(n) and n is Node3D and (n as Node3D).is_inside_tree() and n.has_method("est_vivant") and n.est_vivant()
 
 
 func heros_vivant(p) -> bool:
