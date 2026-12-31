@@ -12,6 +12,7 @@ import os, signal, subprocess, sys, time, selectors
 SILENCE_S = 180
 n = int(sys.argv[1]); mots = sys.argv[2:]
 partie = f"user://pilote_combats_q{n:02d}.json"
+copie = f"res://pilote_combats_q{n:02d}.json"  # user:// ne passe pas d'un Godot à l'autre sur le serveur
 journal = f"res://pilote_combats_q{n:02d}_journal.txt"
 table = f"res://pilote_combats_q{n:02d}_table.md"
 enfants = []
@@ -67,10 +68,10 @@ try:
     print(f"[lancer_essai] ESSAI CIBLÉ, quête {n} : partie FABRIQUÉE par /histoire {n} (outils/pilote_combats_essai/partie_au_debut.gd), "
           f"puis jouée par le pilote en traversée jusqu'à la fin de la quête {n} ; il trouve des pannes, il ne prouve rien.", flush=True)
     code = jouer(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_combats_essai/partie_au_debut.gd", "--",
-                  f"quete={n}", f"partie={partie}"], "fabrication")
+                  f"quete={n}", f"partie={partie}", f"copie={copie}"], "fabrication")
     if code == 0:
         code = jouer(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=4", "traversee=arc",
-                      f"partie={partie}", f"jusqu_a={n}", f"journal={journal}", f"table={table}", *mots], "pilote")
+                      f"partie={copie}", f"jusqu_a={n}", f"journal={journal}", f"table={table}", *mots], "pilote")
     sys.exit(code)
 finally:
     fermer()
