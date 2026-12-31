@@ -8,9 +8,9 @@ extends Node
 ##   aube, eau_noire  Maëlle est au bord de l'eau noire, le Néant ouvert au-dessus. L'aube
 ##                finit quand le héros est resté « aube_s » au lac (« arrivee_m » de Maëlle),
 ##                « fin : l'aube s'est levée » : déjà là à la fin de Morvan, il la voit quand même.
-##   geste        le ciel descend, le vide avance vers le lac. Aucun message. Elle peut
-##                être frappée et ne se défend pas : un geste, le silence, ses derniers
-##                mots (« derniers_mots » de l'étape), puis « passage : dernier geste ».
+##   geste        le ciel descend, le vide avance vers le lac. Aucun message d'abord ; après
+##                « aide.apres_s », l'objectif dit quoi faire. Elle peut être frappée et ne se
+##                défend pas : un geste, le silence, ses derniers mots (« derniers_mots » de l'étape), puis « passage : dernier geste ».
 ##                Si personne ne lève son arme, le vide prend tout, le héros compris.
 ##   dernier_nom  le Néant se referme (apres_la_fin.gd) : les squelettes s'assoient,
 ##                l'eau redevient claire, la forteresse est presque vide. Sa lueur reste
@@ -43,6 +43,8 @@ var _ciel: MeshInstance3D      # le plafond qui descend
 var _vide: MeshInstance3D      # l'anneau qui se resserre
 var _vide_depuis := -1.0       # secondes depuis que le ciel descend ; -1 : pas encore
 var _frappee := false
+var _sans_geste_s := 0.0
+var _silence := ""             # l'objectif d'avant l'aide, rendu en partant
 var _lueur: Node3D             # ce qui reste d'elle
 var _lueur_suit := false
 var _mur: Node3D
@@ -105,8 +107,33 @@ func suivre() -> void:
 			"dernier_nom": _refermer()
 	if id == "aube":
 		_attendre_l_aube()
+	if id == "geste":
+		_aider()
 	if id == "dernier_nom":
 		_surveiller_la_lueur_et_le_mur()
+
+
+# La carte rouverte, le vide repart de loin, et ce silence recommence avec lui.
+func _aider() -> void:
+	var etape: Dictionary = _deroulement.etape_en_cours()
+	var aide: Dictionary = etape.get("aide", {})
+	if aide.is_empty() or _silence != "" or _frappee:
+		return
+	_sans_geste_s += PERIODE_S
+	if _sans_geste_s < float(aide["apres_s"]):
+		return
+	_silence = str(etape["journal"])
+	etape["journal"] = aide["journal"]
+	Outils.noter(self, "fin : %.0f s sans un geste, l'objectif dit « %s »" % [_sans_geste_s, aide["journal"]])
+	_deroulement.change.emit()
+
+
+func _exit_tree() -> void:
+	if _silence == "":
+		return
+	for etape: Dictionary in _fiche["etapes"]:
+		if etape["id"] == "geste":
+			etape["journal"] = _silence
 
 
 # L'aube se voit au lac : le héros y reste « aube_s », qu'il y arrive ou qu'il y soit déjà.
@@ -320,7 +347,9 @@ func graver() -> void:
 	lettres.pixel_size = 0.004
 	lettres.modulate = Color(0.08, 0.08, 0.08)
 	lettres.position = Vector3(0.9, 0.5, 0.26)
-	if is_instance_valid(_mur):
+	if is_instance_valid(_mur) and _mur.has_method("rafraichir"):
+		_mur.rafraichir()  # le mur de la cour grave lui-même, lettre à lettre
+	elif is_instance_valid(_mur):
 		_mur.add_child(lettres)
 	var tween := create_tween()
 	for i in mini(2, nom.length()):
@@ -328,7 +357,7 @@ func graver() -> void:
 		tween.tween_interval(0.35)
 	tween.tween_property(noir, "color:a", 1.0, float(_r("eteint_s", 0.6)))
 	await tween.finished
-	lettres.queue_free()
+	lettres.free()
 	Outils.noter(self, "fin : l'image s'éteint avant qu'on lise")
 	await get_tree().create_timer(float(_r("noir_s", 10.0))).timeout
 	# Le choix, puis la fin de la quête : elle se note dans le noir.

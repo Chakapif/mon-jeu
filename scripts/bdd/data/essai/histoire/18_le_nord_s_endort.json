@@ -122,6 +122,10 @@
 			"trace": "\\[histoire\\] passage : dernier geste",
 			"exemple": "[histoire] passage : dernier geste",
 			"journal": "Le ciel descend.",
+			"aide": {
+				"apres_s": 60.0,
+				"journal": "Le ciel descend. Maëlle attend ton coup."
+			},
 			"derniers_mots": [
 				{
 					"qui": "maelle",
@@ -146,7 +150,7 @@
 			"secours": false,
 			"type": "choisir",
 			"choix": "dernier_nom",
-			"journal": "Il reste une place sur le mur.",
+			"journal": "Va au mur des noms, à la forteresse. Il y reste une place.",
 			"options": [
 				{
 					"id": "le_sien",
@@ -160,12 +164,11 @@
 				}
 			],
 			"lieu": [
-				67,
+				81,
 				0,
-				-100
+				9
 			],
-			"ou": "au bord du lac, là où tu es",
-			"ici": true
+			"ou": "dans la cour de la forteresse, au mur des noms"
 		}
 	],
 	"memoire": {

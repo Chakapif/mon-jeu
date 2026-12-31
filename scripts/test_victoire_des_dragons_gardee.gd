@@ -17,6 +17,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	print("\n-- Les dragons vaincus à leur heure --")
 	await _rouvrir()
+	_joueur.histoire.noter("fait:15_celle_qui_attendait")  # avant, l'histoire le garde fermé : test_relecture_en_jeu.gd
 	await _les_faire_venir()
 	await _les_vaincre()
 	_verifier(_evenement().victoire(), "les deux dragons morts : la victoire est écrite")

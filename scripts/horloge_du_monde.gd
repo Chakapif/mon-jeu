@@ -133,9 +133,12 @@ static func lieu_retenu(lieu: Node, id: String) -> bool:
 	return attend_la_fin(lieu, Catalogue.reglages_horloge().get("lieux", {}).get(id, {}))
 
 
+## « des » (facultatif) : le fait qui le libère avant la fin.
 static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
-	return not bool(regle.get("pendant_l_histoire", true)) and Catalogue.systeme_actif("histoire") \
-		and not noeud.get_node("/root/Joueur").histoire.sait(FIN_DE_L_HISTOIRE)
+	if bool(regle.get("pendant_l_histoire", true)) or not Catalogue.systeme_actif("histoire"):
+		return false
+	var memoire: Variant = noeud.get_node("/root/Joueur").histoire
+	return not memoire.sait(FIN_DE_L_HISTOIRE) and not (regle.has("des") and memoire.sait(str(regle["des"])))
 
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son

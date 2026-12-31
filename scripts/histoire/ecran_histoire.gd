@@ -365,6 +365,8 @@ func _process(delta: float) -> void:
 
 const PAYS_VOISINS := &"pays_voisins"
 const PAR_LA_PORTE := "par la porte de guerre"
+const LA_OU_TU_ES := "là où tu es"  # dans « ou » : ne se dit plus au-delà de ICI_M
+const ICI_M := 30.0
 var _par_la_porte := false  # le but est de l'autre côté de la montagne
 const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
 
@@ -388,6 +390,9 @@ func endroit() -> String:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
+		if ecart.length() > ICI_M:
+			# Il n'y est plus, ou pas encore.
+			lieu = "" if lieu.begins_with(LA_OU_TU_ES) else lieu.replace(", " + LA_OU_TU_ES, "")
 		var ici := "ici" if ecart.length() < 6.0 else "à %d m, %s" % [roundi(ecart.length() / 5.0) * 5,
 			DIRECTIONS[posmod(roundi(ecart.angle() / (PI / 4.0)), 8)]]
 		return ("%s · %s" % [lieu, ici]) if lieu != "" else ici

@@ -32,6 +32,12 @@ func _la_maison() -> Vector3:
 	return somme / sols.size()
 
 
+## Le repère (ecran_histoire.gd) : la vraie maison, où qu'il l'ait bâtie.
+func but_de_l_histoire() -> Variant:
+	var maison := _la_maison()
+	return maison if maison != Vector3.INF else null
+
+
 func _vivre(delta: float) -> void:
 	if _la:
 		_surveiller()

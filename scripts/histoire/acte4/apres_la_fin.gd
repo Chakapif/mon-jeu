@@ -14,6 +14,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const EAU_NOIRE := Color(0.01, 0.01, 0.02, 0.97)
 const EAU_CLAIRE := Color(0.45, 0.62, 0.7, 0.55)
 const REGARD_S := 2.0
+const MUR := &"mur_des_noms"
 
 var _deroulement
 var _attente := 0.0
@@ -105,12 +106,13 @@ static func vider_la_forteresse(noeud: Node, fiche: Dictionary) -> int:
 	return partis
 
 
-## Le mur des noms, à la place vide de Roland (ou « mur ») : les derniers noms gravés.
+## Le mur des noms : celui de la cour (acte1a/mur_des_noms.gd). Sur une carte qui n'en a pas, un mur
+## tout simple, à la place vide de Roland (ou « mur ») : les derniers noms gravés.
 static func dresser_le_mur(noeud: Node, fiche: Dictionary, compte: Dictionary) -> Node3D:
 	var scene := noeud.get_tree().current_scene
 	if scene == null:
 		return null
-	var mur := scene.get_node_or_null("MurDesNoms") as Node3D
+	var mur := noeud.get_tree().get_first_node_in_group(MUR) as Node3D
 	if mur != null:
 		return mur
 	var ou := Outils.vers_vecteur(reglage(fiche, "mur", [6.0, 0.0, -14.0]))
@@ -119,6 +121,7 @@ static func dresser_le_mur(noeud: Node, fiche: Dictionary, compte: Dictionary) -
 		ou = roland.global_position + Vector3(0, 0, -2.0)
 	mur = Node3D.new()
 	mur.name = "MurDesNoms"
+	mur.add_to_group(MUR)
 	scene.add_child(mur)
 	ou.y = Outils.sol(mur, ou.x, ou.z, ou.y)
 	mur.global_position = ou

@@ -48,6 +48,7 @@ func _attendre_la_victoire(secondes: float) -> bool:
 
 
 func _portail() -> bool:
+	root.get_node("Joueur").histoire.noter("fait:15_celle_qui_attendait")  # avant, l'histoire le garde fermé
 	var final := get_first_node_in_group("boss_final")
 	for i in 600:
 		if final.portail != null:
