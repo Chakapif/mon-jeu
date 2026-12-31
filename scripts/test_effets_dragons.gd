@@ -57,6 +57,8 @@ func _lancer() -> void:
 	_mur_de_feu()
 	_etape = "flaque"
 	_flaque_variee()
+	_etape = "flammes légères"
+	_flammes_legeres()
 	_etape = "brèche dans un mur"
 	await _breche()
 	_etape = "rayon et griffes"
@@ -482,6 +484,46 @@ func _flaque_variee() -> void:
 		tirages[grains[i + 12]] = true
 	_verifier(tirages.size() == grains.size() / 16, "flaque : %d flammes, %d formes" % [grains.size() / 16, tirages.size()])
 	arc.free()
+
+
+# Moins de flammes, mais aux mêmes endroits ; ce qui brûle ne change pas (_mur_de_feu).
+func _flammes_legeres() -> void:
+	var points := PackedVector3Array()
+	var bords := PackedVector3Array()
+	var heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	for i in 19:
+		var dehors := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 18.0)
+		points.append(dehors * 3.0)
+		bords.append(Vector3.ZERO)
+		bords.append(dehors * 6.0)
+		heures.append(1.0 + i * 0.01)
+		fumee.append(0)
+	var etait: bool = Catalogue.systeme_actif("flammes_legeres")
+	var dites: Array[String] = []
+	var noter := func(ligne: String) -> void:
+		if "flammes légères" in ligne:
+			dites.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var pieds := {}
+	var shaders := {}
+	for legeres: bool in [false, true]:
+		Catalogue.forcer_systeme("flammes_legeres", legeres)
+		var arc := Arc.new()
+		arc.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+		arc.allure.attaque = "flaque"
+		arc.add_child(arc.allure)
+		_scene.add_child(arc)
+		arc.poser(points, bords, heures, {}, fumee)
+		arc.avancer(2.0)
+		pieds[legeres] = _pieds_des_flammes(arc.allure)
+		shaders[legeres] = arc.allure._feux[2].material_override.shader.resource_path.get_file()
+		arc.free()
+	Catalogue.forcer_systeme("flammes_legeres", etait)
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(dites.size() == 1, "flammes légères : une ligne au journal (%s)" % [dites])
+	_verifier(shaders == {false: "flammes.gdshader", true: "flammes_legeres.gdshader"}, "flammes légères : leur propre dessin")
+	_verifier(pieds[true].size() * 2 == pieds[false].size(), "flammes légères : %d au lieu de %d" % [pieds[true].size(), pieds[false].size()])
 
 
 func _meteorites() -> void:

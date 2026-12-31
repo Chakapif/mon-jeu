@@ -1,0 +1,15 @@
+{
+	"id": "flammes_legeres",
+	"nom": "Flammes des dragons, plus légères",
+	"description": "Pour gagner des images par seconde : les flammes des murs de feu et celles que laisse le piqué de Vorndrak sont moins nombreuses et plus larges, surtout au loin. Où ça brûle et combien de temps ne changent pas.",
+	"ou": "Pendant le combat contre Vorndrak.",
+	"lieu": null,
+	"comment": "Attendre un piqué, rester près des flammes, puis comparer en éteignant la case dans F1.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Avec « effets_dragons » : ajouter le nom de la carte à \"flammes_legeres\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "flammes_legeres",
+	"trace": "flammes légères \\(.*\\) : \\d+ flamme"
+}
