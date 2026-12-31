@@ -7,6 +7,7 @@ extends Node3D
 const Flamme := preload("res://scripts/lieux/flamme.gd")
 const MODELE := preload("res://assets/objets/torche_a_main.glb")
 const LONG := 0.85
+const LOIN_M := 60.0   # le bois ne se dessine plus au-delà
 const VENT := 0.09       # penchée vers l'arrière, par m/s
 const VENT_MAX := 1.0    # 45 degrés
 const LISSE_S := 0.12
@@ -20,6 +21,10 @@ var _avant := Vector3.INF
 func _init() -> void:
 	var bois: Node3D = MODELE.instantiate()  # sa flamme est à l'origine
 	bois.position.y = LONG * 0.72
+	for vue: GeometryInstance3D in bois.find_children("*", "GeometryInstance3D", true, false):
+		vue.visibility_range_end = LOIN_M  # au-delà, la flamme seule : le bois et son ombre ne font plus que quelques points
+		vue.visibility_range_end_margin = 5.0
+		vue.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(bois)
 	flamme = Flamme.poser(self, Vector3.UP * LONG * 0.72, 0.55, 9.0)
 	flamme.scale = Vector3.ONE * 1.15

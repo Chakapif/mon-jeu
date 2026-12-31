@@ -99,6 +99,9 @@ func _emmancher() -> void:
 	var bois: Node3D = TORCHE.instantiate()  # sa flamme est à l'origine
 	for vue: GeometryInstance3D in bois.find_children("*", "GeometryInstance3D", true, false):
 		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vue.visibility_range_end = 60.0  # au-delà, la flamme seule
+		vue.visibility_range_end_margin = 5.0
+		vue.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_feu.add_child(bois)
 
 
