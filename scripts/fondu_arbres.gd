@@ -177,7 +177,15 @@ func _ranger(maillage: GeometryInstance3D) -> void:
 
 func _ranger_les_nouveaux() -> void:
 	for arrive: Variant in _arrives:
-		if is_instance_valid(arrive) and arrive.is_inside_tree():
+		if not is_instance_valid(arrive) or not arrive.is_inside_tree():
+			continue
+		# Les arbres de nature.gd se plantent par étapes, souvent après l'ouverture : ils
+		# s'effacent comme les autres dès qu'ils arrivent.
+		if arrive is MultiMeshInstance3D and String(arrive.name).begins_with("Arbres_") \
+				and arrive.multimesh != null and arrive.multimesh.mesh != null:
+			_retenir(arrive.multimesh.mesh)
+			_a_regler = true
+		else:
 			_ranger(arrive)
 	_arrives.clear()
 
