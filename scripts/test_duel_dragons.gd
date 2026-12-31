@@ -1473,6 +1473,11 @@ func _vol_sans_tornades() -> void:
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
 			break
 	await _images(60)
+	if not _evenement.memoire.etat.get("cycle_fini", false):  # pourquoi : de quoi chercher
+		print("     après sa mort : vol %s (%s), héros en %s, au sol %s, phase « %s », Vorndrak %s, mort compté %s" % [
+			vol.actif(), vol.Etat.keys()[vol.etat], _heros.global_position, _heros.is_on_floor(),
+			_evenement.memoire.etat.get("phase", "?"), volant.Situation.keys()[volant.situation],
+			_evenement._est_mort(_evenement._cycle().get("dragon", "dragon_volant"))])
 	_verifier(_evenement.memoire.etat.get("cycle_fini", false), "posé : c'est la victoire, une seule boucle")
 	_verifier(pv_max == 0 or volant.cible == null or volant.cible.global_position.y < 14.0 or not Catalogue.systeme_actif("chute_au_sol"), "son corps est au sol")
 
