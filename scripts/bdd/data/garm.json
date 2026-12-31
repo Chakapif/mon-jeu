@@ -62,8 +62,8 @@
 		"suite_fois": 3.0,
 		"redites": 8
 	},
-	"_griffe": "Un revers de patte devant lui, en éventail : reculer ou esquiver au travers.",
-	"griffe": {"annonce_s": 1.1, "portee_m": 16.0, "demi_angle_deg": 50, "a_moins_de_m": 17.0, "faute": "mineure", "recul_m": 4.0, "pres_m": 4.0},
+	"_griffe": "Un revers de patte devant lui, en éventail : reculer ou esquiver au travers. À 16 m de portée il faut courir 9 m : annoncée 1,3 s. Choix provisoire.",
+	"griffe": {"annonce_s": 1.3, "portee_m": 16.0, "demi_angle_deg": 50, "a_moins_de_m": 17.0, "faute": "mineure", "recul_m": 4.0, "pres_m": 4.0},
 	"_givre": "Son souffle de givre, en éventail long et étroit, de loin : s'écarter de côté, ou esquiver au travers. Choix provisoire.",
 	"givre": {"annonce_s": 1.2, "portee_m": 36.0, "demi_angle_deg": 16, "a_plus_de_m": 18.0, "faute": "mineure", "recul_m": 3.0},
 	"_charge": "Une ruée tout droit, plus longue et plus basse que le bond, annoncée au sol. Enchaîné, la chaîne et les pierres l'arrêtent avant.",
