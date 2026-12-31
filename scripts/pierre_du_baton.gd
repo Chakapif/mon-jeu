@@ -11,7 +11,6 @@ const NOM := "PierreDuBaton"
 ## Le bâton a sa couche : si près, la lampe blanchirait le fer et cacherait la pierre.
 const COUCHE := 1 << 18
 
-const SHADER := preload("res://scripts/beaux_sorts/planche.gdshader")
 const PLANCHE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 
 ## Pour comparer en image (outils/photo_armes.gd) : une autre des « forces », "" pour celle des données.
@@ -21,7 +20,9 @@ var _fiche := {}
 var _matieres: Array[StandardMaterial3D] = []
 var _lampe := OmniLight3D.new()
 var _fumee := CPUParticles3D.new()
-var _voile: ShaderMaterial  # la matière de la fumée
+var _voile: StandardMaterial3D  # la matière de la fumée
+var _avant := Vector3.INF  # où était la pierre à l'image précédente
+var _vitesse := Vector3.ZERO
 var _arbre: Node  # l'arbre d'animation du héros : il sait quand un sort se lance
 var _temps := 0.0
 var _eveil := 0.0  # 0 : au repos, 1 : en plein sort
@@ -80,19 +81,27 @@ func _preparer(arme: Node3D, fiche: Dictionary, joueur: Node) -> void:
 # courant, en frappant, au dos. Planche d'images et shader : ceux de la fumée du draugr.
 func _preparer_la_fumee() -> void:
 	var f: Dictionary = _fiche["fumee"]
-	_voile = ShaderMaterial.new()
-	_voile.shader = SHADER
-	_voile.set_shader_parameter("planche", PLANCHE)
-	_voile.set_shader_parameter("cases", Vector2(8, 8))
-	_voile.set_shader_parameter("recolore", 1.0)
-	# Petite et près de la pierre : elle se voit de près, sans couvrir l'écran.
-	_voile.set_shader_parameter("efface_pres", Vector2(f["efface_pres_m"][0], f["efface_pres_m"][1]))
-	for teinte in ["sombre", "milieu", "clair"]:
-		_voile.set_shader_parameter(teinte, Color(str(f[teinte])))
+	# Une matière éclairée comme le reste : la fumée prend la lumière (le soleil, la lampe de la
+	# pierre) au lieu d'en faire. Planche d'images de 8 × 8, jouée par chaque bouffée.
+	_voile = StandardMaterial3D.new()
+	_voile.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_voile.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	_voile.billboard_keep_scale = true
+	_voile.particles_anim_h_frames = 8
+	_voile.particles_anim_v_frames = 8
+	_voile.particles_anim_loop = true
+	_voile.albedo_texture = PLANCHE
+	_voile.vertex_color_use_as_albedo = true
+	_voile.roughness = 1.0
+	_voile.metallic_specular = 0.0
+	_voile.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_voile.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # tout contre l'œil, elle s'efface
+	_voile.distance_fade_min_distance = f["efface_pres_m"][0]
+	_voile.distance_fade_max_distance = f["efface_pres_m"][1]
 	_fumee.mesh = QuadMesh.new()
 	_fumee.material_override = _voile
 	_fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fumee.local_coords = true
+	_fumee.local_coords = false  # elle reste où elle est née : elle traîne quand il court
 	_fumee.amount = int(f["nombre"])
 	_fumee.lifetime = f["duree_s"]
 	_fumee.preprocess = f["duree_s"]  # déjà là quand il prend le bâton
@@ -129,6 +138,14 @@ func _preparer_la_fumee() -> void:
 
 
 func _process(delta: float) -> void:
+	if is_inside_tree() and delta > 0.0:
+		var ici := global_position
+		if _avant != Vector3.INF:
+			var vitesse := (ici - _avant) / delta
+			if vitesse.length() > 25.0:  # déplacé d'un coup : ce n'est pas une course
+				vitesse = Vector3.ZERO
+			_vitesse = _vitesse.lerp(vitesse, minf(1.0, delta * 10.0))
+		_avant = ici
 	_temps += delta
 	var voulu := float(_arbre.etat_de_l_arme()["sort"]) if is_instance_valid(_arbre) else 0.0
 	_eveil = move_toward(_eveil, voulu, delta / float(_fiche["monte_s" if voulu > _eveil else "retombe_s"]))
@@ -144,13 +161,20 @@ func _regler() -> void:
 		matiere.emission_energy_multiplier = force
 	_lampe.light_energy = _force(_fiche["lampe"], coeur)
 	var f: Dictionary = _fiche["fumee"]
-	_voile.set_shader_parameter("opacite", _force(f["opacite"], coeur))
-	_voile.set_shader_parameter("energie", _force(f["energie"], coeur))
+	_voile.albedo_color = Color(Color(str(f["couleur"])), _force(f["opacite"], coeur))
 	# Pendant un sort, ce qui se voit : sa lumière porte plus loin sur lui et autour, et la
 	# fumée sort plus vite, plus grosse et plus claire (la pierre, elle, est déjà au plus vif).
 	var sort := smoothstep(0.0, 1.0, _eveil)
 	_lampe.omni_range = lerpf(_fiche["portee_m"], _fiche["portee_sort_m"], sort)
 	_fumee.speed_scale = lerpf(1.0, f["vitesse_au_sort"], sort)
+	_fumee.tangential_accel_min = f["tourbillon"] * 0.5 * lerpf(1.0, f["tourne_au_sort"], sort)
+	_fumee.tangential_accel_max = f["tourbillon"] * lerpf(1.0, f["tourne_au_sort"], sort)
+	# Une bouffée garde une part de la vitesse du bâton : en courant, la traînée reste d'un tenant.
+	var montee: float = (float(f["montee_m_s"][0]) + float(f["montee_m_s"][1])) / 2.0
+	var depart := Vector3.UP * montee + _vitesse * float(f["suit"])
+	_fumee.direction = depart.normalized()
+	_fumee.initial_velocity_min = maxf(0.0, depart.length() - montee * 0.4)
+	_fumee.initial_velocity_max = depart.length() + montee * 0.4
 	_fumee.scale_amount_min = f["taille_m"][0] * lerpf(1.0, f["grossit_au_sort"], sort)
 	_fumee.scale_amount_max = f["taille_m"][1] * lerpf(1.0, f["grossit_au_sort"], sort)
 	if is_inside_tree():  # droite, quoi que fasse le bâton : la fumée monte toujours

@@ -290,21 +290,23 @@ func _tester_la_pierre() -> void:
 	_verifier(lampes.size() == 1 and not lampes[0].shadow_enabled and lampes[0].distance_fade_enabled,
 		"une seule lampe, sans ombre, éteinte au loin")
 	var fumees := baton.find_children("*", "CPUParticles3D", true, false)
-	_verifier(fumees.size() == 1 and fumees[0].emitting and fumees[0].local_coords,
-		"une seule fumée, qui suit le bâton sans traîner")
+	_verifier(fumees.size() == 1 and fumees[0].emitting and not fumees[0].local_coords,
+		"une seule fumée, qui traîne derrière le bâton")
 	_verifier(baton.find_children("*", "GPUParticles3D", true, false).is_empty(), "ni grains ni paillettes")
 	if fumees.size() != 1:
 		return
 	var fumee: CPUParticles3D = fumees[0]
 	_verifier(fumee.global_basis.y.dot(Vector3.UP) > 0.99, "la fumée monte droit, en main")
 	var calme: float = lampes[0].light_energy
-	var voile: float = fumee.material_override.get_shader_parameter("opacite")
+	var voile: float = fumee.material_override.albedo_color.a
+	var tourne := fumee.tangential_accel_max
+	_verifier(fumee.material_override.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED, "elle prend la lumière, elle n'en fait pas")
 	_joueur.get_node("CombatJoueur").geste_joue.emit("Spellcast_Raise", 1.2)
 	await _images(35)
 	_verifier(pierre.eveil() > 0.8 and lampes[0].light_energy > 1.5 * calme,
 		"elle s'éveille au sort (%.2f, puis %.2f)" % [calme, lampes[0].light_energy])
-	_verifier(float(fumee.material_override.get_shader_parameter("opacite")) > voile and fumee.speed_scale > 1.5,
-		"la fumée s'épaissit pendant le sort")
+	_verifier(fumee.material_override.albedo_color.a > voile and fumee.tangential_accel_max > 1.5 * tourne,
+		"la fumée s'épaissit et tourne plus vite pendant le sort")
 	await _images(150)
 	_verifier(pierre.eveil() == 0.0, "puis se calme")
 	# Son coût, à chaque image : la pierre, sa lampe et sa fumée.
