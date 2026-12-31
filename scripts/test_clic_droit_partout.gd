@@ -32,6 +32,7 @@ const REPONDENT_A_F := {
 	"epave.gd": "le fusil de l'épave : essayé dans test_epave.gd",
 	"geste_tenu.gd": "les gestes tenus des quêtes 4 à 6 : essayés dans test_histoire_acte1b.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
+	"coffre_de_camp.gd": "le coffre du camp de l'ouest : essayé dans test_points_tenus.gd",
 }
 ## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit, et une
 ## lance du cercle des orages ne se plante qu'avec F.
