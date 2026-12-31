@@ -82,6 +82,21 @@ func sait(sort: String) -> bool:
 	return true
 
 
+## Les sorts que des points de sa branche lui donnent vraiment (rien de forcé, rien de « tout
+## su ») ; vide : pas un point, il dort.
+func sorts_de_l_arbre() -> Array:
+	var arbre = get_node("/root/Joueur").get("talents") if is_inside_tree() else null
+	if arbre == null or not Talents.actif():
+		return []
+	var sorts: Array = []
+	for p: Dictionary in reglages()["points"]:
+		var donne: String = p.get("donne", "")
+		if donne != "" and donne != "abandon" and point(p["id"])["choix"].keys().any(func(c: String) -> bool:
+				return arbre.rang(id_du_talent(p["id"], c)) > 0):
+			sorts.append(donne)
+	return sorts
+
+
 ## La barre du style, les sorts qu'il ne sait pas encore laissés vides.
 func barre(cases: Array) -> Array:
 	return cases.map(func(id: String) -> String: return id if sait(id) else "")
