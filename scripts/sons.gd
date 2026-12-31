@@ -23,6 +23,7 @@ extends Node
 ## nom, qui revient quand le système s'éteint ; les autres ne remplissent que les vides.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
+const SonsQuiJouent := preload("res://scripts/sons_qui_jouent.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
 const CHEMIN_PROVISOIRES := "res://scripts/bdd/data/sons_provisoires.json"
@@ -59,6 +60,7 @@ var _avertis := {}
 var _dernier := {}   # évènement -> instant du dernier départ (ms)
 
 var _lecteurs: Array[AudioStreamPlayer] = []
+var _qui_boucles := {}         # boucle -> le script et la ligne qui l'ont fait entendre
 var _lecteurs_3d: Array[AudioStreamPlayer3D] = []
 var _tour := 0
 var _tour_3d := 0
@@ -96,6 +98,10 @@ func _ready() -> void:
 	var jeu := SonsJeu.new()
 	jeu.name = "Jeu"
 	add_child(jeu)
+	# Tout lecteur de l'arbre, même hors d'ici : « Quel est ce bruit ? », et ce qui dure au journal.
+	var qui_joue := SonsQuiJouent.new()
+	qui_joue.name = "QuiJoue"
+	add_child(qui_joue)
 
 
 # A la fermeture, un son arrêté reste tenu par le serveur audio tant que le
@@ -356,6 +362,7 @@ func jouer(evenement: String, position = null) -> Node:
 		_tour = (_tour + 1) % NB_LECTEURS
 	var hauteur := float(fiche.get("hauteur", 0.0))
 	lecteur.stream = flux
+	lecteur.set_meta("evenement", evenement)  # pour « Quel est ce bruit ? » (sons_qui_jouent.gd)
 	lecteur.bus = fiche.get("bus", "Bruitages")
 	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
@@ -400,6 +407,7 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 	noeud.add_child(lecteur)
 	lecteur.play()
 	var qui := _qui_demande()
+	lecteur.set_meta("qui", "%s, accroché à %s" % [qui, noeud.name])
 	var debut := Time.get_ticks_msec()
 	var debug := get_node("/root/Debug")
 	var sur := str(noeud.name)
@@ -557,8 +565,11 @@ func regler_boucle(evenement: String, cible: float) -> void:
 	_cibles[evenement] = clampf(cible, 0.0, 1.0)
 	# Au journal : une boucle qu'on fait entendre, ou taire, et qui le demande.
 	if (avant > 0.0) != (_cibles[evenement] > 0.0):
+		var qui := _qui_demande()
+		if _cibles[evenement] > 0.0:
+			_qui_boucles[evenement] = qui
 		get_node("/root/Debug").noter("sons", "boucle %s : %s (%s)" % [evenement,
-			"commence, vers %.2f" % _cibles[evenement] if _cibles[evenement] > 0.0 else "se tait", _qui_demande()])
+			"commence, vers %.2f" % _cibles[evenement] if _cibles[evenement] > 0.0 else "se tait", qui])
 
 
 func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
@@ -596,6 +607,8 @@ func _process(delta: float) -> void:
 			lecteur = _creer_boucle(evenement)
 			if lecteur == null:
 				continue
+		if lecteur.has_meta(SonsQuiJouent.COUPE):
+			continue  # coupée au bouton « Quel est ce bruit ? » : elle attend qu'on la remette
 		var fiche: Dictionary = evenements[evenement]
 		# Chaque écriture remplace ces réglages : seulement si cela s'entend.
 		var volume := float(fiche.get("volume_db", 0.0)) + _decibels(gain)
@@ -616,6 +629,8 @@ func _creer_boucle(evenement: String) -> AudioStreamPlayer:
 	var lecteur := AudioStreamPlayer.new()
 	lecteur.stream = _en_boucle(flux)
 	lecteur.bus = fiche.get("bus", "Ambiance")
+	lecteur.set_meta("evenement", evenement)
+	lecteur.set_meta("qui", "sons.gd, boucle demandée par %s" % _qui_boucles.get(evenement, "?"))
 	add_child(lecteur)
 	_boucles[evenement] = lecteur
 	return lecteur

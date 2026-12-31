@@ -16,6 +16,7 @@ extends CanvasLayer
 
 const ListeATester := preload("res://scripts/liste_a_tester.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
+const FenetreQuelBruit := preload("res://scripts/fenetre_quel_bruit.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
 
@@ -48,6 +49,8 @@ var _bouton: Button
 var _cadre: PanelContainer
 var _titre: Label
 var _journal: Label  # sous le titre : le fichier où tout va
+var quel_bruit: Button  # « Quel est ce bruit ? » : tout ce qui sonne, à couper ligne par ligne
+var fenetre_quel_bruit: CanvasLayer
 var _defilement: ScrollContainer
 var _contenu: VBoxContainer
 var _zone: Control  # la minimap et ce qui est écrit dessous
@@ -159,6 +162,13 @@ func _creer_cadre() -> void:
 	_journal.name = "Journal"
 	_journal.text = fichier_du_journal()
 	colonne.add_child(_journal)
+	quel_bruit = Button.new()
+	quel_bruit.name = "QuelBruit"
+	quel_bruit.text = "Quel est ce bruit ?"
+	quel_bruit.focus_mode = Control.FOCUS_NONE
+	quel_bruit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	quel_bruit.pressed.connect(ouvrir_quel_bruit)
+	colonne.add_child(quel_bruit)
 	_defilement = ScrollContainer.new()
 	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	colonne.add_child(_defilement)
@@ -202,6 +212,18 @@ func _actualiser() -> void:
 	_journal.text = fichier_du_journal()  # le fichier s'ouvre après la liste
 	_placer()  # sa ligne prend de la place au-dessus des autres
 	_montrer()
+
+
+## La liste de tout ce qui sonne (fenetre_quel_bruit.gd) ; un deuxième clic la referme.
+func ouvrir_quel_bruit() -> void:
+	if fenetre_quel_bruit == null:
+		fenetre_quel_bruit = FenetreQuelBruit.new()
+		fenetre_quel_bruit.name = "FenetreQuelBruit"
+		add_child(fenetre_quel_bruit)
+	if fenetre_quel_bruit.est_ouverte():
+		fenetre_quel_bruit.fermer()
+	else:
+		fenetre_quel_bruit.ouvrir()
 
 
 func _retirer(rangee: Node) -> void:
