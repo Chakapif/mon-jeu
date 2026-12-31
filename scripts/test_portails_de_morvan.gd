@@ -102,9 +102,36 @@ func _lancer() -> void:
 			_verifier(not portes.entre_les_murs(ici) or portes.entre_les_murs(ou), "%s : le héros dans la cour, elle ne s'ouvre pas hors des murs" % id)
 		portes.queue_free()
 		await process_frame
+		if portes.entre_les_murs(ici):
+			await _les_huit(ici, morvan, dos)
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] portail de") and "sol à pied" in l),
 		"chaque place choisie est au journal")
 	_finir()
+
+
+# Le ciel ouvert (quête 14) et Morvan parti : ses huit portes ensemble. Aucune n'en touche une autre, on
+# entre dans celle qu'on voit ; toutes entre les murs.
+func _les_huit(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
+	var memoire = root.get_node("Joueur").histoire
+	for fait: String in ["fait:14_vorndrak", "vu:depart_de_morvan"]:
+		memoire.noter(fait)
+	var portes: Node3D = PortailsDeMorvan.poser(root, root.get_node("Histoire").deroulement, morvan, dos)
+	var voulues: int = SceneActe3.lire("visiteur")["portails"].size()
+	var ou: Array = portes.portails.map(func(p: Dictionary) -> Vector3: return p["noeud"].global_position)
+	var pres := INF
+	var lesquelles := ""
+	for i in ou.size():
+		for j in i:
+			var loin := Vector2(ou[i].x - ou[j].x, ou[i].z - ou[j].z).length()
+			if loin < pres:
+				pres = loin
+				lesquelles = "%s et %s" % [portes.portails[i]["fiche"]["id"], portes.portails[j]["fiche"]["id"]]
+	_verifier(ou.size() == voulues and pres >= float(SceneActe3.lire("visiteur")["portail_m"][0]), "les %d ouvertes ensemble : aucune n'en touche une autre (%.1f m entre %s)" % [ou.size(), pres, lesquelles])
+	_verifier(ou.all(portes.entre_les_murs), "toutes entre les murs %s" % [ou.filter(func(p: Vector3) -> bool: return not portes.entre_les_murs(p))])
+	portes.queue_free()
+	for fait: String in ["fait:14_vorndrak", "vu:depart_de_morvan"]:
+		memoire.faits.erase(fait)
+	await process_frame
 
 
 func _finir() -> void:

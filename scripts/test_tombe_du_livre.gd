@@ -108,7 +108,11 @@ func _mesurer_sous_la_tombe(place: Array) -> void:
 
 
 func _la_porte_de_morvan() -> Node3D:
-	var y: Variant = _sol(COUR.x, COUR.y)
+	# De quinze mètres, sous ce qui flotte très haut au-dessus de la cour : le héros est sur ses dalles.
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(COUR.x, 15.0, COUR.y), Vector3(COUR.x, -5.0, COUR.y), 1, [_joueur.get_rid()])
+	var touche := root.get_world_3d().direct_space_state.intersect_ray(rayon)
+	var y: Variant = touche["position"].y if not touche.is_empty() else null
+	_verifier(y != null and absf(float(y)) < 3.0, "le sol de la cour est sous ses pieds (%s)" % y)
 	print("   sol de la cour en %s : %s m" % [COUR, y])
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, Vector3(COUR.x, (0.0 if y == null else float(y)) + 0.3, COUR.y)))
 	await _images(20)
