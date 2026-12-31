@@ -783,13 +783,14 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
 		if is_inside_tree():
 			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
+		# De quoi réparer une barre abîmée, même ordre, mêmes cases (carnet_sorts.gd, reparer()).
+		var lus: Array = RangementSorts.lire(donnees.get("rangements"))
+		personnage.sorts.modele = lus[0]["barre"] if not lus.is_empty() else []
+		personnage.sorts.remis = []
 		personnage.charger_dictionnaire(donnees_personnage)
+		_remis_a_l_ouverture = personnage.sorts.remis
 	else:
 		donnees_personnage = {}
-	# Avant que l'arbre remplisse les cases libres : la barre d'avant, même ordre, mêmes cases.
-	var lus: Array = RangementSorts.lire(donnees.get("rangements"))
-	var barre_lue := personnage.sorts.barre_a_lui()
-	_remis_a_l_ouverture = personnage.sorts.reparer(lus[0]["barre"] if not lus.is_empty() else [])
 	var donnees_talents = donnees.get("talents", {})
 	var donnees_sorts = donnees_personnage.get("sorts")
 	var sus = donnees_sorts.get("connus") if donnees_sorts is Dictionary else null
@@ -864,12 +865,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# des bisous, connus seulement maintenant.
 	actualiser_le_style()
 	reprendre_la_longue_vue()
-	_reparer_la_barre(barre_lue)
+	_reparer_la_barre()
 
 
 # Une barre vide ou trouée alors que des sorts sont appris (une barre prêtée a pu l'abîmer) :
 # elle est remise, depuis sa dernière bonne copie ou le plus ancien rangement (/barre).
-func _reparer_la_barre(avant: Array) -> void:
+func _reparer_la_barre() -> void:
 	var remis: Array = _remis_a_l_ouverture
 	_remis_a_l_ouverture = []
 	if remis.is_empty():
@@ -878,6 +879,5 @@ func _reparer_la_barre(avant: Array) -> void:
 	talents.barre_remise = true
 	talents.change.emit()  # l'annonce le dit
 	if is_inside_tree():
-		get_node("/root/Debug").noter("sorts", "barre remise à l'ouverture : %s -> %s" % [
-			", ".join(avant.map(func(id: String) -> String: return id if id != "" else "—")),
+		get_node("/root/Debug").noter("sorts", "barre remise à l'ouverture (%s) : %s" % [", ".join(remis),
 			", ".join(personnage.sorts.barre_a_lui().map(func(id: String) -> String: return id if id != "" else "—"))])

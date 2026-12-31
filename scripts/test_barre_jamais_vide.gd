@@ -169,7 +169,7 @@ func _partie_abimee() -> void:
 	await _images()
 	var barre := _barre()
 	_verifier(not "" in barre, "ouverte : plus une case vide %s" % [barre])
-	_verifier(barre[0] == "coup_puissant" and barre[3] == "dash" and barre[4] == "blocage",
+	_verifier(D_AVANT.all(func(s: String) -> bool: return s == "" or not s in connus or barre.find(s) == D_AVANT.find(s)),
 		"les sorts d'avant qu'il sait encore reprennent leur case, dans le même ordre %s" % [barre])
 	_verifier("soin" in barre and barre.any(func(s: String) -> bool: return s in ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dispersion"]),
 		"puis les autres, appris : %s" % [barre])
