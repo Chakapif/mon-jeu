@@ -24,7 +24,7 @@ lancer() {  # lancer <nom> <durée max> <arguments…>
 	local nom=$1 duree=$2; shift 2
 	( cd "$dossier" && exec timeout --kill-after=10 "$duree" xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX -nolisten tcp" \
 		bash -c 'exec env -i HOME="$JOUEUR_HOME" PATH=/usr/bin:/bin LANG=fr_FR.UTF-8 DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
-			XDG_RUNTIME_DIR=/tmp LIBGL_ALWAYS_SOFTWARE=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json "$@"' _ \
+			USER="$(basename "$JOUEUR_HOME")" HOSTNAME=PC-SALON-7QX XDG_RUNTIME_DIR=/tmp LIBGL_ALWAYS_SOFTWARE=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json "$@"' _ \
 		"$exe" --audio-driver Dummy "$@" ) > "$rapport/$nom.txt" 2>&1 &
 	pids+=($!); wait $!; local c=$?
 	local e; e=$(grep -cE "SCRIPT ERROR|Invalid call" "$rapport/$nom.txt")
@@ -54,14 +54,24 @@ export JOUEUR_HOME="$neuf/maison-avancee"; mkdir -p "$JOUEUR_HOME/.local/share/S
 cp "$ici/partie_avancee.json" "$JOUEUR_HOME/.local/share/Skydown/sauvegarde.json"
 lancer avancee 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt" --photos="$rapport"; c4=$?
 lancer avancee-relue 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt"; c5=$?
+# Un testeur, au compte plein d'accents : ses commandes, son archive. Elle s'ouvre ensuite, et ni son nom, ni sa machine,
+# ni ses dossiers ne doivent y être (outils/dossiers_de_test/controler_archive.py).
+compte="Élodie Müller"; export JOUEUR_HOME="$neuf/$compte"; mkdir -p "$JOUEUR_HOME/Documents"
+lancer testeur 1800 -- --tour=testeur --rapport="$rapport/pilote.txt" --photos="$rapport"; c6=$?
+mapfile -t archives < <(find "$JOUEUR_HOME" -name '*dossier-de-test*.zip' | sort)
+if [ ${#archives[@]} = 1 ] && python3 -I "$ici/../dossiers_de_test/controler_archive.py" testeur 1 "message du pilote" "$compte" "PC-SALON-7QX" "$JOUEUR_HOME" "$(id -un)" "$(cat /etc/hostname 2>/dev/null)" "${archives[@]}" | tee -a "$log"; [ "${PIPESTATUS[0]}" = 0 ] && [ ${#archives[@]} = 1 ]; then
+	echo "$(date +%T) OK l'archive du testeur : $(basename "${archives[0]}"), rien de privé dedans" >> "$rapport/pilote.txt"
+else
+	echo "$(date +%T) ECHEC l'archive du testeur : ${#archives[@]} trouvée(s), ou son contenu ne va pas" >> "$rapport/pilote.txt"
+fi
 rm -f "$dossier/override.cfg"
 [ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
-erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-plats=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
+erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,testeur}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+plats=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,testeur}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
 [ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat, d'image en faute ou de fichier absent dans les journaux du jeu"
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5 (139 : le jeu a planté)"
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5, testeur $c6 (139 : le jeu a planté)"
 [ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
-	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ]
+	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ] && [ "$c6" = 0 ]
