@@ -17,6 +17,9 @@ const JOUR := {"brume": Color(0.30, 0.335, 0.37), "haut": Color(0.13, 0.155, 0.1
 # De nuit, le ciel est uni : aussi sombre, un dégradé se découpe en marches visibles.
 const NUIT := {"brume": Color(0.075, 0.09, 0.12), "haut": Color(0.075, 0.09, 0.12), "bas": Color(0.02, 0.022, 0.028),
 	"ambiante": 2.2, "soleil": 1.1, "contour": 3.0}
+# Un jour clair et neutre (--clair) : pour comparer des modèles, rien de bleu ni de sombre.
+const CLAIR := {"brume": Color(0.60, 0.61, 0.62), "haut": Color(0.46, 0.48, 0.51), "bas": Color(0.30, 0.30, 0.30),
+	"ambiante": 1.1, "soleil": 1.5, "contour": 0.7}
 const ELEVATION := 5.0     # degrés : la caméra regarde un peu d'en haut
 const OUVERTURE := 24.0    # degrés : une focale longue déforme peu les tailles
 const ECART := 0.35        # mètres entre le modèle et la silhouette
@@ -65,7 +68,8 @@ func _planche(numero: String) -> void:
 	var lignes := ceili(float(modeles.size()) / colonnes)
 	var planche := Image.create_empty(_case.x * colonnes, _case.y * lignes, false, Image.FORMAT_RGB8)
 	_allumer(commande.get("jeu", false))
-	planche.fill(_regler(commande.get("sombre", false), commande.get("halo", false), commande.get("sans-feu", false)))
+	planche.fill(_regler(commande.get("sombre", false), commande.get("halo", false), commande.get("sans-feu", false) or commande.get("clair", false),
+		commande.get("clair", false)))
 	for j in 3:
 		await RenderingServer.frame_post_draw
 	var rates := 0
@@ -174,8 +178,13 @@ func _allumer(jeu: bool) -> void:
 
 
 # Les réglages d'une planche : elles peuvent se suivre dans le même lancement.
-func _regler(sombre: bool, halo: bool, sans_feu: bool) -> Color:
-	var r: Dictionary = NUIT if sombre else JOUR
+func _regler(sombre: bool, halo: bool, sans_feu: bool, clair := false) -> Color:
+	var r: Dictionary = CLAIR if clair else (NUIT if sombre else JOUR)
+	_soleil_devant.light_color = Color(1.0, 0.99, 0.97) if clair else Color(0.9, 0.94, 1.0)
+	_soleil_de_dos.light_color = Color(1.0, 1.0, 1.0) if clair else Color(0.66, 0.78, 1.0)
+	_roche.albedo_color = Color(0.56, 0.56, 0.56) if clair else Color(0.42, 0.5, 0.62)
+	_ambiance.adjustment_saturation = 1.0 if clair else 0.88
+	_ambiance.adjustment_contrast = 1.0 if clair else 1.08
 	var ciel: ProceduralSkyMaterial = _ambiance.sky.sky_material
 	ciel.sky_top_color = r["haut"]
 	ciel.sky_horizon_color = r["brume"]

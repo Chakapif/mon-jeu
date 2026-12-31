@@ -87,9 +87,12 @@ def reunir(gltf_chemin, glb_chemin):
         f.write(b"glTF" + struct.pack("<II", 2, 12 + len(morceaux)) + morceaux)
 
 
+LUMIERE = []  # --clair, --studio… : passé tel quel à photo_modeles.py
+
+
 def photographier(fichiers, noms, base):
     """fichiers : chemins .glb ; rend {rang: raison ou ""} et les images base-<rang>.jpg."""
-    mots = [sys.executable, ICI + "/photo_modeles.py", "--case=960x720", "--separees", base + ".jpg"]
+    mots = [sys.executable, ICI + "/photo_modeles.py", "--case=960x720", "--separees"] + LUMIERE + [base + ".jpg"]
     mots += ["%s:nom=%s" % (f, n.replace(":", "_")) for f, n in zip(fichiers, noms)]
     r = subprocess.run(mots, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     sortie = r.stdout
@@ -109,7 +112,9 @@ def main():
     dossier = os.path.abspath(sys.argv[1])
     chemins = []
     for a in sys.argv[2:]:
-        if a.startswith("@"):
+        if a.startswith("--"):
+            LUMIERE.append(a)
+        elif a.startswith("@"):
             chemins += [l.strip() for l in open(a[1:], encoding="utf-8") if l.strip()]
         else:
             chemins.append(a)
