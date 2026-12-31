@@ -24,3 +24,12 @@ LES AUTEURS
 Échap > Crédits dans le jeu, et le dossier Licences. Le jeu est gratuit et son code
 est libre (AGPL v3) : https://github.com/Chakapif/mon-jeu
 Certains modèles interdisent un usage commercial : ne vends pas ce jeu.
+
+SI ÇA NE MARCHE PAS
+Il faut Windows 10 ou 11 (64 bits) ou un Linux 64 bits, et une carte graphique qui
+sait faire OpenGL 3.3, avec un pilote à jour (site de NVIDIA, AMD ou Intel).
+Le jeu doit être extrait du zip : MonJeu3D.pck reste à côté de l'exécutable.
+Linux, « Permission non accordée » : chmod +x MonJeu3D.x86_64
+Pour nous le dire : Échap > « Signaler un problème », ou
+https://github.com/Chakapif/mon-jeu/issues, avec le fichier logs/godot.log du
+dossier des parties.

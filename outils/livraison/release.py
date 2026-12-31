@@ -12,7 +12,7 @@ qui ne regarde que nous (essais, tests, outils, documents), sans ce qui en dirai
 noms remplacés (noms.json). Ce qui est retiré est écrit dans A-RELIRE.txt, avec la raison.
 Tout ce qui se passe est écrit dans <sortie>/release.log.
 """
-import hashlib, json, os, re, shutil, subprocess, sys, time
+import hashlib, json, os, re, shutil, subprocess, sys, time, zipfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -97,10 +97,28 @@ def notes(etiquette, depuis, sortie):
     noter(f"notes : {len(gardes)} lignes gardées, {len(retires)} retirées (A-RELIRE.txt)")
 
 
+def en_mots(octets):
+    """1234567890 -> « 1,2 Go » ; 123456789 -> « 124 Mo »."""
+    return (f"{octets / 1e9:.1f} Go" if octets >= 1e9 else f"{octets / 1e6:.0f} Mo").replace(".", ",")
+
+
 def installation(etiquette, sortie):
+    """La page d'installation : sa version, l'adresse de la release, et les tailles lues dans les zips."""
     page = ICI / "INSTALLATION.md"
     t = page.read_text() if page.is_file() else ""
-    (sortie / "INSTALLATION.md").write_text(t.replace("@VERSION@", etiquette))
+    t = t.replace("@VERSION@", etiquette).replace("@ADRESSE@", f"https://github.com/{DEPOT}/releases/tag/{etiquette}")
+    for c in ("windows", "linux"):
+        z = sortie / f"{NOM}-{etiquette}-{c}.zip"
+        zip_, place = ("pas dans cette version",) * 2
+        if z.is_file():
+            zip_ = en_mots(z.stat().st_size)
+            with zipfile.ZipFile(z) as f:
+                place = en_mots(sum(i.file_size for i in f.infolist()))
+        t = t.replace(f"@ZIP_{c.upper()}@", zip_).replace(f"@PLACE_{c.upper()}@", place)
+    reste = sorted(set(re.findall(r"@[A-Z_]+@", t)))
+    if reste:
+        noter("ATTENTION : INSTALLATION.md garde", ", ".join(reste))
+    (sortie / "INSTALLATION.md").write_text(t)
     noter("INSTALLATION.md :", "depuis " + str(page) if t else "ATTENTION, page absente")
 
 

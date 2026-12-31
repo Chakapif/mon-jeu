@@ -1,25 +1,59 @@
 # Installer Mon Jeu 3D (@VERSION@)
 
-Rien ne s'installe : on extrait le zip, on double-clique.
+Une pré-alpha : le jeu n'est pas fini, gratuit, et rien ne s'installe. On extrait le zip, on double-clique.
 
-## Windows (64 bits)
+**Où le télécharger** : @ADRESSE@ (en bas de la page, « Assets »).
+
+| | Windows | Linux |
+|---|---|---|
+| Fichier | `MonJeu3D-@VERSION@-windows.zip` | `MonJeu3D-@VERSION@-linux.zip` |
+| Taille à télécharger | @ZIP_WINDOWS@ | @ZIP_LINUX@ |
+| Place une fois extrait | @PLACE_WINDOWS@ | @PLACE_LINUX@ |
+
+## Le PC qu'il faut
+
+- Windows 10 ou 11 en 64 bits, ou un Linux 64 bits (x86_64).
+- Une carte graphique qui sait faire OpenGL 3.3 : presque toutes celles d'après 2012, celles
+  intégrées au processeur comprises. Un pilote graphique à jour.
+- La place du tableau ci-dessus, plus celle du zip le temps de l'extraire, et un peu pour tes parties.
+- Un clavier et une souris.
+
+## Windows
 
 1. Télécharge `MonJeu3D-@VERSION@-windows.zip`.
-2. Clic droit sur le fichier, « Extraire tout ».
+2. Clic droit sur le fichier, « Extraire tout… », puis « Extraire ». Ne lance pas le jeu depuis
+   l'intérieur du zip : il ne trouverait pas ses données.
 3. Dans le dossier extrait, double-clic sur `MonJeu3D.exe`.
-4. Si Windows dit « Windows a protégé votre ordinateur » (le jeu n'est pas signé) :
-   « Informations complémentaires », puis « Exécuter quand même ».
+4. **Au premier lancement**, Windows peut afficher en bleu « Windows a protégé votre ordinateur ».
+   Le jeu n'est pas signé (une signature est payante) : c'est ce message-là. Clique sur
+   « Informations complémentaires », puis sur « Exécuter quand même ». Il ne revient pas ensuite.
+   Si ton antivirus le met de côté, tu peux le lui rendre : le code du jeu est public, et
+   `SHA256SUMS.txt`, sur la page de téléchargement, permet de vérifier que le zip n'a pas changé.
 
-## Linux (64 bits)
+## Linux
 
 1. Télécharge `MonJeu3D-@VERSION@-linux.zip` et extrais-le.
-2. Double-clic sur `MonJeu3D.x86_64`, ou dans un terminal : `./MonJeu3D.x86_64`.
+2. Double-clic sur `MonJeu3D.x86_64`, ou dans un terminal, dans le dossier : `./MonJeu3D.x86_64`.
 
 ## Bon à savoir
 
-- La première ouverture est longue (une minute ou plus) : l'image peut sembler arrêtée.
+- La première ouverture est longue, une minute ou plus : l'image peut sembler arrêtée, laisse faire.
 - Tes parties sont gardées hors du dossier du jeu (Windows : `%APPDATA%\mon-jeu`, Linux :
-  `~/.local/share/mon-jeu`). Une nouvelle version les retrouve, et garde une copie de l'ancienne
-  dans le sous-dossier `avant`.
+  `~/.local/share/mon-jeu`). Une nouvelle version les retrouve, et garde d'abord une copie de
+  l'ancienne dans le sous-dossier `avant`.
+- Échap ouvre le menu : on y signale un problème, on y lit les crédits, on y quitte le jeu.
 - Pour tout effacer : supprime le dossier du jeu, puis celui des parties.
-- Il faut une carte graphique qui sait faire OpenGL 3.3 ou Vulkan.
+
+## Si ça ne marche pas
+
+- **Rien ne s'ouvre, ou une fenêtre noire** : mets à jour le pilote de ta carte graphique (site
+  du fabricant : NVIDIA, AMD ou Intel), puis réessaie. Sur un portable à deux cartes graphiques,
+  choisis la plus puissante pour `MonJeu3D.exe`.
+- **« Impossible de trouver… » ou le jeu se ferme tout de suite** : vérifie que le zip est bien
+  extrait, et que `MonJeu3D.pck` est à côté de l'exécutable.
+- **Linux : « Permission non accordée »** : dans le dossier, `chmod +x MonJeu3D.x86_64`.
+- **Une partie qui ne se lit plus après une mise à jour** : la copie d'avant est dans le
+  sous-dossier `avant` du dossier des parties.
+- **Pour nous le dire** : Échap > « Signaler un problème » dans le jeu, ou
+  https://github.com/Chakapif/mon-jeu/issues. Joins le journal du jeu, s'il existe :
+  `logs/godot.log`, dans le dossier des parties.
