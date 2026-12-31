@@ -103,8 +103,10 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 	for paquet: MultiMeshInstance3D in current_scene.find_children("*", "MultiMeshInstance3D", true, false):
 		var lot := paquet.multimesh
 		# Les ombres seules ne se voient pas ; un niveau de détail, seulement dans sa distance.
-		if lot == null or lot.mesh == null or not paquet.is_visible_in_tree() \
-				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		# L'herbe : chaque touffe a sa vraie place dans son shader, et la vue passe au travers.
+		if lot == null or lot.mesh == null or not paquet.is_visible_in_tree() or lot.buffer.is_empty() \
+				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+				or paquet.is_in_group(&"pas_un_obstacle"):
 			continue
 		var forme := lot.mesh.create_trimesh_shape()
 		var matiere: Material = paquet.material_override if paquet.material_override != null else lot.mesh.surface_get_material(0)
@@ -112,7 +114,9 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			if lot.mesh.surface_get_material(surface) in _fondu.materiaux:
 				matiere = lot.mesh.surface_get_material(surface)
 		var tampon := lot.buffer
-		for i in lot.instance_count:
+		# Seuls les premiers se dessinent : nature.gd range les arbres d'un paquet à l'autre.
+		var nombre := lot.instance_count if lot.visible_instance_count < 0 else mini(lot.visible_instance_count, lot.instance_count)
+		for i in nombre:
 			# Par le tampon : en --headless, get_instance_transform() ne rend rien (arbres.gd).
 			var place := paquet.global_transform * Arbres.lire_dans(tampon, lot.instance_count, i)
 			if place.origin.distance_to(centre) > rayon:
@@ -128,7 +132,7 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			corps.add_child(piece)
 			current_scene.add_child(corps)
 			corps.global_transform = place
-			_corps[corps] = [null, matiere, paquet.name]
+			_corps[corps] = [paquet, matiere, paquet.name]
 
 
 # Les personnages (les Veillés assis, un marchand) ne sont pas du décor : ils restent.
@@ -190,7 +194,7 @@ func _opacite(copie: Array, distance: float) -> float:
 	if maillage != null and is_instance_valid(maillage):
 		if _fondu.genants.has(maillage):
 			matiere = _fondu.genants[maillage]["surfaces"][0][2]
-		elif maillage.get_active_material(0) in _fondu.materiaux:
+		elif maillage is MeshInstance3D and maillage.get_active_material(0) in _fondu.materiaux:
 			matiere = maillage.get_active_material(0)
 	if matiere == null or not (matiere in _fondu.materiaux or _fondu.genants.values().any(
 			func(lui: Dictionary) -> bool: return lui["surfaces"].any(func(s: Array) -> bool: return s[2] == matiere))):
@@ -405,9 +409,11 @@ func _foret() -> void:
 	print("-- la forêt --")
 	var places := {}
 	for paquet: MultiMeshInstance3D in current_scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
-		if paquet.multimesh != null and paquet.multimesh.instance_count > 40 and places.size() < 3:
-			var arbre := paquet.global_transform * Arbres.lire_dans(paquet.multimesh.buffer, paquet.multimesh.instance_count,
-				paquet.multimesh.instance_count / 2)
+		var lot := paquet.multimesh
+		var vus := -1 if lot == null else lot.instance_count if lot.visible_instance_count < 0 else lot.visible_instance_count
+		if vus > 40 and places.size() < 3:
+			@warning_ignore("integer_division")
+			var arbre := paquet.global_transform * Arbres.lire_dans(lot.buffer, lot.instance_count, vus / 2)
 			places["entre les arbres de %s" % paquet.name] = _debout_pres_de(arbre.origin, 2.5)
 	var rochers: Node3D = current_scene.get_node_or_null("Essais/Rochers")
 	if rochers != null:

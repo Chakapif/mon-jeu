@@ -27,6 +27,7 @@ extends Node
 ## Réglages « decor_* » de data/reglages.json ; au journal [camera], ce qui s'efface et revient.
 
 const Calques := preload("res://scripts/calques.gd")
+const Arbres := preload("res://scripts/arbres.gd")
 ## L'effacement s'arrête à cette distance devant le joueur (m)...
 const MARGE := 0.3
 ## ...et se fait progressivement sur cette longueur (m).
@@ -48,7 +49,7 @@ var _reglees := 0  # combien de copies l'étaient déjà
 @onready var _bras: SpringArm3D = $"../CameraPivot/PitchPivot/SpringArm3D"
 @onready var _camera: Camera3D = _bras.get_node("Camera3D")
 
-## Ce qui gêne en ce moment : MeshInstance3D -> {"part" (0 entier, 1 effacé), "loin" (secondes
+## Ce qui gêne en ce moment : MeshInstance3D ou MultiMeshInstance3D -> {"part" (0 entier, 1 effacé), "loin" (secondes
 ## depuis qu'il ne gêne plus), "entier", "surfaces" : [[n° de surface, matière d'avant, copie]],
 ## "dessus" : la matière qu'il avait par-dessus tout, ou null}.
 var genants := {}
@@ -56,7 +57,7 @@ var genants := {}
 ## Côté des cases où le décor est rangé (m), et au-delà, trop grand pour en être (le terrain).
 const CASE := 8.0
 const TROP_GRAND := 400.0
-var _index := {}          # Vector2i (case en x, z) -> [MeshInstance3D]
+var _index := {}          # Vector2i (case en x, z) -> [GeometryInstance3D]
 ## Les copies qui s'effacent, faites d'avance quand le décor est rangé (pendant l'ouverture) :
 ## la première fois qu'une matière s'efface, rien n'est à préparer. Matière -> [copies libres].
 var _pretes := {}
@@ -86,7 +87,7 @@ func _effacer_le_decor(delta: float) -> void:
 	var heros := get_parent() as Node3D
 	var actif := _camera.current and heros.is_inside_tree()
 	var vus := _genants_vus(heros) if actif else []
-	for maillage: MeshInstance3D in vus:
+	for maillage: GeometryInstance3D in vus:
 		if genants.has(maillage):
 			genants[maillage]["loin"] = 0.0
 		else:
@@ -100,7 +101,7 @@ func _effacer_le_decor(delta: float) -> void:
 		if not is_instance_valid(cle):
 			genants.erase(cle)
 			continue
-		var maillage: MeshInstance3D = cle
+		var maillage: GeometryInstance3D = cle
 		var lui: Dictionary = genants[maillage]
 		lui["loin"] += delta
 		var voulu := 1.0 if actif and lui["loin"] <= garde else 0.0
@@ -113,7 +114,7 @@ func _effacer_le_decor(delta: float) -> void:
 		# tout entier de plus en plus tramé, la trame étalée sur ENTIER m autour de lui.
 		var b := Vector2(maxf(fin - LARGEUR, 0.1), fin) * part
 		if lui["entier"]:
-			var la := _camera.global_position.distance_to(maillage.global_transform * maillage.get_aabb().get_center())
+			var la := _camera.global_position.distance_to(maillage.global_transform * _boite_de(maillage).get_center())
 			b = Vector2(la - (1.0 - part) * ENTIER, la + part * ENTIER)
 		for surface: Array in lui["surfaces"]:
 			poser_bornes(surface[2], b)
@@ -139,13 +140,13 @@ func _genants_vus(heros: Node3D) -> Array:
 			if dedans.any(func(m: Variant) -> bool: return not is_instance_valid(m)):
 				dedans = dedans.filter(is_instance_valid)
 				_index[case] = dedans
-			for maillage: MeshInstance3D in dedans:
+			for maillage: GeometryInstance3D in dedans:
 				if deja.has(maillage):
 					continue
 				deja[maillage] = true
-				if not maillage.is_visible_in_tree() or maillage.mesh == null:
+				if not maillage.is_visible_in_tree() or _forme(maillage) == null:
 					continue
-				var boite := maillage.global_transform * maillage.get_aabb()
+				var boite := maillage.global_transform * _boite_de(maillage)
 				if boite.end.y > sol and boite.grow(rayon).intersects_segment(depart, arrivee) \
 						and not _est_un_sol(boite, heros.global_position):
 					vus.append(maillage)
@@ -160,10 +161,10 @@ static func _est_un_sol(boite: AABB, pieds: Vector3) -> bool:
 
 # Le décor est rangé par cases de CASE m une fois posé : ce qui arrive ensuite (un lieu bâti au
 # chargement, une maison construite) y entre à l'image suivante, sa place prise.
-func _ranger(maillage: MeshInstance3D) -> void:
-	if maillage.mesh == null or maillage.get_aabb().size == Vector3.ZERO or not _est_du_decor(maillage, get_parent()):
+func _ranger(maillage: GeometryInstance3D) -> void:
+	if _forme(maillage) == null or _boite_de(maillage).size == Vector3.ZERO or not _est_du_decor(maillage, get_parent()):
 		return
-	var boite := maillage.global_transform * maillage.get_aabb()
+	var boite := maillage.global_transform * _boite_de(maillage)
 	if maxf(boite.size.x, boite.size.z) > TROP_GRAND:
 		return
 	for matiere: Material in _matieres_de(maillage):
@@ -182,21 +183,32 @@ func _ranger_les_nouveaux() -> void:
 
 
 func _arrive(noeud: Node) -> void:
-	if noeud is MeshInstance3D:
+	if noeud is MeshInstance3D or noeud is MultiMeshInstance3D:
 		_arrives.append(noeud)
 
 
 # Ni lui, ni un personnage, ni un arbre (déjà fait), ni ce qui s'efface déjà par ailleurs.
-func _est_du_decor(maillage: MeshInstance3D, heros: Node3D) -> bool:
+func _est_du_decor(maillage: GeometryInstance3D, heros: Node3D) -> bool:
 	if genants.has(maillage):
 		return true
+	# Une ombre seule ne se voit pas ; les arbres ont leur effacement ; l'herbe, la longue-vue la traverse.
+	if maillage.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+			or String(maillage.name).begins_with("Arbres_") or maillage.is_in_group(&"pas_un_obstacle"):
+		return false
 	var noeud: Node = maillage
 	while noeud != null and not noeud is Viewport:
 		if noeud == heros or noeud is CharacterBody3D or noeud is RigidBody3D or noeud is Area3D:
 			return false
 		noeud = noeud.get_parent()
-	for surface in maillage.mesh.get_surface_count():
-		var matiere := maillage.get_active_material(surface)
+	var matieres := _matieres_de(maillage)
+	# Un paquet n'a qu'une matière par-dessus tout : il en faut une seule, ou c'est la sienne.
+	if matieres.is_empty() or (maillage is MultiMeshInstance3D and matieres.size() > 1):
+		return false
+	if maillage is MeshInstance3D and maillage.material_override == null:
+		for surface in _forme(maillage).get_surface_count():
+			if maillage.get_active_material(surface) == null:
+				return false
+	for matiere: Material in matieres:
 		if matiere in materiaux or matiere in _copies.values() or not _peut_s_effacer(matiere):
 			return false
 	return true
@@ -205,19 +217,55 @@ func _est_du_decor(maillage: MeshInstance3D, heros: Node3D) -> bool:
 static func _peut_s_effacer(matiere: Material) -> bool:
 	if matiere is BaseMaterial3D:
 		return matiere.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and matiere.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_DISABLED
-	return matiere is ShaderMaterial and _sait_s_effacer(matiere)
+	return matiere is ShaderMaterial and matiere.shader != null and (_sait_s_effacer(matiere) or _a_ses_bornes(matiere) or _trame_possible(matiere.shader))
 
 
-func _prendre(maillage: MeshInstance3D) -> void:
-	var taille := (maillage.global_transform * maillage.get_aabb()).size
+static func _a_ses_bornes(matiere: ShaderMaterial) -> bool:
+	return matiere.shader != null and matiere.shader.get_shader_uniform_list().any(
+		func(u: Dictionary) -> bool: return u["name"] == "distance_fade_min_distance")
+
+
+# Un shader de surface sans fondu (les rochers, qui n'ont pas de trou pour rester rapides) :
+# sa copie qui s'efface prend une variante avec la trame. L'original reste sans trou.
+static func _trame_possible(shader: Shader) -> bool:
+	# Un effet (une lueur, un voile, de l'eau) a sa transparence : il reste comme il est.
+	return shader != null and shader.get_mode() == Shader.MODE_SPATIAL and shader.code.count("void fragment() {") == 1 \
+		and not "ALPHA" in shader.code and not "blend_" in shader.code
+
+
+static var _variantes := {}  # shader -> la même avec la trame
+
+
+static func _variante_tramee(shader: Shader) -> Shader:
+	if not _variantes.has(shader):
+		var variante := Shader.new()
+		variante.code = shader.code.replace("void fragment() {", TRAME)
+		_variantes[shader] = variante
+	return _variantes[shader]
+
+
+## La trame des matériaux de Godot (DISTANCE_FADE_PIXEL_DITHER) ; bornes nulles : entier.
+const TRAME := """uniform float distance_fade_min_distance = 0.0;
+uniform float distance_fade_max_distance = 0.0;
+void fragment() {
+	if (distance_fade_max_distance > 0.0) {
+		float fondu_decor = clamp((length(VERTEX) - distance_fade_min_distance) / max(distance_fade_max_distance - distance_fade_min_distance, 0.001), 0.0, 1.0);
+		if (fondu_decor < 0.999 && (fondu_decor < 0.001 || fondu_decor < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))))) { discard; }
+	}
+"""
+
+
+func _prendre(maillage: GeometryInstance3D) -> void:
+	var taille := (maillage.global_transform * _boite_de(maillage)).size
 	var lui := {"part": 0.0, "loin": 0.0, "entier": maxf(taille.x, maxf(taille.y, taille.z)) < Catalogue.reglage("decor_petit_m"),
 		"surfaces": [], "dessus": maillage.material_override}
-	if maillage.material_override != null:
-		var copie := _une_copie(maillage.material_override)
-		lui["surfaces"].append([-1, maillage.material_override, copie])
+	if maillage.material_override != null or maillage is MultiMeshInstance3D:
+		var origine: Material = _matieres_de(maillage)[0]
+		var copie := _une_copie(origine)
+		lui["surfaces"].append([-1, maillage.material_override, copie, origine])
 		maillage.material_override = copie
 	else:
-		for surface in maillage.mesh.get_surface_count():
+		for surface in _forme(maillage).get_surface_count():
 			var avant := maillage.get_surface_override_material(surface)
 			var origine := maillage.get_active_material(surface)
 			var copie := _une_copie(origine)
@@ -229,7 +277,7 @@ func _prendre(maillage: MeshInstance3D) -> void:
 		maillage.name, "en entier" if lui["entier"] else "un disque", debug.lieu(maillage.global_position)])
 
 
-func _rendre(maillage: MeshInstance3D) -> void:
+func _rendre(maillage: GeometryInstance3D) -> void:
 	var lui: Dictionary = genants[maillage]
 	genants.erase(maillage)
 	for surface: Array in lui["surfaces"]:
@@ -239,7 +287,7 @@ func _rendre(maillage: MeshInstance3D) -> void:
 			maillage.set_surface_override_material(surface[0], surface[1])
 		# La copie resservira : elle est déjà prête.
 		poser_bornes(surface[2], Vector2.ZERO)
-		_pretes.get_or_add(lui["dessus"] if surface[0] < 0 else surface[3], []).append(surface[2])
+		_pretes.get_or_add(surface[3], []).append(surface[2])
 	get_node("/root/Debug").noter("camera", "revenu : %s" % maillage.name)
 
 
@@ -248,14 +296,48 @@ func _une_copie(origine: Material) -> Material:
 	return libres.pop_back() if not libres.is_empty() else _copie_qui_s_efface(origine)
 
 
-static func _matieres_de(maillage: MeshInstance3D) -> Array:
+static func _matieres_de(maillage: GeometryInstance3D) -> Array:
 	if maillage.material_override != null:
 		return [maillage.material_override]
 	var lues := []
-	for surface in maillage.mesh.get_surface_count():
-		if maillage.get_active_material(surface) != null:
-			lues.append(maillage.get_active_material(surface))
+	var forme := _forme(maillage)
+	for surface in forme.get_surface_count():
+		var matiere: Material = maillage.get_active_material(surface) if maillage is MeshInstance3D else forme.surface_get_material(surface)
+		if matiere != null and not matiere in lues:
+			lues.append(matiere)
 	return lues
+
+
+## Sa boîte, dans son repère. Celle d'un paquet se calcule une fois, par son tampon (en
+## --headless, Godot n'en rend pas) ; au-delà de PAQUET_MAX copies, ce n'est pas un objet du décor.
+func _boite_de(noeud: GeometryInstance3D) -> AABB:
+	if noeud is MeshInstance3D:
+		return noeud.get_aabb()
+	if not _boites.has(noeud):
+		var lot: MultiMesh = (noeud as MultiMeshInstance3D).multimesh
+		var nombre := lot.instance_count if lot.visible_instance_count < 0 else mini(lot.visible_instance_count, lot.instance_count)
+		var boite := AABB()
+		var tampon := lot.buffer
+		if nombre > 0 and nombre <= PAQUET_MAX and lot.mesh != null and not tampon.is_empty():
+			for i in nombre:
+				var sienne := Arbres.lire_dans(tampon, lot.instance_count, i) * lot.mesh.get_aabb()
+				boite = sienne if i == 0 else boite.merge(sienne)
+		if boite.size == Vector3.ZERO:
+			return boite  # pas encore rempli
+		_boites[noeud] = boite
+	return _boites[noeud]
+
+
+const PAQUET_MAX := 400
+var _boites := {}  # paquet -> sa boîte
+
+
+## Ce qu'il dessine : son maillage, ou celui de son paquet.
+static func _forme(noeud: GeometryInstance3D) -> Mesh:
+	if noeud is MeshInstance3D:
+		return noeud.mesh
+	var lot: MultiMesh = (noeud as MultiMeshInstance3D).multimesh
+	return lot.mesh if lot != null else null
 
 
 # Une copie à lui, entière au départ : les autres dessins qui ont la même matière ne bougent pas.
@@ -263,6 +345,8 @@ static func _copie_qui_s_efface(origine: Material) -> Material:
 	var copie: Material = origine.duplicate()
 	if copie is BaseMaterial3D:
 		copie.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	elif not _sait_s_effacer(copie) and not _a_ses_bornes(copie):
+		copie.shader = _variante_tramee(copie.shader)
 	poser_bornes(copie, Vector2.ZERO)
 	return copie
 
@@ -331,8 +415,9 @@ func _chercher() -> void:
 	for paquet: MultiMeshInstance3D in scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		_retenir(paquet.multimesh.mesh)
 	_regler()
-	for maillage: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		_ranger(maillage)
+	for maillage: GeometryInstance3D in scene.find_children("*", "GeometryInstance3D", true, false):
+		if maillage is MeshInstance3D or maillage is MultiMeshInstance3D:
+			_ranger(maillage)
 	get_tree().node_added.connect(_arrive)
 
 
