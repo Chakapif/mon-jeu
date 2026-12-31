@@ -16,6 +16,7 @@ const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
 const MARGE := 16.0
 const ECART := 8.0
+const PLACE_DU_BAS := 80.0  # les boutons Journal, Sac, Profil et Carte
 const COULEUR_FAITE := Color(0.7, 0.73, 0.76, 0.85)
 const COULEUR_A_VENIR := Color(0.85, 0.87, 0.9, 0.7)
 
@@ -95,16 +96,22 @@ func _creer() -> void:
 	colonne.add_child(bouton)
 	_placer()
 	get_viewport().size_changed.connect(_placer)
+	_cadre.minimum_size_changed.connect(_placer)  # une ligne de plus, un autre style : il remonte
 	# L'objectif de l'histoire arrive sous la minimap après nous : la zone grandit, on descend.
 	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
 	if zone != null:
 		zone.item_rect_changed.connect(_placer)
 
 
-# Sous la minimap et ses boutons, comme le panneau « À tester ».
+# Sous la minimap et ses boutons, comme le panneau « À tester » ; jamais plus bas que l'écran :
+# « Plus tard » se clique toujours, même si l'objectif prend beaucoup de place au-dessus.
 func _placer() -> void:
+	if not is_inside_tree():  # la minimap bouge encore pendant que la carte se ferme
+		return
 	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
-	_cadre.offset_top = (zone.get_global_rect().end.y + ECART) if zone != null else 220.0
+	var sous: float = (zone.get_global_rect().end.y + ECART) if zone != null else 220.0
+	var plus_bas := get_viewport().get_visible_rect().size.y - PLACE_DU_BAS - _cadre.get_combined_minimum_size().y
+	_cadre.offset_top = maxf(minf(sous, plus_bas), MARGE)
 
 
 func _premiere() -> String:
