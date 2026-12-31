@@ -38,6 +38,7 @@ func _initialize() -> void:
 			continue
 		var avant := oreille.vues.size()
 		var copie: Shader = FonduArbres._variante_tramee(shader)
+		copie.get_rid()  # le shader ne se compile qu'à sa première demande, comme sur un maillage
 		RenderingServer.force_sync()
 		essayes += 1
 		var ok := oreille.vues.size() == avant and copie != null
