@@ -6,7 +6,8 @@ extends RefCounted
 ## et ne lit que ce qu'un joueur voit : la couleur de la lame, la zone au sol, la posture.
 ##     var pilote := Pilote.new(heros, lieu)
 ##     pilote.jouer(delta)        à chaque image physique
-## « style » : "epee", "sorts" (ne s'approche que pour finir), "hasard" (frappe sans regarder),
+## « style » : "epee", "arc" (l'arc en main, à sa distance, il pare et s'écarte comme à l'épée),
+## "sorts" (ne s'approche que pour finir), "hasard" (frappe sans regarder),
 ## "fuite" (recule toujours). Les deux derniers doivent perdre.
 
 const REACTION := 0.35
@@ -14,6 +15,7 @@ const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const PARE_AVANT := 0.42   # il lève son bouclier quand le coup arrive dans ce temps
 const DASH_M := 4.5        # ce que son dash parcourt : jamais vers un trou
 const MARGE := 0.7         # m : jusqu'où il s'écarte du bord d'une zone
+const ARC_M := [5.0, 9.0]  # à l'arc : ni trop près, ni hors de portée de ses tirs
 
 var reaction := REACTION
 ## Sa main tremble : écart-type, en secondes, de sa réaction et de son bouclier.
@@ -159,6 +161,9 @@ static func _dure(sort: String, loin: float) -> float:
 
 func _frapper(lui: Node3D, prudent := false) -> void:
 	var loin := _a_plat(lui.global_position - _heros.global_position).length()
+	if style == "arc":
+		_tirer(lui, loin)
+		return
 	if style == "sorts":
 		_faire_face(lui.global_position)
 		if _combat.incante():
@@ -179,6 +184,19 @@ func _frapper(lui: Node3D, prudent := false) -> void:
 				return
 
 
+# À l'arc : à sa distance, il tire ce qui arrive avant que la garde se referme.
+func _tirer(lui: Node3D, loin: float) -> void:
+	if loin > ARC_M[1]:
+		_marcher_vers(lui.global_position)
+		return
+	_faire_face(lui.global_position)
+	if _combat.incante():
+		return
+	for tir: String in ["tir_puissant", "fleche_explosive", "tir_rapide"]:
+		if _dure(tir, loin) <= lui._reste and _combat.recharge_restante(tir) == 0.0 and _combat.lancer(tir):
+			return
+
+
 # Il reste à sa distance et se décale, sans quitter le milieu du pont.
 func _tourner_autour(delta: float, lui: Node3D) -> void:
 	_faire_face(lui.global_position)
@@ -187,7 +205,7 @@ func _tourner_autour(delta: float, lui: Node3D) -> void:
 	if _pas <= 0.0:
 		_pas = 0.8
 		_sens = -signf(_lieu.to_local(_heros.global_position).z)
-	if ecart > 4.0:
+	if ecart > (ARC_M[0] + 1.0 if style == "arc" else 4.0):
 		_marcher_vers(lui.global_position)
 	elif absf(_lieu.to_local(_heros.global_position).z) > 1.5:
 		_marcher_vers(_lieu.to_global(_lieu.to_local(_heros.global_position) * Vector3(1.0, 1.0, 0.0)))

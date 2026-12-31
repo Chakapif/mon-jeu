@@ -111,6 +111,15 @@ func _equiper() -> void:
 			print("     pas équipé : ", id)
 
 
+# L'arme de référence du chevalier, de la même rareté que le reste.
+func _prendre_l_arme(id: String) -> void:
+	var joueur := root.get_node("Joueur")
+	var objet: String = Butin.cle(id, RegleDegats.rarete_de_reference("duelliste_pont", "gardien"), 5)
+	joueur.inventaire.ajouter(objet, 1)
+	if not joueur.equiper("arme", objet):
+		print("     pas équipé : ", id)
+
+
 ## Un lieu neuf, le héros au bout du pont, en pleine forme.
 func _neuf(graine := 1, memoire := {}) -> void:
 	Pilote.tout_relacher()
@@ -521,7 +530,8 @@ func _fin_du_duel() -> String:
 
 
 func _combats() -> void:
-	for style: String in ["epee", "sorts"]:
+	for style: String in ["epee", "arc", "sorts"]:
+		_prendre_l_arme("arc" if style == "arc" else "epee")
 		var durees := []
 		var pertes := []
 		for graine in [1, 2, 3, 4]:
@@ -530,12 +540,14 @@ func _combats() -> void:
 			pertes.append(fin["perdu"])
 		var moyenne: float = durees.reduce(func(a: float, b: float) -> float: return a + b) / durees.size()
 		print("DUREE PILOTE %s : %.0f s en moyenne" % [style, moyenne])
-		if style == "epee":
-			_verifier(moyenne >= 100.0 and moyenne <= 140.0, "le pilote gagne en %.0f s (viser 2 minutes)" % moyenne)
+		if style in ["epee", "arc"]:
+			_verifier(moyenne >= 100.0 and moyenne <= 140.0, "à l'%s, le pilote gagne en %.0f s (viser 2 minutes)" % [
+				"épée" if style == "epee" else "arc", moyenne])
 		else:
 			_verifier(moyenne <= 240.0, "aux sorts, il gagne en %.0f s" % moyenne)
 		_verifier(pertes.max() < 1.0, "un joueur appliqué s'en sort : au pire %.0f %% de vie perdue" % (float(pertes.max()) * 100.0))
 		print("VIE PERDUE %s : %.0f %% en moyenne" % [style, 100.0 * pertes.reduce(func(a: float, b: float) -> float: return a + b) / pertes.size()])
+	_prendre_l_arme("epee")
 	var revanche := await _un_duel("epee", 5, DISTRAIT, 0.35, {"defaites": 3, "appris": ["parades", "esquives", "loin"]})
 	_verifier(revanche["gagne"], "la quatrième rencontre se gagne aussi")
 
