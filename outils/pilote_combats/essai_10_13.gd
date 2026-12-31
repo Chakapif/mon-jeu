@@ -36,6 +36,7 @@ const PARTIE := "user://essai_pilote_combats.json"
 ## finie). Les étapes que le module ne sait pas (sait(cle) faux) passent par /histoire_passer.
 const ESSAIS := {
 	10: {"quete": "10_les_dix_vagues", "module": "res://outils/pilote_combats/10_les_dix_vagues.gd", "fin": "10_les_dix_vagues/noms"},
+	11: {"quete": "11_la_nuit_du_grand_siege", "module": "res://outils/pilote_combats/11_la_nuit_du_grand_siege.gd", "fin": ""},
 	12: {"quete": "12_le_visiteur", "module": "res://outils/pilote_combats/12_le_visiteur.gd", "fin": ""},
 	13: {"quete": "13_la_dame_du_lac", "module": "res://outils/pilote_combats/13_la_dame_du_lac.gd", "fin": ""},
 }
