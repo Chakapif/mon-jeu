@@ -31,19 +31,36 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] « Soif de sang » : la nouvelle phrase sur les 15 % tient dans la carte.
 - [ ] La force : la hache allumée blesse beaucoup dans une foule serrée (128 coups sur 60 ennemis, 42 éteinte). À régler avec les trois classes, à l'étape 4.
 
+## Étape 3, l'elfe : à regarder en jeu, sur Jeanzantest
+
+- [ ] Flèche explosive allumée : on voit bien trois flèches partir, et on comprend laquelle suit la cible.
+- [ ] L'éventail de 15 degrés : assez large au milieu d'une foule, pas trop de près ?
+- [ ] Les trois explosions en même temps : ni trop de bruit, ni trop de fumée, et l'image ne saccade pas.
+- [ ] Rappuyer pour tout faire sauter : le geste vient-il sans réfléchir ?
+- [ ] Une vieille flèche plantée, puis la touche s'allume : l'appui en tire trois neuves, la vieille saute seule. Est-ce clair ?
+- [ ] La touche 1 ne rapproche plus la flèche explosive : on attend 15 s ou on allume. Est-ce que ça manque ?
+- [ ] Piqué allumé depuis le sol : la terre vole aussi fort que du haut du bond. Ce petit élan pour un si gros choc, est-ce crédible ?
+- [ ] Le cercle de temps s'arrête en plein bond et en plein rebond : le remarque-t-on, comprend-on pourquoi ?
+- [ ] La carte violette « Trois plongeons » : son texte, et sa phrase « Jamais deux sans trois. Sauf eux. »
+- [ ] Trois plongeons : il replonge tout seul, sans rappuyer. Est-ce agréable, ou veut-on décider de chaque plongeon ?
+- [ ] En gardant une direction appuyée, chaque plongeon tombe 11 m plus loin : on sort vite de la foule. Sans direction, il retombe sur le plus proche.
+- [ ] La caméra suit les trois chutes sans donner mal au cœur.
+- [ ] Sur une île volante : il ne replonge pas au-dessus du vide, mais il peut encore plonger vers le bord.
+
 ## À lancer au coucher
 
 - [ ] La liste complète des tests.
 - [ ] Dedans, `test_premiere_amelioration`, `test_cartes_personnage` : deux cartes de plus dans le tirage.
 - [ ] Dedans, `test_sorts`, `test_elfe`, `test_magicien` et les autres tests de sorts : tout coup donné passe maintenant par le compte du soin (`Debug.annoncer_coup`).
+- [ ] Dedans, `test_mise_a_terre` : la flèche explosive de la carte d'essai passe par le même code. Pas relancé à l'étape 3, `test_frappes_talents` l'a été.
 - [ ] Dedans, `test_couleur_des_armes`, `test_vagues_solides`, `test_elephant_de_vague`, `test_sortie_de_terre` : plus de limite de 65 % par coup.
 - [ ] `test_pouvoirs` : « les météores touchent le dragon à 12 m du sol » est rouge depuis que le dragon de l'île se pose, avant les quatre coups.
 - [ ] `test_magicien` : le Baiser de dragon qui touche le dragon vert à 25 m en vol est rouge aussi avant les quatre coups.
 - [ ] `test_six_sorts` : deux rouges sur la jauge du coup ultime, à l'arme blanche. Les dégâts doublés la remplissent plus vite : contre Cethiel, 55 s pour l'elfe au lieu de 67 à l'arc et 63 à l'arbalète, contre un dragon 11 s à l'arc et 8,5 s à l'arbalète au lieu de 17 et 15. À régler avec la force, à l'étape 4, puis corriger la phrase sur la jauge dans `MON_JEU_CONTEXT.md`.
-- [ ] À la réunion avec la carte des mines : elle ne reçoit rien, `quatre_coups` y reste éteint. Vérifier que son Coup brutal se charge toujours en quatre coups et que sa limite par coup est toujours là (`os_ensorceles` dans `assauts_ennemis.json`).
+- [ ] À la réunion avec la carte des mines : elle ne reçoit rien, `quatre_coups` y reste éteint. Vérifier que son Coup brutal se charge toujours en quatre coups, que la touche 1 de l'arc y rapproche toujours la flèche explosive, et que sa limite par coup est toujours là (`os_ensorceles` dans `assauts_ennemis.json`).
 
 ## Réglages
 
 `quatre_coups` dans `scripts/bdd/data/styles.json` : `coups`, `duree_s`, `degats_en_plus`, `part_d_etourdissement`, `reste_allumee`, `part_d_armure`, `soin_max_par_lancer`.
-L'attente du Coup brutal éteint, et ce que les deux touches font de plus allumées (`allumee` : `rebonds`, `portee_rebond_m`, `passages`) : `scripts/bdd/data/jeanzantest/capacites.json`.
-La carte « Soin » : `soin_allume` dans `scripts/bdd/data/ameliorations.json`.
+L'attente du Coup brutal éteint, et ce que les deux touches font de plus allumées (`allumee` : `rebonds`, `portee_rebond_m`, `passages`, `nombre`, `ecart_degres`, `comme_de_m`, `plongeons`, `part_des_suivants`) : `scripts/bdd/data/jeanzantest/capacites.json`.
+Les cartes « Soin » et « Trois plongeons » : `soin_allume` et `trois_plongeons` dans `scripts/bdd/data/ameliorations.json`.
