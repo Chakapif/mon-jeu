@@ -26,6 +26,9 @@ static var _lus := {}
 var cible: Node3D
 ## Où aller quand la cible n'est plus là : Callable(ennemi) -> CibleDeMission ou null.
 var suivante := Callable()
+## (ennemi) -> bool : faux, il laisse le héros aux autres et reste à sa cible, même tout près.
+## Un coup du héros le détourne quand même. Vide : il peut toujours.
+var peut_poursuivre := Callable()
 ## Sa vitesse quand il poursuit le héros (m/s).
 var course := 0.0
 ## Secondes passées sans se rapprocher de sa cible.
@@ -116,6 +119,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 	else:
 		var distance := Bulle.distance_a_plat(_ennemi.global_position, heros.global_position)
 		var pres := distance <= float(reglages["repere_m"])
+		if pres and not _poursuit and peut_poursuivre.is_valid() and not peut_poursuivre.call(_ennemi):
+			pres = false
 		_poursuit = pres or _rancune > 0.0 or _poursuit and distance <= float(reglages["lache_m"])
 	if _poursuit and not (_lourd() and _impact_dans >= 0.0):
 		_laisser_le_coup()

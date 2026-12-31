@@ -56,9 +56,38 @@ func _tout() -> void:
 		await _la_porte()
 		await _les_echelles()
 		await _les_archers()
+		await _contre_le_heros()
 	await _le_cout()
 	print("FLOT DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Beaucoup de vrais autour de lui, mais cinq au plus s'en prennent à lui ; les autres vont à la salle.
+func _contre_le_heros() -> void:
+	print("-- Contre le héros --")
+	_nuit.aller_au_moment(PackedStringArray(["breche"]))
+	while not _nuit.suite.mur_tombe:
+		await _images(10)
+	var depuis := _lignes.size()
+	var ici := Vector3(0, 7.1, 72)
+	var pire := 0
+	var vrais := 0
+	for i in 60 * 70:
+		_heros.global_position = ici
+		await physics_frame
+		root.get_node("Joueur").personnage.restaurer_tout()
+		_tenir_les_portes()
+		var contre := 0
+		for e: CharacterBody3D in _nuit.vivants():
+			if e.is_physics_processing() and (e.marche == null or e.marche.has_method("en_poursuite") and e.marche.en_poursuite()):
+				contre += 1
+		pire = maxi(pire, contre)
+		vrais = maxi(vrais, _nuit.vivants().size())
+	var au_plus := int(_nuit.reglages["contre_le_heros_max"])
+	# Un coup reçu du héros en retourne un de plus ; ici le héros ne frappe pas.
+	_verifier(pire <= au_plus, "jamais plus de %d contre le héros à la fois (%d au pire, sur %d vrais)" % [au_plus, pire, vrais])
+	var laissent := _lignes.slice(depuis).filter(func(l: String) -> bool: return "laisse le héros aux autres" in l).size()
+	print("   %d ont laissé le héros aux autres" % laissent)
 
 
 func _tenir_les_portes() -> void:

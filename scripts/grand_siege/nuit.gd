@@ -488,10 +488,10 @@ func oublier(ennemi: CharacterBody3D) -> void:
 	_vivants.erase(ennemi)
 
 
-## Une place est gardée pour la brute qui monte avec le bélier, pour celle qui vient soulever la
-## herse, et pour le seigneur des morts.
+## Une place est gardée pour la brute qui monte avec le bélier, et pour le seigneur des morts.
+## Celle de la herse a la sienne à part (herse.gd).
 func place_libre() -> bool:
-	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() or suite.herse.attend_sa_brute() else 0
+	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() else 0
 	return vivants().size() + gardee < int(reglages["debout_max"])
 
 
@@ -601,6 +601,22 @@ func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
 	var but: Node3D = poste.but() if poste != null and not poste.est_pris else _suivante(ennemi)
 	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"]), "serre_m": 1.0, "degats": float(reglages["flot"]["degats"])})
 	mission.suivante = _suivante
+	mission.peut_poursuivre = _peut_poursuivre
+
+
+## Peu à la fois contre le héros (« contre_le_heros_max ») : les autres montent, entrent et
+## frappent nos soldats et nos portes. Celui que le héros frappe se retourne quand même.
+func _peut_poursuivre(ennemi: CharacterBody3D) -> bool:
+	var contre := 0
+	for e: CharacterBody3D in vivants():
+		if e != ennemi and e.is_physics_processing() and (e.marche == null or e.marche.has_method("en_poursuite") and e.marche.en_poursuite()):
+			contre += 1
+	if contre < int(reglages["contre_le_heros_max"]):
+		return true
+	if not ennemi.has_meta("laisse_le_heros"):  # une fois chacun
+		ennemi.set_meta("laisse_le_heros", true)
+		noter("%s laisse le héros aux autres : %d s'en prennent déjà à lui" % [get_node("/root/Debug").id_de(ennemi), contre])
+	return false
 
 
 func _suivante(ennemi: Node3D) -> Node3D:
