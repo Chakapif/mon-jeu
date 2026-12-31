@@ -12,6 +12,9 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 ## Sur le chemin de ronde du premier mur (moments « echelles » et « belier » de nuit.json).
 const MUR_HEROS := Vector3(4.0, 9.1, 0.5)
 const MUR_SEIGNEUR := Vector3(14.0, 9.1, 0.3)
+## Dans la cour, devant la grande salle (moment « porte ») : lui, ses morts autour, le héros en face.
+const COUR_SEIGNEUR := Vector3(0.0, 7.1, 55.0)
+const COUR_HEROS := Vector3(0.0, 7.1, 66.0)
 
 var _echecs := 0
 var _nuit: Node3D
@@ -87,17 +90,20 @@ func _placer(corps: Node3D, ou: Vector3) -> void:
 # La foule autour de lui : il charge quand même, et l'issue s'écrit.
 func _dans_la_foule(seigneur: CharacterBody3D, charge: Node) -> void:
 	print("-- Au milieu de la foule --")
-	var devant := -seigneur.global_basis.z * Vector3(1, 0, 1)
-	devant = devant.normalized() if devant.length() > 0.1 else Vector3.FORWARD
-	var ici := seigneur.global_position + devant * 11.0
-	_placer(_heros, Vector3(ici.x, _nuit.hauteur(ici.x, ici.z) + 0.2, ici.z))
+	_placer(seigneur, COUR_SEIGNEUR)
+	for i in 6:  # ses morts autour de lui
+		_nuit.creer_un_soldat(COUR_SEIGNEUR + Vector3(-5.0 + 2.0 * i, 0.0, -2.0 + 1.5 * (i % 2)), "essai")
+	_placer(_heros, COUR_HEROS)
 	var depuis := _lignes.size()
 	charge.attendre(0.5)
 	var foule := 0
 	var fini := false
-	for i in 60 * 20:
+	for i in 60 * 30:
 		await physics_frame
 		_soigner()
+		if i % 300 == 0:
+			print("   %.0f s : il est %s, à %.1f m du héros" % [i / 60.0, seigneur.Etat.keys()[seigneur.etat],
+				seigneur.global_position.distance_to(_heros.global_position)])
 		if charge.gronde():
 			foule = maxi(foule, _nuit.vivants().filter(func(e: Node3D) -> bool:
 				return e != seigneur and e.global_position.distance_to(seigneur.global_position) < 15.0).size())
