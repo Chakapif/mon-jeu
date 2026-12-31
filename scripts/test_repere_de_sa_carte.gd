@@ -103,7 +103,7 @@ func _par_la_porte_de_guerre() -> void:
 	ecran.set_process(false)
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	sauvegarde.carte = "essai"
-	for cas: Array in [["12", 0, Vector3(105.0, 0.0, -365.0), true], ["12", 0, Vector3(-75.0, 0.0, -190.0), false], ["11", 0, Vector3(66.0, 0.0, -8.0), true],
+	for cas: Array in [["12", 1, Vector3(105.0, 0.0, -365.0), true], ["12", 1, Vector3(-75.0, 0.0, -190.0), false], ["11", 0, Vector3(66.0, 0.0, -8.0), true],
 			["11", 1, Vector3(-75.0, 0.0, -320.0), false]]:
 		histoire.deroulement.fiche = Recit.trouver(cas[0])
 		histoire.deroulement.numero = cas[1]

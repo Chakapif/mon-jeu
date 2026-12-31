@@ -375,7 +375,7 @@ func _les_dragons() -> void:
 	d.sur_evenement("dragon_tue", "vorndrak")
 	_verifier(_etape(d) == "longue_vue", "abattu avant la longue-vue : elle attend (%s)" % _etape(d))
 	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
-	_verifier(_etape(d) == "ciel", "puis il compte, rien n'est à refaire (%s)" % _etape(d))
+	_verifier(_etape(d) == "livre", "puis il compte, rien n'est à refaire (%s)" % _etape(d))
 	await _ranger(d)
 	joueur.free()
 
@@ -425,6 +425,7 @@ func _sans_une_phrase() -> void:
 	d.preparer(14)
 	d.finir_etape("longue_vue")
 	d.finir_etape("vorndrak")
+	d.finir_etape("livre")
 	var elle := _figurant("var id_pnj := \"pnj_enchanteresse\"\n", "pnj_amicaux", Vector3(70.0, 0.0, -14.4))
 	_heros.global_position = Vector3(71.5, 0.0, -13.0)
 	var depart := MelusinePart.new()
@@ -435,6 +436,7 @@ func _sans_une_phrase() -> void:
 	elle.queue_free()
 
 	d.preparer(12)
+	d.finir_etape("pierres")
 	d.finir_etape("cour")
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
 	var scene := Visiteur.new()
