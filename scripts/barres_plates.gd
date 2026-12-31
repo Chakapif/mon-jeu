@@ -49,6 +49,7 @@ class Barre:
 	var mur := false         # un mur entre la caméra et la barre, au dernier rayon
 	var rayon_passe := -1000 # la passe du dernier rayon
 	var nouvelle := true
+	var est_cible := false   # à la dernière passe : sa taille le suit
 	var ecran := Vector2.ZERO
 	var y_passe := 0.0       # la place de l'ancre à la passe, pour l'ordre
 	var poussee := 0.0       # vers le haut, en pixels, à l'image
@@ -241,6 +242,7 @@ func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
 			barre.texte = "%d %%" % ceili(barre.part * 100.0) if pv > 0 else "0 %"
 	barre.coup = _coup_prepare(barre.ennemi)
 	barre.effets = _effets_sur(barre.ennemi)
+	barre.est_cible = est_cible
 	barre.taille = _taille(barre, est_cible)
 	barre.y_passe = camera.unproject_position(barre.ancre.global_position).y
 	if barre.nouvelle:
@@ -320,6 +322,10 @@ func _glisser(camera: Camera3D, delta: float) -> void:
 		barre.opacite = move_toward(barre.opacite, barre.opacite_visee, fondu)
 		var bas := roundf(barre.ecran.y - barre.poussee)
 		barre.rect = Rect2(roundf(barre.ecran.x - barre.taille.x / 2.0), bas - barre.taille.y, barre.taille.x, barre.taille.y)
+		var dessus := 0.0 if barre.effets.is_empty() else \
+			roundf(float(reglages["case_effet_cible_px" if barre.est_cible else "case_effet_px"]) * barre.echelle) + 2.0
+		barre.vie = Rect2(barre.rect.position + Vector2(0.0, dessus), Vector2(barre.rect.size.x,
+			roundf(float(reglages["hauteur_cible_px" if barre.est_cible else "hauteur_px"]) * barre.echelle)))
 
 
 ## La barre montrée sous ce point de l'écran (zone de clic élargie), ou null. Si deux zones
@@ -444,15 +450,14 @@ func _icone(chemin: String) -> Texture2D:
 # --- Le dessin --------------------------------------------------------------------
 
 func _dessiner(toile: Control) -> void:
-	var cible := _cible()
 	# La cible en dernier, par-dessus tout ce qui glisse encore.
 	var liste: Array = _ordre.filter(func(b: Barre) -> bool: return b.opacite > 0.01 and is_instance_valid(b.ennemi))
-	liste.sort_custom(func(a: Barre, b: Barre) -> bool: return int(a.ennemi == cible) < int(b.ennemi == cible))
+	liste.sort_custom(func(a: Barre, b: Barre) -> bool: return int(a.est_cible) < int(b.est_cible))
 	for barre: Barre in _barres.values():
 		if barre.opacite > 0.01 and not barre in liste and is_instance_valid(barre.ennemi):
 			liste.push_front(barre)  # elle s'efface
 	for barre: Barre in liste:
-		_dessiner_barre(toile, barre, barre.ennemi == cible, barre == survolee)
+		_dessiner_barre(toile, barre, barre.est_cible, barre == survolee)
 
 
 func _dessiner_barre(toile: Control, barre: Barre, est_cible: bool, survol: bool) -> void:
@@ -480,9 +485,8 @@ func _dessiner_barre(toile: Control, barre: Barre, est_cible: bool, survol: bool
 			gauche += case_px + 3.0
 		haut += case_px + 2.0
 	# La vie.
-	var hauteur_vie := roundf(float(reglages["hauteur_cible_px" if est_cible else "hauteur_px"]) * e)
-	var vie := Rect2(x, haut, largeur, hauteur_vie)
-	barre.vie = vie
+	var vie := barre.vie
+	var hauteur_vie := vie.size.y
 	if est_cible:
 		toile.draw_rect(vie.grow(2.0), _avec(_couleurs["ombre"], a))
 	toile.draw_rect(vie.grow(1.0), _avec(_couleurs["bord_cible" if est_cible else "fer"], a))
