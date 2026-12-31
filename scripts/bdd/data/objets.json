@@ -1249,21 +1249,5 @@
   "cases": 64,
   "vendeur": "pnj_marchand_armures",
   "systeme": "sacs_a_vendre"
- },
- {
-  "id": "fusil_du_futur",
-  "nom": "Fusil du futur",
-  "type": "arme",
-  "emplacement": "arme",
-  "valeur": 0,
-  "poids": 0.0,
-  "rarete": "commun",
-  "degats": 8,
-  "armure": 0,
-  "description": "",
-  "tags": ["a_part"],
-  "icone": "res://assets/icones/capacites/fusil_soldat.svg",
-  "modele": "",
-  "systeme": "soldat_du_futur"
  }
 ]

@@ -3,7 +3,7 @@ extends Node
 ## soldat_du_futur.gd — Un fusil, des grenades, la vue à la première personne
 ## =============================================================================
 ## Une façon de jouer (facons_de_jouer.gd), système « soldat_du_futur », carte d'essai.
-## Réglages : data/soldat_du_futur.json. Le fusil est un objet (FUSIL, objets.json), à la place
+## Réglages : data/soldat_du_futur.json. Le fusil est un objet (FUSIL, sa clé « objets »), à la place
 ## de l'arme : le prendre (/facon soldat) le donne s'il ne l'a pas et l'équipe, l'arme d'avant au
 ## sac ; une autre arme équipée le range au sac ; l'équiper depuis le sac fait revenir le Soldat.
 ## Rendu, le fusil retourne au sac et l'arme d'avant revient. La partie le garde, comme tout objet.
