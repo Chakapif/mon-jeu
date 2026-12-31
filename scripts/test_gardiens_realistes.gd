@@ -14,15 +14,19 @@ const NOUVEAU := "res://scripts/gardien_realiste.gd"
 const COMBAT := ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m"]  # les dégâts : test_coups_des_gardiens.gd
 ## Pour chaque créature : l'os de sa tête, celui qui doit être tombé quand elle est morte et
 ## à quelle hauteur au plus, et ses points d'appui (par défaut, ses os « appui_… »).
+## « dessous » : morte, la part du dessous de son corps (le quart le plus bas de ses points) à moins de
+## PRES_DU_SOL du sol. Mesuré le 31/12 : Fléau 23 %, Cerf 8 %, Passeur 7 % ; le Cerf et le Passeur flottent
+## encore, leur geste de mort est à reprendre. Ces seuils empêchent seulement que ça empire.
 const BETES := {
 	"gardien_tisseuse": {"tete": "Bone_024", "dos": "Bone_017", "mort_m": 0.9, "appuis": ["Bone_068", "Bone_067",
 		"Bone_065", "Bone_066", "Bone_047_L_002", "Bone_047_L_004", "Bone_047_L_006", "Bone_047_R_002", "Bone_047_R_004", "Bone_047_R_006"]},
-	"gardien_fleau": {"tete": "Head_153", "dos": "Chest_161", "mort_m": 1.0},
-	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.1},
+	"gardien_fleau": {"tete": "Head_153", "dos": "Chest_161", "mort_m": 1.0, "dessous": 0.2},
+	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.1, "dessous": 0.06},
 	"gardien_brute": {"tete": "tete", "dos": "torse", "mort_m": 1.0},
-	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0},
+	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0, "dessous": 0.05},
 	"gardien_ossuaire": {"tete": "tete", "dos": "torse", "mort_m": 1.2},
 }
+const PRES_DU_SOL := 0.15  # m
 const GLISSE := 0.03  # mètres, pour un pas entier
 
 var _echecs := 0
@@ -172,7 +176,49 @@ func _une_bete(id: String, combat: Dictionary) -> void:
 	await _images(100)
 	var dos: float = _bout(savoir["dos"]).y - bete.centre_ile.y if is_instance_valid(bete) else INF
 	_verifier(dos < savoir["mort_m"], "son corps est tombé (dos à %.2f m)" % dos)
+	var dessous := _part_au_sol(bete) if is_instance_valid(bete) else 0.0
+	_verifier(dessous >= float(savoir.get("dessous", 0.0)), "le dessous de son corps : %.0f %% à moins de %d cm du sol (au moins %.0f %%)" % [
+		dessous * 100.0, roundi(PRES_DU_SOL * 100.0), float(savoir.get("dessous", 0.0)) * 100.0])
 	_verifier(not _gardiens.barrieres[3][0].fermee, "le pont s'ouvre")
+
+
+# La part du quart le plus bas de ses points à moins de PRES_DU_SOL du sol juste en dessous.
+func _part_au_sol(bete: Node3D) -> float:
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	for corps: CollisionObject3D in bete.find_children("*", "CollisionObject3D", true, false):
+		exclus.append(corps.get_rid())
+	if bete is CollisionObject3D:
+		exclus.append((bete as CollisionObject3D).get_rid())
+	var espace := bete.get_world_3d().direct_space_state
+	var hauteurs: Array[float] = []
+	for maillage: MeshInstance3D in bete.modele_racine.find_children("*", "MeshInstance3D", true, false):
+		if not maillage.is_visible_in_tree() or maillage.skin == null:
+			continue
+		# Sa pose, os par os : sans écran, le moteur ne sait pas la figer dans un maillage.
+		var squelette: Skeleton3D = maillage.get_node(maillage.skeleton)
+		var os: Array[Transform3D] = []
+		for lien in maillage.skin.get_bind_count():
+			var qui := maillage.skin.get_bind_bone(lien)
+			if qui < 0:
+				qui = squelette.find_bone(maillage.skin.get_bind_name(lien))
+			os.append(squelette.global_transform * squelette.get_bone_global_pose(qui) * maillage.skin.get_bind_pose(lien))
+		for surface in maillage.mesh.get_surface_count():
+			var tableaux := maillage.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+			var liens: PackedInt32Array = tableaux[Mesh.ARRAY_BONES]
+			var poids: PackedFloat32Array = tableaux[Mesh.ARRAY_WEIGHTS]
+			var par_point := liens.size() / maxi(points.size(), 1)
+			for i in range(0, points.size(), 25):
+				var g := Vector3.ZERO
+				for k in par_point:
+					g += os[liens[i * par_point + k]] * points[i] * poids[i * par_point + k]
+				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3.UP * 3.0, g + Vector3.DOWN * 20.0, 0xFFFFFFFF, exclus))
+				hauteurs.append(g.y - touche["position"].y if not touche.is_empty() else INF)
+	if hauteurs.is_empty():
+		return 0.0
+	hauteurs.sort()
+	var plus_bas := hauteurs.slice(0, maxi(1, hauteurs.size() / 4))
+	return plus_bas.filter(func(h: float) -> bool: return h < PRES_DU_SOL).size() / float(plus_bas.size())
 
 
 func _mesurer_l_ecart(lecteur: AnimationPlayer, bond: Animation, piste: int, tete: int) -> void:

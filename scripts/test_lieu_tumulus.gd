@@ -434,7 +434,7 @@ func _tester_garde() -> void:
 	_perso.restaurer_tout()
 	var vie := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return coup.tombe_dans() == INF, 1.0)
-	_verifier(absf(float(vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["gardes"]["coup"]["degats_part"])) < 0.02, "resté dedans, il perd ce qui est écrit : %.0f %%" % [
+	_verifier(absf(float(vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - _part_attendue(float(_lieu.fiche["gardes"]["coup"]["degats_part"]))) < 0.02, "resté dedans, il perd ce qui est écrit : %.0f %%" % [
 		100.0 * (vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()])
 	_verifier(await _attendre(func() -> bool:
 		_perso.restaurer_tout()
@@ -509,6 +509,12 @@ func _tester_double() -> void:
 		_lieu.fiche["gardes"]["premier_sous"] = 0.75
 
 
+# Les dégâts écrits valent pour l'équipement de référence ; à ce niveau, le héros en retire encore un
+# peu de lui-même (« degats_recus », 5,6 % le 31/12) : 45 % écrits, 42 % perdus.
+func _part_attendue(ecrite: float) -> float:
+	return ecrite * float(root.get_node("Joueur").talents.valeur("degats_recus", 1000.0)) / 1000.0
+
+
 # De loin, il fend le sol ; seul, il ébranle la voûte. Rien n'est inévitable.
 func _tester_voute() -> void:
 	await _appeler_la_garde()
@@ -530,8 +536,8 @@ func _tester_voute() -> void:
 	var pv := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
 	var perdu := float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()
-	_verifier(absf(perdu - float(_lieu.fiche["roi"]["fendre"]["degats_part"])) < 0.02, "resté dessus, il perd ce qui est écrit : %.0f %% de sa vie pour %.0f %% (%d → %d, sans équipement %d, au plus %d, coup « %s »)" % [
-		perdu * 100.0, float(_lieu.fiche["roi"]["fendre"]["degats_part"]) * 100.0, pv, _perso.obtenir_pv(), _perso.pv_max_sans_equipement(), _perso.obtenir_pv_max(), cerveau.coup])
+	_verifier(absf(perdu - _part_attendue(float(_lieu.fiche["roi"]["fendre"]["degats_part"]))) < 0.02, "resté dessus, il perd ce qui est écrit : %.0f %% de sa vie pour %.0f %% (%d → %d, sans équipement %d, au plus %d, coup « %s »)" % [
+		perdu * 100.0, _part_attendue(float(_lieu.fiche["roi"]["fendre"]["degats_part"])) * 100.0, pv, _perso.obtenir_pv(), _perso.pv_max_sans_equipement(), _perso.obtenir_pv_max(), cerveau.coup])
 	_coucher_les_gardes()
 	for tombeau in _lieu.tombeaux:
 		_lieu.frappe_ici(tombeau.global_position, 2.9)
@@ -555,7 +561,7 @@ func _tester_voute() -> void:
 	pv = _perso.obtenir_pv()
 	_verifier(cerveau.voute.touche(_joueur.global_position), "le héros est resté dessous")
 	await _images(5)
-	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["roi"]["ebranler"]["degats_part"])) < 0.02, "il perd ce qui est écrit, pas plus (%.0f %%)" % [
+	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - _part_attendue(float(_lieu.fiche["roi"]["ebranler"]["degats_part"]))) < 0.02, "il perd ce qui est écrit, pas plus (%.0f %%)" % [
 		100.0 * (pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()])
 	_lieu.fiche["gardes"]["debout_au_plus"] = 2
 
