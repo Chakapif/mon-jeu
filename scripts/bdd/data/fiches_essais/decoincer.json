@@ -1,0 +1,19 @@
+{
+	"id": "decoincer",
+	"nom": "Héros coincé : remis un peu en arrière",
+	"description": "Un filet, provisoire : le héros qui demande à bouger, au sol, et ne bouge pas d'un millimètre pendant 2 secondes est remis à la dernière place libre de son propre chemin, à moins de 2 m. Jamais ailleurs : une place qu'il n'a pas foulée pourrait être de l'autre côté d'un mur. Une ligne au journal dit où, contre quelles formes, et où il est remis.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Marcher droit dans un coin de mur et tenir la touche : au bout de 2 secondes, le héros revient un peu en arrière.",
+	"trace": "\\[heros\\] coincé",
+	"reglages": [
+		{"nom": "immobile pendant (s)", "fichier": "decoincer.json", "cle": "coince_s"},
+		{"nom": "remis au plus loin (m)", "fichier": "decoincer.json", "cle": "rayon_m"},
+		{"nom": "ce qui compte comme bouger (m)", "fichier": "decoincer.json", "cle": "bouge_m"}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « decoincer » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "decoincer"
+}

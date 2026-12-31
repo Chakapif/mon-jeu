@@ -1,0 +1,9 @@
+{
+	"_": "Système « decoincer » (decoincer.gd), carte d'essai : le héros qui demande à bouger, au sol, et ne bouge pas de « bouge_m » pendant « coince_s » est remis à la dernière place libre de son chemin, à moins de « rayon_m ». pas_s : une place retenue tous les tant ; ecart_m : au moins tant entre deux ; places : combien on en garde. PROVISOIRE.",
+	"bouge_m": 0.001,
+	"coince_s": 2.0,
+	"rayon_m": 2.0,
+	"pas_s": 0.25,
+	"ecart_m": 0.3,
+	"places": 40
+}
