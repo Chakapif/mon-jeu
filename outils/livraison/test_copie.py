@@ -143,6 +143,26 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
     note = Path(t) / "note.md"
     note.write_text("Windows : `abc123`\n[À REMPLIR : la preuve]\n", encoding="utf-8")
     voir(release.notes_ecrites(note, {"x-windows.zip": "abc123"}, ici) and not release.notes_ecrites(note, {"x-linux.zip": "def456"}, ici), "des notes écrites à la main donnent la somme de chaque zip, sinon refus")
+    import relire_brouillon as rb
+    c, z = "8" * 40, {"x-windows.zip": "a" * 64, "INSTALLATION.md": "b" * 64}
+    page = "Somme : " + "a" * 64 + ", code : https://github.com/x/y/tree/v-1"
+    bon = {"tag_name": "v-1", "draft": True, "target_commitish": c, "body": page,
+           "assets": [{"name": n, "state": "uploaded", "digest": "sha256:" + h} for n, h in z.items()]}
+    voir(rb.juger("v-1", c, z, bon, "", {"INSTALLATION.md": "rien"}) == [] and rb.juger("v-1", c, z, dict(bon, target_commitish="main"), c, {}) == [], "un brouillon juste, avec ou sans étiquette déjà posée : on peut publier")
+    for quoi, change, pose, textes, mot in (
+            ("un mot à remplir dans la page", {"body": page + " [À REMPLIR : la preuve]"}, "", {}, "à remplir dans la page"),
+            ("un mot à remplir dans un fichier", {}, "", {"INSTALLATION.md": "@ADRESSE@"}, "à remplir dans INSTALLATION.md"),
+            ("la tête de main au lieu du commit", {"target_commitish": "main"}, "", {}, "l'étiquette n'existe pas"),
+            ("une étiquette sur un autre commit", {}, "9" * 40, {}, "les paquets viennent de"),
+            ("un fichier absent", {"assets": bon["assets"][:1]}, "", {}, "INSTALLATION.md manque"),
+            ("un fichier de trop", {"assets": bon["assets"] + [{"name": "autre.zip", "state": "uploaded", "digest": ""}]}, "", {}, "autre.zip est de trop"),
+            ("une somme fausse", {"assets": [dict(bon["assets"][0], digest="sha256:" + "c" * 64), bon["assets"][1]]}, "", {}, "somme fausse"),
+            ("une somme que GitHub ne donne pas", {"assets": [dict(bon["assets"][0], digest=None), bon["assets"][1]]}, "", {}, "inconnue de GitHub"),
+            ("un envoi coupé", {"assets": [dict(bon["assets"][0], state="starter"), bon["assets"][1]]}, "", {}, "pas arrivé en entier"),
+            ("une page déjà publiée", {"draft": False}, "", {}, "déjà publiée"),
+            ("la somme absente de la page", {"body": "https://github.com/x/y/tree/v-1"}, "", {}, "ne donne pas la somme")):
+        f_ = rb.juger("v-1", c, z, dict(bon, **change), pose, textes)
+        voir(len(f_) == 1 and mot in f_[0], f"brouillon refusé : {quoi}")
     boite = Path(t) / "boite"
     ecrire(boite, "Skydown.txt", "Le code : https://github.com/Chakapif/mon-jeu")
     propre = f.restes_du_nom(boite)

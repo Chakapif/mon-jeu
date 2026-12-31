@@ -101,7 +101,7 @@ def notes(etiquette, depuis, sortie):
 
 def notes_ecrites(fichier, zips_sommes, sortie):
     """Le texte écrit à la main, à la place des notes tirées de git. Il doit donner les sommes de ces zips-là. Ce qui reste
-    « [À REMPLIR » ne bloque pas la préparation, mais verser.sh refuse de l'envoyer."""
+    « [À REMPLIR » passe dans un brouillon, que personne ne voit ; relire_brouillon.py le refuse avant de publier."""
     t = Path(fichier).read_text(encoding="utf-8")
     absentes = [n for n, h in zips_sommes.items() if h not in t.lower()]
     if absentes:
@@ -109,7 +109,7 @@ def notes_ecrites(fichier, zips_sommes, sortie):
         return False
     (sortie / "NOTES.md").write_text(t, encoding="utf-8")
     trous = re.findall(r"\[À REMPLIR[^\]]{0,60}", t)
-    noter("notes :", f"écrites à la main, {len(t.splitlines())} lignes ;", f"{len(trous)} endroit(s) à remplir : pas prêt à verser" if trous else "complètes")
+    noter("notes :", f"écrites à la main, {len(t.splitlines())} lignes ;", f"{len(trous)} endroit(s) à remplir avant de publier" if trous else "complètes")
     return True
 
 
@@ -164,7 +164,7 @@ for f in "${FICHIERS[@]}"; do
 	[ -f "$f" ] || { journal "REFUS : $f manque"; exit 3; }
 	[ "$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")" -lt @LIMITE@ ] || { journal "REFUS : $f dépasse 2 Gio"; exit 3; }
 done
-! grep -qE '\[À REMPLIR|@[A-Z_]+@' NOTES.md INSTALLATION.md || { journal "REFUS : il reste des mots à remplir dans NOTES.md ou INSTALLATION.md"; exit 3; }
+! grep -qE '@[A-Z_]+@' NOTES.md INSTALLATION.md || { journal "REFUS : un mot entre @ est resté dans NOTES.md ou INSTALLATION.md"; exit 3; }
 (sha256sum -c SHA256SUMS.txt 2>/dev/null || shasum -a 256 -c SHA256SUMS.txt) >/dev/null || { journal "REFUS : somme fausse (SHA256SUMS.txt)"; exit 3; }
 gh api "repos/$DEPOT/git/ref/tags/$TAG" >/dev/null || { journal "REFUS : l'étiquette $TAG n'est pas sur GitHub"; exit 4; }
 if etat=$(gh release view "$TAG" --repo "$DEPOT" --json isDraft --jq .isDraft 2>/dev/null); then
