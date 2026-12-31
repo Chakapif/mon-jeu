@@ -66,6 +66,8 @@
 		"vague": {"faire": "Regarde l'horizon : elle s'annonce, puis elle arrive.", "regarder": "La vois-tu venir ?"},
 		"murs": {"faire": "Le bouton frappe le mur le plus proche. Recommence.", "regarder": "La brèche a-t-elle l'air vraie ?"},
 		"elephant": {"faire": "Place-toi devant un mur, puis écarte-toi.", "regarder": "Sa charge, et les arbres qu'il couche."},
+		"statue_cavalier": {"faire": "Va au pied de la statue, dans la cour.", "regarder": "La statue te plaît-elle à cet endroit ?"},
+		"haut_plateau": {"faire": "Le jeu s'arrête quelques secondes, puis tu es là-haut. Regarde autour de toi.", "regarder": "L'endroit vaut-il qu'on y monte ?"},
 		"marche": {"faire": "Parle au marchand, puis clic droit sur l'étal.", "regarder": "Le prix à payer est-il juste ?"},
 		"feux": {"faire": "Prends la torche au brasero, et porte-la d'un feu à l'autre.", "regarder": "La chaîne de feux, vue de loin."},
 		"dome": {"faire": "Ouvre la porte, prends l'escalier.", "regarder": "La montée, et la vue."},
