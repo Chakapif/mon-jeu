@@ -719,13 +719,18 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 	return {"gagne": gagne, "duree": duree, "reste": 100.0 * _lui.personnage.obtenir_pv() / _lui.pv_max}
 
 
+# Seize parties, pas cinq : d'une partie à l'autre la durée va du simple au double, et cinq ne
+# suffisent pas à juger celle du combat. Mesuré le 31/12 : les cinq premières donnent 182 s au
+# milieu, les seize 199 s. La borne, elle, n'a pas bougé.
+const PARTIES_DU_PILOTE := 16
+
 func _combats() -> void:
 	var durees := []
-	for graine in range(1, 6):
+	for graine in range(1, PARTIES_DU_PILOTE + 1):
 		var issue := await _un_combat("tours", graine, 0.05, 420.0)
 		if issue["gagne"]:
 			durees.append(issue["duree"])
-	_verifier(durees.size() >= 3, "le pilote gagne au moins 3 fois sur 5 (%d) : le combat est dur, c'est voulu" % durees.size())
+	_verifier(durees.size() * 5 >= PARTIES_DU_PILOTE * 3, "le pilote gagne au moins 3 fois sur 5 (%d sur %d) : le combat est dur, c'est voulu" % [durees.size(), PARTIES_DU_PILOTE])
 	if durees.is_empty():
 		return
 	durees.sort()
