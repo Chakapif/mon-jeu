@@ -177,6 +177,8 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	if Catalogue.systeme_actif("nourriture"):  # manger pour remonter sa vie, carte d'essai
+		add_child(load("res://scripts/nourriture/repas.gd").new())
 	if Catalogue.systeme_actif(LancerObjets.SYSTEME):
 		var lancer := LancerObjets.new()
 		add_child(lancer)

@@ -64,6 +64,7 @@
 		"panneau_ouverture": {"fichiers": ["res://assets/sons/kenney_rpg/bookOpen.ogg"], "volume_db": -10, "hauteur": 0},
 		"panneau_fermeture": {"fichiers": ["res://assets/sons/kenney_rpg/bookClose.ogg"], "volume_db": -10, "hauteur": 0},
 		"butin": {"fichiers": ["res://assets/sons/kenney_rpg/handleCoins.ogg", "res://assets/sons/kenney_rpg/handleCoins2.ogg"], "volume_db": -4, "hauteur": 0.05},
+		"manger": {"fichiers": ["res://assets/sons/kenney_rpg/handleSmallLeather.ogg", "res://assets/sons/kenney_rpg/handleSmallLeather2.ogg"], "volume_db": -20, "hauteur": 0.15},
 		"objet_jete": {"fichiers": ["res://assets/sons/kenney_rpg/dropLeather.ogg"], "volume_db": -4, "hauteur": 0.08},
 		"clic": {"fichiers": ["res://assets/sons/kenney_interface/click_001.ogg"], "volume_db": -10, "hauteur": 0.03},
 		"refus_mana": {"fichiers": ["res://assets/sons/kenney_interface/error_004.ogg"], "volume_db": -8, "hauteur": 0},

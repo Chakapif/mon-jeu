@@ -21,6 +21,7 @@ const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Larcin := preload("res://scripts/larcin.gd")
+const Repas := preload("res://scripts/nourriture/repas.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -564,6 +565,11 @@ func utiliser(cle: String) -> void:
 	if _donnees.est_une_longue_vue(cle):  # en main, ou rangée ; l'arme reste équipée
 		if _donnees.basculer_la_longue_vue(cle):
 			get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
+	if Repas.est_de_la_nourriture(cle):  # s'asseoir et manger : nourriture/repas.gd
+		var repas := get_tree().get_first_node_in_group(Repas.GROUPE)
+		if repas != null:
+			repas.manger(cle)
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():

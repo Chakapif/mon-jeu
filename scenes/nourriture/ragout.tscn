@@ -1,0 +1,57 @@
+[gd_scene load_steps=9 format=3]
+
+[sub_resource type="StandardMaterial3D" id="matiere_0"]
+albedo_color = Color(0.42, 0.27, 0.15, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="forme_0"]
+material = SubResource("matiere_0")
+top_radius = 0.08
+bottom_radius = 0.05
+height = 0.055
+
+[sub_resource type="StandardMaterial3D" id="matiere_1"]
+albedo_color = Color(0.42, 0.22, 0.1, 1)
+roughness = 0.35
+
+[sub_resource type="CylinderMesh" id="forme_1"]
+material = SubResource("matiere_1")
+top_radius = 0.072
+bottom_radius = 0.072
+height = 0.004
+
+[sub_resource type="StandardMaterial3D" id="matiere_2"]
+albedo_color = Color(0.85, 0.5, 0.2, 1)
+roughness = 0.4
+
+[sub_resource type="SphereMesh" id="forme_2"]
+material = SubResource("matiere_2")
+radius = 0.014
+height = 0.02
+
+[sub_resource type="StandardMaterial3D" id="matiere_3"]
+albedo_color = Color(0.5, 0.28, 0.14, 1)
+roughness = 0.5
+
+[sub_resource type="SphereMesh" id="forme_3"]
+material = SubResource("matiere_3")
+radius = 0.012
+height = 0.018
+
+[node name="Ragout" type="Node3D"]
+
+[node name="Morceau0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0275, 0)
+mesh = SubResource("forme_0")
+
+[node name="Morceau1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("forme_1")
+
+[node name="Morceau2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.054, 0.01)
+mesh = SubResource("forme_2")
+
+[node name="Morceau3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.025, 0.054, -0.015)
+mesh = SubResource("forme_3")
