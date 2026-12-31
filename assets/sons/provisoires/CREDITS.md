@@ -109,7 +109,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `soldat_avion_arrive_1.ogg` | ps_fast_flighby_01.wav | laribum | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/215447/ |
 | `soldat_avion_bombe_1.ogg` | metalPot1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalPot1.ogg`, voir `License.txt` à côté |
 | `soldat_avion_bombe_impact_1.ogg` | Explosion | frolickingdp1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/353928/ |
-| `soldat_avion_canon_1.ogg` | Mk 46 30mm gun - single shot | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/162258/ |
+| `soldat_avion_canon_1.ogg` | Mk 46 30mm gun - single shot (à l’écran : sans titre) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/162258/ |
 | `soldat_avion_obus_impact_1.ogg` | Explosion.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388329/ |
 | `soldat_avion_touche_1.ogg` | BS_Hit_15.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/337354/ |
 | `soldat_chargeur_mis_1.ogg` | metalLatch.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalLatch.ogg`, voir `License.txt` à côté |
@@ -124,15 +124,15 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `soldat_grenade_rebond_1.ogg` | Rubber Metal Wood Impact Collision Bang | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/54850/ |
 | `soldat_impact_corps_1.ogg` | Fist Hitting Hand | Timmeh515 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413292/ |
 | `soldat_impact_corps_2.ogg` | smack.WAV | mrawsome14 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/175345/ |
-| `soldat_impact_decor_1.ogg` | Bullet hit | coolguy244e | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/267341/ |
+| `soldat_impact_decor_1.ogg` | Bullet hit (à l’écran : sans titre) | coolguy244e | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/267341/ |
 | `soldat_impact_decor_2.ogg` | Ricochet wood2.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/96635/ |
 | `soldat_impact_decor_3.ogg` | Ricochet wood3.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/96636/ |
 | `soldat_or_1.ogg` | Up Chime 4 | FoolBoyMedia | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/352669/ |
 | `soldat_roulade_1.ogg` | cloth3.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/cloth3.ogg`, voir `License.txt` à côté |
 | `soldat_tete_1.ogg` | BellPing2.flac | kwahmah_02 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/258179/ |
-| `soldat_tir_1.ogg` | Single Gunshot 5.3.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/391180/ |
-| `soldat_tir_2.ogg` | Single Gunshot 3.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/371041/ |
-| `soldat_tir_3.ogg` | Single Gunshot 6.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388054/ |
+| `soldat_tir_1.ogg` | Single Gunshot 5.3.wav (à l’écran : sans titre) | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/391180/ |
+| `soldat_tir_2.ogg` | Single Gunshot 3.wav (à l’écran : sans titre) | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/371041/ |
+| `soldat_tir_3.ogg` | Single Gunshot 6.wav (à l’écran : sans titre) | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388054/ |
 | `soldat_vide_1.ogg` | metalClick.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalClick.ogg`, voir `License.txt` à côté |
 | `tisseombre_abandon_1.ogg` | wind_monster01.mp3 | Taira Komori | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/211707/ |
 | `tisseombre_alerte_1.ogg` | Pulsacions del cor.wav | flosicalcat59 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/238929/ |
