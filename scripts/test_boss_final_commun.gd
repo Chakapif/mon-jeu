@@ -249,6 +249,26 @@ func _voix() -> void:
 	_verifier(not voix.parle() and AudioServer.get_bus_effect_count(bus) == avant, "le son du jeu revient")
 	voix.dire("air", "essai", 7)
 	_verifier(dites[-1] == "air essai 3", "trois erreurs et plus : le troisième indice")
+	voix.taire()
+	voix.dire("air", "essai", 8)
+	_verifier(dites[-1] == "air essai 2", "jamais deux fois de suite la même phrase : l'indice d'avant")
+	voix.taire()
+	var trou := AudioStreamWAV.new()
+	trou.mix_rate = 8000
+	var silence := PackedByteArray()
+	silence.resize(8000 * 4)
+	trou.data = silence
+	trou.take_over_path("res://assets/voix/boss_final/terre/trou_1.ogg")
+	gardes.append(trou)
+	voix.dire("terre", "trou", 1)
+	_verifier(voix.sous_titre() == "Esprit de la terre — Un trou. Profond.", "ce qu'il dit s'écrit sous l'image : « %s »" % voix.sous_titre())
+	paused = true
+	_verifier(voix._lecteur.stream_paused and voix.sous_titre() == "", "en pause : la voix attend, plus rien d'écrit")
+	paused = false
+	_verifier(not voix._lecteur.stream_paused and voix.sous_titre() != "", "la pause finie, elle reprend")
+	voix._sur_pv(0, 100)  # ce que le personnage lui envoie à sa mort
+	_verifier(not voix.parle() and voix.sous_titre() == "" and AudioServer.get_bus_effect_count(bus) == avant,
+		"le joueur meurt : elle se tait, le son du jeu revient")
 	voix.free()
 	_verifier(AudioServer.get_bus_effect_count(bus) == avant, "supprimée en pleine phrase, elle rend aussi le son")
 
