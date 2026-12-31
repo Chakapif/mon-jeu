@@ -571,6 +571,19 @@ func _tester_le_cercle() -> void:
 	await _sauter()
 	await _secondes(1.3)
 	_verifier(_erreurs == ["eau.cercle"], "sauté une seconde trop tôt : touché %s" % [_erreurs])
+	# Dès qu'il saute, elle ne le suit plus : sorti en sautant, elle se referme derrière lui.
+	await _dresser(1)
+	_sorcier._annoncer("cercle")
+	await _secondes(1.4)
+	var avant_le_saut := _joueur.global_position
+	await _sauter()
+	await _images(6)
+	var fige: Vector3 = _sorcier.magies["ombre"]._centre_fige
+	_verifier(fige != Vector3.INF and ((fige - avant_le_saut) * Vector3(1, 0, 1)).length() < 0.5, "il saute : le centre se fige là où il était")
+	await _secondes(0.6)
+	_poser(Vector3(10.0, 0.0, 12.0))  # retombé, il s'en va
+	await _secondes(0.8)
+	_verifier(_erreurs.is_empty(), "sauté puis parti plus loin : elle ne le suit plus, rien %s" % [_erreurs])
 	# Courir ne sert à rien, il suit.
 	await _dresser(1)
 	_sorcier._annoncer("cercle")
@@ -1233,9 +1246,10 @@ func _tester_rien_ne_sauve_le_sol() -> void:
 		var passees := 0
 		# Le pied des arches tient toujours, au morceau entier près : on ne descend pas plus bas.
 		var pied := _part_des_arches(terrain.bas)
+		var taille: Dictionary = ReglagesBossFinal.lire("ossature")["sorcier"]
 		while terrain.parts().max() > pied + 0.005 and passees < 300:
 			_sorcier.elements = ReglagesBossFinal.ELEMENTS.slice(0, mini(passees / 12, 4))
-			_sorcier.grandir(2.0 * pow(1.3797, _sorcier.phase()))
+			_sorcier.grandir(float(taille["taille"]) * pow(float(taille["grandit"]), _sorcier.phase()))
 			var attaque: String = ["lances", "croix", "implosion", "rayon"][passees % 4]
 			var ici: Vector3 = terrain.sol_le_plus_proche(HAUT + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf() * 28.0)
 			if ici != Vector3.INF:

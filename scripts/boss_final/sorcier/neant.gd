@@ -100,8 +100,9 @@ func _annoncer_sceau() -> void:
 	var lumiere := ShaderMaterial.new()
 	lumiere.shader = preload("res://scripts/boss_final/sorcier/sceau.gdshader")
 	lumiere.set_shader_parameter("gravure", preload("res://assets/boss_final/neant/gravure.png"))
-	lumiere.set_shader_parameter("lumiere", EffetZone.couleur_du_geste("parer"))
-	lumiere.set_shader_parameter("vif", EffetZone.couleur_du_geste("parer", "vif"))
+	# Les couleurs du Néant : l'or « à parer » n'est que dans le cercle au sol (_marque).
+	lumiere.set_shader_parameter("lumiere", couleur("sceau"))
+	lumiere.set_shader_parameter("vif", couleur("sceau_vif"))
 	_signe.material_override = lumiere
 	_suivre_sceau(0.0, 0.0)
 	sorcier.jouer("sort")

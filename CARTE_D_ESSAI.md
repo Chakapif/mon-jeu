@@ -235,6 +235,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
 | Trois marchands : armes, armures, potions | jouable |
+| Le trône et le vieux roi | jouable |
 | Sorts de l'arbre : les coups ultimes | jouable |
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
@@ -3168,10 +3169,10 @@ Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du so
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-Un second pays, quatre fois plus grand, collé au nord de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.
+Un second pays, quatre fois plus grand, derrière la muraille de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.
 
-- **Où** : Par la porte du nord de la muraille, puis le défilé. C'est le seul passage.
-- **Comment l'essayer** : Marcher vers la porte du nord. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.
+- **Où** : Par la porte de guerre de la muraille, puis le défilé. C'est le seul passage.
+- **Comment l'essayer** : Marcher vers la porte de guerre. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.
 - **Pour le mettre dans le jeu** : Rien pour l'instant : le passage demande la muraille, qui n'existe que sur la carte d'essai. Allumé sur la carte d'essai par essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3579,8 +3580,8 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 Dans les terres du Nord, à la sortie du défilé, la route passe un bras de mer à gué. De part et d'autre, deux reines de pierre couronnées et enchaînées, hautes de 46 m, se tiennent dans l'eau profonde ; la seconde est la première en miroir. Le gué se passe à pied ; les reines se voient dès la sortie du défilé.
 
-- **Où** : Les terres du Nord, derrière la porte du nord de la muraille : au bout du défilé.
-- **Comment l'essayer** : « Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.
+- **Où** : Les terres du Nord, derrière la porte de guerre de la muraille : au bout du défilé.
+- **Comment l'essayer** : « Y aller » mène à la porte de guerre. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.
 - **Pour le mettre dans le jeu** : Comme les terres du Nord (fiche « pays_du_nord ») : elles n'existent que derrière la muraille de la carte d'essai.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -4093,6 +4094,23 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 | Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
 | Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
 | Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
+
+## Le trône et le vieux roi
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. Il ne dit rien pour l'instant. Le coffre personnel est passé dans le coin, à gauche du trône.
+
+- **Où** : Dans la grande tour du château, au fond de la salle.
+- **Comment l'essayer** : Entrer dans la grande tour et marcher tout droit jusqu'au trône.
+- **Pour le mettre dans le jeu** : Rien à faire de plus : il vient avec la grande tour ouverte (système « donjon_ouvert »).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Modèle du roi | res://assets/osric/osric.glb | res://assets/osric/osric.glb | `scripts/bdd/data/essai/osric.json` |
+| Place du roi dans la salle (m) | [0.0, 1.99, -5.01] | [0.0, 1.99, -5.01] | `scripts/bdd/data/essai/osric.json` |
+| Son geste (assis, debout) | assis | assis | `scripts/bdd/data/essai/osric.json` |
+| Vers où il regarde (degrés) | 0 | 0 | `scripts/bdd/data/essai/osric.json` |
 
 ## Sorts de l'arbre : les coups ultimes
 
