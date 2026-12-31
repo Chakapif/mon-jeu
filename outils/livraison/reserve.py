@@ -44,7 +44,8 @@ def _ce_dont_il_se_sert(racine, rel, autres):
         for x in doc.get("images", []) + doc.get("buffers", []):
             if x.get("uri") and not x["uri"].startswith("data:"):
                 vus.add(os.path.normpath(os.path.join(d, x["uri"].replace("%20", " "))))
-        tige = os.path.basename(rel).rsplit(".", 1)[0] + "_"
+    if rel.endswith((".glb", ".gltf")):
+        tige = os.path.basename(rel).split(".")[0] + "_"  # « coin.gltf.glb » donne « coin_texture.png »
         vus |= {x for x in voisins if os.path.basename(x).startswith(tige) and x.rsplit(".", 1)[-1] in IMAGES}
     elif rel.endswith((".fbx", ".obj", ".dae", ".blend")):
         vus |= voisins  # leurs liens ne se lisent pas ici : tout le dossier reste

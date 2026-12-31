@@ -477,6 +477,36 @@ func _reliefs_du_paquet() -> void:
 		_noter(haut - bas > 0.05, "« %s » : son sol va de %.1f à %.1f m" % [nom, bas, haut])
 
 
+## Tout ce que le paquet contient se lit : une image laissée dehors par erreur vide le modèle qui s'en sert, sans que
+## rien ne le dise tant qu'on ne passe pas devant.
+func _tout_se_lit() -> void:
+	const SORTES := ["glb", "gltf", "fbx", "tscn", "res", "tres", "png", "jpg", "webp", "svg", "ogg", "wav", "mp3", "gdshader", "ttf", "otf"]
+	var lus := 0
+	var fautes := PackedStringArray()
+	var pile := ["res://"]
+	while not pile.is_empty():
+		var ici: String = pile.pop_back()
+		for d in DirAccess.get_directories_at(ici):
+			if d != ".godot" and ici.path_join(d) != "res://assets/mondes":  # lus octet par octet : _reliefs_du_paquet()
+				pile.append(ici.path_join(d))
+		for f in DirAccess.get_files_at(ici):
+			var chemin := ici.path_join(f).trim_suffix(".remap").trim_suffix(".import")
+			if not chemin.get_extension().to_lower() in SORTES:
+				continue
+			lus += 1
+			var lu: Resource = load(chemin) if ResourceLoader.exists(chemin) else null
+			if lu == null:
+				fautes.append(chemin.trim_prefix("res://"))
+			elif lu is PackedScene and chemin.get_extension() in ["glb", "gltf", "fbx"]:
+				var racine: Node = lu.instantiate()
+				if racine == null:
+					fautes.append(chemin.trim_prefix("res://"))
+				else:
+					racine.free()
+		await get_tree().process_frame
+	_noter(fautes.is_empty() and lus > 0, "tout se lit : %d fichiers, %d en faute %s" % [lus, fautes.size(), ", ".join(fautes.slice(0, 12))])
+
+
 func _sans_dessin() -> void:
 	var a := await _accueil_ouvert()
 	_noter(a != null, "tour cartes : l'accueil est ouvert")
@@ -484,6 +514,7 @@ func _sans_dessin() -> void:
 		get_tree().quit(1)
 		return
 	_reliefs_du_paquet()
+	await _tout_se_lit()
 	var cartes := []
 	for ligne: Node in a._autres.get_node("Liste").get_children():
 		if ligne.name != "Decouverte":
