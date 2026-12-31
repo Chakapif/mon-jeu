@@ -1,10 +1,11 @@
 extends SceneTree
 ## =============================================================================
-## test_histoire_acte2b.gd — Quêtes 10 et 11 : les dix vagues, la nuit du grand siège
+## test_histoire_acte2b.gd — Quêtes 10, 10 bis et 11 : les dix vagues, les feux, la nuit du siège
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_histoire_acte2b.gd
 ## Les fiches, les deux chemins (mercenaires payés ou non), les scripts d'étape joués
-## contre des vagues et une nuit pour rire, et tout ce qu'ils écrivent au journal.
+## contre des vagues et une nuit pour rire, et tout ce qu'ils écrivent au journal. À la fin, les
+## sept feux joués pour de bon sur la carte d'essai, partie écrite et rouverte au milieu.
 
 const Joueur := preload("res://scripts/joueur.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
@@ -13,9 +14,14 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const ApresLaNuit := preload("res://scripts/histoire_acte2b/apres_la_nuit.gd")
 const DixVagues := preload("res://scripts/histoire_acte2b/dix_vagues.gd")
 const NuitDeLaGorge := preload("res://scripts/histoire_acte2b/nuit_de_la_gorge.gd")
+const LesFeux := preload("res://scripts/histoire_acte2b/les_feux.gd")
+const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const PiloteFeux := preload("res://scripts/lieux/feux/pilote_feux.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Butin := preload("res://scripts/butin.gd")
 const Graver := preload("res://scripts/histoire_acte2b/graver.gd")
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!", "soldat du futur"]
-const MIENNES := ["10_les_dix_vagues", "11_la_nuit_du_grand_siege"]
+const MIENNES := ["10_les_dix_vagues", "10b_les_sept_feux", "11_la_nuit_du_grand_siege"]
 
 var _nb_tests := 0
 var _nb_echecs := 0
@@ -34,9 +40,11 @@ func _lancer() -> void:
 	_tester_les_chemins()
 	await _tester_les_vagues()
 	await _tester_le_siege_en_deux_temps()
+	await _tester_les_feux()
 	await _tester_la_nuit()
 	await _tester_la_pierre()
 	_tester_apres_la_nuit()
+	await _tester_les_feux_en_jeu()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -64,7 +72,7 @@ func _tester_les_fiches() -> void:
 	print("\n-- Les fiches --")
 	Recit.oublier()
 	var fautes := Recit.fautes().filter(func(f: String) -> bool: return MIENNES.any(func(m: String) -> bool: return f.begins_with(m)))
-	_verifier(fautes.is_empty(), "aucune faute dans les fiches 10 et 11 %s" % [fautes])
+	_verifier(fautes.is_empty(), "aucune faute dans les fiches 10, 10 bis et 11 %s" % [fautes])
 	for id: String in MIENNES:
 		var texte := FileAccess.get_file_as_string(Recit.DOSSIER.path_join(id + ".json")).to_lower()
 		var bavard := MOTS_INTERDITS.filter(func(m: String) -> bool: return m in texte)
@@ -74,10 +82,10 @@ func _tester_les_fiches() -> void:
 			if etape["type"] == "script":
 				_verifier(etape.has("trace") and etape.has("exemple"), "%s/%s : un script d'étape a aussi sa trace" % [id, etape["id"]])
 	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["essai"]["lignes"]
-	for n in [10, 11]:
-		_verifier(lignes.any(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %d" % n), "quête %d : son bouton « À tester »" % n)
-		var essai: Dictionary = Recit.par_numero(n).get("a_tester", {})
-		_verifier(str(essai.get("commande", "")).begins_with("/lieu ") or essai.get("lieu") is Array, "quête %d : « Y aller » emmène sur place (%s)" % [n, essai])
+	for n: String in ["10", "10b", "11"]:
+		_verifier(lignes.any(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %s" % n), "quête %s : son bouton « À tester »" % n)
+		var essai: Dictionary = Recit.trouver(n).get("a_tester", {})
+		_verifier(str(essai.get("commande", "")).begins_with("/lieu ") or essai.get("lieu") is Array, "quête %s : « Y aller » emmène sur place (%s)" % [n, essai])
 
 
 # --- Les deux chemins, sans scène ----------------------------------------------------------
@@ -143,8 +151,8 @@ func _tester_les_chemins() -> void:
 				break
 		var m = joueur.histoire
 		var chemin := "payés" if payer else "sans or"
-		_verifier(m.sait("fait:10_les_dix_vagues") and m.sait("fait:11_la_nuit_du_grand_siege") and d.quete_en_cours().get("numero", 0) == 12,
-			"%s : les quêtes 10 et 11 s'enchaînent jusqu'à la 12" % chemin)
+		_verifier(m.sait("fait:10_les_dix_vagues") and m.sait("fait:10b_les_sept_feux") and m.sait("fait:11_la_nuit_du_grand_siege") and d.quete_en_cours().get("numero", 0) == 12,
+			"%s : les quêtes 10, 10 bis et 11 s'enchaînent jusqu'à la 12" % chemin)
 		_verifier(m.est_mort("thibault") != payer, "%s : Thibault %s" % [chemin, "vit" if payer else "est mort"])
 		_verifier(m.est_mort("gaspard") and m.est_mort("roland") and m.sait("fait:chateau_tombe") and m.sait("fait:nom_roland"),
 			"%s : Gaspard et Roland morts, le château tombé, le nom gravé" % chemin)
@@ -153,7 +161,7 @@ func _tester_les_chemins() -> void:
 		var dites := notes.filter(func(n: String) -> bool: return n.begins_with("dit : ")).size()
 		var choix := notes.filter(func(n: String) -> bool: return n.begins_with("choix ")).size()
 		var etapes := notes.filter(func(n: String) -> bool: return n.begins_with("étape ")).size()
-		_verifier(dites >= 8 and choix == 2 and etapes >= 12 and notes.any(func(n: String) -> bool: return n == "quête 11 finie : La nuit du grand siège"),
+		_verifier(dites >= 8 and choix == 2 and etapes >= 15 and notes.any(func(n: String) -> bool: return n == "quête 11 finie : La nuit du grand siège"),
 			"%s : tout est au journal (%d phrases, %d choix, %d étapes)" % [chemin, dites, choix, etapes])
 		var passe: Array = d.lignes_du_journal().filter(func(l: Dictionary) -> bool: return str(l["titre"]).begins_with("Les dix vagues"))
 		_verifier(passe.size() == 1 and passe[0]["etat"] == "terminée", "%s : le journal garde le passé des dix vagues" % chemin)
@@ -239,9 +247,7 @@ func _tester_les_vagues() -> void:
 			"\\[histoire\\] dit :  : Un cor, au loin", "\\[histoire\\] dit :  : On ramasse les flèches", "\\[histoire\\] dit :  : Plus personne ne ramasse"]:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	d.replique(Recit.pnj_de("roland"))
-	_verifier(str(d.etape_en_cours().get("id", "")) == "repli", "Roland laisse le mur, on se replie")
-	d.sur_trace("[histoire] passage : repli")
-	_verifier(d.quete_en_cours().get("numero", 0) == 11, "le repli finit la quête 10")
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/torche", "Roland laisse le mur : la quête 10 finit, les feux commencent (%s)" % d.cle_de_l_etape())
 	await _attendre(1.5)
 	_verifier(not is_instance_valid(script) and _au_journal("\\[histoire\\] script « armee » arrêté"),
 		"le script des vagues s'en va quand sa quête n'est plus en cours")
@@ -340,7 +346,15 @@ func _tester_le_siege_en_deux_temps() -> void:
 	_verifier(siege.retenues.has("quete_10") and not siege.partir(), "le départ attend que Roland ait laissé le mur")
 	d.replique(Recit.pnj_de("roland"))
 	await _attendre(0.2)
-	_verifier(siege.retenues.is_empty(), "Roland a laissé le mur : le départ est libre")
+	_verifier(not siege.retenues.has("quete_10"), "Roland a laissé le mur : la quête 10 ne retient plus le départ")
+	var feux: Node = LesFeux.new()
+	root.add_child(feux)
+	feux.commencer(d, d.etape_en_cours())
+	_verifier(siege.retenues.has("quete_10b") and not siege.partir(), "tant que les feux attendent, le départ attend aussi")
+	for i in 3:
+		d.finir_etape()
+	await _attendre(0.2)
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/repli" and siege.retenues.is_empty(), "les feux pris, le départ est libre")
 	siege.partir()
 	_verifier(d.quete_en_cours().get("numero", 0) == 11, "le départ du siège finit le repli : la nuit du grand siège")
 	for motif in ["\\[histoire\\] passage : vague 3 sur 10 tenue \\(vague 3 du siège\\)", "\\[histoire\\] la grande porte a cédé",
@@ -349,8 +363,161 @@ func _tester_le_siege_en_deux_temps() -> void:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	root.get_node("Debug").ligne_notee.disconnect(d.sur_trace)
 	script.queue_free()
+	if is_instance_valid(feux):
+		feux.queue_free()
 	siege.queue_free()
 	await _attendre(0.1)
+
+
+# --- Les sept feux (quête 10 bis) ----------------------------------------------------------
+
+const FAUX_LIEU := """extends Node3D
+var id := "feux"
+var etape := "allumage"
+var buchers: Array = []
+func allumes() -> int:
+	return buchers.filter(func(b: Dictionary) -> bool: return b["allume"]).size()
+func passer_a(voulue: String) -> void:
+	etape = voulue
+	for b: Dictionary in buchers:
+		b["allume"] = false
+"""
+
+
+# Un lieu pour rire : les feux déjà pris par jeu s'éteignent une fois, puis chacun compte.
+func _tester_les_feux() -> void:
+	print("\n-- Les sept feux, un lieu pour rire --")
+	_lignes.clear()
+	var joueur := root.get_node("Joueur")
+	var lieu := _faux(FAUX_LIEU)
+	for i in 7:
+		lieu.buchers.append({"allume": true})
+	lieu.add_to_group(&"lieux_vivants")
+	root.add_child(lieu)
+	var d := _nouveau(joueur)
+	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
+	var scripts: Array[Node] = []
+	d.script_demande.connect(func(etape: Dictionary) -> void:
+		for ancien in scripts.filter(is_instance_valid):
+			ancien.queue_free()
+		scripts.clear()
+		var script: Node = LesFeux.new()
+		root.add_child(script)
+		scripts.append(script)
+		script.commencer(d, etape))
+	d.preparer("10b")
+	await _attendre(1.2)
+	_verifier(lieu.allumes() == 0 and lieu.etape == "veille" and _au_journal("\\[histoire\\] les feux d'alarme : 7 brûlaient déjà"),
+		"allumés avant l'heure, la pluie les a éteints")
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/torche", "et la quête commence au premier")
+	lieu.buchers[0]["allume"] = true
+	await _attendre(1.2)
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/colline", "le premier pris : la colline tenue (%s)" % d.cle_de_l_etape())
+	d.relancer()
+	await _attendre(1.2)
+	_verifier(lieu.allumes() == 1, "la carte rouverte n'éteint rien une deuxième fois")
+	for i in range(1, 6):
+		lieu.buchers[i]["allume"] = true  # deux étapes d'un coup : aucune ne reste derrière
+	await _attendre(2.5)
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/repli", "les autres pris d'avance : il ne reste que le repli (%s)" % d.cle_de_l_etape())
+	d.sur_position(Vector3(-75.0, 0.0, -203.0), "essai")
+	_verifier(d.quete_en_cours().get("numero", 0) == 11, "la porte de guerre finit la quête")
+	for motif in ["quête 10 bis commencée : Les sept feux", "passage : feu 1 pris", "passage : feu 2 pris", "passage : feu 6 pris", "quête 10 bis finie : Les sept feux"]:
+		_verifier(_au_journal("\\[histoire\\] " + motif), "au journal : %s" % motif)
+	for script in scripts:
+		if is_instance_valid(script):
+			script.queue_free()
+	lieu.queue_free()
+	await _attendre(0.1)
+
+
+# La vraie carte : /histoire 10b, un pilote aux vraies touches, la partie écrite et relue au milieu.
+func _tester_les_feux_en_jeu() -> void:
+	print("\n-- Les sept feux, sur la carte d'essai --")
+	_lignes.clear()
+	var auto := root.get_node("Sauvegarde")
+	for reste in [COPIE, COPIE + ".precedent"]:
+		DirAccess.remove_absolute(reste)
+	auto.chemin = COPIE
+	var pilote := await _ouvrir_les_feux()
+	root.get_node("Histoire")._commande({"numero": "10b"})
+	var d = root.get_node("Histoire").deroulement
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/torche", "le bouton mène au début : %s" % d.cle_de_l_etape())
+	_equiper()
+	_verifier(await _piloter(pilote, "carrefour"), "la torche, le premier feu, puis la colline prise à ses deux gardes (%s)" % d.cle_de_l_etape())
+	_verifier(auto._sauvegarder_partie(), "la partie s'écrit au milieu")
+	pilote = await _ouvrir_les_feux()
+	d = root.get_node("Histoire").deroulement
+	var lieu := LieuVivant.trouver(self, "feux")
+	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/carrefour" and lieu.allumes() >= 2, "rouverte : la même étape, %d feux brûlent encore" % lieu.allumes())
+	_verifier(await _piloter(pilote, "repli"), "le bois mouillé prend (%s)" % d.cle_de_l_etape())
+	var porte := Vector3(-75.0, 0.0, -203.0)
+	for i in 60 * 60:
+		if d.quete_en_cours().get("numero", 0) == 11:
+			break
+		pilote._courir_a(porte, 3.0)
+		await physics_frame
+	pilote.lacher_tout()
+	_verifier(d.quete_en_cours().get("numero", 0) == 11 and root.get_node("Joueur").histoire.sait("fait:10b_les_sept_feux"), "à la porte de guerre, la quête finit et la nuit commence")
+	_verifier(_au_journal("\\[lieu\\] feux : feu 2 allumé") and _au_journal("\\[histoire\\] passage : feu 6 pris"), "chaque feu au journal")
+	auto.actif = false
+	DirAccess.remove_absolute(COPIE)
+
+
+const COPIE := "user://test_histoire_acte2b.json"
+
+
+func _ouvrir_les_feux() -> PiloteFeux:
+	var auto := root.get_node("Sauvegarde")
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	auto.demarrer()
+	change_scene_to_file("res://scenes/essai.tscn")
+	for i in 120:
+		await physics_frame
+	for groupe in ["postes_ennemis", "vagues"]:
+		for noeud in get_nodes_in_group(groupe):
+			noeud.set_physics_process(false)
+	var lieu := LieuVivant.trouver(self, "feux")
+	for i in 60 * 60:
+		if Navigation.pour(lieu).est_prete():
+			break
+		await physics_frame
+	return PiloteFeux.new(current_scene.get_node("Player"), lieu)
+
+
+# Une pièce peu commune à son niveau à chaque emplacement : le héros pour lequel les gardes sont réglés.
+func _equiper() -> void:
+	var joueur := root.get_node("Joueur")
+	var niveau: int = joueur.personnage.obtenir_niveau()
+	for emplacement in Catalogue.lister_emplacements():
+		var pieces := Catalogue.filtrer_objets(func(o) -> bool: return o["emplacement"] == emplacement["accepte"] and int(o["armure"]) > 0)
+		pieces.sort_custom(func(a, b) -> bool: return int(a["armure"]) > int(b["armure"]))
+		var id: String = {"arme": "epee", "bouclier": "ecu"}.get(emplacement["id"], pieces[0]["id"] if not pieces.is_empty() else "")
+		if id != "":
+			var cle := Butin.cle(id, "peu_commun", niveau)
+			joueur.inventaire.ajouter(cle, 1)
+			joueur.equiper(emplacement["id"], cle)
+	joueur.personnage.restaurer_tout()
+
+
+# Le pilote joue jusqu'à l'étape [param voulue], cinq minutes au plus. Le héros ne peut pas mourir : le
+# combat des gardes est jugé par test_lieu_feux, ici c'est l'histoire. Sa vie la plus basse est dite.
+func _piloter(pilote: PiloteFeux, voulue: String) -> bool:
+	var d = root.get_node("Histoire").deroulement
+	var perso: Personnage = root.get_node("Joueur").personnage
+	perso.immortel = true
+	var plus_bas := 1.0
+	for i in 60 * 300:
+		plus_bas = minf(plus_bas, float(perso.obtenir_pv()) / perso.obtenir_pv_max())
+		if str(d.etape_en_cours().get("id", "")) == voulue:
+			pilote.lacher_tout()
+			print("   jusqu'à « %s » : %d s, vie la plus basse %d %%" % [voulue, i / 60.0, roundi(plus_bas * 100.0)])
+			return true
+		pilote.jouer()
+		await physics_frame
+	pilote.lacher_tout()
+	return false
 
 
 # --- La nuit, regardée par nuit_de_la_gorge.gd ---------------------------------------------

@@ -1,8 +1,8 @@
 {
-	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. Les feux d'alarme n'y comptent plus (21 h 23) : la porte de guerre n'est qu'un repère. Puis partir.gd (quête 11) emmène au grand siège. Choix provisoires.",
+	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. La quête finit quand Roland laisse le mur ; les feux d'alarme et le repli jusqu'à la porte de guerre sont la 10 bis (10b_les_sept_feux.json). Choix provisoires.",
 	"titre": "Les dix vagues",
 	"acte": 2,
-	"lieu": "le château, puis la porte de guerre",
+	"lieu": "le château",
 	"niveau": 25,
 	"phrases": [
 		{
@@ -329,46 +329,11 @@
 			],
 			"ou": "à ses mannequins, près du mur des noms, là où tu es",
 			"ici": true
-		},
-		{
-			"id": "repli",
-			"type": "aller",
-			"trace": "\\[histoire\\] passage : repli|\\[siège\\] départ vers la gorge",
-			"exemple": "[histoire] passage : repli",
-			"journal": "Replie-toi jusqu'à la porte de guerre, sur la route de la gorge.",
-			"phrases": [
-				{
-					"qui": "",
-					"texte": "Derrière, le mur des noms brûle. On ne se retourne pas.",
-					"voix": ""
-				},
-				{
-					"qui": "",
-					"texte": "Le roi marche. Il ne demande pas où.",
-					"voix": ""
-				},
-				{
-					"qui": "isaure",
-					"texte": "L'enfant est avec moi.",
-					"voix": "",
-					"si": {
-						"sauve:enfant": true
-					}
-				}
-			],
-			"memoire": {
-				"fait:chateau_tombe": true
-			},
-			"lieu": [
-				-75.0,
-				0.0,
-				-203.0
-			],
-			"rayon_m": 15.0,
-			"ou": "à la porte de guerre, sur la route de la gorge"
 		}
 	],
-	"memoire": {},
+	"memoire": {
+		"fait:chateau_tombe": true
+	},
 	"donne": {
 		"emplacement": "cape",
 		"rarete": "rare"

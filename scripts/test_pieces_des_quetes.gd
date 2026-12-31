@@ -65,7 +65,7 @@ func _finir(d: Deroulement, joueur, fiche: Dictionary) -> void:
 func _tester_les_dix_huit() -> void:
 	print("\n-- Les dix-huit quêtes --")
 	var fiches: Array = Recit.quetes()
-	_verifier(fiches.size() == 18, "dix-huit fiches : %d" % fiches.size())
+	_verifier(fiches.size() == 19, "dix-neuf fiches : %d" % fiches.size())
 	var sans_piece: Array[int] = []
 	for fiche: Dictionary in fiches:
 		var numero := int(fiche["numero"])
