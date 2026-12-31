@@ -22,7 +22,9 @@ extends SceneTree
 ## si la boucle du jeu est bloquée (un fil à part tue le processus). --places=depart,cour : ceux-là seuls.
 ## --rapide : deux images par mesure (serveur). --banc=2 : le second banc (départ et église ; anticrénelage,
 ## ciel, matière du sol, brume, lueurs, chaque réglage de l'environnement, filtre des ombres, eau, et l'image
-## à moitié de définition pour comprendre), chaque chose éteinte deux fois en alternant, avec l'écart. --duree-max=<s> : une limite depuis le lancement.
+## à moitié de définition pour comprendre), chaque chose éteinte deux fois en alternant, avec l'écart.
+## --banc=3 : la course (le grand chemin, du départ au château, caméra du jeu, deux passages : saccades
+## comprises) et le combat (8, 16 puis 32 squelettes qui se battent autour du héros immortel, au départ). --duree-max=<s> : une limite depuis le lancement.
 ## Écrit dans <dossier> : banc_<version>_<heure>.txt (lisible, refait après chaque mesure) et
 ## banc_<version>_<heure>_brut.jsonl (une ligne par mesure, écrite tout de suite).
 ## Ce qui n'existe pas dans la version mesurée est sauté, et dit.
@@ -32,6 +34,14 @@ const CARTE := "res://scenes/essai.tscn"
 const VERSION_BANC := 2
 ## Banc 2 (--banc=2) : trois endroits, et ce que le premier banc n'expliquait pas (la carte graphique).
 const PLACES_BANC_2 := ["depart", "eglise"]
+## Banc 3 : la course suit le grand chemin, du départ à la grande porte du château (x, z).
+const COURSE := [Vector2(-20, 184), Vector2(-28, 168), Vector2(-34, 150), Vector2(-26, 134), Vector2(-10, 118),
+	Vector2(8, 96), Vector2(20, 75), Vector2(32, 50), Vector2(42, 28)]
+const COURSES := 2                    # deux passages, pour l'écart
+const COMBAT_PALIERS := [8, 16, 32]   # ennemis autour du héros
+const COMBAT_IDS := ["squelette_guerrier", "squelette_hache", "squelette_bretteur", "squelette_arbaletrier"]
+const COMBAT_POSE_S := 3.0
+const COMBAT_MESURE_S := 6.0
 const SHADERS_EAU := ["res://scripts/eau.gdshader", "res://scripts/eau_lande.gdshader", "res://scripts/iles_eau.gdshader"]
 const SHADERS_SOL := ["res://scripts/sol_lande.gdshader", "res://scripts/ambiance_sol.gdshader", "res://scripts/monde/sol_monde.gdshader"]
 
@@ -85,6 +95,9 @@ var _rallume_s := RALLUME_S
 var _pose_s := POSE_S
 var _dernier_allume := {}       # place -> la dernière mesure tout allumé
 var _uni: StandardMaterial3D
+var _cam_jeu: Camera3D          # celle du jeu, pour la course
+var _cam_du_banc := true        # faux : la caméra du jeu suit le héros (course)
+var _figer_ennemis := true      # faux : les ennemis du combat se battent
 var _photos := false
 ## --rapide (serveur sans carte graphique, deux secondes par image) : moins d'images par mesure.
 var _images_min := IMAGES_MIN
@@ -139,6 +152,8 @@ func _lire_arguments() -> void:
 			_eteint_s = 1.0
 			_rallume_s = 0.8
 			_pose_s = 0.25
+		elif mot == "--banc=3":
+			_banc = 3
 		elif mot.begins_with("--places="):
 			_places_voulues = Array(mot.trim_prefix("--places=").split(",", false))
 		elif mot == "--photos":
@@ -219,6 +234,10 @@ func _lancer() -> void:
 	_ecrire_entete(ouverture_s)
 	_noter("carte_ouverte", {"ouverture_s": ouverture_s, "fenetre": _taille()})
 	_inventaire()
+	if _banc == 3:
+		await _banc_3()
+		_finir("fini")
+		return
 	var choses := _choses() if _banc == 1 else _choses_2()
 	for place: Dictionary in PLACES:
 		if _fini:
@@ -391,6 +410,143 @@ func _attendre_le_calme(maxi: float) -> void:
 	_noter("attente", {"secondes": snappedf(_secondes() - t0, 0.1), "calme": calmes >= CALMES})
 
 
+# ---------------------------------------------------------------------------
+# Banc 3 : la course et le combat
+# ---------------------------------------------------------------------------
+
+func _banc_3() -> void:
+	_resultats["banc3"] = {"courses": [], "combat": []}
+	for i in COURSES:
+		if _fini or _temps_ecoule():
+			break
+		var r := await _course(i + 1)
+		if _fini:
+			return
+		_resultats["banc3"]["courses"].append(r)
+		_noter("course", r)
+		_ecrire_lisible()
+	if not _fini and not _temps_ecoule():
+		await _combat()
+
+
+## Le héros suit le grand chemin à sa vitesse de course, la caméra du jeu derrière lui. Son script
+## est arrêté (il ne tomberait pas, ne s'arrêterait pas) : c'est le banc qui le déplace.
+func _course(numero: int) -> Dictionary:
+	var vitesse := 7.0
+	if is_instance_valid(_joueur) and float(_joueur.get("vitesse") if _joueur.get("vitesse") != null else 0.0) > 0.5:
+		vitesse = float(_joueur.get("vitesse"))
+	var longueur := 0.0
+	for i in COURSE.size() - 1:
+		longueur += (COURSE[i + 1] as Vector2).distance_to(COURSE[i])
+	_cam_du_banc = _cam_jeu == null
+	if _cam_jeu != null:
+		_cam_jeu.make_current()
+	var mode_avant := _joueur.process_mode
+	_joueur.process_mode = Node.PROCESS_MODE_DISABLED
+	var fait := [0.0]
+	_poser_sur_le_chemin(0.0)
+	_noter("course_depart", {"numero": numero, "vitesse_m_s": vitesse, "longueur_m": snappedf(longueur, 0.1), "camera": "jeu" if _cam_jeu != null else "banc"})
+	await _attendre_le_calme(ATTENTE_MAX_S)
+	var avancer := func(dt: float) -> void:
+		fait[0] = minf(fait[0] + vitesse * dt, longueur)
+		_poser_sur_le_chemin(fait[0])
+	var m := await _mesurer(longueur / vitesse, -1, true, avancer)
+	_joueur.process_mode = mode_avant
+	_cam_du_banc = true
+	_cam.make_current()
+	if _fini:
+		return {}
+	m["numero"] = numero
+	m["metres"] = snappedf(fait[0], 0.1)
+	m["vitesse_m_s"] = vitesse
+	return m
+
+
+func _poser_sur_le_chemin(distance: float) -> void:
+	var reste := distance
+	for i in COURSE.size() - 1:
+		var a: Vector2 = COURSE[i]
+		var b: Vector2 = COURSE[i + 1]
+		var d := a.distance_to(b)
+		if reste <= d or i == COURSE.size() - 2:
+			var p := a.lerp(b, clampf(reste / d, 0.0, 1.0))
+			var sol := _sol(Vector3(p.x, 0.0, p.y))
+			_joueur.global_position = sol + Vector3.UP * 0.05  # sans le tourner : la caméra garde son cap
+			return
+		reste -= d
+
+
+## Des squelettes autour du héros immobile (immortel), qui se battent pour de vrai, par paliers.
+func _combat() -> void:
+	var place: Dictionary = PLACES[0]
+	_figer_ennemis = false
+	await _aller(place)
+	if _fini:
+		return
+	var base := await _mesurer(2.0)
+	if _fini:
+		return
+	_resultats["banc3"]["combat_base"] = base
+	_noter("combat_base", {"mesure": base})
+	var scene := load("res://scenes/ennemi.tscn") as PackedScene
+	if scene == null:
+		_remarques.append("combat : res://scenes/ennemi.tscn absent dans cette version")
+		return
+	var poses: Array = []
+	var centre := _joueur.global_position
+	for palier: int in COMBAT_PALIERS:
+		if _fini or _temps_ecoule():
+			break
+		while poses.size() < palier:
+			var i := poses.size()
+			var e: Node3D = scene.instantiate()
+			if "id_pnj" in e:
+				e.set("id_pnj", COMBAT_IDS[i % COMBAT_IDS.size()])
+			var angle := TAU * i / 32.0 + 0.1 * (i / 8)
+			current_scene.add_child(e)
+			e.global_position = _sol(centre + Vector3(cos(angle), 0.0, sin(angle)) * (7.0 + (i % 3) * 2.5)) + Vector3.UP * 0.3
+			poses.append(e)
+		_noter("combat_palier", {"poses": poses.size()})
+		await _mesurer(COMBAT_POSE_S, -1, false)
+		var m := await _mesurer(COMBAT_MESURE_S)
+		if _fini:
+			return
+		m["poses"] = palier
+		m["vivants"] = poses.filter(func(e) -> bool: return is_instance_valid(e) and e.is_inside_tree()).size()
+		_resultats["banc3"]["combat"].append(m)
+		_noter("combat", m)
+		_ecrire_lisible()
+	for e in poses:
+		if is_instance_valid(e):
+			e.queue_free()
+	_figer_ennemis = true
+
+
+func _lisible_3(t: Array[String]) -> void:
+	var r: Dictionary = _resultats.get("banc3", {})
+	t.append("== Course : le grand chemin, du départ à la grande porte du château, caméra du jeu")
+	var images := []
+	for c: Dictionary in r.get("courses", []):
+		images.append(c["image"]["mediane"])
+		t.append("   passage %d : %.0f m à %.1f m/s ; image %.2f ms (95 %% sous %.2f, pire %.2f), %d images au-delà de 33 ms et %d au-delà de 50 ms sur %d ; carte %.2f ms, processeur %.2f ms ; scripts %.2f ms, envoi %.2f ms, reste %.2f ms ; %d appels, %d triangles" % [
+			c["numero"], c["metres"], c["vitesse_m_s"], c["image"]["mediane"], c["image"]["p95"], c["image"]["pire"],
+			c["image"]["plus_de_33ms"], c["image"]["plus_de_50ms"], c["n"], c["carte"]["mediane"], c["dessin"]["mediane"],
+			c["scripts"]["mediane"], c["envoi"]["mediane"], c["reste"]["mediane"], c["appels"], c["triangles"]])
+	if images.size() > 1:
+		t.append("   écart entre les passages : %.2f ms d'image (médiane)" % (images.max() - images.min()))
+	t.append("")
+	t.append("== Combat : des squelettes autour du héros immobile et immortel, au départ, caméra du banc")
+	if r.has("combat_base"):
+		var b: Dictionary = r["combat_base"]
+		t.append("   sans ennemi : image %.2f ms, carte %.2f ms, scripts %.2f ms, reste %.2f ms" % [b["image"]["mediane"], b["carte"]["mediane"], b["scripts"]["mediane"], b["reste"]["mediane"]])
+		for c: Dictionary in r.get("combat", []):
+			t.append("   %d posés (%d encore là) : image %.2f ms (%+.2f ; 95 %% sous %.2f, pire %.2f, %d au-delà de 33 ms), carte %.2f ms (%+.2f), scripts %.2f ms (%+.2f), physique et reste %.2f ms (%+.2f) ; %d appels" % [
+				c["poses"], c["vivants"], c["image"]["mediane"], c["image"]["mediane"] - b["image"]["mediane"], c["image"]["p95"], c["image"]["pire"],
+				c["image"]["plus_de_33ms"], c["carte"]["mediane"], c["carte"]["mediane"] - b["carte"]["mediane"],
+				c["scripts"]["mediane"], c["scripts"]["mediane"] - b["scripts"]["mediane"], c["reste"]["mediane"], c["reste"]["mediane"] - b["reste"]["mediane"], c["appels"]])
+	t.append("")
+
+
 func _poser() -> void:
 	await _mesurer(_pose_s, _images_pose, false)
 
@@ -400,7 +556,7 @@ func _poser() -> void:
 # ---------------------------------------------------------------------------
 
 ## Une fenêtre de mesure : au moins « duree » secondes et « mini » images.
-func _mesurer(duree: float, images_min := -1, garder := true) -> Dictionary:
+func _mesurer(duree: float, images_min := -1, garder := true, chaque := Callable()) -> Dictionary:
 	if images_min < 0:
 		images_min = _images_min
 	var images: Array[float] = []
@@ -438,6 +594,8 @@ func _mesurer(duree: float, images_min := -1, garder := true) -> Dictionary:
 			_reaffirmer()
 		n += 1
 		images.append((maintenant - avant) / 1000.0)
+		if chaque.is_valid():
+			chaque.call((maintenant - avant) / 1000000.0)
 		avant = maintenant
 		if garder:
 			dessin.append(RenderingServer.viewport_get_measured_render_time_cpu(_vp) + RenderingServer.get_frame_setup_time_cpu())
@@ -485,7 +643,13 @@ func _stats(v: Array[float]) -> Dictionary:
 	for x in v:
 		somme += x
 	var mediane: float = tri[tri.size() / 2] if tri.size() % 2 == 1 else (tri[tri.size() / 2 - 1] + tri[tri.size() / 2]) / 2.0
-	return {"mediane": snappedf(mediane, 0.001), "pire": snappedf(tri[-1], 0.001), "moyenne": snappedf(somme / v.size(), 0.001)}
+	var au_dela_33 := 0
+	var au_dela_50 := 0
+	for x in v:
+		au_dela_33 += int(x > 33.4)
+		au_dela_50 += int(x > 50.0)
+	return {"mediane": snappedf(mediane, 0.001), "pire": snappedf(tri[-1], 0.001), "moyenne": snappedf(somme / v.size(), 0.001),
+		"p95": snappedf(tri[mini(tri.size() - 1, int(tri.size() * 0.95))], 0.001), "plus_de_33ms": au_dela_33, "plus_de_50ms": au_dela_50}
 
 
 func _images(n: int) -> void:
@@ -539,6 +703,7 @@ func _preparer_la_carte() -> void:
 	if personnage is Object:
 		personnage.set("immortel", true)
 	var jeu_cam := root.get_camera_3d()
+	_cam_jeu = jeu_cam
 	_cam = Camera3D.new()
 	_cam.name = "CameraDuBanc"
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -561,9 +726,10 @@ func _figer() -> void:
 		var n := carte.get_node_or_null(nom)
 		if n != null:
 			n.process_mode = Node.PROCESS_MODE_DISABLED
-	for e in get_nodes_in_group("ennemis"):
-		e.process_mode = Node.PROCESS_MODE_DISABLED
-	if not _cam.current:
+	if _figer_ennemis:
+		for e in get_nodes_in_group("ennemis"):
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+	if _cam_du_banc and not _cam.current:
 		_cam.make_current()
 	_sans_limite()
 
@@ -592,7 +758,7 @@ func _reaffirmer() -> void:
 	for c: Array in _eteint:
 		if is_instance_valid(c[0]) and c[0].get(c[1]) != c[2]:
 			c[0].set(c[1], c[2])
-	if _cam != null and not _cam.current:
+	if _cam_du_banc and _cam != null and not _cam.current:
 		_cam.make_current()
 
 
@@ -1030,7 +1196,7 @@ func _ecrire_entete(ouverture_s: float) -> void:
 		"Lissage : MSAA %s, FXAA %s, TAA %s ; échelle 3D %.2f (mode %d)" % [["éteint", "x2", "x4", "x8"][clampi(root.msaa_3d, 0, 3)],
 			"allumé" if root.screen_space_aa != Viewport.SCREEN_SPACE_AA_DISABLED else "éteint", "allumé" if root.use_taa else "éteint",
 			root.scaling_3d_scale, root.scaling_3d_mode],
-		"Banc %d : %s" % [_banc, "chaque chose éteinte une fois" if _repetitions == 1 else "chaque chose éteinte %d fois en alternant avec allumé" % _repetitions],
+		"Banc %d : %s" % [_banc, "la course et le combat" if _banc == 3 else "chaque chose éteinte une fois" if _repetitions == 1 else "chaque chose éteinte %d fois en alternant avec allumé" % _repetitions],
 	]
 	_noter("entete", {"lignes": _entete})
 
@@ -1048,6 +1214,8 @@ func _ecrire_lisible() -> void:
 	t.append("« carte » = carte graphique. Médianes. « - » : on gagne en l'enlevant. Une ligne marquée DOUTEUSE ne vaut rien.")
 	t.append("")
 	var tous := []
+	if _banc == 3:
+		_lisible_3(t)
 	for p: String in _resultats:
 		var r: Dictionary = _resultats[p]
 		if not r.has("base"):

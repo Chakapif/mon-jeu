@@ -7,6 +7,8 @@
 #   outils/banc/banc_windows.sh --banc 2              le second banc : réglages de l'image un par un (anticrénelage,
 #                                                     ciel, sol, brume, lueurs, environnement, filtre des ombres, eau,
 #                                                     moitié de définition), départ et église, mesures doublées (~3 min)
+#   outils/banc/banc_windows.sh --banc 3              la course (grand chemin, caméra du jeu, saccades) et le combat
+#                                                     (8, 16, 32 squelettes autour du héros immortel) (~2 min 30)
 #
 # 1. outils/jouer_windows.sh --sans-lancer copie la version et l'importe (rien ne s'ouvre ; long si la
 #    version change beaucoup d'images). 2. banc_image.gd est posé à côté, dans <copie>/banc_pose/ : la
@@ -34,7 +36,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --version) VERSION="${2:-}"; [[ -n "$VERSION" ]] || { echo "ERREUR : --version attend une branche ou un commit" >&2; exit 1; }; shift 2 ;;
     --taille)  TAILLE="${2:-}"; [[ "$TAILLE" =~ ^[0-9]+x[0-9]+$ ]] || { echo "ERREUR : --taille attend LARGEURxHAUTEUR" >&2; exit 1; }; shift 2 ;;
-    --banc)    BANC="${2:-}"; [[ "$BANC" == 1 || "$BANC" == 2 ]] || { echo "ERREUR : --banc attend 1 ou 2" >&2; exit 1; }; shift 2 ;;
+    --banc)    BANC="${2:-}"; [[ "$BANC" =~ ^[123]$ ]] || { echo "ERREUR : --banc attend 1, 2 ou 3" >&2; exit 1; }; shift 2 ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     *)         echo "option inconnue : $1 (voir --help)" >&2; exit 1 ;;
   esac
