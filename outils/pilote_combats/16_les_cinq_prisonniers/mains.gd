@@ -155,7 +155,7 @@ func _pourquoi_rien(case: int) -> String:
 	var c := combat()
 	var ciblage := joueur().get_node_or_null("Ciblage")
 	var cible: Node = ciblage.cible_actuelle() if ciblage != null else null
-	var hud := pilote._hud() if pilote.has_method("_hud") else null
+	var hud: Node = pilote._hud() if pilote.has_method("_hud") else null
 	var dans_hud := "?"
 	if hud != null and hud.get("emplacements_sorts") != null:
 		var cases: Array = hud.emplacements_sorts
