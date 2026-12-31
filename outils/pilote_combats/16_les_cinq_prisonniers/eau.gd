@@ -426,7 +426,7 @@ func _meilleure_suite(loin: float, reste: float, recharges: Dictionary, rang: in
 	if rang >= 6 or reste <= 0.0:
 		return meilleure
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
-	for id: String in au_silence:
+	for id: String in recharges:
 		var fiche: Dictionary = Catalogue.capacite_selon_arme(id, arme)
 		if loin > float(fiche["portee"]) - 0.5 or rang > 0 and recharges[id] > 1.0:
 			continue
@@ -436,7 +436,7 @@ func _meilleure_suite(loin: float, reste: float, recharges: Dictionary, rang: in
 			continue
 		var passe: float = part + float(fiche["duree_action"])
 		var apres := {}
-		for autre: String in au_silence:
+		for autre: String in recharges:
 			apres[autre] = maxf(recharges[autre] - passe, 0.0)
 		apres[id] = maxf(float(fiche["delai_recharge"]) - float(fiche["duree_action"]), 0.0)
 		var total: float = float(fiche["degats"]) + float(fiche.get("degats_explosion", 0.0)) \
