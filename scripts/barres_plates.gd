@@ -479,7 +479,8 @@ func _empiler(montrees: Array) -> void:
 
 
 # Le bloc agrandi de [param ecart] le plus près de l'ancre (bas en [param bas]) qui ne touche
-# aucun bloc posé, monté au plus de [param limite] pixels, ou décalé de côté d'au plus
+# aucun bloc posé, monté au plus de [param limite] pixels (descendu au plus de
+# « descente_max_hauteurs » de sa hauteur : l'ancre est au-dessus de la tête), ou décalé de côté d'au plus
 # « cote_part » de sa largeur ; Rect2() s'il n'y en a pas. Les hauteurs essayées : à l'ancre,
 # puis juste au-dessus de chaque bloc posé autour ; à chaque hauteur, au milieu puis de côté.
 func _trouver_place(posees: Array[Rect2], x: float, bas: float, taille: Vector2, ecart: float, limite: float) -> Rect2:
@@ -491,12 +492,14 @@ func _trouver_place(posees: Array[Rect2], x: float, bas: float, taille: Vector2,
 	for autre: Rect2 in posees:
 		if autre.position.x < gauche + largeur + cote and gauche - cote < autre.end.x:
 			autour.append(autre)
+	var descente := float(reglages["descente_max_hauteurs"]) * hauteur
 	var essais: Array[float] = [bas]
 	for autre: Rect2 in autour:
 		if autre.position.y < bas and bas - autre.position.y <= limite:
-			essais.append(autre.position.y)
-	essais.sort()
-	essais.reverse()  # du plus près de l'ancre au plus haut
+			essais.append(autre.position.y)  # juste au-dessus de lui
+		if autre.end.y + hauteur > bas and autre.end.y + hauteur - bas <= descente:
+			essais.append(autre.end.y + hauteur)  # juste au-dessous, encore au-dessus de la tête
+	essais.sort_custom(func(a: float, b: float) -> bool: return absf(a - bas) < absf(b - bas))  # du plus près de l'ancre au plus loin
 	for fond: float in essais:
 		for decale: float in [0.0, -cote, cote]:
 			var bloc := Rect2(gauche + decale, fond - hauteur, largeur, hauteur)

@@ -166,7 +166,7 @@ func _lancer() -> void:
 	fournisseur.set("vise", douze[7])
 	fournisseur.add_to_group(barres.GROUPE_EFFETS)
 	root.add_child(fournisseur)
-	await _images(10)
+	await _images(40)  # sa barre grandit d'un coup, les voisines glissent
 	_verifier(barres.barre_de(douze[7]).effets.size() == 1 and barres.barre_de(douze[0]).effets.is_empty(),
 		"un effet du héros se lit sur la bonne barre, avec son temps")
 	_sans_recouvrement(barres, douze, "avec un effet")
@@ -252,7 +252,7 @@ func _pres_des_tetes(barres: CanvasLayer, liste: Array, quand: String) -> void:
 	var limite := float(barres.reglages["poussee_max_hauteurs"]) * (float(barres.reglages["hauteur_px"]) + float(barres.reglages["ecart_px"]))
 	var pire := 0.0
 	for b in _vues(barres, liste):
-		pire = maxf(pire, b.poussee_visee)
+		pire = maxf(pire, absf(b.poussee_visee))
 	_verifier(pire <= limite + 0.5, "%s : chaque barre reste près de sa tête (%.0f px au plus, %.0f permis)" % [quand, pire, limite])
 
 
