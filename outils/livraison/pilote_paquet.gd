@@ -771,8 +771,13 @@ func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
 		return
 	var ici = JSON.parse_string(JSON.stringify(get_node("/root/Joueur").vers_dictionnaire()))
 	var ecarts := PackedStringArray()
-	_comparer(ecrite["joueur"], ici, "", ecarts)
-	_comparer(ecrite["compte"], JSON.parse_string(JSON.stringify(get_node("/root/Sauvegarde")._compte_a_ecrire())), "compte", ecarts)
+	var compte = JSON.parse_string(JSON.stringify(get_node("/root/Sauvegarde")._compte_a_ecrire()))
+	# Voulu (#1880) : la longue-vue divine, donnée à tous par les versions d'essai, est au maître du jeu ; le joueur a la
+	# simple à la place. L'échange se vérifie, puis la divine ne compte plus comme une perte.
+	if "\"longue_vue\"" in JSON.stringify(ecrite):
+		_noter("longue_vue_commune" in JSON.stringify([ici, compte]) and not "longue_vue" in ici["inventaire"], "partie %s : la longue-vue divine est devenue la simple" % quand)
+	_comparer(_sans_la_divine(ecrite["joueur"]), _sans_la_divine(ici), "", ecarts)
+	_comparer(_sans_la_divine(ecrite["compte"]), _sans_la_divine(compte), "compte", ecarts)
 	var place := Vector3(ecrite["position"]["x"], 0.0, ecrite["position"]["z"])
 	var loin := _a_plat(_heros().global_position - place).length()
 	# La règle du jeu (retour_sur.gd) : un ennemi trop près de sa place, et il rouvre au refuge. Les ennemis bougent :
@@ -785,11 +790,24 @@ func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
 		", au refuge : un ennemi à %.0f m de là" % ennemi if ecarte else ""])
 
 
+# Sans la longue-vue divine, ni la place vide qu'elle laisse dans une liste.
+func _sans_la_divine(quoi: Variant) -> Variant:
+	if quoi is Array:
+		return quoi.filter(func(x: Variant) -> bool: return not (x is String and x in ["", "longue_vue"]) and not (x is Dictionary and (x.is_empty() or x.get("cle") == "longue_vue"))).map(_sans_la_divine)
+	if quoi is Dictionary:
+		var reste := {}
+		for cle in quoi:
+			if not cle in ["longue_vue", "longue_vue_a_sa_place"]:
+				reste[cle] = _sans_la_divine(quoi[cle])
+		return reste
+	return quoi
+
+
 func _comparer(avant: Variant, apres: Variant, ou: String, ecarts: PackedStringArray) -> void:
 	if avant is Dictionary and apres is Dictionary:
 		for cle in avant:
-			if cle in ["pv", "mana"]:
-				continue  # ils remontent seuls
+			if cle in ["pv", "mana", "nombre_etapes"]:
+				continue  # ils remontent seuls ; le nombre d'étapes d'une quête est celui de la version ouverte
 			if apres.has(cle):
 				_comparer(avant[cle], apres[cle], ou + "/" + str(cle), ecarts)
 			else:
