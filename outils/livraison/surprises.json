@@ -1,4 +1,0 @@
-{
-	"_": "Ce que les notes de version ne racontent pas (release.py) : une ligne qui contient un de ces mots est retirée, et écrite dans A-RELIRE.txt. Choix provisoire (31/12) : les boss, les lieux cachés, la fin, les récompenses.",
-	"mots": ["boss", "sorcier", "sauron", "garm", "vorndrak", "cethiel", "tisseombre", "benkei", "garlon", "gardien", "dragon", "phénix", "phenix", "griffon", "kraken", "poulpe", "ver ", "titre", "œuf", "oeuf", "secret", "caché", "cachée", "fin de l'histoire", "dernier", "dernière", "néant", "neant", "roi déchu", "nécromancien", "navire fantôme", "épave", "luthien"]
-}

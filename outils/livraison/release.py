@@ -8,7 +8,7 @@ BROUILLON (invisible des joueurs) et refuse tout le reste : publier, changer une
 de plus de 2 Gio, un fichier dont la somme a changé. Rien n'est envoyé par release.py.
 
 Les notes : le titre de chaque fusion de main entre les deux étiquettes (git log --first-parent), sans ce
-qui ne regarde que nous (essais, tests, outils, documents), sans les surprises (surprises.json) et avec les
+qui ne regarde que nous (essais, tests, outils, documents), sans ce qui en dirait trop (mots_retires.json) et avec les
 noms remplacés (noms.json). Ce qui est retiré est écrit dans A-RELIRE.txt, avec la raison.
 Tout ce qui se passe est écrit dans <sortie>/release.log.
 """
@@ -61,13 +61,13 @@ def titres(depuis, etiquette):
 
 def notes(etiquette, depuis, sortie):
     noms = json.loads((ICI / "noms.json").read_text()).get("lisibles", {})
-    surprises = json.loads((ICI / "surprises.json").read_text()).get("mots", [])
+    surprises = json.loads((ICI / "mots_retires.json").read_text()).get("mots", [])
     motif_surprise = re.compile("|".join(re.escape(m) for m in surprises), re.I) if surprises else None
     motif_noms = re.compile("|".join(re.escape(m) for m in sorted(noms, key=len, reverse=True)), re.I) if noms else None
     gardes, retires = [], []
     for t in titres(depuis, etiquette):
         if motif_surprise and motif_surprise.search(t):
-            retires.append(f"surprise ({motif_surprise.search(t).group(0)}) : {t}")
+            retires.append(f"mot retiré ({motif_surprise.search(t).group(0)}) : {t}")
             continue
         if COULISSES.search(t):
             retires.append(f"coulisses ({COULISSES.search(t).group(0)}) : {t}")
