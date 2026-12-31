@@ -24,6 +24,7 @@
 		"jamais_vu_dragon_grand": {"faire": "Clic droit sur ton dragon pour monter, puis envole-toi.", "regarder": "Le décollage, et la carte vue de son dos."},
 		"orage_des_iles": {"faire": "Bats-toi contre Cethiel, et lève les yeux vers les îles.", "regarder": "L'orage qui se lève autour des îles, pendant le combat."},
 		"rochers": {"faire": "Monte sur la grande colline et frappe le rocher, côté pente.", "regarder": "Le rocher qui dévale, et ce qu'il écrase en bas."},
+		"jamais_vu_pluie_d_etoiles": {"faire": "Suis la colonne de lumière jusqu'au cratère. Pare sa taille, sors de son fracas, et frappe quand il brille en blanc.", "regarder": "L'étoile qui traverse le ciel, puis son gardien qui sort de terre."},
 		"voyage_en_train": {"faire": "Parle au chauffeur, sur le quai, puis choisis la carte de jeu. Un train te ramène.", "regarder": "Le voyage dans la galerie, et ta quête qui t'attend au retour, à la même étape."},
 		"montreur": {"faire": "Clic droit sur Aldric, à l'entrée de l'arène, puis un clic sur ce que tu veux voir.", "regarder": "Trouves-tu facilement ce que tu cherches ?"},
 		"montreur_vorndrak": {"faire": "Clic droit sur lui : ses gestes, la vue de près, la lumière.", "regarder": "Sa taille à côté du héros, ses ailes, ses yeux."},

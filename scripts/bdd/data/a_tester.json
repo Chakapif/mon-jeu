@@ -143,6 +143,12 @@
 					"trace": "\\[train\\] départ vers : "
 				},
 				{
+					"id": "jamais_vu_pluie_d_etoiles",
+					"texte": "Jamais vu : une étoile tombe, bats son gardien",
+					"commande": "/etoile",
+					"trace": "\\[étoile\\] gardien vaincu"
+				},
+				{
 					"id": "montreur",
 					"texte": "Va chez Aldric : clic droit, et choisis une créature",
 					"lieu": [

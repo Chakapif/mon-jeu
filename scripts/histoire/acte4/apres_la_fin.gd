@@ -89,13 +89,15 @@ static func asseoir_les_squelettes(noeud: Node) -> int:
 	return assis
 
 
-## La forteresse presque vide : tous partis, sauf « restent ». Renvoie combien.
+## La forteresse presque vide : tous partis, sauf « restent » (un nom de personnages.json, ou
+## l'identifiant d'un PNJ : « pnj_chauffeur », le train mène toujours ailleurs). Renvoie combien.
 static func vider_la_forteresse(noeud: Node, fiche: Dictionary) -> int:
 	var restent: Array = reglage(fiche, "restent", ["isaure"])
 	var partis := 0
 	for pnj: Node in noeud.get_tree().get_nodes_in_group("pnj_amicaux").duplicate():
-		var qui := Recit.qui_est(str(pnj.get("id_pnj")))
-		if pnj is Node3D and not qui in restent:
+		var id_pnj := str(pnj.get("id_pnj"))
+		var qui := Recit.qui_est(id_pnj)
+		if pnj is Node3D and not qui in restent and not id_pnj in restent:
 			(pnj as Node3D).visible = false
 			pnj.process_mode = Node.PROCESS_MODE_DISABLED
 			pnj.remove_from_group("pnj_amicaux")
