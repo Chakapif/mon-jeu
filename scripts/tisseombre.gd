@@ -9,8 +9,10 @@ extends Node
 ## dans data/force_des_sorts.json. L'écran est ecran_tisseombre.gd, le corps et les fils
 ## signes_tisseombre.gd : ils suivent les signaux.
 ##
-## HORS -> FORME : la touche de la forme, avec assez de mana. La barre de mana devient la
-##   barre du Vide : elle se vide de plus en plus vite, les sorts la remplissent.
+## Il garde son équipement. HORS : ses sorts coûtent de la mana comme les autres.
+## HORS -> FORME : la touche de la forme, avec assez de mana. Le temps de la forme seulement,
+##   la barre de mana devient la barre du Vide : elle se vide de plus en plus vite, les sorts
+##   la remplissent.
 ## FORME -> ABANDON : la même touche, tenue. Barre à zéro, on meurt. On en sort vivant en
 ##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
 ## -> EPUISE quelques secondes, puis HORS.
@@ -157,10 +159,8 @@ func prendre() -> String:
 	if _combat.bouclier_leve():  # il n'en a pas : celui qui était levé se baisse
 		_combat.interrompre()
 	_donnees.personnage.sorts.preter(talents.barre(reglages()["barre"]))
-	# Avant les signes : ils se posent sur le corps habillé.
-	var tenue := _tenue()
-	_donnees.personnage.equipement.preter(tenue)
-	_noter("tenue prêtée : " + ", ".join(tenue.values()))
+	# Rien de prêté : il joue avec son équipement à lui (equipement.rendre(), plus bas, ne
+	# rend que la tenue prêtée par une version d'avant, dans une partie déjà ouverte).
 	for chemin: String in [ECRAN, SIGNES]:
 		var vu: Node = (load(chemin) as GDScript).new()
 		_vus.append(vu)
@@ -193,33 +193,6 @@ func rendre() -> void:
 	_hud.rendre_la_mana()
 	_eveiller(false)
 	_noter("style rendu")
-
-
-# Emplacement -> objet prêté. Chaque pièce a la rareté et le niveau de celle qu'elle remplace :
-# la façon de jouer ne donne ni ne retire de force. Un emplacement vide reçoit une pièce
-# commune à son niveau. Un bâton ou une robe déjà à lui reste sur lui, avec son enchantement.
-func _tenue() -> Dictionary:
-	var p: Personnage = _donnees.personnage
-	var prete := {}
-	for place: String in reglages()["tenue"]:
-		var id: String = reglages()["tenue"][place]
-		if not Equipement.emplacements().has(place) or Catalogue.obtenir_objet(id).is_empty():
-			continue
-		var sien := p.equipement.a_lui(place)
-		var objet: Dictionary = Butin.objet_possede(sien)
-		if objet["id"] == id or place == "arme" and Caracteristiques.de_l_arme(sien) == Caracteristiques.INTELLIGENCE:
-			prete[place] = sien
-			continue
-		var rarete: String = Butin.RARETE_COMMUNE
-		var niveau := p.obtenir_niveau()
-		if sien != "" and Butin.a_un_niveau(sien):
-			rarete = str(Catalogue.obtenir_objet(sien)["rarete"])
-			if Catalogue.rarete_a_part(rarete):  # divine : le mieux qui existe à son niveau
-				rarete = "legendaire"
-			else:
-				niveau = int(objet.get("niveau", 1))
-		prete[place] = Butin.cle(id, rarete, niveau, Caracteristiques.INTELLIGENCE if Caracteristiques.actif() else "")
-	return prete
 
 
 func _eveiller(oui: bool) -> void:

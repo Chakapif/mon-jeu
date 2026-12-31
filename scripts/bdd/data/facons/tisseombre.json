@@ -1,7 +1,5 @@
 {
 	"_lisez_moi": "Le Tisseombre (système « tisseombre », réservé à la carte d'essai) : scripts/tisseombre.gd. On le prend avec « /heros style tisseombre », on le quitte avec « /heros style normal ». Toutes les parts vont de 0 à 1, les durées sont en secondes de jeu. La force des sorts est ailleurs, en % de l'attaque automatique : force_des_sorts.json. Tout est provisoire.",
-	"_tenue": "Emplacement, puis objet prêté tant qu'il est Tisseombre, avec la rareté et le niveau de ce qu'il porte à cet endroit. Les siens ne bougent pas et reviennent avec son héros.",
-	"tenue": {"arme": "baton", "torse": "robe_magicien", "casque": "chapeau_magicien", "bouclier": "livre_magicien"},
 	"barre": ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dash", "dispersion"],
 	"_dispersion": "À la place du bouclier : il n'en a pas, et n'en lève aucun. Pendant « duree_s », chaque coup lui prend « reduction » de moins : à 1, rien ne l'atteint, ni coup, ni zone, ni brûlure, ni poison, ni coup doré, ni étourdissement, ni recul. Seule une mort imposée, le vide sous ses pieds, passe encore (provisoire). Il marche, mais n'attaque pas et ne lance rien, pas même l'esquive. La barre du Vide et la montée de la puissance s'arrêtent, puis reprennent où elles en étaient. Sa recharge est « delai_recharge » de son sort. Provisoire.",
 	"dispersion": {
