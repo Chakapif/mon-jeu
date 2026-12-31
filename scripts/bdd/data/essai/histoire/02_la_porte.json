@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : scripts/histoire/acte1a/porte.gd provoque tout (cloche, nuit, vague de l'horloge, vague simple sinon, Roland qui vient à l'aube) ; le mur des noms dans la cour (acte1a.json). Choix provisoires.",
+	"_etat": "branché : les bombes de Gaspard, un point de talent avant la nuit, un corps à dépecer à l'aube, le coffre du donjon (en_chemin.gd) ; scripts/histoire/acte1a/porte.gd provoque la nuit (cloche, vague de l'horloge, vague simple sinon, Roland qui vient à l'aube) ; le mur des noms dans la cour (acte1a.json). Les bombes sont données par l'étape « point », celle qui suit Gaspard. Choix provisoires.",
 	"titre": "La porte",
 	"acte": 1,
 	"lieu": "la forteresse",
@@ -30,6 +30,60 @@
 					"voix": ""
 				}
 			]
+		},
+		{
+			"id": "bombes",
+			"type": "parler",
+			"qui": "gaspard",
+			"journal": "Gaspard, le marchand, est juste derrière la grande porte.",
+			"phrases": [
+				{
+					"qui": "gaspard",
+					"texte": "Trois bombes. Tu me les paieras si tu es là demain.",
+					"voix": ""
+				},
+				{
+					"qui": "gaspard",
+					"texte": "Tu les jettes, et tu ne restes pas à côté.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				65,
+				0,
+				-6
+			],
+			"ou": "à l'étal de Gaspard, derrière la grande porte"
+		},
+		{
+			"id": "point",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[talents\\] (point mis|choix pris) : ",
+			"exemple": "[talents] point mis : coup_lourd (Coup lourd), reste 0",
+			"journal": "Avant la nuit, place un point de talent (N).",
+			"lieu": [
+				65,
+				0,
+				-6
+			],
+			"ou": "là où tu es",
+			"ici": true,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "roland",
+						"texte": "Tu tiens ton arme comme ceux d'avant. Apprends autre chose.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"bombe_feu": 3
+				},
+				"deja": "talents",
+				"laisse_apres_s": 60,
+				"pres_m": 80
+			}
 		},
 		{
 			"id": "portes",
@@ -81,6 +135,49 @@
 			"ici": true
 		},
 		{
+			"id": "os_des_morts",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[metier\\] dépecé ",
+			"exemple": "[metier] dépecé squelette_hache#4 : tué à l'arme, gardé 4 os_long parmi 4 os_long, rang Apprenti",
+			"journal": "Les morts sont devant la porte. Fouille-les, puis garde leurs os.",
+			"lieu": [
+				62,
+				0,
+				-10
+			],
+			"ou": "les morts tombés devant les portes de la forteresse",
+			"ici": true,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Ceux-là ne se relèveront pas. Leurs os servent encore.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 60,
+				"pres_m": 120,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Tu les laisses aux corbeaux.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Tu essuies la lame.",
+					"voix": "",
+					"si": {
+						"non:passe:02_la_porte/os_des_morts": true
+					}
+				}
+			]
+		},
+		{
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
@@ -107,6 +204,41 @@
 			],
 			"ou": "dans la cour de la forteresse, devant le mur des noms",
 			"ici": true
+		},
+		{
+			"id": "coffre",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[fenetre\\] ouverte : coffre personnel",
+			"exemple": "[fenetre] ouverte : coffre personnel",
+			"journal": "Dans le donjon, un coffre. Ouvre-le.",
+			"lieu": [
+				110,
+				1,
+				-4.6
+			],
+			"ou": "le coffre, dans le donjon de la forteresse",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "roland",
+						"texte": "Il y a un coffre, dans le donjon. Ce que tu y laisses reste, même sans toi.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 60,
+				"pres_m": 15
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "D'autres s'en sont servis avant toi.",
+					"voix": "",
+					"si": {
+						"non:passe:02_la_porte/coffre": true
+					}
+				}
+			]
 		}
 	],
 	"memoire": {},

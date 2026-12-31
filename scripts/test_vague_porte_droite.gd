@@ -59,6 +59,7 @@ func _lancer() -> void:
 		if horloge.en_cours() != "":
 			horloge.arreter()
 		d.preparer(2)
+		_jusqu_aux_portes(d)
 		_aller(Vector3(0, 0, 0))
 		await _secondes(1.0)
 		Horloge.imposee = 1
@@ -124,3 +125,10 @@ func _aller(ou: Vector3) -> void:
 func _secondes(s: float) -> void:
 	for i in roundi(s * 60.0):
 		await physics_frame
+
+
+# La grande porte, Gaspard, le point de talent : joués pour de bon par
+# test_histoire_quete2 ; ici, ils sont faits, et les portes attendent.
+func _jusqu_aux_portes(d) -> void:
+	for etape: String in ["route", "bombes", "point"]:
+		d.finir_etape(etape)
