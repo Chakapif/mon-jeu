@@ -435,7 +435,7 @@ func _fermer_le_passage() -> void:
 	if passage == null:
 		return
 	if "arches" in sorcier:
-		sorcier.arches.eteindre()  # elle reste là, éteinte
+		sorcier.arches.fermer_les_passages("franchie" if etape == Etape.PLATEFORME else "étape %s" % str(Etape.keys()[etape]).to_lower())
 	else:
 		passage.queue_free()
 	passage = null
