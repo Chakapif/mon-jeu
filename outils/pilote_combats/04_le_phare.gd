@@ -276,7 +276,12 @@ func _monter(p) -> bool:
 		var angle_avant := atan2(avant.z, avant.x)
 		var ecart := wrapf(angle_avant - angle, -PI, PI)
 		var loin := _a_plat(la).length()
-		if _jusqu_au_pied and _a_plat(la - avant).length() < 2.0:
+		if loin < float(_phare.reglages["tour"]["rayon_m"]) and la.y < 1.5:
+			# Dans la tour (entré en se battant) : la porte, vers +x, d'abord en face, puis dehors. Il
+			# visait la rampe à travers le mur (045526, traite 1, quinze minutes).
+			_dire(p, "dans la tour, il ressort par la porte")
+			vise = Vector3(2.0, 0.0, 0.0) if absf(la.z) > 0.3 and la.x < 2.6 else Vector3(float(_phare.reglages["tour"]["rayon_m"]) + 3.5, 0.0, 0.0)
+		elif _jusqu_au_pied and _a_plat(la - avant).length() < 2.0:
 			_pied_atteint = true
 			lacher(p)
 			return true

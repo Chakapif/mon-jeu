@@ -2209,8 +2209,13 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	# Le joueur a fait ce qui est écrit : il attend, frappe ce qui l'attaque, et rien d'autre.
 	var attente := _temps
 	var laissee_dite := false
+	# Un choix dont l'autre issue est « la vague suivante » (quête 10 : mercenaires, étal) : comme un
+	# joueur pressé, il la laisse venir, et la pause entre deux vagues dure une minute et demie.
+	var issue_de_vague: bool = type == "choisir" and (etape.get("options", []) as Array).any(func(o: Variant) -> bool: return o is Dictionary and str(o.get("trace", "")).contains("vague"))
 	# Les dix vagues (quête 10) : jusqu'à quatre vagues dans une étape, une longue pause entre deux.
-	var patience := 2400.0 if cle.begins_with("10_") and type in ["tenir", "script"] else maxf(RIEN_S, _attente_d_une_chose_laissee(etape))
+	var patience := 2400.0 if cle.begins_with("10_") and type in ["tenir", "script"] else maxf(400.0 if issue_de_vague else RIEN_S, _attente_d_une_chose_laissee(etape))
+	if issue_de_vague and der.cle_de_l_etape() == cle:
+		_noter("étape %s : il ne le fait pas ; l'autre issue est la vague suivante, il l'attend (au plus %d s)" % [cle, roundi(patience)])
 	while der.cle_de_l_etape() == cle and _temps - attente < patience:
 		if patience > RIEN_S and _attente_d_une_chose_laissee(etape) > 0.0:
 			# Pas faite : l'histoire la laisse quand il est resté là assez longtemps (en_chemin.gd,
@@ -2225,7 +2230,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 				_noter("étape %s : pas faite ; il reste près du lieu, l'histoire la laisse au bout de %d s" % [cle, roundi(patience)])
 		await _attendre(1.0)
 		_soigner()
-		if type in ["tenir", "attendre", "battre", "script"]:
+		if issue_de_vague:
+			_nouveau_a = _temps
+		if type in ["tenir", "attendre", "battre", "script"] or issue_de_vague:
 			var proche := _ennemi_proche(60.0 if patience > RIEN_S else 15.0)
 			if proche != null:
 				await _tuer(proche)
