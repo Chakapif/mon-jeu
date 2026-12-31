@@ -47,6 +47,8 @@ extends Node3D
 
 const VITESSE_MONTEE := 8.0   # m/s, au plus ; trois fois plus pour redescendre
 const VITESSE_RECUL := 15.0   # m/s, quand il y a de nouveau de la place
+const Calques := preload("res://scripts/calques.gd")
+const HAUTEUR_OEIL := 1.6     # m : celle de combat_joueur.gd, d'où partent les tirs
 
 # --- Réglages modifiables dans l'Inspecteur (nœud CameraPivot) ------------
 @export var sensibilite: float = 0.003          # radians par pixel de souris
@@ -113,6 +115,7 @@ var _capturee := false   # le système a bien capturé la souris (pas sans fenê
 var _serree := 0.0       # 0 : de la place derrière le héros ; 1 : dos au mur
 var _retenue := INF      # longueur du bras à ne pas dépasser (m)
 var _montee_notee := false
+var _embrasure := false  # la caméra est dans une meurtrière (voir _dans_l_embrasure)
 
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
@@ -162,6 +165,8 @@ func _process(delta: float) -> void:
 
 # Après le bras, qui vient de placer la caméra (process_physics_priority).
 func _physics_process(delta: float) -> void:
+	if _dans_l_embrasure():
+		return
 	var court := Catalogue.reglage("camera_bras_court_m")
 	var place := _place_derriere(court)
 	if place >= court and _serree == 0.0 and _retenue == INF:
@@ -186,6 +191,40 @@ func _physics_process(delta: float) -> void:
 	var regard := pitch_pivot.rotation.x
 	spring_arm.rotation.x = part * (minf(regard, deg_to_rad(Catalogue.reglage("camera_regard_bas_deg"))) - regard)
 	_noter_la_montee()
+
+# Le clic droit tenu, face à une meurtrière (sa « CollisionMeurtriere », calque des créneaux) :
+# la caméra passe dans l'embrasure, à hauteur d'œil, comme l'œil de combat_joueur.gd ; on ne
+# vise pas dans la pierre. « camera_meurtriere_m » : à quelle distance devant le héros (0 : jamais).
+func _dans_l_embrasure() -> bool:
+	var avance: float = Catalogue.reglage("camera_meurtriere_m")
+	var devant := Vector3.ZERO
+	if avance > 0.0 and clic_droit and _joueur.is_physics_processing():
+		devant = -global_basis.z
+		devant.y = 0.0
+		devant = devant.normalized()
+		var ceinture := _joueur.global_position + Vector3.UP * 0.6
+		var touche := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(ceinture, ceinture + devant * avance, Calques.CRENEAUX))
+		if touche.is_empty() or not _est_une_meurtriere(touche):
+			devant = Vector3.ZERO
+	var dedans := devant != Vector3.ZERO
+	if dedans != _embrasure:
+		_embrasure = dedans
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", ("dans l'embrasure d'une meurtrière, %.1f m devant le héros, en %s" % [avance,
+			debug.lieu(_joueur.global_position)]) if dedans else "sortie de l'embrasure, en %s" % debug.lieu(_joueur.global_position))
+	if dedans:
+		_camera.global_position = _joueur.global_position + Vector3.UP * HAUTEUR_OEIL + devant * avance
+	return dedans
+
+
+static func _est_une_meurtriere(touche: Dictionary) -> bool:
+	var corps := touche["collider"] as CollisionObject3D
+	if corps == null:
+		return false
+	var forme := corps.shape_owner_get_owner(corps.shape_find_owner(touche["shape"])) as Node
+	return forme != null and forme.name.begins_with("CollisionMeurtriere")
+
 
 # Une ligne au journal de partie à chaque fois qu'elle est montée.
 func _noter_la_montee() -> void:

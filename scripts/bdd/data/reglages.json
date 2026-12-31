@@ -28,6 +28,8 @@
 	"camera_montee_m": 2.2,
 	"camera_regard_bas_deg": -45.0,
 	"camera_montee_s": 0.4,
+	"_camera_meurtriere_m": "Devant une meurtrière (CollisionMeurtriere, calque des créneaux), le clic droit tenu, la caméra passe dans l'embrasure, à cette distance devant le héros, à hauteur d'œil : on ne vise pas dans la pierre. 0 : jamais (carte de jeu). PROVISOIRE.",
+	"camera_meurtriere_m": 0.0,
 	"geant_transparence": 0.7,
 	"geant_fondu_s": 0.15,
 	"vie_par_seconde": 5.0,

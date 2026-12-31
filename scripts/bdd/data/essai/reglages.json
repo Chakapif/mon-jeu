@@ -1,4 +1,5 @@
 {
+	"camera_meurtriere_m": 0.9,
 	"hauteur_abandon": 5.0,
 	"alerte_rayon_m": 8.0,
 	"obstacles_visibles": 1.0,
