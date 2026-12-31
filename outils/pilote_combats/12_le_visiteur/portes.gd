@@ -16,6 +16,7 @@ const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/main
 const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Defense := preload("res://outils/pilote_combats/defense.gd")
+const Livre := preload("res://outils/pilote_combats/12_le_visiteur/livre.gd")
 const Garlon := preload("res://outils/pilote_combats/12_le_visiteur/garlon.gd")
 const ALOeil := preload("res://outils/pilote_combats/12_le_visiteur/a_l_oeil.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
@@ -31,6 +32,8 @@ const PARVIS_Z := -60.0
 
 var echec := ""
 var _garlon = null
+var _livre = null
+var _tombe_vide_s := 0.0
 var _garlon_tombe := false
 var _duel_a := 0.0
 var a_l_oeil := false     # sans lire le plan du labyrinthe (a_l_oeil.gd)
@@ -105,7 +108,10 @@ func jouer(delta: float) -> bool:
 		_vivres.noter = _mains.noter
 	if echec != "":
 		return false
-	if not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
+	if passage.ailleurs() and is_instance_valid(passage.monde) and passage.monde.has_method("dans_la_lumiere"):
+		if _dans_la_tombe(passage.monde, delta):
+			return true
+	elif not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
 		return true
 	if not passage.ailleurs():
 		return _vers_la_porte(delta)
@@ -394,6 +400,28 @@ func _sortie(ici: Vector2) -> Vector2:
 			if absf(point.x) < BOUT_M + 1.0 and _marge(point) > 0.45 and point.distance_to(ici) < choisie.distance_to(ici):
 				choisie = point
 	return choisie if choisie != Vector2.INF else ici
+
+
+# --- La tombe du Livre ----------------------------------------------------------------------------
+
+# Vrai tant qu'il reste un mort debout ; ensuite il repart par le portail, comme des autres mondes.
+func _dans_la_tombe(monde: Node3D, delta: float) -> bool:
+	if Livre.reste(monde).is_empty():
+		_tombe_vide_s += delta  # ils naissent un instant après l'arrivée ; déjà tous abattus, il ressort
+		if _livre == null and _tombe_vide_s < 3.0:
+			return true
+		_garlon_tombe = true  # gagné : même suite que Garlon, il ressort
+		return false
+	_tombe_vide_s = 0.0
+	_dire("les morts du Livre : le rayon entre eux et lui")
+	if _livre == null:
+		_livre = Livre.new(self)
+	if _vivres.image(true):
+		_mains.arreter()
+		return true
+	_vivres.boire_si_il_faut()
+	_livre.jouer(monde, delta)
+	return true
 
 
 # --- Garlon --------------------------------------------------------------------------------------

@@ -27,7 +27,8 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 const QUETE := "14_vorndrak"
-const ETAPES := ["longue_vue", "vorndrak"]
+const ETAPES := ["longue_vue", "vorndrak", "livre"]
+const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 const RIVE := Vector3(60.0, 0.0, -104.0)   # « lieu » des deux étapes
 const PRE := Vector3(48.0, 0.0, -98.0)     # la place dégagée, à l'écart de l'escalier des îles
 const REACTION := 0.35
@@ -49,6 +50,7 @@ var _vivres
 var _montee
 var _treize                    # le module de la 13, tant que Cethiel est en vie
 var _mains_iles
+var _portes = null
 var _cle := ""
 var _temps := 0.0
 var _depart := 0.0
@@ -88,6 +90,12 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _heros == null:
 		return false
 	_combat = _heros.get_node("CombatJoueur")
+	_portes = null
+	if _cle.ends_with("/livre"):  # une porte de la cour, une salle, le retour (portes.gd, livre.gd)
+		_portes = Portes.new(MainsDesIles.new(pilote), _etape)
+		_echec = ""
+		_depart = _temps
+		return true
 	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
 	_vivres = Vivres.new(_mains, pilote, _heros)
@@ -116,6 +124,12 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _echec != "" or _etape_passee() or not _vivant() or _temps - _depart > ETAPE_MAX_S:
 		return false
 	_temps += 1.0 / 60.0
+	if _portes != null:
+		if not _portes.jouer(1.0 / 60.0):
+			_echec = _portes.echec
+			return false
+		_portes._mains.livrer()
+		return true
 	if _cle.ends_with("/vorndrak"):
 		_une_image()
 	elif _dragon_la() != null:
@@ -128,6 +142,15 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 
 
 func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
+	if _portes != null:
+		if _vivant():
+			_portes._mains.lacher_tout()
+			_portes.lacher()
+		bilan = {"etape": _cle, "finie": _etape_passee(), "mort": not _vivant(), "echec": _echec, "duree_s": roundi(_temps - _depart),
+			"vie_au_plus_bas": _portes.vie_au_plus_bas()}
+		_noter("étape %s %s en %d s, vie au plus bas %d %%" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"]])
+		_portes = null
+		return
 	if _mains != null:
 		_mains.lacher_tout()
 	if _mains_iles != null:
