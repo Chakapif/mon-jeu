@@ -9,7 +9,7 @@
 	"etapes": {"calme": {}},
 	"clairiere_m": 13.0,
 	"modeles": {
-		"scierie": {"fichier": "res://assets/lieux/scierie/scierie.glb", "bloque": "forme", "auteur": "fotogram", "licence": "CC-BY 4.0", "triangles": 49186}
+		"scierie": {"fichier": "res://assets/lieux/scierie/scierie.glb", "bloque": "forme", "par": "Scierie", "auteur": "fotogram", "licence": "CC-BY 4.0", "triangles": 49186}
 	},
 	"_pieces": "Le plancher du modèle est à 0 ; « enfonce » : un peu sous le sol, pour que l'herbe du scan ne flotte pas.",
 	"pieces": [
