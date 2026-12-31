@@ -124,6 +124,48 @@
 					}
 				]
 			}
+		},
+		{
+			"id": "forge",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[metier\\] forgé : ",
+			"exemple": "[metier] forgé : epee_deux_mains devient epee_deux_mains:peu_commun:36",
+			"journal": "Porte l'épée à deux mains, et retrempe-la à l'enclume.",
+			"lieu": [
+				87.4,
+				0,
+				23.4
+			],
+			"ou": "à l'enclume de la cour",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "isaure",
+						"texte": "Je n'ai plus rien à vendre. Cette épée-là, personne ne la soulève.",
+						"voix": ""
+					},
+					{
+						"qui": "isaure",
+						"texte": "L'enclume est chaude. Retrempe-la, elle est à toi.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"epee_deux_mains": 1,
+					"os_long": 6,
+					"pierre": 2,
+					"buche": 2
+				},
+				"laisse_apres_s": 240,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Le feu baisse. L'épée restera comme elle est.",
+						"voix": ""
+					}
+				]
+			}
 		}
 	],
 	"phrases_fin": [
