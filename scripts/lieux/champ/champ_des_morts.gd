@@ -73,9 +73,11 @@ func _coucher_les_nouveaux() -> void:
 		if mort.has_meta(COUCHE) or not mort is CharacterBody3D or not mort.has_method("est_vivant"):
 			continue
 		# Son poste, pas l'endroit où il est : une vague qui traverse le champ ne s'y couche pas.
-		var ici: Vector3 = mort.poste
-		if mort.marche != null or Vector2(ici.x - global_position.x, ici.z - global_position.z).length() > rayon:
-			continue  # de passage, ou à un autre champ
+		if mort.get("poste") == null or mort.get("marche") != null:
+			continue  # une cible sans poste (dragon), ou de passage
+		var ici: Vector3 = mort.get("poste")
+		if Vector2(ici.x - global_position.x, ici.z - global_position.z).length() > rayon:
+			continue  # un autre champ peut le prendre
 		mort.set_meta(COUCHE, id)
 		if mort.est_vivant() and not str(mort.get("id_pnj")).begins_with("squelette"):
 			noter("%s (%s) reste debout en %s : ce n'est pas un squelette" % [mort.name, mort.get("id_pnj"), get_node("/root/Debug").lieu(ici)])
