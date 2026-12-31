@@ -497,7 +497,7 @@ def licences(projet, dossier, godot, env, sortie):
     # Les dossiers de modèles et de sons que CREDITS.md ne nomme pas, sans fichier de licence au-dessus d'eux.
     for racine, _d, fichiers in os.walk(projet / "assets"):
         rel = os.path.relpath(racine, projet / "assets")
-        if not any(f.endswith((".glb", ".gltf", ".fbx", ".obj", ".ogg", ".wav", ".mp3")) for f in fichiers):
+        if not any(f.endswith((".glb", ".gltf", ".fbx", ".obj", ".ogg", ".wav", ".mp3", ".res")) for f in fichiers):
             continue
         morceaux = rel.split(os.sep)
         nomme = any("/".join(morceaux[:i]) in credits for i in range(1, len(morceaux) + 1))
@@ -505,6 +505,9 @@ def licences(projet, dossier, godot, env, sortie):
                                 for g in os.listdir(projet / "assets" / os.sep.join(morceaux[:i])))
         if not nomme and not licence_au_dessus:
             a_voir.append(f"NI DANS CREDITS.md NI LICENCE À CÔTÉ : assets/{rel}")
+        elif not nomme and len(morceaux) == 1:
+            # Sa licence part dans Licences/, mais l'écran des crédits ne lit que CREDITS.md.
+            a_voir.append(f"PAS DANS LES CRÉDITS DU JEU (licence à côté seulement) : assets/{rel}")
     (sortie / "credits-a-verifier.txt").write_text("\n".join(a_voir) + "\n")
     noter(f"crédits à vérifier : {len(a_voir)} (credits-a-verifier.txt)")
     for x in a_voir:
