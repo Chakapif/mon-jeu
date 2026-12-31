@@ -27,7 +27,7 @@ C = {
  "siege_galop": (["392235", "392237"], {"duree_s": 7}, {"volume_db": 0}),
  "siege_choc_de_la_charge": (["232358"], {"filtre": G(.8), "duree_s": 3}, {"volume_db": 4, "portee": 90}),
  "siege_defenseur_tombe": (["85554", "198121"], {"filtre": G(.88), "duree_s": 2}, {"volume_db": -2, "portee": 50, "hauteur": .08}),
- "siege_herse_soulevee": (["171510"], {"filtre": G(.6) + "," + PIERRE, "duree_s": 4}, {"volume_db": 2, "portee": 70}),
+ "siege_herse_soulevee": (["171510"], {"filtre": G(.6) + "," + PIERRE, "duree_s": 4}, {"volume_db": 6, "portee": 130, "ton": 0.8}),  # 31/12 : bien plus fort, plus grave, entendu du rempart
  "siege_herse_retombe": (["336888"], {"filtre": G(.7) + "," + PIERRE, "duree_s": 3}, {"volume_db": 4, "portee": 90}),
  "siege_tonnerre": (["434352", "155833"], {"filtre": LOIN, "duree_s": 6}, {"volume_db": -4, "bus": "Ambiance"}),
  # --- les ennemis (paquet 2) : un cri quand ils voient le héros, un autre quand ils frappent

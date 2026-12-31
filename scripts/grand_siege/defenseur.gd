@@ -3,9 +3,10 @@ extends Node3D
 ## defenseur.gd — Un des nôtres : il tient son poste, tombe, se relève, court à la salle
 ## =============================================================================
 ## Il gagne du temps, il ne gagne pas le combat : les ennemis montés au poste le frappent avant
-## de s'en prendre au feu. À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout
-## courent à la grande salle, et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils
-## reviennent au bord du second mur voir l'armée s'en aller.
+## de s'en prendre au feu ; ses coups comptent un peu. Ceux « de réserve » tiennent le parvis.
+## À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout courent à la grande salle,
+## et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils reviennent au bord du second
+## mur voir l'armée s'en aller.
 ## Il n'a pas de collision : dans l'escalier ou sur le mur, il ne bloque jamais le héros.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
@@ -14,6 +15,8 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Coups := preload("res://scripts/mission.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
 const PIED := "Foot"
@@ -29,7 +32,9 @@ signal tombe
 signal releve
 
 var nuit: Node3D
-var poste: Node3D
+var poste: Node3D             # null : il est de réserve
+var de_reserve := false
+var a_la_porte := false       # derrière la grande porte, dans la cour basse
 var place := Vector3.ZERO     # à son poste
 var a_la_salle := Vector3.ZERO
 var etat := Etat.DEBOUT
@@ -47,6 +52,10 @@ var _but := Vector3.ZERO      # où il court
 var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
 var _alerte := 0.0
+var _geste_avant := 0.0       # où en était son geste « coupe », de 0 à 1, à l'image d'avant
+var _face := ""               # contre qui il se bat, pour le journal de sa chute
+var _frappe_par := {}         # qui l'a frappé depuis qu'il est debout : combien de coups
+var _dernier := ""            # le dernier qui l'a frappé
 
 
 func _ready() -> void:
@@ -58,9 +67,9 @@ func _ready() -> void:
 	_lecteur = _corps.find_child("AnimationPlayer", true, false)
 	for geste: String in ["attente", "marche", "course", "coupe"]:
 		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
-	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
-	_emmancher()
+	_prendre_en_main()
 	cible = CibleDeMission.poser(self, "un défenseur", int(_regles["vie"]), 0.35)
+	cible.touchee.connect(_frappe)
 	cible.detruite.connect(func(_de: Node3D) -> void: _tomber())
 	ZoneACliquer.poser(self, Vector3(1.8, 1.2, 1.8), 2.8, _texte, _relever)
 	_jouer("attente")
@@ -92,6 +101,12 @@ func _habiller() -> void:
 			terne.roughness = 0.55
 			terne.metallic = minf(terne.metallic, 0.4)
 			vue.set_surface_override_material(i, terne)
+
+
+# Ce qu'il porte ; l'archer prend autre chose (archer.gd).
+func _prendre_en_main() -> void:
+	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
+	_emmancher()
 
 
 # Le bois de la torche, sous la flamme : une tige et sa tête noircie.
@@ -139,12 +154,67 @@ func _tenir(delta: float) -> void:
 	for ennemi: Node3D in nuit.vivants():
 		if ennemi.global_position.distance_to(global_position) < (FACE_A if proche == null else proche.global_position.distance_to(global_position)):
 			proche = ennemi
-	if proche != null:
-		_tourner(proche.global_position - global_position, delta)
-		_jouer("coupe")
+	var simple: Variant = nuit.flot.le_plus_pres(global_position, FACE_A) if proche == null else null
+	_face = (get_node("/root/Debug").id_de(proche) if proche != null else "le soldat %d de la foule" % simple.numero) if proche != null or simple != null else ""
+	if proche != null or simple != null:
+		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
+		_se_battre(proche, simple)
 	else:
+		_lecteur.speed_scale = 1.0
 		_tourner(_regarde - global_position if _alerte > 0.0 else Vector3.FORWARD, delta)
 		_jouer("attente")
+
+
+# Son geste « coupe » dure « frappe_s » ; le coup porte quand la lame passe (« coup_part » du geste).
+func _se_battre(ennemi: Node3D, simple: Variant) -> void:
+	if _lecteur.current_animation != "coupe":
+		_jouer("coupe")
+		_geste_avant = 0.0
+	var duree := _lecteur.current_animation_length
+	_lecteur.speed_scale = duree / float(_regles["frappe_s"])
+	var ici := _lecteur.current_animation_position / maxf(duree, 0.01)
+	var lame := float(_regles["coup_part"])
+	var passe := _geste_avant < lame and ici >= lame if ici >= _geste_avant else (_geste_avant < lame or ici >= lame)
+	_geste_avant = ici
+	if passe:
+		_donner_un_coup(ennemi, simple)
+
+
+func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
+	var part := float(_regles["frappe_part"])
+	if simple != null:
+		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
+		nuit.compter_un_coup("nos lances", simple.mort >= 0.0)
+	elif nuit.est_un_soldat(ennemi):
+		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
+		nuit.compter_un_coup("nos lances", not ennemi.est_vivant())
+	else:  # un chef ou une brute : sa lance n'y fait rien
+		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))
+	marquer_le_coup(ennemi, simple, global_position)
+
+
+## Ce qu'on voit d'un coup des nôtres : une gerbe d'éclats sur l'os ou le fer, et il recule.
+func marquer_le_coup(ennemi: Node3D, simple: Variant, de: Vector3) -> void:
+	var la: Vector3 = (ennemi.global_position if ennemi != null else simple.ou) + Vector3.UP * 1.15
+	Effets.etincelle(nuit, la, "metal")
+	var sens := (la - de) * Vector3(1, 0, 1)
+	if sens.length() < 0.05:
+		return
+	sens = sens.normalized()
+	var recul := float(_regles["recul_m"])
+	if simple != null:
+		simple.ou += sens * recul
+	elif ennemi != null and ennemi.est_vivant():
+		ennemi.repousser(sens, recul)
+		var corps: Node3D = ennemi.modele_racine
+		if not (corps.has_meta("bascule") and is_instance_valid(corps.get_meta("bascule"))):
+			var penche := corps.create_tween()  # il plie sous le coup, puis se redresse
+			corps.set_meta("bascule", penche)
+			var vers := sens.rotated(Vector3.UP, -corps.global_rotation.y)
+			penche.tween_property(corps, "rotation:x", 0.22 * vers.z, 0.05)
+			penche.parallel().tween_property(corps, "rotation:z", -0.22 * vers.x, 0.05)
+			penche.tween_property(corps, "rotation:x", 0.0, 0.3).set_ease(Tween.EASE_OUT)
+			penche.parallel().tween_property(corps, "rotation:z", 0.0, 0.3).set_ease(Tween.EASE_OUT)
 
 
 func _tourner(vers: Vector3, delta: float) -> void:
@@ -154,11 +224,13 @@ func _tourner(vers: Vector3, delta: float) -> void:
 
 
 func _porter_le_feu() -> void:
-	if _main != null and debout():
+	if _feu != null and _main != null and debout():
 		_feu.global_position = _main.global_position + Vector3(0, 0.34 + (0.2 if _alerte > 0.0 else 0.0), 0)
 
 
 func _jouer(geste: String) -> void:
+	if geste != "coupe":
+		_lecteur.speed_scale = 1.0
 	if _lecteur.current_animation != geste:
 		_lecteur.play(geste, 0.2)
 
@@ -166,12 +238,45 @@ func _jouer(geste: String) -> void:
 # --- À terre ---------------------------------------------------------------------------
 
 func _tomber() -> void:
+	var faisait := _ce_qu_il_faisait()
 	etat = Etat.A_TERRE
-	_feu.force = 0.0
+	if _feu != null:
+		_feu.force = 0.0
 	_jouer("mort")
-	nuit.noter("un défenseur tombe à %s" % poste.fiche["nom"])
+	nuit.noter("un défenseur tombe à %s, en (%.1f, %.1f) : achevé par %s ; %s ; %s" % [_ou_il_est(), global_position.x, global_position.z,
+		_dernier if _dernier != "" else "?", _coups_recus(), faisait])
+	_frappe_par.clear()
+	nuit.compter_un_coup("tombés des nôtres", false)
 	nuit.son("defenseur_tombe", global_position)
 	tombe.emit()
+
+
+# Un coup reçu : un vrai ennemi par son nom ; un soldat du flot frappe sans nom (flot.gd).
+func _frappe(_pv: int, de: Node3D) -> void:
+	_dernier = get_node("/root/Debug").id_de(de) if de != null else "la foule"
+	_frappe_par[_dernier] = int(_frappe_par.get(_dernier, 0)) + 1
+
+
+func _coups_recus() -> String:
+	var parts: Array[String] = []
+	for qui: String in _frappe_par:
+		parts.append("%s ×%d" % [qui, _frappe_par[qui]])
+	return "frappé par " + ", ".join(parts) if not parts.is_empty() else "aucun coup reçu"
+
+
+## Ce qu'il faisait quand il est tombé ; l'archer dit autre chose (archer.gd).
+func _ce_qu_il_faisait() -> String:
+	var heros: Node3D = nuit.heros()
+	var loin := "le héros à %.0f m" % heros.global_position.distance_to(global_position) if heros != null else "sans héros"
+	if etat == Etat.COURT:
+		return "il courait, " + loin
+	return ("il se battait contre %s, " % _face if _face != "" else "personne devant lui, ") + loin
+
+
+func _ou_il_est() -> String:
+	if global_position.z >= 20.0:
+		return "la cour haute"
+	return poste.fiche["nom"] if poste != null else "la grande porte"
 
 
 func _peut_se_relever() -> bool:
@@ -190,9 +295,10 @@ func relever() -> void:
 	if etat != Etat.A_TERRE:
 		return
 	cible.pv = maxi(roundi(cible.pv_max * float(_regles["part_relevee"])), 1)
-	_feu.force = 1.0
+	if _feu != null:
+		_feu.force = 1.0
 	etat = Etat.DEBOUT
-	nuit.noter("un défenseur est relevé à %s" % poste.fiche["nom"])
+	nuit.noter("un défenseur est relevé à %s" % _ou_il_est())
 	releve.emit()
 	if nuit.suite.mur_tombe:
 		se_replier()
@@ -201,9 +307,15 @@ func relever() -> void:
 # --- Le repli --------------------------------------------------------------------------
 
 func se_replier() -> void:
-	if etat != Etat.DEBOUT:
+	if etat != Etat.DEBOUT or de_reserve:
 		return
 	_courir_a(a_la_salle, Etat.A_LA_SALLE)
+
+
+## Un renfort : il court de la salle à [param ou], la place d'un tombé, et la tient.
+func monter_a(ou: Vector3) -> void:
+	place = ou
+	_courir_a(ou, Etat.DEBOUT)
 
 
 ## Le jour se lève : il va là-bas, au bord du second mur.

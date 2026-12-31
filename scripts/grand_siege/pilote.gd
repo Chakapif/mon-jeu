@@ -94,7 +94,9 @@ func jouer(delta: float) -> void:
 		return
 	if travaille and _menaces(DANGER).is_empty():
 		return  # menacé, il lâche tout et se bat
-	if not _nuit.attente() and (_abattre(delta) if tient > 0.0 else _se_battre(delta)):
+	# Le mur tombé, la cour basse est au flot : il ne s'y laisse pas prendre, il remonte.
+	var recule: bool = _nuit.acte >= _nuit.Acte.MINE and _heros.global_position.z < 44.0
+	if not _nuit.attente() and not recule and (_abattre(delta) if tient > 0.0 else _se_battre(delta)):
 		return
 	_pense -= delta
 	var idee := _choisir()
@@ -131,6 +133,12 @@ func _choisir() -> Array:
 				if not _nuit.preparatifs.fait(nom):
 					return [nom, _cliquer_pour.bind(nom)]
 		return ["attendre", _y_aller.bind(Vector3(4.0, 9.05, 0.8), 0.7)]
+	# Le bélier d'abord : s'il passe, le flot entre par la porte. Puis, la porte ou le mur tombés,
+	# la herse, que la foule ne passe pas d'un coup.
+	if seulement < 0 and _nuit.acte < _nuit.Acte.MINE and _nuit.belier.frappe() and _nuit.preparatifs.pierres() > 0:
+		return ["les pierres", _cliquer.bind(_nuit.preparatifs, 1.2)]
+	if seulement < 0 and (_nuit.porte.est_tombee() or _nuit.suite.mur_tombe) and _nuit.suite.herse.peut_tomber():
+		return ["la herse", _cliquer.bind(_nuit.suite.herse, 2.0)]
 	var but := _le_plus_pres()
 	if but != null:
 		return ["au contact", _y_aller.bind(but.global_position, 2.0)]
@@ -247,16 +255,18 @@ func _menaces(rayon: float) -> Array:
 	return _nuit.vivants().filter(func(e: Node3D) -> bool: return e.is_physics_processing() and _distance(e) < rayon)
 
 
-# Sans danger : celui qui est à portée tombe après tant de secondes.
+# Sans danger : ceux qui sont à portée tombent après tant de secondes. Ses coups balaient : dans
+# le flot, les trois plus proches à la fois.
 func _abattre(delta: float) -> bool:
 	var proches := _menaces(3.2)
 	if proches.is_empty():
 		return false
-	var ennemi: Node3D = proches[0]
-	var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
-	_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
-	if _coups[ennemi] >= tient * gros:
-		Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	for ennemi: Node3D in proches.slice(0, 3):
+		var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
+		_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
+		if _coups[ennemi] >= tient * gros:
+			Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
 	return true
 
 

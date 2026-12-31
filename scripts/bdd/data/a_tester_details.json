@@ -116,7 +116,7 @@
 		"siege_echelles": {"faire": "Clic droit sur une échelle, en haut du mur.", "regarder": "As-tu le temps de courir d'un poste à l'autre ?"},
 		"siege_belier": {"faire": "Des pierres d'en haut, la brute, ou des étais.", "regarder": "Les trois réponses sont-elles claires ?"},
 		"siege_breche": {"faire": "Recule vers la cour haute.", "regarder": "Le mur qui tombe."},
-		"siege_herse": {"faire": "Vite, les autres passent dessous.", "regarder": "La herse qui plie."},
+		"siege_herse": {"faire": "Abats la brute qui la soulève, avant qu'elle ne cède.", "regarder": "La herse qui plie."},
 		"siege_porte": {"faire": "Tiens la grande salle, abats le chef.", "regarder": "Le chef est-il assez fort ?"},
 		"siege_charge": {"faire": "Regarde la crête quand le jour se lève.", "regarder": "La charge des cavaliers."},
 		"siege_coffre": {"faire": "Choisis une pièce parmi trois.", "regarder": "La récompense vaut-elle la nuit ?"},

@@ -65,6 +65,7 @@ func _ready() -> void:
 	repere.position = _seuil
 	add_child(repere)
 	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), float(_regles["devant_m"]))
+	cible.demi_large = 1.7
 	cible.touchee.connect(_sur_un_coup)
 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
 	var t: Array = _regles["treuil"]
@@ -173,13 +174,7 @@ func _rendre(ennemi: CharacterBody3D, avant) -> void:
 # --- La brute --------------------------------------------------------------------------
 
 func _devant() -> int:
-	return nuit.vivants().filter(func(e: Node3D) -> bool:
-		return e.global_position.z < _seuil.z and e.global_position.distance_to(_seuil) < 6.0).size()
-
-
-## Vrai si sa brute va venir : la nuit lui garde une place (nuit.gd, place_libre).
-func attend_sa_brute() -> bool:
-	return etat == Etat.BASSE and not _la_brute_vit()
+	return nuit.flot.pres_de(_seuil + Vector3(0, 0, -3.0), 5.0)
 
 
 func _la_brute_vit() -> bool:
@@ -192,9 +187,9 @@ func _faire_venir_la_brute(delta: float) -> void:
 			_empoigner()
 		return
 	_brute_dans -= delta
-	# Elle vient même si personne n'est devant ; la nuit lui garde sa place tant que la herse est
-	# baissée, et elle attend celle-là : jamais plus de « debout_max » ennemis debout (nuit.json).
-	if _brute_dans > 0.0 or nuit.vivants().size() >= int(nuit.reglages["debout_max"]):
+	# Elle vient même si personne n'est devant. Sa place est à part : elle n'attend pas qu'un
+	# vrai ennemi tombe (« debout_max »), elle vient à son heure.
+	if _brute_dans > 0.0:
 		return
 	_brute_dans = float(_regles["brute"]["encore_s"])
 	appeler_la_brute(nuit.suite.entree())
@@ -228,7 +223,7 @@ func _empoigner() -> void:
 		brute._jouer(brute.anim_attaque, true)
 		_glisser(float(_regles["brute"]["hauteur_m"]), float(_regles["brute"]["lever_s"]), Tween.EASE_IN_OUT)
 		bougee.emit())
-	nuit.noter("la brute soulève la herse, les autres passent dessous")
+	nuit.noter("la brute soulève la herse : ceux qui sont devant la frappent encore, elle les retient jusqu'à ce qu'elle cède")
 	nuit.son("herse_soulevee", _seuil)
 
 
@@ -253,7 +248,7 @@ func _retomber() -> void:
 	etat = Etat.BASSE
 	_brute_dans = float(_regles["brute"]["encore_s"])
 	_glisser(0.0, 0.22, Tween.EASE_IN)
-	var ecrases := 0
+	var ecrases: int = nuit.flot.faucher(_dessous, "la herse qui retombe")
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		if _dessous(ennemi.global_position):
 			ecrases += 1
@@ -454,7 +449,7 @@ func _ceder() -> void:
 	_laisser_aller("elle est enfoncée")
 	if tenait and _la_brute_vit():  # les bras libres, elle entre avec les autres
 		brute.set_physics_process(true)
-		brute.marche.viser(nuit.suite.but(brute))
+		brute.marche.viser(nuit.suite.but_de(brute.global_position))
 	nuit.noter("la herse est enfoncée")
 	nuit.son("porte_tombe", _seuil)
 	bougee.emit()

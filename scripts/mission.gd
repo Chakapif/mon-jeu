@@ -15,6 +15,7 @@ extends RefCounted
 ## Réglages : data/missions.json ; "repere_m" et "rancune_s" peuvent changer par ennemi.
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const Voisinage := preload("res://scripts/voisinage.gd")
 const DONNEES := "res://scripts/bdd/data/missions.json"
 const PAS := 0.8      # m : sans avoir bougé d'autant, il n'a pas avancé, même sur un chemin plus court
 const DETOUR := 3.0   # m de plus à marcher : il a pris un autre chemin
@@ -25,11 +26,15 @@ static var _lus := {}
 var cible: Node3D
 ## Où aller quand la cible n'est plus là : Callable(ennemi) -> CibleDeMission ou null.
 var suivante := Callable()
+## (ennemi) -> bool : faux, il laisse le héros aux autres et reste à sa cible, même tout près.
+## Un coup du héros le détourne quand même. Vide : il peut toujours.
+var peut_poursuivre := Callable()
 ## Sa vitesse quand il poursuit le héros (m/s).
 var course := 0.0
 ## Secondes passées sans se rapprocher de sa cible.
 var coince := 0.0
-## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent.
+## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent, sauf si ses
+## réglages ont « serre_m », la distance qu'il garde en marchant.
 var ecart := Vector3.ZERO
 ## Arrivé, il frappe sa cible. Un chasseur de vague (marche_foule.gd), lui, attend le héros.
 var chasseur := false
@@ -116,6 +121,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 	else:
 		var distance := Bulle.distance_a_plat(_ennemi.global_position, heros.global_position)
 		var pres := distance <= float(reglages["repere_m"])
+		if pres and not _poursuit and peut_poursuivre.is_valid() and not peut_poursuivre.call(_ennemi):
+			pres = false
 		_poursuit = pres or _rancune > 0.0 or _poursuit and distance <= float(reglages["lache_m"])
 	if _poursuit and not (_lourd() and _impact_dans >= 0.0):
 		_laisser_le_coup()
@@ -123,6 +130,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 		return false
 	_compter_l_arret(delta)
 	_frapper(delta)
+	if reglages.has("serre_m"):
+		ecart = Voisinage.poussee(_ennemi, minf(float(reglages["serre_m"]), Voisinage.CASE)).limit_length(1.0) * course * 0.4
 	return cible != null  # son propre coup a pu détruire la dernière
 
 

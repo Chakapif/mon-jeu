@@ -518,8 +518,9 @@
 				"res://assets/sons/provisoires/siege_herse_soulevee_1.ogg"
 			],
 			"provisoire": true,
-			"volume_db": 2,
-			"portee": 70
+			"volume_db": 6,
+			"portee": 130,
+			"ton": 0.8
 		},
 		"siege_mur_tombe": {
 			"fichiers": [
