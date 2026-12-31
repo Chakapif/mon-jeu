@@ -18,6 +18,9 @@ extends Node
 ##   revient à l'accueil ; l'histoire en dernier, et « Quitter ».
 ## avancee : une partie déjà longue (partie_avancee.json, posée par essayer_paquet.sh) : « Continuer », elle se
 ##   compare à son fichier, « Quitter » ; joué deux fois, la seconde relit ce que le jeu a écrit.
+## --tour=testeur (et non --pilote= : l'archive des testeurs dort quand un pilote joue) : « Jouer », chaque personnage à
+##   qui l'histoire envoie parler est là ; au chat, aux touches : les commandes de maître du jeu sont refusées, les libres
+##   marchent, un message et une capture sont gardés ; « Quitter », et la petite fenêtre dit où est l'archive.
 ## Chaque étape écrit une ligne dans le rapport : « OK … » ou « ECHEC … », avec sa durée.
 
 const W := KEY_W
@@ -330,6 +333,8 @@ func _lancer() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pilote="):
 			tour = a.get_slice("=", 1)
+		elif a.begins_with("--tour="):
+			tour = a.get_slice("=", 1)
 		elif a.begins_with("--rapport="):
 			_rapport = a.get_slice("=", 1)
 		elif a.begins_with("--photos="):
@@ -352,7 +357,7 @@ func _lancer() -> void:
 	if jouer == null:
 		get_tree().quit(1)
 		return
-	var attendu := "Jouer" if tour == "premier" else "Continuer"
+	var attendu := "Jouer" if tour in ["premier", "testeur"] else "Continuer"
 	_noter(jouer.text == attendu, "le grand bouton dit « %s » (attendu « %s »), et dessous : %s" % [jouer.text, attendu, _sous_le_bouton(jouer)])
 	var ecrite := _partie_ecrite()
 	var t := Time.get_ticks_msec()
@@ -367,6 +372,12 @@ func _lancer() -> void:
 	_noter(true, "le héros est là, en %s ; écran de chargement parti" % heros.global_position.snappedf(0.1))
 	var chat := get_tree().get_first_node_in_group("terminal")
 	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and (chat == null or chat.sans_commandes), "pas de F1, et un chat qui ne lance aucune commande")
+	if tour == "testeur":
+		_les_gens_de_l_histoire()
+		await _le_chat(chat)
+		await _parler_a_aldric()
+		await _fermer_comme_un_testeur()
+		return
 	if tour == "avancee":
 		_la_meme_partie(ecrite, "avancée, rouverte")
 		await _quitter_par_le_menu()
@@ -421,6 +432,155 @@ func _lancer() -> void:
 	await _photo("retour")
 	_noter(true, "tour second : %s en tout" % _depuis_s(debut))
 	await _quitter_par_le_menu()
+
+
+# --- Le tour du testeur ---------------------------------------------------------
+
+## Un personnage que le paquet n'a pas arrête l'histoire là où elle envoie lui parler.
+func _les_gens_de_l_histoire() -> void:
+	var recit: GDScript = load("res://scripts/histoire/recit.gd")
+	var la := {}
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		la[str(pnj.get("id_pnj"))] = true
+	var voulus := {}
+	for fiche: Dictionary in recit.quetes():
+		for etape: Dictionary in fiche["etapes"]:
+			for quoi: Dictionary in [etape] + etape.get("options", []):
+				var id: String = recit.pnj_de(str(quoi.get("qui", ""))) if quoi.has("qui") else ""
+				if id != "" and not voulus.has(id):
+					voulus[id] = "quête %s, « %s », %s" % [recit.dite_de(fiche), etape["id"], quoi["qui"]]
+	var absents: Array = voulus.keys().filter(func(id: String) -> bool: return not la.has(id)).map(func(id: String) -> String: return voulus[id])
+	_noter(voulus.size() >= 5 and absents.is_empty(), "ceux à qui l'histoire envoie parler sont tous là : %d ; absents : %s" % [voulus.size(), "aucun" if absents.is_empty() else "; ".join(absents)])
+	_noter(la.has("pnj_montreur"), "Aldric, le montreur de la quête 7, est là")
+
+
+# Les quêtes 7 et 13 attendent qu'on lui parle. Ici, l'histoire est posée à cette étape : pas une preuve qu'on y arrive.
+func _parler_a_aldric() -> void:
+	var histoire: Node = load("res://scripts/histoire/histoire.gd").ici(get_tree().current_scene)
+	var dialogue: Node = get_tree().current_scene.get_node("Dialogue")
+	var aldric: Node = null
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		if str(pnj.get("id_pnj")) == "pnj_montreur":
+			aldric = pnj
+	if aldric == null:
+		_noter(false, "Aldric n'est pas là : ni la quête 7 ni la 13 ne se finissent")
+		return
+	_heros().global_position = aldric.global_position + Vector3(1.5, 0.3, 0.0)
+	await _images(3)
+	for numero: int in [7, 13]:
+		histoire.deroulement.preparer(numero)
+		for garde in 6:
+			if histoire.deroulement.etape_en_cours().get("id", "") == "aldric":
+				break
+			histoire.deroulement.finir_etape()
+		var attendait: bool = histoire.attend("pnj_montreur")
+		dialogue._ouvrir(aldric)
+		await _images(3)
+		_noter(attendait and histoire.deroulement.etape_en_cours().get("id", "") != "aldric", "quête %d : on parle à Aldric, et l'histoire avance (%s)" % [numero, histoire.deroulement.cle_de_l_etape()])
+		dialogue.fermer()
+		await _images(3)
+
+
+func _jusqu_a(quoi: Callable, secondes: float) -> bool:
+	var fin := Time.get_ticks_msec() + int(secondes * 1000.0)
+	while not quoi.call() and Time.get_ticks_msec() < fin:
+		await get_tree().process_frame
+	return quoi.call()
+
+
+# Lettre par lettre, au clavier. Sans dessin pendant la frappe : ici, une image prend une seconde.
+func _ecrire(texte: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in texte.length():
+		for appuyee in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = ESPACE if texte[i] == " " else KEY_A
+			e.physical_keycode = e.keycode
+			e.unicode = texte.unicode_at(i) if appuyee else 0
+			e.pressed = appuyee
+			Input.parse_input_event(e)
+			await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+
+
+# Tapée au chat, puis lue dans le fichier que le chat écrit : {texte, resultat}.
+func _au_chat(chat: Node, ligne: String) -> Dictionary:
+	if not chat.est_ouvert():  # après /aide, il reste ouvert : la réponse se lit
+		await _taper(KEY_ENTER)
+	if not await _jusqu_a(chat.est_ouvert, 20.0):
+		return {}
+	await _ecrire(ligne)
+	await _taper(KEY_ENTER)
+	var lue := {}
+	var fini := func() -> bool:
+		var lignes := FileAccess.get_file_as_string(str(chat.dossier).path_join("du_joueur.jsonl")).split("\n", false)
+		lue.assign(JSON.parse_string(lignes[-1]) if not lignes.is_empty() else {})
+		return str(lue.get("texte", "")) == ligne
+	return lue if await _jusqu_a(fini, 20.0) else {}
+
+
+func _le_chat(chat: Node) -> void:
+	if chat == null or not ResourceLoader.exists("res://scripts/commandes_des_joueurs.gd"):
+		_noter(false, "le chat des joueurs et ses commandes ne sont pas dans ce paquet")
+		return
+	var refus: String = load("res://scripts/maitre_du_jeu.gd").REFUS
+	var heros: Node = get_node("/root/Joueur")
+	var histoire: Node = load("res://scripts/histoire/histoire.gd").ici(get_tree().current_scene)
+	var avant := [heros.personnage.obtenir_niveau(), histoire.deroulement.cle_de_l_etape()]
+	var parties := PackedStringArray()
+	const DE_MJ := ["/niveau 60", "/immortel", "/kill", "/histoire 9", "/teleporter 0 0"]
+	for ligne: String in DE_MJ:
+		if (await _au_chat(chat, ligne)).get("resultat", "") != refus:
+			parties.append(ligne)
+	_noter(parties.is_empty() and avant == [heros.personnage.obtenir_niveau(), histoire.deroulement.cle_de_l_etape()],
+		"%d commandes de maître du jeu tapées, toutes refusées (« %s »), rien n'a changé %s" % [DE_MJ.size(), refus, ", ".join(parties)])
+	var libres: Array = load("res://scripts/commandes_des_joueurs.gd").libres().keys()
+	var aide := str((await _au_chat(chat, "/aide")).get("resultat", ""))
+	_noter(libres.size() == 3 and libres.all(func(n: String) -> bool: return "/%s : " % n in aide), "/aide montre les commandes libres : %s" % ", ".join(libres))
+	var stop := str((await _au_chat(chat, "/stop")).get("resultat", ""))
+	_noter(stop != "" and stop != refus, "/stop répond : %s" % stop)
+	var passee := str((await _au_chat(chat, "/histoire_passer")).get("resultat", ""))
+	_noter(passee.begins_with("étape passée") and histoire.deroulement.cle_de_l_etape() != avant[1], "/histoire_passer fait avancer : %s -> %s" % [avant[1], histoire.deroulement.cle_de_l_etape()])
+	var message := await _au_chat(chat, "message du pilote")
+	_noter(not message.is_empty() and not message.has("resultat"), "un message reste un message")
+	await _taper(KEY_F3)
+	var prise := await _jusqu_a(chat.est_ouvert, 40.0)
+	await _ecrire("capture du pilote")
+	await _taper(KEY_ENTER)
+	_noter(prise and await _jusqu_a(func() -> bool: return not chat.saisie_en_cours() and chat._tache < 0, 40.0), "F3 : une capture, avec son commentaire")
+	# Le chat retire leurs touches aux actions du jeu : ce qui est écrit à l'écran ne doit pas les perdre.
+	var perdues := PackedStringArray()
+	for n: Node in get_tree().root.find_children("*", "Label", true, false) + get_tree().root.find_children("*", "RichTextLabel", true, false):
+		if (n as Control).is_visible_in_tree() and RegEx.create_from_string("(: |, |touche )\\?([.,]| :|$)").search(str(n.text)) != null:
+			perdues.append(str(n.text).left(60))
+	_noter(perdues.is_empty(), "après le chat, les touches écrites à l'écran sont celles du joueur %s" % ", ".join(perdues))
+	await _photo("testeur-chat")
+
+
+## « Quitter » par le menu, comme les autres tours ; puis la petite fenêtre de l'archive, et « Fermer ».
+func _fermer_comme_un_testeur() -> void:
+	var veille := get_tree().get_first_node_in_group("dossier_de_test")
+	_noter(veille != null, "le dossier de test veille")
+	await _taper(KEY_ESCAPE)
+	var quitter: Button = await _attendre_le_bouton("Quitter", 20.0)
+	if quitter == null or veille == null:
+		_noter(false, "pas de menu « Quitter » par Échap")
+		get_tree().quit(1)
+		return
+	var debut := Time.get_ticks_msec()
+	await _cliquer_le_bouton(quitter)
+	# Une image très lente peut perdre le clic.
+	if not await _jusqu_a(func() -> bool: return veille._ferme_depuis > 0, 20.0):
+		quitter.pressed.emit()
+	var montree := await _jusqu_a(func() -> bool: return veille._boite != null, 40.0)
+	_noter(montree, "l'archive est prête, dite dans une petite fenêtre, en %s" % _depuis_s(debut))
+	if not montree:
+		return  # le jeu se ferme quand même, sans ce pilote
+	var lien := FileAccess.get_file_as_string(OS.get_executable_path().get_base_dir().path_join("discord.txt")).strip_edges()
+	_noter(lien.begins_with("https://discord.gg/") and lien in veille._boite.dialog_text, "elle mène au Discord : %s" % lien)
+	await _photo("testeur-fenetre")
+	print("[pilote] fin : %d échec(s), clic sur « Fermer »" % _echecs)
+	veille._boite.get_ok_button().pressed.emit()
 
 
 ## Aucun de nos mots d'essai ne se lit à l'écran : « Carte d'essai », « Essais (F2) », « À tester »… ni l'ancien nom.

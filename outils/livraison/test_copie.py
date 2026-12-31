@@ -123,6 +123,23 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
         ecrire(d, "Skydown.pck")
         f.zipper(str(d), str(d) + ".zip", exe)
         voir(sorted(f.zipfile.ZipFile(str(d) + ".zip").namelist()) == attendu, "une fois extrait, un seul dossier : %s" % ", ".join(attendu))
+    for exe in ("Skydown.exe", "Skydown.x86_64"):
+        d = Path(t) / ("fini-" + exe) / "jeu-1"
+        for x in (exe, "Skydown.pck", "LISEZMOI.txt", "discord.txt", "Licences/licence-001.txt"):
+            ecrire(d, x)
+        f.zipper(str(d), str(d) + ".zip", exe)
+        juste = f.ce_qui_est_de_trop(str(d) + ".zip")
+        ecrire(d, "override.cfg")
+        (d / "discord.txt").unlink()
+        f.zipper(str(d), str(d) + ".zip", exe)
+        voir(juste == [] and f.ce_qui_est_de_trop(str(d) + ".zip") == ["override.cfg", "discord.txt (absent)"],
+             "un zip fini ne contient que le jeu (%s) : un override.cfg oublié se voit" % exe)
+    import release
+    release.LOG = None
+    ici = Path(t) / "page"
+    ici.mkdir()
+    voir(release.installation("pre-alpha-essai", ici) and "@" not in re.sub(r"\S+@\S+\.\w+", "", (ici / "INSTALLATION.md").read_text(encoding="utf-8")), "la page d'installation : aucun mot resté entre @")
+    voir(not re.findall(r"@[A-Z_]+@", f.nommer((f.ICI / "LISEZMOI.txt").read_text(encoding="utf-8"))), "LISEZMOI.txt : pareil")
     boite = Path(t) / "boite"
     ecrire(boite, "Skydown.txt", "Le code : https://github.com/Chakapif/mon-jeu")
     propre = f.restes_du_nom(boite)

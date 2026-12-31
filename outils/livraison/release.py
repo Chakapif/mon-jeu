@@ -16,7 +16,7 @@ import hashlib, json, os, re, shutil, subprocess, sys, time, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fabriquer import NOM, nommer  # le nom du jeu, lu dans project.godot
+from fabriquer import NOM, ce_qui_est_de_trop, nommer  # le nom du jeu, lu dans project.godot
 
 ICI = Path(__file__).resolve().parent
 PROJET = ICI.parent.parent
@@ -119,9 +119,10 @@ def installation(etiquette, sortie):
         t = t.replace(f"@ZIP_{c.upper()}@", zip_).replace(f"@PLACE_{c.upper()}@", place)
     reste = sorted(set(re.findall(r"@[A-Z_]+@", t)))
     if reste:
-        noter("ATTENTION : INSTALLATION.md garde", ", ".join(reste))
+        noter("REFUS : INSTALLATION.md garde", ", ".join(reste))
     (sortie / "INSTALLATION.md").write_text(t)
     noter("INSTALLATION.md :", "depuis " + str(page) if t else "ATTENTION, page absente")
+    return bool(t) and not reste
 
 
 def credits(sortie, zips):
@@ -189,6 +190,10 @@ def main(a):
         if z.stat().st_size >= LIMITE:
             noter("REFUS :", z.name, "dépasse 2 Gio : à couper (fabriquer.py) avant de verser")
             return 3
+        trop = ce_qui_est_de_trop(z)
+        if trop:
+            noter("REFUS :", z.name, "ne contient pas juste le jeu :", ", ".join(trop[:12]))
+            return 3
         # Un lien dur quand c'est possible : 2,4 Go de moins sur le disque (les zips ne sont jamais réécrits).
         (sortie / z.name).unlink(missing_ok=True)
         try:
@@ -201,7 +206,8 @@ def main(a):
         noter("REFUS : aucun zip pour", etiquette)
         return 3
     notes(etiquette, depuis, sortie)
-    installation(etiquette, sortie)
+    if not installation(etiquette, sortie):
+        return 3
     credits(sortie, zips)
     fichiers += ["INSTALLATION.md", "CREDITS.txt"]
     with open(sortie / "SHA256SUMS.txt", "w") as s:

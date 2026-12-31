@@ -455,7 +455,7 @@ def controler_pck(pck, remplacer, sortie, c, voulus=()):
         ROUGES.append(f"{c} : contenu du .pck illisible")
         return
     (sortie / f"contenu-{c}.txt").write_text("\n".join(sorted(chemins)) + "\n")
-    interdits = [p for p in chemins if re.search(r"(^|/)(test_[^/]*|outils/(?!terrain_modifications)|docs/|banque/|[^/]*\.md$)", p.removeprefix("res://"))]
+    interdits = [p for p in chemins if re.search(r"(^|/)(test_[^/]*|outils/(?!terrain_modifications)|docs/|banque/|[^/]*\.md$|override\.cfg$|amorce_pilote|pilote_paquet)", p.removeprefix("res://"))]
     noter(f"paquet {c} : {len(chemins)} fichiers (contenu-{c}.txt) ; coulisses trouvées : {len(interdits)}")
     for p in interdits[:20]:
         noter("  ATTENTION, coulisse dans le paquet :", p)
@@ -645,6 +645,17 @@ def zipper(dossier, zip_chemin, executable):
     noter(f"zip fait en {time.time() - t:.0f} s :", zip_chemin, taille(zip_chemin))
 
 
+def ce_qui_est_de_trop(zip_chemin):
+    """Dans un zip fini, tout ce qui n'est pas le jeu : programme, .pck, LISEZMOI.txt, discord.txt, Licences/. Un réglage
+    « override.cfg » laissé par un essai ferait jouer un pilote chez le joueur."""
+    with zipfile.ZipFile(zip_chemin) as z:
+        noms = [n for n in z.namelist() if not n.endswith("/")]
+    haut = os.path.commonpath(noms) if len(noms) > 1 else ""  # Linux : un dossier autour ; Windows : aucun
+    voulus = {NOM + ".pck", "LISEZMOI.txt", "discord.txt", NOM + (".exe" if NOM + ".exe" in noms else ".x86_64")}
+    dedans = [n[len(haut):].lstrip("/") for n in noms]
+    return [n for n in dedans if n not in voulus and not n.startswith("Licences/")] + [f"{v} (absent)" for v in sorted(voulus - set(dedans))]
+
+
 def jouer_le_paquet(z, sortie):
     """Le contrôle de chaque fabrication, dans le jeu exporté lui-même (essayer_paquet.sh) : le sol de chaque monde,
     chaque carte ouverte et quittée, le menu, la partie rouverte, et le code de sortie à chaque fois."""
@@ -754,8 +765,16 @@ def main(a):
             if restes:
                 ROUGES.append(f"{c} : l'ancien nom du jeu est encore dans le paquet")
             (dossier / "discord.txt").write_text(DISCORD + "\n", encoding="utf-8")  # le jeu le lit : une ligne, le lien
+            trous = re.findall(r"@[A-Z_]+@", "".join((dossier / x).read_text(encoding="utf-8") for x in ("LISEZMOI.txt", "discord.txt") if (dossier / x).is_file()))
+            if trous:
+                noter("ATTENTION : LISEZMOI.txt garde", ", ".join(trous))
+                ROUGES.append(f"{c} : un mot à remplacer est resté dans LISEZMOI.txt : {', '.join(trous)}")
             z = sortie / f"{nom_dossier}.zip"
             zipper(str(dossier), str(z), exe)
+            trop = ce_qui_est_de_trop(z)
+            noter(f"zip {c} : de trop ou absent : {', '.join(trop[:12]) or 'rien'}")
+            if trop:
+                ROUGES.append(f"{c} : le zip ne contient pas juste le jeu : {', '.join(trop[:5])}")
             if c == "windows" and NOM_AFFICHE.encode("utf-16-le") not in (dossier / exe).read_bytes():
                 noter("ATTENTION : la fiche du programme Windows ne dit pas le nom du jeu")
                 ROUGES.append("windows : la fiche du programme ne porte pas le nom du jeu")
