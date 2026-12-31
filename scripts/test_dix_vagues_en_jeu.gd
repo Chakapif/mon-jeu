@@ -131,6 +131,11 @@ func _lancer() -> void:
 	print("   la carte est rouverte")
 	await _ouvrir_la_carte()
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("les dix vagues reprennent : 4 déjà tenues")), "rouverte, les vagues reprennent après la quatrième")
+	_verifier(str(d.etape_en_cours().get("id", "")) == "mercenaires", "la quatrième est venue, et le choix reste à faire (« %s »)" % d.etape_en_cours().get("id", ""))
+	d.replique("pnj_maitre_d_armes")
+	await _secondes(0.5)
+	_verifier(root.get_node("Joueur").histoire.valeur("choix:mercenaires") == "sans" and d.compte_de_l_etape() == 1,
+		"dit non à Roland : la quatrième compte, rouverte au milieu ou non (« %s », %d)" % [d.etape_en_cours().get("id", ""), d.compte_de_l_etape()])
 	await _tenir(6)
 	await _l_etal(d)
 	await _tenir(10)

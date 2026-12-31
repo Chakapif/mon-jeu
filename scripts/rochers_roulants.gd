@@ -24,7 +24,7 @@ func _ready() -> void:
 	if not Catalogue.systeme_actif("rochers_roulants"):
 		return
 	_reglages = Catalogue.reglages_rochers_roulants()
-	add_to_group("rochers_roulants")
+	add_to_group("systeme_rochers_roulants")  # « rochers_roulants » : les rochers eux-mêmes
 	Commandes.ajouter("rocher", "t'emmène derrière un rocher à pousser (ici : en pose un devant toi)", commande)
 	await get_tree().physics_frame  # le sol doit exister
 	for place: Dictionary in _reglages["places"]:

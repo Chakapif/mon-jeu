@@ -20,7 +20,7 @@ func _suivre() -> void:
 func _le_rocher() -> Node3D:
 	var ici := vecteur(etape["lieu"])
 	var choisi: Node3D = null
-	var systeme := get_tree().get_first_node_in_group("rochers_roulants")
+	var systeme := get_tree().get_first_node_in_group("systeme_rochers_roulants")
 	for rocher: Node3D in systeme.rochers if systeme != null else []:
 		if choisi == null or rocher.maison().distance_to(ici) < choisi.maison().distance_to(ici):
 			choisi = rocher
