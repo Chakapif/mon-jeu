@@ -69,9 +69,13 @@ V=np.array([v.co[:] for v in me.vertices]); cx,cy=(V[:,0].min()+V[:,0].max())/2,
 me.transform(Matrix.Translation((-cx,-cy,0)))
 if (V[:,1].max()-V[:,1].min())>(V[:,0].max()-V[:,0].min()): me.transform(Matrix.Rotation(math.pi/2,4,'Z'))
 # taches blanches : la lumière brûlée du scan, ramenée vers la rouille sombre
-L=px[:,:,:3].mean(2); k=np.clip((L-0.26)/0.18,0,1)[:,:,None]
+L=px[:,:,:3].mean(2); sat=px[:,:,:3].max(2)-px[:,:,:3].min(2)
+k=np.clip((L-0.17)/0.14,0,1)[:,:,None]  # le clair (sable resté, sel, lumière brûlée)
+print('clair avant', float((L>0.3).mean()))
 rouille=np.array([0.24,0.15,0.1],dtype=np.float32)
 px[:,:,:3]=px[:,:,:3]*(1-k*0.85)+rouille*k*0.85+0*k
+px[:,:,:3]*=0.9
+print('clair après', float((px[:,:,:3].mean(2)>0.3).mean()))
 im.pixels.foreach_set(px.ravel()); im.update()
 im.scale(taille,taille)
 for p in me.polygons: p.use_smooth=True
