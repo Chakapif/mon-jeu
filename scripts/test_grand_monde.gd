@@ -100,6 +100,10 @@ func _ouvrir_depuis_l_accueil() -> void:
 	while ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS \
 			and Time.get_ticks_msec() - debut_fond < LECTURE_EN_FOND_MAX_S * 1000.0:
 		await process_frame
+	for chemin: String in Cartes.CARTES[CARTE].get("lire_aussi", []):
+		while ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_IN_PROGRESS \
+				and Time.get_ticks_msec() - debut_fond < LECTURE_EN_FOND_MAX_S * 1000.0:
+			await process_frame
 	var etat := ResourceLoader.load_threaded_get_status(scene)
 	print("MESURE : lue en fond pendant l'accueil en %d ms (état %d)" % [Time.get_ticks_msec() - debut_fond, etat])
 	_verifier(etat == ResourceLoader.THREAD_LOAD_LOADED, "l'accueil lit la carte en fond pendant qu'on choisit (%d ms)" % (Time.get_ticks_msec() - debut_fond))

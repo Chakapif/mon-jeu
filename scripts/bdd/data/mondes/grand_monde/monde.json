@@ -6,6 +6,13 @@
 		"comme": "essai",
 		"scene": "res://scenes/grand_monde/grand_monde.tscn",
 		"_precharger": "Sa scène se lit en fond pendant l'accueil (accueil.gd) : au clic, elle s'ouvre sans attendre ni écran de chargement.",
-		"precharger": true
+		"precharger": true,
+		"_lire_aussi": "Ce que main.gd charge pendant son _ready sur cette carte (systèmes allumés) : lu en fond avec la scène.",
+		"lire_aussi": [
+			"res://scripts/reglages_image.gd", "res://scripts/petites_fenetres.gd", "res://scripts/corps_au_sol.gd",
+			"res://scripts/gestes_lointains.gd", "res://scripts/particules_hors_de_vue.gd", "res://scripts/histoire/histoire.gd",
+			"res://scripts/signes/premier_dessin.gd", "res://scripts/facons_de_jouer.gd", "res://scripts/soldat/soldat_du_futur.gd",
+			"res://scripts/tisseombre.gd"
+		]
 	}
 }

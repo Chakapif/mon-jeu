@@ -107,6 +107,8 @@ func _lire_en_fond() -> void:
 			carte, scene, "" if erreur == OK else " — refusé, erreur %d : elle se lira au clic" % erreur])
 		if erreur != OK:
 			_en_fond.erase(scene)
+		for chemin: String in Cartes.CARTES[carte].get("lire_aussi", []):
+			ResourceLoader.load_threaded_request(chemin)  # gardés en cache : main.gd les retrouve
 
 
 func _proposer_la_decouverte() -> void:
