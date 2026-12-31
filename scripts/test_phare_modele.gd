@@ -92,6 +92,23 @@ func _tester_le_phare(phare: Node3D) -> void:
 	_verifier(parapet_vu == 0 and parapet_porte > 10, "le parapet du jeu arrête toujours, les créneaux du modèle le montrent (%d vus, %d qui arrêtent)" % [parapet_vu, parapet_porte])
 	_verifier(phare.get_node_or_null("Sommet") != null and phare.foyer != null and phare.get_node_or_null("PorteMuree") != null, "la dalle, le foyer et la porte murée sont là")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : modèle posé, phare.glb")), "au journal : le modèle posé")
+	var loin := float(tour["loin_m"])
+	var leger := phare.get_node_or_null("ModeleLoin") as Node3D
+	_verifier(leger != null and leger.scene_file_path == str(tour["modele_loin"]), "sa version légère est là, pour le voir de loin")
+	var de_pres := mailles.all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and is_equal_approx(m.visibility_range_end, loin))
+	var de_loin := leger != null and leger.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and is_equal_approx(m.visibility_range_begin, loin))
+	_verifier(de_pres and de_loin, "le modèle jusqu'à %.0f m, la version légère au-delà, aucun des deux ne porte d'ombre" % loin)
+	var triangles_loin := 0
+	if leger != null:
+		for m: MeshInstance3D in leger.find_children("*", "MeshInstance3D", true, false):
+			triangles_loin += m.mesh.get_faces().size() / 3
+	var triangles_pres := 0
+	for m: MeshInstance3D in mailles:
+		triangles_pres += m.mesh.get_faces().size() / 3
+	_verifier(triangles_loin > 0 and triangles_loin <= 8000 and triangles_pres <= 65000, "léger : %d triangles de près, %d de loin" % [triangles_pres, triangles_loin])
+	var ombre := phare.get_node_or_null("OmbreDuModele")
+	_verifier(ombre != null and ombre.get_child_count() == 2 and ombre.get_children().all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY),
+		"son ombre portée par deux formes simples, qui ne se voient pas")
 	var bougie: OmniLight3D = phare.get("_bougie")
 	var calque: int = phare.get_script().get_script_constant_map()["CALQUE_MODELE"]
 	_verifier(bougie != null and (bougie.shadow_caster_mask & calque) == 0 and mailles.all(func(m: MeshInstance3D) -> bool: return (m.layers & calque) != 0),

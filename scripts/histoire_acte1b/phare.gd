@@ -918,17 +918,60 @@ func _pan(corps: StaticBody3D, taille: Vector3, centre: Vector3, tour_y: float, 
 ## Le phare choisi le 30/12 (tour.modele) : déjà aux mesures du jeu, la porte en +x. Il ne porte
 ## rien : la tour, la rampe, la dalle et le foyer gardent leurs formes et leurs places.
 func _poser_le_modele() -> void:
-	var chemin := str(reglages["tour"].get("modele", ""))
+	var tour: Dictionary = reglages["tour"]
+	var chemin := str(tour.get("modele", ""))
 	if chemin == "" or not ResourceLoader.exists(chemin):
 		_noter("phare : pas de modèle (%s), la tour en formes simples" % chemin.get_file())
 		return
+	# De près le modèle, de loin sa version légère ; ni l'un ni l'autre ne porte d'ombre : une
+	# forme simple la porte pour eux (chaque ombre du ciel redessinait le modèle entier).
+	var loin := float(tour.get("loin_m", 45.0))
 	_modele = (load(chemin) as PackedScene).instantiate() as Node3D
 	_modele.name = "Modele"
 	add_child(_modele)
+	var triangles := _sans_ombre(_modele, 0.0, loin)
+	var de_loin := 0
+	var chemin_loin := str(tour.get("modele_loin", ""))
+	if ResourceLoader.exists(chemin_loin):
+		var leger := (load(chemin_loin) as PackedScene).instantiate() as Node3D
+		leger.name = "ModeleLoin"
+		add_child(leger)
+		de_loin = _sans_ombre(leger, loin, 0.0)
+	else:
+		_sans_ombre(_modele, 0.0, 0.0)  # sans version légère, le modèle se voit de partout
+	var ombre := Node3D.new()
+	ombre.name = "OmbreDuModele"
+	add_child(ombre)
+	var fiche: Dictionary = tour.get("ombre", {})
+	var r := float(tour["rayon_m"]) + float(tour["epaisseur_m"]) / 2.0
+	for forme: Array in [[r, hauteur, 0.0], [float(fiche.get("lanterne_rayon_m", 1.4)), float(fiche.get("haut_m", 19.5)) - hauteur, hauteur]]:
+		var cylindre := CylinderMesh.new()
+		cylindre.top_radius = forme[0]
+		cylindre.bottom_radius = forme[0]
+		cylindre.height = forme[1]
+		cylindre.radial_segments = 16
+		cylindre.rings = 1
+		var vue := MeshInstance3D.new()
+		vue.mesh = cylindre
+		vue.position.y = float(forme[2]) + float(forme[1]) / 2.0
+		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		ombre.add_child(vue)
+	_noter("phare : modèle posé, %s, %d triangles jusqu'à %.0f m, %d au-delà (%s), son ombre en formes simples, en %s" % [
+		chemin.get_file(), triangles, loin, de_loin, chemin_loin.get_file(), get_node("/root/Debug").lieu(global_position)])
+
+
+# Chaque maille de [param racine] : sans ombre, vue de [param de] à [param a] mètres (0 : sans
+# limite). Rend ses triangles.
+func _sans_ombre(racine: Node3D, de: float, a: float) -> int:
 	var triangles := 0
-	for maille: MeshInstance3D in _modele.find_children("*", "MeshInstance3D", true, false):
+	for maille: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		maille.visibility_range_begin = de
+		maille.visibility_range_begin_margin = 4.0 if de > 0.0 else 0.0
+		maille.visibility_range_end = a
+		maille.visibility_range_end_margin = 4.0 if a > 0.0 else 0.0
 		triangles += maille.mesh.get_faces().size() / 3
-	_noter("phare : modèle posé, %s, %d triangles, en %s" % [chemin.get_file(), triangles, get_node("/root/Debug").lieu(global_position)])
+	return triangles
 
 
 # La bougie du dedans ne compte pas le modèle dans son ombre : il est dehors, et ses triangles
@@ -936,8 +979,12 @@ func _poser_le_modele() -> void:
 func _hors_de_l_ombre_de_la_bougie() -> void:
 	if _modele == null or _bougie == null:
 		return
-	for maille: MeshInstance3D in _modele.find_children("*", "MeshInstance3D", true, false):
-		maille.layers |= CALQUE_MODELE
+	for nom: String in ["Modele", "ModeleLoin", "OmbreDuModele"]:
+		var racine := get_node_or_null(nom)
+		if racine == null:
+			continue
+		for maille: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+			maille.layers |= CALQUE_MODELE
 	_bougie.shadow_caster_mask &= ~CALQUE_MODELE
 
 
