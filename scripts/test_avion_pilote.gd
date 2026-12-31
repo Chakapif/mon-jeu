@@ -129,6 +129,7 @@ func _lancer() -> void:
 		if _avion.en_vol:
 			await _tester_le_pilotage()
 			await _tester_les_touches()
+			await _tester_la_vue_libre()
 			await _tester_le_tir()
 			await _tester_le_retour()
 			await _tester_la_commande()
@@ -237,6 +238,48 @@ func _tester_les_touches() -> void:
 	_verifier("rouler" in aide and "gaz" in aide, "le rappel des touches : « %s »" % aide)
 
 
+# C tenue trois secondes : la vue tourne autour de lui, il garde son cap et son inclinaison,
+# le canon tire dans son axe ; relâchée, la vue revient derrière lui.
+func _tester_la_vue_libre() -> void:
+	print("-- Vue libre (C) --")
+	var pilote: RefCounted = _avion._pilote
+	var vue: Camera3D = _soldat.vue
+	pilote.place = pilote.centre + Vector3.UP * 110.0
+	_orienter(0.05, 0.0)
+	pilote.roulis = 0.4
+	await _images(2)
+	var depuis := _lignes.size()
+	_verifier(InputMap.has_action("vue_libre") and InputMap.action_get_events("vue_libre").any(func(e: InputEvent) -> bool:
+		return e is InputEventKey and e.physical_keycode == KEY_C), "l'action « vue_libre » est sur C")
+	Input.action_press("vue_libre")
+	await _images(2)
+	var cap: float = pilote.cap
+	var roulis: float = pilote.roulis
+	var tangage: float = pilote.tangage
+	_regarder(0.3, cap + 2.1)  # la souris tourne la vue
+	var tirs: int = _avion._bilan.get("obus", 0)
+	_clic(MOUSE_BUTTON_LEFT, true)
+	await _physique(178)
+	var axe: float = (_avion.point_vise() - pilote.place).normalized().dot(_avion.nez())
+	var de_lui: Vector3 = vue.global_position - pilote.place
+	var tourne := Vector2(de_lui.x, de_lui.z).angle_to(Vector2(-_avion.nez().x, -_avion.nez().z))
+	var regarde: float = (-vue.global_basis.z).dot((pilote.place - vue.global_position).normalized())
+	_clic(MOUSE_BUTTON_LEFT, false)
+	_verifier(_avion.vue_libre() and absf(angle_difference(cap, pilote.cap)) < 0.01 and absf(angle_difference(roulis, pilote.roulis)) < 0.01
+		and absf(tangage - pilote.tangage) < 0.01, "trois secondes de vue libre : même cap, même inclinaison (%.1f° et %.1f° d'écart)" % [
+		rad_to_deg(angle_difference(cap, pilote.cap)), rad_to_deg(angle_difference(roulis, pilote.roulis))])
+	_verifier(absf(tourne) > 1.5 and regarde > 0.9, "la vue a tourné autour de lui (%.0f°) et le regarde" % rad_to_deg(absf(tourne)))
+	_verifier(_avion._bilan.get("obus", 0) > tirs and axe > 0.999, "le canon tire dans l'axe de l'avion, pas du regard")
+	Input.action_release("vue_libre")
+	await _physique(90)
+	var recul: Vector3 = vue.global_position - pilote.place
+	_verifier(not _avion.vue_libre() and not _avion._retour and absf(angle_difference(_soldat._rig.rotation.y, pilote.cap)) < 0.03
+		and recul.dot(_avion.nez()) < -5.0, "relâchée : la vue est revenue derrière lui")
+	_verifier(absf(angle_difference(cap, pilote.cap)) < 0.03, "et il n'a pas tourné pour autant (%.1f°)" % rad_to_deg(angle_difference(cap, pilote.cap)))
+	_verifier(_au_journal("avion : vue libre,", depuis) and _au_journal("vue libre finie (relâchée)", depuis), "au journal : la vue libre, son début et sa fin")
+	_verifier("vue libre" in _avion.aide_des_touches(), "le rappel des touches la dit")
+
+
 func _tester_le_tir() -> void:
 	print("-- Le tir --")
 	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
@@ -275,9 +318,21 @@ func _tester_le_retour() -> void:
 	print("-- Retour à pied --")
 	var place: Vector3 = _avion._pilote.centre
 	var depuis := _lignes.size()
+	Input.action_press("vue_libre")
+	await _physique(3)
 	for essai: Node in get_nodes_in_group("essai_en_cours"):
 		essai.arreter("test")
 	await _physique(5)
+	_verifier(not _avion.vue_libre() and _au_journal("vue libre finie (arrêté)", depuis), "sortie pendant C tenue : la vue libre finit avec le vol")
+	Input.action_release("vue_libre")
+	await _physique(2)
+	var accroupi: bool = _soldat.accroupi
+	_touche(KEY_C)
+	await _physique(2)
+	_verifier(_soldat.accroupi != accroupi and InputMap.action_get_events("profil").any(func(e: InputEvent) -> bool:
+		return e is InputEventKey and e.physical_keycode == KEY_C), "à pied, C garde ce qu'elle fait")
+	_touche(KEY_C)
+	await _physique(2)
 	_verifier(not _avion.en_vol and _joueur.global_position.distance_to(place) < 1.0 and _joueur.knight.visible and not _combat.intouchable
 		and _joueur.is_physics_processing() and not _avion._vue._appareil.visible, "/stop : au sol, à pied, visible et vulnérable ; l'avion disparaît")
 	_verifier(_au_journal("avion : fini", depuis), "au journal : la descente")
@@ -328,11 +383,14 @@ func _tester_le_choc() -> void:
 	_avion._pilote.place = place + Vector3.UP * 35.0
 	_orienter(-1.1, _avion._pilote.cap)
 	var depuis := _lignes.size()
+	Input.action_press("vue_libre")  # le choc pendant la vue libre
 	for i in 180:
 		await physics_frame
 		if not _avion.en_vol:
 			break
 	await _physique(3)
+	Input.action_release("vue_libre")
+	_verifier(_au_journal("vue libre finie (écrasé contre", depuis), "écrasé pendant C tenue : la vue libre finit avec lui")
 	_verifier(not _avion.en_vol and not _avion._vue._appareil.visible, "piqué dans le sol : l'avion est détruit")
 	_verifier(_donnees.personnage.obtenir_pv() <= 0 and _facons.en_cours == "", "et le pilote meurt : %d points de vie" % _donnees.personnage.obtenir_pv())
 	_verifier(_au_journal("écrasé contre", depuis) and _au_journal("le pilote meurt", depuis), "au journal : le choc et sa cause")

@@ -70,7 +70,7 @@
 		},
 		"_ecrasement": "Toucher le sol, une montagne, un mur, un arbre ou l'eau : l'avion est détruit ; tue : le pilote meurt (choix provisoire), sinon il revient au sol avec part_de_vie de la vie entière en moins. rayon_m : l'explosion, pour les yeux, elle ne blesse personne.",
 		"ecrasement": { "tue": true, "part_de_vie": 0.5, "rayon_m": 9.0 },
-		"vue": { "champ": 68.0, "champ_min": 24.0, "pas": 0.85, "regard_bas": -75.0, "regard_haut": 60.0, "regard_large": 50.0, "derriere_m": 17.0, "dessus_m": 4.5 },
+		"vue": { "champ": 68.0, "champ_min": 24.0, "pas": 0.85, "regard_bas": -75.0, "regard_haut": 60.0, "regard_large": 50.0, "derriere_m": 17.0, "dessus_m": 4.5, "libre_passage_s": 0.35 },
 		"_force": "Au mieux, 42 s d'attaques bien visées au fusil : deux tiers au canon, un tiers à la bombe. En vrai bien moins : il ne tire juste que pendant ses passages.",
 		"canon": { "entre_s": 0.2, "vitesse": 320.0, "rayon_m": 2.6, "part_de_l_attaque": 0.32, "effet": { "recul": 1.5, "interrompt": true } },
 		"bombe": {

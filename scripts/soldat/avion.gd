@@ -14,7 +14,9 @@ extends Node
 ## lui-même pour y amener son nez. A et D le font rouler, et il vire autant qu'il est couché ;
 ## Q et E poussent le nez à plat pour ajuster un tir ; W et S règlent les gaz, qui restent où
 ## on les laisse. Le canon tire dans l'axe du nez, la bombe part avec la vitesse de l'avion.
-## Clic gauche : canon. G : la bombe. Molette : zoom. 3 : sauter plus tôt. /avion : à bord tout
+## Clic gauche : canon. G : la bombe. Molette : zoom. 3 : sauter plus tôt. C tenue (action
+## « vue_libre ») : la souris tourne la vue autour de l'avion, qui garde son cap, son inclinaison,
+## ses gaz ; les armes restent dans son axe. Relâchée, la vue revient derrière lui en douceur. /avion : à bord tout
 ## de suite (commande cachée).
 ##
 ## Toucher le sol, une montagne, un mur, un arbre ou l'eau, c'est s'écraser : l'avion est
@@ -71,6 +73,11 @@ var _avant_riposte := 0.0
 var _bilan := {}
 var _avant_note := 0.0       # avant la prochaine ligne « gaz et hauteur » au journal
 var _rafale := 0             # obus de la rafale en cours, écrits quand elle finit
+var _libre := false          # C tenue : la vue tourne seule autour de l'avion
+var _libre_depuis := 0       # ms, pour le journal
+var _retour := false         # C relâchée : la vue revient derrière lui
+var _part_libre := 0.0       # de 0 (vue de derrière) à 1 (vue libre), pour passer en douceur
+var _regard_garde := Vector2.ZERO  # x tangage, y cap : là où revient la vue
 
 
 func _init(soldat: Node) -> void:
@@ -195,21 +202,24 @@ func _regard() -> Basis:
 
 ## Appelée à chaque image par soldat_du_futur.gd, à la place de la vue à pied.
 func mener(delta: float) -> void:
-	var aide := _touches_de_vol()
+	_suivre_la_vue_libre(delta)
+	var aide := Vector2.ZERO if _libre else _touches_de_vol()
 	var vol: Dictionary = fiche["vol"]
 	_rig.sensibilite = float(_soldat._avant["sensibilite"]) * _soldat.vue.fov / float(_soldat.reglages["vue"]["champ"])
-	# Q et E poussent le rond de visée : lâchées, l'avion garde le cap qu'il a pris.
-	_rig.rotation.y += deg_to_rad(aide.y * float(vol["pied_deg_s"])) * delta
-	# Le regard mène le nez, sans jamais partir derrière lui.
-	var large := deg_to_rad(fiche["vue"]["regard_large"])
-	_rig.rotation.y = _pilote.cap + clampf(angle_difference(_pilote.cap, _rig.rotation.y), -large, large)
+	if not _libre and not _retour:
+		# Q et E poussent le rond de visée : lâchées, l'avion garde le cap qu'il a pris.
+		_rig.rotation.y += deg_to_rad(aide.y * float(vol["pied_deg_s"])) * delta
+		# Le regard mène le nez, sans jamais partir derrière lui.
+		var large := deg_to_rad(fiche["vue"]["regard_large"])
+		_rig.rotation.y = _pilote.cap + clampf(angle_difference(_pilote.cap, _rig.rotation.y), -large, large)
 	_vif.passer(delta)
 	var cap_avant := _pilote.cap
-	var heurt := _pilote.avancer(delta, Vector2(_rig.pitch_pivot.rotation.x, _rig.rotation.y), aide, _espace())
+	var vise := _regard_garde if _retour else Vector2(_rig.pitch_pivot.rotation.x, _rig.rotation.y)
+	var heurt := _pilote.filer(delta, _espace()) if _libre else _pilote.avancer(delta, vise, aide, _espace())
 	if not heurt.is_empty():
 		_s_ecraser(heurt)
 		return
-	if aide.x != 0.0:  # au roulis, le rond suit le virage : lâché, il garde ce cap
+	if aide.x != 0.0 and not _retour:  # au roulis, le rond suit le virage : lâché, il garde ce cap
 		_rig.rotation.y += angle_difference(cap_avant, _pilote.cap)
 	_impact = _pilote.chute_de_la_bombe(_joueur.gravite, _espace()) if bombes > 0 else []
 	_placer_la_vue(delta)
@@ -220,7 +230,51 @@ func mener(delta: float) -> void:
 			roundi(_pilote.allure * 3.6), hauteur(), roundi(fposmod(rad_to_deg(-_pilote.cap), 360.0)), _debug().lieu(_pilote.place)])
 
 
-# Derrière lui et un peu au-dessus, tournée vers le rond de visée ; jamais dans la terre.
+# C tenue : la vue part seule ; relâchée, elle revient derrière le nez, puis le rond de visée
+# reprend la main. Tant qu'elle revient, l'avion vise là où était son nez.
+func _suivre_la_vue_libre(delta: float) -> void:
+	var tenue := Input.is_action_pressed("vue_libre") and _soldat._souris_a_la_vue()
+	if tenue and not _libre:
+		_libre = true
+		_retour = false
+		_libre_depuis = Time.get_ticks_msec()
+		_soldat._noter("avion : vue libre, cap %d°, inclinaison %d°, %d km/h, en %s" % [_degres(-_pilote.cap), roundi(rad_to_deg(_pilote.roulis)),
+			roundi(_pilote.allure * 3.6), _debug().lieu(_pilote.place)])
+	elif not tenue and _libre:
+		_finir_la_vue_libre("relâchée")
+	_part_libre = move_toward(_part_libre, 1.0 if _libre else 0.0, delta / float(fiche["vue"]["libre_passage_s"]))
+	if not _retour:
+		return
+	var vite := 1.0 - exp(-delta / float(fiche["vue"]["libre_passage_s"]) * 3.0)
+	_rig.rotation.y = lerp_angle(_rig.rotation.y, _regard_garde.y, vite)
+	_rig.pitch_pivot.rotation.x = lerp_angle(_rig.pitch_pivot.rotation.x, _regard_garde.x, vite)
+	if absf(angle_difference(_rig.rotation.y, _regard_garde.y)) < 0.01 and absf(angle_difference(_rig.pitch_pivot.rotation.x, _regard_garde.x)) < 0.01:
+		_rig.rotation.y = _regard_garde.y
+		_rig.pitch_pivot.rotation.x = _regard_garde.x
+		_retour = false
+
+
+func _finir_la_vue_libre(pourquoi: String) -> void:
+	if not _libre:
+		return
+	_libre = false
+	_retour = en_vol
+	_regard_garde = Vector2(clampf(_pilote.tangage, deg_to_rad(_rig.pitch_min_deg), deg_to_rad(_rig.pitch_max_deg)), _pilote.cap)
+	_soldat._noter("avion : vue libre finie (%s) après %.1f s, cap %d°, inclinaison %d°" % [pourquoi, (Time.get_ticks_msec() - _libre_depuis) / 1000.0,
+		_degres(-_pilote.cap), roundi(rad_to_deg(_pilote.roulis))])
+
+
+## Vrai tant que C est tenue à bord.
+func vue_libre() -> bool:
+	return _libre
+
+
+static func _degres(angle: float) -> int:
+	return roundi(fposmod(rad_to_deg(angle), 360.0))
+
+
+# Derrière lui et un peu au-dessus, tournée vers le rond de visée ; jamais dans la terre. En vue
+# libre, elle tourne autour de lui et le regarde.
 func _placer_la_vue(delta: float) -> void:
 	var vue: Camera3D = _soldat.vue
 	vue.fov = move_toward(vue.fov, champ, 160.0 * delta)
@@ -230,7 +284,7 @@ func _placer_la_vue(delta: float) -> void:
 	var mur := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(place, voulue, Calques.DECOR, _exclus()))
 	if not mur.is_empty():
 		voulue = mur["position"] + (place - voulue).normalized() * 0.6
-	var vise := place - regard.z * 400.0
+	var vise := (place - regard.z * 400.0).lerp(place + Vector3.UP * float(fiche["vue"]["dessus_m"]) * 0.3, _part_libre)
 	vue.global_transform = Transform3D(Basis.looking_at(vise - voulue), voulue)
 	_vue.placer_l_appareil(Transform3D(_pilote.base(), place))
 
@@ -245,8 +299,8 @@ func _touches_de_vol() -> Vector2:
 ## Les touches du bord, telles que le joueur les a réglées : une ligne, au départ.
 func aide_des_touches() -> String:
 	var t := func(action: String) -> String: return _vif._touche(action)
-	return "Souris : diriger   ·   %s %s : gaz   ·   %s %s : rouler   ·   %s %s : ajuster   ·   Clic : canon   ·   G : bombe   ·   3 : sauter" % [
-		t.call("avancer"), t.call("reculer"), t.call("pivoter_gauche"), t.call("pivoter_droite"), t.call("pas_gauche"), t.call("pas_droite")]
+	return "Souris : diriger   ·   %s %s : gaz   ·   %s %s : rouler   ·   %s %s : ajuster   ·   %s : vue libre   ·   Clic : canon   ·   G : bombe   ·   3 : sauter" % [
+		t.call("avancer"), t.call("reculer"), t.call("pivoter_gauche"), t.call("pivoter_droite"), t.call("pas_gauche"), t.call("pas_droite"), t.call("vue_libre")]
 
 
 # L'avion est détruit, et le pilote avec lui. L'explosion ne touche personne.
@@ -536,6 +590,9 @@ func _point_de_saut() -> Vector3:
 
 func _finir(raison: String) -> void:
 	_finir_la_rafale()
+	_finir_la_vue_libre(raison)
+	_retour = false
+	_part_libre = 0.0
 	en_vol = false
 	if _vif.is_inside_tree():
 		_vif.finir()
