@@ -47,8 +47,17 @@ func _ready() -> void:
 		return
 	var racine := owner if carte.is_empty() else get_node(carte)
 	var terrain := racine.get_node("Terrain")
-	var matiere_sol := _matiere(SOL, reglages["sol"])
-	_matiere_herbe = _matiere(HERBE, reglages["herbe"])
+	var sol: Dictionary = reglages["sol"].duplicate()
+	var touffes: Dictionary = reglages["herbe"].duplicate()
+	# Les versions allégées, à mesurer au banc avant de les garder (sol_lande.json, « legers »).
+	if Catalogue.systeme_actif("sol_leger"):
+		sol.merge(reglages["legers"]["sol"], true)
+		get_node("/root/Debug").noter("image", "sol allégé : %s" % JSON.stringify(reglages["legers"]["sol"]))
+	if Catalogue.systeme_actif("herbe_legere"):
+		touffes.merge(reglages["legers"]["herbe"], true)
+		get_node("/root/Debug").noter("image", "herbe allégée : %s" % JSON.stringify(reglages["legers"]["herbe"]))
+	var matiere_sol := _matiere(SOL, sol)
+	_matiere_herbe = _matiere(HERBE, touffes)
 	for teinte: String in ["paille", "vert_gris"]:  # au-delà du tapis, le sol continue l'herbe
 		matiere_sol.set_shader_parameter(teinte, _matiere_herbe.get_shader_parameter(teinte))
 	var monde_de_donnees := terrain.has_method("habiller")

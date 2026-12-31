@@ -54,6 +54,8 @@
 	"metiers": ["essai"],
 	"nature_lande": ["essai"],
 	"sol_lande": ["essai"],
+	"herbe_legere": ["essai"],
+	"sol_leger": ["essai"],
 	"muraille": ["essai"],
 	"traverser_personnages": ["essai"],
 	"nage": ["essai"],

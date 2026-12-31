@@ -74,7 +74,9 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
 	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
 	"maison_attaquee": "Maison attaquée par les ennemis",
-	"ombres_au_loin": "Ombres du soleil allégées au loin"}
+	"ombres_au_loin": "Ombres du soleil allégées au loin",
+	"herbe_legere": "Herbe allégée (à mesurer)",
+	"sol_leger": "Sol allégé au loin (à mesurer)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée

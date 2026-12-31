@@ -34,6 +34,9 @@ uniform float relief = 0.9;
 uniform vec3 herbe_loin = vec3(0.17, 0.13, 0.08); // couleur moyenne de l'herbe
 uniform vec3 paille = vec3(1.0);    // les mêmes que l'herbe (sol_lande.gd les recopie)
 uniform vec3 vert_gris = vec3(1.0);
+// Sol allégé (système sol_leger) : au-delà de « simple_m » (0 : jamais), les deux images de l'herbe
+// rase sont lues à leur couleur moyenne et le relief s'efface ; là, la couleur de l'herbe couvre déjà 85 %.
+uniform float simple_m = 0.0;
 uniform float herbe_fin = 28.0; // là où s'arrête le tapis d'herbe (m)
 uniform float niveau_eau = -1000.0; // l'eau mouille le sol jusqu'à « berge » mètres au-dessus
 uniform float berge = 0.38;
@@ -101,17 +104,18 @@ void fragment() {
 	bool que_roche = roc > 0.95 && m.r < 0.01;
 	vec3 col = vec3(0.0), rel = vec3(0.0, 0.0, 1.0);
 	float ha = 0.0, hb = 0.13;
+	bool simple = simple_m > 0.0 && length(VERTEX) > simple_m;
 	if (!que_roche) {
 		vec2 px = mx.xz, py = my.xz;
-		vec3 ia = lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
-		vec3 ib = lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
+		vec3 ia = simple ? textureLod(sol_a, p / tailles.x, 12.0).rgb : lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
+		vec3 ib = simple ? textureLod(sol_b, p / tailles.y, 12.0).rgb : lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
 		ha = dot(ia, vec3(0.5));
 		hb = dot(ib, vec3(0.5));
 		// herbe / feuilles
 		float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
 		col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
 		col *= mix(0.62, 1.38, large * 0.5 + large2 * 0.5);
-		rel = bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
+		rel = simple ? vec3(0.0, 0.0, 1.0) : bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
 		// terre : pentes, bords usés, rives
 		float t = clamp(1.0 - smoothstep(0.02, 0.16, vert) + m.b * 0.75, 0.0, 1.0);
 		vec3 it = vec3(0.0);

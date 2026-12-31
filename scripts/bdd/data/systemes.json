@@ -114,6 +114,8 @@
 	"muraille": false,
 	"nature_lande": false,
 	"sol_lande": false,
+	"herbe_legere": false,
+	"sol_leger": false,
 	"dome_magique": false,
 	"tours_du_dome": false,
 	"tours_du_nord": false,

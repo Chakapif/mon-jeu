@@ -104,6 +104,8 @@
 	"pays_du_nord": true,
 	"nature_lande": true,
 	"sol_lande": true,
+	"herbe_legere": false,
+	"sol_leger": false,
 	"dome_magique": true,
 	"tours_du_dome": true,
 	"tours_du_nord": true,

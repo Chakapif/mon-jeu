@@ -20,6 +20,7 @@ uniform vec4 zone_relief = vec4(-251.25, -251.25, 502.5, 502.5); // de même pou
 uniform vec3 oeil;
 uniform float cote = 56.0;      // côté du tapis (m)
 uniform float taille = 0.95;
+uniform float biais = -1.0;    // le niveau de détail de l'image : -1, un peu plus net que Godot ; 0, celui de Godot
 uniform vec2 allegee = vec2(12.0, 20.0); // au-delà, une touffe n'a plus que deux rectangles sur trois, puis un (m)
 uniform vec3 teinte = vec3(1.0);
 uniform vec3 teinte_sol = vec3(0.1); // le pied prend la couleur de la terre
@@ -101,7 +102,7 @@ void vertex() {
 	COLOR.rgb *= mix(0.75, 1.2, m.a) * mix(0.85, 1.15, b);
 }
 void fragment() {
-	vec4 c = texture(image, UV, -1.0); // un peu plus net que ce que Godot choisirait
+	vec4 c = texture(image, UV, biais); // -1 : un peu plus net que ce que Godot choisirait
 	// Les brins partent de hauteurs différentes et se séparent vers le pied : jamais de barre posée sur le sol.
 	float brin = alea(vec2(floor(UV.x * 260.0), 3.0));
 	if (pied > 0.72 + 0.28 * brin || c.a < 0.46 + 0.35 * smoothstep(0.60, 0.95, pied)) { discard; }

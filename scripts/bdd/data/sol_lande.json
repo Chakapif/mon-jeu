@@ -34,5 +34,10 @@
 		"rides": "rides.png", "trouble": 1.5, "vent": [0.30, 0.18, 1.0],
 		"eau_claire": [0.14, 0.145, 0.125, 1.0], "eau_profonde": [0.028, 0.04, 0.045, 0.97],
 		"reflet_bas": [0.22, 0.22, 0.27], "reflet_haut": [0.11, 0.095, 0.16]
+	},
+	"_legers": "À MESURER au banc 2, rien n'est allumé : systèmes herbe_legere et sol_leger (carte d'essai, éteints). herbe : biais 0, l'image de l'herbe lue au niveau de détail que choisit Godot au lieu d'un cran plus fin (-1), quatre fois moins de points de l'image lus par pixel de brin ; allegee : deux rectangles sur trois au-delà de 8 m au lieu de 12, un au-delà de 14 m au lieu de 20. sol : simple_m, au-delà, les deux images de l'herbe rase à leur couleur moyenne et sans relief (là, la couleur de l'herbe en couvre déjà 85 %).",
+	"legers": {
+		"herbe": { "biais": 0.0, "allegee": [8.0, 14.0] },
+		"sol": { "simple_m": 40.0 }
 	}
 }
