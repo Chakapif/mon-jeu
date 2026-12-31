@@ -24,13 +24,14 @@ Une pré-alpha : le jeu n'est pas fini, gratuit, et rien ne s'installe. On extra
 seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, dis-le-nous (en bas de la page).
 
 1. Télécharge `@FICHIER@-@VERSION@-windows.zip`. Il arrive dans « Téléchargements », ou là où tu l'as enregistré.
-2. Clic droit sur le fichier, « Extraire tout… », puis « Extraire ». Ne lance pas le jeu depuis
-   l'intérieur du zip : il ne trouverait pas ses données.
+2. Clic droit sur le fichier, « Extraire tout… », puis « Extraire ». Un seul dossier apparaît, au nom du zip, et
+   le jeu est dedans. Ne le lance pas depuis l'intérieur du zip : il ne trouverait pas ses données.
 3. Dans le dossier extrait, double-clic sur **@FICHIER@**, de type « Application ». Windows cache souvent la fin
    de son nom, `.exe`. Le fichier `@FICHIER@.pck`, à côté, doit y rester.
 4. **Au premier lancement**, Windows peut afficher en bleu « Windows a protégé votre ordinateur ».
    Le jeu n'est pas signé (une signature est payante) : c'est ce message-là. Clique sur
    « Informations complémentaires », puis sur « Exécuter quand même ». Il ne revient pas ensuite.
+   Fais-le seulement si le zip vient de notre page. En cas de doute, ferme la fenêtre et demande-nous.
    Si ton antivirus le met de côté, tu peux le lui rendre : le code du jeu est public, et
    `SHA256SUMS.txt`, sur la page de téléchargement, permet de vérifier que le zip n'a pas changé.
 
@@ -45,9 +46,16 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 - Tes parties sont gardées hors du dossier du jeu (Windows : `%APPDATA%\@PARTIES@`, Linux :
   `~/.local/share/@PARTIES@`). Une nouvelle version les retrouve, et garde d'abord une copie de
   l'ancienne dans le sous-dossier `avant`. Ce dossier ne change plus jamais, même si le jeu change de nom.
-- Tu testes le jeu pour nous ? Envoie ton archive sur notre Discord : @DISCORD@
 - Échap ouvre le menu : on y signale un problème, on y lit les crédits, on y quitte le jeu.
 - Pour tout effacer : supprime le dossier du jeu, puis celui des parties.
+
+## Nous parler
+
+Notre Discord : @DISCORD@
+
+- **« problèmes »** : une panne, un blocage, quelque chose de bizarre. Écris ce que tu faisais.
+- **« dossiers-de-test »** : si tu testes le jeu pour nous, dépose là l'archive de ta partie. Le jeu ne l'envoie
+  jamais tout seul.
 
 ## Si ça ne marche pas
 
@@ -60,8 +68,8 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 - **Une partie qui ne se lit plus après une mise à jour** : la copie d'avant est dans le
   sous-dossier `avant` du dossier des parties.
 - **Pour nous le dire** : dans le jeu, Échap > « Signaler un problème ». Il fait un fichier zip sur ton PC,
-  sans ton nom de compte ni tes dossiers, et rien ne part tout seul : joins ce zip sur
-  https://github.com/Chakapif/mon-jeu/issues.
-- **Si le jeu ne s'ouvre pas** : décris ce que tu vois sur la même page. Tu peux joindre `logs/godot.log`, dans
+  sans ton nom de compte ni tes dossiers, et rien ne part tout seul : dépose ce zip dans « problèmes », sur le
+  Discord, ou joins-le sur https://github.com/Chakapif/mon-jeu/issues.
+- **Si le jeu ne s'ouvre pas** : décris ce que tu vois au même endroit. Tu peux joindre `logs/godot.log`, dans
   le dossier des parties, mais relis-le d'abord : ton nom d'utilisateur peut y être, dans les chemins des
   dossiers.

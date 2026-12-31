@@ -33,7 +33,8 @@ sait faire OpenGL 3.3, avec un pilote à jour (site de NVIDIA, AMD ou Intel).
 Le jeu doit être extrait du zip : @FICHIER@.pck reste à côté de l'exécutable.
 Linux, « Permission non accordée » : chmod +x @FICHIER@.x86_64
 Pour nous le dire : dans le jeu, Échap > « Signaler un problème ». Il fait un zip
-sur ton PC, sans ton nom de compte, à joindre sur
-https://github.com/Chakapif/mon-jeu/issues
+sur ton PC, sans ton nom de compte, à déposer dans « problèmes », sur notre Discord :
+@DISCORD@
+ou à joindre sur https://github.com/Chakapif/mon-jeu/issues
 Si le jeu ne s'ouvre pas, joins logs/godot.log, dans le dossier des parties, mais
 relis-le d'abord : ton nom d'utilisateur peut y être.
