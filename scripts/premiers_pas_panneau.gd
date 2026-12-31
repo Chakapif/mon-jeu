@@ -48,7 +48,7 @@ func _ready() -> void:
 	add_child(liste)
 	var debug := get_node("/root/Debug")
 	if liste.tout_fait():
-		debug.noter("premiers_pas", "déjà tous faits (%d lignes) : rien à l'écran" % liste.lignes.size())
+		debug.noter("premiers_pas", "déjà tous faits (%d lignes) : rien à l'écran" % liste.de_depart().size())
 		queue_free()
 		return
 	_creer()
@@ -60,7 +60,7 @@ func _ready() -> void:
 	liste.change.connect(_actualiser, CONNECT_DEFERRED)
 	_actualiser()
 	debug.noter("premiers_pas", "à l'écran : %d lignes, %d déjà faites ; panneau « À tester » %s ; première : %s" % [
-		liste.lignes.size(), _faites.values().count(true),
+		liste.de_depart().size(), _faites.values().count(true),
 		"caché pendant ce temps" if _a_tester != null else "absent", _premiere()])
 
 
@@ -99,7 +99,7 @@ func _creer() -> void:
 	bouton.pressed.connect(func() -> void:
 		plus_tard = true
 		get_node("/root/Debug").noter("premiers_pas", "bouton « Plus tard » : cachés pour ce lancement, %d/%d faites" % [
-			_faites.values().count(true), liste.lignes.size()])
+			_faites.values().count(true), liste.de_depart().size()])
 		_fermer())
 	colonne.add_child(bouton)
 	_placer()
@@ -128,7 +128,7 @@ func _placer() -> void:
 
 
 func _premiere() -> String:
-	for ligne in liste.lignes:
+	for ligne in liste.de_depart():
 		if not liste.est_cochee(ligne["id"]):
 			return ligne["texte"]
 	return ""
@@ -143,7 +143,7 @@ func _actualiser() -> void:
 		_lignes.remove_child(ancienne)  # tout de suite : la nouvelle prend son nom
 		ancienne.queue_free()
 	var faites := 0
-	for ligne in liste.lignes:
+	for ligne in liste.de_depart():
 		var id: String = ligne["id"]
 		var faite := liste.est_cochee(id)
 		faites += int(faite)
@@ -160,9 +160,9 @@ func _actualiser() -> void:
 		texte.custom_minimum_size.x = Suivi.LARGEUR - 16.0
 		_lignes.add_child(texte)
 		premiere = premiere and faite
-	_titre.text = "Premiers pas  %d/%d" % [faites, liste.lignes.size()]
+	_titre.text = "Premiers pas  %d/%d" % [faites, liste.de_depart().size()]
 	_montrer_la_premiere.call_deferred()
-	if faites == liste.lignes.size():
+	if faites == liste.de_depart().size():
 		debug.noter("premiers_pas", "tous faits (%d) : la liste se ferme" % faites)
 		_fermer()
 
@@ -171,7 +171,7 @@ func _actualiser() -> void:
 func _montrer_la_premiere() -> void:
 	if not is_inside_tree():
 		return
-	for ligne in liste.lignes:
+	for ligne in liste.de_depart():
 		if not liste.est_cochee(ligne["id"]) and _lignes.has_node(NodePath(String(ligne["id"]))):
 			_defile.ensure_control_visible(_lignes.get_node(NodePath(String(ligne["id"]))))
 			return

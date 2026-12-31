@@ -29,8 +29,15 @@ static func lignes_de(carte: String) -> Array:
 	return lue["listes"].get(carte, []) if lue is Dictionary else []
 
 
+## Celles d'une partie neuve, à l'écran : sans les « plus_tard », qui ne sont que dans l'onglet.
+func de_depart() -> Array[Dictionary]:
+	var apres: Array = lignes_de(_carte).filter(func(l: Dictionary) -> bool: return l.get("plus_tard", false)).map(
+		func(l: Dictionary) -> String: return l["id"])
+	return lignes.filter(func(ligne: Dictionary) -> bool: return ligne["id"] not in apres)
+
+
 func tout_fait() -> bool:
-	return lignes.all(func(ligne: Dictionary) -> bool: return est_cochee(ligne["id"]))
+	return de_depart().all(func(ligne: Dictionary) -> bool: return est_cochee(ligne["id"]))
 
 
 func _lire_les_fiches() -> void:
