@@ -19,6 +19,8 @@ func _lancer() -> void:
 	print("\n-- La nuit finie, le jeu le rend au village --")
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	sauvegarde.chemin = FICHIER
+	sauvegarde._autre_chemin = FICHIER  # chaque carte relit sa partie, comme dans le jeu
+	sauvegarde._automatique = true
 	_effacer()
 	await _ouvrir()
 	Histoire.ici(current_scene).deroulement.preparer(11)
@@ -31,6 +33,7 @@ func _lancer() -> void:
 	_verifier(_jusqu_a_l_etape("roland"), "l'aube, la pierre")
 	await _graver()
 	await _attendre("essai")
+	_jusqu_a_l_etape("cour")  # ce que la 12 demande d'abord au nord : test_lieux_relies.gd
 	var heros := _heros()
 	var rendu := Vector2(heros.global_position.x - VILLAGE.x, heros.global_position.z - VILLAGE.z).length()
 	_verifier(int(_d().quete_en_cours().get("numero", 0)) == 12 and rendu < 30.0, "la 12 commence, il est au village : %s, étape %s" % [heros.global_position.snappedf(0.1), _d().cle_de_l_etape()])
@@ -59,7 +62,6 @@ func _effacer() -> void:
 
 func _ouvrir() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
-	root.get_node("Sauvegarde").demarrer()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
