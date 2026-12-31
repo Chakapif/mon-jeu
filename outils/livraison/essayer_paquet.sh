@@ -16,6 +16,9 @@ trap fermer EXIT; trap 'noter "arrêt demandé"; exit 130' INT TERM
 mkdir -p "$neuf/maison" "$neuf/jeu"
 python3 -I -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); [z.extract(i, sys.argv[2]) for i in z.infolist()]" "$zip" "$neuf/jeu"
 dossier="$(ls -d "$neuf"/jeu/*/ | head -1)"; exe="$(ls "$dossier"/*.x86_64 | head -1)"; chmod +x "$exe"
+# PROGRAMME=<linux_debug des modèles d'export> : les mêmes contrôles avec le programme d'essai. Le programme livré n'écrit plus
+# « SCRIPT ERROR » : sans ça, « 0 erreur de script » ne prouve rien, seul le code de sortie compte (051514).
+[ -z "${PROGRAMME:-}" ] || { cp "$PROGRAMME" "$exe" && noter "PROGRAMME D'ESSAI à la place du programme livré : les erreurs de script s'écrivent"; }
 noter "dézippé dans $dossier : $(ls "$dossier" | tr '\n' ' ')"
 # Un joueur : son dossier à lui, aucun Godot, aucun réglage, aucun dépôt.
 export JOUEUR_HOME="$neuf/maison"
@@ -28,7 +31,7 @@ lancer() {  # lancer <nom> <durée max> <arguments…>
 		"$exe" --audio-driver Dummy "$@" ) > "$rapport/$nom.txt" 2>&1 &
 	pids+=($!); wait $!; local c=$?
 	local e; e=$(grep -cE "SCRIPT ERROR|Invalid call" "$rapport/$nom.txt")
-	noter "$nom : code $c, $e erreur(s) de script, $(wc -l < "$rapport/$nom.txt") lignes ($nom.txt)"
+	noter "$nom : code $c, $e erreur(s) de script$([ -n "${PROGRAMME:-}" ] || echo " (le programme livré les tait)"), $(wc -l < "$rapport/$nom.txt") lignes ($nom.txt)"
 	grep -E "SCRIPT ERROR|ERROR:|Segmentation fault|Aborted" "$rapport/$nom.txt" | head -8 | while read -r l; do noter "   $l"; done
 	return $c
 }
@@ -58,6 +61,11 @@ lancer avancee-relue 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt"; c
 export JOUEUR_HOME="$neuf/maison-j"; mkdir -p "$JOUEUR_HOME/.local/share/Skydown"
 cp "$ici/partie_de_la_j.json" "$JOUEUR_HOME/.local/share/Skydown/sauvegarde.json"
 lancer partie-j 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt" --photos="$rapport"; c7=$?
+# Une partie à la quête 13, devant le montreur de bêtes (écrite par notre pilote) : chaque bête, chaque modèle, chaque scène 3D à part.
+export JOUEUR_HOME="$neuf/maison-montreur"; mkdir -p "$JOUEUR_HOME/.local/share/Skydown"
+cp "$ici/partie_au_montreur.json" "$JOUEUR_HOME/.local/share/Skydown/sauvegarde.json"
+lancer montreur 1800 -- --pilote=montreur --rapport="$rapport/pilote.txt" --photos="$rapport"; c9=$?
+[ $c9 = 0 ] || echo "$(date +%T) ECHEC tour montreur : code $c9, arrêté après « $(grep -aoE "\[pilote\] [^ ]+( [^ ]+){0,3} vient" "$rapport/montreur.txt" | tail -1 | cut -c10-) »" >> "$rapport/pilote.txt"
 # Un testeur, au compte plein d'accents : ses commandes, son archive. Elle s'ouvre ensuite, et ni son nom, ni sa machine,
 # ni ses dossiers ne doivent y être (outils/dossiers_de_test/controler_archive.py).
 compte="Élodie Müller"; export JOUEUR_HOME="$neuf/$compte"; mkdir -p "$JOUEUR_HOME/Documents"
@@ -84,9 +92,9 @@ rm -f "$dossier/override.cfg"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
-erreurs=$(cat "$rapport"/carte-*.txt "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,testeur}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-plats=$(cat "$rapport"/carte-*.txt "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,testeur}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
+erreurs=$(cat "$rapport"/carte-*.txt "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,montreur,testeur}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+plats=$(cat "$rapport"/carte-*.txt "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,montreur,testeur}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
 [ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat, d'image en faute ou de fichier absent dans les journaux du jeu"
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5, partie de la -j $c7, testeur $c6, ses cartes $c8 (139 : le jeu a planté)"
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script$([ -n "${PROGRAMME:-}" ] && echo ", vues par le programme d'essai" || echo ", mais le programme livré les tait") ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5, partie de la -j $c7, montreur $c9, testeur $c6, ses cartes $c8 (139 : le jeu a planté)"
 [ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
-	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ] && [ "$c6" = 0 ] && [ "$c7" = 0 ] && [ "$c8" = 0 ]
+	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ] && [ "$c6" = 0 ] && [ "$c7" = 0 ] && [ "$c8" = 0 ] && [ "$c9" = 0 ]

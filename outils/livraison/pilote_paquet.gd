@@ -6,7 +6,7 @@ extends Node
 ## Le jeu exporté ignore --script : le pilote entre par un override.cfg posé à côté du jeu (un réglage
 ## de Godot, lu au lancement), comme autoload ; le paquet lui-même ne change pas.
 ##   override.cfg : [autoload] Pilote="*/chemin/pilote_paquet.gd"
-##   ./<le jeu>.x86_64 -- --pilote=premier|second|cartes|avancee --rapport=<fichier> [--photos=<dossier>]
+##   ./<le jeu>.x86_64 -- --pilote=premier|second|cartes|avancee|montreur --rapport=<fichier> [--photos=<dossier>]
 ## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; une minute
 ##   aux touches : il marche, tourne, saute, frappe, ouvre son sac ; Échap puis clic sur « Quitter » : la partie s'écrit.
 ## second : l'accueil dit « Continuer » et l'état de la partie ; clic : la partie revient ; Échap,
@@ -18,6 +18,9 @@ extends Node
 ##   revient à l'accueil ; l'histoire en dernier, et « Quitter ».
 ## avancee : une partie déjà longue (partie_avancee.json, posée par essayer_paquet.sh) : « Continuer », elle se
 ##   compare à son fichier, « Quitter » ; joué deux fois, la seconde relit ce que le jeu a écrit.
+## montreur : une partie à la quête 13, devant le montreur de bêtes (partie_au_montreur.json) : chaque bête qu'il propose
+##   vient dans l'arène, puis chaque modèle qu'il sait poser, puis les scènes à part (la nuit des esprits, la statue du
+##   vainqueur, le train). Un jeu exporté tombe là où celui des essais passe (051514) : « … vient » écrit avant dit où.
 ## --tour=testeur (et non --pilote= : l'archive des testeurs dort quand un pilote joue) : « Jouer », chaque personnage à
 ##   qui l'histoire envoie parler est là ; au chat, aux touches : les commandes de maître du jeu sont refusées, les libres
 ##   marchent, un message et une capture sont gardés ; « Quitter », et la petite fenêtre dit où est l'archive.
@@ -383,6 +386,14 @@ func _lancer() -> void:
 		await _parler_a_aldric()
 		await _fermer_comme_un_testeur()
 		return
+	if tour == "montreur":
+		await _la_longue_vue()
+		await _les_betes_du_montreur()
+		await _tous_ses_modeles()
+		await _les_scenes_a_part()
+		await _le_train()
+		await _quitter_par_le_menu()
+		return
 	if tour == "avancee":
 		_la_meme_partie(ecrite, "avancée, rouverte")
 		await _quitter_par_le_menu()
@@ -437,6 +448,126 @@ func _lancer() -> void:
 	await _photo("retour")
 	_noter(true, "tour second : %s en tout" % _depuis_s(debut))
 	await _quitter_par_le_menu()
+
+
+# --- Ce qui se montre en 3D -------------------------------------------------------
+
+# Écrit avant, tout de suite : si le programme tombe, c'est la dernière ligne du journal.
+func _va_venir(quoi: String) -> void:
+	printerr("[pilote] %s vient" % quoi)
+
+
+## Aux touches : V la prend, clic droit tenu, la vue s'ouvre et suit la souris ; relâché, elle se ferme ; V la range.
+func _la_longue_vue() -> void:
+	var vue: Node = null
+	for n: Node in get_tree().current_scene.find_children("*", "CanvasLayer", true, false):
+		if n.has_method("contexte_terminal") and n.has_method("est_ouverte") and n.has_method("zoomer"):
+			vue = n
+	var joueur := get_node("/root/Joueur")
+	if vue == null:
+		_noter(false, "longue-vue : absente de cette carte")
+		return
+	_va_venir("longue-vue")
+	await _taper(KEY_V)
+	_noter(await _jusqu_a(func() -> bool: return joueur.longue_vue_en_main, 20.0), "longue-vue : V la prend en main")
+	await _bouger_la_souris(Vector2(640, 300))
+	await _bouton_souris(Vector2(640, 300), MOUSE_BUTTON_RIGHT, true)
+	var ouverte := await _jusqu_a(func() -> bool: return vue.est_ouverte(), 60.0)
+	var regards := {}
+	for i in 8:
+		await _bouger_la_souris(Vector2(640 + 45 * (i % 3 - 1), 300 + 30 * (i % 2)))
+		await _images(3)
+		regards[vue.camera.global_basis.z.snappedf(0.001)] = true
+	var droite: bool = vue.camera.global_transform.is_finite()
+	await _photo("longue-vue")
+	await _bouton_souris(Vector2(640, 300), MOUSE_BUTTON_RIGHT, false)
+	var fermee := await _jusqu_a(func() -> bool: return not vue.est_ouverte() and not get_tree().paused, 60.0)
+	_noter(ouverte and droite and regards.size() > 1 and fermee, "longue-vue : clic droit tenu, elle s'ouvre (%s), suit la souris (%d regards), se ferme (%s)" % [ouverte, regards.size(), fermee])
+	await _taper(KEY_V)
+	_noter(await _jusqu_a(func() -> bool: return not joueur.longue_vue_en_main, 20.0), "longue-vue : V la range")
+
+
+## Comme un clic sur chaque ligne de sa fenêtre : la bête doit être debout dans l'arène, avec son modèle.
+func _les_betes_du_montreur() -> void:
+	var arene := get_tree().current_scene.get_node_or_null("Galerie")
+	if arene == null or arene.exposition == null:
+		_noter(false, "montreur : pas d'arène sur cette carte")
+		return
+	var exposition: Node = arene.exposition
+	exposition.relire()
+	await _images(5)
+	var ids: Array = exposition.sujets.map(func(s: Dictionary) -> String: return s["id"])
+	_noter("jeu-vorndrak" in ids and "jeu-cethiel" in ids, "montreur : il propose %s" % ", ".join(ids))
+	for id: String in ids:
+		_va_venir(id)
+		arene.fenetre.choisir(id)
+		var la := await _jusqu_a(func() -> bool:
+			return exposition.rang >= 0 and exposition.sujets[exposition.rang]["id"] == id and not exposition.etals.is_empty() \
+				and exposition.etals.all(func(e: Node) -> bool: return e.rempli()), 60.0)
+		await _images(20)
+		_noter(la, "montreur : « %s » est dans l'arène" % id)
+		await _photo("montreur-" + id)
+	exposition.vider()
+	await _images(5)
+
+
+## Tous ceux de montrer.json, même ceux que l'histoire ne montre pas encore à ce joueur.
+func _tous_ses_modeles() -> void:
+	var montrer: GDScript = load("res://scripts/montrer.gd")
+	var etal_gd: GDScript = load("res://scripts/galerie/etal.gd")
+	var absents := PackedStringArray()
+	var modeles: Array = montrer.donnees()["modeles"]
+	for fiche: Dictionary in modeles:
+		_va_venir(str(fiche["id"]))
+		var etal: Node3D = etal_gd.new({"numero": "1", "nom": fiche["nom"], "jeu": fiche["id"]})
+		get_tree().current_scene.add_child(etal)
+		etal.global_position = _heros().global_position + Vector3(0.0, 0.0, -8.0)
+		if not etal.poser_du_jeu() or not etal.rempli():
+			absents.append(str(fiche["id"]))
+		await _images(6)
+		etal.free()
+	_noter(absents.is_empty() and not modeles.is_empty(), "montreur : %d modèles posés, absents : %s" % [modeles.size(), ", ".join(absents) if not absents.is_empty() else "aucun"])
+
+
+## Les scènes dans leur propre monde : une par esprit (quête 16), et la plaque gravée de la statue.
+func _les_scenes_a_part() -> void:
+	for esprit: String in ["air", "eau", "feu", "terre", "foudre"]:
+		_va_venir("nuit " + esprit)
+		var nuit: Node = load("res://scripts/histoire/acte4/nuit_des_esprits.gd").new()
+		nuit.esprit = esprit
+		nuit._duree = 3.0
+		nuit.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().current_scene.add_child(nuit)
+		nuit.set_process(false)
+		nuit.montrer()
+		var garde := [nuit]
+		var vue := await _jusqu_a(func() -> bool: return is_instance_valid(garde[0]) and garde[0]._vue != null, 60.0)
+		var finie := await _jusqu_a(func() -> bool: return not is_instance_valid(garde[0]), 120.0)
+		_noter(vue and finie and not get_tree().paused, "la nuit des esprits, « %s » : vue, et le jeu repart" % esprit)
+	_va_venir("statue du vainqueur")
+	var statue: Node3D = load("res://scripts/titres/statue_du_vainqueur.gd").new({"nom": "Essai", "equipement": {}, "titre": ""})
+	get_tree().current_scene.add_child(statue)
+	statue.global_position = _heros().global_position + Vector3(0.0, 0.0, -10.0)
+	await _images(30)
+	_noter(statue.figure != null and statue.gravure != null, "la statue du vainqueur se dresse, sa plaque est gravée")
+	statue.queue_free()
+	await _images(5)
+
+
+## Le train, si la carte a une gare : le voyage est une scène à part, puis l'autre carte s'ouvre.
+func _le_train() -> void:
+	var gare: Node = null
+	for n: Node in get_tree().current_scene.find_children("*", "Node3D", true, false):
+		if n.has_method("entrer_en_gare"):
+			gare = n
+	if gare == null:
+		_noter(true, "le train : pas de gare sur cette carte")
+		return
+	var ou: Dictionary = gare.reglages["destinations"][0]
+	_va_venir("train vers " + str(ou["carte"]))
+	load("res://scripts/voyage.gd").commencer(gare, _heros(), ou)
+	var scene := (load("res://scripts/cartes.gd").CARTES[ou["carte"]]["scene"] as String).get_file().get_basename()
+	_noter(await _attendre_la_carte([scene], 600.0), "le train mène à « %s »" % ou["nom"])
 
 
 # --- Le tour du testeur ---------------------------------------------------------
