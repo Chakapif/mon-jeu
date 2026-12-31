@@ -423,7 +423,19 @@ func _tester_la_nuit() -> void:
 	var court := etape.duplicate()
 	court["reglages"] = reglages
 	root.add_child(script)
+	# D'abord sans la nuit : la partie rouverte sur sa carte, le jeu fermé dans la gorge.
+	reglages["retour_s"] = 0.05
+	scene.remove_child(nuit)
+	scene.nuit = null
+	var departs := [0]
+	script.repartir = func() -> bool:
+		departs[0] += 1
+		scene.add_child(nuit)
+		scene.nuit = nuit
+		return true
 	script.commencer(d, court)
+	await _attendre(0.5)
+	_verifier(departs[0] == 1 and script.nuit == nuit, "rouverte ailleurs, la partie repart d'elle-même dans la gorge, une fois (%d)" % departs[0])
 	await _attendre(0.3)
 	nuit.defenseurs[0].tombe.emit()
 	nuit.acte_change.emit(2)  # le bélier
