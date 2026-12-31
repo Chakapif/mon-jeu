@@ -71,10 +71,10 @@
 		{
 			"id": "planeur", "nom": "Piloter au regard", "court": "Planeur", "minutes": 4, "pret": true, "systeme": "vol_combat_vif",
 			"differe": "Tu connais le vol des tremplins. Maintenant, c'est ton regard qui pilote.",
-			"debut": "/teleporter x=-10 z=16", "niveau": 15,
+			"debut": "/teleporter x=16 z=115", "niveau": 15,
 			"choix": [{"issue": 123, "quoi": "Le tremplin et le vol plané"}],
 			"etapes": [
-				{"id": "decoller", "texte": "Entre dans le souffle du grand tremplin.", "commande": "/teleporter x=-10 z=8", "bouton": "M'y poser", "fait": {"vol": true},
+				{"id": "decoller", "texte": "Entre dans le souffle du grand tremplin.", "commande": "/teleporter x=16 z=107", "bouton": "M'y poser", "fait": {"vol": true},
 					"touches": [{"nom": "Regard en bas", "sert": "piquer"}, {"nom": "Regard en haut", "sert": "remonter"}]},
 				{"id": "piquer", "texte": "Vise l'entrée du château, pique un peu, remonte, puis pose-toi.", "aide": "Ne ferme pas la voile en hauteur : la chute tue.", "fait": {"trace": "\\[vol\\] vol plané .*piqué [1-9]"},
 					"touches": [{"nom": "Regard en bas", "sert": "piquer, prendre de la vitesse"}, {"nom": "Regard en haut", "sert": "remonter"}, {"actions": ["reculer"], "sert": "freiner"}, {"actions": ["sauter"], "sert": "deux fois : fermer la voile"}]}
