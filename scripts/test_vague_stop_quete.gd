@@ -7,13 +7,25 @@ extends SceneTree
 ## se met jamais en pause d'elle-même. /vague stop : elle s'en va, la réponse dit comment
 ## reprendre, une ligne au journal ; 10 s après, aucun ennemi n'est revenu. Le panneau des
 ## essais montre « Reprendre ce combat » et « Passer cette quête » : reprendre, la vague
-## repart ; passer, la quête 3 commence. Code 1 si échec.
+## repart ; passer, la quête 3 commence. Code 1 si échec ; à la première erreur de script,
+## il s'arrête aussitôt (code 1), sans attendre la fin de l'essai.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Acte := preload("res://scripts/histoire/acte1a/acte1a.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 
+## Les erreurs de script, même celles d'un autre fichier : la première arrête l'essai.
+class Oreille extends Logger:
+	var erreurs: Array[String] = []
+
+	func _log_error(fonction: String, fichier: String, ligne: int, _code: String, raison: String,
+			_notifier: bool, sorte: int, _piles: Array[ScriptBacktrace]) -> void:
+		if sorte == ERROR_TYPE_SCRIPT:
+			erreurs.append("%s:%d %s : %s" % [fichier, ligne, fonction, raison])
+
+
+var _oreille := Oreille.new()
 var _echecs := 0
 var _lignes: Array[String] = []
 var _heros: CharacterBody3D
@@ -21,7 +33,17 @@ var _acte: Node
 
 
 func _initialize() -> void:
+	OS.add_logger(_oreille)
 	_lancer.call_deferred()
+
+
+func _process(_delta: float) -> bool:
+	if _oreille.erreurs.is_empty():
+		return false
+	print("[ECHEC] erreur de script, l'essai s'arrête : ", _oreille.erreurs[0])
+	print("=== %d échec(s) ===" % (_echecs + 1))
+	quit(1)
+	return true
 
 
 func _verifier(ok: bool, texte: String) -> void:

@@ -230,7 +230,7 @@ func _process(delta: float) -> void:
 		return
 	_veille_combat = 0.5
 	var histoire := get_node_or_null("/root/Histoire")
-	var montre := histoire != null and (histoire.combat_en_pause or histoire.combat_en_cours())
+	var montre: bool = histoire != null and (histoire.combat_en_pause or histoire.combat_en_cours())
 	if montre:
 		_arret.text = "Reprendre ce combat" if histoire.combat_en_pause else "Arrêter ce combat"
 	if montre != _combat.visible:
