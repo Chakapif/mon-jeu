@@ -12,6 +12,8 @@ extends SceneTree
 ##      pas un, sauf « voulu : <raison> », écrit dans la fiche ;
 ##   2. les vrais scripts, la phrase coupée ou le fait arrivé trop tôt : l'étape passe quand même,
 ##      et une partie enregistrée bloquée, puis rouverte, repart.
+## Une étape facultative (« en_chemin ») se laisse en continuant sa route (son lieu, sa porte, celui à qui
+## parler) : attendre sur place ne peut pas être sa seule issue, rien ne le dit au joueur.
 ## Code 1 si échec.
 
 const Joueur := preload("res://scripts/joueur.gd")
@@ -23,6 +25,8 @@ const Acte1b := preload("res://scripts/histoire_acte1b/acte1b.gd")
 const VoixDansLOrage := preload("res://scripts/histoire/acte2a/voix_dans_l_orage.gd")
 const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
+const DerriereLaPorte := preload("res://scripts/histoire/acte3/derriere_la_porte.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 
 const QUETES := 19
 const FINS := ["héros : ", "fait : ", "temps : ", "voulu : "]
@@ -63,6 +67,7 @@ func _lancer() -> void:
 	await _le_combat_final()
 	await _les_dragons()
 	await _sans_une_phrase()
+	await _les_facultatives()
 	await _parties_rouvertes()
 	Catalogue.choisir_reglages("")
 	print("=== %d échec(s) ===" % _echecs)
@@ -81,6 +86,8 @@ func _lire_toutes_les_etapes() -> void:
 		for etape: Dictionary in fiche["etapes"]:
 			lues += 1
 			var faute := _peut_attendre_toujours(etape)
+			if faute == "":
+				faute = _seulement_en_attendant(fiche, etape)
 			if faute != "":
 				fautes.append("%s (%s)" % [etape.get("id", "?"), faute])
 		_verifier(fautes.is_empty(), "quête %s : aucune étape n'attend pour toujours%s" % [Recit.dite_de(fiche),
@@ -115,6 +122,27 @@ func _peut_attendre_toujours(etape: Dictionary) -> String:
 	if etape.has("cible") or etape.has("quand") and not str(etape["quand"]).begins_with("carte_ouverte"):
 		return ""
 	return "" if fini_par != "" else "« fini_par » ne dit pas ce qui la finit"
+
+
+# "" si une étape facultative se laisse autrement qu'en attendant sur place.
+func _seulement_en_attendant(fiche: Dictionary, etape: Dictionary) -> String:
+	if not etape.get("en_chemin") is Dictionary:
+		return ""
+	var regle: Dictionary = etape["en_chemin"]
+	var suite := {}  # la première étape qui n'est pas facultative, après elle
+	for autre: Dictionary in fiche["etapes"].slice(fiche["etapes"].find(etape) + 1):
+		if not autre.get("en_chemin") is Dictionary:
+			suite = autre
+			break
+	if regle.has("porte") and str(regle["porte"]) != str(suite.get("monde", "")):
+		return "« porte » n'est pas celle de la suite (%s)" % suite.get("monde", "aucune")
+	if regle.has("loin_m") and (float(regle["loin_m"]) <= float(regle.get("pres_m", 25.0)) or not etape.has("lieu")):
+		return "« loin_m » se compte depuis « lieu », plus loin que « pres_m »"
+	if regle.has("parle") and regle.get("parle_dit", []).is_empty():
+		return "« parle » sans « parle_dit »"
+	if ["depasse", "porte", "loin_m", "parle"].any(func(c: String) -> bool: return regle.has(c)) or suite.get("type", "") == "parler":
+		return ""
+	return "facultative, elle ne se laisse qu'en attendant sur place"
 
 
 # --- Outils --------------------------------------------------------------------------------
@@ -410,6 +438,110 @@ func _sans_une_phrase() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _etape(d) == "arene", 20.0), "quête 12, « visiteur » : muette, elle finit (%s)" % d.cle_de_l_etape())
 	for portes: Node in _scene.find_children("PortailsDeMorvan*", "", true, false):
 		portes.queue_free()
+	await _ranger(d)
+	joueur.free()
+
+
+# --- Les étapes facultatives : laissées en continuant sa route -----------------------------------
+
+func _facultative(d: Deroulement) -> Node:
+	var noeud: Node = (load(str(d.etape_en_cours()["script"])) as GDScript).new()
+	_scene.add_child(noeud)
+	_lances.append(noeud)
+	noeud.commencer(d, d.etape_en_cours())
+	return noeud
+
+
+func _amener(d: Deroulement, quete: Variant, voulue: String) -> void:
+	d.preparer(quete)
+	for garde in 30:
+		if _etape(d) == voulue:
+			return
+		d.finir_etape(_etape(d))
+	_verifier(false, "quête %s : l'étape « %s » existe" % [quete, voulue])
+
+
+func _veiller(noeud: Node, secondes: float) -> void:
+	for i in roundi(secondes / 0.5):
+		if is_instance_valid(noeud):
+			noeud._vivre(0.5)
+
+
+func _aller(x: float, z: float) -> void:
+	_heros.global_position = Vector3(x, 0.0, z)
+
+
+func _les_facultatives() -> void:
+	print("\n-- les étapes facultatives : laissées en continuant sa route --")
+	root.get_node("Sauvegarde").carte = "essai"
+	root.get_node("Sauvegarde").compte.erase("maison")
+	var joueur = Joueur.new()
+	var d := _derouler(joueur)
+	var passage := PassageMonde.de(_heros)
+
+	# Quête 12 : la porte de la suite, et elle seule. Chercher de quoi faire ne laisse rien.
+	for cas: Array in [["forge", "pont_des_sabres", "sabres"], ["breche", "labyrinthe", "labyrinthe"]]:
+		_amener(d, 12, cas[0])
+		var noeud := _facultative(d)
+		for ou: Array in [[87.0, 23.0], [66.5, -8.0], [62.0, -10.0], [-60.0, -40.0], [300.0, 300.0], [87.0, 23.0]]:
+			_aller(ou[0], ou[1])
+			_veiller(noeud, 20.0)
+		_verifier(_etape(d) == cas[0], "« %s » : parti au loin et revenu, par la cour et la grande porte, elle attend (%s)" % [cas[0], _etape(d)])
+		passage.parti.emit(_heros, "arene_vide")
+		_verifier(_etape(d) == cas[0], "« %s » : une autre porte ne la laisse pas" % cas[0])
+		passage.nom = cas[1]
+		passage.parti.emit(_heros, cas[1])
+		_verifier(_etape(d) == cas[2], "« %s » : la porte de la suite la laisse (%s)" % [cas[0], _etape(d)])
+		_verifier(str(joueur.histoire.valeur("passe:12_le_visiteur/" + cas[0])) == "laissé", "« %s » : la partie s'en souvient" % cas[0])
+		passage.nom = ""
+	# Déjà derrière la porte quand son étape commence : l'arrivée compte.
+	_amener(d, 12, "arene")
+	passage.nom = "arene_vide"
+	var dedans := DerriereLaPorte.new()
+	_scene.add_child(dedans)
+	_lances.append(dedans)
+	dedans.commencer(d, d.etape_en_cours())
+	_verifier(joueur.histoire.sait("vu:monde_arene_vide"), "déjà derrière la porte quand l'étape commence : vu")
+	passage.nom = ""
+
+	_amener(d, 12, "maison")
+	var toit := _facultative(d)
+	for ou: Array in [[42.0, 98.0], [-60.0, -40.0], [70.0, -12.0], [42.0, 98.0]]:
+		_aller(ou[0], ou[1])
+		_veiller(toit, 60.0)
+	_verifier(_etape(d) == "maison", "« maison » : parti chercher du bois et de la pierre, puis au marché, elle attend (%s)" % _etape(d))
+	_verifier(d.attend("pnj_enchanteresse"), "« maison » : la personne de la suite a quelque chose à dire")
+	_verifier(d.replique("pnj_enchanteresse") != "" and _etape(d) == "nuit", "« maison » : lui parler la laisse, la nuit vient (%s)" % _etape(d))
+
+	# La suite est quelqu'un : lui parler laisse tout ce qui est facultatif avant, et commence la suite.
+	for cas: Array in [[2, "os_des_morts", "pnj_maitre_d_armes", "mur"], [8, "geant", "pnj_enchanteresse", "melusine"], [15, "tour", "pnj_villageoise", "route"],
+			[15, "oeuf", "pnj_villageoise", "route"]]:
+		_amener(d, cas[0], cas[1])
+		_verifier(d.attend(cas[2]), "quête %d, « %s » : la suite, c'est lui parler" % [cas[0], cas[1]])
+		var cle := "%s/%s" % [d.quete_en_cours()["id"], cas[3]]
+		var dite := d.replique(cas[2])
+		_verifier(dite != "" and d.cle_de_l_etape() != cle and str(joueur.histoire.valeur("passe:%s/%s" % [cle.get_slice("/", 0), cas[1]], "")) == "laissé",
+			"quête %d, « %s » : laissée, et « %s » est faite (%s)" % [cas[0], cas[1], cas[3], d.cle_de_l_etape()])
+
+	# La suite est sur place : partir laisse.
+	for cas: Array in [[2, "point", "portes"], [8, "gnipa", "ombres"], [14, "longue_vue", "vorndrak"]]:
+		_amener(d, cas[0], cas[1])
+		if cas[1] == "point":
+			var talents = root.get_node("Joueur").talents
+			if talents == null or talents.points_restants() <= 0:
+				root.get_node("Joueur").personnage.gagner_niveaux(3)
+		var noeud := _facultative(d)
+		_veiller(noeud, 1.0)
+		var lieu: Array = d.etape_en_cours().get("lieu", [0, 0, 0])
+		_aller(lieu[0] + 500.0, lieu[2])
+		_veiller(noeud, 5.0)
+		_verifier(_etape(d) == cas[1], "quête %d, « %s » : pas encore venu, elle attend (%s)" % [cas[0], cas[1], _etape(d)])
+		_aller(lieu[0], lieu[2])
+		_veiller(noeud, 2.0)
+		_verifier(_etape(d) == cas[1], "quête %d, « %s » : sur place, elle attend" % [cas[0], cas[1]])
+		_aller(lieu[0] + 500.0, lieu[2])
+		_veiller(noeud, 1.0)
+		_verifier(_etape(d) == cas[2], "quête %d, « %s » : reparti, elle est laissée (%s)" % [cas[0], cas[1], _etape(d)])
 	await _ranger(d)
 	joueur.free()
 
