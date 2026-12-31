@@ -119,7 +119,7 @@ func _sol_sous(point: Vector3, bete: Node3D) -> float:
 		exclus.append(bete.get_rid())
 	exclus.append(_joueur.get_rid())
 	requete.exclude = exclus
-	var touche := current_scene.get_world_3d().direct_space_state.intersect_ray(requete)
+	var touche: Dictionary = current_scene.get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche["position"].y if not touche.is_empty() else -INF
 
 
