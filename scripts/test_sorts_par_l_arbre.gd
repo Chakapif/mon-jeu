@@ -136,8 +136,9 @@ func _reprendre_un_point() -> void:
 			id = t["id"]
 	var case: Control = BancTalents.case(_hud.panneau_talents, id)
 	OS.delay_msec(500)  # pas un double clic, il se mesure en temps réel
-	await _clic(case.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
-	_verifier(_talents.rang(id) == 0 and not _appris[0] in _barre(), "clic droit : le point revient, %s quitte la barre %s" % [_appris[0], _barre()])
+	_journal.lignes.clear()
+	await _clic(case.get_global_rect().get_center())
+	_verifier(_talents.rang(id) == 0 and not _appris[0] in _barre(), "un second clic : le point revient, %s quitte la barre %s %s" % [_appris[0], _barre(), _journal.lignes])
 	OS.delay_msec(500)
 	await _clic(case.get_global_rect().get_center())
 	_verifier(_talents.rang(id) == 1 and _perso.sorts.a_appris(_appris[0]), "remis : %s revient" % _appris[0])

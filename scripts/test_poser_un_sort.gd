@@ -218,8 +218,10 @@ func _rendre_le_point() -> void:
 	var t: RefCounted = _joueur.talents
 	var points: int = t.points_restants()
 	OS.delay_msec(500)  # le double clic se mesure en temps réel
+	var refus: String = t.refus_de_reprise(SORT)
 	await _clic(_centre(_case(SORT)))
-	_verifier(t.rang(SORT) == 0 and t.points_restants() == points + 1 and not _barre().has(SORT), "rendu, il quitte la barre %s" % [_barre()])
+	_verifier(t.rang(SORT) == 0 and t.points_restants() == points + 1 and not _barre().has(SORT),
+		"rendu, il quitte la barre %s (rang %d, refus « %s », « %s »)" % [_barre(), t.rang(SORT), refus, _message()])
 	await _clic(_centre(_case(SORT)))
 	_verifier(t.rang(SORT) == 1 and _barre() == avant, "repris, il retrouve sa case %s" % [_barre()])
 	await _clic(_centre(_case(SORT)))
@@ -237,8 +239,9 @@ func _tailles() -> void:
 		_verifier(not _hud.emplacements_sorts.any(func(e: Control) -> bool: return fenetre.intersects(e.get_global_rect())),
 			"%s : aucune case couverte par la fenêtre" % taille)
 		_verifier(not rangee.visible or (dessus.end.y <= _hud.barre_sorts.get_global_rect().position.y
-			and Rect2(Vector2.ZERO, Vector2(root.size)).encloses(dessus)),
-			"%s : la rangée des sorts sans case tient à l'écran, au-dessus de la barre %s" % [taille, dessus])
+			and _hud.get_node("Racine").get_global_rect().encloses(dessus)),
+			"%s : la rangée des sorts sans case tient à l'écran, au-dessus de la barre %s dans %s, barre %s" % [taille, dessus,
+				_hud.get_node("Racine").get_global_rect(), _hud.barre_sorts.get_global_rect()])
 
 
 func _partie_relue() -> void:
