@@ -151,13 +151,19 @@ func _laisser_aller(pourquoi: String) -> void:
 		if not is_instance_valid(ennemi) or not ennemi.est_vivant():
 			continue
 		rendus += 1
-		var avant = _arretes[ennemi]
-		if avant == null:
-			Mission.retirer(ennemi)
-		elif ennemi.marche != null and "reglages" in ennemi.marche:
-			ennemi.marche.reglages = avant
+		_rendre.call_deferred(ennemi, _arretes[ennemi])
 	_arretes.clear()
 	nuit.noter("la herse ne les arrête plus (%s) : %d ennemi(s) reprennent leur chemin" % [pourquoi, rendus])
+
+
+# Après son pas : son propre coup a pu la faire tomber, il finit ce pas avec sa mission.
+func _rendre(ennemi: CharacterBody3D, avant) -> void:
+	if not is_instance_valid(ennemi) or not ennemi.est_vivant():
+		return
+	if avant == null:
+		Mission.retirer(ennemi)
+	elif ennemi.marche != null and "reglages" in ennemi.marche:
+		ennemi.marche.reglages = avant
 
 
 # --- La brute --------------------------------------------------------------------------
