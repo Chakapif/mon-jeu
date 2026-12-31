@@ -21,6 +21,8 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const CHEMIN := "res://scripts/bdd/data/emmene_moi.json"
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
+const AU_PAYS := Vector3(-75.0, 0.0, -330.0)  # un point de l'autre côté de la porte de guerre
 const RECONNU := 0.7      # « chateu » : se tromper de lieu n'abîme rien
 const RETOUR_MAX_MS := 20000
 const CONTRE_M := 2.0     # pas dans la chose elle-même
@@ -225,11 +227,15 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 	var iles_la: bool = iles != null and iles.presentes and iles.is_visible_in_tree() and iles.global_position.y > -1.0
 	if lieu.has("pont") and not iles_la:
 		return "Le pont des îles n'existe pas encore : les îles sortent du lac quand les dragons viennent.\n/lieu cethiel : pour l'essayer tout de suite"
+	if lieu.has("au_pays"):
+		preparer_le_pays(arbre, AU_PAYS)
 	var cibles := _cibles(arbre, lieu, iles)
 	if cibles.is_empty():
 		return lieu.get("absent", "« %s » n'est pas sur cette carte en ce moment." % lieu["id"])
 	for cible: Vector3 in cibles:
 		var place: Variant = _place_sure(heros, abri, cible, float(lieu.get("de_m", 0.0 if lieu.has("decale") or lieu.has("lieu") else CONTRE_M)))
+		if place == null and lieu.has("au_pays"):
+			place = cible + Vector3.UP * 0.5  # tout juste posé, son sol ne répond pas encore aux rayons
 		if place == null:
 			continue
 		var vers: Vector3 = (cible - place) * Vector3(1, 0, 1)
@@ -261,6 +267,13 @@ static func _cibles(arbre: SceneTree, lieu: Dictionary, iles: Node3D) -> Array:
 		var noeud := arbre.current_scene.get_node_or_null(lieu["noeud"]) as Node3D
 		if noeud != null:
 			points.append(noeud.global_position)
+	elif lieu.has("au_pays"):  # un lieu du pays derrière la porte de guerre, par son id
+		var pays := arbre.get_first_node_in_group("pays_voisins") as Node3D
+		var la := Monde.lieu(pays.nom, str(lieu["au_pays"])) if pays != null else {}
+		if not la.is_empty():
+			var x := float(la["x"]) + pays.position.x
+			var z := float(la["z"]) + pays.position.z
+			points.append(Vector3(x, hauteur_au_pays(arbre, Vector3(x, 0.0, z)), z))
 	elif lieu.has("groupe"):
 		for noeud: Node3D in arbre.get_nodes_in_group(lieu["groupe"]):
 			points.append(noeud.global_position)
@@ -279,6 +292,22 @@ static func _cibles(arbre: SceneTree, lieu: Dictionary, iles: Node3D) -> Array:
 	return points.map(func(p: Vector3) -> Vector3:
 		# Un repère caché sous la carte (l'escalier des îles rentré) : au niveau du sol.
 		return Vector3(p.x + decale[0], maxf(p.y, 0.0), p.z + decale[1]))
+
+
+## Le pays derrière la porte de guerre, prêt tout de suite si [param point] y est (monde/pays_voisin.gd).
+## Le jeu s'arrête alors quelques secondes : seulement pour un essai.
+static func preparer_le_pays(arbre: SceneTree, point: Vector3) -> void:
+	var pays := arbre.get_first_node_in_group("pays_voisins")
+	if pays != null and pays.chez_lui(point):
+		pays.etre_pret(point)
+
+
+## La hauteur du sol là-bas, lue dans son relief ; 0 ailleurs.
+static func hauteur_au_pays(arbre: SceneTree, point: Vector3) -> float:
+	var pays := arbre.get_first_node_in_group("pays_voisins") as Node3D
+	if pays == null or not pays.chez_lui(point):
+		return 0.0
+	return Monde.hauteur(pays.nom, point.x - pays.position.x, point.z - pays.position.z) + pays.position.y
 
 
 # En anneaux autour de [param cible], du plus près au plus loin. null : rien de sûr.
