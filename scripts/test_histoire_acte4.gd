@@ -187,6 +187,23 @@ func _tester_la_nuit() -> void:
 			"%s : %s, au journal" % [element, Nuit.TITRES[element]])
 		_verifier(not is_instance_valid(nuit), "%s : la scène s'en va" % element)
 	_verifier(d.quete_en_cours().get("numero", 0) == 17, "les cinq vues : la quête 16 est finie")
+	# L'esprit s'est tu (une autre voix parlait, ou l'autel touché avant sa phrase) : son élément
+	# posé suffit, la scène vient quand même.
+	d.preparer(16)
+	d.finir_etape("dragon")
+	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
+	var muette := _lancer_script(d.etape_en_cours(), d, {"duree_s": 0.8, "fondu_s": 0.05})
+	_lignes.clear()
+	root.get_node("/root/Debug").noter("boss final", "étape RETOUR, posés : ")
+	await _attendre(0.2)
+	_verifier(d.etape_en_cours().get("esprit", "") == "air" and not _note("[histoire] nuit : air, "), "l'élément pas encore posé : on attend")
+	root.get_node("/root/Debug").noter("boss final", "étape A_TERRE, posés : air (essai)")
+	await _attendre(1.6)
+	_verifier(_note("[histoire] nuit : air vue") and d.etape_en_cours().get("esprit", "") == "eau",
+		"l'esprit muet : son élément posé montre la scène, l'étape passe")
+	if is_instance_valid(muette):
+		muette.queue_free()
+	joueur.histoire.charger_dictionnaire({})
 	# Une carte rouverte après la mort de l'esprit : la scène est perdue, l'étape finit.
 	d.preparer(16)
 	d.finir_etape("dragon")
