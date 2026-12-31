@@ -136,7 +136,7 @@
 			"script": "res://scripts/histoire/acte2a/l_armee_se_reveille.gd",
 			"journal": "Sors du tumulus. Ses morts vont se lever : abats-les tous, ou fuis très loin.",
 			"lieu_vivant": "tumulus",
-			"sortie_m": 24,
+			"sortie_m": 20,
 			"premier_apres_s": 4.0,
 			"entre_s": 1.6,
 			"fuite_m": 95,
