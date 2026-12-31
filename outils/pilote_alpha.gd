@@ -2379,8 +2379,26 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			_noter("le personnage à qui parler n'est plus là (carte changée ?)")
 			return
 		if _traversee != "":
-			# Comme un joueur : d'abord ce qui l'attaque, puis jusqu'à elle (ou elle qui vient), tout près.
-			await _se_defendre(null)
+			# Comme un joueur : d'abord ce qui l'attaque, jusqu'au calme (quelques secondes sans coup
+			# reçu ni ennemi éveillé tout près : Maëlle attend à dix pas tant qu'il se bat), puis elle
+			# qui vient, ou lui qui va jusqu'à elle, tout près.
+			var calme_depuis := _temps
+			while _temps - calme_depuis < 90.0 and not _fini_sur_mort:
+				await _se_defendre(null)
+				if _temps - _coup_recu_a > 4.0 and _ennemi_eveille(14.0) == null:
+					break
+				await _attendre(0.5)
+			var vient_depuis := _temps
+			var d_avant := _distance(pnj) if is_instance_valid(pnj) else INF
+			while _temps - vient_depuis < 20.0 and not _fini_sur_mort and is_instance_valid(pnj) and _distance(pnj) > 2.2:
+				await _attendre(1.0)
+				var d := _distance(pnj) if is_instance_valid(pnj) else INF
+				if d > d_avant - 0.3:
+					break  # elle ne vient pas : il y va
+				d_avant = d
+			if is_instance_valid(pnj) and _temps - vient_depuis >= 1.0:
+				_noter("calme après %d s, puis %d s à attendre %s : à %.1f m" % [roundi(vient_depuis - calme_depuis),
+					roundi(_temps - vient_depuis), id_pnj, _distance(pnj)])
 			var depuis := _temps
 			while _temps - depuis < 90.0 and not _fini_sur_mort:
 				if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
