@@ -58,7 +58,10 @@
 	"memoire": {
 		"mort:morvan": true
 	},
-	"donne": {},
+	"donne": {
+		"emplacement": "arme",
+		"rarete": "epique"
+	},
 	"passe": "Morvan est mort. Rien ne s'est arrêté.",
 	"a_tester": {
 		"commande": "/phase 6",

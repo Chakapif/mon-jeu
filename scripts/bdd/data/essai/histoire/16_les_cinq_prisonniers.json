@@ -125,7 +125,10 @@
 		}
 	],
 	"memoire": {},
-	"donne": {},
+	"donne": {
+		"emplacement": "mains",
+		"rarete": "epique"
+	},
 	"passe": "Le Griffon, le Kraken, le Phénix, le Ver, le chevalier de la foudre. Chacun a montré un morceau de la nuit.",
 	"a_tester": {
 		"commande": "/phase 1",
