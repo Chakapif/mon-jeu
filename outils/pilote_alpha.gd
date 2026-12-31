@@ -356,6 +356,8 @@ func _lancer() -> void:
 	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(_sur_ligne_notee)
 	process_frame.connect(_retenir_l_etape)
+	node_added.connect(_sur_noeud_ajoute)
+	physics_frame.connect(_garder_des_portails)
 	print("=== Pilote de l'alpha : partie neuve, carte d'essai, accéléré %d fois ===" % _acc)
 	Engine.physics_ticks_per_second = 60 * _acc
 	_images_au_debut = Engine.get_physics_frames()
@@ -1053,7 +1055,7 @@ var _coup_repondu := -1.0
 ## il lâche tout et répond (044698 : planté contre le mur de l'église, tué par deux squelettes).
 ## Vrai s'il a répondu. Jamais deux fois l'une dans l'autre.
 func _repondre_au_coup(cible_brut) -> bool:
-	if _en_defense or _fini_sur_mort or not _heros_la() or _temps - _coup_recu_a > 1.0 or _coup_recu_a <= _coup_repondu:
+	if _en_defense or _abri_en_cours or _fini_sur_mort or not _heros_la() or _temps - _coup_recu_a > 1.0 or _coup_recu_a <= _coup_repondu:
 		return false
 	_coup_repondu = _coup_recu_a  # une réponse par coup : jamais une boucle sans que le temps passe
 	_en_defense = true
@@ -1980,7 +1982,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var debut := _temps
 	var type: String = etape["type"]
 	var fait := ""
-	if _traversee != "":
+	if _traversee != "" and not _module_presse(etape, cle):
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
 		if not await _manger_s_il_faut():
 			await _se_reposer()
@@ -2674,6 +2676,14 @@ func _ennemi(cible: String) -> Node3D:
 
 
 func _touche(code: Key, enfoncee: bool) -> void:
+	if code in DEPLACEMENTS:
+		_voulues[code] = enfoncee
+		if _garde_du_portail != null:
+			return  # il s'écarte d'un portail : la touche est retenue, et rendue dès qu'il est loin
+	_envoyer_la_touche(code, enfoncee)
+
+
+func _envoyer_la_touche(code: Key, enfoncee: bool) -> void:
 	var evenement := InputEventKey.new()
 	evenement.physical_keycode = code
 	evenement.keycode = code
@@ -3105,6 +3115,11 @@ func _combattre(cible_brut) -> bool:
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
+	# Mal en point, il ne reprend pas un combat ordinaire : il se met à l'abri et se soigne d'abord
+	# (045036, quête 1 : huit fuites de deux secondes, chaque fois reparti à 10 % de vie, mort).
+	if _traversee != "" and _module_joue == "" and _part_de_vie() < VIE_POUR_COMBATTRE and not _abri_en_cours:
+		await _se_mettre_a_l_abri(cible)
+		return false
 	_combats += 1
 	if _combats <= 3 or _combats % 10 == 0 or _arme_notee != str(_personnage().equipement.obtenir("arme")):
 		_arme_notee = str(_personnage().equipement.obtenir("arme"))
@@ -3375,7 +3390,7 @@ func _se_reposer() -> void:
 	if p.obtenir_pv() < p.obtenir_pv_max() * 0.5 and not _aux_courses:
 		if await _manger_s_il_faut():
 			return
-		if _vivres() == 0:
+		if _vivres() == 0 and _joueur_commun.inventaire.pieces >= 100 and _marche_a_cote():
 			_noter("repos : vie %d sur %d, rien à manger : il va en acheter" % [p.obtenir_pv(), p.obtenir_pv_max()])
 			await _faire_les_courses(true)
 			if await _manger_s_il_faut():
@@ -3391,6 +3406,12 @@ func _se_reposer() -> void:
 	_nouveau_a = _temps  # un repos voulu n'est pas tourner en rond
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
 		" (un ennemi le poursuit)" if _ennemi_a_ses_trousses(25.0) != null else ""])
+
+
+## Un marchand à moins de 60 m : à moitié de vie, il ne traverse pas la carte pour manger.
+func _marche_a_cote() -> bool:
+	var m := _marchands()
+	return not m.is_empty() and _distance(m[0]) < 60.0
 
 
 ## Bloqué contre quelque chose (une porte fermée, un mur, un étal) : F s'il y a une porte,
@@ -3571,6 +3592,8 @@ func _orienter(vers: Vector3) -> bool:
 	if _pivot == null or not is_instance_valid(_pivot) or Vector2(vers.x, vers.z).length() < 0.05:
 		_lacher_les_pivots()
 		return true
+	if _traversee != "" and bool(_voulues.get(KEY_W, false)):
+		vers = _contourner_les_portails(vers)
 	var ecart := angle_difference(_pivot.rotation.y, atan2(-vers.x, -vers.z))
 	var gauche := ecart > 0.07
 	var droite := ecart < -0.07
@@ -3581,6 +3604,127 @@ func _orienter(vers: Vector3) -> bool:
 		_touche(KEY_D, droite)
 		_pivot_droite = droite
 	return not gauche and not droite
+
+
+# --- Les portails vers un autre monde ---------------------------------------------------------
+# On y entre en marchant dedans, sans rien confirmer. Un joueur les voit et les contourne
+# (045036 : au niveau 3, revenu vers le départ, le pilote est entré dans celui du Sorcier, en
+# (-8, 118), et y est mort). Lus dans le jeu : le lieu vivant « sorcier » (retour_du_sorcier.gd)
+# et tous les passages ouverts (boss_final/ossature/passage.gd et ses héritiers). Le train et le
+# navire demandent un geste : ils n'en sont pas.
+
+const DEPLACEMENTS := [KEY_W, KEY_S, KEY_Q, KEY_E]
+const PORTAIL_DETOUR_M := 4.5   # sa marge en marchant, au-delà de la demi-largeur du portail
+const PORTAIL_GARDE_M := 2.5    # plus près, quoi qu'il fasse, il s'en écarte d'abord
+const PORTAIL_ROULADE_M := 14.0 # pas de roulade ni de dash à moins
+var _passages: Array = []       # les passages posés sur la carte (node_added)
+var _voulues := {}              # touche de déplacement -> voulue tenue
+var _garde_du_portail = null    # le portail dont il s'écarte en ce moment
+var _portails_lus: Array = []
+var _portails_lus_a := -1.0
+var _ecarts_portail := 0
+
+
+func _sur_noeud_ajoute(n: Node) -> void:
+	if n is Node3D and n.has_signal(&"traverse") and "verrouille" in n and "ouvert" in n:
+		_passages.append(n)
+
+
+## [nœud, demi-largeur] des portails qu'il ne doit pas traverser maintenant. Celui que l'étape
+## demande (son repère est à moins de 10 m, ou un module joue) n'en est pas, sauf celui du
+## Sorcier, qu'aucune étape ne demande ; dans un autre monde, le portail du retour non plus.
+func _portails_a_eviter() -> Array:
+	if absf(_temps - _portails_lus_a) < 0.25:
+		return _portails_lus.filter(func(p: Array) -> bool: return is_instance_valid(p[0]) and p[0].is_inside_tree())
+	_portails_lus_a = _temps
+	_portails_lus = []
+	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
+		if lieu.get("_ouvert") == true and lieu.get("portail") is Node3D and lieu.has_method("dans_le_portail") and lieu.portail.is_inside_tree():
+			_portails_lus.append([lieu.portail, float(lieu.portail.largeur) / 2.0])
+	_passages = _passages.filter(func(n: Variant) -> bool: return is_instance_valid(n))
+	var ailleurs: Node = current_scene.get_node_or_null("PassageMonde") if current_scene != null else null
+	if _module_joue != "" or ailleurs != null and str(ailleurs.get("nom")) != "":
+		return _portails_lus
+	var but := get_first_node_in_group("but_histoire") as Node3D
+	for n: Node3D in _passages:
+		if n.is_inside_tree() and n.is_visible_in_tree() and bool(n.ouvert) and not bool(n.verrouille) \
+				and (but == null or not but.is_inside_tree() or but.global_position.distance_to(n.global_position) > 10.0):
+			_portails_lus.append([n, float(n.largeur) / 2.0])
+	return _portails_lus
+
+
+## Du portail au héros, à plat.
+func _a_plat_de(n: Node3D) -> Vector2:
+	return Vector2(_joueur.global_position.x - n.global_position.x, _joueur.global_position.z - n.global_position.z)
+
+
+## [param vers], ou un détour si la ligne droite passe trop près d'un portail à éviter.
+func _contourner_les_portails(vers: Vector3) -> Vector3:
+	if not _heros_la():
+		return vers
+	var plat := Vector2(vers.x, vers.z)
+	if plat.length() < 0.05:
+		return vers
+	var sens := plat.normalized()
+	for p: Array in _portails_a_eviter():
+		if absf(p[0].global_position.y - _joueur.global_position.y) > 12.0:
+			continue
+		var marge: float = p[1] + PORTAIL_DETOUR_M
+		var du_portail := _a_plat_de(p[0])
+		var devant := -du_portail.dot(sens)  # dans combien de mètres il passerait au plus près
+		if devant <= 0.0 or devant - marge > maxf(plat.length(), 6.0):
+			continue
+		var ecart := du_portail + sens * devant  # du portail au point le plus proche de la ligne
+		if ecart.length() >= marge:
+			continue
+		var cote := ecart.normalized() if ecart.length() > 0.2 else Vector2(-sens.y, sens.x)
+		var pas := cote * (marge + 2.0) - du_portail
+		if du_portail.length() < marge:
+			pas = du_portail.normalized() * 3.0 + cote * 4.0  # déjà trop près : en s'éloignant
+		return Vector3(pas.x, vers.y, pas.y)
+	return vers
+
+
+## À chaque image : trop près d'un portail, quoi qu'il fasse (combat, fuite, esquive), les
+## touches de déplacement sont prises pour s'en écarter, puis rendues comme il les voulait.
+func _garder_des_portails() -> void:
+	if _traversee == "":
+		return
+	if not _heros_la() or _fini or _a_terre:
+		_garde_du_portail = null
+		return
+	if _garde_du_portail == null:
+		for p: Array in _portails_a_eviter():
+			if _a_plat_de(p[0]).length() < p[1] + PORTAIL_GARDE_M and absf(p[0].global_position.y - _joueur.global_position.y) < 12.0:
+				_garde_du_portail = p[0]
+				_ecarts_portail += 1
+				if _ecarts_portail <= 5 or _ecarts_portail % 20 == 0:
+					_noter("portail à %.1f m, en %s : l'étape ne le demande pas, il s'en écarte (%d fois)" % [_a_plat_de(p[0]).length(),
+						_arrondi(p[0].global_position), _ecarts_portail])
+				break
+		if _garde_du_portail == null:
+			return
+	var encore := false
+	for p: Array in _portails_a_eviter():
+		if p[0] == _garde_du_portail and _a_plat_de(p[0]).length() < p[1] + PORTAIL_GARDE_M + 1.5:
+			encore = true
+	if not encore:
+		_garde_du_portail = null
+		for k: Key in DEPLACEMENTS:
+			_envoyer_la_touche(k, bool(_voulues.get(k, false)))
+		return
+	var dehors := _a_plat_de(_garde_du_portail).normalized()
+	var cap := float(_joueur.get("cap"))
+	var avant := dehors.dot(Vector2(sin(cap), cos(cap)))
+	var droite := dehors.dot(Vector2(-cos(cap), sin(cap)))
+	_envoyer_la_touche(KEY_W, avant > 0.38)
+	_envoyer_la_touche(KEY_S, avant < -0.38)
+	_envoyer_la_touche(KEY_E, droite > 0.38)
+	_envoyer_la_touche(KEY_Q, droite < -0.38)
+
+
+func _portail_a_moins_de(rayon: float) -> bool:
+	return _heros_la() and _portails_a_eviter().any(func(p: Array) -> bool: return _a_plat_de(p[0]).length() < rayon)
 
 
 func _lacher_les_pivots() -> void:
@@ -4089,6 +4233,13 @@ func _module_pour(id_quete: String) -> Object:
 	return _module
 
 
+## Le module de la quête dit que l'étape n'attend pas (sa fonction « presse ») : ni coffre, ni
+## repas, ni repos, ni marche d'approche avant elle (le pont du navire, quête 5).
+func _module_presse(etape: Dictionary, cle: String) -> bool:
+	var module := _module_pour(cle.get_slice("/", 0))
+	return module != null and module.has_method("presse") and bool(module.presse(etape))
+
+
 ## Le module prend l'étape si debut() rend vrai : image() à chaque image tant qu'elle rend
 ## vrai, que l'étape dure et que le héros vit ; puis fin(). Rend "" si aucun module ne la prend.
 var _module_joue := ""   # l'étape que le module joue en ce moment ("" : c'est le pilote)
@@ -4101,7 +4252,7 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	# Un module qui commence loin de son lieu : le pilote commun l'y mène d'abord, par la carte
 	# des chemins (_aller_vers), pour tous les modules ; 120 s au plus, puis le module joue.
 	var but := _but_de_l_etape(etape)
-	if _traversee != "" and but != Vector3.INF and _heros_la() and not _fini_sur_mort \
+	if _traversee != "" and but != Vector3.INF and _heros_la() and not _fini_sur_mort and not _module_presse(etape, cle) \
 			and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() > MODULE_LOIN_M:
 		var d0 := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
 		_noter("module %s, étape %s : son lieu est à %.0f m ; il y va par les chemins" % [cle.get_slice("/", 0), cle, d0])
@@ -4233,8 +4384,142 @@ func _fuir_s_il_faut(cible_brut) -> bool:
 	_lacher_les_pivots()
 	_noter("fuite n° %d : vie %d → %d sur %d, %d s, %s" % [_fuites, avant, p.obtenir_pv() if _heros_la() else 0, p.obtenir_pv_max(),
 		roundi(_temps - depuis), "plus personne derrière" if _ennemi_a_ses_trousses(20.0) == null else "encore poursuivi"])
-	await _se_reposer()
+	if _traversee != "" and _module_joue == "":
+		await _se_mettre_a_l_abri(cible)
+	else:
+		await _se_reposer()
 	return true
+
+
+# --- À l'abri --------------------------------------------------------------------------------
+
+const VIE_POUR_COMBATTRE := 0.45  # en dessous, il ne commence pas un combat ordinaire
+const VIE_DE_L_ABRI := 0.85       # il quitte l'abri avec cette vie
+const ABRI_M := 32.0              # personne de vivant à moins, là où il se repose (un archer tire à 20 m)
+const ABRI_MAX_S := 600.0
+var _abri_en_cours := false
+var _abris := 0
+
+
+## Comme un joueur qui a eu chaud : il court (il va plus vite qu'eux) jusqu'à un endroit sans
+## personne à 32 m, y mange ou s'y repose, et n'en repart qu'avec 85 % de sa vie. Suivi, il change
+## d'endroit. Vrai s'il en sort soigné.
+func _se_mettre_a_l_abri(de_brut) -> bool:
+	if _abri_en_cours or _fini_sur_mort or not _heros_la():
+		return false
+	_abri_en_cours = true
+	_abris += 1
+	var depuis := _temps
+	var avant := _part_de_vie()
+	var courses := 0
+	_tenir_seulement([])
+	while _part_de_vie() < VIE_DE_L_ABRI and _temps - depuis < ABRI_MAX_S and not _fini_sur_mort and _heros_la():
+		_nouveau_a = _temps  # se soigner n'est pas tourner en rond
+		if _ennemi_a_ses_trousses(ABRI_M) != null or _temps - _coup_recu_a < 3.0 or _plus_proche_vivant(_joueur.global_position) < ABRI_M * 0.7:
+			var ou := _endroit_sur()
+			if ou == Vector3.INF:
+				var de: Node3D = _ennemi_a_ses_trousses(40.0)
+				if de == null:
+					de = de_brut if is_instance_valid(de_brut) else _ennemi_proche(60.0)
+				ou = _joueur.global_position + (_direction_sure(_joueur.global_position - de.global_position, [de]) if de != null else Vector3.FORWARD).normalized() * 30.0
+			courses += 1
+			if courses <= 2 or courses % 10 == 0:
+				_noter("abri : %d %% de vie, il court vers %s, à %.0f m (%d)" % [roundi(_part_de_vie() * 100), _arrondi(ou), _joueur.global_position.distance_to(ou), courses])
+			await _courir_vers(ou, 6.0)
+			continue
+		if not await _manger_s_il_faut():
+			await _attendre(1.0)
+	_abri_en_cours = false
+	if not _fini_sur_mort and _heros_la():
+		_noter("abri n° %d : vie %d %% → %d %%, en %d s, %d course(s), héros en %s" % [_abris, roundi(avant * 100), roundi(_part_de_vie() * 100),
+			roundi(_temps - depuis), courses, _arrondi(_joueur.global_position)])
+	return _part_de_vie() >= VIE_DE_L_ABRI
+
+
+## À quelle distance est l'ennemi vivant le plus proche de [param ou], endormi ou non.
+func _plus_proche_vivant(ou: Vector3) -> float:
+	var d := INF
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and (e as Node3D).is_inside_tree() and e.has_method("est_vivant") and e.est_vivant() and not _mannequin(e) \
+				and float(e.get("distance_detection") if e.get("distance_detection") != null else 1.0) > 0.0:
+			d = minf(d, Vector2(ou.x - (e as Node3D).global_position.x, ou.z - (e as Node3D).global_position.z).length())
+	return d
+
+
+## Seize directions, à 30, 45, 60 et 80 m : le premier endroit où personne n'est à 32 m, où l'on va à
+## pied, et sans passer près de quelqu'un (le début du trajet) ; Vector3.INF s'il n'y en a pas.
+func _endroit_sur() -> Vector3:
+	var ici := _joueur.global_position
+	var ici_d := _plus_proche_vivant(ici)
+	for loin: float in [30.0, 45.0, 60.0, 80.0]:
+		var meilleur := Vector3.INF
+		var note := 0.0
+		for i in 16:
+			var sens := Vector3(sin(i * TAU / 16.0), 0.0, cos(i * TAU / 16.0))
+			var ou: Vector3 = ici + sens * loin
+			var d := _plus_proche_vivant(ou)
+			if _portails_a_eviter().any(func(p: Array) -> bool: return p[0].global_position.distance_to(ou) < 15.0):
+				continue
+			if d < ABRI_M or d <= note or _plus_proche_vivant(ici + sens * 12.0) < minf(8.0, ici_d):
+				continue
+			if not _on_y_va_a_pied(ou):
+				continue
+			note = d
+			meilleur = ou
+		if meilleur != Vector3.INF:
+			return meilleur
+	return Vector3.INF
+
+
+## La carte des chemins mène à moins de 3 m de [param ou], sans détour de plus du double.
+func _on_y_va_a_pied(ou: Vector3) -> bool:
+	for nav: Node in get_nodes_in_group("navigations_ennemis"):
+		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
+			var route: PackedVector3Array = nav.chemin(_joueur.global_position, ou)
+			if route.is_empty():
+				return false
+			var bout := route[route.size() - 1]
+			var long := 0.0
+			for i in range(1, route.size()):
+				long += route[i].distance_to(route[i - 1])
+			return Vector2(bout.x - ou.x, bout.z - ou.z).length() < 3.0 and long < 2.0 * _joueur.global_position.distance_to(ou)
+	return true
+
+
+## Courir, W tenu, sans s'arrêter pour se battre ; un saut et un pas de côté s'il bute.
+## [param limite] secondes au plus.
+func _courir_vers(ou: Vector3, limite: float) -> void:
+	var depuis := _temps
+	var bouge := _joueur.global_position
+	var bouge_a := _temps
+	var butes := 0
+	var pas := _prochain_pas(ou)
+	var pas_a := _temps
+	_touche(KEY_W, true)
+	while _temps - depuis < limite and not _fini_sur_mort and _heros_la():
+		if Vector2(ou.x - _joueur.global_position.x, ou.z - _joueur.global_position.z).length() < 2.0:
+			break
+		if _temps - pas_a > 0.3:
+			pas = _prochain_pas(ou)
+			pas_a = _temps
+		_orienter(pas - _joueur.global_position)
+		if _joueur.global_position.distance_to(bouge) > 0.5:
+			bouge = _joueur.global_position
+			bouge_a = _temps
+		elif _temps - bouge_a > 0.6:
+			butes += 1
+			bouge_a = _temps
+			var cote := KEY_Q if butes % 2 == 0 else KEY_E
+			_touche(cote, true)
+			await _appuyer(KEY_SPACE)
+			await _attendre(0.4)
+			_touche(cote, false)
+		await physics_frame
+		if Engine.get_physics_frames() % 15 == 0:
+			_veiller_la_vie()
+			_voir_si_mort()
+	_touche(KEY_W, false)
+	_lacher_les_pivots()
 
 
 var _dernier_combat_ou := Vector3(INF, INF, INF)
@@ -4490,6 +4775,8 @@ func _esquiver(cible_brut, cote: Key) -> void:
 
 ## La touche (1 à 4) d'un sort prêt de la barre dont l'effet est [param effet] ; KEY_NONE sinon.
 func _touche_d_effet(effet: String) -> Key:
+	if effet == "dash" and _portail_a_moins_de(PORTAIL_ROULADE_M):
+		return KEY_NONE  # une roulade l'y jetterait
 	var hud := _hud()
 	var combat: Node = _joueur.get_node_or_null("CombatJoueur") if _heros_la() else null
 	if hud == null or hud.get("emplacements_sorts") == null or combat == null:
