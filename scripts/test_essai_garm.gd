@@ -261,6 +261,7 @@ func _taille() -> void:
 	var bras: SpringArm3D = _heros.camera_rig.spring_arm
 	var avant := bras.spring_length
 	var recul_avant: float = _heros.camera_rig.recul_ajoute
+	var masque_avant := bras.collision_mask
 	await _reveille()
 	await _attendre(2.0)
 	_verifier(bras.spring_length > avant + 5.0 and bras.collision_mask & _lui.collision_layer != 0,
@@ -275,8 +276,9 @@ func _taille() -> void:
 	_lui.regles["reveil_tout_pres_m"] = 0.0
 	_lui._se_recoucher()
 	await _attendre(2.5)
-	_verifier(absf(pied.recul_ajoute - recul_avant) < 0.01 and bras.spring_length < avant + 0.5 and bras.collision_mask & _lui.collision_layer == 0,
-		"il se recouche : la caméra revient (%.1f m, %.1f m avant)" % [bras.spring_length, avant])
+	_verifier(absf(pied.recul_ajoute - recul_avant) < 0.01 and bras.spring_length < avant + 0.5 and bras.collision_mask == masque_avant,
+		"il se recouche : la caméra revient (%.1f m, %.1f m avant ; recul ajouté %.1f, masque %d au lieu de %d)" % [
+		bras.spring_length, avant, pied.recul_ajoute - recul_avant, bras.collision_mask, masque_avant])
 
 
 # D'or : le bouclier l'arrête et le fait reculer ; sans bouclier, il faut être hors de portée.
@@ -526,7 +528,7 @@ func _etrangle() -> void:
 func _cede() -> void:
 	await _reveille()
 	_lui.enrouler_autour(0, 1.5)
-	_heros.global_position = Vector3(-30.0, 0.2, 10.0)
+	_heros.global_position = _a_l_oppose(0)
 	_verifier(_lui.ficelle.derniere() == 0, "sa chaîne est prise autour de la pierre 0, %.1f m libres" % _lui.ficelle.libre())
 	for i in 8:
 		await _attendre(0.5)
@@ -546,17 +548,24 @@ func _cede() -> void:
 	# Revenu à sa portée pendant qu'il tire : il lâche, la pierre garde ses fentes.
 	await _reveille()
 	_lui.enrouler_autour(1, 1.5)
-	_heros.global_position = Vector3(-30.0, 0.2, -10.0)
+	_heros.global_position = _a_l_oppose(1)
 	await _jusqu_a(func() -> bool: return "fend 1" in _faits, 6.0)
 	_heros.global_position = _lui.global_position - _lui._devant() * 8.0 + Vector3(0.0, 0.2, 0.0)
 	await _attendre(0.3)
 	_verifier(_faits.count("fend 1") >= 1 and _lui.fait_quoi != _lui.Garm.SECOUE and _lui.debout() == 6, "le héros revient : il lâche la pierre")
 
 
+# De l'autre côté de l'anneau que la pierre [param i], à 30 m : hors de sa portée.
+func _a_l_oppose(i: int) -> Vector3:
+	var pierre: Node3D = _lui._pierres[i]
+	var u := Vector3(pierre.global_position.x, 0.0, pierre.global_position.z).normalized()
+	return Vector3(0.0, 0.2, 0.0) - u * 30.0
+
+
 # Bien enroulé à temps, il s'étrangle avant que la pierre cède.
 func _enroule() -> void:
 	await _reveille()
-	_heros.global_position = Vector3(-30.0, 0.2, 10.0)
+	_heros.global_position = _a_l_oppose(0)
 	_lui.enrouler_autour(0, 3.0)
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.ETRANGLE, 1.0)
 	_verifier(_lui.fait_quoi == _lui.Garm.ETRANGLE and not "fend 0" in _faits, "trois tours serrés : étranglé (%.1f m libres)" % _lui.ficelle.libre())
@@ -566,18 +575,26 @@ func _enroule() -> void:
 func _pierre() -> void:
 	for bouge: bool in [false, true]:
 		await _reveille()
-		_lui.ficelle.tirer(Vector2(26.0, 7.0))
-		_lui.global_position = Vector3(26.0, 0.1, 1.0)
-		_lui.ficelle.tirer(Vector2(26.0, 1.0))
+		var p0: Vector3 = _lui._pierres[0].global_position
+		var u := Vector3(p0.x, 0.0, p0.z).normalized()
+		var t := u.cross(Vector3.UP)
+		var tour := p0 + u * 7.0 + t * 7.0
+		_lui.ficelle.tirer(Vector2(tour.x, tour.z))
+		tour = p0 + u * 7.0 + t * 1.0
+		_lui.global_position = Vector3(tour.x, 0.1, tour.z)
+		_lui.ficelle.tirer(Vector2(tour.x, tour.z))
 		var rang: int = _lui.ficelle.derniere()
+		_verifier(rang == 0, "sa chaîne a pris la pierre 0 (%d)" % rang)
+		if rang < 0:
+			return
 		var pierre: Node3D = _lui._pierres[rang]
-		_heros.global_position = pierre.global_position + Vector3(-6.0, 0.2, 0.0)
+		_heros.global_position = pierre.global_position - u * 6.0 + Vector3(0.0, 0.2, 0.0)
 		_lui._s_etrangler()
 		_lui._reste = 0.1
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.CHUTE, 3.0)
 		_verifier(_lui.fait_quoi == _lui.Garm.CHUTE and _lui._est_dans_la_zone(_heros), "il l'arrache : elle tombe vers le héros, zone dessinée")
 		if bouge:
-			_heros.global_position += Vector3(0.0, 0.0, float(_lui.regles["pierre"]["large_m"]) / 2.0 + 1.5)
+			_heros.global_position += t * (float(_lui.regles["pierre"]["large_m"]) / 2.0 + 1.5)
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 		if bouge:
 			_verifier("evite pierre" in _faits and _part_perdue() == 0.0, "sorti de côté : rien")
@@ -607,12 +624,13 @@ func _glace() -> void:
 	await _reveille()
 	_cour.glisse = 3.0
 	var pierre: Node3D = _lui._pierres[0]
-	_lui.global_position = pierre.global_position + Vector3(0.0, 0.1, -24.0)
+	var u := Vector3(pierre.global_position.x, 0.0, pierre.global_position.z).normalized()
+	_lui.global_position = u * 1.0 + Vector3(0.0, 0.1, 0.0)
 	_lui.ficelle.tirer(Vector2(_lui.global_position.x, _lui.global_position.z))
-	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 10.0)
+	_heros.global_position = _lui.global_position + u * 10.0 + Vector3(0.0, 0.1, 0.0)
 	await _attendre(0.1)
 	_lui._preparer_le_bond(_lui._vers_le_heros())
-	_heros.global_position += Vector3(7.0, 0.0, 0.0)
+	_heros.global_position += u.cross(Vector3.UP) * 7.0
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 4.0)
 	_verifier("heurte" in _faits and is_equal_approx(_lui.part_qui_passe(), 1.0), "envoyé dans une pierre : assommé, à découvert %.1f s" % _lui._reste)
 
