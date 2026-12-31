@@ -1076,6 +1076,8 @@ func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 
 ## "" si l'étape dit où aller, ou se passe sur place ; sinon ce qui manque.
 func _dit_ou(fiche: Dictionary, etape: Dictionary, premiere: bool) -> String:
+	if etape.get("vient", false) and etape.get("type", "") == "parler":
+		return ""  # le personnage vient lui-même vers le héros : rien à chercher
 	var Recit = load("res://scripts/histoire/recit.gd")
 	var but := Vector3.INF
 	if etape.get("lieu") is Array:
