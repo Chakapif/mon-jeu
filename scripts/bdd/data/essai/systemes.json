@@ -196,6 +196,7 @@
 	"barres_en_haut": true,
 	"barres_plates": false,
 	"noms_au_dessus": true,
+	"touches_du_joueur": true,
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,

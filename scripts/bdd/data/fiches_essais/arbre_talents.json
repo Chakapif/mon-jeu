@@ -2,10 +2,10 @@
 	"id": "arbre_talents",
 	"nom": "Arbre de talents",
 	"description": "Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
-	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.",
+	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche {talents}.",
 	"lieu": null,
 	"commande": "/talents ouvrir",
-	"comment": "Le bouton « Y aller » ouvre la fenêtre (ou la touche N). Clic gauche : prendre ; cliquer l'autre option la prend à la place ; clic droit : rendre le point. Gratuit partout, hors combat. « /talents meilleurs » place les points tout seul.",
+	"comment": "Le bouton « Y aller » ouvre la fenêtre (ou la touche {talents}). Clic gauche : prendre ; cliquer l'autre option la prend à la place ; clic droit : rendre le point. Gratuit partout, hors combat. « /talents meilleurs » place les points tout seul.",
 	"trace": "\\[talents\\] (fenêtre ouverte|point mis)",
 	"reglages": [
 		{

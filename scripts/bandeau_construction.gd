@@ -6,9 +6,10 @@ extends CanvasLayer
 ## poser ici. Il ne fait que montrer : construction.gd décide. Il ne prend jamais la
 ## souris.
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const NOMS := {"sol": "Sol", "mur": "Mur", "porte": "Porte", "toit": "Toit", "lit": "Lit", "coffre": "Coffre",
 	"armoire": "Armoire", "brasero": "Brasero", "lustre": "Lustre"}
-const TOUCHES := "Clic gauche : poser   ·   Clic droit : reprendre   ·   R : tourner   ·   H : finir"
+const TOUCHES := "Clic gauche : poser   ·   Clic droit : reprendre   ·   {construire_tourner} : tourner   ·   {construire} : finir"
 # La barre de sorts commence à -88 (hud.tscn). La barre d'objets, juste au-dessus, prend 38
 # (hud.gd, _placer_barre_sorts).
 const AU_DESSUS_DES_SORTS := -134.0
@@ -43,7 +44,7 @@ func _init(noms: Array) -> void:
 	for nom: String in noms:
 		_pieces[nom] = _ligne(rangee, 16, Color.WHITE)
 	_stock = _ligne(colonne, 14, Color.WHITE)
-	_ligne(colonne, 13, Color(1.0, 1.0, 1.0, 0.75)).text = TOUCHES
+	_ligne(colonne, 13, Color(1.0, 1.0, 1.0, 0.75)).text = NomsDeTouches.dans(TOUCHES, [])
 
 
 func _ligne(parent: Control, taille: int, couleur: Color) -> Label:

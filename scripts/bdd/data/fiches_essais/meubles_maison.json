@@ -2,7 +2,7 @@
 	"id": "meubles_maison",
 	"nom": "Armoire, brasero et lustre",
 	"description": "Trois meubles de plus pour la maison que l'on construit. L'armoire gothique se met d'elle-même dos à un mur. Le brasero brûle et éclaire. Le lustre en couronne pend sous un toit, six bougies allumées. Trois de chaque au plus. On les reprend comme le reste, matériaux rendus.",
-	"ou": "Dans la maison que tu construis (touche H).",
+	"ou": "Dans la maison que tu construis (touche {construire}).",
 	"lieu": null,
 	"f1": "construction/maison",
 	"sans_bouton": "Ça se pose dans ta propre maison, où que tu la bâtisses.",
