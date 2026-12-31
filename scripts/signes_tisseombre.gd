@@ -71,6 +71,7 @@ func _ready() -> void:
 	_regles.dispersion.connect(_sur_dispersion)
 	_regles.maudit.connect(_sur_maudit)
 	_regles.deferle.connect(_sur_deferlante)
+	_regles.empile.connect(_sur_empile)
 	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.55))
 
 
@@ -231,6 +232,14 @@ func _sur_deferlante(ou: Vector3, rayon: float) -> void:
 		vague.angular_velocity_max = 60.0
 		vague.finished.connect(vague.queue_free)
 		vague.emitting = true
+
+
+# Plus de charges, plus de fumée sur lui : elles se lisent de loin.
+func _sur_empile(cible: Node3D, charges: int) -> void:
+	for r: Array in _rongeurs:
+		if is_instance_valid(r[0]) and r[1] == cible:
+			r[0].amount = FUMEES_MAUDIT * charges
+			r[0].scale_amount_min = 0.5 + 0.25 * (charges - 1)
 
 
 func _sur_maudit(cible: Node3D) -> void:

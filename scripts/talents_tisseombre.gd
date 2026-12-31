@@ -227,9 +227,9 @@ func trait_touche(cible: Node3D) -> bool:
 	elif a("trait", "tisseur") and maudite:
 		for m: Dictionary in _t._maudits:
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
-				m["reste"] = float(_t.reglages()["malediction"]["duree_s"])
-		_joue("trait", "malédiction de %s relancée à %.0f s, rien de rendu" % [_id(cible),
-			float(_t.reglages()["malediction"]["duree_s"])])
+				m["reste"] = float(_t.reglages()["malediction"]["duree_s"]) * _t._part_de_duree(int(m["charges"]))
+				_joue("trait", "malédiction de %s relancée à %.0f s (%d charge%s), rien de rendu" % [_id(cible),
+					m["reste"], m["charges"], "s" if int(m["charges"]) > 1 else ""])
 		rend = false
 	elif a("trait", "percant"):
 		_percer(cible)
@@ -294,7 +294,7 @@ func malediction_lancee(cible: Node3D) -> void:
 	if proche == null:
 		_joue("etendre", "personne près de %s" % _id(cible))
 		return
-	_t._maudire(proche, duree_lancee())
+	_t._maudire(proche, duree_lancee(), true)
 	_joue("etendre", "%s maudit aussi, avec %s, %.0f s chacun" % [_id(proche), _id(cible), duree_lancee()])
 
 
@@ -424,7 +424,7 @@ func coup_du_dernier_mot(cible: Node3D, coup: int) -> int:
 		for m: Dictionary in _t._maudits.duplicate():
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
 				var morsures := ceili(float(m["reste"]) / float(_t.reglages()["malediction"]["toutes_les_s"]))
-				var de_plus: int = morsures * _t.force(_t.MALEDICTION)
+				var de_plus: int = morsures * _t.force_de_morsure(m)
 				_t._maudits.erase(m)
 				_joue("eclater", "malédiction arrachée à %s : %d morsures d'un coup, +%d" % [_id(cible), morsures, de_plus])
 				coup += de_plus

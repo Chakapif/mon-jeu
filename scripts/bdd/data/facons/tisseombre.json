@@ -26,13 +26,18 @@
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
-	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ».",
+	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ». empile : relancée par le joueur sur un ennemi déjà maudit (le sort, Double, Déferlante), une charge de plus, 3 au plus : son temps repart à « durees_s » de la charge (pour une malédiction de « duree_s » ; Double, moitié), ses morsures font « degats_fois » de la valeur de base. Contagion, voisins, Éclatement, brume : une malédiction neuve, sans charge de plus. Tisseur : le temps de ses charges repart. en_forme_par_s : dans la forme du Vide, chaque seconde, ses morsures autant plus vite et plus fortes, additionné, sans plafond ; elles ne suivent ni « allure » ni « puissance », pour ne pas compter deux fois. Tout retombe en sortant. Provisoire.",
 	"malediction": {
 		"duree_s": 6.0,
 		"toutes_les_s": 1.0,
 		"voisins": 2,
 		"rayon_m": 10.0,
 		"maximum": 8,
+		"empile": {
+			"durees_s": [6.0, 9.0, 12.0],
+			"degats_fois": [1.0, 1.5, 2.0]
+		},
+		"en_forme_par_s": 0.05,
 		"vie_rendue": 1.0,
 		"vie_regroupee_s": 1.0
 	},
@@ -107,7 +112,7 @@
 		{
 			"id": "malediction",
 			"nom": "Malédiction",
-			"explication": "Ronge l'ennemi pendant 6 s, une fois par seconde. S'il meurt, elle passe à deux voisins. Ce qu'elle ronge te revient en vie.",
+			"explication": "Ronge l'ennemi pendant 6 s, une fois par seconde. Relancée sur lui, elle s'empile : 9 s et 1,5 fois plus fort, puis 12 s et 2 fois. S'il meurt, elle passe à deux voisins. Dans la forme du Vide, elle mord 5 % plus vite et plus fort à chaque seconde. Ce qu'elle ronge te revient en vie.",
 			"icone": "res://assets/icones/tisseombre/malediction.svg",
 			"type": "magique",
 			"cout_mana": 20,

@@ -30,6 +30,8 @@ signal etat_change(etat: Etat)
 signal alerte(part: float)
 signal maudit(cible: Node3D)
 signal deferle(ou: Vector3, rayon: float)
+## Relancée sur [param cible] déjà maudite : elle a maintenant [param charges] charges.
+signal empile(cible: Node3D, charges: int)
 signal frappe_du_dernier_mot(cible: Node3D)
 ## La touche est tenue pour la première fois : il faut dire au joueur ce que c'est.
 signal a_expliquer
@@ -381,7 +383,7 @@ func appliquer(capacite: Dictionary, cible: Node3D) -> bool:
 			_disperser()
 		"malediction":
 			if cible != null and cible.est_vivant():
-				_maudire(cible, talents.duree_lancee())
+				_maudire(cible, talents.duree_lancee(), true)
 				talents.malediction_lancee(cible)
 		"deferlante":
 			if cible != null and cible.est_vivant():
@@ -818,26 +820,64 @@ func _deferler(cible: Node3D) -> void:
 		return e.global_position.distance_to(ou) <= rayon)
 	pris.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ou) > b.global_position.distance_to(ou))
 	for e: Node3D in pris:  # la cible en dernier : plus de « maximum », c'est un loin qui cède
-		_maudire(e)
+		_maudire(e, -1.0, true)
 	deferle.emit(ou, rayon)
 	_noter("déferlante : %d ennemi%s maudit%s d'un coup à moins de %.0f m de %s" % [pris.size(), "s" if pris.size() > 1 else "",
 		"s" if pris.size() > 1 else "", rayon, talents._id(cible)])
 
 
-## [param duree] : celle des données si négative.
-func _maudire(cible: Node3D, duree := -1.0) -> void:
+## [param duree] : celle des données si négative, pour une charge. [param empiler] : un sort
+## lancé par le joueur ; sur une cible déjà maudite, une charge de plus (« empile »), et son
+## temps repart, plus long. Sinon, elle garde ses charges et le plus long des deux temps.
+func _maudire(cible: Node3D, duree := -1.0, empiler := false) -> void:
 	var regle: Dictionary = reglages()["malediction"]
 	if duree < 0.0:
 		duree = float(regle["duree_s"])
 	for m: Dictionary in _maudits:
 		if is_instance_valid(m["cible"]) and m["cible"] == cible:
-			m["reste"] = maxf(float(m["reste"]), duree)
+			if empiler:
+				m["charges"] = mini(int(m["charges"]) + 1, regle["empile"]["durees_s"].size())
+				m["reste"] = duree * _part_de_duree(int(m["charges"]))
+				empile.emit(cible, int(m["charges"]))
+				_noter("malédiction relancée sur %s : %d charges, %.1f s, morsures ×%.1f" % [talents._id(cible),
+					m["charges"], m["reste"], float(regle["empile"]["degats_fois"][int(m["charges"]) - 1])])
+			else:
+				m["reste"] = maxf(float(m["reste"]), duree * _part_de_duree(int(m["charges"])))
 			return
 	if _maudits.size() >= int(regle["maximum"]):
 		_maudits.pop_front()
-	_maudits.append({"cible": cible, "ou": cible.global_position,
+	_maudits.append({"cible": cible, "ou": cible.global_position, "charges": 1,
 		"reste": duree, "morsure": float(regle["toutes_les_s"])})
 	maudit.emit(cible)
+
+
+# Une malédiction de [param charges] charges dure tant de fois celle d'une seule.
+func _part_de_duree(charges: int) -> float:
+	var durees: Array = reglages()["malediction"]["empile"]["durees_s"]
+	return float(durees[charges - 1]) / float(durees[0])
+
+
+## Les charges de malédiction sur [param cible] (1 à 3) ; 0 : pas maudite.
+func charges_de_malediction(cible: Node3D) -> int:
+	for m: Dictionary in _maudits:
+		if is_instance_valid(m["cible"]) and m["cible"] == cible:
+			return int(m["charges"])
+	return 0
+
+
+## Une morsure de [param m] : la force du sort sans la puissance de la forme, fois ses charges
+## (sur la valeur de base), fois ce que la forme ajoute pour elle seule (en_forme_par_s).
+func force_de_morsure(m: Dictionary) -> int:
+	var regle: Dictionary = reglages()["malediction"]
+	var fiche: Dictionary = _donnees.capacite(MALEDICTION)
+	var base: float = _donnees.degats_du_sort(int(fiche["degats"]), fiche, _combat.bonus_degats)
+	return roundi(base * float(regle["empile"]["degats_fois"][int(m["charges"]) - 1]) * _morsures_en_forme())
+
+
+## Dans la forme : chaque seconde, ses morsures « en_forme_par_s » plus vite et plus fortes,
+## additionnées, sans plafond. Hors de la forme : 1.
+func _morsures_en_forme() -> float:
+	return 1.0 + float(reglages()["malediction"]["en_forme_par_s"]) * _temps if en_forme() else 1.0
 
 
 ## Vrai si [param cible] est rongée en ce moment.
@@ -873,11 +913,11 @@ func _mordre(delta: float) -> void:
 		rang += 1
 		m["ou"] = m["cible"].global_position
 		m["reste"] -= delta
-		m["morsure"] -= delta * allure()
+		m["morsure"] -= delta * _morsures_en_forme()  # pas allure() : ce serait compter la forme deux fois
 		if m["morsure"] <= 0.0:
 			m["morsure"] += talents.entre_deux_morsures(m)
 			get_node("/root/Debug").annoncer_coup(MALEDICTION)
-			CoupDonne.porter(m["cible"], force(MALEDICTION))
+			CoupDonne.porter(m["cible"], force_de_morsure(m))
 			talents.morsure()
 			if rang <= int(reglages()["rend"]["morsures_comptees"]):
 				_rendre(float(reglages()["rend"]["morsure"]))

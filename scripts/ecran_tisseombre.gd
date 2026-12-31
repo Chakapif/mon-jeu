@@ -53,6 +53,7 @@ var _bord: Color
 var _rouge: Color
 var _maudite: Control      # la case de la malédiction, sous la barre de la cible
 var _voile: VoileRecharge
+var _charges: Label           # « ×2 », « ×3 » : ses charges, dans la case de la malédiction
 var _cible_maudite: Node3D
 
 
@@ -156,7 +157,13 @@ func _montrer_la_malediction() -> void:
 		_maudite = _case_d_effet(str(Catalogue.obtenir_capacite(Tisseombre.MALEDICTION)["icone"]))
 		cadre.effets.add_child(_maudite)
 		_regles._noter("cadre de la cible : malédiction montrée, %.1f s" % reste)
-	_voile.definir(reste, float(Tisseombre.reglages()["malediction"]["duree_s"]))
+	var charges: int = _regles.charges_de_malediction(cible)
+	var durees: Array = Tisseombre.reglages()["malediction"]["empile"]["durees_s"]
+	_voile.definir(reste, float(durees[charges - 1]))
+	var texte := "×%d" % charges if charges > 1 else ""
+	if _charges.text != texte:
+		_charges.text = texte
+		_regles._noter("cadre de la cible : %d charge%s de malédiction" % [charges, "s" if charges > 1 else ""])
 
 
 func _case_d_effet(icone: String) -> Control:
@@ -173,6 +180,15 @@ func _case_d_effet(icone: String) -> Control:
 	fond.add_child(image)
 	_voile = VoileRecharge.new(12)
 	fond.add_child(_voile)
+	_charges = Label.new()
+	_charges.name = "Charges"
+	_charges.add_theme_font_size_override("font_size", 12)
+	_charges.add_theme_color_override("font_outline_color", Color.BLACK)
+	_charges.add_theme_constant_override("outline_size", 4)
+	_charges.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_charges.position = Vector2(CASE_EFFET - 4.0, -6.0)
+	_charges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(_charges)
 	return fond
 
 

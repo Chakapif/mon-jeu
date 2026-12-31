@@ -7,7 +7,7 @@
 	"points": [
 		{ "id": "trait", "donne": "trait_du_vide", "nom": "Le trait", "choix": {
 			"percant": { "nom": "Perçant", "effet": "Le trait traverse sa cible et touche aussi celle de derrière.", "derriere_m": 8.0, "ecart_m": 1.5 },
-			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit relance ses 6 s de malédiction, mais ne rend plus de mana." },
+			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit fait repartir le temps de sa malédiction, charges gardées, mais ne rend plus de mana." },
 			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien." }
 		} },
 		{ "id": "etendre", "donne": "malediction", "nom": "La malédiction s'étend", "choix": {
