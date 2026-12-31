@@ -21,11 +21,14 @@ const SCENES := ["res://scenes/canon_realiste.tscn", "res://scenes/meubles/brase
 const TEXTURE_MAX := 2048
 const LIEUX := ["air", "eau", "feu", "terre", "foudre", "sauron"]
 # Ceux que seul le jeu en marche habille : on n'ouvre la carte que s'il y en a dans la liste.
-const SUR_LA_CARTE := ["assets/iles/", "assets/canon/", "assets/lieux/gnipa/maillon", "assets/lieux/orages/", "assets/dragons/na3ee1/",
+const SUR_LA_CARTE := ["assets/iles/", "assets/canon/", "assets/nature/muraille", "assets/portes/", "assets/maison/couverture", "assets/lieux/gnipa/maillon", "assets/lieux/orages/", "assets/dragons/na3ee1/",
 	"assets/dragons/vorndrak/yeux", "assets/planeur/"]
 const AU_COMBAT_FINAL := ["assets/boss_final/monde/", "assets/boss_final/neant/", "assets/boss_final/terre/", "assets/boss_final/foudre/",
 	"assets/boss_final/ver/", "assets/boss_final/roi_dechu/"]
 const AU_SIEGE := ["assets/grand_siege/foule", "assets/grand_siege/cavaliers/"]
+# Les mondes à part, ouverts comme le grand siège.
+const AUX_MONDES := {"assets/lieux/pont_des_sabres/": "res://scenes/mondes/pont_des_sabres.tscn",
+	"assets/lieux/arene_vide/": "res://scenes/mondes/arene_vide.tscn", "assets/lieux/gnipa/": "res://scenes/mondes/cour_de_garm.tscn"}
 
 var _par_maille := {}     # Mesh -> [matières, lieu]
 var _par_signature := {}  # signature -> [matières, lieu]
@@ -44,15 +47,25 @@ func _lancer() -> void:
 	var dossier: String = args[0]
 	var liste := FileAccess.get_file_as_string(args[1]).split("\n", false)
 	DirAccess.make_dir_recursive_absolute(dossier)
+	# Une fenêtre pour que Godot compile les shaders (sans elle, leurs réglages ne s'enregistrent pas),
+	# mais rien n'est dessiné : la carte rendue en logiciel prenait 20 s par image.
+	RenderingServer.render_loop_enabled = false
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	print("HABILLER : %d modèles" % liste.size())
 	var combat_final := _un_de(liste, AU_COMBAT_FINAL)
 	var siege := _un_de(liste, AU_SIEGE)
-	var carte := combat_final or siege or _un_de(liste, SUR_LA_CARTE)
+	var mondes: Array = AUX_MONDES.keys().filter(func(d: String) -> bool: return _un_de(liste, [d]))
+	var carte := combat_final or siege or not mondes.is_empty() or _un_de(liste, SUR_LA_CARTE)
 	print("HABILLER : carte %s, combat final %s, siège %s" % [carte, combat_final, siege])
 	if carte:
 		await _ouvrir_les_lieux(combat_final, siege)
+	for d: String in mondes:
+		change_scene_to_file(AUX_MONDES[d])
+		await _attendre_la_scene()
+		for i in 300:
+			await process_frame
+		_relever(AUX_MONDES[d].get_file())
 	_nature = Nature.new()
 	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HabitsMaison.REGLAGES))
 	_maison = HabitsMaison.new(reglages, reglages["ensemble"])
