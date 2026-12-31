@@ -23,12 +23,18 @@
 	"fusil": {
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
-		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
+		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0,
+		"_modele": "L'arme à l'écran, bras compris (DJMaesen, CC-BY 4.0, assets/soldat/LICENSE.txt). Fait par outils/soldat_glb.py depuis la banque. Une seule animation : moments_s dit où s'y placer (secondes). viseur, bouche, ejection : dans le modèle, avant grandeur. Choix provisoires : le tir est le petit mouvement du début ; bouche et ejection sont estimées.",
+		"modele": {
+			"chemin": "res://assets/soldat/carabine.glb", "grandeur": 0.4, "tourne_deg": 180.0,
+			"viseur": [0.0, 0.459, 0.095], "bouche": [0.0, 0.318, 1.39], "ejection": [-0.03, 0.32, 0.28],
+			"moments_s": { "repos": 0.0, "tir": [0.0, 0.3], "recharge": [2.36, 4.41], "sortie": [6.9, 7.4] }
+		}
 	},
 	"_loin": "Fusil en main seulement. ennemis_de_plus_m : les ennemis sont chargés de tant de mètres plus loin (80 + 50 = 130 m, retirés à 145 m), actif_de_plus_m : éveillés aussi plus loin (50 + 80 = 130 m) ; on ne voit jamais un ennemi apparaître à moins de 100 m. poursuite_m : un ennemi touché le poursuit jusqu'à tant de mètres de son poste (50 ou 60 sinon). Choix provisoires.",
 	"loin": { "ennemis_de_plus_m": 50.0, "actif_de_plus_m": 80.0, "poursuite_m": 150.0 },
-	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent.",
-	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.2, "chargeur_mis": 0.62, "culasse": 0.84 },
+	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent. Calés sur l'animation de la carabine (2,72 s, 3,46 s, 3,94 s), choix provisoire.",
+	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.18, "chargeur_mis": 0.54, "culasse": 0.79 },
 	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
 	"ecart_deg": {
 		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,

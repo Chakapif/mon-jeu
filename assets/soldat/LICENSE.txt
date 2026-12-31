@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---------------------------------------------------------------------------
+carabine.glb
+
+This work is based on "fps animated carbine"
+(https://sketchfab.com/3d-models/fps-animated-carbine-62977bb4c53047a185b9f3a0cdf56b87)
+by DJMaesen (https://sketchfab.com/bumstrum)
+licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+Changes: packed into one .glb, textures reduced to 1024 pixels (outils/soldat_glb.py).
