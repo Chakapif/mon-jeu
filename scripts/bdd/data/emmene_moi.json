@@ -38,6 +38,7 @@
 		{"id": "village_du_nord", "noms": ["village du nord"], "nom": "terres du Nord : devant le village", "au_pays": "village", "decale": [-20, 14], "absent": "Les terres du Nord ne sont pas sur cette carte."},
 		{"id": "abbaye", "noms": ["abbaye du nord"], "nom": "terres du Nord : devant l'abbaye en ruine", "au_pays": "abbaye", "decale": [-16, 12], "absent": "Les terres du Nord ne sont pas sur cette carte."},
 		{"id": "pierres_levees", "noms": ["onze pierres"], "nom": "terres du Nord : devant les pierres levées", "au_pays": "nornes", "decale": [-22, 16], "absent": "Les terres du Nord ne sont pas sur cette carte."},
+		{"id": "seuil_des_sabres", "noms": ["seuil des sabres"], "nom": "terres du Nord : au seuil de la plaine aux sabres", "au_pays": "portail_sabres", "decale": [8, 4], "absent": "Les terres du Nord ne sont pas sur cette carte."},
 		{"id": "sorcier", "noms": ["portail", "portail du sorcier"], "nom": "devant le lieu du sorcier", "vivant": "sorcier"},
 		{"id": "siege", "noms": ["grand siege", "le grand siege"], "nom": "au grand siège (une autre carte, ta partie est gardée)", "carte": "grand_siege", "depuis": "essai"},
 		{"id": "essai", "noms": ["retour", "carte d essai", "revenir"], "nom": "de retour sur la carte d'essai, ta partie comme tu l'as laissée", "carte": "essai", "depuis": "grand_siege"},
