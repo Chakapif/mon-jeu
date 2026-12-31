@@ -86,6 +86,7 @@ func _aux_ruines(p, etape: Dictionary, rayon: float, pourquoi: String) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	battement(p, "le combat de l'étape")
 	if au_but:
 		return tenir_le_but(p)
 	_image += 1

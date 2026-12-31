@@ -60,6 +60,7 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	battement(p, "le combat de l'étape")
 	if au_but:
 		_fuir_s_il_le_faut(p)
 		return tenir_le_but(p)

@@ -341,10 +341,11 @@ func tenir_le_but(p) -> bool:
 		_but_touche_a = p._temps
 	_but_pv = v
 	_pv_min = mini(_pv_min, v)
-	if combattre_en_chemin and _se_battre_en_chemin(p):
-		return true
 	var ici: Vector3 = p._joueur.global_position
 	var but := but_ici()
+	battement(p, "au but, à %.0f m (il s'arrête à %.0f m)" % [_a_plat_c(but - ici).length(), _but_m])
+	if combattre_en_chemin and _se_battre_en_chemin(p):
+		return true
 	var vers := _a_plat_c(but - ici)
 	if vers.length() <= _but_m:
 		if not _arrive_dit:
@@ -369,12 +370,12 @@ func tenir_le_but(p) -> bool:
 
 
 func _se_battre_en_chemin(p) -> bool:
-	if vivant(cible) and distance(p, cible) < 30.0:
+	if vivant(cible) and distance(p, cible) < 30.0 and not sans_effet(p):
 		frapper(p)
 		return true
-	var lui: Node3D = p._ennemi_proche(EN_CHEMIN_M)
+	var lui: Node3D = ennemi_menacant(p, EN_CHEMIN_M)
 	if lui == null and p._temps - _but_touche_a < 3.0:
-		lui = p._ennemi_proche(30.0)
+		lui = ennemi_menacant(p, 30.0, true)
 	if lui == null:
 		return false
 	lacher(p)
@@ -390,3 +391,66 @@ func _angle_cap(p, vers: Vector3) -> float:
 
 static func _a_plat_c(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
+
+
+
+# --- Qui vaut un combat, en chemin -------------------------------------------------------
+# Un ennemi qui dort (« distance_detection » à 0 : le gardien du phare, le front au mur de sa
+# tour) ne se combat pas, sauf s'il frappe. Un combat sans effet (sa vie ne baisse pas en
+# SANS_EFFET_S) : il le laisse, comme un joueur qui voit que ses coups ne passent pas.
+
+const SANS_EFFET_S := 15.0
+
+var _laisses := {}           # ennemi -> laissé
+var _effet_pv := -1
+var _effet_a := 0.0
+var _effet_de: Node3D = null
+
+
+func ennemi_menacant(p, rayon: float, meme_endormi := false) -> Node3D:
+	var meilleur: Node3D = null
+	for e: Node in p.get_nodes_in_group(&"ennemis"):
+		if not vivant(e) or _laisses.has(e) or p._mannequin(e):
+			continue
+		if not meme_endormi and e.get("distance_detection") != null and float(e.get("distance_detection")) <= 0.0:
+			continue
+		var d := distance(p, e as Node3D)
+		if d < rayon and (meilleur == null or d < distance(p, meilleur)):
+			meilleur = e
+	return meilleur
+
+
+## Vrai si le combat en cours ne mord pas : la cible est alors laissée.
+func sans_effet(p) -> bool:
+	if not vivant(cible) or cible.get("personnage") == null:
+		return false
+	var pv: int = cible.personnage.obtenir_pv()
+	if cible != _effet_de or pv < _effet_pv:
+		_effet_de = cible
+		_effet_pv = pv
+		_effet_a = p._temps
+		return false
+	if p._temps - _effet_a < SANS_EFFET_S:
+		return false
+	_laisses[cible] = true
+	_compter("laissé, sans effet")
+	p._noter("combat : « %s » laissé, sa vie ne baisse plus depuis %d s (%s)" % [_nom(cible), roundi(SANS_EFFET_S), _vie_de(cible)])
+	lacher(p)
+	cible = null
+	return true
+
+
+
+# Une ligne par minute au journal, tant que le module tient l'étape : où il en est.
+const BATTEMENT_S := 60.0
+var _battement_a := -1.0
+
+
+func battement(p, quoi: String) -> void:
+	if _battement_a < 0.0:
+		_battement_a = p._temps
+	if p._temps - _battement_a < BATTEMENT_S:
+		return
+	_battement_a = p._temps
+	p._noter("toujours là : %s ; vie %d / %d ; cible %s ; fait : %s" % [quoi, vie(p), vie_max(p), _nom(cible) if vivant(cible) else "aucune",
+		JSON.stringify(_faits)])

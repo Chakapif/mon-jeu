@@ -50,6 +50,7 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	battement(p, "le combat de l'étape")
 	if is_instance_valid(_messe) and _messe.get("en_messe") and vivant(cible):
 		# Rien ne se vise pendant la messe : marcher à lui, jusqu'à 4 m.
 		var vers: Vector3 = cible.global_position - p._joueur.global_position
