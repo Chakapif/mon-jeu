@@ -117,11 +117,11 @@ func _etape() -> String:
 	return histoire.deroulement.cle_de_l_etape() if histoire != null else ""
 
 
-# Une partie neuve : Maëlle a parlé, le loup attend sur la route.
+# Une partie neuve : Maëlle a parlé, le tremplin attend sur la route.
 func _commencer_l_histoire() -> String:
 	root.get_node("Histoire").replique("maelle")
 	await _images(90)
-	_verifier(_etape() == "01_trois_tas_d_os/loup", "l'histoire est commencée (%s)" % _etape())
+	_verifier(_etape() == "01_trois_tas_d_os/souffle", "l'histoire est commencée (%s)" % _etape())
 	return _etape()
 
 

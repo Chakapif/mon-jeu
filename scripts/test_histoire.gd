@@ -174,7 +174,8 @@ func _tester_maelle_et_la_vague() -> void:
 	_verifier(joueur.quetes.quete_du_donneur("pnj_villageoise") == "" and not joueur.quetes.donneur_attend("pnj_villageoise"),
 		"Maëlle ne donne plus ses anciennes quêtes")
 	d.replique("pnj_villageoise")
-	d.finir_etape("loup")  # sur la route : en_chemin.gd, essayé par test_histoire_quete1
+	d.finir_etape("souffle")  # sur la route : en_chemin.gd, essayé par test_histoire_quete1
+	d.finir_etape("loup")
 	_verifier(d.quete_en_cours().get("numero", 0) == 1 and d.etape_en_cours().get("id", "") == "os",
 		"anciennes quêtes déjà rendues : la quête 1 continue, rien ne se finit seul")
 	_verifier(d.replique("pnj_villageoise") == str(d.etape_en_cours()["journal"]), "lui reparler : elle redit où aller")
@@ -669,7 +670,7 @@ func _tester_une_ancienne_partie() -> void:
 	var d := _nouveau(joueur)
 	d.avancer()
 	d.replique("pnj_villageoise")
-	_verifier(d.quete_en_cours()["numero"] == 1 and d.etape_en_cours().get("id", "") == "loup",
+	_verifier(d.quete_en_cours()["numero"] == 1 and d.etape_en_cours().get("id", "") == "souffle",
 		"la vieille quête de Maëlle déjà rendue ne compte pas : la quête 1 se joue")
 	_verifier(joueur.quetes.situation("quete_squelettes") == "terminee" and joueur.personnage.obtenir_niveau() == 5,
 		"ses quêtes et son niveau sont intacts")
