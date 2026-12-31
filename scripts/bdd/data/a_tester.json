@@ -33,6 +33,12 @@
 					"trace": "\\[histoire\\] quête 4 finie"
 				},
 				{
+					"id": "histoire_05",
+					"texte": "Quête 5 : Trois coups de cloche, le navire fantôme",
+					"commande": "/histoire 5",
+					"trace": "\\[histoire\\] quête 5 finie"
+				},
+				{
 					"id": "histoire_06",
 					"texte": "Quête 6 : L'église noire, la messe",
 					"commande": "/histoire 6",

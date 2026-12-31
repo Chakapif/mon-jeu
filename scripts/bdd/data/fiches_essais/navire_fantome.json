@@ -1,0 +1,68 @@
+{
+	"id": "navire_fantome",
+	"nom": "Le navire fantôme",
+	"description": "Certaines nuits de brume, un grand navire mort longe la côte de l'ouest, lanternes vertes allumées. Des morts-vivants y emportent des vivants vers les nécromanciens. Un mât cassé traîne à son flanc et sert de rampe. Sur le pont arrière, on frappe sous une trappe clouée : arrache les planches, et trois captifs se sauvent. La cloche sonne trois fois, puis il repart au large avec qui est encore à bord : c'est la mort.",
+	"ou": "Sur la mer de l'ouest. Il passe tout seul, la première fois vers {horloge_du_monde.json:evenements.navire.premier_s} secondes de jeu.",
+	"lieu": null,
+	"commande": "/navire",
+	"comment": "« Y aller » mène à la grève et lève la brume ; une minute après, il est là. Avancer sur le banc de sable, monter par le mât cassé, clic droit sur la trappe du pont arrière et rester à côté, puis sauter à la mer avant le troisième coup de cloche.",
+	"trace": "\\[navire\\] le héros est à bord",
+	"reglages": [
+		{
+			"nom": "Première venue, écart entre deux, durée des signes (s)",
+			"fichier": "horloge_du_monde.json",
+			"cle": "evenements.navire"
+		},
+		{
+			"nom": "Son couloir et sa vitesse (m, m/s)",
+			"fichier": "navire_fantome.json",
+			"cle": "couloir"
+		},
+		{
+			"nom": "La cloche : quand elle sonne, et le sursis après le dernier coup",
+			"fichier": "navire_fantome.json",
+			"cle": "cloche"
+		},
+		{
+			"nom": "La brume et sa nuit",
+			"fichier": "navire_fantome.json",
+			"cle": "brume"
+		},
+		{
+			"nom": "Qui est à bord, montée après montée",
+			"fichier": "navire_fantome.json",
+			"cle": "equipage"
+		},
+		{
+			"nom": "La chute du gabier et le harpon",
+			"fichier": "navire_fantome.json",
+			"cle": "gestes"
+		},
+		{
+			"nom": "La trappe : temps par planche, portée",
+			"fichier": "navire_fantome.json",
+			"cle": "trappe"
+		},
+		{
+			"nom": "Les captifs : combien, leur chemin, ce qu'ils rapportent",
+			"fichier": "navire_fantome.json",
+			"cle": "captifs"
+		},
+		{
+			"nom": "Le gabier : vitesse, secondes de coups pour l'abattre, dégâts",
+			"fichier": "pnjs.json",
+			"cle": "noye_gabier"
+		},
+		{
+			"nom": "Le harponneur : vitesse, secondes de coups pour l'abattre, dégâts",
+			"fichier": "pnjs.json",
+			"cle": "noye_harponneur"
+		}
+	],
+	"etat": "jouable",
+	"issue": 1122,
+	"passer_au_jeu": "Il lui faut une mer. Ajouter \"jeu\" à \"navire_fantome\" et à \"horloge_du_monde\" dans scripts/bdd/data/systemes_reserves.json, mettre les deux à true dans scripts/bdd/data/systemes.json, et écrire son couloir dans scripts/bdd/data/navire_fantome.json.",
+	"noeud": "",
+	"systeme": "navire_fantome",
+	"f1": "ennemis/vagues"
+}

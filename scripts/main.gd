@@ -236,6 +236,8 @@ func _ready() -> void:
 			vagues.add_child(load("res://scripts/vague_seule.gd").new(vagues))
 		if Catalogue.systeme_actif("etals_pilles"):
 			add_child(load("res://scripts/etals_pilles.gd").new())
+	if Catalogue.systeme_actif("navire_fantome"):
+		add_child(load("res://scripts/navire/navire_fantome.gd").new())
 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
 		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	if Catalogue.systeme_actif("gestes_boss"):
