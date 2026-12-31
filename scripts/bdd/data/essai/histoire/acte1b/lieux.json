@@ -6,8 +6,8 @@
 		"_tour": "modele : le phare aux deux étages (« Lighthouse_of_X-FivE », -X-ScornGames, CC-BY 4.0, assets/lieux/cote/License.txt), choisi le 30/12, déjà mis aux mesures de la tour (outils/poseur_cote/phare.py), 60 000 triangles ; au-delà de loin_m, modele_loin (6 000) ; leur ombre est portée par deux cylindres (ombre : la lanterne jusqu'à haut_m) : il ne porte rien, la tour, la rampe, la dalle et le foyer gardent leurs formes ; sans lui, la tour en formes simples. Choix provisoire.",
 		"tour": {"rayon_m": 3.2, "epaisseur_m": 0.6, "hauteur_m": 15.0, "pans": 14, "pierre": [0.42, 0.42, 0.45], "modele": "res://assets/lieux/cote/phare.glb", "modele_loin": "res://assets/lieux/cote/phare_loin.glb", "loin_m": 45.0, "ombre": {"lanterne_rayon_m": 1.4, "haut_m": 19.5}},
 		"porte": {"largeur_m": 1.6, "hauteur_m": 2.4, "pierres": 9, "tenir_s": 1.4, "portee_m": 2.8},
-		"_rampe": "Dehors, autour de la tour : l'escalier du dedans est cassé. tours : combien de fois elle fait le tour ; marches : combien de dalles. En haut : un palier, et sur les rebord_deg derniers degrés un rebord en pente jusqu'à la dalle (il naît à ras de la rampe sur rebord_naissance_deg) ; ailleurs un parapet borde la dalle.",
-		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "depart_deg": 90.0, "rebord_deg": 32.0, "rebord_naissance_deg": 100.0, "parapet_apres_palier_rad": 0.6},
+		"_rampe": "Dehors, autour de la tour : l'escalier du dedans est cassé. tours : combien de fois elle fait le tour ; marches : combien de dalles (le socle du bas) ; on en voit marches_par_dalle fois plus, de la pierre (pierre, matieres.rampe), à plat sur la pente qui porte. En haut : un palier, et sur les rebord_deg derniers degrés un rebord en pente jusqu'à la dalle (il naît à ras de la rampe sur rebord_naissance_deg) ; ailleurs un parapet borde la dalle.",
+		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "marches_par_dalle": 2, "pierre": [0.28, 0.3, 0.33], "depart_deg": 90.0, "rebord_deg": 32.0, "rebord_naissance_deg": 100.0, "parapet_apres_palier_rad": 0.6},
 		"sommet": {"rayon_m": 5.2, "foyer_tenir_s": 4.0, "portee_m": 3.3, "sans_la_porte": "Le foyer ne prendra pas. Pas encore. En bas, la porte murée."},
 		"_ecrit": "La phrase, sur le mur du dedans, autant de fois : à plat sur les pans, jamais coupée, de plusieurs mains (les polices), de plusieurs tailles, usée. Rien derrière le gardien sous libre_sous_m. La bougie à ses pieds.",
 		"ecrit": {"texte": "Ne pas allumer.", "fois": 60, "vu_jusqu_m": 28.0, "de_y": 0.35, "a_y": 3.3, "libre_sous_m": 2.2, "tailles": [20, 48], "pixel_m": 0.0035,
@@ -24,10 +24,11 @@
 			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0}
 		],
 		"bois": [0.3, 0.27, 0.24],
-		"_matieres": "[image, relief, échelle] des matières du jeu, posées sur le monde. pierre : la tour ; muree : les pierres de la porte ; bois : la rampe (les épaves gardent leurs images).",
+		"_matieres": "[image, relief, échelle] des matières du jeu, posées sur le monde. pierre : la tour ; muree : les pierres de la porte ; rampe : ses marches, son socle et son rebord, la pierre du phare un peu plus sombre ; bois : les épaves repeintes.",
 		"matieres": {
 			"pierre": ["res://assets/matieres/mur.webp", "res://assets/matieres/mur_relief.webp", 0.45],
 			"muree": ["res://assets/matieres/roche.webp", "res://assets/matieres/roche_relief.webp", 0.9],
+			"rampe": ["res://assets/matieres/mur.webp", "res://assets/matieres/mur_relief.webp", 0.45],
 			"bois": ["res://assets/chateau_nord/bois.webp", "res://assets/chateau_nord/bois_relief.webp", 0.6]
 		},
 		"_rivage": "Quête 4 : des morts debout entre les épaves, tournés vers la mer. Ils ne voient le héros qu'à voit_m. Ils se lèvent quand il est à vient_m du phare. x, z : autour du phare.",

@@ -106,6 +106,22 @@ func _tester_le_phare(phare: Node3D) -> void:
 		if n is CollisionShape3D and (n as CollisionShape3D).shape is BoxShape3D and is_equal_approx(((n as CollisionShape3D).shape as BoxShape3D).size.x, 0.24):
 			parapet_porte += 1
 	_verifier(parapet_vu == 0 and parapet_porte > 10, "le parapet du jeu arrête toujours, les créneaux du modèle le montrent (%d vus, %d qui arrêtent)" % [parapet_vu, parapet_porte])
+	# La rampe : des marches de la pierre du phare, plus sombre, en un seul dessin avec son socle,
+	# son palier et son rebord (le parapet ne se voit pas : le modèle a ses créneaux).
+	var vues: Array = phare.get_node("Rampe").get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
+	var marches := phare.get_node("Rampe").get_node_or_null("Marches") as MeshInstance3D
+	var pierre_rampe := marches.material_override as StandardMaterial3D if marches != null else null
+	var teinte_tour: Array = tour["pierre"]
+	_verifier(vues.size() == 1 and pierre_rampe != null and pierre_rampe.albedo_texture != null
+		and pierre_rampe.albedo_color.get_luminance() < Color(teinte_tour[0], teinte_tour[1], teinte_tour[2]).get_luminance(),
+		"la rampe en un dessin, de pierre plus sombre que la tour (%d dessin(s))" % vues.size())
+	var marches_vues := int(phare.reglages["rampe"]["marches"]) * int(phare.reglages["rampe"].get("marches_par_dalle", 2))
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : la rampe en %d marches" % marches_vues)), "au journal : la rampe en %d marches" % marches_vues)
+	var vasque := phare.get_node_or_null("Vasque") as MeshInstance3D
+	var braises := vasque.material_override as ShaderMaterial if vasque != null else null
+	_verifier(braises != null and float(braises.get_shader_parameter("feu")) == (1.0 if phare.allume else 0.0) and vasque.mesh.get_faces().size() / 3 <= 100,
+		"le foyer : une vasque de charbon, ses braises %s, %d triangles" % ["luisent" if phare.allume else "froides", vasque.mesh.get_faces().size() / 3 if vasque != null else -1])
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : le foyer, une vasque")), "au journal : le foyer")
 	_verifier(phare.get_node_or_null("Sommet") != null and phare.foyer != null and phare.get_node_or_null("PorteMuree") != null, "la dalle, le foyer et la porte murée sont là")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : modèle posé, phare.glb")), "au journal : le modèle posé")
 	var loin := float(tour["loin_m"])

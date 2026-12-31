@@ -4,9 +4,12 @@
 # une brèche dans le parapet là où la rampe arrive. Coupole et pierre ternies, sans lueur propre.
 # Sortie en mètres du jeu, origine au pied de la tour, y en haut (glTF).
 # D'abord l'allègement : python3 -I outils/benkei/alleger.py 88816057740253e1/lighthouse phare-150k.glb 150000 1024
-# puis : blender -b --factory-startup --python outils/poseur_cote/phare.py -- phare-150k.glb phare.glb "$(cat outils/poseur_cote/phare.json)"
+# puis : blender -b --factory-startup --python outils/poseur_cote/phare.py -- phare-150k.glb phare_plein.glb "$(cat outils/poseur_cote/phare.json)"
+# puis, de près : gltfpack -i phare_plein.glb -o phare.glb -noq -kn -tw -si 0.55 (60 000 triangles)
+# et de loin : blender -b --factory-startup --python outils/poseur_cote/phare_loin.py -- phare_plein.glb phare_loin.glb 6000 512
 # Réglages (phare.json) : mur, rampe : rayons entre lesquels tient le dehors ; fin_deg, breche : la brèche du
-# parapet, en degrés autour de la fin de la rampe ; porte_l, porte_h ; teintes des matières.
+# parapet, en degrés autour de la fin de la rampe ; porte_l, porte_h ; teintes des matières ; grain
+# (depuis la racine du projet) et creneaux : la pierre usée repeinte sur les créneaux.
 import bpy, sys, math, bmesh, json
 import numpy as np
 from mathutils import Vector
@@ -175,6 +178,55 @@ for p in me.polygons:
         if cl[2] > cl[0] + 0.04 and cl[2] >= cl[1]:
             p.material_index = 2; nv += 1
 print('coupole', nc, 'verre', nv)
+
+# Les créneaux : leur coin de l'image est pâle et lisse (des blocs de plastique, de près). Il
+# prend la teinte du mur de la tour et le grain d'une pierre usée (grain : une image de mur).
+R0 = [d.value for d in me.attributes['r0'].data]
+
+
+def creneau(p):
+    zs = [Z0[i] for i in p.vertices]; rs = [R0[i] for i in p.vertices]
+    return (0.505 < min(zs) and max(zs) < 0.59 and min(rs) > 0.112) or (0.24 < min(zs) and max(zs) < 0.326 and min(rs) > 0.165)
+
+
+def centre_uv(p):
+    return (sum(uv[l].uv[0] for l in p.loop_indices) / p.loop_total, sum(uv[l].uv[1] for l in p.loop_indices) / p.loop_total)
+
+
+mur = [px[min(Hh - 1, int(v * Hh)), min(W - 1, int(u * W)), :3] for u, v in
+       (centre_uv(p) for p in me.polygons if p.material_index == 0 and 0.34 < Z0[p.vertices[0]] < 0.46 and R0[p.vertices[0]] < 0.125)]
+teinte = np.median(np.array(mur), axis=0)
+masque = np.zeros((Hh, W), bool)
+nk = 0
+for p in me.polygons:
+    if p.material_index != 0 or not creneau(p):
+        continue
+    nk += 1
+    pts = np.array([(uv[l].uv[0] * W, uv[l].uv[1] * Hh) for l in p.loop_indices])
+    x0, y0 = np.floor(pts.min(0)).astype(int) - 1; x1, y1 = np.ceil(pts.max(0)).astype(int) + 1
+    x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, W - 1), min(y1, Hh - 1)
+    if x1 < x0 or y1 < y0:
+        continue
+    gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+    dedans = np.zeros(gx.shape, bool)
+    for k in range(1, len(pts) - 1):  # le polygone en éventail de triangles
+        a_, b_, c_ = pts[0], pts[k], pts[k + 1]
+        d = (b_[1] - c_[1]) * (a_[0] - c_[0]) + (c_[0] - b_[0]) * (a_[1] - c_[1])
+        if abs(d) < 1e-9:
+            continue
+        l1 = ((b_[1] - c_[1]) * (gx - c_[0]) + (c_[0] - b_[0]) * (gy - c_[1])) / d
+        l2 = ((c_[1] - a_[1]) * (gx - c_[0]) + (a_[0] - c_[0]) * (gy - c_[1])) / d
+        dedans |= (l1 >= -0.02) & (l2 >= -0.02) & (1 - l1 - l2 >= -0.02)
+    masque[y0:y1 + 1, x0:x1 + 1] |= dedans
+g = bpy.data.images.load(P['grain'])
+gw, gh = g.size
+gr = np.array(g.pixels[:], dtype=np.float32).reshape(gh, gw, 4)[:, :, :3].mean(2)
+gr = gr / max(gr.mean(), 1e-3)
+yy, xx = np.nonzero(masque)
+grain = gr[(yy * 2) % gh, (xx * 2) % gw][:, None]
+px[yy, xx, :3] = (px[yy, xx, :3] * 0.35 + teinte * 0.65) * P['creneaux'] * np.clip(grain, 0.55, 1.4)
+img['c'].pixels.foreach_set(px.astype(np.float32).ravel()); img['c'].update()
+print('créneaux', nk, 'faces,', int(masque.sum()), 'pixels, teinte du mur', teinte.round(3))
 for p in me.polygons:
     p.use_smooth = True
 try:
