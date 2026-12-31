@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "La peau de Vorndrak (scripts/peau_vorndrak.gd, scripts/peau_vorndrak.gdshader). « charbon » : la peau d'origine (assets/dragons/vorndrak/peau.tres), rien n'est changé. Les autres gardent la même image et le même relief, et ajoutent du rouge sombre par endroits, et de quoi le lire de nuit. Ses yeux, sa forme, sa taille et son combat ne changent pas. Valeurs : 0 = rien, 1 = tout.",
-	"choisie": "charbon",
-	"_choisie": "La peau d'origine, jusqu'au choix fait chez Aldric (/galerie, rubrique « Peaux de Vorndrak »). Une clé de « peaux » ; proposée : « braise_sourde ».",
+	"choisie": "braise",
+	"_choisie": "Braise, choisie le 31/12 dans la galerie, à la place du charbon d'origine. Une clé de « peaux » ; les autres restent à voir chez Aldric (/galerie, rubrique « Peaux de Vorndrak »).",
 	"os": {
 		"aile": {"Arm.*": 0.25, "Forearm.*": 0.6, "Hand.*": 1.0, "Finger*": 1.0},
 		"bord": {"Finger*.003": 1.0, "Finger*.002": 0.45}
