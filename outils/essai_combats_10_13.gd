@@ -67,7 +67,7 @@ const ESSAIS := {
 ## donne un niveau). 5 et 6 : 44, dans cette partie. 7 à 11 : 47, le moins qu'on ait relevé. Après la
 ## nuit du siège : 60, atteint dans l'essai 044572 en partant pourtant du niveau 30.
 const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044253.json"
-const NIVEAUX_REELS := {"5": 44, "6": 44, "7": 47, "8": 47, "9": 47, "10": 47, "10b": 47, "11": 47}
+const NIVEAUX_REELS := {"5": 44, "6": 44, "7": 47, "8": 47, "9": 47, "10": 47, "10 bis": 47, "11": 47}
 const NIVEAU_REEL_ENSUITE := 60
 const ESSAI_MAX_S := 4000.0
 const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
