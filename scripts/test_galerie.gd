@@ -384,6 +384,18 @@ func _ses_attaques() -> void:
 	var toutes: Array = EssaiMJ.ATTAQUES.map(func(a: String) -> String: return "/boucle " + a)
 	_verifier(_expo._panneau._attaques.is_visible_in_tree() and boutons.size() == toutes.size() and commandes == toutes
 		and "Esquive ses lances" in textes, "ses attaques, les boutons de « À tester » : %s" % [textes])
+	# Toutes se voient : le panneau de gauche défile, il ne descend pas sur Journal et Sac.
+	var gauche: Rect2 = _expo._panneau._gauche.get_global_rect()
+	var bas_ecran: float = _expo._panneau._gauche.get_viewport_rect().size.y - _expo._panneau.BAS_GAUCHE
+	_expo._panneau._defilement.ensure_control_visible(boutons[-1])
+	await _attendre(0.1)
+	var derniere: Rect2 = boutons[-1].get_global_rect()
+	_verifier(gauche.end.y <= bas_ecran + 1.0 and derniere.position.y >= gauche.position.y - 1.0 and derniere.end.y <= gauche.end.y + 1.0,
+		"le panneau de gauche s'arrête à %d px (Journal et Sac sous %d px), la dernière attaque s'y voit en défilant (%d à %d px)" % [
+			gauche.end.y, bas_ecran, derniere.position.y, derniere.end.y])
+	var auteur := str(_expo.etals[0].candidat.get("auteur", ""))
+	_verifier(auteur != "" and not "/" in auteur and not ".md" in auteur and auteur != Comparer.SANS_CREDIT,
+		"l'auteur du Sorcier est un nom, pas un fichier : « %s »" % auteur)
 	var recues := []
 	var avant: Variant = Commandes._table.get("boucle")
 	Commandes.ajouter("boucle", "le même registre, pour l'essai", func(mots: PackedStringArray) -> String:

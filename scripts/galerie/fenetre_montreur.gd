@@ -20,8 +20,8 @@ const Montrer := preload("res://scripts/montrer.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
 const PORTEE_FERMETURE := 5.0   # m
-const TAILLE := Vector2(760.0, 540.0)
-const BAS := 140.0              # au-dessus de la barre de sorts
+const TAILLE := Vector2(700.0, 500.0)  # entre le panneau de gauche et la liste « À tester » à droite, en 1280 de large
+const BAS := 180.0              # au-dessus des phrases du récit (histoire.gd), elles-mêmes au-dessus des sorts
 const VIGNETTE := Vector2(72.0, 54.0)
 const TEXTE := 14
 const ACCUEIL := "Bienvenue dans l'arène. Dis-moi ce que tu veux voir, je le fais venir. Rien ne te fera de mal ici."
