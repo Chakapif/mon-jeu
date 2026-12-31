@@ -486,6 +486,18 @@
 					"trace": "\\[sécurité\\] /lieu village_du_nord : posé"
 				},
 				{
+					"id": "abbaye",
+					"texte": "Jamais vu : l'abbaye en ruine et sa reine de pierre",
+					"commande": "/lieu abbaye",
+					"trace": "\\[sécurité\\] /lieu abbaye : posé"
+				},
+				{
+					"id": "pierres_levees",
+					"texte": "Jamais vu : les onze pierres levées",
+					"commande": "/lieu pierres_levees",
+					"trace": "\\[sécurité\\] /lieu pierres_levees : posé"
+				},
+				{
 					"id": "marche",
 					"fiche": "etals_pilles",
 					"texte": "Jamais vu : le marché brûle, rebâtis l'étal"
