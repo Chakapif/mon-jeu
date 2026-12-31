@@ -255,7 +255,7 @@ static func _poser_une_chose(ou: Node3D, fiche: Dictionary) -> Dictionary:
 		tout.add_child(pierre)
 		var boite := ObjetsRealistes._boite(tenue, Transform3D())
 		tenue.position = Vector3(-boite.get_center().x, PIERRE.y - boite.position.y, -boite.get_center().z)
-	return {"corps": tout, "dit": ""}
+	return {"corps": tout, "dit": "", "version": _credit(fiche, fichier)}
 
 
 # Le personnage tel que le jeu l'habille ; il ne garde ni corps, ni place parmi les autres.
@@ -275,7 +275,9 @@ static func _poser_un_pnj(ou: Node3D, fiche: Dictionary, geste: String) -> Dicti
 	var sait: bool = corps.lecteur.has_animation(corps.bibliotheque_animations + "/" + clip)
 	if sait:
 		corps._jouer(clip)
-	return {"corps": corps, "dit": "" if sait or geste == "" else " (il n'a pas ce geste)"}
+	var modele: Node = corps.modele_racine.get_child(0) if corps.modele_racine.get_child_count() > 0 else null
+	return {"corps": corps, "dit": "" if sait or geste == "" else " (il n'a pas ce geste)",
+		"version": _credit(fiche, modele.scene_file_path if modele != null else "")}
 
 
 # En boucle, sauf la mort. Rend ce qu'il faut en dire.
