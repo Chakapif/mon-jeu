@@ -95,20 +95,21 @@ func _garm() -> void:
 	var cour: Node3D = load(COUR).instantiate()
 	monde.add_child(cour)
 	var garm: CharacterBody3D = cour.combat.garm
-	heros.global_position = Vector3(0.0, 0.2, 16.0)
+	# Là où le portail pose le héros : géant, il s'éveille à « reveil_m » (24 m), plus à quelques pas.
+	heros.global_position = cour.get_node("Arrivee").global_position
 	for i in 30:
 		await physics_frame
 	_lignes.clear()
 	heros.global_position = Vector3(0.0, 0.2, 5.0)  # assez près : il se réveille
-	for i in 360:
+	for i in 600:
 		root.get_node("Joueur").personnage.restaurer_tout()
-		if i % 60 == 0:  # le héros recule : Garm le suit, en courant
-			heros.global_position = garm.global_position + Vector3(0.0, 0.2, 9.0)
+		if i % 120 == 0:  # le héros passe de l'autre côté de l'anneau : Garm le suit, en courant
+			heros.global_position = Vector3(0.0, 0.2, -28.0 if garm.global_position.z > 0.0 else 28.0)
 		await physics_frame
 	var reveil := _lignes.filter(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_reveil en "))
 	var pas := _lignes.filter(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_pas en "))
 	_verifier(reveil.size() == 1, "il se lève en grondant, une fois %s" % [reveil])
-	_verifier(pas.size() >= 2, "ses pas s'entendent : %d en 6 s" % pas.size())
+	_verifier(pas.size() >= 2, "ses pas s'entendent : %d en 10 s" % pas.size())
 	var fichiers := {}
 	var quel := RegEx.create_from_string("garm_pas_\\d\\.ogg")
 	for ligne: String in pas:
