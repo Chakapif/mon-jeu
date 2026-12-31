@@ -4,9 +4,10 @@ extends "res://scripts/histoire/en_chemin.gd"
 ## =============================================================================
 ## Le métier est celui du jeu (equarrisseur.gd). Les morts de la vague s'en vont au bout de cinq
 ## minutes, ou avec la carte : s'il n'en reste aucun à moins de « corps_m » de la porte, un autre y est.
-## Aucun combat : il est déjà mort, ne donne aucune expérience, et l'histoire ne le compte pas.
+## Aucun combat : il est déjà mort, et l'histoire ne le compte pas.
 
 const Apparition := preload("res://scripts/apparition.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const DEPECE := &"depece"
 const SANS_CORPS_S := 3.0
 
@@ -43,11 +44,12 @@ func _en_poser_un() -> void:
 	var mort := Apparition.creer(str(_regle.get("corps", "squelette_guerrier")))
 	mort.set_meta("rejoue_par_le_bouton", true)  # ecoute_du_jeu.gd : sa mort ne compte pour rien
 	mort.set_meta("poste_bulle", true)            # il ne revient pas
-	mort.position = Vector3(place[0], sol(place[0], place[1]) + 0.1, place[1])
+	# Là où l'on marche : ni un toit, ni le haut d'une tour.
+	var ou: Vector3 = Navigation.pour(self).point_praticable(Vector3(place[0], 0.0, place[1]))
+	mort.position = ou + Vector3.UP * 0.1
 	get_tree().current_scene.add_child(mort)
-	mort.experience_donnee = 0
 	mort.reapparition = 0.0
 	mort.personnage.definir_pv(0)
 	if mort.est_vivant():
 		mort._mourir()
-	noter("étape %s : plus aucun mort devant la porte, un autre y est, en (%.0f, %.0f)" % [id_etape, place[0], place[1]])
+	noter("étape %s : plus aucun mort devant la porte, un autre y est, en %s" % [id_etape, ou.snappedf(0.1)])

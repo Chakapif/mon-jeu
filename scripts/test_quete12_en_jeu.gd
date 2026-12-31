@@ -322,7 +322,7 @@ func _rien_ne_se_laisse_ni_ne_se_perd() -> void:
 	joueur.inventaire.ajouter("pierre", 4)
 	await _secondes(6.0)
 	var ou: Array = _d().etape_en_cours().get("repere", [0, 0, 0])
-	var rochers := current_scene.find_children("Rock_*", "StaticBody3D", true, false).filter(func(r: Node3D) -> bool:
+	var rochers := current_scene.find_children("Rocher*", "StaticBody3D", true, false).filter(func(r: Node3D) -> bool:
 		return Vector2(r.global_position.x - ou[0], r.global_position.z - ou[2]).length() < 3.0)
 	_verifier(not rochers.is_empty(), "pas assez de pierre : le repère est sur un rocher à casser (%s, à %d m)" % [ou,
 		roundi(Vector2(ou[0] - 86.0, ou[2] - 26.0).length())])
