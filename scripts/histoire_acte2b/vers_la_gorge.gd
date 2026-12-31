@@ -5,6 +5,7 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## Étape « repli » de 10b_les_sept_feux.json, puis « defile » et « gue » de
 ## 11_la_nuit_du_grand_siege.json. Le « mode » de leurs réglages dit ce qui se passe là-bas :
 ##   « passer »  y arriver suffit ;
+##   « abattre » y aller, et abattre ceux qui y sont déjà (histoire/ceux_du_lieu.gd) ;
 ##   « gue »     trois réfugiés autour d'un feu : le héros s'approche, il leur laisse les portions
 ##               qu'il a (« portions ») ; rien dans le sac, ils restent sans rien, on continue ;
 ## Les figurants attendent que le pays soit posé (monde/pays_voisin.gd) pour trouver le sol, et
@@ -13,21 +14,26 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 const FeuDeCamp := preload("res://scripts/feu_de_camp.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const CeuxDuLieu := preload("res://scripts/histoire/ceux_du_lieu.gd")
 const GROUPE_PAYS := &"pays_voisins"
 const RETENUE := "quete_11"
 
 var _poses := false
+var _ceux: CeuxDuLieu
 
 
 func _commencer() -> void:
 	retenir_le_siege(RETENUE, "tant que le héros est sur la route de la gorge")
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not encore_la():
 		return
 	var lui := heros()
 	if lui == null:
+		return
+	if str(reglages.get("mode", "passer")) == "abattre":
+		_abattre(delta, lui)
 		return
 	var lieu: Array = etape["lieu"]
 	var la := Vector3(lieu[0], 0.0, lieu[2])
@@ -41,6 +47,17 @@ func _physics_process(_delta: float) -> void:
 		_partager()
 	passage(str(reglages["passage"]))
 	deroulement.finir_etape(str(etape["id"]))
+
+
+# Leurs postes n'existent qu'une fois le pays posé.
+func _abattre(delta: float, lui: Node3D) -> void:
+	if not _pays_pose():
+		return
+	if _ceux == null:
+		_ceux = CeuxDuLieu.new(memoire(), "%s/%s" % [quete, etape["id"]], etape["lieu"], reglages, noter)
+	if _ceux.fini(delta, get_tree(), lui):
+		passage(str(reglages["passage"]))
+		deroulement.finir_etape(str(etape["id"]))
 
 
 ## Un script par étape : la sienne faite, il s'en va ; ses figurants restent sur la carte.

@@ -87,23 +87,23 @@ atteint), jamais sur ce qu'on en dit. Une étape finie par une `trace` ou un scr
 jamais par un son), ou `"voulu : …"`, l'exception et sa raison. Un script du jeu qui écrit la ligne la
 redit tant que son étape dure : dite trop tôt, elle serait perdue. `test_etapes_qui_attendent` lit toutes
 les fiches et rougit sinon.
-**Un fait qui n'arrive qu'une fois** : `"d_avance": true`. Arrivé pendant une étape facultative
-(`en_chemin`) juste avant, elle est laissée et il compte tout de suite ; pendant une autre, il est retenu
-avec la partie (`avance:<quête>/<étape>`) et compte quand son étape vient. `"d_avance": "<id de quête>"` :
-pendant la quête d'avant aussi.
+**Un fait qui n'arrive qu'une fois** : `"d_avance": true`. Arrivé avant son étape, il est retenu avec la
+partie (`avance:<quête>/<étape>`) et compte quand elle vient ; aucune étape n'est sautée.
+`"d_avance": "<id de quête>"` : pendant la quête d'avant aussi.
 
-**Une chose prise sur le chemin** (`"type": "script", "script": "res://scripts/histoire/en_chemin.gd"`) :
-elle ne retient jamais l'histoire. Sa `trace` (avec `exemple`) la finit, comme toute étape ; le reste est
-sous `en_chemin` : `dit` (phrases du début), `donne` (`{"potion_vie": 1}`, une fois par héros), `deja`
-(déjà fait : elle passe ; les noms sont dans `deja()`), `laisse_apres_s` et `pres_m` (resté sur place sans
-la faire), `dit_laisse`. **Attendre ne suffit pas, rien ne le dit au joueur : continuer sa route la laisse
-aussi**, par la première étape d'après qui n'est pas facultative. Elle est « parler » : lui parler suffit, sans
-rien écrire. Sinon, un au moins de : `depasse` ([x, z, rayon] : son lieu), `porte` (le monde de sa porte),
-`loin_m` (elle est sur place : venu, puis reparti plus loin que ça), `parle` et `parle_dit` (à qui parler,
-et ce qu'il répond). S'il faut aller chercher de la pierre ou du bois, ni `loin_m`, ni un `depasse` sur le
-chemin : partir en chercher n'est pas la laisser. Laissée ou
-déjà faite, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec
-`"si": {"non:passe:<quête>/<étape>": true}`. Exemple : `loup`, quête 1.
+**Une chose à faire sur le chemin** (`"type": "script", "script": "res://scripts/histoire/en_chemin.gd"`) :
+elle attend qu'on la fasse. Sa `trace` (avec `exemple`) la finit, et rien d'autre : ni aller plus loin, ni
+prendre une porte, ni parler, ni attendre. Le reste est sous `en_chemin` :
+- `dit` (phrases du début), `donne` (`{"potion_vie": 1}`, une fois par héros) ;
+- `deja` : vraiment fait avant elle, elle passe (les noms sont dans `deja()`) ;
+- `besoin` (`{"potion_vie": 1}`) : ce qu'elle consomme ; perdu, il est rendu sur place (à moins de `pres_m`),
+  une fois par minute au plus, avec `dit_besoin` ;
+- `demande` (`{"systeme"}`, `{"lieu_vivant"}` ou `{"groupe"}`) : ce qui doit être sur la carte. Absent trente
+  secondes : impossible, elle se ferme avec `dit_impossible`, et le journal dit pourquoi ;
+- `consignes` (`{"lac": {"journal", "ou"}}`) : l'objectif d'un de ses temps, quand un script qui en hérite
+  appelle `consigne("lac")` ; `montrer(point)` y met le repère.
+Déjà faite ou impossible, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec
+`"si": {"non:passe:<quête>/<étape>": true}`. Exemples : `loup`, quête 1 ; `oeuf`, quête 15.
 
 `quand` : un vrai signal du jeu, jamais le journal (`ecoute_du_jeu.gd`) : `"lieu_gagne:orages"`,
 `"garm_vaincu"`, `"dragon_tue"`, `"vague_finie"`, `"siege_tenu"`, `"carte_ouverte:essai"` (un seul, ou

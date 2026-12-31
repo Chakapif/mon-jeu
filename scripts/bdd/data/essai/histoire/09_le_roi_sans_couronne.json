@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "trone",
-			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Le trône de pierre de main, inchangé. Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[salle\\] devant le trône",
@@ -61,11 +61,6 @@
 						"texte": "Le vieux roi n'en a jamais porté. Va le voir, au fond de la grande salle.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					-60,
-					-40,
-					70
 				]
 			},
 			"phrases_fin": [
@@ -89,7 +84,7 @@
 		},
 		{
 			"id": "toit",
-			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[vol\\] décollage en .* : tremplin, toit du donjon",
@@ -102,11 +97,6 @@
 			],
 			"ou": "sur le toit du donjon, dans le souffle",
 			"en_chemin": {
-				"depasse": [
-					-60,
-					-40,
-					70
-				]
 			},
 			"phrases_fin": [
 				{
@@ -120,10 +110,43 @@
 			]
 		},
 		{
-			"id": "rocher",
-			"_choix": "Choix provisoires : textes ; laissée au tumulus (rayon 40) ou après 60 s près du rocher. Une chose prise en chemin (en_chemin.gd).",
+			"id": "epees",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
 			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
+			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
+			"combat": "les deux morts du lieu abattus",
+			"journal": "Abats les morts de la croisée des épées, avant la grande colline.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Avant la colline, il y a la croisée des épées. N'y laisse personne derrière toi.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-42,
+				0,
+				26
+			],
+			"ou": "à la croisée des épées, avant la grande colline",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Personne ne te suivra jusqu'au tumulus.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/epees": true
+					}
+				}
+			]
+		},
+		{
+			"id": "rocher",
+			"_choix": "Choix provisoires : textes et places.",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/rocher_de_la_colline.gd",
 			"trace": "^\\[rocher\\] frappé en ",
 			"exemple": "[rocher] frappé en (-78.0, 6.1, -10.0) : il part à 12 m/s",
 			"journal": "Un rocher tient à peine, en haut de la grande colline.",
@@ -134,19 +157,14 @@
 			],
 			"ou": "en haut de la grande colline, au-dessus du champ des morts",
 			"en_chemin": {
+				"demande": {"groupe": "systeme_rochers_roulants"},
 				"dit": [
 					{
 						"qui": "",
 						"texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					-108,
-					-80,
-					40
-				],
-				"laisse_apres_s": 60
+				]
 			},
 			"phrases_fin": [
 				{
@@ -155,6 +173,39 @@
 					"voix": "",
 					"si": {
 						"non:passe:09_le_roi_sans_couronne/rocher": true
+					}
+				}
+			]
+		},
+		{
+			"id": "fosse",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
+			"combat": "les trois morts du lieu abattus",
+			"journal": "Abats ceux de la fosse aux os, avant de réveiller le roi.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Ceux de la fosse aux os dorment tout près du roi. Au premier bruit, ils viendront.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-150,
+				0,
+				-64
+			],
+			"ou": "à la fosse aux os, juste avant le tumulus",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des tombes creusées de l'intérieur. Le tumulus est à côté.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/fosse": true
 					}
 				}
 			]

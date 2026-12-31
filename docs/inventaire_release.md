@@ -34,7 +34,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 — le vieux roi sur son trône : quête 9, après Thibault | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros | 2 — coffre : le coffre du héros, dans le donjon, après le mur des noms ; le toit reste à relier (quête 9) ; quête 9 : après Thibault : le vieux roi dans la grande salle, puis le souffle du toit ; faits ou laissés | dans l'histoire | par la quête 2 |  |
 | La tour ouverte et son canon | 4 — canon : du haut de la tour, il porte vers la côte du phare | dans l'histoire | par la quête 4 |  |
-| Les tours du dôme et leurs cristaux | 15 — la tour du dôme au bord de la route : monter jusqu'au cristal (laissée après 60 s) | dans l'histoire | par la quête 15 |  |
+| Les tours du dôme et leurs cristaux | 15 — la tour du dôme au bord de la route : monter jusqu'au cristal | dans l'histoire | par la quête 15 |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |
@@ -54,12 +54,12 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
 | Le retour du sorcier et son portail | 15 — sur la route du retour, il revient à l'approche du héros et ouvre son portail ; entre qui veut, à tout niveau | dans l'histoire | par la quête 15 — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
-| La tombe du géant | 8 — en sortant du cercle des orages, l'allée de feux : aux pieds du géant, ou laissée | dans l'histoire | par la quête 8 — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. |  |
+| La tombe du géant | 8 — en sortant du cercle des orages, l'allée de feux : aux pieds du géant | dans l'histoire | par la quête 8 — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. |  |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train | 3 — halte : le chauffeur parle, sur le chemin du village | dans l'histoire | par la quête 3 — Au sud-est du château. |  |
 | Le tremplin du grand chemin (planer jusqu'à la cour) | 1 — souffle : de la route, il lance le héros vers la suite | dans l'histoire | par la quête 1 — Au bord du grand chemin, dix secondes après le départ. |  |
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
-| Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
+| Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : à pousser | dans l'histoire | par la quête 9 |  |
 | Les deux reines voilées du Nord | 11 — defile | dans l'histoire | par la quête 11 — Au gué, entre les deux reines. |  |
 | Le village et l'abbaye en ruine du Nord | 11 — village | dans l'histoire | par la quête 11 — Le village est sur la route de la gorge ; l'abbaye, plus loin, a sa phrase. |  |
 | Le grand pic glacé et le volcan au large | 11 — gue | dans l'histoire | par la quête 11 — On les voit du gué : le pic au-dessus des arbres, le volcan vers la mer. |  |
@@ -93,7 +93,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le sorcier du Néant, et ton ombre | 17 | dans l'histoire | par la quête 17 — Aussi derrière le portail du sorcier. |  |
 | Morvan | 17 | dans l'histoire | par la quête 17 |  |
 | Le chevalier du pont |  | plus tard | pas dans la release — Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main. |  |
-| L'éléphant de guerre, sauvage | 7 — la bête d'Aldric, au-delà de l'arène : abattue ou laissée | dans l'histoire | par la quête 7 — À l'est du château. |  |
+| L'éléphant de guerre, sauvage | 7 — la bête d'Aldric, au-delà de l'arène : à abattre | dans l'histoire | par la quête 7 — À l'est du château. |  |
 | L'infernal (le sol se fend) | 13 | dans l'histoire | par la quête 13 — Deux sortent des cratères du lac pendant les dragons. |  |
 | Les gardes des feux (le fonceur, le souffleur) | 10b — colline | dans l'histoire | par la quête 10 bis |  |
 
@@ -148,8 +148,8 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'épée à deux mains, le marteau, la lance | 12 — forge | dans l'histoire | par la quête 12 — Isaure donne l'épée à deux mains ; les autres se vendent chez elle. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
-| Les enchantements de Mélusine | 8 — après Mélusine, sa rune : gravée, ou laissée en partant | dans l'histoire | par la quête 8 |  |
-| La longue-vue | 14 — au bord du lac, Vorndrak trop haut : on le regarde à la longue-vue (laissée après 30 s) | dans l'histoire | par la quête 14 — Donnée à chaque héros dès le départ (butin.json, « fournis ») ; la commune, chez Gaspard. |  |
+| Les enchantements de Mélusine | 8 — après Mélusine, sa rune : à graver | dans l'histoire | par la quête 8 |  |
+| La longue-vue | 14 — au bord du lac, Vorndrak trop haut : on le regarde à la longue-vue | dans l'histoire | par la quête 14 — Donnée à chaque héros dès le départ (butin.json, « fournis ») ; la commune, chez Gaspard. |  |
 | Les sacs plus grands | 3 — sac : Gaspard montre ses sacs plus grands | dans l'histoire | par la quête 3 — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube | 11 — coffre | dans l'histoire | par la quête 11 — Le coffre de l'aube, une fois la nuit tenue ; les coffres des tours, à pied. |  |
 | Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |
