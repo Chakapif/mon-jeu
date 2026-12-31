@@ -1,0 +1,37 @@
+{
+	"fichier": "user://touches.cfg",
+	"_souris_interdites": "Les boutons de la souris que l'on ne donne pas : clic gauche et droit (caméra, tir, choix), molette (zoom).",
+	"souris_interdites": [1, 2, 4, 5, 6, 7],
+	"_clavier_seul": "Ces actions sont lues touche par touche (_unhandled_key_input) : elles ne prennent pas un bouton de souris.",
+	"clavier_seul": ["fouiller", "cible_suivante", "interagir", "longue_vue", "couper_son", "capture", "choisir_carte", "fiches_essais", "liste_essais", "construire", "construire_tourner", "pause"],
+	"themes": [
+		{"id": "bouger", "titre": "Bouger", "avec": ["pied", "arme"], "actions": [
+			["avancer", "Avancer"], ["reculer", "Reculer"],
+			["pas_gauche", "Pas de côté, à gauche"], ["pas_droite", "Pas de côté, à droite"],
+			["pivoter_gauche", "Tourner à gauche"], ["pivoter_droite", "Tourner à droite"],
+			["sauter", "Sauter, monter"], ["descendre", "Descendre"], ["marcher", "Marcher ou courir"]]},
+		{"id": "combattre", "titre": "Combattre", "avec": ["pied", "arme"], "actions": [
+			["cible_suivante", "Ennemi suivant"], ["fouiller", "Parler, fouiller"],
+			["interagir", "Utiliser"], ["longue_vue", "Longue-vue"]]},
+		{"id": "barre", "titre": "Barre de sorts", "avec": ["pied", "construction"], "actions": [
+			["sort_1", "Case 1"], ["sort_2", "Case 2"], ["sort_3", "Case 3"], ["sort_4", "Case 4"],
+			["sort_5", "Case 5"], ["sort_6", "Case 6"], ["sort_7", "Case 7"], ["sort_8", "Case 8"],
+			["sort_9", "Case 9"],
+			["objet_1", "Objet 1", ["pied", "arme"]], ["objet_2", "Objet 2", ["pied", "arme"]],
+			["objet_3", "Objet 3", ["pied", "arme"]], ["objet_4", "Objet 4", ["pied", "arme"]],
+			["objet_5", "Objet 5", ["pied", "arme"]], ["objet_6", "Objet 6", ["pied", "arme"]]]},
+		{"id": "fenetres", "titre": "Fenêtres", "avec": ["pied", "arme", "construction"], "actions": [
+			["pause", "Menu, fermer"], ["inventaire", "Sac", ["pied", "arme"]],
+			["profil", "Profil", ["pied"]], ["journal", "Journal", ["pied", "arme"]],
+			["carte", "Carte", ["pied", "arme"]], ["talents", "Talents", ["pied"]],
+			["couper_son", "Couper le son"], ["capture", "Photo de l'écran"]]},
+		{"id": "arme", "titre": "Arme", "avec": ["arme"], "montre_si": "arme", "actions": [
+			["arme_ranger", "Ranger ou reprendre"], ["arme_recharger", "Recharger"],
+			["arme_lancer", "Lancer (tenir pour viser)"], ["arme_rouler", "Rouler"],
+			["arme_appel", "Appel"], ["arme_accroupir", "S'accroupir"], ["arme_profil", "Profil"]]},
+		{"id": "essais", "titre": "Essais", "avec": ["pied", "arme"], "actions": [
+			["fiches_essais", "Fiches d'essai"], ["liste_essais", "Liste des essais"],
+			["construire", "Construire"], ["construire_tourner", "Tourner la pièce", ["construction"]],
+			["choisir_carte", "Choisir la carte", ["pied"]]]}
+	]
+}

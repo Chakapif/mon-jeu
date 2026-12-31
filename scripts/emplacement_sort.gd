@@ -10,6 +10,7 @@ extends Button
 ## fournisseur_donnees_personnage.gd (méthode obtenir_sorts()).
 
 const VoileRecharge := preload("res://scripts/voile_recharge.gd")
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 
 ## Émis quand on déclenche cet emplacement (clic souris OU touche clavier
 ## correspondante côté HUD), seulement s'il contient un sort. Le HUD relaie
@@ -53,9 +54,16 @@ var _glisse := ""  # le sort de cette case, au bout de la souris
 
 func _ready() -> void:
 	pressed.connect(declencher)
-	etiquette_numero.text = str(index_emplacement + 1)
+	_ecrire_la_touche("")
+	var touches := get_node_or_null("/root/Touches")
+	if touches != null:
+		touches.changees.connect(_ecrire_la_touche)
 	_creer_voile()
 	_rafraichir_affichage()
+
+# La touche de la case, celle du joueur (Options, Touches), écrite comme sur son clavier.
+func _ecrire_la_touche(_action: String) -> void:
+	etiquette_numero.text = NomsDeTouches.de_la_case(index_emplacement)
 
 func _creer_voile() -> void:
 	# Une case obtenue par duplicate() arrive avec les nœuds de son modèle.

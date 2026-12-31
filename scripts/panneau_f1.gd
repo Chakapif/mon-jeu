@@ -649,7 +649,7 @@ func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
 	if get_tree().paused and not est_ouvert():
 		return  # le menu, le chat
-	var f1 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F1
+	var f1 := touche != null and touche.pressed and not touche.echo and touche.is_action_pressed("fiches_essais")
 	if f1 or (est_ouvert() and evenement.is_action_pressed("pause")):
 		basculer()
 		get_viewport().set_input_as_handled()

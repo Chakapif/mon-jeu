@@ -49,7 +49,7 @@ var _combat: Node
 var _objet: Node3D
 var _attache: BoneAttachment3D
 var _apercu: ApercuLancer
-var _touche := KEY_NONE  # gardée enfoncée : il vise
+var _touche := ""  # l'action de la case, gardée enfoncée : il vise
 var _depuis := 0.0
 var _f_a_servi := false
 ## Pourquoi le dernier prendre() n'a rien fait : "" s'il a pris.
@@ -157,15 +157,15 @@ func lacher(vers := Vector3.ZERO) -> void:
 ## Appelé par combat_joueur.gd à la place de lever le bouclier.
 func sur_la_touche_du_bouclier(id: String) -> bool:
 	var rang: int = get_node("/root/Joueur").personnage.sorts.obtenir_barre().find(id)
-	if rang >= 0 and Input.is_physical_key_pressed(KEY_1 + rang):
-		_touche = (KEY_1 + rang) as Key
+	if rang >= 0 and rang < 9 and Input.is_action_pressed("sort_%d" % (rang + 1)):
+		_touche = "sort_%d" % (rang + 1)
 		_depuis = 0.0
 		return true
 	return lancer(_droit_devant())
 
 
 func vise() -> bool:
-	return _touche != KEY_NONE
+	return _touche != ""
 
 
 func _process(delta: float) -> void:
@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 	var long := _depuis >= _commun("appui_long_s")
 	if not _combat.mains_libres():
 		_ne_plus_viser()
-	elif not Input.is_physical_key_pressed(_touche):
+	elif not Input.is_action_pressed(_touche):
 		var but := _sous_la_souris() if long else _droit_devant()
 		_ne_plus_viser()
 		lancer(but)
@@ -384,7 +384,7 @@ func _au_sol(point: Vector3) -> Vector3:
 
 
 func _ne_plus_viser() -> void:
-	_touche = KEY_NONE
+	_touche = ""
 	_apercu.cacher()
 
 

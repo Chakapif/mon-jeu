@@ -27,6 +27,9 @@ extends Node
 signal embarque
 signal debarque
 
+## À bord, ces actions ne font rien : ni sort, ni arme, ni fouille.
+const A_BORD_RIEN: Array[StringName] = [&"sort_1", &"sort_2", &"sort_3", &"sort_4", &"sort_5", &"sort_6",
+	&"sort_7", &"sort_8", &"sort_9", &"arme_rouler", &"arme_recharger", &"arme_accroupir", &"arme_ranger", &"fouiller"]
 const Calques := preload("res://scripts/calques.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
@@ -245,8 +248,9 @@ func _touches_de_vol() -> Vector2:
 ## Les touches du bord, telles que le joueur les a réglées : une ligne, au départ.
 func aide_des_touches() -> String:
 	var t := func(action: String) -> String: return _vif._touche(action)
-	return "Souris : diriger   ·   %s %s : gaz   ·   %s %s : rouler   ·   %s %s : ajuster   ·   Clic : canon   ·   G : bombe   ·   3 : sauter" % [
-		t.call("avancer"), t.call("reculer"), t.call("pivoter_gauche"), t.call("pivoter_droite"), t.call("pas_gauche"), t.call("pas_droite")]
+	return "Souris : diriger   ·   %s %s : gaz   ·   %s %s : rouler   ·   %s %s : ajuster   ·   Clic : canon   ·   %s : bombe   ·   %s : sauter" % [
+		t.call("avancer"), t.call("reculer"), t.call("pivoter_gauche"), t.call("pivoter_droite"), t.call("pas_gauche"), t.call("pas_droite"),
+		t.call("arme_lancer"), t.call("arme_appel")]
 
 
 # L'avion est détruit, et le pilote avec lui. L'explosion ne touche personne.
@@ -330,15 +334,14 @@ func evenement(quoi: InputEvent, a_la_vue: bool) -> bool:
 	var touche := quoi as InputEventKey
 	if touche == null or not touche.pressed or touche.echo or not a_la_vue or touche.alt_pressed or touche.ctrl_pressed:
 		return false
-	match touche.physical_keycode:
-		KEY_G, KEY_2:
-			larguer()
-		KEY_3:
-			debarquer("il saute")
-		KEY_1, KEY_4, KEY_5, KEY_6, KEY_R, KEY_C, KEY_T, KEY_F:
-			pass  # rien à bord, et aucun sort
-		_:
-			return false
+	if touche.is_action_pressed("arme_lancer"):
+		larguer()
+	elif touche.is_action_pressed("arme_appel"):
+		debarquer("il saute")
+	elif A_BORD_RIEN.any(touche.is_action_pressed):
+		pass  # rien à bord, et aucun sort
+	else:
+		return false
 	return true
 
 
