@@ -348,8 +348,8 @@ func _placer() -> void:
 	_cadre.offset_bottom = haut  # sa hauteur : celle de son contenu
 	var place := get_viewport().get_visible_rect().size.y - haut - PLACE_DU_BAS \
 		- _cadre.get_theme_stylebox("panel").get_minimum_size().y - _titre.get_combined_minimum_size().y \
-		- (_journal.get_combined_minimum_size().y + 2.0 if _journal.visible else 0.0)  # 2 : l'écart de la colonne
-		- (_combat.get_combined_minimum_size().y + 2.0 if _combat.visible else 0.0)
+		- (_journal.get_combined_minimum_size().y + 2.0 if _journal.visible else 0.0) \
+		- (_combat.get_combined_minimum_size().y + 2.0 if _combat.visible else 0.0)  # 2 : l'écart de la colonne
 	var contenu := _contenu.get_combined_minimum_size().y
 	_defilement.custom_minimum_size.y = clampf(contenu, 0.0, maxf(place, 0.0))
 	# Il ne prend la molette que s'il y a de quoi défiler ; les clics passent toujours.
