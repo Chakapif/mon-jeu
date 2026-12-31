@@ -11,7 +11,7 @@ Chaque fichier doit avoir la somme SHA512 de modeles-4.8.stable.sha512 (tirée d
 Godot_v4.8-stable_export_templates.tpz, elle-même vérifiée contre SHA512-SUMS.txt de la release).
 Godot : $GODOT, sinon « godot » ; il doit dire 4.8.stable.
 """
-import hashlib, os, shutil, subprocess, sys, tempfile, time, zipfile
+import hashlib, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -112,6 +112,36 @@ def copier_projet(projet, copie, dehors, garder):
     noter(f"copie d'export prête en {time.time() - t:.0f} s :", copie)
 
 
+## Le dossier des parties des joueurs : fixe, il ne change jamais d'une version à l'autre.
+## Choix provisoire (31/12) : %APPDATA%\\mon-jeu sous Windows, ~/.local/share/mon-jeu sous Linux.
+DOSSIER_PARTIES = "mon-jeu"
+## Ajouté en tête des autoloads de la copie : copie des parties avant un changement de version.
+AUTOLOADS = [("Versions", "*res://scripts/livraison/versions.gd")]
+
+
+def regler_projet(copie, version):
+    """project.godot de la copie : version, dossier de parties fixe, autoloads des joueurs en tête."""
+    p = copie / "project.godot"
+    t = p.read_text(encoding="utf-8")
+    poser = {
+        "application": [("config/version", f'"{version}"'), ("config/use_custom_user_dir", "true"),
+                        ("config/custom_user_dir_name", f'"{DOSSIER_PARTIES}"')],
+        "autoload": [(n, f'"{c}"') for n, c in AUTOLOADS],
+    }
+    for section, cles in poser.items():
+        if f"\n[{section}]\n" not in "\n" + t:
+            t += f"\n[{section}]\n"
+        for cle, val in cles:
+            t = re.sub(rf"(?m)^{re.escape(cle)}=.*\n", "", t)
+        debut = ("\n" + t).index(f"\n[{section}]\n") + len(f"[{section}]\n")
+        bloc = "".join(f"{cle}={val}\n" for cle, val in cles)
+        if section == "application":
+            debut = t.index("\n", t.index("config/name=", debut)) + 1 if "config/name=" in t[debut:] else debut
+        t = t[:debut] + bloc + t[debut:]
+        noter(f"project.godot de la copie, [{section}] :", ", ".join(f"{c}={v}" for c, v in cles))
+    p.write_text(t, encoding="utf-8")
+
+
 def zipper(dossier, zip_chemin, executable):
     t = time.time()
     racine = os.path.basename(dossier)
@@ -157,6 +187,7 @@ def main(a):
         presets = (ICI / "presets.cfg").read_text().replace("@EXCLURE@", exclure)
         presets = presets.replace("@VERSION_NUM@", num if all(p.isdigit() for p in num.split(".")) else "0.0.0.0")
         (copie / "export_presets.cfg").write_text(presets)
+        regler_projet(copie, version)
         donnees = travail / "donnees"
         (donnees / "godot" / "export_templates").mkdir(parents=True)
         os.symlink(modeles, donnees / "godot" / "export_templates" / VERSION_GODOT)
