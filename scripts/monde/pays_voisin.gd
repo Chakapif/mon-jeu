@@ -32,6 +32,7 @@ const ECLAT_MAX := 4.0     # une couleur de sommet s'arrête à 1 : la matière 
 const SOUS_LE_SOL := 3.0   # m : l'horizon passe sous le vrai terrain
 const LONG_MS := 25.0
 const MORCEAUX_RETIRES := 40  # nœuds rendus d'un coup
+const DERRIERE_LA_HERSE := 0.8  # m : la porte fermée arrête le héros avant ce mur-là, qu'il ne voit pas
 
 enum Etat { LOIN, PREPARE, POSE, LA, RETIRE }
 
@@ -456,7 +457,7 @@ func _fermer_la_porte() -> void:
 	mur.shape = forme
 	_barriere.add_child(mur)
 	add_child(_barriere)
-	_barriere.position = Vector3(_porte.x, 25.0, _porte.y) - position
+	_barriere.position = Vector3(_porte.x, 25.0, _porte.y - DERRIERE_LA_HERSE) - position
 
 
 ## La carte des chemins de la carte d'essai se calcule sans le pays : il apporte la sienne.
