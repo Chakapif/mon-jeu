@@ -27,6 +27,12 @@
 - **Quoi** : des corbeaux sur une carcasse, des mouettes près de la mer, un aigle très haut. Ils montrent où il se passe quelque chose.
 - **État** : idée
 
+## Les bêtes de la mer
+- **Quoi** : des bancs de poissons, des baleines, des mouettes au-dessus des récifs.
+- **Ce qu'on a déjà** : un cachalot et un reptile marin, tous deux animés. Aucun poisson ordinaire.
+- **Lié à** : [la mer](../04-lieux/la-mer.md)
+- **État** : idée
+
 ## L'œuf de dragon
 - **Quoi** : un dragon vaincu laisse un œuf. On le couve près d'un feu, le petit grandit, puis il nous porte.
 - **État** : dans le jeu

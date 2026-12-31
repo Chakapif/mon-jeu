@@ -5,9 +5,10 @@
 - **La limite** : au-delà, les positions deviennent moins précises et les choses peuvent trembler.
 - **État** : décidée ; l'essai est en cours
 
-## Un monde rond dans ce carré
-- **Quoi** : une proposition. On joue dans un disque de 4 096 m de rayon, et les coins sont de la mer et des montagnes.
-- **Ce que ça change pour le monde** : un cinquième de surface en moins à remplir. Le chargement, lui, ne change pas : les cases du sol restent carrées. Et le joueur ne va jamais dans les coins, là où les positions sont le moins précises.
+## Une terre ronde dans ce carré
+- **Quoi** : une proposition. La terre est un disque de 3 800 m de rayon, et la mer l'entoure.
+- **Ce que ça change pour le monde** : un tiers de terre en moins à remplir. Le chargement ne change pas : les cases du sol restent carrées, et le fond de la mer est le même sol, plus bas.
+- **À vérifier pendant l'essai** : que 300 m de mer suffisent à cacher le bord de la carte. Et que rien ne tremble en bateau, tout au bout d'un coin, là où les positions sont le moins précises.
 - **Lié à** : [le découpage](../02-carte/decoupage.md)
 - **État** : idée
 

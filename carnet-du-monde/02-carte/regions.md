@@ -1,6 +1,38 @@
 # Les régions
 
-Il y en aura sept, de même taille, avec une ville chacune : voir [le découpage](./decoupage.md). Les paysages ci-dessous sont à répartir entre elles. Chacune doit se reconnaître d'un coup d'œil, par son sol, ses arbres, sa lumière, ses bruits et ses ennemis.
+Il y en aura sept, de même taille, avec une ville chacune : voir [le découpage](./decoupage.md). Aucune n'est faite d'un seul paysage : c'est [une règle du monde](../01-vision/regles-du-monde.md).
+
+## Le mélange, région par région
+Proposition du 31/12/2026, pas choisie : environ 60 % de paysage dominant, 30 % d'un deuxième, 10 % de surprise.
+
+| Région | Ce qui domine (60 %) | Le deuxième (30 %) | La surprise (10 %) |
+|---|---|---|---|
+| **Arvance** | des champs et des collines | des forêts anciennes | un marais noyé de brume |
+| **Hrafnar** | la neige et les montagnes | des fjords et des prés verts d'été | des sources chaudes dans la glace |
+| **Haeryong** | des falaises de lave et la côte | des rizières en terrasses | une vallée de cerisiers |
+| **Tsurugikawa** | des collines et des bambous | des rivières et des gorges | une plaine d'herbes rouges |
+| **Iarou** | le désert | un grand fleuve, des vallées fleuries, des roseaux | un canyon où il pleut |
+| **Arzour** | une montagne de cèdres et une côte blonde | des vergers et des vignes | un sommet enneigé au-dessus de la mer |
+| **Mornuit** | des landes noires | des forêts mortes | une clairière restée vivante, que personne n'explique |
+
+- **En surface** : sur une région de 6,5 km², cela fait environ 3,9 km², 2 km² et 0,6 km². Même la surprise est plus grande que toute la carte d'essai.
+- **La règle technique** : ce qui se mélange partage ses images de sol d'une région à l'autre. Le passage est alors doux, et tient dans [le budget](../12-technique/LISEZMOI.md).
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Où vont les paysages déjà écrits plus bas
+| Paysage | Région qui lui va |
+|---|---|
+| La lande | Mornuit |
+| La forêt noire | Mornuit, ou les forêts anciennes d'Arvance |
+| Le haut plateau enneigé | Hrafnar |
+| La côte | Arzour et Haeryong |
+| Les brumes | le marais d'Arvance |
+| La terre brûlée | Haeryong |
+| Les ruines, le vieux champ de bataille | à choisir |
+
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+Les paysages ci-dessous ont été écrits avant le découpage en sept régions. Chacune doit se reconnaître d'un coup d'œil, par son sol, ses arbres, sa lumière, ses bruits et ses ennemis.
 
 ## La lande
 - **Quoi** : herbe sèche, vent, ciel ouvert. Le pays du départ dans le plan « La Roue ».

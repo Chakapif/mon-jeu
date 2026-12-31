@@ -22,6 +22,17 @@
 - **Lié à** : M4, [la côte](./regions.md)
 - **État** : décidée
 
+## Un grand fleuve navigable
+- **Quoi** : il relie la côte au centre. Les bateaux servent alors aussi à l'intérieur des terres.
+- **Ce que ça demande** : un fleuve assez large, des ponts assez hauts, un quai à Arvance.
+- **Lié à** : [la mer](../04-lieux/la-mer.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Le tour du monde en bateau
+- **Quoi** : la mer entoure toute la terre, sans coupure. On va d'une côte à l'autre sans traverser les régions.
+- **Lié à** : [le découpage](./decoupage.md), M22
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Les portails, rares
 - **Quoi** : un portail ne mène qu'à un lieu magique, jamais à un pays ordinaire.
 - **Attention** : plusieurs idées anciennes en utilisent beaucoup. Voir la question M8.

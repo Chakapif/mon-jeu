@@ -25,3 +25,9 @@
 - **Quoi** : à 40 % de la vitesse de marche.
 - **Ce que ça change sur la carte** : un fleuve large est une vraie frontière.
 - **État** : dans le jeu
+
+## Plonger
+- **Quoi** : descendre sous l'eau, avec un souffle limité, des courants, une autre lumière et d'autres sons.
+- **Attention** : à 40 % de la vitesse de marche, traverser une ville engloutie serait très long. Il faut une nage plus rapide en bas.
+- **Lié à** : M21, [la mer](../04-lieux/la-mer.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie

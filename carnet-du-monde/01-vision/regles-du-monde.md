@@ -19,6 +19,13 @@
 - **Lié à** : [le centre et les anneaux](../02-carte/centre-et-anneaux.md)
 - **État** : décidée
 
+## Aucune région d'un seul paysage
+- **Quoi** : chaque région a un paysage qui domine, et aussi son contraire quelque part. Un coin vert au milieu des sables, une vallée douce entre deux glaciers. On passe de l'un à l'autre petit à petit, jamais d'un coup.
+- **Pourquoi** : la vraie nature est ainsi. Un pays fait d'une seule matière ressemble à un décor.
+- **Ce que ça demande** : des zones de passage, où les deux paysages se mélangent.
+- **Lié à** : [le mélange proposé, région par région](../02-carte/regions.md)
+- **État** : décidée
+
 ## Jamais deux fois le même objet
 - **Quoi** : trois formes au moins pour ce qui revient souvent (maison, arbre, tombe, garde, chope), dix si on les a. Deux voisins ne sont jamais identiques.
 - **Ce que ça demande** : la forme est fixée par l'endroit. Elle ne change pas à chaque ouverture du jeu.

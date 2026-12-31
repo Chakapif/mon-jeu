@@ -17,7 +17,7 @@ C'est le premier rond qu'on construit, fini au détail près avant d'élargir. T
 
 ### M2. Quelle ambiance pour l'ensemble du monde ?
 - A. **Un Nord froid et sombre partout.** Très uni, très fort ; les régions se ressemblent davantage.
-- B. **Sombre, mais chaque région a la sienne.** Une couleur, une lumière et un son par région.
+- B. **Sombre, mais chaque région a la sienne.** Une couleur, une lumière et un son qui dominent, avec des coins qui les contredisent.
 - C. **Vivant et beau au début, qui s'éteint avec l'histoire.** Chaque victoire rend le monde pire, et ça se voit. Il faut préparer plusieurs états de chaque lieu.
 - Conseil : B pour commencer. C peut s'ajouter plus tard, lieu par lieu.
 - En dépend : `10-ambiance/`, le choix des arbres, des maisons, des bêtes.
@@ -27,7 +27,7 @@ Le nombre est choisi : sept régions de même taille, une ville dans chacune.
 - A. **Un rond au centre et six parts autour**, dans un monde rond. C'est [la proposition dessinée](./02-carte/decoupage.md).
 - B. **Un carré découpé en sept morceaux** aux formes libres. On utilise les coins, mais les distances deviennent inégales.
 - Conseil : A.
-- Reste à choisir : l'ordre des six parts autour du centre, et ce que chaque région a de particulier.
+- Reste à choisir : [l'ordre des six parts](./02-carte/decoupage.md) et [les paysages de chacune](./02-carte/regions.md). Les deux sont proposés.
 - En dépend : les chemins, les peuples, les boss.
 
 ### M4. Où sont la mer et les montagnes ? Qu'est-ce qui ferme le monde ?
@@ -35,9 +35,9 @@ On n'arrive jamais contre un mur invisible : quelque chose doit arrêter le joue
 - A. **La mer d'un côté, les montagnes des trois autres.** Une vallée ouverte sur un port.
 - B. **Une île**, avec la mer tout autour et une montagne à l'intérieur.
 - C. **Mer à l'ouest, montagnes au nord, plaines et forêts ailleurs.** Le bord y est plus difficile à fermer.
-- À savoir : dans la proposition du monde rond, les quatre coins sont de la mer et des montagnes. Il reste à dire quel coin est quoi.
+- À savoir : dans la proposition du monde rond, la mer entoure toute la terre. C'est la réponse B, une île, avec des montagnes à l'intérieur.
 - À savoir : le dernier plan choisi pour la carte d'essai mettait la mer à l'ouest et le sauvage au nord. A et C peuvent le reprendre.
-- Conseil : A, avec la mer à l'ouest. Les bateaux ont leur côte, le train passe un col, et le bord se comprend tout seul.
+- Conseil : B, comme dans [la proposition dessinée](./02-carte/decoupage.md). Chaque région du tour a sa côte, et on fait le tour du monde en bateau.
 - En dépend : les bateaux, le train, le phare, la rivière.
 
 ### M5. Où commence l'histoire ?
@@ -58,7 +58,7 @@ Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont s
 - Conseil : C, trois portails au plus.
 
 ### M15. Quels peuples garde-t-on ?
-Treize sont proposés, voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
+Treize sont proposés sur terre et un sous la mer, voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
 - A. **Trois ou quatre pour l'alpha**, faits à fond : par exemple Arvance, les Hrafnar, Mornuit et les Tudvaen, dont on a déjà beaucoup de modèles.
 - B. **Sept**, un par ville, une région après l'autre.
 - C. **Les treize**, placés deux par région comme dans [le découpage proposé](./02-carte/decoupage.md).
@@ -131,3 +131,14 @@ On ne veut pas de flèche dans le décor. Mais sans repère, à l'essai, on ne s
 - A. **Partout où c'est plat et libre**, comme aujourd'hui. Chaque anneau ajouté doit alors éviter les maisons.
 - B. **Sur des terrains prévus**, près des villes et des villages.
 - Conseil : A tant que la carte est presque vide ; à revoir au deuxième anneau.
+
+### M21. Comment respire-t-on sous la mer, et s'y bat-on ?
+- Pour respirer : A. **Une cloche à plonger** qu'on descend d'un bateau. B. **Un sort** de l'arbre de talents. C. **Un objet des Kéris**, gagné une fois.
+- Pour se battre : D. **Oui, des combats lents** faits pour l'eau. E. **Non** : on explore, on parle, on fuit.
+- À savoir : pour le lac, on a choisi de ne jamais se battre dans l'eau profonde.
+- Conseil : C et E pour l'alpha. Les combats sous l'eau sont un gros chantier à part.
+
+### M22. Qu'est-ce qui arrête un bateau au bord du monde ?
+- A. **Une tempête** qui grossit, puis renvoie le bateau vers la côte. B. **Des courants.** C. **Une brume** où l'on tourne en rond.
+- À savoir : au milieu de chaque côté, la mer ne fait que 300 m de large. L'arrêt doit y être très rapide.
+- Conseil : A dans les coins, C dans les passages étroits, où elle cache aussi le bord.

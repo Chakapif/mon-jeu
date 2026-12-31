@@ -23,6 +23,9 @@ C'est un objectif calculé, pas encore mesuré. Aujourd'hui, les vues chargées 
 
 Donc, pour chaque famille d'objets : une seule matière commune (un même bois, une même pierre, un même tissu), et autant de formes qu'on veut par-dessus.
 
+## Pour les sols
+Le budget prévoit huit matières de sol. Les sept régions ont pourtant une vingtaine de paysages. Ce qui se mélange partage donc ses images de sol d'une région à l'autre : une même herbe, une même roche, un même sable, teintés autrement. Le passage entre deux paysages devient doux, et ne coûte presque rien de plus.
+
 ## Ce que ça change quand on imagine un lieu
 - **Un peuple = quelques matières à lui.** Trois ou quatre suffisent à le reconnaître. Treize peuples visibles au même endroit, non.
 - **Deux grands lieux uniques à la fois**, pas plus : 120 Mo chacun. Deux villes ne se touchent pas.

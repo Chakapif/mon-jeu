@@ -1,6 +1,6 @@
 # Les peuples
 
-Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi** : on en garde trois ou dix, on les mélange, on les renomme.
+Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf l'idée d'un peuple sous la mer, retenue sur le principe. On en garde trois ou dix, on les mélange, on les renomme.
 
 Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la mort.
 
@@ -19,6 +19,7 @@ Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la 
 | [Iarou](./11-iarou.md) | les champs de roseaux de l'au-delà | des colonnes, des sarcophages, une vallée de tombeaux, le désert | il prépare sa mort toute sa vie | les gens, les maisons, le sable |
 | [Les Varechs](./12-les-varechs.md) | ce que la mer rejette, épaves comprises | des bateaux, du bois flotté, des ports sur pilotis | ils rendent leurs morts à la mer, et certains les vendent | les marins, les cabanes |
 | [Les Bergbuar](./13-les-bergbuar.md) | « ceux qui habitent la montagne », une façon de dire « les géants » | des golems, des trônes et des tombes immenses | un peuple entier qui s'est endormi | un visage de géant |
+| [Kéris](./14-keris.md) | « la ville basse », d'après Kêr-Is, une ville engloutie de légende | un peuple qui vit au fond de la mer, dans sa ville engloutie | leur ville a sombré. Comme plus rien ne meurt, les noyés ont continué à vivre en bas | la ville, les gens, les coraux |
 
 ## Les noms à revoir
 Une recherche rapide sur le web a été faite le 31/12/2026, une ou deux par nom. « Rien trouvé » n'est pas une preuve.

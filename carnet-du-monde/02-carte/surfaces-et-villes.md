@@ -3,14 +3,18 @@
 Proposition du 31/12/2026. Les sept villes sont choisies ; leurs noms, leurs tailles et le partage des surfaces ne le sont pas. Ce sont des ordres de grandeur calculés, rien n'a été essayé dans le jeu.
 
 ## La place de chaque chose
-| Quoi | Part de la carte | Surface |
+Recalculé avec [la terre ronde](./decoupage.md) de 45,4 km², en gardant à peu près les mêmes proportions sur terre.
+
+| Quoi | Surface | Part de la terre |
 |---|---|---|
-| Montagnes | 25 % | environ 17 km² |
-| Forêts | 25 % | environ 17 km² |
-| Campagnes | 20 % | environ 13 km² |
-| Eau : mer, lacs, ruisseaux, chutes | 15 % | environ 10 km² |
-| Landes, ruines, lieux sauvages | 12 % | environ 8 km² |
-| Villes, villages, hameaux | 3 % | environ 2 km² |
+| Montagnes | 12,5 km² | 28 % |
+| Forêts | 12,5 km² | 28 % |
+| Campagnes | 10 km² | 22 % |
+| Landes, ruines, lieux sauvages | 6 km² | 13 % |
+| Lacs, ruisseaux, fleuve, chutes d'eau | 2,4 km² | 5 % |
+| Villes, villages, hameaux | 2 km² | 4 % |
+| **Toute la terre** | **45,4 km²** | **100 %** |
+| La mer, en plus | 21,7 km² | - |
 
 ## Les villes et les villages
 | Quoi | Combien | Taille | Pour la traverser en courant |
@@ -21,7 +25,7 @@ Proposition du 31/12/2026. Les sept villes sont choisies ; leurs noms, leurs tai
 | Hameaux et fermes | à volonté | quelques maisons | - |
 
 - **Pour comparer** : toute la carte d'essai fait 500 m de côté. La capitale seule est plus grande.
-- **Entre deux grandes villes** : 3 km en moyenne, 5 minutes de course. Cela marche si la capitale est au milieu et les six autres en cercle autour d'elle, à 3 km.
+- **Entre deux grandes villes** : 2,7 km, quatre minutes et demie de course, avec la capitale au milieu et les six autres en cercle autour d'elle.
 - **La limite, c'est le travail, pas la place.** Une ville où l'on entre partout demande beaucoup d'objets et d'habitants.
 
 ## Les sept villes
@@ -39,9 +43,10 @@ Arvance (la capitale), Hrafnar, Haeryong, Tsurugikawa, Arzour, Iarou, Mornuit. L
 
 ## Ce que ça bouscule
 - Quatre de ces villes viennent de pays chauds ou d'Asie. Proposition : elles sont sur la carte, et le train et les bateaux relient les villes entre elles.
-- Un désert à 3 km d'une montagne enneigée doit rester crédible. Il faut une vraie coupure entre les deux : une chaîne de montagnes, un bras de mer.
+- Un désert à quelques kilomètres d'une montagne enneigée doit rester crédible. Il faut une vraie coupure entre les deux : une chaîne de montagnes, un bras de mer.
 - Une capitale au milieu répond en partie à la question M1.
-- Si [le monde est rond](./decoupage.md), les quatre coins prennent 21 % de la carte. Ils comptent dans les 40 % de montagnes et d'eau du tableau : il en reste 19 % à l'intérieur.
+- La mer prend un tiers de la carte. Il faut donc la peupler : voir [la mer](../04-lieux/la-mer.md).
+- Une huitième ville, Kéris, serait cachée au fond de l'eau.
 
 - **Lié à** : M1, M3, M15, [le découpage](./decoupage.md), [les régions](./regions.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie

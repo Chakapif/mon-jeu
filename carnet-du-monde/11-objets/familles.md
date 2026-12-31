@@ -32,6 +32,12 @@ Relevé du 31/12/2026, compté d'après les noms des modèles : ce sont des esti
 - **Ce qui manque** : de quoi border un ruisseau (galets, berges, roseaux, petits ponts), et ce qui fait une campagne (haies, murets, champs, meules, moulins).
 - **État** : décidée (on les cherche)
 
+## Les plantes de chaque région
+- **Quoi** : ce que demandent les paysages proposés. Bambous, cerisiers en fleur, rizières, roseaux, cèdres, vignes, arbres fruitiers, herbes rouges, fleurs des vallées.
+- **Ce qu'on a** : surtout des conifères, des arbres morts et des souches. Presque rien pour les pays chauds.
+- **Lié à** : [les régions](../02-carte/regions.md)
+- **État** : idée
+
 ## Un ou deux modèles seulement
 - **Quoi** : trop peu pour avoir trois formes de chaque.
 - **État** : idée

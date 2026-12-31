@@ -24,6 +24,7 @@ Deux familles, à ne pas mélanger. Un **pays lointain** existe pour de vrai : o
 | L'île de l'Immortel (contes slaves) | personne ne meurt tant qu'on n'a pas trouvé où est sa mort | Popiel | idée |
 
 - **Attention** : ils ont tous été imaginés derrière des portails. Depuis, les portails sont devenus rares. Voir M8.
+- **Attention** : Ys et [les Kéris](../05-habitants/peuples/14-keris.md) viennent de la même légende. Il n'en faut qu'un : la ville engloutie de la carte peut reprendre la marée et le Passeur.
 - **Attention** : Garm est attendu à la fois dans son monde et dans des ruines enneigées. Voir M8.
 - **Lié à** : [les boss](../07-boss-et-combats/boss.md)
 - **État** : à trancher

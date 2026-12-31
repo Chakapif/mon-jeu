@@ -23,6 +23,7 @@ Un peuple tient debout quand il a **un ensemble complet** : une maison ordinaire
 | Monde slave | - | des sarcophages royaux | un cavalier | une cuirasse | - | - | - |
 | Îles du Pacifique | - | - | - | - | - | - | - |
 | Grand Nord | - | - | - | - | - | - | - |
+| Monde sous la mer (inventé) | - | une porte engloutie | une sorcière noyée | - | - | des coquillages | - |
 
 ## Ce que ça montre
 - **Aucune maison ordinaire choisie** dans toute la liste. C'est le premier manque.
