@@ -58,7 +58,7 @@ static func _pris_derriere_une_pierre(heros: CharacterBody3D, cour: Node3D) -> v
 	garm.enrouler_autour(0, 1.5)
 	garm._courir()
 	garm._changer_etat(garm.Etat.ATTAQUE)
-	OutilsJoueur.poser(heros, Transform3D(Basis.IDENTITY, cour.to_global(Vector3(-15.0, 0.2, 6.0))))
+	OutilsJoueur.poser(heros, Transform3D(Basis.IDENTITY, cour.to_global(Vector3(-30.0, 0.2, 10.0))))
 	cour.get_node("/root/Debug").noter("garm", "/garm pierre : chaîne prise autour de la pierre 0, %.1f m libres" % garm.ficelle.libre())
 
 
