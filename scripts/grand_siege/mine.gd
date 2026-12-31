@@ -485,7 +485,7 @@ static func _dessiner_une_fissure() -> ImageTexture:
 	tirage.seed = 77
 	var branches: Array = []
 	for i in 5:
-		branches.append([Vector2(cote / 2.0, cote / 2.0), TAU * i / 5.0 + tirage.randf_range(-0.4, 0.4), 3.0, 46])
+		branches.append([Vector2(cote / 2.0, cote / 2.0), TAU * i / 5.0 + tirage.randf_range(-0.4, 0.4), 7.0, 46])
 	while not branches.is_empty():
 		var b: Array = branches.pop_back()
 		var p: Vector2 = b[0]
@@ -499,8 +499,8 @@ static func _dessiner_une_fissure() -> ImageTexture:
 			var e := maxi(roundi(epais), 1)
 			image.fill_rect(Rect2i(roundi(p.x) - e / 2 - 1, roundi(p.y) - e / 2 - 1, e + 2, e + 2), Color(0.16, 0.14, 0.12, 0.45))
 			image.fill_rect(Rect2i(roundi(p.x) - e / 2, roundi(p.y) - e / 2, e, e), Color(0.03, 0.025, 0.02, 0.95))
-			epais = maxf(epais - 0.05, 1.0)
-			if tirage.randf() < 0.06 and epais > 1.2:
+			epais = maxf(epais - 0.09, 2.0)
+			if tirage.randf() < 0.06 and epais > 2.5:
 				branches.append([p, angle + tirage.randf_range(-1.2, 1.2), epais * 0.6, 24])
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)

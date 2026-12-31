@@ -51,13 +51,13 @@ func _lancer() -> void:
 	await _image()
 	Mission.blesser(mine.porteurs()[1], 100000000, "photo", "une flèche")  # sa charge tombe, mèche allumée
 	await _image()
-	banc.heros.global_position = Vector3(-11.0, 9.1, 0.6)
-	banc.heros.rotation.y = PI
+	banc.heros.global_position = Vector3(-13.5, 9.1, -0.6)
+	banc.heros.rotation.y = 0.0  # tourné vers le dehors
 	var oeil := Camera3D.new()
 	banc.add_child(oeil)
 	oeil.fov = 60.0
-	oeil.global_position = Vector3(-10.2, 11.4, 3.2)
-	oeil.look_at(Vector3(-12.0, -3.0, -20.0))
+	oeil.global_position = Vector3(-11.0, 12.8, -0.9)  # au-dessus du parapet : le pied du mur se voit
+	oeil.look_at(Vector3(-11.0, -2.5, -19.0))
 	oeil.make_current()
 	await _photo("porteurs")
 	# Plus tard : les charges posées, le pan fendu. Le temps passe vite, le temps que tout se pose.
@@ -82,7 +82,8 @@ func _image() -> void:
 
 
 func _photo(nom: String) -> void:
-	await process_frame
+	for i in 3:
+		await process_frame
 	await RenderingServer.frame_post_draw
 	var chemin := _dossier.path_join(nom + ".jpg")
 	var erreur := root.get_texture().get_image().save_jpg(chemin, 0.9)
