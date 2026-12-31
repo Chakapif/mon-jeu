@@ -18,6 +18,7 @@ const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const Cale := preload("res://scripts/histoire_acte1b/cale.gd")
 const Messe := preload("res://scripts/histoire_acte1b/messe.gd")
 const RetenueDuMonde := preload("res://scripts/histoire_acte1b/retenue_du_monde.gd")
+const Etalement := preload("res://scripts/etalement.gd")
 const CHEMIN := "res://scripts/bdd/data/essai/histoire/acte1b/lieux.json"
 const SCENE_ESSAI := "res://scenes/essai.tscn"
 const INTERVALLE_S := 0.5
@@ -51,9 +52,10 @@ func _ready() -> void:
 	Commandes.ajouter("cale", "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir", _commande_cale)
 	tree_exiting.connect(func() -> void: Commandes.oublier("cale"))
 	add_child(RetenueDuMonde.new())
-	# Le sol n'a sa collision qu'après une image de physique.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	# Le sol n'a sa collision qu'après une image de physique. Puis son tour (etalement.gd).
+	await Etalement.son_tour(self, "phare, cale et messe")
+	if not is_inside_tree():
+		return
 	_batir_le_phare()
 	cale = Cale.new(reglages, phare)
 	add_child(cale)
