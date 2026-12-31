@@ -126,10 +126,12 @@ func _trone() -> void:
 		return
 	var trone: Node3D = trones[0]
 	var devant: Node3D = trone.get_node("Devant")
-	var face := Vector3(devant.global_position.x - trone.global_position.x, 0.0, devant.global_position.z - trone.global_position.z).normalized()
-	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, devant.global_position + face * 6.0 - Vector3.UP * 0.7))
+	# Du milieu du donjon, c'est-à-dire de la salle, vers le trône.
+	var milieu := (current_scene.get_node("Chateau/Donjon") as Node3D).global_position
+	var oeil := Vector3(milieu.x, devant.global_position.y + 1.0, milieu.z)
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, Vector3(milieu.x, devant.global_position.y - 0.7, milieu.z)))
 	await _images(20)
-	await _photo("5_le_vieux_roi", devant.global_position + face * 4.5 + Vector3.UP * 0.8, trone.global_position + Vector3.UP * 1.4)
+	await _photo("5_le_vieux_roi", oeil, devant.global_position + Vector3.UP * 0.3)
 
 
 func _toit() -> void:
