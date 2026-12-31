@@ -168,6 +168,10 @@ func lancer(sort: String) -> bool:
 		return false
 	if combat().recharge_restante(sort) > 0.0:
 		return false
+	# Un tir en cours : le jeu garde la touche et fait partir le dash à la fin du geste, tourné
+	# ailleurs, parfois vers un trou (045205). Il attend, et le demande s'il le faut encore.
+	if sort in DEPLACEMENTS and combat().en_action() and not combat().incante():
+		return false
 	if not appuyer("sort_%d" % (case + 1)):
 		return false
 	_gestes += 1
@@ -178,6 +182,7 @@ func lancer(sort: String) -> bool:
 ## Une touche de sort pressée a-t-elle fait quelque chose, quelques images plus tard ? Le
 ## journal ne garde que ce qui part, et, au plus toutes les deux secondes, pourquoi rien.
 const IMAGES_DE_VERIF := 6
+const DEPLACEMENTS := ["dash", "roulade"]
 var _verifs: Array[Dictionary] = []
 var partis := 0
 var sans_effet := 0

@@ -72,7 +72,7 @@ const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044
 const NIVEAUX_REELS := {"5": 49, "6": 49, "7": 49, "8": 49, "9": 49, "10": 49, "10 bis": 49, "11": 49}
 const NIVEAU_REEL_ENSUITE := 60
 const ESSAI_MAX_S := 6000.0
-const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
+const MODULE_MAX_S := 3000.0   # le pilote : 900 ; la nuit du siège, le combat final en demandent plus
 
 var _acc := 4
 var _quete := "13"          # comme on la dit : « 10 », « 10b »
