@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 66 sur le chemin de l'histoire, 46 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 72 sur le chemin de l'histoire, 40 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -12,7 +12,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | La carte d'essai (le monde de l'histoire) | 1 | dans l'histoire | dès la partie neuve — Accueil, puis partie neuve. |  |
 | Le grand siège (la gorge) | 11 | dans l'histoire | par la quête 11 — La quête 11 y emmène et ramène le héros à l'aube. |  |
-| Les terres du Nord, collées à la carte |  | à mettre dans l'histoire | à pied — La porte du Nord de la muraille, à la porte de guerre (quête 10). L'histoire ne dit pas qu'on y entre. | Une étape dans une quête : voir le tableau de l'histoire. |
+| Les terres du Nord, collées à la carte | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par la porte de guerre et le défilé. |  |
 | La carte de jeu, par le train |  | à mettre dans l'histoire | à pied — La gare au sud-est du château ; un autre personnage. |  |
 | La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
 | Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
@@ -60,10 +60,10 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
 | Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
-| Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
-| Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
-| Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
-| Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
+| Les deux reines voilées du Nord | 11 — defile | dans l'histoire | par la quête 11 — Au gué, entre les deux reines. |  |
+| Le grand pic glacé et le volcan au large | 11 — defile | dans l'histoire | par la quête 11 — On les voit du gué. |  |
+| Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) | 11 — gue | dans l'histoire | par la quête 11 — Chacun a sa phrase quand on en approche ; rien n'y oblige. |  |
+| Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) | 11 — sabres | dans l'histoire | par la quête 11 — Le seuil des sabres est sur la route ; les réfugiés du gué parlent des six, chacun a sa phrase. |  |
 | L'arbre-monde et les pans de fort du Nord |  | plus tard | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
 | Le ciel spatial, le dôme violet, les landes, arbres et rochers | 1 — on s'éveille dessous | dans l'histoire | dès la partie neuve |  |
 
@@ -173,7 +173,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu |  | à mettre dans l'histoire | à pied |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
-| La porte du Nord, vers les terres du Nord |  | à mettre dans l'histoire | à pied |  |
+| La porte du Nord, vers les terres du Nord | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par elle. |  |
 
 ## Scènes
 

@@ -112,8 +112,8 @@
 		},
 		{
 			"id": "repli",
-			"type": "aller",
-			"trace": "\\[histoire\\] passage : repli|\\[siège\\] départ vers la gorge",
+			"type": "script",
+			"trace": "\\[histoire\\] passage : repli",
 			"exemple": "[histoire] passage : repli",
 			"journal": "Replie-toi jusqu'à la porte de guerre, sur la route de la gorge.",
 			"phrases": [
@@ -141,8 +141,13 @@
 				0.0,
 				-203.0
 			],
-			"rayon_m": 15.0,
-			"ou": "à la porte de guerre, sur la route de la gorge"
+			"ou": "à la porte de guerre, sur la route de la gorge",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"reglages": {
+				"mode": "passer",
+				"pres_m": 15.0,
+				"passage": "repli"
+			}
 		}
 	],
 	"memoire": {
