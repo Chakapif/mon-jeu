@@ -58,6 +58,8 @@ func poser_sur_le_rempart(par: String) -> void:
 # Dans la rangée « Aller à » du panneau F1, à côté du plus haut sommet.
 func _poser_le_bouton() -> void:
 	for i in 120:
+		if not is_inside_tree():
+			return  # la carte s'est refermée ; sans F1 (la version des joueurs), il cherche jusqu'au bout
 		var panneau := get_tree().get_first_node_in_group("panneau_f1")
 		var voisin: Node = null if panneau == null else panneau.find_child("Lieu_sommet", true, false)
 		if voisin != null:
