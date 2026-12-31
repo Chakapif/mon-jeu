@@ -49,5 +49,10 @@
 	"pierre": false,
 	"galerie": false,
 	"boss_final": false,
-	"tout_perdu_a_la_mort": false
+	"tout_perdu_a_la_mort": false,
+	"_outils": "Les outils d'essai (terminal, commandes, images par seconde, valeurs en direct) : l'alpha se joue sans eux, et ils coûtaient 0,4 s à l'ouverture.",
+	"terminal": false,
+	"actions_essai": false,
+	"affiche_fps": false,
+	"valeurs_en_direct": false
 }

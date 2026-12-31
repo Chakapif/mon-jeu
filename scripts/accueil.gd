@@ -19,6 +19,9 @@ const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
+## Les scènes demandées en fond (_lire_en_fond) : chemin -> heure de la demande (ms).
+var _en_fond := {}
+
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
 
@@ -54,6 +57,7 @@ func _ready() -> void:
 	get_node("/root/Debug").noter("carte", "accueil ouvert : %s, la dernière %s" % [
 		", ".join(boutons.keys()), dernier_choix()])
 	boutons[dernier_choix()].grab_focus()
+	_lire_en_fond()
 	if PartieDecouverte.proposee():
 		_proposer_la_decouverte()
 
@@ -85,6 +89,26 @@ func _ajouter_les_mondes() -> void:
 		for bouton: Button in boutons.values():
 			for element: Control in [bouton, bouton.get_parent().get_node("Explication")]:
 				element.custom_minimum_size.x = 260.0
+
+
+## Les cartes dont le bloc « carte » demande « precharger » (cartes.gd) se lisent en fond pendant
+## qu'on choisit : au clic, il ne reste qu'à les poser. Sans fenêtre (les tests), seulement la
+## dernière choisie, pour ne charger personne d'autre.
+func _lire_en_fond() -> void:
+	for carte: String in Cartes.CARTES:
+		var scene: String = Cartes.CARTES[carte]["scene"]
+		if not Cartes.CARTES[carte].get("precharger", false) \
+				or DisplayServer.get_name() == "headless" and carte != dernier_choix():
+			continue
+		var debut := Time.get_ticks_msec()
+		var erreur := ResourceLoader.load_threaded_request(scene)
+		_en_fond[scene] = debut
+		get_node("/root/Debug").noter("carte", "%s se lit en fond pendant l'accueil : %s%s" % [
+			carte, scene, "" if erreur == OK else " — refusé, erreur %d : elle se lira au clic" % erreur])
+		if erreur != OK:
+			_en_fond.erase(scene)
+		for chemin: String in Cartes.CARTES[carte].get("lire_aussi", []):
+			ResourceLoader.load_threaded_request(chemin)  # gardés en cache : main.gd les retrouve
 
 
 func _proposer_la_decouverte() -> void:
@@ -211,4 +235,15 @@ func _ouvrir(carte: String) -> void:
 	# Le texte doit s'afficher avant le long chargement de la carte.
 	for i in 2:
 		await get_tree().process_frame
-	get_tree().change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	var scene: String = Cartes.CARTES[carte]["scene"]
+	if _en_fond.has(scene):
+		var pret := ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_LOADED
+		var attente := Time.get_ticks_msec()
+		var paquet := ResourceLoader.load_threaded_get(scene) as PackedScene  # attend la fin, si besoin
+		get_node("/root/Debug").noter("carte", "%s : lue en fond depuis %d ms, %s" % [carte, attente - int(_en_fond[scene]),
+			"déjà prête" if pret else "attendue encore %d ms" % (Time.get_ticks_msec() - attente)])
+		if paquet != null:
+			get_tree().change_scene_to_packed(paquet)
+			return
+		get_node("/root/Debug").noter("carte", "%s : la lecture en fond a échoué, elle se lit maintenant" % carte)
+	get_tree().change_scene_to_file(scene)
