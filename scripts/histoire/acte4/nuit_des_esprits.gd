@@ -96,7 +96,7 @@ func _sur_ligne(texte: String) -> void:
 
 # Sa voix ne dit pas, elle, que le combat est un essai.
 func _combat_d_essai() -> bool:
-	return get_tree().get_nodes_in_group("boss_final").any(func(combat: Node) -> bool:
+	return is_inside_tree() and get_tree().get_nodes_in_group("boss_final").any(func(combat: Node) -> bool:
 		return combat.get("essai") != null and combat.essai.en_essai)
 
 
