@@ -93,13 +93,22 @@ func _curseur() -> String:
 	return _scene.get_node("Curseur").forme_pour(CENTRE)
 
 
+# Pour un échec du curseur : sa forme, ce qui est visé, et l'objet sous le centre.
+func _sous() -> String:
+	var butin := _scene.get_node("ButinJoueur")
+	var objet: Node3D = ToucheFouiller.sous(butin, CENTRE)
+	return " (curseur « %s », visé : %s, objet : %s, à portée : %s, en combat : %s)" % [_curseur(),
+		butin.Vise.find_key(butin.sous_le_curseur(CENTRE)), objet.name if objet != null else "aucun",
+		objet.a_portee() if objet != null else false, _scene.get_node("Player/Regeneration").en_combat()]
+
+
 # --- Les cas ------------------------------------------------------------------
 
 func _tester_coffre_personnel() -> void:
 	print("\n-- Le coffre personnel --")
 	await _devant(_coffre, 2.5)
 	_verifier(not _fenetre.est_ouverte(), "à portée, fermé")
-	_verifier(_curseur() == "fouille", "le curseur devient une main ouverte, comme sur un coffre à butin")
+	_verifier(_curseur() == "fouille", "le curseur devient une main ouverte, comme sur un coffre à butin%s" % _sous())
 	await _clic_droit(500)
 	_verifier(not _fenetre.est_ouverte(), "clic droit tenu : rien ne s'ouvre")
 	await _devant(_coffre, 2.5)
@@ -176,7 +185,7 @@ func _tester_porte(batiment: String) -> void:
 		porte.basculer()
 		await _fin_du_mouvement(porte)
 	await _devant(porte, 2.2, 1.2, 4.0)
-	_verifier(not porte.ouverte and _curseur() == "fouille", "fermée, la main ouverte dessus")
+	_verifier(not porte.ouverte and _curseur() == "fouille", "fermée, la main ouverte dessus%s" % _sous())
 	await _clic_droit(0, 40.0)
 	_verifier(not porte.ouverte, "tourner la vue ne l'ouvre pas")
 	await _devant(porte, 2.2, 1.2, 4.0)
