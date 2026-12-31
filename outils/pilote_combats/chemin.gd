@@ -68,9 +68,12 @@ func _a_cote_des_portes(heros: CharacterBody3D, pas_voulu: Vector3) -> Vector3:
 		if absf(lerpf(a.x, b.x, absf(a.z) / maxf(absf(a.z) + absf(b.z), 0.01))) >= PORTE_M:
 			continue
 		var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
+		@warning_ignore("integer_division")
+		if (_de_suite / 2) % 2 == 1:
+			bord = -bord  # coincé de ce côté : par l'autre (047472)
 		var devant := 1.0 if a.z >= 0.0 else -1.0
 		# Déjà sur le côté : de l'autre côté de la porte ; sinon, d'abord sur le côté.
-		var z := -1.5 * devant if absf(a.x) >= PORTE_M + 0.4 else maxf(absf(a.z), 1.5) * devant
+		var z := -1.5 * devant if a.x * bord >= PORTE_M + 0.4 else maxf(absf(a.z), 1.5) * devant
 		return (noeud as Node3D).to_global(Vector3((PORTE_M + 1.2) * bord, 0.0, z))
 	return pas_voulu
 

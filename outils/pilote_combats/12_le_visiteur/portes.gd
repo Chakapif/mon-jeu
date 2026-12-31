@@ -238,7 +238,14 @@ func _contourner(ici: Vector3, pas: Vector3) -> Vector3:
 		var x := lerpf(a.x, b.x, absf(a.z) / maxf(absf(a.z) + absf(b.z), 0.01))
 		if absf(x) < 2.8:
 			var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
-			return (noeud as Node3D).to_global(Vector3(4.0 * bord, 0.0, maxf(absf(a.z), 1.5) * (1.0 if a.z >= 0.0 else -1.0)))
+			# Coincé de ce côté (un mur, une statue) : par l'autre. Sans cela, quatorze minutes contre le
+			# même obstacle, entre la porte du pont et celle de la clairière (047472).
+			@warning_ignore("integer_division")
+			if (_coince / 2) % 2 == 1:
+				bord = -bord
+			var devant := 1.0 if a.z >= 0.0 else -1.0
+			return (noeud as Node3D).to_global(Vector3(4.0 * bord, 0.0,
+				-1.5 * devant if a.x * bord >= 3.2 else maxf(absf(a.z), 1.5) * devant))
 	return pas
 
 
