@@ -3,7 +3,8 @@ extends SceneTree
 ## photo_herbe.gd — L'herbe d'avant et la nouvelle, dans la même image du jeu
 ## =============================================================================
 ##   godot --path . --resolution 640x338 --rendering-method gl_compatibility \
-##         -s res://outils/rendu/photo_herbe.gd -- <dossier>
+##         -s res://outils/rendu/photo_herbe.gd -- <dossier> [herbe|sol]
+## « sol » : le sol de la lande doublé de même, d'avant (une_lecture faux, simple_m 0) et d'après.
 ## L'herbe bouge au vent (TIME) : deux photos l'une après l'autre ne sont jamais pareilles. Ici,
 ## chaque tapis d'herbe est doublé : l'original avec la matière d'avant (herbe_avant.gdshader,
 ## celle de main, ordre de dessin 0), la copie avec la nouvelle, chacun sur son calque. Deux
@@ -13,7 +14,7 @@ extends SceneTree
 ## Une ligne « HERBE » par vue : écart moyen et le plus grand (sur 255), part des pixels à plus de 2.
 
 const CARTE := "res://scenes/essai.tscn"
-const AVANT := preload("res://outils/rendu/herbe_avant.gdshader")
+const AVANT := "res://outils/rendu/herbe_avant.gdshader"
 const CALQUE_AVANT := 1 << 18
 const CALQUE_APRES := 1 << 19
 const TAILLE := Vector2i(640, 338)
@@ -43,22 +44,25 @@ func _lancer() -> void:
 	var carte := current_scene as Node3D
 	for e in get_nodes_in_group("ennemis"):
 		e.queue_free()
-	var nouvelle: Shader = load("res://scripts/herbe_lande.gdshader")
-	var doubles := 0
-	for g: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
-		var m := g.material_override as ShaderMaterial
+	var sol := mots.size() > 1 and mots[1] == "sol"
+	var nouvelle: Shader = load("res://scripts/sol_lande.gdshader" if sol else "res://scripts/herbe_lande.gdshader")
+	for g: GeometryInstance3D in carte.find_children("*", "GeometryInstance3D", true, false):
+		var m := g.get("material_override") as ShaderMaterial
 		if m == null or m.shader != nouvelle:
 			continue
-		var copie := g.duplicate() as MultiMeshInstance3D
+		var copie := g.duplicate() as GeometryInstance3D
 		var ancienne := m.duplicate() as ShaderMaterial
-		ancienne.shader = AVANT
-		ancienne.render_priority = 0
-		g.material_override = ancienne  # l'original : celle d'avant ; il garde sa place et ses mises à jour
+		if sol:
+			ancienne.set_shader_parameter("une_lecture", false)
+			ancienne.set_shader_parameter("simple_m", 0.0)
+		else:
+			ancienne.shader = load(AVANT)
+			ancienne.render_priority = 0
+		g.set("material_override", ancienne)  # l'original : celle d'avant ; il garde sa place et ses mises à jour
 		g.layers = CALQUE_AVANT
-		copie.material_override = m      # même matière que le jeu met à jour (l'œil, les marques)
+		copie.set("material_override", m)     # même matière que le jeu met à jour (l'œil, les marques)
 		copie.layers = CALQUE_APRES
 		g.add_sibling(copie)
-		doubles += 1
 		# sol_lande.gd ne met à jour que la matière du jeu (l'œil, les marques) : l'ancienne la suit.
 		process_frame.connect(func() -> void:
 			for cle: String in ["oeil", "marques", "nombre_marques", "masque"]:
