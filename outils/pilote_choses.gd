@@ -634,7 +634,9 @@ func _enchanter(_etape: Dictionary) -> void:
 				if lignes.is_empty():
 					vide = liste
 					break
-				await _clic_bouton(lignes[mini(k, lignes.size() - 1)] if liste == "liste_pieces" else lignes[0])
+				var ligne: Control = lignes[mini(k, lignes.size() - 1)] if liste == "liste_pieces" else lignes[0]
+				await p._defiler_jusqu_a(ligne)
+				await _clic_bouton(ligne)
 			if vide != "":
 				_noter("%s : vide" % vide)
 			if not fenetre.bouton_enchanter.disabled or _arret():
