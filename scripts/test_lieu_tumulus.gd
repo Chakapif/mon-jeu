@@ -6,6 +6,12 @@ extends SceneTree
 ##   … -- --seulement=pilote,maladroit --trace
 ## Le lieu entier est sur la vraie carte d'essai. Un pilote le gagne avec les vraies touches,
 ## un joueur maladroit y meurt parfois. Code 1 si échec.
+## Partagé en cinq morceaux, chacun lancé à part et en parallèle (1585 s d'affilée le 31/12) ; « -- --tout » : tout d'affilée.
+##   test_lieu_tumulus.gd               tout sauf pilote, moyen et maladroit (140 s)
+##   test_lieu_tumulus_pilote.gd        pilote : ses huit tirages (480 s ; sa moyenne de durée porte sur les huit)
+##   test_lieu_tumulus_moyen.gd         moyen : ses dix parties (510 s ; « au moins une, pas toutes » porte sur les dix)
+##   test_lieu_tumulus_maladroit_1.gd   maladroit, parties 0 à 4 ; _2 : parties 5 à 9 (240 s chacun ; il ne fait qu'écrire son compte)
+## Pilote et moyen restent au-dessus de cinq minutes : les couper changerait ce qu'ils vérifient sur l'ensemble des parties.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -53,6 +59,11 @@ func _initialize() -> void:
 	_lancer.call_deferred()
 
 
+## Ce que joue ce morceau-ci quand rien n'est demandé ; chaque autre morceau (test_lieu_tumulus_*.gd) donne le sien.
+func _morceau() -> Array:
+	return ["--seulement=" + ",".join(PARTIES.filter(func(p: String) -> bool: return p not in ["pilote", "moyen", "maladroit"]))]
+
+
 func _verifier(ok: bool, texte: String) -> void:
 	print("[OK]    " if ok else "[ECHEC] ", texte)
 	if not ok:
@@ -60,8 +71,11 @@ func _verifier(ok: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
+	var arguments := Array(OS.get_cmdline_user_args())
+	if arguments.is_empty():
+		arguments = _morceau()  # rien de demandé : les parties de ce morceau-ci
 	var parties: Array = PARTIES
-	for argument in OS.get_cmdline_user_args():
+	for argument in arguments:
 		_trace = _trace or argument == "--trace"
 		if argument.begins_with("--essais="):  # « --essais=5,3 » : trois, à partir du sixième
 			var lesquels := argument.get_slice("=", 1).split(",")
