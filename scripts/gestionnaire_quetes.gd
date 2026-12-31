@@ -21,11 +21,19 @@ class_name GestionnaireQuetes
 extends RefCounted
 
 const Butin := preload("res://scripts/butin.gd")
+## Ce que chaque quête de l'histoire donne de réputation, et comment elles sont rangées ici
+## (deroulement.gd, PREFIXE).
+const REPUTATION_DE_L_HISTOIRE := "res://scripts/bdd/data/essai/histoire/reputation.json"
+const QUETE_DE_L_HISTOIRE := "histoire_"
+
+static var _donnee_par_l_histoire := {}
 
 ## Émis quand une quête est acceptée, refusée, avance, est rendue ou rechargée.
 signal change
 ## Émis à chaque récompense donnée. [param nombre] : fois rendue en tout.
 signal quete_rendue(id_quete: String, nombre: int)
+## Une quête de l'histoire vient de faire monter la réputation (histoire.gd).
+signal reputation_montee
 ## Un ennemi vient de tomber, compté ou non dans une quête.
 signal ennemi_tue(famille: String)
 
@@ -100,10 +108,35 @@ func nombre_rendues(id_quete: String) -> int:
 	return 0 if quete == null else quete.fois_rendue
 
 
-## Le palier de réputation : une quête rendue en vaut un, jusqu'au dernier.
-## Calculé à partir des fois rendues, sans compteur à part.
+## Le palier de réputation : une quête rendue en vaut un, plus ce que donnent celles de
+## l'histoire, jusqu'au dernier. Calculé à partir des quêtes faites, sans compteur à part : une
+## partie d'avant a tout de suite la sienne. Pour ce qui se vend d'autre que les outils :
+## total_rendues(), que l'histoire ne change pas.
 func reputation() -> int:
-	return mini(total_rendues(), Catalogue.paliers_reputation().size() - 1)
+	return mini(total_rendues() + reputation_de_l_histoire(), Catalogue.paliers_reputation().size() - 1)
+
+
+## Ce que l'histoire a donné, quête finie par quête finie ; 0 sur une carte sans elle.
+func reputation_de_l_histoire() -> int:
+	if not Catalogue.systeme_actif("histoire"):
+		return 0
+	var total := 0
+	for id: String in _table_de_l_histoire():
+		var quete := obtenir_quete(QUETE_DE_L_HISTOIRE + id)
+		if quete != null and quete.recompense_donnee:
+			total += reputation_donnee_par(id)
+	return total
+
+
+## Ce que donne la quête de l'histoire [param id] (« 02_la_porte »), 0 si rien.
+static func reputation_donnee_par(id: String) -> int:
+	return int(_table_de_l_histoire().get(id, 0))
+
+
+static func _table_de_l_histoire() -> Dictionary:
+	if _donnee_par_l_histoire.is_empty():
+		_donnee_par_l_histoire = JSON.parse_string(FileAccess.get_file_as_string(REPUTATION_DE_L_HISTOIRE))["quetes"]
+	return _donnee_par_l_histoire
 
 
 ## "Inconnu (1 / 10)"

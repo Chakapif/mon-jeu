@@ -104,6 +104,7 @@ func _ready() -> void:
 	deroulement.dit.connect(_montrer_phrase)
 	deroulement.script_demande.connect(_lancer_script)
 	deroulement.change.connect(_rafraichir)
+	deroulement.quete_finie.connect(_dire_la_reputation)
 	get_node("/root/Debug").ligne_notee.connect(deroulement.sur_trace)
 	joueur.quetes.quete_rendue.connect(func(id: String, _n: int) -> void: deroulement.sur_quete_rendue(id))
 	joueur.histoire.change.connect(func(_cle: String, _v: Variant) -> void: _cacher_les_morts())
@@ -154,6 +155,17 @@ func carte_ouverte() -> void:
 	_cacher_les_morts()
 	_rafraichir()
 	carte_rouverte.emit(get_tree().current_scene)
+
+
+# Une quête finie fait monter la réputation (reputation.json) : le journal, la barre, l'annonce.
+func _dire_la_reputation(fiche: Dictionary) -> void:
+	var gagne := GestionnaireQuetes.reputation_donnee_par(str(fiche["id"]))
+	if gagne <= 0:
+		return
+	var quetes: GestionnaireQuetes = deroulement.joueur.quetes
+	get_node("/root/Debug").noter("histoire", "réputation +%d (quête %s) : %s" % [gagne, Recit.dite_de(fiche), quetes.texte_reputation()])
+	quetes.change.emit()
+	quetes.reputation_montee.emit()
 
 
 # Chaque carte a ses commandes : elles sont remises à chaque ouverture.

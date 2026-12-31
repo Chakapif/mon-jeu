@@ -38,6 +38,8 @@ var edition := 0
 ## marchands : {"cle", "quantite", "prix" (reçu à la vente)}. Ce qui est parti d'un
 ## seul « Tout vendre » porte en plus le même numéro, "lot".
 var rachats: Array = []
+## La réputation pour laquelle les outils en vente ont été choisis ; -1 : jamais.
+var reputation_des_outils := -1
 ## Une tenue de style a déjà été ajoutée à ce stock.
 var tenue_proposee := false
 ## Les personnages dont l'étal a brûlé (etals_pilles.gd), jusqu'à ce qu'il soit rebâti.
@@ -49,6 +51,7 @@ var pilles: Array = []
 ## articles (Butin.tirer_tendance).
 func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, niveau := 1, arme := "") -> void:
 	_tirer_le_stock(quetes, rng, arme)
+	_changer_les_outils(quetes.reputation())
 	if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU):
 		_mettre_au_niveau(niveau)
 	# Un article d'un système éteint ici : la partie vient d'une autre carte.
@@ -61,6 +64,27 @@ func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator
 		if Catalogue.systeme_actif(systeme):
 			for id: String in toujours[systeme]:
 				stock[id] = maxi(int(stock.get(id, 0)), 1)
+
+
+# La réputation a changé sans nouveau stock (une quête de l'histoire) : seuls les outils changent,
+# le reste, potions et équipement, garde ce qu'il lui restait. Son étal brûlé : une fois rebâti.
+func _changer_les_outils(reputation: int) -> void:
+	if not GainsFixes.actif() or reputation == reputation_des_outils:
+		return
+	var neufs := GainsFixes.outils_du_marchand(reputation)
+	if Catalogue.systeme_actif("etals_pilles") and neufs.keys().any(func(cle: String) -> bool: return vendeur_de(cle) in pilles):
+		return
+	reputation_des_outils = reputation
+	for cle: String in stock.keys():
+		if Outils.est_un_outil(cle) and Outils.rang(cle) > 0 and not neufs.has(cle):
+			stock.erase(cle)
+	for cle: String in neufs:
+		if not stock.has(cle):
+			stock[cle] = neufs[cle]
+	var arbre := Engine.get_main_loop() as SceneTree
+	var debug: Node = arbre.root.get_node_or_null("Debug") if arbre != null else null
+	if debug != null:
+		debug.noter("butin", "outils en vente, réputation %d : %s" % [reputation, ", ".join(neufs.keys()) if not neufs.is_empty() else "ceux du départ"])
 
 
 func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arme: String) -> void:
@@ -76,7 +100,7 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 		_sans_les_pilles()
 		return
 	stock = Outils.pour_le_marchand(quetes.reputation(), rng)
-	var parts := parts_de_rarete(quetes.reputation())
+	var parts := parts_de_rarete(mini(quetes.total_rendues(), Catalogue.paliers_reputation().size() - 1))  # jamais celle de l'histoire
 	for ligne: Dictionary in reglages.get("stock", []):
 		if ligne.get("toujours", false):
 			for article: Dictionary in Butin.lignes(ligne["liste"]) if ligne.has("liste") else [ligne]:
@@ -401,6 +425,8 @@ func _borner_rachats() -> void:
 func vers_dictionnaire() -> Dictionary:
 	var ecrit := {"cycle": cycle, "edition": edition, "stock": stock.duplicate(), "rachats": rachats.duplicate(true),
 		"tenue_proposee": tenue_proposee}
+	if reputation_des_outils >= 0:
+		ecrit["reputation_des_outils"] = reputation_des_outils
 	if not pilles.is_empty():
 		ecrit["pilles"] = pilles.duplicate()
 	return ecrit
@@ -409,6 +435,7 @@ func vers_dictionnaire() -> Dictionary:
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	cycle = int(donnees.get("cycle", -1))
 	edition = int(donnees.get("edition", 0))
+	reputation_des_outils = int(donnees.get("reputation_des_outils", -1))
 	tenue_proposee = donnees.get("tenue_proposee", false) == true
 	var lus: Variant = donnees.get("pilles", [])
 	pilles = lus.filter(func(id: Variant) -> bool: return id is String) if lus is Array else []
