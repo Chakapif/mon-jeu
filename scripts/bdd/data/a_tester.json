@@ -735,7 +735,7 @@
 				},
 				{
 					"id": "siege_coffre",
-					"texte": "La nuit tenue : ouvre le coffre de l'aube",
+					"texte": "Jamais vu : la nuit tenue, ouvre le coffre de l'aube",
 					"trace": "\\[siege\\] .*un coffre attend",
 					"commande": "/nuit charge"
 				},
