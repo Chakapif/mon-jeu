@@ -27,6 +27,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var mots := OS.get_cmdline_user_args()
 	var dossier: String = mots[0] if not mots.is_empty() else "user://"
+	DirAccess.make_dir_recursive_absolute(dossier)
 	root.size = CASE
 	var monde := Node3D.new()
 	root.add_child(monde)
