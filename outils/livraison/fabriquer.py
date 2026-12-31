@@ -261,11 +261,88 @@ def regler_projet(copie, version):
     p.write_text(t, encoding="utf-8")
 
 
+LICENCE_FICHIER = re.compile(r"(^|/)(licen[cs]e[^/]*|credits[^/]*|sources\.md|ofl\.txt|copying[^/]*|notice[^/]*)$", re.I)
+## Ce qu'une ligne de assets/CREDITS.md ne doit pas dire pour un jeu gratuit distribué.
+LICENCE_A_VOIR = re.compile(r"\bNC\b|non.commercial|\bND\b|no.deriv|standard|editorial|inconnu|\?", re.I)
+
+
+def credits_dans_la_copie(projet, copie):
+    """Les crédits lus par le jeu (scripts/livraison/credits.gd) : res://credits/*.txt, car les .md ne partent pas."""
+    (copie / "credits").mkdir(exist_ok=True)
+    for src, dst in (("assets/CREDITS.md", "assets.txt"), ("assets/icones/CREDITS.md", "icones.txt")):
+        if (projet / src).is_file():
+            shutil.copy(projet / src, copie / "credits" / dst)
+        else:
+            noter("ATTENTION : crédits introuvables :", src)
+    noter("crédits du jeu rangés dans res://credits/")
+
+
+def godot_composants(copie, godot, env, cible):
+    """Licence de Godot et de ses composants, écrite par Godot lui-même (licences_godot.gd)."""
+    script = copie / "livraison_licences_godot.gd"
+    shutil.copy(ICI / "licences_godot.gd", script)
+    r = subprocess.run([godot, "--headless", "--path", str(copie), "--script", "res://" + script.name, "--", str(cible)],
+                       capture_output=True, text=True, env=env)
+    script.unlink()
+    noter("licences des composants de Godot :", "écrites" if cible.is_file() else "RATÉES " + r.stdout[-300:] + r.stderr[-300:])
+
+
+def licences(projet, dossier, godot, env, sortie):
+    """Le dossier Licences du paquet : celle du jeu, celles de Godot, et chaque fichier de licence de assets/.
+    Écrit aussi sortie/credits-a-verifier.txt : licences douteuses et auteurs manquants."""
+    lic = dossier / "Licences"
+    lic.mkdir()
+    shutil.copy(projet / "LICENSE", lic / "LICENCE-DU-JEU.txt")
+    shutil.copy(ICI / "GODOT.txt", lic / "GODOT.txt")
+    composants = sortie / "GODOT-COMPOSANTS.txt"
+    if composants.is_file():
+        shutil.copy(composants, lic / "GODOT-COMPOSANTS.txt")
+    else:
+        noter("ATTENTION : pas de GODOT-COMPOSANTS.txt dans Licences/")
+    n = 0
+    for racine, _d, fichiers in os.walk(projet / "assets"):
+        for f in fichiers:
+            rel = os.path.relpath(os.path.join(racine, f), projet)
+            if LICENCE_FICHIER.search(rel) and not f.endswith(".import"):
+                cible = lic / (rel[:-3] + ".txt" if rel.endswith(".md") else rel)
+                cible.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(os.path.join(racine, f), cible)
+                n += 1
+    noter(f"licences : {n} fichiers de assets/ recopiés dans Licences/")
+    a_voir = []
+    credits = (projet / "assets/CREDITS.md").read_text(encoding="utf-8") if (projet / "assets/CREDITS.md").is_file() else ""
+    for l in credits.split("\n"):
+        cases = [c.strip() for c in l.strip().strip("|").split("|")] if l.startswith("| ") else []
+        if len(cases) < 3 or cases[0].startswith("---") or cases[0] == "Élément":
+            continue
+        element = cases[0].split(" — ")[0]
+        if not cases[1] or cases[1] in ("?", "-"):
+            a_voir.append(f"AUTEUR MANQUANT : {element}")
+        if LICENCE_A_VOIR.search(cases[2]):
+            a_voir.append(f"LICENCE À VOIR ({cases[2][:80]}) : {element}")
+    # Les dossiers de modèles et de sons que CREDITS.md ne nomme pas, sans fichier de licence au-dessus d'eux.
+    for racine, _d, fichiers in os.walk(projet / "assets"):
+        rel = os.path.relpath(racine, projet / "assets")
+        if not any(f.endswith((".glb", ".gltf", ".fbx", ".obj", ".ogg", ".wav", ".mp3")) for f in fichiers):
+            continue
+        morceaux = rel.split(os.sep)
+        nomme = any("/".join(morceaux[:i]) in credits for i in range(1, len(morceaux) + 1))
+        licence_au_dessus = any(LICENCE_FICHIER.search(g) for i in range(1, len(morceaux) + 1)
+                                for g in os.listdir(projet / "assets" / os.sep.join(morceaux[:i])))
+        if not nomme and not licence_au_dessus:
+            a_voir.append(f"NI DANS CREDITS.md NI LICENCE À CÔTÉ : assets/{rel}")
+    (sortie / "credits-a-verifier.txt").write_text("\n".join(a_voir) + "\n")
+    noter(f"crédits à vérifier : {len(a_voir)} (credits-a-verifier.txt)")
+    for x in a_voir:
+        noter("  ", x)
+
+
 def zipper(dossier, zip_chemin, executable):
     t = time.time()
     racine = os.path.basename(dossier)
+    tous = sorted(os.path.relpath(os.path.join(r, f), dossier) for r, _d, fs in os.walk(dossier) for f in fs)
     with zipfile.ZipFile(zip_chemin, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
-        for f in sorted(os.listdir(dossier)):
+        for f in tous:
             p = os.path.join(dossier, f)
             info = zipfile.ZipInfo.from_file(p, racine + "/" + f)
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -308,6 +385,7 @@ def main(a):
         (copie / "export_presets.cfg").write_text(presets)
         regler_projet(copie, version)
         noms = json.loads((ICI / "noms.json").read_text()).get("remplacer", {})
+        credits_dans_la_copie(projet, copie)
         remplacer_noms(str(copie), noms)
         donnees = travail / "donnees"
         (donnees / "godot" / "export_templates").mkdir(parents=True)
@@ -318,6 +396,7 @@ def main(a):
             r = subprocess.run([godot, "--headless", "--path", str(copie), "--import"], stdout=lg,
                                stderr=subprocess.STDOUT, env=env)
         noter(f"import de la copie : code {r.returncode}, {time.time() - t:.0f} s (godot-import.log)")
+        godot_composants(copie, godot, env, sortie / "GODOT-COMPOSANTS.txt")
         rate = []
         for c in cibles:
             preset, _, exe = CIBLES[c]
@@ -342,6 +421,7 @@ def main(a):
                 continue
             noter(f"export {preset} :", exe, taille(dossier / exe), "|", pck.name, taille(pck))
             controler_pck(pck, noms, sortie, c)
+            licences(projet, dossier, godot, env, sortie)
             lisez = ICI / "LISEZMOI.txt"
             if lisez.is_file():
                 shutil.copy(lisez, dossier / "LISEZMOI.txt")

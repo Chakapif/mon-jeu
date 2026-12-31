@@ -1,0 +1,26 @@
+MON JEU 3D, pré-alpha
+
+OUVRIR LE JEU
+Windows : clic droit sur le fichier .zip, « Extraire tout », puis double-clic sur
+MonJeu3D.exe dans le dossier extrait. Rien ne s'installe. Windows peut afficher
+« Windows a protégé votre ordinateur », parce que le jeu n'est pas signé :
+« Informations complémentaires », puis « Exécuter quand même ».
+Linux : extraire le .zip, puis double-clic sur MonJeu3D.x86_64 (ou ./MonJeu3D.x86_64
+dans un terminal).
+La première ouverture est longue, une minute ou plus : l'image peut sembler
+arrêtée, c'est normal.
+
+TES PARTIES
+Elles sont gardées hors du dossier du jeu, et une nouvelle version les retrouve :
+Windows : %APPDATA%\mon-jeu      Linux : ~/.local/share/mon-jeu
+Avant de lire une partie d'une version plus ancienne, le jeu en garde une copie dans
+le sous-dossier « avant ».
+
+EFFACER LE JEU
+Supprime le dossier du jeu. Pour effacer aussi tes parties, supprime le dossier
+ci-dessus.
+
+LES AUTEURS
+Échap > Crédits dans le jeu, et le dossier Licences. Le jeu est gratuit et son code
+est libre (AGPL v3) : https://github.com/Chakapif/mon-jeu
+Certains modèles interdisent un usage commercial : ne vends pas ce jeu.
