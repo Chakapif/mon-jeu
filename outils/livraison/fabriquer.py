@@ -185,6 +185,22 @@ def copier_projet(projet, copie, dehors, garder, suivis):
 SANS_IMPORT = (".res", ".tres", ".tscn", ".scn", ".gd", ".gdshader", ".gdshaderinc", ".json", ".txt", ".import", ".uid")
 
 
+def laisser_la_reserve(copie, sortie):
+    """Ce que rien dans le jeu ne charge, dans les dossiers de reserve.txt : hors de la copie, jamais du projet."""
+    sys.path.insert(0, str(ICI))
+    import reserve
+    seuls = reserve.jamais_charges(str(copie), reserve.dossiers())
+    poids = 0
+    for r in seuls:
+        poids += os.path.getsize(copie / r)
+        for p in (copie / r, copie / (r + ".import")):
+            if p.is_file():
+                p.unlink()
+    (sortie / "reserve-laissee.txt").write_text("\n".join(seuls) + "\n")
+    noter(f"réserve laissée hors du paquet : {len(seuls)} fichiers que rien ne charge, {poids / 1e6:.1f} Mo (reserve-laissee.txt)")
+    return seuls
+
+
 def rouvrir_les_dossiers_ignores(copie):
     """Un dossier avec un .gdignore (assets/mondes) est lu tel quel par le jeu, octet par octet, et l'éditeur ne
     le voit pas : l'export le laissait dehors sans rien dire, et le sol des mondes était plat chez les joueurs.
@@ -644,6 +660,7 @@ def main(a):
         textes_restes = [r for r in restes if "(texte" in r]
         if textes_restes:
             ROUGES.append(f"{len(textes_restes)} texte(s) où un nom reste : {textes_restes[:3]}")
+        laisser_la_reserve(copie, sortie)
         donnees = travail / "donnees"
         (donnees / "godot" / "export_templates").mkdir(parents=True)
         os.symlink(modeles, donnees / "godot" / "export_templates" / VERSION_GODOT)

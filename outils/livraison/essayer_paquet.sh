@@ -48,14 +48,20 @@ lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos
 noter "parties après le premier tour : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
 lancer second 2400 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"; c2=$?
 lancer cartes 2400 --headless -- --pilote=cartes --rapport="$rapport/pilote.txt"; c3=$?
+# Une partie déjà longue, dans une autre maison : partie_avancee.json, écrite par notre pilote d'essai (niveau 46,
+# quatre quêtes finies, sac, coffre). Deux fois : la seconde relit ce que le jeu vient d'écrire.
+export JOUEUR_HOME="$neuf/maison-avancee"; mkdir -p "$JOUEUR_HOME/.local/share/mon-jeu"
+cp "$ici/partie_avancee.json" "$JOUEUR_HOME/.local/share/mon-jeu/sauvegarde.json"
+lancer avancee 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt" --photos="$rapport"; c4=$?
+lancer avancee-relue 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt"; c5=$?
 rm -f "$dossier/override.cfg"
 [ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
-erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-plats=$(cat "$rapport"/{ouverture,premier,second,cartes}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR")
-[ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat ou d'image en faute dans les journaux du jeu"
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3 (139 : le jeu a planté)"
+erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+plats=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
+[ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat, d'image en faute ou de fichier absent dans les journaux du jeu"
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5 (139 : le jeu a planté)"
 [ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
-	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ]
+	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ]
