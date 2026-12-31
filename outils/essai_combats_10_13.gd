@@ -90,7 +90,6 @@ var _heros: CharacterBody3D
 var _erreurs := 0
 var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : il y relève le héros
 var _depuis := ""
-var _points_vains := -1   # points de talent restés sans case qui réponde
 var _commit := ""
 var _charger_seulement := false
 var _reel := false         # le héros que le pilote a vraiment, au lieu du niveau de la fiche
@@ -378,65 +377,164 @@ func _noter(texte: String) -> void:
 	_ecrire("pilote", texte)
 
 
-## Comme _placer_les_points du pilote : N, un clic gauche sur la case du talent, N. Les
-## branches « tous » et « elfe » (celles du pilote pour l'arbalète), un talent qui débloque d'abord.
+# --- Les talents : recopié de outils/pilote_alpha.gd (chantier-alpha-pilote-pc, 26143eed6), pour que
+# le héros d'essai ait la barre du vrai : Soin et Grand soin d'abord ----------------------------------
+
+var _clics_rates := {}
+var _cases_absentes := {}
+
+
+## Ce qu'un bon joueur à l'arbalète prend d'abord, toutes branches confondues : de quoi se soigner
+## (Soin, puis Grand soin ; Soif de sang rend de la vie à chaque mort), de quoi tenir l'ennemi loin
+## (Roulade, Clouante), puis des règles qui servent tout le temps. Ensuite, ce qui reste de l'arc.
+## Avant, seul l'onglet déjà ouvert était lu : 9 points sur 16 dormaient au niveau 49 (044795).
+const TALENTS_D_ABORD := {"arbalete": ["soin", "grand_soin", "roulade", "soif_de_sang", "tir_puissant", "clouante", "duel",
+	"carquois_vivant", "souplesse", "econome", "elan", "fleche_explosive", "souffle_explosif"]}
+
+
+func _talent_a_prendre(talents) -> String:
+	for id: String in TALENTS_D_ABORD["arbalete"]:
+		if _cases_absentes.has(id) or talents.rang(id) > 0 or talents.talent(id).is_empty() or talents.refus(id) != "" \
+				or talents.has_method("pris_a_la_place") and str(talents.pris_a_la_place(id)) != "" \
+				or talents.has_method("est_pret") and not talents.est_pret(talents.talent(id)):
+			continue
+		return id
+	var choix := ""
+	for t in talents.talents():
+		var id := str(t.get("id", ""))
+		if not str(t.get("branche", "")) in ["tous", "elfe"] or talents.refus(id) != "" or _cases_absentes.has(id):
+			continue
+		# panneau_talents.gd, _mettre : un talent déjà pris, cliqué, est REPRIS (le point rendu) ;
+		# un choix qui en remplace un autre ne coûte rien et défait le premier. Ni l'un ni l'autre.
+		if talents.rang(id) > 0 or (talents.has_method("pris_a_la_place") and str(talents.pris_a_la_place(id)) != "") \
+				or (talents.has_method("est_pret") and not talents.est_pret(t)):
+			continue
+		if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
+			choix = id
+	return choix
+
+
+## Comme un joueur qui voit « point à placer » : N, un clic sur la case, N.
 func _placer_les_points() -> void:
 	var talents = root.get_node("Joueur").get("talents")
-	if talents == null or talents.points_restants() <= 0 or talents.points_restants() == _points_vains:
-		return  # rien de neuf depuis la dernière fois qu'aucune case ne répondait
+	if talents == null or talents.points_restants() <= 0 or _talent_a_prendre(talents) == "":
+		return
+	await _carte_prete()
 	# Personne n'ouvre ses talents avec un ennemi sur lui.
 	for e: Node in get_nodes_in_group("ennemis"):
 		if e is Node3D and e.get("etat") != null and int(e.get("etat")) in [1, 2, 3] and is_instance_valid(_joueur) \
 				and _joueur.is_inside_tree() and e.is_inside_tree() \
 				and (e as Node3D).global_position.distance_to(_joueur.global_position) < 40.0:
 			return
-	await _carte_prete()
-	var hud: Node = null
-	for n: Node in current_scene.find_children("*", "", true, false):
-		if n.get("grille_objets") != null:
-			hud = n
-			break
+	var hud := _hud_des_talents()
 	var panneau: Control = hud.get("panneau_talents") if hud != null else null
 	if panneau == null:
-		_dire("talents : %d points, pas de panneau des talents à l'écran" % talents.points_restants())
 		return
 	await _appuyer(KEY_N)
 	await _attendre(0.3)
-	var absentes := {}
 	for garde in 40:
-		var choix := ""
-		for t in talents.talents():
-			var id := str(t.get("id", ""))
-			# Un talent « choix » dont l'autre est pris : le cliquer les échangerait, sans point de plus.
-			if not str(t.get("branche", "")) in ["tous", "elfe"] or talents.refus(id) != "" or absentes.has(id) \
-					or talents.pris_a_la_place(id) != "":
-				continue
-			if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
-				choix = id
+		var choix := _talent_a_prendre(talents)
 		if choix == "" or talents.points_restants() <= 0:
 			break
-		if not is_instance_valid(panneau):
-			return
+		await _ouvrir_l_onglet(panneau, str(talents.talent(choix).get("branche", "")))
 		var case_: Control = null
 		for n: Node in panneau.find_children("*", "Control", true, false):
 			var d = n.get("_donnees")
 			if d is Dictionary and str(d.get("id", "")) == choix and (n as Control).is_visible_in_tree():
 				case_ = n as Control
 				break
+		if case_ != null:
+			await _defiler_jusqu_a(case_)
 		if case_ == null:
-			absentes[choix] = true
+			_dire("points : la case de « %s » n'est pas à l'écran : un autre" % choix)
+			_cases_absentes[choix] = true
 			continue
 		var avant: int = talents.points_mis()
 		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 		await _attendre(0.2)
-		if talents.points_mis() == avant:
-			_dire("talents : clic sur « %s » sans effet (%s) : un autre" % [choix, talents.refus(choix)])
-			absentes[choix] = true
+		if talents.points_mis() == avant and talents.rang(choix) == 0:
+			# Un clic perdu (la page finissait de s'ouvrir) n'est pas un refus : quatre essais avant d'y
+			# renoncer (045337, traite 3 : le Soin perdu pour toute l'histoire au premier clic).
+			_clics_rates[choix] = int(_clics_rates.get(choix, 0)) + 1
+			_dire("points : clic sur « %s » sans effet (%s), %d fois : %s" % [choix, talents.refus(choix), _clics_rates[choix],
+				"il réessaie" if int(_clics_rates[choix]) < 4 else "un autre"])
+			if int(_clics_rates[choix]) >= 4:
+				_cases_absentes[choix] = true
+			await _attendre(0.4)
 			continue
-		_dire("talent placé à l'écran : %s (%d restants)" % [choix, talents.points_restants()])
-	_points_vains = talents.points_restants()
+		_dire("point placé : %s (%d restants)" % [choix, talents.points_restants()])
+	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
 	if is_instance_valid(panneau) and panneau.visible:
 		await _appuyer(KEY_N)
+
+
+## Une case plus bas dans une page qui défile : la molette, jusqu'à ce qu'elle soit entière à l'écran.
+func _defiler_jusqu_a(case_: Control) -> void:
+	var page: Node = case_.get_parent()
+	while page != null and not page is ScrollContainer:
+		page = page.get_parent()
+	if page == null:
+		return
+	var vue := (page as Control).get_global_rect()
+	for i in 40:
+		var place := case_.get_global_rect()
+		if vue.encloses(place.grow(-2.0)):
+			return
+		var bas := place.end.y > vue.end.y
+		_souris(vue.get_center())
+		_souris(vue.get_center(), MOUSE_BUTTON_WHEEL_DOWN if bas else MOUSE_BUTTON_WHEEL_UP, true)
+		_souris(vue.get_center(), MOUSE_BUTTON_WHEEL_DOWN if bas else MOUSE_BUTTON_WHEEL_UP, false)
+		await process_frame
+		await process_frame
+
+
+## Un clic sur l'onglet de la branche (panneau_talents.gd), si ce n'est pas celui qui est ouvert.
+func _ouvrir_l_onglet(panneau: Control, branche: String) -> void:
+	var barre = panneau.get("_onglets")
+	var pages = panneau.get("_pages")
+	if not barre is TabBar or not pages is Array or not branche in pages:
+		return
+	var i: int = (pages as Array).find(branche)
+	if (barre as TabBar).current_tab == i:
+		return
+	await _clic((barre as TabBar).get_global_transform() * (barre as TabBar).get_tab_rect(i).get_center(), MOUSE_BUTTON_LEFT)
+	await _attendre(0.2)
+
+
+## Un sort appris quand la barre est pleine reste sans case : clic droit sur lui dans la fenêtre des
+## talents, puis un clic sur la case de la barre qui sert le moins ([param a_la_place], dans l'ordre).
+func _mettre_dans_la_barre(panneau: Control, sort: String, a_la_place: Array) -> void:
+	var hud := _hud_des_talents()
+	if hud == null or hud.get("emplacements_sorts") == null or not panneau.visible or not panneau.has_method("onglet"):
+		return
+	var ids: Array = hud.emplacements_sorts.map(func(e) -> String: return str(e.sort_actuel.get("id", "")) if e.sort_actuel is Dictionary else "")
+	var libres = panneau.get("_libres")
+	if sort in ids or not libres is Node or not sort in (libres as Node).get_meta("ids", []):
+		return
+	var k := -1
+	for moins: String in a_la_place:
+		if k < 0:
+			k = ids.find(moins)
+	var case_: Control = null
+	for n: Node in (libres as Node).get_children():
+		if n is Control and str(n.get("id_sort")) == sort:
+			case_ = n
+	if k < 0 or case_ == null:
+		_dire("barre : « %s » appris, pas de case à lui donner (barre : %s)" % [sort, ", ".join(PackedStringArray(ids))])
+		return
+	await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await _attendre(0.2)
+	await _clic((hud.emplacements_sorts[k] as Control).get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await _attendre(0.2)
+	var apres: Dictionary = hud.emplacements_sorts[k].sort_actuel if hud.emplacements_sorts[k].sort_actuel is Dictionary else {}
+	_dire("barre : « %s » à la place de « %s », case %d : %s" % [sort, ids[k], k + 1, "fait" if str(apres.get("id", "")) == sort else "RATÉ"])
+
+
+func _hud_des_talents() -> Node:
+	for n: Node in current_scene.find_children("*", "", true, false):
+		if n.get("grille_objets") != null:
+			return n
+	return null
 
 
 ## /histoire peut ouvrir une autre carte (la 11 : le grand siège) : on attend qu'elle soit là.
