@@ -53,6 +53,7 @@ const PARTIE := "user://essai_pilote_combats.json"
 ## module est res://outils/pilote_combats/<identifiant>.gd, comme pour le pilote de l'alpha.
 const ESSAIS := {
 	"06_l_eglise_noire": "",
+	"08_le_chien_de_la_porte": "08_le_chien_de_la_porte/gnipa",
 	"09_le_roi_sans_couronne": "",
 	"10_les_dix_vagues": "10_les_dix_vagues/noms",
 	"10b_les_sept_feux": "",
@@ -69,6 +70,10 @@ const ESSAIS := {
 ## donne un niveau). 49 dans cette partie, gardé jusqu'à la 11 : il ne peut qu'en avoir plus. Après la
 ## nuit du siège : 60, atteint dans l'essai 044572 en partant pourtant du niveau 30.
 const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044795.json"
+## La vraie partie d'une chaîne, telle quelle, au début de cette quête : rien n'est fabriqué.
+const PARTIES_GARDEES := {"8": "res://outils/pilote_combats_essai/heros_apres_07_045166.json"}
+## Passées par commande ici : des marches et des paroles, jouées par le pilote commun.
+const PASSEES_ICI := ["08_le_chien_de_la_porte/enchanter", "08_le_chien_de_la_porte/ruines"]
 const NIVEAUX_REELS := {"5": 49, "6": 49, "7": 49, "8": 49, "9": 49, "10": 49, "10 bis": 49, "11": 49}
 const NIVEAU_REEL_ENSUITE := 60
 const ESSAI_MAX_S := 6000.0
@@ -177,7 +182,7 @@ func _lancer() -> void:
 			DirAccess.remove_absolute(PARTIE + suffixe)
 	if _reel:
 		var partie := FileAccess.open(PARTIE, FileAccess.WRITE)
-		partie.store_string(FileAccess.get_file_as_string(PARTIE_DU_PILOTE))
+		partie.store_string(FileAccess.get_file_as_string(PARTIES_GARDEES.get(_quete, PARTIE_DU_PILOTE)))
 		partie.close()
 	sauvegarde.chemin_carnet = "user://essai_pilote_combats_manches.cfg"
 	sauvegarde._automatique = true
@@ -236,7 +241,7 @@ func _lancer() -> void:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
 		var etape: Dictionary = der.etape_en_cours()
-		var dit := await _jouer_le_module(module, der, etape, cle)
+		var dit := "" if cle in PASSEES_ICI else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
 		if dit == "" and cle.begins_with("16_les_cinq_prisonniers/") and not cle.ends_with("/dragon"):
@@ -482,6 +487,9 @@ func _fabriquer(der) -> void:
 		var arbalete := Butin.cle("arbalete", "commun", 1)
 		joueur.inventaire.ajouter(arbalete, 1)
 		_dire("fabriqué : arbalète %s, mise : %s" % [arbalete, joueur.equiper("arme", arbalete)])
+	if _reel and PARTIES_GARDEES.has(_quete):
+		_dire("PARTIE GARDÉE d'une chaîne, telle quelle : %s ; rien de fabriqué" % PARTIES_GARDEES[_quete])
+		return
 	for fiche: Dictionary in Recit.quetes(der.dossier):
 		if fiche["rang"] >= _fiche["rang"]:
 			continue

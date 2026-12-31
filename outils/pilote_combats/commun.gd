@@ -17,8 +17,9 @@ const PORTEE_CONTACT := 1.6
 const CLIC_S := 2.0       # il reclique sur la cible si elle n'est pas engagée, au plus toutes les 2 s
 const TOUCHE_1_S := 1.2
 const BARRE_S := 0.7      # une attaque de la barre, au plus toutes les 0,7 s
-const DEFENSES := ["roulade", "dash", "blocage"]
+const DEFENSES := ["roulade", "dash", "blocage", "soin"]  # « soin » : pas une attaque
 const ESQUIVE_S := 0.5    # le pas de côté, après un gros coup annoncé
+const ESQUIVE_ENTRE_S := 1.5  # au plus un pas de côté toutes les 2 s
 
 var cible: Node3D = null
 var rester := false        # vrai : il ne marche pas vers elle (le bord d'une tour)
@@ -111,10 +112,12 @@ func frapper(p) -> bool:
 	var vers: Vector3 = cible.global_position - p._joueur.global_position
 	var d := Vector2(vers.x, vers.z).length()
 	var tourne: bool = p._orienter(vers)
-	if esquiver_l_annonce(p):
-		return true
+	# Le pas de côté ne coupe pas le tir : à plusieurs ennemis, les annonces se suivent, et
+	# s'arrêter de tirer à chacune, c'est ne plus jamais tirer.
+	var s_ecarte := esquiver_l_annonce(p)
 	var loin := d > portee(p) * 0.85
-	tenir(p, KEY_W, loin and not rester)
+	if not s_ecarte:
+		tenir(p, KEY_W, loin and not rester)
 	if tourne and d <= portee(p) + 0.5:
 		var t: float = p._temps
 		if t - _clic_a > CLIC_S and not _engagee(p):
@@ -135,7 +138,7 @@ func frapper(p) -> bool:
 func esquiver_l_annonce(p) -> bool:
 	var t: float = p._temps
 	var annonce: float = float(p.get("_annonce_a")) if p.get("_annonce_a") != null else -100.0
-	if not rester and annonce > _esquive_vue and t - annonce > 0.25 and t - annonce < 0.9:
+	if not rester and annonce > _esquive_vue and t - annonce > 0.25 and t - annonce < 0.9 and t - _esquive_jusqu_a > ESQUIVE_ENTRE_S:
 		_esquive_vue = annonce
 		_esquive_jusqu_a = t + ESQUIVE_S
 		_cote = -_cote
