@@ -575,6 +575,10 @@ func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 		_verifier(str(d.etape_en_cours().get("id", "")) != etape, "« %s » faite à pied en %d s, en %s" % [etape, images / 60.0, current_scene.get_node("Player").global_position.round()])
 	_verifier(joueur.inventaire.compter("pain") == pains - 1 and joueur.histoire.sait("paye:portions"), "une portion de chaque est laissée au gué (pain : %d, puis %d)" % [pains, joueur.inventaire.compter("pain")])
 	_verifier(_lignes.filter(func(l: String) -> bool: return "figurant posé : captif_du_nord" in l).size() == 3, "trois réfugiés autour du feu")
+	var enfouis := current_scene.get_children().filter(func(n: Node) -> bool: return n.name == "FeuDuGue" or "Figurant_captif" in str(n.name)).filter(func(n: Node3D) -> bool:
+		var touche := n.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(n.global_position + Vector3.UP * 3.0, n.global_position + Vector3.DOWN * 3.0, 1))
+		return touche.is_empty() or absf(touche["position"].y - n.global_position.y) > 0.25)
+	_verifier(enfouis.is_empty(), "ils ont les pieds au sol, et le feu aussi %s" % [enfouis.map(func(n: Node3D) -> Vector3: return n.global_position)])
 	for i in 60 * 40:
 		if str(d.etape_en_cours().get("id", "")) == "nuit":
 			break
