@@ -1,5 +1,5 @@
 {
-	"_etat": "jouable : les sept feux d'alarme (scripts/lieux/feux/), entre les dix vagues et la nuit du grand siège. les_feux.gd regarde les bûchers eux-mêmes : le premier à la torche, le deuxième tenu par ses deux gardes, le sixième au bois mouillé ; les autres répondent seuls. Puis le repli jusqu'à la porte de guerre, venu de la quête 10. Rien ne change dans les feux, leurs gardes, ni la charge de l'aube, qui n'en dépend pas. Le « b » du nom de fichier la range après la 10 sans renuméroter (recit.gd). Choix provisoires : la place, les phrases, la pièce.",
+	"_etat": "jouable : les sept feux d'alarme (scripts/lieux/feux/), entre les dix vagues et la nuit du grand siège. les_feux.gd regarde les bûchers eux-mêmes : le premier à la torche, le deuxième tenu par ses deux gardes, le sixième au bois mouillé ; les autres répondent seuls. La colline et le carrefour se laissent : au bout de « laisse_apres_s » secondes passées tout près sans y arriver, ou arrivé à la porte de guerre, la chaîne est coupée (« perdu:feux ») et la quête continue. Puis le repli jusqu'à la porte de guerre, venu de la quête 10. Rien ne change dans les feux, leurs gardes, ni la charge de l'aube, qui n'en dépend pas. Le « b » du nom de fichier la range après la 10 sans renuméroter (recit.gd). Choix provisoires : la place, les phrases, la pièce.",
 	"titre": "Les sept feux",
 	"acte": 2,
 	"lieu": "de la fourche du départ à la porte de guerre",
@@ -57,14 +57,36 @@
 			"exemple": "[histoire] passage : feu 2 pris",
 			"journal": "Porte le feu au bûcher de la colline. Il est gardé.",
 			"reglages": {
-				"feu": 2
+				"feu": 2,
+				"laisse_a": [
+					-75,
+					-203,
+					18
+				],
+				"laisse_apres_s": 240,
+				"pres_m": 40,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Le bois ne prendra pas. La chaîne est coupée.",
+						"voix": ""
+					},
+					{
+						"qui": "",
+						"texte": "Personne, au loin, ne verra rien.",
+						"voix": ""
+					}
+				]
 			},
 			"phrases": [],
 			"phrases_fin": [
 				{
 					"qui": "",
 					"texte": "Un feu répond, sur la grande tour. Puis un autre, plus loin.",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"non:perdu:feux": true
+					}
 				}
 			],
 			"lieu": [
@@ -82,25 +104,48 @@
 			"exemple": "[histoire] passage : feu 6 pris",
 			"journal": "Un feu ne répond pas, au carrefour. Porte-lui la torche.",
 			"reglages": {
-				"feu": 6
+				"feu": 6,
+				"laisse_a": [
+					-75,
+					-203,
+					18
+				],
+				"laisse_apres_s": 240,
+				"pres_m": 40,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "La chaîne s'arrête ici. Personne, au loin, ne verra rien.",
+						"voix": ""
+					}
+				]
 			},
 			"phrases": [
 				{
 					"qui": "",
 					"texte": "La chaîne s'arrête avant la porte de guerre. Le bois a pris l'eau.",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"non:perdu:feux": true
+					}
 				}
 			],
 			"phrases_fin": [
 				{
 					"qui": "",
 					"texte": "Le dernier feu prend à son tour.",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"non:perdu:feux": true
+					}
 				},
 				{
 					"qui": "",
 					"texte": "Personne ne sait si quelqu'un regarde.",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"non:perdu:feux": true
+					}
 				}
 			],
 			"lieu": [
@@ -145,14 +190,12 @@
 			"ou": "à la porte de guerre, sur la route de la gorge"
 		}
 	],
-	"memoire": {
-		"fait:feux_allumes": true
-	},
+	"memoire": {},
 	"donne": {
 		"emplacement": "epaules",
 		"rarete": "rare"
 	},
-	"passe": "Sept feux, de la fourche à la porte de guerre. Le château brûlait derrière.",
+	"passe": "Des feux, de la fourche à la porte de guerre. Le château brûlait derrière.",
 	"a_tester": {
 		"lieu": [
 			-32,
