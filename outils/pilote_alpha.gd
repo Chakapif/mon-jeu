@@ -2442,8 +2442,8 @@ func _est_a_distance() -> bool:
 
 ## Posé à côté, tourné vers lui, W puis 1, soigné entre deux coups.
 func _tuer(cible: Node3D) -> bool:
-	if _sans_aide:
-		return await _combattre(cible)
+	if _sans_aide or _facon != null:
+		return await _combattre(cible)  # la façon se bat elle-même ; avec aides, la vie tenue
 	_tricher("combat raccourci : posé à côté, soigné à chaque coup")
 	for essai in 8:
 		if not is_instance_valid(cible) or not cible.est_vivant():
