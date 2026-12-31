@@ -41,3 +41,26 @@ Chaque poste a ses propres dossiers et ses propres noms : copier [`reglages.exem
 
 Les simulations refont en court les règles du butin et des marchands : à reprendre si ces règles changent. Les autres
 dossiers fabriquent un modèle ou un lieu précis.
+
+## Les combats des quêtes : `pilote_combats/<quête>.gd`
+
+Le pilote de l'alpha charge `pilote_combats/<identifiant de la quête>.gd` s'il existe (par exemple `04_le_phare.gd` : l'identifiant est le début de la clé d'étape, avant le `/`). C'est un `RefCounted`, créé une fois par quête, recréé après chaque mort. Le pilote l'appelle au début de chaque étape de cette quête :
+
+- `func debut(pilote, etape: Dictionary) -> bool`. L'appel peut attendre (`await`). Vrai : le module prend l'étape. Faux : le pilote commun la joue.
+- `func image(pilote, etape: Dictionary) -> bool`. Appelée à chaque image physique, sans `await`, tant qu'elle rend vrai, que l'étape n'a pas changé, que le héros vit, et au plus 900 s.
+- `func fin(pilote, etape: Dictionary) -> void`. L'appel peut attendre. Les touches sont lâchées après.
+
+`etape` est la fiche de l'étape (`id`, `type`, `cible`…) ; `pilote._histoire.deroulement.cle_de_l_etape()` donne la clé.
+
+Ce qu'un module a le droit de faire : **lire** tout l'état du jeu, et **envoyer touches et souris** par le pilote :
+
+- `pilote._touche(KEY_W, true)` tient une touche et `pilote._touche(KEY_W, false)` la lâche ;
+- `await pilote._appuyer(KEY_1)` appuie une fois ;
+- `await pilote._clic(point_ecran, MOUSE_BUTTON_RIGHT)` clique ;
+- `pilote._orienter(vers)` tourne avec A et D (vrai quand c'est fait) ;
+- `pilote._noter(texte)` écrit au journal.
+
+Pour lire, il a `pilote._joueur`, `pilote._camera`, `pilote._ennemi_proche(m)`, `pilote._personnage()`, `pilote._prochain_pas(point)`, `pilote._temps`.
+
+Interdit : aucune commande, aucune écriture d'un nœud du jeu (place, cap, vitesse, vie, objet, talent, étape), ni `_teleporter`, `_tricher`, `_soigner` ou `_tuer`. `verifier_traversee.py <journal> pilote_alpha.gd` rougit sur ces lignes. La mort n'est pas au module : le pilote compte, relève le héros et rejoue la quête.
+
