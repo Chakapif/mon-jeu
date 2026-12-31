@@ -98,7 +98,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure doit voir cet anneau. Sa forge est au marché de la forteresse.",
+					"texte": "Isaure doit voir cet anneau. Son étal est au marché de la forteresse.",
 					"voix": ""
 				}
 			]
@@ -107,7 +107,7 @@
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Retourne voir Isaure, à sa forge, au marché de la forteresse.",
+			"journal": "Retourne voir Isaure, à son étal, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "",
@@ -163,13 +163,13 @@
 				0,
 				-13
 			],
-			"ou": "à la forge d'Isaure, au marché de la forteresse"
+			"ou": "à l'étal d'Isaure, au marché de la forteresse"
 		}
 	],
 	"phrases_fin": [
 		{
 			"qui": "",
-			"texte": "Isaure retourne à la forge. Elle ne pleure pas.",
+			"texte": "Isaure retourne à son étal. Elle ne pleure pas.",
 			"voix": ""
 		}
 	],
