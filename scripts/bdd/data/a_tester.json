@@ -455,6 +455,12 @@
 					"trace": "\\[sécurité\\] /lieu plateau : posé"
 				},
 				{
+					"id": "village_du_nord",
+					"texte": "Jamais vu : le village, derrière la porte de guerre",
+					"commande": "/lieu village_du_nord",
+					"trace": "\\[sécurité\\] /lieu village_du_nord : posé"
+				},
+				{
 					"id": "marche",
 					"fiche": "etals_pilles",
 					"texte": "Jamais vu : le marché brûle, rebâtis l'étal"

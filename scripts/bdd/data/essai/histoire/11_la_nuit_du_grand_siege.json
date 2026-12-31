@@ -126,6 +126,39 @@
 			]
 		},
 		{
+			"id": "village",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : le village",
+			"exemple": "[histoire] passage : le village",
+			"journal": "Leur village est plus loin, sur la route de la gorge.",
+			"reglages": {
+				"mode": "passer",
+				"pres_m": 24.0,
+				"passage": "le village"
+			},
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Leur village est sur la route. Personne n'a répondu, là-bas.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des feux brûlent encore. Les maisons sont vides.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				105,
+				0,
+				-365
+			],
+			"ou": "au village, derrière la porte de guerre"
+		},
+		{
 			"id": "route",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/partir.gd",
@@ -136,9 +169,9 @@
 				"attente_s": 3.0
 			},
 			"lieu": [
-				-66,
+				105,
 				0,
-				-348
+				-365
 			],
 			"ou": "là où tu es : le chemin de la gorge descend d'ici",
 			"ici": true
