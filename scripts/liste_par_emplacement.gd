@@ -6,7 +6,7 @@ extends ScrollContainer
 ## vend un marchand (rayon_marchand.gd). Trois colonnes, celles du profil
 ## ("colonne" dans emplacements.json). Pour chaque emplacement : son nom, ce que le
 ## joueur y porte, et un bouton par objet avec ce qu'il apporte. Ce qui ne s'équipe
-## pas a sa rubrique, dans la colonne la moins remplie. Une colonne trop haute donne
+## pas a sa rubrique, dans la colonne la moins remplie (la nourriture et les sacs, chacun la sienne). Une colonne trop haute donne
 ## sa dernière rubrique à la moins remplie ; s'il y a vraiment trop d'objets, la
 ## liste défile.
 ## Une liste qui en hérite change _texte() et _adapter().
@@ -17,6 +17,7 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Sacs := preload("res://scripts/sacs.gd")
+const Repas := preload("res://scripts/nourriture/repas.gd")
 const COLONNES := ["gauche", "droite", "bas"]
 const ECART := 12
 const TAILLE_ICONE := 22
@@ -64,9 +65,13 @@ func montrer(cles: Array) -> bool:
 	boutons.clear()
 	var par_sorte := {}
 	var sacs: Array = []  # les sacs à vendre (sacs.gd) : leur rubrique à eux
+	var repas: Array = []  # la nourriture (nourriture/repas.gd) : la sienne aussi, sinon Gaspard défile
 	for cle: String in cles:
 		if Sacs.est_un_sac(cle):
 			sacs.append(cle)
+			continue
+		if Repas.est_de_la_nourriture(cle):
+			repas.append(cle)
 			continue
 		# La longue-vue a sa place à part : elle va avec les autres objets, sinon on ne la verrait pas.
 		var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
@@ -85,6 +90,8 @@ func montrer(cles: Array) -> bool:
 	_equilibrer(hauteur_colonne if hauteur_colonne > 0.0 else hauteur_max)
 	if par_sorte.has(""):
 		_rubrique(_la_moins_remplie(), titre_autres, "", par_sorte[""])
+	if not repas.is_empty():
+		_rubrique(_la_moins_remplie(), "Nourriture", "", repas)
 	if not sacs.is_empty():
 		_rubrique(_la_moins_remplie(), "Sacs", "", sacs)
 	for colonne in _colonnes.get_children():
