@@ -34,7 +34,7 @@
 		{"id": "guerrier", "nom": "Épée", "icone": "res://assets/icones/objets/epee.svg"},
 		{"id": "mage", "nom": "Magie", "icone": "res://assets/icones/objets/baton.svg"},
 		{"id": "sicaire", "nom": "Sicaire", "icone": "res://assets/icones/classes/piqure.svg"},
-		{"id": "tisseombre", "nom": "Tisseombre", "icone": "res://assets/icones/tisseombre/forme_du_vide.svg", "paliers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+		{"id": "tisseombre", "nom": "Tisseombre", "icone": "res://assets/icones/tisseombre/forme_du_vide.svg", "paliers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "regle": "Ce que ta malédiction ronge te revient en vie."},
 		{"id": "tous", "nom": "Pour tous", "icone": "res://assets/icones/talents/elan.svg"}
 	],
 	"_choix": "Le titre de chaque groupe où l'on ne prend qu'une option, quand il ne suit pas un sort de l'arbre.",

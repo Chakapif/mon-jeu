@@ -28,13 +28,15 @@
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
-	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois.",
+	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ».",
 	"malediction": {
 		"duree_s": 12.0,
 		"toutes_les_s": 1.0,
 		"voisins": 2,
 		"rayon_m": 10.0,
-		"maximum": 8
+		"maximum": 8,
+		"vie_rendue": 1.0,
+		"vie_regroupee_s": 1.0
 	},
 	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit. S'il meurt : rien.",
 	"dernier_mot": {
@@ -103,7 +105,7 @@
 		{
 			"id": "malediction",
 			"nom": "Malédiction",
-			"explication": "Ronge l'ennemi pendant 12 s, une fois par seconde. S'il meurt, elle passe à deux voisins.",
+			"explication": "Ronge l'ennemi pendant 12 s, une fois par seconde. S'il meurt, elle passe à deux voisins. Ce qu'elle ronge te revient en vie.",
 			"icone": "res://assets/icones/tisseombre/malediction.svg",
 			"type": "magique",
 			"cout_mana": 20,

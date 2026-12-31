@@ -63,7 +63,7 @@ func _lancer() -> void:
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
 	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["nourrir", _nourrir], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["maelle", _maelle], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
@@ -300,6 +300,70 @@ func _sorts() -> void:
 	_verifier(maudit_avant and not _t.est_maudit(ennemi) and not _t.est_maudit(voisin), "la cible retirée vivante de la carte : la malédiction s'arrête, sans erreur")
 	ennemi.free()
 	_banc.ennemis.erase(ennemi)
+
+
+## La vie rendue par la malédiction, lue au journal depuis la ligne [param depuis] :
+## [ce qu'elle a rendu, combien de lignes].
+func _rendu_au_journal(depuis: int) -> Array:
+	var rendu := 0
+	var lignes := 0
+	for l: String in _traces.slice(depuis):
+		if l.begins_with("[tisseombre] la malédiction le nourrit : +"):
+			rendu += int(l.get_slice("+", 1).get_slice(" ", 0))
+			lignes += 1
+	return [rendu, lignes]
+
+
+## Maudits, rongés pendant [param s] secondes puis libérés : [ôté en tout, rendu, lignes au journal].
+func _ronger(ennemis: Array, s: float) -> Array:
+	var depuis := _traces.size()
+	var avant: int = _p.obtenir_pv()
+	var pv: Array = ennemis.map(func(e: Node3D) -> int: return e.personnage.obtenir_pv())
+	for e: Node3D in ennemis:
+		_t._maudire(e)
+	await _secondes(s)
+	_t._maudits.clear()
+	var ote := 0
+	for i in ennemis.size():
+		ote += pv[i] - ennemis[i].personnage.obtenir_pv()
+	var rendu: int = _p.obtenir_pv() - avant
+	await _secondes(1.2)  # le dernier regroupement s'écrit
+	return [ote, rendu] + _rendu_au_journal(depuis)
+
+
+func _nourrir() -> void:
+	print("\n-- La malédiction le nourrit --")
+	var ennemi := await _nouveau()
+	_p.definir_pv(1)
+	var r: Array = await _ronger([ennemi], 3.05)
+	var chiffres: Node = _banc.scene.get_node_or_null("ChiffresDegats")
+	var vert: bool = chiffres != null and chiffres._actifs.any(func(c) -> bool: return c.genre == "soin" and c.texte.begins_with("+"))
+	_verifier(r[0] > 0 and r[1] >= r[0] and r[2] == r[0] and r[3] >= 1 and r[3] <= 3,
+		"un ennemi : %d ôtés en 3 s, %d rendus (%.1f de vie par seconde), %d au journal en %d lignes" % [r[0], r[1], r[1] / 3.0, r[2], r[3]])
+	_verifier(vert, "un chiffre vert « + » au-dessus du héros")
+	var huit: Array = [ennemi]
+	for i in 7:
+		huit.append(_banc.poser(Vector3(-6.0 + 2.0 * i, 0.0, 12.0)))
+	_p.definir_pv(1)
+	r = await _ronger(huit, 2.05)
+	_verifier(r[2] == mini(r[0], _p.obtenir_pv_max() - 1) and r[1] >= r[2] and r[3] >= 1 and r[3] <= 2,
+		"huit ennemis : %d ôtés en 2 s, %d rendus (%.1f de vie par seconde, vie max %d), %d lignes" % [r[0], r[2], r[0] / 2.0,
+		_p.obtenir_pv_max(), r[3]])
+	_verifier(_traces.any(func(l: String) -> bool: return l.begins_with("[tisseombre] la malédiction le nourrit") and "8 ennemis" in l),
+		"chacun des huit compte")
+	_p.definir_pv(_p.obtenir_pv_max() - 1)
+	r = await _ronger([ennemi], 1.05)
+	_verifier(_p.obtenir_pv() == _p.obtenir_pv_max() and r[2] == 1, "jamais au-dessus de sa vie max (%d/%d)" % [_p.obtenir_pv(), _p.obtenir_pv_max()])
+	ennemi = await _nouveau()
+	ennemi.personnage.definir_pv(5)
+	_p.definir_pv(1)
+	r = await _ronger([ennemi], 1.05)
+	_verifier(not ennemi.est_vivant() and r[0] == 5 and r[2] == 5, "un ennemi à 5 de vie : 5 rendus, pas la morsure entière (%d)" % r[2])
+	ennemi = await _nouveau()
+	ennemi.personnage.invulnerable = true
+	_p.definir_pv(1)
+	r = await _ronger([ennemi], 2.05)
+	_verifier(r[0] == 0 and r[2] == 0 and r[3] == 0, "un ennemi intouchable : rien de rendu (%d, %d de vie gagnés)" % [r[2], r[1]])
 
 
 func _sous_la_cible() -> void:
