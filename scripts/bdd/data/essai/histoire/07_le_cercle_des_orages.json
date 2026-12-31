@@ -1,5 +1,5 @@
 {
-	"_etat": "premier jet jouable (acte 2a) : Aldric, le chemin vers le nuage, le gardien (combat du lieu « orages », inchangé), la voix dans l'orage (voix_dans_l_orage.gd). Déjà vaincu plus tôt dans la partie : l'étape du gardien est faite à l'arrivée. Textes, durées et pièce donnée : choix provisoires.",
+	"_etat": "premier jet jouable (acte 2a) : Aldric, sa bête qui a brisé sa chaîne (l'éléphant sauvage, en_chemin.gd : abattue ou laissée), le chemin vers le nuage, le gardien (combat du lieu « orages », inchangé), la voix dans l'orage (voix_dans_l_orage.gd). Déjà vaincu plus tôt dans la partie : l'étape du gardien est faite à l'arrivée. Textes, durées et pièce donnée : choix provisoires.",
 	"titre": "Le cercle des orages",
 	"acte": 2,
 	"lieu": "le nuage qui ne bouge pas",
