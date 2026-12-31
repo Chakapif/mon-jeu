@@ -31,7 +31,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
-| La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
+| La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 — le vieux roi sur son trône : quête 9, après Thibault | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros |  | à mettre dans l'histoire | à pied |  |
 | La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
 | Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |

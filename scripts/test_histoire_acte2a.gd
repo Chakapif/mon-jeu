@@ -318,6 +318,7 @@ func _jusqu_au_roi() -> Node3D:
 	_commencer(9)
 	var dit := _parler("pnj_marchand_armures")
 	_verifier(dit.contains("couronne") and _a_vu("dit : thibault : Qui porte la couronne"), "Thibault y croit, au journal : %s" % dit.get_slice("\n", 0))
+	await _le_trone()
 	_verifier(_etape() == "tumulus", "puis on part vers le tumulus")
 	var tumulus := LieuVivant.trouver(self, "tumulus")
 	_verifier(tumulus != null, "le tumulus est sur la carte")
@@ -330,6 +331,21 @@ func _jusqu_au_roi() -> Node3D:
 	root.get_node("Debug").noter("combat", "roi du tumulus : temps 2")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Laisse-la-moi. Je t'en prie."), 20.0), "il supplie : « Laisse-la-moi. Je t'en prie. »")
 	return tumulus
+
+
+# Le vieux roi sur son trône de pierre, au fond de la grande salle (en_chemin.gd) : devant lui,
+# la ligne du trône au journal, l'étape est faite.
+func _le_trone() -> void:
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : thibault : Le vieux roi"), 3.0) and _etape() == "trone",
+		"Thibault parle du vieux roi : l'étape du trône (%s)" % _etape())
+	var trones := current_scene.find_children("Trone", "StaticBody3D", true, false).filter(func(n: Node) -> bool: return n.get_node_or_null("Devant") != null)
+	_verifier(trones.size() == 1, "le trône est dans la grande salle (%d)" % trones.size())
+	if trones.size() != 1:
+		return
+	var devant: Node3D = trones[0].get_node("Devant")
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, devant.global_position - Vector3.UP * 0.7))
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "trone", 5.0), "devant le trône, l'étape est faite (%s)" % _etape())
+	_verifier(_a_vu("\\[salle\\] devant le trône") and _a_vu("dit :  : Il ne lève pas les yeux"), "au journal : devant le trône, et ce qu'on voit")
 
 
 func _sortir_et_lever(tumulus: Node3D) -> void:
