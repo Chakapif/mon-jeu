@@ -5,7 +5,7 @@
 2. le pilote de l'alpha la joue en traversée (héros mortel, aucune aide), jusqu'à la fin de cette
    quête (jusqu_a=N), sans autre commande ;
 3. journal et table dans pilote_combats_qNN_journal.txt et pilote_combats_qNN_table.md.
-S'arrête de lui-même à la première SCRIPT ERROR, après 180 s sans rien écrire, ou à --duree ;
+S'arrête de lui-même à la première SCRIPT ERROR, à la première mort du héros, après 180 s sans rien écrire, ou à --duree ;
 ferme toujours le Godot qu'il a ouvert (finally, et sur SIGTERM)."""
 import os, signal, subprocess, sys, time, selectors
 
@@ -58,6 +58,12 @@ def jouer(commande, nom):
             if "SCRIPT ERROR" in t:
                 print(f"[lancer_essai] ARRÊT : première SCRIPT ERROR dans {nom}", flush=True)
                 fermer(); return 99
+            if "pilote : MORT n°" in t:
+                # Un essai ciblé : la mort à l'étape visée dit ce qu'il fallait savoir ; la suite
+                # (relevé en quête 1) rejouerait toute l'histoire pour rien.
+                time.sleep(2)
+                print(f"[lancer_essai] ARRÊT : première mort du héros, l'essai ciblé s'arrête là", flush=True)
+                fermer(); return 98
     p.wait()
     print(f"[lancer_essai] {nom} : code {p.returncode}", flush=True)
     return p.returncode
