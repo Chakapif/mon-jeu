@@ -2772,6 +2772,10 @@ func _envoyer_la_touche(code: Key, enfoncee: bool) -> void:
 	evenement.keycode = code
 	evenement.pressed = enfoncee
 	Input.parse_input_event(evenement)
+	# Godot garde les touches jusqu'à l'image suivante. Chez un joueur, c'est 1/60 s ; ici, sans écran et
+	# serveur chargé, jusqu'à huit pas de physique par image : il tournait et avançait trop loin
+	# (045201 : 2,5 rad/s, des tours sans fin en haut du phare). Elles passent donc tout de suite.
+	Input.flush_buffered_events()
 
 
 func _appuyer(code: Key) -> void:
@@ -5827,7 +5831,9 @@ func _passer_au_coffre() -> void:
 		return
 	var coffre := _noeud_au_script("/coffre_personnel.gd")
 	var apres_une_mort := _morts_traversee > _morts_au_coffre
-	if coffre == null or _distance(coffre) > (260.0 if apres_une_mort else 120.0):
+	if not apres_une_mort:
+		return  # y ranger ses doubles ne sert qu'au héros suivant : une minute perdue par quête
+	if coffre == null or _distance(coffre) > 260.0:
 		return
 	_coffre_a = _temps
 	_noter("coffre personnel, à %.0f m%s : il y va" % [_distance(coffre), " (après la mort n° %d)" % _morts_traversee if apres_une_mort else ""])
