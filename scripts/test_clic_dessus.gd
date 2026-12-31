@@ -203,10 +203,11 @@ func _ennemi_derriere_elle() -> void:
 # Ce qui décide du clic sur elle en combat (dialogue.gd, accompagnement.gd), pour un échec.
 func _pourquoi_elle(ennemi: Node3D) -> String:
 	var suivi := _maelle.get_node_or_null("Accompagnement")
-	return " (laisse viser derrière : %s, état : %s, à %.1f m du héros, ennemi épargné : « %s », calque de l'ennemi : %d, en combat : %s)" % [
+	return " (laisse viser derrière : %s, état : %s, à %.1f m du héros, ennemi épargné : « %s », calque de l'ennemi : %d, vivant : %s, groupes : %s, marques : %s, en combat : %s)" % [
 		_maelle.get("laisse_viser_derriere"), suivi.get("etat") if suivi != null else "?",
 		_maelle.global_position.distance_to(_joueur.global_position), ennemi.get("epargne"),
-		ennemi.collision_layer, _joueur.get_node("Regeneration").en_combat()]
+		ennemi.collision_layer, ennemi.est_vivant(), ennemi.get_groups(), ennemi.get_meta_list(),
+		_joueur.get_node("Regeneration").en_combat()]
 
 
 func _bouton_tenu() -> void:
