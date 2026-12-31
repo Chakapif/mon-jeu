@@ -107,7 +107,7 @@ func _toujours_a_portee() -> void:
 	_verifier(eteintes_par_lui > 0 and eteintes > eteintes_par_lui, "Vorndrak en éteint (%d), le temps aussi (%d)" % [
 		eteintes_par_lui, eteintes - eteintes_par_lui])
 	_verifier(annoncees >= eteintes - 1 and nees >= eteintes, "chaque éteinte renaît, annoncée par le vent au sol (%d, %d)" % [annoncees, nees])
-	var dans_le_disque := tornades.tornades.all(func(t: Node3D) -> bool:
+	var dans_le_disque: bool = tornades.tornades.all(func(t: Node3D) -> bool:
 		return Vector2(t.pied().x - centre.x, t.pied().z - centre.z).length() <= rayon)
 	_verifier(dans_le_disque, "elles restent dans le disque du combat")
 	tornades.arreter()
@@ -186,7 +186,7 @@ func _a_pied_jete() -> void:
 	var tornades := _poser([heros])
 	var tornade: Node3D = tornades.vives()[0]
 	var r: Dictionary = tornades.reglages
-	var depart := tornade.pied() + Vector3(1.5, 0.0, 0.0)
+	var depart: Vector3 = tornade.pied() + Vector3(1.5, 0.0, 0.0)
 	heros.global_position = depart
 	await _images(3)
 	var combat: Node = heros.get_node("CombatJoueur")
@@ -218,7 +218,7 @@ func _souffles_chauds() -> void:
 	var r: Dictionary = tornades.reglages
 	for tornade: Node3D in tornades.tornades:  # ici, seul le souffle compte
 		tornade.joueurs = []
-	var secs := tornades.souffles.all(func(s: Node3D) -> bool: return s.pied().x > centre_x)
+	var secs: bool = tornades.souffles.all(func(s: Node3D) -> bool: return s.pied().x > centre_x)
 	_verifier(not tornades.souffles.is_empty() and secs, "%d souffles chauds, tous sur la terre ferme" % tornades.souffles.size())
 	var souffle: Node3D = tornades.souffles[0]
 	heros.global_position = souffle.pied() + Vector3(0.5, 0.0, 0.0)

@@ -183,7 +183,8 @@ func _jeter(joueur: Node3D) -> void:
 		ecart = Vector3(sin(_hasard.randf() * TAU), 0.0, cos(_hasard.randf() * TAU))
 	var loin := float(reglages["jet_m"])
 	var plat := joueur.global_position + ecart.normalized() * loin
-	var arrivee := Vector3(plat.x, sol.call(plat) if sol.is_valid() else joueur.global_position.y, plat.z)
+	var y: float = sol.call(plat) if sol.is_valid() else joueur.global_position.y
+	var arrivee := Vector3(plat.x, y, plat.z)
 	_jetes[joueur] = [joueur.global_position, arrivee, 0.0]
 	joueur.set_physics_process(false)
 	joueur.velocity = Vector3.ZERO

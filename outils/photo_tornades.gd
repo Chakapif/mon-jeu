@@ -43,7 +43,7 @@ func _lancer() -> void:
 	_oeil.make_current()
 	await _attendre(4.0)
 	var une: Node3D = tornades.vives()[0]
-	var pied := une.pied()
+	var pied: Vector3 = une.pied()
 	var centre := Vector3(float(tornades.reglages["centre"][0]), 0.0, float(tornades.reglages["centre"][2]))
 	var dehors := ((pied - centre) * Vector3(1, 0, 1)).normalized()
 	var vues := [
