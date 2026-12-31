@@ -5231,7 +5231,10 @@ func _revenir_sur_ses_pas(vers: Vector3) -> Vector3:
 
 
 func _chercher_ses_pas(vers: Vector3) -> bool:
-	for i in range(_miettes.size() - 1, -1, -3):
+	var essais := range(_miettes.size() - 1, 0, -3)
+	if not _miettes.is_empty():
+		essais.append(0)  # le tout premier compte aussi (046131 : le seul bon, sauté)
+	for i: int in essais:
 		if _mene(_miettes[i], vers):
 			_retour.assign(_miettes.slice(i))
 			_retour.reverse()
