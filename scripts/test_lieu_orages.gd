@@ -11,7 +11,6 @@ const Porteur := preload("res://scripts/lieux/porteur.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
-const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
 const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "charge", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
@@ -25,6 +24,7 @@ var _combat: Node
 var _lieu: Node3D
 var _lui: CharacterBody3D
 var _faits: Array[String] = []
+var _facons: Node
 
 
 func _initialize() -> void:
@@ -407,6 +407,21 @@ func _la_plus_proche(loin: float) -> Node3D:
 	return choisie
 
 
+# Comme main.gd : les façons de jouer et le Tisseombre, à côté du héros ; l'écran n'est pas là,
+# un nœud « Hud » le remplace pour ce qu'il lui demande.
+func _poser_les_facons() -> void:
+	var ecran := GDScript.new()
+	ecran.source_code = "extends Node\nfunc rendre_la_mana() -> void:\n\tpass\n"
+	ecran.reload()
+	var hud := Node.new()
+	hud.set_script(ecran)
+	hud.name = "Hud"
+	_monde.add_child(hud)
+	_facons = load("res://scripts/facons_de_jouer.gd").new()
+	_monde.add_child(_facons)
+	_facons.add_child(load("res://scripts/tisseombre.gd").new())
+
+
 func _dans(journal: Array[String], texte: String) -> bool:
 	for ligne in journal:
 		if texte in ligne:
@@ -708,6 +723,7 @@ func _combats() -> void:
 		var tous := 0
 		var attente := 0.0
 		for graine in range(1, 6):
+			_armer(arme)  # mort, le Tisseombre se rend : il le reprend
 			var issue := await _un_combat("lances", graine, 0.05, 360.0, arme)
 			if issue["gagne"]:
 				durees.append(issue["duree"])
@@ -727,10 +743,13 @@ func _combats() -> void:
 
 func _armer(arme: String) -> void:
 	var joueur := root.get_node("Joueur")
-	if Catalogue.systeme_actif("tisseombre") or arme == "tisseombre":
-		Catalogue.forcer_systeme("tisseombre", true)
-		print("     /facon : ", Commandes.executer("/facon %s" % ("tisseombre" if arme == "tisseombre" else "normal")))
+	if arme == "tisseombre" and _facons == null:
+		_poser_les_facons()
+	if _facons != null and _facons.en_cours != "":
+		_facons.rendre()
 	if arme == "tisseombre":
+		var dit: String = _facons.prendre("tisseombre")
+		_verifier(dit == "" and _facons.en_cours == "tisseombre", "le pilote prend le Tisseombre (%s)" % dit)
 		return
 	var objet: String = Butin.cle("arc" if arme == "arc" else "epee", RegleDegats.rarete_de_reference("gardien_orages", "gardien"), 5)
 	if joueur.inventaire.compter(objet) == 0 and joueur.personnage.equipement.obtenir("arme") != objet:

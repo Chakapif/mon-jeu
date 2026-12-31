@@ -738,7 +738,7 @@ func _montrer_le_rayon(lance: Node3D) -> void:
 
 
 func _tracer_l_arc(de: Vector3, a: Vector3) -> void:
-	var milieu := (de + a) / 2.0 + Vector3(tirage.randf_range(-0.6, 0.6), tirage.randf_range(0.0, 0.8), tirage.randf_range(-0.6, 0.6))
+	var milieu := (de + a) / 2.0 + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.8), randf_range(-0.6, 0.6))
 	FoudreDuCiel.arc(self, de, milieu, ChargeDOrage.BLANC_BLEU, 0.12)
 	FoudreDuCiel.arc(self, milieu, a, ChargeDOrage.BLANC_BLEU, 0.12)
 	get_node("/root/Sons").jouer("orage_arc_du_heros", a)
