@@ -259,8 +259,10 @@ func _garder() -> void:
 	get_node("/root/Sauvegarde").lieux[id] = {"etape": etape, "memoire": memoire}
 
 
+# Celle de retour_sur.gd (emmene_moi.gd) fait tout ce que fait celle-ci, et plus : un lieu
+# posé après elle ne la remplace pas.
 func _declarer_la_commande() -> void:
-	if ResourceLoader.exists(Commandes):
+	if ResourceLoader.exists(Commandes) and not (load(Commandes) as GDScript).a_une_fonction("lieu"):
 		(load(Commandes) as GDScript).ajouter("lieu", "les lieux vivants : /lieu, /lieu <nom>, /lieu <nom> <étape>",
 			commande.bind(get_tree()))
 
