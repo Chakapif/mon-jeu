@@ -17,6 +17,7 @@ const ENVERGURE := 28.0      # dragon.gd : envergure
 const HAUTEUR := 30.0        # dragon.gd : hauteur au-dessus du joueur
 const RAYON := 40.0          # dragon.gd : rayon du cercle
 const INCLINAISON_DEG := 20.0
+const BATTEMENT_S := 1.0     # dans le battement : ailes ouvertes
 const EN_JEU := "charbon"    # le choix de l'utilisateur, aujourd'hui
 
 var _dossier := "sortie"
@@ -60,12 +61,12 @@ func _photo(corps: Node3D, lecteur: AnimationPlayer, vue: String) -> Image:
 	_eclairer(nuit)
 	if nuit:
 		lecteur.play("vol")
-		lecteur.seek(0.5, true)
+		lecteur.seek(BATTEMENT_S, true)
 		corps.position = Vector3(0.0, HAUTEUR, -RAYON)
 		corps.rotation = Vector3(0.0, PI / 2.0, deg_to_rad(INCLINAISON_DEG))  # il tourne autour du joueur
 		_homme.position = Vector3(0.0, 0.9, 0.0)
 		_camera.fov = 75.0
-		_camera.look_at_from_position(Vector3(0.6, 2.4, 5.0), corps.position + Vector3.DOWN * 4.0)
+		_camera.look_at_from_position(Vector3(0.6, 2.4, 5.0), Vector3(0.0, HAUTEUR * 0.4, -RAYON))  # le joueur en bas
 	else:
 		lecteur.play("sol")
 		lecteur.seek(0.3, true)
