@@ -127,22 +127,22 @@ func _la(centre: Vector2) -> Array:
 
 
 func _tuer(ennemi: Node) -> void:
-	ennemi.personnage.modifier_pv(-ennemi.personnage.obtenir_pv())
+	ennemi.subir_degats(ennemi.personnage.obtenir_pv())
 
 
 # --- Les lieux à ennemis ---------------------------------------------------------------------
 
 func _champs() -> void:
-	for cas: Array in [["8", "geant", "lances", "melusine", Vector2(-68, 94), 3],
-			["9", "toit", "epees", "rocher", Vector2(-42, 26), 2],
-			["9", "rocher", "fosse", "tumulus", Vector2(-150, -64), 3]]:
+	for cas: Array in [["8", "8 geant", "lances", "melusine", Vector2(-68, 94), 3],
+			["9", "9 thibault", "epees", "rocher", Vector2(-42, 26), 2],
+			["9", "9 thibault", "fosse", "tumulus", Vector2(-150, -64), 3]]:
 		await _un_lieu(cas[0], cas[1], cas[2], cas[3], cas[4], cas[4], cas[5])
 	await _plus_personne()
 
 
 func _nord() -> void:
-	await _un_lieu("11", "village", "abbaye", "pierres", Vector2(197, -397), Vector2(217, -443), 4)
-	await _un_lieu("11", "abbaye", "pierres", "route", Vector2(127, -811), Vector2(121, -787), 3)
+	await _un_lieu("11", "10b torche", "abbaye", "pierres", Vector2(197, -397), Vector2(217, -443), 4)
+	await _un_lieu("11", "11 abbaye", "pierres", "route", Vector2(127, -811), Vector2(121, -787), 3)
 	print("\n-- Le départ pour la gorge, des pierres levées --")
 	_verifier(await _jusqu_a(func() -> bool: return _au_journal("il part de essai pour grand_siege"), 60.0), "de là, il part pour la gorge")
 	var retour: Vector3 = root.get_node("Sauvegarde").visite.get("position", Vector3.ZERO)
@@ -180,15 +180,19 @@ func _un_lieu(numero: String, avant: String, etape: String, suite: String, lieu:
 
 	print("   déjà abattus avant l'étape")
 	await _rouvrir()
-	await _aller(numero, avant)
+	await _aller(avant.get_slice(" ", 0), avant.get_slice(" ", 1))
+	preload("res://scripts/emmene_moi.gd").preparer_le_pays(self, Vector3(lieu.x, 0.0, lieu.y))
 	_poser(lieu.x, lieu.y)
 	await _jusqu_a(func() -> bool: return _la(ceux).size() == combien, 60.0)
 	for ennemi: Node in _la(ceux):
 		_tuer(ennemi)
 	await _secondes(1.0)
 	_poser(LOIN.x, LOIN.y)
-	_verifier(_etape() == avant, "c'est encore l'étape d'avant (« %s »)" % _etape())
-	_d().finir_etape(avant)
+	_verifier(_etape() != etape and _la(ceux).is_empty(), "ils sont tombés avant l'étape (« %s »)" % _etape())
+	for garde in 12:
+		if _etape() == etape:
+			break
+		_d().finir_etape()
 	await _secondes(4.0)
 	_verifier(_etape() == etape, "ils sont déjà tombés, mais il n'est pas venu : elle attend (« %s »)" % _etape())
 	_poser(lieu.x, lieu.y)
@@ -301,7 +305,13 @@ func _livre() -> void:
 	_verifier(await _entrer(), "il y retourne")
 	var salle: Node = PassageMonde.de(_heros()).monde
 	_verifier(salle.ennemis.size() == 4, "quatre morts l'attendent (%d)" % salle.ennemis.size())
-	for mort: Node in salle.ennemis:
+	for mort: CharacterBody3D in salle.ennemis:
+		var bas: Array = salle._donnees["rayon"]["bas"]
+		for i in 120:  # dans le noir, les coups le traversent : il est tenu dans le rayon
+			mort.global_position = salle.to_global(Vector3(bas[0], 0.1, bas[1]))
+			await physics_frame
+			if mort.epargne == "":
+				break
 		_tuer(mort)
 	await _secondes(1.0)
 	_verifier(_etape() == "livre", "gagné : il reste à revenir")
