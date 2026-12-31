@@ -841,6 +841,8 @@ func _jouer_l_histoire() -> void:
 				break
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
+			if _traversee != "" and cle != _cle_en_cours:
+				_lacher_tout()  # une étape finit, ou la carte a changé : aucune touche ne reste tenue
 			_cle_en_cours = cle
 			if _essai_combat != "" and cle == _etape_d_arrivee:
 				return  # l'essai ciblé : arrivé à l'étape d'après le combat
@@ -2055,6 +2057,11 @@ func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 	return ""
 
 
+## Le combat final : une dalle à 900 m au-dessus de la carte. Aucun lieu de la fiche n'y mène à pied.
+func _sur_la_dalle() -> bool:
+	return _heros_la() and _joueur.global_position.y > 300.0
+
+
 ## La gorge du grand siège (quête 11) : ni le « lieu » de la fiche ni le repère de la minimap n'y
 ## valent (046908 : deux minutes à pousser un mur, vers (-75, -203)).
 func _sur_une_autre_carte() -> bool:
@@ -2320,6 +2327,12 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	if par_module != "":
 		_noter(par_module)
 		return par_module
+	if _traversee != "" and _sur_la_dalle():
+		# Aucun module ne la joue, et marcher ici, c'est tomber : il reste où il est, et le dit.
+		var ici_depuis := _temps
+		while der.cle_de_l_etape() == cle and _temps - ici_depuis < 20.0 and not _fini_sur_mort:
+			await _attendre(0.5)
+		return "sur la dalle, personne pour jouer cette étape"
 	# Un repère de secours (une colonne de lumière devant lui) : un joueur y marche.
 	await _attendre(0.6)
 	var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
@@ -5116,7 +5129,12 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	# Les modules des quêtes 12, 13, 16 et 17 y vont eux-mêmes, ou y sont déjà (arène, pont, labyrinthe,
 	# gorge) : le « lieu » de la fiche est sur une autre carte que le héros.
 	# Sauf « cour » (12) : il rentre du nord, et la porte de guerre, c'est le pilote commun qui la connaît.
-	var y_va_seul: bool = cle != "12_le_visiteur/cour" and cle.get_slice("_", 0) in ["12", "13", "16", "17"] and module.has_method("sait") and bool(module.sait(cle))
+	# Aucune marche d'approche non plus dans un combat en cours (les dragons de la 13 et de la 14, la
+	# dalle de la 16 et de la 17, à 900 m au-dessus de la carte : 047264, six secondes tout droit, et
+	# le vide), ni depuis un autre monde (sauf la 8 : le portail du retour, puis l'arche d'à côté).
+	var y_va_seul: bool = _sur_la_dalle() or cle.get_slice("_", 0) in ["16", "17"] or _dans_un_monde() and not cle.begins_with("08_") \
+			or cle.get_slice("_", 0) in ["13", "14"] and get_first_node_in_group("duel_dragons") != null \
+			or cle != "12_le_visiteur/cour" and cle.get_slice("_", 0) in ["12", "13"] and module.has_method("sait") and bool(module.sait(cle))
 	if _traversee != "" and not y_va_seul and but != Vector3.INF and _heros_la() and not _fini_sur_mort and not _module_presse(etape, cle) \
 			and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() > MODULE_LOIN_M:
 		var d0 := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
