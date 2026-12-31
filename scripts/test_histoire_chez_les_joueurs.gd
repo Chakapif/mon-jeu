@@ -49,6 +49,7 @@ func _pnj(id: String) -> Node3D:
 
 func _lancer() -> void:
 	VersionJoueurs.force = 1
+	Cartes.CARTES = VersionJoueurs.cartes(Cartes.CARTES)  # lu au lancement, avant que cet essai force la version
 	root.get_node("Debug").ligne_notee.connect(_lignes.append)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _jusqu_a(func() -> bool: return current_scene != null and current_scene.is_node_ready(), 60.0)
