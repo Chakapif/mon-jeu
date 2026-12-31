@@ -76,6 +76,11 @@ func _lancer() -> void:
 	await _reprendre_un_point()
 	await _touche(KEY_N)
 	_verifier(not _hud.panneau_talents.visible, "N referme la fenêtre")
+	await _images()
+	var rangee: Control = _hud.panneau_talents._rangee
+	_verifier(rangee.is_visible_in_tree() and rangee.get_global_rect().end.y <= _hud.barre_sorts.get_global_rect().position.y,
+		"fenêtre fermée : la rangée des sorts sans case se voit, au-dessus de la barre %s" % [_rangee()])
+	_cacher_le_recit()
 	await _lancer_chaque_sort()
 	root.get_node("Debug")._modules.erase("log")
 	_scene.free()
@@ -115,8 +120,6 @@ func _un_point_dans_l_onglet(numero: int) -> void:
 		"au journal, le point mis %s" % [_journal.lignes])
 	if pleine:
 		_verifier(not sort in _barre() and sort in _rangee(), "barre pleine : %s attend dans la rangée %s" % [sort, _rangee()])
-		_verifier(_hud.panneau_talents._rangee.is_visible_in_tree(), "la rangée se voit au-dessus de la barre %s, fenêtre %s" % [
-			_hud.panneau_talents._rangee.get_global_rect(), _hud.panneau_talents.get_global_rect()])
 		_verifier(_journal.lignes.any(func(l: String) -> bool: return l.begins_with("sans case : ") and sort in l),
 			"au journal, le sort sans place : %s" % [_journal.lignes])
 	else:
@@ -167,7 +170,7 @@ func _lancer_chaque_sort() -> void:
 			_bouger(bouton.get_global_rect().get_center())
 			await _images()
 			var dessus: Control = root.gui_get_hovered_control()
-			print("survolé : %s, attendu %s à %s" % [dessus.get_path() if dessus != null else "rien", bouton.get_path(), bouton.get_global_rect()])
+			_verifier(dessus == bouton, "la souris est sur lui : %s" % [dessus.get_path() if dessus != null else "rien"])
 			await _touche(TOUCHES[0])
 			ou = _barre().find(sort)
 			_verifier(ou == 0, "survolé, 1 le range en case 1 %s" % [_barre()])
@@ -186,6 +189,12 @@ func _lancer_chaque_sort() -> void:
 
 
 # --- Outils -------------------------------------------------------------------
+
+# Les phrases du récit (histoire.gd) passent en bas de l'écran : pas sous la souris du test.
+func _cacher_le_recit() -> void:
+	var recit := root.get_node_or_null("Histoire")
+	for calque: Node in recit.find_children("*", "CanvasLayer", true, false) if recit != null else []:
+		calque.visible = false
 
 func _barre() -> Array:
 	return _perso.sorts.obtenir_barre()

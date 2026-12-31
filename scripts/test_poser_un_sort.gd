@@ -160,6 +160,9 @@ func _clic_droit() -> void:
 func _sort_de_depart() -> void:
 	print("-- Un sort de départ remplacé --")
 	await _touche(KEY_N)  # fenêtre fermée : la rangée au-dessus de la barre reste
+	var recit := root.get_node_or_null("Histoire")  # ses phrases passent en bas, pas sous la souris du test
+	for calque: Node in recit.find_children("*", "CanvasLayer", true, false) if recit != null else []:
+		calque.visible = false
 	_verifier(not _hud.panneau_talents.visible and _hud.panneau_talents._rangee.is_visible_in_tree(), "fenêtre fermée, la rangée se voit")
 	var dehors: String = _libres()[0]
 	var case := _barre().find("blocage")
