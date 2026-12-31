@@ -1,10 +1,56 @@
 {
-	"_etat": "branché : le combat final (les cinq plateformes, combat-final). Chaque esprit vaincu (« voix prévue : <esprit>/vaincu ») montre sans un mot un morceau de la nuit d'il y a cent ans, jeu en pause (scripts/histoire/acte4/nuit_des_esprits.gd) ; l'étape finit quand la scène est vue. Ordre des esprits : celui du combat. Choix provisoires : durées, scènes en formes simples.",
+	"_etat": "branché : le combat final (les cinq plateformes, combat-final). Chaque esprit vaincu (« voix prévue : <esprit>/vaincu ») montre sans un mot un morceau de la nuit d'il y a cent ans, jeu en pause (scripts/histoire/acte4/nuit_des_esprits.gd) ; l'étape finit quand la scène est vue. Ordre des esprits : celui du combat. Choix provisoires : durées, scènes en formes simples. Première étape « dragon » (une chose prise sur le chemin, en_chemin.gd) : monter son dragon devenu grand ; pas de dragon, déjà en selle, ou arrivé au pied de l'escalier sans monter : elle passe. Choix provisoire.",
 	"titre": "Les cinq prisonniers",
 	"acte": 4,
 	"lieu": "cinq plateformes",
 	"niveau": 60,
 	"etapes": [
+		{
+			"id": "dragon",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[dragon allié\\] monté en",
+			"exemple": "[dragon allié] monté en (12.0, 0.0, 5.0)",
+			"journal": "Ton dragon a grandi. Monte sur son dos.",
+			"lieu": [
+				72,
+				0,
+				-104
+			],
+			"ou": "ton dragon, près de toi ; le lac est plus loin",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Ton dragon tourne au-dessus de toi. Il a grandi.",
+						"voix": ""
+					}
+				],
+				"deja": "dragon",
+				"depasse": [
+					72,
+					-104,
+					25
+				],
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Ton dragon repart seul au-dessus de l'eau.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le sol s'éloigne. Le lac est noir, vu d'en haut.",
+					"voix": "",
+					"si": {
+						"non:passe:16_les_cinq_prisonniers/dragon": true
+					}
+				}
+			]
+		},
 		{
 			"id": "portail",
 			"type": "tenir",
