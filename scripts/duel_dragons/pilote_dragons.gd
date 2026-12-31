@@ -145,7 +145,10 @@ func _voler_aux_tornades(vol: Node, volant: Node) -> void:
 		ciblage.attaquer(volant.cible)
 	if porteuse != null:
 		_remonte = false
-		# Dedans : il tire en montant ; assez haut, il sort vers lui.
+		# Dedans : il tire en montant ; une morsure ou un crachat sur lui, il sort de côté ;
+		# assez haut, il sort vers lui.
+		if _esquiver_en_planant(ici, volant):
+			return
 		_faire_face(cible)
 		_combat.lancer("coup_puissant")
 		_combat.lancer("coup_rapide")
@@ -167,10 +170,8 @@ func _voler_aux_tornades(vol: Node, volant: Node) -> void:
 	if _remonte and proche != null:
 		_marcher_vers(proche.pied())
 		return
-	# Assez haut : il se bat en planant, comme en vol.
-	var attaque: Node = _duel.vol
-	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
-		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
+	# Assez haut : il se bat en planant, comme en vol, et esquive de même.
+	if _esquiver_en_planant(ici, volant):
 		return
 	if Bulle.distance_a_plat(ici, cible) > 2.5:
 		_marcher_vers(cible)
@@ -178,6 +179,25 @@ func _voler_aux_tornades(vol: Node, volant: Node) -> void:
 		_faire_face(cible)
 	_combat.lancer("coup_puissant")
 	_combat.lancer("coup_rapide")
+
+
+# Comme en vol (voler()), à plat : la charge, les crachats, la morsure. Vrai s'il esquive.
+func _esquiver_en_planant(ici: Vector3, volant: Node) -> bool:
+	var attaque: Node = _duel.vol
+	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
+		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
+		return true
+	for boule: Variant in volant._boules:  # sans type : une boule a pu s'éteindre depuis
+		if not is_instance_valid(boule):
+			continue
+		var vers: Vector3 = ici + Vector3.UP - boule.global_position
+		if vers.length() < 14.0 and vers.dot(boule.direction) > 0.0 and vers.cross(boule.direction).length() < 3.0:
+			_marcher_vers(ici + _de_cote(ici, boule.global_position, boule.direction) * 5.0)
+			return true
+	if volant._geste == "morsure" and volant._geste_temps >= reaction and Bulle.distance_a_plat(ici, volant._tete) < 9.0:
+		_marcher_vers(ici + (ici - volant._tete) * Vector3(1, 0, 1))
+		return true
+	return false
 
 
 func _tornade_proche(tornades: Node, ici: Vector3) -> Node3D:

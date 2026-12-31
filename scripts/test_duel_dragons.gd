@@ -1335,6 +1335,17 @@ func _poser_vorndrak() -> void:
 ## charge, meurt en l'air et tombe. Un premier vol raté garde sa vie et allume un tremplin
 ## au bord du lac.
 func _vol() -> void:
+	# Le vol de combat sans fin et ses tremplins : la carte de jeu, sans les tornades (celles-ci :
+	# en_vol, et test_tornades.gd).
+	var sans_avant := _sans
+	_sans = _sans.duplicate()
+	_sans.append("tornades_vorndrak")
+	await _vol_sans_tornades()
+	_sans = sans_avant
+	Catalogue.forcer_systeme("tornades_vorndrak", not ("tornades_vorndrak" in _sans))
+
+
+func _vol_sans_tornades() -> void:
 	await _ouvrir()
 	_evenement.reprise_imposee = false
 	var dit: String = Commandes.executer("/dragons vol")
