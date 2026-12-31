@@ -682,6 +682,12 @@
 					"texte": "Sauve le loup avec une potion"
 				},
 				{
+					"id": "colline_des_feux",
+					"texte": "La colline près du loup : plus de gardes avant leur quête",
+					"lieu": [36.0, 0.5, 50.0],
+					"au_clic": true
+				},
+				{
 					"id": "voleur",
 					"fiche": "gobelin_voleur",
 					"texte": "Le gobelin voleur vient te prendre un objet"

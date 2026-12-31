@@ -123,6 +123,12 @@ func _se_relacher(_issue: String) -> void:
 	pass
 
 
+## Quelqu'un vient essayer le lieu (« Y aller », /lieu <id>) : il montre tout ce qu'il a, même ce
+## que l'histoire n'amène que plus tard.
+func essayer_ici() -> void:
+	pass
+
+
 # --- À appeler ----------------------------------------------------------------------
 
 func passer_a(nouvelle: String) -> void:
@@ -324,6 +330,7 @@ static func commande(mots: PackedStringArray, arbre: SceneTree) -> String:
 			return "Ses étapes : %s" % ", ".join(lieu.fiche["etapes"].keys())
 		lieu.se_degager(QUITTE)
 		lieu.passer_a(mots[1].to_lower())
+		lieu.essayer_ici()
 		return "%s : étape « %s »" % [lieu.fiche["nom"], lieu.etape]
 	return lieu.amener_le_heros()
 
@@ -333,6 +340,7 @@ func amener_le_heros() -> String:
 	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	if joueur == null:
 		return "Personne sur la carte."
+	essayer_ici()
 	var ecart: Array = fiche.get("arrivee_m", [0.0, 0.0, float(fiche["rayon_m"]) + 4.0])
 	var ici := to_global(Vector3(ecart[0], 0.0, ecart[2]))
 	var y: Variant = sol(ici)

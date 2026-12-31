@@ -242,6 +242,9 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 		var vue: Basis = Basis.looking_at(vers) if vers.length() > 0.5 else Basis(Vector3.UP, heros.cap + PI)
 		OutilsJoueur.poser(heros, Transform3D(vue, place))
 		arbre.root.get_node("Debug").noter("sécurité", "/lieu %s : posé en %s, à %.0f m" % [lieu["id"], place.snappedf(0.1), vers.length()])
+		var vivant := LieuVivant.trouver(arbre, lieu.get("vivant", ""))
+		if vivant != null:
+			vivant.essayer_ici()
 		var dit := "Tu es %s." % lieu["nom"]
 		if lieu.get("soigne", false):
 			var personnage: Personnage = arbre.root.get_node("Joueur").personnage
