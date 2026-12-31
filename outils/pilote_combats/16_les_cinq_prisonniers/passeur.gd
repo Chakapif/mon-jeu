@@ -8,12 +8,13 @@ extends RefCounted
 ##   var passeur := Passeur.new(mains, terrain)
 ##   passeur.aller(but)        à chaque image ; vrai une fois au but
 ## Le sol est lu mètre par mètre (terrain.porte, ce qu'un joueur voit). La route : à pied d'une case à
-## l'autre, un saut entre deux bords, un dash en plus si le trou l'exige. En l'air il se dirige et
-## s'arrête au-dessus de sa case : un saut porte à dix mètres, il n'en demande que huit et demi.
+## l'autre, un saut entre deux bords, un dash en plus s'il allonge le saut. En l'air il se dirige et
+## s'arrête au-dessus de sa case. La portée est celle du jeu (OutilsJoueur.plus_long_saut).
 
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
-const SAUT_M := 8.5
-const SAUT_ET_DASH_M := 13.0
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const MARGE_M := 0.7           # sous le plus long saut de ce joueur, d'abord ; au-dessus, en dernier recours
+const TRACE_AU_PLUS_S := 1.0   # une route cherchée coûte cher : jamais à chaque image (045902)
 const PRES_M := 0.3
 const DEMI := 34               # cases, autour du milieu de la dalle
 
@@ -21,13 +22,15 @@ const DEMI := 34               # cases, autour du milieu de la dalle
 class Route extends AStar2D:
 	func _compute_cost(de: int, vers: int) -> float:
 		var loin := get_point_position(de).distance_to(get_point_position(vers))
-		return loin if loin < 1.5 else loin * 1.3 + 4.0 + (8.0 if loin > SAUT_M else 0.0)
+		return loin if loin < 1.5 else loin * 1.3 + 4.0
 
 	func _estimate_cost(de: int, vers: int) -> float:
 		return get_point_position(de).distance_to(get_point_position(vers))
 
 
 var sauts := 0
+var _trace_a := -INF
+var _dit_a := -INF
 
 var _mains: Mains
 var _terrain: Node3D
@@ -65,6 +68,10 @@ func aller(but: Vector3) -> bool:
 		_repere = joueur.global_position
 		_bloque_a = _temps
 	if _route.is_empty() or _but.distance_to(but) > 1.0 or _temps - _bloque_a > 2.0:
+		if _temps - _trace_a < TRACE_AU_PLUS_S:
+			_mains.arreter()
+			return false
+		_trace_a = _temps
 		_but = but
 		_bloque_a = _temps
 		_tracer(ici, _plan(but))
@@ -91,7 +98,8 @@ func aller(but: Vector3) -> bool:
 	var devant: Vector3 = joueur.devant()
 	if absf(Vector2(devant.x, devant.z).angle_to(suivante - ici)) > 0.12:
 		return false
-	_dash = ici.distance_to(suivante) > SAUT_M
+	var gain := OutilsJoueur.elan_du_dash(joueur, INF)
+	_dash = gain > 0.0 and ici.distance_to(suivante) > OutilsJoueur.plus_long_saut(joueur) - gain - MARGE_M
 	if _dash and float(_mains.combat().recharge_restante("dash")) > 0.0:
 		return false
 	if _mains.sauter():
@@ -149,25 +157,30 @@ func _tracer(ici: Vector2, but: Vector2) -> void:
 				route.connect_points(numeros[case], numeros[autre])
 		for vers: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			plein = plein and sol.has(case + vers)
-		if not plein:
+		if not plein and _assez_large(sol, case):
 			bords.append(case)
 	var depart := _la_plus_proche(sol, ici - milieu)
 	var fin := _la_plus_proche(sol, but - milieu)
 	if depart == Vector2i.MAX or fin == Vector2i.MAX:
 		return
-	for portee: float in [0.0, SAUT_M, SAUT_ET_DASH_M]:
+	var saut := OutilsJoueur.plus_long_saut(_mains.joueur())
+	var avant := 0.0
+	for portee: float in [0.0, saut - MARGE_M, saut + MARGE_M]:
 		if portee > 0.0:
 			for i in bords.size():
 				for j in range(i + 1, bords.size()):
-					var loin := Vector2(bords[i] - bords[j]).length()
-					if loin >= 1.9 and loin <= portee and (portee == SAUT_M or loin > SAUT_M) and _assez_large(sol, bords[i]) and _assez_large(sol, bords[j]):
+					var loin := Vector2(bords[i] - bords[j]).length_squared()
+					if loin >= 3.6 and loin <= portee * portee and loin > avant * avant:
 						route.connect_points(numeros[bords[i]], numeros[bords[j]])
+		avant = portee
 		var chemin := route.get_point_path(numeros[depart], numeros[fin])
 		if not chemin.is_empty():
 			_route.assign(chemin)
-			_mains.noter("route vers l'arche : %d cases, %d saut(s), de %s à %s" % [_route.size(), _compter_les_sauts(), ici.round(), but.round()])
+			_mains.noter("route vers l'arche : %d cases, %d saut(s) de %.1f m au plus, de %s à %s" % [_route.size(), _compter_les_sauts(), portee, ici.round(), but.round()])
 			return
-	_mains.noter("aucune route vers l'arche, même d'un saut et d'un dash, de %s à %s" % [ici.round(), but.round()])
+	if _temps - _dit_a > 10.0:
+		_dit_a = _temps
+		_mains.noter("aucune route vers l'arche, même d'un saut de %.1f m, de %s à %s" % [saut + MARGE_M, ici.round(), but.round()])
 
 
 # De quoi s'y poser : au moins deux voisines qui se touchent.
