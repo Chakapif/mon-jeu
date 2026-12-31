@@ -1,5 +1,5 @@
 {
-	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. La quête finit quand Roland laisse le mur ; les feux d'alarme et le repli jusqu'à la porte de guerre sont la 10 bis (10b_les_sept_feux.json). Choix provisoires.",
+	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. La quête finit quand Roland laisse le mur ; les feux d'alarme et le repli jusqu'à la porte de guerre sont la 10 bis (10b_les_sept_feux.json). Roland fait frapper la paille, puis son cavalier part de la statue. Après la sixième vague, un étal du marché brûle : du bois et un clic le rebâtissent ; la vague suivante venue, il reste brûlé et la quête continue. Gaspard donne ses portions avant le repli. Place gardée au camp de l'ouest : entre « milieu » et « etal ». Choix provisoires.",
 	"titre": "Les dix vagues",
 	"acte": 2,
 	"lieu": "le château",
@@ -42,6 +42,58 @@
 			"ou": "dans la cour, à ses mannequins, près du mur des noms"
 		},
 		{
+			"id": "paille",
+			"type": "attendre",
+			"trace": "\\[mannequin\\] .+ frappé",
+			"exemple": "[mannequin] MannequinGauche frappé : 42",
+			"journal": "Frappe un des mannequins de Roland.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Frappe la paille. Je veux voir ton bras.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "roland",
+					"texte": "Ça ira. Il faudra que ça aille.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				87,
+				0,
+				7
+			],
+			"ou": "à ses mannequins, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "cavalier",
+			"type": "aller",
+			"journal": "Un homme selle son cheval, au pied de la statue du cavalier.",
+			"lieu": [
+				88,
+				0,
+				21
+			],
+			"rayon_m": 6.0,
+			"ou": "dans la cour, au pied de la statue du cavalier",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Un cavalier de pierre. Au pied, un vrai, qui serre sa sangle.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Roland le fait partir dans la nuit, chercher de l'aide, {signe_du_cavalier}. Personne n'y croit.",
+					"voix": ""
+				}
+			]
+		},
+		{
 			"id": "armee",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/dix_vagues.gd",
@@ -51,11 +103,14 @@
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
 			"reglages": {
-				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses_longues : après cette vague-là, le temps d'aller au bois et de rebâtir l'étal. pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
 				"vagues": 10,
 				"premiere": 4,
 				"premiere_pause_s": 6.0,
 				"pause_s": 90.0,
+				"pauses_longues": {
+					"6": 150.0
+				},
 				"part_de_la_bourse": 0.5,
 				"prix_min": 150,
 				"en_plus": {
@@ -115,11 +170,6 @@
 				{
 					"qui": "",
 					"texte": "Un cor, au loin. Puis un autre, plus près.",
-					"voix": ""
-				},
-				{
-					"qui": "",
-					"texte": "Roland fait partir un cavalier dans la nuit, chercher de l'aide, {signe_du_cavalier}. Personne n'y croit.",
 					"voix": ""
 				}
 			],
@@ -217,6 +267,68 @@
 			"ici": true
 		},
 		{
+			"id": "etal",
+			"type": "choisir",
+			"choix": "etal",
+			"journal": "Un étal brûle au marché. Coupe du bois, et rebâtis-le.",
+			"secours": false,
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "La table a brûlé. Six bûches, et je recommence à vendre.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Gaspard a une hache. Les arbres sont devant les murs.",
+					"voix": ""
+				}
+			],
+			"options": [
+				{
+					"id": "rebati",
+					"trace": "\\[pillage\\] .+ rebâti",
+					"exemple": "[pillage] l'étal d'Isaure rebâti",
+					"memoire": {
+						"fait:etal_rebati": true
+					},
+					"phrases": []
+				},
+				{
+					"id": "laisse",
+					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
+					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+					"memoire": {
+						"perdu:etal": true
+					}
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "isaure",
+					"texte": "Ça tiendra jusqu'à demain.",
+					"voix": "",
+					"si": {
+						"choix:etal": "rebati"
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Personne n'a rebâti l'étal. Isaure vend ce qui lui reste, par terre.",
+					"voix": "",
+					"si": {
+						"choix:etal": "laisse"
+					}
+				}
+			],
+			"lieu": [
+				77,
+				0,
+				-11.8
+			],
+			"ou": "au marché de la forteresse"
+		},
+		{
 			"id": "dernieres",
 			"secours": false,
 			"type": "tenir",
@@ -291,6 +403,33 @@
 			"ici": true
 		},
 		{
+			"id": "portions",
+			"type": "parler",
+			"qui": "gaspard",
+			"journal": "Gaspard partage ce qui reste à manger.",
+			"phrases": [
+				{
+					"qui": "gaspard",
+					"texte": "Prends ma part. C'est pour ceux de la gorge.",
+					"voix": ""
+				},
+				{
+					"qui": "gaspard",
+					"texte": "On mange assis. Pas quand ils frappent.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"fait:portions": true
+			},
+			"lieu": [
+				68.4,
+				0,
+				-3.4
+			],
+			"ou": "à l'étal de Gaspard, au marché"
+		},
+		{
 			"id": "noms",
 			"type": "parler",
 			"qui": "roland",
@@ -332,10 +471,12 @@
 	"memoire": {
 		"fait:chateau_tombe": true
 	},
-	"donne": {
-		"emplacement": "cape",
-		"rarete": "rare"
-	},
+	"donne": [
+		{"emplacement": "cape", "rarete": "rare"},
+		{"objet": "pain", "rarete": "commun"},
+		{"objet": "viande_sechee", "rarete": "commun"},
+		{"objet": "fromage", "rarete": "commun"}
+	],
 	"passe": "Dix vagues. Le château est tombé. Le mur des noms est resté derrière.",
 	"a_tester": {
 		"commande": "/lieu roland"
