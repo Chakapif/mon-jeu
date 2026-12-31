@@ -94,6 +94,7 @@ var _des := ""
 var _garde := ""           # « partie=<fichier> » : la partie d'une chaîne, telle quelle (pilote_combats_essai/)
 var _duels_de_garlon := false  # quete=12 : la porte de Garlon, trois fois, à la place de l'étape « maison »
 var _oeil := false         # quete=12 : le labyrinthe sans connaître son plan
+var _tel_quel := false     # la partie s'ouvre à son étape : aucune commande /histoire
 var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
 var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
 var _dragons := ""         # « dragons=maison » : l'évènement de Vorndrak appelé au début de cette étape
@@ -159,6 +160,8 @@ func _lancer() -> void:
 			_duels_de_garlon = true
 		elif mot == "oeil":
 			_oeil = true
+		elif mot == "tel_quel":
+			_tel_quel = true
 		elif mot == "arrive":
 			_arrive = true
 		elif mot.begins_with("poser="):
@@ -231,7 +234,9 @@ func _lancer() -> void:
 		return
 	_fabriquer(histoire.deroulement)
 	await _placer_les_points()  # avant /histoire : la 16 commence dans le combat, sans une seconde de calme
-	if _arrive and _quete == "12":
+	if _tel_quel:
+		_dire("aucune commande : la partie reprend à l'étape %s, en %s" % [histoire.deroulement.cle_de_l_etape(), _heros.global_position.snappedf(1.0)])
+	elif _arrive and _quete == "12":
 		_dire("commande : %s" % Commandes.executer("/histoire 11 %s" % FIN_DE_LA_11))
 		await _attendre(2.0)
 		_dire("commande : /histoire_passer → %s ; il est en %s" % [Commandes.executer("/histoire_passer"), _heros.global_position.snappedf(1.0)])

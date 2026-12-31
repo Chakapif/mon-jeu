@@ -16,6 +16,7 @@ const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/main
 const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Defense := preload("res://outils/pilote_combats/defense.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
 const Livre := preload("res://outils/pilote_combats/12_le_visiteur/livre.gd")
 const Garlon := preload("res://outils/pilote_combats/12_le_visiteur/garlon.gd")
 const ALOeil := preload("res://outils/pilote_combats/12_le_visiteur/a_l_oeil.gd")
@@ -34,6 +35,12 @@ var echec := ""
 var _garlon = null
 var _livre = null
 var _tombe_vide_s := 0.0
+var _ici_vaincu := ""        # le monde où il vient de gagner
+var _egare := ""             # le monde où une autre porte l'a mené
+var _dedans := false
+var _combattu := false       # depuis qu'il est entré
+var _vains := 0
+const VAINS_MAX := 3
 var _garlon_tombe := false
 var _duel_a := 0.0
 var a_l_oeil := false     # sans lire le plan du labyrinthe (a_l_oeil.gd)
@@ -114,10 +121,28 @@ func jouer(delta: float) -> bool:
 	elif not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
 		return true
 	if not passage.ailleurs():
+		if _dedans:
+			_dedans = false
+			_egare = ""
+			if _a_vaincre and not _combattu:
+				_vains += 1
+				if _vains >= VAINS_MAX:
+					echec = "%d allers et retours vers « %s » sans combat" % [_vains, _monde_voulu]
+					return false
+			_combattu = false
 		return _vers_la_porte(delta)
+	_dedans = true
 	var monde: Node3D = passage.monde
-	if _a_vaincre and not _gagne():
+	# Entré par une autre porte que la sienne : il ressort si elle le laisse, sinon il gagne d'abord. Ce
+	# duel-là ne vaut pas pour le sien (048224 : Garlon battu, et Benkei plus jamais combattu, 118 fois).
+	var ailleurs_que_voulu: bool = _monde_voulu != "" and passage.nom != _monde_voulu
+	var retenu: bool = monde.get("combat") != null and monde.has_method("retour_permis") and not monde.retour_permis()
+	if ailleurs_que_voulu and passage.nom != _egare:
+		_egare = passage.nom
+		_mains.noter("q12 : pris par la porte de « %s », il allait à « %s » : %s" % [passage.nom, _monde_voulu, "il doit gagner pour sortir" if retenu else "il ressort"])
+	if retenu if ailleurs_que_voulu else (_a_vaincre and not _gagne()):
 		_duel = monde.get("combat") as Node3D
+		_combattu = true
 		if _duel == null:
 			echec = "personne à battre dans « %s »" % passage.nom
 			return false
@@ -144,7 +169,9 @@ func jouer(delta: float) -> bool:
 
 # Benkei réveillé, Talos en marche : leurs gardes ne bougent plus, il n'y a plus qu'eux.
 func _en_duel(passage: Node) -> bool:
-	if not _a_vaincre or not passage.ailleurs() or not is_instance_valid(passage.monde) or _gagne():
+	if not passage.ailleurs() or not is_instance_valid(passage.monde):
+		return false
+	if passage.nom == _monde_voulu and (not _a_vaincre or _gagne()) or passage.nom != _monde_voulu and passage.monde.retour_permis():
 		return false
 	var duel := passage.monde.get("combat") as Node3D
 	if duel == null:
@@ -153,7 +180,7 @@ func _en_duel(passage: Node) -> bool:
 
 
 func _gagne() -> bool:
-	if _garlon_tombe:
+	if _ici_vaincu != "" and _ici_vaincu == _monde_voulu:
 		return true
 	var histoire: Object = _mains.pilote._histoire
 	return is_instance_valid(histoire) and histoire.deroulement.memoire().sait("fait:vaincu_" + _monde_voulu)
@@ -237,21 +264,10 @@ func _contourner(ici: Vector3, pas: Vector3) -> Vector3:
 		if not is_instance_valid(noeud) or not (noeud as Node3D).is_inside_tree() \
 				or str(porte["fiche"].get("monde", "")) == _monde_voulu:
 			continue
-		var a := (noeud as Node3D).to_local(ici)
-		var b := (noeud as Node3D).to_local(pas)
-		if signf(a.z) == signf(b.z) or absf(a.z) > 8.0:
-			continue
-		var x := lerpf(a.x, b.x, absf(a.z) / maxf(absf(a.z) + absf(b.z), 0.01))
-		if absf(x) < 2.8:
-			var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
-			# Coincé de ce côté (un mur, une statue) : par l'autre. Sans cela, quatorze minutes contre le
-			# même obstacle, entre la porte du pont et celle de la clairière (047472).
-			@warning_ignore("integer_division")
-			if (_coince / 2) % 2 == 1:
-				bord = -bord
-			var devant := 1.0 if a.z >= 0.0 else -1.0
-			return (noeud as Node3D).to_global(Vector3(4.0 * bord, 0.0,
-				-1.5 * devant if a.x * bord >= 3.2 else maxf(absf(a.z), 1.5) * devant))
+		@warning_ignore("integer_division")
+		var devie := Chemin.a_cote(noeud, ici, pas, (_coince / 2) % 2 == 1)
+		if devie != Vector3.INF:
+			return devie
 	return pas
 
 
@@ -411,6 +427,7 @@ func _dans_la_tombe(monde: Node3D, delta: float) -> bool:
 		if _livre == null and _tombe_vide_s < 3.0:
 			return true
 		_garlon_tombe = true  # gagné : même suite que Garlon, il ressort
+		_ici_vaincu = _monde_voulu
 		return false
 	_tombe_vide_s = 0.0
 	_dire("les morts du Livre : le rayon entre eux et lui")
@@ -433,6 +450,7 @@ func _contre_garlon(monde: Node3D, delta: float) -> void:
 		_duel_a = _temps
 	if _duel.etat == _duel.Etat.MORT:
 		_garlon_tombe = true
+		_ici_vaincu = "clairiere"
 		_mains.arreter()
 		_mains.noter("q12 : Garlon vaincu en %.0f s, vie au plus bas %d %%, coups vus %s, %s" % [_temps - _duel_a, vie_au_plus_bas(), _garlon.esquives, _duel.compte])
 		return

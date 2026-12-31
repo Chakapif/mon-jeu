@@ -61,21 +61,40 @@ func _a_cote_des_portes(heros: CharacterBody3D, pas_voulu: Vector3) -> Vector3:
 		var noeud: Variant = porte["noeud"]
 		if not is_instance_valid(noeud) or not (noeud as Node3D).is_inside_tree():
 			continue
-		var a := (noeud as Node3D).to_local(heros.global_position)
-		var b := (noeud as Node3D).to_local(pas_voulu)
-		if signf(a.z) == signf(b.z) or absf(a.z) > 8.0 or absf(a.y) > 4.0:
-			continue
-		if absf(lerpf(a.x, b.x, absf(a.z) / maxf(absf(a.z) + absf(b.z), 0.01))) >= PORTE_M:
-			continue
-		var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
 		@warning_ignore("integer_division")
-		if (_de_suite / 2) % 2 == 1:
-			bord = -bord  # coincé de ce côté : par l'autre (047472)
-		var devant := 1.0 if a.z >= 0.0 else -1.0
-		# Déjà sur le côté : de l'autre côté de la porte ; sinon, d'abord sur le côté.
-		var z := -1.5 * devant if a.x * bord >= PORTE_M + 0.4 else maxf(absf(a.z), 1.5) * devant
-		return (noeud as Node3D).to_global(Vector3((PORTE_M + 1.2) * bord, 0.0, z))
+		var devie := a_cote(noeud, heros.global_position, pas_voulu, (_de_suite / 2) % 2 == 1)
+		if devie != Vector3.INF:
+			return devie
 	return pas_voulu
+
+
+## Où marcher pour passer à côté de [param porte] en allant vers [param pas_voulu] ; INF : elle ne gêne
+## pas. Elle l'emporte dès qu'il est dedans, même sans la traverser : c'est la place qu'elle prend au
+## sol qu'il évite (048224, entré chez Garlon en longeant sa porte). [param autre_cote] : il est coincé.
+static func a_cote(porte: Node3D, ici: Vector3, pas_voulu: Vector3, autre_cote := false) -> Vector3:
+	var a := porte.to_local(ici)
+	var b := porte.to_local(pas_voulu)
+	if absf(a.y) > 4.0 or absf(a.z) > 8.0:
+		return Vector3.INF
+	var vers := Vector2(b.x - a.x, b.z - a.z)
+	if vers.length() < 0.05:
+		return Vector3.INF
+	var long := maxf(vers.length(), 2.5)
+	var gene := false
+	for i in range(1, 13):
+		var p := Vector2(a.x, a.z) + vers.normalized() * long * i / 12.0
+		gene = gene or absf(p.x) < PORTE_M - 0.4 and absf(p.y) < 1.4
+	if not gene:
+		return Vector3.INF
+	var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
+	if autre_cote:
+		bord = -bord  # coincé de ce côté : par l'autre (047472)
+	var devant := 1.0 if a.z >= 0.0 else -1.0
+	# Déjà sur le côté : de l'autre côté de la porte s'il y va ; sinon, d'abord sur le côté.
+	var z := maxf(absf(a.z), 1.8) * devant
+	if a.x * bord >= PORTE_M + 0.4:
+		z = -1.8 * devant if signf(b.z) != signf(a.z) else 1.8 * devant
+	return porte.to_global(Vector3((PORTE_M + 1.2) * bord, 0.0, z))
 
 
 func _pas_de_la_route(heros: CharacterBody3D, but: Vector3, carte: Node = null) -> Vector3:
