@@ -316,6 +316,8 @@ func _lancer() -> void:
 			_combat_ancien = true
 		elif mot == "essai_rampe":
 			_essai_rampe = true
+		elif mot == "essai_marche":
+			_essai_marche = true
 		elif mot == "combat=facon":
 			_combat_de_la_facon = true
 		elif mot.begins_with("facon="):
@@ -439,6 +441,9 @@ func _lancer() -> void:
 			return
 		if _essai_rampe:
 			await _essai_de_rampe()
+			return
+		if _essai_marche:
+			await _essai_du_marche()
 			return
 		await _jouer_l_histoire()
 	else:
@@ -4087,6 +4092,77 @@ var _etape_d_arrivee := ""
 
 
 var _essai_rampe := false
+var _essai_marche := false
+
+
+## essai_marche : au marché, de (86, 0, -15) vers Isaure en (77, 0, -15), Thibault arrêté entre
+## les deux. Posé au départ (déclaré) à chaque essai ; puis W, Q, E et la souris seulement, sans
+## la recherche de chemin. NE PROUVE PAS LA QUÊTE.
+func _essai_du_marche() -> void:
+	print("ESSAI CIBLÉ | marché, quête 3 | « /histoire 3 », posé en (86, 0, -15) à chaque essai (déclaré) ; ensuite W, Q, E, la souris ; pas de recherche de chemin | NE PROUVE PAS LA QUÊTE")
+	_commande("/histoire 3")
+	await _attendre_sans_veiller(4.0)
+	if not _heros_la():
+		await _attendre_la_carte()
+	var depart := Vector3(86.0, 0.0, -15.0)
+	var but := Vector3(77.0, 0.0, -15.0)
+	var isaure := _pnj("pnj_marchande_armes")
+	var thibault := _pnj("pnj_marchand_armures")
+	print("MARCHÉ | Isaure en %s, Thibault en %s" % [_arrondi(isaure.global_position) if isaure != null else "?",
+		_arrondi(thibault.global_position) if thibault != null else "?"])
+	var essais := {
+		"à gauche de Thibault": [Vector3(84.0, 0.0, -13.3), but],
+		"à droite de Thibault": [Vector3(84.0, 0.0, -16.7), but],
+		"recul de 5 m et grand détour": [Vector3(91.0, 0.0, -15.0), Vector3(91.0, 0.0, -9.5), Vector3(77.0, 0.0, -9.5), but],
+		"devant l'étal d'Isaure (77, -11.8)": [Vector3(84.0, 0.0, -11.8), Vector3(77.0, 0.0, -11.8)],
+	}
+	for nom: String in essais:
+		await _teleporter(_au_sol(depart))
+		await _attendre(1.0)
+		var t0 := _temps
+		var dit := ""
+		var points: Array = essais[nom]
+		for point: Vector3 in points:
+			dit = await _aux_touches_vers(point, 15.0)
+			if dit != "":
+				break
+		var fin: Vector3 = points[-1]
+		var d := Vector2(_joueur.global_position.x - fin.x, _joueur.global_position.z - fin.z).length()
+		var f_parle := ""
+		if isaure != null:
+			f_parle = "Isaure à %.1f m, à portée de « parler » : %s" % [_distance(isaure), "oui" if _dialogue != null and _dialogue.has_method("_a_portee") and _dialogue._a_portee(isaure) else "non"]
+		var texte := "MARCHÉ | %s | %s | %d s | arrêté à %.1f m du but, en %s | %s | %s" % [nom, "passé" if dit == "" else "PAS PASSÉ",
+			roundi(_temps - t0), d, _arrondi(_joueur.global_position), dit if dit != "" else "rien ne l'arrête", f_parle]
+		print(texte)
+		_noter(texte)
+	quit(0)
+
+
+## Tourné vers [param point], W tenu, rien d'autre : "" arrivé à moins de 0,8 m, sinon ce qui
+## l'arrête (le nœud, sa distance, sa hauteur) après 2 s sans avancer, ou au bout de [param limite] s.
+func _aux_touches_vers(point: Vector3, limite: float) -> String:
+	var t0 := _temps
+	var avant := _joueur.global_position
+	var immobile := 0.0
+	_touche(KEY_W, true)
+	while _temps - t0 < limite and _heros_la():
+		var vers := point - _joueur.global_position
+		if Vector2(vers.x, vers.z).length() < 0.8:
+			_touche(KEY_W, false)
+			_lacher_les_pivots()
+			return ""
+		_orienter(vers)
+		await physics_frame
+		_temps += 1.0 / 60.0
+		immobile = immobile + 1.0 / 60.0 if _joueur.global_position.distance_to(avant) < 0.02 else 0.0
+		avant = _joueur.global_position
+		if immobile > 2.0:
+			break
+	_touche(KEY_W, false)
+	_lacher_les_pivots()
+	return "vers %s : %s" % [_arrondi(point), _obstacle_vers(point)]
+
+
 
 
 ## essai_rampe : la rampe du phare se monte-t-elle à pied ? « /histoire 4 » (déclaré), posé à
