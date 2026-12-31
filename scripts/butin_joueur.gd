@@ -105,6 +105,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 func _process(delta: float) -> void:
 	_appui.avancer(delta)
 	_laisser_la_place_au_titre()
+	_degager_la_vue()
 	if _joueur == null:
 		return
 	_depuis += delta
@@ -112,6 +113,25 @@ func _process(delta: float) -> void:
 		_regarder_les_corps()
 	if _en_garde and not _joueur.get_node("CombatJoueur").bouclier_leve():
 		_se_mettre_en_garde(false)
+
+
+# Dos à un mur, la caméra peut se retrouver contre le bouclier du héros, ou dedans : il prenait tout
+# l'écran. Collé à elle, il ne se dessine plus ; à un pas, il se voit toujours. Il pare de la même façon.
+func _degager_la_vue() -> void:
+	var attache := _attaches.get("bouclier") as Node3D
+	var oeil := get_viewport().get_camera_3d()
+	if attache == null or oeil == null:
+		return
+	var gene := false
+	var pres := Catalogue.reglage("camera_bouclier_m")
+	if pres > 0.0:
+		for maille: MeshInstance3D in attache.find_children("*", "MeshInstance3D", true, false):
+			var boite := maille.global_transform * maille.get_aabb()
+			if (oeil.global_position.clamp(boite.position, boite.end) - oeil.global_position).length() < pres:
+				gene = true
+	if attache.visible == gene:
+		attache.visible = not gene
+		get_node("/root/Debug").noter("camera", "bouclier %s" % ("caché, la caméra est dessus" if gene else "remontré"))
 
 
 # « Nouvel objectif » s'écrit au même endroit que « Trouvé : … » : tant qu'un titre est là, les

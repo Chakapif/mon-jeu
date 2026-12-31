@@ -98,6 +98,14 @@ func _lancer() -> void:
 # Sol sous les pieds, pas de mur, aucun ennemi tout près, et il y est encore après.
 func _arrive(nom: String, dit: String, depuis: Vector3) -> void:
 	var ici := _heros().global_position
+	# Un pays tout juste posé : emmene_moi.gd pose le héros un demi-mètre au-dessus, son sol ne répond pas encore aux rayons.
+	if not _heros().is_on_floor():
+		for i in 60:
+			await physics_frame
+			if _heros().is_on_floor():
+				break
+		if ici.y - _heros().global_position.y < 0.6:
+			ici = _heros().global_position
 	var refus: String = _abri().pourquoi_pas_sur(_heros(), ici)
 	var ennemi: float = _abri().ennemi_le_plus_proche(ici)
 	var pv := _perso().obtenir_pv()
