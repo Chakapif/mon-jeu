@@ -13,7 +13,7 @@
 		{"nom": "un ennemi à moins que ça empêche de manger (m)", "fichier": "nourriture.json", "cle": "ennemi_m"}
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 7,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « nourriture » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans scripts/bdd/data/systemes.json, et mettre les portions en vente dans scripts/bdd/data/marchand.json.",
 	"noeud": "",
 	"systeme": "nourriture"
