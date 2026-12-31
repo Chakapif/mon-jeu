@@ -24,10 +24,22 @@ extends CanvasLayer
 ## Tailles, distances et couleurs : barres_plates.json. Au journal (« barres ») : la cible
 ## prise par une barre, le clic refusé, le nombre de barres quand il change.
 ##
+## Système « noms_au_dessus » (le même nœud, le même dessin, le même empilement) : le nom des
+## gens (groupe « pnj_amicaux ») au-dessus de leur tête, couleur parchemin, sans barre. Jusqu'à
+## « distance_max_m » de « noms », fondu au loin ; rien à travers un mur, pendant un dialogue avec
+## lui, ni l'œil dans la lunette du fusil. Un clic sur le nom est un clic sur la personne :
+## dialogue.gd demande personne_sous() avant son rayon. Une case dans Options les cache
+## (user://reglages.cfg, comme les images par seconde). Un nom que l'histoire cache encore :
+## la méta « nom_montre » du PNJ passe avant son nom (aucun aujourd'hui).
+##
 ## D'autres effets sous la barre : un nœud du groupe GROUPE_EFFETS avec
 ## effets_sur(ennemi) -> [{"icone": Texture2D, "reste": s, "duree": s}].
 
 const SYSTEME := "barres_plates"
+const SYSTEME_NOMS := "noms_au_dessus"
+const CLE_NOMS := "noms_au_dessus"      # dans user://reglages.cfg
+const CASES_NOMS := &"cases_noms_au_dessus"
+const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const DONNEES := "res://scripts/bdd/data/barres_plates.json"
 const NOM := "BarresPlates"
 const GROUPE := &"barres_plates"
@@ -65,6 +77,13 @@ class Barre:
 	var vie := Rect2()       # la barre de vie seule
 	var coup := {}           # {"part", "parable", "nom"} ; vide : rien ne se prépare
 	var effets: Array = []   # [{"icone", "reste", "duree"}]
+	var nom := false         # le nom d'un des gens, sans barre de vie
+	var hauteur := 0.0       # au-dessus de l'ancre, en mètres
+	var etiquette := ""      # le nom écrit
+	var largeur_texte := 0.0
+
+	func point() -> Vector3:
+		return ancre.global_position + Vector3.UP * hauteur
 
 
 ## Le nœud qui dessine et qui reçoit la souris.
@@ -95,11 +114,50 @@ var _depuis_note := INF
 var _couleurs := {}
 var _police: Font
 var _icones := {}          # chemin -> Texture2D
+var _barres_allumees := false
+var _noms_allumes := false
+var _noms_voulus := true   # la case d'Options
+var _noms_note := -1
 
 
 ## Vrai si la carte dessine les barres à plat.
 static func actif() -> bool:
-	return Catalogue.a_un_systeme(SYSTEME) and Catalogue.systeme_actif(SYSTEME)
+	return _allume(SYSTEME)
+
+
+## Vrai si la carte écrit le nom des gens au-dessus d'eux.
+static func noms_actifs() -> bool:
+	return _allume(SYSTEME_NOMS)
+
+
+static func _allume(systeme: String) -> bool:
+	return Catalogue.a_un_systeme(systeme) and Catalogue.systeme_actif(systeme)
+
+
+## La personne dont le nom est sous ce point de l'écran, ou null (dialogue.gd, au clic).
+static func personne_sous(depuis: Node, point: Vector2) -> Node3D:
+	var barres := depuis.get_tree().get_first_node_in_group(GROUPE)
+	return barres.nom_sous(point) if barres != null else null
+
+
+## Le nom voulu ou non dans Options (vrai sans réglage gardé).
+static func noms_voulus() -> bool:
+	var fichier := ConfigFile.new()
+	if ReglagesImage.chemin_reglages == "" or fichier.load(ReglagesImage.chemin_reglages) != OK:
+		return true
+	return fichier.get_value(ReglagesImage.SECTION, CLE_NOMS, true) != false
+
+
+## La case d'Options (menu_pause.gd) ; toutes disent la même chose.
+static func case_des_noms() -> CheckBox:
+	var coche := CheckBox.new()
+	coche.name = "CaseNoms"
+	coche.text = "Le nom des gens au-dessus de leur tête"
+	coche.button_pressed = noms_voulus()
+	coche.focus_mode = Control.FOCUS_NONE
+	coche.add_to_group(CASES_NOMS)
+	coche.toggled.connect(func(oui: bool) -> void: coche.get_tree().call_group(GROUPE, "montrer_les_noms", oui))
+	return coche
 
 
 func _init() -> void:
@@ -109,6 +167,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+	_barres_allumees = actif()
+	_noms_allumes = noms_actifs()
+	_noms_voulus = noms_voulus()
 	layer = int(reglages["calque"])
 	for cle: String in reglages["couleurs"]:
 		_couleurs[cle] = Color(str(reglages["couleurs"][cle]))
@@ -123,8 +184,25 @@ func _ready() -> void:
 	_police = dessin.get_theme_default_font()
 	Commandes.ajouter("barres_essai", "douze squelettes serrés devant le héros, pour essayer les barres de vie à plat",
 		_commande_essai)
-	get_node("/root/Debug").noter("barres", "barres à plat allumées : un seul dessin pour toutes, %d passes par seconde"
-		% int(reglages["frequence_hz"]))
+	get_node("/root/Debug").noter("barres", "barres à plat %s, noms des gens %s : un seul dessin pour tous, %d passes par seconde"
+		% ["allumées" if _barres_allumees else "éteintes", ("montrés" if _noms_voulus else "cachés dans Options")
+		if _noms_allumes else "éteints", int(reglages["frequence_hz"])])
+
+
+## La case d'Options : les noms se montrent ou se cachent, et le choix est gardé.
+func montrer_les_noms(oui: bool) -> void:
+	_noms_voulus = oui
+	get_tree().call_group(CASES_NOMS, "set_pressed_no_signal", oui)
+	get_node("/root/Debug").noter("barres", "noms des gens : %s (Options)" % ("montrés" if oui else "cachés"))
+	if ReglagesImage.chemin_reglages == "":
+		return
+	var fichier := ConfigFile.new()
+	var erreur := fichier.load(ReglagesImage.chemin_reglages)
+	if erreur != OK and erreur != ERR_FILE_NOT_FOUND:
+		push_warning("reglages.cfg illisible : le choix des noms n'est pas gardé")
+		return
+	fichier.set_value(ReglagesImage.SECTION, CLE_NOMS, oui)
+	fichier.save(ReglagesImage.chemin_reglages)
 
 
 func _exit_tree() -> void:
@@ -150,7 +228,7 @@ func _placer(camera: Camera3D) -> void:
 	_passe += 1
 	var cible := _cible()
 	var rayons := int(reglages["rayons_par_passe"])
-	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+	for ennemi: Node in (get_tree().get_nodes_in_group("ennemis") if _barres_allumees else []):
 		var ancre := ennemi.get_node_or_null("BarreVie") as Node3D
 		if ancre == null or not ennemi is Node3D:
 			continue
@@ -159,6 +237,15 @@ func _placer(camera: Camera3D) -> void:
 			var neuve := Barre.new()
 			neuve.ennemi = ennemi
 			neuve.ancre = ancre
+			_barres[cle] = neuve
+	for gens: Node in (get_tree().get_nodes_in_group("pnj_amicaux") if _noms_allumes else []):
+		var cle := gens.get_instance_id()
+		if gens is Node3D and not _barres.has(cle):
+			var neuve := Barre.new()
+			neuve.ennemi = gens
+			neuve.ancre = gens
+			neuve.nom = true
+			neuve.hauteur = float(reglages["noms"]["hauteur_m"])
 			_barres[cle] = neuve
 	var montrees: Array = []
 	# Les rayons d'abord pour les barres jamais vérifiées, puis les plus anciens.
@@ -183,24 +270,34 @@ func _placer(camera: Camera3D) -> void:
 	for barre: Barre in a_verifier.slice(0, rayons):
 		barre.rayon_passe = _passe
 		barre.mur = not Explosion.voit(camera, camera.global_position,
-			barre.ancre.global_position, barre.ennemi)
+			barre.point(), barre.ennemi)
 	for barre: Barre in a_verifier:
 		if barre.rayon_passe < 0 or barre.mur:
 			barre.montree = false
 			barre.opacite_visee = 0.0
 			continue
 		barre.montree = true
-		_mesurer(barre, camera, barre.ennemi == cible)
+		if barre.nom:
+			_mesurer_le_nom(barre, camera)
+		else:
+			_mesurer(barre, camera, barre.ennemi == cible)
 		montrees.append(barre)
 	_empiler(montrees)
-	if montrees.size() != _nombre_note and _depuis_note >= float(reglages["journal_nombre_s"]):
-		_nombre_note = montrees.size()
+	var noms := montrees.filter(func(b: Barre) -> bool: return b.nom).size()
+	if noms != _noms_note and _depuis_note >= float(reglages["journal_nombre_s"]):
+		_noms_note = noms
+		get_node("/root/Debug").noter("barres", "noms à l'écran : %d" % noms)
+	var vies := montrees.size() - noms
+	if vies != _nombre_note and _depuis_note >= float(reglages["journal_nombre_s"]):
+		_nombre_note = vies
 		_depuis_note = 0.0
-		get_node("/root/Debug").noter("barres", "barres à l'écran : %d" % montrees.size())
+		get_node("/root/Debug").noter("barres", "barres à l'écran : %d" % vies)
 
 
 # "" si l'ennemi a une barre à cette passe, sinon pourquoi pas.
 func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
+	if barre.nom:
+		return _sans_nom(barre, camera)
 	var ennemi := barre.ennemi
 	if ennemi.has_method("est_vivant") and not ennemi.est_vivant():
 		return "mort"
@@ -210,7 +307,7 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 		return "boss"
 	if camera == null:
 		return "sans caméra"
-	var ou := barre.ancre.global_position
+	var ou := barre.point()
 	var loin := camera.global_position.distance_to(ou)
 	if loin > float(reglages["distance_max_cible_m" if ennemi == cible else "distance_max_m"]):
 		return "loin"
@@ -223,8 +320,63 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 	return ""
 
 
+# "" si ce nom se montre à cette passe, sinon pourquoi pas.
+func _sans_nom(barre: Barre, camera: Camera3D) -> String:
+	var gens := barre.ennemi
+	if not _noms_voulus:
+		return "cachés dans Options"
+	if not gens.is_visible_in_tree() or Coulisses.y_est(gens):
+		return "caché"
+	if gens.get("en_dialogue") == true:
+		return "en dialogue"
+	if _dans_la_lunette():
+		return "lunette"
+	if camera == null:
+		return "sans caméra"
+	var ou := barre.point()
+	if camera.global_position.distance_to(ou) > float(reglages["noms"]["distance_max_m"]):
+		return "loin"
+	if camera.is_position_behind(ou):
+		return "derrière"
+	if not dessin.get_rect().grow(float(reglages["hors_ecran_px"])).has_point(camera.unproject_position(ou)):
+		return "hors de l'écran"
+	if _etiquette(gens) == "":
+		return "sans nom"
+	return ""
+
+
+func _etiquette(gens: Node) -> String:
+	if gens.has_meta(&"nom_montre"):
+		return str(gens.get_meta(&"nom_montre"))
+	var donnees = gens.get("donnees")
+	return str(donnees.get("nom", "")) if donnees is Dictionary else ""
+
+
+func _dans_la_lunette() -> bool:
+	var scene := get_tree().current_scene
+	var facons := scene.get_node_or_null("FaconsDeJouer") if scene != null else null
+	var soldat := facons.get_node_or_null("SoldatDuFutur") if facons != null else null
+	return soldat != null and soldat.has_method("dans_la_lunette") and soldat.dans_la_lunette()
+
+
+func _mesurer_le_nom(barre: Barre, camera: Camera3D) -> void:
+	var fiche: Dictionary = reglages["noms"]
+	var loin := camera.global_position.distance_to(barre.point())
+	var fondu := float(fiche["distance_fondu_m"])
+	barre.opacite_visee = 1.0 - clampf((loin - fondu) / maxf(float(fiche["distance_max_m"]) - fondu, 0.01), 0.0, 1.0)
+	barre.echelle = 1.0
+	var texte := _etiquette(barre.ennemi)
+	if texte != barre.etiquette and _police != null:
+		barre.etiquette = texte
+		barre.largeur_texte = _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fiche["texte_px"])).x
+	barre.taille = Vector2(ceilf(barre.largeur_texte) + 2.0 * float(fiche["marge_px"]), float(fiche["texte_px"]) + 4.0)
+	barre.y_passe = camera.unproject_position(barre.point()).y
+	if barre.nouvelle:
+		barre.ecran = camera.unproject_position(barre.point())
+
+
 func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
-	var loin := camera.global_position.distance_to(barre.ancre.global_position)
+	var loin := camera.global_position.distance_to(barre.point())
 	var pleine := float(reglages["distance_pleine_m"])
 	var fin := float(reglages["distance_max_m"])
 	var t := clampf((loin - pleine) / maxf(fin - pleine, 0.01), 0.0, 1.0)
@@ -244,9 +396,9 @@ func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
 	barre.effets = _effets_sur(barre.ennemi)
 	barre.est_cible = est_cible
 	barre.taille = _taille(barre, est_cible)
-	barre.y_passe = camera.unproject_position(barre.ancre.global_position).y
+	barre.y_passe = camera.unproject_position(barre.point()).y
 	if barre.nouvelle:
-		barre.ecran = camera.unproject_position(barre.ancre.global_position)
+		barre.ecran = camera.unproject_position(barre.point())
 
 
 # Largeur et hauteur du bloc : les effets dessus, la vie, le coup dessous.
@@ -314,8 +466,8 @@ func _glisser(camera: Camera3D, delta: float) -> void:
 		if not is_instance_valid(barre.ancre):
 			barre.opacite = 0.0
 			continue
-		if camera != null and not camera.is_position_behind(barre.ancre.global_position):
-			barre.ecran = camera.unproject_position(barre.ancre.global_position)
+		if camera != null and not camera.is_position_behind(barre.point()):
+			barre.ecran = camera.unproject_position(barre.point())
 		else:
 			barre.opacite = 0.0
 		barre.poussee += clampf((barre.poussee_visee - barre.poussee) * vitesse, -pas_max, pas_max)
@@ -330,12 +482,12 @@ func _glisser(camera: Camera3D, delta: float) -> void:
 
 ## La barre montrée sous ce point de l'écran (zone de clic élargie), ou null. Si deux zones
 ## élargies se touchent, celle dont le centre est le plus près.
-func barre_sous(point: Vector2) -> Barre:
+func barre_sous(point: Vector2, noms := false) -> Barre:
 	var marge := float(reglages["marge_clic_px"])
 	var meilleure: Barre = null
 	var mieux := INF
 	for barre: Barre in _ordre:
-		if not barre.montree or barre.opacite < 0.3 or not is_instance_valid(barre.ennemi):
+		if barre.nom != noms or not barre.montree or barre.opacite < 0.3 or not is_instance_valid(barre.ennemi):
 			continue
 		if barre.rect.grow(marge).has_point(point):
 			var ecart := barre.rect.get_center().distance_to(point) - (1000.0 if barre.rect.has_point(point) else 0.0)
@@ -343,6 +495,15 @@ func barre_sous(point: Vector2) -> Barre:
 				mieux = ecart
 				meilleure = barre
 	return meilleure
+
+
+## La personne dont le nom est sous ce point (zone élargie), ou null. Une fenêtre ouverte
+## n'y change rien : c'est dialogue.gd qui décide, comme pour un clic sur son corps.
+func nom_sous(point: Vector2) -> Node3D:
+	if not _noms_allumes or not _noms_voulus:
+		return null
+	var barre := barre_sous(point, true)
+	return barre.ennemi if barre != null else null
 
 
 ## La barre de [param ennemi], ou null (les tests la lisent).
@@ -396,9 +557,17 @@ func _sur_clic(evenement: InputEvent) -> void:
 # et le journal dit pourquoi la barre ne l'a pas pris.
 func _input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
-	if clic == null or not clic.pressed or clic.button_index != MOUSE_BUTTON_LEFT or _clic_possible():
+	if clic == null or not clic.pressed or not clic.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		return
-	var barre := barre_sous((dessin.make_input_local(clic) as InputEventMouseButton).position)
+	var ici := (dessin.make_input_local(clic) as InputEventMouseButton).position
+	var gens := nom_sous(ici)
+	if gens != null:
+		var journal := get_node("/root/Debug")
+		journal.noter("barres", "clic %s sur le nom de %s : comme sur la personne" % [
+			"gauche" if clic.button_index == MOUSE_BUTTON_LEFT else "droit", journal.id_et_lieu(gens)])
+	if clic.button_index != MOUSE_BUTTON_LEFT or _clic_possible():
+		return
+	var barre := barre_sous(ici)
 	if barre != null:
 		var debug := get_node("/root/Debug")
 		debug.noter("barres", "clic sur la barre de %s refusé : une fenêtre est ouverte" % debug.id_de(barre.ennemi))
@@ -457,7 +626,23 @@ func _dessiner(toile: Control) -> void:
 		if barre.opacite > 0.01 and not barre in liste and is_instance_valid(barre.ennemi):
 			liste.push_front(barre)  # elle s'efface
 	for barre: Barre in liste:
-		_dessiner_barre(toile, barre, barre.est_cible, barre == survolee)
+		if barre.nom:
+			_dessiner_nom(toile, barre)
+		else:
+			_dessiner_barre(toile, barre, barre.est_cible, barre == survolee)
+
+
+func _dessiner_nom(toile: Control, barre: Barre) -> void:
+	var fiche: Dictionary = reglages["noms"]
+	if _police == null:
+		return
+	var taille := int(fiche["texte_px"])
+	var ligne := barre.rect.position.y + 2.0 + taille * 0.86
+	var gauche := barre.rect.position.x + float(fiche["marge_px"])
+	toile.draw_string_outline(_police, Vector2(gauche, ligne), barre.etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, taille,
+		int(fiche["contour_px"]), Color(0, 0, 0, 0.85 * barre.opacite))
+	toile.draw_string(_police, Vector2(gauche, ligne), barre.etiquette, HORIZONTAL_ALIGNMENT_LEFT, -1, taille,
+		_avec(_couleurs["nom"], barre.opacite))
 
 
 func _dessiner_barre(toile: Control, barre: Barre, est_cible: bool, survol: bool) -> void:
