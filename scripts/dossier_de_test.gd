@@ -240,7 +240,7 @@ func _composer(seance: Dictionary, suites: Array, coupee: bool) -> void:
 	if coupee:
 		infos = "Partie arrêtée d'un coup ; ceci a été écrit au lancement suivant.\r\n" + infos
 	var q := {"seance": seance.duplicate(true), "suites": suites.duplicate(true), "coupee": coupee, "d": _d, "infos": infos,
-		"secrets": Signaler.secrets_du_pc(), "journaux": Signaler.dossier_journaux, "messages": dossier_messages,
+		"discord": discord(_d, dossier_du_programme), "secrets": Signaler.secrets_du_pc(), "journaux": Signaler.dossier_journaux, "messages": dossier_messages,
 		"sorties": sorties(), "jeu": Contenu.nom_du_jeu(), "testeur": _testeur(), "stop": _stop,
 		"quand": int(seance["vu"]) if coupee else int(Time.get_unix_time_from_system()),
 		"limite_ms": int(float(_d.get("temps_coupee_s" if coupee else "temps_s", 4.0)) * 1000.0)}

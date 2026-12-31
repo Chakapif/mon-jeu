@@ -24,7 +24,7 @@ const JOURNAL := "^(partie|combat|mobs|deplacements)_(\\d{8}_\\d{6})(?:_(\\d+))?
 
 
 ## [param q] : {seance, suites, infos, secrets, d (dossier_de_test.json), journaux, messages, sorties, jeu,
-## quand (secondes), coupee, testeur, limite_ms, stop: [bool]}.
+## quand (secondes), coupee, testeur, discord, limite_ms, stop: [bool]}.
 ## Rend {chemins, erreur, octets, ms, captures, messages, journaux_octets, laisses_octets}.
 static func composer(q: Dictionary) -> Dictionary:
 	var depart := Time.get_ticks_msec()
@@ -40,7 +40,7 @@ static func composer(q: Dictionary) -> Dictionary:
 	var propres := lignes.map(func(l: Dictionary) -> Dictionary: return Signaler.nettoyer_valeur(l, motifs))
 	var partie := _la_partie(q, propres, captures, motifs)
 	var communs := [
-		["LISEZ-MOI.txt", Signaler.nettoyer_avec(str(d.get("lisez_moi", "")), motifs).to_utf8_buffer()],  # tout ce qui part y passe
+		["LISEZ-MOI.txt", Signaler.nettoyer_avec(str(d.get("lisez_moi", "")).replace("{lien}", "" if q.get("discord", "") == "" else "\r\n" + q["discord"]), motifs).to_utf8_buffer()],  # tout ce qui part y passe
 		["infos.txt", Signaler.nettoyer_avec(q["infos"], motifs).to_utf8_buffer()],
 		["messages.txt", _en_clair(propres).to_utf8_buffer()],
 		["messages.jsonl", "".join(propres.map(func(l: Dictionary) -> String: return JSON.stringify(l) + "\n")).to_utf8_buffer()],

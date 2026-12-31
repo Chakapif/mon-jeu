@@ -1,8 +1,7 @@
 {
 	"_": "dossier_de_test.gd : l'archive que le jeu fabrique en se fermant, dans la version des testeurs. Tout reste sur l'ordinateur du joueur, rien ne part tout seul. Choix provisoire (31/12) : le dossier, les limites et les textes.",
 	"_discord": "Le lien d'invitation de notre Discord. Le fichier « discord_fichier », posé à côté du programme, passe avant : il se change sans refabriquer le jeu (Windows et Linux). Une seule ligne, https://discord.gg/… ou https://discord.com/invite/… ; vide, absent ou autre chose : la petite fenêtre dit « sur le Discord du jeu », sans lien.",
-	"discord": "https://discord.gg/7MQJgH8gQ",
-	"_expire": "Ce lien-là expire le 30 janvier 2027 : un lien définitif doit le remplacer.",
+	"discord": "https://discord.gg/wgwTphCmxU",
 	"discord_fichier": "discord.txt",
 	"discord_bouton": "Ouvrir le Discord",
 	"discord_copier": "Copier l'adresse",
@@ -31,10 +30,10 @@
 	"attente_s": 3.0,
 	"prepare": "Je prépare ton dossier de test…",
 	"titre": "Ton dossier de test est prêt",
-	"pret": "{fichiers}\ndans {dossier}\n\nDedans : les journaux de ta partie, tes captures, tes messages de l'onglet 1, la version du jeu et ta carte graphique.\nRien n'a été envoyé.\n\nPour nous l'envoyer : glisse {ce_fichier} sur le Discord du jeu.{lien}",
+	"pret": "{fichiers}\ndans {dossier}\n\nDedans : les journaux de ta partie, tes captures, tes messages de l'onglet 1, la version du jeu, une description de ton ordinateur (système, carte graphique, écran) et où tu en es dans l'histoire.\nRien n'a été envoyé.\n\nPour nous l'envoyer : glisse {ce_fichier} dans le salon « dossiers-de-test » du Discord du jeu.\nUn problème à raconter ? Écris-le dans le salon « problèmes ».{lien}",
 	"pret_coupee": "Le jeu s'était arrêté d'un coup la dernière fois. Le dossier de cette partie-là est prêt :\n",
 	"rate": "Ton dossier de test n'a pas pu être préparé (%s).\nTu peux quand même nous écrire ce qui s'est passé. Ta partie, elle, est bien sauvegardée.",
 	"ouvrir": "Ouvrir le dossier",
 	"fermer": "Fermer",
-	"lisez_moi": "Ce dossier a été préparé par le jeu quand il s'est fermé.\r\nIl contient :\r\n  messages.txt    ce que tu as écrit dans l'onglet 1 du chat (jamais les autres onglets)\r\n  captures/       les images du jeu que tu as prises\r\n  infos.txt       la version du jeu, le système, la carte graphique et les réglages de l'image\r\n  partie.json     la durée, les morts, où en est l'histoire, et un numéro tiré au hasard\r\n                  qui relie tes dossiers entre eux sans dire qui tu es\r\n  journaux/       ce que le jeu a écrit pendant la partie (raccourci s'il était trop long)\r\nTon nom de compte, le nom de ton ordinateur et le chemin de tes dossiers ont été remplacés\r\npar <nom>, <machine> et <dossier>. Tu peux tout ouvrir et tout lire avant de l'envoyer.\r\nRien n'a été envoyé : le jeu n'ouvre aucune connexion.\r\n"
+	"lisez_moi": "Ce dossier a été préparé par le jeu quand il s'est fermé.\r\nIl contient :\r\n  messages.txt    ce que tu as écrit dans l'onglet 1 du chat (jamais les autres onglets)\r\n  captures/       les images du jeu que tu as prises\r\n  infos.txt       la version du jeu ; ton ordinateur : système et sa langue, processeur, mémoire,\r\n                  carte graphique, écran ; les réglages de l'image et les images par seconde\r\n  partie.json     la durée, les morts, où en est l'histoire, et un numéro tiré au hasard\r\n                  qui relie tes dossiers entre eux sans dire qui tu es\r\n  journaux/       ce que le jeu a écrit pendant la partie (raccourci s'il était trop long)\r\nTon nom de compte, le nom de ton ordinateur et le chemin de tes dossiers ont été remplacés\r\npar <nom>, <machine> et <dossier>. Tu peux tout ouvrir et tout lire avant de l'envoyer.\r\nRien n'a été envoyé : le jeu n'ouvre aucune connexion.\r\n\r\nPour nous l'envoyer : sur le Discord du jeu, salon « dossiers-de-test », glisse le fichier .zip entier.\r\nPour raconter un problème : salon « problèmes ».{lien}\r\n"
 }

@@ -186,7 +186,7 @@ func _partie(nom: String, messages: int, captures: int, journal_mo := 1.0, bruit
 	return {"seance": {"id": "1798000000_1", "debut": 1798000000, "vu": 1798003600, "journal": "20261231_180000", "messages_depuis": avant.to_utf8_buffer().size(),
 			"cartes": ["essai"], "morts": 3, "sauvegarde": ici + "/partie.json", "version": "essai"},
 		"suites": [], "infos": "Carte graphique : essai\r\n" + "\r\n".join(pieges), "secrets": _secrets(), "d": _d, "journaux": ici + "/logs", "messages": ici + "/messages",
-		"sorties": [ProjectSettings.globalize_path(ici + "/sortie")], "jeu": Contenu.nom_du_jeu(), "quand": 1798003600, "coupee": false, "testeur": "0a1b2c3d", "limite_ms": 4000, "stop": [false]}
+		"sorties": [ProjectSettings.globalize_path(ici + "/sortie")], "jeu": Contenu.nom_du_jeu(), "discord": "https://discord.gg/essai", "quand": 1798003600, "coupee": false, "testeur": "0a1b2c3d", "limite_ms": 4000, "stop": [false]}
 
 
 ## Tout ce que contiennent ces archives : nom -> octets (les fichiers communs : ceux de la dernière).
@@ -302,6 +302,9 @@ func _une_partie_ordinaire() -> void:
 	for voulu: String in ["LISEZ-MOI.txt", "infos.txt", "messages.txt", "messages.jsonl", "partie.json", "journaux/partie_20261231_180000.log", "journaux/godot.log", "journaux/combat_20261231_180000.jsonl"]:
 		_verifier(tout.has(voulu), "elle contient %s" % voulu)
 	_verifier(_propre(fait["chemins"], tout), "nom de compte, machine, clés, onglet privé, dossiers : zéro dans toute l'archive")
+	var lisez := _texte(tout, "LISEZ-MOI.txt")
+	_verifier(["processeur", "mémoire", "écran", "langue", "images par seconde", "dossiers-de-test", "problèmes", "https://discord.gg/essai"].all(func(m: String) -> bool: return lisez.contains(m)) and not lisez.contains("{"),
+		"LISEZ-MOI.txt dit tout ce qu'infos.txt contient, et où déposer l'archive")
 	var messages := _texte(tout, "messages.txt")
 	_verifier(messages.contains("message 23") and not messages.contains("une autre partie"), "les 24 messages de cette partie, et pas ceux d'avant")
 	_verifier(messages.contains("image : captures/capture_1798000001_001.jpg") and tout.has("captures/capture_1798000001_001.jpg"), "chaque capture est là, nommée par son message")
@@ -457,8 +460,8 @@ func _la_fermeture() -> void:
 	_verifier(await _attendre(func() -> bool: return nous._boite != null, 20.0), "la croix : l'archive, puis la fenêtre")
 	if nous._boite != null:
 		var texte: String = nous._boite.dialog_text
-		_verifier(nous._boite.title == "Ton dossier de test est prêt" and texte.contains(".zip") and texte.contains("Rien n'a été envoyé") and texte.contains("glisse ce fichier sur le Discord du jeu."),
-			"elle dit où, quoi, et que rien n'est parti")
+		_verifier(nous._boite.title == "Ton dossier de test est prêt" and texte.contains(".zip") and texte.contains("Rien n'a été envoyé") and texte.contains("glisse ce fichier dans le salon « dossiers-de-test »") and texte.contains("« problèmes »")
+			and texte.contains("carte graphique, écran") and texte.contains("où tu en es dans l'histoire"), "elle dit où, tout ce qu'il y a dedans, où le déposer, et que rien n'est parti")
 		var lien := Dossier.discord(_d, "")
 		_verifier(not texte.contains("{") and texte.contains(lien) and texte.contains("http") == (lien != ""), "l'adresse du Discord est écrite en clair : %s" % lien)
 		var boutons: Array = nous._boite.get_ok_button().get_parent().get_children().filter(func(b: Node) -> bool: return b is Button and b.visible).map(func(b: Button) -> String: return b.text)
