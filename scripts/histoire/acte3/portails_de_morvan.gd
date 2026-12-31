@@ -60,6 +60,8 @@ func ouvrir_ceux_qui_peuvent() -> int:
 			continue
 		var direction := _dos.rotated(Vector3.UP, deg_to_rad(float(fiche.get("angle_deg", 0.0))))
 		var voulu := _centre + direction * float(fiche.get("distance_m", 9.0))
+		if fiche.has("place"):  # un endroit de la cour, d'où que Morvan ait parlé : le repère de l'étape y mène
+			voulu = au_sol(Vector3(fiche["place"][0], _centre.y, fiche["place"][1]), _centre.y)
 		var place := placer(voulu, str(fiche["id"]))
 		var porte := PortailCrocs.nouveau("vide")
 		porte.name = "Portail_" + str(fiche["id"])
@@ -75,6 +77,7 @@ func ouvrir_ceux_qui_peuvent() -> int:
 		if not ouvert and porte.get("vigueur") != null:
 			porte.set("vigueur", float(reglages.get("sombre", 0.3)))
 		portails.append({"fiche": fiche, "noeud": porte, "ouvert": ouvert})
+		_dedans[str(fiche["id"])] = true  # ouverte sous ses pieds, elle ne l'emporte pas : il faut y entrer
 		if fiche.has("dit"):  # la sienne : ses phrases à elle, pas « portails_suivants »
 			dire(fiche["dit"], float(reglages.get("entre_phrases_s", 4.5)))
 		else:
