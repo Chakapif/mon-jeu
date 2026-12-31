@@ -116,9 +116,12 @@ func _ouvrir_depuis_l_accueil() -> void:
 func _verifier_le_lieu() -> void:
 	print("\n-- Le lieu --")
 	var reglages: String = Cartes.CARTES[CARTE]["reglages"]
-	_verifier(not "essai" in reglages and Catalogue._surcouche == reglages, "réglages « %s », sans la carte d'essai" % reglages)
-	_verifier(Catalogue.systeme_actif("longue_vue") and not Catalogue.systeme_actif("gare") and not Catalogue.systeme_actif("vagues"),
-		"longue-vue allumée ; gare et vagues éteintes")
+	_verifier(reglages == "essai+mondes/grand_monde" and Catalogue._surcouche == reglages, "réglages « %s » : ceux de la carte d'essai, comme le grand siège" % reglages)
+	_verifier(Catalogue.systeme_actif("heros_realiste") and Catalogue.systeme_actif("themes_interface"), "le héros réaliste et l'interface de la carte d'essai")
+	_verifier(Catalogue.systeme_actif("longue_vue") and not Catalogue.systeme_actif("gare") and not Catalogue.systeme_actif("vagues")
+		and not Catalogue.systeme_actif("histoire") and not Catalogue.systeme_actif("tout_perdu_a_la_mort"),
+		"longue-vue allumée ; gare, vagues, histoire et partie perdue à la mort éteintes")
+	_verifier(get_nodes_in_group("prechauffage").is_empty(), "aucun écran « Chargement… »")
 	var forme: BoxShape3D = _carte.get_node("Terrain/Sol/Collision").shape
 	var dessin: PlaneMesh = _carte.get_node("Terrain/Sol/Mesh").mesh
 	_verifier(is_equal_approx(forme.size.x, _demi * 2.0) and is_equal_approx(forme.size.z, _demi * 2.0)

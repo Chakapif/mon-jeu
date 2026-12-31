@@ -40,16 +40,6 @@ static var CARTES := _avec_les_mondes({
 		"suffixe": "_jeanzantest",
 		"reglages": "essai+jeanzantest",
 	},
-	# Branche alpha : la base vide de la future carte (scripts/grand_monde/grand_monde.gd). Aucune
-	# partie n'y est lue ni écrite : le fichier ci-dessous n'existe jamais.
-	"grand_monde": {
-		"nom": "Grand monde (alpha)",
-		"explication": "La future carte de l'alpha : un sol nu pour l'instant, à remplir depuis le centre.",
-		"scene": "res://scenes/grand_monde/grand_monde.tscn",
-		"sauvegarde": "user://sauvegarde_grand_monde.json",
-		"suffixe": "_grand_monde",
-		"reglages": "grand_monde/reglages",
-	},
 })
 
 
@@ -61,7 +51,7 @@ static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:
 		cartes[nom] = {
 			"nom": carte["nom"],
 			"explication": carte["explication"],
-			"scene": "res://scenes/mondes/%s.tscn" % nom,
+			"scene": carte.get("scene", "res://scenes/mondes/%s.tscn" % nom),  # ailleurs : le grand monde
 			"sauvegarde": "user://sauvegarde_%s.json" % carte.get("sauvegarde", nom),
 			"suffixe": "_" + String(carte.get("sauvegarde", nom)),
 			"reglages": carte.get("comme", "essai") + "+" + Monde.PREFIXE + nom,
