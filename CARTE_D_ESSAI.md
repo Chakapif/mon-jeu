@@ -166,6 +166,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Haute lande froide | jouable |
 | Le navire fantôme | jouable |
 | Nécromancien | jouable |
+| Manger pour remonter sa vie et sa mana | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
@@ -233,6 +234,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
 | Trois marchands : armes, armures, potions | jouable |
+| Le trône et le vieux roi | jouable |
 | Sorts de l'arbre : les coups ultimes | jouable |
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
@@ -2580,10 +2582,10 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Raretés vendues, un palier de réputation par ligne (0 à 10) | [] | [{ "commun": 95.0, "peu_commun": 5.0 }, { "commun": 80.0, "peu_commun": 20.0 }, { "commun": 60.0, "peu_commun": 35.0, "rare": 5.0 }, { "commun": 40.0, "peu_commun": 45.0, "rare": 15.0 }, { "commun": 20.0, "peu_commun": 50.0, "rare": 30.0 }, { "commun": 5.0, "peu_commun": 45.0, "rare": 45.0, "epique": 5.0 }, { "peu_commun": 30.0, "rare": 55.0, "epique": 15.0 }, { "peu_commun": 10.0, "rare": 60.0, "epique": 30.0 }, { "rare": 50.0, "epique": 50.0 }, { "rare": 20.0, "epique": 80.0 }, { "legendaire": 100.0 }] | `scripts/bdd/data/marchand.json` |
-| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_vitesse", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_resistance", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_force", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_regeneration", "toujours": true, "quantite": [2.0, 4.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "ob… (la suite dans le fichier) | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
-| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 3 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 4 | `scripts/bdd/data/marchand.json` |
 
 ## La grande marche : on part de loin
 
@@ -2919,6 +2921,22 @@ Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : t
 | sa vitesse (m/s) | 3.5 | 6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 8 | `scripts/bdd/data/pnjs.json` |
 
+## Manger pour remonter sa vie et sa mana
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Pain, viande séchée, fromage, poisson fumé et ragoût : utilisés depuis le sac ou la barre d'objets, le héros s'assoit par terre et mange. Sa vie et sa mana remontent chacune de 5 % de leur maximum chaque seconde, jusqu'au plein (20 secondes au plus) ; vie pleine, on mange encore pour la mana. Hors combat seulement : bouger, attaquer, prendre un coup ou un ennemi qui approche l'arrête, la vie et la mana rendues restent, la portion est perdue. Une réglette fine, au-dessus de la barre d'objets, montre le temps.
+
+- **Où** : Gaspard, au château, en vend ; quelques portions attendent à des endroits fixes : au réveil, à l'orée du bois, dans la cour du château, au village vide.
+- **Comment l'essayer** : Perdre de la vie, attendre 5 secondes loin des ennemis, puis utiliser un pain depuis la barre d'objets. Essayer aussi en plein combat, puis en bougeant pendant le repas : une phrase dit pourquoi.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « nourriture » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans scripts/bdd/data/systemes.json, et mettre les portions en vente dans scripts/bdd/data/marchand.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| durée du repas (s) | 20 | 20 | `scripts/bdd/data/nourriture.json` |
+| part de la vie et de la mana rendue chaque seconde | 0.05 | 0.05 | `scripts/bdd/data/nourriture.json` |
+| un ennemi à moins que ça empêche de manger (m) | 12 | 12 | `scripts/bdd/data/nourriture.json` |
+
 ## Un numéro par objet
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -3133,10 +3151,10 @@ Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du so
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-Un second pays, quatre fois plus grand, collé au nord de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.
+Un second pays, quatre fois plus grand, derrière la muraille de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.
 
-- **Où** : Par la porte du nord de la muraille, puis le défilé. C'est le seul passage.
-- **Comment l'essayer** : Marcher vers la porte du nord. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.
+- **Où** : Par la porte de guerre de la muraille, puis le défilé. C'est le seul passage.
+- **Comment l'essayer** : Marcher vers la porte de guerre. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.
 - **Pour le mettre dans le jeu** : Rien pour l'instant : le passage demande la muraille, qui n'existe que sur la carte d'essai. Allumé sur la carte d'essai par essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3418,7 +3436,7 @@ Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les p
 | Potion de force : durée (s) et dégâts (1,25 : +25 %) | { "duree_s": 20.0, "nom": "Force", "degats": 1.25 } | { "duree_s": 20.0, "nom": "Force", "degats": 1.25 } | `scripts/bdd/data/objets.json` |
 | Potion de régénération : durée (s) et part de la vie par seconde | { "duree_s": 20.0, "nom": "Régénération", "pv_part_par_s": 0.02 } | { "duree_s": 20.0, "nom": "Régénération", "pv_part_par_s": 0.02 } | `scripts/bdd/data/objets.json` |
 | Part de la vie que rend la grande potion de vie | 0.6 | 0.6 | `scripts/bdd/data/objets.json` |
-| Ce que vend Gaspard, et combien | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_vitesse", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_resistance", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_force", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_regeneration", "toujours": true, "quantite": [2.0, 4.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+| Ce que vend Gaspard, et combien | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "ob… (la suite dans le fichier) | `scripts/bdd/data/marchand.json` |
 
 ## Rachat chez les marchands
 
@@ -3544,8 +3562,8 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 Dans les terres du Nord, à la sortie du défilé, la route passe un bras de mer à gué. De part et d'autre, deux reines de pierre couronnées et enchaînées, hautes de 46 m, se tiennent dans l'eau profonde ; la seconde est la première en miroir. Le gué se passe à pied ; les reines se voient dès la sortie du défilé.
 
-- **Où** : Les terres du Nord, derrière la porte du nord de la muraille : au bout du défilé.
-- **Comment l'essayer** : « Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.
+- **Où** : Les terres du Nord, derrière la porte de guerre de la muraille : au bout du défilé.
+- **Comment l'essayer** : « Y aller » mène à la porte de guerre. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.
 - **Pour le mettre dans le jeu** : Comme les terres du Nord (fiche « pays_du_nord ») : elles n'existent que derrière la muraille de la carte d'essai.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -4058,6 +4076,23 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 | Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
 | Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
 | Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
+
+## Le trône et le vieux roi
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. Il ne dit rien pour l'instant. Le coffre personnel est passé dans le coin, à gauche du trône.
+
+- **Où** : Dans la grande tour du château, au fond de la salle.
+- **Comment l'essayer** : Entrer dans la grande tour et marcher tout droit jusqu'au trône.
+- **Pour le mettre dans le jeu** : Rien à faire de plus : il vient avec la grande tour ouverte (système « donjon_ouvert »).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Modèle du roi | res://assets/osric/osric.glb | res://assets/osric/osric.glb | `scripts/bdd/data/essai/osric.json` |
+| Place du roi dans la salle (m) | [0.0, 1.99, -5.01] | [0.0, 1.99, -5.01] | `scripts/bdd/data/essai/osric.json` |
+| Son geste (assis, debout) | assis | assis | `scripts/bdd/data/essai/osric.json` |
+| Vers où il regarde (degrés) | 0 | 0 | `scripts/bdd/data/essai/osric.json` |
 
 ## Sorts de l'arbre : les coups ultimes
 
