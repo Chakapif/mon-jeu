@@ -154,6 +154,8 @@ func _process(delta: float) -> void:
 	_recharge = maxf(_recharge - delta, 0.0)
 	_faire_mordre_le_feu(delta)
 	_invite.visible = a_portee()
+	# Pendant le combat final il ne porte personne : un clic sur lui va au boss qu'il cache.
+	_zone.collision_layer = 0 if _combat_final() else Calques.CLIC_PNJ
 	if en_selle:
 		_faire("vol" if _coups.is_empty() else "souffle")  # gueule ouverte le temps du feu
 		_montrer_la_recharge()
@@ -231,7 +233,7 @@ func _orienter(cap: float, tangage: float, delta: float) -> void:
 # --- Monter, descendre --------------------------------------------------------
 
 func a_portee() -> bool:
-	return est_grand() and not en_selle and not _vol.actif() and get_node("/root/Joueur").personnage.est_vivant() \
+	return est_grand() and not en_selle and not _vol.actif() and not _combat_final() and get_node("/root/Joueur").personnage.est_vivant() \
 		and _joueur.global_position.distance_to(global_position) <= float(reglages()["monte"]["portee_m"])
 
 
@@ -326,9 +328,13 @@ func _montrer_la_recharge() -> void:
 		hud.definir_recharge(i, _recharge)
 
 
-## La barre d'un boss est à l'écran.
+## La barre d'un boss est à l'écran, ou c'est le combat final : ses duels n'en ont pas en haut.
 func un_boss_se_bat() -> bool:
-	return get_tree().get_nodes_in_group(BARRES_DE_BOSS).any(func(b: CanvasLayer) -> bool: return b.visible)
+	return _combat_final() or get_tree().get_nodes_in_group(BARRES_DE_BOSS).any(func(b: CanvasLayer) -> bool: return b.visible)
+
+
+func _combat_final() -> bool:
+	return get_tree().get_nodes_in_group(&"boss_final").any(func(combat: Node) -> bool: return combat.en_cours())
 
 
 # --- En vol -------------------------------------------------------------------
