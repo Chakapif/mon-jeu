@@ -114,6 +114,7 @@ func _lancer() -> void:
 	await _tester_un_pas()
 	await _tester_un_ennemi()
 	await _tester_une_portion_posee()
+	await _tester_le_loup()
 	await _tester_quitter_et_relancer()
 	_finir()
 
@@ -343,6 +344,48 @@ func _tester_une_portion_posee() -> void:
 	_verifier(_journal("portion ramassée : pain ×2 (pain_du_reveil)"), "le journal le dit")
 
 
+func _loup() -> CharacterBody3D:
+	var carte := get_first_node_in_group("loup_de_la_carte")
+	return carte.loup if carte != null and is_instance_valid(carte.loup) else null
+
+
+func _tester_le_loup() -> void:
+	print("\n-- Le loup sauvé se nourrit --")
+	var carte := get_first_node_in_group("loup_de_la_carte")
+	for i in 1200:  # il attend la carte des chemins
+		if carte == null or carte.loup != null:
+			break
+		await physics_frame
+	_verifier(carte != null, "le loup de la carte est là")
+	if carte == null:
+		return
+	await _aller_au_calme()
+	carte._commande(PackedStringArray())
+	await _images(30)
+	var loup := _loup()
+	_verifier(loup != null and loup.debout() and not loup.affame() and loup.facteur_morsure() == 1.0,
+		"sauvé, il n'a pas faim : morsure ordinaire")
+	if loup == null:
+		return
+	loup.faim_dans_s = 0.001
+	await _images(5)
+	_verifier(loup.affame() and loup.facteur_morsure() < 1.0 and loup._signe_faim.visible,
+		"longtemps sans manger : il a faim, mord moins fort (×%.1f), un signe le montre" % loup.facteur_morsure())
+	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("[loup] a faim")), "le journal le dit")
+	loup.vie = 0.4
+	var pains: int = _joueur.inventaire.compter("pain")
+	loup.global_position = _heros().global_position + Vector3(1.5, 0.0, 0.0)
+	await _images(3)
+	_verifier(loup.a_portee() and loup.clic_droit(), "un clic sur le loup affamé est pris")
+	await _images(3)
+	_verifier(_joueur.inventaire.compter("pain") == pains - 1, "il mange une portion du sac (%d → %d)" % [pains, _joueur.inventaire.compter("pain")])
+	_verifier(loup.vie == 1.0 and not loup.affame() and loup.facteur_morsure() > 1.0 and not loup._signe_faim.visible,
+		"sa vie revient au plein, il mord plus fort (×%.1f), plus de signe" % loup.facteur_morsure())
+	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("[loup] nourri avec pain : vie 40 % → 100 %")), "le journal le raconte")
+	_verifier(not loup.a_portee() and not loup.clic_droit(), "nourri, il ne prend plus le clic")
+	await _images(20)
+
+
 func _tester_quitter_et_relancer() -> void:
 	print("\n-- Quitter, puis relancer --")
 	_joueur.inventaire.ajouter("ragout", 3)
@@ -355,6 +398,7 @@ func _tester_quitter_et_relancer() -> void:
 		"relue : %d pains et %d ragoûts, comme avant (%d et %d)" % [_joueur.inventaire.compter("pain"),
 		_joueur.inventaire.compter("ragout"), pains, ragouts])
 	_verifier(_joueur.barre_objets[0] == "pain", "le pain est toujours dans la barre d'objets")
+	_verifier(float(_joueur.compagnon.get("nourri_s", 0.0)) > 500.0, "le loup est toujours nourri (%s s)" % str(_joueur.compagnon.get("nourri_s")))
 	await _images(60)
 	var revenu := get_nodes_in_group(&"clic_droit").any(func(n: Node) -> bool: return n.name == "Portion_pain_du_reveil")
 	_verifier(not revenu and get_nodes_in_group(&"clic_droit").any(func(n: Node) -> bool: return n.name == "Portion_viande_de_l_oree"),

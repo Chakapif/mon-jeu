@@ -683,6 +683,10 @@ static func _compagnon_lu(lu) -> Dictionary:
 	var lieu = lu.get("lieu")
 	if lieu is Array and lieu.size() == 3 and lieu.all(func(v) -> bool: return (v is float or v is int) and absf(v) < 10000.0):
 		propre["lieu"] = lieu.duplicate()
+	for temps: String in ["nourri_s", "faim_dans_s"]:  # le loup nourri (loup.gd)
+		var lu_temps = lu.get(temps)
+		if (lu_temps is float or lu_temps is int) and lu_temps >= 0.0 and lu_temps < 86400.0:
+			propre[temps] = float(lu_temps)
 	return propre
 
 
