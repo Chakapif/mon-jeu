@@ -332,6 +332,19 @@ func _places(zone: Area3D) -> Array[Vector3]:
 
 # --- La carte d'essai -------------------------------------------------------------------
 
+# Ce qu'il y a sous le curseur : la zone et son texte, ou ce que le rayon touche d'abord.
+func _decrire(sous: Node3D, point: Vector2) -> String:
+	if sous != null:
+		return "%s « %s »%s" % [root.get_node("Debug").id_et_lieu(sous), sous.texte.call() if sous.get("texte") != null else "",
+			"" if not sous.has_method("pourquoi_pas") else " " + sous.pourquoi_pas()]
+	var depart := _oeil.project_ray_origin(point)
+	var rayon := PhysicsRayQueryParameters3D.create(depart, depart + _oeil.project_ray_normal(point) * 100.0,
+		Calques.OBSTACLES | Calques.PERSONNAGES | Calques.CLIC_PNJ, [_heros.get_rid()])
+	rayon.collide_with_areas = true
+	var touche := root.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return "rien ; le rayon touche %s" % (root.get_node("Debug").id_et_lieu(touche["collider"]) if not touche.is_empty() else "rien") \
+		+ ", l'œil en %s" % _oeil.global_position.snappedf(0.1)
+
 func _carte_d_essai() -> void:
 	await _ouvrir("essai", "")
 	var zones := current_scene.find_children("ZoneACliquer", "Area3D", true, false).filter(func(z: Node) -> bool: return z.texte.call() != "")
@@ -350,6 +363,9 @@ func _carte_d_essai() -> void:
 			await _images(2)
 			var point := _oeil.unproject_position(vise)
 			var sous := ToucheFouiller.sous(current_scene, point)
-			_verifier(sous == zone and zone.a_portee() and butin.premier_sous(point) == butin.Vise.OBJET,
+			# Une voisine pareille (deux torches côte à côte) qui sert le clic le sert aussi.
+			var pareille: bool = sous != null and sous.has_method("a_portee") and sous.a_portee() and sous.get("texte") != null \
+				and sous.texte.call() == zone.texte.call()
+			_verifier(pareille and zone.a_portee() and butin.premier_sous(point) == butin.Vise.OBJET,
 				"%s, de %s à %.1f m : le clic lui revient (%s ; sous le curseur : %s)" % [nom, Vector3(ici).snappedf(0.1), _loin(zone),
-				"à portée" if zone.a_portee() else zone.pourquoi_pas(), sous])
+				"à portée" if zone.a_portee() else zone.pourquoi_pas(), _decrire(sous, point)])
