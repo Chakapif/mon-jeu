@@ -295,7 +295,7 @@ func _places(zone: Area3D) -> Array[Vector3]:
 	var vise := zone.to_global(Vector3(0.0, taille.y / 2.0, 0.0))
 	var echelle := zone.global_basis.get_scale().x
 	var rayon := maxf(taille.x, taille.z) * 0.5 * echelle + minf(0.9, zone.portee * 0.3)
-	var espace := current_scene.get_world_3d().direct_space_state
+	var espace := root.get_world_3d().direct_space_state
 	var garde := _heros.global_position
 	for tour in 2:
 		for k in 16:
