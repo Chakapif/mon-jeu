@@ -137,6 +137,7 @@ func _tester_reparer() -> void:
 		"objet": BOIS, "son": "coup_de_pioche", "combien": func() -> int: return 3, "reparer": func() -> void: pass})
 	await _images()
 	_effacer()
+	_heros.get_node("Regeneration").avancer_temps(60.0)  # hors combat : le prix compte
 	var suite: String = _butin.cliquer_sur(place)
 	_une_ligne("Il te faut 3 bûches, tu en as 0", "le mur", "réparer")
 	_verifier(suite.begins_with("refusé, il te faut 3"), "le clic est noté refusé, avec la raison : « %s »" % suite)
