@@ -232,10 +232,10 @@ func _faire_tomber_le_rayon() -> void:
 	var renvoi := OmniLight3D.new()
 	renvoi.name = "Renvoi"
 	renvoi.light_color = couleur.darkened(0.2)
-	renvoi.light_energy = 2.2
-	renvoi.omni_range = 15.0
-	renvoi.omni_attenuation = 1.6
-	renvoi.position = _bas + Vector3.UP * 0.6
+	renvoi.light_energy = 6.0
+	renvoi.omni_range = 26.0
+	renvoi.omni_attenuation = 1.1
+	renvoi.position = _bas + Vector3.UP * 1.6
 	add_child(renvoi)
 	# Le rayon qu'on voit dans l'air, et sa poussière.
 	var cone := CylinderMesh.new()
@@ -280,9 +280,10 @@ func _poussiere(couleur: Color, nombre: int, longueur: float, sens: Vector3) -> 
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# « Particules » et non « activé » : l'autre mode jette la taille de chaque grain, et un grain
-	# d'un mètre fait des carreaux blancs dans le rayon.
+	# Tourné vers l'appareil, Godot oublie la taille de chaque grain si on ne la garde pas : un
+	# grain d'un mètre fait des carreaux blancs dans le rayon.
 	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_keep_scale = true
 	matiere.albedo_color = Color(couleur, 0.4)
 	grain.material = matiere
 	grains.mesh = grain
