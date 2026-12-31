@@ -64,9 +64,11 @@ func _ready() -> void:
 	corps.collision_layer = Calques.DECOR
 	corps.collision_mask = 0
 	var boite := BoxShape3D.new()
-	boite.size = Vector3(LARGEUR, HAUTEUR, 0.3)
+	# Épaisse vers le dehors : collé au bois, un ennemi passerait le bras à travers en frappant.
+	var devant := float(_regles["devant_m"])
+	boite.size = Vector3(LARGEUR, HAUTEUR, 0.3 + devant)
 	_forme.shape = boite
-	_forme.position.y = HAUTEUR / 2.0
+	_forme.position = Vector3(0.0, HAUTEUR / 2.0, -devant / 2.0)
 	corps.add_child(_forme)
 	add_child(corps)
 	var dedans := Node3D.new()

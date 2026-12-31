@@ -256,7 +256,7 @@ func _place(s: Soldat) -> Vector3:
 	var rang := s.place / de_front
 	var file := s.place % de_front
 	var sens := -1.0 if s.ou.z < la.z else 1.0
-	return la + Vector3((file - (de_front - 1) / 2.0) * ECART + (0.5 if rang % 2 == 1 else 0.0), 0, sens * (0.9 + rang * 1.15))
+	return la + Vector3((file - (de_front - 1) / 2.0) * ECART + (0.5 if rang % 2 == 1 else 0.0), 0, sens * (maxf(0.9, float(s.but.rayon) + 0.3) + rang * 1.15))
 
 
 func _rang(s: Soldat) -> int:
