@@ -124,7 +124,7 @@
 			"journal": "Le ciel descend.",
 			"aide": {
 				"apres_s": 60.0,
-				"journal": "Le ciel descend. Maëlle attend ton coup."
+				"journal": "Le ciel descend. Maëlle attend ton coup. Choisis-la avec {cible_suivante}, puis frappe."
 			},
 			"derniers_mots": [
 				{
