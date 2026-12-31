@@ -1,6 +1,38 @@
 {
-	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.",
+	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides ; un évènement de sons.json n'est remplacé que si le provisoire porte « remplace » (il revient quand le système s'éteint). Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.",
 	"evenements": {
+		"boule_de_feu": {
+			"fichiers": [
+				"res://assets/sons/provisoires/boule_de_feu_1.ogg",
+				"res://assets/sons/provisoires/boule_de_feu_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"hauteur": 0.05,
+			"portee": 40,
+			"remplace": true
+		},
+		"boule_de_feu_impact": {
+			"fichiers": [
+				"res://assets/sons/provisoires/boule_de_feu_impact_1.ogg",
+				"res://assets/sons/provisoires/boule_de_feu_impact_2.ogg",
+				"res://assets/sons/provisoires/boule_de_feu_impact_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.05,
+			"portee": 40,
+			"remplace": true
+		},
+		"boule_de_feu_vol": {
+			"fichiers": [
+				"res://assets/sons/provisoires/boule_de_feu_vol_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -8,
+			"portee": 40,
+			"remplace": true
+		},
 		"cloche_du_chateau": {
 			"fichiers": [
 				"res://assets/sons/provisoires/cloche_du_chateau_1.ogg"
@@ -150,6 +182,43 @@
 			],
 			"provisoire": true,
 			"volume_db": -3
+		},
+		"foudre": {
+			"fichiers": [
+				"res://assets/sons/provisoires/foudre_1.ogg",
+				"res://assets/sons/provisoires/foudre_2.ogg",
+				"res://assets/sons/provisoires/foudre_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"hauteur": 0.05,
+			"portee": 40,
+			"remplace": true
+		},
+		"foudre_echo": {
+			"fichiers": [
+				"res://assets/sons/provisoires/foudre_echo_1.ogg",
+				"res://assets/sons/provisoires/foudre_echo_2.ogg",
+				"res://assets/sons/provisoires/foudre_echo_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"hauteur": 0.08,
+			"delai": 0.2,
+			"portee": 80,
+			"remplace": true
+		},
+		"foudre_effet": {
+			"fichiers": [
+				"res://assets/sons/provisoires/foudre_effet_1.ogg",
+				"res://assets/sons/provisoires/foudre_effet_2.ogg",
+				"res://assets/sons/provisoires/foudre_effet_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 60,
+			"remplace": true
 		},
 		"malediction": {
 			"fichiers": [
