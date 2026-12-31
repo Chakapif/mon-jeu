@@ -759,6 +759,8 @@ func _faire(id: String) -> void:
 			if duel != null and is_instance_valid(duel.cethiel) and root.get_node("Joueur").personnage.est_vivant():
 				_au_pilote(DRAGONS, duel, "jouer", IMAGE)
 				_pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
+		"decoller", "piquer":
+			_planer(id)
 		"vol":
 			var duel := get_first_node_in_group("duel_dragons")
 			if duel != null and _heros().get_node("VolPlane").actif():
@@ -791,6 +793,31 @@ func _au_pilote(script: String, combat: Node, geste: String, delta := 0.0) -> vo
 		_pilote.call(geste, delta)
 	else:
 		_pilote.call(geste)
+
+
+# Le planeur : au sol, droit sur le tremplin le plus proche ; en vol plané, en avançant, le regard
+# en bas jusqu'à avoir piqué quelques mètres, puis droit devant jusqu'à se poser.
+func _planer(id: String) -> void:
+	var vol: Node = _heros().get_node("VolPlane")
+	var regard: Node3D = _heros().camera_rig.pitch_pivot
+	Input.action_press("avancer")
+	if not vol.actif():
+		regard.rotation.x = 0.0
+		var tremplins := get_nodes_in_group("tremplin").filter(func(t: Node) -> bool: return not t.eteint)
+		tremplins.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+			return a.global_position.distance_to(_heros().global_position) < b.global_position.distance_to(_heros().global_position))
+		if not tremplins.is_empty():
+			var vers: Vector3 = (tremplins[0].global_position - _heros().global_position) * Vector3(1, 0, 1)
+			_heros().cap = atan2(vers.x, vers.z)
+		if (Engine.get_physics_frames() - _lance) % 120 == 0:
+			var t: Area3D = tremplins[0] if not tremplins.is_empty() else null
+			print("        planeur : héros en %s, vie %d, vol %s ; tremplin %s à %.1f m, en %s, il le touche : %s" % [
+				_heros().global_position.snappedf(0.1), root.get_node("Joueur").personnage.obtenir_pv(), vol.etat,
+				t.nom if t != null else "aucun", t.global_position.distance_to(_heros().global_position) if t != null else -1.0,
+				t.global_position.snappedf(0.1) if t != null else Vector3.ZERO, t.overlaps_body(_heros()) if t != null else false])
+		return
+	var pique: float = vol._bilan.get("pique", 0.0)
+	regard.rotation.x = deg_to_rad(-50.0 if id == "piquer" and vol.pique_possible() and pique < 8.0 else 0.0)
 
 
 func _vers_le_tremplin(duel: Node) -> void:
@@ -892,7 +919,7 @@ func _appuyer_pres_de(choses: Array) -> void:
 func _un_chapitre(id: String) -> void:
 	print("\n-- Chapitre « %s », seul --" % id)
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
-		if texte.get_slice("]", 0) in ["[decouverte", "[siege", "[duel", "[vol", "[lieu", "[boss final", "[boss eau"]:
+		if texte.get_slice("]", 0) in ["[decouverte", "[siege", "[duel", "[vol", "[tremplin", "[sécurité", "[lieu", "[boss final", "[boss eau"]:
 			print("        ", texte))
 	var tous: Array = _d().reglages["chapitres"]
 	_d().chapitres = tous.filter(func(c: Dictionary) -> bool: return c["id"] == id)

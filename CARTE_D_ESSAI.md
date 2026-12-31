@@ -578,7 +578,7 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Niveau pour entrer (1 : entre qui veut) | 1 | 1 | `scripts/bdd/data/boss_final/ossature.json` |
 | Niveau du vrai combat, quel que soit celui du héros (0 : le sien) | 60 | 60 | `scripts/bdd/data/boss_final/commun.json` |
 | Niveau de l'arme gagnée (0 : celui du héros) | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
-| Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
+| Nom du Sorcier à l'écran | le Sorcier | le Sorcier | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
 | Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
 | Le Sorcier annonce chaque attaque (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_final/sorcier.json` |
