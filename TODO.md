@@ -4,18 +4,27 @@ Les questions de game design sont dans les [issues](https://github.com/Chakapif/
 
 ## Petits défauts connus
 
-Ils n'empêchent pas de jouer. Les plus visibles d'abord. Tous sur la carte d'essai, liste du 31/12.
+Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai sauf mention, liste du 31/12, version c.
 
-- [ ] Phare, quête 4 : la dernière marche ne se monte qu'en sautant
+- [ ] Quête 5 : le navire fantôme glisse sur l'herbe et traverse six arbres et un rocher ; il lui manque une mer
+- [ ] La longue-vue en main range l'arme : on ne peut plus attaquer, et rien ne le dit (V la range)
 - [ ] Métiers : cinq os tombent par terre comme une image plate
-- [ ] Château : une vague part parfois vers un étal du marché au lieu de la porte annoncée
-- [ ] Quête 1 : à la fin, Maëlle parle de loin au lieu de s'approcher
+- [ ] Phare, quête 4 : contre la tour, le héros bute parfois à mi-rampe ; il passe en s'écartant d'un pas
+- [ ] Fin de la quête 1 : un clic droit sur Maëlle pendant qu'elle marche n'a rien fait, une fois
 - [ ] Portes du château : deux ferrures toutes noires, sans matière
+- [ ] Combat final : l'orbe du Sorcier est coupé à plat par le sol
+- [ ] Muraille : un ou deux pans écroulés à faire, avec une vraie pièce cassée
+- [ ] Îles volantes : les gardiens tombent trop vite au bâton et trop lentement à l'épée au niveau 1 ; monter les six îles prend un peu trop longtemps
+- [ ] Combat final, le Griffon : un joueur maladroit gagne trop souvent
 - [ ] Château : un ennemi se coince devant le donjon
 - [ ] Phare, quête 4 : on monte sur la rampe sans ouvrir la porte murée
-- [ ] Le héros bute encore sur 24 petits obstacles en courant
+- [ ] Le héros bute encore sur 24 petits obstacles en courant, dont trois rochers vers (17 ; -116) et (11 ; -132), et cinq rebords vers (-100 ; -104)
+- [ ] Histoire : « l'étal d'Isaure » à la quête 3, « sa forge » aux quêtes 5, 8 et 9 ; le même mot partout
+- [ ] Chez Gaspard : dix-neuf articles, il faut faire défiler la fenêtre
 - [ ] Minimap : la flèche montre toujours le haut (à vérifier avec un héros qui tourne)
-- [ ] Journal de Godot : deux petites erreurs du moteur à l'ouverture
+- [ ] Options, « Rendu de nos cartes » : jamais regardé en image
+- [ ] Une erreur de script en quittant la carte, dans le panneau « À tester » ; rien ne se voit
+- [ ] Coups dorés : un talent qui arrête le coup pourrait laisser le héros étourdi quand même (lu dans le code, pas essayé)
 
 ## À essayer en jouant
 
