@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 78 sur le chemin de l'histoire, 35 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 80 sur le chemin de l'histoire, 34 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -162,7 +162,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
 | Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
 | Dépecer un corps |  | partout | dès la partie neuve |  |
-| Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
+| Bâtir une maison (H), ses meubles, son lit | 12 — maison | dans l'histoire | par la quête 12 — Un toit hors des murs, et un lit dessous (H). |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
 | Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la sixième vague, l'étal d'Isaure prend feu. |  |
 
@@ -193,7 +193,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
 | Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
-| La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
+| La maison attaquée | 12 — nuit | dans l'histoire | par la quête 12 — La nuit d'après, les derniers morts du siège la trouvent. |  |
 | L'orage des îles |  | à mettre dans l'histoire | un événement du monde |  |
 | Les murs et la tour qui se cassent | 12 — breche | dans l'histoire | par la quête 12 — Un pan se fend au départ de Morvan ; aussi pendant les vagues. |  |
 | Le siège du château en deux temps | 10 | dans l'histoire | par la quête 10 |  |
