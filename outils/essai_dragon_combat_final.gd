@@ -15,7 +15,7 @@ extends "res://outils/essai_combats_10_13.gd"
 
 const Fouiller := preload("res://scripts/touche_fouiller.gd")
 const ANNONCES := ["(ombre, rouge)", "(neant, rouge)", "(vide, rouge)", ", jaune)", "à terre", "DESTRUCTION"]
-const PHOTOS_MAX := 16
+const PHOTOS_MAX := 14
 
 var _final: Node
 var _rates := 0
@@ -341,7 +341,7 @@ func _photographier(der) -> void:
 
 
 func _sur_annonce(ligne: String) -> void:
-	if not ligne.begins_with("[boss final] Sorcier") or _photo_en_cours or _prises >= PHOTOS_MAX:
+	if ligne.contains("essai") or not ligne.begins_with("[boss final] Sorcier") or _photo_en_cours or _prises >= PHOTOS_MAX:
 		return
 	for signe: String in ANNONCES:
 		if ligne.contains(signe) and int(_vues.get(signe, 0)) < 4:
@@ -352,7 +352,11 @@ func _sur_annonce(ligne: String) -> void:
 
 
 func _prendre(quoi: String) -> void:
-	for i in 24:  # le signe a le temps de paraître
+	# Juste avant le coup : le signe est tout à fait là (à 0,4 s, 051560 ne montrait encore aucun rouge).
+	for i in 40 if quoi.contains("à terre") else 180:
+		var lui: Node3D = _final.sorcier
+		if not quoi.contains("à terre") and i > 15 and (lui == null or lui._sorte == "" or float(lui._reste) < 0.35):
+			break
 		await process_frame
 	RenderingServer.render_loop_enabled = true
 	for i in 6:
