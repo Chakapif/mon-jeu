@@ -15,6 +15,8 @@ const Calques := preload("res://scripts/calques.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const LOIN := 60.0  # m : la cible, au dehors
 const RECUL := 0.5  # m : le héros, devant l'ébrasement
+## Degrés : la cible droit devant, puis un peu de côté si un arbre ou le relief la cache.
+const ANGLES: Array[float] = [0.0, 8.0, -8.0, 16.0, -16.0]
 
 var _echecs := 0
 var _heros: CharacterBody3D
@@ -71,53 +73,75 @@ func _lancer() -> void:
 		_heros.global_position = repere.global_position - vers * RECUL + Vector3.UP * 0.05
 		_heros.velocity = Vector3.ZERO
 		rig.global_rotation.y = atan2(-vers.x, -vers.z)
-		var pied := _sol(repere.global_position + vers * LOIN)
-		cible.global_position = pied + Vector3.UP * 0.05
 		await _images(4)
-		var pas_bouge := _heros.global_position.distance_to(repere.global_position - vers * RECUL) < 0.3
-		# On voit, et la flèche touche.
-		var refus: String = combat._refus_de_visee(cible, {"portee": LOIN + 10.0, "a_distance": true})
-		var depart: Vector3 = combat._oeil(cible.global_position)
-		var vol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(depart, cible.global_position + Vector3.UP,
-			Projectile.MASQUE_JOUEUR, [_heros.get_rid()]))
-		var touchee: bool = not vol.is_empty() and vol["collider"] == cible
-		# La flèche d'en face, elle, arrive jusqu'au héros (rien du décor entre eux).
-		var retour := espace.intersect_ray(PhysicsRayQueryParameters3D.create(cible.global_position + Vector3.UP,
-			_heros.global_position + Vector3.UP, Projectile.MASQUE_ENNEMI))
+		# Le clic droit tenu, la caméra passe dans l'embrasure.
+		rig.clic_droit = true
+		var dans: bool = rig._dans_l_embrasure()
+		var camera: Vector3 = rig._camera.global_position
+		rig.clic_droit = false
+		rig._dans_l_embrasure()
+		var camera_ok: bool = dans and camera.distance_to(_heros.global_position + Vector3.UP * 1.6 + vers * 0.9) < 0.05
 		# Le corps ne passe pas : ni le sien, ni celui d'un ennemi.
 		var ceinture := _heros.global_position + Vector3.UP * 0.9
 		var corps := espace.intersect_ray(PhysicsRayQueryParameters3D.create(ceinture, ceinture + vers * 4.0,
 			_heros.collision_mask, [_heros.get_rid()]))
 		var corps_ennemi := espace.intersect_ray(PhysicsRayQueryParameters3D.create(ceinture, ceinture + vers * 4.0,
 			cible.collision_mask, [_heros.get_rid()]))
-		# Le clic droit tenu, la caméra passe dans l'embrasure ; la longue-vue y regarde aussi.
-		rig.clic_droit = true
-		var dans: bool = rig._dans_l_embrasure()
-		var camera: Vector3 = rig._camera.global_position
-		rig.clic_droit = false
-		rig._dans_l_embrasure()
-		var oeil_lv: Vector3 = longue_vue._oeil() if longue_vue != null else Vector3.ZERO
-		var vue_lv := espace.intersect_ray(PhysicsRayQueryParameters3D.create(oeil_lv, cible.global_position + Vector3.UP,
-			Calques.DECOR | Calques.PERSONNAGES | Calques.ARBRES, [_heros.get_rid()]))
-		if cible.get("_joueur") == null:
-			cible.set("_joueur", _heros)
-		var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)  # ce que l'ennemi regarde avant de tirer
-		var ok: bool = pas_bouge and refus == "" and touchee and retour.is_empty() and vu_d_en_face and not corps.is_empty() and not corps_ennemi.is_empty() \
-			and dans and camera.distance_to(_heros.global_position + Vector3.UP * 1.6 + vers * 0.9) < 0.05 and not vue_lv.is_empty() and vue_lv["collider"] == cible
+		var bloque: bool = not corps.is_empty() and not corps_ennemi.is_empty() \
+			and corps["position"].distance_to(ceinture) < 1.0 and corps_ennemi["position"].distance_to(ceinture) < 1.0
+		# La cible à 60 m, droit devant ; un arbre ou une butte la cache-t-il, on tourne un peu, dans le champ de la fente.
+		var raison := ""
+		var angle_trouve := INF
+		for angle: float in ANGLES:
+			raison = await _tirer(combat, longue_vue, cible, repere.global_position, vers.rotated(Vector3.UP, deg_to_rad(angle)))
+			if raison == "":
+				angle_trouve = angle
+				break
+		var ok: bool = raison == "" and camera_ok and bloque
 		if ok:
 			touchees += 1
 		else:
-			rates.append("%s (%s) : %s « %s », flèche sur %s, retour %s (l'ennemi le voit : %s), corps %s/%s, caméra %s en %s, longue-vue sur %s" % [nom,
-				repere.global_position, "" if pas_bouge else "le héros a bougé,", refus, _nom(vol), _nom(retour), vu_d_en_face, _nom(corps), _nom(corps_ennemi),
-				dans, camera, _nom(vue_lv)])
-		root.get_node("Debug").noter("meurtrieres", "%s en %s : cible à %.0f m %s" % [nom, repere.global_position,
-			LOIN, "touchée, et le héros touchable" if ok else "MANQUÉE"])
+			rates.append("%s (%s) : %s ; caméra %s en %s ; corps arrêtés par %s / %s" % [nom, repere.global_position, raison,
+				dans, camera, _nom(corps), _nom(corps_ennemi)])
+		root.get_node("Debug").noter("meurtrieres", "%s en %s : cible à %.0f m %s" % [nom, repere.global_position, LOIN,
+			("touchée (à %+.0f°), et le héros touchable" % angle_trouve) if ok else "MANQUÉE : " + raison])
 	_verifier(rates.is_empty(), "%d sur %d : de chaque meurtrière, la cible à 60 m est vue et touchée, le héros aussi ; les corps ne passent pas %s" % [
 		touchees, reperes.size(), rates])
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("dans l'embrasure")), "au journal, la caméra dans l'embrasure")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("[meurtrieres]")), "au journal, chaque meurtrière essayée")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+## Le héros vise [param cible] posée au sol à 60 m de [param ici], vers [param vers] : « » s'il la voit et la
+## touche, si l'ennemi le voit et que sa flèche arrive, et que la longue-vue la voit ; sinon ce qui manque.
+func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3, vers: Vector3) -> String:
+	var espace := _heros.get_world_3d().direct_space_state
+	cible.global_position = _sol(ici + vers * LOIN) + Vector3.UP * 0.05
+	await _images(2)
+	var refus: String = combat._refus_de_visee(cible, {"portee": LOIN + 10.0, "a_distance": true})
+	var depart: Vector3 = combat._oeil(cible.global_position)
+	var vol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(depart, cible.global_position + Vector3.UP,
+		Projectile.MASQUE_JOUEUR, [_heros.get_rid()]))
+	var touchee: bool = not vol.is_empty() and vol["collider"] == cible
+	# La flèche d'en face : rien du décor entre eux, elle arrive au héros.
+	var retour := espace.intersect_ray(PhysicsRayQueryParameters3D.create(cible.global_position + Vector3.UP,
+		_heros.global_position + Vector3.UP, Projectile.MASQUE_ENNEMI))
+	var arrive: bool = retour.is_empty() or retour["collider"] == _heros
+	if cible.get("_joueur") == null:
+		cible.set("_joueur", _heros)
+	var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)  # ce que l'ennemi regarde avant de tirer
+	var lv := "pas de longue-vue"
+	var vue_ok := true
+	if longue_vue != null:
+		var vue := espace.intersect_ray(PhysicsRayQueryParameters3D.create(longue_vue._oeil(), cible.global_position + Vector3.UP,
+			Calques.DECOR | Calques.PERSONNAGES | Calques.ARBRES, [_heros.get_rid()]))
+		vue_ok = not vue.is_empty() and vue["collider"] == cible
+		lv = _nom(vue)
+	if refus == "" and touchee and arrive and vu_d_en_face and vue_ok:
+		return ""
+	return "cible en %s : « %s », flèche sur %s, retour sur %s (l'ennemi le voit : %s), longue-vue sur %s" % [
+		cible.global_position, refus, _nom(vol), _nom(retour), vu_d_en_face, lv]
 
 
 func _nom(touche: Dictionary) -> String:

@@ -100,6 +100,8 @@ static func poser(parent: Node3D, piece: String, ou: Vector3, angle := 0.0) -> N
 				creneaux.collision_mask = 0
 				objet.add_child(creneaux)
 			creneaux.add_child(forme)
+			if String(choc["nom"]).begins_with("CollisionMeurtriere"):
+				forme.set_meta("meurtriere", true)  # son nom, s'il revient, devient « @CollisionShape3D@… » (camera_rig.gd)
 		else:
 			objet.add_child(forme)
 	# Les meurtrières (outils/grand_siege/forteresse.py) : test_meurtrieres_du_verrou.gd s'y place.
