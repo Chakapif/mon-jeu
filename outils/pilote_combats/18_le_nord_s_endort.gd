@@ -42,6 +42,7 @@ var _mains_combat
 var _defense
 var _defenses := 0
 var _se_bat := false
+var _sur_l_escalier := false
 var _chemin := Chemin.new()
 
 
@@ -69,6 +70,7 @@ func debut(pilote, etape: Dictionary) -> bool:
 			_mains.noter("quête 18, étape aube : %s, puis au bord du lac" % ("il descend des îles" if _descend else "il marche"))
 			return true
 		"geste":
+			_sur_l_escalier = false
 			_mains.noter("quête 18, étape geste : il la désigne et frappe une fois")
 			return true
 		"dernier_nom":
@@ -162,10 +164,36 @@ func _marcher(pilote, but: Vector3, pres: float, delta: float) -> bool:
 	return false
 
 
+# Les îles encore là après le vrai combat, leur escalier passe à sa place : elle est posée sur ses
+# marches, à trois mètres du sol (045398). D'en bas, ni Tab ni un clic ne la trouve : il prend
+# l'escalier par son pied et monte jusqu'à elle. Vrai tant qu'il y va.
+func _la_rejoindre_par_l_escalier(pilote, elle: Vector3) -> bool:
+	var ici: Vector3 = pilote._joueur.global_position
+	if absf(elle.y - ici.y) < 1.2 and Vector2(elle.x - ici.x, elle.z - ici.z).length() < 6.0:
+		return false
+	var pied := pilote.get_first_node_in_group("pied_escalier_iles") as Node3D
+	if elle.y - ici.y < 1.2 and not _sur_l_escalier or pied == null:
+		return false
+	var delta: float = pilote._joueur.get_physics_process_delta_time()
+	if not _sur_l_escalier:
+		var dehors := (pied.global_position - elle) * Vector3(1, 0, 1)
+		var devant := pied.global_position + dehors.normalized() * 3.0
+		if _marcher(pilote, devant, 1.2, delta):
+			_sur_l_escalier = true
+			_mains.noter("elle est sur l'escalier des îles, à %.1f m du sol : il le monte" % (elle.y - ici.y))
+		return true
+	var vers := (elle - ici) * Vector3(1, 0, 1)
+	_mains.tourner_vers(elle)
+	_mains.courir(vers)
+	return true
+
+
 # Elle ne se défend pas : un coup suffit (le_nord_s_endort.gd, sa cible a un point de vie).
 func _frapper_maelle(pilote) -> void:
 	var cible := _cible_de_maelle(pilote)
 	if cible == null:
+		return
+	if _la_rejoindre_par_l_escalier(pilote, cible.global_position):
 		return
 	_mains.tourner_vers(cible.global_position)
 	if pilote._joueur.global_position.distance_to(cible.global_position) > 6.0:
