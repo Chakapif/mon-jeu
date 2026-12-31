@@ -927,6 +927,14 @@ func _en_mort() -> bool:
 	return intouchable or retour != null and retour.en_cours()
 
 
+# La carte s'ouvre encore (ouverture.gd) : le jeu se fige, le joueur ne peut rien parer.
+func _pas_encore_ouvert() -> bool:
+	var ouverture := get_tree().get_first_node_in_group(&"ouverture")
+	if ouverture != null:
+		ouverture.coups += 1
+	return ouverture != null
+
+
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
 # et pendant la descente qui suit, tout marche sauf ce qui le déplace. Le dash, selon
 # vol_plane.gd (système « vol_combat_vif »).
@@ -1274,7 +1282,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 ## ligne de fin d'un combat contre Cethiel.
 func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 	get_node("/root/Debug").noter_coup_recu(montant)
-	if _en_mort():
+	if _en_mort() or _pas_encore_ouvert():
 		return
 	var plafond := -1
 	if montant > 0 and not imparable and bloque_le_coup():
@@ -1303,7 +1311,7 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 func recevoir_part_de_vie(part: float, attaque := "") -> void:
 	var vie: int = get_node("/root/Joueur").personnage.obtenir_pv_max()
 	get_node("/root/Debug").noter_coup_recu(roundi(vie * part))
-	if _en_mort() or bloque_le_coup():
+	if _en_mort() or _pas_encore_ouvert() or bloque_le_coup():
 		return
 	part *= float(_demander(&"part_recue", [], 1.0))
 	derniere_attaque = attaque

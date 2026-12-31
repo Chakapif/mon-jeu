@@ -146,7 +146,8 @@ func _sur_ajout(noeud: Node) -> void:
 
 func _sur_bouton(bouton: BaseButton) -> void:
 	var texte: String = bouton.text if bouton is Button else ""
-	var chemin := str(bouton.get_path()).split("/")
+	# Cliqué, il a pu partir avec sa fenêtre refaite : plus de chemin, son nom suffit.
+	var chemin := (str(bouton.get_path()) if bouton.is_inside_tree() else "//?/%s" % bouton.name).split("/")
 	_noter("bouton", "« %s » dans %s%s" % [texte if texte != "" else bouton.name,
 		"/".join(chemin.slice(maxi(chemin.size() - 4, 2), chemin.size() - 1)),
 		", activé" if bouton.toggle_mode and bouton.button_pressed else ""])
