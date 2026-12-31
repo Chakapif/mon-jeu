@@ -38,6 +38,11 @@ var _image := 0
 func debut(p, etape: Dictionary) -> bool:
 	au_but = false
 	match str(etape.get("id", "")):
+		"enchanter":
+			# Une chose sur le chemin (en_chemin.gd) qui ne retient pas l'histoire : laissée dès que
+			# le héros est « à la suite » (« depasse » de la fiche, vers les ruines). Comme un joueur
+			# pressé, il va droit aux ruines.
+			return _aux_ruines(p, {}, 15.0, "la rune de Mélusine laissée : droit aux ruines")
 		"ruines":
 			# Fait à « rayon_m » du milieu des ruines (aux_ruines.gd, « arriver ») ; les morts qui
 			# grattent la porte se retournent : il les combat.
