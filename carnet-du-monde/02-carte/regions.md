@@ -32,7 +32,7 @@ Proposition du 31/12/2026, pas choisie : environ 60 % de paysage dominant, 30 % 
 
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
-Les paysages ci-dessous ont été écrits avant le découpage en sept régions. Chacune doit se reconnaître d'un coup d'œil, par son sol, ses arbres, sa lumière, ses bruits et ses ennemis.
+Les paysages ci-dessous ont été écrits avant le découpage en sept régions. Chaque région doit se reconnaître d'un coup d'œil, par son sol, ses arbres, sa lumière, ses bruits et ses ennemis.
 
 ## La lande
 - **Quoi** : herbe sèche, vent, ciel ouvert. Le pays du départ dans le plan « La Roue ».

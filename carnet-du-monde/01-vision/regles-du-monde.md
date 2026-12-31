@@ -26,6 +26,13 @@
 - **Lié à** : [le mélange proposé, région par région](../02-carte/regions.md)
 - **État** : décidée
 
+## Les gens vivent là où la terre les nourrit
+- **Quoi** : une plaine fertile a beaucoup de villages, une montagne en a peu, une terre morte presque aucun. L'eau attire les maisons.
+- **Pourquoi** : on comprend un pays rien qu'en regardant où il y a des toits.
+- **Ce que ça demande** : dessiner les rivières et les bonnes terres avant de poser un village.
+- **Lié à** : [les villages de chaque région](../02-carte/surfaces-et-villes.md)
+- **État** : décidée
+
 ## Jamais deux fois le même objet
 - **Quoi** : trois formes au moins pour ce qui revient souvent (maison, arbre, tombe, garde, chope), dix si on les a. Deux voisins ne sont jamais identiques.
 - **Ce que ça demande** : la forme est fixée par l'endroit. Elle ne change pas à chaque ouverture du jeu.
