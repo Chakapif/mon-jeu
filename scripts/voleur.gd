@@ -337,6 +337,7 @@ func _verifier_qu_il_avance(delta: float) -> void:
 		_disparaitre()
 	elif _depuis_coince >= CHANGE_DE_TERRIER_S:
 		_but = Vector3.INF
+		_dernier = false  # il en cherche un autre : sans but et « dernier », il disparaissait sur place
 
 
 func _courir_a(allure: float) -> void:
