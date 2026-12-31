@@ -314,6 +314,8 @@ func _lancer() -> void:
 			_parties = maxi(1, int(mot.substr(8)))
 		elif mot == "combat=ancien":
 			_combat_ancien = true
+		elif mot == "combat=facon":
+			_combat_de_la_facon = true
 		elif mot.begins_with("facon="):
 			# Avec aides (soigné, longs trajets sautés), dans une façon : trouver les pannes vite.
 			_facon_nom = mot.substr(6)
@@ -396,6 +398,8 @@ func _lancer() -> void:
 			_noter("traversée, façon « %s » : %s" % [_traversee, chemin_facon])
 			if _facon.has_method("preparer"):
 				await _facon.preparer(self)
+			if not _arme_permise(str(_personnage().equipement.obtenir("arme"))):
+				await _s_equiper_du_sac()  # l'arme de sa façon, sortie du sac comme un joueur
 		else:
 			_noter("traversée, façon « %s » : pas de fichier %s, la façon de base (le sac, la touche 1, le clic droit)" % [_traversee, chemin_facon])
 		_noter("traversée %s : partie neuve, héros mortel, aucune aide, %s, arme « %s »" % [_traversee,
@@ -2268,7 +2272,13 @@ func _mannequin(e: Node) -> bool:
 
 func _ennemi_proche(rayon: float, ids: Array = []) -> Node3D:
 	var meilleur: Node3D = null
+	if _fini_sur_mort or not _heros_la():
+		return null  # la carte se refait (mort) : rien à lire dans un arbre qu'on libère
 	for e in get_nodes_in_group("ennemis"):
+		if _fini_sur_mort:
+			return null
+		if not is_instance_valid(e) or not e.is_inside_tree() or e.is_queued_for_deletion():
+			continue
 		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon and not _mannequin(e) \
 				and (ids.is_empty() or str(e.get("id_pnj")) in ids) \
 				and (meilleur == null or _distance(e) < _distance(meilleur)):
@@ -2494,9 +2504,9 @@ func _s_equiper_du_sac() -> void:
 				continue
 			if cle.begins_with("longue_vue"):
 				continue  # tenue en main, elle prend le clic droit et range l'arme : pas pour se battre
-			if _personnage().equipement.obtenir("arme") != "" and _est_une_arme(cle) \
-					and not (_facon_nom == "epee" and _est_de_melee(cle) and not _arme_de_melee()):
-				continue  # la façon épée prend une arme de mêlée dès qu'elle en a une
+			var tenue := str(_personnage().equipement.obtenir("arme"))
+			if _est_une_arme(cle) and (not _arme_permise(cle) or tenue != "" and _arme_permise(tenue)):
+				continue  # une arme de sa façon remplace celle d'une autre façon, jamais l'inverse
 			case_ = c
 			break
 		if case_ == null:
@@ -2760,7 +2770,7 @@ func _retrouve(n: Node3D, id_pnj: String) -> Node3D:
 
 
 func _heros_la() -> bool:
-	return _joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree() \
+	return _joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree() and not _joueur.is_queued_for_deletion() \
 		and _camera != null and is_instance_valid(_camera)
 
 
@@ -2825,7 +2835,7 @@ func _combattre(cible: Node3D) -> bool:
 		_tourne_en_rond("combat contre %s" % (cible.name if is_instance_valid(cible) else "?"),
 			"dix combats contre lui sans qu'il meure : il le laisse")
 		return false
-	if _facon != null and _facon.has_method("combattre"):
+	if _facon != null and _facon.has_method("combattre") and (_traversee == "" or _combat_de_la_facon):
 		return await _facon.combattre(self, cible)  # la façon arc ou Tisseombre (essai-a-froid)
 	if _traversee != "" and not _combat_ancien:
 		await _combat_de_joueur(cible)
@@ -3314,7 +3324,7 @@ func _voir_si_mort() -> bool:
 
 
 func _distance(cible: Node3D) -> float:
-	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree() or not _heros_la():
+	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree() or cible.is_queued_for_deletion() or not _heros_la():
 		return INF
 	var vers := cible.global_position - _joueur.global_position
 	return Vector2(vers.x, vers.z).length()
@@ -4021,6 +4031,7 @@ var _tireurs_cherches := 0
 var _il_vient := false             # l'étape « parler » dit qu'il vient vers le héros
 var _coups_recus := 0
 var _combat_ancien := false
+var _combat_de_la_facon := false  # combat=facon : en traversée, le combat de la façon (essai-a-froid), pas le commun
 var _etape_d_arrivee := ""
 
 
@@ -4119,6 +4130,13 @@ func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 		var ou := Vector3(float(lieu[0]), 0.0, float(lieu[2]))
 		_noter("étape %s : il va où dit la fiche, %s" % [cle, ou])
 		await _aller_au_point(ou, 3.0)
+		for t: Node in get_nodes_in_group("tremplin"):
+			if t is Node3D and is_instance_valid(t) and (t as Node3D).global_position.distance_to(ou) < 10.0 \
+					and der.cle_de_l_etape() == cle and not _fini_sur_mort:
+				_noter("étape %s : le souffle (%s) est là : il marche dedans" % [cle, t.name])
+				await _aller_au_point((t as Node3D).global_position, 0.5)
+				await _attendre(3.0)
+				break
 		for garde in 12:
 			if der.cle_de_l_etape() != cle or _fini_sur_mort:
 				return "chose prise sur le chemin : faite (en y allant)"
