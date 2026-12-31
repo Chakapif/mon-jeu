@@ -54,6 +54,7 @@ extends Node
 signal ligne_notee(texte: String)
 
 const DossierDeTest := preload("res://scripts/dossier_de_test.gd")
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
@@ -127,6 +128,7 @@ func regler_terminal(voulu: bool, carte := "") -> void:
 	var pour_ecrire := not voulu and DossierDeTest.chat_pour_ecrire(carte)
 	if pour_ecrire:
 		voulu = true
+	pour_ecrire = pour_ecrire or not MaitreDuJeu.oui()
 	if voulu and is_instance_valid(_terminal):
 		_terminal.sans_commandes = pour_ecrire
 	elif voulu:

@@ -400,8 +400,8 @@ func _le_chat_qui_n_ecrit_que() -> void:
 	chat.envoyer(PRIVE)
 	chat._conversations.choisir(0)
 	var ecrit := FileAccess.get_file_as_string(ICI + "/chat/du_joueur.jsonl")
-	_verifier(Terminal.Commandes.lancees == lancees and ecrit.count("\n") == 2 and ecrit.contains("/heros niveau=60") and ecrit.contains("-bonjour") and not ecrit.contains("resultat"),
-		"chez les testeurs, une commande tapée est un message, rien ne se lance")
+	_verifier(Terminal.Commandes.lancees == lancees and ecrit.count("\n") == 2 and ecrit.contains("/heros niveau=60") and ecrit.contains("-bonjour") and ecrit.count("resultat") == 1,
+		"chez les testeurs, une commande tapée est gardée et refusée, rien ne se lance")
 	_verifier(not ecrit.contains(PRIVE) and not _journal.any(func(l: String) -> bool: return l.contains(PRIVE)), "l'onglet privé ne va ni dans le fichier, ni au journal")
 	Terminal.Commandes.ajouter("essai_du_bouton", "", func(_mots) -> String: return "fait")
 	_verifier(chat.lancer("/essai_du_bouton", "un bouton") == "fait", "un bouton livré avec le jeu marche toujours")
