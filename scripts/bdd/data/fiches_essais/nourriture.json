@@ -4,7 +4,8 @@
 	"f1": "heros/objets",
 	"description": "Pain, viande séchée, fromage, poisson fumé et ragoût : utilisés depuis le sac ou la barre d'objets, le héros s'assoit par terre et mange. Sa vie et sa mana remontent chacune de 5 % de leur maximum chaque seconde, jusqu'au plein (20 secondes au plus) ; vie pleine, on mange encore pour la mana. Hors combat seulement : bouger, attaquer, prendre un coup ou un ennemi qui approche l'arrête, la vie et la mana rendues restent, la portion est perdue. Une réglette fine, au-dessus de la barre d'objets, montre le temps.",
 	"ou": "Gaspard, au château, en vend ; quelques portions attendent à des endroits fixes : au réveil, à l'orée du bois, dans la cour du château, au village vide.",
-	"lieu": [66.0, 0.5, -3.0],
+	"lieu": null,
+	"commande": "/lieu marche",
 	"comment": "Perdre de la vie, attendre 5 secondes loin des ennemis, puis utiliser un pain depuis la barre d'objets. Essayer aussi en plein combat, puis en bougeant pendant le repas : une phrase dit pourquoi.",
 	"trace": "\\[repas\\] (commence|fini|arrêté|refusé)",
 	"reglages": [
