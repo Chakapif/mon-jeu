@@ -81,7 +81,7 @@ func _lancer() -> void:
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
 			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
 			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "le_rythme_fin", "les_fantomes",
-			"les_fantomes_attendent", "les_grands_apres_une_reprise"]:
+			"les_fantomes_attendent", "les_grands_apres_une_reprise", "les_grands_sans_chute"]:
 		if seuls.is_empty() or nom in seuls:
 			await call("_tester_" + nom)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -1029,6 +1029,29 @@ func _tester_les_grands_apres_une_reprise() -> void:
 	await _images(10)
 	_verifier(_sorcier._lancer_un_grand() and _sorcier._magie_en_cours == grands[0], "tous déjà vus : l'ordre de toujours (%s)" % _sorcier._magie_en_cours)
 	_sorcier.magies["neant"].couper()
+
+
+## Qui ne tombe pas voit toujours les grands sorts dans l'ordre de sa fiche, chacun son tour, à
+## chaque phase qui en a. Rien ici ne vient de la reprise : le même essai se joue sur un jeu d'avant elle.
+func _tester_les_grands_sans_chute() -> void:
+	print("\n-- Les grands sorts, sans aucune chute --")
+	for phase: int in [1, 2, 3]:
+		await _dresser(phase)
+		_poser(Vector3(0.0, 0.0, 14.0))
+		await _images(10)
+		var grands: Array = _sorcier._fiche_de_la_phase()["grands"]
+		var ordre := []
+		for i in (6 if not grands.is_empty() else 0):
+			if _sorcier._lancer_un_grand():
+				ordre.append(_sorcier._magie_en_cours)
+			for nom: String in grands:
+				if _sorcier.magies[nom].has_method("couper"):
+					_sorcier.magies[nom].couper()
+			_poser(Vector3(0.0, 0.0, 14.0))
+			await _images(10)
+		var voulu := range(ordre.size()).map(func(i: int) -> String: return grands[i % grands.size()])
+		print("        phase %d, sa fiche %s : %s" % [phase, grands, ordre])
+		_verifier(ordre == voulu and (grands.is_empty() or ordre.size() == 6), "phase %d : chacun son tour, dans l'ordre de sa fiche" % phase)
 
 
 ## Les siennes finissent avant la lueur : aucune n'arrive jusqu'au demi-tour, il n'y a rien à retenir.

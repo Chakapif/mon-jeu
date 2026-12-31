@@ -333,14 +333,14 @@
 				},
 				{
 					"id": "sauron_ombre",
-					"texte": "Sauron en boucle : bats ton ombre",
+					"texte": "Le Sorcier en boucle : bats ton ombre",
 					"commande": "/boucle ombre",
 					"retour": "/phase 0",
 					"trace": "\\[boss final\\] entraînement : ombre en boucle"
 				},
 				{
 					"id": "sauron_regard",
-					"texte": "Sauron en boucle : tourne-lui le dos à son regard",
+					"texte": "Le Sorcier en boucle : tourne le dos à son regard",
 					"commande": "/boucle regard",
 					"retour": "/phase 0",
 					"trace": "\\[boss final\\] entraînement : regard en boucle"
