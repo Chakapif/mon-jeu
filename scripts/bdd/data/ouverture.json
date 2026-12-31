@@ -1,9 +1,8 @@
 {
-	"_doc": "Lecture d'une carte en tâche de fond pendant l'accueil (scripts/ouverture_d_avance.gd). exclues : les cartes lues d'un coup comme avant. cartes : ce que chaque carte charge elle-même en s'ouvrant (main.gd), lu d'avance après sa scène ; par_defaut sert aux cartes sans liste. Choix provisoire : la carte de jeu reste comme avant, et la liste est faite à la main d'après la mesure de l'ouverture.",
+	"_doc": "Lecture d'une carte en tâche de fond pendant l'accueil (scripts/ouverture_d_avance.gd). exclues : les cartes lues d'un coup comme avant. ensemble : fichiers sans script (images, sons) lus en même temps ; une scène ou un script se lit toujours seul. cartes : ce que chaque carte lit en s'ouvrant, en plus de la liste écrite par outils/lister_ouverture.gd (scripts/chargements/ouverture/) ; par_defaut sert aux cartes sans liste. Choix provisoire : la carte de jeu reste comme avant ; une carte sans liste ne lit d avance que sa scène.",
 	"actif": true,
 	"exclues": ["jeu"],
-	"par_defaut": "essai",
-	"cartes": {
-		"essai": []
-	}
+	"ensemble": 4,
+	"par_defaut": "",
+	"cartes": {}
 }
