@@ -63,8 +63,8 @@
 		{
 			"id": "aube",
 			"type": "attendre",
-			"trace": "\\[histoire\\] passage : l'aube",
-			"exemple": "[histoire] passage : l'aube",
+			"trace": "\\[histoire\\] fin : l'aube s'est levée",
+			"exemple": "[histoire] fin : l'aube s'est levée",
 			"secours": false,
 			"lieu": [
 				67.0,
