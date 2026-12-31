@@ -411,7 +411,7 @@ func _tester_le_repli() -> void:
 	var dehors: int = _nuit.flot.pres_de(Vector3(-12, 0, 42), 6.0)
 	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
 	var debut: float = _nuit.heure
-	while _nuit.en_cours() and _nuit.heure < debut + 480.0:  # sept hommes seuls tiennent quatre à cinq minutes
+	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
 		await _images(20)
 		root.get_node("Joueur").personnage.restaurer_tout()  # il ne se défend pas, et leur chef le cherche : ici, on juge la porte
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
