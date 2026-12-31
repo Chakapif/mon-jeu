@@ -12,6 +12,7 @@ uniform float hanche = 0.92;      // m
 uniform vec3 ambiance = vec3(0.13, 0.21, 0.38);
 uniform vec3 lune = vec3(0.35, 0.53, 0.98);
 uniform vec3 lune_ou = vec3(-0.62, 0.50, -0.60);
+uniform vec3 feu = vec3(0.0);     // la lueur des torches de la cour, la même partout (flot.gd)
 
 varying vec3 recue;
 varying float dos;
@@ -37,7 +38,7 @@ void vertex() {
 	VERTEX = p;
 	dos = hasard;
 	vec3 vers = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	recue = ambiance + lune * max(dot(vers, normalize(lune_ou)), 0.0);
+	recue = ambiance + feu + lune * max(dot(vers, normalize(lune_ou)), 0.0);
 }
 
 void fragment() {
