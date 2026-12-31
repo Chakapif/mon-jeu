@@ -174,7 +174,11 @@ def loin(f):
     for nom, voulu in L.PARTS.items():
         try: P, F, U, W = L.corps(j, o, nom)
         except ValueError: continue
-        V, G, uv, N, X = L.simplifier(P, F, U, W, voulu, nom == 'corps'); morceaux.append((V, G + k, uv, N, X)); k += len(V); avant += len(F)
+        for essai in (voulu, int(voulu * 1.4), int(voulu * 1.8)):   # un maillage en miettes (Tripo) ne descend pas si bas : on accepte un peu plus
+            try: V, G, uv, N, X = L.simplifier(P, F, U, W, essai, nom == 'corps'); break
+            except SystemExit: dire('loin :', nom, 'pas assez simplifié à', essai, 'triangles, encore')
+        else: sys.exit('[chaine] ÉCHEC : version loin impossible')
+        morceaux.append((V, G + k, uv, N, X)); k += len(V); avant += len(F)
     V, G, uv, N, X = (np.concatenate(x) for x in zip(*morceaux)); L.ajouter(j, o, V, G, uv, N, X); L.ecrire(f, j, o); dire('loin :', avant, '->', len(G), 'triangles')
 
 

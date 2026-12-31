@@ -44,6 +44,9 @@ def preparer(entree, sortie, fiche, mesures, planche):
     P = points(o); lo, hi = P.min(0), P.max(0); h = (hi[2] - lo[2]) / F.get('part', 1)
     c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]); P = (P - c) / h * H
     o.data.vertices.foreach_set('co', P.astype('f4').ravel()); o.data.update()
+    if F.get('centrer', True):   # le milieu du buste, pas celui de la boîte : une épée qui dépasse d'un côté ne décentre pas les os
+        b = (P[:, 2] > .6 * H) & (P[:, 2] < .85 * H); d = np.array([np.median(P[b, 0]), np.median(P[b, 1]), 0.]) if b.sum() > 50 else np.zeros(3)
+        P = P - d; o.data.vertices.foreach_set('co', P.astype('f4').ravel()); o.data.update(); print('CENTRÉ de', d.round(3).tolist(), 'm', flush=True)
     voulu, n = int(F.get('triangles', 20000)), sum(len(p.vertices) - 2 for p in o.data.polygons)
     if n > voulu * 1.1:   # gltfpack s'arrête aux coutures des images : Blender finit le travail
         d = o.modifiers.new('d', 'DECIMATE'); d.ratio = voulu / n; d.use_collapse_triangulate = True; bpy.context.view_layer.objects.active = o
@@ -52,7 +55,7 @@ def preparer(entree, sortie, fiche, mesures, planche):
     G = np.c_[P[:, 0], P[:, 2], -P[:, 1]] / H
     J = deviner(G); J.update({k: v for k, v in F.get('articulations', {}).items()})
     for k, v in J.items(): J[k] = [round(float(x), 4) for x in v]
-    m = {'hauteur': H, 'articulations': J, 'durete': F.get('durete', 6), 'lissage': F.get('lissage', 6)}
+    m = {'hauteur': H, 'deja_place': True, 'articulations': J, 'durete': F.get('durete', 6), 'lissage': F.get('lissage', 6)}
     for k in ('rayons', 'rigides', 'pieces', 'jupe', 'teinte'):
         if k in F: m[k] = F[k]
     json.dump(m, open(mesures, 'w'), indent=1); print('ARTICULATIONS', json.dumps(J), flush=True)

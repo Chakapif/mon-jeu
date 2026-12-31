@@ -1,0 +1,6 @@
+Les chevaliers morts (carte d'essai)
+
+1. hollow.glb : « Hollow Warrior – Cursed Empty Knight Armor », par Pigcraft, fait avec Tripo.
+Licence Creative Commons Attribution 4.0 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/), lue le 31/12/2026 dans le license.txt de l'archive de Sketchfab.
+https://sketchfab.com/3d-models/hollow-warrior-cursed-empty-knight-armor-56328a8ca69f422bbc64fa9ec2906488
+Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : allégé de 2 millions à 20 000 triangles, images réduites de 4096 à 1024, morceaux réunis, os et gestes de KayKit (CC0) recopiés sur ses os, épée tenue par la main gauche, morts posées au sol, version simple ajoutée pour le lointain (outils/chevaliers/chaine.py, fiche outils/chevaliers/fiches/hollow.json).

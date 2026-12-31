@@ -1,0 +1,27 @@
+{
+ "_": "Hollow Warrior, le premier chevalier mort pris dans la galerie (30/12, 23 h 26) : une armure vide et maudite. Place provisoire : un garde du seigneur draugr. Fait avec Tripo par son auteur.",
+ "source": "$BANQUE/9c714c384e386670/hollow_warrior__cursed_empty_knight_armor.zip",
+ "auteur": "Pigcraft (fait avec Tripo)",
+ "licence": "CC-BY 4.0",
+ "lien": "https://sketchfab.com/3d-models/hollow-warrior-cursed-empty-knight-armor-56328a8ca69f422bbc64fa9ec2906488",
+ "hauteur": 1.95,
+ "tour": 0,
+ "triangles": 20000,
+ "image": 1024,
+ "fixes": [
+  {
+   "os": "hand.l",
+   "boite": [
+    0.19,
+    0.45,
+    0.0,
+    0.42,
+    -0.25,
+    0.25
+   ]
+  }
+ ],
+ "_fixes": "L'épée pend de sa main gauche jusqu'au sol (x 0,19 à 0,45, y 0 à 0,42) : elle suit la main seule.",
+ "ecart": -8,
+ "sortie": "assets/creatures/chevaliers-morts/hollow.glb"
+}

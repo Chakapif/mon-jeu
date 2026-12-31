@@ -12,6 +12,7 @@ for o in list(bpy.data.objects):
 if len(O)>1:
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in O]; bpy.context.view_layer.objects.active=O[0]; bpy.ops.object.join(); O=[bpy.context.view_layer.objects.active]
 P=np.concatenate([np.array([v.co for v in o.data.vertices]) for o in O]); lo,hi=P.min(0),P.max(0); h=(hi[2]-lo[2])/T.get('part',1); c=np.array([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,lo[2]-T.get('bas',0)*h]); H=T.get('hauteur',1.8)
+if T.get('deja_place'): c=np.zeros(3); h=H   # déjà debout au milieu, pieds à zéro, à sa hauteur (outils/chevaliers/chaine.py) : une arme qui dépasse ne le décentre plus
 for o in O:
     V=np.array([v.co for v in o.data.vertices]); V=(V-c)/h*H; o.data.vertices.foreach_set('co',V.astype('f').ravel()); o.data.update()
 J=T['articulations']; pt=lambda k,s=1:Vector((J[k][0]*s*H,-J[k][2]*H,J[k][1]*H))
