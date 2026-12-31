@@ -1901,10 +1901,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Frappe au sol (Brute) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Bond (Tisseuse) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.92 | 1.92 | `scripts/bdd/data/gardiens_realistes.json` |
-| Balayage (Fléau, Ossuaire) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
