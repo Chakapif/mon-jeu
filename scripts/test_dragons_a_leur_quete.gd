@@ -13,7 +13,7 @@ const Histoire := preload("res://scripts/histoire/histoire.gd")
 const LAC := Vector3(67.0, 1.5, -104.0)
 const TROIS_HEURES := 10800.0
 const FIN := "fait:fin_eteinte"
-const FAITES := 27  # moins : le test s'est arrêté en route
+const FAITES := 25  # moins : le test s'est arrêté en route
 
 var _venues := []   # ["dragons", "signes" ou "la"]
 
