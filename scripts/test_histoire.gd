@@ -231,9 +231,9 @@ func _tester_ou_aller() -> void:
 ## n'en ont aucun : un repère qu'on voit à la place. Les noms propres restent (« Le Nord
 ## s'endort »), le verbe « est » aussi : « est » seul n'est vu qu'avec « l' », un trait
 ## d'union (« nord-est ») ou une majuscule au milieu d'une phrase (« la tour Est »).
-const NOMS_AVEC_UN_COTE := ["Le Nord s'endort", "le Nord dort", "Forteresse du Nord"]
+const NOMS_AVEC_UN_COTE := ["Le Nord s'endort", "le Nord dort", "Forteresse du Nord", "erres du Nord"]
 const CLES_SANS_TEXTE := ["id", "trace", "exemple", "quand", "qui", "voix", "commande", "cle", "choix", "script", "scene",
-	"modele", "noeud", "systeme", "f1", "etat"]
+	"modele", "noeud", "systeme", "f1", "etat", "fichier"]
 const COTES_ECRITS := "(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b|\\b(nord|sud)-est\\b|(?-i:[^.!?«\\s]\\s+Est\\b)"
 
 

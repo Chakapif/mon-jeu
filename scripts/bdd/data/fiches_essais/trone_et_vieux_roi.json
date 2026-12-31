@@ -1,0 +1,31 @@
+{
+	"id": "trone_et_vieux_roi",
+	"nom": "Le trône et le vieux roi",
+	"description": "Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. Il ne dit rien pour l'instant. Le coffre personnel est passé dans le coin, à gauche du trône.",
+	"ou": "Dans la grande tour du château, au fond de la salle.",
+	"lieu": [
+		93,
+		0.5,
+		0
+	],
+	"comment": "Entrer dans la grande tour et marcher tout droit jusqu'au trône.",
+	"trace": "\\[osric\\] posé",
+	"reglages": [
+		{
+			"nom": "Place du roi dans la salle (m)",
+			"fichier": "scripts/bdd/data/essai/osric.json",
+			"cle": "place"
+		},
+		{
+			"nom": "Son geste (assis, debout)",
+			"fichier": "scripts/bdd/data/essai/osric.json",
+			"cle": "geste"
+		}
+	],
+	"etat": "jouable",
+	"issue": 539,
+	"passer_au_jeu": "Rien à faire de plus : il vient avec la grande tour ouverte (système « donjon_ouvert »).",
+	"noeud": "",
+	"systeme": "donjon_ouvert",
+	"f1": "decor/chateau"
+}
