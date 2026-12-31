@@ -114,7 +114,7 @@ func _lancer() -> void:
 # entre dans celle qu'on voit ; toutes entre les murs.
 func _toutes(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
 	var memoire = root.get_node("Joueur").histoire
-	for fait: String in ["fait:14_vorndrak", "vu:depart_de_morvan"]:
+	for fait: String in ["perdu:melusine", "vu:depart_de_morvan"]:
 		memoire.noter(fait)
 	var portes: Node3D = PortailsDeMorvan.poser(root, root.get_node("Histoire").deroulement, morvan, dos)
 	var voulues: int = SceneActe3.lire("visiteur")["portails"].filter(func(p: Dictionary) -> bool: return not p.get("eteint", false)).size()
@@ -130,7 +130,7 @@ func _toutes(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
 	_verifier(ou.size() == voulues and pres >= float(SceneActe3.lire("visiteur")["portail_m"][0]), "les %d ouvertes ensemble : aucune n'en touche une autre (%.1f m entre %s)" % [ou.size(), pres, lesquelles])
 	_verifier(ou.all(portes.entre_les_murs), "toutes entre les murs %s" % [ou.filter(func(p: Vector3) -> bool: return not portes.entre_les_murs(p))])
 	portes.queue_free()
-	for fait: String in ["fait:14_vorndrak", "vu:depart_de_morvan"]:
+	for fait: String in ["perdu:melusine", "vu:depart_de_morvan"]:
 		memoire.faits.erase(fait)
 	await process_frame
 

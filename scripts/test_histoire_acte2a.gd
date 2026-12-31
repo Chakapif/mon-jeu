@@ -188,6 +188,7 @@ func _quete_8() -> void:
 	print("\n-- 8. Le chien de la porte --")
 	_commencer(8)
 	await _la_tombe_du_geant()
+	_un_champ("lances")
 	var dit := _parler("pnj_enchanteresse")
 	_verifier(dit.contains("neige") and _a_vu("\\[histoire\\] dit : melusine : "), "Mélusine parle de la porte sous la neige, au journal")
 	await _la_rune_laissee()
@@ -243,6 +244,12 @@ func _quete_8() -> void:
 
 # Sorti du cercle des orages, la tombe du géant sur sa route (en_chemin.gd) : aux pieds du géant,
 # les feux s'éteignent, l'étape est faite.
+# Un vieux champ de bataille sur la route : ses morts, test_lieux_relies.gd.
+func _un_champ(id: String) -> void:
+	_verifier(_etape() == id, "puis « %s » (%s)" % [id, _etape()])
+	_histoire.deroulement.finir_etape(id)
+
+
 func _la_tombe_du_geant() -> void:
 	_verifier(_etape() == "geant", "la quête 8 commence par la tombe du géant (%s)" % _etape())
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit :  : Sur ta route, une allée de feux"), 3.0), "au journal : l'allée de feux dans la neige")
@@ -320,6 +327,7 @@ func _jusqu_au_roi() -> Node3D:
 	_verifier(dit.contains("couronne") and _a_vu("dit : thibault : Qui porte la couronne"), "Thibault y croit, au journal : %s" % dit.get_slice("\n", 0))
 	await _le_trone()
 	await _le_toit()
+	_un_champ("epees")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit :  : Sur la grande colline, un rocher"), 3.0) and _etape() == "rocher",
 		"puis le rocher de la grande colline (%s)" % _etape())
 	var tumulus := LieuVivant.trouver(self, "tumulus")
@@ -329,6 +337,7 @@ func _jusqu_au_roi() -> Node3D:
 	# Le rocher laissé (en_chemin.gd) : arrivé au tumulus sans l'avoir poussé, l'histoire continue.
 	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z)
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("étape rocher : laissé, l'histoire continue"), 5.0), "au tumulus sans pousser le rocher : laissé, au journal")
+	_un_champ("fosse")
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "roi", 10.0), "devant le tumulus, le roi attend")
 	root.get_node("Debug").noter("lieu", "tumulus : étape « eveille »")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Non. Pas elle."), 20.0), "le roi se lève : « Non. Pas elle. »")

@@ -377,7 +377,7 @@ func _tester_le_siege_en_deux_temps() -> void:
 	d.finir_etape("repli")
 	await _attendre(1.2)
 	_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/defile" and siege.retenues.has("quete_11") and not siege.partir(), "sur la route de la gorge, le départ attend encore")
-	for etape_de_route: String in ["defile", "gue", "village"]:
+	for etape_de_route: String in ["defile", "gue", "village", "abbaye", "pierres"]:
 		d.finir_etape(etape_de_route)
 	await _attendre(15.0)
 	_verifier(siege.retenues.is_empty() and siege.parti, "la route faite, le siège part tout seul vers la gorge")
@@ -580,6 +580,10 @@ func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 		var touche := n.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(n.global_position + Vector3.UP * 3.0, n.global_position + Vector3.DOWN * 3.0, 1))
 		return touche.is_empty() or absf(touche["position"].y - n.global_position.y) > 0.25)
 	_verifier(enfouis.is_empty(), "ils ont les pieds au sol, et le feu aussi %s" % [enfouis.map(func(n: Node3D) -> Vector3: return n.global_position)])
+	# Leurs morts, leur repère, une partie rouverte au milieu : test_lieux_relies.gd.
+	for etape: String in ["abbaye", "pierres"]:
+		_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/" + etape, "puis « %s » (%s)" % [etape, d.cle_de_l_etape()])
+		d.finir_etape(etape)
 	for i in 60 * 40:
 		if str(d.etape_en_cours().get("id", "")) == "nuit":
 			break
@@ -722,7 +726,7 @@ func _tester_la_nuit() -> void:
 	var d := _nouveau(joueur)
 	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
 	d.preparer(11)
-	for avant: String in ["defile", "gue", "village"]:
+	for avant: String in ["defile", "gue", "village", "abbaye", "pierres"]:
 		d.finir_etape(avant)
 	joueur.histoire.noter("paye:mercenaires", 300)
 	d.sur_trace("[carte] il part de essai pour grand_siege, avec sa partie")
@@ -814,7 +818,7 @@ func _tester_la_pierre() -> void:
 	var sauvegarde := root.get_node("Sauvegarde")
 	var mur_avant := Compte.mur(sauvegarde.compte).size()
 	d.preparer(11)
-	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
+	for avant: String in ["defile", "gue", "village", "abbaye", "pierres", "route", "nuit"]:
 		d.finir_etape(avant)
 	var coffre: Node = CoffreDuMatin.new()
 	root.add_child(coffre)

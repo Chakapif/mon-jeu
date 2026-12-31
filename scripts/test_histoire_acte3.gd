@@ -491,7 +491,7 @@ func _tester_le_visiteur(comment: String) -> void:
 	else:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
-		joueur.histoire.noter("fait:14_vorndrak")
+		joueur.histoire.noter("perdu:melusine")
 		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 5)
 		_verifier(suivants and _au_journal("portail de Morvan : naneferkaptah") and not _au_journal("portail de Morvan : popiel"),
 			"le ciel ouvert, une seule autre porte s'ouvre dans la cour, celle de la tombe du Livre (%d)" % portes.portails.size())
@@ -573,7 +573,11 @@ func _tester_l_acte() -> void:
 	_verifier(d.attend("pnj_montreur"), "Aldric parle avant d'ouvrir sa fenêtre de montreur")
 	var aldric := d.replique("pnj_montreur")
 	_verifier("jamais attaqué personne" in aldric and "passeras quand même" in aldric, "Aldric : « %s »" % aldric.replace("\n", " / "))
-	_verifier(d.etape_en_cours().get("id", "") == "cethiel", "puis le lac")
+	_verifier(d.etape_en_cours().get("id", "") == "montreur" and not d.attend("pnj_montreur"), "puis sa fenêtre de montreur, qui s'ouvre au clic suivant")
+	d.sur_trace("[galerie] sujet jeu-vorndrak : 1 candidats, 0 absents, posé en 0.4 s, 90 Mo d'images sur la carte graphique")
+	_verifier(d.etape_en_cours().get("id", "") == "montreur", "Vorndrak est venu : il reste à lui demander un geste")
+	d.sur_trace("[galerie] geste jeu-vorndrak, n° 1 : vol")
+	_verifier(d.etape_en_cours().get("id", "") == "cethiel", "un geste vu : puis le lac")
 	var aldric_pnj := _figurant("pnj_montreur", Vector3(158.0, 0.0, 130.0))
 	_heros.global_position = Vector3(300.0, 0.0, 300.0)
 	var lac: Node = _poser_scene(AppelDuLac, d, {"reessai_s": 0.05})
@@ -622,8 +626,10 @@ func _tester_l_acte() -> void:
 	var parle := await _attendre(depart, func() -> bool: return depart.temps != MelusinePart.Temps.ATTEND)
 	_verifier(parle and depart.melusine == melusine_pnj, "à 2 m d'elle, même avec une autre Mélusine ailleurs : elle parle")
 	ailleurs.queue_free()
-	var partie := await _attendre(depart, func() -> bool: return d.quete_en_cours().get("numero", 0) == 15)
-	_verifier(partie, "elle a parlé, elle est partie : la 14 finit")
+	var partie := await _attendre(depart, func() -> bool: return d.etape_en_cours().get("id", "") == "livre")
+	_verifier(partie, "elle a parlé, elle est partie : il reste une porte à passer")
+	_verifier(joueur.histoire.est_mort("melusine"), "sa place reste vide dès maintenant, même la partie rouverte")
+	d.finir_etape("livre")  # la vraie porte et le vrai combat : test_lieux_relies.gd
 	_verifier(_dites.any(func(t: String) -> bool: return "mauvais sens" in t) and _dites.any(func(t: String) -> bool: return "Venez vite" in t),
 		"Mélusine relit la pierre, sans qu'on la clique")
 	await process_frame
@@ -643,8 +649,8 @@ func _tester_l_acte() -> void:
 	var maelle := d.replique("pnj_villageoise")
 	_verifier("dix-neuf ans" in maelle and "pas revenue seule" in maelle, "Maëlle : « %s »" % maelle.replace("\n", " / "))
 	_verifier(d.situation(Recit.par_numero(15)) == "finie" and d.quete_en_cours().get("numero", 0) == 16, "la 15 finie, la 16 suit")
-	for morceau: String in ["quête 13 commencée", "étape pierre", "étape aldric", "étape cethiel", "quête 13 finie",
-			"quête 14 commencée", "étape longue_vue", "étape vorndrak", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape oeuf", "étape sorcier", "étape tour", "étape route",
+	for morceau: String in ["quête 13 commencée", "étape pierre", "étape aldric", "étape montreur", "étape cethiel", "quête 13 finie",
+			"quête 14 commencée", "étape longue_vue", "étape vorndrak", "étape ciel", "étape livre", "quête 14 finie", "quête 15 commencée", "étape oeuf", "étape sorcier", "étape tour", "étape route",
 			"quête 15 finie", "dit : melusine", "dit : aldric", "dit : maelle", "scène lac : commence"]:
 		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
 	var journal := d.lignes_du_journal()

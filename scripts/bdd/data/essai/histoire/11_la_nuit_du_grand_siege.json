@@ -172,6 +172,62 @@
 			"ou": "au village, derrière la porte de guerre"
 		},
 		{
+			"id": "abbaye",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, le journal. Ses morts sont ceux du pays, inchangés ; la phrase du lieu est celle de paroles_du_pays.gd.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : l'abbaye",
+			"exemple": "[histoire] passage : l'abbaye",
+			"combat": "les quatre morts du lieu abattus",
+			"journal": "Des morts campent dans les ruines, à l'est du village. Abats-les.",
+			"reglages": {
+				"mode": "abattre",
+				"ceux": [
+					217,
+					-443
+				],
+				"rayon_m": 14.0,
+				"pres_m": 22.0,
+				"passage": "l'abbaye"
+			},
+			"lieu": [
+				197,
+				0,
+				-397
+			],
+			"ou": "à l'abbaye en ruine, puis au pied de la reine de pierre"
+		},
+		{
+			"id": "pierres",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, le journal. Ses morts sont ceux du pays, inchangés ; la phrase du lieu est celle de paroles_du_pays.gd.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : les pierres levées",
+			"exemple": "[histoire] passage : les pierres levées",
+			"combat": "les trois morts du lieu abattus",
+			"journal": "D'autres tiennent les pierres levées, loin au nord. Abats-les.",
+			"reglages": {
+				"mode": "abattre",
+				"ceux": [
+					121,
+					-787
+				],
+				"rayon_m": 14.0,
+				"pres_m": 22.0,
+				"passage": "les pierres levées"
+			},
+			"lieu": [
+				127,
+				0,
+				-811
+			],
+			"ou": "aux pierres levées, au nord des ruines"
+		},
+		{
 			"id": "route",
 			"fini_par": "temps : le départ, attente_s secondes plus tard ; refusé, il est retenté",
 			"type": "script",
@@ -180,7 +236,8 @@
 			"exemple": "[carte] il part de essai pour grand_siege, avec sa partie",
 			"journal": "Ceux qui restent t'attendent dans la gorge.",
 			"reglages": {
-				"attente_s": 12.0
+				"attente_s": 12.0,
+				"retour": [85, -351]
 			},
 			"lieu": [
 				105,

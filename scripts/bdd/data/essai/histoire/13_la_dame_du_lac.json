@@ -72,6 +72,42 @@
 			"ou": "à l'entrée de l'arène, chez le montreur de bêtes"
 		},
 		{
+			"id": "montreur",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes, un seul geste demandé. Le montreur est celui du jeu (galerie/fenetre_montreur.gd), il ne donne rien.",
+			"fini_par": "héros : dans la fenêtre d'Aldric, faire venir Vorndrak et lui demander un geste",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[galerie\\] geste jeu-vorndrak\\w*,",
+			"exemple": "[galerie] geste jeu-vorndrak, n° 1 : vol",
+			"journal": "Reparle à Aldric : fais venir Vorndrak, et demande-lui un geste.",
+			"lieu": [
+				128,
+				0,
+				108
+			],
+			"ou": "à l'entrée de l'arène, chez le montreur de bêtes",
+			"en_chemin": {
+				"demande": {
+					"systeme": "galerie"
+				},
+				"dit": [
+					{
+						"qui": "aldric",
+						"texte": "L'autre, je peux te le montrer. Regarde-le, avant d'y aller.",
+						"voix": ""
+					}
+				],
+				"dit_impossible": [
+					{
+						"qui": "",
+						"texte": "Aldric secoue la tête. Il n'y a rien à montrer.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
 			"id": "cethiel",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/appel_du_lac.gd",
