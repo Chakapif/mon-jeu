@@ -735,6 +735,9 @@ func _jouer_l_histoire() -> void:
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
 		ligne["commencee"] = _heure(_temps)
+		if _traversee != "" and _essai_combat == "":
+			await _faire_les_courses()  # avant la suite : à manger et à boire, s'il a des pièces
+			await _porter_le_meilleur()
 		var vus_ecran := 0
 		var vus_carte := 0
 		var sans_ou: PackedStringArray = []
@@ -1790,7 +1793,8 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var fait := ""
 	if _traversee != "":
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
-		await _se_reposer()
+		if not await _manger_s_il_faut():
+			await _se_reposer()
 	var par_module := await _jouer_le_module(der, etape, cle)
 	if par_module != "":
 		_noter(par_module)
@@ -2825,6 +2829,7 @@ func _apres_le_combat() -> void:
 	await _ramasser_autour(20.0)
 	if _ennemi_eveille(12.0) == null:
 		await _placer_les_points()
+		await _porter_le_meilleur()
 	if await _manger_s_il_faut():
 		return
 	# Pas de repos là où il s'est battu, sauf s'il est bien bas : les gardiens d'un lieu (le
@@ -3465,8 +3470,8 @@ func _boire_s_il_faut(seuil := 0.35) -> void:
 ## Hors combat, sous 60 % : manger ce que le sac a, puis rester là le temps du repas.
 func _manger_s_il_faut() -> bool:
 	var p = _personnage()
-	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.6 \
-			or _ennemi_eveille(15.0) != null:
+	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.75 \
+			or _ennemi_a_ses_trousses(20.0) != null or _temps - _coup_recu_a < 3.0:
 		return false
 	var avant: int = p.obtenir_pv()
 	var prise := await _prendre_dans_le_sac(false)
@@ -3854,6 +3859,12 @@ func _combat_de_joueur(cible: Node3D) -> void:
 			await _esquiver(cible, cote)
 			cote = KEY_E if cote == KEY_Q else KEY_Q
 			continue
+		# Dans une annonce au sol : il en sort d'abord.
+		if Engine.get_physics_frames() % 6 == 0:
+			var dehors := _sortie_d_annonce()
+			if dehors != Vector3.ZERO:
+				await _sortir_de_l_annonce(dehors)
+				continue
 		# La vie : boire, sinon fuir vers l'endroit nettoyé.
 		if _part_de_vie() < 0.4:
 			_tenir_seulement([])
@@ -3992,8 +4003,9 @@ func _essai_de_combat() -> void:
 		var morts_avant := _morts_traversee
 		var coups_avant := _coups_recus
 		var esquives_avant := _esquives
-		_noter("partie %d : /histoire %d -> %s ; niveau %d, arme « %s », vie %d" % [partie + 1, quete, dit.left(80),
-			_personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme"), _personnage().obtenir_pv_max()])
+		_noter("partie %d : /histoire %d -> %s ; niveau %d, arme « %s », vie %d ; bourse %d, sac : %s (ce que la commande lui donne, rien de plus)" % [
+			partie + 1, quete, dit.left(80), _personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme"),
+			_personnage().obtenir_pv_max(), _joueur_commun.inventaire.pieces, str(_joueur_commun.inventaire.vers_dictionnaire()).left(300)])
 		await _jouer_l_histoire()
 		var gagnee: bool = _morts_traversee == morts_avant and is_instance_valid(_histoire) and _histoire.deroulement.cle_de_l_etape() == _etape_d_arrivee
 		if _a_terre:
@@ -4097,3 +4109,207 @@ func _tourne_en_rond(ou: String, pourquoi: String) -> void:
 	if _tours >= 3 and _traversee != "":
 		_arreter_tout("PILOTE", "tourne en rond trois fois, la dernière : %s, %s" % [ou, pourquoi])
 
+
+
+# --- Acheter, porter le meilleur, éviter l'annonce au sol ---------------------------------------
+
+const COURSES_LOIN_M := 260.0    # un marchand plus loin : il n'y va pas exprès
+const COURSES_TOUS_LES_S := 600.0
+var _courses_a := -1000.0
+
+
+## Ce qu'il a pour se soigner dans son sac : portions à manger et potions de vie.
+func _provisions() -> int:
+	var hud := _hud()
+	if hud == null:
+		return 0
+	var n := 0
+	for c: Node in hud.grille_objets.get_children():
+		var cle := str(c.get("cle")) if c.get("cle") != null else ""
+		if cle != "" and c is Control and _soigne(cle, str((c as Control).tooltip_text)):
+			n += maxi(1, int(c.get("quantite")) if c.get("quantite") != null else 1)
+	return n
+
+
+func _soigne(cle: String, bulle: String) -> bool:
+	var b := bulle.to_lower()
+	return cle.get_slice(":", 0).ends_with("potion_vie") or b.contains("manger") or b.contains("nourriture")
+
+
+## Les marchands de la carte (pnjs.json, « marchand » : vrai), du plus proche au plus loin.
+func _marchands() -> Array:
+	var ids := {}
+	var donnees = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/pnjs.json"))
+	if donnees is Array:
+		for d in donnees:
+			if d is Dictionary and bool(d.get("marchand", false)):
+				ids[str(d.get("id", ""))] = true
+	var L: Array = []
+	for p: Node in get_nodes_in_group("pnj_amicaux"):
+		if p is Node3D and (p as Node3D).is_inside_tree() and ids.has(str(p.get("id_pnj"))):
+			L.append(p)
+	L.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	return L
+
+
+## Comme un joueur avant la suite : peu de provisions et des pièces, un marchand pas trop loin,
+## il y marche, ouvre sa boutique d'un clic droit, achète à manger et à boire (et une pièce
+## « mieux que ce que vous portez » s'il peut), puis porte le meilleur.
+func _faire_les_courses() -> void:
+	if _fini_sur_mort or not _heros_la() or _joueur_commun == null or _temps - _courses_a < COURSES_TOUS_LES_S:
+		return
+	var pieces: int = _joueur_commun.inventaire.pieces
+	if _provisions() >= 4 or pieces <= 0:
+		return
+	var marchands := _marchands().filter(func(m: Node3D) -> bool: return _distance(m) < COURSES_LOIN_M)
+	if marchands.is_empty():
+		return
+	_courses_a = _temps
+	for m: Node3D in marchands.slice(0, 2):
+		if _provisions() >= 4 or _joueur_commun.inventaire.pieces <= 0:
+			break
+		var id_m := str(m.get("id_pnj"))
+		_noter("courses : %d pièces, %d provisions ; il va chez %s, à %.0f m" % [_joueur_commun.inventaire.pieces, _provisions(), id_m, _distance(m)])
+		await _aller_vers(m, 2.2)
+		m = _retrouve(m, id_m)
+		if m == null or _fini_sur_mort or _distance(m) > 3.5:
+			continue
+		await _viser(m)
+		await _clic(_camera.unproject_position(m.global_position + Vector3(0.0, 1.2, 0.0)), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.6)
+		var boutique := _boutique_ouverte()
+		if boutique == null:
+			_noter("courses : la boutique de %s ne s'ouvre pas" % id_m)
+			if _dialogue != null and _dialogue.est_ouvert():
+				await _fermer_le_dialogue()
+			continue
+		var achats: PackedStringArray = []
+		for fois in 12:
+			var bouton := _article_a_prendre(boutique, achats)
+			if bouton == null:
+				break
+			var avant: int = _joueur_commun.inventaire.pieces
+			var cle := str(bouton.get_meta("cle"))
+			await _clic(bouton.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+			await _attendre(0.3)
+			if _joueur_commun.inventaire.pieces >= avant:
+				break
+			achats.append(cle)
+		await _appuyer(KEY_ESCAPE)
+		await _attendre(0.3)
+		_noter("courses chez %s : acheté %s ; il reste %d pièces, %d provisions" % [id_m,
+			", ".join(achats) if not achats.is_empty() else "rien", _joueur_commun.inventaire.pieces, _provisions()])
+	await _porter_le_meilleur()
+
+
+func _boutique_ouverte() -> Control:
+	for n: Node in _scene.find_children("*", "", true, false):
+		if n.has_method("est_ouvert") and (n.get("liste_stock") != null or n.get("rayon") != null) and n.est_ouvert():
+			return n as Control if n is Control else (n.get("panneau") as Control)
+	return null
+
+
+## L'article à acheter : à manger et des potions de vie d'abord (quatre de chaque au plus),
+## puis une pièce marquée « mieux » ; jamais trop cher, jamais une arme d'une autre façon.
+func _article_a_prendre(boutique: Control, deja: PackedStringArray) -> Button:
+	var mieux: Button = null
+	for b: Node in boutique.find_children("*", "Button", true, false):
+		var bouton := b as Button
+		if bouton == null or not bouton.is_visible_in_tree() or bouton.disabled or not bouton.has_meta("cle") \
+				or not bouton.has_meta("prix") or bool(bouton.get_meta("trop_cher", false)):
+			continue
+		var cle := str(bouton.get_meta("cle"))
+		var bulle := str(bouton.tooltip_text)
+		if _soigne(cle, bulle + " " + bouton.text) and deja.count(cle) < 4 and _provisions() < 8:
+			return bouton
+		if mieux == null and bool(bouton.get_meta("mieux", false)) and not cle in deja and _arme_permise(cle):
+			mieux = bouton
+	return mieux
+
+
+## Une arme d'une autre famille que la façon (l'arbalète garde l'arbalète) n'est pas pour lui.
+func _arme_permise(cle: String) -> bool:
+	if not _est_une_arme(cle):
+		return true
+	match _facon_nom:
+		"arbalete": return cle.begins_with("arbalete")
+		"arc": return cle.begins_with("arc")
+		"epee": return _est_de_melee(cle)
+	return true
+
+
+## Mieux que ce qu'il porte : la même lecture que la boutique (rayon_marchand.gd, _vaut_mieux).
+func _vaut_mieux(cle: String) -> bool:
+	var Car = load("res://scripts/caracteristiques.gd")
+	var J := root.get_node_or_null("Joueur")
+	if J != null and Car != null and Car.actif() and J.has_method("comparer"):
+		return Car.avis(J.comparer(cle).get("ecarts", {})) == "mieux"
+	var B = load("res://scripts/butin.gd")
+	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	for place in Equipement.emplacements_pour(sorte):
+		if B.force(cle) > B.force(str(_personnage().equipement.obtenir(place))):
+			return true
+	return false
+
+
+## B, un clic droit sur chaque pièce du sac qui vaut mieux que ce qu'il porte, B.
+func _porter_le_meilleur() -> void:
+	var hud := _hud()
+	if hud == null or _fini_sur_mort or not _heros_la() or _temps - _coup_recu_a < 4.0:
+		return
+	var a_prendre: Array = []
+	for c: Node in hud.grille_objets.get_children():
+		var cle := str(c.get("cle")) if c.get("cle") != null else ""
+		if cle != "" and c is Control and str((c as Control).tooltip_text).contains("équiper") and _arme_permise(cle) \
+				and not cle.begins_with("longue_vue") and _vaut_mieux(cle):
+			a_prendre.append(cle)
+	if a_prendre.is_empty():
+		return
+	await _appuyer(KEY_B)
+	await _attendre(0.3)
+	var pris: PackedStringArray = []
+	for cle: String in a_prendre:
+		for c: Node in hud.grille_objets.get_children():
+			if str(c.get("cle")) == cle and c is Control:
+				await _clic((c as Control).get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+				await _attendre(0.2)
+				pris.append(cle)
+				break
+	await _appuyer(KEY_B)
+	_noter("porte le meilleur : %s (niveau %d)" % [", ".join(pris), _personnage().obtenir_niveau()])
+
+
+## Dans une annonce au sol (groupe « annonce_sol », effets_danger.gd) : le sens pour en sortir, ou ZERO.
+func _sortie_d_annonce() -> Vector3:
+	if not _heros_la():
+		return Vector3.ZERO
+	var ici := _joueur.global_position
+	for z: Node in get_nodes_in_group("annonce_sol"):
+		var m := z as MeshInstance3D
+		if m == null or not m.is_inside_tree() or not m.visible or m.mesh == null:
+			continue
+		var boite := m.global_transform * m.get_aabb()
+		if ici.x > boite.position.x and ici.x < boite.end.x and ici.z > boite.position.z and ici.z < boite.end.z:
+			var dehors := ici - boite.get_center()
+			dehors.y = 0.0
+			return dehors.normalized() if dehors.length() > 0.1 else -_joueur.global_transform.basis.z
+	return Vector3.ZERO
+
+
+## Sortir de l'annonce au sol : un pas de côté ou en arrière, selon où est le dehors, 1,5 s au plus.
+func _sortir_de_l_annonce(dehors: Vector3) -> void:
+	var droite := _pivot.global_transform.basis.x if is_instance_valid(_pivot) else Vector3.RIGHT
+	var devant := -_pivot.global_transform.basis.z if is_instance_valid(_pivot) else Vector3.FORWARD
+	var touches: Array = [KEY_E if dehors.dot(droite) > 0.0 else KEY_Q]
+	touches.append(KEY_W if dehors.dot(devant) > 0.3 else KEY_S)
+	_tenir_seulement(touches)
+	var depuis := _temps
+	while _temps - depuis < 1.5 and _sortie_d_annonce() != Vector3.ZERO and not _fini_sur_mort:
+		await physics_frame
+	_tenir_seulement([])
+	_annonces_evitees += 1
+	if _annonces_evitees <= 5 or _annonces_evitees % 10 == 0:
+		_noter("annonce au sol : il en sort (%d fois)" % _annonces_evitees)
+
+
+var _annonces_evitees := 0
