@@ -55,6 +55,8 @@ var _bouche := Vector3(0, 0.008, -0.64)     # l'éclair part d'ici
 var _ejection := Vector3(0.035, 0.02, -0.02)  # et la douille d'ici
 ## L'arme animée : son lecteur, ses moments (secondes de l'animation), et où on en est.
 var _anim: AnimationPlayer
+var _hanche := HANCHE
+var _oeil := OEIL
 var _moments := {}
 var _sortie := INF        # secondes depuis qu'il a levé l'arme
 var _depuis_tir := INF    # secondes depuis la dernière balle
@@ -118,6 +120,9 @@ func _poser_l_arme_animee(fiche: Dictionary) -> void:
 		return VISEUR + tour * (Vector3(point[0], point[1], point[2]) - Vector3(fiche["viseur"][0], fiche["viseur"][1], fiche["viseur"][2]))
 	modele.transform = Transform3D(tour, dans_le_noeud.call([0.0, 0.0, 0.0]))
 	_bouche = dans_le_noeud.call(fiche["bouche"])
+	# Où va son viseur devant l'œil, à la hanche puis en visant.
+	_hanche = Vector3(fiche["hanche"][0], fiche["hanche"][1], fiche["hanche"][2]) - VISEUR * GRANDEUR
+	_oeil = Vector3(fiche["oeil"][0], fiche["oeil"][1], fiche["oeil"][2]) - VISEUR * GRANDEUR
 	_ejection = dans_le_noeud.call(fiche["ejection"])
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -226,7 +231,7 @@ func _sur_baisse() -> void:
 
 
 func _process(delta: float) -> void:
-	var but := COURSE if _soldat.court() else HANCHE.lerp(OEIL, smoothstep(0.0, 1.0, _soldat.part_visee))
+	var but := COURSE if _soldat.court() else _hanche.lerp(_oeil, smoothstep(0.0, 1.0, _soldat.part_visee))
 	var tour := Vector3(-0.35, 0.5, 0.25) if _soldat.court() else Vector3.ZERO
 	# Le pas : l'arme se balance, l'image jamais.
 	var allure: float = _soldat._joueur.velocity.length() if _soldat._joueur.is_on_floor() else 0.0
