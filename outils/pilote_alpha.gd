@@ -2613,6 +2613,8 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			_noter("clic droit sur %s : sa boutique s'ouvre, pas la conversation ; il la ferme" % id_pnj)
 			await _appuyer(KEY_ESCAPE)
 			await _attendre(0.3)
+		if await _refuser_le_train(id_pnj):
+			continue
 		await _aller_vers(pnj, 1.8)
 	if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 		return
@@ -4083,6 +4085,25 @@ func _est_en_chemin(etape: Dictionary) -> bool:
 ## il continue sa route, comme un joueur pressé : vers le point « depasse » de la fiche.
 func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 	var regle: Dictionary = etape.get("en_chemin", {})
+	var lieu: Array = etape.get("lieu", [])
+	if lieu.size() >= 3 and _traversee != "":
+		# Où la fiche le dit (son journal le dit au joueur) : il y marche ; ceux qui gardent la
+		# place, il les bat ; une bête à terre (loup_de_la_carte.gd), il va à côté (F ensuite).
+		var ou := Vector3(float(lieu[0]), 0.0, float(lieu[2]))
+		_noter("étape %s : il va où dit la fiche, %s" % [cle, ou])
+		await _aller_au_point(ou, 3.0)
+		for garde in 12:
+			if der.cle_de_l_etape() != cle or _fini_sur_mort:
+				return "chose prise sur le chemin : faite (en y allant)"
+			var e := _ennemi_proche(16.0)
+			if e == null:
+				break
+			_noter("étape %s : %s garde la place, il le bat" % [cle, e.name])
+			await _combattre(e)
+		var bete := _bete_a_terre(ou, 25.0)
+		if bete != null and der.cle_de_l_etape() == cle:
+			_noter("étape %s : une bête à terre, à %.1f m : il va à côté" % [cle, _distance(bete)])
+			await _aller_vers(bete, 1.5, 20.0)
 	for fois in 3:
 		if der.cle_de_l_etape() != cle or _fini_sur_mort:
 			return "chose prise sur le chemin : faite"
@@ -4097,6 +4118,18 @@ func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 		await _aller_au_point(Vector3(float(d[0]), 0.0, float(d[1])), float(d[2]) * 0.5 if d.size() > 2 else 10.0)
 		return "chose prise sur le chemin : laissée, il est passé à la suite (%s)" % ("passée" if der.cle_de_l_etape() != cle else "pas encore")
 	return "chose prise sur le chemin : rien à faire de plus"
+
+
+## La bête à terre qu'on relève (loup_de_la_carte.gd, son « loup »), à moins de [param rayon]
+## m de [param ou] ; null s'il n'y en a pas, ou si elle est déjà debout.
+func _bete_a_terre(ou: Vector3, rayon: float) -> Node3D:
+	for n: Node in get_nodes_in_group("loup_de_la_carte"):
+		var b: Variant = n.get("loup")
+		if b is Node3D and is_instance_valid(b) and (b as Node3D).is_inside_tree() \
+				and (b as Node3D).global_position.distance_to(ou) < rayon \
+				and not (b.has_method("debout") and b.debout()):
+			return b
+	return null
 
 
 # --- Les garde-fous : tourner en rond ----------------------------------------------------------
@@ -4212,6 +4245,18 @@ func _faire_les_courses() -> void:
 		_noter("courses chez %s : acheté %s ; il reste %d pièces, %d provisions" % [id_m,
 			", ".join(achats) if not achats.is_empty() else "rien", _joueur_commun.inventaire.pieces, _provisions()])
 	await _porter_le_meilleur()
+
+
+## La fenêtre du départ du train (fenetre_train.gd), ouverte par un clic droit sur le chauffeur :
+## Échap, c'est « Rester ici ». Le voyage n'est pas dans l'histoire. Vrai s'il l'a refermée.
+func _refuser_le_train(qui: String) -> bool:
+	for n: Node in _scene.find_children("*", "CanvasLayer", true, false):
+		if n.has_method("est_ouverte") and n.get("panneau") != null and n.est_ouverte():
+			_noter("clic droit sur %s : la fenêtre du train s'ouvre ; il reste ici (Échap)" % qui)
+			await _appuyer(KEY_ESCAPE)
+			await _attendre(0.4)
+			return true
+	return false
 
 
 func _boutique_ouverte() -> Control:
