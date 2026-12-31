@@ -47,6 +47,11 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 	var lieu: Array = etape.get("lieu", [])
 	if not sait(_cle) or lieu.size() != 3:
 		return false
+	# Ce module ne sait que passer à côté : une étape qui ne se laisse plus (l'œuf à couver, le haut de la
+	# tour, depuis le soir du 31 décembre) est au pilote commun. Le sorcier, lui, passe en y allant.
+	var regle: Dictionary = etape["en_chemin"] if etape.get("en_chemin") is Dictionary else {}
+	if not regle.has("laisse_apres_s") and not regle.has("depasse") and not _cle.ends_with("/sorcier"):
+		return false
 	if pilote.has_method("_noter"):
 		noter = Callable(pilote, "_noter")
 	_heros = pilote.get_first_node_in_group("joueur") as CharacterBody3D

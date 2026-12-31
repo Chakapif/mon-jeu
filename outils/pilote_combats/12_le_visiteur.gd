@@ -88,6 +88,10 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_tenir = null
 	_parler = null
 	var suite: Dictionary = _etape["en_chemin"] if _etape.get("en_chemin") is Dictionary else {}
+	# Elles ne se laissent plus (le soir du 31 décembre) : les faire est au pilote commun.
+	if _cle.get_slice("/", 1) in ["forge", "breche", "maison"] and not suite.has("porte") and not suite.has("parle") \
+			and not suite.has("laisse_apres_s"):
+		return false
 	if _cle.get_slice("/", 1) in EN_CHEMIN and suite.has("porte"):
 		_noter("étape %s : laissée en chemin, il va à la porte suivante" % _cle)
 		_portes = Portes.new(MainsDesPortes.new(pilote), {"monde": suite["porte"]})
