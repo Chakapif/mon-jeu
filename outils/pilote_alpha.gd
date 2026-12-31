@@ -1041,6 +1041,32 @@ func _pourquoi_pas_frappe(e_brut) -> String:
 var _vers_l_entree := false
 
 
+var _en_defense := false
+var _coup_repondu := -1.0
+
+
+## Un coup reçu il y a moins d'une seconde, quoi qu'il fasse (marcher, se débloquer, contourner) :
+## il lâche tout et répond (044698 : planté contre le mur de l'église, tué par deux squelettes).
+## Vrai s'il a répondu. Jamais deux fois l'une dans l'autre.
+func _repondre_au_coup(cible_brut) -> bool:
+	if _en_defense or _fini_sur_mort or not _heros_la() or _temps - _coup_recu_a > 1.0 or _coup_recu_a <= _coup_repondu:
+		return false
+	_coup_repondu = _coup_recu_a  # une réponse par coup : jamais une boucle sans que le temps passe
+	_en_defense = true
+	_tenir_seulement([])
+	_lacher_les_pivots()
+	var qui := _ennemi_a_ses_trousses(8.0)
+	if qui == null:
+		qui = _ennemi_a_ses_trousses(40.0)
+	_noter("coup reçu en marchant : il répond%s" % ((" à %s, à %.0f m" % [qui.name, _distance(qui)]) if qui != null else ", sans voir qui"))
+	if qui != null:
+		await _combattre(qui)
+	else:
+		await _se_defendre(cible_brut if is_instance_valid(cible_brut) else null)
+	_en_defense = false
+	return true
+
+
 ## La vie d'un ennemi (StatsVitales, ou sa vie à lui) ; -1 si elle ne se lit pas.
 func _vie_de(e_brut) -> int:
 	var e: Node = e_brut if is_instance_valid(e_brut) else null  # effacé : null, jamais une erreur à l'appel
@@ -2919,6 +2945,11 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 		cible = _retrouve(cible, id_suivi)
 		if _distance(cible) <= distance:
 			break
+		if _traversee != "" and not cible.is_in_group("ennemis") and await _repondre_au_coup(cible):
+			cible = _retrouve(cible, id_suivi)
+			if _fini_sur_mort or not _heros_la() or cible == null:
+				break
+			_touche(KEY_W, true)
 		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
 			if _traversee == "":
 				break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
@@ -4592,6 +4623,8 @@ func _aux_touches_vers(point: Vector3, limite: float) -> String:
 		var dans_l_axe := _orienter(vers)
 		var ecart := absf(angle_difference(_pivot.rotation.y, atan2(-vers.x, -vers.z))) if _pivot != null else 0.0
 		var w_tenu := dans_l_axe or ecart < 0.6
+		if _traversee != "" and not _essai_marche and await _repondre_au_coup(null):
+			continue
 		_touche(KEY_W, w_tenu)
 		await physics_frame
 		_temps += 1.0 / 60.0
