@@ -212,6 +212,16 @@ func _sens(squelette: Skeleton3D, segment: Array) -> Vector3:
 		- squelette.get_bone_global_pose(squelette.find_bone(segment[0])).origin).normalized()
 
 
+# Les moments du clip que le jeu montre. Le genou à terre du plongeon (plongeon.gd) est
+# pris à « choc_moment » de sa durée et y reste : la suite du clip, couché, ne se voit jamais.
+func _moments(clip: String) -> Array:
+	var plongeon := Catalogue.reglages_plongeon()
+	if not plongeon.is_empty() and clip == "plongeon/" + String(plongeon["choc_geste"]):
+		var moment := float(plongeon["choc_moment"])
+		return [moment, minf(moment + 0.05, 1.0)]
+	return [0.0, 0.3, 0.6, 0.95]
+
+
 # Tous les clips du lecteur, sans liste : ceux d'un autre chantier y passeront.
 func _tester_les_clips() -> void:
 	print("\n-- Les mouvements --")
@@ -226,7 +236,7 @@ func _tester_les_clips() -> void:
 		if vus.has(clip.get_file()):
 			continue
 		vus[clip.get_file()] = true
-		for part in [0.0, 0.3, 0.6, 0.95]:
+		for part in _moments(clip):
 			await _poser(clip, lecteur.get_animation(clip).length * part)
 			for segment in SEGMENTS:
 				var ecart := rad_to_deg(_sens(_pilote, segment).angle_to(_sens(_corps, segment)))
