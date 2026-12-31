@@ -153,8 +153,8 @@ def matiere(nom, teinte, rugosite, alpha=1.0, metal=None):
     return m
 
 
-pierre = matiere('pierre', P['pierre'], P['rugosite'])
-coupole = matiere('coupole', P['coupole'], P['rugosite'], metal=0.25)
+pierre = matiere('pierre', P['pierre'], P['rugosite'], metal=0.0)
+coupole = matiere('coupole', P['coupole'], P['rugosite'], metal=0.0)
 verre = matiere('verre', P['verre'], 0.25, alpha=P['verre_alpha'], metal=0.0)
 me.materials.clear()
 for m in (pierre, coupole, verre):

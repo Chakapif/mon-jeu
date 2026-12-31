@@ -125,6 +125,8 @@ func _photo(nom: String, but: Vector3, depuis: Vector3, champ: float) -> void:
 	_cam.fov = champ
 	_cam.global_position = depuis
 	_cam.look_at(but)
+	for calque: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+		calque.visible = false  # ni titre ni sous-titre sur la photo
 	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
