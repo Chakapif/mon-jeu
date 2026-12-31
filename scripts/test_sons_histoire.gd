@@ -103,7 +103,7 @@ func _garm() -> void:
 	heros.global_position = Vector3(0.0, 0.2, 5.0)  # assez près : il se réveille
 	for i in 600:
 		root.get_node("Joueur").personnage.restaurer_tout()
-		if i % 120 == 0:  # le héros passe de l'autre côté de l'anneau : Garm le suit, en courant
+		if i > 0 and i % 120 == 0:  # le héros passe de l'autre côté de l'anneau : Garm le suit, en courant
 			heros.global_position = Vector3(0.0, 0.2, -28.0 if garm.global_position.z > 0.0 else 28.0)
 		await physics_frame
 	var reveil := _lignes.filter(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_reveil en "))
