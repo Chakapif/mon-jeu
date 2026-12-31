@@ -250,6 +250,8 @@ func scene_a_quai(heros: Node3D) -> void:
 		_noter("cale : /cale, le navire n'est pas venu")
 		return
 	le_navire.retenir(RETIENT, true, true)
+	for i in 3:
+		await get_tree().physics_frame  # ses formes entrent dans le monde physique : le pont se touche
 	_retient = true
 	_a_terre_s = 0.0
 	var a_cote: Vector3 = le_navire.pont.au_sol(Vector3(1.2, 0.0, -6.0))
