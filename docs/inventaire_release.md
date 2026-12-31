@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 63 sur le chemin de l'histoire, 49 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 65 sur le chemin de l'histoire, 47 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -34,7 +34,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros |  | à mettre dans l'histoire | à pied |  |
 | La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
-| Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
+| Les tours du dôme et leurs cristaux | 15 — la tour sud du dôme, au bord de la route : monter jusqu'au cristal (laissée après 60 s) | dans l'histoire | par la quête 15 |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |
@@ -53,7 +53,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le tumulus | 9 | dans l'histoire | par la quête 9 |  |
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
-| Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
+| Le retour du sorcier et son portail | 15 — sur la route du retour, il revient à l'approche du héros et ouvre son portail ; entre qui veut, à tout niveau | dans l'histoire | par la quête 15 — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
 | La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
@@ -117,7 +117,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Ton fantôme, celui d'avant |  | partout | en mourant |  |
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Une ligne dans un lieux.json du lac : contenu posé de neuf, à décider ; reste pour plus tard. |
 | Les mannequins de Roland | 10 | dans l'histoire | par la quête 10 |  |
-| L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe ; posé devant un feu de camp, il éclot. |  |
+| L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe (quête 14) ; à la quête 15, il se couve devant le feu de la forteresse, et éclot. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
 
 ## Sorts et talents
