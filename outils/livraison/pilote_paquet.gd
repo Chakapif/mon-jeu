@@ -499,8 +499,8 @@ func _sans_dessin(tour: String) -> void:
 	if tour == "rouvrir" and not ecrite.is_empty():
 		var niveau: int = get_node("/root/Joueur").personnage.niveau
 		var place: Vector3 = _heros().global_position
-		var avant: Array = ecrite["position"]
-		var loin := _a_plat(place - Vector3(avant[0], 0.0, avant[2])).length()
+		var avant: Dictionary = ecrite["position"]
+		var loin := _a_plat(place - Vector3(avant["x"], 0.0, avant["z"])).length()
 		_noter(niveau == int(ecrite["niveau"]) and loin < 3.0, "la partie rouverte est la même : niveau %d (écrit %d), le héros à %.1f m de sa place" % [
 			niveau, int(ecrite["niveau"]), loin])
 	if await _au_menu("Quitter"):
@@ -515,6 +515,6 @@ func _partie_ecrite(chemin: String) -> Dictionary:
 		return {}
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	var partie = lu.get("partie") if lu is Dictionary else null
-	if not partie is Dictionary or not partie.get("position") is Array:
+	if not partie is Dictionary or not partie.get("position") is Dictionary:
 		return {}
 	return {"position": partie["position"], "niveau": partie["joueur"]["personnage"]["niveau"]}
