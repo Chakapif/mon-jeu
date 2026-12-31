@@ -2,7 +2,9 @@ extends SceneTree
 ## =============================================================================
 ## galerie_lieux.gd — Quelques vraies photos d'un lieu, pour le choisir en galerie
 ## =============================================================================
-##   godot --path . --fixed-fps 60 --resolution 1920x1080 -s res://outils/photos/galerie_lieux.gd -- <pont|bete|labyrinthe> <dossier>
+##   godot --path . --fixed-fps 60 --resolution 1920x1080 -s res://outils/photos/galerie_lieux.gd -- <pont|bete|labyrinthe|combats> <dossier>
+## « combats » : le chevalier et la bête en plein combat, de jour : le ciel et la lumière de
+## la carte de jeu (le ciel spatial, sa lumière et les orages de la carte d'essai éteints).
 ## La carte d'essai, le héros du jeu, la lumière du jeu, sans interface. Rien n'est dessiné
 ## entre deux photos (comme outils/photos/pilotes.gd) : la carte graphique ne sert qu'aux photos.
 ## Une ligne par photo : « @@PHOTO VUE <fichier> : ce qu'on doit y voir ».
@@ -10,6 +12,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const TAILLE := Vector2i(1920, 1080)
+const SOMBRE := ["ciel_spatial", "lumiere_spatiale", "orage_electrique", "orage_des_iles", "lieu_orages", "dome_magique"]
 
 var _dossier := ""
 var _camera: Camera3D
@@ -31,6 +34,9 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("meteorites", false)
+	if a[0] == "combats":
+		for systeme: String in SOMBRE:
+			Catalogue.forcer_systeme(systeme, false)
 	root.get_node("Joueur").reinitialiser()
 	var chemin: String = Cartes.CARTES["essai"]["scene"]
 	change_scene_to_file(chemin)
@@ -54,6 +60,9 @@ func _lancer() -> void:
 		"pont": await _pont()
 		"bete": await _bete()
 		"labyrinthe": await _labyrinthe()
+		"combats":
+			await _combat_du_pont()
+			await _combat_de_la_bete()
 	print("GALERIE FINI %s : %d ratée(s)" % [a[0], _rates])
 	quit(1 if _rates > 0 else 0)
 
@@ -123,6 +132,87 @@ func _pont() -> void:
 	print("dalles tombées : %d" % lieu.pont.trous.size())
 	await _vue("pont-4-dalles-tombees", milieu - x * 12.0 - z * 13.0 + Vector3.UP * 10.0, milieu - Vector3.UP * 0.8, 52.0,
 		"le pont avec plusieurs dalles tombées")
+
+
+# --- En combat, de jour ------------------------------------------------------------------
+
+## Il frappe de face, la dalle se casse.
+func _combat_du_pont() -> void:
+	print("commande : ", Commandes.executer("/lieu duelliste").get_slice("\n", 0))
+	await _secondes(2.0)
+	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "duelliste")
+	if lieu == null or lieu.chevalier == null:
+		return _rate("pas de chevalier du pont sur la carte")
+	_chasser_les_ennemis(lieu.global_position, lieu.chevalier)
+	var lui: CharacterBody3D = lieu.chevalier
+	_poser(lieu.to_global(Vector3(-9.0, 2.2, 0.0)))
+	for i in 480:
+		if lieu.engage and lui.en_duel():
+			break
+		await physics_frame
+	for i in 300:
+		if lui.duel == lui.Duel.GARDE:
+			break
+		await physics_frame
+	lui._reste = 1000.0
+	lui._loin = -1000.0
+	var x := lieu.global_basis.x.normalized()
+	_poser(lui.global_position - x * 3.0 + Vector3.UP * 0.3)
+	_heros.cap = atan2(x.x, x.z)
+	await _secondes(1.0)
+	lui._suite = ["fendant"]
+	lui._coup_suivant()
+	await _secondes(0.2)
+	var sens: Vector3 = (lui._sens * Vector3(1, 0, 1)).normalized()
+	var cote := sens.cross(Vector3.UP).normalized()
+	_poser(lui.global_position + cote * 2.2 + Vector3.UP * 0.3)
+	var images := 0
+	while lieu.pont.trous.is_empty() and images < 240:
+		await physics_frame
+		images += 1
+	print("dalle arrachée après %d images : %s" % [images, lieu.pont.trous])
+	var torse := lui.global_position + Vector3.UP * 1.1
+	await _vue("combat-chevalier-1", torse + sens * 4.6 - cote * 1.6 + Vector3.UP * 0.7, torse + sens * 1.0 - Vector3.UP * 0.3, 55.0,
+		"il frappe de face, la dalle se casse")
+	await _secondes(0.35)
+	await _vue("combat-chevalier-2", torse + sens * 5.2 + cote * 2.0 + Vector3.UP * 1.1, torse + sens * 1.0 - Vector3.UP * 0.4, 55.0,
+		"la dalle qui tombe, de l'autre côté")
+
+
+## Le héros tient une lance sur son dos pendant qu'elle se secoue ; la bête entière.
+func _combat_de_la_bete() -> void:
+	var betes := get_nodes_in_group("vieille_bete")
+	if betes.is_empty():
+		return _rate("pas de vieille bête sur la carte")
+	var bete: Node3D = betes[0]
+	for i in 900:
+		if bete.dos != null and bete.corde != null:
+			break
+		await physics_frame
+	_chasser_les_ennemis(bete.global_position, null)
+	print("commande : ", Commandes.executer("/bete neuve"))
+	print("commande : ", Commandes.executer("/bete"))
+	await _secondes(0.4)
+	var lance: Node3D = bete.lances[0]
+	for l: Node3D in bete.lances:
+		if l.a_portee():
+			lance = l
+	print("il tient la lance : ", lance.clic_droit(), " ", lance.tenue_par == _heros)
+	for i in 900:
+		if bete.humeur == bete.Humeur.SECOUE:
+			break
+		await physics_frame
+	await _secondes(0.3)
+	print("humeur : %s, lance tenue : %s" % [bete.humeur, lance.tenue_par == _heros])
+	var e: float = bete.echelle
+	var gauche := bete.global_basis.x.normalized()
+	var avant: Vector3 = bete.avant()
+	var corps: Vector3 = bete.point_du_corps(Vector3(0, 2.6, 0.2))
+	await _vue("combat-bete-1", corps + (gauche * 0.8 + avant * 0.55).normalized() * e * 11.0 + Vector3.UP * e * 1.6,
+		corps - Vector3.UP * e * 0.2, 50.0, "elle se secoue, le héros tient une lance sur son dos ; la bête entière")
+	var dos := _heros.global_position + Vector3.UP * 0.9
+	await _vue("combat-bete-2", dos + gauche * 6.0 - avant * 5.0 + Vector3.UP * 3.0, dos, 55.0,
+		"le héros cramponné à la lance pendant la secousse")
 
 
 # --- La vieille bête (test_vieille_bete.gd) ------------------------------------------
