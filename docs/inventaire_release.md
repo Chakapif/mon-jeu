@@ -273,7 +273,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | #1464 | Pierres d'expérience | PRESQUE | Voir l'expérience sur 40 heures. |
 | #1445 | Expérience : plus de niveau par ennemi | PRESQUE | Voir l'expérience sur 40 heures. |
 | #1443 | Essai à froid | DEHORS | Nos outils d'essai. |
-| #1405 | Flammes des dragons moins chères (vitesse) | ENTRE | Vert (030334), deux fois moins de flammes ; en conflit, une branche neuve. Trois quarts d'heure. |
+| #1405 | Flammes des dragons moins chères (vitesse) | ENTRÉ | Dans main (système flammes_legeres). |
 | #1386 | Gobelin voleur : un sac de toile mat | ENTRE | Verts (030098, 030099), trois fichiers, plus de dessin animé. Un quart d'heure. |
 | #1327 | Sketchfab : la part gardée au contrôle | DEHORS | Nos outils. |
 | #1329 | Gnipa, le monde de glace | ALPHA | Vert, sans conflit, mais sans son boss ni passage pour un joueur. |
