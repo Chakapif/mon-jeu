@@ -25,8 +25,8 @@ MUR = 507.0  # z : la muraille de la carte d'essai et ses tours ; aucune falaise
 # modèle, côté (-1 ouest, 1 est), z, taille, écart en plus (m), tour en plus (degrés), enfoui (m)
 PAROIS = [("falaise_fracturee", -1, 480, 1.35, 0.0, 4, 2.0), ("falaise_fracturee", 1, 476, 0.95, 0.0, -4, 1.5),
           ("falaise_fracturee", 1, 456, 1.5, 0.0, 0, 2.5), ("falaise_blocs", -1, 452, 1.9, 0.0, 6, 2.0),
-          ("falaise_fracturee", -1, 419, 1.35, 0.0, -4, 2.5), ("falaise_blocs", 1, 420, 1.8, 0.0, 5, 2.0),
-          ("falaise_blocs", 1, 395, 1.3, 1.0, 0, 2.0)]
+          ("falaise_fracturee", -1, 419, 1.35, 0.0, -4, 2.5), ("falaise_blocs", 1, 420, 1.8, 0.0, 5, 2.0)]
+# Plus au nord, le bras de mer et les deux reines : une falaise y cacherait celle de l'est.
 
 
 def ouvrir(chemin):
@@ -116,6 +116,9 @@ def placer():
             if loin >= LIBRE + 0.8 + plus:
                 break
             ecart += 0.25
+        # Le sol peut descendre sous elle, vers la mer : son pied va jusqu'au plus bas, jamais en l'air.
+        pied = tourne[tourne[:, 1] < 1.0][:, [0, 2]] + ici
+        bas = min(bas, min(hauteur(*p) for p in pied) - 0.5)
         pire = min(pire, loin)
         assert tourne[:, 2].max() + ici[1] < MUR, f"paroi_{n} traverse la muraille : {tourne[:, 2].max() + ici[1]:.1f}"
         fiches.append({"id": f"paroi_{n}", "nom": "Une paroi du défilé", "genre": "lieu", "x": round(float(ici[0]), 1), "z": round(float(ici[1]), 1),
