@@ -88,9 +88,9 @@ func _lancer() -> void:
 	noye.position = _au_sol(acte, ici + Vector3(4, 0, 0))
 	carte.add_child(noye, true)
 	noye.route = null
-	var sans := SansChemins.new()
-	noye.add_child(sans)
-	noye._navigation = sans
+	var la_sienne := SansChemins.new()
+	noye.add_child(la_sienne)
+	noye._navigation = la_sienne
 	noye.distance_abandon = 0.0
 	noye.hauteur_abandon = 0.0
 	noye.reapparition = 0.0
