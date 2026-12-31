@@ -214,5 +214,10 @@ func _le_dragon() -> void:
 	_verifier("Monte" in str(_d().etape_en_cours()["journal"]) and _etape() == "dragon", "grand : « %s »" % _d().etape_en_cours()["journal"])
 	var dragon: Node3D = _gardien().dragon
 	_poser(Vector3(20.0, 0.0, 60.0))
-	await _jusqu_a(func() -> bool: return dragon.a_portee() and _heros().is_on_floor() and dragon.monter(), 30.0)
+	await _secondes(6.0)
+	for essai in 20:  # il se tient à quelques mètres : on va à lui, comme un joueur
+		_poser(dragon.global_position + Vector3(0.0, 0.0, 1.5))
+		await _secondes(0.4)
+		if dragon.clic_droit():
+			break
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "portail", 5.0), "en selle : l'étape est faite (%s, %s)" % [_etape(), "monté" if dragon.en_selle else dragon.raison_du_refus()])

@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**147 choses : 105 sur le chemin de l'histoire, 11 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**147 choses : 106 sur le chemin de l'histoire, 10 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -102,7 +102,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Les habitants : Maëlle, Gaspard, Isaure, Thibault, Roland, Mélusine, Aldric, Barnabé le chauffeur |  | partout | dès la partie neuve |  |
-| La réputation auprès des habitants |  | à vérifier | dès la partie neuve — reputation.json et sa barre existent ; aucun système allumé ne la nomme : à vérifier. |  |
+| La réputation auprès des habitants | 1 — à la fin de dix des quêtes | dans l'histoire | par la quête 1 — essai/histoire/reputation.json : elle ouvre les outils de Gaspard, cuivre à 2, fer à 5, or à 7, cristal à 10 ; ni équipement ni potion. |  |
 
 ## Bêtes et ennemis
 
