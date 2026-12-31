@@ -23,7 +23,8 @@ extends CanvasLayer
 ## l'allume : la carte se recharge, la partie gardée, puis la commande part. Curseur caché
 ## (longue-vue en main), la molette reste au zoom : c'est là que Page haut sert.
 ## Chez les testeurs et dans la découverte guidée (« sans_commandes », debug.gd), il ne sert
-## qu'à écrire et à prendre des captures : une ligne qui commence par "/" y est un message.
+## qu'à écrire et à prendre des captures ; trois commandes y restent libres, les autres sont refusées
+## (commandes_des_joueurs.gd).
 ## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
 ## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
 
@@ -34,6 +35,7 @@ const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
+const CommandesDesJoueurs := preload("res://scripts/commandes_des_joueurs.gd")
 const Groupees := preload("res://scripts/commandes_groupees.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const ArretGeneral := preload("res://scripts/arret_general.gd")
@@ -74,7 +76,7 @@ static var _a_lancer := {}
 ## pas encore rangées.
 static var captures_gardees_depuis := 1 << 62
 
-## Vrai : ce qu'on tape ici ne lance rien. Les boutons du jeu (lancer()) marchent toujours.
+## Vrai : ce qu'on tape ici ne lance aucune commande de maître du jeu. Les boutons du jeu (lancer()) marchent toujours.
 var sans_commandes := false
 
 var dossier := "user://messages"
@@ -475,8 +477,9 @@ func _input(evenement: InputEvent) -> void:
 		if not touche.echo:
 			var texte := _ligne.text
 			var tapee := AideCommandes.avec_barre(texte)
-			if not sans_commandes and _chez_l_assistant() and _commentee.is_empty() \
-					and (Groupees.se_lit(get_tree(), tapee) if Groupees.actif() else AideCommandes.se_lit(tapee)):
+			if _chez_l_assistant() and _commentee.is_empty() \
+					and (CommandesDesJoueurs.nom_de(texte) == "aide" if sans_commandes \
+					else Groupees.se_lit(get_tree(), tapee) if Groupees.actif() else AideCommandes.se_lit(tapee)):
 				_aider(texte)
 				get_viewport().set_input_as_handled()
 				return
@@ -869,7 +872,7 @@ func envoyer(texte: String) -> void:
 		noter("Message enregistré")
 
 
-# Le chat qui ne lance rien : tout est un message, sauf /print et /p, qui prennent une capture.
+# Le chat d'un joueur : un message, une capture (/print, /p), ou une commande, libre ou refusée. Tout est gardé.
 func _garder_le_message(ligne: Dictionary, texte: String) -> void:
 	var commentaire = Commandes.commentaire_de_capture(texte)
 	if commentaire != null:
@@ -877,6 +880,14 @@ func _garder_le_message(ligne: Dictionary, texte: String) -> void:
 		_capturer(ligne)
 		return
 	ligne["texte"] = texte
+	var reponse := CommandesDesJoueurs.repondre(texte, _touche_de("capture"))
+	if reponse != "":
+		ligne["resultat"] = reponse
+		_ecrire(ligne)
+		_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
+		_ajouter(ONGLET_ASSISTANT, Conversations.JEU, reponse)
+		get_node("/root/Debug").noter("terminal", "%s -> %s" % [texte, reponse.get_slice("\n", 0)])
+		return
 	if _ecrire(ligne):
 		_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
 		get_node("/root/Debug").noter("terminal", "message %d gardé (%d signes)" % [ligne["numero"], texte.length()])

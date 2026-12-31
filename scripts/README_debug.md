@@ -582,8 +582,10 @@ testeur l'envoie lui-même, le jeu n'ouvre aucune connexion. Pour l'essayer chez
   son archive se fait alors.
 - **Il dort** sans fenêtre, pendant un film, avec `-s`, `--bench`, `--scenario=`, `--agent-port=`,
   `--pilote=` ou `MON_JEU_RELANCE=non`. Le journal dit pourquoi (`[dossier de test]`).
-- **Le chat des testeurs** s'ouvre par Entrée sur les cartes et les mondes, sauf « cartes_sans_chat ». Ce
-  qu'on y tape ne lance rien.
+- **Le chat des testeurs** s'ouvre par Entrée sur les cartes et les mondes, sauf « cartes_sans_chat ». On
+  y écrit des messages ; trois commandes sont libres (`/aide`, `/stop`, `/histoire_passer`, dans `joueurs.json`),
+  toutes les autres sont refusées et gardées (`commandes_des_joueurs.gd`, `maitre_du_jeu.gd`).
+  Test : `test_commandes_des_joueurs.gd`.
 - **Discord** : le lien est dans `scripts/bdd/data/dossier_de_test.json` (« discord »). Un fichier `discord.txt`,
   posé à côté du programme, passe avant : une ligne, `https://discord.gg/…` ou `https://discord.com/invite/…`.
 
