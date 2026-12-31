@@ -1975,7 +1975,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 			elif cibles.is_empty():
 				fait = "rien à frapper d'écrit (trace %s)" % etape.get("trace", "")
 			else:
-				while der.cle_de_l_etape() == cle and _temps - debut < ETAPE_MAX_S:
+				while der.cle_de_l_etape() == cle and _temps - debut < ETAPE_MAX_S and not _fini_sur_mort:
 					var cible := _ennemi_proche(40.0, cibles)
 					if cible == null:
 						cible = await _ennemi_parmi(cibles)
