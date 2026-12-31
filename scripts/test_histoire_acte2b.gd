@@ -226,7 +226,8 @@ func _tester_les_vagues() -> void:
 		if str(d.etape_en_cours().get("id", "")) == "mercenaires" and not joueur.histoire.sait("choix:mercenaires"):
 			d.replique(Recit.pnj_de("thibault"))
 	await _attendre(0.2)
-	_verifier(vagues.lancees == [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "dix vagues, chacune plus forte : %s" % [vagues.lancees])
+	# La vague 10 du château appelle les dragons : la 9 revient à sa place (« remplacees » de la fiche).
+	_verifier(vagues.lancees == [4, 5, 6, 7, 8, 9, 9, 11, 12, 13], "dix vagues de l'armée, de plus en plus fortes, sans les dragons : %s" % [vagues.lancees])
 	_verifier(vagues.compositions.size() == 10 and "necromancien" in vagues.compositions[4] and vagues.compositions[7].count("necromancien") == 2
 		and not "necromancien" in vagues.compositions[0], "des nécromanciens en plus à la cinquième et à la huitième")
 	_verifier(_au_journal("\\[histoire\\] vague 5 sur 10 : en plus, necromancien"), "au journal : qui vient en plus")
