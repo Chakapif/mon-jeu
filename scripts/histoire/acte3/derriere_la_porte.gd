@@ -21,6 +21,8 @@ func _au_debut() -> void:
 	_passage = PassageMonde.de(self)
 	_passage.parti.connect(_sur_depart)
 	_passage.revenu.connect(_sur_retour)
+	if _passage.nom == str(etape["monde"]):  # il a passé la porte pendant l'étape facultative d'avant
+		_sur_depart(null, _passage.nom)
 
 
 func _cle() -> String:

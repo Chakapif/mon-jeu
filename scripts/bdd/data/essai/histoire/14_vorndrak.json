@@ -19,6 +19,7 @@
 			],
 			"ou": "au bord du lac, là où Cethiel est tombée",
 			"en_chemin": {
+				"loin_m": 120,
 				"dit": [
 					{
 						"qui": "",
