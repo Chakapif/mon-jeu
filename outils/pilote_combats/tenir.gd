@@ -14,6 +14,7 @@ const CHERCHE_APRES_S := 12.0
 
 var defense
 var noms := ""
+var detour := Callable()       # (joueur, pas) -> pas : à côté des portes ouvertes de la cour
 
 var _mains
 var _vivres
@@ -44,11 +45,15 @@ func jouer() -> void:
 	var reste := _qui_reste()
 	if reste != null and _temps - _calme_a > CHERCHE_APRES_S:
 		var pas: Vector3 = _mains.prochain_pas(reste.global_position)
+		if detour.is_valid():
+			pas = detour.call(_heros, pas)
 		_mains.tourner_vers(pas)
 		_mains.aller_vers(pas)
 		return
 	if Vector2(_place.x - _heros.global_position.x, _place.z - _heros.global_position.z).length() > _rayon:
 		var pas: Vector3 = _mains.prochain_pas(_place)
+		if detour.is_valid():
+			pas = detour.call(_heros, pas)
 		_mains.tourner_vers(pas)
 		_mains.aller_vers(pas)
 		return

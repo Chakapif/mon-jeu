@@ -12,6 +12,7 @@ const PRES_M := 2.6
 const MAX_S := 200.0
 
 var echec := ""
+var detour := Callable()       # (joueur, pas) -> pas : à côté des portes ouvertes de la cour
 
 var _mains
 var _defense
@@ -77,6 +78,8 @@ func jouer() -> bool:
 			_mains.taper("fouiller")
 		return true
 	var pas: Vector3 = _mains.prochain_pas(pnj.global_position)
+	if detour.is_valid():
+		pas = detour.call(_heros, pas)
 	_mains.tourner_vers(pas)
 	_mains.aller_vers(pas)
 	if _temps - _bloque_a > 1.5:

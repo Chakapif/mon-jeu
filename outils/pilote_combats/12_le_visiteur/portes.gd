@@ -63,6 +63,14 @@ func vie_au_plus_bas() -> int:
 	return roundi(_bas * 100.0)
 
 
+## Pour qui marche dans la cour avec d'autres mains (parler.gd, tenir.gd) : le même pas, à côté des
+## portes ouvertes au lieu de dedans.
+func a_cote_des_portes(joueur: CharacterBody3D, pas: Vector3) -> Vector3:
+	if not is_instance_valid(_portes) or _portes.is_queued_for_deletion():
+		_portes = joueur.get_tree().root.find_child("PortailsDeMorvan", true, false)
+	return _contourner(joueur.global_position, pas)
+
+
 func lacher() -> void:
 	if _defense != null:
 		_defense.lacher(_mains)

@@ -58,6 +58,9 @@ var _vu := -1
 var _portes = null
 var _tenir = null
 var _parler = null
+var _emporte := false
+var _retour = null             # emporté par une porte ouverte de la cour : portes.gd le ramène
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 
 
 func sait(cle: String) -> bool:
@@ -94,8 +97,11 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 		vivres.noter = noter
 		_tenir = Tenir.new(_mains, vivres, pilote, _heros, Vector3(float(la[0]), float(la[1]), float(la[2])))
 		_tenir.noms = "NuitAuToit"
+		_retour = Portes.new(MainsDesPortes.new(pilote), {})
+		_tenir.detour = _retour.a_cote_des_portes
 		if suite.has("parle"):
 			_parler = Parler.new(_mains, _tenir.defense, pilote, _heros, Recit.pnj_de(str(suite["parle"])))
+			_parler.detour = _retour.a_cote_des_portes
 			return true
 		_noter("étape %s : il va à sa place, à %.0f m, et la tient" % [_cle, _a_plat(Vector3(float(la[0]), 0.0, float(la[2])))])
 		return true
@@ -117,6 +123,9 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 
 
 func image(pilote: SceneTree, _etape: Dictionary) -> bool:
+	if (_parler != null or _tenir != null) and _joueur_la(pilote) and _revenir(pilote):
+		_temps += 1.0 / 60.0
+		return true
 	if _parler != null:
 		_temps += 1.0 / 60.0
 		if not _joueur_la(pilote):
@@ -170,6 +179,24 @@ func image(pilote: SceneTree, _etape: Dictionary) -> bool:
 			_temps - _depart, (", Morvan à %.0f m" % _a_plat(morvan.global_position)) if is_instance_valid(morvan) else ""])
 	_mains.appliquer(1.0 / 60.0)
 	_temps += 1.0 / 60.0
+	return true
+
+
+# Une porte de la cour l'a pris au passage : il ressort par le portail du retour, puis reprend.
+func _revenir(pilote: SceneTree) -> bool:
+	var passage: Node = PassageMonde.de(pilote._joueur)
+	if _retour == null or passage == null or not passage.ailleurs() or _temps - _depart > PLACE_MAX_S:
+		if _emporte:
+			_emporte = false
+			_retour.lacher()
+			_retour._mains.lacher_tout()
+		return false
+	if not _emporte:
+		_emporte = true
+		_mains.lacher_tout()
+		_noter("pris par la porte de « %s » : il en revient" % passage.nom)
+	_retour.jouer(1.0 / 60.0)
+	_retour._mains.livrer()
 	return true
 
 
