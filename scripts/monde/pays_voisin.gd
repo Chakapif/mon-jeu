@@ -247,7 +247,7 @@ func _commencer() -> void:
 # Au bord, dans le passage, son sol part de la hauteur de la porte (0) : une marche, même de
 # 15 cm, arrête un héros qui court. Le point suivant du relief garde la sienne.
 func _adoucir_le_seuil() -> void:
-	var milieu := _porte.x - position.x
+	var milieu := _porte.x - float(reglages["decalage"][0])  # hors du fil du jeu, « position » ne se lit pas
 	var demi := float(reglages["largeur_m"]) / 2.0 + _relief.pas
 	var bord := (_relief.cote - 1) * _relief.cote
 	for i in _relief.cote:
