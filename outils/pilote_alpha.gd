@@ -829,6 +829,9 @@ func _ramener_l_enfant(village: Node3D) -> String:
 		else:
 			coince += 1
 		var facon: String = ["chemin", "droit", "gauche", "droite"][(coince / 4) % 4]
+		if coince > 0 and coince % 2 == 0 and await _ouvrir_une_porte_proche():
+			coince = 0
+			continue
 		if coince > 0 and coince % 4 == 0:
 			_noter("coincé en %s, Isaure à %.0f m, devant lui : %s ; il essaie « %s »" % [_arrondi(_joueur.global_position), d,
 				_obstacle_vers(isaure.global_position), facon])
@@ -2206,7 +2209,10 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		var loin_s := maxf(limite, _distance(cible) / 2.5)
 		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort:
 			marque.global_position = _prochain_pas(cible.global_position)
+			var avant_pas := _joueur.global_position
 			await _aller_vers(marque, 1.0, 2.0, true)
+			if _joueur.global_position.distance_to(avant_pas) < 1.0:
+				await _ouvrir_une_porte_proche()
 		marque.queue_free()
 	elif is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
 		var vers := _joueur.global_position - cible.global_position
@@ -2368,16 +2374,36 @@ func _tricher(quoi: String) -> void:
 		_arreter_la_traversee("PILOTE", "il lui faudrait une aide : " + quoi)
 
 
+## Une porte de bois fermée à portée (porte_battante.gd : celle du château, refermée après la
+## vague) : tourné vers elle, F, comme un joueur. Vrai s'il l'a ouverte.
+func _ouvrir_une_porte_proche() -> bool:
+	for n: Node in get_nodes_in_group("clic_droit"):
+		if not (n is Node3D) or not n.is_inside_tree() or n.get("ouverte") != false or not n.has_method("a_portee"):
+			continue
+		if not n.a_portee():
+			continue
+		await _viser(n)
+		await _appuyer(KEY_F)
+		await _attendre(1.0)
+		_noter("porte fermée %s à %.1f m : F, %s" % [n.get_path(), _distance(n), "ouverte" if n.get("ouverte") else "toujours fermée"])
+		return bool(n.get("ouverte"))
+	return false
+
+
 ## À pied jusqu'à [param ou], par le chemin des ennemis (la traversée : jamais de déplacement direct).
 func _marcher_vers(ou: Vector3, limite: float) -> bool:
 	var marque := Node3D.new()
 	current_scene.add_child(marque)
 	marque.global_position = ou
 	var depuis := _temps
+	var avant := _joueur.global_position
 	while _distance(marque) > 1.5 and _temps - depuis < limite and not _fini_sur_mort:
 		marque.global_position = _prochain_pas(ou)
 		await _aller_vers(marque, 1.0, 2.0, true)
 		marque.global_position = ou
+		if _joueur.global_position.distance_to(avant) < 1.0:
+			await _ouvrir_une_porte_proche()
+		avant = _joueur.global_position
 	var arrive := _distance(marque) <= 1.5
 	marque.queue_free()
 	if not arrive:
