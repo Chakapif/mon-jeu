@@ -22,13 +22,18 @@ func _lancer() -> void:
 		var md := FileAccess.get_file_as_string(source[1])
 		var rangs := 0
 		var manquants := []
+		var i_auteur := -1
 		for l: String in md.split("\n"):
-			var cases := l.split("|")
-			if not l.begins_with("| ") or cases.size() < 4 or cases[1].strip_edges().begins_with("---"):
+			if not l.begins_with("| ") or Credits._separation(l):
+				continue
+			var cases := Array(l.trim_prefix("|").trim_suffix("|").split("|")).map(func(c: String) -> String: return c.strip_edges())
+			if "Auteur" in cases:
+				i_auteur = cases.find("Auteur")
 				continue
 			rangs += 1
-			var auteur := Credits._propre(cases[2])
-			if rangs > 1 and auteur.length() > 2 and not auteur.begins_with("voir ") and not auteur.left(12) in texte:
+			var auteur := Credits._propre(cases[i_auteur]) if i_auteur >= 0 and i_auteur < cases.size() else ""
+			if auteur.length() > 2 and not auteur.begins_with("voir ") and not auteur.begins_with("ceux ") \
+					and not auteur.ends_with(" de") and not auteur in ["nous", "le projet"] and not auteur.left(12) in texte:
 				manquants.append(auteur)
 		_verifier(rangs > 5 and manquants.is_empty(), "%s : %d lignes, auteurs absents des crédits : %s" % [source[1], rangs, manquants.slice(0, 5)])
 	var dossiers := []
@@ -39,9 +44,10 @@ func _lancer() -> void:
 	_verifier(texte.count("[b]") == 1, "une seule liste, sans rubrique (un seul titre en gras)")
 	var lignes := Array(Credits.auteurs())
 	var tries := lignes.duplicate()
-	tries.sort_custom(func(a: String, b: String) -> bool: return a.to_lower() < b.to_lower())
-	_verifier(lignes.size() > 30 and lignes == tries, "rangée par auteur (%d auteurs)" % lignes.size())
+	tries.sort_custom(func(a: String, b: String) -> bool: return a.split(" — ")[0].to_lower() < b.split(" — ")[0].to_lower())
+	_verifier(lignes.size() > 30 and lignes.map(func(l: String) -> String: return l.split(" — ")[0]) == tries.map(func(l: String) -> String: return l.split(" — ")[0]), "rangée par auteur (%d auteurs)" % lignes.size())
 	_verifier(not "[" in Credits.texte_brut(), "le texte brut n'a plus de BBCode")
+	_verifier("The Dark Mod team" in texte, "la ligne qui suit du texte, après le tableau, compte aussi")
 	_verifier("Lorc" in texte and "Delapouite" in texte, "les auteurs des icônes")
 	_verifier("voix de synthèse" in texte, "les voix faites par une machine sont dites")
 

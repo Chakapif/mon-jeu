@@ -143,10 +143,10 @@ static func lire(md: String) -> Array:
 	var licence_du_texte := ""
 	var titre := RegEx.create_from_string("«\\s*([^»]+?)\\s*»(\\s*\\((https?://[^)\\s]+)\\))?")
 	var lien_md := RegEx.create_from_string("\\[([^\\]]+)\\]\\((https?://[^)]+)\\)")
-	for brute: String in md.split("\n"):
-		var l := brute.strip_edges()
+	var toutes := md.split("\n")
+	for n in toutes.size():
+		var l := toutes[n].strip_edges()
 		if not l.begins_with("|"):
-			colonnes = PackedStringArray()
 			if "CC BY 3.0" in l or "CC-BY 3.0" in l:
 				licence_du_texte = "CC BY 3.0"
 			if l.begins_with("**Icons made by"):
@@ -162,16 +162,18 @@ static func lire(md: String) -> Array:
 			continue
 		var cases := PackedStringArray(Array(l.trim_prefix("|").trim_suffix("|").split("|")).map(
 			func(c: String) -> String: return c.strip_edges()))
-		if Array(cases).all(func(c: String) -> bool: return c.replace("-", "").replace(":", "") == ""):
+		if _separation(l):
 			continue
-		if colonnes.is_empty():
+		# Une ligne suivie de |---| est un en-tête ; il vaut jusqu'au tableau suivant, même après du texte.
+		if n + 1 < toutes.size() and _separation(toutes[n + 1].strip_edges()):
 			colonnes = cases
 			continue
 		var i_auteur := colonnes.find("Auteur")
 		if i_auteur < 0 or i_auteur >= cases.size():
 			continue
 		var qui := _propre(cases[i_auteur])
-		if qui == "" or qui.begins_with("voir ") or qui in ["nous", "le projet"]:
+		if qui == "" or qui.begins_with("voir ") or qui.begins_with("ceux ") or qui.begins_with("celles ") \
+				or qui.ends_with(" de") or qui in ["nous", "le projet"]:
 			continue
 		var oeuvres := []
 		if colonnes.has("Icône d'origine"):
@@ -186,6 +188,10 @@ static func lire(md: String) -> Array:
 		var licence := _propre(cases[i_licence]) if i_licence >= 0 and i_licence < cases.size() else licence_du_texte
 		entrees.append([qui, oeuvres, RegEx.create_from_string("\\s*\\([^)]*\\)").sub(licence, "", true)])
 	return entrees
+
+
+static func _separation(l: String) -> bool:
+	return l.begins_with("|") and l.replace("|", "").replace("-", "").replace(":", "").strip_edges() == "" and "-" in l
 
 
 ## Un crochet serait lu comme du BBCode.
