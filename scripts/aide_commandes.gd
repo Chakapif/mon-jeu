@@ -147,6 +147,10 @@ static func avec_barre(texte: String) -> String:
 ## Une faute plus grosse reste telle quelle : expliquer() propose, sans rien lancer.
 static func corriger(ligne: String) -> String:
 	var tapee := _nom_de(ligne)
+	# Éteinte ici, elle a une sœur qui marche (« ici_sinon ») : « /style mage » -> « /facon mage ».
+	var sinon: String = _fiche(tapee).get("ici_sinon", "")
+	if sinon != "" and not marche_ici(tapee) and marche_ici(_nom_de(sinon)):
+		return sinon + ligne.substr(tapee.length() + 1)
 	if _fiche(tapee).has("raccourci"):
 		return corriger(_fiche(tapee)["raccourci"])
 	if tapee == "lieu":

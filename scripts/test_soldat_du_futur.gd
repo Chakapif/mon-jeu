@@ -161,6 +161,7 @@ func _lancer() -> void:
 		await _tester_les_degats()
 		await _tester_la_portee()
 		await _tester_les_touches()
+		await _tester_la_precision()
 		await _tester_la_fragilite()
 		await _tester_l_or()
 		await _tester_la_roulade()
@@ -345,7 +346,9 @@ func _tester_les_degats() -> void:
 	var recus: Array = []
 	var noter := func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, critique: bool) -> void: recus.append([sort, voulu, critique])
 	_donnees.coup_donne.connect(noter)
-	var voulu := roundi(_soldat.attaque() * 0.32)
+	var vie: float = _soldat.vie_d_un_squelette()
+	_verifier(absf(ennemi.pv_max - vie) <= 1.0, "la vie d'un squelette de base au niveau du héros : %.0f, la sienne %d" % [vie, ennemi.pv_max])
+	var voulu := roundi(vie / 3.0 * 1.02)
 	_viser(ennemi.global_position + Vector3.UP * 0.9)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
 	_viser(ennemi.global_position + Vector3.UP * ennemi.collision.position.y * 1.9)
@@ -356,11 +359,50 @@ func _tester_les_degats() -> void:
 			PhysicsRayQueryParameters3D.create(depart, ennemi.global_position + Vector3.UP * 0.9, 0xFFFFFFFF, [_joueur.get_rid()]))])
 	_verifier(recus.size() == 2 and recus[0][0] == "tir_fusil", "deux balles touchent : %s" % [recus])
 	if recus.size() == 2 and not recus[0][2] and not recus[1][2]:
-		_verifier(absf(recus[1][1] - recus[0][1] * 1.5) <= 2.0, "à la tête, une fois et demie")
-	_verifier(_soldat.attaque() > 0 and voulu > 0, "attaque %d, balle %d" % [_soldat.attaque(), voulu])
+		_verifier(absi(recus[0][1] - voulu) <= 1 and absf(recus[1][1] - recus[0][1] * 3.0) <= 3.0,
+			"au corps, un tiers de sa vie (%d) ; à la tête, trois fois plus (%d)" % [recus[0][1], recus[1][1]])
 	_donnees.coup_donne.disconnect(noter)
 	ennemi.queue_free()
 	await _physique(2)
+	# Un squelette neuf : trois balles au corps le couchent, et chacune le fait reculer.
+	ennemi = await _poser_un_ennemi()
+	ennemi.set_physics_process(false)
+	await _physique(3)
+	var reculs: Array[String] = []
+	var noter_recul := func(l: String) -> void:
+		if "reculé de" in l:
+			reculs.append(l)
+	root.get_node("Debug").ligne_notee.connect(noter_recul)
+	for i in 3:
+		_viser(ennemi.global_position + Vector3.UP * 0.9)
+		_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
+		if i == 0:
+			await _physique(20)
+			_verifier(not reculs.is_empty(), "touché, il recule : %s" % [reculs])
+	root.get_node("Debug").ligne_notee.disconnect(noter_recul)
+	await _physique(2)
+	_verifier(not ennemi.est_vivant(), "trois balles au corps couchent un squelette de base")
+	if is_instance_valid(ennemi):
+		ennemi.queue_free()
+	await _physique(2)
+	# La mesure : balles par squelette aux niveaux 1, 10, 30 et 60, et la force contre un boss.
+	var heros: Personnage = _donnees.personnage
+	var niveau := heros.obtenir_niveau()
+	var ordinaire := Node.new()
+	var boss := Node.new()
+	boss.add_to_group("boss")
+	for n: int in [1, 10, 30, 60]:
+		heros.definir_niveau(n)
+		var pv: float = _soldat.vie_d_un_squelette()
+		var balle: int = _soldat.degats_d_une_balle(ordinaire, false, 10.0)
+		var a_la_tete: int = _soldat.degats_d_une_balle(ordinaire, true, 10.0)
+		print("        niveau %d : squelette %.0f PV ; carabine %d par balle, %d au corps, %d à la tête ; contre un boss %d par balle, %.0f par seconde" % [
+			n, pv, balle, ceili(pv / balle), ceili(pv / a_la_tete), _soldat.degats_d_une_balle(boss, false, 10.0),
+			_soldat.degats_d_une_balle(boss, false, 10.0) * 30.0 / (30.0 * 0.1 + 2.0)])
+		_verifier(ceili(pv / balle) == 3 and ceili(pv / a_la_tete) == 1, "niveau %d : trois balles au corps, une à la tête" % n)
+	heros.definir_niveau(niveau)
+	ordinaire.free()
+	boss.free()
 
 
 # Au-delà de la portée, la balle ne fait rien, et le viseur le montre. La portée est
@@ -370,7 +412,9 @@ func _tester_la_portee() -> void:
 	var lignes: Array[String] = []
 	var noter := func(ligne: String) -> void: lignes.append(ligne)
 	root.get_node("Debug").ligne_notee.connect(noter)
-	_verifier(is_equal_approx(_soldat.portee_du_tir(), 50.0), "portée : %.0f m" % _soldat.portee_du_tir())
+	_verifier(is_equal_approx(_soldat.portee_du_tir(), 200.0) and is_equal_approx(_soldat.part_a_distance(100.0), 1.0)
+		and is_equal_approx(_soldat.part_a_distance(150.0), 0.75) and is_equal_approx(_soldat.part_a_distance(200.0), 0.5),
+		"portée : %.0f m ; la balle perd au-delà de 100 m, la moitié au bout" % _soldat.portee_du_tir())
 	var ennemi := await _poser_un_ennemi()
 	ennemi.set_physics_process(false)
 	_viser(ennemi.global_position + Vector3.UP * 0.9)
@@ -448,6 +492,128 @@ func _tester_les_touches() -> void:
 	await _physique(5)
 
 
+func _molette(vers_le_haut := false) -> void:
+	for enfonce: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_WHEEL_UP if vers_le_haut else MOUSE_BUTTON_WHEEL_DOWN
+		e.pressed = enfonce
+		e.position = Vector2(root.size) / 2.0
+		root.push_input(e, true)
+
+
+# Ce que coûte une arme à dessiner : une surface, un appel ; ses triangles.
+func _cout_de(noeud: Node) -> Vector2i:
+	var cout := Vector2i.ZERO
+	for maille: MeshInstance3D in noeud.find_children("*", "MeshInstance3D", true, false):
+		if maille.mesh == null or not maille.visible:
+			continue
+		cout.x += maille.mesh.get_surface_count()
+		cout.y += maille.mesh.get_faces().size() / 3
+	return cout
+
+
+# Le fusil de précision : la molette, un coup par appui, 100 m, et la tête compte plus.
+func _tester_la_precision() -> void:
+	print("-- Fusil de précision --")
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	_joueur.global_position = ICI
+	await _physique(10)
+	_regarder_au_large()
+	await _physique(5)
+	_soldat.balles = 17
+	var sac: Inventaire = _donnees.inventaire
+	sac.retirer(_soldat.PRECISION, sac.compter(_soldat.PRECISION))
+	_molette()
+	await _images()
+	_verifier(_soldat.arme == "carabine" and lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] molette : un seul fusil")),
+		"sans le fusil de précision au sac, la molette ne change rien")
+	await _physique(45)
+	sac.ajouter(_soldat.PRECISION, 1)
+	_molette()
+	await _images()
+	var equipe: String = _donnees.personnage.equipement.a_lui("arme")
+	_verifier(equipe == _soldat.PRECISION and sac.possede(_soldat.FUSIL, 1) and not sac.possede(_soldat.PRECISION, 1),
+		"l'objet fusil de précision est équipé, la carabine au sac (%s)" % equipe)
+	_verifier(_soldat.arme == "precision" and _soldat.balles == 5 and is_equal_approx(_soldat.portee_du_tir(), 500.0),
+		"molette : le fusil de précision, 5 balles, 500 m (%s, %d, %.0f)" % [_soldat.arme, _soldat.balles, _soldat.portee_du_tir()])
+	var seul := Node.new()
+	_verifier(_soldat.degats_d_une_balle(seul, false, 10.0) >= _soldat.vie_d_un_squelette(), "une balle au corps couche un squelette de base")
+	seul.free()
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] arme : precision")), "le journal le dit")
+	_verifier(_soldat.fusil._anim == null or _soldat.fusil._anim == _soldat.fusil._armes.get("precision", _soldat.fusil._armes["carabine"])["anim"], "son modèle en main")
+	_molette()
+	await _images()
+	_verifier(_soldat.arme == "precision", "pendant le geste, la molette ne fait rien")
+	await _physique(45)
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] deux fusils")), "les deux fusils en main ou au sac : la phrase de la molette est dite")
+	# Clic droit tenu, la molette règle la lunette de l'arme en main, sans changer d'arme.
+	_soldat.viser(true)
+	await _physique(20)
+	var champ_avant: float = _soldat.vue.fov
+	var sens_avant: float = _soldat._rig.sensibilite
+	for i in 4:
+		_molette(true)
+		await _images()
+	await _physique(30)
+	_verifier(_soldat.arme == "precision" and is_equal_approx(_soldat.grossit(), 12.0) and _soldat.vue.fov < champ_avant - 5.0,
+		"dans la lunette, la molette grossit : ×%.1f, champ %.0f° → %.0f°" % [_soldat.grossit(), champ_avant, _soldat.vue.fov])
+	_verifier(_soldat._rig.sensibilite < sens_avant * 0.7, "la souris ralentit d'autant (%.3f → %.3f)" % [sens_avant, _soldat._rig.sensibilite])
+	_verifier(not _soldat.fusil._arme.visible, "l'arme ne se dessine pas dans la lunette")
+	for i in 20:
+		_molette()
+		await _images()
+	await _physique(30)
+	_verifier(is_equal_approx(_soldat.grossit(), 2.0), "pas en dessous de ×2 (×%.1f)" % _soldat.grossit())
+	_molette(true)
+	await _images()
+	_soldat.viser(false)
+	await _physique(30)
+	_verifier(_soldat.fusil._arme.visible, "hors de la lunette, l'arme revient")
+	for nom: String in _soldat.fusil._armes:
+		var cout := _cout_de(_soldat.fusil._armes[nom]["noeud"])
+		print("        coût de l'arme en main, %s : %d appels de dessin, %d triangles" % [nom, cout.x, cout.y])
+	# Coup par coup : la gâchette tenue ne tire qu'une balle.
+	_soldat.presser_la_gachette(true)
+	await _physique(150)
+	_soldat.presser_la_gachette(false)
+	_verifier(_soldat.balles == 4, "gâchette tenue 2,5 s : une seule balle (%d restent)" % _soldat.balles)
+	_soldat.presser_la_gachette(true)
+	await _physique(2)
+	_soldat.presser_la_gachette(false)
+	_verifier(_soldat.balles == 3, "un nouvel appui tire, après le verrou (%d restent)" % _soldat.balles)
+	# Contre un boss, les mêmes dégâts par seconde que la rafale, à peu près, recharges comprises.
+	var c: Dictionary = _soldat.reglages["fusil"]
+	var p: Dictionary = _soldat.fiche_arme
+	var rafale := float(c["balles"]) * float(c["part_de_l_attaque"]) / (float(c["balles"]) * float(c["entre_balles_s"]) + float(c["recharge_s"]))
+	var precis := float(p["balles"]) * float(p["part_de_l_attaque"]) / (float(p["balles"]) * float(p["entre_balles_s"]) + float(p["recharge_s"]) - float(p["entre_balles_s"]))
+	_verifier(absf(precis / rafale - 1.0) < 0.2 and float(p["tete_boss"]) > float(c["tete_boss"]),
+		"contre un boss, par seconde : %.2f contre %.2f à la rafale ; la tête ×%.1f contre ×%.1f" % [precis, rafale, p["tete_boss"], c["tete_boss"]])
+	_verifier(_soldat.grossit() >= 2.0, "sa lunette garde le cran choisi, ×%.1f" % _soldat.grossit())
+	# 480 m : touché ; 520 m : rien. En l'air, vers le haut : rien entre les deux.
+	for cas: Array in [[480.0, true], [520.0, false]]:
+		var ennemi := await _poser_un_ennemi()
+		ennemi.set_physics_process(false)
+		var sens: Vector3 = (_joueur.devant() + Vector3.UP * 0.45).normalized()
+		ennemi.global_position = _soldat.vue.global_position + sens * float(cas[0]) - Vector3.UP * 0.9
+		await _physique(3)
+		_viser(ennemi.global_position + Vector3.UP * 0.9)
+		var coup: Dictionary = _soldat._suivre_la_balle(_soldat.vue.global_position, -_soldat.vue.global_basis.z)
+		_verifier((coup["ennemi"] == ennemi) == cas[1], "ennemi à %.0f m : %s" % [cas[0], "touché" if coup["ennemi"] == ennemi else "rien"])
+		ennemi.queue_free()
+		await _physique(2)
+	_molette()
+	await _images()
+	_verifier(_soldat.arme == "carabine" and _soldat.balles == 17 and is_equal_approx(_soldat.grossit(), 4.0), "et la carabine revient, son chargeur tel quel")
+	_verifier(absf(float(_soldat._zoom_voulu.get("precision", 0.0)) - 2.0 * 1.19) < 0.01, "la lunette du fusil de précision garde son cran")
+	_verifier(_soldat.fusil_en_main() == _soldat.FUSIL and sac.possede(_soldat.PRECISION, 1), "équipée, le fusil de précision au sac")
+	sac.retirer(_soldat.PRECISION, 1)
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_soldat.balles = 30
+	await _physique(45)
+
+
 func _tester_la_fragilite() -> void:
 	print("-- Coups reçus --")
 	var p: Personnage = _donnees.personnage
@@ -506,9 +672,10 @@ func _tester_l_or() -> void:
 	_verifier(ennemi.fragilite == coup.fiche.get("ouvert_x", 1.0), "il reste ouvert, comme après une parade")
 	_verifier(not coup.is_in_group("coups_annonces") and not coup.detourner(1.0), "une seule fois : il ne lève plus son arme")
 	coup.fiche = coup.fiche.merged({"parable": false}, true)
+	ennemi.personnage.definir_pv(ennemi.pv_max)  # les balles d'avant l'ont entamé : qu'il ne tombe pas de celle-ci
 	_lever_son_arme(ennemi, 0.3)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
-	_verifier(coup.annonce > 0.0, "un coup rouge ne s'arrête pas d'une balle")
+	_verifier(coup.annonce > 0.0, "un coup rouge ne s'arrête pas d'une balle (%d PV sur %d)" % [ennemi.personnage.obtenir_pv(), ennemi.pv_max])
 	coup.fiche = coup.fiche.merged({"parable": true}, true)
 	_lever_son_arme(ennemi, 0.3)
 	ennemi.personnage.definir_pv(1)

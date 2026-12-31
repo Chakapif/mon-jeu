@@ -6,6 +6,8 @@
 	"cap_deg": 35.0,
 	"_fusil": "portee_m : du héros au fusil, pour le prendre (F ou clic droit). Il reparaît dans l'épave quand le héros revient.",
 	"fusil": { "portee_m": 5.0 },
+	"_precision": "Le fusil de précision, couché près du premier : decalage depuis PlaceDuFusil (m), cap_deg. Son modèle est celui que le héros tient en main (precision.modele de ses réglages), ses bras cachés. Même portée pour le prendre.",
+	"precision": { "decalage": [1.3, 0.0, 0.3], "cap_deg": 70.0 },
 	"_journal_m": "À quelle distance du milieu de l'épave le journal écrit « découverte », puis « approchée ».",
 	"journal_m": { "découverte": 45.0, "approchée": 8.0 },
 	"_feux": "Les feux qui restent : couleur, force, et combien de temps ils s'éteignent quand ils grésillent.",

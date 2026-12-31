@@ -66,6 +66,9 @@ func _montrer_ouverte() -> void:
 	for gravure: MeshInstance3D in symbole.find_children("*", "MeshInstance3D", true, false):
 		var matiere := gravure.material_override as ShaderMaterial
 		if matiere != null:
+			# Posé d'abord, à sa valeur du moment : Godot n'anime pas un réglage jamais posé.
+			if matiere.get_shader_parameter("force") == null:
+				matiere.set_shader_parameter("force", RenderingServer.shader_get_parameter_default(matiere.shader.get_rid(), "force"))
 			eteindre.tween_property(matiere, "shader_parameter/force", float(r["stele_force"]), duree)
 	_lumiere = OmniLight3D.new()
 	_lumiere.name = "PassageEclaire"

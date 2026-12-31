@@ -28,12 +28,21 @@ func dire(nom: String, sujet := "") -> void:
 		deroulement.sur_evenement(nom, sujet)
 
 
+# Rejoué par le bouton « Y aller » (lieu_vivant.gd, REJOUE) : l'histoire ne l'entend pas.
+static func rejoue(noeud: Node) -> bool:
+	while noeud != null:
+		if noeud.has_meta(&"rejoue_par_le_bouton"):
+			return true
+		noeud = noeud.get_parent()
+	return false
+
+
 func _suivre(noeud: Node) -> void:
 	if noeud.has_signal(&"mort") and "retenir_mort" in noeud:
 		_brancher(noeud, &"mort", _mort.bind(noeud))
 	if noeud.has_signal(&"engage_change") and "fiche" in noeud:
 		_brancher(noeud, &"engage_change", func(engage: bool, issue: String) -> void:
-			if not engage and issue == "gagné":
+			if not engage and issue == "gagné" and not rejoue(noeud):
 				dire("lieu_gagne", str(noeud.get("id"))))
 	if noeud.has_signal(&"vaincu") and noeud.has_signal(&"recouche"):  # Garm est aussi un ennemi
 		_brancher(noeud, &"vaincu", dire.bind("garm_vaincu", "garm"))
@@ -58,7 +67,7 @@ func _brancher(noeud: Node, signal_: StringName, quoi: Callable) -> void:
 
 
 func _mort(ennemi: Node) -> void:
-	if not is_instance_valid(ennemi):
+	if not is_instance_valid(ennemi) or rejoue(ennemi):
 		return
 	if ennemi.get("_en_sursis") == true:
 		# Peut-être relevé : la mort compte quand elle est achevée (ennemi.gd, achever()).
@@ -73,7 +82,7 @@ func _mort(ennemi: Node) -> void:
 
 func _achevee(pv: int, _pv_max: int, ennemi: Node) -> void:
 	if pv <= 0 and is_instance_valid(ennemi) and ennemi.has_meta(&"histoire_sursis") and ennemi.get("_en_sursis") != true \
-			and ennemi.get("etat") == ennemi.Etat.MORT:  # achevé ; pas le coup qui le tue de nouveau, relevé
+			and ennemi.get("etat") == ennemi.Etat.MORT and not rejoue(ennemi):  # achevé ; pas le coup qui le tue de nouveau, relevé
 		ennemi.remove_meta(&"histoire_sursis")
 		dire("ennemi_mort", _sorte(ennemi))
 
