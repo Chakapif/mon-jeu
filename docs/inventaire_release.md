@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 62 sur le chemin de l'histoire, 51 à y mettre, 9 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -19,7 +19,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
 | L'arène à la dérive |  | à mettre dans l'histoire | **rien n'y mène** — Dans mondes.json, mais le portail du sorcier mène au combat final, et aucun autre n'y va. Aucun boss n'y est branché. | Rien de simple sans contenu neuf : elle reste vide tant qu'aucun boss n'y est branché. Reste pour plus tard. |
-| Le labyrinthe (portail de Talos) |  | plus tard | pas dans la release — Pas dans main ; le portail de Morvan reste sombre. Branche chantier-labyrinthe-3. |  |
+| Le labyrinthe et son géant de bronze, Talos | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. Talos a une forme provisoire. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
