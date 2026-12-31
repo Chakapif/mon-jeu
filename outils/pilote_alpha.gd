@@ -98,6 +98,12 @@ var _morts: Array = []            # pilote_alpha.json, « morts »
 var _vieille := false
 var _histoire: Node               # /root/Histoire, null sans le système
 var _chaine := ""                 # « CHAÎNE : quêtes 1 à N, bloque à … »
+var _ligne_en_cours: Dictionary = {}
+var _cle_en_cours := ""
+var _quetes_finies: Array[int] = []
+var _derniere_mort := ""           # la dernière trace de mort du héros, au journal du jeu
+var _mort_en_cours := false        # la mort voulue (_mourir) : la carte se rouvre, c'est prévu
+var _fini_sur_mort := false
 var _dossier_images := ""         # où vont les images (planche=, ou photos= : la partie n'y change rien)
 var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
@@ -536,6 +542,7 @@ func _jouer_l_histoire() -> void:
 			await _attendre(4.0)
 			continue
 		var ligne := _ligne_vide(numero, fiche["titre"], "histoire_" + str(fiche["id"]), "")
+		_ligne_en_cours = ligne
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
@@ -553,6 +560,7 @@ func _jouer_l_histoire() -> void:
 				break
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
+			_cle_en_cours = cle
 			await _attendre(0.6)  # que l'écran et la minimap suivent
 			if _milieu == numero and etapes == 2 and not _milieu_fait:
 				# Enregistrer, fermer, rouvrir au milieu de la quête : la même étape doit attendre.
@@ -619,6 +627,7 @@ func _jouer_l_histoire() -> void:
 			if _temps - debut < 1.0:
 				rouges.append("finie dans la seconde où elle commence")
 			finies.append(numero)
+			_quetes_finies.append(numero)
 			await _garder_la_partie(numero)
 		else:
 			rouges.append("pas finie")
@@ -922,10 +931,19 @@ func _arracher_la_trappe(navire) -> String:
 		if trappe == null or not is_instance_valid(trappe) or (trappe.get("planches") as Array).is_empty():
 			fait = "trappe ouverte en %d s" % roundi(_temps - debut)
 			break
-		var ennemi := _ennemi_proche(8.0)
-		if ennemi != null and not bool(trappe.get("arrache")):
-			await _tuer(ennemi)
-			continue
+		var ennemi := _ennemi_proche(7.0)
+		var pont_ = navire.get("pont")
+		if ennemi != null and not bool(trappe.get("arrache")) and pont_ != null and pont_.porte(ennemi):
+			# Sur place, sans le poser à côté : le pont bouge, et tombé à l'eau il ne gêne plus.
+			_tricher("combat raccourci : soigné à chaque coup")
+			await _clic(_camera.unproject_position(ennemi.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_LEFT)
+			for coup in 10:
+				if _fini_sur_mort or not is_instance_valid(ennemi) or not ennemi.est_vivant() or not pont_.porte(ennemi):
+					break
+				await _viser(ennemi)
+				_soigner()
+				await _appuyer(KEY_1)
+				await _attendre(0.6)
 		if not trappe.a_portee():
 			await _aller_vers(trappe, 1.4, 4.0, true)
 		if not bool(trappe.get("arrache")):
@@ -950,6 +968,8 @@ func _arracher_la_trappe(navire) -> String:
 		await _viser(bord)
 		await _appuyer(KEY_SPACE)
 		for f in 90:
+			if _voir_si_mort():
+				break
 			var vers := bord.global_position - _joueur.global_position
 			_pivot.rotation.y = atan2(-vers.x, -vers.z)
 			_pivot.aligner_le_heros()
@@ -1815,6 +1835,7 @@ func _quitter_et_revenir(ligne: Dictionary) -> void:
 ## La mort, une fois : ce qui en reste.
 func _mourir(ligne: Dictionary) -> void:
 	_mort_faite = true
+	_mort_en_cours = true
 	_auto.demander_sauvegarde()
 	await _attendre(0.5)
 	var niveau := _personnage().obtenir_niveau()
@@ -1842,6 +1863,8 @@ func _mourir(ligne: Dictionary) -> void:
 		niveau, rendues, _personnage().obtenir_niveau(), _joueur_commun.quetes.total_rendues(),
 		", ".join(garde) if not garde.is_empty() else "rien", fantomes, _arrondi(_joueur.global_position)])
 	_noter(ligne["notes"][-1])
+	_mort_en_cours = false
+	_derniere_mort = ""
 	if compte_avant.get("coffre") != null and compte_avant.get("coffre") != _auto.compte.get("coffre"):
 		ligne["bloque"] = "coffre personnel changé par la mort"
 	if _personnage().equipement.obtenir("arme") == "":
@@ -1982,7 +2005,7 @@ func _cliquer(cible: Control) -> void:
 
 
 func _viser(cible: Node3D) -> void:
-	if not is_instance_valid(cible) or not cible.is_inside_tree():
+	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree():
 		return
 	var vers := cible.global_position - _joueur.global_position
 	_pivot.rotation.y = atan2(-vers.x, -vers.z)
@@ -2027,7 +2050,7 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		await _teleporter(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * (30.0 if _sans_aide else 6.0))
 	var ecoule := 0.0
 	_touche(KEY_W, true)
-	while is_instance_valid(cible) and _distance(cible) > distance and ecoule < limite:
+	while is_instance_valid(cible) and _distance(cible) > distance and not _fini_sur_mort and ecoule < limite:
 		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
 			break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
 		var vers := cible.global_position - _joueur.global_position
@@ -2129,6 +2152,8 @@ func _noter(texte: String) -> void:
 func _sur_ligne_notee(texte: String) -> void:
 	if not texte.begins_with("[pilote]"):
 		_ecrire("jeu", texte)
+		if texte.contains("mort du joueur") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
+			_derniere_mort = texte.left(160)
 
 
 func _ecrire(qui: String, texte: String) -> void:
@@ -2166,6 +2191,8 @@ func _au_sol(ou: Vector3) -> Vector3:
 
 
 func _teleporter(ou: Vector3) -> void:
+	if _voir_si_mort():
+		return
 	_joueur.global_position = ou + Vector3(0.0, 0.3, 0.0)
 	_joueur.velocity = Vector3.ZERO
 	await _attendre(0.3)
@@ -2176,10 +2203,41 @@ func _attendre(secondes: float) -> void:
 		await physics_frame
 		if _sans_aide and i % 15 == 0:
 			_veiller_la_vie()
+		if i % 15 == 0:
+			_voir_si_mort()
 	_temps += secondes
 
 
+## Le héros mort sans que le pilote l'ait voulu (pris par le navire, tué) : la carte se
+## rouvre et la partie repart au début. La chaîne s'arrête là, la mort dite, sans erreur.
+func _voir_si_mort() -> bool:
+	if _fini_sur_mort:
+		return true
+	if _mort_en_cours or (_joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree()):
+		return false
+	if _derniere_mort == "":
+		return false
+	_fini_sur_mort = true
+	var numero := int(_ligne_en_cours.get("numero", 0))
+	var quoi := "mort du héros à l'étape %s : %s" % [_cle_en_cours, _derniere_mort]
+	if not _ligne_en_cours.is_empty() and not _ligne_en_cours in _lignes:
+		_ligne_en_cours["bloque"] = quoi
+		_ligne_en_cours["duree"] = ""
+		_lignes.append(_ligne_en_cours)
+	var suite: int = _quetes_finies.max() if not _quetes_finies.is_empty() else 0
+	_chaine = "CHAÎNE : quêtes %d à %d sur 18%s, bloque à quête %d (%s), %s ; la carte se rouvre, partie repartie au début ; à trancher : jeu ou pilote" % [
+		_quetes_finies.min() if not _quetes_finies.is_empty() else 1, suite, (" (depuis %s)" % _origine) if _origine != "" else "",
+		numero, _ligne_en_cours.get("titre", "?"), quoi]
+	_noter(_chaine)
+	_ecrire_la_table()
+	print("=== fini ===")
+	quit(0)
+	return true
+
+
 func _distance(cible: Node3D) -> float:
+	if _voir_si_mort() or not is_instance_valid(cible) or _joueur == null or not is_instance_valid(_joueur):
+		return INF
 	var vers := cible.global_position - _joueur.global_position
 	return Vector2(vers.x, vers.z).length()
 
