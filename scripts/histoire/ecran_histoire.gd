@@ -528,7 +528,7 @@ func lignes_du_journal() -> Array[Dictionary]:
 		var fiche: Dictionary = deroulement.quete_en_cours()
 		var faites: Array[String] = []
 		for i in clampi(deroulement.numero_etape(), 0, fiche.get("etapes", []).size()):
-			faites.append("✓ " + str(fiche["etapes"][i].get("journal", "")))
+			faites.append("✓ " + deroulement._remplir(str(fiche["etapes"][i].get("journal", ""))))
 		var ou := endroit()
 		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",
 			"description": "\n".join(faites), "objectif": "→ " + str(ligne.get("consigne", "")),
