@@ -54,11 +54,11 @@ static func prend_le_clic(depuis: Node, point: Vector2) -> Node3D:
 	var camera := depuis.get_viewport().get_camera_3d()
 	if camera == null:
 		return null
+	var touche: Object = _au_bout_du_rayon(depuis, camera, point)
+	if touche is CharacterBody3D:
+		return null  # une bête, un compagnon devant : pas une chose, même sous le texte d'un coffre
 	var objet := texte_sous(depuis, point)
 	if objet == null:
-		var touche: Object = _au_bout_du_rayon(depuis, camera, point)
-		if touche is CharacterBody3D:
-			return null  # une bête, un compagnon : pas une chose
 		objet = _du_groupe(touche)
 	return objet if objet != null and assez_pres(objet) else null
 
