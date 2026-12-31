@@ -242,6 +242,11 @@ func _bond() -> void:
 # basse. La caméra recule pour le voir, et revient.
 func _taille() -> void:
 	await _neuf()
+	# La caméra mesurée tant qu'il dort : réveillé (étranglé plus bas), il la changerait déjà.
+	var bras: SpringArm3D = _heros.camera_rig.spring_arm
+	var avant := bras.spring_length
+	var recul_avant: float = _heros.camera_rig.recul_ajoute
+	var masque_avant := bras.collision_mask
 	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.epargne != "", "à l'arrivée, il dort : épargné (%s)" % _lui.epargne)
 	var garrot: float = _lui.corps._echelle * (load("res://scripts/mondes/garm/corps_garm.gd") as GDScript).get_script_constant_map()["GARROT_DU_MODELE"]
 	_verifier(absf(garrot - float(_lui.regles["garrot_m"])) < 0.1, "il est grand : %.1f m au garrot" % garrot)
@@ -258,10 +263,6 @@ func _taille() -> void:
 	_verifier(_lui.has_meta(&"barre_en_haut") and not _lui.get_node("BarreVie").visible, "sa barre de vie est en haut de l'écran")
 	_verifier(_lui.axe_visee().size() == 2 and _lui.hauteur_visee > 12.0, "il se vise de la croupe au museau, jusqu'à %.0f m" % _lui.hauteur_visee)
 	# La caméra : elle recule pendant le combat, puis revient.
-	var bras: SpringArm3D = _heros.camera_rig.spring_arm
-	var avant := bras.spring_length
-	var recul_avant: float = _heros.camera_rig.recul_ajoute
-	var masque_avant := bras.collision_mask
 	await _reveille()
 	await _attendre(2.0)
 	_verifier(bras.spring_length > avant + 5.0 and bras.collision_mask & _lui.collision_layer != 0,
