@@ -10,5 +10,5 @@ uniform vec3 vulnerable_couleur : source_color = vec3(1.0);
 void fragment() {
 	float bord = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
 	ALBEDO = vulnerable_couleur;
-	ALPHA = clamp(vulnerable * 0.2 * (0.08 + 0.92 * bord), 0.0, 1.0);
+	ALPHA = clamp(vulnerable * 0.3 * (0.08 + 0.92 * bord), 0.0, 1.0);
 }
