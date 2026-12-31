@@ -6,7 +6,7 @@ extends Node3D
 ## le vent se resserre en tournant avec ses plumes, le sable rampe, l'eau noire se cabre et
 ## s'enroule, le feu monte droit avec ses cendres. Des dessins seulement, aucune règle.
 ##     Force.venir(parent, "eau", pied, place, 0.9)
-##     force.plonger(lieu, 0.26)      elle entre en lui, et s'éteint
+##     force.plonger(lieu, 0.4)       elle entre en lui, le frappe, et s'éteint
 ## Réglages : « forces » de ossature.json ; leurs teintes : « dechirure ».
 
 const Bouffees := preload("res://scripts/boss_final/ossature/bouffees.gd")
@@ -69,6 +69,7 @@ func _process(delta: float) -> void:
 		var part := minf(_plonge_age / _plonge_s, 1.0)
 		global_position = _depart.lerp(_but, part * part * part)
 		if part >= 1.0:
+			_frapper()
 			_s_eteindre()
 			return
 	else:
@@ -197,6 +198,54 @@ func _foudroyer() -> void:
 
 static func _au_hasard(rayon: float) -> Vector3:
 	return Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)).normalized() * rayon
+
+
+# Elle le frappe : un trait de sa matière, de là où elle a plongé jusqu'à lui, une gerbe là où
+# elle entre, et un éclair de sa lumière. Posés à côté d'elle : elle s'éteint aussitôt.
+func _frapper() -> void:
+	var coup: Dictionary = ReglagesBossFinal.lire("ossature")["forces"]["coup"]
+	var ici := Node3D.new()
+	ici.name = "Coup_" + _esprit
+	get_parent().add_child(ici)
+	ici.global_position = _but
+	var lampe := OmniLight3D.new()
+	lampe.light_color = Color(_teintes["lumiere"])
+	lampe.light_energy = float(coup["lampe"])
+	lampe.omni_range = float(coup["portee_m"])
+	ici.add_child(lampe)
+	var vie := float(coup["vie_s"])
+	if _esprit != "foudre":  # son éclair la relie déjà à lui
+		var habit := _habit_du_coup()
+		var rayon := float(_fiche["rayon_m"])
+		var trait := Bouffees.souffler(ici, habit, int(coup["grains"]), vie, Vector2(0.35, 0.8) * rayon)
+		trait.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		var points := PackedVector3Array()
+		for i in 12:
+			points.append(_depart.lerp(_but, i / 11.0) - _but)
+		trait.emission_points = points
+		trait.direction = (_but - _depart).normalized()
+		trait.spread = 12.0
+		trait.initial_velocity_min = float(coup["vitesse"]) * 0.3
+		trait.initial_velocity_max = float(coup["vitesse"]) * 0.6
+		var gerbe := Bouffees.souffler(ici, habit, int(coup["gerbe"]), vie, Vector2(0.25, 0.6) * rayon)
+		gerbe.direction = (_depart - _but).normalized()
+		gerbe.spread = 70.0
+		gerbe.initial_velocity_min = float(coup["vitesse"]) * 0.5
+		gerbe.initial_velocity_max = float(coup["vitesse"])
+		gerbe.damping_min = float(coup["vitesse"])
+		gerbe.damping_max = float(coup["vitesse"]) * 1.5
+	var fin := ici.create_tween()
+	fin.tween_property(lampe, "light_energy", 0.0, float(coup["lampe_s"])).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	fin.tween_interval(maxf(vie - float(coup["lampe_s"]), 0.0) + 0.3)
+	fin.tween_callback(ici.queue_free)
+
+
+# Sa matière : des flammes pour le feu, la poudre de ses teintes pour les autres.
+func _habit_du_coup() -> ShaderMaterial:
+	if _esprit == "feu":
+		return Bouffees.planche(Bouffees.FLAMME, Vector2(16, 4), 0.9)
+	var noms: Array = ["noire", "milieu", "ecume"] if _esprit == "eau" else ["sombre", "milieu", "clair"]
+	return Bouffees.poudre(noms.map(func(nom: String) -> String: return _teintes[nom]), 0.9, 1.4)
 
 
 # Elle est entrée : il ne reste que sa traîne, qui s'efface d'elle-même.

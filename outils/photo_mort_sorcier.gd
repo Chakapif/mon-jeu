@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_mort_sorcier.gd -- dossier
 ## La scène de mort_du_sorcier.gd, seule, comme test_boss_final_mort.gd la joue : les cinq
 ## esprits posés, le Sorcier à 10 m. Une photo de face chaque seconde, « mort-00.jpg »…,
-## jusqu'à l'écran blanc, et toutes ensemble dans « mort.jpg », quatre par ligne.
+## jusqu'à l'écran blanc, et toutes ensemble dans « mort.jpg », quatre par ligne. Avant elle,
+## « epee.jpg » : lui et son épée, de près.
 ## N'écrit que ces fichiers.
 
 const Mort := preload("res://scripts/boss_final/ossature/mort_du_sorcier.gd")
@@ -36,6 +37,7 @@ class FauxCombat extends Node3D:
 
 
 var _dossier := "photos"
+var _camera: Camera3D
 var _fini := false
 var _images: Array[Image] = []
 
@@ -64,6 +66,11 @@ func _lancer() -> void:
 	combat.sorcier.elements = combat.regles.poses
 	combat.sorcier.grandir(10.0)
 	await _attendre(1.0)
+	_camera.look_at_from_position(Vector3(2.5, 5.5, 8.5), Vector3(0.0, 4.5, 0.0))
+	await _attendre(0.1)
+	var image := (await _photo("epee"))
+	_images.erase(image)
+	_camera.look_at_from_position(Vector3(1.5, 3.5, 15.0), Vector3(0.0, 3.8, 0.0))
 	var scene := Mort.new(combat)
 	combat.add_child(scene)
 	var jouer := func() -> void:
@@ -111,20 +118,20 @@ func _lieu() -> Node3D:
 	dalle.mesh = plan
 	monde.add_child(dalle)
 	# Comme le joueur : devant lui, le regard vers -z (mort_du_sorcier.gd, _regard).
-	var camera := Camera3D.new()
-	camera.fov = 60.0
-	monde.add_child(camera)
-	camera.look_at_from_position(Vector3(1.5, 3.5, 15.0), Vector3(0.0, 3.8, 0.0))
-	camera.make_current()
+	_camera = Camera3D.new()
+	_camera.fov = 60.0
+	monde.add_child(_camera)
+	_camera.make_current()
 	return monde
 
 
-func _photo(nom: String) -> void:
+func _photo(nom: String) -> Image:
 	await RenderingServer.frame_post_draw
 	var chemin := _dossier.path_join(nom + ".jpg")
 	var image := root.get_texture().get_image()
 	var erreur := image.save_jpg(chemin, 0.85)
 	_images.append(image)
+	return image
 	print("%s : %s" % [chemin, "ok" if erreur == OK else "erreur %d" % erreur])
 
 

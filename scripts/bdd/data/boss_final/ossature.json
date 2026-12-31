@@ -42,7 +42,7 @@
 		"vol_s": 0.9,
 		"souffle_s": 0.25,
 		"dechire_s": 0.8,
-		"plonge_s": 0.26,
+		"plonge_s": 0.4,
 		"suspens_s": 0.5,
 		"sphere_s": 3.0,
 		"eclat_s": 0.8,
@@ -75,6 +75,8 @@
 	},
 	"forces": {
 		"_": "Les forces qui viennent sur le Sorcier à sa mort (force_element.gd), à leurs teintes de « dechirure ». « loin_m », « haut_m » : d'où elles partent, au-delà de leur place et en hauteur. « rayon_m » : leur grosseur. « images » : combien de bouffées de fumée ou de flammes ; « traine_s » : combien de temps elles restent derrière. « eclats » : combien tournent avec elles, de quelle sorte (« eclats_en ») et gros de « taille » fois ceux de « eclats ». « lampe » : leur lumière, 0 pour aucune.",
+		"_coup": "Quand elle entre en lui (force_element.gd, _frapper) : un trait de sa matière, de « grains » bouffées, qui file de là où elle était jusqu'à lui, une gerbe de « gerbe » éclaboussures là où elle frappe, et un éclair de sa lumière de force « lampe », éteint en « lampe_s ». La foudre n'a que la lumière : son éclair la relie déjà à lui. Choix provisoire du 31 décembre.",
+		"coup": { "grains": 26, "gerbe": 30, "vie_s": 0.5, "vitesse": 7.0, "lampe": 8.0, "lampe_s": 0.45, "portee_m": 9.0 },
 		"foudre": { "loin_m": 7.0, "haut_m": 12.0, "rayon_m": 1.1, "images": 0, "traine_s": 0.3, "eclats_en": "foudre", "eclats": 8, "taille": 0.4, "lampe": 4.0 },
 		"air": { "loin_m": 0.0, "haut_m": 13.0, "rayon_m": 1.0, "images": 36, "traine_s": 0.9, "eclats_en": "air", "eclats": 22, "taille": 0.9, "lampe": 0.0 },
 		"terre": { "loin_m": 9.0, "haut_m": 0.4, "rayon_m": 1.1, "images": 44, "traine_s": 0.8, "eclats_en": "terre", "eclats": 36, "taille": 0.5, "lampe": 0.0 },
