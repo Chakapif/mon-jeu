@@ -596,7 +596,7 @@ func _lieu_libre(cache: bool) -> Variant:
 		var point: Vector3 = sol.position + HAUT * 0.05
 		if _distance_escalier(point) < degagement or Naissance.dans_l_enceinte(point):
 			continue
-		if cache and Naissance.sous_les_yeux(camera, point):
+		if cache and Naissance.sous_les_yeux(camera, point, _joueur.global_position):
 			continue
 		var vue := PhysicsRayQueryParameters3D.create(ici + HAUT, point + HAUT, 1, [_joueur.get_rid()])
 		if espace.intersect_ray(vue).is_empty() and sauvegarde.position_valide(_joueur, point):
@@ -610,7 +610,7 @@ func _lieu_d_un_gros(loin: float) -> Variant:
 	var ici := _ou_arriver()
 	for essai in 4:  # chacun coûte plus cher qu'une place de petit
 		var point := ici + Vector3.FORWARD.rotated(HAUT, randf() * TAU) * loin * randf_range(0.8, 1.2)
-		if _distance_escalier(point) >= degagement and Naissance.refus(get_viewport(), point, TAILLE_D_UN_GROS) == "" and PlaceDeCombat.libre(self, point) \
+		if _distance_escalier(point) >= degagement and Naissance.refus(get_viewport(), point, _joueur.global_position, TAILLE_D_UN_GROS) == "" and PlaceDeCombat.libre(self, point) \
 				and PlaceDeCombat.accessible(self, point, ici):
 			point.y = PlaceDeCombat.terrain(self, point + HAUT * 4.0) + 0.05
 			return point

@@ -113,7 +113,7 @@ func _sur_naissance(noeud: Node) -> void:
 	if noeud is CharacterBody3D:
 		var camera := root.get_viewport().get_camera_3d()
 		var lieu: Vector3 = noeud.global_position
-		_nes.append([noeud.name, lieu, Naissance.sous_les_yeux(camera, lieu)])
+		_nes.append([noeud.name, lieu, Naissance.sous_les_yeux(camera, lieu, get_first_node_in_group("joueur").global_position)])
 
 
 func _entres(vagues: Node) -> int:
