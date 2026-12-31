@@ -3,6 +3,7 @@
 STRICT=1 : toutes les étapes se jouent (etapes=toutes), et une seule pas faite : « FINI, MAIS PAS RÉUSSI ».
 JOUEURS=1 : la version des joueurs, sans nos outils (joueurs=1) ; chaque départ écrit « VERSION | des joueurs ;
 systèmes éteints : … », et s'arrête si ce n'est pas elle.
+DEBUG_EX=2 : l'exemplaire 2 joue avec --debug, tout le journal du jeu allumé, comme dans le paquet.
 VITE=1 : godot reçoit --fixed-fps 60, même pas de temps sans attendre l'horloge ; pour chercher les pannes,
 la preuve se joue à vitesse normale. Chaque départ l'écrit.
 
@@ -16,7 +17,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 330))
 os.makedirs("essais", exist_ok=True)
@@ -69,10 +70,10 @@ def lancer(n):
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", *(["--fixed-fps", "60"] if VITE else []), "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
-                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
-    dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])}){' | HORLOGE RAPIDE (--fixed-fps 60) : pour chercher, pas une preuve' if VITE else ''}")
+    dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])}){' | --debug, tout le journal du jeu' if os.environ.get("DEBUG_EX", "") == str(n) else ''}{' | HORLOGE RAPIDE (--fixed-fps 60) : pour chercher, pas une preuve' if VITE else ''}")
 
 
 def fermer(n):
@@ -162,7 +163,15 @@ while not fini:
             relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "relue" in l or "REFUS" in l]
             pas_faites.update(dict(c["pas"]))
             manque = " ; ".join(pas_faites.values())
-            fini = f"FINI{', MAIS PAS RÉUSSI : étapes pas faites : ' + manque if manque else ', TOUTES LES ÉTAPES FAITES'} | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
+            erreurs = {}
+            for f in glob.glob("essais/*/*/sortie.txt"):
+                for l in re.findall(r"(?:SCRIPT ERROR: .*|ERREUR DU JEU : .*)", open(f, errors="replace").read()):
+                    erreurs[l[:200]] = erreurs.get(l[:200], 0) + 1
+            for l, k in erreurs.items():
+                dire(f"ERREUR DE SCRIPT | {k} fois | {l}")
+            if erreurs:
+                manque = (manque + " ; " if manque else "") + f"{len(erreurs)} erreur(s) de script, ci-dessus"
+            fini = f"FINI{', MAIS PAS RÉUSSI : ' + manque if manque else ', TOUTES LES ÉTAPES FAITES'} | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
             break
         # Muet : ni le journal ni la sortie n'ont une ligne de plus (047172, un quart d'heure). Un pilote qui
         # attend écrit un battement toutes les trente secondes ; cinq minutes et demie sans rien, c'est un figé.
