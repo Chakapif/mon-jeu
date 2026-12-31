@@ -452,15 +452,18 @@ func _tester_le_visiteur(comment: String) -> void:
 	if comment == "dos":
 		await _attendre(scene, func() -> bool: return scene.temps == Visiteur.Temps.ATTEND)
 		_heros.global_position += Vector3(0.0, 0.0, 40.0)
-	var fini := await _attendre(scene, func() -> bool: return d.situation(Recit.par_numero(12)) == "finie")
-	_verifier(fini, "la quête 12 finit d'elle-même")
+	var fini := await _attendre(scene, func() -> bool: return d.cle_de_l_etape() == "12_le_visiteur/arene")
+	_verifier(fini, "la scène finit d'elle-même, il reste à voir d'où il vient (%s)" % d.cle_de_l_etape())
 	_verifier(joueur.histoire.valeur("choix:visiteur") == comment, "le refus est retenu : %s" % joueur.histoire.valeur("choix:visiteur"))
-	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
 	await process_frame
 	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(portes != null and portes.portails.size() == 3 and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
-		"trois portails dans la cour, qui restent")
+	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 4) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
+		"ses trois portails dans la cour, et la porte par où il est parti ; ils restent")
+	for etape: String in ["arene", "breche", "forge", "sabres", "maison", "nuit"]:
+		_verifier(str(d.etape_en_cours().get("id", "")) == etape, "puis « %s »" % etape)
+		d.finir_etape(etape)
+	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
 	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
 	var dit_maelle := d.replique("pnj_villageoise")
 	_verifier(("tourné le dos" in dit_maelle) == (comment == "dos") and ("laissé parler" in dit_maelle) == (comment == "reste"),
@@ -485,7 +488,7 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
 		joueur.histoire.noter("fait:14_vorndrak")
-		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 7)
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 8)
 		_verifier(suivants and _au_journal("portail de Morvan : humbaba") and _au_journal("portail de Morvan : popiel"),
 			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % portes.portails.size())
 	else:
