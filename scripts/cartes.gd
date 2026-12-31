@@ -62,6 +62,23 @@ static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:
 	return cartes
 
 
+## Passe à une autre scène, ou rouvre la même : le seul chemin pour quitter une carte. Seul,
+## change_scene_to_file() garde l'ancienne une image de plus, hors de l'arbre : ce qui y attend l'image
+## suivante (await) reprend alors sans arbre, get_tree() est null, et le jeu exporté plante. Ici elle est
+## rendue tout de suite et ses attentes tombent avec elle. Différé : le bouton cliqué est souvent dedans.
+static func aller(arbre: SceneTree, chemin: String) -> void:
+	_aller.call_deferred(arbre, chemin)
+
+
+static func _aller(arbre: SceneTree, chemin: String) -> void:
+	var scene := load(chemin) as PackedScene  # avant de rendre l'ancienne : ce qu'elles partagent reste lu
+	if scene == null:
+		push_error("cartes.gd : %s ne se lit pas, on reste où l'on est" % chemin)
+		return
+	arbre.unload_current_scene()
+	arbre.change_scene_to_packed(scene)
+
+
 ## Une carte vient de sortir de l'arbre : rien n'en reste, ni réglages ni partie. Le même
 ## chemin pour l'accueil et pour le train (voyage.gd).
 static func quitter(arbre: SceneTree) -> void:
