@@ -58,6 +58,9 @@ var foyer: GesteTenu
 var porte: GesteTenu
 
 var _pierre: StandardMaterial3D
+var _pierre_deux_faces: StandardMaterial3D
+## Ce qui ne bouge plus se dessine d'un coup : corps -> {matière -> SurfaceTool}.
+var _a_reunir := {}
 var _pierres_porte: Array[Node3D] = []
 var _mur_porte: StaticBody3D
 var _feu: Node3D
@@ -82,6 +85,8 @@ func _init(les_reglages: Dictionary) -> void:
 func _ready() -> void:
 	var matieres: Dictionary = reglages.get("matieres", {})
 	_pierre = _matiere(reglages["tour"]["pierre"], matieres.get("pierre", []))
+	_pierre_deux_faces = _pierre.duplicate() as StandardMaterial3D
+	_pierre_deux_faces.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
 	var memoire = _memoire()
 	porte_ouverte = memoire.sait("fait:phare_ouvert")
 	allume = memoire.sait("fait:phare_allume")
@@ -89,14 +94,16 @@ func _ready() -> void:
 	_batir_la_porte()
 	_batir_la_rampe()
 	_batir_le_sommet()
+	var pieces := _reunir()
 	_ecrire_sur_le_mur()
 	_poser_le_gardien()
 	_poser_les_epaves()
 	_faucher_l_herbe.call_deferred()
 	if allume:
 		_allumer(false)
-	_noter("phare : bâti en %s, porte %s, feu %s" % [get_node("/root/Debug").lieu(global_position),
-		"ouverte" if porte_ouverte else "murée", "allumé" if allume else "éteint"])
+	_noter("phare : bâti en %s, porte %s, feu %s, %d pièces de la tour et de la rampe dessinées en %d" % [
+		get_node("/root/Debug").lieu(global_position), "ouverte" if porte_ouverte else "murée",
+		"allumé" if allume else "éteint", pieces.x, pieces.y])
 
 
 ## Sa place : sur la côte, au sec. [param monde] sert à chercher le sol.
@@ -434,13 +441,7 @@ func _prisme(corps: StaticBody3D, haut: Array, bas: Array, nom: String) -> void:
 			trace.add_vertex(face[k])
 		points.append_array(PackedVector3Array(face))
 	trace.generate_normals()
-	var vue := MeshInstance3D.new()
-	vue.name = nom
-	vue.mesh = trace.commit()
-	var pierre := _pierre.duplicate() as StandardMaterial3D
-	pierre.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
-	vue.material_override = pierre
-	corps.add_child(vue, true)
+	_ajouter(corps, trace.commit(), Transform3D.IDENTITY, _pierre_deux_faces, nom)
 	var forme := CollisionShape3D.new()
 	var coque := ConvexPolygonShape3D.new()
 	coque.points = points
@@ -908,13 +909,41 @@ func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matier
 		forme.shape = boite
 		forme.transform = ou
 		corps.add_child(forme)
-	var vue := MeshInstance3D.new()
 	var cube := BoxMesh.new()
 	cube.size = taille
-	vue.mesh = cube
-	vue.material_override = matiere
-	vue.transform = ou
-	corps.add_child(vue)
+	_ajouter(corps, cube, ou, matiere)
+
+
+# Chaque bloc va dans le maillage de son corps et de sa matière ; _reunir les pose. Les
+# matières sont posées sur le monde (triplanaire) : réunies, les pièces ont la même image.
+func _ajouter(corps: StaticBody3D, maillage: Mesh, ou: Transform3D, matiere: Material, nom := "Vue") -> void:
+	var par_matiere: Dictionary = _a_reunir.get_or_add(corps, {})
+	if not par_matiere.has(matiere):
+		var trace := SurfaceTool.new()
+		trace.begin(Mesh.PRIMITIVE_TRIANGLES)
+		par_matiere[matiere] = [trace, nom, 0]
+	var tas: Array = par_matiere[matiere]
+	(tas[0] as SurfaceTool).append_from(maillage, 0, ou)
+	tas[2] = int(tas[2]) + 1
+
+
+## Un dessin par corps et par matière, au lieu d'un par bloc : la tour, la rampe, son
+## parapet et son rebord passent de près de deux cents dessins à quatre. Les formes qui
+## arrêtent le héros ne changent pas. Rend (pièces, dessins).
+func _reunir() -> Vector2i:
+	var compte := Vector2i.ZERO
+	for corps: StaticBody3D in _a_reunir:
+		var par_matiere: Dictionary = _a_reunir[corps]
+		for matiere: Material in par_matiere:
+			var tas: Array = par_matiere[matiere]
+			var vue := MeshInstance3D.new()
+			vue.name = tas[1]
+			vue.mesh = (tas[0] as SurfaceTool).commit()
+			vue.material_override = matiere
+			corps.add_child(vue, true)
+			compte += Vector2i(int(tas[2]), 1)
+	_a_reunir.clear()
+	return compte
 
 
 ## [param images] : [texture, relief, échelle], posées sur le monde (triplanaire) : sans
