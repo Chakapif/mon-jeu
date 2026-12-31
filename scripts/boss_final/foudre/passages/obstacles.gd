@@ -10,6 +10,7 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## dans les données du jeu, pour un joueur qui court sans s'arrêter.
 ## Réglages : « obstacles » dans foudre.json.
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const GESTES := {"rouge": "dash", "jaune": "blocage"}
 const CONTACT_M := 0.45
 
@@ -71,6 +72,8 @@ func _croiser(obstacle: Dictionary, joueur: CharacterBody3D) -> void:
 			reussi = joueur.get_node("CombatJoueur").bloque_le_coup()
 			if reussi:
 				p.punitions.payer_la_parade(joueur, "air", "obstacle_jaune")
+			else:
+				CoupDore.toucher(joueur, "obstacle jaune", "Élémentaire de foudre", false)
 		"saut":
 			reussi = to_local(joueur.global_position).y > float(_r["saut_m"])
 	if reussi:

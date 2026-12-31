@@ -96,7 +96,7 @@ func _ready() -> void:
 	_queue = Formes.queue(1.0, 7.0)
 	Fondu.effacer_aussi(_queue, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(_queue)
-	_dore = Annonces.lisere(_queue, "parer")
+	_dore = Annonces.lisere(_queue, "parer")  # paré ou non : Gestes.pare(), par CoupDore
 	_queue.visible = false
 
 

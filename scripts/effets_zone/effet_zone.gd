@@ -293,6 +293,9 @@ func frapper(autour: Array = []) -> void:
 			_soulever(fiche[sorte], sorte == "fumee")
 	_frapper()
 	_process(0.0)
+	# Doré : qui est dedans sans parer est étourdi (coup_dore.gd, même réglage que la couleur).
+	if geste == "parer":
+		load("res://scripts/coup_dore.gd").zone_frappe(self, "zone %s%s" % [style, "" if str(boss) == "" else ", " + str(boss)])
 
 
 func annuler() -> void:
