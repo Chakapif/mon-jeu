@@ -15,18 +15,16 @@ const BancCombat := preload("res://scripts/banc_combat.gd")
 const Tisseombre := preload("res://scripts/tisseombre.gd")
 const NIVEAU := 20
 const RETARD_S := 1.0
-const PLUS_LONGUE_S := 150.0
+const PLUS_LONGUE_S := 120.0
 const MELANGES := {
 	"sans talent": {},
 	"Tenir": {"forme": "tenir"},
 	"Brûler": {"forme": "bruler"},
-	"La barre": {"nourrir": "barre"},
 	"La puissance": {"nourrir": "puissance"},
 	"La faim": {"nourrir": "faim"},
-	"Tisseur": {"trait": "tisseur"},
 	"Brûler, La puissance, Tisseur": {"forme": "bruler", "nourrir": "puissance", "trait": "tisseur"},
 }
-const JEUX := {"parfait": 0.0, "moyen": RETARD_S, "immobile": -1.0}
+const JEUX := {"parfait": 0.0, "moyen": RETARD_S}
 
 var _banc := BancCombat.new()
 var _combat: Node
@@ -58,6 +56,13 @@ func _lancer() -> void:
 		_faits += pris
 		if sort == Tisseombre.MALEDICTION:
 			_ronge += pris)
+	if demandes.is_empty() or "chiffres" in demandes:
+		print("=== À 20, 40 et 60 s de forme, contre un boss, trois charges ===")
+		var ligne := []
+		for s: float in [20.0, 40.0, 60.0]:
+			var r: Array = await _chiffres(s)
+			ligne.append("%.0f s : %.0f dégâts par s, %.0f de vie rendue par s" % [s, r[0], r[1]])
+		print("FORME, TROIS CHIFFRES : " + " ; ".join(ligne))
 	if demandes.is_empty() or "tenue" in demandes:
 		print("=== Secondes de forme, niveau %d ===" % NIVEAU)
 		for nom: String in MELANGES:
@@ -66,13 +71,6 @@ func _lancer() -> void:
 				for jeu: String in JEUX:
 					ligne.append("%s %s %.0f s" % ["boss" if cas == 1 else "vague", jeu, await _tenir(MELANGES[nom], cas, JEUX[jeu])])
 			print("FORME : %s — %s" % [nom, ", ".join(ligne)])
-	if demandes.is_empty() or "chiffres" in demandes:
-		print("=== À 20, 40 et 60 s de forme, contre un boss, trois charges ===")
-		var ligne := []
-		for s: float in [20.0, 40.0, 60.0]:
-			var r: Array = await _chiffres(s)
-			ligne.append("%.0f s : %.0f dégâts par s, %.0f de vie rendue par s" % [s, r[0], r[1]])
-		print("FORME, TROIS CHIFFRES : " + " ; ".join(ligne))
 	print("=== fini ===")
 	quit()
 
