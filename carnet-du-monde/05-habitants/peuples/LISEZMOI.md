@@ -1,6 +1,6 @@
 # Les peuples
 
-Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf deux idées retenues sur le principe : un peuple sous la mer, et des nomades marchands. Pour le reste, on en garde trois ou dix, on les mélange, on les renomme.
+Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf quelques idées retenues sur le principe : un peuple sous la mer, des nomades marchands, et une spécialité pour chacun. Pour le reste, on en garde trois ou dix, on les mélange, on les renomme.
 
 Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la mort.
 
@@ -9,7 +9,7 @@ Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la 
 | [Arvance](./1-arvance.md) | nom inventé, dans l'esprit du vieux français | des châteaux, des chevaliers, des forges, des auberges | il enterre ses morts et grave leurs noms, pour qu'on ne les oublie pas | des femmes, des enfants, des bêtes de ferme |
 | [Les Hrafnar](./2-les-hrafnar.md) | « les corbeaux » | des maisons de bois, des boucliers ronds, des drakkars | ils brûlent leurs morts, pour que rien ne puisse se relever | des gens en paix, un drakkar entier |
 | [Les Tudvaen](./3-les-tudvaen.md) | « gens de pierre » | des pierres dressées, des pierres gravées, des tumulus | ils parlent aux morts, et savent les écouter | les gens eux-mêmes |
-| [Mornuit](./4-mornuit.md) | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle a choisi de ne plus mourir | un château debout, des vivants |
+| [Mornuit](./4-mornuit.md) | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle a choisi de ne plus mourir | des gens ordinaires, un château debout |
 | [Haeryong](./5-haeryong.md) | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | les rois morts ne quittent pas leur trône : ils règnent tous encore | le palais, les gens |
 | [Tsurugikawa](./6-tsurugikawa.md) | « rivière des sabres » | des guerriers dont le duel ne finit jamais | personne ne meurt, donc aucun duel ne se termine | presque tout, sauf le combat |
 | [Anthuy](./7-anthuy.md) | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin | les gens, les barques |
@@ -20,6 +20,30 @@ Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la 
 | [Les Varechs](./12-les-varechs.md) | ce que la mer rejette, épaves comprises | des bateaux, du bois flotté, des ports sur pilotis | ils rendent leurs morts à la mer, et certains les vendent | les marins, les cabanes |
 | [Les Bergbuar](./13-les-bergbuar.md) | « ceux qui habitent la montagne », une façon de dire « les géants » | des golems, des trônes et des tombes immenses | un peuple entier qui s'est endormi | un visage de géant |
 | [Kéris](./14-keris.md) | « la ville basse », d'après Kêr-Is, une ville engloutie de légende | un peuple qui vit au fond de la mer, dans sa ville engloutie | leur ville a sombré. Comme plus rien ne meurt, les noyés ont continué à vivre en bas | la ville, les gens, les coraux |
+
+## Chacun est le meilleur dans une chose
+C'est décidé : chaque peuple a une spécialité que les autres n'ont pas. Trois sont décidées, les autres sont proposées.
+
+| Peuple | Sa spécialité | Choix | Ce qu'il lui faut des autres (proposé) |
+|---|---|---|---|
+| Arvance | les armes et les armures, par ses chevaliers | décidé | le bon fer des Hrafnar ; la meilleure trempe, une recette d'alchimie des morts |
+| Les Hrafnar | les bateaux et les fourrures | proposé | le blé d'Arvance |
+| Les Tudvaen | les pierres gravées qui protègent | proposé | la protection d'Arvance |
+| Mornuit | les potions et l'alchimie, par ses morts | décidé | les plantes d'Anthuy ; des vivants pour goûter |
+| Haeryong | les parchemins et les sceaux | proposé | les peaux et les cuirs de Kokhtal |
+| Tsurugikawa | l'art du combat : ils enseignent des gestes plus qu'ils ne vendent. Le sabre, et lui seul, est à eux | proposé | l'acier d'Arvance |
+| Anthuy | les jardins, les plantes et la cuisine | proposé | les alchimistes morts, qui achètent leurs plantes |
+| Kokhtal | le commerce | décidé | les marchandises de tous les autres |
+| Nokor Roeus | le bois vivant, donc les meilleurs arcs | proposé | plus personne n'y habite pour les faire |
+| Arzour | les cartes, le verre et les teintures | proposé | les Varechs, pour passer les récifs |
+| Iarou | la pierre, les tombeaux, les serrures et les pièges | proposé | l'eau de Tsurugikawa |
+| Les Varechs | retrouver ce qui est perdu | proposé | quelqu'un qui achète, donc Mornuit |
+| Les Bergbuar | les golems, un savoir perdu | proposé | personne ne peut plus l'enseigner |
+| Kéris | tout ce qui permet de vivre sous l'eau, le souffle compris | proposé | de rien, et c'est ce qui les isole |
+
+- **Ce que ça change** (proposé) : le meilleur de chaque chose n'existe qu'à un endroit, toujours le même. Personne ne peut s'équiper entièrement chez soi. Il faut voyager, y compris chez ceux qui ne nous aiment pas.
+- **Attention** : les seize pièces violettes viennent déjà des grands combats. Une sortie possible : les peuples donnent les matières, les recettes et le meilleur bleu ; le violet reste aux grands combats. À trancher.
+- **Le détail** : [les métiers](../../09-systemes/metiers.md)
 
 ## Les noms à revoir
 Une recherche rapide sur le web a été faite le 31/12/2026, une ou deux par nom. « Rien trouvé » n'est pas une preuve.

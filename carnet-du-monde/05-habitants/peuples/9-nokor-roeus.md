@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : ils confiaient leurs morts aux arbres, qui les gardaient. Maintenant les racines bougent, et la ville respire.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : aucun lieu ni boss écrit pour l'instant.
+- **Spécialité** (proposé) : le bois vivant, donc les meilleurs arcs
+- **Dépend de** (proposé) : plus personne n'y habite pour les faire
+- **On l'admire pour ça** (proposé) : ils plantaient un arbre pour chaque mort
+- **On ne lui pardonne pas** (proposé) : ils ont laissé la forêt prendre la ville, et ses derniers habitants, plutôt que d'en couper un seul
+- **Cohésion** (proposée) : plus personne pour gouverner
+- **Magies bien vues** : personne pour en juger
+- **Magies mal vues** : le feu : la forêt se referme sur celui qui l'allume. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : on se dispute à son sujet : la brûler, la protéger ou la piller. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les temples : tours, visages sculptés, galeries. De très grands arbres à racines, une forêt chaude, des habitants.
 - **À savoir** : c'est le peuple le moins fourni : aucun de ces modèles ne vient de là-bas. Une forêt chaude ne va pas à côté de la neige : plutôt un pays lointain.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

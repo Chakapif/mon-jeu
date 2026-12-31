@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : ils habitent leur tombeau en attendant d'en avoir besoin.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la région des brumes. Aucun boss écrit pour l'instant.
+- **Spécialité** (proposé) : les jardins, les plantes et la cuisine
+- **Dépend de** (proposé) : les alchimistes morts, qui achètent leurs plantes
+- **On l'admire pour ça** (proposé) : personne n'y attend la mort tout seul
+- **On ne lui pardonne pas** (proposé) : on y bâtit la tombe d'un enfant avant sa chambre
+- **Cohésion** (proposée) : un village, qui dépend de Haeryong
+- **Magies bien vues** : ce qui apaise : le soin, l'eau
+- **Magies mal vues** : ce qui fait du bruit : on pourrait réveiller quelqu'un. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : les impôts et les digues de Haeryong ; au dedans, attendre, ouvrir la porte, ou partir. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les habitants et leurs habits, des barques, des ponts de jardin, les objets de tous les jours.
 - **À savoir** : le pavillon et la cour viennent d'un vrai tombeau impérial. On s'en inspire et on le transforme, on ne le recopie pas.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

@@ -9,6 +9,11 @@ L'histoire s'appelle « Là où rien ne meurt » : dans ce pays, plus aucun mort
 | 3. La serrure | 35 à 60 | 18 h | un lac, des îles dans le ciel, des portails |
 | 4. Le Néant | 60 | 4 h | un autre monde, puis retour au lac |
 
+## Des royaumes qui se disputent
+- **Quoi** : autour de l'histoire principale, des guerres entre royaumes et des luttes de pouvoir chez chacun. Jamais deux camps seulement.
+- **Lié à** : [les conflits](./conflits.md), M24
+- **État** : décidée (le principe)
+
 ## Le monde change avec l'histoire
 - **Quoi** : des habitants disparaissent, le château tombe, l'eau du lac devient noire.
 - **Ce que ça demande** : savoir dès maintenant quels lieux auront plusieurs états.

@@ -28,6 +28,19 @@
 - **Lié à** : [Kokhtal](../05-habitants/peuples/8-kokhtal.md)
 - **État** : décidée (des nomades marchands) ; les détails sont proposés
 
+## Des marchands morts
+- **Quoi** : un mort qui a gardé sa conscience peut tenir un étal.
+- **Ce qu'il vend** (proposé) : ce que les vivants ont oublié. De vieilles armes, des cartes d'avant, des recettes perdues, l'emplacement d'une tombe. Chaque objet a sa source fixe.
+- **Ce qu'il demande** (proposé) : pas seulement de l'or. Un objet de sa vie, des nouvelles de sa famille, son nom gravé quelque part.
+- **Attention** : sa conscience s'use. Un marchand peut disparaître pour toujours, avec ce qu'il vendait. Rien d'indispensable ne doit donc être chez lui.
+- **Lié à** : [les morts](../05-habitants/les-morts.md)
+- **État** : décidée (ils commercent) ; les détails sont proposés
+
+## Le marché de nuit
+- **Quoi** : à la frontière de Mornuit, des vivants et des morts échangent la nuit, à la lanterne. La caravane de Kokhtal s'y arrête.
+- **Lié à** : M23, [Mornuit](../05-habitants/peuples/4-mornuit.md), [Kokhtal](../05-habitants/peuples/8-kokhtal.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Le tableau des primes
 - **Quoi** : un panneau propose de petites missions payées.
 - **Attention** : l'idée d'origine tirait les missions au hasard et les répétait. Cela va contre deux règles. À garder seulement avec des primes uniques, écrites à la main.

@@ -13,3 +13,11 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 | 31/12/2026 | des bateaux, donc une grande mer, peuplée jusqu'au fond | [`la-mer.md`](./04-lieux/la-mer.md), [`14-keris.md`](./05-habitants/peuples/14-keris.md) |
 | 31/12/2026 | combien de villages par région, selon les terres | [`surfaces-et-villes.md`](./02-carte/surfaces-et-villes.md), [`regles-du-monde.md`](./01-vision/regles-du-monde.md) |
 | 31/12/2026 | des nomades qui font du commerce | [`8-kokhtal.md`](./05-habitants/peuples/8-kokhtal.md) |
+| 31/12/2026 | des royaumes en conflit, des clans qui se disputent le pouvoir, et des conflits nuancés | [`conflits.md`](./03-histoire/conflits.md) |
+| 31/12/2026 | ni bons ni mauvais peuples | [`regles-du-monde.md`](./01-vision/regles-du-monde.md) |
+| 31/12/2026 | des royaumes pas toujours unis, et des clans | [`conflits.md`](./03-histoire/conflits.md) |
+| 31/12/2026 | des paladins et des inquisiteurs qui brûlent des villages | [`l-ordre-du-repos.md`](./05-habitants/l-ordre-du-repos.md) |
+| 31/12/2026 | des morts conscients qui font du commerce | [`les-morts.md`](./05-habitants/les-morts.md), [`butin-et-marchands.md`](./09-systemes/butin-et-marchands.md) |
+| 31/12/2026 | un accueil différent selon la magie du joueur | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md) |
+| 31/12/2026 | les morts meilleurs alchimistes, les chevaliers meilleurs armuriers, une spécialité par peuple | [`peuples/LISEZMOI.md`](./05-habitants/peuples/LISEZMOI.md), [`metiers.md`](./09-systemes/metiers.md) |
+| 31/12/2026 | on est jugé sur ce que des témoins ont vu | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md) |

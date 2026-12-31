@@ -3,7 +3,7 @@
 ## Les squelettes et les draugrs
 - **Quoi** : les morts du pays. Vrais os, peau déchirée, haillons et casques.
 - **Où** : sur le vieux champ de bataille, sur les routes, dans les tombes. Pas de camps.
-- **Ce que ça demande** : dire partout pourquoi ils sont là.
+- **Ce que ça demande** : dire partout pourquoi ils sont là. Ceux qu'on combat ont perdu leur conscience ; d'autres l'ont gardée, voir [les morts](../05-habitants/les-morts.md).
 - **État** : dans le jeu
 
 ## Chacun son rôle

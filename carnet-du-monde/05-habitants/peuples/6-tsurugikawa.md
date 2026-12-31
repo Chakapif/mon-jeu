@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : personne ne meurt, donc aucun duel ne se termine.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le pont des mille sabres et Benkei, tous deux dans le jeu.
+- **Spécialité** (proposé) : l'art du combat : ils enseignent des gestes plus qu'ils ne vendent. Le sabre, et lui seul, est à eux
+- **Dépend de** (proposé) : l'acier d'Arvance
+- **On l'admire pour ça** (proposé) : la parole donnée y vaut plus que la vie
+- **On ne lui pardonne pas** (proposé) : des vallées entières paient pour un vieux duel
+- **Cohésion** (proposée) : plus de souverain depuis longtemps ; chaque vallée a son maître et sa loi
+- **Magies bien vues** : le soin, une fois le duel fini
+- **Magies mal vues** : n'importe laquelle pendant un duel : c'est tricher. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : l'eau du fleuve, avec Iarou et Kokhtal ; au dedans, deux écoles de sabre et des paysans qui paient pour les deux. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : tout le reste : maisons, jardins, habitants, armures, autres combattants. Un seul masque.
 - **À savoir** : c'est le seul de ces peuples d'Asie qui a déjà un combat. Benkei est une vraie légende ; le peuple, lui, est inventé.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

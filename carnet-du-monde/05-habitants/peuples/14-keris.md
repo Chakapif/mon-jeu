@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : leur ville a sombré. Comme plus rien ne meurt, les noyés ont continué à vivre en bas.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : un des grands coins de mer, les épaves, le navire fantôme. Les Varechs leur volent leurs morts et les vendent à Mornuit. Le monde d'Ys et son Passeur viennent de la même légende : ils peuvent s'y fondre (M8).
+- **Spécialité** (proposé) : tout ce qui permet de vivre sous l'eau, le souffle compris
+- **Dépend de** (proposé) : de rien, et c'est ce qui les isole
+- **On l'admire pour ça** (proposé) : ils protègent les leurs, jusqu'au bout
+- **On ne lui pardonne pas** (proposé) : ils noient des innocents
+- **Cohésion** (proposée) : pas un royaume, pas de chef commun
+- **Magies bien vues** : celle qui fait respirer ou nager
+- **Magies mal vues** : la foudre : dans l'eau, elle frappe tout le monde. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : leurs morts volés, et des navires coulés sans trier les innocents ; au dedans, se venger, se faire oublier, ou remonter. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : presque tout ce qui fait un peuple : la ville, les maisons, les habitants, leurs habits, leurs objets. Des coraux, des algues, des bancs de poissons. On a surtout des monstres marins.
 - **À savoir** : c'est une huitième ville, cachée, en plus des sept. Il faut savoir comment on respire et si on se bat en bas : question M21.
 - **État** : retenue sur le principe le 31/12/2026 : un peuple vit au fond de la mer. Son nom et son histoire sont une proposition, pas choisie.
