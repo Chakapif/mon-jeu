@@ -274,6 +274,22 @@ func sortie(zones: Array, menaces: Array, prefere: Vector3, loin_max := 9.0) -> 
 	return choisie
 
 
+## Clic droit bref sur ce point du monde (une zone à cliquer, un objet), s'il est à l'écran.
+## Vrai si le clic est parti. Ce qui est devant (un mur, un personnage) le prend : comme pour un joueur.
+func clic_droit_sur(point: Vector3) -> bool:
+	var camera := heros.get_viewport().get_camera_3d()
+	if camera == null or camera.is_position_behind(point):
+		return false
+	var ecran := camera.unproject_position(point)
+	if not heros.get_viewport().get_visible_rect().has_point(ecran):
+		return false
+	_souris(ecran)
+	_clics.append([1, _bouton(ecran, true)])
+	_clics.append([2, _bouton(ecran, false)])
+	_compter("clic droit")
+	return true
+
+
 ## Lâche tout, tout de suite.
 func lacher_tout() -> void:
 	_voulues.clear()
