@@ -13,6 +13,7 @@ extends Node3D
 const Calques := preload("res://scripts/calques.gd")
 const ROCHE := preload("res://scripts/nature_roche.gdshader")
 const MODELES := "res://assets/nature/%s.glb"
+const Remplacements := preload("res://scripts/remplacements.gd")
 const MATIERES := "res://assets/matieres/%s.webp"
 const CONSTRUCTIONS := &"constructions"  # navigation_ennemis.gd
 const ANNEAUX := 20
@@ -325,13 +326,13 @@ func place(p: Dictionary) -> Transform3D:
 func rocher(p: Dictionary) -> MeshInstance3D:
 	var noeud := MeshInstance3D.new()
 	noeud.mesh = _maillage(p["modele"])
-	noeud.material_override = matiere_de_roche(false)
+	noeud.material_override = matiere_de_roche(false, Remplacements.remplace(MODELES % p["modele"]))
 	noeud.transform = place(p)
 	return noeud
 
 
 static func _maillage(modele: String) -> Mesh:
-	var source: Node = (load(MODELES % modele) as PackedScene).instantiate()
+	var source: Node = (load(Remplacements.chemin(MODELES % modele)) as PackedScene).instantiate()
 	var maillage: Mesh = (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	source.free()
 	return maillage
@@ -367,14 +368,16 @@ func _ajouter_la_forme(corps: StaticBody3D, forme: Shape3D, ou := Vector3.ZERO) 
 
 
 ## La matière des rochers de la carte. [param sans_jour] : rien que les lampes.
-func matiere_de_roche(sans_jour: bool) -> ShaderMaterial:
+## [param remplacee] : pour un rocher remplacé (data/remplacements.json), l'image de son remplaçant.
+func matiere_de_roche(sans_jour: bool, remplacee := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ROCHE
 	if sans_jour:
 		m.shader = Shader.new()
 		m.shader.code = ROCHE.code.replace("specular_disabled;", "specular_disabled, ambient_light_disabled;")
-	m.set_shader_parameter("image", load("res://assets/nature/rocher.webp"))
-	m.set_shader_parameter("relief", load("res://assets/nature/rocher_relief.webp"))
+	var image := "res://assets/nature/namaqua/namaqua" if remplacee else "res://assets/nature/rocher"
+	m.set_shader_parameter("image", load(image + ".webp"))
+	m.set_shader_parameter("relief", load(image + "_relief.webp"))
 	m.set_shader_parameter("detail", load("res://assets/nature/lichen.webp"))
 	for nom: String in fiche["roche"]:
 		var valeur = fiche["roche"][nom]

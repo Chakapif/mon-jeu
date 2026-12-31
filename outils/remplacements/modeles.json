@@ -1,0 +1,25 @@
+{
+	"_": "Les remplaçants choisis par l'utilisateur, par famille (blender -b -P mailles.py -- scan.gltf sortie modeles.json famille). Pour chacun : la boîte de l'ancien modèle (min, max en m, repère du jeu, y = 0 son sol) ; « triangles », au plus ; « etirement_max », l'écart permis entre deux axes (1.3 sans rien dire) ; « penche_max », jusqu'où pencher le scan pour qu'il prenne les proportions de l'ancien (degrés, 25 sans rien dire) ; « comme », prendre la pose d'un autre (la version lointaine, celle du modèle complet) ; « matiere », le nom de sa matière. « _dessous » : le carré de pierre pleine qui peint le dessous fermé du scan (carre_uv.py).",
+	"rochers": {
+		"_dessous": { "centre_uv": [0.1172, 0.7432], "demi": 0.0734 },
+		"bloc_b": { "min": [-1.72, -0.75, -1.61], "max": [1.8, 1.93, 1.42], "triangles": 1000, "etirement_max": 3, "matiere": "Rock_3_N" },
+		"bloc_b_leger": { "min": [-1.685, -0.73, -1.539], "max": [1.744, 1.89, 1.371], "triangles": 150, "matiere": "bloc_b_leger", "comme": "bloc_b" }
+	},
+	"_marchands": "Pour objets.py : la source est un glTF de Poly Haven, rangé par l'outil où on l'a pris ($REMPLACEMENTS_SOURCES).",
+	"_pierres": "Une pièce de « Rocks (4 pieces) » (Sketchfab, CC-BY 4.0), dézippé dans $REMPLACEMENTS_SOURCES/rocks_4_pieces ; son quart de planche recadré : python3 -I recadre.py $REMPLACEMENTS_SOURCES/rocks_4_pieces/textures $REMPLACEMENTS_SOURCES/rocks_4_pieces/quart 0 0 0.5 0.5 512.",
+	"pierres": {
+		"pierre": { "source": "$REMPLACEMENTS_SOURCES/rocks_4_pieces/scene.gltf", "piece": "Object_4", "uv": [0, 0.5, 0.5, 1], "images": "$REMPLACEMENTS_SOURCES/rocks_4_pieces/quart", "copies": [[0, 0, 0, 90]], "min": [-0.191, 0, -0.156], "max": [0.238, 0.24, 0.178], "triangles": 1500, "etirement_max": 1.3 }
+	},
+	"_pieces": "« Gold_dragon_coin_001_RAG » (Sketchfab, RadioactiveAG, CC-BY 4.0), dézippé dans $REMPLACEMENTS_SOURCES/gold_dragon_coin : sept pièces en tas, comme l'ancien.",
+	"pieces": {
+		"piece": { "source": "$REMPLACEMENTS_SOURCES/gold_dragon_coin/scene.gltf", "couche": 90, "copies": [[-0.036, 0, 0.012, 0], [0.024, 0, -0.024, 40], [0.04, 0, 0.024, 80], [-0.008, 0.003, -0.036, 120], [0, 0.006, 0, 160], [-0.028, 0.009, -0.012, 200], [0.016, 0.012, 0.012, 240]], "min": [-0.18, -0.063, -0.182], "max": [0.205, 0.01, 0.144], "triangles": 1200, "etirement_max": 1.3, "cote_images": 256 }
+	},
+	"_livres": "« Crimson Ledger » (Sketchfab, mattruszala, CC-BY 4.0), dézippé dans $REMPLACEMENTS_SOURCES/crimson_ledger : couché dans le fichier, mis debout comme l'ancien, le dos du même côté.",
+	"livres": {
+		"livre_de_cuir": { "source": "$REMPLACEMENTS_SOURCES/crimson_ledger/scene.gltf", "pivote": 90, "une_matiere": true, "min": [-0.096, -0.288, -0.233], "max": [0.095, 0.288, 0.217], "triangles": 3000, "etirement_max": 1.15, "cote_images": 512 }
+	},
+	"marchands": {
+		"tonneau": { "source": "$REMPLACEMENTS_SOURCES/wine_barrel_01/wine_barrel_01_1k.gltf", "min": [-0.521, 0.006, -0.519], "max": [0.521, 1.352, 0.515], "triangles": 1380, "etirement_max": 1.25 },
+		"caisse": { "source": "$REMPLACEMENTS_SOURCES/wooden_crate_01/wooden_crate_01.gltf", "copies": [[0, 0, 0.1, 0], [0, 0.35, 0, 84]], "min": [-0.412, -0.01, -0.412], "max": [0.412, 0.814, 0.412], "triangles": 390, "etirement_max": 1.15 }
+	}
+}

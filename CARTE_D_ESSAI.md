@@ -210,6 +210,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Qualité et rythme de l'image | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Les deux grandes reines du bras de mer | jouable |
+| Anciens modèles remplacés | jouable |
 | Le retour du sorcier | jouable |
 | Retour sûr après un essai | jouable |
 | Le rocher qui roule | jouable |
@@ -3688,6 +3689,16 @@ Dans les terres du Nord, à la sortie du défilé, la route passe un bras de mer
 | Places, caps et hauteur dans l'eau | voir le fichier | voir le fichier | `scripts/bdd/data/mondes/nord/lieux.json` |
 | Le bras de mer et son gué | voir le fichier | voir le fichier | `scripts/bdd/data/mondes/nord/relief.json` |
 | Taille de la statue et forme qui arrête | voir le fichier | voir le fichier | `scenes/mondes/reine_voilee.tscn` |
+
+## Anciens modèles remplacés
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Des modèles anciens se dessinent avec un modèle photographié du même rôle et de la même taille : les gros blocs de pierre, et ceux que donne scripts/bdd/data/remplacements.json. Places et collisions ne changent pas, l'ancien fichier reste. Éteint, tout revient comme avant.
+
+- **Où** : Partout sur la carte d'essai : la lande et ses gros blocs, et les places que donne scripts/bdd/data/remplacements.json.
+- **Comment l'essayer** : Regarder les gros blocs de près puis de loin, de jour et de nuit. F1 pour l'éteindre, changer de carte et revenir pour comparer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « remplacements » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Rien d'autre : les anciens fichiers sont toujours là.
 
 ## Le retour du sorcier
 

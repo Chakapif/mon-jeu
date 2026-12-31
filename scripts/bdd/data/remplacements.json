@@ -1,0 +1,53 @@
+{
+	"_": "Les anciens modèles que l'utilisateur a remplacés, famille par famille (scripts/remplacements.gd) : l'ancien chemin donne le nouveau. Même rôle, même place, même taille, mêmes collisions. L'ancien fichier reste ; plus rien ne le charge. Les remplaçants sont faits par outils/remplacements/mailles.py.",
+	"familles": {
+		"rochers": {
+			"source": "Poly Haven, namaqualand_boulder_02 (CC0)",
+			"modeles": {
+				"res://assets/nature/bloc_b.glb": "res://assets/nature/namaqua/bloc_b.glb",
+				"res://assets/nature/bloc_b_leger.glb": "res://assets/nature/namaqua/bloc_b_leger.glb"
+			}
+		},
+		"marchands": {
+			"source": "Poly Haven, wine_barrel_01 et wooden_crate_01 (CC0)",
+			"_": "Sur les étals de cette scène : la carte garde l'ancien, les objets réalistes posent le nouveau (« etals » de objets_realistes.json).",
+			"etals": "res://scenes/marche.tscn",
+			"modeles": {
+				"res://assets/quaternius/marchands/tonneau.glb": "res://assets/objets/tonneau.glb",
+				"res://assets/quaternius/marchands/caisse.glb": "res://assets/objets/caisse.glb"
+			}
+		},
+		"pierres": {
+			"source": "Sketchfab, Rocks (4 pieces), Kathrin&Christian (CC-BY 4.0) : une des quatre",
+			"_": "« objets_realistes » : où objets_realistes.json pose le nouveau (« au_sol » ou « modeles », puis l'objet d'objets.json).",
+			"objets_realistes": ["au_sol", "pierre"],
+			"modeles": {
+				"res://assets/objets/pierre.glb": "res://assets/objets/pierre_de_rocher.glb"
+			}
+		},
+		"pieces": {
+			"source": "Sketchfab, Gold_dragon_coin_001_RAG, RadioactiveAG (CC-BY 4.0) : sept en tas",
+			"objets_realistes": ["modeles", "piece"],
+			"modeles": {
+				"res://assets/objets/piece.glb": "res://assets/objets/piece_au_dragon.glb"
+			}
+		},
+		"livres": {
+			"source": "Sketchfab, Crimson Ledger, mattruszala (CC-BY 4.0)",
+			"_": "Le même modèle en main, par terre et sur l'étal des potions.",
+			"objets_realistes": ["modeles", "livre_magicien"],
+			"modeles": {
+				"res://assets/objets/livre_magicien.glb": "res://assets/objets/livre_de_cuir.glb"
+			}
+		},
+		"cloches": {
+			"source": "déjà dans le jeu : objets/cloche_de_bronze.glb",
+			"_": "« deja_dans_le_jeu » : le remplaçant est déjà validé ailleurs, sa taille et ses triangles ne se comparent pas. « scripts » : ils chargent l'ancien par Remplacements.chemin().",
+			"deja_dans_le_jeu": true,
+			"scripts": ["res://scripts/cloche.gd", "res://scripts/navire/pont_du_navire.gd"],
+			"modeles": {
+				"res://assets/quaternius/chateau/cloche.glb": "res://assets/objets/cloche_de_bronze.glb"
+			}
+		}
+	}
+}

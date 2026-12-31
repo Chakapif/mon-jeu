@@ -18,6 +18,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
 const MODELES := "res://assets/nature/%s.glb"
+const Remplacements := preload("res://scripts/remplacements.gd")
 const NUEES := "res://scripts/effets_dragons/nuees.gd"
 const DEGAGE := 1.0  # m de vide voulus autour d'un rocher
 
@@ -250,7 +251,7 @@ func _maillage(modele: String) -> Mesh:
 	var nature := _nature()
 	if nature != null:
 		return nature.maillage(modele)
-	var scene := (load(MODELES % modele) as PackedScene).instantiate()
+	var scene := (load(Remplacements.chemin(MODELES % modele)) as PackedScene).instantiate()
 	var dessins := scene.find_children("*", "MeshInstance3D", true, false)
 	var maillage: Mesh = (scene as MeshInstance3D).mesh if scene is MeshInstance3D else (dessins[0] as MeshInstance3D).mesh
 	scene.free()
