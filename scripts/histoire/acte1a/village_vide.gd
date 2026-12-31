@@ -22,6 +22,7 @@ const VEILLE_S := 0.25
 const SORT_S := 2.5
 const BOIS := "res://assets/maison/%s.webp"
 const TROU_M := 0.9
+const OBJETS := "res://scripts/bdd/data/essai/histoire/objets_du_village.json"
 
 ## cache : sous le plancher ; sort : la trappe ouverte ; suit, attend : avec le héros ;
 ## assis : à la forge, près d'Isaure.
@@ -43,6 +44,7 @@ var _depuis := 0.0
 var _attente_dite := false
 var _pret := false
 var _decor_montre := true
+var _objets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OBJETS))
 
 
 func _ready() -> void:
@@ -404,6 +406,17 @@ static func boite(parent: Node3D, taille: Vector3, ou: Vector3, matiere: Materia
 	return maille
 
 
+## Un objet du village (objets_du_village.json) : son modèle, à sa taille.
+func _modele(parent: Node3D, quoi: String, ou: Vector3, tour := Vector3.ZERO) -> Node3D:
+	var fiche := _objets[quoi] as Dictionary
+	var modele: Node3D = (load(str(fiche["modele"])) as PackedScene).instantiate()
+	modele.position = ou
+	modele.rotation_degrees = tour
+	modele.scale = Vector3.ONE * float(fiche.get("echelle", 1.0))
+	parent.add_child(modele)
+	return modele
+
+
 static func cylindre(parent: Node3D, haut: float, bas: float, hauteur: float, ou: Vector3, matiere: Material, tour := Vector3.ZERO) -> MeshInstance3D:
 	var maille := MeshInstance3D.new()
 	var forme := CylinderMesh.new()
@@ -439,9 +452,6 @@ func _table(fiche: Dictionary) -> Node3D:
 	for x in [-1.0, 1.0]:
 		for z in [-1.0, 1.0]:
 			boite(table, Vector3(0.08, 0.72, 0.08), Vector3(x * (longueur / 2.0 - 0.14), 0.36, z * 0.3), sombre)
-	var argile := uni("5b4a3b", 0.85)
-	var etain := uni("6a6c6e", 0.45, 0.6)
-	var pain := uni("6b4a2a", 1.0)
 	var couverts := int(fiche["couverts"])
 	var par_cote := ceili(couverts / 2.0)
 	var renverses: Array = fiche.get("renversees", [])
@@ -450,28 +460,25 @@ func _table(fiche: Dictionary) -> Node3D:
 		var rang := i % par_cote
 		var px := -longueur / 2.0 + (rang + 0.5) * longueur / par_cote
 		var haut := 0.79
-		cylindre(table, 0.12, 0.1, 0.018, Vector3(px, haut + 0.009, cote * 0.24), argile)
-		if i in renverses:
-			cylindre(table, 0.036, 0.03, 0.095, Vector3(px + 0.14, haut + 0.035, cote * 0.16), etain, Vector3(90, 30, 0))
+		_modele(table, "assiette", Vector3(px, haut, cote * 0.24), Vector3(0, 40.0 * i, 0))
+		var gobelet := _objets["gobelet"] as Dictionary
+		if i in renverses:  # couché sur le flanc, le pied vers l'assiette
+			_modele(table, "gobelet", Vector3(px + 0.09, haut + float(gobelet["couche_m"]), cote * 0.16), Vector3(0, 30, 90))
 		else:
-			cylindre(table, 0.036, 0.03, 0.095, Vector3(px + 0.14, haut + 0.048, cote * 0.12), etain)
+			_modele(table, "gobelet", Vector3(px + 0.14, haut, cote * 0.12))
 		if i % 2 == 0:
-			var morceau := boite(table, Vector3(0.11, 0.05, 0.07), Vector3(px - 0.02, haut + 0.04, cote * 0.24), pain, Vector3(0, 25.0 * i, 0))
-			morceau.scale = Vector3(1.0, 0.8, 1.0)
+			_modele(table, "bol", Vector3(px - 0.17, haut, cote * 0.13), Vector3(0, 25.0 * i, 0))
 		# Le tabouret, repoussé, ou renversé : on s'est levé d'un coup.
 		var tabouret := Node3D.new()
 		tabouret.position = Vector3(px + 0.08 * sin(i * 1.7), 0.0, cote * (0.75 + 0.18 * absf(sin(i * 2.9))))
 		tabouret.rotation_degrees.y = 25.0 * sin(i * 1.3)
 		table.add_child(tabouret)
-		boite(tabouret, Vector3(0.34, 0.045, 0.32), Vector3(0, 0.45, 0), planches)
-		for lx in [-0.13, 0.13]:
-			for lz in [-0.12, 0.12]:
-				boite(tabouret, Vector3(0.04, 0.43, 0.04), Vector3(lx, 0.215, lz), sombre)
+		_modele(tabouret, "tabouret", Vector3.ZERO)
 		if i in renverses:
 			tabouret.rotation_degrees = Vector3(0.0, tabouret.rotation_degrees.y, 90.0 * cote)
-			tabouret.position += Vector3(0.0, 0.17, cote * 0.3)
-	# Une chandelle morte, au milieu.
-	cylindre(table, 0.025, 0.028, 0.12, Vector3(0, 0.85, 0), uni("c9bfa8", 0.7))
+			tabouret.position += Vector3(0.0, float((_objets["tabouret"] as Dictionary)["couche_m"]), cote * 0.3)
+	# Une chandelle morte, au milieu, dans son bougeoir.
+	_modele(table, "bougeoir", Vector3(0, 0.79, 0))
 	return table
 
 
