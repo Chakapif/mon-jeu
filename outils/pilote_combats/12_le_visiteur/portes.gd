@@ -45,6 +45,8 @@ var _coince_s := 0.0
 var _coince := 0
 var _dit := ""
 var _bas := 1.0
+var _dans_la_porte := 0.0
+var _ressort := 0.0
 var _defense: Defense
 var _vivres
 
@@ -148,6 +150,16 @@ func _vers_la_porte(delta: float) -> bool:
 # Devant d'abord (l'axe de la porte), puis tout droit au milieu.
 func _traverser(porte: Node3D, delta: float) -> void:
 	var ici := porte.to_local(_joueur.global_position)
+	# Au milieu depuis trop longtemps (revenu dedans) : il en ressort, puis reprend de face.
+	_dans_la_porte = _dans_la_porte + delta if absf(ici.z) < 1.0 and absf(ici.x) < 1.6 else 0.0
+	if _dans_la_porte > 2.0:
+		_ressort = 0.8
+	if _ressort > 0.0:
+		_ressort -= delta
+		var dehors := porte.global_basis.z * Vector3(1, 0, 1)
+		_mains.tourner_vers(_joueur.global_position + dehors * 3.0)
+		_mains.courir(dehors)
+		return
 	var cote := 1.0 if ici.z >= 0.0 else -1.0
 	if absf(ici.x) > 0.6 or absf(ici.z) > 4.5:
 		_marcher(porte.to_global(Vector3(0.0, 0.0, 3.0 * cote)), 0.5, delta)
