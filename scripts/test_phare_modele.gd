@@ -92,7 +92,9 @@ func _tester_le_phare(phare: Node3D) -> void:
 		if n is CollisionShape3D and (n as CollisionShape3D).shape is BoxShape3D and is_equal_approx(((n as CollisionShape3D).shape as BoxShape3D).size.x, ep):
 			pans_portent += 1
 	_verifier(pans_vus == 0, "l'ancienne tour ne se voit plus (%d pans pleins)" % pans_vus)
-	_verifier(peaux == int(tour["pans"]) and pans_portent == int(tour["pans"]), "chaque pan porte comme avant, sa face du dedans se voit (%d peaux, %d pans qui portent)" % [peaux, pans_portent])
+	# Les deux pans qui bordent la porte sont en deux morceaux : le bas est coupé (porte.jambage_m).
+	var coupes := 2 if float(phare.reglages["porte"].get("jambage_m", 0.0)) > 0.0 else 0
+	_verifier(peaux == int(tour["pans"]) and pans_portent == int(tour["pans"]) + coupes, "chaque pan porte comme avant, sa face du dedans se voit (%d peaux, %d pans qui portent)" % [peaux, pans_portent])
 	var anciens := 0
 	for n: Node in phare.get_children():
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh is CylinderMesh and is_equal_approx(((n as MeshInstance3D).mesh as CylinderMesh).bottom_radius, 2.3):
