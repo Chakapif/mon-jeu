@@ -252,6 +252,12 @@ func _tester_le_phare() -> void:
 	var rivage := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get_meta("origine", "") == "la côte aux épaves" and e.est_vivant())
 	_verifier(not rivage.is_empty() and await _quitter_le_sol(rivage[0]), "un mort du rivage quitte le sol et revient, sans erreur")
+	# Monté par la rampe avant d'ouvrir la porte : rien ne prend, une phrase le renvoie en bas.
+	await _monter_la_rampe(phare, 0.0)
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] phare : en haut, la porte encore murée"), 2.0)
+		and _etape() == "porte" and not phare.foyer.permis,
+		"en haut avant la porte : le foyer ne prend pas, le jeu le dit (%s)" % _etape())
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] dit") and "la porte murée" in l), "au journal : la phrase qui renvoie en bas")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
 	await _images(5)
 	_verifier(phare.porte.clic_droit(), "on se met à abattre le mur")
@@ -262,6 +268,9 @@ func _tester_le_phare() -> void:
 	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
 	_verifier(await _monter_la_rampe(phare, 0.55), "par le bord du vide, jusqu'au foyer")
 	_verifier(await _monter_la_rampe(phare, -0.45), "contre la tour, jusqu'au foyer")
+	_verifier(await _monter_la_rampe(phare, -0.6), "frotté contre la tour tout du long, jusqu'au foyer")
+	for ecart in [-0.3, -0.52]:  # entre les deux : là où un joint ou un pli arrêtait le héros
+		_verifier(await _monter_la_rampe(phare, ecart), "à %+.2f m du milieu, jusqu'au foyer" % ecart)
 	# Le chemin d'un vrai joueur (30/12) : contre la tour jusqu'en (-119.0, 14.3, -164.66), un saut,
 	# posé en (-120.45, 14.92, -165.8). Puis F au foyer, la vraie touche.
 	var saut_de := phare.to_local(Vector3(-119.0, 0.0, -164.66))

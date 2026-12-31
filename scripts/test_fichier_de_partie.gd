@@ -151,7 +151,7 @@ func _tester_depart(carte: String) -> void:
 		func(l: String) -> bool: return l.begins_with("[ennemi] apparu : %s, " % _debug.id_de(e))).size() == 1),
 		"chaque ennemi de la carte est annoncé une fois (%d)" % la.size())
 	vues = vues.filter(func(l: String) -> bool: return not l.begins_with("[ennemi]"))
-	_verifier(vues == ([] if carte == "jeu" else [
+	_verifier(vues == (["[butin] reçu : longue_vue (Longue-vue divine) ×1, donné au départ"] if carte == "jeu" else [
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
