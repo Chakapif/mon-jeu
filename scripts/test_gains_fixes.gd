@@ -15,6 +15,7 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
+const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
 const CHEMIN := "user://test_gains_fixes.json"
 const Butin := preload("res://scripts/butin.gd")
 const PARTIE_D_AVANT := {
@@ -76,8 +77,13 @@ func _tester_les_cartes() -> void:
 		"aucune source ne donne de légendaire")
 	_verifier(sources.keys().all(func(source: String) -> bool:
 		return (not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
-			or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty())),
+			or not GardiensRealistes.fiche(source.trim_prefix("ennemi:")).is_empty())),
 		"chaque ennemi source existe")
+	# Chaque gardien que les îles peuvent faire venir sur cette carte a sa ligne.
+	var iles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardiens_iles.json"))
+	var gardiens: Array = GardiensRealistes.monstres(iles["monstres"]).keys()
+	var sans_ligne := gardiens.filter(func(id: String) -> bool: return not GainsFixes.connue("ennemi:" + id))
+	_verifier(not gardiens.is_empty() and sans_ligne.is_empty(), "les %d gardiens des îles ont leur pièce : %s, sans : %s" % [gardiens.size(), gardiens, sans_ligne])
 	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
 		return ligne.get("objets", []).all(func(o: Dictionary) -> bool:
 			return o["objet"] == GainsFixes.ARME or not Catalogue.obtenir_objet(o["objet"]).is_empty())),
