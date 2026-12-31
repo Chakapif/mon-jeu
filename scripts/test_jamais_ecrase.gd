@@ -165,12 +165,14 @@ func _talos() -> void:
 		await _images(5)
 		var vers := Vector3(cos(k * TAU / 8.0), 0.0, sin(k * TAU / 8.0))
 		var cible: Vector3 = talos.cible.global_position
-		var sol: float = passage.monde.to_global(talos._sol(talos._plan(_heros))).y
-		_poser(Vector3(cible.x, sol, cible.z) + vers * 1.4 + Vector3.UP * 0.05)
+		var la: Vector3 = passage.monde.to_local(cible + vers * 1.4)
+		_poser(passage.monde.to_global(talos._sol(Vector2(la.x, la.z))) + Vector3.UP * 0.05)
 		await _images(8)
 		talos.phase = 2
 		talos._a_genoux()
 		var ici := _heros.global_position
+		if k == 0:
+			_verifier(_heros.is_on_floor() and ici.distance_to(cible) < 3.0, "au départ, il est au sol, contre son talon (%s, talon en %s)" % [ici.snappedf(0.1), cible.snappedf(0.1)])
 		var bas := await _plus_bas(ici.y, 60 * 4)
 		pire = minf(pire, bas)
 		if not await _repart():
