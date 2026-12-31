@@ -4781,6 +4781,8 @@ func _talent_a_prendre(talents) -> String:
 
 
 func _hud() -> Node:
+	if not is_instance_valid(_scene):
+		return null  # la carte change (la gorge s'ouvre)
 	for n: Node in _scene.find_children("*", "", true, false):
 		if n.get("grille_objets") != null:
 			return n
