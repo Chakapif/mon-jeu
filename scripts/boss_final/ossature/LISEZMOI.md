@@ -36,7 +36,7 @@ Pendant tout le combat, le moins possible : ni minicarte, ni grande carte. Depui
 ## Essayer
 Allumer `boss_final` (F1), recharger la carte, puis dans le terminal : `/phase 1` à `6`, `/plateforme feu`, `/element eau`, `/chrono`, `/phase 0`. Rien n'est perdu ni sauvegardé.
 
-`/boucle griffe` (ou lances, croix, cercle, deux_griffes, implosion, rayon, orbe, sceau) : Sauron seul refait cette attaque en boucle, avec son annonce et sa pause du vrai combat, `/immortel` allumé. Ni esprit, ni fantôme, ni bascule, ni grand sort, ni changement de phase (à son plancher, il reprend sa vie). Le sol tombe comme en vrai ; quelques secondes après (« entrainement » d'ossature.json), tout repart d'une dalle entière, et une chute relance l'essai, sans mourir. Un bouton par attaque dans la liste « À tester ». `/phase 0` pour en sortir. (Choix provisoires.)
+`/boucle griffe` (ou lances, croix, cercle, deux_griffes, implosion, rayon, orbe, sceau, et ses grands sorts : ombre, regard) : Sauron seul refait cette attaque en boucle, avec son annonce et sa pause du vrai combat, `/immortel` allumé. Ni esprit, ni fantôme, ni bascule, ni autre grand sort, ni changement de phase (à son plancher, il reprend sa vie). Le sol tombe comme en vrai ; quelques secondes après (« entrainement » d'ossature.json), tout repart d'une dalle entière, et une chute relance l'essai, sans mourir. Un bouton par attaque dans la liste « À tester ». `/phase 0` pour en sortir. (Choix provisoires.)
 
 Dans un test : `combat.mannequins = true`, avant `entrer()`, garde le Sorcier simple, les mannequins et leurs fantômes, même quand les vrais existent.
 

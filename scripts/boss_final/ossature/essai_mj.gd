@@ -20,7 +20,7 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 ## Celles que /boucle refait en boucle (sorcier.json) : les boutons de la liste « À tester ».
-const ATTAQUES := ["lances", "croix", "cercle", "griffe", "deux_griffes", "implosion", "rayon", "orbe", "sceau"]
+const ATTAQUES := ["lances", "croix", "cercle", "griffe", "deux_griffes", "implosion", "rayon", "orbe", "sceau", "ombre", "regard"]
 ## Points de vie sous lesquels on ne descend pas pendant un essai.
 const PLANCHER := 1
 const PAS_MAINTENANT := "Pas maintenant : il faut être vivant."

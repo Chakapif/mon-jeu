@@ -81,7 +81,7 @@ func _lancer() -> void:
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
 			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
 			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "le_rythme_fin", "les_fantomes",
-			"les_fantomes_attendent"]:
+			"les_fantomes_attendent", "les_grands_apres_une_reprise"]:
 		if seuls.is_empty() or nom in seuls:
 			await call("_tester_" + nom)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -1005,6 +1005,30 @@ func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 		retenues += vu["retenus"].size()
 		_verifier(permis[0] and vu["pendant"].is_empty() and vu["vie"] == 0, "fantôme « foudre », permis %.1f s avant, à 44 m : rien %s, retenu %s" % [avant, vu["pendant"], vu["retenus"]])
 	_verifier(retenues > 0, "et sa boule arrivait bien pendant un demi-tour (%d fois sur 4)" % retenues)
+
+
+## Le duel recommence après une chute : le grand sort que le joueur n'a pas encore vu vient
+## d'abord. Sans chute, l'ordre ne change pas : l'œil, puis son ombre.
+func _tester_les_grands_apres_une_reprise() -> void:
+	print("\n-- Les grands sorts, après une reprise du duel --")
+	await _dresser(1)
+	_poser(Vector3(0.0, 0.0, 14.0))
+	await _images(10)
+	var grands: Array = _sorcier._fiche_de_la_phase()["grands"]
+	_verifier(_sorcier._lancer_un_grand() and _sorcier._magie_en_cours == grands[0], "sans chute, d'abord %s" % grands[0])
+	var vus: Array = _sorcier.grands_vus()
+	_verifier(vus == [grands[0]], "il retient ce qu'il a lancé %s" % [vus])
+	await _dresser(1)  # un Sorcier neuf, comme après une chute
+	_sorcier.reprendre_les_grands(vus)
+	_poser(Vector3(0.0, 0.0, 14.0))
+	await _images(10)
+	_verifier(_sorcier._lancer_un_grand() and _sorcier._magie_en_cours == grands[1], "après une chute, d'abord celui qu'il n'a pas vu : %s" % _sorcier._magie_en_cours)
+	await _dresser(1)
+	_sorcier.reprendre_les_grands(grands)  # tous vus : l'ordre de toujours
+	_poser(Vector3(0.0, 0.0, 14.0))
+	await _images(10)
+	_verifier(_sorcier._lancer_un_grand() and _sorcier._magie_en_cours == grands[0], "tous déjà vus : l'ordre de toujours (%s)" % _sorcier._magie_en_cours)
+	_sorcier.magies["neant"].couper()
 
 
 ## Les siennes finissent avant la lueur : aucune n'arrive jusqu'au demi-tour, il n'y a rien à retenir.

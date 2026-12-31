@@ -83,6 +83,7 @@ var _avant_bascule := 0.0
 var _avant_grand := 0.0
 var _grand_retenu := false   # un grand sort attend qu'il retombe sur la dalle
 var _rang_grand := 0
+var _grands_vus := []        # les grands sorts déjà lancés, d'une reprise du duel à l'autre
 var _scelles := {}           # magie -> secondes sans elle
 var _temps := 0.0            # ce qui reste du moment en cours
 var _cap_couche := 0.0
@@ -580,6 +581,15 @@ func _choisir() -> void:
 # Toujours la même, avec les mêmes règles : une jaune attend le bouclier, une zone attend
 # qu'on puisse en sortir.
 func _choisir_l_entrainement() -> void:
+	if GRANDS_EN_BOUCLE.has(entrainement):
+		var magie: String = GRANDS_EN_BOUCLE[entrainement]
+		if _au_sol() and magies[magie].lancer_le_grand():
+			_retenir(magie)
+			noter("entraînement : grand sort %s" % entrainement)
+			_attente = magies[magie].duree_du_grand() + float(ReglagesBossFinal.lire("ossature")["entrainement"]["grand_pause_s"])
+		else:
+			_attente = REESSAI_S  # son ombre se bat encore, ou il ne peut pas maintenant
+		return
 	if not _magie_de.has(entrainement) or sorte_de(entrainement) == "jaune" and not _jaune_permise() \
 			or not _possible(entrainement):
 		_attente = REESSAI_S
@@ -835,12 +845,35 @@ func _au_sol() -> bool:
 	return tombent.is_empty()
 
 
+## Les grands sorts qu'il a déjà lancés, à rendre au Sorcier du duel qui recommence.
+func grands_vus() -> Array:
+	return _grands_vus.duplicate()
+
+
+## Le duel recommence après une chute : son premier grand sort est celui que le joueur n'a pas
+## encore vu. Pour qui ne tombe pas, l'ordre ne change pas.
+func reprendre_les_grands(vus: Array) -> void:
+	_grands_vus = vus.duplicate()
+	var grands: Array = _fiche_de_la_phase()["grands"]
+	for i in grands.size():
+		if not grands[i] in vus:
+			_rang_grand = i
+			noter("reprise du duel : son prochain grand sort est %s, pas encore vu" % grands[i])
+			return
+
+
+## Les grands sorts qu'on peut refaire en boucle (/boucle) : leur nom pour le joueur, et leur magie.
+const GRANDS_EN_BOUCLE := {"regard": "neant", "ombre": "ombre"}
+
+
 func _lancer_un_grand() -> bool:
 	var grands: Array = _fiche_de_la_phase()["grands"]
 	for i in grands.size():
 		var nom: String = grands[(_rang_grand + i) % grands.size()]
 		if not _scelles.has(nom) and magies[nom].lancer_le_grand():
 			_rang_grand += i + 1
+			if not nom in _grands_vus:
+				_grands_vus.append(nom)
 			_retenir_la_bascule(magies[nom].duree_du_grand())
 			_avant_grand = _hasard.randf_range(reglages["rythme"]["grand_toutes_les_s"][0], reglages["rythme"]["grand_toutes_les_s"][1])
 			_retenir(nom)
