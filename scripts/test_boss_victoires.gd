@@ -31,6 +31,9 @@ func _lancer() -> void:
 	var auto := root.get_node("Sauvegarde")
 	auto.chemin = CHEMIN
 	auto.demarrer()
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "couronne" in ligne:  # sa raison, si elle ne se prend pas
+			print("    ", ligne))
 	change_scene_to_file("res://scenes/essai.tscn")
 	await _carte_prete()
 	var choix := PARTIES
@@ -169,6 +172,9 @@ func _partie_phare() -> void:
 	if is_instance_valid(_acte().phare.gardien):
 		await _de_loin(_acte().phare.gardien, 15.0)
 		_verifier(root.get_node("Joueur").histoire.est_mort("gardien_phare"), "tué avant le feu : retenu")
+		for etape: String in ["porte", "sommet", "allumer"]:
+			_d().finir_etape(etape)
+		await _compte("gardien du phare, de loin, avant le feu", "gardien", false)
 	else:
 		_verifier(false, "le gardien est derrière sa porte")
 	for facon: String in ["contact", "chute"]:
