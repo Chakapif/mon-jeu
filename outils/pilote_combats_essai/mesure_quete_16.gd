@@ -87,6 +87,12 @@ func _lancer() -> void:
 		Mains.souris_a_l_echelle = a_l_echelle
 		await _mesurer_les_mains("en points du jeu" if a_l_echelle else "par la fenêtre")
 	Mains.souris_a_l_echelle = true
+	for a_chaque_pas: bool in [false, true]:
+		Mains.livre_a_chaque_pas = a_chaque_pas
+		await _mesurer_les_sorts("touches livrées à chaque pas" if a_chaque_pas else "touches livrées à chaque image")
+	if "sorts" in OS.get_cmdline_user_args():
+		quit(0)
+		return
 	await _mesurer_les_metres()
 	_mesurer_les_zones()
 	print("=== fini ===")
@@ -147,6 +153,37 @@ func _mesurer_les_mains(comment: String) -> void:
 			parti = parti or not _joueur.is_on_floor()
 		sauts += int(parti)
 	print("MESURE | souris %s : %d sauts partis sur 10 appuis de trois pas" % [comment, sauts])
+
+
+# Chaque sort de la barre, au repos : la case de l'écran l'a-t-elle vu, part-il, et sinon la
+# réponse du jeu (avec --debug).
+func _mesurer_les_sorts(comment: String) -> void:
+	var hud: Node = null
+	for n: Node in current_scene.find_children("*", "", true, false):
+		if n.get("emplacements_sorts") is Array:
+			hud = n
+	var vus := [0]
+	var compter := func(_case: Variant) -> void: vus[0] += 1
+	for case: Object in hud.emplacements_sorts:
+		case.sort_declenche.connect(compter)
+	var dits: Array[String] = []
+	var ecouter := func(ligne: String) -> void:
+		if ligne.contains("refus"):
+			dits.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	for sort: String in ["dash", "coup_puissant", "boule_de_feu"]:
+		await _poser()
+		vus[0] = 0
+		var partis := _mains.partis
+		var mana := _personnage().obtenir_mana()
+		_mains.lancer(sort)
+		await _attendre(1.0)
+		print("MESURE | %s, %s : case vue %d fois, parti %d fois, mana %d → %d, pause %s ; %s" % [comment, sort, vus[0], _mains.partis - partis,
+			mana, _personnage().obtenir_mana(), paused, dits])
+		dits.clear()
+	for case: Object in hud.emplacements_sorts:
+		case.sort_declenche.disconnect(compter)
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 
 
 # --- 2. Les mètres ----------------------------------------------------------------------------

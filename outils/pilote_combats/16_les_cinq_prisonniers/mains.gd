@@ -76,8 +76,12 @@ func occupees() -> bool:
 ## À la fin de chaque pas de physique : les touches qui viennent d'être envoyées arrivent au jeu
 ## maintenant. Godot les garde sinon jusqu'à l'image suivante, plusieurs pas plus tard quand le
 ## jeu est accéléré.
+static var livre_a_chaque_pas := true
+
+
 func livrer() -> void:
-	Input.flush_buffered_events()
+	if livre_a_chaque_pas:
+		Input.flush_buffered_events()
 
 
 # --- Touches -------------------------------------------------------------------------
