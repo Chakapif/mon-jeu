@@ -5,21 +5,24 @@ Recette : {"nom", "source" (gltf, glb, fbx, obj ou zip), "tris": 5000, "loin": [
  "teinte": [r,g,b], "haut": m ou "long": m, "poser": true, "double": false}"""
 import bpy, bmesh, json, math, os, sys, time, zipfile, tempfile
 from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from chemins_surs import verifier_chemins  # noqa: E402
 R = json.loads(sys.argv[sys.argv.index("--") + 1]); T0 = time.time()
 SORTIE = os.environ["SORTIE"]; os.makedirs(SORTIE, exist_ok=True)
 def dire(*m): print("[%s %4ds]" % (R["nom"], time.time() - T0), *m, flush=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-src = os.path.expandvars(R["source"])
+src = os.path.expandvars(R["source"]); racine = os.path.dirname(os.path.abspath(src))
 if src.endswith(".zip"):
-    d = tempfile.mkdtemp()
+    d = racine = tempfile.mkdtemp()
     with zipfile.ZipFile(src) as z:
         for x in z.namelist():
             if ".." in x or x.startswith("/"): raise SystemExit("archive refusée")
         z.extractall(d)
     src = next(os.path.join(a, f) for a, _, l in os.walk(d) for f in l if f.lower().endswith((".gltf", ".glb", ".fbx", ".obj")))
 e = src.lower().rsplit(".", 1)[1]
-if e in ("gltf", "glb"): bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
+if e in ("gltf", "glb"):
+    verifier_chemins(src, racine); bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
 elif e == "fbx": bpy.ops.import_scene.fbx(filepath=src)
 else: bpy.ops.wm.obj_import(filepath=src)
 M = [o for o in bpy.context.scene.objects if o.type == "MESH"]

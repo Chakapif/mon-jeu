@@ -4,8 +4,8 @@
     python3 outils/test_chemins_des_modeles.py
 
 Fabrique de faux modèles qui citent un fichier voisin (« ../secret.bin », le même écrit « %2e%2e/ », un
-chemin entier, un dossier qui commence pareil), et les donne à matieres.py, infernal_lave/lecture.py et
-benkei/alleger.py : chacun doit refuser, et accepter un modèle honnête. Ni Blender ni gltfpack n'est lancé.
+chemin entier, un dossier qui commence pareil), et les donne aux outils qui lisent un modèle venu d'ailleurs :
+chacun doit refuser, et accepter un modèle honnête. Ni Blender ni gltfpack n'est lancé.
 """
 import json
 import os
@@ -89,6 +89,68 @@ class Chemins(unittest.TestCase):
             self.assertNotEqual(fini.returncode, 0)
             self.assertIn("chemin refusé", fini.stderr, fini.stderr[-300:])
             self.assertFalse((self.d / "s.glb").exists())
+
+
+    def _lancer(self, outil, *mots, **env):
+        return subprocess.run([sys.executable, str(ICI / outil), *map(str, mots)], cwd=self.d, env=dict(os.environ, **env),
+                              capture_output=True, text=True)
+
+    def test_carre_uv(self):
+        f = self.d / "modele" / "m.gltf"
+        for piege in self.pieges + ["%2e%2e/secret.bin"]:
+            f.write_text(modele(piege))
+            fini = self._lancer("remplacements/carre_uv.py", f)
+            self.assertNotEqual(fini.returncode, 0)
+            self.assertIn("chemin refusé", fini.stderr, fini.stderr[-300:])
+        f.write_text(modele("bon.bin"))
+        self.assertNotIn("chemin refusé", self._lancer("remplacements/carre_uv.py", f).stderr)
+
+    def test_nature(self):
+        d = self.d / "sources" / "m"
+        d.mkdir(parents=True)
+        (d / "bon.bin").write_bytes(b"BON!")
+        code = "import sys; sys.path.insert(0, %r); import lire; print(bytes(lire.Gltf('m').b))" % str(ICI / "nature")
+        for tampon, refuse in (("../../secret.bin", True), (str(self.d / "secret.bin"), True), ("bon.bin", False)):
+            (d / "m.gltf").write_text(modele(tampon))
+            fini = subprocess.run([sys.executable, "-c", code], env=dict(os.environ, NATURE_TRAVAIL=str(self.d)), capture_output=True, text=True)
+            if refuse:
+                self.assertIn("chemin refusé", fini.stderr, fini.stderr[-300:])
+            else:
+                self.assertIn("BON!", fini.stdout, fini.stderr[-300:])
+
+    def test_chaine(self):
+        sys.path.insert(0, str(ICI / "chevaliers"))
+        import chaine
+        f = self.d / "modele" / "m.gltf"
+        for piege in self.pieges:
+            f.write_text(modele(piege))
+            with self.assertRaises(SystemExit, msg=piege):
+                chaine.source(str(f), str(self.d))
+        f.write_text(modele("bon.bin"))
+        self.assertEqual(chaine.source(str(f), str(self.d)), str(f))
+        for tampon, refuse in (("../../secret.bin", True), ("bon.bin", False)):
+            with zipfile.ZipFile(self.d / "a.zip", "w") as z:
+                z.writestr("m/scene.gltf", modele(tampon))
+                z.writestr("m/bon.bin", b"BON!")
+            if refuse:
+                with self.assertRaises(SystemExit):
+                    chaine.source(str(self.d / "a.zip"), str(self.d / "travail"))
+            else:
+                self.assertTrue(chaine.source(str(self.d / "a.zip"), str(self.d / "travail")).endswith("scene.gltf"))
+
+    def test_leger(self):
+        # De faux modules de Blender : s'il en arrive à ouvrir le modèle, il le dit et s'arrête.
+        faux = self.d / "faux"
+        faux.mkdir()
+        (faux / "bpy.py").write_text("class _R:\n    def __getattr__(self, n): return self\n    def __call__(self, *a, **k):\n"
+                                     "        if 'merge_vertices' in k: raise SystemExit('OUVERT')\nops = _R()\n")
+        (faux / "bmesh.py").write_text("")
+        (faux / "mathutils.py").write_text("Matrix = Vector = Euler = None\n")
+        f = self.d / "modele" / "m.gltf"
+        for tampon, attendu in [(p, "chemin refusé") for p in self.pieges] + [("bon.bin", "OUVERT")]:
+            f.write_text(modele(tampon))
+            fini = self._lancer("mondes/leger.py", "--", json.dumps({"nom": "m", "source": str(f)}), PYTHONPATH=str(faux), SORTIE=str(self.d / "s"))
+            self.assertIn(attendu, fini.stderr, fini.stderr[-300:])
 
 
 if __name__ == "__main__":

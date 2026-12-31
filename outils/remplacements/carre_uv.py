@@ -1,8 +1,12 @@
 # carre_uv.py scan.gltf : le plus grand carré de pierre pleine dans l image du scan, pour peindre le dessous que mailles.py ferme
-import json,sys,numpy as np
+import json,os,sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from chemins_surs import verifier_chemins  # noqa: E402
+d=os.path.dirname(os.path.abspath(sys.argv[1]))+'/'; verifier_chemins(sys.argv[1],d)
+import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage
-g=json.load(open(sys.argv[1])); d=sys.argv[1].rsplit('/',1)[0]+'/'
+g=json.load(open(sys.argv[1]))
 b=np.fromfile(d+g['buffers'][0]['uri'],dtype='u1')
 def acc(i):
     a=g['accessors'][i]; v=g['bufferViews'][a['bufferView']]; n={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]; t={5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']]
