@@ -6,7 +6,7 @@ extends "res://scripts/test_couronne_pendant_une_vague.gd"
 ## L'étape « gardien » arrête l'horloge du monde ; une vague venue à son heure ne finit donc pas, et le
 ## gardien ne doit pas l'attendre. Sur la vraie carte : la vague est au château quand l'étape commence, le
 ## héros entre dans le cercle, le combat commence tout de suite. L'étape finie, la vague finit. Les
-## dragons, eux, l'empêchent toujours. Fabriqué : la 7 est amenée par /histoire. Code 1 si échec.
+## dragons, eux, l'empêchent toujours, et hors de cette étape une vague le laisse de pierre, comme avant. Fabriqué : la 7 est amenée par /histoire. Code 1 si échec.
 
 
 func _lancer() -> void:
@@ -39,6 +39,17 @@ func _lancer() -> void:
 			await _secondes(0.1)
 	_verifier(_horloge.etat("vagues") == Horloge.ATTENTE, "la vague finit, après %.0f s" % passe)
 
+	print("\n-- Hors de cette étape, une vague le laisse de pierre --")
+	await _a_l_etape(1, "")
+	_verifier(not _le_monde_attend(), "à la quête 1, le monde n'attend pas")
+	await _faire_venir()
+	await _entrer_dans_le_cercle()
+	_verifier(not _lieu.engage and _lieu.etape == "orage", "le héros entre dans le cercle : le gardien reste de pierre (%s)" % _lieu.pas_calme())
+	_horloge.finir("vagues")
+	await _secondes(3.0)
+	_verifier(_lieu.engage, "la vague finie, il s'éveille")
+	_lieu.se_degager(Lieu.QUITTE)
+
 	print("\n-- Les dragons empêchent toujours --")
 	await _au_gardien()
 	_horloge.memoire["evenements"]["dragons"]["etat"] = Horloge.LA  # sans eux : seule l'attente est jugée
@@ -55,7 +66,16 @@ func _trouver_le_lieu() -> void:
 	_lieu = Lieu.trouver(self, "orages")
 
 
+func _le_monde_attend() -> bool:
+	return get_nodes_in_group("retient_le_monde").any(func(n: Node) -> bool: return n.en_cours())
+
+
 func _au_gardien() -> void:
+	await _a_l_etape(7, "gardien")
+	_verifier(_le_monde_attend(), "le monde attend")
+
+
+func _a_l_etape(quete: int, etape: String) -> void:
 	Horloge.imposee = -1
 	if current_scene != null and current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"]:
 		await _quitter()
@@ -65,14 +85,13 @@ func _au_gardien() -> void:
 	await _rouvrir()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	_trouver_le_lieu()
-	_d().preparer(7)
+	_d().preparer(quete)
 	for i in 10:
-		if _etape() == "gardien":
+		if etape == "" or _etape() == etape:
 			break
 		_d().finir_etape(_etape())
-	_verifier(_etape() == "gardien", "à l'étape du gardien (« %s »)" % _etape())
+	_verifier(etape == "" or _etape() == etape, "quête %d, étape « %s »" % [quete, _etape()])
 	await _secondes(2.0)
-	_verifier(get_nodes_in_group("retient_le_monde").any(func(n: Node) -> bool: return n.en_cours()), "le monde attend")
 
 
 func _entrer_dans_le_cercle() -> void:
