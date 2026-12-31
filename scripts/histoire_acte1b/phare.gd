@@ -22,6 +22,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Obstacles := preload("res://scripts/obstacles_visibles.gd")
 
 const QUETE := "04_le_phare"
+const CALQUE_MODELE := 1 << 19  # le calque d'image du modèle, hors de l'ombre de la bougie
 const MARCHES := [-0.4, -0.3, 5]  # l'escalier cassé : premier angle, pas, combien
 
 
@@ -43,6 +44,48 @@ void fragment() {
 }
 """
 
+# Le foyer : une vasque de fer rouillé, cerclée, pleine de charbon. Éteint, de la cendre entre
+# les morceaux ; allumé (feu = 1), des braises y luisent et respirent. Le dessus bombe en tas.
+const BRAISES := """
+shader_type spatial;
+uniform float feu = 0.0;
+varying vec3 ici;
+varying float dessus;
+float hasard(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float bruit(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hasard(i), hasard(i + vec2(1.0, 0.0)), f.x), mix(hasard(i + vec2(0.0, 1.0)), hasard(i + vec2(1.0)), f.x), f.y);
+}
+void vertex() {
+	ici = VERTEX;
+	dessus = NORMAL.y > 0.9 ? 1.0 : 0.0;
+	if (dessus > 0.5) {
+		float r = length(VERTEX.xz);
+		VERTEX.y += 0.16 * (1.0 - r / 0.7);
+		vec2 d = r > 0.001 ? VERTEX.xz / r : vec2(0.0);
+		NORMAL = normalize(vec3(d.x * 0.23, 1.0, d.y * 0.23));
+	}
+}
+void fragment() {
+	vec2 p = dessus > 0.5 ? ici.xz : vec2(ici.x + ici.z * 0.7, ici.y * 1.3);
+	float n = bruit(p * 9.0) * 0.65 + bruit(p * 23.0) * 0.35;
+	float cercle = smoothstep(0.21, 0.25, ici.y) + 1.0 - smoothstep(-0.25, -0.21, ici.y);
+	vec3 fer = mix(vec3(0.075, 0.07, 0.065), vec3(0.2, 0.1, 0.05), smoothstep(0.45, 0.8, n));
+	fer = mix(fer, vec3(0.045, 0.045, 0.045), clamp(cercle, 0.0, 1.0));
+	float creux = 1.0 - smoothstep(0.28, 0.42, bruit(ici.xz * 15.0));
+	vec3 charbon = mix(vec3(0.03, 0.028, 0.026), vec3(0.1, 0.095, 0.09), smoothstep(0.5, 0.9, n));
+	vec3 haut = mix(charbon, vec3(0.34, 0.32, 0.3), creux * (1.0 - feu) * 0.8);
+	ALBEDO = mix(fer, haut, dessus);
+	ROUGHNESS = mix(0.7, 0.95, dessus);
+	METALLIC = mix(0.6, 0.0, dessus);
+	float souffle = 0.7 + 0.3 * sin(TIME * 2.3 + n * 9.0) * sin(TIME * 0.7 + ici.x * 5.0);
+	float braise = (creux + smoothstep(0.6, 0.85, bruit(ici.xz * 6.0 + TIME * 0.05)) * 0.5) * dessus * feu;
+	EMISSION = mix(vec3(0.9, 0.16, 0.02), vec3(1.0, 0.55, 0.15), creux) * braise * souffle * 3.0;
+}
+"""
+
 
 ## À la place de navigation_ennemis.gd : la tour n'est pas dans la carte des chemins. Elle
 ## répond comme une carte des chemins pas encore prête : tout point est praticable.
@@ -58,9 +101,11 @@ var foyer: GesteTenu
 var porte: GesteTenu
 
 var _pierre: StandardMaterial3D
-var _pierre_deux_faces: StandardMaterial3D
+var _pierre_rampe: StandardMaterial3D   # ses marches, son socle, son rebord : à deux faces
+var _braises: ShaderMaterial
 ## Ce qui ne bouge plus se dessine d'un coup : corps -> {matière -> SurfaceTool}.
 var _a_reunir := {}
+var _modele: Node3D                 # le phare choisi (tour.modele) ; null : la tour en formes simples
 var _pierres_porte: Array[Node3D] = []
 var _mur_porte: StaticBody3D
 var _feu: Node3D
@@ -85,17 +130,19 @@ func _init(les_reglages: Dictionary) -> void:
 func _ready() -> void:
 	var matieres: Dictionary = reglages.get("matieres", {})
 	_pierre = _matiere(reglages["tour"]["pierre"], matieres.get("pierre", []))
-	_pierre_deux_faces = _pierre.duplicate() as StandardMaterial3D
-	_pierre_deux_faces.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
+	_pierre_rampe = _matiere(reglages["rampe"].get("pierre", reglages["tour"]["pierre"]), matieres.get("rampe", matieres.get("pierre", [])))
+	_pierre_rampe.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
 	var memoire = _memoire()
 	porte_ouverte = memoire.sait("fait:phare_ouvert")
 	allume = memoire.sait("fait:phare_allume")
+	_poser_le_modele()
 	_batir_la_tour()
 	_batir_la_porte()
 	_batir_la_rampe()
 	_batir_le_sommet()
 	var pieces := _reunir()
 	_ecrire_sur_le_mur()
+	_hors_de_l_ombre_de_la_bougie()
 	_poser_le_gardien()
 	_poser_les_epaves()
 	_faucher_l_herbe.call_deferred()
@@ -207,9 +254,9 @@ func _batir_la_tour() -> void:
 		var radial := Vector3(cos(a), 0.0, sin(a))
 		if i == 0:  # la porte : un linteau au-dessus, le mur muré dans le vide
 			var h_porte := float(reglages["porte"]["hauteur_m"])
-			_bloc(corps, Vector3(ep, hauteur - h_porte, corde), radial * r + Vector3.UP * (h_porte + (hauteur - h_porte) / 2.0), -a)
+			_pan(corps, Vector3(ep, hauteur - h_porte, corde), radial * r + Vector3.UP * (h_porte + (hauteur - h_porte) / 2.0), -a, radial)
 			continue
-		_bloc(corps, Vector3(ep, hauteur, corde), radial * r + Vector3.UP * hauteur / 2.0, -a)
+		_pan(corps, Vector3(ep, hauteur, corde), radial * r + Vector3.UP * hauteur / 2.0, -a, radial)
 	# Le sol du dedans, et l'escalier cassé : des marches qui ne mènent nulle part.
 	var sol := MeshInstance3D.new()
 	var disque := CylinderMesh.new()
@@ -310,7 +357,9 @@ func _batir_la_rampe() -> void:
 	corps.name = "Rampe"
 	corps.collision_layer = Calques.DECOR
 	add_child(corps)
-	var bois := _matiere([0.3, 0.28, 0.26], reglages.get("matieres", {}).get("bois", []))
+	var fin := depart + tours * TAU
+	var vues := n * int(fiche.get("marches_par_dalle", 2))
+	_batir_les_marches(corps, depart, fin, R, float(fiche["largeur_m"]), vues)
 	for i in n:
 		var t := (i + 0.5) / n
 		var a := depart + t * tours * TAU
@@ -318,20 +367,51 @@ func _batir_la_rampe() -> void:
 		var tangente := Vector3(-R * sin(a), k, R * cos(a)).normalized()
 		var base := Basis(radial, tangente.cross(radial), tangente)
 		var centre := radial * R + Vector3.UP * (t * hauteur - 0.15)
-		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois, false)
 		# Là où elle est basse, un socle en pente jusqu'au sol : on y monte de côté. Plus haut,
-		# sa tranche est un mur qui se voit.
+		# sa tranche est un mur qui se voit. Il se voit sous les marches, il porte à leur pente.
 		if t * hauteur < 1.1:
-			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12))
-	var fin := depart + tours * TAU
+			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), hauteur / vues / 2.0 + 0.03)
 	_batir_le_dessus(corps, depart, fin, R, float(fiche["largeur_m"]), k)
 	# En haut, un palier plat au niveau de la dalle du sommet : on y passe de la rampe sans
 	# buter, puis on va droit vers le foyer.
 	var palier := Vector3(float(fiche["largeur_m"]) + 1.0, 0.3, 2.4)
 	var sens := Vector3(-sin(fin + 0.25), 0.0, cos(fin + 0.25))
 	var milieu := Vector3(cos(fin + 0.25), 0.0, sin(fin + 0.25)) * (R - 0.5) + Vector3.UP * (hauteur - 0.15)
-	_bloc_oriente(corps, palier, Transform3D(Basis.looking_at(-sens, Vector3.UP), milieu), bois)
+	_bloc_oriente(corps, palier, Transform3D(Basis.looking_at(-sens, Vector3.UP), milieu), _pierre_rampe)
 	_batir_le_rebord(corps, fin)
+	_noter("phare : la rampe en %d marches de pierre sombre, sur la pente qui porte" % vues)
+
+
+# L'image de la rampe : des marches de pierre à plat, chacune à mi-hauteur de la bande qui porte
+# (_batir_le_dessus) : le pied n'y entre ni n'y flotte de plus d'une demi-marche. Sous le
+# rebord, elles restent sous sa pente. Cinq faces par marche : la contremarche de la suivante
+# cache le bout de la précédente. Image seule, dans le dessin de la rampe.
+func _batir_les_marches(corps: StaticBody3D, depart: float, fin: float, R: float, largeur: float, n: int) -> void:
+	var fiche: Dictionary = reglages["rampe"]
+	var rebord := fin - deg_to_rad(float(fiche.get("rebord_deg", 32.0)) + float(fiche.get("rebord_naissance_deg", 80.0)))
+	var monte := hauteur / n
+	var trace := SurfaceTool.new()
+	trace.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trace.set_smooth_group(-1)
+	for i in n:
+		var a := lerpf(depart, fin, float(i) / n)
+		var b := lerpf(depart, fin, float(i + 1) / n)
+		var dessus := (i + (0.0 if a >= rebord else 0.5)) * monte
+		var haut := []
+		var bas := []
+		for coin: Vector2 in [Vector2(a, R - largeur / 2.0), Vector2(a, R + largeur / 2.0), Vector2(b, R + largeur / 2.0), Vector2(b, R - largeur / 2.0)]:
+			var radial := Vector3(cos(coin.x), 0.0, sin(coin.x)) * coin.y
+			haut.append(radial + Vector3.UP * dessus)
+			bas.append(radial + Vector3.UP * ((coin.x - depart) / (fin - depart) * hauteur - 0.3))
+		var faces := [haut, [haut[0], bas[0], bas[1], haut[1]], [haut[1], bas[1], bas[2], haut[2]],
+			[haut[3], bas[3], bas[0], haut[0]], [bas[0], bas[3], bas[2], bas[1]]]
+		if i == n - 1:
+			faces.append([haut[2], bas[2], bas[3], haut[3]])
+		for face: Array in faces:
+			for k in [0, 1, 2, 0, 2, 3]:
+				trace.add_vertex(face[k])
+	trace.generate_normals()
+	_ajouter(corps, trace.commit(), Transform3D.IDENTITY, _pierre_rampe, "Marches")
 
 
 # Ce qui porte le héros sur la rampe : une bande continue sur l'hélice, par pas de 3°, chaque
@@ -409,13 +489,13 @@ func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
 		var m := (c + d) / 2.0
 		var longueur := 2.0 * (dalle - 0.12) * sin((d - c) / 2.0) * 1.06
 		var ou := Transform3D(Basis(Vector3.UP, -m), Vector3(cos(m), 0.0, sin(m)) * (dalle - 0.12) + Vector3.UP * (hauteur + 0.45))
-		_bloc_oriente(corps, Vector3(0.24, 0.9, longueur), ou, _pierre)
+		_bloc_oriente(corps, Vector3(0.24, 0.9, longueur), ou, _pierre, true, _modele == null)  # le modèle a ses créneaux
 		c = d
 
 
 # Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
 # côté, on y monte, rien ne bute sur la tranche basse d'une dalle (obstacles_visibles.gd).
-func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
+func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3, abaisse: float) -> void:
 	var pente := tan(deg_to_rad(30.0))
 	var haut := []
 	var bas := []
@@ -424,24 +504,27 @@ func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
 		var ecart: Vector3 = dalle.basis.x.normalized() * coin.y * (maxf(dessus.y, 0.0) / pente + 0.05)
 		haut.append(dessus)
 		bas.append(Vector3(dessus.x + ecart.x, -0.3, dessus.z + ecart.z))
-	_prisme(corps, haut, bas, "Socle")
+	_prisme(corps, haut, bas, "Socle", abaisse)
 
 
 # Un bloc de pierre à six faces : [param haut] et [param bas], quatre coins chacun, dans le
-# même ordre. Il se voit et il porte.
-func _prisme(corps: StaticBody3D, haut: Array, bas: Array, nom: String) -> void:
-	var faces := [haut, [bas[0], bas[3], bas[2], bas[1]]]
+# même ordre. Il se voit et il porte ; [param abaisse] : son image a le dessus plus bas.
+func _prisme(corps: StaticBody3D, haut: Array, bas: Array, nom: String, abaisse := 0.0) -> void:
+	var vu := haut.map(func(p: Vector3) -> Vector3: return p + Vector3.DOWN * abaisse)
+	var faces := [vu, [bas[0], bas[3], bas[2], bas[1]]]
 	for k in 4:
-		faces.append([haut[k], bas[k], bas[(k + 1) % 4], haut[(k + 1) % 4]])
+		faces.append([vu[k], bas[k], bas[(k + 1) % 4], vu[(k + 1) % 4]])
 	var trace := SurfaceTool.new()
 	trace.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trace.set_smooth_group(-1)  # des arêtes vives
 	var points := PackedVector3Array()
 	for face: Array in faces:
 		for k in [0, 1, 2, 0, 2, 3]:
 			trace.add_vertex(face[k])
+	for face: Array in [haut, bas]:
 		points.append_array(PackedVector3Array(face))
 	trace.generate_normals()
-	_ajouter(corps, trace.commit(), Transform3D.IDENTITY, _pierre_deux_faces, nom)
+	_ajouter(corps, trace.commit(), Transform3D.IDENTITY, _pierre_rampe, nom)
 	var forme := CollisionShape3D.new()
 	var coque := ConvexPolygonShape3D.new()
 	coque.points = points
@@ -470,18 +553,26 @@ func _batir_le_sommet() -> void:
 	dalle.material_override = _pierre
 	dalle.position.y = hauteur - 0.2
 	add_child(dalle)
-	# Le foyer : une vasque de fer, une cage, un toit. Éteint, c'est du fer froid.
+	# Le foyer : une vasque de fer pleine de charbon (BRAISES), une cage, un toit.
 	var fer := _matiere([0.07, 0.07, 0.075])
 	var vasque := MeshInstance3D.new()
+	vasque.name = "Vasque"
 	var coupe := CylinderMesh.new()
 	coupe.top_radius = 0.7
 	coupe.bottom_radius = 0.35
 	coupe.height = 0.6
+	coupe.radial_segments = 24  # 96 triangles
+	coupe.rings = 0
 	vasque.mesh = coupe
-	vasque.material_override = fer
+	_braises = ShaderMaterial.new()
+	_braises.shader = Shader.new()
+	_braises.shader.code = BRAISES
+	_braises.set_shader_parameter("feu", 0.0)
+	vasque.material_override = _braises
 	vasque.position.y = hauteur + 0.5
 	add_child(vasque)
-	for i in 6:
+	_noter("phare : le foyer, une vasque de fer rouillé pleine de charbon, %s" % ("ses braises luisent" if allume else "froid, de la cendre entre les morceaux"))
+	for i in (6 if _modele == null else 0):  # le modèle a sa lanterne et sa coupole
 		var a := TAU * i / 6.0
 		var montant := MeshInstance3D.new()
 		var barre := BoxMesh.new()
@@ -498,7 +589,10 @@ func _batir_le_sommet() -> void:
 	toit.mesh = cone
 	toit.material_override = fer
 	toit.position.y = hauteur + 3.2
-	add_child(toit)
+	if _modele == null:
+		add_child(toit)
+	else:
+		toit.free()
 	foyer = GesteTenu.new("le feu du phare", "allumer le feu", float(reglages["sommet"]["foyer_tenir_s"]),
 		float(reglages["sommet"]["portee_m"]), Vector3(1.4, 1.0, 1.4))
 	foyer.position.y = hauteur
@@ -742,6 +836,7 @@ func _allumer(maintenant: bool) -> void:
 	allume = true
 	var fiche: Dictionary = reglages["feu"]
 	var couleur := Color(fiche["couleur"][0], fiche["couleur"][1], fiche["couleur"][2])
+	_braises.set_shader_parameter("feu", 1.0)
 	_feu = Node3D.new()
 	_feu.name = "Feu"
 	_feu.position.y = hauteur + 1.1
@@ -900,8 +995,93 @@ func _bloc(corps: StaticBody3D, taille: Vector3, centre: Vector3, tour_y: float)
 	_bloc_oriente(corps, taille, Transform3D(Basis(Vector3.UP, tour_y), centre), _pierre)
 
 
-## [param choc] faux : l'image seule.
-func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matiere: Material, choc := true) -> void:
+# Un pan du mur. Avec le modèle, seule sa face du dedans se voit (une peau de 6 cm, où la phrase
+# est écrite) : le dehors est celui du modèle. Le pan porte toujours de toute son épaisseur.
+func _pan(corps: StaticBody3D, taille: Vector3, centre: Vector3, tour_y: float, radial: Vector3) -> void:
+	if _modele == null:
+		_bloc(corps, taille, centre, tour_y)
+		return
+	_bloc_oriente(corps, taille, Transform3D(Basis(Vector3.UP, tour_y), centre), _pierre, true, false)
+	var peau := BoxMesh.new()
+	peau.size = Vector3(0.06, taille.y, taille.z)
+	_ajouter(corps, peau, Transform3D(Basis(Vector3.UP, tour_y), centre - radial * (taille.x - 0.06) / 2.0), _pierre)
+
+
+## Le phare choisi le 30/12 (tour.modele) : déjà aux mesures du jeu, la porte en +x. Il ne porte
+## rien : la tour, la rampe, la dalle et le foyer gardent leurs formes et leurs places.
+func _poser_le_modele() -> void:
+	var tour: Dictionary = reglages["tour"]
+	var chemin := str(tour.get("modele", ""))
+	if chemin == "" or not ResourceLoader.exists(chemin):
+		_noter("phare : pas de modèle (%s), la tour en formes simples" % chemin.get_file())
+		return
+	# De près le modèle, de loin sa version légère ; ni l'un ni l'autre ne porte d'ombre : une
+	# forme simple la porte pour eux (chaque ombre du ciel redessinait le modèle entier).
+	var loin := float(tour.get("loin_m", 45.0))
+	_modele = (load(chemin) as PackedScene).instantiate() as Node3D
+	_modele.name = "Modele"
+	add_child(_modele)
+	var triangles := _sans_ombre(_modele, 0.0, loin)
+	var de_loin := 0
+	var chemin_loin := str(tour.get("modele_loin", ""))
+	if ResourceLoader.exists(chemin_loin):
+		var leger := (load(chemin_loin) as PackedScene).instantiate() as Node3D
+		leger.name = "ModeleLoin"
+		add_child(leger)
+		de_loin = _sans_ombre(leger, loin, 0.0)
+	else:
+		_sans_ombre(_modele, 0.0, 0.0)  # sans version légère, le modèle se voit de partout
+	var ombre := Node3D.new()
+	ombre.name = "OmbreDuModele"
+	add_child(ombre)
+	var fiche: Dictionary = tour.get("ombre", {})
+	var r := float(tour["rayon_m"]) + float(tour["epaisseur_m"]) / 2.0
+	for forme: Array in [[r, hauteur, 0.0], [float(fiche.get("lanterne_rayon_m", 1.4)), float(fiche.get("haut_m", 19.5)) - hauteur, hauteur]]:
+		var cylindre := CylinderMesh.new()
+		cylindre.top_radius = forme[0]
+		cylindre.bottom_radius = forme[0]
+		cylindre.height = forme[1]
+		cylindre.radial_segments = 16
+		cylindre.rings = 1
+		var vue := MeshInstance3D.new()
+		vue.mesh = cylindre
+		vue.position.y = float(forme[2]) + float(forme[1]) / 2.0
+		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		ombre.add_child(vue)
+	_noter("phare : modèle posé, %s, %d triangles jusqu'à %.0f m, %d au-delà (%s), son ombre en formes simples, en %s" % [
+		chemin.get_file(), triangles, loin, de_loin, chemin_loin.get_file(), get_node("/root/Debug").lieu(global_position)])
+
+
+# Chaque maille de [param racine] : sans ombre, vue de [param de] à [param a] mètres (0 : sans
+# limite). Rend ses triangles.
+func _sans_ombre(racine: Node3D, de: float, a: float) -> int:
+	var triangles := 0
+	for maille: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		maille.visibility_range_begin = de
+		maille.visibility_range_begin_margin = 4.0 if de > 0.0 else 0.0
+		maille.visibility_range_end = a
+		maille.visibility_range_end_margin = 4.0 if a > 0.0 else 0.0
+		triangles += maille.mesh.get_faces().size() / 3
+	return triangles
+
+
+# La bougie du dedans ne compte pas le modèle dans son ombre : il est dehors, et ses triangles
+# se compteraient six fois de plus à chaque image (le mur du jeu, dedans, garde l'ombre du gardien).
+func _hors_de_l_ombre_de_la_bougie() -> void:
+	if _modele == null or _bougie == null:
+		return
+	for nom: String in ["Modele", "ModeleLoin", "OmbreDuModele"]:
+		var racine := get_node_or_null(nom)
+		if racine == null:
+			continue
+		for maille: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+			maille.layers |= CALQUE_MODELE
+	_bougie.shadow_caster_mask &= ~CALQUE_MODELE
+
+
+## [param choc] faux : l'image seule. [param vu] faux : le choc seul.
+func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matiere: Material, choc := true, vu := true) -> void:
 	if choc:
 		var forme := CollisionShape3D.new()
 		var boite := BoxShape3D.new()
@@ -909,6 +1089,8 @@ func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matier
 		forme.shape = boite
 		forme.transform = ou
 		corps.add_child(forme)
+	if not vu:
+		return
 	var cube := BoxMesh.new()
 	cube.size = taille
 	_ajouter(corps, cube, ou, matiere)
