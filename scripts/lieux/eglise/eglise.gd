@@ -101,13 +101,51 @@ func _poser_la_coque() -> void:
 		var corps := StaticBody3D.new()
 		corps.name = "CoqueChoc"
 		corps.transform = place
+		var passage := _passage()
+		var otes := 0
 		for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 			var forme := CollisionShape3D.new()
 			forme.shape = maille.mesh.create_trimesh_shape()
 			forme.transform = _dans(modele, maille)
+			otes += _vider_le_passage(forme.shape, place * forme.transform, passage)
 			corps.add_child(forme)
 		modele.free()
 		add_child(corps)
+		noter("coque : %d triangles ôtés du passage de la porte" % otes)
+
+
+## Le passage de la porte, de la salle au haut du perron, dans le repère du lieu : rien de la
+## coque n'y reste, c'est la nef et le perron qui le font.
+func _passage() -> AABB:
+	var f: Dictionary = fiche["nef"]
+	var large := Nef.largeur_du_passage(f) + 0.1
+	var de_z := float(f["largeur_m"]) / 2.0 - 0.2
+	var a_z := _bord_du_perron() + 0.3
+	return AABB(Vector3(float(f["porte"]["x"]) - large / 2.0, -0.02, de_z),
+		Vector3(large, float(f["porte"]["hauteur_m"]) + 0.4, a_z - de_z))
+
+
+# Ôte de [param forme] les triangles qui touchent [param passage] (sommets, milieux des côtés,
+# centre). Renvoie combien.
+static func _vider_le_passage(forme: ConcavePolygonShape3D, vers_le_lieu: Transform3D, passage: AABB) -> int:
+	var faces := forme.get_faces()
+	var gardees := PackedVector3Array()
+	for i in range(0, faces.size(), 3):
+		var a := vers_le_lieu * faces[i]
+		var b := vers_le_lieu * faces[i + 1]
+		var c := vers_le_lieu * faces[i + 2]
+		var dedans := false
+		for p: Vector3 in [a, b, c, (a + b) / 2.0, (b + c) / 2.0, (a + c) / 2.0, (a + b + c) / 3.0]:
+			dedans = dedans or passage.has_point(p)
+		if not dedans:
+			gardees.append_array([faces[i], faces[i + 1], faces[i + 2]])
+	forme.set_faces(gardees)
+	return (faces.size() - gardees.size()) / 3
+
+
+func _bord_du_perron() -> float:
+	var porte: Dictionary = fiche["nef"]["porte"]
+	return float(fiche["nef"]["largeur_m"]) / 2.0 + Nef.EPAIS + float(porte["porche_m"]) + float(fiche["perron"]["seuil_m"][0])
 
 
 func _poser_l_allee() -> void:
@@ -148,9 +186,21 @@ func _poser_le_perron() -> void:
 	var f: Dictionary = fiche["perron"]
 	var porte: Dictionary = fiche["nef"]["porte"]
 	var epais: float = Nef.EPAIS
-	# Elle part du bord du seuil de pierre de la coque, à sa hauteur.
-	var bord := float(fiche["nef"]["largeur_m"]) / 2.0 + epais + float(porte["porche_m"]) + float(f["seuil_m"][0])
+	# Elle part du bord du seuil de pierre de la coque, à la hauteur du plancher : du porche à
+	# elle, une planche plate qu'on touche, sur le seuil.
+	var bord := _bord_du_perron()
 	var dessus: float = f["seuil_m"][1]
+	var large := Nef.largeur_du_passage(fiche["nef"]) + epais * 2.0
+	var debut := float(fiche["nef"]["largeur_m"]) / 2.0 + epais + float(porte["porche_m"]) - 0.5
+	var seuil := StaticBody3D.new()
+	seuil.name = "SeuilChoc"
+	var plat := CollisionShape3D.new()
+	var dalle := BoxShape3D.new()
+	dalle.size = Vector3(large, epais, bord - debut)
+	plat.shape = dalle
+	plat.position = Vector3(float(porte["x"]), dessus - epais / 2.0, (debut + bord) / 2.0)
+	seuil.add_child(plat)
+	add_child(seuil)
 	var x: float = porte["x"]
 	var pente := deg_to_rad(float(f["pente_deg"]))
 	# La hauteur à monter se lit là où la pente touchera le sol : deux fois, la butte descend.
@@ -166,6 +216,7 @@ func _poser_le_perron() -> void:
 	planches.name = "Perron"
 	var boite := BoxMesh.new()
 	boite.size = taille
+	taille.x = large
 	planches.mesh = boite
 	planches.material_override = BOIS
 	planches.transform = Transform3D(tour, milieu)
