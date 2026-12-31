@@ -338,8 +338,10 @@ func _esquiver(roi: Node) -> bool:
 	if roi in vus and roi.se_pare() and _porteur.porte() == null and _dessous([roi], _heros.global_position):
 		var peut: bool = combat.bouclier_leve() or _mains.pret("blocage")
 		if peut:
-			var face: bool = _mains.tourner_vers(_lieu.roi.global_position)
-			if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and face and _mains.lancer("blocage"):
+			# Le bouclier pare de tous les côtés : attendre d'être tourné faisait manquer la parade, et le
+			# coup d'après, étourdi, prenait la moitié de la vie (045800).
+			_mains.tourner_vers(_lieu.roi.global_position)
+			if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and _mains.lancer("blocage"):
 				_compter("parade")
 			return true
 	if not _dessous(vus, _heros.global_position):
