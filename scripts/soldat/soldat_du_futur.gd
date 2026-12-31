@@ -185,7 +185,7 @@ func _ready() -> void:
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
-	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre)
+	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre, possede_un_fusil)  # caché sans fusil
 	_activer(false)
 	_equipement().change.connect(_sur_l_equipement)
 	_donnees.personnage.pv_change.connect(_sur_la_vie)
