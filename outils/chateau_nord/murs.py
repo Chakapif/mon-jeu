@@ -142,6 +142,32 @@ def meurtriere_ouverte(P, F, prof, niche=0.0):
 	P.meurtrieres.append((F @ Vector((0, 0, niche)), F.to_3x3() @ Vector((0, 0, 1))))
 
 
+def porte_percee(P, F, demi, haut, prof):
+	"""Une porte droite à travers un mur, dans le repère d'une meurtrière : ses joues, son linteau et son seuil, en pierre."""
+	P.evider(_dans(F, volume_boite(-demi, -.01, -.04, demi, haut, prof + .3)))
+	milieu = Vector((0, haut / 2, prof / 2))
+	for pts in (((-demi, 0, -.04), (demi, 0, -.04), (demi, 0, prof), (-demi, 0, prof)),
+			((-demi, haut, -.04), (demi, haut, -.04), (demi, haut, prof), (-demi, haut, prof)),
+			((-demi, 0, -.04), (-demi, haut, -.04), (-demi, haut, prof), (-demi, 0, prof)),
+			((demi, 0, -.04), (demi, haut, -.04), (demi, haut, prof), (demi, 0, prof))):
+		_paroi(P, F, [Vector(p) for p in pts], milieu)
+
+
+def salle_creuse(P, x0, x1, y0, y1, z0, z1):
+	"""Le dedans d'une salle carrée : sol et murs de pierre, plafond de bois, tous tournés vers le dedans."""
+	milieu = Vector(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+	coins = lambda axe, v: [Vector(p) for p in {
+		"x": ((v, y0, z0), (v, y1, z0), (v, y1, z1), (v, y0, z1)), "y": ((x0, v, z0), (x1, v, z0), (x1, v, z1), (x0, v, z1)),
+		"z": ((x0, y0, v), (x1, y0, v), (x1, y1, v), (x0, y1, v))}[axe]]
+	I = Matrix.Identity(4)
+	for axe, v in (("x", x0), ("x", x1), ("z", z0), ("z", z1), ("y", y0)):
+		_paroi(P, I, coins(axe, v), milieu)
+	pts = coins("y", y1)
+	if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(milieu - pts[0]) < 0:
+		pts = pts[::-1]
+	P.face(pts, [(p.x, p.z) for p in pts], "bois", .7)
+
+
 def chocs_perces(P, F, nom, x0, x1, y0, y1, prof, trous):
 	"""Les collisions d'un mur de prof m (z de 0 à prof dans le repère F), de x0 à x1 et de y0 à y1, percé de meurtrières aux x « trous ».
 	De la pierre partout, sauf dans chaque fente : la « CollisionMeurtriere » qui la bouche va sur la couche des créneaux
@@ -173,10 +199,11 @@ def chocs_perces(P, F, nom, x0, x1, y0, y1, prof, trous):
 	bloc(x, x1, y0, y1)
 
 
-def meurtriere(P, x, y, z, s, axe="z", h=1.3):
-	"""L'ancienne fente noire, bouchée : il n'en reste qu'au Verrou (outils/grand_siege), le temps de le percer."""
+def fente_jetee(x, y, z, s, axe="z", h=1.3):
+	"""Là où était une fausse fente, bouchée : on tire au sort ce qu'elle tirait, sans rien dessiner. Le reste de la pièce
+	(merlons, pierres, et leurs collisions) ne bouge donc pas."""
 	M = place(x, y, z, {("z", 1): 0, ("z", -1): math.pi, ("x", 1): math.pi / 2, ("x", -1): -math.pi / 2}[(axe, s)])
-	cadre_de_fente(P, M, h, .1)
+	cadre_de_fente(Piece("jetee"), M, h, .1)
 
 
 def cadre_de_fente(P, M, h, saillie):
@@ -279,10 +306,13 @@ def creneaux(P, x0, x1):
 	P.choc("CollisionAppui", ((x0 + x1) / 2, HM + APPUI / 2, -EP / 2 + .27), (L - .6, APPUI, .56))
 
 
-def moitie(P, x0, x1):
+def moitie(P, x0, x1, fentes=()):
 	nu(P, x0, x1)
 	pied(P, x0, x1)
 	creneaux(P, x0, x1)
+	for x in fentes:
+		fente_jetee(x, 2.7, -EP / 2, -1)
+		fente_jetee(x, 2.7, EP / 2, 1)
 
 
 def moitie_percee(P, x0, x1, x):
@@ -341,6 +371,7 @@ def passage(P, x0, demi, y0, naissance, z0, z1, dehors=1, torche=True):
 	y, d = naissance + demi * .7 + .12, demi * math.sqrt(1 - (.7 + .12 / demi) ** 2) + .06
 	for z in (z0 + L * .3, z0 + L * .7):
 		poutre(P, (x0 - d, y, z), (x0 + d, y, z), .2)
+	fente_jetee(x0 + dehors * (demi - .02), y0 + .7, (z0 + z1) / 2, -dehors, "x", h=1.0)
 
 
 COIN_MI, COIN_DEMI = .65, 1.0  # les couloirs de la tour ronde : leur milieu, vers la cour, et leur demi-largeur
@@ -416,6 +447,7 @@ def salle_de_la_tour_ronde(P, T, r0, r1, h, n):
 	boite(P, (m, plafond, m), (L, .08, L), "bois", sub=(4, 1, 1), desordre=.01, faces="y", ton=.7)
 	for z in (a + L * .3, a + L * .7):
 		poutre(P, (a, plafond - .12, z), (b, plafond - .12, z), .22)
+	fente_jetee(b - .02, HM + .7, m, -1, "x", h=1.0)
 	for F in fentes_du_coin():
 		meurtriere_ouverte(P, F, _bout_du_coin(r0 + (r1 - r0) * (HM + 1) / h, max) - b, NICHE_ENTREE)
 	R.setstate(etat)
@@ -426,6 +458,9 @@ def tour_carree(P):
 	X, h, G = 4.3, 9.6 + REHAUSSE, 5.7
 	T = Piece("tour")
 	fut(T, (0, 0, 0), X, X, h, .22)
+	for s in (-1, 1):
+		fente_jetee(0, 4.2, s * (X / 2 - .08), s)
+		fente_jetee(0, 7.4 + REHAUSSE, s * (X / 2 - .14), s)
 	bout = X / 2 + .3
 	T.evider(volume_voute(-PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -bout, bout, M=VERS_X))
 	P.greffer(T, Matrix.Identity(4))
@@ -434,8 +469,10 @@ def tour_carree(P):
 	Q_ = Piece("passage")
 	passage(Q_, -PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -face, face, dehors=1)
 	P.greffer(Q_, VERS_X)
+	etat = R.getstate()
 	for x in FENTES_DE_LA_TOUR:
 		meurtriere_ouverte(P, vers_le_dehors(x), X / 2 - .22 * (HM + 1) / h + .02 - (PASSAGE_DEMI - PASSAGE_MI))
+	R.setstate(etat)
 	etais(P, G, G, X - .3, X - .3, h)
 	hourd(P, G, G, h, 2.5)
 	toit(P, (0, h + 2.45, 0), G / 2 + .55, 6.6, k=6)
@@ -474,7 +511,7 @@ def pan(nom, porte=0, graine=11):
 		if s == porte:
 			moitie_percee(P, x0, x1, s * PORTE_X)
 		else:
-			moitie(P, x0, x1)
+			moitie(P, x0, x1, (s * 4.0, s * 8.6))
 	tour_carree(P)
 	return lier(P, coulures=((HM, 2.6), (9.6, 3.2))), P
 
@@ -535,6 +572,10 @@ def tour_ronde(P):
 	tube(T, (0, 0, 0), r + .3, r - .1, h, "pierre", n=n, k=10, bruit=.08)
 	tube(P, (0, -.5, 0), r + .8, r + .32, 2.2, "moellon", n=n, k=2, bruit=.15, taille=.9)
 	tube(P, (0, 1.7, 0), r + .34, r + .2, .12, "moellon", n=n, k=1)
+	for a in (0, 45, 90):  # les fausses fentes d'avant : leur tirage au sort seulement
+		for y in (3.6, 7.2):
+			t = math.radians(a)
+			cadre_de_fente(Piece("jetee"), place(math.sin(t) * (r + .1), y, math.cos(t) * (r + .1), t), 1.4, .26)
 	salle_de_la_tour_ronde(P, T, r + .3, r - .1, h, n)
 	G, n = r + 1.0, 12
 	bord = lambda i, y, f=1.0: Vector((math.sin(2 * math.pi * i / n) * G * f, y, math.cos(2 * math.pi * i / n) * G * f))
@@ -581,13 +622,13 @@ def coin(nom, volee, graine=22):
 	P = Piece(nom)
 	tour_ronde(P)
 	x, z = Piece("bras_x"), Piece("bras_z")
-	moitie(x, 2.9, 10)
+	moitie(x, 2.9, 10, (5.2, 8.4))
 	# Une rambarde s'arrête à 4,70 m : du palier au chemin de ronde, le héros passe large.
 	x.choc("CollisionBrasX", (5, HM / 2, 0), (10, HM, EP))
 	coursive(x, 2.95, 10, (4.7 if volee else 2.82, 9.9))
 	if volee == "x":
 		escalier(x, 10.9, 3.7)
-	moitie(z, -10, -2.9)
+	moitie(z, -10, -2.9, (-5.2, -8.4))
 	z.choc("CollisionBrasZ", (-5, HM / 2, 0), (10, HM, EP))
 	coursive(z, -10, -2.95, (-9.9, -4.7 if volee else -2.82))
 	if volee == "z":
@@ -606,7 +647,9 @@ def porte_ouest(nom="porte_ouest", graine=23):
 	for s in (-1, 1):
 		fut(T, (s * 3.35, 0, 0), X, D, h, .16, base=0)
 		boite(P, (s * 3.42, -.4, 0), (3.35, 1.7, D + .5), "moellon", sub=(4, 2, 6), bruit=.1, fruit=.05, faces="xXzZY", taille=.9, uvd=(0, 0))
-		moitie(P, *((-10, -4.9) if s < 0 else (4.9, 10)))
+		fente_jetee(s * 3.35, 3.6, -D / 2 + .06, -1)
+		fente_jetee(s * 3.35, 3.6, D / 2 - .06, 1)
+		moitie(P, *((-10, -4.9) if s < 0 else (4.9, 10)), (s * 7.4,))
 		cote = "Gauche" if s < 0 else "Droite"
 		P.choc("CollisionTour" + cote, (s * 3.3, HM / 2, 0), (3.6, HM, 5.4))  # jusqu'aux battants, à 2,7 m
 		P.choc("CollisionCote" + cote, (s * 7.5, HM / 2, 0), (5, HM, EP))

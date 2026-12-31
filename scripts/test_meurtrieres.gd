@@ -99,13 +99,14 @@ func _lancer() -> void:
 		var oeil_lv: Vector3 = longue_vue._oeil() if longue_vue != null else Vector3.ZERO
 		var vue_lv := espace.intersect_ray(PhysicsRayQueryParameters3D.create(oeil_lv, cible.global_position + Vector3.UP,
 			Calques.DECOR | Calques.PERSONNAGES | Calques.ARBRES, [_heros.get_rid()]))
-		var ok := pas_bouge and refus == "" and touchee and retour.is_empty() and not corps.is_empty() and not corps_ennemi.is_empty() \
+		var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)
+		var ok := pas_bouge and refus == "" and touchee and retour.is_empty() and vu_d_en_face and not corps.is_empty() and not corps_ennemi.is_empty() \
 			and dans and camera.distance_to(_heros.global_position + Vector3.UP * 1.6 + vers * 0.9) < 0.05 and not vue_lv.is_empty() and vue_lv["collider"] == cible
 		if ok:
 			touchees += 1
 		else:
-			rates.append("%s (%s) : %s « %s », flèche sur %s, retour %s, corps %s/%s, caméra %s en %s, longue-vue sur %s" % [nom,
-				repere.global_position, "" if pas_bouge else "le héros a bougé,", refus, _nom(vol), _nom(retour), _nom(corps), _nom(corps_ennemi),
+			rates.append("%s (%s) : %s « %s », flèche sur %s, retour %s (l'ennemi le voit : %s), corps %s/%s, caméra %s en %s, longue-vue sur %s" % [nom,
+				repere.global_position, "" if pas_bouge else "le héros a bougé,", refus, _nom(vol), _nom(retour), vu_d_en_face, _nom(corps), _nom(corps_ennemi),
 				dans, camera, _nom(vue_lv)])
 		root.get_node("Debug").noter("meurtrieres", "%s en %s : cible à %.0f m %s" % [nom, repere.global_position,
 			LOIN, "touchée, et le héros touchable" if ok else "MANQUÉE"])

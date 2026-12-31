@@ -91,7 +91,8 @@ static func poser(parent: Node3D, piece: String, ou: Vector3, angle := 0.0) -> N
 			forme.shape = boite
 			forme.position = Vector3(choc["milieu"][0], choc["milieu"][1], choc["milieu"][2])
 			forme.rotation.y = choc["angle"]
-		if String(choc["nom"]).begins_with("CollisionMerlon") or String(choc["nom"]).begins_with("CollisionParapet"):
+		if String(choc["nom"]).begins_with("CollisionMerlon") or String(choc["nom"]).begins_with("CollisionParapet") \
+				or String(choc["nom"]).begins_with("CollisionMeurtriere"):
 			if creneaux == null:
 				creneaux = StaticBody3D.new()
 				creneaux.name = "Creneaux"
@@ -101,6 +102,17 @@ static func poser(parent: Node3D, piece: String, ou: Vector3, angle := 0.0) -> N
 			creneaux.add_child(forme)
 		else:
 			objet.add_child(forme)
+	# Les meurtrières (outils/grand_siege/forteresse.py) : test_meurtrieres_du_verrou.gd s'y place.
+	var reperes := PIECES + piece + "_meurtrieres.json"
+	if FileAccess.file_exists(reperes):
+		var liste: Array = JSON.parse_string(FileAccess.get_file_as_string(reperes))
+		for i in liste.size():
+			var m: Dictionary = liste[i]
+			var repere := Marker3D.new()
+			repere.name = "Meurtriere%d" % (i + 1)
+			repere.position = Vector3(m["lieu"][0], m["lieu"][1], m["lieu"][2])
+			repere.rotation.y = atan2(-float(m["vers"][0]), -float(m["vers"][2]))
+			objet.add_child(repere)
 	parent.add_child(objet)
 	return objet
 

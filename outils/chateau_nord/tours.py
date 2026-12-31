@@ -31,6 +31,13 @@ def grande_tour(nom="grande_tour", graine=24):
 	_volets(P)
 	_logis(P)
 	_entree(P)
+	for x in (-3.0, 0, 3.0):  # les fausses fentes d'avant : leur tirage au sort seulement
+		fente_jetee(x, 7.6, X / 2 - .06, 1)
+	for x in (-2.2, 2.2):
+		for y in (4.2, 7.6):
+			fente_jetee(x, y, -X / 2 + .06, -1)
+			fente_jetee(X / 2 - .06, y, x, 1, "x")
+			fente_jetee(-X / 2 + .06, y, x, -1, "x")
 	_chocs_de_la_grande_tour(P)
 	return lier(P, rayons=16, coulures=((Y - 1.8, 3.0),)), P
 
@@ -47,6 +54,9 @@ def _tour_d_angle(P, sx, sz, T, W, H, ouverte):
 			if ouverte:
 				boite(P, (sx * T + a * 1.55, TERRASSE - .1, sz * T + b * 1.55), (.62, H - TERRASSE, .62), "pierre", sub=(1, 5, 1), bruit=.04, faces="xXzZ")
 				P.choc("CollisionPile", (sx * T + a * 1.55, (TERRASSE + H) / 2, sz * T + b * 1.55), (.6, H - TERRASSE, .6))
+	for y in (5.2,) if ouverte else (5.2, 14.9):
+		fente_jetee(sx * T, y, sz * (T + W / 2 - .1), sz)
+		fente_jetee(sx * (T + W / 2 - .1), y, sz * T, sx, "x")
 	for k in (-1, 1):
 		for e in (-1, 1):
 			poutre(P, (sx * T + k * 1.2, H - 1.3, sz * T + e * (W / 2 - .1)), (sx * T + k * 1.2, H - .1, sz * T + e * 2.4), .2)
@@ -191,6 +201,10 @@ def tour_de_guet(nom="tour_de_guet", graine=25):
 	P.greffer(S, place(0, 0, -4.03))
 	for contour in _trou_du_plancher():
 		P.evider(volume_debout(contour, h - .1, sol + .1))
+	for a, y in ((70, 5.2), (110, 11.6), (200, 6.4), (250, 12.4), (320, 11.0), (20, 13.2)):  # les fausses fentes d'avant : le tirage seul
+		t = math.radians(a)
+		e = r + .22 - .35 * y / h
+		cadre_de_fente(Piece("jetee"), place(math.sin(t) * e, y, math.cos(t) * e - 4.03, t), 1.5, .3)
 	_porche(P, bas)
 	cercle = lambda y: [(math.sin(math.pi * i / 8) * 4.77, y, math.cos(math.pi * i / 8) * 4.77 - 4.03) for i in range(16)]
 	P.choc_plein("CollisionSocle", cercle(-.3) + cercle(bas))
