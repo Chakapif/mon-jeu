@@ -1,0 +1,9 @@
+{
+	"_": "Le grand monde de l'alpha : seulement son bloc « carte », pour le menu et les réglages de la carte d'essai (héros, combats, interface). Sa scène et ses valeurs sont à part : scenes/grand_monde/, scripts/grand_monde/, data/grand_monde/grand_monde.json (le côté de la carte y est). Ni relief, ni lieu.",
+	"carte": {
+		"nom": "Grand monde (alpha)",
+		"explication": "La future carte de l'alpha : un sol nu pour l'instant, à remplir depuis le centre.",
+		"comme": "essai",
+		"scene": "res://scenes/grand_monde/grand_monde.tscn"
+	}
+}

@@ -51,7 +51,7 @@ static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:
 		cartes[nom] = {
 			"nom": carte["nom"],
 			"explication": carte["explication"],
-			"scene": "res://scenes/mondes/%s.tscn" % nom,
+			"scene": carte.get("scene", "res://scenes/mondes/%s.tscn" % nom),  # ailleurs : le grand monde
 			"sauvegarde": "user://sauvegarde_%s.json" % carte.get("sauvegarde", nom),
 			"suffixe": "_" + String(carte.get("sauvegarde", nom)),
 			"reglages": carte.get("comme", "essai") + "+" + Monde.PREFIXE + nom,
