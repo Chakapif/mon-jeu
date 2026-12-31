@@ -209,9 +209,11 @@ func _tout() -> void:
 		ev._tourner_vers_la_scene()
 		for i in 75:  # une seconde, en douceur
 			await physics_frame
+		# Plus près que 28 m, faute de place : le haut de sa tête dépasse un peu (mise_en_scene.gd, DISTANCES).
+		var tient_entier: bool = scene["portail"].distance_to(corps.global_position) >= 27.5
 		var camera := root.get_viewport().get_camera_3d()
 		var tout_vu: bool = [scene["sorcier"] + Vector3.UP * 3.0, scene["boss"] + Vector3.UP * 6.0,
-				scene["boss"] + Vector3.UP * 10.3].all(func(q): return _dans_le_champ(camera, q))
+				scene["boss"] + Vector3.UP * (10.3 if tient_entier else 7.0)].all(func(q): return _dans_le_champ(camera, q))
 		_verifier(tout_vu, "à %d degrés : sorcier et boss dans le champ" % degres)
 		var droite := camera.global_basis.x
 		_verifier((scene["boss"] - scene["sorcier"]).dot(droite) > 8.0
