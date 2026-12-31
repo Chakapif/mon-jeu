@@ -4,32 +4,34 @@ extends "res://outils/pilote_combats/commun.gd"
 ## =============================================================================
 ## La trappe arrachée, la sœur d'Isaure sort la dernière de la cale (scripts/histoire_acte1b/cale.gd).
 ## L'étape « soeur » est un choix : l'abattre à bord, ou descendre et la laisser au navire. Le
-## pilote prend la première option, comme partout : il l'abat. Il la vise (A, D), l'engage d'un
-## clic droit, tire (1), et marche à portée s'il le faut, sur le pont. Ce qu'il lit : la cale et sa
-## sœur. Les autres morts du pont qui le frappent, le pilote s'en défend de lui-même.
+## pilote prend la première option, comme partout : il l'abat (A, D, W sur le pont jusqu'à
+## portée, clic droit, 1). Les autres étapes : le pilote commun (monter à bord, la trappe).
 
-const QUETE := "05_trois_coups_de_cloche"
-
-
-func sait(cle: String) -> bool:
-	return cle == QUETE + "/soeur"
+var _cale: Node3D
 
 
-func jouer(p, der, cle: String) -> String:
-	var cale := noeud_au_script(p, "histoire_acte1b/cale.gd")
-	if cale == null:
-		return "cale : pas de cale sur la carte"
-	var debut: float = p._temps
-	while not vivant(cale.get("soeur")) and der.cle_de_l_etape() == cle and p._temps - debut < 15.0:
-		await p._attendre(0.5)
-	var soeur: Variant = cale.get("soeur")
-	if not vivant(soeur):
-		return "sœur d'Isaure : pas debout en %d s (étape %s)" % [roundi(p._temps - debut), der.cle_de_l_etape()]
-	var navire = cale.navire() if cale.has_method("navire") else null
+func debut(p, etape: Dictionary) -> bool:
+	if str(etape.get("id", "")) != "soeur":
+		return false
+	_cale = noeud_au_script(p, "histoire_acte1b/cale.gd")
+	if _cale == null:
+		p._noter("cale, sœur d'Isaure : pas de cale sur la carte, le pilote commun joue l'étape")
+		return false
+	var depuis: float = p._temps
+	while not vivant(_cale.get("soeur")) and p._temps - depuis < 15.0:
+		await attendre(p, 0.25)
+	if not vivant(_cale.get("soeur")):
+		p._noter("cale, sœur d'Isaure : pas debout en %d s, le pilote commun joue l'étape" % roundi(p._temps - depuis))
+		return false
+	var navire = _cale.navire() if _cale.has_method("navire") else null
 	var a_bord: bool = navire != null and navire.get("pont") != null and navire.pont.porte(p._joueur)
-	p._noter("cale, sœur d'Isaure : debout à %.1f m, héros %s, vie %d / %d ; il l'abat" % [p._distance(soeur),
-		"à bord" if a_bord else "PAS à bord", vie(p), vie_max(p)])
-	var tombee := await abattre(p, der, cle, soeur, 240.0)
-	var dit := "sœur d'Isaure %s ; %s" % ["abattue" if tombee else "PAS abattue", chiffres(p, soeur, debut)]
-	p._noter("cale, sœur d'Isaure : " + dit)
-	return dit
+	viser(p, _cale.soeur, "la sœur d'Isaure, sortie de la cale ; héros %s" % ("à bord" if a_bord else "PAS à bord"))
+	return true
+
+
+func image(p, _etape: Dictionary) -> bool:
+	return frapper(p)
+
+
+func fin(p, _etape: Dictionary) -> void:
+	p._noter("cale, sœur d'Isaure : %s" % chiffres(p))
