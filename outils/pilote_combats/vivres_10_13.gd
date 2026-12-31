@@ -40,6 +40,7 @@ var _temps := 0.0
 var _case: Control
 var _a_mettre: Array = []   # les cases encore à cliquer, quand il s'équipe
 var mises: Array[String] = []
+var _refusees: Array[String] = []
 var _pris := ""
 var _repas := false
 var _avant := 0
@@ -70,7 +71,10 @@ func image(menace: bool) -> bool:
 					var cle: String = _a_mettre.pop_front()
 					for k: Control in _cases():
 						if str(k.get("cle")) == cle and k.is_visible_in_tree():
-							c = k
+							if str(k.tooltip_text).contains("équiper"):
+								c = k
+							else:
+								_refusees.append(cle)  # la bulle ne propose pas de l'équiper
 							break
 				if c == null:
 					_etat = "fermer"
@@ -82,13 +86,21 @@ func image(menace: bool) -> bool:
 					_mains.clic_ecran(c.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 				_depuis = _temps
 		"cliquer":
+			# Le sac ne se remplit à l'écran qu'ouvert : la case se cherche maintenant.
 			if _temps - _depuis >= 0.3:
-				if not is_instance_valid(_case) or not _case.is_visible_in_tree():
-					_noter("la case de %s n'est plus à l'écran" % _pris)
-					_etat = "fermer"
+				_case = null
+				for c: Control in _cases():
+					if c.is_visible_in_tree() and (_repas and _se_mange(c) or not _repas and _se_boit(c)):
+						_case = c
+						break
+				if _case == null:
+					_noter("rien %s dans le sac ouvert" % ("à manger" if _repas else "à boire"))
+					_repas = false
+					_pris = ""
 				else:
+					_pris = str(_case.get("cle"))
 					_mains.clic_ecran(_case.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
-					_etat = "fermer"
+				_etat = "fermer"
 				_depuis = _temps
 		"fermer":
 			if _temps - _depuis >= 0.25:
@@ -117,9 +129,9 @@ func s_equiper_si_mieux(menace: bool) -> bool:
 	var equipement = _arbre.root.get_node("Joueur").personnage.equipement
 	var portes: Dictionary = equipement.portes()
 	var voulues := {}
-	for c: Control in _cases():
-		var cle := str(c.get("cle"))
-		if not str(c.tooltip_text).contains("équiper") or cle in mises:
+	var niveau_du_heros: int = _arbre.root.get_node("Joueur").personnage.obtenir_niveau()
+	for cle: String in _arbre.root.get_node("Joueur").inventaire.vers_dictionnaire():
+		if cle in mises or cle in _refusees or _niveau(cle) > niveau_du_heros:
 			continue
 		var objet: Dictionary = Catalogue.obtenir_objet(cle.get_slice(":", 0))
 		var place := str(objet.get("emplacement", ""))
@@ -192,28 +204,36 @@ func boire_si_il_faut(seuil := SEUIL_BOIRE) -> bool:
 ## Ce que le sac a pour [param boire] (potions de vie) ou pour manger : {nourriture, potions}.
 func reserves() -> Dictionary:
 	var compte := {"nourriture": 0, "potions": 0}
-	for c: Control in _cases():
-		var cle := str(c.get("cle"))
-		var n: int = int(_arbre.root.get_node("Joueur").inventaire.vers_dictionnaire().get(cle, 1))
-		if _se_mange(c):
-			compte["nourriture"] += n
-		elif _se_boit(c):
-			compte["potions"] += n
+	var sac: Dictionary = _arbre.root.get_node("Joueur").inventaire.vers_dictionnaire()
+	for cle: String in sac:
+		var id := cle.get_slice(":", 0)
+		if id in MANGEABLES or str(Catalogue.obtenir_objet(id).get("type", "")) == "nourriture":
+			compte["nourriture"] += int(sac[cle])
+		elif id.ends_with("potion_vie"):
+			compte["potions"] += int(sac[cle])
 	return compte
 
 
 func _prendre(boire: bool) -> bool:
-	for c: Control in _cases():
-		if boire and _se_boit(c) or not boire and _se_mange(c):
-			_case = c
-			_pris = str(c.get("cle"))
-			_repas = not boire
-			_avant = _vie()
-			_etat = "ouvrir"
-			return true
-	if not boire:
-		_rien_a_manger_a = _temps
-	return false
+	if _dans_le_sac(boire).is_empty():
+		if not boire:
+			_rien_a_manger_a = _temps
+		return false
+	_case = null
+	_pris = _dans_le_sac(boire)
+	_repas = not boire
+	_avant = _vie()
+	_etat = "ouvrir"
+	return true
+
+
+# Ce que le sac a (l'inventaire, lu) pour [param boire] (une potion de vie) ou pour manger.
+func _dans_le_sac(boire: bool) -> String:
+	for cle: String in _arbre.root.get_node("Joueur").inventaire.vers_dictionnaire():
+		var id := cle.get_slice(":", 0)
+		if boire and id.ends_with("potion_vie") or not boire and (id in MANGEABLES or str(Catalogue.obtenir_objet(id).get("type", "")) == "nourriture"):
+			return cle
+	return ""
 
 
 func _cases() -> Array:
