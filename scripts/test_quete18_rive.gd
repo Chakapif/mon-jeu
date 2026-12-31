@@ -11,6 +11,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 ## D'où l'on arrive au lac, à pied, de la forteresse et de la route.
 const ARRIVEES := [Vector2(66.0, -84.0), Vector2(56.0, -92.0), Vector2(52.0, -101.0)]
+const ESCALIER := Vector2(67.0, -104.0)  # ses marches y sont à 3 m du sol
 const YEUX_M := 1.7
 const POITRINE_M := 1.2
 
@@ -53,10 +54,13 @@ func _lancer() -> void:
 	await _regarder("les îles rentrées")
 	iles.faire_surgir()
 	_verifier(await _jusqu_a(func() -> bool: return iles.presentes, 30.0), "les îles et leur escalier sont là")
-	iles.visible = true
-	iles.process_mode = Node.PROCESS_MODE_INHERIT
+	current_scene.get_node("Essais/EvenementManche")._presenter("iles", true)
 	for i in 30:
 		await physics_frame
+	var marche: Dictionary = (current_scene as Node3D).get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(Vector3(ESCALIER.x, 30.0, ESCALIER.y), Vector3(ESCALIER.x, 1.0, ESCALIER.y), 1))
+	_verifier(not marche.is_empty() and iles.is_ancestor_of(marche["collider"]), "l'escalier passe bien au-dessus de la rive, en %s : %s" % [ESCALIER,
+		marche["position"].snappedf(0.1) if not marche.is_empty() else "rien"])
 	_fin()._maelle = null  # comme à une carte rouverte : elle est posée de nouveau
 	_fin()._chercher_dans = 0.0
 	await _regarder("les îles sorties")
