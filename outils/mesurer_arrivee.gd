@@ -354,6 +354,12 @@ func _bilan() -> void:
 		par_etape[etape]["images"] += 1
 		par_etape[etape]["ms"] += image["ms"]
 		par_etape[etape]["pire_ms"] = maxf(par_etape[etape]["pire_ms"], image["ms"])
+	var pire := {"ms": 0.0}
+	for image in _images:
+		if image["etape"] != "carte" and image["ms"] > pire["ms"]:
+			pire = image
+	print("MESURE plus long arrêt : %.0f ms (%s), %d objets, %d triangles, %d appels" % [pire["ms"], pire.get("etape", "-"),
+		pire.get("objets", 0), pire.get("triangles", 0), pire.get("appels", 0)])
 	print("MESURE --- bilan par étape ---")
 	for etape: String in ordre:
 		var e: Dictionary = par_etape[etape]
