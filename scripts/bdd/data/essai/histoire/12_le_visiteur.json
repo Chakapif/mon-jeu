@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Puis ce qui reste debout : la porte par où il est parti (l'arène à la dérive, vide), le mur fendu, l'épée à deux mains retrempée à l'enclume, le pont des mille sabres, un toit à soi, et la nuit qui le trouve. Le mur, la forge et le toit se laissent (en_chemin.gd) : l'histoire continue. Place gardée au labyrinthe : entre « sabres » et « maison ». Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
+	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Puis ce qui reste debout : la porte par où il est parti (l'arène à la dérive, vide), le mur fendu, l'épée à deux mains retrempée à l'enclume, le pont des mille sabres, un toit à soi, et la nuit qui le trouve. Le mur, la forge et le toit se laissent (en_chemin.gd) : l'histoire continue. Le mur à refermer sépare les deux duels, le pont et le labyrinthe. Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
 	"titre": "Le visiteur",
 	"acte": 3,
 	"lieu": "la cour vide, puis les portails",
@@ -88,48 +88,6 @@
 			]
 		},
 		{
-			"id": "breche",
-			"type": "script",
-			"script": "res://scripts/histoire/acte3/breche.gd",
-			"trace": "\\[château\\] réparé : (le mur|la tour du mur)",
-			"exemple": "[château] réparé : le mur, 10 pierres, en (86, 30)",
-			"journal": "Un mur de la cour s'est fendu. Casse de la pierre et referme-le.",
-			"lieu": [
-				86,
-				0,
-				27
-			],
-			"ou": "au pied du mur fendu, dans la cour",
-			"mur": "Mur_Sud_1",
-			"moitie": 1,
-			"coups": 2,
-			"en_chemin": {
-				"dit": [
-					{
-						"qui": "",
-						"texte": "Pendant ce temps, un mur s'est fendu. Sans bruit.",
-						"voix": ""
-					},
-					{
-						"qui": "isaure",
-						"texte": "Prends la pioche. La pierre est dehors, elle ne manque pas.",
-						"voix": ""
-					}
-				],
-				"donne": {
-					"pioche": 1
-				},
-				"laisse_apres_s": 300,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Le mur restera ouvert.",
-						"voix": ""
-					}
-				]
-			}
-		},
-		{
 			"id": "forge",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
@@ -198,6 +156,84 @@
 				{
 					"qui": "",
 					"texte": "Il est mort debout. Lui aussi avait dit non.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "breche",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/breche.gd",
+			"trace": "\\[château\\] réparé : (le mur|la tour du mur)",
+			"exemple": "[château] réparé : le mur, 10 pierres, en (86, 30)",
+			"journal": "Un mur de la cour s'est fendu. Casse de la pierre et referme-le.",
+			"lieu": [
+				86,
+				0,
+				27
+			],
+			"ou": "au pied du mur fendu, dans la cour",
+			"mur": "Mur_Sud_1",
+			"moitie": 1,
+			"coups": 2,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Pendant ce temps, un mur s'est fendu. Sans bruit.",
+						"voix": ""
+					},
+					{
+						"qui": "isaure",
+						"texte": "Prends la pioche. La pierre est dehors, elle ne manque pas.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"pioche": 1
+				},
+				"laisse_apres_s": 300,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Le mur restera ouvert.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
+			"id": "labyrinthe",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
+			"trace": "\\[histoire\\] passage : retour de labyrinthe",
+			"exemple": "[histoire] passage : retour de labyrinthe",
+			"journal": "Passe la porte du labyrinthe. Bats ce qui garde l'autre côté.",
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour vide, parmi les portes",
+			"monde": "labyrinthe",
+			"vaincu": "^\\[talos\\] vaincu",
+			"combat": "le gardien de bronze vaincu, puis le retour",
+			"dedans": [
+				{
+					"qui": "",
+					"texte": "Des murs, jusqu'à la mer. Certains bougent.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Du bronze, face contre terre. On l'avait posé là pour garder une porte.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Lui n'avait rien refusé. On ne lui avait rien demandé.",
 					"voix": ""
 				}
 			]
