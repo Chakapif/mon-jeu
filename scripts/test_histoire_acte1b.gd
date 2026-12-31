@@ -465,25 +465,16 @@ func _tester_le_navire(cale: Node3D) -> void:
 	if navire.pont == null:
 		return
 	# Comme un joueur, la touche avancer tenue : de la grève, dans l'eau jusqu'au pied du mât
-	# cassé, le long du mât jusqu'au pont, puis jusqu'à la trappe ; F. Le navire avance pendant
-	# ce temps, les points le suivent. Les coups ne sont pas l'essai.
+	# cassé, le long du mât jusqu'au pont, par l'escalier côté côte jusqu'au pont arrière,
+	# puis jusqu'à la trappe ; F. Le navire avance pendant ce temps, les points le suivent.
+	# Les coups ne sont pas l'essai.
 	var pont: Node3D = navire.pont
 	_joueur.get_node("CombatJoueur").intouchable = true
 	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
-	print("    la trappe, sur le pont : %s" % pont.to_local(navire.trappe.global_position).snappedf(0.01))
-	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
-	for zq in range(-8, -21, -1):
-		var z := zq * 0.25
-		var ligne := "    pont z %+5.2f :" % z
-		for xq in range(-16, 17, 2):
-			var x := xq * 0.25
-			var p := pont.to_global(Vector3(x, 0.0, z))
-			var touche: Dictionary = espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 30.0, p + Vector3.DOWN * 2.0, Calques.DECOR))
-			ligne += " %4.1f" % pont.to_local(touche["position"]).y if not touche.is_empty() and touche["collider"] == pont else "    ."
-		print(ligne)
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
 	await _images(10)
-	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0), Vector3(-1.9, 0.0, -7.6)],
+	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
+		Vector3(2.9, 0.0, 1.8), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, -4.5), Vector3(1.0, 0.0, -7.0)],
 		"de la grève à la trappe, par le mât", 0.8, 40.0), "à pied et à la nage, de la grève jusqu'à la trappe, par le mât cassé")
 	_verifier(navire.a_bord, "à bord")
 	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
