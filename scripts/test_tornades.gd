@@ -31,6 +31,7 @@ func _lancer() -> void:
 	await _toujours_a_portee()
 	await _aspire_et_relache()
 	await _a_pied_jete()
+	await _jamais_dans_un_mur()
 	await _souffles_chauds()
 	_reglages_de_la_carte()
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
@@ -207,6 +208,53 @@ func _a_pied_jete() -> void:
 	tornades.queue_free()
 	heros.queue_free()
 	await _images(2)
+
+
+# Jeté droit sur un mur, il retombe à côté, là où il tient debout : jamais dedans. Quatre
+# directions, un mur chaque fois sur son point de chute, un sol sous tout le combat.
+func _jamais_dans_un_mur() -> void:
+	_journal.clear()
+	var heros := _heros()
+	root.add_child(heros)
+	var tornades: Node3D = await _poser([heros])
+	var r: Dictionary = tornades.reglages
+	var sol := _bloc(Vector3(float(r["centre"][0]), -0.5, float(r["centre"][2])), Vector3(400.0, 1.0, 400.0))
+	var tornade: Node3D = tornades.vives()[0]
+	var dedans := 0
+	var debout := 0
+	var pire := INF
+	for sens: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var depart: Vector3 = tornade.pied() + sens * 1.5
+		var mur := _bloc(depart + sens * float(r["jet_m"]) + Vector3.UP * 3.0, Vector3(4.0, 6.0, 4.0))
+		await _images(2)
+		heros.global_position = depart
+		await _images(int(float(r["jet_s"]) / PAS) + 10)
+		var chute := heros.global_position
+		var ecart := (chute - mur.global_position).abs()
+		var dans_le_mur := ecart.x < 2.0 and ecart.z < 2.0 and chute.y < 6.0
+		dedans += int(dans_le_mur)
+		debout += int(root.get_node("Sauvegarde").position_valide(heros, chute))
+		pire = minf(pire, maxf(ecart.x, ecart.z))
+		mur.queue_free()
+		await _images(int(float(r["reprend_apres_s"]) / PAS) + 5)
+	_verifier(dedans == 0 and debout == 4, "jeté sur un mur, 4 fois : jamais dedans (%d), toujours debout (%d sur 4), à %.1f m au moins de son milieu" % [
+		dedans, debout, pire])
+	sol.queue_free()
+	tornades.arreter()
+	tornades.queue_free()
+	heros.queue_free()
+	await _images(2)
+
+
+func _bloc(centre: Vector3, taille: Vector3) -> StaticBody3D:
+	var bloc := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	(forme.shape as BoxShape3D).size = taille
+	bloc.add_child(forme)
+	root.add_child(bloc)
+	bloc.global_position = centre
+	return bloc
 
 
 # Tombé au sol, on redécolle sur un souffle chaud, sur la terre ferme ; il ne blesse pas.
