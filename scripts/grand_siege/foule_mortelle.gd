@@ -144,7 +144,7 @@ func _frapper(lui: CharacterBody3D, serres: int) -> void:
 	for mort in _autour:
 		if is_instance_valid(mort):
 			mort._jouer(mort.anim_attaque, true)
-	var personnage: Node = get_node("/root/Joueur").personnage
+	var personnage: RefCounted = get_node("/root/Joueur").personnage
 	var avant: int = personnage.obtenir_pv()
 	var debug := get_node("/root/Debug")
 	debug.annoncer_attaque("l'armée des morts", "seul au milieu de la foule")

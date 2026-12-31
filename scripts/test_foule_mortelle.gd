@@ -31,7 +31,7 @@ func _dit(morceau: String) -> Array[String]:
 	return _lignes.filter(func(l: String) -> bool: return morceau in l)
 
 
-func _personnage() -> Node:
+func _personnage() -> RefCounted:
 	return root.get_node("Joueur").personnage
 
 
