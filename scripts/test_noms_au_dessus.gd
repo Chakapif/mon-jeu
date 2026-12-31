@@ -133,7 +133,7 @@ func _sans_recouvrement(barres: CanvasLayer, liste: Array, quand: String) -> voi
 			if (vues[i].rect as Rect2).intersects(vues[j].rect):
 				paires += 1
 				print("  %s : %s et %s" % [quand, vues[i].rect, vues[j].rect])
-	_verifier(paires == 0 and vues.size() >= 12, "%s : rien ne se recouvre (%d noms et barres)" % [quand, vues.size()])
+	_verifier(paires == 0 and vues.size() >= (12 if barres._barres_allumees else 2), "%s : rien ne se recouvre (%d noms et barres)" % [quand, vues.size()])
 
 
 func _cliquer(bouton: MouseButton, ou: Vector2) -> void:
