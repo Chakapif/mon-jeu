@@ -15,7 +15,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `boule_de_feu_impact_1.ogg` | Designed Fire - Impacts - Complex | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421881/ |
 | `boule_de_feu_impact_2.ogg` | explosion_high_to_low_2.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/402005/ |
 | `boule_de_feu_impact_3.ogg` | loud explosion 131231_04.wav | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/212594/ |
-| `boule_de_feu_vol_1.ogg` | HQ Flamethrower - Burning | Quaker540 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/214456/ |
+| `boule_de_feu_vol_1.ogg` | HQ Flamethrower - Burning (à l’écran : sans titre) | Quaker540 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/214456/ |
 | `cloche_du_chateau_1.ogg` | Church Clock Strikes 1.wav | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/219047/ |
 | `cri_alerte_dragonnet_1.ogg` | CREATURE_SMALL_HIGH_PITCH_ROAR.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/121893/ |
 | `cri_alerte_draugr_1.ogg` | Zombie Breathing Groan | xSylviaMoonx | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/377337/ |
@@ -91,7 +91,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `siege_cri_de_la_charge_2.ogg` | Battle Cry 5 | LiamG_SFX | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/323083/ |
 | `siege_cri_de_la_charge_3.ogg` | Warcry Yarghh! - British Male | theuncertainman | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/402645/ |
 | `siege_defenseur_tombe_1.ogg` | male scream.aif | MAJ061785 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/85554/ |
-| `siege_defenseur_tombe_2.ogg` | Man Getting Shot.wav | 18hiltc | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/198121/ |
+| `siege_defenseur_tombe_2.ogg` | Man Getting Shot.wav (à l’écran : sans titre) | 18hiltc | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/198121/ |
 | `siege_echelle_1.ogg` | Hit on wood - 2 | Aiwha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/190020/ |
 | `siege_echelle_2.ogg` | Hit on wood - 5 | Aiwha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/190025/ |
 | `siege_galop_1.ogg` | Horse Galopp Race Pferderennen 01 .mp3 | taddeo67 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/392235/ |
@@ -106,7 +106,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `siege_tonnerre_1.ogg` | 2 distant thunder claps.wav | mattoad | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/434352/ |
 | `siege_tonnerre_2.ogg` | thunderclap.wav | heptor | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/155833/ |
 | `soldat_accroupi_1.ogg` | handleSmallLeather.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/handleSmallLeather.ogg`, voir `License.txt` à côté |
-| `soldat_avion_arrive_1.ogg` | ps_fast_flighby_01.wav | laribum | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/215447/ |
+| `soldat_avion_arrive_1.ogg` | ps_fast_flighby_01.wav (à l’écran : sans titre) | laribum | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/215447/ |
 | `soldat_avion_bombe_1.ogg` | metalPot1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalPot1.ogg`, voir `License.txt` à côté |
 | `soldat_avion_bombe_impact_1.ogg` | Explosion | frolickingdp1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/353928/ |
 | `soldat_avion_canon_1.ogg` | Mk 46 30mm gun - single shot (à l’écran : sans titre) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/162258/ |
@@ -114,9 +114,9 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `soldat_avion_touche_1.ogg` | BS_Hit_15.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/337354/ |
 | `soldat_chargeur_mis_1.ogg` | metalLatch.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalLatch.ogg`, voir `License.txt` à côté |
 | `soldat_chargeur_retire_1.ogg` | Ratchet - Vlc - Tighten 1 | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386203/ |
-| `soldat_culasse_1.ogg` | Airsoft GBB-r M4 | IlDucci | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/198952/ |
-| `soldat_douille_1.ogg` | Shell_.30-06_Winchester_01.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/158993/ |
-| `soldat_douille_2.ogg` | Shell_.30-06_Winchester_03.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/158997/ |
+| `soldat_culasse_1.ogg` | Leg vise - Slide | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386195/ |
+| `soldat_douille_1.ogg` | Silver Quarter 3 | greenvwbeetle | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/423339/ |
+| `soldat_douille_2.ogg` | Silver Quarter 1 | greenvwbeetle | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/423335/ |
 | `soldat_fusil_baisse_1.ogg` | beltHandle2.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/beltHandle2.ogg`, voir `License.txt` à côté |
 | `soldat_fusil_leve_1.ogg` | beltHandle1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/beltHandle1.ogg`, voir `License.txt` à côté |
 | `soldat_goupille_1.ogg` | Ratchet - Vlc - Tighten 1 short | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386204/ |

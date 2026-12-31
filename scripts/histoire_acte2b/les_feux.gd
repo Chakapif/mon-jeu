@@ -9,6 +9,8 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ##
 ## Des feux allumés avant la quête, par jeu : la pluie les a éteints, une seule fois
 ## (« vu:feux_eteints » dans la mémoire du monde).
+## Un feu qu'on ne prend pas ne retient pas l'histoire : la chaîne est coupée (« perdu:feux »), les
+## étapes des feux passent, il reste le repli.
 ## Avec le siège en deux temps : le départ vers la gorge attend le dernier feu.
 
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
@@ -16,9 +18,11 @@ const LIEU := "feux"
 const GROUPE_SIEGE := &"siege_deux_temps"
 const RETENUE := "quete_10b"
 const DEJA_VU := "vu:feux_eteints"
+const LAISSE := "perdu:feux"
 const REGARDE_S := 0.5
 
 var _dans := 0.0
+var _pres_s := 0.0  # au pied du bûcher de l'étape
 
 
 func _physics_process(delta: float) -> void:
@@ -39,6 +43,33 @@ func _physics_process(delta: float) -> void:
 	if lieu.buchers[rang - 1].allume:
 		passage("feu %d pris" % rang)
 		deroulement.finir_etape(str(etape.get("id", "")))
+	elif memoire().sait(LAISSE):  # la chaîne est déjà coupée : ce feu-là ne sert plus
+		_laisser(rang, "")
+	elif reglages.has("laisse_a"):
+		_voir_s_il_laisse(rang, lieu.buchers[rang - 1].global_position)
+
+
+# Il est déjà à la porte de guerre, ou il est resté longtemps au pied du bûcher sans le prendre.
+func _voir_s_il_laisse(rang: int, bucher: Vector3) -> void:
+	var lui := heros()
+	if lui == null:
+		return
+	var ici := Vector2(lui.global_position.x, lui.global_position.z)
+	var porte: Array = reglages["laisse_a"]
+	if ici.distance_to(Vector2(bucher.x, bucher.z)) <= float(reglages["pres_m"]):
+		_pres_s += REGARDE_S
+	if ici.distance_to(Vector2(porte[0], porte[1])) <= float(porte[2]):
+		_laisser(rang, "il est à la porte de guerre")
+	elif _pres_s >= float(reglages["laisse_apres_s"]):
+		_laisser(rang, "%d s au pied du bûcher" % roundi(_pres_s))
+
+
+func _laisser(rang: int, pourquoi: String) -> void:
+	if pourquoi != "":
+		dire(reglages.get("dit_laisse", []))
+	memoire().noter(LAISSE)
+	passage("feu %d laissé%s" % [rang, " : " + pourquoi if pourquoi != "" else ""])
+	deroulement.finir_etape(str(etape.get("id", "")))
 
 
 func _commencer() -> void:

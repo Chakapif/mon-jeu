@@ -15,6 +15,8 @@ uniform sampler2D fentes : source_color, hint_default_black, filter_linear_mipma
 uniform float vulnerable = 0.0;  // 0 : éteint ; la force des fentes allumées
 uniform float terne = 0.0;       // 0 à 1 : la pierre s'assombrit et perd sa couleur
 uniform vec3 vulnerable_couleur : source_color = vec3(1.0);
+uniform float fendille = 0.0;    // la foudre est passée près : ses fentes brillent en bleu, un instant
+uniform vec3 fendille_couleur : source_color = vec3(0.62, 0.78, 1.0);
 
 void fragment() {
 	vec3 roche = texture(couleur, UV).rgb;
@@ -29,7 +31,7 @@ void fragment() {
 	vec3 teint = mix(roche * mix(1.0, 0.6, mouille), mousse * (0.6 + 0.8 * fin), vert);
 	ALBEDO = mix(teint, vec3(dot(teint, vec3(0.3, 0.59, 0.11)) * 0.45), terne);
 	vec3 feu = texture(fentes, UV).rgb;
-	EMISSION = vulnerable_couleur * smoothstep(0.12, 0.55, max(feu.r, feu.g)) * vulnerable;
+	EMISSION = (vulnerable_couleur * vulnerable + fendille_couleur * fendille) * smoothstep(0.12, 0.55, max(feu.r, feu.g));
 	ROUGHNESS = mix(1.0, 0.5, mouille * (1.0 - vert));
 	SPECULAR = mix(0.03, 0.28, mouille * (1.0 - vert));
 }

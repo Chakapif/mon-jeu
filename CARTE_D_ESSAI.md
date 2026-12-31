@@ -797,7 +797,7 @@ Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre l
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Entre le crépitement et l'éclair (s) | 2 | 2 | `scripts/bdd/data/lieux_vivants/orages.json` |
-| Rayon de l'éclair (m) | 4 | 4 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| Rayon de l'éclair (m) | 12 | 12 | `scripts/bdd/data/lieux_vivants/orages.json` |
 | Temps où le gardien reste fendu (s) | 6 | 6 | `scripts/bdd/data/lieux_vivants/orages.json` |
 | Vitesse du gardien (m/s) | 4.4 | 4.4 | `scripts/bdd/data/lieux_vivants/orages.json` |
 | Il jette les lances sous (part de sa vie) | 0.5 | 0.5 | `scripts/bdd/data/lieux_vivants/orages.json` |

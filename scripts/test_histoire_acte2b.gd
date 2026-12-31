@@ -41,6 +41,7 @@ func _lancer() -> void:
 	await _tester_les_vagues()
 	await _tester_le_siege_en_deux_temps()
 	await _tester_les_feux()
+	await _tester_les_feux_laisses()
 	await _tester_la_nuit()
 	await _tester_la_pierre()
 	_tester_apres_la_nuit()
@@ -408,7 +409,7 @@ func _tester_les_feux() -> void:
 	var joueur := root.get_node("Joueur")
 	var lieu := _faux(FAUX_LIEU)
 	for i in 7:
-		lieu.buchers.append({"allume": true})
+		lieu.buchers.append({"allume": true, "global_position": Vector3(1000.0, 0.0, 0.0)})
 	lieu.add_to_group(&"lieux_vivants")
 	root.add_child(lieu)
 	var d := _nouveau(joueur)
@@ -446,6 +447,48 @@ func _tester_les_feux() -> void:
 			script.queue_free()
 	lieu.queue_free()
 	await _attendre(0.1)
+
+
+# La colline laissée : resté au pied du bûcher, ou parti à la porte de guerre. La quête continue.
+func _tester_les_feux_laisses() -> void:
+	print("\n-- Les feux qu'on laisse --")
+	var joueur := root.get_node("Joueur")
+	var reglages: Dictionary = Recit.trouver("10b")["etapes"][1]["reglages"]
+	var temps: Variant = reglages["laisse_apres_s"]
+	_verifier(float(temps) >= 180.0, "il a le temps d'essayer (%d s au pied du bûcher)" % temps)
+	reglages["laisse_apres_s"] = 1.0
+	for comment: String in ["au pied du bûcher", "il est à la porte de guerre"]:
+		_lignes.clear()
+		var lieu := _faux(FAUX_LIEU)
+		for i in 7:
+			lieu.buchers.append({"allume": i == 0, "global_position": Vector3(40.0, 0.0, 72.0)})
+		lieu.add_to_group(&"lieux_vivants")
+		root.add_child(lieu)
+		var heros := CharacterBody3D.new()
+		heros.add_to_group("joueur")
+		root.add_child(heros)
+		heros.global_position = Vector3(300.0, 0.0, 300.0)
+		var d := _nouveau(joueur)
+		d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
+		d.script_demande.connect(func(etape: Dictionary) -> void:
+			var script: Node = load(str(etape["script"])).new()
+			root.add_child(script)
+			script.commencer(d, etape))
+		d.preparer("10b")
+		joueur.histoire.noter("vu:feux_eteints")
+		d.finir_etape("torche")
+		await _attendre(2.0)
+		_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/colline", "loin de tout, la colline attend")
+		heros.global_position = Vector3(45.0, 0.0, 75.0) if comment == "au pied du bûcher" else Vector3(-75.0, 0.0, -200.0)
+		await _attendre(3.5)
+		_verifier(_au_journal("passage : feu 2 laissé : .*" + comment) and _au_journal("passage : feu 6 laissé"), "%s : la chaîne est coupée" % comment)
+		_verifier(joueur.histoire.sait("perdu:feux") and str(d.cle_de_l_etape()) in ["10b_les_sept_feux/repli", "11_la_nuit_du_grand_siege/route"], "la quête continue (%s)" % d.cle_de_l_etape())
+		_verifier(_au_journal("dit :  : Personne, au loin, ne verra rien") and not _au_journal("dit :  : Un feu répond"), "ce qui est dit va avec ce qui s'est passé")
+		d.preparer(1)
+		await _attendre(1.2)
+		heros.free()
+		lieu.free()
+	reglages["laisse_apres_s"] = temps
 
 
 # La vraie carte : /histoire 10b, un pilote aux vraies touches, la partie écrite et relue au milieu.

@@ -83,6 +83,8 @@ func _lancer() -> void:
 
 func _la_nuit(d: Variant, quand: String) -> void:
 	d.preparer(2)
+	for etape: String in ["route", "bombes", "point"]:
+		d.finir_etape(etape)
 	_joueur.global_position = _au_sol(Vector3(68, 0, -2)) + Vector3.UP * 0.3
 	await _attendre(12.0)  # la nuit tombe en 8 s, les torches s'allument en 3
 	_joueur.global_position = _au_sol(Vector3(84, 0, 8)) + Vector3.UP * 0.3

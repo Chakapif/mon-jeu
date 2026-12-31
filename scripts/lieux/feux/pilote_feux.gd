@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Il joue avec les vraies touches et suit la carte des chemins. Il prend la torche au
 ## brasero, la porte aux seuls bûchers qui ne répondent pas tout seuls, sort des coups
-## annoncés. Sa
+## annoncés, et abat en chemin ceux qui le poursuivent. Sa
 ## flamme morte devant des gardes, il s'en débarrasse avant d'aller en rechercher une.
 ##   var pilote := Pilote.new(heros, feux)
 ##   pilote.maladresse = 0.5     part des coups annoncés qu'il voit trop tard
@@ -12,7 +12,9 @@ extends RefCounted
 
 const Porteur := preload("res://scripts/lieux/porteur.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Calques := preload("res://scripts/calques.gd")
 const MARGE_M := 0.7
+const SUIT_M := 7.0
 const EN_RETARD_S := 0.15
 const ATTAQUES := ["coup_puissant", "lancer_poignards"]
 
@@ -47,6 +49,11 @@ func jouer() -> void:
 		return
 	if _esquiver():
 		return
+	var gene := _qui_le_suit()
+	if gene != null:  # ceux du chemin : traînés jusqu'au bûcher, ils empêchent le bois de prendre
+		if _courir_a(gene.global_position, 1.9):
+			_frapper(gene)
+		return
 	if not _lieu.vive and _combattre():
 		return
 	if _porteur.porte() == null:
@@ -71,6 +78,28 @@ func _tenir_bon(bucher: Node3D) -> void:
 		if is_instance_valid(garde) and garde.est_vivant() and garde.global_position.distance_to(_heros.global_position) < 6.0:
 			_frapper(garde)
 			return
+
+
+# L'ennemi le plus proche qui le poursuit, à moins de SUIT_M, gardes mis à part ; null : personne.
+func _qui_le_suit() -> CharacterBody3D:
+	var gardes := _gardes()
+	var mieux: CharacterBody3D = null
+	var pres := SUIT_M
+	for ennemi: Node in _lieu.get_tree().get_nodes_in_group("ennemis"):
+		if not ennemi is CharacterBody3D or ennemi in gardes or not ennemi.has_method("est_vivant") or not ennemi.est_vivant() \
+				or ennemi.get("etat") == null or not ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]:
+			continue
+		var loin: float = ennemi.global_position.distance_to(_heros.global_position)
+		if loin < pres and _voit(ennemi):
+			pres = loin
+			mieux = ennemi
+	return mieux
+
+
+# Rien du décor entre eux : un poignard lancé à travers la colline ne touche personne.
+func _voit(qui: Node3D) -> bool:
+	var rayon := PhysicsRayQueryParameters3D.create(_heros.global_position + Vector3.UP * 1.2, qui.global_position + Vector3.UP * 1.2, Calques.DECOR)
+	return _heros.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
 
 
 func _combattre() -> bool:
@@ -101,6 +130,9 @@ func _le_feu_le_plus_proche() -> Vector3:
 
 
 func _frapper(garde: CharacterBody3D) -> void:
+	if not _voit(garde):
+		_courir_a(garde.global_position, 0.5)  # derrière la pente : on y va, on ne tire pas dedans
+		return
 	_heros.get_node("Ciblage").choisir(garde)
 	var vers := garde.global_position - _heros.global_position
 	_heros.cap = atan2(vers.x, vers.z)

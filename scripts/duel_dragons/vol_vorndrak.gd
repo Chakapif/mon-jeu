@@ -354,8 +354,9 @@ func _reculer() -> void:
 	vers = vers.normalized() if vers.length() > 0.5 else Vector3.BACK
 	vers = vers.rotated(Vector3.UP, deg_to_rad(tirage.randf_range(-1.0, 1.0) * reglage("angle_deg")))
 	_depart = ici + vers * reglage("recule_m") + Vector3.UP * 3.0
-	var sol: Vector3 = duel.attaques._sol(_depart)
-	_depart.y = maxf(_depart.y, sol.y + 4.0)
+	var sol: Variant = duel.attaques.sol_sous(_depart)  # rien dessous : il garde sa hauteur
+	if sol != null:
+		_depart.y = maxf(_depart.y, sol.y + 4.0)
 
 
 # Le trajet est fixé ici : il ne tournera plus. Des braises tombent sur toute sa longueur.

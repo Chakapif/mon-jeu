@@ -7,10 +7,20 @@ extends Node
 ## qui ouvre la liste de toutes les autres cartes. Rien n'est caché : ce qui se joue se
 ## trouve là. Les textes : data/joueurs.json, « accueil ». Il se met dans la colonne de
 ## l'accueil, à la place de nos boutons : ouvrir une carte reste l'affaire d'accueil.gd.
+## « Nouvelle partie », à côté de « Continuer » : une question, puis l'histoire repart du début.
+## L'ancienne partie n'est pas effacée, elle est rangée à côté (RANGEE). « Options » : les
+## touches et le volume, comme dans Échap ; le reste (image, style) se règle en jeu.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
+const PageTouches := preload("res://scripts/page_touches.gd")
+const Credits := preload("res://scripts/livraison/credits.gd")
+const MenuPause := preload("res://scripts/menu_pause.gd")
+const Liste := preload("res://scripts/liste_a_tester.gd")
+## Le nom d'une partie remplacée : « sauvegarde.json.remplacee-1767160000 ». Pour la reprendre,
+## jeu fermé : lui rendre son nom.
+const RANGEE := ".remplacee-%d"
 const DOUX := Color(0.75, 0.78, 0.84)
 const ETAT := Color(0.95, 0.85, 0.5)
 
@@ -18,6 +28,9 @@ var _accueil: Control
 var _textes: Dictionary
 var _jouer: VBoxContainer
 var _autres: VBoxContainer
+var _question: VBoxContainer
+var _options: VBoxContainer
+var _touches: Control
 var _bouton_jouer: Button
 var _bouton_autres: Button
 
@@ -33,7 +46,15 @@ func _ready() -> void:
 	_autres = _page(colonne, "AutresMondes")
 	_creer_jouer()
 	_creer_les_autres()
-	montrer_les_autres(false)
+	_question = _page(colonne, "Question")
+	_creer_la_question()
+	_options = _page(colonne, "Options")
+	_creer_les_options()
+	_touches = PageTouches.new()
+	_touches.visible = false
+	colonne.add_child(_touches)
+	_touches.retour.connect(func() -> void: montrer(_options))
+	montrer(_jouer)
 	_noter("ouvert : « %s », %d autres mondes" % [_bouton_jouer.text, _autres.get_node("Liste").get_child_count()])
 
 
@@ -61,13 +82,84 @@ func _creer_jouer() -> void:
 	var ecart := Control.new()
 	ecart.custom_minimum_size.y = 28.0
 	_jouer.add_child(ecart)
-	_bouton_autres = _bouton(_jouer, _textes["autres"], Vector2(220, 40), 18, montrer_les_autres.bind(true))
-	_bouton_autres.name = "Autres"
-	_bouton_autres.flat = true
-	var quitter := _bouton(_jouer, "Quitter", Vector2(220, 40), 18, func() -> void:
+	if continue_:
+		_discret(_jouer, "Nouvelle", _textes["nouvelle"], func() -> void: montrer(_question))
+	_bouton_autres = _discret(_jouer, "Autres", _textes["autres"], montrer_les_autres.bind(true))
+	var deux := HBoxContainer.new()
+	deux.name = "Deux"
+	deux.alignment = BoxContainer.ALIGNMENT_CENTER
+	_jouer.add_child(deux)
+	_discret(deux, "Options", _textes["options"], func() -> void: montrer(_options)).custom_minimum_size.x = 140.0
+	_discret(deux, "Credits", _textes["credits"], func() -> void: Credits.ouvrir(_accueil)).custom_minimum_size.x = 140.0
+	_discret(_jouer, "Quitter", "Quitter", func() -> void:
 		_noter("le jeu se ferme")
 		get_tree().quit())
-	quitter.flat = true
+
+
+func _discret(parent: Control, nom: String, texte: String, action: Callable) -> Button:
+	var bouton := _bouton(parent, texte, Vector2(220, 36), 18, action)
+	bouton.name = nom
+	bouton.flat = true
+	return bouton
+
+
+# Une seule question ; le choix du clavier est sur « Garder ma partie ».
+func _creer_la_question() -> void:
+	var texte := _texte(_question, str(_textes["question"]).format({"etat": _etat(_textes["histoire"]).to_lower()}), 520.0, Color.WHITE)
+	texte.name = "Texte"
+	texte.add_theme_font_size_override("font_size", 22)
+	_bouton(_question, _textes["garder"], Vector2(300, 56), 22, func() -> void: montrer(_jouer)).name = "Garder"
+	_bouton(_question, _textes["recommencer"], Vector2(300, 56), 22, recommencer).name = "Recommencer"
+
+
+## L'ancienne partie est rangée à côté, et l'histoire s'ouvre du début, premiers pas compris.
+## Si elle ne peut pas être rangée, rien ne change et la partie reste.
+func recommencer() -> void:
+	var histoire: String = _textes["histoire"]
+	var chemin: String = get_node("/root/Sauvegarde").chemin_de(histoire)
+	if not ranger(chemin):
+		_noter("nouvelle partie impossible : « %s » n'a pas pu être rangée, rien n'a changé" % chemin.get_file())
+		montrer(_jouer)
+		return
+	ranger(Liste.ETAT_PREMIERS_PAS)
+	_noter("nouvelle partie : l'ancienne est rangée à côté de « %s »" % chemin.get_file())
+	_accueil.choisir(histoire)
+
+
+## Donne à ce fichier son nom de partie remplacée ; vrai s'il n'est plus à sa place.
+static func ranger(chemin: String) -> bool:
+	if not FileAccess.file_exists(chemin):
+		return true
+	return DirAccess.rename_absolute(chemin, chemin + RANGEE % int(Time.get_unix_time_from_system())) == OK
+
+
+# Les touches et le volume : ce qu'on règle avant de jouer.
+func _creer_les_options() -> void:
+	_bouton(_options, _textes["touches"], Vector2(300, 56), 22, func() -> void: montrer(_touches)).name = "Touches"
+	var sons := get_node("/root/Sons")
+	var grille := GridContainer.new()
+	grille.name = "Volumes"
+	grille.columns = 2
+	grille.add_theme_constant_override("h_separation", 16)
+	grille.add_theme_constant_override("v_separation", 10)
+	grille.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for nom: String in MenuPause.VOLUMES:
+		var texte := Label.new()
+		texte.text = MenuPause.VOLUMES[nom]
+		grille.add_child(texte)
+		var reglette := HSlider.new()
+		reglette.name = "Volume_" + nom
+		reglette.max_value = 1.0
+		reglette.step = 0.05
+		reglette.custom_minimum_size.x = 260.0
+		reglette.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reglette.set_value_no_signal(sons.obtenir_volume(nom))
+		reglette.value_changed.connect(func(valeur: float) -> void: sons.definir_volume(nom, valeur, false))
+		grille.add_child(reglette)
+	_options.add_child(grille)
+	_bouton(_options, _textes["retour"], Vector2(220, 44), 18, func() -> void:
+		sons.garder_les_volumes()
+		montrer(_jouer)).name = "Retour"
 
 
 func _creer_les_autres() -> void:
@@ -105,17 +197,33 @@ func _ligne(liste: Control, id: String, nom: String, texte: String, etat: String
 
 
 func montrer_les_autres(oui: bool) -> void:
-	if oui:
-		_noter("« %s » ouvert" % _textes["autres"])
-	_jouer.visible = not oui
-	_autres.visible = oui
-	((_autres.get_node("Liste").get_child(0).get_node("Bouton") if oui else _bouton_jouer) as Button).grab_focus()
+	montrer(_autres if oui else _jouer)
 
 
+## Une page à la fois, son premier bouton choisi au clavier.
+func montrer(page: Control) -> void:
+	for autre: Control in [_jouer, _autres, _question, _options, _touches]:
+		autre.visible = autre == page
+	if page != _jouer:
+		_noter("page « %s »" % page.name)
+	if page == _jouer:
+		_bouton_jouer.grab_focus()
+	elif page == _autres:
+		(_autres.get_node("Liste").get_child(0).get_node("Bouton") as Button).grab_focus()
+	elif page == _question:
+		(_question.get_node("Garder") as Button).grab_focus()
+	elif page == _options:
+		(_options.get_node("Touches") as Button).grab_focus()
+
+
+# Échap : la page d'avant. Pas pendant qu'une touche se choisit (page_touches.gd la prend).
 func _unhandled_input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("ui_cancel") and _autres.is_visible_in_tree():
-		montrer_les_autres(false)
-		get_viewport().set_input_as_handled()
+	if not evenement.is_action_pressed("ui_cancel") or _jouer.is_visible_in_tree() or _accueil.chargement.visible:
+		return
+	if _options.is_visible_in_tree():
+		get_node("/root/Sons").garder_les_volumes()
+	montrer(_options if _touches.is_visible_in_tree() else _jouer)
+	get_viewport().set_input_as_handled()
 
 
 func _etat(carte: String) -> String:
