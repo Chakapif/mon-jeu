@@ -41,15 +41,16 @@ func _lancer() -> void:
 	nuit.reglages["debout_max"] = 0
 	root.get_node("Joueur").personnage.immortel = true
 	var mine: Node3D = nuit.suite.mine
-	# La deuxième vague : on abat le premier, le second court encore.
-	var abattu := false
-	for i in 60 * 60:
-		await _image()
-		if mine.vagues >= 2 and not abattu and not mine.porteurs().is_empty() and mine.porteurs()[0].global_position.z > -24.0:
-			Mission.blesser(mine.porteurs()[0], 100000000, "photo", "une flèche")
-			abattu = true
-		if abattu and not mine.porteurs().is_empty() and mine.porteurs()[0].global_position.z > -20.0:
-			break
+	# L'image est lente sur le serveur (quelques secondes chacune) : la scène est posée, pas attendue.
+	await _image()
+	for i in 3:
+		mine._sortir_un_porteur()
+	var parts := [0.3, 0.5, 0.68]
+	for i in mine._courent.size():
+		mine._courent[i]["t"] = parts[i]
+	await _image()
+	Mission.blesser(mine.porteurs()[1], 100000000, "photo", "une flèche")  # sa charge tombe, mèche allumée
+	await _image()
 	banc.heros.global_position = Vector3(-11.0, 9.1, 0.6)
 	banc.heros.rotation.y = PI
 	var oeil := Camera3D.new()
@@ -59,10 +60,13 @@ func _lancer() -> void:
 	oeil.look_at(Vector3(-12.0, -3.0, -20.0))
 	oeil.make_current()
 	await _photo("porteurs")
-	# Plus tard : six charges posées, le pan fendu, la vague suivante arrive.
-	nuit.heure = 361.0
-	for i in 60 * 8:
+	# Plus tard : les charges posées, le pan fendu. Le temps passe vite, le temps que tout se pose.
+	nuit.heure += 95.0
+	Engine.time_scale = 30.0
+	for i in 4:
 		await _image()
+	Engine.time_scale = 1.0
+	print("photo : %d charge(s) posée(s), %d fissure(s)" % [mine.charges, mine._fissures.filter(func(f: Decal) -> bool: return f.visible).size()])
 	oeil.global_position = Vector3(-4.0, nuit.hauteur(-4.0, -15.0) + 1.7, -15.0)
 	oeil.look_at(Vector3(-12.0, 1.5, -2.4))
 	await _photo("pied")
@@ -78,8 +82,7 @@ func _image() -> void:
 
 
 func _photo(nom: String) -> void:
-	for i in 4:
-		await process_frame
+	await process_frame
 	await RenderingServer.frame_post_draw
 	var chemin := _dossier.path_join(nom + ".jpg")
 	var erreur := root.get_texture().get_image().save_jpg(chemin, 0.9)
