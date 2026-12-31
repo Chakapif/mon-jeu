@@ -203,8 +203,8 @@ func _journal() -> void:
 	punitions.appliquer(_joueur, "eau", "fantome", _monde)
 	Punitions.annoncer("griffon", "serres")
 	essai.notes.clear()
-	punitions.voix.dire("feu", "sans_boucle", 9)
-	_verifier(essai.notes == ["[boss final] voix prévue : feu/sans_boucle_3"] and not punitions.voix.parle(),
+	punitions.voix.dire("feu", "sans_voix", 9)  # une erreur qui n'a pas de fichier
+	_verifier(essai.notes == ["[boss final] voix prévue : feu/sans_voix_3"] and not punitions.voix.parle(),
 		"une phrase sans punition ni fichier : son nom au journal, en silence")
 	_verifier(essai.annonces.slice(1) == [[_monde, "eau/fantome"], ["griffon", "serres"]], "avec celui qui frappe, et pour un coup direct")
 	punitions.free()
@@ -222,7 +222,7 @@ func _voix() -> void:
 	voix.acquis = ["air"]
 	var dites := []
 	voix.phrase_dite.connect(func(esprit, erreur, indice): dites.append("%s %s %d" % [esprit, erreur, indice]))
-	voix.dire("air", "chute", 1)
+	voix.dire("air", "sans_voix", 1)  # une erreur qui n'a pas de fichier
 	_verifier(dites.is_empty() and not voix.parle(), "sans fichier : silence, sans erreur")
 	var gardes := []
 	for phrase in ["air/essai_1", "air/essai_2", "air/essai_3", "feu/essai_1"]:

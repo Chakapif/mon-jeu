@@ -49,9 +49,11 @@ func _ready() -> void:
 
 
 func _sur_pv(pv: int, _pv_max: int) -> void:
-	if pv <= 0 and parle():
+	if pv > 0:
+		return
+	if parle():
 		Punitions.noter("voix coupée : le joueur est mort")
-		taire()
+	taire()
 
 
 func _notification(quoi: int) -> void:
