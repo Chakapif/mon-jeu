@@ -32,7 +32,6 @@ var _depuis_la_derniere := 0.0
 var _ancre := Vector3.INF
 var _immobile := 0.0
 var _gene := ""                    # ce qui occupait la dernière place essayée
-var _leve := 0.25                  # à quelle hauteur la dernière place essayée est libre
 
 
 func _init() -> void:
@@ -104,25 +103,27 @@ func _remettre(ici: Vector3) -> void:
 	var formes := _formes_touchees()
 	var essayees := 0
 	_gene = ""
-	for i in range(_chemin.size() - 1, -1, -1):
-		var place: Vector3 = _chemin[i]
-		var loin := place.distance_to(ici)
-		if loin > float(reglages["rayon_m"]):
-			break
-		if loin < float(reglages["ecart_m"]):
-			continue
-		essayees += 1
-		if not _en_vue(ici, place) or not _libre(place):
-			continue
-		_poser(place)
-		_chemin.resize(i + 1)
-		_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
-			float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
-		return
+	for leve: float in LEVES_M:  # d'abord une place où il tient à l'aise, même un peu plus loin
+		essayees = 0
+		for i in range(_chemin.size() - 1, -1, -1):
+			var place: Vector3 = _chemin[i]
+			var loin := place.distance_to(ici)
+			if loin > float(reglages["rayon_m"]):
+				break
+			if loin < float(reglages["ecart_m"]):
+				continue
+			essayees += 1
+			if not _en_vue(ici, place) or not _tient(place, leve):
+				continue
+			_poser(place, leve)
+			_chemin.resize(i + 1)
+			_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
+				float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
+			return
 	if not _a_un_chemin(ici):
 		var place := _place_a_cote(ici)
 		if place != Vector3.INF:
-			_poser(place)
+			_poser(place, LEVES_M[0])
 			_noter("coincé %.0f s en %s, contre %s, sans chemin gardé (partie rouverte là) : remis %.1f m à côté, en %s" % [
 				float(reglages["coince_s"]), _ou(ici), formes, place.distance_to(ici), _ou(place)])
 			return
@@ -131,9 +132,9 @@ func _remettre(ici: Vector3) -> void:
 		", gênées par " + _gene if _gene != "" else ""])
 
 
-func _poser(place: Vector3) -> void:
+func _poser(place: Vector3, leve: float) -> void:
 	_heros.velocity = Vector3.ZERO
-	_heros.global_position = place + Vector3.UP * _leve
+	_heros.global_position = place + Vector3.UP * leve
 	_heros.reset_physics_interpolation()
 
 
@@ -154,7 +155,7 @@ func _place_a_cote(ici: Vector3) -> Vector3:
 			if touche.is_empty() or (touche["normal"] as Vector3).y < 0.7:
 				continue
 			place.y = (touche["position"] as Vector3).y
-			if _libre(place) and _boule_passe(ici, place):
+			if _tient(place, LEVES_M[0]) and _boule_passe(ici, place):
 				return place
 		loin += float(reglages["ecart_m"])
 	return Vector3.INF
@@ -211,14 +212,6 @@ func _siens() -> Array[RID]:
 
 # La forme du héros, posée là un peu au-dessus du sol, ne mord dans rien (ni lui, ni ce qu'il
 # porte).
-func _libre(place: Vector3) -> bool:
-	for leve: float in LEVES_M:
-		if _tient(place, leve):
-			_leve = leve
-			return true
-	return false
-
-
 func _tient(place: Vector3, leve: float) -> bool:
 	var siens := _siens()
 	for enfant in _heros.get_children():
