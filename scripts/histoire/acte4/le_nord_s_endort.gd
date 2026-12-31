@@ -9,8 +9,8 @@ extends Node
 ##                finit quand le héros est resté « aube_s » au lac (« arrivee_m » de Maëlle),
 ##                « fin : l'aube s'est levée » : déjà là à la fin de Morvan, il la voit quand même.
 ##   geste        le ciel descend, le vide avance vers le lac. Aucun message d'abord ; après
-##                « aide.apres_s », l'objectif dit quoi faire. Elle peut être frappée et ne se défend pas : un geste, le silence, ses derniers
-##                mots (« derniers_mots » de l'étape), puis « passage : dernier geste ».
+##                « aide.apres_s », l'objectif dit quoi faire. Elle peut être frappée et ne se
+##                défend pas : un geste, le silence, ses derniers mots (« derniers_mots » de l'étape), puis « passage : dernier geste ».
 ##                Si personne ne lève son arme, le vide prend tout, le héros compris.
 ##   dernier_nom  le Néant se referme (apres_la_fin.gd) : les squelettes s'assoient,
 ##                l'eau redevient claire, la forteresse est presque vide. Sa lueur reste
@@ -43,6 +43,7 @@ var _ciel: MeshInstance3D      # le plafond qui descend
 var _vide: MeshInstance3D      # l'anneau qui se resserre
 var _vide_depuis := -1.0       # secondes depuis que le ciel descend ; -1 : pas encore
 var _frappee := false
+var _sans_geste_s := 0.0
 var _silence := ""             # l'objectif d'avant l'aide, rendu en partant
 var _lueur: Node3D             # ce qui reste d'elle
 var _lueur_suit := false
@@ -112,15 +113,18 @@ func suivre() -> void:
 		_surveiller_la_lueur_et_le_mur()
 
 
-# Le même compte que le vide : la carte rouverte, il repart de loin, et le silence recommence.
+# La carte rouverte, le vide repart de loin, et ce silence recommence avec lui.
 func _aider() -> void:
 	var etape: Dictionary = _deroulement.etape_en_cours()
 	var aide: Dictionary = etape.get("aide", {})
-	if aide.is_empty() or _silence != "" or _vide_depuis < float(aide["apres_s"]):
+	if aide.is_empty() or _silence != "" or _frappee:
+		return
+	_sans_geste_s += PERIODE_S
+	if _sans_geste_s < float(aide["apres_s"]):
 		return
 	_silence = str(etape["journal"])
 	etape["journal"] = aide["journal"]
-	Outils.noter(self, "fin : %.0f s sans un geste, l'objectif dit « %s »" % [_vide_depuis, aide["journal"]])
+	Outils.noter(self, "fin : %.0f s sans un geste, l'objectif dit « %s »" % [_sans_geste_s, aide["journal"]])
 	_deroulement.change.emit()
 
 

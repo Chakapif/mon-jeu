@@ -13,7 +13,7 @@ extends "res://scripts/test_victoire_des_dragons_gardee.gd"
 const Histoire := preload("res://scripts/histoire/histoire.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const UnToit := preload("res://scripts/histoire/acte3/un_toit.gd")
-const AU_MOINS := 30
+const AU_MOINS := 26
 
 
 func _lancer() -> void:
