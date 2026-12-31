@@ -464,9 +464,55 @@
 					"lieu": [160.0, 1.0, 55.0]
 				},
 				{
+					"id": "statue_cavalier",
+					"texte": "Jamais vu : la statue du cavalier, dans la cour",
+					"lieu": [
+						88,
+						1.2,
+						27
+					],
+					"au_clic": true
+				},
+				{
+					"id": "haut_plateau",
+					"texte": "Jamais vu : le haut plateau, derrière la porte de guerre",
+					"commande": "/lieu plateau",
+					"trace": "\\[sécurité\\] /lieu plateau : posé"
+				},
+				{
+					"id": "village_du_nord",
+					"texte": "Jamais vu : le village, derrière la porte de guerre",
+					"commande": "/lieu village_du_nord",
+					"trace": "\\[sécurité\\] /lieu village_du_nord : posé"
+				},
+				{
+					"id": "abbaye",
+					"texte": "Jamais vu : l'abbaye en ruine et sa reine de pierre",
+					"commande": "/lieu abbaye",
+					"trace": "\\[sécurité\\] /lieu abbaye : posé"
+				},
+				{
+					"id": "pierres_levees",
+					"texte": "Jamais vu : les onze pierres levées",
+					"commande": "/lieu pierres_levees",
+					"trace": "\\[sécurité\\] /lieu pierres_levees : posé"
+				},
+				{
+					"id": "arene_a_la_derive",
+					"texte": "Jamais vu : l'arène à la dérive, vide",
+					"commande": "/monde arene_vide",
+					"trace": "\\[monde\\] arrivé dans « arene_vide »"
+				},
+				{
+					"id": "breche_a_rebatir",
+					"texte": "Jamais vu : le mur fendu, à refermer avec de la pierre",
+					"commande": "/histoire 12 breche",
+					"trace": "\\[château\\] réparé : (le mur|la tour du mur)"
+				},
+				{
 					"id": "marche",
 					"fiche": "etals_pilles",
-					"texte": "Le marché brûle : rebâtis l'étal"
+					"texte": "Jamais vu : le marché brûle, rebâtis l'étal"
 				},
 				{
 					"id": "feux",
@@ -695,7 +741,7 @@
 				},
 				{
 					"id": "siege_coffre",
-					"texte": "La nuit tenue : ouvre le coffre de l'aube",
+					"texte": "Jamais vu : la nuit tenue, ouvre le coffre de l'aube",
 					"trace": "\\[siege\\] .*un coffre attend",
 					"commande": "/nuit charge"
 				},

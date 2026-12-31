@@ -47,7 +47,8 @@ static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3) -
 	return portes
 
 
-## Ouvre ceux dont la condition est vraie et qui ne le sont pas encore. Renvoie combien.
+## Ouvre ceux dont la condition est vraie et qui ne le sont pas encore. Renvoie combien, sans
+## ceux qui ont leurs propres phrases (« dit »).
 func ouvrir_ceux_qui_peuvent() -> int:
 	var mondes := PassageMonde.mondes()
 	var memoire = deroulement.memoire() if deroulement != null and is_instance_valid(deroulement.joueur) else null
@@ -59,6 +60,8 @@ func ouvrir_ceux_qui_peuvent() -> int:
 			continue
 		var direction := _dos.rotated(Vector3.UP, deg_to_rad(float(fiche.get("angle_deg", 0.0))))
 		var voulu := _centre + direction * float(fiche.get("distance_m", 9.0))
+		if fiche.has("place"):  # un endroit de la cour, d'où que Morvan ait parlé : le repère de l'étape y mène
+			voulu = au_sol(Vector3(fiche["place"][0], _centre.y, fiche["place"][1]), _centre.y)
 		var place := placer(voulu, str(fiche["id"]))
 		var porte := PortailCrocs.nouveau("vide")
 		porte.name = "Portail_" + str(fiche["id"])
@@ -74,7 +77,11 @@ func ouvrir_ceux_qui_peuvent() -> int:
 		if not ouvert and porte.get("vigueur") != null:
 			porte.set("vigueur", float(reglages.get("sombre", 0.3)))
 		portails.append({"fiche": fiche, "noeud": porte, "ouvert": ouvert})
-		ouverts += 1
+		_dedans[str(fiche["id"])] = true  # ouverte sous ses pieds, elle ne l'emporte pas : il faut y entrer
+		if fiche.has("dit"):  # la sienne : ses phrases à elle, pas « portails_suivants »
+			dire(fiche["dit"], float(reglages.get("entre_phrases_s", 4.5)))
+		else:
+			ouverts += 1
 		noter("portail de Morvan : %s (%s), %s, %s" % [fiche["id"], fiche.get("nom", ""), place.snappedf(0.1),
 			"ouvert vers « %s »" % fiche["monde"] if ouvert else "sombre, monde « %s » pas encore là" % fiche.get("monde", "")])
 	return ouverts
