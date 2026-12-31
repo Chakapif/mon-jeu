@@ -270,8 +270,9 @@ func _sorts() -> void:
 	await _secondes(12.5)
 	_verifier(not _t.est_maudit(voisin), "elle finit au bout de 12 s")
 	_banc.choisir(voisin)
-	var fiche: Dictionary = _donnees.capacite(Tisseombre.TRAIT)
-	var mot: Dictionary = _donnees.capacite(Tisseombre.DERNIER_MOT)
+	# Les nombres du sort, sans la hâte de ce héros-ci, qui presse la préparation.
+	var fiche := Catalogue.obtenir_capacite(Tisseombre.TRAIT)
+	var mot := Catalogue.obtenir_capacite(Tisseombre.DERNIER_MOT)
 	_verifier(float(fiche["incantation_s"]) == 1.0 and float(fiche["delai_recharge"]) == 1.5
 		and float(mot["incantation_s"]) == 2.0 and float(mot["delai_recharge"]) == 10.0,
 		"le trait se prépare %s s et revient en %s s (1 et 1,5 voulus) ; Dernier mot, %s s et %s s (2 et 10) : le même rythme qu'avant" % [
