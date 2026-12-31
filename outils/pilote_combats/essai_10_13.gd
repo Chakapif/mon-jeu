@@ -31,8 +31,14 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const PARTIE := "user://essai_pilote_combats.json"
 ## Les étapes de combat de chaque quête (le reste est passé par /histoire_passer).
-const COMBATS := {12: "12_le_visiteur/visiteur", 13: "13_la_dame_du_lac/cethiel"}
-const MODULES := {12: "res://outils/pilote_combats/12_le_visiteur.gd", 13: "res://outils/pilote_combats/13_la_dame_du_lac.gd"}
+## Par quête : son identifiant, son module, et l'étape où l'essai s'arrête gagné ("" : la quête
+## finie). Les étapes que le module ne sait pas (sait(cle) faux) passent par /histoire_passer.
+const ESSAIS := {
+	10: {"quete": "10_les_dix_vagues", "module": "res://outils/pilote_combats/10_les_dix_vagues.gd", "fin": "10_les_dix_vagues/noms"},
+	12: {"quete": "12_le_visiteur", "module": "res://outils/pilote_combats/12_le_visiteur.gd", "fin": ""},
+	13: {"quete": "13_la_dame_du_lac", "module": "res://outils/pilote_combats/13_la_dame_du_lac.gd", "fin": ""},
+}
+const ESSAI_MAX_S := 4000.0
 
 var _acc := 4
 var _quete := 13
@@ -84,13 +90,15 @@ func _lancer() -> void:
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _ecrire("jeu", texte))
-	if not COMBATS.has(_quete):
-		_finir("PILOTE", "aucun module pour la quête %d (connues : %s)" % [_quete, COMBATS.keys()])
+	if not ESSAIS.has(_quete):
+		_finir("PILOTE", "aucun module pour la quête %d (connues : %s)" % [_quete, ESSAIS.keys()])
 		return
-	_dire("=== Essai ciblé, quête %d : %s ===" % [_quete, COMBATS[_quete]])
+	var essai: Dictionary = ESSAIS[_quete]
+	_dire("=== Essai ciblé, quête %d : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
 	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes 1 à %d au niveau de début de chacune, mises ; aucun talent, aucune potion" % [PARTIE, _quete - 1])
-	_dire("COMMANDES : /histoire %d (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer jusqu'à l'étape %s (étapes que le pilote de l'alpha sait)" % [_quete, COMBATS[_quete]])
-	_dire("ARRÊT : étape de combat finie, héros mort, ou temps passé")
+	_dire("COMMANDES : /histoire %d (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
+	_dire("ARRÊT : %s, héros mort, une étape que le module laisse telle quelle, ou %d s de jeu" % [
+		"l'étape " + essai["fin"] if essai["fin"] != "" else "la quête finie", roundi(ESSAI_MAX_S)])
 	Engine.physics_ticks_per_second = 60 * _acc
 	Engine.max_physics_steps_per_frame = 8 * _acc
 	Engine.time_scale = _acc
@@ -118,37 +126,57 @@ func _lancer() -> void:
 	_fabriquer(histoire.deroulement)
 	_dire("commande : %s" % Commandes.executer("/histoire %d" % _quete))
 	await _attendre(2.0)
-	var voulue: String = COMBATS[_quete]
-	for fois in 12:
-		var cle: String = histoire.deroulement.cle_de_l_etape()
-		if cle == voulue or _verifier_les_erreurs():
-			break
-		_dire("étape %s : /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
-		await _attendre(1.5)
-	if histoire.deroulement.cle_de_l_etape() != voulue:
-		_finir("JEU", "l'étape %s n'arrive pas (en cours : %s)" % [voulue, histoire.deroulement.cle_de_l_etape()])
-		return
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	_dire("départ du combat : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
+	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
 		_heros.get_node("StatsVitales").pv_max, _equipement()])
-	var module = load(MODULES[_quete]).new()
+	var module = load(essai["module"]).new()
 	module.noter = func(texte: String) -> void: _ecrire("pilote", texte)
-	var etape: Dictionary = histoire.deroulement.etape_en_cours()
-	var debut := _temps
 	_surveiller()
-	var dit: String = await module.jouer(self, voulue, etape)
-	if _verifier_les_erreurs():
-		return
-	var bilan: Dictionary = module.get("bilan") if module.get("bilan") is Dictionary else {}
-	var faite: bool = histoire.deroulement.cle_de_l_etape() != voulue
-	_dire("module : %s" % dit)
-	_dire("bilan : %s" % JSON.stringify(bilan))
-	var etat := ("gagné" if faite else ("perdu : héros mort" if bilan.get("mort", false) else "bloqué : " + dit.left(160)))
-	_tableau(etat, _temps - debut, 1 if bilan.get("mort", false) else 0)
-	if faite:
-		await _attendre(3.0)
-		_dire("après : étape en cours %s" % histoire.deroulement.cle_de_l_etape())
+	var der = histoire.deroulement
+	var debut := _temps
+	var passees := 0
+	var jouees := 0
+	var etat := ""
+	var mort := false
+	while _temps - debut < ESSAI_MAX_S:
+		var cle: String = der.cle_de_l_etape()
+		if not cle.begins_with(essai["quete"] + "/") or cle == essai["fin"]:
+			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
+			break
+		if not module.sait(cle):
+			passees += 1
+			if passees > 20:
+				etat = "bloqué : plus de 20 étapes passées, en cours %s" % cle
+				break
+			_dire("étape %s : pas au module, /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
+			await _attendre(1.5)
+			continue
+		jouees += 1
+		var dit: String = await module.jouer(self, cle, der.etape_en_cours())
+		if _erreurs > 0:
+			return
+		var bilan: Dictionary = module.get("bilan") if module.get("bilan") is Dictionary else {}
+		_dire("module, étape %s : %s" % [cle, dit])
+		_dire("bilan : %s" % JSON.stringify(bilan))
+		if bilan.get("mort", false) or not _heros_vivant():
+			mort = true
+			etat = "perdu : héros mort à l'étape %s" % cle
+			break
+		if der.cle_de_l_etape() == cle:
+			etat = "bloqué à l'étape %s : %s" % [cle, dit.left(160)]
+			break
+	if etat == "":
+		etat = "bloqué : %d s de jeu passés, étape %s" % [roundi(ESSAI_MAX_S), der.cle_de_l_etape()]
+	_dire("%d étapes jouées par le module, %d passées par commande" % [jouees, passees])
+	_tableau(etat, _temps - debut, 1 if mort else 0)
+	await _attendre(2.0)
+	_dire("après : étape en cours %s" % der.cle_de_l_etape())
 	_finir("", "")
+
+
+func _heros_vivant() -> bool:
+	var heros := get_first_node_in_group("joueur")
+	return heros != null and heros.is_inside_tree() and heros.get_node("CombatJoueur").est_vivant()
 
 
 ## Ce qu'un joueur a en arrivant à cette quête, fabriqué par le jeu lui-même.
