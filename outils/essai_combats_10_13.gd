@@ -15,8 +15,13 @@ extends SceneTree
 ##     (pieces_des_quetes.gd) au niveau de début de leur quête, jamais plus haut, et mises :
 ##     c'est ce qu'un joueur a, sans hasard ; les armes suivent l'arbalète tenue ;
 ##   - les points de talent placés par l'écran des talents (N, clic sur la case), comme le pilote
-##     de l'alpha (branches « tous » et « elfe » pour l'arbalète) ; aucune potion, aucun objet
-##     trouvé en route (moins fort qu'un vrai joueur : un combat perdu ici n'est pas une panne).
+##     de l'alpha (branches « tous » et « elfe » pour l'arbalète) ;
+##   - LA BOURSE ET LE SAC : la bourse vide (0 pièce) et, dans le sac, seulement ce que les
+##     fiches d'avant donnent (« donne » : pièces d'équipement, et les portions de la quête 10
+##     pour les quêtes d'après). Pas plus : ce qu'un joueur ramasse en route n'est pas fabriqué,
+##     le pilote le gagne ici en fouillant les corps (F), l'achète chez Gaspard avec ces pièces-là,
+##     et porte ce qu'il trouve de mieux. Moins fort qu'un vrai joueur : un combat perdu ici
+##     n'est pas une panne.
 ## LE MODULE est joué comme par le pilote de l'alpha : debut(essai, etape), image() à chaque
 ## image, fin() ; l'essai a les mains du pilote recopiées (_touche, _appuyer, _souris, _clic,
 ## _noter, _attendre, _temps, _joueur, _histoire). Une étape que debut() ne prend pas passe
@@ -120,7 +125,7 @@ func _lancer() -> void:
 		return
 	var essai := {"quete": id, "module": "res://outils/pilote_combats/%s.gd" % id, "fin": ESSAIS[id]}
 	_dire("=== Essai ciblé, quête %s : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
-	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; aucune potion" % PARTIE)
+	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; bourse vide, au sac seulement les dons des fiches d'avant" % PARTIE)
 	_dire("COMMANDES : /histoire %s (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
 	_dire("ARRÊT : %s, héros mort, une étape que le module laisse telle quelle, ou %d s de jeu" % [
 		"l'étape " + essai["fin"] if essai["fin"] != "" else "la quête finie", roundi(ESSAI_MAX_S)])
@@ -155,6 +160,8 @@ func _lancer() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
 		_heros.get_node("StatsVitales").pv_max, _equipement()])
+	var inventaire = root.get_node("Joueur").inventaire
+	_dire("départ : bourse %d pièce(s) ; sac : %s" % [int(inventaire.pieces), JSON.stringify(inventaire.vers_dictionnaire())])
 	await _placer_les_points()
 	var module = load(essai["module"]).new()
 	_surveiller()

@@ -21,6 +21,7 @@ extends RefCounted
 ## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 
 const QUETE := "10b_les_sept_feux"
@@ -43,6 +44,8 @@ var _arbre: SceneTree
 var _heros: CharacterBody3D
 var _combat: Node
 var _mains
+var _vivres
+var _frappe_a := -100.0
 var _lieu: Node3D
 var _cle := ""
 var _rang := 0
@@ -91,6 +94,8 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 	if _mains == null or _mains.heros != _heros:
 		_mains = Mains.new(pilote, _heros)
 		_mains.noter = noter
+		_vivres = Vivres.new(_mains, pilote, _heros)
+		_vivres.noter = noter
 	_depart = _temps
 	_echec = ""
 	_idee = ""
@@ -127,7 +132,13 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	var stats: Node = _heros.get_node("StatsVitales")
 	if _vie_avant >= 0 and stats.pv_courants < _vie_avant:
 		_coups += 1
+		_frappe_a = _temps
 	_vie_avant = stats.pv_courants
+	var menace := _temps - _frappe_a < 4.0 or (_lieu != null and _gardes().any(func(g: Node3D) -> bool: return _a_plat(g.global_position) < 20.0))
+	if _vivres.image(menace) or _vivres.manger_si_il_faut(menace) or _vivres.boire_si_il_faut():
+		_mains.appliquer(1.0 / 60.0)
+		_temps += 1.0 / 60.0
+		return true
 	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
 	if _cle.ends_with("/repli"):
 		if _a_plat(_but) > _rayon_but:

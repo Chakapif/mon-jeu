@@ -255,7 +255,8 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 
 ## Les coups annoncés au sol autour de [param centre] (à [param rayon] m) : chacun
 ## [nom, Callable(point) -> bool dedans, secondes avant le coup]. Ce qu'on voit : la zone rouge
-## de l'infernal (infernal.gd, « zone »), le cercle d'un gros coup (coup_annonce.gd), la bande
+## de l'infernal (infernal.gd, « zone »), le cercle d'un gros coup ou d'un bond (le groupe
+## « coups_annonces » : coup_annonce.gd, conduite_vive.gd), la bande
 ## ou le cône d'un garde (lieux/coup_de_garde.gd).
 func coups_annonces(centre: Vector3, rayon: float) -> Array:
 	var zones := []
@@ -268,12 +269,18 @@ func coups_annonces(centre: Vector3, rayon: float) -> Array:
 			var r: float = float(zone.get("rayon", 3.0)) + 0.8
 			zones.append(["%s zone" % e.name, func(p: Vector3) -> bool: return Vector2(p.x - c.x, p.z - c.z).length() < r,
 				float(e.get("_impact_dans")) if e.get("_impact_dans") != null else 0.5])
-		var geste := e.get_node_or_null("CoupAnnonce")
-		if geste != null and float(geste.get("annonce")) > 0.0 and geste.has_method("touche"):
-			zones.append(["%s gros coup" % e.name, func(p: Vector3) -> bool: return geste.touche(p), float(geste.get("annonce"))])
 		var garde := e.get_node_or_null("CoupDeGarde")
 		if garde != null and garde.has_method("tombe_dans") and garde.tombe_dans() < INF:
 			zones.append(["%s %s" % [e.name, garde.regles.get("nom", "coup")], func(p: Vector3) -> bool: return garde.touche(p), float(garde.tombe_dans())])
+	# Tous ceux qui lèvent leur arme en ce moment (coup_annonce.gd, GROUPE) : le gros coup, et
+	# le bond d'un squelette vif (conduite_vive.gd), son cercle là où il retombe.
+	for geste: Node in arbre.get_nodes_in_group("coups_annonces"):
+		var porteur := geste.get_parent() as Node3D
+		if porteur == null or not porteur.is_inside_tree() or porteur.global_position.distance_to(centre) > rayon \
+				or not geste.has_method("touche") or float(geste.get("annonce")) <= 0.0:
+			continue
+		zones.append(["%s %s" % [porteur.name, "bond" if geste.name == "ConduiteVive" else "gros coup"],
+			func(p: Vector3) -> bool: return geste.touche(p), float(geste.get("annonce"))])
 	return zones
 
 
@@ -328,6 +335,14 @@ func clic_droit_sur(point: Vector3) -> bool:
 	return true
 
 
+## Un clic bref sur ce point de l'écran (une case du sac, une ligne de la boutique).
+func clic_ecran(ecran: Vector2, bouton: MouseButton) -> void:
+	_souris(ecran)
+	_clics.append([1, ecran, true, bouton])
+	_clics.append([2, ecran, false, bouton])
+	_compter("clic gauche" if bouton == MOUSE_BUTTON_LEFT else "clic droit")
+
+
 ## Lâche tout, tout de suite.
 func lacher_tout() -> void:
 	_voulues.clear()
@@ -361,7 +376,10 @@ func appliquer(delta: float) -> void:
 	for i in range(_clics.size() - 1, -1, -1):
 		_clics[i][0] -= 1
 		if _clics[i][0] <= 0:
-			_bouton(_clics[i][1], _clics[i][2])
+			if _clics[i].size() > 3:
+				arbre._souris(_clics[i][1], _clics[i][3], _clics[i][2])
+			else:
+				_bouton(_clics[i][1], _clics[i][2])
 			_clics.remove_at(i)
 
 

@@ -22,6 +22,7 @@ extends RefCounted
 ## n'existe pas partout : il compte ceux de la vague qui meurent), vie au plus bas, morts.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 
 const QUETE := "10_les_dix_vagues"
 const ETAPES := ["armee", "premieres", "milieu", "dernieres", "chute"]
@@ -40,6 +41,10 @@ var _arbre: SceneTree
 var _heros: CharacterBody3D
 var _combat: Node
 var _mains
+var _vivres
+var _fouille_a := -100.0
+var _fouilles := 0
+var _fouilles_de := {}
 var _temps := 0.0
 var _tenues := 0
 var _abattus := 0
@@ -80,8 +85,17 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _heros == null:
 		return false
 	_combat = _heros.get_node("CombatJoueur")
-	_mains = Mains.new(pilote, _heros)
-	_mains.noter = noter
+	if _mains == null or _mains.heros != _heros:
+		_mains = Mains.new(pilote, _heros)
+		_mains.noter = noter
+		_vivres = Vivres.new(_mains, pilote, _heros)
+		_vivres.noter = noter
+	# Avant les vagues, ou entre deux étapes : chez Gaspard, s'il a de quoi payer et rien à manger.
+	var reserves: Dictionary = _vivres.reserves()
+	if _vague().is_empty() and int(pilote.root.get_node("Joueur").inventaire.pieces) > 0 and int(reserves["nourriture"]) < 2:
+		var horloge := [_temps]
+		_noter(await _vivres.ravitailler(horloge))
+		_temps = float(horloge[0])
 	var debug := pilote.root.get_node("Debug")
 	if not debug.ligne_notee.is_connected(_sur_ligne):
 		debug.ligne_notee.connect(_sur_ligne)
@@ -100,7 +114,14 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _vie_avant >= 0 and stats.pv_courants < _vie_avant:
 		_frappe_a = _temps
 	_vie_avant = stats.pv_courants
-	_cerveau()
+	var menace := not _proches(15.0).is_empty() or _temps - _frappe_a < 4.0
+	if _vivres.image(menace):
+		pass  # au sac ou à table : il ne bouge pas
+	elif menace or not _vague().is_empty():
+		_vivres.boire_si_il_faut()
+		_cerveau()
+	else:
+		_hors_combat()
 	if _temps - _derniere_ligne >= 20.0:
 		_derniere_ligne = _temps
 		var vague := _vague()
@@ -119,7 +140,8 @@ func fin(pilote: SceneTree, _etape: Dictionary) -> void:
 		debug.ligne_notee.disconnect(_sur_ligne)
 	bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart), "tenues": _tenues - _tenues_avant,
 		"tenues_en_tout": _tenues, "abattus": _abattus, "vie_au_plus_bas": roundi(_bas * 100.0), "reculs": _reculs, "esquives": _esquives,
-		"dashs": _dashs, "roulades": _roulades, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
+		"dashs": _dashs, "roulades": _roulades, "fouilles": _fouilles, "mangees": _vivres.mangees, "bues": _vivres.bues,
+		"achats": _vivres.achats.duplicate(), "mises": _vivres.mises.duplicate(), "bourse": int(pilote.root.get_node("Joueur").inventaire.pieces), "gestes": _mains.gestes.duplicate() if _mains != null else {}}
 	_noter("étape %s %s en %d s : %d vagues tenues (%d en tout), %d abattus, vie au plus bas %d %%, %d reculs, %d esquives, %d dashs" % [_cle,
 		"finie" if bilan["finie"] else ("PAS finie, héros mort" if bilan["mort"] else "PAS finie, temps passé"), bilan["duree_s"],
 		bilan["tenues"], _tenues, _abattus, bilan["vie_au_plus_bas"], _reculs, _esquives, _dashs])
@@ -207,6 +229,27 @@ func _cerveau() -> void:
 	if cible != null:
 		_sans_cible_depuis = 0.0
 		_tirer(cible)
+
+
+# Personne : ce qu'il a de mieux dans le sac, à manger, puis les corps autour du poste (F), puis le poste.
+func _hors_combat() -> void:
+	if _vivres.s_equiper_si_mieux(false) or _vivres.manger_si_il_faut(false):
+		return
+	var corps: Array = _vivres.corps_a_fouiller(POSTE, 30.0).filter(func(c: Node) -> bool: return int(_fouilles_de.get(c, 0)) < 3)
+	if not corps.is_empty():
+		var c: Node3D = corps[0]
+		var bord: float = c.distance_bord(_heros.global_position) if c.has_method("distance_bord") else _a_plat(c.global_position)
+		if bord > 4.5:
+			var pas: Vector3 = _mains.prochain_pas(c.global_position)
+			_mains.aller_vers(pas)
+			_mains.tourner_vers(pas)
+		elif _temps - _fouille_a > 1.0:
+			_fouille_a = _temps
+			_fouilles += 1
+			_fouilles_de[c] = int(_fouilles_de.get(c, 0)) + 1
+			_mains.taper("fouiller")
+		return
+	_cerveau()
 
 
 # Tourné vers sa cible s'il peut fuir de côté ; dos à elle si la place est derrière lui.
