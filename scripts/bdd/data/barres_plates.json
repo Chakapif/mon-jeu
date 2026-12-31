@@ -27,7 +27,7 @@
 	"distance_max_cible_m": 60.0,
 	"echelle_loin": 0.55,
 	"hors_ecran_px": 40,
-	"rayons_par_passe": 24,
+	"rayons_par_passe": 12,
 	"calque": 0,
 	"journal_nombre_s": 2.0,
 	"couleurs": {
