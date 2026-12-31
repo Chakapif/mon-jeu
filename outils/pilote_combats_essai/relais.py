@@ -12,6 +12,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 partie, derniere, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
 VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 120))
 os.makedirs("essais", exist_ok=True)
 os.makedirs("relais", exist_ok=True)
@@ -87,8 +88,14 @@ while not fini:
         # Une quête de plus passée ?
         for f in sorted(glob.glob(f"{c['d']}/alpha_parties/apres_*_*.json"), key=lambda x: rang(os.path.basename(x)[6:])):
             r = rang(os.path.basename(f)[6:])
-            c["rang"] = max(c["rang"], r)
-            if r > tete["rang"]:
+            if r > c["rang"]:
+                c["rang"] = r
+                if BLOC:
+                    garde = f"relais/{n}-{c['d'][-3:]}-{os.path.basename(f)}"
+                    shutil.copy(f, garde)
+                    dire(f"QUÊTE PASSÉE | {os.path.basename(f)[6:-5]} | exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | gardée : {garde} (empreinte {empreinte(garde)})")
+                    garder()
+            if r > tete["rang"] and not BLOC:
                 time.sleep(1)
                 garde = "relais/" + os.path.basename(f)
                 shutil.copy(f, garde)
@@ -102,7 +109,7 @@ while not fini:
             rang_c = int(rang_c)
             # Seulement une partie de la quête qui suit la dernière passée (047004 : celle du village,
             # quête 11, prise pour la suite de la 11).
-            if c["rang"] == tete["rang"] and rang(quete) > tete["rang"] and rang_c > tete.get("calme", -1):
+            if not BLOC and c["rang"] == tete["rang"] and rang(quete) > tete["rang"] and rang_c > tete.get("calme", -1):
                 time.sleep(1)
                 garde = f"relais/calme_{quete}_{rang_c:02d}.json"
                 shutil.copy(calme, garde)
@@ -111,7 +118,7 @@ while not fini:
                 garder()
         mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
         arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
-        if tete["rang"] >= (derniere, "") and c["rang"] >= (derniere, ""):
+        if (BLOC or tete["rang"] >= (derniere, "")) and c["rang"] >= (derniere, ""):
             for _ in range(20):  # qu'il relise son journal et finisse seul
                 if c["p"].poll() is not None:
                     break
