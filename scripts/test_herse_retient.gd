@@ -63,8 +63,8 @@ func _tout() -> void:
 		quit(1)
 		return
 	# Ceux qui sont devant elle quand elle se lève.
-	var devant_vrais := _nuit.vivants().filter(func(e: Node3D) -> bool: return e != herse.brute and e.global_position.z < seuil)
-	var devant_simples := _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.z < seuil)
+	var devant_vrais: Array = _nuit.vivants().filter(func(e: Node3D) -> bool: return e != herse.brute and e.global_position.z < seuil)
+	var devant_simples: Array = _nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.z < seuil)
 	var simples := 0
 	var plus_loin := -INF
 	var tenue := 0.0
