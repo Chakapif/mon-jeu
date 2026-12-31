@@ -250,6 +250,11 @@ func _essayer(nom: String, decor: Array, places: Dictionary) -> void:
 		if not root.get_node("Sauvegarde").position_valide(_joueur, ou + Vector3.UP * 0.05):
 			_verifier(false, "%s, %s : le héros n'y tient pas debout, %s" % [nom, place, ou])
 			continue
+		# nature.gd range chaque arbre dans le paquet de sa distance à la caméra : d'abord y aller.
+		_joueur.velocity = Vector3.ZERO
+		_joueur.global_position = ou
+		_joueur.reset_physics_interpolation()
+		await _images(60)
 		_copier_les_arbres(ou, 14.0)
 		_couper(true)
 		var sans: Vector2 = await _faire_le_tour(ou)
