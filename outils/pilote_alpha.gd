@@ -2159,10 +2159,10 @@ func _ecrire_la_table() -> void:
 		t.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %s |" % [l["numero"], l["titre"], l["id"], _etat(l),
 			l["commencee"], l["finie"], l["duree"], str(l["bloque"]).replace("|", "/"), l.get("ecran", ""), l.get("minimap", ""), l.get("ou", ""),
 			l["erreurs"], l["niveau"], l["equipement"], " ; ".join(PackedStringArray(l["notes"])).replace("|", "/")])
-	var finies := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l) == "finie").size()
+	var finies := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l).begins_with("finie")).size()
 	var absentes := _lignes.filter(func(l: Dictionary) -> bool: return _etat(l) == "absente").size()
 	t.append("")
-	t.append("**%d étapes finies, %d bloquées, %d absentes, sur %d.**" % [finies, _lignes.size() - finies - absentes, absentes, _lignes.size()])
+	t.append("**%d quêtes finies, %d bloquées, %d absentes, sur %d.**" % [finies, _lignes.size() - finies - absentes, absentes, _lignes.size()])
 	t.append("")
 	t.append("## Triches du pilote")
 	for quoi: String in _triches:
