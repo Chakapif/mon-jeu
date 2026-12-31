@@ -33,7 +33,8 @@ extends Node
 ##                            les cartes ; sans lui, seules les cartes au
 ##                            système "terminal" l'ont (voir regler_terminal).
 ##                            Ouvre aussi la porte de l'assistant (porte_mcp.gd)
-##                            sur les cartes au système "actions_essai"
+##                            sur les cartes au système "actions_essai", et sur
+##                            Jeanzantest avec --porte-d-essai (actions_essai.gd)
 ##   --bench                 instancie scripts/bench.gd
 ##   --agent-port=NNNN       instancie scripts/debug_agent.gd (le module lit
 ##                            lui-même ce port ; défaut 7777 s'il est absent)
@@ -121,7 +122,7 @@ func regler_terminal(voulu: bool) -> void:
 
 
 ## La porte de l'assistant (porte_mcp.gd), aux mêmes moments. [param voulu] est le
-## système "actions_essai" de la carte ; il faut en plus --terminal, et un jeu lancé
+## ActionsEssai.actif() ; il faut en plus --terminal, et un jeu lancé
 ## depuis ses sources : une version publiée ne l'ouvre jamais.
 func regler_porte(voulu: bool) -> void:
 	voulu = porte_permise(voulu, OS.get_cmdline_user_args(), OS.has_feature("template"))

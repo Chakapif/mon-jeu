@@ -108,7 +108,7 @@ def creer_serveur(passage):
 
     serveur = Server("mon-jeu", version=str(VERSION), on_list_tools=lister, on_call_tool=appeler,
                      on_subscriptions_listen=ListenHandler(abonnes),
-                     instructions="Lit et change la partie ouverte, sur la carte d'essai seulement. "
+                     instructions="Lit et change la partie ouverte, sur la carte d'essai, et sur Jeanzantest dans les essais seulement. "
                      "Le joueur voit chaque action dans l'onglet 1 du chat. Commence par « etat ».")
     return serveur, surveiller
 
