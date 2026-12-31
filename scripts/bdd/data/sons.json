@@ -10,6 +10,7 @@
 		"intervalle_pas": 0.4,
 		"musique_silence_s": [60.0, 180.0],
 		"barriere_crepite_s": 4.0,
+		"son_long_s": 10.0,
 		"pas_ennemis_max": 4,
 		"tirs": {"squelette_arbaletrier": "arbalete", "squelette_mage_feu": "boule_de_feu", "squelette_mage_foudre": "foudre"}
 	},
