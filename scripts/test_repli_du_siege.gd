@@ -77,7 +77,7 @@ func _le_repli() -> void:
 	_verifier(ordre, "« Baissez la herse ! », juste avant qu'elle tombe")
 	_verifier(herse.barre(), "elle tombe toute seule")
 	_verifier(repli.crieur.global_position.z > 46.5, "le crieur est passé dessous, en z = %.1f" % repli.crieur.global_position.z)
-	_verifier(rentres_a >= 0.0, "nos hommes sont tous rentrés, %.1f s avant" % rentres_a)
+	_verifier(rentres_a >= 0.0, "nos hommes sont tous rentrés, %.1f s avant (z : %s)" % [rentres_a, _nuit.defenseurs.map(func(h: Node3D) -> int: return roundi(h.global_position.z))])
 	var ennemis: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 45.6).size()
 	_verifier(ennemis == 0, "aucun ennemi n'est passé avant elle (%d)" % ennemis)
 	await _images(60 * 6)
