@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 61 sur le chemin de l'histoire, 50 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 67 sur le chemin de l'histoire, 45 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -32,7 +32,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
-| Le donjon ouvert, son toit, le coffre du héros |  | à mettre dans l'histoire | à pied |  |
+| Le donjon ouvert, son toit, le coffre du héros | 2 — coffre : le coffre du héros, dans le donjon, après le mur des noms ; le toit reste à relier (quête 9) | dans l'histoire | par la quête 2 |  |
 | La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
 | Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
@@ -57,7 +57,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
-| Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
+| Le tremplin du grand chemin (planer jusqu'à la cour) | 1 — souffle : de la route, il lance le héros vers la suite | dans l'histoire | par la quête 1 — Au bord du grand chemin, dix secondes après le départ. |  |
 | La statue du cavalier |  | à mettre dans l'histoire | à pied |  |
 | Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
 | Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
@@ -111,7 +111,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les arbalétriers et les mages de feu et de foudre | 2 | dans l'histoire | par la quête 2 |  |
 | Les noyés du navire, et le captif du Nord | 5 | dans l'histoire | par la quête 5 |  |
 | Les petits de Cethiel | 13 | dans l'histoire | par la quête 13 |  |
-| Le loup à sauver |  | à mettre dans l'histoire | à pied — À cinquante mètres du départ, près du chemin du château. |  |
+| Le loup à sauver | 1 — loup : trois morts gardent une bête à terre, sur la route des os ; la fiole de Maëlle la relève | dans l'histoire | par la quête 1 — À cinquante mètres du départ, près du chemin du château. |  |
 | Le gobelin voleur |  | à mettre dans l'histoire | un événement du monde — Sort d'un des neuf terriers. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Ton fantôme, celui d'avant |  | partout | en mourant |  |
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Une ligne dans un lieux.json du lac : contenu posé de neuf, à décider ; reste pour plus tard. |
@@ -128,11 +128,11 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les talents et sorts de magie |  | partout | en gagnant des niveaux (talents, N) |  |
 | Le Sicaire (plaies, mille coupures) |  | partout | en gagnant des niveaux (talents, N) |  |
 | Le Tisseombre et la forme du Vide |  | partout | en gagnant des niveaux (talents, N) |  |
-| Les talents pour tous |  | partout | en gagnant des niveaux (talents, N) |  |
+| Les talents pour tous | 2 — point : un point de talent à placer avant la nuit | partout | en gagnant des niveaux (talents, N) |  |
 | Les titres légendaires | 17 — le premier se gagne au combat final | dans l'histoire | par la quête 17 |  |
 | Des sorts du catalogue qu'aucun talent ne débloque (tir rapide, bond, charge, soin, téléportation…) |  | à vérifier | **rien n'y mène** — Dans capacites.json ; d'anciennes classes ou des ennemis ? À vérifier. |  |
 | L'esquive parfaite, la parade au bouclier |  | partout | dès la partie neuve |  |
-| Les bombes et objets à lancer |  | à mettre dans l'histoire | chez un marchand |  |
+| Les bombes et objets à lancer | 2 — bombes : Gaspard en donne trois avant la nuit | dans l'histoire | par la quête 2 |  |
 | Les coups et sorts de départ (coup rapide, coup puissant, élan, poignards, parade, esquive, roulade…) | 1 — la quête 1 se bat avec eux | dans l'histoire | dès la partie neuve |  |
 | Les règles du combat : dégâts, chute, à terre, étourdi, chiffres, cibles |  | technique |  |  |
 | L'interface : barres, fenêtres, curseur, thèmes, réglages de l'image, contrôles |  | technique |  |  |
@@ -159,7 +159,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Couper du bois |  | à mettre dans l'histoire | chez un marchand — La hache du bûcheron, chez Gaspard. |  |
 | Miner la pierre |  | à mettre dans l'histoire | chez un marchand — La pioche, chez Gaspard. |  |
 | Forger à l'enclume de la cour |  | à mettre dans l'histoire | à pied |  |
-| Dépecer un corps |  | partout | dès la partie neuve |  |
+| Dépecer un corps | 2 — os_des_morts : un mort de la vague à dépecer, à l'aube | dans l'histoire | par la quête 2 |  |
 | Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
 | Manger, la nourriture |  | partout | dès la partie neuve |  |
 | Rebâtir l'étal brûlé |  | à mettre dans l'histoire | un événement du monde |  |
@@ -169,7 +169,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Nager, plonger |  | partout | dès la partie neuve |  |
-| Le planeur (du tremplin, du toit du donjon) |  | à mettre dans l'histoire | à pied |  |
+| Le planeur (du tremplin, du toit du donjon) | 1 — souffle : le vol du tremplin, au-dessus du grand chemin | dans l'histoire | par la quête 1 |  |
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu |  | à mettre dans l'histoire | à pied |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
