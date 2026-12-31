@@ -55,6 +55,7 @@ func _poser(qui: Array, sec := Callable()) -> Node3D:
 	root.add_child(tornades)
 	tornades.preparer(func(_p: Vector3) -> float: return 0.0, qui, func(m: String) -> void: _journal.append(m), sec)
 	tornades.commencer()
+	await _images(2)  # nées d'emblée, vives à l'image suivante
 	return tornades
 
 
@@ -62,7 +63,7 @@ func _poser(qui: Array, sec := Callable()) -> Node3D:
 # portée de vol plané : pendant tout le combat, même quand Vorndrak en éteint.
 func _toujours_a_portee() -> void:
 	_journal.clear()
-	var tornades := _poser([])
+	var tornades: Node3D = await _poser([])
 	var r: Dictionary = tornades.reglages
 	var centre := Vector3(float(r["centre"][0]), 0.0, float(r["centre"][2]))
 	var rayon := float(r["rayon_zone_m"])
@@ -121,7 +122,7 @@ func _aspire_et_relache() -> void:
 	_journal.clear()
 	var heros := _heros()
 	root.add_child(heros)
-	var tornades := _poser([heros])
+	var tornades: Node3D = await _poser([heros])
 	var tornade: Node3D = tornades.vives()[0]
 	var r: Dictionary = tornades.reglages
 	_vol(heros).vole = true
@@ -183,7 +184,7 @@ func _a_pied_jete() -> void:
 	_journal.clear()
 	var heros := _heros()
 	root.add_child(heros)
-	var tornades := _poser([heros])
+	var tornades: Node3D = await _poser([heros])
 	var tornade: Node3D = tornades.vives()[0]
 	var r: Dictionary = tornades.reglages
 	var depart: Vector3 = tornade.pied() + Vector3(1.5, 0.0, 0.0)
@@ -214,7 +215,7 @@ func _souffles_chauds() -> void:
 	var heros := _heros()
 	root.add_child(heros)
 	var centre_x: float = JSON.parse_string(FileAccess.get_file_as_string(Tornades.CHEMIN))["centre"][0]
-	var tornades := _poser([heros], func(p: Vector3) -> bool: return p.x > centre_x)
+	var tornades: Node3D = await _poser([heros], func(p: Vector3) -> bool: return p.x > centre_x)
 	var r: Dictionary = tornades.reglages
 	for tornade: Node3D in tornades.tornades:  # ici, seul le souffle compte
 		tornade.joueurs = []
