@@ -4,7 +4,9 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_quete3.gd
 ## Sans aucune option, comme un joueur neuf.
-## Sur la vraie carte d'essai : Isaure parle, le héros part du chemin au sud de la
+## Sur la vraie carte d'essai : Isaure parle, Gaspard aussi, et son étal s'ouvre au clic
+## suivant ; à pied jusqu'à la halte, le chauffeur parle, puis propose le départ, que le
+## héros laisse. Il part du chemin au sud de la
 ## forteresse et marche (des pas de 0,6 m, au sol) vers ce que l'écran lui montre, rien
 ## d'autre. Les étapes doivent venir dans l'ordre (route, tables, portes, plancher), chacune
 ## finie près de son repère, sans qu'une en saute une autre ; l'objectif dit le geste, sans
@@ -16,6 +18,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
 const Acte := preload("res://scripts/histoire/acte1a/acte1a.gd")
 const Village := preload("res://scripts/histoire/acte1a/village_vide.gd")
+const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
 const DEPART := Vector3(90, 0, 45)  # le chemin, au sud de la forteresse
 const PAS_M := 0.6  # par dixième de seconde : le pas de course
 const ORDRE := ["route", "tables", "portes", "plancher"]
@@ -60,11 +63,59 @@ func _lancer() -> void:
 	root.get_node("Joueur").personnage.immortel = true
 	_histoire.deroulement.preparer(3)
 	var dite: String = _histoire.replique("pnj_marchande_armes")
-	_verifier(_etape() == "route", "Isaure : « %s », on prend la route (%s)" % [dite, _etape()])
+	_verifier(_etape() == "sac", "Isaure : « %s », Gaspard d'abord (%s)" % [dite, _etape()])
+	await _le_sac()
+	await _la_halte()
+	_verifier(_etape() == "route", "on prend la route (%s)" % _etape())
 	_poser(DEPART)
 	await _secondes(1.0)
 	await _marcher()
 	_finir()
+
+
+func _pnj(id_pnj: String) -> Node3D:
+	for pnj: Node in get_nodes_in_group("pnj_amicaux"):
+		if str(pnj.get("id_pnj")) == id_pnj:
+			return pnj as Node3D
+	return null
+
+
+# Le premier clic : il parle, l'étape est faite. Le suivant ouvre son étal, avec le sac de 40 cases.
+func _le_sac() -> void:
+	var dialogue: Node = current_scene.get_node("Dialogue")
+	var boutique: Node = current_scene.get_node("Boutique")
+	var gaspard := _pnj("pnj_marchand")
+	_poser(gaspard.global_position + Vector3(1.5, 0, 0))
+	await _secondes(0.6)
+	var repere: Variant = _ecran.ou_aller()
+	_verifier(repere is Vector3 and Acte.a_plat(repere, gaspard.global_position) < 3.0, "le repère est sur Gaspard")
+	dialogue._ouvrir(gaspard)
+	await _secondes(0.3)
+	_verifier("sacs plus grands" in dialogue.texte.text and _etape() == "halte", "Gaspard : « %s »" % dialogue.texte.text.replace("\n", " / "))
+	dialogue.fermer()
+	dialogue._ouvrir(gaspard)
+	await _secondes(0.3)
+	_verifier(boutique.est_ouvert() and boutique._pnj == gaspard, "le clic suivant ouvre son étal")
+	_verifier(root.get_node("Joueur").marchand.stock.has("sac_40"), "il y vend le sac de 40 cases")
+	boutique.fermer()
+
+
+# À pied de la cour au quai ; le chauffeur parle, puis son départ s'ouvre, et le héros peut rester.
+func _la_halte() -> void:
+	var dialogue: Node = current_scene.get_node("Dialogue")
+	var gare: Node = get_first_node_in_group("gare")
+	var chauffeur: Node3D = gare.chauffeur
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, chauffeur.global_position, "jusqu'à la halte", 90.0,
+		func() -> bool: return _heros.global_position.distance_to(chauffeur.global_position) < 2.5), "à pied, de Gaspard à la halte du train")
+	dialogue._ouvrir(chauffeur)
+	await _secondes(0.3)
+	_verifier("Personne n'est monté" in dialogue.texte.text and _etape() == "route", "le chauffeur : « %s »" % dialogue.texte.text.replace("\n", " / "))
+	dialogue.fermer()
+	dialogue._ouvrir(chauffeur)
+	await _secondes(0.3)
+	_verifier(gare.fenetre.est_ouverte() and gare.etat == gare.Etat.A_QUAI, "le clic suivant propose le départ ; le train attend")
+	gare.fenetre.fermer()
+	await _secondes(0.3)
 
 
 # Le héros marche vers ce que l'écran montre (ou_aller), sans rien savoir d'autre du village.
