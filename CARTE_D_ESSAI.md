@@ -1886,10 +1886,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Frappe au sol (Brute) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Bond (Tisseuse) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.92 | 1.92 | `scripts/bdd/data/gardiens_realistes.json` |
-| Balayage (Fléau, Ossuaire) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
@@ -2838,7 +2838,7 @@ Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche ex
 
 **État** : jouable (suivi : [#556](https://github.com/Chakapif/mon-jeu/issues/556))
 
-Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au nord, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.
+Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au fond, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.
 
 - **Où** : Loin de la carte : on n'y va pas à pied.
 - **Comment l'essayer** : Entrée, puis /monde gnipa. Attirer les squelettes sur la glace bleue et les repousser (Charge, coup puissant) vers une pierre ou une crevasse. Clic droit sur le mort du navire pour l'écouter. Retour : le portail derrière l'arrivée, ou /monde seul.
