@@ -17,6 +17,7 @@ const DecorDeLieu := preload("res://scripts/lieux/decor/decor_de_lieu.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Tertre := preload("res://scripts/lieux/tertre.gd")
 const SCENE := "res://scenes/lieux/champ_des_morts.tscn"
+const TOMBES := &"tombes_ouvertes"
 const COUCHE := &"champ_des_morts"   # méta : le champ où il est couché ("" : hors des champs)
 
 var decor: DecorDeLieu
@@ -35,6 +36,7 @@ func _preparer() -> void:
 	for tombe: Array in fiche.get("tombes", []):
 		var terre := Tertre.new({"rayon": tombe[2], "plat": tombe[2] * 0.3, "haut": tombe[3]})
 		terre.name = "TombeOuverte"
+		terre.add_to_group(TOMBES)
 		decor.add_child(terre)
 		terre.position = Vector3(tombe[0], decor.sol_ici(tombe[0], tombe[1]), tombe[1])
 	noter("posé en %s : %d pièces, %d tombes ouvertes, ni tente ni feu ni caisse" % [
@@ -150,9 +152,9 @@ func _rendre(mort: CharacterBody3D) -> void:
 ## Celles de « usees » : la rouille et la terre par-dessus leurs images.
 func _user_les_armes() -> void:
 	var usees: Array = fiche.get("usees", [])
-	for piece: Node3D in decor.pieces:
-		var nom := String(piece.name).to_lower().replace("@", "")
-		if usees.any(func(u: String) -> bool: return nom.begins_with(u.replace("_", ""))):
+	for i in decor.pieces.size():  # dans l'ordre de la fiche : les noms en double sont changés
+		var piece: Node3D = decor.pieces[i]
+		if str(fiche["pieces"][i]["modele"]) in usees:
 			for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
 				maille.material_overlay = rouille()
 

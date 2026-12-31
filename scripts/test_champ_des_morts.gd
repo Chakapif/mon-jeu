@@ -67,13 +67,14 @@ func _lancer() -> void:
 func _le_decor(champ: Node3D) -> void:
 	var pieces: Array = champ.decor.pieces
 	_verifier(pieces.size() == champ.fiche["pieces"].size(), "%s : %d pièces posées" % [champ.id, pieces.size()])
-	_verifier(champ.decor.find_children("*TombeOuverte*", "", false, false).size() == champ.fiche["tombes"].size(), "%s : %d tombes ouvertes" % [champ.id, champ.fiche["tombes"].size()])
+	_verifier(champ.decor.get_children().filter(func(n: Node) -> bool: return n.is_in_group(&"tombes_ouvertes")).size() == champ.fiche["tombes"].size(), "%s : %d tombes ouvertes" % [champ.id, champ.fiche["tombes"].size()])
 	var de_camp := pieces.filter(func(p: Node3D) -> bool: return CAMP.any(func(c: String) -> bool: return String(p.name).to_lower().contains(c)))
 	_verifier(de_camp.is_empty() and champ.fiche["modeles"].keys().all(func(m: String) -> bool: return not CAMP.any(func(c: String) -> bool: return m.contains(c))),
 		"%s : ni tente, ni feu, ni caisse, ni bannière" % champ.id)
 	var rouillees := pieces.filter(func(p: Node3D) -> bool:
 		return p.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay != null))
-	_verifier(rouillees.size() >= 4, "%s : %d armes et boucliers rouillés" % [champ.id, rouillees.size()])
+	var armes: int = champ.fiche["pieces"].filter(func(p: Dictionary) -> bool: return p["modele"] in champ.fiche["usees"]).size()
+	_verifier(rouillees.size() == armes, "%s : %d armes et boucliers rouillés sur %d" % [champ.id, rouillees.size(), armes])
 	_verifier(_a_vu("\\[lieu\\] %s : posé en" % champ.id), "%s : posé, au journal" % champ.id)
 
 
