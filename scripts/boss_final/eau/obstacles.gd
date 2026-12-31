@@ -16,6 +16,7 @@ signal passe(joueur: Node3D, sorte: String)
 signal cogne(joueur: Node3D, sorte: String)
 signal apparu(joueur: Node3D, sorte: String, dans_s: float)
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Remous := preload("res://scripts/boss_final/eau/remous.gd")
 const Epines := preload("res://scripts/boss_final/eau/epines.gd")
 const GESTES := {"jaune": "blocage", "rouge": "dash"}
@@ -223,6 +224,8 @@ func _juger(o: Obstacle) -> void:
 		passe.emit(c.joueur, o.sorte)
 	else:
 		cogne.emit(c.joueur, o.sorte)
+		if o.sorte == "jaune":
+			CoupDore.toucher(c.joueur, "obstacle jaune", "Kraken", false)
 
 
 func _retirer(o: Obstacle, eclate: bool) -> void:

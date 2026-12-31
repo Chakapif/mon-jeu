@@ -30,6 +30,7 @@ static func sous(parent: Node3D, de_qui: String, cible: Node3D, depuis: Vector3)
 	var effet: Node3D = (load("res://scenes/effets_zone/annonce.tscn") as PackedScene).instantiate()
 	effet.boss = de_qui
 	effet.geste = "parer"
+	effet.etourdit = false  # elle suit sa cible : c'est le coup qui dit s'il l'a touchée
 	parent.add_child(effet)
 	var zone := rond(PARER_M)
 	effet.annoncer(Transform3D(Basis.IDENTITY, cible.global_position), zone[0], zone[1], depuis)
