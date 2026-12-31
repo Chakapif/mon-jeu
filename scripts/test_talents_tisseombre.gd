@@ -701,6 +701,7 @@ func _sans_facon() -> void:
 	await _images(3)
 	_verifier("dispersion" in _p.sorts.obtenir_barre(), "un second point : Dispersion vient")
 	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] éveillé par son arbre")), "le journal le dit")
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)  # au calme : on ne change rien en plein combat
 	var refus := [arbre.refus_de_reprise("tisseombre_dispersion_retour")]
 	arbre.reprendre("tisseombre_dispersion_retour")
 	refus.append(arbre.refus_de_reprise("tisseombre_trait_percant"))
