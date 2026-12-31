@@ -185,10 +185,12 @@ func _tester_une_echelle() -> void:
 	_poser(Vector3(0, 0.05, 40))
 	poste._a_venir = 400  # le flot ne s'arrête pas ; seize, les nôtres les abattent tous à présent
 	_nuit.renforts = 0  # les hommes en réserve sont pris par les autres postes, comme dans une vraie nuit
+	for homme: Node3D in poste.defenseurs.slice(2):  # deux encore debout : à sept, ils tiennent plus de quatre minutes
+		homme.cible.recevoir(1000000, null)
 	var debut: float = _nuit.heure
 	while not poste.est_pris and _nuit.heure < debut + 240.0:
 		await _images(10)
-	_verifier(poste.est_pris, "poste abandonné, le flot y monte : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
+	_verifier(poste.est_pris, "poste abandonné, deux hommes debout, le flot y monte : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
 	if not poste.est_pris:
 		print("   le feu à %d sur %d ; des nôtres debout : %d sur %d ; ennemis en haut : %d ; encore à monter : %d ; vrais : %d" % [poste.cible.pv, poste.cible.pv_max,
 			poste.defenseurs.filter(func(h: Node3D) -> bool: return h.debout()).size(), poste.defenseurs.size(), poste.ennemis_en_haut(), poste._a_venir, _nuit.vivants().size()])
