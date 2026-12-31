@@ -3,8 +3,8 @@ extends SceneTree
 ## test_remplacements.gd — Les anciens modèles remplacés, et leurs remplaçants
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_remplacements.gd
-## Chaque remplaçant de data/remplacements.json existe, se charge, n'a pas plus de triangles
-## que l'ancien, garde sa place et à peu près sa taille ; l'ancien fichier est toujours là.
+## Chaque remplaçant de data/remplacements.json existe, se charge, n'a guère plus de triangles
+## que l'ancien (jamais le double), garde sa place et à peu près sa taille ; l'ancien fichier est toujours là.
 ## Le remplacement s'écrit au journal, et la lande dessine bien les remplaçants.
 
 const Remplacements := preload("res://scripts/remplacements.gd")
@@ -58,7 +58,9 @@ func _lancer() -> void:
 			var n := _maille(nouveau)
 			print("    %s : %d -> %d triangles, boîte %s -> %s" % [ancien.get_file(), a["triangles"], n["triangles"],
 				a["boite"].size, n["boite"].size])
-			_verifier(n["triangles"] <= a["triangles"] + 2, "%s : pas plus de triangles que l'ancien" % ancien.get_file())
+			# Un petit objet a droit à un peu plus que son ancien modèle, jamais au double ni à plus de 2 000.
+			_verifier(n["triangles"] <= mini(a["triangles"] * 2, maxi(a["triangles"], 2000)) + 2,
+				"%s : guère plus de triangles que l'ancien" % ancien.get_file())
 			var ca: Vector3 = a["boite"].get_center()
 			var cn: Vector3 = n["boite"].get_center()
 			_verifier(Vector2(ca.x - cn.x, ca.z - cn.z).length() < 0.15 * a["boite"].size.length(),

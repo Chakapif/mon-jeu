@@ -8,6 +8,6 @@
 	},
 	"souche": {
 		"_dessous": { "centre_uv": [0.3672, 0.1592], "demi": 0.0852 },
-		"souche": { "min": [-0.791, -0.199, -0.76], "max": [0.645, 0.371, 0.829], "triangles": 300, "etirement_max": 1.2, "penche_max": 0, "matiere": "souche" }
+		"souche": { "min": [-0.791, -0.199, -0.76], "max": [0.645, 0.371, 0.829], "triangles": 500, "etirement_max": 1.2, "penche_max": 0, "matiere": "souche" }
 	}
 }

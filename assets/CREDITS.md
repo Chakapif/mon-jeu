@@ -50,6 +50,7 @@
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
 | `nature/namaqua` — « Namaqualand Boulder 02 » (https://polyhaven.com/a/namaqualand_boulder_02), allégé, à la place des anciens gros blocs (voir `nature/namaqua/SOURCES.md`) | Greg Zaal, Rico Cilliers, Poly Haven | CC0 | aucune |
+| `nature/tree_stump_02` — « Tree Stump 02 » (https://polyhaven.com/a/tree_stump_02), allégée, à la place de l'ancienne souche (voir `nature/tree_stump_02/SOURCES.md`) | Rob Tuytel, Poly Haven | CC0 | aucune |
 | `metiers/marteau_forge.glb` — « Cross Pein Hammer » (https://polyhaven.com/a/cross_pein_hammer), images réduites | Tics, Poly Haven | CC0 | aucune |
 | `metiers/couteau.glb` — « Machete » (https://polyhaven.com/a/machete), lame raccourcie | Poly Haven | CC0 | aucune |
 | `metiers/enclume.glb` et `metiers/foyer.glb` — « Anvil », « Log 02 », « Stone Fire Pit », habillés ou réduits (voir `metiers/SOURCES.md`) | The Base Mesh ; Sebastian Platen, Poly Haven | CC0 | aucune |
