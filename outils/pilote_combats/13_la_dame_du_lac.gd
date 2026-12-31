@@ -69,6 +69,9 @@ var _boss: Node3D = null
 var _debut_combat := 0.0
 
 
+var _attend_l_histoire := 0.0
+
+
 func sait(cle: String) -> bool:
 	return cle == QUETE + "/cethiel"
 
@@ -135,9 +138,14 @@ func une_image() -> void:
 func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _echec != "" or _boss == null:
 		return false
-	if _etape_passee(_cle) or not is_instance_valid(_boss) or not _boss.est_vivant() or not _vivant() \
-			or _temps - _debut_combat > COMBAT_MAX_S:
+	if _etape_passee(_cle) or not _vivant() or _temps - _debut_combat > COMBAT_MAX_S:
 		return false
+	if not is_instance_valid(_boss) or not _boss.est_vivant():
+		# Elle est tombée : l'histoire l'entend un instant après.
+		_attend_l_histoire += 1.0 / 60.0
+		_mains.appliquer(1.0 / 60.0)
+		_temps += 1.0 / 60.0
+		return _attend_l_histoire < 5.0
 	var stats: Node = _heros.get_node("StatsVitales")
 	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
 	_reste_min = minf(_reste_min, float(_boss.personnage.obtenir_pv()) / maxf(_boss.pv_max, 1.0))

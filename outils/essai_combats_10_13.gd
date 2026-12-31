@@ -236,6 +236,9 @@ func _lancer() -> void:
 		var dit := await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
+		if dit == "" and cle.begins_with("16_les_cinq_prisonniers/") and not cle.ends_with("/dragon"):
+			etat = "bloqué à l'étape %s : le module ne la prend pas (portail noir fermé, ou combat pas commencé)" % cle
+			break  # un combat ne se passe jamais par commande
 		if dit == "":
 			passees += 1
 			if passees > 20:
