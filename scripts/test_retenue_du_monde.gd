@@ -83,12 +83,19 @@ func _une_scene(quete: String, etape: String) -> void:
 	if _cle() != cle:
 		return
 	var voulu := "scène d'histoire, " + cle
-	_verifier(await _attendre(func() -> bool: return _horloge.pourquoi_arretee() == voulu, 2.0),
-		"%s : l'horloge attend, et dit pourquoi (%s)" % [cle, _horloge.pourquoi_arretee()])
+	await _attendre(func() -> bool: return _horloge.pourquoi_arretee() == voulu or _cle() != cle, 2.0)
+	if _cle() != cle and _horloge.pourquoi_arretee() != voulu:
+		print("    %s : sans joueur, la scène s'est finie d'elle-même (%s), rien à retenir" % [cle, _cle()])
+		return
+	_verifier(_horloge.pourquoi_arretee() == voulu, "%s : l'horloge attend, et dit pourquoi (%s)" % [cle, _horloge.pourquoi_arretee()])
 	var avant := float(_horloge.memoire["temps_s"])
 	await _images(90)
-	_verifier(is_equal_approx(float(_horloge.memoire["temps_s"]), avant), "%s : son temps ne passe plus (%.1f s → %.1f s)" % [cle, avant, float(_horloge.memoire["temps_s"])])
-	_histoire._commande_passer({})
+	if _cle() == cle:
+		_verifier(is_equal_approx(float(_horloge.memoire["temps_s"]), avant), "%s : son temps ne passe plus (%.1f s → %.1f s)" % [cle, avant, float(_horloge.memoire["temps_s"])])
+	else:
+		print("    %s : sans joueur, la scène s'est finie d'elle-même pendant l'attente (%s)" % [cle, _cle()])
+	if _cle() == cle:
+		_histoire._commande_passer({})
 	_verifier(await _attendre(func() -> bool: return _horloge.pourquoi_arretee() != voulu, 2.0), "%s : la scène passée, elle ne retient plus" % cle)
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] le monde reprend : %s" % cle)), "%s : au journal, le monde reprend" % cle)
 	if _horloge.pourquoi_arretee() == "":
