@@ -275,8 +275,8 @@ func _la_rune() -> void:
 	_poser_le_heros(70.0, -9.0)
 	await _attendre(1.0)
 	_verifier(_a_vu("\\[histoire\\] rendu : ") and not Enchantements.a_sacrifier(joueur).is_empty(), "sans rien : elle donne de quoi payer, au journal")
-	if joueur.personnage.equipement.a_lui("arme") == "":
-		joueur.equiper("arme", "epee")
+	if Catalogue.lister_emplacements().all(func(e: Dictionary) -> bool: return joueur.personnage.equipement.a_lui(str(e["id"])) == ""):
+		joueur.equiper("casque", "casque")
 	var grave := false
 	for e: Dictionary in Catalogue.lister_emplacements():
 		var cle: String = joueur.personnage.equipement.a_lui(str(e["id"]))
