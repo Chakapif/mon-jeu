@@ -505,6 +505,12 @@
 					"trace": "\\[monde\\] arrivé dans « arene_vide »"
 				},
 				{
+					"id": "breche_a_rebatir",
+					"texte": "Jamais vu : le mur fendu, à refermer avec de la pierre",
+					"commande": "/histoire 12 breche",
+					"trace": "\\[château\\] réparé : (le mur|la tour du mur)"
+				},
+				{
 					"id": "marche",
 					"fiche": "etals_pilles",
 					"texte": "Jamais vu : le marché brûle, rebâtis l'étal"
