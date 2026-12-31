@@ -22,7 +22,6 @@ Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai s
 - [ ] Chez Gaspard : dix-neuf articles, il faut faire défiler la fenêtre
 - [ ] Minimap : la flèche montre toujours le haut (à vérifier avec un héros qui tourne)
 - [ ] Options, « Rendu de nos cartes » : jamais regardé en image
-- [ ] Une erreur de script en quittant la carte, dans le panneau « À tester » ; rien ne se voit
 - [ ] Coups dorés : un talent qui arrête le coup pourrait laisser le héros étourdi quand même (lu dans le code, pas essayé)
 
 ## À essayer en jouant
