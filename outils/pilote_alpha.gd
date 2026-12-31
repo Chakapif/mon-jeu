@@ -2247,10 +2247,6 @@ func _arme_de_melee() -> bool:
 func _prendre_l_epee() -> void:
 	if _facon_nom != "epee" or _arme_de_melee() or _joueur_commun == null:
 		return
-	var inventaire = _joueur_commun.get("inventaire")
-	if inventaire == null or not inventaire.has_method("vers_dictionnaire") and not inventaire.has_method("lister"):
-		await _s_equiper_du_sac()
-		return
 	await _s_equiper_du_sac()
 	if _arme_de_melee():
 		_noter("façon épée : arme de mêlée en main, « %s », à la quête %d" % [_personnage().equipement.obtenir("arme"),
