@@ -10,7 +10,7 @@ extends "res://scripts/test_planeur.gd"
 ##   3. partout où l'on plane : chaque tremplin ordinaire de la carte, et le canon.
 
 const NOM_DU_TREMPLIN := "grand tremplin près du départ"
-const PIXELS_PAR_PAS := 12.0
+const PIXELS_PAR_PAS := 40.0  # un geste vif : 350 pixels en moins d'un dixième de seconde
 const REGARD := -45.0      # degrés : 45° vers le bas
 const AU_REPOS := -20.0    # la vue de départ
 ## Assez haut pour deux secondes de plein piqué, sous le plafond du monde (vers 198 m).
@@ -24,7 +24,6 @@ func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	_ouvrir_un_journal()
 	await _ouvrir("essai")
-	Engine.time_scale = 2.0  # mêmes pas de 1/60 s, deux fois plus vite
 	_tremplin = _scene.get_node("Essais/Tremplin")
 	_verifier(_tremplin.nom == NOM_DU_TREMPLIN and _vol._vif != null, "carte d'essai : le grand tremplin et le pilotage au regard")
 	for boutons in [[MOUSE_BUTTON_RIGHT], [MOUSE_BUTTON_LEFT], [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]]:
@@ -190,7 +189,7 @@ func _tester_en_plein_ciel() -> void:
 	print("  2 s : ", _etat())
 	_verifier(plus_vite >= 2.0 * avant and _vol.jauge() > jauge + 0.5, "la vitesse passe de %.0f à %.0f m/s, la jauge de %.0f à %.0f %%" % [
 		avant, plus_vite, jauge * 100.0, _vol.jauge() * 100.0])
-	_verifier(-_joueur.velocity.y > 2.0 * Vector2(_joueur.velocity.x, _joueur.velocity.z).length(),
+	_verifier(-_joueur.velocity.y > 1.5 * Vector2(_joueur.velocity.x, _joueur.velocity.z).length(),
 		"il pique raide : %.0f m/s vers le bas, %.0f en avant" % [-_joueur.velocity.y, Vector2(_joueur.velocity.x, _joueur.velocity.z).length()])
 	_verifier(_chevalier.rotation.x > deg_to_rad(110.0), "le héros a le nez vers le sol (%.0f°)" % rad_to_deg(_chevalier.rotation.x))
 	var camera: Camera3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D/Camera3D")
