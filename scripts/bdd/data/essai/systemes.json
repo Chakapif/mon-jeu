@@ -161,6 +161,7 @@
 	"plongeon": true,
 	"loup_compagnon": true,
 	"decoincer": true,
+	"maillages_pleins": true,
 	"elephants_guerre": true,
 	"gobelin_voleur": true,
 	"lieu_feux": true,
