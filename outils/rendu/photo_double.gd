@@ -99,7 +99,7 @@ func _lancer() -> void:
 				continue
 			var de: Vector3 = vues[nom][0]
 			var vers: Vector3 = vues[nom][1]
-			if nom in ["depart", "herbe_1m"]:
+			if nom in ["depart", "herbe_1m", "eglise"]:  # l’église est sur une butte : à 4 m fixes, on est dessous
 				de.y += _hauteur(de)
 				vers.y += _hauteur(vers)
 			joueur.global_position = vers + Vector3.UP * 0.3 if nom != "herbe_1m" else vers + Vector3(-4, 0.3, -4)
