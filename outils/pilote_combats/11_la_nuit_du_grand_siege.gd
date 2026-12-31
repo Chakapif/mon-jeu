@@ -17,8 +17,7 @@ extends RefCounted
 ## le curseur, à portée, comme un joueur : zone_a_cliquer.gd), le clic droit sur un ennemi et
 ## les cases de coup_puissant et coup_rapide (qui tirent). Rien n'est écrit dans le jeu.
 ## Pendant un travail (effort.gd : renverser, étayer…), il ne bouge pas : bouger le défait.
-##   var m = load("res://outils/pilote_combats/11_la_nuit_du_grand_siege.gd").new()
-##   if m.sait(cle): var dit: String = await m.jouer(arbre, cle, etape)
+## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque idée qui change, chaque clic, chaque travail, ses coups reçus.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
@@ -60,24 +59,90 @@ var _sauts := 0
 var _ecart: Variant = null
 var _ecart_a := -100.0
 var _cherche_a := -100.0
+var _cle := ""
+var _echec := ""
+var _depart := 0.0
+var _pierre: Node3D = null
+var _derniere_ligne := -100.0
 
 
 func sait(cle: String) -> bool:
 	return cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in ETAPES
 
 
-func jouer(arbre: SceneTree, cle: String, etape: Dictionary) -> String:
-	_arbre = arbre
+## Interface du pilote de l'alpha (outils/LISEZMOI.md). « route » : le pilote de l'alpha la
+## sait (il marche, puis attend la carte de la gorge, _jouer_le_lieu) ; le module ne la prend
+## que pour un pilote qui ne sait pas changer de carte (_attendre_la_carte absent, l'essai).
+## « nuit » : debut trouve la nuit (l'appel attend), image est une image de la nuit.
+## « roland » : image marche jusqu'à la pierre et y reste.
+func debut(pilote: SceneTree, etape: Dictionary) -> bool:
+	_arbre = pilote
+	_cle = _cle_de(pilote)
+	if not sait(_cle):
+		return false
+	if pilote.has_method("_noter"):
+		noter = Callable(pilote, "_noter")
 	if not _trouver_le_heros():
-		return "pas de héros sur la carte"
-	match cle.get_slice("/", 1):
+		return false
+	_echec = ""
+	_depart = _temps
+	match _cle.get_slice("/", 1):
 		"route":
-			return await _route(cle, etape)
+			if pilote.has_method("_attendre_la_carte"):
+				return false
+			_echec = await _route(_cle, etape)
+			_noter(_echec)
+			_echec = "fait" if _etape_passee(_cle) else _echec
 		"nuit":
-			return await _la_nuit(cle)
+			_echec = await _trouver_la_nuit()
 		"roland":
-			return await _graver(cle)
-	return ""
+			_pierre = null
+	return true
+
+
+func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _echec != "" or _etape_passee(_cle):
+		return false
+	if is_instance_valid(_heros) and not _heros.is_inside_tree():
+		_trouver_le_heros()
+	match _cle.get_slice("/", 1):
+		"nuit":
+			if not _une_image_de_nuit():
+				return false
+		"roland":
+			if _temps - _depart > ROLAND_MAX_S:
+				return false
+			_une_image_de_pierre()
+		_:
+			return false
+	_mains.appliquer(1.0 / 60.0)
+	_temps += 1.0 / 60.0
+	return true
+
+
+func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
+	if _mains != null:
+		_mains.lacher_tout()
+	match _cle.get_slice("/", 1):
+		"nuit":
+			bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart), "abattus": _abattus,
+				"coups_recus": _coups, "vie_au_plus_bas": roundi(_bas * 100.0), "clics": _clics, "travaux": _travaux,
+				"acte": _nuit.get("acte") if is_instance_valid(_nuit) else -1, "echec": _echec, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
+			_noter("nuit %s en %d s : %d abattus, %d coups reçus, vie au plus bas %d %%, %d clics, %d travaux%s" % [
+				"tenue" if bilan["finie"] else ("PAS tenue, héros mort" if bilan["mort"] else "PAS finie"), bilan["duree_s"],
+				_abattus, _coups, bilan["vie_au_plus_bas"], _clics, _travaux, (" ; " + _echec) if _echec != "" else ""])
+		"roland":
+			bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart),
+				"pierre_vue": _pierre != null}
+			_noter("nom de Roland %s en %.0f s (%s)" % ["gravé" if bilan["finie"] else "PAS gravé", _temps - _depart,
+				"pierre en vue" if _pierre != null else "aucune pierre trouvée"])
+		_:
+			bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "echec": _echec}
+
+
+func _cle_de(pilote: SceneTree) -> String:
+	var histoire: Node = pilote.root.get_node_or_null("Histoire")
+	return str(histoire.deroulement.cle_de_l_etape()) if histoire != null and histoire.get("deroulement") != null else ""
 
 
 # --- La route de la gorge ----------------------------------------------------------------
@@ -103,7 +168,7 @@ func _route(cle: String, etape: Dictionary) -> String:
 
 # --- La nuit -----------------------------------------------------------------------------
 
-func _la_nuit(cle: String) -> String:
+func _trouver_la_nuit() -> String:
 	var depart := _temps
 	while _nuit == null and _temps - depart < 30.0:
 		_nuit = _noeud_au_script("grand_siege/nuit.gd")
@@ -112,32 +177,27 @@ func _la_nuit(cle: String) -> String:
 	if _nuit == null:
 		return "JEU : pas de nuit (grand_siege/nuit.gd) sur la carte %s" % (_arbre.current_scene.name if _arbre.current_scene != null else "?")
 	_trouver_le_heros()
+	_depart = _temps
 	var stats: Node = _heros.get_node("StatsVitales")
 	_noter("nuit : héros %d / %d, arme « %s », barre : %s" % [stats.pv_courants, stats.pv_max, _arme(), _barre()])
-	var derniere := -100.0
-	while not _etape_passee(cle) and _temps - depart < NUIT_MAX_S:
-		if not _vivant():
-			break
-		if stats.pv_courants < _vie_avant:
-			_coups += 1
-		_vie_avant = stats.pv_courants
-		_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
-		_compter_les_morts()
-		_cerveau()
-		if _temps - derniere >= 20.0:
-			derniere = _temps
-			_noter("nuit %.0f s : acte %s, idée « %s », vie %d %%, %d ennemis vivants, %d abattus, %d clics, %d travaux" % [_temps - depart,
-				_nuit.get("acte"), _idee, roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)), _vivants().size(), _abattus, _clics, _travaux])
-		await _image()
-	_mains.lacher_tout()
-	bilan = {"etape": cle, "finie": _etape_passee(cle), "mort": not _vivant(), "duree_s": roundi(_temps - depart), "abattus": _abattus,
-		"coups_recus": _coups, "vie_au_plus_bas": roundi(_bas * 100.0), "clics": _clics, "travaux": _travaux, "acte": _nuit.get("acte") if is_instance_valid(_nuit) else -1,
-		"gestes": _mains.gestes.duplicate()}
-	var dit := "nuit %s en %d s : %d abattus, %d coups reçus, vie au plus bas %d %%, %d clics, %d travaux" % [
-		"tenue" if bilan["finie"] else ("PAS tenue, héros mort" if bilan["mort"] else "PAS finie, temps passé"), bilan["duree_s"],
-		_abattus, _coups, bilan["vie_au_plus_bas"], _clics, _travaux]
-	_noter(dit)
-	return dit
+	return ""
+
+
+func _une_image_de_nuit() -> bool:
+	if not _vivant() or not is_instance_valid(_nuit) or _temps - _depart > NUIT_MAX_S:
+		return false
+	var stats: Node = _heros.get_node("StatsVitales")
+	if stats.pv_courants < _vie_avant:
+		_coups += 1
+	_vie_avant = stats.pv_courants
+	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+	_compter_les_morts()
+	_cerveau()
+	if _temps - _derniere_ligne >= 20.0:
+		_derniere_ligne = _temps
+		_noter("nuit %.0f s : acte %s, idée « %s », vie %d %%, %d ennemis vivants, %d abattus, %d clics, %d travaux" % [_temps - _depart,
+			_nuit.get("acte"), _idee, roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)), _vivants().size(), _abattus, _clics, _travaux])
+	return true
 
 
 func _cerveau() -> void:
@@ -335,24 +395,15 @@ func _au_plus_pres(point: Vector3) -> Vector3:
 
 # --- L'aube : le nom de Roland -----------------------------------------------------------
 
-func _graver(cle: String) -> String:
-	var depart := _temps
-	var pierre: Node3D = null
-	while not _etape_passee(cle) and _temps - depart < ROLAND_MAX_S:
-		_trouver_le_heros()
-		if (pierre == null or not is_instance_valid(pierre)) and _temps - _cherche_a > 0.5:
-			_cherche_a = _temps
-			var script := _noeud_au_script("histoire_acte2b/graver.gd")
-			pierre = script.get("_pierre") if script != null else null
-			if pierre != null:
-				_noter("la pierre est en %s, à %.1f m" % [pierre.global_position.snappedf(0.1), _heros.global_position.distance_to(pierre.global_position)])
-		if pierre != null and _heros.global_position.distance_to(pierre.global_position) > 1.6:
-			_marcher(pierre.global_position)
-		await _image()
-	_mains.lacher_tout()
-	if not _etape_passee(cle):
-		return "PILOTE ou JEU : le nom n'est pas gravé en %.0f s (%s)" % [ROLAND_MAX_S, "pierre en vue" if pierre != null else "aucune pierre trouvée"]
-	return "nom de Roland gravé en %.0f s" % (_temps - depart)
+func _une_image_de_pierre() -> void:
+	if (_pierre == null or not is_instance_valid(_pierre)) and _temps - _cherche_a > 0.5:
+		_cherche_a = _temps
+		var script := _noeud_au_script("histoire_acte2b/graver.gd")
+		_pierre = script.get("_pierre") if script != null else null
+		if _pierre != null:
+			_noter("la pierre est en %s, à %.1f m" % [_pierre.global_position.snappedf(0.1), _heros.global_position.distance_to(_pierre.global_position)])
+	if _pierre != null and _heros.global_position.distance_to(_pierre.global_position) > 1.6:
+		_marcher(_pierre.global_position)
 
 
 # --- Outils ------------------------------------------------------------------------------
@@ -371,9 +422,8 @@ func _trouver_le_heros() -> bool:
 
 
 func _image() -> void:
-	_mains.appliquer(1.0 / 60.0)
-	await _arbre.physics_frame
-	_avancer_l_horloge(1.0 / 60.0)
+	await _mains.image_suivante()
+	_temps += 1.0 / 60.0
 	if not is_instance_valid(_heros) or not _heros.is_inside_tree():
 		_trouver_le_heros()
 
@@ -413,8 +463,6 @@ func _barre() -> String:
 
 func _avancer_l_horloge(secondes: float) -> void:
 	_temps += secondes
-	if "_temps" in _arbre:
-		_arbre.set("_temps", float(_arbre.get("_temps")) + secondes)
 
 
 func _noter(texte: String) -> void:

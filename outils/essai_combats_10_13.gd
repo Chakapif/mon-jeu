@@ -1,8 +1,8 @@
 extends SceneTree
 ## =============================================================================
-## essai_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 13
+## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 13
 ## =============================================================================
-##   godot --headless --path . -s res://outils/pilote_combats/essai_10_13.gd -- quete=13 [acc=4]
+##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 [acc=4]
 ##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
 ##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
 ## Il trouve des pannes ; il ne prouve jamais que la quête marche.
@@ -14,8 +14,13 @@ extends SceneTree
 ##   - les pièces des quêtes d'avant, une par quête (« donne » des fiches), fabriquées par le jeu
 ##     (pieces_des_quetes.gd) au niveau de début de leur quête, jamais plus haut, et mises :
 ##     c'est ce qu'un joueur a, sans hasard ; les armes suivent l'arbalète tenue ;
-##   - aucun point de talent dépensé, aucune potion, aucun objet trouvé en route (moins fort
-##     qu'un vrai joueur : un combat perdu ici n'est pas encore une panne).
+##   - les points de talent placés par l'écran des talents (N, clic sur la case), comme le pilote
+##     de l'alpha (branches « tous » et « elfe » pour l'arbalète) ; aucune potion, aucun objet
+##     trouvé en route (moins fort qu'un vrai joueur : un combat perdu ici n'est pas une panne).
+## LE MODULE est joué comme par le pilote de l'alpha : debut(essai, etape), image() à chaque
+## image, fin() ; l'essai a les mains du pilote recopiées (_touche, _appuyer, _souris, _clic,
+## _noter, _attendre, _temps, _joueur, _histoire). Une étape que debut() ne prend pas passe
+## par /histoire_passer.
 ## LES COMMANDES, et pourquoi :
 ##   - /histoire N : les quêtes d'avant faites, la mémoire du monde, le niveau de la fiche ;
 ##   - /histoire_passer pour les étapes « parler » et « aller » d'avant le combat : le pilote
@@ -33,7 +38,7 @@ const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const PARTIE := "user://essai_pilote_combats.json"
 ## Les étapes de combat de chaque quête (le reste est passé par /histoire_passer).
 ## Par quête : son identifiant, son module, et l'étape où l'essai s'arrête gagné ("" : la quête
-## finie). Les étapes que le module ne sait pas (sait(cle) faux) passent par /histoire_passer.
+## finie). Les étapes que le module ne sait pas (debut() rend faux) passent par /histoire_passer.
 const ESSAIS := {
 	10: {"quete": "10_les_dix_vagues", "module": "res://outils/pilote_combats/10_les_dix_vagues.gd", "fin": "10_les_dix_vagues/noms"},
 	11: {"quete": "11_la_nuit_du_grand_siege", "module": "res://outils/pilote_combats/11_la_nuit_du_grand_siege.gd", "fin": ""},
@@ -41,6 +46,7 @@ const ESSAIS := {
 	13: {"quete": "13_la_dame_du_lac", "module": "res://outils/pilote_combats/13_la_dame_du_lac.gd", "fin": ""},
 }
 const ESSAI_MAX_S := 4000.0
+const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
 
 var _acc := 4
 var _quete := 13
@@ -52,6 +58,11 @@ var _heros: CharacterBody3D
 var _erreurs := 0
 var _commit := ""
 var _charger_seulement := false
+var _tenues := {}           # touches enfoncées par _touche
+var _joueur: CharacterBody3D:
+	get: return _heros
+var _histoire: Node:
+	get: return root.get_node_or_null("Histoire")
 
 
 class Oreille extends Logger:
@@ -103,7 +114,7 @@ func _lancer() -> void:
 		return
 	var essai: Dictionary = ESSAIS[_quete]
 	_dire("=== Essai ciblé, quête %d : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
-	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes 1 à %d au niveau de début de chacune, mises ; aucun talent, aucune potion" % [PARTIE, _quete - 1])
+	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes 1 à %d au niveau de début de chacune, mises ; talents placés par l'écran N ; aucune potion" % [PARTIE, _quete - 1])
 	_dire("COMMANDES : /histoire %d (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
 	_dire("ARRÊT : %s, héros mort, une étape que le module laisse telle quelle, ou %d s de jeu" % [
 		"l'étape " + essai["fin"] if essai["fin"] != "" else "la quête finie", roundi(ESSAI_MAX_S)])
@@ -137,8 +148,8 @@ func _lancer() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
 		_heros.get_node("StatsVitales").pv_max, _equipement()])
+	await _placer_les_points()
 	var module = load(essai["module"]).new()
-	module.noter = func(texte: String) -> void: _ecrire("pilote", texte)
 	_surveiller()
 	var der = histoire.deroulement
 	var debut := _temps
@@ -151,28 +162,31 @@ func _lancer() -> void:
 		if not cle.begins_with(essai["quete"] + "/") or cle == essai["fin"]:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
-		if not module.sait(cle):
+		var etape: Dictionary = der.etape_en_cours()
+		var dit := await _jouer_le_module(module, der, etape, cle)
+		if _erreurs > 0:
+			return
+		if dit == "":
 			passees += 1
 			if passees > 20:
 				etat = "bloqué : plus de 20 étapes passées, en cours %s" % cle
 				break
 			_dire("étape %s : pas au module, /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
 			await _attendre(1.5)
+			await _placer_les_points()
 			continue
 		jouees += 1
-		var dit: String = await module.jouer(self, cle, der.etape_en_cours())
-		if _erreurs > 0:
-			return
 		var bilan: Dictionary = module.get("bilan") if module.get("bilan") is Dictionary else {}
-		_dire("module, étape %s : %s" % [cle, dit])
+		_dire(dit)
 		_dire("bilan : %s" % JSON.stringify(bilan))
 		if bilan.get("mort", false) or not _heros_vivant():
 			mort = true
 			etat = "perdu : héros mort à l'étape %s" % cle
 			break
 		if der.cle_de_l_etape() == cle:
-			etat = "bloqué à l'étape %s : %s" % [cle, dit.left(160)]
+			etat = "bloqué à l'étape %s : %s" % [cle, str(bilan.get("echec", "le module l'a rendue")).left(160)]
 			break
+		await _placer_les_points()
 	if etat == "":
 		etat = "bloqué : %d s de jeu passés, étape %s" % [roundi(ESSAI_MAX_S), der.cle_de_l_etape()]
 	_dire("%d étapes jouées par le module, %d passées par commande" % [jouees, passees])
@@ -180,6 +194,127 @@ func _lancer() -> void:
 	await _attendre(2.0)
 	_dire("après : étape en cours %s" % der.cle_de_l_etape())
 	_finir("", "")
+
+
+## Comme _jouer_le_module du pilote de l'alpha (outils/pilote_alpha.gd) : debut, image à chaque
+## image tant qu'elle rend vrai, que l'étape dure et que le héros vit, puis fin. Une différence :
+## ici _temps avance d'une image à chaque image (le pilote ne l'avance pas dans cette boucle).
+func _jouer_le_module(module, der, etape: Dictionary, cle: String) -> String:
+	if not bool(await module.debut(self, etape)):
+		return ""
+	var t0 := _temps
+	var images := 0
+	while _heros_vivant() and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
+		if not bool(module.image(self, etape)):
+			break
+		images += 1
+		await physics_frame
+		_temps += 1.0 / 60.0
+		if _erreurs > 0:
+			return "erreur"
+	await module.fin(self, etape)
+	for code: Key in _tenues.keys():
+		_touche(code, false)
+	return "module, étape %s : %d s, %d images, étape %s" % [cle, roundi(_temps - t0), images,
+		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
+
+
+# --- Les mains du pilote de l'alpha, recopiées (outils/pilote_alpha.gd) ------------------------
+
+func _touche(code: Key, enfoncee: bool) -> void:
+	if enfoncee:
+		_tenues[code] = true
+	else:
+		_tenues.erase(code)
+	var evenement := InputEventKey.new()
+	evenement.physical_keycode = code
+	evenement.keycode = code
+	evenement.pressed = enfoncee
+	Input.parse_input_event(evenement)
+
+
+func _appuyer(code: Key) -> void:
+	_touche(code, true)
+	await process_frame
+	_touche(code, false)
+	await process_frame
+	await process_frame
+
+
+func _souris(ou: Vector2, bouton := MOUSE_BUTTON_NONE, enfonce := false) -> void:
+	if bouton == MOUSE_BUTTON_NONE:
+		var mouvement := InputEventMouseMotion.new()
+		mouvement.position = ou
+		root.push_input(mouvement, true)
+		return
+	var clic := InputEventMouseButton.new()
+	clic.button_index = bouton
+	clic.position = ou
+	clic.pressed = enfonce
+	root.push_input(clic, true)
+
+
+func _clic(ou: Vector2, bouton: MouseButton) -> void:
+	_souris(ou)
+	await process_frame
+	await process_frame
+	_souris(ou, bouton, true)
+	await process_frame
+	_souris(ou, bouton, false)
+	await process_frame
+	await process_frame
+
+
+func _noter(texte: String) -> void:
+	_ecrire("pilote", texte)
+
+
+## Comme _placer_les_points du pilote : N, un clic gauche sur la case du talent, N. Les
+## branches « tous » et « elfe » (celles du pilote pour l'arbalète), un talent qui débloque d'abord.
+func _placer_les_points() -> void:
+	var talents = root.get_node("Joueur").get("talents")
+	if talents == null or talents.points_restants() <= 0:
+		return
+	var hud: Node = null
+	for n: Node in current_scene.find_children("*", "", true, false):
+		if n.get("grille_objets") != null:
+			hud = n
+			break
+	var panneau: Control = hud.get("panneau_talents") if hud != null else null
+	if panneau == null:
+		_dire("talents : %d points, pas de panneau des talents à l'écran" % talents.points_restants())
+		return
+	await _appuyer(KEY_N)
+	await _attendre(0.3)
+	var absentes := {}
+	for garde in 40:
+		var choix := ""
+		for t in talents.talents():
+			var id := str(t.get("id", ""))
+			if not str(t.get("branche", "")) in ["tous", "elfe"] or talents.refus(id) != "" or absentes.has(id):
+				continue
+			if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
+				choix = id
+		if choix == "" or talents.points_restants() <= 0:
+			break
+		var case_: Control = null
+		for n: Node in panneau.find_children("*", "Control", true, false):
+			var d = n.get("_donnees")
+			if d is Dictionary and str(d.get("id", "")) == choix and (n as Control).is_visible_in_tree():
+				case_ = n as Control
+				break
+		if case_ == null:
+			absentes[choix] = true
+			continue
+		var avant: int = talents.points_mis()
+		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+		await _attendre(0.2)
+		if talents.points_mis() == avant:
+			_dire("talents : clic sur « %s » sans effet (%s)" % [choix, talents.refus(choix)])
+			break
+		_dire("talent placé à l'écran : %s (%d restants)" % [choix, talents.points_restants()])
+	if panneau.visible:
+		await _appuyer(KEY_N)
 
 
 func _heros_vivant() -> bool:
@@ -192,13 +327,13 @@ func _charger() -> void:
 	var fautes := 0
 	var dossier := "res://outils/pilote_combats/"
 	for nom: String in DirAccess.get_files_at(dossier):
-		if not nom.ends_with(".gd") or nom == "essai_10_13.gd":
+		if not nom.ends_with(".gd"):
 			continue
 		var script: Script = load(dossier + nom)
 		var ok := script != null and script.can_instantiate()
 		if ok and nom.begins_with("1") or nom.begins_with("0"):
 			var module = script.new()
-			ok = module.has_method("sait") and module.has_method("jouer")
+			ok = module.has_method("debut") and module.has_method("image") and module.has_method("fin")
 		_dire("%s %s" % ["[OK]   " if ok else "[ECHEC]", nom])
 		fautes += 0 if ok else 1
 	for v in _oreille.prendre():

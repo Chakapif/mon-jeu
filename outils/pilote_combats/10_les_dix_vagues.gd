@@ -17,8 +17,7 @@ extends RefCounted
 ##   - personne à portée depuis ATTENTE_S : il va au-devant, jusqu'à portée, puis revient.
 ## L'étape « mercenaires » (un choix : parler à Thibault) et « noms », « repli » (parler, aller)
 ## sont celles du pilote de l'alpha. Rien n'est écrit dans le jeu : mains_10_13.gd.
-##   var m = load("res://outils/pilote_combats/10_les_dix_vagues.gd").new()
-##   if m.sait(cle): var dit: String = await m.jouer(arbre, cle, etape)
+## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Bilan : vagues tenues pendant qu'il jouait, ennemis abattus (signal « ennemi_mort »
 ## n'existe pas partout : il compte ceux de la vague qui meurent), vie au plus bas, morts.
 
@@ -57,49 +56,76 @@ var _fuite_a := -100.0
 var _ecart: Variant = null
 var _ecart_a := -100.0
 var _esquives := 0
+var _cle := ""
+var _depart := 0.0
+var _tenues_avant := 0
 
 
 func sait(cle: String) -> bool:
 	return cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in ETAPES
 
 
-func jouer(arbre: SceneTree, cle: String, _etape: Dictionary) -> String:
-	_arbre = arbre
-	_heros = arbre.get_first_node_in_group("joueur") as CharacterBody3D
+## Interface du pilote de l'alpha (outils/LISEZMOI.md) : debut prend les étapes de l'armée,
+## image est une image de défense, fin dit le bilan de l'étape.
+func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
+	_arbre = pilote
+	_cle = _cle_de(pilote)
+	if not sait(_cle):
+		return false
+	if pilote.has_method("_noter"):
+		noter = Callable(pilote, "_noter")
+	_heros = pilote.get_first_node_in_group("joueur") as CharacterBody3D
 	if _heros == null:
-		return "pas de héros sur la carte"
+		return false
 	_combat = _heros.get_node("CombatJoueur")
-	_mains = Mains.new(arbre, _heros)
+	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
-	var debug := arbre.root.get_node("Debug")
-	debug.ligne_notee.connect(_sur_ligne)
-	var depart := _temps
+	var debug := pilote.root.get_node("Debug")
+	if not debug.ligne_notee.is_connected(_sur_ligne):
+		debug.ligne_notee.connect(_sur_ligne)
+	_depart = _temps
+	_tenues_avant = _tenues
 	var stats: Node = _heros.get_node("StatsVitales")
-	_noter("étape %s : poste dans la cour %s, arme « %s », vie %d / %d ; barre : %s" % [cle, POSTE, _arme(), stats.pv_courants, stats.pv_max, _barre()])
-	while not _etape_passee(cle) and _temps - depart < ETAPE_MAX_S and _vivant():
-		_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
-		if _vie_avant >= 0 and stats.pv_courants < _vie_avant:
-			_frappe_a = _temps
-		_vie_avant = stats.pv_courants
-		_cerveau()
-		if _temps - _derniere_ligne >= 20.0:
-			_derniere_ligne = _temps
-			var vague := _vague()
-			_noter("%.0f s : %d de la vague en vie, vie %d %%, à %.0f m du poste, %d vagues tenues, %d abattus" % [_temps - depart,
-				vague.size(), roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)), _a_plat(POSTE), _tenues, _abattus])
-		_mains.appliquer(1.0 / 60.0)
-		await _arbre.physics_frame
-		_avancer_l_horloge(1.0 / 60.0)
-	_mains.lacher_tout()
+	_noter("étape %s : poste dans la cour %s, arme « %s », vie %d / %d ; barre : %s" % [_cle, POSTE, _arme(), stats.pv_courants, stats.pv_max, _barre()])
+	return true
+
+
+func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _etape_passee(_cle) or _temps - _depart > ETAPE_MAX_S or not _vivant():
+		return false
+	var stats: Node = _heros.get_node("StatsVitales")
+	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+	if _vie_avant >= 0 and stats.pv_courants < _vie_avant:
+		_frappe_a = _temps
+	_vie_avant = stats.pv_courants
+	_cerveau()
+	if _temps - _derniere_ligne >= 20.0:
+		_derniere_ligne = _temps
+		var vague := _vague()
+		_noter("%.0f s : %d de la vague en vie, vie %d %%, à %.0f m du poste, %d vagues tenues, %d abattus" % [_temps - _depart,
+			vague.size(), roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)), _a_plat(POSTE), _tenues, _abattus])
+	_mains.appliquer(1.0 / 60.0)
+	_temps += 1.0 / 60.0
+	return true
+
+
+func fin(pilote: SceneTree, _etape: Dictionary) -> void:
+	if _mains != null:
+		_mains.lacher_tout()
+	var debug := pilote.root.get_node("Debug")
 	if debug.ligne_notee.is_connected(_sur_ligne):
 		debug.ligne_notee.disconnect(_sur_ligne)
-	bilan = {"etape": cle, "finie": _etape_passee(cle), "mort": not _vivant(), "duree_s": roundi(_temps - depart), "tenues": _tenues,
-		"abattus": _abattus, "vie_au_plus_bas": roundi(_bas * 100.0), "reculs": _reculs, "esquives": _esquives, "dashs": _dashs, "gestes": _mains.gestes.duplicate()}
-	var dit := "étape %s %s en %d s : %d vagues tenues, %d abattus, vie au plus bas %d %%, %d reculs, %d dashs" % [cle,
+	bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart), "tenues": _tenues - _tenues_avant,
+		"tenues_en_tout": _tenues, "abattus": _abattus, "vie_au_plus_bas": roundi(_bas * 100.0), "reculs": _reculs, "esquives": _esquives,
+		"dashs": _dashs, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
+	_noter("étape %s %s en %d s : %d vagues tenues (%d en tout), %d abattus, vie au plus bas %d %%, %d reculs, %d esquives, %d dashs" % [_cle,
 		"finie" if bilan["finie"] else ("PAS finie, héros mort" if bilan["mort"] else "PAS finie, temps passé"), bilan["duree_s"],
-		_tenues, _abattus, bilan["vie_au_plus_bas"], _reculs, _dashs]
-	_noter(dit)
-	return dit
+		bilan["tenues"], _tenues, _abattus, bilan["vie_au_plus_bas"], _reculs, _esquives, _dashs])
+
+
+func _cle_de(pilote: SceneTree) -> String:
+	var histoire: Node = pilote.root.get_node_or_null("Histoire")
+	return str(histoire.deroulement.cle_de_l_etape()) if histoire != null and histoire.get("deroulement") != null else ""
 
 
 func _sur_ligne(texte: String) -> void:
@@ -263,12 +289,6 @@ func _barre() -> String:
 	for id in ["coup_puissant", "coup_rapide", "dash"]:
 		ids.append("%s→%s" % [id, str(_mains.case_de(id) + 1) if _mains.case_de(id) >= 0 else "absent"])
 	return ", ".join(ids)
-
-
-func _avancer_l_horloge(secondes: float) -> void:
-	_temps += secondes
-	if "_temps" in _arbre:
-		_arbre.set("_temps", float(_arbre.get("_temps")) + secondes)
 
 
 func _noter(texte: String) -> void:
