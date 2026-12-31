@@ -25,7 +25,8 @@ var decor: DecorDeLieu
 var couches := {}
 
 var _cherche_dans := 0.0
-static var _rouille: StandardMaterial3D
+const ROUILLE := Color(0.62, 0.42, 0.30)  # ce qui reste de leur couleur
+static var _rouillees := {}  # matière -> la même, rouillée
 
 
 func _preparer() -> void:
@@ -152,26 +153,32 @@ func _rendre(mort: CharacterBody3D) -> void:
 
 # --- Les armes ------------------------------------------------------------------------
 
-## Toutes : vues jusqu'à « vu_m ». Celles de « usees » : la rouille et la terre par-dessus leurs images.
+## Toutes : de petites choses, vues jusqu'à « vu_m », sans ombre, avec moins de détails dès qu'on
+## s'éloigne (« details » : 1, comme les autres modèles). Celles de « usees » : la rouille et la
+## terre teintent leurs matières, sans rien dessiner de plus.
 func _user_les_armes() -> void:
 	var usees: Array = fiche.get("usees", [])
 	for i in decor.pieces.size():  # dans l'ordre de la fiche : les noms en double sont changés
 		var piece: Node3D = decor.pieces[i]
 		for maille: GeometryInstance3D in piece.find_children("*", "GeometryInstance3D", true, false):
-			maille.visibility_range_end = float(fiche["vu_m"])  # de petites choses : rien à dessiner de loin
+			maille.visibility_range_end = float(fiche["vu_m"])
+			maille.lod_bias = float(fiche["details"])
+			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if str(fiche["pieces"][i]["modele"]) in usees:
 			for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
-				maille.material_overlay = rouille()
+				for j in maille.mesh.get_surface_count():
+					var matiere := maille.get_active_material(j) as BaseMaterial3D
+					if matiere != null:
+						maille.set_surface_override_material(j, rouillee(matiere))
 
 
-static func rouille() -> StandardMaterial3D:
-	if _rouille == null:
-		_rouille = StandardMaterial3D.new()
-		_rouille.albedo_color = Color(0.32, 0.19, 0.11, 0.62)
-		_rouille.albedo_texture = DecorDeLieu.bruit()
-		_rouille.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_rouille.uv1_triplanar = true
-		_rouille.uv1_scale = Vector3.ONE * 2.5
-		_rouille.roughness = 1.0
-		_rouille.metallic_specular = 0.05
-	return _rouille
+## [param matiere], rouillée et terreuse ; une seule copie pour toutes les armes pareilles.
+static func rouillee(matiere: BaseMaterial3D) -> BaseMaterial3D:
+	if not _rouillees.has(matiere):
+		var usee := matiere.duplicate() as BaseMaterial3D
+		usee.albedo_color = matiere.albedo_color * ROUILLE
+		usee.metallic *= 0.3
+		usee.roughness_texture = null
+		usee.roughness = 1.0
+		_rouillees[matiere] = usee
+	return _rouillees[matiere]

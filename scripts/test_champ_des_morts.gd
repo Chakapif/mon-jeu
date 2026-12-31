@@ -72,7 +72,7 @@ func _le_decor(champ: Node3D) -> void:
 	_verifier(de_camp.is_empty() and champ.fiche["modeles"].keys().all(func(m: String) -> bool: return not CAMP.any(func(c: String) -> bool: return m.contains(c))),
 		"%s : ni tente, ni feu, ni caisse, ni bannière" % champ.id)
 	var rouillees := pieces.filter(func(p: Node3D) -> bool:
-		return p.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay != null))
+		return p.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.get_surface_override_material(0) != null))
 	var armes: int = champ.fiche["pieces"].filter(func(p: Dictionary) -> bool: return p["modele"] in champ.fiche["usees"]).size()
 	_verifier(rouillees.size() == armes, "%s : %d armes et boucliers rouillés sur %d" % [champ.id, rouillees.size(), armes])
 	_verifier(_a_vu("\\[lieu\\] %s : posé en" % champ.id), "%s : posé, au journal" % champ.id)

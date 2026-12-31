@@ -3,7 +3,7 @@
 	"nom": "Les champs des morts",
 	"description": "Les squelettes ne campent plus : là où ils attendaient, de vieux champs de bataille, des armes rouillées plantées, des boucliers tombés, des os, des tombes ouvertes. Ils dorment sous terre et se relèvent du sol quand on approche. On ne les vise que debout. Le grand est sur le chemin du tumulus, un autre à l'orée du bois (quête 1), quatre petits ailleurs.",
 	"ou": "Au bord du sentier qui mène au tumulus ; et à l'orée du bois, là où la quête 1 envoie.",
-	"lieu": [-94, 0.5, -20],
+	"lieu": [-94, 2.0, -20],
 	"comment": "Marcher vers le champ : les deux morts se relèvent à une dizaine de mètres, puis se battent comme avant.",
 	"trace": "\\[lieu\\] champ_des_morts : .* se relève du sol",
 	"reglages": [
