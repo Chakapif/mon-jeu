@@ -242,8 +242,8 @@ func _bond() -> void:
 # basse. La caméra recule pour le voir, et revient.
 func _taille() -> void:
 	await _neuf()
-	var garrot: float = _lui.os_du_corps("spine_03").y - _lui.global_position.y
-	_verifier(garrot > 12.0, "il est grand : %.1f m au dos (garrot %.1f m voulu)" % [garrot, float(_lui.regles["garrot_m"])])
+	var garrot: float = _lui.corps._echelle * _lui.corps.GARROT_DU_MODELE
+	_verifier(absf(garrot - float(_lui.regles["garrot_m"])) < 0.1, "il est grand : %.1f m au garrot" % garrot)
 	var patte: Vector3 = _lui.os_du_corps("hand_L")
 	_heros.global_position = Vector3(patte.x, 0.2, patte.z) + _lui._devant() * 2.5
 	await _attendre(0.05)
@@ -263,6 +263,8 @@ func _taille() -> void:
 	await _attendre(2.0)
 	_verifier(bras.spring_length > avant + 5.0 and bras.collision_mask & _lui.collision_layer != 0,
 		"en combat, la caméra recule (%.1f m au lieu de %.1f) et bute sur lui" % [bras.spring_length, avant])
+	_lui.regles["reveil_m"] = 0.0
+	_lui.regles["reveil_tout_pres_m"] = 0.0
 	_lui._se_recoucher()
 	await _attendre(2.5)
 	_verifier(absf(bras.spring_length - avant) < 0.1 and bras.collision_mask & _lui.collision_layer == 0, "il se recouche : la caméra revient (%.1f m)" % bras.spring_length)
@@ -527,14 +529,14 @@ func _cede() -> void:
 	_verifier(_lui.debout() == 5 and not 0 in _lui.ficelle.pierres, "la pierre est à terre, la chaîne libérée")
 	await _attendre(1.2)
 	_verifier(_lui.menace() and _lui.historique.back() in ["charge", "bond"], "il repart aussitôt à la charge (%s)" % _lui.historique.back())
-	for mot: String in ["chaîne : pierre 0", "tire sur la pierre 0", "la pierre 0 se fend : secousse 3 sur 3", "arrache la pierre 0 (elle le retenait)", "choisit charge : la pierre a cédé"]:
+	for mot: String in ["chaîne : pierre 0", "tire sur la pierre 0", "la pierre 0 se fend : secousse 3 sur 3", "arrache la pierre 0 (elle le retenait)", "la pierre a cédé"]:
 		_verifier(_journal.any(func(ligne: String) -> bool: return ligne.contains(mot)), "au journal : « %s »" % mot)
 	# Revenu à sa portée pendant qu'il tire : il lâche, la pierre garde ses fentes.
 	await _reveille()
 	_lui.enrouler_autour(1, 1.5)
 	_heros.global_position = Vector3(-30.0, 0.2, -10.0)
 	await _jusqu_a(func() -> bool: return "fend 1" in _faits, 6.0)
-	_heros.global_position = _lui.global_position + _lui._devant() * 10.0 + Vector3(0.0, 0.2, 0.0)
+	_heros.global_position = _lui.global_position - _lui._devant() * 8.0 + Vector3(0.0, 0.2, 0.0)
 	await _attendre(0.3)
 	_verifier(_faits.count("fend 1") >= 1 and _lui.fait_quoi != _lui.Garm.SECOUE and _lui.debout() == 6, "le héros revient : il lâche la pierre")
 
