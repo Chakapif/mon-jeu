@@ -934,8 +934,14 @@ func _cout(point: Vector3, dangers: Array, large := 0.0) -> float:
 	var tout_droit := sans_saut or _pilote_sol.droit(ici, point, _trou_permis())
 	# L'implosion aspire aussi en l'air : un saut y retombe court, dans le trou (047394, toute sa vie, au
 	# premier duel). Il court là où le sol mène, et ne saute que si tout ce sol-là va tomber.
-	if not sans_saut and _final.sorcier._sorte == "rouge" and _final.sorcier._attaque == "implosion":
-		cout += 6000.0
+	# Un trou de quatre mètres se passe encore. Et rester sur le sol qui va tomber, c'est mourir : plutôt
+	# n'importe quel saut (048355, resté sur son îlot à un mètre et demi du centre).
+	if _final.sorcier._sorte == "rouge" and _final.sorcier._attaque == "implosion":
+		if not sans_saut:
+			cout += 2500.0 if _plat(point - ici).length() <= 5.0 else 6000.0
+		var plan: Terrain.Effondrement = _final.sorcier.magies["vide"].plan_annonce()
+		if plan != null and plan.emporte(point, 0.6):
+			cout += 5000.0
 	for danger: Array in dangers:
 		# Le coup le plus proche compte le plus : on a le temps d'éviter les autres ensuite.
 		var poids := 2500.0 / maxf(float(danger[1]), 0.5)

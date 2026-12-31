@@ -179,6 +179,13 @@ func attaquer(cible: Node3D, libre := 10.0) -> void:
 		_mains.designer(cible)  # le clic droit bref : désigné, et l'arme y va
 	if _combat.en_action() or _combat.incante():
 		return
+	# L'examen : les deux gros tirs d'abord. Gardés pour la fin du plan, ils partaient à la dernière
+	# seconde et n'arrivaient pas à temps : 94 % (048166).
+	if _p.examen.ouvert() and not sorts_seuls:
+		for id: String in ["fleche_explosive", "tir_en_eventail"]:
+			if _mains.a_sort(id) and _combat.recharge_restante(id) <= 0.0:
+				_mains.lancer(id)
+				return
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
 	var recharges := {}
 	var fiches := {}
