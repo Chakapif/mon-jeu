@@ -7,7 +7,7 @@ extends SceneTree
 ## à chaque image : deux textes à l'écran (visibles, pas transparents), l'un au moins assez
 ## grand pour un titre, dont les lettres se recouvrent plus de RESTE_S, c'est un échec, avec
 ## leurs noms, leurs textes et l'heure. Un titre qui passe sur un texte en filant à sa place ne
-## compte pas : il ne s'y écrit pas.
+## compte pas : il ne s'y écrit pas. Le même titre deux fois à l'écran en même temps non plus.
 
 const DUREE_S := 30.0  # de jeu, après l'ouverture de la carte
 const TAILLE_TITRE := 15  # le titre de la quête sous la minimap, ceux du milieu de l'écran
@@ -51,6 +51,14 @@ func _lancer() -> void:
 			print("Au premier titre, les textes à l'écran :")
 			for t in textes:
 				print("  %s « %s » %s, taille %d" % [_nom(t), t.text.left(60), _cadre(t), t.get_theme_font_size("font_size")])
+		# Le même titre deux fois : au milieu de l'écran et sous la minimap.
+		var titres := {}
+		for t: Label in textes:
+			if t.get_theme_font_size("font_size") >= TAILLE_TITRE:
+				titres[t.text] = titres.get(t.text, []) + [_nom(t)]
+		for titre: String in titres:
+			if titres[titre].size() > 1 and not vus.has(titre):
+				vus[titre] = "à %.1f s : deux fois à l'écran, %s" % [temps, titres[titre]]
 		var encore := {}
 		for i in textes.size():
 			for j in range(i + 1, textes.size()):
