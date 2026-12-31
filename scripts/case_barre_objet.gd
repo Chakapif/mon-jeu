@@ -13,6 +13,7 @@ signal pose(cle: String)
 signal echange(depuis: int)
 signal retire
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 var index := 0
 var objet: Dictionary = {}  # voir FournisseurDonneesPersonnage.obtenir_barre_objets()
 var _image: TextureRect
@@ -30,7 +31,13 @@ func _init(numero: int = 0) -> void:
 func _ready() -> void:
 	_nombre = _etiquette(HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE)
 	var touche := _etiquette(HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_TOP, Color(1, 0.85, 0.4))
-	touche.text = "A%d" % (index + 1)
+	# Celle du joueur (Options, Touches), en court : Alt 1 s'écrit A1.
+	var ecrire := func(_action: String) -> void:
+		touche.text = NomsDeTouches.des_actions(["objet_%d" % (index + 1)]).replace("Ctrl ", "C").replace("Alt ", "A")
+	ecrire.call("")
+	var touches := get_node_or_null("/root/Touches")
+	if touches != null:
+		touches.changees.connect(ecrire)
 	definir(objet)
 
 

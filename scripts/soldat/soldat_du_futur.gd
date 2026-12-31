@@ -43,6 +43,12 @@ const ID := "soldat"
 const POINTEUR := "liberer_pointeur"
 const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
 const ROULADE := "roulade_soldat"
+## Fusil en main, ces actions ne lancent rien : ni sort, ni talents.
+const AVALEES: Array[StringName] = [&"sort_1", &"sort_2", &"sort_3", &"sort_4", &"sort_5", &"sort_6",
+	&"sort_7", &"sort_8", &"sort_9", &"talents"]
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
+## Ces boutons sont à la vue (tir, visée, zoom, arme suivante) : jamais à une action réglable.
+const BOUTONS_DE_LA_VUE: Array[MouseButton] = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
 const SORT_FUSIL := "tir_fusil"
 const SORT_GRENADE := "grenade_soldat"
 const Bulle := preload("res://scripts/bulle_monde.gd")
@@ -568,8 +574,12 @@ func _lever() -> void:
 	vue.make_current()
 	_montrer_le_chargeur()
 	_son("soldat_fusil_leve")
-	_noter("fusil levé (%s) en %s ; portée %.0f m, lunette ×%.0f ; A et D de côté, Q et E tournent" % [
-		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), grossit()])
+	var touches := get_node_or_null("/root/Touches")
+	if touches != null:
+		touches.voir("arme")  # ses touches se montrent désormais dans Options, Touches
+	_noter("fusil levé (%s) en %s ; portée %.0f m, lunette ×%.0f ; %s de côté, %s tournent" % [
+		"pris" if _baisse_par == "pris" else "après : " + _baisse_par, get_node("/root/Debug").lieu(_joueur.global_position), portee_du_tir(), grossit(),
+		NomsDeTouches.des_actions(["pivoter_gauche", "pivoter_droite"]), NomsDeTouches.des_actions(["pas_gauche", "pas_droite"])])
 	_voir_loin(true)
 	leve.emit()
 
@@ -1456,7 +1466,11 @@ func _input(evenement: InputEvent) -> void:
 		if evenement is InputEventMouseButton and avion.evenement(evenement, _souris_a_la_vue()):
 			get_viewport().set_input_as_handled()
 		return
-	if evenement is InputEventMouseButton:
+	if evenement is InputEventMouseButton and evenement.button_index not in BOUTONS_DE_LA_VUE \
+			and (evenement.is_action_released("arme_lancer") or _touche_d_arme(evenement)):
+		if not evenement.pressed:
+			lancer_la_grenade()  # un bouton de souris donné à l'arme (Options, Touches)
+	elif evenement is InputEventMouseButton:
 		if evenement.pressed and not _souris_a_la_vue():
 			return
 		if evenement.button_index == MOUSE_BUTTON_LEFT:
@@ -1470,7 +1484,7 @@ func _input(evenement: InputEvent) -> void:
 				changer_d_arme()
 		if evenement.pressed:
 			get_viewport().set_input_as_handled()
-	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:
+	elif evenement is InputEventKey and evenement.is_action_released("arme_lancer"):
 		lancer_la_grenade()
 	elif evenement is InputEventKey and evenement.is_action_pressed("fouiller") and not evenement.alt_pressed and not evenement.ctrl_pressed:
 		# Ici, avant tout le monde : la touche parle à l'habitant, ou bien fouille, jamais les deux.
@@ -1480,38 +1494,45 @@ func _input(evenement: InputEvent) -> void:
 
 
 func _shortcut_input(evenement: InputEvent) -> void:
+	if evenement is InputEventKey:
+		_touche_d_arme(evenement)
+
+
+# Les actions de l'arme (project.godot, Options, Touches) : une touche ou un bouton de souris.
+# Vrai : c'était pour lui.
+func _touche_d_arme(evenement: InputEvent) -> bool:
 	var touche := evenement as InputEventKey
 	# Alt + chiffre reste à la barre d'objets.
-	if touche == null or not touche.pressed or touche.echo or touche.alt_pressed or touche.ctrl_pressed:
-		return
+	if not evenement.is_pressed() or evenement.is_echo() or (touche != null and (touche.alt_pressed or touche.ctrl_pressed)):
+		return false
 	if avion.en_vol:
-		if avion.evenement(touche, _souris_a_la_vue()):
+		if avion.evenement(evenement, _souris_a_la_vue()):
 			get_viewport().set_input_as_handled()
-		return
-	if touche.physical_keycode == KEY_T:
+			return true
+		return false
+	if evenement.is_action_pressed("arme_ranger"):
 		basculer()
-	elif touche.physical_keycode == KEY_P and is_instance_valid(_hud):
+	elif evenement.is_action_pressed("arme_profil") and is_instance_valid(_hud):
 		_hud.bouton_profil.pressed.emit()  # C s'accroupit : le profil passe à P
 	elif not _souris_a_la_vue():
-		return
+		return false
+	elif evenement.is_action_pressed("arme_recharger"):
+		recharger()
+	elif evenement.is_action_pressed("arme_lancer"):
+		tenir_la_grenade()
+	elif evenement.is_action_pressed("arme_rouler"):
+		_combat.lancer(ROULADE)
+	elif evenement.is_action_pressed("arme_appel"):
+		avion.appeler()
+	elif evenement.is_action_pressed("arme_accroupir"):
+		accroupi = not accroupi
+		_son("soldat_accroupi")
+	elif AVALEES.any(evenement.is_action_pressed):
+		pass  # aucun sort, aucun talent
 	else:
-		match touche.physical_keycode:
-			KEY_R:
-				recharger()
-			KEY_G, KEY_2:
-				tenir_la_grenade()
-			KEY_1:
-				_combat.lancer(ROULADE)
-			KEY_3:
-				avion.appeler()
-			KEY_C:
-				accroupi = not accroupi
-				_son("soldat_accroupi")
-			KEY_4, KEY_5, KEY_6, KEY_N:
-				pass  # aucun sort, aucun talent
-			_:
-				return
+		return false
 	get_viewport().set_input_as_handled()
+	return true
 
 
 ## Repose le fusil, ou le reprend. Rangé au sac, c'est de là qu'il revient.
@@ -1523,7 +1544,7 @@ func basculer() -> void:
 	_suivre_la_situation()
 	if repose:
 		_son("soldat_fusil_baisse")
-		_dire("T : reprendre le fusil")
+		_dire("%s : reprendre le fusil" % NomsDeTouches.des_actions(["arme_ranger"]))
 
 
 # Le clic droit vise : fusil en main, c'est F qui parle, à l'habitant qu'il regarde. Sans habitant,

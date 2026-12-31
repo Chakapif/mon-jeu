@@ -22,7 +22,8 @@ const SELLE := 1.65
 const GROUPE := &"fenetres_ouvertes"
 
 ## Ces touches ouvrent une fenêtre : le héros ressort, et elles font leur travail.
-const FENETRES: Array[Key] = [KEY_F1, KEY_F2, KEY_F3, KEY_F9, KEY_ENTER, KEY_KP_ENTER]
+const FENETRES: Array[Key] = [KEY_F3, KEY_F9, KEY_ENTER, KEY_KP_ENTER]
+const FENETRES_ACTIONS: Array[StringName] = [&"fiches_essais", &"liste_essais"]
 
 ## Où pointe le fût, tous les 45° : un cap de 0 regarde vers +Z, le sud.
 const CAPS := ["sud", "sud-est", "est", "nord-est", "nord", "nord-ouest", "ouest", "sud-ouest"]
@@ -299,7 +300,8 @@ func _input(evenement: InputEvent) -> void:
 			tirer()
 	elif evenement.is_action_pressed("fouiller") or evenement.is_action_pressed("pause"):
 		sortir()
-	elif evenement is InputEventKey and evenement.physical_keycode in FENETRES:
+	elif evenement is InputEventKey and (evenement.physical_keycode in FENETRES
+			or FENETRES_ACTIONS.any(func(a: StringName) -> bool: return evenement.is_action(a))):
 		if evenement.pressed:
 			sortir("une fenêtre s'ouvre")
 		return

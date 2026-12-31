@@ -96,7 +96,7 @@ var _abandon_s := 0.0         # dont celles de L'Abandon
 var _epuise := 0.0
 var _marquee = null           # la cible de L'Abandon ; sans type : elle peut être libérée
 var _case := -1               # la case de la forme, tant que sa touche est tenue
-var _touche := KEY_NONE       # et cette touche
+var _touche := ""             # et l'action de sa case (sort_1…)
 var _tenu := 0.0
 var _lachee := false          # la touche qui a lancé L'Abandon a été relâchée
 var _relachee := 0.0          # et depuis combien de secondes
@@ -323,7 +323,7 @@ func toucher(index: int) -> bool:
 			_dire("Épuisé")
 		Etat.FORME:
 			_case = index
-			_touche = (KEY_1 + index) as Key
+			_touche = "sort_%d" % (index + 1)
 			_tenu = 0.0
 		Etat.ABANDON:
 			if coupe_prete():
@@ -753,7 +753,7 @@ func _reagir(pnj: Node3D, reaction: Dictionary) -> void:
 # --- L'Abandon ------------------------------------------------------------------------
 
 func _suivre_la_touche(delta: float) -> void:
-	var tenue := Input.is_physical_key_pressed(_touche)
+	var tenue := InputMap.has_action(_touche) and Input.is_action_pressed(_touche)
 	if etat == Etat.ABANDON:
 		if _lachee:
 			_relachee += delta

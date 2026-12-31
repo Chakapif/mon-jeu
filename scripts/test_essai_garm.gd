@@ -273,6 +273,13 @@ func _taille() -> void:
 	var vers: Vector3 = _lui.os_du_corps("pelvis") - pied.global_position
 	var ecart := rad_to_deg(absf(angle_difference(pied.global_rotation.y, atan2(-vers.x, -vers.z))))
 	_verifier(ecart < float(_lui.regles["camera"]["garde_deg"]) + 5.0, "vue tournée ailleurs : elle revient sur lui (%.0f° du centre)" % ecart)
+	var objectif: Camera3D = bras.get_node("Camera3D")
+	var tete: Vector3 = _lui.os_du_corps("head") + Vector3.UP * float(_lui.regles["camera"]["tete_haut_m"]) - objectif.global_position
+	var monte := rad_to_deg(atan2(tete.dot(objectif.global_basis.y), tete.dot(-objectif.global_basis.z)))
+	var pieds: Vector3 = _heros.global_position - objectif.global_position
+	var bas := rad_to_deg(atan2(pieds.dot(objectif.global_basis.y), pieds.dot(-objectif.global_basis.z)))
+	_verifier(bas >= -objectif.fov / 2.0 and (monte <= objectif.fov / 2.0 or bas < -objectif.fov / 2.0 + float(_lui.regles["camera"]["tete_marge_deg"]) + 1.0),
+		"le héros reste dans l'image (%.0f° sous le centre) et le haut de sa tête aussi, sauf si le héros en sortirait (%.0f° au-dessus, bord à %.0f°)" % [-bas, monte, objectif.fov / 2.0])
 	_lui.regles["reveil_m"] = 0.0
 	_lui.regles["reveil_tout_pres_m"] = 0.0
 	_lui._se_recoucher()
@@ -773,6 +780,8 @@ func _commande() -> void:
 		return
 	var cour: Node3D = passage.monde
 	_verifier(cour.global_position.distance_to(Vector3(-2000, 0, 1000)) < 0.1, "sa place vient de mondes.json")
+	var but: Variant = cour.but_de_l_histoire()
+	_verifier(but is Vector3 and (but as Vector3).distance_to(cour.combat.garm.global_position) < 0.1, "le repère de la quête 8 montre Garm, pas les ruines")
 	cour.combat.garm.ficelle.oter(0)
 	cour.combat.garm._courir()
 	await _attendre(0.2)

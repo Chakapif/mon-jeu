@@ -220,6 +220,7 @@
 	"barres_en_haut": false,
 	"barres_plates": false,
 	"noms_au_dessus": false,
+	"touches_du_joueur": false,
 	"cethiel_resculpte": false,
 	"epave": false,
 	"orage_des_iles": false,

@@ -184,7 +184,7 @@ func _installer_modele() -> void:
 
 
 # À cette taille, le pelage choisi sur la maquette : un peu plus clair, que la lumière froide
-# accroche ; ses poils éclaircis. Il ne disparaît pas quand ses os sortent de sa boîte.
+# accroche ; ses mèches de la couleur du pelage, à peine plus claires (des cartes plates : plus claires, elles se voyaient en éclats blancs). Il ne disparaît pas quand ses os sortent de sa boîte.
 func _habiller_a_sa_taille() -> void:
 	var fiche: Dictionary = regles["pelage"]
 	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
@@ -196,7 +196,7 @@ func _habiller_a_sa_taille() -> void:
 				matiere.metallic_specular = float(fiche["reflet"])
 				matiere.roughness = float(fiche["rugueux"])
 			elif matiere != null and matiere.resource_name == "poil":
-				matiere.albedo_color = matiere.albedo_color.lightened(float(fiche["eclaircit"]))
+				matiere.albedo_color = Color(fiche["couleur"]).lightened(float(fiche["eclaircit"]))
 				matiere.metallic_specular = 0.04
 				matiere.roughness = 1.0
 

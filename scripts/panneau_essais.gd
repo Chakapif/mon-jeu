@@ -493,7 +493,7 @@ func y_aller(point: Vector3) -> void:
 
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
-	var f2 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F2
+	var f2 := touche != null and touche.pressed and not touche.echo and touche.is_action_pressed("liste_essais")
 	if f2 or (is_in_group(GROUPE) and evenement.is_action_pressed("pause")):
 		basculer()
 		get_viewport().set_input_as_handled()
