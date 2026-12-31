@@ -6,11 +6,12 @@ extends SceneTree
 ## La vraie carte du grand siège, tous ses systèmes. Le clic passe par le vrai chemin (la souris
 ## sur la fenêtre, dialogue.gd, butin_joueur.gd, ciblage.gd), l'œil derrière le héros :
 ## - chaque objet n'a qu'une zone, dont le texte change avec le moment (le chaudron, le feu) ;
-## - pendant l'attente, chaque zone qui offre quelque chose sert le clic depuis trois places ;
-##   puis on remplit le chaudron et on allume le signal, jusqu'au bout ;
-## - aux échelles : remplir le chaudron ou allumer le feu dit « trop tard », l'huile se verse
-##   par la même zone, l'échelle se renverse, et avec un ennemi en haut, juste à côté, elle dit
-##   pourquoi (jamais « Trop loin ») et le clic ne vise pas l'ennemi ;
+## - pendant l'attente, chaque zone qui offre quelque chose sert le clic depuis trois places, et
+##   son invite dit le temps qu'il faut et celui qui reste avant l'assaut ; on allume le signal ;
+## - aux échelles : le chaudron se remplit encore (4 s sans se défendre), puis l'huile se verse
+##   par la même zone ; un coup interrompt un préparatif, et le joueur le lit ; l'échelle se
+##   renverse, et avec un ennemi en haut, juste à côté, elle dit pourquoi (jamais « Trop loin »)
+##   et le clic ne vise pas l'ennemi ; la porte tombée, les pierres disent « Trop tard » ;
 ## - au bélier, la même chose qu'à l'attente.
 ## « -- essai » : sur la carte d'essai, chaque zone des quêtes qui offre quelque chose, depuis trois
 ## places : le clic lui revient (sans la cliquer : cela changerait la partie). Code 1 si échec.
@@ -96,7 +97,8 @@ func _grand_siege() -> void:
 	var vus := await _cliquer_tout()
 	for voulu in ["allumer le feu du signal", "étayer la porte", "monter des pierres", "remplir le chaudron", "dresser la barricade"]:
 		_verifier(vus.any(func(t: String) -> bool: return voulu in t), "essayé : %s" % voulu)
-	await _jusqu_au_bout(_zone(prep._chaudron), "remplir le chaudron", func() -> bool: return prep.fait("huile"))
+	var invite: String = _zone(prep._chaudron).texte.call()
+	_verifier("(4 s ; assaut dans 1:25)" in invite, "l'invite du chaudron dit le temps : « %s »" % invite)
 	await _jusqu_au_bout(_zone(prep._signal.get_parent()), "allumer le feu du signal", func() -> bool: return prep.fait("signal"))
 	_verifier(prep._signal.force > 0.0, "le feu du signal brûle")
 
@@ -115,14 +117,18 @@ func _grand_siege() -> void:
 	for poste: Node3D in [milieu, ouest]:
 		poste._prochain = 1.0e6  # personne n'y monte, et elle reste posée
 	_verifier(milieu.echelle == milieu.Echelle.POSEE and ouest.echelle == ouest.Echelle.POSEE, "deux échelles posées")
-	await _trop_tard(prep, "huile", _zone(prep._chaudron), "le chaudron vide")
-	await _trop_tard(prep, "signal", _zone(prep._signal.get_parent()), "le feu du signal éteint")
+	invite = _zone(prep._chaudron).texte.call()
+	_verifier(invite == "remplir le chaudron d'huile (4 s sans se défendre)", "pendant l'assaut, le chaudron se remplit encore : « %s »" % invite)
+	await _jusqu_au_bout(_zone(prep._chaudron), "remplir le chaudron", func() -> bool: return prep.fait("huile"))
+	_verifier(prep._huile.visible and prep._fumee.visible, "plein, l'huile se voit et fume")
+	await _un_coup_interrompt(prep)
 	vus = await _cliquer_tout()
 	for voulu in ["renverser l'échelle", "verser l'huile"]:
 		_verifier(vus.any(func(t: String) -> bool: return voulu in t), "essayé : %s" % voulu)
 	await _jusqu_au_bout(_zone(prep._chaudron), "verser l'huile", func() -> bool: return prep._versee)
 	await _ennemi_en_haut(ouest)
 	await _jusqu_au_bout(_echelle(ouest), "renverser l'échelle", func() -> bool: return ouest.echelle != ouest.Echelle.POSEE)
+	await _trop_tard(prep)
 
 	print("-- Au bélier --")
 	_nuit.aller_au_moment(PackedStringArray(["belier"]))
@@ -260,20 +266,47 @@ func _jusqu_au_bout(zone: Area3D, quoi: String, fait: Callable) -> void:
 	_verifier(": utilisé" in dit and fait.call(), "%s : fait par le clic (%s)" % [quoi, dit])
 
 
-# Ce qui ne se prépare plus le dit, au clic comme à portée.
-func _trop_tard(prep: Node3D, nom: String, zone: Area3D, quoi: String) -> void:
-	prep.faits.erase(nom)  # pas préparé pendant l'attente
+# La porte tombée, les pierres au-dessus d'elle n'ont plus de sens : elles le disent, au clic
+# comme à portée. La nuit est arrêtée le temps de voir : la porte ne tombe pas pour de vrai.
+func _trop_tard(prep: Node3D) -> void:
+	var coups: int = _nuit.porte.coups
+	_nuit.set_physics_process(false)
+	_nuit.porte.coups = int(_nuit.reglages["porte"]["coups"])
+	await _images(2)
+	var zone: Area3D = null
+	for z: Node in _zones(prep):
+		if z.get_meta("preparatif", "") == "pierres":
+			zone = z
 	var places := _places(zone)
-	if places.is_empty():
-		_verifier(false, "%s : aucune place où se tenir" % quoi)
+	if zone == null or places.is_empty():
+		_verifier(false, "les pierres, la porte tombée : aucune zone qui le dit, ou nulle part où se tenir (%d places)" % places.size())
 	else:
 		var dit := await _cliquer_depuis(zone, places[0])
 		var vus := _messages()
-		_verifier("trop tard" in dit and vus.any(func(m: String) -> bool: return m.begins_with("Trop tard")) \
-			and not vus.any(func(m: String) -> bool: return m.begins_with("Trop loin")),
-			"%s après l'attente : %s ; à l'écran : %s" % [quoi, dit, vus])
-		_verifier(zone._invite.visible and zone._invite.text.begins_with("trop tard"), "%s affiche à portée : « %s »" % [quoi, zone._invite.text])
-	prep.faits.append(nom)
+		_verifier("trop tard : la porte est tombée" in dit and vus.has("Trop tard : la porte est tombée"), "les pierres, la porte tombée : %s ; à l'écran : %s" % [dit, vus])
+		_verifier(zone._invite.visible and zone._invite.text == "trop tard : la porte est tombée", "et à portée : « %s »" % zone._invite.text)
+	_nuit.porte.coups = coups
+	_nuit.set_physics_process(true)
+
+
+# Un coup reçu pendant qu'il monte les pierres : c'est interrompu, et une ligne le dit.
+func _un_coup_interrompt(prep: Node3D) -> void:
+	var zone: Area3D = null
+	for z: Node in _zones(prep):
+		if z.get_meta("preparatif", "") == "pierres":
+			zone = z
+	var places := _places(zone)
+	if places.is_empty():
+		_verifier(false, "les pierres : aucune place où se tenir")
+		return
+	var dit := await _cliquer_depuis(zone, places[0])
+	_verifier(": utilisé" in dit and _nuit.effort.occupe(), "il commence à monter des pierres (%s)" % dit)
+	_effacer()
+	root.get_node("Joueur").personnage.modifier_pv(-1)
+	await physics_frame
+	await physics_frame
+	_verifier(not _nuit.effort.occupe() and not prep.fait("pierres") and _messages().has("Interrompu : tu as été touché"),
+		"un coup l'interrompt, et il le lit : %s" % _messages())
 
 
 # Un ennemi tient le haut, juste à côté à l'écran : l'échelle dit pourquoi, et le clic ne le vise pas.

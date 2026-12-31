@@ -534,17 +534,58 @@ def torche(nom="torche"):
 
 
 def chaudron(nom="chaudron"):
-	"""Un chaudron pendu à deux fourches : l'huile. Il bascule autour de x."""
+	"""Une marmite de fer noirci, pendue par son anse au crochet d'un trépied, sur un lit de braises :
+	l'huile. Parois épaisses, fond et dedans : elle se voit pleine de tous les côtés. Deux maillages
+	dans le même fichier : « chaudron » (le trépied, le feu) et « chaudron_marmite », qui bascule
+	seule vers le dehors (-z) autour de x, à la hauteur du crochet (preparatifs.gd). Le fer est
+	« acier » : sa matière à lui, fer_noirci.tres (dans le .import), pas l'image du bois."""
 	R.seed(113)
 	P = Piece(nom)
-	for s in (-1, 1):
-		poutre(P, (s * .85, 0, -.35), (s * .62, 1.25, 0), .1)
-		poutre(P, (s * .85, 0, .35), (s * .62, 1.25, 0), .1)
-	poutre(P, (-.8, 1.2, 0), (.8, 1.2, 0), .08, "fer")
-	for y0, r0, r1, h in ((.35, .22, .42, .16), (.51, .42, .48, .3), (.81, .48, .44, .12)):
-		tube(P, (0, y0, 0), r0, r1, h, "fer", n=12, k=1)
-	P.choc("Collision", (0, .6, 0), (1.6, 1.2, .8))
-	return lier(P, rayons=8, portee=.4, humide=0), P
+	sommet = 2.05
+	for i in range(3):  # trois perches liées en haut, un pied côté cour, deux vers le dehors
+		a = math.pi * (.0 + 2 * i / 3)
+		pied = Vector((math.sin(a) * .95, 0, math.cos(a) * .95))
+		haut = Vector((0, sommet, 0))
+		poutre(P, pied, haut + (haut - pied) * .1, .075, ton=Q(.6, .8))
+	for i in range(3):  # la corde qui les lie
+		tube(P, (0, sommet - .12 + i * .045, 0), .07, .07, .035, "corde", n=8, k=1)
+	poutre(P, (0, sommet - .05, 0), (0, 1.62, 0), .022, "acier", ton=.8)  # la chaîne
+	for k in range(5):
+		y = sommet - .12 - k * .09
+		boite(P, (0, y, 0), (.05 if k % 2 else .012, .07, .012 if k % 2 else .05), "acier", ton=.8)
+	poutre(P, (0, 1.62, 0), (.045, 1.54, 0), .024, "acier", ton=.8)  # le crochet
+	poutre(P, (.045, 1.54, 0), (0, 1.49, 0), .024, "acier", ton=.8)
+	for i in range(5):  # les bûches, en étoile, et leurs braises
+		a = 2 * math.pi * i / 5 + Q(-.2, .2)
+		poutre(P, (math.sin(a) * .42, .05, math.cos(a) * .42), (math.sin(a) * .06, .1, math.cos(a) * .06), .09, ton=.3)
+	for i in range(9):
+		a, r = Q(0, 6.28), Q(0, .2)
+		boite(P, (math.sin(a) * r, 0, math.cos(a) * r), (Q(.08, .15),) * 3, "braise", desordre=.03, tourne=Q(0, 3))
+	for i in range(10):  # des pierres autour du feu : le chemin de ronde ne brûle pas
+		a = 2 * math.pi * i / 10
+		boite(P, (math.sin(a) * .55, 0, math.cos(a) * .55), (.2, .12, .16), "pierre", desordre=.03, tourne=a, bruit=.02)
+	P.choc("Collision", (0, .6, 0), (1.15, 1.2, 1.15))
+	trepied = lier(P, rayons=8, portee=.4, humide=0)
+
+	M = Piece(nom + "_marmite")
+	bas = .34
+	dehors = [(0, bas), (.18, bas + .006), (.33, bas + .05), (.44, bas + .15), (.49, bas + .30), (.485, .80), (.455, .87),
+		(.47, .90), (.53, .915), (.535, .95)]
+	dedans = [(.46, .95), (.445, .91), (.43, .87), (.45, .80), (.455, bas + .30), (.41, bas + .17), (.31, bas + .095),
+		(.17, bas + .06), (0, bas + .055)]
+	tourner(M, (0, 0, 0), dehors + dedans, "acier", n=22)
+	for s in (-1, 1):  # les oreilles, où passe l'anse
+		boite(M, (s * .55, .86, 0), (.08, .08, .07), "acier", desordre=.006, ton=.85)
+	n = 10
+	arc = [(-.56 * math.cos(math.pi * k / n), .9 + .6 * math.sin(math.pi * k / n)) for k in range(n + 1)]
+	for (x0, y0), (x1, y1) in zip(arc, arc[1:]):
+		poutre(M, (x0, y0, 0), (x1, y1, 0), .024, "acier", ton=.8)
+	for k in range(3):  # trois pieds courts sous le ventre
+		a = 2 * math.pi * k / 3 + .5
+		poutre(M, (math.sin(a) * .28, bas + .04, math.cos(a) * .28), (math.sin(a) * .33, bas - .1, math.cos(a) * .33), .05, "acier", ton=.75)
+	marmite = lier(M, rayons=10, portee=.5, humide=0)
+	P.morceaux = [trepied, marmite]
+	return trepied, P
 
 
 # --- Ce que la nuit laisse par terre -----------------------------------------------------
@@ -698,4 +739,4 @@ if __name__ == "__main__":
 		vider()
 		maille, piece = fabriquer()
 		ecrire_les_chocs(piece)
-		print("   ", sortir(maille, SORTIE), "Ko", flush=True)
+		print("   ", sortir(maille, SORTIE, getattr(piece, "morceaux", None)), "Ko", flush=True)

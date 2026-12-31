@@ -5,14 +5,18 @@ extends Node3D
 ## Le feu du signal (l'aube vient plus tôt), les étais de la porte, les pierres au-dessus
 ## d'elle, l'huile du poste du milieu, la barricade de la cour. Rien ne dit lesquelles choisir.
 ## Ce qui est prêt sert ensuite : une pierre se jette sur le bélier, l'huile brûle une échelle.
+## Chacun se fait pendant l'attente, et encore pendant l'assaut tant qu'il a un sens (_possible) :
+## le temps qu'il faut sans se défendre, un coup ou un pas l'interrompt (effort.gd). L'invite dit
+## ce temps et, pendant l'attente, celui qui reste avant l'assaut ; sinon la zone dit pourquoi.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
+const FUMEE := preload("res://scripts/grand_siege/fumee.gdshader")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 
-const TROP_TARD := "trop tard : l'assaut a commencé"
+const CROCHET := 0.9  # m : la marmite bascule autour de ce point, à hauteur de son bord
 
 var nuit: Node3D
 var faits: Array[String] = []
@@ -23,6 +27,9 @@ var _pierres: Array[Node3D] = []
 var _chaudron: Node3D
 var _barricade: Node3D
 var _versee := false
+var _bascule: Node3D   # la marmite, qui bascule pour verser
+var _huile: MeshInstance3D
+var _fumee: MeshInstance3D
 
 
 func _ready() -> void:
@@ -58,7 +65,8 @@ func _ready() -> void:
 	jeter.refus = _refus_des_pierres
 	_chaudron = Forteresse.poser(self, "chaudron", _ou("huile"))
 	# Une seule zone pour le chaudron : le remplir pendant l'attente, le verser une fois plein.
-	_offrir("huile", _chaudron, Vector3(1.95, 1.75, 1.25), 3.0, func() -> void: pass,
+	_preparer_le_chaudron()
+	_offrir("huile", _chaudron, Vector3(1.95, 1.75, 1.25), 3.0, _remplir_le_chaudron,
 		{"texte": _texte_de_l_huile, "action": _verser, "refus": _refus_de_l_huile})
 	var lieu := _place("barricade")
 	_offrir("barricade", lieu, Vector3(5.0, 2.0, 2.4), 4.2, _dresser_la_barricade)
@@ -81,9 +89,8 @@ func _place(nom: String) -> Node3D:
 	return place
 
 
-# Possible pendant l'attente seulement, une fois. [param ensuite] (« texte », « action »,
-# « refus », « trop_tard ») : ce que la même zone offre une fois préparé, ou à un autre moment
-# de la nuit, et ce qu'elle dit quand rien ne s'y fait.
+# Une fois, quand c'est possible (_possible). [param ensuite] (« texte », « action », « refus ») :
+# ce que la même zone offre une fois préparé, ou à un autre moment de la nuit.
 func _offrir(nom: String, objet: Node3D, taille: Vector3, portee: float, resultat: Callable, ensuite := {}) -> void:
 	var zone = ZoneACliquer.poser(objet, taille, portee, Callable(), Callable())  # sans type : ses membres à elle
 	_brancher(zone, nom, resultat, ensuite)
@@ -93,8 +100,7 @@ func _offrir(nom: String, objet: Node3D, taille: Vector3, portee: float, resulta
 # aussi de l'étayer pendant l'attente, et s'étend sur la place de l'attente, devant elle.
 func _etayer_par_la_porte() -> void:
 	var zone = nuit.porte.find_children("ZoneACliquer", "", true, false)[0]  # sans type : ses membres à elle
-	var etai := {"texte": zone.texte, "action": zone.action,
-		"trop_tard": func() -> String: return "" if nuit.belier_la() else TROP_TARD}
+	var etai := {"texte": zone.texte, "action": zone.action}
 	var devant: float = zone.to_local(to_global(_ou("etayer"))).z  # la place de l'attente, devant la porte
 	var forme: CollisionShape3D = zone.find_children("", "CollisionShape3D", false, false)[0]
 	var boite: BoxShape3D = forme.shape
@@ -106,8 +112,9 @@ func _etayer_par_la_porte() -> void:
 
 
 func _brancher(zone, nom: String, resultat: Callable, ensuite: Dictionary) -> void:
-	var possible := func() -> bool: return nuit.attente() and not fait(nom)
-	var preparer := func() -> String: return _regles[nom]["texte"] if possible.call() and not nuit.effort.occupe() else ""
+	zone.set_meta("preparatif", nom)  # pour qui la cherche : les essais
+	var possible := func() -> bool: return _possible(nom)
+	var preparer := func() -> String: return _invite_du_preparatif(nom) if possible.call() and not nuit.effort.occupe() else ""
 	var apres := func() -> String: return ensuite["texte"].call() if ensuite.has("texte") else ""
 	zone.texte = func() -> String: return preparer.call() if preparer.call() != "" else apres.call()
 	zone.action = func() -> bool:
@@ -126,9 +133,42 @@ func _refus_du_preparatif(nom: String, ensuite: Dictionary) -> String:
 		return ""  # déjà à l'ouvrage : rien à dire
 	if fait(nom):
 		return ensuite["refus"].call() if ensuite.has("refus") else ""
+	return _trop_tard(nom)
+
+
+## Ce qui peut encore se faire : tout pendant l'attente ; pendant l'assaut (les échelles, le
+## bélier), ce qui a encore un sens. Les étais, au bélier, c'est la porte qui les remet.
+func _possible(nom: String) -> bool:
+	if fait(nom):
+		return false
 	if nuit.attente():
+		return true
+	if not nuit.acte in [nuit.Acte.ECHELLES, nuit.Acte.BELIER]:
+		return false
+	match nom:
+		"etayer":
+			return not nuit.belier_la() and not nuit.porte.est_tombee()
+		"pierres", "barricade":
+			return not nuit.porte.est_tombee()
+	return true  # l'huile, le feu du signal
+
+
+# Pourquoi ce n'est plus possible, en une ligne courte, ou "" s'il n'y a rien à dire.
+func _trop_tard(nom: String) -> String:
+	if fait(nom) or _possible(nom) or nuit.acte in [nuit.Acte.AUBE, nuit.Acte.PERDU]:
 		return ""
-	return ensuite["trop_tard"].call() if ensuite.has("trop_tard") else TROP_TARD
+	if nuit.acte in [nuit.Acte.MINE, nuit.Acte.REPLI]:
+		return "trop tard : le mur est tombé"
+	return "trop tard : la porte est tombée" if nuit.porte.est_tombee() else ""
+
+
+# « remplir le chaudron d'huile (4 s ; assaut dans 0:42) », puis « (4 s sans se défendre) ».
+func _invite_du_preparatif(nom: String) -> String:
+	var s := int(_regles[nom]["s"])
+	if not nuit.attente():
+		return "%s (%d s sans se défendre)" % [_regles[nom]["texte"], s]
+	var reste := maxi(ceili(float(nuit.reglages["attente"]["duree_s"]) - nuit.heure), 0)
+	return "%s (%d s ; assaut dans %d:%02d)" % [_regles[nom]["texte"], s, reste / 60, reste % 60]
 
 
 # --- Les pierres -----------------------------------------------------------------------
@@ -187,12 +227,74 @@ func _refus_de_l_huile() -> String:
 	return ""
 
 
+# La marmite (chaudron.glb, « chaudron_marmite ») bascule seule, autour de son bord ; dedans,
+# l'huile, cachée tant qu'elle est vide, et sa fumée.
+func _preparer_le_chaudron() -> void:
+	var modele: Node3D = _chaudron.get_node("Modele")
+	_bascule = Node3D.new()
+	_bascule.name = "Bascule"
+	_bascule.position.y = CROCHET
+	modele.add_child(_bascule)
+	var marmite := modele.find_child("chaudron_marmite", true, false) as Node3D
+	if marmite != null:
+		marmite.reparent(_bascule, false)
+		marmite.position = Vector3(0, -CROCHET, 0)
+	var surface := CylinderMesh.new()
+	surface.top_radius = 0.44
+	surface.bottom_radius = 0.43
+	surface.height = 0.03
+	surface.radial_segments = 22
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = Color(0.11, 0.07, 0.025)
+	matiere.roughness = 0.12
+	matiere.emission_enabled = true
+	matiere.emission = Color(0.45, 0.15, 0.03)
+	matiere.emission_energy_multiplier = 0.35
+	surface.material = matiere
+	_huile = MeshInstance3D.new()
+	_huile.name = "Huile"
+	_huile.mesh = surface
+	_huile.position.y = 0.83 - CROCHET
+	_huile.visible = false
+	_bascule.add_child(_huile)
+	var fumee := ShaderMaterial.new()
+	fumee.shader = FUMEE
+	fumee.set_shader_parameter("bruit", nuit.bruit())
+	fumee.set_shader_parameter("decale", 0.61)
+	fumee.set_shader_parameter("force", 0.42)
+	fumee.set_shader_parameter("teinte", Vector3(0.16, 0.15, 0.14))
+	var carre := QuadMesh.new()
+	carre.size = Vector2(0.9, 2.6)
+	carre.center_offset = Vector3(0, carre.size.y * 0.5, 0)
+	carre.material = fumee
+	_fumee = MeshInstance3D.new()
+	_fumee.name = "Fumee"
+	_fumee.mesh = carre
+	_fumee.position.y = 0.9
+	_fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fumee.extra_cull_margin = carre.size.x
+	_fumee.visible = false
+	modele.add_child(_fumee)
+
+
+# Plein : l'huile monte au bord et fume.
+func _remplir_le_chaudron() -> void:
+	_huile.visible = true
+	_fumee.visible = true
+	_huile.position.y = 0.5 - CROCHET
+	create_tween().tween_property(_huile, "position:y", 0.83 - CROCHET, 0.8).set_ease(Tween.EASE_OUT)
+
+
 ## Même avec des ennemis en haut : c'est tout l'intérêt de l'huile.
 func _verser() -> bool:
 	return nuit.effort.commencer("verser l'huile", 0.7, _peut_verser, func() -> void:
 		_versee = true
 		var poste: Node3D = nuit.postes[1]
-		create_tween().tween_property(_chaudron.get_node("Modele"), "rotation:x", deg_to_rad(-24.0), 0.4)
+		var verse := create_tween()
+		verse.tween_property(_bascule, "rotation:x", deg_to_rad(-38.0), 0.4)
+		verse.tween_callback(func() -> void:
+			_huile.visible = false
+			_fumee.visible = false)
 		for i in 5:
 			var feu := Flamme.poser(poste, Vector3(randf_range(-0.4, 0.4), 0.4 - i * 2.6, -2.5 - i * 0.8), 1.8, 9.0 if i % 2 == 0 else 0.0)
 			feu.create_tween().tween_property(feu, "force", 0.0, 5.0).set_ease(Tween.EASE_IN)

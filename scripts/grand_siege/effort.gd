@@ -4,9 +4,11 @@ extends Node
 ## =============================================================================
 ##     effort.commencer("renverser l'échelle", 1.2, tient, fait)
 ## Un clic droit le commence, il finit seul. Le héros doit rester sur place : s'il s'éloigne, s'il
-## reçoit un coup ou si [param tient] devient faux, tout est à refaire. Une barre, aucun texte.
+## reçoit un coup ou si [param tient] devient faux, tout est à refaire. Une barre ; un coup ou un pas
+## qui l'interrompt est dit en une ligne courte (butin_joueur.gd, message).
 
 const Barre := preload("res://scripts/barre_incantation.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const BOUGE := 1.3  # m
 
 var quoi := ""
@@ -54,6 +56,11 @@ func couper(pourquoi: String) -> void:
 	_reste = 0.0
 	_barre.montrer(-1.0)
 	get_node("/root/Debug").noter("siege", "interrompu, %s : %s" % [quoi, pourquoi])
+	# Un coup ou un pas : le joueur le voit, en une ligne courte.
+	var dit: String = {"il a reçu un coup": "Interrompu : tu as été touché", "il a bougé": "Interrompu : tu as bougé"}.get(pourquoi, "")
+	var butin := ToucheFouiller.butin_joueur(self)
+	if dit != "" and butin != null:
+		butin.message(dit)
 
 
 func _physics_process(delta: float) -> void:
