@@ -371,9 +371,11 @@ func _preparer_l_etape(etape: String) -> void:
 		if refus == "":
 			horloge.avancer(170.0)
 		_dire("FABRIQUÉ : l'évènement des dragons appelé à l'étape %s, ses 180 s d'annonce avancées de 170 : %s" % [etape, refus if refus != "" else "fait"])
-	if _poser.begins_with(etape + ":"):
-		var place := _poser.get_slice(":", 1).split(",")
-		_poser = ""
+	for pose: String in _poser.split(";", false):  # « poser=cour:60,-60;sabres:99,22 »
+		if not pose.begins_with(etape + ":"):
+			continue
+		var place := pose.get_slice(":", 1).split(",")
+		_poser = _poser.replace(pose, "")
 		_dire("FABRIQUÉ : posé loin au début de l'étape %s : %s" % [etape, Commandes.executer("/teleporter x=%s z=%s" % [place[0], place[1]])])
 		await _attendre(0.5)
 
