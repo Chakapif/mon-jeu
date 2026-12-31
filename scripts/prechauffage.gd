@@ -15,6 +15,9 @@ extends CanvasLayer
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
+const Etalement := preload("res://scripts/etalement.gd")
+## Au plus, en images, l'attente de ce qui se pose une chose par image (etalement.gd).
+const ETALEMENT_MAX := 600
 
 var pivot: Node3D
 
@@ -47,6 +50,14 @@ func _prechauffer() -> void:
 	get_viewport().disable_3d = true
 	for i in 2:
 		await get_tree().process_frame
+	# Ce qui se pose une chose par image d'abord : le tour de caméra le verra.
+	var images := 0
+	while Etalement.en_attente() > 0 and images < ETALEMENT_MAX:
+		await get_tree().process_frame
+		images += 1
+	if images > 0:
+		get_node("/root/Debug").noter("ouverture", "écran de chargement : %d images pour ce qui se pose une chose par image%s" % [
+			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
 	get_viewport().disable_3d = false
 	var depart := pivot.rotation.y
 	for i in DIRECTIONS:
