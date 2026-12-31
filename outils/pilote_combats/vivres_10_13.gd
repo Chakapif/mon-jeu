@@ -217,7 +217,7 @@ func _prendre(boire: bool) -> bool:
 
 
 func _cases() -> Array:
-	var hud := _mains._hud()
+	var hud: Node = _mains._hud()
 	var grille: Control = hud.get("grille_objets") if hud != null else null
 	if grille == null:
 		return []
