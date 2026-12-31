@@ -24,6 +24,7 @@ const ModeleBrut := preload("res://scripts/galerie/modele_brut.gd")
 const Etal := preload("res://scripts/galerie/etal.gd")
 const Panneau := preload("res://scripts/galerie/panneau.gd")
 const Comparer := preload("res://scripts/galerie/comparer.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ListeATester := preload("res://scripts/liste_a_tester.gd")
 const ETEINTE := "La galerie ne répond pas : les modèles à choisir ne sont pas là. Ceux du jeu, si, et l'avant/après, sans choix."
@@ -134,8 +135,17 @@ func _exit_tree() -> void:
 
 # --- Les sujets ---------------------------------------------------------------------------
 
-## Relit la galerie. Ceux du jeu sont là même si elle est éteinte.
+## Relit la galerie. Ceux du jeu sont là même si elle est éteinte. Chez les joueurs, elle n'existe
+## pas : seulement ce que l'histoire leur a fait voir (joueurs.json, « montreur »), sans rien demander
+## au réseau.
 func relire() -> void:
+	if VersionJoueurs.actif():
+		var devant: String = sujets[rang]["id"] if rang >= 0 else ""
+		_ranger([])
+		if devant != "":
+			_reprendre(devant)
+		sujets_lus.emit()
+		return
 	if not Liaison.attente().is_empty():
 		var partis: Array = await liaison.renvoyer()
 		for parti: Dictionary in partis:
@@ -158,10 +168,13 @@ func relire() -> void:
 # Ce que le jeu a déjà, à regarder sans rien choisir : les « vitrines » des réglages, puis
 # chaque modèle de montrer.json.
 func _du_jeu() -> Array:
-	var faits: Array = reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
+	var quetes: GestionnaireQuetes = get_node("/root/Joueur").quetes
+	var faits: Array = [] if VersionJoueurs.actif() else reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
 		return _vitrine(vitrine["id"], vitrine["titre"], vitrine.get("theme", ""), vitrine["groupe"], vitrine["montrer"]))
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
 		if fiche.get("cache", false):  # pas encore prêt à être montré ; /montrer le pose quand même
+			continue
+		if not VersionJoueurs.montreur_montre(fiche["id"], quetes):
 			continue
 		var nom: String = fiche["nom"]
 		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche.get("theme", ""),
@@ -173,10 +186,10 @@ func _vitrine(id: String, titre: String, theme: String, groupe: String, ids: Arr
 	var candidats := []
 	for i in ids.size():
 		candidats.append({"numero": str(i + 1), "nom": Montrer.trouver(ids[i])["nom"], "jeu": ids[i],
-			"explication": "Il est déjà dans le jeu.", "fiche": [], "auteur": "", "licence": "",
+			"explication": "" if VersionJoueurs.actif() else "Il est déjà dans le jeu.", "fiche": [], "auteur": "", "licence": "",
 			"reponse": null, "commentaire": ""})
 	return {"id": id, "titre": titre, "theme": theme, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
-		"image": VIGNETTES % Montrer.trouver(ids[0]).get("vignette", ids[0]), "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
+		"image": VIGNETTES % Montrer.trouver(ids[0]).get("vignette", ids[0]), "question": "Tourne autour, et fais jouer ses gestes." if VersionJoueurs.actif() else "Rien à choisir : tourne autour, et fais jouer les gestes.",
 		"candidats": candidats}
 
 
@@ -185,7 +198,7 @@ func _ranger(lus: Array) -> void:
 	var bons := lus.filter(func(sujet: Variant) -> bool:
 		return sujet is Dictionary and sujet.has_all(["id", "titre", "question", "complet", "aucun", "candidats"]) \
 			and _a_un_modele(sujet))
-	sujets = _du_jeu() + bons + Comparer.sujets()
+	sujets = _du_jeu() + bons + ([] if VersionJoueurs.actif() else Comparer.sujets())
 
 
 static func _a_un_modele(sujet: Dictionary) -> bool:
@@ -651,6 +664,8 @@ func _montrer_au_panneau() -> void:
 ## Les attaques de celui qu'on examine, prises aux boutons « À tester » qui les jouent en
 ## boucle (« attaques » de montrer.json) : [{"texte", "commande"}]. Rien s'il n'en a pas.
 func attaques() -> Array:
+	if VersionJoueurs.actif():  # des commandes d'essai
+		return []
 	if rang < 0 or examine < 0 or examine >= etals.size() or not sujets[rang].has("vitrine"):
 		return []
 	var debut: String = Montrer.trouver(str(etals[examine].candidat.get("jeu", ""))).get("attaques", "")

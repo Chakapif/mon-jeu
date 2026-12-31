@@ -106,6 +106,18 @@ static func themes_des_touches(themes: Array) -> Array:
 	return gardes
 
 
+## Vrai si le montreur de l'arène montre [param modele] (montrer.json) à ce joueur : seulement ce que
+## l'histoire lui a déjà demandé d'aller voir (« montreur »). Chez nous, tout.
+static func montreur_montre(modele: String, quetes: GestionnaireQuetes) -> bool:
+	if not actif():
+		return true
+	var permis: Dictionary = donnees().get("montreur", {})
+	if not permis.has(modele):
+		return false
+	var quete := quetes.obtenir_quete("histoire_" + str(permis[modele]))
+	return permis[modele] == "" or quete != null and quete.statut != EtatQuete.Statut.NON_COMMENCEE
+
+
 ## Faux si [param option] est refusée dans la version des joueurs.
 static func option_permise(option: String) -> bool:
 	return not (actif() and option in donnees().get("options_refusees", []))
