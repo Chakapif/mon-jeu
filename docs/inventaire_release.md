@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 62 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -192,6 +192,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
+| La pluie d'étoiles, son gardien et le fer d'étoile | 18 — après la fin (décor etoile_apres_la_fin) | dans l'histoire | par la quête 18 — L'horloge du monde en fait tomber une toutes les 8 à 15 min, loin du héros ; après la fin de l'histoire, une tombe d'elle-même, une fois (quête 18, décor). Choix provisoire. |  |
 | Le marché qui brûle |  | à mettre dans l'histoire | un événement du monde |  |
 | La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
 | L'orage des îles |  | à mettre dans l'histoire | un événement du monde |  |
@@ -228,7 +229,6 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'armure vide et maudite | presque | Le modèle passe par la chaîne de pose (branche chantier-poseur-5-hollow, 31/12 3 h 37, avec son test) ; pas encore placée dans le monde. Une heure. |
 | L'expérience réglée sur 40 heures, les pierres d'expérience | presque | #1445 et #1464 : en conflit avec main, une trentaine de fichiers chacune, aucun essai vert écrit. Une heure à reposer sur main, puis leurs tests. |
 | Les quatre démons gardés | pas commencé | L'infernal est dans main ; le démon des mines vit sur chantier-a-part et chantier-foule-1, un mode entier non fini. Rien ne place les quatre démons. |
-| La pluie d'étoiles | presque | #995 : neuf fichiers neufs, en conflit, « rien n'est encore prouvé ». Une heure et demie. |
 | Gnipa, le monde de glace | presque | #1329 : verts, sans conflit ; il manque le boss de la caverne et un passage (la gueule du loup du Nord n'est qu'un repère). Le boss : pas commencé. |
 | Défendre les tours du dôme après le siège en deux temps | pas commencé | Aucune branche. |
 | D'autres gares, de petites planètes | pas commencé | Les sept arrêts du Nord sont des repères ; aucune autre destination de train. |

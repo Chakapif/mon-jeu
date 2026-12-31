@@ -135,6 +135,7 @@
 
 		{"genre": "evenement", "id": "vagues", "nom": "Une vague marche sur le château", "acces": "hasard", "comment": "L'horloge du monde, toutes les 8 à 16 min.", "couvre": ["systeme:vagues", "systeme:vagues_solides", "systeme:horloge_du_monde"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "evenement", "id": "meteorites", "nom": "Les météorites", "acces": "hasard", "comment": "Toutes les 90 s environ.", "couvre": ["systeme:meteorites", "effet:meteorite_choc", "effet:meteorite_chute", "effet:meteorite_fumee"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+		{"genre": "evenement", "id": "pluie_d_etoiles", "nom": "La pluie d'étoiles, son gardien et le fer d'étoile", "acces": "quete:18", "comment": "L'horloge du monde en fait tomber une toutes les 8 à 15 min, loin du héros ; après la fin de l'histoire, une tombe d'elle-même, une fois (quête 18, décor). Choix provisoire.", "couvre": ["systeme:pluie_d_etoiles", "pnj:gardien_etoile", "objet:fer_etoile"], "quete": 18, "etat": "dans l'histoire", "etape": "après la fin (décor etoile_apres_la_fin)"},
 		{"genre": "evenement", "id": "pillage", "nom": "Le marché qui brûle", "acces": "hasard", "couvre": [], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "evenement", "id": "maison_attaquee", "nom": "La maison attaquée", "acces": "hasard", "couvre": ["systeme:maison_attaquee"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "evenement", "id": "orage_des_iles", "nom": "L'orage des îles", "acces": "hasard", "couvre": ["systeme:orage_des_iles"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
@@ -172,7 +173,6 @@
 		{"chose": "L'armure vide et maudite", "etat": "presque", "detail": "Le modèle passe par la chaîne de pose (branche chantier-poseur-5-hollow, 31/12 3 h 37, avec son test) ; pas encore placée dans le monde. Une heure."},
 		{"chose": "L'expérience réglée sur 40 heures, les pierres d'expérience", "etat": "presque", "detail": "#1445 et #1464 : en conflit avec main, une trentaine de fichiers chacune, aucun essai vert écrit. Une heure à reposer sur main, puis leurs tests."},
 		{"chose": "Les quatre démons gardés", "etat": "pas commencé", "detail": "L'infernal est dans main ; le démon des mines vit sur chantier-a-part et chantier-foule-1, un mode entier non fini. Rien ne place les quatre démons."},
-		{"chose": "La pluie d'étoiles", "etat": "presque", "detail": "#995 : neuf fichiers neufs, en conflit, « rien n'est encore prouvé ». Une heure et demie."},
 		{"chose": "Gnipa, le monde de glace", "etat": "presque", "detail": "#1329 : verts, sans conflit ; il manque le boss de la caverne et un passage (la gueule du loup du Nord n'est qu'un repère). Le boss : pas commencé."},
 		{"chose": "Défendre les tours du dôme après le siège en deux temps", "etat": "pas commencé", "detail": "Aucune branche."},
 		{"chose": "D'autres gares, de petites planètes", "etat": "pas commencé", "detail": "Les sept arrêts du Nord sont des repères ; aucune autre destination de train."},
