@@ -1,9 +1,22 @@
 {
-	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Jamais imposés. Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
+	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Puis ce qui reste debout : la porte par où il est parti (l'arène à la dérive, vide), le mur fendu, l'épée à deux mains retrempée à l'enclume, le pont des mille sabres, un toit à soi, et la nuit qui le trouve. Le mur, la forge et le toit se laissent (en_chemin.gd) : l'histoire continue. Place gardée au labyrinthe : entre « sabres » et « maison ». Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
 	"titre": "Le visiteur",
 	"acte": 3,
 	"lieu": "la cour vide, puis les portails",
 	"niveau": 36,
+	"decor": [
+		{
+			"script": "res://scripts/histoire/acte3/portes_qui_restent.gd",
+			"si": {
+				"vu:depart_de_morvan": true
+			},
+			"cour": [
+				66.5,
+				-8
+			],
+			"cour_m": 30
+		}
+	],
 	"etapes": [
 		{
 			"id": "cour",
@@ -31,7 +44,257 @@
 				-8
 			],
 			"ou": "dans la cour vide, là où tu es",
-			"ici": true
+			"ici": true,
+			"memoire": {
+				"vu:depart_de_morvan": true
+			}
+		},
+		{
+			"id": "arene",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
+			"trace": "\\[histoire\\] passage : retour de arene_vide",
+			"exemple": "[histoire] passage : retour de arene_vide",
+			"journal": "Une quatrième porte : celle par où il est parti.",
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour vide, parmi les portes",
+			"monde": "arene_vide",
+			"dedans": [
+				{
+					"qui": "",
+					"texte": "Une arène de pierre, à la dérive. Douze pierres debout.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Personne. Il n'y a jamais eu personne.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "C'est de là qu'il vient. Il n'y a rien, chez lui.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "breche",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/breche.gd",
+			"trace": "\\[château\\] réparé : (le mur|la tour du mur)",
+			"exemple": "[château] réparé : le mur, 10 pierres, en (86, 30)",
+			"journal": "Un mur de la cour s'est fendu. Casse de la pierre et referme-le.",
+			"lieu": [
+				86,
+				0,
+				27
+			],
+			"ou": "au pied du mur fendu, dans la cour",
+			"mur": "Mur_Sud_1",
+			"moitie": 1,
+			"coups": 2,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Pendant ce temps, un mur s'est fendu. Sans bruit.",
+						"voix": ""
+					},
+					{
+						"qui": "isaure",
+						"texte": "Prends la pioche. La pierre est dehors, elle ne manque pas.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"pioche": 1
+				},
+				"laisse_apres_s": 300,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Le mur restera ouvert.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
+			"id": "forge",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[metier\\] forgé : ",
+			"exemple": "[metier] forgé : epee_deux_mains devient epee_deux_mains:peu_commun:36",
+			"journal": "Porte l'épée à deux mains, et retrempe-la à l'enclume.",
+			"lieu": [
+				87.4,
+				0,
+				23.4
+			],
+			"ou": "à l'enclume de la cour",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "isaure",
+						"texte": "Je n'ai plus rien à vendre. Cette épée-là, personne ne la soulève.",
+						"voix": ""
+					},
+					{
+						"qui": "isaure",
+						"texte": "L'enclume est chaude. Retrempe-la, elle est à toi.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"epee_deux_mains": 1,
+					"os_long": 6,
+					"pierre": 2,
+					"buche": 2
+				},
+				"laisse_apres_s": 240,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Le feu baisse. L'épée restera comme elle est.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
+			"id": "sabres",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
+			"trace": "\\[histoire\\] passage : retour de pont_des_sabres",
+			"exemple": "[histoire] passage : retour de pont_des_sabres",
+			"journal": "Passe la porte du pont des mille sabres. Bats celui qui le garde.",
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour vide, parmi les portes",
+			"monde": "pont_des_sabres",
+			"vaincu": "^\\[benkei\\] vaincu",
+			"combat": "le moine du pont vaincu, puis le retour",
+			"dedans": [
+				{
+					"qui": "",
+					"texte": "Un pont. Des lames, plantées par centaines. Un homme debout, au bout.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il est mort debout. Lui aussi avait dit non.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "maison",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/un_toit.gd",
+			"trace": "\\[histoire\\] passage : un lit sous son toit",
+			"exemple": "[histoire] passage : un lit sous son toit, 9 pièces",
+			"journal": "Bâtis-toi un toit hors des murs (H), et poses-y un lit.",
+			"lieu": [
+				25,
+				0,
+				-18
+			],
+			"ou": "hors des murs, au bord du grand chemin",
+			"nuit_dans_s": 900,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "thibault",
+						"texte": "Ces murs ne protègent plus personne. Bâtis-toi un toit.",
+						"voix": "",
+						"si": {
+							"non:mort:thibault": true
+						}
+					},
+					{
+						"qui": "isaure",
+						"texte": "Ces murs ne protègent plus personne. Bâtis-toi un toit.",
+						"voix": "",
+						"si": {
+							"mort:thibault": true
+						}
+					}
+				],
+				"donne": {
+					"buche": 10,
+					"pierre": 8
+				},
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "La nuit tombe. Tu n'as pas de toit.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
+			"id": "nuit",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/nuit_au_toit.gd",
+			"trace": "\\[histoire\\] passage : la nuit au toit",
+			"exemple": "[histoire] passage : la nuit au toit, 5 morts abattus",
+			"journal": "La nuit vient. Ils ont suivi tes traces.",
+			"lieu": [
+				25,
+				0,
+				-18
+			],
+			"ou": "là où tu es",
+			"ici": true,
+			"combat": "tous ceux qui viennent de la nuit abattus",
+			"viennent": [
+				"squelette_guerrier",
+				"squelette_hache",
+				"squelette_guerrier",
+				"squelette_bretteur",
+				"squelette_arbaletrier"
+			],
+			"viennent_dans_s": 20,
+			"rayon_m": 22,
+			"maison_m": 60,
+			"trop_loin_m": 90,
+			"ils_viennent": [
+				{
+					"qui": "",
+					"texte": "On marche, dehors. Lentement. Ils sont plusieurs.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le jour se lève. Le toit tient encore.",
+					"voix": "",
+					"si": {
+						"fait:maison_batie": true
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Le jour se lève. Tu es debout.",
+					"voix": "",
+					"si": {
+						"non:fait:maison_batie": true
+					}
+				}
+			]
 		}
 	],
 	"phrases_fin": [
@@ -52,7 +315,7 @@
 		"emplacement": "arme",
 		"rarete": "epique"
 	},
-	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé trois portes ouvertes.",
+	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé ses portes ouvertes. Derrière la sienne, il n'y avait rien.",
 	"a_tester": {
 		"commande": "/lieu chateau"
 	},
