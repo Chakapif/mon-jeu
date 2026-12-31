@@ -107,9 +107,10 @@ func couper() -> void:
 
 # --- Les zones, qui effacent le sol ------------------------------------------------------
 
-# Pas de zone sous un joueur étourdi : il ne pourrait pas s'écarter.
+# Une zone sous tout joueur vivant, étourdi compris : l'étourdissement (1,5 s pour un coup
+# doré) finit avant le coup, il lui reste le temps de s'écarter. Rien ne protège une victime étourdie.
 func _peut_s_ecarter(joueur: Node3D) -> bool:
-	return joueur != null and OutilsJoueur.vivant(joueur) and not Etourdissement.est_etourdi(joueur)
+	return joueur != null and OutilsJoueur.vivant(joueur)
 
 
 ## Où cette attaque tomberait, pour un joueur en [param ici].
@@ -168,12 +169,11 @@ func frapper_la_zone(fiche: Dictionary, cause := "sol_efface") -> void:
 	if plan == null:
 		effacer_les_dessins()
 		return
-	# Étourdi entre-temps par autre chose, il ne peut plus s'écarter : le sol reste.
-	if vivants().any(func(joueur: Node3D) -> bool:
-			return Etourdissement.est_etourdi(joueur) and plan.emporte(joueur.global_position)):
-		sorcier.noter("le sol tient : le joueur est étourdi")
-		effacer_les_dessins()
-		return
+	# Étourdi entre-temps (un coup doré non paré, par exemple), il prend le coup comme un
+	# autre : rien ne protège une victime étourdie.
+	for joueur: Node3D in vivants():
+		if Etourdissement.est_etourdi(joueur) and plan.emporte(joueur.global_position):
+			sorcier.noter("le joueur est étourdi sous le coup : il le prend quand même")
 	for sol: Array in _au_sol:
 		laisser_finir(sol[0])
 	effacer_les_dessins()

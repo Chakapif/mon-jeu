@@ -58,6 +58,7 @@ func _lancer() -> void:
 		await physics_frame
 	await _le_heros()
 	await _la_zone(monde)
+	await _le_signe_qui_suit(monde)
 	await _les_autres_cartes(monde)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -188,6 +189,21 @@ func _la_zone(monde: Node3D) -> void:
 		effet.queue_free()
 		for i in 100:
 			await physics_frame
+
+
+# Un signe qui suit sa cible (annonce.gd, sous()) n'est pas l'endroit frappé : il n'étourdit
+# pas seul, c'est le coup (le tranchant du roi du tumulus, par exemple) qui le décide.
+func _le_signe_qui_suit(monde: Node3D) -> void:
+	print("\n-- Un signe doré qui suit le héros --")
+	_joueur.global_position = Vector3(0.0, 0.1, 0.0)
+	for i in 5:
+		await physics_frame
+	var signe: Node3D = load("res://scripts/effets_zone/annonce.gd").sous(monde, "pierre", _joueur, Vector3(6.0, 0.0, 0.0))
+	signe.frapper()
+	_verifier(not Etourdissement.est_etourdi(_joueur), "le signe tombe sur lui : rien, le coup décide")
+	signe.queue_free()
+	for i in 10:
+		await physics_frame
 
 
 func _les_autres_cartes(monde: Node3D) -> void:

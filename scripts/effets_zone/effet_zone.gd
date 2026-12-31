@@ -65,6 +65,9 @@ const TOUR_DU_TROU := 0.6  # largeur de sol qui rougeoie autour d'un trou
 @export var boss := "sorcier"
 ## Ce que le joueur doit faire : « esquiver », « parer », ou « aucun ». Vide : comme dit la fiche.
 @export var geste := ""
+## Faux : la zone n'est qu'un signe qui suit sa cible (annonce.gd, sous()), pas l'endroit
+## frappé ; le code qui frappe décide seul de l'étourdissement doré (coup_dore.gd).
+var etourdit := true
 
 ## La couleur du sol qui part : Color, ou Callable(point du repère) -> Color. Rien : celle du
 ## terrain de ce boss (« terrain » dans « matieres »).
@@ -294,7 +297,7 @@ func frapper(autour: Array = []) -> void:
 	_frapper()
 	_process(0.0)
 	# Doré : qui est dedans sans parer est étourdi (coup_dore.gd, même réglage que la couleur).
-	if geste == "parer":
+	if geste == "parer" and etourdit:
 		load("res://scripts/coup_dore.gd").zone_frappe(self, "zone %s%s" % [style, "" if str(boss) == "" else ", " + str(boss)])
 
 
