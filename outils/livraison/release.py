@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""release.py <étiquette> --zips <dossier> --sortie <dossier> [--depuis <étiquette d'avant>] : le dossier prêt à verser d'une release.
+"""release.py <étiquette> --zips <dossier> --sortie <dossier> [--depuis <étiquette d'avant>] [--notes <fichier>] : le dossier prêt à verser d'une release.
 
 Une étiquette donne sa release : les deux zip de fabriquer.py (Windows, Linux), NOTES.md (ce qui est entré
 depuis l'étiquette d'avant, en mots simples), INSTALLATION.md, CREDITS.txt, SHA256SUMS.txt, et verser.sh :
@@ -99,6 +99,20 @@ def notes(etiquette, depuis, sortie):
     noter(f"notes : {len(gardes)} lignes gardées, {len(retires)} retirées (A-RELIRE.txt)")
 
 
+def notes_ecrites(fichier, zips_sommes, sortie):
+    """Le texte écrit à la main, à la place des notes tirées de git. Il doit donner les sommes de ces zips-là. Ce qui reste
+    « [À REMPLIR » ne bloque pas la préparation, mais verser.sh refuse de l'envoyer."""
+    t = Path(fichier).read_text(encoding="utf-8")
+    absentes = [n for n, h in zips_sommes.items() if h not in t.lower()]
+    if absentes:
+        noter("REFUS : les notes ne donnent pas la somme de", ", ".join(absentes))
+        return False
+    (sortie / "NOTES.md").write_text(t, encoding="utf-8")
+    trous = re.findall(r"\[À REMPLIR[^\]]{0,60}", t)
+    noter("notes :", f"écrites à la main, {len(t.splitlines())} lignes ;", f"{len(trous)} endroit(s) à remplir : pas prêt à verser" if trous else "complètes")
+    return True
+
+
 def en_mots(octets):
     """1234567890 -> « 1,2 Go » ; 123456789 -> « 124 Mo »."""
     return (f"{octets / 1e9:.1f} Go" if octets >= 1e9 else f"{octets / 1e6:.0f} Mo").replace(".", ",")
@@ -150,6 +164,7 @@ for f in "${FICHIERS[@]}"; do
 	[ -f "$f" ] || { journal "REFUS : $f manque"; exit 3; }
 	[ "$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")" -lt @LIMITE@ ] || { journal "REFUS : $f dépasse 2 Gio"; exit 3; }
 done
+! grep -qE '\[À REMPLIR|@[A-Z_]+@' NOTES.md INSTALLATION.md || { journal "REFUS : il reste des mots à remplir dans NOTES.md ou INSTALLATION.md"; exit 3; }
 (sha256sum -c SHA256SUMS.txt 2>/dev/null || shasum -a 256 -c SHA256SUMS.txt) >/dev/null || { journal "REFUS : somme fausse (SHA256SUMS.txt)"; exit 3; }
 gh api "repos/$DEPOT/git/ref/tags/$TAG" >/dev/null || { journal "REFUS : l'étiquette $TAG n'est pas sur GitHub"; exit 4; }
 if etat=$(gh release view "$TAG" --repo "$DEPOT" --json isDraft --jq .isDraft 2>/dev/null); then
@@ -180,7 +195,9 @@ def main(a):
     if not re.fullmatch(r"[A-Za-z0-9._-]+", etiquette):
         noter("REFUS : étiquette illisible :", etiquette)
         return 2
-    git("rev-parse", "--verify", etiquette + "^{commit}")
+    ecrites = a[a.index("--notes") + 1] if "--notes" in a else ""
+    if not ecrites:  # sinon l'étiquette peut venir après : verser.sh vérifie qu'elle est sur GitHub
+        git("rev-parse", "--verify", etiquette + "^{commit}")
     fichiers = []
     for c in ("windows", "linux"):
         z = zips / f"{NOM}-{etiquette}-{c}.zip"
@@ -205,7 +222,15 @@ def main(a):
     if not fichiers:
         noter("REFUS : aucun zip pour", etiquette)
         return 3
-    notes(etiquette, depuis, sortie)
+    if ecrites:
+        sommes = {}
+        for n in fichiers:
+            with open(sortie / n, "rb") as f:
+                sommes[n] = hashlib.file_digest(f, "sha256").hexdigest()
+        if not notes_ecrites(ecrites, sommes, sortie):
+            return 3
+    else:
+        notes(etiquette, depuis, sortie)
     if not installation(etiquette, sortie):
         return 3
     credits(sortie, zips)

@@ -140,6 +140,9 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
     ici.mkdir()
     voir(release.installation("pre-alpha-essai", ici) and "@" not in re.sub(r"\S+@\S+\.\w+", "", (ici / "INSTALLATION.md").read_text(encoding="utf-8")), "la page d'installation : aucun mot resté entre @")
     voir(not re.findall(r"@[A-Z_]+@", f.nommer((f.ICI / "LISEZMOI.txt").read_text(encoding="utf-8"))), "LISEZMOI.txt : pareil")
+    note = Path(t) / "note.md"
+    note.write_text("Windows : `abc123`\n[À REMPLIR : la preuve]\n", encoding="utf-8")
+    voir(release.notes_ecrites(note, {"x-windows.zip": "abc123"}, ici) and not release.notes_ecrites(note, {"x-linux.zip": "def456"}, ici), "des notes écrites à la main donnent la somme de chaque zip, sinon refus")
     boite = Path(t) / "boite"
     ecrire(boite, "Skydown.txt", "Le code : https://github.com/Chakapif/mon-jeu")
     propre = f.restes_du_nom(boite)
