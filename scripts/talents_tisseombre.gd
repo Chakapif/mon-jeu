@@ -82,6 +82,21 @@ func sait(sort: String) -> bool:
 	return true
 
 
+## Les sorts que des points de sa branche lui donnent vraiment (rien de forcé, rien de « tout
+## su ») ; vide : pas un point, il dort.
+func sorts_de_l_arbre() -> Array:
+	var arbre = get_node("/root/Joueur").get("talents") if is_inside_tree() else null
+	if arbre == null or not Talents.actif():
+		return []
+	var sorts: Array = []
+	for p: Dictionary in reglages()["points"]:
+		var donne: String = p.get("donne", "")
+		if donne != "" and donne != "abandon" and point(p["id"])["choix"].keys().any(func(c: String) -> bool:
+				return arbre.rang(id_du_talent(p["id"], c)) > 0):
+			sorts.append(donne)
+	return sorts
+
+
 ## La barre du style, les sorts qu'il ne sait pas encore laissés vides.
 func barre(cases: Array) -> Array:
 	return cases.map(func(id: String) -> String: return id if sait(id) else "")
@@ -419,7 +434,7 @@ func apres_le_dernier_mot(cible: Node3D, tue: bool) -> void:
 		var suivant := _plus_proche(cible.global_position, float(regle("dernier_mot")["rayon_m"]), [cible], false)
 		if suivant != null:
 			_joue("dernier_mot", "%s achevé, il repart sur %s" % [_id(cible), _id(suivant)])
-			_t._dire_le_dernier_mot(suivant)
+			_t._dire_le_dernier_mot(suivant, false)
 	elif not tue and a("dernier_mot", "sentence"):
 		_sentence = cible
 		_joue("dernier_mot", "%s survit et reste marqué" % _id(cible))

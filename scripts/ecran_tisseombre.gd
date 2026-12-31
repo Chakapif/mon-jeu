@@ -180,7 +180,7 @@ func _case_d_effet(icone: String) -> Control:
 
 func _sur_etat(etat: int) -> void:
 	var en_forme: bool = _regles.en_forme()
-	_barre.visible = en_forme or etat == Tisseombre.Etat.EPUISE
+	_barre.visible = en_forme  # hors de la forme, rien : la mana ordinaire
 	_bords.visible = en_forme
 	_barre.queue_redraw()
 	if not en_forme:

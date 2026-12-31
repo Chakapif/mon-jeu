@@ -807,7 +807,6 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		return
 	var porte: Portail = PortailCrocs.nouveau("braise")
 	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
-	porte.sons_crepitement = ["portail_grave_boucle"] as Array[String]
 	porte.sons_fermeture = ["portail_grave_fermeture"] as Array[String]
 	porte.duree_ouverture = _reglage_scene("ouverture_portail_boss_s", 2.5) * allure
 	porte.couleur = Color(1.0, 0.35, 0.3)

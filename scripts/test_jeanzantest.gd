@@ -91,8 +91,8 @@ func _lancer() -> void:
 	_verifier(carte.has_node("Essais/CoffrePersonnel") and get_nodes_in_group("batiments_ouverts").size() == 2,
 		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
 	var coffre: Vector3 = carte.get_node("Essais/CoffrePersonnel").position
-	_verifier(coffre.is_equal_approx(Vector3(109.7, 0.97, 0.0)) and Catalogue.reglage("camera_regard_haut_deg") == 20.0,
-		"le coffre et la caméra restent où ils étaient (coffre : %s)" % coffre)
+	_verifier(coffre.is_equal_approx(Vector3(109.7, 0.97, 0.0)) and Catalogue.reglage("camera_regard_haut_deg") == 20.0
+		and Catalogue.reglage("decor_efface_s") == 0.0, "le coffre et la caméra restent comme avant (coffre : %s)" % coffre)
 	_verifier(not carte.has_node("Player/BoutonSpecial") and get_nodes_in_group("exploits").is_empty(),
 		"ni bouton du moment, ni titres de Sauron")
 	_verifier(_joueur.inventaire.vers_dictionnaire().is_empty(), "le sac est vide au départ, sans hache de bûcheron (test_sans_hache.gd)")

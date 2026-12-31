@@ -30,6 +30,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | De vrais boutons dans les fenêtres | jouable |
 | La branche du Sicaire | jouable |
 | Butin à ton niveau | jouable |
+| Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros | jouable |
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Le canon de fonte et de bois | jouable |
@@ -657,6 +658,20 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "cape_elfe", "poids": 2.0 }, { "objet": "robe_magicien", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 
+## Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre donne toujours la même chose, écrite dans butin.json, tant que ce héros ne l'a pas ramassée : chaque objet est gagné quand il est pris, pas quand le boss meurt ; un nouveau héros, après une mort, peut tout regagner. Un ennemi ordinaire laisse toujours 25 pièces, une potion toutes les 10 victoires, et son arme blanche tant que le héros n'en a pas. Choix provisoires (issue #9, docs/conception/2026-12-30-butin-sans-hasard.md).
+
+- **Où** : Partout sur la carte d'essai et au grand siège.
+- **Comment l'essayer** : Battre Garm : son écu bleu. Le ramasser, le rebattre : rien. Le laisser sur le corps : il revient au combat suivant. Ouvrir le coffre du départ, revenir : il reste ouvert et vide. Un nouveau héros les regagne. Tout s'écrit au journal.
+- **Pour le mettre dans le jeu** : Copier « sans_hasard » de essai/butin.json dans butin.json, avec les sources de la carte de jeu.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| ce que donne chaque source | {  } | { "ennemi_ordinaire": { "pieces": 25.0, "potion": "potion_vie", "potion_toutes_les": 10.0, "arme_blanche": true }, "sources": { "ennemi:necromancien": { "objets": [{ "objet": "grimoire", "rarete": "peu_commun" }], "pieces": 100.0 }, "ennemi:gobelin_voleur": { "objets": [{ "objet": "gantelets", "rare… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
+
 ## Caméra : dos à un mur, elle passe au-dessus
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
@@ -672,7 +687,9 @@ Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : el
 | Elle monte s'il y a moins de place que ça derrière (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
 | De combien elle monte (m) | 2.2 | 2.2 | `scripts/bdd/data/reglages.json` |
 | Elle regarde au moins aussi bas (degrés) | -45 | -45 | `scripts/bdd/data/reglages.json` |
+| Jusqu'où on lève les yeux à la souris (degrés au-dessus de l'horizon) | 80 | 80 | `scripts/bdd/data/essai/reglages.json` |
 | Le temps de monter (s) | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
+| Le décor entre elle et le héros s'efface en tant de secondes (0 : jamais) | 0.25 | 0.25 | `scripts/bdd/data/essai/reglages.json` |
 
 ## Canon de la tour de guet
 
@@ -2900,13 +2917,13 @@ Certaines nuits de brume, un grand navire mort longe la grève, lanternes vertes
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Première venue, écart entre deux, durée des signes (s) | { "systeme": "navire_fantome", "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | { "systeme": "navire_fantome", "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Première venue, écart entre deux, durée des signes (s) | { "systeme": "navire_fantome", "a_part": true, "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | { "systeme": "navire_fantome", "a_part": true, "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | `scripts/bdd/data/horloge_du_monde.json` |
 | Son couloir et sa vitesse (m, m/s) | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | `scripts/bdd/data/navire_fantome.json` |
-| La cloche : quand elle sonne, et le sursis après le dernier coup | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75] } | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75] } | `scripts/bdd/data/navire_fantome.json` |
+| La cloche : quand elle sonne, et le sursis après le dernier coup | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "navire_cloche", "place": [0.0, 6.8, 6.75] } | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "navire_cloche", "place": [0.0, 6.8, 6.75] } | `scripts/bdd/data/navire_fantome.json` |
 | La brume et sa nuit | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | `scripts/bdd/data/navire_fantome.json` |
 | Qui est à bord, montée après montée | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | `scripts/bdd/data/navire_fantome.json` |
 | La chute du gabier et le harpon | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | `scripts/bdd/data/navire_fantome.json` |
-| La trappe : temps par planche, portée | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "" } | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "" } | `scripts/bdd/data/navire_fantome.json` |
+| La trappe : temps par planche, portée | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "frappe_sous_le_pont", "lueur": { "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee_m": 3.2, "hauteur_m": 0.3 } } | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "frappe_sous_le_pont", "lueur": { "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee_m": 3.2, "hauteur_m": 0.3 } } | `scripts/bdd/data/navire_fantome.json` |
 | Les captifs : combien, leur chemin, ce qu'ils rapportent | { "nombre": 3.0, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1, "chemin": [[0.0, 4.4, -8.2], [0.6, 5.58, -7.4], [2.3, 5.1, -5.2], [2.7, 4.95, -1.0], [2.9, 3.0, 1.15], [3.2, 3.0, 1.5], [7.5, -1.4, 1.8]], "terre": [[-126.0, -55.0], [-112.0, -52.0], [-88.0, -52.0]] } | { "nombre": 3.0, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1, "chemin": [[0.0, 4.4, -8.2], [0.6, 5.58, -7.4], [2.3, 5.1, -5.2], [2.7, 4.95, -1.0], [2.9, 3.0, 1.15], [3.2, 3.0, 1.5], [7.5, -1.4, 1.8]], "terre": [[-126.0, -55.0], [-112.0, -52.0], [-88.0, -52.0]] } | `scripts/bdd/data/navire_fantome.json` |
 | Le gabier : vitesse (m/s) | 7 | 7 | `scripts/bdd/data/essai/pnjs.json` |
 | Le gabier : secondes de coups pour l'abattre | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
@@ -3273,7 +3290,7 @@ Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d
 En vol plané, regarder vers le bas fait piquer (en avançant, si « Piloter au regard » est éteint) : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.
 
 - **Où** : En vol plané : tremplin du départ, toit de la grande tour, sommet des îles, canon de la tour de guet.
-- **Comment l'essayer** : Sauter dans l'anneau. En vol, clic droit maintenu : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Clic gauche maintenu, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.
+- **Comment l'essayer** : Sauter dans l'anneau. En vol, clic droit maintenu : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Clic gauche maintenu, on regarde autour sans changer de cap, et baisser la vue pique aussi. Se poser en plein piqué ne blesse pas.
 - **Pour le mettre dans le jeu** : Mettre "pique": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3948,7 +3965,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
 
-Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.
+Une façon de jouer très forte, qui peut te tuer. Tu gardes ton équipement, et ses sorts coûtent de la mana comme les autres. Le temps de la forme du Vide seulement, la barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend jusqu'à 20 % de ta vie si l'ennemi survit, moins s'il est presque mort. Ta barre de sorts habituelle revient quand tu veux, avec tes points et tes cases.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Écrire /heros style tisseombre. 1 : le trait, qui rend de la mana. 2 : la malédiction, qui passe aux voisins. 3 : Dernier mot. 4 : la forme, avec au moins la moitié de la mana. Dans la forme, choisir une cible et tenir 4 une seconde : L'Abandon. Un appui sur 4 le coupe : il te reste la part de vie de la barre. 6 : Dispersion, à la place du bouclier : 6 s sans rien faire d'autre que marcher, sans que rien ne t'atteigne, la barre arrêtée. /immortel permet d'essayer sans mourir. /heros style normal rend ton héros.
@@ -3960,7 +3977,7 @@ Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la b
 | Ce que la barre perd par seconde (part) | 0.04 | 0.04 | `scripts/bdd/data/facons/tisseombre.json` |
 | Et de plus, pour chaque seconde passée dedans | 0.0035 | 0.0035 | `scripts/bdd/data/facons/tisseombre.json` |
 | Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
-| Vie perdue par Dernier mot si l'ennemi survit (part) | 0.25 | 0.25 | `scripts/bdd/data/facons/tisseombre.json` |
+| Vie perdue par Dernier mot si l'ennemi survit (part) | 0.2 | 0.2 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
 | Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
 | Dégâts en moins pendant Dispersion (part, 1 : aucun) | 1 | 1 | `scripts/bdd/data/facons/tisseombre.json` |
@@ -4325,7 +4342,7 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
-En planeur comme en vol de combat, regarder en bas suffit pour piquer et prendre de la vitesse ; regarder en haut fait remonter en la dépensant. Autour de l'horizon, une zone neutre ne change rien, plus large en combat pour viser. Avancer va un peu plus vite, reculer freine et redresse, Espace monte, X descend. En planeur, on ne monte qu'avec la vitesse gagnée en piquant. Clic gauche maintenu, on regarde autour sans dévier. En planeur, Espace deux fois, brièvement, ferme la voile ; tenir Espace ne la ferme jamais. En plein piqué : le vent souffle, la vue s'ouvre, la toile se tend et vibre. En vol de combat, le dash marche comme au sol : même touche, même distance, même attente, vers la direction tenue ; le héros garde sa hauteur, la voile reste ouverte et un mur l'arrête. Une ligne rappelle les touches au début du vol.
+En planeur comme en vol de combat, regarder en bas suffit pour piquer et prendre de la vitesse ; regarder en haut fait remonter en la dépensant. Autour de l'horizon, une zone neutre ne change rien, plus large en combat pour viser. Avancer va un peu plus vite, reculer freine et redresse, Espace monte, X descend. En planeur, on ne monte qu'avec la vitesse gagnée en piquant. Clic gauche maintenu, on regarde autour sans changer de cap ; baisser la vue pique quand même. En planeur, plus on regarde bas, plus la pente est raide, presque à la verticale. En planeur, Espace deux fois, brièvement, ferme la voile ; tenir Espace ne la ferme jamais. En plein piqué : le vent souffle, la vue s'ouvre, la toile se tend et vibre. En vol de combat, le dash marche comme au sol : même touche, même distance, même attente, vers la direction tenue ; le héros garde sa hauteur, la voile reste ouverte et un mur l'arrête. Une ligne rappelle les touches au début du vol.
 
 - **Où** : Tous les tremplins et le canon. Vol de combat contre le dragon : le tremplin au sommet des îles, une fois Cethiel vaincue au sol.
 - **Comment l'essayer** : Le bouton pose dans l'anneau du grand tremplin : on décolle tout de suite. Baisser le regard sans rien tenir, puis le lever. Essayer X, Espace, puis reculer pour freiner. En vol de combat, dash avec sa case, dans la direction tenue.

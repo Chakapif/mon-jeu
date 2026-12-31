@@ -48,6 +48,7 @@ signal argent_recu(montant: int)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const Appui := preload("res://scripts/appui.gd")
+const SourisSurLeJeu := preload("res://scripts/souris_sur_le_jeu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -143,7 +144,7 @@ func _process(delta: float) -> void:
 	var survole: Node3D = null
 	# Pas de survol pendant qu'on tourne la caméra, ni à travers l'interface.
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
-			and get_viewport().gui_get_hovered_control() == null:
+			and SourisSurLeJeu.oui(self):
 		survole = personnage_sous(_souris)
 		if survole != null and not survole.is_in_group("pnj_amicaux"):
 			survole = null
@@ -168,6 +169,8 @@ func _input(evenement: InputEvent) -> void:
 # traité : la caméra doit le recevoir aussi.
 func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
+	if clic != null and clic.pressed and not SourisSurLeJeu.oui(self):
+		return  # sur une fenêtre : rien derrière ne prend le clic
 	if clic != null and clic.button_index == MOUSE_BUTTON_LEFT:
 		_suivre_clic_gauche(clic)
 		return

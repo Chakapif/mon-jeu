@@ -229,6 +229,19 @@ func _ecrire_le_total(salve: Salve, sort: String) -> void:
 	_compter(chiffre, sort)
 
 
+## De la vie rendue au héros, déjà regroupée par qui la rend : « +N », en vert, au-dessus de
+## [param cible]. Montrée même quand seuls les critiques s'écrivent.
+func soin(cible: Node3D, montant: int) -> void:
+	if montant <= 0:
+		return
+	var chiffre := _nouveau(cible, "soin", null, _au_dessus_de(cible))
+	chiffre.total = montant
+	chiffre.ajoute_a = 0.0
+	_habiller(chiffre, "+%d" % montant)
+	_silence = 0.0
+	_bilan["chiffres"] += 1
+
+
 func _est_gros(cible: Node3D, total: int) -> bool:
 	var personnage: Personnage = cible.get("personnage")
 	return personnage != null and total >= personnage.obtenir_pv_max() * float(reglages["gros_coup_part"])

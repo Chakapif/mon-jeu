@@ -54,7 +54,6 @@ func _tester_un_portail(genre: String, taille: Vector2, duree: float) -> void:
 	porte.hauteur = taille.y
 	porte.duree_ouverture = duree
 	porte.sons_ouverture = []
-	porte.sons_crepitement = []
 	porte.sons_fermeture = []
 	root.add_child(porte)
 	_verifier(not porte.visible and _sorties(porte).max() == 0.0, "invisible, ses crocs sous terre")
@@ -114,7 +113,6 @@ func _tester_une_pente() -> void:
 	sol.position = Vector3(50.0, -0.5, 0.0)
 	var porte: Ovale = PortailCrocs.nouveau("vide")
 	porte.sons_ouverture = []
-	porte.sons_crepitement = []
 	porte.sons_fermeture = []
 	root.add_child(porte)
 	porte.global_position = Vector3(50.0, 0.0, 0.0)
@@ -152,28 +150,29 @@ func _tester_un_depart_rapide() -> void:
 	porte.queue_free()
 
 
-# Un portail reste ouvert des minutes : son crépitement ne dure que le temps de l'ouverture, et un
-# son en boucle part avec ce qui le porte.
+# Un portail reste ouvert des minutes : un seul son, à l'ouverture, jamais de crépitement ;
+# un son en boucle part avec ce qui le porte.
 func _tester_le_bruit() -> void:
 	print("\n=== Le bruit ===")
 	var sons := root.get_node("Sons")
 	sons.relever()
 	var porte: Ovale = PortailCrocs.nouveau("vide")
-	porte.sons_ouverture = []
 	porte.sons_fermeture = []
 	root.add_child(porte)
 	porte.ouvrir()
-	await _secondes(float(PortailCrocs.reglages()["crepite_s"]) + 1.0)
-	var debut := _crepitements(sons)
-	_verifier(debut >= 3 and debut <= 6, "il crépite en s'ouvrant : %d fois" % debut)
-	await _secondes(5.0)
-	_verifier(_crepitements(sons) == debut and porte.visible, "puis il se tait, toujours ouvert")
+	await _secondes(8.0)
 	var releve: String = sons.relever()
-	_verifier(releve.contains("portail_boucle en (0, 0), %d fois" % debut), "le relevé le dit : %s" % releve)
-	_verifier(not sons.relever().contains("portail_boucle"), "et repart de zéro")
+	_verifier(releve.contains("portail_ouverture en (0, 0), 1 fois") and not releve.contains("portail_boucle"),
+		"ouvert 8 s : un seul son, celui de l'ouverture, aucun crépitement : %s" % releve)
+	porte.endormi = true
+	porte.endormi = false
+	await _secondes(2.0)
+	releve = sons.relever()
+	_verifier(releve.contains("portail_ouverture en (0, 0), 1 fois") and not releve.contains("portail_boucle"),
+		"réveillé : encore un seul son : %s" % releve)
 	porte.fermer()
 	await _secondes(2.0)
-	_verifier(_crepitements(sons) == 0 and not porte.visible, "refermé : silence")
+	_verifier(not sons.relever().contains("portail_boucle") and not porte.visible, "refermé : silence")
 	porte.queue_free()
 	var lieu := Node3D.new()
 	root.add_child(lieu)
@@ -182,13 +181,6 @@ func _tester_le_bruit() -> void:
 	lieu.queue_free()
 	await _secondes(0.2)
 	_verifier(not is_instance_valid(lecteur) and sons.relever() == "", "son lieu parti, il s'arrête")
-
-
-func _crepitements(sons: Node) -> int:
-	var total := 0
-	for nom: String in sons._joues:
-		total += int(sons._joues[nom]) if nom.begins_with("portail_boucle") else 0
-	return total
 
 
 func _secondes(duree: float) -> void:

@@ -15,6 +15,7 @@ extends CanvasLayer
 
 const Calques := preload("res://scripts/calques.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
+const SourisSurLeJeu := preload("res://scripts/souris_sur_le_jeu.gd")
 const DONNEES := "res://scripts/bdd/data/chateau_cassable.json"
 const GROUPE := &"solidites"
 const NOM := "BarreDeSolidite"
@@ -88,8 +89,8 @@ func _process(_delta: float) -> void:
 		_cacher()
 		return
 	var souris := get_viewport().get_mouse_position()
-	# Le pointeur sur une fenêtre ou un bouton : ce qui est derrière ne se montre pas.
-	var survol := sous(souris) if get_viewport().gui_get_hovered_control() == null else {}
+	# Le pointeur sur une fenêtre ou un bouton : ce qui est derrière ne se montre pas (souris_sur_le_jeu.gd).
+	var survol := sous(souris) if SourisSurLeJeu.oui(self) else {}
 	if not survol.is_empty():
 		_montrer(survol, souris + Vector2(18, 18), "survol")
 		return
@@ -180,6 +181,8 @@ func _cacher() -> void:
 	_montree = ""
 
 
-## L'état dit en un mot, pour toutes les pièces : intacte, abîmée, éventrée.
-static func etat(vie: int, maximum: int) -> String:
-	return "intacte" if vie >= maximum else "éventrée" if vie <= 0 else "abîmée"
+## L'état dit en un mot, pour toutes les pièces, accordé au mot : la porte intacte, abîmée,
+## éventrée ; le mur intact, abîmé, éventré.
+static func etat(vie: int, maximum: int, feminin := true) -> String:
+	var mot := "intact" if vie >= maximum else "éventré" if vie <= 0 else "abîmé"
+	return mot + "e" if feminin else mot

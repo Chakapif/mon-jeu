@@ -9,6 +9,8 @@ extends Node3D
 
 const CHEMIN := "res://scripts/bdd/data/essai/osric.json"
 
+const VU_M := 28.0  # au-delà, on est dehors : 38 000 triangles de moins
+
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 var modele: Node3D
 var lecteur: AnimationPlayer
@@ -26,6 +28,8 @@ func _ready() -> void:
 		return
 	modele = (load(chemin) as PackedScene).instantiate()
 	add_child(modele)
+	for dessin: GeometryInstance3D in modele.find_children("*", "GeometryInstance3D", true, false):
+		dessin.visibility_range_end = VU_M
 	lecteur = modele.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var geste := str(reglages.get("geste", "assis"))
 	if lecteur != null and lecteur.has_animation(geste):

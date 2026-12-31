@@ -42,7 +42,6 @@ var vigueur := 1.0:
 var _souffle: Array[CPUParticles3D] = []
 var _animation: Tween
 var _avance := 0.0
-var _ouvert_depuis := 0.0
 
 
 ## [param quoi] : la matière, dans portails_crocs.json. Sans le système, l'ovale d'avant.
@@ -84,7 +83,6 @@ func _ready() -> void:
 
 func ouvrir() -> void:
 	visible = true
-	_ouvert_depuis = 0.0
 	_mesurer_le_sol()
 	set_process(true)
 	_jouer(sons_ouverture)
@@ -156,16 +154,9 @@ func _sortie(rang: int) -> float:
 	return _pierres[rang].get_shader_parameter("sortie") if _avance > 0.0 else 0.0
 
 
-# Il ne crépite qu'en s'ouvrant : un portail reste ouvert des minutes, et le même son de sort,
-# sans fin, passait pour une attaque.
-func _process(delta: float) -> void:
-	_ouvert_depuis += delta
-	if _ouvert_depuis > float(reglages()["crepite_s"]):
-		return
-	_crepitement -= delta
-	if _crepitement <= 0.0 and not endormi:
-		_crepitement = 0.9
-		_jouer(sons_crepitement)
+# Il ne crépite jamais : un seul son, celui de l'ouverture (portail_foudre.gd).
+func _process(_delta: float) -> void:
+	pass
 
 
 # --- Les crocs ----------------------------------------------------------------
