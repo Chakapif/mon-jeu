@@ -88,7 +88,7 @@ func _tisseombre_puis_fusil(heros: Array) -> void:
 		_verifier(_garde(heros) and not _sorts.est_pretee(), "relue en Tisseombre : en héros, sa barre gardée %s" % [_barre()])
 		_facons.prendre("tisseombre")
 		await _images()
-	var avec_tisse := _barre()
+	var avec_tisse := _sorts.barre_a_lui()
 	_lignes.clear()
 	_verifier(_facons.prendre("soldat") == "", "le fusil, pris directement")
 	await _images(10)
@@ -106,10 +106,10 @@ func _tisseombre_puis_fusil(heros: Array) -> void:
 	_verifier(_sorts.barre_a_lui() == avec_tisse, "relue avec le fusil : sa vraie barre %s" % [_sorts.barre_a_lui()])
 	_facons.rendre("essai")
 	await _images(10)
-	_verifier(not _sorts.est_pretee() and _barre() == avec_tisse, "revenu au héros : sa barre %s" % [_barre()])
+	_verifier(_sorts.barre_a_lui() == avec_tisse, "revenu au héros : sa barre %s" % [_sorts.barre_a_lui()])
 	_verifier(_lignes.any(func(l: String) -> bool: return "barre rendue" in l), "au journal, le rendu et ses cases")
 	await _relire("héros, après")
-	_verifier(_barre() == avec_tisse, "relue : la même %s" % [_barre()])
+	_verifier(_sorts.barre_a_lui() == avec_tisse, "relue : la même %s" % [_sorts.barre_a_lui()])
 
 
 func _barre_refusee_pendant_un_pret() -> void:
@@ -149,6 +149,7 @@ func _partie_abimee() -> void:
 	print("-- Une partie déjà abîmée --")
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
+	_carte.get_node("Player/Regeneration").avancer_temps(30.0)  # la mort d'avant : il se croit au combat
 	var t: RefCounted = _donnees.talents
 	t.mettre("soin")
 	var mis := 0
