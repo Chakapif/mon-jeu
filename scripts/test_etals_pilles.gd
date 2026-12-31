@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_etals_pilles.gd
 ## L'horloge avance à la main. N'écrit que dans un fichier à lui. Code 1 si échec.
 
+const AReparer := preload("res://scripts/a_reparer.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const CHEMIN := "user://test_etals_pilles.json"
@@ -117,6 +118,7 @@ func _visiter() -> void:
 
 
 func _lancer() -> void:
+	AReparer.duree_forcee = 0.0  # rebâtir tout de suite : le temps de réparer est essayé dans test_reparer_en_combat.gd
 	DirAccess.remove_absolute(CHEMIN)
 	Horloge.imposee = -1
 	for carte in ["jeanzantest", "jeu", "grand_siege"]:

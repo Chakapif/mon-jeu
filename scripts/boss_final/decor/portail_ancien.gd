@@ -72,7 +72,6 @@ func ouvrir() -> void:
 	get_node("/root/Debug").noter("portail", "s'ouvre : " + _pour_le_journal())
 	visible = true
 	set_process(true)
-	_crepiter_de_nouveau("")
 	_jouer(sons_ouverture)
 	var animation := create_tween()
 	animation.tween_method(_montrer, 0.0, 1.0, duree_ouverture)
@@ -107,7 +106,6 @@ func _process(delta: float) -> void:
 		_eclairer(1.0)
 	if endormi:
 		return
-	_crepiter(delta)
 
 
 # Pas d'éclair tombé du ciel ici : seulement le son.

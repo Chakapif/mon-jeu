@@ -20,6 +20,11 @@
 			"nom": "Barre vide à pleine en combat (s, 0 : jamais)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "mana_barre_pleine_en_combat_s"
+		},
+		{
+			"nom": "Lancer un sort loin de tout ennemi coupe le repos (1) ou non (0)",
+			"fichier": "scripts/bdd/data/essai/reglages.json",
+			"cle": "mana_payee_est_un_combat"
 		}
 	],
 	"etat": "jouable",

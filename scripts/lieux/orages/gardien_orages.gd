@@ -184,6 +184,7 @@ func commencer(contre: Node3D) -> void:
 	epargner("")
 	_changer(Gardien.EVEIL, float(regles["eveil_s"]))
 	lecteur.play()
+	get_node("/root/Sons").jouer_ou("gardien_orages_eveil", "", global_position)
 	_prochaine_lance = 0.0
 
 
@@ -380,7 +381,7 @@ func _lever() -> void:
 		return
 	lecteur.speed_scale = 1.0
 	_lacher_le_signe(true)
-	get_node("/root/Sons").jouer("rocher_casse", _pied)
+	get_node("/root/Sons").jouer_ou("gardien_orages_frappe", "rocher_casse", _pied)
 	frappe_le_sol.emit(_pied)
 	var apres := float(coup["apres_s"])
 	if _joueur == null or not est_dans_la_zone(_joueur.global_position):

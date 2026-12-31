@@ -54,6 +54,7 @@ func _ready() -> void:
 	# qu'elles ont dans porte_battante.tscn, donc une porte fermée.
 	deux_battants = true
 	ouverte = true
+	prefixe_son = "porte_chateau"  # la grande porte : lourde, entendue de loin
 	ouverture = Vector2(reglages["ouverture_m"][0], reglages["ouverture_m"][1])
 	portee += _recul()  # comptée du milieu du mur
 	super()

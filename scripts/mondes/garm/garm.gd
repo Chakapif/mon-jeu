@@ -160,6 +160,7 @@ func _physics_process(delta: float) -> void:
 			if _joueur != null and (_loin_de_l_anneau() < float(regles["reveil_m"]) or _vers_le_heros().length() < float(regles["reveil_tout_pres_m"])):
 				_changer(Garm.SE_LEVE, float(regles["reveil_s"]))
 				_changer_etat(Etat.ATTAQUE)
+				get_node("/root/Sons").jouer_ou(str(regles["sons"]["reveil"]), "", global_position)
 				corps.se_lever(_reste)
 		Garm.SE_LEVE:
 			_tourner_vers(_vers_le_heros(), delta)
@@ -202,11 +203,23 @@ func _physics_process(delta: float) -> void:
 	velocity.y = chute
 	vitesse_voulue = velocity
 	move_and_slide()
+	_compter_les_pas()
 	if fait_quoi == Garm.GLISSE:
 		_voir_le_choc()
 	_tenir_a_la_chaine()
 	_noter_l_enroulement()
 	chaine.suivre(ficelle, delta, corps.collier())
+
+
+# Ses pas : un son tous les « pas_m » mètres courus (garm.json, « sons »), sol qui tremble.
+var _pas_dans := 0.0
+func _compter_les_pas() -> void:
+	if fait_quoi in [Garm.DORT, Garm.TOMBE] or not is_on_floor():
+		return
+	_pas_dans -= Vector2(get_real_velocity().x, get_real_velocity().z).length() * get_physics_process_delta_time()
+	if _pas_dans <= 0.0:
+		_pas_dans = float(regles["sons"]["pas_m"])
+		get_node("/root/Sons").jouer_ou(str(regles["sons"]["pas"]), "", global_position)
 
 
 func _changer(nouveau: Garm, secondes := 0.0) -> void:

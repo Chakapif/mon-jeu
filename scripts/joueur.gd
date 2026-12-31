@@ -47,6 +47,7 @@ var histoire := MemoireDuMonde.new()
 ## Les rangements de la barre faits par une commande, du plus ancien au dernier : ce qu'il
 ## faut pour les défaire (rangement_sorts.gd).
 var rangements: Array = []
+var _remis_a_l_ouverture: Array = []  # sorts remis dans la barre par la partie relue (_reparer_la_barre)
 
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
@@ -782,7 +783,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
 		if is_inside_tree():
 			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
+		# De quoi réparer une barre abîmée, même ordre, mêmes cases (carnet_sorts.gd, reparer()).
+		var lus: Array = RangementSorts.lire(donnees.get("rangements"))
+		personnage.sorts.modele = lus[0]["barre"] if not lus.is_empty() else []
+		personnage.sorts.remis = []
 		personnage.charger_dictionnaire(donnees_personnage)
+		_remis_a_l_ouverture = personnage.sorts.remis
 	else:
 		donnees_personnage = {}
 	var donnees_talents = donnees.get("talents", {})
@@ -859,3 +865,19 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# des bisous, connus seulement maintenant.
 	actualiser_le_style()
 	reprendre_la_longue_vue()
+	_reparer_la_barre()
+
+
+# Une barre vide ou trouée alors que des sorts sont appris (une barre prêtée a pu l'abîmer) :
+# elle est remise, depuis sa dernière bonne copie ou le plus ancien rangement (/barre).
+func _reparer_la_barre() -> void:
+	var remis: Array = _remis_a_l_ouverture
+	_remis_a_l_ouverture = []
+	if remis.is_empty():
+		return
+	personnage.sorts.combler()
+	talents.barre_remise = true
+	talents.change.emit()  # l'annonce le dit
+	if is_inside_tree():
+		get_node("/root/Debug").noter("sorts", "barre remise à l'ouverture (%s) : %s" % [", ".join(remis),
+			", ".join(personnage.sorts.barre_a_lui().map(func(id: String) -> String: return id if id != "" else "—"))])

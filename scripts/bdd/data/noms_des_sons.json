@@ -1,0 +1,22 @@
+{
+	"_lisez_moi": "Le nom en clair d'un évènement de son, pour la fenêtre « Quel est ce bruit ? » (sons_qui_jouent.gd) et le journal. Un évènement absent garde son nom, sans les « _ ».",
+	"noms": {
+		"musique_exploration": "la musique d'exploration",
+		"musique_combat": "la musique de combat",
+		"ambiance_foret": "l'ambiance de forêt",
+		"ambiance_eau": "la rivière",
+		"ambiance_cour_de_garm": "le vent de la cour de Garm",
+		"cascade_boucle": "une chute d'eau",
+		"portail_boucle": "le crépitement d'un portail",
+		"portail_grave_boucle": "le grondement d'un portail",
+		"barriere_boucle": "le crépitement d'une barrière",
+		"vent_vol": "le vent du vol",
+		"boule_de_feu_vol": "une boule de feu en vol",
+		"auto_attaque": "un coup automatique",
+		"coup_simple": "un coup simple",
+		"coup_rapide": "un coup rapide",
+		"pas": "les pas du héros",
+		"ennemi_pas": "les pas d'un ennemi",
+		"siege_pluie": "la pluie du siège"
+	}
+}

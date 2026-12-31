@@ -234,6 +234,7 @@ func lancer_le_grand() -> bool:
 	var ombre := TonOmbre.de(self, joueur, fiche, _nees)
 	ombre.position = sorcier.terrain.to_local(place + Vector3.UP * 0.1)
 	sorcier.terrain.add_child(ombre)
+	sorcier.get_node("/root/Sons").jouer_ou("ombre_apparait", "", place)
 	ombres.append(ombre)
 	ombre.mort.connect(func() -> void: ombres.erase(ombre))
 	sorcier.jouer("sort")

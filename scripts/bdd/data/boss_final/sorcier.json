@@ -95,8 +95,8 @@
 		"rayon": { "couleur": "rouge", "efface": true, "fois": 2, "immobile": true, "longueur": 29.0, "largeur": 4.0, "largeur_par_metre": 0.12 },
 		"sceau": { "couleur": "jaune", "duree_s": 10.0, "rayon": 2.2, "erreur": ["eau", "sceau"] },
 		"regard": {
-			"_": "Il revient au milieu de la dalle, ou sur le sol plein le plus proche, à « ecart_m » au moins du joueur, puis l'œil s'ouvre. Un peu après le gong, tout ce que l'écran du joueur montre des deux dalles tombe. S'il lui tourne le dos, le sol tient dans un rond de « sous_les_pieds_m » autour de lui.",
-			"ecart_m": 2.0, "sous_les_pieds_m": 2.0
+			"_": "Il revient au milieu de la dalle, ou sur le sol plein le plus proche, à « ecart_m » au moins du joueur, puis l'œil s'ouvre. Un peu après le gong, on juge ce que montre la caméra du joueur : s'il voit encore le Sorcier, tout ce que son écran montre des deux dalles tombe ; s'il ne le voit plus, rien ne tombe, nulle part. « bord_ecran » : au ras des bords de l'écran, sur cette part de sa largeur et de sa hauteur, le Sorcier ne compte pas comme vu (marge pour le joueur, provisoire).",
+			"ecart_m": 2.0, "bord_ecran": 0.05
 		}
 	},
 	"arches": {

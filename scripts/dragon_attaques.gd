@@ -529,7 +529,9 @@ func _impact() -> void:
 	if not frappe:
 		Effets.poussiere_ronde(_ancre, 1.0, rayon * 1.3, 4.0)
 		Effets.poussiere_ronde(_ancre, 0.5, rayon * 0.7, 3.0)
-	_jouer_son("dragon_impact", zone_centre)
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:  # il se pose : ailes, puis le poids (le son provisoire, sinon l'ancien)
+		sons.jouer_ou("dragon_se_pose", "dragon_impact", zone_centre)
 	var ecart := _joueur.global_position - zone_centre
 	_secouer(_a_plat(ecart).length())
 	var touche: bool = _a_plat(ecart).length() <= rayon and ecart.y < fiche["hauteur_mortelle_m"] \

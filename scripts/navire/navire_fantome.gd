@@ -121,6 +121,9 @@ func _venir(depuis_s: float) -> void:
 	pont.global_position = Vector3(couloir["x"], couloir["y_eau"], float(couloir["de_z"]) + temps * float(couloir["vitesse"]))
 	pont.reset_physics_interpolation()
 	pont.poser_la_cloche(reglages["cloche"])
+	var grince := str(reglages.get("grince", {}).get("son", ""))
+	if grince != "" and get_node("/root/Sons").evenements.has(grince):
+		get_node("/root/Sons").attacher(grince, pont)  # il part avec le navire ; début et fin au journal
 	equipage = Equipage.new(reglages, pont, _garde())
 	add_child(equipage)
 	_clouer_la_trappe()
