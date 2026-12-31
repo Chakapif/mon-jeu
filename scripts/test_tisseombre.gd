@@ -416,7 +416,7 @@ func _empiler() -> void:
 	await _entrer()
 	_t._temps = 20.0
 	_t.reste = 1.0
-	await _relancer()
+	_t._maudire(ennemi)
 	var avant: int = ennemi.personnage.obtenir_pv()
 	var en_forme: int = await _morsure_de(ennemi)
 	var fois: float = 1.0 + float(Tisseombre.reglages()["malediction"]["en_forme_par_s"]) * _t._temps
