@@ -104,8 +104,11 @@ func _repondre() -> bool:
 func _se_placer() -> void:
 	var but: Vector2 = _talos.ici()
 	if _talos.phase == 1:
-		var sens: Vector2 = Vector2.from_angle(_talos._cap)
-		but = _talos.ici() + sens * 4.0  # couper sa route
+		# Couper sa route : l'attendre plus loin sur son cercle, au lieu de lui courir après.
+		var r: float = _talos.reglages["ronde"]["rayon_m"]
+		but = _talos._centre + Vector2.from_angle(_talos._ronde + 1.3) * r
+		if _ici().distance_to(_talos.ici()) < 6.0:
+			but = _talos.ici()
 	elif _talos.phase == 2:
 		but = _talos.ici() - Vector2.from_angle(_talos._cap) * 2.5
 	if _ici().distance_to(but) > 1.5:

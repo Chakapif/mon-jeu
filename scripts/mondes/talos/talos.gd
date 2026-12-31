@@ -430,6 +430,12 @@ func _annoncer(delta: float) -> void:
 		"ecrasement", "paume":
 			if _temps < _duree - float(fiche["fixe_s"]):
 				_vise = _vise.move_toward(_dans_le_parvis(heros), delta * 9.0)
+				if attaque == "ecrasement":
+					# Près du pied qui porte, le pied levé ne peut pas tomber : c'est là qu'on est sauf.
+					var porte: Vector2 = _pieds[1 - _leve]
+					var abri := float(fiche["rayon_m"]) + 1.2
+					if _vise.distance_to(porte) < abri:
+						_vise = porte + (_vise - porte).normalized() * abri if _vise.distance_to(porte) > 0.05 else porte + Vector2.from_angle(_cap) * abri
 				if is_instance_valid(_effet):
 					_effet.global_position = _monde.to_global(_sol(_vise))
 			if attaque == "ecrasement":
