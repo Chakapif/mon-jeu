@@ -7,7 +7,7 @@ extends Node3D
 ##     decor.poser(fiche)
 ## Dans la fiche du lieu, tout en mètres et dans son repère :
 ##   "modeles"      { "maison": {"fichier": "res://…", "bloque": "forme" | "boite", "neige": 0.6} }
-##                  « par » : seul le morceau de ce nom bloque ; « matiere » : un modèle sans
+##                  « par » : seul le morceau de ce nom bloque (sans « par », tous) ; « matiere » : un modèle sans
 ##                  image prend cette pierre (matieres_pierre.gd)
 ##   "pieces"       [ {"modele", "x", "z", "enfonce", "tour_deg", "penche_deg": [x, z], "haut_m" ou "echelle"} ]
 ##   "clairiere_m"  les arbres et rochers de la carte s'effacent autour de chaque pièce
@@ -70,7 +70,7 @@ func _poser_une(piece: Dictionary, genre: Dictionary, sol: float) -> void:
 	for maille: MeshInstance3D in mailles:
 		if genre.has("matiere"):
 			maille.material_override = _pierre(genre["matiere"])
-		if genre.has("bloque") and String(genre.get("par", "")) in String(maille.name):
+		if genre.has("bloque") and (not genre.has("par") or String(genre["par"]) in String(maille.name)):
 			_bloquer(corps, maille, genre["bloque"])
 		if float(genre.get("neige", 0.0)) > 0.0:
 			maille.material_overlay = _neige(float(genre["neige"]), 0.0)
@@ -113,6 +113,7 @@ func _bloquer(corps: StaticBody3D, maille: MeshInstance3D, genre: String) -> voi
 			faces[i] = place * faces[i]
 		forme.shape = ConcavePolygonShape3D.new()
 		forme.shape.set_faces(faces)
+		forme.shape.backface_collision = true  # un scan a des faces dans les deux sens
 	corps.add_child(forme)
 
 
