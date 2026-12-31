@@ -163,6 +163,9 @@ var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
 var _partie_de_depart := ""       # une vraie sauvegarde, copiée dans PARTIE avant d'ouvrir la carte
+var _reprise_de := ""              # reprise=<essai> : la traversée repart d'une partie gardée par cet essai
+var _faites_avant: PackedStringArray = []  # les quêtes déjà finies dans la partie reprise
+var _quete_reprise := ""           # la première quête jouée après la reprise
 var _origine := ""                # d'où part ce passage, pour la ligne CHAÎNE
 var _reponses: PackedStringArray = []
 
@@ -326,6 +329,8 @@ func _lancer() -> void:
 			_depuis = int(mot.substr(7))
 		elif mot.begins_with("partie="):
 			_partie_de_depart = mot.substr(7)
+		elif mot.begins_with("reprise="):
+			_reprise_de = mot.substr(8)
 		elif mot == "dague":
 			_dague = true
 		elif mot == "sans_image":
@@ -729,6 +734,13 @@ func _jouer_l_histoire() -> void:
 		_ligne_en_cours = ligne
 		_debut_quete = _temps
 		var id_q := str(fiche["id"])  # la quête par son identifiant (10 et 10b ont le même nombre)
+		if _reprise_de != "" and _quete_reprise == "":
+			_quete_reprise = id_q
+			for f: Dictionary in fiches:
+				if der.situation(f) == "finie":
+					_faites_avant.append(str(f["id"]))
+			_noter("reprise de la partie gardée par %s (%s) : quêtes déjà faites %s ; il reprend à %s" % [_reprise_de,
+				_partie_de_depart.get_file(), ", ".join(_faites_avant), id_q])
 		if not _debut_de_quete.has(id_q):
 			_debut_de_quete[id_q] = _temps
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
@@ -850,7 +862,7 @@ func _jouer_l_histoire() -> void:
 			await _prendre_l_epee()
 			if _facon == null and _traversee != "":
 				await _placer_les_points()
-			await _garder_la_partie(numero)
+			await _garder_la_partie(numero, id_q)
 		else:
 			rouges.append("pas finie")
 		ligne["bloque"] = " ; ".join(rouges)
@@ -2170,18 +2182,21 @@ func _reparler_a_maelle(ligne: Dictionary) -> void:
 
 
 ## La sauvegarde après la quête [param numero], pour reprendre de là (partie=…).
-func _garder_la_partie(numero: int) -> void:
+## Le fichier de sauvegarde du jeu, tel quel (apres_NN.json, et apres_<quête>.json : 10 et 10b
+## ont le même numéro).
+func _garder_la_partie(numero: int, id_q := "") -> void:
 	_auto.demander_sauvegarde()
 	await _attendre(0.5)
 	var dossier := _chemin_table.get_base_dir().path_join("alpha_parties")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dossier))
-	var copie := dossier.path_join("apres_%02d.json" % numero)
 	var lu := FileAccess.get_file_as_string(PARTIE)
-	var f := FileAccess.open(copie, FileAccess.WRITE)
-	if f != null:
-		f.store_string(lu)
-		f.close()
-	_noter("partie gardée après la quête %d : %s (%d octets)" % [numero, copie, lu.length()])
+	for nom in ["apres_%02d.json" % numero] + (["apres_%s.json" % id_q] if id_q != "" else []):
+		var f := FileAccess.open(dossier.path_join(nom), FileAccess.WRITE)
+		if f != null:
+			f.store_string(lu)
+			f.close()
+	_noter("partie gardée après la quête %s : %s (%d octets)" % [id_q if id_q != "" else str(numero),
+		dossier.path_join("apres_%s.json" % (id_q if id_q != "" else "%02d" % numero)), lu.length()])
 
 
 ## Une vieille partie : niveau 60, les anciennes quêtes rendues, sauvée et rouverte.
@@ -3133,6 +3148,8 @@ func _ligne_traversee(id_q: String, reussie: bool, raison: String) -> void:
 	for quoi in _triches:
 		aides += int(_triches[quoi])
 	var comment := "sans aide" if _commandes == 0 and aides == 0 else "avec commandes (%d commandes, %d aides)" % [_commandes, aides]
+	if _reprise_de != "":
+		comment += ", reprise de la quête %s (%s)" % [_quete_reprise, _reprise_de]
 	if _erreurs_pilote > 0:
 		raison = ("%s ; " % raison if raison != "" else "") + "%d erreur(s) du pilote, étapes reprises" % _erreurs_pilote
 	var texte := "TRAVERSEE | %s | %s | %s | %s | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
@@ -3644,8 +3661,12 @@ func _ligne_tableau(fiche: Dictionary) -> void:
 	var seule := _commandes == 0 and aides == 0
 	var n := str(fiche["id"])
 	var etat := "pas atteinte"
-	if n in _ids_finis:
+	if n in _faites_avant:
+		etat = "faite avant la reprise (%s)" % _reprise_de
+	elif n in _ids_finis:
 		etat = "passée seule" if seule else "passée avec commandes (%d commandes, %d aides)" % [_commandes, aides]
+		if _reprise_de != "" and seule:
+			etat = "passée seule, reprise de la quête %s (%s)" % [_quete_reprise, _reprise_de]
 	elif str(_arret_de_traversee.get("id", "")) == n:
 		etat = "bloquée par " + str(_arret_de_traversee["raison"]).replace("|", "/").left(220)
 	var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _ids_finis \
