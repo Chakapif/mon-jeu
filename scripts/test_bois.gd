@@ -2,6 +2,7 @@ extends SceneTree
 ## Tests headless de la coupe du bois :
 ##   godot --headless --fixed-fps 60 --path . --script res://scripts/test_bois.gd
 
+const Apparition := preload("res://scripts/apparition.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
@@ -246,9 +247,10 @@ func _tester_priorite() -> void:
 	print("\n-- Un ennemi passe avant l'arbre --")
 	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_02")
 	await _devant(arbre)
-	# Debout : ceux du champ des morts sont couchés, sans corps, tant qu'on n'y est pas (champ_des_morts.gd).
-	var ennemi: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.get_parent() == _scene.get_node("Ennemis") and e.est_vivant() and e.collision_layer != 0)[0]
+	# Un ennemi à lui : ceux de la carte dorment parfois sous terre, sans corps (champ_des_morts.gd).
+	var ennemi: Node3D = Apparition.creer("squelette_guerrier")
+	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	_scene.get_node("Ennemis").add_child(ennemi)
 	var camera := root.get_camera_3d()
 	var visee := arbre.global_position + Vector3.UP * 1.5
 	camera.look_at(visee)

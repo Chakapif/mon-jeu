@@ -338,7 +338,8 @@ func _tester_chemins_vers(buts: Array) -> void:
 	for but: Vector3 in buts:
 		chemin = navigation.chemin(Vector3(80, 0, 0), but)
 		var fin := _donjon.global_transform.affine_inverse() * chemin[-1]
-		_verifier(not _dedans(fin) and fin.y < 2.0, "les ennemis n'entrent pas (chemin arrêté en %s)" % fin.snappedf(0.1))
+		# En bas, dehors : sur le perron, la carte des chemins passe un peu au-dessus des marches.
+		_verifier(not _dedans(fin) and fin.y < 2.5, "les ennemis n'entrent pas (chemin arrêté en %s)" % fin.snappedf(0.1))
 
 
 ## Le joueur s'abrite dedans : le squelette rentre à son poste au lieu
