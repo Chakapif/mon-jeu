@@ -185,6 +185,10 @@ func _jeter(joueur: Node3D) -> void:
 	var plat := joueur.global_position + ecart.normalized() * loin
 	var y: float = sol.call(plat) if sol.is_valid() else joueur.global_position.y
 	var arrivee := Vector3(plat.x, y, plat.z)
+	# Jamais dans un mur ni un rocher : la place la plus proche où l'on tient debout.
+	var voisine: Vector3 = get_node("/root/Sauvegarde").place_voisine(joueur, arrivee) if joueur is CharacterBody3D else Vector3.INF
+	if voisine.is_finite():
+		arrivee = voisine
 	_jetes[joueur] = [joueur.global_position, arrivee, 0.0]
 	joueur.set_physics_process(false)
 	joueur.velocity = Vector3.ZERO

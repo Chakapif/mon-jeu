@@ -21,6 +21,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var mots := OS.get_cmdline_user_args()
 	root.size = CASE * 2
+	RenderingServer.render_loop_enabled = false  # rien ne se dessine entre deux photos
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	change_scene_to_file(CARTE)
@@ -60,10 +61,12 @@ func _lancer() -> void:
 	var planche := Image.create(CASE.x * 3, CASE.y * 2, false, Image.FORMAT_RGB8)
 	for i in vues.size():
 		_oeil.look_at_from_position(vues[i][0], vues[i][1])
+		RenderingServer.render_loop_enabled = true
 		for k in 6:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
+		RenderingServer.render_loop_enabled = false
 		image.convert(Image.FORMAT_RGB8)
 		image.resize(CASE.x, CASE.y, Image.INTERPOLATE_LANCZOS)
 		planche.blit_rect(image, Rect2i(Vector2i.ZERO, CASE), Vector2i(i % 3 * CASE.x, i / 3 * CASE.y))
