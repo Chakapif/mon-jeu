@@ -391,6 +391,9 @@ func appliquer(delta: float) -> void:
 			else:
 				_bouton(_clics[i][1], _clics[i][2])
 			_clics.remove_at(i)
+	# Les touches arrivent au jeu maintenant : Godot les garde sinon jusqu'à l'image suivante,
+	# plusieurs pas plus tard quand le jeu est accéléré.
+	Input.flush_buffered_events()
 
 
 func _taper(action: String) -> void:

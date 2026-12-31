@@ -68,17 +68,11 @@ func occupees() -> bool:
 	return not _file.is_empty()
 
 
-## Faux : comme avant, tout attend l'image affichée (pour comparer, mesure_quete_16.gd).
-static var livre_tout_de_suite := true
-
-
-## À la fin de chaque pas de physique : ce que les mains viennent d'envoyer arrive au jeu
-## maintenant. Sinon Godot le garde jusqu'à l'image suivante ; quand le jeu est accéléré ou à la
-## peine, un seul affichage couvre des dizaines de pas : la souris, corrigée à chaque pas,
-## tourne alors des dizaines de fois trop, et un appui bref commence et finit d'un coup.
+## À la fin de chaque pas de physique : les touches qui viennent d'être envoyées arrivent au jeu
+## maintenant. Godot les garde sinon jusqu'à l'image suivante, plusieurs pas plus tard quand le
+## jeu est accéléré.
 func livrer() -> void:
-	if livre_tout_de_suite:
-		Input.flush_buffered_events()
+	Input.flush_buffered_events()
 
 
 # --- Touches -------------------------------------------------------------------------
@@ -262,7 +256,22 @@ func _bouton(bouton: MouseButton, enfonce: bool, ou: Vector2) -> void:
 	clic.position = ou
 	clic.global_position = ou
 	clic.button_mask = MOUSE_BUTTON_MASK_RIGHT if enfonce and bouton == MOUSE_BUTTON_RIGHT else 0
-	Input.parse_input_event(clic)
+	_envoyer(clic)
+
+
+## Faux : comme avant, par la fenêtre (pour comparer, mesure_quete_16.gd).
+static var souris_a_l_echelle := true
+
+
+# Droit à la vue du jeu, en points du jeu (1280 sur 720), comme pilote_alpha.gd, _souris. Par
+# Input.parse_input_event, Godot les prend pour des points de la fenêtre et les met à l'échelle :
+# sans écran, la fenêtre est minuscule, un glissé tourne alors le héros des dizaines de fois
+# trop et un clic tombe hors de l'image.
+func _envoyer(evenement: InputEvent) -> void:
+	if souris_a_l_echelle:
+		joueur().get_viewport().push_input(evenement, true)
+	else:
+		Input.parse_input_event(evenement)
 
 
 func _glisser(relatif: Vector2, ou: Vector2) -> void:
@@ -271,7 +280,7 @@ func _glisser(relatif: Vector2, ou: Vector2) -> void:
 	mouvement.position = ou
 	mouvement.global_position = ou
 	mouvement.button_mask = MOUSE_BUTTON_MASK_RIGHT if _droit_tenu else 0
-	Input.parse_input_event(mouvement)
+	_envoyer(mouvement)
 
 
 ## Le cap que le héros doit prendre ; la souris glisse, bouton droit tenu, jusqu'à lui.

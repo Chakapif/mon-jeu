@@ -7,7 +7,7 @@ extends SceneTree
 ## Mesures seulement : il pose le héros et change de phase (commandes), donc il ne prouve rien
 ## sur la quête. Le Sorcier est arrêté pendant les déplacements ; les touches et la souris
 ## passent par mains.gd, comme dans le combat.
-##   1. la souris et les appuis, livrés à chaque pas ou à chaque image
+##   1. la souris envoyée par la fenêtre (avant) ou en points du jeu, et les appuis
 ##   2. les mètres : course de face, de côté, à reculons, saut, dash, saut et dash
 ##   3. chaque zone, à chaque phase : les mètres pour en sortir, le temps annoncé, le temps qu'il faut
 
@@ -37,8 +37,9 @@ func _process(_delta: float) -> bool:
 
 # --- Ce que mains.gd demande au pilote ---------------------------------------------------
 
-func _noter(_texte: String) -> void:
-	pass
+func _noter(texte: String) -> void:
+	if texte.contains("(dash)") or texte.contains("(roulade)"):
+		print("MAINS | ", texte)
 
 
 func _personnage() -> Personnage:
@@ -81,10 +82,11 @@ func _lancer() -> void:
 	_mains = Mains.new(self)
 	print("MESURE | accéléré %d fois ; course %.1f m/s, à reculons %.2f fois" % [acc, _joueur.vitesse, _joueur.part_recul])
 	print("MESURE | barre des sorts : %s" % [_personnage().sorts.obtenir_barre()])
-	for tout_de_suite: bool in [false, true]:
-		Mains.livre_tout_de_suite = tout_de_suite
-		await _mesurer_les_mains("à chaque pas" if tout_de_suite else "à chaque image affichée")
-	Mains.livre_tout_de_suite = true
+	print("MESURE | fenêtre %s, vue du jeu %s, échelle %s" % [root.size, root.get_visible_rect().size, root.get_final_transform().get_scale()])
+	for a_l_echelle: bool in [false, true]:
+		Mains.souris_a_l_echelle = a_l_echelle
+		await _mesurer_les_mains("en points du jeu" if a_l_echelle else "par la fenêtre")
+	Mains.souris_a_l_echelle = true
 	await _mesurer_les_metres()
 	_mesurer_les_zones()
 	print("=== fini ===")
@@ -133,7 +135,7 @@ func _mesurer_les_mains(comment: String) -> void:
 		avant = float(_joueur.cap)
 		if atteint < 0.0 and _mains.cap_atteint():
 			atteint = i / 60.0
-	print("MESURE | mains livrées %s : %.1f pas de physique par image ; un quart de tour demandé : tourné de %.0f° en tout en 3 s, cap atteint à %.2f s, écart à la fin %.0f°" % [
+	print("MESURE | souris %s : %.1f pas de physique par image ; un quart de tour demandé : tourné de %.0f° en tout en 3 s, cap atteint à %.2f s, écart à la fin %.0f°" % [
 		comment, float(Engine.get_physics_frames() - pas) / maxi(_images - images, 1), rad_to_deg(tourne), atteint,
 		rad_to_deg(absf(angle_difference(float(_joueur.cap), voulu)))])
 	var sauts := 0
@@ -144,7 +146,7 @@ func _mesurer_les_mains(comment: String) -> void:
 			await _pas()
 			parti = parti or not _joueur.is_on_floor()
 		sauts += int(parti)
-	print("MESURE | mains livrées %s : %d sauts partis sur 10 appuis de trois pas" % [comment, sauts])
+	print("MESURE | souris %s : %d sauts partis sur 10 appuis de trois pas" % [comment, sauts])
 
 
 # --- 2. Les mètres ----------------------------------------------------------------------------
