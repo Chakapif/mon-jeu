@@ -29,6 +29,8 @@ const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const UN_SAUT_ET_UN_DASH_M := 14.0
+const BOIRE_SUR_LA_PLATEFORME := 0.45
 const BOIRE_CALME_S := 1.4     # le sac s'ouvre et se ferme en une bonne demi-seconde, sans bouger
 const Etape := CombatFinal.Etape
 ## Ce qui rend le plus par seconde d'abord, parmi ceux de sa barre. Avec un arc, « coup_puissant »
@@ -169,6 +171,12 @@ func jouer(delta: float) -> void:
 		Etape.PLATEFORME:
 			var element: String = _final.plateforme.element
 			if plateformes.has(element):
+				if _vivres.image(true):
+					_mains.arreter()  # une demi-seconde, le sac ouvert : une potion
+					return
+				if _personnage().obtenir_pv() < _personnage().obtenir_pv_max() * BOIRE_SUR_LA_PLATEFORME and _vivres.boire_si_il_faut():
+					_mains.arreter()
+					return
 				plateformes[element].call(delta)
 				return
 			regarde = _sur_la_plateforme_simple()
@@ -227,8 +235,8 @@ func _forcer_le_passage(ici: Vector3, passage: Vector3) -> bool:
 		if ici.distance_to(_pietine_ici) > 1.5 or _atterrissage != Vector3.INF:
 			_pietine_ici = ici
 			_pietine_a = _heure
-		if _heure - _pietine_a < 3.0:
-			return false
+		if _heure - _pietine_a < 3.0 or _plat(passage - ici).length() > UN_SAUT_ET_UN_DASH_M:
+			return false  # trop loin pour un saut : l'autre façon cherche d'îlot en îlot
 		_force = true
 		_mains.noter("piétine à %.1f m de l'arche : il saute droit dedans" % _plat(passage - ici).length())
 	if _heure - _pietine_a > 12.0:  # pas passé : il reprend l'autre façon un moment
