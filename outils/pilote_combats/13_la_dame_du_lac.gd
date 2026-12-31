@@ -146,7 +146,7 @@ func _se_battre(cle: String) -> String:
 		await _image()
 	if _duel.coups.joueur_touche.is_connected(_sur_coup):
 		_duel.coups.joueur_touche.disconnect(_sur_coup)
-	var gagne := not is_instance_valid(boss) or not boss.est_vivant() or _etape_passee(cle)
+	var gagne: bool = not is_instance_valid(boss) or not boss.est_vivant() or _etape_passee(cle)
 	var reste := 0.0 if gagne else float(boss.personnage.obtenir_pv()) / maxf(boss.pv_max, 1.0)
 	var coups := 0
 	for a in _pris:
