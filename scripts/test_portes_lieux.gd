@@ -98,7 +98,7 @@ func _le_dash_contre_la_tour() -> void:
 			_joueur.get_node("Knight").rotation.y = _joueur.cap
 			_joueur.reset_physics_interpolation()
 			personnage.restaurer_tout()
-			combat.annuler_recharges() if combat.has_method("annuler_recharges") else combat._recharges.clear()
+			combat._recharges.clear()
 			_joueur.set_physics_process(true)
 			Input.action_press("avancer")
 			await physics_frame
