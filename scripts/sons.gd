@@ -369,6 +369,19 @@ func jouer(evenement: String, position = null) -> Node:
 	return lecteur
 
 
+## Joue [param evenement] s'il est dans la table (un son provisoire, là où ils sont posés),
+## sinon [param repli] ; sans l'un ni l'autre, rien, et une ligne au journal la première fois.
+func jouer_ou(evenement: String, repli: String, position = null) -> Node:
+	if evenements.has(evenement):
+		return jouer(evenement, position)
+	if repli != "":
+		return jouer(repli, position)
+	if not _avertis.has(evenement):
+		_avertis[evenement] = true
+		get_node("/root/Debug").noter("sons", "%s : pas de son ici (sons provisoires éteints), rien n'est joué" % evenement)
+	return null
+
+
 # Trente coups portés ensemble demandent 90 sons, et chacun coûte une demi-milliseconde :
 # au-delà de « sons_par_image », les suivants se tairaient l'un l'autre. 0 : aucune limite.
 func _trop_dans_cette_image() -> bool:

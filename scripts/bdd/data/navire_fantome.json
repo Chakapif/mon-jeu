@@ -3,7 +3,9 @@
 	"_couloir": "Il va de de_z à a_z, tout droit, à x. y_eau : la surface de la mer. greve : où l'on est reposé si un essai s'arrête à bord. cote_x : la ligne de la côte.",
 	"couloir": {"x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0},
 	"_cloche": "coups : à quelles parts du trajet elle sonne. apres_planche_s : la première planche arrachée, elle sonne aussitôt, puis au plus tard tant de secondes après. sursis_s : du troisième coup au départ au large, où rester à bord, c'est être capturé : la mort. son : un évènement de sons.json, vide tant qu'il n'est pas fourni ; à chaque coup, un tiers des lanternes s'éteint et la brume se resserre.",
-	"cloche": {"coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75]},
+	"_grince": "son : la boucle du bois et des cordages, accrochée au navire tant qu'il passe (vide : muet). Provisoire.",
+	"grince": {"son": "navire_grince"},
+	"cloche": {"coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "navire_cloche", "place": [0.0, 6.8, 6.75]},
 	"_brume": "pres : ce qu'on voit sur la grève ; elle s'efface entre cote_x + pres_m et cote_x + loin_m, vers les terres. serre : par coup de cloche, la part de la vue qui reste. retombe_s : après lui. nuit : la part du ciel et du soleil qui reste (ciel_sombre.gd) ; un futur cycle jour et nuit n'a qu'à la reprendre là. sur_le_dome : la part de sa lumière que perd le dôme. bancs : des nappes hautes de haut_m, à x, sur toute la longueur de la mer.",
 	"brume": {
 		"couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9,
