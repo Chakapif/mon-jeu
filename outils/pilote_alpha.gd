@@ -1586,6 +1586,8 @@ func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 	for c in cibles:
 		if _pas_su.has(str(c)):
 			return str(_pas_su[str(c)])
+	if etape["type"] == "script" and _est_en_chemin(etape):
+		return ""  # une chose prise sur le chemin : il la fait, ou il passe à la suite
 	if etape["type"] == "script":
 		var nom := str(etape.get("script", "")).get_file()
 		return str(_pas_su.get(nom, "un script d'étape (%s) : le pilote ne sait pas ce qu'il attend" % nom))
@@ -1862,6 +1864,8 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 				var lieu: Array = etape["lieu"]
 				await _aller_au_point(Vector3(float(lieu[0]), float(lieu[1]), float(lieu[2])), 3.0)
 			fait = "script %s" % etape.get("script", "")
+			if _est_en_chemin(etape):
+				fait = await _chose_en_chemin(der, etape, cle)
 		_:
 			fait = "type « %s » inconnu du pilote" % type
 	# Un lieu qui se joue (le cercle des orages, le tumulus, la cour de Garm) : son propre pilote.
@@ -3831,7 +3835,7 @@ func _combat_de_joueur(cible: Node3D) -> void:
 
 func _tenir_seulement(touches: Array) -> void:
 	for k in [KEY_W, KEY_S, KEY_Q, KEY_E]:
-		var voulue := k in touches
+		var voulue: bool = k in touches
 		if bool(_tenues.get(k, false)) != voulue:
 			_touche(k, voulue)
 			_tenues[k] = voulue
@@ -3931,7 +3935,7 @@ func _essai_de_combat() -> void:
 		_noter("partie %d : /histoire %d -> %s ; niveau %d, arme « %s », vie %d" % [partie + 1, quete, dit.left(80),
 			_personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme"), _personnage().obtenir_pv_max()])
 		await _jouer_l_histoire()
-		var gagnee := _morts_traversee == morts_avant and is_instance_valid(_histoire) and _histoire.deroulement.cle_de_l_etape() == _etape_d_arrivee
+		var gagnee: bool = _morts_traversee == morts_avant and is_instance_valid(_histoire) and _histoire.deroulement.cle_de_l_etape() == _etape_d_arrivee
 		if _a_terre:
 			await _se_relever()
 		gagnees += 1 if gagnee else 0
@@ -3982,4 +3986,31 @@ func _pnj_a_qui_le_ramener() -> String:
 		if apres and etape.get("type", "") == "parler":
 			return Recit.pnj_de(str(etape.get("qui", "")))
 	return ""
+
+
+# --- Une chose prise sur le chemin (scripts/histoire/en_chemin.gd) ------------------------------
+
+func _est_en_chemin(etape: Dictionary) -> bool:
+	return str(etape.get("script", "")).ends_with("/en_chemin.gd") or etape.has("en_chemin")
+
+
+## Ce que dit la phrase, comme un joueur : arrivé au lieu (le repère y menait), il se bat contre
+## ce qui le garde, puis F devant (le loup à soigner, ce qui se prend) ; si l'étape ne passe pas,
+## il continue sa route, comme un joueur pressé : vers le point « depasse » de la fiche.
+func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
+	var regle: Dictionary = etape.get("en_chemin", {})
+	for fois in 3:
+		if der.cle_de_l_etape() != cle or _fini_sur_mort:
+			return "chose prise sur le chemin : faite"
+		await _se_defendre(null)
+		await _appuyer(KEY_F)
+		await _attendre(1.5)
+	if der.cle_de_l_etape() != cle:
+		return "chose prise sur le chemin : faite (F)"
+	var d: Array = regle.get("depasse", [])
+	if d.size() >= 2:
+		_noter("étape %s : pas faite, il passe à la suite, vers %s" % [cle, d])
+		await _aller_au_point(Vector3(float(d[0]), 0.0, float(d[1])), float(d[2]) * 0.5 if d.size() > 2 else 10.0)
+		return "chose prise sur le chemin : laissée, il est passé à la suite (%s)" % ("passée" if der.cle_de_l_etape() != cle else "pas encore")
+	return "chose prise sur le chemin : rien à faire de plus"
 
