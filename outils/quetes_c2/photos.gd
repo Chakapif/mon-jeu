@@ -106,10 +106,9 @@ func _arche_de_gnipa() -> void:
 		if str(d.etape_en_cours().get("id", "")) == "gnipa" or d.etape_en_cours().is_empty():
 			break
 		d.finir_etape()
-	var ruines := current_scene.get_node_or_null("RuinesSousLaNeige") as Node3D
-	if ruines != null:
-		_poser(ruines.to_global(Vector3(0.0, 0.0, 26.0)))
+	_poser(Vector3(-140.0, 0.0, 10.0))  # devant les ruines : l'étape pose ses ruines et son arche
 	await _images(30)
+	var ruines := current_scene.get_node_or_null("RuinesSousLaNeige") as Node3D
 	var arche: Node3D = null
 	if ruines != null:
 		arche = ruines.get_node_or_null("ArcheDeGnipa") as Node3D
@@ -127,9 +126,10 @@ func _trone() -> void:
 		return
 	var trone: Node3D = trones[0]
 	var devant: Node3D = trone.get_node("Devant")
-	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, trone.to_global(Vector3(0.0, 0.3, -9.0))))
+	var face := Vector3(devant.global_position.x - trone.global_position.x, 0.0, devant.global_position.z - trone.global_position.z).normalized()
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, devant.global_position + face * 6.0 - Vector3.UP * 0.7))
 	await _images(20)
-	await _photo("5_le_vieux_roi", trone.to_global(Vector3(0.0, 2.2, -6.5)), devant.global_position + Vector3.UP * 0.4)
+	await _photo("5_le_vieux_roi", devant.global_position + face * 4.5 + Vector3.UP * 0.8, trone.global_position + Vector3.UP * 1.4)
 
 
 func _toit() -> void:
@@ -137,9 +137,12 @@ func _toit() -> void:
 	if tremplin == null:
 		_echec("pas de tremplin sur le toit du donjon")
 		return
-	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, tremplin.global_position + Vector3(0.0, 0.5, 5.0)))
+	var donjon := current_scene.get_node("Chateau/Donjon") as Node3D
+	var dehors := Vector3(tremplin.global_position.x - donjon.global_position.x, 0.0, tremplin.global_position.z - donjon.global_position.z)
+	dehors = dehors.normalized() if dehors.length() > 0.1 else Vector3.RIGHT
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, tremplin.global_position + Vector3(0.0, 0.5, 0.0) - dehors * 2.0))
 	await _images(20)
-	await _photo("6_le_souffle_du_toit", tremplin.global_position + Vector3(7.0, 5.0, 9.0), tremplin.global_position + Vector3.UP * 1.0)
+	await _photo("6_le_souffle_du_toit", tremplin.global_position + dehors * 9.0 + Vector3.UP * 6.0, tremplin.global_position + Vector3.UP * 0.5)
 
 
 func _rocher() -> void:
@@ -173,6 +176,8 @@ func _poser(lieu: Vector3) -> void:
 
 
 func _photo(nom: String, oeil: Vector3, but: Vector3) -> void:
+	for calque: CanvasLayer in current_scene.find_children("*", "CanvasLayer", true, false) + root.find_children("*", "CanvasLayer", true, false):
+		calque.visible = false  # l'écran de l'histoire vient après l'ouverture
 	_cam.make_current()
 	_cam.fov = 60.0
 	_cam.look_at_from_position(oeil, but)
