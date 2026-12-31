@@ -223,7 +223,7 @@ func _empoigner() -> void:
 		brute._jouer(brute.anim_attaque, true)
 		_glisser(float(_regles["brute"]["hauteur_m"]), float(_regles["brute"]["lever_s"]), Tween.EASE_IN_OUT)
 		bougee.emit())
-	nuit.noter("la brute soulève la herse, les autres passent dessous")
+	nuit.noter("la brute soulève la herse : ceux qui sont devant la frappent encore, elle les retient jusqu'à ce qu'elle cède")
 	nuit.son("herse_soulevee", _seuil)
 
 

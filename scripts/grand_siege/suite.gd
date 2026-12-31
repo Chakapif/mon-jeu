@@ -239,7 +239,9 @@ func but_de(ici: Vector3) -> Node3D:
 	if ici.z < 46.0:
 		if is_instance_valid(cible_barricade) and cible_barricade.est_debout():
 			return cible_barricade
-		if herse.barre():
+		# Soulevée par la brute, elle les retient encore tous, simples compris, jusqu'à ce qu'elle
+		# cède (choix provisoire du 31/12 : une seule règle pour tous).
+		if herse.barre() or herse.soulevee():
 			return herse.cible
 	elif ici.z > 62.0:  # sur le parvis, ceux des nôtres qui le barrent d'abord
 		var homme := _homme_devant(ici)
