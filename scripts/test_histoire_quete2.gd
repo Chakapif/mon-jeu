@@ -75,6 +75,8 @@ func _quete1() -> void:
 	_verifier(_etape() == "01_trois_tas_d_os/reveil", "au réveil (%s)" % _etape())
 	await _marcher("01_trois_tas_d_os/reveil", 3.0)  # jusqu'à elle
 	_histoire.replique("maelle")
+	_histoire.deroulement.finir_etape("souffle")  # sur la route : essayés par test_histoire_quete1
+	_histoire.deroulement.finir_etape("loup")
 	_verifier(_etape() == "01_trois_tas_d_os/os", "Maëlle envoie aux os (%s)" % _etape())
 	var cibles: Array = _histoire.deroulement.etape_en_cours().get("cible", [])
 	var t := 0.0
