@@ -11,8 +11,7 @@ extends RefCounted
 ##   - puis il lâche tout, se tourne vers Morvan quand il paraît, et attend la fin de l'étape,
 ##     ATTENTE_MAX_S au plus. Il ne s'éloigne jamais (à 26 m, ce serait « dos »).
 ## L'étape « cour » est un « aller » : le pilote de l'alpha la sait.
-##   var m = load("res://outils/pilote_combats/12_le_visiteur.gd").new()
-##   if m.sait(cle): var dit: String = await m.jouer(arbre, cle, etape)
+## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque temps de la scène (visiteur.gd, « temps »), le choix noté.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
@@ -33,54 +32,82 @@ var _mains
 var _temps := 0.0
 var _la_scene: Node = null
 var _cherche_a := -100.0
+var _cle := ""
+var _echec := ""
+var _depart := 0.0
+var _paru_a := -1.0
+var _vu := -1
 
 
 func sait(cle: String) -> bool:
 	return cle == QUETE + "/visiteur"
 
 
-func jouer(arbre: SceneTree, cle: String, _etape: Dictionary) -> String:
-	_arbre = arbre
-	_heros = arbre.get_first_node_in_group("joueur") as CharacterBody3D
+## Interface du pilote de l'alpha (outils/LISEZMOI.md). debut : à pied jusqu'à la cour s'il
+## en est loin (l'appel attend) ; image : il reste, tourné vers Morvan ; fin : le bilan.
+func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
+	_arbre = pilote
+	_cle = _cle_de(pilote)
+	if not sait(_cle):
+		return false
+	if pilote.has_method("_noter"):
+		noter = Callable(pilote, "_noter")
+	_heros = pilote.get_first_node_in_group("joueur") as CharacterBody3D
 	if _heros == null:
-		return "pas de héros sur la carte"
-	_mains = Mains.new(arbre, _heros)
+		_echec = "pas de héros sur la carte"
+		return true
+	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
-	var depart := _temps
+	_depart = _temps
 	if _a_plat(COUR) > DANS_LA_COUR_M:
 		var horloge := [_temps]
-		var arreter := func() -> bool: return _etape_passee(cle) or _scene() != null and _scene().get("morvan") != null
+		var arreter := func() -> bool: return _etape_passee(_cle) or _scene() != null and _scene().get("morvan") != null
 		var dit: String = await _mains.marcher(COUR, DANS_LA_COUR_M, MARCHE_MAX_S, arreter, horloge)
-		_avancer_l_horloge(float(horloge[0]) - _temps)
-		if dit != "" and not _etape_passee(cle) and _a_plat(COUR) > 30.0:
-			return "PILOTE : vers la cour, " + dit
+		_temps = float(horloge[0])
+		if dit != "" and not _etape_passee(_cle) and _a_plat(COUR) > 30.0:
+			_echec = "PILOTE : vers la cour, " + dit
+			_noter(_echec)
+			return true
 	_mains.lacher_tout()
 	_noter("dans la cour, à %.0f m du milieu : il attend sans bouger" % _a_plat(COUR))
-	var vu := -1
-	var paru_a := -1.0
-	while not _etape_passee(cle) and _temps - depart < ATTENTE_MAX_S:
-		var scene := _scene()
-		var morvan: Node3D = scene.get("morvan") if scene != null else null
-		if is_instance_valid(morvan) and morvan.visible:
-			if paru_a < 0.0:
-				paru_a = _temps
-			_mains.tourner_vers(morvan.global_position)
-		var temps := int(scene.get("temps")) if scene != null and scene.get("temps") != null else -1
-		if temps != vu:
-			vu = temps
-			_noter("scène : %s, %.0f s après le début de l'attente%s" % [TEMPS[temps] if temps >= 0 and temps < TEMPS.size() else "pas de scène",
-				_temps - depart, (", Morvan à %.0f m" % _a_plat(morvan.global_position)) if is_instance_valid(morvan) else ""])
-		_mains.appliquer(1.0 / 60.0)
-		await _arbre.physics_frame
-		_avancer_l_horloge(1.0 / 60.0)
-	_mains.lacher_tout()
+	return true
+
+
+func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _echec != "" or _etape_passee(_cle) or _temps - _depart > ATTENTE_MAX_S:
+		return false
+	var scene := _scene()
+	var morvan: Node3D = scene.get("morvan") if scene != null else null
+	if is_instance_valid(morvan) and morvan.visible:
+		if _paru_a < 0.0:
+			_paru_a = _temps
+		_mains.tourner_vers(morvan.global_position)
+	var temps := int(scene.get("temps")) if scene != null and scene.get("temps") != null else -1
+	if temps != _vu:
+		_vu = temps
+		_noter("scène : %s, %.0f s après le début de l'attente%s" % [TEMPS[temps] if temps >= 0 and temps < TEMPS.size() else "pas de scène",
+			_temps - _depart, (", Morvan à %.0f m" % _a_plat(morvan.global_position)) if is_instance_valid(morvan) else ""])
+	_mains.appliquer(1.0 / 60.0)
+	_temps += 1.0 / 60.0
+	return true
+
+
+func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
+	if _mains != null:
+		_mains.lacher_tout()
 	var memoire = _arbre.root.get_node("Joueur").histoire
 	var choix := str(memoire.valeur("choix:visiteur")) if memoire != null else "?"
-	bilan = {"fini": _etape_passee(cle), "duree_s": roundi(_temps - depart), "choix": choix, "morvan_paru": paru_a >= 0.0}
-	if not _etape_passee(cle):
-		var pourquoi := "Morvan n'a pas paru" if paru_a < 0.0 else "la scène n'a pas fini (dernier temps : %s)" % (TEMPS[vu] if vu >= 0 and vu < TEMPS.size() else "?")
-		return "étape PAS finie en %.0f s : %s" % [ATTENTE_MAX_S, pourquoi]
-	return "resté dans la cour : refus « %s », étape finie en %.0f s" % [choix, _temps - depart]
+	bilan = {"fini": _etape_passee(_cle), "duree_s": roundi(_temps - _depart), "choix": choix, "morvan_paru": _paru_a >= 0.0, "echec": _echec}
+	if not _etape_passee(_cle):
+		var pourquoi := "Morvan n'a pas paru" if _paru_a < 0.0 else "la scène n'a pas fini (dernier temps : %s)" % (TEMPS[_vu] if _vu >= 0 and _vu < TEMPS.size() else "?")
+		_noter("étape PAS finie en %.0f s : %s" % [_temps - _depart, pourquoi])
+	else:
+		_noter("resté dans la cour : refus « %s », étape finie en %.0f s" % [choix, _temps - _depart])
+
+
+func _cle_de(pilote: SceneTree) -> String:
+	var histoire: Node = pilote.root.get_node_or_null("Histoire")
+	return str(histoire.deroulement.cle_de_l_etape()) if histoire != null and histoire.get("deroulement") != null else ""
 
 
 # Le nœud de la scène (visiteur.gd), s'il est posé ; cherché au plus deux fois par seconde.
@@ -107,12 +134,6 @@ func _etape_passee(cle: String) -> bool:
 	if histoire == null or histoire.get("deroulement") == null:
 		return false
 	return histoire.deroulement.cle_de_l_etape() != cle
-
-
-func _avancer_l_horloge(secondes: float) -> void:
-	_temps += secondes
-	if "_temps" in _arbre:
-		_arbre.set("_temps", float(_arbre.get("_temps")) + secondes)
 
 
 func _noter(texte: String) -> void:

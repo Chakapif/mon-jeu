@@ -5,8 +5,7 @@ extends RefCounted
 ## L'étape « cethiel » (13_la_dame_du_lac.json) : marcher jusqu'au lac, attendre les deux
 ## gardiens, et tuer Cethiel comme un joueur, au clavier et à la souris (mains_10_13.gd).
 ## Les étapes « pierre » et « aldric » sont des « parler » : le pilote de l'alpha les sait.
-##   var m = load("res://outils/pilote_combats/13_la_dame_du_lac.gd").new()
-##   if m.sait(cle): var dit: String = await m.jouer(arbre, cle, etape)
+## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Ce qu'il lit (jamais écrit) : les zones annoncées au sol, les feux, la roche ouverte, la
 ## couvée, la barre de sorts. Les règles de lecture viennent de pilote_dragons.gd (le pilote
 ## du test), recopiées : celui-là écrit le cap du héros et lance les capacités par le code.
@@ -57,34 +56,99 @@ var _blocages := 0
 var _pris := {}
 var _bas := 1.0
 var _derniere_ligne := -100.0
+var _cle := ""
+var _echec := ""
+var _boss: Node3D = null
+var _debut_combat := 0.0
 
 
 func sait(cle: String) -> bool:
 	return cle == QUETE + "/cethiel"
 
 
-## Joue l'étape [param cle] ; rend ce qui a été fait. Ne rend la main qu'une fois l'étape
-## finie, le héros mort, ou le temps passé.
-func jouer(arbre: SceneTree, cle: String, _etape: Dictionary) -> String:
-	_arbre = arbre
-	_heros = arbre.get_first_node_in_group("joueur") as CharacterBody3D
+## L'interface du pilote de l'alpha (outils/LISEZMOI.md, « Les combats des quêtes »).
+## debut : à pied jusqu'au lac, puis l'attente des dragons (l'appel attend) ; vrai si l'étape
+## est la sienne, même s'il n'y arrive pas (image rend alors faux tout de suite, et le dit).
+func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
+	_arbre = pilote
+	_cle = _cle_de(pilote)
+	if not sait(_cle):
+		return false
+	if pilote.has_method("_noter"):
+		noter = Callable(pilote, "_noter")
+	_heros = pilote.get_first_node_in_group("joueur") as CharacterBody3D
 	if _heros == null:
-		return "pas de héros sur la carte"
+		_echec = "pas de héros sur la carte"
+		return true
 	_combat = _heros.get_node("CombatJoueur")
-	_mains = Mains.new(arbre, _heros)
+	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
 	_hasard.seed = 13
-	var dit := await _aller_au_lac(cle)
-	if dit != "":
-		_mains.lacher_tout()
-		return dit
-	dit = await _attendre_les_dragons(cle)
-	if dit != "":
-		_mains.lacher_tout()
-		return dit
-	dit = await _se_battre(cle)
+	_echec = await _aller_au_lac(_cle)
+	if _echec == "":
+		_echec = await _attendre_les_dragons(_cle)
 	_mains.lacher_tout()
-	return dit
+	if _echec == "" and not _etape_passee(_cle):
+		_commencer_le_combat()
+	elif _echec != "":
+		_noter(_echec)
+	return true
+
+
+## Une image du combat ; faux quand il n'y a plus rien à faire ici.
+func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _echec != "" or _boss == null:
+		return false
+	if _etape_passee(_cle) or not is_instance_valid(_boss) or not _boss.est_vivant() or not _vivant() \
+			or _temps - _debut_combat > COMBAT_MAX_S:
+		return false
+	var stats: Node = _heros.get_node("StatsVitales")
+	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+	_reste_min = minf(_reste_min, float(_boss.personnage.obtenir_pv()) / maxf(_boss.pv_max, 1.0))
+	_cerveau()
+	if _temps - _derniere_ligne >= 15.0:
+		_derniere_ligne = _temps
+		_noter("combat %.0f s : Cethiel %d %%, héros %d %%, %s m d'elle, roche %s, moment %s" % [_temps - _debut_combat,
+			roundi(100.0 * _boss.personnage.obtenir_pv() / maxf(_boss.pv_max, 1.0)), roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)),
+			"%.0f" % _boss.distance_bord(_heros.global_position), "ouverte" if _duel.est_ouverte() else "fermée", _duel.moments.get("rang")])
+	_mains.appliquer(1.0 / 60.0)
+	_temps += 1.0 / 60.0
+	return true
+
+
+func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
+	if _mains != null:
+		_mains.lacher_tout()
+	if _boss == null:
+		bilan = {"gagne": _etape_passee(_cle), "mort": not _vivant(), "echec": _echec}
+		return
+	if is_instance_valid(_duel) and _duel.coups.joueur_touche.is_connected(_sur_coup):
+		_duel.coups.joueur_touche.disconnect(_sur_coup)
+	var gagne: bool = not is_instance_valid(_boss) or not _boss.est_vivant() or _etape_passee(_cle)
+	var reste := 0.0 if gagne else _reste_min  # sa vie la plus basse : à la mort du héros, elle se soigne
+	var coups := 0
+	for a in _pris:
+		coups += int(_pris[a])
+	bilan = {"gagne": gagne, "mort": not _vivant(), "duree_s": roundi(_temps - _debut_combat), "vie_cethiel": roundi(reste * 100.0),
+		"coups_recus": coups, "pris": _pris.duplicate(), "vie_au_plus_bas": roundi(_bas * 100.0), "esquives": _esquives,
+		"dashs": _dashs, "blocages": _blocages, "gestes": _mains.gestes.duplicate()}
+	_noter("combat fini : Cethiel %s en %d s ; vie de Cethiel %d %% au plus bas ; %d coups reçus %s ; vie du héros au plus bas %d %% ; %d esquives, %d dashs, %d blocages" % [
+		"tuée" if gagne else ("PAS tuée, héros mort" if bilan["mort"] else "PAS tuée, temps passé"), bilan["duree_s"], bilan["vie_cethiel"],
+		coups, _pris, bilan["vie_au_plus_bas"], _esquives, _dashs, _blocages])
+
+
+func _commencer_le_combat() -> void:
+	_boss = _duel.cethiel
+	_debut_combat = _temps
+	var stats: Node = _heros.get_node("StatsVitales")
+	_duel.coups.joueur_touche.connect(_sur_coup)
+	_noter("combat : Cethiel %d / %d de vie ; héros %d / %d, arme « %s » ; barre : %s" % [_boss.personnage.obtenir_pv(), _boss.pv_max,
+		stats.pv_courants, stats.pv_max, _arme(), _barre()])
+
+
+func _cle_de(pilote: SceneTree) -> String:
+	var histoire: Node = pilote.root.get_node_or_null("Histoire")
+	return str(histoire.deroulement.cle_de_l_etape()) if histoire != null and histoire.get("deroulement") != null else ""
 
 
 # --- Avant le combat -------------------------------------------------------------------
@@ -125,44 +189,6 @@ func _attendre_les_dragons(cle: String) -> String:
 
 
 # --- Le combat -------------------------------------------------------------------------
-
-func _se_battre(cle: String) -> String:
-	var depart := _temps
-	var boss: Node3D = _duel.cethiel
-	var stats: Node = _heros.get_node("StatsVitales")
-	_duel.coups.joueur_touche.connect(_sur_coup)
-	_noter("combat : Cethiel %d / %d de vie ; héros %d / %d, arme « %s » ; barre : %s" % [boss.personnage.obtenir_pv(), boss.pv_max,
-		stats.pv_courants, stats.pv_max, _arme(), _barre()])
-	while _temps - depart < COMBAT_MAX_S:
-		if _etape_passee(cle) or not is_instance_valid(boss) or not boss.est_vivant():
-			break
-		if not _vivant():
-			break
-		_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
-		_reste_min = minf(_reste_min, float(boss.personnage.obtenir_pv()) / maxf(boss.pv_max, 1.0))
-		_cerveau()
-		if _temps - _derniere_ligne >= 15.0:
-			_derniere_ligne = _temps
-			_noter("combat %.0f s : Cethiel %d %%, héros %d %%, %s m d'elle, roche %s, moment %s" % [_temps - depart,
-				roundi(100.0 * boss.personnage.obtenir_pv() / maxf(boss.pv_max, 1.0)), roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)),
-				"%.0f" % boss.distance_bord(_heros.global_position), "ouverte" if _duel.est_ouverte() else "fermée", _duel.moments.get("rang")])
-		await _image()
-	if _duel.coups.joueur_touche.is_connected(_sur_coup):
-		_duel.coups.joueur_touche.disconnect(_sur_coup)
-	var gagne: bool = not is_instance_valid(boss) or not boss.est_vivant() or _etape_passee(cle)
-	var reste := 0.0 if gagne else _reste_min  # sa vie la plus basse : à la mort du héros, elle se soigne
-	var coups := 0
-	for a in _pris:
-		coups += int(_pris[a])
-	bilan = {"gagne": gagne, "mort": not _vivant(), "duree_s": roundi(_temps - depart), "vie_cethiel": roundi(reste * 100.0),
-		"coups_recus": coups, "pris": _pris.duplicate(), "vie_au_plus_bas": roundi(_bas * 100.0), "esquives": _esquives,
-		"dashs": _dashs, "blocages": _blocages, "gestes": _mains.gestes.duplicate()}
-	var dit := "Cethiel %s en %d s ; vie de Cethiel %d %% ; %d coups reçus %s ; vie au plus bas %d %% ; %d esquives, %d dashs, %d blocages" % [
-		"tuée" if gagne else ("PAS tuée, héros mort" if bilan["mort"] else "PAS tuée, temps passé"), bilan["duree_s"], bilan["vie_cethiel"],
-		coups, _pris, bilan["vie_au_plus_bas"], _esquives, _dashs, _blocages]
-	_noter("combat fini : " + dit)
-	return dit
-
 
 func _sur_coup(_qui: String, attaque: String) -> void:
 	_pris[attaque] = int(_pris.get(attaque, 0)) + 1
@@ -479,16 +505,12 @@ func _ou_la_fracasser() -> Variant:
 # --- Outils ------------------------------------------------------------------------------
 
 func _image() -> void:
-	_mains.appliquer(1.0 / 60.0)
-	await _arbre.physics_frame
-	_avancer_l_horloge(1.0 / 60.0)
+	await _mains.image_suivante()
+	_temps += 1.0 / 60.0
 
 
-# Son temps, et celui du pilote qui l'a lancé (« _temps », s'il en a un).
 func _avancer_l_horloge(secondes: float) -> void:
 	_temps += secondes
-	if "_temps" in _arbre:
-		_arbre.set("_temps", float(_arbre.get("_temps")) + secondes)
 
 
 func _vivant() -> bool:

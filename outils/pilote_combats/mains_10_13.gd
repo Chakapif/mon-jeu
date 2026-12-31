@@ -6,7 +6,9 @@ extends RefCounted
 ## actions (celles de project.godot, ou celles que le joueur a changées), le clic droit
 ## sur un ennemi, les cases de la barre de sorts par leur touche. Rien n'est écrit dans
 ## le jeu : ni le cap, ni la position, ni la vie, ni la cible.
-##   var mains := Mains.new(arbre, heros)
+## Les touches et la souris passent par le pilote (outils/LISEZMOI.md, « Les combats des
+## quêtes ») : pilote._touche(code, tenue) et pilote._souris(point, bouton, enfoncé).
+##   var mains := Mains.new(pilote, heros)
 ##   à chaque image physique : mains.aller_vers(point) ; mains.tourner_vers(point) ;
 ##   mains.lancer("coup_puissant") ; mains.cibler(ennemi) ; puis mains.appliquer()
 ## aller_vers : la combinaison de W, S, Q et E (par rapport au cap du héros) la plus proche
@@ -28,7 +30,7 @@ var _voulues := {}        # ce que cette image demande
 var _a_lacher: Array[String] = []   # touches tapées, lâchées à l'image suivante
 var _clic_a := -100.0
 var _temps := 0.0
-var _clics: Array = []    # [images à attendre, événement]
+var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
 var _le_hud: Node = null
 var _tapes_a := {}        # sort -> dernière fois tapé
 var _route := PackedVector3Array()
@@ -36,9 +38,19 @@ var _route_vers := Vector3.INF
 var _route_a := -100.0
 
 
-func _init(p_arbre: SceneTree, p_heros: CharacterBody3D) -> void:
-	arbre = p_arbre
+func _init(p_pilote: SceneTree, p_heros: CharacterBody3D) -> void:
+	arbre = p_pilote
 	heros = p_heros
+
+
+## Une image qui passe, dans un appel qui attend (debut, fin) : les touches de l'image, puis
+## le pilote attend lui-même (son heure avance, il voit la mort).
+func image_suivante() -> void:
+	appliquer(1.0 / 60.0)
+	if arbre.has_method("_attendre"):
+		await arbre._attendre(1.0 / 60.0)
+	else:
+		await arbre.physics_frame
 
 
 ## Le cap du héros (lu) : W y mène.
@@ -77,7 +89,7 @@ func aller_vers(point: Vector3) -> void:
 
 
 ## Marcher tout droit devant (W), pour les longs trajets : on tourne d'abord.
-func avancer() -> void:
+func tout_droit() -> void:
 	_voulues["avancer"] = true
 
 
@@ -199,7 +211,7 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 		var pas := prochain_pas(point)
 		var vers: Vector3 = pas - heros.global_position
 		if tourner_vers(pas) or absf(angle_difference(float(heros.get("cap")), atan2(vers.x, vers.z))) < 0.6:
-			avancer()
+			tout_droit()
 		if float(secondes[0]) - coince_t > 1.5:
 			if heros.global_position.distance_to(coince_ici) < 0.8:
 				sauts += 1
@@ -210,8 +222,7 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 						noter.call("bloqué en %s (%d fois) : un saut" % [heros.global_position.snappedf(0.1), sauts])
 			coince_ici = heros.global_position
 			coince_t = secondes[0]
-		appliquer(1.0 / 60.0)
-		await arbre.physics_frame
+		await image_suivante()
 		secondes[0] = float(secondes[0]) + 1.0 / 60.0
 	lacher_tout()
 	if noter.is_valid():
@@ -284,8 +295,8 @@ func clic_droit_sur(point: Vector3) -> bool:
 	if not heros.get_viewport().get_visible_rect().has_point(ecran):
 		return false
 	_souris(ecran)
-	_clics.append([1, _bouton(ecran, true)])
-	_clics.append([2, _bouton(ecran, false)])
+	_clics.append([1, ecran, true])
+	_clics.append([2, ecran, false])
 	_compter("clic droit")
 	return true
 
@@ -320,7 +331,7 @@ func appliquer(delta: float) -> void:
 	for i in range(_clics.size() - 1, -1, -1):
 		_clics[i][0] -= 1
 		if _clics[i][0] <= 0:
-			arbre.root.push_input(_clics[i][1], true)
+			_bouton(_clics[i][1], _clics[i][2])
 			_clics.remove_at(i)
 
 
@@ -336,38 +347,27 @@ func _compter(geste: String) -> void:
 	gestes[geste] = int(gestes.get(geste, 0)) + 1
 
 
-# La première touche que le joueur a pour [param action] (celle qu'il a peut-être changée).
+# La première touche que le joueur a pour [param action] (celle qu'il a peut-être changée),
+# tenue ou lâchée par le pilote.
+## Par les mains du pilote (_touche, _souris) : le module n'envoie rien lui-même.
 func _evenement(action: String, enfoncee: bool) -> void:
 	for e: InputEvent in InputMap.action_get_events(action):
 		if e is InputEventKey:
-			var touche := InputEventKey.new()
-			touche.physical_keycode = (e as InputEventKey).physical_keycode
-			touche.keycode = touche.physical_keycode
-			touche.pressed = enfoncee
-			Input.parse_input_event(touche)
+			arbre._touche((e as InputEventKey).physical_keycode, enfoncee)
 			return
 		if e is InputEventMouseButton:
-			var bouton := InputEventMouseButton.new()
-			bouton.button_index = (e as InputEventMouseButton).button_index
-			bouton.pressed = enfoncee
-			Input.parse_input_event(bouton)
+			arbre._souris(arbre.root.get_mouse_position(), (e as InputEventMouseButton).button_index, enfoncee)
 			return
 	if noter.is_valid():
 		noter.call("aucune touche pour « %s »" % action)
 
 
 func _souris(ou: Vector2) -> void:
-	var mouvement := InputEventMouseMotion.new()
-	mouvement.position = ou
-	arbre.root.push_input(mouvement, true)
+	arbre._souris(ou)
 
 
-func _bouton(ou: Vector2, enfonce: bool) -> InputEventMouseButton:
-	var clic := InputEventMouseButton.new()
-	clic.button_index = MOUSE_BUTTON_RIGHT
-	clic.position = ou
-	clic.pressed = enfonce
-	return clic
+func _bouton(ou: Vector2, enfonce: bool) -> void:
+	arbre._souris(ou, MOUSE_BUTTON_RIGHT, enfonce)
 
 
 func _hud() -> Node:
