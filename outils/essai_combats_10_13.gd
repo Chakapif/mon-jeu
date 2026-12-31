@@ -95,6 +95,7 @@ var _garde := ""           # « partie=<fichier> » : la partie d'une chaîne, t
 var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
 var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
 var _dragons := ""         # « dragons=maison » : l'évènement de Vorndrak appelé au début de cette étape
+const Paroles := preload("res://outils/pilote_combats/paroles.gd")
 const FIN_DE_LA_11 := "roland"
 var _commit := ""
 var _charger_seulement := false
@@ -274,6 +275,12 @@ func _lancer() -> void:
 		var dit := "" if cle in PASSEES_ICI else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
+		var joue_par = module
+		if dit == "" and not cle in PASSEES_ICI and int(cle.left(2)) >= 13:  # une parole : aux touches aussi
+			joue_par = Paroles.new()
+			dit = await _jouer_le_module(joue_par, der, etape, cle)
+			if _erreurs > 0:
+				return
 		if dit == "" and cle.begins_with("16_les_cinq_prisonniers/") and not cle.ends_with("/dragon"):
 			etat = "bloqué à l'étape %s : le module ne la prend pas (portail noir fermé, ou combat pas commencé)" % cle
 			break  # un combat ne se passe jamais par commande
@@ -287,7 +294,7 @@ func _lancer() -> void:
 			await _placer_les_points()
 			continue
 		jouees += 1
-		var bilan: Dictionary = module.get("bilan") if module.get("bilan") is Dictionary else {}
+		var bilan: Dictionary = joue_par.get("bilan") if joue_par.get("bilan") is Dictionary else {}
 		_dire(dit)
 		_dire("bilan : %s" % JSON.stringify(bilan))
 		if bilan.get("mort", false) or not _heros_vivant():
