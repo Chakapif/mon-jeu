@@ -125,6 +125,7 @@ func _a_la_15() -> void:
 	await _secondes(1.5)
 	_verifier(not _le_lieu()._ouvert and "ouvert" not in vues, "il est reparti, tout se referme (%s)" % [vues])
 	_verifier(_histoire().etape_en_cours().get("id", "") == "tour", "vu passer : l'étape est faite (%s)" % _histoire().etape_en_cours().get("id", ""))
+	await _secondes(4.0)  # ses crocs rentrent sous terre
 	_verifier(not await _attendre_sa_venue(), "il ne revient pas de lui-même")
 
 
