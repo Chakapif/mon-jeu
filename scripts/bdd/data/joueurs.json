@@ -14,6 +14,12 @@
 	],
 	"_montreur": "Ce qu'Aldric montre à un joueur, et rien d'autre : l'identifiant de montrer.json, et la quête de l'histoire à partir de laquelle il le montre (\"\" : toujours). Avant, il n'en dit rien. Choix provisoire (31/12).",
 	"montreur": {"loup": "", "elephant": "07_le_cercle_des_orages", "cethiel": "13_la_dame_du_lac", "vorndrak": "13_la_dame_du_lac"},
+	"_commandes_libres": "Les seules commandes qu'un joueur peut taper au chat, avec ce que /aide en dit (commandes_des_joueurs.gd). Toutes les autres sont refusées.",
+	"commandes_libres": {
+		"aide": "cette liste",
+		"stop": "arrête ce qui est en cours",
+		"histoire_passer": "si tu es coincé : l'étape en cours de l'histoire est faite"
+	},
 	"_noeuds_retires": "Retirés de la carte avant tout _ready (main.gd) : le panneau F1 des essais et la liste « À tester » (F2), carte d'essai et grand siège.",
 	"noeuds_retires": [
 		"Essais/PanneauF1",
