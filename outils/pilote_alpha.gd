@@ -277,6 +277,8 @@ func _process(_delta: float) -> bool:
 			_noter("ERREUR DU JEU : " + quoi)
 	_ranger_la_longue_vue()
 	if _traversee != "" and not _a_terre and _heros_la():
+		_semer()
+	if _traversee != "" and not _a_terre and _heros_la():
 		var pv_la: int = _personnage().obtenir_pv() if _personnage() != null and _personnage().has_method("obtenir_pv") else 0
 		if pv_la > _pv_vu:
 			_nouveau_a = _temps  # se reposer ou manger n'est pas tourner en rond : tant que la vie monte
@@ -3195,6 +3197,8 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 			_touche(KEY_W, true)
 		var vers := cible.global_position - _joueur.global_position
 		_orienter(vers)
+		if _traversee != "" and not _sur_la_rampe:
+			_regarder_la_pente(vers)
 		await physics_frame
 		if roundi(ecoule * 60.0) % 6 == 0:
 			_tenir_la_vie()
@@ -3213,6 +3217,9 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 				_touche(KEY_W, true)
 			bloque_ici = _joueur.global_position
 			bloque_t = _temps
+	if _au_pas:
+		_au_pas = false
+		_envoyer_la_touche(KEY_SHIFT, false)
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
 	await physics_frame
@@ -5084,6 +5091,73 @@ func _place_sure() -> Vector3:
 	return _au_sol(Vector3(_cour_sure.get_center().x, 0.0, _cour_sure.get_center().y))
 
 
+# Ses pas depuis la cour, tous les 12 m, sans les boucles : le chemin du retour. Emporté ailleurs
+# (portail, train), ils ne valent plus rien : effacés.
+const MIETTE_M := 12.0
+var _miettes: Array[Vector3] = []
+var _miette_vue := Vector3.INF
+var _sur_ses_pas := false
+
+
+func _semer() -> void:
+	var ici := _joueur.global_position
+	if _miette_vue != Vector3.INF and _miette_vue.distance_to(ici) > 30.0:
+		_miettes.clear()
+	_miette_vue = ici
+	if _en_zone_sure(ici):
+		_miettes.assign([ici])
+		return
+	if _sur_ses_pas or _miettes.is_empty() or _miettes[-1].distance_to(ici) < MIETTE_M or not _joueur.is_on_floor():
+		return
+	for i in _miettes.size() - 1:
+		if _miettes[i].distance_to(ici) < MIETTE_M * 0.8:
+			_miettes.resize(i + 1)
+			return
+	_miettes.append(ici)
+
+
+# Une forte pente devant : il la descend en marchant (Maj), pour ne pas décoller en haut.
+var _au_pas := false
+
+
+func _regarder_la_pente(vers: Vector3) -> void:
+	var devant := Vector3(vers.x, 0.0, vers.z).normalized() * 4.0
+	var de := _joueur.global_position + devant + Vector3.UP * 2.0
+	var rayon := PhysicsRayQueryParameters3D.create(de, de + Vector3.DOWN * 40.0, _joueur.collision_mask, [_joueur.get_rid()])
+	var sol := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	var raide: bool = not sol.is_empty() and _joueur.global_position.y - (sol["position"] as Vector3).y > 2.8
+	if raide != _au_pas:
+		_au_pas = raide
+		_envoyer_la_touche(KEY_SHIFT, raide)
+
+
+## Par où il est venu : tout droit, il passait par-dessus la montagne et en tombait (045526, traite 2,
+## vingt-cinq mètres, toute la vie d'un coup, à la 11). Sans ses pas : par les chemins, vers [param balise].
+func _rentrer_a_la_cour(balise: Node3D) -> void:
+	var depuis := _temps
+	var pas := _miettes.size() - 1
+	if pas > 2 and _en_zone_sure(_miettes[0]):
+		_noter("il rentre par où il est venu : %d pas gardés" % _miettes.size())
+		var retour := _miettes.duplicate()
+		var pose := Node3D.new()
+		_scene.add_child(pose)
+		_sur_ses_pas = true
+		var ratees := 0
+		while pas >= 0 and ratees < 6 and _temps - depuis < 240.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
+			pose.global_position = retour[pas]
+			if _distance(pose) >= 6.0:
+				await _aller_vers(pose, 5.0, 8.0, true)
+			if not _heros_la() or _distance(pose) >= 6.0:
+				ratees += 1  # un combat, un obstacle : il reprend le même pas
+				continue
+			ratees = 0
+			pas -= 1
+		_sur_ses_pas = false
+		pose.queue_free()
+	while _temps - depuis < 300.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
+		await _aller_vers(balise, 4.0, 60.0)
+
+
 ## Vrai s'il a dû rentrer attendre qu'ils repartent.
 func _s_abriter_des_dragons() -> bool:
 	if _abri_dragons or _module_joue != "" or _fini_sur_mort or not _heros_la() or not _dragons_sur_la_carte():
@@ -5099,8 +5173,7 @@ func _s_abriter_des_dragons() -> bool:
 	var balise := Node3D.new()
 	_scene.add_child(balise)
 	balise.global_position = _place_sure()
-	while _temps - depuis < 120.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
-		await _aller_vers(balise, 4.0, 60.0)
+	await _rentrer_a_la_cour(balise)
 	if is_instance_valid(balise):
 		balise.queue_free()
 	await _faire_les_courses(true)

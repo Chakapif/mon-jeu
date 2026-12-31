@@ -22,10 +22,10 @@ func _jouer_l_histoire() -> void:
 		for i in 200:
 			await process_frame
 		var de := _joueur.global_position
-		_touche(KEY_W, true)
+		_touche(KEY_S if visee else KEY_W, true)  # l'aller, puis le retour : pas contre le même mur
 		for i in 90:
 			await process_frame
-		_touche(KEY_W, false)
+		_touche(KEY_S if visee else KEY_W, false)
 		var loin := de.distance_to(_joueur.global_position)
 		var vert: bool = prise and not root.get_node("Joueur").longue_vue_en_main and not paused and loin > 1.0
 		verts += int(vert)
