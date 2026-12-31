@@ -375,7 +375,7 @@ func endroit() -> String:
 		return ""
 	# « ou » de l'étape (l'endroit en clair, « ici » : là où l'on est), sinon le lieu de la quête.
 	var ou_etape := str(deroulement.etape_en_cours().get("ou", ""))
-	if ou_etape == "ici":
+	if ou_etape == "ici" or _ailleurs() == ICI and not is_instance_valid(_but):
 		return "Ici."
 	var lieu := ou_etape if ou_etape != "" else str(fiche.get("lieu", ""))
 	if _deja_dans_la_consigne(lieu):
@@ -407,6 +407,48 @@ func _ecrire_l_endroit() -> void:
 		_objectif_ou.visible = texte != ""
 
 
+const CARTE_DES_LIEUX := "essai"  # celle des « lieu » et des « repere » des fiches
+const ICI := "ici"
+
+## "" si le héros est sur la carte où sont les lieux des fiches. Sinon ces points n'y veulent rien
+## dire (vu au grand siège : celui de la gorge tombait au milieu de l'armée) : ICI si l'étape se joue
+## là où il est, sinon le nom de l'endroit.
+func _ailleurs() -> String:
+	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
+	var etape: Dictionary = deroulement.etape_en_cours() if deroulement != null else {}
+	if etape.is_empty() or not is_inside_tree():
+		return ""
+	if str(etape.get("sur_la_carte", deroulement.quete_en_cours().get("sur_la_carte", CARTE_DES_LIEUX))) != CARTE_DES_LIEUX:
+		return ICI
+	if get_tree().get_nodes_in_group("boss_final").any(func(c: Node) -> bool: return c.has_method("en_cours") and c.en_cours()):
+		return ICI
+	var passage := _passage()
+	if passage != null and passage.ailleurs():
+		return ICI if passage.nom == str(etape.get("monde", "")) else str(passage.nom)
+	return ""
+
+
+func _passage() -> Node:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
+	return load("res://scripts/mondes/passage_monde.gd").de(heros) if heros != null else null
+
+
+# Ce que l'étape désigne là où il est (but_de_l_histoire()) : le monde visité, ou le script de l'étape.
+func _but_d_ici(cle: String) -> Variant:
+	var passage := _passage()
+	if passage != null and passage.ailleurs():
+		if not is_instance_valid(passage.monde) or not passage.monde.has_method("but_de_l_histoire"):
+			return null
+		var dans_le_monde: Variant = passage.monde.but_de_l_histoire()
+		if dans_le_monde is Vector3 and _but_monde != passage.nom:
+			_but_monde = passage.nom
+			_noter("repère : dans « %s », il montre %s" % [passage.nom, passage.monde.get("nom_du_but") if passage.monde.get("nom_du_but") != null else "son but"])
+		return dans_le_monde
+	var scripts: Variant = _histoire.get("_scripts")
+	var script: Variant = scripts.get(cle) if scripts is Dictionary else null
+	return script.but_de_l_histoire() if is_instance_valid(script) and script.has_method("but_de_l_histoire") else null
+
+
 ## Où va le héros : le lieu de l'étape (« repere » ou « lieu » de la fiche), sinon le
 ## personnage à qui parler. null : rien à montrer (une trace, une vague…).
 func ou_aller() -> Variant:
@@ -416,18 +458,12 @@ func ou_aller() -> Variant:
 	var etape: Dictionary = deroulement.etape_en_cours()
 	if etape.is_empty() or not etape_ici():  # un but d'une autre carte n'existe pas ici
 		return null
-	# Passé dans le monde de l'étape (« monde », la cour de Garm…) : le but est ce que ce monde
-	# montre (but_de_l_histoire()), pas le lieu de la carte qu'on a quitté.
-	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
-	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(heros) if heros != null else null
-	if passage != null and passage.ailleurs() and is_instance_valid(passage.monde) and passage.nom == str(etape.get("monde", "")) \
-			and passage.monde.has_method("but_de_l_histoire"):
+	# Au grand siège, dans la cour de Garm, derrière le portail noir… : le but est ce qu'on montre là,
+	# ou rien. Jamais le lieu de la carte qu'on a quittée.
+	var la := _ailleurs()
+	if la != "":
 		_qui_du_but = ""
-		var dans_le_monde: Variant = passage.monde.but_de_l_histoire()
-		if dans_le_monde is Vector3 and _but_monde != passage.nom:
-			_but_monde = passage.nom
-			_noter("repère : dans « %s », il montre %s" % [passage.nom, passage.monde.get("nom_du_but") if passage.monde.get("nom_du_but") != null else "son but"])
-		return dans_le_monde
+		return _but_d_ici(deroulement.cle_de_l_etape()) if la == ICI else null
 	_but_monde = ""
 	for champ: String in ["repere", "lieu"]:
 		var lieu: Variant = etape.get(champ)
