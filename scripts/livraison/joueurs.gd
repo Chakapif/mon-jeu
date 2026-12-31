@@ -71,6 +71,17 @@ static func categories_du_journal(categories: Array[String]) -> Array[String]:
 	return gardees
 
 
+## Les cartes (cartes.gd), avec le nom et le texte écrits pour un joueur (« accueil », « cartes »).
+static func cartes(toutes: Dictionary) -> Dictionary:
+	if not actif():
+		return toutes
+	var textes: Dictionary = donnees().get("accueil", {}).get("cartes", {})
+	var siennes := {}
+	for carte: String in toutes:
+		siennes[carte] = (toutes[carte] as Dictionary).merged(textes.get(carte, {}), true)
+	return siennes
+
+
 ## Les thèmes de l'écran des touches (touches.json), sans les actions de nos coulisses.
 static func themes_des_touches(themes: Array) -> Array:
 	if not actif():

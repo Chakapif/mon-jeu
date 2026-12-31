@@ -20,6 +20,22 @@
 		"PanneauF1",
 		"PanneauEssais"
 	],
+	"_accueil": "L'écran d'accueil des joueurs (accueil_joueurs.gd) : un grand bouton pour l'histoire, et derrière « autres » toutes les autres cartes. « cartes » : le nom et le texte montrés à la place des nôtres (cartes.gd) ; chez nous rien ne change, et une carte sans ligne garde les siens. Choix provisoire (31/12), textes et ordre compris.",
+	"accueil": {
+		"histoire": "essai",
+		"jouer": "Jouer",
+		"continuer": "Continuer",
+		"jouer_texte": "Une nuit, une route, et trois tas d'os au bord du chemin.",
+		"autres": "Autres mondes",
+		"retour": "Retour",
+		"decouverte": "Le jeu pas à pas, une chose à la fois. Mourir n'y fait rien perdre.",
+		"cartes": {
+			"essai": {"nom": "L'histoire", "explication": "Une nuit, une route, et trois tas d'os au bord du chemin."},
+			"jeu": {"explication": "Le premier monde : le château, ses marchands, et les squelettes qui rôdent autour."},
+			"jeanzantest": {"explication": "Le chevalier, l'elfe ou le mage, seul contre la foule."},
+			"nord": {"explication": "Une grande carte : le lac au centre, et une région à chaque horizon."}
+		}
+	},
 	"_options_refusees": "Options de lancement sans effet chez les joueurs.",
 	"options_refusees": [
 		"--terminal"

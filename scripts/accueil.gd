@@ -12,12 +12,15 @@ extends Control
 ##
 ## Au-dessus des cartes, « Découverte guidée » (partie_decouverte.gd) ; les cartes, elles,
 ## sont le jeu libre. La version donnée à un testeur (outils/version_testeur) ne montre que
-## ces deux choix.
+## ces deux choix. La version des joueurs met par-dessus un écran à elle
+## (livraison/accueil_joueurs.gd) : « Jouer », puis « Autres mondes ».
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const CarteGraphique := preload("res://scripts/carte_graphique.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
+const AccueilJoueurs := preload("res://scripts/livraison/accueil_joueurs.gd")
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
@@ -57,6 +60,8 @@ func _ready() -> void:
 	boutons[dernier_choix()].grab_focus()
 	if PartieDecouverte.proposee():
 		_proposer_la_decouverte()
+	if VersionJoueurs.actif():
+		add_child(AccueilJoueurs.new())
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
 	CarteGraphique.au_lancement(self)  # une fois par lancement : la qualité d'après la carte

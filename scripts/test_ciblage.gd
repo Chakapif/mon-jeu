@@ -8,6 +8,7 @@ extends SceneTree
 ## que le relief et les arbres de la carte ne faussent rien. Les clics droits
 ## sont de vrais évènements. Code de sortie 1 si un test échoue.
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const ALTITUDE := 60.0
 
 var _scene: Node
@@ -499,8 +500,11 @@ func _squelettes() -> Array:
 	return get_nodes_in_group("ennemis").filter(func(e):
 		# Les mannequins du coin d'essai ne meurent pas, l'éléphant de guerre encaisse
 		# plus d'un coup et ses archers le suivent (« monture » : archer_porte.gd) :
-		# pas pour ces essais. Ceux des feux d'alarme, du cercle des orages et du tumulus non plus : ils encaissent aussi.
-		return not e.is_in_group("boss") and not e.is_in_group("dragons_volants") \
+		# pas pour ces essais. Ceux qui attendent en coulisses que l'histoire les fasse entrer
+		# (coulisses.gd), ceux que leur lieu garde cachés, et ceux qui gardent un lieu
+		# (« origine ») : le jeu ne les vise pas, ou ils ont leur propre règle. Ceux des feux d'alarme, du cercle des orages et du tumulus non plus : ils encaissent aussi.
+		return not Coulisses.y_est(e) and e.is_visible_in_tree() and not e.has_meta("origine") \
+			and not e.is_in_group("boss") and not e.is_in_group("dragons_volants") \
 			and not "monture" in e and not e.get("id_pnj") in ["mannequin", "elephant_guerre", "feux_fonceur", "feux_souffleur", "gardien_orages",
 			"roi_du_tumulus", "garde_du_tumulus", "garde_du_tumulus_hache"])
 
