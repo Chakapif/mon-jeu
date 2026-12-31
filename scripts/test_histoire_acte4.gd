@@ -293,6 +293,19 @@ func _faire_maelle() -> Node3D:
 	return maelle
 
 
+# Comme sur la carte : sous « Essais », pas à la racine.
+func _faire_le_mur_de_la_cour() -> Node3D:
+	var essais := Node3D.new()
+	essais.name = "Essais"
+	_scene.add_child(essais)
+	var mur := Node3D.new()
+	mur.name = "MurDesNoms"
+	mur.add_to_group(&"mur_des_noms")
+	essais.add_child(mur)
+	mur.global_position = Vector3(81, 0, 9)
+	return mur
+
+
 # Comme histoire.gd : le décor de la fin, posé sur la carte.
 func _poser_la_fin(d: Deroulement, reglages: Dictionary):
 	var fin = Fin.new()
@@ -304,7 +317,7 @@ func _poser_la_fin(d: Deroulement, reglages: Dictionary):
 
 
 func _nettoyer() -> void:
-	for nom_noeud in ["EauDuLac", "MurDesNoms", "LueurDeMaelle", "CielQuiDescend", "VideQuiAvance", "NeantOuvert"]:
+	for nom_noeud in ["EauDuLac", "MurDesNoms", "LueurDeMaelle", "CielQuiDescend", "VideQuiAvance", "NeantOuvert", "Essais"]:
 		var reste := _scene.get_node_or_null(nom_noeud)
 		if reste != null:
 			reste.free()
@@ -316,6 +329,7 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	var joueur = Joueur.new()
 	joueur.personnage.definir_nom("Le Dernier")
 	var maelle := _faire_maelle()
+	var de_la_cour: Node3D = _faire_le_mur_de_la_cour() if avec_la_lueur else null
 	var d := _nouveau(joueur)
 	_lignes.clear()
 	d.preparer(18)
@@ -354,8 +368,11 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	var eau := _scene.get_node_or_null("EauDuLac") as MeshInstance3D
 	_verifier(eau != null and (eau.material_override as StandardMaterial3D).albedo_color.b > 0.5, "l'eau redevient claire")
 	var lueur := _scene.get_node_or_null("LueurDeMaelle") as Node3D
-	var mur := _scene.get_node_or_null("MurDesNoms") as Node3D
+	var murs := get_nodes_in_group(&"mur_des_noms")
+	var mur := murs[0] as Node3D if not murs.is_empty() else null
 	_verifier(lueur != null and mur != null, "sa lueur reste, le mur attend")
+	_verifier(murs.size() == 1 and _scene.find_children("MurDesNoms*", "Node3D", true, false).size() == 1 and (de_la_cour == null or mur == de_la_cour),
+		"un seul mur, celui de la cour quand elle en a un (%d)" % murs.size())
 	if avec_la_lueur and lueur != null:
 		_heros.global_position = lueur.global_position
 		await _attendre(0.4)
@@ -378,7 +395,7 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	var apres = Apres.new()
 	_scene.add_child(apres)
 	apres.poser(d, {})
-	_verifier(_note("[histoire] après la fin : l'eau est claire") and _scene.get_node_or_null("MurDesNoms") != null,
+	_verifier(_note("[histoire] après la fin : l'eau est claire") and get_nodes_in_group(&"mur_des_noms").size() == 1,
 		"après : l'eau claire et le mur, à chaque carte")
 	apres.queue_free()
 	_nettoyer()

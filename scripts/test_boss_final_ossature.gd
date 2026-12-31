@@ -760,6 +760,9 @@ func _carte_d_essai() -> void:
 	_verifier(_boss.portail == null, "îles encore cachées : pas de portail non plus")
 	evenement._presenter("iles", true)
 	await _secondes(1.0)
+	_verifier(_boss.portail == null, "l'histoire n'y est pas : pas de portail encore")
+	root.get_node("Joueur").histoire.noter("fait:15_celle_qui_attendait")
+	await _secondes(1.0)
 	_verifier(_boss.portail != null and _boss.portail.ouvert, "après la victoire, le portail noir s'ouvre")
 	var lieu: Vector3 = iles.to_local(_boss.portail.global_position)
 	var sommet: int = iles.positions.size() - 1

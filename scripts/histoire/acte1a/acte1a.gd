@@ -57,6 +57,7 @@ func _ready() -> void:
 		return
 	mur = MurDesNoms.new()
 	mur.name = "MurDesNoms"
+	mur.add_to_group(&"mur_des_noms")
 	mur.acte = self
 	mur.reglages = reglages["mur"]
 	add_child(mur)

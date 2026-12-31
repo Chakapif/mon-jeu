@@ -52,6 +52,7 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const EcranDePassage := preload("res://scripts/ecran_de_passage.gd")
 const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
@@ -135,13 +136,15 @@ func en_cours() -> bool:
 
 # --- Le portail noir ------------------------------------------------------------
 
-## Ouvert après la victoire sur le dragon volant, tant que les îles sont là.
+## Ouvert après la victoire sur le dragon volant, tant que les îles sont là ; pendant l'histoire,
+## à partir de sa quête (« portail_noir », data/horloge_du_monde.json).
 func _surveiller_le_portail() -> void:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
 	var iles := get_tree().get_first_node_in_group("iles_volantes") as Node3D
 	var victoire: bool = evenement != null and evenement.victoire()
 	_deja_gagne = _deja_gagne and victoire and not _l_histoire_l_attend()
-	var voulu: bool = victoire and not _deja_gagne and _iles_la(iles)
+	# Tant que l'histoire n'y envoie pas, y entrer commencerait ce combat trop tôt.
+	var voulu: bool = victoire and not _deja_gagne and _iles_la(iles) and not HorlogeDuMonde.lieu_retenu(self, "portail_noir")
 	if voulu and portail == null:
 		var fiche: Dictionary = _reglages["portail"]
 		portail = Passage.new()
