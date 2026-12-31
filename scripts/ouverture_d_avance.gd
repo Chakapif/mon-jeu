@@ -117,7 +117,8 @@ static func demander(carte: String, scene: String, journal: Node, en_jeu := fals
 		if _gardes.has(chemin) or _en_cours.has(chemin) or _ratees.has(chemin) or (en_jeu and chemin != scene and not _sans_script_en_jeu(chemin)):
 			continue
 		_a_lire.append(chemin)
-	_total = _a_lire.size()
+	# Ce qui se lit déjà compte aussi : demandée une seconde fois au clic, la barre ne saute pas à la fin.
+	_total = _a_lire.size() + tous.filter(func(c: String) -> bool: return _en_cours.has(c)).size()
 	_rates = 0
 	_debut_carte = Time.get_ticks_msec()
 	_noter(journal, "%s : lecture en tâche de fond demandée%s, %d fichiers à lire, %d déjà en mémoire" % [
