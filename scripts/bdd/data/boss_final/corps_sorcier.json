@@ -145,9 +145,11 @@
 
  "_matieres": "Un réglage de corps_sorcier.gdshader par morceau du modèle, par-dessus « commun ». « vide » : on voit les étoiles au travers. « bas » : en dessous, il s'effiloche. « lueur » : il brille de lui-même. « contour » : la part du contour qu'il garde. « etoffe » : 1, un tissu, râpé de couleur « usure » sur les arêtes de ses plis et au bord de ses déchirures ; « lustre » : le reflet qui court sur ses plis.",
  "commun": {"teinte": "#6d717f", "gris": 0.8, "clair": 1.2, "metal": 0.5, "remplir": 0.2},
+ "_lame_neuve": "L'épée : le modèle n'a qu'une plaque plate. Au-dessus de la garde (« garde_z », en mètres du modèle, qui mesure 2 m), lame_neuve.gd la remplace : « largeur_m » et « epaisseur_m » à la garde, enfoncée de « dans_la_garde_m », « plus_long_m » de plus que l'ancienne, en « sections » ; « gouttiere » : sa profondeur, de 0 à 1 ; « pointe » : la part de la longueur où elle s'effile. Sa couleur : « matieres / lame », un métal noirci. Forme provisoire du 31 décembre, en attendant un vrai modèle.",
+ "lame_neuve": {"garde_z": 0.34, "largeur_m": 0.064, "epaisseur_m": 0.022, "dans_la_garde_m": 0.02, "plus_long_m": 0.0, "sections": 24, "gouttiere": 0.55, "pointe": 0.12},
  "matieres": {
   "cape": {"teinte": "#1A1A20", "metal": 0.0, "brillant": 0.35, "fentes_max": 0.0, "bas": 0.10, "bas_haut": 0.32, "etoffe": 1.0, "usure": "#3A3840", "lustre": 0.12},
-  "lame": {"vide": 1.0, "lueur": 0.35, "reflet_part": 0.35},
+  "lame": {"vide": 0.0, "teinte": "#34323a", "gris": 1.0, "clair": 0.8, "metal": 0.95, "brillant": 0.75, "remplir": 0.08, "fentes_max": 0.12, "lueur": 0.08, "reflet_part": 1.0},
   "bras_du_vide": {"vide": 1.0},
   "noir": {"clair": 0.0, "remplir": 0.0, "fentes_max": 0.0, "reflet_part": 0.0}
  },

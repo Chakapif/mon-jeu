@@ -19,6 +19,7 @@ const VOLUTES := preload("res://scripts/boss_final/sorcier/volutes.gdshader")
 const FILAMENTS := preload("res://scripts/boss_final/sorcier/filaments.gdshader")
 const Emanation := preload("res://scripts/boss_final/sorcier/emanation.gd")
 const ArmureBrisee := preload("res://scripts/boss_final/sorcier/armure_brisee.gd")
+const LameNeuve := preload("res://scripts/boss_final/sorcier/lame_neuve.gd")
 const AMBIANCE := "res://scripts/bdd/data/ambiance.json"
 const JAMBES := ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
 const FONDU := 0.18         # secondes entre deux gestes
@@ -342,6 +343,8 @@ func _habiller(modele: Node3D) -> void:
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		maille.extra_cull_margin = 2.0  # l'épée et la cape sortent de la boîte du repos
 		var origine := maille.mesh.surface_get_material(0) as BaseMaterial3D
+		if origine.resource_name == "lame" and _fiche.has("lame_neuve"):
+			LameNeuve.forger(maille, _fiche["lame_neuve"])
 		var matiere := ShaderMaterial.new()
 		matiere.shader = MATIERE
 		var propre: Dictionary = commun.merged(_fiche["matieres"].get(origine.resource_name, {}), true)
