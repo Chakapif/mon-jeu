@@ -112,7 +112,7 @@ func _lancer() -> void:
 		var id_du_lieu: String = await _lieu_de(panneau, ligne)
 		await _pas(30)  # une carte qui change le fait ici
 		var lieu: Node = LieuVivant.trouver(self, id_du_lieu) if id_du_lieu != "" else null
-		if lieu == null or current_scene.scene_file_path != Cartes.CARTES["essai"]["scene"]:
+		if lieu == null or current_scene == null or current_scene.scene_file_path != Cartes.CARTES["essai"]["scene"]:
 			continue
 		vus[id_du_lieu] = true
 		await _rejouer(panneau, ligne, lieu)
