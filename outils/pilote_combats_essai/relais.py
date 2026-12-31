@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""relais.py <partie.json> <dernière quête> <à la fois>
+"""relais.py <partie.json, ou « neuve »> <dernière quête> <à la fois>
+STRICT=1 : toutes les étapes se jouent (etapes=toutes), et une seule pas faite : « FINI, MAIS PAS RÉUSSI ».
 
 La chaîne par relais : plusieurs exemplaires jouent la même quête depuis la même partie, héros réel,
 sans aucune commande. Le premier qui la passe donne sa partie enregistrée aux autres, pour la suivante.
@@ -11,7 +12,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 120))
 os.makedirs("essais", exist_ok=True)
@@ -20,6 +21,8 @@ debut_de_tout = time.time()
 
 
 def empreinte(f):
+    if f == "neuve":
+        return "partie neuve"
     return hashlib.sha256(open(f, "rb").read()).hexdigest()[:12]
 
 
@@ -32,8 +35,14 @@ def dire(t):
     print(f"{int(time.time() - debut_de_tout) // 60:3d} min | {t}", flush=True)
 
 
-tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "10b_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
-shutil.copy(partie, tete["f"])
+NEUVE = partie == "neuve"
+STRICT = os.environ.get("STRICT", "") == "1"
+tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_" if NEUVE else "10b_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
+if NEUVE:
+    tete["f"] = tete["debut"] = "neuve"
+else:
+    shutil.copy(partie, tete["f"])
+pas_faites = {}
 departs, rates, arrets = 0, 0, []
 en_cours = {}
 
@@ -43,12 +52,14 @@ def lancer(n):
     departs += 1
     d = f"essais/{n}/{departs:03d}"
     os.makedirs(d, exist_ok=True)
-    shutil.copy(tete["f"], f"{d}/depart.json")
+    neuve = tete["f"] == "neuve"
+    if not neuve:
+        shutil.copy(tete["f"], f"{d}/depart.json")
     env = dict(os.environ, XDG_DATA_HOME=f"/tmp/relais-{departs}")
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
-                          f"partie=res://{d}/depart.json", "reprise=relais", f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
     dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])})")
@@ -85,6 +96,7 @@ while not fini:
             if VUS.search(l):
                 print(f"{n:02d} {l[:230]}", flush=True)
         c["lu"] = fin
+        c["pas"] = re.findall(r"^ÉTAPES PAS FAITES \| (\S+) \| (.*)$", t, re.M)
         # Une quête de plus passée ?
         for f in sorted(glob.glob(f"{c['d']}/alpha_parties/apres_*_*.json"), key=lambda x: rang(os.path.basename(x)[6:])):
             r = rang(os.path.basename(f)[6:])
@@ -101,6 +113,7 @@ while not fini:
                 shutil.copy(f, garde)
                 tete.update(rang=r, f=garde, debut=garde, calme=-1, ratees=0)
                 rates, arrets = 0, []
+                pas_faites.update(dict(c["pas"]))
                 dire(f"RELAIS | quête {os.path.basename(f)[6:-5]} passée par l'exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | empreinte {empreinte(garde)}")
                 garder()
         # La même quête, plus loin (dragons repartis, veille de la gorge) : les reprises partent de là.
@@ -124,7 +137,9 @@ while not fini:
                     break
                 time.sleep(3)
             relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "relue" in l or "REFUS" in l]
-            fini = f"FINI | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
+            pas_faites.update(dict(c["pas"]))
+            manque = " ; ".join(pas_faites.values())
+            fini = f"FINI{', MAIS PAS RÉUSSI : étapes pas faites : ' + manque if manque else ', TOUTES LES ÉTAPES FAITES'} | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
             break
         # Muet : ni le journal ni la sortie n'ont une ligne de plus depuis deux minutes (047172, un quart d'heure).
         ecrits = [os.path.getmtime(f) for f in (f"{c['d']}/journal.txt", f"{c['d']}/sortie.txt") if os.path.exists(f)]

@@ -165,6 +165,8 @@ var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
 var _partie_de_depart := ""       # une vraie sauvegarde, copiée dans PARTIE avant d'ouvrir la carte
+var _garder_les_parties := false  # la chaîne par relais : une partie enregistrée à chaque moment calme
+var _pas_faites: PackedStringArray = []  # les étapes que l'histoire a laissées ou fermées sans qu'elles soient faites
 var _reprise_de := ""              # reprise=<essai> : la traversée repart d'une partie gardée par cet essai
 var _faites_avant: PackedStringArray = []  # les quêtes déjà finies dans la partie reprise
 var _quete_reprise := ""           # la première quête jouée après la reprise
@@ -375,6 +377,8 @@ func _lancer() -> void:
 			_depuis = int(mot.substr(7))
 		elif mot.begins_with("partie="):
 			_partie_de_depart = mot.substr(7)
+		elif mot == "garder=1":
+			_garder_les_parties = true
 		elif mot.begins_with("reprise="):
 			_reprise_de = mot.substr(8)
 		elif mot == "dague":
@@ -508,7 +512,7 @@ func _lancer() -> void:
 			_noter("TRAVERSÉE REFUSÉE : le journal montre une aide : %s" % aides)
 			print("TRAVERSÉE REFUSÉE : %s" % aides)
 		else:
-			_noter("traversée relue : aucune aide au journal")
+			_noter("traversée relue : aucune aide au journal ; étapes pas faites : %s" % (", ".join(_pas_faites) if not _pas_faites.is_empty() else "aucune"))
 	if _sans_aide and is_instance_valid(_histoire):
 		var Recit = load("res://scripts/histoire/recit.gd")
 		var visee: Dictionary = Recit.par_numero(_jusqu_a if _jusqu_a > 0 else 2)
@@ -878,7 +882,7 @@ func _jouer_l_histoire() -> void:
 				_noter("ROUGE : étape %s : ne dit pas où aller (%s)" % [cle, ou])
 			vus_ecran += 1 if ecran else 0
 			vus_carte += 1 if carte else 0
-			if _reprise_de == "relais" and not numero in [14, 16, 17] and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte() and not _dans_un_monde() \
+			if (_reprise_de == "relais" or _garder_les_parties) and not numero in [14, 16, 17] and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte() and not _dans_un_monde() \
 					and _part_de_vie() > 0.7 and _joueur.is_on_floor():
 				await _garder_le_calme()
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
@@ -944,6 +948,7 @@ func _jouer_l_histoire() -> void:
 			_ids_finis.append(id_q)
 			_morts_a_la_fin_de[id_q] = _morts_traversee
 			_ligne_traversee(id_q, true, "")
+			_dire_les_pas_faites(der, fiche)
 			if _traversee != "":
 				_ligne_tableau(fiche)
 			# La 13 finit quand Vorndrak arrive, la 16 et la 17 sont le même combat : rien entre les deux,
@@ -2065,6 +2070,27 @@ func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 ## Le combat final : une dalle à 900 m au-dessus de la carte. Aucun lieu de la fiche n'y mène à pied.
 func _sur_la_dalle() -> bool:
 	return _heros_la() and _joueur.global_position.y > 300.0
+
+
+## Une étape laissée, ou fermée parce qu'impossible, ne passe plus en silence : la quête est finie, mais
+## tout n'y a pas été fait (Skydown les demande toutes).
+func _dire_les_pas_faites(der, fiche: Dictionary) -> void:
+	if _traversee == "":
+		return
+	var memoire = der.memoire()
+	var ici: PackedStringArray = []
+	for e: Dictionary in fiche["etapes"]:
+		var cle := "%s/%s" % [fiche["id"], e.get("id", "?")]
+		var comment := str(memoire.valeur("passe:" + cle, ""))
+		if comment != "" and comment != "déjà":
+			ici.append("%s (%s)" % [cle, comment])
+		if str(e.get("choix", "")) == "etal" and str(memoire.valeur("choix:etal", "")) == "laisse":
+			ici.append("%s (laissé brûlé)" % cle)
+	if ici.is_empty():
+		return
+	_pas_faites.append_array(ici)
+	print("ÉTAPES PAS FAITES | %s | %s" % [fiche["id"], ", ".join(ici)])
+	_noter("ÉTAPES PAS FAITES : %s" % ", ".join(ici))
 
 
 ## La gorge du grand siège (quête 11) : ni le « lieu » de la fiche ni le repère de la minimap n'y
@@ -5536,7 +5562,7 @@ func _s_abriter_des_dragons() -> bool:
 		await _attendre(2.0)
 	_abri_dragons = false
 	_noter("les dragons sont repartis, après %d s dans la cour ; vie %d %%, il reprend" % [roundi(_temps - depuis), roundi(_part_de_vie() * 100)])
-	if _reprise_de == "relais" and _heros_la() and not _fini_sur_mort and not _dragons_sur_la_carte():
+	if (_reprise_de == "relais" or _garder_les_parties) and _heros_la() and not _fini_sur_mort and not _dragons_sur_la_carte():
 		await _garder_le_calme()
 	return true
 

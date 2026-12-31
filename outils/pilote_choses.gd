@@ -59,7 +59,10 @@ const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visit
 
 func sait(cle: String) -> bool:
 	# « choses=<étape>,<étape> » sur la ligne de commande : celles qu'un essai joue dans une vraie quête.
+	# « etapes=toutes » : la preuve de Skydown, il les joue toutes, vertes ou non.
 	for mot in OS.get_cmdline_user_args():
+		if mot == "etapes=toutes":
+			return ETAPES.has(cle)
 		if mot.begins_with("choses=") and cle in mot.substr(7).split(","):
 			return ETAPES.has(cle)
 	return cle in PROUVEES and ETAPES.has(cle)
