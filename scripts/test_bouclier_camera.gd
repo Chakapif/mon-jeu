@@ -67,8 +67,8 @@ func _lancer() -> void:
 	var joueur := root.get_node("Joueur")
 	joueur.personnage.immortel = true
 	heros.get_node("CombatJoueur").intouchable = true
-	for ennemi in get_nodes_in_group("ennemis"):
-		ennemi.queue_free()
+	for ennemi: Node in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	joueur.inventaire.ajouter("ecu:epique")
 	joueur.equiper("bouclier", "ecu:epique")
 	await _images(10)
