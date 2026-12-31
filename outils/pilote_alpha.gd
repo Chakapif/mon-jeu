@@ -2970,7 +2970,7 @@ func _ouvrir_une_porte_proche() -> bool:
 	if _fini_sur_mort or not _heros_la():
 		return false
 	for n: Node in get_nodes_in_group("portes_du_chateau") + get_nodes_in_group("clic_droit"):
-		if not (n is Node3D) or not n.is_inside_tree() or n.get("ouverte") != false or not n.has_method("a_portee"):
+		if not (n is Node3D) or not n.is_inside_tree() or not (n.get("ouverte") is bool) or n.get("ouverte") or not n.has_method("a_portee"):
 			continue
 		if not n.a_portee():
 			continue
@@ -3609,7 +3609,7 @@ func _ligne_d_arret(id_q: String, genre: String, pourquoi: String) -> void:
 	_arret_de_traversee = {"id": id_q, "raison": "%s : %s" % [genre, pourquoi]}
 	var jeu := genre == "PANNE"
 	var qui := "l'intégrateur 1" if jeu else "alpha-pilote"
-	if not jeu and _module != null:
+	if not jeu and _module != null and (_module_joue != "" or pourquoi.contains("pilote_combats/")):
 		qui = "le pilote des combats de %s (%s)" % [_module_de, _module.get_script().resource_path]
 	var ou := _arrondi(_joueur.global_position) if is_instance_valid(_joueur) and _joueur.is_inside_tree() else "?"
 	var texte := "ARRÊT | quête %s, étape %s | %s | %s ; en %s ; dernière ligne du jeu : %s | %s" % [id_q, _cle_en_cours,
@@ -3687,12 +3687,17 @@ func _module_pour(id_quete: String) -> Object:
 
 ## Le module prend l'étape si debut() rend vrai : image() à chaque image tant qu'elle rend
 ## vrai, que l'étape dure et que le héros vit ; puis fin(). Rend "" si aucun module ne la prend.
+var _module_joue := ""   # l'étape que le module joue en ce moment ("" : c'est le pilote)
+
+
 func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	var module := _module_pour(cle.get_slice("/", 0))
 	if module == null or not module.has_method("debut"):
 		return ""
+	_module_joue = cle
 	var pris: bool = bool(await module.debut(self, etape))
 	if not pris:
+		_module_joue = ""
 		return ""
 	var t0 := _temps
 	var images := 0
@@ -3707,6 +3712,7 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 			_voir_si_mort()
 	if module.has_method("fin"):
 		await module.fin(self, etape)
+	_module_joue = ""
 	_lacher_tout()
 	return "module %s : %d s, %d images, étape %s" % [_module_de, roundi(_temps - t0), images,
 		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
