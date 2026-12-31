@@ -302,6 +302,7 @@
 		},
 		{
 			"id": "ruines",
+			"fini_par": "héros : arriver aux ruines",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
 			"combat": "aucun à gagner : on arrive aux ruines ; Garm vient à l'étape d'après",
@@ -447,6 +448,7 @@
 		},
 		{
 			"id": "ombres",
+			"fini_par": "temps : une nuit de fin_s secondes ; la carte rouverte, elle recommence",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
 			"combat": "aucun à gagner : une scène",

@@ -43,6 +43,7 @@
 		},
 		{
 			"id": "paille",
+			"fini_par": "héros : frapper un mannequin",
 			"type": "attendre",
 			"trace": "\\[mannequin\\] .+ frappé",
 			"exemple": "[mannequin] MannequinGauche frappé : 42",
@@ -95,6 +96,7 @@
 		},
 		{
 			"id": "armee",
+			"fini_par": "fait : la première vague lancée ; le script la lance lui-même",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/dix_vagues.gd",
 			"combat": "commence ici : les étapes d'après comptent les vagues tenues",
@@ -185,6 +187,7 @@
 		},
 		{
 			"id": "premieres",
+			"fini_par": "héros : les vagues tenues, comptées par le script et relancées à la carte rouverte",
 			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
@@ -201,6 +204,7 @@
 		},
 		{
 			"id": "mercenaires",
+			"fini_par": "fait : parler au marchand, ou la vague suivante lancée",
 			"type": "choisir",
 			"choix": "mercenaires",
 			"journal": "Des mercenaires, près de Thibault, au marché. Ils veulent de l'or.",
@@ -247,6 +251,7 @@
 		},
 		{
 			"id": "milieu",
+			"fini_par": "héros : les vagues tenues, comptées par le script et relancées à la carte rouverte",
 			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
@@ -270,6 +275,7 @@
 		},
 		{
 			"id": "etal",
+			"fini_par": "fait : l'étal rebâti, ou la vague suivante lancée",
 			"type": "choisir",
 			"choix": "etal",
 			"journal": "Un étal brûle au marché. Coupe du bois, et rebâtis-le.",
@@ -332,6 +338,7 @@
 		},
 		{
 			"id": "dernieres",
+			"fini_par": "héros : les vagues tenues, comptées par le script et relancées à la carte rouverte",
 			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
@@ -355,6 +362,7 @@
 		},
 		{
 			"id": "chute",
+			"fini_par": "fait : ce que la partie a retenu des mercenaires, dit dès que l'étape vient",
 			"secours": false,
 			"type": "choisir",
 			"choix": "thibault",

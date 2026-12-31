@@ -33,6 +33,7 @@
 		},
 		{
 			"id": "messe",
+			"fini_par": "fait : l'ennemi abattu, même de loin avant l'étape, gardé avec la partie",
 			"secours": false,
 			"type": "battre",
 			"trace": "\\[histoire\\] passage : prêtre abattu",
@@ -66,6 +67,7 @@
 		},
 		{
 			"id": "registre",
+			"fini_par": "héros : lire le registre jusqu'au bout",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : registre lu",

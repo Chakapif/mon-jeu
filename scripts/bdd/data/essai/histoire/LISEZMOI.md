@@ -79,6 +79,18 @@ l'étape : son script est aussi relancé quand une étape suivante de la même q
 lit toutes les fiches et rougit si l'une se passe en marchant quelque part, ou quand une vague s'en va
 d'elle-même. Un script qui fait naître des ennemis dit dans `"combat"` de son étape ce qui la finit.
 
+**Règle des attentes** : une phrase, un son ou une scène qui n'est pas joué, coupé ou couvert par un
+autre ne bloque jamais l'histoire. L'étape finit sur le fait (l'ennemi abattu, l'objet posé, le lieu
+atteint), jamais sur ce qu'on en dit. Une étape finie par une `trace` ou un script le dit dans
+`"fini_par"` : `"héros : …"` (ce qu'il fait lui-même), `"fait : …"`, `"temps : …"` (minuté par le jeu,
+jamais par un son), ou `"voulu : …"`, l'exception et sa raison. Un script du jeu qui écrit la ligne la
+redit tant que son étape dure : dite trop tôt, elle serait perdue. `test_etapes_qui_attendent` lit toutes
+les fiches et rougit sinon.
+**Un fait qui n'arrive qu'une fois** : `"d_avance": true`. Arrivé pendant une étape facultative
+(`en_chemin`) juste avant, elle est laissée et il compte tout de suite ; pendant une autre, il est retenu
+avec la partie (`avance:<quête>/<étape>`) et compte quand son étape vient. `"d_avance": "<id de quête>"` :
+pendant la quête d'avant aussi.
+
 **Une chose prise sur le chemin** (`"type": "script", "script": "res://scripts/histoire/en_chemin.gd"`) :
 elle ne retient jamais l'histoire. Sa `trace` (avec `exemple`) la finit, comme toute étape ; le reste est
 sous `en_chemin` : `dit` (phrases du début), `donne` (`{"potion_vie": 1}`, une fois par héros), `deja`

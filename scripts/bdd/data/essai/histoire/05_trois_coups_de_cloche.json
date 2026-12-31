@@ -14,6 +14,7 @@
 	"etapes": [
 		{
 			"id": "cloche",
+			"fini_par": "fait : le héros à bord ; reparti sans lui, le navire repasse",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[navire\\] le héros est à bord|\\[histoire\\] passage : navire",
@@ -36,6 +37,7 @@
 		},
 		{
 			"id": "cale",
+			"fini_par": "fait : la trappe ouverte, même avant l'étape ; sinon le navire repasse",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : cale ouverte",
@@ -58,6 +60,7 @@
 		},
 		{
 			"id": "soeur",
+			"fini_par": "fait : l'ennemi abattu ou emporté ; scène pas finie, le navire repasse",
 			"secours": false,
 			"type": "choisir",
 			"choix": "soeur",
@@ -105,6 +108,7 @@
 		},
 		{
 			"id": "retour",
+			"fini_par": "fait : la course finie, d'une façon ou d'une autre, ou le héros déjà arrivé",
 			"type": "script",
 			"script": "res://scripts/histoire_acte1b/voleur_de_l_anneau.gd",
 			"combat": "le vol, fini par le gobelin tué, manqué, ou enfui avec l'anneau ; s'il ne vient pas, on rentre",
