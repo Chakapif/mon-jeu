@@ -182,6 +182,9 @@ func adapter(capacite: Dictionary) -> Dictionary:
 					c["incantation_s"] = _valeur("incantation", c["incantation_s"])
 				if c.has("rayon_explosion"):
 					c["rayon_explosion"] = _valeur("rayon_magie", c["rayon_explosion"])
+		"pique":
+			if c.has("plongeons"):
+				c["plongeons"] = roundi(_valeur("plongeons", c["plongeons"]))
 	if c.get("id", "") == BOULE and instantanee_prete():
 		c["incantation_s"] = 0.0
 		c["annulee_en_bougeant"] = false

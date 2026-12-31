@@ -103,9 +103,9 @@
 		"explication_allumee": "{nombre} flèches en éventail, deux fois plus fort. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."
 	},
 	{
-		"_allumee": "comme_de_m : la hauteur du bond de géant (« hauteur » de sa fiche). Tombé de plus haut, il frappe plus fort encore",
+		"_allumee": "comme_de_m : la hauteur du bond de géant (« hauteur » de sa fiche). Tombé de plus haut, il frappe plus fort encore. plongeons : la carte « Trois plongeons » en ajoute deux, qui font part_des_suivants des dégâts du premier",
 		"id": "pique",
-		"allumee": {"comme_de_m": 10.0},
+		"allumee": {"comme_de_m": 10.0, "plongeons": 1, "part_des_suivants": 0.5},
 		"explication_allumee": "frappe comme du haut du bond de géant, même depuis le sol, et deux fois plus fort."
 	}
 ]

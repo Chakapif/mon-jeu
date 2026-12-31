@@ -25,6 +25,11 @@ func _lancer() -> void:
 	await _les_tirs_ne_rapprochent_plus()
 	await _comme_du_haut_du_bond()
 	await _le_temps_s_arrete_en_l_air()
+	await _la_carte()
+	await _trois_plongeons()
+	await _ce_qui_arrete_la_suite()
+	await _quinze_pour_cent_en_tout()
+	await _contre_cethiel_et_la_mort()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -204,3 +209,196 @@ func _le_temps_s_arrete_en_l_air() -> void:
 		var apres := await _ecoule(0.5)
 		_verifier(is_equal_approx(apres, 0.5), "retombé, il court (%.2f s en 0,5 s)" % apres)
 	_quatre.hasard = randf
+
+
+# --- La carte « Trois plongeons » -------------------------------------------------------
+
+func _la_carte() -> void:
+	print("\n-- La carte « Trois plongeons » --")
+	await _se_preparer()
+	var cartes: Ameliorations = _donnees.ameliorations
+	var carte := Catalogue.obtenir_amelioration("trois_plongeons")
+	var proposee := func() -> bool: return cartes.possibles().any(func(a: Dictionary) -> bool: return a["id"] == "trois_plongeons")
+	Catalogue.forcer_systeme("quatre_coups", false)
+	var sans: bool = proposee.call()
+	Catalogue.forcer_systeme("quatre_coups", true)
+	var eveillee: bool = not carte.is_empty() and cartes.eveillee(carte)
+	_s_equiper({"torse": "cuirasse"})
+	var sans_cape: bool = not carte.is_empty() and cartes.eveillee(carte)
+	_s_equiper({"torse": "cape_elfe"})
+	_verifier(proposee.call() and not sans and eveillee and not sans_cape, "proposée avec les quatre coups, et elle sert avec la cape")
+	_verifier(cartes.donner("trois_plongeons", "epique") and not proposee.call(), "une seule fois")
+
+
+# Pique, et suit tout jusqu'à ce qu'il soit au sol pour de bon. Pour chaque choc : sa « force »,
+# sa « place », et ce que chacun y a « pris ». [param au_choc] reçoit le numéro de chaque choc.
+func _plonger(allumee: bool, depuis := "sol", au_choc := Callable()) -> Array:
+	var chocs := []
+	var noter := func(point: Vector3, force: float) -> void:
+		chocs.append({"place": point, "force": force, "pris": _ennemis.map(func(e: Node3D) -> int: return _perdu(e) if is_instance_valid(e) else -1)})
+	_pouvoirs.pique.choc.connect(noter)
+	if allumee:
+		_quatre.allumer()
+	await _piquer(depuis)
+	var suivis := 0
+	var au_sol := 0
+	for i in 600:
+		if au_choc.is_valid() and chocs.size() > suivis:
+			suivis = chocs.size()
+			au_choc.call(suivis)
+		await physics_frame
+		au_sol = au_sol + 1 if _joueur.is_on_floor() and not _combat.en_bond() else 0
+		if au_sol > 20:
+			break
+	_pouvoirs.pique.choc.disconnect(noter)
+	for i in range(chocs.size() - 1, 0, -1):
+		chocs[i]["pris"] = range(_ennemis.size()).map(func(e: int) -> int: return chocs[i]["pris"][e] - chocs[i - 1]["pris"][e])
+	return chocs
+
+
+func _trois_plongeons() -> void:
+	var partis := []
+	var noter := func(capacite: Dictionary) -> void: partis.append(capacite["id"])
+	_combat.capacite_lancee.connect(noter)
+	var vus := {}
+	for cas: Array in [[false, "sol"], [true, "sol"], [true, "double saut"]]:
+		await _se_preparer()
+		for x: float in [-1.0, 0.0, 1.0]:
+			await _poser(Vector3(x, 0.0, 1.8), 900000)
+		await _temps(0.1)
+		partis.clear()
+		var chocs := await _plonger(cas[0], cas[1])
+		vus[cas] = chocs.map(func(choc: Dictionary) -> int: return choc["pris"].min())
+		var fini: bool = _joueur.is_physics_processing() and not _combat.en_bond() and _pouvoirs._traverses.is_empty() and _joueur.chute_max == 0.0
+		_verifier(chocs.size() == (3 if cas[0] else 1) and partis.count(PIQUE) == 1 and fini, "%s, du %s : %d choc(s) pour un seul appui, puis tout est comme avant %s" % ["allumé" if cas[0] else "éteint", cas[1], chocs.size(), partis])
+		if cas[0]:
+			var premier: int = vus[cas][0]
+			_verifier(vus[cas].size() == 3 and premier > 0 and vus[cas].slice(1).all(func(pris: int) -> bool: return absi(2 * pris - premier) <= 2), "les deux derniers, moitié moins forts %s" % [vus[cas]])
+	_combat.capacite_lancee.disconnect(noter)
+
+	# Une seule attente, celle du premier.
+	await _se_preparer()
+	var attentes := []
+	await _plonger(true, "sol", func(_numero: int) -> void: attentes.append(snappedf(_reste(PIQUE), 0.1)))
+	_verifier(attentes.size() == 3 and attentes[0] > 7.0 and attentes[1] < attentes[0] - 0.5 and attentes[2] < attentes[1] - 0.5, "les 8 s d'attente partent une seule fois %s" % [attentes])
+
+	# On les dirige, et l'arc tire entre deux.
+	await _se_preparer()
+	var chocs := await _plonger(true, "sol", func(_numero: int) -> void: Input.action_press("pas_gauche"))
+	Input.action_release("pas_gauche")
+	var places := chocs.map(func(choc: Dictionary) -> float: return choc["place"].x - PLAINE.x)
+	_verifier(places.size() == 3 and places[1] > places[0] + 4.0 and places[2] > places[1] + 4.0, "en courant, chacun tombe plus loin %s" % [places.map(func(x: float) -> float: return snappedf(x, 0.1))])
+	await _se_preparer()
+	var loin := await _poser(Vector3(0.0, 0.0, 24.0), 900000)  # hors de portée des trois chocs
+	_joueur.get_node("Ciblage").choisir(loin)
+	partis.clear()
+	_combat.capacite_lancee.connect(noter)
+	chocs = await _plonger(true, "sol", func(numero: int) -> void:
+		if numero < 3:
+			_combat.lancer_case(0))
+	_combat.capacite_lancee.disconnect(noter)
+	await _temps(1.0)
+	_verifier(chocs.size() == 3 and partis.count("tir_puissant") == 2 and _recus(loin).size() == 2, "une flèche tirée pendant chaque remontée part et touche, sans arrêter la suite %s" % [partis])
+
+
+func _ce_qui_arrete_la_suite() -> void:
+	var fautes := []
+	for cas: Array in [["étourdi", func() -> void: Etourdissement.appliquer(_joueur, 0.5)], ["tenue changée", func() -> void: _s_equiper({"torse": "cuirasse"})],
+			["bond", func() -> void: _combat.lancer("bond")], ["tremplin", func() -> void: _joueur.get_node("VolPlane").decoller()],
+			["emmené ailleurs", func() -> void: _joueur.global_position += Vector3(20.0, 0.0, 0.0)]]:
+		await _se_preparer()
+		var chocs := [0]
+		var compter := func(_point: Vector3, _force: float) -> void: chocs[0] += 1
+		_pouvoirs.pique.choc.connect(compter)
+		_quatre.allumer()
+		await _piquer()
+		await _temps(0.2)
+		cas[1].call()
+		await _temps(0.3)
+		_joueur.get_node("VolPlane").arreter()
+		for i in 900:
+			await physics_frame
+			if _joueur.is_on_floor():
+				break
+		await _temps(0.5)
+		_pouvoirs.pique.choc.disconnect(compter)
+		if chocs[0] != 1 or not _joueur.is_physics_processing() or _combat.en_bond() or not _pouvoirs._traverses.is_empty():
+			fautes.append("%s (%d chocs)" % [cas[0], chocs[0]])
+	_verifier(fautes.is_empty(), "étourdi, tenue changée, bond, tremplin ou emmené ailleurs : plus de plongeon après %s" % [fautes])
+	# Un plafond bas coupe le rebond : il replonge quand même.
+	await _se_preparer()
+	var toit := _dresser_un_mur(0.0)
+	toit.get_child(0).shape.size = Vector3(12.0, 0.4, 12.0)
+	toit.global_position = _joueur.global_position + Vector3(0.0, 4.6, 0.0)
+	await _temps(0.1)
+	var sous_un_toit := await _plonger(true)
+	toit.free()
+	_verifier(sous_un_toit.size() == 3, "sous un plafond bas, il replonge quand même (%d chocs)" % sous_un_toit.size())
+	# Sorti d'une île en plein rebond : il garde la main pour revenir, au lieu de plonger dans le vide.
+	await _se_preparer()
+	var ile := _dresser_un_mur(0.0)
+	ile.get_child(0).shape.size = Vector3(8.0, 1.0, 8.0)
+	ile.global_position = PLAINE + Vector3(0.0, 300.0, 0.0)
+	_joueur.global_position = PLAINE + Vector3(0.0, 300.6, 0.0)
+	await _temps(0.3)
+	var au_bord := [0]
+	var compter_au_bord := func(_point: Vector3, _force: float) -> void: au_bord[0] += 1
+	_pouvoirs.pique.choc.connect(compter_au_bord)
+	_quatre.allumer()
+	await _piquer()
+	Input.action_press("avancer")
+	await _temps(1.0)
+	Input.action_release("avancer")
+	var dehors: bool = _pouvoirs._hauteur_sous_les_pieds() == INF
+	_pouvoirs.pique.choc.disconnect(compter_au_bord)
+	_verifier(dehors and au_bord[0] == 1 and not _pouvoirs.pique.en_cours() and _joueur.is_physics_processing(), "au-dessus du vide, il ne replonge pas (%d choc)" % au_bord[0])
+	ile.free()
+
+
+# Sept meurent au premier choc, sept au deuxième : une même touche allumée, un seul compte.
+func _quinze_pour_cent_en_tout() -> void:
+	await _au_niveau(Catalogue.niveau_max())
+	_donnees.ameliorations.reinitialiser()
+	_donnees.ameliorations.donner("trois_plongeons", "epique")
+	_donnees.ameliorations.donner("soif_de_sang", "legendaire")
+	await _se_preparer()
+	await _poser(Vector3(0.0, 0.0, 1.8), 900000)
+	var premier: int = (await _plonger(true))[0]["pris"][0]
+	await _se_preparer()
+	for i in 14:
+		await _poser(Vector3(0.0, 0.0, 1.5 + 0.1 * i).rotated(Vector3.UP, i * 0.45), 1 if i < 7 else premier + 1)
+	var vie: Personnage = _donnees.personnage
+	vie.definir_pv(vie.obtenir_pv_max() / 2)
+	await physics_frame
+	var avant := vie.obtenir_pv()
+	var rendus := []
+	await _plonger(true, "sol", func(_numero: int) -> void: rendus.append(snappedf((vie.obtenir_pv() - avant) * 100.0 / vie.obtenir_pv_max(), 0.1)))
+	_verifier(rendus.size() == 3 and absf(rendus[0] - 12.6) < 0.2 and absf(rendus[2] - 15.0) < 0.2, "« Soif de sang » : 15 %% de vie au plus pour les trois ensemble %s" % [rendus])
+	_donnees.ameliorations.reinitialiser()
+	_donnees.actualiser_le_style()
+
+
+func _contre_cethiel_et_la_mort() -> void:
+	print("\n-- Trois plongeons contre Cethiel, puis la mort en plein rebond --")
+	await get_first_node_in_group("evenement_manche")._presenter("boss", true)
+	await _temps(1.0)
+	_donnees.ameliorations.donner("trois_plongeons", "epique")
+	_donnees.personnage.invulnerable = true
+	await _se_preparer()
+	var boss: Node3D = get_first_node_in_group("boss")
+	for quoi in ["set_physics_process", "set_process"]:
+		boss.propagate_call(quoi, [false])
+	_joueur.global_position = boss.global_position + Vector3(0.0, 0.5, -7.5)
+	_joueur.get_node("Ciblage").choisir(boss)
+	await _temps(0.3)
+	var chocs := await _plonger(true)
+	_verifier(chocs.size() == 3 and _recus(boss).size() == 3 and _joueur.is_physics_processing() and not _combat.en_bond() and boss.distance_bord(_joueur.global_position) > 0.2,
+		"trois chocs contre elle %s, et rien ne reste coincé (à %.1f m de son flanc)" % [_recus(boss), boss.distance_bord(_joueur.global_position)])
+	_donnees.personnage.invulnerable = false
+	await _se_preparer()
+	_quatre.allumer()
+	await _piquer()
+	await _temps(0.2)
+	_combat.tuer(true, "essai")
+	await _temps(0.5)
+	_verifier(not _combat.est_vivant() and not _pouvoirs.pique.en_cours() and _joueur.is_physics_processing(), "mort en plein rebond : il ne replonge pas")
