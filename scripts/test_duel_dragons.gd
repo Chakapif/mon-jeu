@@ -737,7 +737,10 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		await physics_frame
 		sans_ultime += maxi(avant - vie.obtenir_pv(), 0)
 		b["bas"] = minf(b["bas"], float(stats.pv_courants) / stats.pv_max)
-		b["haut"] = volant._dragon.corps().global_position.y - _attaques._sol(volant._dragon.corps().global_position).y
+		# Plus de sol à moins de 80 m : il est au moins à 80 m (_sol rendrait sa propre place, donc 0).
+		var ou_il_est: Vector3 = volant._dragon.corps().global_position
+		var son_sol: Variant = _attaques.sol_sous(ou_il_est)
+		b["haut"] = ou_il_est.y - (son_sol as Vector3).y if son_sol != null else 80.0
 		if not vol.en_vol_de_combat():
 			vide = 0.0
 			active = ""
