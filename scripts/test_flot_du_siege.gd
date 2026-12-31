@@ -136,11 +136,10 @@ func _la_breche() -> void:
 			loin_des_vrais = maxf(loin_des_vrais, e.global_position.distance_to(_heros.global_position))
 	var plus_pres: Variant = _nuit.flot.le_plus_pres(_heros.global_position, INF)
 	_verifier(plus_pres == null or plus_pres.ou.distance_to(_heros.global_position) > loin_des_vrais - 14.0, "les vrais sont autour du héros (le plus loin à %.0f m)" % loin_des_vrais)
-	for i in 6 * 120:
+	# Jusqu'à l'aube, pas plus : la herse les retient plus longtemps depuis qu'elle est épaissie (#1570).
+	while _nuit.en_cours() and _nuit.heure < _nuit.suite.aube_s():
 		await _images(10)
-		if not _nuit.en_cours():
-			break
-	_verifier(not _nuit.en_cours(), "personne ne se bat : la grande salle tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	_verifier(not _nuit.en_cours() and _nuit.heure < _nuit.suite.aube_s(), "personne ne se bat : la grande salle tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	# La foule simple n'a pas de nœud : chacun de ses gestes a quand même sa ligne au journal.
 	var un: Variant = _nuit.flot.le_plus_pres(Vector3(0, 7, 70), INF)
 	if un != null:
