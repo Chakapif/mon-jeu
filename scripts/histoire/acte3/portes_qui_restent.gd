@@ -1,0 +1,38 @@
+extends Node
+## =============================================================================
+## portes_qui_restent.gd — Les portes de Morvan, encore là quand la partie se rouvre
+## =============================================================================
+## Décor de 12_le_visiteur.json, dès que Morvan est parti. Ses portes sont posées par sa scène
+## (visiteur.gd) et s'en allaient avec le jeu fermé : ici, elles reviennent quand le héros est
+## dans la cour, au même endroit (« cour »), s'il n'y en a pas déjà.
+
+const PortailsDeMorvan := preload("res://scripts/histoire/acte3/portails_de_morvan.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+
+var _deroulement
+var _cour := Vector3.ZERO
+var _cour_m := 30.0
+var _attente := 1.0
+
+
+func poser(deroulement, decor: Dictionary) -> void:
+	_deroulement = deroulement
+	_cour = Vector3(decor["cour"][0], 0.0, decor["cour"][1])
+	_cour_m = float(decor.get("cour_m", 30.0))
+
+
+func _process(delta: float) -> void:
+	_attente -= delta
+	if _attente > 0.0 or _deroulement == null:
+		return
+	_attente = 1.0
+	var histoire := get_node_or_null("/root/Histoire")
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if histoire == null or heros == null or histoire.has_node(PortailsDeMorvan.NOM) or PassageMonde.de(heros).ailleurs():
+		return
+	var vers := _cour - heros.global_position
+	vers.y = 0.0
+	if vers.length() > _cour_m:
+		return
+	PortailsDeMorvan.poser(histoire, _deroulement, _cour, vers.normalized() if vers.length() > 1.0 else Vector3.FORWARD)
+	get_node("/root/Debug").noter("histoire", "les portes de Morvan sont toujours dans la cour")
