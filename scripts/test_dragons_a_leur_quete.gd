@@ -13,7 +13,7 @@ const Histoire := preload("res://scripts/histoire/histoire.gd")
 const LAC := Vector3(67.0, 1.5, -104.0)
 const TROIS_HEURES := 10800.0
 const FIN := "fait:fin_eteinte"
-const FAITES := 25  # moins : le test s'est arrêté en route
+const FAITES := 26  # moins : le test s'est arrêté en route
 
 var _venues := []   # ["dragons", "signes" ou "la"]
 
@@ -138,8 +138,17 @@ func _apres_la_fin() -> void:
 	print("\n-- L'histoire finie --")
 	_joueur.histoire.noter(FIN)
 	_venues.clear()
-	var passe := _avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 8000.0)
-	_verifier(_venues.has(["dragons", "signes"]) and _horloge.etat("dragons") == Horloge.LA, "ils reviennent à leur heure, avec leurs signes (%.0f s après)" % passe)
+	var passe := 0.0
+	while passe < 8000.0 and _horloge.etat("dragons") != Horloge.LA:
+		_horloge.avancer(0.5)
+		passe += 0.5
+		# L'étoile d'après la fin tombe et s'éteint en temps réel : poussée d'un coup, l'horloge l'attendrait.
+		if _horloge.etat("etoiles") == Horloge.LA and _horloge.depuis("etoiles") > float(_horloge.reglages["evenements"]["etoiles"]["reste_s"]):
+			_horloge.finir("etoiles")
+	await _secondes(1.0)
+	_verifier(_venues.has(["dragons", "signes"]) and _horloge.etat("dragons") == Horloge.LA, "ils reviennent à leur heure, avec leurs signes (%.0f s après ; venues : %s)" % [
+		passe, _venues.map(func(v: Array) -> String: return v[0]).slice(-6)])
+	_verifier(_evenement().est_la_manche(), "Cethiel et Vorndrak sont au rendez-vous")
 	_verifier(passe > 600.0, "pas dans la minute qui suit la fin")
 
 
