@@ -63,6 +63,7 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	battement(p, "le combat de l'étape")
 	if _monte:
 		return _monter(p)
 	return frapper(p)
@@ -95,6 +96,7 @@ func _monter(p) -> bool:
 	_pv_min = mini(_pv_min, v)
 	var la := _ici(p)
 	var sur_la_rampe := la.y > 0.6
+	battement(p, "phare, sommet : %.1f m de haut, %.1f m de l'axe, %s" % [la.y, _a_plat(la).length(), _dit])
 	if _se_defendre(p, sur_la_rampe):
 		return true
 	if vivant(cible):
@@ -172,13 +174,13 @@ func _angle_au_cap(p, vers: Vector3) -> float:
 
 ## Qui l'a touché il y a peu, ou s'approche : il le combat (sur la rampe, sans marcher vers lui).
 func _se_defendre(p, sur_la_rampe: bool) -> bool:
-	if vivant(cible) and distance(p, cible) < RIPOSTE_M:
+	if vivant(cible) and distance(p, cible) < RIPOSTE_M and not sans_effet(p):
 		rester = sur_la_rampe
 		frapper(p)
 		return true
-	var lui: Node3D = p._ennemi_proche(MENACE_M)
+	var lui: Node3D = ennemi_menacant(p, MENACE_M)
 	if lui == null and p._temps - _touche_a < TOUCHE_S:
-		lui = p._ennemi_proche(RIPOSTE_M)
+		lui = ennemi_menacant(p, RIPOSTE_M, true)
 	if lui == null:
 		return false
 	lacher(p)
