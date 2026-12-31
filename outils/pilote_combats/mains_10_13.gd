@@ -16,6 +16,7 @@ extends RefCounted
 ## Chaque geste compte (gestes) et peut aller au journal par « noter » (un Callable).
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const MOUVEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const ECART_RAD := 0.07   # en dessous, il ne tourne plus (comme pilote_alpha.gd, _orienter)
 const CLIC_S := 0.6       # entre deux clics droits sur la même cible
@@ -55,6 +56,14 @@ func image_suivante() -> void:
 		await arbre._attendre(1.0 / 60.0)
 	else:
 		await arbre.physics_frame
+
+
+## La carte des chemins de l'endroit où il est : celle de la carte, ou celle de l'autre monde.
+func carte_des_chemins() -> Node:
+	var passage: Node = PassageMonde.de(heros)
+	if passage != null and passage.ailleurs():
+		return passage.monde.get("navigation") as Node if is_instance_valid(passage.monde) else null
+	return Navigation.pour(heros)
 
 
 ## Le cap du héros (lu) : W y mène.
@@ -167,7 +176,7 @@ func bondir_en_arriere(zones: Array, loin := 6.0) -> bool:
 	var point := heros.global_position - devant() * loin
 	if zones.any(func(z: Array) -> bool: return z[1].call(point)):
 		return false
-	var carte: Node = Navigation.pour(heros)
+	var carte: Node = carte_des_chemins()
 	if carte != null and carte.est_prete():
 		var sol: Vector3 = carte.point_praticable(point)
 		if Vector2(sol.x - point.x, sol.z - point.z).length() > 1.0 or absf(sol.y - heros.global_position.y) > 1.5:
@@ -276,7 +285,7 @@ func prochain_pas(vers: Vector3) -> Vector3:
 		_route_a = _temps
 		_route_vers = vers
 		_route = PackedVector3Array()
-		var carte: Node = Navigation.pour(heros)
+		var carte: Node = carte_des_chemins()
 		if carte != null and carte.est_prete():
 			_route = carte.chemin(heros.global_position, vers)
 	for point: Vector3 in _route:
@@ -378,7 +387,7 @@ func coups_annonces(centre: Vector3, rayon: float) -> Array:
 ## [param prefere]. null : aucune.
 func sortie(zones: Array, menaces: Array, prefere: Vector3, loin_max := 9.0) -> Variant:
 	var ici := heros.global_position
-	var carte: Node = Navigation.pour(heros)
+	var carte: Node = carte_des_chemins()
 	var espace := heros.get_world_3d().direct_space_state
 	var choisie: Variant = null
 	var meilleur := INF

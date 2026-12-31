@@ -7,11 +7,15 @@ extends RefCounted
 ##   var portes := Portes.new(mains, etape)
 ##   portes.jouer(delta)   à chaque image ; faux : il ne sait plus quoi faire (« echec »)
 ## Sur la carte : à pied jusque devant la porte du monde de l'étape, puis dedans. Là-bas : à pied
-## jusqu'au combat, le duel (Benkei, Talos), puis le portail du retour.
+## jusqu'au combat, le duel (Benkei, Talos), puis le portail du retour. Les gardes du lieu
+## (les morts des rives, defense.gd) se battent avant le duel, pas pendant.
 ## Les duels viennent de pilote_benkei.gd et pilote_talos.gd (les pilotes des tests, qui écrivent
 ## le cap et lancent par le code), pour une arme de tir : de loin contre l'un, dessous l'autre.
 
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Defense := preload("res://outils/pilote_combats/defense.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]
@@ -41,6 +45,8 @@ var _coince_s := 0.0
 var _coince := 0
 var _dit := ""
 var _bas := 1.0
+var _defense: Defense
+var _vivres
 
 
 func _init(mains: Mains, etape: Dictionary) -> void:
@@ -51,6 +57,11 @@ func _init(mains: Mains, etape: Dictionary) -> void:
 
 func vie_au_plus_bas() -> int:
 	return roundi(_bas * 100.0)
+
+
+func lacher() -> void:
+	if _defense != null:
+		_defense.lacher(_mains)
 
 
 func jouer(delta: float) -> bool:
@@ -64,6 +75,16 @@ func jouer(delta: float) -> bool:
 	if passage == null:
 		echec = "pas de passage entre les mondes sur cette carte"
 		return false
+	if _defense == null:
+		var mains := Mains10.new(_joueur.get_tree(), _joueur)
+		mains.noter = _mains.noter
+		var vivres := Vivres.new(mains, _joueur.get_tree(), _joueur)
+		vivres.noter = _mains.noter
+		_defense = Defense.new(mains, vivres, _joueur.get_tree(), _joueur)
+		_vivres = Vivres.new(_mains, _joueur.get_tree(), _joueur)
+		_vivres.noter = _mains.noter
+	if not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
+		return true
 	if not passage.ailleurs():
 		return _vers_la_porte(delta)
 	var monde: Node3D = passage.monde
@@ -72,6 +93,11 @@ func jouer(delta: float) -> bool:
 		if _duel == null:
 			echec = "personne à battre dans « %s »" % passage.nom
 			return false
+		if _en_duel(passage):
+			if _vivres.image(true):
+				_mains.arreter()  # une demi-seconde, le sac ouvert : une potion
+				return true
+			_vivres.boire_si_il_faut()
 		if _duel.get("armes") != null:
 			_contre_benkei(monde, delta)
 		else:
@@ -84,6 +110,16 @@ func jouer(delta: float) -> bool:
 		return true
 	_traverser(portail, delta)
 	return true
+
+
+# Benkei réveillé, Talos en marche : leurs gardes ne bougent plus, il n'y a plus qu'eux.
+func _en_duel(passage: Node) -> bool:
+	if not _a_vaincre or not passage.ailleurs() or not is_instance_valid(passage.monde) or _gagne():
+		return false
+	var duel := passage.monde.get("combat") as Node3D
+	if duel == null:
+		return false
+	return duel.etat != (duel.Etat.STATUE if duel.get("armes") != null else duel.Etat.ATTEND)
 
 
 func _gagne() -> bool:
@@ -131,7 +167,8 @@ func _marcher(but: Vector3, pres: float, delta: float) -> bool:
 		_mains.arreter()
 		return true
 	var pas := but
-	var carte: Node = Navigation.pour(_joueur)
+	var passage: Node = PassageMonde.de(_joueur)
+	var carte: Node = passage.monde.get("navigation") as Node if passage != null and passage.ailleurs() else Navigation.pour(_joueur)
 	if carte != null and carte.est_prete():
 		var route: Array = Array(carte.chemin(ici, but))
 		# La carte des chemins d'un autre monde (celle qu'il a quittée) mène ailleurs : tout droit.
@@ -242,7 +279,14 @@ func _contre_benkei(monde: Node3D, delta: float) -> void:
 	var ici := _plan(monde, _joueur.global_position)
 	if _duel.etat == _duel.Etat.STATUE:
 		_dire("il monte sur le pont, vers la statue")
-		_marcher(_duel.global_position, 2.0, delta)  # il se réveille quand on approche
+		# Par le bout du pont, dans son axe : tout droit, il passerait dessous, dans la rivière.
+		if (absf(ici.y) > 1.6 or monde.to_local(_joueur.global_position).y < -0.8) or absf(ici.x) > 19.5:
+			_marcher(monde.to_global(Vector3(18.5 * (1.0 if ici.x >= 0.0 else -1.0), 0.0, 0.0)), 0.8, delta)
+			return
+		var vers := (_duel.global_position - _joueur.global_position) * Vector3(1, 0, 1)
+		_mains.tourner_vers(_duel.global_position)
+		_mains.courir(vers)  # il se réveille quand on approche
+		_debloquer(vers, delta)
 		return
 	_dire("le duel sur le pont")
 	if _duel._forme != _zone:  # chaque coup d'une série se lit à part

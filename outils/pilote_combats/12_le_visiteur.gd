@@ -119,6 +119,7 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 	if _portes != null:
 		if _joueur_la(_pilote):
 			_portes._mains.lacher_tout()
+			_portes.lacher()
 		bilan = {"etape": _cle, "finie": _etape_passee(_cle), "duree_s": roundi(_temps - _depart), "vie_au_plus_bas": _portes.vie_au_plus_bas(), "echec": _echec}
 		_noter("étape %s %s en %d s, vie au plus bas %d %%%s" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"], " ; " + _echec if _echec != "" else ""])
 		return

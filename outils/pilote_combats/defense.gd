@@ -31,6 +31,7 @@ var _zones_vues := {}
 var _cible: Node3D = null
 var _frappe_a := -100.0
 var _vie := -1
+var _se_bat := false
 
 
 func _init(mains, vivres, arbre: SceneTree, heros: CharacterBody3D) -> void:
@@ -91,6 +92,29 @@ func jouer() -> bool:
 	_mains.tourner_vers(cible.global_position)
 	_tirer(cible, pres > LOIN_M and zones.is_empty())
 	return true
+
+
+## Pour un module qui marche avec d'autres mains (16_les_cinq_prisonniers/mains.gd) : une seule
+## paire à la fois, l'autre lâche tout avant. Vrai tant qu'il se bat.
+func jouer_a_la_place_de(autres, delta: float) -> bool:
+	if jouer():
+		if not _se_bat:
+			_se_bat = true
+			autres.lacher_tout()
+			autres.noter("attaqué : il se bat")
+		_mains.appliquer(delta)
+		return true
+	lacher(autres)
+	return false
+
+
+func lacher(autres = null) -> void:
+	if not _se_bat:
+		return
+	_se_bat = false
+	_mains.lacher_tout()
+	if autres != null:
+		autres.noter("plus personne contre lui, %d abattus en tout : il repart" % abattus)
 
 
 ## Éveillés contre lui, à portée d'un tir.
