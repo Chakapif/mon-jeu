@@ -16,7 +16,6 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] L'info-bulle des touches 2 et 4 : la ligne « Allumée » se comprend.
 - [ ] La carte violette « Trois coups » : son texte tient dans la carte, et trois points s'affichent au lieu de quatre.
 - [ ] Avec un bouclier, la touche restée allumée se remarque.
-- [ ] Le Tourbillon allumé n'a pas de dégâts à doubler : il part tout de suite, c'est tout, en attendant le Rocher de feu.
 - [ ] Un gros coup enlève tout ce qu'il vaut dès la vague 4, et Luthien n'annonce plus d'os ensorcelés.
 
 ## Étape 2, le chevalier : à regarder en jeu, sur Jeanzantest
@@ -47,6 +46,23 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] La caméra suit les trois chutes sans donner mal au cœur.
 - [ ] Sur une île volante : il ne replonge pas au-dessus du vide, mais il peut encore plonger vers le bord.
 
+## Étape 4, le magicien : à regarder en jeu, sur Jeanzantest
+
+- [ ] Boule de feu gardée : une par seconde. Le rond au sol, la barre et le bruit qui reviennent chaque seconde ne fatiguent pas ?
+- [ ] En fuyant, le héros se tourne à chaque départ de boule : est-ce que ça gêne ?
+- [ ] Baiser de dragon allumé : on voit que la flamme est deux fois plus large, et qui brûle ensuite.
+- [ ] Une foule de 60 ennemis qui brûle : l'image ne saccade pas, et les petits nombres de dégâts restent lisibles.
+- [ ] Rocher de feu éteint : on le voit pendre et grossir au-dessus de la cible, même de près, même en regardant vers le bas.
+- [ ] Sa chute : il pèse lourd ? La secousse de la caméra, la poussière et le cratère sont-ils assez forts, sans donner mal au cœur ?
+- [ ] Ses quatre bruits (grondement, départ, choc, pierres) : choisis sans les avoir écoutés, à régler dans `sons.json`.
+- [ ] Marcher à 40 % pendant 3 s : la pose du corps est-elle belle ? Dans une foule, est-ce jouable ou trop risqué ?
+- [ ] Allumé, il tombe de plus haut et tout de suite : on comprend que c'est le même sort ?
+- [ ] Allumé en pleine préparation : rappuyer le fait tomber aussitôt.
+- [ ] La carte violette « Rocher aspirant » : son texte tient dans la carte, et on voit la spirale orange serrer la foule avant le choc.
+- [ ] L'icône du Rocher, qui servait à l'arbre de talents : elle ne se confond pas avec la Pluie de météores.
+- [ ] Le Tourbillon manque-t-il, pour qui n'a pas la carte ?
+- [ ] Contre un mur, sous un toit et sur un dragon en vol : le Rocher tombe là où l'on s'y attend.
+
 ## À lancer au coucher
 
 - [ ] La liste complète des tests.
@@ -57,10 +73,13 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] `test_pouvoirs` : « les météores touchent le dragon à 12 m du sol » est rouge depuis que le dragon de l'île se pose, avant les quatre coups.
 - [ ] `test_magicien` : le Baiser de dragon qui touche le dragon vert à 25 m en vol est rouge aussi avant les quatre coups.
 - [ ] `test_six_sorts` : deux rouges sur la jauge du coup ultime, à l'arme blanche. Les dégâts doublés la remplissent plus vite : contre Cethiel, 55 s pour l'elfe au lieu de 67 à l'arc et 63 à l'arbalète, contre un dragon 11 s à l'arc et 8,5 s à l'arbalète au lieu de 17 et 15. À régler avec la force, à l'étape 4, puis corriger la phrase sur la jauge dans `MON_JEU_CONTEXT.md`.
+- [ ] Dedans, `test_meteores_mur`, `test_pouvoirs`, `test_sorts_realistes` et `test_rochers_roulants` : le Rocher passe par le code des météores (`meteore_du_heros.gd`) et par celui de la spirale (`tourbillon.gd`).
+- [ ] Dedans, `test_cartes_personnage`, `test_premiere_amelioration`, `test_ecran_cartes`, `test_cartes_couleurs` : la carte « Rocher aspirant » entre dans le tirage, et trois cartes de magie se réveillent aussi avec la robe.
 - [ ] À la réunion avec la carte des mines : elle ne reçoit rien, `quatre_coups` y reste éteint. Vérifier que son Coup brutal se charge toujours en quatre coups, que la touche 1 de l'arc y rapproche toujours la flèche explosive, et que sa limite par coup est toujours là (`os_ensorceles` dans `assauts_ennemis.json`).
 
 ## Réglages
 
 `quatre_coups` dans `scripts/bdd/data/styles.json` : `coups`, `duree_s`, `degats_en_plus`, `part_d_etourdissement`, `reste_allumee`, `part_d_armure`, `soin_max_par_lancer`.
 L'attente du Coup brutal éteint, et ce que les deux touches font de plus allumées (`allumee` : `rebonds`, `portee_rebond_m`, `passages`, `nombre`, `ecart_degres`, `comme_de_m`, `plongeons`, `part_des_suivants`) : `scripts/bdd/data/jeanzantest/capacites.json`.
-Les cartes « Soin » et « Trois plongeons » : `soin_allume` et `trois_plongeons` dans `scripts/bdd/data/ameliorations.json`.
+Le Rocher de feu : `rocher_de_feu` dans `scripts/bdd/data/capacites.json` (`degats`, `rayon_explosion`, `incantation_s`, `facteur_vitesse`, `chute_s`), son `aspiration` et la brûlure (`brule_part`, `brule_s`) dans `jeanzantest/capacites.json`.
+Les cartes « Soin », « Trois plongeons » et « Rocher aspirant » : `soin_allume`, `trois_plongeons` et `rocher_aspirant` dans `scripts/bdd/data/ameliorations.json`.

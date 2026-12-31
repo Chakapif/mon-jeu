@@ -1030,6 +1030,10 @@ sort qui blesse le donne à `Debug.annoncer_coup(sort, lancer)` juste avant de f
 les cartes « Soin » et « Soif de sang » ne reconnaissent pas ses coups. Ce qui vole le garde
 avec lui : deux haches peuvent être en l'air à la fois.
 
+`a_la_place` (`quatre_coups` dans `styles.json`) : `{"ancien": "nouveau"}`, un sort des styles
+qui en remplace un autre quand le système est allumé. Le nouveau prend sa touche, son niveau et
+ce que la tenue lui donne.
+
 `systeme` (`ameliorations.json`) : la carte n'est proposée que si ce système est allumé.
 `si_systeme` marche aussi pour une carte. `{max}` dans son `effet` : `soin_max_par_lancer`.
 
