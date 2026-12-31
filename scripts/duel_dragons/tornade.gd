@@ -246,7 +246,7 @@ func _porter(joueur: Node3D, delta: float) -> void:
 	var porte_: Array = _portes[joueur]
 	porte_[3] += delta
 	porte_[0] += TAU * float(reglages["tours_par_s"]) * delta
-	var ici := global_position + Vector3(sin(porte_[0]), 0.0, cos(porte_[0])) * porte_[1]
+	var ici: Vector3 = global_position + Vector3(sin(porte_[0]), 0.0, cos(porte_[0])) * porte_[1]
 	var direction: Vector3 = joueur.direction_demandee() if joueur.has_method("direction_demandee") else Vector3.ZERO
 	direction.y = 0.0
 	# Pris, il est d'abord aspiré : la touche de course qu'il tenait en entrant ne le ressort pas.
