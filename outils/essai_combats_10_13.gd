@@ -512,7 +512,12 @@ func _talent_a_prendre(talents) -> String:
 ## Comme un joueur qui voit « point à placer » : N, un clic sur la case, N.
 func _placer_les_points() -> void:
 	var talents = root.get_node("Joueur").get("talents")
-	if talents == null or talents.points_restants() <= 0 or _talent_a_prendre(talents) == "":
+	if talents == null:
+		return
+	# Un sort appris et sans case ne sert à rien : contre le Griffon, sans Flèche explosive, le chrono
+	# finit une fois sur deux (047096 perdu, 047133 gagné à dix-neuf secondes près).
+	var sans_case: bool = talents.rang("fleche_explosive") > 0 and not "fleche_explosive" in root.get_node("Joueur").personnage.sorts.obtenir_barre()
+	if not sans_case and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
 		return
 	await _carte_prete()
 	# Personne n'ouvre ses talents avec un ennemi sur lui.
@@ -559,6 +564,7 @@ func _placer_les_points() -> void:
 			continue
 		_dire("point placé : %s (%d restants)" % [choix, talents.points_restants()])
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
+	await _mettre_dans_la_barre(panneau, "fleche_explosive", ["boule_de_feu", "tir_en_eventail"])
 	if is_instance_valid(panneau) and panneau.visible:
 		await _appuyer(KEY_N)
 
