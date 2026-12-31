@@ -112,6 +112,7 @@ func _lancer() -> void:
 	if tisse != null:
 		tisse._maudits.clear()
 	await _attendre(0.5)
+	_lignes.append("%d ennemis sur la carte, %d gens ; " % [get_nodes_in_group("ennemis").size(), get_nodes_in_group("pnj_amicaux").size()])
 	_lignes.append("%d ennemis à l'écran, %d barres à plat montrées, %dx%d, rendu %s" % [quarante.size(),
 		barres.montrees().size(), TAILLE.x, TAILLE.y, RenderingServer.get_video_adapter_name()])
 	_chronometrer(barres)
@@ -123,7 +124,7 @@ func _lancer() -> void:
 	await _mesurer("après (barres à plat)")
 	var redessins: int = barres.dessins_faits
 	await _attendre(1.0)
-	_lignes.append("tout immobile : %d redessins en 60 images" % (barres.dessins_faits - redessins))
+	_lignes.append("en jeu une seconde, les ennemis figés (les gens du village marchent) : %d redessins sur 60 images" % (barres.dessins_faits - redessins))
 	await _chronometrer_dessin(barres)
 	var fichier := FileAccess.open(_dossier.path_join("mesures.txt"), FileAccess.WRITE)
 	fichier.store_string("\n".join(_lignes) + "\n")
@@ -171,6 +172,8 @@ func _chronometrer(barres: CanvasLayer) -> void:
 		var refaits: int = barres.empilements
 		var gardes: int = barres.empilements_gardes
 		var temps := 0
+		barres.chrono = {}
+		barres.chronometre = true
 		for i in IMAGES_CHRONO:
 			if cas == "la caméra tourne":
 				camera.rotation = tourne + Vector3(0.0, 0.12 * sin(i * 0.03), 0.0)
@@ -180,12 +183,17 @@ func _chronometrer(barres: CanvasLayer) -> void:
 			var debut := Time.get_ticks_usec()
 			barres._process(1.0 / 60.0)
 			temps += Time.get_ticks_usec() - debut
+		barres.chronometre = false
 		camera.rotation = tourne
 		for k in ennemis.size():
 			ennemis[k].global_position = places[k]
 		_lignes.append("nœud des barres, processeur, %s : %.3f ms par image (moyenne sur %d images à 60 par seconde ; empilements refaits %d, gardés %d)"
 			% [cas, float(temps) / IMAGES_CHRONO / 1000.0, IMAGES_CHRONO, barres.empilements - refaits,
 			barres.empilements_gardes - gardes])
+		var parts: Array = []
+		for partie: String in barres.chrono:
+			parts.append("%s %.3f" % [partie, float(barres.chrono[partie]) / IMAGES_CHRONO / 1000.0])
+		_lignes.append("    par partie, ms par image : " + ", ".join(parts))
 	for i in 30:
 		barres._process(1.0 / 60.0)
 

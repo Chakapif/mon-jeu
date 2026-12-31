@@ -82,6 +82,7 @@ class Barre:
 	var monde_vu := Vector3.INF      # l'ancre dans le monde, à la dernière image refaite
 	var rayon_depuis := Vector3.INF  # la caméra au dernier rayon
 	var rayon_vers := Vector3.INF    # l'ancre au dernier rayon
+	var revoir_passe := 0            # trop loin : rien à revoir avant cette passe
 	var cote_vise := 0.0
 	var echelle := 1.0
 	var opacite := 0.0
@@ -156,6 +157,9 @@ var _exclus: Array[RID] = []
 var _lunette := false
 var dessin_us := 0         ## temps passé à dessiner, en microsecondes (l'outil de mesure le lit)
 var dessins_faits := 0     ## images redessinées
+var chronometre := false   ## vrai : le temps de chaque partie s'ajoute dans [member chrono]
+var chrono := {}           ## partie -> microsecondes (l'outil de mesure les lit)
+var _top := 0
 var _fournisseurs: Array = []
 
 
@@ -208,7 +212,9 @@ func _ready() -> void:
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 	_barres_allumees = actif()
 	for cle: String in ["frequence_hz", "vitesse_glissement", "pas_max_px", "fondu_s", "case_effet_cible_px",
-			"case_effet_px", "hauteur_cible_px", "hauteur_px", "garde_empilement_px", "rayon_bouge_m", "rayon_age_passes"]:
+			"case_effet_px", "hauteur_cible_px", "hauteur_px", "garde_empilement_px", "rayon_bouge_m", "rayon_age_passes",
+			"distance_pleine_m", "distance_max_m", "distance_fondu_m", "echelle_loin", "opacite_autres", "largeur_cible_px",
+			"largeur_px", "incantation_cible_px", "incantation_px", "loin_marge_m"]:
 		_r[cle] = float(reglages[cle])
 	_noms_allumes = noms_actifs()
 	_noms_voulus = noms_voulus()
@@ -259,7 +265,9 @@ func _process(delta: float) -> void:
 	if _depuis >= 1.0 / _r["frequence_hz"]:
 		_depuis = 0.0
 		_placer(camera)
+	_chrono("")
 	_glisser(camera, delta, _change)
+	_chrono("glissement")
 	_sale = _sale or _change
 	var souris := dessin.get_local_mouse_position()
 	if _sale or souris != _souris:
@@ -274,7 +282,18 @@ func _process(delta: float) -> void:
 
 # --- Chaque passe : qui a une barre, à quelle taille, poussée de combien -------------
 
+# Le temps depuis le dernier appel s'ajoute à [param partie] ("" : on part de maintenant).
+func _chrono(partie: String) -> void:
+	if not chronometre:
+		return
+	var t := Time.get_ticks_usec()
+	if partie != "":
+		chrono[partie] = int(chrono.get(partie, 0)) + t - _top
+	_top = t
+
+
 func _placer(camera: Camera3D) -> void:
+	_chrono("")
 	_passe += 1
 	var cible := _cible()
 	_tisse = get_tree().get_first_node_in_group(Tisseombre.GROUPE)
@@ -286,11 +305,11 @@ func _placer(camera: Camera3D) -> void:
 		if joueur is CollisionObject3D:
 			_exclus.append(joueur.get_rid())
 	for ennemi: Node in (get_tree().get_nodes_in_group("ennemis") if _barres_allumees else []):
-		var ancre := ennemi.get_node_or_null("BarreVie") as Node3D
-		if ancre == null or not ennemi is Node3D:
-			continue
 		var cle := ennemi.get_instance_id()
-		if not _barres.has(cle):
+		if _barres.has(cle):
+			continue
+		var ancre := ennemi.get_node_or_null("BarreVie") as Node3D
+		if ancre != null and ennemi is Node3D:
 			var neuve := Barre.new()
 			neuve.ennemi = ennemi
 			neuve.ancre = ancre
@@ -304,6 +323,7 @@ func _placer(camera: Camera3D) -> void:
 			neuve.nom = true
 			neuve.hauteur = float(reglages["noms"]["hauteur_m"])
 			_barres[cle] = neuve
+	_chrono("collecte")
 	var montrees: Array = []
 	# Les rayons d'abord pour les barres jamais vérifiées, puis les plus anciens.
 	var a_verifier: Array = []
@@ -314,6 +334,8 @@ func _placer(camera: Camera3D) -> void:
 				_noter_retiree(barre, "disparu")
 			_barres.erase(cle)
 			continue
+		if barre.revoir_passe > _passe and barre.ennemi != cible:
+			continue  # encore loin, il n'a pas pu arriver
 		var avant := barre.opacite_visee > 0.0
 		var pourquoi := _sans_barre(barre, camera, cible)
 		if pourquoi != "":
@@ -324,6 +346,7 @@ func _placer(camera: Camera3D) -> void:
 				_noter_retiree(barre, pourquoi)
 			continue
 		a_verifier.append(barre)
+	_chrono("tri")
 	# Un rayon seulement pour ce qui a bougé, ce qui était derrière un mur, ou ce qui n'a pas
 	# été vérifié depuis « rayon_age_passes » passes.
 	var bouge: float = _r["rayon_bouge_m"]
@@ -341,6 +364,7 @@ func _placer(camera: Camera3D) -> void:
 		barre.rayon_depuis = depuis
 		barre.rayon_vers = vers
 		barre.mur = mur
+	_chrono("rayons")
 	for barre: Barre in a_verifier:
 		if barre.rayon_passe < 0 or barre.mur:
 			_change = _change or barre.opacite_visee > 0.0
@@ -353,7 +377,9 @@ func _placer(camera: Camera3D) -> void:
 		else:
 			_mesurer(barre, camera, barre.ennemi == cible)
 		montrees.append(barre)
+	_chrono("mesures")
 	_empiler(montrees)
+	_chrono("empilement")
 	montrees = montrees.filter(func(b: Barre) -> bool: return b.forme != CACHEE)
 	# Ne glissent et ne se dessinent que celles qui se voient ou s'effacent encore.
 	var actives: Array = _barres.values().filter(func(b: Barre) -> bool: return b.opacite > 0.0 or b.opacite_visee > 0.0)
@@ -374,6 +400,7 @@ func _placer(camera: Camera3D) -> void:
 		_nombre_note = vies
 		_depuis_note = 0.0
 		get_node("/root/Debug").noter("barres", "barres à l'écran : %d" % vies)
+	_chrono("fin de passe")
 
 
 # "" si l'ennemi a une barre à cette passe, sinon pourquoi pas.
@@ -388,7 +415,10 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 	# Le moins cher d'abord : la plupart des ennemis de la carte sont loin.
 	var ou := barre.point()
 	var loin := camera.global_position.distance_to(ou)
-	if loin > float(reglages["distance_max_cible_m" if ennemi == cible else "distance_max_m"]):
+	var au_plus := float(reglages["distance_max_cible_m"]) if ennemi == cible else _r["distance_max_m"]
+	if loin > au_plus:
+		# Revu dans une passe par « loin_marge_m » de trop : ni lui ni la caméra ne vont si vite.
+		barre.revoir_passe = _passe + mini(int((loin - au_plus) / _r["loin_marge_m"]), 8)
 		return "loin"
 	if camera.is_position_behind(ou):
 		return "derrière"
@@ -416,7 +446,9 @@ func _sans_nom(barre: Barre, camera: Camera3D) -> String:
 	if camera == null:
 		return "sans caméra"
 	var ou := barre.point()
-	if camera.global_position.distance_to(ou) > float(reglages["noms"]["distance_max_m"]):
+	var loin := camera.global_position.distance_to(ou)
+	if loin > float(reglages["noms"]["distance_max_m"]):
+		barre.revoir_passe = _passe + mini(int((loin - float(reglages["noms"]["distance_max_m"])) / _r["loin_marge_m"]), 8)
 		return "loin"
 	if camera.is_position_behind(ou):
 		return "derrière"
@@ -486,12 +518,12 @@ func _mesurer_le_nom(barre: Barre, camera: Camera3D) -> void:
 func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
 	var loin := camera.global_position.distance_to(barre.point())
 	barre.distance = loin
-	var pleine := float(reglages["distance_pleine_m"])
-	var fin := float(reglages["distance_max_m"])
+	var pleine: float = _r["distance_pleine_m"]
+	var fin: float = _r["distance_max_m"]
 	var t := clampf((loin - pleine) / maxf(fin - pleine, 0.01), 0.0, 1.0)
-	barre.echelle = 1.0 if est_cible else lerpf(1.0, float(reglages["echelle_loin"]), t)
-	var fondu := float(reglages["distance_fondu_m"])
-	var opacite := 1.0 if est_cible else float(reglages["opacite_autres"]) \
+	barre.echelle = 1.0 if est_cible else lerpf(1.0, _r["echelle_loin"], t)
+	var fondu: float = _r["distance_fondu_m"]
+	var opacite: float = 1.0 if est_cible else _r["opacite_autres"] \
 		* (1.0 - clampf((loin - fondu) / maxf(fin - fondu, 0.01), 0.0, 1.0))
 	barre.opacite_visee = opacite
 	var personnage = barre.ennemi.get("personnage")
@@ -516,12 +548,12 @@ func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
 
 # Largeur et hauteur du bloc : les effets dessus, la vie, le coup dessous.
 func _taille(barre: Barre, est_cible: bool) -> Vector2:
-	var largeur := float(reglages["largeur_cible_px" if est_cible else "largeur_px"]) * barre.echelle
-	var hauteur := float(reglages["hauteur_cible_px" if est_cible else "hauteur_px"]) * barre.echelle
+	var largeur: float = _r["largeur_cible_px" if est_cible else "largeur_px"] * barre.echelle
+	var hauteur: float = _r["hauteur_cible_px" if est_cible else "hauteur_px"] * barre.echelle
 	if not barre.coup.is_empty():
-		hauteur += float(reglages["incantation_cible_px" if est_cible else "incantation_px"]) * barre.echelle + 1.0
+		hauteur += _r["incantation_cible_px" if est_cible else "incantation_px"] * barre.echelle + 1.0
 	if not barre.effets.is_empty():
-		hauteur += float(reglages["case_effet_cible_px" if est_cible else "case_effet_px"]) * barre.echelle + 2.0
+		hauteur += _r["case_effet_cible_px" if est_cible else "case_effet_px"] * barre.echelle + 2.0
 	return Vector2(roundf(largeur), roundf(hauteur))
 
 
