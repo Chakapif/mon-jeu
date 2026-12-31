@@ -4131,7 +4131,8 @@ func _essai_du_marche() -> void:
 		"tout droit": [but],
 		"à gauche de Thibault": [Vector3(84.0, 0.0, -13.3), but],
 		"à droite de Thibault": [Vector3(84.0, 0.0, -16.7), but],
-		"recul de 5 m et grand détour": [Vector3(90.0, 0.0, -15.0), Vector3(90.0, 0.0, -9.5), Vector3(77.0, 0.0, -9.5), but],
+		"recul de 2 m, puis par le devant des étals": [Vector3(88.0, 0.0, -15.0), Vector3(88.0, 0.0, -9.5), Vector3(78.5, 0.0, -9.5), Vector3(77.0, 0.0, -11.5)],
+		"par derrière les étals": [Vector3(86.5, 0.0, -16.4), Vector3(80.0, 0.0, -16.2), Vector3(78.5, 0.0, -15.5)],
 	}
 	var traces := {}
 	for nom: String in essais:
@@ -4230,7 +4231,12 @@ func _aux_touches_vers(point: Vector3, limite: float) -> String:
 			_touche(KEY_W, false)
 			_lacher_les_pivots()
 			return ""
-		_orienter(vers)
+		# Trop de biais : il lâche W le temps de se tourner (sinon il tourne en rond autour du
+		# point, 044268, le cercle du détour).
+		var dans_l_axe := _orienter(vers)
+		var ecart := absf(angle_difference(_pivot.rotation.y, atan2(-vers.x, -vers.z))) if _pivot != null else 0.0
+		var w_tenu := dans_l_axe or ecart < 0.6
+		_touche(KEY_W, w_tenu)
 		await physics_frame
 		_temps += 1.0 / 60.0
 		if _essai_marche:
@@ -4242,7 +4248,7 @@ func _aux_touches_vers(point: Vector3, limite: float) -> String:
 					_touches_du_marche[str((qui as Node).name)] = "à %.1f m du but, hauteur %.1f m, en %s" % [
 						Vector2(_joueur.global_position.x - point.x, _joueur.global_position.z - point.z).length(),
 						choc.get_position().y - _joueur.global_position.y, _arrondi(choc.get_position())]
-		immobile = immobile + 1.0 / 60.0 if _joueur.global_position.distance_to(avant) < 0.02 else 0.0
+		immobile = immobile + 1.0 / 60.0 if _joueur.global_position.distance_to(avant) < 0.02 and w_tenu else 0.0
 		avant = _joueur.global_position
 		if immobile > 2.0:
 			break
