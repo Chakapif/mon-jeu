@@ -16,6 +16,7 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coups := preload("res://scripts/mission.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
 const PIED := "Foot"
@@ -50,7 +51,7 @@ var _but := Vector3.ZERO      # où il court
 var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
 var _alerte := 0.0
-var _coup_dans := 0.0
+var _geste_avant := 0.0       # où en était son geste « coupe », de 0 à 1, à l'image d'avant
 
 
 func _ready() -> void:
@@ -151,24 +152,63 @@ func _tenir(delta: float) -> void:
 	var simple: Variant = nuit.flot.le_plus_pres(global_position, FACE_A) if proche == null else null
 	if proche != null or simple != null:
 		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
-		_jouer("coupe")
-		_coup_dans -= delta
-		if _coup_dans <= 0.0:
-			_coup_dans = float(_regles["frappe_s"])
-			_donner_un_coup(proche, simple)
+		_se_battre(proche, simple)
 	else:
+		_lecteur.speed_scale = 1.0
 		_tourner(_regarde - global_position if _alerte > 0.0 else Vector3.FORWARD, delta)
 		_jouer("attente")
+
+
+# Son geste « coupe » dure « frappe_s » ; le coup porte quand la lame passe (« coup_part » du geste).
+func _se_battre(ennemi: Node3D, simple: Variant) -> void:
+	if _lecteur.current_animation != "coupe":
+		_jouer("coupe")
+		_geste_avant = 0.0
+	var duree := _lecteur.current_animation_length
+	_lecteur.speed_scale = duree / float(_regles["frappe_s"])
+	var ici := _lecteur.current_animation_position / maxf(duree, 0.01)
+	var lame := float(_regles["coup_part"])
+	var passe := _geste_avant < lame and ici >= lame if ici >= _geste_avant else (_geste_avant < lame or ici >= lame)
+	_geste_avant = ici
+	if passe:
+		_donner_un_coup(ennemi, simple)
 
 
 func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
 	var part := float(_regles["frappe_part"])
 	if simple != null:
 		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
+		nuit.compter_un_coup("nos lances", simple.mort >= 0.0)
 	elif nuit.est_un_soldat(ennemi):
 		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
+		nuit.compter_un_coup("nos lances", not ennemi.est_vivant())
 	else:  # un chef ou une brute : sa lance n'y fait rien
 		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))
+	marquer_le_coup(ennemi, simple, global_position)
+
+
+## Ce qu'on voit d'un coup des nôtres : une gerbe d'éclats sur l'os ou le fer, et il recule.
+func marquer_le_coup(ennemi: Node3D, simple: Variant, de: Vector3) -> void:
+	var la: Vector3 = (ennemi.global_position if ennemi != null else simple.ou) + Vector3.UP * 1.15
+	Effets.etincelle(nuit, la, "metal")
+	var sens := (la - de) * Vector3(1, 0, 1)
+	if sens.length() < 0.05:
+		return
+	sens = sens.normalized()
+	var recul := float(_regles["recul_m"])
+	if simple != null:
+		simple.ou += sens * recul
+	elif ennemi != null and ennemi.est_vivant():
+		ennemi.repousser(sens, recul)
+		var corps: Node3D = ennemi.modele_racine
+		if not (corps.has_meta("bascule") and is_instance_valid(corps.get_meta("bascule"))):
+			var penche := corps.create_tween()  # il plie sous le coup, puis se redresse
+			corps.set_meta("bascule", penche)
+			var vers := sens.rotated(Vector3.UP, -corps.global_rotation.y)
+			penche.tween_property(corps, "rotation:x", 0.22 * vers.z, 0.05)
+			penche.parallel().tween_property(corps, "rotation:z", -0.22 * vers.x, 0.05)
+			penche.tween_property(corps, "rotation:x", 0.0, 0.3).set_ease(Tween.EASE_OUT)
+			penche.parallel().tween_property(corps, "rotation:z", 0.0, 0.3).set_ease(Tween.EASE_OUT)
 
 
 func _tourner(vers: Vector3, delta: float) -> void:
@@ -183,6 +223,8 @@ func _porter_le_feu() -> void:
 
 
 func _jouer(geste: String) -> void:
+	if geste != "coupe":
+		_lecteur.speed_scale = 1.0
 	if _lecteur.current_animation != geste:
 		_lecteur.play(geste, 0.2)
 
@@ -195,6 +237,7 @@ func _tomber() -> void:
 		_feu.force = 0.0
 	_jouer("mort")
 	nuit.noter("un défenseur tombe à %s" % _ou_il_est())
+	nuit.compter_un_coup("tombés des nôtres", false)
 	nuit.son("defenseur_tombe", global_position)
 	tombe.emit()
 

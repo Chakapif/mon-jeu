@@ -60,6 +60,8 @@ signal acte_change(acte: Acte)
 ## Vrai : l'aube est là. Faux : la grande salle est prise.
 signal finie(tenu: bool)
 
+var _bilan := {}          # {qui : [coups, tués]} depuis la dernière ligne (compter_un_coup)
+var _bilan_dans := 0.0
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 var heure := 0.0
 var acte := Acte.ATTENTE
@@ -641,8 +643,34 @@ func _passer(nouvel: Acte) -> void:
 	acte_change.emit(acte)
 
 
+## Un coup des nôtres (defenseur.gd, archer.gd), ou un des nôtres à terre : compté pour la
+## ligne du journal qui dit, toutes les « bilan_s », ce qu'ils ont fait.
+func compter_un_coup(qui: String, tue: bool) -> void:
+	var compte: Array = _bilan.get(qui, [0, 0])
+	compte[0] += 1
+	if tue:
+		compte[1] += 1
+	_bilan[qui] = compte
+
+
+func _dire_le_bilan(delta: float) -> void:
+	_bilan_dans -= delta
+	if _bilan_dans > 0.0:
+		return
+	_bilan_dans = float(reglages["defenseurs"]["bilan_s"])
+	if _bilan.is_empty():
+		return
+	var parts: Array[String] = []
+	for qui: String in _bilan:
+		var compte: Array = _bilan[qui]
+		parts.append("%s %d" % [qui, compte[0]] if qui.begins_with("tombés") else "%s : %d coups, %d tués" % [qui, compte[0], compte[1]])
+	noter("les nôtres, ces %.0f s : %s" % [float(reglages["defenseurs"]["bilan_s"]), " ; ".join(parts)])
+	_bilan.clear()
+
+
 func _physics_process(delta: float) -> void:
 	_tours.avancer(delta)
+	_dire_le_bilan(delta)
 	_surveiller_le_heros()
 	_tenir_la_marque(delta)
 	_dire_l_heure()

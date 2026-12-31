@@ -1,0 +1,102 @@
+extends SceneTree
+## =============================================================================
+## test_soldats_du_siege.gd — Nos soldats du rempart frappent vraiment, et ne gagnent pas seuls
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_soldats_du_siege.gd
+## Un poste, une longue file à l'échelle, le héros loin qui ne fait rien : combien de temps le
+## poste tient avec ses six hommes, puis avec des hommes qui ne blessent personne. Leurs coups
+## portent quand la lame passe, et le journal en fait une ligne regroupée. Code 1 si échec.
+
+const Banc := preload("res://scripts/grand_siege/banc.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Nuit := preload("res://scripts/grand_siege/nuit.gd")
+
+var _echecs := 0
+var _nuit: Node3D
+var _heros: CharacterBody3D
+var _lignes: Array[String] = []
+
+
+func _initialize() -> void:
+	_tout.call_deferred()
+
+
+func _verifier(vrai: bool, quoi: String) -> void:
+	print("[%s] %s" % ["OK" if vrai else "ECHEC", quoi])
+	if not vrai:
+		_echecs += 1
+
+
+func _dit(morceau: String) -> Array[String]:
+	return _lignes.filter(func(l: String) -> bool: return morceau in l)
+
+
+func _tout() -> void:
+	root.get_node("Sauvegarde").actif = false
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
+	Catalogue.choisir_reglages("essai+mondes/grand_siege")
+	Nuit.sans_perte = true
+	var banc := Banc.new()
+	banc.avec_image = false
+	root.add_child(banc)
+	_nuit = banc.nuit
+	_heros = banc.heros
+	_heros.set_physics_process(false)
+	for i in 60 * 120:
+		await physics_frame
+		if Navigation.pour(_nuit).est_prete():
+			break
+	var regles: Dictionary = _nuit.reglages["defenseurs"]
+	var avec := await _tenir_seuls()
+	_verifier(_dit("les nôtres, ces").size() > 0, "le journal regroupe leurs coups : « %s »" % (_dit("les nôtres, ces")[0] if _dit("les nôtres, ces").size() > 0 else ""))
+	_verifier(avec["lances"] > 0 and avec["tues"] > 0, "ils frappent et tuent : %d coups de lance, %d tués" % [avec["lances"], avec["tues"]])
+	_verifier(avec["tombes"] > 0, "ils prennent des coups et tombent : %d à terre" % avec["tombes"])
+	var frappe: float = regles["frappe_part"]
+	var arc: float = regles["arc"]["part"]
+	regles["frappe_part"] = 0.0
+	regles["arc"]["part"] = 0.0
+	var sans := await _tenir_seuls()
+	regles["frappe_part"] = frappe
+	regles["arc"]["part"] = arc
+	print("SOLDATS : seul, le poste tient %.0f s avec ses hommes, %.0f s s'ils ne blessaient personne" % [avec["s"], sans["s"]])
+	_verifier(avec["s"] > sans["s"], "leurs coups font tenir le poste plus longtemps (%.0f s contre %.0f s)" % [avec["s"], sans["s"]])
+	_verifier(avec["s"] >= 45.0 and avec["s"] <= 180.0, "seuls, ils tiennent une à deux minutes, puis cèdent (%.0f s)" % avec["s"])
+	print("SOLDATS DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+# Le poste du milieu, une file sans fin, personne pour aider : jusqu'à ce que le feu soit pris.
+func _tenir_seuls() -> Dictionary:
+	_nuit.recommencer()
+	await _images(10)
+	_nuit._passer(_nuit.Acte.ECHELLES)
+	_nuit._attente_echelle = 100000.0
+	_heros.global_position = Vector3(0, 0.05, 40)
+	var poste: Node3D = _nuit.postes[1]
+	poste.dresser(200)
+	var depuis := _lignes.size()
+	var debut: float = _nuit.heure
+	while not poste.est_pris and _nuit.heure < debut + 300.0:
+		await _images(30)
+		_nuit._attente_echelle = 100000.0
+		root.get_node("Joueur").personnage.restaurer_tout()
+	var lignes := _lignes.slice(depuis)
+	var compte := {"s": _nuit.heure - debut, "lances": 0, "tues": 0, "tombes": 0}
+	for l: String in lignes:
+		if "les nôtres, ces" in l:
+			for morceau: String in l.get_slice(" s : ", 1).split(" ; "):
+				var mots := morceau.split(" ")
+				if "nos lances" in morceau:
+					compte["lances"] += int(morceau.get_slice(": ", 1).get_slice(" ", 0))
+				if "tués" in morceau:
+					compte["tues"] += int(morceau.get_slice("coups, ", 1).get_slice(" ", 0))
+				if "tombés des nôtres" in morceau:
+					compte["tombes"] += int(mots[mots.size() - 1])
+	print("   le poste %s après %.0f s (%d coups de lance, %d tués, %d des nôtres à terre)" % [
+		"est pris" if poste.est_pris else "tient encore", compte["s"], compte["lances"], compte["tues"], compte["tombes"]])
+	return compte
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame

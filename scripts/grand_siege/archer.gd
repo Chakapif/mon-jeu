@@ -133,8 +133,12 @@ func _toucher(visee: Variant, part: float) -> void:
 		# Un chef ou une brute n'est pas à eux : la flèche y compte dix fois moins.
 		var compte := part if nuit.est_un_soldat(visee) else part * 0.1
 		Mission.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
+		nuit.compter_un_coup("nos archers", not visee.est_vivant())
+		marquer_le_coup(visee, null, global_position)
 	else:
 		nuit.flot.blesser(visee, part, "un archer", "une flèche")
+		nuit.compter_un_coup("nos archers", visee.mort >= 0.0)
+		marquer_le_coup(null, visee, global_position)
 
 
 func _qui(visee: Variant) -> String:
