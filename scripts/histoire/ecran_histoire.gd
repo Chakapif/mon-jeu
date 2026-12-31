@@ -61,6 +61,7 @@ var _but_cle := ""
 var _attente_but := 0.0
 var _en_attente := ""  # la phrase importante qui attend la fin du combat, notée une fois
 var _reglages := {}
+var _but_monde := ""  # le monde où le repère montre ce que ce monde désigne (journal)
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 
@@ -185,6 +186,7 @@ func _annoncer(gros: String, petit: String, duree: float, vers_sa_place: bool) -
 func _annonce_suivante() -> void:
 	if _effet != null and _effet.is_valid():
 		_effet.kill()
+	_objectif_en_attente(false)
 	if _annonces.is_empty() or _page.visible:  # une page « à venir » ouverte : elles attendent
 		_annonce_en_cours = false
 		_centre.visible = false
@@ -205,7 +207,9 @@ func _annonce_suivante() -> void:
 	effet.tween_property(_centre, "modulate:a", 1.0, 0.3)
 	effet.tween_interval(annonce["duree"])
 	if annonce["vers_sa_place"] and is_instance_valid(_objectif) and _objectif.is_visible_in_tree():
-		# Il rejoint l'objectif sous la minimap, en rapetissant.
+		# Il rejoint l'objectif sous la minimap, en rapetissant. Un seul titre à la fois : celui de
+		# l'objectif attend, caché, que celui-ci soit arrivé.
+		_objectif_en_attente(true)
 		var cible := _objectif.get_global_rect()
 		# Après l'attente (chain), les trois ensemble ; le milieu du titre (pivot) sur celui de l'objectif.
 		effet.set_parallel(true)
@@ -213,10 +217,20 @@ func _annonce_suivante() -> void:
 			VERS_SA_PLACE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		effet.tween_property(_centre, "scale", Vector2.ONE * 0.3, VERS_SA_PLACE_S)
 		effet.tween_property(_centre, "modulate:a", 0.0, VERS_SA_PLACE_S).set_ease(Tween.EASE_IN)
-		effet.chain().tween_callback(_eclat_objectif)
+		effet.chain().tween_callback(_objectif_en_attente.bind(false))
+		effet.tween_callback(_eclat_objectif)
 	else:
 		effet.tween_property(_centre, "modulate:a", 0.0, 0.5)
 	effet.chain().tween_callback(_annonce_suivante)
+
+
+# L'objectif sous la minimap, caché pendant que le titre du milieu y file, puis rendu. Il reste
+# « visible » : sa place sert de but au titre, et objectif_ecrit() le lit toujours.
+func _objectif_en_attente(oui: bool) -> void:
+	if not is_instance_valid(_objectif) or (_objectif.modulate.a == 0.0) == oui:
+		return
+	_objectif.modulate.a = 0.0 if oui else 1.0
+	_noter("objectif sous la minimap : %s" % ("caché, le titre y va" if oui else "montré"))
 
 
 func _eclat_objectif() -> void:
@@ -404,6 +418,19 @@ func ou_aller() -> Variant:
 	var etape: Dictionary = deroulement.etape_en_cours()
 	if etape.is_empty() or not etape_ici():  # un but d'une autre carte n'existe pas ici
 		return null
+	# Passé dans le monde de l'étape (« monde », la cour de Garm…) : le but est ce que ce monde
+	# montre (but_de_l_histoire()), pas le lieu de la carte qu'on a quitté.
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
+	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(heros) if heros != null else null
+	if passage != null and passage.ailleurs() and is_instance_valid(passage.monde) and passage.nom == str(etape.get("monde", "")) \
+			and passage.monde.has_method("but_de_l_histoire"):
+		_qui_du_but = ""
+		var dans_le_monde: Variant = passage.monde.but_de_l_histoire()
+		if dans_le_monde is Vector3 and _but_monde != passage.nom:
+			_but_monde = passage.nom
+			_noter("repère : dans « %s », il montre %s" % [passage.nom, passage.monde.get("nom_du_but") if passage.monde.get("nom_du_but") != null else "son but"])
+		return dans_le_monde
+	_but_monde = ""
 	for champ: String in ["repere", "lieu"]:
 		var lieu: Variant = etape.get(champ)
 		if lieu is Array and lieu.size() == 3:

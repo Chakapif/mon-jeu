@@ -185,13 +185,21 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_pv = pv
 
 
+# La pièce de la touche d'une case de sorts (sort_1 à sort_9), ou -1.
+func _rang(touche: InputEvent) -> int:
+	for i in 9:
+		if touche.is_action_pressed("sort_%d" % (i + 1)):
+			return i
+	return -1
+
+
 # Après l'interface : une lettre écrite dans le terminal n'ouvre pas le mode.
 func _shortcut_input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
 	# Alt + chiffre reste à la barre d'objets.
 	if touche == null or not touche.pressed or touche.echo or touche.ctrl_pressed or touche.alt_pressed:
 		return
-	if touche.physical_keycode == KEY_H:
+	if touche.is_action_pressed("construire"):
 		if actif():
 			fermer()
 		else:
@@ -200,11 +208,10 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		return
 	elif touche.is_action_pressed("pause"):
 		fermer()
-	elif touche.physical_keycode >= KEY_1 and touche.physical_keycode <= KEY_9:
-		var rang := touche.physical_keycode - KEY_1
-		if rang < _pieces.size():
-			choisir(_pieces[rang])
-	elif touche.physical_keycode == KEY_R:
+	elif _rang(touche) >= 0:
+		if _rang(touche) < _pieces.size():
+			choisir(_pieces[_rang(touche)])
+	elif touche.is_action_pressed("construire_tourner"):
 		tour = (tour + 1) % 4
 	else:
 		return

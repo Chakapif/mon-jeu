@@ -488,17 +488,9 @@ func _process(delta: float) -> void:
 		_oublier_le_rappel()
 
 
-# La touche réglée par le joueur, écrite comme sur son clavier.
+# La touche réglée par le joueur (Options, Touches), écrite comme sur son clavier.
 func _touche(action: String) -> String:
-	for evenement in InputMap.action_get_events(action):
-		if evenement is InputEventKey:
-			var code: Key = evenement.keycode
-			if code == KEY_NONE:
-				code = evenement.physical_keycode
-				if DisplayServer.get_name() != "headless":
-					code = DisplayServer.keyboard_get_keycode_from_physical(code)
-			return "Espace" if code == KEY_SPACE else OS.get_keycode_string(code)
-	return "?"
+	return preload("res://scripts/noms_de_touches.gd").des_actions([action])
 
 
 func _noter(message: String) -> void:

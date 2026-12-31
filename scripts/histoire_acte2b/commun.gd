@@ -4,8 +4,9 @@ extends Node
 ## =============================================================================
 ## Histoire « Là où rien ne meurt », acte 2 (les dix vagues, la nuit du grand siège).
 ## Un script d'étape (type « script » dans une fiche) hérite de ceci : histoire.gd le
-## crée sous /root/Histoire, qui reste d'une carte à l'autre, et appelle commencer().
-## Il s'en va tout seul quand sa quête n'est plus en cours (fin, mort, /histoire N).
+## pose sur la carte ouverte et appelle commencer(). Son étape finie, il reste (encore_la) :
+## les dix vagues se mènent jusqu'au bout, le héros rentre de la gorge. Il s'en va tout seul
+## quand sa quête n'est plus en cours (fin, mort, /histoire N).
 ## Tout ce qu'il fait s'écrit au journal de partie, catégorie « histoire ».
 ## Réglages : « reglages » dans l'étape de la fiche (scripts/bdd/data/essai/histoire/).
 
@@ -50,7 +51,7 @@ func _process(delta: float) -> void:
 	_veille = 1.0
 	if deroulement == null:
 		return
-	if not garder and str(deroulement.quete_en_cours().get("id", "")) != quete:
+	if not encore_la():
 		noter("script « %s » arrêté : sa quête n'est plus en cours" % etape.get("id", ""))
 		_arreter()
 		queue_free()
@@ -59,6 +60,12 @@ func _process(delta: float) -> void:
 ## À remplacer : ce qu'il faut défaire en partant.
 func _arreter() -> void:
 	pass
+
+
+## Vrai tant qu'il a à faire. histoire.gd voit cette fonction et ne l'efface pas à la fin de son
+## étape : c'est lui qui s'en va (_process).
+func encore_la() -> bool:
+	return garder or deroulement != null and str(deroulement.quete_en_cours().get("id", "")) == quete
 
 
 ## Vrai si l'étape en cours est encore [param id_etape] de sa quête.

@@ -371,6 +371,7 @@ func _comprendre(brute: Dictionary) -> Dictionary:
 		if ligne["id"] == "":
 			ligne["id"] = nom
 	ligne["id"] = _en_un_mot(ligne["id"])
+	ligne["texte"] = preload("res://scripts/noms_de_touches.gd").dans(ligne["texte"], [])  # {talents} : la touche du joueur
 	return ligne
 
 
