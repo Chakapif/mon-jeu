@@ -4,6 +4,8 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## =============================================================================
 ## Dans la fiche :
 ##   "lieu_vivant": "tumulus", "sortie_m" : le héros sorti à cette distance du milieu, ça commence.
+##   "retour_m" : mort ou carte rouverte, le héros revenu à moins de cette distance compte de
+##       nouveau. Plus loin que le repère du but : arrivé au repère, l'armée se lève aussitôt.
 ##   "leves": [{"pnj", "place": [x, z]}] : ceux qui sortent de terre, dans le repère du
 ##       tumulus, un toutes les « entre_s » secondes. Ils se battent comme les autres.
 ##   "fuite_m" : le héros à cette distance du tumulus, l'étape est faite aussi (il a fui).
@@ -14,7 +16,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## ne finissait plus, même par la fuite).
 ## Mourir fait tout recommencer, et ne vaut jamais une fuite : le héros tombé (ou la carte
 ## rouverte), ceux qui restaient debout repartent sous terre, et l'armée attend qu'il revienne
-## à la butte, puis qu'il en ressorte. Revenu au départ, loin d'ici, il n'a pas « fui ».
+## à la butte (« retour_m »), dehors ou dedans. Revenu au départ, loin d'ici, il n'a pas « fui ».
 
 const Apparition := preload("res://scripts/apparition.gd")
 
@@ -81,7 +83,7 @@ func _vivre(delta: float) -> void:
 		return
 	var loin := distance_a(lieu.global_position)
 	if _attend_son_retour:
-		if loin < float(etape.get("sortie_m", 24.0)) and get_node("/root/Joueur").personnage.est_vivant():
+		if loin < float(etape.get("retour_m", etape.get("sortie_m", 24.0))) and get_node("/root/Joueur").personnage.est_vivant():
 			_attend_son_retour = false
 			noter("l'armée du tumulus : le héros est à la butte, à %.0f m ; elle se lèvera quand il en sortira" % loin)
 		return
