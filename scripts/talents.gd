@@ -6,7 +6,8 @@ extends RefCounted
 ## data/talents.json ; l'écran est panneau_talents.gd.
 ##
 ## Un point tous les trois niveaux, et chacun change la façon de jouer : un sort, une
-## transformation d'un sort (« demande »), ou une règle. Des talents de même « choix »
+## transformation d'un sort (« demande »), ou une règle. « demande » : un talent, ou un « choix »
+## (une de ses options suffit) ; une liste : l'un d'eux suffit. Des talents de même « choix »
 ## s'excluent : en prendre un autre remplace le premier. Les branches se mélangent, tous les
 ## talents appris agissent ensemble. Une rangée s'ouvre selon les points mis dans les
 ## rangées du dessus de sa branche.
@@ -61,6 +62,7 @@ var _rangs := {}      # id du talent -> 1
 var _barres := {}     # arbre (_cle_de_barre) -> barre de sorts
 var _places := {}     # sort rendu -> la case où il était, pour l'y remettre
 var _anciens := {}    # les arbres d'une autre version, gardés tels quels
+var _rendus := false  # des points d'une partie d'avant rendus : leur talent demande un sort qu'elle n'a pas
 var _effets := {}     # nom -> Vector2(multiplie, ajoute)
 var _avec_l_arme := {}  # nom -> [colonne de l'arme, Vector2] : seulement avec elle en main
 var _permis: Array = []  # les « permet » des talents pris
@@ -124,6 +126,56 @@ func rang(id: String) -> int:
 	return _rangs.get(id, 0)
 
 
+## Ce que demande [param donnees] : des talents ou des choix, l'un d'eux suffit ([] : rien).
+func demandes(donnees: Dictionary) -> Array:
+	var voulu = donnees.get("demande", [])
+	return [voulu] if voulu is String else voulu
+
+
+# Vrai si [param rangs] tient ce que demande [param donnees] : le talent, ou une option du choix.
+func _a_ce_qu_il_demande(donnees: Dictionary, rangs: Dictionary) -> bool:
+	var voulus := demandes(donnees)
+	return voulus.is_empty() or voulus.any(func(voulu: String) -> bool:
+		# Un talent d'abord : un groupe peut porter le nom du sort qu'il transforme.
+		return (rangs.has(voulu) or _de_depart(voulu)) if not talent(voulu).is_empty() \
+			else rangs.keys().any(func(id: String) -> bool: return talent(id).get("choix", "") == voulu))
+
+
+# Vrai si le sort que donne le talent [param id] est su dès le niveau 1 (« depart »).
+func _de_depart(id: String) -> bool:
+	return talent(id).get("debloque", "") in Catalogue.arbre_talents().get("depart", [])
+
+
+# Ôte de [param rangs] les talents dont la demande manque ; rend leurs ids.
+func _sans_ce_qui_manque(rangs: Dictionary) -> Array:
+	var otes: Array = []
+	var encore := true
+	while encore:
+		encore = false
+		for id: String in rangs.keys():
+			if not _a_ce_qu_il_demande(talent(id), rangs):
+				rangs.erase(id)
+				otes.append(id)
+				encore = true
+	return otes
+
+
+# Le nom d'un talent ; d'un choix, le titre de talents.json.
+func _nom_de_la_demande(voulu: String) -> String:
+	return talent(voulu)["nom"] if not talent(voulu).is_empty() else Catalogue.arbre_talents()["choix"].get(voulu, voulu)
+
+
+# Combien de « demande » il faut remonter jusqu'à un talent qui ne demande rien.
+func _profondeur(donnees: Dictionary, deja := 0) -> int:
+	var plus := 0
+	for voulu: String in demandes(donnees):
+		var siens: Array = [talent(voulu)] if not talent(voulu).is_empty() \
+			else talents().filter(func(t: Dictionary) -> bool: return t.get("choix", "") == voulu)
+		for t: Dictionary in siens:
+			plus = maxi(plus, 1 + (_profondeur(t, deja + 1) if deja < 10 else 0))
+	return plus
+
+
 ## Celui qui est pris parmi les talents qui excluent [param id] ; "" : aucun.
 func pris_a_la_place(id: String) -> String:
 	var choix: String = talent(id).get("choix", "")
@@ -142,10 +194,11 @@ func talents_perdus() -> Array:
 ## Vrai tant que le joueur n'a pas lu que l'arbre a changé et que ses points sont à replacer
 ## (annonce_talents.gd). « dit » reste avec les arbres d'avant, dans le compte.
 func changement_a_dire() -> bool:
-	return actif() and not _anciens.is_empty() and not bool(_anciens.get("dit", false)) and points_restants() > 0
+	return actif() and (_rendus or not _anciens.is_empty() and not bool(_anciens.get("dit", false))) and points_restants() > 0
 
 
 func changement_dit() -> void:
+	_rendus = false
 	if not _anciens.is_empty():
 		_anciens["dit"] = true
 
@@ -175,9 +228,10 @@ func refus(id: String) -> String:
 		return "Bientôt : ce talent n'est pas encore dans le jeu"
 	if rang(id) > 0:
 		return "Tu l'as déjà"
-	var demande: String = donnees.get("demande", "")
-	if demande != "" and rang(demande) == 0:
-		return "Il faut d'abord : %s" % talent(demande)["nom"]
+	if _de_depart(id):
+		return "Tu le sais déjà, depuis le début"
+	if not _a_ce_qu_il_demande(donnees, _rangs):
+		return "Il faut d'abord : %s" % " ou ".join(demandes(donnees).map(_nom_de_la_demande))
 	if pris_a_la_place(id) != "":
 		return refus_de_changer()
 	var manque := points_du_palier(int(donnees["palier"]), donnees["branche"]) \
@@ -219,11 +273,11 @@ func refus_de_reprise(id: String) -> String:
 	var ferme := refus_de_changer()
 	if ferme != "":
 		return ferme
-	for autre: String in _rangs:
-		if talent(autre).get("demande", "") == id:
-			return "Reprends d'abord : %s" % talent(autre)["nom"]
 	var apres := _rangs.duplicate()
 	apres.erase(id)
+	for autre: String in apres:
+		if not _a_ce_qu_il_demande(talent(autre), apres):
+			return "Reprends d'abord : %s" % talent(autre)["nom"]
 	if not _tient(apres):
 		return "Une rangée du dessous a besoin de ce point"
 	return ""
@@ -382,7 +436,7 @@ func _completer_l_arbre() -> void:
 	if not s_enregistre():
 		return
 	var ids: Array = _rangs.keys()
-	var ordre := func(id: String) -> int: return int(talent(id)["palier"]) * 2 + int(talent(id).has("demande"))
+	var ordre := func(id: String) -> int: return int(talent(id)["palier"]) * 100 + _profondeur(talent(id))
 	ids.sort_custom(func(a: String, b: String) -> bool: return ordre.call(a) < ordre.call(b))
 	for id: String in ids:
 		if not id in arbres[utilise]:
@@ -531,6 +585,8 @@ func charger_dictionnaire(donnees: Dictionary, sus: Array = []) -> void:
 		var places = donnees.get("places")
 		for id in places if places is Dictionary else {}:
 			_places[String(id)] = int(places[id])
+	# Une partie d'avant : un talent qui transforme un sort qu'elle n'a pas rend son point.
+	_rendus = not _sans_ce_qui_manque(_rangs).is_empty()
 	if not _tient(_rangs):
 		_rangs = {}
 	var deja = donnees.get("perdus")
@@ -574,7 +630,7 @@ func _tient(rangs: Dictionary) -> bool:
 	return rangs.keys().all(func(id: String) -> bool:
 		var donnees := talent(id)
 		var palier := int(donnees["palier"])
-		return (not donnees.has("demande") or rangs.has(donnees["demande"])) \
+		return _a_ce_qu_il_demande(donnees, rangs) \
 			and _points_avant(rangs, donnees["branche"], palier) >= points_du_palier(palier, donnees["branche"]))
 
 

@@ -58,6 +58,8 @@ var _maitre: Node3D = null  # celui à qui le joueur parle
 ## Met les sorts dans la barre ; null tant que hud.gd ne l'a pas branchée.
 var pose: Node = null
 var _libres := HFlowContainer.new()  # les sorts appris qui n'ont pas de case
+var _rangee: PanelContainer = null   # leur rangée, au-dessus de la barre (hud.gd)
+var _hud: CanvasLayer = null
 var _sorts: CarnetSorts
 
 
@@ -82,7 +84,6 @@ func _init(talents: RefCounted) -> void:
 	var droite := VBoxContainer.new()
 	droite.add_theme_constant_override("separation", ECART)
 	droite.custom_minimum_size.x = LARGEUR_DROITE
-	droite.add_child(_sans_case())
 	droite.add_child(_mode_d_emploi())
 	milieu.add_child(droite)
 	_message.name = "Message"
@@ -143,6 +144,16 @@ func brancher_la_barre(hud: CanvasLayer, sorts: CarnetSorts) -> void:
 	sorts.change.connect(_montrer_les_libres)
 	for case in _cases + _prises:
 		_brancher(case)
+	# Les sorts appris sans case : une rangée juste au-dessus de la barre, fenêtre ouverte ou non.
+	_rangee = PanelContainer.new()
+	_rangee.name = "RangeeSansCase"
+	_rangee.visible = false
+	_rangee.add_child(_sans_case())
+	hud.get_node("Racine").add_child(_rangee)
+	_hud = hud
+	hud.get_node("Racine").resized.connect(_placer_la_rangee)
+	hud.barre_sorts.resized.connect(_placer_la_rangee)
+	_montrer_les_libres()
 
 
 func _brancher(case: Control) -> void:
@@ -162,7 +173,7 @@ func _aide_du_sort() -> String:
 
 # Les sorts appris sans case, dans l'ordre où ils l'ont été.
 func _montrer_les_libres() -> void:
-	if not visible or pose == null:
+	if pose == null:
 		return
 	var barre := _sorts.barre_a_lui()
 	var ids := _sorts.obtenir_sorts_connus().map(func(sort: Sort) -> String: return sort.id).filter(
@@ -171,14 +182,41 @@ func _montrer_les_libres() -> void:
 		return
 	_libres.set_meta("ids", ids)
 	for ancien in _libres.get_children().slice(1):
-		_libres.remove_child(ancien)
-		ancien.queue_free()
+		_retirer(ancien)
 	pose.survole = ""
 	_libres.visible = not ids.is_empty()
+	_rangee.visible = _libres.visible and not _sorts.est_pretee()
 	for id: String in ids:
 		var case := CaseSortLibre.new(id, _aide_du_sort())
 		_libres.add_child(case)
 		_brancher(case)
+	if not ids.is_empty():
+		get_node("/root/Debug").noter("sorts", "sans place : %s" % ", ".join(ids))
+	_placer_la_rangee.call_deferred()
+
+
+# Au-dessus de la barre d'objets, centrée sur la barre de sorts.
+func _placer_la_rangee() -> void:
+	if _rangee == null or _hud == null or not _rangee.visible:
+		return
+	var barre: Control = _hud.barre_sorts
+	var objets: Control = _hud.get("_barre_objets")
+	var haut: float = objets.position.y if objets != null and objets.visible else barre.position.y
+	_rangee.size = _rangee.get_combined_minimum_size()
+	_rangee.position = Vector2(barre.position.x + (barre.size.x - _rangee.size.x) / 2.0, haut - _rangee.size.y - 6.0)
+
+
+# Une case refaite pendant son propre clic : elle reste dans l'arbre jusqu'à la fin de l'image,
+# cachée et renommée, pour que ceux qui écoutent encore ce clic la trouvent (debug_evenements.gd).
+func _retirer(ancien: Node) -> void:
+	if ancien.is_queued_for_deletion():
+		return
+	ancien.name = "Parti_%d" % ancien.get_instance_id()
+	for dedans: Node in ancien.find_children("*", "", true, false):
+		dedans.name = "Parti_%d" % dedans.get_instance_id()
+	if ancien is CanvasItem:
+		ancien.visible = false
+	ancien.queue_free()
 
 
 ## Avant d'ouvrir la fenêtre : le joueur parle au maître d'armes [param pnj].
@@ -367,7 +405,10 @@ func _groupes(id_branche: String) -> Array:
 	var groupes: Array = []
 	var ou := {}
 	for t: Dictionary in _dans_l_ordre(id_branche):
-		var cle: String = t.get("demande", t.get("choix", t["id"]))
+		# Sous le sort qu'elle transforme, si elle en demande un seul ; sinon avec son choix.
+		var voulu: Array = _talents.demandes(t)
+		var sous_un_sort: bool = voulu.size() == 1 and not _talents.talent(voulu[0]).is_empty()
+		var cle: String = voulu[0] if sous_un_sort else t.get("choix", t["id"])
 		if not ou.has(cle):
 			ou[cle] = {"options": []}
 			groupes.append(ou[cle])
@@ -375,7 +416,7 @@ func _groupes(id_branche: String) -> Array:
 			ou[cle]["sort"] = t
 		else:
 			ou[cle]["options"].append(t)
-			if not t.has("demande"):
+			if not sous_un_sort:
 				ou[cle]["titre"] = Catalogue.arbre_talents()["choix"].get(cle, cle)
 	return groupes
 
@@ -443,8 +484,7 @@ func _montrer_le_heros() -> void:
 	if ids != _heros.get_meta("ids", [""]):
 		_heros.set_meta("ids", ids)
 		for ancien in _heros.get_children():
-			_heros.remove_child(ancien)
-			ancien.queue_free()
+			_retirer(ancien)
 		_prises.clear()
 		if pose != null:
 			pose.survole = ""
@@ -487,13 +527,15 @@ func _montrer_le_heros() -> void:
 # Un sort remplacé dans la barre reste appris : il se reprend ici.
 func _sans_case() -> HFlowContainer:
 	var titre := Label.new()
-	titre.text = "Sans case :"
-	titre.add_theme_font_size_override("font_size", 12)
+	titre.text = "À ranger dans la barre :"
+	titre.tooltip_text = "Des sorts appris qui n'ont pas de case. Glisse-les dans la barre, ou survole-les et appuie sur le numéro de la case"
+	titre.mouse_filter = Control.MOUSE_FILTER_PASS
+	titre.add_theme_font_size_override("font_size", 14)
+	titre.add_theme_color_override("font_color", CaseTalent.OR)
 	_libres.name = "SansCase"
 	_libres.visible = false
 	_libres.add_theme_constant_override("h_separation", 4)
 	_libres.add_theme_constant_override("v_separation", 4)
-	_libres.custom_minimum_size.x = LARGEUR_DROITE
 	_libres.add_child(titre)
 	return _libres
 

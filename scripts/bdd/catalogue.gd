@@ -120,6 +120,7 @@ static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
 static var _facons := {}  # système -> {id: sort}, voir _sort_d_une_facon()
+static var _de_l_arbre := {}  # sort donné par un talent -> true, voir _sort_d_une_facon()
 static var _quetes: Dictionary = {}
 static var _ameliorations: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
@@ -1067,15 +1068,20 @@ static func obtenir_capacite(id: String) -> Dictionary:
 
 
 # Un sort prêté par une façon de jouer (facons_de_jouer.gd) : la liste « sorts » de
-# data/facons/<système>.json, tant que ce système est allumé. lister_capacites() ne les
-# montre pas : le héros de référence, dont dépend la vie des boss, ne les a pas.
+# data/facons/<système>.json, tant que ce système est allumé, ou toujours si un talent le
+# donne (talents.json « debloque »). lister_capacites() ne les montre pas : le héros de
+# référence, dont dépend la vie des boss, ne les a pas.
 static func _sort_d_une_facon(id: String) -> Dictionary:
 	if _facons.is_empty():
 		for fichier in DirAccess.get_files_at(DOSSIER_FACONS):
 			if fichier.get_extension() == "json":
 				_facons[fichier.get_basename()] = _lire_une_facon(fichier)
+		for t: Dictionary in arbre_talents().get("talents", []):
+			if t.has("debloque"):
+				_de_l_arbre[t["debloque"]] = true
+	var de_l_arbre: bool = _de_l_arbre.has(id)
 	for systeme: String in _facons:
-		if _systemes.get(systeme, false) and _facons[systeme].has(id):
+		if (de_l_arbre or _systemes.get(systeme, false)) and _facons[systeme].has(id):
 			return _facons[systeme][id]
 	return {}
 
