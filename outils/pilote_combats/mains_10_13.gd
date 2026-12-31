@@ -111,6 +111,11 @@ func tourner_vers(point: Vector3) -> bool:
 	return false
 
 
+## Une touche tenue cette image (en vol : « sauter » monte, « descendre » descend).
+func tenir(action: String) -> void:
+	_voulues[action] = true
+
+
 ## Un saut (Espace), tapé.
 ## Taper la touche de [param action] une fois (F : fouiller, prendre, poser).
 func taper(action: String) -> void:
@@ -375,7 +380,7 @@ func appliquer(delta: float) -> void:
 		_evenement(action, false)
 	_a_lacher_ensuite = _a_lacher
 	_a_lacher = []
-	for action: String in MOUVEMENTS + ["pivoter_gauche", "pivoter_droite"]:
+	for action: String in MOUVEMENTS + ["pivoter_gauche", "pivoter_droite", "sauter", "descendre"]:
 		var voulue := bool(_voulues.get(action, false))
 		if voulue != bool(_tenues.get(action, false)):
 			_evenement(action, voulue)

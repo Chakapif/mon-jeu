@@ -44,11 +44,21 @@ static func portail_de(arbre: SceneTree) -> Node3D:
 
 
 ## "" si le chemin est prêt ; sinon pourquoi il n'y en a pas (ce qu'un joueur verrait).
-func preparer() -> String:
+## [param arrivee] : ce point du sommet, au lieu du portail noir (la 14 : le tremplin).
+func preparer(arrivee := Vector3.INF) -> String:
 	var arbre := _joueur().get_tree()
 	var iles := iles_de(arbre)
 	if iles == null or not bool(iles.get("presentes")):
 		return "les îles volantes ne sont pas là"
+	if arrivee != Vector3.INF:
+		var manque := _chemin_des_iles(iles)
+		if manque != "":
+			return manque
+		_points.append(arrivee)
+		_rang = 0
+		_au_sol = _joueur().global_position.distance_to(_points[1]) > 12.0 and not _sur_les_iles(iles)
+		_mains.noter("montée au sommet des îles : %d points, jusqu'en %s" % [_points.size(), _arrondi(arrivee)])
+		return ""
 	var portail := portail_de(arbre)
 	if portail == null:
 		return "le portail noir n'est pas ouvert"
