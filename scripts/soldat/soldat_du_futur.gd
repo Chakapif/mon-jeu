@@ -59,6 +59,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const FusilVue := preload("res://scripts/soldat/fusil_vue.gd")
+const Meteorites := preload("res://scripts/meteorites.gd")
 const Avion := preload("res://scripts/soldat/avion.gd")
 const Interface := preload("res://scripts/soldat/interface_soldat.gd")
 const Malus := preload("res://scripts/soldat/malus_soldat.gd")
@@ -202,6 +203,8 @@ func _exit_tree() -> void:
 		_donnees.personnage.pv_change.disconnect(_sur_la_vie)
 	_voir_loin(false)
 	Commandes.oublier("hostile")
+	Meteorites.plus_souvent = 1.0
+	Meteorites.plus_pres = 1.0
 
 
 func _commande_du_monde(mots: PackedStringArray) -> String:
@@ -577,6 +580,9 @@ func _suivre_le_malus() -> void:
 	if la == _malus_la:
 		return
 	_malus_la = la
+	var meteorites: Dictionary = reglages["meteorites"]
+	Meteorites.plus_souvent = float(meteorites["plus_souvent"]) if la else 1.0
+	Meteorites.plus_pres = float(meteorites["plus_pres"]) if la else 1.0
 	if malus == null:
 		return
 	var lignes: Array[String] = malus.lignes()
