@@ -54,6 +54,7 @@ func _lancer() -> void:
 	_joueur = _carte.get_node("Player")
 	_joueur.get_node("CombatJoueur").intouchable = true
 	root.get_node("Histoire").deroulement.preparer(2)
+	root.get_node("Histoire").deroulement.finir_etape("souffle")
 	await _attendre(7.0)  # le titre de la quête passe, l'objectif se pose
 	var ecran: Node = EcranHistoire.ici(_carte)
 	_camera = Camera3D.new()

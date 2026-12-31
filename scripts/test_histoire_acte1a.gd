@@ -95,11 +95,14 @@ func _la_porte() -> void:
 	# Sans l'horloge (un test l'arrête) : la cloche, la nuit, une porte qu'on ferme, puis une
 	# vague simple au bout de quelques secondes.
 	d.preparer(2)
-	_verifier(_etape() == "02_la_porte/route", "quête 2 : la route (%s)" % _etape())
+	_verifier(_etape() == "02_la_porte/souffle" and _acte.pluie.tombe, "quête 2 : le souffle, sous la pluie (%s)" % _etape())
+	d.finir_etape("souffle")  # test_histoire_quete2 le prend et vole
+	_verifier(_etape() == "02_la_porte/route", "puis la route (%s)" % _etape())
 	r["roland_vitesse"] = 8.0  # le test ne marche pas au pas de Roland
 	# À pied, la touche avancer tenue, par les chemins de la carte : jusqu'à la porte.
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(68, 0, -2), "jusqu'à la porte", 90.0,
-		func() -> bool: return _etape() == "02_la_porte/portes"), "à pied jusqu'à la porte")
+		func() -> bool: return _etape() == "02_la_porte/bombes"), "à pied jusqu'à la porte")
+	await _le_calme_d_avant()
 	await _secondes(1.5)
 	_verifier(_etape() == "02_la_porte/portes" and _vu("[histoire] la porte : la nuit tombe, la cloche sonne")
 		and _vu("[château] la cloche sonne"), "à la porte : la cloche, « Ferme les portes » (%s)" % _etape())
@@ -123,8 +126,9 @@ func _la_porte() -> void:
 		and vagues != null and vagues.en_cours(), "l'horloge refuse : une vague simple part")
 	root.get_node("Debug").noter("vagues", "vague 1 finie en 40 s : 6 ennemis")
 	await _secondes(1.0)
-	_verifier(_etape() == "02_la_porte/mur" and not vagues.en_cours() and _vu("la série de vagues s'arrête"),
+	_verifier(_etape() == "02_la_porte/os_des_morts" and not vagues.en_cours() and _vu("la série de vagues s'arrête"),
 		"tenue : la série s'arrête (%s)" % _etape())
+	d.finir_etape("os_des_morts")  # test_histoire_quete2 dépèce un corps
 	await _secondes(8.0)
 	_verifier(not _acte.nuit.tombee and _vu("[histoire] nuit : le jour se lève"), "le jour se lève")
 	_verifier(_vu("[histoire] la porte : l'aube, Roland vient vers le héros") and roland.global_position.distance_to(_heros.global_position) < 4.0,
@@ -135,6 +139,8 @@ func _la_porte() -> void:
 	var nom: String = root.get_node("Joueur").personnage.obtenir_nom().to_upper()
 	_verifier(nom in _acte.mur.textes(), "le nom du héros est sur le mur (%s)" % nom)
 	_verifier(_vu("[histoire] mur des noms : ") and _vu(" gravé maintenant"), "au journal : le mur, le nom gravé")
+	_verifier(_etape() == "02_la_porte/coffre", "puis le coffre du donjon (%s)" % _etape())
+	d.finir_etape("coffre")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
 	await _secondes(12.0)
 	_verifier(_vu("[histoire] la porte : Roland retourne à sa place") and roland.global_position.distance_to(sa_place) < 0.5,
@@ -142,6 +148,7 @@ func _la_porte() -> void:
 	# Avec l'horloge du monde, comme en jeu : la cloche, sa vague s'annonce ; sans porte fermée,
 	# elle arrive au bout de « minute_s », pour la porte, et frappe. On mesure.
 	d.preparer(2)
+	_jusqu_aux_portes(d)
 	_aller(Vector3(0, 0, 0))
 	await _secondes(1.0)
 	Horloge.imposee = 1  # un test l'arrête, d'ordinaire
@@ -172,10 +179,33 @@ func _la_porte() -> void:
 			ennemi.subir_degats(10000000)
 	await _secondes(4.0)
 	Horloge.imposee = 0
-	_verifier(_etape() == "02_la_porte/mur" and _lignes.slice(deja).any(func(l: String) -> bool: return l.begins_with("[vagues] vague ") and " finie " in l),
-		"repoussée : Roland (%s)" % _etape())
+	_verifier(_etape() == "02_la_porte/os_des_morts" and _lignes.slice(deja).any(func(l: String) -> bool: return l.begins_with("[vagues] vague ") and " finie " in l),
+		"repoussée : les morts devant la porte (%s)" % _etape())
+	d.finir_etape("os_des_morts")
 	_histoire.replique("pnj_maitre_d_armes")
+	d.finir_etape("coffre")
 	_verifier(_etape() == "03_le_village_vide/isaure", "la quête 3 commence (%s)" % _etape())
+
+
+# À la grande porte, avant la cloche : Gaspard et ses trois bombes, puis un point de talent.
+func _le_calme_d_avant() -> void:
+	var joueur := root.get_node("Joueur")
+	_verifier(_etape() == "02_la_porte/bombes" and not _vu("[histoire] la porte : la nuit tombe"), "à la porte, Gaspard d'abord : pas de cloche encore (%s)" % _etape())
+	var avant: int = joueur.inventaire.compter("bombe_feu")
+	var dite: String = _histoire.replique("pnj_marchand")
+	_verifier("Trois bombes" in dite and _etape() == "02_la_porte/point", "Gaspard : « %s »" % dite.replace("\n", " / "))
+	await _secondes(1.0)
+	_verifier(joueur.inventaire.compter("bombe_feu") == avant + 3 and _vu("[histoire] reçu : bombe_feu ×3"), "trois bombes dans le sac, au journal")
+	if _etape() == "02_la_porte/point":
+		_histoire.deroulement.finir_etape("point")
+	_verifier(_etape() == "02_la_porte/portes", "le point placé : les portes (%s)" % _etape())
+
+
+# Le tremplin, la grande porte, Gaspard, le point de talent : joués pour de bon par
+# test_histoire_quete2 ; ici, ils sont faits, et les portes attendent.
+func _jusqu_aux_portes(d) -> void:
+	for etape: String in ["souffle", "route", "bombes", "point"]:
+		d.finir_etape(etape)
 
 
 func _nombre_venus() -> int:
@@ -296,6 +326,7 @@ func _les_portes_visees() -> void:
 		if horloge.en_cours() != "":
 			horloge.arreter()
 		d.preparer(2)
+		_jusqu_aux_portes(d)
 		_aller(Vector3(0, 0, 0))
 		await _secondes(1.0)
 		Horloge.imposee = 1
@@ -347,6 +378,7 @@ func _les_torches() -> void:
 	await _secondes(4.0)  # le jour revenu, elles s'éteignent en « allume_s »
 	_verifier(not _acte.torches.allumees and not _acte.torches.visible, "le jour : pas de torches")
 	d.preparer(2)
+	_jusqu_aux_portes(d)
 	_aller(Vector3(68, 0, -2))
 	await _secondes(2.0)
 	await _secondes(4.0)
