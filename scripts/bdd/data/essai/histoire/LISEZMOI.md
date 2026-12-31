@@ -71,6 +71,14 @@ elle ; un autre est gardé par l'histoire. `commencer()` est rappelé **à chaqu
 et retrouver son état dans la mémoire du monde, jamais dans ses variables. L'étape finie, son nœud
 s'en va.
 
+**Une chose prise sur le chemin** (`"type": "script", "script": "res://scripts/histoire/en_chemin.gd"`) :
+elle ne retient jamais l'histoire. Sa `trace` (avec `exemple`) la finit, comme toute étape ; le reste est
+sous `en_chemin` : `dit` (phrases du début), `donne` (`{"potion_vie": 1}`, une fois par héros), `deja`
+(déjà fait : elle passe ; les noms sont dans `deja()`), `depasse` ([x, z, rayon] : le héros est à la suite,
+il l'a laissée), `laisse_apres_s` et `pres_m` (resté sur place sans la faire), `dit_laisse`. Laissée ou
+déjà faite, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec
+`"si": {"non:passe:<quête>/<étape>": true}`. Exemple : `loup`, quête 1.
+
 `quand` : un vrai signal du jeu, jamais le journal (`ecoute_du_jeu.gd`) : `"lieu_gagne:orages"`,
 `"garm_vaincu"`, `"dragon_tue"`, `"vague_finie"`, `"siege_tenu"`, `"carte_ouverte:essai"` (un seul, ou
 une liste). Une `cible` est finie par le signal `ennemi_mort`, avec ou sans `--debug`. En jeu, une

@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : la quête de Maëlle (quete_squelettes). Choix provisoires (histoire-acte1a).",
+	"_etat": "branché : la quête de Maëlle, le loup à relever sur la route (en_chemin.gd). Choix provisoires (histoire-acte1a, quetes-c1).",
 	"titre": "Trois tas d'os",
 	"acte": 1,
 	"lieu": "la route",
@@ -29,6 +29,61 @@
 			],
 			"ou": "au bord du chemin, là où tu t'es levé",
 			"ici": true
+		},
+		{
+			"id": "loup",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[loup\\] sauvé avec",
+			"exemple": "[loup] sauvé avec potion_vie",
+			"journal": "Une bête est à terre, près du chemin. Trois morts la gardent.",
+			"lieu": [
+				25,
+				0,
+				40
+			],
+			"ou": "la bête à terre, près du chemin de la forteresse",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "maelle",
+						"texte": "Une bête est tombée sur ta route. Les morts attendent qu'elle finisse.",
+						"voix": ""
+					},
+					{
+						"qui": "maelle",
+						"texte": "Prends cette fiole. Elle n'est pas pour toi.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"potion_vie": 1
+				},
+				"deja": "loup",
+				"depasse": [
+					-35,
+					-28,
+					30
+				],
+				"laisse_apres_s": 90,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "La bête est restée derrière toi.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Elle se relève. Elle marche à côté de toi.",
+					"voix": "",
+					"si": {
+						"non:passe:01_trois_tas_d_os/loup": true
+					}
+				}
+			]
 		},
 		{
 			"id": "os",
