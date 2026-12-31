@@ -105,6 +105,7 @@ func _effacer_le_decor(delta: float) -> void:
 	var vus := _genants_vus(heros) if actif else []
 	if not actif:
 		_rig.devant_le_decor = INF
+		_gardes_vus.clear()  # sinon un dessin parti entre-temps y resterait
 	_noter_les_gardes(delta)
 	for maillage: GeometryInstance3D in vus:
 		if genants.has(maillage):
