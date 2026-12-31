@@ -41,6 +41,8 @@ func _init(fiche: Dictionary, couloir: Dictionary) -> void:
 func _ready() -> void:
 	set_process(false)
 	var carte := get_tree().current_scene
+	if carte == null:
+		carte = get_parent().get_parent()  # une carte posée à la main (des tests) n'est pas encore la scène courante
 	_monde = _premier(carte, "WorldEnvironment")
 	var soleil := _premier(carte, "DirectionalLight3D")
 	if _monde == null or soleil == null:

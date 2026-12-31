@@ -164,6 +164,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
 | Haute lande froide | jouable |
+| Le navire fantôme | jouable |
 | Nécromancien | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
@@ -2864,6 +2865,33 @@ Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, de
 | Clarté des arbres | 1.4 | 1.4 | `scripts/bdd/data/nature.json` |
 | Teinte des rochers | [0.58, 0.59, 0.61] | [0.58, 0.59, 0.61] | `scripts/bdd/data/nature.json` |
 | Force du vent dans les branches | 0.1 | 0.1 | `scripts/bdd/data/nature.json` |
+
+## Le navire fantôme
+
+**État** : jouable (suivi : [#1122](https://github.com/Chakapif/mon-jeu/issues/1122))
+
+Certaines nuits de brume, un grand navire mort longe la grève, lanternes vertes allumées. Des morts-vivants y emportent des vivants vers les nécromanciens. Un mât cassé traîne à son flanc et sert de rampe. Sur le pont arrière, on frappe sous une trappe clouée : arrache les planches, et trois captifs se sauvent. La cloche sonne trois fois, puis il repart au large avec qui est encore à bord : c'est la mort.
+
+- **Où** : Le long de la grève au pied du phare. Il passe tout seul, la première fois vers 1500 secondes de jeu.
+- **Comment l'essayer** : « Y aller » mène à la grève et lève la brume ; une minute après, il est là. Avancer sur le banc de sable, monter par le mât cassé, clic droit sur la trappe du pont arrière et rester à côté, puis sauter à la mer avant le troisième coup de cloche.
+- **Pour le mettre dans le jeu** : Il lui faut une mer. Ajouter "jeu" à "navire_fantome" et à "horloge_du_monde" dans scripts/bdd/data/systemes_reserves.json, mettre les deux à true dans scripts/bdd/data/systemes.json, et écrire son couloir dans scripts/bdd/data/navire_fantome.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Première venue, écart entre deux, durée des signes (s) | { "systeme": "navire_fantome", "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | { "systeme": "navire_fantome", "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Son couloir et sa vitesse (m, m/s) | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | `scripts/bdd/data/navire_fantome.json` |
+| La cloche : quand elle sonne, et le sursis après le dernier coup | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75] } | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75] } | `scripts/bdd/data/navire_fantome.json` |
+| La brume et sa nuit | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | `scripts/bdd/data/navire_fantome.json` |
+| Qui est à bord, montée après montée | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | `scripts/bdd/data/navire_fantome.json` |
+| La chute du gabier et le harpon | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | `scripts/bdd/data/navire_fantome.json` |
+| La trappe : temps par planche, portée | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "" } | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "" } | `scripts/bdd/data/navire_fantome.json` |
+| Les captifs : combien, leur chemin, ce qu'ils rapportent | { "nombre": 3.0, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1, "chemin": [[0.0, 4.4, -8.2], [0.6, 5.58, -7.4], [2.3, 5.1, -5.2], [2.7, 4.95, -1.0], [2.9, 3.0, 1.15], [3.2, 3.0, 1.5], [7.5, -1.4, 1.8]], "terre": [[-126.0, -55.0], [-112.0, -52.0], [-88.0, -52.0]] } | { "nombre": 3.0, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1, "chemin": [[0.0, 4.4, -8.2], [0.6, 5.58, -7.4], [2.3, 5.1, -5.2], [2.7, 4.95, -1.0], [2.9, 3.0, 1.15], [3.2, 3.0, 1.5], [7.5, -1.4, 1.8]], "terre": [[-126.0, -55.0], [-112.0, -52.0], [-88.0, -52.0]] } | `scripts/bdd/data/navire_fantome.json` |
+| Le gabier : vitesse (m/s) | 7 | 7 | `scripts/bdd/data/essai/pnjs.json` |
+| Le gabier : secondes de coups pour l'abattre | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
+| Le gabier : dégâts | 18 | 18 | `scripts/bdd/data/essai/pnjs.json` |
+| Le harponneur : vitesse (m/s) | 4 | 4 | `scripts/bdd/data/essai/pnjs.json` |
+| Le harponneur : secondes de coups pour l'abattre | 9 | 9 | `scripts/bdd/data/essai/pnjs.json` |
+| Le harponneur : dégâts | 20 | 20 | `scripts/bdd/data/essai/pnjs.json` |
 
 ## Nécromancien
 
