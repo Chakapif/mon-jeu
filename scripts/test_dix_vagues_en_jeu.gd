@@ -90,7 +90,9 @@ func _l_etal(d) -> void:
 	root.get_node("Joueur").inventaire.ajouter("buche", 6)
 	var place: Node = brules[0].find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("raison_du_refus"))[0]
 	_poser(Vector3(brules[0].fiche["devant"][0], 0.0, brules[0].fiche["devant"][1]))
-	for i in 160:  # le feu d'abord : une minute
+	# Une minute de feu, à l'heure du monde : sous un outil, l'horloge ne bouge pas toute seule.
+	get_first_node_in_group("horloge_du_monde").memoire["temps_s"] += 61.0
+	for i in 60:
 		await _secondes(0.5)
 		if int(place.quoi["combien"].call()) > 0 and place.clic_droit():
 			break
