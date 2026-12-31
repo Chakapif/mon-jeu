@@ -19,12 +19,15 @@ const CARTE := "res://scenes/essai.tscn"
 const IMAGES := 180
 ## Au-delà de ce gain (ms par image), on regarde aussi les enfants.
 const DESCEND_MS := 0.3
+## Une image plus longue se note, avec où en est le pays.
+const LENTE_MS := 20.0
 
 var _dossier := ""
 var _joueur: Node3D
 var _pays: Node3D
 var _resultat := {}
 var _t0 := 0
+var _lentes: Array[String] = []
 
 
 func _initialize() -> void:
@@ -64,6 +67,9 @@ func _lancer() -> void:
 	while not _pays.est_la():
 		await _images(60)
 		_noter("le pays n'est pas encore là : %s" % _pays.Etat.keys()[_pays.etat])
+	_resultat["pose"] = {"plus_long_morceau_ms": snappedf(_pays._pire_ms, 0.1), "morceaux_longs": Array(_pays.longs),
+		"images_lentes": _lentes}
+	_noter("pose : %s" % JSON.stringify(_resultat["pose"]))
 	_joueur.global_position = ici
 	await _images(120)
 	_joueur.process_mode = Node.PROCESS_MODE_DISABLED  # il reste là, même sans sol dessous
@@ -167,6 +173,8 @@ func _mesurer(n := IMAGES) -> Dictionary:
 		await process_frame
 		var t := Time.get_ticks_usec()
 		durees.append((t - avant) / 1000.0)
+		if durees[-1] > LENTE_MS and _pays != null:
+			_lentes.append("%.1f ms, pays %s" % [durees[-1], _pays.Etat.keys()[_pays.etat]])
 		avant = t
 	var somme := 0.0
 	for d in durees:
