@@ -114,6 +114,7 @@ func _actualiser() -> void:
 	var debug := get_node("/root/Debug")
 	var premiere := true
 	for ancienne in _lignes.get_children():
+		_lignes.remove_child(ancienne)  # tout de suite : la nouvelle prend son nom
 		ancienne.queue_free()
 	var faites := 0
 	for ligne in liste.lignes:
