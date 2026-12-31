@@ -16,9 +16,9 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
-MUET_S = float(os.environ.get("MUET_S", 120))
+MUET_S = float(os.environ.get("MUET_S", 330))
 os.makedirs("essais", exist_ok=True)
 os.makedirs("relais", exist_ok=True)
 debut_de_tout = time.time()
@@ -164,7 +164,8 @@ while not fini:
             manque = " ; ".join(pas_faites.values())
             fini = f"FINI{', MAIS PAS RÉUSSI : étapes pas faites : ' + manque if manque else ', TOUTES LES ÉTAPES FAITES'} | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
             break
-        # Muet : ni le journal ni la sortie n'ont une ligne de plus depuis deux minutes (047172, un quart d'heure).
+        # Muet : ni le journal ni la sortie n'ont une ligne de plus (047172, un quart d'heure). Un pilote qui
+        # attend écrit un battement toutes les trente secondes ; cinq minutes et demie sans rien, c'est un figé.
         ecrits = [os.path.getmtime(f) for f in (f"{c['d']}/journal.txt", f"{c['d']}/sortie.txt") if os.path.exists(f)]
         if not mort and not arret and c["p"].poll() is None and time.time() - max(ecrits + [c["t"] + 60]) > MUET_S:
             bout = ""
