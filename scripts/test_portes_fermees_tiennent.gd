@@ -197,7 +197,7 @@ func _la_vague_reparait(chateau: Node, nom: String) -> void:
 	_verifier(cote >= 0, "%s : un côté de la carte d'où elle vise cette porte (%d)" % [titre, cote])
 	if cote < 0:
 		return
-	var espace := current_scene.get_world_3d().direct_space_state
+	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var mal := []
 	var poses := 0
 	for tirage in TIRAGES:
