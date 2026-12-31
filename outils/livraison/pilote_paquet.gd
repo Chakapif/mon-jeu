@@ -7,8 +7,8 @@ extends Node
 ## de Godot, lu au lancement), comme autoload ; le paquet lui-même ne change pas.
 ##   override.cfg : [autoload] Pilote="*/chemin/pilote_paquet.gd"
 ##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes|avancee --rapport=<fichier> [--photos=<dossier>]
-## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; W tenue quelques
-##   secondes, A et D : le héros marche et tourne ; Échap puis clic sur « Quitter » : la partie s'écrit.
+## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; une minute
+##   aux touches : il marche, tourne, saute, frappe, ouvre son sac ; Échap puis clic sur « Quitter » : la partie s'écrit.
 ## second : l'accueil dit « Continuer » et l'état de la partie ; clic : la partie revient ; Échap,
 ##   « Changer de carte », « Autres mondes », un autre monde : il s'ouvre ; Échap, « Changer de
 ##   carte », « Continuer » : retour dans la partie ; Échap puis « Quitter ».
@@ -269,21 +269,32 @@ func _par_le_menu(texte: String) -> bool:
 	return false
 
 
-## W tenue, puis A, puis D : le héros marche et tourne. Rend la distance faite.
-func _marcher_un_peu() -> float:
+## Une minute de jeu, aux touches : il marche et tourne, saute, frappe, ouvre son sac (B) et le referme.
+func _jouer_une_minute() -> void:
 	var heros = _heros()
 	var depart: Vector3 = heros.global_position
 	var cap: float = heros.cap
-	for touche: Key in [W, A, W, D]:
-		_touche(touche, true)
-		await _secondes(4.0)
-		_touche(touche, false)
-		await _images(3)
+	var debut := Time.get_ticks_msec()
+	for tour in 3:
+		for touche: Key in [W, A, W, D]:
+			_touche(touche, true)
+			await _secondes(4.0)
+			_touche(touche, false)
+			await _images(3)
+		await _taper(ESPACE)
+		await _taper(KEY_1)
+		await _secondes(1.0)
 	heros = _heros()
 	var fait := _a_plat(heros.global_position - depart).length()
-	_noter(fait > 0.5,
-		"au clavier (W, A, W, D, 4 s chacune) : %.1f m faits, cap %.2f -> %.2f rad" % [fait, cap, heros.cap])
-	return fait
+	_noter(fait > 0.5, "au clavier (W, A, W, D trois fois, saut, première case) : %.1f m faits, cap %.2f -> %.2f rad" % [fait, cap, heros.cap])
+	var sac := get_tree().root.find_child("PanneauSac", true, false) as Control
+	await _taper(KEY_B)
+	await _secondes(2.0)
+	var ouvert := sac != null and sac.is_visible_in_tree()
+	await _photo("sac")
+	await _taper(KEY_B)
+	await _secondes(2.0)
+	_noter(ouvert and not sac.is_visible_in_tree(), "B ouvre le sac, B le ferme ; %s de jeu aux touches" % _depuis_s(debut))
 
 
 ## Échap, puis clic sur « Quitter » : la partie s'écrit, le jeu se ferme.
@@ -361,7 +372,7 @@ func _lancer() -> void:
 	if tour == "second":
 		_la_meme_partie(ecrite, "rouverte après « Quitter »")
 	if tour == "premier":
-		await _marcher_un_peu()
+		await _jouer_une_minute()
 		await _quitter_par_le_menu()
 		return
 	# Second tour : changer de carte et revenir, au menu et à la souris.
