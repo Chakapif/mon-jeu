@@ -11,6 +11,7 @@ extends Node
 ## corps à fouiller en dernier. Le ciblage, les métiers et le curseur suivent sa réponse.
 
 const Appui := preload("res://scripts/appui.gd")
+const SourisSurLeJeu := preload("res://scripts/souris_sur_le_jeu.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
@@ -123,7 +124,7 @@ func _regarder_les_corps() -> void:
 func _garder_un_texte(proches: Array) -> void:
 	if proches.size() < 2 or not Catalogue.systeme_actif(ToucheFouiller.SYSTEME_TEXTES):
 		return
-	var choisi := corps_sous(get_viewport().get_mouse_position())
+	var choisi := corps_sous(get_viewport().get_mouse_position()) if SourisSurLeJeu.oui(self) else null
 	if choisi == null or not choisi in proches:
 		choisi = proches.reduce(func(a: Node3D, b: Node3D) -> Node3D: return b if _distance(b) < _distance(a) else a)
 	for c in proches:
@@ -185,6 +186,8 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
+	if clic.pressed and not SourisSurLeJeu.oui(self):
+		return  # sur une fenêtre : rien derrière ne prend le clic
 	if clic.pressed:
 		_appui.commencer()
 		_point_appui = clic.position
