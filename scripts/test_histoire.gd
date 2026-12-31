@@ -499,7 +499,7 @@ func _tester_sans_commande() -> void:
 			break
 	_verifier(bloquees.is_empty() and d.quete_en_cours().is_empty(),
 		"les dix-huit se jouent sans commande ; bloquée : %s" % [bloquees])
-	print("        par le secours (%d) : %s" % [secours.size(), ", ".join(secours)])
+	_verifier(secours.is_empty(), "aucune étape ne se passe en marchant sur une colonne de lumière %s" % [secours])
 	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
 	_verifier(pages.is_empty(), "les dix-huit quêtes se jouent, plus aucune page « à venir » %s" % [pages])
 	joueur.free()

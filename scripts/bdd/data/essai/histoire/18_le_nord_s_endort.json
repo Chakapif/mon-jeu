@@ -112,6 +112,7 @@
 		},
 		{
 			"id": "geste",
+			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : dernier geste",
 			"exemple": "[histoire] passage : dernier geste",
@@ -136,6 +137,7 @@
 		},
 		{
 			"id": "dernier_nom",
+			"secours": false,
 			"type": "choisir",
 			"choix": "dernier_nom",
 			"journal": "Il reste une place sur le mur.",

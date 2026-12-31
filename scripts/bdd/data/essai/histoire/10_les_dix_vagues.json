@@ -131,6 +131,7 @@
 		},
 		{
 			"id": "premieres",
+			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
 			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
@@ -192,6 +193,7 @@
 		},
 		{
 			"id": "milieu",
+			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
 			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
@@ -214,6 +216,7 @@
 		},
 		{
 			"id": "dernieres",
+			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
 			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
@@ -236,6 +239,7 @@
 		},
 		{
 			"id": "chute",
+			"secours": false,
 			"type": "choisir",
 			"choix": "thibault",
 			"journal": "Le château tombe.",
