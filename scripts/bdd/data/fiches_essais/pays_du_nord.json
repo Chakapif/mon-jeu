@@ -1,10 +1,10 @@
 {
 	"id": "pays_du_nord",
 	"nom": "Les terres du Nord",
-	"description": "Un second pays, quatre fois plus grand, collé à la carte d'essai, derrière la muraille : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.",
-	"ou": "Par la grande porte de guerre, au bout du grand chemin, puis le défilé. C'est le seul passage.",
+	"description": "Un second pays, quatre fois plus grand, collé au nord de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.",
+	"ou": "Par la porte du nord de la muraille, puis le défilé. C'est le seul passage.",
 	"lieu": [-75, 0.3, -178],
-	"comment": "Marcher vers la grande porte de guerre. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.",
+	"comment": "Marcher vers la porte du nord. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.",
 	"trace": "\\[pays\\] nord : posé en",
 	"reglages": [
 		{ "nom": "À quelle distance de la porte il se prépare (m)", "fichier": "scripts/bdd/data/pays_voisin.json", "cle": "prepare_m" },
