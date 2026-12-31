@@ -375,7 +375,7 @@ func _tester_le_siege_en_deux_temps() -> void:
 	d.finir_etape("repli")
 	await _attendre(1.2)
 	_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/defile" and siege.retenues.has("quete_11") and not siege.partir(), "sur la route de la gorge, le départ attend encore")
-	for etape_de_route: String in ["defile", "gue"]:
+	for etape_de_route: String in ["defile", "gue", "village"]:
 		d.finir_etape(etape_de_route)
 	await _attendre(6.0)
 	_verifier(siege.retenues.is_empty() and siege.parti, "la route faite, le siège part tout seul vers la gorge")
@@ -527,10 +527,11 @@ func _tester_les_feux_en_jeu() -> void:
 	DirAccess.remove_absolute(COPIE)
 
 
-# De la porte de guerre au gué, à pied, par le vrai pays ; puis le vrai départ.
+# De la porte de guerre au village, par le gué, à pied, par le vrai pays ; puis le vrai départ.
 const ROUTE := {
 	"defile": [[-75, -221], [-67, -241], [-58, -259], [-63, -279], [-75, -297], [-77, -318]],
 	"gue": [[-74, -336], [-66, -348]],
+	"village": [[-30, -352], [20, -356], [70, -362], [105, -365]],
 }
 
 
@@ -715,7 +716,7 @@ func _tester_la_nuit() -> void:
 	var d := _nouveau(joueur)
 	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
 	d.preparer(11)
-	for avant: String in ["defile", "gue"]:
+	for avant: String in ["defile", "gue", "village"]:
 		d.finir_etape(avant)
 	joueur.histoire.noter("paye:mercenaires", 300)
 	d.sur_trace("[carte] il part de essai pour grand_siege, avec sa partie")
@@ -807,7 +808,7 @@ func _tester_la_pierre() -> void:
 	var sauvegarde := root.get_node("Sauvegarde")
 	var mur_avant := Compte.mur(sauvegarde.compte).size()
 	d.preparer(11)
-	for avant: String in ["defile", "gue", "route", "nuit"]:
+	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
 		d.finir_etape(avant)
 	var etape := d.etape_en_cours()
 	var script: Node = Graver.new()
