@@ -119,10 +119,11 @@ func _pilote_abat(ennemi: CharacterBody3D) -> void:
 	ennemi.subir_degats(100000000)
 
 
-# Seul contre l'armée, sans se battre : rien ne le sauve.
+# Seul contre l'armée, devant la herse, sans se battre : rien ne le sauve. À l'écart, dans la cour basse, ils
+# vont d'abord à la herse et le laissent, comme avant : elle finit par céder, et il peut rentrer.
 func _reste_dehors_et_meurt() -> void:
 	print("-- Resté dehors, seul --")
-	_avant_le_mur(DEHORS)
+	_avant_le_mur(Vector3(-12, 0.05, 40))
 	_soigner()
 	var herse: Node3D = _nuit.suite.herse
 	while not herse.barre() and _nuit.heure < 460.0:
