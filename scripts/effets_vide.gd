@@ -217,7 +217,9 @@ func _etirer(n: CPUParticles3D, avant: Vector3, ici: Vector3) -> void:
 # La nuée du vol, de sa main à la cible, en arc.
 func _porter(t: float, vol: CPUParticles3D, depart: Vector3, cible: Node3D) -> void:
 	if is_instance_valid(vol) and is_instance_valid(cible):
-		vol.global_position = depart.lerp(_sur(cible, 0.55), t) + Vector3.UP * sin(t * PI) * 0.6
+		var ici := depart.lerp(_sur(cible, 0.55), t) + Vector3.UP * sin(t * PI) * 0.6
+		_etirer(vol, vol.get_meta(&"avant", depart), ici)
+		vol.set_meta(&"avant", ici)
 
 
 ## Dernier mot vient de frapper [param cible] : une fumée courte, qui ne la cache pas.
