@@ -46,6 +46,9 @@ func _charger_le_sac() -> void:
 	elif ObjetsRealistes.fiche()["portes_ternis"].has(fiche["sac"]):
 		var t: Array = ObjetsRealistes.fiche()["portes_ternis"][fiche["sac"]]
 		_ternir(_sac, Color(t[0], t[1], t[2]))
+		var debug := get_node_or_null("/root/Debug")
+		if debug != null:
+			debug.noter("voleur", "sac de toile terni : %s, teinte %s" % [String(fiche["sac"]).get_file(), t])
 
 
 # Une toile ne brille pas : aucun reflet, et la couleur assombrie.
