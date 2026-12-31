@@ -332,6 +332,8 @@ func _laisser_butin() -> void:
 		super()
 		return
 	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
+	if _laisser_butin_fixe(CorpsBoss.duree(duree_corps), 0.9):
+		return
 	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
 	if butin.is_empty():
 		return

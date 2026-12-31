@@ -21,6 +21,7 @@ extends Node
 ## `preload("res://scripts/joueur.gd").new()`.
 
 const Talents := preload("res://scripts/talents.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -113,6 +114,11 @@ var dragon := {}
 ## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
 ## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
 var cadeaux = []
+
+## Butin sans hasard (gains_fixes.gd) : les sources déjà gagnées par ce héros, et ses
+## victoires sur des ennemis ordinaires (une potion toutes les N).
+var gains_fixes: Array = []
+var victoires_ordinaires := 0
 
 
 func _init() -> void:
@@ -749,6 +755,7 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	GainsFixes.ecrire(self, donnees)
 	if not compagnon.is_empty():
 		donnees["compagnon"] = compagnon.duplicate(true)
 	if not dragon.is_empty():
@@ -816,6 +823,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var recus = donnees.get("cadeaux")
 	cadeaux = recus.duplicate() if recus is Array else null
+	GainsFixes.lire(self, donnees)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
