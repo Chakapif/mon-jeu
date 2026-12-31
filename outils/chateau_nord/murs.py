@@ -67,8 +67,9 @@ def fut(P, c, X, Z, h, fruit, m="pierre", sub=.95, bruit=.07, coins=True, base=1
 # Les meurtrières, percées de part en part. PROVISOIRE : mesures à juger en jeu. Dans le repère d'une meurtrière,
 # x va en travers, y monte depuis le sol où l'on se tient, z va vers le dehors depuis la face du dedans.
 MEURTRIERE_DEDANS = (.65, .45, 1.85)  # demi-largeur, appui, haut : large et haut là où l'on se tient
-MEURTRIERE_DEHORS = (.3, .25, 1.75)   # les mêmes sur la face du dehors ; l'appui plonge, pour tirer au pied du mur
-NICHE_H = 2.3                          # m : le haut d'une niche, où l'on entre à pied jusqu'à l'ébrasement
+MEURTRIERE_DEHORS = (.12, .3, 1.9)   # les mêmes sur la face du dehors : une fente haute et étroite ; l'appui plonge
+EBRASEMENT = .7                       # m, de la fin de la niche à la face du dehors : penché, l'œil est tout près de la fente
+NICHE_H = 2.3                         # m : le haut d'une niche, où l'on entre à pied jusqu'à l'ébrasement
 
 
 def _dans(F, plans):
@@ -108,10 +109,16 @@ def _paroi(P, F, pts, vers, ton=.88):
 	P.face([F @ p for p in pts], [(p[axes[0]], p[axes[1]]) for p in pts], "pierre", ton)
 
 
-def meurtriere_ouverte(P, F, prof, niche=0.0):
+def niche_de(prof):
+	"""Ce qu'un mur de prof m garde de niche : tout, sauf l'ébrasement."""
+	return max(0.0, prof - EBRASEMENT)
+
+
+def meurtriere_ouverte(P, F, prof, niche=None):
 	"""Une meurtrière ouverte : P perd ce qui la bouche, puis gagne ses ébrasements, une niche si niche > 0 (on y entre à pied),
 	ses pierres de cadre au dehors et un repère (forteresse.py en fait un Marker3D « Meurtriere »). F : son repère (voir plus haut) ;
-	prof : de la face du dedans à celle du dehors. Les collisions sont à chocs_perces()."""
+	prof : de la face du dedans à celle du dehors ; niche : par défaut, niche_de(prof). Les collisions sont à chocs_perces()."""
+	niche = niche_de(prof) if niche is None else niche
 	hi, ho, so = MEURTRIERE_DEDANS[0], MEURTRIERE_DEHORS[0], MEURTRIERE_DEHORS[2]
 	ao = MEURTRIERE_DEHORS[1]
 	P.evider(_dans(F, _plans_du_tronc(_bord(niche - .03, niche, prof) + _bord(prof + .4, niche, prof))))
@@ -168,31 +175,35 @@ def salle_creuse(P, x0, x1, y0, y1, z0, z1):
 	P.face(pts, [(p.x, p.z) for p in pts], "bois", .7)
 
 
-def chocs_perces(P, F, nom, x0, x1, y0, y1, prof, trous):
+def chocs_perces(P, F, nom, x0, x1, y0, y1, prof, trous, niche=0.0, long=None):
 	"""Les collisions d'un mur de prof m (z de 0 à prof dans le repère F), de x0 à x1 et de y0 à y1, percé de meurtrières aux x « trous ».
-	De la pierre partout, sauf dans chaque fente : la « CollisionMeurtriere » qui la bouche va sur la couche des créneaux
-	(forteresse.py) ; elle arrête le héros et les ennemis, pas la vue, les flèches, les sorts ni les balles."""
+	De la pierre partout, sauf dans chaque niche (de 0 à niche, vide jusqu'à NICHE_H : on y entre) et dans chaque fente : la
+	« CollisionMeurtriere » qui la bouche va sur la couche des créneaux (forteresse.py) ; elle arrête le héros et les ennemis, pas
+	la vue, les flèches, les sorts ni les balles. long : la longueur de l'ébrasement dessiné, s'il va plus loin que le mur."""
 	angle = math.atan2(F[0][2], F[0][0])
 	(hi, ai, si), (ho, ao, so) = MEURTRIERE_DEDANS, MEURTRIERE_DEHORS
 	bas, haut = min(ai, ao), max(si, so)
+	long = long or prof - niche
 
-	def bloc(a, b, c, d):
-		if b - a > .01 and d - c > .01:
-			P.choc(nom, F @ Vector(((a + b) / 2, (c + d) / 2, prof / 2)), (b - a, d - c, prof), angle)
+	def bloc(a, b, c, d, z0=0.0, z1=prof):
+		if b - a > .01 and d - c > .01 and z1 - z0 > .01:
+			P.choc(nom, F @ Vector(((a + b) / 2, (c + d) / 2, (z0 + z1) / 2)), (b - a, d - c, z1 - z0), angle)
 
+	n = niche
 	x = x0
 	for t in sorted(trous):
 		bloc(x, t - hi, y0, y1)
-		bloc(t - hi, t + hi, y0, bas)
-		bloc(t - hi, t + hi, haut, y1)
-		A = [p + Vector((t, 0, 0)) for p in _bord(0, 0, prof)]
-		B = [p + Vector((t, 0, 0)) for p in _bord(prof, 0, prof)]
-		boite_ = lambda xa, xb, ya, yb: [Vector((u, v, w)) for u in (xa, xb) for v in (ya, yb) for w in (0, prof)]
+		bloc(t - hi, t + hi, NICHE_H, y1, 0.0, n)
+		bloc(t - hi, t + hi, y0, bas, n)
+		bloc(t - hi, t + hi, haut, y1, n)
+		decale = lambda p: p + Vector((t, 0, n))
+		A = [decale(p) for p in _bord(0, 0, long)]
+		B = [decale(p) for p in _bord(prof - n, 0, long)]
 		# Entre la boîte de la fente et l'ébrasement : quatre coins de pierre.
-		for pts in ([Vector((t - hi, v, w)) for v in (bas, haut) for w in (0, prof)] + [Vector((B[0].x, v, prof)) for v in (bas, haut)],
-				[Vector((t + hi, v, w)) for v in (bas, haut) for w in (0, prof)] + [Vector((B[1].x, v, prof)) for v in (bas, haut)],
-				[Vector((u, bas, w)) for u in (t - hi, t + hi) for w in (0, prof)] + [Vector((u, A[0].y, 0)) for u in (t - hi, t + hi)],
-				[Vector((u, haut, w)) for u in (t - hi, t + hi) for w in (0, prof)] + [Vector((u, B[2].y, prof)) for u in (t - hi, t + hi)]):
+		for pts in ([Vector((t - hi, v, w)) for v in (bas, haut) for w in (n, prof)] + [Vector((B[0].x, v, prof)) for v in (bas, haut)],
+				[Vector((t + hi, v, w)) for v in (bas, haut) for w in (n, prof)] + [Vector((B[1].x, v, prof)) for v in (bas, haut)],
+				[Vector((u, bas, w)) for u in (t - hi, t + hi) for w in (n, prof)] + [Vector((u, A[0].y, n)) for u in (t - hi, t + hi)],
+				[Vector((u, haut, w)) for u in (t - hi, t + hi) for w in (n, prof)] + [Vector((u, B[2].y, prof)) for u in (t - hi, t + hi)]):
 			P.choc_plein(nom, [F @ p for p in pts])
 		P.choc_plein("CollisionMeurtriere", [F @ p for p in A + B])
 		x = t + hi
@@ -406,9 +417,6 @@ def hors_du_tube(P, r0, r1, h, n):
 		P.evider([(-normale, -normale.dot(A)), (Vector((-math.cos(a0), 0, math.sin(a0))), 0), (Vector((math.cos(a1), 0, -math.sin(a1))), 0)])
 
 
-NICHE_ENTREE = 1.85  # PROVISOIRE : m de niche, aux tours d'angle, avant l'ébrasement (leur mur fait 3 m)
-
-
 def fentes_du_coin():
 	"""Les repères des deux meurtrières de la salle d'une tour d'angle : vers +x et vers +z (le dehors), au milieu de la salle."""
 	b, m = -COIN_MI + COIN_DEMI, -COIN_MI
@@ -449,7 +457,7 @@ def salle_de_la_tour_ronde(P, T, r0, r1, h, n):
 		poutre(P, (a, plafond - .12, z), (b, plafond - .12, z), .22)
 	fente_jetee(b - .02, HM + .7, m, -1, "x", h=1.0)
 	for F in fentes_du_coin():
-		meurtriere_ouverte(P, F, _bout_du_coin(r0 + (r1 - r0) * (HM + 1) / h, max) - b, NICHE_ENTREE)
+		meurtriere_ouverte(P, F, _bout_du_coin(r0 + (r1 - r0) * (HM + 1) / h, max) - b)
 	R.setstate(etat)
 
 
@@ -497,7 +505,8 @@ def chocs_du_passage(P, long, large, h, fentes=(), face=None):
 	fentes : les x des meurtrières du mur du dehors ; face : l'épaisseur de ce mur là où elles sont (le fruit le rentre),
 	pour que rien d'invisible ne dépasse devant elles."""
 	a, b = PASSAGE_MI - PASSAGE_DEMI, PASSAGE_MI + PASSAGE_DEMI
-	chocs_perces(P, vers_le_dehors(0), "CollisionPassageDehors", -long / 2, long / 2, 0, h - HM, face or a + large / 2, [-x for x in fentes])
+	prof = face or a + large / 2
+	chocs_perces(P, vers_le_dehors(0), "CollisionPassageDehors", -long / 2, long / 2, 0, h - HM, prof, [-x for x in fentes], niche_de(prof))
 	P.choc("CollisionPassageCour", (0, (HM + h) / 2, (b + large / 2) / 2), (long, h - HM, large / 2 - b))
 	bas = HM + PASSAGE_PIED + PASSAGE_DEMI * .7  # la voûte arrête un peu plus bas que sa clé : on ne s'y cogne pas dans le vide
 	P.choc("CollisionVoute", (0, (bas + h) / 2, PASSAGE_MI), (long, h - bas, b - a))
@@ -611,9 +620,11 @@ def tour_ronde(P):
 			"CollisionTourNord": (-R_, m - l, b, R_, HM, h), "CollisionTourNord2": (m + l, b, b, R_, HM, h), "CollisionTourNord3": (m - l, m + l, b, R_, haut, h),
 			"CollisionTourCoin": (-R_, a, -R_, a, HM, h), "CollisionVouteOuest": (-R_, b, a, b, bas, h), "CollisionVouteSud": (a, b, -R_, a, bas, h)}.items():
 		P.choc_plein(nom, [(x, y, z) for y in (y0, y1) for x, z in rond_coupe(rayon(y), x0, x1, z0, z1)])
+	dessin = _bout_du_coin(r + .3 - .4 * (HM + 1) / h, max) - b  # où finit l'ébrasement dessiné (salle_de_la_tour_ronde)
+	niche = niche_de(dessin)
 	for F, nom in zip(fentes_du_coin(), ("CollisionNicheEst", "CollisionNicheNord")):
-		chocs_perces(P, F @ Matrix.Translation((0, 0, NICHE_ENTREE)), nom, -l, l, 0, NICHE_H,
-			_bout_du_coin(rayon(haut), min) - b - NICHE_ENTREE, [0])
+		chocs_perces(P, F @ Matrix.Translation((0, 0, niche)), nom, -l, l, 0, NICHE_H,
+			_bout_du_coin(rayon(haut), min) - b - niche, [0], long=dessin - niche)
 	P.choc_plein("CollisionGalerie", cercle(G, h) + cercle(G, h + 2.45))
 	# Contre le mur est de la salle, entre sa niche et celle du nord.
 	P.torches.append((Vector((b - .45, HM + 1.55, (m + l + b) / 2)), -math.pi / 2))
