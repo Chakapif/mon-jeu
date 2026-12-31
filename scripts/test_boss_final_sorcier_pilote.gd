@@ -9,6 +9,7 @@ extends SceneTree
 ##   … -- 1 imprudent : il esquive parfaitement, mais ne choisit pas où tombent les zones
 ##   … -- trajets : ses déplacements seulement, entre les zones et par-dessus des trous
 ##   … -- demi_tour : seulement la bascule près du bord, et le passage vers l'arche coupé
+##   … -- regards : cinq regards où il se retourne à temps (la dalle reste entière), cinq où il oublie
 ##   … -- portee : une mesure, le plus large trou passé d'un saut, avec et sans dash
 ##   … -- 1 parties=10 : dix parties de suite, pour compter les victoires
 ##   … -- 1 parties=5 couleur=rare : tout en bleu (commun, peu_commun, rare, epique), ou
@@ -123,6 +124,11 @@ func _lancer() -> void:
 			print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 			quit(1 if _echecs > 0 else 0)
 			return
+	if "regards" in arguments:
+		await _tester_les_regards()
+		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+		quit(1 if _echecs > 0 else 0)
+		return
 	if "portee" in arguments:
 		await _mesurer_la_portee()
 		quit(0)
@@ -906,3 +912,50 @@ func _vie_du_sorcier() -> float:
 
 func _minutes(secondes: float) -> String:
 	return "%d min %02d" % [int(secondes / 60.0), int(secondes) % 60]
+
+
+## Le regard, au pilote : qui se retourne à temps ne perd rien ; qui oublie perd ce que son
+## écran montre. Le Sorcier ne fait rien d'autre pendant ce temps.
+func _tester_les_regards() -> void:
+	print("\n-- Le regard, au pilote : cinq à temps, cinq oubliés --")
+	print(Commandes.executer("/phase 1"))
+	for i in 120:
+		await physics_frame
+	var notes := []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "regard " in ligne and "tombé" in ligne:
+			notes.append(ligne))
+	var sorcier: Node3D = _final.sorcier
+	var neant: Node3D = sorcier.magies["neant"]
+	for oublie: bool in [false, true]:
+		var intactes := 0
+		var jugees := 0
+		for n in 5:
+			_pilote = Pilote.new(_joueur, _final)
+			var avant := notes.size()
+			var lance := false
+			for i in 900:
+				sorcier._avant_bascule = 1000.0
+				sorcier._avant_grand = 1000.0
+				_pilote.jouer(PAS_S)
+				if oublie:
+					_pilote._oublie_le_gong = true
+				if not lance and not neant.l_occupe() and _joueur.is_on_floor() and i > 60:
+					lance = neant.lancer_le_grand()
+				await physics_frame
+				if lance and not neant.incantation.en_cours() and notes.size() > avant:
+					break
+			_pilote.lacher_tout()
+			if notes.size() > avant:
+				jugees += 1
+				var note: String = notes[-1]
+				intactes += 1 if "rien ne tombe" in note else 0
+				print("        %s %d : %s" % ["oublié" if oublie else "à temps", n + 1, note.get_slice("regard ", 1)])
+			if not _personnage.est_vivant() or _joueur.global_position.y < sorcier.terrain.global_position.y - 6.0:
+				print(Commandes.executer("/phase 1"))  # tombé : le duel recommence
+				for i in 120:
+					await physics_frame
+		if oublie:
+			_verifier(jugees == 5 and intactes == 0, "cinq regards oubliés : la dalle tombe chaque fois, comme avant (%d sur %d)" % [jugees - intactes, jugees])
+		else:
+			_verifier(jugees == 5 and intactes == 5, "cinq regards à temps : la dalle reste entière (%d sur %d)" % [intactes, jugees])
