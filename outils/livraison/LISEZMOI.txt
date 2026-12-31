@@ -2,7 +2,8 @@
 
 OUVRIR LE JEU
 Windows : clic droit sur le fichier .zip, « Extraire tout », puis double-clic sur
-@FICHIER@.exe dans le dossier extrait. Rien ne s'installe. Windows peut afficher
+@FICHIER@, de type « Application », dans le dossier extrait (Windows cache souvent
+la fin de son nom, .exe). Rien ne s'installe. Windows peut afficher
 « Windows a protégé votre ordinateur », parce que le jeu n'est pas signé :
 « Informations complémentaires », puis « Exécuter quand même ».
 Linux : extraire le .zip, puis double-clic sur @FICHIER@.x86_64 (ou ./@FICHIER@.x86_64

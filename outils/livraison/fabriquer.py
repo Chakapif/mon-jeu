@@ -626,13 +626,15 @@ def licences(projet, dossier, godot, env, sortie):
 
 
 def zipper(dossier, zip_chemin, executable):
+    """Windows : rien autour, car « Extraire tout » crée déjà un dossier au nom du zip ; un de plus cachait le jeu.
+    Linux : un seul dossier, sinon une extraction à la main éparpille tout."""
     t = time.time()
-    racine = os.path.basename(dossier)
+    racine = "" if executable.endswith(".exe") else os.path.basename(dossier) + "/"
     tous = sorted(os.path.relpath(os.path.join(r, f), dossier) for r, _d, fs in os.walk(dossier) for f in fs)
     with zipfile.ZipFile(zip_chemin, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
         for f in tous:
             p = os.path.join(dossier, f)
-            info = zipfile.ZipInfo.from_file(p, racine + "/" + f)
+            info = zipfile.ZipInfo.from_file(p, racine + f)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = ((0o755 if f == executable else 0o644) | 0o100000) << 16
             with open(p, "rb") as src, z.open(info, "w", force_zip64=True) as dst:
@@ -750,6 +752,9 @@ def main(a):
                 ROUGES.append(f"{c} : l'ancien nom du jeu est encore dans le paquet")
             z = sortie / f"{nom_dossier}.zip"
             zipper(str(dossier), str(z), exe)
+            if c == "windows" and NOM_AFFICHE.encode("utf-16-le") not in (dossier / exe).read_bytes():
+                noter("ATTENTION : la fiche du programme Windows ne dit pas le nom du jeu")
+                ROUGES.append("windows : la fiche du programme ne porte pas le nom du jeu")
             if os.path.getsize(z) >= 2 * 1024 ** 3:
                 noter("ATTENTION :", z.name, "dépasse 2 Gio, la limite d'un fichier d'une release GitHub")
             h = hashlib.sha256()
