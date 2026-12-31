@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://duycbm16f44xv"
-path="res://.godot/imported/tonneaux_vieux-wine_barrel_01.jpg-7283e20fd3fd36cccab664bdb06fa707.ctex"
+path.bptc="res://.godot/imported/tonneaux_vieux-wine_barrel_01.jpg-7283e20fd3fd36cccab664bdb06fa707.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8c284bc429ae877694bea87d463d7426"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/tonneaux_vieux-wine_barrel_01.jpg"
-dest_files=["res://.godot/imported/tonneaux_vieux-wine_barrel_01.jpg-7283e20fd3fd36cccab664bdb06fa707.ctex"]
+dest_files=["res://.godot/imported/tonneaux_vieux-wine_barrel_01.jpg-7283e20fd3fd36cccab664bdb06fa707.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
