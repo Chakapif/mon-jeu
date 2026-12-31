@@ -870,6 +870,7 @@ func _jouer_l_histoire() -> void:
 			_quetes_finies.append(numero)
 			_durees_de_quete[id_q] = roundi(_temps - float(_debut_de_quete.get(id_q, debut)))
 			_ids_finis.append(id_q)
+			_morts_a_la_fin_de[id_q] = _morts_traversee
 			_ligne_traversee(id_q, true, "")
 			if _traversee != "":
 				_ligne_tableau(fiche)
@@ -3760,6 +3761,13 @@ func _ligne_tableau(fiche: Dictionary) -> void:
 		etat = "passée seule" if seule else "passée avec commandes (%d commandes, %d aides)" % [_commandes, aides]
 		if _reprise_de != "" and seule:
 			etat = "passée seule, reprise de la quête %s (%s)" % [_quete_reprise, _reprise_de]
+		# La mort fait tout perdre (le héros repart niveau 1, quête 1) : une quête passée avant
+		# une mort ne compte plus ; passée après une mort, ce n'est pas d'une traite.
+		var m := int(_morts_a_la_fin_de.get(n, 0))
+		if _morts_traversee > m:
+			etat += ", puis perdue à la mort n° %d : ne compte plus" % (m + 1)
+		elif m > 0:
+			etat += ", après %d mort(s) : pas d'une traite" % m
 	elif str(_arret_de_traversee.get("id", "")) == n:
 		etat = "bloquée par " + str(_arret_de_traversee["raison"]).replace("|", "/").left(220)
 	var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _ids_finis \
@@ -3774,6 +3782,7 @@ func _ligne_tableau(fiche: Dictionary) -> void:
 
 var _durees_de_quete := {}         # identifiant de quête -> durée de la quête réussie, en s
 var _ids_finis: PackedStringArray = []  # les quêtes réussies, par identifiant
+var _morts_a_la_fin_de := {}       # identifiant de quête -> morts de la traversée quand elle a fini
 
 
 ## La quête en cours, par son identifiant (« 01_trois_tas_d_os ») : jamais par son numéro.
