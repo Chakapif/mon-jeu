@@ -12,7 +12,7 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Mission := preload("res://scripts/mission.gd")
-const VITE := 4.0  # la nuit passe quatre fois plus vite : les porteurs vont du même pas
+const VITE := 8.0  # la nuit passe huit fois plus vite : les porteurs vont du même pas
 
 var _echecs := 0
 var _nuit: Node3D
@@ -56,6 +56,7 @@ func _tout() -> void:
 		if Navigation.pour(_nuit).est_prete():
 			break
 	var p: Dictionary = _nuit.reglages["suite"]["mine"]
+	_mesurer(p["porteurs"])
 	var personne := await _une_nuit("personne ne tire", func(_k: int) -> bool: return false)
 	var moyen := await _une_nuit("un porteur sur deux abattu", func(k: int) -> bool: return k % 2 == 0)
 	var tous := await _une_nuit("tous abattus", func(_k: int) -> bool: return true)
@@ -69,6 +70,20 @@ func _tout() -> void:
 	Engine.time_scale = 1.0
 	print("MINE DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Le sol a changé (le glacis) : les hauteurs mesurées, et le temps qu'on a pour tirer.
+func _mesurer(r: Dictionary) -> void:
+	print("-- Le terrain des porteurs --")
+	var x := float(r["pied"][0])
+	var z_pied := float(r["pied"][1])
+	var depart: float = _nuit.hauteur(x, -float(r["depart_m"]))
+	var pied: float = _nuit.hauteur(x, z_pied)
+	var contre_le_mur: float = _nuit.hauteur(x, -2.3)
+	print("   hauteurs : départ (z %.0f) %.2f m, pied (z %.1f) %.2f m, contre le mur %.2f m, chemin de ronde 9 m" % [-float(r["depart_m"]), depart, z_pied, pied, contre_le_mur])
+	_verifier(9.0 - pied > 6.0 and pied >= contre_le_mur - 1.0, "du rempart, on domine le pied du pan de %.1f m, et le pied est au sol, devant le mur" % (9.0 - pied))
+	var course: float = _nuit.suite.mine._course_s()
+	_verifier(course >= 9.0, "un porteur met %.1f s du départ au pied : le temps de tirer" % course)
 
 
 ## L'heure de la brèche, ou -1. [param tirer] : abattre le k-ième porteur sorti ?
@@ -93,6 +108,10 @@ func _une_nuit(nom: String, tirer: Callable) -> float:
 		for porteur: CharacterBody3D in en_course:
 			if not vus.has(porteur):
 				vus[porteur] = vus.size()
+				if vus.size() == 1:
+					var lueurs := porteur.find_children("*", "OmniLight3D", true, false).size()
+					_verifier(lueurs > 0, "sa charge a une lueur, on le voit venir dans la nuit")
+					print("   premier porteur : x %.1f y %.2f z %.1f, le sol sous lui %.2f m" % [porteur.global_position.x, porteur.global_position.y, porteur.global_position.z, _nuit.hauteur(porteur.global_position.x, porteur.global_position.z)])
 			# à mi-chemin, à portée d'arc du rempart
 			if porteur.global_position.z > -22.0 and tirer.call(vus[porteur]):
 				Mission.blesser(porteur, 100000000, "essai", "une flèche d'essai")

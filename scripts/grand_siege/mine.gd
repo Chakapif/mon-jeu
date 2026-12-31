@@ -404,7 +404,7 @@ func _poser_les_fissures() -> void:
 	tirage.seed = 4021
 	for k in n:
 		var dehors := k % 3 != 2  # deux sur trois dehors, au-dessus des charges ; une dans la cour
-		var haut: float = lerpf(-1.5, 6.5, float(k) / maxf(n - 1, 1)) if dehors else lerpf(1.0, 7.0, float(k) / maxf(n - 1, 1))
+		var haut: float = lerpf(-0.3, 6.5, float(k) / maxf(n - 1, 1)) if dehors else lerpf(1.0, 7.0, float(k) / maxf(n - 1, 1))
 		var fissure := Decal.new()
 		fissure.texture_albedo = _image_fissure
 		var taille: float = 2.6 + 0.35 * k
