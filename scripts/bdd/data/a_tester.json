@@ -33,6 +33,12 @@
 					"trace": "\\[histoire\\] quête 4 finie"
 				},
 				{
+					"id": "histoire_06",
+					"texte": "Quête 6 : L'église noire, la messe",
+					"commande": "/histoire 6",
+					"trace": "\\[histoire\\] quête 6 finie"
+				},
+				{
 					"id": "histoire_07",
 					"texte": "Quête 7 : Le cercle des orages, le nuage immobile",
 					"commande": "/histoire 7",

@@ -2,8 +2,9 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 ## =============================================================================
 ## melusine_part.gd — Quête 14 : le ciel s'ouvre, Mélusine relit la pierre et s'en va
 ## =============================================================================
-## Étape « ciel » de 14_vorndrak.json. Le héros revient près d'elle : elle dit ce qu'elle a
-## mal lu, sans qu'on la clique. Puis elle pose son livre par terre et marche seule vers le
+## Étape « ciel » de 14_vorndrak.json. Le héros revient près d'elle ou de son lutrin (le
+## journal le dit : au marché, à son lutrin) : elle dit ce qu'elle a mal lu, sans qu'on la
+## clique. Tant qu'elle attend, une ligne au journal dit où elle est et où est le héros. Puis elle pose son livre par terre et marche seule vers le
 ## portail noir, sans se retourner, jusqu'à ne plus se voir. Le livre reste là où elle
 ## était. On ne la reverra pas (la fiche note « mort:melusine » : sa place reste vide).
 ## Sans elle sur la carte (enchantements éteints), ses phrases sont dites quand même.
@@ -19,6 +20,8 @@ var temps := Temps.ATTEND
 var _depuis := 0.0
 var _depart := Vector3.ZERO
 var _but := Vector3.ZERO
+var _cherche_s := 0.0
+var _guet_s := 0.0
 
 
 func _init() -> void:
@@ -30,22 +33,40 @@ func _debuter() -> void:
 	noter("Mélusine %s" % ("attend près de son lutrin, %s" % melusine.global_position.snappedf(0.1) if melusine != null else "n'est pas sur la carte : ses phrases seront dites"))
 
 
+# La plus proche du héros, s'il y en a plusieurs (une copie montrée ailleurs, une autre carte).
 func _chercher() -> void:
 	melusine = null
+	var corps := heros()
+	var mieux := INF
 	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
-		if str(pnj.get("id_pnj")) == MELUSINE and pnj is Node3D:
-			melusine = pnj
+		if str(pnj.get("id_pnj")) == MELUSINE and pnj is Node3D and (pnj as Node3D).is_visible_in_tree():
+			var loin := _a_plat(corps.global_position, (pnj as Node3D).global_position) if corps != null else 0.0
+			if loin < mieux:
+				mieux = loin
+				melusine = pnj
 
 
 func _la() -> bool:
 	return melusine != null and is_instance_valid(melusine)
 
 
+static func _a_plat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## À plat (un escalier, un pupitre ne comptent pas) ; 0 sans héros ou sans elle.
 func _distance() -> float:
 	var corps := heros()
 	if corps == null or not _la():
 		return 0.0
-	return corps.global_position.distance_to(melusine.global_position)
+	return _a_plat(corps.global_position, melusine.global_position)
+
+
+## À plat, du héros à son lutrin (« lutrin » : [x, z]) ; INF sans héros.
+func _au_lutrin() -> float:
+	var corps := heros()
+	var lutrin: Array = reglages.get("lutrin", [70.0, -14.4])
+	return _a_plat(corps.global_position, Vector3(float(lutrin[0]), 0.0, float(lutrin[1]))) if corps != null else INF
 
 
 func _vivre(delta: float) -> void:
@@ -54,14 +75,32 @@ func _vivre(delta: float) -> void:
 		return
 	match temps:
 		Temps.ATTEND:
-			if not _la():
-				_chercher()  # la carte a été rouverte
+			_cherche_s -= delta
+			if _cherche_s <= 0.0:
+				_cherche_s = 1.0
+				_chercher()  # la carte a été rouverte, ou une autre Mélusine est plus près
 			if not _la() and _depuis < float(reglages.get("sans_elle_s", 5.0)):
 				return
-			if not _la() or _distance() <= float(reglages.get("parle_m", 8.0)):
-				noter("Mélusine parle, héros à %.0f m" % _distance())
+			var parle_m := float(reglages.get("parle_m", 10.0))
+			var pourquoi := ""
+			if not _la():
+				pourquoi = "pas de Mélusine sur la carte"
+			elif _distance() <= parle_m:
+				pourquoi = "héros à %.0f m d'elle" % _distance()
+			elif _au_lutrin() <= parle_m:
+				pourquoi = "héros à %.0f m de son lutrin (elle à %.0f m)" % [_au_lutrin(), _distance()]
+			if pourquoi != "":
+				_chercher()  # celle qui parle et s'en va : la plus proche, à cet instant
+				noter("Mélusine parle : %s" % pourquoi)
 				dire(reglages.get("phrases", []), float(reglages.get("entre_phrases_s", 4.5)))
 				_passer(Temps.PARLE)
+				return
+			_guet_s -= delta
+			if _guet_s <= 0.0:
+				_guet_s = float(reglages.get("guet_s", 15.0))
+				var corps := heros()
+				noter("Mélusine attend le héros à %.0f m : elle %s, lui %s, son lutrin à %.0f m" % [parle_m,
+					melusine.global_position.snappedf(0.1), corps.global_position.snappedf(0.1) if corps != null else "absent", _au_lutrin()])
 		Temps.PARLE:
 			if not encore_a_dire() and _depuis >= float(reglages.get("entre_phrases_s", 4.5)):
 				_poser_le_livre()
@@ -103,7 +142,7 @@ func _poser_le_livre() -> void:
 	add_child(livre)
 	var devant := melusine.global_transform.basis.z if _la() else Vector3.FORWARD
 	devant.y = 0.0
-	livre.global_position = au_sol(place + devant.normalized() * 0.6) + Vector3.UP * 0.035
+	livre.global_position = au_sol(place + devant.normalized() * 0.6, place.y) + Vector3.UP * 0.035
 	livre.rotation.y = 0.4
 	noter("Mélusine pose son livre par terre, %s" % livre.global_position.snappedf(0.1))
 	dire(reglages.get("pose", []))
@@ -117,7 +156,7 @@ func _partir() -> void:
 	var direction := Vector3(float(vers[0]), _depart.y, float(vers[1])) - _depart
 	direction.y = 0.0
 	direction = direction.normalized() if direction.length() > 0.1 else Vector3.FORWARD
-	_but = au_sol(_depart + direction * float(reglages.get("marche_m", 28.0)))
+	_but = au_sol(_depart + direction * float(reglages.get("marche_m", 28.0)), _depart.y)
 	if melusine.has_method("tourner_vers"):
 		melusine.tourner_vers(_but)
 	if melusine.has_method("courir"):
