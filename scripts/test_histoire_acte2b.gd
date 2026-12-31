@@ -15,12 +15,10 @@ const ApresLaNuit := preload("res://scripts/histoire_acte2b/apres_la_nuit.gd")
 const DixVagues := preload("res://scripts/histoire_acte2b/dix_vagues.gd")
 const CoffreDuMatin := preload("res://scripts/histoire_acte2b/coffre_du_matin.gd")
 const NuitDeLaGorge := preload("res://scripts/histoire_acte2b/nuit_de_la_gorge.gd")
-const LesFeux := preload("res://scripts/histoire_acte2b/les_feux.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const PiloteFeux := preload("res://scripts/lieux/feux/pilote_feux.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Butin := preload("res://scripts/butin.gd")
-const VersLaGorge := preload("res://scripts/histoire_acte2b/vers_la_gorge.gd")
 const Graver := preload("res://scripts/histoire_acte2b/graver.gd")
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!", "soldat du futur"]
 const MIENNES := ["10_les_dix_vagues", "10b_les_sept_feux", "11_la_nuit_du_grand_siege"]
@@ -366,33 +364,36 @@ func _tester_le_siege_en_deux_temps() -> void:
 	d.replique(Recit.pnj_de("roland"))
 	await _attendre(0.2)
 	_verifier(not siege.retenues.has("quete_10"), "Roland a laissé le mur : la quête 10 ne retient plus le départ")
-	var feux: Node = LesFeux.new()
-	root.add_child(feux)
-	feux.commencer(d, d.etape_en_cours())
+	_poser_les_scripts(d)
+	d.relancer()
 	_verifier(siege.retenues.has("quete_10b") and not siege.partir(), "tant que les feux attendent, le départ attend aussi")
 	for i in 3:
 		d.finir_etape()
 	await _attendre(0.2)
 	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/repli" and not siege.retenues.has("quete_10b"), "les feux pris, il reste le repli")
-	var route: Node = VersLaGorge.new()
-	root.add_child(route)
-	route.commencer(d, d.etape_en_cours())
 	d.finir_etape("repli")
+	await _attendre(1.2)
 	_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/defile" and siege.retenues.has("quete_11") and not siege.partir(), "sur la route de la gorge, le départ attend encore")
 	for etape_de_route: String in ["defile", "gue", "sabres"]:
 		d.finir_etape(etape_de_route)
-	await _attendre(1.5)
-	_verifier(siege.retenues.is_empty() and siege.partir(), "la route faite, on part")
+	await _attendre(6.0)
+	_verifier(siege.retenues.is_empty() and siege.parti, "la route faite, le siège part tout seul vers la gorge")
 	for motif in ["\\[histoire\\] passage : vague 3 sur 10 tenue \\(vague 3 du siège\\)", "\\[histoire\\] la grande porte a cédé",
 			"\\[histoire\\] passage : vague 10 sur 10 tenue \\(la porte a cédé\\)", "\\[histoire\\] mercenaires du siège recrutés par Thibault",
 			"\\[histoire\\] à la dixième : 2 mercenaires du siège debout", "\\[histoire\\] choix mercenaires : payes"]:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	root.get_node("Debug").ligne_notee.disconnect(d.sur_trace)
 	script.queue_free()
-	if is_instance_valid(feux):
-		feux.queue_free()
 	siege.queue_free()
 	await _attendre(0.1)
+
+
+# Les scripts que demande l'histoire, comme histoire.gd ; chacun s'en va de lui-même.
+func _poser_les_scripts(d: Deroulement) -> void:
+	d.script_demande.connect(func(etape: Dictionary) -> void:
+		var script: Node = load(str(etape["script"])).new()
+		root.add_child(script)
+		script.commencer(d, etape))
 
 
 # --- Les sept feux (quête 10 bis) ----------------------------------------------------------
@@ -422,15 +423,7 @@ func _tester_les_feux() -> void:
 	root.add_child(lieu)
 	var d := _nouveau(joueur)
 	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
-	var scripts: Array[Node] = []
-	d.script_demande.connect(func(etape: Dictionary) -> void:
-		for ancien in scripts.filter(is_instance_valid):
-			ancien.queue_free()
-		scripts.clear()
-		var script: Node = LesFeux.new()
-		root.add_child(script)
-		scripts.append(script)
-		script.commencer(d, etape))
+	_poser_les_scripts(d)
 	d.preparer("10b")
 	await _attendre(1.2)
 	_verifier(lieu.allumes() == 0 and lieu.etape == "veille" and _au_journal("\\[histoire\\] les feux d'alarme : 7 brûlaient déjà"),
@@ -446,13 +439,12 @@ func _tester_les_feux() -> void:
 		lieu.buchers[i]["allume"] = true  # deux étapes d'un coup : aucune ne reste derrière
 	await _attendre(2.5)
 	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/repli", "les autres pris d'avance : il ne reste que le repli (%s)" % d.cle_de_l_etape())
-	d.sur_position(Vector3(-75.0, 0.0, -203.0), "essai")
+	d.finir_etape("repli")  # y arriver à pied : _tester_les_feux_en_jeu()
 	_verifier(d.quete_en_cours().get("numero", 0) == 11, "la porte de guerre finit la quête")
 	for motif in ["quête 10 bis commencée : Les sept feux", "passage : feu 1 pris", "passage : feu 2 pris", "passage : feu 6 pris", "quête 10 bis finie : Les sept feux"]:
 		_verifier(_au_journal("\\[histoire\\] " + motif), "au journal : %s" % motif)
-	for script in scripts:
-		if is_instance_valid(script):
-			script.queue_free()
+	d.preparer(1)  # ses scripts s'en vont avec la quête
+	await _attendre(1.2)
 	lieu.queue_free()
 	await _attendre(0.1)
 
@@ -505,6 +497,13 @@ func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 	joueur.personnage.immortel = true
 	for id in ["pain", "fromage"]:
 		joueur.inventaire.ajouter(id, 1)
+	# Le pays derrière la porte se prépare à la vraie heure, l'essai court plus vite : on l'attend.
+	var pays := get_first_node_in_group("pays_voisins")
+	var fin := Time.get_ticks_msec() + 120000
+	while not pays.est_la() and Time.get_ticks_msec() < fin:
+		OS.delay_msec(5)
+		await physics_frame
+	_verifier(pays.est_la(), "le pays est posé derrière la porte de guerre")
 	for etape: String in ROUTE:
 		_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/" + etape, "étape « %s » (%s)" % [etape, d.cle_de_l_etape()])
 		var images := 0
