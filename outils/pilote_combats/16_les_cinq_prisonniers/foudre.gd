@@ -84,7 +84,7 @@ func jouer(delta: float) -> void:
 	if _p.vaincu:
 		_toucher_l_autel()
 	elif _p.phase == null or Etourdissement.est_etourdi(_joueur):
-		tenir("avancer", false)
+		_mains.arreter()
 		_regarder_les_dalles()
 	elif _p.elementaire.touchable:
 		_un_pas_d_examen()
@@ -538,7 +538,7 @@ func _faire_casser_le_mur(passage: Node3D) -> void:
 			aller_vers(passage.en(passage.ou(_joueur.global_position).x, passage.ou(_joueur.global_position).y - 8.0))
 			_mains.lancer("dash")
 		else:
-			tenir("avancer", false)
+			_mains.arreter()
 		return
 	aller_vers(passage.en(0.0, mur - 1.6), 0.3)
 
@@ -564,7 +564,7 @@ func _viser_les_trous(passage: Node3D) -> void:
 		if Vector2(cote, devant * allure).length() <= allure * 1.02 or devant < 0.0:
 			var pas := Vector2(cote, devant * allure)
 			if pas.length() < 0.5:
-				tenir("avancer", false)
+				_mains.arreter()
 			else:
 				aller_vers(passage.en(ici.x + pas.x, ici.y + pas.y), 0.05)
 			return
@@ -581,7 +581,7 @@ func _ou_sera_le_trou(passage: Node3D, mur: Dictionary, secondes: float) -> floa
 func _sortir_du_labyrinthe(passage: Node3D, _delta: float) -> void:
 	var ici: Vector2 = passage.ou(_joueur.global_position)
 	if not _vu(passage, LECTURE_LABYRINTHE_S):
-		tenir("avancer", false)
+		_mains.arreter()
 		return
 	if ici.y > passage.fin - 0.2:
 		aller_vers(passage.en(ici.x if ici.y < passage.fin + 0.6 else 0.0, passage.fin + 4.0))
@@ -601,7 +601,7 @@ func _sortir_du_labyrinthe(passage: Node3D, _delta: float) -> void:
 	var chemin: Array = passage.chemin(case, charge)
 	# À chaque changement de charge, il peut hésiter.
 	if _rate([passage, case, charge]) and not _vu([passage, case, charge], reaction + 0.8):
-		tenir("avancer", false)
+		_mains.arreter()
 		return
 	if chemin.size() < 2:
 		aller_vers(passage.en(passage.ou(passage.milieu(passage.sortie)).x, passage.fin + 4.0))
@@ -664,7 +664,7 @@ func _un_pas_de_morceaux() -> void:
 		phase.Temps.CHASSE:
 			_faire_se_percuter(phase)
 		_:
-			tenir("avancer", false)
+			_mains.arreter()
 
 
 # Dans combien de secondes chaque corde sera sur ce point (positif : à venir).
@@ -701,7 +701,7 @@ func _sauter_les_cordes(phase: Node3D) -> void:
 						but = la
 		_esquiver_vers(but)
 	elif _joueur.is_on_floor() and danger(ici) > plus_tot + 0.3:
-		tenir("avancer", false)
+		_mains.arreter()
 	var ensemble: float = arrivees.filter(func(dans: float) -> bool: return dans < plus_tot + 0.35).max() if not arrivees.is_empty() else INF
 	if (plus_tot + ensemble) / 2.0 < 0.42 and not _rate([phase, "corde", phase.salves, arrivees.size()]):
 		_sauter()
@@ -755,7 +755,7 @@ func _frapper_de_pres(cible: Node3D, sorts: Array) -> void:
 		if not _combat.incante():
 			aller_vers(cible.global_position)
 		return
-	tenir("avancer", false)
+	_mains.arreter()
 	var vers: Vector3 = cible.global_position - _joueur.global_position
 	_mains.tourner_vers_cap(atan2(vers.x, vers.z))
 	if _combat.en_action():
