@@ -51,6 +51,7 @@ extends Node
 ## (touches, contacts, images par seconde). noter() l'émet même sans --debug.
 signal ligne_notee(texte: String)
 
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
 const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
@@ -117,7 +118,7 @@ func _ready() -> void:
 ## "terminal") et à sa sortie. --terminal le garde partout. Posé à la racine : voir
 ## terminal_test.gd.
 func regler_terminal(voulu: bool) -> void:
-	voulu = voulu or OS.get_cmdline_user_args().has("--terminal")
+	voulu = voulu or (OS.get_cmdline_user_args().has("--terminal") and VersionJoueurs.option_permise("--terminal"))
 	if voulu and not is_instance_valid(_terminal):
 		_terminal = load(CHEMIN_TERMINAL).new()
 		get_tree().root.add_child.call_deferred(_terminal)
