@@ -69,6 +69,7 @@
 	},
 	"roi": {
 		"pnj": "roi_du_tumulus",
+		"_vie": "Sa vie : « tient_s » de pnjs.json, 60 depuis le 31/12 (40 avant). Les talents (#1617) donnent au héros de niveau 10 un coup bien plus fort à chaque ouverture (foudre 606 → 1090, poignards 81 → 3 × 145) et 20 % de vie : le pilote le finissait en 84 s au lieu de 124 à 130, le maladroit ne perdait plus. Même vie relative qu'avant.",
 		"assis_plus_bas_m": 1.0, "assis_recul_m": 0.3,
 		"_assis_plus_bas_m": "Le geste « assis » est fait pour des jambes courtes : sans cela, il flotte au-dessus de son trône.",
 		"se_leve_apres_s": 0.9, "se_leve_s": 2.3,
