@@ -417,6 +417,8 @@ func _foret() -> void:
 
 
 func _bilan() -> void:
+	print("        le plus long passage de l'effacement, sur toute la partie : %d µs ; copies prêtes d'avance : %d matières" % [
+		_fondu.pire_us, _fondu._pretes.size()])
 	print("        avant -> après, au pire : ")
 	for ligne: String in _bilans:
 		print("          ", ligne)

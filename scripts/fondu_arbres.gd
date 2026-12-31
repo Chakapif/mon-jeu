@@ -57,6 +57,11 @@ var genants := {}
 const CASE := 8.0
 const TROP_GRAND := 400.0
 var _index := {}          # Vector2i (case en x, z) -> [MeshInstance3D]
+## Les copies qui s'effacent, faites d'avance quand le décor est rangé (pendant l'ouverture) :
+## la première fois qu'une matière s'efface, rien n'est à préparer. Matière -> [copies libres].
+var _pretes := {}
+## Le plus long passage de l'effacement du décor, en microsecondes (le test le lit).
+var pire_us := 0
 var _arrives: Array = []
 
 
@@ -70,7 +75,9 @@ func _process(delta: float) -> void:
 	if absf(longueur - _longueur) > 0.05 or _copies.size() != _reglees or _a_regler:
 		_longueur = longueur
 		_regler()
+	var debut := Time.get_ticks_usec()
 	_effacer_le_decor(delta)
+	pire_us = maxi(pire_us, Time.get_ticks_usec() - debut)
 
 
 # --- Le décor entre la caméra et le héros ----------------------------------------------------
@@ -159,6 +166,9 @@ func _ranger(maillage: MeshInstance3D) -> void:
 	var boite := maillage.global_transform * maillage.get_aabb()
 	if maxf(boite.size.x, boite.size.z) > TROP_GRAND:
 		return
+	for matiere: Material in _matieres_de(maillage):
+		if not _pretes.has(matiere):
+			_pretes[matiere] = [_copie_qui_s_efface(matiere)]
 	for x in range(floori(boite.position.x / CASE), floori(boite.end.x / CASE) + 1):
 		for z in range(floori(boite.position.z / CASE), floori(boite.end.z / CASE) + 1):
 			_index.get_or_add(Vector2i(x, z), []).append(maillage)
@@ -203,14 +213,15 @@ func _prendre(maillage: MeshInstance3D) -> void:
 	var lui := {"part": 0.0, "loin": 0.0, "entier": maxf(taille.x, maxf(taille.y, taille.z)) < Catalogue.reglage("decor_petit_m"),
 		"surfaces": [], "dessus": maillage.material_override}
 	if maillage.material_override != null:
-		var copie := _copie_qui_s_efface(maillage.material_override)
+		var copie := _une_copie(maillage.material_override)
 		lui["surfaces"].append([-1, maillage.material_override, copie])
 		maillage.material_override = copie
 	else:
 		for surface in maillage.mesh.get_surface_count():
 			var avant := maillage.get_surface_override_material(surface)
-			var copie := _copie_qui_s_efface(maillage.get_active_material(surface))
-			lui["surfaces"].append([surface, avant, copie])
+			var origine := maillage.get_active_material(surface)
+			var copie := _une_copie(origine)
+			lui["surfaces"].append([surface, avant, copie, origine])
 			maillage.set_surface_override_material(surface, copie)
 	genants[maillage] = lui
 	var debug := get_node("/root/Debug")
@@ -226,7 +237,25 @@ func _rendre(maillage: MeshInstance3D) -> void:
 			maillage.material_override = lui["dessus"]
 		else:
 			maillage.set_surface_override_material(surface[0], surface[1])
+		# La copie resservira : elle est déjà prête.
+		poser_bornes(surface[2], Vector2.ZERO)
+		_pretes.get_or_add(lui["dessus"] if surface[0] < 0 else surface[3], []).append(surface[2])
 	get_node("/root/Debug").noter("camera", "revenu : %s" % maillage.name)
+
+
+func _une_copie(origine: Material) -> Material:
+	var libres: Array = _pretes.get(origine, [])
+	return libres.pop_back() if not libres.is_empty() else _copie_qui_s_efface(origine)
+
+
+static func _matieres_de(maillage: MeshInstance3D) -> Array:
+	if maillage.material_override != null:
+		return [maillage.material_override]
+	var lues := []
+	for surface in maillage.mesh.get_surface_count():
+		if maillage.get_active_material(surface) != null:
+			lues.append(maillage.get_active_material(surface))
+	return lues
 
 
 # Une copie à lui, entière au départ : les autres dessins qui ont la même matière ne bougent pas.
