@@ -1,0 +1,52 @@
+extends SceneTree
+## =============================================================================
+## test_credits_livraison.gd — Échap > Crédits : tous les auteurs, les licences, le code
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_credits_livraison.gd
+## scripts/livraison/credits.gd lit assets/CREDITS.md et assets/icones/CREDITS.md.
+
+const Credits := preload("res://scripts/livraison/credits.gd")
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	var texte := Credits.texte()
+	_verifier(Credits.DEPOT in texte and "AGPL" in texte, "le lien vers le code et la licence du jeu")
+	_verifier("Godot" in texte and "MIT" in texte, "Godot et sa licence")
+	for source: Array in Credits.SOURCES:
+		var md := FileAccess.get_file_as_string(source[1])
+		var rangs := 0
+		var manquants := []
+		for l: String in md.split("\n"):
+			var cases := l.split("|")
+			if not l.begins_with("| ") or cases.size() < 4 or cases[1].strip_edges().begins_with("---"):
+				continue
+			rangs += 1
+			var auteur := cases[2].strip_edges().replace("**", "").replace("`", "")
+			if rangs > 1 and auteur.length() > 2 and not auteur.left(12) in texte:
+				manquants.append(auteur)
+		_verifier(rangs > 5 and manquants.is_empty(), "%s : %d lignes, auteurs absents des crédits : %s" % [source[1], rangs, manquants.slice(0, 5)])
+	_verifier("Lorc" in texte and "Delapouite" in texte, "les auteurs des icônes")
+	_verifier("voix de synthèse" in texte, "les voix faites par une machine sont dites")
+
+	var fenetre := Credits.ouvrir(root)
+	await process_frame
+	var bouton := fenetre.find_child("Fermer", true, false) as Button
+	_verifier(fenetre.find_child("Texte", true, false) is RichTextLabel and bouton != null, "la fenêtre s'ouvre, avec son texte et Fermer")
+	bouton.pressed.emit()
+	await process_frame
+	_verifier(not is_instance_valid(fenetre), "Fermer la ferme")
+
+	print("\n%s : %d échec(s)" % ["ECHEC" if _echecs else "OK", _echecs])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+	if not condition:
+		_echecs += 1

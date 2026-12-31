@@ -17,6 +17,7 @@ const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const Signaler := preload("res://scripts/signaler.gd")
+const Credits := preload("res://scripts/livraison/credits.gd")
 ## Une réglette par clé de sons.gd (BUS).
 const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
@@ -73,6 +74,7 @@ func _ready() -> void:
 		func() -> void: Signaler.signaler(self, _fond, "Échap, carte %s" % _carte))
 	signaler.name = "Signaler"
 	_bouton(_page, "Changer de carte", changer_de_carte)
+	_bouton(_page, "Crédits", _credits)
 	_bouton(_page, "Quitter", _quitter)
 
 
@@ -221,6 +223,11 @@ func changer_de_carte() -> void:
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
+
+
+func _credits() -> void:
+	get_node("/root/Debug").noter("interface", "bouton Crédits, menu de pause (%s)" % _carte)
+	Credits.ouvrir(self)
 
 
 func _quitter() -> void:
