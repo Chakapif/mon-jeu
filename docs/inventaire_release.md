@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 66 sur le chemin de l'histoire, 47 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 66 sur le chemin de l'histoire, 47 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -83,6 +83,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Garlon, dans sa clairière | 12 | dans l'histoire | par la quête 12 |  |
 | Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Vorndrak, en plein ciel | 14 | dans l'histoire | par la quête 14 |  |
+| Vorndrak, avec les tornades |  | outil d'essai |  — Un essai, à trancher : À tester, « Vorndrak, avec les tornades ». L'histoire garde le duel en vol sans elles. |  |
 | Cethiel et Vorndrak ensemble |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les heures environ. |  |
 | Les gardiens des îles (la tisseuse, le fléau, le cerf, la brute, le passeur, l'ossuaire ; l'ogre, le yéti, l'élémentaire, le géant) | 16 | dans l'histoire | par la quête 16 |  |
 | Le Griffon (monde de l'air) | 16 | dans l'histoire | par la quête 16 |  |
