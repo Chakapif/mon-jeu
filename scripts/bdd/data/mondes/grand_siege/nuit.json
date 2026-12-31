@@ -89,9 +89,9 @@
 	},
 	"_defenseurs": "Par poste, quatre hommes à la lance (places) et trois archers ; huit de plus tiennent le parvis (reserve) ; quatre lances derrière la grande porte (porte). renforts : une réserve de « nombre » hommes ; quand un poste a des tombés, un homme part de « de » et monte prendre la place, toutes les « releve_s » au plus, jusqu'à la chute du mur. Choix provisoires du 31/12 : plus de nôtres, qui se battent pour de vrai. Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. Choix provisoire du 31/12 : 0.08 et 0.10, pour que les nôtres tuent pour de vrai sans le joueur (à 0.08 et 0.06, un poste seul ne tuait que trois ennemis par minute) ; un poste laissé seul finit quand même par tomber. releve_s : à 10 ou 15 s, un poste seul tenait plus de cinq minutes ; à 25 s, il tombait en 72 s. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle. coup_part : le moment de son geste « coupe » (de 0 à 1) où la lame passe et le coup porte ; recul_m : ce que recule celui qu'ils touchent ; bilan_s : une ligne au journal dit, toutes les tant de secondes, leurs coups, leurs tués et leurs tombés (choix provisoires).",
 	"grimpeurs": [
-		{"des_s": 0, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
-		{"des_s": 150, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
-		{"des_s": 240, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
+		{"des_s": 0, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
+		{"des_s": 150, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
+		{"des_s": 240, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
 	],
 	"_grimpeurs": "Qui monte, dès cette heure de la nuit. vie, degats : multiplient ceux de leur fiche.",
 	"coups": {"ordinaire_part": 0.15, "tours_s": [1.4, 2.2], "entre_gros_coups_s": 3.0, "entre_parades_s": 5.0},
