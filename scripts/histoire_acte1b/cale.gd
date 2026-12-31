@@ -250,6 +250,8 @@ func scene_a_quai(heros: Node3D) -> void:
 		_noter("cale : /cale, le navire n'est pas venu")
 		return
 	le_navire.retenir(RETIENT, true, true)
+	for cle: String in ["cale", "abattue", "emportee"]:
+		_passages.erase(cle)  # la scène rejouée : ses passages se notent de nouveau
 	for i in 3:
 		await get_tree().physics_frame  # ses formes entrent dans le monde physique : le pont se touche
 	_retient = true
