@@ -29,7 +29,7 @@
 		"ecart_deg": 15.0
 	},
 	"griffon": {
-		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. 180 depuis le 31/12 (140 avant) : avec les nouvelles forces du héros, l'arc le finissait en 93 s au niveau 60 ; choix provisoire. « ouverture » : son premier tour ; ensuite, chaque tour contient les trois actions (donc les trois îlots) dans un ordre mélangé, jamais deux fois de suite la même. « acceleration » : sous « sous_part » de sa vie, le piqué et la rafale ne s'annoncent plus que « annonce_s » avant. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, le bec planté, délogé du Nid (« sonne ») et ailes refermées au Nid (« couve », 0 : rien ne le blesse).",
+		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. 170 depuis le 31/12 (140 avant) : avec les nouvelles forces du héros, l'arc le finissait en 93 s au niveau 60 ; à 180, rien que des sorts dépassait les 3 minutes. Choix provisoire. « ouverture » : son premier tour ; ensuite, chaque tour contient les trois actions (donc les trois îlots) dans un ordre mélangé, jamais deux fois de suite la même. « acceleration » : sous « sous_part » de sa vie, le piqué et la rafale ne s'annoncent plus que « annonce_s » avant. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, le bec planté, délogé du Nid (« sonne ») et ailes refermées au Nid (« couve », 0 : rien ne le blesse).",
 		"nom": "Griffon",
 		"modele": "res://assets/boss_final/griffon/griffon_realiste.glb",
 		"animations": {
@@ -37,7 +37,7 @@
 			"plante": "plante", "serres": "serres", "couve": "couve", "sonne": "sonne", "salut": "salut"
 		},
 		"echelle": 1.0,
-		"vie_s": 180.0,
+		"vie_s": 170.0,
 		"part_mi_vie": 0.5,
 		"acceleration": { "sous_part": 0.3, "annonce_s": 3.0 },
 		"rayon_corps_m": 2.2,

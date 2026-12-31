@@ -263,15 +263,22 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	add_child(noeud)
 	# La vie suit le niveau du joueur : un combat dure « combat_s » pour le héros de
 	# référence. « vie_part » (gardiens_realistes.json) la corrige sur la carte d'essai.
+	# Un nombre ou une part par niveau. Quand la règle de vie_suit_les_sorts.gd est allumée, la
+	# part d'avant les talents prend sa place : jamais les deux à la fois. Une créature y a celle
+	# du monstre dont elle reprend le combat.
+	var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
+	var part := VieSuitLesSorts.avant("gardiens.vie_part",
+			Realistes.part_au_niveau(noeud.reglage.get("vie_part", 1.0), niveau), Realistes.combat_de(id))
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		var joueur := get_tree().get_first_node_in_group("joueur")
 		var vie := roundi(VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]), noeud.rarete_de_reference())
-				* VieSuitLesSorts.avant("gardiens.vie_part", float(noeud.reglage.get("vie_part", 1.0)), noeud.id_pnj)
-				* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
+				* part * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)
 	noeud.renforcer(renfort_vie, force)
+	get_node("/root/Debug").noter("gardiens", "île %d : %s, %d PV (part de vie %.2f au niveau %d)" % [
+			ile, noeud.id_pnj, noeud.pv_max, part, niveau])
 	noeud.mort.connect(_gagner)
 	gardien = noeud
 

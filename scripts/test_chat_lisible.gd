@@ -263,8 +263,9 @@ func _essayer_l_aide() -> void:
 	# « cachee » : voulu, une par une. Une de plus se décide, elle ne se glisse pas ici.
 	var hors_aide := Aide.noms().filter(func(nom: String) -> bool: return Aide.marche_ici(nom) and Aide.cachee(nom))
 	# « facon » s'écrit « /heros style … » ; « hostile » et « avion » vont avec une surprise (scripts/soldat/) ;
-	# « gloire » est la commande d'essai de titres.gd, privée ; « son » fait entendre un son provisoire (« À tester »).
-	_verifier(hors_aide == ["avion", "facon", "gloire", "hostile", "son"], "cachées exprès : %s" % [hors_aide])
+	# « gloire » est la commande d'essai de titres.gd, privée ; « son » fait entendre un son provisoire (« À tester ») ;
+	# « cale » et « forme_minute » ont leur bouton sous « Essais ».
+	_verifier(hors_aide == ["avion", "cale", "facon", "forme_minute", "gloire", "hostile", "son"], "cachées exprès : %s" % [hors_aide])
 	_verifier(montrees.size() == Aide.noms().filter(Aide.marche_ici).size() - 1 - hors_aide.size() and "print" in montrees and "heros" in montrees,
 		"rien d'autre d'allumé ne manque : %d commandes" % montrees.size())
 	_verifier(Commandes.executer("/aide se déplacer") == Commandes.executer("/aide deplacer")

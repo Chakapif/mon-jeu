@@ -78,6 +78,7 @@ func briser(duree: float) -> void:
 		queue_free()
 		return
 	ouvert = false
+	_portail.noter("se brise")
 	var fin := create_tween()
 	fin.tween_property(self, "scale", Vector3(0.02, 1.15, 0.02), duree).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	fin.parallel().tween_callback(_souffler).set_delay(duree * FUMEE_A)
