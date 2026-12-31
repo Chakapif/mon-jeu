@@ -178,8 +178,8 @@ func _planter() -> void:
 	await _devant(lance, 2.0)
 	await _appuyer_sur_f()
 	_verifier(_en_main() == lance, "prise")
-	_verifier(_bouton().action() == "poser_lance_orage" and _bouton().texte() == "Planter la lance",
-		"en main, sans combat : « %s »" % _bouton().texte())
+	# La consigne du porteur (« F : la planter près du gardien ») le dit déjà : le bouton se tait.
+	_verifier(not _bouton().allume(), "en main, sans combat : le bouton se tait (« %s »)" % _bouton().texte())
 	await _appuyer_sur_f()
 	_verifier(_en_main() == null and lance.libre() and _lieu._plantee == lance, "F la plante : la foudre la veut")
 
@@ -191,7 +191,7 @@ func _jeter() -> void:
 	await _devant(lance, 2.0)
 	await _appuyer_sur_f()
 	_verifier(_en_main() == lance, "prise en plein combat")
-	_verifier(_bouton().action() == "poser_lance_orage", "sa roche entière : « %s »" % _bouton().texte())
+	_verifier(not _bouton().allume(), "sa roche entière : le bouton se tait (« %s »)" % _bouton().texte())
 	_lui.personnage.definir_pv(roundi(_lui.pv_max * 0.3))
 	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 9.0)
 	await _attendre(0.2)

@@ -15,7 +15,6 @@
 	},
 	"actions": {
 		"prendre_lance_orage": {"texte": "Prendre la lance", "icone": "res://assets/icones/objets/lance.svg", "priorite": 10},
-		"poser_lance_orage": {"texte": "Planter la lance", "icone": "res://assets/icones/objets/lance.svg", "priorite": 10},
 		"lancer_lance_orage": {"texte": "Lancer", "icone": "res://assets/icones/objets/lance.svg", "priorite": 20},
 		"prendre_couronne": {"texte": "Prendre la couronne", "icone": "res://assets/icones/objets/gemme.svg", "priorite": 10},
 		"poser_couronne": {"texte": "Poser la couronne", "icone": "res://assets/icones/objets/gemme.svg", "priorite": 10},

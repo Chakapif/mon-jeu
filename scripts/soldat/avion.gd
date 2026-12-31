@@ -23,6 +23,9 @@ extends Node
 ## détruit et le pilote meurt (« ecrasement.tue », sinon une part de sa vie). L'épave ne blesse
 ## personne.
 ##
+## De très loin, chaque ennemi a son cadre vert, et ceux qui dorment hors de la scène se voient
+## en silhouettes ; un coup qui en touche un le réveille (ennemis_lointains.gd).
+##
 ## La bombe couche des arbres, fissure les murs cassables et pousse les rochers. Rien
 ## d'autre : une maison, un marchand, un coffre ou ce qu'on a posé n'en savent rien.
 
@@ -45,6 +48,7 @@ const AvionVue := preload("res://scripts/soldat/avion_vue.gd")
 const VolCombatVif := preload("res://scripts/vol_combat_vif.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const TrouDeBombe := preload("res://scripts/soldat/trou_de_bombe.gd")
+const EnnemisLointains := preload("res://scripts/soldat/ennemis_lointains.gd")
 const CANON := "canon_avion"
 const BOMBE := "bombe_avion"
 const CIEL_M := 300.0
@@ -68,6 +72,7 @@ var _rig: Node3D
 var _pilote: Pilotage
 var _vif: Node               # les règles de vitesse du planeur, aux chiffres de l'avion
 var _vue: Node3D
+var _lointains: Node3D       # les ennemis vus de très loin (ennemis_lointains.gd)
 var _appuie := false
 var _avant := {}
 var _chutes: Array = []      # obus et bombe en route : {"dans", "point", "bombe"}
@@ -101,6 +106,8 @@ func _ready() -> void:
 	_vif.installer(_joueur, calque, fiche["vol"]["vif"])
 	_vue = AvionVue.new(self)
 	_soldat.vue.add_child(_vue)
+	_lointains = EnnemisLointains.new(self)
+	add_child(_lointains)
 	Commandes.ajouter(COMMANDE, "aux commandes de l'avion, tout de suite", _commande)
 
 
@@ -186,6 +193,7 @@ func appeler() -> bool:
 	_rig.pitch_min_deg = fiche["vue"]["regard_bas"]
 	_rig.pitch_max_deg = fiche["vue"]["regard_haut"]
 	_regarder(_pilote.centre)
+	_lointains.commencer()
 	add_to_group("essai_en_cours")  # /stop et F1 savent l'arrêter
 	_soldat._noter("avion : à bord depuis %s, il arrive en %s à %.0f m" % [_debug().lieu(_joueur.global_position),
 		_debug().lieu(_pilote.place), _pilote.place.y - _pilote.centre.y])
@@ -229,6 +237,7 @@ func mener(delta: float) -> void:
 		_rig.rotation.y += angle_difference(cap_avant, _pilote.cap)
 	_impact = _pilote.chute_de_la_bombe(_joueur.gravite, _espace()) if bombes > 0 else []
 	_placer_la_vue(delta)
+	_lointains.suivre(delta, _soldat.vue.global_position)
 	_avant_note -= delta
 	if _avant_note <= 0.0:
 		_avant_note = fiche["journal_s"]
@@ -469,6 +478,9 @@ func _tirer() -> void:
 	avant_obus = fiche["canon"]["entre_s"]
 	_rafale += 1
 	var point := point_vise()
+	var endormi: Dictionary = _lointains.premier_touche(_pilote.place, point)  # pas dans la scène
+	if not endormi.is_empty():
+		point = endormi["point"]
 	_envoyer(point, _pilote.place.distance_to(point) / float(fiche["canon"]["vitesse"]), false)
 
 
@@ -483,6 +495,7 @@ func _eclater(point: Vector3, bombe: bool) -> void:
 	var arme: Dictionary = fiche["bombe" if bombe else "canon"]
 	var sort := BOMBE if bombe else CANON
 	_debug().annoncer_coup(sort)
+	_lointains.reveiller_autour(point + Vector3.UP * 0.4, float(arme["rayon_m"]), "la bombe" if bombe else "un obus")
 	var blesses := Explosion.declencher(_carte, point + Vector3.UP * 0.4, arme["rayon_m"],
 		roundi(_soldat.attaque() * float(arme["part_de_l_attaque"])), "ennemis", null, _soldat.FEU)
 	for blesse: Array in blesses:
@@ -599,6 +612,7 @@ func _finir(raison: String) -> void:
 	_finir_la_vue_libre(raison)
 	_retour = false
 	_part_libre = 0.0
+	_lointains.finir()
 	en_vol = false
 	if _vif.is_inside_tree():
 		_vif.finir()
