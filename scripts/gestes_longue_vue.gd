@@ -214,6 +214,16 @@ func viser(photo := "") -> bool:
 		_bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_UP, false)
 	await images(30)
 	var ok: bool = vue().zoom() > avant * 2.0 and _arbre.paused
+	# Le zoom est gardé d'une visée à l'autre (longue_vue.gd) : après beaucoup de visées, il
+	# bute sur sa borne, là où il n'y a plus rien à voir de plus près. Il répond alors en reculant.
+	if not ok and _arbre.paused:
+		var au_bout: float = vue().zoom()
+		for i in 5:
+			_bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_DOWN, true)
+			_bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_DOWN, false)
+		await images(30)
+		ok = vue().zoom() < au_bout / 2.0
+		print("        zoom à sa borne (×%.1f) : en reculant, ×%.1f" % [au_bout, vue().zoom()])
 	if photo != "":
 		await photographier(photo)
 	if not ok:
