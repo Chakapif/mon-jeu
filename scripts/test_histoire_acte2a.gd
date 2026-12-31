@@ -245,7 +245,7 @@ func _quete_8() -> void:
 # les feux s'éteignent, l'étape est faite.
 func _la_tombe_du_geant() -> void:
 	_verifier(_etape() == "geant", "la quête 8 commence par la tombe du géant (%s)" % _etape())
-	_verifier(_a_vu("dit :  : Sur ta route, une allée de feux"), "au journal : l'allée de feux dans la neige")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit :  : Sur ta route, une allée de feux"), 3.0), "au journal : l'allée de feux dans la neige")
 	var tombe := LieuVivant.trouver(self, "tombe_du_geant")
 	_verifier(tombe != null, "la tombe du géant est sur la carte")
 	if tombe == null:
@@ -264,7 +264,7 @@ func _la_tombe_du_geant() -> void:
 # graver, l'histoire continue.
 func _la_rune_laissee() -> void:
 	_verifier(_etape() == "enchanter", "Mélusine propose une rune (%s)" % _etape())
-	_verifier(_a_vu("dit : melusine : Donne-moi une pièce"), "au journal : ce qu'elle demande pour graver")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : melusine : Donne-moi une pièce"), 3.0), "au journal : ce qu'elle demande pour graver")
 	_poser_le_heros(-114.0, -20.0)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "enchanter", 5.0), "parti sans rune, l'étape est laissée (%s)" % _etape())
 	_verifier(_a_vu("étape enchanter : laissé, l'histoire continue")
@@ -277,7 +277,7 @@ func _la_rune_laissee() -> void:
 func _vers_gnipa(ruines: Node3D, passage: Node) -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("l'arche froide des ruines est ouverte"), 5.0), "une arche froide s'ouvre devant la porte (au journal)")
 	var arche := ruines.get_node_or_null("ArcheDeGnipa") as Node3D
-	_verifier(arche != null and _a_vu("dit :  : Là où l'arche s'est éteinte"), "elle est là, et on le dit")
+	_verifier(arche != null and await _jusqu_a(func() -> bool: return _a_vu("dit :  : Là où l'arche s'est éteinte"), 3.0), "elle est là, et on le dit")
 	if arche == null:
 		return
 	var cote := signf(arche.to_local(_heros.global_position).z) if absf(arche.to_local(_heros.global_position).z) > 0.01 else 1.0
