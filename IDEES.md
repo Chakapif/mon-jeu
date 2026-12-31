@@ -523,7 +523,7 @@ Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres
 - **Pourquoi c'est amusant** : tenir une minute devient un exploit, avec une vraie récompense au bout.
 - **On réutilise** : la forme du Vide, sa barre, les malédictions et leur éclatement.
 - **À construire** : le compte des secondes, le silence, l'éclatement général. Une minute doit d'abord être possible en jouant parfaitement.
-- **État** : retenue, pas commencée
+- **État** : retenue, pour l'alpha
 
 ## 44. La dette du Vide
 
@@ -531,7 +531,7 @@ Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres
 - **Pourquoi c'est amusant** : le moment où l'on sort de la forme devient dangereux, et se prépare.
 - **On réutilise** : la fin de la forme, et la vie rendue par les malédictions (en préparation).
 - **À construire** : la dette, et un signe clair à l'écran : ce qui reste à payer, et comment l'effacer.
-- **État** : retenue, pas commencée
+- **État** : retenue, pour l'alpha
 
 ## 45. Se maudire soi-même
 
@@ -547,7 +547,7 @@ Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres
 - **Pourquoi c'est amusant** : la forme ne sert plus seulement à se battre, elle sert aussi à explorer.
 - **On réutilise** : la forme du Vide, les lieux déjà en place.
 - **À construire** : l'image sans couleurs, les silhouettes à travers les murs, les passages et les souvenirs à placer. Les attaques à éviter ou à parer doivent rester lisibles.
-- **État** : retenue, pas commencée
+- **État** : retenue, pour l'alpha
 
 ## 47. Les murmures
 
@@ -555,7 +555,7 @@ Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres
 - **Pourquoi c'est amusant** : on ne sait jamais s'il faut les croire.
 - **On réutilise** : la forme du Vide et ses alertes.
 - **À construire** : les voix, et une règle pour les moments où elles disent vrai.
-- **État** : retenue, pas commencée
+- **État** : retenue, pour l'alpha
 
 ## 48. Les traces
 
@@ -563,7 +563,7 @@ Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres
 - **Pourquoi c'est amusant** : son apparence raconte ce qu'il a osé.
 - **On réutilise** : la robe qui s'abîme déjà pendant la forme.
 - **À construire** : le record gardé dans la partie, les marques sur le corps, les réactions des habitants.
-- **État** : retenue, pas commencée
+- **État** : retenue, pour l'alpha
 
 ## Modèle de fiche
 
