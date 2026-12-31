@@ -17,7 +17,7 @@
 - **Magies mal vues** : celles du Tisseombre et du démoniste : ils reconnaissent d'où vient ce pouvoir. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
 - **Ses conflits** (proposés) : un secret que l'Ordre du Repos et Mornuit voudraient connaître ; au dedans, s'éteindre en paix, parler, ou apprendre à durer. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : des elfes de tous les âges, surtout des vieux : des visages ridés qui n'ont pas l'habitude de l'être. Des maisons qui poussent, des ponts de branches, des habits. Une seule archère choisie.
-- **À savoir** : le mot est joli, mais il veut aussi dire l'arbre. Dans l'histoire, le seigneur draugr envoie vers « celle qui ne vieillit pas » : un joueur pensera d'abord aux elfes. Une fausse piste utile, ou une confusion à éviter.
+- **À savoir** : le mot est joli, mais il veut aussi dire l'arbre. Dans la pré-alpha, le seigneur draugr envoie vers « celle qui ne vieillit pas » : un joueur pensera d'abord aux elfes. Une fausse piste utile, ou une confusion à éviter.
 - **État** : retenue le 31/12/2026 : il y a des elfes, mais pas partout. Leur nom et les détails sont une proposition, pas choisie.
 
 ## Les modèles qu'on a

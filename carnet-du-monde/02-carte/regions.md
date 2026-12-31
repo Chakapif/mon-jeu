@@ -98,7 +98,7 @@ Les paysages ci-dessous ont été écrits avant le découpage en sept régions. 
 ## La côte
 - **Quoi** : plages, criques, falaises, épaves, un phare, un port. Les bateaux partent de là.
 - **Lié à** : M4, [les voyages](./chemins-et-voyages.md), [le navire fantôme](../04-lieux/lieux-de-l-histoire.md)
-- **État** : idée (il faut une côte : elle est dans l'histoire)
+- **État** : idée
 
 ## Les brumes
 - **Quoi** : une plaine où la brume ne se lève jamais. On y entend une bataille.

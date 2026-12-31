@@ -4,24 +4,24 @@ Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Six peu
 
 « Idée retenue » : on veut des nomades marchands, des elfes et des trolls, mais ceux de la fiche ne sont pas encore choisis. « Proposé » : pas encore de réponse.
 
-Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la mort.
+Le fil : dans un monde où tous les morts se relèvent, chaque peuple répond autrement à la mort.
 
 | Peuple | État | Son nom veut dire | Ce qu'on voit | Sa réponse à la mort | Ce qui manque le plus |
 |---|---|---|---|---|---|
-| [Arvance](./1-arvance.md) | proposé | nom inventé, dans l'esprit du vieux français | des châteaux, des chevaliers, des forges, des auberges | il enterre ses morts et grave leurs noms, pour qu'on ne les oublie pas | des femmes, des enfants, des bêtes de ferme |
+| [Arvance](./1-arvance.md) | proposé | nom inventé, dans l'esprit du vieux français | des châteaux, des chevaliers, des forges, des auberges | il enterre ses morts sous des dalles lourdes et grave leurs noms, pour qu'on ne les oublie pas | des femmes, des enfants, des bêtes de ferme |
 | [Les Hrafnar](./2-les-hrafnar.md) | proposé | « les corbeaux » | des maisons de bois, des boucliers ronds, des drakkars | ils brûlent leurs morts, pour que rien ne puisse se relever | des gens en paix, un drakkar entier |
 | [Les Tudvaen](./3-les-tudvaen.md) | proposé | « gens de pierre » | des pierres dressées, des pierres gravées, des tumulus | ils parlent aux morts, et savent les écouter | les gens eux-mêmes |
-| [Mornuit](./4-mornuit.md) | proposé | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle a choisi de ne plus mourir | des gens ordinaires, un château debout |
+| [Mornuit](./4-mornuit.md) | proposé | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle ne brûle personne : elle garde tous ses morts, et chacun espère être de ceux qui gardent la raison | des gens ordinaires, un château debout |
 | [Haeryong](./5-haeryong.md) | **choisi** | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | le roi mort n'a pas quitté son trône : il règne depuis cent ans | le palais, les gens |
-| [Tsurugikawa](./6-tsurugikawa.md) | **choisi** | « rivière des sabres » | des guerriers dont le duel ne finit jamais | personne ne meurt, donc aucun duel ne se termine | presque tout, sauf le combat |
-| [Anthuy](./7-anthuy.md) | **choisi** | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin | les gens, les barques |
-| [Kokhtal](./8-kokhtal.md) | idée retenue | « steppe bleue » | des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles | ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane | les cavaliers, les tentes |
+| [Tsurugikawa](./6-tsurugikawa.md) | **choisi** | « rivière des sabres » | des guerriers dont le duel ne finit jamais | celui qui tombe se relève, donc aucun duel ne se termine. Même sans raison, leurs mains connaissent encore les gestes | presque tout, sauf le combat |
+| [Anthuy](./7-anthuy.md) | **choisi** | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin. Le jour venu, les leurs n'ont qu'à fermer la porte | les gens, les barques |
+| [Kokhtal](./8-kokhtal.md) | idée retenue | « steppe bleue » | des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles | ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane, attachés à leur selle | les cavaliers, les tentes |
 | [Nokor Roeus](./9-nokor-roeus.md) | proposé | « la cité des racines » | une ville mangée par les racines | ils confiaient leurs morts aux arbres, qui les gardaient. Maintenant les racines bougent, et la ville respire | les temples |
-| [Arzour](./10-arzour.md) | proposé | « arz », le cèdre, et « sour », le rocher | des marins et des marchands entre la montagne et la mer | ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les morts viennent réclamer leur nom | les cèdres, le port, les gens |
-| [Iarou](./11-iarou.md) | **choisi** | les champs de roseaux de l'au-delà | des colonnes, des sarcophages, une vallée de tombeaux, le désert | il prépare sa mort toute sa vie | les gens, les maisons, le sable |
+| [Arzour](./10-arzour.md) | proposé | « arz », le cèdre, et « sour », le rocher | des marins et des marchands entre la montagne et la mer | ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les rares morts qui ont gardé la raison viennent réclamer le leur | les cèdres, le port, les gens |
+| [Iarou](./11-iarou.md) | **choisi** | les champs de roseaux de l'au-delà | des colonnes, des sarcophages, une vallée de tombeaux, le désert | il prépare sa mort toute sa vie, pour être de ceux qui gardent la raison. Les autres restent enfermés dans leur tombeau | les gens, les maisons, le sable |
 | [Les Varechs](./12-les-varechs.md) | proposé | ce que la mer rejette, épaves comprises | des bateaux, du bois flotté, des ports sur pilotis | ils rendent leurs morts à la mer, et certains les vendent | les marins, les cabanes |
 | [Les Bergbuar](./13-les-bergbuar.md) | proposé | « ceux qui habitent la montagne », une façon de dire « les géants » | des golems, des trônes et des tombes immenses | un peuple entier qui s'est endormi | un visage de géant |
-| [Kéris](./14-keris.md) | **choisi** | « la ville basse », d'après Kêr-Is, une ville engloutie de légende | un peuple qui vit au fond de la mer, dans sa ville engloutie | leur ville a sombré. Comme plus rien ne meurt, les noyés ont continué à vivre en bas | la ville, les gens, les coraux |
+| [Kéris](./14-keris.md) | **choisi** | « la ville basse », d'après Kêr-Is, une ville engloutie de légende | un peuple qui vit au fond de la mer, dans sa ville engloutie | leur ville a sombré, et les noyés se sont relevés en bas. Une poignée a gardé la raison, et veille sur tous les autres. À choisir : M38 | la ville, les gens, les coraux |
 | [Les Harrimendi](./15-les-harrimendi.md) | **choisi** | « la montagne de pierre » : harri, la pierre, et mendi, la montagne | un peuple de nains qui vit sous certaines montagnes : des salles taillées, des puits, des machines, des trains | ils muraient leurs morts au plus profond. Depuis cent ans, on entend cogner derrière les murs | les nains, les rails, les salles taillées |
 | [Les Aulnes](./16-les-aulnes.md) | idée retenue | d'après le Roi des Aulnes : on raconte que le mot danois voulait dire « roi des elfes », et qu'il a été mal traduit | des elfes, peu nombreux, dans deux vieilles forêts | ils étaient les seuls à ne jamais mourir de vieillesse. Depuis cent ans, ils sont les seuls à vieillir, et à mourir pour de bon | des elfes de tous les âges |
 | [Les Trolls](./17-les-trolls.md) | idée retenue | un être des montagnes et de la nuit | de grands êtres de pierre, immobiles le jour, éveillés la nuit | un troll ne meurt pas, il se rendort, parfois pour des siècles. Même taillé en blocs, il dort encore | un vrai troll, avec un visage |
@@ -61,6 +61,7 @@ Une recherche rapide sur le web a été faite le 31/12/2026, une ou deux par nom
 - **Rien à signaler** : Arvance, les Tudvaen, Mornuit, Kokhtal, Arzour, les Varechs.
 
 ## Ce que ça montre
+- Les personnages et les boss cités dans les fiches viennent de la pré-alpha. Rien n'oblige l'alpha à les reprendre.
 - On a surtout des **bâtiments, des tombes et des guerriers**. Presque partout, il manque des gens ordinaires.
 - Arvance, les Hrafnar et Mornuit peuvent commencer tout de suite. Nokor Roeus, Kokhtal, Arzour et Iarou demandent le plus de recherche.
 - Haeryong a déjà son mobilier et ses falaises. Il lui manque le palais et les gens.

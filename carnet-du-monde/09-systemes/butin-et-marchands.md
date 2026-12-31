@@ -30,14 +30,15 @@
 - **Quoi** : des marchands qui font le tour du monde et vendent dans une région ce qu'ils ont acheté dans les autres.
 - **Comment ça marche** : le lieu décide de ce qu'ils vendent. Chaque objet garde sa source fixe. S'ils sont attaqués ou bloqués, ils arrivent en retard et les prix montent en ville.
 - **Ce que le joueur voit** : des traces, une fumée, un étal près de la ville. Aucun marqueur.
+- **Ce qu'ils vendent aussi** : des [laissez-passer](./laissez-passer.md).
 - **Lié à** : [Kokhtal](../05-habitants/peuples/8-kokhtal.md)
 - **État** : décidée (des nomades marchands) ; les détails sont proposés
 
 ## Des marchands morts
-- **Quoi** : un mort qui a gardé sa conscience peut tenir un étal.
+- **Quoi** : un des rares morts qui ont gardé la raison peut tenir un étal.
 - **Ce qu'il vend** (proposé) : ce que les vivants ont oublié. De vieilles armes, des cartes d'avant, des recettes perdues, l'emplacement d'une tombe. Chaque objet a sa source fixe.
 - **Ce qu'il demande** (proposé) : pas seulement de l'or. Un objet de sa vie, des nouvelles de sa famille, son nom gravé quelque part.
-- **Attention** : sa conscience s'use. Un marchand peut disparaître pour toujours, avec ce qu'il vendait. Rien d'indispensable ne doit donc être chez lui.
+- **Attention** : sa raison s'use. Un marchand peut disparaître pour toujours, avec ce qu'il vendait. Rien d'indispensable ne doit donc être chez lui.
 - **Lié à** : [les morts](../05-habitants/les-morts.md)
 - **État** : décidée (ils commercent) ; les détails sont proposés
 

@@ -9,7 +9,7 @@ Copie le bloc, remplis ce que tu sais, laisse le reste vide. Quelques lignes suf
 - **Quoi** : 
 - **Pourquoi** : 
 - **Où** : 
-- **Quand** (acte, niveau) : 
+- **Zone, et niveau** : 
 - **Personnages** : 
 - **Lieux qu'il faut construire** : 
 - **Ce que ça demande** : 

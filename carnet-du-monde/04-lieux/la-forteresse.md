@@ -2,7 +2,7 @@
 
 ## La Forteresse du Nord
 - **Quoi** : un grand château de vieille pierre, une cour, un donjon, des remparts, trois portes.
-- **Pourquoi** : on y vend, on y range, on y revient. Presque toute l'histoire y passe.
+- **Pourquoi** : on y vend, on y range, on y revient.
 - **Où** : le centre, ou tout près ; question M1
 - **Ce qui s'y passe quand on n'y fait rien** : des marchands à leur étal, des gardes, un vieux roi muet sur son trône.
 - **Ce qu'on peut y faire** : entrer partout, monter sur les tours, faire le tour complet par les remparts.

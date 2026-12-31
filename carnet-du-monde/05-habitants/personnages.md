@@ -1,6 +1,6 @@
 # Les personnages
 
-Ceux de l'histoire. Leur visage et leurs habits existent déjà pour la plupart.
+Ceux de la pré-alpha. Leur visage et leurs habits existent déjà pour la plupart. Les places et les états du tableau sont ceux de la pré-alpha. Lesquels viennent dans l'alpha ? Question M35.
 
 | Qui | Ce qu'il fait | Où | État |
 |---|---|---|---|

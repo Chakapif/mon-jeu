@@ -16,7 +16,7 @@
 ## Une histoire dramatique
 - **Quoi** : on parle peu et bas. Ceux qu'on aime peuvent mourir, et leur place reste vide.
 - **Ce que ça demande** : des lieux qui gardent la trace de ce qui s'est passé. Aucune plaisanterie dans les scènes de l'histoire.
-- **Lié à** : [les actes](../03-histoire/actes.md)
+- **Lié à** : [l'histoire de l'alpha, à écrire](../03-histoire/alpha.md)
 - **État** : décidée
 
 ## Les couleurs du Néant

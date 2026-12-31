@@ -5,13 +5,13 @@ L'idée de départ est **retenue** : des paladins et des inquisiteurs brûlent d
 ## Qui ils sont
 - **Quoi** : un ordre de chevaliers et de juges, en Arvance. Pour eux, un mort qui se relève souffre, et seul le feu lui rend le repos.
 - **Pourquoi des villages** : des familles cachent leurs morts à la maison. Quand personne ne les dénonce, l'Ordre brûle tout.
-- **On les comprend** : ils ont parfois raison. Un village qu'ils avaient épargné n'a plus donné signe de vie, et plus personne n'y habite.
-- **On ne leur pardonne pas** : ils brûlent les morts qui ont encore leur conscience comme les autres, et les vivants avec.
+- **On les comprend** : ils ont presque toujours raison, puisque presque aucun mort ne garde la sienne. C'est ce « presque » qui est terrible. Un village qu'ils avaient épargné n'a plus donné signe de vie, et plus personne n'y habite.
+- **On ne leur pardonne pas** : ils brûlent les rares morts qui ont gardé la raison comme les autres, et les vivants avec.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Ce qu'ils savent, et taisent
 - **Les potions** : des paladins se soignent avec celles des morts, achetées en cachette.
-- **Les mines** : les plus profondes d'Arvance tournent avec des morts sans conscience. L'Ordre le sait. Sans ces mines, pas d'épées.
+- **Les mines** : les plus profondes d'Arvance tournent avec des morts sans raison. L'Ordre le sait. Sans ces mines, pas d'épées.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Ce n'est pas un bloc
@@ -37,10 +37,9 @@ L'idée de départ est **retenue** : des paladins et des inquisiteurs brûlent d
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Est-ce que le feu couche les morts ?
-- **Ce que dit l'histoire** : elle le laisse entendre. Le Sorcier a refusé d'allumer le bûcher de sa fille, et elle est revenue. Un roi a voulu la brûler pour tout arrêter.
-- **Ce qu'elle ne dit pas** : on ne voit jamais le feu coucher quelqu'un qui s'est déjà relevé.
+- **Ce qu'on sait** : l'Ordre en est sûr. Personne n'a vu le feu coucher quelqu'un qui s'est déjà relevé.
 - **Donc** : la croyance de l'Ordre tient debout, mais personne n'en a la preuve. C'est peut-être mieux ainsi.
-- **Lié à** : M24, [les morts](./les-morts.md)
+- **Lié à** : M37, [les morts](./les-morts.md)
 - **État** : à trancher
 
 ## Le nom

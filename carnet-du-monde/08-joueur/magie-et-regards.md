@@ -28,8 +28,8 @@
 | Qui | Ce qu'il fait en les voyant |
 |---|---|
 | Mornuit | on le respecte |
-| Arvance | on l'enferme |
-| Les morts conscients | ils le reconnaissent |
+| Arvance | on l'enferme, mais on en sort : une peine, une évasion ou un appui |
+| Les morts qui ont gardé la raison | ils le reconnaissent |
 | L'Ordre du Repos | il le cherche |
 
 - **À quoi elles ressemblent** : à choisir. Le violet et le noir, réservés au Néant, sont ici à leur place.
@@ -52,22 +52,20 @@
 | La salle abandonnée des nains | par où c'est passé |
 | Le village vide | les derniers instants de ceux qui y vivaient |
 | Le champ de bataille et la brume | les deux armées, et qui a trahi |
-| Un étal de nuit | ce qui reste de conscience au marchand |
+| Un étal de nuit | ce qui reste de raison au marchand |
 | Une lanterne dans un bois | s'il y a quelqu'un derrière, ou un piège d'inquisiteur |
 | Les arbres de Nokor Roeus | les morts qu'ils gardent |
 | La mer, du pont d'un bateau | les lumières de Kéris, et les pirates qui marchent au fond |
 | Une vieille ruine | un passage que les autres prennent pour un mur |
-| Le bord de la route, près de Maëlle | **à décider** : ce qui est revenu avec elle |
 
 - **La règle** : rien d'indispensable n'est visible seulement ainsi. Les autres joueurs trouvent la même chose autrement : un indice, un habitant, du temps.
 - **Le prix** : regarder longtemps, c'est rester en forme, donc se marquer davantage.
-- **Attention, Maëlle** : s'il la regarde ainsi dès la première scène, il apprend la fin du jeu. L'histoire a déjà une réponse possible : quand on se sert de ce pouvoir devant elle, elle recule. Elle pourrait donc s'éloigner avant qu'on voie. Voir M25.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Comment la nouvelle voyage
 - **À la vitesse des gens** : de village en village dans un pays soudé. Dans un pays morcelé, elle s'arrête à la vallée d'à côté. Une caravane l'emporte plus loin.
 - **Elle se déforme** : on peut être accueilli pour plus, ou pour pire, que ce qu'on a fait.
-- **Tuer le témoin ne suffit pas** : s'il se relève avec sa conscience, il parle.
+- **Tuer le témoin ne suffit pas** : dans de rares cas, il se relève avec sa raison, et il parle.
 - **Ce que ça demande** : une petite liste de faits par lieu habité, écrite au journal. Rien à calculer à chaque image.
 - **Lié à** : [qui est uni, qui ne l'est pas](../03-histoire/conflits.md), [la caravane](../05-habitants/peuples/8-kokhtal.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie
@@ -81,6 +79,18 @@
 - **Quoi** : aucun avertissement à l'entrée. Des regards, des portes qui se ferment, des gardes qui suivent.
 - **Ce que ça demande** : des habitants qui réagissent de loin.
 - **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Passer quand même
+- **Quoi** : un laissez-passer, acheté aux nomades, ouvre un royaume où notre magie est mal vue.
+- **Avec les traces du Vide** (proposé) : il faut en plus cacher son visage.
+- **Lié à** : [les laissez-passer](../09-systemes/laissez-passer.md)
+- **État** : décidée ; les détails sont proposés
+
+## Une zone fermée, ce sont ses quêtes qui attendent
+- **Quoi** : les quêtes sont rangées par zone. Un pays qui refuse notre magie ne retient que les siennes. On a toujours de quoi faire ailleurs.
+- **Ce que ça donne** (proposé) : y entrer quand même est un choix, et ses quêtes sont la récompense. Un Tisseombre caché n'y vit pas les mêmes scènes qu'un paladin accueilli.
+- **Lié à** : [l'histoire de l'alpha](../03-histoire/alpha.md)
+- **État** : décidée ; ce que ça donne est proposé
 
 ## Les exceptions
 - **À Mornuit** : d'anciens paladins de l'Ordre y vivent cachés, et cachent les leurs.

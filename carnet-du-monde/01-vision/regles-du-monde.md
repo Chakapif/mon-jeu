@@ -1,5 +1,12 @@
 # Les règles du monde
 
+## Tous les morts se relèvent, et peu gardent la raison
+- **Quoi** : quand quelqu'un meurt, il se relève. Presque toujours, sa raison est partie : il ne reste qu'un corps qui attaque. Quelques-uns la gardent. Ceux-là parlent, se souviennent, et font parfois du commerce.
+- **Ce que ça change** : chaque famille a une petite chance de retrouver quelqu'un, et une grande chance de voir son corps l'attaquer.
+- **Ce que ça demande** : on ne peut pas frapper tout ce qui est mort sans regarder.
+- **Lié à** : [les morts](../05-habitants/les-morts.md), M24, M36, M37
+- **État** : décidée
+
 ## Ni bons, ni mauvais
 - **Quoi** : aucun peuple n'est le bon, aucun n'est le mauvais. Chacun a une raison qu'on peut comprendre, et une faute qu'on ne peut pas lui pardonner. Même ceux qu'on croit du bon côté font parfois le pire.
 - **Pourquoi** : c'est la règle de fond. Le joueur juge lui-même, et il peut se tromper.
@@ -7,10 +14,11 @@
 - **Lié à** : [les peuples](../05-habitants/peuples/LISEZMOI.md), [les conflits](../03-histoire/conflits.md)
 - **État** : décidée
 
-## Deux sortes de morts
-- **Quoi** : certains morts ont gardé leur conscience, d'autres l'ont perdue. Les premiers parlent, se souviennent, et font parfois du commerce.
-- **Ce que ça demande** : on ne peut plus frapper tout ce qui est mort sans regarder.
-- **Lié à** : [les morts](../05-habitants/les-morts.md), M24
+## Toujours une sortie
+- **Quoi** : une faute peut coûter très cher. Elle ne ferme jamais un chemin pour toujours. Quoi que fasse le joueur, il peut continuer.
+- **Pourquoi** : un monde dur donne envie de recommencer. Un monde bloqué fait fermer le jeu.
+- **Ce que ça ne change pas** : mourir reste mourir, et tout se paie. On ne rend pas les choses faciles, on les laisse possibles.
+- **Lié à** : [la liste des sorties](../09-systemes/toujours-une-sortie.md)
 - **État** : décidée
 
 ## Un royaume n'est pas toujours uni

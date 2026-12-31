@@ -64,9 +64,9 @@ Des moyennes, comme si tout était réparti également. En vrai, les villages se
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## On se dispute les bonnes terres
-- **Quoi** : plus personne ne meurt, donc il y a toujours plus de bouches à nourrir. Les champs d'Arvance, les rizières et les bords du fleuve font envie à tout le monde.
+- **Quoi** : là où les morts marchent, on ne peut plus semer. La bonne terre se fait rare. Les champs d'Arvance, les rizières et les bords du fleuve font envie à tout le monde.
 - **Pourquoi** : cela donne une raison aux guerres, aux gardes sur les ponts et aux villages trop pleins, sans rien expliquer.
-- **À éclaircir** : est-ce que ceux qui ne meurent plus ont encore faim ? La réponse change tout pour Mornuit.
+- **À éclaircir** : est-ce que les morts ont encore faim ? La réponse change tout pour Mornuit.
 - **Lié à** : [les peuples](../05-habitants/peuples/LISEZMOI.md), [la vie de tous les jours](../05-habitants/vie-de-tous-les-jours.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie
 

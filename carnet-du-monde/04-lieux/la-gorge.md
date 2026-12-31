@@ -2,8 +2,8 @@
 
 ## Le Verrou
 - **Quoi** : une seconde forteresse, au fond d'une gorge. Un long mur, deux cours, une grande salle contre la montagne.
-- **Pourquoi** : quand le château tombe, les survivants se replient ici pour une dernière nuit.
-- **Où** : entre deux falaises, avec une pente devant le mur. À quelle distance du château ? Question M6.
+- **Pourquoi** : dans la pré-alpha, quand le château tombe, les survivants se replient ici pour une dernière nuit.
+- **Où** : entre deux falaises, avec une pente devant le mur. À quelle distance du château ? À choisir.
 - **Ce qu'on voit de loin** : une entaille noire dans la montagne.
 - **Ce qui s'y passe quand on n'y fait rien** : rien n'est écrit pour l'avant ni pour l'après.
 - **Ce qu'on a déjà** : la forteresse, la nuit entière et ses combats, sur une carte à part de 320 m de côté.

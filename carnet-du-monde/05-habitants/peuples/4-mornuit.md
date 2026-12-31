@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : non
 - **Déjà pris ailleurs ?** rien trouvé.
 - **Quoi** : des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine.
-- **Sa réponse à la mort** : elle a choisi de ne plus mourir.
+- **Sa réponse à la mort** : elle ne brûle personne : elle garde tous ses morts, et chacun espère être de ceux qui gardent la raison.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : l'église noire, les nécromanciens, le navire fantôme qui travaille pour eux, le Sorcier.
 - **Spécialité** (décidé) : les potions et l'alchimie, par ses morts
@@ -12,12 +12,12 @@
 - **On l'admire pour ça** (proposé) : elle accueille tous ceux dont personne ne veut plus, morts compris
 - **On ne lui pardonne pas** (proposé) : elle ne laisse repartir personne
 - **Sa fête** (proposée) : l'anniversaire de tout le monde : ceux qui ont oublié leur date en choisissent une nouvelle. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
-- **Cohésion** (proposée) : soudée en apparence, par la peur de mourir. Beaucoup y parlent au nom du Sorcier, sans que lui y règne. Qui dirige ? À choisir (M28)
+- **Cohésion** (proposée) : soudée en apparence, par la peur de mourir. Quelques morts qui ont gardé la raison y gouvernent. Qui dirige ? À choisir (M28)
 - **Magies bien vues** : celles du Tisseombre et du démoniste : elles parlent aux morts comme à des gens
 - **Magies mal vues** : celles du prêtre et du paladin : ici, donner le repos, c'est tuer. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
 - **Ses conflits** (proposés) : la faim des Hrafnar, les morts des Varechs, les fils tombés d'Arvance ; au dedans, durer, mourir, ou n'avoir rien choisi. Voir [tous les conflits](../../03-histoire/conflits.md)
-- **Ce qui manque** : des gens ordinaires, morts et vivants : un boulanger, une nourrice, un veilleur. Un château debout. Sinon, ce n'est qu'une armée de plus.
-- **À savoir** : tous les modèles choisis ont l'air de monstres. Or il n'y a pas de mauvais peuple. Ni violet, ni musique inquiétante : c'est un refuge autant qu'une prison.
+- **Ce qui manque** : des vivants ordinaires, et quelques morts qui font encore leur métier : un boulanger, une nourrice, un veilleur. Un château debout. Sinon, ce n'est qu'une armée de plus.
+- **À savoir** : la plupart des habitants sont des morts sans raison, qu'on attache, qu'on enferme ou qu'on fait travailler. Une poignée garde la sienne. Tous les modèles choisis ont l'air de monstres. Or il n'y a pas de mauvais peuple. Ni violet, ni musique inquiétante : c'est un refuge autant qu'une prison.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
 
 ## Les modèles qu'on a

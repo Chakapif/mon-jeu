@@ -1,5 +1,7 @@
 # Les sièges et les vagues
 
+Les deux premiers sont écrits pour la pré-alpha. L'alpha peut les reprendre, rien ne l'y oblige : question M35.
+
 ## Les dix vagues, au château
 - **Quoi** : une armée attaque dix fois, de pire en pire. Les murs, les portes et le donjon cassent, et ce qui casse reste cassé.
 - **Ce qu'on peut y faire** : réparer avec de la pierre, payer cinq mercenaires.

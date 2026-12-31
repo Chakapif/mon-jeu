@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui, surtout
 - **Déjà pris ailleurs ?** rien trouvé dans un jeu. Un vrai village du Kazakhstan s'appelle Koktal.
 - **Quoi** : des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles. Inspiré des Mongols.
-- **Sa réponse à la mort** : ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane.
+- **Sa réponse à la mort** : ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane, attachés à leur selle.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : les routes, les marchés des villes, le port d'Arzour. Le cheval, si on en fait une monture (M9). Aucun boss écrit.
 - **Spécialité** (décidé) : le commerce
@@ -21,11 +21,12 @@
 - **État** : retenue le 31/12/2026 : des nomades vivent du commerce. Leur nom et les détails sont une proposition, pas choisie.
 
 ## La caravane
-Tout ce qui suit est proposé, pas choisi.
+Ce qui suit est proposé, pas choisi, sauf mention.
 
 - **Son tour** : elle passe par les six régions extérieures, 16 à 17 km. Au pas, il lui faut un peu plus de deux heures de jeu, sans compter les haltes. Elle campe près d'une ville, puis repart, que le joueur soit là ou non.
 - **Comment on la trouve** : ni menu, ni marqueur. Des traces sur la route, la fumée du camp, ce que racontent les villageois.
 - **Ce qu'elle vend** : ce que la région n'a pas, acheté dans les régions d'avant. Cela dépend de l'endroit où elle est, jamais du hasard.
+- **Les laissez-passer** (décidé) : elle en vend, pour les royaumes où l'on n'est pas le bienvenu. Voir [les laissez-passer](../../09-systemes/laissez-passer.md)
 - **Ce qui peut lui arriver** : attaquée ou bloquée, elle a du retard ou n'a plus rien. Les prix montent alors en ville.
 - **Avec Arzour** : Arzour fait le commerce par la mer, Kokhtal par la terre. Ils se croisent au port d'Arzour.
 - **Ce que ça demande** : des routes qui font le tour complet, assez larges pour des chariots. Loin du joueur, la caravane avance sans être dessinée. De près, elle compte dans la quinzaine de personnages que le jeu peut montrer.

@@ -2,7 +2,7 @@
 
 La place de chacun sur la carte est à choisir.
 
-## Ceux de l'histoire
+## Ceux de l'histoire actuelle (pré-alpha)
 | Boss | L'idée du combat | Ce que le lieu doit offrir | État |
 |---|---|---|---|
 | **Le gardien des orages** | seule la foudre peut le fendre | neuf pierres, un nuage | dans le jeu |

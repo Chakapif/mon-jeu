@@ -5,6 +5,12 @@
 - **Ce que ça change sur la carte** : on recommence au point de départ. Tout le début sera revu de nombreuses fois, il doit rester beau et rapide.
 - **État** : décidée
 
+## Son ancien héros se relève aussi
+- **Quoi** : tous les morts se relèvent, donc lui aussi. Le héros suivant peut le croiser, et presque toujours il a perdu la raison.
+- **Ce que ça ne change pas** : on perd tout. Le nouveau héros n'en tire aucun avantage prévu.
+- **Ce qu'on a déjà** : [le fantôme de l'ancien héros](../09-systemes/evenements.md), qui reste là où il est tombé.
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Où se réveille le héros suivant ?
 - **Quoi** : toujours au bord de la route, ou ailleurs selon l'histoire ?
 - **Lié à** : M5, M9

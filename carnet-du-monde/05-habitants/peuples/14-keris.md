@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui
 - **Déjà pris ailleurs ?** rien trouvé comme peuple ou ville de jeu. La légende, elle, a beaucoup servi : une longue série de jeux porte le nom d'Ys, une aventure récente (The Myth Seekers 2) la raconte, et un tout petit jeu s'appelle Ker Ys. « Keris » est aussi le nom d'un poignard d'Indonésie, un objet respecté là-bas : garder l'accent.
 - **Quoi** : un peuple qui vit au fond de la mer, dans sa ville engloutie. Il parle la vieille langue des Tudvaen.
-- **Sa réponse à la mort** : leur ville a sombré. Comme plus rien ne meurt, les noyés ont continué à vivre en bas.
+- **Sa réponse à la mort** : leur ville a sombré, et les noyés se sont relevés en bas. Une poignée a gardé la raison, et veille sur tous les autres. À choisir : M38.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : un des grands coins de mer, les épaves, le navire fantôme. Les Varechs leur volent leurs morts et les vendent à Mornuit. Le monde d'Ys et son Passeur viennent de la même légende : ils peuvent s'y fondre (M8).
 - **Spécialité** (proposé) : tout ce qui permet de vivre sous l'eau, le souffle compris

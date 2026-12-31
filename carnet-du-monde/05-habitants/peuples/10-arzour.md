@@ -4,7 +4,7 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui
 - **Déjà pris ailleurs ?** rien trouvé. « Sour » est aussi le nom actuel d'une vraie ville du Liban, Tyr.
 - **Quoi** : des marins et des marchands entre la montagne et la mer. Des forêts de cèdres, des ports de pierre blonde, une teinture pourpre, des temples aux colonnes géantes. Inspiré du Liban et des Phéniciens.
-- **Sa réponse à la mort** : ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les morts viennent réclamer leur nom.
+- **Sa réponse à la mort** : ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les rares morts qui ont gardé la raison viennent réclamer le leur.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le port d'où partent les bateaux, le commerce entre les pays, la forêt de cèdres et Humbaba. La Méditerranée, l'un des trois pays lointains.
 - **Spécialité** (proposé) : les cartes, le verre et les teintures

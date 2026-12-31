@@ -3,7 +3,7 @@
 ## Les bêtes du quotidien
 - **Quoi** : vaches, cerfs, poules, lapins, moutons, chèvres, chiens, chats.
 - **Comment elles vivent** : elles broutent, dorment, fuient, et s'affolent quand les morts approchent.
-- **À chasser** : elles donnent de la viande et du cuir.
+- **À chasser** : elles donnent de la viande et du cuir. Se relèvent-elles, elles aussi ? Question M36.
 - **Pourquoi** : une campagne sans bêtes a l'air morte. Et leur peur prévient du danger, sans aucun texte.
 - **Ce que ça demande** : c'est un grand trou. Aucun modèle réaliste de vache, mouton, poule, chien, cerf ou lapin aujourd'hui.
 - **État** : décidée
