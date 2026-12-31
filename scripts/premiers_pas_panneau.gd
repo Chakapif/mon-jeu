@@ -110,8 +110,36 @@ func _placer() -> void:
 		return
 	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
 	var sous: float = (zone.get_global_rect().end.y + ECART) if zone != null else 220.0
-	var plus_bas := get_viewport().get_visible_rect().size.y - PLACE_DU_BAS - _cadre.get_combined_minimum_size().y
+	var bas := get_viewport().get_visible_rect().size.y - PLACE_DU_BAS
+	_montrer_ce_qui_tient(bas - sous)
+	var plus_bas := bas - _cadre.get_combined_minimum_size().y
 	_cadre.offset_top = maxf(minf(sous, plus_bas), MARGE)
+
+
+# Sans la place pour toutes, celles qui tiennent dans [param place] pixels : la première à faire, puis
+# les suivantes, puis les faites. Le panneau n'a plus à remonter sur le bouton des essais.
+func _montrer_ce_qui_tient(place: float) -> void:
+	var a_faire: Array[Label] = []
+	var faites: Array[Label] = []
+	for texte: Label in _lignes.get_children():
+		(faites if _faites.get(String(texte.name), false) else a_faire).append(texte)
+	var bouton: Control = _cadre.find_child("PlusTard", true, false)
+	var reste := place - _haut_de(_titre) - (bouton.get_combined_minimum_size().y if bouton != null else 0.0) \
+		- _cadre.get_theme_stylebox("panel").get_minimum_size().y - 8.0
+	var rang := 0
+	var tient := true
+	for texte: Label in a_faire + faites:
+		reste -= _haut_de(texte) + 3.0
+		tient = rang == 0 or tient and reste >= 0.0
+		if texte.visible != tient:
+			texte.visible = tient
+		rang += 1
+
+
+# La hauteur d'un texte dans la largeur du panneau, même caché.
+static func _haut_de(texte: Label) -> float:
+	return texte.get_theme_font("font").get_multiline_string_size(texte.text, HORIZONTAL_ALIGNMENT_LEFT,
+		Suivi.LARGEUR - 16.0, texte.get_theme_font_size("font_size")).y
 
 
 func _premiere() -> String:
@@ -148,6 +176,7 @@ func _actualiser() -> void:
 		_lignes.add_child(texte)
 		premiere = premiere and faite
 	_titre.text = "Premiers pas  %d/%d" % [faites, liste.lignes.size()]
+	_placer()
 	if faites == liste.lignes.size():
 		debug.noter("premiers_pas", "tous faits (%d) : la liste se ferme" % faites)
 		_fermer()
