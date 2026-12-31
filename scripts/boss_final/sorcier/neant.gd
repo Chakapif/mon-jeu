@@ -8,6 +8,7 @@ extends "res://scripts/boss_final/sorcier/magie.gd"
 ## il vient de se servir. Grand sort, le REGARD : incantation_regard.gd.
 
 const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const SUIT_LA_VUE := 3     # images : sur chaque dalle, ce qu'il montre suit la vue vingt fois par seconde
 
 var incantation: Incantation
@@ -36,7 +37,7 @@ func ecouter(joueurs: Array) -> void:
 
 
 func _retenir_le_sort(capacite: Dictionary, joueur: Node3D) -> void:
-	if not capacite.get("effet", "") in ["dash", "blocage"]:
+	if not capacite.get("effet", "") in CombatsDynamiques.ESQUIVES + ["blocage"]:
 		# Avec un arc, « tir puissant » part de la case de « coup puissant ».
 		_dernier_sort[joueur] = capacite.get("remplace", capacite["id"])
 
@@ -99,8 +100,9 @@ func _annoncer_sceau() -> void:
 	var lumiere := ShaderMaterial.new()
 	lumiere.shader = preload("res://scripts/boss_final/sorcier/sceau.gdshader")
 	lumiere.set_shader_parameter("gravure", preload("res://assets/boss_final/neant/gravure.png"))
-	lumiere.set_shader_parameter("lumiere", EffetZone.couleur_du_geste("parer"))
-	lumiere.set_shader_parameter("vif", EffetZone.couleur_du_geste("parer", "vif"))
+	# Les couleurs du Néant : l'or « à parer » n'est que dans le cercle au sol (_marque).
+	lumiere.set_shader_parameter("lumiere", couleur("sceau"))
+	lumiere.set_shader_parameter("vif", couleur("sceau_vif"))
 	_signe.material_override = lumiere
 	_suivre_sceau(0.0, 0.0)
 	sorcier.jouer("sort")
@@ -151,29 +153,46 @@ func lancer_le_grand() -> bool:
 	return true
 
 
-## Ses pieds, son corps et sa tête, sur toute sa largeur ; rien quand on lui tourne le dos,
-## même si la caméra, derrière le joueur, le voit encore.
+## Ses pieds, son corps et sa tête, sur toute sa largeur, s'ils sont à l'écran : c'est la caméra
+## qui regarde. Rien quand on lui tourne le dos, même si la caméra, derrière le joueur, le voit
+## encore. Au ras des bords (« bord_ecran », une part de l'écran), il ne compte pas : la marge
+## est pour le joueur.
 func points_du_sorcier() -> Array:
-	var camera: Basis = Incantation.camera_de(_visee).global_basis
+	var camera := Incantation.camera_de(_visee)
 	var points := []
-	if (sorcier.global_position - _visee.global_position).dot(-camera.z * Vector3(1, 0, 1)) <= 0.0:
+	if (sorcier.global_position - _visee.global_position).dot(-camera.global_basis.z * Vector3(1, 0, 1)) <= 0.0:
 		return points
-	var travers: Vector3 = camera.x * sorcier.rayon_corps
+	var ecran := camera.get_viewport().get_visible_rect()
+	var dedans := ecran.grow_individual(-ecran.size.x * _bord(), -ecran.size.y * _bord(), -ecran.size.x * _bord(), -ecran.size.y * _bord())
+	var travers: Vector3 = camera.global_basis.x * sorcier.rayon_corps
 	for part in [0.05, 0.5, 0.95]:
 		for cote in [-1.0, 0.0, 1.0]:
-			points.append(sorcier.global_position + Vector3.UP * sorcier.taille * part + travers * cote)
+			var point: Vector3 = sorcier.global_position + Vector3.UP * sorcier.taille * part + travers * cote
+			if not camera.is_position_behind(point) and dedans.has_point(camera.unproject_position(point)):
+				points.append(point)
 	return points
 
 
+func _bord() -> float:
+	return float(reglages["regard"]["bord_ecran"])
+
+
+## L'angle, en degrés, entre là où la caméra regarde et le Sorcier, à plat.
+func angle_de_la_camera() -> float:
+	var camera := Incantation.camera_de(_visee)
+	var vers: Vector3 = (sorcier.global_position - camera.global_position) * Vector3(1, 0, 1)
+	return rad_to_deg((-camera.global_basis.z * Vector3(1, 0, 1)).angle_to(vers))
+
+
 ## Ce qui tomberait à cet instant, sur chaque dalle : [[dalle, sa zone, où elle tient], ...].
-## C'est ce que l'écran du joueur en montre. Sous le Sorcier, le sol tient ; sous le joueur
-## aussi, s'il lui tourne le dos.
+## C'est ce que l'écran du joueur en montre, s'il regarde encore le Sorcier ; sinon rien, sur
+## aucune des deux dalles. Sous le Sorcier, le sol tient.
 func ce_qui_se_voit() -> Array:
+	if not incantation.vu():
+		return []
 	var terrain: Terrain = sorcier.terrain
 	var ecran := Incantation.camera_de(_visee).get_frustum()
 	var tiennent := [zone_ronde(sorcier.global_position, sorcier.largeur_au_sol() + 0.3)]
-	if not incantation.vu():
-		tiennent.append(zone_ronde(_visee.global_position, float(reglages["regard"]["sous_les_pieds_m"])))
 	return [[terrain.bas, terrain.bas.zone_vue(ecran), tiennent], [terrain.haut, terrain.haut.zone_vue(ecran), []]]
 
 
@@ -182,6 +201,9 @@ func ce_qui_se_voit() -> Array:
 func _montrer_ce_qui_tombera(rang := -1) -> void:
 	var part: float = incantation._temps / float(incantation.reglages["tolerance_gong_s"])
 	var vues := ce_qui_se_voit()
+	if vues.is_empty():
+		effacer_les_dessins()  # il ne le regarde plus : rien ne tombera
+		return
 	if sorcier.terrain.bas is DalleEnMorceaux:
 		for i in vues.size():
 			if rang == i or rang < 0:
@@ -198,12 +220,17 @@ func _montrer_ce_qui_tombera(rang := -1) -> void:
 # À la fin du délai, tout ce que montre l'écran tombe, d'un coup et pour de bon.
 func _juger(nom: String) -> void:
 	effacer_les_dessins()
-	var parties: Array = ce_qui_se_voit().map(func(vue: Array) -> float: return sorcier.terrain.effacer(vue[0], [vue[1]], vue[2]))
+	var vues := ce_qui_se_voit()
+	var parties: Array = vues.map(func(vue: Array) -> float: return sorcier.terrain.effacer(vue[0], [vue[1]], vue[2]))
+	if parties.is_empty():
+		parties = [0.0, 0.0]
 	var reste: Array = sorcier.terrain.parts()
-	sorcier.noter("regard %s, %s ; tombé %.0f %% en bas, %.0f %% en haut, il reste %.0f %% et %.0f %%" % [nom, incantation.marge,
+	sorcier.noter("regard %s, %s ; caméra à %.0f° de lui, %s ; tombé %.0f %% en bas, %.0f %% en haut, il reste %.0f %% et %.0f %%" % [
+		nom, incantation.marge, angle_de_la_camera(), "il le regarde" if not vues.is_empty() else "il ne le regarde pas, rien ne tombe",
 		parties[0] * 100.0, parties[1] * 100.0, reste[0] * 100.0, reste[1] * 100.0])
-	sorcier.sol_parti("regard")
-	if incantation.vu() and sorcier.terrain.porte(_visee.global_position):  # au pied d'une arche
+	if not vues.is_empty():
+		sorcier.sol_parti("regard")
+	if not vues.is_empty() and sorcier.terrain.porte(_visee.global_position):  # au pied d'une arche
 		sorcier.terrain.pousser_dans_le_vide(_visee)
 
 

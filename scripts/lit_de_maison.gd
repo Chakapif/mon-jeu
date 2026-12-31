@@ -13,6 +13,7 @@ extends StaticBody3D
 ## Après une mort, on repart du dernier lit où l'on a dormi (retour_au_spawn.gd).
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const SYSTEME := "lit_de_repos"
 const REGLAGES := "res://scripts/bdd/data/lit.json"
@@ -237,9 +238,7 @@ func clic_droit() -> bool:
 	var raison := refus()
 	if raison != "":
 		_noter("refusé : " + raison.left(1).to_lower() + raison.substr(1))
-		var butin := ToucheFouiller.butin_joueur(self)
-		if butin != null:
-			butin.message(raison)
+		Refus.dire(self, "le lit", raison)
 		return true
 	_s_allonger.call_deferred()
 	return true

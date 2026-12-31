@@ -20,6 +20,7 @@ const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd"
 const SCENE := "res://scenes/boss_final/foudre/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/foudre/fantome.tscn"
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
+const Aide := preload("res://scripts/boss_final/commun/aide.gd")
 const PARTIES := ["logique", "donnees", "cases", "boule", "ciel", "sol", "libre", "portes", "obstacles", "memoire", "mur", "balayage",
 	"labyrinthe", "echiquier", "morceaux", "assemblage", "mort", "fantome", "arret", "journal", "combat", "branchement"]
 const TOUS := ["air", "eau", "feu", "terre"]
@@ -607,6 +608,23 @@ func _tester_portes() -> void:
 		for i in bon.size():
 			await _mettre(porte, i, bon[i])
 		_verifier(porte.ouverte and _p.phase.passage != null, "        la bonne réponse %s l'ouvre" % [bon])
+		# Ouverte, elle se voit : on ne croit pas s'être trompé.
+		await _secondes(1.0)
+		var forces: Array = porte.symbole.find_children("*", "MeshInstance3D", true, false).map(
+			func(m: MeshInstance3D) -> float: return float(m.material_override.get_shader_parameter("force")))
+		_verifier(porte.eclairee() and not forces.is_empty() and forces.max() <= 0.2,
+			"        ouverte, elle se voit : stèle éteinte (force %s), passage éclairé" % [forces.max() if not forces.is_empty() else -1.0])
+		# Revenir sur son choix : refusé, et dit (à l'écran une fois, au journal chaque fois).
+		var lignes: Array = []
+		var retenir := func(ligne: String) -> void: lignes.append(ligne)
+		root.get_node("Debug").ligne_notee.connect(retenir)
+		_poser(porte.pylone_de(Formes.contraire(bon[0])).global_position + (porte.global_position - porte.pylone_de(Formes.contraire(bon[0])).global_position).normalized() * 1.0)
+		await _secondes(0.2)
+		root.get_node("Debug").ligne_notee.disconnect(retenir)
+		var refus: bool = lignes.any(func(l: String) -> bool: return "changement refusé, pylône" in l and "le choix est fait" in l)
+		_verifier(refus and porte.charges() == bon, "        revenu au pylône : changement refusé, au journal, et le choix reste %s" % [porte.charges()])
+		if etape == 0:
+			_verifier(Aide.dites(_p).has("foudre/choix_fait"), "        et l'écran dit pourquoi : « %s »" % Aide.phrase("foudre/choix_fait"))
 
 	# La décharge se voit, puis tombe sur les entrées.
 	_p.phase.aller_a(1)
@@ -691,7 +709,13 @@ func _verifier_un_passage(nom: String, limite: float) -> void:
 			arrive = true
 			break
 	_lacher_tout()
-	_verifier(not arrive, "        courir tout droit, sans aucun geste, n'arrive jamais : %d punitions en 14 s" % _punitions.size())
+	if nom == "mur":
+		# Le mur casse dès que le plongeon le touche : collé au mur, on passe, mais en payant chaque mur.
+		var murs := float(Formes.reglages()["mur"]["murs_m"].size())
+		_verifier(not arrive or _punitions.size() >= murs, "        courir tout droit, sans aucun geste : %s, %d punitions en 14 s" % [
+			"arrivé en payant chaque mur" if arrive else "jamais arrivé", _punitions.size()])
+	else:
+		_verifier(not arrive, "        courir tout droit, sans aucun geste, n'arrive jamais : %d punitions en 14 s" % _punitions.size())
 	if nom in ["obstacles", "balayage"]:
 		_verifier(trop_loin.is_empty() and not _punitions.any(func(x: Array) -> bool: return x[0] == "foudre.chute"),
 			"        les chocs ne le jettent pas dans le vide, ni plus loin que l'obstacle d'avant %s" % [trop_loin])
@@ -808,13 +832,32 @@ func _tester_memoire() -> void:
 
 func _tester_mur() -> void:
 	await _verifier_un_passage("mur", 18.0)
-	# Resté dessous, c'est lui qui prend le choc, pas le mur.
+	# Resté dessous, il prend le choc, et le mur casse quand même. Une phrase lui dit quoi
+	# chercher, une seule fois dans le combat ; le journal note chaque plongeon.
 	var passage := await _ouvrir("mur")
+	var lignes: Array = []
+	var retenir := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(retenir)
 	_poser(passage.en(0.0, passage.murs[0]["devant"] - 1.2) + Vector3.UP * 0.05)
 	var murs: int = passage.murs.size()
 	await _secondes(2.8)
-	_verifier(passage.murs.size() == murs and _punitions == [["terre.plongeon", false]],
-		"resté dessous, il est touché et le mur tient : %s" % [_punitions])
+	_verifier(passage.murs.size() == murs - 1 and _punitions == [["terre.plongeon", false]],
+		"resté dessous, il est touché et le mur casse quand même : %s" % [_punitions])
+	var dit := func(texte: String) -> int: return lignes.filter(func(l: String) -> bool: return texte in l).size()
+	_verifier(dit.call("mur touché, 1 cassé(s), 1 joueur(s) touché(s)") == 1, "le journal note le plongeon : mur touché, cassé, joueur touché")
+	_verifier(dit.call("montrée (foudre/mur) : « Attire-le sur le mur. »") == 1, "au premier plongeon qui le touche : « Attire-le sur le mur. »")
+	var aides: Dictionary = Aide.dites(passage.p)
+	_verifier(aides.get("foudre/mur", "") == "Attire-le sur le mur.", "l'aide est retenue pour ce combat")
+	# Touché encore : la phrase ne revient pas.
+	while passage.reste >= 0.0:
+		await _pas()
+	_poser(passage.en(0.0, passage.murs[0]["devant"] - 1.2) + Vector3.UP * 0.05 if not passage.murs.is_empty() else passage.en(0.0, passage.debut + 2.0))
+	for i in 60 * 12:
+		if dit.call("plongeon à") >= 2:
+			break
+		await _pas()
+	_verifier(dit.call("montrée (foudre/mur)") == 1, "la deuxième fois, pas de phrase (%d)" % dit.call("montrée (foudre/mur)"))
+	root.get_node("Debug").ligne_notee.disconnect(retenir)
 	passage = await _ouvrir("mur")
 	_poser(passage.en(0.0, passage.debut + 1.0) + Vector3.UP * 0.05)
 	await _secondes(6.0)

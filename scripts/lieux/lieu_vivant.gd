@@ -13,6 +13,7 @@ extends Node3D
 ##                                               attend passer_a()
 ##                         "puis": "autre",      l'étape suivante, une fois ce temps passé
 ##                         "attend_le_calme": true,  pas pendant une vague, un boss, un autre lieu
+##   "malgre_les_vagues": true   une vague au château ne compte pas (un lieu loin de lui)
 ##                         "reprise": "autre" } }    où il en est quand on relit la partie
 ##
 ## À redéfinir : _preparer(), _entrer_dans(), _vivre(), _se_relacher().
@@ -36,6 +37,9 @@ const GAGNE := "gagné"
 const PERDU := "perdu"
 const QUITTE := "quitté"
 
+## Rejoué par le bouton « Y aller » : plus rien n'est gardé dans la partie, qui garde donc
+## sa victoire, et l'histoire ne l'entend pas (ecoute_du_jeu.gd : meta REJOUE).
+const REJOUE := &"rejoue_par_le_bouton"
 ## Le nom de son fichier de réglages.
 @export var id := ""
 
@@ -168,13 +172,25 @@ func noter(quoi: String) -> void:
 	get_node("/root/Debug").noter("lieu", "%s : %s" % [id, quoi])
 
 
-## Vrai si rien d'autre n'occupe la carte : ni vague, ni grand événement, ni boss, ni un
-## autre lieu engagé.
+## Vrai si rien d'autre n'occupe la carte : ni vague (sauf "malgre_les_vagues" dans la
+## fiche : un lieu loin du château), ni grand événement, ni boss, ni un autre lieu engagé.
 func calme() -> bool:
-	return not HorlogeDuMonde.occupee(self) and not get_tree().get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours()) \
-		and not get_tree().get_nodes_in_group("boss").any(
-			func(b: Node) -> bool: return b.has_method("en_combat") and b.en_combat()) \
-		and not get_tree().get_nodes_in_group(GROUPE).any(func(l: Node) -> bool: return l != self and l.engage)
+	return pas_calme() == ""
+
+
+## Ce qui occupe la carte, en clair pour l'écran (« une vague au château »), ou "".
+func pas_calme() -> String:
+	if HorlogeDuMonde.occupee(self):
+		return "un grand événement occupe la carte"
+	if not fiche.get("malgre_les_vagues", false) and get_tree().get_nodes_in_group("vagues").any(func(v: Variant) -> bool: return v.en_cours()):
+		return "une vague attaque le château"
+	for b: Variant in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("en_combat") and b.en_combat():
+			return "un combat de boss est en cours"
+	for l: Variant in get_tree().get_nodes_in_group(GROUPE):
+		if l != self and l.engage:
+			return "un autre lieu se joue déjà (%s)" % str(l.fiche.get("nom", l.id)).to_lower()
+	return ""
 
 
 func distance_du_heros() -> float:
@@ -243,10 +259,52 @@ func _noter_l_approche() -> void:
 
 
 func _garder() -> void:
+	if has_meta(REJOUE):
+		return
 	get_node("/root/Sauvegarde").lieux[id] = {"etape": etape, "memoire": memoire}
 
 
+## Vrai si ce point est devant le lieu (à 12 m de là où /lieu <id> pose le héros) ou dedans.
+## Un lieu dont l'arrivée est dedans (les feux, grands comme la carte) : à son arrivée seulement.
+func y_est(point: Vector3) -> bool:
+	if not fiche.has("arrivee_m"):
+		return false
+	var a: Array = fiche["arrivee_m"]
+	var arrivee := to_global(Vector3(a[0], 0.0, a[2]))
+	if Vector2(point.x - arrivee.x, point.z - arrivee.z).length() <= 12.0:
+		return true
+	var rayon := float(fiche["rayon_m"])
+	return Vector2(a[0], a[2]).length() > rayon \
+		and Vector2(point.x - global_position.x, point.z - global_position.z).length() <= rayon + 5.0
+
+
+## Rejouer : le lieu revient à sa première étape, son boss debout et à pleine vie, son décor
+## remis. La partie n'en sait rien : ni l'étape, ni la mémoire, ni la victoire ne changent.
+## [param avant] : ce que la partie gardait du lieu avant le bouton (null : rien) ;
+## [param remettre] faux si le bouton a lui-même choisi l'étape.
+func remettre_debout(par: String, avant: Variant = null, remettre := true) -> void:
+	var lieux: Dictionary = get_node("/root/Sauvegarde").lieux
+	var gardee: String = avant.get("etape", fiche["depart"]) if avant is Dictionary else fiche["depart"]
+	if fiche["etapes"].get(gardee, {}).get("reprise", gardee) != fiche["depart"]:
+		set_meta(REJOUE, true)  # déjà joué dans cette partie : rejoué pour rien
+		lieux[id] = avant.duplicate(true)
+	if remettre:
+		se_degager(QUITTE)
+		_remettre_debout()
+	get_node("/root/Debug").noter("essai", "%s : %s, boss remis debout%s" % [par, fiche["nom"],
+		", la partie garde son étape « %s »" % gardee if has_meta(REJOUE) else ""])
+
+
+## À redéfinir si sa première étape ne refait pas tout.
+func _remettre_debout() -> void:
+	passer_a(fiche["depart"])
+
+
+# Jamais à la place de celle de retour_sur.gd, qui connaît tous les lieux de la carte : un lieu posé
+# pendant la partie (l'essai d'une quête) la prenait, et « Y aller » ne trouvait plus rien.
 func _declarer_la_commande() -> void:
+	if get_tree().get_first_node_in_group(&"retour_sur") != null:
+		return
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("lieu", "les lieux vivants : /lieu, /lieu <nom>, /lieu <nom> <étape>",
 			commande.bind(get_tree()))

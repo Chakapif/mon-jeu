@@ -323,5 +323,6 @@ func faire_lever_le_jour(delta: float) -> void:
 		nuit.traces.eclairer(part)
 		nuit.sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52).lerp(Color(0.85, 0.62, 0.45), part))
 	var restent: Array[CharacterBody3D] = nuit.vivants()
-	if not restent.is_empty() and _aube > 2.0 and fmod(_aube, 0.7) < delta:
+	# La débandade d'abord (charge.gd) : le jour n'achève que ceux qu'elle a laissés.
+	if not restent.is_empty() and _aube > 2.0 and nuit.charge.fuite_finie() and fmod(_aube, 0.7) < delta:
 		Mission.blesser(restent[0], 100000000, "aube", "la lumière du jour")

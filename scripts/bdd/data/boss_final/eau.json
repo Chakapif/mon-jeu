@@ -3,7 +3,7 @@
 	"rayon_boule_m": 75,
 	"depart": {"branche": 3, "distance_m": 12},
 	"depart_tourbillon": {"branche": 11, "distance_m": 80},
-	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins. « allonge_m » : dans un courant, une lame touche d'autant plus loin, car la gueule écarte le joueur de la route de l'oursin.", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true, "allonge_m": 3},
+	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins. « allonge_m » : dans un courant, une lame touche d'autant plus loin, car la gueule écarte le joueur de la route de l'oursin. « frein_part » : reculer dans un courant freine à cette part de son allure, pour lui résister sans en sortir ; ralenti, on est plus aspiré (choix provisoire).", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true, "allonge_m": 3, "frein_part": 0.5},
 	"kraken": {
 		"nom": "Kraken",
 		"rayon_m": 7,
@@ -52,13 +52,17 @@
 	"gueule": {"_": "Elle s'ouvre « ouverte_s » secondes toutes les « toutes_les_s », ses yeux allumés « yeux_s » avant ; et toujours quand un oursin arrive.", "toutes_les_s": 10, "yeux_s": 2.5, "ouverte_s": 4},
 	"courants": {"_": "Remplace data/gestes/courant.json pendant ce combat. Un courant faible porte à cette part de l'allure ; le fort emporte qui ne touche à rien, comme s'il était plus près d'autant de mètres.", "part_du_faible": 0.75, "attrait_du_fort_m": 3},
 	"bascule": {"_": "Deux tentacules frappent les carrefours, le courant de la gueule change de côté. « repit_s » : après l'impact, au moins ce temps avant que le joueur arrive à un des deux ; ou il l'a passé depuis « passe_s ». Revu à l'impact : s'il est quand même trop près, rien ne change.", "repit_s": 2.4, "passe_s": 1.0},
+	"phrases": {"_": "En grand à l'écran, au plus une fois toutes les « phrase_entre_s ».", "phrase_entre_s": 12,
+		"depasse": "Oursin dépassé : frappe-le encore et encore, sans le doubler, jusqu'à la gueule."},
 	"oursins": {
 		"_": "Deux, de part et d'autre de lui ; leurs places sont dans chaque plan : [courant, mètres]. « touche_m » : leur grosseur pour une attaque. « lame_apres_s » : une épée ne touche pas dès le début du geste.",
 		"nom": "Oursin", "retour_s": 1.5, "rayon_m": 2, "touche_m": 2.5, "lame_apres_s": 0.15,
 		"elan": {
-			"_": "Un coup : il bondit de « bond_m_s » de plus que le joueur, puis se laisse rejoindre, à « fin_m_s », pile quand l'attaque est prête plus « marge_s ». Dépassé de « depasse_m », il est perdu pour ce tour.",
+			"_": "Un coup : il bondit de « bond_m_s » de plus que le joueur, puis se laisse rejoindre, à « fin_m_s », pile quand l'attaque est prête plus « marge_s ». Dépassé de « depasse_m », il est perdu pour ce tour (2 : choix provisoire ; 1,5 avant, un coup en le doublant arrivait trop tard ; à 3, un oursin qui file à l'allure du héros ne se perdait plus).",
 			"marge_s": 0.4, "bond_m_s": 14, "bond_min_m_s": 4, "fin_m_s": 3.5, "rejoint_au_plus_m_s": 10,
-			"rappel": 2.5, "acceleration": 90, "depasse_m": 1.5, "patience_s": 3
+			"rappel": 2.5, "acceleration": 90, "depasse_m": 2, "patience_s": 3,
+			"_auto": "Le coup automatique ne lance pas un oursin qui attend, mais il soutient celui qui file : à chaque coup, cette part du temps jusqu'au suivant. Sous 1, il ne suffit jamais seul.",
+			"auto_prolonge": 0.5
 		},
 		"aspire": {"acceleration": 25, "maximum": 60}
 	},
@@ -107,7 +111,7 @@
 	"chute": {"tombe_s": 1.5, "remonte_s": 3.5},
 	"rebond_s": 0.9,
 	"traine_s": 4,
-	"fantome": {"longueur_m": 16, "largeur_m": 4.5, "balayage_s": 0.45, "verrou_s": 0.8, "hauteur_m": 14},
+	"fantome": {"_": "Avec le Sorcier, le Kraken entier surgit au bord de la dalle, du côté du joueur (fantome_eau.gd). « ecart_du_bord_m » : son milieu, au-delà du bord ; « sort_m » : son milieu, au-dessus du sol ; « monte_s » et « plonge_s » : sortir du vide et y retourner ; « silhouette_m » : sa taille quand il emporte le Sorcier. Choix provisoires.", "longueur_m": 16, "largeur_m": 4.5, "balayage_s": 0.45, "verrou_s": 0.8, "ecart_du_bord_m": 5, "sort_m": 4, "monte_s": 0.7, "plonge_s": 0.9, "silhouette_m": 4.5},
 	"plan": {
 		"_": "Un huit replié autour de lui (carrefours 0 à 3) ; un grand anneau dehors (4 et 5), faible et plus long ; deux courants vers la gueule. « force » : 1 le plus fort, 0 le plus faible. « bascules » : [vers la gueule, ailleurs], une seule ouverte à la fois. « tour » : le circuit complet.",
 		"oursins": [[0, 14], [2, 14]],

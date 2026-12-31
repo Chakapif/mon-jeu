@@ -1,0 +1,21 @@
+{
+	"id": "epave",
+	"surprise": true,
+	"nom": "L'épave",
+	"description": "Un engin venu d'ailleurs s'est écrasé dans la lande. Il a labouré la terre sur trente mètres avant de s'y planter, le nez enfoui, la coupole brisée ; deux feux grésillent encore et la fumée monte de la brèche. Dessous, sur le plancher, un fusil. Le prendre change ta façon de jouer ; le reposer te rend ton héros, et le fusil reparaît dans l'épave. Tout est provisoire : la place, l'allure, les fumées, la portée.",
+	"ou": "Sur la carte d'essai, dans la plaine entre la mare et le bord.",
+	"lieu": [-102.4, 0.5, -110.1],
+	"comment": "Approche de la brèche, sur le flanc de la coupole. F ou un clic droit : prendre le fusil. T le repose : ton héros revient et le fusil est de nouveau là. À regarder : la terre repoussée devant, le sillon et les débris derrière, les feux qui s'éteignent un instant.",
+	"trace": "\\[epave\\] fusil pris",
+	"reglages": [
+		{"nom": "orientation (degrés)", "fichier": "epave.json", "cle": "cap_deg"},
+		{"nom": "portée pour prendre le fusil (m)", "fichier": "epave.json", "cle": "fusil.portee_m"},
+		{"nom": "terre brûlée : chaleur (0 à 1)", "fichier": "epave.json", "cle": "sol.chaleur"}
+	],
+	"etat": "jouable",
+	"issue": 1008,
+	"passer_au_jeu": "Mettre \"epave\": true dans scripts/bdd/data/systemes.json, ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json et poser scenes/essais/epave.tscn sur cette carte.",
+	"noeud": "Epave",
+	"f1": "essais/outils",
+	"systeme": "epave"
+}

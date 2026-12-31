@@ -20,7 +20,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 ## Ce qu'on peut faire
 
 - Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château. Tombé hors de la carte, on revient au départ sans rien perdre.
-- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes (trois sur la carte d'essai), contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
+- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre trois squelettes, contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
 - Combattre **80 squelettes** répartis sur la carte : au corps à corps, arbalétriers, mages de feu et de foudre. Leurs tirs s'esquivent en bougeant. Les dégâts s'écrivent au-dessus d'eux.
 - Utiliser six capacités : coup rapide, coup puissant, dash, lancer de poignards, boule de feu, foudre.
 - Monter de niveau (60 au maximum). Sur la carte de jeu, les niveaux ne donnent pas encore de bonus.
@@ -35,7 +35,7 @@ La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu 
 
 - **Le décor** : un ciel de l'espace, un dôme violet porté par quatre tours, des îles volantes et leurs cascades. On entre dans le donjon, dans la tour de guet et dans les quatre tours du dôme, jusqu'en haut.
 - **Voler** : des tremplins, un canon au sommet de la tour de guet, et un vol plané où l'on pique pour prendre de la vitesse. Quand la foudre ferme l'escalier des îles, s'y poser en volant tue.
-- **Le héros** : un rôdeur encapuchonné, dont les jambes suivent la marche dans tous les sens. Dos à un mur, la caméra passe au-dessus de lui. Il gagne un point de talent par niveau (`N`), et c'est là que s'apprennent les poignards, la foudre, le soin, la charge, la roulade, la téléportation et le bouclier magique.
+- **Le héros** : un rôdeur encapuchonné, dont les jambes suivent la marche dans tous les sens. Dos à un mur, la caméra passe au-dessus de lui. Il gagne un point de talent tous les trois niveaux (`N`), chacun est un choix, et c'est là que s'apprennent les poignards, la foudre, le soin, la charge, la roulade, la téléportation et le bouclier magique.
 - **Les ennemis** : des gardiens sur les îles, un dragon dans le ciel, le boss Cethiel au bord du lac, un éléphant de guerre qui charge derrière le château, et des vagues de squelettes de plus en plus fortes (`/vague`). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
 - **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule, bombes et fioles à lancer. Les coups forts repoussent ou étourdissent, et un squelette à la hache annonce son gros coup par un cercle jaune. Des météorites tombent de temps en temps : une zone rouge prévient. La vie perdue reste grise un instant sur la barre du héros. Chaque niveau rend plus fort.
 - **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, tout est perdu, sauf la maison et ce qui est dans le coffre personnel du donjon.
@@ -90,8 +90,8 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | R, ou clic sur « +1 carte » | ouvrir une amélioration qui attend ; Échap la garde pour plus tard (Jeanzantest) |
 | B / C / J / M | sac / profil / journal de quête / carte |
-| N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) ; pour le changer, clic droit sur Roland, dans la cour du château |
-| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
+| N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) ; on le change quand on veut, hors combat |
+| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter ; sur la carte d'essai, Options : style de l'interface et qualité de l'image) |
 | Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/geste regard`, `/kill`, `/immortel`, `/heros niveau=12`, `/objets_plafonner 60`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
@@ -106,6 +106,7 @@ Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît
 
 - [`MON_JEU_CONTEXT.md`](./MON_JEU_CONTEXT.md) : comment le projet est fait, et les pièges à connaître.
 - [`ROADMAP.md`](./ROADMAP.md) : ce qui est fait, en cours, prévu.
+- [`docs/PRE_ALPHA_FINIE.md`](./docs/PRE_ALPHA_FINIE.md) : les cinq points qui diront que la pré-alpha est finie.
 - [`TODO.md`](./TODO.md) : ce qui reste à essayer et les tâches techniques.
 - [`outils/README_verification.md`](./outils/README_verification.md) : vérifier le projet avec `outils/verifier.sh`.
 - [`outils/LISEZMOI.md`](./outils/LISEZMOI.md) : les outils de développement, un par un.

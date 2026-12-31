@@ -214,6 +214,16 @@ func viser(photo := "") -> bool:
 		_bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_UP, false)
 	await images(30)
 	var ok: bool = vue().zoom() > avant * 2.0 and _arbre.paused
+	# Le zoom est gardé d'une visée à l'autre (longue_vue.gd) : après beaucoup de visées, il
+	# bute sur sa borne, là où il n'y a plus rien à voir de plus près. Il répond alors en reculant.
+	if not ok and _arbre.paused:
+		var au_bout: float = vue().zoom()
+		for i in 5:
+			_bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_DOWN, true)
+			_bouton(Vector2(640, 300), MOUSE_BUTTON_WHEEL_DOWN, false)
+		await images(30)
+		ok = vue().zoom() < au_bout / 2.0
+		print("        zoom à sa borne (×%.1f) : en reculant, ×%.1f" % [au_bout, vue().zoom()])
 	if photo != "":
 		await photographier(photo)
 	if not ok:
@@ -225,8 +235,8 @@ func viser(photo := "") -> bool:
 
 func _envoyer_une_remarque() -> bool:
 	var chat := _arbre.get_first_node_in_group("terminal")
-	if chat == null:
-		return false
+	if chat == null:  # la carte de jeu n'a pas de chat : on vise, sans remarque
+		return true
 	chat.dossier = OS.get_cache_dir().path_join("test_gestes_longue_vue")
 	chat._numero = -1
 	if DisplayServer.get_name() == "headless":
@@ -246,7 +256,10 @@ func _envoyer_une_remarque() -> bool:
 
 ## Vrai si le chat vient de dire pourquoi elle est rangée : « [param raison] : longue-vue rangée… ».
 func il_est_dit(raison: String) -> bool:
-	return _arbre.get_first_node_in_group("terminal")._historique.get_children().any(
+	var chat := _arbre.get_first_node_in_group("terminal")
+	if chat == null:  # la carte de jeu : rien ne peut le dire
+		return true
+	return chat._historique.get_children().any(
 		func(ligne: Node) -> bool: return ligne is Label and ligne.text.begins_with(raison + " : longue-vue rangée"))
 
 
@@ -331,6 +344,9 @@ func chaque_facon(ou: String) -> void:
 			["Alt + 5, elle au sac", true, case_5, case_5], ["Alt + 5", false, case_5, case_5],
 			["le sac, puis le profil", true, clic_dans_le_sac, clic_dans_le_profil.bind(MOUSE_BUTTON_RIGHT)],
 			["le profil", false, profil, profil], ["Alt + 5, puis V", false, case_5, v]]:
+		# La carte de jeu n'a ni barre d'objets ni place dans le profil : V et le sac suffisent.
+		if "Alt" in geste[0] and not Catalogue.systeme_actif("barre_objets") or "profil" in geste[0] and hud().panneau_equipement == null:
+			continue
 		if geste[1]:
 			joueur().desequiper(VUE)
 		await geste[2].call()

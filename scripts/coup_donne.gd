@@ -23,6 +23,7 @@ const HORS_D_ATTEINTE := "hors d'atteinte"
 const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon volant, Sorcier)
 const INTOUCHABLE := "intouchable"
 const S_ENVOLE := "s'envole"      # le dragon volant à bout de vie : rien d'écrit
+const EPARGNE := "épargné"        # pas à combattre maintenant (ennemi.gd, epargner())
 
 
 ## Renvoie la force du coup, critique et résistance compris : c'est elle qui va au
@@ -31,6 +32,10 @@ const S_ENVOLE := "s'envole"      # le dragon volant à bout de vie : rien d'éc
 ## [param en_zone] : un éclat, pas un coup visé. Un ennemi solide l'encaisse mieux, et
 ## souffre plus quand il est ouvert (ennemi.gd, degats_encaisses()).
 static func porter(cible: Node3D, voulu: int, critiquable := true, en_zone := false) -> int:
+	# Même un boss qui reçoit ses coups à sa façon (boss.gd, gardien.gd) : rien ne passe.
+	if cible.has_method("refuser") and cible.refuser("coup de %d" % voulu):
+		cible.get_tree().root.get_node("Joueur").coup_donne.emit(cible, cible.get_tree().root.get_node("Debug").coup_en_cours(), voulu, 0, EPARGNE, false)
+		return 0
 	if cible.has_method("degats_encaisses"):
 		voulu = cible.degats_encaisses(voulu, en_zone)
 	if voulu <= 0:

@@ -1,0 +1,12 @@
+{
+	"_": "relance_rendu.gd : en ouvrant une de nos cartes depuis l'accueil, le jeu se relance une fois dans le rendu où nos lumières et nos matières ont été réglées. Les cartes du game designer (jeu, jeanzantest) gardent le rendu du lancement. Choix provisoire (30/12) : la liste des cartes, le rendu, les arguments de l'éditeur retirés.",
+	"_actif": "false : plus aucune relance, le jeu garde le rendu de son lancement.",
+	"actif": true,
+	"_rendu": "Celui de nos lanceurs, de nos photos et de nos réglages.",
+	"rendu": "gl_compatibility",
+	"_cartes": "Les cartes qui le veulent. « mondes_comme_essai » : en plus, toute carte faite avec des données sur le modèle de la carte d'essai (bloc « carte », « comme » essai), le grand siège par exemple.",
+	"cartes": ["essai", "grand_siege"],
+	"mondes_comme_essai": true,
+	"_editeur": "Lancé depuis l'éditeur (F5), le jeu reçoit ces options pour se relier à lui ; le jeu relancé ne l'est plus, on les retire (le nombre : les valeurs qui suivent l'option).",
+	"editeur": { "--remote-debug": 1, "--editor-pid": 1, "--wid": 1, "--embedded": 0 }
+}

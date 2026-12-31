@@ -108,6 +108,7 @@ func _tester_en_jeu() -> void:
 	root.add_child(scene)
 	await _images(20)
 	var donnees := root.get_node("Joueur")
+	donnees.inventaire.retirer("longue_vue", donnees.inventaire.compter("longue_vue"))  # avant d'ouvrir : la vente vise la première case
 	var corps: CharacterBody3D = scene.get_node("Player")
 	var pnj: Node3D = scene.get_node("Pnjs/Gaspard")
 	var boutique: CanvasLayer = scene.get_node("Boutique")

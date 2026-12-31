@@ -78,10 +78,11 @@ static func animer(signe: MeshInstance3D, duree: float, part_de_fin := 0.4) -> v
 		duree * part_de_fin).set_delay(duree * (1.0 - part_de_fin))
 
 
-## Un butin à portée grossit.
+## Un butin à portée grossit. Sans son dessin (ôté le temps d'une coupe, mise_en_scene.gd),
+## il garde sa taille.
 static func grandir(etiquette: Label3D, proche: bool) -> void:
 	var signe := etiquette.get_node_or_null(NOM) as MeshInstance3D
-	if signe != null:
+	if signe != null and signe.material_override is ShaderMaterial:
 		var ligne := _ligne(signe.get_meta("genre"))
 		signe.material_override.set_shader_parameter("taille", ligne["taille_proche" if proche else "taille"])
 

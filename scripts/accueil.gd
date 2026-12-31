@@ -16,13 +16,15 @@ extends Control
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
+const RelanceRendu := preload("res://scripts/relance_rendu.gd")
+const CarteGraphique := preload("res://scripts/carte_graphique.gd")
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
 
 ## La dernière carte choisie. Rien sans fenêtre, sauf si un test le dit (#269).
-var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
+static var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
 
 @onready var menu: Control = $Centre
 @onready var chargement: Label = $Chargement
@@ -37,8 +39,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	var sauvegarde := get_node("/root/Sauvegarde")
 	PartieDecouverte.finir()
-	Catalogue.choisir_reglages("")  # avant que le Joueur redevienne neuf
-	sauvegarde.fermer_carte()
+	Cartes.quitter(get_tree())
 	chargement.visible = false
 	_ajouter_les_mondes()
 	for carte in boutons:
@@ -48,13 +49,23 @@ func _ready() -> void:
 		bouton.pressed.connect(choisir.bind(carte))
 		colonne.get_node("Explication").text = Cartes.CARTES[carte]["explication"]
 		colonne.get_node("Etat").text = etat_sauvegarde(sauvegarde.chemin_de(carte))
-	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(get_tree().quit)
+	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(func() -> void:
+		get_node("/root/Debug").noter("carte", "le jeu se ferme, par le bouton de l'accueil")
+		get_tree().quit())
+	get_node("/root/Debug").noter("carte", "accueil ouvert : %s, la dernière %s" % [
+		", ".join(boutons.keys()), dernier_choix()])
 	boutons[dernier_choix()].grab_focus()
 	if PartieDecouverte.proposee():
 		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
-	if PartieDecouverte.demandee() and not _saut_fait:
+	CarteGraphique.au_lancement(self)  # une fois par lancement : la qualité d'après la carte
+	if not _saut_fait:
+		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
+	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
+		_saut_fait = true  # relancé pour la découverte guidée : on la rouvre
+		ouvrir_la_decouverte.call_deferred()
+	elif PartieDecouverte.demandee() and not _saut_fait:
 		_saut_fait = true
 		ouvrir_la_decouverte.call_deferred()
 	elif demandee != "" and not _saut_fait:
@@ -115,9 +126,12 @@ func _proposer_la_decouverte() -> void:
 func ouvrir_la_decouverte() -> void:
 	if chargement.visible:
 		return
-	PartieDecouverte.commencer()
 	var carte := PartieDecouverte.carte_a_ouvrir()
-	_ouvrir(carte if Cartes.CARTES.has(carte) else PartieDecouverte.CARTE)
+	carte = carte if Cartes.CARTES.has(carte) else PartieDecouverte.CARTE
+	if await _relancer_si_besoin(carte, true):
+		return
+	PartieDecouverte.commencer()
+	_ouvrir(carte)
 
 
 ## La carte réclamée par la ligne de commande, ou "".
@@ -162,19 +176,38 @@ static func etat_sauvegarde(chemin: String) -> String:
 		int(personnage.get("niveau", 1)), date["day"], date["month"], date["hour"], date["minute"]]
 
 
+## La carte où l'on joue sera proposée d'abord au prochain lancement.
+static func retenir(carte: String) -> void:
+	if chemin_choix == "":
+		return
+	var fichier := ConfigFile.new()
+	fichier.load(chemin_choix)
+	fichier.set_value("accueil", "carte", carte)
+	fichier.save(chemin_choix)
+
+
 func choisir(carte: String) -> void:
 	if chargement.visible:
+		get_node("/root/Debug").noter("carte", "%s choisie à l'accueil : rien, une carte se charge déjà" % carte)
 		return
-	if chemin_choix != "":
-		var fichier := ConfigFile.new()
-		fichier.load(chemin_choix)
-		fichier.set_value("accueil", "carte", carte)
-		fichier.save(chemin_choix)
+	get_node("/root/Debug").noter("carte", "%s choisie à l'accueil, elle se charge : %s" % [
+		carte, Cartes.CARTES[carte]["scene"]])
+	retenir(carte)
+	if await _relancer_si_besoin(carte, false):
+		return
 	_ouvrir(carte)
 
 
-func _ouvrir(carte: String) -> void:
+## Nos cartes s'ouvrent dans leur rendu (relance_rendu.gd) : vrai si le jeu se relance.
+func _relancer_si_besoin(carte: String, decouverte: bool) -> bool:
+	menu.visible = false
+	chargement.visible = true
 	chargement.text = ATTENTE
+	return await RelanceRendu.avant_d_ouvrir(get_tree(), carte, decouverte, chargement)
+
+
+func _ouvrir(carte: String) -> void:
+	chargement.text = ATTENTE if RelanceRendu.echec == "" else RelanceRendu.echec + "\n\n" + ATTENTE
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.

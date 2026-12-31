@@ -1,3 +1,4 @@
+# bec.py : le vrai bec du poulpe, tiré d'un calmar de Humboldt ; une bibliothèque, pas une commande.
 from monstre import *
 def bec(matiere,taille,lieu,vers,haut,tri=30000):
     """Le vrai bec (calmar de Humboldt). taille : longueur en m ; vers : où il mord ; haut : côté de la grande mâchoire."""

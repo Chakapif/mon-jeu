@@ -7,6 +7,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -117,9 +118,10 @@ func _tester_fouille() -> void:
 	await _images(2)
 	_verifier(is_instance_valid(corps) and corps.butin.get("id", "") == "piece", "un objet pris sur deux : il reste")
 	corps.prendre_butin()
-	_gardien.avancer(7.0)
+	var reste := Metiers.corps_fouille_s()  # le temps de le dépecer, si les métiers sont là
+	_gardien.avancer(reste - 1.0)
 	await _images(2)
-	_verifier(is_instance_valid(corps), "vidé : encore là après 7 s")
+	_verifier(is_instance_valid(corps), "vidé : encore là après %d s" % roundi(reste - 1.0))
 	_gardien.avancer(1.5)
 	await _images(2)
 	_verifier(not is_instance_valid(corps) and _lignes.is_empty(), "puis il part, comme avant, sans ligne au journal")

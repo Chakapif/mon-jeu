@@ -7,7 +7,8 @@ extends "res://scripts/ennemi.gd"
 ##
 ##   GUETTE    immobile, tourné vers le héros : on a le temps de le voir
 ##   APPROCHE  court vers lui. À portée de main : le vol, sauf bouclier levé ou dash
-##   FUITE     court de terrier en terrier en zigzaguant, puis disparaît dans le dernier
+##   FUITE     court de terrier en terrier en zigzaguant, puis disparaît dans le dernier.
+##             Lent au départ, de plus en plus vite : allure(), ses pas s'accélèrent aussi
 ##   PARTI     il n'est plus là
 ##
 ## Il ne porte pas l'objet : Joueur.larcin le note (larcin.gd). Tué, son corps se fouille
@@ -63,6 +64,7 @@ var _perdu_dans_l_eau_s := 0.0  # depuis le début de la phase : l'eau ne le pre
 var _or_dans := 0.0
 var _hors_de_portee := 0.0
 var _emporte := false
+var _depart_note := false
 var _rarete_prise := Butin.RARETE_COMMUNE
 
 
@@ -200,10 +202,14 @@ func _fuir(delta: float) -> void:
 	if fuite_s - _perdu_dans_l_eau_s > duree + RETARD_MAX_S:
 		_disparaitre()
 		return
-	var facteur := float(fuite["facteur_vitesse"])
+	var facteur := allure(fuite_s / duree)
 	if _phase_s < float(fuite["elan_s"]):
 		facteur = float(fuite["elan_facteur"])
 	_courir_a(_allure_du_heros() * facteur)
+	if not _depart_note:
+		_depart_note = true
+		_noter("fuit à %.1f m/s (%.2f fois le héros), %.1f m/s à la fin" % [vitesse, facteur,
+			_allure_du_heros() * float(fuite["vitesse_fin"])])
 	if _but == Vector3.INF or _a_plat(_but).length() <= ARRIVE_AU_TERRIER:
 		if _dernier:
 			_disparaitre()
@@ -220,7 +226,7 @@ func _fuir(delta: float) -> void:
 # Il passe d'un terrier à l'autre tant qu'il lui reste du temps, puis entre dans celui
 # qui est juste à la bonne distance. Jamais en repassant sur le héros, si possible.
 func _choisir_un_terrier(reste_s: float) -> void:
-	var reste := maxf(reste_s, 0.0) * vitesse
+	var reste := _distance_restante(reste_s)
 	var tries := terriers.filter(func(t: Vector3) -> bool: return _a_plat(t).length() > ARRIVE_AU_TERRIER * 3.0)
 	var ecart := func(t: Vector3) -> float:
 		return absf(_a_plat(t).length() - reste) + (1000.0 if _passe_par_le_heros(t - global_position) else 0.0)
@@ -233,6 +239,38 @@ func _choisir_un_terrier(reste_s: float) -> void:
 	# Aucun terrier d'ici : il s'éloigne du héros, et creusera au bout de son temps.
 	_dernier = reste_s <= 0.0
 	_but = _loin_du_heros()
+
+
+## Sa vitesse, en fois celle du héros, à la part [param part] de sa fuite (0 au vol, 1 au
+## dernier terrier) : de « vitesse_depart » à « vitesse_fin », en S, sans à-coup.
+func allure(part: float) -> float:
+	var fuite: Dictionary = _reglages["fuite"]
+	return lerpf(float(fuite["vitesse_depart"]), float(fuite["vitesse_fin"]), smoothstep(0.0, 1.0, part))
+
+
+## Le temps entre deux de ses pas (sons_jeu.gd) : ils s'accélèrent avec lui.
+func intervalle_des_pas() -> float:
+	var fuite: Dictionary = _reglages["fuite"]
+	if phase != Phase.FUITE:
+		return float(fuite["pas_depart_s"])
+	var duree := float(fuite["duree_s"]) if _emporte else float(fuite["duree_bredouille_s"])
+	var part := inverse_lerp(float(fuite["vitesse_depart"]), float(fuite["vitesse_fin"]), allure(fuite_s / maxf(duree, 0.01)))
+	return lerpf(float(fuite["pas_depart_s"]), float(fuite["pas_fin_s"]), clampf(part, 0.0, 1.0))
+
+
+# Ce qu'il parcourt encore en [param reste_s] secondes, sa vitesse montant comme prévu.
+func _distance_restante(reste_s: float) -> float:
+	var fuite: Dictionary = _reglages["fuite"]
+	var duree := float(fuite["duree_s"]) if _emporte else float(fuite["duree_bredouille_s"])
+	if duree <= 0.0 or reste_s <= 0.0:
+		return 0.0
+	var de := clampf(1.0 - reste_s / duree, 0.0, 1.0)
+	var a := float(fuite["vitesse_depart"])
+	var b := float(fuite["vitesse_fin"])
+	# L'intégrale de la courbe en S, u³ - u⁴/2, de « de » à 1.
+	var primitive := func(u: float) -> float: return u * u * u - u * u * u * u / 2.0
+	var moyenne: float = a * (1.0 - de) + (b - a) * (primitive.call(1.0) - primitive.call(de))
+	return moyenne * duree * _allure_du_heros()
 
 
 func _loin_du_heros() -> Vector3:
@@ -322,8 +360,8 @@ func _disparaitre() -> void:
 
 
 func _partir(comment: String, prise: Dictionary) -> void:
-	_noter("%s après %.1f s de fuite, coincé %.1f s" % [
-		{"tue": "tué", "echappe": "échappé", "bredouille": "reparti les mains vides"}[comment], fuite_s, coince_s])
+	_noter("%s après %.1f s de fuite, coincé %.1f s, à %.1f m/s" % [
+		{"tue": "tué", "echappe": "échappé", "bredouille": "reparti les mains vides"}[comment], fuite_s, coince_s, vitesse])
 	_emporte = false
 	phase = Phase.PARTI
 	phase_change.emit(phase)
@@ -346,7 +384,8 @@ func _mourir() -> void:
 # Toujours sa bourse. S'il avait volé, l'objet volé d'abord, et une fois sur deux un objet
 # en plus, de la même couleur.
 func _laisser_butin() -> void:
-	var bourse := tirage.randi_range(_reglages["prime"]["bourse"][0], _reglages["prime"]["bourse"][1])
+	var bourse := GainsFixes.milieu(_reglages["prime"]["bourse"]) if GainsFixes.actif() \
+		else tirage.randi_range(_reglages["prime"]["bourse"][0], _reglages["prime"]["bourse"][1])
 	var objets: Array = []
 	var larcin: RefCounted = get_node("/root/Joueur").larcin
 	if _emporte and not larcin.est_vide():  # vide : le héros est mort pendant la fuite
@@ -354,12 +393,14 @@ func _laisser_butin() -> void:
 		larcin.laisser_sur(self, bourse)
 		objets.append({Larcin.VOLE: true, "id": cle.get_slice(":", 0) if cle != "" else Butin.MONNAIE,
 			"rarete": _rarete_prise, "quantite": 1 if cle != "" else larcin.pieces})
-		if tirage.randf() < float(_reglages["prime"]["objet_en_plus"]):
+		if not GainsFixes.actif() and tirage.randf() < float(_reglages["prime"]["objet_en_plus"]):
 			# Aucun corps ne laisse un légendaire : au mieux, la couleur juste en dessous.
 			var rarete := _rarete_prise if _rarete_prise != Butin.LEGENDAIRE else "epique"
 			objets.append(Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, {rarete: 1.0}))
 	else:
 		objets.append({"id": Butin.MONNAIE, "rarete": Butin.RARETE_COMMUNE, "quantite": bourse})
+	if GainsFixes.actif():  # sans hasard : sa pièce, la première fois
+		objets.append_array(GainsFixes.gagner(get_node("/root/Joueur"), "ennemi:" + str(donnees["id"])))
 	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
 	butin = objets.pop_front()
 	autres_butins = objets
@@ -413,6 +454,13 @@ func _ici_du_heros() -> Vector3:
 func _noter(message: String) -> void:
 	var debug := get_node("/root/Debug")
 	debug.noter("voleur", "%s : %s" % [debug.id_et_lieu(self), message])
+
+
+## Touché en fuite : à quelle vitesse il courait.
+func subir_degats(montant: int) -> void:
+	if phase == Phase.FUITE and montant > 0 and est_vivant():
+		_noter("touché après %.1f s de fuite, à %.1f m/s" % [fuite_s, vitesse])
+	super(montant)
 
 
 ## Il court à l'allure de sa fuite, et ne frappe pas.

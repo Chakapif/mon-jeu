@@ -1,0 +1,64 @@
+{
+	"_lisez_moi": "La peau de Vorndrak (scripts/peau_vorndrak.gd, scripts/peau_vorndrak.gdshader). « charbon » : la peau d'origine (assets/dragons/vorndrak/peau.tres), rien n'est changé. Les autres gardent la même image et le même relief, et ajoutent du rouge sombre par endroits, et de quoi le lire de nuit. Ses yeux, sa forme, sa taille et son combat ne changent pas. Valeurs : 0 = rien, 1 = tout.",
+	"choisie": "braise",
+	"_choisie": "Braise, choisie le 31/12 dans la galerie, à la place du charbon d'origine. Une clé de « peaux » ; les autres restent à voir chez Aldric (/galerie, rubrique « Peaux de Vorndrak »).",
+	"os": {
+		"aile": {"Arm.*": 0.25, "Forearm.*": 0.6, "Hand.*": 1.0, "Finger*": 1.0},
+		"bord": {"Finger*.003": 1.0, "Finger*.002": 0.45}
+	},
+	"_os": "Ce que chaque os porte d'aile, et de bord d'aile (nom de l'os, avec * ; le premier qui va gagne). Les autres os : 0.",
+	"peaux": {
+		"charbon": {"nom": "charbon, l'ancienne"},
+		"braise_sourde": {
+			"nom": "braise sourde",
+			"rouge": "#1f0a08",
+			"clarte": 1.0,
+			"entre_plaques": 0.35,
+			"ventre": 0.12,
+			"flancs": 0.05,
+			"ailes": 0.04,
+			"bord_des_ailes": 0.15,
+			"transparence": 0.1,
+			"tranche": 0.35,
+			"contour": 0.6,
+			"lueur_contour": 0.0,
+			"rugosite": 0.84,
+			"reflet": 0.22,
+			"teinte_contour": 0.1,
+			"braises": 0.05
+		},
+		"braise": {
+			"nom": "braise",
+			"rouge": "#240b08",
+			"clarte": 1.02,
+			"entre_plaques": 0.5,
+			"ventre": 0.22,
+			"flancs": 0.1,
+			"ailes": 0.08,
+			"bord_des_ailes": 0.25,
+			"transparence": 0.18,
+			"tranche": 0.55,
+			"contour": 0.28,
+			"lueur_contour": 0.0,
+			"rugosite": 0.76,
+			"reflet": 0.3
+		},
+		"sang": {
+			"nom": "sang de braise",
+			"rouge": "#2a0c09",
+			"clarte": 1.05,
+			"entre_plaques": 0.65,
+			"ventre": 0.32,
+			"flancs": 0.16,
+			"ailes": 0.12,
+			"bord_des_ailes": 0.35,
+			"transparence": 0.25,
+			"tranche": 0.75,
+			"contour": 0.35,
+			"lueur_contour": 0.0,
+			"rugosite": 0.68,
+			"reflet": 0.36
+		}
+	},
+	"_peaux": "« rouge » : la couleur du rouge sombre, un sang séché presque noir (choix provisoire, 31/12 : les premières étaient trop rouges en plein jour). « clarte » : la peau d'origine, un peu plus claire (1 : telle quelle). « entre_plaques », « ventre », « flancs », « ailes », « bord_des_ailes » : combien de rouge à ces endroits. « transparence » : les ailes laissent passer un peu de lumière rouge quand le soleil ou la lune est derrière. « tranche » : la tranche des écailles accroche la lumière. « contour » : la lumière qui glisse sur sa silhouette. « lueur_contour » : une braise à peine visible au bord de la silhouette, même sans lumière. « rugosite » et « reflet » : ceux de la peau (charbon : 0.9 et 0.15). Facultatifs : « teinte_contour » (0 : le liseré a la couleur de la lune, 1 : celle de la peau ; 0.45 sinon) et « braises » (des braises à peine visibles au fond des creux, la nuit comme le jour ; 0 sinon)."
+}

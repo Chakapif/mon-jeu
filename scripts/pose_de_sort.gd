@@ -89,7 +89,8 @@ func annoncer(id: String) -> void:
 	var case := _sorts.barre_a_lui().find(id)
 	if case >= 0:
 		dit.emit("« %s » est en case %d" % [nom_de(id), case + 1])
-		_noter("posé : %s, case %d (appris)" % [id, case + 1])
+		_noter("sort entré dans la case %d : %s (appris)" % [case + 1, id])
+		_eclater(case)
 		return
 	dit.emit("« %s » est appris, mais ta barre est pleine : glisse-le, ou survole-le et appuie sur %s" % [nom_de(id), touches()])
 	_noter("sans case : %s, barre pleine" % id)
@@ -118,7 +119,8 @@ func rater(id: String, raison: String) -> void:
 
 ## Avant hud.gd, qui lancerait le sort de la case.
 func _input(evenement: InputEvent) -> void:
-	if not _panneau.is_visible_in_tree():
+	# Fenêtre fermée : seulement pour un sort de la rangée au-dessus de la barre.
+	if not _panneau.is_visible_in_tree() and survole == "" and choisi == "":
 		return
 	if evenement is InputEventKey and evenement.pressed and not evenement.echo:
 		_sur_touche(evenement)
@@ -165,6 +167,21 @@ func oublier() -> void:
 func _eclairer(oui: bool) -> void:
 	for case: EmplacementSort in _hud.emplacements_sorts:
 		case.briller(oui, EMPLACEMENT, PEUT_POSER)
+
+
+# La case où le sort vient d'entrer : un éclat doré, et le son d'un sort neuf.
+func _eclater(case: int) -> void:
+	if case >= _hud.emplacements_sorts.size():
+		return
+	var emplacement: EmplacementSort = _hud.emplacements_sorts[case]
+	emplacement.briller(true, "appris", Color(1.0, 0.82, 0.35))
+	var fondu := emplacement.create_tween()
+	fondu.tween_property(emplacement, "self_modulate", Color(2.0, 1.7, 0.9), 0.25)
+	fondu.tween_property(emplacement, "self_modulate", Color.WHITE, 0.9)
+	fondu.tween_callback(emplacement.briller.bind(false, "appris")).set_delay(1.5)
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("nouveau_sort")
 
 
 # Une fois, doucement.

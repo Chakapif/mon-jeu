@@ -4,12 +4,14 @@ extends StaticBody3D
 ## =============================================================================
 ## Posé par nuit.gd, à l'aube, près des défenseurs. Clic droit ou F : plusieurs pièces
 ## d'équipement au niveau du héros, il en garde une. Leur rareté vient de ce qu'il a fait : les
-## défenseurs encore debout et les feux d'alarme allumés avant la nuit, à parts égales.
+## défenseurs encore debout, pour moitié ; l'autre moitié est acquise, la grande charge venant à
+## chaque aube (elle valait les sept feux d'alarme d'avant, qui ne comptent plus au siège).
 ## Réglages : « recompense » dans nuit.json.
 
 const Butin := preload("res://scripts/butin.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Fenetre := preload("res://scripts/fenetre_fantome.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
@@ -28,8 +30,8 @@ var _f_a_servi := false
 
 
 ## Ce que vaut la nuit, de 0 à 1.
-static func merite(debout: int, defenseurs: int, feux: int, feux_en_tout: int) -> float:
-	return (float(debout) / maxi(defenseurs, 1) + float(feux) / maxi(feux_en_tout, 1)) / 2.0
+static func merite(debout: int, defenseurs: int) -> float:
+	return (float(debout) / maxi(defenseurs, 1) + 1.0) / 2.0
 
 
 ## Les chances de chaque rareté pour une nuit qui vaut [param part].
@@ -65,6 +67,12 @@ func _ready() -> void:
 ## Tire ce qu'il propose. À appeler une fois dans la carte.
 func remplir(combien: int, chances: Dictionary, hasard: RandomNumberGenerator) -> void:
 	var joueur := get_node("/root/Joueur")
+	if GainsFixes.actif():  # sans hasard : sa pièce fixe, en trois versions, une fois par héros
+		objets = GainsFixes.choix_de_l_aube(joueur)
+		_vide = objets.is_empty()
+		if not _vide:
+			SigneButin.poser(self, Butin.objet_possede(objets[0])["rarete"], ToucheFouiller.invite("ouvrir le coffre"), 1.3)
+		return
 	var ids := {}
 	var meilleure := 0
 	var ordre: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
@@ -117,6 +125,11 @@ func a_portee() -> bool:
 		and joueur.global_position.distance_to(global_position) <= float(Catalogue.reglages_butin()["portee_fouille"])
 
 
+## Pourquoi il ne s'ouvre pas (refus.gd), "" s'il s'ouvre.
+func raison_du_refus() -> String:
+	return "le coffre est vide" if _vide else ""
+
+
 func clic_droit() -> bool:
 	if _vide:
 		return false
@@ -134,6 +147,8 @@ func _donner(cle: String) -> void:
 		fenetre.dire("Ton sac est plein : fais de la place, il t'attend.")
 		return
 	inventaire.ajouter(cle)
+	if GainsFixes.actif():
+		GainsFixes.noter(get_node("/root/Joueur"), GainsFixes.SOURCE_AUBE)
 	get_node("/root/Debug").noter_objet("reçu", cle, 1, "coffre de l'aube")
 	JournalObjets.noter({cle: 1}, "coffre de l'aube")
 	_vide = true

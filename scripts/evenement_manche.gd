@@ -14,6 +14,7 @@ extends Node3D
 ## dragon volant ouvre un mur du château et repart. Les vagues lancées à la main (/vague 10)
 ## marchent comme avant.
 
+const Monde := preload("res://scripts/monde/monde.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -41,6 +42,7 @@ const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
 const PART_ENTRE_DEUX := 0.05  # de la vie du dragon posé, entre deux écritures de la partie
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 signal etape_finie(numero: int)
 
@@ -106,7 +108,7 @@ func _ready() -> void:
 	PasserLaScene.proposer(self)
 	if Catalogue.systeme_actif("dragon_sur_l_ile"):
 		get_node("/root/Sauvegarde").bientot_fermee.connect(_ecrire_sa_part)
-	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
+	var table = Monde.donnees(CHEMIN_DONNEES)
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
 		push_warning("evenement_manche.gd : « %s » absent des données" % identifiant)
@@ -810,7 +812,6 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		return
 	var porte: Portail = PortailCrocs.nouveau("braise")
 	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
-	porte.sons_crepitement = ["portail_grave_boucle"] as Array[String]
 	porte.sons_fermeture = ["portail_grave_fermeture"] as Array[String]
 	porte.duree_ouverture = _reglage_scene("ouverture_portail_boss_s", 2.5) * allure
 	porte.couleur = Color(1.0, 0.35, 0.3)
@@ -878,8 +879,8 @@ func _noter(texte: String) -> void:
 	journal.append(texte)
 	print("[partie] ", texte)
 	var debug := get_node_or_null("/root/Debug")
-	if debug != null and debug.module("log") != null:
-		debug.module("log").info("combat", "Évènement : " + texte)
+	if debug != null:
+		debug.noter("combat", "Évènement : " + texte)  # même sans --debug : l'histoire écoute (deroulement.gd)
 
 
 func _entrer_en_scene(nom: String, noeud: Node) -> void:
@@ -1669,7 +1670,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
-	pv = roundi(pv * _part_du_duel())
+	pv = roundi(pv * _part_du_duel() * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
 	if du_final > 0:
 		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois

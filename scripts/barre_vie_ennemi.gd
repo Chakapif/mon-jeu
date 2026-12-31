@@ -50,6 +50,10 @@ func _construire() -> void:
 	var cote := Vector2(largeur, epaisseur).length()
 	custom_aabb = AABB(Vector3.ONE * -cote / 2.0, Vector3.ONE * cote)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Système « barres_plates » : barres_plates.gd la dessine à plat sur l'écran. Ce nœud ne
+	# donne plus que sa place et sa visibilité ; aucune caméra ne le dessine.
+	if Catalogue.a_un_systeme("barres_plates") and Catalogue.systeme_actif("barres_plates"):
+		layers = 0
 	# Un matériau par barre : chaque ennemi garde sa propre valeur.
 	_materiau = ShaderMaterial.new()
 	_materiau.shader = SHADER
@@ -84,7 +88,9 @@ func _brancher() -> void:
 
 func _sur_pv_change(pv: int, pv_max: int) -> void:
 	_materiau.set_shader_parameter("ratio", float(pv) / float(pv_max))
-	visible = pv > 0
+	var porteur := get_parent()
+	visible = pv > 0 and not (porteur != null and porteur.get("epargne") is String and porteur.epargne != "") \
+		and not (porteur != null and porteur.has_meta(&"barre_en_haut"))  # ennemi.gd, epargner() ; sa vie est en haut (barre_boss.gd)
 
 
 ## Part de vie affichée, de 0 à 1.

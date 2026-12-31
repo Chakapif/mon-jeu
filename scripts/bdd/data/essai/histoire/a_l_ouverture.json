@@ -1,0 +1,12 @@
+{
+	"_lisez_moi": "À chaque ouverture de carte (histoire.gd), dans l'ordre : chaque script dont « si » est vrai (mémoire du monde, ou compte:<fait> qui survit au héros) est créé ; un nœud est posé sur la carte qui s'ouvre et part avec elle ; ouvrir(deroulement) est appelé s'il existe. Exemple : {\"script\": \"res://scripts/histoire/partie_suivante.gd\", \"si\": {\"compte:fin_vue\": true}}. Choix provisoire.",
+	"scripts": [
+		{
+			"script": "res://scripts/histoire/acte4/partie_suivante.gd",
+			"si": {
+				"compte:fin_vue": true,
+				"non:fait:18_le_nord_s_endort": true
+			}
+		}
+	]
+}

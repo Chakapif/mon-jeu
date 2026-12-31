@@ -85,9 +85,13 @@ func est_ouvert() -> bool:
 ## Ouvre la plus ancienne carte en attente, à la demande du joueur. Sans effet s'il n'y
 ## en a pas, ou si autre chose occupe l'écran.
 func ouvrir_un_choix() -> void:
-	if not est_ouvert() and not get_tree().paused and _joueur_debout() and _ameliorations.choix_dus() > 0 \
-			and not _autre_ecran_ouvert():
-		_ouvrir(_question_d_amelioration())
+	var pourquoi := "déjà ouvert" if est_ouvert() else "jeu en pause" if get_tree().paused \
+		else "héros à terre" if not _joueur_debout() else "aucune carte due" if _ameliorations.choix_dus() <= 0 \
+		else "un autre écran est ouvert" if _autre_ecran_ouvert() else ""
+	if pourquoi != "":
+		_noter("carte demandée, rien ne s'ouvre : " + pourquoi)
+		return
+	_ouvrir(_question_d_amelioration())
 
 
 ## Rend au combat sans rien prendre. Sans effet sur une question de Maëlle.
@@ -154,6 +158,9 @@ func _input(evenement: InputEvent) -> void:
 	var rang := TOUCHES.find(touche.physical_keycode)
 	if rang >= 0 and touche.pressed and not touche.echo:
 		var pretes := _touches_pretes()
+		if not pretes:
+			_noter("touche %s sans effet : ouvert depuis %.1f s (%.1f voulues), calme %.1f s (%.1f voulues)" % [
+				OS.get_keycode_string(touche.physical_keycode), _ouvert_depuis, ATTENTE_S, _calme, CALME_S])
 		_calme = 0.0
 		if pretes:
 			choisir(rang % NOMBRE_CARTES)
@@ -258,6 +265,8 @@ func _ouvrir(question: Dictionary) -> void:
 	_montrer_la_relance()
 	_fond.visible = true
 	add_to_group(SOUS_LE_CHAT)
+	_noter("ouvert : %s, cartes %s" % [question["titre"], ", ".join(cartes_affichees().map(
+		func(carte: Dictionary) -> String: return str(carte.get("nom", "?"))))])
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_cartes.modulate.a = 0.0
@@ -274,6 +283,8 @@ func _montrer_la_relance() -> void:
 
 
 func _fermer() -> void:
+	if est_ouvert():
+		_noter("refermé : %s" % _question.get("titre", "?"))
 	_question = {}
 	_fond.visible = false
 	remove_from_group(SOUS_LE_CHAT)
@@ -284,7 +295,12 @@ func _fermer() -> void:
 ## Prend la carte [param index]. Sans effet pendant ATTENTE_S après l'ouverture.
 func choisir(index: int) -> void:
 	if not est_ouvert() or _ouvert_depuis < ATTENTE_S or index >= _cartes.get_child_count():
+		_noter("carte %d sans effet : %s" % [index + 1, "écran fermé" if not est_ouvert()
+			else "trop tôt, %.1f s sur %.1f" % [_ouvert_depuis, ATTENTE_S] if _ouvert_depuis < ATTENTE_S
+			else "il n'y en a que %d" % _cartes.get_child_count()])
 		return
+	_noter("carte %d prise : %s" % [index + 1, cartes_affichees()[index].get("nom", "?")
+		if index < cartes_affichees().size() else "bouton"])
 	var action: Callable = _question["choisir"]
 	var suite: bool = _question.get("suite", false)
 	_fermer()
@@ -295,6 +311,10 @@ func choisir(index: int) -> void:
 			sons.jouer("amelioration")
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 	_actualiser()
+
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("choix", message)
 
 
 # --- Construction --------------------------------------------------------------

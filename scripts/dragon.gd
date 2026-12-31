@@ -54,6 +54,8 @@ const MODELES := {
 	},
 }
 const SYSTEME_CORPS := "corps_vorndrak"
+## Sa peau : data/peau_vorndrak.json.
+const Peau := preload("res://scripts/peau_vorndrak.gd")
 const GROUPE_OBSTACLES := "obstacles_volants"
 const GROUPE_JOUEUR := "joueur"
 ## Lumières et voiles qu'on traverse (le dôme magique) : rien à survoler.
@@ -62,6 +64,7 @@ const GROUPE_TRAVERSE := &"pas_un_obstacle"
 const IGNORES := ["Player", "Ennemis", "BulleEnnemis", "Pnjs"]
 const CASE := 10.0
 const DEMI_CARTE := 260.0
+const Monde := preload("res://scripts/monde/monde.gd")
 
 @export var modele := "na3ee1"
 @export_group("Vol")
@@ -101,7 +104,8 @@ var _vitesse := Vector3.ZERO
 var _altitude_voulue := 0.0
 var _attente_mesure := 0.0
 var _sommets := PackedFloat32Array()
-var _cote := int(2.0 * DEMI_CARTE / CASE)
+@onready var _etendue := Monde.etendue(Rect2(-DEMI_CARTE, -DEMI_CARTE, 2.0 * DEMI_CARTE, 2.0 * DEMI_CARTE))
+@onready var _cote := int(_etendue.size.x / CASE)
 var _penche := Node3D.new()
 var _pose_imposee := Transform3D.IDENTITY
 var _poids_pose := 0.0
@@ -162,6 +166,8 @@ func _construire_dragon() -> void:
 	modele = corps_du_jeu(modele)
 	_fiche = MODELES[modele]
 	var dragon: Node3D = load(_fiche["scene"]).instantiate()
+	if modele == "vorndrak":
+		Peau.habiller(dragon, "", "dans le ciel")
 	var echelle := echelle_du_corps(modele, envergure)
 	dragon.scale = Vector3.ONE * echelle
 	dragon.position.y = -_fiche["centre"] * echelle
@@ -415,8 +421,8 @@ func _altitude_cible() -> float:
 ## Altitude du plus haut obstacle à moins de `marge` mètres (à la case près).
 func sommet_sous(point: Vector3, marge: float) -> float:
 	var haut := 0.0
-	for x in range(_indice(point.x - marge), _indice(point.x + marge) + 1):
-		for z in range(_indice(point.z - marge), _indice(point.z + marge) + 1):
+	for x in range(_indice(point.x - marge, 0), _indice(point.x + marge, 0) + 1):
+		for z in range(_indice(point.z - marge, 1), _indice(point.z + marge, 1) + 1):
 			haut = maxf(haut, _sommets[x * _cote + z])
 	for noeud in get_tree().get_nodes_in_group(GROUPE_OBSTACLES):
 		var ecart: Vector3 = noeud.global_position - point
@@ -425,8 +431,9 @@ func sommet_sous(point: Vector3, marge: float) -> float:
 	return haut
 
 
-func _indice(v: float) -> int:
-	return clampi(int((v + DEMI_CARTE) / CASE), 0, _cote - 1)
+# [param axe] : 0 pour x, 1 pour z.
+func _indice(v: float, axe: int) -> int:
+	return clampi(int((v - _etendue.position[axe]) / CASE), 0, _cote - 1)
 
 
 ## Note, pour chaque case de la carte, l'altitude du plus haut élément du décor.
@@ -455,7 +462,7 @@ func relever_obstacles() -> void:
 			for s in forme.mesh.get_surface_count():
 				for v: Vector3 in forme.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
 					var ici := vers_monde * v
-					var place := _indice(ici.x) * _cote + _indice(ici.z)
+					var place := _indice(ici.x, 0) * _cote + _indice(ici.z, 1)
 					_sommets[place] = maxf(_sommets[place], ici.y)
 
 
@@ -472,6 +479,6 @@ func _est_du_decor(forme: Node, carte: Node) -> bool:
 
 
 func _noter(boite: AABB) -> void:
-	for x in range(_indice(boite.position.x), _indice(boite.end.x) + 1):
-		for z in range(_indice(boite.position.z), _indice(boite.end.z) + 1):
+	for x in range(_indice(boite.position.x, 0), _indice(boite.end.x, 0) + 1):
+		for z in range(_indice(boite.position.z, 1), _indice(boite.end.z, 1) + 1):
 			_sommets[x * _cote + z] = maxf(_sommets[x * _cote + z], boite.end.y)

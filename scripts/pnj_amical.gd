@@ -46,6 +46,7 @@ func _ready() -> void:
 	_actualiser_marque()
 	_simplifier_au_loin()
 	_allumer(donnees.get("lueur", {}))
+	_teindre(donnees.get("teintes", {}))
 	if Catalogue.systeme_actif("habitants_realistes") and chemin_modele.begins_with(NOUVEAUX_MODELES):
 		get_node("/root/Debug").noter("habitant", "%s sous son nouveau modèle, %s" % [donnees["nom"], chemin_modele.get_file()])
 	if _geste_parler() != "" and modele_racine.get_child_count() > 0:
@@ -70,6 +71,12 @@ func faire(geste: String) -> void:
 
 ## "a_donner", "a_rendre" ou "" : ce que ce PNJ attend du joueur.
 func etat_quete() -> String:
+	# L'histoire d'abord (ecran_histoire.gd) : « ! » s'il commence une quête, « ? » si l'étape l'attend.
+	var ecran := get_tree().root.get_node_or_null("Histoire/EcranHistoire") if is_inside_tree() else null
+	if ecran != null:
+		var sien: String = ecran.signe_de_quete(id_pnj)
+		if sien != "":
+			return sien
 	var id_quete: String = _quetes().quete_du_donneur(id_pnj)
 	if id_quete == "":
 		return ""
@@ -98,6 +105,25 @@ func _simplifier_au_loin() -> void:
 		if pleine != null:
 			simple.visibility_range_begin = VERSION_SIMPLE
 			pleine.visibility_range_end = VERSION_SIMPLE
+
+
+# Le corps d'un autre habitant, sous d'autres couleurs : [param teintes], nom d'une matière ->
+# couleur qui l'assombrit (de près comme de loin).
+func _teindre(teintes: Dictionary) -> void:
+	if teintes.is_empty():
+		return
+	var faites := {}
+	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		for rang in maille.mesh.get_surface_count() if maille.mesh != null else 0:
+			var matiere := maille.get_active_material(rang) as BaseMaterial3D
+			if matiere == null or not teintes.has(matiere.resource_name):
+				continue
+			if not faites.has(matiere):
+				var teinte := matiere.duplicate() as BaseMaterial3D
+				teinte.albedo_color *= Color(teintes[matiere.resource_name])
+				faites[matiere] = teinte
+			maille.set_surface_override_material(rang, faites[matiere])
+	get_node("/root/Debug").noter("habitant", "%s : %d matière(s) teinte(s)" % [donnees["nom"], faites.size()])
 
 
 # La lampe qu'il porte éclaire un peu son visage. Sans ombre, et éteinte au loin : elle ne coûte presque rien.

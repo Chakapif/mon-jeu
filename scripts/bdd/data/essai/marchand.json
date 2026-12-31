@@ -1,5 +1,5 @@
 {
-	"edition": 3,
+	"edition": 4,
 	"rayons": {
 		"pnj_marchande_armes": ["arme", "bouclier"],
 		"pnj_marchand_armures": ["equipement"],
@@ -16,6 +16,11 @@
 		{"objet": "potion_resistance", "toujours": true, "quantite": [2, 4]},
 		{"objet": "potion_force", "toujours": true, "quantite": [2, 4]},
 		{"objet": "potion_regeneration", "toujours": true, "quantite": [2, 4]},
+		{"objet": "pain", "toujours": true, "quantite": [8, 8]},
+		{"objet": "viande_sechee", "toujours": true, "quantite": [6, 6]},
+		{"objet": "fromage", "toujours": true, "quantite": [6, 6]},
+		{"objet": "poisson_fume", "toujours": true, "quantite": [4, 4]},
+		{"objet": "ragout", "toujours": true, "quantite": [3, 3]},
 		{"liste": "equipements", "toujours": true}
 	],
 	"raretes_par_reputation": [

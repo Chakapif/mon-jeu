@@ -384,7 +384,7 @@ angle_degres = 172.0
 epaisseur = 0.5
 
 [node name="PlaceCoffrePersonnel" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, -4.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0.96, -5.0)
 gizmo_extents = 1.0
 
 [node name="Corps" type="StaticBody3D" parent="."]

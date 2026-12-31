@@ -1,0 +1,94 @@
+{
+	"_etat": "branché : la quête de Maëlle (quete_squelettes). Choix provisoires (histoire-acte1a).",
+	"titre": "Trois tas d'os",
+	"acte": 1,
+	"lieu": "la route",
+	"niveau": 1,
+	"etapes": [
+		{
+			"id": "reveil",
+			"type": "parler",
+			"qui": "maelle",
+			"journal": "Une femme attend au bord du chemin, là où tu t'es levé.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Lève-toi. {precedent} est resté couché.",
+					"voix": ""
+				},
+				{
+					"qui": "maelle",
+					"texte": "Des tas d'os, sur un vieux champ de bataille, à l'orée du bois. Ils dorment sous la terre. Ils ont le sommeil léger.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-16,
+				0,
+				178
+			],
+			"ou": "au bord du chemin, là où tu t'es levé",
+			"ici": true
+		},
+		{
+			"id": "os",
+			"type": "battre",
+			"cible": [
+				"squelette_guerrier",
+				"squelette_hache",
+				"squelette_bretteur",
+				"squelette_hache_bouclier",
+				"squelette_chevalier",
+				"squelette_arbaletrier",
+				"squelette_mage_feu",
+				"squelette_mage_foudre"
+			],
+			"quantite": 3,
+			"journal": "Couche trois tas d'os, à l'orée du bois.",
+			"lieu": [
+				-35,
+				0.4,
+				-28
+			],
+			"ou": "au vieux champ de bataille, à l'orée du bois, où des squelettes dorment sous la terre"
+		},
+		{
+			"id": "retour",
+			"type": "parler",
+			"qui": "maelle",
+			"vient": true,
+			"journal": "Maëlle vient vers toi.",
+			"phrases": [
+				{
+					"qui": "maelle",
+					"texte": "Va à la forteresse. Ils viendront cette nuit.",
+					"voix": ""
+				}
+			],
+			"ou": "Maëlle vient vers toi"
+		}
+	],
+	"memoire": {
+		"fait:reveil": true
+	},
+	"donne": {
+		"emplacement": "torse",
+		"rarete": "commun"
+	},
+	"passe": "Tu t'es relevé sous la pluie. Les os sont restés à terre.",
+	"a_tester": {
+		"commande": "/lieu maelle"
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "La pluie. Rien dans les mains.",
+			"voix": ""
+		},
+		{
+			"qui": "",
+			"texte": "Tes armes sont au fond du sac.",
+			"voix": ""
+		}
+	]
+}

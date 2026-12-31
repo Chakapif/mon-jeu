@@ -11,12 +11,14 @@ const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const Curseur := preload("res://scripts/curseur.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
+const Ouverture := preload("res://scripts/ouverture.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
@@ -51,6 +53,9 @@ const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 const Offrandes := preload("res://scripts/offrandes.gd")
 const Reveil := preload("res://scripts/reveil.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const Gare := preload("res://scripts/gare.gd")
 
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
@@ -80,15 +85,24 @@ func _enter_tree() -> void:
 				get_node(panneau).free()
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
+	Paysage.relever(self)  # d'abord : tout le reste se pose sur ce relief
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.deplacer(self)
+		get_node("/root/Debug").noter("carte", "marche vers le Nord : départ en (%.0f ; %.0f)" % [$SpawnPoint.position.x, $SpawnPoint.position.z])
 	get_node("/root/Joueur").donner_le_depart()
 
 
 func _ready() -> void:
+	if MarcheVersLeNord.actif():
+		MarcheVersLeNord.habiller(self)  # la nature est prête : elle est dans la carte
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
 	if Catalogue.systeme_actif("reglages_image"):
 		add_child(load("res://scripts/reglages_image.gd").new())
+	var premiers_pas: GDScript = load("res://scripts/premiers_pas_panneau.gd")
+	if premiers_pas.voulu(carte, get_node("/root/Joueur").personnage.obtenir_niveau()):
+		add_child(premiers_pas.new())  # partie neuve : Premiers pas à l'écran, sans « À tester »
 	if Catalogue.systeme_actif("affiche_fps"):
 		$Minimap.add_child(load("res://scripts/affiche_fps.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
@@ -117,18 +131,24 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("une_seule_fenetre"):
 		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
-		add_child(SCENE_COFFRES.instantiate())
+		_ajouter_au_decor(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
+	if Catalogue.systeme_actif("gare"):
+		Gare.poser(self)  # elle perce un mur : avant ce qui les lit
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		add_child(load("res://scripts/oeuf_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
 	if Catalogue.systeme_actif("chateau_cassable"):
 		add_child(load("res://scripts/chateau_cassable.gd").new())
+	if Catalogue.systeme_actif("barres_plates") or Catalogue.systeme_actif("noms_au_dessus"):  # barres des ennemis et noms des gens, à plat
+		add_child(load("res://scripts/barres_plates.gd").new())
 	if Catalogue.systeme_actif("corps_au_sol"):
 		add_child(load("res://scripts/corps_au_sol.gd").new())
 	if Catalogue.systeme_actif("gestes_lointains"):
@@ -145,21 +165,36 @@ func _ready() -> void:
 		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
 	if Catalogue.systeme_actif("lieu_feux"):
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_eglise_noire"):
+		add_child(load("res://scenes/lieux/eglise_noire.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_tumulus"):
 		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
+	if Catalogue.systeme_actif("histoire"):  # quêtes 4 à 6 : le phare, la cale, la messe ; carte d'essai seule
+		add_child(load("res://scripts/histoire_acte1b/acte1b.gd").new())
+	if Catalogue.systeme_actif("lieu_tombe_du_geant"):
+		add_child(load("res://scenes/lieux/tombe_du_geant.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_village_abandonne"):
+		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_champs_des_morts"):  # les squelettes dorment sous terre, carte d'essai
+		add_child(load("res://scenes/lieux/champ_des_morts.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
 		add_child(BeauxSorts.new())
+	load("res://scripts/histoire/histoire.gd").demarrer(self)  # s'en va seul là où elle est éteinte
 	if Catalogue.systeme_actif("signes_realistes"):
 		add_child(load("res://scripts/signes/premier_dessin.gd").new())
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	if Catalogue.systeme_actif("nourriture"):  # manger pour remonter sa vie, carte d'essai
+		add_child(load("res://scripts/nourriture/repas.gd").new())
 	if Catalogue.systeme_actif(LancerObjets.SYSTEME):
 		var lancer := LancerObjets.new()
 		add_child(lancer)
 		lancer.configurer($Player, $Hud, butin.message)
+	if has_node("Gare"):
+		_raccorder_gare(butin)
 	if has_node("Dialogue"):
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
@@ -169,6 +204,7 @@ func _ready() -> void:
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	Metiers.installer(self, $Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats") or Styles.actif():
 		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("construction"):
@@ -195,6 +231,8 @@ func _ready() -> void:
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	if RetourSur.actif():
 		add_child(RetourSur.new())  # avant suivre(), qui lui demande une place sûre
+	if Catalogue.systeme_actif("pays_du_nord"):  # avant la partie relue : elle peut reprendre là-bas
+		add_child(load("res://scripts/monde/pays_voisin.gd").new())
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(ActionsEssai.actif())
@@ -212,6 +250,8 @@ func _ready() -> void:
 			vagues.add_child(load("res://scripts/vague_seule.gd").new(vagues))
 		if Catalogue.systeme_actif("etals_pilles"):
 			add_child(load("res://scripts/etals_pilles.gd").new())
+	if Catalogue.systeme_actif("navire_fantome"):
+		add_child(load("res://scripts/navire/navire_fantome.gd").new())
 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
 		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	if Catalogue.systeme_actif("gestes_boss"):
@@ -229,6 +269,7 @@ func _ready() -> void:
 		add_child(degats_de_chute)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
+	add_child(Ouverture.new())
 	var prechauffage := Prechauffage.new()
 	prechauffage.pivot = $Player/CameraPivot
 	add_child(prechauffage)
@@ -271,6 +312,7 @@ func _changer_de_chateau() -> void:
 			etal.owner = null
 			etal.reparent(marche, false)
 		etals.free()
+	add_child(load("res://scripts/tour_des_remparts.gd").new())  # le tour par le chemin de ronde, au journal
 	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 
@@ -304,6 +346,11 @@ func _exit_tree() -> void:
 	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
 
 
+## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
+func _ajouter_au_decor(ajout: Node3D) -> void:
+	add_child(ajout)
+
+
 ## La boutique et les talents du maître d'armes s'ouvrent depuis le dialogue ; un
 ## seul panneau à la fois.
 func _raccorder_boutique() -> void:
@@ -321,6 +368,20 @@ func _raccorder_boutique() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())
 	$Carte.ouverte.connect($Boutique.fermer)
+
+
+## Le chauffeur ouvre la fenêtre du départ ; une autre fenêtre la ferme.
+func _raccorder_gare(butin: ButinJoueur) -> void:
+	$Dialogue.chauffeur_demande.connect(func(_pnj: Node3D) -> void:
+		_fermer_les_autres(null)
+		$Gare.proposer())
+	for ouverture: Signal in [$Dialogue.conversation_ouverte, $Carte.ouverte]:
+		ouverture.connect($Gare.fenetre.fermer)
+	$Dialogue.commerce_demande.connect($Gare.fenetre.fermer.unbind(1))
+	$Hud.panneau_ouvert_change.connect(func() -> void:
+		if $Hud.panneau_ouvert != null:
+			$Gare.fenetre.fermer())
+	$Gare.message.connect(butin.message)
 
 
 ## Ouvrir une fenêtre ferme toutes les autres. Le coffre personnel le fait déjà

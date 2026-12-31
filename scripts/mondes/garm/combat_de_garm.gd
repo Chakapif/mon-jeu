@@ -25,6 +25,10 @@ var comptes := {}
 
 var _monde: Node3D
 var _fini := false
+var _recul := 0.0        # m ajoutés au bras de la caméra du héros
+var _vue: Node3D         # le pied de caméra du héros, tant qu'on l'a changé
+var _vue_avant := {}
+var _cadre_note := -INF  # quand la vue a tourné vers lui pour la dernière fois (journal)
 
 
 func installer(monde: Node3D, anneau: Node3D, boss: Node3D, pierres: Array) -> void:
@@ -40,10 +44,14 @@ func installer(monde: Node3D, anneau: Node3D, boss: Node3D, pierres: Array) -> v
 	garm.personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: barre.actualiser(pv))
 	barre = BarreBoss.new()
 	add_child(barre)
+	process_priority = 10  # après le pied de caméra, qui revient derrière le héros
 
 
 func _physics_process(delta: float) -> void:
-	if garm == null or not garm.en_combat():
+	if garm == null:
+		return
+	if not garm.en_combat():
+		_regler_la_vue(delta, false)
 		return
 	if duree == 0.0:
 		_monde.retenir()
@@ -53,6 +61,62 @@ func _physics_process(delta: float) -> void:
 		barre.visible = true
 		_noter("engagé")
 	duree += delta
+	_regler_la_vue(delta, not _fini)
+
+
+# On ne cherche pas un loup de 17 m : tant que le joueur ne tient pas la vue, elle tourne juste
+# assez pour le garder à « garde_deg » du centre. Tenue (un bouton de souris), elle est au joueur.
+func _process(delta: float) -> void:
+	if _vue == null or not is_instance_valid(_vue) or garm == null or not garm.en_combat() or _vue.en_rotation():
+		return
+	var fiche: Dictionary = garm.regles["camera"]
+	var vers: Vector3 = garm.os_du_corps("pelvis") - _vue.global_position
+	if Vector2(vers.x, vers.z).length() < 2.0:
+		return
+	var ecart := angle_difference(_vue.global_rotation.y, atan2(-vers.x, -vers.z))
+	var garde := deg_to_rad(float(fiche["garde_deg"]))
+	if absf(ecart) <= garde:
+		return
+	_vue.rotation.y += signf(ecart) * minf(absf(ecart) - garde, deg_to_rad(float(fiche["tourne_deg_s"])) * delta)
+	if duree - _cadre_note > 5.0:
+		_noter("caméra : Garm sortait du cadre (%.0f° du centre), elle tourne vers lui ; le joueur la reprend d'un clic" % rad_to_deg(absf(ecart)))
+	_cadre_note = duree
+
+
+# Il fait 17 m : la caméra du héros recule, monte et s'ouvre pour le voir en entier. Elle bute
+# sur les colonnes, et sur lui (son calque), et revient quand le combat finit.
+func _regler_la_vue(delta: float, en_combat: bool) -> void:
+	var heros := get_tree().get_first_node_in_group("joueur")
+	if heros == null or heros.get("camera_rig") == null:
+		return
+	var fiche: Dictionary = garm.regles["camera"]
+	var rig: Node3D = heros.camera_rig
+	if en_combat and _vue == null:
+		_vue = rig
+		_vue_avant = {"masque": rig.spring_arm.collision_mask, "champ": rig.spring_arm.get_node("Camera3D").fov,
+			"haut": rig.spring_arm.position.y}
+		rig.spring_arm.collision_mask |= garm.collision_layer
+		_noter("caméra : elle recule de %.0f m, monte de %.0f m et s'ouvre de %.0f°, pour le voir en entier (garrot %.1f m)" % [
+			float(fiche["recul_m"]), float(fiche["monte_m"]), float(fiche["champ_deg"]), float(garm.regles["garrot_m"])])
+	if _vue == null:
+		return
+	var voulu := float(fiche["recul_m"]) if en_combat else 0.0
+	var recul := move_toward(_recul, voulu, float(fiche["vitesse_m_s"]) * delta)
+	var part := recul / maxf(float(fiche["recul_m"]), 0.01)
+	_vue.spring_arm.spring_length = maxf(_vue.spring_arm.spring_length + recul - _recul, 2.0)
+	_vue.recul_ajoute += recul - _recul
+	_recul = recul
+	_vue.spring_arm.position.y = float(_vue_avant["haut"]) + float(fiche["monte_m"]) * part
+	_vue.spring_arm.get_node("Camera3D").fov = float(_vue_avant["champ"]) + float(fiche["champ_deg"]) * part
+	if not en_combat and _recul == 0.0:
+		_vue.spring_arm.collision_mask = _vue_avant["masque"]
+		_noter("caméra : revenue derrière le héros")
+		_vue = null
+
+
+func _exit_tree() -> void:
+	if _vue != null and is_instance_valid(_vue):
+		_regler_la_vue(1000.0, false)
 
 
 # Il s'est levé : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
@@ -71,8 +135,10 @@ func sortir(_heros: Node3D) -> void:
 
 
 func _noter_le_fait(quoi: String, coup: String) -> void:
-	var nom := quoi if coup == "" or quoi in ["etrangle", "arrache", "phase"] else "%s %s" % [coup, quoi]
+	var nom := quoi if coup == "" or quoi in ["etrangle", "arrache", "phase", "fend"] else "%s %s" % [coup, quoi]
 	comptes[nom] = comptes.get(nom, 0) + 1
+	if quoi in ["evite", "pare", "saute", "glisse", "heurte"]:
+		_noter("%s : %s" % [nom, "rien ne touche" if quoi != "heurte" else "il s'assomme"])
 
 
 func _sur_victoire() -> void:

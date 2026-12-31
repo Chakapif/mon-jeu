@@ -6,7 +6,8 @@ extends Node3D
 ## data/murs_cassables.json, qu'une carte complète dans son dossier (data/essai/...) :
 ##   "murs"  : les pans du château qui se cassent, par leur nom dans chateau.tscn
 ##             (pans droits seulement : Mur_Nord_1, Mur_Sud_2...) ;
-##   "isoles": des pans posés à part, pour s'exercer.
+##   "isoles": des pans posés à part, pour s'exercer ;
+##   "coups", "tour", "reste" : ce que tient chaque morceau d'un pan (mur_cassable.gd).
 ## /mur au terminal de test frappe le plus proche, /mur reparer les refait tous.
 
 const MurCassable := preload("res://scripts/mur_cassable.gd")
@@ -40,7 +41,7 @@ func _poser_a_part(modele: Node, place: Dictionary, reglages: Dictionary) -> voi
 	add_child(pan, true)
 	pan.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(place["cap_degres"])),
 		Vector3(place["x"], place["y"], place["z"]))
-	MurCassable.rendre_cassable(pan, reglages)
+	MurCassable.rendre_cassable(pan, reglages).bouts_tenus = false
 
 
 ## Réponse à /mur.
@@ -60,7 +61,10 @@ func commande(arguments: PackedStringArray) -> String:
 			< b.global_position.distance_squared_to(joueur.global_position))
 	var pan: Node3D = murs[0].pan
 	var devant: Vector3 = pan.global_position - joueur.global_position
-	if murs[0].encaisser(1, joueur.global_position, devant):
-		return "Le mur est percé."
-	return "Le mur est fissuré." if murs[0].coups_du_cote(joueur.global_position) < murs[0].reglages["coups"] \
-		else "Ce côté est déjà percé."
+	var ici := pan.to_local(joueur.global_position)
+	var bout: float = murs[0].taille_courtine().x / 2.0
+	var point := pan.to_global(Vector3(clampf(ici.x, -bout, bout), ici.y, ici.z))
+	if not murs[0].tient_en(point):
+		return "Plus rien à casser ici."
+	var quoi: String = murs[0].nom_en(point)
+	return "Tombé : %s." % quoi if murs[0].encaisser(1, point, devant) else "Abîmé, fissuré : %s." % quoi

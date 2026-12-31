@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_tisseombre_tenue.gd — La tenue prêtée, et les objets du joueur qui n'y perdent rien
+## test_tisseombre_tenue.gd — Rien de prêté : le Tisseombre joue avec l'équipement du joueur
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tisseombre_tenue.gd
 
@@ -96,26 +96,18 @@ func _sac() -> Dictionary:
 # --- Les parties ----------------------------------------------------------------------
 
 func _preter() -> void:
-	print("\n-- Prendre, puis revenir --")
+	print("\n-- Prendre, puis revenir : ses objets à lui --")
 	await _nouveau(false)
 	var sac := _sac()
 	var points: Dictionary = _donnees.talents.vers_dictionnaire().duplicate(true)
 	_facons.prendre("tisseombre")
 	await _banc.images(3)
-	_verifier(_vus() == ["baton", "robe_magicien", "chapeau_magicien", "livre_magicien"], "il porte sa tenue : %s" % [_vus()])
-	_verifier(_p.equipement.obtenir("arme").begins_with("baton:rare:20") and _p.equipement.obtenir("torse").begins_with("robe_magicien:epique:30"),
-		"de la rareté et du niveau des siens : %s, %s" % [_p.equipement.obtenir("arme"), _p.equipement.obtenir("torse")])
-	_verifier(_p.equipement.obtenir("anneau_1") == SIENS["anneau_1"], "le reste ne change pas")
-	_verifier(_p.equipement.vers_dictionnaire() == SIENS and _sac() == sac, "les siens sont toujours là, le sac n'a pas bougé")
-	var arme: Node = _banc.joueur.find_child("Equipement_arme", true, false)
-	_verifier(arme != null and not _donnees.tire(), "le bâton se voit dans sa main, et ne tire pas")
-	var profil: Dictionary = _banc.scene.get_node("Hud").fournisseur_donnees.obtenir_equipement()
-	_verifier("âton" in str(profil.get("arme", "")), "le profil montre « %s »" % profil.get("arme", ""))
+	_verifier(_comme_avant() and _sac() == sac, "rien de prêté, rien d'enlevé : %s" % [_p.equipement.vers_dictionnaire()])
+	_verifier(_donnees.tire(), "son arc à lui tire")
 	_facons.rendre()
 	await _banc.images(3)
-	_verifier(_comme_avant() and _sac() == sac, "tout revient : %s" % [_p.equipement.vers_dictionnaire()])
+	_verifier(_comme_avant() and _sac() == sac, "rendu : toujours les siens")
 	_verifier(_donnees.talents.vers_dictionnaire() == points, "ses talents n'ont pas bougé")
-	_verifier(_donnees.tire(), "et son arc tire de nouveau")
 
 
 func _tirer() -> void:
@@ -126,33 +118,16 @@ func _tirer() -> void:
 	for i in 180:
 		await physics_frame
 		fleches = maxi(fleches, get_nodes_in_group("projectiles_joueur").size())
-	_verifier(fleches == 0, "de loin, trois secondes : aucune flèche")
-	var pres: Node3D = _banc.poser(Vector3(0.0, 0.0, 1.6))
-	_banc.choisir(pres, true)
-	var pv: int = pres.personnage.obtenir_pv()
-	await _banc.secondes(3.0)
-	_verifier(pres.personnage.obtenir_pv() < pv, "de près, le bâton frappe (%d)" % (pv - pres.personnage.obtenir_pv()))
+	_verifier(fleches > 0, "de loin, son arc tire comme d'habitude (%d flèches en vol au plus)" % fleches)
 
 
 func _enlever() -> void:
-	print("\n-- Le prêté ne se range pas --")
+	print("\n-- Changer d'arme en Tisseombre --")
 	await _nouveau()
-	var sac := _sac()
-	_verifier(not _donnees.desequiper("arme") and not _donnees.desequiper("torse"), "il ne s'enlève pas")
 	_donnees.inventaire.ajouter("epee", 1)
-	_verifier(_donnees.refus_d_equiper("epee") == _donnees.TENUE_PRETEE and not _donnees.equiper("arme", "epee"),
-		"une épée du sac est refusée : « %s »" % _donnees.refus_d_equiper("epee"))
-	var butin: Node = _banc.scene.get_node_or_null("ButinJoueur")
-	_verifier(butin != null, "le sac du jeu est là")
-	if butin != null:
-		butin.utiliser("epee")
-		butin.enlever("torse")
-	_donnees.inventaire.retirer("epee", 1)
-	_verifier(_sac() == sac and _p.equipement.vers_dictionnaire() == SIENS, "rien n'est entré dans le sac, rien n'a bougé")
+	_verifier(_donnees.refus_d_equiper("epee") == "" and _donnees.equiper("arme", "epee"), "une épée du sac s'équipe, comme sans lui")
+	_verifier(_p.equipement.obtenir("arme").get_slice(":", 0) == "epee" and not _p.equipement.est_pretee(), "elle est dans sa main, à lui")
 	_facons.rendre()
-	_verifier(_comme_avant(), "les siens reviennent")
-	_donnees.inventaire.ajouter("epee", 1)
-	_verifier(_donnees.refus_d_equiper("epee") == "" and _donnees.equiper("arme", "epee"), "ensuite, l'épée s'équipe")
 	_donnees.inventaire.retirer(SIENS["arme"], 1)
 
 
@@ -218,10 +193,9 @@ func _la_sienne() -> void:
 	print("\n-- Un bâton déjà à lui --")
 	var siens := {"arme": "baton:legendaire:60:intelligence", "torse": "robe_magicien:legendaire:60:agilite"}
 	await _nouveau(true, siens)
-	_verifier(_p.equipement.obtenir("arme") == siens["arme"] and _p.equipement.obtenir("torse") == siens["torse"], "il garde son bâton et sa robe")
-	_verifier(not _donnees.desequiper("arme"), "sans pouvoir les échanger contre un arc")
+	_verifier(_comme_avant(siens), "il garde son bâton et sa robe, avec leurs enchantements")
 	_facons.rendre()
-	_verifier(_comme_avant(siens), "et les retrouve")
+	_verifier(_comme_avant(siens), "et les garde ensuite")
 
 
 # En dernier : la carte d'essai n'existe plus ensuite.

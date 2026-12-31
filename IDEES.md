@@ -41,7 +41,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Sons** : aucun hennissement ni bruit de sabots. Seuls les bruits de pas du chevalier existent (`assets/sons/kenney_rpg/footstep00.ogg` à `footstep09.ogg`).
 - **On réutilise** : les déplacements du chevalier et la caméra.
 - **À construire** : monter et descendre, asseoir le chevalier sur la bête, la vitesse à cheval, ce qu'on peut faire ou non en selle.
-- **Variante** : monter le dragon volant, question posée dans [#131](https://github.com/Chakapif/mon-jeu/issues/131).
+- **Variante** : monter un dragon, en essai avec [l'œuf de dragon](#19-lœuf-de-dragon) ; question posée dans [#131](https://github.com/Chakapif/mon-jeu/issues/131).
 - **État** : idée
 
 ## 3. Un village portuaire attaqué
@@ -209,13 +209,14 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## 19. L'œuf de dragon
 
-- **En jeu** : le dragon vert vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
+- **En jeu** : Vorndrak vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
 - **Modèles** :
   - `banque/quaternius/objets/egg_ngjyRi84lk.glb` (non animé)
-  - `assets/dragons/na3ee1/dragon.glb` (le dragon vert, animé)
+  - `assets/dragons/vorndrak/dragon.glb` (le corps de Vorndrak, animé)
 - **On réutilise** : la monture ([fiche 2](#2-une-monture), qui propose déjà de monter le dragon), le butin des boss.
-- **À construire** : faire éclore l'œuf, voler assis sur le dragon, ses attaques et leurs commandes.
-- **État** : retenue, pour la carte d'essai
+- **Fait** : l'œuf laissé par le dragon volant, posé une minute devant un feu de camp ; le petit suit le héros, grandit en trois minutes, puis le porte. En selle, c'est lui qui attaque, d'un souffle aussi fort que le héros. Il évite les îles encore fermées et se pose dès qu'un boss se bat. Il est perdu à la mort du héros.
+- **Reste à faire** : le nourrir ou s'en occuper autrement, d'autres couleurs, d'autres attaques, le faire couver dans la maison.
+- **État** : en essai (`/oeuf`)
 - **Issue** : [#131](https://github.com/Chakapif/mon-jeu/issues/131)
 
 ## 20. Un compagnon : le loup
@@ -361,7 +362,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 | **La plaine des mille sabres** (Japon) | chaque lame plantée sert une seule fois | **Benkei**, le moine aux mille sabres | il ramasse l'arme la plus proche : on choisit laquelle |
 | **La tombe du Livre** (Égypte) | un mort ne se blesse que dans la lumière | **Naneferkaptah**, le prince au Livre | courir avec le rayon et le forcer à y entrer |
 | **La forêt de cèdres** (Mésopotamie) | un arbre abattu fait un pont et change le combat | **Humbaba**, le gardien | se placer devant l'arbre qu'on veut lui faire abattre : il y perd une attaque |
-| **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | **le Passeur** du bateau de nuit | son pont penche vers lui : détacher une charge, elle roule sur lui |
+| **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | à trouver : le Passeur est maintenant à bord du navire fantôme ([#1122](https://github.com/Chakapif/mon-jeu/issues/1122)) | à trouver |
 | **Le Labyrinthe** (Grèce) | les murs bougent, sauf là où passe le fil | **Talos**, le géant de bronze | rester sous lui : son talon se découvre quand il lève l'autre pied |
 | **La Terre Gaste** (légende arthurienne), essai en cours | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
 | **L'île de l'Immortel** (contes slaves), en réserve | personne ne meurt tant qu'on n'a pas trouvé où est cachée sa mort | **Popiel**, le roi dévoré par les rats | traverser la marée de rats : quand elle frappe, le roi est à découvert |
@@ -374,7 +375,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
   - **Talos** (Grèce) : le géant de bronze qui gardait la Crète. Sa seule faiblesse est à la cheville : elle se découvre quand il lève l'autre pied.
   - **Humbaba** (Mésopotamie, épopée de Gilgamesh) : le gardien de la forêt de cèdres. Chaque arbre qu'il abat en visant le joueur lui retire une attaque.
   - **Popiel** (légende polonaise) : le roi dévoré par les rats. Quand sa marée de rats attaque, il reste à découvert.
-  - **Le Passeur du Bag-Noz** (Bretagne) : l'homme de barre du bateau des morts. Son pont penche vers lui ; une charge détachée lui roule dessus.
+  - **Le Passeur du Bag-Noz** (Bretagne) : l'homme de barre du bateau des morts. Son pont penche vers lui ; une charge détachée lui roule dessus. Il devient le dernier combat du navire fantôme ([#1122](https://github.com/Chakapif/mon-jeu/issues/1122)).
 - **Encore en réserve** : Arachné, l'Hydre, le Premier Empereur.
 - **Règle suivie** : des créatures, des héros et des rois de légende, jamais un dieu encore prié.
 - **On réutilise** : les draugrs, le recul contre un mur, la coupe des arbres, l'arche du retour du combat final.
@@ -408,7 +409,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 
 ## 35. Des métiers de récolte et de fabrication
 
-- **En jeu** : récolter demande un petit geste d'adresse de 2 à 4 secondes, souvent au milieu du danger. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
+- **En jeu** : récolter prend 2 à 4 secondes, souvent au milieu du danger, et le héros travaille tout seul. Jamais de clic au bon moment : l'intérêt vient de ce qu'on choisit de garder, de viser et de fabriquer. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
 
 | Métiers | L'idée | Complète |
 |---|---|---|
@@ -422,7 +423,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **À construire** : les gestes de récolte et de fabrication, la liste des matières, l'enclume.
 - **Par quoi commencer** : l'équarrisseur et le forgeron.
 - **À trancher** : ce qu'un artisan sait reste-t-il après la mort ? Tous les métiers pour tout le monde, ou deux au choix ?
-- **État** : proposée. L'équarrisseur et le forgeron sont en préparation, pas encore jouables
+- **État** : en essai sur la carte d'essai (l'équarrisseur et le forgeron, [#856](https://github.com/Chakapif/mon-jeu/pull/856)) ; les autres restent proposés
 
 ## 36. Le grand siège : une nuit à tenir
 
@@ -490,6 +491,79 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **Jamais de foule sans fin** : il remplace trois squelettes de la vague, et ne relève pas plus de neuf morts en tout.
 - **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#454](https://github.com/Chakapif/mon-jeu/issues/454)).
 - **État** : en essai
+
+## 41. Une arme près du réveil
+
+- **En jeu** : Une arme simple posée près du réveil, celle du héros d'avant, que Maëlle montre : gardée pour plus tard, le début se gagne à mains nues (3 à 13 secondes par squelette).
+- **On réutilise** : objets_au_sol.gd (un objet posé au sol), la mémoire du monde de l'histoire (une fois par partie).
+- **État** : idée
+
+## 42. Les versions du jeu, jusqu'au monde en ligne
+
+Les noms des étapes, dans l'ordre. Rien n'est promis, et aucune date n'est fixée.
+
+| Version | Ce que c'est |
+|---|---|
+| **Alpha** | L'histoire se joue du début à la fin, sur la carte d'essai |
+| **Bêta** | Le jeu en solo, complet : environ 40 heures ([`EQUILIBRE.md`](./EQUILIBRE.md)), avec un vrai système de sauvegarde |
+| **V1** | Le jeu en solo, fini |
+| **V2** | Jouer ensemble, de 2 à 4 joueurs ([fiche 21](#21-jouer-à-deux)) |
+| **V3** | Un monde en ligne, massivement multijoueur : une seule carte, immense, et un monde persistant, qui continue quand on n'y est pas |
+
+- **À construire** : rien maintenant pour la V2 ni la V3. Presque tout le jeu suppose aujourd'hui un seul joueur. Pour la V3, le moteur reste à choisir : Unreal a été évoqué.
+- **État** : idée, pour après la V1
+
+## Fiches 43 à 48 : le Tisseombre
+
+Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres restent à régler.
+
+## 43. La minute parfaite
+
+- **En jeu** : à la soixantième seconde de forme du Vide, tout se tait. Puis toutes ses malédictions éclatent d'un coup, et la forme s'arrête là.
+- **Pourquoi c'est amusant** : tenir une minute devient un exploit, avec une vraie récompense au bout.
+- **On réutilise** : la forme du Vide, sa barre, les malédictions et leur éclatement.
+- **À construire** : le compte des secondes, le silence, l'éclatement général. Une minute doit d'abord être possible en jouant parfaitement.
+- **État** : retenue, pour l'alpha
+
+## 44. La dette du Vide
+
+- **En jeu** : quand il sort de la forme du Vide, une part de la vie qu'il a volée lui est réclamée pendant quelques secondes. Tuer un ennemi efface la dette.
+- **Pourquoi c'est amusant** : le moment où l'on sort de la forme devient dangereux, et se prépare.
+- **On réutilise** : la fin de la forme, et la vie rendue par les malédictions (en préparation).
+- **À construire** : la dette, et un signe clair à l'écran : ce qui reste à payer, et comment l'effacer.
+- **État** : retenue, pour l'alpha
+
+## 45. Se maudire soi-même
+
+- **En jeu** : il pose la malédiction sur lui et perd de la vie. Le prochain ennemi touché la reçoit déjà empilée.
+- **Pourquoi c'est amusant** : on paie d'avance, avec sa propre vie, pour frapper plus fort ensuite.
+- **On réutilise** : la malédiction, et son empilement (en préparation).
+- **À construire** : la malédiction sur le héros, son passage à l'ennemi, l'animation.
+- **État** : écartée
+
+## 46. Voir dans le Vide
+
+- **En jeu** : en forme du Vide, le monde perd ses couleurs. Il voit ce que les autres ne voient pas : les ennemis derrière les murs, des passages, les souvenirs des morts.
+- **Pourquoi c'est amusant** : la forme ne sert plus seulement à se battre, elle sert aussi à explorer.
+- **On réutilise** : la forme du Vide, les lieux déjà en place.
+- **À construire** : l'image sans couleurs, les silhouettes à travers les murs, les passages et les souvenirs à placer. Les attaques à éviter ou à parer doivent rester lisibles.
+- **État** : retenue, pour l'alpha
+
+## 47. Les murmures
+
+- **En jeu** : des voix le poussent à rester une seconde de plus dans la forme du Vide. Parfois, elles disent vrai.
+- **Pourquoi c'est amusant** : on ne sait jamais s'il faut les croire.
+- **On réutilise** : la forme du Vide et ses alertes.
+- **À construire** : les voix, et une règle pour les moments où elles disent vrai.
+- **État** : retenue, pour l'alpha
+
+## 48. Les traces
+
+- **En jeu** : son record de temps en forme du Vide marque son corps. Tout le monde le voit, et le monde y réagit.
+- **Pourquoi c'est amusant** : son apparence raconte ce qu'il a osé.
+- **On réutilise** : la robe qui s'abîme déjà pendant la forme.
+- **À construire** : le record gardé dans la partie, les marques sur le corps, les réactions des habitants.
+- **État** : retenue, pour l'alpha
 
 ## Modèle de fiche
 

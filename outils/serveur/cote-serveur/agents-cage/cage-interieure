@@ -1,0 +1,8 @@
+#!/bin/bash
+# cage-interieure "<commande>" : Claude Code passe par ici pour chaque commande, crochet ou serveur MCP (CLAUDE_CODE_SHELL_PREFIX).
+# La commande ne voit ni le dossier du compte (sauf les fonctions du terminal, en lecture), ni l'environnement du programme, ni sa mémoire.
+C=${CLAUDE_CONFIG_DIR:?}; a=(--unshare-user --disable-userns --unshare-pid --unshare-ipc --die-with-parent --dev-bind / / --proc /proc --tmpfs "$C")
+[ ! -d "$C/shell-snapshots" ] || a+=(--ro-bind "$C/shell-snapshots" "$C/shell-snapshots")
+a+=(--remount-ro "$C" --chdir "$PWD" --clearenv)
+for v in HOME PATH LANG TERM TMPDIR TZ USER SHELL SUJET AGENT IMAGES TOUTES_IMAGES BANQUE JEU FAUX_JEU BRANCHE TOUR GIT_TERMINAL_PROMPT GIT_EDITOR PYTHONDONTWRITEBYTECODE; do [ -z "${!v+x}" ] || a+=(--setenv "$v" "${!v}"); done
+exec bwrap "${a[@]}" -- /bin/bash -c "$1"

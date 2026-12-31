@@ -34,6 +34,8 @@
 		"dossier": "res://assets/voix/boss_final",
 		"volume_db": 3.0,
 		"baisse_db": -11.0,
-		"fondu_s": 0.3
+		"fondu_s": 0.3,
+		"_provisoires": "Phrases faites par une voix de synthèse (Supertonic 3, outils/voix/synthese.py), en attendant les vraies : esprit/erreur. Pour la vraie voix, déposer un fichier du même nom ; puis retirer la ligne.",
+		"provisoires": ["air/aile", "air/bascule", "air/bord", "air/chute", "air/epines", "air/etreinte", "air/explosion", "air/hors_du_roc", "air/ilot_effondre", "air/jaillissement", "air/meme_couleur", "air/nid", "air/pique", "air/queue", "air/rafale", "air/rayon", "air/regard", "air/regard_trop_tot", "air/serres", "air/sol_efface", "air/tentacule", "eau/avale", "eau/boule", "eau/corde", "eau/courant_devie", "eau/eclair", "eau/encre", "eau/fantome_foudre", "eau/fantome_griffon", "eau/fantome_kraken", "eau/fantome_phenix", "eau/geyser", "eau/griffe", "eau/lances", "eau/mirage", "eau/moitie", "eau/onde", "eau/oursin_manque", "eau/plongeon", "eau/sable", "eau/sceau", "eau/silence_rate", "eau/traversee", "feu/etincelles", "feu/examen", "feu/lave", "feu/mur", "feu/oeuf", "feu/oeuf_derive", "feu/oeuf_faux", "feu/ombre", "feu/onde", "feu/plumes", "feu/racines", "feu/sans_boucle", "feu/sorcier_debout", "feu/vague", "foudre/chute", "foudre/examen", "foudre/fil", "foudre/grand_eclair", "foudre/moities", "foudre/pylones", "terre/acide", "terre/bruit", "terre/case", "terre/colonne", "terre/dos", "terre/examen", "terre/implosion", "terre/orbe", "terre/silence", "terre/trou"]
 	}
 }

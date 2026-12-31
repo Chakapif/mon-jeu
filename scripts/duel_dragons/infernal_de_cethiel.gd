@@ -15,6 +15,7 @@ const RunesVolees := preload("res://scripts/duel_dragons/runes_volees.gd")
 const Role := Dragonnet.Role
 const SCENE := "res://scenes/infernal.tscn"
 const PARTOUT := 1000.0  # m : le temps du combat, il ne le perd jamais de vue
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 var duel: Node         # duel_dragons.gd
 var role: int = Role.GARDIEN
@@ -61,7 +62,8 @@ func _ready() -> void:
 		if corps is PhysicsBody3D:
 			add_collision_exception_with(corps)
 			corps.add_collision_exception_with(self)
-	pv_max = VieSelonNiveau.vie_pour(_joueur, float(reglage["vie_s"][_nom_du_role()]), rarete_de_reference())
+	pv_max = roundi(VieSelonNiveau.vie_pour(_joueur, float(reglage["vie_s"][_nom_du_role()]), rarete_de_reference())
+		* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)
 	coup_annonce.connect(duel.couvee.a_frappe)

@@ -38,6 +38,7 @@ const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
 const Oeuf := preload("res://scripts/boss_final/feu/oeuf.gd")
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Monde := preload("res://scripts/boss_final/feu/monde_feu.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const GESTE := "res://scripts/bdd/data/gestes/lave.json"
 const EVITEES := {"vague_rase": "vague rase sautée", "aile_rase": "aile en feu sautée",
 	"jaillit": "jaillissement esquivé", "faux": "faux oiseau esquivé", "traversee": "traversée esquivée"}
@@ -82,6 +83,9 @@ var _aile := 0.0          # cloué au sol : avant sa prochaine aile en feu
 var _dans_les_flammes := {}  # joueurs en train de les traverser au dash
 var _envol := 0.0         # quand il a repris son vol : les îles d'avant ne comptent pas
 var _rates := {}          # erreurs sans prix : combien de fois
+var _dit_a := {}          # phrase -> quand elle s'est écrite à l'écran
+var _ligne_au_bord := false  # la dernière ligne de feu est tombée au bord du lac
+var _a_cote := 0          # boucles fermées sans lui dedans, depuis qu'il vole bas
 
 
 func _ready() -> void:
@@ -103,6 +107,7 @@ func _ready() -> void:
 	attaques.evite.connect(func(_joueur: Node3D, quoi: String) -> void:
 		if EVITEES.has(quoi):
 			_noter(EVITEES[quoi]))
+	attaques.ligne_de_feu.connect(_sur_ligne_de_feu)
 	examen = ExamenDegats.new()
 	add_child(examen)
 	examen.fini.connect(_sur_examen_fini)
@@ -143,6 +148,8 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
 	attaques.pare.connect(_sur_parade)
 	attaques.commencee.connect(func(sorte: String) -> void:
+		if sorte == "traversee" and not _ligne_au_bord:
+			_ecrire("ligne")
 		get_node("/root/Debug").noter_attaque(cible, AU_JOURNAL.get(sorte, "feu/" + sorte), attaques.en_cours[-1].annonce + PASSAGE_S))
 	for joueur in joueurs:
 		_accueillir(joueur)
@@ -195,7 +202,7 @@ func _laisser(joueur) -> void:
 
 
 func _sur_capacite(capacite: Dictionary, joueur: Node3D) -> void:
-	if capacite.get("effet", "") == "dash":
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES:
 		attaques.dasher(joueur, float(capacite["duree"]))
 
 
@@ -278,6 +285,22 @@ func _dire_sans_prix(erreur: String, trace: String) -> void:
 	_noter(trace)
 	_rates[erreur] = _rates.get(erreur, 0) + 1
 	punitions.voix.dire("feu", erreur, _rates[erreur])
+
+
+func _ecrire(quoi: String) -> void:
+	var phrases: Dictionary = fiche["phrases"]
+	if lac.temps - float(_dit_a.get(quoi, -INF)) >= float(phrases["phrase_entre_s"]):
+		_dit_a[quoi] = lac.temps
+		_noter("à l'écran : %s" % quoi)
+		a_dire.emit(phrases[quoi])
+
+
+# Une ligne de feu vient de tomber : au bord, elle laisse le lac d'un seul tenant.
+func _sur_ligne_de_feu(du_milieu_m: float) -> void:
+	var du_bord := rayon() - du_milieu_m
+	_ligne_au_bord = du_bord <= float(fiche["attaques"]["traversee"]["au_bord_m"])
+	_noter("ligne de feu à %.1f m du bord (%.1f du milieu, sur %.0f) : %s" % [du_bord, du_milieu_m, rayon(),
+		"au bord" if _ligne_au_bord else "elle coupe le lac"])
 
 
 # --- Le déroulement -----------------------------------------------------------
@@ -366,6 +389,25 @@ func _place_au_hasard() -> Vector2:
 		* (rayon() - float(fiche["phenix"]["loin_du_bord_m"])) * sqrt(hasard.randf())
 
 
+# Paré, il tangue loin des dalles : une dalle coupe la trace des pas, on ne pourrait
+# pas en faire le tour. Poussé hors d'une dalle, vers le lac si le bord est trop près.
+func _loin_des_dalles(ici: Vector2) -> Vector2:
+	var libre := float(fiche["phenix"]["libre_des_dalles_m"])
+	var bord := rayon() - float(fiche["phenix"]["loin_du_bord_m"])
+	for d: Array in lac.dalles:
+		if float(d[1]) >= rayon():
+			continue  # tout le lac figé : il n'y a plus de trace à fermer
+		var centre: Vector2 = d[0]
+		var loin: float = float(d[1]) + libre
+		var ecart := ici - centre
+		if ecart.length() >= loin:
+			continue
+		ici = centre + (ecart.normalized() if ecart.length() > 0.01 else -centre.normalized()) * loin
+		if ici.length() > bord:
+			ici = centre - centre.normalized() * loin
+	return ici
+
+
 func _a_plat(noeud: Node3D) -> Vector2:
 	return Vector2(noeud.position.x, noeud.position.z)
 
@@ -380,7 +422,8 @@ func _voler(delta: float) -> void:
 	if _bas > 0.0:
 		_bas -= delta
 		if _bas <= 0.0:
-			_dire_sans_prix("sans_boucle", "il reprend son vol, personne ne l'a enfermé")
+			_dire_sans_prix("sans_boucle", "il reprend son vol, personne ne l'a enfermé (%d boucle%s à côté de lui)" % [
+				_a_cote, "" if _a_cote < 2 else "s"])
 			_pare = false
 			oiseaux[0].corps.pose = Phenix.Pose.PLANE
 		return
@@ -395,7 +438,9 @@ func _voler(delta: float) -> void:
 		_ouverture = false
 		if _pare:
 			_bas = float(fiche["phenix"]["desequilibre_s"])
+			_a_cote = 0
 			_noter("il vole bas : une boucle l'enferme")
+			_ecrire("encercle")
 			return
 		# Pas enfermé au tour d'avant : il refait d'abord le début de son ouverture.
 		if not ouvrait:
@@ -414,9 +459,11 @@ func _planer(o: Oiseau, delta: float) -> void:
 	var suite := ici
 	if o.corps.pose == Phenix.Pose.SONNE:
 		if ici.distance_to(o.but) < 0.5:
-			o.but = _place_au_hasard()
+			o.but = _loin_des_dalles(_place_au_hasard())
 			o.presse = false
 		suite = ici.move_toward(o.but, delta * float(reglages["retour_m_s"] if o.presse else reglage()["vitesse_sonne"]))
+		if not o.presse:
+			suite = _loin_des_dalles(suite)
 	else:
 		var loin := ici.length() > rayon() - float(reglages["loin_du_bord_m"]) + 1.0
 		var allure := float(reglages["retour_m_s"] if loin else reglage()["vitesse"])
@@ -504,8 +551,11 @@ func _sur_parade(joueur: Node3D, depuis: Vector2) -> void:
 	var lui := oiseaux[0]
 	var ici := lac.a_plat(joueur)
 	var vers := depuis - ici if depuis.distance_to(ici) > 1.0 else -ici
-	lui.but = (ici + vers.normalized() * float(fiche["phenix"]["recul_pare_m"])).limit_length(
+	var recul := (ici + vers.normalized() * float(fiche["phenix"]["recul_pare_m"])).limit_length(
 		rayon() - float(fiche["phenix"]["loin_du_bord_m"]))
+	lui.but = _loin_des_dalles(recul)
+	if lui.but != recul:
+		_noter("paré près d'une dalle : il tangue %.1f m plus loin, pour qu'on puisse en faire le tour" % recul.distance_to(lui.but))
 	lui.presse = true
 	lui.corps.pose = Phenix.Pose.SONNE
 
@@ -521,6 +571,15 @@ func _sur_boucle(joueur: Node3D, polygone: PackedVector2Array) -> void:
 		return
 	if etat != Etat.VOL:
 		return
+	var vrai_dedans := oiseaux.any(func(o: Oiseau) -> bool:
+		return o.vrai and Geometry2D.is_point_in_polygon(_a_plat(o.corps), polygone))
+	if not vrai_dedans and not oiseaux.is_empty():
+		_a_cote += 1
+		var lui := _a_plat(oiseaux[0].corps)
+		var pres := INF
+		for point in polygone:
+			pres = minf(pres, point.distance_to(lui))
+		_noter("boucle fermée sans lui dedans : il est à %.1f m de la trace%s" % [pres, "" if _bas > 0.0 else ", et il vole encore haut"])
 	for o in oiseaux.duplicate():
 		if not Geometry2D.is_point_in_polygon(_a_plat(o.corps), polygone):
 			continue
@@ -529,6 +588,7 @@ func _sur_boucle(joueur: Node3D, polygone: PackedVector2Array) -> void:
 				_pieger()
 				return
 			_noter("boucle sous lui, mais il vole trop haut")
+			_ecrire("trop_haut")
 			continue
 		if _bas <= 0.0:
 			continue

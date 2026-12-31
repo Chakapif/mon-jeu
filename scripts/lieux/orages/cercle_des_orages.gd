@@ -36,6 +36,7 @@ const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const LANCE := "res://assets/lieux/orages/lance.glb"
 const BLEU := Color(0.62, 0.74, 1.0)
 const PIERRES := 9
@@ -69,6 +70,7 @@ var _dort := false
 
 
 func _preparer() -> void:
+	add_to_group(BoutonSpecial.FOURNISSEURS)
 	for i in PIERRES:
 		var pierre := PierreLevee.new()
 		pierre.haut_m = 3.4 + 2.2 * fmod(i * 0.62, 1.0)
@@ -171,9 +173,18 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 			_barre.visible = false
 			_nuage.pleuvoir(false)
 			_nuage.se_dechirer(8.0 if avant == "combat" else 0.0)
-			if avant != "combat":
+			if avant != "combat" and is_instance_valid(gardien):  # « /lieu orages calme » tout de suite : pas encore posé
 				gardien.queue_free()
+			if avant != "combat":
 				gardien = null  # déjà vaincu dans cette partie
+
+
+# Rejouer : un gardien neuf, même s'il était encore debout, blessé.
+func _remettre_debout() -> void:
+	passer_a(fiche["depart"])
+	if not is_instance_valid(gardien) or gardien.personnage.obtenir_pv() < gardien.pv_max:
+		_lever_l_orage()
+		_replanter()
 
 
 # Il se réveille : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
@@ -320,6 +331,20 @@ func _lance_a_arracher() -> Node3D:
 				or lance.global_position.distance_to(gardien.global_position) < choisie.global_position.distance_to(gardien.global_position)):
 			choisie = lance
 	return choisie
+
+
+## Pour le bouton de l'action du moment (bouton_special.gd) : au dernier tiers, la lance en
+## main se lance sur lui, c'est le plus urgent. Le reste du temps, porteur.gd la fait planter.
+func actions_speciales() -> Array:
+	var lance := _en_main()
+	if lance == null or heros == null or etape != "combat" or not is_instance_valid(gardien) or not sa_roche_est_fendue() \
+			or _a_plat(heros.global_position, gardien.global_position) > float(ObjetPorte.reglages()["commun"]["portee_du_lancer_m"]):
+		return []
+	var jeter := func() -> String:
+		if _en_main() != lance or not is_instance_valid(gardien):
+			return "plus de lance en main"
+		return "" if _porteur.lancer(gardien.global_position) else "les mains ne sont pas libres"
+	return [{"id": "lancer_lance_orage", "objet": lance, "faire": jeter}]
 
 
 # --- L'orage --------------------------------------------------------------------------

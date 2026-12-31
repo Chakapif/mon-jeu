@@ -17,7 +17,7 @@ const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
 const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "double", "voute",
-	"coiffe", "releve", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
+	"coiffe", "releve", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const ESSAIS_PAR_JOUEUR := 10
@@ -529,7 +529,9 @@ func _tester_voute() -> void:
 	_perso.restaurer_tout()
 	var pv := _perso.obtenir_pv()
 	await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
-	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - float(_lieu.fiche["roi"]["fendre"]["degats_part"])) < 0.02, "resté dessus, il perd ce qui est écrit")
+	var perdu := float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()
+	_verifier(absf(perdu - float(_lieu.fiche["roi"]["fendre"]["degats_part"])) < 0.02, "resté dessus, il perd ce qui est écrit : %.0f %% de sa vie pour %.0f %% (%d → %d, sans équipement %d, au plus %d, coup « %s »)" % [
+		perdu * 100.0, float(_lieu.fiche["roi"]["fendre"]["degats_part"]) * 100.0, pv, _perso.obtenir_pv(), _perso.pv_max_sans_equipement(), _perso.obtenir_pv_max(), cerveau.coup])
 	_coucher_les_gardes()
 	for tombeau in _lieu.tombeaux:
 		_lieu.frappe_ici(tombeau.global_position, 2.9)
@@ -617,21 +619,6 @@ func _tester_releve() -> void:
 	roi.subir_degats(roi.pv_max * 100)
 	await _images(5)
 	_verifier(not _lieu.engage and _lieu.etape == "ouvert", "cette fois il est bien mort")
-
-
-func _tester_rendre() -> void:
-	await _neuf()
-	await _voler()
-	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 6.0)
-	_poser(1.0, -5.6)
-	await _images(2)
-	var genoux: Node = _lieu.get_node("Genoux")
-	_verifier(genoux.accepte(_lieu.couronne), "ses genoux l'attendent")
-	genoux.recevoir(_lieu.couronne)
-	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 8.0), "rendue, il se rassoit et tout s'arrête")
-	_verifier(int(_lieu.memoire.get("morts", 0)) == 0, "ce n'est pas un échec")
-	_verifier(await _attendre(func() -> bool: return _lieu.etape == "dort", 6.0), "la dalle remonte, il se rendort")
-	_verifier(not _lieu._dalle.visible, "le passage est ouvert")
 
 
 func _tester_mort() -> void:

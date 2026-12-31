@@ -3,7 +3,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tremplin_donjon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
 ## Vérifie aussi que la foudre des îles tue qui s'y pose en volant depuis là-haut, même en
-## plongeant ou en rebondissant.
+## plongeant ou en rebondissant, et que l'orage le prévient bien avant.
 
 const HAUTEUR := 36.0
 
@@ -178,6 +178,7 @@ func _tester_iles_fermees() -> void:
 	var ile: Vector3 = _iles.to_global(_iles.centre(atteintes[-1] - 1))
 
 	await _tester_le_plongeon(ile)
+	await _tester_l_orage(ile)
 
 	personnage.immortel = false
 	await _vivant("il vole ailleurs, îles fermées", func() -> void:
@@ -289,6 +290,45 @@ func _tester_le_plongeon(ile: Vector3) -> void:
 	_verifier(_foudres().size() == avant + 1, "il plonge et rebondit aussitôt : foudroyé quand même (%d)" % (_foudres().size() - avant))
 	_vol.arreter()
 	await _toucher_le_sol()
+
+
+# Il doit comprendre avant de se poser : l'orage redouble quand il approche.
+func _tester_l_orage(ile: Vector3) -> void:
+	var orage: Node3D = _iles.get_node("Orage")
+	await _images(300)
+	_verifier(orage.visible and not orage.averti and orage._densite == 1.0, "îles fermées : l'orage est levé, calme tant que personne n'arrive")
+	var vers := func() -> float: return atan2(ile.x - _joueur.global_position.x, ile.z - _joueur.global_position.z)
+	await _sauter(vers.call(), true)
+	var prevenu := 0
+	var tombes := 0
+	var trop_pres := 0
+	for i in 2400:
+		_joueur.cap = vers.call()
+		var avant: int = orage.tombes
+		await physics_frame
+		if orage.averti:
+			prevenu += 1
+		if orage.tombes > avant:
+			tombes += 1 if orage.averti else 0
+			trop_pres += int(orage.dernier.distance_to(_joueur.global_position) < 8.0)
+		if not _vol.actif():
+			break
+		if _vol.etat == _vol.Etat.PLANE and ((_joueur.global_position - ile) * Vector3(1, 0, 1)).length() < 3.0:
+			_vol.arreter()
+	Input.action_release("avancer")
+	print("MESURE orage : prévenu %.1f s avant la fin du vol, %d éclairs" % [prevenu / 60.0, tombes])
+	_verifier(prevenu > 150 and tombes >= 3, "il est prévenu %.1f s avant d'arriver, par %d éclairs" % [prevenu / 60.0, tombes])
+	_verifier(trop_pres == 0, "aucun de ces éclairs ne tombe sur lui")
+	await _toucher_le_sol()
+	await _images(20)
+	_verifier(not orage.averti, "posé, l'orage se calme")
+	var dits := _lignes("iles").filter(func(l: String) -> bool: return l.contains("il vole vers les îles fermées"))
+	_verifier(not dits.is_empty(), "le fichier de partie dit que l'orage l'a prévenu (%d fois)" % dits.size())
+	_evenement._ouvrir_le_chemin(true)
+	await _images(330)
+	_verifier(not orage.visible, "îles rouvertes : l'orage s'est dissipé")
+	_evenement._fermer_le_chemin()
+	await _images(10)
 
 
 # Pendant [param quoi], ni mort ni foudre.

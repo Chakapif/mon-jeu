@@ -203,8 +203,9 @@ func _journal() -> void:
 	punitions.appliquer(_joueur, "eau", "fantome", _monde)
 	Punitions.annoncer("griffon", "serres")
 	essai.notes.clear()
-	punitions.voix.dire("feu", "sans_boucle", 9)
-	_verifier(essai.notes == ["[boss final] voix prévue : feu/sans_boucle_3"] and not punitions.voix.parle(),
+	punitions.voix.taire()  # la chute d'avant a sa voix : elle parle encore
+	punitions.voix.dire("feu", "sans_voix", 9)  # une erreur qui n'a pas de fichier
+	_verifier(essai.notes == ["[boss final] voix prévue : feu/sans_voix_3"] and not punitions.voix.parle(),
 		"une phrase sans punition ni fichier : son nom au journal, en silence")
 	_verifier(essai.annonces.slice(1) == [[_monde, "eau/fantome"], ["griffon", "serres"]], "avec celui qui frappe, et pour un coup direct")
 	punitions.free()
@@ -222,7 +223,7 @@ func _voix() -> void:
 	voix.acquis = ["air"]
 	var dites := []
 	voix.phrase_dite.connect(func(esprit, erreur, indice): dites.append("%s %s %d" % [esprit, erreur, indice]))
-	voix.dire("air", "chute", 1)
+	voix.dire("air", "sans_voix", 1)  # une erreur qui n'a pas de fichier
 	_verifier(dites.is_empty() and not voix.parle(), "sans fichier : silence, sans erreur")
 	var gardes := []
 	for phrase in ["air/essai_1", "air/essai_2", "air/essai_3", "feu/essai_1"]:
@@ -249,6 +250,26 @@ func _voix() -> void:
 	_verifier(not voix.parle() and AudioServer.get_bus_effect_count(bus) == avant, "le son du jeu revient")
 	voix.dire("air", "essai", 7)
 	_verifier(dites[-1] == "air essai 3", "trois erreurs et plus : le troisième indice")
+	voix.taire()
+	voix.dire("air", "essai", 8)
+	_verifier(dites[-1] == "air essai 2", "jamais deux fois de suite la même phrase : l'indice d'avant")
+	voix.taire()
+	var trou := AudioStreamWAV.new()
+	trou.mix_rate = 8000
+	var silence := PackedByteArray()
+	silence.resize(8000 * 4)
+	trou.data = silence
+	trou.take_over_path("res://assets/voix/boss_final/terre/trou_1.ogg")
+	gardes.append(trou)
+	voix.dire("terre", "trou", 1)
+	_verifier(voix.sous_titre() == "Esprit de la terre — Un trou. Profond.", "ce qu'il dit s'écrit sous l'image : « %s »" % voix.sous_titre())
+	paused = true
+	_verifier(voix._lecteur.stream_paused and voix.sous_titre() == "", "en pause : la voix attend, plus rien d'écrit")
+	paused = false
+	_verifier(not voix._lecteur.stream_paused and voix.sous_titre() != "", "la pause finie, elle reprend")
+	voix._sur_pv(0, 100)  # ce que le personnage lui envoie à sa mort
+	_verifier(not voix.parle() and voix.sous_titre() == "" and AudioServer.get_bus_effect_count(bus) == avant,
+		"le joueur meurt : elle se tait, le son du jeu revient")
 	voix.free()
 	_verifier(AudioServer.get_bus_effect_count(bus) == avant, "supprimée en pleine phrase, elle rend aussi le son")
 

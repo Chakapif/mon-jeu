@@ -1,0 +1,20 @@
+{
+	"id": "sacs_a_vendre",
+	"f1": "heros/marchands",
+	"nom": "Des sacs plus grands chez les marchands, jusqu'à 64 cases",
+	"description": "Le sac du départ a 32 cases. Gaspard vend ceux de 40, 48 et 56 cases ; Thibault seul, celui de 64. Le nombre est la taille du sac, pas un ajout. Acheter un sac remplace l'ancien et garde chaque objet à sa place ; l'ancien ne se revend pas, un sac plus petit ou pareil se refuse. Les prix montent vite, calés sur l'or d'un joueur pendant les 40 heures. La taille reste après une mort ; une partie d'avant reste à 32. Choix provisoires.",
+	"ou": "Chez Gaspard, au château, et chez Thibault, le marchand d'armures.",
+	"lieu": null,
+	"commande": "/lieu marche",
+	"comment": "Clic droit sur Gaspard : rubrique « Sacs ». Acheter le sac de 40 cases : le sac (B) a 40 cases, tout reste à sa place. Racheter le même : refusé. Chez Thibault, le sac de 64 : la fenêtre du sac défile. Mourir, rouvrir la partie : toujours 64.",
+	"trace": "\\[butin\\] sac (acheté|refusé)",
+	"reglages": [
+		{"nom": "les quatre sacs (sac_40 à sac_64) : leur taille (« cases »), leur prix (« valeur ») et leur marchand (« vendeur »)", "fichier": "scripts/bdd/data/objets.json", "cle": ""},
+		{"nom": "toujours en stock, sans fin", "fichier": "scripts/bdd/data/marchand.json", "cle": "toujours"}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Mettre \"sacs_a_vendre\" à true dans scripts/bdd/data/systemes.json et ajouter \"jeu\" à sa ligne de scripts/bdd/data/systemes_reserves.json.",
+	"noeud": "",
+	"systeme": "sacs_a_vendre"
+}

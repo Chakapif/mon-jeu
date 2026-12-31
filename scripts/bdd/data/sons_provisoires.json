@@ -1,0 +1,810 @@
+{
+	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides ; un évènement de sons.json n'est remplacé que si le provisoire porte « remplace » (il revient quand le système s'éteint). Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.",
+	"evenements": {
+		"ambiance_cour_de_garm": {
+			"fichiers": [
+				"res://assets/sons/provisoires/ambiance_cour_de_garm_1.ogg",
+				"res://assets/sons/provisoires/ambiance_cour_de_garm_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -14,
+			"bus": "Ambiance"
+		},
+		"boule_de_feu": {
+			"fichiers": [
+				"res://assets/sons/provisoires/boule_de_feu_1.ogg",
+				"res://assets/sons/provisoires/boule_de_feu_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"hauteur": 0.05,
+			"portee": 40,
+			"remplace": true
+		},
+		"boule_de_feu_impact": {
+			"fichiers": [
+				"res://assets/sons/provisoires/boule_de_feu_impact_1.ogg",
+				"res://assets/sons/provisoires/boule_de_feu_impact_2.ogg",
+				"res://assets/sons/provisoires/boule_de_feu_impact_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.05,
+			"portee": 40,
+			"remplace": true
+		},
+		"boule_de_feu_vol": {
+			"fichiers": [
+				"res://assets/sons/provisoires/boule_de_feu_vol_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -8,
+			"portee": 40,
+			"remplace": true
+		},
+		"cloche_du_chateau": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cloche_du_chateau_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"portee": 140
+		},
+		"cri_alerte_dragonnet": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_dragonnet_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_alerte_draugr": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_draugr_1.ogg",
+				"res://assets/sons/provisoires/cri_alerte_draugr_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_alerte_elephant": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_elephant_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 90,
+			"hauteur": 0.08
+		},
+		"cri_alerte_fantome": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_fantome_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_alerte_gardien": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_gardien_1.ogg",
+				"res://assets/sons/provisoires/cri_alerte_gardien_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 70,
+			"hauteur": 0.08
+		},
+		"cri_alerte_gobelin": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_gobelin_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_alerte_infernal": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_infernal_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 60,
+			"hauteur": 0.08
+		},
+		"cri_alerte_necromancien": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_necromancien_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_alerte_squelette": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_alerte_squelette_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_attaque_draugr": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_attaque_draugr_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_attaque_gardien": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_attaque_gardien_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 60,
+			"hauteur": 0.08
+		},
+		"cri_attaque_gobelin": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_attaque_gobelin_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_attaque_infernal": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_attaque_infernal_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"cri_attaque_squelette": {
+			"fichiers": [
+				"res://assets/sons/provisoires/cri_attaque_squelette_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 45,
+			"hauteur": 0.08
+		},
+		"deferlante": {
+			"fichiers": [
+				"res://assets/sons/provisoires/dernier_mot_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.03,
+			"ton": 0.8
+		},
+		"dernier_mot": {
+			"fichiers": [
+				"res://assets/sons/provisoires/dernier_mot_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"dragon_se_pose": {
+			"fichiers": [
+				"res://assets/sons/provisoires/dragon_se_pose_1.ogg",
+				"res://assets/sons/provisoires/dragon_se_pose_2.ogg",
+				"res://assets/sons/provisoires/dragon_se_pose_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.05,
+			"portee": 120
+		},
+		"forme_du_vide": {
+			"fichiers": [
+				"res://assets/sons/provisoires/forme_du_vide_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -3
+		},
+		"foudre": {
+			"fichiers": [
+				"res://assets/sons/provisoires/foudre_1.ogg",
+				"res://assets/sons/provisoires/foudre_2.ogg",
+				"res://assets/sons/provisoires/foudre_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"hauteur": 0.05,
+			"portee": 40,
+			"remplace": true
+		},
+		"foudre_echo": {
+			"fichiers": [
+				"res://assets/sons/provisoires/foudre_echo_1.ogg",
+				"res://assets/sons/provisoires/foudre_echo_2.ogg",
+				"res://assets/sons/provisoires/foudre_echo_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"hauteur": 0.08,
+			"delai": 0.2,
+			"portee": 80,
+			"remplace": true
+		},
+		"foudre_effet": {
+			"fichiers": [
+				"res://assets/sons/provisoires/foudre_effet_1.ogg",
+				"res://assets/sons/provisoires/foudre_effet_2.ogg",
+				"res://assets/sons/provisoires/foudre_effet_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 60,
+			"remplace": true
+		},
+		"gardien_orages_eveil": {
+			"fichiers": [
+				"res://assets/sons/provisoires/gardien_orages_eveil_1.ogg",
+				"res://assets/sons/provisoires/gardien_orages_eveil_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.05,
+			"portee": 90
+		},
+		"gardien_orages_frappe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/gardien_orages_frappe_1.ogg",
+				"res://assets/sons/provisoires/gardien_orages_frappe_2.ogg",
+				"res://assets/sons/provisoires/gardien_orages_frappe_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.06,
+			"portee": 70
+		},
+		"garm_pas": {
+			"fichiers": [
+				"res://assets/sons/provisoires/garm_pas_1.ogg",
+				"res://assets/sons/provisoires/garm_pas_2.ogg",
+				"res://assets/sons/provisoires/garm_pas_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.1,
+			"portee": 45
+		},
+		"garm_reveil": {
+			"fichiers": [
+				"res://assets/sons/provisoires/garm_reveil_1.ogg",
+				"res://assets/sons/provisoires/garm_reveil_2.ogg",
+				"res://assets/sons/provisoires/garm_reveil_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.05,
+			"portee": 80
+		},
+		"malediction": {
+			"fichiers": [
+				"res://assets/sons/provisoires/malediction_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4
+		},
+		"musique_exploration": {
+			"fichiers": [
+				"res://assets/sons/provisoires/musique_exploration_1.ogg",
+				"res://assets/sons/provisoires/musique_exploration_2.ogg",
+				"res://assets/sons/provisoires/musique_exploration_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -15,
+			"bus": "Musique",
+			"remplace": true,
+			"morceaux": true
+		},
+		"navire_cloche": {
+			"fichiers": [
+				"res://assets/sons/provisoires/navire_cloche_1.ogg",
+				"res://assets/sons/provisoires/navire_cloche_2.ogg",
+				"res://assets/sons/provisoires/navire_cloche_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.03,
+			"portee": 220
+		},
+		"navire_grince": {
+			"fichiers": [
+				"res://assets/sons/provisoires/navire_grince_1.ogg",
+				"res://assets/sons/provisoires/navire_grince_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"portee": 70
+		},
+		"ombre_apparait": {
+			"fichiers": [
+				"res://assets/sons/provisoires/ombre_apparait_1.ogg",
+				"res://assets/sons/provisoires/ombre_apparait_2.ogg",
+				"res://assets/sons/provisoires/ombre_apparait_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.06,
+			"portee": 30
+		},
+		"phare_feu_prend": {
+			"fichiers": [
+				"res://assets/sons/provisoires/phare_feu_prend_1.ogg",
+				"res://assets/sons/provisoires/phare_feu_prend_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 90
+		},
+		"porte_chateau_ferme": {
+			"fichiers": [
+				"res://assets/sons/provisoires/porte_chateau_ferme_1.ogg",
+				"res://assets/sons/provisoires/porte_chateau_ferme_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 70
+		},
+		"porte_chateau_ouvre": {
+			"fichiers": [
+				"res://assets/sons/provisoires/porte_chateau_ouvre_1.ogg",
+				"res://assets/sons/provisoires/porte_chateau_ouvre_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 60
+		},
+		"sauron_destruction": {
+			"fichiers": [
+				"res://assets/sons/provisoires/sauron_destruction_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"bus": "Voix"
+		},
+		"seigneur_draugr_ordre_1": {
+			"fichiers": [
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"bus": "Voix",
+			"portee": 80
+		},
+		"seigneur_draugr_ordre_2": {
+			"fichiers": [
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"bus": "Voix",
+			"portee": 80
+		},
+		"seigneur_draugr_ordre_3": {
+			"fichiers": [
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"bus": "Voix",
+			"portee": 80
+		},
+		"siege_belier": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_belier_1.ogg",
+				"res://assets/sons/provisoires/siege_belier_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 5,
+			"portee": 110,
+			"hauteur": 0.05
+		},
+		"siege_cadence": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cadence_1.ogg",
+				"res://assets/sons/provisoires/siege_cadence_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -3
+		},
+		"siege_choc_de_la_charge": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_choc_de_la_charge_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 4,
+			"portee": 90
+		},
+		"siege_cloche_de_l_aube": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cloche_de_l_aube_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"siege_cor_de_la_charge": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cor_de_la_charge_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"siege_cor_des_morts": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cor_des_morts_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"siege_cor_des_secours": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cor_des_secours_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -1
+		},
+		"siege_cor_du_mur": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cor_du_mur_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"siege_cri_de_la_charge": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_cri_de_la_charge_1.ogg",
+				"res://assets/sons/provisoires/siege_cri_de_la_charge_2.ogg",
+				"res://assets/sons/provisoires/siege_cri_de_la_charge_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"siege_defenseur_tombe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_defenseur_tombe_1.ogg",
+				"res://assets/sons/provisoires/siege_defenseur_tombe_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 50,
+			"hauteur": 0.08
+		},
+		"siege_echelle": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_echelle_1.ogg",
+				"res://assets/sons/provisoires/siege_echelle_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"portee": 50,
+			"hauteur": 0.08
+		},
+		"siege_galop": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_galop_1.ogg",
+				"res://assets/sons/provisoires/siege_galop_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"siege_herse_retombe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_herse_retombe_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 4,
+			"portee": 90
+		},
+		"siege_herse_soulevee": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_herse_soulevee_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"portee": 70
+		},
+		"siege_mur_tombe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_mur_tombe_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 6,
+			"portee": 170
+		},
+		"siege_mur_tremble": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_mur_tremble_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 4,
+			"portee": 120,
+			"hauteur": 0.05
+		},
+		"siege_pluie": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_pluie_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -8,
+			"bus": "Ambiance"
+		},
+		"siege_porte_tombe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_porte_tombe_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 5,
+			"portee": 140
+		},
+		"siege_poste_pris": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_poste_pris_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"portee": 110
+		},
+		"siege_tonnerre": {
+			"fichiers": [
+				"res://assets/sons/provisoires/siege_tonnerre_1.ogg",
+				"res://assets/sons/provisoires/siege_tonnerre_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"bus": "Ambiance"
+		},
+		"soldat_accroupi": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_accroupi_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6
+		},
+		"soldat_avion_arrive": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_arrive_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"soldat_avion_bombe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_bombe_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"soldat_avion_bombe_impact": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_bombe_impact_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 6,
+			"portee": 300
+		},
+		"soldat_avion_canon": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_canon_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.04
+		},
+		"soldat_avion_obus_impact": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_obus_impact_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"portee": 220,
+			"hauteur": 0.06
+		},
+		"soldat_avion_touche": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_avion_touche_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"soldat_chargeur_mis": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_chargeur_mis_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"soldat_chargeur_retire": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_chargeur_retire_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6
+		},
+		"soldat_culasse": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_culasse_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -3
+		},
+		"soldat_douille": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_douille_1.ogg",
+				"res://assets/sons/provisoires/soldat_douille_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -8,
+			"portee": 15,
+			"hauteur": 0.1
+		},
+		"soldat_fusil_baisse": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_fusil_baisse_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6
+		},
+		"soldat_fusil_leve": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_fusil_leve_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4
+		},
+		"soldat_goupille": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_goupille_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6
+		},
+		"soldat_grenade_explosion": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_grenade_explosion_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 4,
+			"portee": 130,
+			"hauteur": 0.04
+		},
+		"soldat_grenade_rebond": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_grenade_rebond_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"portee": 30,
+			"hauteur": 0.1
+		},
+		"soldat_impact_corps": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_impact_corps_1.ogg",
+				"res://assets/sons/provisoires/soldat_impact_corps_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"portee": 60,
+			"hauteur": 0.1
+		},
+		"soldat_impact_decor": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_impact_decor_1.ogg",
+				"res://assets/sons/provisoires/soldat_impact_decor_2.ogg",
+				"res://assets/sons/provisoires/soldat_impact_decor_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"portee": 70,
+			"hauteur": 0.1
+		},
+		"soldat_or": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_or_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"portee": 60
+		},
+		"soldat_roulade": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_roulade_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"soldat_tete": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_tete_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -8
+		},
+		"soldat_tir": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_tir_1.ogg",
+				"res://assets/sons/provisoires/soldat_tir_2.ogg",
+				"res://assets/sons/provisoires/soldat_tir_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"hauteur": 0.04
+		},
+		"soldat_vide": {
+			"fichiers": [
+				"res://assets/sons/provisoires/soldat_vide_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2
+		},
+		"tisseombre_abandon": {
+			"fichiers": [
+				"res://assets/sons/provisoires/tisseombre_abandon_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0
+		},
+		"tisseombre_alerte": {
+			"fichiers": [
+				"res://assets/sons/provisoires/tisseombre_alerte_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2
+		},
+		"tisseombre_coupe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/tisseombre_coupe_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -5
+		},
+		"tisseombre_epuise": {
+			"fichiers": [
+				"res://assets/sons/provisoires/tisseombre_epuise_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4
+		},
+		"tisseombre_gagne": {
+			"fichiers": [
+				"res://assets/sons/provisoires/tisseombre_gagne_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4
+		},
+		"trait_du_vide": {
+			"fichiers": [
+				"res://assets/sons/provisoires/trait_du_vide_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"hauteur": 0.05
+		},
+		"trait_du_vide_impact": {
+			"fichiers": [
+				"res://assets/sons/provisoires/trait_du_vide_impact_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"portee": 40,
+			"hauteur": 0.06
+		}
+	}
+}

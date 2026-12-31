@@ -26,6 +26,7 @@ signal ejecte(joueur: Node3D, ruade: String)
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const Rodeo := preload("res://scripts/boss_final/terre/rodeo.gd")
 const PetitsVers := preload("res://scripts/boss_final/terre/petits_vers.gd")
+const Aide := preload("res://scripts/boss_final/commun/aide.gd")
 const TRONCONS := 3
 const RAYON_CORPS := 5.0
 ## Sous le dos, où commence la mer de sable.
@@ -540,7 +541,7 @@ func _repecher(joueur: Node3D) -> void:
 # --- Le rodéo -------------------------------------------------------------------------------------
 
 func _sur_ruade(ruade: String) -> void:
-	plateforme.noter("ruade : %s" % ruade)
+	plateforme.noter("ruade : %s, %.2f s avant qu'elle tombe" % [ruade, rodeo.reste()])
 	plateforme.son("cri", ver.global_position if a_la_tete else place_a(premier_heros() + 10.0))
 
 
@@ -584,6 +585,7 @@ func ejecter(joueur: CharacterBody3D, ruade: String, vers: float) -> void:
 	if not punir(joueur, "terre", "dos"):
 		return
 	plateforme.noter("éjecté : %s" % ruade)
+	Aide.dire(plateforme, joueur, "terre/" + ruade)
 	ejecte.emit(joueur, ruade)
 	if not Gestes.vivant(joueur):
 		return

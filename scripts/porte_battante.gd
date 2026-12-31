@@ -19,6 +19,7 @@ signal bascule
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SYSTEME := "clic_ce_qui_est_vise"
@@ -30,6 +31,9 @@ const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/wall_doorway.gl
 ## Largeur et hauteur de l'ouverture (m).
 @export var ouverture := Vector2(2.0, 2.75)
 @export var deux_battants := false
+## Ses sons : « <prefixe>_ouvre » et « <prefixe>_ferme », ceux d'une porte en bois s'ils
+## manquent (sons.gd, jouer_ou).
+var prefixe_son := "porte"
 @export var ouverte := false
 @export_range(45.0, 175.0) var angle_degres := 95.0
 @export var duree := 0.5
@@ -148,6 +152,15 @@ func clic_droit() -> bool:
 	return basculer()
 
 
+## Pourquoi un clic ne la bougerait pas maintenant (refus.gd), "" s'il la bouge.
+func raison_du_refus() -> String:
+	if _mouvement != null and _mouvement.is_running():
+		return "la porte bouge encore"
+	if ouverte and _toujours() and _qui_bloque() != null:
+		return _dire_qui(_qui_bloque())
+	return "quelqu'un est sur le seuil" if ouverte and not _toujours() and _sur_le_seuil() else ""
+
+
 ## Ouvre ou referme. Faux si elle bouge encore, ou si quelqu'un est sur le seuil.
 func basculer() -> bool:
 	if _mouvement != null and _mouvement.is_running():
@@ -161,7 +174,7 @@ func basculer() -> bool:
 		get_parent().name, get_node("/root/Debug").lieu(global_position)])
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
-		sons.jouer("porte_ouvre" if ouverte else "porte_ferme", global_position)
+		sons.jouer_ou(prefixe_son + ("_ouvre" if ouverte else "_ferme"), "porte_ouvre" if ouverte else "porte_ferme", global_position)
 	_mouvement = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for battant in _battants:
 		_mouvement.tween_property(battant, "rotation:y", _angle(battant), duree)
@@ -217,9 +230,7 @@ func _peut_se_fermer() -> bool:
 	var gene := _qui_bloque()
 	if gene == null:
 		return true
-	var butin := ToucheFouiller.butin_joueur(self)
-	if butin != null:
-		butin.message(_dire_qui(gene))
+	Refus.dire(self, self, _dire_qui(gene))
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("refus", global_position)

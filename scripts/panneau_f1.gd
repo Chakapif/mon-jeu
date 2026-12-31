@@ -10,7 +10,8 @@ extends CanvasLayer
 ## Système « choix_allumes » : panneau ouvert, chaque choix montre la valeur réelle, même
 ## changée ailleurs (menu Échap, /immortel).
 
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const Metiers := preload("res://scripts/metiers.gd")
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
@@ -39,7 +40,8 @@ const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme",
+	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_tombe_du_geant": "Tombe du géant", "lieu_village_abandonne": "Village abandonné", "lieu_champs_des_morts": "Champs des morts",
+	"lieu_eglise_noire": "Église noire",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "lit_et_coffre": "Un lit et un coffre dans la maison", "meubles_maison": "Armoire, brasero et lustre dans la maison", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
@@ -50,14 +52,17 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"a_d_tournent": "A et D tournent toujours, même souris tenue",
 	"passer_les_scenes": "Passer une scène : maintenir Espace",
 	"vieux_poulpe": "Le Kraken : un vieux poulpe (sinon l'ancien modèle)",
+	"oeuf_dragon": "L'œuf de dragon",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
 	"horloge_du_monde": "Vagues et dragons viennent tout seuls", "etals_pilles": "Les vagues pillent et brûlent les étals",
+	"navire_fantome": "Le navire fantôme, les nuits de brume",
 	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
 	"gestes_realistes": "Gestes réalistes (sinon ceux de KayKit)",
+	"flammes_legeres": "Flammes des dragons, plus légères à dessiner",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"effets_prepares": "Effets préparés pendant le chargement",
 	"gobelin_voleur": "Gobelin voleur",
@@ -170,6 +175,15 @@ func _ready() -> void:
 		var maison := _rangee("Construire (H)")
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
+	if Catalogue.systeme_actif(Metiers.SYSTEME):
+		var metiers := _rangee("Métiers : dépecer et forger")
+		_bouton(metiers, "MatieresDeMetier", "+%d de chaque matière" % MATERIAUX, matieres_de_metier)
+		_bouton(metiers, "MaitreDesMetiers", "Maître des deux métiers", maitre_des_metiers)
+		_bouton(metiers, "OublierLesMetiers", "Redevenir apprenti", oublier_les_metiers)
+		_bouton(metiers, "AllerALEnclume", "Aller à l'enclume", aller_a_l_enclume)
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		_bouton(_rangee("L'œuf de dragon"), "Oeuf_dragon", "L'avoir, puis l'étape suivante", func() -> void:
+			get_tree().call_group("oeuf_de_la_carte", "essayer"))
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
@@ -188,7 +202,7 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
 			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
-	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+	for lieu in MarcheVersLeNord.lieux():
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 
@@ -406,13 +420,14 @@ func vitesse_de_rotation(degres: float) -> void:
 	get_node("/root/Debug").noter("camera", "rotation avec A et D : %d° par seconde, panneau F1" % roundi(degres))
 
 
-# Finesse du décor et rythme des images : reglages_image.gd.
+# Qualité et rythme de l'image : reglages_image.gd.
 func _reglages_image() -> void:
-	for sorte: Array in [["finesses", "Finesse du décor dans une grande fenêtre (tout de suite)"],
+	for sorte: Array in [["finesses", "Qualité de l'image (tout de suite ; aussi dans Échap > Options)"],
 			["rythmes", "Rythme des images (tout de suite)"]]:
 		var rangee := _rangee(sorte[1])
 		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
-			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
+			var aide: String = " : " + entree["aide"] if entree.has("aide") else ""
+			_bouton(rangee, "Image_" + entree["id"], entree["nom"] + aide, func() -> void:
 				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
 		_un_seul_choix(rangee, func() -> String:
 			var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
@@ -449,6 +464,32 @@ func materiaux() -> void:
 	for id: String in ["buche", "pierre"]:
 		_joueur.inventaire.ajouter(id, MATERIAUX)
 		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+## De quoi forger, sans dépecer, couper ni miner.
+func matieres_de_metier() -> void:
+	for recette: Dictionary in Metiers.reglages("forgeron")["recettes"]:
+		for id: String in recette["matieres"]:
+			if _joueur.inventaire.compter(id) < MATERIAUX:
+				_joueur.inventaire.ajouter(id, MATERIAUX)
+				get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+func maitre_des_metiers() -> void:
+	for metier: String in Metiers.NOMS:
+		Metiers.gagner(self, metier, int(Metiers.reglages(metier)["rangs"][-1]["points"]))
+
+
+func oublier_les_metiers() -> void:
+	get_node("/root/Sauvegarde").compte.erase(Metiers.COMPTE)
+	get_node("/root/Debug").noter("metier", "points des métiers effacés, panneau F1")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func aller_a_l_enclume() -> void:
+	var enclume := get_tree().current_scene.get_node_or_null("EnclumeDuForgeron") as Node3D
+	if enclume != null:
+		aller(Vector2(enclume.global_position.x, enclume.global_position.z - 2.0))
 
 
 func reprendre_la_maison() -> void:

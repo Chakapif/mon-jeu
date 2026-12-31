@@ -9,6 +9,8 @@ extends Node
 ##   SIGNES   le monde l'annonce, « signes_s » avant ;
 ##   LA       il est là, jusqu'à ce que son nœud appelle finir().
 ## Jamais deux à la fois : la « priorite » la plus haute passe, l'autre attend son tour.
+## Sauf « a_part » dans ses données : il vient à son rythme, en même temps que les autres,
+## sans retarder personne ni être retardé (le navire fantôme, loin sur la côte).
 ##
 ## Pour brancher un événement : une ligne dans les données, et un nœud qui écoute
 ##   signes_commencent(id, rang), est_la(id, rang)    rang : 1 à sa première venue ;
@@ -106,12 +108,17 @@ func dans(id: String) -> float:
 	return float(memoire["evenements"][id]["quand_s"]) - float(memoire["temps_s"])
 
 
-## Celui qui s'annonce ou qui est là, "" si tout est calme.
+## Celui qui s'annonce ou qui est là, "" si tout est calme. Ceux « à part » n'y comptent pas.
 func en_cours() -> String:
 	for id: String in _ordre:
-		if etat(id) != ATTENTE:
+		if etat(id) != ATTENTE and not a_part(id):
 			return id
 	return ""
+
+
+## Vrai s'il vient à son propre rythme, à côté des autres.
+func a_part(id: String) -> bool:
+	return bool(reglages["evenements"][id].get("a_part", false))
 
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
@@ -122,8 +129,11 @@ func appeler(id: String) -> String:
 	var raison := pourquoi_arretee()
 	if raison != "":
 		return "Pas maintenant : %s." % raison
-	if en_cours() != "":
-		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % en_cours()
+	var deja := en_cours()
+	if a_part(id):
+		deja = id if etat(id) != ATTENTE else ""
+	if deja != "":
+		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % deja
 	var fiche: Dictionary = memoire["evenements"][id]
 	fiche["prevu_s"] = fiche["quand_s"]
 	_commencer_les_signes(id)
@@ -140,6 +150,10 @@ func appele(id: String) -> bool:
 func arreter() -> String:
 	var id := en_cours()
 	if id == "" or etat(id) == SIGNES and not appele(id):
+		for autre: String in _ordre:
+			if a_part(autre) and (etat(autre) == LA or etat(autre) == SIGNES and appele(autre)):
+				finir(autre)
+				return autre
 		return ""
 	finir(id)
 	return id
@@ -152,10 +166,11 @@ func finir(id: String) -> void:
 	var temps := float(memoire["temps_s"])
 	# D'une venue à la suivante, pas d'une fin à la suivante : traîner ne repousse rien.
 	var venue := float(fiche["depuis_s"]) if fiche["etat"] == LA else float(fiche["quand_s"])
-	memoire["repit_s"] = temps + float(reglages["repit_s"])
+	if not a_part(id):  # à part, il ne fait attendre personne
+		memoire["repit_s"] = temps + float(reglages["repit_s"])
 	var prochaine := float(fiche["prevu_s"]) if _nombre(fiche.get("prevu_s")) else venue + _au_sort(id)
 	fiche.erase("prevu_s")  # c'était un essai : la vraie venue garde son heure
-	fiche["quand_s"] = maxf(prochaine, memoire["repit_s"])
+	fiche["quand_s"] = maxf(prochaine, temps + float(reglages["repit_s"])) if a_part(id) else maxf(prochaine, memoire["repit_s"])
 	fiche["etat"] = ATTENTE
 	fiche["depuis_s"] = temps
 	_noter("%s n° %d : fini, le suivant dans %d s" % [id, fiche["rang"], roundi(dans(id))])
@@ -172,8 +187,10 @@ func pourquoi_arretee() -> String:
 	var arbre := get_tree()
 	if arbre.get_first_node_in_group("prechauffage") != null:
 		return "chargement"
-	if arbre.get_nodes_in_group(RETIENT).any(_en_cours):
-		return "étape de la découverte en cours"
+	var retiennent := arbre.get_nodes_in_group(RETIENT).filter(_en_cours)
+	if not retiennent.is_empty():  # la découverte, ou une scène d'histoire (retenue_du_monde.gd), qui dit laquelle
+		var dit: Variant = retiennent[0].get("pourquoi")
+		return str(dit) if dit is String and dit != "" else "étape de la découverte en cours"
 	var heros := arbre.get_first_node_in_group("joueur")
 	if heros == null:
 		return "pas de héros"
@@ -224,6 +241,13 @@ func avancer(secondes: float) -> void:
 		_annoncer_le_prochain()
 	elif etat(id) == SIGNES and dans(id) <= 0.0:
 		_faire_arriver(id)
+	for autre: String in _ordre:
+		if not a_part(autre):
+			continue
+		if etat(autre) == ATTENTE and _est_l_heure(autre):
+			_commencer_les_signes(autre)
+		elif etat(autre) == SIGNES and dans(autre) <= 0.0:
+			_faire_arriver(autre)
 	pas.emit(secondes)
 
 
@@ -232,7 +256,7 @@ func _annoncer_le_prochain() -> void:
 		return
 	for i in _ordre.size():
 		var id: String = _ordre[i]
-		if not _est_l_heure(id):
+		if a_part(id) or not _est_l_heure(id):
 			continue
 		var plus_grand := _un_plus_grand_approche(i)
 		if plus_grand != "":
@@ -258,7 +282,7 @@ func _un_plus_grand_approche(place: int) -> String:
 	var donnees: Dictionary = reglages["evenements"][_ordre[place]]
 	var dure := float(donnees["signes_s"]) + float(donnees["reste_s"])
 	for id: String in _ordre.slice(0, place):
-		if dans(id) - float(reglages["evenements"][id]["signes_s"]) < dure:
+		if not a_part(id) and dans(id) - float(reglages["evenements"][id]["signes_s"]) < dure:
 			return id
 	return ""
 

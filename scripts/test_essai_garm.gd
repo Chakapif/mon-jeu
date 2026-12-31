@@ -14,7 +14,7 @@ const Butin := preload("res://scripts/butin.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
-const PARTIES := ["cartes", "ficelle", "solide", "reveil", "bond", "morsure", "bord", "annonces", "corps", "fauche", "etrangle", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
+const PARTIES := ["cartes", "ficelle", "solide", "reveil", "taille", "bond", "morsure", "griffe", "givre", "charge", "jet", "archer", "bord", "annonces", "corps", "fauche", "etrangle", "cede", "enroule", "pierre", "glace", "hurle", "sans_pierre", "combats", "fautifs", "commande", "mort"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -26,6 +26,7 @@ var _cour: Node3D
 var _lui: CharacterBody3D
 var _faits: Array[String] = []
 var _essais := {}
+var _journal: Array[String] = []
 
 
 func _initialize() -> void:
@@ -51,6 +52,7 @@ func _lancer() -> void:
 	_heros = load("res://scenes/player.tscn").instantiate()
 	_monde.add_child(_heros)
 	_combat = _heros.get_node("CombatJoueur")
+	root.get_node("Debug").ligne_notee.connect(_lire_le_journal)
 	_equiper()
 	for partie: String in choix:
 		if partie == "cartes":
@@ -65,6 +67,11 @@ func _lancer() -> void:
 
 
 # --- Outils ---------------------------------------------------------------------------
+
+func _lire_le_journal(ligne: String) -> void:
+	if ligne.contains("[garm]"):
+		_journal.append(ligne)
+
 
 func _verifier(ok: bool, texte: String) -> void:
 	_nb += 1
@@ -105,6 +112,7 @@ func _neuf(graine := 1) -> void:
 	_combat._recharges.clear()
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_faits.clear()
+	_journal.clear()
 	seed(graine)
 	load("res://scripts/ennemi.gd").tirage.seed = graine
 	_cour = load(COUR).instantiate()
@@ -116,7 +124,7 @@ func _neuf(graine := 1) -> void:
 		_lui.ficelle.longueur = _essais["chaine_m"]
 	_lui.fait.connect(func(quoi: String, coup: String) -> void: _faits.append(("%s %s" % [quoi, coup]).strip_edges()))
 	_heros.velocity = Vector3.ZERO
-	_heros.global_position = Vector3(0.0, 0.2, 16.0)
+	_heros.global_position = Vector3(0.0, 0.2, 33.0)
 	_heros.cap = PI
 	await _attendre(0.3)
 
@@ -127,6 +135,8 @@ func _reveille() -> void:
 	_lui._courir()
 	_lui._changer_etat(_lui.Etat.ATTAQUE)
 	_lui._prochain = 1000.0
+	_lui.regles["action_toutes_les_s"] = 1000.0
+	_lui.regles["calme"]["max_s"] = [1000.0, 1000.0, 1000.0]
 
 
 func _part_perdue() -> float:
@@ -204,7 +214,8 @@ func _solide() -> void:
 func _reveil() -> void:
 	await _neuf()
 	await _attendre(1.0)
-	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _cour.retour_permis(), "loin de lui, il dort, et on peut repartir")
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _cour.retour_permis(), "loin de lui, il dort, et on peut repartir (%s, héros en %s, lui en %s)" % [
+		_lui.Garm.keys()[_lui.fait_quoi], _heros.global_position, _lui.global_position])
 	_heros.global_position = Vector3(0.0, 0.2, 5.0)
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.COURT, 5.0)
 	_verifier(_lui.fait_quoi == _lui.Garm.COURT and _lui.en_combat(), "on approche, il se lève et court")
@@ -214,24 +225,68 @@ func _reveil() -> void:
 func _bond() -> void:
 	for bouge: bool in [false, true]:
 		await _reveille()
-		_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 6.0)
+		_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 10.0)
 		await _attendre(0.1)
 		_lui._preparer_le_bond(_lui._vers_le_heros())
 		_verifier(_lui._est_dans_la_zone(_heros), "sa zone est sur le héros")
 		if bouge:
-			_heros.global_position += Vector3(2.6, 0.0, 0.0)
+			_heros.global_position += Vector3(float(_lui.regles["bond"]["large_m"]) / 2.0 + 2.0, 0.0, 0.0)
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 		if bouge:
-			_verifier("evite bond" in _faits and _part_perdue() == 0.0, "2,6 m de côté : rien")
+			_verifier("evite bond" in _faits and _part_perdue() == 0.0, "sorti de côté : rien")
 		else:
-			_verifier("touche bond" in _faits and absf(_part_perdue() - 0.25) < 0.08, "resté devant : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche bond" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["majeure"])) < 0.08, "resté devant : %d %% de vie" % roundi(_part_perdue() * 100.0))
+
+
+# À sa taille : on frappe ses pattes, pas le vide sous son ventre ; sa gueule quand elle est
+# basse. La caméra recule pour le voir, et revient.
+func _taille() -> void:
+	await _neuf()
+	# La caméra mesurée tant qu'il dort : réveillé (étranglé plus bas), il la changerait déjà.
+	var bras: SpringArm3D = _heros.camera_rig.spring_arm
+	var avant := bras.spring_length
+	var recul_avant: float = _heros.camera_rig.recul_ajoute
+	var masque_avant := bras.collision_mask
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.epargne != "", "à l'arrivée, il dort : épargné (%s)" % _lui.epargne)
+	var garrot: float = _lui.corps._echelle * (load("res://scripts/mondes/garm/corps_garm.gd") as GDScript).get_script_constant_map()["GARROT_DU_MODELE"]
+	_verifier(absf(garrot - float(_lui.regles["garrot_m"])) < 0.1, "il est grand : %.1f m au garrot" % garrot)
+	var patte: Vector3 = _lui.os_du_corps("hand_L")
+	_heros.global_position = Vector3(patte.x, 0.2, patte.z) + _lui._devant() * 2.5
+	await _attendre(0.05)
+	_verifier(_combat._distance(_lui) < 2.0, "à côté d'une patte, l'épée la touche (%.1f m)" % _combat._distance(_lui))
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 0.0)
+	await _attendre(0.05)
+	_verifier(_combat._distance(_lui) > 2.5, "sous son ventre, entre ses pattes, rien à toucher (%.1f m)" % _combat._distance(_lui))
+	_verifier(_lui.points_a_frapper().size() == 4, "debout, sa gueule est hors d'atteinte")
+	_lui._s_etrangler()
+	_verifier(_lui.points_a_frapper().size() == 5, "étranglé, sa gueule s'atteint")
+	_verifier(_lui.has_meta(&"barre_en_haut") and not _lui.get_node("BarreVie").visible, "sa barre de vie est en haut de l'écran")
+	_verifier(_lui.axe_visee().size() == 2 and _lui.hauteur_visee > 12.0, "il se vise de la croupe au museau, jusqu'à %.0f m" % _lui.hauteur_visee)
+	# La caméra : elle recule pendant le combat, puis revient.
+	await _reveille()
+	await _attendre(2.0)
+	_verifier(bras.spring_length > avant + 5.0 and bras.collision_mask & _lui.collision_layer != 0,
+		"en combat, la caméra recule (%.1f m au lieu de %.1f) et bute sur lui" % [bras.spring_length, avant])
+	var pied: Node3D = _heros.camera_rig
+	pied.rotation.y += PI
+	await _attendre(1.5)
+	var vers: Vector3 = _lui.os_du_corps("pelvis") - pied.global_position
+	var ecart := rad_to_deg(absf(angle_difference(pied.global_rotation.y, atan2(-vers.x, -vers.z))))
+	_verifier(ecart < float(_lui.regles["camera"]["garde_deg"]) + 5.0, "vue tournée ailleurs : elle revient sur lui (%.0f° du centre)" % ecart)
+	_lui.regles["reveil_m"] = 0.0
+	_lui.regles["reveil_tout_pres_m"] = 0.0
+	_lui._se_recoucher()
+	await _attendre(2.5)
+	_verifier(absf(pied.recul_ajoute - recul_avant) < 0.01 and bras.spring_length < avant + 0.5 and bras.collision_mask == masque_avant,
+		"il se recouche : la caméra revient (%.1f m, %.1f m avant ; recul ajouté %.1f, masque %d au lieu de %d)" % [
+		bras.spring_length, avant, pied.recul_ajoute - recul_avant, bras.collision_mask, masque_avant])
 
 
 # D'or : le bouclier l'arrête et le fait reculer ; sans bouclier, il faut être hors de portée.
 func _morsure() -> void:
 	for geste: String in ["rien", "pare", "loin"]:
 		await _reveille()
-		_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 4.0)
+		_heros.global_position = _lui.global_position + _lui._devant() * 13.0 + Vector3(0.0, 0.2, 0.0)
 		_heros.cap = PI
 		await _attendre(0.1)
 		_verifier(_lui._peut_parer(1.0), "le bouclier est prêt : il peut mordre")
@@ -240,17 +295,17 @@ func _morsure() -> void:
 		if geste == "pare":
 			_verifier(_combat.lancer("blocage"), "le bouclier se lève")
 		elif geste == "loin":
-			_heros.global_position += Vector3(0.0, 0.0, 9.0)
+			_heros.global_position += _lui._devant() * 14.0
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 		match geste:
 			"rien":
-				_verifier("touche morsure" in _faits and absf(_part_perdue() - 0.15) < 0.06, "sans rien faire : %d %% de vie" % roundi(_part_perdue() * 100.0))
+				_verifier("touche morsure" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "sans rien faire : %d %% de vie" % roundi(_part_perdue() * 100.0))
 			"pare":
 				var ici := _lui.global_position
 				_verifier("pare morsure" in _faits and _part_perdue() == 0.0, "parée : rien")
 				await _attendre(0.4)
-				_verifier(_lui.global_position.distance_to(ici) > 2.0, "il cède %.1f m" % _lui.global_position.distance_to(ici))
-				_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "parer ne l'ouvre pas : seule sa chaîne le fait")
+				_verifier(_lui.global_position.distance_to(ici) > float(_lui.regles["morsure"]["pare_recul_m"]) * 0.6, "il cède %.1f m" % _lui.global_position.distance_to(ici))
+				_verifier(is_equal_approx(_lui.part_qui_passe(), float(_lui.regles["passe_hors_ouverture"])), "parer ne l'ouvre pas : seule sa chaîne le fait")
 			"loin":
 				_verifier("evite morsure" in _faits and _part_perdue() == 0.0, "hors de portée : rien")
 		await _attendre(1.8)
@@ -258,17 +313,136 @@ func _morsure() -> void:
 	_verifier(not _lui._peut_parer(1.0), "bouclier en recharge : il ne demande pas de parer")
 
 
+# Près de lui, un revers de patte en éventail : reculer suffit.
+func _griffe() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_heros.global_position = _lui.global_position + _lui._devant() * 9.0 + Vector3(0.0, 0.2, 0.0)
+		await _attendre(0.1)
+		_lui._preparer_l_eventail()
+		_verifier(_lui._est_dans_la_zone(_heros), "griffe : l'éventail est sur le héros")
+		if bouge:
+			_heros.global_position += _lui._sens * 9.0
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+		if bouge:
+			_verifier("evite griffe" in _faits and _part_perdue() == 0.0, "griffe : reculé de 9 m, rien")
+		else:
+			_verifier("touche griffe" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "griffe : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+
+
+# De loin, son souffle de givre : long et étroit, on s'en écarte de côté.
+func _givre() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_lui.global_position = Vector3(0.0, 0.1, -8.0)
+		_lui.ficelle.tirer(Vector2(0.0, -8.0))
+		_heros.global_position = Vector3(0.0, 0.2, 4.0)
+		await _attendre(0.1)
+		_lui._preparer_l_eventail("givre")
+		_verifier(_lui._est_dans_la_zone(_heros), "givre : l'éventail va jusqu'au héros, à 12 m")
+		if bouge:
+			_heros.global_position += Vector3(7.0, 0.0, 0.0)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
+		if bouge:
+			_verifier("evite givre" in _faits and _part_perdue() == 0.0, "givre : 7 m de côté, rien")
+		else:
+			_verifier("touche givre" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "givre : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+
+
+# De loin, une ruée tout droit, plus longue que le bond.
+func _charge() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_lui.global_position = Vector3(0.0, 0.1, -8.0)
+		_lui.ficelle.tirer(Vector2(0.0, -8.0))
+		_heros.global_position = Vector3(0.0, 0.2, 5.0)
+		await _attendre(0.1)
+		_lui._preparer_le_bond(_lui._vers_le_heros(), "charge")
+		_verifier(_lui._est_dans_la_zone(_heros) and float(_lui.coup["portee_m"]) > 20.0, "charge : %.1f m dessinés jusqu'au héros" % float(_lui.coup["portee_m"]))
+		if bouge:
+			_heros.global_position += Vector3(float(_lui.regles["charge"]["large_m"]) / 2.0 + 2.5, 0.0, 0.0)
+		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 4.0)
+		if bouge:
+			_verifier("evite charge" in _faits and _part_perdue() == 0.0, "charge : sorti de côté, rien")
+		else:
+			_verifier("touche charge" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["majeure"])) < 0.08, "charge : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+
+
+# De loin, il lance des morceaux de ruine : le rond s'allume, il suffit d'en sortir.
+func _jet() -> void:
+	for bouge: bool in [false, true]:
+		await _reveille()
+		_lui.global_position = Vector3(0.0, 0.1, -8.0)
+		_lui.ficelle.tirer(Vector2(0.0, -8.0))
+		_heros.global_position = Vector3(0.0, 0.2, 9.0)
+		await _attendre(0.1)
+		_lui._preparer_le_jet()
+		var pilote := Pilote.new(_heros, _cour, _lui, "rien")
+		for i in 240:
+			if "touche jet" in _faits or "evite jet" in _faits:
+				break
+			pilote.relacher()
+			if bouge:
+				pilote._sortir_de_la_glace()
+			await physics_frame
+		Pilote.tout_relacher()
+		if bouge:
+			_verifier("evite jet" in _faits and _part_perdue() == 0.0, "jet : sorti du rond, rien")
+		else:
+			_verifier("touche jet" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "jet : resté dessous, %d %% de vie" % roundi(_part_perdue() * 100.0))
+		await _attendre(0.8)
+
+
+# Un archer qui recule sans arrêt et tire de loin : il n'est jamais tranquille.
+func _archer() -> void:
+	await _neuf(4)
+	var pilote := Pilote.new(_heros, _cour, _lui, "archer")
+	pilote.hasard.seed = 4
+	var temps := 0.0
+	while temps < 150.0 and _lui.fait_quoi != _lui.Garm.TOMBE and (_cour.combat.duree < 90.0 or _lui.fait_quoi == _lui.Garm.DORT):
+		root.get_node("Joueur").personnage.restaurer_tout()
+		pilote.jouer(PAS)
+		await physics_frame
+		temps += PAS
+	Pilote.tout_relacher()
+	var duree: float = _cour.combat.duree
+	var sortes := {}
+	for nom: String in _lui.historique:
+		sortes[nom] = sortes.get(nom, 0) + 1
+	print("     archer : %.0f s, %d flèches, %d secondes vides, au plus %.1f s de calme ; coups : %s" % [duree, pilote.tirs,
+		_lui.secondes_vides, _lui.plus_long_calme, sortes])
+	print("       ", " ".join(_lui.historique))
+	_verifier(_journal.filter(func(ligne: String) -> bool: return ligne.contains("] choisit ")).size() == _lui.historique.size(),
+		"au journal : chaque coup choisi, et pourquoi (%d)" % _lui.historique.size())
+	_verifier(duree > 60.0, "l'archer tient le combat (%.0f s)" % duree)
+	_verifier(_lui.secondes_vides <= 0.1 * duree, "archer : %d secondes sans menace sur %.0f, dix pour cent au plus" % [_lui.secondes_vides, duree])
+	_verifier(_lui.plus_long_calme <= 2.5, "archer : jamais plus de 2,5 s sans menace (%.1f s)" % _lui.plus_long_calme)
+	_verifier(sortes.size() >= 4 and sortes.has("jet") and sortes.has("charge") and sortes.has("givre"), "de loin, il varie : %s" % [sortes.keys()])
+	var redit := 0
+	for i in _lui.historique.size() - 3:
+		if _lui.historique[i] == _lui.historique[i + 2] and _lui.historique[i + 1] == _lui.historique[i + 3]:
+			redit += 1
+	var double := 0
+	for i in _lui.historique.size() - 1:
+		if _lui.historique[i] == _lui.historique[i + 1]:
+			double += 1
+	_verifier(redit == 0 and double <= 2, "jamais deux fois le même enchaînement (%d), presque jamais le même coup (%d)" % [redit, double])
+
+
 # Sa chaîne va plus loin que la cour : il s'arrête au bord, et son bond aussi.
 func _bord() -> void:
 	await _reveille()
-	_heros.global_position = Vector3(0.0, 0.2, 22.5)
-	_lui.global_position = Vector3(0.0, 0.1, 15.0)
+	_heros.global_position = Vector3(0.0, 0.2, 37.0)
+	_lui.global_position = Vector3(0.0, 0.1, 28.0)
 	await _attendre(0.1)
 	_lui._preparer_le_bond(_lui._vers_le_heros())
-	_heros.global_position += Vector3(4.0, 0.0, -3.0)
+	_heros.global_position += Vector3(8.0, 0.0, -3.0)
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 	await _attendre(1.0)
-	_verifier(_lui.global_position.y > -0.5 and _lui.global_position.length() < 21.6, "bondi vers le vide : il reste dans la cour, à %.1f m de l'anneau" % _lui.global_position.length())
+	_verifier(_lui.global_position.y > -0.5 and Vector2(_lui.global_position.x, _lui.global_position.z).length() < float(_lui.regles["cour_m"]) + 0.6, "bondi vers le bord : il reste dans sa cour, à %.1f m de l'anneau" % _lui.global_position.length())
 
 
 # Le bord cassé dit la vérité : il déborde un peu, il n'empiète jamais.
@@ -308,11 +482,14 @@ func _corps() -> void:
 func _fauche() -> void:
 	for saute: bool in [false, true]:
 		await _reveille()
-		_lui.global_position = Vector3(0.0, 0.1, 9.5)
-		_lui.ficelle.tirer(Vector2(0.0, 9.5))
-		_heros.global_position = Vector3(5.5 * sin(0.7), 0.2, 5.5 * cos(0.7))
+		_heros.global_position = Vector3(8.0 * sin(0.7), 0.2, 8.0 * cos(0.7))
 		await _attendre(0.2)
-		_verifier(_lui._peut_faucher(), "le héros est à portée de sa chaîne")
+		_lui.global_position = Vector3(0.0, 0.1, 15.5)  # posé après : il court, en 0,2 s il ferait 2,6 m
+		_lui.ficelle.tirer(Vector2(0.0, 15.5))
+		await physics_frame
+		_verifier(_lui._peut_faucher(), "le héros est à portée de sa chaîne (bras %.1f m, héros à %.1f m, %.0f°)" % [
+			_lui._plat(_lui.global_position).distance_to(_lui.ficelle.depart()),
+			_lui._plat(_heros.global_position).distance_to(_lui.ficelle.depart()), rad_to_deg(absf(_lui._angle_du_heros()))])
 		_lui._preparer_la_fauche()
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.FAUCHE, 2.0)
 		var pilote := Pilote.new(_heros, _cour, _lui)
@@ -325,7 +502,7 @@ func _fauche() -> void:
 		if saute:
 			_verifier("saute fauche" in _faits and _part_perdue() == 0.0, "il saute par-dessus la chaîne : rien")
 		else:
-			_verifier("touche fauche" in _faits and absf(_part_perdue() - 0.15) < 0.06, "resté debout : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche fauche" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "resté debout : %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -345,30 +522,85 @@ func _etrangle() -> void:
 	_verifier(is_equal_approx(_lui.part_qui_passe(), 1.0), "ses coups passent entiers")
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 10.0)
 	_verifier(_lui.debout() == 5 and _lui.ficelle.libre() > 12.0 - 1.5, "il arrache la pierre et retrouve sa chaîne")
-	_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "ses coups ne passent presque plus")
+	_verifier(is_equal_approx(_lui.part_qui_passe(), float(_lui.regles["passe_hors_ouverture"])), "ses coups ne passent presque plus")
+
+
+# Pris derrière une pierre, le héros hors d'atteinte : en cinq secondes au plus, elle cède.
+func _cede() -> void:
+	await _reveille()
+	_lui.enrouler_autour(0, 1.5)
+	_heros.global_position = _a_l_oppose(0)
+	_verifier(_lui.ficelle.derniere() == 0, "sa chaîne est prise autour de la pierre 0, %.1f m libres" % _lui.ficelle.libre())
+	for i in 8:
+		await _attendre(0.5)
+		print("       %.1f s : lui en (%.1f, %.1f), %s, %.1f m libres, retenu %s, contre %d pierre(s)" % [i * 0.5, _lui.global_position.x, _lui.global_position.z,
+			_lui.Garm.keys()[_lui.fait_quoi], _lui.ficelle.libre(), _lui._elle_le_retient(), _lui.ficelle.contacts.size()])
+		if _lui._elle_le_retient() or _lui.fait_quoi == _lui.Garm.SECOUE:
+			break
+	_verifier(_lui._elle_le_retient() or _lui.fait_quoi == _lui.Garm.SECOUE, "il est au bout, le héros hors d'atteinte")
+	var temps := await _jusqu_a(func() -> bool: return "arrache 0" in _faits, 8.0)
+	_verifier("arrache 0" in _faits and temps <= 5.0, "il arrache la pierre en %.1f s" % temps)
+	_verifier(_faits.count("fend 0") == 3, "trois secousses avant (%d)" % _faits.count("fend 0"))
+	_verifier(_lui.debout() == 5 and not 0 in _lui.ficelle.pierres, "la pierre est à terre, la chaîne libérée")
+	await _attendre(1.2)
+	_verifier(_lui.menace() and _lui.historique.back() in ["charge", "bond"], "il repart aussitôt à la charge (%s)" % _lui.historique.back())
+	for mot: String in ["chaîne : pierre 0", "tire sur la pierre 0", "la pierre 0 se fend : secousse 3 sur 3", "arrache la pierre 0 (elle le retenait)", "la pierre a cédé"]:
+		_verifier(_journal.any(func(ligne: String) -> bool: return ligne.contains(mot)), "au journal : « %s »" % mot)
+	# Revenu à sa portée pendant qu'il tire : il lâche, la pierre garde ses fentes.
+	await _reveille()
+	_lui.enrouler_autour(1, 1.5)
+	_heros.global_position = _a_l_oppose(1)
+	await _jusqu_a(func() -> bool: return "fend 1" in _faits, 6.0)
+	_heros.global_position = _lui.global_position - _lui._devant() * 8.0 + Vector3(0.0, 0.2, 0.0)
+	await _attendre(0.3)
+	_verifier(_faits.count("fend 1") >= 1 and _lui.fait_quoi != _lui.Garm.SECOUE and _lui.debout() == 6, "le héros revient : il lâche la pierre")
+
+
+# De l'autre côté de l'anneau que la pierre [param i], à 30 m : hors de sa portée.
+func _a_l_oppose(i: int) -> Vector3:
+	var pierre: Node3D = _lui._pierres[i]
+	var u := Vector3(pierre.global_position.x, 0.0, pierre.global_position.z).normalized()
+	return Vector3(0.0, 0.2, 0.0) - u * 30.0
+
+
+# Bien enroulé à temps, il s'étrangle avant que la pierre cède.
+func _enroule() -> void:
+	await _reveille()
+	_heros.global_position = _a_l_oppose(0)
+	_lui.enrouler_autour(0, 3.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.ETRANGLE, 1.0)
+	_verifier(_lui.fait_quoi == _lui.Garm.ETRANGLE and not "fend 0" in _faits, "trois tours serrés : étranglé (%.1f m libres)" % _lui.ficelle.libre())
 
 
 # La pierre arrachée tombe vers le héros : dans la bande dessinée, et là seulement.
 func _pierre() -> void:
 	for bouge: bool in [false, true]:
 		await _reveille()
-		_lui.ficelle.tirer(Vector2(15.0, 4.0))
-		_lui.global_position = Vector3(15.0, 0.1, 0.5)
-		_lui.ficelle.tirer(Vector2(15.0, 0.5))
+		var p0: Vector3 = _lui._pierres[0].global_position
+		var u := Vector3(p0.x, 0.0, p0.z).normalized()
+		var t := u.cross(Vector3.UP)
+		var tour := p0 + u * 7.0 + t * 7.0
+		_lui.ficelle.tirer(Vector2(tour.x, tour.z))
+		tour = p0 + u * 7.0 + t * 1.0
+		_lui.global_position = Vector3(tour.x, 0.1, tour.z)
+		_lui.ficelle.tirer(Vector2(tour.x, tour.z))
 		var rang: int = _lui.ficelle.derniere()
+		_verifier(rang == 0, "sa chaîne a pris la pierre 0 (%d)" % rang)
+		if rang < 0:
+			return
 		var pierre: Node3D = _lui._pierres[rang]
-		_heros.global_position = pierre.global_position + Vector3(-3.0, 0.2, 0.0)
+		_heros.global_position = pierre.global_position - u * 6.0 + Vector3(0.0, 0.2, 0.0)
 		_lui._s_etrangler()
 		_lui._reste = 0.1
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.CHUTE, 3.0)
 		_verifier(_lui.fait_quoi == _lui.Garm.CHUTE and _lui._est_dans_la_zone(_heros), "il l'arrache : elle tombe vers le héros, zone dessinée")
 		if bouge:
-			_heros.global_position += Vector3(0.0, 0.0, 1.8)
+			_heros.global_position += t * (float(_lui.regles["pierre"]["large_m"]) / 2.0 + 1.5)
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 		if bouge:
-			_verifier("evite pierre" in _faits and _part_perdue() == 0.0, "1,8 m de côté : rien")
+			_verifier("evite pierre" in _faits and _part_perdue() == 0.0, "sorti de côté : rien")
 		else:
-			_verifier("touche pierre" in _faits and absf(_part_perdue() - 0.25) < 0.08, "resté dessous : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche pierre" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["majeure"])) < 0.08, "resté dessous : %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 		_verifier(_lui.debout() == 5 and pierre.global_basis.y.y < 0.35, "elle est couchée")
 
@@ -380,23 +612,26 @@ func _glace() -> void:
 		await _reveille()
 		_cour.glisse = glisse
 		_lui.global_position = Vector3(0.0, 0.1, -6.0)
+		_lui.ficelle.tirer(Vector2(0.0, -6.0))
 		_heros.global_position = Vector3(0.0, 0.2, -1.0)
 		await _attendre(0.1)
 		_lui._preparer_le_bond(_lui._vers_le_heros())
 		var arrivee: float = _lui.global_position.z + float(_lui.coup["portee_m"])
-		_heros.global_position += Vector3(3.0, 0.0, 0.0)
+		_heros.global_position += Vector3(6.0, 0.0, 0.0)
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 4.0)
 		alles.append(_lui.global_position.z - arrivee)
-	_verifier(absf(alles[0]) < 0.6 and absf(alles[1] - 7.5) < 0.8, "hors de la glace il s'arrête (%.1f m), dessus elle l'emporte (%.1f m)" % alles)
+	var emporte := float(_lui.regles["glace"]["emporte_m"]) * 3.0
+	_verifier(absf(alles[0]) < 0.8 and absf(alles[1] - emporte) < emporte * 0.12, "hors de la glace il s'arrête (%.1f m), dessus elle l'emporte (%.1f m)" % alles)
 	await _reveille()
 	_cour.glisse = 3.0
 	var pierre: Node3D = _lui._pierres[0]
-	_lui.global_position = pierre.global_position + Vector3(0.0, 0.1, -11.0)
+	var u := Vector3(pierre.global_position.x, 0.0, pierre.global_position.z).normalized()
+	_lui.global_position = u * 1.0 + Vector3(0.0, 0.1, 0.0)
 	_lui.ficelle.tirer(Vector2(_lui.global_position.x, _lui.global_position.z))
-	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 4.0)
+	_heros.global_position = _lui.global_position + u * 10.0 + Vector3(0.0, 0.1, 0.0)
 	await _attendre(0.1)
 	_lui._preparer_le_bond(_lui._vers_le_heros())
-	_heros.global_position += Vector3(4.0, 0.0, 0.0)
+	_heros.global_position += u.cross(Vector3.UP) * 7.0
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 4.0)
 	_verifier("heurte" in _faits and is_equal_approx(_lui.part_qui_passe(), 1.0), "envoyé dans une pierre : assommé, à découvert %.1f s" % _lui._reste)
 
@@ -405,11 +640,14 @@ func _glace() -> void:
 func _hurle() -> void:
 	for bouge: bool in [false, true]:
 		await _reveille()
-		_lui.ficelle.longueur = 9.0
-		_lui.global_position = Vector3(0.0, 0.1, 8.9)
-		_lui.ficelle.tirer(Vector2(0.0, 8.9))
+		_lui.ficelle.longueur = 12.0
+		_lui.global_position = Vector3(0.0, 0.1, 11.9)
+		_lui.ficelle.tirer(Vector2(0.0, 11.9))
 		_lui._prochain = 0.0
-		_heros.global_position = Vector3(0.0, 0.2, 19.0)
+		_lui._hors_portee = 1.0
+		for nom: String in _lui.regles["choix"]["poids"]:
+			_lui.regles["choix"]["poids"][nom] = [0, 0, 0]  # seulement la glace
+		_heros.global_position = Vector3(0.0, 0.2, 30.0)
 		_heros.cap = PI / 2.0
 		await _jusqu_a(func() -> bool: return "hurle" in _faits, 5.0)
 		_verifier("hurle" in _faits, "le héros hors de portée : il hurle")
@@ -428,8 +666,12 @@ func _hurle() -> void:
 	# Encore plus loin, ce n'est plus un combat.
 	_lui.regles["abandon"]["au_dela_m"] = 15.0
 	_lui.personnage.modifier_pv(-100)
-	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.DORT, 6.0)
-	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.vie_restante() == 100 and _cour.retour_permis(), "enfui : il se recouche, sa vie revient, le retour aussi")
+	_heros.global_position = Vector3(0.0, 0.2, 36.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.DORT, 9.0)
+	await _attendre(0.2)
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.vie_restante() == 100 and _cour.retour_permis(),
+		"enfui : il se recouche, sa vie revient, le retour aussi (état %s, vie %d, retour %s, héros à %.0f m)" % [
+		_lui.Garm.keys()[_lui.fait_quoi], _lui.vie_restante(), _cour.retour_permis(), _lui._loin_de_l_anneau()])
 
 
 # Les six pierres tombées, on peut encore gagner.
@@ -437,10 +679,10 @@ func _sans_pierre() -> void:
 	await _reveille()
 	for i in 6:
 		_lui.ficelle.oter(i)
-	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 6.0)
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.2, 10.0)
 	await _attendre(0.1)
 	_lui._preparer_le_bond(_lui._vers_le_heros())
-	_heros.global_position += Vector3(3.0, 0.0, 0.0)
+	_heros.global_position += Vector3(6.0, 0.0, 0.0)
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 	_verifier(is_equal_approx(_lui.part_qui_passe(), 1.0) and _lui._reste > 2.0, "un bond manqué le laisse à découvert")
 
@@ -474,13 +716,13 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 	var duree: float = _cour.combat.duree
 	if not _combat.est_vivant():
 		await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
-	return {"gagne": gagne, "duree": duree}
+	return {"gagne": gagne, "duree": duree, "reste": 100.0 * _lui.personnage.obtenir_pv() / _lui.pv_max}
 
 
 func _combats() -> void:
 	var durees := []
 	for graine in range(1, 6):
-		var issue := await _un_combat("tours", graine, 0.05)
+		var issue := await _un_combat("tours", graine, 0.05, 420.0)
 		if issue["gagne"]:
 			durees.append(issue["duree"])
 	_verifier(durees.size() >= 3, "le pilote gagne au moins 3 fois sur 5 (%d) : le combat est dur, c'est voulu" % durees.size())
@@ -488,14 +730,16 @@ func _combats() -> void:
 		return
 	durees.sort()
 	print("DUREE PILOTE : de %.0f à %.0f s, au milieu %.0f s" % [durees[0], durees[-1], durees[durees.size() / 2]])
-	_verifier(durees[durees.size() / 2] > 90.0 and durees[durees.size() / 2] < 150.0, "environ deux minutes")
+	# Voulu à 5 minutes pour un joueur : environ 200 s pour le pilote, qui va une fois et demie plus vite.
+	# Si un essai passe sous 190 s, on allonge le combat, on ne touche plus à la borne.
+	_verifier(durees[durees.size() / 2] > 190.0 and durees[durees.size() / 2] < 320.0, "plus de 3 min 10 pour le pilote (5 min pour un joueur) : au milieu %.0f s" % durees[durees.size() / 2])
 
 
-# Sans se servir de la chaîne, on ne gagne pas.
+# Sans se servir de la chaîne, on ne gagne pas : à 5 minutes, il garde au moins un quart de sa vie.
 func _fautifs() -> void:
 	for style: String in ["rien", "droit", "hasard"]:
-		var issue := await _un_combat(style, 1, 0.0, 240.0)
-		_verifier(not issue["gagne"], "« %s » ne gagne pas" % style)
+		var issue := await _un_combat(style, 1, 0.0, 300.0)
+		_verifier(not issue["gagne"] and float(issue["reste"]) >= 25.0, "« %s » ne gagne pas : il lui reste %d %% à la fin" % [style, roundi(issue["reste"])])
 
 
 # /garm emmène toujours au combat ; une deuxième fois, elle le remet à neuf.
@@ -532,6 +776,11 @@ func _commande() -> void:
 	await _attendre(0.2)
 	_verifier(passage.nom == "cour_de_garm" and cour.combat.garm.fait_quoi == cour.combat.garm.Garm.DORT and cour.combat.garm.debout() == 6
 		and cour.retour_permis(), "/garm sur place : tout est à neuf, il reste chez Garm")
+	Commandes.executer("/garm pierre")
+	await _attendre(0.2)
+	_verifier(cour.combat.garm.en_combat() and cour.combat.garm.ficelle.derniere() == 0, "/garm pierre : réveillé, la chaîne prise autour d'une pierre")
+	Commandes.executer("/garm")
+	await _attendre(0.2)
 	passage.revenir(_heros)
 	await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0)
 	_verifier(_heros.global_position.distance_to(depart) < 1.5, "le retour ramène d'où il venait (à %.1f m)" % _heros.global_position.distance_to(depart))

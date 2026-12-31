@@ -15,6 +15,10 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
 const Matieres := preload("res://scripts/ambiance_matieres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
+const OmbresDuDecor := preload("res://scripts/ombres_du_decor.gd")
+## « decoupes » d'un choix d'ombres : les parts de l'image d'ombre du soleil.
+const DECOUPES := {1: DirectionalLight3D.SHADOW_ORTHOGONAL, 2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}
 const REGLAGE_DES_OMBRES := "rendering/lights_and_shadows/directional_shadow/"
 ## Le groupe appelé par les îles volantes qui arrivent.
 const GROUPE_ILES := &"pierre_des_iles"
@@ -28,11 +32,13 @@ const GROUPE_OMBRES := &"ombres_du_soleil"
 ## Le choix fait dans F1, gardé quand la carte se recharge ; vide : celui des données.
 static var ombres_choisies := ""
 
-var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+# Au moment d'entrer dans la carte : c'est elle qui dit quel monde est ouvert.
+@onready var reglages := Monde.donnees(CHEMIN_REGLAGES)
 ## Côté, en pixels, de l'image où le soleil dessine ses ombres ; 0 : celui de project.godot.
 var carte_des_ombres := 0
 var _matieres := Matieres.new()
 var _ombres_avant := {}  # les ombres de la scène, pour y revenir
+var _ombres_du_decor := OmbresDuDecor.new()
 
 
 func _ready() -> void:
@@ -56,12 +62,17 @@ func _ready() -> void:
 		var dome := Dome.new()
 		dome.name = "Dome"
 		dome.reglages = reglages["dome"]
-		dome.sol = monde.get_parent().get_node("Terrain/Sol/Mesh")
+		if Monde.ouvert == "":
+			dome.sol = monde.get_parent().get_node("Terrain/Sol/Mesh")
+		else:
+			var milieu := Monde.etendue(Rect2()).get_center()
+			dome.position = Vector3(milieu.x, 0.0, milieu.y)
 		add_child(dome)
 
 
 func _exit_tree() -> void:
 	_matieres.rendre()
+	_ombres_du_decor.oublier()
 	if carte_des_ombres > 0:
 		_dessiner_les_ombres(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "size"))
 	if not _ombres_avant.is_empty():
@@ -105,6 +116,8 @@ func _alleger_les_ombres() -> void:
 		"distance_m": lumiere.directional_shadow_max_distance,
 		"partage": lumiere.directional_shadow_split_1,
 		"douceur": int(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "soft_shadow_filter_quality")),
+		"decoupes": DECOUPES.find_key(lumiere.directional_shadow_mode),
+		"sans_ombre": {},
 	}
 	add_to_group(GROUPE_OMBRES)
 	_regler_les_ombres(ombres_choisies if ombres_choisies != "" else reglages["ombres_au_loin"]["depart"], "à l'ouverture")
@@ -119,10 +132,13 @@ func _regler_les_ombres(id: String, quand: String) -> void:
 	var lumiere := get_node(soleil) as DirectionalLight3D
 	lumiere.directional_shadow_max_distance = r["distance_m"]
 	lumiere.directional_shadow_split_1 = r["partage"]
+	lumiere.directional_shadow_mode = DECOUPES[int(r["decoupes"])]
+	var coupees := _ombres_du_decor.regler((get_node(environnement) as Node).get_parent(), r["sans_ombre"])
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(r["douceur"]))
 	_dessiner_les_ombres(int(r["carte_px"]))
-	get_node("/root/Debug").noter("image", "ombres du soleil %s : %s, jusqu'à %.0f m, première part %.0f m, image de %d pixels, douceur %d" % [
-		quand, r.get("nom", id), r["distance_m"], r["distance_m"] * r["partage"], int(r["carte_px"]), int(r["douceur"])])
+	get_node("/root/Debug").noter("image", "ombres du soleil %s : %s, jusqu'à %.0f m, en %d part(s), première part %.0f m, image de %d pixels, douceur %d, décor sans ombre : %s" % [
+		quand, r.get("nom", id), r["distance_m"], int(r["decoupes"]), r["distance_m"] * r["partage"], int(r["carte_px"]), int(r["douceur"]),
+		"non" if r["sans_ombre"].is_empty() else "%d objets déjà, la suite à son arrivée" % coupees])
 
 
 func _eclairer(e: Environment, r: Dictionary) -> void:

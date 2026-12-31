@@ -70,6 +70,8 @@ func _premier_coup(c: Dictionary, arme: String, attaque: int) -> int:
 	_joueur.get_node("Ciblage").choisir(vise)
 	_joueur.get_node("CombatJoueur/CoupAutomatique").engagee = false
 	_premiers.clear()
+	if c["id"] == "rouvrir_plaies":  # le Sicaire rouvre des plaies : il lui en faut (sicaire.gd)
+		_combat.sorts_talents.sicaire.ouvrir(vise, 5)
 	if not _combat.lancer(c["id"]):
 		return 0
 	for i in ATTENTE:
@@ -113,10 +115,11 @@ func _les_chocs() -> void:
 	print("\n-- Ce qui se calcule à part --")
 	await _armer("arc")
 	var vraie: int = _donnees.attaque_automatique()
-	var sans := {"suivre": _donnees.suivre_l_attaque(500.0), "ultime": RegleUltimes.total(_combat)}
+	var pluie: Dictionary = _donnees.capacite("pluie_fleches_elfe")
+	var sans := {"suivre": _donnees.suivre_l_attaque(500.0), "ultime": _donnees.degats_du_sort(int(pluie["degats"]), pluie, _combat.bonus_degats)}
 	_verifier(sans["suivre"] == 500.0, "sans /degats, rien ne change")
 	_donnees.attaque_fixee = vraie
-	_verifier(is_equal_approx(_donnees.suivre_l_attaque(500.0), 500.0) and is_equal_approx(RegleUltimes.total(_combat), sans["ultime"]),
+	_verifier(is_equal_approx(_donnees.suivre_l_attaque(500.0), 500.0) and absi(_donnees.degats_du_sort(int(pluie["degats"]), pluie, _combat.bonus_degats) - sans["ultime"]) <= 1,
 		"fixée à sa vraie force (%d) : les mêmes dégâts que sans" % vraie)
 	_donnees.attaque_fixee = vraie * 2
 	_verifier(is_equal_approx(_donnees.suivre_l_attaque(500.0), 1000.0), "fixée au double : un choc et la morsure du loup doublent")

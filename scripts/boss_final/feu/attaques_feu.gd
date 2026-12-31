@@ -25,6 +25,8 @@ signal touche(joueur: Node3D, quoi: String)
 signal evite(joueur: Node3D, quoi: String)
 ## [param depuis] : le point du lac d'où l'oiseau est parti.
 signal pare(joueur: Node3D, depuis: Vector2)
+## Une ligne de feu coupe le lac : à combien de mètres du milieu.
+signal ligne_de_feu(du_milieu_m: float)
 
 const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
 const Dessins := preload("res://scripts/boss_final/feu/dessins_feu.gd")
@@ -54,7 +56,7 @@ class Attaque:
 	var depart := Vector3.ZERO
 	var visuel: Node3D
 	var zone: Annonce          # ce que la lave fait avant le coup
-	var habit: ShaderMaterial    # la vague, ou les plumes
+	var habit: ShaderMaterial    # la vague, les plumes, ou les ronds de braise de la vague rase
 	var flammes: ShaderMaterial
 
 
@@ -282,6 +284,11 @@ func _s_approcher(a: Attaque, part: float) -> void:
 	a.oiseau.se_tourner(Vector3(-a.centre.x, 0.0, -a.centre.y) + to_local(a.joueur.global_position))
 	_grandir(a, lerpf(3.2, 1.6, part))
 	a.flammes.set_shader_parameter("force", lerpf(0.2, 0.9, part))
+	# Les ronds courent à l'allure de la vague : au coup, ils ont déjà passé le joueur.
+	var course := (a.annonce - a.restant) * float(fiche["vague_rase"]["vitesse"])
+	a.habit.set_shader_parameter("course_m", course)
+	a.habit.set_shader_parameter("jusqu_a_m", course)
+	a.habit.set_shader_parameter("force", lerpf(0.5, 1.0, part))
 
 
 func _partir(a: Attaque) -> void:
@@ -335,6 +342,7 @@ func _partir_en_rond(a: Attaque) -> void:
 	a.active = true
 	a.avance = 0.5
 	a.flammes.set_shader_parameter("force", 1.0)
+	a.habit.set_shader_parameter("force", 1.0)
 
 
 func _poursuivre(a: Attaque, delta: float) -> void:
@@ -372,6 +380,7 @@ func _traverser(a: Attaque, delta: float) -> void:
 	if part >= 1.0:
 		if a.sorte == "traversee":
 			_bruler(debut + a.direction * 6.0, ici - a.direction * 6.0)
+			ligne_de_feu.emit(absf(a.centre.cross(a.direction)))
 		_relever(a.oiseau)
 		_finir(a)
 
@@ -414,6 +423,7 @@ func _courir_en_rond(a: Attaque, delta: float) -> void:
 	var reglage: Dictionary = fiche["vague_rase"]
 	a.avance += float(reglage["vitesse"]) * delta
 	_grandir(a, a.avance)
+	a.habit.set_shader_parameter("front_m", a.avance)
 	var restent := false
 	for joueur in touchables.call():
 		if joueur in a.passes:
@@ -511,13 +521,16 @@ func _s_eteindre(a: Attaque) -> void:
 	var visuel := a.visuel
 	var baisse := visuel.create_tween()
 	baisse.tween_method(func(force: float) -> void:
-		a.flammes.set_shader_parameter("force", force), 1.0, 0.0, 0.3)
+		a.flammes.set_shader_parameter("force", force)
+		if a.habit != null:
+			a.habit.set_shader_parameter("force", force), 1.0, 0.0, 0.3)
 	baisse.tween_callback(visuel.queue_free)
 
 
 func _grandir(a: Attaque, rayon: float) -> void:
 	a.visuel.position = Vector3(a.centre.x, 0.0, a.centre.y)
 	a.flammes.set_shader_parameter("rayon", rayon)
+	a.habit.set_shader_parameter("milieu", -a.centre)
 
 
 # L'annonce suit sa cible sur le lac.
@@ -577,6 +590,7 @@ func _dessiner(a: Attaque) -> void:
 		"vague_rase":
 			a.flammes = Flammes.rond(a.visuel, rayon_lac * 1.4, float(fiche["vague_rase"]["hauteur_m"]),
 				float(fiche["vague_rase"]["epaisseur_m"]), Color(fiche["couleur_rase"])).matiere
+			a.habit = Dessins.onde(a.visuel, fiche["vague_rase"]["signe"], rayon_lac * 1.4, rayon_lac + rive_m)
 			_grandir(a, 3.2)
 		"aile_rase":
 			a.flammes = Flammes.ligne(a.visuel, 0.0, float(fiche["aile_rase"]["longueur_m"]),

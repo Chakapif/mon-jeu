@@ -36,6 +36,7 @@ var _colonnes := Vector3.ZERO
 var _colonnes_voulues := Vector3.ZERO
 var _allee := 0.0
 var _allee_voulue := 0.0
+var _trou := Vector3.ZERO
 var _hasard := RandomNumberGenerator.new()
 
 
@@ -149,7 +150,18 @@ func frapper_le_sol() -> void:
 
 ## La foule s'ouvre autour du héros : il n'est jamais dans un corps qu'il ne peut pas frapper.
 func s_ouvrir(ou: Vector3, rayon: float) -> void:
-	_regler("trou", Vector3(ou.x, ou.z, rayon))
+	_trou = Vector3(ou.x, ou.z, rayon)
+	_regler("trou", _trou)
+
+
+## Le trou ouvert autour du héros : x, z, rayon (0 : aucun).
+func trou() -> Vector3:
+	return _trou
+
+
+## De 0 à 1 : la foule s'écarte devant la porte, pour le bélier.
+func allee() -> float:
+	return _allee
 
 
 ## La charge part de [param d_ou] vers [param sens] ; renverser() dit ensuite où elle en est.
@@ -158,10 +170,11 @@ func charger(d_ou: Vector2, sens: Vector2, vitesse: float) -> void:
 	_regler("choc_vitesse", vitesse)
 
 
-## [param metres] : le chemin de la charge dans la cour. [param dehors] de 0 à 1 : ce qui s'est effondré au loin.
-func renverser(metres: float, dehors: float) -> void:
+## [param metres] : le chemin de la charge dans la cour. [param fuite] : au loin, jusqu'où la
+## débandade est allée autour du choc (m).
+func renverser(metres: float, fuite: float) -> void:
 	_regler("choc_m", metres)
-	_regler("deroute", dehors)
+	_regler("fuite_m", fuite)
 
 
 func _regler(nom: String, valeur: Variant) -> void:

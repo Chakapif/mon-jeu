@@ -21,8 +21,6 @@ const IMMORTEL := "res://scripts/immortel.gd"
 ## Un test le change avant d'ouvrir la carte.
 static var dossier := "user://decouverte"
 static var en_cours := false
-## Ce qui passe de chaque coup reçu : moins de 1 après « un coup de main » (decouverte.gd).
-static var part_des_coups := 1.0
 
 static var _avant := {}  # script -> le chemin à remettre
 
@@ -42,7 +40,6 @@ static func commencer() -> void:
 	if en_cours:
 		return
 	en_cours = true
-	part_des_coups = 1.0
 	DirAccess.make_dir_recursive_absolute(dossier)
 	_detourner(PETITES, "fichier", "fenetres.json")
 	_detourner(TERMINAL, "fichier_chat", "chat.json")
@@ -51,7 +48,6 @@ static func commencer() -> void:
 
 static func finir() -> void:
 	en_cours = false
-	part_des_coups = 1.0
 	for chemin: String in _avant:
 		load(chemin).set(_avant[chemin][0], _avant[chemin][1])
 	_avant.clear()

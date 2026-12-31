@@ -119,7 +119,9 @@ func vers_le_combat() -> bool:
 
 ## Le monde où mène le portail qui est là, ou le prochain.
 func monde_suivant() -> String:
-	var mondes: Array = fiche["mondes"]
+	# Un monde dont le système est éteint n'existe pas ici : on passe au suivant.
+	var permis: Dictionary = PassageMonde.mondes()
+	var mondes: Array = fiche["mondes"].filter(func(nom_du_monde: String) -> bool: return permis.has(nom_du_monde))
 	return mondes[int(memoire.get("voyages", 0)) % mondes.size()]
 
 
@@ -253,6 +255,7 @@ func _partir_au_combat() -> void:
 		return
 	_menace.regler(0.0)
 	_fin_dans = -1.0  # le portail l'attend, quel que soit le temps du combat
+	await _combat.attendre()
 	if not _combat.lancer(qui):
 		noter("le combat ne s'ouvre pas")
 		se_degager(QUITTE)

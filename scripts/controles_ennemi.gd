@@ -19,7 +19,8 @@ extends Node
 ## suit les signaux. Réglages : data/controles.json, système « controles ».
 ##
 ## ennemi.gd ne connaît que tenir() (au début de chaque image) et
-## encaisse_sans_broncher() (quand il est blessé). Code maison : Godot fournit le
+## encaisse_sans_broncher() (quand il est blessé). Tué étourdi, il en garde la marque
+## MORT_ETOURDI (equarrisseur.gd). Code maison : Godot fournit le
 ## déplacement (move_and_slide) et la carte des chemins, pas ces états.
 
 ## Un contrôle vient de prendre : "repousser", "etourdir" ou "ralentir".
@@ -35,6 +36,7 @@ signal envole
 signal atterri
 
 const NOM := "Controles"
+const MORT_ETOURDI := &"mort_etourdi"
 const Signes := preload("res://scripts/signes_controles.gd")
 const Calques := preload("res://scripts/calques.gd")
 const MiseATerre := preload("res://scripts/mise_a_terre.gd")
@@ -291,6 +293,12 @@ func ralentir(part: float, secondes: float) -> bool:
 	return true
 
 
+## Un boss ou un gardien, que rien ne retient : il va seulement moins vite un instant.
+func alourdir(part: float, secondes: float) -> void:
+	if _ennemi.est_vivant() and "vitesse" in _ennemi and _ralenti <= 0.0:
+		_freiner(part, secondes)
+
+
 ## Il ne marche plus, mais peut frapper ce qui est à sa portée. [param suite] :
 ## second temps d'un ralentissement accepté juste avant, avec lequel il compte
 ## pour un seul.
@@ -524,8 +532,10 @@ func _verifier_le_sol() -> void:
 	_sol_a_verifier = false
 	if _sait_revenir():
 		return
+	# Le bout du chemin vers le dernier point sûr ; aucun chemin : ce point-là, droit devant.
+	var route: PackedVector3Array = _ennemi._navigation.chemin(_dernier_sur, _ennemi.global_position)
 	_retour = _regles["sol"]["retour_max_s"]
-	_but = _ennemi._navigation.chemin(_dernier_sur, _ennemi.global_position)[-1]
+	_but = route[-1] if not route.is_empty() else _dernier_sur
 	_ennemi._jouer(_ennemi.anim_poursuite)
 
 
@@ -675,6 +685,8 @@ func _tout_arreter() -> void:
 		_terre.arreter()
 	_rendre_sa_vitesse()
 	_pousse = 0.0
+	if _etourdi > 0.0:
+		_ennemi.set_meta(MORT_ETOURDI, true)
 	_etourdi = 0.0
 	_ralenti = 0.0
 	_retour = 0.0

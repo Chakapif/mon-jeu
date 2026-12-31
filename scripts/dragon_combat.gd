@@ -33,9 +33,11 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Runes := preload("res://scripts/runes_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
 signal revenu
@@ -47,6 +49,7 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_combat.json"
 const MESSAGE_AU_SOL := "Il faut l'attaquer en vol"
 const MESSAGE_EN_VOL := "Il se posera sur la dernière île"
 const MESSAGE_HORS_DE_L_ILE := "Remonte sur l'île pour le toucher"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 enum Situation { VIVANT, CHUTE, CADAVRE, DISPARU }
 
@@ -634,6 +637,7 @@ func _regler_la_vie() -> void:
 	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
 	var base := VieSelonNiveau.vie_dragon(_joueur, _reference()) if Catalogue.systeme_actif("vie_selon_niveau") \
 			else int(reglages["points_de_vie"])
+	base = roundi(base * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon" if ile == null else "dragon_ile")
 	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie * (duel.part_de_vie_de_vorndrak() if duel != null else 1.0))
 	var ancienne: int = cible.personnage.obtenir_pv_max()
@@ -845,7 +849,11 @@ func _s_ecraser() -> void:
 			_sol_chute.z - _depart_chute.origin.z).length()])
 	var gains: Dictionary = reglages["butin"]
 	cible.apparence = _dragon.corps()
-	cible.laisser(Butin.du_boss(gains, tirage))
+	if GainsFixes.actif():  # sans hasard : sa pièce, une seule fois par héros (ennemi:vorndrak)
+		var fixes := GainsFixes.gagner(get_node("/root/Joueur"), "ennemi:vorndrak")  # il l'écrit au journal
+		cible.laisser({} if fixes.is_empty() else fixes[0])
+	else:
+		cible.laisser(Butin.du_boss(gains, tirage))
 	cible.duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre_s"])
 	_fin_du_corps = cible.duree_cadavre
 	cible.butin_pris.connect(_sur_fouille)
@@ -857,7 +865,7 @@ func _s_ecraser() -> void:
 # Vide, il part sans tarder.
 func _sur_fouille() -> void:
 	_fin_du_corps = minf(_fin_du_corps,
-			_temps + float(Catalogue.reglages_butin()["duree_cadavre_fouille"]))
+			_temps + Metiers.corps_fouille_s())
 
 
 func _attendre(delta: float) -> void:

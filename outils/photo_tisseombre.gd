@@ -6,6 +6,7 @@ extends SceneTree
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
 ##   ... -- dossier tenue : le héros avec son arc et son armure, puis la tenue prêtée.
+##   ... -- dossier dispersion : avant, à l'entrée, pendant, à la sortie, puis pendant, de nuit.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -53,6 +54,7 @@ func _lancer() -> void:
 	p.repit = false
 	_t = _scene.get_node("FaconsDeJouer/Tisseombre")
 	_t.explique = true
+	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
 	if "tenue" in mots:
 		await _la_tenue(p)
 		quit()
@@ -66,6 +68,10 @@ func _lancer() -> void:
 	var combat := _joueur.get_node("CombatJoueur")
 	if "cape" in mots:
 		await _la_cape()
+		quit()
+		return
+	if "dispersion" in mots:
+		await _la_dispersion(combat)
 		quit()
 		return
 
@@ -150,6 +156,39 @@ func _la_cape() -> void:
 		_t.couper_sans_mal("photo")
 		_t._epuise = 0.0
 		await _attendre(0.5)
+
+
+# De près, de trois quarts : la brume de Dispersion, puis la même la nuit (soleil éteint).
+func _la_dispersion(combat: Node) -> void:
+	_cacher_l_interface()
+	var camera := Camera3D.new()
+	camera.fov = 45.0
+	_scene.add_child(camera)
+	var vers: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(35.0))
+	camera.look_at_from_position(_joueur.global_position + vers * 4.2 + Vector3.UP * 1.6,
+		_joueur.global_position + Vector3.UP * 1.0)
+	camera.current = true
+	var duree := float(Tisseombre.reglages()["dispersion"]["duree_s"])
+	await _attendre(0.5)
+	await _prendre("dispersion-1-avant")
+	combat.lancer(Tisseombre.DISPERSION)
+	await _attendre(0.25)
+	await _prendre("dispersion-2-entree")
+	await _attendre(2.5)
+	await _prendre("dispersion-3-pendant")
+	await _attendre(duree - 2.6)
+	await _prendre("dispersion-4-sortie")
+	await _attendre(1.5)
+	for lampe: DirectionalLight3D in _scene.find_children("*", "DirectionalLight3D", true, false):
+		lampe.light_energy *= 0.05
+	for monde: WorldEnvironment in _scene.find_children("*", "WorldEnvironment", true, false):
+		monde.environment = monde.environment.duplicate()
+		monde.environment.ambient_light_energy *= 0.1
+		monde.environment.background_energy_multiplier *= 0.1
+	combat._recharges.clear()
+	combat.lancer(Tisseombre.DISPERSION)
+	await _attendre(1.5)
+	await _prendre("dispersion-5-nuit")
 
 
 # Le même endroit, de face et de dos : son arc et son armure, puis ce que prête le Tisseombre.

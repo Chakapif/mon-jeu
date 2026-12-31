@@ -2,6 +2,41 @@
 
 Les questions de game design sont dans les [issues](https://github.com/Chakapif/mon-jeu/issues), les grands chantiers dans la [feuille de route](./ROADMAP.md). Ici, les tâches qui restent.
 
+## Petits défauts connus
+
+Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai sauf mention, liste du 31/12, version e.
+
+- [ ] Vie maximale : une partie de la version c (niveau 60, 20 talents) rouverte sur la carte d'essai passe de 7 200 à 8 280 (essai 038185) ; pas reproduit avec une partie écrite par main (test_talents_rouverts, toutes les cartes, avec et sans bisou). Pistes : la part d'un bisou écrite dans points_de_vie_max, ou 900 points de vie d'équipement (8 280 / 1,2 − 7 200 / 1,2) comptés seulement à la réouverture
+- [ ] Quête 5 : le navire fantôme glisse sur l'herbe et traverse six arbres et un rocher ; il lui manque une mer
+- [ ] Changer de carte arrête l'image plusieurs secondes, jusqu'à 18 au retour du grand siège
+- [ ] Une vague ou les dragons peuvent arriver au milieu d'une scène de l'histoire (quêtes 4, 6, 7 et 13)
+- [ ] Quête 13 : le combat contre Cethiel peut durer dix minutes, cinq sont voulues
+- [ ] Quête 8 : dans la cour de Garm, le repère montre encore les ruines au lieu de Garm
+- [ ] Église noire : la pluie tombe dans la nef, à travers le toit
+- [ ] Début de l'histoire : deux titres s'écrivent l'un sur l'autre
+- [ ] La longue-vue en main range l'arme : on ne peut plus attaquer, et rien ne le dit (V la range)
+- [ ] Métiers : cinq os tombent par terre comme une image plate
+- [ ] Fin de la quête 1 : un clic droit sur Maëlle pendant qu'elle marche n'a rien fait, une fois
+- [ ] Portes du château : deux ferrures toutes noires, sans matière
+- [ ] Combat final : l'orbe du Sorcier est coupé à plat par le sol
+- [ ] Muraille : un ou deux pans écroulés à faire, avec une vraie pièce cassée
+- [ ] Îles volantes : les gardiens tombent trop vite au bâton et trop lentement à l'épée au niveau 1 ; monter les six îles prend un peu trop longtemps
+- [ ] Roi du tumulus : son coup « fendre » enlève 42 % de la vie au lieu de 45
+- [ ] Dragons : pendant leur duel, Vorndrak est parfois caché par le décor
+- [ ] Arène de la galerie : un poste d'ennemis est trop près de la gare
+- [ ] Combat final, le Griffon : un joueur maladroit gagne trop souvent
+- [ ] Château : un ennemi se coince devant le donjon
+- [ ] Le héros bute encore sur 24 petits obstacles en courant, dont trois rochers vers (17 ; -116) et (11 ; -132), et cinq rebords vers (-100 ; -104)
+- [ ] Chez Gaspard : dix-neuf articles, il faut faire défiler la fenêtre
+- [ ] Nécromancien : rester dans sa zone coûte moins de vie que prévu
+- [ ] Coffre personnel : le couvercle s'ouvre moins que prévu
+- [ ] Nourriture : ses cinq images sont des dessins simples, à remplacer
+- [ ] Garm : une erreur au journal quand sa cour disparaît (`scripts/barre_boss.gd`)
+- [ ] Phare : la carcasse de bateau à son pied est un modèle très lourd, à alléger si la côte ralentit
+- [ ] Minimap : la flèche montre toujours le haut (à vérifier avec un héros qui tourne)
+- [ ] Options, « Rendu de nos cartes » : jamais regardé en image
+- [ ] Coups dorés : un talent qui arrête le coup pourrait laisser le héros étourdi quand même (lu dans le code, pas essayé)
+
 ## À essayer en jouant
 
 Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
@@ -13,6 +48,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : « Tout vendre » et le cadenas : le menu du clic droit ralentit-il la vente d'un seul objet ? (#12)
 - [ ] Boutique à deux onglets (carte d'essai) : lisibilité, bord vert et prix en rouge assez visibles ? (#10)
 - [ ] Carte d'essai : l'argent de Maëlle à la place d'un objet : la bonne somme ? (#10)
+- [ ] La gare et le train, sur les deux cartes : la porte sud, le chauffeur, l'allure du tunnel, l'arrivée sur le quai ; les squelettes qui passent par la porte gênent-ils ? (#257)
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
@@ -22,6 +58,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
 - [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?
 - [ ] Carte d'essai : le lit (clic droit) : geste, durée du repos, refus après un combat, retour au lit après une mort
+- [ ] Carte d'essai : dépecer et choisir ce qu'on garde, puis forger à l'enclume en choisissant la qualité : choix clairs ? prix des recettes ? F1 donne les matières et les rangs
+- [ ] Métiers : un tas d'os et un couteau à dépecer réalistes (la dague sert de couteau)
 - [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
 - [ ] Carte d'essai : la ferme de rondins que l'on construit : belle de près, de loin et dedans ?
 - [ ] Carte d'essai : la maison attaquée (fermer la porte devant un squelette) : dégâts lisibles, durée de la porte et du mur, morceaux de tronc
@@ -67,7 +105,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
-- [ ] Carte d'essai : arbre de talents (N) : fenêtre lisible ? icônes claires ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
+- [ ] Carte d'essai : arbre de talents (N) à vingt points : chaque choix change-t-il vraiment la façon de jouer ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
 - [ ] Carte d'essai : charge, téléportation, bouclier magique, roulade, soin : les distances, les attentes et les effets conviennent-ils ? Pas de côté, Fonceur et Souplesse se comprennent-ils ? (#239)
 - [ ] Carte d'essai : Roland, le maître d'armes : sa place dans la cour, son allure, les trois arbres, l'arbre qui revient après une mort (#239)
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol. Insister pour se poser sur une île ramène au sol après 5 s : bon délai ? (#123)
@@ -88,6 +126,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
 - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
 - [ ] Carte d'essai : Cethiel et Vorndrak à deux (`/dragons`, `/dragons 2`, `/dragons 3`) : les attaques se lisent-elles, la place manque-t-elle, le tour est-il trop long ?
+- [ ] Carte d'essai : l'œuf de dragon (`/oeuf`, à chaque fois l'étape suivante) : une minute de feu puis trois pour grandir, trop long ? en vol, la vitesse et la caméra vont ? son souffle est-il assez fort, ou trop ?
+- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#7)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)

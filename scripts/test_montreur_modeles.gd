@@ -57,6 +57,8 @@ func _un_modele(fiche: Dictionary) -> void:
 	var etal: Etal = Etal.new({"numero": "1", "jeu": fiche["id"]})
 	_monde.add_child(etal)
 	_verifier(etal.poser_du_jeu(), "%s est là" % fiche["id"])
+	var auteur := str(etal.candidat.get("auteur", ""))
+	_verifier(auteur != "" and not "/" in auteur and not ".md" in auteur, "%s : l'auteur est un nom, pas un fichier : « %s »" % [fiche["id"], auteur])
 	var vrai := _celui_du_jeu(fiche)
 	if vrai != null:
 		var montre := _corps(etal)
@@ -72,7 +74,7 @@ func _un_modele(fiche: Dictionary) -> void:
 		etal.jouer(geste, true)
 		if await _bouge(etal) < BOUGE:
 			figes.append(geste)
-	if fiche["groupe"] in ["Boss", "Créatures", "Habitants"]:
+	if fiche["theme"] != "Armes et objets":
 		_verifier(not etal.gestes().is_empty() and figes.is_empty(), "%s : %d gestes, figés : %s" % [fiche["id"], etal.gestes().size(), figes])
 	etal.free()
 	await process_frame

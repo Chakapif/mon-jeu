@@ -26,6 +26,7 @@ extends RefCounted
 
 const CHEMIN := "res://scripts/bdd/data/vie_selon_niveau.json"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const SYSTEME_AUTO := "auto_attaque_joueur"
 const Assaut := preload("res://scripts/assaut.gd")
 
@@ -91,7 +92,7 @@ static func possible(joueur: Node, duree: float, contact: float, rarete: String)
 			else RegleDegats.coup_de_reference(personnage, base, rarete, attaque)
 	var fiches: Array = []
 	for id: String in _reglages()["barre_de_reference"]:
-		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
+		var fiche := fiche_de_reference(id)
 		if not fiche.has("degats"):
 			continue
 		var copie := fiche.duplicate()
@@ -107,6 +108,12 @@ static func possible(joueur: Node, duree: float, contact: float, rarete: String)
 			contact * degats / intervalle if degats > 0 else 0.0)
 	return Vector2(barre, auto_attaques(degats, intervalle,
 			duree - compte.get("incantation_s", 0.0)))
+
+
+## Le sort [param id] tel que ce calcul le compte (« fiches_de_reference »).
+static func fiche_de_reference(id: String) -> Dictionary:
+	var fiche := Catalogue.obtenir_capacite(id)
+	return fiche.merged(_reglages()["fiches_de_reference"].get(id, {}), true) if ForceDesSorts.actif() else fiche
 
 
 ## Dégâts de l'auto-attaque pendant [param duree] secondes au contact.

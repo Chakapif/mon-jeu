@@ -12,11 +12,14 @@ extends Node3D
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
 const DISTANCE_RETOUR := 10.0
 const DUREE_FONDU := 0.6  # secondes
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const Paysage := preload("res://scripts/lieux/paysage.gd")
 
 
 class Poste:
@@ -45,6 +48,7 @@ var _joueur: Node3D
 var _a_suivre: Array[Poste] = []  # ennemi présent, ou mort qui attend son retour
 var _marge := 0.0                 # mètres avant d'atteindre le plus proche poste vide
 var _ici_du_tour := Vector3.ZERO  # où était le héros au dernier tour complet
+var _entree_du_tour := 0.0       # le rayon d'entrée de ce tour : s'il change, tout est à revoir
 var _loin_des_yeux := 0.0      # m du joueur : plus près, on ne disparaît ni ne revient
 
 
@@ -55,7 +59,7 @@ func _ready() -> void:
 
 func _charger_postes() -> void:
 	# Une carte peut poser certains ennemis ailleurs (Catalogue).
-	var ailleurs := Catalogue.deplacements_ennemis()
+	var ailleurs := Catalogue.deplacements_ennemis().merged(MarcheVersLeNord.postes(), true)
 	# Les ennemis posés à la main dans la scène sont des postes comme les autres.
 	var poses := get_node_or_null("../Ennemis")
 	if poses != null:
@@ -66,16 +70,20 @@ func _charger_postes() -> void:
 			var poste := _nouveau_poste(noeud.id_pnj, noeud.name, noeud.transform, poses)
 			poste.noeud = noeud
 			_suivre(poste)
-	var liste = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_POSTES))
+	var fichier := Monde.fichier(CHEMIN_POSTES)
+	var liste = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 	if liste == null:
-		push_error("bulle_ennemis.gd : impossible de lire " + CHEMIN_POSTES)
+		push_error("bulle_ennemis.gd : impossible de lire " + fichier)
 		return
 	for i in liste.size():
 		var p: Dictionary = liste[i]
-		var nom := "Poste%03d" % i
+		# Les déplacements de la carte d'essai visent ses postes, pas ceux d'un monde.
+		var nom := ("Poste%03d" if fichier == CHEMIN_POSTES else "Garde%03d") % i
 		var ici := _position_voulue(ailleurs, nom)
 		if ici == Vector3.INF:
-			ici = Vector3(p["x"], p["y"] + 0.05, p["z"])
+			var y: float = p["y"] if p.has("y") else Monde.hauteur(Monde.ouvert, p["x"], p["z"])
+			ici = Vector3(p["x"], y + 0.05, p["z"])
+		ici.y += Paysage.bosse(ici.x, ici.z)
 		_nouveau_poste(p["pnj"], nom, Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
 	var renforts := Catalogue.renforts_ennemis()
 	for i in renforts.size():
@@ -85,10 +93,27 @@ func _charger_postes() -> void:
 	_precharger()
 
 
+## Les ennemis d'un pays collé à la carte (pays_voisin.gd), une fois son sol posé. Leurs places
+## sont celles du pays ; [param decalage] les met sur la carte.
+func ajouter_un_pays(pays: String, liste: Array, decalage: Vector3) -> void:
+	for i in liste.size():
+		var p: Dictionary = liste[i]
+		var ici := Vector3(p["x"], Monde.hauteur(pays, p["x"], p["z"]) + 0.05, p["z"]) + decalage
+		_nouveau_poste(p["pnj"], "%s%03d" % [pays.capitalize(), i], Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
+	_marge = 0.0  # à compter au prochain pas
+
+
 # La position de remplacement du poste, ou Vector3.INF s'il n'en a pas.
 func _position_voulue(ailleurs: Dictionary, nom: StringName) -> Vector3:
 	var p: Array = ailleurs.get(String(nom), [])
 	return Vector3(p[0], p[1] + 0.05, p[2]) if p.size() == 3 else Vector3.INF
+
+
+## Change la place d'un poste avant que son ennemi existe (muraille.gd).
+func deplacer(nom: StringName, ou: Vector3) -> void:
+	for poste in _postes:
+		if poste.nom == nom and poste.noeud == null:
+			poste.transforme.origin = ou
 
 
 func _nouveau_poste(id_pnj: String, nom: StringName, transforme: Transform3D,
@@ -149,12 +174,13 @@ func montrer_autour(point: Vector3) -> void:
 # [param points] : là où les ennemis existent, le joueur d'abord. [param delta] nul : le
 # jeu est en pause, aucun délai n'avance.
 func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
-	var complet := Bulle.distance_a_plat(points[0], _ici_du_tour) >= _marge
+	var complet := Bulle.distance_a_plat(points[0], _ici_du_tour) >= _marge or Bulle.entree_ennemis() != _entree_du_tour
 	var postes := _postes if complet else _a_suivre
 	if complet:
 		_a_suivre = []
 		_marge = INF
 		_ici_du_tour = points[0]
+		_entree_du_tour = Bulle.entree_ennemis()
 	var a_creer: Poste = null
 	var plus_proche := INF
 	for poste in postes:
@@ -183,7 +209,7 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 				_marge = 0.0
 			continue
 		# Vidé depuis le dernier tour complet : il en faut un autre.
-		_marge = minf(_marge, maxf(distance - Bulle.RAYON_ENTREE_ENNEMIS, 0.0)) if complet else 0.0
+		_marge = minf(_marge, maxf(distance - Bulle.entree_ennemis(), 0.0)) if complet else 0.0
 		if Bulle.doit_charger(distance, false) and distance < plus_proche:
 			plus_proche = distance
 			a_creer = poste

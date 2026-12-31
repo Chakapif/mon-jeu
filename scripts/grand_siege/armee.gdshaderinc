@@ -20,7 +20,7 @@ uniform vec3 trou = vec3(0.0);        // x, z, rayon : la foule s'ouvre autour d
 uniform vec4 choc = vec4(0.0, 0.0, -1.0, 0.0);
 uniform float choc_m = -1000.0;
 uniform float choc_vitesse = 14.0;
-uniform float deroute = 0.0;      // 0 à 1 : dehors, l'armée s'effondre rang après rang
+uniform float fuite_m = 0.0;      // m : au loin, la débandade gagne en rond autour du choc (choc.xy)
 
 // Le milieu et la demi-largeur de la gorge : les mêmes courbes que outils/grand_siege/relief.py.
 float axe(float z) {
@@ -63,10 +63,10 @@ vec3 place(vec4 soi, out vec2 vers) {
 
 // Depuis combien de secondes la charge l'a renversé ; négatif : pas encore.
 float a_terre(vec2 p, float hasard) {
-	if (p.y > -1.0) {
+	if (p.y > -75.0) {  // devant le mur et dans la cour : la vague des chevaux
 		return (choc_m - dot(p - choc.xy, choc.zw) - fract(hasard * 91.0) * 3.0) / choc_vitesse;
 	}
-	return (deroute * 1.2 + p.y / 150.0 - fract(hasard * 91.0) * 0.06) * 9.0;
+	return (fuite_m - length(p - choc.xy) - fract(hasard * 91.0) * 6.0) / choc_vitesse;
 }
 
 // Vers où il tombe (xy), et de combien il a basculé (z, en radians).

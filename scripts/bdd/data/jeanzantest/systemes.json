@@ -21,6 +21,7 @@
 	"textes_clic_droit": false,
 	"bois": false,
 	"pierre": false,
+	"histoire": false,
 	"outils_qualite": false,
 	"construction": false,
 	"trois_marchands": false,

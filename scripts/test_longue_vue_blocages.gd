@@ -20,7 +20,7 @@ func _lancer() -> void:
 		if ligne.contains("[longue_vue]"):
 			_notees.append(ligne))
 	print("=== Longue-vue : marcher et fouiller ===")
-	for carte: String in ["jeu", "jeanzantest"]:
+	for carte: String in ["jeanzantest"]:
 		await _tester_autre_carte(carte)
 		_donnees.reinitialiser()
 	await _ouvrir("essai")

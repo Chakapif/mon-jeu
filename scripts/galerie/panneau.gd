@@ -18,6 +18,7 @@ signal place_demandee
 signal tour_demande(oui: bool)
 signal quart_demande
 signal geste_demande(geste: String, en_boucle: bool)
+signal attaque_demandee(commande: String)
 signal lumiere_demandee(nom: String)
 signal fermeture_demandee
 
@@ -27,6 +28,7 @@ const GROUPE := &"fenetres_ouvertes"
 const LARGEUR_DROITE := 350.0
 const LARGEUR_GAUCHE := 220.0
 const HAUT_GAUCHE := 130.0      # sous les barres de vie
+const BAS_GAUCHE := 90.0        # au-dessus des boutons Journal et Sac
 const TEXTE := 13
 const REPONSES := {"prends": "je prends", "peut-etre": "peut-être", "non": "non"}
 
@@ -39,9 +41,11 @@ var _etat: Label
 var _commentaire: LineEdit
 var _gestes: ItemList
 var _boucle: CheckBox
+var _attaques: VBoxContainer     # ses attaques en boucle, s'il en a (exposition.gd)
 var _lumieres := {}
 var _choix: Array[Button] = []
 var _gauche: PanelContainer
+var _defilement: ScrollContainer   # la gauche défile quand elle ne tient pas sur l'écran
 var _du_choix: Array[Control] = []  # cachés quand il n'y a rien à choisir
 var _pause_posee := false
 var _montre := ""                   # sujet et candidat affichés
@@ -80,9 +84,10 @@ func fermer() -> void:
 
 # --- Ce qu'il montre ------------------------------------------------------------------------
 
-func montrer(sujet: Dictionary, examine: int, etals: Array) -> void:
+## [param choisir] : faux quand la galerie ne répond pas ; on regarde sans choisir.
+func montrer(sujet: Dictionary, examine: int, etals: Array, choisir := true) -> void:
 	for partie in _du_choix:
-		partie.visible = not sujet.has("vitrine")
+		partie.visible = choisir and not sujet.has("vitrine")
 	_titre.text = sujet["titre"]
 	_question.text = sujet["question"] + (" Tu as répondu : aucun, cherche encore." if sujet["aucun"] else "")
 	# Les mêmes lignes servent toujours : c'est souvent le clic sur l'une d'elles qui
@@ -113,7 +118,7 @@ func _montrer_le_candidat(sujet: String, etal: Node3D) -> void:
 	_details.add_text(fiche["explication"])
 	for paire: Array in fiche["fiche"]:
 		_details.add_text("\n%s : %s" % paire)
-	if etal.est_un_corps() or etal.candidat.get("modele") is Dictionary:
+	if etal.est_un_corps() or etal.candidat.get("modele") is Dictionary or etal.candidat.has("cote"):
 		_details.add_text("\nTaille : %s m" % str(snappedf(etal.taille, 0.01)).replace(".", ","))
 	_details.add_text("\nAuteur : %s\nLicence : %s" % [fiche["auteur"], fiche["licence"]])
 	var montre := "%s %s %d" % [sujet, fiche["numero"], etal.gestes().size()]
@@ -183,6 +188,14 @@ func _faire_la_gauche() -> void:
 	_gauche = _cadre(LARGEUR_GAUCHE)
 	_gauche.position = Vector2(12.0, HAUT_GAUCHE)
 	var colonne := _gauche.get_child(0)
+	_defilement = ScrollContainer.new()
+	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_gauche.remove_child(colonne)
+	_gauche.add_child(_defilement)
+	_defilement.add_child(colonne)
+	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	colonne.minimum_size_changed.connect(_ajuster_la_gauche, CONNECT_DEFERRED)
+	get_viewport().size_changed.connect(_ajuster_la_gauche)
 	_texte(colonne, &"Rubrique").text = "Regarder"
 	var vues := _rangee(colonne)
 	_bouton(vues, "De près", vue_demandee.emit.bind("pres"))
@@ -212,6 +225,44 @@ func _faire_la_gauche() -> void:
 	_boucle.focus_mode = Control.FOCUS_NONE
 	_boucle.pressed.connect(_jouer)
 	colonne.add_child(_boucle)
+	_attaques = VBoxContainer.new()
+	_attaques.add_theme_constant_override("separation", 2)
+	_attaques.visible = false
+	colonne.add_child(_attaques)
+	_ajuster_la_gauche.call_deferred()
+
+
+## Un bouton par attaque : [{"texte", "commande"}]. Sans attaque, rien ne se voit.
+func montrer_les_attaques(attaques: Array) -> void:
+	for vieux in _attaques.get_children():
+		vieux.queue_free()
+		_attaques.remove_child(vieux)
+	_attaques.visible = not attaques.is_empty()
+	if attaques.is_empty():
+		return
+	_texte(_attaques, &"Rubrique").text = "Ses attaques, en boucle"
+	for attaque: Dictionary in attaques:
+		var bouton := _bouton(_attaques, attaque["texte"], attaque_demandee.emit.bind(attaque["commande"]))
+		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.tooltip_text = attaque["commande"]
+
+
+## Haute comme ce qu'elle contient, sans passer sous HAUT_GAUCHE + BAS_GAUCHE : au-delà, elle défile.
+func _ajuster_la_gauche() -> void:
+	var colonne: Control = _defilement.get_child(0)
+	var bords := _gauche.get_combined_minimum_size().y - _defilement.get_combined_minimum_size().y
+	var place := get_viewport().get_visible_rect().size.y - HAUT_GAUCHE - BAS_GAUCHE - bords
+	var contenu := colonne.get_combined_minimum_size().y
+	_defilement.custom_minimum_size.y = maxf(minf(contenu, place), 100.0)
+	_gauche.reset_size()
+	var defile := contenu > place
+	if defile != _defile_note and is_inside_tree() and has_node("/root/Debug"):
+		_defile_note = defile
+		get_node("/root/Debug").noter("galerie", "le panneau de gauche %s : %d px de contenu, %d de place" % [
+			"défile" if defile else "tient sans défiler", contenu, place])
+
+
+var _defile_note := false
 
 
 func _jouer() -> void:

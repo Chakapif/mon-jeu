@@ -19,8 +19,9 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const Benkei := preload("res://scripts/mondes/benkei/benkei.gd")
 const SYSTEME := "actions_essai"
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
 const ORIGINE := "appelé par une action d'essai"
 const PRES := 60.0        # m : les ennemis que donne « etat »
@@ -107,8 +108,12 @@ static func declarer(arbre: SceneTree) -> void:
 		"lieu": texte.call("identifiant dans lieux.json ; vide : x et z", ""),
 		"x": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0),
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0)})
+	_ajouter(arbre, "garlon", "duel d'essai contre Garlon, le chevalier invisible ; rien n'est perdu ni gagné",
+		_garlon)
 	_ajouter(arbre, "monde", "emmène le héros dans un autre monde ; sans nom, l'en ramène", _monde, {
 		"nom": texte.call("identifiant dans mondes.json, par exemple gnipa ; vide : retour", "")})
+	_ajouter(arbre, "benkei", "combat d'essai contre Benkei, sur le pont des mille sabres ; rien n'est perdu ni gagné", _benkei, {
+		"moment": texte.call("un moment seul : " + ", ".join(Benkei.MOMENTS) + " ; vide : tout le combat", "")})
 	_ajouter(arbre, "ennemis_appeler", "fait apparaître des ennemis devant le héros ; ils ne reviennent pas",
 		_ennemis_appeler, {"pnj": texte.call("identifiant dans pnjs.json, par exemple squelette_guerrier"),
 		"nombre": entier.call("combien", 1, 10, 1)})
@@ -501,7 +506,7 @@ static func _teleporter(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var point := Vector2(recus["x"], recus["z"])
 	var nom := "(%.0f, %.0f)" % [point.x, point.y]
 	if recus["lieu"] != "":
-		var lieux: Array = JSON.parse_string(FileAccess.get_file_as_string(LIEUX))
+		var lieux: Array = MarcheVersLeNord.lieux()
 		var trouves := lieux.filter(func(l: Dictionary) -> bool: return l["id"] == recus["lieu"])
 		if trouves.is_empty():
 			return _inconnu("Lieu", recus["lieu"], lieux.map(func(l): return l["id"]))
@@ -609,6 +614,21 @@ static func _poser_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("On ne pose rien sur cette carte")
 	var fait: Dictionary = maquette.retirer(recus["quoi"], maquette.vise()["corps"], "une commande")
 	return Commandes.reponse(fait["ok"], fait["texte"], {"posees": maquette.posees})
+
+
+# Déjà sur le pont : le combat, ou ce moment, recommence.
+static func _benkei(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var voulu: String = recus["moment"]
+	if voulu != "" and not voulu in Benkei.MOMENTS:
+		return _inconnu("Moment", voulu, Benkei.MOMENTS.duplicate())
+	var passage := PassageMonde.de(_corps(arbre))
+	if passage.nom == Benkei.MONDE and not passage._en_route:
+		passage.monde.combat.commencer(voulu)
+		return _oui("Le combat commence" if voulu == "" else "Benkei : " + voulu)
+	var reponse := _monde(arbre, {"nom": Benkei.MONDE})
+	if reponse["ok"]:
+		Benkei.a_l_arrivee = "tout" if voulu == "" else voulu
+	return reponse
 
 
 # --- Les ennemis -------------------------------------------------------------------
@@ -725,3 +745,13 @@ static func _fenetre(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _non("Pas de petites fenêtres sur cette carte")
 	var fait: Dictionary = petites.commander(recus["faire"], recus["suite"])
 	return Commandes.reponse(fait["ok"], fait["texte"], {"fenetres": petites.fenetres})
+
+
+# Déjà dans la clairière : le duel recommence.
+static func _garlon(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
+	var passage := PassageMonde.de(_corps(arbre))
+	if passage.nom != "clairiere":
+		return _monde(arbre, {"nom": "clairiere"})
+	passage.monde.retenir()
+	passage.monde.combat.recommencer()
+	return _oui("Le duel recommence")

@@ -49,6 +49,7 @@ func _ecrire(nom: String, mode: FileAccess.ModeFlags, contenu: Dictionary) -> bo
 		mode = FileAccess.WRITE
 	var fichier := FileAccess.open(chemin, mode)
 	if fichier == null:
+		push_warning("passage_fichiers.gd : pas écrit, %s (%s)" % [chemin, error_string(FileAccess.get_open_error())])
 		return false
 	fichier.seek_end()
 	fichier.store_line(JSON.stringify(contenu))

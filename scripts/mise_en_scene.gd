@@ -276,10 +276,13 @@ func _couper(corps: Node3D, point: Vector3, normale: Vector3) -> Array:
 
 
 # Ses attaques au sol sont accrochées à lui, mais ce n'est pas son corps : elles gardent leur
-# dessin, qu'elles règlent à chaque image (effets_dragons/zone_dragon.gd).
+# dessin, qu'elles règlent à chaque image (effets_dragons/zone_dragon.gd). Ses étiquettes aussi
+# (son nom, le signe de son butin, signes.gd : sans dessin, le signe ne peut plus grandir).
 static func _est_un_effet(maille: Node, corps: Node3D) -> bool:
 	var noeud := maille
 	while noeud != null and noeud != corps:
+		if noeud is Label3D:
+			return true
 		# Une fois partie, l'attaque n'est plus une annonce, mais son feu est toujours là.
 		if noeud.is_in_group("annonce_sol") or noeud.is_in_group("effets_dragons"):
 			return true

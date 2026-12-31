@@ -1,13 +1,76 @@
 {
 	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,32 = 32 %.",
-	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. tete_part_du_corps : pour un corps sans os de tête, au-dessus de cette part de sa hauteur. tete_marge_m : un col ou une épaule si près devant la tête ne vole pas le coup. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps.",
+	"_fusil": "Les dégâts : voir « _degats ». part_de_l_attaque : contre un boss, une balle en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie (tete_boss contre un boss). tete_part_du_corps : pour un corps sans os de tête, au-dessus de cette part de sa hauteur. tete_marge_m : un col ou une épaule si près devant la tête ne vole pas le coup. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps. portee_m : au-delà, la balle ne fait rien, et le viseur pâlit en donnant la distance (choix provisoire : 50 m, l'arc et les sorts du héros vont à 40 m au plus).",
+	"_objets": "Ses objets, les deux fusils, rangés ici et non dans objets.json, qui n'en dit rien. Mêmes champs (catalogue.gd).",
+	"_degats": "Provisoire. Contre un ennemi ordinaire, une balle fait la vie d'un squelette de base (reference) au niveau du héros, divisée par balles_par_squelette de l'arme, fois marge ; tete multiplie. Contre un boss (groupes boss, boss_final, ou une vie réglée pour tenir au moins boss_des_tient_s secondes), l'ancienne force : part_de_l_attaque de l'attaque, tete_boss à la tête. Au-delà de sans_perte_m, la balle perd jusqu'à au_bout (part) à portee_m ; plus loin, rien. recul_ennemi_m : l'ennemi touché recule d'autant, pas un boss.",
+	"degats": { "reference": "squelette_guerrier", "boss_des_tient_s": 20.0 },
+	"_pointeur": "En vue du fusil, Alt gauche (action liberer_pointeur) libère le pointeur : tenue, jusqu'à ce qu'on la lâche ; un appui d'au plus bref_s, jusqu'au prochain appui ou au prochain clic dans la vue, qui ne tire pas. Libre, la vue ne tourne pas et le fusil ne tire pas. Alt + 1 à 6 (les objets) reprend le pointeur. Choix provisoire.",
+	"pointeur": { "bref_s": 0.25 },
+	"_deux_fusils": "Dite une fois, la première fois que le héros a les deux fusils.",
+	"deux_fusils": "Deux fusils : la molette passe de l'un à l'autre ; clic droit tenu, elle règle la lunette",
+	"objets": [
+		{
+			"id": "fusil_du_futur",
+			"nom": "Fusil du futur",
+			"type": "arme",
+			"emplacement": "arme",
+			"valeur": 0,
+			"poids": 0.0,
+			"rarete": "commun",
+			"degats": 8,
+			"armure": 0,
+			"description": "",
+			"tags": ["a_part"],
+			"icone": "res://assets/icones/capacites/fusil_soldat.svg",
+			"modele": "",
+			"systeme": "soldat_du_futur"
+		},
+		{
+			"id": "fusil_de_precision",
+			"nom": "Fusil de précision",
+			"type": "arme",
+			"emplacement": "arme",
+			"valeur": 0,
+			"poids": 0.0,
+			"rarete": "commun",
+			"degats": 8,
+			"armure": 0,
+			"description": "",
+			"tags": ["a_part"],
+			"icone": "res://assets/icones/capacites/fusil_soldat.svg",
+			"modele": "",
+			"systeme": "soldat_du_futur"
+		}
+	],
 	"fusil": {
-		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 150.0,
-		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
-		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
+		"lunette_de": [2.0, 12.0],
+		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 200.0, "sans_perte_m": 100.0, "au_bout": 0.5,
+		"balles_par_squelette": 3, "marge": 1.02, "recul_ennemi_m": 0.25,
+		"part_de_l_attaque": 0.32, "tete": 3.0, "tete_boss": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
+		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0, "changement_s": 0.6,
+		"_modele": "L'arme à l'écran, bras compris (DJMaesen, CC-BY 4.0, assets/soldat/LICENSE.txt). Fait par outils/soldat_glb.py depuis la banque. Une seule animation : moments_s dit où s'y placer (secondes). viseur, bouche, ejection : dans le modèle, avant grandeur. hanche, oeil : où va son viseur, en mètres devant l'œil (x à droite, y en haut, z derrière). Choix provisoires : le tir est le petit mouvement du début ; bouche et ejection sont estimées.",
+		"modele": {
+			"chemin": "res://assets/soldat/carabine.glb", "grandeur": 0.4, "tourne_deg": 180.0,
+			"viseur": [0.0, 0.459, 0.095], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21], "bouche": [0.0, 0.318, 1.39], "ejection": [-0.03, 0.32, 0.28],
+			"moments_s": { "repos": 0.0, "tir": [0.0, 0.3], "recharge": [2.36, 4.41], "sortie": [6.9, 7.4] }
+		}
 	},
-	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent.",
-	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.2, "chargeur_mis": 0.62, "culasse": 0.84 },
+	"_loin": "Fusil en main seulement. ennemis_de_plus_m : les ennemis sont chargés de tant de mètres plus loin (80 + 50 = 130 m, retirés à 145 m), actif_de_plus_m : éveillés aussi plus loin (50 + 80 = 130 m) ; on ne voit jamais un ennemi apparaître à moins de 100 m. poursuite_m : un ennemi touché le poursuit jusqu'à tant de mètres de son poste (50 ou 60 sinon). Choix provisoires.",
+	"loin": { "ennemis_de_plus_m": 50.0, "actif_de_plus_m": 80.0, "poursuite_m": 150.0 },
+	"_precision": "Le fusil de précision, un second objet : la molette passe de la carabine à lui s'il a les deux (clic droit tenu, elle règle la lunette). Il ne dit que ce qui change de « fusil ». Un coup par appui (coup_par_coup), le verrou entre deux (entre_balles_s), lent à recharger. Un squelette de base tombe d'une balle au corps (balles_par_squelette). recul_fois : multiplie le recul. Choix provisoires.",
+	"precision": {
+		"balles": 5, "entre_balles_s": 1.5, "recharge_s": 3.5, "portee_m": 500.0, "sans_perte_m": 250.0, "coup_par_coup": true,
+		"balles_par_squelette": 1, "recul_ennemi_m": 0.9,
+		"part_de_l_attaque": 3.3, "tete": 2.5, "tete_boss": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0, "lunette_de": [2.0, 12.0],
+		"modele": {
+			"chemin": "res://assets/soldat/precision.glb", "grandeur": 0.0087, "tourne_deg": 180.0,
+			"viseur": [0.0, 17.846, 3.461], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21],
+			"bouche": [0.0, 11.378, 106.9], "ejection": [-1.5, 11.0, 12.0],
+			"moments_s": { "repos": 0.0, "tir": [0.0, 1.42], "recharge": [1.42, 3.26], "sortie": [6.1, 6.67] }
+		}
+	},
+	"_temps_de_recharge": "À quelle part de la recharge le vieux chargeur sort, le neuf s'enclenche et la culasse claque. L'arme, les bras et les sons les suivent. Calés sur l'animation de la carabine (2,72 s, 3,46 s, 3,94 s), choix provisoire.",
+	"temps_de_recharge": { "ordre": ["chargeur_retire", "chargeur_mis", "culasse"], "chargeur_retire": 0.18, "chargeur_mis": 0.54, "culasse": 0.79 },
 	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum. Après retombe_apres_s sans tirer, il retombe de retombe_par_s.",
 	"ecart_deg": {
 		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,
@@ -21,30 +84,56 @@
 		"portee_m": 28.0, "vitesse": 20.0, "gravite": 20.0, "duree_min_s": 0.35,
 		"effet": { "recul": 3.0, "interrompt": true }
 	},
+	"_malus": "Tant qu'il agit (fusil en main, et apres_l_avoir_repose_s ensuite), une case en haut à droite, à gauche de la minimap. degats : le nombre vient de fragile.part_recue. annonce_s : son nom reste tant de secondes en grand, quand on devient le Soldat. Icône provisoire, celle du fusil.",
+	"malus": {
+		"nom": "Vous n'avez rien à faire là !", "phrase": "Le monde lui-même vous traite comme une anomalie !",
+		"degats": "Dégâts subis : + %d %%", "icone": "res://assets/icones/capacites/fusil_soldat.svg", "annonce_s": 2.5,
+		"meteorites": "Météorites : %d %% plus souvent, %d %% plus près"
+	},
+	"_meteorites": "Tant que le malus agit (meteorites.gd) : l'attente entre deux météorites passe plus_souvent fois plus vite, et elles tombent plus_pres fois plus près de lui.",
+	"meteorites": { "plus_souvent": 1.75, "plus_pres": 1.75 },
+	"_monde_hostile": "Tant que le malus agit. paliers_s : secondes au même endroit pour chaque palier (1, 3, 5 minutes). zone_m : s'en éloigner de tant fait redescendre d'un palier. palier_1 : toutes les entre_s, les ennemis à moins de rayon_m qui attendent (même endormis) se tournent vers lui, acharnement_s sans abandonner ; le vent se lève (grains de poussière sur rayon_m autour de lui, à force_m_s) et nombre oiseaux s'envolent pour partir à loin_m en depart_s. Choix provisoires.",
+	"monde_hostile": {
+		"paliers_s": [60.0, 180.0, 300.0], "zone_m": 40.0,
+		"palier_1": { "entre_s": 4.0, "rayon_m": 60.0, "acharnement_s": 8.0,
+			"vent": { "rayon_m": 12.0, "grains": 90, "force_m_s": 9.0 },
+			"oiseaux": { "nombre": 18, "loin_m": 160.0, "depart_s": 14.0 } }
+	},
 	"_fragile": "part_recue : multiplie les dégâts des attaques. Un coup reçu à pleine vie en laisse toujours reste_au_pire, ce qui arrive dans les repit_s qui suivent compris (deux coups ensemble, une explosion à plusieurs éclats). Une mort voulue, comme le vide, tue quand même. Reposer le fusil ne protège pas du coup qui arrive : la fragilité dure encore apres_l_avoir_repose_s.",
 	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3, "apres_l_avoir_repose_s": 1.5 },
 	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
 	"tir_sur_l_or": { "fenetre_s": 0.5 },
-	"_avion": "Le coup ultime. pilotage : « cercle », il tourne seul et on vise ; « libre », on le pilote (A et D tournent, W et S changent la vitesse). Rien d'autre ne change entre les deux. attente_s part à l'appel.",
+	"_avion": "Le coup ultime : le joueur le pilote, la souris mène le nez et le clavier aide. aide_s : le rappel des touches au départ. attente_s part à l'appel.",
 	"avion": {
-		"duree_s": 30.0, "attente_s": 90.0, "pilotage": "cercle", "retour_max_m": 60.0,
-		"cercle": { "hauteur_m": 60.0, "rayon_m": 65.0, "rayon_min_m": 40.0, "rayon_max_m": 105.0, "vitesse": 32.0, "resserre_par_s": 18.0 },
-		"libre": { "vitesse": 34.0, "vitesse_min": 22.0, "vitesse_max": 55.0, "accelere": 12.0, "tourne_deg_s": 38.0, "loin_max_m": 150.0 },
-		"vue": { "champ": 55.0, "champ_min": 16.0, "pas": 0.85, "regard_bas": -88.0, "regard_haut": -12.0 },
-		"_force": "En tout, 42 s d'attaques bien visées au fusil (environ 167 % de l'attaque par seconde) : deux tiers au canon, un tiers à la bombe.",
-		"canon": { "entre_s": 0.9, "vitesse": 150.0, "rayon_m": 4.5, "part_de_l_attaque": 1.45, "effet": { "recul": 1.5, "interrompt": true } },
+		"duree_s": 30.0, "attente_s": 90.0, "retour_max_m": 120.0, "aide_s": 9.0, "journal_s": 5.0,
+		"_vol": "Les règles du planeur (vol_combat_vif.gd, clé « vif »), aux chiffres d'un avion. vitesse_combat : la plus basse, il ne s'arrête jamais ; vitesse_max : au bout d'un piqué. virage_deg_s et tangage_deg_s : le plus vite que le nez tourne ; à 55 m/s, 38 degrés par seconde font un virage de 83 m de rayon. montee_sans_elan_deg : ce qu'il monte encore une fois lent. touches_deg : ce que « sauter » et « descendre » ajoutent au regard. arrivee_m : il arrive de derrière le soldat. loin_max_m : au-delà, il revient seul. nez_m : ce qu'il a devant lui. serre_fois : couché à roulis_deg ou plus, il vire d'autant plus vite que la souris seule. roulis_deg_s : A et D le font rouler. pied_deg_s : Q et E poussent le nez à plat. gaz : W et S les montent et les baissent de gaz_par_s par seconde, ils restent où on les laisse ; ils multiplient la vitesse du planeur. Choix provisoires.",
+		"vol": {
+			"arrivee_m": 170.0, "hauteur_m": 65.0, "vitesse_combat": 55.0, "vitesse_verticale_combat": 6.0,
+			"virage_deg_s": 38.0, "serre_fois": 1.4, "pied_deg_s": 12.0, "tangage_deg_s": 34.0, "roulis_deg": 65.0, "roulis_deg_s": 180.0, "gaz_min": 0.7, "gaz_max": 1.3, "gaz_par_s": 0.4, "touches_deg": 20.0,
+			"montee_sans_elan_deg": 10.0, "montee_deg": 45.0, "pique_deg": 65.0, "plafond_m": 130.0, "loin_max_m": 230.0, "nez_m": 5.0,
+			"vif": { "vitesse_max": 100.0, "part_regagnee": 0.8, "frein": 12.0, "ralentissement": 3.0, "facteur_avance": 1.3, "facteur_freine": 0.7, "rappel_s": 6.0, "explications_par_vol": 0 }
+		},
+		"_ecrasement": "Toucher le sol, une montagne, un mur, un arbre ou l'eau : l'avion est détruit ; tue : le pilote meurt (choix provisoire), sinon il revient au sol avec part_de_vie de la vie entière en moins. rayon_m : l'explosion, pour les yeux, elle ne blesse personne.",
+		"ecrasement": { "tue": true, "part_de_vie": 0.5, "rayon_m": 9.0 },
+		"vue": { "champ": 68.0, "champ_min": 24.0, "pas": 0.85, "regard_bas": -75.0, "regard_haut": 60.0, "regard_large": 50.0, "derriere_m": 17.0, "dessus_m": 4.5, "libre_passage_s": 0.35 },
+		"_force": "Au mieux, 42 s d'attaques bien visées au fusil : deux tiers au canon, un tiers à la bombe. En vrai bien moins : il ne tire juste que pendant ses passages.",
+		"canon": { "entre_s": 0.2, "vitesse": 320.0, "rayon_m": 2.6, "part_de_l_attaque": 0.32, "effet": { "recul": 1.5, "interrompt": true } },
 		"bombe": {
-			"nombre": 1, "chute_s": 2.2, "fumee_s": 4.0, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"nombre": 1, "rayon_m": 12.0, "part_de_l_attaque": 23.0, "effet": { "recul": 8.0, "interrompt": true, "etourdit_s": 1.0 },
+			"_trou": "Ce que la bombe laisse, pour les yeux seulement. part_du_rayon : la largeur du trou ; elan : force de la gerbe ; fumees : bouffées à la fois, chacune vit fumee_vit_s ; la fumée sort pendant fumee_s ; fumee_large : grosseur des bouffées.",
+			"trou": { "part_du_rayon": 0.62, "relief": 0.4, "reste_s": 30.0, "elan": 0.5, "mottes": 70, "fumees": 40, "fumee_s": 7.0, "fumee_vit_s": 5.0, "fumee_large": 1.15, "fumee_couleur": "6b635ae0" },
 			"_casse": "Ce qui se casse déjà dans le jeu, et rien d'autre : jamais une maison, un marchand, un coffre ni un objet posé.",
 			"casse": { "rayon_m": 11.0, "arbres_max": 12, "coups_au_mur": 2, "vitesse_du_rocher": 12.0 }
 		},
 		"_riposte": "Les ennemis qui tirent visent l'avion. vie à 0 : le héros saute plus tôt.",
-		"riposte": { "vie": 100.0, "par_tir": 9.0, "chance": 0.4, "entre_tirs_s": 1.4, "portee_m": 110.0 }
+		"riposte": { "vie": 100.0, "par_tir": 9.0, "chance": 0.4, "entre_tirs_s": 1.4, "portee_m": 100.0 }
 	},
 	"_allure": "En part de la vitesse du héros.",
 	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
 	"vue": {
-		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0, "champ_vise": 50.0,
+		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0,
+		"_lunette": "Clic droit : l'image grossit de lunette_grossit fois (celui de l'arme s'il en a un). Clic droit tenu, la molette le change d'un cran (lunette_cran fois), entre les bornes de l'arme (lunette_de) ; il y glisse en lunette_glisse_s. La souris ralentit d'autant. lunette_rayon : le rond de la lunette, en part de la hauteur de l'écran. lunette_noir : l'opacité autour. Choix provisoires.",
+		"lunette_grossit": 4.0, "lunette_cran": 1.19, "lunette_glisse_s": 0.12, "lunette_rayon": 0.46, "lunette_noir": 0.94,
 		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0,
 		"_choc": "À chaque balle, la vue recule un instant et s'ouvre d'autant de degrés.",
 		"choc_recul_m": 0.018, "choc_champ": 0.5
@@ -78,6 +167,7 @@
 		"soldat_avion_obus_impact": "l'obus qui explose au sol, de loin",
 		"soldat_avion_bombe": "la bombe qui se décroche",
 		"soldat_avion_bombe_impact": "la grande explosion de la bombe, 3 s",
+		"soldat_avion_ecrase": "l'avion qui s'écrase, 3 s",
 		"soldat_avion_touche": "un tir qui frappe la carlingue",
 		"soldat_accroupi": "le bruit de l'équipement quand il s'accroupit"
 	}

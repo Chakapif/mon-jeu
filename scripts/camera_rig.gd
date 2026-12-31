@@ -47,11 +47,13 @@ extends Node3D
 
 const VITESSE_MONTEE := 8.0   # m/s, au plus ; trois fois plus pour redescendre
 const VITESSE_RECUL := 15.0   # m/s, quand il y a de nouveau de la place
+const Calques := preload("res://scripts/calques.gd")
+const HAUTEUR_OEIL := 1.6     # m : celle de combat_joueur.gd, d'où partent les tirs
 
 # --- Réglages modifiables dans l'Inspecteur (nœud CameraPivot) ------------
 @export var sensibilite: float = 0.003          # radians par pixel de souris
 @export var pitch_min_deg: float = -60.0        # limite basse (caméra haute)
-@export var pitch_max_deg: float = 20.0         # limite haute (caméra basse)
+@export var pitch_max_deg: float = 20.0         # limite haute du bras (caméra basse)
 @export var zoom_min: float = 2.0               # longueur minimale du bras
 @export var zoom_max: float = 8.0               # longueur maximale du bras
 @export var zoom_pas: float = 0.5               # pas de zoom par cran de molette
@@ -90,6 +92,8 @@ var souris_gardee := false
 var gauche_tourne_le_heros := false
 ## A et D servent à autre chose : ils ne tournent rien. Demandé par soldat/avion.gd.
 var a_d_prises := false
+## A et D font les pas de côté, Q et E tournent. Demandé par le Soldat du futur, à pied.
+var a_d_de_cote := false
 ## Vrai pendant la rotation à la souris.
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
@@ -100,6 +104,11 @@ var position_curseur := Vector2.ZERO
 var recul_ajoute := 0.0
 ## La souris du système. Un test met la sienne : sans fenêtre, il n'y en a pas.
 var souris: Object = Input
+## Une autre caméra prend la souris quand elle est à l'écran : la vue de près de l'arène
+## (exposition.gd). Appelée avec (lacet, tangage, crans de molette) en radians, comme
+## tourner() ; elle rend vrai si elle s'en est servie, et rien d'autre ne bouge. Le seuil,
+## le curseur caché et le clic bref restent ceux du jeu.
+var guide := Callable()
 
 var _chemin := 0.0       # pixels parcourus par la souris depuis l'appui
 var _capturee := false   # le système a bien capturé la souris (pas sans fenêtre)
@@ -108,6 +117,9 @@ var _retenue := INF      # longueur du bras à ne pas dépasser (m)
 var _montee_notee := false
 var _ecart := Vector2.ZERO  # ce que s_ecarter a ajouté : au bras (m), au regard (degrés)
 var _glisse: Tween
+var _leve := 0.0         # radians : la caméra levée en plus du bras, pour voir au-dessus
+var _leve_note := false
+var _embrasure := false  # la caméra est dans une meurtrière (voir _dans_l_embrasure)
 
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
@@ -145,7 +157,9 @@ func _process(delta: float) -> void:
 	# A/D tournent le héros, en plus de la souris. Sans « a_d_tournent », ce sont des pas
 	# de côté quand elle le tourne.
 	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
-	if pivot != 0.0 and clavier_tourne():
+	if a_d_de_cote:
+		pivot = Input.get_axis("pas_gauche", "pas_droite")
+	if pivot != 0.0 and (clavier_tourne() or a_d_de_cote and not a_d_prises):
 		tourner(-pivot * vitesse_pivot_clavier * delta, 0.0, true)
 
 	# En déplacement, la caméra revient derrière le héros, en ralentissant à la fin.
@@ -155,6 +169,11 @@ func _process(delta: float) -> void:
 
 # Après le bras, qui vient de placer la caméra (process_physics_priority).
 func _physics_process(delta: float) -> void:
+	# Levée seulement le bras au plus bas : un script qui a remis le bras ailleurs la rabaisse.
+	if _leve != 0.0 and pitch_pivot.rotation.x < deg_to_rad(pitch_max_deg) - 0.001:
+		_lever(0.0)
+	if _dans_l_embrasure():
+		return
 	var court := Catalogue.reglage("camera_bras_court_m")
 	var place := _place_derriere(court)
 	if place >= court and _serree == 0.0 and _retenue == INF:
@@ -176,9 +195,46 @@ func _physics_process(delta: float) -> void:
 	var hauteur := part * _libre(Vector3.UP, Catalogue.reglage("camera_montee_m"))
 	pitch_pivot.position.y = move_toward(pitch_pivot.position.y, hauteur,
 		VITESSE_MONTEE * delta * (1.0 if hauteur > pitch_pivot.position.y else 3.0))
+	# Les yeux levés exprès au-dessus du bras (_leve) : elle ne regarde plus plus bas.
 	var regard := pitch_pivot.rotation.x
-	spring_arm.rotation.x = part * (minf(regard, deg_to_rad(Catalogue.reglage("camera_regard_bas_deg"))) - regard)
+	var levee := _leve / maxf(deg_to_rad(Catalogue.reglage("camera_regard_haut_deg") - pitch_max_deg), 0.001)
+	spring_arm.rotation.x = part * (1.0 - clampf(levee, 0.0, 1.0)) \
+		* (minf(regard, deg_to_rad(Catalogue.reglage("camera_regard_bas_deg"))) - regard)
 	_noter_la_montee()
+
+# Le clic droit tenu, face à une meurtrière (sa « CollisionMeurtriere », calque des créneaux) :
+# la caméra passe dans l'embrasure, à hauteur d'œil, comme l'œil de combat_joueur.gd ; on ne
+# vise pas dans la pierre. « camera_meurtriere_m » : à quelle distance devant le héros (0 : jamais).
+func _dans_l_embrasure() -> bool:
+	var avance: float = Catalogue.reglage("camera_meurtriere_m")
+	var devant := Vector3.ZERO
+	if avance > 0.0 and clic_droit and _joueur.is_physics_processing():
+		devant = -global_basis.z
+		devant.y = 0.0
+		devant = devant.normalized()
+		var ceinture := _joueur.global_position + Vector3.UP * 0.6
+		var touche := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(ceinture, ceinture + devant * avance, Calques.CRENEAUX))
+		if touche.is_empty() or not _est_une_meurtriere(touche):
+			devant = Vector3.ZERO
+	var dedans := devant != Vector3.ZERO
+	if dedans != _embrasure:
+		_embrasure = dedans
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", ("dans l'embrasure d'une meurtrière, %.1f m devant le héros, en %s" % [avance,
+			debug.lieu(_joueur.global_position)]) if dedans else "sortie de l'embrasure, en %s" % debug.lieu(_joueur.global_position))
+	if dedans:
+		_camera.global_position = _joueur.global_position + Vector3.UP * HAUTEUR_OEIL + devant * avance
+	return dedans
+
+
+static func _est_une_meurtriere(touche: Dictionary) -> bool:
+	var corps := touche["collider"] as CollisionObject3D
+	if corps == null:
+		return false
+	var forme := corps.shape_owner_get_owner(corps.shape_find_owner(touche["shape"])) as Node
+	return forme != null and (String(forme.name).begins_with("CollisionMeurtriere") or forme.has_meta("meurtriere"))
+
 
 # Une ligne au journal de partie à chaque fois qu'elle est montée.
 func _noter_la_montee() -> void:
@@ -253,15 +309,25 @@ func _suivre(mouvement: Vector2) -> void:
 	if avant < seuil:
 		mouvement *= (_chemin - seuil) / mouvement.length()
 	_cacher_curseur()
+	if _guidee(-mouvement.x * sensibilite, -mouvement.y * sensibilite, 0):
+		return
 	tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite, tourne_le_heros())
 
+func _guidee(lacet: float, tangage: float, crans: int) -> bool:
+	return guide.is_valid() and guide.call(lacet, tangage, crans)
+
 ## Tourne la caméra (radians). [param avec_le_heros] : le cap tourne d'autant.
+## Le bras est borné pour ne pas passer sous le sol ni au-dessus de la tête. Plus haut que
+## sa limite basse, la caméra seule se lève, jusqu'à « camera_regard_haut_deg » : on voit
+## au-dessus de soi, la caméra restant où elle est.
 func tourner(yaw: float, pitch: float, avec_le_heros: bool) -> void:
 	rotation.y += yaw
-	# Borné pour ne pas passer sous le sol ni au-dessus de la tête.
-	pitch_pivot.rotation.x = clampf(
-		pitch_pivot.rotation.x + pitch, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg)
-	)
+	var bras_max := deg_to_rad(pitch_max_deg)
+	var haut := maxf(bras_max, deg_to_rad(Catalogue.reglage("camera_regard_haut_deg")))
+	var leve := _leve if pitch_pivot.rotation.x >= bras_max - 0.001 else 0.0
+	var regard := clampf(pitch_pivot.rotation.x + leve + pitch, deg_to_rad(pitch_min_deg), haut)
+	pitch_pivot.rotation.x = minf(regard, bras_max)
+	_lever(regard - pitch_pivot.rotation.x)
 	if avec_le_heros:
 		_joueur.tourner(yaw)
 
@@ -281,8 +347,29 @@ func s_ecarter(longueur: float, regard_deg: float, duree: float) -> void:
 func _prendre_l_ecart(ecart: Vector2) -> void:
 	spring_arm.spring_length += ecart.x - _ecart.x
 	recul_ajoute += ecart.x - _ecart.x
-	_camera.rotation.x = deg_to_rad(ecart.y)
 	_ecart = ecart
+	_incliner()
+
+## Combien la caméra est levée en plus du bras (radians).
+func levee() -> float:
+	return _leve
+
+# La personne lève les yeux (_leve), un monstre immense lève la vue (_ecart) : les deux s'ajoutent.
+func _incliner() -> void:
+	_camera.rotation.x = _leve + deg_to_rad(_ecart.y)
+
+func _lever(angle: float) -> void:
+	if angle == _leve:
+		return
+	_leve = angle
+	_incliner()
+	if angle == 0.0:
+		_leve_note = false
+	elif angle > deg_to_rad(30.0) and not _leve_note:
+		_leve_note = true
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", "regarde au-dessus du héros : %d° au-dessus de l'horizon, en %s" % [
+			roundi(rad_to_deg(pitch_pivot.rotation.x + angle)), debug.lieu(_joueur.global_position)])
 
 ## Le héros prend la direction de la caméra. Le chevalier s'y tourne en douceur.
 func aligner_le_heros() -> void:
@@ -302,9 +389,11 @@ func _appuyer(clic: InputEventMouseButton) -> void:
 				clic_droit = true
 				aligner_le_heros()
 		MOUSE_BUTTON_WHEEL_UP:
-			_zoomer(-zoom_pas)
+			if not _guidee(0.0, 0.0, -1):
+				_zoomer(-zoom_pas)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			_zoomer(zoom_pas)
+			if not _guidee(0.0, 0.0, 1):
+				_zoomer(zoom_pas)
 
 func _relacher(bouton: MouseButton) -> void:
 	if bouton == MOUSE_BUTTON_LEFT:

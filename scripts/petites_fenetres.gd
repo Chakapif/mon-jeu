@@ -388,6 +388,8 @@ func _note_propre(dite: String) -> String:
 # --- Le compteur d'images (affiche_fps.gd) ----------------------------------------
 
 func _compteur() -> Node:
+	if not is_inside_tree():  # la carte se referme
+		return null
 	return get_tree().get_first_node_in_group("affiche_fps")
 
 
@@ -729,6 +731,7 @@ func _ecrire() -> bool:
 	var texte := JSON.stringify({"version": VERSION, "fenetres": fenetres}, "\t")
 	var ouvert := FileAccess.open(fichier + ".tmp", FileAccess.WRITE)
 	if ouvert == null:
+		push_warning("petites_fenetres.gd : fenêtres pas écrites, %s (%s)" % [fichier, error_string(FileAccess.get_open_error())])
 		return false
 	ouvert.store_string(texte)
 	ouvert.close()

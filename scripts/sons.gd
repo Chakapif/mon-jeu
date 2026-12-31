@@ -16,15 +16,28 @@ extends Node
 ##
 ## Un fichier absent ou un évènement inconnu ne fait rien d'autre qu'un
 ## avertissement, écrit une seule fois.
+##
+## Les sons provisoires (scripts/bdd/data/sons_provisoires.json) s'ajoutent à la
+## table là où le système « sons_provisoires » est allumé, et s'en vont ailleurs.
+## Un provisoire marqué « remplace » prend la place de l'évènement de sons.json du même
+## nom, qui revient quand le système s'éteint ; les autres ne remplissent que les vides.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
+const SonsQuiJouent := preload("res://scripts/sons_qui_jouent.gd")
+
+## Chaque son qui part (jouer, attacher) : ce qui l'écoute peut en dresser la liste.
+signal joue(evenement: String)
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
+const CHEMIN_PROVISOIRES := "res://scripts/bdd/data/sons_provisoires.json"
+const SYSTEME_PROVISOIRES := "sons_provisoires"
 ## nom dans reglages.cfg -> bus
 const BUS := {
 	"general": "Master",
 	"musique": "Musique",
 	"bruitages": "Bruitages",
 	"ambiance": "Ambiance",
+	"voix": "Voix",
 }
 ## Lecteurs réutilisés : leur nombre ne change jamais.
 const NB_LECTEURS := 12
@@ -41,11 +54,17 @@ var reglages := {}
 var muet := false
 var _volumes_choisis := {}  # seuls ceux-là sont écrits dans reglages.cfg
 
+var _provisoires := {}         # les évènements de sons_provisoires.json
+var _provisoires_poses := false
+var _remplaces := {}           # évènement -> sa fiche de sons.json, mise de côté par un provisoire « remplace »
+var _demandes := {}            # chemins en cours de lecture, sur un autre fil
+
 var _flux := {}      # chemin -> AudioStream (null = introuvable)
 var _avertis := {}
 var _dernier := {}   # évènement -> instant du dernier départ (ms)
 
 var _lecteurs: Array[AudioStreamPlayer] = []
+var _qui_boucles := {}         # boucle -> le script et la ligne qui l'ont fait entendre
 var _lecteurs_3d: Array[AudioStreamPlayer3D] = []
 var _tour := 0
 var _tour_3d := 0
@@ -83,6 +102,10 @@ func _ready() -> void:
 	var jeu := SonsJeu.new()
 	jeu.name = "Jeu"
 	add_child(jeu)
+	# Tout lecteur de l'arbre, même hors d'ici : « Quel est ce bruit ? », et ce qui dure au journal.
+	var qui_joue := SonsQuiJouent.new()
+	qui_joue.name = "QuiJoue"
+	add_child(qui_joue)
 
 
 # A la fermeture, un son arrêté reste tenu par le serveur audio tant que le
@@ -108,7 +131,7 @@ func _exit_tree() -> void:
 
 
 func _creer_les_bus() -> void:
-	for nom in ["Musique", "Bruitages", "Ambiance"]:
+	for nom in ["Musique", "Bruitages", "Ambiance", "Voix"]:
 		if AudioServer.get_bus_index(nom) >= 0:
 			continue
 		AudioServer.add_bus()
@@ -122,6 +145,11 @@ func _lire_table() -> Dictionary:
 	if typeof(donnees) != TYPE_DICTIONARY:
 		push_warning("sons.gd : table illisible : %s" % CHEMIN_TABLE)
 		return {}
+	var provisoires = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_PROVISOIRES))
+	if typeof(provisoires) == TYPE_DICTIONARY:
+		donnees["provisoires"] = provisoires.get("evenements", {})
+	else:
+		push_warning("sons.gd : table illisible : %s" % CHEMIN_PROVISOIRES)
 	return donnees
 
 
@@ -135,11 +163,116 @@ func charger_table(table: Dictionary) -> void:
 	_avertis.clear()
 	_dernier.clear()
 	evenements = table.get("evenements", {})
+	_provisoires = table.get("provisoires", {})
+	_provisoires_poses = false
+	_remplaces.clear()
 	reglages = table.get("reglages", {})
 	# Créés tout de suite : le nombre de nœuds ne change pas en cours de jeu.
 	for evenement in BOUCLES:
 		if evenements.has(evenement):
 			_creer_boucle(evenement)
+
+
+# --- Sons provisoires --------------------------------------------------------
+
+# La carte ouverte peut changer, et F1 aussi : on regarde à chaque image. Un évènement de
+# sons.json n'est remplacé que si le provisoire le demande (« remplace ») ; il revient quand
+# le système s'éteint. Les autres ne font que remplir des emplacements vides.
+func _suivre_les_provisoires() -> void:
+	if _provisoires.is_empty():
+		return
+	var voulus := Catalogue.systeme_actif(SYSTEME_PROVISOIRES)
+	if voulus == _provisoires_poses:
+		return
+	_provisoires_poses = voulus
+	if not voulus:
+		Commandes.oublier("son")
+		for evenement in _provisoires:
+			if is_same(evenements.get(evenement), _provisoires[evenement]):
+				evenements.erase(evenement)
+				if _remplaces.has(evenement):
+					evenements[evenement] = _remplaces[evenement]
+					_remplaces.erase(evenement)
+					_oublier_la_boucle(evenement)
+					continue  # sa boucle à elle revient avec sa fiche
+				# Une boucle provisoire (la pluie du siège) s'en va avec sa fiche.
+				_cibles.erase(evenement)
+				_gains.erase(evenement)
+				if _boucles.has(evenement):
+					_boucles[evenement].queue_free()
+					_boucles.erase(evenement)
+		return
+	for evenement in _provisoires:
+		if evenements.has(evenement):
+			if not _provisoires[evenement].get("remplace", false) or is_same(evenements[evenement], _provisoires[evenement]):
+				continue
+			_remplaces[evenement] = evenements[evenement]
+			_oublier_la_boucle(evenement)  # la musique d'avant laisse place à la provisoire
+		evenements[evenement] = _provisoires[evenement]
+		for chemin in _provisoires[evenement].get("fichiers", []):
+			_demander(chemin)
+	Commandes.ajouter("son", "écouter un son provisoire, ici, sans rien lancer : /son cloche_du_chateau (sans nom : la liste)", _commande_son)
+	get_node("/root/Debug").noter("sons", "sons provisoires posés : %d évènements, dont %d à la place des anciens (%s)" % [
+		_provisoires.size(), _remplaces.size(), ", ".join(PackedStringArray(_remplaces.keys()))])
+
+
+## /son <nom> : pour les lignes « À tester », un son provisoire joué tel quel, non situé.
+func _commande_son(arguments: PackedStringArray) -> String:
+	var nom := arguments[0] if not arguments.is_empty() else ""
+	if "/" in nom:
+		return _ecouter_la_voix(nom)
+	if not _provisoires.has(nom) or not evenements.has(nom):
+		# La liste ne dit pas tout : ce que le jeu garde en surprise n'y est pas.
+		var montres := _provisoires.keys().filter(func(n: String) -> bool: return not n.begins_with("soldat_"))
+		return "Sons provisoires : " + ", ".join(PackedStringArray(montres))
+	_dernier.erase(nom)   # un second clic s'entend aussi
+	var lecteur := jouer(nom)   # sans position : entendu tel quel, où qu'on soit
+	if lecteur == null:
+		return "Fichier introuvable pour « %s »" % nom
+	get_node("/root/Debug").noter("sons", "son provisoire écouté : %s" % nom)
+	return "« %s » (son provisoire) : %s" % [nom, lecteur.stream.resource_path.get_file()]
+
+
+const DOSSIER_VOIX := "res://assets/voix/boss_final/"
+var _voix_ecoutee: AudioStreamPlayer
+
+
+## /son air/chute : les trois indices d'une voix d'esprit, l'un après l'autre, sur le bus Voix.
+func _ecouter_la_voix(nom: String) -> String:
+	var chemins := []
+	for i in range(1, 4):
+		if ResourceLoader.exists("%s%s_%d.ogg" % [DOSSIER_VOIX, nom, i]):
+			chemins.append("%s%s_%d.ogg" % [DOSSIER_VOIX, nom, i])
+	if chemins.is_empty():
+		return "Aucune voix pour « %s » (esprit/erreur, comme air/chute)" % nom
+	if _voix_ecoutee == null:
+		_voix_ecoutee = AudioStreamPlayer.new()
+		_voix_ecoutee.bus = &"Voix"
+		add_child(_voix_ecoutee)
+	_dire_a_la_suite(chemins)
+	get_node("/root/Debug").noter("sons", "son provisoire écouté : %s" % nom)
+	return "« %s » : %d phrases (voix de synthèse, provisoire)" % [nom, chemins.size()]
+
+
+func _dire_a_la_suite(chemins: Array) -> void:
+	for chemin: String in chemins:
+		_voix_ecoutee.stream = load(chemin)
+		_voix_ecoutee.play()
+		await _voix_ecoutee.finished
+		await get_tree().create_timer(0.6).timeout
+
+
+# Lu sur un autre fil, avant qu'on en ait besoin : aucun arrêt d'image au premier coup.
+func _demander(chemin: String) -> void:
+	if not _flux.has(chemin) and not _demandes.has(chemin) and ResourceLoader.exists(chemin) \
+			and ResourceLoader.load_threaded_request(chemin) == OK:
+		_demandes[chemin] = true
+
+
+func _ranger_les_demandes() -> void:
+	for chemin in _demandes.keys():
+		if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			obtenir_flux(chemin)
 
 
 # --- Réglages gardés d'une partie à l'autre ----------------------------------
@@ -167,12 +300,18 @@ func _sauver_reglages() -> void:
 		push_warning("sons.gd : réglages non enregistrés (erreur %d)" % erreur)
 
 
-## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS.
-func definir_volume(nom: String, volume: float) -> void:
+## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS. Sans [param garder], rien
+## n'est écrit : pour une réglette qu'on fait glisser, garder_les_volumes() à la fin.
+func definir_volume(nom: String, volume: float, garder := true) -> void:
 	if not BUS.has(nom):
 		return
 	_volumes_choisis[nom] = clampf(volume, 0.0, 1.0)
 	_appliquer_volume(nom)
+	if garder:
+		_sauver_reglages()
+
+
+func garder_les_volumes() -> void:
 	_sauver_reglages()
 
 
@@ -233,12 +372,32 @@ func jouer(evenement: String, position = null) -> Node:
 		_tour = (_tour + 1) % NB_LECTEURS
 	var hauteur := float(fiche.get("hauteur", 0.0))
 	lecteur.stream = flux
+	lecteur.set_meta("evenement", evenement)  # pour « Quel est ce bruit ? » (sons_qui_jouent.gd)
 	lecteur.bus = fiche.get("bus", "Bruitages")
 	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
 	lecteur.play()
 	_compter(evenement, position if situe else null)
+	_compter_la_seconde(evenement)
+	joue.emit(evenement)
+	if fiche.get("provisoire", false):
+		var ou := " en (%.1f, %.1f, %.1f)" % [position.x, position.y, position.z] if situe else ""
+		get_node("/root/Debug").noter("sons", "son provisoire : %s%s, %s, %.1f dB" % [
+			evenement, ou, flux.resource_path.get_file(), lecteur.volume_db])
 	return lecteur
+
+
+## Joue [param evenement] s'il est dans la table (un son provisoire, là où ils sont posés),
+## sinon [param repli] ; sans l'un ni l'autre, rien, et une ligne au journal la première fois.
+func jouer_ou(evenement: String, repli: String, position = null) -> Node:
+	if evenements.has(evenement):
+		return jouer(evenement, position)
+	if repli != "":
+		return jouer(repli, position)
+	if not _avertis.has(evenement):
+		_avertis[evenement] = true
+		get_node("/root/Debug").noter("sons", "%s : pas de son ici (sons provisoires éteints), rien n'est joué" % evenement)
+	return null
 
 
 # Trente coups portés ensemble demandent 90 sons, et chacun coûte une demi-milliseconde :
@@ -264,6 +423,17 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 	lecteur.add_to_group(ATTACHES)
 	noeud.add_child(lecteur)
 	lecteur.play()
+	var qui := _qui_demande()
+	lecteur.set_meta("qui", "%s, accroché à %s" % [qui, noeud.name])
+	var debut := Time.get_ticks_msec()
+	var debug := get_node("/root/Debug")
+	var sur := str(noeud.name)
+	debug.noter("sons", "boucle %s : commence, sur %s (%s)" % [evenement, sur, qui])
+	joue.emit(evenement)
+	lecteur.tree_exiting.connect(func() -> void:
+		if is_instance_valid(debug):
+			debug.noter("sons", "boucle %s : finie, sur %s, après %.1f s (%s)" % [
+				evenement, sur, (Time.get_ticks_msec() - debut) / 1000.0, qui]))
 	return lecteur
 
 
@@ -366,7 +536,9 @@ func _choisir_flux(evenement: String, fiche: Dictionary) -> AudioStream:
 func obtenir_flux(chemin: String) -> AudioStream:
 	if not _flux.has(chemin):
 		var flux: AudioStream = null
-		if ResourceLoader.exists(chemin):
+		if _demandes.erase(chemin):
+			flux = ResourceLoader.load_threaded_get(chemin) as AudioStream
+		elif ResourceLoader.exists(chemin):
 			flux = load(chemin) as AudioStream
 		if flux == null:
 			_avertir(chemin, "fichier absent ou illisible : %s" % chemin)
@@ -386,6 +558,46 @@ func _avertir(cle: String, message: String) -> void:
 
 
 # --- Le relevé ----------------------------------------------------------------
+
+# --- Au journal : qui joue quoi -----------------------------------------------
+# Chaque seconde où quelque chose a sonné, une ligne : « auto_attaque ×3 (coup_automatique.gd:131) ».
+# Un son court relancé sans arrêt s'y voit, même quand rien d'autre ne l'écrit.
+
+const SECONDE_S := 1.0
+var _cette_seconde := {}   # évènement -> {"fois": n, "par": {source: true}}
+var _seconde_dans := SECONDE_S
+
+
+func _compter_la_seconde(evenement: String) -> void:
+	var fiche: Dictionary = _cette_seconde.get_or_add(evenement, {"fois": 0, "par": {}})
+	fiche["fois"] += 1
+	if fiche["fois"] <= 3:   # qui le demande : les trois premiers suffisent, la pile coûte
+		fiche["par"][_qui_demande()] = true
+
+
+func _ecrire_la_seconde(delta: float) -> void:
+	_seconde_dans -= delta
+	if _seconde_dans > 0.0:
+		return
+	_seconde_dans = SECONDE_S
+	if _cette_seconde.is_empty():
+		return
+	var morceaux: PackedStringArray = []
+	for evenement: String in _cette_seconde:
+		morceaux.append("%s ×%d (%s)" % [evenement, _cette_seconde[evenement]["fois"],
+			", ".join(PackedStringArray(_cette_seconde[evenement]["par"].keys()))])
+	_cette_seconde.clear()
+	get_node("/root/Debug").noter("sons", "joués en 1 s : " + ", ".join(morceaux))
+
+
+# Le script et la ligne qui ont demandé le son, hors de sons.gd (« ? » dans un jeu exporté).
+func _qui_demande() -> String:
+	for appel: Dictionary in get_stack():
+		var fichier := str(appel.get("source", "")).get_file()
+		if fichier != "" and fichier != "sons.gd":
+			return "%s:%d" % [fichier, int(appel.get("line", 0))]
+	return "?"
+
 
 func _compter(evenement: String, position: Variant) -> void:
 	var ou := ""
@@ -416,13 +628,97 @@ func relever() -> String:
 	return "" if morceaux.is_empty() else "en une minute : " + " ; ".join(morceaux)
 
 
+# --- Sons qui reviennent ------------------------------------------------------
+# La seule façon de faire revenir un son de lui-même, au même endroit (un crépitement,
+# une alerte) : le temps y compte en vrai, pause comprise ; pendant une pause (chat,
+# fenêtre, menu : l'arbre arrêté) ou si son lieu est arrêté (un autre monde visité), il
+# se tait ; il s'arrête à la fin de sa durée, et quand son porteur quitte l'arbre.
+
+var _revenants := {}   # numéro -> {evenement, porteur, tous_les_ms, fin_ms, prochain_ms, au_hasard, fois, debut_ms, qui, tu}
+var _numero_revenant := 0
+var _image_ms := 0     # la dernière image où ils ont été suivis : un trou, c'est une pause
+
+
+## Fait revenir [param evenement] tous les [param tous_les_s] secondes, sur [param porteur],
+## pendant [param pendant_s] secondes vraies (INF : jusqu'à cesser()). [param au_hasard] :
+## la part d'écart sur l'intervalle. Le premier part tout de suite. Renvoie son numéro.
+func repeter(evenement: String, porteur: Node3D, tous_les_s: float, pendant_s := INF, au_hasard := 0.0) -> int:
+	_numero_revenant += 1
+	var maintenant := Time.get_ticks_msec()
+	_revenants[_numero_revenant] = {"evenement": evenement, "porteur": porteur, "tous_les_ms": maxi(roundi(tous_les_s * 1000.0), 50),
+		"fin_ms": INF if is_inf(pendant_s) else maintenant + roundi(pendant_s * 1000.0), "prochain_ms": maintenant,
+		"au_hasard": au_hasard, "fois": 0, "debut_ms": maintenant, "qui": _qui_demande(), "tu": false}
+	get_node("/root/Debug").noter("sons", "revient : %s sur %s, toutes les %.1f s, %s (%s)" % [evenement, porteur.name,
+		tous_les_s, "sans fin" if is_inf(pendant_s) else "pendant %.1f s vraies" % pendant_s, _revenants[_numero_revenant]["qui"]])
+	_faire_revenir()
+	return _numero_revenant
+
+
+## Arrête le son [param numero] de repeter() (0 ou déjà fini : rien).
+func cesser(numero: int, pourquoi := "arrêté") -> void:
+	if _revenants.has(numero):
+		_finir_le_revenant(numero, pourquoi)
+
+
+## Les sons qui reviennent encore : [evenement, porteur].
+func revenants() -> Array:
+	return _revenants.values().map(func(r: Dictionary) -> Array: return [r["evenement"], r["porteur"]])
+
+
+func _faire_revenir() -> void:
+	if _revenants.is_empty():
+		_image_ms = 0
+		return
+	var maintenant := Time.get_ticks_msec()
+	var arret := get_tree().paused
+	if _image_ms > 0 and maintenant - _image_ms > 300:
+		get_node("/root/Debug").noter("sons", "%.1f s de pause : %s se sont tus, leur temps a compté" % [
+			(maintenant - _image_ms) / 1000.0, ", ".join(PackedStringArray(_revenants.values().map(
+				func(r: Dictionary) -> String: return r["evenement"])))])
+	_image_ms = maintenant
+	for numero: int in _revenants.keys():
+		var r: Dictionary = _revenants[numero]
+		var porteur = r["porteur"]
+		if not is_instance_valid(porteur) or not porteur.is_inside_tree():
+			_finir_le_revenant(numero, "son porteur est parti")
+		elif maintenant >= r["fin_ms"]:
+			_finir_le_revenant(numero, "fini")
+		elif maintenant >= r["prochain_ms"]:
+			var ecart := 1.0 + randf_range(-r["au_hasard"], r["au_hasard"])
+			r["prochain_ms"] = maintenant + roundi(r["tous_les_ms"] * ecart)
+			if arret or not porteur.can_process() or not porteur.is_visible_in_tree():
+				if not r["tu"]:
+					r["tu"] = true
+					get_node("/root/Debug").noter("sons", "se tait : %s sur %s, %s" % [r["evenement"], porteur.name,
+						"jeu en pause" if arret else "son lieu est arrêté ou caché"])
+				continue
+			r["tu"] = false
+			r["fois"] += 1
+			jouer(r["evenement"], porteur.global_position)
+
+
+func _finir_le_revenant(numero: int, pourquoi: String) -> void:
+	var r: Dictionary = _revenants[numero]
+	_revenants.erase(numero)
+	get_node("/root/Debug").noter("sons", "ne revient plus : %s, %s, après %.1f s vraies et %d fois (%s)" % [r["evenement"],
+		pourquoi, (Time.get_ticks_msec() - r["debut_ms"]) / 1000.0, r["fois"], r["qui"]])
+
+
 # --- Boucles (musique et ambiance) -------------------------------------------
 
 ## Amène la boucle [param evenement] vers le volume [param cible] (0 à 1), en
 ## fondu. Elle démarre quand elle devient audible et ne redémarre pas tant
 ## qu'elle joue.
 func regler_boucle(evenement: String, cible: float) -> void:
+	var avant: float = _cibles.get(evenement, 0.0)
 	_cibles[evenement] = clampf(cible, 0.0, 1.0)
+	# Au journal : une boucle qu'on fait entendre, ou taire, et qui le demande.
+	if (avant > 0.0) != (_cibles[evenement] > 0.0):
+		var qui := _qui_demande()
+		if _cibles[evenement] > 0.0:
+			_qui_boucles[evenement] = qui
+		get_node("/root/Debug").noter("sons", "boucle %s : %s (%s)" % [evenement,
+			"commence, vers %.2f" % _cibles[evenement] if _cibles[evenement] > 0.0 else "se tait", qui])
 
 
 func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
@@ -430,6 +726,10 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 
 func _process(delta: float) -> void:
+	_ecrire_la_seconde(delta)
+	_faire_revenir()
+	_suivre_les_provisoires()
+	_ranger_les_demandes()
 	_releve_dans -= delta
 	if _releve_dans <= 0.0:
 		_releve_dans = RELEVE_S
@@ -457,6 +757,8 @@ func _process(delta: float) -> void:
 			lecteur = _creer_boucle(evenement)
 			if lecteur == null:
 				continue
+		if lecteur.has_meta(SonsQuiJouent.COUPE):
+			continue  # coupée au bouton « Quel est ce bruit ? » : elle attend qu'on la remette
 		var fiche: Dictionary = evenements[evenement]
 		# Chaque écriture remplace ces réglages : seulement si cela s'entend.
 		var volume := float(fiche.get("volume_db", 0.0)) + _decibels(gain)
@@ -464,9 +766,48 @@ func _process(delta: float) -> void:
 				or (gain == cible and not is_equal_approx(lecteur.volume_db, volume)):
 			lecteur.volume_db = volume
 		if gain > 0.0 and not lecteur.playing:
-			lecteur.play()
+			if fiche.get("morceaux", false):
+				_morceau_suivant(evenement, lecteur, fiche)
+			else:
+				lecteur.play()
 		elif gain <= 0.0 and cible <= 0.0 and lecteur.playing and not fiche.get("continue", false):
 			lecteur.stop()
+
+
+# Une musique « en morceaux » ne tourne pas sans fin : un morceau, une à trois minutes de
+# silence (« musique_silence_s » de sons.json, l'ambiance seule), puis un autre morceau.
+var _reprises := {}   # musique en morceaux -> l'heure (ms, en vrai) où elle reprend ; 0 : pas de silence en cours
+
+func _morceau_suivant(evenement: String, lecteur: AudioStreamPlayer, fiche: Dictionary) -> void:
+	var maintenant := Time.get_ticks_msec()
+	var reprise: int = _reprises.get(evenement, 0)
+	if reprise == 0 and lecteur.has_meta("a_joue"):
+		var bornes: Array = reglages.get("musique_silence_s", [60.0, 180.0])
+		var silence := randf_range(float(bornes[0]), float(bornes[-1]))
+		_reprises[evenement] = maintenant + roundi(silence * 1000.0)
+		get_node("/root/Debug").noter("sons", "musique %s : se tait %.0f s, l'ambiance seule" % [evenement, silence])
+		return
+	if maintenant < reprise:
+		return
+	_reprises.erase(evenement)
+	# Un autre morceau que le dernier, s'il y en a plusieurs.
+	var avant := lecteur.stream.resource_path if lecteur.stream != null else ""
+	var chemins: Array = fiche.get("fichiers", []).filter(func(c: String) -> bool: return c != avant)
+	var flux := obtenir_flux(chemins.pick_random() if not chemins.is_empty() else avant)
+	if flux == null:
+		return
+	lecteur.stream = flux
+	lecteur.set_meta("a_joue", true)
+	lecteur.play()
+	get_node("/root/Debug").noter("sons", "musique %s : un morceau, %s, %.0f s" % [evenement, flux.resource_path.get_file(), flux.get_length()])
+
+
+# Le lecteur d'une boucle dont la fiche change : il sera refait, au même volume.
+func _oublier_la_boucle(evenement: String) -> void:
+	if _boucles.has(evenement):
+		_boucles[evenement].queue_free()
+		_boucles.erase(evenement)
+	_reprises.erase(evenement)
 
 
 func _creer_boucle(evenement: String) -> AudioStreamPlayer:
@@ -475,8 +816,11 @@ func _creer_boucle(evenement: String) -> AudioStreamPlayer:
 	if flux == null:
 		return null
 	var lecteur := AudioStreamPlayer.new()
-	lecteur.stream = _en_boucle(flux)
+	# En morceaux : _morceau_suivant() choisit et lance chacun, sans boucle.
+	lecteur.stream = null if fiche.get("morceaux", false) else _en_boucle(flux)
 	lecteur.bus = fiche.get("bus", "Ambiance")
+	lecteur.set_meta("evenement", evenement)
+	lecteur.set_meta("qui", "sons.gd, boucle demandée par %s" % _qui_boucles.get(evenement, "?"))
 	add_child(lecteur)
 	_boucles[evenement] = lecteur
 	return lecteur

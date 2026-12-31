@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/pic_glace.glb" id="1"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/pic_glace.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/monde/paysage_lointain.gd" id="3"]
+
+[node name="PicGlace" type="Node3D"]
+script = ExtResource("3")
+nom = "le grand pic glacé"
+
+[node name="Modele" parent="." instance=ExtResource("1")]
+transform = Transform3D(-1.237835, 0, 0.173966, 0, 1.4, 0, -0.173966, 0, -1.237835, 0, 0, 0)
+
+[node name="Pic" parent="Modele" index="0"]
+material_override = ExtResource("2")
+cast_shadow = 0
+
+[editable path="Modele"]

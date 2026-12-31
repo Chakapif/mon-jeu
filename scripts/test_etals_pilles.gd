@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_etals_pilles.gd
 ## L'horloge avance à la main. N'écrit que dans un fichier à lui. Code 1 si échec.
 
+const AReparer := preload("res://scripts/a_reparer.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const CHEMIN := "user://test_etals_pilles.json"
@@ -91,7 +92,14 @@ func _faire_venir(rang: int) -> void:
 	_seule._garde["intention"] = ""
 	_horloge.memoire["evenements"]["vagues"]["rang"] = rang - 1
 	_horloge.memoire["evenements"]["dragons"]["quand_s"] = 1000000.0  # pas eux, ici
+	_horloge.memoire["evenements"].get_or_add("navire", {})["quand_s"] = 1000000.0
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.SIGNES, 4000.0)
+	# Dès la deuxième, certaines viennent seulement éprouver les murs, ou passer (tiré au sort) :
+	# ici, on veut celles qui entrent.
+	for essai in 60:
+		if _seule.intention() == "porte":
+			break
+		_seule._preparer(rang)
 
 
 func _pilles() -> Array:
@@ -110,6 +118,7 @@ func _visiter() -> void:
 
 
 func _lancer() -> void:
+	AReparer.duree_forcee = 0.0  # rebâtir tout de suite : le temps de réparer est essayé dans test_reparer_en_combat.gd
 	DirAccess.remove_absolute(CHEMIN)
 	Horloge.imposee = -1
 	for carte in ["jeanzantest", "jeu", "grand_siege"]:

@@ -9,9 +9,11 @@ extends Node3D
 
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const EspaceLibre := preload("res://scripts/duel_dragons/espace_libre.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const ECART_SOL := 1.5  # m : plus haut que ça au-dessus du sol, il est en l'air
 const PROFONDEUR := 200.0
 
@@ -26,7 +28,7 @@ static func duree(reglee: float) -> float:
 
 ## L'argent d'un boss ([param noeud] : son corps) va droit dans la bourse, avec un message.
 static func recompenser(noeud: Node, nom: String, argent: Array, tirage: RandomNumberGenerator) -> void:
-	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
+	var montant := GainsFixes.milieu(argent) if GainsFixes.actif() else tirage.randi_range(int(argent[0]), int(argent[1]))
 	noeud.get_node("/root/Joueur").inventaire.gagner_pieces(montant)
 	noeud.get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
 		Butin.texte_monnaie(montant), noeud.get_node("/root/Debug").id_et_lieu(noeud)])
@@ -123,5 +125,5 @@ func _sol(point: Vector3) -> Variant:
 
 
 func _sur_fouille() -> void:
-	get_tree().create_timer(float(Catalogue.reglages_butin()["duree_cadavre_fouille"]), false) \
+	get_tree().create_timer(Metiers.corps_fouille_s(), false) \
 			.timeout.connect(queue_free)

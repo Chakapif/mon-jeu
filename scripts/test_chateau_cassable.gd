@@ -27,6 +27,7 @@ var _lignes: Array[String] = []
 
 
 func _tout_tester() -> void:
+	AReparer.duree_forcee = 0.0  # réparer tout de suite : le temps de réparer est essayé dans test_reparer_en_combat.gd
 	_sauvegarde = root.get_node("Sauvegarde")
 	_sauvegarde.actif = false
 	_personnage = root.get_node("Joueur").personnage
@@ -80,8 +81,10 @@ func _tester_un_chateau_intact(carte: String) -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	_verifier(not Catalogue.systeme_actif(SYSTEME), "le système y est éteint")
 	# Eux ouvrent le donjon et la tour de guet, sur Jeanzantest aussi : ce n'est pas ce
-	# qu'on regarde ici, et le reste se compare pièce par pièce.
-	for autre: String in ["donjon_ouvert", "tour_ouverte"]:
+	# qu'on regarde ici, et le reste se compare pièce par pièce. La gare, revenue sur la
+	# carte de jeu (80fcf50e6), perce exprès l'arche de Mur_Sud_2 (gare.gd, _percer_le_mur) :
+	# c'est son décor à elle, essayé dans ses propres tests.
+	for autre: String in ["donjon_ouvert", "tour_ouverte", "gare"]:
 		Catalogue.forcer_systeme(autre, false)
 	await _ouvrir(carte)
 	var modele: Node = (load("res://scenes/chateau.tscn") as PackedScene).instantiate()
@@ -201,6 +204,13 @@ func _messages() -> String:
 
 func _a_reparer(mur: Node, cote: int) -> Area3D:
 	return mur.get_children().filter(func(n: Node) -> bool: return n is AReparer and signf(n.position.x) == cote)[0]
+
+
+# Les torches posées contre la tour de ce mur.
+func _torches(mur: Node) -> Array:
+	return get_nodes_in_group(MurCassable.ACCROCHES).filter(func(n: Node3D) -> bool:
+		var ici: Vector3 = mur.pan.to_local(n.global_position)
+		return absf(ici.x) < 2.5 and absf(ici.z) < 3.5)
 
 
 # --- La porte -------------------------------------------------------------------
@@ -405,7 +415,7 @@ func _tester_reparer_la_porte() -> void:
 	await _placer(_devant_la_porte(0, 0.2, -2.5 - _recul))
 	_calmer()
 	await _images(2)
-	_verifier(place._invite.visible and "(%d bûches)" % prix in place._invite.text, "le texte dit le prix : « %s »" % place._invite.text)
+	_verifier(place._invite.visible and "(%d bûches," % prix in place._invite.text, "le texte dit le prix : « %s »" % place._invite.text)
 	var trouve := await _sous_le_clic(_devant_la_porte(0, 1.8, -6), _devant_la_porte(0, 1.5, -_recul))
 	_verifier(trouve == place, "le clic dans l'arche vide est pour la réparation")
 	_verifier(not place.clic_droit() and _porte.est_perce() and _sac.compter("buche") == prix - 1,
@@ -448,19 +458,19 @@ func _tester_reparer_un_mur() -> void:
 	_verifier(not place._invite.visible and place.collision_layer == 0, "mur entier : aucun texte")
 	_mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD)
 	await _images(3)
-	_verifier("(%d pierres)" % par_coup in place._invite.text and place._invite.visible, "fissuré : « %s »" % place._invite.text)
+	_verifier("(%d pierres," % par_coup in place._invite.text and place._invite.visible, "fissuré : « %s »" % place._invite.text)
 	_mur.encaisser(coups, _pres(COTE, 2, 1), Vector3.FORWARD)
 	_mur.encaisser(1, _pres(-COTE, 2, 1), Vector3.FORWARD)
 	await _images(3)
 	_verifier(_mur.est_perce() and _chateau.cloche.sonne(), "percé : la cloche sonne")
-	_verifier("(%d pierres)" % (par_coup * coups) in place._invite.text, "une brèche : « %s »" % place._invite.text)
+	_verifier("(%d pierres," % (par_coup * coups) in place._invite.text, "une brèche : « %s »" % place._invite.text)
 	var trouve := await _sous_le_clic(_pres(COTE, 1.8, -7), _pres(COTE, 1.0, 0))
 	_verifier(trouve == place, "le clic dans la brèche est pour la réparation")
 
 	_joueur.get_node("Regeneration").signaler_combat()
 	await _images(2)
-	_verifier(place.collision_layer == 0 and not place.clic_droit() and "Après le combat" in place._invite.text
-		and _sac.compter("pierre") == par_coup * coups, "en plein combat : « %s », et le clic passe au travers" % place._invite.text)
+	_verifier(place.collision_layer != 0 and "Clic droit : réparer" in place._invite.text
+		and _sac.compter("pierre") == par_coup * coups, "en plein combat aussi, il pourrait réparer : « %s »" % place._invite.text)
 	_calmer()
 	await _placer(_pres(COTE, 0.2, -12.0))
 	_verifier(not place.a_portee() and not place._invite.visible, "de loin : rien")
@@ -470,6 +480,25 @@ func _tester_reparer_un_mur() -> void:
 	_verifier(_mur.etat() == [1, 0] and _sac.compter("pierre") == 0 and not _libre(COTE, 1.0) and _plein(COTE, 1.0),
 		"%d pierres dépensées, la brèche est refermée ; l'autre moitié attend" % (par_coup * coups))
 	_mur.reparer()
+
+	print("-- Réparer la tour d'un mur --")
+	var solidite := int(_mur.reglages["tour"]["coups"])
+	var torches := _torches(_mur)
+	place = _a_reparer(_mur, 0)
+	_sac.ajouter("pierre", par_coup * solidite)
+	_calmer()
+	await _placer(_pres(0, 0.2, -4.5))
+	for i in solidite:
+		_verifier(not _mur._est_tombee(MurCassable.MILIEU), "coup %d : debout" % i)
+		_mur.encaisser(1, _pres(0, 2, 3), Vector3.FORWARD)
+	await _images(3)
+	_verifier(_mur._est_tombee(MurCassable.MILIEU) and _libre(0, 1.0) and not _libre(COTE, 1.0), "la tour est tombée, on passe à sa place")
+	_verifier(torches.all(func(n: Node3D) -> bool: return not n.visible), "ses torches (%d) sont parties avec elle" % torches.size())
+	_verifier("la tour" in place._invite.text and "(%d pierres," % (par_coup * solidite) in place._invite.text, "« %s »" % place._invite.text)
+	_verifier(place.a_portee() and place.clic_droit(), "il la relève")
+	await _images(3)
+	_verifier(_mur.etat() == [0, 0] and _sac.compter("pierre") == 0 and not _libre(0, 1.0)
+		and torches.all(func(n: Node3D) -> bool: return n.visible), "debout, torches comprises, pierres dépensées")
 
 
 func _tester_les_breches_du_chateau() -> void:
@@ -596,9 +625,10 @@ func _tester_la_sauvegarde() -> void:
 	await _fermer()
 	_chateau.murs["Mur_Nord_1"].encaisser(99, _chateau.murs["Mur_Nord_1"].milieu(-1), Vector3.FORWARD)
 	_chateau.murs["Mur_Est_2"].encaisser(2, _chateau.murs["Mur_Est_2"].milieu(1), Vector3.FORWARD)
+	_chateau.murs["Mur_Sud_1"].encaisser(2, _chateau.murs["Mur_Sud_1"].milieu(0), Vector3.FORWARD)
 	for i in int(_porte.reglages["coups"]):
 		_porte.encaisser(1, _porte.global_position, Vector3.RIGHT)
-	var attendu := {"murs": {"Mur_Nord_1": [3, 0], "Mur_Est_2": [0, 2]}, "portes": {
+	var attendu := {"murs": {"Mur_Nord_1": [3, 0], "Mur_Est_2": [0, 2], "Mur_Sud_1": [0, 0, 0, 0, 2, 0, 0]}, "portes": {
 		"GrandePorte": {"coups": 3, "ouverte": false}, "PorteGauche": {"coups": 0, "ouverte": true}, "PorteDroite": {"coups": 0, "ouverte": true}}}
 	_verifier(_sauvegarde.chateau == attendu, "les murs abîmés et les trois portes sont notés : %s" % [_sauvegarde.chateau])
 
@@ -612,7 +642,7 @@ func _tester_la_sauvegarde() -> void:
 	auto.chateau = {}
 	_verifier(auto.charger(joueur)["reussite"] and auto.chateau == attendu, "relu : %s" % [auto.chateau])
 	var donnees := _lire()
-	donnees["partie"]["chateau"]["murs"].merge({"a": "?", "b": [1.0], "c": [-1.0, 0.0], "d": [1e30, 0.0], "e": null})
+	donnees["partie"]["chateau"]["murs"].merge({"a": "?", "b": [1.0], "c": [-1.0, 0.0], "d": [1e30, 0.0], "e": null, "f": [1.0, 2.0, 3.0]})
 	_ecrire(donnees)
 	_verifier(auto.charger(joueur)["reussite"] and auto.chateau == attendu, "murs illisibles ignorés")
 	donnees["partie"]["chateau"] = [3]
@@ -629,7 +659,8 @@ func _tester_la_sauvegarde() -> void:
 	var avant := _lignes.size()
 	await _ouvrir_le_chateau()
 	await _images(5)
-	_verifier(_chateau.murs["Mur_Nord_1"].etat() == [3, 0] and _chateau.murs["Mur_Est_2"].etat() == [0, 2] and _porte.est_perce(),
+	_verifier(_chateau.murs["Mur_Nord_1"].etat() == [3, 0] and _chateau.murs["Mur_Est_2"].etat() == [0, 2]
+		and _chateau.murs["Mur_Sud_1"].etat() == [0, 0, 0, 0, 2, 0, 0] and _porte.est_perce(),
 		"carte rouverte : les mêmes dégâts")
 	_mur = _chateau.murs["Mur_Nord_1"]
 	_verifier(_libre(-COTE, 1.0) and not _libre(COTE, 1.0) and _passe_t_on(0, 1.0), "on repasse par la brèche et par l'arche")

@@ -30,6 +30,8 @@ signal maitre_demande(pnj: Node3D)
 signal enchanteur_demande(pnj: Node3D)
 ## Le même clic sur le montreur de l'arène : il propose quoi voir (galerie/fenetre_montreur.gd).
 signal montreur_demande(pnj: Node3D)
+## Le même clic sur le chauffeur du train : la fenêtre du départ s'ouvre.
+signal chauffeur_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
@@ -46,6 +48,7 @@ signal argent_recu(montant: int)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const Appui := preload("res://scripts/appui.gd")
+const SourisSurLeJeu := preload("res://scripts/souris_sur_le_jeu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -73,6 +76,8 @@ const APRES_UNE_VAGUE := 800    # ms sans pouvoir accepter la suivante
 
 var _interlocuteur: Node3D  # PNJ du panneau ouvert, sinon null
 var _quete := ""
+## Un métier repris d'un mort (histoire.gd, « reprend ») : [[libellé, métier, nœud], …], vide sinon.
+var _reprise: Array = []
 var _souris := Vector2(-1.0, -1.0)  # dernière position connue
 var _vise: Node3D                   # personnage sous le curseur à l'appui du clic droit
 var _point_appui := Vector2.ZERO    # endroit de cet appui
@@ -118,6 +123,7 @@ func est_ouvert() -> bool:
 
 
 func fermer() -> void:
+	_reprise = []
 	panneau.visible = false
 	_signaler_dialogue(false)
 	_interlocuteur = null
@@ -138,7 +144,7 @@ func _process(delta: float) -> void:
 	var survole: Node3D = null
 	# Pas de survol pendant qu'on tourne la caméra, ni à travers l'interface.
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
-			and get_viewport().gui_get_hovered_control() == null:
+			and SourisSurLeJeu.oui(self):
 		survole = personnage_sous(_souris)
 		if survole != null and not survole.is_in_group("pnj_amicaux"):
 			survole = null
@@ -163,6 +169,8 @@ func _input(evenement: InputEvent) -> void:
 # traité : la caméra doit le recevoir aussi.
 func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
+	if clic != null and clic.pressed and not SourisSurLeJeu.oui(self):
+		return  # sur une fenêtre : rien derrière ne prend le clic
 	if clic != null and clic.button_index == MOUSE_BUTTON_LEFT:
 		_suivre_clic_gauche(clic)
 		return
@@ -219,6 +227,11 @@ func personnage_sous(point: Vector2) -> Node3D:
 		return null
 	if ToucheFouiller.texte_sous(self, point) != null:
 		return null  # le texte d'une porte, devant lui
+	var nomme: Node3D = load("res://scripts/barres_plates.gd").personne_sous(self, point)
+	# Son nom écrit au-dessus de lui (barres_plates.gd) : comme un clic sur lui. Pas pendant un
+	# combat où elle laisse viser derrière elle : le clic va à ce qui est dessous.
+	if nomme != null and not nomme.get("laisse_viser_derriere"):
+		return nomme
 	var depart := camera.project_ray_origin(point)
 	var requete := PhysicsRayQueryParameters3D.create(
 		depart, depart + camera.project_ray_normal(point) * 100.0, 
@@ -239,19 +252,32 @@ func personnage_sous(point: Vector2) -> Node3D:
 
 
 # Une zone de clic désigne son parent ; un corps, lui-même. Seuls les personnages (PNJ
-# et ennemis) ont un "id_pnj".
+# et ennemis) ont un "id_pnj". Un ennemi mort n'est plus un personnage : son corps
+# (un boss garde parfois sa collision) laisse le clic aux métiers et à la fouille.
 func _personnage_touche(touche: Dictionary) -> Node3D:
 	if touche.is_empty():
 		return null
 	var vise: Node = touche.collider.get_parent() if touche.collider is Area3D else touche.collider
+	if vise.is_in_group("ennemis") and vise.has_method("est_vivant") and not vise.est_vivant():
+		return null
+	if vise.get("epargne") is String and vise.epargne != "":
+		return null  # pas à combattre maintenant (ennemi.gd) : le clic va à ce qu'il porte
 	return vise as Node3D if "id_pnj" in vise else null
 
 
 func _ouvrir(pnj: Node3D) -> void:
 	var joueur := _joueur()
+	# Une étape de l'histoire attend ce marchand : il parle d'abord (histoire.gd).
+	var histoire = get_node_or_null("/root/Histoire")
+	var attendu: bool = histoire != null and histoire.attend(pnj.id_pnj)
+	var reprise: Dictionary = histoire.reprise(pnj) if histoire != null and not attendu else {}
+	if not reprise.is_empty():
+		_ouvrir_la_reprise(pnj, reprise)
+		return
 	for metier: Array in [["marchand", commerce_demande], ["maitre_d_armes", maitre_demande],
-			["enchanteur", enchanteur_demande], ["montreur", montreur_demande]]:
-		if _donnees(pnj).get(metier[0], false):
+			["enchanteur", enchanteur_demande], ["montreur", montreur_demande],
+			["chauffeur", chauffeur_demande]]:
+		if _donnees(pnj).get(metier[0], false) and not attendu:
 			fermer()
 			if joueur != null:
 				pnj.tourner_vers(joueur.global_position)
@@ -279,6 +305,13 @@ func _afficher() -> void:
 	else:
 		situation = quetes.situation(_quete)
 		texte.text = quetes.texte_de(_quete)
+	# L'histoire (histoire.gd) : une étape qui attend ce personnage, ou, s'il n'a rien
+	# d'autre à dire, ce qu'il dit selon la mémoire du monde.
+	var histoire = get_node_or_null("/root/Histoire")
+	if histoire != null:
+		var dite: String = histoire.replique(_interlocuteur.id_pnj, _quete == "")
+		if dite != "":
+			texte.text = dite
 	var une_vague: bool = _quete != "" and Catalogue.obtenir_quete(_quete)["objectif"]["type"] == "vague"
 	bouton_accepter.text = "Qu'ils viennent" if une_vague else _libelles[0]
 	bouton_refuser.text = "Plus tard" if une_vague else _libelles[1]
@@ -292,7 +325,49 @@ func _afficher() -> void:
 	panneau.theme_type_variation = &"Fenetre"
 
 
+# Le mort avait un métier, celui-ci le fait à sa place : il dit sa phrase, et deux boutons
+# mènent à son métier à lui et à celui du mort (ou un seul, s'il n'en avait pas).
+func _ouvrir_la_reprise(pnj: Node3D, reprise: Dictionary) -> void:
+	_signaler_dialogue(false)
+	_interlocuteur = pnj
+	_signaler_dialogue(true)
+	if _joueur() != null:
+		pnj.tourner_vers(_joueur().global_position)
+	_reprise = reprise["metiers"]
+	nom.text = _donnees(pnj).get("nom", "?")
+	texte.text = reprise["texte"]
+	texte.remove_theme_color_override("font_color")
+	bouton_accepter.text = _reprise[0][0]
+	bouton_accepter.visible = true
+	bouton_refuser.text = _reprise[1][0] if _reprise.size() > 1 else ""
+	bouton_refuser.visible = _reprise.size() > 1
+	bouton_rendre.visible = false
+	bouton_fermer.visible = true
+	bouton_prendre.visible = false
+	choix.visible = false
+	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : conversation, %s (reprend : %s)" % [
+		nom.text, ", ".join(_reprise.map(func(m: Array) -> String: return m[0]))])
+	conversation_ouverte.emit()
+
+
+func _prendre_la_reprise(numero: int) -> void:
+	var metier: Array = _reprise[numero]
+	var vivant := _interlocuteur
+	fermer()
+	# Les fenêtres se ferment loin de leur PNJ : le mort, caché, se tient à la place du vivant.
+	if metier[2] != vivant and is_instance_valid(vivant):
+		(metier[2] as Node3D).global_position = vivant.global_position
+	var signaux := {"marchand": commerce_demande, "maitre_d_armes": maitre_demande,
+		"enchanteur": enchanteur_demande, "montreur": montreur_demande}
+	get_node("/root/Debug").noter("histoire", "métier repris : %s" % metier[0])
+	(signaux[metier[1]] as Signal).emit(metier[2])
+
+
 func _sur_accepter() -> void:
+	if not _reprise.is_empty():
+		_prendre_la_reprise(0)
+		return
 	# La vague suivante se propose dans la même fenêtre : un double clic sur « Rendre »
 	# ne doit pas la lancer.
 	if Time.get_ticks_msec() < _sourd_jusqu_a:
@@ -304,6 +379,9 @@ func _sur_accepter() -> void:
 
 
 func _sur_refuser() -> void:
+	if _reprise.size() > 1:
+		_prendre_la_reprise(1)
+		return
 	_donnees_joueur().quetes.refuser(_quete)
 	fermer()
 

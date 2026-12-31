@@ -7,10 +7,10 @@ extends SceneTree
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Aide := preload("res://scripts/aide_commandes.gd")
-## L'outil qui montre les fiches n'est pas lui-même un essai.
-const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche", "PanneauF1"]
+## L'outil qui montre les fiches n'est pas lui-même un essai. « Exploits » (titres/exploits.gd) : rien ne doit l'annoncer.
+const SANS_FICHE := ["HistoireActe1a", "PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche", "PanneauF1", "Exploits"]
 ## Différences décrites par une seule fiche : une liste écrite par un outil.
-const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
+const FICHIERS_D_UN_BLOC := ["osric.json", "deplacements_ennemis.json"]
 ## Réglages d'outils : rien à montrer au joueur, rien à passer sur la carte de jeu.
 const REGLAGES_D_OUTIL := ["reglages.json:releve_deplacements_s"]
 const COPIE := "user://passage_au_jeu/"

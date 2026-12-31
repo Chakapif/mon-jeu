@@ -49,6 +49,12 @@ static func parts_des_coups() -> Dictionary:
 	return _donnees().get("degats_part", {})
 
 
+## Monstre de gardiens_iles.json -> par combien sa vie est multipliée sur cette carte.
+## {} : rien ne change.
+static func parts_de_vie() -> Dictionary:
+	return _donnees().get("vie_part", {})
+
+
 ## Où s'ouvrent leurs portails (apparition_gardien.gd) ; {} : à l'opposé du joueur.
 static func apparition() -> Dictionary:
 	return _donnees().get("apparition", {})

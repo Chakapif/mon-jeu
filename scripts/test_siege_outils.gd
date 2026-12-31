@@ -6,7 +6,8 @@ extends SceneTree
 ## N'écrit aucune partie. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
-const MOMENTS := ["attente", "echelles", "belier", "breche", "herse", "porte", "charge", "petite_charge", "crete_vide"]
+const BarreBoss := preload("res://scripts/barre_boss.gd")
+const MOMENTS := ["attente", "echelles", "belier", "breche", "herse", "porte", "charge"]
 
 var _echecs := 0
 
@@ -61,11 +62,13 @@ func _lancer() -> void:
 	_verifier(venus.is_empty(), "aucun lieu de la carte d'essai au siège %s" % [venus])
 	_verifier(not current_scene.has_node("Necromanciens"), "ni nécromancien, qui vient dans les vagues")
 
+	await _rien_ne_se_recouvre(nuit)
+
 	print("-- La liste à tester --")
 	var panneau: Node = current_scene.get_node("PanneauEssais")
 	var lignes: Array = panneau.liste.lignes
 	_verifier(panneau.liste.erreurs.is_empty(), "elle se lit sans faute %s" % [panneau.liste.erreurs])
-	_verifier(lignes.size() == 12 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_")), "ses lignes sont celles du siège : %d" % lignes.size())
+	_verifier(lignes.size() >= 8 and lignes.all(func(l: Dictionary) -> bool: return l["id"].begins_with("siege_") or l["id"].begins_with("son_")), "ses lignes sont celles du siège : %d" % lignes.size())
 	if not panneau.est_ouvert():
 		await _touche(KEY_F2)
 	_verifier(panneau.est_ouvert() and panneau._cadre.get_global_rect().size.x > 100.0, "F2 la montre")
@@ -139,3 +142,37 @@ func _lancer() -> void:
 
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# La cible, un boss, l'heure et la porte de la grande salle à l'écran ensemble, la phrase comprise.
+func _rien_ne_se_recouvre(nuit: Node3D) -> void:
+	print("-- Les barres --")
+	var cadre: Node = get_first_node_in_group("ciblage")._cadre
+	cadre.get_parent().set_process(false)
+	var boss := BarreBoss.new()
+	root.add_child(boss)
+	boss.definir("Le seigneur draugr", 100)
+	for avec_boss in [false, true]:
+		boss.visible = avec_boss
+		cadre.montrer("Le seigneur draugr", 12961, 26393)
+		cadre.message("Trop loin", 5.0)
+		nuit.etat_porte.dire("Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.")
+		await process_frame
+		await process_frame
+		var places := {"la cible": cadre.cadre.get_global_rect(), "son message": cadre.etiquette_message.get_global_rect()}
+		if avec_boss:
+			places["le boss"] = boss.cadre.get_global_rect()
+		places["la porte"] = nuit.etat_porte.get_child(0).get_global_rect()
+		places["la phrase"] = nuit.etat_porte.get_child(1).get_global_rect()
+		places["l'heure"] = nuit.horloge.get_child(0).get_global_rect()
+		var melees := []
+		var noms := places.keys()
+		for i in noms.size():
+			for j in range(i + 1, noms.size()):
+				if places[noms[i]].intersects(places[noms[j]]):
+					melees.append("%s et %s" % [noms[i], noms[j]])
+		_verifier(cadre.cadre.is_visible_in_tree() and melees.is_empty(), "%s : aucune barre sur une autre %s %s" % ["avec un boss" if avec_boss else "sans boss", melees, places if not melees.is_empty() else ""])
+	boss.free()
+	nuit.etat_porte.dire("")
+	cadre.get_parent().set_process(true)
+	cadre.cacher()

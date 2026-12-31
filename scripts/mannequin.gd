@@ -19,6 +19,9 @@ const DUREE_SECOUSSE := 0.7
 @export var echelle := 1.0
 ## Faux : ni la carte ni la minimap n'en font un ennemi (vue_carte.gd).
 @export var sur_la_carte := true
+## Le bloc invisible posé à son pied pour que les chemins des ennemis le contournent
+## (maitre_d_armes.tscn) : il ne doit pas le repousser, lui, vers le haut.
+@export var socle: PhysicsBody3D
 
 var ne_perd_jamais_de_vie := true  # lu par coup_donne.gd
 
@@ -30,6 +33,9 @@ var _secousse: Tween
 ## dessous, caché : tout le reste (vie, cible, chiffres) ne voit pas la différence.
 func _ready() -> void:
 	super()
+	if socle != null:
+		add_collision_exception_with(socle)
+		get_node("/root/Debug").noter("objets", "%s : ne bute plus sur son socle %s, posé à %s" % [name, socle.name, global_position])
 	if not ObjetsRealistes.actif():
 		return
 	for ancien: Node3D in modele_racine.find_children("*", "VisualInstance3D", true, false):

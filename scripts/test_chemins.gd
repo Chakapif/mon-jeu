@@ -72,9 +72,11 @@ func _par_la_porte() -> void:
 
 
 # Le long du mur du donjon, d'un côté à l'autre de son perron ; puis joueur dessus.
+# (110, -10) est dans la clôture de l'arène de la cour du Nord (chateau_nord/cour.tscn, de
+# z -10,45 à -9,55) : un coup n'y passe pas (mur_entre.gd). Le héros attend devant, à -8,5.
 func _devant_le_donjon() -> void:
 	var trajets := [
-		[Vector3(100, 0, -12.9), Vector3(110, 0, 10)], [Vector3(100, 0, 12.9), Vector3(110, 0, -10)],
+		[Vector3(100, 0, -12.9), Vector3(110, 0, 10)], [Vector3(100, 0, 12.9), Vector3(110, 0, -8.5)],
 		[Vector3(97, 0, -9), Vector3(97, 0, 9)], [Vector3(97, 0, 9), Vector3(97, 0, -9)],
 		[Vector3(85, 0, 0), Vector3(96.5, 0.55, 0)], [Vector3(97, 0, -9), Vector3(96.5, 0.55, 0)],
 	]

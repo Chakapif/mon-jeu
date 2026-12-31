@@ -189,6 +189,10 @@ func _tester_un_emplacement_bloque() -> void:
 
 func _tester_la_boutique() -> void:
 	print("\n-- La boutique --")
+	# Le marchand tiré au sort (celui des cartes sans le butin sans hasard) ; le stock fixe de
+	# la carte d'essai, avec sa tendance utile : test_marchand_sans_hasard.gd.
+	var sans_hasard: Dictionary = Catalogue.reglages_butin().get("sans_hasard", {})
+	Catalogue.reglages_butin()["sans_hasard"] = {}
 	var quetes := GestionnaireQuetes.new()
 	var comptes := {}
 	var sans := 0
@@ -211,6 +215,7 @@ func _tester_la_boutique() -> void:
 	_verifier(sans == 0 and comptes.size() == 6 and absf(float(comptes["agilite"]) / total - 0.792) < 0.025,
 		"arc en main : l'étal penche vers l'agilité (%.1f %%), les autres y sont aussi %s" % [100.0 * comptes["agilite"] / total, comptes])
 	_verifier(Marchand.prix_achat("casque:rare:20:hate") == Marchand.prix_achat("casque:rare:20"), "la tendance ne change pas le prix")
+	Catalogue.reglages_butin()["sans_hasard"] = sans_hasard
 
 
 func _tester_maelle() -> void:

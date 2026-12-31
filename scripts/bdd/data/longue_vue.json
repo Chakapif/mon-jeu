@@ -14,7 +14,7 @@
 	"_modeles": "Ce que permet chaque longue-vue (objets.json). vol : voler avec. un_coup_la_range : un coup reçu la fait lâcher ; sinon elle reste en main jusqu'à ce qu'on la range, et le coup fait mal quand même. zoom_min et zoom_max : bornes du grossissement (20 : vingt fois plus près ; 0,05 : vingt fois plus loin) ; sans elles, il est sans fin. Tout le reste est commun aux deux.",
 	"modeles": {
 		"longue_vue": {"vol": true, "un_coup_la_range": false},
-		"longue_vue_commune": {"vol": false, "un_coup_la_range": true, "zoom_min": 0.05, "zoom_max": 20.0}
+		"longue_vue_commune": {"vol": false, "un_coup_la_range": false, "zoom_min": 0.05, "zoom_max": 20.0}
 	},
 	"_releve_ms_par_image": "La visée relève toute la carte pour nommer ce qu'elle touche : au plus tant de millisecondes par image.",
 	"releve_ms_par_image": 4.0,
@@ -42,6 +42,7 @@
 		["Nature_tronc", "tronc tombé"],
 		["Terrain", "terrain"],
 		["Eau", "eau"],
+		["Muraille", "muraille"],
 		["Mur_", "mur du château"],
 		["Corner_", "angle du mur du château"],
 		["Porte_", "porte du château"],

@@ -1,0 +1,1376 @@
+{
+ "cloche_du_chateau": {
+  "clips": [
+   [
+    "dev",
+    "219047"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": 0,
+   "portee": 140
+  }
+ },
+ "siege_cor_des_morts": {
+  "clips": [
+   [
+    "dev",
+    "361681"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.62,aresample=44100,lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 9,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "siege_cor_du_mur": {
+  "clips": [
+   [
+    "dev",
+    "361680"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 5,
+  "jeu": {
+   "volume_db": -2
+  }
+ },
+ "siege_cor_des_secours": {
+  "clips": [
+   [
+    "dev",
+    "361677"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 7,
+  "jeu": {
+   "volume_db": -1
+  }
+ },
+ "siege_cor_de_la_charge": {
+  "clips": [
+   [
+    "dev",
+    "361688"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 7,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "siege_cadence": {
+  "clips": [
+   [
+    "dev",
+    "373914"
+   ],
+   [
+    "dev",
+    "373910"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": -3
+  }
+ },
+ "siege_echelle": {
+  "clips": [
+   [
+    "dev",
+    "190020"
+   ],
+   [
+    "dev",
+    "190025"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": 0,
+   "portee": 50,
+   "hauteur": 0.08
+  }
+ },
+ "siege_belier": {
+  "clips": [
+   [
+    "dev",
+    "256857"
+   ],
+   [
+    "dev",
+    "336391"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.5,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": 5,
+   "portee": 110,
+   "hauteur": 0.05
+  }
+ },
+ "siege_porte_tombe": {
+  "clips": [
+   [
+    "dev",
+    "209772"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 5,
+   "portee": 140
+  }
+ },
+ "siege_pluie": {
+  "clips": [
+   [
+    "dev",
+    "334149"
+   ]
+  ],
+  "boucle": true,
+  "niveau_db": -24,
+  "jeu": {
+   "volume_db": -8,
+   "bus": "Ambiance"
+  }
+ },
+ "siege_poste_pris": {
+  "clips": [
+   [
+    "dev",
+    "428611"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 0,
+   "portee": 110
+  }
+ },
+ "siege_mur_tremble": {
+  "clips": [
+   [
+    "dev",
+    "93959"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.5,aresample=44100,lowpass=f=900,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 1.4,
+  "jeu": {
+   "volume_db": 4,
+   "portee": 120,
+   "hauteur": 0.05
+  }
+ },
+ "siege_mur_tombe": {
+  "clips": [
+   [
+    "dev",
+    "132929"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 7,
+  "jeu": {
+   "volume_db": 6,
+   "portee": 170
+  }
+ },
+ "siege_cloche_de_l_aube": {
+  "clips": [
+   [
+    "dev",
+    "394148"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100",
+  "duree_s": 12,
+  "jeu": {
+   "volume_db": -2
+  }
+ },
+ "siege_cri_de_la_charge": {
+  "clips": [
+   [
+    "dev",
+    "323080"
+   ],
+   [
+    "dev",
+    "323083"
+   ],
+   [
+    "dev",
+    "402645"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.88,aresample=44100,lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "siege_galop": {
+  "clips": [
+   [
+    "dev",
+    "392235"
+   ],
+   [
+    "dev",
+    "392237"
+   ]
+  ],
+  "duree_s": 7,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "siege_choc_de_la_charge": {
+  "clips": [
+   [
+    "dev",
+    "232358"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 4,
+   "portee": 90
+  }
+ },
+ "siege_defenseur_tombe": {
+  "clips": [
+   [
+    "dev",
+    "85554"
+   ],
+   [
+    "dev",
+    "198121"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.88,aresample=44100",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 50,
+   "hauteur": 0.08
+  }
+ },
+ "siege_herse_soulevee": {
+  "clips": [
+   [
+    "dev",
+    "171510"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 2,
+   "portee": 70
+  }
+ },
+ "siege_herse_retombe": {
+  "clips": [
+   [
+    "dev",
+    "336888"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 4,
+   "portee": 90
+  }
+ },
+ "siege_tonnerre": {
+  "clips": [
+   [
+    "dev",
+    "434352"
+   ],
+   [
+    "dev",
+    "155833"
+   ]
+  ],
+  "filtre": "lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": -4,
+   "bus": "Ambiance"
+  }
+ },
+ "cri_alerte_squelette": {
+  "clips": [
+   [
+    "dev",
+    "202102"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.9,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_squelette": {
+  "clips": [
+   [
+    "dev",
+    "166737"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.9,aresample=44100",
+  "duree_s": 0.8,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_draugr": {
+  "clips": [
+   [
+    "dev",
+    "377337"
+   ],
+   [
+    "dev",
+    "426229"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_draugr": {
+  "clips": [
+   [
+    "dev",
+    "186673"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100",
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_gardien": {
+  "clips": [
+   [
+    "dev",
+    "326743"
+   ],
+   [
+    "dev",
+    "410343"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 70,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_gardien": {
+  "clips": [
+   [
+    "dev",
+    "186673"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100",
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 60,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_gobelin": {
+  "clips": [
+   [
+    "dev",
+    "202096"
+   ]
+  ],
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_gobelin": {
+  "clips": [
+   [
+    "dev",
+    "202095"
+   ]
+  ],
+  "duree_s": 0.8,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_fantome": {
+  "clips": [
+   [
+    "dev",
+    "211604"
+   ]
+  ],
+  "filtre": "aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_necromancien": {
+  "clips": [
+   [
+    "dev",
+    "400503"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_infernal": {
+  "clips": [
+   [
+    "dev",
+    "333010"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 2,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 60,
+   "hauteur": 0.08
+  }
+ },
+ "cri_attaque_infernal": {
+  "clips": [
+   [
+    "dev",
+    "410343"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.9,aresample=44100",
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_elephant": {
+  "clips": [
+   [
+    "dev",
+    "350424"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 90,
+   "hauteur": 0.08
+  }
+ },
+ "cri_alerte_dragonnet": {
+  "clips": [
+   [
+    "dev",
+    "121893"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.75,aresample=44100",
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 45,
+   "hauteur": 0.08
+  }
+ },
+ "soldat_tir": {
+  "clips": [
+   [
+    "dev",
+    "391180"
+   ],
+   [
+    "dev",
+    "371041"
+   ],
+   [
+    "dev",
+    "388054"
+   ]
+  ],
+  "duree_s": 0.9,
+  "jeu": {
+   "volume_db": -4,
+   "hauteur": 0.04
+  }
+ },
+ "soldat_douille": {
+  "clips": [
+   [
+    "dev",
+    "158993"
+   ],
+   [
+    "dev",
+    "158997"
+   ]
+  ],
+  "duree_s": 1.2,
+  "niveau_db": -26,
+  "jeu": {
+   "volume_db": -8,
+   "portee": 15,
+   "hauteur": 0.1
+  }
+ },
+ "soldat_vide": {
+  "clips": [
+   "assets/sons/kenney_rpg/metalClick.ogg"
+  ],
+  "jeu": {
+   "volume_db": -2
+  }
+ },
+ "soldat_chargeur_retire": {
+  "clips": [
+   [
+    "dev",
+    "386203"
+   ]
+  ],
+  "duree_s": 0.5,
+  "jeu": {
+   "volume_db": -6
+  }
+ },
+ "soldat_chargeur_mis": {
+  "clips": [
+   "assets/sons/kenney_rpg/metalLatch.ogg"
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "jeu": {
+   "volume_db": -2
+  }
+ },
+ "soldat_culasse": {
+  "clips": [
+   [
+    "dev",
+    "198952"
+   ]
+  ],
+  "duree_s": 0.7,
+  "jeu": {
+   "volume_db": -3
+  }
+ },
+ "soldat_impact_decor": {
+  "clips": [
+   [
+    "dev",
+    "267341"
+   ],
+   [
+    "dev",
+    "96635"
+   ],
+   [
+    "dev",
+    "96636"
+   ]
+  ],
+  "duree_s": 0.9,
+  "jeu": {
+   "volume_db": -4,
+   "portee": 70,
+   "hauteur": 0.1
+  }
+ },
+ "soldat_impact_corps": {
+  "clips": [
+   [
+    "dev",
+    "413292"
+   ],
+   [
+    "dev",
+    "175345"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 0.3,
+  "jeu": {
+   "volume_db": -2,
+   "portee": 60,
+   "hauteur": 0.1
+  }
+ },
+ "soldat_tete": {
+  "clips": [
+   [
+    "dev",
+    "258179"
+   ]
+  ],
+  "duree_s": 0.35,
+  "jeu": {
+   "volume_db": -8
+  }
+ },
+ "soldat_goupille": {
+  "clips": [
+   [
+    "dev",
+    "386204"
+   ]
+  ],
+  "filtre": "asetrate=44100*1.4,aresample=44100",
+  "duree_s": 0.4,
+  "jeu": {
+   "volume_db": -6
+  }
+ },
+ "soldat_grenade_rebond": {
+  "clips": [
+   [
+    "dev",
+    "54850"
+   ]
+  ],
+  "duree_s": 0.5,
+  "jeu": {
+   "volume_db": -4,
+   "portee": 30,
+   "hauteur": 0.1
+  }
+ },
+ "soldat_grenade_explosion": {
+  "clips": [
+   [
+    "dev",
+    "367622"
+   ]
+  ],
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 4,
+   "portee": 130,
+   "hauteur": 0.04
+  }
+ },
+ "soldat_or": {
+  "clips": [
+   [
+    "dev",
+    "352669"
+   ]
+  ],
+  "duree_s": 0.8,
+  "jeu": {
+   "volume_db": -6,
+   "portee": 60
+  }
+ },
+ "soldat_fusil_leve": {
+  "clips": [
+   "assets/sons/kenney_rpg/beltHandle1.ogg"
+  ],
+  "jeu": {
+   "volume_db": -4
+  }
+ },
+ "soldat_fusil_baisse": {
+  "clips": [
+   "assets/sons/kenney_rpg/beltHandle2.ogg"
+  ],
+  "jeu": {
+   "volume_db": -6
+  }
+ },
+ "soldat_roulade": {
+  "clips": [
+   "assets/sons/kenney_rpg/cloth3.ogg"
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "jeu": {
+   "volume_db": -2
+  }
+ },
+ "soldat_accroupi": {
+  "clips": [
+   "assets/sons/kenney_rpg/handleSmallLeather.ogg"
+  ],
+  "jeu": {
+   "volume_db": -6
+  }
+ },
+ "soldat_avion_arrive": {
+  "clips": [
+   [
+    "dev",
+    "215447"
+   ]
+  ],
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "soldat_avion_canon": {
+  "clips": [
+   [
+    "dev",
+    "162258"
+   ]
+  ],
+  "duree_s": 1.5,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.04
+  }
+ },
+ "soldat_avion_obus_impact": {
+  "clips": [
+   [
+    "dev",
+    "388329"
+   ]
+  ],
+  "filtre": "lowpass=f=2600,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 2,
+   "portee": 220,
+   "hauteur": 0.06
+  }
+ },
+ "soldat_avion_bombe": {
+  "clips": [
+   "assets/sons/kenney_rpg/metalPot1.ogg"
+  ],
+  "filtre": "asetrate=44100*0.55,aresample=44100",
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "soldat_avion_bombe_impact": {
+  "clips": [
+   [
+    "dev",
+    "353928"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 5,
+  "jeu": {
+   "volume_db": 6,
+   "portee": 300
+  }
+ },
+ "soldat_avion_touche": {
+  "clips": [
+   [
+    "dev",
+    "337354"
+   ]
+  ],
+  "duree_s": 1,
+  "jeu": {
+   "volume_db": -2
+  }
+ },
+ "trait_du_vide": {
+  "clips": [
+   [
+    "dev",
+    "135508"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100",
+  "duree_s": 1.2,
+  "jeu": {
+   "volume_db": -6,
+   "hauteur": 0.05
+  }
+ },
+ "trait_du_vide_impact": {
+  "clips": [
+   [
+    "dev",
+    "413219"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100",
+  "duree_s": 1.2,
+  "jeu": {
+   "volume_db": -4,
+   "portee": 40,
+   "hauteur": 0.06
+  }
+ },
+ "malediction": {
+  "clips": [
+   [
+    "dev",
+    "143902"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.75,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -4
+  }
+ },
+ "dernier_mot": {
+  "clips": [
+   [
+    "dev",
+    "413220"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.55,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "forme_du_vide": {
+  "clips": [
+   [
+    "dev",
+    "257784"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": -3
+  }
+ },
+ "tisseombre_abandon": {
+  "clips": [
+   [
+    "dev",
+    "211707"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 0
+  }
+ },
+ "tisseombre_alerte": {
+  "clips": [
+   [
+    "dev",
+    "238929"
+   ]
+  ],
+  "filtre": "lowpass=f=700",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": 2
+  }
+ },
+ "tisseombre_coupe": {
+  "clips": [
+   [
+    "dev",
+    "135508"
+   ]
+  ],
+  "filtre": "areverse,asetrate=44100*0.6,aresample=44100",
+  "duree_s": 1.2,
+  "jeu": {
+   "volume_db": -5
+  }
+ },
+ "tisseombre_gagne": {
+  "clips": [
+   [
+    "dev",
+    "193809"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": -4
+  }
+ },
+ "tisseombre_epuise": {
+  "clips": [
+   [
+    "dev",
+    "317477"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": -4
+  }
+ },
+ "boule_de_feu": {
+  "clips": [
+   [
+    "dev",
+    "421879"
+   ],
+   [
+    "dev",
+    "244926"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,aecho=0.8:0.5:60|120:0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 1.6,
+  "jeu": {
+   "volume_db": -4,
+   "hauteur": 0.05,
+   "portee": 40,
+   "remplace": true
+  }
+ },
+ "boule_de_feu_vol": {
+  "clips": [
+   [
+    "dev",
+    "214456"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,lowpass=f=5000",
+  "duree_s": 3,
+  "boucle": true,
+  "jeu": {
+   "volume_db": -8,
+   "portee": 40,
+   "remplace": true
+  }
+ },
+ "boule_de_feu_impact": {
+  "clips": [
+   [
+    "dev",
+    "421881"
+   ],
+   [
+    "dev",
+    "402005"
+   ],
+   [
+    "dev",
+    "212594"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.75,aresample=44100,lowpass=f=6000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,bass=g=4:f=110,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 3.5,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.05,
+   "portee": 40,
+   "remplace": true
+  }
+ },
+ "foudre": {
+  "clips": [
+   [
+    "dev",
+    "341612"
+   ],
+   [
+    "dev",
+    "396240"
+   ],
+   [
+    "dev",
+    "19487"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.85,aresample=44100,aecho=0.8:0.5:40|90:0.3|0.2,acompressor=threshold=-42dB:ratio=12:attack=1:release=120:makeup=8,bass=g=3:f=150",
+  "duree_s": 1.0,
+  "jeu": {
+   "volume_db": -6,
+   "hauteur": 0.05,
+   "portee": 40,
+   "remplace": true
+  }
+ },
+ "foudre_effet": {
+  "clips": [
+   [
+    "dev",
+    "243778"
+   ],
+   [
+    "dev",
+    "195738"
+   ],
+   [
+    "dev",
+    "199943"
+   ]
+  ],
+  "filtre": "lowpass=f=7000,aecho=0.8:0.6:120|260:0.35|0.2,bass=g=4:f=110,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 60,
+   "remplace": true
+  }
+ },
+ "foudre_echo": {
+  "clips": [
+   [
+    "dev",
+    "427417"
+   ],
+   [
+    "dev",
+    "394071"
+   ],
+   [
+    "dev",
+    "414050"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,lowpass=f=1800,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,bass=g=4:f=110,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": -6,
+   "hauteur": 0.08,
+   "delai": 0.2,
+   "portee": 80,
+   "remplace": true
+  }
+ },
+ "porte_chateau_ouvre": {
+  "clips": [
+   [
+    "dev",
+    "402465"
+   ],
+   [
+    "dev",
+    "336888"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.75,aresample=44100,bass=g=4:f=110,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15,acompressor=threshold=-40dB:ratio=10:attack=2:release=200:makeup=8",
+  "duree_s": 3.5,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 60
+  }
+ },
+ "porte_chateau_ferme": {
+  "clips": [
+   [
+    "dev",
+    "406197"
+   ],
+   [
+    "dev",
+    "339369"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,bass=g=4:f=110,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 70
+  }
+ },
+ "phare_feu_prend": {
+  "clips": [
+   [
+    "dev",
+    "386379"
+   ],
+   [
+    "dev",
+    "421882"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=5:f=100,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 90
+  }
+ },
+ "navire_grince": {
+  "clips": [
+   [
+    "dev",
+    "411087"
+   ],
+   [
+    "dev",
+    "31006"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,lowpass=f=3500,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 8,
+  "boucle": true,
+  "jeu": {
+   "volume_db": -6,
+   "portee": 70
+  }
+ },
+ "navire_cloche": {
+  "clips": [
+   [
+    "dev",
+    "353233"
+   ],
+   [
+    "dev",
+    "200289"
+   ],
+   [
+    "dev",
+    "31107"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,lowpass=f=3000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.03,
+   "portee": 220
+  }
+ },
+ "gardien_orages_eveil": {
+  "clips": [
+   [
+    "dev",
+    "431390"
+   ],
+   [
+    "dev",
+    "132929"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=2500,bass=g=5:f=90,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.05,
+   "portee": 90
+  }
+ },
+ "gardien_orages_frappe": {
+  "clips": [
+   [
+    "dev",
+    "430977"
+   ],
+   [
+    "dev",
+    "232358"
+   ],
+   [
+    "dev",
+    "346695"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=5:f=90,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.06,
+   "portee": 70
+  }
+ },
+ "garm_reveil": {
+  "clips": [
+   [
+    "dev",
+    "416862"
+   ],
+   [
+    "dev",
+    "416861"
+   ],
+   [
+    "dev",
+    "186673"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=4:f=110,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 3.5,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.05,
+   "portee": 80
+  }
+ },
+ "garm_pas": {
+  "clips": [
+   [
+    "dev",
+    "388553"
+   ],
+   [
+    "dev",
+    "388552"
+   ],
+   [
+    "dev",
+    "346692"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=900,bass=g=5:f=80,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 0.7,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.1,
+   "portee": 45
+  }
+ },
+ "dragon_se_pose": {
+  "clips": [
+   [
+    "dev",
+    "422751"
+   ],
+   [
+    "dev",
+    "388973"
+   ],
+   [
+    "dev",
+    "346694"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.55,aresample=44100,bass=g=5:f=90,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.05,
+   "portee": 120
+  }
+ },
+ "ombre_apparait": {
+  "clips": [
+   [
+    "dev",
+    "271634"
+   ],
+   [
+    "dev",
+    "422863"
+   ],
+   [
+    "dev",
+    "392404"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=4000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.06,
+   "portee": 30
+  }
+ },
+ "ambiance_cour_de_garm": {
+  "clips": [
+   [
+    "dev",
+    "400992"
+   ],
+   [
+    "dev",
+    "407029"
+   ]
+  ],
+  "filtre": "lowpass=f=2500,highpass=f=60",
+  "duree_s": 20,
+  "boucle": true,
+  "jeu": {
+   "volume_db": -14,
+   "bus": "Ambiance"
+  }
+ },
+ "musique_exploration": {
+  "clips": [
+   [
+    "dev",
+    "394288"
+   ],
+   [
+    "dev",
+    "243398"
+   ],
+   [
+    "dev",
+    "323041"
+   ]
+  ],
+  "boucle": false,
+  "jeu": {
+   "volume_db": -15,
+   "bus": "Musique",
+   "remplace": true,
+   "morceaux": true
+  }
+ }
+}

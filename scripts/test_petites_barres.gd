@@ -39,6 +39,10 @@ func _ouvrir(carte: String) -> Node:
 
 func _lancer() -> void:
 	print("=== Petites barres des dragons ===")
+	# Les petites barres, sans la ligne du haut (test_barres_en_haut) : forcé avant la carte, ses
+	# dragons naissent avec.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("barres_en_haut", false)
 	var scene := await _ouvrir("essai")
 	var evenement := get_first_node_in_group("evenement_manche")
 	evenement.reprise_imposee = true

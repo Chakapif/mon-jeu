@@ -21,7 +21,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.systeme_actif("meubles_maison"), "allumé sur la carte d'essai")
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
-	if not _verifier_le_terrain():
+	if not await _verifier_le_terrain():
 		quit(1)
 		return
 	_attaque = _maison.attaque

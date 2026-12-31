@@ -2,8 +2,9 @@ extends CharacterBody3D
 ## =============================================================================
 ## loup.gd — Le loup qu'on a sauvé court à côté du héros et mord ce qu'il combat
 ## =============================================================================
-## Il aide sans jouer à la place du joueur : il ne mord que l'ennemi que le héros a
-## choisi et déjà réveillé, pour un dixième de ses dégâts, et le retient par moments.
+## Il aide sans jouer à la place du joueur : il mord l'ennemi que le héros a choisi, dès
+## qu'il est désigné, ou sinon celui qui menace le héros. Chaque morsure vaut une part de
+## l'attaque automatique du héros (« part_de_l_attaque »), et il retient sa proie par moments.
 ## Il n'attaque ni boss ni gardien. Dès qu'une barre de boss s'affiche, en vol ou là où
 ## aucun chemin ne mène, il s'assied et attend.
 ##
@@ -14,11 +15,17 @@ extends CharacterBody3D
 ## couché jusqu'à ce qu'on lui donne une potion de vie. Il n'en meurt pas ; mais quand le
 ## héros meurt, il est perdu avec le reste (joueur.gd, « compagnon »).
 ## Réglages : data/loup.json. Posé par loup_de_la_carte.gd.
+##
+## Avec le système « nourriture » : nourri d'une portion du sac (clic droit ou F), il
+## retrouve sa vie et mord plus fort un temps. Sans être nourri, il est comme avant
+## (« repas » de loup.json ; « morsure_affame » et « signe » y restent, éteints).
 
 ## Le héros veut le soigner (clic droit ou F).
 signal appele
 signal tombe
 signal a_mordu(cible: Node3D, degats: int)
+## Le héros veut le nourrir (clic droit ou F, une portion dans le sac).
+signal nourriture_demandee
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -33,6 +40,8 @@ const BARRES_DE_BOSS := &"barres_boss"
 const RECALCUL_S := 0.3
 const GRAVITE := 18.0
 const COINCE_S := 0.6
+const COUP := "morsure du loup"  ## le nom de son coup : chiffres_degats.gd lui donne sa couleur
+const SYSTEME_NOURRITURE := "nourriture"
 
 enum Etat { BLESSE, SUIT, MORD, TOMBE, ATTEND }
 
@@ -41,6 +50,10 @@ static var _reglages := {}
 var etat := Etat.BLESSE
 var vie := 1.0               ## part, de 0 à 1
 var cible: Node3D
+## Secondes de morsure plus forte, depuis son dernier repas.
+var nourri_s := 0.0
+## Secondes avant qu'il ait faim.
+var faim_dans_s := 0.0
 
 var _navigation: Node
 var _joueur: CharacterBody3D
@@ -48,6 +61,7 @@ var _combat: Node
 var _modele: Node3D
 var _lecteur: AnimationPlayer
 var _invite: Label3D
+var _signe_faim: Label3D
 var _chemin := PackedVector3Array()
 var _point := 0
 var _but := Vector3.INF
@@ -60,6 +74,8 @@ var _impact_dans := -1.0
 var _approche := 0.0         # secondes à courir vers sa proie sans l'atteindre
 var _tranquille := 0.0       # secondes sans recevoir de coup
 var _cote := 1.0
+var _sans_mordre := 0.0      # secondes avec une proie, sans la mordre : écrites au journal
+var _pourquoi := ""          # ce qui l'empêche de mordre en ce moment
 var _f_a_servi := false
 
 
@@ -85,6 +101,10 @@ func _ready() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_installer_le_modele()
 	_poser_l_invite()
+	if reglages().has("repas"):
+		faim_dans_s = float(reglages()["repas"]["faim_apres_s"])
+		if str(reglages()["repas"].get("signe", "")) != "":
+			_poser_le_signe_de_faim()
 	_changer(etat)
 
 
@@ -116,7 +136,7 @@ func _changer(nouvel_etat: Etat) -> void:
 				_lecteur.queue(reglages()["animations"]["allonge"])
 		Etat.ATTEND:
 			_jouer("assis")
-	_invite.text = ToucheFouiller.invite("soigner le loup avec une potion de vie")
+	_invite.text = ToucheFouiller.invite("nourrir le loup" if debout() else "soigner le loup avec une potion de vie")
 
 
 # --- Son corps ----------------------------------------------------------------
@@ -169,6 +189,8 @@ func _poser_l_invite() -> void:
 
 func _physics_process(delta: float) -> void:
 	_invite.visible = a_portee()
+	if _signe_faim != null:
+		_signe_faim.visible = debout() and affame()
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITE * delta
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -178,6 +200,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _vivre(delta: float) -> void:
+	_avoir_faim(delta)
 	_recharge = maxf(_recharge - delta, 0.0)
 	_retient_dans = maxf(_retient_dans - delta, 0.0)
 	_recalcul -= delta
@@ -185,6 +208,7 @@ func _vivre(delta: float) -> void:
 	if _tranquille > float(reglages()["vie"]["se_remet_apres_s"]):
 		vie = minf(vie + float(reglages()["vie"]["se_remet_par_s"]) * delta, 1.0)
 	if doit_attendre():
+		_retenu(delta)
 		if etat != Etat.ATTEND:
 			_lacher()
 			_changer(Etat.ATTEND)
@@ -193,8 +217,11 @@ func _vivre(delta: float) -> void:
 		_changer(Etat.SUIT)
 	_choisir_sa_cible()
 	if cible != null:
+		_pourquoi = ""
 		_mordre(delta)
+		_dire_pourquoi(delta)
 	else:
+		_sans_mordre = 0.0
 		_suivre(delta)
 
 
@@ -299,11 +326,13 @@ func _tourner(sens: Vector3, delta: float) -> void:
 
 # --- Mordre -------------------------------------------------------------------
 
-# Celui que le héros a choisi, et qui se bat déjà : le loup ne réveille personne.
+# Celui que le héros a choisi, dès qu'il l'est ; sinon celui qui le menace, le plus proche.
 func _choisir_sa_cible() -> void:
 	var voulue: Node3D = _joueur.get_node("Ciblage").cible_actuelle()
-	if voulue != null and not _peut_mordre(voulue):
+	if voulue != null and not _peut_mordre(voulue, true):
 		voulue = null
+	if voulue == null:
+		voulue = _qui_menace()
 	# Une proie disparue vaut « null » : c'est son état qui dit qu'il mordait encore.
 	if voulue == cible and etat == (Etat.SUIT if voulue == null else Etat.MORD):
 		return
@@ -316,13 +345,37 @@ func _choisir_sa_cible() -> void:
 		_changer(Etat.SUIT)
 
 
-func _peut_mordre(ennemi: Node3D) -> bool:
+# L'ennemi le plus proche du héros qui le poursuit ou le frappe, ou null. Celui qu'il mord
+# déjà reste le sien tant qu'il menace. Le chemin, cher à calculer, n'est cherché que pour
+# les trois plus proches.
+func _qui_menace() -> Node3D:
+	if is_instance_valid(cible) and _peut_mordre(cible):
+		return cible
+	var loin_max := float(reglages()["morsure"]["loin_du_heros_m"])
+	var proches: Array = []
+	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi.get("etat") == null or ennemi.get("donnees") == null or not ennemi.has_signal("coup_donne") \
+				or not ennemi.has_method("est_vivant") or not ennemi.est_vivant() \
+				or not ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]:
+			continue
+		var loin := ennemi.global_position.distance_to(_joueur.global_position)
+		if loin < loin_max:
+			proches.append([loin, ennemi])
+	proches.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for paire: Array in proches.slice(0, 3):
+		if _peut_mordre(paire[1]):
+			return paire[1]
+	return null
+
+
+## [param choisi] : le héros l'a désigné ; il n'a pas besoin de se battre déjà.
+func _peut_mordre(ennemi: Node3D, choisi := false) -> bool:
 	if not is_instance_valid(ennemi) or not ennemi.is_in_group("ennemis") or not ennemi.has_signal("coup_donne") \
 			or not ennemi.est_vivant() or ennemi.is_in_group("boss") or ennemi.get("donnees") == null:
 		return false
 	if ennemi.donnees.get("famille", "") in ["gardien", "mannequin", "fantome"] or not ennemi.repoussable():
 		return false
-	return ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE] \
+	return (choisi or ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]) \
 		and ennemi.global_position.distance_to(_joueur.global_position) < float(reglages()["morsure"]["loin_du_heros_m"]) \
 		and (ennemi == cible or _navigation.mene_a(global_position, ennemi.global_position))
 
@@ -344,14 +397,20 @@ func _mordre(delta: float) -> void:
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
 		_tourner(vers.normalized(), delta)
-		if _impact_dans < 0.0 and bord <= float(regle["portee_m"]) + 0.6:
-			_planter_les_crocs()
+		if _impact_dans < 0.0:
+			# Un pas de côté pendant le geste ne fait pas rater (journal du test, 30/12 : morsures manquées à 1,9 et 2,2 m).
+			if bord <= float(regle["portee_m"]) + 1.0:
+				_planter_les_crocs()
+			else:
+				_noter("morsure manquée : %s s'est écarté à %.1f m" % [get_node("/root/Debug").id_de(cible), bord])
 		return
 	if bord > float(regle["portee_m"]):
 		# Un mur à contourner, un détour sans fin : il repart d'à côté du héros.
 		_approche += delta
+		_pourquoi = "trop loin (%.1f m)" % bord
 		if _approche > float(reglages()["suit"]["rejoint_apres_s"]):
 			_approche = 0.0
+			_noter("chemin bloqué vers %s : il revient au héros" % get_node("/root/Debug").id_de(cible))
 			_rejoindre()
 			return
 		_aller(_son_flanc(), float(reglages()["suit"]["course_m_s"]), delta)
@@ -375,15 +434,24 @@ func _son_flanc() -> Vector3:
 	return _navigation.point_praticable(cible.global_position + (cote + sens * 0.5).normalized() * 1.3)
 
 
-# Un dixième de ce que fait le héros en autant de temps, à son niveau et avec son arme.
+## Une part de l'attaque automatique du héros : son niveau, son arme, ses potions, et
+## l'attaque fixée par /degats, comme les sorts.
+func degats_d_une_morsure() -> int:
+	var heros := get_node("/root/Joueur")
+	return maxi(roundi(heros.attaque_automatique() * float(reglages()["morsure"]["part_de_l_attaque"]) * facteur_morsure()), 1)
+
+
 func _planter_les_crocs() -> void:
 	var regle: Dictionary = reglages()["morsure"]
-	var base := RegleDegats.reglage("budget_par_seconde") * float(regle["recharge_s"]) * float(regle["part_du_heros"])
-	var heros := get_node("/root/Joueur")
-	var degats := maxi(int(heros.suivre_l_attaque(heros.personnage.degats_portes(roundi(base * 100.0), 0) / 100)), 1)
+	var degats := degats_d_une_morsure()
 	var mordu := cible
-	get_node("/root/Debug").annoncer_coup("morsure du loup")
-	Explosion.blesser(mordu, degats, false)
+	var debug := get_node("/root/Debug")
+	debug.annoncer_coup(COUP)
+	var pris := Explosion.blesser(mordu, degats, false)
+	get_node("/root/Sons").jouer("morsure_loup", global_position)
+	_noter("morsure : %d sur %s (%d voulus, %.0f %% de l'attaque du héros, %d), à %.1f m du héros" % [
+		pris, debug.id_de(mordu), degats, 100.0 * float(regle["part_de_l_attaque"]),
+		get_node("/root/Joueur").attaque_automatique(), mordu.global_position.distance_to(_joueur.global_position)])
 	a_mordu.emit(mordu, degats)
 	if _retient_dans > 0.0 or not is_instance_valid(mordu) or not mordu.est_vivant():
 		return
@@ -416,13 +484,25 @@ func encaisser() -> void:
 # --- Le soigner ---------------------------------------------------------------
 
 func a_portee() -> bool:
-	return not debout() and _combat.est_vivant() \
+	return (not debout() or veut_manger()) and _combat.est_vivant() \
 		and _joueur.global_position.distance_to(global_position) <= float(reglages()["vie"]["soigne_m"])
+
+
+## Pourquoi il ne répond pas au clic (refus.gd), "" s'il répond.
+func raison_du_refus() -> String:
+	if not debout() or veut_manger():
+		return ""
+	if nourri_s > 0.0:
+		return "ton loup n'a plus faim"
+	return "rien à donner à ton loup" if _nourriture_active() else "ton loup te suit déjà"
 
 
 func clic_droit() -> bool:
 	if debout():
-		return false
+		if not veut_manger():
+			return false
+		nourriture_demandee.emit()
+		return true
 	appele.emit()
 	return true
 
@@ -430,14 +510,120 @@ func clic_droit() -> bool:
 func _shortcut_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
 		_f_a_servi = a_portee()
+		# Un corps, une porte, un coffre passent avant le repas du loup, qui court toujours à côté.
+		var butin := ToucheFouiller.butin_joueur(self)
+		if _f_a_servi and debout() and (_autre_chose_a_portee()
+				or butin != null and butin._corps_marques().any(butin.a_portee)):
+			_f_a_servi = false
 		if _f_a_servi:
-			appele.emit()
+			if debout():
+				nourriture_demandee.emit()
+			else:
+				appele.emit()
+
+
+# Autre chose que F ouvrirait en même temps (touche_fouiller.gd, GROUPE).
+func _autre_chose_a_portee() -> bool:
+	return get_tree().get_nodes_in_group(ToucheFouiller.GROUPE).any(func(n: Node) -> bool:
+		return n != self and n.has_method("a_portee") and n.a_portee())
+
+
+# --- Le nourrir ---------------------------------------------------------------
+
+func _nourriture_active() -> bool:
+	return Catalogue.systeme_actif(SYSTEME_NOURRITURE) and reglages().has("repas")
+
+
+## Longtemps sans manger. Choix de l'utilisateur : sans effet (« morsure_affame » à 1).
+func affame() -> bool:
+	return _nourriture_active() and faim_dans_s <= 0.0
+
+
+## Debout, pas nourri, une portion dans le sac : un clic ou F le nourrit.
+func veut_manger() -> bool:
+	return debout() and _nourriture_active() and nourri_s <= 0.0 and _a_de_quoi_le_nourrir()
+
+
+func _a_de_quoi_le_nourrir() -> bool:
+	var sac: Inventaire = get_node("/root/Joueur").inventaire
+	return sac.cases().any(func(pile: Dictionary) -> bool:
+		return Catalogue.obtenir_objet(str(pile.get("cle", ""))).get("type", "") == "nourriture")
+
+
+## Par combien multiplier sa morsure : plus fort nourri, moins fort affamé.
+func facteur_morsure() -> float:
+	if not _nourriture_active():
+		return 1.0
+	if nourri_s > 0.0:
+		return float(reglages()["repas"]["morsure_nourri"])
+	return float(reglages()["repas"]["morsure_affame"]) if affame() else 1.0
+
+
+## Une portion : sa vie revient au plein, il mord plus fort un temps.
+func nourrir() -> void:
+	var regle: Dictionary = reglages()["repas"]
+	vie = 1.0
+	nourri_s = float(regle["nourri_s"])
+	faim_dans_s = float(regle["faim_apres_s"])
+	_changer(etat)
+
+
+func _avoir_faim(delta: float) -> void:
+	if not _nourriture_active():
+		return
+	if nourri_s > 0.0:
+		nourri_s = maxf(nourri_s - delta, 0.0)
+		if nourri_s == 0.0:
+			_noter("plus nourri : sa morsure redevient ordinaire")
+	if faim_dans_s > 0.0:
+		faim_dans_s = maxf(faim_dans_s - delta, 0.0)
+		if faim_dans_s == 0.0:
+			_noter("a faim depuis son dernier repas : morsure ×%.1f, en %s" % [facteur_morsure(),
+				global_position.snappedf(0.1)])
+			_changer(etat)
+
+
+func _poser_le_signe_de_faim() -> void:
+	var regle: Dictionary = reglages()["repas"]
+	_signe_faim = Label3D.new()
+	_signe_faim.name = "SigneFaim"
+	_signe_faim.text = str(regle["signe"])
+	_signe_faim.modulate = Color(str(regle["couleur_signe"]))
+	_signe_faim.position.y = 1.2
+	_signe_faim.pixel_size = 0.001
+	_signe_faim.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_signe_faim.fixed_size = true
+	_signe_faim.font_size = 26
+	_signe_faim.outline_size = 6
+	_signe_faim.visible = false
+	add_child(_signe_faim)
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:
 	if _f_a_servi and evenement.is_action_pressed("fouiller"):
 		_f_a_servi = false
 		ToucheFouiller.absorber(self)
+
+
+# Retenu (un boss se bat, le héros vole) alors que le héros a une cible : il le dit.
+func _retenu(delta: float) -> void:
+	if _joueur.get_node("Ciblage").cible_actuelle() == null:
+		_sans_mordre = 0.0
+		return
+	_pourquoi = "retenu : un boss se bat" if _combat.est_vivant() and not _combat.plane() \
+			and not _joueur.get_node("VolPlane").actif() else "retenu : le héros vole ou est mort"
+	_dire_pourquoi(delta)
+
+
+# Chaque seconde avec une proie et sans la mordre, la raison au journal.
+func _dire_pourquoi(delta: float) -> void:
+	if _pourquoi == "":
+		_sans_mordre = 0.0
+		return
+	_sans_mordre += delta
+	if _sans_mordre >= 1.0:
+		_sans_mordre -= 1.0
+		_noter("ne mord pas : %s" % _pourquoi)
 
 
 func _noter(message: String) -> void:

@@ -79,12 +79,18 @@ func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	regler_terminal(false)  # indépendant de --debug
 	# Un testeur renvoie son journal (decouverte_avis.gd) : il s'écrit alors sans --debug.
-	if not (arguments.has("--debug") or arguments.has("--decouverte") or OS.has_feature("testeur")):
-		# Inerte par défaut : aucun autre traitement, aucun coût.
+	# Jusqu'à la bêta, il s'écrit d'office (project.godot, mon_jeu/journal_d_office) ; --sans-journal
+	# le coupe. Sans écran, un test choisit lui-même.
+	var d_office: bool = ProjectSettings.get_setting("mon_jeu/journal_d_office", false) \
+		and not arguments.has("--sans-journal") and DisplayServer.get_name() != "headless"
+	if not (d_office or arguments.has("--debug") or arguments.has("--decouverte") or OS.has_feature("testeur")):
+		# Inerte par défaut, sauf « qui apparaît, qui meurt » : rien ne s'écrit, mais l'histoire
+		# compte les morts à cette ligne (deroulement.gd, par le signal ligne_notee).
+		_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
 		return
 
 	_actif = true
-	print("[Debug] --debug détecté : démarrage du bootstrap de mise au point.")
+	print("[Debug] journal de partie allumé (--debug, ou d'office).")
 
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")

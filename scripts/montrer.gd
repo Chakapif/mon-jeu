@@ -16,6 +16,7 @@ const PNJ := "res://scenes/pnj.tscn"  # chargés à l'emploi
 const BOSS := "res://scripts/boss.gd"
 const DRAGON := "res://scripts/dragon.gd"
 const LOUP := "res://scripts/loup.gd"
+const PeauVorndrak := preload("res://scripts/peau_vorndrak.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const CHEMIN := "res://scripts/bdd/data/montrer.json"
@@ -135,8 +136,11 @@ static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 		return _poser_le_sorcier(ou, fiche)
 	var vrai := _modele_du_jeu(fiche)
 	if not ResourceLoader.exists(vrai["fichier"]):
+		push_warning("montrer.gd : modèle absent, %s" % vrai["fichier"])
 		return {}
 	var corps: Node3D = (load(vrai["fichier"]) as PackedScene).instantiate()
+	if fiche.has("dragon") and vrai["fichier"] == load(DRAGON).MODELES["vorndrak"]["scene"]:
+		PeauVorndrak.habiller(corps, fiche.get("peau", ""), "montré : %s" % fiche["id"])
 	corps.scale = Vector3.ONE * float(vrai.get("echelle", 1.0))
 	ou.add_child(corps)
 	if corps is CollisionObject3D:
@@ -164,10 +168,56 @@ static func _modele_du_jeu(fiche: Dictionary) -> Dictionary:
 	return {"fichier": fiche["scene"]}
 
 
-# Auteur et licence du modèle montré, par son nom de fichier ou de dossier.
+# Auteur et licence du modèle montré, par son nom de fichier ou de dossier ; sinon, ceux de
+# assets/CREDITS.md.
 static func _credit(fiche: Dictionary, fichier: String) -> Dictionary:
 	var credits: Dictionary = fiche.get("credits", {})
-	return credits.get(fichier.get_file().get_basename(), credits.get(fichier.get_base_dir().get_file(), {}))
+	var note: Dictionary = credits.get(fichier.get_file().get_basename(), credits.get(fichier.get_base_dir().get_file(), {}))
+	return note if not note.is_empty() else credit_du_fichier(fichier)
+
+
+const CREDITS := "res://assets/CREDITS.md"
+static var _credits_lus: Array = []  # [chemin sous assets/, auteur, licence], le plus long chemin d'abord
+
+
+## Auteur et licence d'un fichier de assets/, lus dans assets/CREDITS.md : la ligne dont le
+## chemin est le plus long début du sien. Jamais un chemin ni un renvoi (« voir… ») : {} alors.
+static func credit_du_fichier(fichier: String) -> Dictionary:
+	if _credits_lus.is_empty():
+		_lire_les_credits()
+	var chemin := fichier.trim_prefix("res://assets/")
+	for ligne: Array in _credits_lus:
+		if chemin == ligne[0] or chemin.begins_with(ligne[0] if ligne[0].ends_with("_") else ligne[0] + "/"):
+			return {"auteur": ligne[1], "licence": ligne[2]} if ligne[1] != "" else {}
+	return {}
+
+
+# Une ligne du tableau : | `chemin`, `autre` — ce que c'est | Auteur | Licence | Obligation |
+static func _lire_les_credits() -> void:
+	var texte := FileAccess.get_file_as_string(CREDITS)
+	var guillemets := RegEx.create_from_string("`([^`]+)`")
+	for ligne: String in texte.split("\n"):
+		var cases := ligne.split("|")
+		if cases.size() < 5 or not ligne.begins_with("| `"):
+			continue
+		var element := cases[1].split(" — ")[0]
+		var auteur := cases[2].replace("`", "").replace("**", "").strip_edges()
+		# Un renvoi vers une page ou un fichier n'est pas un nom.
+		if "voir" in auteur or "/" in auteur or ".md" in auteur:
+			auteur = "Poly Haven" if "Poly Haven" in cases[1] else ""
+		var dossier := ""
+		for trouve: RegExMatch in guillemets.search_all(element):
+			var nom := trouve.get_string(1).trim_suffix("/").trim_suffix("*")
+			if "/" in nom:
+				dossier = nom.get_base_dir()
+			elif dossier != "":
+				nom = dossier + "/" + nom
+			else:
+				continue
+			_credits_lus.append([nom, auteur, cases[3].replace("`", "").strip_edges()])
+	_credits_lus.sort_custom(func(a: Array, b: Array) -> bool: return a[0].length() > b[0].length())
+	if _credits_lus.is_empty():
+		_credits_lus.append(["\u0000", "", ""])  # lu une fois, même absent
 
 
 # À la taille qu'il a la première fois qu'on le voit, au bord du lac.
@@ -177,7 +227,7 @@ static func _poser_le_sorcier(ou: Node3D, fiche: Dictionary) -> Dictionary:
 	corps.entier = true
 	corps.scale = Vector3.ONE * float(sienne["mise_en_scene"]["taille_m"]["lac"]) / float(sienne["hauteur_m"])
 	ou.add_child(corps)
-	return {"corps": corps, "dit": ""}
+	return {"corps": corps, "dit": "", "version": _credit(fiche, sienne["modele"])}
 
 
 # Une arme ou un objet du sac, couché sur une pierre ; un décor, à même le sol. Le modèle est
@@ -186,6 +236,7 @@ static func _poser_une_chose(ou: Node3D, fiche: Dictionary) -> Dictionary:
 	var fichier: String = Catalogue.obtenir_objet(fiche["objet"]).get("modele", "") if fiche.has("objet") \
 		else ObjetsRealistes.fiche()["decors"][fiche["decor"]]
 	if not ResourceLoader.exists(fichier):
+		push_warning("montrer.gd : modèle absent, « %s »" % fichier)
 		return {}
 	var tout := Node3D.new()
 	ou.add_child(tout)
@@ -204,7 +255,7 @@ static func _poser_une_chose(ou: Node3D, fiche: Dictionary) -> Dictionary:
 		tout.add_child(pierre)
 		var boite := ObjetsRealistes._boite(tenue, Transform3D())
 		tenue.position = Vector3(-boite.get_center().x, PIERRE.y - boite.position.y, -boite.get_center().z)
-	return {"corps": tout, "dit": ""}
+	return {"corps": tout, "dit": "", "version": _credit(fiche, fichier)}
 
 
 # Le personnage tel que le jeu l'habille ; il ne garde ni corps, ni place parmi les autres.
@@ -224,7 +275,9 @@ static func _poser_un_pnj(ou: Node3D, fiche: Dictionary, geste: String) -> Dicti
 	var sait: bool = corps.lecteur.has_animation(corps.bibliotheque_animations + "/" + clip)
 	if sait:
 		corps._jouer(clip)
-	return {"corps": corps, "dit": "" if sait or geste == "" else " (il n'a pas ce geste)"}
+	var modele: Node = corps.modele_racine.get_child(0) if corps.modele_racine.get_child_count() > 0 else null
+	return {"corps": corps, "dit": "" if sait or geste == "" else " (il n'a pas ce geste)",
+		"version": _credit(fiche, modele.scene_file_path if modele != null else "")}
 
 
 # En boucle, sauf la mort. Rend ce qu'il faut en dire.

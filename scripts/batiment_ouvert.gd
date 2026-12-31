@@ -83,7 +83,8 @@ func _ready() -> void:
 	if not _deja_creux:
 		_percer(_batiment.get_node("Mesh"), _volumes())
 	for piece: GeometryInstance3D in $Salle.find_children("*", "GeometryInstance3D", true, false):
-		piece.visibility_range_end = distance_interieur
+		if piece.visibility_range_end <= 0.0 or piece.visibility_range_end > distance_interieur:  # un meuble peut s'effacer plus près
+			piece.visibility_range_end = distance_interieur
 	# Le dragon mène le joueur au premier nœud de ce groupe : celui des îles.
 	for zone in find_children("*", "Area3D"):
 		zone.remove_from_group(&"tremplin")
@@ -190,6 +191,8 @@ func _rhabiller(habits: Dictionary) -> void:
 	for lumiere: Node3D in $Lumieres.get_children():
 		lumiere.get_node("Flamme").visible = false
 		var ancienne: Node3D = $Salle/Decor.get_node(NodePath(String(lumiere.name).replace("Flamme", "Torche")))
+		if ancienne.scene_file_path == habits.torche:  # la scène la porte déjà
+			continue
 		var torche: Node3D = load(habits.torche).instantiate()
 		torche.transform = Transform3D(ancienne.basis.orthonormalized(), lumiere.position)
 		habillage.add_child(torche)

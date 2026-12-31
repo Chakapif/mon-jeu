@@ -25,6 +25,7 @@ const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite
 const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
 const CHEMIN := "res://scripts/bdd/data/gardiens_iles.json"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 static var _modeles := {}  # chemin -> scène, gardée en mémoire
 
@@ -74,6 +75,9 @@ func _ready() -> void:
 	for id: String in coups:
 		reglages["monstres"][id]["degats_part"] = coups[id]
 		reglages["monstres"][id]["coup_max_part"] = Realistes.coup_max()
+	var vies := Realistes.parts_de_vie()
+	for id: String in vies:
+		reglages["monstres"][id]["vie_part"] = vies[id]
 	reglages["monstres"] = Realistes.monstres(reglages["monstres"])
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons
@@ -258,10 +262,12 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.set_meta("origine", "île %d" % ile)  # fichier de partie
 	add_child(noeud)
 	# La vie suit le niveau du joueur : un combat dure « combat_s » pour le héros de
-	# référence.
+	# référence. « vie_part » (gardiens_realistes.json) la corrige sur la carte d'essai.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		var joueur := get_tree().get_first_node_in_group("joueur")
-		var vie := VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]), noeud.rarete_de_reference())
+		var vie := roundi(VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]), noeud.rarete_de_reference())
+				* VieSuitLesSorts.avant("gardiens.vie_part", float(noeud.reglage.get("vie_part", 1.0)), noeud.id_pnj)
+				* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)

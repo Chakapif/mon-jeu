@@ -24,6 +24,27 @@ INTERDITS = {  # ce que c'est : à quoi on le reconnaît
     "adresse de machine": r"(?<![\d.])(?!127\.|0\.|255\.)(?:\d{1,3}\.){3}\d{1,3}(?![\d.])",
     "dossier personnel": r"/home/(?!<|\[|\$|\.\.\.)[a-z][\w-]*|(?i:/mnt/c/Users/|C:\\+Users\\+)(?![<$%{*\"']|Public)[\w. -]+",
     "identifiant d'un agent": r"\ba[0-9a-f]{16}\b"}
+# Dans un .svg, les nombres d'un tracé, écrits collés les uns aux autres, ressemblent parfois à une adresse de machine. Pour cette seule règle,
+# et seulement dans la valeur d'un attribut d="…" d'une balise ouverte sur la même ligne, la valeur est ôtée avant de
+# chercher. Le texte, les commentaires, les autres attributs restent contrôlés ; une ligne coupée au milieu d'une balise
+# ou d'un tracé, ou un fichier qui a des commentaires, aussi : dans le doute, on refuse.
+BALISE = re.compile(r"(<[A-Za-z][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:\"[^\"<>]*\"|'[^'<>]*'))*)")
+TRACE = re.compile(r"(\s)(d\s*=\s*)(\"[^\"]*\"|'[^']*')")
+DOUTE = re.compile(r"<!--|-->|<!\[CDATA\[|\]\]>")
+
+
+def sans_traces(fichier, ligne, commentaires=True):
+    """La ligne, sans le contenu de ses tracés d="…" si c'est un .svg sans commentaire ; sinon telle quelle."""
+    if not fichier.lower().endswith(".svg") or commentaires or DOUTE.search(ligne):
+        return ligne
+    vide = lambda a: a[1] + a[2] + a[3][0] + " " * (len(a[3]) - 2) + a[3][-1]
+    return BALISE.sub(lambda m: m[1] + TRACE.sub(vide, m[2]), ligne)
+
+
+def cherche(quoi, regle, fichier, ligne, commentaires=True):
+    return regle.search(sans_traces(fichier, ligne, commentaires) if quoi == "adresse de machine" else ligne)
+
+
 NOMS = re.compile(r"(^|/)(DEMANDES|QUESTIONS|RÉVEIL|REVEIL|BILAN-DEMANDES|SCENARIO|CLAUDE\.local)\.md$|(^|/)(reponses|refus)\.jsonl$"
                   r"|(^|/)(sauvegarde|etat)\.json$|(^|/)\.env|\.(pem|key|p12)$|(^|/)id_(rsa|ed25519)", re.I)
 
@@ -58,6 +79,21 @@ def lignes_des_fichiers(fichiers):
             yield fichier, numero, ligne
 
 
+def commentaires_svg(fichiers, version):
+    """Les .svg qui ont un commentaire (ou qu'on ne sait pas lire) : leurs tracés restent contrôlés comme le reste."""
+    avec = set()
+    for fichier in fichiers:
+        if not fichier.lower().endswith(".svg"):
+            continue
+        try:
+            texte = pathlib.Path(fichier).read_text(encoding="utf-8", errors="replace") if version is None else git("show", f"{version}:{fichier}")
+        except (OSError, subprocess.CalledProcessError):
+            texte = "<!--"
+        if DOUTE.search(texte):
+            avec.add(fichier)
+    return avec
+
+
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("--depuis", help="la branche de comparaison")
@@ -70,12 +106,14 @@ def main():
         regles["mot de ta liste privée"] = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, mots)) + r")(?!\w)", re.I)
     if options.fichiers:
         noms, lignes = options.fichiers, lignes_des_fichiers(options.fichiers)
+        avec = commentaires_svg(noms, None)
     else:
         depuis = [f"{options.depuis}...{options.branche}"] if options.depuis else ["--cached"]
         noms, lignes = git("diff", "--name-only", "--diff-filter=AMR", *depuis).splitlines(), lignes_ajoutees(*depuis)
+        avec = commentaires_svg(noms, options.branche if options.depuis else "")
     trouves = [f"{nom} : ce fichier ne doit pas être ici" for nom in noms if NOMS.search(nom)]
     for fichier, numero, ligne in lignes:
-        trouves += [f"{fichier}:{numero} : {quoi}" for quoi, regle in regles.items() if regle.search(ligne)]
+        trouves += [f"{fichier}:{numero} : {quoi}" for quoi, regle in regles.items() if cherche(quoi, regle, fichier, ligne, fichier in avec)]
     print("\n".join(trouves) if trouves else f"Rien de privé trouvé ({len(noms)} fichier(s)).")
     return 1 if trouves else 0
 

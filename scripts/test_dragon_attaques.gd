@@ -73,7 +73,7 @@ func _vraie_carte() -> void:
 		await physics_frame
 	var attaques: Node = monde.find_child("DragonVolant", true, false).get_node("Attaques")
 	_verifier(attaques.is_physics_processing(), "carte d'essai : les attaques tournent")
-	_verifier(attaques.en_zone_sure(Vector3(1.8, 1.0, -5.0)), "carte d'essai : Maëlle est trouvée")
+	_verifier(attaques.en_zone_sure(monde.get_node("Pnjs/Maelle").global_position + Vector3.UP), "carte d'essai : Maëlle est trouvée")
 	monde.queue_free()
 	for i in 3:
 		await physics_frame

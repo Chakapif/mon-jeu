@@ -8,10 +8,13 @@ extends CanvasLayer
 ##   - la part de vie que prendrait Dernier mot, hachurée sur la barre de vie, et sa case
 ##     cernée de rouge quand il tuerait ;
 ##   - la case de la forme, cernée et marquée « Couper » dès qu'un appui sauve ;
-##   - l'explication de L'Abandon, la première fois.
+##   - l'explication de L'Abandon, la première fois ;
+##   - sa malédiction sur la cible choisie, sous sa barre de vie, avec le temps qui reste.
 ## Aucune couleur d'attaque ennemie : ni or, ni braise, ni violet bleu.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
+const VoileRecharge := preload("res://scripts/voile_recharge.gd")
+const CASE_EFFET := 28.0       # la case d'un effet, sous la barre de la cible
 const LARGEUR := 460.0
 const HAUTEUR := 26.0
 const AU_DESSUS := 210.0      # du bas de l'écran : au-dessus des sorts et des objets
@@ -48,6 +51,12 @@ var _coeur: Color
 var _plein: Color
 var _bord: Color
 var _rouge: Color
+var _maudite: Control      # la case de la malédiction, sous la barre de la cible
+var _voile: VoileRecharge
+var _remontee := ""           # ce qui vient de remonter la barre, « +29 % trait »
+var _remontee_s := 0.0        # et pour combien de temps encore
+var _charges: Label           # « ×2 », « ×3 » : ses charges, dans la case de la malédiction
+var _cible_maudite: Node3D
 
 
 func _init() -> void:
@@ -76,11 +85,12 @@ func _ready() -> void:
 	_sur_vie.call_deferred()  # la barre des sorts se refait à la fin de l'image
 	_regles.etat_change.connect(_sur_etat)
 	_regles.a_expliquer.connect(_expliquer)
+	_regles.remontee.connect(_sur_remontee)
 	_sur_etat(_regles.etat)
 
 
 func _exit_tree() -> void:
-	for reste in [_vie, _couper]:
+	for reste in [_vie, _couper, _maudite]:
 		if is_instance_valid(reste):
 			reste.queue_free()
 	if is_instance_valid(_hud):
@@ -127,11 +137,69 @@ func _seuils() -> Array:
 	return Tisseombre.reglages()["abandon"]["alertes"]
 
 
+# --- Sous la barre de la cible -----------------------------------------------------------
+
+# La cible choisie, celle du cadre : sa malédiction, une case qui se vide en tournant.
+func _montrer_la_malediction() -> void:
+	var ciblage: Node = _regles._joueur.get_node_or_null("Ciblage")
+	var cadre: Node = ciblage.get_node_or_null("CadreCible") if ciblage != null else null
+	if cadre == null:
+		return
+	var cible: Node3D = ciblage.cible_actuelle()
+	var reste: float = _regles.reste_de_malediction(cible) if cible != null else 0.0
+	if reste <= 0.0 or cible != _cible_maudite:
+		if is_instance_valid(_maudite):
+			_maudite.queue_free()
+			_regles._noter("cadre de la cible : malédiction retirée")
+		_maudite = null
+		_cible_maudite = null
+	if reste <= 0.0:
+		return
+	if _maudite == null:
+		_cible_maudite = cible
+		_maudite = _case_d_effet(str(Catalogue.obtenir_capacite(Tisseombre.MALEDICTION)["icone"]))
+		cadre.effets.add_child(_maudite)
+		_regles._noter("cadre de la cible : malédiction montrée, %.1f s" % reste)
+	var charges: int = _regles.charges_de_malediction(cible)
+	var durees: Array = Tisseombre.reglages()["malediction"]["empile"]["durees_s"]
+	_voile.definir(reste, float(durees[charges - 1]))
+	var texte := "×%d" % charges if charges > 1 else ""
+	if _charges.text != texte:
+		_charges.text = texte
+		_regles._noter("cadre de la cible : %d charge%s de malédiction" % [charges, "s" if charges > 1 else ""])
+
+
+func _case_d_effet(icone: String) -> Control:
+	var fond := ColorRect.new()
+	fond.name = "Malediction"
+	fond.color = Color(0.0, 0.0, 0.0, 0.5)
+	fond.custom_minimum_size = Vector2(CASE_EFFET, CASE_EFFET)
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var image := TextureRect.new()
+	image.texture = load(icone)
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(image)
+	_voile = VoileRecharge.new(12)
+	fond.add_child(_voile)
+	_charges = Label.new()
+	_charges.name = "Charges"
+	_charges.add_theme_font_size_override("font_size", 12)
+	_charges.add_theme_color_override("font_outline_color", Color.BLACK)
+	_charges.add_theme_constant_override("outline_size", 4)
+	_charges.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_charges.position = Vector2(CASE_EFFET - 4.0, -6.0)
+	_charges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(_charges)
+	return fond
+
+
 # --- La barre du Vide -----------------------------------------------------------------
 
 func _sur_etat(etat: int) -> void:
 	var en_forme: bool = _regles.en_forme()
-	_barre.visible = en_forme or etat == Tisseombre.Etat.EPUISE
+	_barre.visible = en_forme  # hors de la forme, rien : la mana ordinaire
 	_bords.visible = en_forme
 	_barre.queue_redraw()
 	if not en_forme:
@@ -147,8 +215,10 @@ func _process(delta: float) -> void:
 		if _explication_s <= 0.0 or _en_abandon():
 			_explication_s = 0.0
 			_explication.queue_free()
+	_montrer_la_malediction()
 	if not _regles.en_forme():
 		return
+	_remontee_s = maxf(_remontee_s - delta, 0.0)
 	_barre.queue_redraw()
 	# Légers dans la forme, ils se referment pendant L'Abandon.
 	_matiere.set_shader_parameter("force",
@@ -183,6 +253,14 @@ func _dessiner_la_barre() -> void:
 			_barre.draw_line(Vector2(taille.x * part, 0.0), Vector2(taille.x * part, taille.y), Color(_bord, 0.6), 1.0)
 	_ecrire("Barre figée" if _regles.figee else "Puissance +%d %%" % roundi((_regles.puissance() - 1.0) * 100.0),
 		taille.y * 0.73, 16, Color.WHITE)
+	# Forme d'une minute : à quelle vitesse elle fond, et ce qui vient de la remonter.
+	if _regles.minute and not _regles.figee:
+		var fond := "fond de %d %%/s" % roundi(_regles.fonte() * 100.0)
+		_barre.draw_string(_police_barre(), Vector2(taille.x - 6.0 - _police_barre().get_string_size(fond, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x,
+			taille.y * 0.73), fond, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 1.0, 1.0, 0.85))
+	if _regles.minute and _remontee_s > 0.0:
+		_barre.draw_string(_police_barre(), Vector2(taille.x * minf(reste, 0.92) + 6.0, -6.0), _remontee,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(_bord, minf(_remontee_s / 0.3, 1.0)))
 	var tenue: float = _regles.part_tenue()
 	if tenue > 0.0:
 		_barre.draw_rect(Rect2(Vector2(0.0, -10.0), Vector2(taille.x * tenue, 4.0)), _rouge)
@@ -192,6 +270,17 @@ func _dessiner_la_barre() -> void:
 			-14.0, 18, Color.WHITE)
 	elif _en_abandon():
 		_ecrire("L'Abandon", -14.0, 18, _bord)
+
+
+func _police_barre() -> Font:
+	return _barre.get_theme_default_font()
+
+
+# Montré un instant au bout de la barre : ce qui l'a remontée, et de combien.
+func _sur_remontee(quoi: String, part: float) -> void:
+	var noms := {Tisseombre.TRAIT: "trait", Tisseombre.MALEDICTION: "malédiction", "morsure": "morsure", Tisseombre.DERNIER_MOT: "Dernier mot"}
+	_remontee = "+%d %% %s" % [maxi(roundi(part * 100.0), 1), noms.get(quoi, quoi)]
+	_remontee_s = 0.8
 
 
 func _ecrire(texte: String, y: float, corps: int, couleur: Color) -> void:

@@ -25,6 +25,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Barres de boss ===")
+	# L'ancienne règle, celle des autres cartes (test_barres_en_haut) : forcée avant la carte.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("barres_en_haut", false)
 	_scene = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	root.add_child(_scene)
 	current_scene = _scene

@@ -8,6 +8,9 @@ uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 noir : source_color = vec3(0.01, 0.006, 0.02);
 uniform vec3 lueur : source_color = vec3(0.45, 0.3, 0.85);
 uniform vec3 lueur_de_loin : source_color = vec3(0.8, 0.74, 1.0);
+// Elle paraît et se défait en lambeaux quand « presence » va de 0 à 1 et retour.
+uniform float presence : hint_range(0.0, 1.0) = 1.0;
+uniform sampler2D trous : hint_default_white, filter_linear_mipmap;  // blanc : aucun (cheveux, cape)
 
 varying vec3 dans_le_corps;
 
@@ -21,6 +24,9 @@ void vertex() {
 void fragment() {
 	float n = texture(bruit, dans_le_corps.xy * 0.9 + vec2(dans_le_corps.z * 0.6, -TIME * 0.22)).r;
 	float fin = texture(bruit, dans_le_corps.zy * 2.6 + vec2(0.0, -TIME * 0.4)).r;
+	if (texture(trous, UV).a < 0.4 || presence * 1.2 - fin < 0.1) {
+		discard;
+	}
 	float rasant = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float de_loin = smoothstep(4.0, 10.0, length(VERTEX));
 	// Au bord, le bruit mange la matière : jamais un contour net.

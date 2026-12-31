@@ -21,16 +21,19 @@
 		"loin_de_la_camera_m": 1.2
 	},
 	"morsure": {
-		"part_du_heros": 0.1,
-		"recharge_s": 2.4,
+		"_part_de_l_attaque": "Chaque morsure vaut cette part de l'attaque automatique du héros, /degats compris. Une morsure toutes les « recharge_s ». Choix provisoire du 30/12 (avant : un dixième de ses dégâts, toutes les 2,4 s).",
+		"part_de_l_attaque": 0.3,
+		"recharge_s": 1.2,
 		"annonce_s": 0.35,
 		"crocs_a_s": 0.7,
-		"portee_m": 1.3,
+		"portee_m": 1.6,
 		"loin_du_heros_m": 18.0,
 		"retient_part": 0.5,
 		"retient_s": 2.5,
 		"retient_recharge_s": 9.0
 	},
+	"_repas": "Le nourrir (loup.gd, système « nourriture »), CHOIX PROVISOIRES : une portion de nourriture du sac (clic droit ou F quand il a faim) remet sa vie au plein ; nourri, il mord « morsure_nourri » fois plus fort pendant « nourri_s » secondes. Sans être nourri, il est comme avant : « morsure_affame » (après « faim_apres_s » sans manger) reste à 1 et « signe » vide, choix de l'utilisateur ; les remettre allume une faim qui se voit.",
+	"repas": {"nourri_s": 600.0, "faim_apres_s": 600.0, "morsure_nourri": 1.5, "morsure_affame": 1.0, "signe": "", "couleur_signe": "e0a050"},
 	"vie": {
 		"coups_avant_de_tomber": 7,
 		"portee_des_coups_m": 2.4,

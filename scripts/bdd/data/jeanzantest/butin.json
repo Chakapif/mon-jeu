@@ -1,5 +1,7 @@
 {
 	"_note": "Deux règles dans chaque liste d'équipement. Une arme sur deux au corps à corps : autant d'épées que de haches, autant d'arcs que d'arbalètes, autant de bâtons que des deux. Et un tiers par classe, chevalier, elfe puis magicien : le chevalier a deux fois plus d'armes, les deux autres plus de coiffes et de mains gauches. test_corps_a_corps_et_distance.gd refuse une liste qui n'est plus égale. boss : l'objet que laissent Cethiel et le dragon vert, 42 par classe, quatre armes sur sept objets. raretes_boss : leurs couleurs, orange une fois sur dix. categories : une potion pour 15 squelettes (7 / 105). armures : tout l'équipement d'un squelette, armes comprises, 60 par classe, quatre armes sur dix objets. legendaires : l'orange des coffres, 12 par classe, deux armes sur trois objets, le plus possible avec ces deux règles.",
+	"_sans_hasard": "Le butin sans hasard de la carte d'essai ne s'applique pas ici.",
+	"sans_hasard": {},
 	"cases_sac": 24,
 	"fournis": {},
 	"retires": ["hache_bucheron"],

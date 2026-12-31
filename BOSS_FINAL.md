@@ -54,6 +54,8 @@ L'ordre est fixe, puisque chaque élément ouvre le suivant. Les bonus s'ajouten
 À 0 %, le Sorcier ne meurt pas : le Néant le rend immortel. Il faut encore rapporter la foudre.
 
 ### Le temps : 3 minutes par passage
+Le temps qui reste est toujours à l'écran. Quand il est fini, une phrase le dit, et chez le Ver on le voit : il nous avale, ressort du sable et nous recrache (« renvoi » dans `terre.json`).
+
 Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'est le temps qu'on a pour battre le miniboss et revenir. S'il arrive au bout :
 
 - il **détruit au hasard un des éléments posés** et **regagne 20 % de vie**, puis **remet sa barrière tout de suite** ;
@@ -173,7 +175,7 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** **Deux oursins** attendent, immobiles, de part et d'autre de lui. On les **frappe** pour les faire avancer dans le courant, jusqu'à la gueule ; les toucher ou foncer dedans ne sert à rien. Chacun enlève **10 % de vie** au Kraken, puis revient à sa place 1,5 s après.
 
-**Garder un œil sur ses recharges.** Un coup donne de l'élan à l'oursin : il file devant, puis ralentit, et le joueur le rattrape juste quand **l'attaque qu'il vient d'utiliser** est de nouveau prête. On frappe, il repart. Toutes les armes et tous les sorts marchent, chacun à son rythme : un coup rapide le pousse pour une seconde, une foudre pour cinq. Coup raté ou en retard : on dépasse l'oursin, il retourne à sa place. C'est la seule punition. Le temps passé à parer ou à dasher ne compte pas : bien faits, ils ne font jamais perdre un oursin. Le coup automatique ne pousse rien.
+**Garder un œil sur ses recharges.** Un coup donne de l'élan à l'oursin : il file devant, puis ralentit, et le joueur le rattrape juste quand **l'attaque qu'il vient d'utiliser** est de nouveau prête. On frappe, il repart. Toutes les armes et tous les sorts marchent, chacun à son rythme : un coup rapide le pousse pour une seconde, une foudre pour cinq. Le coup automatique ne lance pas un oursin qui attend, mais il soutient celui qui file ; seul, il ne suffit jamais. Frappé juste quand on le double, l'oursin repasse devant. Coup raté ou en retard : on dépasse l'oursin, il retourne à sa place. C'est la seule punition. Le temps passé à parer ou à dasher ne compte pas : bien faits, ils ne font jamais perdre un oursin. Le coup automatique ne pousse rien.
 
 **La magie seule suffit.** Tant qu'un courant l'emporte, tourner ne coupe pas un sort. Parer ou dasher le met en pause ; il reprend là où il en était. Sa portée ne se juge qu'au début : l'oursin déjà doublé est touché quand même, et repasse devant. À la nage, bouger coupe un sort, comme à pied.
 
@@ -219,7 +221,7 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
 
 | Vie | Ce qui change | Sa suite d'attaques | L'œuf |
 |---|---|---|---|
-| **Orange**, le feu | il traverse le lac **trois fois, dans trois directions** (dash), et chaque passage laisse un **mur de feu** qui brûle 12 s : on choisit de quel côté dasher pour garder de quoi fermer sa boucle. Ses plumes plantées au sol explosent | il traverse encore (dash), une vague basse (saut), l'aile (parade) | immobile, près du bord |
+| **Orange**, le feu | il traverse le lac **trois fois, dans trois directions** (dash), et chaque passage laisse un **mur de feu** qui brûle 16 s. La ligne nous suit 3 s avant de se figer, le temps de l'emmener au bord : on choisit de quel côté dasher pour garder de quoi fermer sa boucle. Ses plumes plantées au sol explosent | il traverse encore (dash), une vague basse (saut), l'aile (parade) | immobile, près du bord |
 | **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur. Elle fonce sous nos pieds (dash), il **jaillit**, et sa chute fait partir une vague ronde (saut) : quatre fois, de plus en plus vite. Puis une grande vague avec un passage | une vague basse (saut), il traverse (dash), l'aile (parade) | emporté par la lave, une boucle l'arrête |
 | **Blanc**, les mirages | trois Phénix, mais un seul a un **reflet** dans la lave | une vague basse (saut), puis **les trois foncent l'un après l'autre** : les faux en rouge (dash), le vrai en jaune (parade), dans un ordre différent à chaque tour | trois œufs, un seul a un reflet |
 
@@ -246,7 +248,7 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
    - **il se cabre** : une bosse descend son dos depuis la tête. On saute quand elle passe sous nos pieds ;
    - **il fouette** : sa queue se dresse à côté de nous, son bord s'allume comme une braise et elle cingle son dos. On dashe au travers.
 
-   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite et, passé le premier cinquième du dos, parfois trois. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
+   D'abord une de chaque, puis dans le désordre et **par séries** : deux de suite, puis trois près de la tête. La suivante s'annonce dès que la première a frappé, pendant qu'il se redresse encore. Quand il penche, il s'incline tout de suite et prévient toujours 2,5 s avant de se coucher : le temps de courir d'un bord à l'autre. Pour les deux autres, il prévient de 1,15 s au début à 0,8 s près de la tête, jamais moins, et ne fouette pas deux fois en moins de 2,5 s, pour que le dash soit prêt. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Le dash passe au travers : la queue peut s'abattre juste devant elles, et il faut toujours une bonne réponse. Mais elles restent debout, et il n'y perd rien. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
 
    **Des petits vers** sont toujours là, deux ou trois à la fois. Ils rampent vers nous, contournent, plongent dans la peau et ressortent plus près. Un coup suffit à les tuer. L'un d'eux se dresse, sa peau se borde de lumière, puis il mord : 5 % de vie, et une demi-seconde étourdi. On pare, ou on s'écarte. Étourdi quand il rue, on est éjecté. Ils attaquent aussi pendant les ruades, mais jamais à l'instant où il faut sauter ou dasher, ni celui qui n'a pas encore gagné le côté haut quand le Ver va se coucher ; et une morsure n'étourdit jamais jusqu'au geste suivant : une faute, une seule punition. Et ses ruades en éjectent. À la tête, pendant l'examen, ils restent sous la peau.
 
@@ -270,7 +272,7 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
 1. **Sept portes, sept passages.** La première, à une seule entrée, est la leçon, au calme ; elle ouvre un simple pont. Les six autres passages reprennent chacun le thème d'un combat, tout en électricité :
    - **réactivité** (Griffon) : des obstacles foncent sur nous. Rouge, on dashe ; jaune, on pare ; au ras du sol, on saute. Leur ordre est au hasard, mais jamais plus vite que nos temps de recharge ;
    - **observation** (Kraken) : des dalles s'allument l'une après l'autre, puis c'est le noir. On refait le chemin de mémoire ; les autres dalles sont creuses ;
-   - **gestion du boss** (Ver) : des murs barrent le pont. Il plonge sur nous : on l'attend au pied du mur, on part au dernier moment, et c'est lui qui le casse. S'il nous touche, le mur tient ;
+   - **gestion du boss** (Ver) : des murs barrent le pont. Il plonge sur nous : on l'attire au pied du mur, on part au dernier moment, et c'est lui qui le casse. Dès que son cercle touche un mur, le mur casse ; s'il nous touche aussi, on est puni quand même. Au premier plongeon qui nous touche : « Attire-le sur le mur. » ;
    - **placement** (Phénix) : des murs balaient le pont, on se place dans leur trou, qui glisse ;
    - **logique** (Foudre) : un labyrinthe dont les portes ne laissent passer qu'une charge. De petits pylônes la changent en route ;
    - **espace** (le Sorcier) : un échiquier dont les dalles apparaissent une à une, puis tombent au bout de 2,5 s.
@@ -297,7 +299,7 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 
 ### Ses trois magies
 
-**L'ombre : il nous copie.** Notre ombre se détache et refait tous nos gestes 2,5 s plus tard, coups compris. Elle nous blesse, mais elle peut aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
+**L'ombre : il nous copie.** Notre ombre se détache et se bat contre nous comme un autre joueur, jusqu'à ce qu'on la tue ([plus bas](#ton-ombre)). Ses coups peuvent aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
 
 **Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers et en morceaux. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
 - 💡 Le sol luit en violet là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
@@ -317,7 +319,15 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 - Chaque magie a aussi deux petites attaques. Ombre : des lances au sol (rouge) et une griffe (jaune). Vide : un point qui aspire puis éclate (rouge) et un orbe à renvoyer (jaune).
 
 ### Quand le frapper
-💡 Chaque grand sort retourné contre lui le met à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+💡 Trois coups d'une même ombre le mettent à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+
+### Ton ombre
+Son grand sort d'ombre. Elle se détache de nous et **se bat comme nous** : notre arme, nos sorts, notre vitesse, notre dash et notre bouclier au moment où elle naît. Si l'on change d'arme, la suivante a la nouvelle. **Elle ne part que quand on la tue**, et plusieurs peuvent être là ensemble.
+- Un corps de noir qui s'effiloche, pâle de loin, et qui fume : on ne la confond ni avec nous ni avec le violet de Sauron. Le doré au sol n'apparaît que pour son gros coup, à parer.
+- 💡 Trois au plus. Une ombre demande environ 7 s de coups. Le duel dure toujours deux minutes : les tuer prend sur ce temps.
+- 💡 Ses coups touchent aussi le Sorcier s'il est sur leur chemin. Elle évite ses zones ; si elle tombe quand même, elle perd un quart de sa vie et remonte.
+- 💡 Quand il est à terre, ou quand un sceau paré lui retire l'ombre, elle se fige : elle ne frappe plus, mais reste là.
+- 💡 Elle ne boit pas de potion. Tous ses nombres sont dans `sorcier.json`, `ton_ombre`.
 
 ### Il grandit
 Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 3, 4,5, 6,8, 10 et enfin 15 m. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.
@@ -328,6 +338,7 @@ Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au dép
 Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus difficile, sans règle nouvelle.
 - 💡 Chacun n'a qu'une attaque, déjà apprise sur sa plateforme et annoncée par son cri : le piqué du Griffon, la tentacule du Kraken, le coup d'aile du Phénix, le Ver qui jaillit sous celui qui bouge, la boule de l'Élémentaire.
 - 💡 Chacun attaque toutes les 20 s, à tour de rôle, jamais deux ensemble.
+- Le Kraken vient en personne : il surgit tout entier du vide, au bord de la dalle, du côté du joueur ; l'une de ses tentacules s'abat dans la bande annoncée, puis il replonge. (Choix provisoire.)
 
 ### Les six morceaux
 💡 Une chose nouvelle à la fois :
@@ -342,7 +353,9 @@ Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus 
 | 0 %, dernier duel | le Néant se déchire | + Élémentaire |
 
 ### Se tromper contre lui
-Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
+Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau. Exception : une fois l'arche allumée, tomber en y allant tue, même avec l'Esprit du vent.
+
+**Le chemin vers l'arche peut être cassé** par ses attaques de zone : au joueur de les attirer ailleurs. Un trou se passe d'un saut, ou au dash s'il est trop large. S'il ne reste aucun chemin, même en sautant et en dashant, le combat est perdu tout de suite : l'arche s'éteint, se brise, et le Sorcier explose.
 
 💡 Les autres esprits font pareil avec une sorte d'erreur chacun : l'eau quand on est touché, le feu contre notre propre ombre, la terre contre les points qui aspirent. Tant que l'esprit n'est pas acquis, l'erreur coûte 25 % de vie.
 

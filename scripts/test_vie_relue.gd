@@ -63,19 +63,16 @@ func _un_heros(branche: String, part: float) -> void:
 		var cle := Butin.avec_tendance(nue, sienne)
 		_joueur.inventaire.ajouter(cle)
 		_joueur.equiper(Catalogue.obtenir_objet(cle)["emplacement"], cle)
-	# Sa branche d'abord, puis ce qui reste pour tous : Vigueur comprise.
+	# Sa branche d'abord, puis ce qui reste pour tous.
 	for rang: String in [branche, "tous"]:
 		for talent: Dictionary in _joueur.talents.talents(rang):
-			while _joueur.talents.points_restants() > (4 if rang != "tous" else 0) and talent["id"] != "vigueur" \
-					and _joueur.talents.mettre(talent["id"]):
-				pass
-		while rang != "tous" and _joueur.talents.mettre("vigueur"):
-			pass
+			if _joueur.talents.pris_a_la_place(talent["id"]) == "":
+				_joueur.talents.mettre(talent["id"])
 	p.definir_pv(roundi(p.obtenir_pv_max() * part))
 	p.definir_mana(roundi(p.obtenir_mana_max() * part))
 	var avant := _etat()
 	print("     ", avant)
-	_verifier(_joueur.talents.rang("vigueur") == 4 and avant["vie_max"] > p.pv_max_sans_equipement() * 1.2, "Vigueur au maximum")
+	_verifier(avant["vie_max"] > p.pv_max_sans_equipement() * 1.1, "la vie gagnée avec les niveaux est comptée")
 	for fois in 2:
 		await _aller(Cartes.ACCUEIL)
 		await _aller(Cartes.CARTES["essai"]["scene"])

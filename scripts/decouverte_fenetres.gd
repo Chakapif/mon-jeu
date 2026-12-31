@@ -13,6 +13,7 @@ extends CanvasLayer
 ##                     Jeanzantest, et les choix provisoires du sujet, avec leur issue.
 ## F1 montre ou cache les deux petites, F2 ouvre « À tester », Échap ferme.
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const Petites := preload("res://scripts/petites_fenetres.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
 const PanneauEssais := preload("res://scripts/panneau_essais.gd")
@@ -126,9 +127,6 @@ func _remplir_l_objectif() -> void:
 	if e["fait"].has("bouton"):
 		_bouton(rangee, "Fait", e["fait"]["bouton"], _d.c_est_fait)
 	_bouton(rangee, "Passer", "Passer", _d.passer)
-	if _d.aide_proposee:
-		contenu.add_child(_texte("C'est dur ? Tu peux passer, ou réessayer avec un coup de main.", TAILLE_TEXTE, Suivi.COULEUR_ATTEINT))
-		_bouton(contenu, "CoupDeMain", "Réessayer avec un coup de main", _d.coup_de_main)
 	contenu.add_child(_texte("F1 : cacher  ·  F2 : tous les chapitres", 12, Color(0.75, 0.78, 0.82)))
 
 
@@ -161,25 +159,10 @@ func _remplir_les_touches() -> void:
 ## {"cle": "H"} : une touche nommée par sa place sur un clavier anglais ; {"nom": "Clic droit"}.
 func nom_de_touche(fiche: Dictionary) -> String:
 	if fiche.has("sort"):
-		var case: int = get_node("/root/Joueur").personnage.sorts.obtenir_barre().find(fiche["sort"])
-		return str(case + 1) if case >= 0 else "?"
+		return NomsDeTouches.du_sort(fiche["sort"], get_node("/root/Joueur").personnage.sorts.obtenir_barre())
 	if fiche.has("cle"):
-		return _lettre(OS.find_keycode_from_string(fiche["cle"]))
-	var noms: PackedStringArray = []
-	for action: String in fiche.get("actions", []):
-		for evenement in InputMap.action_get_events(action):
-			if evenement is InputEventKey:
-				noms.append(("Alt " if evenement.alt_pressed else "")
-					+ _lettre(evenement.physical_keycode if evenement.physical_keycode != KEY_NONE else evenement.keycode))
-				break
-	return " ".join(noms) if not noms.is_empty() else str(fiche.get("nom", "?"))
-
-
-static func _lettre(physique: Key) -> String:
-	if physique in [KEY_SPACE, KEY_ESCAPE]:
-		return "Espace" if physique == KEY_SPACE else "Échap"
-	var code := physique if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_keycode_from_physical(physique)
-	return OS.get_keycode_string(code)
+		return NomsDeTouches.de_la_place(fiche["cle"])
+	return NomsDeTouches.des_actions(fiche["actions"]) if fiche.has("actions") else str(fiche.get("nom", NomsDeTouches.INCONNUE))
 
 
 # --- Par-dessus, jeu en pause --------------------------------------------------------------

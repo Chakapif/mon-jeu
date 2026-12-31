@@ -2,9 +2,8 @@ extends StaticBody3D
 ## =============================================================================
 ## etal.gd — Un candidat de la galerie, debout dans l'arène
 ## =============================================================================
-## Son modèle à sa vraie taille, ou un tableau de bois avec son image s'il n'en a pas.
-## Un clic droit bref dessus le choisit (touche_fouiller.gd). Il ne gêne personne : son
-## corps n'arrête que le clic.
+## Son modèle à sa vraie taille ; rien s'il n'en a pas. Un clic droit bref dessus le
+## choisit (touche_fouiller.gd). Il ne gêne personne : son corps n'arrête que le clic.
 
 signal clique
 
@@ -12,12 +11,12 @@ const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Calques := preload("res://scripts/calques.gd")
 const FONDU := 0.25
 const Montrer := preload("res://scripts/montrer.gd")
+const Comparer := preload("res://scripts/galerie/comparer.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const LARGEUR := 1.4          # m, si la fiche du modèle ne le dit pas
-const BAS_DU_TABLEAU := 0.7   # m
 const MARCHE := "marche"
 const RONDE := 1.5            # m : le tour que fait un pantin qui marche
 const TENUE := 1.0            # s : un geste tenu, avant de recommencer
-const BOIS := Color("3a2a1c")
 
 var candidat: Dictionary
 var taille := 2.0
@@ -33,6 +32,7 @@ var _encore := false          # et s'il doit le refaire
 var _tenu := 0.0              # secondes depuis qu'il s'y est arrêté
 var _marche := 0.0            # m faits en rond depuis qu'il marche
 var pivot := Node3D.new()
+var _forme := CollisionShape3D.new()  # ce qui prend le clic
 
 
 func _init(fiche: Dictionary) -> void:
@@ -41,9 +41,11 @@ func _init(fiche: Dictionary) -> void:
 	if modele is Dictionary:
 		taille = clampf(float(modele["taille_m"]), 0.1, 40.0)
 		largeur = clampf(float(modele["largeur_m"]), 0.1, 40.0)
-	if fiche.has("jeu"):
-		largeur = Montrer.trouver(fiche["jeu"])["largeur_m"]
-		vide = Montrer.trouver(fiche["jeu"]).get("vide_m", 0.0)
+	var du_jeu := Montrer.trouver(fiche["jeu"]) if fiche.has("jeu") \
+		else Comparer.fiche_montrer(fiche["cote"]) if fiche.has("cote") else {}
+	if du_jeu.has("largeur_m"):
+		largeur = du_jeu["largeur_m"]
+		vide = du_jeu.get("vide_m", 0.0)
 	add_to_group(ToucheFouiller.GROUPE)
 	collision_layer = Calques.CLIC_PNJ
 	collision_mask = 0
@@ -51,15 +53,17 @@ func _init(fiche: Dictionary) -> void:
 
 
 func _ready() -> void:
-	var forme := CollisionShape3D.new()
-	var boite := BoxShape3D.new()
-	boite.size = Vector3(largeur, taille, largeur)
-	forme.shape = boite
-	forme.position.y = taille / 2.0
-	add_child(forme)
+	_forme.shape = BoxShape3D.new()
+	add_child(_forme)
+	_mettre_la_boite()
 
 
-## Vrai s'il porte un modèle ou un tableau.
+func _mettre_la_boite() -> void:
+	(_forme.shape as BoxShape3D).size = Vector3(largeur, taille, largeur)
+	_forme.position.y = taille / 2.0
+
+
+## Vrai s'il porte un modèle.
 func rempli() -> bool:
 	return pivot.get_child_count() > 0
 
@@ -134,13 +138,36 @@ static func _a_l_envers(animation: Animation) -> Animation:
 
 ## Un modèle que le jeu a déjà (data/montrer.json). Faux s'il manque.
 func poser_du_jeu() -> bool:
-	var fait := Montrer.fabriquer(pivot, Montrer.trouver(candidat["jeu"]))
+	return poser_le_corps(Montrer.fabriquer(pivot, Montrer.trouver(candidat["jeu"])))
+
+
+## Un côté d'un avant/après (comparer.gd) ; [param charge] : son GLB, déjà chargé. Sa taille
+## et sa largeur sont mesurées sur lui. Faux s'il manque.
+func poser_un_cote(charge: Node3D) -> bool:
+	var fait := Comparer.poser(pivot, candidat["cote"], charge)
+	if not poser_le_corps(fait):
+		return false
+	var boite := ObjetsRealistes._boite(pivot, Transform3D())
+	if not fait.has("tenu") and fait["corps"].find_children("*", "Skeleton3D", true, false).is_empty():
+		taille = maxf(boite.end.y, 0.1)  # une chose : sa maille, pas ses os
+	if not candidat["cote"].has("largeur_m") and boite.size != Vector3.ZERO:
+		largeur = maxf(maxf(absf(boite.position.x), absf(boite.end.x)), maxf(absf(boite.position.z), absf(boite.end.z))) * 2.0
+	elif candidat["cote"].has("largeur_m"):
+		largeur = float(candidat["cote"]["largeur_m"])
+	if is_inside_tree():
+		_mettre_la_boite()
+	return true
+
+
+## Ce que Montrer.fabriquer() a posé ({"corps", …}). Faux si c'est vide.
+func poser_le_corps(fait: Dictionary) -> bool:
 	if fait.is_empty():
 		return false
 	taille = _hauteur(fait["corps"])
 	fait["corps"].position.y += float(fait.get("monte_m", 0.0))
 	for champ: String in ["auteur", "licence"]:
-		candidat[champ] = fait.get("version", {}).get(champ, "voir assets/CREDITS.md")
+		if str(candidat.get(champ, "")) == "":
+			candidat[champ] = fait.get("version", {}).get(champ, Comparer.SANS_CREDIT)
 	if fait["corps"].has_method("jouer"):
 		_fiche_pantin = fait["corps"].fiche()
 		pantin = fait["corps"]  # son AnimationPlayer ne le commande pas, et il a besoin de ses gestes
@@ -178,36 +205,6 @@ func _garder_ses_gestes_pour_lui() -> void:
 		lecteur.remove_animation_library(nom)
 		lecteur.add_animation_library(nom, copie)
 	jouer(en_cours if lecteur.has_animation(en_cours) else repos(), true)
-
-
-func poser_le_tableau(image: Texture2D, large: float) -> void:
-	var haut := large * image.get_height() / maxf(image.get_width(), 1.0)
-	taille = BAS_DU_TABLEAU + haut
-	var toile := StandardMaterial3D.new()
-	toile.albedo_texture = image
-	toile.roughness = 1.0
-	var peinte := MeshInstance3D.new()
-	peinte.mesh = QuadMesh.new()
-	peinte.mesh.size = Vector2(large, haut)
-	peinte.mesh.material = toile
-	peinte.position = Vector3(0.0, BAS_DU_TABLEAU + haut / 2.0, 0.04)
-	pivot.add_child(peinte)
-	var bois := StandardMaterial3D.new()
-	bois.albedo_color = BOIS
-	bois.roughness = 0.9
-	_planche(Vector3(large + 0.16, haut + 0.16, 0.06), Vector3(0.0, BAS_DU_TABLEAU + haut / 2.0, 0.0), bois)
-	for cote: float in [-0.4, 0.4]:
-		_planche(Vector3(0.09, taille, 0.09), Vector3(cote * large, taille / 2.0, -0.08), bois)
-
-
-func _planche(mesure: Vector3, ou: Vector3, matiere: Material) -> void:
-	var maille := MeshInstance3D.new()
-	var boite := BoxMesh.new()
-	boite.size = mesure
-	boite.material = matiere
-	maille.mesh = boite
-	maille.position = ou
-	pivot.add_child(maille)
 
 
 # --- Ses gestes -------------------------------------------------------------------------

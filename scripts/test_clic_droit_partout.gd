@@ -22,16 +22,24 @@ const REPONDENT_A_F := {
 	"figure_fantome.gd": "le fantôme du héros : essayé dans test_ton_fantome.gd",
 	"lit_de_maison.gd": "le lit d'une maison : essayé dans test_lit_de_repos.gd",
 	"loup.gd": "le loup à soigner : essayé dans test_loup_compagnon.gd",
+	"prise_oeuf.gd": "l'œuf de dragon à prendre : essayé dans test_oeuf_dragon.gd",
+	"dragon_allie.gd": "le dragon à monter : essayé dans test_oeuf_dragon.gd",
 	"soldat_du_futur.gd": "fusil en main, le clic droit vise : F parle à l'habitant regardé ; essayé dans test_soldat_du_futur.gd",
 	"coffre_de_l_aube.gd": "le coffre du grand siège, sur l'autre carte : essayé dans test_grand_siege.gd",
 	"porteur.gd": "ce qui se porte, une torche ou une couronne : essayé dans test_porter_un_objet.gd, test_lieu_feux.gd et test_lieu_tumulus.gd",
+	"bouton_special.gd": "l'action du moment, prendre ou planter une lance : essayé dans test_bouton_special.gd",
+	"lame_du_heros.gd": "un sabre planté du pont des mille sabres, dans un autre monde : essayé dans test_pont_des_sabres.gd",
+	"epave.gd": "le fusil de l'épave : essayé dans test_epave.gd",
+	"geste_tenu.gd": "les gestes tenus des quêtes 4 à 6 : essayés dans test_histoire_acte1b.gd",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
 ## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit, et une
 ## lance du cercle des orages ne se plante qu'avec F.
-const FICHES_AVEC_F := ["soldat_du_futur", "cercle_des_orages"]
+const FICHES_AVEC_F := ["soldat_du_futur", "epave", "cercle_des_orages"]
 ## Le seul script qui a le droit d'écrire « F : ».
 const TEXTES := "touche_fouiller.gd"
+## Celui-ci lit une invite pour lui ôter son « F : », il n'en écrit pas.
+const LISENT_F := ["bouton_special.gd"]
 const COUR := Vector3(83.7, 0.1, -4.1)  # à l'écart du donjon
 const EPEE := {"id": "epee", "rarete": "rare", "quantite": 1}
 
@@ -80,7 +88,7 @@ func _tester_le_code() -> void:
 				continue
 			if ecoute_f.search(ligne) != null and fichier not in ecoutent:
 				ecoutent.append(fichier)
-			if fichier != TEXTES and texte_f.search(ligne) != null:
+			if fichier != TEXTES and fichier not in LISENT_F and texte_f.search(ligne) != null:
 				ecrits.append("%s : %s" % [fichier, ligne.strip_edges()])
 	var nouveaux := ecoutent.filter(func(f: String) -> bool: return not REPONDENT_A_F.has(f))
 	_verifier(nouveaux.is_empty(), "rien d'inconnu n'écoute F (sinon : ToucheFouiller.GROUPE, puis l'ajouter à ce test) %s" % [nouveaux])

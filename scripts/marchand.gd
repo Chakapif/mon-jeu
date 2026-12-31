@@ -21,6 +21,8 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Outils := preload("res://scripts/outils.gd")
 const Tenues := preload("res://scripts/tenues.gd")
+const Sacs := preload("res://scripts/sacs.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const SYSTEME_TROIS := "trois_marchands"
 ## Mots de "rayons", en plus des noms d'emplacement (arme, bouclier, torse...).
 const TOUT_L_EQUIPEMENT := "equipement"
@@ -68,6 +70,11 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 		return
 	cycle = quetes.total_rendues()
 	edition = edition_en_vente
+	tenue_proposee = GainsFixes.actif()
+	if GainsFixes.actif():
+		stock = GainsFixes.stock_du_marchand(self, quetes, arme)
+		_sans_les_pilles()
+		return
 	stock = Outils.pour_le_marchand(quetes.reputation(), rng)
 	var parts := parts_de_rarete(quetes.reputation())
 	for ligne: Dictionary in reglages.get("stock", []):
@@ -190,6 +197,8 @@ func articles_de(id_pnj: String) -> Dictionary:
 ## décide sur l'emplacement : une pièce ajoutée à objets.json trouve le sien seule.
 ## Un outil qui se tient (la longue-vue) reste un outil, pas une arme.
 static func vendeur_de(cle: String) -> String:
+	if Sacs.vendeur(cle) != "":
+		return Sacs.vendeur(cle)
 	var emplacement: String = Catalogue.obtenir_objet(cle)["emplacement"] if Butin.a_un_niveau(cle) else ""
 	var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
 	for id_pnj: String in rayons:
@@ -249,6 +258,8 @@ static func prix_rachat(cle: String) -> int:
 func acheter(cle: String, inventaire: Inventaire) -> String:
 	if int(stock.get(cle, 0)) <= 0:
 		return "Cet article est épuisé."
+	if Sacs.est_un_sac(cle):  # il remplace le sien, sans entrer dans le sac
+		return Sacs.acheter(self, cle, inventaire)
 	if inventaire.pieces < prix_achat(cle):
 		return "Pas assez de pièces."
 	if not inventaire.peut_recevoir(cle):

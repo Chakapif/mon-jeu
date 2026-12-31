@@ -125,8 +125,8 @@ func _tester_une_a_la_fois() -> void:
 	_joueur.tenir_la_longue_vue(true)
 	_joueur.personnage.modifier_pv(-5)
 	await _images()
-	_verifier(not _joueur.longue_vue_en_main and _porte(VUE) == COMMUNE
-		and load("res://scripts/gestes_longue_vue.gd").new(self, _verifier).il_est_dit("Un coup reçu"), "un coup reçu la fait lâcher, le chat le dit, elle reste à sa place")
+	_verifier(_joueur.longue_vue_en_main and _porte(VUE) == COMMUNE, "un coup reçu ne la range pas : elle reste en main")
+	_joueur.tenir_la_longue_vue(false)
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	await _rouvrir()
 	_verifier(_porte(VUE) == COMMUNE and _nombre(VUE) == 1 and _nombre(COMMUNE) == 1, "partie reprise : elle à sa place, la divine au sac")

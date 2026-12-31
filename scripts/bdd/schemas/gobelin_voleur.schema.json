@@ -71,9 +71,21 @@
      "type": "number",
      "minimum": 0
     },
-    "facteur_vitesse": {
+    "vitesse_depart": {
      "type": "number",
      "minimum": 0
+    },
+    "vitesse_fin": {
+     "type": "number",
+     "minimum": 0
+    },
+    "pas_depart_s": {
+     "type": "number",
+     "minimum": 0.05
+    },
+    "pas_fin_s": {
+     "type": "number",
+     "minimum": 0.05
     },
     "elan_s": {
      "type": "number",
@@ -100,7 +112,10 @@
    "required": [
     "duree_s",
     "duree_bredouille_s",
-    "facteur_vitesse",
+    "vitesse_depart",
+    "vitesse_fin",
+    "pas_depart_s",
+    "pas_fin_s",
     "elan_s",
     "elan_facteur",
     "zigzag_degres",

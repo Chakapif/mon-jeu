@@ -18,12 +18,16 @@ const INTERVALLE_ARCS := 0.07
 @export var duree_fermeture := 0.25
 ## Évènements de la table des sons (un évènement absent est seulement signalé).
 @export var sons_ouverture: Array[String] = ["portail_ouverture"]
-@export var sons_crepitement: Array[String] = ["portail_boucle"]
 @export var sons_fermeture: Array[String] = ["portail_fermeture"]
 
-## Vrai : l'ovale reste là, éteint : ni arcs, ni lumière, ni crépitement.
+## Vrai : l'ovale reste là, éteint : ni arcs, ni lumière. Réveillé, il refait une fois le
+## son de son ouverture. Il ne crépite jamais en boucle : un portail reste ouvert des
+## minutes, et le même son répété passait pour une attaque, ou un bruit sans fin.
 var endormi := false:
 	set(valeur):
+		if endormi and not valeur and is_inside_tree():
+			get_node("/root/Debug").noter("portail", "se réveille : " + _pour_le_journal())
+			_jouer(sons_ouverture)
 		endormi = valeur
 		if _lumiere != null:
 			_lumiere.visible = not valeur
@@ -33,7 +37,6 @@ var _corps: Node3D
 var _arcs: ImmediateMesh
 var _lumiere: OmniLight3D
 var _attente := 0.0
-var _crepitement := 0.0
 
 
 func _ready() -> void:
@@ -66,6 +69,7 @@ func _ready() -> void:
 
 
 func ouvrir() -> void:
+	get_node("/root/Debug").noter("portail", "s'ouvre : " + _pour_le_journal())
 	visible = true
 	set_process(true)
 	_eclair(sons_ouverture)
@@ -79,10 +83,17 @@ func ouvrir() -> void:
 
 
 func fermer() -> void:
+	get_node("/root/Debug").noter("portail", "se ferme : " + _pour_le_journal())
 	var animation := create_tween().set_parallel()
 	animation.tween_property(_corps, "scale", Vector3(0.02, 0.02, 1.0), duree_fermeture)
 	animation.tween_property(_lumiere, "light_energy", 0.0, duree_fermeture)
 	animation.chain().tween_callback(_eteindre)
+
+
+## Lequel, et où s'il est déjà posé.
+func _pour_le_journal() -> String:
+	var debug := get_node("/root/Debug")
+	return debug.id_et_lieu(self) if is_inside_tree() else debug.id_de(self)
 
 
 func _eteindre() -> void:
@@ -96,10 +107,6 @@ func _process(delta: float) -> void:
 	if endormi:
 		return
 	_attente -= delta
-	_crepitement -= delta
-	if _crepitement <= 0.0:
-		_crepitement = 0.9
-		_jouer(sons_crepitement)
 	if _attente > 0.0:
 		return
 	_attente = INTERVALLE_ARCS

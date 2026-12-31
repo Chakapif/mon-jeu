@@ -43,7 +43,6 @@ func _ready() -> void:
 	_portail.endormi = verrouille
 	if colonne != Vector2.ZERO:
 		_portail.sons_ouverture = ["portail_grave_ouverture"]
-		_portail.sons_crepitement = ["portail_grave_boucle"]
 		_portail.sons_fermeture = ["portail_grave_fermeture"]
 	add_child(_portail)
 	if colonne != Vector2.ZERO:
@@ -99,5 +98,6 @@ func _physics_process(_delta: float) -> void:
 		var ici := to_local(joueur.global_position)
 		if absf(ici.x) < largeur * 0.4 and absf(ici.z) < 0.6 and ici.y > -1.0 and ici.y < hauteur \
 				and OutilsJoueur.vivant(joueur):
+			Punitions.noter("passage %s traversé" % get_node("/root/Debug").id_et_lieu(self))
 			traverse.emit(joueur)
 			return

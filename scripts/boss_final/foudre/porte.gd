@@ -6,6 +6,8 @@ extends "res://scripts/boss_final/foudre/circuit.gd"
 ## (symbole_porte.gd). Les entrées sont au sol devant elle : celle de gauche est le trait
 ## de gauche du signe. De chaque côté, un pylône positif et un négatif.
 ## Repère : -Z vers le passage, X à droite, l'origine au milieu de la plateforme.
+## Ouverte, elle se voit : la stèle s'éteint, le passage s'éclaire (« ouverte » dans
+## foudre.json), et le journal le dit.
 
 const Symbole := preload("res://scripts/boss_final/foudre/symbole_porte.gd")
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
@@ -21,6 +23,7 @@ var symbole: Node3D
 var _r: Dictionary = Formes.reglages()["porte"]
 var _rideau: StaticBody3D
 var _fils: Array[MeshInstance3D] = []
+var _lumiere: OmniLight3D
 
 
 func _init(le_nom: String) -> void:
@@ -54,8 +57,44 @@ func lever_le_rideau() -> void:
 	Formes.son(self, "ouverture", _rideau.global_position)
 
 
+# La stèle s'éteint : son signe n'est plus qu'un sillon. Derrière l'arche, le passage
+# s'éclaire : on voit tout de suite que c'est par là.
+func _montrer_ouverte() -> void:
+	var r: Dictionary = _r["ouverte"]
+	var duree := float(r["duree_s"])
+	var eteindre := create_tween().set_parallel()
+	for gravure: MeshInstance3D in symbole.find_children("*", "MeshInstance3D", true, false):
+		var matiere := gravure.material_override as ShaderMaterial
+		if matiere != null:
+			# Posé d'abord, à sa valeur du moment : Godot n'anime pas un réglage jamais posé.
+			if matiere.get_shader_parameter("force") == null:
+				matiere.set_shader_parameter("force", RenderingServer.shader_get_parameter_default(matiere.shader.get_rid(), "force"))
+			eteindre.tween_property(matiere, "shader_parameter/force", float(r["stele_force"]), duree)
+	_lumiere = OmniLight3D.new()
+	_lumiere.name = "PassageEclaire"
+	_lumiere.light_color = Formes.couleur("case")
+	_lumiere.light_energy = 0.0
+	_lumiere.omni_range = float(r["portee_m"])
+	_lumiere.shadow_enabled = false
+	_lumiere.position = Vector3(0.0, float(r["hauteur_m"]), -float(_r["arche_m"]) - float(r["derriere_m"]))
+	add_child(_lumiere)
+	eteindre.tween_property(_lumiere, "light_energy", float(r["eclat"]), duree)
+	get_node("/root/Debug").noter("boss final", "porte « %s » ouverte : stèle éteinte, passage éclairé, à %s" % [
+		nom, global_position.snappedf(0.1)])
+
+
+func nom_au_journal() -> String:
+	return "porte « %s »" % nom
+
+
+## Vrai une fois ouverte : sa stèle s'éteint, le passage s'éclaire (pour les tests).
+func eclairee() -> bool:
+	return _lumiere != null
+
+
 func _s_ouvrir() -> void:
 	Formes.eclair(self, devant_les_entrees() + Vector3.UP, symbole.global_position)
+	_montrer_ouverte()  # dès le bon choix, même si le passage se prépare encore
 
 
 # Le fil de chaque entrée prend la couleur de la charge posée.

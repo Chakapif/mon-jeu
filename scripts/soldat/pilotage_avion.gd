@@ -1,75 +1,147 @@
 extends RefCounted
 ## =============================================================================
-## pilotage_avion.gd — Où va l'avion du soldat. Rien sur ce qu'il tire
+## pilotage_avion.gd — La route de l'avion : le nez suit le regard, en virages larges
 ## =============================================================================
-## « pilotage » dans soldat_du_futur.json choisit qui le mène :
-##   cercle   il tourne seul autour du combat ; A et D resserrent ou élargissent
-##   libre    le joueur le pilote : A et D tournent, W et S changent la vitesse
-## Dans les deux cas, la souris reste au canon (avion.gd). Il garde sa hauteur, et ne
-## s'éloigne pas du combat au-delà de « loin_max_m ».
+## Les règles du planeur, aux chiffres d'un avion : vol_combat_vif.gd dit ce que font « avancer »
+## et « reculer », et échange la hauteur contre la vitesse. Piquer en donne, monter en coûte ; sans
+## élan, il ne monte presque plus. Il ne s'arrête jamais : « vitesse_combat » est son minimum.
+##
+## Ici, seulement la route : le nez se rapproche du regard sans jamais tourner plus vite que
+## « virage_deg_s ». A et D le font rouler (« roulis_deg_s ») : il vire alors autant qu'il est
+## couché, jusqu'à « serre_fois » plus vite, sur le dos il ne vire plus. W et S règlent les gaz,
+## qui restent où on les a laissés. Trop loin du combat, il y revient de lui-même. Un sol, un
+## mur, un arbre ou l'eau sur le chemin : avancer() dit où il s'écrase.
 
 const Calques := preload("res://scripts/calques.gd")
-const MONTEE_M := 15.0      # une île ou un sommet sur sa route : il passe plus haut
-const MONTEES_MAX := 5
+const MONTEE_M := 15.0
+const MONTEES_MAX := 8
 
-var centre: Vector3
 var place: Vector3
-var cap := 0.0              # radians autour de Y, 0 vers +Z
+var cap := 0.0        ## comme la caméra : 0 regarde vers -Z
+var tangage := 0.0    ## positif : le nez en l'air
+var roulis := 0.0     ## positif : couché à gauche
+var centre: Vector3   ## là d'où on l'a appelé
+var allure := 0.0     ## m/s
+var gaz := 1.0        ## de « gaz_min » à « gaz_max », 1 : la vitesse du planeur
 
 var _fiche: Dictionary
-var _libre := false
-var _rayon := 0.0
-var _angle := 0.0
-var _hauteur := 0.0
-var _vitesse := 0.0
+var _vif: Node
+var _eau := -INF
+var _exclus: Array[RID] = []
 
 
-func _init(fiche: Dictionary, ici: Vector3, espace: PhysicsDirectSpaceState3D) -> void:
+## [param sens] : vers où le soldat regarde ; l'avion arrive de derrière lui.
+func _init(fiche: Dictionary, vif: Node, ici: Vector3, sens: Vector3, eau: float, exclus: Array[RID], espace: PhysicsDirectSpaceState3D) -> void:
 	_fiche = fiche
+	_vif = vif
 	centre = ici
-	_libre = fiche["pilotage"] == "libre"
-	_rayon = fiche["cercle"]["rayon_m"]
-	_hauteur = fiche["cercle"]["hauteur_m"]
-	_vitesse = fiche["libre"]["vitesse"] if _libre else fiche["cercle"]["vitesse"]
-	_angle = randf() * TAU
-	for i in MONTEES_MAX:
-		if _route_libre(espace):
+	_eau = eau
+	_exclus = exclus
+	var a_plat := Vector3(sens.x, 0.0, sens.z).normalized()
+	place = ici - a_plat * float(fiche["arrivee_m"]) + Vector3.UP * float(fiche["hauteur_m"])
+	for i in MONTEES_MAX:  # rien de solide entre lui et le ciel du combat
+		if _touche(espace, place, ici + Vector3.UP * (place.y - ici.y)).is_empty():
 			break
-		_hauteur += MONTEE_M
-	place = _sur_le_cercle()
-	cap = _angle + PI / 2.0
+		place.y += MONTEE_M
+	cap = atan2(-a_plat.x, -a_plat.z)
+	allure = _vif.allure
 
 
-func avancer(delta: float) -> void:
-	var lateral := Input.get_axis("pivoter_gauche", "pivoter_droite")
-	if not _libre:
-		var cercle: Dictionary = _fiche["cercle"]
-		_rayon = clampf(_rayon + lateral * float(cercle["resserre_par_s"]) * delta, cercle["rayon_min_m"], cercle["rayon_max_m"])
-		_angle += _vitesse / _rayon * delta
-		place = _sur_le_cercle()
-		cap = _angle + PI / 2.0
-		return
-	var libre: Dictionary = _fiche["libre"]
-	_vitesse = clampf(_vitesse + Input.get_axis("reculer", "avancer") * float(libre["accelere"]) * delta, libre["vitesse_min"], libre["vitesse_max"])
-	var tourne := -lateral * deg_to_rad(libre["tourne_deg_s"])
+## Où va le nez : le canon tire là.
+func sens() -> Vector3:
+	return -Basis.from_euler(Vector3(tangage, cap, 0.0)).z
+
+
+func vitesse() -> Vector3:
+	return sens() * allure
+
+
+## Couché comme il l'est : pour le dessin de l'avion et sa vue de derrière.
+func base() -> Basis:
+	return Basis.from_euler(Vector3(tangage, cap, 0.0)) * Basis(Vector3.BACK, roulis)
+
+
+## Une image de plus. [param regard] : x le tangage, y le cap, en radians. [param aide] : ce que
+## le clavier ajoute, de -1 à 1, x le roulis (A et D), y le nez poussé à plat (Q et E). Renvoie
+## ce qu'il heurte, comme un rayon de Godot ; {} s'il vole toujours.
+func avancer(delta: float, regard: Vector2, aide: Vector2, espace: PhysicsDirectSpaceState3D) -> Dictionary:
+	var voulu := regard.y
 	var ecart := place - centre
-	ecart.y = 0.0
-	# Trop loin du combat, il revient de lui-même.
-	if ecart.length() > float(libre["loin_max_m"]):
-		tourne = clampf(angle_difference(cap, atan2(-ecart.x, -ecart.z)), -1.0, 1.0) * deg_to_rad(libre["tourne_deg_s"])
-	cap += tourne * delta
-	place += Vector3(sin(cap), 0.0, cos(cap)) * _vitesse * delta
+	if Vector2(ecart.x, ecart.z).length() > float(_fiche["loin_max_m"]):
+		voulu = atan2(ecart.x, ecart.z)
+	var ancien := cap
+	var virage := deg_to_rad(_fiche["virage_deg_s"])
+	if aide.x != 0.0:
+		# Aux touches, il roule, et vire autant qu'il est couché : sur le dos, plus du tout.
+		roulis = wrapf(roulis + aide.x * deg_to_rad(_fiche["roulis_deg_s"]) * delta, -PI, PI)
+		var couche := clampf(sin(roulis) / sin(deg_to_rad(_fiche["roulis_deg"])), -1.0, 1.0)
+		cap += couche * virage * float(_fiche["serre_fois"]) * delta * absf(cos(tangage))
+	else:
+		cap = rotate_toward(cap, voulu, virage * delta)
+		# Au pied, il glisse sans s'incliner ; seul, il se couche dans le virage.
+		var a_plat := aide.y * deg_to_rad(_fiche["pied_deg_s"]) * delta
+		var part := (angle_difference(ancien, cap) - a_plat) / maxf(delta * virage, 0.00001)
+		roulis = lerp_angle(roulis, clampf(part, -1.35, 1.35) * deg_to_rad(_fiche["roulis_deg"]), minf(4.0 * delta, 1.0))
+	var haut := deg_to_rad(lerpf(_fiche["montee_sans_elan_deg"], _fiche["montee_deg"], _vif.jauge()))
+	if ecart.y > float(_fiche["plafond_m"]):
+		haut = 0.0
+	var touches := Input.get_axis("descendre", "sauter") * deg_to_rad(_fiche["touches_deg"])
+	tangage = rotate_toward(tangage, clampf(regard.x + touches, -deg_to_rad(_fiche["pique_deg"]), haut), deg_to_rad(_fiche["tangage_deg_s"]) * delta)
+	gaz = clampf(gaz + Input.get_axis("reculer", "avancer") * float(_fiche["gaz_par_s"]) * delta,
+		float(_fiche["gaz_min"]), float(_fiche["gaz_max"]))
+	allure = _vif.allure * gaz
+	var pas := vitesse() * delta
+	var heurt := _touche(espace, place, place + pas + sens() * float(_fiche["nez_m"]))
+	if not heurt.is_empty():
+		return heurt
+	place += pas
+	_vif.descendre(pas.y < 0.0)
+	_vif.echanger(pas.y, delta)
+	if place.y <= _eau:
+		return {"position": Vector3(place.x, _eau, place.z), "normal": Vector3.UP}
+	return {}
 
 
-func _sur_le_cercle() -> Vector3:
-	return centre + Vector3(sin(_angle) * _rayon, _hauteur, cos(_angle) * _rayon)
+## La vue libre : il file droit devant lui, même cap, même inclinaison, mêmes gaz ; la pente
+## échange toujours hauteur et vitesse. Renvoie ce qu'il heurte, comme avancer().
+func filer(delta: float, espace: PhysicsDirectSpaceState3D) -> Dictionary:
+	allure = _vif.allure * gaz
+	var pas := vitesse() * delta
+	var heurt := _touche(espace, place, place + pas + sens() * float(_fiche["nez_m"]))
+	if not heurt.is_empty():
+		return heurt
+	place += pas
+	_vif.descendre(pas.y < 0.0)
+	_vif.echanger(pas.y, delta)
+	if place.y <= _eau:
+		return {"position": Vector3(place.x, _eau, place.z), "normal": Vector3.UP}
+	return {}
 
 
-# Rien de solide entre le ciel au-dessus du combat et chaque point du cercle.
-func _route_libre(espace: PhysicsDirectSpaceState3D) -> bool:
-	var haut := centre + Vector3.UP * _hauteur
-	for i in 16:
-		var point := haut + Vector3(sin(TAU * i / 16.0), 0.0, cos(TAU * i / 16.0)) * float(_fiche["cercle"]["rayon_max_m"])
-		if not espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, point, Calques.DECOR)).is_empty():
-			return false
-	return true
+## Où tomberait la bombe lâchée maintenant, et dans combien de secondes : [point, durée], ou []
+## si elle ne rencontre rien. Elle garde la vitesse de l'avion : en piqué, elle va droit au but.
+func chute_de_la_bombe(gravite: float, espace: PhysicsDirectSpaceState3D) -> Array:
+	const PAS := 0.1
+	var ici := place
+	var v := vitesse()
+	for i in range(1, 100):
+		v.y -= gravite * PAS
+		var apres := ici + v * PAS
+		var coup := _touche(espace, ici, apres)
+		if not coup.is_empty():
+			return [coup["position"], (i - 1 + ici.distance_to(coup["position"]) / maxf(ici.distance_to(apres), 0.01)) * PAS]
+		if apres.y <= _eau:
+			return [Vector3(apres.x, _eau, apres.z), i * PAS]
+		ici = apres
+	return []
+
+
+## Les mètres d'air sous lui, jusqu'au sol, à un toit ou à l'eau ; « loin » si rien dessous.
+func hauteur_sur_le_sol(espace: PhysicsDirectSpaceState3D, loin := 1000.0) -> float:
+	var sol := _touche(espace, place, place + Vector3.DOWN * loin)
+	var bas: float = place.y - loin if sol.is_empty() else sol["position"].y
+	return place.y - maxf(bas, _eau)
+
+
+func _touche(espace: PhysicsDirectSpaceState3D, de: Vector3, a: Vector3) -> Dictionary:
+	return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, a, Calques.OBSTACLES, _exclus))

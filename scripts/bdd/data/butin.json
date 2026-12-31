@@ -36,6 +36,8 @@
 	"boss": [],
 	"raretes_boss": {},
 	"legendaires": [],
+	"_sans_hasard": "Butin sans hasard (gains_fixes.gd). Vide : le tirage au sort. Voir data/essai/butin.json.",
+	"sans_hasard": {},
 	"armures": [
 		{"objet": "casque", "poids": 1},
 		{"objet": "cuirasse", "poids": 1},

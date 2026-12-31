@@ -6,7 +6,12 @@ extends Node3D
 ## (fenetre_montreur.gd). Le suivant n'arrive qu'une fois le précédent effacé, avec ses
 ## images. Les modèles de la galerie se chargent dans un fil à part, le jeu continue.
 ## Rien n'est gardé ici : la liste et les choix sont ceux de la galerie locale (liaison.gd).
+## Un sujet sans modèle n'est pas montré. L'avant/après (comparer.gd) : les deux côte à
+## côte, sur la même ligne, le même geste, le héros entre eux ; galerie éteinte, on regarde
+## sans choisir.
 ## Un clic droit sur un modèle ouvre le panneau : gestes, vue, lumière, choix (panneau.gd).
+## Dans une vue de près, la souris la guide comme dans le jeu : un clic tenu tourne autour du
+## modèle et monte ou descend, la molette approche ; le clic bref ouvre toujours le panneau.
 ## Réglages : data/galerie.json. Journal : [galerie], une ligne par sujet et par choix.
 
 signal sujet_montre(id: String)   # tout est posé
@@ -18,7 +23,11 @@ const Liaison := preload("res://scripts/galerie/liaison.gd")
 const ModeleBrut := preload("res://scripts/galerie/modele_brut.gd")
 const Etal := preload("res://scripts/galerie/etal.gd")
 const Panneau := preload("res://scripts/galerie/panneau.gd")
-const ETEINTE := "La galerie ne répond pas : les modèles à choisir ne sont pas là. Ceux du jeu, si."
+const Comparer := preload("res://scripts/galerie/comparer.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const ListeATester := preload("res://scripts/liste_a_tester.gd")
+const ETEINTE := "La galerie ne répond pas : les modèles à choisir ne sont pas là. Ceux du jeu, si, et l'avant/après, sans choix."
+const GARDE := "Pas enregistré : la galerie ne répond pas. Gardé, il repartira quand elle répondra."
 const REPONSES := {"prends": "je prends", "peut-etre": "peut-être", "aucun": "aucun, cherche encore"}
 const VIGNETTES := "res://assets/interface/montreur/%s.webp"
 const DU_JEU := "jeu"        # la lumière de la carte, sans rien y changer
@@ -43,6 +52,7 @@ var _tour := 0               # change à chaque sujet : un chargement en retard 
 var _fils: Array[Thread] = []
 var _envoi := false          # un choix est en route
 var _soleil := {}            # le soleil de la carte, tel qu'on l'a trouvé
+var _orbite := {}            # la vue de près guidée à la souris : centre, distance, angles
 
 
 func _init(les_reglages: Dictionary) -> void:
@@ -76,13 +86,15 @@ func _brancher() -> void:
 	_panneau.commentaire_donne.connect(commenter)
 	_panneau.vue_demandee.connect(voir)
 	_panneau.place_demandee.connect(voir.bind(A_COTE))
-	_panneau.tour_demande.connect(func(oui: bool) -> void: tourne = oui)
+	_panneau.tour_demande.connect(func(oui: bool) -> void:
+		tourne = oui
+		_noter("tourner : %s" % ("oui" if oui else "non")))
 	_panneau.quart_demande.connect(func() -> void:
+		_noter("un quart de tour")
 		for etal: Etal in etals:
 			etal.pivot.rotation.y += PI / 2.0)
-	_panneau.geste_demande.connect(func(geste: String, en_boucle: bool) -> void:
-		if examine >= 0:
-			etals[examine].jouer(geste, en_boucle))
+	_panneau.geste_demande.connect(faire_le_geste)
+	_panneau.attaque_demandee.connect(attaquer)
 	_panneau.lumiere_demandee.connect(eclairer)
 	_panneau.fermeture_demandee.connect(fermer_le_panneau)
 
@@ -124,6 +136,14 @@ func _exit_tree() -> void:
 
 ## Relit la galerie. Ceux du jeu sont là même si elle est éteinte.
 func relire() -> void:
+	if not Liaison.attente().is_empty():
+		var partis: Array = await liaison.renvoyer()
+		for parti: Dictionary in partis:
+			_noter("choix gardé, parti : %s" % parti["sujet"])
+			if parti.get("vu", {}).get("version") == Comparer.VERSION:
+				Comparer.retenir(parti)
+		if not Liaison.attente().is_empty():
+			_noter("%d choix gardés attendent encore la galerie" % Liaison.attente().size())
 	var lus = await liaison.sujets()
 	manque = ETEINTE if lus == null else ""
 	if lus == null:
@@ -131,9 +151,7 @@ func relire() -> void:
 	var montre: String = sujets[rang]["id"] if rang >= 0 else ""
 	_ranger(lus if lus != null else [])
 	if montre != "":
-		rang = sujets.find(_sujet(montre))
-		if rang < 0:
-			vider()  # retiré de la galerie entre-temps
+		_reprendre(montre)
 	sujets_lus.emit()
 
 
@@ -141,28 +159,38 @@ func relire() -> void:
 # chaque modèle de montrer.json.
 func _du_jeu() -> Array:
 	var faits: Array = reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
-		return _vitrine(vitrine["id"], vitrine["titre"], vitrine["groupe"], vitrine["montrer"]))
+		return _vitrine(vitrine["id"], vitrine["titre"], vitrine.get("theme", ""), vitrine["groupe"], vitrine["montrer"]))
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
+		if fiche.get("cache", false):  # pas encore prêt à être montré ; /montrer le pose quand même
+			continue
 		var nom: String = fiche["nom"]
-		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche["groupe"], [fiche["id"]]))
+		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche.get("theme", ""),
+			fiche["groupe"], [fiche["id"]]))
 	return faits
 
 
-func _vitrine(id: String, titre: String, groupe: String, ids: Array) -> Dictionary:
+func _vitrine(id: String, titre: String, theme: String, groupe: String, ids: Array) -> Dictionary:
 	var candidats := []
 	for i in ids.size():
 		candidats.append({"numero": str(i + 1), "nom": Montrer.trouver(ids[i])["nom"], "jeu": ids[i],
 			"explication": "Il est déjà dans le jeu.", "fiche": [], "auteur": "", "licence": "",
 			"reponse": null, "commentaire": ""})
-	return {"id": id, "titre": titre, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
-		"image": VIGNETTES % ids[0], "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
+	return {"id": id, "titre": titre, "theme": theme, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
+		"image": VIGNETTES % Montrer.trouver(ids[0]).get("vignette", ids[0]), "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
 		"candidats": candidats}
 
 
-# Un sujet mal formé est passé : la page web, elle, le montre toujours.
+# Un sujet mal formé, ou sans aucun modèle, est passé : la page web, elle, le montre toujours.
 func _ranger(lus: Array) -> void:
-	sujets = _du_jeu() + lus.filter(func(sujet: Variant) -> bool:
-		return sujet is Dictionary and sujet.has_all(["id", "titre", "question", "complet", "aucun", "candidats"]))
+	var bons := lus.filter(func(sujet: Variant) -> bool:
+		return sujet is Dictionary and sujet.has_all(["id", "titre", "question", "complet", "aucun", "candidats"]) \
+			and _a_un_modele(sujet))
+	sujets = _du_jeu() + bons + Comparer.sujets()
+
+
+static func _a_un_modele(sujet: Dictionary) -> bool:
+	return sujet["candidats"] is Array and sujet["candidats"].any(func(fiche: Variant) -> bool:
+		return fiche is Dictionary and fiche.get("modele") is Dictionary)
 
 
 func _sujet(id: String) -> Dictionary:
@@ -200,6 +228,8 @@ func montrer(voulu: int) -> void:
 	var avant := _images_mo()
 	for fiche: Dictionary in sujet["candidats"]:
 		var etal := Etal.new(fiche)
+		if sujet.has("comparer"):
+			etal.vide = maxf(etal.vide, float(Comparer.donnees().get("ecart_m", 0.0)))
 		etal.clique.connect(regarder.bind(etals.size()))
 		etals.append(etal)
 		add_child(etal)
@@ -223,38 +253,66 @@ func montrer(voulu: int) -> void:
 	sujet_montre.emit(sujet["id"])
 
 
-# Le modèle, sinon la première image sur un tableau. Faux si ce qui est prévu n'est pas venu.
+# Le modèle. Faux s'il n'est pas venu.
 func _remplir(etal: Etal, tour: int) -> bool:
 	var fiche := etal.candidat
+	if fiche.has("cote"):
+		return await _poser_un_cote(etal, tour)
 	if fiche.has("jeu"):
 		return etal.poser_du_jeu()
-	if fiche.get("modele") is Dictionary:
-		var octets := await liaison.fichier(fiche["modele"]["src"])
-		if tour != _tour:
-			return false
-		var modele := await _charger(octets)
-		if tour != _tour:
-			if modele != null:
-				modele.free()
-			return false
-		if modele != null:
-			etal.poser_le_modele(modele, reglages["mouvements"])
-			return true
-		_noter("modèle absent ou abîmé : %s, n° %s (%d octets)" % [sujets[rang]["id"], fiche["numero"], octets.size()])
-	var lue := await liaison.fichier(fiche["src"])
+	if not fiche.get("modele") is Dictionary:
+		return false
+	var octets := await liaison.fichier(fiche["modele"]["src"])
 	if tour != _tour:
 		return false
-	var image := Liaison.lire_l_image(lue)
-	if image == null:
+	var modele := await _charger(octets, int(reglages["image_max_px"]))
+	if tour != _tour:
+		if modele != null:
+			modele.free()
 		return false
-	image.generate_mipmaps()
-	etal.poser_le_tableau(ImageTexture.create_from_image(image), reglages["tableau_m"])
-	return not fiche.get("modele") is Dictionary
+	if modele == null:
+		_noter("modèle absent ou abîmé : %s, n° %s (%d octets)" % [sujets[rang]["id"], fiche["numero"], octets.size()])
+		return false
+	etal.poser_le_modele(modele, reglages["mouvements"])
+	return true
 
 
-func _charger(octets: PackedByteArray) -> Node3D:
+# Un côté d'un avant/après : son GLB d'abord, s'il en a un, puis le reste.
+func _poser_un_cote(etal: Etal, tour: int) -> bool:
+	var chemin := Comparer.fichier(etal.candidat["cote"])
+	var charge: Node3D = null
+	if chemin != "":
+		charge = await _charger_le_fichier(chemin)
+		if tour != _tour:
+			if charge != null:
+				charge.free()
+			return false
+		if charge == null:
+			_noter("modèle absent ou abîmé : %s, n° %s, %s" % [sujets[rang]["id"], etal.candidat["numero"], chemin])
+			return false
+	var pose := etal.poser_un_cote(charge)
+	var cote: Dictionary = etal.candidat["cote"]
+	_noter("avant/après %s, n° %s : %s%s, %s, %.2f m de haut, %.2f m de large" % [sujets[rang]["id"], etal.candidat["numero"],
+		chemin if chemin != "" else JSON.stringify(Comparer.fiche_montrer(cote)).left(80), " tenu en main" if cote.get("tenu", false) else "",
+		"posé" if pose else "pas posé", etal.taille, etal.largeur])
+	return pose
+
+
+# Importé : par Godot, dans un fil à part. Sinon lu tel quel, ses images à leur finesse.
+func _charger_le_fichier(chemin: String) -> Node3D:
+	if not ResourceLoader.exists(chemin):
+		return await _charger(FileAccess.get_file_as_bytes(chemin), int(Comparer.donnees().get("image_max_px", 0)))
+	if ResourceLoader.load_threaded_request(chemin) != OK:
+		return null
+	while ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	var scene := ResourceLoader.load_threaded_get(chemin) as PackedScene
+	return scene.instantiate() as Node3D if scene != null else null
+
+
+func _charger(octets: PackedByteArray, cote_max: int) -> Node3D:
 	var fil := Thread.new()
-	if fil.start(ModeleBrut.charger.bind(octets, int(reglages["image_max_px"]))) != OK:
+	if fil.start(ModeleBrut.charger.bind(octets, cote_max)) != OK:
 		return null
 	_fils.append(fil)
 	while fil.is_alive():
@@ -272,7 +330,8 @@ func _vider() -> void:
 	examine = -1
 
 
-# Côte à côte, au milieu. Celui qu'on examine fait un pas en avant.
+# Côte à côte, au milieu. Celui qu'on examine fait un pas en avant, sauf dans un avant/après :
+# les deux restent sur la même ligne.
 func _aligner() -> void:
 	var places := []  # le milieu de chacun
 	var total := 0.0
@@ -285,7 +344,7 @@ func _aligner() -> void:
 	var fond := float(reglages["rang_z_m"]) if total < float(reglages["arene"]["rayon_m"]) else 0.0
 	for i in etals.size():
 		etals[i].position = Vector3(places[i] - total / 2.0, 0.0,
-			fond + (float(reglages["un_pas_m"]) if i == examine else 0.0))
+			fond + (float(reglages["un_pas_m"]) if i == examine and not _compare() else 0.0))
 	for i in 2:
 		_feux[i].position = Vector3((total / 2.0 + 1.8) * (i * 2.0 - 1.0), 1.9, fond + 2.2)
 
@@ -311,6 +370,8 @@ func examiner(lequel: int) -> void:
 ## milieu d'une chose ; « cote » : en pied, le héros debout à côté. Elle vaut pour les sujets
 ## suivants, jusqu'à ce qu'il en choisisse une autre, marche ou ferme le panneau.
 func voir(voulue: String) -> void:
+	if voulue != vue:
+		_noter("vue : %s" % voulue)
 	vue = voulue
 	_cadrer()
 
@@ -324,6 +385,9 @@ func _cadrer() -> void:
 		return
 	if vue == A_COTE:
 		_poser_le_heros_a_cote()
+	if vue != "pres" and _compare():
+		_cadrer_les_deux()
+		return
 	var etal: Etal = etals[examine]
 	var vise := 0.5
 	var recul := 1.75
@@ -333,18 +397,99 @@ func _cadrer() -> void:
 	var point := etal.position + Vector3.UP * etal.taille * vise
 	# Un dragon est plus long que haut : on part de devant son museau.
 	var long := etal.largeur / 2.0 if etal.largeur > etal.taille else 0.0
-	_camera.position = point + Vector3(0.0, 0.0, etal.taille * recul + long)
+	var ou := point + Vector3(0.0, 0.0, etal.taille * recul + long)
 	if vue == A_COTE:  # un peu de côté et de plus loin : les deux tiennent entre les panneaux
-		_camera.position += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
+		ou += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
+	_allumer(ou, ou.z - point.z, etal.position.y)
+
+
+# De face, tous les deux en entier, et le héros entre eux.
+func _cadrer_les_deux() -> void:
+	var gauche: float = etals[0].position.x - etals[0].largeur / 2.0
+	var droite: float = etals[-1].position.x + etals[-1].largeur / 2.0
+	var haut := 0.0
+	var epais := 0.0
+	for etal: Etal in etals:
+		haut = maxf(haut, etal.taille)
+		epais = maxf(epais, etal.largeur)
+	var ecran := get_viewport().get_visible_rect().size
+	var demi_haut := deg_to_rad(_camera.fov) / 2.0
+	var demi_large := atan(tan(demi_haut) * ecran.x / maxf(ecran.y, 1.0))
+	var recul := 1.15 * maxf((droite - gauche) / 2.0 / tan(demi_large), haut / 2.0 / tan(demi_haut)) + epais / 2.0
+	_allumer(Vector3((gauche + droite) / 2.0, haut / 2.0, etals[0].position.z + recul), recul, etals[0].position.y)
+
+
+# La vue de près, en [param ou], regarde droit devant elle, vers -Z, à [param recul] m de ce
+# qu'elle montre : c'est autour de ce point que la souris la fait tourner.
+func _allumer(ou: Vector3, recul: float, sol: float) -> void:
+	_orbite = {"centre": ou + Vector3.FORWARD * recul, "recul": recul, "depart": recul, "sol": sol,
+		"lacet": 0.0, "hauteur": 0.0, "note": false, "molette": false}
+	_placer_l_orbite()
 	_camera.environment = _camera_du_heros().environment
 	_camera.make_current()
+	_heros().camera_rig.guide = guider
 
 
-# Debout à droite de celui qu'on examine, tourné comme lui : on compare.
+## La souris, tenue ou en molette, guide la vue de près (camera_rig.gd). Faux quand c'est la
+## vue du jeu : le héros tourne comme d'habitude.
+func guider(lacet: float, tangage: float, crans: int) -> bool:
+	if not _camera.current or _orbite.is_empty():
+		return false
+	_orbite["lacet"] += lacet
+	_orbite["hauteur"] -= tangage  # la souris monte : la caméra descend et regarde plus haut
+	if crans != 0:
+		_orbite["recul"] = clampf(_orbite["recul"] * pow(float(reglages["orbite_pas"]), crans),
+			minf(float(reglages["orbite_proche_m"]), _orbite["depart"]), _orbite["depart"] * float(reglages["orbite_loin"]))
+	_placer_l_orbite()
+	if not _orbite["note"] and (lacet != 0.0 or tangage != 0.0):
+		_orbite["note"] = true
+		_noter("vue guidée à la souris : elle tourne autour de lui")
+	if crans != 0 and not _orbite["molette"]:
+		_orbite["molette"] = true
+		_noter("vue %s à la molette, à %.1f m" % ["approchée" if crans < 0 else "éloignée", _orbite["recul"]])
+	return true
+
+
+# Jamais sous le sol, ni à la verticale : elle s'y retournerait.
+func _placer_l_orbite() -> void:
+	var centre: Vector3 = _orbite["centre"]
+	var recul: float = _orbite["recul"]
+	var bas := asin(clampf((_orbite["sol"] + 0.2 - centre.y) / recul, -1.0, 1.0))
+	_orbite["hauteur"] = clampf(_orbite["hauteur"], maxf(bas, deg_to_rad(-80.0)), deg_to_rad(80.0))
+	var hauteur: float = _orbite["hauteur"]
+	var lacet: float = _orbite["lacet"]
+	_camera.position = centre + Vector3(sin(lacet) * cos(hauteur), sin(hauteur), cos(lacet) * cos(hauteur)) * recul
+	_camera.basis = Basis.looking_at(centre - _camera.position)
+
+
+# Debout à droite de celui qu'on examine, tourné comme lui : on compare. Dans un avant/après,
+# entre les deux.
 func _poser_le_heros_a_cote() -> void:
 	var etal: Etal = etals[examine]
-	OutilsJoueur.poser(_heros(), global_transform * Transform3D(Basis(Vector3.UP, PI),
-		etal.position + Vector3(etal.largeur / 2.0 + 0.7, 0.05, 0.0)))
+	var ou := etal.position + Vector3(etal.largeur / 2.0 + 0.7, 0.05, 0.0)
+	if _compare():
+		ou.x = (etals[0].position.x + etals[0].largeur / 2.0 + etals[1].position.x - etals[1].largeur / 2.0) / 2.0
+	OutilsJoueur.poser(_heros(), global_transform * Transform3D(Basis(Vector3.UP, PI), ou))
+
+
+func _compare() -> bool:
+	return rang >= 0 and rang < sujets.size() and sujets[rang].has("comparer") and etals.size() == 2
+
+
+## Un geste pour celui qu'on examine ; dans un avant/après, l'autre fait le même.
+func faire_le_geste(geste: String, en_boucle: bool) -> void:
+	if examine < 0:
+		return
+	etals[examine].jouer(geste, en_boucle)
+	if not _compare():
+		_noter("geste %s, n° %s : %s%s" % [sujets[rang]["id"], etals[examine].candidat["numero"], geste, " en boucle" if en_boucle else ""])
+		return
+	var autre: Etal = etals[1 - examine]
+	var sien := Comparer.meme_geste(geste, autre.gestes(), reglages)
+	if sien != "":
+		autre.jouer(sien, en_boucle)
+	_noter("geste %s, n° %s : %s%s ; l'autre : %s" % [sujets[rang]["id"], etals[examine].candidat["numero"], geste,
+		" en boucle" if en_boucle else "", sien if sien != "" else "il ne l'a pas"])
 
 
 ## « jeu » : la lumière de la carte. Les autres ne touchent qu'au soleil de la carte et au
@@ -357,6 +502,7 @@ func eclairer(nom: String) -> void:
 		_soleil = {"light_color": soleil.light_color, "light_energy": soleil.light_energy,
 			"global_transform": soleil.global_transform}
 	lumiere = nom
+	_noter("lumière : %s" % nom)
 	var fiche: Dictionary = reglages["lumieres"][nom]
 	for feu in _feux:
 		feu.light_energy = fiche.get("feux", 0.0)
@@ -417,7 +563,7 @@ func _camera_du_heros() -> Camera3D:
 
 ## « prends » ou « peut-etre » pour celui qu'on examine, « aucun » pour tout le sujet.
 func repondre(reponse: String) -> void:
-	if examine < 0 or sujets[rang].has("vitrine"):
+	if not _choix_ouvert():
 		return
 	var id: String = sujets[rang]["id"]
 	var numero: String = etals[examine].candidat["numero"]
@@ -436,7 +582,7 @@ func repondre(reponse: String) -> void:
 
 
 func commenter(texte: String) -> void:
-	if examine < 0 or sujets[rang].has("vitrine"):
+	if not _choix_ouvert():
 		return
 	var id: String = sujets[rang]["id"]
 	var numero: String = etals[examine].candidat["numero"]
@@ -444,6 +590,11 @@ func commenter(texte: String) -> void:
 	if await _envoyer({"sujet": id, "candidat": numero, "reponse": "commentaire", "texte": texte}):
 		_panneau.dire("Commentaire enregistré.")
 		_noter("commentaire %s : n° %s, %d caractères" % [id, numero, texte.length()])
+
+
+# Galerie éteinte, on regarde sans choisir.
+func _choix_ouvert() -> bool:
+	return examine >= 0 and not sujets[rang].has("vitrine") and manque == ""
 
 
 # Un clic à la fois : deux clics de suite sur « Je prends » n'écrivent qu'une ligne.
@@ -454,29 +605,82 @@ func _attendre_l_envoi() -> void:
 
 # La galerie répond par sa liste à jour : ce qu'on montre est ce qu'elle a écrit.
 func _envoyer(reponse: Dictionary) -> bool:
+	var compare: bool = _sujet(reponse["sujet"]).has("comparer")
+	if compare:
+		reponse["vu"] = Comparer.vu(_sujet(reponse["sujet"]))
 	_envoi = true
 	var recu := await liaison.repondre(reponse)
 	_envoi = false
 	if recu.has("erreur"):
-		_panneau.dire("Pas enregistré : %s." % recu["erreur"])
-		_noter("choix refusé, %s : %s" % [reponse["sujet"], recu["erreur"]])
+		_panneau.dire(GARDE if recu.has("garde") else "Pas enregistré : %s." % recu["erreur"])
+		_noter("choix %s, %s : %s" % ["gardé" if recu.has("garde") else "refusé", reponse["sujet"], recu["erreur"]])
 		return false
+	if compare:
+		Comparer.retenir(reponse)
 	var montre: String = sujets[rang]["id"] if rang >= 0 else ""
 	_ranger(recu["sujets"])
-	var sujet := _sujet(montre)
-	if sujet.is_empty():
-		vider()  # retiré de la galerie, ou l'arène a été vidée entre-temps
-		return true
-	rang = sujets.find(sujet)
-	for etal: Etal in etals:
-		if not etal.candidat.has("jeu"):
-			etal.candidat = _candidat(sujet, etal.candidat["numero"])
-	_montrer_au_panneau()
+	_reprendre(montre)
 	return true
 
 
+# Après une nouvelle liste : le sujet montré reprend ses fiches, ou s'en va s'il n'y est plus
+# (retiré de la galerie, galerie éteinte, ou l'arène a été vidée entre-temps).
+func _reprendre(montre: String) -> void:
+	var sujet := _sujet(montre)
+	if sujet.is_empty():
+		vider()
+		return
+	rang = sujets.find(sujet)
+	for etal: Etal in etals:
+		if not etal.candidat.has("jeu"):
+			var credits := [etal.candidat["auteur"], etal.candidat["licence"]]
+			etal.candidat = _candidat(sujet, etal.candidat["numero"])
+			if etal.candidat.has("cote"):  # trouvés en le posant
+				etal.candidat["auteur"] = credits[0]
+				etal.candidat["licence"] = credits[1]
+	_montrer_au_panneau()
+
+
 func _montrer_au_panneau() -> void:
-	_panneau.montrer(sujets[rang], examine, etals)
+	_panneau.montrer(sujets[rang], examine, etals, manque == "")
+	_panneau.montrer_les_attaques(attaques())
+
+
+# --- Ses attaques -------------------------------------------------------------------------
+
+## Les attaques de celui qu'on examine, prises aux boutons « À tester » qui les jouent en
+## boucle (« attaques » de montrer.json) : [{"texte", "commande"}]. Rien s'il n'en a pas.
+func attaques() -> Array:
+	if rang < 0 or examine < 0 or examine >= etals.size() or not sujets[rang].has("vitrine"):
+		return []
+	var debut: String = Montrer.trouver(str(etals[examine].candidat.get("jeu", ""))).get("attaques", "")
+	var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(ListeATester.livree)) if debut != "" else null
+	if not lu is Dictionary:
+		return []
+	var faites := []
+	var vues := {}
+	for liste: Dictionary in lu.get("listes", {}).values():
+		for ligne: Dictionary in liste.get("lignes", []):
+			var commande := str(ligne.get("commande", ""))
+			if commande.begins_with(debut) and not vues.has(commande):
+				vues[commande] = true
+				var texte := str(ligne.get("texte", commande))
+				texte = texte.get_slice(":", 1).strip_edges() if ":" in texte else texte
+				faites.append({"texte": texte.left(1).to_upper() + texte.substr(1), "commande": commande})
+	return faites
+
+
+## Un clic sur l'une : le même bouton que dans « À tester », par le même registre
+## (commandes_terminal.gd). Le héros revient ici quand l'essai finit (/phase 0).
+func attaquer(commande: String) -> String:
+	_noter("attaque en boucle : %s" % commande)
+	fermer_le_panneau()
+	var dit := Commandes.executer(commande)
+	_noter("attaque en boucle : %s" % dit)
+	var heros := _heros()
+	if heros != null and heros.has_node("Ciblage"):
+		heros.get_node("Ciblage").message(dit)
+	return dit
 
 
 # --- Le journal ---------------------------------------------------------------------------

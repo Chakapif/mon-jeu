@@ -1,6 +1,18 @@
 {
-	"_": "Réglages de demolisseur.gd : ce que l'éléphant de guerre détruit en avançant (carte d'essai). PROVISOIRE (#352). cadence_s : il regarde ce qu'il touche tous les tant. chemins_apres_s : quand plus rien ne tombe depuis ce temps, la carte des chemins des autres ennemis s'ouvre d'un coup. arbres : marge_m, ce qui dépasse de son corps de chaque côté ; a_la_fois, au plus à chaque regard ; de_cote, 0 il tombe droit devant, 1 il tombe à 45 degrés. Un arbre couché repousse comme un arbre coupé (bois.json, repousse).",
+	"_": "Réglages de demolisseur.gd et de decor_brise.gd : ce que l'éléphant de guerre détruit en avançant (carte d'essai). PROVISOIRE (#352). cadence_s : il regarde ce qu'il touche tous les tant. chemins_apres_s : quand plus rien ne tombe depuis ce temps, la carte des chemins des autres ennemis s'ouvre d'un coup. arbres : marge_m, ce qui dépasse de son corps de chaque côté ; a_la_fois, au plus à chaque regard ; de_cote, 0 il tombe droit devant, 1 il tombe à 45 degrés. Un arbre couché repousse comme un arbre coupé (bois.json, repousse). objets : ce qui éclate, par le début de son nom dans la scène ; matiere : bois, pierre ou feuilles ; par_morceau : chaque collision est un pan à part. Tout ce qui n'est pas nommé ici tient. revient_s : un objet brisé revient après ce temps, si personne n'est dessus. debris : modeles et eclats, au plus par objet ; tas_a_la_fois, les plus vieux partent ; restent_s, au sol avant de disparaître.",
 	"cadence_s": 0.1,
 	"chemins_apres_s": 1.5,
-	"arbres": {"marge_m": 0.3, "a_la_fois": 4, "de_cote": 1.2}
+	"arbres": {"marge_m": 0.3, "a_la_fois": 4, "de_cote": 1.2},
+	"objets": [
+		{"debut": "Etal", "matiere": "bois"},
+		{"debut": "Charrette", "matiere": "bois"},
+		{"debut": "Caisse", "matiere": "bois"},
+		{"debut": "Tonneau", "matiere": "bois"},
+		{"debut": "Tente", "matiere": "bois"},
+		{"debut": "Arene", "matiere": "bois", "par_morceau": true},
+		{"debut": "Rock_", "matiere": "pierre"},
+		{"debut": "Bush_", "matiere": "feuilles"}
+	],
+	"revient_s": 180.0,
+	"debris": {"modeles": 12, "eclats": 22, "tas_a_la_fois": 4, "restent_s": 6.0}
 }

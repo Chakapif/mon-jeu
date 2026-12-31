@@ -93,7 +93,8 @@ func _nouvelles() -> Array:
 		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
 				and not texte.begins_with("[ennemi] entraide") \
 				and not texte.begins_with("[butin] disparu sans être pris") \
-				and not texte.ends_with(", gardien du loup"):  # l'un a son test, les autres arrivent quand ils veulent
+				and not "sans hasard" in texte \
+				and not texte.ends_with(", gardien du loup"):  # l'un a son test (le butin sans hasard : test_gains_fixes.gd), les autres arrivent quand ils veulent
 			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies
@@ -151,7 +152,7 @@ func _tester_depart(carte: String) -> void:
 		func(l: String) -> bool: return l.begins_with("[ennemi] apparu : %s, " % _debug.id_de(e))).size() == 1),
 		"chaque ennemi de la carte est annoncé une fois (%d)" % la.size())
 	vues = vues.filter(func(l: String) -> bool: return not l.begins_with("[ennemi]"))
-	_verifier(vues == ([] if carte == "jeu" else [
+	_verifier(vues == (["[butin] reçu : longue_vue (Longue-vue divine) ×1, donné au départ"] if carte == "jeu" else [
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
@@ -183,6 +184,7 @@ func _tester_fouille() -> void:
 	var prendre := func(id: String, rarete: String, quantite: int) -> bool:
 		corps.global_position = moi.global_position + Vector3(1.0, 0.0, 0.0)
 		corps.butin = {"id": id, "rarete": rarete, "quantite": quantite}
+		corps.autres_butins = []  # sans hasard, le corps porte aussi ses pièces : un objet à la fois ici
 		return fouille.fouiller(corps)
 	# Sur la carte d'essai, un objet trouvé porte aussi son niveau.
 	_epee = _prevoir("epee", "rare")
@@ -197,8 +199,10 @@ func _tester_fouille() -> void:
 
 	var place := int(Catalogue.reglages_butin()["cases_sac"]) - _sac.places_prises()
 	_sac.ajouter("dague", place)
+	var casque := _prevoir("casque", "commun")
 	var pris: bool = prendre.call("casque", "commun", 1)
-	_attendre([], "sac plein : rien n'est noté comme ramassé")
+	_attendre(["[butin] sac plein (%d cases) : %s reste, sur %s" % [_sac.nombre_de_cases(), casque, ou.call()]],
+		"sac plein : rien n'est noté comme ramassé, le sac plein l'est")
 	_verifier(not pris and not _sac.possede("casque"), "sac plein : l'objet est bien refusé")
 	_sac.retirer("dague", place)
 
@@ -237,7 +241,7 @@ func _tester_suivi() -> void:
 	var lignes: Array = []
 	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
 		ligne = _numero_d_objet.sub(ligne, "", true)
-		if numero.search(ligne) != null:
+		if numero.search(ligne) != null and not "sans hasard" in ligne:  # le butin sans hasard : test_gains_fixes.gd
 			lignes.append(ligne.get_slice("[INFO] ", 1))
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A%s, en %s, vague 7"
 			% [id, ennemi.pv_max, ", corps squelette-bouclier" if Catalogue.systeme_actif("squelettes_realistes") else "", ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],
@@ -289,7 +293,10 @@ func _faire_venir(id: String, origine: String) -> Node3D:
 func _tester_reapparition() -> void:
 	var bulle := get_first_node_in_group("postes_ennemis")
 	bulle.set_physics_process(false)
-	var libres: Array = bulle._postes.filter(func(p) -> bool: return p.vivant and p.noeud == null)
+	# Pas dans un champ des morts : ceux-là dorment sous terre, annoncés seulement en se relevant.
+	var champs := get_nodes_in_group("lieux_vivants").filter(func(l: Node) -> bool: return l.has_method("_coucher_les_nouveaux"))
+	var libres: Array = bulle._postes.filter(func(p) -> bool: return p.vivant and p.noeud == null and not champs.any(
+		func(c: Node3D) -> bool: return Vector2(c.global_position.x - p.transforme.origin.x, c.global_position.z - p.transforme.origin.z).length() < float(c.fiche["rayon_m"]) + 1.0))
 	var poste = libres[0]
 	bulle._creer(poste)
 	await process_frame
@@ -363,6 +370,7 @@ func _tester_marchand(carte: String) -> void:
 func _tester_quetes(carte: String) -> void:
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	var dialogue: Node = current_scene.get_node("Dialogue")
+	quetes.donneurs_muets.clear()  # sur la carte d'essai, l'histoire fait taire ses anciennes quêtes : on en prend une quand même
 	dialogue._ouvrir(_pnj("pnj_villageoise"))
 	var id: String = dialogue._quete
 	var definition := Catalogue.obtenir_quete(id)

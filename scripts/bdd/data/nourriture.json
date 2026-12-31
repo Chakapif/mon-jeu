@@ -1,0 +1,20 @@
+{
+	"_lisez_moi": "Manger pour remonter sa vie (scripts/nourriture/repas.gd, système « nourriture », carte d'essai). CHOIX PROVISOIRES, à trancher par le game designer. Un objet de type « nourriture » (objets.json) s'utilise depuis le sac ou la barre d'objets : le héros s'assoit et mange duree_s secondes ; il retrouve part_par_s de sa vie maximum et autant de sa mana maximum chaque seconde, chacune jusqu'au plein, quel que soit son niveau ; vie pleine, on mange encore si la mana ne l'est pas. Hors combat seulement : refusé pendant le combat (Regeneration.en_combat(), 5 s après un coup donné ou reçu) ou si un ennemi vivant est à moins de ennemi_m mètres. Bouger, sauter, attaquer ou prendre un coup l'arrête : la vie et la mana déjà rendues restent, la portion est perdue (elle est prise du sac dès qu'il s'assoit). bouchee_s : une bouchée toutes les tant de secondes (la main monte à la bouche) ; geste : vitesse des clips pour s'asseoir et se relever. son : l'évènement de sons.json, joué à chaque bouchée. barre : la réglette du temps, juste au-dessus de la barre d'objets (pixels pour une fenêtre de 720 de haut), jamais au milieu de l'écran. main : la place de la portion dans la main droite (m, degrés). posees : des portions posées à des endroits fixes de la carte d'essai, chacune ramassée une seule fois par partie ; « xz » : la place, le sol est cherché dessous.",
+	"duree_s": 20.0,
+	"part_par_s": 0.05,
+	"ennemi_m": 12.0,
+	"bouchee_s": 4.0,
+	"geste": 1.2,
+	"son": "manger",
+	"barre": {"largeur_px": 150.0, "hauteur_px": 5.0, "au_dessus_px": 6.0, "couleur": "c9a86a", "fond": "2a2218"},
+	"main": {"position": [0.0, 0.06, 0.04], "rotation": [0.0, 0.0, 90.0]},
+	"_de_la_chasse": "Pour plus tard, rien ne le lit encore : la viande d'une bête chassée (« prise ») devient une portion (« devient »), une fois cuisinée.",
+	"de_la_chasse": [{"prise": "viande_crue", "devient": "viande_sechee"}],
+	"cartes_des_portions": ["essai"],
+	"posees": [
+		{"id": "pain_du_reveil", "objet": "pain", "quantite": 2, "xz": [4.0, -3.0], "ou": "au bord du chemin, là où l'on se réveille"},
+		{"id": "viande_de_l_oree", "objet": "viande_sechee", "quantite": 1, "xz": [-30.0, -22.0], "ou": "à l'orée du bois des squelettes"},
+		{"id": "fromage_de_la_cour", "objet": "fromage", "quantite": 1, "xz": [76.0, 4.0], "ou": "dans la cour du château"},
+		{"id": "poisson_du_village", "objet": "poisson_fume", "quantite": 2, "xz": [63.0, 146.0], "ou": "au village vide"}
+	]
+}

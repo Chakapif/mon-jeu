@@ -73,7 +73,7 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
-	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 3.0], "foudre": [_degats_de_l_essai("foudre"), 3.0]}
+	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 7.2], "foudre": [_degats_de_l_essai("foudre"), 7.6]}
 		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [280, 2.0], "foudre": [330, 2.0]},
 		"le magicien : foudre 330, les deux sorts en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()
@@ -90,6 +90,12 @@ func _lancer() -> void:
 		and carte.has_node("Player/Apparence") and carte.has_node("Player/CombatJoueur/Pouvoirs"), "les styles sont branchés")
 	_verifier(carte.has_node("Essais/CoffrePersonnel") and get_nodes_in_group("batiments_ouverts").size() == 2,
 		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
+	var coffre: Vector3 = carte.get_node("Essais/CoffrePersonnel").position
+	_verifier(coffre.is_equal_approx(Vector3(109.7, 0.97, 0.0)) and Catalogue.reglage("camera_regard_haut_deg") == 20.0
+		and Catalogue.reglage("decor_efface_s") == 0.0, "le coffre et la caméra restent comme avant (coffre : %s)" % coffre)
+	_verifier(Catalogue.reglage("mana_payee_est_un_combat") == 1.0, "lancer un sort coupe le repos, comme avant")
+	_verifier(not carte.has_node("Player/BoutonSpecial") and get_nodes_in_group("exploits").is_empty(),
+		"ni bouton du moment, ni titres de Sauron")
 	_verifier(_joueur.inventaire.vers_dictionnaire().is_empty(), "le sac est vide au départ, sans hache de bûcheron (test_sans_hache.gd)")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
@@ -149,11 +155,13 @@ func _controler_ses_regles() -> void:
 		"bois", "vieux_poulpe", "pierre", "outils_qualite", "gestes_realistes", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"esquive_parfaite", "mise_a_mort", "valeurs_en_direct",
 		"degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
-		"essai_garm",
+		"essai_garm", "histoire", "epave", "pont_des_sabres", "lieu_village_abandonne", "metiers",
+		"marche_vers_le_nord", "paysage", "navire_fantome", "mana_a_niveau", "muraille", "pays_du_nord", "lieu_tombe_du_geant", "lieu_champs_des_morts",
+		"gare", "nourriture", "barres_en_haut", "orage_des_iles", "sons_provisoires", "sacs_a_vendre", "clic_ce_qui_est_vise",
 		"lieu_orages",
-		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
+		"meteorites", "lieu_sorcier", "lieu_eglise_noire", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
 		"actions_essai", "orage_electrique", "a_d_tournent", "chat_lisible", "retour_sur", "maquette", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
-		"petites_fenetres", "equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "necromancien", "chateau_cassable", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "ombres_au_loin", "maison_realiste", "canon_realiste", "maison_attaquee", "loup_compagnon", "ton_fantome", "corps_au_sol", "lit_de_repos"].filter(
+		"petites_fenetres", "equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "necromancien", "chateau_cassable", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "ombres_au_loin", "maison_realiste", "canon_realiste", "maison_attaquee", "loup_compagnon", "ton_fantome", "corps_au_sol", "lit_de_repos", "oeuf_dragon"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("tout_perdu_a_la_mort")
 		and Catalogue.systeme_actif("coffre_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])

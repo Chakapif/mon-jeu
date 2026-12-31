@@ -10,7 +10,9 @@ extends Node
 ## et c'est premier_sous() qui dit laquelle : ce qui est sous le curseur d'abord, le
 ## corps à fouiller en dernier. Le ciblage, les métiers et le curseur suivent sa réponse.
 
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Appui := preload("res://scripts/appui.gd")
+const SourisSurLeJeu := preload("res://scripts/souris_sur_le_jeu.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
@@ -21,6 +23,8 @@ const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Larcin := preload("res://scripts/larcin.gd")
+const Repas := preload("res://scripts/nourriture/repas.gd")
+const Refus := preload("res://scripts/refus.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -29,7 +33,7 @@ const DUREE_MESSAGE := 3.0
 ## Système (data/systemes.json) : ce qui est sous le curseur passe en premier.
 const SYSTEME_VISE := "clic_ce_qui_est_vise"
 ## Ce qu'un clic droit bref peut viser (premier_sous).
-enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS }
+enum Vise { RIEN, PERSONNAGE, OBJET, ARBRE, ENNEMI, CORPS, DEPOUILLE }
 ## Qui est à portée, et qui le dit : regardé toutes les tant de secondes, ou dès que le héros
 ## a fait un demi-mètre.
 const ENTRE_DEUX_REGARDS := 0.1
@@ -122,7 +126,7 @@ func _regarder_les_corps() -> void:
 func _garder_un_texte(proches: Array) -> void:
 	if proches.size() < 2 or not Catalogue.systeme_actif(ToucheFouiller.SYSTEME_TEXTES):
 		return
-	var choisi := corps_sous(get_viewport().get_mouse_position())
+	var choisi := corps_sous(get_viewport().get_mouse_position()) if SourisSurLeJeu.oui(self) else null
 	if choisi == null or not choisi in proches:
 		choisi = proches.reduce(func(a: Node3D, b: Node3D) -> Node3D: return b if _distance(b) < _distance(a) else a)
 	for c in proches:
@@ -184,6 +188,8 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
+	if clic.pressed and not SourisSurLeJeu.oui(self):
+		return  # sur une fenêtre : rien derrière ne prend le clic
 	if clic.pressed:
 		_appui.commencer()
 		_point_appui = clic.position
@@ -218,8 +224,25 @@ func fouiller_autour() -> void:
 	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
 	for c in proches:
 		fouiller(c)
-	if proches.is_empty() and not corps.is_empty():
+	# F n'a servi à personne : l'objet à portée qui refuse dit pourquoi (refus.gd).
+	var refuse := _qui_refuse_a_portee() if proches.is_empty() else null
+	if refuse != null:
+		Refus.du_clic(refuse)
+	elif proches.is_empty() and not corps.is_empty():
 		message("Trop loin pour fouiller")
+
+
+# Le plus proche des objets du clic droit à portée dont le clic ne ferait rien maintenant.
+func _qui_refuse_a_portee() -> Node3D:
+	var proche: Node3D = null
+	for objet: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
+		if not objet is Node3D or not objet.has_method("raison_du_refus") or not _donnees.personnage.est_vivant():
+			continue
+		var a_cote: bool = objet.a_portee() if not objet.has_method("_refus_a_portee") else objet._refus_a_portee() != ""
+		if a_cote and str(objet.raison_du_refus()) != "" and (proche == null \
+				or _joueur.global_position.distance_to(objet.global_position) < _joueur.global_position.distance_to(proche.global_position)):
+			proche = objet
+	return proche
 
 
 ## À qui revient un clic droit bref à ce point de l'écran. Au relâchement, la réponse
@@ -238,7 +261,8 @@ func sous_le_curseur(point: Vector2) -> Vise:
 
 
 # Dans l'ordre : le personnage, ce qui s'ouvre et l'arbre à portée, l'ennemi (même un
-# peu à côté : il bouge), le corps à portée. Trop loin ne passe qu'après tout cela.
+# peu à côté : il bouge), le corps à portée, puis le corps déjà vide, pour l'équarrisseur.
+# Trop loin ne passe qu'après tout cela.
 # En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
 # à couper du bois.
 func _chercher_sous(point: Vector2) -> Vise:
@@ -266,6 +290,8 @@ func _chercher_sous(point: Vector2) -> Vise:
 		return Vise.ENNEMI
 	if corps != null and a_portee(corps):
 		return Vise.CORPS
+	if _depouille_sous(point):
+		return Vise.DEPOUILLE
 	if objet != null:
 		return Vise.OBJET
 	return Vise.CORPS if corps != null else Vise.RIEN
@@ -295,7 +321,13 @@ func _sur_clic(point: Vector2) -> void:
 
 
 func _clic_pour_un_metier(point: Vector2) -> bool:
-	return _arbre_a_portee(point) != null
+	return _arbre_a_portee(point) != null or _depouille_sous(point)
+
+
+# Vrai si un clic à cet endroit dépècerait un corps vide (equarrisseur.gd).
+func _depouille_sous(point: Vector2) -> bool:
+	return get_tree().get_nodes_in_group(Bucheron.GROUPE).any(func(metier: Node) -> bool:
+		return metier._joueur == _joueur and metier.has_method("corps_sous") and metier.corps_sous(point) != null)
 
 
 # L'arbre ou le rocher qu'un clic à cet endroit ferait travailler, ou null.
@@ -310,6 +342,8 @@ func _arbre_a_portee(point: Vector2) -> Node3D:
 # tourner la vue n'ouvre rien.
 func _ouvrir_sous(point: Vector2) -> void:
 	var objet := ToucheFouiller.sous(self, point)
+	if objet == null and _donnees.personnage.est_vivant():
+		_noter_visee_a_cote()
 	if objet == null or not _donnees.personnage.est_vivant():
 		return
 	if Catalogue.systeme_actif(SYSTEME_VISE):
@@ -317,13 +351,45 @@ func _ouvrir_sous(point: Vector2) -> void:
 			return
 	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
+	cliquer_sur(objet)
+
+
+## Le clic droit sur [param objet] (touche_fouiller.gd), et ce qu'il a donné : « utilisé »,
+## « refusé, <raison> » ou « trop loin, à … ». Un clic qui ne fait rien dit pourquoi, près du
+## héros (refus.gd), avant la ligne « clic_droit » du journal.
+func cliquer_sur(objet: Node3D) -> String:
 	var suite := "trop loin"
 	if objet.a_portee():
 		suite = "utilisé" if objet.clic_droit() else "refusé"
+		if suite == "refusé":
+			var raison := Refus.raison_de(objet)
+			suite += ", " + raison
+			if not Refus.deja_dit(self):
+				Refus.dire(self, objet, raison)
 	else:
-		message("Trop loin")
+		# La vraie raison (zone_a_cliquer.gd) : « trop loin » seulement s'il l'est.
+		# Hors de portée pour autre chose que la distance (le loup n'a plus faim) : sa raison.
+		var autre := "" if objet.has_method("pourquoi_pas") else Refus.raison_de(objet, "")
+		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else autre if autre != "" \
+			else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		Refus.dire(self, objet, "Trop loin" if suite.begins_with("trop loin") else suite, suite)
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
+	return suite
+
+
+# Un clic droit qui ne touche rien, alors qu'un texte « Clic droit : » s'affiche : il a visé
+# à côté. Le plus proche de ceux qu'on pouvait prendre ou ouvrir.
+func _noter_visee_a_cote() -> void:
+	var proche: Node3D = null
+	for zone: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
+		if zone is Node3D and zone.has_method("invite") and zone.a_portee() and (proche == null \
+				or _joueur.global_position.distance_to(zone.global_position) < _joueur.global_position.distance_to(proche.global_position)):
+			proche = zone
+	if proche != null:
+		var debug := get_node("/root/Debug")
+		debug.noter("clic_droit", "%s : visée à côté, à %.1f m (%s)" % [debug.id_et_lieu(proche),
+			_joueur.global_position.distance_to(proche.global_position), proche.invite()])
 
 
 ## Vrai si ce point vise un ennemi, un corps ou un arbre à portée : une porte ouverte leur
@@ -411,11 +477,13 @@ func fouiller(corps: Node3D) -> bool:
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
 	var tire: String = trouve["id"]
-	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
+	# Sans hasard (gains_fixes.gd), l'objet est déjà fait : « cle », ramassé tel quel.
+	if not trouve.has("cle"):
+		trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
 	if trouve["id"] != tire:
 		var pourquoi := "aucun équipement ne servirait" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
 		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
-	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
+	var cle: String = trouve["cle"] if trouve.has("cle") else Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT] and Styles.actif():
@@ -440,6 +508,7 @@ func fouiller(corps: Node3D) -> bool:
 		if not en_or:
 			if not _donnees.inventaire.ramasser(cle, quantite):
 				message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+				get_node("/root/Debug").noter("butin", "sac plein (%d cases) : %s reste, %s" % [_donnees.inventaire.nombre_de_cases(), cle, source])
 				return false
 			get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 			JournalObjets.noter({cle: quantite}, provenance)
@@ -458,6 +527,7 @@ func fouiller(corps: Node3D) -> bool:
 			_donnees.tenue_trouvee = true
 			if not en_or:
 				message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
+	GainsFixes.pris(_donnees, trouve)  # sans hasard : gagné une fois, ramassé
 	get_node("/root/Debug").raconter(corps, "fouillé", {"objet": cle, "quantite": quantite})
 	corps.prendre_butin()
 	_outil_en_plus(corps)
@@ -516,7 +586,7 @@ func _changer_en_or(cle: String, quantite: int, provenance: String, source: Stri
 # De temps en temps, une pioche ou une hache tombe à côté : en plus du butin,
 # jamais à sa place.
 func _outil_en_plus(corps: Node3D) -> void:
-	var cle := Outils.trouver(_donnees.inventaire, _tirage, corps.is_in_group("coffres"))
+	var cle := "" if GainsFixes.actif() else Outils.trouver(_donnees.inventaire, _tirage, corps.is_in_group("coffres"))
 	if cle == "":
 		return
 	for sol in get_tree().get_nodes_in_group("objets_au_sol"):
@@ -536,6 +606,11 @@ func utiliser(cle: String) -> void:
 	if _donnees.est_une_longue_vue(cle):  # en main, ou rangée ; l'arme reste équipée
 		if _donnees.basculer_la_longue_vue(cle):
 			get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
+	if Repas.est_de_la_nourriture(cle):  # s'asseoir et manger : nourriture/repas.gd
+		var repas := get_tree().get_first_node_in_group(Repas.GROUPE)
+		if repas != null:
+			repas.manger(cle)
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():

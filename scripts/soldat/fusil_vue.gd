@@ -12,6 +12,8 @@ extends Node3D
 
 ## Objets attendus dedans : Fusil, Chargeur, BrasDroit, BrasGauche ; Culasse au choix. Le canon
 ## vers -Z, l'origine au milieu du boîtier, l'axe du viseur à 0,0945 m au-dessus.
+## Avant lui, l'arme animée de « fusil.modele » (soldat_du_futur.json), si elle est là : une
+## seule animation, bras compris ; on s'y place à la seconde voulue.
 const MODELE := "res://assets/soldat/fusil_et_bras.glb"
 ## Du garde-main jusqu'au chargeur, pour la main gauche.
 const VERS_LE_CHARGEUR := Vector3(0.01, -0.09, 0.2)
@@ -24,8 +26,11 @@ const GRANDEUR := 0.8
 const HANCHE := Vector3(0.15, -0.14, -0.46)
 const OEIL := Vector3(0.0, -0.0945 * GRANDEUR, -0.27)  # le viseur de l'arme au milieu de l'écran
 const COURSE := Vector3(0.05, -0.2, -0.42)
+## Le viseur, dans ce nœud : chaque modèle y pose le sien.
+const VISEUR := Vector3(0.0, 0.0945, 0.0)
 
 var _soldat: Node
+var _arme: Node3D         # l'arme et les bras, sans les douilles ni les marques
 var _chargeur: Node3D
 var _chargeur_au_repos := CHARGEUR
 var _bras_gauche: Node3D  # null avec les formes simples : il fait partie du reste
@@ -46,6 +51,16 @@ var _douille := 0
 var _marques: MultiMeshInstance3D
 var _marque := 0
 var _poussiere: GPUParticles3D
+var _bouche := Vector3(0, 0.008, -0.64)     # l'éclair part d'ici
+var _ejection := Vector3(0.035, 0.02, -0.02)  # et la douille d'ici
+## L'arme animée : son lecteur, ses moments (secondes de l'animation), et où on en est.
+var _anim: AnimationPlayer
+var _armes := {}          # nom -> ce que _poser_l_arme_animee() a posé
+var _hanche := HANCHE
+var _oeil := OEIL
+var _moments := {}
+var _sortie := INF        # secondes depuis qu'il a levé l'arme
+var _depuis_tir := INF    # secondes depuis la dernière balle
 
 
 func _init(soldat: Node) -> void:
@@ -56,12 +71,25 @@ func _init(soldat: Node) -> void:
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	scale = Vector3.ONE * GRANDEUR
-	if ResourceLoader.exists(MODELE):
+	_arme = Node3D.new()
+	add_child(_arme)
+	var anime: Dictionary = _soldat.reglages["fusil"].get("modele", {})
+	if not anime.is_empty() and ResourceLoader.exists(anime["chemin"]):
+		_armes["carabine"] = _poser_l_arme_animee(anime)
+		var autre: Dictionary = _soldat.reglages.get("precision", {}).get("modele", {})
+		if not autre.is_empty() and ResourceLoader.exists(autre["chemin"]):
+			_armes["precision"] = _poser_l_arme_animee(autre)
+		_culasse = Node3D.new()  # l'animation fait tout bouger
+		_arme.add_child(_culasse)
+		_chargeur = _culasse
+	elif ResourceLoader.exists(MODELE):
 		_poser_le_modele()
 	else:
 		_poser_les_formes()
 	_culasse_au_repos = _culasse.position.z
 	_creer_l_eclair()
+	if not _armes.is_empty():
+		_choisir("carabine")
 	_creer_les_douilles()
 	_creer_les_marques()
 	_creer_la_poussiere()
@@ -69,13 +97,14 @@ func _ready() -> void:
 	_soldat.baisse.connect(_sur_baisse)
 	_soldat.tire.connect(_sur_tir)
 	_soldat.temps_de_recharge.connect(_sur_temps)
+	_soldat.arme_changee.connect(_sur_arme)
 	_sur_baisse()
 
 
 # Le vrai modèle : ses matières se dessinent tout près de l'œil, comme les formes simples.
 func _poser_le_modele() -> void:
 	var modele := (load(MODELE) as PackedScene).instantiate() as Node3D
-	add_child(modele)
+	_arme.add_child(modele)
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in maille.mesh.get_surface_count():
@@ -89,7 +118,69 @@ func _poser_le_modele() -> void:
 	_culasse = modele.find_child("Culasse", true, false) as Node3D
 	if _culasse == null:
 		_culasse = Node3D.new()  # rien à voir bouger, l'arme claque quand même
-		add_child(_culasse)
+		_arme.add_child(_culasse)
+
+
+# Placée pour que son viseur tombe sur VISEUR ; le canon vers -Z. Cachée jusqu'à _choisir().
+func _poser_l_arme_animee(fiche: Dictionary) -> Dictionary:
+	var modele := (load(fiche["chemin"]) as PackedScene).instantiate() as Node3D
+	_arme.add_child(modele)
+	modele.visible = false
+	var tour := Basis(Vector3.UP, deg_to_rad(float(fiche["tourne_deg"]))).scaled(Vector3.ONE * float(fiche["grandeur"]) / GRANDEUR)
+	var dans_le_noeud := func(point: Array) -> Vector3:
+		return VISEUR + tour * (Vector3(point[0], point[1], point[2]) - Vector3(fiche["viseur"][0], fiche["viseur"][1], fiche["viseur"][2]))
+	modele.transform = Transform3D(tour, dans_le_noeud.call([0.0, 0.0, 0.0]))
+	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in maille.mesh.get_surface_count():
+			var matiere := maille.get_active_material(i)
+			if matiere is BaseMaterial3D:
+				maille.set_surface_override_material(i, _pres_de_l_oeil(matiere.duplicate()))
+	var anim := modele.find_children("*", "AnimationPlayer", true, false).front() as AnimationPlayer
+	var nom: StringName = anim.get_animation_list()[0]
+	anim.get_animation(nom).loop_mode = Animation.LOOP_NONE
+	anim.play(nom)
+	anim.pause()
+	# Où va son viseur devant l'œil, à la hanche puis en visant.
+	return {"noeud": modele, "anim": anim, "moments": fiche["moments_s"],
+		"hanche": Vector3(fiche["hanche"][0], fiche["hanche"][1], fiche["hanche"][2]) - VISEUR * GRANDEUR,
+		"oeil": Vector3(fiche["oeil"][0], fiche["oeil"][1], fiche["oeil"][2]) - VISEUR * GRANDEUR,
+		"bouche": dans_le_noeud.call(fiche["bouche"]), "ejection": dans_le_noeud.call(fiche["ejection"])}
+
+
+# L'arme de ce nom en main, l'autre cachée. Sans son modèle, celui de la carabine.
+func _choisir(nom: String) -> void:
+	var choisie: Dictionary = _armes.get(nom, _armes["carabine"])
+	for une: Dictionary in _armes.values():
+		une["noeud"].visible = une == choisie
+	_anim = choisie["anim"]
+	_moments = choisie["moments"]
+	_hanche = choisie["hanche"]
+	_oeil = choisie["oeil"]
+	_bouche = choisie["bouche"]
+	_ejection = choisie["ejection"]
+	_eclair.position = _bouche
+	_lampe.position = _bouche + Vector3(0, 0.042, -0.11)
+
+
+# La molette : l'autre arme sort, avec son geste.
+func _sur_arme(nom: String) -> void:
+	if not _armes.is_empty():
+		_choisir(nom)
+	_sortie = 0.0
+	_depuis_tir = INF
+
+
+## La seconde de l'animation à montrer : l'arme qui sort, la recharge, le coup, ou le repos.
+func moment_de_l_arme() -> float:
+	var m := _moments
+	if _sortie < float(m["sortie"][1]) - float(m["sortie"][0]):
+		return float(m["sortie"][0]) + _sortie
+	if _soldat.recharge > 0.0:
+		return lerpf(m["recharge"][0], m["recharge"][1], _soldat.part_de_recharge())
+	if _depuis_tir < float(m["tir"][1]) - float(m["tir"][0]):
+		return float(m["tir"][0]) + _depuis_tir
+	return m["repos"]
 
 
 func _poser_les_formes() -> void:
@@ -151,6 +242,10 @@ func _sur_leve() -> void:
 	_marques.visible = true
 	_coup = 0.0
 	position = COURSE + Vector3(0, -0.25, 0)
+	_sortie = 0.0
+	_depuis_tir = INF
+	if not _armes.is_empty():
+		_choisir(_soldat.arme)
 	set_process(true)
 
 
@@ -168,7 +263,7 @@ func _sur_baisse() -> void:
 
 
 func _process(delta: float) -> void:
-	var but := COURSE if _soldat.court() else HANCHE.lerp(OEIL, smoothstep(0.0, 1.0, _soldat.part_visee))
+	var but := COURSE if _soldat.court() else _hanche.lerp(_oeil, smoothstep(0.0, 1.0, _soldat.part_visee))
 	var tour := Vector3(-0.35, 0.5, 0.25) if _soldat.court() else Vector3.ZERO
 	# Le pas : l'arme se balance, l'image jamais.
 	var allure: float = _soldat._joueur.velocity.length() if _soldat._joueur.is_on_floor() else 0.0
@@ -178,8 +273,13 @@ func _process(delta: float) -> void:
 	_coup = maxf(_coup - delta * 9.0, 0.0)
 	but.z += _coup * 0.035
 	tour.x += _coup * 0.03
-	_recharger(delta)
-	if _soldat.recharge > 0.0:
+	if _anim != null:
+		_sortie += delta
+		_depuis_tir += delta
+		_anim.seek(moment_de_l_arme(), true)
+	else:
+		_recharger(delta)
+	if _soldat.recharge > 0.0 and _anim == null:
 		var part: float = _soldat.part_de_recharge()
 		var bas := smoothstep(0.0, 0.14, part) * (1.0 - smoothstep(0.88, 1.0, part))
 		but += Vector3(-0.05, 0.02, 0.06) * bas
@@ -188,15 +288,17 @@ func _process(delta: float) -> void:
 	tour.x -= _secoue * 0.05
 	position = position.lerp(but, clampf(delta * 18.0, 0.0, 1.0))
 	rotation = rotation.lerp(tour, clampf(delta * 14.0, 0.0, 1.0))
+	_arme.visible = not _soldat.arme_cachee()
 	if _reste_eclair > 0.0:
 		_reste_eclair -= delta
-		_eclair.visible = _reste_eclair > 0.0
-		_lampe.visible = _eclair.visible
+		_lampe.visible = _reste_eclair > 0.0
+	_eclair.visible = _lampe.visible and _arme.visible
 	_faire_voler_les_douilles(delta)
 
 
 func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -> void:
 	_coup = 1.0
+	_depuis_tir = 0.0
 	_reste_eclair = ECLAIR_S
 	_eclair.rotation.z = randf() * TAU
 	_eclair.scale = Vector3.ONE * randf_range(0.8, 1.25)
@@ -237,7 +339,7 @@ func _sur_temps(lequel: String) -> void:
 
 func _ejecter() -> void:
 	var sens := global_basis * Vector3(randf_range(1.6, 2.4), randf_range(1.2, 1.9), randf_range(-0.2, 0.4))
-	_vols[_douille] = [global_transform * Vector3(0.035, 0.02, -0.02), sens, randf() * TAU, 0.0]
+	_vols[_douille] = [global_transform * _ejection, sens, randf() * TAU, 0.0]
 	_douille = (_douille + 1) % DOUILLES
 	_douilles.visible = true
 
@@ -291,7 +393,7 @@ func _poser(formes: Array, matiere: Material) -> MeshInstance3D:
 	noeud.mesh = outil.commit()
 	noeud.material_override = matiere
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(noeud)
+	_arme.add_child(noeud)
 	return noeud
 
 
@@ -343,7 +445,7 @@ func _creer_l_eclair() -> void:
 	_eclair.mesh = carre
 	_eclair.material_override = matiere
 	_eclair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_eclair.position = Vector3(0, 0.008, -0.64)
+	_eclair.position = _bouche
 	add_child(_eclair)
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color(1.0, 0.76, 0.42)
@@ -351,7 +453,7 @@ func _creer_l_eclair() -> void:
 	_lampe.omni_range = 18.0
 	_lampe.omni_attenuation = 1.4
 	_lampe.shadow_enabled = false
-	_lampe.position = Vector3(0, 0.05, -0.75)
+	_lampe.position = _bouche + Vector3(0, 0.042, -0.11)
 	add_child(_lampe)
 
 

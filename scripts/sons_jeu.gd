@@ -26,6 +26,7 @@ var _joueur: CharacterBody3D
 var _pv := 0
 var _pv_ennemis := {}  # identifiant d'instance -> derniers points de vie vus, et leur maximum
 var _pas_ennemis := {}  # identifiant d'instance -> temps avant le prochain pas
+var _cris_ennemis := {}  # identifiant d'instance -> instant du dernier cri (ms)
 var _au_sol := true
 var _avant_pas := 0.0
 var _avant_surveillance := 0.0
@@ -34,6 +35,8 @@ var _points_eau := PackedVector2Array()
 var _eau: MeshInstance3D
 var _panneaux_changes := []  # ouvertures (true) et fermetures de cette image
 var _vent: AudioStreamPlayer3D
+var _ambiance_du_lieu := ""   # l'ambiance du monde où est le héros (mondes.json, « ambiance_son »)
+var _mondes_lus = null        # mondes.json, lu une fois
 
 
 func _ready() -> void:
@@ -88,6 +91,8 @@ func _observer(noeud) -> void:
 		modele.pv_change.connect(_sur_pv_ennemi.bind(id))
 		if noeud.has_signal("coup_donne"):
 			noeud.connect("coup_donne", _sur_coup_ennemi.bind(id))
+		if noeud.has_signal("etat_change"):
+			noeud.connect("etat_change", _sur_etat_ennemi.bind(id))
 		noeud.tree_exited.connect(_oublier_ennemi.bind(id))
 
 
@@ -239,6 +244,42 @@ func _sur_pv_ennemi(pv: int, pv_max: int, id: int) -> void:
 func _oublier_ennemi(id: int) -> void:
 	_pv_ennemis.erase(id)
 	_pas_ennemis.erase(id)
+	_cris_ennemis.erase(id)
+
+
+## Un cri quand l'ennemi voit le héros, un autre quand il lève son arme : il annonce le
+## coup avant qu'il tombe. Par famille (pnjs.json) : cri_alerte_<famille>, cri_attaque_<famille>.
+## Rien si l'évènement n'existe pas (aujourd'hui, seulement dans les sons provisoires).
+## Un même ennemi ne crie pas plus d'une fois toutes les CRI_REPOS_MS.
+const CRI_REPOS_MS := 2500
+func _sur_etat_ennemi(ancien: int, nouveau: int, id: int) -> void:
+	var ennemi := instance_from_id(id) as Node3D
+	if ennemi == null or not ennemi.is_inside_tree() or ennemi.is_in_group("boss"):
+		return
+	var etats := _etats_de(ennemi.get_script())
+	var quoi := ""
+	if nouveau == etats.get("POURSUITE") and ancien in [etats.get("REPOS"), etats.get("MARCHE"), etats.get("RETOUR")]:
+		quoi = "cri_alerte_"
+	elif nouveau == etats.get("ATTAQUE"):
+		quoi = "cri_attaque_"
+	var donnees = ennemi.get("donnees")
+	if quoi == "" or typeof(donnees) != TYPE_DICTIONARY:
+		return
+	var evenement: String = quoi + str(donnees.get("famille", ""))
+	var maintenant := Time.get_ticks_msec()
+	if _sons.evenements.has(evenement) and maintenant - int(_cris_ennemis.get(id, -100000)) >= CRI_REPOS_MS:
+		_cris_ennemis[id] = maintenant
+		_sons.jouer(evenement, ennemi.global_position + Vector3.UP * 1.5)
+
+
+# L'énumération Etat de ennemi.gd, même pour un script qui en hérite.
+func _etats_de(script: Script) -> Dictionary:
+	while script != null:
+		var etats = script.get_script_constant_map().get("Etat")
+		if typeof(etats) == TYPE_DICTIONARY:
+			return etats
+		script = script.get_base_script()
+	return {}
 
 
 ## Le tir d'un squelette a son propre son (réglage "tirs" de sons.json) ; les
@@ -276,9 +317,11 @@ func _suivre_les_pas_ennemis(delta: float) -> void:
 	for marcheur in marcheurs.slice(0, int(_sons.reglages.get("pas_ennemis_max", 4))):
 		var ennemi: CharacterBody3D = marcheur[1]
 		var id := ennemi.get_instance_id()
-		var reste: float = _pas_ennemis.get(id, intervalle * 0.5) - delta
+		# Un ennemi qui accélère (voleur.gd) a ses pas à lui.
+		var le_sien: float = ennemi.intervalle_des_pas() if ennemi.has_method("intervalle_des_pas") else intervalle
+		var reste: float = minf(_pas_ennemis.get(id, le_sien * 0.5), le_sien) - delta
 		if reste <= 0.0:
-			reste = intervalle
+			reste = le_sien
 			_sons.jouer("ennemi_pas", ennemi.global_position)
 		_pas_ennemis[id] = reste
 
@@ -311,6 +354,7 @@ func surveiller(duree: float) -> void:
 	if joueur == null:
 		for boucle in ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]:
 			_sons.regler_boucle(boucle, 0.0)
+		_changer_d_ambiance("", "plus de héros")
 		en_combat = false
 		return
 
@@ -324,11 +368,45 @@ func surveiller(duree: float) -> void:
 
 	_sons.regler_boucle("musique_exploration", 0.0 if en_combat else 1.0)
 	_sons.regler_boucle("musique_combat", 1.0 if en_combat else 0.0)
-	_sons.regler_boucle("ambiance_foret", 1.0)
+	# Dans un autre monde (la cour de Garm), la forêt et l'eau de la carte se taisent :
+	# ce monde a son ambiance à lui, s'il en a une.
+	var monde := _monde_du_heros(joueur)
+	_sons.regler_boucle("ambiance_foret", 0.0 if monde != "" else 1.0)
+	_changer_d_ambiance(_son_du_monde(monde), "le héros est dans « %s »" % monde if monde != "" else "retour sur la carte")
 	var pres := float(_sons.reglages.get("eau_pres", 4.0))
 	var loin := float(_sons.reglages.get("eau_loin", 28.0))
-	_sons.regler_boucle("ambiance_eau",
+	_sons.regler_boucle("ambiance_eau", 0.0 if monde != "" else
 		(loin - distance_eau(joueur.global_position)) / maxf(loin - pres, 0.01))
+
+
+# Le passage entre les mondes est posé sous la racine de la scène ; on ne le crée pas ici.
+func _monde_du_heros(joueur: Node) -> String:
+	var racine := joueur
+	while racine.get_parent() != null and racine.get_parent() != get_tree().root:
+		racine = racine.get_parent()
+	var passage := racine.get_node_or_null("PassageMonde")
+	return str(passage.nom) if passage != null and "nom" in passage else ""
+
+
+func _son_du_monde(monde: String) -> String:
+	if monde == "":
+		return ""
+	if _mondes_lus == null:
+		_mondes_lus = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/mondes.json"))
+	var lu = _mondes_lus
+	var son := str(lu.get(monde, {}).get("ambiance_son", "")) if lu is Dictionary else ""
+	return son if _sons.evenements.has(son) else ""
+
+
+func _changer_d_ambiance(son: String, pourquoi: String) -> void:
+	if son == _ambiance_du_lieu:
+		return
+	if _ambiance_du_lieu != "":
+		_sons.regler_boucle(_ambiance_du_lieu, 0.0)
+	if son != "":
+		_sons.regler_boucle(son, 1.0)
+	get_node("/root/Debug").noter("sons", "ambiance du lieu : %s, %s" % [son if son != "" else "aucune (forêt de la carte)", pourquoi])
+	_ambiance_du_lieu = son
 
 
 # La distance compte : un ennemi semé continue de poursuivre sans fin.

@@ -16,6 +16,9 @@ extends Node
 ## Hud.montrer_ressource() et CombatJoueur.facon.
 ##
 ## Au chat : /facon soldat, /facon normal. « /heros style soldat » y mène (chat_lisible.json).
+## /facon seul, ou une façon inconnue, répond par la liste de celles d'ici. Une façon
+## « à montrer » (le fusil) n'y est que si le héros l'a eue. Ici, /style mène à /facon
+## (« ici_sinon », chat_lisible.json).
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const COMMANDE := "facon"
@@ -25,7 +28,11 @@ const NORMALE := ["normal", "normale", "rien", "heros"]
 signal change(id: String)
 
 var en_cours := ""
-var _facons := {}  # id -> {"noms", "prendre", "rendre"}
+## Pourquoi la dernière façon a été rendue (« demandé », « mort », « partie chargée »...) : la
+## façon le lit pendant qu'on la rend.
+var pourquoi_rendue := ""
+var _facons := {}  # id -> {"noms", "prendre", "rendre", "montree"}
+var _prises := {}  # id -> true : prises au moins une fois depuis le lancement
 
 @onready var _personnage: Personnage = get_node("/root/Joueur").personnage
 
@@ -47,8 +54,23 @@ func _exit_tree() -> void:
 	Commandes.oublier(COMMANDE)
 
 
-func ajouter(id: String, noms: Array, prendre_la: Callable, rendre_la: Callable) -> void:
-	_facons[id] = {"noms": noms, "prendre": prendre_la, "rendre": rendre_la}
+## [param montree] : vrai si la liste peut la nommer ; sans elle, toujours.
+func ajouter(id: String, noms: Array, prendre_la: Callable, rendre_la: Callable, montree := Callable()) -> void:
+	_facons[id] = {"noms": noms, "prendre": prendre_la, "rendre": rendre_la, "montree": montree}
+
+
+## Les façons que la liste nomme : une cachée seulement si le héros l'a déjà eue.
+func connues() -> Array:
+	return _facons.keys().filter(func(id: String) -> bool:
+		var montree: Callable = _facons[id]["montree"]
+		return not montree.is_valid() or _prises.has(id) or montree.call())
+
+
+## Ce qui s'écrit ici, en une phrase ; [param debut] la commence.
+func liste(debut := "Façons de jouer ici") -> String:
+	var lignes: Array = connues().map(func(id: String) -> String: return "/facon " + id)
+	lignes.append("/facon normal pour retrouver ton héros")
+	return "%s : %s." % [debut, ", ".join(lignes.slice(0, -1)) + " ou " + lignes[-1] if lignes.size() > 1 else lignes[0]]
 
 
 ## "" si c'est fait, sinon pourquoi c'est impossible.
@@ -62,6 +84,7 @@ func prendre(id: String) -> String:
 	if refus != "":
 		return refus
 	en_cours = id
+	_prises[id] = true
 	_noter("commence : " + id)
 	change.emit(id)
 	return ""
@@ -72,6 +95,7 @@ func rendre(pourquoi := "demandé") -> void:
 		return
 	var finie := en_cours
 	en_cours = ""
+	pourquoi_rendue = pourquoi
 	_facons[finie]["rendre"].call()
 	_noter("finie : %s (%s)" % [finie, pourquoi])
 	change.emit("")
@@ -88,6 +112,8 @@ func _sur_pret_perdu() -> void:
 
 func _commande(mots: PackedStringArray) -> String:
 	var voulue := " ".join(mots).to_lower()
+	if voulue == "" or voulue == "liste":
+		return liste()
 	if voulue in NORMALE:
 		rendre()
 		return "Te revoilà comme avant."
@@ -95,7 +121,7 @@ func _commande(mots: PackedStringArray) -> String:
 		if voulue == id or voulue in _facons[id]["noms"]:
 			var refus := prendre(id)
 			return refus if refus != "" else "C'est fait. « /heros style normal » te rend ton héros."
-	return "Je ne connais pas « %s »." % voulue
+	return liste("« %s » n'est pas une façon de jouer ici, écris" % voulue)
 
 
 func _noter(message: String) -> void:

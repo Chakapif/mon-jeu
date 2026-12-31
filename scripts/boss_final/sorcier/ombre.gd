@@ -1,15 +1,24 @@
 extends "res://scripts/boss_final/sorcier/magie.gd"
 ## =============================================================================
-## ombre.gd — La magie de l'ombre : il te copie
+## ombre.gd — La magie de l'ombre : elle te copie
 ## =============================================================================
 ## Rouges : les LANCES sortent du sol en lignes, devant lui ; la CROIX sort sous toi,
 ## puis en diagonale là où tu viens d'aller ; le CERCLE, une vague de roche, se referme sur
 ## toi, à sauter. Jaunes : la GRIFFE te suit et se referme, à parer ; les DEUX GRIFFES, avec
-## le même bouclier tenu jusqu'à la seconde. Grand sort, TON OMBRE : ton_ombre.gd.
+## le même bouclier tenu jusqu'à la seconde. Grand sort, TON OMBRE (ton_ombre.gd) : elle se bat
+## comme toi et reste jusqu'à ce que tu la tues ; plusieurs peuvent être là.
 
 const TonOmbre := preload("res://scripts/boss_final/sorcier/ton_ombre.gd")
 
-var ton_ombre: TonOmbre
+## Celles qui sont en vie, la plus ancienne d'abord. Une dalle refaite emporte celles
+## qu'elle portait sans qu'elles meurent : la liste les oublie d'elle-même.
+var ombres: Array[TonOmbre] = []:
+	get:
+		for i in range(ombres.size() - 1, -1, -1):
+			if not is_instance_valid(ombres[i]) or ombres[i].is_queued_for_deletion():
+				ombres.remove_at(i)
+		return ombres
+var _nees := 0
 
 var _lignes: Array = []    # celles des lances : [d'où elle part, son sens, sa longueur]
 var _de_travers := false   # la croix est tournée d'un huitième de tour
@@ -18,6 +27,7 @@ var _fins: Array = []      # secondes entre l'annonce et chacun de ces coups
 var _vague: Node3D         # celle du cercle (effets_zone/cercle.gd)
 var _rayon := 0.0          # celui du cercle, qui se referme
 var _touches: Array = []   # ceux que le cercle a déjà touchés
+var _centre_fige := Vector3.INF  # là où était le joueur quand il a sauté ; INF : elle le suit
 
 
 func _init() -> void:
@@ -30,15 +40,16 @@ func interrompre() -> void:
 	_griffes.clear()
 
 
-func couper() -> void:
-	super()
-	_retirer_ton_ombre()
+## Le duel commence ou finit : elles partent toutes. Rien d'autre que la mort ne les retire.
+func renvoyer_les_ombres() -> void:
+	for ombre in ombres:
+		ombre.queue_free()
+	ombres.clear()
 
 
-func _retirer_ton_ombre() -> void:
-	if ton_ombre != null:
-		ton_ombre.queue_free()
-		ton_ombre = null
+func apres_la_bascule() -> void:
+	for ombre in ombres:
+		ombre.apres_la_bascule()
 
 
 # --- Rouge : les lances ---------------------------------------------------------
@@ -111,10 +122,12 @@ func _frapper_croix() -> void:
 
 # --- Rouge : le cercle, une vague de roche ------------------------------------------------
 
-# Il reste centré sur le joueur : on ne le fuit pas, on le saute quand il arrive.
+# Il reste centré sur le joueur : on ne le fuit pas, on le saute quand il arrive. Dès qu'il
+# saute, le centre se fige : passé par-dessus, il est dehors, et elle se referme derrière lui.
 func _annoncer_cercle() -> void:
 	var fiche: Dictionary = reglages["cercle"]
 	_touches.clear()
+	_centre_fige = Vector3.INF
 	_rayon = float(fiche["rayon"])
 	_vague = load(EFFETS % "cercle").instantiate()
 	montrer(_vague)
@@ -130,7 +143,10 @@ func _suivre_cercle(part: float, _delta: float) -> void:
 	var fiche: Dictionary = reglages["cercle"]
 	var avant := _rayon
 	_rayon = float(fiche["rayon"]) * (1.0 - part)
-	var centre := au_sol(_visee)
+	if _centre_fige == Vector3.INF and _visee.global_position.y - sorcier.terrain.hauteur_du_sol(_visee.global_position) > float(fiche["saute_des_m"]):
+		_centre_fige = au_sol(_visee)
+		sorcier.noter("vague figée : il saute, elle est à %.1f m de lui" % _rayon)
+	var centre := au_sol(_visee) if _centre_fige == Vector3.INF else _centre_fige
 	_vague.suivre(centre, _rayon)
 	for joueur in vivants():
 		var loin: float = ((joueur.global_position - centre) * Vector3(1, 0, 1)).length()
@@ -145,8 +161,7 @@ func _frapper_cercle() -> void:
 	laisser_finir(_vague)
 	if OutilsJoueur.vivant(_visee):
 		sonner("cercle", _visee.global_position)
-		if not _visee in _touches:
-			sorcier.noter("cercle sauté")
+		sorcier.noter("vague reçue" if _visee in _touches else "vague sautée")
 
 
 # --- Jaunes : la griffe, et les deux griffes de suite ------------------------------------
@@ -205,13 +220,22 @@ func _abattre_une_griffe(fiche: Dictionary) -> void:
 
 # --- Grand sort : ton ombre --------------------------------------------------------
 
+# Elle se détache derrière le joueur. Trop d'ombres déjà : il choisit autre chose.
 func lancer_le_grand() -> bool:
 	var joueur := cible()
-	if joueur == null:
+	var fiche: Dictionary = reglages["ton_ombre"]
+	if joueur == null or ombres.size() >= int(fiche["au_plus"]):
 		return false
-	_retirer_ton_ombre()
-	ton_ombre = TonOmbre.new(self, joueur, reglages["ton_ombre"])
-	ton_ombre.finie.connect(_retirer_ton_ombre)
-	sorcier.terrain.add_child(ton_ombre)
+	var derriere: Vector3 = joueur.global_position - joueur.devant() * float(fiche["naissance_m"])
+	var place: Vector3 = sorcier.terrain.place_a_portee(derriere, joueur.global_position, true)
+	if place == Vector3.INF:
+		return false
+	_nees += 1
+	var ombre := TonOmbre.de(self, joueur, fiche, _nees)
+	ombre.position = sorcier.terrain.to_local(place + Vector3.UP * 0.1)
+	sorcier.terrain.add_child(ombre)
+	sorcier.get_node("/root/Sons").jouer_ou("ombre_apparait", "", place)
+	ombres.append(ombre)
+	ombre.mort.connect(func() -> void: ombres.erase(ombre))
 	sorcier.jouer("sort")
 	return true

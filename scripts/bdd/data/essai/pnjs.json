@@ -1,6 +1,7 @@
 [
 	{ "id": "pnj_villageoise",
-	  "rejoint": {"vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0} },
+	  "rejoint": {"vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0},
+	  "reactions": {"tisseombre": {"phrase": "Mon père commençait toujours comme ça.", "rayon_m": 15.0, "recul_m": 0.6, "duree_s": 4.0}} },
 	{ "id": "pnj_marchand", "nom": "Gaspard, marchand de potions", "icone_carte": "res://assets/icones/objets/potion.svg" },
 	{ "id": "necromancien", "vitesse": 6.0, "tient_s": 8.0 },
 	{ "id": "squelette_guerrier", "vitesse": 7.0, "tient_s": 4.0, "degats": 16 },
@@ -71,6 +72,8 @@
 				"argent": [500, 900]
 			}
 		} },
+	{"id": "noye_gabier", "vitesse": 7.0, "tient_s": 6.0, "degats": 18},
+	{"id": "noye_harponneur", "vitesse": 4.0, "tient_s": 9.0, "degats": 20},
 	{"id": "elephant_guerre", "vitesse": 4.5, "tient_s": 12.0},
 	{"id": "gobelin_voleur", "vitesse": 6.3, "tient_s": 4.0}
 ]

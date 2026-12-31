@@ -1,12 +1,12 @@
 shader_type canvas_item;
 // Les chiffres de dégâts en métal (scripts/signes/chiffres.gd). Un seul nœud les dessine
 // tous : la couleur donnée à draw_string dit donc quoi dessiner, pas de quelle couleur.
-//   rouge : la sorte, de 0 à 6 (sur 255) ; vert : 0 le métal, 1 le contour, 0,5 l'entaille.
+//   rouge : la sorte, de 0 à 7 (sur 255) ; vert : 0 le métal, 1 le contour, 0,5 l'entaille.
 
-uniform vec3 haut[7] : source_color;
-uniform vec3 bas[7] : source_color;
-uniform float corps[7];     // hauteur de la police, en pixels
-uniform float chaud[7];     // 0 : du métal froid ; 1 : du fer qui rougeoie
+uniform vec3 haut[8] : source_color;
+uniform vec3 bas[8] : source_color;
+uniform float corps[8];     // hauteur de la police, en pixels
+uniform float chaud[8];     // 0 : du métal froid ; 1 : du fer qui rougeoie
 uniform vec3 contour : source_color = vec3(0.03, 0.02, 0.015);
 
 varying vec2 lieu;
@@ -28,7 +28,7 @@ float grain(vec2 p) {
 }
 
 void fragment() {
-	int k = clamp(int(code + 0.5), 0, 6);
+	int k = clamp(int(code + 0.5), 0, 7);
 	if (quoi > 0.75) {
 		COLOR.rgb = contour;
 	} else if (quoi > 0.25) {

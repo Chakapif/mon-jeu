@@ -1,0 +1,172 @@
+{
+	"_etat": "branché : Mélusine lit la pierre ; Aldric parle (étape « parler », sinon sa fenêtre de montreur s'ouvre) ; puis il se tient sur le chemin du lac, et au lac les dragons sont appelés (scripts/histoire/acte3/appel_du_lac.gd) ; la mort de Cethiel finit l'étape. Le combat ne change pas. À venir : l'eau noire à l'écran. CHOIX PROVISOIRES.",
+	"titre": "La dame du lac",
+	"acte": 3,
+	"lieu": "le lac de Cethiel",
+	"niveau": 40,
+	"etapes": [
+		{
+			"id": "pierre",
+			"type": "parler",
+			"qui": "melusine",
+			"journal": "Mélusine rentre de la pierre du lac. Elle est au marché de la forteresse.",
+			"phrases": [
+				{
+					"qui": "melusine",
+					"texte": "J'ai lu la pierre toute la nuit. Elle dit deux gardiens.",
+					"voix": ""
+				},
+				{
+					"qui": "melusine",
+					"texte": "Que meurent les deux gardiens, et le ciel se fermera.",
+					"voix": ""
+				},
+				{
+					"qui": "melusine",
+					"texte": "Aldric le sait déjà. Il t'attend à l'entrée de l'arène.",
+					"voix": ""
+				}
+			],
+			"memoire": {
+				"vu:pierre": true
+			},
+			"lieu": [
+				70,
+				0,
+				-12
+			],
+			"ou": "au marché de la forteresse, chez Mélusine"
+		},
+		{
+			"id": "aldric",
+			"type": "parler",
+			"qui": "aldric",
+			"journal": "Aldric se met en travers du chemin, à l'entrée de l'arène.",
+			"phrases": [
+				{
+					"qui": "aldric",
+					"texte": "Cethiel n'a jamais attaqué personne.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "Elle regarde le ciel. Elle attend l'autre.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "La dame du lac, c'est Cethiel. Elle est au bord du lac.",
+					"voix": ""
+				},
+				{
+					"qui": "aldric",
+					"texte": "Tu passeras quand même. Ils passent tous.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				128,
+				0,
+				108
+			],
+			"ou": "à l'entrée de l'arène, chez le montreur de bêtes"
+		},
+		{
+			"id": "cethiel",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/appel_du_lac.gd",
+			"cible": "dragon_boss",
+			"trace": "\\[combat\\] Évènement : mort : boss",
+			"exemple": "[combat] Évènement : mort : boss",
+			"journal": "Cethiel, la dame du lac, est au bord du lac. Va la voir.",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Elle meurt la tête tournée vers le ciel. L'eau du lac devient noire.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				67,
+				0,
+				-104
+			],
+			"ou": "au bord du lac de Cethiel"
+		}
+	],
+	"memoire": {
+		"mort:cethiel": true,
+		"fait:lac_noir": true
+	},
+	"donne": {
+		"emplacement": "pieds",
+		"rarete": "rare"
+	},
+	"passe": "Mélusine avait lu la pierre. Aldric s'était mis en travers du chemin. Cethiel est morte la tête tournée vers le ciel. L'eau du lac est devenue noire.",
+	"a_tester": {
+		"commande": "/lieu melusine",
+		"remettre": [
+			"/stop"
+		]
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"si": {
+					"choix:visiteur": "dos"
+				},
+				"texte": "Tu lui as tourné le dos. Moi aussi, une fois.",
+				"voix": ""
+			},
+			{
+				"si": {
+					"choix:visiteur": "reste"
+				},
+				"texte": "Tu l'as laissé parler. Il pleurait ?",
+				"voix": ""
+			},
+			{
+				"si": {},
+				"texte": "Mélusine lit trop vite. Les pierres, elles, ne sont pas pressées.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"si": {},
+				"texte": "Les tombes des géants se sont ouvertes cette nuit. Rien n'en est sorti. Pas encore.",
+				"voix": ""
+			}
+		],
+		"thibault": [
+			{
+				"si": {},
+				"texte": "L'église brûle encore. Quelqu'un y chante.",
+				"voix": ""
+			}
+		],
+		"melusine": [
+			{
+				"si": {
+					"vu:pierre": true
+				},
+				"texte": "Deux gardiens. Je l'ai relue trois fois.",
+				"voix": ""
+			}
+		],
+		"aldric": [
+			{
+				"si": {},
+				"texte": "Tu passeras quand même. Ils passent tous.",
+				"voix": ""
+			}
+		]
+	},
+	"phrases": [
+		{
+			"qui": "",
+			"texte": "Mélusine t'attend au marché de la forteresse.",
+			"voix": ""
+		}
+	]
+}
