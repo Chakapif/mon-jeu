@@ -50,6 +50,7 @@ func debut(pilote, etape: Dictionary) -> bool:
 		return false  # la carte change : le héros d'avant est libéré
 	if _mains == null or _mains.pilote != pilote:
 		_mains = Mains.new(pilote)
+	_chemin.noter = _mains.noter
 	if _defense == null or _mains_combat.heros != pilote._joueur:
 		_mains_combat = Mains10.new(pilote, pilote._joueur)
 		_mains_combat.noter = _mains.noter

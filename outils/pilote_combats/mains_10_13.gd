@@ -16,6 +16,7 @@ extends RefCounted
 ## Chaque geste compte (gestes) et peut aller au journal par « noter » (un Callable).
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const MOUVEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const ECART_RAD := 0.07   # en dessous, il ne tourne plus (comme pilote_alpha.gd, _orienter)
@@ -32,18 +33,13 @@ var _a_lacher: Array[String] = []   # touches tapées à cette image
 var _a_lacher_ensuite: Array[String] = []   # tapées à l'image d'avant : lâchées à celle-ci
 var _clic_a := -100.0
 var _tirs := {}           # ennemi (numéro) -> [sa vie, secondes de tir sans qu'elle baisse]
-var _serre_jusqu_a := -100.0
 var _sans_viser := {}     # ennemi (numéro) -> [depuis quand il le cherche, essais]
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
 var _le_hud: Node = null
 var _tapes_a := {}        # sort -> dernière fois tapé
-var _route := PackedVector3Array()
-var _route_vers := Vector3.INF
-var _route_a := -100.0
-var _repere := Vector3.INF
 var _soigne := false
-var _repere_a := -100.0
+var _chemin := Chemin.new()
 
 
 func _init(p_pilote: SceneTree, p_heros: CharacterBody3D) -> void:
@@ -290,35 +286,14 @@ func en_vue(ennemi: Node3D) -> bool:
 ## Bloqué (un coin d'escalier, un rebord) : pendant deux secondes il suit le chemin point par
 ## point, sans couper les virages, et le chemin est refait.
 func suivre_de_pres() -> void:
-	_serre_jusqu_a = _temps + 2.0
-	_route_a = -100.0
+	_chemin.serrer(2.0)
 
 
 ## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu
 ## (navigation_ennemis.gd, lue), refaite chaque seconde ; tout droit si elle n'est pas prête.
 func prochain_pas(vers: Vector3) -> Vector3:
-	# Il va et vient au coin d'un mur : la route point par point (comme chemin.gd).
-	var ici := heros.global_position
-	if _temps - _repere_a > 3.0:
-		_repere = ici  # une autre marche commence
-		_repere_a = _temps
-	elif _temps - _repere_a >= 2.0:
-		if Vector2(ici.x - _repere.x, ici.z - _repere.z).length() < 3.0 and Vector2(vers.x - ici.x, vers.z - ici.z).length() > 4.0:
-			_serre_jusqu_a = _temps + 5.0
-			_route_a = -100.0
-		_repere = ici
-		_repere_a = _temps
-	if _route_vers.distance_to(vers) > 1.0 or _temps - _route_a > 1.0:
-		_route_a = _temps
-		_route_vers = vers
-		_route = PackedVector3Array()
-		var carte: Node = carte_des_chemins()
-		if carte != null and carte.est_prete():
-			_route = carte.chemin(heros.global_position, vers)
-	for point: Vector3 in _route:
-		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > (0.4 if _temps < _serre_jusqu_a else 1.2):
-			return point
-	return vers
+	_chemin.noter = noter
+	return _chemin.pas(heros, vers, carte_des_chemins())
 
 
 ## À pied jusqu'à [param rayon] m de [param point] (à plat), au plus [param limite_s] s de
@@ -354,7 +329,7 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 			if heros.global_position.distance_to(coince_ici) < 0.8:
 				sauts += 1
 				sauter()
-				_route_a = -100.0  # bloqué : le chemin est refait
+				_chemin.serrer(2.0)  # bloqué : le chemin est refait
 				if sauts <= 3 or sauts % 10 == 0:
 					if noter.is_valid():
 						noter.call("bloqué en %s (%d fois) : un saut" % [heros.global_position.snappedf(0.1), sauts])

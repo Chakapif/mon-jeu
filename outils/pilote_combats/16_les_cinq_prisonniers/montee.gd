@@ -35,6 +35,7 @@ func _init(mains: Mains) -> void:
 	_gardiens = Gardiens.new(mains)
 	_vivres = Vivres.new(mains, mains.joueur().get_tree(), mains.joueur())
 	_vivres.noter = mains.noter
+	_chemin.noter = mains.noter
 
 
 func gardiens_battus() -> int:
