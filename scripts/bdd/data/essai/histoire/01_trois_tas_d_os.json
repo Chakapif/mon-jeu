@@ -58,13 +58,7 @@
 				],
 				"donne": {
 					"potion_vie": 1
-				},
-				"depasse": [
-					25,
-					40,
-					32
-				],
-				"laisse_apres_s": 90
+				}
 			},
 			"phrases_fin": [
 				{
@@ -91,24 +85,14 @@
 			],
 			"ou": "la bête à terre, près du chemin de la forteresse",
 			"en_chemin": {
+				"deja": "loup",
+				"demande": {"groupe": "loup_de_la_carte"},
+				"besoin": {"potion_vie": 1},
+				"dit_besoin": [{"qui": "", "texte": "Une fiole, dans l'herbe, près de la bête.", "voix": ""}],
 				"dit": [
 					{
 						"qui": "",
 						"texte": "Les morts attendent qu'elle finisse.",
-						"voix": ""
-					}
-				],
-				"deja": "loup",
-				"depasse": [
-					-35,
-					-28,
-					30
-				],
-				"laisse_apres_s": 90,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "La bête est restée derrière toi.",
 						"voix": ""
 					}
 				]

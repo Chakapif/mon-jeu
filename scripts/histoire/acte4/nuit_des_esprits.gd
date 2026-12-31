@@ -81,17 +81,23 @@ func _finir() -> void:
 func _sur_ligne(texte: String) -> void:
 	if Deroulement.d_un_essai(texte) or _combat_d_essai():
 		return
-	# Tout élément posé est un esprit vaincu, retenu avec la partie : une étape en retard sur le
-	# combat le rattrape, même le combat fini.
 	if _deroulement != null:
-		for autre: String in TITRES:
-			if _pose(texte, autre):
-				_deroulement.memoire().noter("fait:esprit_%s_vaincu" % autre)
+		retenir(_deroulement.memoire(), texte)
 	if texte.begins_with("[boss final] voix prévue : %s/vaincu" % esprit) or _pose(texte, esprit):
 		get_node("/root/Debug").ligne_notee.disconnect(_sur_ligne)
 		if _deroulement != null:
 			_deroulement.memoire().noter(_vaincu())
 		montrer.call_deferred()
+
+
+## Tout élément posé est un esprit vaincu, retenu avec la partie : une étape en retard sur le combat le
+## rattrape, même le combat fini. Sert aussi à l'étape d'avant (acte3/oeuf_et_dragon.gd).
+static func retenir(memoire, texte: String) -> void:
+	if Deroulement.d_un_essai(texte):
+		return
+	for element: String in TITRES:
+		if _pose(texte, element):
+			memoire.noter("fait:esprit_%s_vaincu" % element)
 
 
 # Sa voix ne dit pas, elle, que le combat est un essai.
