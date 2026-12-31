@@ -32,6 +32,7 @@ func _initialize() -> void:
 
 func _tout() -> void:
 	print("=== Grand monde ===")
+	print("moteur physique : %s" % ProjectSettings.get_setting("physics/3d/physics_engine"))
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	var avant := _parties()
 	root.get_node("Sauvegarde")._automatique = true  # comme une vraie partie, avec fenêtre
@@ -168,7 +169,7 @@ func _tester_quadrillage_et_envol() -> void:
 		plus_haut = maxf(plus_haut, _heros.global_position.y)
 		if not vol.actif() and _heros.is_on_floor():
 			break
-	_verifier(plus_haut > 30.0 and _heros.is_on_floor() and absf(_heros.global_position.y) < 0.1,
+	_verifier(plus_haut > 30.0 and _heros.is_on_floor() and absf(_heros.global_position.y) < 0.05,
 		"il monte à %.0f m, plane et se pose debout en %s" % [plus_haut, Repere.texte_lieu(_heros.global_position)])
 
 
@@ -212,7 +213,9 @@ func _traverser(depart: Vector3, cap: float, nom: String) -> void:
 	var ecart_pas := 0.0
 	var y_min := INF
 	var y_max := -INF
+	var ou_bas := ""
 	var en_l_air := 0
+	var ou_l_air := ""
 	var sauts := 0
 	var derive := 0.0
 	var chevalier_min := Vector3.INF
@@ -233,9 +236,13 @@ func _traverser(depart: Vector3, cap: float, nom: String) -> void:
 			chevalier_max = chevalier_max.max(decale)
 		if pas.length() > 5.0:
 			sauts += 1  # ramené ailleurs : tombé au travers
-		y_min = minf(y_min, ici.y)
+		if ici.y < y_min:
+			y_min = ici.y
+			ou_bas = "image %d, %s" % [images, Repere.texte_lieu(ici)]
 		y_max = maxf(y_max, ici.y)
-		en_l_air += 0 if _heros.is_on_floor() else 1
+		if not _heros.is_on_floor():
+			en_l_air += 1
+			ou_l_air = "image %d, %s" % [images, Repere.texte_lieu(ici)]
 		derive = maxf(derive, absf((ici - depart).dot(travers)))
 		dehors += 0 if _dedans(ici) and _dedans(_camera().global_position) else 1
 		avant = ici
@@ -244,9 +251,11 @@ func _traverser(depart: Vector3, cap: float, nom: String) -> void:
 	# Contre le mur, la touche tenue : il ne passe pas, ne vibre pas.
 	var contre := _heros.global_position
 	var bouge := 0.0
+	var y_contre := INF
 	for i in 60:
 		await physics_frame
 		bouge = maxf(bouge, _heros.global_position.distance_to(contre))
+		y_contre = minf(y_contre, _heros.global_position.y)
 		dehors += 0 if _dedans(_heros.global_position) and _dedans(_camera().global_position) else 1
 	Input.action_release("avancer")
 	_heros.vitesse = vitesse_du_heros
@@ -261,12 +270,14 @@ func _traverser(depart: Vector3, cap: float, nom: String) -> void:
 	_verifier(arrive < 1.0 and arrive > 0.0, "arrivé au bord d'en face en %d images (%.1f s de jeu), à %.2f m du bord" % [
 		images, float(images) / Engine.physics_ticks_per_second, arrive])
 	_verifier(sauts == 0 and y_min > -0.05 and y_max < 0.25 and en_l_air <= 2,
-		"jamais au travers du sol : y de %.3f à %.3f m, %d images en l'air, %d sauts de place" % [y_min, y_max, en_l_air, sauts])
+		"jamais au travers du sol : y de %.3f (%s) à %.3f m, %d images en l'air (la dernière : %s), %d sauts de place" % [
+			y_min, ou_bas, y_max, en_l_air, ou_l_air, sauts])
 	_verifier(ecart_pas < TREMBLEMENT_MAX and derive < 0.05,
 		"sans trembler : le pas s'écarte d'au plus %.2f %% de %.3f m, %.3f m de dérive" % [ecart_pas * 100.0, attendu, derive])
 	_verifier((chevalier_max - chevalier_min).length() < 0.01,
 		"le chevalier reste net sur le héros : écart %.4f m d'un bout à l'autre" % (chevalier_max - chevalier_min).length())
-	_verifier(dehors == 0 and bouge < 0.01, "le mur l'arrête sans vibrer (%.4f m) ; héros et caméra toujours dedans (%d images dehors)" % [bouge, dehors])
+	_verifier(dehors == 0 and bouge < 0.01 and y_contre > -0.05, "le mur l'arrête sans vibrer (%.4f m, y min %.3f) ; héros et caméra toujours dedans (%d images dehors)" % [
+		bouge, y_contre, dehors])
 	_verifier(camera_bouge < 0.002 and _dedans(camera) and _squelette_net(),
 		"au bord, la caméra est immobile (%.4f m) et le squelette net" % camera_bouge)
 
@@ -284,9 +295,12 @@ func _a_pied_au_coin(coin: Vector2, en_marchant: bool) -> void:
 	var y_min := INF
 	var dehors := 0
 	var lieux: Array[Vector3] = []
+	var ou_bas := ""
 	for i in 60 * 8:
 		await physics_frame
-		y_min = minf(y_min, _heros.global_position.y)
+		if _heros.global_position.y < y_min:
+			y_min = _heros.global_position.y
+			ou_bas = "image %d, %s" % [i, Repere.texte_lieu(_heros.global_position)]
 		dehors += 0 if _dedans(_heros.global_position) and _dedans(_camera().global_position) else 1
 		lieux.append(_heros.global_position)
 	Input.action_release("avancer")
@@ -297,7 +311,7 @@ func _a_pied_au_coin(coin: Vector2, en_marchant: bool) -> void:
 		bouge = maxf(bouge, lieu.distance_to(fin))
 	var bords := Vector2(_demi - absf(fin.x), _demi - absf(fin.z))
 	_verifier(bords.x < 1.0 and bords.y < 1.0 and dehors == 0, "%s : coincé dans le coin (%.2f m ; %.2f m des bords), héros et caméra dedans" % [nom, bords.x, bords.y])
-	_verifier(bouge < 0.01 and y_min > -0.05 and _heros.is_on_floor(), "%s : sans vibrer (%.4f m sur la dernière seconde), debout (y min %.3f)" % [nom, bouge, y_min])
+	_verifier(bouge < 0.01 and y_min > -0.05 and _heros.is_on_floor(), "%s : sans vibrer (%.4f m sur la dernière seconde), debout (y min %.3f, %s)" % [nom, bouge, y_min, ou_bas])
 	_verifier(_squelette_net(), "%s : le squelette reste net" % nom)
 
 
@@ -323,7 +337,7 @@ func _en_planant_au_coin(coin: Vector2) -> void:
 		if images > 30 and not vol.actif() and _heros.is_on_floor():
 			break
 	var fin := _heros.global_position
-	_verifier(not vol.actif() and _heros.is_on_floor() and absf(fin.y) < 0.1,
+	_verifier(not vol.actif() and _heros.is_on_floor() and absf(fin.y) < 0.05,
 		"%s : posé debout en %s après %.1f s" % [nom, Repere.texte_lieu(fin), float(images) / Engine.physics_ticks_per_second])
 	_verifier(dehors == 0 and sauts == 0 and y_min > -0.05, "%s : jamais dehors ni au travers du sol (y min %.3f, %d images dehors)" % [nom, y_min, dehors])
 

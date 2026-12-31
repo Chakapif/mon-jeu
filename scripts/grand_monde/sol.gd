@@ -17,6 +17,8 @@ const SHADER := preload("res://scripts/grand_monde/sol.gdshader")
 const CARRE_M := 128.0
 const EPAISSEUR_SOL_M := 2.0
 const EPAISSEUR_MUR_M := 2.0
+## Les murs descendent sous le sol : un bas de mur au ras du sol repousserait le héros vers le bas.
+const PIED_MUR_M := 50.0
 
 
 static func construire(carte: Node3D, fiche: Dictionary) -> void:
@@ -74,12 +76,12 @@ static func _poser_le_bord(carte: Node3D, cote: float, bord: Dictionary) -> void
 		var sens: Vector3 = cote_nom[1]
 		var le_long := absf(sens.z) > 0.5  # mur nord ou sud : il court selon x
 		var forme := BoxShape3D.new()
-		forme.size = Vector3(cote + 2.0 * EPAISSEUR_MUR_M, haut, EPAISSEUR_MUR_M) if le_long \
-			else Vector3(EPAISSEUR_MUR_M, haut, cote + 2.0 * EPAISSEUR_MUR_M)
+		forme.size = Vector3(cote + 2.0 * EPAISSEUR_MUR_M, haut + PIED_MUR_M, EPAISSEUR_MUR_M) if le_long \
+			else Vector3(EPAISSEUR_MUR_M, haut + PIED_MUR_M, cote + 2.0 * EPAISSEUR_MUR_M)
 		var mur := CollisionShape3D.new()
 		mur.name = cote_nom[0]
 		mur.shape = forme
-		mur.position = sens * ecart + Vector3(0.0, haut / 2.0, 0.0)
+		mur.position = sens * ecart + Vector3(0.0, (haut - PIED_MUR_M) / 2.0, 0.0)
 		limite.add_child(mur)
 		var pan := BoxMesh.new()
 		pan.size = Vector3(cote, visible, 0.1) if le_long else Vector3(0.1, visible, cote)
