@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 
 # On ne cherche pas un loup de 17 m : tant que le joueur ne tient pas la vue, elle tourne juste
 # assez pour le garder à « garde_deg » du centre, et lève les yeux pour ne pas couper le haut de
-# sa tête (« tete_marge_deg » sous le bord). Tenue (un bouton de souris), elle est au joueur.
+# sa tête (« tete_marge_deg » sous le bord), sans jamais faire sortir le héros par le bas. Tenue (un bouton de souris), elle est au joueur.
 func _process(delta: float) -> void:
 	if _vue == null or not is_instance_valid(_vue) or garm == null or not garm.en_combat() or _vue.en_rotation():
 		return
@@ -87,8 +87,12 @@ func _process(delta: float) -> void:
 	var tete: Vector3 = garm.os_du_corps("head") + Vector3.UP * float(fiche["tete_haut_m"]) - camera.global_position
 	var monte := atan2(tete.dot(camera.global_basis.y), tete.dot(-camera.global_basis.z))
 	var bord := deg_to_rad(camera.fov / 2.0 - float(fiche["tete_marge_deg"]))
-	if monte > bord:
-		_vue.tourner(0.0, minf(monte - bord, vitesse), false)
+	# Jamais au point de perdre le héros par le bas : le joueur se voit d'abord.
+	var pieds: Vector3 = get_tree().get_first_node_in_group("joueur").global_position - camera.global_position
+	var marge_bas := bord + atan2(pieds.dot(camera.global_basis.y), pieds.dot(-camera.global_basis.z))
+	var lever := minf(monte - bord, marge_bas)
+	if lever > 0.001:
+		_vue.tourner(0.0, minf(lever, deg_to_rad(float(fiche["leve_deg_s"])) * delta), false)
 		if duree - _tete_notee > 5.0:
 			_noter("caméra : le haut de sa tête sortait de l'image (%.0f° au-dessus du centre), elle lève les yeux" % rad_to_deg(monte))
 		_tete_notee = duree

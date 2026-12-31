@@ -276,7 +276,10 @@ func _taille() -> void:
 	var objectif: Camera3D = bras.get_node("Camera3D")
 	var tete: Vector3 = _lui.os_du_corps("head") + Vector3.UP * float(_lui.regles["camera"]["tete_haut_m"]) - objectif.global_position
 	var monte := rad_to_deg(atan2(tete.dot(objectif.global_basis.y), tete.dot(-objectif.global_basis.z)))
-	_verifier(monte <= objectif.fov / 2.0, "le haut de sa tête est dans l'image (%.0f° au-dessus du centre, bord à %.0f°)" % [monte, objectif.fov / 2.0])
+	var pieds: Vector3 = _heros.global_position - objectif.global_position
+	var bas := rad_to_deg(atan2(pieds.dot(objectif.global_basis.y), pieds.dot(-objectif.global_basis.z)))
+	_verifier(bas >= -objectif.fov / 2.0 and (monte <= objectif.fov / 2.0 or bas < -objectif.fov / 2.0 + float(_lui.regles["camera"]["tete_marge_deg"]) + 1.0),
+		"le héros reste dans l'image (%.0f° sous le centre) et le haut de sa tête aussi, sauf si le héros en sortirait (%.0f° au-dessus, bord à %.0f°)" % [-bas, monte, objectif.fov / 2.0])
 	_lui.regles["reveil_m"] = 0.0
 	_lui.regles["reveil_tout_pres_m"] = 0.0
 	_lui._se_recoucher()

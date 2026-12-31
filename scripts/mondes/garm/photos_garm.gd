@@ -95,19 +95,19 @@ func _profil(cour: Node3D, garm: Node3D) -> void:
 	# le héros entre elle et lui, à 12 m d'elle.
 	var o := garm.global_position
 	var avant: Vector3 = garm.avant()
-	var vise: Vector3 = o + avant * 3.0 + Vector3.UP * 7.0
+	var vise: Vector3 = o + avant * 3.0 + Vector3.UP * 10.0
 	var depuis := Vector3.INF
 	for sens: float in [1.0, -1.0]:
 		for degres: float in [0.0, 12.0, -12.0, 24.0, -24.0, 36.0]:
 			var cote: Vector3 = avant.cross(Vector3.UP).rotated(Vector3.UP, deg_to_rad(degres)) * sens
-			var ici := o + avant * 8.0 + cote * 26.0 + Vector3.UP * 3.0
+			var ici := o + avant * 8.0 + cote * 32.0 + Vector3.UP * 3.0
 			if depuis == Vector3.INF and _a_vue(cour, ici, [garm.os_du_corps("spine_05"), garm.os_du_corps("neck_02"), garm.os_du_corps("head")]):
 				depuis = ici
 	if depuis == Vector3.INF:
 		print("[!] aucune place sans fût devant lui : vue de côté quand même")
-		depuis = o + avant * 8.0 + avant.cross(Vector3.UP) * 26.0 + Vector3.UP * 3.0
+		depuis = o + avant * 8.0 + avant.cross(Vector3.UP) * 32.0 + Vector3.UP * 3.0
 	var vers_lui := Vector3(vise.x - depuis.x, 0.0, vise.z - depuis.z).normalized()
-	_heros.global_position = Vector3(depuis.x, o.y + 0.2, depuis.z) + vers_lui * 12.0 + vers_lui.cross(Vector3.UP) * 2.5
+	_heros.global_position = Vector3(depuis.x, o.y + 0.2, depuis.z) + vers_lui * 14.0 + vers_lui.cross(Vector3.UP) * 2.5
 	_heros.cap = atan2(vers_lui.x, vers_lui.z)
 	for i in 30:
 		await physics_frame
