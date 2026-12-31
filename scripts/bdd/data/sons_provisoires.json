@@ -261,6 +261,28 @@
 			"hauteur": 0.06,
 			"portee": 70
 		},
+		"garm_elan": {
+			"fichiers": [
+				"res://assets/sons/provisoires/garm_elan_1.ogg",
+				"res://assets/sons/provisoires/garm_elan_2.ogg",
+				"res://assets/sons/provisoires/garm_elan_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.06,
+			"portee": 60
+		},
+		"garm_griffe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/garm_griffe_1.ogg",
+				"res://assets/sons/provisoires/garm_griffe_2.ogg",
+				"res://assets/sons/provisoires/garm_griffe_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.08,
+			"portee": 50
+		},
 		"garm_pas": {
 			"fichiers": [
 				"res://assets/sons/provisoires/garm_pas_1.ogg",
@@ -321,6 +343,17 @@
 			"provisoire": true,
 			"volume_db": -6,
 			"portee": 70
+		},
+		"navire_trappe_frappe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/navire_trappe_frappe_1.ogg",
+				"res://assets/sons/provisoires/navire_trappe_frappe_2.ogg",
+				"res://assets/sons/provisoires/navire_trappe_frappe_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -4,
+			"hauteur": 0.06,
+			"portee": 18
 		},
 		"ombre_apparait": {
 			"fichiers": [

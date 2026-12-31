@@ -516,7 +516,7 @@ func _se_ramasser(delta: float) -> void:
 	_signe.suivre(clampf(_depuis / _annonce, 0.0, 1.0))
 	if _reste <= 0.0:
 		corps.tenir("bond" if _coup_nom == "bond" else "debout")
-		get_node("/root/Sons").jouer("coup_brutal", global_position)
+		_son_du_coup("elan")
 		_changer(Garm.BOND, _vole)
 
 
@@ -601,7 +601,7 @@ func _mordre(delta: float) -> void:
 	if _reste > 0.0:
 		return
 	_lacher_le_signe(true)
-	get_node("/root/Sons").jouer("coup_brutal", global_position)
+	_son_du_coup("elan")
 	var combat := _joueur.get_node("CombatJoueur")
 	if vers.length() > float(fiche["portee_m"]) or absf(_joueur.global_position.y - global_position.y) > 2.2:
 		fait.emit("evite", "morsure")
@@ -640,13 +640,18 @@ func _preparer_l_eventail(nom := "griffe") -> void:
 	_changer(Garm.GRIFFE, _annonce)
 
 
+# Son élan et ses griffes ont leur son (garm.json, « sons ») ; sans les sons provisoires, l'ancien coup.
+func _son_du_coup(quoi: String) -> void:
+	get_node("/root/Sons").jouer_ou(str(regles["sons"].get(quoi, "")), "coup_brutal", global_position)
+
+
 func _griffer(delta: float) -> void:
 	_tourner_vers(_sens, delta, 500.0)
 	_signe.suivre(clampf(_depuis / _annonce, 0.0, 1.0))
 	if _reste > 0.0:
 		return
 	corps.mordre(0.1)
-	get_node("/root/Sons").jouer("coup_brutal", global_position)
+	_son_du_coup("griffe")
 	var pouvoirs: Node = _joueur.get_node("CombatJoueur").pouvoirs if _joueur != null else null
 	if _joueur != null and _est_dans_la_zone(_joueur) and not (pouvoirs != null and pouvoirs.en_esquive()):
 		_blesser(_coup_nom, _sens)

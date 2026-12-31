@@ -1372,5 +1372,74 @@
    "hauteur": 0.06,
    "portee": 30
   }
+ },
+ "garm_elan": {
+  "clips": [
+   [
+    "dev",
+    "422498"
+   ],
+   [
+    "dev",
+    "209075"
+   ],
+   [
+    "dev",
+    "390852"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=3500,bass=g=5:f=90,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 1.2,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.06,
+   "portee": 60
+  }
+ },
+ "garm_griffe": {
+  "clips": [
+   [
+    "dev",
+    "398111"
+   ],
+   [
+    "dev",
+    "402238"
+   ],
+   [
+    "dev",
+    "394103"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.72,aresample=44100,lowpass=f=4000,bass=g=5:f=90,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 0.7,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.08,
+   "portee": 50
+  }
+ },
+ "navire_trappe_frappe": {
+  "clips": [
+   [
+    "dev",
+    "389798"
+   ],
+   [
+    "dev",
+    "144946"
+   ],
+   [
+    "dev",
+    "413270"
+   ]
+  ],
+  "filtre": "lowpass=f=1100,bass=g=4:f=120,aecho=0.6:0.5:40:0.3",
+  "duree_s": 1.0,
+  "jeu": {
+   "volume_db": -4,
+   "hauteur": 0.06,
+   "portee": 18
+  }
  }
 }

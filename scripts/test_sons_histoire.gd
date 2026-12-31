@@ -1,12 +1,14 @@
 extends SceneTree
 ## Les moments forts de l'histoire ont leur son provisoire, entendu de sa source et jamais
 ## deux fois le même : porte du château, feu du phare, navire (bois et cloche), gardien des
-## orages (éveil, coup), Garm (réveil, pas), dragon qui se pose, ombre chez Sauron.
+## orages (éveil, coup), Garm (réveil, pas, élan, griffes), dragon qui se pose, ombre chez Sauron,
+## les coups sous la trappe clouée du navire.
 ## Puis Garm pour de vrai : il se lève en grondant, et ses pas font trembler la cour.
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . -s res://scripts/test_sons_histoire.gd
 
 const SONS := ["porte_chateau_ouvre", "porte_chateau_ferme", "phare_feu_prend", "navire_grince", "navire_cloche",
-	"gardien_orages_eveil", "gardien_orages_frappe", "garm_reveil", "garm_pas", "dragon_se_pose", "ombre_apparait"]
+	"gardien_orages_eveil", "gardien_orages_frappe", "garm_reveil", "garm_pas", "dragon_se_pose", "ombre_apparait",
+	"garm_elan", "garm_griffe", "navire_trappe_frappe"]
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
 
 var _echecs := 0
@@ -57,6 +59,8 @@ func _les_fiches() -> void:
 	var garm := _lire("res://scripts/bdd/data/garm.json")
 	_verifier(garm["sons"]["reveil"] == "garm_reveil" and garm["sons"]["pas"] == "garm_pas" and float(garm["sons"]["pas_m"]) > 1.0,
 		"Garm : son réveil et ses pas %s" % [garm["sons"]])
+	_verifier(garm["sons"].get("elan") == "garm_elan" and garm["sons"].get("griffe") == "garm_griffe", "Garm : son élan et ses griffes")
+	_verifier(navire["trappe"]["son"] == "navire_trappe_frappe", "le navire : les coups sous la trappe")
 
 
 func _jouer_ou() -> void:
@@ -116,4 +120,12 @@ func _garm() -> void:
 		if trouve != null:
 			fichiers[trouve.get_string()] = true
 	print("  pas joués : ", fichiers.keys())
+	# Son élan et ses griffes : leur son à eux, plus le coup brutal emprunté.
+	_lignes.clear()
+	root.get_node("Sons")._dernier.clear()
+	garm._son_du_coup("elan")
+	garm._son_du_coup("griffe")
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_elan en "))
+		and _lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_griffe en ")),
+		"son élan et ses griffes ont leur son %s" % [_lignes.filter(func(l: String) -> bool: return l.contains("son provisoire"))])
 	monde.free()

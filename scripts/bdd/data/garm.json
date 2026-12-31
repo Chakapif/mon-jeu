@@ -24,7 +24,7 @@
 	"reveil_tout_pres_m": 8.0,
 	"reveil_s": 2.4,
 	"_sons": "Évènements de sons.json ou des sons provisoires : son grondement quand il se lève, ses pas tous les pas_m mètres courus. Choix provisoires.",
-	"sons": {"reveil": "garm_reveil", "pas": "garm_pas", "pas_m": 2.6},
+	"sons": {"reveil": "garm_reveil", "pas": "garm_pas", "pas_m": 2.6, "elan": "garm_elan", "griffe": "garm_griffe"},
 	"court_m_s": 12.0,
 	"aux_talons_m": 3.4,
 	"tourne_deg_s": 130,

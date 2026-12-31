@@ -52,6 +52,12 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `gardien_orages_frappe_1.ogg` | Big impact.wav | AudioPapkin | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/430977/ |
 | `gardien_orages_frappe_2.ogg` | Heavy Impacts | RICHERlandTV | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/232358/ |
 | `gardien_orages_frappe_3.ogg` | Body fall_01.wav | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/346695/ |
+| `garm_elan_1.ogg` | Swinging staff whoosh (low) 08.wav | Nightflame | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/422498/ |
+| `garm_elan_2.ogg` | Big Swipe.wav | LukeSharples | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/209075/ |
+| `garm_elan_3.ogg` | DogPlaySnarls02.wav | nickyg11p | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/390852/ |
+| `garm_griffe_1.ogg` | sideswipe.wav | toadpuppy | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/398111/ |
+| `garm_griffe_2.ogg` | Simple Swoosh_04.wav | s-cheremisinov | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/402238/ |
+| `garm_griffe_3.ogg` | Multi- Swish | deleted_user_6479820 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/394103/ |
 | `garm_pas_1.ogg` | bmb0.wav | suzenako | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388553/ |
 | `garm_pas_2.ogg` | bmb1.wav | suzenako | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388552/ |
 | `garm_pas_3.ogg` | Body fall_04.wav | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/346692/ |
@@ -67,6 +73,9 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `navire_cloche_3.ogg` | HF-Request Harbor Bell [remix]Glaneurdesonsriver.wav | hello_flowers | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/31107/ |
 | `navire_grince_1.ogg` | creaking sailing boat.wav | jimsim | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/411087/ |
 | `navire_grince_2.ogg` | SHIP SOUND REQUEST!.wav | hello_flowers | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/31006/ |
+| `navire_trappe_frappe_1.ogg` | Heavy Knock on Door.wav | krnash | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/389798/ |
+| `navire_trappe_frappe_2.ogg` | Knock_3b.wav | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/144946/ |
+| `navire_trappe_frappe_3.ogg` | Door Knock | Timmeh515 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413270/ |
 | `ombre_apparait_1.ogg` | Shadows | carmsie | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/271634/ |
 | `ombre_apparait_2.ogg` | WindWhistleReverb2.wav | ciaranm758 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/422863/ |
 | `ombre_apparait_3.ogg` | RavenWhoosh1a.wav | AlanCat | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/392404/ |

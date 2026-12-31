@@ -73,14 +73,15 @@ func _physics_process(delta: float) -> void:
 		_arracher(planches.pop_back())
 
 
-# Trois coups, un silence. Rien d'écrit : on le voit au bois qui saute.
+# Trois coups, un silence. Rien d'écrit : on le voit au bois qui saute, et on l'entend de près
+# (portée du son, sons_provisoires.json). La pause arrête ce compte avec le reste.
 func _faire_frapper(delta: float) -> void:
 	_frappe_dans -= delta
 	if _frappe_dans > 0.0:
 		return
 	_frappe_dans = float(_fiche["frappe_toutes_les_s"]) * randf_range(0.8, 1.3)
 	if _fiche["son"] != "":
-		get_node("/root/Sons").jouer(_fiche["son"], global_position)
+		get_node("/root/Sons").jouer_ou(_fiche["son"], "", global_position)
 	for planche in planches:
 		var pose: float = (planche.get_meta("place") as Vector3).y
 		var saute := planche.create_tween()
