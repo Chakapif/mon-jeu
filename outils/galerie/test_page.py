@@ -5,9 +5,11 @@ Dossier temporaire et sujet d'exemple. Un relais, entre la page et la galerie, p
 Sans Firefox, ces tests sont sautés."""
 import http.server
 import json
+import os
 import pathlib
 import queue
 import shutil
+import signal
 import socket
 import subprocess
 import tempfile
@@ -87,6 +89,7 @@ class Relais(http.server.BaseHTTPRequestHandler):
 @unittest.skipUnless(shutil.which("firefox"), "Firefox n'est pas installé ici")
 class Page(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(signal.signal, signal.SIGTERM, signal.signal(signal.SIGTERM, self.couper))
         self.dossier = pathlib.Path(tempfile.mkdtemp(prefix="galerie-page-"))
         self.addCleanup(shutil.rmtree, self.dossier, ignore_errors=True)
         port = port_libre()
@@ -132,6 +135,11 @@ class Page(unittest.TestCase):
                 self.assertIsNone(lire()[2])
         self.firefox.wait(30)
         self.firefox = None
+
+    def couper(self, *_):
+        """Essai coupé, par « timeout » par exemple : ferme quand même Firefox et la galerie d'essai."""
+        self.doCleanups()
+        os._exit(143)
 
     def fermer(self):
         if self.firefox:
