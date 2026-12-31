@@ -1,7 +1,7 @@
 # Les pirates
 
 ## Des îles pirates tout autour du monde
-- **Quoi** : des pirates un peu partout en mer, sur leurs îles. Chaque groupe ressemble à la région d'en face : ses bateaux, ses habits, ses raisons.
+- **Quoi** : la mer a ses équipages, chacun sur ses îles. Chaque groupe ressemble à la région d'en face : ses bateaux, ses habits, ses raisons.
 - **Pourquoi** : la mer se peuple, et chaque côte a son danger à elle.
 - **Lié à** : [la mer](../04-lieux/la-mer.md), [le découpage](../02-carte/decoupage.md)
 - **État** : décidée

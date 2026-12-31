@@ -1,7 +1,7 @@
 # La magie et les regards
 
 ## L'accueil dépend de la magie
-- **Quoi** : à Mornuit, un Tisseombre ou un démoniste ne risque rien, alors qu'un prêtre ou un paladin est en danger. Chez ceux d'en face, c'est le contraire.
+- **Quoi** : Mornuit protège ceux qui pratiquent l'ombre, comme le Tisseombre et le démoniste. Elle se méfie de la lumière, celle du prêtre et du paladin. D'autres pays font l'opposé.
 - **Pourquoi** : le joueur ne traverse pas le même monde selon ce qu'il pratique.
 - **Lié à** : [Mornuit](../05-habitants/peuples/4-mornuit.md), [Arvance](../05-habitants/peuples/1-arvance.md), [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md)
 - **État** : décidée

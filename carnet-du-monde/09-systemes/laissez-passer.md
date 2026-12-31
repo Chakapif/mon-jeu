@@ -17,7 +17,7 @@ Trois points ne sont pas décidés. Les sections d'après n'en donnent que des p
 - **Les vrais** : ils portent un sceau de Haeryong, dont c'est la spécialité. Les nomades en ont parce qu'ils passent partout.
 - **Les faux** : les pirates d'Arzour en vendent, moins chers.
 - **Le nom écrit dessus** : celui d'un autre, parfois d'un mort. Quelqu'un peut le reconnaître.
-- **Sa durée** : il vaut pour un seul royaume, et pour un temps. Il s'use à chaque porte, ou il expire.
+- **Sa durée** : il vaut pour un seul pays, et pour un temps. Il s'use à chaque porte, ou il expire.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Ce qu'il fait, ce qu'il ne fait pas
@@ -41,9 +41,14 @@ Trois points ne sont pas décidés. Les sections d'après n'en donnent que des p
 - **Lié à** : M23, [le marché de nuit](./butin-et-marchands.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
-## Trois points à éclaircir
+## Dans un pays morcelé
+- **Quoi** : chez les Hrafnar et à Tsurugikawa, personne ne commande partout. Il y a donc un papier par clan, ou un par vallée.
+- **Ce que ça change** : on choisit par qui on entre. Le papier d'un clan peut fâcher le voisin.
+- **Lié à** : [qui est uni, qui ne l'est pas](../03-histoire/conflits.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Deux points à éclaircir
 - **Quand la caravane est loin** : si elle seule vend ces papiers, Mornuit reste fermée pendant des heures. Il faudrait qu'un nomade reste au marché de nuit. Les entrées sans papier restent ouvertes.
-- **Dans un pays morcelé** : chez les Hrafnar ou à Tsurugikawa, personne ne commande partout. Un papier du royaume n'y vaudrait rien : ce serait un par clan, ou un par vallée.
 - **Pour sortir de Mornuit** : sa faute proposée est de ne laisser repartir personne. Le papier devrait donc servir aussi au retour.
-- **Lié à** : [qui est uni, qui ne l'est pas](../03-histoire/conflits.md), [Mornuit](../05-habitants/peuples/4-mornuit.md)
+- **Lié à** : [Mornuit](../05-habitants/peuples/4-mornuit.md)
 - **État** : à trancher

@@ -1,6 +1,6 @@
 # L'Ordre du Repos
 
-L'idée de départ est **retenue** : des paladins et des inquisiteurs brûlent des villages. Le nom et les détails sont proposés le 31/12/2026, pas choisis.
+L'idée de départ est **retenue** : un ordre met le feu à des villages, pour empêcher les morts de marcher. Le nom et les détails sont proposés le 31/12/2026, pas choisis.
 
 ## Qui ils sont
 - **Quoi** : un ordre de chevaliers et de juges, en Arvance. Pour eux, un mort qui se relève souffre, et seul le feu lui rend le repos.
