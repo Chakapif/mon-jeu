@@ -71,7 +71,7 @@ Des moyennes, comme si tout était réparti également. En vrai, les villages se
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Les sept villes
-Arvance (la capitale), Hrafnar, Haeryong, Tsurugikawa, Arzour, Iarou, Mornuit. Les noms peuvent changer : voir [les peuples](../05-habitants/peuples/LISEZMOI.md).
+Arvance (la capitale), Hrafnar, Haeryong, Tsurugikawa, Arzour, Iarou, Mornuit. Les peuples de Haeryong, Tsurugikawa et Iarou sont choisis, les quatre autres pas encore. Les noms peuvent changer : voir [les peuples](../05-habitants/peuples/LISEZMOI.md).
 
 ## Les autres peuples n'ont pas de ville ordinaire
 | Peuple | Comment il vit |

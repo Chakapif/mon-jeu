@@ -25,4 +25,5 @@ Tout ce qui est ici est **décidé**. Inutile de le reproposer.
 - Aucun texte à lire en plein combat, rien au milieu de l'écran.
 - Aucune mise en garde contre la mort, aucune difficulté qui baisse.
 - Aucune classe à choisir au départ.
+- Pas de peuple de cavaliers ailés.
 - Pas de dégâts quand on s'écrase en planeur.

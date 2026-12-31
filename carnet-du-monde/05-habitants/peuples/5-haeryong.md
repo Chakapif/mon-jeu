@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : la mer, avec sa rivale et cliente Arzour ; au dedans, le roi mort, ses héritiers vivants et les ministres. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : le palais lui-même, ses toits et ses murs ; les gens de la cour et leurs habits ; les maisons du peuple ; des armes.
 - **À savoir** : les morts se relèvent depuis cent ans seulement. Un seul roi suffit donc : personne ne se souvient d'en avoir connu un autre.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.

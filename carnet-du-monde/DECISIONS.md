@@ -22,6 +22,8 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | La réputation n'est jamais une simple barre qui se remplit. |
 | 31/12/2026 | Des îles pirates entourent le monde. Chaque groupe de pirates ressemble à la région d'en face. |
 | 31/12/2026 | Un peuple de nains vit dans certaines montagnes, jamais dans toutes. Son nom et ses détails sont proposés. |
+| 31/12/2026 | Six peuples sont choisis : Haeryong, Tsurugikawa, Anthuy, Iarou, Kéris et les Harrimendi (les nains). C'est le peuple et son allure qui sont choisis ; les détails restent proposés. |
+| 31/12/2026 | Pas de peuple de cavaliers ailés. |
 | 31/12/2026 | Il y a des elfes et des trolls. Où ils vivent et qui ils sont : c'est proposé. |
 | 31/12/2026 | Chaque peuple est le meilleur dans une chose, que les autres n'ont pas. |
 | 31/12/2026 | Les morts sont les meilleurs en potions et en alchimie. Les chevaliers, en armes et en armures. Les nomades, en commerce. |

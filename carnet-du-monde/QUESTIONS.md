@@ -93,12 +93,11 @@ Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont s
 - À régler avec : Garm, attendu à la fois dans son monde et dans des ruines enneigées de la carte.
 - Conseil : C, trois portails au plus.
 
-### M15. Quels peuples garde-t-on ?
-Ils sont dix-sept, avec un peuple sous la mer, des nains, des elfes et des trolls, voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
-- A. **Trois ou quatre pour l'alpha**, faits à fond : par exemple Arvance, les Hrafnar, Mornuit et les Tudvaen, dont on a déjà beaucoup de modèles.
-- B. **Sept**, un par ville, une région après l'autre.
-- C. **Tous**, placés deux par région comme dans [le découpage proposé](./02-carte/decoupage.md).
-- Conseil : A d'abord. Les autres arrivent quand leur région s'ouvre. Voir [dans quel ordre on construit](./02-carte/ordre-de-construction.md).
+### M15. Quels autres peuples garde-t-on, et lesquels construit-on d'abord ?
+**Six sont déjà choisis** : Haeryong, Tsurugikawa, Anthuy, Iarou, Kéris et les Harrimendi. Voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
+- **Pas encore de réponse pour les onze autres** : Arvance, les Hrafnar, les Tudvaen, Mornuit, Arzour, les Varechs, Kokhtal, les Bergbuar, Nokor Roeus, les Aulnes et les trolls.
+- **À construire d'abord** : A. Arvance, puis ses voisins, comme dans [l'ordre proposé](./02-carte/ordre-de-construction.md). B. Arvance, puis un des six peuples déjà choisis.
+- Conseil : montrer d'abord Arvance, les Hrafnar et Mornuit. L'ordre proposé repose sur eux, et ils n'ont pas encore été choisis.
 
 ### M6. Le château tombe à l'acte 2 : que devient le centre du monde ?
 S'il est au milieu de la carte, tout le reste du jeu se passe autour d'une ruine.
