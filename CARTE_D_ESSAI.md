@@ -178,6 +178,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
 | Passer une scène : maintenir Espace | jouable |
+| Les terres du Nord | jouable |
 | Le paysage autour du grand chemin, après le lac | jouable |
 | Petites barres de vie des deux dragons | jouable |
 | Petites fenêtres à l'écran | jouable |
@@ -3098,6 +3099,23 @@ Pendant l'arrivée de Cethiel, son retour, la mort du Sorcier et le retour du so
 | Temps à tenir la touche (s) | 1 | 1 | `scripts/bdd/data/passer_les_scenes.json` |
 | Temps où l'aide se montre (s) | 5 | 5 | `scripts/bdd/data/passer_les_scenes.json` |
 | Vitesse de la fin de la scène | 25 | 25 | `scripts/bdd/data/passer_les_scenes.json` |
+
+## Les terres du Nord
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Un second pays, quatre fois plus grand, collé au nord de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.
+
+- **Où** : Par la porte du nord de la muraille, puis le défilé. C'est le seul passage.
+- **Comment l'essayer** : Marcher vers la porte du nord. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.
+- **Pour le mettre dans le jeu** : Rien pour l'instant : le passage demande la muraille, qui n'existe que sur la carte d'essai. Allumé sur la carte d'essai par essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| À quelle distance de la porte il se prépare (m) | 150 | 150 | `scripts/bdd/data/pays_voisin.json` |
+| À quelle distance il s'en va (m) | 260 | 260 | `scripts/bdd/data/pays_voisin.json` |
+| Temps pris à chaque image pour le poser (ms) | 4 | 4 | `scripts/bdd/data/pays_voisin.json` |
+| Largeur du passage (m) | 7.8 | 7.8 | `scripts/bdd/data/pays_voisin.json` |
 
 ## Le paysage autour du grand chemin, après le lac
 
