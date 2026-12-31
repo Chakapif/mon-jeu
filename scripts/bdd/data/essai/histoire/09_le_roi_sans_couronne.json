@@ -76,6 +76,46 @@
 					"si": {
 						"non:passe:09_le_roi_sans_couronne/trone": true
 					}
+				},
+				{
+					"qui": "",
+					"texte": "Du toit du donjon, le vent porte loin. Plus loin que tes jambes.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/trone": true
+					}
+				}
+			]
+		},
+		{
+			"id": "toit",
+			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[vol\\] décollage en .* : tremplin, toit du donjon",
+			"exemple": "[vol] décollage en (104.0, 13.3, 2.6) : tremplin, toit du donjon",
+			"journal": "Le souffle du toit du donjon porte vers le tumulus.",
+			"lieu": [
+				105,
+				13,
+				3
+			],
+			"ou": "sur le toit du donjon, dans le souffle",
+			"en_chemin": {
+				"depasse": [
+					-60,
+					-40,
+					70
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le vent te prend. La forteresse rapetisse sous toi.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/toit": true
+					}
 				}
 			]
 		},

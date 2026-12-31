@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 69 sur le chemin de l'histoire, 44 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 71 sur le chemin de l'histoire, 42 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -32,7 +32,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 — le vieux roi sur son trône : quête 9, après Thibault | dans l'histoire | par la quête 2 |  |
-| Le donjon ouvert, son toit, le coffre du héros |  | à mettre dans l'histoire | à pied |  |
+| Le donjon ouvert, son toit, le coffre du héros | 9 — après Thibault : le vieux roi dans la grande salle, puis le souffle du toit ; faits ou laissés | dans l'histoire | par la quête 9 |  |
 | La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
 | Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
@@ -171,7 +171,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Nager, plonger |  | partout | dès la partie neuve |  |
-| Le planeur (du tremplin, du toit du donjon) |  | à mettre dans l'histoire | à pied |  |
+| Le planeur (du tremplin, du toit du donjon) | 9 — le souffle du toit du donjon (quête 9) ; celui du grand chemin (quête 1) | dans l'histoire | par la quête 9 |  |
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu |  | à mettre dans l'histoire | à pied |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
