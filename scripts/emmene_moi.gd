@@ -158,7 +158,7 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 		return "Le pont des îles n'existe pas encore : les îles sortent du lac quand les dragons viennent.\n/lieu cethiel : pour l'essayer tout de suite"
 	var cibles := _cibles(arbre, lieu, iles)
 	if cibles.is_empty():
-		return "« %s » n'est pas sur cette carte en ce moment." % lieu["id"]
+		return lieu.get("absent", "« %s » n'est pas sur cette carte en ce moment." % lieu["id"])
 	for cible: Vector3 in cibles:
 		var place: Variant = _place_sure(heros, abri, cible, float(lieu.get("de_m", 0.0 if lieu.has("decale") or lieu.has("lieu") else CONTRE_M)))
 		if place == null:
