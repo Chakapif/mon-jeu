@@ -565,12 +565,12 @@ func longue_vue_portee() -> String:
 	return personnage.equipement.obtenir(PLACE_LONGUE_VUE)
 
 
-## Celle du sac, la divine d'abord ; "" s'il n'y en a pas.
+## Celle du sac, la sienne d'abord (sa_longue_vue()) ; "" s'il n'y en a pas qu'il puisse prendre.
 func longue_vue_du_sac() -> String:
-	if inventaire.possede(LONGUE_VUE):
-		return LONGUE_VUE
+	if inventaire.possede(sa_longue_vue()):
+		return sa_longue_vue()
 	for cle: String in inventaire.vers_dictionnaire():
-		if est_une_longue_vue(cle):
+		if est_une_longue_vue(cle) and refus_d_equiper(cle) == "":
 			return cle
 	return ""
 
