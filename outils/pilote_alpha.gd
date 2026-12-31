@@ -1876,6 +1876,8 @@ func _s_equiper_du_sac() -> void:
 			var cle := str(c.get("cle")) if c.get("cle") != null else ""
 			if cle == "" or cle in pris or not (c is Control) or not str((c as Control).tooltip_text).contains("équiper"):
 				continue
+			if cle.begins_with("longue_vue"):
+				continue  # tenue en main, elle prend le clic droit et range l'arme : pas pour se battre
 			if _personnage().equipement.obtenir("arme") != "" and _est_une_arme(cle):
 				continue
 			case_ = c
