@@ -28,6 +28,8 @@ var _fini := false
 var _recul := 0.0        # m ajoutés au bras de la caméra du héros
 var _vue: Node3D         # le pied de caméra du héros, tant qu'on l'a changé
 var _vue_avant := {}
+var _recul_tete := 0.0   # m de plus que « recul_m », tant que sa tête sortirait de l'image
+var _futs_ecartes := []  # les fûts que le bras de la caméra traverse pendant le combat
 var _tete_notee := -INF  # quand elle a levé les yeux vers sa tête pour la dernière fois (journal)
 var _cadre_note := -INF  # quand la vue a tourné vers lui pour la dernière fois (journal)
 
@@ -66,8 +68,10 @@ func _physics_process(delta: float) -> void:
 
 
 # On ne cherche pas un loup de 17 m : tant que le joueur ne tient pas la vue, elle tourne juste
-# assez pour le garder à « garde_deg » du centre, et lève les yeux pour ne pas couper le haut de
-# sa tête (« tete_marge_deg » sous le bord), sans jamais faire sortir le héros par le bas. Tenue (un bouton de souris), elle est au joueur.
+# assez pour le garder à « garde_deg » du centre. Pour ne pas couper le haut de sa tête
+# (« tete_marge_deg » sous le bord), elle recule encore (jusqu'à « tete_recul_m » de plus) et ne
+# lève les yeux qu'un peu (« leve_max_deg » au-dessus de l'horizon : plus haut, les fûts
+# penchent dans l'image), sans jamais faire sortir le héros par le bas. Tenue, elle est au joueur.
 func _process(delta: float) -> void:
 	if _vue == null or not is_instance_valid(_vue) or garm == null or not garm.en_combat() or _vue.en_rotation():
 		return
@@ -90,16 +94,23 @@ func _process(delta: float) -> void:
 	# Jamais au point de perdre le héros par le bas : le joueur se voit d'abord.
 	var pieds: Vector3 = get_tree().get_first_node_in_group("joueur").global_position - camera.global_position
 	var marge_bas := bord + atan2(pieds.dot(camera.global_basis.y), pieds.dot(-camera.global_basis.z))
-	var lever := minf(monte - bord, marge_bas)
+	var horizon := asin(clampf(-camera.global_basis.z.y, -1.0, 1.0))
+	var lever := minf(minf(monte - bord, marge_bas), deg_to_rad(float(fiche["leve_max_deg"])) - horizon)
+	if monte > bord:
+		_recul_tete = move_toward(_recul_tete, float(fiche["tete_recul_m"]), float(fiche["vitesse_m_s"]) * delta)
+	elif monte < bord - deg_to_rad(8.0):
+		_recul_tete = move_toward(_recul_tete, 0.0, float(fiche["vitesse_m_s"]) * 0.5 * delta)
 	if lever > 0.001:
 		_vue.tourner(0.0, minf(lever, deg_to_rad(float(fiche["leve_deg_s"])) * delta), false)
 		if duree - _tete_notee > 5.0:
-			_noter("caméra : le haut de sa tête sortait de l'image (%.0f° au-dessus du centre), elle lève les yeux" % rad_to_deg(monte))
+			_noter("caméra : le haut de sa tête sortait de l'image (%.0f° au-dessus du centre), elle recule de %.0f m de plus et lève un peu les yeux" % [rad_to_deg(monte), _recul_tete])
 		_tete_notee = duree
 
 
 # Il fait 17 m : la caméra du héros recule, monte et s'ouvre pour le voir en entier. Elle bute
-# sur les colonnes, et sur lui (son calque), et revient quand le combat finit.
+# sur lui (son calque) et sur la ville, pas sur les fûts : elle les traverse, et ceux qui passent
+# entre elle et le héros s'effacent (fondu_arbres.gd, « decor_efface_s »). Elle revient quand le
+# combat finit.
 func _regler_la_vue(delta: float, en_combat: bool) -> void:
 	var heros := get_tree().get_first_node_in_group("joueur")
 	if heros == null or heros.get("camera_rig") == null:
@@ -111,13 +122,17 @@ func _regler_la_vue(delta: float, en_combat: bool) -> void:
 		_vue_avant = {"masque": rig.spring_arm.collision_mask, "champ": rig.spring_arm.get_node("Camera3D").fov,
 			"haut": rig.spring_arm.position.y}
 		rig.spring_arm.collision_mask |= garm.collision_layer
-		_noter("caméra : elle recule de %.0f m, monte de %.0f m et s'ouvre de %.0f°, pour le voir en entier (garrot %.1f m)" % [
-			float(fiche["recul_m"]), float(fiche["monte_m"]), float(fiche["champ_deg"]), float(garm.regles["garrot_m"])])
+		for fut: Node in garm._pierres.values():
+			if fut is CollisionObject3D:
+				rig.spring_arm.add_excluded_object(fut.get_rid())
+				_futs_ecartes.append(fut.get_rid())
+		_noter("caméra : elle recule de %.0f m, monte de %.0f m et s'ouvre de %.0f°, pour le voir en entier (garrot %.1f m) ; elle traverse les %d fûts, qui s'effacent devant le héros" % [
+			float(fiche["recul_m"]), float(fiche["monte_m"]), float(fiche["champ_deg"]), float(garm.regles["garrot_m"]), _futs_ecartes.size()])
 	if _vue == null:
 		return
-	var voulu := float(fiche["recul_m"]) if en_combat else 0.0
+	var voulu := float(fiche["recul_m"]) + _recul_tete if en_combat else 0.0
 	var recul := move_toward(_recul, voulu, float(fiche["vitesse_m_s"]) * delta)
-	var part := recul / maxf(float(fiche["recul_m"]), 0.01)
+	var part := minf(recul / maxf(float(fiche["recul_m"]), 0.01), 1.0)
 	_vue.spring_arm.spring_length = maxf(_vue.spring_arm.spring_length + recul - _recul, 2.0)
 	_vue.recul_ajoute += recul - _recul
 	_recul = recul
@@ -125,6 +140,10 @@ func _regler_la_vue(delta: float, en_combat: bool) -> void:
 	_vue.spring_arm.get_node("Camera3D").fov = float(_vue_avant["champ"]) + float(fiche["champ_deg"]) * part
 	if not en_combat and _recul == 0.0:
 		_vue.spring_arm.collision_mask = _vue_avant["masque"]
+		for rid: RID in _futs_ecartes:
+			_vue.spring_arm.remove_excluded_object(rid)
+		_futs_ecartes.clear()
+		_recul_tete = 0.0
 		_noter("caméra : revenue derrière le héros")
 		_vue = null
 

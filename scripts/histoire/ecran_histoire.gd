@@ -61,6 +61,7 @@ var _but_cle := ""
 var _attente_but := 0.0
 var _en_attente := ""  # la phrase importante qui attend la fin du combat, notée une fois
 var _reglages := {}
+var _but_monde := ""  # le monde où le repère montre ce que ce monde désigne (journal)
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 
@@ -404,6 +405,19 @@ func ou_aller() -> Variant:
 	var etape: Dictionary = deroulement.etape_en_cours()
 	if etape.is_empty() or not etape_ici():  # un but d'une autre carte n'existe pas ici
 		return null
+	# Passé dans le monde de l'étape (« monde », la cour de Garm…) : le but est ce que ce monde
+	# montre (but_de_l_histoire()), pas le lieu de la carte qu'on a quitté.
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
+	var passage: Node = PassageMonde.de(heros) if heros != null else null
+	if passage != null and passage.ailleurs() and is_instance_valid(passage.monde) and passage.nom == str(etape.get("monde", "")) \
+			and passage.monde.has_method("but_de_l_histoire"):
+		_qui_du_but = ""
+		var dans_le_monde: Variant = passage.monde.but_de_l_histoire()
+		if dans_le_monde is Vector3 and _but_monde != passage.nom:
+			_but_monde = passage.nom
+			_noter("repère : dans « %s », il montre %s" % [passage.nom, passage.monde.get("nom_du_but") if passage.monde.get("nom_du_but") != null else "son but"])
+		return dans_le_monde
+	_but_monde = ""
 	for champ: String in ["repere", "lieu"]:
 		var lieu: Variant = etape.get(champ)
 		if lieu is Array and lieu.size() == 3:

@@ -18,6 +18,7 @@ const REGLAGES := "res://scripts/bdd/data/garm.json"
 const NOMBRE := 6
 
 var combat: CombatDeGarm
+var nom_du_but := "Garm"
 var glisse := 1.0
 var ville: Node3D
 
@@ -178,3 +179,10 @@ func _forger_l_anneau() -> void:
 	trou.mesh = disque
 	trou.position.y = 0.06
 	$Anneau.add_child(trou)
+
+
+## Le repère de la quête (ecran_histoire.gd) : ici, c'est Garm, pas les ruines qu'on a quittées.
+func but_de_l_histoire() -> Variant:
+	if combat == null or not is_instance_valid(combat.garm):
+		return null
+	return combat.garm.global_position

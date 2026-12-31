@@ -775,6 +775,8 @@ func _commande() -> void:
 		return
 	var cour: Node3D = passage.monde
 	_verifier(cour.global_position.distance_to(Vector3(-2000, 0, 1000)) < 0.1, "sa place vient de mondes.json")
+	var but: Variant = cour.but_de_l_histoire()
+	_verifier(but is Vector3 and (but as Vector3).distance_to(cour.combat.garm.global_position) < 0.1, "le repère de la quête 8 montre Garm, pas les ruines")
 	cour.combat.garm.ficelle.oter(0)
 	cour.combat.garm._courir()
 	await _attendre(0.2)
