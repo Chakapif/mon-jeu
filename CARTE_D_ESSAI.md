@@ -201,6 +201,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Reflets sur le métal | jouable |
 | Qualité et rythme de l'image | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Les deux grandes reines du bras de mer | jouable |
 | Le retour du sorcier | jouable |
 | Retour sûr après un essai | jouable |
 | Le rocher qui roule | jouable |
@@ -3536,6 +3537,22 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Les deux grandes reines du bras de mer
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Dans les terres du Nord, à la sortie du défilé, la route passe un bras de mer à gué. De part et d'autre, deux reines de pierre couronnées et enchaînées, hautes de 46 m, se tiennent dans l'eau profonde ; la seconde est la première en miroir. Le gué se passe à pied ; les reines se voient dès la sortie du défilé.
+
+- **Où** : Les terres du Nord, derrière la porte du nord de la muraille : au bout du défilé.
+- **Comment l'essayer** : « Y aller » mène à la porte du nord. Marcher jusqu'à ce qu'elle s'ouvre (le pays est posé), puis /lieu reines, ou suivre le défilé jusqu'à la mer.
+- **Pour le mettre dans le jeu** : Comme les terres du Nord (fiche « pays_du_nord ») : elles n'existent que derrière la muraille de la carte d'essai.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Places, caps et hauteur dans l'eau | voir le fichier | voir le fichier | `scripts/bdd/data/mondes/nord/lieux.json` |
+| Le bras de mer et son gué | voir le fichier | voir le fichier | `scripts/bdd/data/mondes/nord/relief.json` |
+| Taille de la statue et forme qui arrête | voir le fichier | voir le fichier | `scenes/mondes/reine_voilee.tscn` |
 
 ## Le retour du sorcier
 
