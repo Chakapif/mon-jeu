@@ -16,14 +16,20 @@ extends "res://outils/pilote_combats/commun.gd"
 const AU_LARGE_M := 9.0      # le cercle où il tourne autour du phare, loin de la rampe basse
 const DEVANT_RAD := 0.55     # sur la rampe : où il vise, en avant sur l'hélice
 const MENACE_M := 6.0
-const RIPOSTE_M := 30.0
+const RIPOSTE_M := 40.0
 const TOUCHE_S := 3.0
 
 var _phare: Node3D
 var _monte := false
+var _allume := false
+var _f_a := -100.0
+var _geste_dit := ""
 var _pv := -1
 var _touche_a := -100.0
 var _dit := ""
+var _jusqu_au_pied := false
+var _pied_atteint := false
+var _sans_arret := false
 
 
 func debut(p, etape: Dictionary) -> bool:
@@ -41,8 +47,25 @@ func debut(p, etape: Dictionary) -> bool:
 		var r: Dictionary = _phare.reglages["rampe"]
 		p._noter("phare, sommet : la rampe lue (rayon %.1f m, %.1f tours depuis %d°, tour de %.1f m) ; héros à %.1f m du phare" % [
 			float(r["rayon_m"]), float(r["tours"]), int(r["depart_deg"]), float(_phare.hauteur), _a_plat(_ici(p)).length()])
+		await _se_preparer(p)
 		return true
 	_monte = false
+	_allume = false
+	if id == "allumer":
+		_phare = noeud_au_script(p, "histoire_acte1b/phare.gd")
+		if _phare == null or _phare.get("foyer") == null:
+			p._noter("phare, allumer : pas de phare ou pas de foyer, le pilote commun joue l'étape")
+			return false
+		_allume = true
+		_sans_arret = true
+		_pv = vie(p)
+		_debut = p._temps
+		_pv_debut = _pv
+		_pv_min = _pv
+		var foyer: Node3D = _phare.foyer
+		p._noter("phare, allumer : le foyer à %.1f m (le geste à moins de %.1f m, tenu %.0f s) ; héros à %.1f m de haut" % [
+			p._joueur.global_position.distance_to(foyer.global_position), float(foyer.portee_m), float(foyer.duree_s), _ici(p).y])
+		return true
 	if id != "gardien":
 		return false
 	_phare = noeud_au_script(p, "histoire_acte1b/phare.gd")
@@ -63,13 +86,21 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
-	battement(p, "le combat de l'étape")
+	if not _monte:
+		battement(p, "le combat de l'étape")
 	if _monte:
 		return _monter(p)
+	if _allume:
+		return _allumer(p)
 	return frapper(p)
 
 
 func fin(p, _etape: Dictionary) -> void:
+	if _allume:
+		lacher(p)
+		p._noter("phare, allumer : %s ; feu %s ; fait : %s" % [chiffres(p), "allumé" if is_instance_valid(_phare) and _phare.allume else "éteint",
+			JSON.stringify(_faits)])
+		return
 	if _monte:
 		lacher(p)
 		var la := _ici(p) if is_instance_valid(_phare) and heros_vivant(p) else Vector3(0, -1, 0)
@@ -77,6 +108,124 @@ func fin(p, _etape: Dictionary) -> void:
 		return
 	var haut := _phare.to_local(p._joueur.global_position).y if is_instance_valid(_phare) and heros_vivant(p) else -1.0
 	p._noter("phare, gardien : %s ; héros à %.1f m de haut" % [chiffres(p), haut])
+
+
+# --- Le feu -----------------------------------------------------------------------
+# En haut, le foyer (un geste tenu, geste_tenu.gd) : à moins de « portee_m », F, et il ne bouge
+# plus tant que le geste dure ; un coup reçu ou un pas de trop l'arrête. Tombé de la dalle, il
+# remonte par la rampe.
+
+func _allumer(p) -> bool:
+	if not heros_vivant(p) or not is_instance_valid(_phare):
+		lacher(p)
+		return false
+	_pv_min = mini(_pv_min, vie(p))
+	var la := _ici(p)
+	var foyer: Node3D = _phare.foyer
+	battement(p, "phare, allumer : %.1f m de haut, %.1f m du foyer, geste %s" % [la.y, p._joueur.global_position.distance_to(foyer.global_position),
+		"en cours" if foyer.en_cours else "pas commencé"])
+	if bool(_phare.allume) or bool(foyer.fini):
+		lacher(p)
+		return true
+	if la.y < float(_phare.hauteur) - 1.2 and not _phare.au_sommet(la):
+		_geste("tombé de la dalle, il remonte")
+		_monter(p)
+		return true
+	if bool(foyer.en_cours):
+		_geste("le geste est commencé, il ne bouge plus")
+		aller_dans(p, Vector3.ZERO)
+		return true
+	var vers: Vector3 = foyer.global_position - p._joueur.global_position
+	vers.y = 0.0
+	if foyer.a_portee():
+		aller_dans(p, Vector3.ZERO)
+		if p._temps - _f_a > 1.2:
+			_f_a = p._temps
+			_compter("F au foyer")
+			_geste("à portée du foyer, F")
+			p._appuyer(KEY_F)
+		return true
+	_geste("vers le foyer")
+	var tourne: bool = p._orienter(vers)
+	if tourne or _angle_au_cap(p, vers) < 0.5:
+		aller_dans(p, vers)
+	else:
+		aller_dans(p, Vector3.ZERO)
+	return true
+
+
+func _geste(quoi: String) -> void:
+	if quoi != _geste_dit:
+		_geste_dit = quoi
+		_compter(quoi)
+
+
+# --- Avant de monter --------------------------------------------------------------
+# Les arbalétriers de la grève tirent de plus loin que son arbalète, et sur la rampe il ne peut
+# ni les chercher ni s'abriter. Comme un joueur : au pied de la rampe, il abat d'abord ce qui
+# est éveillé à moins de NETTOIE_M de là, mange s'il le faut (le sac, comme après un combat),
+# puis monte sans s'arrêter.
+
+const NETTOIE_M := 30.0
+const PIED_S := 90.0
+const NETTOIE_S := 180.0
+
+
+func _se_preparer(p) -> void:
+	_sans_arret = false
+	_jusqu_au_pied = true
+	_pied_atteint = false
+	var depuis: float = p._temps
+	if _ici(p).y > 0.6:
+		_sans_arret = true  # déjà sur la rampe : il continue
+		return
+	while heros_vivant(p) and is_instance_valid(_phare) and not _pied_atteint and p._temps - depuis < PIED_S and _ici(p).y <= 0.6:
+		_monter(p)
+		await p.physics_frame
+	_jusqu_au_pied = false
+	lacher(p)
+	if not heros_vivant(p) or not is_instance_valid(_phare):
+		return
+	var pied: Vector3 = _phare.to_global(_le_pied_de_derriere())
+	p._noter("phare, sommet : %s le pied de la rampe en %d s ; il nettoie à %d m de là" % ["devant" if _pied_atteint else "PAS devant",
+		roundi(p._temps - depuis), roundi(NETTOIE_M)])
+	if p.has_method("_manger_s_il_faut"):
+		await p._manger_s_il_faut()  # rien d'éveillé tout près, et la vie basse : il mange d'abord
+	depuis = p._temps
+	var abattus := 0
+	while heros_vivant(p) and p._temps - depuis < NETTOIE_S:
+		battement(p, "phare, il nettoie le pied de la rampe, %d abattus" % abattus)
+		if vivant(cible) and _a_plat(p._joueur.global_position - pied).length() > NETTOIE_M + 10.0:
+			_laisses[cible] = true  # il fuit : il ne le suit pas loin du phare
+			p._noter("combat : « %s » laissé, il l'aurait suivi à plus de %d m du pied de la rampe" % [_nom(cible), roundi(NETTOIE_M + 10.0)])
+			lacher(p)
+			cible = null
+		elif vivant(cible) and not sans_effet(p):
+			rester = false
+			frapper(p)
+		else:
+			if cible != null and not vivant(cible) and not _laisses.has(cible):
+				abattus += 1
+			cible = null
+			var lui := ennemi_menacant(p, NETTOIE_M, false, pied)
+			if lui == null:
+				break
+			viser(p, lui, "au pied de la rampe, éveillé à %.0f m d'elle" % (lui.global_position - pied).length())
+		await p.physics_frame
+	lacher(p)
+	cible = null
+	p._noter("phare, sommet : pied nettoyé en %d s, %d abattus, %d laissés ; vie %d / %d" % [roundi(p._temps - depuis), abattus,
+		_laisses.size(), vie(p), vie_max(p)])
+	if heros_vivant(p) and p.has_method("_manger_s_il_faut"):
+		await p._manger_s_il_faut()
+	_pv = vie(p)
+	_sans_arret = true
+
+
+func _le_pied_de_derriere() -> Vector3:
+	var depart := deg_to_rad(float(_phare.reglages["rampe"]["depart_deg"]))
+	var pied := Vector3(cos(depart), 0.0, sin(depart)) * float(_phare.reglages["rampe"]["rayon_m"])
+	return pied - Vector3(-sin(depart), 0.0, cos(depart)) * 3.0
 
 
 # --- La rampe ---------------------------------------------------------------------
@@ -95,9 +244,10 @@ func _monter(p) -> bool:
 	_pv = v
 	_pv_min = mini(_pv_min, v)
 	var la := _ici(p)
-	var sur_la_rampe := la.y > 0.6
+	var r_: Dictionary = _phare.reglages["rampe"]
+	var sur_la_rampe := la.y > 0.6 and absf(_a_plat(la).length() - float(r_["rayon_m"])) < float(r_["largeur_m"]) / 2.0 + 0.8
 	battement(p, "phare, sommet : %.1f m de haut, %.1f m de l'axe, %s" % [la.y, _a_plat(la).length(), _dit])
-	if _se_defendre(p, sur_la_rampe):
+	if (not _sans_arret or not sur_la_rampe) and _se_defendre(p, sur_la_rampe):
 		return true
 	if vivant(cible):
 		lacher(p)
@@ -126,6 +276,10 @@ func _monter(p) -> bool:
 		var angle_avant := atan2(avant.z, avant.x)
 		var ecart := wrapf(angle_avant - angle, -PI, PI)
 		var loin := _a_plat(la).length()
+		if _jusqu_au_pied and _a_plat(la - avant).length() < 2.0:
+			_pied_atteint = true
+			lacher(p)
+			return true
 		if _a_plat(la - avant).length() < 1.2 or (_a_plat(la - avant).dot(montee) > -0.3 and _a_plat(la - pied).length() < 3.5):
 			_dire(p, "au pied de la rampe, il y monte")
 			vise = pied + montee * 3.0
@@ -146,11 +300,37 @@ func _monter(p) -> bool:
 	var tourne: bool = p._orienter(vers)
 	# Sur la rampe, il ne marche que tourné à peu près dans le bon sens : un pas de travers, et
 	# c'est le vide.
+	# (Seulement W, S, Q, E lâchés : lacher() lâcherait aussi A et D, qu'_orienter vient de tenir,
+	# et il ne tournerait jamais.)
 	if sur_la_rampe and not tourne and _angle_au_cap(p, vers) > 0.6:
-		lacher(p)
+		aller_dans(p, Vector3.ZERO)
 	else:
 		aller_dans(p, vers)
+	_coince(p, la, vise)
 	return true
+
+
+## Coincé sur la rampe (moins de 0,3 m en COINCE_RAMPE_S) : ce qu'il voit au journal, une fois,
+## puis un saut en avançant, comme un joueur.
+const COINCE_RAMPE_S := 3.0
+var _bouge_de := Vector3.INF
+var _bouge_a := 0.0
+
+
+func _coince(p, la: Vector3, vise: Vector3) -> void:
+	var ici: Vector3 = p._joueur.global_position
+	if _bouge_de == Vector3.INF or ici.distance_to(_bouge_de) > 0.3:
+		_bouge_de = ici
+		_bouge_a = p._temps
+		return
+	if p._temps - _bouge_a < COINCE_RAMPE_S:
+		return
+	_bouge_a = p._temps
+	_compter("coincé, saute")
+	p._noter("phare, sommet : coincé %d s en %s (local %s, %.2f m de l'axe), vise %s, écart au cap %.2f rad, touches %s, au sol %s ; il saute" % [
+		roundi(COINCE_RAMPE_S), p._arrondi(ici), la.snappedf(0.01), _a_plat(la).length(), vise.snappedf(0.01),
+		_angle_au_cap(p, _phare.to_global(vise) - ici), JSON.stringify(_tenues), p._joueur.is_on_floor()])
+	p._appuyer(KEY_SPACE)
 
 
 ## Le point de l'hélice où il se tient : l'angle de son tour (il y en a un par tour) dont la
@@ -172,20 +352,28 @@ func _angle_au_cap(p, vers: Vector3) -> float:
 	return devant.angle_to(Vector3(vers.x, 0.0, vers.z).normalized())
 
 
-## Qui l'a touché il y a peu, ou s'approche : il le combat (sur la rampe, sans marcher vers lui).
-func _se_defendre(p, sur_la_rampe: bool) -> bool:
-	if vivant(cible) and distance(p, cible) < RIPOSTE_M and not sans_effet(p):
-		rester = sur_la_rampe
+## Qui l'a touché il y a peu, ou s'approche : il le combat. Au pied et bas sur la rampe (moins
+## de HAUT_M), il marche vers lui (les arbalétriers de la grève tirent de plus loin que son
+## arbalète) ; plus haut, il ne bouge pas et ne vise que ce qui est à sa portée : un pas de
+## travers, c'est la chute, et en haut l'étape est faite.
+const HAUT_M := 3.0
+
+
+func _se_defendre(p, _sur_la_rampe: bool) -> bool:
+	var haut := _ici(p).y > HAUT_M
+	var touche: bool = p._temps - _touche_a < TOUCHE_S
+	if vivant(cible) and distance(p, cible) < RIPOSTE_M and not (haut and distance(p, cible) > portee(p)) and not sans_effet(p):
+		rester = haut
 		frapper(p)
 		return true
 	var lui: Node3D = ennemi_menacant(p, MENACE_M)
-	if lui == null and p._temps - _touche_a < TOUCHE_S:
-		lui = ennemi_menacant(p, RIPOSTE_M, true)
+	if lui == null and touche:
+		lui = ennemi_menacant(p, portee(p) if haut else RIPOSTE_M)
 	if lui == null:
 		return false
 	lacher(p)
-	rester = sur_la_rampe
-	viser(p, lui, "sur le chemin du sommet, il %s" % ("le touche" if p._temps - _touche_a < TOUCHE_S else "approche"))
+	rester = haut
+	viser(p, lui, "sur le chemin du sommet, il %s" % ("le touche" if touche else "approche"))
 	_dit = ""
 	frapper(p)
 	return true

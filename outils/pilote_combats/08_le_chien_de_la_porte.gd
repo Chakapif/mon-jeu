@@ -333,7 +333,7 @@ func _la_cour(p) -> Node3D:
 func _arche(p) -> Node3D:
 	var etape := noeud_du_script(p, "histoire/acte2a/aux_ruines.gd")
 	var arche: Variant = etape.get("_arche") if etape != null else null
-	if arche is Node3D and is_instance_valid(arche) and (arche as Node3D).is_inside_tree():
+	if is_instance_valid(arche) and arche is Node3D and (arche as Node3D).is_inside_tree():
 		return arche
 	return null
 
@@ -342,7 +342,7 @@ func _arche(p) -> Node3D:
 func _portail_de_retour(p, _cour_ici: Node3D) -> Node3D:
 	var passage := noeud_du_script(p, "mondes/passage_monde.gd")
 	var portail: Variant = passage.get("portail") if passage != null else null
-	return portail if portail is Node3D and is_instance_valid(portail) else null
+	return portail if is_instance_valid(portail) and portail is Node3D else null
 
 
 ## À pied jusque dans [param passage] (A, D, W), jusqu'à ce qu'il ait traversé (signal
