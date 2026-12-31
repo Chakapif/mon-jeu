@@ -67,7 +67,9 @@ static func decider(nom: String, fabricant: String, memoire_go: float, d: Dictio
 	if memoire_go > 0.0 and memoire_go < float(d.get("memoire_go", 0)):
 		qualite = plus_bas(qualite)
 		messages.append(String(textes.get("memoire", "")) % roundi(memoire_go))
-	return {"sorte": sorte.get("id", "forte"), "qualite": qualite, "messages": messages}
+	# Les ombres suivent la sorte de carte (« ombres » d'une sorte), sinon le départ : réduites.
+	var ombres := String(sorte.get("ombres", ReglagesImage.listes.get("depart", {}).get("ombres", "")))
+	return {"sorte": sorte.get("id", "forte"), "qualite": qualite, "ombres": ombres, "messages": messages}
 
 
 ## Écrit la qualité si le fichier n'en a pas encore. Rend ce qui a été fait, pour le journal.
@@ -81,9 +83,11 @@ static func ecrire_si_absente(chemin: String, choix: Dictionary, nom: String) ->
 	if fichier.has_section_key(ReglagesImage.SECTION, "finesses"):
 		return "qualité déjà gardée (%s), on n'y touche pas" % fichier.get_value(ReglagesImage.SECTION, "finesses")
 	fichier.set_value(ReglagesImage.SECTION, "finesses", choix["qualite"])
+	if String(choix.get("ombres", "")) != "" and not fichier.has_section_key(ReglagesImage.SECTION, "ombres"):
+		fichier.set_value(ReglagesImage.SECTION, "ombres", choix["ombres"])
 	fichier.set_value(ReglagesImage.SECTION, CLE_AUTO, "%s, %s" % [choix["sorte"], nom])
 	erreur = fichier.save(chemin)
-	return "première ouverture : qualité %s écrite%s" % [choix["qualite"], "" if erreur == OK else ", NON ENREGISTRÉE (erreur %d)" % erreur]
+	return "première ouverture : qualité %s, ombres %s écrites%s" % [choix["qualite"], choix.get("ombres", "-"), "" if erreur == OK else ", NON ENREGISTRÉE (erreur %d)" % erreur]
 
 
 ## À l'accueil : une fois par lancement. Note la carte, règle la première qualité, montre
