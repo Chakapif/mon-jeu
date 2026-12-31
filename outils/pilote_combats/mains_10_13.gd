@@ -132,6 +132,23 @@ func lancer(id_sort: String) -> bool:
 	return true
 
 
+## La roulade arrière (un talent de l'elfe : 6 m en arrière, sans se retourner), si elle est
+## dans la barre, prête, et que la place où il retombe est hors de [param zones]
+## (coups_annonces) et praticable. Vrai si elle part : la sortie quand le coup vient de devant.
+func bondir_en_arriere(zones: Array, loin := 6.0) -> bool:
+	if case_de("roulade") < 0 or not pret("roulade"):
+		return false
+	var point := heros.global_position - devant() * loin
+	if zones.any(func(z: Array) -> bool: return z[1].call(point)):
+		return false
+	var carte: Node = Navigation.pour(heros)
+	if carte != null and carte.est_prete():
+		var sol: Vector3 = carte.point_praticable(point)
+		if Vector2(sol.x - point.x, sol.z - point.z).length() > 1.0 or absf(sol.y - heros.global_position.y) > 1.5:
+			return false
+	return lancer("roulade")
+
+
 ## Le rang de la case de la barre qui porte [param id_sort], -1 sinon (la barre, lue).
 func case_de(id_sort: String) -> int:
 	var hud := _hud()

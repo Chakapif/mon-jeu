@@ -64,7 +64,7 @@ var _commit := ""
 var _charger_seulement := false
 var _tenues := {}           # touches enfoncées par _touche
 var _joueur: CharacterBody3D:
-	get: return _heros
+	get: return get_first_node_in_group("joueur") as CharacterBody3D
 var _histoire: Node:
 	get: return root.get_node_or_null("Histoire")
 
@@ -151,6 +151,7 @@ func _lancer() -> void:
 	_fabriquer(histoire.deroulement)
 	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
 	await _attendre(2.0)
+	await _carte_prete()
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
 		_heros.get_node("StatsVitales").pv_max, _equipement()])
@@ -281,6 +282,7 @@ func _placer_les_points() -> void:
 	var talents = root.get_node("Joueur").get("talents")
 	if talents == null or talents.points_restants() <= 0:
 		return
+	await _carte_prete()
 	var hud: Node = null
 	for n: Node in current_scene.find_children("*", "", true, false):
 		if n.get("grille_objets") != null:
@@ -305,6 +307,8 @@ func _placer_les_points() -> void:
 				choix = id
 		if choix == "" or talents.points_restants() <= 0:
 			break
+		if not is_instance_valid(panneau):
+			return
 		var case_: Control = null
 		for n: Node in panneau.find_children("*", "Control", true, false):
 			var d = n.get("_donnees")
@@ -322,8 +326,18 @@ func _placer_les_points() -> void:
 			absentes[choix] = true
 			continue
 		_dire("talent placé à l'écran : %s (%d restants)" % [choix, talents.points_restants()])
-	if panneau.visible:
+	if is_instance_valid(panneau) and panneau.visible:
 		await _appuyer(KEY_N)
+
+
+## /histoire peut ouvrir une autre carte (la 11 : le grand siège) : on attend qu'elle soit là.
+func _carte_prete() -> void:
+	for i in 3000:
+		if current_scene != null and is_instance_valid(current_scene) and current_scene.is_node_ready() \
+				and get_first_node_in_group("joueur") != null:
+			break
+		await process_frame
+	_heros = get_first_node_in_group("joueur") as CharacterBody3D
 
 
 func _heros_vivant() -> bool:
@@ -451,6 +465,8 @@ func _ecrire(qui: String, texte: String) -> void:
 	if _journal == null:
 		return
 	var ou := ""
+	if not is_instance_valid(_heros) or not _heros.is_inside_tree():
+		_heros = get_first_node_in_group("joueur") as CharacterBody3D
 	if is_instance_valid(_heros) and _heros.is_inside_tree():
 		var p := _heros.global_position
 		ou = " (%.0f, %.0f, %.0f)" % [p.x, p.y, p.z]
