@@ -13,6 +13,10 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ##   "mondes"        l'un des « mondes » de data/mondes.json, l'un après l'autre. Au retour,
 ##                   il se ferme.
 ##
+## Tant que l'histoire dure (« lieux » de data/horloge_du_monde.json), il ne vient pas de lui-même et
+## son portail ne mène nulle part : l'histoire le fait venir, on le voit passer, tout se referme.
+## /lieu sorcier et les boutons d'essai marchent quand même.
+##
 ## Rien n'est refait ici : le voyage est à mondes/passage_monde.gd, le portail à
 ## portail_crocs.gd (des crocs de pierre, toujours : jamais l'ovale d'éclairs), le corps du
 ## sorcier, le roi déchu, à boss_final/sorcier/corps_sorcier.gd.
@@ -31,6 +35,7 @@ const Menace := preload("res://scripts/lieux/menace.gd")
 const VIOLET := Color(0.55, 0.3, 1.0)
 const HAUT_DU_ROI_M := 2.0
 const ANCIENS_HEROS := "res://assets/portail_crocs/anciens_heros.res"  # outils/fabriquer_anciens_heros.gd
+const ATTEND := ["bientot", "absent"]
 const LOIN := 450.0  # m : plus loin que ça, on n'est plus sur la carte
 
 var portail: PortailCrocs
@@ -43,6 +48,7 @@ var _combat: Combat
 var _annonce := false  # il s'est montré depuis que ce portail est ouvert
 var _menace := Menace.new()
 var _os: MeshInstance3D
+var _essai := false  # quelqu'un l'essaie : jusqu'à ce que son portail se referme
 
 
 func _preparer() -> void:
@@ -57,6 +63,23 @@ func _preparer() -> void:
 	add_child(_combat)
 	_combat.fini.connect(_sur_la_fin_du_combat)
 	add_child(_menace)
+
+
+## Vrai si l'histoire le tient encore : il se montre, on n'entre pas.
+func retenu() -> bool:
+	return not _essai and HorlogeDuMonde.lieu_retenu(self, id)
+
+
+func essayer_ici() -> void:
+	_essai = true
+
+
+# Une partie d'avant peut garder ce portail ouvert : il se referme en la rouvrant.
+func passer_a(nouvelle: String) -> void:
+	if nouvelle == "ouvert" and retenu():
+		noter("l'histoire dure encore : son portail ne s'ouvre pas")
+		nouvelle = "ferme" if _ouvert else "absent"
+	super(nouvelle)
 
 
 func _entrer_dans(nouvelle: String, _avant: String) -> void:
@@ -82,6 +105,7 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 				_ouvrir_le_portail()
 			noter("portail ouvert vers « %s »" % destination())
 		"ferme":
+			_essai = false
 			_ouvert = false
 			_ranger_les_os()
 			portail.fermer()
@@ -94,6 +118,8 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 
 
 func _vivre(delta: float) -> void:
+	if etape in ATTEND and retenu():
+		depuis = 0.0  # son attente ne passe pas
 	_menace.regler(_force_de_la_menace())
 	_baisser_le_portail()
 	match etape:
@@ -198,7 +224,7 @@ func _ranger_les_os() -> void:
 
 # Dès que le portail s'ouvre : le héros peut le franchir aussitôt.
 func _preparer_le_combat() -> void:
-	if vers_le_combat():
+	if vers_le_combat() and not retenu():
 		_combat.preparer()
 
 

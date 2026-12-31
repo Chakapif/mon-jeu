@@ -107,6 +107,7 @@ func _neuf() -> void:
 	_lieu.fiche["destination"] = "mondes"  # le voyage se juge dans le monde sans combat
 	Catalogue.forcer_systeme("arene_vide", true)  # en réserve
 	_lieu.fiche["mondes"] = ["arene_vide"]
+	_lieu.essayer_ici()  # la règle de l'histoire : test_sorcier_a_sa_quete.gd
 	var fiche := LieuVivant.lire("sorcier")
 	_heros.global_position = Vector3(fiche["x"], 0.1, fiche["z"] - 20.0)
 	_heros.velocity = Vector3.ZERO

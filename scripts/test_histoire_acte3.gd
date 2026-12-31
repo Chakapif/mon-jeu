@@ -268,15 +268,22 @@ func _tester_le_retour(d: Deroulement) -> void:
 	_verifier(sorcier.passes == ["signe"] and _au_journal("sorcier s'éveille"), "le héros approche : la foudre commence, une fois (%s)" % [sorcier.passes])
 	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "le sorcier n'est pas encore passé : on attend")
 	_heros.global_position = Vector3(300.0, 0.0, 300.0)
-	sorcier.etape = "ouvert"
-	d.sur_trace("[lieu] sorcier : portail ouvert vers « combat_final »")
+	sorcier.etape = "s_en_va"
 	_veiller(garde)
-	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "ouvert au loin, personne pour le voir : on attend")
+	sorcier.etape = "ferme"
+	_veiller(garde)
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "passé au loin, personne pour le voir : on attend")
 	_heros.global_position = Vector3(-8.0, 0.0, 85.0)
 	_veiller(garde)
+	_verifier(sorcier.passes == ["signe", "signe"], "le héros revient : lui aussi")
+	sorcier.etape = "s_en_va"
+	_veiller(garde)
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "il s'en va : pas encore")
+	sorcier.etape = "ferme"
+	_veiller(garde)
 	await process_frame
-	_verifier(d.etape_en_cours().get("id", "") == "tour", "son portail ouvert : l'étape est faite, la tour suit (%s)" % d.etape_en_cours().get("id", ""))
-	_verifier(_dites.any(func(t: String) -> bool: return "porte reste ouverte" in t), "ce qu'on a vu est dit")
+	_verifier(d.etape_en_cours().get("id", "") == "tour", "vu passer, sa porte refermée : l'étape est faite, la tour suit (%s)" % d.etape_en_cours().get("id", ""))
+	_verifier(_dites.any(func(t: String) -> bool: return "refermée derrière lui" in t), "ce qu'on a vu est dit")
 	var tour: Dictionary = d.etape_en_cours()
 	_verifier(tour.get("script", "") == "res://scripts/histoire/en_chemin.gd" and Vector2(float(tour["lieu"][0]), float(tour["lieu"][2])).distance_to(Vector2(-16.0, 178.0)) < 30.0,
 		"la tour sud du dôme, à deux pas de Maëlle")
@@ -312,10 +319,10 @@ func _feu_le_plus_proche() -> Node3D:
 	return gardien
 
 
-# 15 : l'œuf jamais pris est encore au lac, le repère y va, puis au feu ; le sorcier déjà passé se voit de
-# près ; la tour attend. Rien ne se ferme sans être fait, et rien n'est sans issue.
+# 15 : l'œuf jamais pris est encore au lac, le repère y va, puis au feu ; le portail ouvert par un essai ne
+# compte pas, il faut le voir passer ; la tour attend. Rien ne se ferme sans être fait, et rien n'est sans issue.
 func _tester_le_retour_attend() -> void:
-	print("\n-- 15 : l'œuf oublié au lac, le sorcier déjà passé, la tour --")
+	print("\n-- 15 : l'œuf oublié au lac, le portail ouvert par un essai, la tour --")
 	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
 	d.preparer(15)
@@ -341,15 +348,17 @@ func _tester_le_retour_attend() -> void:
 	var sorcier := _lieu_de_test("sorcier", "ouvert")
 	sorcier.global_position = Vector3(-8.0, 0.0, 118.0)
 	garde = _en_chemin(d)
-	_veiller(garde, 60)
-	_verifier(d.etape_en_cours().get("id", "") == "sorcier" and sorcier.passes.is_empty(), "sa porte déjà ouverte, au loin : elle n'est pas vue, on attend")
-	sorcier.etape = "absent"
 	_heros.global_position = Vector3(-8.0, 0.0, 150.0)
+	_veiller(garde, 60)
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier" and sorcier.passes.is_empty(), "sa porte ouverte par un essai, lui déjà parti : on attend")
+	sorcier.etape = "absent"
 	_veiller(garde, 2)
-	_verifier(sorcier.passes == ["signe"], "refermée avant qu'il arrive : il revient")
-	sorcier.etape = "ouvert"
+	_verifier(sorcier.passes == ["signe"], "refermée : il vient")
+	sorcier.etape = "vient"
 	_veiller(garde, 2)
-	_verifier(d.etape_en_cours().get("id", "") == "tour" and not joueur.histoire.sait("passe:15_celle_qui_attendait/sorcier"), "vue de près : faite")
+	sorcier.etape = "ferme"
+	_veiller(garde, 2)
+	_verifier(d.etape_en_cours().get("id", "") == "tour" and not joueur.histoire.sait("passe:15_celle_qui_attendait/sorcier"), "vu de près : faite")
 	sorcier.free()
 	_heros.global_position = Vector3(-14.0, 0.0, 176.0)  # chez Maëlle, la tour à côté
 	_veiller(_en_chemin(d), 400)

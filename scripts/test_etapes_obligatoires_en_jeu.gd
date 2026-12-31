@@ -193,7 +193,9 @@ func _le_sorcier() -> void:
 	await _secondes(2.0)
 	_verifier(_etape() == "sorcier", "il faut le voir : elle attend")
 	var debut := Time.get_ticks_msec()
-	_verifier(await _jusqu_a(func() -> bool: return _etape() == "tour", 60.0), "sa porte ouverte, vue : l'étape est faite (%s, %d s)" % [_etape(), (Time.get_ticks_msec() - debut) / 1000])
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "tour", 60.0), "il est passé, vu : l'étape est faite (%s, %d s)" % [_etape(), (Time.get_ticks_msec() - debut) / 1000])
+	var lieu: Node3D = load("res://scripts/lieux/lieu_vivant.gd").trouver(self, "sorcier")
+	_verifier(not lieu._ouvert and lieu.etape in ["ferme", "absent"], "et sa porte s'est refermée (%s)" % lieu.etape)
 
 
 func _le_dragon() -> void:

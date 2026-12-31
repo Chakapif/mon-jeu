@@ -1080,6 +1080,7 @@ func _entrer_chez_le_sorcier() -> bool:
 	_verifier(lieu != null, "le portail du sorcier est sur la carte")
 	if lieu == null:
 		return false
+	root.get_node("Joueur").histoire.noter("fait:fin_eteinte")  # son portail ne s'ouvre qu'après
 	lieu.passer_a("ouvert")
 	await _secondes(1.5)
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, lieu.portail.global_position + Vector3.UP * 0.2))

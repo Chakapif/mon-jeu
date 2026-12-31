@@ -313,6 +313,7 @@ func _sorcier_du_lieu() -> void:
 		var lieu: Node3D = lieux[0]
 		_corps.global_position = lieu.to_global(Vector3(0, 0.3, 16))
 		await _pas(20)
+		lieu.essayer_ici()  # pendant l'histoire, son portail se refermerait
 		lieu.passer_a("vient")
 		await _pas(10)
 		_verifier(lieu.scene_a_passer() != "", "la scène commence : %s" % lieu.scene_a_passer())
