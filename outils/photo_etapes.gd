@@ -74,7 +74,8 @@ func _montrer(etape: Dictionary) -> void:
 	var but := Vector3(l[0], 0.0, l[2])
 	var depuis := Vector3(_joueur.global_position.x, 0.0, _joueur.global_position.z)
 	var vers := (but - depuis).normalized() if depuis.distance_to(but) > 1.0 else Vector3.FORWARD
-	_joueur.global_position = _sol(but - vers * RECUL_M) + Vector3.UP * 0.2
+	var recul := maxf(RECUL_M, float(etape.get("reglages", {}).get("pres_m", 0.0)) + 5.0)  # pas dans l'étape : elle passerait
+	_joueur.global_position = _sol(but - vers * recul) + Vector3.UP * 0.2
 	await _preparer_le_pays(_joueur.global_position)
 	_joueur.velocity = Vector3.ZERO
 	_joueur.cap = atan2(vers.x, vers.z)

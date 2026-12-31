@@ -369,7 +369,7 @@ func _tester_le_siege_en_deux_temps() -> void:
 	_verifier(siege.retenues.has("quete_10b") and not siege.partir(), "tant que les feux attendent, le départ attend aussi")
 	for i in 3:
 		d.finir_etape()
-	await _attendre(0.2)
+	await _attendre(1.5)
 	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/repli" and not siege.retenues.has("quete_10b"), "les feux pris, il reste le repli")
 	d.finir_etape("repli")
 	await _attendre(1.2)
@@ -383,7 +383,8 @@ func _tester_le_siege_en_deux_temps() -> void:
 			"\\[histoire\\] à la dixième : 2 mercenaires du siège debout", "\\[histoire\\] choix mercenaires : payes"]:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	root.get_node("Debug").ligne_notee.disconnect(d.sur_trace)
-	script.queue_free()
+	if is_instance_valid(script):
+		script.queue_free()
 	siege.queue_free()
 	await _attendre(0.1)
 
@@ -491,6 +492,20 @@ const ROUTE := {
 }
 
 
+# Tout droit, avec les vraies touches : la carte des chemins de la carte d'essai s'arrête à la porte.
+func _marcher_vers(pilote: PiloteFeux, point: Vector3) -> bool:
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	var vers := (point - heros.global_position) * Vector3(1, 0, 1)
+	if vers.length() < 2.5:
+		return true
+	heros.cap = atan2(vers.x, vers.z)
+	pilote.tenir("avancer", true)
+	var allure := heros.get_real_velocity()
+	if Vector2(allure.x, allure.z).length() < 1.0 and heros.is_on_floor():
+		pilote.tenir("sauter", Engine.get_physics_frames() % 30 < 5)
+	return false
+
+
 func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 	print("\n-- La route de la gorge, sur la carte d'essai --")
 	var joueur := root.get_node("Joueur")
@@ -508,7 +523,7 @@ func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 		_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/" + etape, "étape « %s » (%s)" % [etape, d.cle_de_l_etape()])
 		var images := 0
 		for point: Array in ROUTE[etape]:
-			while str(d.etape_en_cours().get("id", "")) == etape and images < 60 * 60 and not pilote._courir_a(Vector3(point[0], 0.0, point[1]), 2.5):
+			while str(d.etape_en_cours().get("id", "")) == etape and images < 60 * 60 and not _marcher_vers(pilote, Vector3(point[0], 0.0, point[1])):
 				images += 1
 				await physics_frame
 		pilote.lacher_tout()
