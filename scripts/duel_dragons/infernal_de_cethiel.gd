@@ -15,7 +15,6 @@ const RunesVolees := preload("res://scripts/duel_dragons/runes_volees.gd")
 const Role := Dragonnet.Role
 const SCENE := "res://scenes/infernal.tscn"
 const PARTOUT := 1000.0  # m : le temps du combat, il ne le perd jamais de vue
-const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 var duel: Node         # duel_dragons.gd
 var role: int = Role.GARDIEN
