@@ -203,6 +203,7 @@ func _journal() -> void:
 	punitions.appliquer(_joueur, "eau", "fantome", _monde)
 	Punitions.annoncer("griffon", "serres")
 	essai.notes.clear()
+	punitions.voix.taire()  # la chute d'avant a sa voix : elle parle encore
 	punitions.voix.dire("feu", "sans_voix", 9)  # une erreur qui n'a pas de fichier
 	_verifier(essai.notes == ["[boss final] voix prévue : feu/sans_voix_3"] and not punitions.voix.parle(),
 		"une phrase sans punition ni fichier : son nom au journal, en silence")
