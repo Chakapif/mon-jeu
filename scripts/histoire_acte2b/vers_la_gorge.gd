@@ -10,7 +10,7 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## Les figurants attendent que le pays soit posé (monde/pays_voisin.gd) pour trouver le sol, et
 ## s'en vont avec la carte. Avec le siège en deux temps, son feu du repli attend : on part de là-bas.
 
-const Flamme := preload("res://scripts/lieux/flamme.gd")
+const FeuDeCamp := preload("res://scripts/feu_de_camp.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const GROUPE_PAYS := &"pays_voisins"
 const RETENUE := "quete_11"
@@ -71,11 +71,10 @@ func _poser(la: Vector3) -> void:
 		corps.rotation_degrees.y = float(f.get("cap", 0.0))
 		_animer(corps, str(Catalogue.obtenir_pnj(str(f["pnj"])).get("animations", {}).get("repos", "")))
 	if reglages.has("feu"):
-		var foyer := Node3D.new()
+		var foyer := FeuDeCamp.new()
 		foyer.name = "FeuDuGue"
+		foyer.position = _au_sol(la + Vector3(reglages["feu"][0], 0.0, reglages["feu"][1]))
 		get_tree().current_scene.add_child(foyer)
-		foyer.global_position = _au_sol(la + Vector3(reglages["feu"][0], 0.0, reglages["feu"][1]))
-		Flamme.poser(foyer, Vector3(0.0, 0.2, 0.0), 1.0)
 
 
 func _animer(corps: Node3D, geste: String) -> void:
