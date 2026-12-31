@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : le blé, avec les Hrafnar, Arzour et Mornuit ; le métal, avec les nains ; au dedans, des barons partagés et des familles qui cachent leurs morts. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : des femmes du peuple, des enfants, des vieillards ; des bannières ; des bêtes de ferme ; des intérieurs de maison.
 - **À savoir** : graver les noms existe déjà dans la pré-alpha.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.

@@ -13,21 +13,22 @@ Proposé le 31/12/2026, pas choisi. Une seule chose est décidée : on commence 
 | Ensuite | une région à la fois | l'ordre se choisira en jouant |
 
 - **Avec Arvance, si on a le temps** : la salle de nains au sud, le marais des trolls, la forêt des elfes. Un seul des trois d'abord.
-- **À savoir** : le peuple d'Arvance n'a pas encore été choisi.
+- **Ce qui manque pour commencer** : une seule réponse, ce qu'il y a au centre (M1). Le peuple d'Arvance, lui, est choisi.
 - **État** : décidée (le centre d'abord) ; la suite est proposée
 
 ## Quelle région en troisième ?
 L'ordre dépend de deux choses seulement : ce qui donne envie, et les modèles qu'on a.
 
-| Région | Son peuple | Modèles notés dans sa fiche |
-|---|---|---|
-| Hrafnar | proposé | 14 |
-| Haeryong | **choisi** | 15 |
-| Tsurugikawa | **choisi** | 3 |
-| Iarou | **choisi** | 13 |
-| Arzour | proposé | 7 |
-| Mornuit | proposé | 13 |
+| Région | Modèles notés dans sa fiche |
+|---|---|
+| Hrafnar | 14 |
+| Haeryong | 15 |
+| Tsurugikawa | 3 |
+| Iarou | 13 |
+| Arzour | 7 |
+| Mornuit | 13 |
 
+- **Les peuples** : les six sont choisis, donc aucune région n'est en retard sur ce point.
 - **Pour comparer** : Arvance en a 13.
 - **Attention** : un nombre ne dit pas tout. Il faut des maisons et des gens, pas seulement des armes. Le détail est dans les [fiches des peuples](../05-habitants/peuples/LISEZMOI.md).
 - **Lié à** : M15

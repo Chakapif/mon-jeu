@@ -107,11 +107,11 @@ Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont s
 - À régler avec : Garm, attendu à la fois dans son monde et dans des ruines enneigées de la carte.
 - Conseil : C, trois portails au plus.
 
-### M15. Quels autres peuples garde-t-on, et lesquels construit-on d'abord ?
-**Six sont déjà choisis** : Haeryong, Tsurugikawa, Anthuy, Iarou, Kéris et les Harrimendi. Voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
-- **Pas encore de réponse pour les onze autres** : Arvance, les Hrafnar, les Tudvaen, Mornuit, Arzour, les Varechs, Kokhtal, les Bergbuar, Nokor Roeus, les Aulnes et les trolls.
-- **À construire d'abord** : Arvance, puis une région choisie. Laquelle ? Voir [ce qu'on a déjà pour chacune](./02-carte/ordre-de-construction.md).
-- À savoir : Arvance est au centre, et ce peuple n'a pas encore été choisi. C'est le premier à regarder.
+### M15. Quels autres peuples garde-t-on, et quelle région vient après Arvance ?
+**Dix sont déjà choisis**, dont les sept des sept villes. Voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
+- **Encore à regarder** : les Tudvaen, les Varechs, les Bergbuar et Nokor Roeus.
+- **Idées retenues, fiches à regarder** : Kokhtal, les Aulnes et les trolls.
+- **Après Arvance** : une des six régions du tour. Laquelle ? Voir [ce qu'on a déjà pour chacune](./02-carte/ordre-de-construction.md).
 
 ### M9. Comment voyage-t-on vite ?
 D'un bord à l'autre, il faut presque 14 minutes à pied.

@@ -1,6 +1,6 @@
 # Les peuples
 
-Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Six peuples sont choisis**, pour ce qu'ils sont et leur allure : Haeryong, Tsurugikawa, Anthuy, Iarou, Kéris et les Harrimendi. Les détails de leurs fiches restent proposés.
+Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Dix peuples sont choisis**, pour ce qu'ils sont et leur allure : les sept des sept villes (Arvance, les Hrafnar, Haeryong, Tsurugikawa, Iarou, Arzour et Mornuit), plus Anthuy, Kéris et les Harrimendi. Les détails de leurs fiches restent proposés.
 
 « Idée retenue » : on veut des nomades marchands, des elfes et des trolls, mais ceux de la fiche ne sont pas encore choisis. « Proposé » : pas encore de réponse.
 
@@ -8,16 +8,16 @@ Le fil : dans un monde où tous les morts se relèvent, chaque peuple répond au
 
 | Peuple | État | Son nom veut dire | Ce qu'on voit | Sa réponse à la mort | Ce qui manque le plus |
 |---|---|---|---|---|---|
-| [Arvance](./1-arvance.md) | proposé | nom inventé, dans l'esprit du vieux français | des châteaux, des chevaliers, des forges, des auberges | il enterre ses morts sous des dalles lourdes et grave leurs noms, pour qu'on ne les oublie pas | des femmes, des enfants, des bêtes de ferme |
-| [Les Hrafnar](./2-les-hrafnar.md) | proposé | « les corbeaux » | des maisons de bois, des boucliers ronds, des drakkars | ils brûlent leurs morts, pour que rien ne puisse se relever | des gens en paix, un drakkar entier |
+| [Arvance](./1-arvance.md) | **choisi** | nom inventé, dans l'esprit du vieux français | des châteaux, des chevaliers, des forges, des auberges | il enterre ses morts sous des dalles lourdes et grave leurs noms, pour qu'on ne les oublie pas | des femmes, des enfants, des bêtes de ferme |
+| [Les Hrafnar](./2-les-hrafnar.md) | **choisi** | « les corbeaux » | des maisons de bois, des boucliers ronds, des drakkars | ils brûlent leurs morts, pour que rien ne puisse se relever | des gens en paix, un drakkar entier |
 | [Les Tudvaen](./3-les-tudvaen.md) | proposé | « gens de pierre » | des pierres dressées, des pierres gravées, des tumulus | ils parlent aux morts, et savent les écouter | les gens eux-mêmes |
-| [Mornuit](./4-mornuit.md) | proposé | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle ne brûle personne : elle garde tous ses morts, et chacun espère être de ceux qui gardent la raison | des gens ordinaires, un château debout |
+| [Mornuit](./4-mornuit.md) | **choisi** | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle ne brûle personne : elle garde tous ses morts, et chacun espère être de ceux qui gardent la raison | des gens ordinaires, un château debout |
 | [Haeryong](./5-haeryong.md) | **choisi** | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | le roi mort n'a pas quitté son trône : il règne depuis cent ans | le palais, les gens |
 | [Tsurugikawa](./6-tsurugikawa.md) | **choisi** | « rivière des sabres » | des guerriers dont le duel ne finit jamais | celui qui tombe se relève, donc aucun duel ne se termine. Même sans raison, leurs mains connaissent encore les gestes | presque tout, sauf le combat |
 | [Anthuy](./7-anthuy.md) | **choisi** | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin. Le jour venu, les leurs n'ont qu'à fermer la porte | les gens, les barques |
 | [Kokhtal](./8-kokhtal.md) | idée retenue | « steppe bleue » | des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles | ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane, attachés à leur selle | les cavaliers, les tentes |
 | [Nokor Roeus](./9-nokor-roeus.md) | proposé | « la cité des racines » | une ville mangée par les racines | ils confiaient leurs morts aux arbres, qui les gardaient. Maintenant les racines bougent, et la ville respire | les temples |
-| [Arzour](./10-arzour.md) | proposé | « arz », le cèdre, et « sour », le rocher | des marins et des marchands entre la montagne et la mer | ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les rares morts qui ont gardé la raison viennent réclamer le leur | les cèdres, le port, les gens |
+| [Arzour](./10-arzour.md) | **choisi** | « arz », le cèdre, et « sour », le rocher | des marins et des marchands entre la montagne et la mer | ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les rares morts qui ont gardé la raison viennent réclamer le leur | les cèdres, le port, les gens |
 | [Iarou](./11-iarou.md) | **choisi** | les champs de roseaux de l'au-delà | des colonnes, des sarcophages, une vallée de tombeaux, le désert | il prépare sa mort toute sa vie, pour être de ceux qui gardent la raison. Les autres restent enfermés dans leur tombeau | les gens, les maisons, le sable |
 | [Les Varechs](./12-les-varechs.md) | proposé | ce que la mer rejette, épaves comprises | des bateaux, du bois flotté, des ports sur pilotis | ils rendent leurs morts à la mer, et certains les vendent | les marins, les cabanes |
 | [Les Bergbuar](./13-les-bergbuar.md) | proposé | « ceux qui habitent la montagne », une façon de dire « les géants » | des golems, des trônes et des tombes immenses | un peuple entier qui s'est endormi | un visage de géant |

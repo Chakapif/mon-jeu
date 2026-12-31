@@ -18,7 +18,7 @@
 - **Ses conflits** (proposés) : la faim des Hrafnar, les morts des Varechs, les fils tombés d'Arvance ; au dedans, durer, mourir, ou n'avoir rien choisi. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : des vivants ordinaires, et quelques morts qui font encore leur métier : un boulanger, une nourrice, un veilleur. Un château debout. Sinon, ce n'est qu'une armée de plus.
 - **À savoir** : la plupart des habitants sont des morts sans raison, qu'on attache, qu'on enferme ou qu'on fait travailler. Une poignée garde la sienne. Tous les modèles choisis ont l'air de monstres. Or il n'y a pas de mauvais peuple. Ni violet, ni musique inquiétante : c'est un refuge autant qu'une prison.
-- **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
+- **État** : **choisi** le 31/12/2026, pour le peuple et son allure. Les détails de cette fiche restent proposés, et le nom reste à faire vérifier.
 
 ## Les modèles qu'on a
 Tous déjà choisis dans la galerie. L'identifiant est celui de Sketchfab ; un tiret veut dire que le modèle vient d'ailleurs ou a été fait pour le jeu.
