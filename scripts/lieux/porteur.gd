@@ -399,7 +399,7 @@ func _expliquer() -> void:
 	if _explique:
 		return
 	_explique = true
-	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, F pose", 4.0)
+	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, %s pose" % preload("res://scripts/noms_de_touches.gd").des_actions(["fouiller"]), 4.0)
 
 
 # « F : la planter près du gardien », tant qu'il la porte. La touche est lue dans les réglages.

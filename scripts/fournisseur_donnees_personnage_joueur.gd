@@ -371,7 +371,7 @@ func _effets(objet: Dictionary) -> Array:
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if objet.get("rend_les_sorts", false):
-		lignes.append("Tous tes sorts reviennent d'un coup,\nsauf la touche 5 et le coup ultime")
+		lignes.append("Tous tes sorts reviennent d'un coup,\nsauf la touche %s et le coup ultime" % preload("res://scripts/noms_de_touches.gd").des_actions(["sort_5"]))
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
 	if objet.get("attente_s", 0.0) > 0.0:
