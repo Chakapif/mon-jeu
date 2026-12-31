@@ -365,7 +365,8 @@ func _lancer() -> void:
 		return
 	await _photo("partie-" + tour)
 	_noter(true, "le héros est là, en %s ; écran de chargement parti" % heros.global_position.snappedf(0.1))
-	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and get_tree().get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
+	var chat := get_tree().get_first_node_in_group("terminal")
+	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and (chat == null or chat.sans_commandes), "pas de F1, et un chat qui ne lance aucune commande")
 	if tour == "avancee":
 		_la_meme_partie(ecrite, "avancée, rouverte")
 		await _quitter_par_le_menu()

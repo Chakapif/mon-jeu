@@ -22,6 +22,8 @@ extends CanvasLayer
 ## et les commandes de la réponse se cliquent. Une commande dont le système est éteint
 ## l'allume : la carte se recharge, la partie gardée, puis la commande part. Curseur caché
 ## (longue-vue en main), la molette reste au zoom : c'est là que Page haut sert.
+## Chez les testeurs et dans la découverte guidée (« sans_commandes », debug.gd), il ne sert
+## qu'à écrire et à prendre des captures : une ligne qui commence par "/" y est un message.
 ## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
 ## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
 
@@ -43,6 +45,7 @@ const DUREE_AFFICHAGE := 8.0
 const LIGNES_AFFICHEES := 8
 const TAILLE_JOURNAL := Vector2(490, 220)  # à gauche du héros, au-dessus des sorts
 const INVITE := "Message, ou /aide"
+const INVITE_SANS_COMMANDES := "Un message pour l'équipe : ce que tu vois, ce qui cloche"
 const INVITE_PRIVEE := "Message gardé dans cet onglet, sur ta machine"
 const PAS_ICI := "Les commandes marchent dans l'onglet 1"
 const INVITE_CAPTURE := "Capture prise. Commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule"
@@ -66,6 +69,13 @@ static var fichier_chat := "" if DisplayServer.get_name() == "headless" else "us
 ## La commande qui attend que la carte soit rechargée, système allumé. Ce nœud-ci peut
 ## partir avec l'ancienne carte.
 static var _a_lancer := {}
+
+## Les captures prises depuis cet instant (secondes) ne s'effacent pas : dossier_de_test.gd ne les a
+## pas encore rangées.
+static var captures_gardees_depuis := 1 << 62
+
+## Vrai : ce chat ne lance rien, il ne sert qu'à écrire.
+var sans_commandes := false
 
 var dossier := "user://messages"
 var prendre_image: Callable = _image_ecran  # remplacée par le test
@@ -183,7 +193,7 @@ func _creer_cadre(bas: Control) -> void:
 # À chaque fois qu'on montre du texte : avec --terminal, ce nœud passe d'une carte à
 # l'autre, et le système n'est pas allumé partout.
 func _mettre_en_page() -> void:
-	var lisible := AideCommandes.actif()
+	var lisible := _lisible()
 	var tailles := AideCommandes.donnees()
 	_historique.custom_minimum_size.x = tailles["largeur"] if lisible else 0.0
 	_historique.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if lisible else Control.SIZE_FILL
@@ -193,6 +203,11 @@ func _mettre_en_page() -> void:
 	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL if lisible else Control.SIZE_FILL
 	# Cliquable pendant la saisie seulement : sinon il laisse passer les clics.
 	_journal.mouse_filter = Control.MOUSE_FILTER_STOP if lisible and est_ouvert() else Control.MOUSE_FILTER_IGNORE
+
+
+# La mise en page du système « chat_lisible » ; sans commandes, toujours : l'aide n'y est pour rien.
+func _lisible() -> bool:
+	return sans_commandes or AideCommandes.actif()
 
 
 # Assez haut pour /aide en entier, sans jamais couvrir les quêtes suivies, au-dessus.
@@ -254,7 +269,9 @@ func _montrer_onglet() -> void:
 func _invite() -> String:
 	if not _commentee.is_empty():
 		return INVITE_CAPTURE
-	return INVITE if _chez_l_assistant() else INVITE_PRIVEE
+	if not _chez_l_assistant():
+		return INVITE_PRIVEE
+	return INVITE_SANS_COMMANDES if sans_commandes else INVITE
 
 
 # add_text : texte brut, le BBCode n'est pas interprété.
@@ -356,7 +373,7 @@ func _proposer(texte: String) -> void:
 func _completions(texte: String) -> Array:
 	if texte.length() > 1 and texte.begins_with("-"):
 		texte = "/" + texte.substr(1)
-	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
+	if sans_commandes or not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
 	if Groupees.actif():
 		var visibles := Groupees.visibles(texte.substr(1))
@@ -436,7 +453,7 @@ func _input(evenement: InputEvent) -> void:
 	if not est_ouvert():
 		if touche.echo or not _en_jeu():
 			return
-		if touche.keycode in PAGES and AideCommandes.actif() \
+		if touche.keycode in PAGES and _lisible() \
 				and (_cadre.visible or _historique.get_child_count() > 0):
 			if not _relire():
 				_defiler(PAGES[touche.keycode], "Page haut ou bas")
@@ -458,7 +475,7 @@ func _input(evenement: InputEvent) -> void:
 		if not touche.echo:
 			var texte := _ligne.text
 			var tapee := AideCommandes.avec_barre(texte)
-			if _chez_l_assistant() and _commentee.is_empty() \
+			if not sans_commandes and _chez_l_assistant() and _commentee.is_empty() \
 					and (Groupees.se_lit(get_tree(), tapee) if Groupees.actif() else AideCommandes.se_lit(tapee)):
 				_aider(texte)
 				get_viewport().set_input_as_handled()
@@ -480,7 +497,7 @@ func _input(evenement: InputEvent) -> void:
 		_proposer(_ligne.text)
 	elif touche.keycode == KEY_TAB:
 		_sur_tab(touche.shift_pressed)
-	elif touche.keycode in PAGES and AideCommandes.actif():
+	elif touche.keycode in PAGES and _lisible():
 		_defiler(PAGES[touche.keycode], "Page haut ou bas")
 	elif not (touche.keycode >= KEY_F1 and touche.keycode <= KEY_F12):
 		return  # la frappe va au LineEdit, qui la consomme
@@ -501,7 +518,7 @@ func _relire() -> bool:
 	if _cadre.visible:
 		return false
 	_montrer_journal(true)
-	return AideCommandes.actif()  # il s'ouvre au début du message : ne pas le passer
+	return _lisible()  # il s'ouvre au début du message : ne pas le passer
 
 
 ## [param hauteurs] : en hauteurs de journal, vers le bas si positif.
@@ -559,7 +576,7 @@ func _montrer_journal(montrer: bool) -> void:
 # Le bas du journal ; si le dernier message est plus haut que le journal, son début.
 func _montrer_le_dernier() -> void:
 	var messages: Array = _conversations.onglets[_conversations.courant]["messages"]
-	if messages.is_empty() or not AideCommandes.actif():
+	if messages.is_empty() or not _lisible():
 		_aller_en_bas()
 		return
 	var debut := _journal.get_paragraph_count() - _texte_de(messages.back()).count("\n") - 1
@@ -734,7 +751,9 @@ func _ecrire_capture(image: Image, chemin: String, resultat: Dictionary) -> void
 	var captures := Array(DirAccess.get_files_at(dossier)).filter(
 		func(f): return f.begins_with("capture_") and f.ends_with(".png"))
 	captures.sort()
-	for ancienne in captures.slice(0, maxi(captures.size() - CAPTURES_GARDEES, 0)):
+	for ancienne: String in captures.slice(0, maxi(captures.size() - CAPTURES_GARDEES, 0)):
+		if ancienne.get_slice("_", 1).to_int() >= captures_gardees_depuis:
+			break
 		DirAccess.remove_absolute(dossier.path_join(ancienne))
 	resultat["erreur"] = erreur
 	_sur_image_ecrite.call_deferred(resultat)
@@ -811,7 +830,7 @@ func _envoyer_capture(capture: Dictionary) -> void:
 ## Ce que le joueur a tapé : seul chemin qui peut lancer une commande.
 func envoyer(texte: String) -> void:
 	# Dans les autres onglets, privés, ce qui commence par un tiret reste un message.
-	texte = AideCommandes.avec_barre(texte) if _chez_l_assistant() else texte.strip_edges()
+	texte = AideCommandes.avec_barre(texte) if _chez_l_assistant() and not sans_commandes else texte.strip_edges()
 	if texte.is_empty():
 		return
 	if not _chez_l_assistant():
@@ -821,6 +840,9 @@ func envoyer(texte: String) -> void:
 			_ajouter(_conversations.courant, Conversations.MOI, texte)
 		return
 	var ligne := _contexte()  # avant la commande : d'où elle a été tapée
+	if sans_commandes:
+		_garder_le_message(ligne, texte)
+		return
 	var compris := Groupees.traduire(get_tree(), texte) if Groupees.actif() else {}
 	if not compris.is_empty() and not str(compris.get("lignes", [""])[0]).begins_with("/print"):
 		_repondre_au_groupe(ligne, texte, compris)
@@ -847,6 +869,19 @@ func envoyer(texte: String) -> void:
 		noter("Message enregistré")
 
 
+# Le chat qui ne lance rien : tout est un message, sauf /print et /p, qui prennent une capture.
+func _garder_le_message(ligne: Dictionary, texte: String) -> void:
+	var commentaire = Commandes.commentaire_de_capture(texte)
+	if commentaire != null:
+		ligne["texte"] = commentaire
+		_capturer(ligne)
+		return
+	ligne["texte"] = texte
+	if _ecrire(ligne):
+		_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
+		get_node("/root/Debug").noter("terminal", "message %d gardé (%d signes)" % [ligne["numero"], texte.length()])
+
+
 # Une des douze commandes (commandes_groupees.gd) : ses lignes d'avant, l'une après l'autre.
 func _repondre_au_groupe(ligne: Dictionary, texte: String, compris: Dictionary) -> void:
 	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
@@ -871,6 +906,9 @@ func effacer_l_historique(oui: bool) -> void:
 
 ## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
 func lancer(ligne: String, origine: String) -> String:
+	if sans_commandes:
+		get_node("/root/Debug").noter("terminal", "%s, %s : refusé, ce chat ne lance rien" % [ligne, origine])
+		return "Ce chat ne lance rien"
 	var envoyee := _contexte()
 	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne)
 	envoyee.merge({"texte": ligne, "resultat": resultat, "origine": origine}, true)
@@ -962,7 +1000,7 @@ func _lancer_ce_qui_attend() -> void:
 func noter(texte: String, couleur := Color.WHITE) -> void:
 	_mettre_en_page()
 	var message := _poser_une_ligne(texte, couleur)
-	if not AideCommandes.actif():
+	if not _lisible():
 		return
 	var lignes: int = AideCommandes.donnees()["lignes_repliees"]
 	var police := message.get_theme_font("font")
@@ -976,7 +1014,7 @@ func noter(texte: String, couleur := Color.WHITE) -> void:
 
 # Fermé, le texte ne monte pas plus haut que « hauteur_ferme » : les plus anciens partent.
 func _alleger_l_historique() -> void:
-	if not _historique.visible or _historique.get_child_count() < 2 or not AideCommandes.actif():
+	if not _historique.visible or _historique.get_child_count() < 2 or not _lisible():
 		return
 	while _historique.get_child_count() > 1 \
 			and _historique.get_combined_minimum_size().y > AideCommandes.donnees()["hauteur_ferme"]:
@@ -1071,10 +1109,21 @@ func _version() -> String:
 	if tete.begins_with("ref: "):
 		var ref := "res://.git/" + tete.substr(5)
 		tete = FileAccess.get_file_as_string(ref).strip_edges() if FileAccess.file_exists(ref) else tete.substr(5)
-	return tete.left(12) if tete != "" else "inconnue"
+	var livree := str(ProjectSettings.get_setting("application/config/version", ""))
+	return tete.left(12) if tete != "" else livree if livree != "" else "inconnue"
 
 
 func _exit_tree() -> void:
+	conclure()
+
+
+## Écrit tout ce qui attend. Le recommencer ne change rien.
+func conclure() -> void:
+	# Le jeu se ferme pendant qu'on écrit : ce message-là part aussi. Une commande à moitié tapée, non.
+	if sans_commandes and est_ouvert() and _commentee.is_empty():
+		var texte := _ligne.text
+		fermer()
+		envoyer(texte)
 	fermer()
 	_commenter(_ligne.text)  # la capture part avec ce qui était déjà tapé
 	_finir_capture()

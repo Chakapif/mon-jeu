@@ -8,8 +8,10 @@ extends RefCounted
 ## derniers journaux du jeu et de Godot). Puis une fenêtre dit où il est, avec « Ouvrir le
 ## dossier ». Rien ne part : aucune connexion n'est ouverte.
 ## Tout ce qui est écrit passe par nettoyer() : les chemins de ses dossiers, son nom de compte,
-## le nom de sa machine et les adresses électroniques sont remplacés par <dossier>, <nom>,
-## <machine> et <adresse>. test_signaler.gd le prouve sur un journal piégé.
+## le nom de sa machine, les adresses électroniques et les clés sont remplacés par <dossier>, <nom>,
+## <machine>, <adresse> et <clé>. test_signaler.gd le prouve sur un journal piégé.
+## L'archive de la fermeture (dossier_de_test.gd) se sert du même nettoyage, de infos(), de
+## fabriquer() et de fenetre().
 ## Valeurs et textes : bdd/data/signaler.json. Tout va au journal (catégorie « signaler »).
 
 const CHEMIN := "res://scripts/bdd/data/signaler.json"
@@ -17,6 +19,8 @@ const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const NOM := "<nom>"
 const MACHINE := "<machine>"
 const DOSSIER := "<dossier>"
+const CLE := "<clé>"
+const PARTIEL := ".partiel"
 
 ## Un test les déplace.
 static var dossier_journaux := "user://logs"
@@ -65,35 +69,101 @@ static func _echapper(texte: String) -> String:
 
 ## Le texte sans rien qui dise qui est le joueur. Rend {texte, remplaces}. Fonction pure.
 static func nettoyer(texte: String, secrets: Dictionary, nom_court := 3) -> Dictionary:
-	var avant := texte
+	var propre := nettoyer_avec(texte, motifs(secrets, nom_court))
+	return {"texte": propre, "remplaces": propre != texte}
+
+
+## Chaque motif a ses indices : sans aucun d'eux dans le texte, il ne peut rien y trouver, et on ne le
+## cherche pas. Un journal se nettoie ainsi dix fois plus vite.
+static func nettoyer_avec(texte: String, liste: Array) -> String:
+	var bas := texte.to_lower()
+	for m: Array in liste:
+		if m[2].is_empty() or m[2].any(func(indice: String) -> bool: return bas.contains(indice)):
+			texte = (m[0] as RegEx).sub(texte, m[1], true)
+	return texte
+
+
+## La même chose dans une valeur lue d'un JSON : ses textes, à toute profondeur, pas ses clés.
+static func nettoyer_valeur(valeur: Variant, liste: Array) -> Variant:
+	if valeur is String:
+		return nettoyer_avec(valeur, liste)
+	if valeur is Array:
+		return valeur.map(func(v: Variant) -> Variant: return nettoyer_valeur(v, liste))
+	if valeur is Dictionary:
+		var sortie := {}
+		for cle: Variant in valeur:
+			sortie[cle] = nettoyer_valeur(valeur[cle], liste)
+		return sortie
+	return valeur
+
+
+## Ce qu'on cherche et ce qu'on met à la place, [[RegEx, texte, indices], ...], dans l'ordre. À garder
+## quand on a beaucoup à nettoyer.
+static func motifs(secrets: Dictionary, nom_court := 3) -> Array:
+	var liste := []
+	# Une clé collée dans un message : en entier, ou ses longues lignes de lettres mêlées.
+	_motif(liste, "-----BEGIN [A-Z ]+-----[\\s\\S]*?(?:-----END [A-Z ]+-----|$)", CLE, ["-----begin "])
+	_motif(liste, "\\b(?:gh[pousr]_|github_pat_|sk-ant-)[A-Za-z0-9_-]{16,}", CLE, ["_", "sk-ant-"])
+	_motif(liste, "[A-Za-z0-9+/](?<![A-Za-z0-9+/]{2})(?=[A-Za-z0-9+/]{59})(?=[a-z0-9+/]*[A-Z])(?=[A-Z0-9+/]*[a-z])(?=[A-Za-z+/]*[0-9])[A-Za-z0-9+/]+={0,2}", CLE, [])
 	var chemins: Dictionary = secrets.get("chemins", {})
 	var longs := chemins.keys().filter(func(p: String) -> bool: return a_cacher(p))
 	longs.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
 	for p: String in longs:
-		var propre := p.trim_suffix("/").trim_suffix("\\")
-		for forme: String in [propre, propre.replace("\\", "/"), propre.replace("/", "\\")]:
-			texte = _sans(texte, "(?i)" + _echapper(forme), chemins[p])
+		# Une barre dans un sens ou dans l'autre, doublée ou non (dans un JSON).
+		var morceaux := Array(p.replace("\\", "/").trim_suffix("/").split("/"))
+		_motif(liste, "(?i)" + "[\\\\/]+".join(morceaux.map(_souple)) + "(?![\\p{L}\\p{N}])", chemins[p], [_indice(morceaux[-1])])
 	# Ce que les variables n'ont pas dit : tout dossier personnel, sous Windows, Linux ou macOS.
-	texte = _sans(texte, "(?i)([a-z]:[\\\\/]+(?:users|documents and settings)[\\\\/]+)[^\\\\/\\r\\n\"'<>|:*?]+", "$1" + NOM)
-	texte = _sans(texte, "((?:^|[^a-zA-Z0-9_])/(?:home|Users|var/home)/)[^/\\s\"':]+", "$1" + NOM)
-	texte = _sans(texte, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<adresse>")
+	_motif(liste, "(?i)((?:[a-z]:|/mnt/[a-z]|/[a-z](?=/users))[\\\\/]+(?:users|documents and settings)[\\\\/]+)[^\\\\/\\r\\n\"'<>|:*?]+", "$1" + NOM, ["users", "documents and settings"])
+	_motif(liste, "((?:^|[^a-zA-Z0-9_])/(?:home|Users|var/home)/)[^/\\s\"':<]+", "$1" + NOM, ["/home/", "/users/"])
+	_motif(liste, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<adresse>", ["@"])
 	for sorte: Array in [[secrets.get("noms", []), NOM], [secrets.get("machines", []), MACHINE]]:
-		var mots: Array = sorte[0].duplicate()
-		mots.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-		for mot: String in mots:
+		var mots := {}
+		for mot: String in sorte[0]:
 			if mot.strip_edges().length() >= nom_court and mot not in [NOM, MACHINE]:
-				texte = _sans(texte, "(?i)(?<![A-Za-z0-9])" + _echapper(mot.strip_edges()) + "(?![A-Za-z0-9])", sorte[1])
-	return {"texte": texte, "remplaces": avant != texte}
+				mots[mot.strip_edges()] = true
+		var tries := mots.keys()
+		tries.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+		if not tries.is_empty():
+			_motif(liste, "(?i)(?<![A-Za-z0-9])(?:" + "|".join(tries.map(_souple)) + ")(?![A-Za-z0-9])", sorte[1], tries.map(_indice))
+	return liste
+
+
+# La plus longue suite de lettres sans accent et de chiffres : elle se lit dans toutes les formes du mot.
+static func _indice(mot: String) -> String:
+	var mieux := ""
+	for m in RegEx.create_from_string("[a-z0-9]+").search_all(mot.to_lower()):
+		if m.get_string().length() > mieux.length():
+			mieux = m.get_string()
+	return mieux
+
+
+static func _motif(liste: Array, motif: String, par: String, indices: Array) -> void:
+	var r := RegEx.create_from_string(motif)
+	if r != null and r.is_valid():
+		liste.append([r, par, [] if "" in indices else indices])
+	else:  # dans le doute, plus rien ne sort
+		push_error("signaler.gd : motif illisible, tout le texte est retiré")
+		liste.append([RegEx.create_from_string("[\\s\\S]+"), "<retiré>", []])
+
+
+# Un nom comme il peut être écrit : l'accent entier, perdu, défait en deux signes ou abîmé par un
+# autre encodage ; l'espace telle quelle, en « _ » ou en « %20 » ; et tout le nom comme dans une adresse.
+static func _souple(mot: String) -> String:
+	var sortie := ""
+	for c in mot:
+		if c == " ":
+			sortie += "(?:[ _+]|%20)"
+		elif c.unicode_at(0) > 127:
+			sortie += "(?:[A-Za-z]?[^\\x00-\\x7F]{1,3}|[A-Za-z])"
+		else:
+			sortie += _echapper(c)
+	var adresse := mot.uri_encode()
+	return sortie if adresse == mot else "(?:%s|%s)" % [sortie, _echapper(adresse)]
 
 
 ## Un chemin assez long pour dire qui est le joueur (pas « /tmp » ni « C:\\ »).
 static func a_cacher(p: String) -> bool:
 	return p.length() > 3 and p.trim_suffix("/") not in ["/tmp", "/usr", "/var", "/home", "/root", "/usr/bin", "/usr/local/bin", "/opt"]
-
-
-static func _sans(texte: String, motif: String, par: String) -> String:
-	var r := RegEx.create_from_string(motif)
-	return r.sub(texte, par, true) if r != null and r.is_valid() else texte
 
 
 # --- Le dossier ----------------------------------------------------------------------------------
@@ -165,20 +235,16 @@ static func preparer(arbre: SceneTree, image: Image, secrets: Dictionary) -> Dic
 	DirAccess.make_dir_recursive_absolute(dossier)
 	var nom := "probleme_%s.zip" % Time.get_datetime_string_from_system().replace("-", "").replace(":", "").replace("T", "_")
 	var chemin := ProjectSettings.globalize_path(dossier.path_join(nom))
-	var zip := ZIPPacker.new()
-	var erreur := zip.open(chemin)
-	if erreur != OK:
-		return {"chemin": chemin, "fichiers": [], "remplaces": 0, "erreur": "zip pas ouvert, %s" % error_string(erreur)}
-	var fichiers := []
+	var entrees := []
 	var remplaces := 0
 	var court := int(d.get("nom_court", 3))
 	var propre := nettoyer(String(d.get("lisez_moi", "")), secrets, court)  # tout ce qui part y passe
-	_ranger(zip, "LISEZ-MOI.txt", propre["texte"].to_utf8_buffer(), fichiers)
+	entrees.append(["LISEZ-MOI.txt", propre["texte"].to_utf8_buffer()])
 	propre = nettoyer(infos(arbre), secrets, court)
 	remplaces += int(propre["remplaces"])
-	_ranger(zip, "infos.txt", propre["texte"].to_utf8_buffer(), fichiers)
+	entrees.append(["infos.txt", propre["texte"].to_utf8_buffer()])
 	if image != null and not image.is_empty():
-		_ranger(zip, "ecran.jpg", image.save_jpg_to_buffer(0.85), fichiers)
+		entrees.append(["ecran.jpg", image.save_jpg_to_buffer(0.85)])
 	var reste := int(float(d.get("journaux", {}).get("max_mo", 40)) * 1048576.0)
 	for n: String in journaux(dossier_journaux, d):
 		var contenu := sans_les_lignes(FileAccess.get_file_as_string(dossier_journaux.path_join(n)),
@@ -189,16 +255,51 @@ static func preparer(arbre: SceneTree, image: Image, secrets: Dictionary) -> Dic
 		propre = nettoyer(contenu, secrets, court)
 		remplaces += int(propre["remplaces"])
 		var sur: String = nettoyer(n, secrets, court)["texte"]
-		_ranger(zip, "journaux/" + sur, propre["texte"].to_utf8_buffer(), fichiers)
+		entrees.append(["journaux/" + sur, propre["texte"].to_utf8_buffer()])
+	var erreur := fabriquer(chemin, entrees)
+	return {"chemin": chemin, "fichiers": [] if erreur != "" else entrees.map(func(e: Array) -> String:
+		return "%s (%d Ko)" % [e[0], ceili(e[1].size() / 1024.0)]), "remplaces": remplaces, "erreur": erreur}
+
+
+## Écrit [param entrees], [[nom, octets], ...], dans le .zip [param chemin]. À côté d'abord, relu, puis
+## renommé : jamais une archive à moitié, même disque plein. Rend l'erreur, "" si tout va bien.
+static func fabriquer(chemin: String, entrees: Array) -> String:
+	var a_cote := chemin + PARTIEL
+	var zip := ZIPPacker.new()
+	var e := zip.open(a_cote)
+	if e != OK:
+		return "zip pas ouvert, %s" % error_string(e)
+	for entree: Array in entrees:
+		zip.compression_level = ZIPPacker.COMPRESSION_NONE if entree[0].ends_with(".jpg") else ZIPPacker.COMPRESSION_DEFAULT  # déjà serrée
+		if e == OK:
+			e = zip.start_file(entree[0])
+		if e == OK:
+			e = zip.write_file(entree[1])
+		if e == OK:
+			e = zip.close_file()
+	var fin := zip.close()
+	e = fin if e == OK else e
+	var raison := "zip pas écrit, %s" % error_string(e) if e != OK else ""
+	if raison == "" and not _complet(a_cote, entrees):
+		raison = "zip incomplet (disque plein ?)"
+	if raison == "":
+		e = DirAccess.rename_absolute(a_cote, chemin)
+		raison = "" if e == OK else "zip pas renommé, %s" % error_string(e)
+	if raison != "":
+		DirAccess.remove_absolute(a_cote)
+	return raison
+
+
+static func _complet(chemin: String, entrees: Array) -> bool:
+	var zip := ZIPReader.new()
+	if zip.open(chemin) != OK:
+		return false
+	# ZIPPacker ajoute une ligne par dossier (« journaux/ ») : elle ne compte pas.
+	var noms := Array(zip.get_files()).filter(func(n: String) -> bool: return not n.ends_with("/"))
+	var bon: bool = noms.size() == entrees.size() \
+		and (entrees.is_empty() or zip.read_file(entrees[-1][0]) == entrees[-1][1])
 	zip.close()
-	return {"chemin": chemin, "fichiers": fichiers, "remplaces": remplaces, "erreur": ""}
-
-
-static func _ranger(zip: ZIPPacker, nom: String, contenu: PackedByteArray, fichiers: Array) -> void:
-	zip.start_file(nom)
-	zip.write_file(contenu)
-	zip.close_file()
-	fichiers.append("%s (%d Ko)" % [nom, ceili(contenu.size() / 1024.0)])
+	return bon
 
 
 # --- Le bouton -----------------------------------------------------------------------------------
@@ -217,6 +318,11 @@ static func signaler(parent: Node, cacher: CanvasItem, ou: String) -> void:
 	if visible:
 		cacher.visible = false
 	var image: Image = null
+	# Le chat aussi : ses dernières lignes peuvent venir d'un onglet privé.
+	var chat := arbre.get_first_node_in_group("terminal") as CanvasLayer
+	var chat_visible := chat != null and chat.visible
+	if chat_visible:
+		chat.visible = false
 	if DisplayServer.get_name() != "headless":
 		for i in 2:
 			await RenderingServer.frame_post_draw
@@ -225,6 +331,8 @@ static func signaler(parent: Node, cacher: CanvasItem, ou: String) -> void:
 		await arbre.process_frame
 	if visible:
 		cacher.visible = true
+	if chat_visible and is_instance_valid(chat):
+		chat.visible = true
 	var secrets := secrets_du_pc()
 	var fait := preparer(arbre, image, secrets)
 	var montre := String(nettoyer(fait["chemin"], secrets)["texte"])
@@ -238,24 +346,24 @@ static func signaler(parent: Node, cacher: CanvasItem, ou: String) -> void:
 	_en_cours = false
 
 
-## La fenêtre qui dit où est le dossier.
-static func fenetre(fait: Dictionary, debug: Node, d: Dictionary) -> AcceptDialog:
+## La fenêtre qui dit où est le dossier. [param categorie] : celle de ses lignes au journal.
+static func fenetre(fait: Dictionary, debug: Node, d: Dictionary, categorie := "signaler", nom := "FenetreSignaler") -> AcceptDialog:
 	var boite := AcceptDialog.new()
-	boite.name = "FenetreSignaler"
+	boite.name = nom
 	boite.title = String(d.get("titre", "Signaler un problème"))
 	boite.process_mode = Node.PROCESS_MODE_ALWAYS
 	boite.dialog_autowrap = true
 	boite.ok_button_text = String(d.get("fermer", "Fermer"))
 	var rate: bool = fait["erreur"] != ""
-	boite.dialog_text = (String(d.get("rate", "%s")) % fait["erreur"]) if rate else (String(d.get("pret", "%s")) % fait["chemin"])
+	boite.dialog_text = String(d.get("rate" if rate else "pret", "%s")).replace("%s", fait["erreur" if rate else "chemin"])
 	if not rate:
 		boite.add_button(String(d.get("ouvrir", "Ouvrir le dossier")), true, "ouvrir")
 	boite.custom_action.connect(func(action: StringName) -> void:
 		if action == &"ouvrir":
 			var e := OS.shell_show_in_file_manager(fait["chemin"])
-			debug.noter("signaler", "bouton « %s » : %s" % [d.get("ouvrir", ""), "dossier ouvert" if e == OK else "ERREUR, dossier pas ouvert (%s)" % error_string(e)]))
-	boite.confirmed.connect(func() -> void: debug.noter("signaler", "bouton « %s » : fenêtre fermée" % boite.ok_button_text))
-	boite.canceled.connect(func() -> void: debug.noter("signaler", "fenêtre du signalement fermée"))
+			debug.noter(categorie, "bouton « %s » : %s" % [d.get("ouvrir", ""), "dossier ouvert" if e == OK else "ERREUR, dossier pas ouvert (%s)" % error_string(e)]))
+	boite.confirmed.connect(func() -> void: debug.noter(categorie, "bouton « %s » : fenêtre fermée" % boite.ok_button_text))
+	boite.canceled.connect(func() -> void: debug.noter(categorie, "fenêtre du dossier fermée par sa croix"))
 	boite.visibility_changed.connect(func() -> void:
 		if not boite.visible:
 			boite.queue_free())

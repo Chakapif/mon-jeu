@@ -660,7 +660,11 @@ func _la_liste() -> void:
 	_verifier(objectif.visible and touches.visible, "F1 les remontre")
 	await _touche(KEY_ENTER)
 	await _images(3)
-	_verifier(get_nodes_in_group("terminal").all(func(t: Node) -> bool: return not t.est_ouvert()), "Entrée n'ouvre pas le chat")
+	var chat := get_first_node_in_group("terminal")
+	_verifier(chat != null and chat.est_ouvert() and chat.sans_commandes, "Entrée ouvre le chat, qui ne lance aucune commande")
+	await _touche(KEY_ESCAPE)
+	await _images(3)
+	_verifier(chat != null and not chat.est_ouvert() and not paused, "Échap le referme")
 	var petites := get_first_node_in_group("petites_fenetres")
 	for ecran: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = ecran

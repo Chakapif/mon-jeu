@@ -235,7 +235,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("pays_du_nord"):  # avant la partie relue : elle peut reprendre là-bas
 		add_child(load("res://scripts/monde/pays_voisin.gd").new())
 	get_node("/root/Sauvegarde").suivre($Player)
-	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
+	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"), carte)
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
 	if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME):  # avant ceux qui l'écoutent
 		add_child(HorlogeDuMonde.new())

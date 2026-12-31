@@ -290,12 +290,15 @@ static func avant_d_ouvrir(arbre: SceneTree, carte: String, decouverte: bool, ec
 		ecrit.text = MESSAGE
 	for i in 3:
 		await arbre.process_frame
+	var DossierDeTest := load("res://scripts/dossier_de_test.gd")
+	DossierDeTest.passer_la_main(arbre, true)
 	var pid := OS.create_instance(args)
 	var tenu := pid > 0
 	if tenu:
 		await arbre.create_timer(TENIR_S).timeout
 		tenu = OS.is_process_running(pid)
 	if not tenu:
+		DossierDeTest.passer_la_main(arbre, false)
 		echec = ECHEC
 		debug.noter("rendu", "relance ratée (%s) : on reste en %s, carte %s ouverte dans ce lancement" % [
 			"nouvelle instance refusée" if pid <= 0 else "pid %d arrêté en moins de %.0f s" % [pid, TENIR_S], actuel, carte])
