@@ -232,7 +232,8 @@ func _tester_coffre() -> void:
 	_verifier(sac.envoyer(1, coffre) == "" and _voir(sac) == "-, -, potion_vie×5"
 		and coffre.cases()[0] == {"cle": POTION, "quantite": 20}, "un clic droit envoie toute la pile")
 	sac.envoyer(2, coffre)
-	_verifier(sac.places_prises() == 0 and coffre.compter(POTION) == 25, "la suivante ouvre une case")
+	_verifier(sac.places_prises() == 0 and coffre.cases()[0] == {"cle": POTION, "quantite": 25},
+		"la suivante complète la pile : 99 par case au coffre")
 	coffre.envoyer(1, sac)
 	coffre.envoyer(0, sac)
 	_verifier(sac.compter(POTION) == 25 and _voir(sac) == "potion_vie×20, potion_vie×5",
@@ -246,8 +247,8 @@ func _tester_coffre() -> void:
 	_verifier(coffre.places_prises() == 100 and sac.envoyer(2, coffre) == "Plus de place dans le coffre."
 		and sac.possede("epee:rare") and coffre.places_prises() == 100, "coffre plein : l'objet reste dans le sac, et c'est dit")
 	coffre.retirer("dague")
-	coffre.ajouter(POTION, 12)
-	_verifier(sac.envoyer(0, coffre) != "" and sac.compter(POTION) == 17 and coffre.compter(POTION) == 20,
+	coffre.ajouter(POTION, 96)
+	_verifier(sac.envoyer(0, coffre) != "" and sac.compter(POTION) == 22 and coffre.compter(POTION) == 99,
 		"presque plein : ce qui rentre part, le reste reste")
 	sac.vider()
 	for i in _places():
@@ -312,13 +313,15 @@ func _tester_au_hasard() -> void:
 			4:
 				ici.envoyer(rng.randi_range(-1, 101), la)
 			5:
-				ici.ranger_comme(JSON.parse_string(JSON.stringify(la.cases())))  # places fausses
+				# Places fausses. Le sac ne lit jamais celles du coffre, aux piles de 99.
+				if not (ici == sac and la == coffre):
+					ici.ranger_comme(JSON.parse_string(JSON.stringify(la.cases())))
 		fautes["compte"] += int(_totaux([sac, coffre]) != attendu)
 		for inventaire: Inventaire in [sac, coffre]:
 			fautes["dictionnaire"] += int(_totaux([inventaire]) != inventaire.vers_dictionnaire())
 			for pile in inventaire.cases():
 				if not pile.is_empty():
-					fautes["pile"] += int(pile["quantite"] > int(Catalogue.obtenir_objet(pile["cle"])["pile_max"]))
+					fautes["pile"] += int(pile["quantite"] > inventaire.pile_max(pile["cle"]))
 					fautes["zero"] += int(pile["quantite"] <= 0)
 	_verifier(fautes.values().all(func(n: int) -> bool: return n == 0),
 		"rien en double, rien de perdu, aucune pile au-dessus de sa limite %s" % [fautes])
@@ -658,13 +661,14 @@ func _tester_en_jeu() -> void:
 	var coffre: Inventaire = _auto.coffre
 	var gauche: Control = _fenetre.grille_coffre
 	var droite: Control = _fenetre.grille_sac
-	_verifier(gauche.get_child_count() == 100 and droite.get_child_count() == _places(), "100 cases et les %d du sac" % _places())
+	_verifier(gauche.get_child_count() == 25 and _fenetre.boutons_onglets.size() == 4 and droite.get_child_count() == _places(),
+		"quatre onglets de 25 cases et les %d du sac" % _places())
 	_tester_place()
 	await _image()
 
-	await _glisser(droite.get_child(18), gauche.get_child(77))
-	_verifier(coffre.cases()[77] == {"cle": POTION, "quantite": 19} and sac.compter(POTION) == 0, "glissé dans le coffre")
-	await _glisser(gauche.get_child(77), gauche.get_child(3))
+	await _glisser(droite.get_child(18), gauche.get_child(22))
+	_verifier(coffre.cases()[22] == {"cle": POTION, "quantite": 19} and sac.compter(POTION) == 0, "glissé dans le coffre")
+	await _glisser(gauche.get_child(22), gauche.get_child(3))
 	_verifier(coffre.cases()[3].get("cle") == POTION, "rangé dans le coffre")
 	await _glisser(gauche.get_child(3), _hud._barre_objets.get_child(1))
 	_verifier(_joueur.barre_objets[1] == "" and coffre.compter(POTION) == 19, "du coffre vers la barre d'objets : rien")
@@ -739,7 +743,7 @@ func _tester_place() -> void:
 	_verifier(ecran.size == Vector2(1280, 720) and ecran.encloses(cadre) and couverts.is_empty(),
 		"la fenêtre tient dans %s sans rien couvrir (%s) %s" % [ecran.size, cadre, couverts])
 	var visible: Rect2 = _fenetre.grille_coffre.get_parent().get_global_rect()
-	_verifier(visible.encloses(_fenetre.grille_coffre.get_child(99).get_global_rect()), "la centième case se voit sans défiler")
+	_verifier(visible.encloses(_fenetre.grille_coffre.get_child(24).get_global_rect()), "la 25e case de l'onglet se voit sans défiler")
 
 
 # La mort de cette carte efface la partie et recharge tout, sauf le coffre.
