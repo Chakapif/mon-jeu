@@ -467,7 +467,7 @@ func vivants() -> Array[CharacterBody3D]:
 ## Une place est gardée pour la brute qui monte avec le bélier, pour celle qui vient soulever la
 ## herse, et pour le seigneur des morts.
 func place_libre() -> bool:
-	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.garde_sa_place() or suite.herse.attend_sa_brute() else 0
+	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() or suite.herse.attend_sa_brute() else 0
 	return vivants().size() + gardee < int(reglages["debout_max"])
 
 
@@ -496,7 +496,7 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	_vivants.append(ennemi)
 	if vivants().size() > plus_grand_nombre:
 		plus_grand_nombre = _vivants.size()
-		quand_le_plus = ", à %d:%02d : %s" % [int(heure) / 60, int(heure) % 60, ", ".join(_vivants.map(func(e: CharacterBody3D) -> String: return e.id_pnj))]
+		quand_le_plus = "à %d:%02d : %s" % [int(heure) / 60, int(heure) % 60, ", ".join(_vivants.map(func(e: CharacterBody3D) -> String: return e.id_pnj))]
 	return ennemi
 
 
