@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Les scènes de l'acte 3 (quêtes 12 à 15), jouées par scripts/histoire/acte3/*.gd. Secondes, mètres. Les phrases s'écrivent comme dans les fiches : {\"qui\", \"texte\", \"voix\"} (voix vide en attendant). CHOIX PROVISOIRES : tout se change.",
 	"visiteur": {
-		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. Un portail avec « si » (mémoire du monde) ne s'ouvre que quand c'est vrai : le ciel ouvert (quête 14), quatre autres portes s'ouvrent dans la cour, avec « portails_suivants ». Chaque porte, et Morvan, se pose sur un sol où le héros va à pied (carte des chemins, sinon tout droit), jamais sur un toit ni le haut d'un mur, rien dans le passage, à « entre_portails_m » au moins des autres ; sinon au plus près, puis près du héros. « murs » : l'intérieur de la cour ; quand le héros y est, aucune porte ne se pose dehors.",
+		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. Un portail avec « si » (mémoire du monde) ne s'ouvre que quand c'est vrai : le ciel ouvert (quête 14), la tombe du Livre s'ouvre dans la cour, avec « portails_suivants ». « eteint » : vrai, la porte ne s'ouvre pas, le monde derrière n'existe pas encore ; l'enlever la rend. Chaque porte, et Morvan, se pose sur un sol où le héros va à pied (carte des chemins, sinon tout droit), jamais sur un toit ni le haut d'un mur, rien dans le passage, à « entre_portails_m » au moins des autres ; sinon au plus près, puis près du héros. « murs » : l'intérieur de la cour ; quand le héros y est, aucune porte ne se pose dehors.",
 		"cour": [
 			66.5,
 			-8.0
@@ -66,6 +66,7 @@
 			},
 			{
 				"id": "humbaba",
+				"eteint": true,
 				"nom": "la forêt de cèdres",
 				"monde": "foret_de_cedres",
 				"angle_deg": -110,
@@ -86,6 +87,7 @@
 			},
 			{
 				"id": "passeur",
+				"eteint": true,
 				"nom": "le fleuve du Passeur",
 				"monde": "passeur",
 				"angle_deg": -28,
@@ -96,6 +98,7 @@
 			},
 			{
 				"id": "popiel",
+				"eteint": true,
 				"nom": "l'île de l'Immortel",
 				"monde": "ile_de_l_immortel",
 				"angle_deg": 28,
@@ -160,7 +163,7 @@
 		"portails_suivants": [
 			{
 				"qui": "",
-				"texte": "Le ciel s'est ouvert. Dans la cour, d'autres portes se sont ouvertes avec lui.",
+				"texte": "Le ciel s'est ouvert. Dans la cour, une autre porte s'est ouverte avec lui.",
 				"voix": ""
 			}
 		],

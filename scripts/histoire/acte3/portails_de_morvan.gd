@@ -7,6 +7,7 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 ## l'ancien. Chaque porte mène au monde de son vaincu (data/mondes.json) s'il existe déjà ;
 ## sinon elle reste sombre et ne mène nulle part. Une porte avec « si » (mémoire du monde)
 ## ne s'ouvre que quand c'est vrai (le ciel ouvert, quête 14). Personne n'oblige à entrer.
+## « eteint » : elle ne s'ouvre pas du tout, son monde n'est pas dans cette version.
 ## Réglages : « visiteur », data/essai/histoire/acte3/scenes.json.
 ## Au journal : chaque porte ouverte ou sombre, chaque entrée, chaque refus de voyage.
 
@@ -19,6 +20,7 @@ var portails: Array = []  # [{"fiche", "noeud", "ouvert"}]
 var _dos := Vector3.FORWARD   # depuis Morvan, à l'opposé du héros
 var _centre := Vector3.ZERO    # là où était Morvan
 var _dedans := {}  # id -> le héros y était à l'image d'avant
+var _eteintes := {}  # id -> dit une fois au journal
 var _guet := 0.0
 var _depuis := Vector3.INF     # où était le héros : chaque porte s'y rejoint à pied et le regarde
 
@@ -55,6 +57,11 @@ func ouvrir_ceux_qui_peuvent() -> int:
 	var ouverts := 0
 	for fiche: Dictionary in reglages.get("portails", []):
 		if portails.any(func(p: Dictionary) -> bool: return p["fiche"]["id"] == fiche["id"]):
+			continue
+		if fiche.get("eteint", false):
+			if not _eteintes.has(fiche["id"]):
+				_eteintes[fiche["id"]] = true
+				noter("portail de %s : éteint, « %s » n'est pas dans cette version" % [fiche["id"], fiche.get("monde", "")])
 			continue
 		if not fiche.get("si", {}).is_empty() and (memoire == null or not memoire.verifie(fiche["si"])):
 			continue
