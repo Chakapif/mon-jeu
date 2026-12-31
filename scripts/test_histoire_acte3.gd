@@ -292,8 +292,10 @@ func _oeuf_de_test() -> Node3D:
 var _pret := true
 var oeuf: Node3D
 var dragon: Node3D
+var _prise: Node3D
 func laisser(ou: Vector3) -> void:
 	oeuf = Node3D.new()
+	_prise = oeuf
 	add_child(oeuf)
 	oeuf.global_position = ou
 func _feu_le_plus_proche() -> Node3D:
