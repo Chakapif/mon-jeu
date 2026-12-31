@@ -252,6 +252,54 @@ def luire(arme, ligne):
         p.inputs["Emission Strength"].default_value = 1
 
 
+def taches(cote, graine):
+    """Des taches de 0 à 1, grandes et petites mêlées : quatre bruits doux superposés."""
+    rng = np.random.default_rng(graine)
+    somme = np.zeros((cote, cote))
+    for grain, poids in ((4, .45), (9, .3), (21, .17), (48, .08)):
+        g = rng.random((grain + 1, grain + 1))
+        x = np.linspace(0, grain, cote)
+        i = np.minimum(x.astype(int), grain - 1)
+        f = x - i
+        f = f * f * (3 - 2 * f)
+        lignes = g[i] * (1 - f)[:, None] + g[i + 1] * f[:, None]
+        somme += poids * (lignes[:, i] * (1 - f) + lignes[:, i + 1] * f)
+    return somme
+
+
+def rouiller(arme, ligne):
+    """Du fer rouillé : tout le métal terni, sali et mat, puis des plaques brunes aux bords
+    fondus, plus sombres par endroits. Le cuir et le bois ne changent pas. « rouille » : la
+    part du métal qu'elles couvrent (0 à 1)."""
+    part = ligne["rouille"]
+    rouille, croute = np.array([.33, .15, .06]), np.array([.17, .08, .04])
+    vues = set()
+    for _, p in matieres(arme):
+        fond, carte = image_de(p.inputs["Base Color"]), image_de(p.inputs["Roughness"])
+        if fond is None or fond.name in vues:
+            continue
+        vues.add(fond.name)
+        l, h = fond.size
+        a = lire(carte)[:, :3] if carte is not None and tuple(carte.size) == (l, h) else None
+        metal = np.clip(a[:, 2] * 1.5, 0, 1) if a is not None else np.ones(l * h)
+        t = taches(max(l, h), 7)[:h, :l].reshape(-1)
+        seuil = np.quantile(t, 1 - part)
+        m = np.clip((t - seuil) / .12 + .5, 0, 1)
+        m = m * m * (3 - 2 * m) * metal
+        brun = rouille + (croute - rouille) * taches(max(l, h), 11)[:h, :l].reshape(-1, 1)
+        c = lire(fond)[:, :3]
+        clarte = c.mean(1, keepdims=True)
+        # Tout le fer d'abord : terni, sali de crasse brune, plus d'éclat nulle part.
+        crasse = np.array([.16, .14, .12]) + .06 * taches(max(l, h), 3)[:h, :l].reshape(-1, 1)
+        fer = c + (c * .42 + crasse * .45 - c) * metal[:, None]
+        ecrire(fond, fer * (1 - m[:, None]) + brun * (.6 + .8 * clarte) * m[:, None])
+        if a is not None and carte.name not in vues:
+            vues.add(carte.name)
+            a[:, 1] = a[:, 1] + (np.maximum(a[:, 1], .72 + .25 * m) - a[:, 1]) * metal  # rugueux
+            a[:, 2] *= 1 - metal * (.45 + .45 * m)  # le métal s'éteint, sous la rouille plus encore
+            ecrire(carte, a)
+
+
 def fissurer(arme, ligne):
     """Pour chaque matière, une image de fissures : le fond en rouge, leurs bords en vert.
     Tirées de la place des points et non du dépliage : même finesse sur toute l'arme."""
@@ -376,6 +424,8 @@ def fabriquer(ligne, dossier):
     patiner(arme, ligne)
     if "pierre" in ligne:
         luire(arme, ligne)
+    if "rouille" in ligne:
+        rouiller(arme, ligne)
     sortir(arme, ligne, ligne["id"], dossier)
     if ligne.get("neant", True):
         bruler(arme, ligne)

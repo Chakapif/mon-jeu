@@ -48,6 +48,7 @@ const NOM := "Cassable"
 const ACCROCHES := &"accroches_au_mur"
 const Eboulement := preload("res://scripts/eboulement.gd")
 const FentesDeTour := preload("res://scripts/fentes_de_tour.gd")
+const BarreDeSolidite := preload("res://scripts/barre_de_solidite.gd")
 const MILIEU := 0   # la tour, ou le milieu d'un pan sans tour
 const DEDANS := 2   # x -1 ou 1 : le bout entre la brèche et la tour
 const DEHORS := 3   # x -1 ou 1 : le bout entre la brèche et la fin du pan
@@ -77,6 +78,8 @@ var _morceaux := {}  # chaque modèle du pan -> son maillage entier
 var _courtine: CollisionShape3D
 var _arche := {}  # "x" le long du pan et "ouverture" en m, s'il porte une porte de côté
 var _refaits: Array[Node] = []  # collisions, tranches, fissures et gravats posés
+var _frappe_a := -INF  # Time.get_ticks_msec() / 1000 du dernier coup reçu
+var _piece_frappee := MILIEU
 
 
 ## Rend [param corps] cassable. null si ce n'est pas un pan droit.
@@ -98,6 +101,7 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 	mur._trouver_la_tour()
 	corps.add_child(mur)
 	mur.add_to_group(GROUPE)
+	mur.add_to_group(BarreDeSolidite.GROUPE)
 	mur.add_to_group(Navigation.OUVERTURES)
 	return mur
 
@@ -340,6 +344,8 @@ func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
 	if force <= 0 or piece == RIEN:
 		return false
 	var encore := _frapper(piece, force)
+	_frappe_a = Time.get_ticks_msec() / 1000.0
+	_piece_frappee = piece
 	var tombees: Array[int] = []
 	if encore == 0:
 		tombees.append(piece)
@@ -409,6 +415,31 @@ func _apres_le_voisin() -> void:
 	if not tombees.is_empty():
 		change.emit()
 		_prevenir_les_voisins(tombees)
+
+
+## Ce que montre sa barre (barre_de_solidite.gd) : le morceau sous [param point], moitié, tour
+## ou reste de mur, lu dans ses coups. {} dans un trou ou sur la moitié qui porte une porte.
+func solidite(point: Vector3) -> Dictionary:
+	var piece := _piece_en(pan.to_local(point).x)
+	if piece == RIEN:
+		return {}
+	var maximum := int(reglages["coups"]) if piece in _coups \
+		else int(reglages["tour"]["coups_isolee"]) if piece == MILIEU and est_isolee() else _solidite(piece)
+	var pris: int = _coups[piece] if piece in _coups else _restes[piece]
+	var vie := maxi(maximum - pris, 0)
+	return {"nom": _nom(piece), "vie": vie, "max": maximum, "etat": BarreDeSolidite.etat(vie, maximum),
+		"solidite": "%d coup%s en tout" % [maximum, "s" if maximum > 1 else ""] + (", seule entre deux brèches" if piece == MILIEU and est_isolee() else ""),
+		"texte": ""}
+
+
+## Secondes depuis le dernier coup reçu ; INF s'il n'en a pas pris.
+func frappee_il_y_a() -> float:
+	return Time.get_ticks_msec() / 1000.0 - _frappe_a
+
+
+## Où sa barre se tient quand on le frappe : au-dessus du dernier morceau frappé.
+func milieu_de_la_vie() -> Vector3:
+	return pan.to_global(Vector3(_milieu_de(_piece_frappee), 0.0, 0.0))
 
 
 ## Le mur redevient entier, tout de suite. [param cote] : une moitié et ses deux bouts

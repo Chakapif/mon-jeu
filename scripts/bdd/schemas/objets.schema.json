@@ -62,6 +62,12 @@
    "modele_realiste": {
     "type": "string"
    },
+   "cases": {
+    "type": "integer"
+   },
+   "vendeur": {
+    "type": "string"
+   },
    "pile_max": {
     "type": "integer"
    },

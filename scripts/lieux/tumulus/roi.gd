@@ -18,9 +18,6 @@ extends Node
 ##
 ## Réglages : « roi » de data/lieux_vivants/tumulus.json.
 
-## Sa couronne est revenue sur ses genoux : il s'est rassis.
-signal rassis
-
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const Annonce := preload("res://scripts/effets_zone/annonce.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -36,7 +33,7 @@ const ENFERME_M := 1.5     # moins de place que cela de tous les côtés : il sa
 const SAUT_HAUT_M := 1.1   # un tombeau, sa dalle comprise, fait 0,98 m
 const Calques := preload("res://scripts/calques.gd")
 
-enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RENTRE, RECULE, APPELLE, EBRANLE, TOMBE }
+enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RECULE, APPELLE, EBRANLE, TOMBE }
 
 ## Il change de temps de combat : 2, sa garde se relève ; 3, il est seul ; 4, il s'est relevé.
 signal acte_change(acte: int)
@@ -80,6 +77,8 @@ var _sens_du_detour := Vector3.BACK
 var _masque := -1        # ce qui l'arrête d'ordinaire, le temps d'un saut ; -1 : il ne saute pas
 var _libre := 0.0        # secondes de marche sans obstacle
 var _detours := 0        # de suite : chacun dure plus longtemps que le précédent
+var _debout: Tween       # son corps qui quitte l'assise : arrêté s'il se rassoit avant la fin
+var _traces: Array = []  # ses annonces et leurs restes au sol, effacés s'il est retiré (sans type : un effacé y reste)
 
 
 func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Transform3D) -> void:
@@ -104,6 +103,9 @@ func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Trans
 	voute.blesser = _blesser_les_heros.bind(false, "voûte")
 	lieu.add_child(voute)
 	roi.tree_exiting.connect(voute.queue_free)
+	# Le tumulus rendormi le remplace par un neuf : son coup annoncé ne doit pas rester au sol, les
+	# dalles levées, les éclats en l'air et le bord doré autour du héros (vu sur la photo du 30/12).
+	roi.tree_exiting.connect(_oublier_son_coup)
 	_s_asseoir()
 
 
@@ -124,15 +126,12 @@ func se_lever() -> void:
 		return
 	_passer(Temps.SE_LEVE, regles["se_leve_s"])
 	_geste("trone/Sit_Chair_StandUp", 1.0)
-	_roi.create_tween().tween_property(_roi.modele_racine, "position", Vector3.ZERO, 0.45)  # ses pieds restent au sol
+	_roi.epargner("")
+	_debout = _roi.create_tween()
+	_debout.tween_property(_roi.modele_racine, "position", Vector3.ZERO, 0.45)  # ses pieds restent au sol
+	_noter("se lève")
 	_montrer_sa_vie(true)
 	_aviver(1.2)
-
-
-## On lui a rendu sa couronne : il retourne s'asseoir et n'attaque plus.
-func rentrer() -> void:
-	_annuler()
-	_passer(Temps.RENTRE)
 
 
 ## Ce que le coup annoncé touche : le même calcul que les dégâts.
@@ -231,12 +230,6 @@ func tenir(delta: float) -> bool:
 			if _reste <= 0.0:
 				_roi.lecteur.speed_scale = 1.0
 				_passer(Temps.CHERCHE)
-		Temps.RENTRE:
-			_marcher(delta, _trone.origin)
-			if _a_plat(_trone.origin) < 0.5:
-				_s_asseoir()
-				rassis.emit()
-				return true
 	_roi.move_and_slide()
 	return true
 
@@ -588,8 +581,10 @@ func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	_longueur = _jusqu_au_mur(_sens)
 	_eteindre_l_annonce()
 	_lueur = _eclairer_la_zone(quoi, r)
+	_garder_la_trace(_lueur)
 	if quoi == "trancher":
 		_effet = Annonce.sous(_lieu, "pierre", _vise, _roi.global_position)
+		_garder_la_trace(_effet)
 	else:
 		_montrer_la_zone(quoi, r)
 	_passer(Temps.ANNONCE, _annonce_s)
@@ -622,6 +617,7 @@ func _eteindre_l_annonce() -> void:
 
 func _montrer_la_zone(quoi: String, r: Dictionary) -> void:
 	_effet = CHOC.instantiate()
+	_garder_la_trace(_effet)
 	_effet.boss = "pierre"
 	_effet.geste = "esquiver"
 	_effet.forme = {"abattre": "cratere", "faucher": "sillons", "fendre": "entailles"}[quoi]
@@ -750,7 +746,7 @@ func _sonner() -> void:
 # --- Ce qu'il encaisse --------------------------------------------------------------------------
 
 func _encaisser(_ennemi: Node, montant: int) -> int:
-	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.RENTRE, Temps.APPELLE, Temps.TOMBE]:
+	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.APPELLE, Temps.TOMBE]:
 		_aviver(0.4)
 		return 0
 	var part := _part_encaissee()
@@ -807,6 +803,11 @@ func _passer(nouveau: Temps, duree := 0.0) -> void:
 
 func _s_asseoir() -> void:
 	_annuler()
+	# Rassis juste après s'être levé : sans cela, la fin du geste debout le remonterait d'un
+	# mètre, assis dans le vide, la tête au plafond.
+	if _debout != null:
+		_debout.kill()
+		_debout = null
 	coiffe = false
 	acte = 1
 	acte_du = 1
@@ -822,6 +823,8 @@ func _s_asseoir() -> void:
 	_roi.lecteur.speed_scale = 1.0
 	_roi.lecteur.play(ASSISE)
 	_passer(Temps.ASSIS)
+	_roi.epargner("endormi sur son trône")
+	_noter("assis sur son trône, à %.2f m de sa place" % _roi.global_position.distance_to(_trone.origin))
 
 
 # Endormi, c'est un mort sur son trône : rien ne dit qu'il se battra.
@@ -871,5 +874,24 @@ func _sur_mort() -> void:
 		_lieu.faire_rouler_la_couronne(_roi.global_position + _roi.modele_racine.global_basis.z * 1.5)
 
 
+func _garder_la_trace(effet: Node) -> void:
+	_traces = _traces.filter(func(t: Variant) -> bool: return is_instance_valid(t))
+	if effet != null:
+		_traces.append(effet)
+
+
+# Même tombé, un coup laisse un moment ses dalles levées, ses éclats et son bord au sol.
+func _oublier_son_coup() -> void:
+	var restes := _traces.filter(func(t: Variant) -> bool: return is_instance_valid(t) and not t.is_queued_for_deletion())
+	_noter("retiré%s : %d annonce(s) au sol effacée(s)" % [" en plein coup « %s »" % coup if coup != "" else "", restes.size()])
+	_annuler()
+	for reste: Variant in restes:
+		if is_instance_valid(reste):
+			reste.queue_free()
+
+
 func _noter(quoi: String) -> void:
-	get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)
+	# Retiré avec son corps, il n'est déjà plus dans l'arbre : le lieu, lui, y est encore.
+	var ici: Node = self if is_inside_tree() else _lieu
+	if is_instance_valid(ici) and ici.is_inside_tree():
+		ici.get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)

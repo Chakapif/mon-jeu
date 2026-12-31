@@ -20,6 +20,7 @@
 			-104.0
 		],
 		"arrivee_m": 12.0,
+		"aube_s": 6.0,
 		"vide_s": 300.0,
 		"vide_depart_m": 140.0,
 		"vide_fin_m": 3.0,
@@ -61,15 +62,17 @@
 	"etapes": [
 		{
 			"id": "aube",
-			"type": "aller",
+			"type": "attendre",
+			"trace": "\\[histoire\\] fin : l'aube s'est levée",
+			"exemple": "[histoire] fin : l'aube s'est levée",
+			"secours": false,
 			"lieu": [
 				67.0,
 				0.0,
 				-104.0
 			],
-			"rayon_m": 12.0,
-			"journal": "Le lac, à l'aube, au nord de la forteresse.",
-			"ou": "au bord du lac, au nord de la forteresse"
+			"journal": "Le lac, à l'aube. L'eau y est noire.",
+			"ou": "au bord du lac"
 		},
 		{
 			"id": "eau_noire",
@@ -193,7 +196,12 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Le lac est au nord de la forteresse. L'eau y est devenue noire.",
+			"texte": "Au lac, l'eau est devenue noire.",
+			"voix": ""
+		},
+		{
+			"qui": "osric",
+			"texte": "Je reste à la porte. Quelqu'un doit voir qui revient.",
 			"voix": ""
 		}
 	]

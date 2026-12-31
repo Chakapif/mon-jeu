@@ -8,7 +8,11 @@ extends RefCounted
 ##
 ## Il n'utilise que les touches, les sorts et la caméra, et ne lit que ce qu'un joueur
 ## voit ou entend : la zone rouge, la couleur jaune, la lueur violette, le gong.
-## Il se bat à distance (arc), court hors du rouge, pare le jaune au dernier moment.
+## Il se bat à distance (arc), court hors du rouge, pare le jaune au dernier moment. Son
+## ombre d'abord, dès qu'elle est à sa portée : elle ne part que morte.
+##
+## Il joue comme un bon joueur : un quart de seconde pour réagir, un gong visé à peu près. Il
+## place les zones (pilote_sol.gd) : il les attire loin du chemin de la prochaine arche.
 ##
 ## Pour savoir si le combat est assez dur, le rendre maladroit : il voit chaque danger en
 ## retard, et rate un geste de temps en temps. Il doit alors perdre le plus souvent.
@@ -23,7 +27,9 @@ const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd"
 const FantomeSimple := preload("res://scripts/boss_final/ossature/fantome_simple.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
+const PiloteSol := preload("res://scripts/boss_final/sorcier/pilote_sol.gd")
 const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
+const Explosion := preload("res://scripts/explosion.gd")
 const Etape := CombatFinal.Etape
 ## Ce qui rend le plus par seconde d'abord. Avec un arc, « coup_puissant » tire.
 const SORTS := ["foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]
@@ -35,16 +41,23 @@ const DASH_S := 0.32        # et il dashe à ce moment avant de toucher le sol, 
 const DASH_M := 6.0
 const SAUT_S := 0.35        # il saute à ce moment avant que le cercle de lances n'arrive
 const BONNE_DISTANCE := 12.0
+const OMBRE_M := 16.0       # plus loin, il laisse son ombre venir
 const VUE_RAD_S := 2.5
 const DEMI_TOUR_RAD_S := 14.0
 const DEVANT_LE_COFFRE_S := 1.5  # il le regarde avant de l'ouvrir
 const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
 const SAUT_M := 7.0          # d'un appui à l'autre, un saut sûr
-const COIN_M := 4.0         # son coin est à cette distance de l'arche qui servira en dernier
-const CHEMIN_M := 4.0       # de part et d'autre du chemin qu'il garde vers la prochaine arche
 const RETENUE := 0.03        # si près de la barrière (part de la vie du Sorcier), il regarde où est l'arche
-const RETENUE_MAX_S := 60.0 # il ne se retient pas plus longtemps que ça dans un duel
+const RETENUE_MAX_S := 90.0 # au-delà, il se résigne : coupé de l'arche, le dernier coup du duel perd le combat
+const PRES_DE_LA_FIN := 0.08 # à cette part de sa vie de la barrière, il va au pied de l'arche : ce sol-là ne casse jamais
+const ISOLE_A := 0.65        # part de la dalle : au-dessus, il ne reste presque aucun îlot
+const PATIENCE_S := 6.0      # au pied de l'arche, il laisse au Sorcier ce temps pour revenir à portée
+const BEAUCOUP_DE_SOL := 0.5 # part de la dalle : tant qu'il en reste autant, il se bat de près
+const DE_LOIN_M := 32.0      # ensuite, tant que ses sorts portent, il ne court pas après lui
+const LARGE_M := 2.0         # du sol tout autour de l'endroit où il retombe : il glisse encore un peu
+const PEU_DE_SORTIES := 3    # sur douze : moins, un coup qui tombe sur lui le touche
+const A_L_AISE_M := 6.0     # il se rapproche d'autant de plus que la portée de ses sorts
 const PLACE_TOUTES_LES_S := 0.8  # il revoit alors où faire tomber les prochaines zones
 const HAUT_DE_L_ECRAN_DEG := 27.0  # la caméra voit à 35° au-dessus de son axe ; en haut, sa barre de vie
 const MANA_GARDEE := 35     # jamais dépensée en sorts : sans elle, plus de parade ni de dash
@@ -52,7 +65,7 @@ const MANA_GARDEE := 35     # jamais dépensée en sorts : sans elle, plus de pa
 ## Faux : il ne pense pas au sol que ses zones vont détruire (pour comparer).
 var se_place := true
 ## Le temps qu'il met à réagir à ce qu'il voit, et la part des gestes qu'il ne fait pas.
-var retard_s := 0.0
+var retard_s := 0.25
 var part_ratee := 0.0
 ## Il voit l'œil s'ouvrir et se prépare au gong : son erreur de temps, en plus ou en moins.
 var erreur_au_gong_s := 0.2
@@ -72,15 +85,22 @@ var _atterrissage := Vector3.INF
 var _but := Vector3.INF
 var _avant_choix := 0.0
 var _avant_place := 0.0
-var _coin := Vector3.INF     # la place qu'il protège
 var _sauts := {}            # portée -> les sauts d'une case à l'autre, par-dessus un trou
 var _dash_au_vol := false   # le trou est trop large pour un saut seul
-var _pesees: Array = []     # [[une place, ce qu'elle vaut pour lui], ...]
+var _pilote_sol: PiloteSol
+var _presse := false        # il fuit : droit devant, en sautant et en dashant par-dessus un trou
+var _dash_permis := false   # rien ne le menace : il peut le dépenser en l'air pour passer un trou
 var _retenu := false        # il garde ses derniers coups : l'arche est hors d'atteinte
 var _retenu_s := 0.0
+var _sol_vu := []           # [la dalle, ses changements] : le sol quand il a regardé l'arche
 var _avant_arche := 0.0
 var _vers_l_arche := Vector3.INF
 var _offrande := Vector3.INF  # la place où attendre la prochaine zone, pour perdre peu de sol
+var _d_ou_tirer := Vector3.INF  # la place d'où il pourra toucher le Sorcier, INF s'il le peut d'ici
+var _avant_tir := 0.0
+var _patience := 0.0
+var _retour := Vector3.INF  # le sol relié à l'arche qu'il rejoint
+var _avant_retour := 0.0
 var _dos := INF             # cap de la vue pendant le gong, INF sinon
 var _bord := Vector3.INF    # où il court pendant que l'œil s'ouvre
 var _vue_tenue := false
@@ -114,6 +134,10 @@ func jouer(delta: float) -> void:
 		_vider_le_coffre(delta)
 		return
 	_depuis_la_fin = 0.0
+	_presse = false
+	_dash_permis = false
+	if _pilote_sol == null or _pilote_sol.terrain != _terrain():
+		_pilote_sol = PiloteSol.new(_terrain())  # un nouvel essai a de nouvelles dalles
 	var regarde := Vector3.INF
 	if _final.etape != Etape.PLATEFORME and _se_recevoir(delta):
 		_tourner_la_vue(_final.sorcier.global_position, delta)
@@ -178,22 +202,30 @@ func _se_battre(delta: float) -> void:
 		_sauter()
 	var libre := minf(avant_parade - PARADE_S, avant_geste)
 	_regarder_l_arche(sorcier, delta)
-	_designer(sorcier)
+	var cible := _a_frapper(sorcier)
+	_designer(cible)
 	var dangers := _dangers()
 	var delai := _delai(_joueur.global_position, dangers)
+	_presse = delai < INF
+	if _retenu and _combat.incante():
+		_tenir("avancer", true)  # un pas annule le sort : il aurait dressé la barrière
+		return
 	if _retenu and delai == INF and _atterrissage == Vector3.INF:
 		if _plat(_vers_l_arche - _joueur.global_position).length() < 0.8:
 			_arreter()
 		else:
 			_aller(_vers_l_arche)
 		return
-	var loin: float = _plat(sorcier.global_position - _joueur.global_position).length() > BONNE_DISTANCE + 8.0
+	if delai == INF and _atterrissage == Vector3.INF and (_rejoindre_le_bon_sol(delta) or _se_rapprocher(sorcier, delta)):
+		_attaquer(sorcier, 0.0)
+		return
+	var loin: bool = _plat(sorcier.global_position - _joueur.global_position).length() > _assez_pres()
 	if delai == INF and not loin and _atterrissage == Vector3.INF:
 		if se_place and _aller_se_placer(sorcier, delta):
-			_attaquer(sorcier, 0.0)
+			_attaquer(cible, 0.0)
 			return
 		_arreter()
-		_attaquer(sorcier, libre)
+		_attaquer(cible, libre)
 		return
 	_offrande = Vector3.INF
 	_avant_choix -= delta
@@ -210,13 +242,123 @@ func _se_battre(delta: float) -> void:
 	# Encore le temps de finir, ou de lancer, un sort avant de courir.
 	if delai - trajet > _reste_d_incantation():
 		_arreter(false)
-		_attaquer(sorcier, minf(delai - trajet, libre))
+		_attaquer(cible, minf(delai - trajet, libre))
 		if _combat.incante():
 			return
 	_aller(_but)
-	if delai < trajet - REFLEXE_S and _chemin_libre(_joueur.global_position, _joueur.global_position + _joueur.devant() * 7.0):
+	if delai < trajet - REFLEXE_S and _joueur.is_on_floor() and _chemin_libre(_joueur.global_position, _joueur.global_position + _joueur.devant() * 7.0):
 		_combat.lancer("dash")
-	_attaquer(sorcier, 0.0)
+	_attaquer(cible, 0.0)
+
+
+# L'ombre la plus proche ; mais le Sorcier à terre passe avant tout.
+func _a_frapper(sorcier: Node3D) -> Node3D:
+	var choisie := sorcier
+	var loin := OMBRE_M
+	for ombre: Node3D in sorcier.magies["ombre"].ombres if sorcier.moment == sorcier.Moment.COMBAT else []:
+		var ecart := _plat(ombre.global_position - _joueur.global_position).length()
+		if ecart < loin and not ombre.bouclier_leve():
+			loin = ecart
+			choisie = ombre
+	return choisie
+
+
+# Son morceau de sol n'est plus relié à l'arche, sur cette dalle ou sur celle d'en face : plus il
+# attend, plus les trous s'élargissent. Il y retourne tout de suite, un dash en plein saut s'il
+# le faut. Vrai tant qu'il y va.
+func _rejoindre_le_bon_sol(delta: float) -> bool:
+	_avant_retour -= delta
+	if not se_place or _combat.incante() or not _joueur.is_on_floor() or _terrain().parts()[0] > ISOLE_A or _trou_permis() <= 0.0:
+		_retour = Vector3.INF
+		return false
+	if _avant_retour <= 0.0:
+		_avant_retour = PLACE_TOUTES_LES_S
+		_retour = _bon_sol_le_plus_proche()
+	if _retour == Vector3.INF or _plat(_retour - _joueur.global_position).length() < 0.8:
+		return false
+	_dash_permis = true
+	_aller(_retour)
+	return true
+
+
+# D'abord relié des deux côtés ; sinon sur la dalle d'en face, où la bascule le mettra ; sinon ici.
+# INF : il y est déjà, ou rien n'est à sa portée.
+func _bon_sol_le_plus_proche() -> Vector3:
+	var terrain := _terrain()
+	var ici := _joueur.global_position
+	if _prochaine_arche() == Vector3.INF or _ecart_du_bon_sol(ici) == 0.0:
+		return Vector3.INF
+	var cases := terrain.cases_sures(terrain.bas)
+	var depart: Variant = terrain._la_plus_proche(cases, ici)
+	if depart == null:
+		return Vector3.INF
+	var a_portee: Array = terrain._groupe_de(cases.duplicate(), depart, false, OutilsJoueur.elan_du_dash(_joueur, INF))
+	var en_bas := _pilote_sol.reliees(terrain.bas, _prochaine_arche())
+	var en_haut := _pilote_sol.reliees(terrain.haut, _prochaine_arche(terrain.haut))
+	for assez: Callable in [
+			func(case: Vector2i) -> bool: return en_bas.has(case) and en_haut.has(case),
+			func(case: Vector2i) -> bool: return en_haut.has(case),
+			func(case: Vector2i) -> bool: return en_bas.has(case)]:
+		if assez.call(depart):
+			return Vector3.INF
+		var bonnes := a_portee.filter(assez)
+		if not bonnes.is_empty():
+			return terrain._au_pas(terrain._la_plus_proche(bonnes, ici))
+	return Vector3.INF
+
+
+# Trop loin, ou une arche entre eux : aucun sort ne part. Comme un joueur, il va d'îlot en îlot
+# jusqu'à la place la plus proche d'où il le touche. Vrai tant qu'il y va.
+func _se_rapprocher(sorcier: Node3D, delta: float) -> bool:
+	_avant_tir -= delta
+	if _au_pied_de_l_arche(sorcier):
+		_patience += delta
+		if _patience < PATIENCE_S:
+			return false
+	else:
+		_patience = 0.0
+	if _combat.incante() or not _joueur.is_on_floor():
+		return false
+	if _avant_tir <= 0.0:
+		_avant_tir = PLACE_TOUTES_LES_S
+		_d_ou_tirer = Vector3.INF if _touche_depuis(_joueur.global_position, sorcier, 0.0) else _place_pour_tirer(sorcier)
+	if _d_ou_tirer == Vector3.INF:
+		return false
+	_aller(_d_ou_tirer)
+	return true
+
+
+# La fin du duel approche, et il est là d'où il passera l'arche.
+func _au_pied_de_l_arche(sorcier: Node3D) -> bool:
+	return _finit_le_duel(sorcier) and _plat(_prochaine_arche() - _joueur.global_position).length() < 8.0
+
+
+func _finit_le_duel(sorcier: Node3D) -> bool:
+	return se_place and _prochaine_arche() != Vector3.INF and _reste_du_duel(sorcier) < PRES_DE_LA_FIN
+
+
+func _touche_depuis(ici: Vector3, sorcier: Node3D, marge: float) -> bool:
+	var portee := float(Catalogue.capacite_selon_arme(SORTS[0], _personnage().equipement.obtenir("arme"))["portee"])
+	return ici.distance_to(sorcier.global_position) - sorcier.rayon_corps <= portee - marge \
+		and Explosion.voit(_joueur.get_parent(), ici + _combat.HAUTEUR_TIR, sorcier.global_position + _combat.HAUTEUR_TIR, sorcier)
+
+
+# INF : le sol qu'il peut rejoindre n'en a pas.
+func _place_pour_tirer(sorcier: Node3D) -> Vector3:
+	var terrain := _terrain()
+	var ici := _joueur.global_position
+	var cases := terrain.cases_sures(terrain.bas)
+	var depart: Variant = terrain._la_plus_proche(cases, ici)
+	if depart == null:
+		return Vector3.INF
+	var places: Array = terrain._groupe_de(cases.duplicate(), depart).map(terrain._au_pas)
+	places.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(ici) < b.distance_squared_to(ici))
+	for place: Vector3 in places:
+		if _touche_depuis(place, sorcier, A_L_AISE_M):
+			return place
+	# Aucune n'est assez près : au moins celle qui l'est le plus.
+	var mieux := terrain.place_a_portee(sorcier.global_position, ici)
+	return mieux if _plat(mieux - ici).length() > 1.0 else Vector3.INF
 
 
 # Il tombe d'une bascule : il se dirige vers du sol libre, et dashe juste avant de toucher.
@@ -231,14 +373,14 @@ func _se_recevoir(delta: float) -> bool:
 	var dangers := _dangers()
 	_avant_choix -= delta
 	if _but == Vector3.INF or _avant_choix <= 0.0:
-		_but = _meilleure_place(dangers)
+		_but = _meilleure_place(dangers, LARGE_M)
 		_avant_choix = 0.2
 	_courir(_but, 0.5)
 	if reste <= DASH_S and _reagit("chute %d" % _terrain().fois) and not _combat.dashe():
 		var mieux := INF
 		for i in 16:
 			var sens := Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0)
-			var prix := _cout(ici + sens * DASH_M, dangers)
+			var prix := _cout(ici + sens * DASH_M, dangers, LARGE_M)
 			if prix < mieux:
 				mieux = prix
 				_joueur.cap = atan2(sens.x, sens.z)
@@ -265,89 +407,82 @@ func _aller_se_placer(sorcier: Node3D, delta: float) -> bool:
 func _place_a_offrir(sorcier: Node3D) -> Vector3:
 	var terrain := _terrain()
 	var ici := _joueur.global_position
+	if _finit_le_duel(sorcier) and _pilote_sol.mene_a(terrain.bas, _prochaine_arche(), ici):
+		return _prochaine_arche()
 	var choisie := Vector3.INF
-	_peser_le_sol()
-	var moindre := _prix_des_zones(sorcier, ici) - 6.0  # pas la peine de bouger pour si peu
-	for rayon: float in [4.0, 8.0]:
+	var moindre := _prix_d_une_place(sorcier, ici) - 4.0  # pas la peine de bouger pour si peu
+	for rayon: float in [5.0, 10.0]:
 		for i in 8:
-			var point := ici + Vector3.BACK.rotated(Vector3.UP, TAU * (i + rayon / 8.0) / 8.0) * rayon
-			if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)) or not _chemin_libre(ici, point):
+			var point := ici + Vector3.BACK.rotated(Vector3.UP, TAU * (i + rayon / 10.0) / 8.0) * rayon
+			if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)) or not _pilote_sol.droit(ici, point, _trou_permis()):
 				continue
-			var abri := terrain.place_sure(point)  # la prochaine bascule n'attend pas
-			var prix := _prix_des_zones(sorcier, point) + rayon + maxf(_plat(abri - point).length() - 6.0, 0.0) * 10.0
+			var prix := _prix_d_une_place(sorcier, point) + rayon * 0.8
 			if prix < moindre:
 				moindre = prix
 				choisie = point
 	return choisie
 
 
-func _prix_des_zones(sorcier: Node3D, ici: Vector3) -> float:
-	var total := 0.0
-	for attaque: Array in [["ombre", "lances"], ["ombre", "croix"], ["vide", "implosion"], ["neant", "rayon"]]:
-		var plan := _terrain().prevoir(sorcier.magies[attaque[0]].zones(attaque[1], ici))
-		for case: Array in _pesees:
-			if plan.touche(case[0]):
-				total += case[1] / 4.0
-	return total
-
-
-# Ce que vaut pour lui chaque place où l'on tient debout : bien plus dans son coin, le même
-# sur les deux dalles, qu'il garde intact pour la fin, et sur le chemin de la prochaine
-# arche ; et plus s'il y a du sol en face.
-func _peser_le_sol() -> void:
+# Ce qu'il perdrait à attendre là la prochaine zone : le sol qui tombera, surtout celui qui mène
+# à l'arche ; l'arche coupée, ici ou sur l'autre dalle ; un îlot d'où l'on ne peut plus fuir.
+func _prix_d_une_place(sorcier: Node3D, ici: Vector3) -> float:
 	var terrain := _terrain()
-	_coin = _mon_coin()
-	var arche := _prochaine_arche()
-	var en_face := terrain.cases_sures(terrain.haut)
-	_pesees.clear()
-	for case: Vector2i in terrain.cases_sures(terrain.bas):
-		var prix := Terrain.PAS_M * Terrain.PAS_M * (2.5 if en_face.has(case) else 1.0)
-		var ici := terrain._au_pas(case)
-		_pesees.append([ici, prix * (1.0 + 4.0 * maxf(_dans_son_coin(ici), _sur_le_chemin(ici, arche)))])
+	var devant := _prochaine_arche()
+	var prix := 0.0
+	for attaque: Array in [["ombre", "lances"], ["vide", "implosion"], ["neant", "rayon"]]:
+		prix += _pilote_sol.prix(terrain.prevoir(sorcier.magies[attaque[0]].zones(attaque[1], ici)), devant, ici) / 3.0
+	prix += _ecart_du_bon_sol(ici)
+	prix += maxf(_plat(terrain.place_sure(ici) - ici).length() - 6.0, 0.0) * 10.0  # la prochaine bascule n'attend pas
+	prix += maxf(_plat(ici - sorcier.global_position).length() - _assez_pres(), 0.0) * 4.0
+	prix += maxi(PEU_DE_SORTIES - _pilote_sol.sorties(ici, _trou_permis()), 0) * 12.0
+	return prix
 
 
-# De 1, au milieu de son coin, à 0, loin de lui.
-func _dans_son_coin(point: Vector3) -> float:
-	return exp(-_plat(point - _coin).length() / 6.0)
+# Coupé de l'arche sur cette dalle, ou sur celle où la prochaine bascule le mettra.
+func _ecart_du_bon_sol(ici: Vector3) -> float:
+	var terrain := _terrain()
+	var ecart := 0.0
+	for dalle: Node3D in [terrain.bas, terrain.haut]:
+		if not _pilote_sol.mene_a(dalle, _prochaine_arche(dalle), ici):
+			ecart += 30.0
+	return ecart
 
 
-# Devant la dernière des cinq arches : on les voit toutes dès le début, et c'est là qu'il
-# finira, quand il ne restera presque plus de sol.
-func _mon_coin() -> Vector3:
-	var arches: Node = _final.sorcier.arches
-	var devant: Vector3 = arches.seuil(arches.de(_terrain().bas, ReglagesBossFinal.ELEMENTS[-1]))
-	return devant + _plat(_terrain().global_position - devant).normalized() * COIN_M
+# Tant qu'il reste du sol, de près : tous ses sorts portent. Ensuite, d'îlot en îlot, courir après
+# le Sorcier coûte plus de sol et de coups que ça ne rapporte.
+func _assez_pres() -> float:
+	return BONNE_DISTANCE + 8.0 if _terrain().parts()[0] > BEAUCOUP_DE_SOL else DE_LOIN_M
+
+
+# Ce qui lui reste avant la barrière, en part de sa vie : sa barre le montre.
+func _reste_du_duel(sorcier: Node3D) -> float:
+	return float(sorcier.personnage.obtenir_pv() - sorcier.plancher) / sorcier.personnage.obtenir_pv_max()
 
 
 # Devant l'arche qui s'allumera à la fin de ce duel : les esprits viennent toujours dans le
 # même ordre. INF au dernier duel. Coupée du reste, on n'y va plus : rien ne comble un trou.
-func _prochaine_arche() -> Vector3:
+func _prochaine_arche(dalle: Node3D = _terrain().bas) -> Vector3:
 	var element := _final.regles.suivant()
 	var arches: Node = _final.sorcier.arches
-	return arches.seuil(arches.de(_terrain().bas, element)) if element != "" else Vector3.INF
-
-
-# De 1, sur la ligne droite entre son coin et cette arche, à 0, loin d'elle.
-func _sur_le_chemin(point: Vector3, arche: Vector3) -> float:
-	if arche == Vector3.INF:
-		return 0.0
-	var pres := Geometry3D.get_closest_point_to_segment(point, _coin, arche)
-	return exp(-_plat(point - pres).length() / CHEMIN_M)
+	return arches.seuil(arches.de(dalle, element)) if element != "" else Vector3.INF
 
 
 # Le dernier coup d'un duel dresse la barrière, et plus rien ne se retourne : coupé de l'arche,
 # il y resterait. Il garde donc ce coup, et cherche une place qui sera du bon côté sur l'autre
 # dalle, après la bascule ; sinon, la plus proche de l'arche.
 func _regarder_l_arche(sorcier: Node3D, delta: float) -> void:
-	var reste: int = sorcier.personnage.obtenir_pv() - sorcier.plancher
 	var element := _final.regles.suivant()
-	if not se_place or element == "" or reste > RETENUE * sorcier.personnage.obtenir_pv_max():
+	if not se_place or element == "" or _reste_du_duel(sorcier) > RETENUE:
 		_retenu = false
 		_retenu_s = 0.0
 		return
 	_retenu_s += delta if _retenu else 0.0
 	retenue_s += delta if _retenu else 0.0
 	_avant_arche -= delta
+	var sol := [_terrain().bas, _terrain().bas.changements]
+	if sol != _sol_vu:
+		_sol_vu = sol
+		_avant_arche = 0.0  # du sol vient de tomber : le chemin aussi, peut-être
 	if _avant_arche > 0.0 or not _joueur.is_on_floor():
 		return
 	_avant_arche = PLACE_TOUTES_LES_S
@@ -442,11 +577,17 @@ func _bord_le_plus_proche() -> Vector3:
 		var point := terrain.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * i / 32.0) * rayon
 		if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)):
 			continue
-		var loin := _plat(point - ici).length() + (0.0 if _chemin_libre(ici, point) else 12.0) + 30.0 * _dans_son_coin(point)
+		var loin := _plat(point - ici).length() + (0.0 if _chemin_libre(ici, point) else 12.0) + _trop_pres_de_l_arche(point)
 		if loin < moindre:
 			moindre = loin
 			choisi = point
 	return choisi
+
+
+# Tout ce qu'il verra tombera : pas devant la prochaine arche.
+func _trop_pres_de_l_arche(point: Vector3) -> float:
+	var devant := _prochaine_arche()
+	return 25.0 * exp(-_plat(point - devant).length() / 8.0) if devant != Vector3.INF else 0.0
 
 
 # Un gong s'attend, contrairement à un coup : il ne réagit pas en retard, il vise plus ou
@@ -474,6 +615,9 @@ func _avant_le_jaune() -> float:
 		if element in sorcier.reglages["rythme"]["fantomes_jaunes"] and not fantome is FantomeSimple \
 				and fantome.en_attaque() and fantome._attente > 0.0 and _reagit("%s %d" % [element, _final.fantomes._rang]):
 			avant = minf(avant, fantome._attente)
+	for ombre: Node3D in sorcier.magies["ombre"].ombres:
+		if ombre._annonce != null and ombre._impact_dans > 0.0 and _reagit("ombre %d %d" % [ombre.fantome["id"], ombre.coups_dores]):
+			avant = minf(avant, ombre._impact_dans)
 	return avant
 
 
@@ -508,9 +652,6 @@ func _dangers() -> Array:
 				liste.append([_aspire_dans_un_trou.bind(sorcier.magies["vide"]._centre, fiche), 0.0])
 	if terrain.eclaire() and _reagit("bascule %d" % terrain.fois):
 		liste.append([_sans_dalle_au_dessus, sorcier._avant_bascule])
-	var ton_ombre: Node3D = sorcier.magies["ombre"].ton_ombre
-	if ton_ombre != null and ton_ombre.est_la() and ton_ombre.sur_la_dalle_de(_joueur):
-		liste.append([_dans_le_rond.bind(ton_ombre._copie.global_position, 3.0), 0.0])
 	for element: String in _final.fantomes.elements():
 		var fantome: Fantome = _final.fantomes.de(element)
 		if fantome is FantomeSimple and fantome._repere != null:
@@ -579,29 +720,40 @@ func _delai(point: Vector3, dangers: Array) -> float:
 
 # Parmi des points autour de lui : du sol, aucun danger, près, à bonne distance du
 # Sorcier et pas trop au bord.
-func _meilleure_place(dangers: Array) -> Vector3:
+func _meilleure_place(dangers: Array, large := 0.0) -> Vector3:
 	var ici := _joueur.global_position
 	var choisie := ici
-	var moindre := _cout(ici, dangers)  # rester là peut être le mieux, le temps qu'un coup tombe
+	var moindre := _cout(ici, dangers, large)  # rester là peut être le mieux, le temps qu'un coup tombe
 	for rayon: float in [2.0, 4.0, 6.5, 9.0, 13.0, 18.0]:
 		for i in 20:
 			var point := ici + Vector3.BACK.rotated(Vector3.UP, TAU * i / 20.0) * rayon
-			var cout := _cout(point, dangers)
+			var cout := _cout(point, dangers, large)
+			if cout < moindre:  # un îlot d'où l'on ne peut plus fuir ne vaut rien
+				cout += maxi(PEU_DE_SORTIES - _pilote_sol.sorties(point, _trou_permis()), 0) * 15.0
 			if cout < moindre:
 				moindre = cout
 				choisie = point
 	return choisie
 
 
-func _cout(point: Vector3, dangers: Array) -> float:
+func _cout(point: Vector3, dangers: Array, large := 0.0) -> float:
 	var terrain := _terrain()
 	if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)):
 		return INF
 	var ici := _joueur.global_position
 	var cout := _plat(point - ici).length() * 1.5
-	cout += maxf(absf(_plat(point - _final.sorcier.global_position).length() - BONNE_DISTANCE) - 3.0, 0.0) * 2.0
-	cout += maxf(_plat(point - terrain.global_position).length() - 16.0, 0.0) * 3.0
-	var tout_droit := _chemin_libre(ici, point)
+	var a_lui := _plat(point - _final.sorcier.global_position).length()
+	cout += (maxf(BONNE_DISTANCE - 3.0 - a_lui, 0.0) + maxf(a_lui - _assez_pres() + 5.0, 0.0)) * 2.0
+	if terrain.parts()[0] > BEAUCOUP_DE_SOL:
+		cout += maxf(_plat(point - terrain.global_position).length() - 16.0, 0.0) * 3.0
+	if se_place:
+		cout += _ecart_du_bon_sol(point)
+	if _finit_le_duel(_final.sorcier):  # il s'écarte du coup, pas de l'arche
+		cout += _plat(_prochaine_arche() - point).length() * 1.5
+	if large > 0.0 and not terrain.tient(point, large):
+		cout += 40.0
+	var sans_saut := _chemin_libre(ici, point)
+	var tout_droit := sans_saut or _pilote_sol.droit(ici, point, _trou_permis())
 	for danger: Array in dangers:
 		# Le coup le plus proche compte le plus : on a le temps d'éviter les autres ensuite.
 		var poids := 2500.0 / maxf(float(danger[1]), 0.5)
@@ -611,6 +763,8 @@ func _cout(point: Vector3, dangers: Array) -> float:
 			cout += poids / 2.0  # risqué (par où fera-t-il le tour ?), mais mieux que d'y rester
 	if not tout_droit:
 		cout += 60.0
+	elif not sans_saut:
+		cout += 10.0
 	return cout
 
 
@@ -623,7 +777,7 @@ func _surpris_en_route(ici: Vector3, point: Vector3, danger: Array) -> bool:
 
 # [param temps] : ce qu'il a devant lui ; 0 : seulement les sorts lancés en courant.
 func _attaquer(cible: Node3D, temps: float) -> void:
-	if _retenu or not cible.touchable or _combat.en_action() or _combat.incante() or _combat.bouclier_leve():
+	if _retenu or not _touchable(cible) or _combat.en_action() or _combat.incante() or _combat.bouclier_leve():
 		return
 	var arme: String = _personnage().equipement.obtenir("arme")
 	var distance: float = _plat(cible.global_position - _joueur.global_position).length()
@@ -647,8 +801,13 @@ func _designer(cible: Node3D) -> void:
 	if _retenu:
 		if ciblage.cible_actuelle() != null:
 			ciblage.perdre()  # sinon l'arc continue tout seul
-	elif cible.touchable and ciblage.cible_actuelle() != cible:
+	elif _touchable(cible) and ciblage.cible_actuelle() != cible:
 		ciblage.attaquer(cible)
+
+
+# Une ombre est un ennemi ordinaire : elle se touche toujours.
+func _touchable(cible: Node3D) -> bool:
+	return cible.get("touchable") != false
 
 
 # --- Entre deux duels ---------------------------------------------------------------
@@ -708,10 +867,16 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 	if _plat(but - ici).length() <= pres:
 		_arreter()
 		return true
-	var etape := but if _chemin_libre(ici, but) else _contourner(ici, but)
+	if not _joueur.is_on_floor():  # il a sauté sur place : pas un pas au-dessus du vide
+		if _sol(ici + _plat(but - ici).limit_length(1.5)):
+			_courir(but, 0.1)
+		else:
+			_tenir("avancer", false)
+		return false
+	var etape := but if _chemin_libre(ici, but) or _presse and _pilote_sol.droit(ici, but, _trou_permis()) else _contourner(ici, but)
 	var sens := _plat(etape - ici).normalized()
 	if _joueur.is_on_floor() and not _sol(ici + sens * minf(1.2, _plat(etape - ici).length())):
-		var bords := range(4, floori(_portees()[-1] * 2.0) + 1).map(func(i: int) -> float: return i * 0.5).filter(
+		var bords := range(2, floori(_portees()[-1] * 2.0) + 1).map(func(i: int) -> float: return i * 0.5).filter(
 			func(m: float) -> bool: return _sol(ici + sens * m) and _sol(ici + sens * (m + 0.8)))
 		if bords.is_empty():
 			_arreter(false)
@@ -742,6 +907,14 @@ func _arreter(oublier := true) -> void:
 	_tenir("avancer", false)
 	if oublier:
 		_but = Vector3.INF
+
+
+# Le trou qu'il ose sauter en se battant. Aucun tant que tomber tue (sans l'Esprit du vent), ni
+# pendant l'effondrement : il aspire aussi celui qui est en l'air, qui manque alors le bord.
+func _trou_permis() -> float:
+	if not "air" in _final.regles.poses or _final.sorcier._sorte == "rouge" and _final.sorcier._attaque == "implosion":
+		return 0.0
+	return PiloteSol.TROU_M
 
 
 # Le point le plus loin sur le chemin que l'on peut rejoindre en ligne droite. Sans
@@ -811,10 +984,10 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 	return etape
 
 
-# Jusqu'où il saute : sans dash d'abord ; la barrière levée, plus rien n'attaque, et il peut
-# le dépenser en l'air pour passer un trou plus large.
+# Jusqu'où il saute : sans dash d'abord. Il le dépense en l'air, pour passer un trou plus large,
+# quand rien ne le menace ou quand la barrière est levée : plus rien n'attaque.
 func _portees() -> Array:
-	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if _final.etape == Etape.BARRIERE else 0.0
+	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if _final.etape == Etape.BARRIERE or _dash_permis else 0.0
 	return [SAUT_M, SAUT_M + dash] if dash > 0.0 else [SAUT_M]
 
 
@@ -858,7 +1031,7 @@ func _sauts_depuis(case: Vector2i, portee: float) -> Array:
 		_sauts[portee] = []
 		for x in range(-ceili(portee), ceili(portee) + 1):
 			for z in range(-ceili(portee), ceili(portee) + 1):
-				if Vector2(x, z).length() >= 2.5 and Vector2(x, z).length() <= portee:
+				if Vector2(x, z).length() >= 1.4 and Vector2(x, z).length() <= portee:
 					_sauts[portee].append(Vector2i(x, z))
 	for x in range(-1, 2):
 		for z in range(-1, 2):

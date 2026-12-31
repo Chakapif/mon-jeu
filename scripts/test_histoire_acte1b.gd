@@ -8,9 +8,12 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const EcranHistoire := preload("res://scripts/histoire/ecran_histoire.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 
 ## Les erreurs du moteur et des scripts, pendant le test.
@@ -27,6 +30,7 @@ var _lignes: Array[String] = []
 var _echecs := 0
 var _oreille := Oreille.new()
 var _histoire: Node
+var _ecran: Node
 var _acte: Node
 
 
@@ -58,6 +62,7 @@ func _lancer() -> void:
 			noeud.set_physics_process(false)
 	_histoire = root.get_node_or_null("Histoire")
 	_acte = current_scene.get_node_or_null("LieuxActe1b")
+	_ecran = EcranHistoire.ici(current_scene)
 	_verifier(_histoire != null, "l'histoire est là")
 	_verifier(_acte != null and await _attendre(func() -> bool: return _acte.pret, 5.0), "les lieux des quêtes 4 à 6 sont posés")
 	if _histoire != null and _acte != null and _acte.pret:
@@ -112,8 +117,9 @@ func _attendre(quoi: Callable, secondes: float) -> bool:
 
 
 # Au sol, à ce point (x, z).
-func _poser_au_sol(ou: Vector3) -> void:
-	var sol: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, ou.y + 20.0, ou.z))
+## [param de_haut] : d'où l'on cherche le sol. Sous un toit (l'église), pas plus haut que le toit.
+func _poser_au_sol(ou: Vector3, de_haut := 20.0) -> void:
+	var sol: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, ou.y + de_haut, ou.z))
 	_poser(Vector3(ou.x, (float(sol) if sol != null else ou.y) + 0.3, ou.z))
 
 
@@ -123,8 +129,125 @@ func _poser(ou: Vector3) -> void:
 	_joueur.reset_physics_interpolation()
 
 
+# Le vrai contrôleur : « avancer » tenu, le héros tourné vers chaque point l'un après l'autre
+# (dans le repère de [param lieu], ou du monde sans lui), jusqu'à [param arrive_m] de lui. Faux
+# s'il reste une seconde sans bouger, ou n'arrive pas en [param max_s] secondes.
+func _marcher(lieu: Node3D, points: Array, nom: String, arrive_m: float, max_s: float) -> bool:
+	Input.action_press("avancer")
+	var ok := true
+	for point: Vector3 in points:
+		var but: Vector3 = lieu.to_global(point) if lieu != null else point
+		var immobile := 0
+		var avant := lieu.to_local(_joueur.global_position) if lieu != null else _joueur.global_position
+		var images := 0
+		while Vector2(_joueur.global_position.x - but.x, _joueur.global_position.z - but.z).length() > arrive_m:
+			var vers := but - _joueur.global_position
+			_joueur.tourner(angle_difference(_joueur.cap, atan2(vers.x, vers.z)))
+			await physics_frame
+			# Un lieu qui avance (le navire) : le but le suit, et buter se lit sur lui.
+			if lieu != null:
+				but = lieu.to_global(point)
+			var ici := lieu.to_local(_joueur.global_position) if lieu != null else _joueur.global_position
+			immobile = immobile + 1 if ici.distance_to(avant) < 0.01 else 0
+			avant = ici
+			images += 1
+			if immobile > 60 or images > max_s * 60.0:
+				var contre := []
+				for k in _joueur.get_slide_collision_count():
+					var choc := _joueur.get_slide_collision(k)
+					var quoi: Object = choc.get_collider()
+					contre.append("%s (%s)" % [(quoi as Node).name if quoi is Node else "?", choc.get_normal().snappedf(0.01)])
+				print("    %s : arrêté en %s%s, à %.1f m de %s, %s, contre %s" % [nom, _joueur.global_position.snappedf(0.01),
+					" (%s dans le lieu)" % lieu.to_local(_joueur.global_position).snappedf(0.01) if lieu != null else "",
+					Vector2(vers.x, vers.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long", contre])
+				ok = false
+				break
+		if not ok:
+			break
+	Input.action_release("avancer")
+	await _images(3)
+	if ok:
+		print("    %s : arrivé en %s" % [nom, _joueur.global_position.snappedf(0.01)])
+	return ok
+
+
+# F, la vraie touche du clavier, entrée par la fenêtre (une action fabriquée n'atteint pas
+# _shortcut_input).
+func _f_au_clavier() -> void:
+	for appuye in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = appuye
+		root.push_input(touche)
+		await _images(3)
+
+
+# Le chemin que la carte connaît (navigation_ennemis.gd), marché point par point.
+func _par_les_chemins(but: Vector3, nom: String, max_s: float) -> bool:
+	var carte := Navigation.pour(_joueur)
+	if not await _attendre(func() -> bool: return carte.est_prete(), 30.0):
+		print("    %s : la carte des chemins n'est pas prête" % nom)
+		return false
+	var route: PackedVector3Array = carte.chemin(_joueur.global_position, but)
+	print("    %s : %d points, %.0f m à vol d'oiseau" % [nom, route.size(), _joueur.global_position.distance_to(but)])
+	if route.size() < 2:
+		return false
+	return await _marcher(null, Array(route).slice(1), nom, 0.6, max_s)
+
+
+# Le terrain seul (Calques.SOL), sous les murs de la salle et devant sa porte, comparé à son
+# plancher (le lieu, relevé de releve_m). Enterrée : le terrain passe au-dessus du plancher.
+# Soulevée : le plancher flotte à plus d'un mètre au-dessus du terrain, sous un mur.
+func _ni_soulevee_ni_enterree(eglise: Node3D) -> bool:
+	var nef: Dictionary = eglise.get("fiche")["nef"]
+	var demi := Vector2(float(nef["longueur_m"]), float(nef["largeur_m"])) / 2.0
+	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
+	var ecarts := {}
+	var points := {"coin avant gauche": Vector2(-demi.x, demi.y), "coin avant droit": demi, "coin du fond gauche": -demi,
+		"coin du fond droit": Vector2(demi.x, -demi.y), "milieu": Vector2.ZERO, "porte": Vector2(float(nef["porte"]["x"]), demi.y + 0.4),
+		"pied du perron": Vector2(float(nef["porte"]["x"]), demi.y + 6.0)}
+	for nom: String in points:
+		var p := eglise.to_global(Vector3(points[nom].x, 0.0, points[nom].y))
+		var touche: Dictionary = espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 150.0, p + Vector3.DOWN * 150.0, Calques.SOL))
+		if not touche.is_empty():
+			ecarts[nom] = touche["position"].y - eglise.global_position.y
+	print("    église : terrain moins plancher, ", ecarts.keys().map(func(n: String) -> String: return "%s %+.2f m" % [n, ecarts[n]]))
+	if ecarts.size() < points.size():
+		print("    église : terrain introuvable sous %d points" % (points.size() - ecarts.size()))
+		return false
+	var murs: Array = ["coin avant gauche", "coin avant droit", "coin du fond gauche", "coin du fond droit"].map(func(n: String) -> float: return ecarts[n])
+	return ecarts["porte"] < 0.05 and murs.max() < 0.3 and murs.min() > -1.0
+
+
+func _l_eglise() -> Node3D:
+	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
+		if str(lieu.get("id")) == "eglise_noire":
+			return lieu as Node3D
+	return null
+
+
 func _etape() -> String:
 	return str(_histoire.deroulement.etape_en_cours().get("id", ""))
+
+
+# Le repère de l'objectif (minimap et grande carte) à moins de 2 m de [param ou], deux fois
+# à 1,5 s d'écart : il suit ce qui bouge.
+func _repere_sur(ou: Callable) -> bool:
+	for fois in 2:
+		var pres := func() -> bool:
+			var but := get_first_node_in_group("but_histoire") as Node3D
+			var la: Vector3 = ou.call()
+			return but != null and Vector2(but.global_position.x - la.x, but.global_position.z - la.z).length() < 2.0
+		if not await _attendre(pres, 1.5):
+			var but := get_first_node_in_group("but_histoire") as Node3D
+			print("    le repère : %s, attendu %s" % [but.global_position.snappedf(0.1) if but != null else "aucun", (ou.call() as Vector3).snappedf(0.1)])
+			return false
+		if fois == 0:
+			await _images(90)
+	return true
+
+
+func _combien(debut: String) -> int:
+	return _lignes.filter(func(l: String) -> bool: return l.begins_with(debut)).size()
 
 
 func _a_dit(debut: String) -> bool:
@@ -150,27 +273,51 @@ func _tester_le_phare() -> void:
 	var phare: Node3D = _acte.phare
 	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
 	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
+	_verifier(_ecrit_a_plat(phare), "elle est dans la pierre : à plat sur un pan, jamais coupée, rien derrière le gardien")
+	_verifier(phare.find_children("*", "SpotLight3D", true, false).is_empty(), "éteint : pas de faisceau")
 	_verifier(phare.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Epave")).size() == phare.reglages["epaves"].size(), "les épaves des réglages sont sur la côte")
 	for fiche: Dictionary in phare.reglages["epaves"]:
 		_verifier(ResourceLoader.exists(str(fiche["modele"])), "épave : son modèle existe (%s)" % str(fiche["modele"]).get_file())
 	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
 	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
-	var rivage := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+	var du_rivage := func() -> Array: return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get_meta("origine", "") == "la côte aux épaves" and e.est_vivant())
+	await _attendre(func() -> bool: return not du_rivage.call().is_empty(), 3.0)  # le phare les lève à son tour
+	var rivage: Array = du_rivage.call()
 	_verifier(not rivage.is_empty() and await _quitter_le_sol(rivage[0]), "un mort du rivage quitte le sol et revient, sans erreur")
+	# Monté par la rampe avant d'ouvrir la porte : rien ne prend, une phrase le renvoie en bas.
+	await _monter_la_rampe(phare, 0.0)
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] phare : en haut, la porte encore murée"), 2.0)
+		and _etape() == "porte" and not phare.foyer.permis,
+		"en haut avant la porte : le foyer ne prend pas, le jeu le dit (%s)" % _etape())
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] dit") and "la porte murée" in l), "au journal : la phrase qui renvoie en bas")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
 	await _images(5)
 	_verifier(phare.porte.clic_droit(), "on se met à abattre le mur")
 	_verifier(await _attendre(func() -> bool: return phare.porte.fini, 20.0), "le mur tombe, pierre à pierre")
 	_verifier(await _jusqu_a("sommet"), "la porte ouverte : il faut monter")
 	_verifier(not phare.foyer.clic_droit(), "le feu ne s'allume pas d'en bas")
-	_verifier(await _monter_la_rampe(phare), "la rampe se monte à pied, du sable jusqu'en haut")
-	_poser(phare.to_global(Vector3(0.6, phare.hauteur + 0.4, 0.6)))
+	_verifier(await _monter_la_rampe(phare, 0.0), "la rampe se monte à pied, du sol, par le milieu, jusqu'au foyer, sans tomber ni buter")
 	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
-	_poser(phare.to_global(Vector3(1.2, phare.hauteur + 0.4, 0.0)))
-	await _images(40)
-	_verifier(phare.foyer.clic_droit(), "on allume")
+	_verifier(await _monter_la_rampe(phare, 0.55), "par le bord du vide, jusqu'au foyer")
+	_verifier(await _monter_la_rampe(phare, -0.45), "contre la tour, jusqu'au foyer")
+	_verifier(await _monter_la_rampe(phare, -0.6), "frotté contre la tour tout du long, jusqu'au foyer")
+	for ecart in [-0.3, -0.52]:  # entre les deux : là où un joint ou un pli arrêtait le héros
+		_verifier(await _monter_la_rampe(phare, ecart), "à %+.2f m du milieu, jusqu'au foyer" % ecart)
+	# Le chemin d'un vrai joueur (30/12) : contre la tour jusqu'en (-119.0, 14.3, -164.66), un saut,
+	# posé en (-120.45, 14.92, -165.8). Puis F au foyer, la vraie touche.
+	var saut_de := phare.to_local(Vector3(-119.0, 0.0, -164.66))
+	var saut_vers := phare.to_local(Vector3(-120.45, 0.0, -165.8))
+	_verifier(await _monter_la_rampe(phare, Vector2(saut_de.x, saut_de.z).length() - float(phare.reglages["rampe"]["rayon_m"]),
+		Vector2(saut_de.x, saut_de.z), Vector2(saut_vers.x, saut_vers.z)), "le chemin du joueur, avec son saut, jusqu'au foyer")
+	_verifier(await _attendre(func() -> bool: return phare.foyer.permis and phare.foyer.a_portee(), 2.0), "le foyer est à portée, là où il est arrivé")
+	await _toucher("fouiller")
+	_verifier(phare.foyer.en_cours or phare.allume, "F : on allume")
 	_verifier(await _attendre(func() -> bool: return phare.allume, 10.0), "le feu prend")
+	var tourne: float = phare.get_node("Feu/Faisceau").rotation.y
+	await _images(20)
+	_verifier(phare.find_children("*", "SpotLight3D", true, false).size() == 2 and not is_equal_approx(tourne, phare.get_node("Feu/Faisceau").rotation.y),
+		"deux faisceaux, et ils tournent")
 	_verifier(await _jusqu_a("gardien"), "le gardien remonte")
 	_verifier(await _attendre(func() -> bool: return phare.gardien != null and _a_dit("[histoire] phare : le gardien se retourne"), 3.0),
 		"le gardien se retourne, il est remonté")
@@ -181,7 +328,7 @@ func _tester_le_phare() -> void:
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(4)) == "finie", 6.0), "quête 4 finie")
 	for ligne in ["[histoire] passage : phare", "[histoire] passage : porte murée ouverte", "[histoire] geste : la porte murée, fait",
 			"[histoire] passage : sommet du phare", "[histoire] passage : phare allumé", "[histoire] phare : le gardien se retourne",
-			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie", "[histoire] phare : 3 morts debout sur la grève"]:
+			"[histoire] passage : gardien abattu", "[histoire] quête 4 finie", "[histoire] phare : 3 morts debout sur la grève", "[histoire] phare : « Ne pas allumer. » écrit"]:
 		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
 	var memoire = root.get_node("Joueur").histoire
 	_verifier(memoire.sait("fait:phare_allume") and memoire.est_mort("gardien_phare"), "la mémoire : phare allumé, gardien mort")
@@ -204,35 +351,106 @@ func _quitter_le_sol(mort: CharacterBody3D) -> bool:
 	return retombe and _oreille.erreurs.size() == avant
 
 
-# Le vrai corps du héros, poussé le long de la rampe comme le ferait le joueur : il doit
-# arriver en haut sans buter ni tomber.
-func _monter_la_rampe(phare: Node3D) -> bool:
+# Chaque phrase sur la face plate d'un pan, toute entière dans le pan ; sous libre_sous_m,
+# aucune sur le pan du gardien.
+func _ecrit_a_plat(phare: Node3D) -> bool:
+	var tour: Dictionary = phare.reglages["tour"]
+	var n := int(tour["pans"])
+	var dedans := float(tour["rayon_m"]) - float(tour["epaisseur_m"]) / 2.0
+	var demi := dedans * tan(PI / n)
+	for ecrit: Label3D in phare.find_children("*", "Label3D", true, false):
+		if ecrit.text != str(phare.reglages["ecrit"]["texte"]):
+			continue  # pas la phrase : le nom d'un geste
+		var police: Font = ecrit.font if ecrit.font != null else ThemeDB.fallback_font
+		var pan := wrapi(roundi(atan2(ecrit.position.z, ecrit.position.x) / (TAU / n)), 0, n)
+		var radial := Vector3(cos(TAU * pan / n), 0.0, sin(TAU * pan / n))
+		var tangente := Vector3(-radial.z, 0.0, radial.x)
+		var demi_long := police.get_string_size(ecrit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ecrit.font_size).x * ecrit.pixel_size / 2.0
+		if absf(ecrit.position.dot(radial) - dedans) > 0.02 or ecrit.basis.z.dot(-radial) < 0.99:
+			print("    écrit décollé du mur, pan %d" % pan)
+			return false
+		if absf(ecrit.position.dot(tangente)) + demi_long > demi:
+			print("    écrit coupé, pan %d" % pan)
+			return false
+		if pan == n / 2 and ecrit.position.y < float(phare.reglages["ecrit"]["libre_sous_m"]):
+			print("    écrit derrière le gardien")
+			return false
+	return true
+
+
+# Le vrai contrôleur du héros et la vraie touche : « avancer » tenu, le héros tourné vers où
+# il va comme à la souris. Du sol, le long de la rampe, à [param ecart] de son milieu (+ : vers
+# le vide), puis droit vers le foyer dès que le jeu le dit au sommet (le pilote fait ainsi). Il
+# doit y arriver sans buter ni tomber.
+# Avec [param saut_de] (à plat, dans le phare) : arrivé là, un saut vers [param saut_vers].
+func _monter_la_rampe(phare: Node3D, ecart: float, saut_de := Vector2.INF, saut_vers := Vector2.INF) -> bool:
 	var rampe: Dictionary = phare.reglages["rampe"]
-	var R := float(rampe["rayon_m"])
+	var R := float(rampe["rayon_m"]) + ecart
 	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
-	_poser_au_sol(phare.to_global(Vector3(cos(a) * R, 0.0, sin(a) * R)))
+	# Au pied, sur le vrai sol : la rampe fait deux tours, son bout est juste au-dessus. Le
+	# rayon part donc de 2 m, sous le premier tour.
+	var pied: Variant = PlaceDeCombat.terrain(current_scene, phare.to_global(Vector3(cos(a) * R, 2.0, sin(a) * R)))
+	_poser(phare.to_global(Vector3(cos(a) * R, (float(pied) - phare.global_position.y if pied != null else 0.0) + 0.3, sin(a) * R)))
 	await _images(10)
-	_joueur.set_physics_process(false)
+	var depart_y := phare.to_local(_joueur.global_position).y
 	var plus_haut := 0.0
-	var vitesse := Vector3.ZERO
-	for i in 60 * 40:
+	var en_haut := false
+	var arrive := false
+	var immobile := 0
+	var saute := false
+	var avant := _joueur.global_position
+	Input.action_press("avancer")
+	for i in 60 * 50:
 		var ici := phare.to_local(_joueur.global_position)
 		plus_haut = maxf(plus_haut, ici.y)
-		if ici.y > phare.hauteur - 0.8:
-			break
 		var angle := atan2(ici.z, ici.x)
 		var a_plat := Vector2(ici.x, ici.z).length()
-		var devant := Vector3(-sin(angle), 0.0, cos(angle)) * 4.0 + Vector3(cos(angle), 0.0, sin(angle)) * (R - a_plat) * 3.0
-		var dir := phare.global_transform.basis * devant
-		vitesse.x = dir.x
-		vitesse.z = dir.z
-		vitesse.y = 0.0 if _joueur.is_on_floor() else vitesse.y - 18.0 / 60.0
-		_joueur.velocity = vitesse
-		_joueur.move_and_slide()
+		var radial := Vector3(cos(angle), 0.0, sin(angle))
+		var sommet: bool = phare.au_sommet(ici)
+		if sommet and not en_haut:
+			print("    au sommet à %.2f m de haut, à %.1f m du milieu" % [ici.y, a_plat])
+		en_haut = en_haut or (sommet and saut_de == Vector2.INF)  # le joueur, lui, saute où il a sauté
+		if en_haut and ici.y < phare.hauteur - 2.2:
+			break  # tombé
+		if en_haut and a_plat < 2.45 and _joueur.is_on_floor():
+			arrive = true
+			break
+		if saut_de != Vector2.INF and not saute and ici.y > phare.hauteur - 1.5 \
+				and wrapf(angle - saut_de.angle(), -PI, PI) >= 0.0:
+			saute = true
+			en_haut = true
+			print("    saut en %s (%.2f m de haut, à %.2f m du milieu)" % [_joueur.global_position.snappedf(0.01), ici.y, a_plat])
+			var g_saut := phare.global_transform.basis * Vector3(saut_vers.x - ici.x, 0.0, saut_vers.y - ici.z)
+			_joueur.tourner(angle_difference(_joueur.cap, atan2(g_saut.x, g_saut.z)))
+			Input.action_press("sauter")
+			await physics_frame
+			Input.action_release("sauter")
+			continue
+		immobile = immobile + 1 if _joueur.global_position.distance_to(avant) < 0.01 else 0
+		avant = _joueur.global_position
+		if immobile > 60:
+			break  # une seconde sans bouger, la touche tenue : il bute
+		var vers := -radial if en_haut else \
+			Vector3(-sin(angle), 0.0, cos(angle)) + radial * (R - a_plat) * 0.8
+		var g := phare.global_transform.basis * vers
+		_joueur.tourner(angle_difference(_joueur.cap, atan2(g.x, g.z)))
 		await physics_frame
-	_joueur.set_physics_process(true)
-	print("    rampe : %.1f m atteints sur %.1f" % [plus_haut, phare.hauteur])
-	return plus_haut > phare.hauteur - 0.8
+	Input.action_release("avancer")
+	await _images(5)
+	var ici := phare.to_local(_joueur.global_position)
+	print("    rampe (à %+.2f m du milieu) : parti de %.1f m, %.1f m atteints sur %.1f ; au bout, à %.1f m du foyer, à %.1f m de haut%s" % [
+		ecart, depart_y, plus_haut, phare.hauteur, Vector2(ici.x, ici.z).length(), ici.y, ", BUTE" if immobile > 60 else ""])
+	return depart_y < 1.0 and arrive and absf(ici.y - phare.hauteur) < 0.4 and phare.foyer.a_portee()
+
+
+# Une vraie touche : celle du clavier liée à l'action (une action fabriquée n'atteint pas
+# _shortcut_input), entrée par la fenêtre comme au clavier.
+func _toucher(action: String) -> void:
+	for appuye in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events(action)[0].duplicate()
+		touche.pressed = appuye
+		root.push_input(touche)
+		await _images(3)
 
 
 # --- Quête 5 ----------------------------------------------------------------------------------
@@ -278,28 +496,129 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
 	if navire.pont == null:
 		return
-	_poser(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))  # contre la trappe
+	# Au pied du phare, là où l'étape montre la grève, rien ne la finit : seulement monter à bord.
+	var phare: Node3D = _acte.phare
+	var lieu := Vector3(-121.0, 0.0, -168.0)
+	var a_cote := lieu
+	for k in 16:
+		a_cote = lieu + Vector3(7.0, 0.0, 0.0).rotated(Vector3.UP, k * TAU / 16.0)
+		if Vector2(a_cote.x - phare.global_position.x, a_cote.z - phare.global_position.z).length() > float(phare.reglages["tour"]["rayon_m"]) + 3.0:
+			break
+	_poser_au_sol(a_cote)
+	await _images(150)
+	_verifier(_etape() == "cloche", "à 7 m du lieu de l'étape, au pied du phare, sans monter : on attend encore le navire (%s)" % _etape())
+	# Raté : il repart sans lui. Une phrase, l'objectif annonce son retour, et il repasse au
+	# plus tard en 3 min (l'attente est abrégée ici) ; une cloche au large quand la brume monte.
+	var regle: Dictionary = _acte.reglages["navire"]
+	var signes_s := float(horloge.reglages["evenements"]["navire"]["signes_s"]) if horloge.get("reglages") is Dictionary else 60.0
+	navire._repartir_au_large()  # ce qu'il fait au bout de son trajet
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : " + str(regle["phrase_rate"])), 3.0), "raté : une phrase le dit")
+	_verifier(await _attendre(func() -> bool: return _ecran.objectif_ecrit() != "" and _a_dit("[histoire] cale : pas de navire, l'objectif : " + str(regle["ou_rate"])), 3.0), "raté : l'objectif dit qu'il repassera")
+	_verifier(cale._appel_dans > 0.0 and cale._appel_dans + signes_s <= 180.0, "il repasse en moins de 3 min (%.0f s + %.0f s de brume)" % [cale._appel_dans, signes_s])
+	cale._appel_dans = 0.2
+	_verifier(await _attendre(func() -> bool: return horloge.etat("navire") == "signes", 5.0), "la brume l'annonce")
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : une cloche au large"), 3.0), "une cloche au large, une fois")
+	for i in 400:
+		if horloge.etat("navire") != "signes":
+			break
+		horloge.avancer(0.5)
+		await physics_frame
+	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "il repasse")
+	if navire.pont == null:
+		return
+	# Comme un joueur, la touche avancer tenue : de la grève, dans l'eau jusqu'au pied du mât
+	# cassé, le long du mât jusqu'au pont, par l'escalier côté côte jusqu'au pont arrière,
+	# puis jusqu'à la trappe ; F. Le navire avance pendant ce temps, les points le suivent.
+	# Les coups ne sont pas l'essai.
+	var pont: Node3D = navire.pont
+	_joueur.get_node("CombatJoueur").intouchable = true
+	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
+	# Ce que voit le joueur : la phrase et l'objectif nomment le mât, le repère y est et suit le navire.
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : Son grand mât"), 3.0), "une phrase nomme le mât brisé")
+	_verifier(_a_dit("[histoire] cale : l'objectif, au pied du mât brisé"), "l'objectif va au pied du mât")
+	_verifier(await _repere_sur(func() -> Vector3: return pont.to_global(Vector3(12.5, 0.0, 3.0))), "le repère est au pied du mât, et le suit")
+	pied_du_mat = pont.to_global(Vector3(12.5, 0.0, 3.0))
+	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
+	await _images(10)
+	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
+		Vector3(2.9, 0.0, 1.8), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, -4.5), Vector3(1.0, 0.0, -7.0)],
+		"de la grève à la trappe, par le mât", 0.8, 40.0), "à pied et à la nage, de la grève jusqu'à la trappe, par le mât cassé")
+	_verifier(navire.a_bord, "à bord")
 	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
-	_verifier(navire.trappe.clic_droit(), "on arrache les planches")
-	_verifier(await _jusqu_a("soeur", 30.0), "la trappe ouverte : quelqu'un se relève")
+	_verifier(await _repere_sur(func() -> Vector3: return navire.trappe.global_position), "à bord, le repère est sur la trappe")
+	# À la toute dernière seconde : ses trois coups sonnés, il ne reste que le temps d'arracher
+	# les planches. La trappe ouverte, il ne repart plus avant la fin de la scène.
+	while navire.coups < 3:
+		navire._sonner()
+	var partis := _combien("[navire] reparti au large")
+	var planches_s: float = float(navire.reglages["trappe"]["planche_s"]) * navire.trappe.planches.size()
+	navire._fin = navire.temps + planches_s + 0.5
+	await _f_au_clavier()
+	_verifier(navire.trappe.arrache or _etape() != "cale", "F : on arrache les planches")
+	_verifier(await _attendre(func() -> bool: return navire.trappe.planches.is_empty() or navire.pont == null, planches_s + 2.0) and navire.pont != null,
+		"la dernière planche arrachée avant son départ (%.1f s avant)" % (navire._fin - navire.temps))
+	_verifier(await _jusqu_a("soeur", 10.0), "la trappe ouverte : quelqu'un se relève")
 	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "la sœur d'Isaure sort la dernière")
+	_verifier(navire.pont != null and navire.temps > navire._fin and _combien("[navire] reparti au large") == partis,
+		"son heure passée, le navire attend la fin de la scène (%.1f s de plus)" % (navire.temps - navire._fin))
+	await _images(120)
+	_verifier(navire.pont != null and _etape() == "soeur", "deux secondes plus tard, il attend encore")
 	if cale.soeur != null:
 		_verifier(cale.soeur in navire.equipage.tous(), "elle est de l'équipage : elle part avec le navire")
 		cale.soeur.subir_degats(999999)
 	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : la scène finie (elle à terre)"), 3.0), "elle à terre, le navire peut repartir")
+	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 4.0, 0.0, _joueur.global_position.z))
+	_joueur.get_node("CombatJoueur").intouchable = false
+	_verifier(await _attendre(func() -> bool: return _combien("[navire] reparti au large") > partis, float(navire.reglages["cloche"]["sursis_s"]) + 3.0),
+		"puis il repart, après son sursis")
 	Horloge.imposee = 0
 
 
 # --- Quête 6 ----------------------------------------------------------------------------------
 
+# Tout le trajet à pied, le vrai contrôleur et les vraies touches : de chez Isaure (la fin de la
+# quête 5) vers le repère de l'écran, jusqu'au parvis ; puis autour de l'autel, par le perron,
+# le porche et la porte, jusqu'au registre sous la lampe, et F. Les coups ne sont pas l'essai :
+# le héros est intouchable, les morts sont couchés d'un coup.
 func _tester_la_messe() -> void:
 	print("-- quête 6, l'église noire --")
 	await _commencer(6)
 	var messe: Node3D = _acte.messe
-	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 12.0))
+	var combat := _joueur.get_node("CombatJoueur")
+	combat.intouchable = true
+	_poser_au_sol(Vector3(79.0, 0.0, -11.0))  # près d'Isaure, là où finit la quête 5
+	await _images(10)
+	var repere: Variant = _ecran.ou_aller() if _ecran != null else null
+	_verifier(repere is Vector3, "l'écran montre où aller : %s" % [repere])
+	var eglise := _l_eglise()
+	_verifier(eglise != null, "l'église noire est sur la carte")
+	if not (repere is Vector3) or eglise == null:
+		combat.intouchable = false
+		return
+	_verifier(_ni_soulevee_ni_enterree(eglise), "l'église est posée sur le terrain, ni soulevée ni enterrée")
+	# Jusqu'au bout de l'allée par les chemins de la carte (un joueur qui connaît la route) ; puis
+	# l'allée, à 13 m du prêtre, à 7 m du dernier rang : la messe, pas encore troublée.
+	_verifier(await _par_les_chemins(eglise.to_global(Vector3(-0.1, 0.0, 45.0)), "de chez Isaure au bout de l'allée", 120.0),
+		"à pied, de chez Isaure jusqu'à l'église")
+	_verifier(await _marcher(eglise, [Vector3(-0.1, 0.0, 45.0), Vector3(-0.1, 0.0, 28.5)], "l'allée", 0.7, 40.0), "puis l'allée des braseros")
 	_verifier(await _jusqu_a("messe"), "à l'église : la messe")
 	_verifier(await _attendre(func() -> bool: return messe.pretre != null, 3.0), "le prêtre est là")
 	_verifier(messe.fideles.size() >= 4, "ses fidèles aussi (%d)" % messe.fideles.size())
+	await _images(20)
+	var en_rangs: Array = messe.fideles + [messe.pretre]
+	_verifier(messe.en_messe and en_rangs.all(func(m: Variant) -> bool: return is_instance_valid(m) and Coulisses.y_est(m)),
+		"pendant la messe : personne n'est une cible")
+	_verifier(en_rangs.all(func(m: Node) -> bool: return m.get_node_or_null("BarreVie") == null or not m.get_node("BarreVie").visible),
+		"pendant la messe : ni barre de vie")
+	_verifier(messe.fideles.all(func(m: Node) -> bool: return not m.modele_racine.find_children("Recueilli", "SkeletonModifier3D", true, false).is_empty()),
+		"pendant la messe : recueillis, la tête baissée")
+	_verifier(messe.get_node_or_null("Autel") != null and messe.get_node("Autel").find_children("*", "OmniLight3D", true, false).size() >= 2,
+		"l'autel et ses cierges allumés")
+	await _marcher(null, [messe.global_position + (eglise.global_basis.z * 4.5)], "vers les rangs", 0.7, 10.0)
+	_verifier(await _attendre(func() -> bool: return not messe.en_messe and _a_dit("[histoire] messe : rompue, le héros s'approche"), 3.0),
+		"le héros approche : la messe est rompue")
+	_verifier(messe.fideles.all(func(m: Node) -> bool: return not Coulisses.y_est(m)), "rompue : ils redeviennent des cibles")
 	if messe.pretre != null:
 		messe.pretre.subir_degats(999999)
 	_verifier(await _jusqu_a("registre"), "le prêtre à terre : le registre")
@@ -307,9 +626,16 @@ func _tester_la_messe() -> void:
 		if is_instance_valid(fidele) and fidele.est_vivant():
 			fidele.subir_degats(999999)
 	_verifier(await _attendre(func() -> bool: return messe.registre != null, 3.0), "le registre est posé")
-	_poser_au_sol(messe.registre.global_position + Vector3(1.0, 0.0, 0.0))
-	await _images(5)
-	_verifier(messe.registre.clic_droit(), "on lit")
+	await _images(60)  # les corps tombent
+	# Autour de l'autel par la droite, le perron, le porche, la porte ; entre les poteaux, vers la lampe.
+	var dedans := [Vector3(4.8, 0.0, 19.0), Vector3(4.8, 0.0, 12.5), Vector3(-0.1, 0.0, 11.0), Vector3(-0.1, 0.0, 7.0),
+		Vector3(-0.1, 0.0, 4.4), Vector3(-0.1, 0.0, 0.0)]
+	_verifier(await _marcher(eglise, dedans, "jusque dans l'église", 0.5, 30.0), "à pied, par le perron, le porche et la porte, dans l'église")
+	var lu: Vector3 = messe.registre.global_position
+	_verifier(await _marcher(null, [lu + (eglise.global_basis.x * -1.2)], "jusqu'au registre", 0.5, 15.0), "jusqu'au registre, sous la lampe")
+	_verifier(await _attendre(func() -> bool: return messe.registre.a_portee(), 1.0), "le registre est à portée")
+	await _f_au_clavier()
+	_verifier(messe.registre.en_cours or messe.registre.fini, "F : on lit")
 	_verifier(await _attendre(func() -> bool: return _histoire.deroulement.situation(Recit.par_numero(6)) == "finie", 10.0), "quête 6 finie")
 	for ligne in ["[histoire] messe : le prêtre est là", "[histoire] passage : prêtre abattu", "[histoire] messe : le registre est posé",
 			"[histoire] geste : le registre, fait", "[histoire] passage : registre lu", "À la première page"]:
@@ -339,8 +665,9 @@ func _tester_la_soeur_emportee() -> void:
 	messe._oublier()
 	_poser_au_sol(messe.global_position + Vector3(0.0, 0.0, 30.0))
 	_verifier(await _attendre(func() -> bool: return is_instance_valid(messe.pretre), 3.0), "une autre messe")
-	_verifier(messe.fideles.size() == 5, "la sœur d'Isaure au premier rang (%d fidèles)" % messe.fideles.size())
-	_verifier(_a_dit("[histoire] messe : le prêtre est là, 5 fidèles, la sœur d'Isaure au premier rang"), "au journal : la sœur au premier rang")
+	var rangs: int = messe.reglages["eglise"]["fideles"].size() + 1
+	_verifier(messe.fideles.size() == rangs, "la sœur d'Isaure au premier rang (%d fidèles)" % messe.fideles.size())
+	_verifier(_a_dit("[histoire] messe : le prêtre est là, %d fidèles, la sœur d'Isaure au premier rang" % rangs), "au journal : la sœur au premier rang")
 	var soeur: Node = messe.fideles[-1] if not messe.fideles.is_empty() else null
 	if soeur != null:
 		soeur.subir_degats(999999)

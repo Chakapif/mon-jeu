@@ -85,6 +85,12 @@ func _ouvrir(chemin: String) -> void:
 	# Un coffre posé sur un point d'essai arrêterait la flèche.
 	for coffre in get_nodes_in_group("coffres"):
 		coffre.queue_free()
+	# Le départ peut être loin d'eux : ils n'existent que près du héros.
+	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
+	for i in 60:
+		if _scene.get_node("Ennemis").get_child_count() > 0:
+			break
+		await _images(5)
 	# Un seul ennemi, immobile : les autres ne doivent pas s'en mêler.
 	for noeud in _scene.find_children("*", "", true, false):
 		if noeud.is_in_group("postes_ennemis"):
@@ -163,10 +169,10 @@ func _perdus() -> int:
 	return _ennemi.pv_max - _ennemi.personnage.obtenir_pv()
 
 
-# Dégâts de la capacité, arme et niveau compris.
+# Dégâts de la capacité telle que le héros la lance, arme et niveau compris.
 func _attendu(id := "tir_rapide") -> int:
-	return mini(_donnees.personnage.degats_de(int(Catalogue.obtenir_capacite(id)["degats"]),
-		_combat.bonus_degats), _ennemi.pv_max)
+	var fiche: Dictionary = _donnees.capacite(id)
+	return mini(_donnees.degats_du_sort(int(fiche["degats"]), fiche, _combat.bonus_degats), _ennemi.pv_max)
 
 
 func _tirer_et_attendre(id := "coup_rapide", duree := 2.5) -> bool:

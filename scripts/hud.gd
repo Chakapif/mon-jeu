@@ -51,6 +51,7 @@ signal panneau_ouvert_change
 
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const Sacs := preload("res://scripts/sacs.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
@@ -101,6 +102,7 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var grille_objets: GridContainer = $Racine/PanneauSac/Marge/Contenu/GrilleObjets
 
 @onready var etiquette_identite_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteIdentite
+var _etiquette_titre: Label  # sous le nom, créée au premier titre (_montrer_le_titre)
 @onready var etiquette_stats_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteStatsVitales
 @onready var liste_equipement_profil: VBoxContainer = $Racine/PanneauProfil/Marge/Contenu/ListeEquipement
 
@@ -351,8 +353,18 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	$Racine.move_child(annonce_talents, 0)  # derrière les fenêtres
 
 
-## La fenêtre des talents, ouverte par le maître d'armes [param pnj] : on peut y
-## reprendre des points.
+## La fenêtre des talents, à l'onglet [param branche] ("" : le dernier ouvert). Faux sans arbre.
+func ouvrir_talents(branche := "") -> bool:
+	if panneau_talents == null:
+		return false
+	_fermer_tous_les_panneaux()
+	_ouvrir_panneau(panneau_talents)
+	if branche != "":
+		panneau_talents.montrer(branche)
+	return true
+
+
+## La fenêtre des talents, ouverte par le maître d'armes [param pnj].
 func ouvrir_talents_chez(pnj: Node3D) -> void:
 	if panneau_talents == null:
 		return
@@ -436,8 +448,10 @@ func _ajouter_bourse() -> void:
 
 func _peupler_sac() -> void:
 	var objets := fournisseur_donnees.obtenir_inventaire()
-	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	var sac = fournisseur_donnees.obtenir_sac() if fournisseur_donnees.has_method("obtenir_sac") else null
+	var cases: int = sac.nombre_de_cases() if sac is Inventaire else int(Catalogue.reglages_butin().get("cases_sac", 0))
 	grille_objets.afficher(objets, cases)
+	Sacs.faire_defiler(grille_objets, cases)
 	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
 	var pris := objets.filter(func(o: Dictionary) -> bool: return not o.is_empty()).size()
 	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [pris, cases]
@@ -450,6 +464,7 @@ func _peupler_profil() -> void:
 	etiquette_identite_profil.text = "%s — Niveau %d" % [
 		identite.get("nom", "?"), int(identite.get("niveau", 1))
 	]
+	_montrer_le_titre(identite.get("titre", {}))
 	if identite.has("reputation"):
 		etiquette_identite_profil.text += "\nRéputation : %s" % identite["reputation"]
 
@@ -513,6 +528,28 @@ func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 	if totaux["armure"] > 0:
 		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)
 	return degats + ecart + armure
+
+
+# Sous le nom, dans sa couleur, le titre que porte le joueur (titres.gd). Sans titre, rien :
+# ni ligne vide, ni place gardée.
+func _montrer_le_titre(titre: Dictionary) -> void:
+	if _etiquette_titre == null:
+		if titre.is_empty():
+			return
+		_etiquette_titre = Label.new()
+		_etiquette_titre.name = "EtiquetteTitre"
+		_etiquette_titre.add_theme_font_size_override("font_size", 16)
+	var parent := etiquette_identite_profil.get_parent()
+	if _etiquette_titre.get_parent() != parent:
+		if _etiquette_titre.get_parent() != null:
+			_etiquette_titre.get_parent().remove_child(_etiquette_titre)
+		parent.add_child(_etiquette_titre)
+		parent.move_child(_etiquette_titre, etiquette_identite_profil.get_index() + 1)
+	_etiquette_titre.autowrap_mode = etiquette_identite_profil.autowrap_mode
+	_etiquette_titre.horizontal_alignment = etiquette_identite_profil.horizontal_alignment
+	_etiquette_titre.visible = not titre.is_empty()
+	_etiquette_titre.text = titre.get("nom", "")
+	_etiquette_titre.add_theme_color_override("font_color", titre.get("couleur", Color.WHITE))
 
 
 # Le profil s'élargit : les emplacements en deux colonnes, les textes au milieu.
@@ -709,6 +746,9 @@ func _sur_glissement_rate(id_sort: String, raison := "lâché hors de la barre")
 func _sur_vidage_demande(emplacement: EmplacementSort) -> void:
 	if panneau_talents != null and panneau_talents.is_visible_in_tree():
 		panneau_talents.pose.vider(emplacement.index_emplacement)
+	else:
+		get_node("/root/Debug").noter("sorts", "clic droit sur la case %d : rien, la fenêtre des talents est fermée" % [
+			emplacement.index_emplacement + 1])
 
 
 func _declencher_emplacement_sort(index: int) -> void:

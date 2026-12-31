@@ -10,6 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
 const RAYON_M := 30.0
 
 var _echecs := 0
@@ -54,9 +55,10 @@ func _lancer() -> void:
 		if poste["vivant"] and poste["id_pnj"] in cibles and Vector2(p.x - repere.x, p.z - repere.z).length() < RAYON_M:
 			proches += 1
 	_verifier(proches >= voulu, "%d squelettes à moins de %d m du repère %s (%d demandés)" % [proches, int(RAYON_M), lieu, voulu])
-	# Le héros y va : la carte fait paraître les postes autour de lui, on en couche trois.
-	var y: Variant = PlaceDeCombat.terrain(carte, Vector3(repere.x + 6.0, 60.0, repere.z))
-	_heros.global_position = Vector3(repere.x + 6.0, (y if y != null else 0.0) + 0.3, repere.z)
+	# Le héros y va à pied, la touche avancer tenue, par les chemins de la carte : elle fait
+	# paraître les postes autour de lui, on en couche trois.
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(repere.x + 6.0, 0.0, repere.z), "jusqu'aux os", 120.0),
+		"à pied, du réveil jusqu'aux os")
 	await _secondes(4.0)
 	var couches := 0
 	for ennemi: Node in get_nodes_in_group("ennemis"):
@@ -67,8 +69,20 @@ func _lancer() -> void:
 			couches += 1
 			print("        couché : %s, vie %d" % [ennemi.name, ennemi.personnage.obtenir_pv()])
 	_verifier(couches >= voulu, "sur place, %d squelettes à coucher" % couches)
-	await _secondes(3.0)
-	_verifier(_etape().begins_with("02_la_porte/"), "la quête 1 est finie, la quête 2 commence (%s)" % _etape())
+	await _secondes(1.0)
+	_verifier(_etape() == "01_trois_tas_d_os/retour", "les trois couchés : Maëlle vient (%s)" % _etape())
+	# Elle court jusqu'au héros (accompagnement.gd), au lieu de parler de loin.
+	var maelle: Node3D = carte.get_node("Pnjs/Maelle")
+	var loin := INF
+	for i in 30:
+		await _secondes(1.0)
+		loin = Vector2(maelle.global_position.x - _heros.global_position.x, maelle.global_position.z - _heros.global_position.z).length()
+		if loin < 4.0:
+			break
+	_verifier(loin < 4.0, "elle arrive près du héros (%.1f m)" % loin)
+	_histoire.replique("maelle")
+	await _secondes(1.0)
+	_verifier(_etape().begins_with("02_la_porte/"), "elle lui parle : la quête 1 est finie, la quête 2 commence (%s)" % _etape())
 	_finir()
 
 

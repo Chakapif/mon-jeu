@@ -197,6 +197,9 @@ func _courir_a(point: Vector3, pres: float) -> bool:
 	_bloque = _bloque + 1.0 / 60.0 if Vector2(allure.x, allure.z).length() < 1.5 else 0.0
 	if _bloque > 0.4:
 		_bloque = 0.0
+		var contre: KinematicCollision3D = _heros.get_last_slide_collision()
+		_lieu.noter("pilote coincé en %s, contre %s, vers %s" % [_heros.global_position.snappedf(0.1),
+			contre.get_collider().get_path() if contre != null and contre.get_collider() is Node else "rien", vise.snappedf(0.1)])
 		_but = Vector3.INF
 		_combat.lancer("dash")
 	return false

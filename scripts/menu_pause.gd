@@ -4,7 +4,8 @@ extends CanvasLayer
 ## =============================================================================
 ## Créé par main.gd. Écrit aussi le nom de la carte, en petit, sous la minimap.
 ## Une page Options, là où il y a de quoi régler : le style de l'interface (système
-## « themes_interface ») et la qualité de l'image (« reglages_image »).
+## « themes_interface »), la qualité de l'image (« reglages_image ») et les volumes
+## (« sons_provisoires »).
 ## Échap n'ouvre le menu que s'il n'a rien d'autre à faire : ni panneau, ni
 ## dialogue, ni carte, ni boutique ouverte, ni cible à lâcher. Le jeu est en
 ## pause tant qu'il est là.
@@ -14,6 +15,9 @@ const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
+const RelanceRendu := preload("res://scripts/relance_rendu.gd")
+## Une réglette par clé de sons.gd (BUS).
+const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
 var _carte: String
 var _fond: ColorRect
@@ -85,8 +89,11 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
 		_creer_les_styles()
 	if image != null:
 		_creer_la_qualite(image)
+		_options.add_child(RelanceRendu.creer_le_reglage(get_node("/root/Debug")))
 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
 		_options.add_child(AfficheFps.case())
+	if Catalogue.systeme_actif("sons_provisoires"):
+		_creer_les_volumes()
 	_bouton(_options, "Retour", montrer_les_options.bind(false))
 
 
@@ -133,7 +140,31 @@ func _creer_la_qualite(image: Node) -> void:
 				bouton.set_pressed_no_signal(id == niveau["id"]))
 
 
+func _creer_les_volumes() -> void:
+	var sons := get_node("/root/Sons")
+	var grille := GridContainer.new()
+	grille.name = "Volumes"
+	grille.columns = 2
+	grille.add_theme_constant_override("h_separation", 12)
+	for nom: String in VOLUMES:
+		var texte := Label.new()
+		texte.text = VOLUMES[nom]
+		grille.add_child(texte)
+		var reglette := HSlider.new()
+		reglette.name = "Volume_" + nom
+		reglette.max_value = 1.0
+		reglette.step = 0.05
+		reglette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reglette.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reglette.set_value_no_signal(sons.obtenir_volume(nom))
+		reglette.value_changed.connect(func(valeur: float) -> void: sons.definir_volume(nom, valeur, false))
+		grille.add_child(reglette)
+	_options.add_child(grille)
+
+
 func montrer_les_options(oui: bool) -> void:
+	if not oui and _options.has_node("Volumes"):
+		get_node("/root/Sons").garder_les_volumes()
 	_page.visible = not oui
 	_options.visible = oui
 	(_options.get_child(-1) if oui else _reprendre).grab_focus()
@@ -158,12 +189,14 @@ func fermer() -> void:
 
 
 func changer_de_carte() -> void:
+	get_node("/root/Debug").noter("carte", "retour à l'accueil, par le menu de pause (%s)" % _carte)
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
 
 
 func _quitter() -> void:
+	get_node("/root/Debug").noter("carte", "le jeu se ferme, par le menu de pause (%s)" % _carte)
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().quit()

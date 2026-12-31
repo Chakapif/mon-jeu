@@ -36,7 +36,10 @@ static func jaune(joueur: Node3D, part: float, qui: Node, nom: String) -> bool:
 ## Joue une ligne de « sons » d'air.json sur [param noeud]. La table commune des
 ## sons n'est pas touchée : tout le module se retire d'un bloc.
 static func son(noeud: Node3D, ligne: Array) -> void:
-	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(ligne[0]):
+	if DisplayServer.get_name() == "headless":
+		return
+	if not ResourceLoader.exists(ligne[0]):
+		push_warning("coups.gd : son du Griffon absent, %s" % ligne[0])
 		return
 	var lecteur := AudioStreamPlayer3D.new()
 	lecteur.stream = load(ligne[0])

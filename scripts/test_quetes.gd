@@ -8,6 +8,8 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
 const QUETE := "quete_squelettes"
+## Ce que demande la carte de jeu (décision du game designer, #62).
+const VOULUS := 3
 
 var _nb_tests := 0
 var _nb_echecs := 0
@@ -53,7 +55,7 @@ func _tuer(quetes: GestionnaireQuetes, nombre: int, famille := "squelette") -> v
 func _tester_donnees() -> void:
 	var definition := Catalogue.obtenir_quete(QUETE)
 	_verifier(definition["objectif"]["type"] == "tuer" and definition["objectif"]["cible"] == "squelette"
-		and definition["objectif"]["quantite"] == 10, "objectif lu dans les données : tuer 10 squelettes")
+		and definition["objectif"]["quantite"] == VOULUS, "objectif lu dans les données : tuer %d squelettes" % VOULUS)
 	_verifier(definition["recompense"] == {"niveaux": 1, "experience": 0}, "récompense : 1 niveau")
 	for quete in Catalogue.lister_quetes():
 		var textes: Dictionary = quete["textes"]
@@ -61,16 +63,17 @@ func _tester_donnees() -> void:
 			func(cle): return String(textes.get(cle, "")) != ""), "%s : les 4 textes" % quete["id"])
 
 
-## Sur la carte d'essai, les squelettes sont à l'ouest : Maëlle le dit, et elle
-## n'en demande que trois, pour essayer vite.
+## Sur la carte d'essai, les squelettes sont à l'orée du bois : Maëlle le dit, sans côté écrit
+## (il ne serait vrai que d'un endroit), et elle n'en demande que trois, pour essayer vite.
 func _tester_textes_d_essai() -> void:
 	var commune: Dictionary = Catalogue.obtenir_quete(QUETE).duplicate(true)
 	Catalogue.choisir_reglages("essai")
 	var essai := Catalogue.obtenir_quete(QUETE)
 	var phrases := [essai["description"], essai["textes"]["proposition"], essai["textes"]["en_cours"]]
 	_verifier(phrases.all(func(t: String) -> bool:
-		return "à l'ouest" in t and not "abords" in t and not "du côté du château" in t),
-		"carte d'essai : les squelettes sont annoncés à l'ouest")
+		return "à l'orée du bois" in t and not "abords" in t and not "du côté du château" in t \
+			and RegEx.create_from_string("(?i)\\b(nord|sud|ouest)\\b|\\bl['’]est\\b").search(t) == null),
+		"carte d'essai : les squelettes sont annoncés à l'orée du bois, sans côté écrit")
 	_verifier(essai["textes"].keys() == commune["textes"].keys(), "carte d'essai : aucun texte oublié")
 	_verifier(int(essai["objectif"]["quantite"]) == 3 and "trois" in essai["description"]
 		and ["proposition", "en_cours", "proposition_suivante"].all(func(cle: String) -> bool:
@@ -168,17 +171,17 @@ func _tester_repetable() -> void:
 	joueur.quetes.quete_rendue.connect(noter)
 	for cycle in [1, 2, 3]:
 		_verifier(joueur.quetes.situation(QUETE) == "a_donner" and joueur.quetes.accepter(QUETE)
-			and joueur.quetes.progres(QUETE) == 0, "cycle %d : proposée, repart à 0 / 10" % cycle)
-		_tuer(joueur.quetes, 4)
+			and joueur.quetes.progres(QUETE) == 0, "cycle %d : proposée, repart à 0 / 3" % cycle)
+		_tuer(joueur.quetes, 1)
 		if cycle == 2:
 			sauvegarde.sauvegarder(Vector3.ZERO, joueur)
 			joueur.free()
 			joueur = Joueur.new()
 			joueur.quetes.quete_rendue.connect(noter)
-			_verifier(sauvegarde.charger(joueur)["reussite"] and joueur.quetes.progres(QUETE) == 4
+			_verifier(sauvegarde.charger(joueur)["reussite"] and joueur.quetes.progres(QUETE) == 1
 				and joueur.quetes.nombre_rendues(QUETE) == 1 and joueur.quetes.situation(QUETE) == "en_cours",
-				"sauvegarde au milieu du cycle 2 : 4 / 10, rendue 1 fois")
-		_tuer(joueur.quetes, 6)
+				"sauvegarde au milieu du cycle 2 : 1 / 3, rendue 1 fois")
+		_tuer(joueur.quetes, VOULUS - 1)
 		var niveau: int = joueur.personnage.obtenir_niveau()
 		var rendue: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
 		var encore: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
@@ -226,16 +229,16 @@ func _tester_deroule() -> void:
 	_verifier(not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1, "rien à rendre : pas de récompense")
 	_tuer(quetes, 3)
 	_verifier(quetes.accepter(QUETE) and quetes.situation(QUETE) == "en_cours"
-		and quetes.progres(QUETE) == 0, "tués avant d'accepter : ne comptent pas (0 / 10)")
+		and quetes.progres(QUETE) == 0, "tués avant d'accepter : ne comptent pas (0 / 3)")
 	_verifier(not quetes.accepter(QUETE), "pas acceptée deux fois")
 	_tuer(quetes, 2, "troll")
 	_verifier(quetes.progres(QUETE) == 0, "une autre famille ne compte pas")
-	_tuer(quetes, 9)
-	_verifier(quetes.progres(QUETE) == 9 and not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1,
-		"9 / 10 : pas de récompense")
-	p.ajouter_experience(500)  # ce que donnent les 10 squelettes
+	_tuer(quetes, VOULUS - 1)
+	_verifier(quetes.progres(QUETE) == VOULUS - 1 and not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1,
+		"2 / 3 : pas de récompense")
+	p.ajouter_experience(500)  # ce que donnent des squelettes
 	_tuer(quetes, 3)
-	_verifier(quetes.situation(QUETE) == "a_rendre" and quetes.progres(QUETE) == 10, "objectif atteint : 10 / 10")
+	_verifier(quetes.situation(QUETE) == "a_rendre" and quetes.progres(QUETE) == VOULUS, "objectif atteint : 3 / 3")
 	var avant := _etat(p)
 	var niveau := p.obtenir_niveau()
 	var experience := p.obtenir_experience()
@@ -307,7 +310,7 @@ func _tester_sauvegarde() -> void:
 	var sauvegarde := Sauvegarde.new()
 	sauvegarde.chemin = "user://test_quetes.json"  # jamais la partie du joueur
 	Catalogue.obtenir_quete(QUETE)["repetable"] = false
-	for cas in [["a_donner", 0], ["en_cours", 3], ["a_rendre", 10], ["terminee", 10]]:
+	for cas in [["a_donner", 0], ["en_cours", 1], ["a_rendre", VOULUS], ["terminee", VOULUS]]:
 		var joueur := Joueur.new()
 		if cas[0] != "a_donner":
 			joueur.quetes.accepter(QUETE)
@@ -319,7 +322,7 @@ func _tester_sauvegarde() -> void:
 		var reussite: bool = sauvegarde.charger(relu)["reussite"]
 		var niveau: int = relu.personnage.obtenir_niveau()
 		_verifier(reussite and relu.quetes.situation(QUETE) == cas[0] and relu.quetes.progres(QUETE) == cas[1],
-			"aller-retour %s : %s, %d / 10" % [cas[0], relu.quetes.situation(QUETE), relu.quetes.progres(QUETE)])
+			"aller-retour %s : %s, %d / 3" % [cas[0], relu.quetes.situation(QUETE), relu.quetes.progres(QUETE)])
 		if cas[0] == "en_cours":
 			_tuer(relu.quetes, 7)
 			_verifier(relu.quetes.situation(QUETE) == "a_rendre", "le décompte reprend après chargement")

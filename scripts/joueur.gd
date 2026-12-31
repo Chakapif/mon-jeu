@@ -21,6 +21,7 @@ extends Node
 ## `preload("res://scripts/joueur.gd").new()`.
 
 const Talents := preload("res://scripts/talents.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -28,6 +29,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
+const Sacs := preload("res://scripts/sacs.gd")
 const MemoireDuMonde := preload("res://scripts/histoire/memoire_du_monde.gd")
 
 var personnage: Personnage
@@ -110,10 +112,18 @@ var barre_objets: Array = _barre_lue([])
 ## Son loup (loup_de_la_carte.gd) : {"sorte", "vie", "couche", "lieu"}, {} sans lui. Il
 ## appartient à la partie : la mort qui fait tout perdre l'emporte.
 var compagnon := {}
+## Son œuf, puis son dragon (oeuf_de_la_carte.gd) : {"etape", "reste_s", "feu"}, {} sans
+## lui. Il appartient à la partie : la mort qui fait tout perdre l'emporte.
+var dragon := {}
 
 ## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
 ## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
 var cadeaux = []
+
+## Butin sans hasard (gains_fixes.gd) : les sources déjà gagnées par ce héros, et ses
+## victoires sur des ennemis ordinaires (une potion toutes les N).
+var gains_fixes: Array = []
+var victoires_ordinaires := 0
 
 
 func _init() -> void:
@@ -121,6 +131,7 @@ func _init() -> void:
 	talents = Talents.new(personnage)
 	talents.points_remis.connect(_noter_talents_remis)
 	inventaire = Inventaire.new()
+	Sacs.ranger_plus_tard(self)  # la taille du sac, avec le compte
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
 	# Différé : en changeant d'arme, un objet n'est un instant nulle part.
@@ -229,14 +240,13 @@ func perdre_le_style() -> void:
 ## pourcentage (force_des_sorts.gd).
 func capacite(id: String) -> Dictionary:
 	var fiche := Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme"))
-	return talents.capacite(ForceDesSorts.appliquer(fiche, base_automatique(false), tire()))
+	return talents.capacite(ForceDesSorts.appliquer(fiche, base_automatique(), colonne_de_l_arme()))
 
 
 ## L'attaque automatique du héros : ce que retire un coup entier de l'arme en main, avec
 ## équipement, niveau, talents et potion, avant le critique. LE seul endroit où elle se
 ## lit : la force des sorts, leur info-bulle et les outils d'essai partent d'ici.
-## Hors combat de boss, les coups sont plus serrés et chacun n'en fait qu'une part
-## (combats_dynamiques.json) : c'est le coup entier qui compte ici.
+## Un seul coup partout, tel qu'il s'affiche : boss ou squelette (force_des_sorts.json).
 func attaque_automatique() -> int:
 	return attaque_fixee if attaque_fixee > 0 else _vraie_attaque()
 
@@ -244,14 +254,26 @@ func attaque_automatique() -> int:
 # Celle de son arme et de son niveau, même quand /degats en fixe une autre.
 func _vraie_attaque() -> int:
 	var part := 1.0 if tire() else Catalogue.part_de_l_arme(personnage.equipement.obtenir("arme"))
-	return personnage.degats_portes(roundi(base_automatique() * part), personnage.bonus_de_degats(), personnage.caracteristique_de({}))
+	var bonus := personnage.bonus_de_degats()
+	var id := personnage.caracteristique_de({})
+	if not ForceDesSorts.actif():
+		return personnage.degats_portes(roundi(base_automatique() * part), bonus, id)
+	# Sa base n'est pas un nombre entier : comptée sur 1000, elle ne perd rien à l'arrondi.
+	return roundi(personnage.degats_portes(1000, bonus, id) / 1000.0 * base_automatique() * part \
+		* ForceDesSorts.coup_entier(colonne_de_l_arme()))
 
 
 ## Sa base, avant le niveau et l'arme. [param avec_talents] : Œil d'aigle ou Bras sûr compris.
-func base_automatique(avec_talents := true) -> int:
+func base_automatique(avec_talents := true) -> float:
 	var qui_tire := tire()
-	var base := Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
-	return roundi(talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base)
+	var base := ForceDesSorts.attaque(colonne_de_l_arme()) if ForceDesSorts.actif() \
+		else Catalogue.reglage("auto_attaque_degats_distance" if qui_tire else "auto_attaque_degats")
+	return talents.valeur("tir_auto.degats" if qui_tire else "frappe_auto.degats", base) if avec_talents else base
+
+
+## Sa colonne dans force_des_sorts.json.
+func colonne_de_l_arme() -> String:
+	return ForceDesSorts.colonne(personnage.equipement.obtenir("arme"), tire())
 
 
 ## Vrai si l'arme en main tire. Le bâton, lui, frappe.
@@ -264,7 +286,8 @@ func tire() -> bool:
 func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
 	if attaque_fixee > 0:
 		return roundi(float(base) * attaque_fixee / (base_automatique() * float(capacite.get("part_arme", 1.0))))
-	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
+	# Un sort est une part de l'attaque : la même caractéristique compte pour les deux.
+	return personnage.degats_portes(base, bonus, personnage.caracteristique_de({} if ForceDesSorts.actif() else capacite))
 
 
 ## [param degats] calculés sur la vraie force du héros sans passer par degats_du_sort() (un coup
@@ -689,6 +712,22 @@ static func _compagnon_lu(lu) -> Dictionary:
 	var lieu = lu.get("lieu")
 	if lieu is Array and lieu.size() == 3 and lieu.all(func(v) -> bool: return (v is float or v is int) and absf(v) < 10000.0):
 		propre["lieu"] = lieu.duplicate()
+	for temps: String in ["nourri_s", "faim_dans_s"]:  # le loup nourri (loup.gd)
+		var lu_temps = lu.get(temps)
+		if (lu_temps is float or lu_temps is int) and lu_temps >= 0.0 and lu_temps < 86400.0:
+			propre[temps] = float(lu_temps)
+	return propre
+
+
+# Une étape inconnue : pas de dragon. Un temps abîmé : l'étape reprend du début.
+static func _dragon_lu(lu) -> Dictionary:
+	if not lu is Dictionary or not lu.get("etape") in ["porte", "couve", "petit", "grand"]:
+		return {}
+	var propre := {"etape": lu["etape"]}
+	for champ: String in ["reste_s", "feu"]:
+		var valeur = lu.get(champ)
+		if (valeur is float or valeur is int) and is_finite(valeur) and valeur >= 0.0:
+			propre[champ] = float(valeur)
 	return propre
 
 
@@ -722,8 +761,11 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	GainsFixes.ecrire(self, donnees)
 	if not compagnon.is_empty():
 		donnees["compagnon"] = compagnon.duplicate(true)
+	if not dragon.is_empty():
+		donnees["dragon"] = dragon.duplicate(true)
 	if sorts_vus != null:
 		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	if not inventaire.proteges.is_empty():
@@ -743,6 +785,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	tenir_la_longue_vue(false)  # avant sa vie : une partie moins en forme passerait pour un coup reçu
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	compagnon = _compagnon_lu(donnees.get("compagnon"))
+	dragon = _dragon_lu(donnees.get("dragon"))
 	var donnees_personnage = donnees.get("personnage", {})
 	talents.commencer_le_chargement()
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
@@ -791,6 +834,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var recus = donnees.get("cadeaux")
 	cadeaux = recus.duplicate() if recus is Array else null
+	GainsFixes.lire(self, donnees)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:

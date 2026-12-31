@@ -615,13 +615,22 @@ func _tester_f() -> void:
 	_carte.add_child(temoin)
 	var maelle: Node3D = _carte.get_node("Pnjs/Maelle")
 	var dialogue := _carte.get_node("Dialogue")
-	_joueur.global_position = maelle.global_position + maelle.global_basis.z * 2.0 + Vector3.UP * 0.1
+	# D'abord loin de tout habitant : près d'un habitant qui a à dire pour une quête, F lui parle
+	# même sans le regarder (bouton_special.gd), fusil en main ou non.
+	_joueur.global_position = ICI
 	_joueur.velocity = Vector3.ZERO
 	await _physique(10)
-	_viser(maelle.global_position + Vector3.UP * 30.0)
+	var plus_pres := INF
+	for habitant: Node3D in get_nodes_in_group("pnj_amicaux"):
+		plus_pres = minf(plus_pres, habitant.global_position.distance_to(_joueur.global_position))
+	print("        l'habitant le plus proche : %.0f m" % plus_pres)
+	_viser(_joueur.global_position + Vector3.UP * 30.0)
 	_touche(KEY_F)
 	await _images()
 	_verifier(temoin.vues == 1 and not dialogue.est_ouvert(), "personne au milieu de l'écran : F reste à ce qui se fouille")
+	_joueur.global_position = maelle.global_position + maelle.global_basis.z * 2.0 + Vector3.UP * 0.1
+	_joueur.velocity = Vector3.ZERO
+	await _physique(10)
 	_viser(maelle.global_position + Vector3.UP * 1.2)
 	await _images()
 	_touche(KEY_F)
@@ -665,17 +674,22 @@ func _tester_la_partie() -> void:
 	var vraie := sorts.barre_a_lui()
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	_verifier("soldat" not in JSON.stringify(partie), "rien de lui dans la partie")
+	_verifier("fusil_du_futur" in JSON.stringify(partie), "le fusil, un objet, y est : à la place de l'arme")
 	_donnees.charger_dictionnaire(partie)
 	await _images()
-	_verifier(_facons.en_cours == "" and not _soldat.en_main and _souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "relue : le héros normal, souris rendue")
-	_verifier(sorts.obtenir_barre() == vraie, "avec sa barre")
-	_facons.prendre("soldat")
 	await _images()
+	_verifier(_facons.en_cours == "soldat" and _soldat.en_main, "relue, le fusil équipé : le Soldat revient")
+	_verifier(sorts.barre_a_lui() == vraie, "et la vraie barre est gardée")
 	var souris := _souris
 	await _ouvrir("essai")
-	_verifier(not _soldat.en_main and _donnees.personnage.sorts.obtenir_barre() == vraie and not _donnees.personnage.sorts.est_pretee(),
-		"carte rechargée fusil en main : sa barre est là")
-	_verifier(souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "et la souris est rendue")
+	await _images()
+	_verifier(_soldat.en_main and _donnees.personnage.sorts.barre_a_lui() == vraie,
+		"carte rechargée fusil équipé : le Soldat revient, la vraie barre est gardée")
+	_verifier(souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "la souris de l'ancienne carte est rendue")
+	_facons.rendre()
+	await _images()
+	_verifier(_donnees.personnage.equipement.a_lui("arme") != "fusil_du_futur" and _donnees.inventaire.possede("fusil_du_futur", 1),
+		"rendu : le fusil au sac")
 
 
 func _tester_la_mort() -> void:

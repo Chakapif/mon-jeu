@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Une seule règle pour les dégâts (système « regle_degats », carte d'essai). HÉROS : dégâts de base, par cible = budget_par_seconde × (incantation + recharge, « cycle_max_s » au plus) × coefficients (contact, incantation, zone, automatique, mouvement : une charge blesse tout sur son passage et le met aussi à l'abri ; eventail : de près, deux flèches de l'éventail touchent la même cible, compté par flèche ; un tourbillon : contact et zone, partagés entre ses passes ; un coup ultime : partagés entre les « par_ennemi » coups que prend un même ennemi). L'arme ajoute ses dégâts au budget. ENNEMIS, en part de la vie du héros : coup régulier = ennemi_part_par_seconde × secondes entre deux coups ; coup annoncé au sol = ennemi_part_par_seconde_d_annonce × annonce × zone ; mort en un coup : annoncée au moins mortel_annonce_min_s. VIE d'un ennemi = « tient_s » (pnjs.json) × ennemi_vie_par_seconde × niveau du héros ; ces 80 sont deux budgets avec une arme commune à niveau (la touche 1 et le coup automatique). HÉROS DE RÉFÉRENCE (système « equipement_de_reference », réservé à la carte d'essai) : du niveau du joueur, équipement complet de cette rareté ; cherché par identifiant, puis par famille, puis « defaut ». VIE d'un ennemi = alors « tient_s » × ennemi_budgets × ce que ce héros fait par seconde. Les coups d'un ennemi retirent la part écrite une fois l'armure de ce héros comptée ; sans armure, un coup ne retire jamais plus de coup_max_sans_armure. test_regle_degats.gd échoue si une attaque s'en écarte de plus de « marge ». « /degats » affiche le tableau. « exceptions » : les seuls systèmes qui ont le droit d'en sortir ; attaque_1_zone est un outil de test (touche 1 en zone, sans le coefficient zone). Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Une seule règle pour les dégâts (système « regle_degats », carte d'essai). HÉROS : dégâts de base, par cible = budget_par_seconde × (incantation + recharge, « cycle_max_s » pour un coup ultime) × coefficients (contact, incantation, zone, automatique, mouvement : une charge blesse tout sur son passage et le met aussi à l'abri ; eventail : il faut être à moins de 4 m pour que les trois flèches touchent la même cible, compté par flèche ; un tourbillon : contact, zone et « tourbillon », ce que valent deux secondes sans bouclier ni dash, partagés entre ses passes ; un coup ultime : partagés entre les « par_ennemi » coups que prend un même ennemi). L'arme ajoute ses dégâts au budget. ENNEMIS, en part de la vie du héros : coup régulier = ennemi_part_par_seconde × secondes entre deux coups ; coup annoncé au sol = ennemi_part_par_seconde_d_annonce × annonce × zone ; mort en un coup : annoncée au moins mortel_annonce_min_s. VIE d'un ennemi = « tient_s » (pnjs.json) × ennemi_vie_par_seconde × niveau du héros ; ces 80 sont deux budgets avec une arme commune à niveau (la touche 1 et le coup automatique). HÉROS DE RÉFÉRENCE (système « equipement_de_reference », réservé à la carte d'essai) : du niveau du joueur, équipement complet de cette rareté ; cherché par identifiant, puis par famille, puis « defaut ». VIE d'un ennemi = alors « tient_s » × ennemi_budgets × ce que ce héros fait par seconde. Les coups d'un ennemi retirent la part écrite une fois l'armure de ce héros comptée ; sans armure, un coup ne retire jamais plus de coup_max_sans_armure. test_regle_degats.gd échoue si une attaque s'en écarte de plus de « marge ». « /degats » affiche le tableau. « exceptions » : les seuls systèmes qui ont le droit d'en sortir ; attaque_1_zone est un outil de test (touche 1 en zone, sans le coefficient zone). Valeurs provisoires : le game designer tranche.",
 	"budget_par_seconde": 30.0,
 	"cycle_max_s": 10.0,
 	"contact": 1.33,
@@ -7,7 +7,8 @@
 	"zone": 0.667,
 	"automatique": 0.83,
 	"mouvement": 0.5,
-	"eventail": 0.5,
+	"eventail": 0.75,
+	"tourbillon": 1.38,
 	"ennemi_part_par_seconde": 0.01,
 	"ennemi_part_par_seconde_d_annonce": 0.4,
 	"ennemi_vie_par_seconde": 80.0,
@@ -23,13 +24,10 @@
 	"mortel_annonce_min_s": 2.0,
 	"marge": 0.05,
 	"ultimes": {
-		"_": "Un coup ultime de l'arbre (regle_ultimes.gd) vaut, sur sa cible principale, « secondes » d'attaques normales de l'arme en main. autres : la part de chaque autre ennemi ; autres_au_plus : tous les autres ensemble, pour qu'une vague ne disparaisse pas d'un coup. attaques : les sorts de base de chaque arme, en plus du coup automatique. reference : l'arme qui donne les dégâts de base écrits dans capacites.json.",
-		"secondes": 12.0,
+		"_": "Partage d'un coup ultime de l'arbre (regle_ultimes.gd). Sa force est un pourcentage de l'attaque automatique, dans force_des_sorts.json ; reference : la colonne qui donne la base écrite dans capacites.json. autres : la part de chaque ennemi autre que la cible principale ; autres_au_plus : tous les autres ensemble, pour qu'une vague ne disparaisse pas d'un coup.",
 		"autres": 0.4,
 		"autres_au_plus": 2.0,
-		"attaques": {"defaut": ["coup_puissant"], "baton": ["boule_de_feu", "foudre"]},
-		"sans_automatique": ["baton"],
-		"reference": {"pluie_fleches": "arc", "pluie_meteores": "baton"}
+		"reference": {"pluie_fleches": "distance", "pluie_meteores": "baton"}
 	},
 	"exceptions": ["attaque_1_zone"]
 }

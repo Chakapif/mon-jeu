@@ -14,7 +14,7 @@
 				-10
 			],
 			"rayon_m": 14,
-			"journal": "Va à la forteresse, à l'est. À sa grande porte.",
+			"journal": "Va à la forteresse, au bout du chemin. À sa grande porte.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -22,11 +22,11 @@
 					"voix": ""
 				}
 			],
-			"ou": "à la grande porte de la forteresse, à l'ouest de ses murs",
+			"ou": "à la grande porte de la forteresse",
 			"phrases": [
 				{
 					"qui": "maelle",
-					"texte": "La forteresse est à l'est. Va à sa grande porte.",
+					"texte": "La forteresse est au bout du chemin. Va à sa grande porte.",
 					"voix": ""
 				}
 			]
@@ -89,6 +89,11 @@
 				{
 					"qui": "roland",
 					"texte": "Je grave ton nom sous les autres. Je préfère le faire tant que tu peux le lire.",
+					"voix": ""
+				},
+				{
+					"qui": "roland",
+					"texte": "Le roi n'a rien dit depuis sept hivers. Je tiens les murs. Lui, son trône.",
 					"voix": ""
 				}
 			],

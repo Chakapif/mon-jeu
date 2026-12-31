@@ -15,9 +15,10 @@ extends Node
 ##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
 ## -> EPUISE quelques secondes, puis HORS.
 ##
-## Il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, il prend moins de
-## chaque coup (part_recue), ne fait rien d'autre que marcher (interdit), et la barre comme
-## la puissance s'arrêtent (_est_figee).
+## Il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, rien ne l'atteint
+## (part_recue, limiter, insaisissable : ni coup, ni étourdissement, ni recul ; seule une
+## mort imposée, le vide, passe), il ne fait rien d'autre que marcher (interdit), et la
+## barre comme la puissance s'arrêtent (_est_figee).
 ##
 ## Le temps est celui du jeu : une pause ne vide rien. La mort ne se décide qu'une fois
 ## par image affichée (_process), jamais dans une image trop longue pour être vue.
@@ -29,6 +30,8 @@ signal maudit(cible: Node3D)
 signal frappe_du_dernier_mot(cible: Node3D)
 ## La touche est tenue pour la première fois : il faut dire au joueur ce que c'est.
 signal a_expliquer
+## Dispersion commence (vrai) ou finit (faux) : signes_tisseombre.gd fait la brume.
+signal dispersion(oui: bool)
 
 enum Etat { HORS, FORME, ABANDON, EPUISE }
 
@@ -39,6 +42,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const ECRAN := "res://scripts/ecran_tisseombre.gd"
 const SIGNES := "res://scripts/signes_tisseombre.gd"
+const TalentsTisseombre := preload("res://scripts/talents_tisseombre.gd")
 const CHEMIN := "res://scripts/bdd/data/facons/tisseombre.json"
 const SYSTEME := "tisseombre"
 const NOM := "Tisseombre"
@@ -57,6 +61,10 @@ const SURSIS := 0.005
 ## La mana affichée suit la barre à ce rythme : l'interface n'est pas refaite à chaque image.
 const ENTRE_DEUX_ECRITURES := 0.1
 const DEJA_VU := "user://tisseombre.cfg"
+## Un habitant qui l'a vu faire s'en souvient (« reactions » de pnjs.json) : un fait de la
+## mémoire du monde de ce héros, « fait:<habitant>_a_vu_le_vide ».
+const A_VU := "fait:%s_a_vu_le_vide"
+const RECUL_S := 0.35         # le temps de son pas en arrière
 
 static var _reglages := {}
 
@@ -90,6 +98,8 @@ var _prochaine_ecriture := 0.0
 var _maudits: Array = []      # {cible, ou, reste, morsure}
 var _faits := 0               # dégâts faits depuis l'entrée, pour le journal
 var _disperse := 0.0          # secondes de Dispersion qui restent
+## Son arbre : ce que chaque choix change (talents_tisseombre.gd).
+var talents: TalentsTisseombre
 
 
 static func actif() -> bool:
@@ -115,13 +125,24 @@ func _ready() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_donnees = get_node("/root/Joueur")
 	_donnees.coup_donne.connect(_sur_coup_donne)
+	_combat.capacite_lancee.connect(_sur_sort_lance)
 	var garde := ConfigFile.new()
 	explique = garde.load(DEJA_VU) == OK and bool(garde.get_value("tisseombre", "explique", false))
 	# Le jeu se ferme pour de bon : L'Abandon se paie avant que la partie s'écrive. Un plantage,
 	# lui, ne prévient pas : la dernière partie écrite a toute sa vie, il n'est jamais puni.
 	get_node("/root/Sauvegarde").bientot_fermee.connect(partir.bind("jeu quitté"))
+	talents = TalentsTisseombre.new()
+	add_child(talents)
 	facons.ajouter(SYSTEME, ["tisse ombre", "tisseur d'ombre"], prendre, rendre)
 	_eveiller(false)
+
+
+## Ses sorts selon son arbre (talents_tisseombre.gd) : un point mis ou repris, la barre suit.
+func relire_la_barre() -> void:
+	var cases: Array = talents.barre(reglages()["barre"])
+	if cases != _donnees.personnage.sorts.obtenir_barre():
+		_donnees.personnage.sorts.preter(cases)
+		_noter("barre selon l'arbre : " + ", ".join(cases.map(func(c: String) -> String: return c if c != "" else "—")))
 
 
 ## Appelée par FaconsDeJouer ; "" : c'est fait.
@@ -131,7 +152,7 @@ func prendre() -> String:
 	_combat.facon = self
 	if _combat.bouclier_leve():  # il n'en a pas : celui qui était levé se baisse
 		_combat.interrompre()
-	_donnees.personnage.sorts.preter(reglages()["barre"])
+	_donnees.personnage.sorts.preter(talents.barre(reglages()["barre"]))
 	# Avant les signes : ils se posent sur le corps habillé.
 	var tenue := _tenue()
 	_donnees.personnage.equipement.preter(tenue)
@@ -233,7 +254,8 @@ func toucher(index: int) -> bool:
 
 ## Vrai quand un appui coupe le fil.
 func coupe_prete() -> bool:
-	return etat == Etat.ABANDON and _lachee and _relachee >= float(reglages()["abandon"]["coupe_prete_apres_s"])
+	return etat == Etat.ABANDON and _lachee and _relachee >= float(reglages()["abandon"]["coupe_prete_apres_s"]) \
+		and talents.coupe_permise()
 
 
 ## De 0 à 1 : la touche tenue pour s'abandonner.
@@ -256,16 +278,27 @@ func refus(capacite: Dictionary) -> String:
 
 ## Dispersé, il ne fait rien d'autre que marcher. Il ne lève jamais de bouclier.
 func interdit(capacite: Dictionary) -> bool:
-	return disperse() or capacite.get("effet", "") == "blocage"
+	return disperse() and not talents.permise_dispersee(capacite) or capacite.get("effet", "") == "blocage"
 
 
-## Ce qui passe de chaque coup reçu, les dorés comme les autres. Demandée une fois par coup.
+## Ce qui passe de chaque coup reçu, les dorés comme les autres.
 func part_recue() -> float:
-	if not disperse():
-		return 1.0
-	var passe := 1.0 - float(reglages()["dispersion"]["reduction"])
-	_noter("dispersion : un coup reçu, %d %% en passe" % roundi(passe * 100.0))
-	return passe
+	return 1.0 - float(reglages()["dispersion"]["reduction"]) if disperse() else 1.0
+
+
+## Toute perte de vie qui n'est pas imposée (StatsVitales.blesser) : dispersé, plus rien,
+## et le journal dit ce qui est absorbé. La mort imposée (le vide, sans appel) passe.
+func limiter(perte: int) -> int:
+	if not disperse() or float(reglages()["dispersion"]["reduction"]) < 1.0:
+		return perte
+	_noter("dispersion : coup absorbé (%s)%s" % [_combat.derniere_attaque if _combat.derniere_attaque != "" else "sans nom",
+		", %d de vie gardés" % perte if perte > 0 else ""])
+	return 0
+
+
+## Vrai quand rien ne le saisit : ni étourdissement, ni recul (CombatJoueur.insaisissable).
+func insaisissable() -> bool:
+	return disperse() and float(reglages()["dispersion"]["reduction"]) >= 1.0
 
 
 ## Vrai : ni bouclier ni parade, une salve dorée ne compte que sur le dash (salve_doree.gd).
@@ -279,13 +312,22 @@ func disperse() -> bool:
 
 ## [param capacite] à l'allure du moment. Elle-même si elle n'est pas de la branche.
 func presser(capacite: Dictionary) -> Dictionary:
-	if not capacite.get("id", "") in SORTS or not en_forme():
+	if not capacite.get("id", "") in SORTS:
+		return capacite
+	capacite = talents.presser(capacite)
+	if not en_forme():
 		return capacite
 	var pressee := capacite.duplicate()
-	for champ in ["delai_recharge", "delai_impact", "duree_action"]:
-		pressee[champ] = float(capacite[champ]) / allure()
+	for champ in ["delai_recharge", "delai_impact", "duree_action", "incantation_s"]:
+		if capacite.has(champ):
+			pressee[champ] = float(capacite[champ]) / allure()
 	pressee["allure"] = float(capacite.get("allure", 1.0)) * allure()
 	return pressee
+
+
+## Une incantation coupée avant de partir (combat_joueur.gd) : un choix peut s'en servir.
+func incantation_coupee(capacite: Dictionary, cible, pourquoi: String) -> void:
+	talents.incantation_coupee(capacite, cible, pourquoi)
 
 
 ## Par combien la forme multiplie les dégâts de ce sort.
@@ -297,8 +339,9 @@ func puissance() -> float:
 	if not en_forme():
 		return 1.0
 	var forme: Dictionary = reglages()["forme"]
-	var bonus := float(forme["puissance_entree"]) + float(forme["puissance_par_s"]) * _temps \
-		+ float(forme["puissance_de_plus"]) * _temps * _temps
+	var t := talents.temps_de_forme(_temps)
+	var bonus := maxf(float(forme["puissance_entree"]) + float(forme["puissance_par_s"]) * t \
+		+ float(forme["puissance_de_plus"]) * t * t, talents.bonus_au_moins())
 	return 1.0 + (bonus if etat == Etat.ABANDON else minf(bonus, float(forme["puissance_max"])))
 
 
@@ -321,7 +364,8 @@ func appliquer(capacite: Dictionary, cible: Node3D) -> bool:
 			_disperser()
 		"malediction":
 			if cible != null and cible.est_vivant():
-				_maudire(cible)
+				_maudire(cible, talents.duree_lancee())
+				talents.malediction_lancee(cible)
 		"dernier_mot":
 			if cible != null and cible.est_vivant():
 				_dire_le_dernier_mot(cible)
@@ -345,13 +389,16 @@ func _entrer() -> void:
 	_mana_max = p.obtenir_mana_max()
 	_noter("forme du Vide : entrée avec %d %% de la barre" % roundi(reste * 100.0))
 	_passer_a(Etat.FORME)
+	talents.entree()
 
 
 func _disperser() -> void:
 	_disperse = float(reglages()["dispersion"]["duree_s"])
+	talents.dispersion_commence()
 	_noter("dispersion : %.0f s, %d %% de dégâts en moins%s" % [_disperse,
 		roundi(float(reglages()["dispersion"]["reduction"]) * 100.0),
-		", barre figée à %d %%" % roundi(reste * 100.0) if en_forme() else ""])
+		", barre du Vide mise en pause à %.1f %%, puissance ×%.2f" % [reste * 100.0, puissance()] if en_forme() else ""])
+	dispersion.emit(true)
 
 
 func _passer_a(nouvel: Etat) -> void:
@@ -363,7 +410,10 @@ func _physics_process(delta: float) -> void:
 	if _disperse > 0.0:
 		_disperse = maxf(_disperse - delta, 0.0)
 		if _disperse == 0.0:
-			_noter("dispersion finie" + (", la barre repart de %d %%" % roundi(reste * 100.0) if en_forme() else ""))
+			_noter("dispersion finie" + (", la barre du Vide reprend à %.1f %%, puissance ×%.2f" % [
+				reste * 100.0, puissance()] if en_forme() else ""))
+			dispersion.emit(false)
+			talents.dispersion_finie()
 	_mordre(delta)
 	if etat == Etat.EPUISE:
 		_epuise -= delta
@@ -392,7 +442,8 @@ func _vider(delta: float) -> void:
 		return
 	var avant := reste
 	var forme: Dictionary = reglages()["forme"]
-	reste = maxf(reste - (float(forme["vide_par_s"]) + float(forme["vide_de_plus"]) * _temps) * delta, 0.0)
+	reste = maxf(reste - (float(forme["vide_par_s"]) + float(forme["vide_de_plus"]) * talents.temps_de_forme(_temps)) \
+		* talents.vide_fois() * delta, 0.0)
 	_temps += delta
 	if etat == Etat.ABANDON:
 		_abandon_s += delta
@@ -491,8 +542,36 @@ func _sur_coup_donne(_cible: Node3D, sort: String, _voulu: int, pris: int, evite
 		return
 	if en_forme():
 		_faits += pris
-	if sort == TRAIT and (pris > 0 or evite == CoupDonne.MANNEQUIN):
+	if sort == TRAIT and (pris > 0 or evite == CoupDonne.MANNEQUIN) and talents.trait_touche(_cible):
 		_rendre(float(reglages()["rend"][TRAIT]))
+
+
+# Un de ses sorts, sous les yeux d'un habitant qui a quelque chose à en dire : une fois par
+# héros, écrit dans sa mémoire du monde (memoire_du_monde.gd), qui se perd avec lui.
+func _sur_sort_lance(capacite: Dictionary) -> void:
+	if _combat.facon != self or capacite.get("facon", "") != SYSTEME:
+		return
+	for pnj: Node in get_tree().get_nodes_in_group("pnj_amicaux"):
+		var reaction: Dictionary = pnj.donnees.get("reactions", {}).get(SYSTEME, {})
+		if reaction.is_empty() or _joueur.global_position.distance_to(pnj.global_position) > float(reaction["rayon_m"]):
+			continue
+		var fait := A_VU % pnj.id_pnj
+		if _donnees.histoire.sait(fait):
+			continue
+		_donnees.histoire.noter(fait)
+		_reagir(pnj, reaction)
+
+
+## Il recule d'un pas, loin du héros, se tourne vers lui et le dit.
+func _reagir(pnj: Node3D, reaction: Dictionary) -> void:
+	var loin := (pnj.global_position - _joueur.global_position) * Vector3(1, 0, 1)
+	var pas := loin.normalized() * float(reaction["recul_m"]) if loin.length() > 0.01 else Vector3.ZERO
+	pnj.create_tween().tween_property(pnj, "global_position", pnj.global_position + pas, RECUL_S)
+	pnj.tourner_vers(_joueur.global_position)
+	var nom: String = pnj.donnees["nom"]
+	_joueur.get_node("Ciblage").message("%s : « %s »" % [nom, reaction["phrase"]], float(reaction["duree_s"]))
+	_noter("%s, à %.1f m, recule d'un pas et dit : « %s » (mémoire du monde : %s)" % [nom,
+		_joueur.global_position.distance_to(pnj.global_position), reaction["phrase"], A_VU % pnj.id_pnj])
 
 
 # --- L'Abandon ------------------------------------------------------------------------
@@ -507,10 +586,15 @@ func _suivre_la_touche(delta: float) -> void:
 	elif _case >= 0:
 		if not tenue:
 			_case = -1
+			talents.respirer()
 			return
 		_tenu += delta
 		if _tenu >= float(reglages()["abandon"]["tenir_s"]):
-			_abandonner()
+			if talents.sait("abandon"):
+				_abandonner()
+			else:
+				_case = -1
+				_dire("L'Abandon s'apprend dans l'arbre")
 
 
 func _abandonner() -> void:
@@ -540,7 +624,7 @@ func _abandonner() -> void:
 func _surveiller_la_cible() -> void:
 	if not is_instance_valid(_marquee) or _marquee.is_queued_for_deletion():
 		_gagner("cible retirée")
-	elif not _marquee.est_vivant():
+	elif not _marquee.est_vivant() and not talents.festin(_marquee):
 		_gagner("cible morte")
 
 
@@ -552,8 +636,11 @@ func couper() -> void:
 	var vie := clampi(roundi(p.obtenir_pv_max() * reste), 1, maxi(p.obtenir_pv(), 1))
 	_son("tisseombre_coupe")
 	_noter("abandon : fil coupé à %.1f %%, vie de %d à %d" % [reste * 100.0, p.obtenir_pv(), vie])
+	var coupe_a := reste
+	talents.avant_la_coupure(coupe_a)
 	p.definir_pv(vie)
 	_finir("fil coupé")
+	talents.apres_la_coupure(coupe_a)
 
 
 func _gagner(pourquoi: String) -> void:
@@ -567,6 +654,7 @@ func _gagner(pourquoi: String) -> void:
 	if vie > p.obtenir_pv():
 		get_node("/root/Debug").annoncer_soin(p, "abandon gagné")
 	p.definir_pv(vie)
+	talents.apres_la_victoire()
 	_finir(pourquoi)
 
 
@@ -615,7 +703,10 @@ func _ranger() -> void:
 ## La mort : plus rien ne reste en cours.
 func tout_arreter() -> void:
 	_maudits.clear()
-	_disperse = 0.0
+	talents.tout_arreter()
+	if disperse():
+		_disperse = 0.0
+		dispersion.emit(false)
 	_ranger()
 	_epuise = 0.0
 	if etat != Etat.HORS:
@@ -639,7 +730,7 @@ func _payer(pv: int, cause: String) -> void:
 # --- Les sorts --------------------------------------------------------------------------
 
 func _dire_le_dernier_mot(cible: Node3D) -> void:
-	var coup: int = _combat._degats("degats")
+	var coup: int = talents.coup_du_dernier_mot(cible, _combat._degats("degats"))
 	get_node("/root/Debug").annoncer_coup(DERNIER_MOT)
 	var donnes := CoupDonne.porter(cible, coup)
 	frappe_du_dernier_mot.emit(cible)
@@ -648,28 +739,41 @@ func _dire_le_dernier_mot(cible: Node3D) -> void:
 		[[cible, donnes, _joueur.global_position.distance_to(cible.global_position)]])
 	if not cible.est_vivant():
 		_noter("dernier mot : achevé, rien à payer")
+		talents.apres_le_dernier_mot(cible, true)
 		return
 	var prix := prix_du_dernier_mot()
 	_noter("dernier mot : il survit, %d de vie perdus sur %d" % [prix, _donnees.personnage.obtenir_pv()])
+	talents.apres_le_dernier_mot(cible, false)
 	_payer(prix, "Dernier mot")
 
 
-func _maudire(cible: Node3D) -> void:
+## [param duree] : celle des données si négative.
+func _maudire(cible: Node3D, duree := -1.0) -> void:
 	var regle: Dictionary = reglages()["malediction"]
+	if duree < 0.0:
+		duree = float(regle["duree_s"])
 	for m: Dictionary in _maudits:
 		if is_instance_valid(m["cible"]) and m["cible"] == cible:
-			m["reste"] = float(regle["duree_s"])
+			m["reste"] = maxf(float(m["reste"]), duree)
 			return
 	if _maudits.size() >= int(regle["maximum"]):
 		_maudits.pop_front()
 	_maudits.append({"cible": cible, "ou": cible.global_position,
-		"reste": float(regle["duree_s"]), "morsure": float(regle["toutes_les_s"])})
+		"reste": duree, "morsure": float(regle["toutes_les_s"])})
 	maudit.emit(cible)
 
 
 ## Vrai si [param cible] est rongée en ce moment.
 func est_maudit(cible: Node3D) -> bool:
-	return _maudits.any(func(m: Dictionary) -> bool: return is_instance_valid(m["cible"]) and m["cible"] == cible)
+	return reste_de_malediction(cible) > 0.0
+
+
+## Les secondes de malédiction qui restent sur [param cible] ; 0 : aucune.
+func reste_de_malediction(cible: Node3D) -> float:
+	for m: Dictionary in _maudits:
+		if is_instance_valid(m["cible"]) and m["cible"] == cible:
+			return maxf(m["reste"], 0.001)
+	return 0.0
 
 
 func _mordre(delta: float) -> void:
@@ -680,7 +784,8 @@ func _mordre(delta: float) -> void:
 	for m: Dictionary in _maudits.duplicate():
 		if not is_instance_valid(m["cible"]) or not m["cible"].est_vivant():
 			_maudits.erase(m)
-			_propager(m["ou"])
+			if talents.maudit_tombe(m["ou"]):
+				_propager(m["ou"])
 			continue
 		# Sortie de la carte sans mourir : un essai arrêté remplace son dragon par un neuf
 		# (evenement_manche.gd). Elle n'a plus de place dans le monde, et rien à transmettre.
@@ -693,13 +798,15 @@ func _mordre(delta: float) -> void:
 		m["reste"] -= delta
 		m["morsure"] -= delta * allure()
 		if m["morsure"] <= 0.0:
-			m["morsure"] += float(regle["toutes_les_s"])
+			m["morsure"] += talents.entre_deux_morsures(m)
 			get_node("/root/Debug").annoncer_coup(MALEDICTION)
 			CoupDonne.porter(m["cible"], force(MALEDICTION))
+			talents.morsure()
 			if rang <= int(reglages()["rend"]["morsures_comptees"]):
 				_rendre(float(reglages()["rend"]["morsure"]))
 		if m["reste"] <= 0.0:
 			_maudits.erase(m)
+			talents.malediction_finie(m["cible"], m["ou"])
 
 
 func _propager(ou: Vector3) -> void:

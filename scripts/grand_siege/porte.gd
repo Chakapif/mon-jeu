@@ -17,6 +17,8 @@ const HAUTEUR := 5.0
 const ORDRE := [3, 4, 2, 5, 1, 6, 0, 7]
 const PLACES_ETAIS := [0.0, -1.2, 1.2]
 const CLE_CHEMIN := "la grande porte du Verrou"
+## Le groupe que lit la barre de vie au survol (barre_de_solidite.gd).
+const SOLIDITES := &"solidites"
 
 signal frappee
 signal tombee
@@ -34,6 +36,8 @@ var _battant := Node3D.new()
 var _forme := CollisionShape3D.new()
 var _secousse := 0.0
 var _dedans := 0
+var _frappee_a := -1  # ms, son dernier coup
+var _zone: Area3D
 
 
 func _ready() -> void:
@@ -70,7 +74,8 @@ func _ready() -> void:
 	add_child(dedans)
 	cible = CibleDeMission.poser(dedans, "la grande porte", int(_regles["dedans_vie"]) * 1000, 0.6)
 	cible.touchee.connect(_sur_un_coup_du_dedans)
-	ZoneACliquer.poser(dedans, Vector3(LARGEUR, 3.0, 2.4), 4.2, _texte, _etayer)
+	_zone = ZoneACliquer.poser(dedans, Vector3(LARGEUR, 3.0, 2.4), 4.2, _texte, _etayer)
+	add_to_group(SOLIDITES)
 
 
 func est_tombee() -> bool:
@@ -82,6 +87,7 @@ func encaisser() -> bool:
 	if est_tombee():
 		return false
 	_secousse = 1.0
+	_frappee_a = Time.get_ticks_msec()
 	if etais > 0:
 		etais -= 1
 		_vues_etais[etais].visible = false
@@ -152,3 +158,25 @@ func _process(delta: float) -> void:
 		return
 	_secousse = maxf(_secousse - delta * 2.2, 0.0)
 	_battant.position.z = sin(_secousse * 40.0) * 0.09 * _secousse
+
+
+# --- Sa vie, au survol (barre_de_solidite.gd) ------------------------------------------
+
+## Ce que montre sa barre, lu dans ses planches : {nom, vie, max, solidite, etat, texte}.
+func solidite(_point: Vector3) -> Dictionary:
+	var maximum := int(_regles["coups"])
+	var vie := maxi(maximum - coups, 0)
+	return {"nom": "La grande porte", "vie": vie, "max": maximum,
+		"etat": "intacte" if vie >= maximum else "éventrée" if vie <= 0 else "abîmée",
+		"solidite": "%d coup(s) de bélier, %d étai(s) devant" % [vie, etais],
+		"texte": _zone.invite() if _zone.a_portee() else ""}
+
+
+## Secondes depuis son dernier coup ; INF sinon.
+func frappee_il_y_a() -> float:
+	return INF if _frappee_a < 0 or est_tombee() else (Time.get_ticks_msec() - _frappee_a) / 1000.0
+
+
+## Où sa barre se tient quand on la frappe : au-dessus du passage.
+func milieu_de_la_vie() -> Vector3:
+	return global_position + Vector3.UP * HAUTEUR

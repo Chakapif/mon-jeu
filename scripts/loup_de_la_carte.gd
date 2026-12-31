@@ -86,6 +86,7 @@ func _creer(ou: Vector3) -> void:
 	add_child(loup)
 	loup.appele.connect(_soigner)
 	loup.tombe.connect(_sur_tombe)
+	loup.nourriture_demandee.connect(_nourrir)
 
 
 ## Une potion de vie, la plus petite du sac, et il se relève.
@@ -102,6 +103,8 @@ func _soigner() -> void:
 	get_node("/root/Debug").noter_objet("donné au loup", potion)
 	var premier: bool = _joueur.compagnon.is_empty()
 	loup.relever()
+	if premier and Loup.reglages().has("repas"):  # sauvé : il n'a pas faim tout de suite
+		loup.faim_dans_s = float(Loup.reglages()["repas"]["faim_apres_s"])
 	_retenir()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	_noter("%s avec %s" % ["sauvé" if premier else "soigné", potion])
@@ -122,6 +125,38 @@ func _plus_petite_potion() -> String:
 	return choisie
 
 
+## Une portion du sac, la moins chère, et il mange : nourri, il mord plus fort un temps.
+func _nourrir() -> void:
+	var portion := _portion_la_moins_chere()
+	if portion == "":
+		_dire("Il te faut de la nourriture pour le loup.")
+		_noter("pas nourri : aucune nourriture dans le sac")
+		return
+	var avant: float = loup.vie
+	_joueur.inventaire.retirer(portion)
+	get_node("/root/Debug").noter_objet("donné au loup", portion)
+	loup.nourrir()
+	_retenir()
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	var regle: Dictionary = Loup.reglages()["repas"]
+	_noter("nourri avec %s : vie %d %% → %d %%, morsure ×%.1f pendant %d s ; %d restante(s)" % [portion,
+		roundi(avant * 100.0), roundi(loup.vie * 100.0), float(regle["morsure_nourri"]), roundi(float(regle["nourri_s"])),
+		_joueur.inventaire.compter(portion)])
+	_dire("Le loup mange dans ta main. Il mordra plus fort un moment.")
+
+
+func _portion_la_moins_chere() -> String:
+	var choisie := ""
+	var moins := INF
+	for pile: Dictionary in _joueur.inventaire.cases():
+		var cle := str(pile.get("cle", ""))
+		var objet := Catalogue.obtenir_objet(cle)
+		if objet.get("type", "") == "nourriture" and float(objet["valeur"]) < moins and not _joueur.inventaire.est_protege(cle):
+			moins = float(objet["valeur"])
+			choisie = cle
+	return choisie
+
+
 # --- Le garder ----------------------------------------------------------------
 
 # Debout, il arrive près du héros ; couché, il est resté là où il est tombé.
@@ -136,6 +171,8 @@ func _poser_le_compagnon() -> void:
 		loup.coucher()
 	else:
 		loup.relever(garde["vie"])
+	loup.nourri_s = float(garde.get("nourri_s", loup.nourri_s))
+	loup.faim_dans_s = float(garde.get("faim_dans_s", loup.faim_dans_s))
 	_noter("retrouvé en %s, %s" % [ou.snappedf(0.1), "couché" if garde["couche"] else "debout"])
 
 
@@ -149,7 +186,8 @@ func _process(delta: float) -> void:
 # La sauvegarde automatique l'écrit avec le reste de la partie.
 func _retenir() -> void:
 	_joueur.compagnon = {"sorte": "loup", "vie": snappedf(loup.vie, 0.01), "couche": not loup.debout(),
-		"lieu": [loup.global_position.x, loup.global_position.y, loup.global_position.z]}
+		"lieu": [loup.global_position.x, loup.global_position.y, loup.global_position.z],
+		"nourri_s": snappedf(loup.nourri_s, 0.1), "faim_dans_s": snappedf(loup.faim_dans_s, 0.1)}
 
 
 func _sur_tombe() -> void:

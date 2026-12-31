@@ -16,15 +16,24 @@ extends Node
 ##
 ## Un fichier absent ou un évènement inconnu ne fait rien d'autre qu'un
 ## avertissement, écrit une seule fois.
+##
+## Les sons provisoires (scripts/bdd/data/sons_provisoires.json) s'ajoutent à la
+## table là où le système « sons_provisoires » est allumé, et s'en vont ailleurs.
+## Un provisoire marqué « remplace » prend la place de l'évènement de sons.json du même
+## nom, qui revient quand le système s'éteint ; les autres ne remplissent que les vides.
 
 const SonsJeu := preload("res://scripts/sons_jeu.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
+const CHEMIN_PROVISOIRES := "res://scripts/bdd/data/sons_provisoires.json"
+const SYSTEME_PROVISOIRES := "sons_provisoires"
 ## nom dans reglages.cfg -> bus
 const BUS := {
 	"general": "Master",
 	"musique": "Musique",
 	"bruitages": "Bruitages",
 	"ambiance": "Ambiance",
+	"voix": "Voix",
 }
 ## Lecteurs réutilisés : leur nombre ne change jamais.
 const NB_LECTEURS := 12
@@ -39,6 +48,11 @@ var reglages := {}
 
 var muet := false
 var _volumes_choisis := {}  # seuls ceux-là sont écrits dans reglages.cfg
+
+var _provisoires := {}         # les évènements de sons_provisoires.json
+var _provisoires_poses := false
+var _remplaces := {}           # évènement -> sa fiche de sons.json, mise de côté par un provisoire « remplace »
+var _demandes := {}            # chemins en cours de lecture, sur un autre fil
 
 var _flux := {}      # chemin -> AudioStream (null = introuvable)
 var _avertis := {}
@@ -107,7 +121,7 @@ func _exit_tree() -> void:
 
 
 func _creer_les_bus() -> void:
-	for nom in ["Musique", "Bruitages", "Ambiance"]:
+	for nom in ["Musique", "Bruitages", "Ambiance", "Voix"]:
 		if AudioServer.get_bus_index(nom) >= 0:
 			continue
 		AudioServer.add_bus()
@@ -121,6 +135,11 @@ func _lire_table() -> Dictionary:
 	if typeof(donnees) != TYPE_DICTIONARY:
 		push_warning("sons.gd : table illisible : %s" % CHEMIN_TABLE)
 		return {}
+	var provisoires = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_PROVISOIRES))
+	if typeof(provisoires) == TYPE_DICTIONARY:
+		donnees["provisoires"] = provisoires.get("evenements", {})
+	else:
+		push_warning("sons.gd : table illisible : %s" % CHEMIN_PROVISOIRES)
 	return donnees
 
 
@@ -134,11 +153,113 @@ func charger_table(table: Dictionary) -> void:
 	_avertis.clear()
 	_dernier.clear()
 	evenements = table.get("evenements", {})
+	_provisoires = table.get("provisoires", {})
+	_provisoires_poses = false
+	_remplaces.clear()
 	reglages = table.get("reglages", {})
 	# Créés tout de suite : le nombre de nœuds ne change pas en cours de jeu.
 	for evenement in BOUCLES:
 		if evenements.has(evenement):
 			_creer_boucle(evenement)
+
+
+# --- Sons provisoires --------------------------------------------------------
+
+# La carte ouverte peut changer, et F1 aussi : on regarde à chaque image. Un évènement de
+# sons.json n'est remplacé que si le provisoire le demande (« remplace ») ; il revient quand
+# le système s'éteint. Les autres ne font que remplir des emplacements vides.
+func _suivre_les_provisoires() -> void:
+	if _provisoires.is_empty():
+		return
+	var voulus := Catalogue.systeme_actif(SYSTEME_PROVISOIRES)
+	if voulus == _provisoires_poses:
+		return
+	_provisoires_poses = voulus
+	if not voulus:
+		Commandes.oublier("son")
+		for evenement in _provisoires:
+			if is_same(evenements.get(evenement), _provisoires[evenement]):
+				evenements.erase(evenement)
+				if _remplaces.has(evenement):
+					evenements[evenement] = _remplaces[evenement]
+					_remplaces.erase(evenement)
+				# Une boucle provisoire (la pluie du siège) s'en va avec sa fiche.
+				_cibles.erase(evenement)
+				_gains.erase(evenement)
+				if _boucles.has(evenement):
+					_boucles[evenement].queue_free()
+					_boucles.erase(evenement)
+		return
+	for evenement in _provisoires:
+		if evenements.has(evenement):
+			if not _provisoires[evenement].get("remplace", false) or is_same(evenements[evenement], _provisoires[evenement]):
+				continue
+			_remplaces[evenement] = evenements[evenement]
+		evenements[evenement] = _provisoires[evenement]
+		for chemin in _provisoires[evenement].get("fichiers", []):
+			_demander(chemin)
+	Commandes.ajouter("son", "écouter un son provisoire, ici, sans rien lancer : /son cloche_du_chateau (sans nom : la liste)", _commande_son)
+	get_node("/root/Debug").noter("sons", "sons provisoires posés : %d évènements, dont %d à la place des anciens (%s)" % [
+		_provisoires.size(), _remplaces.size(), ", ".join(PackedStringArray(_remplaces.keys()))])
+
+
+## /son <nom> : pour les lignes « À tester », un son provisoire joué tel quel, non situé.
+func _commande_son(arguments: PackedStringArray) -> String:
+	var nom := arguments[0] if not arguments.is_empty() else ""
+	if "/" in nom:
+		return _ecouter_la_voix(nom)
+	if not _provisoires.has(nom) or not evenements.has(nom):
+		# La liste ne dit pas tout : ce que le jeu garde en surprise n'y est pas.
+		var montres := _provisoires.keys().filter(func(n: String) -> bool: return not n.begins_with("soldat_"))
+		return "Sons provisoires : " + ", ".join(PackedStringArray(montres))
+	_dernier.erase(nom)   # un second clic s'entend aussi
+	var lecteur := jouer(nom)   # sans position : entendu tel quel, où qu'on soit
+	if lecteur == null:
+		return "Fichier introuvable pour « %s »" % nom
+	get_node("/root/Debug").noter("sons", "son provisoire écouté : %s" % nom)
+	return "« %s » (son provisoire) : %s" % [nom, lecteur.stream.resource_path.get_file()]
+
+
+const DOSSIER_VOIX := "res://assets/voix/boss_final/"
+var _voix_ecoutee: AudioStreamPlayer
+
+
+## /son air/chute : les trois indices d'une voix d'esprit, l'un après l'autre, sur le bus Voix.
+func _ecouter_la_voix(nom: String) -> String:
+	var chemins := []
+	for i in range(1, 4):
+		if ResourceLoader.exists("%s%s_%d.ogg" % [DOSSIER_VOIX, nom, i]):
+			chemins.append("%s%s_%d.ogg" % [DOSSIER_VOIX, nom, i])
+	if chemins.is_empty():
+		return "Aucune voix pour « %s » (esprit/erreur, comme air/chute)" % nom
+	if _voix_ecoutee == null:
+		_voix_ecoutee = AudioStreamPlayer.new()
+		_voix_ecoutee.bus = &"Voix"
+		add_child(_voix_ecoutee)
+	_dire_a_la_suite(chemins)
+	get_node("/root/Debug").noter("sons", "son provisoire écouté : %s" % nom)
+	return "« %s » : %d phrases (voix de synthèse, provisoire)" % [nom, chemins.size()]
+
+
+func _dire_a_la_suite(chemins: Array) -> void:
+	for chemin: String in chemins:
+		_voix_ecoutee.stream = load(chemin)
+		_voix_ecoutee.play()
+		await _voix_ecoutee.finished
+		await get_tree().create_timer(0.6).timeout
+
+
+# Lu sur un autre fil, avant qu'on en ait besoin : aucun arrêt d'image au premier coup.
+func _demander(chemin: String) -> void:
+	if not _flux.has(chemin) and not _demandes.has(chemin) and ResourceLoader.exists(chemin) \
+			and ResourceLoader.load_threaded_request(chemin) == OK:
+		_demandes[chemin] = true
+
+
+func _ranger_les_demandes() -> void:
+	for chemin in _demandes.keys():
+		if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			obtenir_flux(chemin)
 
 
 # --- Réglages gardés d'une partie à l'autre ----------------------------------
@@ -166,12 +287,18 @@ func _sauver_reglages() -> void:
 		push_warning("sons.gd : réglages non enregistrés (erreur %d)" % erreur)
 
 
-## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS.
-func definir_volume(nom: String, volume: float) -> void:
+## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS. Sans [param garder], rien
+## n'est écrit : pour une réglette qu'on fait glisser, garder_les_volumes() à la fin.
+func definir_volume(nom: String, volume: float, garder := true) -> void:
 	if not BUS.has(nom):
 		return
 	_volumes_choisis[nom] = clampf(volume, 0.0, 1.0)
 	_appliquer_volume(nom)
+	if garder:
+		_sauver_reglages()
+
+
+func garder_les_volumes() -> void:
 	_sauver_reglages()
 
 
@@ -235,6 +362,10 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.play()
 	_compter(evenement, position if situe else null)
 	_compter_la_seconde(evenement)
+	if fiche.get("provisoire", false):
+		var ou := " en (%.1f, %.1f, %.1f)" % [position.x, position.y, position.z] if situe else ""
+		get_node("/root/Debug").noter("sons", "son provisoire : %s%s, %s, %.1f dB" % [
+			evenement, ou, flux.resource_path.get_file(), lecteur.volume_db])
 	return lecteur
 
 
@@ -324,7 +455,9 @@ func _choisir_flux(evenement: String, fiche: Dictionary) -> AudioStream:
 func obtenir_flux(chemin: String) -> AudioStream:
 	if not _flux.has(chemin):
 		var flux: AudioStream = null
-		if ResourceLoader.exists(chemin):
+		if _demandes.erase(chemin):
+			flux = ResourceLoader.load_threaded_get(chemin) as AudioStream
+		elif ResourceLoader.exists(chemin):
 			flux = load(chemin) as AudioStream
 		if flux == null:
 			_avertir(chemin, "fichier absent ou illisible : %s" % chemin)
@@ -434,6 +567,8 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 func _process(delta: float) -> void:
 	_ecrire_la_seconde(delta)
+	_suivre_les_provisoires()
+	_ranger_les_demandes()
 	_releve_dans -= delta
 	if _releve_dans <= 0.0:
 		_releve_dans = RELEVE_S

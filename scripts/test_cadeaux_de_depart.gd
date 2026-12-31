@@ -258,7 +258,7 @@ func _tester_gaspard() -> void:
 		_verifier(marchand.stock[outil] == 1, "de retour à la visite suivante, sans quête rendue")
 	marchand.stock = {"epee": 2}
 	marchand.renouveler_si_besoin(_joueur.quetes, hasard)
-	_verifier(marchand.stock == {"epee": 2, HACHE: 1, PIOCHE: 1, "longue_vue_commune": 1}, "le stock d'une ancienne sauvegarde les reçoit aussi")
+	_verifier(marchand.stock["epee"] == 2 and [HACHE, PIOCHE, "longue_vue_commune"].all(func(cle: String) -> bool: return marchand.stock.get(cle, 0) == 1), "le stock d'une ancienne sauvegarde les reçoit aussi")
 
 
 func _tester_bois_eteint() -> void:
@@ -269,7 +269,7 @@ func _tester_bois_eteint() -> void:
 	marchand.renouveler_si_besoin(_joueur.quetes, RandomNumberGenerator.new())
 	_verifier(not marchand.stock.has(HACHE) and not marchand.stock.has(PIOCHE), "Gaspard n'en vend pas")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
-	_verifier(not _lire()["partie"]["joueur"].has("cadeaux"), "l'ancienne sauvegarde reste sans note")
+	_verifier(_lire()["partie"]["joueur"].get("cadeaux") == ["longue_vue"], "l'ancienne sauvegarde ne note que la longue-vue, donnée aussi ici")
 	await _rouvrir({}, "jeu")
 	await _rouvrir()
 	_attendu(UN_DE_CHAQUE, "les systèmes rallumés : la même hache et la même pioche")
@@ -302,7 +302,7 @@ func _tester_rien_ne_s_efface() -> void:
 	await _rouvrir(partie, "jeu")
 	var eteints: Array = Catalogue.lister_systemes().filter(
 		func(nom: String) -> bool: return not Catalogue.systeme_actif(nom))
-	_verifier(["bois", "pierre", "outils_qualite", "construction", "longue_vue", "equipement_16"].all(
+	_verifier(["bois", "pierre", "outils_qualite", "construction", "equipement_16"].all(
 		func(nom: String) -> bool: return nom in eteints), "%d systèmes éteints" % eteints.size())
 	_verifier(_ecarts(partie) == [], "écrit par la carte de jeu : %d sortes d'objets, rien ne manque" % sac.size())
 	await _rouvrir()

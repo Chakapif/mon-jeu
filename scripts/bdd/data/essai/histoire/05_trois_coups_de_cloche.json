@@ -1,6 +1,5 @@
 {
-	"a_venir": true,
-	"_etat": "à venir tant que le navire fantôme (navire-eglise) n'est pas dans main ; prête par ailleurs : essayée sur chantier-navire-fantome-2 (le feu l'appelle, la trappe, la sœur, l'anneau), et sans lui une épave échouée. Ôter « a_venir » quand le navire entre. Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
+	"_etat": "jouable (histoire-acte1b, navire-eglise) : sur le vrai navire fantôme (scripts/navire/) ; le feu du phare l'appelle, on monte, on arrache la trappe, la sœur d'Isaure sort la dernière. Sans le système du navire, une épave échouée. Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
 	"titre": "Trois coups de cloche",
 	"acte": 1,
 	"lieu": "le navire fantôme",
@@ -16,7 +15,7 @@
 		{
 			"id": "cloche",
 			"secours": false,
-			"type": "aller",
+			"type": "attendre",
 			"trace": "\\[navire\\] le héros est à bord|\\[histoire\\] passage : navire",
 			"exemple": "[navire] le héros est à bord, à 40 s du passage",
 			"journal": "Le feu l'a appelé. Le navire longe la côte. Monte à bord.",
@@ -39,8 +38,8 @@
 			"id": "cale",
 			"secours": false,
 			"type": "attendre",
-			"trace": "\\[navire\\] la trappe est ouverte|\\[histoire\\] passage : cale ouverte",
-			"exemple": "[navire] la trappe est ouverte, ils sont 3",
+			"trace": "\\[histoire\\] passage : cale ouverte",
+			"exemple": "[histoire] passage : cale ouverte",
 			"journal": "On frappe sous le pont. Arrache la trappe.",
 			"phrases_fin": [
 				{
@@ -82,8 +81,8 @@
 				},
 				{
 					"id": "emportee",
-					"trace": "\\[navire\\] reparti au large|\\[histoire\\] passage : sœur emportée",
-					"exemple": "[navire] reparti au large, sans le héros, 0 captifs emportés",
+					"trace": "\\[histoire\\] passage : sœur emportée",
+					"exemple": "[histoire] passage : sœur emportée",
 					"memoire": {
 						"perdu:anneau": true
 					}
@@ -99,7 +98,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure doit voir cet anneau. Sa forge est au sud-est, à la forteresse.",
+					"texte": "Isaure doit voir cet anneau. Son étal est au marché de la forteresse.",
 					"voix": ""
 				}
 			]
@@ -108,7 +107,7 @@
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Retourne voir Isaure, à sa forge, au sud-est du phare.",
+			"journal": "Retourne voir Isaure, à son étal, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "",
@@ -164,20 +163,20 @@
 				0,
 				-13
 			],
-			"ou": "à la forge d'Isaure, à la forteresse, au sud-est du phare"
+			"ou": "à l'étal d'Isaure, au marché de la forteresse"
 		}
 	],
 	"phrases_fin": [
 		{
 			"qui": "",
-			"texte": "Isaure retourne à la forge. Elle ne pleure pas.",
+			"texte": "Isaure retourne à son étal. Elle ne pleure pas.",
 			"voix": ""
 		}
 	],
 	"memoire": {},
 	"donne": {
 		"emplacement": "arme",
-		"rarete": "rare"
+		"rarete": "peu_commun"
 	},
 	"passe": "La sœur d'Isaure était dans la cale. Il était trop tard. Isaure ne pleure pas.",
 	"a_tester": {

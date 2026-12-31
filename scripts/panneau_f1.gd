@@ -11,7 +11,7 @@ extends CanvasLayer
 ## changée ailleurs (menu Échap, /immortel).
 
 const Metiers := preload("res://scripts/metiers.gd")
-const LIEUX := "res://scripts/bdd/data/lieux.json"
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
@@ -40,7 +40,8 @@ const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 const OngletsF1 := preload("res://scripts/onglets_f1.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_village_abandonne": "Village abandonné",
+	"lieu_tumulus": "Tumulus du roi", "lieu_feux": "Feux d'alarme", "lieu_tombe_du_geant": "Tombe du géant", "lieu_village_abandonne": "Village abandonné", "lieu_champs_des_morts": "Champs des morts",
+	"lieu_eglise_noire": "Église noire",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",
 	"murs_cassables": "Murs qui se cassent", "lit_de_repos": "Lit : se reposer, repartir de là", "lit_et_coffre": "Un lit et un coffre dans la maison", "meubles_maison": "Armoire, brasero et lustre dans la maison", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
@@ -51,10 +52,12 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"a_d_tournent": "A et D tournent toujours, même souris tenue",
 	"passer_les_scenes": "Passer une scène : maintenir Espace",
 	"vieux_poulpe": "Le Kraken : un vieux poulpe (sinon l'ancien modèle)",
+	"oeuf_dragon": "L'œuf de dragon",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
 	"horloge_du_monde": "Vagues et dragons viennent tout seuls", "etals_pilles": "Les vagues pillent et brûlent les étals",
+	"navire_fantome": "Le navire fantôme, les nuits de brume",
 	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
@@ -177,6 +180,9 @@ func _ready() -> void:
 		_bouton(metiers, "MaitreDesMetiers", "Maître des deux métiers", maitre_des_metiers)
 		_bouton(metiers, "OublierLesMetiers", "Redevenir apprenti", oublier_les_metiers)
 		_bouton(metiers, "AllerALEnclume", "Aller à l'enclume", aller_a_l_enclume)
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		_bouton(_rangee("L'œuf de dragon"), "Oeuf_dragon", "L'avoir, puis l'étape suivante", func() -> void:
+			get_tree().call_group("oeuf_de_la_carte", "essayer"))
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
@@ -195,7 +201,7 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
 			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
-	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+	for lieu in MarcheVersLeNord.lieux():
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 

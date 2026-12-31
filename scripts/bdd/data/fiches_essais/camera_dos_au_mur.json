@@ -24,6 +24,11 @@
 			"cle": "camera_regard_bas_deg"
 		},
 		{
+			"nom": "Jusqu'où on lève les yeux à la souris (degrés au-dessus de l'horizon)",
+			"fichier": "scripts/bdd/data/essai/reglages.json",
+			"cle": "camera_regard_haut_deg"
+		},
+		{
 			"nom": "Le temps de monter (s)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "camera_montee_s"

@@ -44,6 +44,8 @@ const Autel := preload("res://scripts/boss_final/eau/autel_eau.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Kill := preload("res://scripts/commande_kill.gd")
+const Aide := preload("res://scripts/boss_final/commun/aide.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const GESTE := "res://scripts/bdd/data/gestes/courant.json"
 const TOURBILLON := 2
 
@@ -190,6 +192,7 @@ func _embarquer(joueur: Node3D) -> void:
 	reglages["recul_aspire_m"] = fiche["aspiration"]["recul_camera_m"]
 	conduite.prendre(joueur, reseau, reglages)
 	conduite.ejecte.connect(_sur_ejection.bind(conduite))
+	conduite.a_noter.connect(_noter)
 	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite.bind(conduite))
 	_camera(joueur).environment = _boule.ambiance
 
@@ -198,10 +201,26 @@ func _debarquer(conduite: Node3D) -> void:
 	var joueur = conduite.joueur
 	if is_instance_valid(joueur) and joueur.is_inside_tree():
 		joueur.get_node("CombatJoueur").capacite_lancee.disconnect(_sur_capacite)
+		_traverser_les_oursins(joueur, false)
 		_camera(joueur).environment = _suivis[conduite]["ambiance"]
 	conduite.rendre()
 	_suivis.erase(conduite)
 	conduite.queue_free()
+
+
+# Un oursin se frappe, il ne se heurte pas : son corps ne retient pas le joueur, qui
+# le rattrape à chaque coup (avant, il butait dessus comme sur un mur invisible).
+# Les sorts et les clics le trouvent toujours : seul ce joueur passe au travers.
+func _traverser_les_oursins(joueur: Node3D, oui: bool) -> void:
+	if not is_instance_valid(joueur):
+		return
+	for e in oursins.elans:
+		if oui:
+			joueur.add_collision_exception_with(e.cible)
+		elif is_instance_valid(e.cible):
+			joueur.remove_collision_exception_with(e.cible)
+	if oui:
+		_noter("les oursins ne retiennent pas %s : %d traversables" % [joueur.name, oursins.elans.size()])
 
 
 func _camera(joueur: Node3D) -> Camera3D:
@@ -217,9 +236,9 @@ func conduit(conduite: Node3D) -> bool:
 func _sur_capacite(capacite: Dictionary, conduite: Node3D) -> void:
 	if capacite.get("id", "") == "foudre":
 		encre.eclairer(float(fiche["encre"]["eclair_s"]))
-	if capacite.get("effet", "") == "frappe" and etat == Etat.CONDUITE and not capacite.has("marge_impact"):
+	if capacite.get("effet", "") == "frappe" and etat == Etat.CONDUITE and not capacite.get("cible_obligatoire", false):
 		_gestes.append({"conduite": conduite, "fiche": capacite, "age": 0.0})
-	if capacite.get("effet", "") == "dash" and etat == Etat.CONDUITE and conduit(conduite):
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES and etat == Etat.CONDUITE and conduit(conduite):
 		_echapper(conduite)
 
 
@@ -251,6 +270,7 @@ func _mener(conduite: Node3D, delta: float) -> void:
 	if seul != null and vise >= 0 and oursins.attend(vise):
 		seul.engagee = false
 	suivi["traine"] = suivi["traine"] + delta if conduite.branche < 0 else 0.0
+	_passe_les_oursins(conduite, suivi)
 	if _dans_la_gueule(conduite):
 		_punir_et_sortir(conduite, "avale")
 
@@ -355,10 +375,29 @@ func _ramener(conduite: Node3D, duree: float) -> void:
 
 # --- Les erreurs --------------------------------------------------------------
 
+# Passé à côté d'un oursin qui l'attendait, sans le frapper : c'est un échec aussi, le
+# premier qu'on fait quand on ne sait pas quoi en faire.
+func _passe_les_oursins(conduite: Node3D, suivi: Dictionary) -> void:
+	var avant: Dictionary = suivi.get("oursins", {})
+	var maintenant := {}
+	for rang in oursins.liste.size():
+		var o = oursins.liste[rang]
+		if oursins.elans[rang].etat != Oursins.Etat.ATTEND or o.branche != conduite.branche or not o.noeud.visible:
+			continue
+		var devant: bool = conduite.distance < o.distance
+		var pres: bool = conduite.joueur.global_position.distance_to(o.noeud.global_position) < 12.0
+		maintenant[rang] = devant
+		if avant.get(rang, false) and not devant and pres:
+			_noter("oursin %d passé sans être frappé, courant %d" % [rang, conduite.branche])
+			Aide.dire(self, conduite.joueur, "eau/oursin")
+	suivi["oursins"] = maintenant
+
+
 func _sur_touche(joueur: Node3D, coup: String) -> void:
 	for conduite in _suivis:
 		if conduite.joueur == joueur and conduit(conduite):
 			punitions.appliquer(joueur, "air", "etreinte" if coup == "etreinte" else "tentacule", kraken)
+			Aide.dire(self, joueur, "eau/etreinte" if coup == "etreinte" else "eau/tentacule")
 
 
 func _sur_ejection(conduite: Node3D) -> void:
@@ -368,6 +407,7 @@ func _sur_ejection(conduite: Node3D) -> void:
 # Obstacle heurté : un peu de vie, et surtout de l'allure.
 func _sur_obstacle(joueur: Node3D, sorte: String) -> void:
 	_noter("obstacle %s heurté" % sorte)
+	Aide.dire(self, joueur, "eau/obstacle_" + sorte)
 	var combat := joueur.get_node("CombatJoueur")
 	Punitions.annoncer("tourbillon", "obstacle " + sorte)
 	combat.stats.blesser(ceili(get_node("/root/Joueur").personnage.pv_max_sans_equipement()
@@ -386,6 +426,8 @@ func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduit(conduite):
 		return
 	punitions.appliquer(conduite.joueur, "eau", erreur, kraken)
+	if erreur == "avale":
+		Aide.dire(self, conduite.joueur, "eau/avale")
 	if not conduite.joueur.get_node("CombatJoueur").est_vivant():
 		return  # pas assez de vie pour payer : l'eau ne le ramène pas
 	_suivis[conduite]["chute"] = float(fiche["chute"]["tombe_s"])
@@ -487,6 +529,8 @@ func _commencer_phase() -> void:
 		encre.noircir(0.0)
 		encre.cracher(float(reglage["memoire_s"]), kraken.position, float(fiche["rayon_boule_m"]))
 	oursins.attendre(_plan()["oursins"])
+	for conduite in _suivis:
+		_traverser_les_oursins(conduite.joueur, true)
 	_noter("commence" + (", après un silence raté" if _reprise else ""))
 	phase_commencee.emit(phase)
 

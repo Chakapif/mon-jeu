@@ -56,6 +56,7 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const Nage := preload("res://scripts/nage.gd")
@@ -65,6 +66,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const ChargeParable := preload("res://scripts/charge_parable.gd")
 const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const MurEntre := preload("res://scripts/mur_entre.gd")
@@ -199,6 +201,11 @@ var coup_leve: Node = null
 ## Un tireur mêlé à la foule avance jusqu'à cette distance du héros (m) ; 0 : il garde
 ## ses distances.
 var approche := 0.0
+## Pas à combattre en ce moment (endormi, en scène, en dialogue, étape pas atteinte) : la
+## raison, "" sinon. Ni ciblé, ni blessé, sans barre rouge. Le lieu l'allume et l'éteint
+## (epargner()) ; chaque clic ou coup refusé pour cela s'écrit au journal (refuser()).
+var epargne := ""
+const EPARGNES := &"ennemis_epargnes"
 
 static var _dernier_tour := 0
 var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
@@ -283,6 +290,7 @@ func _ready() -> void:
 		_prendre_du_volume(donnees["taille_m"])
 	_nage = Nage.d_un_ennemi(donnees)
 	CoupAnnonce.poser(self)
+	ChargeParable.poser(self)
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
 	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
@@ -413,7 +421,7 @@ func _varier_les_animations() -> void:
 
 func _clips_en_plus() -> Array:
 	var toujours: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
-	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {}))
+	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {})) + ChargeParable.clips(donnees.get("charge", {}))
 	var variete := _variete()
 	if variete.is_empty():
 		return toujours + MiseATerre.clips()
@@ -1075,14 +1083,56 @@ func degats_encaisses(montant: int, en_zone: bool) -> int:
 	return roundi(montant * fragilite * (1.0 - donnees["resiste_zone"] if en_zone else 1.0))
 
 
+## Vrai s'il est tranquille : il n'a ni vu ni senti le héros (« Guetteur », talents_arc.gd).
+func n_a_rien_vu() -> bool:
+	return etat in [Etat.REPOS, Etat.MARCHE] and _perdu_de_vue <= 0.0
+
+
 ## Vrai le temps d'un coup qui blesse sans l'ébranler : une balle dans une rafale. Sans cela,
 ## dix balles par seconde le figeraient.
 var encaisse_debout := false
 
 
+## [param raison] : pourquoi on ne doit pas le combattre maintenant ; "" : il redevient un ennemi.
+func epargner(raison: String) -> void:
+	if raison == epargne:
+		return
+	epargne = raison
+	if raison == "":
+		remove_from_group(EPARGNES)
+	else:
+		add_to_group(EPARGNES)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.visible = raison == "" and est_vivant() and not has_meta(&"barre_en_haut")  # barre_boss.gd
+	if raison != "" and is_inside_tree():
+		for ciblage in get_tree().get_nodes_in_group("ciblage"):
+			if ciblage.cible_actuelle() == self:
+				ciblage.perdre()
+	_noter_epargne("épargné : %s" % raison if raison != "" else "de nouveau à combattre")
+
+
+## Vrai s'il est épargné : [param quoi] (un clic, un coup) lui est refusé, et c'est écrit.
+func refuser(quoi: String) -> bool:
+	if epargne == "":
+		return false
+	_noter_epargne("%s refusé : %s" % [quoi, epargne])
+	return true
+
+
+func _noter_epargne(quoi: String) -> void:
+	if not is_inside_tree():
+		return
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("combat", "%s : %s" % [debug.id_et_lieu(self), quoi])
+
+
 ## Appelé par l'attaque du joueur.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
+		return
+	if refuser("coup de %d" % montant):
 		return
 	_perdu_de_vue = 0.0
 	if coup_subi.is_valid():
@@ -1300,6 +1350,8 @@ func _prevoir_retour() -> void:
 
 # Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
 func _laisser_butin() -> void:
+	if _laisser_butin_fixe(float(Catalogue.reglages_butin()["duree_cadavre_butin"]), 0.9):
+		return
 	var joueur := get_node_or_null("/root/Joueur")
 	var objets: Array = []
 	if joueur != null and not _tenue_deja_par_terre():
@@ -1318,6 +1370,24 @@ func _laisser_butin() -> void:
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
+
+
+## Butin sans hasard (gains_fixes.gd) : ce qu'il laisse est écrit dans butin.json, sans
+## tirage. Vrai si c'est le cas (même s'il ne laisse rien) : le tirage n'a pas lieu.
+func _laisser_butin_fixe(duree: float, hauteur: float) -> bool:
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur == null or not GainsFixes.actif():
+		return false
+	var objets := GainsFixes.d_un_ennemi(joueur, donnees)
+	var debug := get_node("/root/Debug")
+	debug.noter("butin", "%s laisse, sans hasard : %s" % [debug.id_et_lieu(self), GainsFixes.decrire(objets)])
+	if objets.is_empty():
+		return true
+	butin = objets.pop_front()
+	autres_butins = objets
+	duree_cadavre = duree
+	_marquer_butin(hauteur)
+	return true
 
 
 # Une tenue qui attend sur un corps suffit : la première est garantie, pas dix.

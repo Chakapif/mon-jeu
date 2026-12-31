@@ -1,0 +1,10 @@
+eglise.glb, eglise_choc.glb
+
+D'après « Heddal stavkirke », Kulturarv i Telemark fylkeskommune
+https://sketchfab.com/3d-models/70ca2fbacde140339ab18effe7010084
+Licence : Creative Commons Attribution 4.0 International (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Modifié : assombri ; tourné ; croix des trois flèches coupées, pointes des trois porches raccourcies ;
+socle et tombes retirés ; porte du porche percée ; posé sur son seuil (outils/eglise_noire/coque.py).
+eglise_choc.glb : le bas de ses murs seulement, pour les collisions.

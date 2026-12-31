@@ -12,6 +12,7 @@ extends Node
 
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 const SYSTEME := "histoire"
@@ -68,6 +69,7 @@ static func demarrer(scene: Node) -> void:
 # gestionnaire de quêtes vit d'une carte à l'autre, et Luthien a l'identifiant de Maëlle.
 static func _rendre_la_parole(racine: Node, ancien: Node) -> void:
 	var quetes: GestionnaireQuetes = racine.get_node("Joueur").quetes
+	quetes.donneurs_appeles.clear()  # personne ne vient plus au héros pour l'histoire
 	if quetes.donneurs_muets.is_empty():
 		return
 	racine.get_node("Debug").noter("histoire", "éteinte sur cette carte : %s redonnent leurs quêtes" % ", ".join(quetes.donneurs_muets.keys()))
@@ -95,6 +97,7 @@ func _ready() -> void:
 	add_child(_ecoute)
 	deroulement.lire_compte = func() -> Dictionary: return get_node("/root/Sauvegarde").compte
 	deroulement.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
+	PiecesDesQuetes.ranger(joueur)
 	deroulement.dit.connect(_montrer_phrase)
 	deroulement.script_demande.connect(_lancer_script)
 	deroulement.change.connect(_rafraichir)
@@ -138,8 +141,11 @@ func carte_ouverte() -> void:
 	_cartes_ouvertes += 1
 	_ajouter_les_commandes()
 	deroulement.faire_taire()
+	deroulement.appeler()
 	deroulement.avancer()
 	deroulement.relancer()
+	# Les pièces des quêtes finies qui manquent : sac plein alors, ou une partie d'avant.
+	PiecesDesQuetes.rattraper(deroulement.joueur, deroulement, deroulement._noter)
 	_lancer_l_ouverture()
 	_cacher_les_morts()
 	_rafraichir()
@@ -536,6 +542,7 @@ func phrases_en_attente() -> int:
 
 
 func _rafraichir() -> void:
+	deroulement.appeler()
 	_lacher_les_scripts_finis()
 	_poser_les_decors()
 	_poser_le_secours()

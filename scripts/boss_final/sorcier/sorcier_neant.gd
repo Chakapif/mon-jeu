@@ -22,6 +22,8 @@ enum Moment { COMBAT, RETOMBE, A_TERRE }
 ## Il est à terre, puis il se relève ([param reussi] : l'examen des dégâts).
 signal a_terre
 signal releve(reussi: bool)
+## Une attaque vient d'effacer du sol : son nom, et la part de la dalle partie.
+signal sol_efface(attaque: String, part: float)
 
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
 const Arches := preload("res://scripts/boss_final/sorcier/arches.gd")
@@ -98,8 +100,8 @@ var _place_vue := []         # [la dalle, ses changements, son rayon, sa place] 
 var _sans_sol_s := 0.0
 var _reculs := {}            # joueur -> mètres ajoutés à sa caméra
 var _vue_m := 0.0            # la vue recule au moins comme s'il avait cette taille
-## Une seule attaque, refaite en boucle (/boucle, essai_mj.gd) : ni bascule, ni grand sort,
-## et le sol ne tombe pas. Vide : le vrai combat.
+## Une seule attaque, refaite en boucle (/boucle, essai_mj.gd) : ni bascule, ni grand sort.
+## Le sol tombe comme en vrai ; combat_final.gd refait la dalle ensuite. Vide : le vrai combat.
 var entrainement := ""
 
 
@@ -155,6 +157,7 @@ func reglages_du_geste(nom: String) -> Dictionary:
 func se_battre() -> void:
 	super()
 	_relever()
+	magies["ombre"].renvoyer_les_ombres()
 	var fantomes := _fantomes()
 	if fantomes != null:
 		fantomes.permis = _fantome_permis
@@ -172,6 +175,7 @@ func se_battre() -> void:
 
 func _cesser() -> void:
 	_relever()
+	magies["ombre"].renvoyer_les_ombres()
 	_scelles.clear()
 	terrain.eteindre()
 	terrain.finir_le_tour()
@@ -229,10 +233,13 @@ func bascule_s() -> float:
 	return float(reglages["bascule"]["toutes_les_s"][phase()])
 
 
-func sonner(cle: String, point: Vector3) -> void:
+## Vrai si le son est parti (un son provisoire n'existe que sur la carte d'essai).
+func sonner(cle: String, point: Vector3) -> bool:
 	var evenement: String = reglages["sons"].get(cle, "")
-	if evenement != "":
-		get_node("/root/Sons").jouer(evenement, point)
+	var sons := get_node("/root/Sons")
+	if evenement == "" or not sons.evenements.has(evenement):
+		return false
+	return sons.jouer(evenement, point) != null
 
 
 ## Une ligne dans le journal de partie : « [boss final] Sorcier, phase 3 : neant rouge ».
@@ -273,14 +280,13 @@ func _punir_la_chute(joueur: Node3D) -> void:
 
 ## Le sol prévu par une attaque de zone disparaît.
 func effondrer(plan: Terrain.Effondrement, cause := "sol_efface") -> void:
-	if entrainement != "":
-		noter("entraînement : le sol tient")
-		return
 	var part := terrain.effondrer(plan)
 	var reste := terrain.parts()
 	noter("%.0f %% de la dalle s'effondre, il reste %.0f %% en bas, %.0f %% en haut"
 		% [part * 100.0, reste[0] * 100.0, reste[1] * 100.0])
+	noter("%s efface %d morceau(x) de sol : %s" % [_attaque, plan.numeros.size(), Array(plan.numeros)])
 	sol_parti(cause)
+	sol_efface.emit(_attaque, part)
 
 
 ## Du sol vient de disparaître. Si un joueur était dessus : voir cause_de_chute().
@@ -713,6 +719,36 @@ func _jaune_permise() -> bool:
 			return not fantome.en_attaque() and fantome.get_parent().avant_son_tour(fantome.element) >= ecart)
 
 
+# --- Ce que ton ombre lit de lui (ton_ombre.gd) ------------------------------------
+
+## Le sol que l'attaque annoncée va emporter, ou null.
+func zone_annoncee() -> Terrain.Effondrement:
+	return magies[_magie_en_cours].plan_annonce() if _sorte == "rouge" else null
+
+
+## Secondes avant son prochain coup à parer. INF : aucun n'est annoncé.
+func pare_dans() -> float:
+	return _reste if _sorte == "jaune" else INF
+
+
+func jaune_permise() -> bool:
+	return _jaune_permise()
+
+
+## Secondes avant le prochain demi-tour ; 0 pendant ; INF : aucun dans ce duel.
+func avant_la_bascule() -> float:
+	if bascule_s() <= 0.0:
+		return INF
+	if terrain.en_retournement:
+		return 0.0
+	return _avant_bascule + (maxf(_temps, 0.0) if moment == Moment.A_TERRE else 0.0)
+
+
+## Un coup à parer tombera dans [param secondes] : ses propres jaunes l'attendent.
+func retenir_les_jaunes(secondes: float) -> void:
+	_depuis_jaune = -secondes
+
+
 func _fantomes_jaunes() -> Array:
 	var fantomes := _fantomes()
 	if fantomes == null:
@@ -800,11 +836,13 @@ func _lancer_un_grand() -> bool:
 			noter("grand sort : %s" % nom)
 			if nom == "neant":
 				_suivre_au_journal(["air", "regard"], magies[nom].duree_du_grand() + LE_TEMPS_DE_TOMBER_S)
-			elif nom == "ombre":
-				var copie: Dictionary = reglages["ombre"]["ton_ombre"]
-				_suivre_au_journal(copie["erreur"], float(copie["retard_s"]) + float(copie["duree_s"]))
 			return true
 	return false
+
+
+## Vrai tant qu'un sceau paré lui retire cette magie.
+func a_perdu(nom: String) -> bool:
+	return _scelles.has(nom)
 
 
 ## Un sceau paré : [param nom] lui est retirée 10 s.
@@ -961,13 +999,14 @@ func _suivre_la_bascule() -> void:
 		sonner("bascule", global_position)
 		var emportes: Array = joueurs.filter(OutilsJoueur.vivant)
 		var regard: Vector3 = -emportes[0].camera_rig.global_basis.z
-		terrain.basculer(emportes + [self], regard)
+		terrain.basculer(emportes + magies["ombre"].ombres + [self], regard)
 
 
 func _apres_la_bascule() -> void:
 	if not se_bat or moment != Moment.COMBAT:
 		return
 	noter("bascule %d" % terrain.fois)
+	magies["ombre"].apres_la_bascule()
 	_entrer_sur_la_dalle()
 	sol_parti("bascule")
 	moment = Moment.RETOMBE

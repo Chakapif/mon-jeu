@@ -9,7 +9,7 @@
 			"id": "route",
 			"type": "parler",
 			"qui": "maelle",
-			"journal": "Reviens au bord de la route, au sud-ouest, là où tu t'es levé.",
+			"journal": "Reviens au bord de la route, là où tu t'es levé.",
 			"phrases": [
 				{
 					"qui": "maelle",
@@ -30,11 +30,11 @@
 				}
 			],
 			"lieu": [
-				1.8,
+				-16,
 				0,
-				-6
+				178
 			],
-			"ou": "au bord de la route, là où tu t'es levé, au sud-ouest du lac"
+			"ou": "au bord de la route, là où tu t'es levé"
 		}
 	],
 	"memoire": {
@@ -71,7 +71,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Maëlle t'attend au bord de la route, au sud-ouest du lac, là où tu t'es levé.",
+			"texte": "Maëlle t'attend au bord de la route, là où tu t'es levé.",
 			"voix": ""
 		}
 	]

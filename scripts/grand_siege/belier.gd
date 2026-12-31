@@ -5,17 +5,12 @@ extends Node3D
 ## La foule s'ouvre, il monte ; devant la porte, un coup toutes les sept secondes : le tronc
 ## recule longuement (on a le temps de le voir), puis part. Trois réponses : des pierres d'en
 ## haut l'écrasent ; la brute qui le garde abattue, les porteurs l'abandonnent ; ou des étais.
+## Ses porteurs sont de vrais squelettes, qu'on peut tuer : à chaque mort il va moins vite ; sans
+## porteurs il s'arrête, jusqu'à la relève (nuit.json, « porteurs_du_belier »).
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
-const CorpsReuni := preload("res://scripts/corps_reuni.gd")
-const PORTEURS := ["res://assets/creatures/squelettes/squelette-hache.glb", "res://assets/creatures/squelettes/squelette-epee.glb"]
-## Ce que font les porteurs : [geste, allure].
-const GESTES := {
-	Etat.MONTE: ["Walking_A", 0.95],
-	Etat.FRAPPE: ["Idle_Combat", 1.0],
-	Etat.RECULE: ["Walking_Backwards", 1.6],
-}
+const Apparition := preload("res://scripts/apparition.gd")
 const RECUL := 1.05    # m, le tronc avant le coup
 const TOUCHE := 0.78   # m, le tronc au contact
 
@@ -32,12 +27,11 @@ var brute: CharacterBody3D
 var _regles: Dictionary
 var _corps := Node3D.new()
 var _tronc: Node3D
-var _porteurs: Array[Node3D] = []
+var _porteurs: Array[CharacterBody3D] = []  # par place ; null : place vide
+var _releve_dans := -1.0  # secondes avant la relève, -1 : personne ne l'attend
 var _temps := 0.0
 var _z := 0.0
 var _touche := false
-
-static var _gestes: AnimationLibrary  # les mêmes pour tous
 
 
 func _ready() -> void:
@@ -51,38 +45,97 @@ func _ready() -> void:
 		Flamme.poser(_corps, Vector3(0, 4.3, 4.1 * bout), 0.8, 9.0, 2.2, true)
 	for piece: Node3D in [_corps.get_child(0), _tronc]:
 		_eclaircir(piece)
-	for i in 6:
-		var porteur := _un_porteur(PORTEURS[(i + i / 2) % PORTEURS.size()])
-		porteur.position = Vector3(-0.95 if i % 2 == 0 else 0.95, 0, -2.7 + (i / 2) * 2.4)
-		_corps.add_child(porteur)
-		_porteurs.append(porteur)
 	visible = false
 
 
-# Un vrai squelette, celui de la carte : sa version simple prend le relais à quinze mètres.
-func _un_porteur(modele: String) -> Node3D:
-	var porteur: Node3D = (load(modele) as PackedScene).instantiate()
-	CorpsReuni.reunir(porteur)
-	var lecteur: AnimationPlayer = porteur.find_children("*", "AnimationPlayer", true, false)[0]
-	if _gestes == null:
-		_gestes = AnimationLibrary.new()
-		for geste: Array in GESTES.values():
-			var anim := lecteur.get_animation(geste[0]).duplicate() as Animation  # l'import ne met aucune boucle
-			anim.loop_mode = Animation.LOOP_LINEAR
-			_gestes.add_animation(geste[0], anim)
-	lecteur.add_animation_library("porteur", _gestes)
-	return porteur
+# --- Les porteurs ------------------------------------------------------------------
+
+func _place(i: int) -> Vector3:
+	return Vector3(-0.95 if i % 2 == 0 else 0.95, 0, -2.7 + (i / 2) * 2.4)
 
 
-# Hors de vue, ils ne bougent plus : rien à calculer.
-func _animer_les_porteurs() -> void:
+## Combien portent encore.
+func porteurs() -> int:
+	return _debout().size()
+
+
+func _debout() -> Array[CharacterBody3D]:
+	return _porteurs.filter(func(e) -> bool: return is_instance_valid(e) and e.est_vivant())
+
+
+# Des squelettes de l'armée, mais qui ne marchent ni ne frappent : le bélier les porte avec lui.
+# Ils ne comptent pas parmi les ennemis debout de la nuit.
+func _lever_les_porteurs(pourquoi: String) -> void:
+	var r: Dictionary = nuit.reglages["porteurs_du_belier"]
+	var sortes: Array = r["pnj"]
+	_porteurs.resize(int(r["nombre"]))
+	var venus := 0
 	for i in _porteurs.size():
-		var lecteur: AnimationPlayer = _porteurs[i].find_children("*", "AnimationPlayer", true, false)[0]
-		if not GESTES.has(etat):
-			lecteur.stop(true)
+		if is_instance_valid(_porteurs[i]) and _porteurs[i].est_vivant():
 			continue
-		lecteur.play("porteur/" + GESTES[etat][0], 0.25, GESTES[etat][1])
-		lecteur.seek(lecteur.current_animation_length * fmod(i * 0.37, 1.0))  # jamais du même pas
+		var porteur := Apparition.creer(sortes[(i + i / 2) % sortes.size()])
+		porteur.set_meta("poste_bulle", true)  # il ne réapparaît pas (ennemi.gd)
+		porteur.set_meta("origine", "grand siège, un porteur du bélier")
+		porteur.position = _corps.global_transform * _place(i)
+		nuit._vif.add_child(porteur)
+		porteur.renforcer(float(r["vie"]), 1.0)
+		porteur.set_physics_process(false)  # le bélier le mène
+		porteur.peut_frapper = func(_e: Node) -> bool: return false
+		porteur.inebranlable = true
+		porteur.mort.connect(_porteur_tombe.bind(porteur))
+		_porteurs[i] = porteur
+		venus += 1
+	_releve_dans = -1.0
+	if venus > 0:
+		var pv: int = _debout()[0].pv_max
+		nuit.noter("%s : %d porteurs sous le bélier, %d PV chacun" % [pourquoi, porteurs(), pv])
+
+
+func _porteur_tombe(porteur: CharacterBody3D) -> void:
+	var qui: String = get_node("/root/Debug").id_de(porteur)
+	var restent := porteurs()
+	var ou := porteur.global_position
+	if restent > 0:
+		nuit.noter("un porteur du bélier tombe (%s, en %.1f, %.1f, %.1f) : il en reste %d, le bélier va à %d %%" % [qui, ou.x, ou.y, ou.z, restent, roundi(_allure() * 100.0)])
+		return
+	_releve_dans = float(nuit.reglages["porteurs_du_belier"]["releve_s"])
+	nuit.noter("le dernier porteur du bélier tombe (%s) : le bélier s'arrête, la relève dans %d s" % [qui, roundi(_releve_dans)])
+
+
+## La part de sa vitesse : un porteur de moins, un pas de moins (0 sans porteurs).
+func _allure() -> float:
+	return float(porteurs()) / maxf(float(nuit.reglages["porteurs_du_belier"]["nombre"]), 1.0)
+
+
+# Collés à leur place sous le toit, au pas du bélier.
+func _mener_les_porteurs(delta: float) -> void:
+	if _releve_dans >= 0.0:
+		_releve_dans -= delta
+		if _releve_dans < 0.0 and (etat == Etat.MONTE or etat == Etat.FRAPPE):
+			_lever_les_porteurs("la relève arrive de l'armée")
+	for i in _porteurs.size():
+		var porteur := _porteurs[i]
+		if not is_instance_valid(porteur) or not porteur.est_vivant():
+			continue
+		porteur.global_position = _corps.global_transform * _place(i)
+		porteur.velocity = Vector3.ZERO
+		porteur.visible = visible
+		porteur._regarder(global_basis.z if etat != Etat.RECULE else -global_basis.z)
+		# Un coup reçu se voit jusqu'au bout ; puis il reprend sa charge.
+		var lecteur: AnimationPlayer = porteur.lecteur
+		if lecteur.is_playing() and lecteur.has_animation(lecteur.current_animation) \
+				and lecteur.get_animation(lecteur.current_animation).loop_mode == Animation.LOOP_NONE:
+			continue
+		var marche := (etat == Etat.MONTE or etat == Etat.RECULE) and _allure() > 0.0
+		porteur._jouer(porteur.anim_poursuite if marche else porteur.anim_repos)
+
+
+func _renvoyer_les_porteurs() -> void:
+	for porteur in _porteurs:
+		if is_instance_valid(porteur) and porteur.est_vivant():
+			porteur.queue_free()
+	_porteurs.clear()
+	_releve_dans = -1.0
 
 
 # Le bois des toits, très sombre, en ferait une tache noire : le sien est mouillé et accroche la lune.
@@ -107,8 +160,8 @@ func venir(avance_s := 0.0) -> void:
 		visible = true
 		_passer(Etat.MONTE)
 	_corps.rotation = Vector3.ZERO
-	for porteur in _porteurs:
-		porteur.visible = true
+	_se_poser()
+	_lever_les_porteurs("le bélier part de l'armée")
 	nuit.armee.s_ecarter(true)
 	nuit.noter("la foule s'ouvre devant la porte : le bélier vient")
 
@@ -124,11 +177,11 @@ func frappe() -> bool:
 func _passer(nouveau: Etat) -> void:
 	etat = nouveau
 	_temps = 0.0
-	_animer_les_porteurs()
 
 
 func _physics_process(delta: float) -> void:
-	_temps += delta
+	# Sans porteurs, il ne monte ni ne frappe : il attend la relève.
+	_temps += delta * (_allure() if etat == Etat.MONTE or etat == Etat.FRAPPE else 1.0)
 	match etat:
 		Etat.S_OUVRE:
 			if _temps >= float(_regles["ouvrir_s"]):
@@ -136,7 +189,7 @@ func _physics_process(delta: float) -> void:
 				_passer(Etat.MONTE)
 		Etat.MONTE:
 			var longueur := absf(float(_regles["devant_z"]) - float(_regles["depart_z"]))
-			_z = minf(_z + longueur / float(_regles["montee_s"]) * delta, float(_regles["devant_z"]))
+			_z = minf(_z + longueur / float(_regles["montee_s"]) * delta * _allure(), float(_regles["devant_z"]))
 			if _z >= float(_regles["devant_z"]):
 				_arriver()
 		Etat.FRAPPE:
@@ -152,6 +205,7 @@ func _physics_process(delta: float) -> void:
 				_partir(true)
 	if etat != Etat.ABSENT and etat != Etat.BRISE:
 		_se_poser()
+	_mener_les_porteurs(delta)
 
 
 func _se_poser() -> void:
@@ -209,9 +263,8 @@ func ecraser() -> void:
 	_passer(Etat.BRISE)
 	_corps.rotation.z = deg_to_rad(11.0)
 	_corps.position.y = -0.35
-	for porteur in _porteurs:
-		porteur.visible = false
-	nuit.noter("le bélier est brisé")
+	_renvoyer_les_porteurs()
+	nuit.noter("le bélier est brisé, ses porteurs s'enfuient")
 
 
 ## Sa brute est morte : les porteurs s'enfuient avec lui.
@@ -233,6 +286,7 @@ func repartir() -> void:
 
 func _partir(vaincu: bool) -> void:
 	visible = false
+	_renvoyer_les_porteurs()
 	_corps.position = Vector3.ZERO
 	_passer(Etat.ABSENT)
 	nuit.armee.s_ecarter(false)

@@ -84,8 +84,7 @@ func _ouvrir(graine: int) -> void:
 	_banc = Banc.new()
 	_banc.avec_image = false
 	_banc.nuit_prete.connect(func(nuit: Node3D) -> void:
-		nuit.reglages["graine"] = graine
-		nuit.feux_pour_essayer = {"feux": 7})  # tous les feux d'alarme : la nuit finit par la charge
+		nuit.reglages["graine"] = graine)
 	root.add_child(_banc)
 	_nuit = _banc.nuit
 	_heros = _banc.heros
@@ -245,45 +244,55 @@ func _tester_les_defenseurs() -> void:
 	_nuit.recommencer()
 
 
-# Les feux d'alarme décident qui vient, et si la bataille finit avec eux.
+# La grande charge vient à chaque aube : l'armée tient ses rangs jusqu'au choc, puis elle tombe
+# là où passent les chevaux, et de proche en proche.
 func _tester_la_charge() -> void:
 	print("-- La charge --")
 	var regles: Dictionary = _nuit.reglages["charge"]
-	_verifier(Charge.quelle_charge(7, regles) == "complete" and Charge.quelle_charge(6, regles) == "partielle"
-		and Charge.quelle_charge(1, regles) == "partielle" and Charge.quelle_charge(0, regles) == "aucune", "sept feux, de un à six, ou aucun : trois charges")
-	_lire_les_feux()
+	_verifier(not regles.has("partielle") and not regles.has("feux_en_tout"), "une seule charge, sans feux d'alarme")
 	var lui: Personnage = root.get_node("Joueur").personnage
 	lui.immortel = true  # il ne se bat pas : sa mort finirait la nuit avant l'aube
-	for feux: int in [7, 4, 0]:
-		_nuit.feux_pour_essayer = {"feux": feux}
-		_nuit.recommencer()
-		_fin.clear()
-		_poser(Vector3(-20, 7.05, 60))
-		_nuit.heure = 402.5
-		_nuit._passer(_nuit.Acte.MINE)
-		_nuit.suite._entree_dans = 100000.0
-		await _images(60 * 3)
-		_nuit.heure = _nuit.suite.aube_s() - 60.0
-		await _images(60 * 20)
-		if feux > 0:
-			_verifier(_plus_dure_montee() < 1.5, "une fois la crête passée, aucun cheval ne grimpe aux falaises (%.1f m au pire, d'un mètre à l'autre)" % _plus_dure_montee())
-		_verifier(_nuit.suite.seigneur != null, "le chef est entré")
-		_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
-		_nuit.suite.seigneur.distance_detection = 0.0
-		_nuit.heure = _nuit.suite.aube_s() - 23.5
-		await _images(60 * (48 if feux == 4 else 32))  # la petite charge part dix-sept secondes plus tard
-		if feux == 0:
-			_verifier(_nuit.charge.get_child_count() == 0 and not _nuit.charge.commencee, "aucun feu : la crête reste vide")
-			continue
-		_verifier(_nuit.charge.a_choque, "%d cavaliers sont descendus" % _nuit.charge._nombre)
-		var chef: CharacterBody3D = _nuit.suite.seigneur
-		if feux == 7:
-			_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge complète gagne la nuit")
-		else:
-			_verifier(_fin.is_empty() and is_instance_valid(chef) and chef.est_vivant(), "la partielle laisse le chef debout, la nuit continue")
-	lui.immortel = false
-	_nuit.feux_pour_essayer = {"feux": 7}  # la suite de la nuit se joue avec la grande charge
 	_nuit.recommencer()
+	_fin.clear()
+	_poser(Vector3(-20, 7.05, 60))
+	_nuit.heure = 402.5
+	_nuit._passer(_nuit.Acte.MINE)
+	_nuit.suite._entree_dans = 100000.0
+	await _images(60 * 3)
+	_nuit.heure = _nuit.suite.aube_s() - 60.0
+	await _images(60 * 20)
+	_verifier(_plus_dure_montee() < 1.5, "une fois la crête passée, aucun cheval ne grimpe aux falaises (%.1f m au pire, d'un mètre à l'autre)" % _plus_dure_montee())
+	_verifier(_nuit.suite.seigneur != null, "le chef est entré")
+	_nuit.suite.seigneur.global_position = Vector3(6.0, 0.1, 26.0)  # sur le passage
+	_nuit.suite.seigneur.distance_detection = 0.0
+	_nuit.heure = _nuit.suite.aube_s() - 23.5
+	var front: float = _nuit.armee.front
+	var choc_a := -1.0
+	var deja := {}
+	for morceau in ["la débandade gagne 40 m", "la débandade gagne 200 m", "toute l'armée est brisée", "la charge brise l'armée au pied du mur", "l'armée ne s'en va pas"]:
+		deja[morceau] = _trace(morceau)
+	var dit := func(morceau: String) -> int: return _trace(morceau) - int(deja[morceau])
+	for i in 50 * 6:
+		await _images(10)
+		if _nuit.charge.a_choque and choc_a < 0.0:
+			choc_a = _nuit.heure
+		if not _nuit.charge.a_choque:
+			front = minf(front, _nuit.armee.front)  # elle peut entrer dans la cour, jamais reculer
+	_verifier(_nuit.charge.a_choque, "%d cavaliers sont descendus, le choc à %.0f s de l'aube" % [_nuit.charge._nombre, choc_a - _nuit.suite.aube_s()])
+	_verifier(_trace("la grande charge viendra : 48 cavaliers") >= 1, "le journal dit qu'elle viendra")
+	_verifier(dit.call("la débandade gagne 40 m") == 1 and dit.call("la débandade gagne 200 m") == 1 and dit.call("toute l'armée est brisée") == 1,
+		"la débandade, de proche en proche, au journal : %s" % _derniere_trace("débandade"))
+	_verifier(dit.call("la charge brise l'armée au pied du mur") == 1 and dit.call("l'armée ne s'en va pas") == 1, "elle ne s'en va pas : brisée sur place, au choc")
+	_verifier(_nuit.armee.front <= front + 0.5, "l'armée n'a jamais reculé (front au plus près %.0f m, à la fin %.0f m)" % [front, _nuit.armee.front])
+	_verifier(_fin == [true] and _nuit.acte == _nuit.Acte.AUBE, "la charge gagne la nuit")
+	_verifier(_nuit.charge.fuite_finie() and _nuit.vivants().is_empty(), "il ne reste personne debout")
+	lui.immortel = false
+	_nuit.recommencer()
+
+
+func _derniere_trace(morceau: String) -> String:
+	var lignes := _lignes.filter(func(l: String) -> bool: return "[siege]" in l and morceau in l)
+	return lignes[-1].strip_edges() if not lignes.is_empty() else "(aucune)"
 
 
 # De la crête à la cour, sur tous les chemins : la plus grande montée en un mètre.
@@ -299,14 +308,13 @@ func _plus_dure_montee() -> float:
 	return pire
 
 
-# La nuit tenue, un coffre ; meilleur si les nôtres sont debout et les feux allumés. Perdue, rien.
+# La nuit tenue, un coffre ; meilleur si les nôtres sont debout. Perdue, rien.
 func _tester_le_coffre() -> void:
 	print("-- Le coffre de l'aube --")
 	var regles: Dictionary = _nuit.reglages["recompense"]
-	_verifier(Coffre.merite(6, 6, 7, 7) == 1.0 and Coffre.merite(0, 6, 0, 7) == 0.0 and Coffre.merite(6, 6, 0, 7) == 0.5, "la nuit vaut la moyenne des défenseurs et des feux")
+	_verifier(Coffre.merite(6, 6) == 1.0 and Coffre.merite(0, 6) == 0.5 and Coffre.merite(3, 6) == 0.75, "la nuit vaut la moyenne des défenseurs et de la charge, toujours là")
 	var inventaire: Inventaire = root.get_node("Joueur").inventaire
 	for belle: bool in [true, false]:
-		_nuit.feux_pour_essayer = {"feux": 7 if belle else 0}
 		_nuit.recommencer()
 		_fin.clear()
 		await _images(3)
@@ -322,8 +330,8 @@ func _tester_le_coffre() -> void:
 		_verifier(coffre != null and coffre.objets.size() == int(regles["choix"]), "le coffre est là, avec %d pièces au choix" % (coffre.objets.size() if coffre != null else 0))
 		if coffre == null:
 			continue
-		var permises: Array = Coffre.raretes(1.0 if belle else 0.0, regles).keys()
-		_verifier(coffre.objets.all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in permises), "%s : %s" % ["belle nuit" if belle else "tous à terre, aucun feu", coffre.objets])
+		var permises: Array = Coffre.raretes(Coffre.merite(6 if belle else 0, 6), regles).keys()
+		_verifier(coffre.objets.all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in permises), "%s : %s" % ["belle nuit" if belle else "tous à terre", coffre.objets])
 		_poser(coffre.global_position + Vector3(0, 0.1, 1.2))
 		await _images(5)
 		_verifier(coffre.a_portee() and coffre.clic_droit() and coffre.fenetre.est_ouverte(), "à portée, il s'ouvre")
@@ -336,25 +344,7 @@ func _tester_le_coffre() -> void:
 	_nuit.perdre("essai du coffre")
 	await _images(60 * 8)
 	_verifier(_nuit.coffre == null, "la nuit perdue : pas de coffre")
-	_nuit.feux_pour_essayer = {"feux": 7}
 	_nuit.recommencer()
-
-
-# Une vraie partie de la carte d'essai, écrite pour l'essai : ses feux décident, rien n'y est changé.
-func _lire_les_feux() -> void:
-	if not ResourceLoader.exists(Charge.FEUX):
-		_verifier(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"])["feux"] == 7, "les feux d'alarme ne sont pas dans cette version : on les suppose allumés")
-		return
-	const FICHIER := "user://test_siege_feux.json"
-	for cas: Array in [[[510.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 7], [[0.0, 540.5, 548.0, 555.5, 563.0, 590.0, 598.0], 6]]:
-		var fichier := FileAccess.open(FICHIER, FileAccess.WRITE)
-		fichier.store_string(JSON.stringify({"partie": {"lieux": {"feux": {"etape": "complete", "memoire": {"feux": cas[0], "duree_s": 96.3}}}}}))
-		fichier.close()
-		var empreinte := FileAccess.get_md5(FICHIER)
-		var lu := Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)
-		_verifier(int(lu["feux"]) == cas[1] and FileAccess.get_md5(FICHIER) == empreinte, "la partie de la carte d'essai dit %d feux, et reste intacte" % lu["feux"])
-	DirAccess.remove_absolute(FICHIER)
-	_verifier(int(Charge.lire_les_feux(_nuit, _nuit.reglages["charge"], FICHIER)["feux"]) == 0, "sans partie : aucun feu")
 
 
 func _au_dessus_du_sol(qui: Node3D) -> float:
@@ -401,7 +391,8 @@ func _tester_le_repli() -> void:
 	_nuit.suite.herse.lacher()
 	await _images(60 * 25)
 	var dehors: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z < 46.0).size()
-	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
+	# Une place reste gardée pour sa brute (nuit.gd, place_libre) : moins de monde devant.
+	_verifier(dehors >= 1 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
 	var debut: float = _nuit.heure
 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
 		await _images(20)

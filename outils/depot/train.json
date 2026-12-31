@@ -1,0 +1,8 @@
+{
+	"_": "Réglages du train (outils/depot/train.py). jamais_auteurs : PR jamais lues ni réunies. communs : joués à chaque passage, une fois.",
+	"depot": "Chakapif/mon-jeu",
+	"jamais_auteurs": ["Chakapif"],
+	"jamais_branches": ["^main$", "^master$"],
+	"communs": ["test_fiches_essais", "test_jeanzantest", "test_onglets_f1", "test_reglages_cartes", "test_liste_a_tester",
+		"test_a_tester_livree", "test_catalogue", "test_donnees", "test_traces_essais"]
+}

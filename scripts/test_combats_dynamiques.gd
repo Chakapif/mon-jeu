@@ -204,9 +204,9 @@ func _dash() -> void:
 	await _banc.images(2)
 	_verifier(_banc.joueur.get_node("ArbreAnimation").gel <= 0.0, "l'arrêt sur image ne le retient pas")
 	e = await _face()
-	combat.stats.consommer_mana(combat.stats.mana_courante - 25)
 	_banc.appuyer("coup_puissant")
 	await _banc.images(6)
+	combat.stats.consommer_mana(combat.stats.mana_courante - _banc.donnees.capacite("dash")["cout_mana"] + 1)
 	pv = _pv(e)
 	_verifier(not _banc.appuyer("dash") and combat.en_action(), "sans mana pour le dash : le coup continue")
 	await _banc.secondes(0.5)
@@ -228,13 +228,13 @@ func _hate() -> void:
 
 
 func _coups_simples() -> void:
-	print("-- Le coup simple : plus serré, aux mêmes dégâts par seconde --")
+	print("-- Le coup simple : serré, et toujours le même --")
 	for arme: String in ["epee", "arc"]:
 		var e := await _face(2.0 if arme == "epee" else 8.0, arme)
 		var suffixe := "" if arme == "epee" else "_distance"
 		var fiche: Dictionary = Catalogue.reglages_combats()["coup_simple"]
 		var part: float = fiche["part_epee" if arme == "epee" else "part_distance"]
-		var base: int = _banc.donnees.personnage.degats_portes(int(Catalogue.reglage("auto_attaque_degats" + suffixe)), _banc.combat.bonus_degats)
+		var base: int = _banc.donnees.attaque_automatique()
 		var intervalle: float = Catalogue.reglage("auto_attaque_intervalle%s_s" % suffixe)
 		_banc.choisir(e, true)
 		await _banc.secondes(3.0)
@@ -244,9 +244,9 @@ func _coups_simples() -> void:
 		_banc.combat.coup_porte.connect(compter)
 		await _banc.secondes(30.0)
 		_banc.combat.coup_porte.disconnect(compter)
-		var avant := base * 30.0 / intervalle
+		var avant := base * 30.0 / intervalle / part
 		_verifier(absf(coups[0] - 30.0 / intervalle / part) <= 1.5 and absf(pv - _pv(e) - avant) <= avant * 0.05,
-			"%s : %d coups en 30 s, %d dégâts (avant : %d coups, %d)" % [arme, coups[0], pv - _pv(e), roundi(30.0 / intervalle), roundi(avant)])
+			"%s : %d coups de %d en 30 s, %d dégâts" % [arme, coups[0], base, pv - _pv(e)])
 	var e := await _face()
 	_banc.choisir(e, true)
 	_banc.combat.sans_recharge = true
@@ -254,7 +254,7 @@ func _coups_simples() -> void:
 	var pv := _pv(e)
 	await _banc.secondes(3.0)
 	_banc.combat.sans_recharge = false
-	_verifier((pv - _pv(e)) % _banc.donnees.personnage.degats_portes(int(Catalogue.reglage("auto_attaque_degats")), _banc.combat.bonus_degats) == 0,
+	_verifier((pv - _pv(e)) % _banc.donnees.attaque_automatique() == 0,
 		"panneau « sans attente » : les coups restent entiers")
 
 
@@ -438,7 +438,7 @@ func _boss() -> void:
 	_verifier(e.get_node_or_null("ArretSurCoup") == null, "coup simple : ni arrêt")
 	_verifier(await _suivre_la_camera(20) == 0.0, "ni secousse")
 	var ecart := await _entre_deux_coups(e)
-	_verifier(absf(ecart - 1.0) < 0.05, "un coup simple toutes les %.2f s, comme avant" % ecart)
+	_verifier(absf(ecart - 0.6) < 0.05, "un coup simple toutes les %.2f s, le même que partout" % ecart)
 	await _dash_contre_un_boss()
 	barre.d_un_boss = false
 	e = await _face()

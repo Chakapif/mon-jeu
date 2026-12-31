@@ -9,7 +9,9 @@ extends Node3D
 ## fusil et les fumées). Celui d'aujourd'hui sort de outils/epave/fabriquer.py.
 ##
 ## F ou un clic droit près de la brèche prend le fusil : la façon de jouer « soldat »
-## (facons_de_jouer.gd) commence. Quand le héros revient, le fusil reparaît à sa place.
+## (facons_de_jouer.gd) commence, et le fusil, un objet, est à lui. Il ne reparaît ici que
+## quand le héros n'en a plus aucun, ni au sac ni au coffre : la mort le lui fait perdre
+## (soldat_du_futur.gd, possede_un_fusil()). Un seul à la fois ; un héros neuf le trouve aussi.
 ## Journal : « [epave] découverte » (à vue), « [epave] approchée » (tout près), « [epave] fusil pris ».
 
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
@@ -156,17 +158,22 @@ func prendre() -> bool:
 		get_node("/root/Debug").noter("epave", "fusil refusé : " + refus)
 		return false
 	fusil.visible = false
-	# Écouté ici, pas à l'ouverture : la carte n'est pas encore « current_scene » quand l'épave naît.
-	if not facons.change.is_connected(_sur_la_facon):
-		facons.change.connect(_sur_la_facon)
 	get_node("/root/Debug").noter("epave", "fusil pris")
 	return true
 
 
-func _sur_la_facon(id: String) -> void:
-	if id == "" and not fusil.visible:
-		fusil.visible = true
-		get_node("/root/Debug").noter("epave", "fusil revenu dans l'épave")
+# Le fusil est ici tant que le héros n'en a aucun. Sans le Soldat (une autre carte de réglages),
+# la façon prise suffit.
+func _suivre_le_fusil() -> void:
+	var facons := _facons()
+	if facons == null or fusil == null:
+		return
+	var soldat := facons.get_node_or_null("SoldatDuFutur")
+	var a_lui: bool = soldat.possede_un_fusil() if soldat != null and soldat.has_method("possede_un_fusil") \
+		else facons.en_cours == FACON
+	if fusil.visible == a_lui:
+		fusil.visible = not a_lui
+		get_node("/root/Debug").noter("epave", "le héros a le fusil : l'épave est vide" if a_lui else "fusil revenu dans l'épave")
 
 
 func _facons() -> Node:
@@ -189,6 +196,7 @@ func _process(_delta: float) -> void:
 		var entre: Array = feux["entre_coupures_s"]
 		_prochaine_coupure = _coupure_finie + _hasard.randf_range(float(entre[0]), float(entre[1]))
 	_noter_la_venue()
+	_suivre_le_fusil()
 	var allume := 0.08 if maintenant < _coupure_finie else 1.0
 	_feux.emission_energy_multiplier = float(feux["force"]) * allume
 	_lueur.light_energy = float(reglages["lueur"]["force"]) * allume

@@ -662,22 +662,28 @@ func _cote_de_la_pointe(maille: Mesh) -> float:
 
 ## Le cercle que le magicien place : des flammes basses juste en dedans du bord, et la
 ## braise qui monte de tout le rond. Rien n'est peint au sol. Ensuite : deplacer_le_cercle().
-func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float) -> Node3D:
+## [param plein] : le rond entier brûle, pas seulement son bord (sol_en_feu.gd).
+func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float, plein := false) -> Node3D:
 	var r: Dictionary = sorts["meteores"]
 	var e := _ouvrir(monde, "CercleDeFeu", centre, rayon, 3600.0)
 	e.age = 3.0  # les flammes sont déjà hautes
 	var m := _matiere(FLAMMES, {"planche": FEU, "energie": 1.5})
-	var combien := int(r["flammes"])
+	var combien := roundi(rayon * rayon * float(r["flammes_par_m2"]) * PI) if plein else int(r["flammes"])
 	var quoi: Array[Dictionary] = []
 	for i in combien:
 		# Une ligne de feu continue : beaucoup de petites, quelques grandes, le pied sur le bord.
-		quoi.append({"place": _cap(i, combien, 0.7) * (rayon - 0.05 - 0.45 * pow(randf(), 2.0)), "vers": Vector3.ZERO, "retard": 0.0,
+		var place := _cap(i, combien, 0.7) * (rayon - 0.05 - 0.45 * pow(randf(), 2.0))
+		if plein:
+			var dedans := Formes.semis(i, combien) * rayon
+			place = Vector3(dedans.x + randf_range(-0.2, 0.2), 0.0, dedans.y + randf_range(-0.2, 0.2))
+		quoi.append({"place": place, "vers": Vector3.ZERO, "retard": 0.0,
 			"teinte": Color.WHITE, "base": Vector3(float(r["flamme_m"]) * lerpf(0.45, 1.5, pow(randf(), 3.0)), 40.0, 1.0 + randf())})
 	var feux := Formes.nuee(_carre, m, quoi, rayon * 1.3)
 	feux.name = "Flammes"
 	e.add_child(feux)
 	e.suivre(m)
 	e.set_meta("places", quoi)
+	e.set_meta("plein", plein)
 	var lampe := OmniLight3D.new()
 	lampe.light_color = Color(1.0, 0.5, 0.18)
 	lampe.light_energy = r["lueur"]
@@ -711,6 +717,8 @@ func deplacer_le_cercle(e: Node3D, centre: Vector3) -> void:
 		var part := fposmod(atan2(ici.z, ici.x) / TAU, 1.0) * SONDES
 		var avant := int(part) % SONDES
 		ici.y = lerpf(hauteurs[avant], hauteurs[(avant + 1) % SONDES], part - floorf(part))
+		if e.get_meta("plein"):  # du milieu vers le bord, la même pente
+			ici.y *= minf(Vector2(ici.x, ici.z).length() / e.rayon, 1.0)
 		feux.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(places[i]["base"]), ici))
 
 

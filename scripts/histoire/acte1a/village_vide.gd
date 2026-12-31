@@ -127,11 +127,66 @@ func _veiller() -> void:
 	elif not au_plancher and (etat in [Etat.SORT, Etat.SUIT, Etat.ATTEND] or etat != Etat.ASSIS and sauve and not _a_venir()):
 		_reprendre()
 	if acte.en_cours(quete, "tables"):
+		_montrer(lui, tables, "la table mise")
 		_vu(lui, tables, float(reglages["tables_vues_m"]), "les tables")
 	elif acte.en_cours(quete, "portes"):
+		_montrer(lui, portes, "la porte griffée")
 		_vu(lui, portes, float(reglages["portes_vues_m"]), "les portes")
 	elif au_plancher:
 		_veiller_l_enfant(lui)
+		_guider(lui)
+
+
+# L'étape « plancher » dure jusqu'à la forge : l'objectif et le repère suivent où l'on en est,
+# la trappe, puis Isaure, ou l'enfant s'il s'est arrêté (« consignes » dans acte1a.json).
+func _guider(lui: Node3D) -> void:
+	var d = acte.deroulement()
+	if d == null or not acte.en_cours(str(reglages["quete"]), "plancher"):
+		return  # le choix vient d'être fait
+	var etape: Dictionary = d.etape_en_cours()
+	if not etape.has("_de_la_fiche"):  # la fiche reste en mémoire d'une carte à l'autre : son objectif avec elle
+		etape["_de_la_fiche"] = {"journal": etape["journal"], "ou": etape.get("ou", "")}
+	var dit: Dictionary = etape["_de_la_fiche"]
+	if etat == Etat.SUIT:
+		dit = reglages["consignes"]["suit"]
+	elif etat == Etat.ATTEND:
+		dit = reglages["consignes"]["attend"]
+	# Le repère d'abord : l'écran écrit la distance avec la phrase.
+	if etat == Etat.SUIT:
+		_reperer(lui, _isaure(), "Isaure")
+	elif etat == Etat.ATTEND:
+		_reperer(lui, enfant.global_position, "l'enfant")
+	else:
+		_reperer(lui, trappe.global_position, "la trappe")
+	if etape["journal"] != dit["journal"]:
+		etape["journal"] = dit["journal"]
+		etape["ou"] = dit["ou"]
+		etape["ici"] = false
+		acte.noter("village vide : l'objectif dit « %s »" % dit["journal"])
+		d.change.emit()
+
+
+# Le repère de l'étape sur la chose la plus proche du héros (la fiche n'en connaît qu'une place).
+func _montrer(lui: Node3D, choses: Array[Node3D], quoi: String) -> void:
+	var la: Node3D = null
+	for chose in choses:
+		if la == null or acte.a_plat(lui.global_position, chose.global_position) < acte.a_plat(lui.global_position, la.global_position):
+			la = chose
+	if la != null:
+		_reperer(lui, la.global_position, quoi)
+
+
+func _reperer(lui: Node3D, ou: Vector3, quoi: String) -> void:
+	var d = acte.deroulement()
+	if d == null:
+		return
+	var etape: Dictionary = d.etape_en_cours()
+	var ici := [snappedf(ou.x, 0.1), snappedf(ou.y, 0.1), snappedf(ou.z, 0.1)]
+	if etape.get("repere") == ici:
+		return
+	etape["repere"] = ici
+	d.change.emit()  # l'écran relit le repère
+	acte.noter("village vide : le repère sur %s, en (%.0f, %.0f), à %d m du héros" % [quoi, ici[0], ici[2], roundi(acte.a_plat(lui.global_position, ou))])
 
 
 func _vu(lui: Node3D, choses: Array[Node3D], pres_m: float, quoi: String) -> void:

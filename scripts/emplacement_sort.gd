@@ -133,7 +133,10 @@ func _rafraichir_affichage() -> void:
 		return
 	var chemin := String(sort_actuel.get("icone", ""))
 	image_icone.texture = load(chemin) if chemin != "" else null
-	disabled = sort_actuel.is_empty()
+	# « a_reprendre » : la case garde la place d'un sort rendu, grisée ; elle ne lance rien.
+	var a_reprendre := sort_actuel.has("a_reprendre")
+	image_icone.modulate = Color(0.45, 0.45, 0.45, 0.6) if a_reprendre else Color.WHITE
+	disabled = sort_actuel.is_empty() or a_reprendre
 	voile.definir(float(sort_actuel.get("temps_recharge_restant", 0.0)),
 		float(sort_actuel.get("temps_recharge", 0.0)))
 	if sort_actuel.is_empty():
@@ -147,13 +150,13 @@ func _rafraichir_affichage() -> void:
 	tooltip_text = etiquette_nom.text
 	# « prix » : ce qu'il coûte vraiment, quand ce n'est pas de la mana (data/facons/).
 	var prix := str(sort_actuel.get("prix", ""))
-	etiquette_info.text = prix if prix != "" else "%d mana" % int(sort_actuel.get("cout_mana", 0))
+	etiquette_info.text = "À reprendre" if a_reprendre else prix if prix != "" else "%d mana" % int(sort_actuel.get("cout_mana", 0))
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,
 ## gérées par hud.gd).
 func declencher() -> void:
-	if sort_actuel.is_empty():
+	if sort_actuel.is_empty() or sort_actuel.has("a_reprendre"):
 		return
 	sort_declenche.emit(self)
 
@@ -187,7 +190,7 @@ func _notification(quoi: int) -> void:
 
 func _gui_input(evenement: InputEvent) -> void:
 	if evenement is InputEventMouseButton and evenement.pressed and evenement.button_index == MOUSE_BUTTON_RIGHT \
-			and not sort_actuel.is_empty():
+			and not sort_actuel.is_empty() and not sort_actuel.has("a_reprendre"):
 		accept_event()
 		vidage_demande.emit(self)
 

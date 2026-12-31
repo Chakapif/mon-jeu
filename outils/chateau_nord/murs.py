@@ -7,6 +7,7 @@ from formes import *
 
 EP, HM = 1.9, 6.2  # épaisseur et hauteur des murs, au chemin de ronde
 PORTE_X, PORTE_L, PORTE_H = 6.3, 2.4, 3.4  # porte de côté : place, largeur, hauteur
+APPUI = .9  # m : hauteur de l'appui des créneaux, au-dessus du chemin de ronde
 
 
 def hourd(P, X, Z, y, h):
@@ -162,7 +163,11 @@ def creneaux(P, x0, x1):
 	L = x1 - x0
 	boite(P, ((x0 + x1) / 2, HM - .16, 0), (L, .18, EP + .24), "pierre", sub=(max(1, round(L / 1.2)), 1, 1), bruit=.02, faces="zZY", graine=5.0,
 		uvd=(x0 + 20, 1), mousse=.2, calme=vers_le_bout)
-	merlons(P, x0 + .3, x1 - .3, -EP / 2 + .27, HM, .56, haut=1.45, larg=1.25, vide=.8)
+	merlons(P, x0 + .3, x1 - .3, -EP / 2 + .27, HM, .56, haut=1.45, larg=1.25, vide=.8, chocs="ajustes")
+	# Entre deux merlons, l'appui d'un créneau : on ne sort pas du chemin de ronde en marchant.
+	# PROVISOIRE : 0,9 m. Merlons et appuis sont sur la couche « creneaux » (forteresse.py) : la vue,
+	# les tirs et les sorts passent.
+	P.choc("CollisionAppui", ((x0 + x1) / 2, HM + APPUI / 2, -EP / 2 + .27), (L - .6, APPUI, .56))
 
 
 def moitie(P, x0, x1, fentes=()):
@@ -191,17 +196,142 @@ def moitie_percee(P, x0, x1, x):
 	joints(P, d, naissance, PORTE_H, .36, (-D - .04, D + .04), x0=x)
 
 
+# Le passage des tours, à la hauteur du chemin de ronde. PROVISOIRE : mesures à juger en jeu.
+PASSAGE_DEMI, PASSAGE_MI = 1.1, .2  # demi-largeur libre ; son milieu, vers la cour (le chemin longe la cour)
+PASSAGE_PIED = 1.9                  # m au-dessus du sol du passage, où la voûte commence
+REHAUSSE = 1.0                      # m de plus aux tours carrées : de la pierre au-dessus de la voûte
+REHAUSSE_PORTE = 1.2                # m de plus aux tours de la grande porte, et à leur logis
+VERS_X = tourne_y(math.pi / 2)      # un passage dessiné le long de z, tourné le long de x
+
+
+def volume_voute(x0, demi, y0, naissance, z0, z1, n=10, M=None):
+	"""Le creux d'un passage voûté en plein cintre, le long de z : convexe, pour Piece.evider."""
+	plans = [(Vector((1, 0, 0)), x0 + demi), (Vector((-1, 0, 0)), -(x0 - demi)), (Vector((0, -1, 0)), -y0),
+		(Vector((0, 0, 1)), z1), (Vector((0, 0, -1)), -z0)]
+	for i in range(n):
+		a = math.pi * (i + .5) / n
+		normale = Vector((math.cos(a), math.sin(a), 0))
+		plans.append((normale, normale.dot(Vector((x0, naissance, 0))) + demi * math.cos(math.pi / (2 * n))))
+	if M is None:
+		return plans
+	R3 = M.to_3x3()
+	return [(R3 @ normale, d) for normale, d in plans]
+
+
+def passage(P, x0, demi, y0, naissance, z0, z1, dehors=1, torche=True):
+	"""Le dedans d'un passage voûté le long de z, de z0 à z1, sol à y0 : dalles, murs, voûte, claveaux aux deux bouts,
+	deux poutres et une meurtrière. dehors : le côté (en x) qui donne sur le dehors."""
+	cle, L = naissance + demi, z1 - z0
+	sub = max(2, round(L / .8))
+	boite(P, (x0, y0 - .12, (z0 + z1) / 2), (2 * demi + .1, .14, L), "pierre", sub=(3, 1, sub), desordre=.01, faces="Y", ton=.9, uvd=(0, 0))
+	montants(P, x0, demi, y0, naissance, (z0 + z1) / 2, L)
+	voute = lambda i: (x0 + math.cos(math.pi * i / 10) * (demi + .02), naissance + math.sin(math.pi * i / 10) * (demi + .02))
+	for i in range(10):
+		A, B = voute(i), voute(i + 1)
+		P.face([(*A, z0), (*A, z1), (*B, z1), (*B, z0)], [(0, i * .5), (L, i * .5), (L, i * .5 + .5), (0, i * .5 + .5)], "moellon", .7)
+	arche(P, z0 - .06, z0 + .5, demi, naissance, cle, .45, x0=x0)
+	arche(P, z1 - .5, z1 + .06, demi, naissance, cle, .45, x0=x0)
+	# Deux entraits pris dans la voûte, assez haut pour que ni la tête ni la caméra ne les traversent.
+	y, d = naissance + demi * .7 + .12, demi * math.sqrt(1 - (.7 + .12 / demi) ** 2) + .06
+	for z in (z0 + L * .3, z0 + L * .7):
+		poutre(P, (x0 - d, y, z), (x0 + d, y, z), .2)
+	meurtriere(P, x0 + dehors * (demi - .02), y0 + .7, (z0 + z1) / 2, -dehors, "x", h=1.0)
+
+
+COIN_MI, COIN_DEMI = .65, 1.0  # les couloirs de la tour ronde : leur milieu, vers la cour, et leur demi-largeur
+VERS_MOINS_X = tourne_y(-math.pi / 2)  # un couloir dessiné le long de +z, tourné vers -x
+
+
+def rond_coupe(r, x0, x1, z0, z1, n=32):
+	"""Le contour (x, z) d'un disque de rayon r gardé dans le rectangle donné : convexe."""
+	poly = [(math.sin(2 * math.pi * i / n) * r, math.cos(2 * math.pi * i / n) * r) for i in range(n)]
+	for axe, borne, garde in ((0, x0, 1), (0, x1, -1), (1, z0, 1), (1, z1, -1)):
+		dedans = lambda p: (p[axe] - borne) * garde >= -1e-9
+		sortie = []
+		for i, p in enumerate(poly):
+			q = poly[(i + 1) % len(poly)]
+			if dedans(p):
+				sortie.append(p)
+			if dedans(p) != dedans(q):
+				k = (borne - p[axe]) / (q[axe] - p[axe])
+				sortie.append((p[0] + k * (q[0] - p[0]), p[1] + k * (q[1] - p[1])))
+		poly = sortie
+	return poly
+
+
+def hors_du_tube(P, r0, r1, h, n):
+	"""Retire ce qui dépasse d'un tube (le fût d'une tour ronde) : facette par facette."""
+	for i in range(n):
+		a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+		A, B, C = (Vector((math.sin(a) * r, y, math.cos(a) * r)) for a, r, y in ((a0, r0, 0), (a1, r0, 0), (a0, r1, h)))
+		normale = (B - A).cross(C - A).normalized()
+		if normale.dot(Vector((math.sin(a0), 0, math.cos(a0)))) < 0:
+			normale = -normale
+		P.evider([(-normale, -normale.dot(A)), (Vector((-math.cos(a0), 0, math.sin(a0))), 0), (Vector((math.cos(a1), 0, -math.sin(a1))), 0)])
+
+
+def salle_de_la_tour_ronde(P, T, r0, r1, h, n):
+	"""À la hauteur du chemin de ronde : deux couloirs voûtés, vers -x et vers -z, et entre eux une petite salle carrée
+	à plafond de bois (poutres, torche, meurtrière). T : le fût, qu'on perce ici puis qu'on ajoute à P."""
+	etat = R.getstate()  # les bras du coin se tirent après : ils restent comme avant
+	demi, naissance = COIN_DEMI, HM + PASSAGE_PIED
+	a, b = -COIN_MI - demi, -COIN_MI + demi  # la salle, de a à b en x comme en z
+	cle, loin = naissance + demi, r0 + .5
+	plafond = cle + .6
+	# Chaque couloir est dessiné le long de +z, de la salle (z = -a) au dehors, puis tourné : vers -x, ou vers -z.
+	for M, x0, dehors in ((VERS_MOINS_X, -COIN_MI, 1), (tourne_y(math.pi), COIN_MI, -1)):
+		T.evider([(M.to_3x3() @ normale, d) for normale, d in volume_voute(x0, demi, HM, naissance, -a - .02, loin)])
+		C = Piece("couloir")
+		passage(C, x0, demi, HM, naissance, -a, loin, dehors=dehors)
+		au_dessus_de_l_arche(C, -a + .01, -1, demi, naissance, cle, plafond, x0)
+		place_ = Piece("couloir_place")
+		place_.greffer(C, M)
+		hors_du_tube(place_, r0, r1, h, n)
+		P.greffer(place_, Matrix.Identity(4))
+	P.greffer(T, Matrix.Identity(4))
+	L, m = b - a, (a + b) / 2
+	boite(P, (m, HM - .12, m), (L + .02, .14, L + .02), "pierre", sub=(3, 1, 3), desordre=.01, faces="Y", ton=.9, uvd=(0, 0))
+	boite(P, (b + .1, HM, m), (.2, plafond - HM, L), "pierre", sub=(2, 3, 2), bruit=.02, faces="x", uvd=(0, 0))
+	boite(P, (m, HM, b + .1), (L, plafond - HM, .2), "pierre", sub=(2, 3, 2), bruit=.02, faces="z", uvd=(0, 0))
+	boite(P, (m, plafond, m), (L, .08, L), "bois", sub=(4, 1, 1), desordre=.01, faces="y", ton=.7)
+	for z in (a + L * .3, a + L * .7):
+		poutre(P, (a, plafond - .12, z), (b, plafond - .12, z), .22)
+	meurtriere(P, b - .02, HM + .7, m, -1, "x", h=1.0)
+	R.setstate(etat)
+
+
 def tour_carree(P):
-	X, h, G = 4.3, 9.6, 5.7
-	fut(P, (0, 0, 0), X, X, h, .22)
+	"""La tour au milieu d'un pan, percée à la hauteur du chemin de ronde (le passage va le long de x)."""
+	X, h, G = 4.3, 9.6 + REHAUSSE, 5.7
+	T = Piece("tour")
+	fut(T, (0, 0, 0), X, X, h, .22)
 	for s in (-1, 1):
-		meurtriere(P, 0, 4.2, s * (X / 2 - .08), s)
-		meurtriere(P, 0, 7.0, s * (X / 2 - .12), s)
+		meurtriere(T, 0, 4.2, s * (X / 2 - .08), s)
+		meurtriere(T, 0, 7.4 + REHAUSSE, s * (X / 2 - .14), s)
+	bout = X / 2 + .3
+	T.evider(volume_voute(-PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -bout, bout, M=VERS_X))
+	P.greffer(T, Matrix.Identity(4))
+	# Le passage va jusqu'aux faces de la tour (le fruit les rentre un peu en haut).
+	face = X / 2 - .22 * (HM + PASSAGE_PIED) / h
+	Q_ = Piece("passage")
+	passage(Q_, -PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -face, face, dehors=1)
+	P.greffer(Q_, VERS_X)
 	etais(P, G, G, X - .3, X - .3, h)
 	hourd(P, G, G, h, 2.5)
 	toit(P, (0, h + 2.45, 0), G / 2 + .55, 6.6, k=6)
 	poutre(P, (0, h + 8.8, 0), (0, h + 10.4, 0), .1, "fer")
-	P.choc("CollisionPilier", (0, h / 2, 0), (X, h, X))
+	P.choc("CollisionPilier", (0, HM / 2, 0), (X, HM, X))
+	chocs_du_passage(P, X, X, h)
+	P.torches.append((Vector((0, HM + 1.55, PASSAGE_MI + PASSAGE_DEMI - .45)), math.pi))  # contre le mur côté cour
+
+
+def chocs_du_passage(P, long, large, h):
+	"""Autour d'un passage le long de x, dans un bloc long × large (x, z) qui monte jusqu'à h : ses deux murs et sa voûte."""
+	a, b = PASSAGE_MI - PASSAGE_DEMI, PASSAGE_MI + PASSAGE_DEMI
+	P.choc("CollisionPassageDehors", (0, (HM + h) / 2, (a - large / 2) / 2), (long, h - HM, a + large / 2))
+	P.choc("CollisionPassageCour", (0, (HM + h) / 2, (b + large / 2) / 2), (long, h - HM, large / 2 - b))
+	bas = HM + PASSAGE_PIED + PASSAGE_DEMI * .7  # la voûte arrête un peu plus bas que sa clé : on ne s'y cogne pas dans le vide
+	P.choc("CollisionVoute", (0, (bas + h) / 2, PASSAGE_MI), (long, h - bas, b - a))
 
 
 def pan(nom, porte=0, graine=11):
@@ -271,13 +401,15 @@ def escalier(P, bas, haut):
 
 def tour_ronde(P):
 	r, h, n = 3.5, 10.5, 22
-	tube(P, (0, 0, 0), r + .3, r - .1, h, "pierre", n=n, k=10, bruit=.08)
+	T = Piece("tour_ronde")
+	tube(T, (0, 0, 0), r + .3, r - .1, h, "pierre", n=n, k=10, bruit=.08)
 	tube(P, (0, -.5, 0), r + .8, r + .32, 2.2, "moellon", n=n, k=2, bruit=.15, taille=.9)
 	tube(P, (0, 1.7, 0), r + .34, r + .2, .12, "moellon", n=n, k=1)
 	for a in (0, 45, 90):  # vers le dehors
 		for y in (3.6, 7.2):
 			t = math.radians(a)
-			cadre_de_fente(P, place(math.sin(t) * (r + .1), y, math.cos(t) * (r + .1), t), 1.4, .26)
+			cadre_de_fente(T, place(math.sin(t) * (r + .1), y, math.cos(t) * (r + .1), t), 1.4, .26)
+	salle_de_la_tour_ronde(P, T, r + .3, r - .1, h, n)
 	G, n = r + 1.0, 12
 	bord = lambda i, y, f=1.0: Vector((math.sin(2 * math.pi * i / n) * G * f, y, math.cos(2 * math.pi * i / n) * G * f))
 	for i in range(n):
@@ -297,8 +429,18 @@ def tour_ronde(P):
 	toit(P, (0, h + 2.4, 0), G + .65, 8.2, n=14, k=6)
 	poutre(P, (0, h + 10.4, 0), (0, h + 12.0, 0), .1, "fer")
 	cercle = lambda rayon, y: [(math.sin(math.pi * i / 6) * rayon, y, math.cos(math.pi * i / 6) * rayon) for i in range(12)]
-	P.choc_plein("CollisionPilier", cercle(r + .35, -.3) + cercle(r, h))
+	rayon = lambda y: r + .35 - .35 * (y + .3) / (h + .3)
+	P.choc_plein("CollisionPilier", cercle(r + .35, -.3) + cercle(rayon(HM), HM))
+	# Au-dessus du sol du chemin de ronde : la pierre autour de la salle et des deux couloirs.
+	a, b = -COIN_MI - COIN_DEMI, -COIN_MI + COIN_DEMI
+	R_ = r + .4
+	bas = HM + PASSAGE_PIED + COIN_DEMI * .7
+	for nom, (x0, x1, z0, z1, y0) in {
+			"CollisionTourEst": (b, R_, -R_, R_, HM), "CollisionTourNord": (-R_, b, b, R_, HM), "CollisionTourCoin": (-R_, a, -R_, a, HM),
+			"CollisionVouteOuest": (-R_, b, a, b, bas), "CollisionVouteSud": (a, b, -R_, a, bas)}.items():
+		P.choc_plein(nom, [(x, y, z) for y in (y0, h) for x, z in rond_coupe(rayon(y), x0, x1, z0, z1)])
 	P.choc_plein("CollisionGalerie", cercle(G, h) + cercle(G, h + 2.45))
+	P.torches.append((Vector((-COIN_MI, HM + 1.55, b - .45)), math.pi))  # contre le mur nord de la salle
 
 
 def coin(nom, volee, graine=22):
@@ -327,16 +469,27 @@ def porte_ouest(nom="porte_ouest", graine=23):
 	"""20 m : passage de 3 m entre deux tours, logis de bois au-dessus, une aile de 5 m de chaque côté."""
 	R.seed(graine)
 	P = Piece(nom)
-	D, dm, naissance, cle, X, h = 5.2, 1.5, 3.3, 4.8, 3.5, 8.6
+	D, dm, naissance, cle, X, h = 5.2, 1.5, 3.3, 4.8, 3.5, 8.6 + REHAUSSE_PORTE
+	T = Piece("tours_de_la_porte")  # percées d'un bout à l'autre, à la hauteur du chemin de ronde
 	for s in (-1, 1):
-		fut(P, (s * 3.35, 0, 0), X, D, h, .16, base=0)
+		fut(T, (s * 3.35, 0, 0), X, D, h, .16, base=0)
 		boite(P, (s * 3.42, -.4, 0), (3.35, 1.7, D + .5), "moellon", sub=(4, 2, 6), bruit=.1, fruit=.05, faces="xXzZY", taille=.9, uvd=(0, 0))
 		meurtriere(P, s * 3.35, 3.6, -D / 2 + .06, -1)
 		meurtriere(P, s * 3.35, 3.6, D / 2 - .06, 1)
 		moitie(P, *((-10, -4.9) if s < 0 else (4.9, 10)), (s * 7.4,))
 		cote = "Gauche" if s < 0 else "Droite"
-		P.choc("CollisionTour" + cote, (s * 3.3, h / 2, 0), (3.6, h, 5.4))  # jusqu'aux battants, à 2,7 m
+		P.choc("CollisionTour" + cote, (s * 3.3, HM / 2, 0), (3.6, HM, 5.4))  # jusqu'aux battants, à 2,7 m
 		P.choc("CollisionCote" + cote, (s * 7.5, HM / 2, 0), (5, HM, EP))
+	T.evider(volume_voute(-PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -5.6, 5.6, M=VERS_X))
+	P.greffer(T, Matrix.Identity(4))
+	etat = R.getstate()
+	face = 3.35 + X / 2 - .16 * (HM + PASSAGE_PIED) / h
+	C = Piece("passage_de_la_porte")
+	passage(C, -PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -face, face, dehors=1)
+	P.greffer(C, VERS_X)
+	R.setstate(etat)
+	chocs_du_passage(P, 2 * (3.3 + 1.8), 5.4, h)
+	P.torches.append((Vector((0, HM + 1.55, PASSAGE_MI + PASSAGE_DEMI - .45)), math.pi))
 	montants(P, 0, dm, 0, naissance, 0, D + .24, (.36, .5))
 	for sens in (-1, 1):
 		au_dessus_de_l_arche(P, sens * (D / 2 - .12), sens, dm, naissance, cle, h, n=10)
@@ -347,7 +500,7 @@ def porte_ouest(nom="porte_ouest", graine=23):
 	for i in range(10):
 		A, B = voute(i), voute(i + 1)
 		P.face([(*A, -D / 2 + .7), (*A, D / 2 - .7), (*B, D / 2 - .7), (*B, -D / 2 + .7)], [(0, i * .5), (D, i * .5), (D, i * .5 + .5), (0, i * .5 + .5)], "moellon", .7)
-	P.choc("CollisionArche", (0, (cle + h) / 2, 0), (3.2, h - cle, D))
+	P.choc("CollisionArche", (0, (cle + HM) / 2, 0), (3.2, HM - cle, D))
 	for i in range(8):  # la herse, relevée
 		poutre(P, (-1.3 + i * .37, 3.75, -D / 2 + 1.0), (-1.3 + i * .37, 5.2, -D / 2 + 1.0), .07, "fer", faces="xXzZy")
 	for y in (4.05, 4.5):

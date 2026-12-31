@@ -20,6 +20,7 @@ var _dos := Vector3.FORWARD   # depuis Morvan, à l'opposé du héros
 var _centre := Vector3.ZERO    # là où était Morvan
 var _dedans := {}  # id -> le héros y était à l'image d'avant
 var _guet := 0.0
+var _depuis := Vector3.INF     # où était le héros : chaque porte s'y rejoint à pied et le regarde
 
 
 func _init() -> void:
@@ -39,6 +40,8 @@ static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3) -
 	portes.name = NOM
 	portes._centre = centre
 	portes._dos = dos
+	var corps: Node3D = portes.heros()
+	portes._depuis = corps.global_position if corps != null else Vector3.INF
 	portes.noter("portails de Morvan posés autour de %s%s" % [centre.snappedf(0.1), ", les anciens retirés" if ancien != null else ""])
 	portes.ouvrir_ceux_qui_peuvent()
 	return portes
@@ -55,14 +58,15 @@ func ouvrir_ceux_qui_peuvent() -> int:
 		if not fiche.get("si", {}).is_empty() and (memoire == null or not memoire.verifie(fiche["si"])):
 			continue
 		var direction := _dos.rotated(Vector3.UP, deg_to_rad(float(fiche.get("angle_deg", 0.0))))
-		var place := au_sol(_centre + direction * float(fiche.get("distance_m", 9.0)))
+		var voulu := _centre + direction * float(fiche.get("distance_m", 9.0))
+		var place := placer(voulu, str(fiche["id"]))
 		var porte := PortailCrocs.nouveau("vide")
 		porte.name = "Portail_" + str(fiche["id"])
 		porte.set("largeur", float(reglages["portail_m"][0]))
 		porte.set("hauteur", float(reglages["portail_m"][1]))
 		add_child(porte)
 		porte.global_position = place
-		var face := _centre - place
+		var face := (_depuis if _depuis != Vector3.INF else _centre) - place
 		porte.rotation.y = atan2(face.x, face.z)
 		porte.ouvrir()
 		var monde: Dictionary = mondes.get(str(fiche.get("monde", "")), {})
@@ -74,6 +78,37 @@ func ouvrir_ceux_qui_peuvent() -> int:
 		noter("portail de Morvan : %s (%s), %s, %s" % [fiche["id"], fiche.get("nom", ""), place.snappedf(0.1),
 			"ouvert vers « %s »" % fiche["monde"] if ouvert else "sombre, monde « %s » pas encore là" % fiche.get("monde", "")])
 	return ouverts
+
+
+## Là où le héros va à pied, le plus près de [param voulu] : jamais un toit ni le haut d'un mur,
+## rien qui barre l'entrée, assez loin des autres portes. Sinon, près du héros. Au journal.
+func placer(voulu: Vector3, id: String) -> Vector3:
+	var largeur := float(reglages["portail_m"][0])
+	var hauteur := float(reglages["portail_m"][1])
+	var prises: Array = portails.map(func(p: Dictionary) -> Vector3: return (p["noeud"] as Node3D).global_position)
+	var ecart := largeur + float(reglages.get("entre_portails_m", 2.0))
+	if _depuis == Vector3.INF:
+		var sans_heros := au_sol(voulu, voulu.y)
+		noter("portail de %s : pas de héros, posé à %s" % [id, sans_heros.snappedf(0.1)])
+		return sans_heros
+	var par := "carte des chemins" if chemins() != null else "tout droit"
+	var trouve: Variant = place_a_pied(voulu, _depuis, largeur, hauteur, prises, ecart)
+	if trouve != null:
+		noter("portail de %s : sol à pied (%s), %.0f m de la place voulue %s" % [id, par,
+			Vector2(trouve.x - voulu.x, trouve.z - voulu.z).length(), voulu.snappedf(0.1)])
+		return trouve
+	# Près du héros, du côté de la place voulue, puis tout autour de lui.
+	var vers := Vector3(voulu.x - _depuis.x, 0.0, voulu.z - _depuis.z)
+	vers = vers.normalized() if vers.length() > 0.1 else Vector3.FORWARD
+	trouve = place_a_pied(_depuis + vers * (largeur + 2.0), _depuis, largeur, hauteur, prises, ecart)
+	if trouve == null:
+		trouve = place_a_pied(_depuis + vers * (largeur + 2.0), _depuis, largeur, hauteur, [], 0.0)
+	if trouve != null:
+		noter("portail de %s : rien à pied près de %s, posé près du héros (%s), %s" % [id, voulu.snappedf(0.1), par, trouve.snappedf(0.1)])
+		return trouve
+	var faute := au_sol(_depuis + vers * 3.0)
+	noter("portail de %s : aucune place à pied trouvée, posé faute de mieux à côté du héros, %s" % [id, faute.snappedf(0.1)])
+	return faute
 
 
 func _vivre(delta: float) -> void:

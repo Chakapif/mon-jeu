@@ -179,7 +179,7 @@ func _rafraichir() -> void:
 		return
 	var donnees := _joueur()
 	bourse.afficher(donnees.inventaire.pieces)
-	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	var cases: int = donnees.inventaire.nombre_de_cases()
 	place.text = "Sac : %d / %d" % [donnees.inventaire.places_prises(), cases]
 	_vider(liste_stock)
 	for cle in donnees.marchand.articles_de(_pnj.id_pnj):

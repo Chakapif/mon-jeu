@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-313 outils, 0 sans en-tête.
+342 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -65,6 +65,35 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/test_listes.py` | Vérifie les deux listes écrites d'après le dépôt (outils et banque) : python3 outils/depot/test_listes.py |
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
+| `dragons/ailes/assembler.py` | Assemble la bête neuve : corps de la base (posé, bouché, ajusté) + tête, crête, défenses et pointes de la Cethiel du jeu. |
+| `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
+| `dragons/ailes/boucher_npz.py` | Bouche, en bombé, les trous d'une bête rangée en .npz (V, F, COL ou UV, poids) : les sommets neufs prennent les poids et couleurs du plus proche sommet ancien. |
+| `dragons/ailes/cethiel_repos.py` | Écrit la peau de la Cethiel du jeu au repos (repère Blender) : sommets, triangles, matière, os dominant, UV. |
+| `dragons/ailes/comparer.py` | Photographie une base de dragon à la même échelle et dans les mêmes vues que Cethiel, pour les comparer. |
+| `dragons/ailes/conformer.py` | Pose une bête sur le squelette de Cethiel : chaque os de la base est mené sur l'os de même nom (direction, longueur, épaisseur). |
+| `dragons/ailes/conformer2.py` | Pose une bête sur les os de Cethiel d'après un fichier de repères ; peut copier des pattes sur d'autres os, et retirer une partie (la tête). |
+| `dragons/ailes/conformer_os.py` | Pose une bête munie d'os sur ceux de Cethiel : ses propres poids, renommés, disent quel os de Cethiel porte chaque sommet. |
+| `dragons/ailes/cuire.py` | Cuisson de la bête neuve sur un maillage de jeu : la peau close (fine, avec les plaques) est réduite à FACES triangles, dépliée, puis son relief est cuit dans une carte de normales et ses couleurs dans une texture. |
+| `dragons/ailes/extraire.py` | Range l'objet « base » d'un .blend dans un .npz : sommets, triangles, UV par coin, matière par face, chemins des images. |
+| `dragons/ailes/gestes_vues.py` | Planche des gestes : la bête greffée, de trois quarts, au milieu de chacun des gestes demandés, pour voir si la peau suit les os sans se déchirer. |
+| `dragons/ailes/greffer.py` | Greffe la bête cuite sur le squelette du jeu : les os et les dix gestes de boss.glb, sans en changer un nom. |
+| `dragons/ailes/lisser_dos.py` | Lisse fortement le solide près des coupes des ailes (dos, épaules), sans toucher aux pattes ni au ventre. |
+| `dragons/ailes/npz_blend.py` | Range un maillage d'un fichier .npz (sommets, triangles) dans un .blend, pour le regarder. |
+| `dragons/ailes/npz_scene.py` | Fait un .blend avec la bête posée (npz : V, F, UV, images) et, à côté ou superposée, la Cethiel du jeu au repos. |
+| `dragons/ailes/ortho.py` | Vues orthographiques (dessus, côté, face, dos) d'un modèle, pour relever des repères au quadrillage. |
+| `dragons/ailes/ortho_grille.py` | Vues orthographiques quadrillées (côté gauche, dessus, face) d'un .blend en repère de Cethiel (tête vers -y). |
+| `dragons/ailes/os_cethiel.py` | Écrit la place des os de Cethiel au repos (début, fin, parent), d'après boss.glb. |
+| `dragons/ailes/peau_close.py` | Une seule peau close autour de toutes les pièces d'un .blend (corps de la base, tête et pointes de Cethiel) : les surfaces sont posées dans une grille de voxels, les fentes plus étroites que FERME sont refermées, l'intérieur est rempli depuis le dehors, puis la surface est retirée (marching cubes) et adoucie. |
+| `dragons/ailes/planche_silhouettes.py` | Planche de silhouettes : plusieurs bêtes en gris, même longueur (museau-bout de queue), posées au sol, de profil et de trois quarts, mêmes caméra et lumière. |
+| `dragons/ailes/plaques.py` | Les plaques de Cethiel sur la peau close : le relief moyen de la peau du jeu (écailles des flancs, plaques du ventre et du cou), mesuré au-dessus d'elle-même lissée, est reporté le long des normales de la peau neuve, au plus proche point. |
+| `dragons/ailes/recaler.py` | Recale la bête posée sur la peau de la Cethiel du jeu : sa forme lisse vient se poser sur la peau de Cethiel (os par os, champ de déplacement lissé), puis son relief (écailles, épines) est rajouté par-dessus. |
+| `dragons/ailes/refondre.py` | Refond en une seule peau close (remaillage par voxels) les objets d'un .blend : corps de la base et pièces de |
+| `dragons/ailes/sans_ailes.py` | Retire les ailes d'un dragon : réunit ses morceaux et efface les faces que désigne la règle AILE. |
+| `dragons/ailes/silhouette.py` | Donne à la bête posée la silhouette de la Cethiel du jeu, en gardant son relief. |
+| `dragons/ailes/solide.py` | Ferme une bête sans ailes par voxels : surface d'origine, solide sans trous, bouchons aux coupes. |
+| `dragons/ailes/trois_vues.py` | Trois vues à hauteur d'homme, la bête posée au sol : face, profil, trois quarts. |
+| `dragons/ailes/voiles.py` | Retire les restes de membrane : les nappes minces (une face qui en voit une autre, de dos, à moins de EPAIS). |
+| `dragons/ailes/voir.py` | Quatre vues en perspective d'un objet d'un fichier .blend, en gris (ou avec ses couleurs, GRIS=0). |
 | `dragons/alleger_vorndrak.py` | Allège la peau de Vorndrak sans la trouer, et la remet sur ses os. |
 | `dragons/animer_volant.py` | Fabrique assets/dragons/na3ee1/dragon.glb : le modele d'origine plus son vol. |
 | `dragons/animer_vorndrak.py` | Fabrique assets/dragons/vorndrak/dragon.glb : le modèle choisi, plus un squelette et ses gestes. |
@@ -218,7 +247,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `objets/pieces.py` | la forme de chaque objet (voir forge.py). |
 | `objets/ranger.py` | Range les modèles fabriqués dans le jeu, en partageant leurs matières. |
 | `photo_armes.gd` | Une arme ou un objet tenu par le héros, sous tous les angles |
-| `photo_avion.gd` | L'avion du soldat en images, dans la carte d'essai, vu de derrière |
+| `photo_avion.gd` | Un modèle en images, sous plusieurs angles |
 | `photo_modeles/lumiere_jeu.py` | pose dans un mini-projet la lumière de la carte d'essai, prise dans les fichiers du jeu. |
 | `photo_modeles/photo_modeles.py` | une planche de modèles .glb, photographiés par Godot dans la lumière de la carte d'essai. |
 | `photo_modeles/silhouette.py` | silhouette.py <sortie.glb> : une silhouette humaine de 1,80 m, grise et mate, sans visage. |
@@ -292,6 +321,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `squelettes/corps.py` | corps.py [finesse en mm] [variante] : un vieux mort-vivant à partir d'un vrai squelette (BodyParts3D, CC-BY 4.0) : les os, des tendons secs là où étaient les muscles, une peau tendue et déchirée par-dessus, le tout fondu en un seul maillage. |
 | `squelettes/exporter.py` | exporter.py role... |
 | `squelettes/gestes_kk.py` | relève les gestes du jeu : rotation de chaque os depuis la pose T, et déplacement des hanches |
+| `squelettes/hache_en_main.py` | hache_en_main.py allegee.glb sortie.glb longueur prise : une hache prête pour la main d'un draugr (« arme_en_main », pnjs.json) : manche debout, tranchant vers +X, prise à l'origine |
 | `squelettes/habiller.py` | habiller.py variante [triangles] : du maillage fin au corps du jeu : allège, relie aux os, déplie, peint (os taché et fissuré, peau et tendons bruns), met en pose T, range dans brouillons/corps-<v>.blend |
 | `squelettes/lire_os.py` | la liste des os et des muscles pris dans BodyParts3D, et leur lecture (points et triangles, en millimètres) |
 | `squelettes/loin.py` | loin.py modele.glb… : ajoute à un ennemi fini sa version simple, le maillage « Loin » : mêmes os, une seule matière. |

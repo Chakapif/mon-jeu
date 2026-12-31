@@ -1,5 +1,6 @@
 extends MeshInstance3D
-## orbe.gd — L'orbe que le Sorcier lance, à parer : une boule de vide aux veines d'or pâle.
+## orbe.gd — L'orbe que le Sorcier lance, à parer : une boule de vide aux veines violettes.
+## Les couleurs du Néant : c'est le cercle d'or au sol, sous le joueur, qui dit « à parer ».
 ## Elle grossit de chaque tir qu'elle avale. Purement visuel : vide.gd la déplace.
 
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
@@ -16,13 +17,14 @@ var rayon := 0.0:
 var _matiere := ShaderMaterial.new()
 
 
-func _init(metres: float) -> void:
+## [param teinte] : celle de ses veines (sorcier.json, « couleurs », « orbe »).
+func _init(metres: float, teinte: Color) -> void:
 	top_level = true
 	mesh = EffetZone.carre_nu()
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	_matiere.shader = BOULE
 	_matiere.set_shader_parameter("bruit", EffetZone.BRUIT)
-	_matiere.set_shader_parameter("magie", EffetZone.couleur_du_geste("parer"))
+	_matiere.set_shader_parameter("magie", teinte)
 	material_override = _matiere
 	rayon = metres
 

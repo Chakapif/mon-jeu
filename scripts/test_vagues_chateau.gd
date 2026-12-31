@@ -451,9 +451,9 @@ func _mourir_dans_la_foule() -> void:
 	_verifier(not _joueur.personnage.est_vivant(), "la foule l'a tué")
 	var attente := await _attendre_l_ecran(5.0)
 	_verifier(attente > 1.0 and attente < 1.6, "l'écran s'ouvre %.1f s après" % attente)
-	var danseurs := foule.filter(func(e: Node) -> bool: return is_instance_valid(e) and e.est_vivant() and e.danse() and e.lecteur.current_animation.get_file() in e.DANSES + [""])
+	var danseurs := foule.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant() and e.danse() and e.lecteur.current_animation.get_file() in e.DANSES + [""])
 	_verifier(danseurs.size() == foule.size(), "les %d squelettes dansent autour de lui, sur %d %s" % [danseurs.size(), foule.size(),
-		foule.map(func(e: Node) -> Array: return [e.id_pnj, e.danse(), e.lecteur.current_animation, e.etat] if is_instance_valid(e) else [])])
+		foule.map(func(e: Variant) -> Array: return [e.id_pnj, e.danse(), e.lecteur.current_animation, e.etat] if is_instance_valid(e) else [])])
 	var places := danseurs.map(func(e: Node3D) -> Vector3: return e.global_position)
 	var texte: String = _vagues._ecran.texte()
 	_verifier("VAGUE 2" in texte and "Tué par : une foule de" in texte and "Ennemis tués : 31" in texte and "3 min 2" in texte

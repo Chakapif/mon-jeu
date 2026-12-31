@@ -14,8 +14,8 @@
 				-8.0
 			],
 			"rayon_m": 18,
-			"journal": "Rentre à la forteresse, au sud-est de la porte de guerre.",
-			"ou": "dans la cour de la forteresse, au sud-est de la porte de guerre"
+			"journal": "Rentre à la forteresse, dans sa cour.",
+			"ou": "dans la cour de la forteresse"
 		},
 		{
 			"id": "visiteur",
@@ -86,7 +86,12 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "La forteresse est au sud-est de la porte de guerre. Ceux qui restent y rentrent.",
+			"texte": "Ceux qui restent rentrent à la forteresse.",
+			"voix": ""
+		},
+		{
+			"qui": "osric",
+			"texte": "Roland tenait ces murs. Je les tiendrai moins bien.",
 			"voix": ""
 		}
 	]

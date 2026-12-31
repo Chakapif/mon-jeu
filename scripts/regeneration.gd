@@ -16,6 +16,8 @@ extends Node
 ## d'équipement. Pour une attaque donnée qui ne coûte rien, le système de combat
 ## appelle signaler_combat().
 
+const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const DELAI_SANS_COMBAT := 5.0  # secondes
 const DELAI_AU_PLUS_COURT := 1.5  # avant que la vie remonte, cartes comprises
 
@@ -24,6 +26,7 @@ const DELAI_AU_PLUS_COURT := 1.5  # avant que la vie remonte, cartes comprises
 var personnage: Personnage
 
 var _temps_calme := 0.0
+var _a_combattu := false  # depuis que la carte est ouverte
 # Fractions de point pas encore rendues.
 var _cumul_pv := 0.0
 var _cumul_mana := 0.0
@@ -57,6 +60,7 @@ func signaler_combat() -> void:
 	if _temps_calme >= DELAI_SANS_COMBAT:
 		_cumul_mana = 0.0
 	_temps_calme = 0.0
+	_a_combattu = true
 	_cumul_pv = 0.0
 
 
@@ -70,6 +74,11 @@ func _facteur_de_vie() -> float:
 	if joueur == null or joueur.personnage != personnage or not Styles.actif():
 		return 1.0
 	return Styles.valeur(joueur, "regeneration", 1.0)
+
+
+## La même chose, mais fausse à l'ouverture d'une carte, où rien ne s'est encore passé.
+func vient_de_combattre() -> bool:
+	return _a_combattu and en_combat()
 
 
 ## Fait passer [param duree] secondes (appelé à chaque image physique ; les
@@ -108,10 +117,12 @@ func avancer_temps(duree: float) -> void:
 func _vitesse_mana(quand: String) -> float:
 	var secondes := Catalogue.reglage("mana_barre_pleine%s_s" % quand)
 	# La hâte fait partir plus de sorts : la mana suit.
-	var hate := 1.0 + personnage.hate()
+	var rythme := 1.0 + personnage.hate()
+	if quand != "":  # chaque arme a son retour de mana (mana_des_sorts.json)
+		rythme *= ManaDesSorts.retour(ForceDesSorts.colonne_de(personnage.arme_de_combat()))
 	if secondes > 0.0:
-		return personnage.obtenir_mana_max() / secondes * hate
-	return Catalogue.reglage("mana_par_seconde" + quand) * hate
+		return personnage.obtenir_mana_max() / secondes * rythme
+	return Catalogue.reglage("mana_par_seconde" + quand) * rythme
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:

@@ -66,7 +66,7 @@ func _lancer() -> void:
 
 
 func _parties() -> Array:
-	return [_piege, _examens, _attaques, _ligne_au_bord, _signe_de_la_vague, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
+	return [_piege, _examens, _attaques, _ligne_au_bord, _lignes_au_pilote, _encercler_au_pilote, _signe_de_la_vague, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
 		_lave, _vies, _rythme, _combats, _rend_tout, _fantome]
 
 
@@ -258,12 +258,13 @@ func _examens() -> void:
 	await _images(2)
 	var oeuf = _p.oeufs[0]
 	oeuf.cible.subir_degats(500)
-	oeuf.cible.subir_degats(1)
-	_verifier(_p.etat == _p.Etat.OEUF, "deux coups ne suffisent pas, même très forts")
+	for i in 3:
+		oeuf.cible.subir_degats(1)
+	_verifier(_p.etat == _p.Etat.OEUF, "quatre coups ne suffisent pas, même très forts")
 	oeuf.cible.subir_degats(1)
 	await _images(2)
 	_verifier(_p.vie == 1 and _p.etat == _p.Etat.VOL and _pv() == _p.cible.personnage.obtenir_pv_max(),
-		"au troisième il se brise : vie suivante, barre pleine (vie %d, état %d, %d sur %d)" % [
+		"au cinquième il se brise : vie suivante, barre pleine (vie %d, état %d, %d sur %d)" % [
 			_p.vie + 1, _p.etat, _pv(), _p.cible.personnage.obtenir_pv_max()])
 	_verifier(_p.lac.dalles.size() == 2, "il reste moins de dalles")
 	# Vie 2 : l'œuf dérive, une boucle l'arrête.
@@ -390,6 +391,93 @@ func _ligne_au_bord() -> void:
 				"essai %d, ligne %d : à %.0f m du milieu, et elle ne l'a pas touché" % [essai + 1, n + 1, loin])
 			await _images(5)
 	_verifier(_note("ligne de feu à"), "le journal dit où elle est tombée")
+
+
+# Deux joueurs : l'un réagit en 0,35 s et court droit, l'autre une demi-seconde plus tard,
+# en zigzag. [nom, réaction, zigzag]
+const PROFILS := [["normal", 0.35, 0.0], ["moyen", 0.85, 0.6]]
+
+
+# Le pilote, à sa vitesse, emmène la ligne de feu au bord, puis en sort d'un dash. Il part
+# près du milieu, là où il tourne en tirant.
+func _lignes_au_pilote() -> void:
+	print("\n-- Les lignes de feu, au pilote --")
+	for profil: Array in PROFILS:
+		var au_bord := 0
+		var touche := 0
+		var distances := []
+		for n in 5:
+			_base = 60 + n
+			await _ouvrir()
+			var depart := Vector2.from_angle(TAU * n / 5.0 + 0.4) * 6.0
+			_poser(depart.x, depart.y)
+			var pilote := Pilote.new(_joueur, _p)
+			pilote.reaction = profil[1]
+			pilote.zigzag = profil[2]
+			_punitions.clear()
+			_p.attaques.lancer("traversee", _joueur, _boss())
+			var a = _p.attaques.en_cours[0]
+			while a in _p.attaques.en_cours:
+				pilote.jouer(1.0 / 60.0)
+				await _image_suivante()
+			Pilote.tout_relacher()
+			var du_bord: float = _p.rayon() - absf(a.centre.dot(a.direction.orthogonal()))
+			distances.append(snappedf(du_bord, 0.1))
+			au_bord += int(du_bord <= float(_p.fiche["attaques"]["traversee"]["au_bord_m"]))
+			touche += int(_punitions.any(func(e: Array) -> bool: return e[1] == "traversee"))
+		print("  MESURE %s : %d lignes sur 5 au bord, touché %d fois, à %s m du bord" % [profil[0], au_bord, touche, distances])
+		if profil[0] == "normal":
+			_verifier(au_bord >= 4 and touche == 0, "un joueur à sa vitesse en amène au moins quatre sur cinq au bord, sans être touché (%d, %d)" % [au_bord, touche])
+	_verifier(_note("du bord"), "le journal dit à combien du bord elle est tombée")
+
+
+# Paré, il vole bas : le pilote le rattrape et l'encercle avant qu'il reparte.
+func _encercler_au_pilote() -> void:
+	print("\n-- L'encercler, au pilote --")
+	for profil: Array in PROFILS:
+		var pris := 0
+		var temps := []
+		for n in 5:
+			_base = 70 + n
+			await _ouvrir()
+			var lui: Vector2 = _p.lac.a_plat(_boss())
+			var depart := lui + Vector2.from_angle(TAU * n / 5.0) * 8.0
+			depart = depart.limit_length(_p.rayon() - 3.0)
+			_poser(depart.x, depart.y)
+			var pilote := Pilote.new(_joueur, _p)
+			pilote.reaction = profil[1]
+			pilote.zigzag = profil[2]
+			var ecrites := []
+			_p.a_dire.connect(func(phrase: String) -> void: ecrites.append(phrase))
+			_p._sur_parade(_joueur, lui)
+			_p._suite.clear()
+			_p._attaque_dans = 0.0
+			var debut: float = _p.lac.temps
+			var bas := [false]
+			var suivi := []
+			await _jusqu_a(func() -> bool:
+				pilote.jouer(1.0 / 60.0)
+				if Engine.get_physics_frames() % 15 == 0:
+					var o: Node3D = _p.oiseaux[0].corps
+					suivi.append("%.1f:%s d%.1f c%.1f %s v%.1f" % [_p.lac.temps - debut, o.Pose.keys()[o.pose],
+						_p.lac.a_plat(_joueur).distance_to(_p.lac.a_plat(_boss())), _p.lac.a_plat(_joueur).length(),
+						("T" if pilote._tour else "-") + ("S" if _p.lac.est_solide(_p.lac.a_plat(_joueur)) else ""), pilote._allure.length()])
+				bas[0] = bas[0] or _p._bas > 0.0
+				return _p.etat == _p.Etat.PIEGE or bas[0] and _p._bas <= 0.0, 12.0)
+			Pilote.tout_relacher()
+			if _p.etat == _p.Etat.PIEGE:
+				pris += 1
+				temps.append(snappedf(_p.lac.temps - debut, 0.1))
+			else:
+				print("    raté %d : %d tours, %.1f s, à %.1f m de lui, %s" % [n, pilote.tours, _p.lac.temps - debut,
+					_p.lac.a_plat(_joueur).distance_to(_p.lac.a_plat(_boss())),
+					_journal.filter(func(l: String) -> bool: return "boucle" in l or "encercl" in l or "mur" in l)])
+				print("      ", " | ".join(suivi))
+			if n == 0 and profil[0] == "normal":
+				_verifier(ecrites.any(func(e: String) -> bool: return "Encercle" in e), "l'écran dit de l'encercler (%s)" % [ecrites])
+		print("  MESURE %s : encerclé %d fois sur 5, en %s s" % [profil[0], pris, temps])
+		if profil[0] == "normal":
+			_verifier(pris >= 4, "un joueur à sa vitesse le rattrape et l'encercle au moins quatre fois sur cinq (%d)" % pris)
 
 
 # Des ronds de braise partent de l'oiseau, et sont passés sous le joueur avant la vague.
@@ -782,7 +870,7 @@ func _vies() -> void:
 			_verifier(_p.oeufs.size() == 2 and _p.etat == _p.Etat.OEUF, "un faux éclate au premier coup")
 		for oeuf in _p.oeufs.duplicate():
 			if oeuf.vrai:
-				for n in 3:
+				for n in 5:
 					oeuf.cible.subir_degats(10)
 		await _images(3)
 	_verifier(_vaincu == 1 and _p.etat == _p.Etat.VAINCU and is_instance_valid(_p.autel),

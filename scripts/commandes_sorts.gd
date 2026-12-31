@@ -21,7 +21,7 @@ func _ready() -> void:
 		Commandes.ajouter(nom, "tous tes sorts sont prêts tout de suite, coups ultimes compris", rendre)
 	Commandes.ajouter("barre", "range tes sorts : meilleurs, 6 boule de feu, ou annuler", func(mots: PackedStringArray) -> String:
 		return RangementSorts.commande(get_node("/root/Joueur"), mots)["texte"])
-	Commandes.ajouter("talents", "meilleurs : met tes points libres et range ta barre ; annuler : rend tout", func(mots: PackedStringArray) -> String:
+	Commandes.ajouter("talents", "meilleurs : met tes points libres et range ta barre ; annuler : rend tout ; ouvrir arc : la fenêtre", func(mots: PackedStringArray) -> String:
 		return RangementSorts.commande_talents(get_node("/root/Joueur"), mots)["texte"])
 
 

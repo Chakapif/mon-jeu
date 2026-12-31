@@ -28,6 +28,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Nage := preload("res://scripts/nage.gd")
 const LectureDAvance := preload("res://scripts/lecture_d_avance.gd")
 const LimiteRattrapage := preload("res://scripts/limite_rattrapage.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -108,6 +109,8 @@ func _ready() -> void:
 	_nage = Nage.du_heros()
 	LectureDAvance.poser(self)
 	LimiteRattrapage.poser(self)
+	if Catalogue.reglage("bouton_du_moment") > 0.0:
+		BoutonSpecial.de(self)  # l'action du moment, au-dessus de la barre d'objets
 	if Catalogue.systeme_actif("deplacements_fins"):
 		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
 		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")

@@ -7,6 +7,7 @@ extends SceneTree
 ## et sans le rythme : dégâts en 10 s, coups et secondes pour un squelette puis
 ## pour cinq. Affiche le tableau.
 
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -136,7 +137,7 @@ func _info_bulles() -> void:
 		var coup: Dictionary = root.get_node("Joueur").capacite("coup_puissant")
 		var attendu := _p.degats_de(coup["degats"], _p.bonus_de_degats())
 		var part := roundi(100.0 * attendu / root.get_node("Joueur").attaque_automatique())
-		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d %% de ton attaque, soit %d" % [part, attendu] and absi(part - 242) <= 6
+		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d %% de ton attaque, soit %d" % [part, attendu] and absf(part - ForceDesSorts.pour_cent("coup_puissant", "contact")) <= 6.0
 			and texte.contains("Balayage") == (coup["balayage"] > 0.0), "%s : « %s » ; coup puissant « %s »" % [
 				arme, texte, donnees._detail_du_sort("coup_puissant")])
 
@@ -223,17 +224,19 @@ func _dix_secondes() -> void:
 
 # Il est poussé, il revient : la dague ne doit pas y perdre plus que les autres.
 func _contre_un_ennemi_qui_revient() -> void:
-	print("\n-- Un guerrier qui marche, repoussé par les coups, vingt secondes --")
+	print("\n-- Un guerrier qui marche, repoussé par les coups, trois fois vingt secondes --")
 	var totaux := []
 	for arme: String in ARMES:
+		totaux.append(0)
 		_equiper(arme, "commun")
-		var cible := _groupe(1, 1000000)
-		cible[0]._joueur = _joueur
-		cible[0].set_physics_process(true)
-		var bilan: Array = await _tuer(cible, 20.0)
-		totaux.append(_perdu(cible[0]))
-		print("       %s : %d dégâts en %d coups" % [arme, totaux[-1], bilan[0]])
-		_liberer(cible)
+		for essai in 3:  # le hasard des critiques pèse trop sur un seul combat
+			var cible := _groupe(1, 1000000)
+			cible[0]._joueur = _joueur
+			cible[0].set_physics_process(true)
+			var bilan: Array = await _tuer(cible, 20.0)
+			totaux[-1] += _perdu(cible[0])
+			print("       %s : %d dégâts en %d coups" % [arme, _perdu(cible[0]), bilan[0]])
+			_liberer(cible)
 	_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.25,
 		"les trois armes se valent encore (%d, %d, %d)" % totaux)
 

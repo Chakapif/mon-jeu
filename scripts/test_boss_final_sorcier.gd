@@ -16,6 +16,15 @@ const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const HAUT := Vector3(0.0, 900.0, 0.0)
 const JAMAIS := 100000.0
 # La règle commune de la carte d'essai. Elle ne doit pas s'ajouter au prix d'une bascule.
+## Partagé en six morceaux de moins de cinq minutes, chacun lancé à part et en parallèle ; à eux tous, les 385
+## vérifications que le test entier (1228 s d'affilée le 30/12). « -- tout » : toutes les parties d'affilée, comme avant.
+##   test_boss_final_sorcier.gd            le terrain jusqu'aux effets (220 s)
+##   test_boss_final_sorcier_bascule.gd    ton ombre jusqu'aux issues (240 s)
+##   test_boss_final_sorcier_fuite.gd      la dernière fuite, le sceau, la coupure, la vue, la suite (200 s)
+##   test_boss_final_sorcier_regard.gd     le regard, l'ouverture, les fantômes qui attendent (205 s)
+##   test_boss_final_sorcier_fantomes.gd   les fantômes, le rythme des duels 4 à 6 (250 s)
+##   test_boss_final_sorcier_rythme.gd     le rythme, duels 1 à 3 (240 s)
+const MORCEAU := ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets"]
 const CHUTE := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
 
 var _echecs := 0
@@ -30,6 +39,11 @@ var _erreurs: Array = []
 
 func _initialize() -> void:
 	_lancer.call_deferred()
+
+
+## Les parties jouées quand rien n'est demandé ; chaque autre morceau (test_boss_final_sorcier_*.gd) donne les siennes.
+func _morceau() -> Array:
+	return MORCEAU
 
 
 func _verifier(condition: bool, intitule: String) -> void:
@@ -55,10 +69,18 @@ func _lancer() -> void:
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage
-	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
+	# Ce que ton ombre écrit au journal de partie, pour suivre son histoire dans la sortie.
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "ton ombre" in ligne:
+			print("        journal : " + ligne))
+	var seuls := Array(OS.get_cmdline_user_args())  # … -- le_regard : ce test seulement ; … -- tout : tous, d'affilée
+	if "tout" in seuls:
+		seuls = []
+	elif seuls.is_empty():
+		seuls = _morceau()  # rien de demandé : les parties de ce morceau-ci
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
 			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
-			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "les_fantomes",
+			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "le_rythme_fin", "les_fantomes",
 			"les_fantomes_attendent"]:
 		if seuls.is_empty() or nom in seuls:
 			await call("_tester_" + nom)
@@ -549,6 +571,19 @@ func _tester_le_cercle() -> void:
 	await _sauter()
 	await _secondes(1.3)
 	_verifier(_erreurs == ["eau.cercle"], "sauté une seconde trop tôt : touché %s" % [_erreurs])
+	# Dès qu'il saute, elle ne le suit plus : sorti en sautant, elle se referme derrière lui.
+	await _dresser(1)
+	_sorcier._annoncer("cercle")
+	await _secondes(1.4)
+	var avant_le_saut := _joueur.global_position
+	await _sauter()
+	await _images(6)
+	var fige: Vector3 = _sorcier.magies["ombre"]._centre_fige
+	_verifier(fige != Vector3.INF and ((fige - avant_le_saut) * Vector3(1, 0, 1)).length() < 0.5, "il saute : le centre se fige là où il était")
+	await _secondes(0.6)
+	_poser(Vector3(10.0, 0.0, 12.0))  # retombé, il s'en va
+	await _secondes(0.8)
+	_verifier(_erreurs.is_empty(), "sauté puis parti plus loin : elle ne le suit plus, rien %s" % [_erreurs])
 	# Courir ne sert à rien, il suit.
 	await _dresser(1)
 	_sorcier._annoncer("cercle")
@@ -635,39 +670,106 @@ func _effets(magie: Node3D) -> Array:
 func _tester_ton_ombre() -> void:
 	print("\n-- Ton ombre --")
 	await _dresser(0)
-	_sorcier.magies["ombre"].lancer_le_grand()
-	await _secondes(1.0)
-	var trace := _joueur.global_position
-	_poser(Vector3(4.0, 0.0, 12.0))
-	var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
-	_verifier(not ombre.est_la(), "elle n'est pas là tout de suite")
-	await _secondes(2.3)
-	_verifier(ombre.est_la() and ombre._copie.global_position.distance_to(trace) < 0.3, "2,5 s plus tard, elle est où tu étais")
-	await _secondes(0.4)
-	_verifier(ombre._copie.global_position.distance_to(_joueur.global_position) < 0.3 and _erreurs == ["feu.ombre"],
-		"resté sur place : elle te rejoint et te touche %s" % [_erreurs])
-	# Un coup rejoué : le joueur frappe le Sorcier, puis s'en va.
-	await _dresser(0)
-	_sorcier.magies["ombre"].lancer_le_grand()
-	_poser(Vector3(0.0, 0.0, 2.0))
-	await _secondes(1.0)
-	_combat._recharges.clear()
-	_joueur.get_node("Ciblage").choisir(_sorcier)
-	_verifier(_combat.lancer("coup_puissant"), "le joueur frappe")
-	await _secondes(1.0)
-	_joueur.get_node("Ciblage").perdre()
-	var vie: int = _sorcier.personnage.obtenir_pv()
-	_poser(Vector3(10.0, 0.0, 10.0))
-	await _secondes(1.0)
-	_verifier(_sorcier.personnage.obtenir_pv() == vie, "le coup n'est pas encore rejoué")
-	await _secondes(1.6)
-	var perdu: int = vie - _sorcier.personnage.obtenir_pv()
-	_verifier(perdu > 0 and _sorcier.magies["ombre"].ton_ombre.coups_sur_lui == 1, "l'ombre refait le coup : le Sorcier perd %d" % perdu)
-	for i in 2:
-		_sorcier.magies["ombre"].ton_ombre._toucher_le_sorcier(1)
+	var magie: Node3D = _sorcier.magies["ombre"]
+	var fiche: Dictionary = magie.reglages["ton_ombre"]
+	_verifier(magie.lancer_le_grand() and magie.ombres.size() == 1, "elle se détache du joueur")
+	var ombre: CharacterBody3D = magie.ombres[0]
+	var porte: Dictionary = _personnage.equipement.vers_dictionnaire()
+	_verifier(ombre.fantome["equipement"] == porte and str(ombre.arme.get("id", "")) == str(Catalogue.obtenir_objet(porte.get("arme", "")).get("id", "")),
+		"elle tient l'arme du joueur")
+	_verifier(ombre.pv_max == ExamenDegats.vie_pour(ombre, float(fiche["tue_en_s"]), ReglagesBossFinal.SORCIER),
+		"sa vie : %.0f s de coups (%d)" % [fiche["tue_en_s"], ombre.pv_max])
+	var dash: Dictionary = root.get_node("Joueur").capacite("dash")
+	_verifier(not ombre._sait_dasher or is_equal_approx(ombre.reglages["dash"]["recharge_s"], dash["delai_recharge"]), "son dash revient comme le nôtre")
+	await _secondes(float(fiche["naissance_s"]) - 0.4)
+	_verifier(ombre.geste == ombre.Geste.AUCUN and _erreurs.is_empty(), "elle ne fait rien en naissant")
+	# Loin d'elle : elle vient, et frappe.
+	ombre.sorts.assign(ombre.sorts.slice(0, 1))
+	_poser(Vector3(9.0, 0.0, 12.0))
+	var vie := _personnage.obtenir_pv()
+	await _secondes(4.0)
+	_verifier(_personnage.obtenir_pv() < vie and _plat_entre(ombre, _joueur) < 6.0, "elle rejoint le joueur et le blesse (%d)" % (vie - _personnage.obtenir_pv()))
+	await _tester_son_coup_dore(ombre)
+	# Trois de ses coups sur lui : à terre. Elle se fige alors, sans disparaître.
+	_sorcier._annoncer("lances")
+	for i in int(fiche["coups_pour_tomber"]):
+		ombre._toucher_le_sorcier(ombre.sorts[0])
 	_verifier(_sorcier.moment == _sorcier.Moment.A_TERRE and _sorcier.examen.ouvert(), "au troisième coup d'elle, il est à terre")
-	await _secondes(8.1)
-	_verifier(_sorcier.moment == _sorcier.Moment.COMBAT and not _sorcier.examen.ouvert(), "8 s plus tard, il se relève")
+	vie = _personnage.obtenir_pv()
+	await _secondes(2.0)
+	_verifier(magie.ombres == [ombre] and _personnage.obtenir_pv() == vie, "elle est encore là, mais ne frappe plus")
+	await _secondes(6.1)
+	_verifier(_sorcier.moment == _sorcier.Moment.COMBAT, "8 s plus tard, il se relève")
+	# Plusieurs ensemble ; seule la mort les retire.
+	for i in int(fiche["au_plus"]) - 1:
+		_verifier(magie.lancer_le_grand(), "une de plus, sans retirer les autres")
+	_verifier(not magie.lancer_le_grand() and magie.ombres.size() == int(fiche["au_plus"]), "jamais plus de %d" % fiche["au_plus"])
+	if ombre.bouclier_leve():
+		ombre._baisser_la_garde()
+	ombre.subir_degats(ombre.pv_max)
+	_verifier(not ombre in magie.ombres and magie.ombres.size() == int(fiche["au_plus"]) - 1, "tuée, elle part ; les autres restent")
+	await _secondes(float(fiche["allure"]["disparition_s"]) + 0.2)
+	_verifier(not is_instance_valid(ombre), "son corps s'est défait")
+	# Une autre arme : la prochaine l'a, les anciennes gardent la leur.
+	var ancienne: CharacterBody3D = magie.ombres[0]
+	var avant := str(porte.get("arme", ""))
+	_personnage.equipement.retirer_objet("arme")
+	magie.lancer_le_grand()
+	_verifier(str(magie.ombres[-1].fantome["equipement"].get("arme", "")) == "" and str(ancienne.fantome["equipement"].get("arme", "")) == avant,
+		"la suivante a l'arme du moment")
+	if avant != "":
+		_personnage.equipement.equiper_objet("arme", avant)
+	await _tester_ton_ombre_au_bord()
+
+
+# Il se pare comme une griffe, et garde ses distances avec les siennes.
+func _tester_son_coup_dore(ombre: CharacterBody3D) -> void:
+	_oublier()
+	var coup: Dictionary = ombre.reglages["sorts"]["coup_puissant"].merged({"id": "coup_puissant", "rayon_m": 3.0, "portee_m": 2.4, "recharge_s": 4.0}, true)
+	_sorcier._depuis_jaune = _sorcier.JAMAIS
+	_verifier(not ombre._trop_pres_d_une_jaune(coup), "son coup doré est permis")
+	for pare: bool in [false, true]:
+		ombre._tout_lacher("test")
+		_oublier()
+		_poser(ombre.global_position - HAUT + Vector3(1.2, 0.0, 0.0))
+		ombre._commencer(coup, _joueur.global_position - ombre.global_position)
+		_verifier(not _sorcier.jaune_permise(), "le Sorcier retient ses attaques à parer")
+		await _secondes(float(coup["annonce_s"]) - 0.3)
+		if pare:
+			_parer()
+		await _secondes(0.4)
+		_verifier(_erreurs == ([] if pare else ["feu.ombre"]), "%s : %s" % ["paré" if pare else "pas paré", _erreurs])
+	_sorcier._annoncer("griffe")
+	_sorcier._reste = float(coup["annonce_s"])
+	_verifier(ombre._trop_pres_d_une_jaune(coup) and ombre._trop_pres_d_une_jaune(ombre.sorts[0].merged({"annonce_s": coup["annonce_s"]}, true)),
+		"aucun de ses coups ne tombe avec une griffe")
+	_sorcier._interrompre_l_attaque()
+	_oublier()
+
+
+# Elle sort du rouge comme nous ; dans le vide, elle paie et remonte.
+func _tester_ton_ombre_au_bord() -> void:
+	await _dresser(0)
+	var magie: Node3D = _sorcier.magies["ombre"]
+	magie.lancer_le_grand()
+	var ombre: CharacterBody3D = magie.ombres[0]
+	await _secondes(2.0)
+	_sorcier._annoncer("lances")
+	var plan: RefCounted = _sorcier.zone_annoncee()
+	ombre.global_position = _joueur.global_position + Vector3(0.0, 0.1, -1.0)
+	var dedans: bool = plan.emporte(ombre.global_position)
+	await _secondes(2.4)
+	_verifier(dedans and not plan.emporte(ombre.global_position), "elle sort d'une zone annoncée")
+	await _secondes(0.4)
+	_verifier(ombre.personnage.obtenir_pv() == ombre.pv_max, "et ne tombe pas")
+	ombre.global_position = HAUT + Vector3(0.0, -6.0, 0.0)
+	await _images(3)
+	_verifier(ombre.pv_max - ombre.personnage.obtenir_pv() == ceili(ombre.pv_max * 0.25) and ombre.global_position.y > HAUT.y - 0.5,
+		"tombée, elle perd un quart de sa vie et revient au bord")
+
+
+func _plat_entre(a: Node3D, b: Node3D) -> float:
+	return ((a.global_position - b.global_position) * Vector3(1, 0, 1)).length()
 
 
 func _tester_le_vide() -> void:
@@ -825,20 +927,19 @@ func _tester_la_chute() -> void:
 ## Tombé une fois faute de dalle, il court lui aussi vers le violet, un moment.
 func _tester_l_ombre_a_la_bascule() -> void:
 	print("\n-- La bascule : ton ombre --")
-	# Elle reste sur l'autre dalle, puis passe à son tour.
+	# Elle est emportée avec nous, et retombe avec nous.
 	await _dresser(1)
 	var terrain: Node3D = _sorcier.terrain
 	_sorcier.global_position = _place(true)
 	_poser(_place(true) - HAUT + Vector3(0.0, 0.0, 1.0))
 	await _images(5)
 	_sorcier.magies["ombre"].lancer_le_grand()
+	var ombre: CharacterBody3D = _sorcier.magies["ombre"].ombres[0]
 	_sorcier._avant_bascule = 4.0
-	await _secondes(6.9)  # le temps de tomber
-	var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
-	_verifier(terrain.fois == 1 and ombre != null and ombre.est_la() and not ombre.sur_la_dalle_de(_joueur), "à la bascule, ton ombre reste sur l'autre dalle")
-	await _secondes(3.2)  # le même retard que toujours, puis sa propre chute
-	_verifier(ombre.sur_la_dalle_de(_joueur) and ombre._copie.global_basis.y.y > 0.9, "puis elle passe aussi, debout (elle à %.1f m, lui à %.1f m, %s)"
-		% [ombre._copie.global_position.y - HAUT.y, _joueur.global_position.y - HAUT.y, _erreurs])
+	await _secondes(8.5)  # le temps de tomber
+	_verifier(terrain.fois == 1 and is_instance_valid(ombre) and ombre in _sorcier.magies["ombre"].ombres, "à la bascule, ton ombre reste en vie")
+	_verifier(ombre.global_position.y > HAUT.y - 0.5 and terrain.porte(ombre.global_position), "elle est sur la même dalle que le joueur, debout (%.1f m)"
+		% (ombre.global_position.y - HAUT.y))
 
 
 ## Aucun coup sans sortie : le demi-tour porte le joueur, il ne peut alors rien esquiver. Ni son
@@ -846,27 +947,43 @@ func _tester_l_ombre_a_la_bascule() -> void:
 func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 	print("\n-- La bascule : rien ne touche celui qu'elle porte --")
 	var la := Vector3(0.0, 0.0, 14.0)
-	# L'ombre arrive sur lui 0,2 s après le début du demi-tour.
+	# Elle se bat tout près de lui pendant que la bascule approche : rien ne le touche pendant.
 	await _dresser(1)
 	_poser(la + Vector3(3.0, 0.0, 0.0))
 	_sorcier.magies["ombre"].lancer_le_grand()
 	var vu: Dictionary = await _une_bascule(5.0, {2.3: _poser.bind(la)})
-	_verifier(vu["pres"] <= 0.9 and vu["pendant"].is_empty() and vu["vie"] == 0, "ton ombre le rejoint (à %.1f m) : rien %s" % [vu["pres"], vu["pendant"]])
-	_verifier(vu["retenus"] == ["feu/ombre"], "le coup retenu s'écrit au journal %s" % [vu["retenus"]])
-	# Restée la tête en bas, en plein saut, elle le frôle à l'instant où il est lâché.
+	_verifier(vu["fois"] == 1 and vu["pendant"].is_empty() and vu["vie"] == 0, "ton ombre se bat près de lui (à %.1f m) : rien %s" % [vu["pres"], vu["pendant"]])
+	# Rien d'elle ne part qui finirait pendant le demi-tour, vol d'un tir compris.
 	await _dresser(1)
 	_poser(la)
 	_sorcier.magies["ombre"].lancer_le_grand()
-	vu = await _une_bascule(5.0, {1.52: _sauter})
-	_verifier(vu["pres_apres"] <= 0.9 and vu["apres"].is_empty(), "elle le frôle quand il est lâché (à %.1f m) : rien %s" % [vu["pres_apres"], vu["apres"]])
-	# Ses coups rejoués : l'épée de près, un sort de loin.
-	for cas: Array in [["coup_puissant", 1.8], ["boule_de_feu", 7.0]]:
-		await _dresser(1)
-		_poser(la)
-		_sorcier.magies["ombre"].lancer_le_grand()
-		var frapper := func() -> void: _sorcier.magies["ombre"].ton_ombre._retenir_le_coup(root.get_node("Joueur").capacite(cas[0]))
-		vu = await _une_bascule(5.0, {2.35: frapper, 2.3: _poser.bind(la - Vector3(0.0, 0.0, cas[1]))})
-		_verifier(vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"] == ["feu/ombre"], "elle rejoue « %s » vers lui : rien %s, retenu %s" % [cas[0], vu["pendant"], vu["retenus"]])
+	var ombre: CharacterBody3D = _sorcier.magies["ombre"].ombres[0]
+	var marge: float = float(_sorcier.reglages["ombre"]["ton_ombre"]["avant_bascule_s"])
+	var coup := {"genre": "coup_annonce", "annonce_s": 0.95}
+	var tir := {"genre": "tir", "annonce_s": 0.8, "vitesse_projectile": 20.0}
+	_sorcier._avant_bascule = 0.95 + marge + 0.05
+	_verifier(ombre.finit_avant_la_bascule(coup, 2.0) and not ombre.finit_avant_la_bascule(tir, 10.0),
+		"à %.2f s du demi-tour : son coup part, pas son tir de 10 m" % _sorcier._avant_bascule)
+	_sorcier._avant_bascule = 0.9
+	_verifier(not ombre.finit_avant_la_bascule(coup, 2.0), "à 0,9 s : son coup attend")
+	# Lancés quand même pendant le demi-tour : perdus, le doré retenu au journal.
+	_sorcier._avant_bascule = 3.0
+	var vie := 0
+	for i in 8 * 60:
+		if _sorcier.terrain.en_retournement:
+			break
+		_punitions.tout_lever()
+		_personnage.restaurer_tout()
+		vie = _personnage.obtenir_pv()
+		await _images(1)
+	_verifier(_sorcier.terrain.en_retournement and is_instance_valid(ombre), "le demi-tour commence, elle est là")
+	if _sorcier.terrain.en_retournement and is_instance_valid(ombre):
+		ombre._joueur = _joueur
+		ombre._blesser(ombre.sorts[0].merged({"genre": "tir"}, true))
+		ombre._blesser({"id": "coup_puissant", "genre": "coup_annonce"})
+		var retenus: Dictionary = _punitions.get("_retenus")
+		_verifier(_personnage.obtenir_pv() == vie and retenus.get(_joueur, []) == ["feu/ombre"],
+			"ses coups pendant le demi-tour : %d de vie perdue, retenu %s" % [vie - _personnage.obtenir_pv(), retenus.get(_joueur, [])])
 	# Les vrais fantômes, demandés trop tard : leur coup tombe pendant le demi-tour.
 	for cas: Array in [["air", 2.35], ["eau", 2.35], ["feu", 2.35], ["terre", 3.4]]:
 		await _dresser(4)  # au dernier assaut, plus de bascule
@@ -937,8 +1054,10 @@ func _une_bascule(avant_s := 0.0, gestes := {}) -> Dictionary:
 			if _joueur.global_position.y < HAUT.y - 3.0:  # une zone l'a fait tomber
 				_poser(terrain.place_sure(HAUT) - HAUT)
 		await _images(1)
-		var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
-		var loin: float = ombre._copie.global_position.distance_to(_joueur.global_position) if ombre != null and ombre.est_la() else INF
+		var ombres: Array = _sorcier.magies["ombre"].ombres
+		var loin: float = INF
+		for ombre: Node3D in ombres:
+			loin = minf(loin, ombre.global_position.distance_to(_joueur.global_position))
 		if terrain.en_retournement:
 			vu["pres"] = minf(vu["pres"], loin)
 			vu["vie"] = maxi(vu["vie"], vie - _personnage.obtenir_pv())
@@ -1127,9 +1246,10 @@ func _tester_rien_ne_sauve_le_sol() -> void:
 		var passees := 0
 		# Le pied des arches tient toujours, au morceau entier près : on ne descend pas plus bas.
 		var pied := _part_des_arches(terrain.bas)
+		var taille: Dictionary = ReglagesBossFinal.lire("ossature")["sorcier"]
 		while terrain.parts().max() > pied + 0.005 and passees < 300:
 			_sorcier.elements = ReglagesBossFinal.ELEMENTS.slice(0, mini(passees / 12, 4))
-			_sorcier.grandir(2.0 * pow(1.3797, _sorcier.phase()))
+			_sorcier.grandir(float(taille["taille"]) * pow(float(taille["grandit"]), _sorcier.phase()))
 			var attaque: String = ["lances", "croix", "implosion", "rayon"][passees % 4]
 			var ici: Vector3 = terrain.sol_le_plus_proche(HAUT + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf() * 28.0)
 			if ici != Vector3.INF:
@@ -1294,7 +1414,8 @@ func _tester_le_sceau() -> void:
 	_parer()
 	await _secondes(0.6)
 	_verifier(_sorcier._scelles.has("ombre") and not _sorcier._scelles.has("neant"), "paré : il perd la magie d'avant %s" % [_sorcier._scelles])
-	_verifier(_sorcier.magies["ombre"].ton_ombre == null and _attaques_possibles().all(func(nom: String) -> bool: return _sorcier._magie_de[nom] != "ombre"), "ton ombre disparaît, plus de lances")
+	_verifier(_sorcier.magies["ombre"].ombres.size() == 1 and _sorcier.magies["ombre"].ombres[0]._figee()
+		and _attaques_possibles().all(func(nom: String) -> bool: return _sorcier._magie_de[nom] != "ombre"), "ton ombre se fige, plus de lances")
 	_sorcier.sceller("vide")
 	_sorcier._avant_bascule = 2.6
 	await _secondes(1.0)
@@ -1427,7 +1548,7 @@ func _tester_la_coupure() -> void:
 	await _secondes(1.0)
 	_sorcier.incanter()
 	await _images(3)
-	_verifier(_sorcier.magies["ombre"].ton_ombre == null and _sorcier.magies["ombre"].get_child_count() == 0, "ni attaque, ni ombre")
+	_verifier(_sorcier.magies["ombre"].ombres.is_empty() and _sorcier.magies["ombre"].get_child_count() == 0, "ni attaque, ni ombre")
 	_verifier(_sorcier.global_position.distance_to(HAUT) < 0.1, "il est revenu au milieu")
 	await _secondes(3.0)
 	_verifier(_erreurs.is_empty(), "rien ne touche plus")
@@ -1533,31 +1654,34 @@ func _tourner_le_dos(angle: float) -> void:
 	_joueur.camera_rig.rotation.y = atan2(-dehors.x, -dehors.z)
 
 
-func _tester_le_rythme(graine := 7) -> void:
-	print("\n-- Le rythme --")
+## Coupé en deux morceaux : le début et les duels 1 à 3 (le_rythme), puis les duels 4 à 6 (le_rythme_fin). Chaque
+## duel a son propre tirage : les jouer à part ne change rien à ce qu'ils vérifient.
+func _tester_le_rythme(graine := 7, duels := [0, 1, 2]) -> void:
+	print("\n-- Le rythme --" if 0 in duels else "\n-- Le rythme : les duels 4 à 6 --")
 	seed(graine)
-	await _dresser(0, false)
-	for magie: Node3D in _sorcier.magies.values():
-		for attaque: String in magie.attaques("rouge") + magie.attaques("jaune"):
-			_verifier(magie.has_method("_annoncer_" + attaque) and magie.has_method("_frapper_" + attaque), "%s sait s'annoncer et frapper" % attaque)
-	for phase in 5:
-		await _dresser(phase)
-		_verifier(_sorcier._attaques("zone").size() == 4 and _sorcier._attaques("rouge").size() == 1 and _sorcier._attaques("jaune").size() == 4
-			and _sorcier.reglages["phases"][phase]["grands"].size() == 2, "duel %d : ses neuf attaques et ses deux grands sorts" % (phase + 1))
-	_sorcier._sacs.clear()
-	var tirees := []
-	for i in 100:
-		tirees.append(_sorcier._tirer_une("zone")[0])
-	_verifier(_sorcier._attaques("zone").all(func(nom: String) -> bool: return absi(tirees.count(nom) - (40 if nom == "rayon" else 20)) <= 2),
-		"le rayon sort deux fois plus que les trois autres qui cassent le sol : %d fois sur 100" % tirees.count("rayon"))
-	_verifier(range(1, 100).all(func(k: int) -> bool: return tirees[k] != tirees[k - 1]), "jamais deux fois de suite le même")
-	# Celle du sac est impossible : il en prend une autre, mais pas celle qu'il vient de lancer.
-	_sorcier._lancee["zone"] = "implosion"
-	_sorcier._derniere["zone"] = "rayon"
-	_verifier(range(20).all(func(_k: int) -> bool: return _sorcier._une_autre("zone") not in ["implosion", ""]),
-		"celle qui en remplace une autre n'est jamais celle qu'il vient de lancer")
-	_sorcier._lancee.clear()
-	for phase in 6:
+	if 0 in duels:
+		await _dresser(0, false)
+		for magie: Node3D in _sorcier.magies.values():
+			for attaque: String in magie.attaques("rouge") + magie.attaques("jaune"):
+				_verifier(magie.has_method("_annoncer_" + attaque) and magie.has_method("_frapper_" + attaque), "%s sait s'annoncer et frapper" % attaque)
+		for phase in 5:
+			await _dresser(phase)
+			_verifier(_sorcier._attaques("zone").size() == 4 and _sorcier._attaques("rouge").size() == 1 and _sorcier._attaques("jaune").size() == 4
+				and _sorcier.reglages["phases"][phase]["grands"].size() == 2, "duel %d : ses neuf attaques et ses deux grands sorts" % (phase + 1))
+		_sorcier._sacs.clear()
+		var tirees := []
+		for i in 100:
+			tirees.append(_sorcier._tirer_une("zone")[0])
+		_verifier(_sorcier._attaques("zone").all(func(nom: String) -> bool: return absi(tirees.count(nom) - (40 if nom == "rayon" else 20)) <= 2),
+			"le rayon sort deux fois plus que les trois autres qui cassent le sol : %d fois sur 100" % tirees.count("rayon"))
+		_verifier(range(1, 100).all(func(k: int) -> bool: return tirees[k] != tirees[k - 1]), "jamais deux fois de suite le même")
+		# Celle du sac est impossible : il en prend une autre, mais pas celle qu'il vient de lancer.
+		_sorcier._lancee["zone"] = "implosion"
+		_sorcier._derniere["zone"] = "rayon"
+		_verifier(range(20).all(func(_k: int) -> bool: return _sorcier._une_autre("zone") not in ["implosion", ""]),
+			"celle qui en remplace une autre n'est jamais celle qu'il vient de lancer")
+		_sorcier._lancee.clear()
+	for phase: int in duels:
 		seed(graine + 10 * phase)  # chaque duel a son tirage, quoi qu'aient tiré ceux d'avant
 		await _dresser(phase, true)
 		var fiche: Dictionary = _sorcier.reglages["phases"][phase]
@@ -1617,7 +1741,7 @@ func _tester_le_rythme(graine := 7) -> void:
 			pendant_la_lueur += int(sorte != "" and eclaire)
 			if eclaire and not eclairait:
 				lueurs.append(i / 60.0)
-			if _sorcier.magies["ombre"].ton_ombre != null:
+			if not _sorcier.magies["ombre"].ombres.is_empty():
 				grands["ombre"] = true
 			if _sorcier.magies["neant"].l_occupe():
 				if not oeil:
@@ -1675,6 +1799,10 @@ func _tester_le_rythme(graine := 7) -> void:
 			suite.size(), zones.size(), suite.count("cercle"), jaunes.size(), repetees])
 		_verifier(plus_long_vide <= 155, "jamais plus de 2,5 s de calme")
 		_verifier(fiche["grands"].size() == 0 or not grands.is_empty(), "un grand sort au moins %s" % [grands.keys()])
+
+
+func _tester_le_rythme_fin() -> void:
+	await _tester_le_rythme(7, [3, 4, 5])
 
 
 ## Ce que le Sorcier regarde dans combat_final.gd.

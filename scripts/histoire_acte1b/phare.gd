@@ -18,8 +18,29 @@ const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Obstacles := preload("res://scripts/obstacles_visibles.gd")
 
 const QUETE := "04_le_phare"
+const MARCHES := [-0.4, -0.3, 5]  # l'escalier cassé : premier angle, pas, combien
+
+
+# Le faisceau dans la nuit : fort au feu, qui s'efface au loin ; plus net vu de côté.
+const RAYON := """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec3 couleur : source_color;
+uniform float longueur = 70.0;
+uniform float force = 0.5;
+varying float loin;
+void vertex() {
+	loin = clamp(VERTEX.y / longueur + 0.5, 0.0, 1.0);
+}
+void fragment() {
+	float cote = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	ALBEDO = couleur;
+	ALPHA = force * pow(1.0 - loin, 1.4) * cote;
+}
+"""
 
 
 ## À la place de navigation_ennemis.gd : la tour n'est pas dans la carte des chemins. Elle
@@ -67,6 +88,7 @@ var _temps := 0.0
 var _etape := ""
 var _gardien_leve := false                    # celle de la quête 4 en cours, "" sinon
 var _proche := false
+var _en_haut_trop_tot := false  # monté avant d'ouvrir la porte : dit une fois
 
 
 func _init(les_reglages: Dictionary) -> void:
@@ -89,6 +111,7 @@ func _ready() -> void:
 	_ecrire_sur_le_mur()
 	_poser_le_gardien()
 	_poser_les_epaves()
+	_faucher_l_herbe.call_deferred()
 	if allume:
 		_allumer(false)
 	_noter("phare : bâti en %s, porte %s, feu %s" % [get_node("/root/Debug").lieu(global_position),
@@ -133,8 +156,15 @@ func suivre(etape: String, heros: Node3D) -> void:
 		"porte":
 			if porte_ouverte:
 				_passage("porte", "porte murée ouverte")
+			elif not _en_haut_trop_tot and au_sommet(local):
+				# Monté par la rampe du dehors sans ouvrir la porte : le foyer ne prend pas encore.
+				_en_haut_trop_tot = true
+				_noter("phare : en haut, la porte encore murée")
+				var histoire := get_node_or_null("/root/Histoire")
+				if histoire != null and histoire.get("deroulement") != null:
+					histoire.deroulement._dire([{"qui": "", "texte": str(reglages["sommet"]["sans_la_porte"]), "voix": ""}])
 		"sommet":
-			if local.y > hauteur - 1.0 and Vector2(local.x, local.z).length() < float(reglages["tour"]["rayon_m"]) + 0.6:
+			if au_sommet(local):
 				_passage("sommet", "sommet du phare")
 		"allumer":
 			if allume:
@@ -145,6 +175,24 @@ func suivre(etape: String, heros: Node3D) -> void:
 			elif not _gardien_leve:
 				_gardien_leve = true
 				_lever_le_gardien()
+
+
+# En haut : sur la dalle, ou sur le palier et le rebord plein, assez loin des deux bouts du
+# parapet pour que l'épaule du héros n'y touche pas. De là, droit vers le foyer, rien ne bute.
+# Plus bas, la tour et le parapet sont entre lui et le foyer : on ne lui dit pas encore d'y aller.
+func au_sommet(local: Vector3) -> bool:
+	var rampe: Dictionary = reglages["rampe"]
+	var a_plat := Vector2(local.x, local.z).length()
+	var dalle := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
+	if a_plat > float(rampe["rayon_m"]) + float(rampe["largeur_m"]) / 2.0 + 0.4 or local.y < hauteur - 1.2:
+		return false
+	if local.y > hauteur - 0.3 and a_plat < dalle - 0.3:
+		return true  # dans le parapet
+	var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
+	var angle := atan2(local.z, local.x)
+	var marge := deg_to_rad(10.0)
+	return fposmod(fin - angle, TAU) <= deg_to_rad(float(rampe.get("rebord_deg", 32.0))) - marge \
+		or fposmod(angle - fin, TAU) <= float(rampe.get("parapet_apres_palier_rad", 0.6)) - marge
 
 
 func _passage(etape: String, texte: String) -> void:
@@ -184,11 +232,12 @@ func _batir_la_tour() -> void:
 	sol.material_override = _pierre
 	sol.position.y = 0.05
 	add_child(sol)
-	for i in 5:
-		var a := PI * 0.8 + i * 0.32
+	# Contre le mur, à droite en entrant : rien ne passe entre le gardien et qui entre.
+	for i in int(MARCHES[2]):
+		var a := float(MARCHES[0]) + i * float(MARCHES[1])
 		var marche := Vector3(cos(a), 0.0, sin(a)) * (r - 0.9) + Vector3.UP * (0.25 + i * 0.32)
 		_bloc(corps, Vector3(1.1, 0.25, 0.7), marche, -a)
-	var debris := [Vector3(-0.6, 0.12, 0.9), Vector3(0.3, 0.1, 1.4), Vector3(-1.2, 0.1, -0.2)]
+	var debris := [Vector3(0.3, 0.1, 1.6), Vector3(0.9, 0.1, -0.9)]
 	for d: Vector3 in debris:
 		_bloc(corps, Vector3(0.7, 0.22, 0.45), d, d.x * 2.0)
 
@@ -281,8 +330,141 @@ func _batir_la_rampe() -> void:
 		var tangente := Vector3(-R * sin(a), k, R * cos(a)).normalized()
 		var base := Basis(radial, tangente.cross(radial), tangente)
 		var centre := radial * R + Vector3.UP * (t * hauteur - 0.15)
-		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois)
+		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois, false)
+		# Là où elle est basse, un socle en pente jusqu'au sol : on y monte de côté. Plus haut,
+		# sa tranche est un mur qui se voit.
+		if t * hauteur < 1.1:
+			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12))
+	var fin := depart + tours * TAU
+	_batir_le_dessus(corps, depart, fin, R, float(fiche["largeur_m"]), k)
+	# En haut, un palier plat au niveau de la dalle du sommet : on y passe de la rampe sans
+	# buter, puis on va droit vers le foyer.
+	var palier := Vector3(float(fiche["largeur_m"]) + 1.0, 0.3, 2.4)
+	var sens := Vector3(-sin(fin + 0.25), 0.0, cos(fin + 0.25))
+	var milieu := Vector3(cos(fin + 0.25), 0.0, sin(fin + 0.25)) * (R - 0.5) + Vector3.UP * (hauteur - 0.15)
+	_bloc_oriente(corps, palier, Transform3D(Basis.looking_at(-sens, Vector3.UP), milieu), bois)
+	_batir_le_rebord(corps, fin)
 
+
+# Ce qui porte le héros sur la rampe : une bande continue sur l'hélice, par pas de 3°, chaque
+# morceau bord à bord avec le suivant. Les dalles droites ne sont que l'image : posées sur la
+# tangente, elles suivent l'hélice au milieu, mais contre la tour (son bord monte plus vite)
+# chaque joint faisait une marche de 4 à 7 cm, où le héros butait parfois.
+func _batir_le_dessus(corps: StaticBody3D, depart: float, fin: float, R: float, largeur: float, monte: float) -> void:
+	var pas := deg_to_rad(3.0)
+	var a := depart
+	while a < fin - 0.0001:
+		var b := minf(a + pas, fin)
+		var points := PackedVector3Array()
+		for angle: float in [a, b]:
+			var y := (angle - depart) * monte
+			var radial := Vector3(cos(angle), 0.0, sin(angle))
+			for r: float in [R - largeur / 2.0, R + largeur / 2.0]:
+				points.append(radial * r + Vector3.UP * y)
+				points.append(radial * r + Vector3.UP * (y - 0.3))
+		var forme := CollisionShape3D.new()
+		var coque := ConvexPolygonShape3D.new()
+		coque.points = points
+		forme.shape = coque
+		corps.add_child(forme)
+		a = b
+
+
+# Les derniers degrés de la rampe montent en pente douce jusqu'à la dalle, sur presque toute
+# sa largeur : sur les rebord_deg du bout, on y tourne vers le foyer quand on veut, la pente en
+# travers reste sous 30°. Avant, sur rebord_naissance_deg, le rebord naît à ras de la rampe et
+# monte doucement, en ligne droite contre la tour ; là, entre lui et la dalle, la tour et le
+# parapet font un mur. Contre la tour, une bande à plat : aucun coin de pan ne dépasse. Plein
+# jusqu'à la rampe : aucun creux dessous.
+func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
+	var fiche: Dictionary = reglages["rampe"]
+	var R := float(fiche["rayon_m"])
+	var monte := hauteur / (float(fiche["tours"]) * TAU)  # par radian
+	var dalle := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
+	var dedans := dalle - 0.3
+	var bande := dalle + 0.25  # au-delà des coins des pans
+	var dehors := R + float(fiche["largeur_m"]) / 2.0 - 0.15
+	var plein := deg_to_rad(float(fiche.get("rebord_deg", 32.0)))
+	var naissance := deg_to_rad(float(fiche.get("rebord_naissance_deg", 80.0)))
+	var pas := deg_to_rad(4.0)
+	var a := fin - plein - naissance
+	while a < fin - 0.001:
+		var b := minf(a + pas, fin)
+		var plat_haut := []
+		var plat_bas := []
+		var pente_haut := []
+		var pente_bas := []
+		for angle: float in [a, b]:
+			var rampe := hauteur - (fin - angle) * monte
+			# Contre la tour, le bord monte en ligne droite, de la rampe à la dalle : il quitte la
+			# rampe sans pli (7°), jamais plus raide que sa moyenne (24°).
+			var part := clampf((angle - (fin - plein - naissance)) / naissance, 0.0, 1.0)
+			var y_dedans := lerpf(hauteur - (plein + naissance) * monte, hauteur, part)
+			var radial := Vector3(cos(angle), 0.0, sin(angle))
+			var dessous := Vector3.UP * (rampe - 0.35)
+			plat_haut.append([radial * dedans + Vector3.UP * y_dedans, radial * bande + Vector3.UP * y_dedans])
+			plat_bas.append([radial * dedans + dessous, radial * bande + dessous])
+			pente_haut.append([radial * bande + Vector3.UP * y_dedans, radial * dehors + Vector3.UP * rampe])
+			pente_bas.append([radial * bande + dessous, radial * dehors + dessous])
+		for quoi: Array in [[plat_haut, plat_bas], [pente_haut, pente_bas]]:
+			var haut: Array = quoi[0]
+			var bas: Array = quoi[1]
+			_prisme(corps, [haut[0][0], haut[1][0], haut[1][1], haut[0][1]], [bas[0][0], bas[1][0], bas[1][1], bas[0][1]], "Rebord")
+		a = b
+	# Le parapet : de l'autre côté du palier jusqu'à là où le rebord est plein.
+	var de := fin + float(fiche.get("parapet_apres_palier_rad", 0.6))
+	var jusqu_a := fin + TAU - plein
+	var parapet_pas := deg_to_rad(10.0)
+	var c := de
+	while c < jusqu_a - 0.001:
+		var d := minf(c + parapet_pas, jusqu_a)
+		var m := (c + d) / 2.0
+		var longueur := 2.0 * (dalle - 0.12) * sin((d - c) / 2.0) * 1.06
+		var ou := Transform3D(Basis(Vector3.UP, -m), Vector3(cos(m), 0.0, sin(m)) * (dalle - 0.12) + Vector3.UP * (hauteur + 0.45))
+		_bloc_oriente(corps, Vector3(0.24, 0.9, longueur), ou, _pierre)
+		c = d
+
+
+# Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
+# côté, on y monte, rien ne bute sur la tranche basse d'une dalle (obstacles_visibles.gd).
+func _socle(corps: StaticBody3D, dalle: Transform3D, taille: Vector3) -> void:
+	var pente := tan(deg_to_rad(30.0))
+	var haut := []
+	var bas := []
+	for coin: Vector2i in [Vector2i(-1, -1), Vector2i(-1, 1), Vector2i(1, 1), Vector2i(1, -1)]:  # (bout, flanc)
+		var dessus: Vector3 = dalle * Vector3(coin.y * taille.x / 2.0, taille.y / 2.0, coin.x * taille.z / 2.0)
+		var ecart: Vector3 = dalle.basis.x.normalized() * coin.y * (maxf(dessus.y, 0.0) / pente + 0.05)
+		haut.append(dessus)
+		bas.append(Vector3(dessus.x + ecart.x, -0.3, dessus.z + ecart.z))
+	_prisme(corps, haut, bas, "Socle")
+
+
+# Un bloc de pierre à six faces : [param haut] et [param bas], quatre coins chacun, dans le
+# même ordre. Il se voit et il porte.
+func _prisme(corps: StaticBody3D, haut: Array, bas: Array, nom: String) -> void:
+	var faces := [haut, [bas[0], bas[3], bas[2], bas[1]]]
+	for k in 4:
+		faces.append([haut[k], bas[k], bas[(k + 1) % 4], haut[(k + 1) % 4]])
+	var trace := SurfaceTool.new()
+	trace.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := PackedVector3Array()
+	for face: Array in faces:
+		for k in [0, 1, 2, 0, 2, 3]:
+			trace.add_vertex(face[k])
+		points.append_array(PackedVector3Array(face))
+	trace.generate_normals()
+	var vue := MeshInstance3D.new()
+	vue.name = nom
+	vue.mesh = trace.commit()
+	var pierre := _pierre.duplicate() as StandardMaterial3D
+	pierre.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
+	vue.material_override = pierre
+	corps.add_child(vue, true)
+	var forme := CollisionShape3D.new()
+	var coque := ConvexPolygonShape3D.new()
+	coque.points = points
+	forme.shape = coque
+	corps.add_child(forme)
 
 func _batir_le_sommet() -> void:
 	var r := float(reglages["tour"]["rayon_m"]) + float(reglages["tour"]["epaisseur_m"]) / 2.0
@@ -346,38 +528,140 @@ func _batir_le_sommet() -> void:
 	foyer.fait.connect(_allumer.bind(true))
 
 
+# L'herbe de la lande suit le terrain, donc aussi dans la tour : son image du sol dit
+# « pas ici » (comme le tumulus).
+func _faucher_l_herbe() -> void:
+	var rayon := float(reglages["tour"]["rayon_m"]) + 0.2
+	var fauchees := 0
+	for lande: Node in get_tree().get_nodes_in_group("herbe_lande"):
+		var matiere := lande.get("herbe").material_override as ShaderMaterial if lande.get("herbe") != null else null
+		var image: Texture2D = matiere.get_shader_parameter("masque") if matiere != null else null
+		var masque: Image = image.get_image() if image != null else null
+		if masque == null:
+			continue
+		var zone: Vector4 = matiere.get_shader_parameter("zone")
+		var pas := Vector2(zone.z / masque.get_width(), zone.w / masque.get_height())
+		var ici := Vector2(global_position.x - zone.x, global_position.z - zone.y)
+		for x in range(maxi(int((ici.x - rayon) / pas.x), 0), mini(ceili((ici.x + rayon) / pas.x), masque.get_width())):
+			for y in range(maxi(int((ici.y - rayon) / pas.y), 0), mini(ceili((ici.y + rayon) / pas.y), masque.get_height())):
+				if ((Vector2(x, y) + Vector2.ONE * 0.5) * pas).distance_to(ici) < rayon:
+					var teinte := masque.get_pixel(x, y)
+					teinte.g = 0.0
+					masque.set_pixel(x, y, teinte)
+					fauchees += 1
+		matiere.set_shader_parameter("masque", ImageTexture.create_from_image(masque))
+	_noter("phare : l'herbe fauchée dans la tour (%d points)" % fauchees)
+
+
 # --- Le mur du dedans ------------------------------------------------------------
 
 func _ecrire_sur_le_mur() -> void:
 	var fiche: Dictionary = reglages["ecrit"]
-	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.02
-	var n := int(reglages["tour"]["pans"])
+	var tour: Dictionary = reglages["tour"]
+	var n := int(tour["pans"])
+	var dedans := float(tour["rayon_m"]) - float(tour["epaisseur_m"]) / 2.0  # la face du dedans, plate
+	var large := 2.0 * dedans * tan(PI / n) * 0.84  # un pan, sans ses coins : rien n'y est coupé
+	var texte := str(fiche["texte"])
+	var mains: Array[Font] = []
+	for chemin in fiche.get("mains", []):
+		if ResourceLoader.exists(str(chemin)):
+			mains.append(load(str(chemin)))
+	if mains.is_empty():
+		mains.append(ThemeDB.fallback_font)
+	var pixel := float(fiche.get("pixel_m", 0.0035))
+	var tailles: Array = fiche.get("tailles", [22, 50])
+	var encres: Array = fiche.get("encres", [[0.78, 0.76, 0.7]])
+	var du_gardien := n / 2  # le pan du fond, en face de la porte : le gardien y a le front
 	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 4  # la même main, le même mur, à chaque partie
-	for i in int(fiche["fois"]):
-		var a := hasard.randf_range(TAU / n * 0.7, TAU - TAU / n * 0.7)  # pas sur la porte
-		var y := hasard.randf_range(float(fiche["de_y"]), float(fiche["a_y"]))
-		var place := Vector3(cos(a) * r, y, sin(a) * r)
+	hasard.seed = 4  # le même mur, à chaque partie
+	var pris := {}  # pan -> les places déjà écrites
+	var sous_l_escalier := []
+	for i in int(MARCHES[2]):
+		sous_l_escalier.append(wrapi(roundi((float(MARCHES[0]) + i * float(MARCHES[1])) / (TAU / n)), 0, n))
+	var ecrits := 0
+	for _essai in int(fiche["fois"]) * 40:
+		if ecrits >= int(fiche["fois"]):
+			break
+		var pan := hasard.randi_range(1, n - 1)  # pas sur la porte
+		var police: Font = mains[hasard.randi_range(0, mains.size() - 1)]
+		var taille := hasard.randi_range(int(tailles[0]), int(tailles[1]))
+		var mesure := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille) * pixel
+		if mesure.x > large:
+			taille = int(taille * large / mesure.x)
+			mesure = police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille) * pixel
+		var penche := hasard.randf_range(-0.06, 0.06)
+		var l := mesure.x * cos(penche) + mesure.y * absf(sin(penche))
+		var h := mesure.x * absf(sin(penche)) + mesure.y * cos(penche)
+		if l > large:
+			continue
+		var u := hasard.randf_range(-(large - l) / 2.0, (large - l) / 2.0)
+		var y := hasard.randf_range(float(fiche["de_y"]) + h / 2.0, float(fiche["a_y"]) - h / 2.0)
+		var place := Rect2(u - l / 2.0, y - h / 2.0, l, h)
+		if pan == du_gardien and place.position.y < float(fiche.get("libre_sous_m", 2.2)):
+			continue  # derrière lui, rien : son front touche la pierre nue
+		if pan in sous_l_escalier and place.position.y < 2.0:
+			continue  # les marches le cacheraient
+		var libre := true
+		for autre: Rect2 in pris.get(pan, []):
+			if autre.grow(0.025).intersects(place):
+				libre = false
+				break
+		if not libre:
+			continue
+		pris[pan] = pris.get(pan, []) + [place]
+		var a := TAU * pan / n
+		var radial := Vector3(cos(a), 0.0, sin(a))
 		var ecrit := Label3D.new()
-		ecrit.text = str(fiche["texte"])
-		ecrit.font_size = hasard.randi_range(26, 52)
-		ecrit.pixel_size = 0.004
-		ecrit.modulate = Color(0.78, 0.76, 0.7, hasard.randf_range(0.45, 0.85))
+		ecrit.text = texte
+		ecrit.font = police
+		ecrit.font_size = taille
+		ecrit.pixel_size = pixel
 		ecrit.outline_size = 0
+		var encre: Array = encres[hasard.randi_range(0, encres.size() - 1)]
+		var use := hasard.randf_range(0.55, 1.0)  # usé : la pierre reprend le dessus
+		ecrit.modulate = Color(encre[0], encre[1], encre[2]).lerp(Color(tour["pierre"][0], tour["pierre"][1], tour["pierre"][2]), 1.0 - use)
 		ecrit.double_sided = false
 		ecrit.shaded = true
+		ecrit.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS  # dans la pierre : rien ne passe devant ce qui est devant
 		add_child(ecrit)
-		ecrit.position = place
-		ecrit.look_at(to_global(place * 2.0 - Vector3(0.0, y, 0.0)), Vector3.UP)
-		ecrit.rotate_object_local(Vector3.FORWARD, hasard.randf_range(-0.12, 0.12))
-	# Une bougie, presque finie, au pied du mur.
+		ecrit.basis = Basis.looking_at(radial, Vector3.UP)  # lisible du dedans
+		ecrit.position = radial * (dedans - 0.006) + Vector3(-radial.z, 0.0, radial.x) * u + Vector3.UP * y
+		ecrit.rotate_object_local(Vector3.FORWARD, penche)
+		ecrits += 1
+	# Une bougie, presque finie, à ses pieds. C'est la seule lumière.
+	var fiche_bougie: Dictionary = fiche.get("bougie", {})
+	var cire := MeshInstance3D.new()
+	var bout := CylinderMesh.new()
+	bout.top_radius = 0.04
+	bout.bottom_radius = 0.045
+	bout.height = 0.16
+	cire.mesh = bout
+	cire.material_override = _matiere([0.82, 0.78, 0.66])
+	cire.position = Vector3(-dedans + 0.6, 0.18, 0.45)
+	add_child(cire)
+	var flamme := MeshInstance3D.new()
+	var goutte := SphereMesh.new()
+	goutte.radius = 0.025
+	goutte.height = 0.08
+	flamme.mesh = goutte
+	var feu := StandardMaterial3D.new()
+	feu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	feu.albedo_color = Color(1.0, 0.8, 0.45)
+	feu.emission_enabled = true
+	feu.emission = Color(1.0, 0.7, 0.35)
+	feu.emission_energy_multiplier = 6.0
+	flamme.material_override = feu
+	flamme.position = cire.position + Vector3.UP * 0.12
+	add_child(flamme)
 	var bougie := OmniLight3D.new()
-	bougie.light_color = Color(1.0, 0.7, 0.4)
-	bougie.light_energy = 0.9
-	bougie.omni_range = 5.0
-	bougie.position = Vector3(-r + 0.5, 0.3, 0.4)
+	bougie.light_color = Color(1.0, 0.68, 0.38)
+	bougie.light_energy = float(fiche_bougie.get("energie", 1.8))
+	bougie.omni_range = float(fiche_bougie.get("portee_m", 6.0))
+	bougie.shadow_enabled = true  # le gardien, grand sur le mur
+	bougie.position = flamme.position + Vector3.UP * 0.05
 	add_child(bougie)
 	_bougie = bougie
+	_noter("phare : « %s » écrit %d fois sur %d" % [texte, ecrits, int(fiche["fois"])])
 
 
 # --- Le gardien ----------------------------------------------------------------------
@@ -386,7 +670,7 @@ func _ecrire_sur_le_mur() -> void:
 func _poser_le_gardien() -> void:
 	if allume or _memoire().est_mort("gardien_phare"):
 		return
-	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.45
+	var r := float(reglages["tour"]["rayon_m"]) - float(reglages["tour"]["epaisseur_m"]) / 2.0 - 0.32
 	_creer_le_gardien(Vector3(-r, 0.1, 0.0))
 	gardien.distance_detection = 0.0
 	if gardien.get("modele_racine") != null:
@@ -489,17 +773,45 @@ func _allumer(maintenant: bool) -> void:
 	lumiere.light_color = couleur
 	lumiere.light_energy = float(fiche["energie"])
 	lumiere.omni_range = float(fiche["portee_m"])
-	lumiere.shadow_enabled = true
+	lumiere.shadow_enabled = false  # la dalle du sommet n'arrête pas la lueur : la côte la voit
 	_feu.add_child(lumiere)
+	# Deux faisceaux, dos à dos, qui tournent : on les voit dans la nuit, et leur lumière
+	# passe sur la côte et sur les épaves.
 	_faisceau = Node3D.new()
 	_faisceau.name = "Faisceau"
 	_feu.add_child(_faisceau)
-	var spot := SpotLight3D.new()
-	spot.light_color = couleur
-	spot.light_energy = float(fiche["energie"]) * 2.0
-	spot.spot_range = float(fiche["faisceau_m"])
-	spot.spot_angle = 9.0
-	_faisceau.add_child(spot)
+	var long := float(fiche.get("faisceau_vu_m", 70.0))
+	var rayon := ShaderMaterial.new()
+	rayon.shader = Shader.new()
+	rayon.shader.code = RAYON
+	rayon.set_shader_parameter("couleur", couleur)
+	rayon.set_shader_parameter("longueur", long)
+	rayon.set_shader_parameter("force", float(fiche.get("faisceau_force", 0.5)))
+	for cote in 2:
+		var axe := Node3D.new()
+		axe.rotation = Vector3(-deg_to_rad(float(fiche.get("faisceau_penche_deg", 9.0))), PI * cote, 0.0)
+		_faisceau.add_child(axe)
+		var spot := SpotLight3D.new()
+		spot.light_color = couleur
+		spot.light_energy = float(fiche["energie"]) * 2.5
+		spot.spot_range = float(fiche["faisceau_m"])
+		spot.spot_angle = float(fiche.get("faisceau_angle_deg", 7.0))
+		spot.spot_attenuation = 0.6
+		axe.add_child(spot)
+		var cone := MeshInstance3D.new()
+		var tube := CylinderMesh.new()
+		tube.bottom_radius = 0.45
+		tube.top_radius = long * tan(deg_to_rad(spot.spot_angle))
+		tube.height = long
+		tube.cap_top = false
+		tube.cap_bottom = false
+		tube.radial_segments = 24
+		cone.mesh = tube
+		cone.material_override = rayon
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cone.rotation.x = -PI / 2.0  # son axe le long du faisceau, l'étroit au feu
+		cone.position.z = -long / 2.0
+		axe.add_child(cone)
 	if maintenant:
 		var son := str(fiche.get("son", ""))
 		if son != "" and has_node("/root/Sons"):
@@ -510,7 +822,12 @@ func _allumer(maintenant: bool) -> void:
 func _process(delta: float) -> void:
 	_temps += delta
 	if _bougie != null:  # elle tremble, presque finie
-		_bougie.light_energy = 0.9 * (0.75 + 0.15 * sin(_temps * 7.3) + 0.1 * sin(_temps * 17.9 + 1.3))
+		_bougie.light_energy = float(reglages["ecrit"].get("bougie", {}).get("energie", 1.8)) * (0.75 + 0.15 * sin(_temps * 7.3) + 0.1 * sin(_temps * 17.9 + 1.3))
+	if is_instance_valid(gardien) and not allume and gardien.est_vivant() \
+			and gardien.personnage.obtenir_pv() >= gardien.personnage.obtenir_pv_max():
+		var barre := gardien.get_node_or_null("BarreVie") as Node3D  # rien ne dit qu'il se battra
+		if barre != null:
+			barre.visible = false
 	if _faisceau != null:
 		_faisceau.rotate_y(TAU * delta / float(reglages["feu"]["tour_s"]))
 
@@ -593,13 +910,15 @@ func _bloc(corps: StaticBody3D, taille: Vector3, centre: Vector3, tour_y: float)
 	_bloc_oriente(corps, taille, Transform3D(Basis(Vector3.UP, tour_y), centre), _pierre)
 
 
-func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matiere: Material) -> void:
-	var forme := CollisionShape3D.new()
-	var boite := BoxShape3D.new()
-	boite.size = taille
-	forme.shape = boite
-	forme.transform = ou
-	corps.add_child(forme)
+## [param choc] faux : l'image seule.
+func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matiere: Material, choc := true) -> void:
+	if choc:
+		var forme := CollisionShape3D.new()
+		var boite := BoxShape3D.new()
+		boite.size = taille
+		forme.shape = boite
+		forme.transform = ou
+		corps.add_child(forme)
 	var vue := MeshInstance3D.new()
 	var cube := BoxMesh.new()
 	cube.size = taille
@@ -611,7 +930,7 @@ func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matier
 
 ## [param images] : [texture, relief, échelle], posées sur le monde (triplanaire) : sans
 ## UV, une forme simple garde la taille du grain.
-func _matiere(teinte: Array, images: Array = []) -> StandardMaterial3D:
+static func _matiere(teinte: Array, images: Array = []) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(teinte[0], teinte[1], teinte[2])
 	m.roughness = 1.0

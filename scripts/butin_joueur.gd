@@ -10,6 +10,7 @@ extends Node
 ## et c'est premier_sous() qui dit laquelle : ce qui est sous le curseur d'abord, le
 ## corps à fouiller en dernier. Le ciblage, les métiers et le curseur suivent sa réponse.
 
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -21,6 +22,7 @@ const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Larcin := preload("res://scripts/larcin.gd")
+const Repas := preload("res://scripts/nourriture/repas.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -334,8 +336,9 @@ func _ouvrir_sous(point: Vector2) -> void:
 		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
 			suite += ", " + objet.get_parent().raison_du_refus()
 	else:
-		message("Trop loin")
-		suite += ", à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		# La vraie raison (zone_a_cliquer.gd) : « trop loin » seulement s'il l'est.
+		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		message("Trop loin" if suite.begins_with("trop loin") else suite.substr(0, 1).to_upper() + suite.substr(1))
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
 
@@ -439,11 +442,13 @@ func fouiller(corps: Node3D) -> bool:
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
 	var tire: String = trouve["id"]
-	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
+	# Sans hasard (gains_fixes.gd), l'objet est déjà fait : « cle », ramassé tel quel.
+	if not trouve.has("cle"):
+		trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
 	if trouve["id"] != tire:
 		var pourquoi := "aucun équipement ne servirait" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
 		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
-	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
+	var cle: String = trouve["cle"] if trouve.has("cle") else Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT] and Styles.actif():
@@ -468,6 +473,7 @@ func fouiller(corps: Node3D) -> bool:
 		if not en_or:
 			if not _donnees.inventaire.ramasser(cle, quantite):
 				message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+				get_node("/root/Debug").noter("butin", "sac plein (%d cases) : %s reste, %s" % [_donnees.inventaire.nombre_de_cases(), cle, source])
 				return false
 			get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 			JournalObjets.noter({cle: quantite}, provenance)
@@ -486,6 +492,7 @@ func fouiller(corps: Node3D) -> bool:
 			_donnees.tenue_trouvee = true
 			if not en_or:
 				message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
+	GainsFixes.pris(_donnees, trouve)  # sans hasard : gagné une fois, ramassé
 	get_node("/root/Debug").raconter(corps, "fouillé", {"objet": cle, "quantite": quantite})
 	corps.prendre_butin()
 	_outil_en_plus(corps)
@@ -564,6 +571,11 @@ func utiliser(cle: String) -> void:
 	if _donnees.est_une_longue_vue(cle):  # en main, ou rangée ; l'arme reste équipée
 		if _donnees.basculer_la_longue_vue(cle):
 			get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
+	if Repas.est_de_la_nourriture(cle):  # s'asseoir et manger : nourriture/repas.gd
+		var repas := get_tree().get_first_node_in_group(Repas.GROUPE)
+		if repas != null:
+			repas.manger(cle)
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():

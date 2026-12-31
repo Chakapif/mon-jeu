@@ -57,6 +57,8 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+## Ceux dont objets.json ne parle pas (test_surprise_cachee.gd), sous la clé « objets ».
+const CHEMIN_OBJETS_A_PART := "res://scripts/bdd/data/soldat_du_futur.json"
 const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
@@ -98,6 +100,7 @@ const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
+const CHEMIN_GARE := "res://scripts/bdd/data/gare.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
 const CHEMIN_HORLOGE := "res://scripts/bdd/data/horloge_du_monde.json"
@@ -151,6 +154,7 @@ static var _horloge: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _chiffres: Dictionary = {}
+static var _gare: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
@@ -209,6 +213,7 @@ static func _assurer_chargement() -> void:
 		_qualites[qualite["id"]] = qualite
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
+	_gare = _lire_reglages(CHEMIN_GARE, "gare")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_horloge = _lire_reglages(CHEMIN_HORLOGE, "horloge_du_monde")
@@ -521,8 +526,12 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 	var resultat: Array = []
 	for entree in entrees:
 		if typeof(entree) == TYPE_DICTIONARY and par_id.has(entree.get("id")):
-			entree = entree.duplicate()
-			entree.merge(par_id[entree["id"]], true)
+			if couche.begins_with(Monde.PREFIXE):  # un monde ne change qu'un champ, même au fond d'une fiche
+				entree = entree.duplicate(true)
+				Monde.superposer(entree, par_id[entree["id"]])
+			else:
+				entree = entree.duplicate()
+				entree.merge(par_id[entree["id"]], true)
 			par_id.erase(entree["id"])
 		resultat.append(entree)
 	for id in par_id:
@@ -662,7 +671,8 @@ static func emplacement_connu(id: String) -> bool:
 
 ## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
 ## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas. Une arme du Néant non
-## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron.
+## plus (étiquette « neant ») : elle ne sort que du coffre de Sauron. Ni ce qui est « a_part » :
+## le fusil du Soldat du futur, qu'on a seulement en devenant le Soldat.
 static func lister_equipements() -> Array:
 	var sortes: Array = []
 	for emplacement in lister_emplacements():
@@ -671,7 +681,8 @@ static func lister_equipements() -> Array:
 	var resultat: Array = []
 	for sorte: String in sortes:
 		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
-			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+			return o["emplacement"] == sorte and o["type"] != "outil" and not "neant" in o["tags"] and not "a_part" in o["tags"] \
+				and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
 	return resultat
 
 
@@ -958,6 +969,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
 		"enchanteur": bool(p.get("enchanteur", false)),
 		"montreur": bool(p.get("montreur", false)),
+		"chauffeur": bool(p.get("chauffeur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
@@ -980,18 +992,23 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"mort": animations.get("mort", "Death_A"),
 		},
 		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
+		"reactions": p.get("reactions", {}),  # {"tisseombre": {"phrase"...}} (tisseombre.gd)
 		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
 		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
 		# Ses armes sont sculptées avec lui : on ne les accroche pas une seconde fois,
 		# mais "equipement" dit toujours ce qu'il peut laisser (butin.gd).
 		"armes_dans_le_modele": bool(p.get("armes_dans_le_modele", false)),
+		# Une autre arme en main, à la place de celles qu'il « cache » (pnj.gd, _changer_d_arme).
+		"arme_en_main": p.get("arme_en_main", {}),
 		"fumee": float(p.get("fumee", 0.0)),  # fumée bleue des yeux (fumee_du_casque.gd), 0 : aucune
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
 		# Insensible aux contrôles, et gros coup annoncé au sol (coup_annonce.gd).
 		"geste_annonce": p.get("geste_annonce", {}),
+		# Une charge annoncée, à parer ou à éviter (charge_parable.gd). Vide : aucune.
+		"charge": p.get("charge", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
@@ -1149,6 +1166,12 @@ static func reglages_murs() -> Dictionary:
 	return _murs
 
 
+## Où mène le train de cette carte, et comment il roule (gare.gd).
+static func reglages_gare() -> Dictionary:
+	_assurer_chargement()
+	return _gare
+
+
 ## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
 static func reglages_elephants() -> Dictionary:
 	_assurer_chargement()
@@ -1213,15 +1236,17 @@ static func experience_requise(niveau: int) -> int:
 # ---------------------------------------------------------------------------
 
 ## Les entrées utilisables de [param chemin]. Une faute n'écarte que son entrée,
-## et elle est notée dans lister_erreurs().
-static func _lire_json(chemin: String) -> Array:
+## et elle est notée dans lister_erreurs(). Une [param table] rangée dans un autre fichier se
+## lit sous sa clé [param cle].
+static func _lire_json(chemin: String, table: String = "", cle: String = "") -> Array:
 	var fichier := chemin.get_file()
-	var table := fichier.get_basename().trim_suffix("_essai")
+	if table == "":
+		table = fichier.get_basename().trim_suffix("_essai")
 	var schema := _schema(table)
 	var resultat: Array = []
 	if not _ids.has(table):
 		_ids[table] = {}
-	for entree in _appliquer_liste(_analyser(_chemin(chemin), table), chemin, table):
+	for entree in _appliquer_liste(_analyser(_chemin(chemin), table, cle), chemin, table):
 		if typeof(entree) != TYPE_DICTIONARY:
 			_noter(table, "%s : une entrée n'est pas un objet { }" % fichier, true)
 			continue
@@ -1328,7 +1353,7 @@ static func _verifier_references() -> void:
 
 static func _charger_objets() -> Dictionary:
 	var dict := {}
-	for o in _lire_json(chemin_objets):
+	for o in _lire_json(chemin_objets) + _lire_json(CHEMIN_OBJETS_A_PART, "objets", "objets"):
 		dict[o.id] = {
 			"id": o.id,
 			"nom": o.nom,
@@ -1348,6 +1373,7 @@ static func _charger_objets() -> Dictionary:
 			"modele_realiste": o.get("modele_realiste", ""),  # le vrai modèle, là où un système le demande
 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
 			"pile_max": int(o.get("pile_max", 1)),
+			"cases": int(o.get("cases", 0)), "vendeur": str(o.get("vendeur", "")),  # un sac (sacs.gd)
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
 			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
@@ -1414,6 +1440,7 @@ static func _habiller_les_habitants() -> void:
 		_pnjs[id]["modele"] = apparences[id]["modele"]
 		_pnjs[id]["animations"].merge(apparences[id]["animations"], true)
 		_pnjs[id]["lueur"] = apparences[id].get("lueur", {})
+		_pnjs[id]["teintes"] = apparences[id].get("teintes", {})
 
 
 ## Système « squelettes_realistes » : les mêmes ennemis sous d'autres modèles. Vie,

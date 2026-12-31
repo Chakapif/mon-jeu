@@ -2,7 +2,7 @@
 	"id": "longue_vue",
 	"nom": "Longue-vue divine : voler et viser",
 	"description": "Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.",
-	"ou": "Partout sur la carte d'essai.",
+	"ou": "Partout, sur la carte d'essai et la carte de jeu.",
 	"lieu": null,
 	"commande": "/longue_vue prendre",
 	"comment": "Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Une attaque la range ; un coup reçu fait mal, mais elle reste en main. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.",
@@ -18,9 +18,9 @@
 		{"nom": "effet d'un cran de molette sur le zoom", "fichier": "longue_vue.json", "cle": "pas_zoom"},
 		{"nom": "inclinaison de la vue reculée (degrés)", "fichier": "longue_vue.json", "cle": "plongee_degres"}
 	],
-	"etat": "jouable",
+	"etat": "pris dans le jeu",
 	"issue": 243,
-	"passer_au_jeu": "Mettre \"longue_vue\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"passer_au_jeu": "C'est fait, sauf sur Jeanzantest. Pour l'éteindre partout : \"longue_vue\": false dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
 	"systeme": "longue_vue"
 }

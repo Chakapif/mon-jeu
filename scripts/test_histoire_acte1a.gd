@@ -14,6 +14,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Village := preload("res://scripts/histoire/acte1a/village_vide.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Ecran := preload("res://scripts/histoire/ecran_histoire.gd")
+const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -96,7 +97,9 @@ func _la_porte() -> void:
 	d.preparer(2)
 	_verifier(_etape() == "02_la_porte/route", "quête 2 : la route (%s)" % _etape())
 	r["roland_vitesse"] = 8.0  # le test ne marche pas au pas de Roland
-	_aller(Vector3(68, 0, -2))
+	# À pied, la touche avancer tenue, par les chemins de la carte : jusqu'à la porte.
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(68, 0, -2), "jusqu'à la porte", 90.0,
+		func() -> bool: return _etape() == "02_la_porte/portes"), "à pied jusqu'à la porte")
 	await _secondes(1.5)
 	_verifier(_etape() == "02_la_porte/portes" and _vu("[histoire] la porte : la nuit tombe, la cloche sonne")
 		and _vu("[château] la cloche sonne"), "à la porte : la cloche, « Ferme les portes » (%s)" % _etape())
@@ -106,7 +109,13 @@ func _la_porte() -> void:
 	var ouvertes: Array = chateau.portes.values().filter(func(p: Node) -> bool: return p.ouverte) if chateau != null else []
 	ouvertes.sort_custom(func(a: Node3D, b: Node3D) -> bool:  # la plus loin : personne sur son seuil
 		return a.global_position.distance_to(_heros.global_position) > b.global_position.distance_to(_heros.global_position))
-	_verifier(not ouvertes.is_empty() and ouvertes[0].basculer(), "le héros ferme une porte (%d ouvertes)" % ouvertes.size())
+	# Le héros y va à pied et la ferme avec F, la vraie touche.
+	if not ouvertes.is_empty():
+		var porte: Node3D = ouvertes[0]
+		_verifier(await MarcheAuClavier.par_les_chemins(_heros, porte.global_position, "jusqu'à une porte ouverte", 90.0,
+			func() -> bool: return porte.a_portee()) and porte.a_portee(), "à pied, jusqu'à une porte ouverte")
+		await MarcheAuClavier.touche(self, "fouiller")
+	_verifier(not ouvertes.is_empty() and not ouvertes[0].ouverte, "le héros ferme une porte avec F (%d ouvertes)" % ouvertes.size())
 	await _secondes(1.0)
 	_verifier(_etape() == "02_la_porte/vague", "une porte fermée : la vague (%s)" % _etape())
 	await _secondes(float(r["secours_s"]) + 1.5)
@@ -147,15 +156,15 @@ func _la_porte() -> void:
 		t += 1.0 / 60.0
 		if annonce < 0.0 and _vu("[histoire] la porte : la nuit tombe, la cloche sonne", deja):
 			annonce = t
-		if arrivee < 0.0 and _vu("dit : roland : Ils viennent par ", deja):  # l'annonce du côté
+		if arrivee < 0.0 and _vu("dit : roland : Ils viennent", deja):  # l'annonce, sans côté écrit
 			arrivee = t
 		if coup < 0.0 and _vu("[vagues] coup 1 au château", deja):
 			coup = t
 	var venus := _nombre_venus()
-	print("        mesuré : cloche à %.1f s, « Ils viennent par … » à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
+	print("        mesuré : cloche à %.1f s, « Ils viennent … » à %.1f s, premier coup à la porte à %.1f s, %d ennemis" % [annonce, arrivee, coup, venus])
 	_verifier(_vu("la vague est appelée, elle s'annonce, %d ennemis, par " % int(r["ennemis"])) and venus >= 10 and venus <= 12,
 		"dix à douze ennemis (%d)" % venus)
-	_verifier(_vu("dit : roland : Ils viennent par ", deja), "Roland dit d'où ils viennent")
+	_verifier(_vu("dit : roland : Ils viennent", deja), "Roland annonce la vague, sans côté écrit")
 	_verifier(annonce >= 0.0 and coup >= 0.0 and arrivee >= 0.0 and coup - arrivee <= 30.0, "trente secondes au plus de l'annonce au premier coup (%.1f s)" % (coup - arrivee))
 	_verifier(_etape() == "02_la_porte/vague", "la porte est frappée, l'étape tient (%s)" % _etape())
 	for ennemi in vagues.ennemis_vivants():
@@ -178,21 +187,24 @@ func _nombre_venus() -> int:
 	return 0
 
 
+var _pas_de_l_enfant := -1.0  # m/s, celui de la fiche
+
+
 func _le_village(emmene: bool) -> void:
 	print("\n-- Le village vide, l'enfant %s --" % ("emmené" if emmene else "laissé"))
 	var d = _histoire.deroulement
 	var village: Village = _acte.village
 	if not emmene:
 		d.preparer(3)
-	village.reglages["enfant"]["vitesse"] = 40.0  # le test ne marche pas au pas d'un enfant
+	# Emmené : le test ne marche pas au pas d'un enfant. Laissé : son vrai pas, le héros le distance.
+	if _pas_de_l_enfant < 0.0:
+		_pas_de_l_enfant = float(village.reglages["enfant"]["vitesse"])
+	village.reglages["enfant"]["vitesse"] = 40.0 if emmene else _pas_de_l_enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
-	# L'entrée du village, loin des tables. Deux fois : à 150 m de la forge, le sol du village
-	# peut ne pas être encore là au premier saut, et le héros tomber.
+	# L'entrée du village, loin des tables : à pied depuis la forge, par les chemins de la carte.
 	var entree: Vector3 = village.to_global(Vector3(2.2, 0, 22))
-	_aller(entree)
-	await _secondes(0.5)
-	_aller(entree)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, entree, "jusqu'au village", 120.0), "à pied, de la forge au village")
 	var t := 0.0
 	while _etape() == "03_le_village_vide/route" and t < 4.0:
 		await _secondes(0.25)
@@ -200,24 +212,26 @@ func _le_village(emmene: bool) -> void:
 	await _secondes(0.5)  # le décor suit l'étape au quart de seconde
 	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible,
 		"au village, les tables et la trappe sont là (%s, %.2f s, héros à %.1f m de l'entrée)" % [_etape(), t, Acte.a_plat(_heros.global_position, entree)])
-	_aller(village.tables[0].global_position + village.tables[0].global_basis.z * 1.5)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, village.tables[0].global_position + village.tables[0].global_basis.z * 1.5,
+		"jusqu'aux tables", 40.0, func() -> bool: return _etape() == "03_le_village_vide/portes"), "à pied, jusqu'aux tables")
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/portes", "les tables mises (%s)" % _etape())
-	_aller(village.portes[0].global_position + village.portes[0].global_basis.z * 1.5)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, village.portes[0].global_position + village.portes[0].global_basis.z * 1.5,
+		"jusqu'aux portes griffées", 40.0, func() -> bool: return _etape() == "03_le_village_vide/plancher"), "à pied, jusqu'aux portes griffées")
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/plancher", "les portes griffées (%s)" % _etape())
 	_verifier(not village.enfant.visible, "l'enfant est caché")
-	_aller(village.trappe.global_position + village.plancher.global_basis.z * 1.2)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, village.trappe.global_position + village.plancher.global_basis.z * 1.2,
+		"jusqu'à la trappe", 40.0, func() -> bool: return village.etat == Village.Etat.SORT), "à pied, jusqu'à la trappe")
 	await _secondes(0.6)
 	_verifier(village.enfant.visible and village.etat == Village.Etat.SORT, "la trappe : l'enfant est là")
-	await _secondes(3.0)
-	_verifier(village.etat == Village.Etat.SUIT, "il suit le héros")
 	var isaure := Vector3(77, 0, -15.2)
 	if emmene:
-		var depart: Vector3 = _heros.global_position
-		for i in 40:
-			_aller(depart.lerp(isaure + Vector3(4, 0, 4), (i + 1) / 40.0))
-			await _secondes(0.3)
+		await _secondes(3.0)
+		_verifier(village.etat == Village.Etat.SUIT, "il suit le héros")
+	if emmene:
+		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "l'enfant ramené à la forge", 150.0),
+			"à pied, l'enfant derrière, jusqu'à la forge")
 		var venus := _acte.get_children().filter(func(n: Node) -> bool: return n.get_meta("origine", "") == "village vide")
 		_verifier(venus.size() == 3, "en chemin, ils sortent des maisons (%d)" % venus.size())
 		for ennemi in venus:
@@ -229,7 +243,10 @@ func _le_village(emmene: bool) -> void:
 		_verifier(village.etat == Village.Etat.ASSIS and village.enfant.global_position.distance_to(Vector3(79.4, village.enfant.global_position.y, -13.2)) < 0.5,
 			"il reste à la forge")
 	else:
-		_aller(isaure + Vector3(4, 0, 4))
+		# Il repart dès que la trappe s'ouvre, en courant : l'enfant sort, le voit loin, et attend.
+		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "seul jusqu'à la forge", 150.0),
+			"à pied, seul, jusqu'à la forge")
+		_verifier(_vu("[histoire] village vide : l'enfant attend"), "en chemin, l'enfant l'a vu partir et attend")
 		await _secondes(1.0)
 		_verifier(_etape() == "03_le_village_vide/retour" and _memoire().valeur("choix:enfant") == "laisse" and _memoire().sait("perdu:enfant"),
 			"revenu seul : laissé (%s, %s)" % [_etape(), _memoire().valeur("choix:enfant")])
@@ -305,13 +322,14 @@ func _les_portes_visees() -> void:
 		var objectif: String = ecran.objectif_ecrit() if ecran != null else ""
 		var repere: Variant = ecran.ou_aller() if ecran != null else null
 		var loin := (repere as Vector3).distance_to(porte.global_position) if repere is Vector3 else INF
-		var dit := _vu("dit : roland : Ils viennent par l'essai. Sur %s" % nom, deja)
+		var dit := _vu("dit : roland : Ils viennent sur %s." % nom, deja)
 		print("        %s : premier coup sur « %s » en %.0f s ; objectif « %s » ; repère à %.1f m d'elle ; Roland %s" % [nom, coup, t, objectif, loin, "la nomme" if dit else "ne la nomme pas"])
 		_verifier(coup == nom and nom in objectif and loin < 1.5 and dit,
 			"%s : l'objectif, le repère et Roland disent la porte que frappe la vague" % nom)
 		for ennemi in vagues.ennemis_vivants():
 			if is_instance_valid(ennemi):
 				ennemi.subir_degats(10000000)
+		horloge.garde("vagues")["cote"] = 0  # la vague vit encore : elle ne doit pas lire un côté ôté
 		cotes.pop_back()
 		await _secondes(2.0)
 	if horloge.en_cours() != "":

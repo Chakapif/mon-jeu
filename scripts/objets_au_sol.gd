@@ -194,7 +194,9 @@ func _rayon(de: Vector3, a: Vector3, masque: int) -> Dictionary:
 
 func _physics_process(_delta: float) -> void:
 	_images += 1
-	if _joueur.is_on_floor() and _images % 10 == 0:
+	# Un objet attend d'être reposé près du héros : son sol se cherche tout de suite.
+	var presse := _dernier_sol == null and not _a_montrer.is_empty()
+	if _joueur.is_on_floor() and (_images % 10 == 0 or presse):
 		var sol = _sol_sur(_joueur.global_position)
 		if sol != null:
 			_dernier_sol = sol
@@ -216,6 +218,9 @@ func _reposer(fiche: Dictionary) -> bool:
 		sol = ou_poser()
 		if sol == null:
 			return false
+		var debug := get_node("/root/Debug")
+		debug.noter_objet("reposé", fiche["cle"], fiche["quantite"], "plus de sol là où il était, %s ; près du héros, %s" % [
+			debug.lieu(Vector3(p[0], p[1], p[2])), debug.lieu(sol)])
 	fiche["position"] = [sol.x, sol.y, sol.z]
 	_montrer(fiche).poser()
 	return true

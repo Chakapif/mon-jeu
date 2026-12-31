@@ -113,6 +113,9 @@
   "raretes_boss": {
    "type": "object"
   },
+  "sans_hasard": {
+   "type": "object"
+  },
   "armures": {
    "type": "array",
    "items": {

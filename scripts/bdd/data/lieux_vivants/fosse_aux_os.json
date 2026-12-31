@@ -1,0 +1,225 @@
+{
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées ; vu_m : au-delà, on ne les dessine plus ; details : 1, autant que les autres modèles, 0,3, moins dès qu'on s'éloigne. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"nom": "La fosse aux os",
+	"systeme": "lieu_champs_des_morts",
+	"_place": "Groupe 13 (postes 24 à 26) : des tombes ouvertes et des os, presque pas d'armes.",
+	"x": -150.0,
+	"z": -64.0,
+	"cap_deg": 0.0,
+	"rayon_m": 8.0,
+	"arrivee_m": [
+		0.0,
+		0.0,
+		24.0
+	],
+	"depart": "dort",
+	"etapes": {
+		"dort": {}
+	},
+	"cherche_toutes_les_s": 0.1,
+	"avance_m": 6.0,
+	"sous_terre_m": 2.0,
+	"sortie_s": 1.6,
+	"son": "porte_ouvre",
+	"clairiere_m": 1.5,
+	"usees": [
+		"epee",
+		"epee_deux_mains",
+		"hache",
+		"lance",
+		"bouclier_rond",
+		"ecu"
+	],
+	"vu_m": 55.0,
+	"details": 0.3,
+	"modeles": {
+		"crane": {
+			"fichier": "res://assets/chateau_nord/objets/crane.glb"
+		},
+		"epee": {
+			"fichier": "res://assets/armes_heros/epee.glb"
+		},
+		"tas_d_os": {
+			"fichier": "res://assets/metiers/tas_d_os.glb"
+		}
+	},
+	"pieces": [
+		{
+			"modele": "tas_d_os",
+			"x": -0.4,
+			"z": 6.6,
+			"tour_deg": 246,
+			"enfonce": 0.13,
+			"echelle": 0.79
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 0.4,
+			"z": 3.2,
+			"tour_deg": 81,
+			"enfonce": 0.12,
+			"echelle": 0.77
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -3.8,
+			"z": -0.7,
+			"tour_deg": 106,
+			"enfonce": 0.09,
+			"echelle": 1.12
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 5.0,
+			"z": -5.2,
+			"tour_deg": 290,
+			"enfonce": 0.12,
+			"echelle": 1.07
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 6.8,
+			"z": -2.2,
+			"tour_deg": 92,
+			"enfonce": 0.13,
+			"echelle": 0.94
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 0.2,
+			"z": -6.1,
+			"tour_deg": 155,
+			"enfonce": 0.08,
+			"echelle": 0.91
+		},
+		{
+			"modele": "crane",
+			"x": 3.0,
+			"z": -6.5,
+			"tour_deg": 355,
+			"penche_deg": [
+				8,
+				2
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": -0.0,
+			"z": -3.1,
+			"tour_deg": 244,
+			"penche_deg": [
+				-2,
+				-13
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 1.7,
+			"z": 5.6,
+			"tour_deg": 91,
+			"penche_deg": [
+				-2,
+				4
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": -2.4,
+			"z": 1.9,
+			"tour_deg": 177,
+			"penche_deg": [
+				-11,
+				-11
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 5.8,
+			"z": 2.9,
+			"tour_deg": 343,
+			"penche_deg": [
+				-4,
+				9
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "epee",
+			"x": 4.5,
+			"z": 5.6,
+			"tour_deg": 302,
+			"penche_deg": [
+				184,
+				-10
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -5.9,
+			"z": 5.4,
+			"tour_deg": 307,
+			"enfonce": 0.08,
+			"echelle": 1.06
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -6.8,
+			"z": -4.9,
+			"tour_deg": 213,
+			"enfonce": 0.08,
+			"echelle": 1.06
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 1.5,
+			"z": 1.9,
+			"tour_deg": 196,
+			"enfonce": 0.05,
+			"echelle": 0.92
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 3.1,
+			"z": 0.0,
+			"tour_deg": 171,
+			"enfonce": 0.11,
+			"echelle": 0.85
+		}
+	],
+	"tombes": [
+		[
+			-6.4,
+			3.9,
+			1.35,
+			0.42
+		],
+		[
+			-5.4,
+			-4.1,
+			1.08,
+			0.39
+		],
+		[
+			3.0,
+			2.5,
+			1.03,
+			0.4
+		],
+		[
+			4.7,
+			0.2,
+			1.2,
+			0.45
+		]
+	]
+}

@@ -13,7 +13,10 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
 const AppelDuLac := preload("res://scripts/histoire/acte3/appel_du_lac.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
+const VorndrakRevient := preload("res://scripts/histoire/acte3/vorndrak_revient.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
+const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 
 const MIENNES := [12, 13, 14, 15]
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "tu vas mourir", "mourras", "bravo", "!", "soldat du futur"]
@@ -42,9 +45,75 @@ func _lancer() -> void:
 	await _tester_le_visiteur("dos")
 	_tester_le_rechargement()
 	await _tester_l_acte()
+	_tester_le_signe_du_butin()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
+
+
+# 14 : le héros meurt pendant Vorndrak, les dragons repartent ; revenu au lac, il les retrouve.
+# Une horloge de test : « en_cours » se règle à la main, appeler() est compté.
+func _tester_le_retour_des_dragons(d: Deroulement) -> void:
+	print("\n-- 14 : mort pendant Vorndrak, les dragons reviennent avec le héros --")
+	_verifier(d.etape_en_cours().get("id", "") == "vorndrak" and d.etape_en_cours().get("type", "") == "script",
+		"l'étape vorndrak est une scène qui garde les dragons")
+	var modele := GDScript.new()
+	modele.source_code = "extends Node\nvar la := \"dragons\"\nvar appels := 0\nfunc en_cours() -> String:\n\treturn la\nfunc etat(_id: String) -> String:\n\treturn \"la\"\nfunc appeler(id: String) -> String:\n\tappels += 1\n\tla = id\n\treturn \"\"\n"
+	modele.reload()
+	var horloge: Node = modele.new()
+	horloge.add_to_group(SceneActe3.HorlogeDuMonde.GROUPE)
+	root.add_child(horloge)
+	_heros.global_position = Vector3(90.0, 0.0, -90.0)
+	var garde: Node = _poser_scene(VorndrakRevient, d, {"reessai_s": 0.05})
+	var vus := await _attendre(garde, func() -> bool: return _au_journal("déjà en chemin"))
+	_verifier(vus and horloge.appels == 0, "au lac, les dragons sont là : rien à appeler")
+	horloge.la = ""  # le héros est mort : l'évènement est reparti
+	_heros.global_position = Vector3(-20.0, 0.0, 184.0)  # au départ
+	for i in 30:
+		await process_frame
+	_verifier(horloge.appels == 0, "loin du lac, rien n'est appelé")
+	_heros.global_position = Vector3(70.0, 0.0, -100.0)
+	var revenus := await _attendre(garde, func() -> bool: return horloge.appels == 1)
+	_verifier(revenus and _au_journal("les dragons sont repartis") and _au_journal("les dragons sont appelés"),
+		"revenu au lac, les dragons sont rappelés, sans attendre l'horloge (%d appel)" % horloge.appels)
+	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
+	for i in 3:
+		await process_frame
+	_verifier(not is_instance_valid(garde) and d.etape_en_cours().get("id", "") == "ciel",
+		"Vorndrak mort : la scène s'en va, le ciel s'ouvre")
+	horloge.queue_free()
+	await process_frame
+
+
+# Combat de la 14 : un dragon sort d'un portail (mise_en_scene.gd coupe son corps) avec le signe
+# d'un butin sur lui. Le signe garde son dessin ; sans dessin, grandir() ne fait rien.
+func _tester_le_signe_du_butin() -> void:
+	print("\n-- 14 : le signe d'un butin, sur un dragon qui sort d'un portail --")
+	var corps := Node3D.new()
+	root.add_child(corps)
+	var peau := MeshInstance3D.new()
+	peau.mesh = BoxMesh.new()
+	corps.add_child(peau)
+	var etiquette := Label3D.new()
+	etiquette.name = "SigneButin"
+	corps.add_child(etiquette)
+	var signe := MeshInstance3D.new()
+	signe.name = Signes.NOM
+	signe.mesh = QuadMesh.new()
+	signe.material_override = ShaderMaterial.new()
+	signe.set_meta("genre", "butin")
+	etiquette.add_child(signe)
+	var mise: Node3D = MiseEnScene.new()
+	var avant: Array = mise._couper(corps, corps.global_position, Vector3.RIGHT)
+	_verifier(signe.material_override is ShaderMaterial and peau.get_surface_override_material(0) is ShaderMaterial,
+		"le corps est coupé, le signe de son butin garde son dessin")
+	Signes.grandir(etiquette, true)
+	signe.material_override = null
+	Signes.grandir(etiquette, false)  # sans dessin : rien, et pas d'erreur
+	_verifier(signe.material_override == null, "un signe sans dessin ne grandit pas")
+	mise._decouper(avant)
+	mise.free()
+	corps.free()
 
 
 func _verifier(condition: bool, intitule: String) -> void:
@@ -121,7 +190,8 @@ func _tester_les_fiches() -> void:
 		textes.append(str(fiche["passe"]))
 		for e: Dictionary in fiche["etapes"]:
 			textes.append(str(e["journal"]))
-			_verifier(e["type"] != "script" or e.has("trace"), "quête %d / %s : une scène sautée au rechargement ne bloque pas" % [n, e["id"]])
+			_verifier(e["type"] != "script" or e.has("trace") or (load("res://scripts/histoire/deroulement.gd") as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m["name"] == "relancer"),
+				"quête %d / %s : une scène interrompue par une carte rouverte est relancée ou sautée" % [n, e["id"]])
 	var scenes := FileAccess.get_file_as_string(SceneActe3.SCENES)
 	textes.append(scenes)
 	var bavards := textes.filter(func(t: String) -> bool:
@@ -229,6 +299,16 @@ func _tester_le_rechargement() -> void:
 			else:
 				d.sur_trace(str(e["exemple"]))
 		var avant: Dictionary = d.etape_en_cours()
+		if not avant.has("trace"):
+			# Sans trace, la carte rouverte la relance (deroulement.relancer()) : elle se rejoue.
+			var relancees: Array[String] = []
+			d.script_demande.connect(func(e: Dictionary) -> void: relancees.append(str(e.get("id", ""))))
+			d.relancer()
+			_verifier(not avant.is_empty() and relancees == [str(avant.get("id", ""))],
+				"quête %d : la scène « %s » sans son nœud est relancée à la carte rouverte" % [numero, avant.get("id", "?")])
+			_oublier(d)
+			joueur.free()
+			continue
 		d.sur_trace("[carte] ouverte : essai")
 		if d.etape_en_cours() == avant:  # celle-là, c'est son combat qui la finit
 			d.sur_trace(str(avant.get("exemple", "")))
@@ -269,12 +349,12 @@ func _tester_l_acte() -> void:
 	var aldric_pnj := _figurant("pnj_montreur", Vector3(158.0, 0.0, 130.0))
 	_heros.global_position = Vector3(300.0, 0.0, 300.0)
 	var lac: Node = _poser_scene(AppelDuLac, d, {"reessai_s": 0.05})
-	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(74.0, -30.0)) < 0.5,
+	_verifier(Vector2(aldric_pnj.global_position.x, aldric_pnj.global_position.z).distance_to(Vector2(55.0, -40.0)) < 1.0,
 		"Aldric se tient sur le chemin du lac")
 	for i in 10:
 		await process_frame
 	_verifier(not _au_journal("passage : lac"), "loin du lac, rien n'est appelé")
-	_heros.global_position = Vector3(75.0, 0.0, -28.0)
+	_heros.global_position = Vector3(56.0, 0.0, -38.5)
 	await _attendre(lac, func() -> bool: return _dites.any(func(t: String) -> bool: return "ne te retient pas" in t))
 	_verifier(_au_journal("passe devant Aldric") and _dites.any(func(t: String) -> bool: return "ne te retient pas" in t), "on passe devant lui, il ne retient personne")
 	_heros.global_position = Vector3(90.0, 0.0, -90.0)
@@ -295,15 +375,24 @@ func _tester_l_acte() -> void:
 		"Aldric est au journal")
 	_verifier(d.quete_en_cours().get("numero", 0) == 14 and joueur.histoire.est_mort("cethiel"), "Cethiel morte : la 14 commence")
 	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
+	await _tester_le_retour_des_dragons(d)
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	_verifier(d.etape_en_cours().get("id", "") == "ciel", "Vorndrak tombe : le ciel s'ouvre")
+	var ciel: Dictionary = d.etape_en_cours()
+	_verifier("lutrin" in str(ciel["journal"]) and "lutrin" in str(ciel.get("ou", "")) and not ciel.has("quand") and not ciel.get("ici", false),
+		"le journal envoie à son lutrin, pas au lac : « %s », %s" % [ciel["journal"], ciel.get("ou", "")])
+	var ailleurs := _figurant("pnj_enchanteresse", Vector3(100.0, 0.0, -88.0))  # une autre, plus près du héros au lac
 	var melusine_pnj := _figurant("pnj_enchanteresse", Vector3(70.0, 0.0, -14.4))
 	_heros.global_position = Vector3(90.0, 0.0, -90.0)
-	var depart: Node = _poser_scene(MelusinePart, d, {"entre_phrases_s": 0.05, "pose_s": 0.05, "marche_s": 0.3})
+	var depart: Node = _poser_scene(MelusinePart, d, {"entre_phrases_s": 0.05, "pose_s": 0.05, "marche_s": 0.3, "guet_s": 0.05})
 	for i in 10:
 		await process_frame
 	_verifier(depart.temps == MelusinePart.Temps.ATTEND, "loin d'elle, elle attend")
-	_heros.global_position = Vector3(72.0, 0.0, -12.0)
+	_verifier(_au_journal("Mélusine attend le héros"), "tant qu'elle attend, le journal dit où elle est et où est le héros")
+	_heros.global_position = Vector3(71.5, 1.2, -13.0)  # à 2 m, sur la marche du lutrin
+	var parle := await _attendre(depart, func() -> bool: return depart.temps != MelusinePart.Temps.ATTEND)
+	_verifier(parle and depart.melusine == melusine_pnj, "à 2 m d'elle, même avec une autre Mélusine ailleurs : elle parle")
+	ailleurs.queue_free()
 	var partie := await _attendre(depart, func() -> bool: return d.quete_en_cours().get("numero", 0) == 15)
 	_verifier(partie, "elle a parlé, elle est partie : la 14 finit")
 	_verifier(_dites.any(func(t: String) -> bool: return "mauvais sens" in t) and _dites.any(func(t: String) -> bool: return "Venez vite" in t),

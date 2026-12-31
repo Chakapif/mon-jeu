@@ -31,6 +31,8 @@ var _objets: Dictionary = {}
 var _cases: Array[Dictionary] = []
 ## Réglage qui donne le nombre de cases d'un coffre ; "" pour le sac du joueur.
 var _reglage_cases := ""
+## Les cases d'un sac acheté (sacs.gd), 0 : celui de départ. Gardé à la mort, avec le compte.
+var cases_achetees := 0
 
 ## Bien au-delà de ce qu'un sac peut contenir. Plus que ça dans une sauvegarde : elle est
 ## abîmée, sauvegarde.gd ramène la quantité à cette borne et garde le fichier d'origine.
@@ -64,7 +66,8 @@ func _init(reglage_cases := "") -> void:
 func nombre_de_cases() -> int:
 	if _reglage_cases != "":
 		return int(Catalogue.reglage(_reglage_cases))
-	return int(Catalogue.reglages_butin().get("cases_sac", 0))
+	var depart := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	return maxi(cases_achetees, depart) if cases_achetees > 0 and Catalogue.systeme_actif("sacs_a_vendre") else depart
 
 
 ## Vrai si les objets gardent la place que le joueur leur donne.

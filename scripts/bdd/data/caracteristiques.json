@@ -15,7 +15,7 @@
 	"compensation_des_degats": 1.0,
 	"qualite_des_bijoux": {"pv_max": 0.4, "mana_max": 1.0},
 	"incantation_min_s": 1.0,
-	"sans_hate": ["dash", "blocage"],
+	"sans_hate": ["dash", "blocage", "volte"],
 	"points": {
 		"commun": [],
 		"peu_commun": [6],
