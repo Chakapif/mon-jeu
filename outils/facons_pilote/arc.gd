@@ -13,9 +13,9 @@ extends RefCounted
 ## Ce qu'il fait, comme un joueur moyen (celui de outils/a_froid/joueur_a_froid.gd, etape=moyen) :
 ## tourné vers l'ennemi le plus proche, il l'engage d'un clic droit et recule en tirant (S
 ## sous 6 m, W au-delà de 13 m) ; un coup qui s'annonce près de lui (« [combat] … : annoncé »),
-## un pas de côté de 0,8 s, 0,35 s après l'annonce ; 1 à 4 dès qu'un sort de sa barre est prêt ; ses points dès qu'il
+## un pas de côté de 0,8 s, 0,35 s après l'annonce ; sous 35 % de vie, il fuit 6 s ; 1 à 4 dès qu'un sort de sa barre est prêt ; ses points dès qu'il
 ## en a (N, clic sur la case, N), d'abord ceux qui apprennent un sort, jamais la branche du
-## Tisseombre ; sous 60 % de vie, hors combat, il mange ce que son sac a (B, clic droit), sinon
+## Tisseombre ; sous 80 % de vie, hors combat, il mange ce que son sac a (B, clic droit), sinon
 ## il attend que sa vie remonte. Que de vraies touches et de vrais clics : ni soin, ni
 ## déplacement direct, ni commande. La caméra tournée vers la cible, comme le reste du pilote.
 ## Pas encore : acheter et vendre (TODO).
@@ -25,9 +25,11 @@ const RETARD_S := 0.35  # le temps qu'un joueur voie l'annonce et appuie
 const ANNONCE_M := 9.0
 const TROP_PRES_M := 6.0
 const TROP_LOIN_M := 13.0
-const MANGER_SOUS := 0.6
-const REPOS_JUSQU_A := 0.9
-const REPOS_MAX_S := 40.0
+const MANGER_SOUS := 0.8
+const REPOS_JUSQU_A := 0.95
+const REPOS_MAX_S := 60.0
+const FUIR_SOUS := 0.35  # sous ce tiers de vie, il tourne le dos et court
+const FUITE_S := 6.0
 const PAS_DE_BRANCHE := ["tisseombre"]
 
 var pilote  # outils/pilote_alpha.gd
@@ -284,6 +286,7 @@ func combattre(cible: Node3D, limite_s := 90.0) -> bool:
 		_viser(cible)
 		if cible != engagee:
 			engagee = cible
+			noter("engage %s à %.0f m, vie %d %%" % [cible.name, vers.length(), roundi(_part_de_vie() * 100)])
 			_tenir("")
 			await pilote._clic(pilote._camera.unproject_position(cible.global_position + Vector3(0, 1, 0)), MOUSE_BUTTON_RIGHT)
 		if _annonces > lus:
@@ -294,6 +297,19 @@ func combattre(cible: Node3D, limite_s := 90.0) -> bool:
 			_retard -= 1.0 / 60.0
 			if _retard < 0.0:
 				_esquiver()
+		if _part_de_vie() < FUIR_SOUS and vers.length() < 20.0:
+			noter("fuit, vie %d %%, %s à %.0f m" % [roundi(_part_de_vie() * 100), cible.name, vers.length()])
+			var f := 0.0
+			while f < FUITE_S and _vivant() and not pilote._fini_sur_mort:
+				var loin := (_heros().global_position - cible.global_position) * Vector3(1, 0, 1) if is_instance_valid(cible) else Vector3.FORWARD
+				pilote._pivot.rotation.y = atan2(-loin.x, -loin.z)
+				pilote._pivot.aligner_le_heros()
+				_tenir("avancer")
+				await pilote.physics_frame
+				pilote._temps += 1.0 / 60.0
+				f += 1.0 / 60.0
+			_tenir("")
+			return false
 		var voulue := ""
 		if _esquive > 0.0:
 			_esquive -= 1.0 / 60.0
