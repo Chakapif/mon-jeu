@@ -2207,11 +2207,12 @@ func _longer_les_chemins(cible: Node3D, distance: float, limite: float) -> bool:
 				dit = true
 				_noter("vers %s par les chemins : %d points, %s" % [cible.name, route.size(), ", ".join(Array(route).slice(0, 8).map(func(v: Vector3) -> String: return str(_arrondi(v))))])
 			for point in route:
-				if Vector2(point.x - ici.x, point.z - ici.z).length() > 1.2:
+				# Un coin se passe au plus près : coupé 1,2 m trop tôt, en haut de la rampe, il butait contre le bord (049948).
+				if Vector2(point.x - ici.x, point.z - ici.z).length() > 0.5:
 					pas = point
 					break
-		marque.global_position = pas
-		await _aller_vers(marque, 0.8, 2.0, true)
+		marque.global_position = Vector3(pas.x, ici.y, pas.z)
+		await _aller_vers(marque, 0.35 if pas != cible.global_position else distance, 1.5, true)
 	if is_instance_valid(marque):  # partie avec l'ancienne carte
 		marque.queue_free()
 	return is_instance_valid(cible) and _heros_la() and _distance(cible) <= distance
