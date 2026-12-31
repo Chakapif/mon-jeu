@@ -15,6 +15,8 @@ const OS_MAX := 64  # la taille des tableaux du nuancier
 ## Les réglages de la fiche qui vont tels quels au nuancier.
 const VALEURS := ["clarte", "entre_plaques", "ventre", "flancs", "ailes", "bord_des_ailes", "transparence",
 	"tranche", "contour", "lueur_contour", "rugosite", "reflet"]
+## Ceux qu'une peau peut taire : le nuancier garde alors les siens.
+const FACULTATIVES := ["teinte_contour", "braises"]
 
 static var _fiche := {}
 static var _matieres := {}  # peau -> ShaderMaterial, la même pour tous ceux qui la portent
@@ -72,6 +74,9 @@ static func _matiere(peau: String, maille: MeshInstance3D) -> ShaderMaterial:
 	matiere.set_shader_parameter("rouge", Color(reglage["rouge"]))
 	for cle: String in VALEURS:
 		matiere.set_shader_parameter(cle, float(reglage[cle]))
+	for cle: String in FACULTATIVES:
+		if reglage.has(cle):
+			matiere.set_shader_parameter(cle, float(reglage[cle]))
 	var noms := noms_des_os(maille)
 	matiere.set_shader_parameter("os_aile", poids_des_os(noms, fiche()["os"]["aile"]))
 	matiere.set_shader_parameter("os_bord", poids_des_os(noms, fiche()["os"]["bord"]))
