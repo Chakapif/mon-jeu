@@ -14,6 +14,7 @@ extends Node3D
 ## Aucune tentacule libre à portée : pas de coup. Ce script dit qui est touché ;
 ## plateforme_eau.gd décide du prix.
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Remous := preload("res://scripts/boss_final/eau/remous.gd")
 const GESTES := {"balayage": "esquiver", "crispation": "esquiver", "etreinte": "parer", "bascule": "aucun"}
 
@@ -206,6 +207,7 @@ func _frapper(coup: Coup) -> void:
 				pare.emit(joueur)
 			elif coup.bras.atteint(_centre(coup.conduite)):  # trop loin, elle n'a rien serré
 				touche.emit(joueur, coup.sorte)
+				CoupDore.toucher(joueur, "étreinte", "Kraken", false)
 		"crispation":
 			for autre in _conduites(coup):
 				if _centre(autre).distance_to(coup.visuel.global_position) <= coup.rayon:

@@ -11,7 +11,7 @@ extends Node
 ##
 ## Pour que cela se comprenne tout seul : un choc de métal, l'écran bordé de rouge et
 ## le héros qui clignote en doré pendant le répit, puis quelques secondes de texte qui
-## dit quoi faire.
+## dit quoi faire. Ce doré n'est pas un coup doré : rien à étourdir ici (CoupDore).
 
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")

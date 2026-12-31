@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Ciel spatial | jouable |
 | Le clic droit va à ce qui est sous le curseur | pris dans le jeu |
 | Cibler au clic gauche | jouable |
+| Le coffre du héros en quatre onglets | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Un coffre en haut de chaque tour | jouable |
@@ -63,6 +64,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Un corps attend d'être fouillé | jouable |
 | Le nouveau corps de Vorndrak | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
+| Coup doré non paré : étourdi | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
 | Héros coincé : remis un peu en arrière | jouable |
@@ -577,7 +579,7 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Niveau pour entrer (1 : entre qui veut) | 1 | 1 | `scripts/bdd/data/boss_final/ossature.json` |
 | Niveau du vrai combat, quel que soit celui du héros (0 : le sien) | 60 | 60 | `scripts/bdd/data/boss_final/commun.json` |
 | Niveau de l'arme gagnée (0 : celui du héros) | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
-| Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
+| Nom du Sorcier à l'écran | le Sorcier | le Sorcier | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
 | Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
 | Le Sorcier annonce chaque attaque (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_final/sorcier.json` |
@@ -1000,6 +1002,22 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
 - **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Le coffre du héros en quatre onglets
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Le coffre personnel se range en quatre onglets de 25 cases, sans défilement. On leur donne un nom. Au coffre, une pile monte à 99.
+
+- **Où** : Dans la grande tour du château, au fond de la salle, face à la porte.
+- **Comment l'essayer** : Ouvrir le coffre. Clic droit ou crayon sur un onglet : changer son nom, Entrée pour garder, Échap pour annuler. Glisser un objet sur un onglet pour l'y ranger. « Ranger cet onglet » le trie.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coffre_onglets » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre d'onglets | 4 | 4 | `scripts/bdd/data/reglages.json` |
+| Pile la plus haute au coffre | 99 | 99 | `scripts/bdd/data/reglages.json` |
+| Lettres au plus dans un nom | 20 | 20 | `scripts/bdd/data/reglages.json` |
+
 ## Coffre personnel
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -1175,6 +1193,20 @@ Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 6
 - **Où** : Partout sur la carte d'essai. Ailleurs, on lit la vie qui restait.
 - **Comment l'essayer** : Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coup_mortel_entier » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+## Coup doré non paré : étourdi
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Tout coup doré (à parer) qui touche le héros sans être paré l'étourdit 1,5 s, en plus de ses dégâts : il chancelle, la vue se trouble, une jauge montre le temps qui reste, un bruit sourd. Ni déplacement, ni attaque, ni parade, et l'incantation est coupée. Déjà étourdi, un coup ne rallonge ni ne relance rien. Rien s'il pare, sous une protection totale ou pendant la Dispersion ; l'immortel est étourdi comme les autres. Toutes les zones dorées au sol, et les coups dorés sans zone : serres du Griffon, étreinte et obstacles jaunes du Kraken, aile du Phénix, Ver, boule et obstacles de l'Élémentaire de foudre, Sorcier, Garm, gardiens d'orage, roi du tumulus, salve dorée des runes, gros coup jaune des ennemis ordinaires.
+
+- **Où** : Partout sur la carte d'essai, son grand siège et son combat final compris. Pas ailleurs : la carte de jeu ne change pas.
+- **Comment l'essayer** : Laisser le squelette à la hache abattre son gros coup doré sans lever le bouclier : étourdi 1,5 s. Puis le parer (2) : rien.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coups_dores_etourdissent » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Étourdi (s) | 1.5 | 1.5 | `scripts/bdd/data/effets_zone.json` |
 
 ## Les deux dragons ne tuent plus d'un coup
 
@@ -2091,7 +2123,7 @@ Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, m
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste alors ouvert 2,5 s, chaque coup compte une fois et demie. Esquivé, il s'arrête 1 s. S'il touche, il enchaîne. Braise : il faut s'écarter.
+Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste alors ouvert 2,5 s (non paré, étourdi 1,5 s : fiche « Coup doré non paré : étourdi »), chaque coup compte une fois et demie. Esquivé, il s'arrête 1 s. S'il touche, il enchaîne. Braise : il faut s'écarter.
 
 - **Où** : Tous les squelettes à la hache de la carte d'essai, et les vagues.
 - **Comment l'essayer** : Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».

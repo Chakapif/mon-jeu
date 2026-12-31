@@ -28,6 +28,7 @@ signal pare(joueur: Node3D, depuis: Vector2)
 ## Une ligne de feu coupe le lac : à combien de mètres du milieu.
 signal ligne_de_feu(du_milieu_m: float)
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
 const Dessins := preload("res://scripts/boss_final/feu/dessins_feu.gd")
 const Annonce := preload("res://scripts/effets_zone/annonce.gd")
@@ -302,6 +303,7 @@ func _partir(a: Attaque) -> void:
 					pare.emit(a.joueur, Vector2(a.depart.x, a.depart.z))
 				else:
 					touche.emit(a.joueur, "aile")
+					CoupDore.toucher(a.joueur, "coup d'aile", "Phénix", false)
 		"plumes":
 			_exploser(a, "plumes")
 			_finir(a)

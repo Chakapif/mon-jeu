@@ -100,7 +100,7 @@ func _mesurer(debut: int, attendu: int) -> void:
 	_derniere_image = Time.get_ticks_msec()
 	_pire_ms = 0
 	set_process(true)
-	get_node("/root/Debug").noter("lecture", "combat contre Sauron ouvert en %d ms, dont %d à attendre la lecture" % [_derniere_image - debut, attendu])
+	get_node("/root/Debug").noter("lecture", "combat contre le Sorcier ouvert en %d ms, dont %d à attendre la lecture" % [_derniere_image - debut, attendu])
 
 
 func _process(_delta: float) -> void:
@@ -109,7 +109,7 @@ func _process(_delta: float) -> void:
 	_derniere_image = maintenant
 	if maintenant - _entre_a > SUIVI_S * 1000.0 + _pire_ms:
 		set_process(false)
-		get_node("/root/Debug").noter("lecture", "arrivée chez Sauron : image la plus longue %d ms" % _pire_ms)
+		get_node("/root/Debug").noter("lecture", "arrivée chez le Sorcier : image la plus longue %d ms" % _pire_ms)
 
 
 func _sur_la_fin(gagne: bool) -> void:

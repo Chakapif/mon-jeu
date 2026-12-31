@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 61 sur le chemin de l'histoire, 50 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -61,6 +61,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La statue du cavalier |  | à mettre dans l'histoire | à pied |  |
 | Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
 | Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
+| Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
 | Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
 | Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
@@ -135,6 +136,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les bombes et objets à lancer |  | à mettre dans l'histoire | chez un marchand |  |
 | Les coups et sorts de départ (coup rapide, coup puissant, élan, poignards, parade, esquive, roulade…) | 1 — la quête 1 se bat avec eux | dans l'histoire | dès la partie neuve |  |
 | Les règles du combat : dégâts, chute, à terre, étourdi, chiffres, cibles |  | technique |  |  |
+| Un coup doré non paré étourdit |  | partout | à pied — Dans tous les combats de l'histoire : le parer, ou être étourdi une seconde et demie. |  |
 | L'interface : barres, fenêtres, curseur, thèmes, réglages de l'image, contrôles |  | technique |  |  |
 
 ## Armes, armures, objets

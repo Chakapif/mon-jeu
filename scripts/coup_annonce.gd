@@ -4,7 +4,8 @@ extends Node
 ## =============================================================================
 ## Pour tout ennemi qui a un « geste_annonce » dans pnjs.json : au contact, il
 ## lève son arme, un cercle se dessine, et le coup s'abat sur ce qui y est resté.
-## Jaune, le bouclier l'arrête ; rouge, il faut s'écarter. Un contrôle
+## Jaune, le bouclier l'arrête ; non paré, ce coup doré étourdit (coup_dore.gd) ;
+## rouge, il faut s'écarter. Un contrôle
 ## (controles_ennemi.gd) l'arrête avant, un coup simple non.
 ##
 ## Un chef enchaîne : « suite » est la liste de ses coups, joués l'un après l'autre ;
@@ -24,6 +25,7 @@ const NOM := "CoupAnnonce"
 const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
 const HAUTEUR_TOUCHEE := 2.0
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
@@ -199,6 +201,8 @@ func _abattre() -> void:
 		arrete = arrete or pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, _nom())
 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
+		if fiche["parable"]:
+			CoupDore.toucher(joueur, _nom(), _ennemi, pare)
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	# « repos_selon » : touché, il enchaîne ; esquivé, il s'ouvre un peu ; paré, longtemps, et
 	# lui seul le rend fragile. Sans cette ligne, « repos_s » pour tous, fragile s'il a manqué.

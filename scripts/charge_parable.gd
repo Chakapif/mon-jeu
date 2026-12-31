@@ -23,6 +23,7 @@ signal fini(issue: String)
 
 const NOM := "ChargeParable"
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
@@ -411,7 +412,7 @@ func _toucher(heros: Node3D, combat: Node) -> void:
 	if recul > 0.05:
 		Bousculade.bousculer(heros, sens, recul)
 	var etourdi := float(_fiche["etourdi_s"])
-	if etourdi > 0.0:
+	if etourdi > 0.0 or CoupDore.actif():  # la ruée aussi : tout coup doré étourdit
 		_etourdir(heros, etourdi)
 	_son("impact", heros.global_position)
 	if contre_un_mur:
@@ -572,9 +573,13 @@ func _terre(ou: Vector3, jusqu: float) -> void:
 		EffetsDanger.poussiere_ronde(_ennemi, 0.4, jusqu, 1.0)
 
 
-# L'étourdissement du héros. En attendant coup_dore.gd de combat-lisible : celui de main.
+# L'étourdissement du héros : la règle de tous les coups dorés (coup_dore.gd), là où elle est
+# allumée ; ailleurs, « etourdi_s » de sa fiche.
 func _etourdir(heros: Node3D, duree: float) -> void:
-	Etourdissement.appliquer(heros, duree)
+	if CoupDore.actif():
+		CoupDore.toucher(heros, "charge, %s" % variante, _ennemi, false)
+	else:
+		Etourdissement.appliquer(heros, duree)
 
 
 func _son(evenement: String, ou := Vector3.INF) -> void:

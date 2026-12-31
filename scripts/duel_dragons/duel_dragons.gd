@@ -735,6 +735,7 @@ func _vorndrak_libre() -> bool:
 func choisir() -> void:
 	cethiel._entrer(cethiel.Phase.PAUSE, 0.1)
 	# Une salve dorée demande déjà un dash ou une parade : rien d'autre ne part avant l'impact.
+	# Non parée, elle étourdit dans runes_boss.gd, _juger_la_doree (CoupDore).
 	if _salve_doree_en_cours() or griffe() or cethiel._salve.en_cours() or _a_deux and (temps != Temps.ATTAQUER or _lancee) or not espace.pret:
 		return
 	if seule() and _rage_dans <= 0.0:

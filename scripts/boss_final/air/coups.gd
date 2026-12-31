@@ -6,6 +6,9 @@ extends RefCounted
 ## Jaune : le bouclier l'arrête (combat_joueur.gd), bouger ne sert à rien.
 ## « part » : une part de la vie maximale, armure déduite ensuite, comme partout.
 ## « qui » et « nom » : pour le journal de combat.
+## Jaune non paré : il étourdit aussi (coup_dore.gd).
+
+const CoupDore := preload("res://scripts/coup_dore.gd")
 
 
 static func vivant(joueur: Node3D) -> bool:
@@ -30,6 +33,7 @@ static func jaune(joueur: Node3D, part: float, qui: Node, nom: String) -> bool:
 	var pare: bool = combat.bouclier_leve()
 	Punitions.annoncer(qui, nom)
 	combat.recevoir_degats(roundi(combat.stats.pv_max * part))
+	CoupDore.toucher(joueur, nom, qui, pare)
 	return pare
 
 
