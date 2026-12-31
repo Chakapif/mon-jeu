@@ -227,6 +227,14 @@ func _cerveau() -> void:
 			and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else (0.85 if rien_ne_vient else 0.5)):
 		return
 	_vivres.boire_si_il_faut()
+	# La herse qui tombe seule (« repli ») : le mur tremble, il court à la cour haute avant tout le reste.
+	# Sur une version où elle se lâche à la main, il n'y a pas de « repli » et rien ne change.
+	var suite: Variant = _nuit.get("suite")
+	var repli: Variant = suite.get("repli") if suite != null else null
+	if repli != null and repli.get("annonce") == true and _heros.global_position.z <= COUR_HAUTE_Z + 1.0:
+		_penser("repli dans la cour haute")
+		_marcher(COUR_HAUTE)
+		return
 	var effort: Variant = _nuit.get("effort")
 	var travaille: bool = effort != null and effort.has_method("occupe") and effort.occupe()
 	var menaces := _menaces(TROP_PRES)
@@ -303,7 +311,8 @@ func _choisir() -> Array:
 	var suite: Variant = _nuit.get("suite")
 	var mine: bool = int(_nuit.get("acte")) >= int(_nuit.Acte.MINE)
 	if mine:
-		if suite != null and suite.get("mur_tombe") and suite.get("herse") != null and suite.herse.peut_tomber():
+		if suite != null and suite.get("mur_tombe") and suite.get("herse") != null \
+				and suite.herse.has_method("_treuil") and suite.herse.peut_tomber():
 			var treuil := _zone_de(suite.herse)
 			if treuil != null:
 				return ["la herse", treuil, treuil.global_position]
