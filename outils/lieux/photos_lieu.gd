@@ -9,11 +9,19 @@ extends SceneTree
 ## (« groupe ») ; « plat » : les hauteurs se comptent depuis son origine, pas depuis le terrain. Les vues y sont écrites (x, hauteur au-dessus du sol, z) :
 ## l'appareil, ce qu'il regarde, le champ, puis « jour », « nuit » ou « torche ». Le héros
 ## attend à « heros », d'où rien ne réagit. Photos dans photos_lieux/<sujet>-<vue>.jpg.
-## Aucun nom ni menu à l'écran.
+## Aucun nom ni menu à l'écran. Images de TAILLE, jamais agrandies ; rien n'est dessiné entre
+## deux photos (comme outils/photos/pilotes.gd), le monde, lui, avance.
+## Une vue peut donner le nom de son fichier (6e valeur, sans « .jpg »). « ciel_clair » : le ciel
+## bleu de la carte de jeu, sans ciel spatial ni orage ; « soleil » : [écart à sa face, hauteur]
+## en degrés, le soleil posé devant le repère (sa face est +z) pour les vues de jour.
 
 const Calques := preload("res://scripts/calques.gd")
 const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
 const DOSSIER := "res://photos_lieux/"
+const TAILLE := Vector2i(1920, 1080)
+const DESSINEES := 8   # images dessinées avant chaque photo
+## Éteints pour un sujet « ciel_clair » : ce qui rend le ciel violet ou orageux.
+const CIEL_SOMBRE := ["ciel_spatial", "lumiere_spatiale", "orage_electrique", "orage_des_iles", "dome_magique", "lieu_orages", "meteorites"]
 const SUJETS := {
 	"tombe_du_geant": {
 		"lieu": "tombe_du_geant",
@@ -45,8 +53,13 @@ const SUJETS := {
 	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
 	"porte_de_guerre": {
 		"groupe": "portes_de_guerre", "plat": true,
+		# Plein jour : le soleil devant la porte, un peu de côté pour le relief de la ferronnerie.
+		"ciel_clair": true, "soleil": [35.0, 48.0],
 		"heros": Vector3(0.0, 0.0, 110.0),
 		"vues": [
+			["jour-face", Vector3(0.0, 2.5, 14.0), Vector3(0.0, 4.2, 0.0), 50.0, "jour", "assets__portes__porte_de_guerre_fer.glb"],
+			["jour-pres", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "jour", "assets__portes__porte_de_guerre_fer.glb-2"],
+			["jour-cote", Vector3(5.0, 2.2, 9.0), Vector3(0.0, 3.8, 0.0), 50.0, "jour", "assets__portes__porte_de_guerre_fer.glb-3"],
 			["jour-herse", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "jour"],
 			["nuit-20m", Vector3(3.0, 1.7, 22.0), Vector3(0.0, 4.2, 0.0), 55.0, "nuit"],
 			["torche-biais", Vector3(-6.0, 1.4, 4.0), Vector3(1.0, 3.0, 0.0), 55.0, "torche"],
@@ -75,10 +88,15 @@ func _lancer() -> void:
 			print("[ECHEC] aucune vue pour « %s »" % nom)
 			quit(1)
 			return
+	root.size = TAILLE
+	RenderingServer.render_loop_enabled = false
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	for systeme in ["vagues", "horloge_du_monde", "terminal", "tout_perdu_a_la_mort"]:
 		Catalogue.forcer_systeme(systeme, false)
+	if noms.any(func(n: String) -> bool: return SUJETS[n].get("ciel_clair", false)):
+		for systeme: String in CIEL_SOMBRE:
+			Catalogue.forcer_systeme(systeme, false)
 	change_scene_to_file(load("res://scripts/cartes.gd").CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame
@@ -132,12 +150,18 @@ func _lancer() -> void:
 		_cam.fov = vue[3]
 		_cam.global_position = _au_sol(vue[1])
 		_cam.look_at(_au_sol(vue[2]))
-		for i in 40:
+		for i in 30:
+			await physics_frame  # le modèle de près prend la place de celui de loin
+		RenderingServer.render_loop_enabled = true
+		for i in DESSINEES:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		var chemin := ProjectSettings.globalize_path(DOSSIER + "%s-%s.jpg" % [nom, vue[0]])
-		root.get_texture().get_image().save_jpg(chemin, 0.9)
-		print("PHOTO ", chemin)
+		var image := root.get_texture().get_image()
+		RenderingServer.render_loop_enabled = false
+		var fichier: String = vue[5] if vue.size() > 5 else "%s-%s" % [nom, vue[0]]
+		var chemin := ProjectSettings.globalize_path(DOSSIER + fichier + ".jpg")
+		image.save_jpg(chemin, 0.9)
+		print("PHOTO %s %s" % [chemin, image.get_size()])
 		faites += 1
 	print("[%s] %d photos sur %d" % ["OK" if faites == a_faire.size() else "ECHEC", faites, a_faire.size()])
 	quit(0 if faites == a_faire.size() else 1)
@@ -159,6 +183,8 @@ func _aller_a(nom: String) -> bool:
 			return false
 		_repere = noeud.global_transform
 	_plat = sujet.get("plat", false)
+	if sujet.has("soleil"):
+		_poser_le_soleil(sujet["soleil"][0], sujet["soleil"][1])
 	_heros.global_position = _au_sol(sujet["heros"]) + Vector3.UP * 0.2
 	for i in 60:
 		await physics_frame
@@ -183,6 +209,18 @@ func _au_sol(point: Vector3) -> Vector3:
 			return touche["position"] + Vector3.UP * point.y
 		exclus.append(touche["rid"])
 	return ici + Vector3.UP * point.y
+
+
+# Le soleil devant le repère : [param ecart_deg] de sa face (+z) vers sa droite (+x), [param hauteur_deg] au-dessus.
+func _poser_le_soleil(ecart_deg: float, hauteur_deg: float) -> void:
+	var face := (_repere.basis.z * Vector3(1, 0, 1)).normalized()
+	var a := deg_to_rad(ecart_deg)
+	var h := deg_to_rad(hauteur_deg)
+	var vers := (face * cos(a) + face.cross(Vector3.DOWN) * sin(a)) * cos(h) + Vector3.UP * sin(h)
+	for soleil: DirectionalLight3D in current_scene.find_children("*", "DirectionalLight3D", true, false):
+		if soleil.visible:
+			soleil.look_at_from_position(soleil.global_position, soleil.global_position - vers)
+			print("soleil %s : vers %s (face de la porte %s)" % [soleil.name, vers.snappedf(0.01), face.snappedf(0.01)])
 
 
 # Comme outils/squelettes/photo_jeu.gd : le soleil et le ciel baissés, les feux restent.
