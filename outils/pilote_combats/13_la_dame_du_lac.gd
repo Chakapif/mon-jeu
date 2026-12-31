@@ -27,6 +27,9 @@ const PRES_DU_LAC := 50.0                  # il s'arrête là (« pres_m » : 75
 const MARGE := 0.7
 const TIR := 14.0
 const REACTION := 0.35
+const VOISIN_M := 5.0          # il ne laisse pas un autre ennemi venir plus près
+const VOISIN_VU_M := 14.0
+const AU_MILIEU_M := 38.0      # plus loin du milieu du lac, les gardes du château le voient
 const MARCHE_MAX_S := 240.0
 const ATTENTE_MAX_S := 360.0               # les dragons arrivent (« là dans 180 s »)
 const COMBAT_MAX_S := 1200.0
@@ -304,6 +307,16 @@ func _zones() -> Array:
 		if runes != null and runes.salve_en_cours() and runes.doree == null:
 			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
 				return Bulle.distance_a_plat(p, runes._but) < float(runes._reglages["rayon_m"]) + MARGE, runes._salve_dans])
+	# Les autres : un garde du château qui vient sur lui frappe pour un tiers de sa vie.
+	var dragons: Array = [boss, _duel.combat.cible, _duel.couvee.a_abattre()]
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if not e is Node3D or e in dragons or not e.is_inside_tree() or not e.has_method("est_vivant") or not e.est_vivant() \
+				or (e as Node3D).global_position.distance_to(_heros.global_position) > VOISIN_VU_M:
+			continue
+		zones.append(["voisin %d" % e.get_instance_id(), func(p: Vector3) -> bool:
+			return is_instance_valid(e) and Bulle.distance_a_plat(p, e.global_position) < VOISIN_M, 0.6])
+	for coup: Array in _mains.coups_annonces(_heros.global_position, 12.0):
+		zones.append(coup)
 	var salve: Node = boss._salve
 	for i in range(salve._impacts, salve.zones.size()):
 		var centre: Vector3 = salve.zones[i]
@@ -489,6 +502,7 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 			var cout := loin + 0.15 * absf(boss.distance_bord(point) - TIR)
 			if _quitte_le_lac(point):
 				cout += 12.0
+			cout += 0.8 * maxf(Bulle.distance_a_plat(point, LAC) - AU_MILIEU_M, 0.0)
 			if espace.longueur_vers(sens) < loin:
 				cout += 15.0
 			for k in range(1, 4):
@@ -519,7 +533,7 @@ func _tirer_sur_elle() -> void:
 	if boss == _duel.cethiel:
 		if bord < TIR and not _duel.est_ouverte():
 			_s_eloigner(boss)
-		elif bord >= TIR * 1.4:
+		elif bord >= TIR * 1.4 or not _mains.en_vue(boss):
 			var sens := _voie_vers(boss.global_position - _heros.global_position)
 			if sens != Vector3.ZERO:
 				_mains.aller_vers(_heros.global_position + sens * 5.0)
@@ -548,7 +562,8 @@ func _s_eloigner(boss: Node3D) -> bool:
 	for i in espace.directions:
 		if _quitte_le_lac(_heros.global_position + espace.sens(i) * 5.0):
 			continue
-		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle)))
+		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle))) \
+			- 0.5 * maxf(Bulle.distance_a_plat(_heros.global_position + espace.sens(i) * 8.0, LAC) - AU_MILIEU_M, 0.0)
 		if valeur > meilleur:
 			meilleur = valeur
 			choisie = espace.sens(i)
