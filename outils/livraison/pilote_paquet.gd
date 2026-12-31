@@ -544,8 +544,14 @@ func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
 	_comparer(ecrite["compte"], JSON.parse_string(JSON.stringify(get_node("/root/Sauvegarde")._compte_a_ecrire())), "compte", ecarts)
 	var place := Vector3(ecrite["position"]["x"], 0.0, ecrite["position"]["z"])
 	var loin := _a_plat(_heros().global_position - place).length()
-	_noter(ecarts.is_empty() and loin < 3.0, "partie %s : niveau %d, %d fiches comparées et son coffre, écarts : %s ; le héros à %.1f m de sa place" % [
-		quand, int(ici["personnage"]["niveau"]), (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin])
+	# La règle du jeu (retour_sur.gd) : un ennemi trop près de sa place, et il rouvre au refuge. Les ennemis bougent :
+	# dix mètres de plus que la règle.
+	var abri = load("res://scripts/retour_sur.gd").de(get_node("/root/Sauvegarde"))
+	var ennemi: float = INF if abri == null else abri.ennemi_le_plus_proche(Vector3(place.x, float(ecrite["position"]["y"]), place.z))
+	var ecarte: bool = loin >= 3.0 and abri != null and ennemi < float(abri._reglages["ennemis_m"]) + 10.0
+	_noter(ecarts.is_empty() and (loin < 3.0 or ecarte), "partie %s : niveau %d, %d fiches comparées et son coffre, écarts : %s ; le héros à %.1f m de sa place%s" % [
+		quand, int(ici["personnage"]["niveau"]), (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin,
+		", au refuge : un ennemi à %.0f m de là" % ennemi if ecarte else ""])
 
 
 func _comparer(avant: Variant, apres: Variant, ou: String, ecarts: PackedStringArray) -> void:
