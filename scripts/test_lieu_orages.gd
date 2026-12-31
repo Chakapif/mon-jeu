@@ -330,8 +330,11 @@ func _charge() -> void:
 	_verifier(_lieu._prochaine > 5.0, "le nuage se recharge comme avant : pas plus tôt pour lui (encore %.1f s)" % _lieu._prochaine)
 	_heros.global_position = _lui.centre + Vector3(0.0, 0.1, 3.5)
 	_lieu._prochaine = 0.0  # le nuage est prêt
+	await _attendre(1.0)
+	_verifier(_lieu.zone.is_empty(), "prêt, le nuage attend comme toujours : rien de plus tôt pour lui")
+	_lieu._prochaine = -float(_lieu.fiche["foudre"]["patiente_s"])  # il a fini d'attendre
 	temps = await _jusqu_a(func() -> bool: return _lieu.zone.get("sur") == _heros, 4.0)
-	_verifier(_lieu.zone.get("sur") == _heros and temps < 0.3, "le nuage prêt, l'éclair est pour lui, sans attendre une lance (%.1f s)" % temps)
+	_verifier(_lieu.zone.get("sur") == _heros and temps < 0.3, "puis l'éclair est pour lui (%.1f s)" % temps)
 	_heros.global_position += Vector3(2.0, 0.0, 0.0)
 	await _attendre(0.2)
 	_verifier(Pilote._a_plat(_lieu.zone["point"] - _heros.global_position).length() < 0.3, "l'annonce le suit")
@@ -477,6 +480,7 @@ func _plantee() -> void:
 	var eclairs := [0]
 	_lieu.tombee.connect(func(_z: Dictionary, _t: Array) -> void: eclairs[0] += 1)
 	Porteur.de(_heros).prendre(_lieu.lances[0])
+	_lieu.decharger_le_heros("ici, on ne regarde que le nuage")  # chargée, la foudre irait sur lui
 	Porteur.de(_heros).poser(_lui.centre + Vector3(0.0, 0.1, 2.6))
 	await _attendre(4.0)
 	_verifier(eclairs[0] == 0, "replantée tout de suite : il se recharge encore")

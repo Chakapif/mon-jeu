@@ -395,7 +395,7 @@ func _faire_l_orage(delta: float) -> void:
 	_prochaine -= delta
 	if _prochaine > 0.0:
 		return
-	if etape == "combat" and fichee == null and not _elle_le_cherche() and not _premier and eclair_du_heros == null \
+	if etape == "combat" and fichee == null and not _elle_le_cherche() and not _premier \
 			and (_plantee == null or not _plantee.libre()):
 		_gresiller()
 		if _prochaine > -float(fiche["foudre"]["patiente_s"]):
