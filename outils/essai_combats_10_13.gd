@@ -245,7 +245,9 @@ func _lancer() -> void:
 		if der.cle_de_l_etape() == cle:
 			etat = "bloqué à l'étape %s : %s" % [cle, str(bilan.get("echec", "le module l'a rendue")).left(160)]
 			break
-		await _placer_les_points()
+		# En plein combat final, au-dessus du vide : personne n'ouvre ses talents entre deux étapes.
+		if not cle.get_slice("/", 0) in ["16_les_cinq_prisonniers", "17_morvan"]:
+			await _placer_les_points()
 	if etat == "":
 		etat = "bloqué : %d s de jeu passés, étape %s" % [roundi(ESSAI_MAX_S), der.cle_de_l_etape()]
 	_dire("%d étapes jouées par le module, %d passées par commande" % [jouees, passees])

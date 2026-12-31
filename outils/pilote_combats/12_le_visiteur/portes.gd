@@ -30,6 +30,7 @@ var _monde_voulu := ""
 var _a_vaincre := false
 var _temps := 0.0
 var _sans_porte := 0.0
+var _portes: Node = null
 var _duel: Node3D
 var _zone: Array = []
 var _attaque := ""
@@ -91,7 +92,9 @@ func _gagne() -> bool:
 
 
 func _vers_la_porte(delta: float) -> bool:
-	var portes: Node = _joueur.get_node_or_null("/root/Histoire/PortailsDeMorvan")
+	if not is_instance_valid(_portes) or _portes.is_queued_for_deletion():
+		_portes = _joueur.get_tree().root.find_child("PortailsDeMorvan", true, false)
+	var portes: Node = _portes
 	for porte: Dictionary in (portes.portails if portes != null else []):
 		if str(porte["fiche"].get("monde", "")) == _monde_voulu and bool(porte["ouvert"]) and is_instance_valid(porte["noeud"]):
 			_sans_porte = 0.0
