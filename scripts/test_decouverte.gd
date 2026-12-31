@@ -806,7 +806,7 @@ func _planer(id: String) -> void:
 		tremplins.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 			return a.global_position.distance_to(_heros().global_position) < b.global_position.distance_to(_heros().global_position))
 		if not tremplins.is_empty():
-			var vers := (tremplins[0].global_position - _heros().global_position) * Vector3(1, 0, 1)
+			var vers: Vector3 = (tremplins[0].global_position - _heros().global_position) * Vector3(1, 0, 1)
 			_heros().cap = atan2(vers.x, vers.z)
 		return
 	var pique: float = vol._bilan.get("pique", 0.0)
