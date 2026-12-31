@@ -54,6 +54,7 @@ func _lancer() -> void:
 	p.repit = false
 	_t = _scene.get_node("FaconsDeJouer/Tisseombre")
 	_t.explique = true
+	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
 	if "tenue" in mots:
 		await _la_tenue(p)
 		quit()

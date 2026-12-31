@@ -77,7 +77,10 @@ func a_portee() -> bool:
 func clic_droit() -> bool:
 	if not a_portee():
 		return false
-	prise.emit(_le_plus_proche())
+	var pres := _le_plus_proche()
+	get_node("/root/Debug").noter("oeuf", "l'œuf de dragon, à portée en (%.1f, %.1f, %.1f) : clic droit ou touche" % [
+		pres.global_position.x, pres.global_position.y, pres.global_position.z])
+	prise.emit(pres)
 	return true
 
 
