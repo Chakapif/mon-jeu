@@ -1003,6 +1003,13 @@ func _jouer_le_lieu(der, cle: String) -> String:
 				await _attendre_la_carte()
 			dit = "arche traversée"
 			break
+	if cle.left(2) in ["13", "14"] and get_first_node_in_group("duel_dragons") == null:
+		# Les dragons s'annoncent (« là dans 180 s ») : un joueur les attend au bord du lac.
+		var attente := _temps
+		while get_first_node_in_group("duel_dragons") == null and der.cle_de_l_etape() == cle and _temps - attente < 300.0:
+			await _attendre(2.0)
+		_noter("dragons au lac : %s après %d s d'attente" % ["là" if get_first_node_in_group("duel_dragons") != null else "PAS venus",
+			roundi(_temps - attente)])
 	var ici := _combat_ici(cle)
 	if ici.is_empty() or der.cle_de_l_etape() != cle or not ResourceLoader.exists(str(ici["pilote"])):
 		return dit
