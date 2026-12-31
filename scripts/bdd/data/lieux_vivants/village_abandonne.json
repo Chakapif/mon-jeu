@@ -9,6 +9,7 @@
 	"_etapes": "lueur : un feu brûle au seuil d'une maison. noir : on l'a soufflé ; « dure_s » avant qu'il reprenne ailleurs.",
 	"etapes": {"lueur": {}, "noir": {"dure_s": [45, 80], "puis": "lueur"}},
 	"_foyers": "Le premier est celui qu'on voit du chemin (avancé hors du mur depuis que les maisons bloquent, choix provisoire). « effraye_m » : le héros plus près que cela, on souffle le feu.",
+	"_palissade": "Décalée vers +x : elle bloque depuis que les maisons ont leurs formes, et la route du village (x autour de 0) doit rester libre, large de trois héros au moins. Choix provisoire.",
 	"effraye_m": 11.0,
 	"souffle_s": 0.35,
 	"reprend_s": 2.5,
@@ -39,7 +40,7 @@
 		{"modele": "duppel_17", "x": 9, "z": -17, "tour_deg": 75, "enfonce": 0.4},
 		{"modele": "duppel_10", "x": -15, "z": 17, "tour_deg": 30, "enfonce": 0.4},
 		{"modele": "duppel_12", "x": -7, "z": -26, "tour_deg": 170, "enfonce": 0.4},
-		{"modele": "duppel_palissade", "x": 0, "z": 27, "tour_deg": 90, "enfonce": 0.35},
+		{"modele": "duppel_palissade", "x": 20, "z": 27, "tour_deg": 90, "enfonce": 0.35},
 		{"modele": "puits", "x": 1.5, "z": -1, "tour_deg": 20, "enfonce": 0.15},
 		{"modele": "charrette_bras", "x": 5.5, "z": 11, "tour_deg": 140, "enfonce": 0.18, "penche_deg": [0, 14]},
 		{"modele": "tas_pierres", "x": -4.5, "z": -12, "tour_deg": 0, "enfonce": 0.1}

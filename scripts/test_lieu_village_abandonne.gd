@@ -95,6 +95,16 @@ func _les_murs(lieu: Node3D) -> void:
 		pris.append("plancher")
 	_verifier(pris.is_empty(), "tables et plancher hors des murs %s" % [pris])
 	_verifier(village["portes"].any(func(p: Dictionary) -> bool: return not dans_un_mur.call(p["x"], p["z"])), "une porte griffée au moins hors des murs")
+	# La route, de l'arrivée jusqu'aux tables : large de trois héros, rien du décor dessus.
+	var route := PhysicsShapeQueryParameters3D.new()
+	route.shape = BoxShape3D.new()
+	route.shape.size = Vector3(3.0, 1.2, 0.6)
+	var barree := []
+	for z in range(8, 41, 2):
+		route.transform = Transform3D(lieu.global_basis, lieu.to_global(Vector3(0.5, lieu.decor.sol_ici(0.5, z) + 1.0, z)))
+		if not espace.intersect_shape(route, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
+			barree.append(z)
+	_verifier(barree.is_empty(), "la route du village est libre, large de 3 m %s" % [barree])
 	await physics_frame
 
 
