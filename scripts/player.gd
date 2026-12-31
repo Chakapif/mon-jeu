@@ -109,6 +109,8 @@ func _ready() -> void:
 	_nage = Nage.du_heros()
 	LectureDAvance.poser(self)
 	LimiteRattrapage.poser(self)
+	if Catalogue.systeme_actif("maillages_pleins"):
+		add_child(load("res://scripts/maillages_pleins.gd").new())
 	if Catalogue.reglage("bouton_du_moment") > 0.0:
 		BoutonSpecial.de(self)  # l'action du moment, au-dessus de la barre d'objets
 	if Catalogue.systeme_actif("deplacements_fins"):

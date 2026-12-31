@@ -77,12 +77,13 @@ func _en_combat() -> bool:
 	return false
 
 
-# Pris : un petit pas, dans chacun des huit sens à plat, bute partout.
+# Pris : un petit pas, dans chacun des huit sens à plat, est refusé. De là où il est, ou d'un rien plus
+# haut : au dos d'une face, il ne peut rien faire d'ici, et tout paraît libre deux centimètres au-dessus.
 func _pris_de_tous_cotes() -> bool:
 	var depart := _heros.global_transform.translated(Vector3.UP * 0.02)
 	for i in SENS:
 		var sens := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / SENS) * ESSAI_M
-		if not _heros.test_move(depart, sens):
+		if not _heros.test_move(depart, sens) and not _heros.test_move(_heros.global_transform, sens):
 			return false
 	return true
 
