@@ -13,7 +13,6 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const SansChemins := preload("res://scripts/sans_chemins.gd")
-const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -37,11 +36,11 @@ func _verifier(ok: bool, texte: String) -> void:
 func _lancer() -> void:
 	print("\n-- 1. Tout ce qu'a la vraie, et tout ce que le code demande --")
 	var siennes := {}
-	for m: Dictionary in SansChemins.get_script_method_list():
+	for m: Dictionary in (load("res://scripts/sans_chemins.gd") as Script).get_script_method_list():
 		siennes[m["name"]] = m["args"].size()
 	var manquent: Array[String] = []
 	var vraies := 0
-	for m: Dictionary in Navigation.get_script_method_list():
+	for m: Dictionary in (load("res://scripts/navigation_ennemis.gd") as Script).get_script_method_list():
 		var nom: String = m["name"]
 		if nom.begins_with("_") or m["flags"] & METHOD_FLAG_STATIC:
 			continue
