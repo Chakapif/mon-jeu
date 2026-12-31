@@ -135,7 +135,7 @@ func _la_vie_au_survol(herse: Node3D, quand: String) -> void:
 	var porte: Node3D = _nuit.porte
 	for piece: Node3D in [herse, porte]:
 		var fiche: Dictionary = piece.solidite(piece.milieu_de_la_vie())
-		var complete := ["nom", "vie", "max", "solidite", "etat", "texte"].all(fiche.has)
+		var complete := ["nom", "vie", "max", "solidite", "etat", "texte"].all(func(cle: String) -> bool: return fiche.has(cle))
 		_verifier(piece.is_in_group(&"solidites") and complete and fiche["vie"] == fiche["max"] and fiche["etat"] == "intacte",
 			"%s : %d / %d, %s, %s" % [fiche.get("nom", "?"), fiche.get("vie", -1), fiche.get("max", -1), fiche.get("etat", "?"), fiche.get("solidite", "?")])
 		_verifier(piece.frappee_il_y_a() == INF, "%s : jamais frappée" % fiche.get("nom", "?"))
