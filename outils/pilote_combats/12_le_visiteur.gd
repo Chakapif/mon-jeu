@@ -10,12 +10,19 @@ extends RefCounted
 ##   - à plus de 25 m de la cour (30 m, « cour_m »), il y marche (W, A/D) ;
 ##   - puis il lâche tout, se tourne vers Morvan quand il paraît, et attend la fin de l'étape,
 ##     ATTENTE_MAX_S au plus. Il ne s'éloigne jamais (à 26 m, ce serait « dos »).
+## Les étapes « arene », « sabres » et « labyrinthe » (une porte de la cour, un autre monde, un
+## duel, le retour) sont jouées par 12_le_visiteur/portes.gd.
 ## L'étape « cour » est un « aller » : le pilote de l'alpha la sait.
 ## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque temps de la scène (visiteur.gd, « temps »), le choix noté.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
 
+const MainsDesPortes := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
+
+const PORTES := ["arene", "sabres", "labyrinthe"]
+const PORTE_MAX_S := 880.0
 const QUETE := "12_le_visiteur"
 const COUR := Vector3(66.5, 0.0, -8.0)   # acte3/scenes.json « visiteur », « cour »
 const DANS_LA_COUR_M := 22.0
@@ -37,10 +44,11 @@ var _echec := ""
 var _depart := 0.0
 var _paru_a := -1.0
 var _vu := -1
+var _portes = null
 
 
 func sait(cle: String) -> bool:
-	return cle == QUETE + "/visiteur"
+	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES
 
 
 ## Interface du pilote de l'alpha (outils/LISEZMOI.md). debut : à pied jusqu'à la cour s'il
@@ -59,6 +67,10 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
 	_depart = _temps
+	_portes = null
+	if _cle.get_slice("/", 1) in PORTES:
+		_portes = Portes.new(MainsDesPortes.new(pilote), _etape)
+		return true
 	if _a_plat(COUR) > DANS_LA_COUR_M:
 		var horloge := [_temps]
 		var arreter := func() -> bool: return _etape_passee(_cle) or _scene() != null and _scene().get("morvan") != null
@@ -73,7 +85,16 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	return true
 
 
-func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+func image(pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _portes != null:
+		_temps += 1.0 / 60.0
+		if _etape_passee(_cle) or _temps - _depart > PORTE_MAX_S or not _joueur_la(pilote):
+			return false
+		if not _portes.jouer(1.0 / 60.0):
+			_echec = _portes.echec
+			return false
+		_portes._mains.livrer()
+		return true
 	if _echec != "" or _etape_passee(_cle) or _temps - _depart > ATTENTE_MAX_S:
 		return false
 	var scene := _scene()
@@ -95,6 +116,12 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 	if _mains != null:
 		_mains.lacher_tout()
+	if _portes != null:
+		if _joueur_la(_pilote):
+			_portes._mains.lacher_tout()
+		bilan = {"etape": _cle, "finie": _etape_passee(_cle), "duree_s": roundi(_temps - _depart), "vie_au_plus_bas": _portes.vie_au_plus_bas(), "echec": _echec}
+		_noter("étape %s %s en %d s, vie au plus bas %d %%%s" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"], " ; " + _echec if _echec != "" else ""])
+		return
 	var memoire = _arbre.root.get_node("Joueur").histoire
 	var choix := str(memoire.valeur("choix:visiteur")) if memoire != null else "?"
 	bilan = {"fini": _etape_passee(_cle), "duree_s": roundi(_temps - _depart), "choix": choix, "morvan_paru": _paru_a >= 0.0, "echec": _echec}
@@ -103,6 +130,10 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		_noter("étape PAS finie en %.0f s : %s" % [_temps - _depart, pourquoi])
 	else:
 		_noter("resté dans la cour : refus « %s », étape finie en %.0f s" % [choix, _temps - _depart])
+
+
+func _joueur_la(pilote: SceneTree) -> bool:
+	return is_instance_valid(pilote._joueur) and pilote._joueur.is_inside_tree()
 
 
 func _cle_de(pilote: SceneTree) -> String:
