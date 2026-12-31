@@ -10,7 +10,7 @@ extends SceneTree
 const SCENE := "res://scenes/chevaliers_armure/aeldric.tscn"
 const MODELE := "res://assets/creatures/chevaliers-armure/aeldric.glb"
 const ANCIENS := ["res://assets/kaykit/adventurers/Characters/gltf/Knight.glb", "res://assets/grand_siege/cavaliers/"]
-const GESTES := ["Idle", "Idle_A", "Idle_Combat", "Walking_A", "Running_A", "Hit_A", "Death_A", "1H_Melee_Attack_Chop",
+const GESTES := ["Garde", "Idle", "Idle_A", "Idle_Combat", "Walking_A", "Running_A", "Hit_A", "Death_A", "1H_Melee_Attack_Chop",
 	"1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop", "Blocking"]
 const TRIANGLES_MAX := 22000
 const TRIANGLES_LOIN := 3400
@@ -20,7 +20,7 @@ const OS_BAS_MAX := 0.45        # m : au-delà, il flotte
 const SAUTS := ["1H_Melee_Attack_Jump_Chop", "Taunt_Longer", "Dodge_Backward"]
 ## Ce que fait un garde de la porte. Les courses, recalculées sur ses longueurs, bondissent encore trop
 ## haut (Running_C : 0,93 m) : à reprendre avant qu'il coure en jeu.
-const DEBOUT := ["Idle", "Idle_A", "Idle_B", "Idle_Combat", "Walking_A", "Hit_A", "Hit_B", "Death_A", "Death_B", "1H_Melee_Attack_Chop", "Blocking"]
+const DEBOUT := ["Garde", "Idle", "Idle_A", "Idle_B", "Idle_Combat", "Walking_A", "Hit_A", "Hit_B", "Death_A", "Death_B", "1H_Melee_Attack_Chop", "Blocking"]
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -57,7 +57,8 @@ func _lancer() -> void:
 	var lecteur: AnimationPlayer = chevalier.lecteur
 	for geste in GESTES:
 		_verifier(lecteur.has_animation(geste), "le geste %s" % geste)
-	_verifier(lecteur.current_animation == "Idle", "il attend, en boucle")
+	_verifier(lecteur.current_animation == "Garde", "il monte la garde, en boucle")
+	await _tester_garde(chevalier.corps, os, lecteur)
 	_verifier(chevalier.jouer("1H_Melee_Attack_Chop") and _lignes.any(func(l: String) -> bool: return "AELDRIC : geste 1H_Melee_Attack_Chop" in l), "un geste joué a sa ligne")
 	_verifier(not chevalier.jouer("Vole") and _lignes.any(func(l: String) -> bool: return "geste « Vole » absent" in l), "un geste absent a sa ligne")
 	_tester_mailles(chevalier.corps)
@@ -88,6 +89,23 @@ func _tester_mailles(corps: Node) -> void:
 				bas = minf(bas, boite.position.y)
 	_verifier(pres > 5000 and pres <= TRIANGLES_MAX, "%d triangles de près" % pres)
 	_verifier(haut - bas >= HAUTEUR[0] and haut - bas <= HAUTEUR[1] and absf(bas) < 0.05, "en mètres, pieds au sol : %.2f m, de %.2f" % [haut - bas, bas])
+
+
+# « Garde » : la pose où l'auteur l'a lié, l'épée dans la main droite, les gantelets fermés. Chaque os y est
+# là où le maillage l'attend (sa « bind pose »), à 3 cm près (il respire) : rien ne s'étire, l'épée ne sort pas de la main.
+func _tester_garde(corps: Node, os: Skeleton3D, lecteur: AnimationPlayer) -> void:
+	lecteur.advance(1.0)   # après le fondu du départ
+	await process_frame
+	var maille: MeshInstance3D = corps.find_child("Corps", true, false)
+	var ecart := 0.0
+	var pire := ""
+	for i in maille.skin.get_bind_count():
+		var o := os.find_bone(maille.skin.get_bind_name(i)) if maille.skin.get_bind_name(i) != "" else maille.skin.get_bind_bone(i)
+		var d := os.get_bone_global_pose(o).origin.distance_to(maille.skin.get_bind_pose(i).affine_inverse().origin)
+		if d > ecart:
+			ecart = d
+			pire = os.get_bone_name(o)
+	_verifier(ecart < 0.03, "Garde : chaque os à sa place dans la pose de l'auteur (%.3f m au plus, %s)" % [ecart, pire])
 
 
 # Son corps reste près du sol dans tous ses gestes, et l'épée suit la main droite.
@@ -147,6 +165,7 @@ func _tester_gardes() -> void:
 	_verifier(garde.global_position.x < 60.0, "dehors, devant le mur : x %.1f" % garde.global_position.x)
 	_verifier(garde.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.99, "tourné vers le chemin")
 	_verifier(garde.corps != null and garde.corps.scene_file_path == MODELE, "c'est AELDRIC")
+	_verifier(garde.lecteur != null and garde.lecteur.current_animation == "Garde", "il monte la garde, l'épée en main")
 	_verifier(_lignes.any(func(l: String) -> bool: return "[chevaliers] garde posé à la porte : aeldric" in l), "sa pose est au journal")
 	if gardes.gardes.size() == 2:
 		var autre: Node3D = gardes.gardes[1]

@@ -6,3 +6,4 @@
 script = ExtResource("1_script")
 modele = "res://assets/creatures/chevaliers-armure/aeldric.glb"
 nom = "AELDRIC"
+geste = "Garde"

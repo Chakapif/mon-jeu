@@ -103,6 +103,7 @@ def finir(entree, sortie, mesures, fiche):
     j['bufferViews'].append({'buffer': 0, 'byteOffset': len(B), 'byteLength': a.nbytes}); B += a.tobytes()
     j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5126, 'count': len(a), 'type': 'MAT4'}); sk['inverseBindMatrices'] = len(j['accessors']) - 1
     fixer(j, B, F.get('fixes', []), H, F.get('sans', []))
+    miettes(j, B, F.get('miettes', 60))
     tete(j, B)
     j['asset']['generator'] = 'outils/chevaliers/chaine.py'
     j['asset']['copyright'] = '%s, %s (%s)' % (F.get('auteur', '?'), F.get('licence', '?'), F.get('lien', '?'))
@@ -143,6 +144,29 @@ def fixer(j, B, fixes, H, sans=()):
         B[o:o + len(b)] = b
 
 
+def miettes(j, B, seuil=60):
+    """Les éclats : un morceau détaché de moins de « seuil » points (soudés à 1 mm près, les coutures d'image ne coupent pas) part.
+    La simplification laisse au sol un bout de pointe ou de cape, qui flotte en noir dès que le corps bouge."""
+    n = next(x for x in j['nodes'] if 'mesh' in x and 'skin' in x); p = j['meshes'][n['mesh']]['primitives'][0]
+    P = acc(j, B, p['attributes']['POSITION']); T = acc(j, B, p['indices']).reshape(-1, 3).astype(int)
+    _, s = np.unique(np.round(P / .001).astype(np.int64), axis=0, return_inverse=True); s = s.ravel(); pere = np.arange(s.max() + 1)
+    def racine(a):
+        while pere[a] != a: pere[a] = pere[pere[a]]; a = pere[a]
+        return a
+    for a, b, c in s[T]:
+        for u, v in ((a, b), (a, c)):
+            ru, rv = racine(u), racine(v)
+            if ru != rv: pere[ru] = rv
+    r = np.array([racine(x) for x in range(len(pere))]); taille = np.bincount(r, minlength=len(pere))
+    eclat = (taille[r[s[T[:, 0]]]] < seuil)
+    if not eclat.any(): return
+    a = T[~eclat].ravel().astype('<u4'); o = len(B)
+    while o % 4: B.append(0); o += 1
+    B += a.tobytes(); j['bufferViews'].append({'buffer': 0, 'byteOffset': o, 'byteLength': a.nbytes, 'target': 34963})
+    j['accessors'].append({'bufferView': len(j['bufferViews']) - 1, 'componentType': 5125, 'count': len(a), 'type': 'SCALAR'}); p['indices'] = len(j['accessors']) - 1
+    dire('éclats ôtés :', len(set(r[s[T[eclat, 0]]])), 'morceaux,', int(eclat.sum()), 'triangles')
+
+
 def tete(j, B):
     """Le maillage en deux, « Head » et « Corps », comme nos autres ennemis : la version simple garde ainsi plus de finesse à la tête.
     Les deux morceaux se partagent les mêmes points ; seuls leurs triangles diffèrent."""
@@ -163,6 +187,61 @@ def tete(j, B):
             pere = next(x for x in j['nodes'] if i in x.get('children', [])) if any(i in x.get('children', []) for x in j['nodes']) else None
             (pere.setdefault('children', []) if pere else j['scenes'][0]['nodes']).append(len(j['nodes']) - 1)
     dire('tête à part :', int(h.sum()), 'triangles')
+
+
+def qmul(a, b):
+    """Produit de deux quaternions (x, y, z, w), comme glTF."""
+    x1, y1, z1, w1 = a; x2, y2, z2, w2 = b
+    return np.array([w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2])
+
+
+def qaxe(axe, deg):
+    axe = np.asarray(axe, float) / np.linalg.norm(axe); a = np.radians(deg) / 2; return np.r_[axe * np.sin(a), np.cos(a)]
+
+
+def qmat(m):
+    """Quaternion (x, y, z, w) d'une matrice de rotation."""
+    w = np.sqrt(max(0, 1 + m[0, 0] + m[1, 1] + m[2, 2])) / 2; x = np.sqrt(max(0, 1 + m[0, 0] - m[1, 1] - m[2, 2])) / 2
+    y = np.sqrt(max(0, 1 - m[0, 0] + m[1, 1] - m[2, 2])) / 2; z = np.sqrt(max(0, 1 - m[0, 0] - m[1, 1] + m[2, 2])) / 2
+    return np.array([np.copysign(x, m[2, 1] - m[1, 2]), np.copysign(y, m[0, 2] - m[2, 0]), np.copysign(z, m[1, 0] - m[0, 1]), w])
+
+
+def garde(f, duree=4.0, angle=1.2, poses=None):
+    """« Garde » : la pose de l'auteur, qui respire à peine (le buste penche de 1,2° et revient en 4 s).
+    Pour une figure immobile : l'arme reste dans la main où l'auteur l'a mise. « poses » de la fiche : {"upperarm.l": [[x, y, z], degrés], …},
+    une rotation autour d'un axe du monde (x vers sa gauche, y en haut, z devant), du haut vers le bas du bras, pour cacher une main."""
+    j, B = lire(f); N = j['nodes']; nom = {n.get('name'): i for i, n in enumerate(N)}; pere = {c: i for i, n in enumerate(N) for c in n.get('children', [])}
+    if any(a['name'] == 'Garde' for a in j.get('animations', [])): return
+    B = bytearray(B); t = np.linspace(0, duree, 41)
+    def ajoute(a, typ, mm=False):
+        while len(B) % 4: B.append(0)
+        a = np.asarray(a, '<f4'); j['bufferViews'].append({'buffer': 0, 'byteOffset': len(B), 'byteLength': a.nbytes}); B.extend(a.tobytes())
+        d = {'bufferView': len(j['bufferViews']) - 1, 'componentType': 5126, 'count': len(a), 'type': typ}
+        if mm: d.update(min=[float(a.min())], max=[float(a.max())])
+        j['accessors'].append(d); return len(j['accessors']) - 1
+    # La pose de l'auteur est celle où le maillage a été lié (l'inverse de chaque « inverseBindMatrices ») : le repos des nœuds,
+    # lui, a les bras écartés pour les gestes de KayKit (« ecart »), et l'arme y sort de la main.
+    sk = j['skins'][0]; I = acc(j, B, sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
+    lie = {o: np.linalg.inv(m) for o, m in zip(sk['joints'], I)}
+    q = {i: np.array(n.get('rotation', (0, 0, 0, 1)), float) for i, n in enumerate(N)}; tr = {}
+    def m4(i): return matrice(N[i])
+    def repos(i): return (repos(pere[i]) if i in pere else np.eye(4)) @ m4(i)
+    for i in sk['joints']:
+        P = lie[pere[i]] if pere.get(i) in lie else (repos(pere[i]) if i in pere else np.eye(4)); L = np.linalg.inv(P) @ lie[i]
+        R = L[:3, :3] / np.linalg.norm(L[:3, :3], axis=0); q[i] = qmat(R); tr[i] = L[:3, 3]
+    def monde(i): return (monde(pere[i]) if i in pere else np.eye(3)) @ rot(q[i])
+    for os_, (axe, deg) in (poses or {}).items():
+        i = nom[os_]; Rp = monde(pere[i]) if i in pere else np.eye(3); Rw = rot(qaxe(axe, deg))
+        q[i] = qmat(Rp.T @ Rw @ Rp @ rot(q[i]))
+    A = {'name': 'Garde', 'channels': [], 'samplers': []}; ti = ajoute(t, 'SCALAR', True)
+    souffle = {'chest': 1.0, 'spine': .5}; un = np.array([0., duree], '<f4'); ui = ajoute(un, 'SCALAR', True)
+    for i in sk['joints']:
+        o = N[i].get('name'); part = souffle.get(o, 0)
+        if part: Q, ent = [qmul(q[i], qaxe([1, 0, 0], angle * part * .5 * (1 - np.cos(2 * np.pi * u / duree)))) for u in t], ti
+        else: Q, ent = [q[i], q[i]], ui
+        A['samplers'].append({'input': ent, 'output': ajoute(Q, 'VEC4'), 'interpolation': 'LINEAR'}); A['channels'].append({'sampler': len(A['samplers']) - 1, 'target': {'node': i, 'path': 'rotation'}})
+        A['samplers'].append({'input': ui, 'output': ajoute([tr[i], tr[i]], 'VEC3'), 'interpolation': 'LINEAR'}); A['channels'].append({'sampler': len(A['samplers']) - 1, 'target': {'node': i, 'path': 'translation'}})
+    j['animations'].append(A); ecrire(f, j, B); dire('geste Garde : la pose de l\'auteur, qui respire' + (', ' + ', '.join(poses) + ' tournés' if poses else ''))
 
 
 def loin(f):
@@ -190,7 +269,7 @@ def main():
     lancer(py, os.path.join(ICI, 'chaine_blender.py'), 'preparer', leger, prep, fiche, mes, os.path.join(T, 'os.png'))
     rig = os.path.join(T, 'rig.glb'); lancer(py, os.path.join(BENKEI, 'ossature.py'), '--', prep, rig, mes)
     gestes = os.path.join(T, 'gestes.glb'); lancer(py, os.path.join(BENKEI, 'transposer.py'), rig, gestes, kaykit(T), *GESTES, *(['ecart=%s' % F['ecart']] if 'ecart' in F else []))
-    sortie = os.path.join(T, nom + '.glb'); finir(gestes, sortie, mes, fiche); loin(sortie)
+    sortie = os.path.join(T, nom + '.glb'); finir(gestes, sortie, mes, fiche); garde(sortie, poses=F.get('garde')); loin(sortie)
     if F.get('sortie'): d = os.path.join(DEPOT, F['sortie']); os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy(sortie, d); dire('posé dans le dépôt :', F['sortie'])
     if '--photo' in sys.argv:
         lancer(py, os.path.join(ICI, 'chaine_blender.py'), 'photo', sortie, os.path.join(T, 'gestes.jpg'), 'Idle@0.5', 'Running_A@0.3', '1H_Melee_Attack_Chop@0.45', 'Death_A@3')
