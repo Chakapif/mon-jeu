@@ -51,11 +51,11 @@ func _ferme_avant_le_retour(duel: Array, par_la_porte: bool) -> void:
 		_verifier(not _su(duel[1]) and _cle() == avant, "un essai ne laisse rien (%s)" % _cle())
 
 
-# À l'étape « arene », les portes des trois duels sont déjà ouvertes.
+# À l'étape « visiteur », les portes des trois duels sont déjà ouvertes.
 func _gagne_en_avance() -> void:
 	for duel: Array in DUELS:
 		print("\n-- %s vaincu avant son étape --" % duel[2])
-		await _a_l_etape("12", "arene")
+		await _a_l_etape("12", "visiteur")
 		var avant := _cle()
 		await _par_la_porte(duel[1])
 		await _gagner(duel[2])

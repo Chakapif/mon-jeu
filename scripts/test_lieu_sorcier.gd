@@ -105,6 +105,7 @@ func _neuf() -> void:
 	_lieu = load(LIEU).instantiate()
 	_monde.add_child(_lieu)
 	_lieu.fiche["destination"] = "mondes"  # le voyage se juge dans le monde sans combat
+	Catalogue.forcer_systeme("arene_vide", true)  # en réserve
 	_lieu.fiche["mondes"] = ["arene_vide"]
 	var fiche := LieuVivant.lire("sorcier")
 	_heros.global_position = Vector3(fiche["x"], 0.1, fiche["z"] - 20.0)
@@ -154,7 +155,7 @@ func _donnees() -> void:
 	var mondes := PassageMonde.mondes()
 	for nom: String in fiche["mondes"]:
 		_verifier(mondes.has(nom) and ResourceLoader.exists(mondes[nom]["scene"]), "le monde « %s » existe" % nom)
-	var arene: Node3D = load(mondes["arene_vide"]["scene"]).instantiate()
+	var arene: Node3D = load("res://scenes/mondes/arene_vide.tscn").instantiate()
 	_verifier(["Arrivee", "Retour", "Boss"].all(func(n: String) -> bool: return arene.get_node_or_null(n) is Marker3D),
 		"l'arène a ses trois repères : arrivée, retour, boss")
 	arene.free()
