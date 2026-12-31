@@ -511,7 +511,7 @@ func _tester_la_precision() -> void:
 		_molette(true)
 		await _images()
 	await _physique(30)
-	_verifier(_soldat.arme == "precision" and _soldat.grossit() > 11.5 and _soldat.vue.fov < champ_avant - 5.0,
+	_verifier(_soldat.arme == "precision" and is_equal_approx(_soldat.grossit(), 12.0) and _soldat.vue.fov < champ_avant - 5.0,
 		"dans la lunette, la molette grossit : ×%.1f, champ %.0f° → %.0f°" % [_soldat.grossit(), champ_avant, _soldat.vue.fov])
 	_verifier(_soldat._rig.sensibilite < sens_avant * 0.7, "la souris ralentit d'autant (%.3f → %.3f)" % [sens_avant, _soldat._rig.sensibilite])
 	_verifier(not _soldat.fusil._arme.visible, "l'arme ne se dessine pas dans la lunette")
@@ -519,7 +519,7 @@ func _tester_la_precision() -> void:
 		_molette()
 		await _images()
 	await _physique(30)
-	_verifier(is_equal_approx(_soldat.grossit(), 4.0), "pas en dessous de ×4 pour celui-ci (×%.1f)" % _soldat.grossit())
+	_verifier(is_equal_approx(_soldat.grossit(), 2.0), "pas en dessous de ×2 (×%.1f)" % _soldat.grossit())
 	_molette(true)
 	await _images()
 	_soldat.viser(false)
@@ -560,7 +560,7 @@ func _tester_la_precision() -> void:
 	_molette()
 	await _images()
 	_verifier(_soldat.arme == "carabine" and _soldat.balles == 17 and is_equal_approx(_soldat.grossit(), 4.0), "et la carabine revient, son chargeur tel quel")
-	_verifier(absf(float(_soldat._zoom_voulu.get("precision", 0.0)) - 4.0 * 1.19) < 0.01, "la lunette du fusil de précision garde son cran")
+	_verifier(absf(float(_soldat._zoom_voulu.get("precision", 0.0)) - 2.0 * 1.19) < 0.01, "la lunette du fusil de précision garde son cran")
 	_verifier(_soldat.fusil_en_main() == _soldat.FUSIL and sac.possede(_soldat.PRECISION, 1), "équipée, le fusil de précision au sac")
 	sac.retirer(_soldat.PRECISION, 1)
 	root.get_node("Debug").ligne_notee.disconnect(noter)

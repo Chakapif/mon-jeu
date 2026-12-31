@@ -39,7 +39,7 @@
 		}
 	],
 	"fusil": {
-		"lunette_de": [2.0, 8.0],
+		"lunette_de": [2.0, 12.0],
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0, "changement_s": 0.6,
@@ -55,7 +55,7 @@
 	"_precision": "Le fusil de précision : la molette passe de la carabine à lui (pas à bord, où elle reste le zoom). Il ne dit que ce qui change de « fusil ». Un coup par appui (coup_par_coup), le verrou entre deux (entre_balles_s). Dégâts par seconde à peu près ceux de la rafale, recharges comprises : 30 × 0,32 en 5 s, contre 5 × 3,3 en 8,5 s. recul_fois : multiplie le recul. changement_s (dans fusil) : le geste, sans tirer. Tout est un choix provisoire.",
 	"precision": {
 		"balles": 5, "entre_balles_s": 1.5, "recharge_s": 2.5, "portee_m": 100.0, "coup_par_coup": true,
-		"part_de_l_attaque": 3.3, "tete": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0, "lunette_de": [4.0, 16.0],
+		"part_de_l_attaque": 3.3, "tete": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0, "lunette_de": [2.0, 12.0],
 		"modele": {
 			"chemin": "res://assets/soldat/precision.glb", "grandeur": 0.0087, "tourne_deg": 180.0,
 			"viseur": [0.0, 17.846, 3.461], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21],
