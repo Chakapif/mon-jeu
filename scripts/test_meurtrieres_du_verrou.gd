@@ -169,7 +169,9 @@ func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3
 ## Ce que la forteresse met entre [param de] et [param a] (« » si rien) : le décor de la carte est passé.
 func _bouche_par_la_forteresse(de: Vector3, a: Vector3, masque: int, vise: Node) -> String:
 	var espace := _heros.get_world_3d().direct_space_state
-	var exclus: Array[RID] = [_heros.get_rid()] if vise != _heros else []
+	var exclus: Array[RID] = []
+	if vise != _heros:
+		exclus.append(_heros.get_rid())
 	for essai in 30:
 		var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, a, masque, exclus))
 		if touche.is_empty() or touche["collider"] == vise:
