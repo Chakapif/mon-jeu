@@ -194,6 +194,8 @@ func presser(capacite: Dictionary) -> Dictionary:
 	if float(capacite.get("incantation_s", 0.0)) <= 0.0:
 		return capacite
 	var pressee := capacite
+	if id == _t.TRAIT and _t.disperse() and a("dispersion", "ombre_qui_marche"):
+		return capacite.merged({"incantation_s": 0.0, "annulee_en_bougeant": false}, true)
 	if id == _t.TRAIT and a("trait", "jete"):
 		return capacite.merged({"incantation_s": 0.0, "annulee_en_bougeant": false}, true)
 	if a("incantation", "immobile") and _immobile_s >= float(regle("incantation")["pret_s"]):
