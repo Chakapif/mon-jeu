@@ -332,40 +332,48 @@ func _ennemi_en_haut(poste: Node3D) -> void:
 	await _images(2)
 
 
-# Autour de la zone, des places où l'on tient debout, libres, à portée, d'où on la voit.
+# Autour de la zone, des places où l'on tient debout, libres, à portée, d'où l'œil la voit :
+# des cercles de plus en plus larges jusqu'à la portée, seize directions chacun, deux places à
+# 0,6 m au moins l'une de l'autre. Ce que l'œil touche avant le milieu de la zone doit être dans
+# sa boîte (l'objet lui-même) : derrière une porte fermée ou un tertre, ce n'est pas une place.
 func _places(zone: Area3D) -> Array[Vector3]:
 	var trouvees: Array[Vector3] = []
 	if zone == null:
 		return trouvees
 	var taille := _taille(zone)
 	var vise := zone.to_global(Vector3(0.0, taille.y / 2.0, 0.0))
-	var echelle := zone.global_basis.get_scale().x
-	var rayon := maxf(taille.x, taille.z) * 0.5 * echelle + minf(0.9, zone.portee * 0.3)
 	var espace := root.get_world_3d().direct_space_state
 	var garde := _heros.global_position
-	for tour in 2:
+	var rayon := 0.6
+	while rayon <= zone.portee - 0.2 and trouvees.size() < PLACES:
 		for k in 16:
 			var sens := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 16.0 + 0.2)
-			var haut := Vector3(vise.x, zone.global_position.y + 2.5, vise.z) + sens * rayon * (1.0 + tour * 0.5)
+			var haut := Vector3(zone.global_position.x, zone.global_position.y + 2.5, zone.global_position.z) + sens * rayon
 			var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 6.0, Calques.OBSTACLES))
 			if sol.is_empty() or sol["normal"].y < 0.7:
 				continue
 			var ici: Vector3 = sol["position"] + Vector3.UP * 0.05
-			if absf(ici.y - zone.global_position.y) > 2.0 or ici.distance_to(zone.global_position) > zone.portee - 0.2:
+			if absf(ici.y - zone.global_position.y) > 2.0 or ici.distance_to(zone.global_position) > zone.portee - 0.2 \
+					or trouvees.any(func(t: Vector3) -> bool: return t.distance_to(ici) < 0.6):
 				continue
 			_heros.global_position = ici
 			if _heros.test_move(_heros.global_transform, Vector3.ZERO, null, 0.001, false):
 				continue
-			# Vu de l'œil : derrière un tertre, le clic touche le tertre, et c'est juste.
 			var mur := espace.intersect_ray(PhysicsRayQueryParameters3D.create(_ou_l_oeil(ici, vise), vise, Calques.OBSTACLES, [_heros.get_rid()]))
-			if not mur.is_empty() and (mur["position"] as Vector3).distance_to(vise) > maxf(taille.x, taille.z) * 0.6 + 0.4:
+			if not mur.is_empty() and not _dans_la_boite(zone, mur["position"]):
 				continue
 			trouvees.append(ici)
 			if trouvees.size() == PLACES:
-				_heros.global_position = garde
-				return trouvees
+				break
+		rayon += 0.6
 	_heros.global_position = garde
 	return trouvees
+
+
+func _dans_la_boite(zone: Area3D, p: Vector3) -> bool:
+	var taille := _taille(zone)
+	var ici := zone.to_local(p) - Vector3(0.0, taille.y / 2.0, 0.0)
+	return absf(ici.x) <= taille.x / 2.0 + 0.15 and absf(ici.y) <= taille.y / 2.0 + 0.15 and absf(ici.z) <= taille.z / 2.0 + 0.15
 
 
 # --- La carte d'essai -------------------------------------------------------------------
