@@ -91,7 +91,14 @@ func _faire_venir(rang: int) -> void:
 	_seule._garde["intention"] = ""
 	_horloge.memoire["evenements"]["vagues"]["rang"] = rang - 1
 	_horloge.memoire["evenements"]["dragons"]["quand_s"] = 1000000.0  # pas eux, ici
+	_horloge.memoire["evenements"].get_or_add("navire", {})["quand_s"] = 1000000.0
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.SIGNES, 4000.0)
+	# Dès la deuxième, certaines viennent seulement éprouver les murs, ou passer (tiré au sort) :
+	# ici, on veut celles qui entrent.
+	for essai in 60:
+		if _seule.intention() == "porte":
+			break
+		_seule._preparer(rang)
 
 
 func _pilles() -> Array:

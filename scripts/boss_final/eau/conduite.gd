@@ -11,6 +11,9 @@ extends Node3D
 ## joueur se recentre. Sorti du courant, l'élan s'use et on nage lentement.
 ## Monter et descendre décalent d'un courant à celui du dessus ou du dessous.
 ## Dash : coup d'accélérateur, ou écart brusque si on tourne en même temps.
+## Reculer freine : on résiste au courant, sans en sortir (« frein_part »).
+## Chaque mouvement voulu qu'un corps, un bord ou la boule empêche est dit au journal
+## (signal a_noter), une fois au début, une fois à la fin, avec sa durée.
 ## Avec « sort_en_tournant », tourner dans un courant ne coupe pas un sort. À la nage,
 ## bouger le coupe, comme à pied. Avec « sort_suspendu_par_un_geste », le bouclier et le
 ## dash le mettent en pause, sans le couper.
@@ -21,6 +24,8 @@ extends Node3D
 ## Le joueur vient de passer le bord de la boule, porté par un courant dévié.
 signal ejecte
 signal courant_pris(branche: int)
+## Une ligne pour le journal : un mouvement empêché, et par quoi ; un frein.
+signal a_noter(texte: String)
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BULLE_DU_HEROS := preload("res://scripts/boss_final/eau/bulle_du_heros.gdshader")
@@ -57,6 +62,11 @@ var _volant := 0.0
 var _bulle: MeshInstance3D
 var _bulles_filantes: CPUParticles3D
 var _filets: CPUParticles3D
+var _horloge := 0.0
+var _empeche := {}           # ce qui l'empêche -> [début, dernière fois] (secondes)
+var _freine := false
+const EMPECHE_M_S := 3.0     # perdre moins que ça ne compte pas
+const FIN_EMPECHE_S := 0.3
 
 
 func prendre(corps: CharacterBody3D, courants: Node3D, valeurs: Dictionary) -> void:
@@ -200,6 +210,7 @@ func avancer(delta: float) -> void:
 	joueur.get_node("CombatJoueur").vitesse_imposee(delta)
 	_dash = maxf(_dash - delta, 0.0)
 	_choc = maxf(_choc - delta, 0.0)
+	_horloge += delta
 	_volant = _lire_volant()
 	var vertical := 0.0 if Etourdissement.est_etourdi(joueur) \
 		else Input.get_axis("descendre", "sauter")
@@ -217,6 +228,7 @@ func avancer(delta: float) -> void:
 		_rester_dans_la_boule(ici, delta)
 	joueur.velocity = elan
 	joueur.move_and_slide()
+	_noter_les_heurts()
 	joueur.en_deplacement = elan.length() > 1.0
 	_poser_le_heros(delta)
 	suivre_le_joueur()
@@ -254,10 +266,18 @@ func _se_laisser_porter(delta: float, vertical: float, ici: Vector3, prise: Dict
 	joueur.cap = cap_du_courant + ecart
 
 	var allure: float = float(reglages["vitesse_courant"]) * reseau.facteur(branche)
+	var freine := not fonce() and not Etourdissement.est_etourdi(joueur) \
+		and Input.get_axis("reculer", "avancer") < -0.5
+	if freine != _freine:
+		_freine = freine
+		a_noter.emit("freine dans le courant %d, à %.1f m/s" % [branche, elan.length()] if freine
+			else "ne freine plus, courant %d" % branche)
 	if fonce():
 		allure *= float(reglages["dash_facteur"])
 	elif _choc > 0.0:
 		allure *= _choc_allure
+	if freine:
+		allure *= float(reglages.get("frein_part", 1.0))
 	var voulu := t.rotated(Vector3.UP, ecart) * allure
 	# Recentrage doux, sauf dans le sens où l'on est en train de sortir.
 	var vers: Vector3 = prise["point"] - ici
@@ -274,6 +294,8 @@ func _se_laisser_porter(delta: float, vertical: float, ici: Vector3, prise: Dict
 	if vers.length() > float(reglages["bord_carrefour_m"]) \
 			and reseau.longueur(branche) - distance < float(reglages["carrefour_m"]):
 		var dehors := -vers.normalized()
+		if _volant != 0.0 or vertical != 0.0:
+			_empeche_par("le bord du courant, avant le carrefour", maxf(voulu.dot(dehors), 0.0), elan.length())
 		voulu -= dehors * maxf(voulu.dot(dehors), 0.0)
 		elan -= dehors * maxf(elan.dot(dehors), 0.0)
 	elan = elan.move_toward(voulu, float(reglages["acceleration"]) * delta)
@@ -311,8 +333,42 @@ func _rester_dans_la_boule(ici: Vector3, delta: float) -> void:
 	var bord: float = reseau.rayon_boule - 2.0
 	if loin > bord:
 		var dehors := ici / loin
+		_empeche_par("le bord de la boule", maxf(elan.dot(dehors), 0.0), elan.length())
 		elan -= dehors * maxf(elan.dot(dehors), 0.0)
 		elan -= dehors * minf((loin - bord) / delta, 10.0)
+
+
+# Ce qu'il voulait faire, ce qu'il a fait : un corps touché qui lui prend de l'allure
+# l'empêche. Puis ce qui ne l'empêche plus depuis un moment.
+func _noter_les_heurts() -> void:
+	var perdu := (elan - joueur.get_real_velocity()).length()
+	for i in joueur.get_slide_collision_count():
+		var objet: Object = joueur.get_slide_collision(i).get_collider()
+		var nom := str(objet)
+		if objet is Node:
+			var donnees = objet.get("donnees")
+			nom = str(donnees.get("nom", objet.name)) if donnees is Dictionary else str(objet.name)
+		_empeche_par(nom, perdu, joueur.get_real_velocity().length())
+	for par: String in _empeche.keys():
+		if _horloge - float(_empeche[par][1]) > FIN_EMPECHE_S:
+			a_noter.emit("plus empêché par %s, après %.1f s" % [par, float(_empeche[par][1]) - float(_empeche[par][0])])
+			_empeche.erase(par)
+
+
+func _empeche_par(par: String, perdu: float, reste: float) -> void:
+	if perdu < EMPECHE_M_S:
+		return
+	if _empeche.has(par):
+		_empeche[par][1] = _horloge
+		return
+	_empeche[par] = [_horloge, _horloge]
+	a_noter.emit("mouvement empêché par %s : %.1f m/s perdus, reste %.1f m/s, courant %d, à %s" % [
+		par, perdu, reste, branche, reseau.to_local(joueur.global_position).snappedf(0.1)])
+
+
+## Ce qui l'empêche d'avancer en ce moment (pour les tests).
+func empeche() -> Array:
+	return _empeche.keys()
 
 
 func _poser_le_heros(delta: float) -> void:

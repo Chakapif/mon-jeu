@@ -11,6 +11,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Kill := preload("res://scripts/commande_kill.gd")
 const Larcin := preload("res://scripts/larcin.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
@@ -395,8 +396,15 @@ func _tester_objet_en_plus() -> void:
 	voleur._reglages = voleur._reglages.duplicate(true)
 	voleur._reglages["prime"]["objet_en_plus"] = 1.0
 	await _jusqu_au_vol(voleur)
+	if GainsFixes.actif():
+		_joueur.gains_fixes.clear()  # sans hasard : sa pièce revient, comme pour un nouveau héros
 	voleur.subir_degats(voleur.pv_max * 2)
 	await _images(3)
+	if GainsFixes.actif():  # sans hasard : rien de tiré en plus, la pièce fixe du voleur
+		var fixe: Array = GainsFixes.reglages()["sources"]["ennemi:" + str(voleur.donnees["id"])]["objets"]
+		_verifier(voleur.butin.has(Larcin.VOLE) and voleur.autres_butins.size() == fixe.size()
+			and voleur.autres_butins[0]["id"] == fixe[0]["objet"], "sans hasard : l'objet volé d'abord, puis sa pièce fixe %s" % [voleur.autres_butins])
+		return
 	_verifier(voleur.butin.has(Larcin.VOLE) and voleur.autres_butins.size() == 1 and voleur.autres_butins[0]["rarete"] == "epique",
 		"l'objet volé d'abord, puis un objet épique en plus")
 	var avant: int = _joueur.inventaire.vers_dictionnaire().size()

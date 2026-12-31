@@ -9,7 +9,8 @@ extends RefCounted
 ##   var pilote := Pilote.new(heros, plateforme)
 ##   pilote.jouer(delta)    à chaque image physique
 ##
-## En vol : il court au milieu du lac en tirant, et répond : dash au rouge, bouclier au
+## En vol : il court au milieu du lac en tirant, et répond : la ligne de feu qui le suit, il
+## l'emmène au bord avant qu'elle se fige, puis en sort d'un dash vers le milieu ; dash au rouge, bouclier au
 ## jaune, saut au ras du sol. Quand des murs de feu brûlent, ou avant de parer, il choisit
 ## sa place : l'oiseau paré repart d'où il vient, et il faut là-bas de quoi faire le tour.
 ## Là, il court en rond autour de lui pour l'enfermer. Piégé : il enchaîne ses attaques, en sautant l'aile en feu. Œuf : il
@@ -26,6 +27,7 @@ const DEBOUT_S := 1.2        # il ne reste pas plus longtemps sur la même pierr
 const SAUTE_S := 0.24        # il saute si longtemps avant que ça passe sous ses pieds
 const TOURNE_RAD_S := 14.0   # un coup de souris
 const RAPIDES := ["coup_puissant", "lancer_poignards"]  # se lancent en courant
+const BORD_M := 2.0          # il emmène la ligne de feu jusque-là du bord du lac
 
 ## Boucles commencées, pour le bilan du test.
 var tours := 0
@@ -33,6 +35,9 @@ var tours := 0
 ## moins bon : 0,4 et 0,2.
 var reaction := 0.35
 var maladresse := 0.0
+## Il ne court pas tout droit : de combien de radians il dévie, d'un côté puis de l'autre.
+## Un joueur moyen : 0,6.
+var zigzag := 0.0
 var hasard := RandomNumberGenerator.new()
 
 var _heros: CharacterBody3D
@@ -52,6 +57,7 @@ var _place := Vector2.ZERO # où il a choisi de se mettre
 var _revoir := 0.0         # quand il y réfléchira de nouveau
 var _pas := Vector2(1.0, 0.0)  # il change de pierre autour de sa place
 var _debout := 0.0         # depuis quand il ne bouge plus
+var _bords := {}           # ligne de feu -> de quel côté il l'emmène
 
 
 func _init(heros: CharacterBody3D, plateforme: PlateformeElement) -> void:
@@ -172,6 +178,28 @@ func _dasher() -> bool:
 	return false
 
 
+# La ligne de feu le suit : il court droit vers le bord le plus proche, pour que le mur y
+# tombe, et s'arrête près du bord. Fixée, il attend le moment de dasher (_dasher). Vrai tant
+# qu'il s'en occupe.
+func _emmener_la_ligne() -> bool:
+	for a in _p.attaques.en_cours:
+		if a.sorte != "traversee" or a.active or a.joueur != _heros or not _vue(a) or _rate(["bord", a.get_instance_id()]):
+			continue
+		if a.restant <= a.verrou:
+			return true
+		var cote: Vector2 = a.direction.orthogonal()
+		var ici := _ici()
+		if not _bords.has(a.get_instance_id()):
+			_bords[a.get_instance_id()] = 1.0 if ici.dot(cote) >= 0.0 else -1.0
+		if ici.length() >= _p.rayon() - BORD_M:
+			return true
+		var vers: Vector2 = cote * float(_bords[a.get_instance_id()])
+		_heros.cap = rotate_toward(_heros.cap, _cap_vers(vers) + zigzag * sin(_temps * 2.5), TOURNE_RAD_S * _delta)
+		Input.action_press("avancer")
+		return true
+	return false
+
+
 # Un rouge va se fixer : ce n'est pas le moment de tirer, le geste retiendrait son dash.
 func _rouge_bientot() -> bool:
 	return _p.attaques.en_cours.any(func(a: Object) -> bool:
@@ -267,7 +295,7 @@ func _courir(cap: float, tourne := 0.0) -> bool:
 			if rouge < moindre:
 				moindre = rouge
 				choisi = essai
-	_heros.cap = rotate_toward(_heros.cap, choisi, TOURNE_RAD_S * _delta)
+	_heros.cap = rotate_toward(_heros.cap, choisi + zigzag * sin(_temps * 2.5), TOURNE_RAD_S * _delta)
 	Input.action_press("avancer")
 	return choisi == cap
 
@@ -303,6 +331,9 @@ func _enfermer() -> void:
 	if oiseau == null:
 		return
 	if _dasher():
+		_tour = false
+		return
+	if _emmener_la_ligne():
 		_tour = false
 		return
 	if not _rouge_bientot():

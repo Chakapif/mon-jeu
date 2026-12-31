@@ -8,7 +8,7 @@
 		0.5,
 		12
 	],
-	"comment": "Sauter dans l'anneau. En vol, clic droit maintenu : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Clic gauche maintenu, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.",
+	"comment": "Sauter dans l'anneau. En vol, clic droit maintenu : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Clic gauche maintenu, on regarde autour sans changer de cap, et baisser la vue pique aussi. Se poser en plein piqué ne blesse pas.",
 	"trace": "\\[vol\\] vol plané de .* : piqué [1-9]",
 	"reglages": [
 		{

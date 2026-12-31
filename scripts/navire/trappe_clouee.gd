@@ -5,6 +5,7 @@ extends Area3D
 ## Les morts y enferment les vivants qu'ils ont pris sur la côte. On frappe : les planches
 ## tressautent. Clic droit ou F, et le héros les arrache une à une, tout seul, tant qu'il
 ## reste à côté. Un coup reçu ou un pas de trop, et il s'arrête ; ce qui est fait reste fait.
+## Une chandelle dessous : sa lueur passe entre les planches, et c'est là que l'œil va.
 
 signal planche_arrachee(reste: int)
 signal ouverte
@@ -23,6 +24,8 @@ var _fait_s := 0.0
 var _pv := 0
 var _frappe_dans := 0.0
 var _f_a_servi := false
+var _lueur: OmniLight3D
+var _vacille := 0.0
 
 
 func _init(fiche: Dictionary, les_planches: Array[Node3D]) -> void:
@@ -53,11 +56,32 @@ func _ready() -> void:
 	Signes.ecrire(_invite)
 	for planche in planches:
 		planche.set_meta("place", planche.position)
+	_allumer_dessous()
+
+
+func _allumer_dessous() -> void:
+	var fiche: Dictionary = _fiche.get("lueur", {})
+	if fiche.is_empty():
+		return
+	_lueur = OmniLight3D.new()
+	_lueur.name = "Lueur"
+	_lueur.light_color = Color(fiche["couleur"][0], fiche["couleur"][1], fiche["couleur"][2])
+	_lueur.light_energy = fiche["force"]
+	_lueur.omni_range = fiche["portee_m"]
+	_lueur.shadow_enabled = false
+	_lueur.distance_fade_enabled = true
+	_lueur.distance_fade_begin = 40.0
+	_lueur.distance_fade_length = 15.0
+	_lueur.position.y = fiche["hauteur_m"]
+	add_child(_lueur)
 
 
 func _physics_process(delta: float) -> void:
 	if planches.is_empty():
 		return
+	if _lueur != null:
+		_vacille += delta
+		_lueur.light_energy = float(_fiche["lueur"]["force"]) * (0.8 + 0.12 * sin(_vacille * 7.0) + 0.08 * sin(_vacille * 17.0))
 	_faire_frapper(delta)
 	_invite.visible = a_portee() and not arrache
 	if not arrache:
@@ -80,7 +104,10 @@ func _faire_frapper(delta: float) -> void:
 		return
 	_frappe_dans = float(_fiche["frappe_toutes_les_s"]) * randf_range(0.8, 1.3)
 	if _fiche["son"] != "":
-		get_node("/root/Sons").jouer(_fiche["son"], global_position)
+		var coups := create_tween()
+		for i in 3:
+			coups.tween_callback(func() -> void: get_node("/root/Sons").jouer(_fiche["son"], global_position))
+			coups.tween_interval(0.18)
 	for planche in planches:
 		var pose: float = (planche.get_meta("place") as Vector3).y
 		var saute := planche.create_tween()
@@ -104,6 +131,10 @@ func _arracher(planche: Node3D) -> void:
 		arrache = false
 		_invite.visible = false
 		remove_from_group(ToucheFouiller.GROUPE)
+		if _lueur != null:
+			var meurt := create_tween()
+			meurt.tween_property(_lueur, "light_energy", 0.0, 1.5)
+			meurt.tween_callback(_lueur.hide)
 		ouverte.emit()
 
 

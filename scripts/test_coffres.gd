@@ -5,6 +5,7 @@ extends SceneTree
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 
 var _nb := 0
 var _echecs := 0
@@ -117,6 +118,29 @@ func _tester_jamais_deux(coffres: Array) -> void:
 	_verifier(de_suite == 0 and secs > 0, "5000 coffres ouverts, jamais deux de suite sans équipement (%.0f %% sans)" % (secs / 50.0))
 
 
+# Sans hasard (carte d'essai) : le contenu écrit, une touche F par objet, puis vide pour ce héros.
+func _tester_sans_hasard(coffre: Node3D, touche: InputEventKey) -> void:
+	var joueur: Node = root.get_node("Joueur")
+	var moi: Node3D = current_scene.get_node("Player")
+	var butin: Node = current_scene.get_node("ButinJoueur")
+	var attendu := GainsFixes.contenu(joueur, coffre.source())
+	_verifier(not attendu.is_empty() and coffre.butin == attendu[0] and coffre.has_node("SigneButin"),
+		"sans hasard : %s a son contenu écrit %s" % [coffre.name, GainsFixes.decrire(attendu)])
+	moi.global_position = coffre.global_position + Vector3(2.5, 0.2, 0)
+	for i in 3:
+		await physics_frame
+		await process_frame
+	var avant: int = joueur.inventaire.pieces
+	var pieces := 0
+	for trouve: Dictionary in attendu:
+		pieces += int(trouve["quantite"]) if trouve["id"] == Butin.MONNAIE else 0
+		butin._unhandled_input(touche)
+	_verifier(coffre.butin.is_empty() and joueur.inventaire.pieces == avant + pieces,
+		"F, une fois par objet : tout est pris, + %d pièces, il est vide" % pieces)
+	coffre.remplir()
+	_verifier(coffre.butin.is_empty() and GainsFixes.deja(joueur, coffre.source()), "ouvert par ce héros : il ne se remplit plus")
+
+
 ## Un coffre au sommet de chaque tour du dôme, qui ne s'ouvre que de là-haut.
 func _tester_coffres_des_tours(touche: InputEventKey) -> void:
 	print("\n-- Un coffre en haut de chaque tour --")
@@ -155,8 +179,11 @@ func _tester_coffres_des_tours(touche: InputEventKey) -> void:
 			await process_frame
 		var invite: Label3D = c.get_node("SigneButin/Invite")
 		var texte := invite.text if invite.visible else ""
+		var dedans: Dictionary = c.butin
 		_clic_droit(butin, c)
-		_verifier(texte == "Clic droit : ouvrir" and c.butin.is_empty(), "%s, sur le toit : « %s », et il s'ouvre" % [c.get_node("../../..").name, texte])
+		# Sans hasard, plusieurs objets écrits : un clic en prend un.
+		var pris: bool = c.butin.is_empty() or (GainsFixes.actif() and c.butin != dedans)
+		_verifier(texte == "Clic droit : ouvrir" and pris, "%s, sur le toit : « %s », et il s'ouvre" % [c.get_node("../../..").name, texte])
 	_verifier(root.get_node("Debug").id_de(coffre).begins_with("coffre_tour#"), "fichier de partie : « %s »" % root.get_node("Debug").id_de(coffre))
 
 
@@ -214,42 +241,45 @@ func _lancer() -> void:
 	_verifier(["arc", "arbalete", "baton", "cuirasse"].all(func(id): return comptes.has(id)),
 		"d'autres équipements aussi, arc et arbalète compris")
 	_tester_equipement_des_coffres()
-	_tester_jamais_deux(coffres)
-	var moi: Node3D = current_scene.get_node("Player")
-	var butin: Node = current_scene.get_node("ButinJoueur")
-	var coffre: Node3D = coffres[0]
-	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
-	moi.global_position = coffre.global_position + Vector3(2.5, 0.2, 0)
-	for i in 3:
-		await physics_frame
-		await process_frame
-	_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « %s »" % coffre.get_node("SigneButin/Invite").text)
 	var touche := InputEventKey.new()
 	touche.physical_keycode = KEY_F
 	touche.pressed = true
-	butin._unhandled_input(touche)
-	var haches := func() -> int:  # sa tendance se tire au sort
-		return joueur.inventaire.cases().filter(func(pile: Dictionary) -> bool: return pile.get("cle", "").begins_with("hache:legendaire")).size()
-	_verifier(haches.call() == 1 and coffre.butin.is_empty() and not coffre.has_node("SigneButin"),
-		"F : la hache légendaire est dans le sac, le coffre est vide")
-	var avant: int = joueur.inventaire.pieces
-	butin._unhandled_input(touche)
-	_verifier(joueur.inventaire.pieces == avant and haches.call() == 1, "un coffre vide ne redonne rien")
-	coffre.remplir()
-	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 300}
-	butin._unhandled_input(touche)
-	_verifier(joueur.inventaire.pieces == avant + 300, "lingot : +300 à la bourse")
-	coffre.remplir()
-	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 100}
-	var camera := root.get_camera_3d()
-	camera.global_position = coffre.global_position + Vector3(4.0, 3.0, 0.0)
-	camera.look_at(coffre.global_position)
-	var sur := camera.unproject_position(coffre.global_position + Vector3(0.0, 0.4, 0.0))
-	_verifier(butin.corps_sous(sur) == coffre, "clic droit : le coffre est trouvé sous le curseur")
-	butin._sur_clic(sur)
-	_verifier(joueur.inventaire.pieces == avant + 400 and coffre.butin.is_empty(), "clic droit : il s'ouvre")
-	_verifier(float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0, "il se remplit à nouveau après 30 s")
-	_verifier(joueur.inventaire.places_prises({"potion_vie": 21}) == 2, "potions par piles de 20")
+	if GainsFixes.actif():  # sans hasard : son contenu fixe, pris en entier, puis plus jamais rempli
+		await _tester_sans_hasard(coffres[0], touche)
+	else:
+		_tester_jamais_deux(coffres)
+		var moi: Node3D = current_scene.get_node("Player")
+		var butin: Node = current_scene.get_node("ButinJoueur")
+		var coffre: Node3D = coffres[0]
+		coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
+		moi.global_position = coffre.global_position + Vector3(2.5, 0.2, 0)
+		for i in 3:
+			await physics_frame
+			await process_frame
+		_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « %s »" % coffre.get_node("SigneButin/Invite").text)
+		butin._unhandled_input(touche)
+		var haches := func() -> int:  # sa tendance se tire au sort
+			return joueur.inventaire.cases().filter(func(pile: Dictionary) -> bool: return pile.get("cle", "").begins_with("hache:legendaire")).size()
+		_verifier(haches.call() == 1 and coffre.butin.is_empty() and not coffre.has_node("SigneButin"),
+			"F : la hache légendaire est dans le sac, le coffre est vide")
+		var avant: int = joueur.inventaire.pieces
+		butin._unhandled_input(touche)
+		_verifier(joueur.inventaire.pieces == avant and haches.call() == 1, "un coffre vide ne redonne rien")
+		coffre.remplir()
+		coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 300}
+		butin._unhandled_input(touche)
+		_verifier(joueur.inventaire.pieces == avant + 300, "lingot : +300 à la bourse")
+		coffre.remplir()
+		coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 100}
+		var camera := root.get_camera_3d()
+		camera.global_position = coffre.global_position + Vector3(4.0, 3.0, 0.0)
+		camera.look_at(coffre.global_position)
+		var sur := camera.unproject_position(coffre.global_position + Vector3(0.0, 0.4, 0.0))
+		_verifier(butin.corps_sous(sur) == coffre, "clic droit : le coffre est trouvé sous le curseur")
+		butin._sur_clic(sur)
+		_verifier(joueur.inventaire.pieces == avant + 400 and coffre.butin.is_empty(), "clic droit : il s'ouvre")
+		_verifier(float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0, "il se remplit à nouveau après 30 s")
+		_verifier(joueur.inventaire.places_prises({"potion_vie": 21}) == 2, "potions par piles de 20")
 	await _tester_coffres_des_tours(touche)
 	await _tester_carte_heritiere()
 

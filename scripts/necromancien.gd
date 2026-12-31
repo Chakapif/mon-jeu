@@ -265,6 +265,8 @@ func _mourir() -> void:
 
 # Toujours un équipement, rare ou mieux.
 func _laisser_butin() -> void:
+	if _laisser_butin_fixe(float(Catalogue.reglages_butin()["duree_cadavre_butin"]), 0.9):
+		return
 	butin = Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, _reglages["butin"].duplicate())
 	if butin.is_empty():
 		return

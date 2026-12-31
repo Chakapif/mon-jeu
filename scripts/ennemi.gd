@@ -56,6 +56,7 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const Nage := preload("res://scripts/nage.gd")
@@ -65,6 +66,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const ChargeParable := preload("res://scripts/charge_parable.gd")
 const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const MurEntre := preload("res://scripts/mur_entre.gd")
@@ -285,6 +287,7 @@ func _ready() -> void:
 		_prendre_du_volume(donnees["taille_m"])
 	_nage = Nage.d_un_ennemi(donnees)
 	CoupAnnonce.poser(self)
+	ChargeParable.poser(self)
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
 	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
@@ -415,7 +418,7 @@ func _varier_les_animations() -> void:
 
 func _clips_en_plus() -> Array:
 	var toujours: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
-	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {}))
+	toujours = toujours + CoupAnnonce.clips(donnees.get("geste_annonce", {})) + ChargeParable.clips(donnees.get("charge", {}))
 	var variete := _variete()
 	if variete.is_empty():
 		return toujours + MiseATerre.clips()
@@ -1318,6 +1321,8 @@ func _prevoir_retour() -> void:
 
 # Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
 func _laisser_butin() -> void:
+	if _laisser_butin_fixe(float(Catalogue.reglages_butin()["duree_cadavre_butin"]), 0.9):
+		return
 	var joueur := get_node_or_null("/root/Joueur")
 	var objets: Array = []
 	if joueur != null and not _tenue_deja_par_terre():
@@ -1335,6 +1340,24 @@ func _laisser_butin() -> void:
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
+
+
+## Butin sans hasard (gains_fixes.gd) : ce qu'il laisse est écrit dans butin.json, sans
+## tirage. Vrai si c'est le cas (même s'il ne laisse rien) : le tirage n'a pas lieu.
+func _laisser_butin_fixe(duree: float, hauteur: float) -> bool:
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur == null or not GainsFixes.actif():
+		return false
+	var objets := GainsFixes.d_un_ennemi(joueur, donnees)
+	var debug := get_node("/root/Debug")
+	debug.noter("butin", "%s laisse, sans hasard : %s" % [debug.id_et_lieu(self), GainsFixes.decrire(objets)])
+	if objets.is_empty():
+		return true
+	butin = objets.pop_front()
+	autres_butins = objets
+	duree_cadavre = duree
+	_marquer_butin(hauteur)
+	return true
 
 
 # Une tenue qui attend sur un corps suffit : la première est garantie, pas dix.
