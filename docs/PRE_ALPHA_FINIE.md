@@ -11,7 +11,7 @@ La pré-alpha est finie quand ces six points sont vrais en même temps, dans la 
 | 5 | Il ne reste rien de style dessin animé : ni modèle, ni image, même petite. | Une relecture en images, lieu par lieu et fenêtre par fenêtre. |
 | 6 | Un pilote qui ne connaissait rien au jeu va du début à la fin. | C'est toujours le même, d'une version à l'autre. Il apprend comme un joueur, partie après partie, et finit le jeu grâce à ça : il ne lit ni le code, ni les données, ni ces pages. |
 
-Le point 6 est le plus important : si ce pilote reste bloqué, c'est que le jeu n'a pas assez dit quoi faire. On corrige le jeu, pas le pilote.
+Si ce pilote reste bloqué, c'est peut-être que le jeu n'a pas assez dit quoi faire. Mais rien ne change automatiquement d'après ses résultats : on les lit, puis on décide. Et on ne retouche pas le pilote pour l'aider à passer.
 
 ## Plus de nouveau contenu
 
