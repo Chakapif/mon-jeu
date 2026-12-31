@@ -123,8 +123,20 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# Toutes dans la cour, entre les murs ; celle de Morvan au repère de son étape.
+func _verifier_les_places() -> void:
+	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 4, 20.0)
+	var ou := {}
+	for p: Dictionary in _portes().portails:
+		ou[p["fiche"]["id"]] = p["noeud"].global_position.round()
+	var dehors := ou.keys().filter(func(id: String) -> bool: return ou[id].x < 62.0 or ou[id].x > 118.0 or absf(ou[id].z) > 28.0)
+	_verifier(dehors.is_empty(), "les portes sont entre les murs, dehors : %s (%s)" % [dehors, ou])
+	_verifier(ou.has("morvan") and Vector2(ou["morvan"].x - 72.0, ou["morvan"].z - 4.0).length() < 8.0, "celle de Morvan est au repère")
+
+
 func _l_arene() -> void:
 	print("\n-- La porte par où il est parti --")
+	await _verifier_les_places()
 	_verifier(await _passer_la_porte("morvan", "arene_vide"), "elle mène à l'arène à la dérive")
 	_verifier(_etape() == "arene", "tant qu'on y est, l'étape dure")
 	await _rentrer()
@@ -171,6 +183,7 @@ func _le_pont() -> void:
 	await _ouvrir()
 	_verifier(_etape() == "sabres", "rouverte : la même étape (« %s »)" % _etape())
 	_poser(66.5, -8.0)
+	await _verifier_les_places()
 	_verifier(await _passer_la_porte("benkei", "pont_des_sabres"), "les portes sont encore dans la cour, celle du pont s'ouvre")
 	await _rentrer()
 	_verifier(_etape() == "sabres", "revenu sans gagner : rien n'est compté")
@@ -183,7 +196,8 @@ func _le_pont() -> void:
 
 func _le_toit_et_la_nuit() -> void:
 	print("\n-- Le toit, la nuit --")
-	_poser(25.0, -18.0)
+	var la: Array = _d().etape_en_cours()["lieu"]
+	_poser(la[0], la[2])
 	await _secondes(1.5)
 	var sac: Inventaire = root.get_node("Joueur").inventaire
 	print("   dans le sac : %d bûches, %d pierres" % [sac.compter("buche"), sac.compter("pierre")])
@@ -192,7 +206,7 @@ func _le_toit_et_la_nuit() -> void:
 	var pose := false
 	for dx in range(-3, 4):
 		for dz in range(-3, 4):
-			var case: Vector2i = Plan.case_de(Vector3(25.0 + dx * 3.0, 0.0, -18.0 + dz * 3.0))
+			var case: Vector2i = Plan.case_de(Vector3(la[0] + dx * 3.0, 0.0, la[2] + dz * 3.0))
 			if not pose and chantier.refus("sol", Plan.sol(case)) == "":
 				_heros().global_position.x = Plan.centre(Plan.sol(case)).x + 4.0
 				await physics_frame
