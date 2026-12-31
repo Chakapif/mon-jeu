@@ -162,6 +162,7 @@ var _milieu_fait := false
 var _sans_aide := false           # un débutant, sans aide : ni soin, ni posé à côté au combat, ni mort voulue
 var _pv_min := -1                 # la vie la plus basse vue
 var _passer := 0                  # un bloc sauté : /histoire N, puis /histoire_passer jusqu'au bout
+var _jusqu_a_dite := ""  # la même, telle que dite : « 10b » est la dix bis, pas la dix
 var _jusqu_a := 0                 # un morceau : s'arrêter une fois cette quête finie
 var _depuis := 0                  # exploration : commencer à cette quête par /histoire N (pas une preuve)
 var _partie_de_depart := ""       # une vraie sauvegarde, copiée dans PARTIE avant d'ouvrir la carte
@@ -372,7 +373,8 @@ func _lancer() -> void:
 		elif mot.begins_with("passer="):
 			_passer = int(mot.substr(7))
 		elif mot.begins_with("jusqu_a="):
-			_jusqu_a = int(mot.substr(8))
+			_jusqu_a_dite = mot.substr(8).to_lower()
+			_jusqu_a = int(_jusqu_a_dite.trim_suffix("b"))
 		elif mot.begins_with("depuis="):
 			_depuis = int(mot.substr(7))
 		elif mot.begins_with("partie="):
@@ -515,7 +517,7 @@ func _lancer() -> void:
 			_noter("traversée relue : aucune aide au journal ; étapes pas faites : %s" % (", ".join(_pas_faites) if not _pas_faites.is_empty() else "aucune"))
 	if _sans_aide and is_instance_valid(_histoire):
 		var Recit = load("res://scripts/histoire/recit.gd")
-		var visee: Dictionary = Recit.par_numero(_jusqu_a if _jusqu_a > 0 else 2)
+		var visee: Dictionary = Recit.trouver(_jusqu_a_dite if _jusqu_a > 0 else "2")
 		_chaine += " — " + _chiffres(_histoire.deroulement.situation(visee) == "finie")
 	_noter(_chaine)
 	_ecrire_la_table()
@@ -1006,8 +1008,8 @@ func _jouer_l_histoire() -> void:
 			continue
 		if arret != "":
 			break
-		if _jusqu_a > 0 and fiches.any(func(f: Dictionary) -> bool: return int(f["numero"]) == _jusqu_a and der.situation(f) == "finie"):
-			_noter("morceau voulu jusqu'à la quête %d : fini, il s'arrête là" % _jusqu_a)
+		if _jusqu_a > 0 and fiches.any(func(f: Dictionary) -> bool: return "%d%s" % [f["numero"], f["suite"]] == _jusqu_a_dite and der.situation(f) == "finie"):
+			_noter("morceau voulu jusqu'à la quête %s : fini, il s'arrête là" % _jusqu_a_dite)
 			bout_voulu = true
 			break
 	var toutes := fiches.size()
@@ -1015,7 +1017,7 @@ func _jouer_l_histoire() -> void:
 	var suite: int = finies.max() if not finies.is_empty() else 0
 	_chaine = "CHAÎNE : quêtes %d à %d sur %d%s, %s%s" % [premiere if premiere > 0 else 1, suite, toutes,
 		(" (depuis %s)" % _origine) if _origine != "" else "",
-		("bloque à " + bloque_a) if bloque_a != "" else ("rien ne bloque" if suite == toutes else ("morceau fini, arrêté là (jusqu_a=%d)" % _jusqu_a if bout_voulu else "s'arrête sans blocage")),
+		("bloque à " + bloque_a) if bloque_a != "" else ("rien ne bloque" if suite == toutes else ("morceau fini, arrêté là (jusqu_a=%s)" % _jusqu_a_dite if bout_voulu else "s'arrête sans blocage")),
 		(" ; pas essayé par le pilote : %s" % ", ".join(PackedStringArray(jamais.map(func(n: int) -> String: return str(n))))) if not jamais.is_empty() else ""]
 
 

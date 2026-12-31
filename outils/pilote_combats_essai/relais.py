@@ -10,7 +10,7 @@ S'arrête quand la dernière quête est passée, après ESSAIS départs ratés s
 quatre arrêts de suite sans mort sur la même étape : l'outil est à corriger."""
 import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
-partie, derniere, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
 VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
@@ -36,8 +36,11 @@ def dire(t):
 
 
 NEUVE = partie == "neuve"
+BUT = rang(derniere + "_")
+if BUT == (0, ""):
+    sys.exit(f"dernière quête inconnue : {derniere}")
 STRICT = os.environ.get("STRICT", "") == "1"
-tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_" if NEUVE else "10b_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
+tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
 if NEUVE:
     tete["f"] = tete["debut"] = "neuve"
 else:
@@ -131,7 +134,7 @@ while not fini:
                 garder()
         mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
         arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
-        if (BLOC or tete["rang"] >= (derniere, "")) and c["rang"] >= (derniere, ""):
+        if (BLOC or tete["rang"] >= BUT) and c["rang"] >= BUT:
             for _ in range(20):  # qu'il relise son journal et finisse seul
                 if c["p"].poll() is not None:
                     break
