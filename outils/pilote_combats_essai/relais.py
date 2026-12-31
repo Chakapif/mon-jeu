@@ -160,7 +160,7 @@ while not fini:
                 time.sleep(3)
             if c["rang"] < BUT:
                 dire(f"QUÊTE PASSÉE, SANS PARTIE GARDÉE | {derniere} | {c['d']} | elle finit en plein combat, le jeu n'enregistre pas ; rien ne peut repartir d'après elle")
-            relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "relue" in l or "REFUS" in l]
+            relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "traversée relue" in l or "TRAVERSÉE REFUSÉE" in l]
             pas_faites.update(dict(c["pas"]))
             manque = " ; ".join(pas_faites.values())
             erreurs = {}
