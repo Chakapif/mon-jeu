@@ -387,6 +387,72 @@ func _marcher(ou: Vector3, rayon: float, limite: float) -> bool:
 	return la
 
 
+## Un colimaçon (escalier_colimacon.gd) : ses points, un tous les 20 degrés, au milieu de la marche, au pas.
+func _gravir(escalier: Node3D) -> bool:
+	var milieu := (float(escalier.rayon_interieur) + float(escalier.rayon_sortie)) / 2.0
+	await _marcher(escalier.to_global(escalier.point(0.0, milieu)), 1.0, 90.0)
+	p._touche(KEY_SHIFT, true)
+	var rates := 0
+	var angle := 0.0
+	while angle <= float(escalier.angle_total) and rates < 6 and not _arret():
+		var vise: Vector3 = escalier.to_global(escalier.point(angle, milieu))
+		if await _pas(vise, 0.6, 5.0):
+			rates = 0
+			angle += 20.0
+			continue
+		rates += 1
+		await p._appuyer(KEY_SPACE)
+		await p._attendre(0.4)
+		angle = maxf(angle - 20.0, 0.0)  # glissé : il reprend un point plus bas
+	p._touche(KEY_SHIFT, false)
+	p._touche(KEY_W, false)
+	p._lacher_les_pivots()
+	var monte: float = p._joueur.global_position.y - escalier.global_position.y if p._heros_la() else 0.0
+	_noter("escalier : monté de %.1f m sur %.1f" % [monte, escalier.hauteur])
+	return monte > float(escalier.hauteur) - 1.5
+
+
+## W tenu vers ce point, tout près ; faux s'il n'y est pas en [param limite] secondes.
+func _pas(vise: Vector3, rayon: float, limite: float) -> bool:
+	var depuis: float = p._temps
+	while p._temps - depuis < limite and not _arret():
+		if _loin(vise) < rayon and absf(vise.y - p._joueur.global_position.y) < 1.6:
+			return true
+		p._touche(KEY_W, true)
+		p._orienter(vise - p._joueur.global_position)
+		await p.physics_frame
+	p._touche(KEY_W, false)
+	return false
+
+
+func _escalier_de(batiment: Node) -> Node3D:
+	for n: Node in batiment.find_children("*", "Node3D", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("escalier_colimacon.gd"):
+			return n
+	return null
+
+
+## Le bâtiment ouvert le plus proche de ce point.
+func _batiment_pres_de(ou: Vector3) -> Node3D:
+	var mieux: Node3D = null
+	for n: Node in p.get_nodes_in_group("batiments_ouverts"):
+		if n is Node3D and (mieux == null or n.global_position.distance_to(ou) < mieux.global_position.distance_to(ou)):
+			mieux = n
+	return mieux
+
+
+## Entre par la porte, puis monte jusqu'en haut.
+func _monter_dans(batiment: Node3D) -> bool:
+	if batiment == null:
+		return false
+	var escalier := _escalier_de(batiment)
+	if escalier == null:
+		return false
+	await _marcher(batiment.devant(), 1.5, 150.0)
+	await p._ouvrir_une_porte_proche()
+	return await _gravir(escalier)
+
+
 func _haut(etape: Dictionary) -> Vector3:
 	var l: Array = etape.get("lieu", [0, 0, 0])
 	return Vector3(float(l[0]), float(l[1]), float(l[2]))
@@ -462,7 +528,10 @@ func _canon(_etape: Dictionary) -> void:
 	if canon == null:
 		_noter("pas de canon")
 		return
-	await _marcher(canon.global_position, 2.0, 120.0)
+	if canon.global_position.y - p._joueur.global_position.y > 4.0:
+		await _monter_dans(_batiment_pres_de(canon.global_position))
+	await _pas(canon.global_position, 2.0, 8.0)
+	p._touche(KEY_W, false)
 	if not await _se_servir_de(canon, 1.5, func() -> bool: return canon.occupe):
 		return
 	var but := Vector3(-105.0, 0.0, -150.0)   # la côte, un peu avant le phare
@@ -684,8 +753,9 @@ func _tour(etape: Dictionary) -> void:
 	if tour == null:
 		_noter("pas de tour du dôme ouverte")
 		return
-	var sommet: Node3D = tour.find_child("PlaceCoffre", true, false)
-	await _marcher(sommet.global_position if sommet != null else tour.global_position + Vector3.UP * 12.0, 1.5, 200.0)
+	for essai in 2:
+		if _arret() or await _monter_dans(tour):
+			break
 	await p._attendre(1.0)
 
 
