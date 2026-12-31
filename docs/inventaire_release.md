@@ -19,7 +19,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
 | L'arène à la dérive | 12 — arene | dans l'histoire | par la quête 12 — La porte par où Morvan est parti, dans la cour. |  |
-| Le labyrinthe et son géant de bronze, Talos | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. Talos a une forme provisoire. |  |
+| Le labyrinthe et son géant de bronze, Talos | 12 — labyrinthe | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour, après le mur refermé ; il se laisse. Talos a une forme provisoire. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | La tombe du Livre | 14 — le ciel ouvert, sa porte s'ouvre dans la cour avec celles de Morvan ; reposées après un rechargement | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), reposée à chaque carte rouverte par acte3/portes_qui_restent.gd (décor de la 12). Aller et retour : test_tombe_du_livre. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
