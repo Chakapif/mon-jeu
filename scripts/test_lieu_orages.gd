@@ -13,7 +13,7 @@ const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
-const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
+const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "charge", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -137,6 +137,7 @@ func _neuf(graine := 1, etape := "") -> void:
 ## Le combat est engagé ; le gardien ne frappe pas de lui-même.
 func _engage(ecart := Vector3(0.0, 0.0, 7.0)) -> void:
 	await _neuf()
+	_lieu.premier_eclair_montre = false
 	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.MARCHE, 5.0)
 	_lui._reste = 1000.0
@@ -275,6 +276,124 @@ func _signe() -> void:
 	_lui.subir_degats(_lui.personnage.obtenir_pv())
 	_verifier(not signe.allume and lignes.size() == 2 and "il tombe" in lignes[1], "il tombe pendant la fenêtre : le signe s'éteint %s" % [lignes])
 	root.get_node("Debug").ligne_notee.disconnect(noter)
+
+
+# La lance que la foudre frappe garde l'éclair ; reprise, le héros le porte : ses coups le lancent
+# sur le gardien, il attire l'éclair suivant, puis il le perd. Le gardien n'en est pas plus faible.
+func _charge() -> void:
+	var journal: Array[String] = []
+	var noter := func(texte: String) -> void: journal.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	await _neuf()
+	var reglage: Dictionary = _lieu.fiche["charge"]
+	var tombees: Array[Node3D] = []
+	_lieu.tombee.connect(func(z: Dictionary, _t: Array) -> void: tombees.append(z["sur"]))
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
+	var temps := await _jusqu_a(func() -> bool: return not tombees.is_empty(), 6.0)
+	var premiere: Node3D = tombees[0] if not tombees.is_empty() else null
+	var proche := INF
+	for lance: Node3D in _lieu.lances:
+		var d := Pilote._a_plat(lance.global_position - _heros.global_position).length()
+		if d > float(_lieu.fiche["premier_eclair"]["loin_du_heros_m"]):
+			proche = minf(proche, d)
+	_verifier(premiere in _lieu.lances and temps < 3.0 and absf(Pilote._a_plat(premiere.global_position - _heros.global_position).length() - proche) < 0.1,
+		"le premier éclair tombe tout de suite (%.1f s) sur la lance la plus proche, loin du héros" % temps)
+	var charge: Node3D = _lieu.chargees.get(premiere)
+	_verifier(charge != null and _lumiere(charge) > 0.5 and not charge.find_children("*", "AudioStreamPlayer3D", true, false).is_empty()
+		and _dans(journal, "lance chargée : l'éclair y reste"), "elle reste chargée : lumière, bourdonnement, journal")
+	var portee_lance := _portee(charge)
+	_verifier(_part_perdue() == 0.0 and _lui.fait_quoi != _lui.Gardien.FENDU, "ni le héros ni lui n'ont rien")
+	# Plantée à 6 m de lui : l'éclair le frôle, sa pierre se fend sans s'ouvrir.
+	_lui._reste = 1000.0
+	_lui.regles["marche_m_s"] = 0.0
+	_lui.global_position = _lui.centre
+	var autre: Node3D = _lieu.lances[0] if _lieu.lances[0] != premiere else _lieu.lances[1]
+	await _prendre(autre)
+	Porteur.de(_heros).poser(_lui.centre + Vector3(6.0, 0.1, 0.0))
+	_heros.global_position = _lui.centre + Vector3(-9.0, 0.1, 0.0)
+	await _jusqu_a(func() -> bool: return tombees.size() >= 2, 5.0)
+	await _attendre(0.1)
+	_verifier(tombees.size() >= 2 and tombees[1] == autre and float(_matiere_du_gardien().get_shader_parameter("fendille")) > 0.5
+		and _lui.fait_quoi != _lui.Gardien.FENDU and _dans(journal, "sa pierre se fend : la foudre tombe à 6"),
+		"tombée à 6 m de lui : ses fentes brillent un instant, sans l'ouvrir")
+	_verifier(_lieu.chargees.size() == int(reglage["a_la_fois"]) and _lieu.chargees.has(autre) and _dans(journal, "lance déchargée : une autre a pris l'éclair"),
+		"une seule lance chargée à la fois : la dernière")
+	# Reprise : il porte l'éclair, et l'éclair suivant le cherche.
+	await _jusqu_a(func() -> bool: return autre.prenable, 4.0)
+	_heros.global_position = autre.global_position + Vector3(1.0, 0.4, 0.0)
+	await _attendre(0.1)
+	Porteur.de(_heros).prendre(autre)
+	var eclair: Node3D = _lieu.eclair_du_heros
+	_verifier(eclair != null and _lieu.chargees.is_empty() and _lumiere(eclair) > 0.2 and _portee(eclair) < portee_lance
+		and _dans(journal, "lance chargée reprise"), "reprise, l'éclair passe au héros, plus doux que sur la lance")
+	_heros.global_position = _lui.centre + Vector3(0.0, 0.1, 3.5)
+	temps = await _jusqu_a(func() -> bool: return _lieu.zone.get("sur") == _heros, 4.0)
+	_verifier(_lieu.zone.get("sur") == _heros and temps < float(reglage["attire_dans_s"]) + 0.3, "il attire l'éclair suivant (%.1f s après)" % temps)
+	_heros.global_position += Vector3(2.0, 0.0, 0.0)
+	await _attendre(0.2)
+	_verifier(Pilote._a_plat(_lieu.zone["point"] - _heros.global_position).length() < 0.3, "l'annonce le suit")
+	_lieu._retirer_l_annonce()
+	_lieu._prochaine = 1000.0
+	# Ses coups : rien sur la roche fermée, des dégâts dans la fente, et pris dans son geste, il le fend.
+	var pv: int = _lui.personnage.obtenir_pv()
+	_combat.coup_porte.emit(_lui, 1)
+	_verifier(_lui.personnage.obtenir_pv() == pv and _dans(journal, "éclair du héros : sur sa roche fermée, rien"), "l'éclair sur sa roche fermée : rien")
+	_lui.foudroyer(6.0)
+	await _attendre(0.3)
+	pv = _lui.personnage.obtenir_pv()
+	_combat.coup_porte.emit(_lui, 1)
+	var attendu := roundi(root.get_node("Joueur").attaque_automatique() * float(reglage["part_de_l_auto"]))
+	_verifier(pv - _lui.personnage.obtenir_pv() == attendu, "dans sa fente : %d dégâts (%d attendus)" % [pv - _lui.personnage.obtenir_pv(), attendu])
+	_lui._reste = 0.0
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.MARCHE, 2.0)
+	_lui._reste = 1000.0
+	await _attendre(0.3)
+	_lui._annoncer("onde")
+	_combat.coup_porte.emit(_lui, 1)
+	_verifier(_lui.fait_quoi == _lui.Gardien.FENDU and _dans(journal, "pris dans son geste (leve), il le fend"), "frappé dans son geste, l'éclair le fend")
+	_lui._reste = 0.0
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.MARCHE, 2.0)
+	_lui._reste = 1000.0
+	# Il le perd : avec le temps, en changeant d'arme, en quittant le cercle.
+	await _attendre(0.3)
+	eclair.reste = 0.05
+	await _attendre(0.2)
+	_verifier(_lieu.eclair_du_heros == null and _dans(journal, "éclair du héros déchargé : épuisé"), "puis il s'épuise")
+	var joueur := root.get_node("Joueur")
+	var arme: String = joueur.personnage.equipement.obtenir("arme")
+	for pourquoi: String in ["il change d'arme", "il quitte le cercle"]:
+		_lieu._charger(autre)
+		_lieu._sur_prise(autre)
+		await _attendre(0.1)
+		if pourquoi == "il change d'arme":
+			joueur.desequiper("arme")
+		else:
+			_heros.global_position = _lui.centre + Vector3(0.0, 0.1, float(_lieu.fiche["rayon_m"]) + 3.0)
+		await _attendre(0.2)
+		# Sorti du cercle, le combat peut s'arrêter avant : il le perd aussi.
+		_verifier(_lieu.eclair_du_heros == null and (_dans(journal, "éclair du héros déchargé : %s" % pourquoi)
+			or pourquoi == "il quitte le cercle" and _dans(journal, "éclair du héros déchargé : le combat s'arrête")), "%s : il le perd" % pourquoi)
+		joueur.equiper("arme", arme)
+	await _neuf(1, "orage")
+	_verifier(_lieu.chargees.is_empty() and _lieu.eclair_du_heros == null, "une partie reprise n'en garde rien")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+
+
+func _dans(journal: Array[String], texte: String) -> bool:
+	for ligne in journal:
+		if texte in ligne:
+			return true
+	return false
+
+
+func _lumiere(charge: Node3D) -> float:
+	var lampes := charge.find_children("*", "OmniLight3D", true, false)
+	return 0.0 if lampes.is_empty() else (lampes[0] as OmniLight3D).light_energy
+
+
+func _portee(charge: Node3D) -> float:
+	var lampes := charge.find_children("*", "OmniLight3D", true, false) if charge != null else []
+	return 0.0 if lampes.is_empty() else (lampes[0] as OmniLight3D).omni_range
 
 
 func _matiere_du_gardien() -> ShaderMaterial:

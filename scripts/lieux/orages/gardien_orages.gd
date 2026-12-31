@@ -38,6 +38,7 @@ const COUP_MAX := 0.5         # part de la vie du héros, même sans armure
 const HAUTEUR_TOUCHEE := 3.0
 
 var regles: Dictionary = LieuVivant.lire("orages")["gardien"]
+var _frole: Dictionary = LieuVivant.lire("orages")["frole"]
 var fait_quoi := Gardien.ETEINT
 var coup := {}
 var nom_du_coup := ""
@@ -64,6 +65,10 @@ var _ouvert_s := 0.0     # combien de temps il reste fendu, en tout
 var signe_vulnerable: Node3D
 var _rallume := 0.0      # la foudre le reprend : encore tant de secondes
 var _fenetre := {}       # la fenêtre ouverte : depuis combien de temps, les coups et les dégâts reçus
+var _roches: Array[ShaderMaterial] = []
+var _fendille := 0.0     # sa pierre se fend : encore tant de secondes
+var _fendille_dans := 0.0
+var _titube := false     # son revers paré : il a perdu l'équilibre
 
 
 func _ready() -> void:
@@ -96,6 +101,7 @@ func _eteindre_la_roche() -> void:
 			roche.set_shader_parameter("bruit", BRUIT)
 			roche.set_shader_parameter("fentes", lave.emission_texture if lave.emission_texture != null else FENTES)
 			maille.set_surface_override_material(i, roche)
+			_roches.append(roche)
 			signe_vulnerable.brancher(roche)
 
 
@@ -149,6 +155,40 @@ func _crepiter(delta: float) -> void:
 	_arc_dans = 0.06
 	var de := _un_point_de_lui()
 	FoudreDuCiel.arc(get_parent(), de, _un_point_de_lui(de), BLEU, randf_range(0.1, 0.2))
+
+
+## Sa pierre se fend un instant, ses fentes brillent en bleu : la foudre est passée près de lui.
+## Rien ne s'ouvre : c'est un avertissement, pas une fenêtre. Faux s'il ne l'a pas fait.
+func fendiller(pourquoi: String) -> bool:
+	if not en_combat() or fait_quoi == Gardien.FENDU or _fendille_dans > 0.0:
+		return false
+	_fendille = float(_frole["fendille_s"])
+	_fendille_dans = float(_frole["entre_s"])
+	get_node("/root/Sons").jouer("pierre_fendille", global_position + Vector3.UP * 2.0)
+	get_node("/root/Debug").noter("gardien", "sa pierre se fend : %s" % pourquoi)
+	return true
+
+
+func _fendre_la_pierre(delta: float) -> void:
+	_fendille -= delta
+	var part := clampf(_fendille / maxf(float(_frole["fendille_s"]), 0.01), 0.0, 1.0)
+	for roche in _roches:
+		roche.set_shader_parameter("fendille", part * randf_range(2.0, 4.0))
+	if _os != null and randf() < delta * 12.0:
+		var de := _un_point_de_lui()
+		FoudreDuCiel.arc(get_parent(), de, _un_point_de_lui(de), BLEU, 0.08)
+
+
+## « leve » : pris dans son geste (un coup, une lance) ; « titube » : son revers paré ; "" sinon.
+func pris_dans_son_geste() -> String:
+	if fait_quoi in [Gardien.LEVE, Gardien.LANCE]:
+		return "leve"
+	return "titube" if fait_quoi == Gardien.SOUFFLE and _titube else ""
+
+
+## Un point de sa roche, là où ses fentes passent : l'arc du héros y arrive.
+func point_de_fente() -> Vector3:
+	return _un_point_de_lui() if _os != null else global_position + Vector3.UP * 2.2
 
 
 func _eteindre_la_foudre() -> void:
@@ -254,6 +294,7 @@ func _fermer_la_fenetre(pourquoi: String) -> void:
 
 func _changer(nouveau: Gardien, secondes := 0.0) -> void:
 	fait_quoi = nouveau
+	_titube = false
 	_reste = secondes
 	_depuis = 0.0
 
@@ -287,6 +328,9 @@ func _physics_process(delta: float) -> void:
 				signe_vulnerable.suivre(_reste, delta)
 	if _rallume > 0.0:
 		_crepiter(delta)
+	_fendille_dans -= delta
+	if _fendille > 0.0:
+		_fendre_la_pierre(delta)
 	vitesse_voulue = velocity
 	if fait_quoi != Gardien.ETEINT:
 		move_and_slide()
@@ -383,11 +427,13 @@ func _lever() -> void:
 	get_node("/root/Sons").jouer("rocher_casse", _pied)
 	frappe_le_sol.emit(_pied)
 	var apres := float(coup["apres_s"])
+	var pare := false
 	if _joueur == null or not est_dans_la_zone(_joueur.global_position):
 		fait.emit("evite", nom_du_coup)
 	elif se_pare() and _joueur.get_node("CombatJoueur").bloque_le_coup():
 		if _joueur.get_node("CombatJoueur").bouclier_leve():
 			fait.emit("pare", nom_du_coup)
+			pare = true
 			_jouer("Touche", true)
 			apres = float(coup["pare_s"])
 		else:
@@ -395,6 +441,7 @@ func _lever() -> void:
 	else:
 		_blesser(coup, nom_du_coup)
 	_changer(Gardien.SOUFFLE, apres)
+	_titube = pare
 
 
 func est_dans_la_zone(point: Vector3) -> bool:

@@ -6,6 +6,7 @@ extends RefCounted
 ## sol, la posture du gardien, les lances debout, la foudre annoncée.
 ## « style » : "lances" (il se sert de la foudre), "hasard" (il frappe la roche),
 ## "colle" (il garde la lance en main). Seul le premier doit gagner.
+## « charge » : faux, il ne reprend pas exprès la lance chargée et ne se sert pas de l'éclair.
 
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "fouiller"]
 const REACTION := 0.35
@@ -15,6 +16,7 @@ var style := "lances"
 var rate := 0.0
 var hasard := RandomNumberGenerator.new()
 var prises := 0              # lances prises pendant ce combat
+var charge := true
 
 var _heros: CharacterBody3D
 var _combat: Node
@@ -75,6 +77,11 @@ func jouer(delta: float) -> void:
 		if not _fuir_la_foudre():
 			_frapper(lui)
 		return
+	# Il porte l'éclair : il frappe, et l'éclair qui le suit tombera sur eux deux s'il s'écarte tard.
+	if charge and _lieu.eclair_du_heros != null:
+		if not _fuir_la_foudre():
+			_frapper(lui)
+		return
 	if _lieu._en_main() != null:
 		_se_servir_de_la_lance(lui)
 	elif not _fuir_la_foudre():
@@ -126,7 +133,10 @@ func _au_large(de_lui: Vector3) -> Vector3:
 func _chercher_une_lance() -> void:
 	var choisie: Node3D = null
 	for lance: Node3D in _lieu.lances:
-		if lance.libre() and lance.prenable and (choisie == null or _loin(lance) < _loin(choisie)):
+		if lance.libre() and lance.prenable and (choisie == null or _loin(lance) < _loin(choisie)
+				or charge and _lieu.chargees.has(lance) and not _lieu.chargees.has(choisie)):
+			if charge and choisie != null and _lieu.chargees.has(choisie) and not _lieu.chargees.has(lance):
+				continue
 			choisie = lance
 	if choisie == null:
 		return
@@ -147,6 +157,9 @@ func _appuyer() -> void:
 func _fuir_la_foudre() -> bool:
 	var zone: Dictionary = _lieu.zone
 	if zone.is_empty():
+		return false
+	# Elle le suit encore : s'écarter ne sert à rien, il attend qu'elle se fige.
+	if zone["sur"] == _heros and _lieu.eclair_du_heros != null and zone["reste"] > zone["fige_s"]:
 		return false
 	var ecart := _a_plat(_heros.global_position - zone["point"])
 	if ecart.length() > float(zone["rayon"]) + MARGE:
