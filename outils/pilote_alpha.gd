@@ -115,6 +115,7 @@ var _fini_sur_mort := false
 var _vie_tenue := false
 var _annonce_a := -100.0           # l'heure du dernier gros coup annoncé à l'écran
 var _ecarts := 0
+var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _commit := ""
 var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
@@ -2219,10 +2220,13 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			# Comme un joueur : d'abord ce qui l'attaque, puis jusqu'à elle (ou elle qui vient), tout près.
 			await _se_defendre(null)
 			var depuis := _temps
-			while _distance(pnj) > 2.2 and _temps - depuis < 90.0 and not _fini_sur_mort:
+			while is_instance_valid(pnj) and pnj.is_inside_tree() and _distance(pnj) > 2.2 and _temps - depuis < 90.0 and not _fini_sur_mort:
 				await _aller_vers(pnj, 1.8, 10.0)
-				if _distance(pnj) > 2.2:
+				if is_instance_valid(pnj) and _distance(pnj) > 2.2:
 					await _se_defendre(null)
+			if not is_instance_valid(pnj) or not pnj.is_inside_tree():
+				_noter("le personnage à qui parler n'est plus là (carte changée ?)")
+				return
 		await _viser(pnj)
 		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 			return
@@ -2409,6 +2413,8 @@ func _noter(texte: String) -> void:
 func _sur_ligne_notee(texte: String) -> void:
 	if not texte.begins_with("[pilote]"):
 		_ecrire("jeu", texte)
+		if texte.contains("[degats_recus]"):
+			_coup_recu_a = _temps
 		if texte.contains(" : annoncé") and (texte.contains("gros coup de") or texte.contains("bond de") or texte.contains("chute du gabier")):
 			_annonce_a = _temps  # ce que l'écran annonce : un joueur s'écarte, avec son retard
 		if texte.contains("mort du joueur") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
@@ -2457,6 +2463,9 @@ func _se_defendre(cible: Node3D) -> void:
 	for i in 6:
 		# L'étape passée, il ne va plus chercher les combats : seulement ce qui est sur lui.
 		var e := _ennemi_eveille(5.0 if _etape_changee() else (14.0 if _est_a_distance() else 8.0))
+		if e == null and _temps - _coup_recu_a < 3.0:
+			# Frappé par quelqu'un qu'il ne compte pas comme éveillé (un tireur de loin) : le plus proche.
+			e = _ennemi_proche(40.0)
 		if e == null or e == cible or _fini_sur_mort:
 			return
 		if not e.has_method("est_vivant") or not e.est_vivant():
@@ -2494,7 +2503,7 @@ func _se_reposer() -> void:
 	var avant: int = p.obtenir_pv()
 	var depuis := _temps
 	while p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _temps - depuis < 120.0 and not _fini_sur_mort:
-		if _ennemi_eveille(20.0) != null:
+		if _ennemi_eveille(20.0) != null or _temps - _coup_recu_a < 2.0:
 			break
 		await _attendre(1.0)
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
@@ -2552,6 +2561,9 @@ func _arreter_la_traversee(genre: String, pourquoi: String) -> void:
 		return
 	_fini_sur_mort = true
 	var numero := int(_ligne_en_cours.get("numero", 0))
+	if is_instance_valid(_histoire) and _histoire.get("deroulement") != null and not _histoire.deroulement.quete_en_cours().is_empty():
+		numero = int(_histoire.deroulement.quete_en_cours().get("numero", numero))
+	_traversee_ecrite.erase(numero)  # finie puis arrêtée juste après : l'arrêt s'écrit aussi
 	_noter("TRAVERSÉE ARRÊTÉE : quête %d, étape %s : %s : %s" % [numero, _cle_en_cours, genre, pourquoi])
 	_ligne_traversee(numero, false, "%s : %s (étape %s)" % [genre, pourquoi, _cle_en_cours])
 	if not _ligne_en_cours.is_empty() and not _ligne_en_cours in _lignes:
