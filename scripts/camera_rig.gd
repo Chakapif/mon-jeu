@@ -114,6 +114,9 @@ var _chemin := 0.0       # pixels parcourus par la souris depuis l'appui
 var _capturee := false   # le système a bien capturé la souris (pas sans fenêtre)
 var _serree := 0.0       # 0 : de la place derrière le héros ; 1 : dos au mur
 var _retenue := INF      # longueur du bras à ne pas dépasser (m)
+## Posé par fondu_arbres.gd : longueur du bras à ne pas dépasser, ce qui reste du décor (le sol
+## qui le porte, un mur porteur) cacherait le héros. INF : rien.
+var devant_le_decor := INF
 var _montee_notee := false
 var _leve := 0.0         # radians : la caméra levée en plus du bras, pour voir au-dessus
 var _leve_note := false
@@ -172,6 +175,7 @@ func _physics_process(delta: float) -> void:
 		_lever(0.0)
 	if _dans_l_embrasure():
 		return
+	_camera.position.z = minf(_camera.position.z, devant_le_decor)
 	var court := Catalogue.reglage("camera_bras_court_m")
 	var place := _place_derriere(court)
 	if place >= court and _serree == 0.0 and _retenue == INF:

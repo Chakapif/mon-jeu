@@ -24,6 +24,15 @@ extends Node
 ## un disque autour de lui ; un petit, en entier. Seule l'image change : les collisions, ce que
 ## voient les ennemis et les ombres restent. Le sol, les personnages et les arbres (déjà
 ## faits) n'y passent pas. Sur la carte d'essai seulement (« decor_efface_s »). Rien quand la caméra du jeu n'est pas à l'écran (fusil, longue-vue).
+## Ne s'effacent jamais (#1739) : ce qui porte le héros (le corps sous ses pieds et ce qu'il
+## dessine, ou un dessin sans corps sous ses pieds), un mur porteur (solide pour le bras de la
+## caméra, d'au moins « decor_porteur_m » de haut et de long : le bras s'arrête devant, la
+## caméra s'approche) et ce qui, aussi grand, est sous un nœud du groupe « mur_porteur » (la
+## muraille ; un brasero posé là s'efface). Une
+## pièce faite d'un seul tenant (sol, mur, porte et plafond du Verrou) a une boîte qui contient
+## le héros et la caméra : elle s'effaçait autour de lui. Si ce qui reste le cache (le bras est
+## passé par une ouverture de ses collisions), la caméra s'approche devant (camera_rig.gd,
+## devant_le_decor). Au journal : « reste : … ».
 ## Réglages « decor_* » de data/reglages.json ; au journal [camera], ce qui s'efface et revient.
 
 const Calques := preload("res://scripts/calques.gd")
@@ -48,6 +57,7 @@ var _reglees := 0  # combien de copies l'étaient déjà
 
 @onready var _bras: SpringArm3D = $"../CameraPivot/PitchPivot/SpringArm3D"
 @onready var _camera: Camera3D = _bras.get_node("Camera3D")
+@onready var _rig: Node3D = $"../CameraPivot"
 
 ## Ce qui gêne en ce moment : MeshInstance3D ou MultiMeshInstance3D -> {"part" (0 entier, 1 effacé), "loin" (secondes
 ## depuis qu'il ne gêne plus), "entier", "surfaces" : [[n° de surface, matière d'avant, copie]],
@@ -64,6 +74,10 @@ var _pretes := {}
 ## Le plus long passage de l'effacement du décor, en microsecondes (le test le lit).
 var pire_us := 0
 var _arrives: Array = []
+## Ce qui touche la ligne mais reste (il porte le héros, un mur porteur) : dessin -> secondes
+## depuis qu'il ne la touche plus. Au journal une fois à son arrivée.
+var _gardes := {}
+var _gardes_vus := {}  # ceux de cette image -> pourquoi
 var _decor_s_efface := false  # « decor_efface_s » à 0 : la carte garde sa vue d'avant
 
 
@@ -89,6 +103,10 @@ func _effacer_le_decor(delta: float) -> void:
 	var heros := get_parent() as Node3D
 	var actif := _camera.current and heros.is_inside_tree()
 	var vus := _genants_vus(heros) if actif else []
+	if not actif:
+		_rig.devant_le_decor = INF
+		_gardes_vus.clear()  # sinon un dessin parti entre-temps y resterait
+	_noter_les_gardes(delta)
 	for maillage: GeometryInstance3D in vus:
 		if genants.has(maillage):
 			genants[maillage]["loin"] = 0.0
@@ -126,15 +144,20 @@ func _effacer_le_decor(delta: float) -> void:
 # recherche : les cases du rangement (_index) que la ligne traverse.
 func _genants_vus(heros: Node3D) -> Array:
 	_ranger_les_nouveaux()
-	var depart := _camera.global_position
+	# Depuis le bout du bras, pas depuis la caméra : approchée devant ce qui reste (plus bas),
+	# elle ne le perd pas de vue, et ne recule pas pour revenir à l'image suivante.
+	var depart := _bras.global_position + _bras.global_basis.z * _bras.get_hit_length()
 	var arrivee := heros.global_position + Vector3.UP * 1.0
 	if depart.distance_to(arrivee) < 0.3:
+		_rig.devant_le_decor = INF
 		return []
 	var rayon: float = Catalogue.reglage("decor_rayon_m")
 	var sol: float = heros.global_position.y + Catalogue.reglage("decor_sol_m")
 	var ligne := AABB(depart, Vector3.ZERO).expand(arrivee)
 	var vus := []
 	var deja := {}
+	_gardes_vus.clear()
+	var dessous := _sous_les_pieds(heros)
 	for x in range(floori(ligne.position.x / CASE), floori(ligne.end.x / CASE) + 1):
 		for z in range(floori(ligne.position.z / CASE), floori(ligne.end.z / CASE) + 1):
 			var case := Vector2i(x, z)
@@ -151,8 +174,138 @@ func _genants_vus(heros: Node3D) -> Array:
 				var boite := maillage.global_transform * _boite_de(maillage)
 				if boite.end.y > sol and boite.grow(rayon).intersects_segment(depart, arrivee) \
 						and not _est_un_sol(boite, heros.global_position):
-					vus.append(maillage)
+					var garde := _ne_s_efface_pas(maillage, boite, dessous)
+					if garde.is_empty():
+						vus.append(maillage)
+					else:
+						_gardes_vus[maillage] = garde
+	_rig.devant_le_decor = _devant_ce_qui_reste(depart, heros.global_position)
 	return vus
+
+
+## Ce qui reste et cacherait le héros : la caméra vient devant (#1739). La longueur du bras à ne
+## pas dépasser : la plus grande d'où toute sa silhouette (pieds, poitrine, épée levée, au milieu
+## et de chaque côté) se voit, par les vrais
+## triangles de ce qui reste (sa boîte ne dit pas s'il cache), en raccourcissant de PAS_M. INF :
+## rien ne le cache au bout du bras, ou rien n'y gagne (elle ne finit pas dans sa tête).
+func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
+	var origine := _bras.global_position
+	var longueur := origine.distance_to(bout)
+	var restent := []  # [triangles, repère inverse, nom]
+	for maillage: GeometryInstance3D in _gardes_vus:
+		if not maillage is MeshInstance3D:
+			continue  # un paquet (la muraille) : ses blocs arrêtent déjà le bras
+		var triangles: TriangleMesh = (maillage as MeshInstance3D).mesh.generate_triangle_mesh()
+		if triangles != null:
+			restent.append([triangles, maillage.global_transform.affine_inverse(), String(maillage.name)])
+	var longueur_vue := INF
+	var qui := ""
+	if not restent.is_empty() and longueur > COURT_M:
+		var sens := (bout - origine) / longueur
+		var points := []
+		# Sa silhouette entière, l'épée levée et le bouclier compris (« decor_silhouette_* ») :
+		# par une porte, on ne verrait que son milieu.
+		var droite := _camera.global_basis.x * Catalogue.reglage("decor_silhouette_large_m")
+		var sommet: float = Catalogue.reglage("decor_silhouette_haut_m")
+		for haut: float in [0.2, sommet / 2.0 + 0.1, sommet]:
+			for cote: float in [-1.0, 0.0, 1.0]:
+				points.append(pieds + Vector3.UP * haut + droite * cote)
+		var t := longueur
+		while t > COURT_M:
+			var cache := _ce_qui_cache(restent, points, origine + sens * t)
+			if cache.is_empty():
+				break
+			if qui.is_empty():
+				qui = cache
+			t -= PAS_M
+		if not qui.is_empty() and t > COURT_M:
+			longueur_vue = t
+	# Tenue « decor_garde_s » après avoir cessé de le cacher : le bras qui tremble d'une image à
+	# l'autre ne la fait pas aller et venir.
+	if longueur_vue != INF:
+		_tenue = longueur_vue
+		_tenue_s = 0.0
+	elif _tenue != INF:
+		_tenue_s += get_process_delta_time()
+		if _tenue_s <= Catalogue.reglage("decor_garde_s"):
+			return _tenue
+		_tenue = INF
+	if (longueur_vue == INF) != _approchee.is_empty():
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", "revenue au bout du bras" if longueur_vue == INF else "s'approche à %.1f m (au lieu de %.1f) : %s le cacherait, en %s" % [
+			longueur_vue, longueur, qui, debug.lieu(pieds)])
+		_approchee = "" if longueur_vue == INF else qui
+	return longueur_vue
+
+
+const PAS_M := 0.25
+const COURT_M := 0.6
+
+
+static func _ce_qui_cache(restent: Array, points: Array, camera: Vector3) -> String:
+	for lui: Array in restent:
+		var vers_lui: Transform3D = lui[1]
+		for point: Vector3 in points:
+			if not (lui[0] as TriangleMesh).intersect_segment(vers_lui * point, vers_lui * camera).is_empty():
+				return lui[2]
+	return ""
+
+
+var _approchee := ""  # ce qui l'a fait approcher, ou vide
+var _tenue := INF  # la dernière longueur d'où il se voyait
+var _tenue_s := 0.0  # depuis quand plus rien ne le cache
+
+
+## Le corps sous ses pieds, et où il pose le pied ; vide en l'air.
+func _sous_les_pieds(heros: Node3D) -> Dictionary:
+	var pieds := heros.global_position
+	var rayon := PhysicsRayQueryParameters3D.create(pieds + Vector3.UP * 0.3, pieds + Vector3.DOWN * 1.0,
+		Calques.DECOR | Calques.CRENEAUX)
+	if heros is CollisionObject3D:
+		rayon.exclude = [(heros as CollisionObject3D).get_rid()]
+	return heros.get_world_3d().direct_space_state.intersect_ray(rayon)
+
+
+## Pourquoi ce dessin reste, même entre la caméra et le héros ; vide : il s'efface.
+func _ne_s_efface_pas(maillage: GeometryInstance3D, boite: AABB, dessous: Dictionary) -> String:
+	var haut: float = Catalogue.reglage("decor_porteur_m")
+	var grand := boite.size.y >= haut and maxf(boite.size.x, boite.size.z) >= haut
+	var corps: CollisionObject3D = null
+	var noeud: Node = maillage.get_parent()
+	while noeud != null and not noeud is Viewport:
+		if grand and noeud.is_in_group(&"mur_porteur"):
+			return "mur porteur (%s)" % noeud.name
+		if corps == null and noeud is CollisionObject3D:
+			corps = noeud
+		noeud = noeud.get_parent()
+	if corps == null:
+		for enfant in maillage.get_children():
+			if enfant is CollisionObject3D:
+				corps = enfant
+				break
+	if not dessous.is_empty():
+		var porte := dessous["collider"] as Node
+		if corps != null and porte != null and (porte == corps or corps.is_ancestor_of(porte) or porte.is_ancestor_of(corps)):
+			return "il porte le héros"
+		if corps == null and boite.grow(0.15).has_point(dessous["position"]):
+			return "il porte le héros"
+	if grand and corps != null and corps.collision_layer & _bras.collision_mask != 0:
+		return "mur porteur, la caméra s'approche"
+	return ""
+
+
+func _noter_les_gardes(delta: float) -> void:
+	var garde: float = Catalogue.reglage("decor_garde_s")
+	for maillage: Variant in _gardes.keys():
+		_gardes[maillage] += delta
+		if not is_instance_valid(maillage) or _gardes[maillage] > garde:
+			_gardes.erase(maillage)
+	for maillage: GeometryInstance3D in _gardes_vus:
+		if not _gardes.has(maillage):
+			var debug := get_node("/root/Debug")
+			debug.noter("camera", "reste : %s, entre elle et le héros, %s, en %s" % [
+				maillage.name, _gardes_vus[maillage], debug.lieu(maillage.global_position)])
+		_gardes[maillage] = 0.0
 
 
 # Le sol : plus large que haut, sous lui (un terrain, une place, un plancher qui déborde).
