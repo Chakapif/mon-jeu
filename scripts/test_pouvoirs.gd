@@ -176,7 +176,7 @@ func _coups_de_melee() -> void:
 	await _temps(0.6)
 	_verifier(_perdu(devant) == 65 and _perdu(a_cote) == 65 and _perdu(derriere) == 0,
 		"il touche tous ceux de devant, pas derrière (%d, %d, %d)" % [_perdu(devant), _perdu(a_cote), _perdu(derriere)])
-	_verifier(devant.global_position.distance_to(avant) > 1.0, "il les repousse (%.1f m)" % devant.global_position.distance_to(avant))
+	_verifier(devant.global_position.distance_to(avant) < 0.05, "une épée blanche ne les repousse pas (%.1f m) ; les autres couleurs sont dans test_quatre_coups.gd" % devant.global_position.distance_to(avant))
 	devant.global_position = avant
 	a_cote.global_position = _joueur.global_position + Vector3(2.0, 0.0, 3.0)
 	var coups := _perdu(devant)
