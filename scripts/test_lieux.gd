@@ -319,7 +319,7 @@ func _encercle() -> void:
 func _les_boss() -> void:
 	print("\n-- Les boss --")
 	var dit := _taper("/sauron")
-	_verifier("Combat contre Sauron" in dit and "/phase 0 pour en sortir" in dit and _combat().en_cours(), "/sauron : %s" % dit.replace("\n", " | "))
+	_verifier("Combat contre le Sorcier" in dit and "/phase 0 pour en sortir" in dit and _combat().en_cours(), "/sauron : %s" % dit.replace("\n", " | "))
 	await _secondes(0.5)
 	var avant := _heros().global_position
 	dit = _taper("/cethiel")

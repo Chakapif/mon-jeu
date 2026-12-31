@@ -24,7 +24,7 @@ const ATTAQUES := ["lances", "croix", "cercle", "griffe", "deux_griffes", "implo
 ## Points de vie sous lesquels on ne descend pas pendant un essai.
 const PLANCHER := 1
 const PAS_MAINTENANT := "Pas maintenant : il faut être vivant."
-const VRAI := "Ce combat contre Sauron est réel : aucune commande ne le change ni n'en fait sortir."
+const VRAI := "Ce combat contre le Sorcier est réel : aucune commande ne le change ni n'en fait sortir."
 
 var en_essai := false
 
@@ -47,7 +47,7 @@ func _ready() -> void:
 	Commandes.ajouter("plateforme", "boss final : aller à une plateforme (air, eau, feu, terre, foudre)", _plateforme)
 	Commandes.ajouter("element", "boss final : poser un élément dans le Néant, ou le détruire s'il y est", _element)
 	Commandes.ajouter("chrono", "boss final : arrêter ou relancer le chrono de 3 minutes", _chrono)
-	Commandes.ajouter("boucle", "boss final : Sauron seul refait une attaque en boucle (%s)" % ", ".join(ATTAQUES), _boucle)
+	Commandes.ajouter("boucle", "boss final : le Sorcier seul refait une attaque en boucle (%s)" % ", ".join(ATTAQUES), _boucle)
 
 
 ## Vrai pendant un combat qui compte, jusqu'au retour sur la carte.
@@ -170,7 +170,7 @@ func _phase(arguments: PackedStringArray) -> String:
 		return VRAI
 	_combat.entrainement = ""
 	_combat.aller_a_la_phase(voulue)
-	return "Combat contre Sauron, phase %d. Rien n'est perdu ni sauvegardé : /phase 0 pour en sortir." % voulue
+	return "Combat contre le Sorcier, phase %d. Rien n'est perdu ni sauvegardé : /phase 0 pour en sortir." % voulue
 
 
 func _plateforme(arguments: PackedStringArray) -> String:
@@ -219,4 +219,4 @@ func _boucle(arguments: PackedStringArray) -> String:
 	_combat.entrainement = attaque
 	_combat.aller_a_la_phase(1)
 	get_node("/root/Debug").noter("boss final", "entraînement : %s en boucle" % attaque)
-	return "Sauron refait « %s » en boucle, /immortel allumé. Rien n'est perdu ni sauvegardé : /phase 0 pour en sortir." % attaque
+	return "Le Sorcier refait « %s » en boucle, /immortel allumé. Rien n'est perdu ni sauvegardé : /phase 0 pour en sortir." % attaque

@@ -268,7 +268,7 @@ static func _quitter_l_essai(arbre: SceneTree, heros: CharacterBody3D, fiche: Di
 	var combat := arbre.get_first_node_in_group("boss_final")
 	if combat != null and combat.en_cours():
 		if not combat.essai.peut_sortir():
-			return "Tu es dans le vrai combat contre Sauron : aucune commande n'en fait sortir."
+			return "Tu es dans le vrai combat contre le Sorcier : aucune commande n'en fait sortir."
 		combat.essai.sortir()
 	var gestes := arbre.get_first_node_in_group("gestes_boss")
 	if gestes != null and gestes.en_cours():

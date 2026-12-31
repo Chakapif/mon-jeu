@@ -10,7 +10,7 @@
 	"lignes_repliees": 3,
 	"_familles": "Dans l'ordre de /aide. « id » : ce qu'on tape après /aide.",
 	"familles": [
-		{"id": "boss", "nom": "combats de boss : Sauron, Cethiel, Vorndrak, les plateformes"},
+		{"id": "boss", "nom": "combats de boss : le Sorcier, Cethiel, Vorndrak, les plateformes"},
 		{"id": "deplacer", "nom": "se déplacer, aller à un lieu ou dans un autre monde"},
 		{"id": "combats", "nom": "vagues, ennemis, gestes, dégâts"},
 		{"id": "lieux", "nom": "murs, portes, rochers, météorites"},
@@ -22,7 +22,7 @@
 	"raccourcis": {"sorcier": "/lieu sorcier"},
 	"_commandes": "Dans l'ordre de l'affichage. « exemple » : ce qu'un clic écrit. « systeme » : éteint, la commande l'allume et recharge la carte, si la carte y a droit ; « phrase » : ce que /aide en dit tant qu'il est éteint ; « cachee » : elle marche, mais l'aide ne la montre pas, et son bouton est sous « Essais » ; « d_abord » : elle ne l'allume pas, elle dit d'écrire ceci avant ; « reglage » : elle ne s'affiche que s'il vaut plus de 0. « raccourci » : la ligne lancée à sa place ; « hors_essai » : elle finit d'abord l'essai en cours ; « au_sol » : elle pose d'abord le héros qui vole. Une commande oubliée ici s'affiche dans « autres ». « a_la_place » : ce qui fait la même chose sur les cartes où elle n'existe pas ; {mot} : ce qu'on avait tapé après.",
 	"commandes": {
-		"sauron": {"famille": "boss", "exemple": "/sauron", "raccourci": "/phase 1", "phrase": "le combat contre Sauron, sans rien risquer (/phase 0 pour en sortir)"},
+		"sauron": {"famille": "boss", "exemple": "/sauron", "raccourci": "/phase 1", "phrase": "le combat contre le Sorcier, sans rien risquer (/phase 0 pour en sortir)"},
 		"cethiel": {"famille": "boss", "exemple": "/cethiel", "raccourci": "/lieu cethiel", "phrase": "au bord du lac : Vorndrak, puis Cethiel (/vague stop pour arrêter)"},
 		"vorndrak": {"famille": "boss", "exemple": "/vorndrak", "raccourci": "/lieu vorndrak", "phrase": "comme /cethiel : il arrive le premier"},
 
@@ -60,7 +60,7 @@
 		"benkei": {"famille": "boss", "au_sol": true, "hors_essai": true, "depuis_un_monde": true, "exemple": "/benkei", "groupe": "boss", "mots": {"benkei": "/benkei"}, "systeme": "pont_des_sabres", "phrase": "sur le pont des mille sabres : le duel contre Benkei, sans rien risquer"},
 		"element": {"famille": "boss", "exemple": "/element feu", "systeme": "boss_final", "d_abord": "/phase 1"},
 		"chrono": {"famille": "boss", "exemple": "/chrono", "systeme": "boss_final", "d_abord": "/phase 1"},
-		"boucle": {"famille": "boss", "au_sol": true, "exemple": "/boucle griffe", "groupe": "technique", "systeme": "boss_final", "phrase": "boss final : Sauron seul refait une attaque en boucle (lances, croix, cercle, griffe, deux_griffes, implosion, rayon, orbe, sceau)"},
+		"boucle": {"famille": "boss", "au_sol": true, "exemple": "/boucle griffe", "groupe": "technique", "systeme": "boss_final", "phrase": "boss final : le Sorcier seul refait une attaque en boucle (lances, croix, cercle, griffe, deux_griffes, implosion, rayon, orbe, sceau)"},
 		"fin": {"famille": "combats", "exemple": "/fin victoire", "systeme": "assauts"},
 
 		"poser": {"famille": "decor", "exemple": "/poser maison", "systeme": "actions_essai"},
@@ -120,7 +120,7 @@
 	"groupes": [
 		{"id": "lieu", "nom": "aller à un lieu ou dans un autre monde", "mots": {"retour": ["/monde", "revenir d'un autre monde"]}, "listes": [["mondes", "/monde"], ["lieux", "/lieu"]], "libre": "/lieu {suite}", "anciens": ["teleporter"]},
 		{"id": "boss", "nom": "combattre un boss, ou un moment de son combat", "mots": {
-			"sauron": ["/phase {suite|1}", "Sauron ; de 1 à 6 : la phase (/boss sauron 3)"],
+			"sauron": ["/phase {suite|1}", "le Sorcier ; de 1 à 6 : la phase (/boss sauron 3)"],
 			"dragons": ["/dragons {suite|1}", "Cethiel et Vorndrak ; 1 à 6, montee ou vol : le moment"],
 			"cethiel": ["/cethiel", "au bord du lac, Vorndrak puis Cethiel"],
 			"vorndrak": ["/vorndrak", "au bord du lac : il arrive le premier"],
