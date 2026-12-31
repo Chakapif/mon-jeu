@@ -73,7 +73,7 @@ c8=0; mondes=$(grep -aoE "les autres mondes : .*" "$rapport/pilote.txt" | head -
 [ -n "$mondes" ] || { c8=1; noter "ECHEC : la liste des autres mondes manque"; }
 for m in $mondes; do
 	export JOUEUR_HOME="$neuf/$m/$compte"; mkdir -p "$JOUEUR_HOME/Documents"
-	lancer "carte-$m" 900 -- --tour=carte --carte="$m" --rapport="$rapport/pilote.txt" || c8=1
+	lancer "carte-$m" 900 -- --tour=carte --monde-essaye="$m" --rapport="$rapport/pilote.txt" || c8=1
 	mapfile -t archives < <(find "$JOUEUR_HOME" -name '*dossier-de-test*.zip' | sort); mot="message du pilote"; grep -aq "« $m » : pas de chat" "$rapport/pilote.txt" && mot="Aucun message"
 	if [ ${#archives[@]} = 1 ] && python3 -I "$ici/../dossiers_de_test/controler_archive.py" "$m" 0 "$mot" "$compte" "PC-SALON-7QX" "$JOUEUR_HOME" "$(id -un)" "$(cat /etc/hostname 2>/dev/null)" "${archives[@]}" >> "$log"; then
 		echo "$(date +%T) OK « $m » : l'archive se fait à la fermeture, rien de privé dedans" >> "$rapport/pilote.txt"

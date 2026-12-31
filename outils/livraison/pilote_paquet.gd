@@ -21,7 +21,7 @@ extends Node
 ## --tour=testeur (et non --pilote= : l'archive des testeurs dort quand un pilote joue) : « Jouer », chaque personnage à
 ##   qui l'histoire envoie parler est là ; au chat, aux touches : les commandes de maître du jeu sont refusées, les libres
 ##   marchent, un message et une capture sont gardés ; « Quitter », et la petite fenêtre dit où est l'archive.
-## --tour=carte --carte=<nom> : un des « Autres mondes » chez un testeur : le chat s'ouvre et refuse une commande de maître
+## --tour=carte --monde-essaye=<nom> (« --carte= » est une option du jeu : il ouvrirait la carte tout seul) : un des « Autres mondes » chez un testeur : le chat s'ouvre et refuse une commande de maître
 ##   du jeu (sauf là où il n'y a pas de chat), « Quitter », et l'archive se fait.
 ## Chaque étape écrit une ligne dans le rapport : « OK … » ou « ECHEC … », avec sa durée.
 
@@ -527,7 +527,7 @@ func _au_chat(chat: Node, ligne: String) -> Dictionary:
 func _une_carte_de_testeur() -> void:
 	var carte := ""
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--carte="):
+		if a.begins_with("--monde-essaye="):
 			carte = a.get_slice("=", 1)
 	var accueil := await _accueil_ouvert()
 	var bouton: Button = accueil._autres.get_node_or_null("Liste/%s/Bouton" % carte) if accueil != null else null
@@ -790,10 +790,10 @@ func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
 		", au refuge : un ennemi à %.0f m de là" % ennemi if ecarte else ""])
 
 
-# Sans la longue-vue divine, ni la place vide qu'elle laisse dans une liste.
+# Sans la longue-vue, divine ou simple (l'échange est vérifié à part), ni la place vide qu'elle laisse dans une liste.
 func _sans_la_divine(quoi: Variant) -> Variant:
 	if quoi is Array:
-		return quoi.filter(func(x: Variant) -> bool: return not (x is String and x in ["", "longue_vue"]) and not (x is Dictionary and (x.is_empty() or x.get("cle") == "longue_vue"))).map(_sans_la_divine)
+		return quoi.filter(func(x: Variant) -> bool: return not (x is String and x in ["", "longue_vue", "longue_vue_commune"]) and not (x is Dictionary and (x.is_empty() or x.get("cle") in ["longue_vue", "longue_vue_commune"]))).map(_sans_la_divine)
 	if quoi is Dictionary:
 		var reste := {}
 		for cle in quoi:
