@@ -18,7 +18,7 @@
 		"part_b": 0.5, "lueur": 0.2, "plaques": 8.0, "contraste_r": 1.0,
 		"neige_teinte": [0.36, 0.365, 0.375], "neige_pente": [0.80, 0.98], "neige_haut": [5.0, 13.0],
 		"herbe_loin": [0.185, 0.180, 0.145], "herbe_fin": 28.0,
-		"niveau_eau": -0.6, "berge": 0.22
+		"niveau_eau": -0.6, "berge": 0.22, "simple_m": 40.0
 	},
 	"_herbe": "Un tapis de touffes carré, de « cote » mètres, qui suit la vue ; une touffe tous les « pas » mètres, plus rare vers le bord. Trois plantes mêlées par taches : « paille », « vert_gris » et « roux », dont « part_verte » et « part_rousse » donnent la part. « allegee » : au-delà de ces deux distances (m), une touffe se dessine avec deux rectangles au lieu de trois, puis un seul. « couleur » : ce qui reste des couleurs de l'image (0 = gris).",
 	"herbe": {
