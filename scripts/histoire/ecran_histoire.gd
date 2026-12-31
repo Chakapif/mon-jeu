@@ -96,7 +96,7 @@ func _ready() -> void:
 	var deroulement = _histoire.get("deroulement")
 	if deroulement != null:
 		# Les signaux de deroulement.gd faits pour l'écran.
-		deroulement.quete_commencee.connect(func(fiche: Dictionary) -> void: _quete_commencee.call_deferred(int(fiche["numero"])))
+		deroulement.quete_commencee.connect(func(fiche: Dictionary) -> void: _quete_commencee.call_deferred(fiche))
 		deroulement.etape_commencee.connect(func(_etape: Dictionary) -> void: _etape_changee.call_deferred())
 		deroulement.quete_finie.connect(func(fiche: Dictionary) -> void: _annoncer("Quête terminée", str(fiche["titre"]), ANNONCE_S, false))
 		deroulement.quete_a_venir.connect(func(fiche: Dictionary) -> void: montrer_page_a_venir(fiche))
@@ -111,13 +111,10 @@ func _noter(message: String) -> void:
 
 # --- Ce que dit le déroulement ------------------------------------------------
 
-func _quete_commencee(numero: int) -> void:
-	var fiche := Recit.par_numero(numero, _dossier())
-	if fiche.is_empty():
-		return
+func _quete_commencee(fiche: Dictionary) -> void:
 	# L'étape d'entrée a déjà annoncé son objectif : le titre le dit pour elle.
 	_annonces = _annonces.filter(func(a: Dictionary) -> bool: return a["gros"] != "Nouvel objectif")
-	_annoncer("Quête %d · %s" % [numero, fiche["titre"]], _consigne(), TITRE_S, true)
+	_annoncer("Quête %s · %s" % [Recit.dite_de(fiche), fiche["titre"]], _consigne(), TITRE_S, true)
 	_rafraichir_objectif()
 
 
@@ -148,7 +145,7 @@ func _consigne() -> String:
 func _titre_en_cours() -> String:
 	var deroulement = _histoire.get("deroulement")
 	var fiche: Dictionary = deroulement.quete_en_cours() if deroulement != null else {}
-	return "" if fiche.is_empty() else "Quête %d · %s" % [fiche["numero"], fiche["titre"]]
+	return "" if fiche.is_empty() else "Quête %s · %s" % [Recit.dite_de(fiche), fiche["titre"]]
 
 
 # --- Le titre et les annonces, au milieu de l'écran ---------------------------
@@ -579,13 +576,13 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 		return
 	if _page.visible:  # une autre est ouverte : celle-ci attend son tour
 		_pages_en_attente.append([fiche, apres])
-		_noter("page à venir en attente : quête %s, %s" % [fiche.get("numero", "?"), fiche["titre"]])
+		_noter("page à venir en attente : quête %s, %s" % [Recit.dite_de(fiche), fiche["titre"]])
 		return
 	var colonne := _page.get_child(0).get_child(0)
 	for ancien in colonne.get_children():
 		colonne.remove_child(ancien)
 		ancien.queue_free()
-	var titre := Suivi.etiquette("Quête %d · %s" % [fiche.get("numero", 0), fiche["titre"]], TAILLE_TITRE, Suivi.COULEUR_TITRE)
+	var titre := Suivi.etiquette("Quête %s · %s" % [Recit.dite_de(fiche), fiche["titre"]], TAILLE_TITRE, Suivi.COULEUR_TITRE)
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titre.add_theme_font_override("font", POLICE_TITRE)
 	colonne.add_child(titre)
@@ -606,7 +603,7 @@ func montrer_page_a_venir(quete: Variant, apres := Callable()) -> void:
 	_page_ouverte_depuis = Time.get_ticks_msec() / 1000.0
 	_page.visible = true
 	get_tree().paused = true  # le jeu attend derrière : le héros ne risque rien
-	_noter("page à venir montrée : quête %s, %s ; %s" % [fiche.get("numero", "?"), fiche["titre"], " / ".join(phrases)])
+	_noter("page à venir montrée : quête %s, %s ; %s" % [Recit.dite_de(fiche), fiche["titre"], " / ".join(phrases)])
 
 
 ## Deux ou trois phrases de la fiche : celles du début de la quête, puis de ses étapes.
