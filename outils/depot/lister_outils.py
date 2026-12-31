@@ -3,6 +3,8 @@
 
 python3 outils/depot/lister_outils.py              réécrit le tableau
 python3 outils/depot/lister_outils.py --verifier   code 1 si le tableau n'est plus à jour ou si un outil n'a pas d'en-tête
+
+Un outil qui dit « Hors liste » dans ses premières lignes n'y est pas.
 """
 import argparse
 import re
@@ -16,6 +18,7 @@ SORTIE = OUTILS / "TOUS_LES_OUTILS.md"
 # Ce qui n'est pas un outil : réglages, données, fichiers de Godot, modes d'emploi.
 PAS_UN_OUTIL = re.compile(r"\.(uid|import|json|csv|md|txt|cfg|tres|tscn|png|jpg|webp|glb|gdshader|gdshaderinc|exemple)$|^\.|^__")
 CODE = {".py", ".gd", ".sh", ".js", ".mjs", ".html", ""}
+HORS_LISTE = "Hors liste"
 TRAIT = re.compile(r"^[=#\-*\s]*$")
 
 
@@ -92,6 +95,8 @@ def outils():
         if any(PAS_UN_OUTIL.search(p) or p in ("exemple", "page") for p in rel.parts[:-1]):
             continue  # données d'un outil (exemples, pages, sous-dossiers cachés)
         if f.suffix not in CODE or f.suffix == "" and not f.read_bytes()[:2] == b"#!":
+            continue
+        if HORS_LISTE in "\n".join(f.read_text(encoding="utf-8", errors="replace").splitlines()[:40]) and f.name != Path(__file__).name:
             continue
         rangs.append((rel.as_posix(), en_tete(f)))
     return rangs

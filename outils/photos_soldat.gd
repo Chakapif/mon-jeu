@@ -1,4 +1,5 @@
 extends SceneTree
+## Hors liste.
 ## La planche du Soldat du futur : son arme à la hanche, au tir, quatre moments de la recharge,
 ## la lunette de près et la lunette trop loin, puis le fusil de précision. Pour juger le modèle et sa place à l'écran.
 ## Il faut un écran (réel ou virtuel), pas « --headless » :
