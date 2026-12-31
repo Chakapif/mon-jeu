@@ -214,6 +214,20 @@ func _cerveau() -> void:
 	var porteur := _heros.get_node_or_null("Porteur")
 	var tenue: Node3D = porteur.porte() if porteur != null else null
 	var gardes_du_feu := _gardes_du(bucher)
+	# 2 bis. Sur la route, ceux qui l'attaquent (les squelettes du château, du tumulus) : il les
+	# tire en s'écartant, la torche en main.
+	var assaillants := _assaillants(14.0).filter(func(e: Node3D) -> bool: return not e in gardes)
+	if not assaillants.is_empty():
+		var lui := _plus_proche(assaillants)
+		if _a_plat(lui.global_position) < 7.0:
+			if _ecart == null or _temps - _ecart_a > 0.6 or _a_plat(_ecart) < 1.0:
+				_ecart = _mains.sortie(zones, assaillants, bucher.global_position, 8.0)
+				_ecart_a = _temps
+			if _ecart != null:
+				_mains.aller_vers(_ecart)
+		_penser("tirer ceux qui l'attaquent en route")
+		_tirer(lui)
+		return
 	# 2. Des gardes : la torche posée avant eux, puis il les tire de loin.
 	if not gardes.is_empty() and (not gardes_du_feu.is_empty() or cible != null):
 		var visee: Node3D = cible if cible != null else _plus_proche(gardes_du_feu)
@@ -336,6 +350,15 @@ func _en_vue(e: Node3D) -> bool:
 	rayon.exclude = [_heros.get_rid()]
 	var choc := _heros.get_world_3d().direct_space_state.intersect_ray(rayon)
 	return choc.is_empty() or choc["collider"] == e or choc["collider"] is CharacterBody3D
+
+
+func _assaillants(rayon: float) -> Array:
+	var liste := []
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if e is Node3D and (e as Node3D).is_inside_tree() and e.has_method("est_vivant") and e.est_vivant() \
+				and _a_plat((e as Node3D).global_position) < rayon and not str(e.get_script().resource_path if e.get_script() else "").ends_with("/mannequin.gd"):
+			liste.append(e)
+	return liste
 
 
 func _compter_les_morts() -> void:
