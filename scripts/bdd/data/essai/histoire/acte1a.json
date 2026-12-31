@@ -238,10 +238,10 @@
 			"suit": {"journal": "Emmène l'enfant chez Isaure, au marché. Ne le distance pas.", "ou": "chez Isaure, au marché de la forteresse"},
 			"attend": {"journal": "L'enfant s'est arrêté. Va le chercher, ou pars sans lui.", "ou": "l'enfant, derrière toi"}
 		},
-		"_enfant": "Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ». « vitesse » : un peu moins que le héros (10 m/s) ; à courir tout droit, on le perd.",
+		"_enfant": "PROVISOIRE : « Young Medieval Boy » d'Ethan C (CC-BY 4.0, fait avec Meshy), 1,33 m, les os de KayKit (outils/benkei/ossature.py) et nos gestes (outils/gestes/poser_gestes.py). « gestes » : le geste de chaque état (CACHE, SORT, SUIT, ATTEND, ASSIS), « repos » quand il est près du héros. Il suit le héros à « suit_m » au plus ; plus loin, il s'arrête et attend accroupi. Emmené : arrivé à « arrivee_m » d'Isaure, à moins de « avec_m » du héros. Laissé : le héros à la forge, l'enfant à plus de « laisse_m ». « vitesse » : un peu moins que le héros (10 m/s) ; à courir tout droit, on le perd.",
 		"enfant": {
-			"modele": "res://assets/habitants/thibault.glb",
-			"echelle": 0.58,
+			"modele": "res://assets/habitants/enfant.glb",
+			"echelle": 1.0,
 			"vitesse": 8.6,
 			"suit_m": 24.0,
 			"pres_m": 1.8,
@@ -258,7 +258,22 @@
 				0.0,
 				-13.2
 			],
-			"assis_tour_deg": 200.0
+			"assis_tour_deg": 200.0,
+			"_allures": "La vitesse au sol (m/s, échelle 1) de la marche et de la course : joué à l'allure vraie divisée par elle, le pied posé ne glisse pas (outils/histoire_acte1a_enfant/pas.py). Sous « course_des_m_s », il marche.",
+			"allures": {
+				"marche": 3.9,
+				"course": 6.1
+			},
+			"course_des_m_s": 3.6,
+			"gestes": {
+				"repos": "attente",
+				"CACHE": "peur",
+				"SORT": "peur",
+				"SUIT": "course",
+				"marche": "marche",
+				"ATTEND": "peur",
+				"ASSIS": "assis"
+			}
 		},
 		"_embuscade": "Ils sortent du village quand l'enfant suit le héros à « loin_m » du milieu du village. Une seule fois par héros (mémoire : fait:embuscade_village).",
 		"embuscade": {

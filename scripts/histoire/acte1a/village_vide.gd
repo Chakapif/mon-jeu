@@ -39,6 +39,7 @@ var trappe: Node3D
 var _lecteur: AnimationPlayer
 var _repos := ""
 var _marche := ""
+var _allure := 0.0  # m/s, ce que l'enfant fait vraiment (lissé) : le pas suit
 var _veille := 0.0
 var _depuis := 0.0
 var _attente_dite := false
@@ -265,7 +266,7 @@ func _reprendre() -> void:
 func _changer(nouvel: Etat) -> void:
 	etat = nouvel
 	_depuis = 0.0
-	_jouer(_marche if nouvel == Etat.SUIT else _repos)
+	_jouer(_geste(nouvel))
 
 
 func _ouvrir() -> void:
@@ -297,17 +298,36 @@ func _suivre(delta: float) -> void:
 		return
 	var e: Dictionary = reglages["enfant"]
 	var vers := Vector3(lui.global_position.x - enfant.global_position.x, 0.0, lui.global_position.z - enfant.global_position.z)
-	if vers.length() <= float(e["pres_m"]):
-		if _lecteur != null and _lecteur.current_animation != _repos and _repos != "":
-			_jouer(_repos)
-		return
-	if _marche != "" and _lecteur != null and _lecteur.current_animation != _marche:
-		_jouer(_marche)
-	var pas := minf(float(e["vitesse"]) * delta, vers.length() - float(e["pres_m"]))
-	var ici := enfant.global_position + vers.normalized() * pas
-	ici.y = _sol_monde(ici)
-	enfant.global_position = ici
+	var pas := clampf(float(e["vitesse"]) * delta, 0.0, maxf(vers.length() - float(e["pres_m"]), 0.0))
+	if pas > 0.0:
+		var ici := enfant.global_position + vers.normalized() * pas
+		ici.y = _sol_monde(ici)
+		enfant.global_position = ici
 	_tourner_vers(enfant, lui.global_position)
+	_allure = lerpf(_allure, pas / delta, 1.0 - exp(-delta * 8.0))
+	_au_pas()
+
+
+# Marche ou course selon l'allure vraie, jouée à la vitesse où le pied posé ne glisse pas
+# (« allures » : la vitesse au sol de chaque geste à l'échelle 1, outils/histoire_acte1a_enfant/pas.py).
+func _au_pas() -> void:
+	if _lecteur == null:
+		return
+	var e: Dictionary = reglages["enfant"]
+	var allures: Dictionary = e.get("allures", {})
+	var gestes: Dictionary = e.get("gestes", {})
+	var marche := _du_lecteur(str(gestes.get("marche", "")), "")
+	var nom := _repos
+	var au_sol := 0.0
+	if _allure > 0.3:
+		var en_marche := marche != "" and _allure < float(e.get("course_des_m_s", 3.6))
+		nom = marche if en_marche else _marche
+		au_sol = float(allures.get("marche" if en_marche else "course", 0.0)) * float(e["echelle"])
+	if nom == "" or not _lecteur.has_animation(nom):
+		return
+	if _lecteur.current_animation != nom:
+		_lecteur.play(nom, 0.25)
+	_lecteur.speed_scale = clampf(_allure / au_sol, 0.4, 2.5) if au_sol > 0.0 else 1.0
 
 
 func _asseoir() -> void:
@@ -582,6 +602,7 @@ func _creer_l_enfant() -> void:
 	modele.scale = Vector3.ONE * float(e["echelle"])
 	modele.rotation.y = PI  # il regarde vers +z ; look_at regarde vers -z
 	enfant.add_child(modele)
+	var gestes: Dictionary = e.get("gestes", {})
 	for lecteur: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
 		_lecteur = lecteur
 		for nom: String in lecteur.get_animation_list():
@@ -590,15 +611,30 @@ func _creer_l_enfant() -> void:
 				_repos = nom
 			if _marche == "" and ("walk" in bas or "marche" in bas):
 				_marche = nom
-		for nom: String in [_repos, _marche]:
-			if nom != "":
-				lecteur.get_animation(nom).loop_mode = Animation.LOOP_LINEAR
+		_repos = _du_lecteur(str(gestes.get("repos", "")), _repos)
+		_marche = _du_lecteur(str(gestes.get("SUIT", "")), _marche)
+		for nom: String in [_repos, _marche] + gestes.values():
+			if lecteur.has_animation(str(nom)):
+				lecteur.get_animation(str(nom)).loop_mode = Animation.LOOP_LINEAR
 		break
+	acte.noter("village vide : l'enfant, %s, gestes %s" % [chemin.get_file(), _lecteur.get_animation_list() if _lecteur != null else []])
 	_jouer(_repos)
+
+
+# Le geste [param voulu] s'il est dans le modèle, sinon [param sinon].
+func _du_lecteur(voulu: String, sinon: String) -> String:
+	return voulu if _lecteur != null and voulu != "" and _lecteur.has_animation(voulu) else sinon
+
+
+# Le geste d'un état : « gestes » de l'enfant (acte1a.json), sinon la marche pour suivre, le repos.
+func _geste(de: Etat) -> String:
+	var gestes: Dictionary = reglages["enfant"].get("gestes", {})
+	return _du_lecteur(str(gestes.get(Etat.keys()[de], "")), _marche if de == Etat.SUIT else _repos)
 
 
 func _jouer(nom: String) -> void:
 	if _lecteur != null and nom != "" and _lecteur.has_animation(nom):
+		_lecteur.speed_scale = 1.0
 		_lecteur.play(nom, 0.25)
 
 
