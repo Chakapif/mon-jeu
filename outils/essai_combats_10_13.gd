@@ -161,7 +161,8 @@ func _lancer() -> void:
 	_fabriquer(histoire.deroulement)
 	await _placer_les_points()  # avant /histoire : la 16 commence dans le combat, sans une seconde de calme
 	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
-	await _attendre(2.0)
+	if not _quete in ["16", "17"]:  # là, le héros est déjà en plein combat, au-dessus du vide
+		await _attendre(2.0)
 	await _carte_prete()
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
