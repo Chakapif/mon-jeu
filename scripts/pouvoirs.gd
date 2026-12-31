@@ -196,6 +196,8 @@ func adapter(capacite: Dictionary) -> Dictionary:
 		"rocher":  # la robe et l'anneau ne pressent que la boule de feu, la carte tous les sorts
 			c["incantation_s"] = _donnees.ameliorations.valeur("incantation", c["incantation_s"])
 			c["rayon_explosion"] = _valeur("rayon_magie", c["rayon_explosion"])
+			if _valeur("aspiration_du_rocher", 0.0) < 1.0:  # sans la carte, il n'attire personne
+				c.erase("aspiration")
 	if c.get("id", "") == BOULE and instantanee_prete():
 		c["incantation_s"] = 0.0
 		c["annulee_en_bougeant"] = false

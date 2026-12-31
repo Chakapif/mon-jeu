@@ -55,8 +55,9 @@
 		"explication_allumee": "deux fois plus large et deux fois plus fort. Il enflamme ceux qu'il touche pendant {brule_s} s."
 	},
 	{
+		"_allumee": "aspiration : seulement avec la carte « Rocher aspirant ». Il tombe à la fin de duree",
 		"id": "rocher_de_feu",
-		"allumee": {"incantation_s": 0.0},
+		"allumee": {"incantation_s": 0.0, "aspiration": {"duree": 1.0, "rayon": 10.0, "rayon_tas": 2.0, "aspiration_m_s": 8.0, "etourdit_apres_s": 0.5}},
 		"explication_allumee": "tombe tout de suite, même en courant, deux fois plus fort."
 	},
 	{

@@ -7,7 +7,10 @@ extends "res://scripts/meteore_du_heros.gd"
 ## rocher_de_feu_vue.gd. Pendant la préparation, c'est rocher_suspendu.gd qu'on voit.
 
 const LaVue := preload("res://scripts/rocher_de_feu_vue.gd")
+const Tourbillon := preload("res://scripts/tourbillon.gd")
 const PIERRES := "rocher_de_feu_pierres"
+const ASPIRE := "tourbillon"
+const TEINTE_ASPIRE := Color(1.0, 0.55, 0.2)
 const SECOUE := Vector2(0.45, 0.15)  # la caméra : tout près, et à LOIN_M
 const LOIN_M := 25.0
 const CRATERE_EN_L_AIR_S := 1.5      # rien au sol : juste le temps de finir les flammes
@@ -26,10 +29,24 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	fiche = fiche.merged({"annonce_s": fiche["chute_s"]})
+	var aspiration: Dictionary = {} if en_l_air else fiche.get("aspiration", {})
+	# Il attend que la foule soit serrée, et tombe à la fin.
+	fiche = fiche.merged({"annonce_s": maxf(float(fiche["chute_s"]), float(aspiration.get("duree", 0.0)))})
 	if en_l_air:
 		fiche["cratere_s"] = CRATERE_EN_L_AIR_S
 	super()
+	if not aspiration.is_empty():
+		_aspirer(aspiration)
+
+
+func _aspirer(aspiration: Dictionary) -> void:
+	var tourbillon := Tourbillon.new()
+	tourbillon.capacite = aspiration
+	tourbillon.couleur = TEINTE_ASPIRE
+	add_child(tourbillon)
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer(ASPIRE, global_position)
 
 
 func _vue() -> GDScript:

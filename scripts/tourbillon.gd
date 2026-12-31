@@ -1,8 +1,9 @@
 extends Node3D
 ## =============================================================================
-## tourbillon.gd — Le tourbillon du magicien : il attire la foule et la serre
+## tourbillon.gd — Le tourbillon : il attire la foule et la serre
 ## =============================================================================
-## Créé par pouvoirs.gd, qui remplit [member capacite]. Il reste où il s'est ouvert :
+## Créé par pouvoirs.gd, ou par rocher_de_feu.gd avec la carte qui aspire la foule, qui
+## remplissent [member capacite]. Il reste où il s'est ouvert :
 ## on tasse les squelettes, on sort, on lance la boule de feu dans le tas.
 ## Un squelette pris est sonné jusqu'à la fin et un peu après, le temps de sortir.
 ## Ceux que rien n'ébranle (Cethiel, dragons, gardiens) ne sentent rien.
@@ -16,6 +17,7 @@ const BRAS := 5
 const TOURS_PAR_S := 1.1
 
 var capacite: Dictionary
+var couleur := COULEUR
 var _reste := 0.0
 var _pris: Array[Node3D] = []
 var _vue: MeshInstance3D
@@ -25,7 +27,7 @@ func _ready() -> void:
 	name = "Tourbillon"
 	_reste = float(capacite["duree"])
 	_vue = MeshInstance3D.new()
-	_vue.mesh = _spirale(float(capacite["rayon"]))
+	_vue.mesh = _spirale(float(capacite["rayon"]), couleur)
 	_vue.position.y = 0.15
 	_vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_vue)
@@ -74,7 +76,7 @@ func _en_vue(ennemi: Node3D) -> bool:
 
 
 # Des bras qui s'enroulent vers le centre, posés au sol, plus vifs au milieu.
-static func _spirale(rayon: float) -> ArrayMesh:
+static func _spirale(rayon: float, teinte: Color) -> ArrayMesh:
 	var dessin := SurfaceTool.new()
 	dessin.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for bras in BRAS:
@@ -84,7 +86,7 @@ static func _spirale(rayon: float) -> ArrayMesh:
 			var angle := bras * TAU / BRAS + part * TAU * 0.6
 			var sens := Vector3.FORWARD.rotated(Vector3.UP, angle)
 			var loin := lerpf(rayon, 0.4, part)
-			var bord := [sens * (loin + 0.35 * (1.0 - part * 0.6)), sens * (loin - 0.35 * (1.0 - part * 0.6)), Color(COULEUR, 0.15 + 0.7 * part)]
+			var bord := [sens * (loin + 0.35 * (1.0 - part * 0.6)), sens * (loin - 0.35 * (1.0 - part * 0.6)), Color(teinte, 0.15 + 0.7 * part)]
 			if not avant.is_empty():
 				for coin in [[avant, 0], [bord, 0], [bord, 1], [avant, 0], [bord, 1], [avant, 1]]:
 					dessin.set_color(coin[0][2])

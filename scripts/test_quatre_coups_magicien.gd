@@ -10,6 +10,7 @@ extends "res://scripts/test_tir_tenu.gd"
 const BOULE := "boule_de_feu"
 const BAISER := "baiser_dragon"
 const ROCHER := "rocher_de_feu"
+const ASPIRANT := "rocher_aspirant"
 const Brulure := preload("res://scripts/brulure.gd")
 
 var _quatre: Node:
@@ -40,6 +41,8 @@ func _lancer() -> void:
 	await _allume_tout_de_suite()
 	await _on_le_voit_venir()
 	await _sur_un_dragon_en_vol()
+	await _la_carte_qui_aspire()
+	await _il_aspire_la_foule()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -518,3 +521,60 @@ func _sur_un_dragon_en_vol() -> void:
 	_verifier(cible.personnage.obtenir_pv() < pv, "choisi, il le prend en plein vol (%d)" % (pv - cible.personnage.obtenir_pv()))
 	_joueur.get_node("Ciblage").choisir(null)
 	await _temps(1.0)
+
+
+# --- La carte qui aspire la foule --------------------------------------------------------
+
+func _la_carte_qui_aspire() -> void:
+	print("\n-- La carte qui aspire la foule --")
+	await _en_mage()
+	var cartes: Ameliorations = _donnees.ameliorations
+	var carte := Catalogue.obtenir_amelioration(ASPIRANT)
+	var proposee := func() -> bool: return cartes.possibles().any(func(a: Dictionary) -> bool: return a["id"] == ASPIRANT)
+	Catalogue.forcer_systeme("quatre_coups", false)
+	var sans: bool = proposee.call()
+	Catalogue.forcer_systeme("quatre_coups", true)
+	var eveillee: bool = not carte.is_empty() and cartes.eveillee(carte)
+	_s_equiper({"torse": "cape_elfe"})
+	var sans_robe: bool = not carte.is_empty() and cartes.eveillee(carte)
+	_s_equiper({"torse": "robe_magicien"})
+	_verifier(proposee.call() and not sans and eveillee and not sans_robe, "proposée avec les quatre coups, et elle sert avec la robe")
+	_verifier(cartes.donner(ASPIRANT, "epique") and not proposee.call(), "très forte, une seule fois")
+
+
+func _il_aspire_la_foule() -> void:
+	print("\n-- Allumé avec la carte : il aspire à 10 m, puis il explose --")
+	var pris := {}
+	for allumee: bool in [false, true]:
+		await _en_mage()
+		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+		_donnees.ameliorations.donner(ASPIRANT, "epique")
+		var centre := Vector3(0.0, 0.0, 14.0)
+		await _poser(centre, 900000)  # celui qu'il vise
+		for i in 12:
+			await _poser(centre + Vector3(9.0, 0.0, 0.0).rotated(Vector3.UP, (i + 0.5) * TAU / 12.0), 900000)
+		var brute: Node3D = await _poser(centre + Vector3(-6.0, 0.0, 0.0), 900000)
+		brute.inebranlable = true
+		await _poser(centre + Vector3(11.0, 0.0, 0.0), 900000)
+		var places := _ennemis.map(func(e: Node3D) -> Vector3: return e.global_position)
+		if allumee:
+			_quatre.allumer()
+		_joueur.get_node("Ciblage").choisir(_ennemis[0])
+		await _preparer_un_rocher()
+		await _temps(0.5 if not allumee else 0.9)
+		var ou: Vector3 = _rochers()[0].global_position if not _rochers().is_empty() else Vector3.INF
+		var avant := _ennemis.map(_perdu)
+		var foule := _ennemis.slice(1, 13)
+		var serres := foule.map(func(e: Node3D) -> float: return snappedf(_a_plat(e.global_position - ou), 0.1))
+		await _temps(0.4)
+		var bouges := range(_ennemis.size()).map(func(i: int) -> float: return _a_plat(_ennemis[i].global_position - places[i]))
+		if not allumee:
+			_verifier(bouges.max() < 0.3 and foule.all(func(e: Node) -> bool: return _perdu(e) == 0), "éteint, il n'aspire personne (%.1f m au plus)" % bouges.max())
+			continue
+		pris = {"foule": foule.map(_perdu), "brute": _perdu(brute)}
+		_verifier(avant.max() == 0 and serres.max() < 3.0, "avant le choc, douze ennemis à 9 m sont à moins de 3 m %s" % [serres])
+		_verifier(pris["foule"].min() > 0 and pris["foule"].min() == pris["foule"].max(), "puis il les écrase tous les douze %s" % [pris["foule"]])
+		_verifier(bouges[13] < 0.1 and bouges[14] < 0.1, "la Brute et celui qui est à 11 m n'ont pas bougé (%.2f m, %.2f m)" % [bouges[13], bouges[14]])
+		await _temps(0.5)
+		_verifier(current_scene.find_children("Tourbillon*", "", true, false).is_empty(), "l'aspiration est finie")
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
