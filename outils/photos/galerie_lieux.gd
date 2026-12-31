@@ -185,8 +185,8 @@ func _bete() -> void:
 	gauche = bete.global_basis.x.normalized()
 	var devant := tete + avant * e * 0.6
 	for cote in [["a", 0.7], ["b", -0.7]]:
-		await _vue("bete-4-tete-" + cote[0], devant + (avant + gauche * float(cote[1])).normalized() * e * 3.2 + Vector3.UP * e * 0.15,
-			devant - Vector3.UP * e * 0.25, 45.0, "la tête de près")
+		await _vue("bete-4-tete-" + cote[0], devant + (avant + gauche * float(cote[1])).normalized() * e * 5.5 + Vector3.UP * e * 0.4,
+			devant - Vector3.UP * e * 0.35, 55.0, "la tête de près")
 
 
 # --- Le labyrinthe (test_monde_labyrinthe.gd) -----------------------------------------
@@ -302,8 +302,15 @@ func _rate(texte: String) -> void:
 func _sans_interface() -> void:
 	for n: Node in root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
+	# Les invites et les barres de vie au-dessus des têtes : leur code les rallume, on les rend transparentes.
 	for n: Node in root.find_children("*", "Label3D", true, false):
 		n.visible = false
+		n.modulate.a = 0.0
+		n.outline_modulate.a = 0.0
+	for n: Node in root.find_children("*", "Sprite3D", true, false):
+		if n.get_script() != null and "barre" in n.get_script().resource_path:
+			n.visible = false
+			n.modulate.a = 0.0
 	for n: Node in root.get_children():
 		if n is Control:
 			n.visible = false
