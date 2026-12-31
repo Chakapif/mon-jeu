@@ -47,6 +47,8 @@ func _tout_autour() -> void:
 			vus.append({"touches": range(9).filter(func(i: int) -> bool: return _perdu(_ennemis[i]) > 0), "perdu": _perdu(_ennemis[0]), "tour": geste == TOUR, "attente": snappedf(attente, 0.1)})
 		_verifier(vus[0]["touches"] == [0, 1, 7] and not vus[0]["tour"] and is_equal_approx(vus[0]["attente"], cas[1]), "%s, éteint : ceux de devant, puis %.1f s %s" % [cas[0], cas[1], vus[0]])
 		_verifier(vus[1]["touches"] == range(8) and vus[1]["tour"] and absi(vus[1]["perdu"] - 2 * vus[0]["perdu"]) <= 1, "%s, allumé : les huit autour à 5 m, pas celui à 7 m, deux fois plus fort, et il tourne sur lui-même %s" % [cas[0], vus[1]])
+	var modele: AnimationPlayer = _joueur.get_node("ArbreAnimation")._lecteur
+	_verifier(modele.has_animation("vie/2H_Melee_Attack_Spin"), "ce geste est aussi chargé sur le modèle qu'on voit")
 	var bulle: String = QuatreCoups.explication(_donnees, Catalogue.obtenir_capacite("coup_brutal"))
 	_verifier("tout autour" in bulle and "5,5 m" in bulle, "au survol : « %s »" % bulle)
 

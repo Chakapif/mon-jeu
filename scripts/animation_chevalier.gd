@@ -243,6 +243,7 @@ func _charger_les_clips() -> void:
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
 		noms.append(capacite.get("animation", ""))
+		noms.append(capacite.get("allumee", {}).get("animation", ""))
 		if capacite.get("effet", "") == "blocage" or capacite.get("geste_en_boucle", false):
 			boucles.append(capacite["animation"])
 	boucles.append_array(Catalogue.clips_des_armes(["garde"]))
