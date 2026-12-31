@@ -218,6 +218,7 @@ func _rendre_le_point() -> void:
 	var t: RefCounted = _joueur.talents
 	var points: int = t.points_restants()
 	OS.delay_msec(500)  # le double clic se mesure en temps réel
+	_hud.get_parent().get_node("Player/Regeneration").avancer_temps(30.0)  # la carte vient de s'ouvrir : il se croit au combat
 	var refus: String = t.refus_de_reprise(SORT)
 	await _clic(_centre(_case(SORT)))
 	_verifier(t.rang(SORT) == 0 and t.points_restants() == points + 1 and not _barre().has(SORT),

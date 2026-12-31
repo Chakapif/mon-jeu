@@ -63,6 +63,7 @@ func _lancer() -> void:
 	_combat = _scene.get_node("Player/CombatJoueur")
 	_combat.capacite_lancee.connect(func(c: Dictionary) -> void: _lances.append(c["id"]))
 	_perso.gagner_niveaux(59)
+	_scene.get_node("Player/Regeneration").avancer_temps(30.0)  # la carte vient de s'ouvrir : il se croit au combat
 	await _images()
 	var depart: Array = Catalogue.arbre_talents().get("depart", [])
 	_verifier(_barre().filter(func(s: String) -> bool: return s != "") == depart,
@@ -163,6 +164,7 @@ func _lancer_chaque_sort() -> void:
 			if bouton == null:
 				continue
 			_bouger(bouton.get_global_rect().get_center())
+			await _images()
 			await _touche(TOUCHES[0])
 			ou = _barre().find(sort)
 			_verifier(ou == 0, "survolé, 1 le range en case 1 %s" % [_barre()])
