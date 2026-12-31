@@ -2,7 +2,8 @@ extends SceneTree
 ## =============================================================================
 ## mesure_nord.gd — Ce que les scripts coûtent à la porte du nord, morceau par morceau
 ## =============================================================================
-##   godot --headless --fixed-fps 60 --path . -s res://outils/rendu/mesure_nord.gd -- <dossier>
+##   godot --headless --fixed-fps 60 --path . -s res://outils/rendu/mesure_nord.gd -- <dossier> [pose]
+## « pose » : la pose du pays faite étape par étape, le temps de chacune.
 ## Partie neuve sur la carte d'essai, sans image (--headless) : le processeur seul, ce qui se
 ## mesure sur le serveur. Une image du jeu = un pas de physique (--fixed-fps 60) ; on compte le
 ## temps qu'elle prend vraiment (horloge), scripts, physique et serveurs compris, en moyenne et
@@ -59,6 +60,8 @@ func _lancer() -> void:
 	var ici := _sol(Vector3(porte.x, 0, porte.y + 12.0)) + Vector3.UP * 0.3
 	_joueur.global_position = ici
 	_resultat["arrivee"] = []
+	if "pose" in OS.get_cmdline_user_args():
+		await _poser_a_la_main()
 	for s in 20:  # vingt secondes de jeu
 		var m := await _mesurer(60)
 		m["pays"] = _pays.Etat.keys()[_pays.etat]
@@ -90,6 +93,44 @@ func _lancer() -> void:
 	_ecrire()
 	_noter("finie en %d s" % ((Time.get_ticks_msec() - _t0) / 1000))
 	quit()
+
+
+## La pose du pays faite ici, étape par étape, comme pays_voisin.gd la fait (_travailler) :
+## le temps de chacune, les plus longues d'abord.
+func _poser_a_la_main() -> void:
+	while _pays.etat == _pays.Etat.LOIN:
+		await process_frame
+	_pays.set_process(false)
+	var t := Time.get_ticks_usec()
+	while not ((_pays._tache < 0 or WorkerThreadPool.is_task_completed(_pays._tache)) and _pays._fichiers_lus()):
+		await process_frame
+	_noter("pose à la main : préparé en %d ms" % ((Time.get_ticks_usec() - t) / 1000))
+	t = Time.get_ticks_usec()
+	_pays._poser()
+	var etapes := [{"etape": "_poser", "ms": snappedf((Time.get_ticks_usec() - t) / 1000.0, 0.01)}]
+	var file: Array = _pays._a_faire
+	while not file.is_empty():
+		var etape: Callable = file.pop_front()
+		t = Time.get_ticks_usec()
+		var suite: Variant = etape.call()
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		if suite is Array:
+			for i in suite.size():
+				file.insert(i, suite[i])
+		var arguments := etape.get_bound_arguments().map(func(a: Variant) -> String:
+			return str(a.get("id", "")) if a is Dictionary else str(a).left(40))
+		etapes.append({"etape": "%s.%s %s" % [str(etape.get_object()).left(40), etape.get_method(), arguments], "ms": snappedf(ms, 0.01)})
+	var total := 0.0
+	for e: Dictionary in etapes:
+		total += e["ms"]
+	_pays._arrive()
+	_pays.set_process(true)
+	etapes.sort_custom(func(a, b) -> bool: return a["ms"] > b["ms"])
+	_resultat["pose_a_la_main"] = {"etapes": etapes.size(), "total_ms": snappedf(total, 0.1), "plus_longues": etapes.slice(0, 40)}
+	_noter("pose à la main : %d étapes, %.0f ms en tout" % [etapes.size(), total])
+	for e: Dictionary in etapes.slice(0, 40):
+		_noter("étape %.2f ms : %s" % [e["ms"], e["etape"]])
+	_ecrire()
 
 
 func _morceaux(base: Dictionary, porte: Vector2) -> Array:
