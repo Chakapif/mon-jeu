@@ -96,6 +96,9 @@ var _salles_du_livre := false  # quete=14 : la tombe du Livre, trois fois
 var _duels_de_garlon := false  # quete=12 : la porte de Garlon, trois fois, à la place de l'étape « maison »
 var _oeil := false         # quete=12 : le labyrinthe sans connaître son plan
 var _passe := PackedStringArray()
+# Les dragons d'avant la 13 (ils n'y viennent plus) comptaient une venue : la suivante a deux fois plus de
+# vie. « premiere_venue » : comme une partie de cette version, qui ne les a jamais vus.
+var _premiere_venue := false
 var _tel_quel := false     # la partie s'ouvre à son étape : aucune commande /histoire
 var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
 var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
@@ -166,6 +169,8 @@ func _lancer() -> void:
 			_oeil = true
 		elif mot.begins_with("passe="):  # « passe=forge,breche » : ces étapes-là, à la relève, passées par commande
 			_passe = mot.substr(6).split(",")
+		elif mot == "premiere_venue":
+			_premiere_venue = true
 		elif mot == "tel_quel":
 			_tel_quel = true
 		elif mot == "arrive":
@@ -240,6 +245,10 @@ func _lancer() -> void:
 		return
 	_fabriquer(histoire.deroulement)
 	await _placer_les_points()  # avant /histoire : la 16 commence dans le combat, sans une seconde de calme
+	var horloge := get_first_node_in_group("horloge_du_monde")
+	if _premiere_venue and horloge != null and horloge.memoire["evenements"].has("dragons"):
+		_dire("FABRIQUÉ : venues des dragons comptées dans cette partie : %d, remises à 0" % int(horloge.memoire["evenements"]["dragons"]["rang"]))
+		horloge.memoire["evenements"]["dragons"]["rang"] = 0
 	if _tel_quel:
 		_dire("aucune commande : la partie reprend à l'étape %s, en %s" % [histoire.deroulement.cle_de_l_etape(), _heros.global_position.snappedf(1.0)])
 	elif _arrive and _quete == "12":
