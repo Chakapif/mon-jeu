@@ -11,6 +11,8 @@ extends CanvasLayer
 ## combat cache la minimap, la liste se cache avec elle. Là où une liste est livrée avec
 ## le jeu, F2 passe de cette liste au catalogue des fiches, puis cache tout. Une ligne qui a un
 ## « retour » change son bouton en « Revenir » ; si elle cache la liste, il reste seul à l'écran.
+## Une quête a un combat en cours : sous le titre, « Arrêter ce combat » (ou « Reprendre ce
+## combat ») et « Passer cette quête » (histoire.gd) ; rien à taper.
 ## Même allure que le suivi des quêtes, en face (suivi_quetes.gd). Elle passe sous les
 ## fenêtres et ne prend la souris que sur ses cases et ses boutons « Y aller ».
 
@@ -60,6 +62,9 @@ var _a_rendre := {}  # la ligne lancée qui a un « retour », tant qu'on n'est 
 var _parti := false  # elle a caché la minimap : la liste n'est plus là pour revenir
 var _retour: Button  # « Revenir », seul à l'écran pendant ce temps
 var _montrees: Array[Dictionary] = []  # les lignes dont les rangées sont posées
+var _combat: HBoxContainer  # les boutons du combat d'une quête
+var _arret: Button          # « Arrêter ce combat », ou « Reprendre ce combat »
+var _veille_combat := 0.0
 
 
 ## Une case ; son info-bulle dit comment faire l'essai. Aussi dans la découverte guidée.
@@ -169,6 +174,21 @@ func _creer_cadre() -> void:
 	quel_bruit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	quel_bruit.pressed.connect(ouvrir_quel_bruit)
 	colonne.add_child(quel_bruit)
+	_combat = HBoxContainer.new()
+	_combat.name = "CombatDeQuete"
+	_combat.visible = false
+	colonne.add_child(_combat)
+	_arret = Button.new()
+	_arret.name = "ArreterCeCombat"
+	_arret.focus_mode = Control.FOCUS_NONE
+	_arret.pressed.connect(arreter_ou_reprendre)
+	_combat.add_child(_arret)
+	var passer := Button.new()
+	passer.name = "PasserCetteQuete"
+	passer.text = "Passer cette quête"
+	passer.focus_mode = Control.FOCUS_NONE
+	passer.pressed.connect(passer_la_quete)
+	_combat.add_child(passer)
 	_defilement = ScrollContainer.new()
 	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	colonne.add_child(_defilement)
@@ -224,6 +244,45 @@ func ouvrir_quel_bruit() -> void:
 		fenetre_quel_bruit.fermer()
 	else:
 		fenetre_quel_bruit.ouvrir()
+
+
+func _process(delta: float) -> void:
+	_veille_combat -= delta
+	if _veille_combat > 0.0:
+		return
+	_veille_combat = 0.5
+	var histoire := get_node_or_null("/root/Histoire")
+	var montre: bool = histoire != null and (histoire.combat_en_pause or histoire.combat_en_cours())
+	if montre:
+		_arret.text = "Reprendre ce combat" if histoire.combat_en_pause else "Arrêter ce combat"
+	if montre != _combat.visible:
+		_combat.visible = montre
+		_placer()
+
+
+## « Arrêter ce combat » : la vague s'en va, la quête attend ; « Reprendre ce combat ».
+func arreter_ou_reprendre() -> void:
+	var histoire := get_node_or_null("/root/Histoire")
+	if histoire == null:
+		return
+	var texte: String = histoire.reprendre_le_combat("bouton « Reprendre ce combat »") if histoire.combat_en_pause \
+		else histoire.arreter_le_combat("bouton « Arrêter ce combat »")
+	_dire(texte)
+	_veille_combat = 0.0
+
+
+## « Passer cette quête » : toutes ses étapes faites, la suivante commence.
+func passer_la_quete() -> void:
+	var histoire := get_node_or_null("/root/Histoire")
+	if histoire != null:
+		_dire(histoire.passer_la_quete("bouton « Passer cette quête »"))
+	_veille_combat = 0.0
+
+
+func _dire(texte: String) -> void:
+	var chat := get_tree().get_first_node_in_group("terminal")
+	if chat != null:
+		chat.noter(texte)
 
 
 func _retirer(rangee: Node) -> void:
@@ -311,7 +370,9 @@ func _placer() -> void:
 	_cadre.offset_bottom = haut  # sa hauteur : celle de son contenu
 	var place := get_viewport().get_visible_rect().size.y - haut - PLACE_DU_BAS \
 		- _cadre.get_theme_stylebox("panel").get_minimum_size().y - _titre.get_combined_minimum_size().y \
-		- (_journal.get_combined_minimum_size().y + 2.0 if _journal.visible else 0.0)  # 2 : l'écart de la colonne
+		- (_journal.get_combined_minimum_size().y + 2.0 if _journal.visible else 0.0) \
+		- (_combat.get_combined_minimum_size().y + 2.0 if _combat.visible else 0.0) \
+		- (quel_bruit.get_combined_minimum_size().y + 2.0)  # 2 : l'écart de la colonne
 	var contenu := _contenu.get_combined_minimum_size().y
 	_defilement.custom_minimum_size.y = clampf(contenu, 0.0, maxf(place, 0.0))
 	# Il ne prend la molette que s'il y a de quoi défiler ; les clics passent toujours.

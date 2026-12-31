@@ -47,6 +47,7 @@ var _fiche_vague := {}   # « journal », « ou », « repere » de l'étape « 
 
 
 func _ready() -> void:
+	add_to_group(&"combats_de_quete")  # histoire.gd : arrêté pour un essai, il attend
 	await get_tree().physics_frame
 	var vagues := get_tree().get_first_node_in_group("vagues")
 	if vagues != null:
@@ -90,6 +91,8 @@ func _process(delta: float) -> void:
 		_refus = ""
 	if cle in ["portes", "vague"]:
 		_suivre_la_visee(d, cle)
+	if cle in ["portes", "vague"] and _en_pause():
+		return  # arrêté pour un essai : rien ne revient, ni cloche ni vague
 	match cle:
 		"portes":
 			_veiller_les_portes()
@@ -99,6 +102,23 @@ func _process(delta: float) -> void:
 			_faire_venir_roland()
 	if _roland_loin and cle != "mur":
 		_ramener_roland()
+
+
+## Pour histoire.gd : la cloche a sonné, la vague vient ou est là.
+func combat_en_cours() -> bool:
+	return _etape == "vague" or _etape == "portes" and _annoncee
+
+
+## Le combat arrêté pour un essai reprend : la vague est rappelée tout de suite.
+func reprendre() -> void:
+	_reessai = 0.0
+	_avancee = false
+	_serie = false  # la série qu'on avait lancée est arrêtée : une autre peut partir
+
+
+func _en_pause() -> bool:
+	var histoire := get_node_or_null("/root/Histoire")
+	return histoire != null and histoire.combat_en_pause
 
 
 func _quitter(etape: String) -> void:
