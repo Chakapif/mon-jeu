@@ -145,7 +145,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Se reposer dans un lit | jouable |
 | Un lit et un coffre chez toi | jouable |
 | Longue-vue divine : voler et viser | pris dans le jeu |
-| Longue-vue du marchand : regarder sans voler | jouable |
+| Longue-vue simple : regarder sans voler | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
 | La maison attaquée | jouable |
@@ -2532,7 +2532,7 @@ Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu rep
 
 **État** : pris dans le jeu (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
-Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
+Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au maître du jeu au début de chaque partie, jamais à un joueur (sa longue-vue simple est à part), ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout, sur la carte d'essai et la carte de jeu.
 - **Comment l'essayer** : Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Une attaque la range ; un coup reçu fait mal, mais elle reste en main. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
@@ -2550,15 +2550,15 @@ Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est 
 | effet d'un cran de molette sur le zoom | 1.2 | 1.2 | `scripts/bdd/data/longue_vue.json` |
 | inclinaison de la vue reculée (degrés) | 60 | 60 | `scripts/bdd/data/longue_vue.json` |
 
-## Longue-vue du marchand : regarder sans voler
+## Longue-vue simple : regarder sans voler
 
 **État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
 
-Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
+Une longue-vue de qualité commune, en bois et laiton. Dans la version des joueurs, chaque héros en a une dans son sac dès le départ, une seule ; elle ne se vend pas, ne se jette pas, et revient si elle est perdue. Chez nous, le maître du jeu a la divine à la place. Gaspard en vend aussi, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
 
 - **Où** : Dans la cour du château, chez Gaspard, près de la porte.
 - **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place, et en main. V la range ou la reprend, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
-- **Pour le mettre dans le jeu** : Il faut d'abord y allumer "longue_vue", qui donne aussi la divine : retirer celle-ci de "fournis" (scripts/bdd/data/butin.json). Puis mettre "longue_vue_commune": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+- **Pour le mettre dans le jeu** : Donnée aux joueurs sur toutes les cartes, sauf Jeanzantest : c'est "longue_vue" dans "fournis" (scripts/bdd/data/butin.json), et scripts/maitre_du_jeu.gd dit qui reçoit la divine à la place. Pour que Gaspard en vende aussi sur la carte de jeu : "longue_vue_commune": true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|

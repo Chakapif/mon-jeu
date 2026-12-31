@@ -102,7 +102,10 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 
 
 func _acheter(cle: String) -> void:
-	if _conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle)):
+	var refus: String = _joueur().refus_d_acheter(cle)
+	if refus == "":
+		refus = _joueur().marchand.acheter(cle, _joueur().inventaire)
+	if _conclure(refus, "Acheté : %s" % _nom(cle)):
 		_noter("acheté", cle, 1, Marchand.prix_achat(cle))
 
 
@@ -139,7 +142,10 @@ func _reprendre(cle: String, rang: int) -> void:
 	if liste_rachat.get_child(rang).get_meta("double", false):
 		return
 	var vente: Dictionary = _joueur().marchand.rachats[rang]
-	if _conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle)):
+	var refus: String = _joueur().refus_d_acheter(cle)
+	if refus == "":
+		refus = _joueur().marchand.reprendre(rang, _joueur().inventaire)
+	if _conclure(refus, "Racheté : %s" % _nom(cle)):
 		_noter("racheté", vente["cle"], vente["quantite"], vente["prix"])
 
 

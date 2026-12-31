@@ -14,6 +14,7 @@ extends RefCounted
 ##     const Outils := preload("res://scripts/outils.gd")
 
 const Butin := preload("res://scripts/butin.gd")
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 const SYSTEME := "outils_qualite"
 const TYPE := "outil"  # le "type" de ces objets (objets.json)
 
@@ -58,12 +59,13 @@ static func meilleur(inventaire: Inventaire, id: String) -> String:
 
 
 ## Vrai si on peut s'en séparer : il en reste un au moins aussi bon dans ce sac.
-## Jamais un outil divin.
+## Jamais un outil divin, ni la dernière longue-vue d'un joueur.
 static func est_en_trop(cle_outil: String, inventaire: Inventaire) -> bool:
 	if Catalogue.rarete_a_part(Catalogue.obtenir_objet(cle_outil).get("rarete", "")):
 		return false
 	if Catalogue.obtenir_objet(cle_outil).get("emplacement", "") != "":
-		return true  # une longue-vue ordinaire : aucun travail n'en dépend
+		# Une longue-vue ordinaire : le maître du jeu a la divine, un joueur n'a qu'elle.
+		return MaitreDuJeu.oui() or inventaire.compter(cle_outil) > 1
 	return Catalogue.systeme_actif(SYSTEME) and (inventaire.compter(cle_outil) > 1
 		or rang(meilleur(inventaire, Butin.objet_possede(cle_outil)["id"])) > rang(cle_outil))
 

@@ -17,6 +17,7 @@ const ObjetAuSol := preload("res://scripts/objet_au_sol.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 
 const POITRINE := Vector3(0.0, 1.0, 0.0)  # d'où l'objet part
 ## Directions essayées autour du regard, puis plus près du héros.
@@ -109,6 +110,9 @@ func jeter(rang: int, cle: String) -> bool:
 	if objet.is_empty() or objet.get("type", "") == Inventaire.TYPE_QUETE:
 		message("Un objet de quête ne se jette pas" if not objet.is_empty()
 			else "Objet inconnu : il reste dans ton sac", COULEUR_REFUS)
+		return false
+	if _donnees.est_une_longue_vue(cle) and not MaitreDuJeu.oui() and not Outils.est_en_trop(cle, sac):
+		message("Ta longue-vue ne se jette pas", COULEUR_REFUS)
 		return false
 	var nom: String = _affichage.montrer_objet(cle)["nom"]
 	var point = ou_poser()
