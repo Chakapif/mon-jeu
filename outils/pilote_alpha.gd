@@ -2083,6 +2083,8 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 				fait = "choix « %s » : rien à faire d'écrit (trace %s)" % [option["id"], option.get("trace", "")]
 		"tenir", "attendre":
 			fait = "attendu (trace %s)" % etape.get("trace", "")
+			if str(etape.get("trace", "")).contains("mannequin") and str(etape.get("trace", "")).contains("frapp"):
+				fait = await _frapper_un_mannequin(der, cle)
 			if str(etape.get("trace", "")).contains("vague"):
 				await _vers_le_chateau()
 				fait += ", au château"
@@ -2431,6 +2433,36 @@ func _vers_le_chateau() -> void:
 		await _marcher_vers(_au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1]))), 45.0)  # un détour : 45 s au plus
 		return
 	await _teleporter(_au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1]))))
+
+
+## L'étape demande de frapper un mannequin (quête 10, « paille » : la trace « [mannequin] …
+## frappé ») : le seul cas où il en vise un. Le plus proche, à portée de tir ; un clic droit sur
+## lui (le coup automatique part), un sort ; jusqu'à ce que l'étape passe, 20 s au plus.
+func _frapper_un_mannequin(der, cle: String) -> String:
+	var paille: Node3D = null
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and (e as Node3D).is_inside_tree() and e.get("ne_perd_jamais_de_vie") == true \
+				and (paille == null or _distance(e) < _distance(paille)):
+			paille = e
+	if paille == null:
+		return "frapper un mannequin : aucun sur la carte"
+	var portee := TIR_M - 2.0 if _est_a_distance() else 1.8
+	if _distance(paille) > portee:
+		await _aller_vers(paille, portee, 45.0)
+	var depuis := _temps
+	var clics := 0
+	while is_instance_valid(paille) and der.cle_de_l_etape() == cle and _temps - depuis < 20.0 and not _fini_sur_mort:
+		_orienter(paille.global_position - _joueur.global_position)
+		if clics == 0 or fmod(_temps - depuis, 4.0) < 0.05:
+			await _viser(paille)
+			await _clic(_camera.unproject_position(paille.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
+			clics += 1
+			var k := _touche_du_sort()
+			if k != KEY_NONE:
+				await _appuyer(k)
+		await physics_frame
+	return "mannequin %s visé et frappé (%d clics, %d s) : étape %s" % [paille.name if is_instance_valid(paille) else "?", clics,
+		roundi(_temps - depuis), "passée" if der.cle_de_l_etape() != cle else "pas passée"]
 
 
 func _ennemi_parmi(ids: Array) -> Node3D:
