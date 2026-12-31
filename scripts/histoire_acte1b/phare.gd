@@ -15,6 +15,7 @@ extends Node3D
 ## phare allumé, gardien abattu ; geste : … ; phare : … (ce qui se construit, ce qui manque).
 
 const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
+const LumieresAOmbre := preload("res://scripts/lumieres_a_ombre.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -659,6 +660,7 @@ func _ecrire_sur_le_mur() -> void:
 	bougie.omni_range = float(fiche_bougie.get("portee_m", 6.0))
 	bougie.shadow_enabled = true  # le gardien, grand sur le mur
 	bougie.position = flamme.position + Vector3.UP * 0.05
+	LumieresAOmbre.regler(bougie, "phare, bougie du gardien")
 	add_child(bougie)
 	_bougie = bougie
 	_noter("phare : « %s » écrit %d fois sur %d" % [texte, ecrits, int(fiche["fois"])])
