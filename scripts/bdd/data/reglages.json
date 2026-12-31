@@ -38,6 +38,8 @@
 	"decor_sol_m": 0.35,
 	"_camera_regard_haut": "Jusqu'où on lève les yeux à la souris (degrés au-dessus de l'horizon). Au-delà de la limite du bras (pitch_max_deg de camera_rig.gd), le bras ne descend plus : la caméra seule se lève, là où elle est, sans passer sous le sol ni dans le héros.",
 	"camera_regard_haut_deg": 20.0,
+	"_camera_meurtriere_m": "Devant une meurtrière (CollisionMeurtriere, calque des créneaux), le clic droit tenu, la caméra passe dans l'embrasure, à cette distance devant le héros, à hauteur d'œil : on ne vise pas dans la pierre. 0 : jamais (carte de jeu). PROVISOIRE.",
+	"camera_meurtriere_m": 0.0,
 	"geant_transparence": 0.7,
 	"geant_fondu_s": 0.15,
 	"vie_par_seconde": 5.0,

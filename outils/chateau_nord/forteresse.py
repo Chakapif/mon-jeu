@@ -108,14 +108,14 @@ SOCLES = {
 
 # Ces collisions vont dans un corps à part, « Creneaux », sur la couche du même nom (calques.gd) :
 # elles arrêtent les corps, et laissent passer la vue, les tirs et les sorts.
-CRENEAUX, COUCHE_CRENEAUX = ("CollisionCreneau", "CollisionAppui"), 256
+CRENEAUX, COUCHE_CRENEAUX = ("CollisionCreneau", "CollisionAppui", "CollisionMeurtriere"), 256
 
 
 def nombre(a):
 	return f"{round(a, 4) + 0.0:g}"
 
 
-def ecrire_la_scene(chocs, torches):
+def ecrire_la_scene(chocs, torches, meurtrieres):
 	noms = list(dict.fromkeys(place[0] for place in PLACES.values()))
 	formes, noeuds = {}, []
 
@@ -153,6 +153,12 @@ def ecrire_la_scene(chocs, torches):
 			c, s = math.cos(cap), math.sin(cap)
 			noeuds.append(f'[node name="TorchePassage{k + 1 if k else ""}" parent="{nom}" instance=ExtResource("torche")]\n'
 				"transform = Transform3D(%s)\n" % ", ".join(nombre(a) for a in (c, 0, s, 0, 1, 0, -s, 0, c, lieu.x * sens, lieu.y, lieu.z * sens)))
+		# Les meurtrières : leur -z regarde le dehors ; elles sont au sol, au bord de l'ébrasement (test_meurtrieres.gd).
+		for k, (lieu, vers) in enumerate(meurtrieres.get(piece, [])):
+			cap = math.atan2(-vers.x * sens, -vers.z * sens)
+			c, s = math.cos(cap), math.sin(cap)
+			noeuds.append(f'[node name="Meurtriere{k + 1}" type="Marker3D" parent="{nom}"]\n'
+				"transform = Transform3D(%s)\n" % ", ".join(nombre(a) for a in (c, 0, s, 0, 1, 0, -s, 0, c, lieu.x * sens, lieu.y, lieu.z * sens)))
 		for ici, contour in SOCLES.get(nom, {}).items():
 			points = ", ".join(nombre(a) for x_, z_ in contour for a in (x_, 0, z_))
 			noeuds.append(f'[node name="{ici}" type="NavigationObstacle3D" parent="{nom}"]\nheight = 2.0\n'
@@ -170,7 +176,7 @@ def ecrire_la_scene(chocs, torches):
 
 if __name__ == "__main__":
 	voulues = sys.argv[1:]
-	chocs, torches = {}, {}
+	chocs, torches, meurtrieres = {}, {}, {}
 	for nom, fabriquer in PIECES.items():
 		if voulues and nom not in voulues:
 			continue
@@ -178,6 +184,7 @@ if __name__ == "__main__":
 		maille, piece = fabriquer()
 		chocs[nom] = piece.chocs
 		torches[nom] = piece.torches
+		meurtrieres[nom] = piece.meurtrieres
 		print("   ", sortir(maille, ASSETS, carreaux(maille, 15.0) if nom == "paves" else None), "Ko", flush=True)
 	if not voulues:
-		ecrire_la_scene(chocs, torches)
+		ecrire_la_scene(chocs, torches, meurtrieres)
