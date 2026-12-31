@@ -280,3 +280,177 @@ static func _vie_de(n: Variant) -> String:
 	if not is_instance_valid(n) or n.get("personnage") == null:
 		return "vie ?"
 	return "vie %d / %d" % [n.personnage.obtenir_pv(), n.personnage.obtenir_pv_max()]
+
+
+# --- Arriver quelque part, y rester (les étapes « script » de l'histoire) -----------------
+# Le but est lu dans le jeu (un lieu vivant, les ruines), son rayon dans la fiche de l'étape.
+# Il y marche par les chemins (W, A, D), combat ce qui s'approche ou le touche, et attend là
+# que l'histoire passe à la suite, comme un joueur.
+
+const EN_CHEMIN_M := 12.0
+const COINCE_S := 2.5
+
+var au_but := false
+var combattre_en_chemin := true
+var _but: Node3D = null
+var _but_point := Vector3.INF
+var _but_m := 0.0
+var _but_pv := -1
+var _but_touche_a := -100.0
+var _but_bouge := Vector3.INF
+var _but_bouge_a := 0.0
+var _arrive_dit := false
+var _but_debut := 0.0
+
+
+static func lieu_vivant(p, id: String) -> Node3D:
+	for n: Node in p.get_nodes_in_group(&"lieux_vivants"):
+		if str(n.get("id")) == id and n is Node3D and (n as Node3D).is_inside_tree():
+			return n
+	return null
+
+
+## « qui » : le nœud du but (il peut bouger), sinon « point ». « rayon » : où il s'arrête.
+func aller_au_but(p, qui: Node3D, point: Vector3, rayon: float, pourquoi: String) -> void:
+	au_but = true
+	_but = qui
+	_but_point = point
+	_but_m = rayon
+	_but_pv = vie(p)
+	_debut = p._temps
+	_but_debut = p._temps
+	_pv_debut = _but_pv
+	_pv_min = _but_pv
+	_arrive_dit = false
+	cible = null
+	p._noter("au but : %s, à %.0f m (il s'arrête à %.0f m) ; vie %d / %d" % [pourquoi, _a_plat_c(but_ici() - p._joueur.global_position).length(),
+		rayon, _but_pv, vie_max(p)])
+
+
+func but_ici() -> Vector3:
+	return _but.global_position if is_instance_valid(_but) else _but_point
+
+
+## Une image : vrai tant qu'il y va ou y reste.
+func tenir_le_but(p) -> bool:
+	if not heros_vivant(p):
+		lacher(p)
+		return false
+	var v := vie(p)
+	if v < _but_pv:
+		_but_touche_a = p._temps
+	_but_pv = v
+	_pv_min = mini(_pv_min, v)
+	var ici: Vector3 = p._joueur.global_position
+	var but := but_ici()
+	battement(p, "au but, à %.0f m (il s'arrête à %.0f m)" % [_a_plat_c(but - ici).length(), _but_m])
+	if combattre_en_chemin and _se_battre_en_chemin(p):
+		return true
+	var vers := _a_plat_c(but - ici)
+	if vers.length() <= _but_m:
+		if not _arrive_dit:
+			_arrive_dit = true
+			_compter("arrivé au but")
+			p._noter("au but : arrivé, à %.0f m, en %d s ; il attend la suite" % [vers.length(), roundi(p._temps - _but_debut)])
+		lacher(p)
+		return true
+	var pas: Vector3 = p._prochain_pas(but) if vers.length() > 6.0 else but
+	var dir := _a_plat_c(pas - ici)
+	var tourne: bool = p._orienter(dir)
+	tenir(p, KEY_W, tourne or _angle_cap(p, dir) < 0.8)
+	# Coincé (un rocher, une marche) : un saut, comme un joueur.
+	if _but_bouge == Vector3.INF or ici.distance_to(_but_bouge) > 1.0:
+		_but_bouge = ici
+		_but_bouge_a = p._temps
+	elif p._temps - _but_bouge_a > COINCE_S:
+		_but_bouge_a = p._temps
+		_compter("saut, coincé")
+		p._appuyer(KEY_SPACE)
+	return true
+
+
+func _se_battre_en_chemin(p) -> bool:
+	if vivant(cible) and distance(p, cible) < 30.0 and not sans_effet(p):
+		frapper(p)
+		return true
+	var lui: Node3D = ennemi_menacant(p, EN_CHEMIN_M)
+	if lui == null and p._temps - _but_touche_a < 3.0:
+		lui = ennemi_menacant(p, 30.0, true)
+	if lui == null:
+		return false
+	lacher(p)
+	viser(p, lui, "en chemin")
+	frapper(p)
+	return true
+
+
+func _angle_cap(p, vers: Vector3) -> float:
+	var cap: float = float(p._joueur.get("cap")) if p._joueur.get("cap") != null else 0.0
+	return absf(angle_difference(cap, atan2(vers.x, vers.z)))
+
+
+static func _a_plat_c(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+
+# --- Qui vaut un combat, en chemin -------------------------------------------------------
+# Un ennemi qui dort (« distance_detection » à 0 : le gardien du phare, le front au mur de sa
+# tour) ne se combat pas, sauf s'il frappe. Un combat sans effet (sa vie ne baisse pas en
+# SANS_EFFET_S) : il le laisse, comme un joueur qui voit que ses coups ne passent pas.
+
+const SANS_EFFET_S := 15.0
+
+var _laisses := {}           # ennemi -> laissé
+var _effet_pv := -1
+var _effet_a := 0.0
+var _effet_de: Node3D = null
+
+
+func ennemi_menacant(p, rayon: float, meme_endormi := false) -> Node3D:
+	var meilleur: Node3D = null
+	for e: Node in p.get_nodes_in_group(&"ennemis"):
+		if not vivant(e) or _laisses.has(e) or p._mannequin(e):
+			continue
+		if not meme_endormi and e.get("distance_detection") != null and float(e.get("distance_detection")) <= 0.0:
+			continue
+		var d := distance(p, e as Node3D)
+		if d < rayon and (meilleur == null or d < distance(p, meilleur)):
+			meilleur = e
+	return meilleur
+
+
+## Vrai si le combat en cours ne mord pas : la cible est alors laissée.
+func sans_effet(p) -> bool:
+	if not vivant(cible) or cible.get("personnage") == null:
+		return false
+	var pv: int = cible.personnage.obtenir_pv()
+	if cible != _effet_de or pv < _effet_pv:
+		_effet_de = cible
+		_effet_pv = pv
+		_effet_a = p._temps
+		return false
+	if p._temps - _effet_a < SANS_EFFET_S:
+		return false
+	_laisses[cible] = true
+	_compter("laissé, sans effet")
+	p._noter("combat : « %s » laissé, sa vie ne baisse plus depuis %d s (%s)" % [_nom(cible), roundi(SANS_EFFET_S), _vie_de(cible)])
+	lacher(p)
+	cible = null
+	return true
+
+
+
+# Une ligne par minute au journal, tant que le module tient l'étape : où il en est.
+const BATTEMENT_S := 60.0
+var _battement_a := -1.0
+
+
+func battement(p, quoi: String) -> void:
+	if _battement_a < 0.0:
+		_battement_a = p._temps
+	if p._temps - _battement_a < BATTEMENT_S:
+		return
+	_battement_a = p._temps
+	p._noter("toujours là : %s ; vie %d / %d ; cible %s ; fait : %s" % [quoi, vie(p), vie_max(p), _nom(cible) if vivant(cible) else "aucune",
+		JSON.stringify(_faits)])
