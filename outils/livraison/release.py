@@ -169,7 +169,12 @@ def main(a):
         if z.stat().st_size >= LIMITE:
             noter("REFUS :", z.name, "dépasse 2 Gio : à couper (fabriquer.py) avant de verser")
             return 3
-        shutil.copy(z, sortie / z.name)
+        # Un lien dur quand c'est possible : 2,4 Go de moins sur le disque (les zips ne sont jamais réécrits).
+        (sortie / z.name).unlink(missing_ok=True)
+        try:
+            os.link(z, sortie / z.name)
+        except OSError:
+            shutil.copy(z, sortie / z.name)
         fichiers.append(z.name)
         noter("zip :", z.name, f"{z.stat().st_size / 1e6:.1f} Mo")
     if not fichiers:
