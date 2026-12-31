@@ -125,7 +125,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("une_seule_fenetre"):
 		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
-		add_child(SCENE_COFFRES.instantiate())
+		_ajouter_au_decor(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
@@ -221,6 +221,8 @@ func _ready() -> void:
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	if RetourSur.actif():
 		add_child(RetourSur.new())  # avant suivre(), qui lui demande une place sûre
+	if Catalogue.systeme_actif("pays_du_nord"):  # avant la partie relue : elle peut reprendre là-bas
+		add_child(load("res://scripts/monde/pays_voisin.gd").new())
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
@@ -319,6 +321,11 @@ func _exit_tree() -> void:
 		get_node("/root/Debug").regler_terminal(false)
 		get_node("/root/Debug").regler_porte(false)
 	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
+
+
+## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
+func _ajouter_au_decor(ajout: Node3D) -> void:
+	add_child(ajout)
 
 
 ## La boutique et les talents du maître d'armes s'ouvrent depuis le dialogue ; un
