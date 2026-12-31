@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lieu_tumulus.gd
 ##   … -- --seulement=pilote,maladroit --trace
 ## Le lieu entier est sur la vraie carte d'essai. Un pilote le gagne avec les vraies touches,
-## un joueur maladroit y meurt parfois. Code 1 si échec.
+## un joueur maladroit y meurt parfois : test_lieu_tumulus_moyen.gd et test_lieu_tumulus_maladroit.gd,
+## lancés à part (le tout prenait 2389 s le 31/12). Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -17,7 +18,7 @@ const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
 const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "double", "voute",
-	"coiffe", "releve", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
+	"coiffe", "releve", "mort", "pilleur", "pilote", "journal"]  # « moyen » et « maladroit » : chacun son fichier
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const ESSAIS_PAR_JOUEUR := 10
@@ -53,6 +54,11 @@ func _initialize() -> void:
 	_lancer.call_deferred()
 
 
+## Les parties jouées sans « --seulement ». Les morceaux de ce test en rendent d'autres.
+func _morceau() -> Array:
+	return PARTIES
+
+
 func _verifier(ok: bool, texte: String) -> void:
 	print("[OK]    " if ok else "[ECHEC] ", texte)
 	if not ok:
@@ -60,7 +66,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
-	var parties: Array = PARTIES
+	var parties: Array = _morceau()
 	for argument in OS.get_cmdline_user_args():
 		_trace = _trace or argument == "--trace"
 		if argument.begins_with("--essais="):  # « --essais=5,3 » : trois, à partir du sixième
