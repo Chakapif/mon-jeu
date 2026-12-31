@@ -45,6 +45,9 @@ const DOS_AU_HEROS := 0.35       # cosinus : un départ plus en face du héros e
 var phase := Phase.GUETTE
 ## Les terriers de la carte (gobelin_voleur.gd).
 var terriers: Array[Vector3] = []
+## L'histoire l'envoie pour une seule chose, qui n'est pas dans le sac (« l'anneau ») : il ne prend
+## rien d'autre. "" : comme d'habitude (voleur_de_l_anneau.gd).
+var prend_seulement := ""
 var fuite_s := 0.0
 ## Tout le temps passé à courir sans avancer, et le plus long d'affilée : lu par le test.
 var coince_s := 0.0
@@ -162,12 +165,14 @@ func _tenter_le_vol() -> void:
 	if prise["cle"] != "":
 		_rarete_prise = Catalogue.obtenir_objet(prise["cle"])["rarete"]
 	debug.noter_touche(self, "vol à la tire")
-	_noter("vole %s" % (prise["cle"] if prise["cle"] != "" else Butin.texte_monnaie(prise["pieces"])))
+	_noter("vole %s" % (prend_seulement if prend_seulement != "" else prise["cle"] if prise["cle"] != "" else Butin.texte_monnaie(prise["pieces"])))
 	a_vole.emit(prise)
 	_passer_a(Phase.FUITE)
 
 
 func _prendre() -> Dictionary:
+	if prend_seulement != "":
+		return {"cle": "", "pieces": 0, "histoire": prend_seulement}
 	var joueur := get_node("/root/Joueur")
 	if _reglages["prend"] == "or":
 		var pris: int = joueur.larcin.prendre_l_or(joueur, float(_reglages["part_d_or"]))

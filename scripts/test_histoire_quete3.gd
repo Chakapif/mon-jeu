@@ -12,6 +12,9 @@ extends SceneTree
 ## finie près de son repère, sans qu'une en saute une autre ; l'objectif dit le geste, sans
 ## point cardinal ; à la trappe, l'enfant sort.
 ## Code 1 si échec.
+## Essai ciblé, avec aides : il vérifie que les étapes s'enchaînent, pas qu'un joueur y arrive.
+## Aides : héros immortel, quête prise à son début (preparer), placé près de Gaspard et au chemin,
+## pas posés au sol. Il s'arrête quand l'enfant est rendu à Isaure.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")

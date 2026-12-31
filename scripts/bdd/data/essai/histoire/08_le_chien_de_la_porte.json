@@ -187,6 +187,46 @@
 	],
 	"etapes": [
 		{
+			"id": "geant",
+			"_choix": "Choix provisoires : textes, place où elle est laissée (le marché, rayon 40 ; 90 s près du géant). Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[lieu\\] tombe_du_geant : étape « silence »",
+			"exemple": "[lieu] tombe_du_geant : étape « silence »",
+			"journal": "Une allée de feux dans la neige, sur ta route. Quelqu'un veille.",
+			"lieu": [
+				-160,
+				0,
+				160
+			],
+			"ou": "au bout de l'allée de feux, aux pieds du géant",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					70,
+					-12,
+					40
+				],
+				"laisse_apres_s": 90
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les feux s'éteignent un à un derrière toi. Il ne s'est pas réveillé.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/geant": true
+					}
+				}
+			]
+		},
+		{
 			"id": "melusine",
 			"type": "parler",
 			"qui": "melusine",
@@ -214,6 +254,51 @@
 				-12
 			],
 			"ou": "au marché de la forteresse, près de l'étal d'Isaure"
+		},
+		{
+			"id": "enchanter",
+			"_choix": "Choix provisoires : textes, place où elle est laissée (le champ des morts, rayon 40 ; 120 s près de Mélusine). Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[enchantement\\] ",
+			"exemple": "[enchantement] Givre sur epee|rare|18#3 (arme), pour 40 pièces d'argent et casque|commun|17",
+			"journal": "Mélusine peut graver une rune sur ce que tu portes.",
+			"lieu": [
+				70,
+				0,
+				-12
+			],
+			"ou": "au marché de la forteresse, chez Mélusine",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "melusine",
+						"texte": "Donne-moi une pièce que tu ne portes plus, et de quoi payer. J'y grave une rune.",
+						"voix": ""
+					},
+					{
+						"qui": "melusine",
+						"texte": "Ce qui passe la porte n'aime pas le fer nu.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-114,
+					-20,
+					40
+				],
+				"laisse_apres_s": 120
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La rune prend. Elle reste froide sous les doigts.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/enchanter": true
+					}
+				}
+			]
 		},
 		{
 			"id": "ruines",
@@ -306,6 +391,59 @@
 			],
 			"ou": "aux ruines sous la neige, là où tu es",
 			"ici": true
+		},
+		{
+			"id": "gnipa",
+			"_choix": "Choix provisoires : textes, place et couleur de l'arche, 60 s devant les ruines avant qu'elle s'éteigne. Une chose prise en chemin (arche_de_gnipa.gd, sur en_chemin.gd) ; le retour est le portail de Gnipa.",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/arche_de_gnipa.gd",
+			"trace": "^\\[monde\\] arrivé dans « gnipa »",
+			"exemple": "[monde] arrivé dans « gnipa » en 412 ms",
+			"journal": "Une arche froide, devant la porte. Un vent de mer gelée en sort.",
+			"lieu": [
+				-152,
+				0,
+				-6
+			],
+			"ou": "devant la porte des ruines, là où était l'arche de Garm",
+			"arche": {
+				"place": [
+					0.0,
+					0.0,
+					12.0
+				],
+				"tour_deg": 0.0,
+				"couleur": "9fd4ff",
+				"voit": "eau",
+				"monde": "gnipa"
+			},
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Là où l'arche s'est éteinte, une autre s'éclaire. Il en sort un vent de mer gelée.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 60,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "L'arche froide s'éteint. Le vent tombe.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Un fjord pris dans la glace. Un navire mort, debout dans le gel.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/gnipa": true
+					}
+				}
+			]
 		},
 		{
 			"id": "ombres",

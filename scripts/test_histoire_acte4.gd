@@ -55,6 +55,7 @@ func _lancer() -> void:
 	await _tester_la_fin(false)
 	await _tester_le_vide()
 	await _tester_la_partie_suivante()
+	await _tester_le_dragon()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
@@ -126,7 +127,9 @@ func _tester_le_parcours() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 16 and joueur.personnage.obtenir_niveau() == 60, "le bouton de la 16 : niveau 60")
 	var demandes: Array = []
 	d.script_demande.connect(func(e: Dictionary) -> void: demandes.append(e["id"]))
-	_verifier(d.etape_en_cours().get("id", "") == "portail", "quête 16 : d'abord le portail noir")
+	_verifier(d.etape_en_cours().get("id", "") == "dragon", "quête 16 : d'abord son dragon, pris sur le chemin")
+	d.finir_etape("dragon")  # jouée plus bas (_tester_le_dragon)
+	_verifier(d.etape_en_cours().get("id", "") == "portail", "quête 16 : puis le portail noir")
 	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		_verifier(d.etape_en_cours().get("esprit", "") == element, "quête 16 : on attend l'esprit %s" % element)
@@ -165,6 +168,7 @@ func _tester_la_nuit() -> void:
 	var d := _nouveau(joueur)
 	d.script_demande.connect(func(_e: Dictionary) -> void: pass)
 	d.preparer(16)
+	d.finir_etape("dragon")  # pris sur le chemin : joué dans _tester_le_dragon
 	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		var etape := d.etape_en_cours()
@@ -182,6 +186,7 @@ func _tester_la_nuit() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 17, "les cinq vues : la quête 16 est finie")
 	# Une carte rouverte après la mort de l'esprit : la scène est perdue, l'étape finit.
 	d.preparer(16)
+	d.finir_etape("dragon")
 	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	joueur.histoire.noter("fait:esprit_air_vaincu")
 	var relance := _lancer_script(d.etape_en_cours(), d)
@@ -413,3 +418,49 @@ func _tester_la_partie_suivante() -> void:
 	maelle.queue_free()
 	_oublier(e)
 	neuf.free()
+
+
+# Quête 16, « dragon » : une chose prise sur le chemin (en_chemin.gd). Sans dragon, elle passe ;
+# monté, elle est faite ; arrivé au pied de l'escalier sans monter, elle est laissée. Jamais de
+# quoi retenir le portail noir.
+func _tester_le_dragon() -> void:
+	print("\n-- Quête 16 : son dragon, sur le chemin --")
+	var joueur = root.get_node("/root/Joueur")
+	var sauvegarde := root.get_node("/root/Sauvegarde")
+	var carte_avant: String = sauvegarde.carte
+	sauvegarde.carte = "essai"
+	var dragon_avant: Dictionary = joueur.dragon
+	var cle := "passe:16_les_cinq_prisonniers/dragon"
+	for cas: String in ["sans", "monte", "laisse"]:
+		joueur.dragon = {} if cas == "sans" else {"etape": "grand"}
+		_heros.global_position = Vector3.ZERO
+		_lignes.clear()
+		var d := _nouveau(joueur)
+		d.script_demande.connect(func(_e: Dictionary) -> void: pass)
+		d.preparer(16)
+		var etape := d.etape_en_cours()
+		_verifier(etape.get("id", "") == "dragon", "%s : la quête 16 commence par son dragon" % cas)
+		var fait := _lancer_script(etape, d)
+		await _attendre(1.2)
+		match cas:
+			"sans":
+				_verifier(joueur.histoire.valeur(cle) == "déjà" and d.etape_en_cours().get("id", "") == "portail",
+					"pas de dragon : l'étape passe, le portail noir attend")
+			"monte":
+				_verifier(d.etape_en_cours().get("id", "") == "dragon" and _note("[histoire] dit :  : Ton dragon tourne"),
+					"un dragon grand : il tourne au-dessus du héros, on attend qu'il monte")
+				root.get_node("/root/Debug").noter("dragon allié", "monté en (1.0, 2.0, 3.0)")
+				await _attendre(0.2)
+				_verifier(d.etape_en_cours().get("id", "") == "portail" and not joueur.histoire.sait(cle)
+					and _note("[histoire] dit :  : Le sol s'éloigne"), "monté : l'étape est faite, au journal")
+			"laisse":
+				_heros.global_position = Vector3(72.0, 0.0, -104.0)
+				await _attendre(1.2)
+				_verifier(joueur.histoire.valeur(cle) == "laissé" and d.etape_en_cours().get("id", "") == "portail"
+					and _note("[histoire] dit :  : Ton dragon repart seul"), "au pied de l'escalier sans monter : laissée, l'histoire continue")
+		if is_instance_valid(fait):
+			fait.queue_free()
+		_oublier(d)
+	joueur.dragon = dragon_avant
+	sauvegarde.carte = carte_avant
+	_heros.global_position = Vector3.ZERO

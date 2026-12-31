@@ -224,7 +224,7 @@ func _sur_vol(prise: Dictionary) -> void:
 		_debug.noter_objet("volé", prise["cle"], 1, "par %s" % _debug.id_de(voleur))
 		_dire("Le gobelin a pris : %s !" % _nommer(prise["cle"]), MALUS)
 	else:
-		_dire("Le gobelin a pris : %s !" % Butin.texte_monnaie(prise["pieces"]), MALUS)
+		_dire("Le gobelin a pris : %s !" % prise.get("histoire", Butin.texte_monnaie(prise["pieces"])), MALUS)
 	_sauver()
 
 

@@ -226,6 +226,11 @@
 						"voix": ""
 					}
 				],
+				"depasse": [
+					77,
+					-13,
+					8
+				],
 				"laisse_apres_s": 60,
 				"pres_m": 15
 			},

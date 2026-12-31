@@ -13,6 +13,9 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
 const AppelDuLac := preload("res://scripts/histoire/acte3/appel_du_lac.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
+const EnChemin := preload("res://scripts/histoire/en_chemin.gd")
+const DU_RETOUR := "res://scripts/histoire/acte3/en_chemin_du_retour.gd"
+const PORTES_QUI_RESTENT := "res://scripts/histoire/acte3/portes_de_morvan_restent.gd"
 const VorndrakRevient := preload("res://scripts/histoire/acte3/vorndrak_revient.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
@@ -27,6 +30,7 @@ var _nb_echecs := 0
 var _lignes: Array[String] = []   # le journal de partie (Debug.ligne_notee)
 var _dites: Array[String] = []    # les sous-titres (deroulement.dit)
 var _heros: CharacterBody3D
+var _gardes: Array[Node] = []     # les nœuds d'étape posés par _en_chemin(), rangés avant leur héros
 var _joueur_garde: Object
 
 
@@ -45,6 +49,9 @@ func _lancer() -> void:
 	await _tester_le_visiteur("dos")
 	_tester_le_rechargement()
 	await _tester_l_acte()
+	await _tester_la_longue_vue_laissee()
+	await _tester_les_portes_qui_restent()
+	await _tester_le_retour_laisse()
 	_tester_le_signe_du_butin()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -82,6 +89,220 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 	_verifier(not is_instance_valid(garde) and d.etape_en_cours().get("id", "") == "ciel",
 		"Vorndrak mort : la scène s'en va, le ciel s'ouvre")
 	horloge.queue_free()
+	await process_frame
+
+
+# 14, sur le chemin : Vorndrak tourne trop haut, on le regarde à la longue-vue (en_chemin.gd).
+# La vraie ligne de longue_vue.gd finit l'étape ; la suite est Vorndrak, comme avant.
+func _tester_la_longue_vue(d: Deroulement) -> void:
+	print("\n-- 14 : Vorndrak à la longue-vue, au bord du lac --")
+	var e: Dictionary = d.etape_en_cours()
+	_verifier(e.get("id", "") == "longue_vue" and e.get("script", "") == "res://scripts/histoire/en_chemin.gd",
+		"Cethiel morte : la première chose est la longue-vue, prise sur le chemin (%s)" % e.get("id", ""))
+	_verifier(not e.has("quand") and not e.has("cible") and str(e.get("trace", "")).contains("longue_vue"),
+		"elle se finit par la vraie ligne de la longue-vue, rien d'autre")
+	_heros.global_position = Vector3(62.0, 0.0, -100.0)
+	var garde: Node = EnChemin.new()
+	root.add_child(garde)
+	garde.commencer(d, e)
+	for i in 3:
+		garde._vivre(1.0)
+	_verifier(_au_journal("dit :  : Il tourne trop haut"), "au journal : il tourne trop haut pour l'œil")
+	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
+	await process_frame
+	_verifier(d.etape_en_cours().get("id", "") == "vorndrak", "la visée ouverte, l'étape est faite : Vorndrak (%s)" % d.etape_en_cours().get("id", ""))
+	_verifier(_au_journal("étape longue_vue : ") and _au_journal("étape vorndrak : "), "au journal : l'étape de la longue-vue, puis Vorndrak")
+	_verifier(_dites.any(func(t: String) -> bool: return "tourne autour" in t), "ce qu'on voit dedans est dit")
+	await process_frame
+	_verifier(not is_instance_valid(garde) or garde.is_queued_for_deletion(), "l'étape passée, son nœud s'en va")
+	if is_instance_valid(garde):
+		garde.free()
+
+
+# 14 : la longue-vue jamais sortie, resté au lac : l'étape est laissée, Vorndrak vient quand même.
+func _tester_la_longue_vue_laissee() -> void:
+	print("\n-- 14 : la longue-vue laissée, l'histoire continue --")
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(14)
+	_verifier(d.etape_en_cours().get("id", "") == "longue_vue", "au début de la 14 : la longue-vue")
+	_heros.global_position = Vector3(62.0, 0.0, -100.0)
+	var garde: Node = EnChemin.new()
+	root.add_child(garde)
+	garde.commencer(d, d.etape_en_cours())
+	var regle: Dictionary = d.etape_en_cours().get("en_chemin", {})
+	var tours := int(ceil(float(regle.get("laisse_apres_s", 999.0)) / EnChemin.VEILLE_S)) + 2
+	for i in tours:
+		garde._vivre(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "vorndrak", "%.0f s au lac sans la sortir : laissée, Vorndrak suit" % float(regle.get("laisse_apres_s", 0)))
+	_verifier(joueur.histoire.valeur("passe:14_vorndrak/longue_vue") == "laissé" and _au_journal("étape longue_vue : laissé"),
+		"la mémoire et le journal le savent")
+	if is_instance_valid(garde):
+		garde.free()
+	_oublier(d)
+	joueur.free()
+	await process_frame
+
+
+# 14, décor qui dure : les portes de Morvan sont reposées dans la cour après un rechargement
+# (portails_de_morvan.gd ne vit que tant que la partie est ouverte). Le ciel ouvert, la tombe
+# du Livre et la clairière de Garlon ont leur porte. Le voyage et le retour : test_tombe_du_livre.
+func _tester_les_portes_qui_restent() -> void:
+	print("\n-- 14 : les portes de Morvan, reposées à la carte rouverte --")
+	_lignes.clear()
+	for reste in root.get_children():
+		if str(reste.name).begins_with("PortailsDeMorvan"):
+			reste.free()
+	var fiche := Recit.par_numero(14)
+	var decors: Array = fiche.get("decor", []).filter(func(x: Dictionary) -> bool: return x.get("script", "") == PORTES_QUI_RESTENT)
+	_verifier(decors.size() == 1 and decors[0].get("si", {}).get("fait:portails_morvan", false) == true,
+		"la fiche 14 a son décor : les portes de Morvan, dès la 12 faite")
+	if decors.is_empty() or not ResourceLoader.exists(PORTES_QUI_RESTENT):
+		_verifier(false, "le script des portes qui restent existe")
+		return
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(15)
+	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("fait:14_vorndrak"), "au début de la 15 : la 12 et la 14 sont faites")
+	_heros.global_position = Vector3(300.0, 0.0, 300.0)
+	var decor: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
+	root.add_child(decor)
+	decor.poser(d, decors[0])
+	for i in 90:
+		await process_frame
+	_verifier(root.get_node_or_null("PortailsDeMorvan") == null, "loin de la cour : rien n'est posé")
+	_heros.global_position = Vector3(66.5, 0.0, -8.0)
+	var posees := await _attendre(decor, func() -> bool: return root.get_node_or_null("PortailsDeMorvan") != null)
+	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
+	_verifier(posees and portes != null and portes.portails.size() == 7, "dans la cour : les sept portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
+	if portes != null:
+		var ids: Array = portes.portails.map(func(p: Dictionary) -> String: return str(p["fiche"]["id"]))
+		_verifier("naneferkaptah" in ids and "garlon" in ids, "dont la tombe du Livre et la clairière de Garlon : %s" % [ids])
+	_verifier(_au_journal("portes de Morvan reposées"), "au journal : les portes reposées")
+	# La carte rouverte encore une fois, les portes vivent : rien n'est posé deux fois.
+	var autre: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
+	root.add_child(autre)
+	autre.poser(d, decors[0])
+	for i in 90:
+		await process_frame
+	_verifier(root.get_children().filter(func(n: Node) -> bool:
+		return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
+		"déjà là : rien n'est posé deux fois")
+	_verifier(_au_journal("portes de Morvan déjà là"), "au journal : déjà là")
+	for n in [decor, autre, portes]:
+		if is_instance_valid(n):
+			n.queue_free()
+	_oublier(d)
+	await process_frame
+	joueur.free()
+
+
+# Un lieu vivant pour l'essai : son id, son étape, passer_a() comptée.
+func _lieu_de_test(id: String, etape: String) -> Node3D:
+	var modele := GDScript.new()
+	modele.source_code = "extends Node3D\nvar id := \"\"\nvar etape := \"\"\nvar passes: Array = []\nfunc passer_a(n: String) -> void:\n\tpasses.append(n)\n\tetape = n\n"
+	modele.reload()
+	var lieu: Node3D = modele.new()
+	lieu.set("id", id)
+	lieu.set("etape", etape)
+	lieu.add_to_group("lieux_vivants")
+	root.get_node("MondeDeTest").add_child(lieu)
+	return lieu
+
+
+# L'étape en cours, jouée par son script (en_chemin_du_retour.gd), comme le pose histoire.gd.
+func _en_chemin(d: Deroulement) -> Node:
+	var garde: Node = (load(DU_RETOUR) as GDScript).new()
+	root.add_child(garde)
+	garde.commencer(d, d.etape_en_cours())
+	_gardes.append(garde)
+	return garde
+
+
+func _ranger_les_gardes() -> void:
+	for garde in _gardes:
+		if is_instance_valid(garde):
+			garde.free()
+	_gardes.clear()
+
+
+func _veiller(garde: Node, fois := 3) -> void:
+	for i in fois:
+		if is_instance_valid(garde) and not garde.is_queued_for_deletion():
+			garde._vivre(1.0)
+
+
+# 15, sur le chemin du retour vers Maëlle : l'œuf de Vorndrak au feu de la forteresse, le
+# sorcier qui revient sur la route et ouvre son portail, la tour sud du dôme. Chacune se finit
+# par la vraie ligne du jeu ; aucune ne retient l'histoire.
+func _tester_le_retour(d: Deroulement) -> void:
+	print("\n-- 15 : l'œuf, le sorcier, la tour du dôme, sur le chemin du retour --")
+	var e: Dictionary = d.etape_en_cours()
+	_verifier(e.get("id", "") == "oeuf" and e.get("script", "") == DU_RETOUR, "la 15 commence par l'œuf, pris sur le chemin (%s)" % e.get("id", ""))
+	if e.get("id", "") != "oeuf" or not ResourceLoader.exists(DU_RETOUR):
+		return
+	var ici: Node = root.get_node("Joueur")
+	var avant: Dictionary = ici.dragon
+	ici.dragon = {"etape": "porte"}
+	_heros.global_position = Vector3(76.0, 0.0, 4.0)
+	var garde := _en_chemin(d)
+	_veiller(garde)
+	_verifier(d.etape_en_cours().get("id", "") == "oeuf" and _au_journal("dit :  : L'œuf est froid"), "il porte l'œuf : le feu de la forteresse l'attend")
+	d.sur_trace("[œuf de dragon] étape : couve")
+	await process_frame
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "l'œuf posé devant le feu : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
+	ici.dragon = avant
+	var sorcier := _lieu_de_test("sorcier", "bientot")
+	_heros.global_position = Vector3(300.0, 0.0, 300.0)
+	garde = _en_chemin(d)
+	_veiller(garde)
+	_verifier(sorcier.passes.is_empty(), "loin de la route, le sorcier ne vient pas")
+	_heros.global_position = Vector3(-8.0, 0.0, 150.0)
+	_veiller(garde)
+	_verifier(sorcier.passes == ["signe"] and _au_journal("sorcier s'éveille"), "le héros approche : la foudre commence, une fois (%s)" % [sorcier.passes])
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "le sorcier n'est pas encore passé : on attend")
+	d.sur_trace("[lieu] sorcier : portail ouvert vers « combat_final »")
+	await process_frame
+	_verifier(d.etape_en_cours().get("id", "") == "tour", "son portail ouvert : l'étape est faite, la tour suit (%s)" % d.etape_en_cours().get("id", ""))
+	_verifier(_dites.any(func(t: String) -> bool: return "porte reste ouverte" in t), "ce qu'on a vu est dit")
+	var tour: Dictionary = d.etape_en_cours()
+	_verifier(tour.get("script", "") == DU_RETOUR and Vector2(float(tour["lieu"][0]), float(tour["lieu"][2])).distance_to(Vector2(-16.0, 178.0)) < 30.0,
+		"la tour sud du dôme, à deux pas de Maëlle")
+	d.sur_trace("[tour] arrivé en haut : tour sud du dôme, 24 s après l'entrée")
+	await process_frame
+	_verifier(d.etape_en_cours().get("id", "") == "route", "monté au cristal : l'étape est faite, Maëlle attend (%s)" % d.etape_en_cours().get("id", ""))
+	sorcier.free()
+	_ranger_les_gardes()
+	await process_frame
+
+
+# 15 : sans œuf, le portail du sorcier déjà ouvert, la tour laissée : rien ne retient Maëlle.
+func _tester_le_retour_laisse() -> void:
+	print("\n-- 15 : rien à couver, le sorcier déjà passé, la tour laissée --")
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.preparer(15)
+	var ici: Node = root.get_node("Joueur")
+	var avant: Dictionary = ici.dragon
+	ici.dragon = {}
+	_heros.global_position = Vector3(76.0, 0.0, 4.0)
+	_veiller(_en_chemin(d))
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier" and joueur.histoire.valeur("passe:15_celle_qui_attendait/oeuf") == "déjà",
+		"aucun œuf porté : l'étape passe (%s)" % d.etape_en_cours().get("id", ""))
+	var sorcier := _lieu_de_test("sorcier", "ouvert")
+	_veiller(_en_chemin(d))
+	_verifier(d.etape_en_cours().get("id", "") == "tour" and sorcier.passes.is_empty(), "son portail déjà ouvert : on le voit en passant, l'étape passe")
+	sorcier.free()
+	_heros.global_position = Vector3(-14.0, 0.0, 176.0)  # chez Maëlle, la tour à côté
+	var regle: Dictionary = d.etape_en_cours().get("en_chemin", {})
+	_veiller(_en_chemin(d), int(ceil(float(regle.get("laisse_apres_s", 999.0)) / EnChemin.VEILLE_S)) + 2)
+	_verifier(d.etape_en_cours().get("id", "") == "route" and joueur.histoire.valeur("passe:15_celle_qui_attendait/tour") == "laissé",
+		"resté près de Maëlle sans monter : la tour est laissée, Maëlle parle (%s)" % d.etape_en_cours().get("id", ""))
+	_verifier(_au_journal("étape oeuf : déjà") and _au_journal("étape sorcier : déjà") and _au_journal("étape tour : laissé"), "au journal : chacune, et pourquoi")
+	ici.dragon = avant
+	_ranger_les_gardes()
+	_oublier(d)
+	joueur.free()
 	await process_frame
 
 
@@ -375,6 +596,7 @@ func _tester_l_acte() -> void:
 		"Aldric est au journal")
 	_verifier(d.quete_en_cours().get("numero", 0) == 14 and joueur.histoire.est_mort("cethiel"), "Cethiel morte : la 14 commence")
 	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
+	await _tester_la_longue_vue(d)
 	await _tester_le_retour_des_dragons(d)
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	_verifier(d.etape_en_cours().get("id", "") == "ciel", "Vorndrak tombe : le ciel s'ouvre")
@@ -410,11 +632,12 @@ func _tester_l_acte() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 15, "la 15 commence")
 	var thibault := d.replique("pnj_marchand_armures")
 	_verifier(thibault != "", "Thibault parle encore : « %s »" % thibault)
+	await _tester_le_retour(d)
 	var maelle := d.replique("pnj_villageoise")
 	_verifier("dix-neuf ans" in maelle and "pas revenue seule" in maelle, "Maëlle : « %s »" % maelle.replace("\n", " / "))
 	_verifier(d.situation(Recit.par_numero(15)) == "finie" and d.quete_en_cours().get("numero", 0) == 16, "la 15 finie, la 16 suit")
 	for morceau: String in ["quête 13 commencée", "étape pierre", "étape aldric", "étape cethiel", "quête 13 finie",
-			"quête 14 commencée", "étape vorndrak", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape route",
+			"quête 14 commencée", "étape longue_vue", "étape vorndrak", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape oeuf", "étape sorcier", "étape tour", "étape route",
 			"quête 15 finie", "dit : melusine", "dit : aldric", "dit : maelle", "scène lac : commence"]:
 		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
 	var journal := d.lignes_du_journal()
