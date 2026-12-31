@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 74 sur le chemin de l'histoire, 39 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 76 sur le chemin de l'histoire, 37 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -159,7 +159,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
-| Miner la pierre |  | à mettre dans l'histoire | chez un marchand — La pioche, chez Gaspard. |  |
+| Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
 | Forger à l'enclume de la cour |  | à mettre dans l'histoire | à pied |  |
 | Dépecer un corps |  | partout | dès la partie neuve |  |
 | Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
@@ -195,7 +195,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
 | La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
 | L'orage des îles |  | à mettre dans l'histoire | un événement du monde |  |
-| Les murs et la tour qui se cassent |  | à mettre dans l'histoire | un événement du monde |  |
+| Les murs et la tour qui se cassent | 12 — breche | dans l'histoire | par la quête 12 — Un pan se fend au départ de Morvan ; aussi pendant les vagues. |  |
 | Le siège du château en deux temps | 10 | dans l'histoire | par la quête 10 |  |
 | La nuit du grand siège, ses sept temps | 11 | dans l'histoire | par la quête 11 |  |
 

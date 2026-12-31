@@ -82,6 +82,48 @@
 					"voix": ""
 				}
 			]
+		},
+		{
+			"id": "breche",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/breche.gd",
+			"trace": "\\[château\\] réparé : (le mur|la tour du mur)",
+			"exemple": "[château] réparé : le mur, 10 pierres, en (86, 30)",
+			"journal": "Un mur de la cour s'est fendu. Casse de la pierre et referme-le.",
+			"lieu": [
+				86,
+				0,
+				27
+			],
+			"ou": "au pied du mur fendu, dans la cour",
+			"mur": "Mur_Sud_1",
+			"moitie": 1,
+			"coups": 2,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Pendant ce temps, un mur s'est fendu. Sans bruit.",
+						"voix": ""
+					},
+					{
+						"qui": "isaure",
+						"texte": "Prends la pioche. La pierre est dehors, elle ne manque pas.",
+						"voix": ""
+					}
+				],
+				"donne": {
+					"pioche": 1
+				},
+				"laisse_apres_s": 300,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Le mur restera ouvert.",
+						"voix": ""
+					}
+				]
+			}
 		}
 	],
 	"phrases_fin": [
