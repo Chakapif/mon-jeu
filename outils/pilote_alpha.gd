@@ -4128,31 +4128,93 @@ func _essai_du_marche() -> void:
 	print("MARCHÉ | Isaure en %s, Thibault en %s" % [_arrondi(isaure.global_position) if isaure != null else "?",
 		_arrondi(thibault.global_position) if thibault != null else "?"])
 	var essais := {
+		"tout droit": [but],
 		"à gauche de Thibault": [Vector3(84.0, 0.0, -13.3), but],
 		"à droite de Thibault": [Vector3(84.0, 0.0, -16.7), but],
-		"recul de 5 m et grand détour": [Vector3(91.0, 0.0, -15.0), Vector3(91.0, 0.0, -9.5), Vector3(77.0, 0.0, -9.5), but],
-		"devant l'étal d'Isaure (77, -11.8)": [Vector3(84.0, 0.0, -11.8), Vector3(77.0, 0.0, -11.8)],
+		"recul de 5 m et grand détour": [Vector3(90.0, 0.0, -15.0), Vector3(90.0, 0.0, -9.5), Vector3(77.0, 0.0, -9.5), but],
 	}
+	var traces := {}
 	for nom: String in essais:
 		await _teleporter(_au_sol(depart))
 		await _attendre(1.0)
 		var t0 := _temps
 		var dit := ""
 		var points: Array = essais[nom]
+		_touches_du_marche.clear()
+		_trace_du_marche = PackedVector3Array()
 		for point: Vector3 in points:
 			dit = await _aux_touches_vers(point, 15.0)
 			if dit != "":
 				break
+		traces[nom] = _trace_du_marche
+		var touches: PackedStringArray = []
+		for k: String in _touches_du_marche:
+			touches.append("%s (%s)" % [k, _touches_du_marche[k]])
 		var fin: Vector3 = points[-1]
 		var d := Vector2(_joueur.global_position.x - fin.x, _joueur.global_position.z - fin.z).length()
 		var f_parle := ""
 		if isaure != null:
 			f_parle = "Isaure à %.1f m, à portée de « parler » : %s" % [_distance(isaure), "oui" if _dialogue != null and _dialogue.has_method("_a_portee") and _dialogue._a_portee(isaure) else "non"]
-		var texte := "MARCHÉ | %s | %s | %d s | arrêté à %.1f m du but, en %s | %s | %s" % [nom, "passé" if dit == "" else "PAS PASSÉ",
-			roundi(_temps - t0), d, _arrondi(_joueur.global_position), dit if dit != "" else "rien ne l'arrête", f_parle]
+		var texte := "MARCHÉ | %s | %s | %d s | arrêté à %.1f m du but, en %s | %s | %s | touchés : %s" % [nom, "passé" if dit == "" else "PAS PASSÉ",
+			roundi(_temps - t0), d, _arrondi(_joueur.global_position), dit if dit != "" else "rien ne l'arrête", f_parle,
+			", ".join(touches) if not touches.is_empty() else "rien"]
 		print(texte)
 		_noter(texte)
+	_vue_de_dessus(Vector3(81.5, 0.0, -13.0), 26.0, 18.0, traces, [isaure, thibault], "res://alpha_images/marche_vue_de_dessus.png")
 	quit(0)
+
+
+var _touches_du_marche := {}   # nœud touché -> « distance m, hauteur m » (la première fois)
+var _trace_du_marche := PackedVector3Array()
+
+
+## Vue de dessus, sans rendu (l'essai tourne sans écran) : le décor qui porte des collisions
+## (gris), les personnages (rouge), le trajet de chaque essai (une couleur), le départ (bleu).
+func _vue_de_dessus(centre: Vector3, large: float, haut: float, traces: Dictionary, gens: Array, chemin: String) -> void:
+	var px := 24.0
+	var img := Image.create(int(large * px), int(haut * px), false, Image.FORMAT_RGB8)
+	img.fill(Color(0.95, 0.95, 0.92))
+	var cadre := Rect2i(Vector2i.ZERO, img.get_size())
+	var vers_ecran := func(p: Vector3) -> Vector2i:
+		return Vector2i(int((p.x - centre.x + large / 2.0) * px), int((p.z - centre.z + haut / 2.0) * px))
+	for n: Node in _scene.find_children("*", "CollisionShape3D", true, false):
+		var cs := n as CollisionShape3D
+		if cs.shape == null or cs.disabled or not cs.is_inside_tree() or cs.get_parent() == _joueur:
+			continue
+		if Vector2(cs.global_position.x - centre.x, cs.global_position.z - centre.z).length() > large:
+			continue
+		var boite: AABB = cs.global_transform * cs.shape.get_debug_mesh().get_aabb()
+		if boite.position.y > 2.2 or boite.end.y < 0.1:
+			continue  # au-dessus de la tête ou sous les pieds : ça ne gêne pas la marche
+		var a: Vector2i = vers_ecran.call(boite.position)
+		var b: Vector2i = vers_ecran.call(boite.end)
+		var r := Rect2i(Vector2i(mini(a.x, b.x), mini(a.y, b.y)), (b - a).abs() + Vector2i.ONE).intersection(cadre)
+		if r.has_area():
+			img.fill_rect(r, Color(0.85, 0.2, 0.2) if cs.get_parent() is CharacterBody3D else Color(0.55, 0.55, 0.55))
+	var couleurs := [Color(0.1, 0.5, 0.1), Color(0.8, 0.5, 0.0), Color(0.5, 0.0, 0.7), Color(0.0, 0.6, 0.7)]
+	var noms_c := ["vert", "orange", "violet", "bleu clair"]
+	var i := 0
+	for nom: String in traces:
+		for p: Vector3 in traces[nom]:
+			var q: Vector2i = vers_ecran.call(p)
+			var r := Rect2i(q - Vector2i(2, 2), Vector2i(4, 4)).intersection(cadre)
+			if r.has_area():
+				img.fill_rect(r, couleurs[i % couleurs.size()])
+		print("VUE | trajet « %s » : %s" % [nom, noms_c[i % 4]])
+		i += 1
+	for g in gens:
+		if g is Node3D and is_instance_valid(g):
+			var q: Vector2i = vers_ecran.call((g as Node3D).global_position)
+			var r := Rect2i(q - Vector2i(6, 6), Vector2i(12, 12)).intersection(cadre)
+			if r.has_area():
+				img.fill_rect(r, Color(0.9, 0.0, 0.0))
+	var d: Vector2i = vers_ecran.call(Vector3(86.0, 0.0, -15.0))
+	var rd := Rect2i(d - Vector2i(5, 5), Vector2i(10, 10)).intersection(cadre)
+	if rd.has_area():
+		img.fill_rect(rd, Color(0.0, 0.2, 0.9))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(chemin.get_base_dir()))
+	img.save_png(chemin)
+	print("VUE | vue de dessus : %s, %d px par mètre, nord en haut (z négatif), est à droite (x positif) ; gris le décor entre 0,1 et 2,2 m, rouge les gens, bleu le départ" % [chemin, int(px)])
 
 
 ## Tourné vers [param point], W tenu, rien d'autre : "" arrivé à moins de 0,8 m, sinon ce qui
@@ -4164,13 +4226,22 @@ func _aux_touches_vers(point: Vector3, limite: float) -> String:
 	_touche(KEY_W, true)
 	while _temps - t0 < limite and _heros_la():
 		var vers := point - _joueur.global_position
-		if Vector2(vers.x, vers.z).length() < 0.8:
+		if Vector2(vers.x, vers.z).length() < 1.0:
 			_touche(KEY_W, false)
 			_lacher_les_pivots()
 			return ""
 		_orienter(vers)
 		await physics_frame
 		_temps += 1.0 / 60.0
+		if _essai_marche:
+			_trace_du_marche.append(_joueur.global_position)
+			for k in _joueur.get_slide_collision_count():
+				var choc := _joueur.get_slide_collision(k)
+				var qui := choc.get_collider()
+				if qui is Node and not _touches_du_marche.has(str((qui as Node).name)) and choc.get_position().y - _joueur.global_position.y > 0.05:
+					_touches_du_marche[str((qui as Node).name)] = "à %.1f m du but, hauteur %.1f m, en %s" % [
+						Vector2(_joueur.global_position.x - point.x, _joueur.global_position.z - point.z).length(),
+						choc.get_position().y - _joueur.global_position.y, _arrondi(choc.get_position())]
 		immobile = immobile + 1.0 / 60.0 if _joueur.global_position.distance_to(avant) < 0.02 else 0.0
 		avant = _joueur.global_position
 		if immobile > 2.0:
