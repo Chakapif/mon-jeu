@@ -1,12 +1,14 @@
 # Skydown
 
-**Statut : alpha, un prototype. Pas le jeu final.**
+**Statut : pré-alpha, un prototype. Pas le jeu final.**
 
-Un monde 3D explorable, style cartoon, qu'on parcourt seul en vue à la troisième personne. Écrit en GDScript avec Godot 4.8.
+**Jouer sans Godot** : les versions à télécharger sont sur la [page des releases](https://github.com/Chakapif/mon-jeu/releases), pour Windows et Linux. **En parler, signaler une panne** : notre [Discord](https://discord.gg/wgwTphCmxU).
+
+Un monde 3D explorable, au style sombre, qu'on parcourt seul en vue à la troisième personne. Écrit en GDScript avec Godot 4.8.
 
 Ce dépôt sert à tester des idées (déplacement, combat, quêtes, décor) et à trancher des questions de game design. La V1 sera réécrite de zéro en C++ avec Unreal Engine. On préfère donc ce qui permet de décider vite, sans architecture élaborée, mais ce qui existe doit marcher et pouvoir être vérifié. Les décisions de game design passent par les [issues](https://github.com/Chakapif/mon-jeu/issues), pas par le code.
 
-## Lancer le jeu
+## Lancer le jeu depuis les sources
 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5. L'écran d'accueil propose deux cartes :
 

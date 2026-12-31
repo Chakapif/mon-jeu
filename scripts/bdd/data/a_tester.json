@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "La liste « À tester », à droite sous la minimap (scripts/liste_a_tester.gd). Livrée avec le jeu, la même pour tout le monde, refaite à chaque version. Un fichier a_tester.jsonl chez le joueur, avec --terminal, passe avant elle, sur les cartes pour lesquelles il a des lignes. Ce que chacun coche reste chez lui. Mode d'emploi : scripts/README_debug.md. Contrôle : test_a_tester_livree.gd.",
 	"_version": "La version du jeu à laquelle va cette liste, en clair.",
-	"version": "31 décembre 2026, matin",
+	"version": "31 décembre 2026, soir",
 	"_listes": "Une liste par carte qui a le panneau (scripts/cartes.gd) ; une carte absente n'en a pas. « allumee » : true, elle se montre à l'ouverture de la carte ; false, F2 y montre les fiches d'essai.",
 	"_lignes": "« id » : un nom à soi. « texte » : une seule action, 60 signes au plus ; le reste se lit au survol, dans la fiche. Le bouton « Y aller » : « lieu » [x, y, z] déplace le héros, « commande » (« /vague 5 ») lance ; les deux ensemble, le lieu d'abord. « retour » : la commande qui défait la première, le bouton devient « Revenir ». « fiche » : une fiche d'essai (fiches_essais/), qui donne ce que la ligne ne dit pas et l'explication au survol. Pour se cocher : « trace », cherchée dans le journal de partie, sinon \"au_clic\": true. Rien à lancer : \"sans_bouton\": true. Écrit pour quelqu'un qui découvre : ni prénom de joueur, ni parole de quelqu'un, ni chemin.",
 	"listes": {
