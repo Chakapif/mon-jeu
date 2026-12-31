@@ -660,8 +660,6 @@ def porte_ouest(nom="porte_ouest", graine=23):
 	C = Piece("passage_de_la_porte")
 	passage(C, -PASSAGE_MI, PASSAGE_DEMI, HM, HM + PASSAGE_PIED, -face, face, dehors=1)
 	P.greffer(C, VERS_X)
-	for x in FENTES_DE_LA_PORTE:
-		meurtriere_ouverte(P, vers_le_dehors(x), D / 2 - .16 * (HM + 1) / h + .02 - (PASSAGE_DEMI - PASSAGE_MI))
 	R.setstate(etat)
 	chocs_du_passage(P, 2 * (3.3 + 1.8), 5.4, h, FENTES_DE_LA_PORTE)
 	P.torches.append((Vector((0, HM + 1.55, PASSAGE_MI + PASSAGE_DEMI - .45)), math.pi))
@@ -676,6 +674,10 @@ def porte_ouest(nom="porte_ouest", graine=23):
 		A, B = voute(i), voute(i + 1)
 		P.face([(*A, -D / 2 + .7), (*A, D / 2 - .7), (*B, D / 2 - .7), (*B, -D / 2 + .7)], [(0, i * .5), (D, i * .5), (D, i * .5 + .5), (0, i * .5 + .5)], "moellon", .7)
 	P.choc("CollisionArche", (0, (cle + HM) / 2, 0), (3.2, HM - cle, D))
+	etat = R.getstate()  # après le mur au-dessus de l'arche, que la meurtrière du milieu perce aussi
+	for x in FENTES_DE_LA_PORTE:
+		meurtriere_ouverte(P, vers_le_dehors(x), D / 2 - .16 * (HM + 1) / h + .02 - (PASSAGE_DEMI - PASSAGE_MI))
+	R.setstate(etat)
 	for i in range(8):  # la herse, relevée
 		poutre(P, (-1.3 + i * .37, 3.75, -D / 2 + 1.0), (-1.3 + i * .37, 5.2, -D / 2 + 1.0), .07, "fer", faces="xXzZy")
 	for y in (4.05, 4.5):
