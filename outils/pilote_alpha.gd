@@ -1804,26 +1804,30 @@ func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 	return ""
 
 
+## Où se passe l'étape : son « lieu », son personnage, le donneur de la quête, ou le repère de
+## secours de l'histoire ; Vector3.INF si rien ne le dit.
+func _but_de_l_etape(etape: Dictionary) -> Vector3:
+	var Recit = load("res://scripts/histoire/recit.gd")
+	if etape.get("lieu") is Array:
+		return Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
+	if etape.has("qui") and _pnj(Recit.pnj_de(str(etape["qui"]))) != null:
+		return _pnj(Recit.pnj_de(str(etape["qui"]))).global_position
+	if str(etape.get("type", "")) == "quete":
+		var donneur := _pnj(str(Catalogue.obtenir_quete(str(etape["quete"])).get("donneur", "")))
+		return donneur.global_position if donneur != null else Vector3.INF
+	var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
+	if not reperes.is_empty() and is_instance_valid(reperes[0]["noeud"]):
+		return reperes[0]["noeud"].global_position
+	return Vector3.INF
+
+
 ## "" si l'étape dit où aller, ou se passe sur place ; sinon ce qui manque.
 func _dit_ou(fiche: Dictionary, etape: Dictionary, premiere: bool) -> String:
 	if etape.get("vient", false) and etape.get("type", "") == "parler":
 		return ""  # le personnage vient lui-même vers le héros : rien à chercher
-	var Recit = load("res://scripts/histoire/recit.gd")
-	var but := Vector3.INF
-	if etape.get("lieu") is Array:
-		but = Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
-	elif etape.has("qui") and _pnj(Recit.pnj_de(str(etape["qui"]))) != null:
-		but = _pnj(Recit.pnj_de(str(etape["qui"]))).global_position
-	elif etape["type"] == "quete":
-		var donneur := _pnj(str(Catalogue.obtenir_quete(str(etape["quete"])).get("donneur", "")))
-		if donneur != null:
-			but = donneur.global_position
-	else:
-		var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
-		if not reperes.is_empty() and is_instance_valid(reperes[0]["noeud"]):
-			but = reperes[0]["noeud"].global_position
-		elif etape["type"] in ["tenir", "attendre"]:
-			return ""  # on reste là
+	var but := _but_de_l_etape(etape)
+	if but == Vector3.INF and etape["type"] in ["tenir", "attendre"]:
+		return ""  # on reste là
 	if but != Vector3.INF and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() < SUR_PLACE_M:
 		return ""
 	var textes: PackedStringArray = [str(etape.get("journal", ""))]
@@ -4039,6 +4043,7 @@ func _id_de_quete_en_cours() -> String:
 # --- Les modules de combats des quêtes (outils/pilote_combats/<quête>.gd) -------------------
 
 const MODULE_MAX_S := 900.0
+const MODULE_LOIN_M := 40.0   # plus loin que ça de son lieu, le module y est mené d'abord
 
 
 func _module_pour(id_quete: String) -> Object:
@@ -4061,6 +4066,21 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	var module := _module_pour(cle.get_slice("/", 0))
 	if module == null or not module.has_method("debut"):
 		return ""
+	# Un module qui commence loin de son lieu : le pilote commun l'y mène d'abord, par la carte
+	# des chemins (_aller_vers), pour tous les modules ; 120 s au plus, puis le module joue.
+	var but := _but_de_l_etape(etape)
+	if _traversee != "" and but != Vector3.INF and _heros_la() and not _fini_sur_mort \
+			and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() > MODULE_LOIN_M:
+		var d0 := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
+		_noter("module %s, étape %s : son lieu est à %.0f m ; il y va par les chemins" % [cle.get_slice("/", 0), cle, d0])
+		var balise := Node3D.new()
+		_scene.add_child(balise)
+		balise.global_position = _au_sol(but)
+		await _aller_vers(balise, 6.0, 120.0)
+		if is_instance_valid(balise):
+			balise.queue_free()
+		if _fini_sur_mort or der.cle_de_l_etape() != cle:
+			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
 	_module_joue = cle
 	var pris: bool = bool(await module.debut(self, etape))
 	if not pris:
