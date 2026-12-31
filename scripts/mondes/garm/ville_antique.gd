@@ -145,9 +145,11 @@ func hauteur(x: float, z: float) -> float:
 	return bas + .5 + clampf(loin / 25.0, 0, 1) * vagues + _monts(x, z)
 
 
-# Au-delà de la ville, des montagnes, à demi perdues dans la neige qui tombe.
+# Au-delà de la ville, des montagnes, à demi perdues dans la neige qui tombe. Assez loin et
+# assez basses pour qu'au-dessus d'elles reste du ciel : la caméra du combat regarde de haut, et
+# des cimes jusqu'au bord de l'image laissaient le ciel pendre entre elles comme un plafond.
 func _monts(x: float, z: float) -> float:
-	var loin := maxf(0.0, Vector2(x, z).length() - 165.0) / 100.0
+	var loin := maxf(0.0, Vector2(x, z).length() - 210.0) / 100.0
 	if loin <= 0.0:
 		return 0.0
 	if _bruit == null:
@@ -157,7 +159,7 @@ func _monts(x: float, z: float) -> float:
 		_bruit.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 		_bruit.fractal_octaves = 4
 		_bruit.fractal_gain = .38
-	return pow(loin, 1.25) * (14.0 + 34.0 * maxf(0.0, _bruit.get_noise_2d(x, z) + .45))
+	return pow(loin, 1.25) * (9.0 + 22.0 * maxf(0.0, _bruit.get_noise_2d(x, z) + .45))
 
 
 func _terrain() -> void:
