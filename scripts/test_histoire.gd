@@ -496,7 +496,7 @@ func _tester_sans_commande() -> void:
 		"les dix-huit se jouent sans commande ; bloquée : %s" % [bloquees])
 	print("        par le secours (%d) : %s" % [secours.size(), ", ".join(secours)])
 	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
-	_verifier(pages.size() > 0 and pages.size() < 18, "des quêtes jouées, et des pages « à venir » entre elles")
+	_verifier(pages.is_empty(), "les dix-huit quêtes se jouent, plus aucune page « à venir » %s" % [pages])
 	joueur.free()
 
 

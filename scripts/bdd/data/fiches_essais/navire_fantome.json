@@ -1,8 +1,8 @@
 {
 	"id": "navire_fantome",
 	"nom": "Le navire fantôme",
-	"description": "Certaines nuits de brume, un grand navire mort longe la côte de l'ouest, lanternes vertes allumées. Des morts-vivants y emportent des vivants vers les nécromanciens. Un mât cassé traîne à son flanc et sert de rampe. Sur le pont arrière, on frappe sous une trappe clouée : arrache les planches, et trois captifs se sauvent. La cloche sonne trois fois, puis il repart au large avec qui est encore à bord : c'est la mort.",
-	"ou": "Sur la mer de l'ouest. Il passe tout seul, la première fois vers {horloge_du_monde.json:evenements.navire.premier_s} secondes de jeu.",
+	"description": "Certaines nuits de brume, un grand navire mort longe la grève, lanternes vertes allumées. Des morts-vivants y emportent des vivants vers les nécromanciens. Un mât cassé traîne à son flanc et sert de rampe. Sur le pont arrière, on frappe sous une trappe clouée : arrache les planches, et trois captifs se sauvent. La cloche sonne trois fois, puis il repart au large avec qui est encore à bord : c'est la mort.",
+	"ou": "Le long de la grève au pied du phare. Il passe tout seul, la première fois vers {horloge_du_monde.json:evenements.navire.premier_s} secondes de jeu.",
 	"lieu": null,
 	"commande": "/navire",
 	"comment": "« Y aller » mène à la grève et lève la brume ; une minute après, il est là. Avancer sur le banc de sable, monter par le mât cassé, clic droit sur la trappe du pont arrière et rester à côté, puis sauter à la mer avant le troisième coup de cloche.",
@@ -49,14 +49,34 @@
 			"cle": "captifs"
 		},
 		{
-			"nom": "Le gabier : vitesse, secondes de coups pour l'abattre, dégâts",
-			"fichier": "pnjs.json",
-			"cle": "noye_gabier"
+			"nom": "Le gabier : vitesse (m/s)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "noye_gabier.vitesse"
 		},
 		{
-			"nom": "Le harponneur : vitesse, secondes de coups pour l'abattre, dégâts",
-			"fichier": "pnjs.json",
-			"cle": "noye_harponneur"
+			"nom": "Le gabier : secondes de coups pour l'abattre",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "noye_gabier.tient_s"
+		},
+		{
+			"nom": "Le gabier : dégâts",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "noye_gabier.degats"
+		},
+		{
+			"nom": "Le harponneur : vitesse (m/s)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "noye_harponneur.vitesse"
+		},
+		{
+			"nom": "Le harponneur : secondes de coups pour l'abattre",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "noye_harponneur.tient_s"
+		},
+		{
+			"nom": "Le harponneur : dégâts",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "noye_harponneur.degats"
 		}
 	],
 	"etat": "jouable",
