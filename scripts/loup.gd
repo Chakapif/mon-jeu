@@ -501,15 +501,22 @@ func clic_droit() -> bool:
 func _shortcut_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
 		_f_a_servi = a_portee()
-		# Un corps à fouiller passe avant le repas du loup, qui court toujours à côté.
+		# Un corps, une porte, un coffre passent avant le repas du loup, qui court toujours à côté.
 		var butin := ToucheFouiller.butin_joueur(self)
-		if _f_a_servi and debout() and butin != null and butin._corps_marques().any(butin.a_portee):
+		if _f_a_servi and debout() and (_autre_chose_a_portee()
+				or butin != null and butin._corps_marques().any(butin.a_portee)):
 			_f_a_servi = false
 		if _f_a_servi:
 			if debout():
 				nourriture_demandee.emit()
 			else:
 				appele.emit()
+
+
+# Autre chose que F ouvrirait en même temps (touche_fouiller.gd, GROUPE).
+func _autre_chose_a_portee() -> bool:
+	return get_tree().get_nodes_in_group(ToucheFouiller.GROUPE).any(func(n: Node) -> bool:
+		return n != self and n.has_method("a_portee") and n.a_portee())
 
 
 # --- Le nourrir ---------------------------------------------------------------

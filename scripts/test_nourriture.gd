@@ -376,6 +376,20 @@ func _tester_le_loup() -> void:
 	loup.global_position = _heros().global_position + Vector3(1.5, 0.0, 0.0)
 	await _images(3)
 	_verifier(loup.a_portee() and loup._invite.visible and "nourrir le loup" in loup._invite.text, "l'invite dit qu'on peut le nourrir (« %s »)" % loup._invite.text)
+	# F ouvre une porte à côté : le loup ne mange pas en même temps.
+	var porte := GDScript.new()
+	porte.source_code = "extends Node3D\nfunc a_portee() -> bool:\n\treturn true\n"
+	porte.reload()
+	var voisine := Node3D.new()
+	voisine.set_script(porte)
+	voisine.add_to_group(&"clic_droit")
+	root.add_child(voisine)
+	var touche := InputEventAction.new()
+	touche.action = "fouiller"
+	touche.pressed = true
+	loup._shortcut_input(touche)
+	_verifier(_joueur.inventaire.compter("pain") == pains and loup.vie == 0.4, "F près d'une porte : le loup ne mange pas")
+	voisine.free()
 	_verifier(loup.clic_droit(), "un clic sur le loup est pris")
 	await _images(3)
 	_verifier(_joueur.inventaire.compter("pain") == pains - 1, "il mange une portion du sac (%d → %d)" % [pains, _joueur.inventaire.compter("pain")])
