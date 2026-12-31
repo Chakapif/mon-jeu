@@ -179,3 +179,25 @@ func _talos() -> void:
 			pris += 1
 	_verifier(pire > -0.12, "de huit côtés, ses pieds restent au sol : au plus bas %.2f m" % pire)
 	_verifier(pris == 0, "et il repart à chaque fois (pris %d fois sur 8)" % pris)
+	# Déjà à genoux, le clou sort : il s'effondre encore, et le corps qu'on vise passe du talon au bassin.
+	pire = INF
+	pris = 0
+	for k in 16:
+		talos._remettre_a_neuf()
+		talos._commencer()
+		talos.phase = 2
+		talos._a_genoux()
+		await _images(60 * 3)
+		talos._ouvrir_le_talon(2, "essai")
+		await _images(5)
+		var vers := Vector3(cos(k * TAU / 16.0), 0.0, sin(k * TAU / 16.0))
+		var la: Vector3 = passage.monde.to_local(talos.cible.global_position + vers * 1.4)
+		_poser(passage.monde.to_global(talos._sol(Vector2(la.x, la.z))) + Vector3.UP * 0.05)
+		await _images(8)
+		var ici := _heros.global_position
+		talos._tomber_sur_un_genou()
+		pire = minf(pire, await _plus_bas(ici.y, 60 * 4))
+		if not await _repart():
+			pris += 1
+	_verifier(pire > -0.12, "à genoux, puis effondré, de seize côtés : au plus bas %.2f m" % pire)
+	_verifier(pris == 0, "et il repart à chaque fois (pris %d fois sur 16)" % pris)
