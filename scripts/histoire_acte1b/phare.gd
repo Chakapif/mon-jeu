@@ -256,6 +256,15 @@ func _batir_la_tour() -> void:
 			var h_porte := float(reglages["porte"]["hauteur_m"])
 			_pan(corps, Vector3(ep, hauteur - h_porte, corde), radial * r + Vector3.UP * (h_porte + (hauteur - h_porte) / 2.0), -a, radial)
 			continue
+		if i == 1 or i == n - 1:
+			# De chaque côté de la porte, à sa hauteur, le pan est coupé (jambage_m) : le passage a la largeur de
+			# l'ouverture qu'on voit, et le coin ne bute plus de face qui entre ou sort en biais.
+			var h_porte := float(reglages["porte"]["hauteur_m"])
+			var coupe := float(reglages["porte"].get("jambage_m", 0.0))
+			var loin_de_la_porte := Vector3(-sin(a), 0.0, cos(a)) * (coupe / 2.0) * (1.0 if i == 1 else -1.0)
+			_pan(corps, Vector3(ep, h_porte, corde - coupe), radial * r + loin_de_la_porte + Vector3.UP * h_porte / 2.0, -a, radial)
+			_pan(corps, Vector3(ep, hauteur - h_porte, corde), radial * r + Vector3.UP * (h_porte + (hauteur - h_porte) / 2.0), -a, radial)
+			continue
 		_pan(corps, Vector3(ep, hauteur, corde), radial * r + Vector3.UP * hauteur / 2.0, -a, radial)
 	# Le sol du dedans, et l'escalier cassé : des marches qui ne mènent nulle part.
 	var sol := MeshInstance3D.new()
