@@ -260,12 +260,12 @@ func _la_tombe_du_geant() -> void:
 	_verifier(_a_vu("\\[lieu\\] tombe_du_geant : étape « silence »") and _a_vu("dit :  : Les feux s'éteignent"), "au journal : le silence du géant, et ce qu'on voit")
 
 
-# La rune de Mélusine (rune_de_melusine.gd) : parti au champ des morts, elle attend. Revenu sans un sou
+# La rune de Mélusine (rune_de_melusine.gd) : parti au loin, elle attend. Revenu sans un sou
 # ni rien à sacrifier, il reçoit de quoi la payer ; gravée, l'étape est faite.
 func _la_rune() -> void:
 	_verifier(_etape() == "enchanter", "Mélusine propose une rune (%s)" % _etape())
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : melusine : Donne-moi une pièce"), 3.0), "au journal : ce qu'elle demande pour graver")
-	_poser_le_heros(-114.0, -20.0)
+	_poser_le_heros(20.0, 60.0)  # loin d'elle, et des morts de la plaine : ils le suivraient aux ruines
 	await _attendre(1.0)
 	_verifier(_etape() == "enchanter", "parti sans rune : l'étape attend (%s)" % _etape())
 	var joueur := root.get_node("Joueur")
