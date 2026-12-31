@@ -203,6 +203,7 @@ func _le_labyrinthe() -> void:
 	await _rentrer()
 	_verifier(not _lignes.any(func(l: String) -> bool: return "sans avoir gagné" in l), "revenu gagnant, pas « laissé »")
 	_verifier(_etape() == "clairiere", "revenu : une porte reste à passer (« %s »)" % _etape())
+	_verifier(_lignes.any(func(l: String) -> bool: return "dit : isaure" in l and "dernière porte" in l), "Isaure dit pourquoi")
 
 
 # Le duel lui-même : test_garlon. Ici, le repère, la porte, la partie rouverte, la victoire et le retour.
@@ -244,6 +245,8 @@ func _parties_d_avant() -> void:
 			_d().finir_etape("labyrinthe")
 			_verifier(_etape() == "clairiere", "pas encore passée, la clairière vient (« %s »)" % _etape())
 		if cas[1] == "maison":
+			var journal: String = str(root.get_node("Histoire/EcranHistoire").lignes_du_journal()[0]["description"])
+			_verifier("labyrinthe" in journal and not "clairière" in journal and not "retirée" in journal, "le journal ne coche que ce qu'il a fait (« %s »)" % journal.replace("\n", " / "))
 			_d().finir_etape("maison")
 			_verifier(_etape() == "nuit", "après le toit, la nuit vient toujours (« %s »)" % _etape())
 	_d().finir_etape("nuit")
