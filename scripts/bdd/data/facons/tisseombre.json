@@ -23,21 +23,46 @@
 		"epuise_s": 4.0,
 		"mana_apres": 0.05
 	},
-	"_rend": "La part de la barre rendue par un trait qui touche, et par chaque morsure d'une malédiction. Hors de la forme, c'est de la mana. morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
+	"_rend": "La part rendue par un trait qui touche, et par chaque morsure d'une malédiction : hors de la forme, de la mana ; dans la forme d'avant, de la barre (dans celle d'une minute : « remonte »). morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
+	"_forme_d_une_minute": "La forme du Vide d'une minute, à l'essai. « partout » à false : elle n'entre que sur la carte d'essai, par le bouton « Forme du Vide, une minute » de « À tester » (/forme_minute), jusqu'au style rendu ; partout ailleurs, histoire comprise, la forme d'avant. À true : partout. Elle fond de « vide_par_s » et « vide_de_plus » (à la place de ceux de « forme »), chaque sort la remonte (« remonte »), la malédiction s'y empile (« empile ») et ses morsures y vont plus vite et plus fort (« en_forme_par_s ») au lieu de suivre la puissance et l'allure ; les talents prennent leur « minute » (talents_tisseombre.json). Le bouton pose « boss » planté devant le héros, « boss_vie » points de vie, qui ne frappe pas. « chiffres » : la dernière mesure (outils/pilote_forme_tisseombre.gd), contre un boss, trois charges, à 20, 40 et 60 s : dégâts et vie rendue par seconde. Provisoire.",
+	"forme_d_une_minute": {
+		"partout": false,
+		"vide_par_s": 0.1125,
+		"vide_de_plus": 0.0035,
+		"boss": "squelette_golem",
+		"boss_vie": 300000,
+		"chiffres": [[20, 911, 610], [40, 1840, 1302], [60, 2792, 2254]]
+	},
+	"_remonte": "Dans la forme d'une minute, la part de la barre que remonte chaque sort : un trait qui touche, une malédiction posée ou empilée (Déferlante aussi), chaque morsure (des « morsures_comptees » premiers maudits), Dernier mot qui tue. Réglé, sans talent, pour : ne rien faire, 8 s ; un joueur moyen, 25 à 30 s ; sans une erreur, une minute ; au-delà, personne ne tient (vide_par_s et vide_de_plus de « forme_d_une_minute » vont avec). Provisoire.",
+	"remonte": {
+		"trait_du_vide": 0.29,
+		"malediction": 0.05,
+		"morsure": 0.01,
+		"dernier_mot": 0.15
+	},
 	"rend": {
 		"trait_du_vide": 0.1,
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
-	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ».",
+	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ». empile (forme d'une minute seulement, elle change la puissance) : relancée par le joueur sur un ennemi déjà maudit (le sort, Double, Déferlante), une charge de plus, 3 au plus : son temps repart à « durees_s » de la charge (pour une malédiction de « duree_s » ; Double, moitié), ses morsures font « degats_fois » de la valeur de base. Contagion, voisins, Éclatement, brume : une malédiction neuve, sans charge de plus. Tisseur : le temps de ses charges repart. en_forme_par_s : dans la forme d'une minute, chaque seconde, ses morsures autant plus vite et plus fortes, additionné, sans plafond ; elles ne suivent ni « allure » ni « puissance », pour ne pas compter deux fois. Tout retombe en sortant. Provisoire.",
 	"malediction": {
 		"duree_s": 6.0,
 		"toutes_les_s": 1.0,
 		"voisins": 2,
 		"rayon_m": 10.0,
 		"maximum": 8,
+		"empile": {
+			"durees_s": [6.0, 9.0, 12.0],
+			"degats_fois": [1.0, 1.5, 2.0]
+		},
+		"en_forme_par_s": 0.05,
 		"vie_rendue": 1.0,
 		"vie_regroupee_s": 1.0
+	},
+	"_deferlante": "Le talent Déferlante (La malédiction s'étend) met ce sort à la place de la malédiction, case 2 : la même malédiction, sur tous les ennemis à moins de « rayon_m » de la cible (« maximum » maudits à la fois, comme toujours). Son « cout_mana » (sorts, plus bas) se prend aussi sur la barre du Vide dans la forme. Recharge, portée, coût : provisoires. Icône (tourbillon) et son (celui de Dernier mot, plus grave) provisoires.",
+	"deferlante": {
+		"rayon_m": 8.0
 	},
 	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit, fois la part de vie qui lui reste après le coup : intact, toute ; à moitié, la moitié ; mort, rien. C'est un plafond pour un même lancer, relances comprises (Chaîne) : aucun talent ni forme ne le dépasse.",
 	"dernier_mot": {
@@ -118,6 +143,24 @@
 			"visee": "ennemi_proche",
 			"delai_impact": 0.2,
 			"duree_action": 0.4,
+			"portee": 30.0,
+			"degats": 50
+		},
+		{
+			"id": "deferlante",
+			"nom": "Déferlante",
+			"explication": "Maudit d'un coup tous les ennemis à moins de 8 m de ta cible, 6 s chacun. Ce qu'elle ronge te revient en vie. Toutes les 10 s.",
+			"icone": "res://assets/icones/talents/tourbillon.svg",
+			"type": "magique",
+			"cout_mana": 40,
+			"delai_recharge": 10.0,
+			"animation": "Spellcast_Raise",
+			"effet": "deferlante",
+			"a_distance": true,
+			"cible_obligatoire": true,
+			"visee": "ennemi_proche",
+			"delai_impact": 0.3,
+			"duree_action": 0.5,
 			"portee": 30.0,
 			"degats": 50
 		},

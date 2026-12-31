@@ -99,7 +99,10 @@ func sorts_de_l_arbre() -> Array:
 
 ## La barre du style, les sorts qu'il ne sait pas encore laissés vides.
 func barre(cases: Array) -> Array:
-	return cases.map(func(id: String) -> String: return id if sait(id) else "")
+	return cases.map(func(id: String) -> String:
+		if not sait(id):
+			return ""
+		return _t.DEFERLANTE if id == _t.MALEDICTION and a("etendre", "deferlante") else id)
 
 
 func _sorts_changes() -> void:
@@ -133,8 +136,10 @@ func a(id: String, c: String) -> bool:
 
 
 ## Les nombres du choix pris au point [param id] ; vide : aucun.
+## Dans la forme d'une minute, ce que son « minute » change y passe devant.
 func regle(id: String) -> Dictionary:
-	return point(id)["choix"].get(choix(id), {})
+	var r: Dictionary = point(id)["choix"].get(choix(id), {})
+	return r.merged(r.get("minute", {}), true) if _t != null and _t.minute else r
 
 
 ## Prend [param c] au point [param id] sans passer par l'arbre ("" : aucun). Faux si ce
@@ -224,12 +229,13 @@ func trait_touche(cible: Node3D) -> bool:
 	if a("trait", "jete"):
 		rend = false
 	elif a("trait", "tisseur") and maudite:
+		# Dans la forme d'une minute, il remonte la barre comme les autres : sans quoi elle ne tient pas 10 s.
 		for m: Dictionary in _t._maudits:
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
-				m["reste"] = float(_t.reglages()["malediction"]["duree_s"])
-		_joue("trait", "malédiction de %s relancée à %.0f s, rien de rendu" % [_id(cible),
-			float(_t.reglages()["malediction"]["duree_s"])])
-		rend = false
+				m["reste"] = float(_t.reglages()["malediction"]["duree_s"]) * _t._part_de_duree(int(m["charges"]))
+				_joue("trait", "malédiction de %s relancée à %.0f s (%d charge%s), %s" % [_id(cible),
+					m["reste"], m["charges"], "s" if int(m["charges"]) > 1 else "", "la barre du Vide remonte" if _t.en_forme() and _t.minute else "rien de rendu"])
+		rend = _t.en_forme() and _t.minute
 	elif a("trait", "percant"):
 		_percer(cible)
 	if a("eclater", "echo") and maudite:
@@ -293,7 +299,7 @@ func malediction_lancee(cible: Node3D) -> void:
 	if proche == null:
 		_joue("etendre", "personne près de %s" % _id(cible))
 		return
-	_t._maudire(proche, duree_lancee())
+	_t._maudire(proche, duree_lancee(), true)
 	_joue("etendre", "%s maudit aussi, avec %s, %.0f s chacun" % [_id(proche), _id(cible), duree_lancee()])
 
 
@@ -312,9 +318,15 @@ func entre_deux_morsures(m: Dictionary) -> float:
 ## Une morsure vient de partir.
 func morsure() -> void:
 	if a("nourrir", "puissance") and _t.en_forme():
-		_t._temps += float(regle("nourrir")["secondes_par_morsure"])
+		_t._pousse += float(regle("nourrir")["secondes_par_morsure"])
 		if get_node("/root/Debug").une_par_seconde("talent_tisseombre_puissance"):
-			_joue("nourrir", "la morsure pousse la forme : %.0f s, puissance ×%.2f" % [_t._temps, _t.puissance()])
+			_joue("nourrir", "la morsure pousse la forme : %.0f s vraies et %.0f s données, puissance ×%.2f, la barre fond de %.0f %% par seconde" % [
+				_t._temps, _t._pousse, _t.puissance(), _t.fonte() * 100.0])
+
+
+## Par combien une morsure remonte la barre du Vide (« La faim » : « fois »).
+func fois_de_morsure_rendue() -> float:
+	return float(regle("nourrir")["fois"]) if a("nourrir", "faim") else 1.0
 
 
 ## Un maudit vient de mourir à [param ou]. Vrai si la malédiction passe aux voisins comme
@@ -423,7 +435,7 @@ func coup_du_dernier_mot(cible: Node3D, coup: int) -> int:
 		for m: Dictionary in _t._maudits.duplicate():
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
 				var morsures := ceili(float(m["reste"]) / float(_t.reglages()["malediction"]["toutes_les_s"]))
-				var de_plus: int = morsures * _t.force(_t.MALEDICTION)
+				var de_plus: int = morsures * _t.force_de_morsure(m)
 				_t._maudits.erase(m)
 				_joue("eclater", "malédiction arrachée à %s : %d morsures d'un coup, +%d" % [_id(cible), morsures, de_plus])
 				coup += de_plus
@@ -535,7 +547,7 @@ func apres_la_victoire() -> void:
 		raccourcir(_t.DISPERSION, INF)
 		_joue("gagner", "Dispersion prête")
 	elif a("gagner", "trophee"):
-		_trophee = _t._temps
+		_trophee = _t.temps_compte()
 		_joue("gagner", "%.1f s de forme gardés pour la prochaine entrée" % _trophee)
 
 
