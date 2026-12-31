@@ -30,7 +30,13 @@ func _maille(chemin: String) -> Dictionary:
 	var premier := true
 	for d: MeshInstance3D in ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
 			func(n: Node) -> bool: return n is MeshInstance3D):
-		boite = d.get_aabb() if premier else boite.merge(d.get_aabb())
+		var repere := Transform3D.IDENTITY  # jusqu'à la racine : un ancien modèle peut être tourné et agrandi dedans
+		var n: Node = d
+		while n != scene:
+			repere = (n as Node3D).transform * repere if n is Node3D else repere
+			n = n.get_parent()
+		var ici := repere * d.get_aabb()
+		boite = ici if premier else boite.merge(ici)
 		premier = false
 		for s in d.mesh.get_surface_count():
 			var indices: PackedInt32Array = d.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
@@ -70,6 +76,16 @@ func _lancer() -> void:
 			_verifier(sn.x / sa.x > 0.8 and sn.x / sa.x < 1.3 and sn.z / sa.z > 0.8 and sn.z / sa.z < 1.3,
 				"%s : même largeur à 20-30 %% près" % ancien.get_file())
 			_verifier(a["boite"].end.y - n["boite"].end.y < 0.4 * sa.y, "%s : pas beaucoup plus bas" % ancien.get_file())
+	for famille: Dictionary in donnees["familles"].values():
+		for scene: String in famille.get("scenes", []):
+			var texte := FileAccess.get_file_as_string(scene)
+			for ancien: String in famille["modeles"]:
+				_verifier(not texte.contains('path="%s"' % ancien), "%s : plus de %s" % [scene.get_file(), ancien.get_file()])
+			var posee := (load(scene) as PackedScene).instantiate()
+			var avant := lignes.size()
+			Remplacements.noter_la_scene(posee)
+			_verifier(lignes.size() > avant, "%s : ses remplaçants s'écrivent au journal" % scene.get_file())
+			posee.free()
 	_verifier(lignes.any(func(l: String) -> bool: return l.contains("decor") and l.contains("remplacé : ")),
 		"chaque remplacement s'écrit au journal (%d lignes)" % lignes.filter(func(l: String) -> bool: return l.contains("remplacé : ")).size())
 	Remplacements.coupe = true

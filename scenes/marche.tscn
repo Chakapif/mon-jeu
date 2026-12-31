@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/pnj_amical.tscn" id="pnj_amical"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/arc.glb" id="arc"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/bouclier_rond.glb" id="bouclier_rond"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/marchands/caisse.glb" id="caisse"]
+[ext_resource type="PackedScene" path="res://assets/objets/caisse.glb" id="caisse"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/collier.glb" id="collier"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/cuirasse_acier.glb" id="cuirasse_acier"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/cuirasse_cuir.glb" id="cuirasse_cuir"]
@@ -19,7 +19,7 @@
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/sac_a_dos.glb" id="sac_a_dos"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/table.glb" id="table"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/marchands/toit.glb" id="toit"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/marchands/tonneau.glb" id="tonneau"]
+[ext_resource type="PackedScene" path="res://assets/objets/tonneau.glb" id="tonneau"]
 
 [sub_resource type="BoxShape3D" id="Bloc_1"]
 size = Vector3(2.8, 1, 1.15)

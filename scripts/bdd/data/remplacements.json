@@ -14,6 +14,15 @@
 			"modeles": {
 				"res://assets/nature/souche.glb": "res://assets/nature/tree_stump_02/souche.glb"
 			}
+		},
+		"marchands": {
+			"source": "Poly Haven, wine_barrel_01 et wooden_crate_01 (CC0)",
+			"_": "Posés à la main dans ces « scenes » : elles chargent déjà le nouveau ; leur script le note au journal (Remplacements.noter_la_scene).",
+			"scenes": ["res://scenes/marche.tscn"],
+			"modeles": {
+				"res://assets/quaternius/marchands/tonneau.glb": "res://assets/objets/tonneau.glb",
+				"res://assets/quaternius/marchands/caisse.glb": "res://assets/objets/caisse.glb"
+			}
 		}
 	}
 }
