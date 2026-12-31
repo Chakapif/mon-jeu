@@ -895,6 +895,10 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			await _aller_vers(repere, 1.2, 5.0, true)
 		repere.global_position = pied
 		await _aller_vers(repere, 1.0, 8.0, true)
+		if _distance(repere) > 1.5:
+			# Une aide : dans la traversée, elle l'arrête (PILOTE), et il le dit.
+			_tricher("déplacement direct : posé au pied de la rampe du phare (pas rejoint à pied)")
+			await _teleporter(pied)
 		repere.queue_free()
 		var plus_haut := -INF
 		var sauts := 0
@@ -911,7 +915,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 					_noter("rampe : rien gagné en 1 s (%.1f m, héros en %s) : il saute (%d)" % [ici.y, _arrondi(_joueur.global_position), sauts])
 					await _appuyer(KEY_SPACE)
 				haut_avant = ici.y
-			if ici.y > float(phare.hauteur) - 0.8 or der.cle_de_l_etape() != cle:
+			if ici.y > float(phare.hauteur) - 0.2 or der.cle_de_l_etape() != cle:
 				break
 			var angle := atan2(ici.z, ici.x)
 			var a_plat := Vector2(ici.x, ici.z).length()
