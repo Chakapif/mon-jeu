@@ -730,7 +730,9 @@ func _combats() -> void:
 		return
 	durees.sort()
 	print("DUREE PILOTE : de %.0f à %.0f s, au milieu %.0f s" % [durees[0], durees[-1], durees[durees.size() / 2]])
-	_verifier(durees[durees.size() / 2] > 220.0 and durees[durees.size() / 2] < 320.0, "4 à 5 minutes pour le pilote : au milieu %.0f s" % durees[durees.size() / 2])
+	# Voulu à 5 minutes pour un joueur : environ 200 s pour le pilote, qui va une fois et demie plus vite.
+	# Si un essai passe sous 190 s, on allonge le combat, on ne touche plus à la borne.
+	_verifier(durees[durees.size() / 2] > 190.0 and durees[durees.size() / 2] < 320.0, "plus de 3 min 10 pour le pilote (5 min pour un joueur) : au milieu %.0f s" % durees[durees.size() / 2])
 
 
 # Sans se servir de la chaîne, on ne gagne pas : à 5 minutes, il garde au moins un quart de sa vie.
