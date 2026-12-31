@@ -22,6 +22,8 @@ var hasard := RandomNumberGenerator.new()
 var prises := 0              # lances prises pendant ce combat
 var charge := true
 var arme := "epee"
+## Ce qu'il a choisi à la dernière image (les tests l'écrivent).
+var fait := ""
 
 var _heros: CharacterBody3D
 var _combat: Node
@@ -58,8 +60,11 @@ func jouer(delta: float) -> void:
 	var lui: Node3D = _lieu.gardien
 	if _lieu.etape != "combat":
 		# La foudre tombe déjà : il contourne ce qu'elle annonce, comme pendant le combat.
+		fait = "va vers lui (hors combat)"
 		if style != "lances" or not _fuir_la_foudre():
 			_vers(lui.global_position)
+		else:
+			fait = "fuit la foudre (hors combat)"
 		return
 	if lui.fait_quoi != _etat:
 		_etat = lui.fait_quoi
@@ -73,23 +78,29 @@ func jouer(delta: float) -> void:
 		_attaquer(lui)
 		return
 	if _temps - _vu_a >= REACTION and not _se_trompe and _sortir_des_coups(lui):
+		fait = "sort de ses coups"
 		return
 	if style == "colle":
 		if _lieu._en_main() == null:
 			_chercher_une_lance()
 		return
 	if _fuir_la_foudre():
+		fait = "fuit la foudre"
 		return
 	# Fendu, ou l'éclair en main (son premier coup le fend) : il frappe.
 	if lui.fait_quoi == lui.Gardien.FENDU or charge and _lieu.eclair_du_heros != null:
+		fait = "attaque (fendu ou éclair)"
 		_attaquer(lui)
 		return
 	var allumee: Node3D = _lance_allumee() if charge else null
 	if allumee != null and _lieu._en_main() == null:
+		fait = "va prendre la lance allumée"
 		_aller_prendre(allumee)
 	elif _lieu._en_main() != null:
+		fait = "se sert de la lance"
 		_se_servir_de_la_lance(lui)
 	else:
+		fait = "entame l'armure"
 		_attaquer(lui)  # rien de mieux : il entame l'armure
 
 

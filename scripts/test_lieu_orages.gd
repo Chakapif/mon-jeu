@@ -27,6 +27,9 @@ var _faits: Array[String] = []
 var _facons: Node
 
 
+var _parties := {"epee": 5, "arc": 5, "tisseombre": 5}
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -37,6 +40,10 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seulement="):
 			choix = Array(argument.trim_prefix("seulement=").split(","))
+		if argument.begins_with("parties="):  # « epee:2,tisseombre:3 » : ces façons-là, tant de parties
+			_parties.clear()
+			for mot: String in argument.trim_prefix("parties=").split(","):
+				_parties[mot.get_slice(":", 0)] = int(mot.get_slice(":", 1))
 	if "cartes" in choix:
 		_cartes()
 	Catalogue.choisir_reglages("essai")
@@ -694,6 +701,13 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0, arme :
 		pilote.jouer(PAS)
 		await physics_frame
 		temps += PAS
+		if arme == "tisseombre" and fmod(temps, 5.0) < PAS:
+			var t: Node = _facons.get_node_or_null("Tisseombre") if _facons != null else null
+			print("       %.0f s : héros à %.1f m du milieu, gardien à %.1f m, vitesse %.1f, étape %s, engagé %s, incante %s (%s), pilote : %s, lance en main %s, éclair %s, Tisseombre %s" % [
+				temps, (_heros.global_position - _lieu.global_position).length(), (_lui.global_position - _lieu.global_position).length(),
+				Vector2(_heros.velocity.x, _heros.velocity.z).length(), _lieu.etape, _lieu.engage, _combat.incante(),
+				_combat.incantation().get("id", ""), pilote.fait, _lieu._en_main() != null, _lieu.eclair_du_heros != null,
+				"%s dispersé %s" % [t.etat, t.disperse()] if t != null else "absent"])
 		if etait_engage and not _lieu.engage and sorties < 3:
 			sorties += 1
 			print("       dégagé à %.0f s : héros à %.1f m du milieu, gardien à %.1f m, étape %s, éclair en main %s, lance en main %s" % [
@@ -729,14 +743,14 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0, arme :
 # L'épée, l'arc, le Tisseombre : cinq parties chacun, sans immortalité.
 func _combats() -> void:
 	var morts_en_tout := 0
-	for arme: String in ["epee", "arc", "tisseombre"]:
+	for arme: String in _parties:
 		_armer(arme)
 		var durees := []
 		var morts := 0
 		var entiers := 0
 		var tous := 0
 		var attente := 0.0
-		for graine in range(1, 6):
+		for graine in range(1, int(_parties[arme]) + 1):
 			_armer(arme)  # mort, le Tisseombre se rend : il le reprend
 			var issue := await _un_combat("lances", graine, 0.05, 360.0, arme)
 			if issue["gagne"]:
@@ -747,11 +761,11 @@ func _combats() -> void:
 			attente = maxf(attente, float(issue["attente"]))
 		durees.sort()
 		var part := float(entiers) / maxi(tous, 1)
-		print("ORAGES CHIFFRES %s : coups entiers %d %% (%d sur %d), gagné %d sur 5 en %s s, attente la plus longue %.0f s, morts %d" % [
-			arme, roundi(part * 100.0), entiers, tous, durees.size(), "-".join(durees.map(func(d: float) -> String: return "%.0f" % d)), attente, morts])
+		print("ORAGES CHIFFRES %s : coups entiers %d %% (%d sur %d), gagné %d sur %d en %s s, attente la plus longue %.0f s, morts %d" % [
+			arme, roundi(part * 100.0), entiers, tous, durees.size(), int(_parties[arme]), "-".join(durees.map(func(d: float) -> String: return "%.0f" % d)), attente, morts])
 		_verifier(part > 0.5, "%s : plus de la moitié des coups comptent entiers (%d %%)" % [arme, roundi(part * 100.0)])
 		_verifier(attente <= 20.5, "%s : jamais plus de 20 s sans rien à faire (%.0f s)" % [arme, attente])
-		_verifier(durees.size() >= 2, "%s : le pilote gagne au moins 2 fois sur 5 (%d)" % [arme, durees.size()])
+		_verifier(durees.size() * 5 >= int(_parties[arme]) * 2, "%s : le pilote gagne au moins 2 fois sur 5 (%d sur %d)" % [arme, durees.size(), _parties[arme]])
 		var milieu: float = durees[durees.size() / 2] if not durees.is_empty() else 0.0
 		_verifier(milieu >= 105.0 and milieu <= 150.0, "%s : un combat gagné dure 1 min 45 à 2 min 30 (%.0f s au milieu)" % [arme, milieu])
 		morts_en_tout += morts

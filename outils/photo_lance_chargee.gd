@@ -73,17 +73,25 @@ func _lancer() -> void:
 		if zone["sur"] in _lieu.lances:
 			sur_une_lance[0] = true
 	_lieu.tombee.connect(guetter)
+	_camera = Camera3D.new()
+	_camera.fov = 55.0
+	_scene.add_child(_camera)
 	await _attendre(1.0)
 	sur_une_lance[0] = false
+	# Dès que l'éclair est annoncé sur une lance, la caméra se place à douze mètres d'elle, du
+	# côté du héros, d'où l'on voit la lance, l'éclair et le gardien ensemble.
+	var visee: Node3D = null
 	for i in 900:
+		if visee == null and not _lieu.zone.is_empty() and _lieu.zone["sur"] in _lieu.lances:
+			visee = _lieu.zone["sur"]
+			var pointe0 := visee.global_position + Vector3.UP * 1.5
+			_viser(_vue_degagee(pointe0, 12.0, 4.0, (la - visee.global_position) * Vector3(1, 0, 1)), pointe0 + Vector3.UP * 3.0)
+			_camera.make_current()
 		if sur_une_lance[0]:
 			break
 		await physics_frame
 	await _photographier("0-en-arrivant")
 	_lieu.tombee.disconnect(guetter)
-	_camera = Camera3D.new()
-	_camera.fov = 55.0
-	_scene.add_child(_camera)
 	_camera.make_current()
 
 	# Le héros à côté de lui : le combat commence, le premier éclair va sur une lance.
@@ -103,7 +111,7 @@ func _lancer() -> void:
 	var dehors := (lance.global_position - _gardien.global_position) * Vector3(1, 0, 1)
 	var cote := dehors.normalized().cross(Vector3.UP)
 	var pointe := lance.global_position + Vector3.UP * 2.0
-	_viser(pointe + (cote * 0.8 + dehors.normalized() * 0.6).normalized() * 30.0 + Vector3.UP * 7.0, pointe)
+	_viser(_vue_degagee(pointe, 30.0, 5.0, cote * 0.8 + dehors.normalized() * 0.6), pointe)
 	await _attendre(0.6)
 	await _photographier("1-lance-chargee-a-30-m")
 
@@ -118,11 +126,12 @@ func _lancer() -> void:
 	_tenir()
 	# Il marche vers lui ; de dos, un peu au-dessus de l'épaule.
 	var vers := ((_gardien.global_position - lance.global_position) * Vector3(1, 0, 1)).normalized()
-	_joueur.global_position = _gardien.global_position - vers * 6.0 + Vector3.UP * 0.3
+	# Près du milieu : la caméra ne tombe pas dans l'anneau des lances (10,5 m).
+	_joueur.global_position = _gardien.global_position - vers * 4.0 + Vector3.UP * 0.3
 	_joueur.cap = atan2(vers.x, vers.z)
 	_joueur.reset_physics_interpolation()
 	await _attendre(0.6)
-	var dos := _joueur.global_position - vers * 5.0 + vers.cross(Vector3.UP) * 1.6 + Vector3.UP * 2.6
+	var dos := _joueur.global_position - vers * 3.2 + vers.cross(Vector3.UP) * 1.0 + Vector3.UP * 2.2
 	_viser(dos, _joueur.global_position + vers * 4.0 + Vector3.UP * 1.4)
 	_joueur.get_node("CombatJoueur").coup_porte.emit(_gardien, 1)
 	await _photographier("2-heros-porte-l-eclair")
@@ -137,6 +146,20 @@ func _tenir() -> void:
 	_gardien.global_position = _gardien.centre
 	_lieu._retirer_l_annonce()
 	_lieu._prochaine = 1000.0
+
+
+# Un point à « loin » mètres de « vers », à « haut » mètres plus haut, d'où rien ne cache
+# « vers » : d'abord dans la direction « sens », puis en tournant autour.
+func _vue_degagee(vers: Vector3, loin: float, haut: float, sens: Vector3) -> Vector3:
+	var espace := _scene.get_world_3d().direct_space_state
+	var depart := sens.normalized() if sens.length() > 0.01 else Vector3.BACK
+	for i in 16:
+		var de := vers + depart.rotated(Vector3.UP, floorf((i + 1) / 2.0) * (1.0 if i % 2 == 0 else -1.0) * TAU / 16.0) * loin + Vector3.UP * haut
+		var rayon := PhysicsRayQueryParameters3D.create(de, vers)
+		var touche := espace.intersect_ray(rayon)
+		if touche.is_empty() or (touche["position"] as Vector3).distance_to(vers) < 1.5:
+			return de
+	return vers + depart * loin + Vector3.UP * haut
 
 
 func _viser(de: Vector3, vers: Vector3) -> void:
