@@ -8,7 +8,8 @@ extends SceneTree
 ## cadres se croisent, c'est un échec, avec leurs noms, leurs textes et l'heure.
 
 const DUREE_S := 45.0  # après l'ouverture de la carte
-const TAILLE_MIN := 18  # les titres et leurs sous-titres ; pas les petits chiffres
+const TAILLE_TITRE := 18  # un titre ; l'autre texte peut être plus petit
+const TAILLE_MIN := 10
 const OPAQUE := 0.15
 
 var _echecs := 0
@@ -33,17 +34,24 @@ func _lancer() -> void:
 	var debut := Time.get_ticks_msec()
 	var vus := {}  # paire -> première fois
 	var images := 0
+	var photo := false
 	while (Time.get_ticks_msec() - debut) / 1000.0 < DUREE_S:
 		await process_frame
 		images += 1
 		if current_scene == null:
 			continue
 		var textes := _textes_visibles()
+		if not photo and textes.any(func(t: Label) -> bool: return t.text.begins_with("Quête 1")):
+			photo = true
+			print("Au premier titre, les textes à l'écran :")
+			for t in textes:
+				print("  %s « %s » %s, taille %d" % [_nom(t), t.text.left(60), t.get_global_rect(), t.get_theme_font_size("font_size")])
 		for i in textes.size():
 			for j in range(i + 1, textes.size()):
 				var a: Label = textes[i]
 				var b: Label = textes[j]
-				if not a.get_global_rect().intersects(b.get_global_rect()):
+				if maxi(a.get_theme_font_size("font_size"), b.get_theme_font_size("font_size")) < TAILLE_TITRE \
+						or not a.get_global_rect().intersects(b.get_global_rect()):
 					continue
 				var cle := "%s / %s" % [_nom(a), _nom(b)]
 				if not vus.has(cle):
