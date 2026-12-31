@@ -31,6 +31,7 @@ const ETAPES := ["longue_vue", "vorndrak", "livre"]
 const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 const RIVE := Vector3(60.0, 0.0, -104.0)   # « lieu » des deux étapes
 const PRE := Vector3(48.0, 0.0, -98.0)     # la place dégagée, à l'écart de l'escalier des îles
+const A_TERRE := Vector3(20.0, 3.0, -62.0)  # la prairie, au sud des îles : rien au-dessus (047096, 047389)
 const REACTION := 0.35
 const MARGE := 0.9
 const PARADE_S := 0.2          # l'or plein dure 0,35 s (runes_boss.json, « fenetre_s »)
@@ -151,16 +152,35 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		_noter("étape %s %s en %d s, vie au plus bas %d %%" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"]])
 		_portes = null
 		return
-	if _mains != null:
-		_mains.lacher_tout()
 	if _mains_iles != null:
 		_mains_iles.lacher_tout()
+	if _cle.ends_with("/vorndrak"):
+		await _se_poser_au_sol()
+	if _mains != null:
+		_mains.lacher_tout()
 	bilan = {"etape": _cle, "finie": _etape_passee(), "mort": not _vivant(), "echec": _echec, "duree_s": roundi(_temps - _depart),
 		"vols": _vols, "en_l_air_s": roundi(_en_l_air_s), "coups_recus": _coups, "vie_au_plus_bas": roundi(_bas * 100.0),
 		"vie_vorndrak": roundi(_dragon_bas * 100.0), "esquives": _esquives.duplicate(), "bues": _vivres.bues, "gestes": _mains.gestes.duplicate()}
 	_noter("étape %s %s en %d s : %d vols, %d s en l'air, Vorndrak à %d %% au plus bas, héros à %d %% au plus bas, %d coups reçus%s" % [_cle,
 		"finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], _vols, bilan["en_l_air_s"], bilan["vie_vorndrak"],
 		bilan["vie_au_plus_bas"], _coups, " ; " + _echec if _echec != "" else ""])
+
+
+# Vorndrak meurt et l'étape passe, le héros encore à soixante mètres de haut. Sans direction, il se
+# posait sur le flanc d'une île, d'où un pas le tuait (047673, 048163). Il plane jusqu'à terre.
+func _se_poser_au_sol() -> void:
+	var vol: Node = _heros.get_node("VolPlane") if _vivant() else null
+	if vol == null or not vol.actif():
+		return
+	var images := 0
+	while _vivant() and vol.actif() and images < 60 * 45:
+		_mains.tourner_vers(A_TERRE)
+		_mains.aller_vers(A_TERRE)
+		_mains.appliquer(1.0 / 60.0)
+		images += 1
+		await _arbre.physics_frame
+	_mains.lacher_tout()
+	_noter("Vorndrak mort, il plane %.0f s et se pose en %s" % [images / 60.0, _heros.global_position.snappedf(1.0) if _vivant() else "?"])
 
 
 # --- Une image -----------------------------------------------------------------------------
