@@ -107,11 +107,16 @@ func aller(but: Vector3) -> bool:
 		_vole = true
 		_vole_a = _temps
 		_la = suivante
-		_courir_vers(suivante)
+		_mains.arreter()  # il ne court qu'une fois en l'air (_en_l_air)
 	return false
 
 
 func _en_l_air(joueur: CharacterBody3D, ici: Vector2) -> void:
+	# Un îlot qui s'enfonce perd ses pieds une image : le saut ne partait pas, et sa course le menait dans
+	# le trou (047133). Tant qu'il touche le sol, il ne bouge pas ; pas parti, il recommence.
+	if _temps - _vole_a <= 0.25 and joueur.is_on_floor():
+		_mains.arreter()
+		return
 	if _temps - _vole_a > 0.25 and joueur.is_on_floor():
 		_vole = false
 		_route.clear()  # d'où il est tombé, il refait sa route

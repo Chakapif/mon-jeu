@@ -148,6 +148,9 @@ func _noter_les_chiffres() -> void:
 	if etape == _etape_vue:
 		return
 	_etape_vue = etape
+	# D'une plateforme à la dalle, d'un duel à l'arche : aucune touche ne passe. Sorti de l'eau avec
+	# « descendre » enfoncée, tout ce qui s'incante était coupé jusqu'à la mort (047133).
+	_mains.lacher_tout()
 	_mains.noter("étape du combat : %s" % _etat())
 
 
