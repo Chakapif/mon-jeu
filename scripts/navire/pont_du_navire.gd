@@ -217,7 +217,9 @@ func poser_la_cloche(fiche: Dictionary) -> void:
 	add_child(_cloche)
 	var bronze: Node3D = CLOCHE.instantiate()
 	bronze.scale = Vector3.ONE * CLOCHE_ECHELLE
-	get_node("/root/Debug").noter("objets", "Cloche du navire : modèle %s (remplace quaternius/chateau/cloche.glb)" % CLOCHE.resource_path.get_file())
+	var debug := get_node_or_null("/root/Debug") if is_inside_tree() else null
+	if debug != null:
+		debug.noter("objets", "Cloche du navire : modèle %s (remplace quaternius/chateau/cloche.glb)" % CLOCHE.resource_path.get_file())
 	var terni := StandardMaterial3D.new()
 	terni.albedo_color = Color(0.13, 0.15, 0.12)
 	terni.metallic = 0.6
