@@ -90,7 +90,3 @@ func fin(pilote, etape: Dictionary) -> void:
 # Ce qu'on frappe sur lui : la cible que le script de l'étape (morvan_devant.gd) a posée.
 func _morvan(_pilote) -> Node3D:
 	return _mains.du_script_d_etape("_cible") as Node3D
-	for enfant in corps.get_children():
-		if enfant is Node3D and enfant.has_signal("blesse"):
-			return enfant
-	return null
