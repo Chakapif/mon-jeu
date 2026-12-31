@@ -124,6 +124,7 @@ De même le train et son chauffeur (`quaternius/train`).
 Le reste de la gare de la carte d'essai (`gare/` : quai, grumes, panneau, lanternes, caisses, tonneaux) est fait par nous,
 avec des matières et des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
+Le décor du labyrinthe (`lieux/labyrinthe`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
 Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
