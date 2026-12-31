@@ -316,6 +316,8 @@ func _lancer() -> void:
 			_combat_ancien = true
 		elif mot == "essai_rampe":
 			_essai_rampe = true
+		elif mot.begins_with("essai="):
+			_essai_n = mot.substr(6)
 		elif mot == "essai_marche":
 			_essai_marche = true
 		elif mot == "combat=facon":
@@ -2887,6 +2889,10 @@ func _combattre(cible: Node3D) -> bool:
 	if _combats <= 3 or _combats % 10 == 0 or _arme_notee != str(_personnage().equipement.obtenir("arme")):
 		_arme_notee = str(_personnage().equipement.obtenir("arme"))
 		_noter("combat n° %d contre %s : arme tenue « %s »" % [_combats, cible.name if is_instance_valid(cible) else "?", _arme_notee])
+	if is_instance_valid(cible):
+		_dernier_combat = {"ennemi": "%s%s (%s)" % [str(cible.get("id_pnj")) if cible.get("id_pnj") != null else cible.name,
+			(", " + str(cible.get_meta("origine"))) if cible.has_meta("origine") else "", _arrondi(cible.global_position)],
+			"vie": "%d %%" % roundi(_part_de_vie() * 100), "eveilles": _nombre_eveilles(15.0), "provisions": _provisions()}
 	var id_c := cible.get_instance_id() if is_instance_valid(cible) else 0
 	_combats_contre[id_c] = int(_combats_contre.get(id_c, 0)) + 1
 	if int(_combats_contre[id_c]) > 10:
@@ -3652,6 +3658,14 @@ func _tomber(raison: String) -> void:
 	_noter("MORT n° %d | quête %s, étape %s | %d s dans la quête | %d de suite à cette étape | arme « %s » | %s" % [
 		_morts_traversee, id_q, _cle_en_cours, roundi(_temps - float(_debut_de_quete.get(id_q, _debut_quete))),
 		_morts_de_suite, str(_personnage().equipement.obtenir("arme")) if _joueur_commun != null else "?", raison])
+	var c := _dernier_combat
+	var texte := "MORT | %s | %s, %s | %s | vie au début du combat %s, %s ennemi(s) éveillé(s) à 15 m, %s provision(s) au sac | %s" % [
+		_essai_n if _essai_n != "" else _commit, id_q, _cle_en_cours.get_slice("/", 1), c.get("ennemi", "?"),
+		c.get("vie", "?"), c.get("eveilles", "?"), c.get("provisions", "?"), raison.replace("|", "/")]
+	print(texte)
+	if _journal != null:
+		_journal.store_line(texte)
+		_journal.flush()
 	if _images:
 		_image.call_deferred("mort-%02d-%s" % [_morts_traversee, id_q])
 
@@ -3782,6 +3796,8 @@ func _ligne_tableau(fiche: Dictionary) -> void:
 
 var _durees_de_quete := {}         # identifiant de quête -> durée de la quête réussie, en s
 var _ids_finis: PackedStringArray = []  # les quêtes réussies, par identifiant
+var _dernier_combat := {}          # au début du dernier combat : l'ennemi, la vie, les éveillés, les provisions
+var _essai_n := ""                 # essai=<numéro> : le numéro de l'essai, pour les lignes MORT
 var _morts_a_la_fin_de := {}       # identifiant de quête -> morts de la traversée quand elle a fini
 
 
@@ -4411,6 +4427,20 @@ func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 		# place, il les bat ; une bête à terre (loup_de_la_carte.gd), il va à côté (F ensuite).
 		var ou := Vector3(float(lieu[0]), 0.0, float(lieu[2]))
 		_noter("étape %s : il va où dit la fiche, %s" % [cle, ou])
+		# Gardée (le loup : trois morts autour), il ne va pas les chercher : une étape en chemin
+		# passe seule, et 043592 y a perdu trois héros neufs. Il ne se bat que s'ils le poursuivent.
+		var gardes := 0
+		for e in get_nodes_in_group("ennemis"):
+			if e is Node3D and is_instance_valid(e) and e.has_method("est_vivant") and e.est_vivant() and not _mannequin(e) \
+					and (e as Node3D).global_position.distance_to(ou) < 16.0:
+				gardes += 1
+		if gardes > 0:
+			_noter("étape %s : %d gardien(s) autour : il ne s'y frotte pas, il passe à la suite" % [cle, gardes])
+			await _se_defendre(null)
+			var d0: Array = regle.get("depasse", [])
+			if d0.size() >= 2:
+				await _aller_au_point(Vector3(float(d0[0]), 0.0, float(d0[1])), float(d0[2]) * 0.5 if d0.size() > 2 else 10.0)
+			return "chose prise sur le chemin : gardée, laissée"
 		await _aller_au_point(ou, 3.0)
 		for t: Node in get_nodes_in_group("tremplin"):
 			if t is Node3D and is_instance_valid(t) and (t as Node3D).global_position.distance_to(ou) < 10.0 \
@@ -4419,14 +4449,6 @@ func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 				await _aller_au_point((t as Node3D).global_position, 0.5)
 				await _attendre(3.0)
 				break
-		for garde in 12:
-			if der.cle_de_l_etape() != cle or _fini_sur_mort:
-				return "chose prise sur le chemin : faite (en y allant)"
-			var e := _ennemi_proche(16.0)
-			if e == null:
-				break
-			_noter("étape %s : %s garde la place, il le bat" % [cle, e.name])
-			await _combattre(e)
 		var bete := _bete_a_terre(ou, 25.0)
 		if bete != null and der.cle_de_l_etape() == cle:
 			_noter("étape %s : une bête à terre, à %.1f m : il va à côté" % [cle, _distance(bete)])
