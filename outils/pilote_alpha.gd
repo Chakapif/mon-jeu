@@ -2037,10 +2037,53 @@ func _ce_que_le_pilote_ne_sait_pas(etape: Dictionary) -> String:
 	return ""
 
 
+## La gorge du grand siège (quête 11) : ni le « lieu » de la fiche ni le repère de la minimap n'y
+## valent (046908 : deux minutes à pousser un mur, vers (-75, -203)).
+func _sur_une_autre_carte() -> bool:
+	return _scene != null and is_instance_valid(_scene) and _scene.scene_file_path != str(Cartes.CARTES["essai"]["scene"])
+
+
+## Le coffre de l'aube (grand_siege/coffre_de_l_aube.gd) : il y va, F, un clic sur une pièce (l'arbalète si
+## elle y est, sinon la première), « Prendre ». Comme un joueur : les boutons de la fenêtre.
+func _coffre_de_l_aube(der, cle: String) -> String:
+	var coffre: Node3D = null
+	var depuis := _temps
+	while _temps - depuis < 30.0 and der.cle_de_l_etape() == cle and not _fini_sur_mort:
+		coffre = root.find_child("CoffreDeLAube", true, false) as Node3D
+		if coffre != null:
+			break
+		await _attendre(1.0)
+	if coffre == null or der.cle_de_l_etape() != cle:
+		return "coffre de l'aube : aucun ici"
+	await _aller_vers(coffre, 2.0, 90.0)
+	for fois in 4:
+		if der.cle_de_l_etape() != cle or _fini_sur_mort or not is_instance_valid(coffre):
+			break
+		if not coffre.fenetre.est_ouverte():
+			await _appuyer(KEY_F)
+			await _attendre(0.8)
+		if not coffre.fenetre.est_ouverte():
+			await _aller_vers(coffre, 1.4, 20.0)
+			continue
+		var cases: Array = coffre.fenetre.liste.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and not b.disabled)
+		if not cases.is_empty():
+			var laquelle := maxi(0, (coffre.objets as Array).find_custom(func(o: String) -> bool: return o.begins_with("arbalete")))
+			await _clic((cases[mini(laquelle, cases.size() - 1)] as Button).get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+			await _attendre(0.4)
+		var prendre: Button = coffre.fenetre.bouton_prendre
+		_noter("coffre de l'aube : %d pièce(s) %s, « Prendre » %s" % [cases.size(), ", ".join(PackedStringArray(coffre.objets)), "grisé" if prendre.disabled else "cliqué"])
+		if not prendre.disabled:
+			await _clic(prendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+			await _attendre(1.0)
+	return "coffre de l'aube, %s" % ("vidé" if der.cle_de_l_etape() != cle else "PAS vidé")
+
+
 ## Où se passe l'étape : son « lieu », son personnage, le donneur de la quête, ou le repère de
 ## secours de l'histoire ; Vector3.INF si rien ne le dit.
 func _but_de_l_etape(etape: Dictionary) -> Vector3:
 	var Recit = load("res://scripts/histoire/recit.gd")
+	if _sur_une_autre_carte():
+		return Vector3.INF  # le « lieu » des fiches est écrit pour la carte d'essai
 	if etape.get("lieu") is Array:
 		return Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
 	if etape.has("qui") and _pnj(Recit.pnj_de(str(etape["qui"]))) != null:
@@ -2235,7 +2278,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		fait = "marché au repère de secours"
 	# Le repère du but (ecran_histoire.gd, groupe « but_histoire ») : là où la minimap envoie.
 	var but := get_first_node_in_group("but_histoire") as Node3D
-	if type != "secours" and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle) \
+	if cle == "11_la_nuit_du_grand_siege/coffre" and _traversee != "":
+		return await _coffre_de_l_aube(der, cle)
+	if type != "secours" and not _sur_une_autre_carte() and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle) \
 			and not cle in ["04_le_phare/sommet", "04_le_phare/allumer"]:  # au milieu de la tour : on monte par la rampe du dehors
 		_noter("repère du but en %s, %s : il y va" % [_arrondi(but.global_position), _cote_et_distance(but.global_position)])
 		await _aller_au_point(but.global_position, 3.0)
