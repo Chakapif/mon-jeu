@@ -55,12 +55,13 @@
 		"_armure": "Hors de la fenêtre, « hors_fenetre_part » des dégâts passe quand même (jamais zéro). Dans la fenêtre : tout, et « double_avec_l_eclair » fois pour qui porte l'éclair. Un coup de qui porte l'éclair le fend pour « fend_par_l_eclair_s ». Un sort parti pendant la fenêtre compte encore entier « grace_s » après.",
 		"armure": {"hors_fenetre_part": 0.3, "double_avec_l_eclair": 2.0, "fend_par_l_eclair_s": 9.0, "grace_s": 3.0},
 		"impact_du_geste_s": 1.3,
-		"fautes": {"majeure": 0.25, "mineure": 0.15},
+		"_fautes": "Part de la vie du héros qu'un coup reçu enlève. « lourde » : ses poings, et la foudre sur qui porte une lance ou l'éclair.",
+		"fautes": {"lourde": 0.4, "majeure": 0.25, "mineure": 0.15},
 		"_revers": "Le seul qui se pare, si le bouclier est prêt « reaction_s » avant et la main libre. Paré, il titube « pare_s » : le temps d'aller planter une lance.",
 		"reaction_s": 0.35,
 		"coups": {
 			"revers": {"geste_du_heros": "parer", "forme": "rond", "de_m": 0.0, "a_m": 4.0, "portee_m": 4.6, "annonce_s": 1.0, "apres_s": 0.8, "pare_s": 2.4, "faute": "mineure", "recul_m": 2.5},
-			"poings": {"forme": "rond", "de_m": 0.0, "a_m": 5.0, "devant_m": 2.6, "portee_m": 3.0, "annonce_s": 1.1, "apres_s": 1.0, "faute": "majeure", "recul_m": 3.0},
+			"poings": {"forme": "rond", "de_m": 0.0, "a_m": 5.0, "devant_m": 2.6, "portee_m": 3.0, "annonce_s": 1.1, "apres_s": 1.0, "faute": "lourde", "recul_m": 3.0},
 			"onde": {"forme": "bande", "de_m": 5.0, "a_m": 13.0, "devant_m": 1.0, "portee_m": 13.0, "largeur_m": 2.6, "annonce_s": 1.2, "apres_s": 0.9, "faute": "mineure", "recul_m": 2.0}
 		},
 		"jette_sous": 0.5,

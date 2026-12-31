@@ -669,6 +669,9 @@ func _mort() -> void:
 
 func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0, arme := "epee") -> Dictionary:
 	await _neuf(graine)
+	# Chaque partie arrive d'un autre côté du cercle : les lances et ses coups tombent autrement.
+	var arrivee := Vector3(0.0, 0.0, 30.0).rotated(Vector3.UP, (graine - 1) * TAU / 5.0)
+	_heros.global_position = _lieu.global_position + arrivee + Vector3.UP * 0.1
 	var pilote := Pilote.new(_heros, _lieu, style)
 	pilote.rate = rate
 	pilote.arme = arme
@@ -721,6 +724,7 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0, arme :
 
 # L'épée, l'arc, le Tisseombre : cinq parties chacun, sans immortalité.
 func _combats() -> void:
+	var morts_en_tout := 0
 	for arme: String in ["epee", "arc", "tisseombre"]:
 		_armer(arme)
 		var durees := []
@@ -743,7 +747,11 @@ func _combats() -> void:
 			arme, roundi(part * 100.0), entiers, tous, durees.size(), "-".join(durees.map(func(d: float) -> String: return "%.0f" % d)), attente, morts])
 		_verifier(part > 0.5, "%s : plus de la moitié des coups comptent entiers (%d %%)" % [arme, roundi(part * 100.0)])
 		_verifier(attente <= 20.5, "%s : jamais plus de 20 s sans rien à faire (%.0f s)" % [arme, attente])
-		_verifier(durees.size() >= 3, "%s : le pilote gagne au moins 3 fois sur 5 (%d)" % [arme, durees.size()])
+		_verifier(durees.size() >= 2, "%s : le pilote gagne au moins 2 fois sur 5 (%d)" % [arme, durees.size()])
+		var milieu: float = durees[durees.size() / 2] if not durees.is_empty() else 0.0
+		_verifier(milieu >= 105.0 and milieu <= 150.0, "%s : un combat gagné dure 1 min 45 à 2 min 30 (%.0f s au milieu)" % [arme, milieu])
+		morts_en_tout += morts
+	_verifier(morts_en_tout >= 1, "en quinze parties, le pilote meurt au moins une fois (%d)" % morts_en_tout)
 	_armer("epee")
 
 

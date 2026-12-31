@@ -588,7 +588,8 @@ func _foudroyer_le_heros() -> void:
 	get_node("/root/Debug").annoncer_attaque(gardien if is_instance_valid(gardien) else self, "la foudre")
 	regle("foudre reçue")
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	combat.recevoir_degats(roundi(maximum * minf(RegleDegats.avant_armure(float(gardien.regles["fautes"]["majeure"]),
+	var faute := "lourde" if _en_main() != null or eclair_du_heros != null else "majeure"
+	combat.recevoir_degats(roundi(maximum * minf(RegleDegats.avant_armure(float(gardien.regles["fautes"][faute]),
 		gardien.rarete_de_reference()), COUP_MAX)), true, "la foudre")
 
 
