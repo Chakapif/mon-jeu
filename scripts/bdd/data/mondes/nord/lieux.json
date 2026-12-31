@@ -62,6 +62,7 @@
 	{"id": "volcan", "nom": "Le volcan au large", "genre": "repere", "x": -1432, "z": 334, "cap_deg": 278, "sol": "air", "y": -60, "discret": true, "scene": "res://scenes/mondes/volcan.tscn"},
 	{"id": "col_enneige", "nom": "Le col enneigé", "genre": "repere", "x": -103.5, "z": -300, "cap_deg": -16, "discret": true, "vu_m": 600, "scene": "res://scenes/mondes/col_enneige.tscn"},
 	{"id": "canyon_de_lave", "nom": "Le canyon de lave", "genre": "repere", "x": -485.8, "z": 3.0, "cap_deg": 106, "discret": true, "vu_m": 600, "scene": "res://scenes/mondes/canyon_de_lave.tscn", "reglages": {"part_de_vie": 0.15, "toutes_les_s": 1.0}},
+	{"id": "caverne_au_lac", "nom": "La caverne au lac", "genre": "repere", "x": -74, "z": -369, "cap_deg": 0, "discret": true, "vu_m": 600, "scene": "res://scenes/mondes/caverne_au_lac.tscn"},
 	{"id": "libre_nord", "nom": "Place libre", "genre": "vide", "x": -60, "z": -352, "rayon_m": 34, "sol": "plat"},
 	{"id": "libre_nord_ouest", "nom": "Place libre", "genre": "vide", "x": -470, "z": -140, "rayon_m": 36, "sol": "plat"},
 	{"id": "libre_ouest", "nom": "Place libre", "genre": "vide", "x": -330, "z": 40, "rayon_m": 36, "sol": "plat"},

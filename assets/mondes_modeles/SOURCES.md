@@ -17,3 +17,6 @@
 | `roches/neige_*.tres`, `roche_scan.gdshader`, `poudre_de_neige.gdshader` | faits ici (`outils/mondes/col_enneige.py`) : la roche scannée, son grain de près, la neige sur ce qui regarde le ciel ; la neige au vent |
 | `roches/lave_couleur.webp`, `lave_relief.webp`, `lave_hauteur.webp` | « Lava001 », https://ambientcg.com/a/Lava001 (Lennart Demes, ambientCG, CC0), réduites |
 | `roches/lave_*.tres`, `coulee_de_lave.gdshader` | faits ici (`outils/mondes/canyon_de_lave.py`) : les roches brûlées, la cendre dessus ; la coulée, croûte et fissures en fusion |
+| `roches/paroi_ecailles*` | https://polyhaven.com/a/mountainside (Poly Haven, CC0), allégée |
+| `roches/stalactites.glb`, `stalagmites.glb`, `colonne.glb` | faits ici, sans modèle extérieur (brouillons de `chantier-paysages-nord-brouillons`) |
+| `caverne_au_lac.glb`, `roches/grotte_*.tres`, `eau_de_grotte.gdshader`, `chute_d_eau.gdshader` | faits ici (`outils/mondes/caverne_au_lac.py`) : le sol, la voûte et le flanc de la caverne ; l'eau noire du lac, la cascade |

@@ -1,0 +1,378 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/caverne_au_lac.glb" id="g"]
+[ext_resource type="Shader" path="res://assets/mondes_modeles/eau_de_grotte.gdshader" id="eau"]
+[ext_resource type="Shader" path="res://assets/mondes_modeles/chute_d_eau.gdshader" id="chute"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/grotte_ecailles.tres" id="m_grotte_ecailles"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/grotte_pierre.tres" id="m_grotte_pierre"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/grotte_rochers_1.tres" id="m_grotte_rochers_1"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/grotte_rochers_2.tres" id="m_grotte_rochers_2"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/grotte_strates.tres" id="m_grotte_strates"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_fracturee.tres" id="m_neige_fracturee"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_rochers_1.tres" id="m_neige_rochers_1"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_rochers_2.tres" id="m_neige_rochers_2"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_strates.tres" id="m_neige_strates"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/grotte_flanc.tres" id="m_grotte_flanc"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/colonne.glb" id="r_colonne"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/falaise_fracturee.glb" id="r_falaise_fracturee"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/paroi_ecailles.glb" id="r_paroi_ecailles"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/paroi_strates.glb" id="r_paroi_strates"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/rochers_1.glb" id="r_rochers_1"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/rochers_2.glb" id="r_rochers_2"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/stalactites.glb" id="r_stalactites"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/stalagmites.glb" id="r_stalagmites"]
+
+[sub_resource type="FastNoiseLite" id="Rides"]
+frequency = 0.02
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="Ondes"]
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+width = 256
+height = 256
+noise = SubResource("Rides")
+
+[sub_resource type="ShaderMaterial" id="Eau"]
+shader = ExtResource("eau")
+shader_parameter/ondes = SubResource("Ondes")
+
+[sub_resource type="PlaneMesh" id="Lac"]
+material = SubResource("Eau")
+size = Vector2(26, 24)
+
+[sub_resource type="ShaderMaterial" id="Chute"]
+shader = ExtResource("chute")
+shader_parameter/bruit = SubResource("Ondes")
+
+[sub_resource type="QuadMesh" id="Voile"]
+material = SubResource("Chute")
+size = Vector2(3.4, 14)
+
+[node name="CaverneAuLac" type="Node3D"]
+
+[node name="Peaux" parent="." instance=ExtResource("g")]
+
+[node name="Sol" parent="Peaux"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Voute" parent="Peaux"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Flanc" parent="Peaux"]
+material_override = ExtResource("m_grotte_flanc")
+
+[node name="Roche1" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.085713, 0, 0.81551, 0, 0.82, 0, -0.81551, 0, 0.085713, -15.00, -0.80, -3.04)
+
+[node name="Roche" parent="Roche1"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche2" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.23429, 0, 0.81707, 0, 0.85, 0, -0.81707, 0, 0.23429, -15.50, -0.80, -16.72)
+
+[node name="Roche" parent="Roche2"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche3" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.085713, 0, -0.81551, 0, 0.82, 0, 0.81551, 0, 0.085713, 16.00, -0.80, -3.04)
+
+[node name="Roche" parent="Roche3"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche4" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.26266, 0, -0.8084, 0, 0.85, 0, 0.8084, 0, 0.26266, 16.50, -0.80, -16.72)
+
+[node name="Roche" parent="Roche4"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche5" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.77624, 0, 0.19354, 0, 0.8, 0, -0.19354, 0, 0.77624, -7.00, -0.80, -25.84)
+
+[node name="Roche" parent="Roche5"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche6" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.78252, 0, -0.16633, 0, 0.8, 0, 0.16633, 0, 0.78252, 9.00, -0.80, -26.60)
+
+[node name="Roche" parent="Roche6"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche7" parent="." instance=ExtResource("r_paroi_strates")]
+transform = Transform3D(0.93969, 0.32528, 0.10569, 0, 0.30902, -0.95106, -0.34202, 0.8937, 0.29038, -8.50, 11.50, 3.00)
+
+[node name="Roche" parent="Roche7"]
+material_override = ExtResource("m_grotte_strates")
+
+[node name="Roche8" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.75175, 0.27362, 1.6754e-17, 0, 4.8986e-17, -0.8, -0.27362, 0.75175, 4.6032e-17, 4.00, 14.50, -6.08)
+
+[node name="Roche" parent="Roche8"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche9" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.82104, -0.22, -1.3471e-17, 0, 5.2047e-17, -0.85, 0.22, 0.82104, 5.0274e-17, -7.00, 14.20, -13.68)
+
+[node name="Roche" parent="Roche9"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche10" parent="." instance=ExtResource("r_paroi_ecailles")]
+transform = Transform3D(0.84173, 0.1183, 7.2436e-18, 0, 5.2047e-17, -0.85, -0.1183, 0.84173, 5.1541e-17, 8.00, 15.00, -19.76)
+
+[node name="Roche" parent="Roche10"]
+material_override = ExtResource("m_grotte_ecailles")
+
+[node name="Roche11" parent="." instance=ExtResource("r_rochers_1")]
+transform = Transform3D(0.44848, 0.061828, 1.2186, 0.067871, 1.2951, -0.090683, -1.2183, 0.094907, 0.44354, -8.00, 0.86, 1.00)
+
+[node name="Roche" parent="Roche11"]
+material_override = ExtResource("m_grotte_rochers_1")
+
+[node name="Roche12" parent="." instance=ExtResource("r_rochers_2")]
+transform = Transform3D(-0.26047, -0.10305, 1.4736, 0, 1.4963, 0.10463, -1.4772, 0.01817, -0.25984, 9.50, 1.18, 1.00)
+
+[node name="Roche" parent="Roche12"]
+material_override = ExtResource("m_grotte_rochers_2")
+
+[node name="Roche13" parent="." instance=ExtResource("r_rochers_1")]
+transform = Transform3D(1.1591, 0, 0.31058, 0, 1.2, 0, -0.31058, 0, 1.1591, 5.00, 0.11, -18.24)
+
+[node name="Roche" parent="Roche13"]
+material_override = ExtResource("m_grotte_rochers_1")
+
+[node name="Roche14" parent="." instance=ExtResource("r_rochers_2")]
+transform = Transform3D(0.65, 0, 1.1258, 0, 1.3, 0, -1.1258, 0, 0.65, -10.00, 0.75, -15.20)
+
+[node name="Roche" parent="Roche14"]
+material_override = ExtResource("m_grotte_rochers_2")
+
+[node name="Roche15" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.20988, 0.1615, 1.3451, -0.037986, 3.8109, -0.052437, -1.3458, -0.08238, 0.21125, -9.00, 4.45, -2.28)
+
+[node name="Roche" parent="Roche15"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche16" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.4626, -0.05277, -1.5158, -0.0070944, 1.2677, -0.07112, 1.5172, 0.022017, 0.46184, -5.50, 11.44, -6.84)
+
+[node name="Roche" parent="Roche16"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche17" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(-1.0095, -0.014132, 0.36268, 0.00068084, 1.2865, 0.036709, -0.36287, 0.04173, -1.0089, -1.50, 11.84, -3.80)
+
+[node name="Roche" parent="Roche17"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche18" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(-0.93439, 0.075535, -0.90076, 0.088484, 3.6233, -0.053032, 0.89681, -0.27879, -0.93327, 5.50, 6.10, -2.28)
+
+[node name="Roche" parent="Roche18"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche19" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.95386, 0.052954, 0.27087, -0.064375, 0.79325, -0.015615, -0.27131, -0.002047, 0.95602, 9.50, 10.77, -6.84)
+
+[node name="Roche" parent="Roche19"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche20" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(-0.86943, -0.061986, -0.91521, 0.0024862, 1.5135, -0.073548, 0.91666, -0.062897, -0.86785, 1.00, 11.92, -9.88)
+
+[node name="Roche" parent="Roche20"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche21" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.43928, -0.073006, 1.1637, 0.033359, 0.99507, 0.08495, -1.1668, 0.00096385, 0.44054, -9.50, 10.73, -12.16)
+
+[node name="Roche" parent="Roche21"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche22" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.46922, 0.098649, -0.85706, -0.047176, 1.1725, 0.067889, 0.8597, 0.010497, 0.47151, 6.50, 11.84, -13.68)
+
+[node name="Roche" parent="Roche22"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche23" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.59648, -0.035851, -0.85287, 0.020304, 2.9138, -0.0014229, 0.85273, -0.0443, 0.59661, -4.00, 7.96, -17.48)
+
+[node name="Roche" parent="Roche23"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche24" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(-1.4639, 0.060446, -0.071639, 0.076058, 1.1725, -0.0084309, 0.071108, -0.0096979, -1.4658, 10.50, 8.68, -18.24)
+
+[node name="Roche" parent="Roche24"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche25" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(-0.8548, -0.079243, 0.72863, -0.027745, 1.3472, 0.069197, -0.73109, 0.041524, -0.85455, 2.50, 9.44, -21.28)
+
+[node name="Roche" parent="Roche25"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche26" parent="." instance=ExtResource("r_stalactites")]
+transform = Transform3D(0.92681, -0.018146, -0.12449, 0.011749, 1.7764, 0.015741, 0.1243, -0.032611, 0.92672, -7.00, 7.35, -22.04)
+
+[node name="Roche" parent="Roche26"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche27" parent="." instance=ExtResource("r_stalagmites")]
+transform = Transform3D(-0.94793, 0, -0.73582, 0, 1.7, 0, 0.73582, 0, -0.94793, -8.80, 0.99, -7.22)
+
+[node name="Roche" parent="Roche27"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche28" parent="." instance=ExtResource("r_stalagmites")]
+transform = Transform3D(-0.97061, 0, -1.1436, 0, 2.4, 0, 1.1436, 0, -0.97061, 9.80, -0.02, -9.88)
+
+[node name="Roche" parent="Roche28"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche29" parent="." instance=ExtResource("r_stalagmites")]
+transform = Transform3D(-0.49044, 0, -0.98462, 0, 1, 0, 0.98462, 0, -0.49044, 4.50, 1.00, -20.14)
+
+[node name="Roche" parent="Roche29"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche30" parent="." instance=ExtResource("r_stalagmites")]
+transform = Transform3D(0.7589, 0, 1.0555, 0, 1.6, 0, -1.0555, 0, 0.7589, -7.50, 0.99, -18.24)
+
+[node name="Roche" parent="Roche30"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche31" parent="." instance=ExtResource("r_stalagmites")]
+transform = Transform3D(-0.83745, 0, 0.32966, 0, 1.1, 0, -0.32966, 0, -0.83745, 11.00, 0.90, -2.66)
+
+[node name="Roche" parent="Roche31"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche32" parent="." instance=ExtResource("r_colonne")]
+transform = Transform3D(2.0655, -0.11627, 1.5427, 0.14131, 2.896, 0, -1.7331, 0.097559, 1.8385, -11.30, -0.20, -10.00)
+
+[node name="Roche" parent="Roche32"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche33" parent="." instance=ExtResource("r_colonne")]
+transform = Transform3D(-0.99343, -0.16565, 0.96418, -0.090683, 3.0924, 0, -0.83359, -0.139, -1.1491, 9.60, -0.30, -21.50)
+
+[node name="Roche" parent="Roche33"]
+material_override = ExtResource("m_grotte_pierre")
+
+[node name="Roche34" parent="." instance=ExtResource("r_falaise_fracturee")]
+transform = Transform3D(0.51683, 0, -0.18811, 0, 0.55, 0, 0.18811, 0, 0.51683, -18.00, -1.00, 12.00)
+
+[node name="Roche" parent="Roche34"]
+material_override = ExtResource("m_neige_fracturee")
+
+[node name="Roche35" parent="." instance=ExtResource("r_falaise_fracturee")]
+transform = Transform3D(0.51683, 0, 0.18811, 0, 0.55, 0, -0.18811, 0, 0.51683, 18.00, -1.00, 12.00)
+
+[node name="Roche" parent="Roche35"]
+material_override = ExtResource("m_neige_fracturee")
+
+[node name="Roche36" parent="." instance=ExtResource("r_paroi_strates")]
+transform = Transform3D(4.5812e-17, -0.74817, 0.052317, 0.75, 4.5924e-17, 0, -3.2035e-18, 0.052317, 0.74817, 1.20, 5.60, 13.60)
+
+[node name="Roche" parent="Roche36"]
+material_override = ExtResource("m_neige_strates")
+
+[node name="Roche37" parent="." instance=ExtResource("r_rochers_1")]
+transform = Transform3D(0.92011, -0.0077962, 0.77029, 0.062717, 1.1967, -0.062803, -0.76777, 0.088413, 0.91799, -8.00, -0.35, 22.00)
+
+[node name="Roche" parent="Roche37"]
+material_override = ExtResource("m_neige_rochers_1")
+
+[node name="Roche38" parent="." instance=ExtResource("r_rochers_2")]
+transform = Transform3D(-0.83175, 0.095781, 0.99449, 0.067944, 1.2964, -0.068037, -0.99678, 0.0084459, -0.83448, 8.50, -0.35, 23.00)
+
+[node name="Roche" parent="Roche38"]
+material_override = ExtResource("m_neige_rochers_2")
+
+[node name="Lac" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.72, -11.5)
+cast_shadow = 0
+mesh = SubResource("Lac")
+
+[node name="Cascade" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 7.5, -18.5)
+cast_shadow = 0
+mesh = SubResource("Voile")
+
+[node name="Torche" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 3.6, 8)
+light_color = Color(1, 0.56, 0.24, 1)
+light_energy = 3.5
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+distance_fade_length = 20.0
+
+[node name="Puits" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 11, -16)
+light_color = Color(0.62, 0.82, 1, 1)
+light_energy = 7
+omni_range = 24
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+distance_fade_length = 20.0
+
+[node name="Fond" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 4, -22)
+light_color = Color(0.45, 0.72, 0.95, 1)
+light_energy = 3
+omni_range = 17
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+distance_fade_length = 20.0
+
+[node name="Salle" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 6.5, -6)
+light_color = Color(0.55, 0.7, 0.86, 1)
+light_energy = 2
+omni_range = 20
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+distance_fade_length = 20.0
+
+[editable path="Peaux"]
+[editable path="Roche1"]
+[editable path="Roche2"]
+[editable path="Roche3"]
+[editable path="Roche4"]
+[editable path="Roche5"]
+[editable path="Roche6"]
+[editable path="Roche7"]
+[editable path="Roche8"]
+[editable path="Roche9"]
+[editable path="Roche10"]
+[editable path="Roche11"]
+[editable path="Roche12"]
+[editable path="Roche13"]
+[editable path="Roche14"]
+[editable path="Roche15"]
+[editable path="Roche16"]
+[editable path="Roche17"]
+[editable path="Roche18"]
+[editable path="Roche19"]
+[editable path="Roche20"]
+[editable path="Roche21"]
+[editable path="Roche22"]
+[editable path="Roche23"]
+[editable path="Roche24"]
+[editable path="Roche25"]
+[editable path="Roche26"]
+[editable path="Roche27"]
+[editable path="Roche28"]
+[editable path="Roche29"]
+[editable path="Roche30"]
+[editable path="Roche31"]
+[editable path="Roche32"]
+[editable path="Roche33"]
+[editable path="Roche34"]
+[editable path="Roche35"]
+[editable path="Roche36"]
+[editable path="Roche37"]
+[editable path="Roche38"]
