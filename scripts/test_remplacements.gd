@@ -5,10 +5,12 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_remplacements.gd
 ## Chaque remplaçant de data/remplacements.json existe, se charge, n'a pas plus de triangles
 ## que l'ancien, garde sa place et à peu près sa taille ; l'ancien fichier est toujours là.
-## Le remplacement s'écrit au journal, et la lande dessine bien les remplaçants.
+## Le remplacement s'écrit au journal, et la lande dessine bien les remplaçants. Sur la carte d'essai
+## seulement : la carte de jeu et Jeanzantest gardent les anciens.
 
 const Remplacements := preload("res://scripts/remplacements.gd")
 const Nature := preload("res://scripts/nature.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 
 var _echecs := 0
 
@@ -44,6 +46,13 @@ func _lancer() -> void:
 	var lignes: Array[String] = []
 	var debug: Node = root.get_node("Debug")
 	debug.ligne_notee.connect(func(l: String) -> void: lignes.append(l))
+	# La carte de jeu et Jeanzantest gardent les anciens : seule la carte d'essai remplace.
+	for carte: String in ["jeu", "jeanzantest"]:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		_verifier(not Remplacements.allume() and Remplacements.chemin("res://assets/nature/bloc_b.glb") == "res://assets/nature/bloc_b.glb",
+			"%s : rien n'est remplacé" % carte)
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	_verifier(Remplacements.allume(), "essai : les remplacements sont allumés")
 	var donnees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Remplacements.DONNEES))
 	for famille: String in donnees["familles"]:
 		var modeles: Dictionary = donnees["familles"][famille]["modeles"]
