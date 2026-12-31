@@ -1,16 +1,8 @@
 # alleger.py <motif dans $BANQUE> <sortie.glb> [triangles 250000] [image 2048] : ouvre le .zip s'il le faut, simplifie, images en WebP, un seul .glb sans extension de compression
 import sys,os,glob,json,struct,zipfile,subprocess,shutil
 from pathlib import Path
-from urllib.parse import unquote
-def verifier_chemins(f, racine):
-    """Tout fichier cité par le modèle doit être dans [racine] : une archive piégée ferait entrer un autre fichier de l'ordinateur."""
-    with open(f, "rb") as h:
-        b = h.read(20); j = json.loads(h.read(struct.unpack("<I", b[12:16])[0])) if b[:4] == b"glTF" else json.loads(b + h.read())
-    racine = Path(racine).resolve()
-    for x in j.get("buffers", []) + j.get("images", []):
-        u = unquote(x.get("uri", ""))
-        if u and not u.startswith("data:") and not (Path(f).resolve().parent / u).resolve().is_relative_to(racine):
-            sys.exit(f"chemin refusé, hors du dossier du modèle : {u}")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from chemins_surs import verifier_chemins  # noqa: E402
 B=os.environ['BANQUE']; m,s=sys.argv[1:3]; but=int(sys.argv[3]) if len(sys.argv)>3 else 250000; im=sys.argv[4] if len(sys.argv)>4 else '2048'
 f=max(glob.glob(f'{B}/{m}*')+glob.glob(f'{B}/*/{m}*')+glob.glob(f'{B}/*/*{m}*'),key=os.path.getsize); print('source',os.path.basename(f),os.path.getsize(f)>>20,'Mo')
 racine=os.path.dirname(os.path.abspath(f))

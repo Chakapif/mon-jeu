@@ -21,6 +21,8 @@ from PIL import Image
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(RACINE, "outils/mondes"))
 from images import ecrire_matieres, ecrire_relief  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from chemins_surs import verifier_chemins  # noqa: E402
 
 MONDE = json.load(open(RACINE + "/scripts/bdd/data/mondes/labyrinthe/monde.json"))
 PLAN = MONDE["plan"]
@@ -363,6 +365,7 @@ def images(originaux):
 def embarquer(dossier, nom, sortie, cote=512):
     """Un modèle Poly Haven (.gltf, .bin, images) en un seul .glb aux images réduites."""
     base = "%s/%s/" % (dossier, nom)
+    verifier_chemins(base + nom + ".gltf", base)
     doc = json.load(open(base + nom + ".gltf"))
     corps = open(base + doc["buffers"][0]["uri"], "rb").read()
     corps += b"\0" * (-len(corps) % 4)

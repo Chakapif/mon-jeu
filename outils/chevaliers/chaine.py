@@ -15,8 +15,9 @@ Il faut gltfpack ($GLTFPACK, ou ../outils/gltfpack/gltfpack à côté de la banq
 import json, os, re, shutil, subprocess, sys, zipfile
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); DEPOT = os.path.abspath(os.path.join(ICI, '..', '..')); BENKEI = os.path.join(ICI, '..', 'benkei')
-sys.path.insert(0, BENKEI)
+sys.path.insert(0, BENKEI); sys.path.insert(0, os.path.join(ICI, '..'))
 from au_sol import lire, acc, rot   # noqa: E402
+from chemins_surs import verifier_chemins   # noqa: E402
 
 # Les gestes que le jeu tire au sort pour un ennemi (outils/squelettes/exporter.py), ceux des coups à une et deux mains, du bouclier,
 # et l'attente des PNJ (Idle_A, pour un mercenaire). Tous viennent du squelette guerrier de KayKit, sauf Idle_A.
@@ -41,13 +42,16 @@ def lancer(*c):
 def source(f, dossier):
     """Le modèle de l'auteur : un .zip s'ouvre dans un dossier neuf, sans qu'aucun chemin n'en sorte."""
     f = os.path.expandvars(f)
-    if not f.endswith('.zip'): return f
+    if not f.endswith('.zip'):
+        if f.lower().endswith(('.gltf', '.glb')): verifier_chemins(f, os.path.dirname(os.path.abspath(f)))
+        return f
     d = os.path.join(dossier, 'source'); shutil.rmtree(d, ignore_errors=True); os.makedirs(d); z = zipfile.ZipFile(f); r = os.path.realpath(d)
     if not all(os.path.realpath(os.path.join(d, n)).startswith(r + os.sep) for n in z.namelist()): sys.exit('[chaine] zip refusé : un chemin sort du dossier')
     z.extractall(d)
     for n in z.namelist():
         if re.search(r'(?i)licen[cs]e', n): dire('licence de l\'archive :', ' '.join(open(os.path.join(d, n), errors='replace').read().split())[:300])
-    return next(os.path.join(a, x) for a, _, F in sorted(os.walk(d)) for x in sorted(F) if x.lower().endswith(('.gltf', '.glb')))
+    m = next(os.path.join(a, x) for a, _, F in sorted(os.walk(d)) for x in sorted(F) if x.lower().endswith(('.gltf', '.glb')))
+    verifier_chemins(m, d); return m
 
 
 def triangles(f):
