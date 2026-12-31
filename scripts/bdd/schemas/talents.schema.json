@@ -137,9 +137,18 @@
       "type": "string"
      },
      "demande": {
-      "type": "string"
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      }
      },
      "debloque": {
+      "type": "string"
+     },
+     "lu_par": {
       "type": "string"
      },
      "permet": {

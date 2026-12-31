@@ -62,12 +62,15 @@ func rafraichir() -> void:
 	var change: bool = _talents.changement_a_dire()
 	if change and _montre and _fenetre.visible:
 		_talents.changement_dit()  # il l'a lu, et il ouvre l'arbre
-	visible = (change or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
+	var remise: bool = _talents.barre_remise
+	visible = (change or remise or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
 	if not visible:
 		return
 	_montre = true
 	var points: int = _talents.points_restants()
 	texte.text = "%d point%s à placer, touche N" % [points, "s de talents" if points > 1 else " de talent"]
+	if remise:
+		texte.text = "Ta barre de sorts est remise en place." + ("\n" + texte.text if points > 0 else "")
 	if change:
 		texte.text = "L'arbre de talents a changé : tes points te sont rendus.\n" + texte.text
 		if not perdus.is_empty():
