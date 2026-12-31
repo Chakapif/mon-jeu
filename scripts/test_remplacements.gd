@@ -98,7 +98,9 @@ func _lancer() -> void:
 		var maille := nature.maillage(m)
 		var matiere := maille.surface_get_material(0) as ShaderMaterial
 		var image: Texture2D = matiere.get_shader_parameter("image")
-		_verifier(image != null and image.resource_path.contains("/namaqua/"), "lande, %s : l'image de son remplaçant" % m)
+		var nouveau := Remplacements.chemin(nature.reglages["dossier"] + m + ".glb")
+		_verifier(image != null and image.resource_path.get_base_dir() == nouveau.get_base_dir(),
+			"lande, %s : l'image de son remplaçant (%s)" % [m, image.resource_path if image != null else "aucune"])
 	nature.free()
 	print("\n%s : %d échec(s)" % ["ECHEC" if _echecs else "OK", _echecs])
 	quit(1 if _echecs else 0)
