@@ -30,6 +30,7 @@ var _nb_echecs := 0
 var _lignes: Array[String] = []   # le journal de partie (Debug.ligne_notee)
 var _dites: Array[String] = []    # les sous-titres (deroulement.dit)
 var _heros: CharacterBody3D
+var _gardes: Array[Node] = []     # les nœuds d'étape posés par _en_chemin(), rangés avant leur héros
 var _joueur_garde: Object
 
 
@@ -214,7 +215,15 @@ func _en_chemin(d: Deroulement) -> Node:
 	var garde: Node = (load(DU_RETOUR) as GDScript).new()
 	root.add_child(garde)
 	garde.commencer(d, d.etape_en_cours())
+	_gardes.append(garde)
 	return garde
+
+
+func _ranger_les_gardes() -> void:
+	for garde in _gardes:
+		if is_instance_valid(garde):
+			garde.free()
+	_gardes.clear()
 
 
 func _veiller(garde: Node, fois := 3) -> void:
@@ -262,7 +271,8 @@ func _tester_le_retour(d: Deroulement) -> void:
 	d.sur_trace("[tour] arrivé en haut : tour sud du dôme, 24 s après l'entrée")
 	await process_frame
 	_verifier(d.etape_en_cours().get("id", "") == "route", "monté au cristal : l'étape est faite, Maëlle attend (%s)" % d.etape_en_cours().get("id", ""))
-	sorcier.queue_free()
+	sorcier.free()
+	_ranger_les_gardes()
 	await process_frame
 
 
@@ -290,6 +300,7 @@ func _tester_le_retour_laisse() -> void:
 		"resté près de Maëlle sans monter : la tour est laissée, Maëlle parle (%s)" % d.etape_en_cours().get("id", ""))
 	_verifier(_au_journal("étape oeuf : déjà") and _au_journal("étape sorcier : déjà") and _au_journal("étape tour : laissé"), "au journal : chacune, et pourquoi")
 	ici.dragon = avant
+	_ranger_les_gardes()
 	_oublier(d)
 	joueur.free()
 	await process_frame
