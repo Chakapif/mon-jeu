@@ -29,6 +29,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const QUETE := "14_vorndrak"
 const ETAPES := ["longue_vue", "vorndrak"]
 const RIVE := Vector3(60.0, 0.0, -104.0)   # « lieu » des deux étapes
+const PRE := Vector3(48.0, 0.0, -98.0)     # la place dégagée, à l'écart de l'escalier des îles
 const REACTION := 0.35
 const MARGE := 0.9
 const PARADE_S := 0.2          # l'or plein dure 0,35 s (runes_boss.json, « fenetre_s »)
@@ -223,7 +224,7 @@ func _pas_sur(duel: Node) -> Vector3:
 			if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE] \
 					and Bulle.distance_a_plat(point, attaques.zone_centre) < float(attaques.reglages["pique"]["rayon_m"]) + MARGE:
 				cout += 4.0 * pas
-		cout += 1.2 * maxf(Bulle.distance_a_plat(ici + sens * 6.0, RIVE) - 14.0, 0.0)
+		cout += 1.2 * maxf(Bulle.distance_a_plat(ici + sens * 6.0, PRE) - 14.0, 0.0)
 		var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP, ici + sens * 5.0 + Vector3.UP)
 		rayon.exclude = [_heros.get_rid()]
 		if not espace.intersect_ray(rayon).is_empty():

@@ -68,7 +68,7 @@ func preparer(arrivee := Vector3.INF) -> String:
 			return manque
 		_points.append(arrivee)
 		_rang = 0
-		_au_sol = _joueur().global_position.distance_to(_points[1]) > 12.0 and not _sur_les_iles(iles)
+		_au_sol = _joueur().global_position.distance_to(_points[0]) > 4.0 and not _sur_les_iles(iles)
 		_mains.noter("montée au sommet des îles : %d points, jusqu'en %s" % [_points.size(), _arrondi(arrivee)])
 		return ""
 	var portail := portail_de(arbre)
@@ -81,7 +81,7 @@ func preparer(arrivee := Vector3.INF) -> String:
 	_points.append(portail.global_transform * Vector3(0.0, 0.0, -DEVANT_LE_PORTAIL_M))
 	_points.append(portail.global_position)
 	_rang = 0
-	_au_sol = _joueur().global_position.distance_to(_points[1]) > 12.0 and not _sur_les_iles(iles)
+	_au_sol = _joueur().global_position.distance_to(_points[0]) > 4.0 and not _sur_les_iles(iles)
 	_mains.noter("montée au portail noir : %d points, %s, du pied de l'escalier en %s au portail en %s" % [_points.size(),
 		"par les chemins de la carte d'abord" if _au_sol else "déjà sur les îles", _arrondi(_points[1]), _arrondi(portail.global_position)])
 	return ""
@@ -182,7 +182,8 @@ func jouer(delta: float) -> bool:
 		if Vector2(pied.x - ici.x, pied.z - ici.z).length() < 4.0:
 			_au_sol = false
 			_mains.noter("au pied de l'escalier des îles, en %s" % _arrondi(ici))
-		but = _prochain_pas(pied)
+		var de_cote := _sortir_de_sous_l_escalier(ici)
+		but = de_cote if de_cote != Vector3.INF else _prochain_pas(pied)
 	if not _au_sol:
 		# Le plus loin des points déjà rejoints : on ne revient pas en arrière.
 		while _rang < _points.size() - 1 and Vector2(_points[_rang].x - ici.x, _points[_rang].z - ici.z).length() < PRES_M:
@@ -202,6 +203,27 @@ func jouer(delta: float) -> bool:
 	_mains.courir(vers)
 	_debloquer(delta, ici, vers)
 	return true
+
+
+# Dessous ou contre l'escalier, ses rampes l'arrêtent : il s'en écarte de côté, le longe
+# jusqu'à son pied, puis le prend de face. INF : rien ne le gêne.
+func _sortir_de_sous_l_escalier(ici: Vector3) -> Vector3:
+	var pied := _points[0] * Vector3(1, 0, 1)
+	var axe := (_points[2] - _points[0]) * Vector3(1, 0, 1)
+	var long := axe.length()
+	axe = axe.normalized()
+	var de_lui := ici * Vector3(1, 0, 1) - pied
+	var avance := de_lui.dot(axe)
+	if avance < 1.5 or avance > long + 4.0:
+		return Vector3.INF
+	var travers := axe.cross(Vector3.UP)
+	var ecart := de_lui.dot(travers)
+	var cote := 1.0 if ecart >= 0.0 else -1.0
+	if absf(ecart) < 4.0:
+		return ici + travers * cote * 4.0
+	if absf(ecart) < 9.0:
+		return ici - axe * 4.0
+	return Vector3.INF
 
 
 func _prochain_pas(vers: Vector3) -> Vector3:
