@@ -1,0 +1,12 @@
+# Ce qui ne part jamais chez les joueurs (outils/livraison/fabriquer.py) : un chemin par ligne,
+# depuis la racine du projet. « + chemin » : gardé quand même, le jeu le lit.
+# Les .md de la racine restent aussi dehors.
+banque
+outils
++ outils/terrain_modifications.json
+docs
+scenarios
+.vscode
+.mcp.json
+.gitignore
+.gitattributes

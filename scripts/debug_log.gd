@@ -62,6 +62,7 @@ extends Node
 ]
 
 # --- Constantes ---------------------------------------------------------------
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const PREFIXE_LOG := "[PARTIE]"
 const DOSSIER_LOGS := "user://logs"
 ## Les fichiers d'une même partie portent la même date ; « _2 », « _3 » : la suite d'une longue.
@@ -183,6 +184,7 @@ func _ready() -> void:
 	process_priority = 1000
 
 	_configurer_depuis_cmdline()
+	categories_actives = VersionJoueurs.categories_du_journal(categories_actives)  # version des joueurs
 	_niveau_verbosite_int = NIVEAUX_VERBOSITE.get(verbosite.to_lower(), 1)
 
 	_preparer_fichier_log()
@@ -498,9 +500,10 @@ func _ecrire_entete() -> void:
 	if args_user.size() > 0:
 		info("SESSION", "Arguments après -- : %s" % " ".join(args_user))
 
-	info("SESSION", "--- Arbre de scène (2 niveaux) ---")
-	for ligne_arbre in _resumer_arbre(get_tree().root, 0, 2):
-		info("ARBRE", ligne_arbre)
+	if _categorie_active("arbre"):
+		info("SESSION", "--- Arbre de scène (2 niveaux) ---")
+		for ligne_arbre in _resumer_arbre(get_tree().root, 0, 2):
+			info("ARBRE", ligne_arbre)
 
 	if _joueur != null:
 		info("SESSION", "Joueur trouvé au démarrage : %s" % _joueur.get_path())
