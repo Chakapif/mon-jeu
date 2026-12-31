@@ -734,7 +734,12 @@ func _jouer_au_lieu(d, e: Dictionary, cle: String) -> String:
 	var lieu := Vector3(float(e["lieu"][0]), float(e["lieu"][1]), float(e["lieu"][2]))
 	var rayon := float(e.get("rayon_m", 20.0))
 	if heros_loin_de(lieu, rayon + 30.0):
-		await _poser_le_heros(_sol_a(lieu + Vector3(rayon + 15.0, 0, 0)))
+		# Sur la terre ferme, là où un joueur arrive à pied (pas dans le lac).
+		var nav := get_first_node_in_group("navigations_ennemis")
+		var pose := _sol_a(lieu + Vector3(rayon + 15.0, 0, 0))
+		if nav != null and nav.est_prete():
+			pose = nav.point_praticable(pose)
+		await _poser_le_heros(pose)
 		noter("CHAÎNE   posé à %.0f m du lieu (%s), il y entre en courant" % [rayon + 15.0, lieu])
 	var dit := await _courir_vers(lieu, d, cle)
 	if d.cle_de_l_etape() != cle:
@@ -1560,7 +1565,9 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 		var ennemis := _ennemis_de_la_vague(centre, rayon)
 		for g in grands:  # les gros (un boss, un dragon volant) : où qu'ils soient
 			for n in get_nodes_in_group(g):
-				if is_instance_valid(n) and n is Node3D and not n in ennemis and (not n.has_method("est_vivant") or n.est_vivant()):
+				# Comme un joueur : un boss caché ou endormi (avant son évènement) ne se vise pas.
+				if is_instance_valid(n) and n is Node3D and not n in ennemis and (not n.has_method("est_vivant") or n.est_vivant()) \
+						and (n as Node3D).is_visible_in_tree() and n.can_process():
 					ennemis.append(n)
 		for e in ennemis:
 			vus_vivants[e] = true
