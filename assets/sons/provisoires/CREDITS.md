@@ -143,6 +143,15 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `soldat_tir_2.ogg` | Single Gunshot 3.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/371041/ |
 | `soldat_tir_3.ogg` | Single Gunshot 6.wav | morganpurkis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388054/ |
 | `soldat_vide_1.ogg` | metalClick.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalClick.ogg`, voir `License.txt` à côté |
+| `sorcier_cercle_1.ogg` | Single Clean Light Sword Whoosh | deleted_user_6479820 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/394877/ |
+| `sorcier_cercle_2.ogg` | Energy explosion 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413220/ |
+| `sorcier_cercle_3.ogg` | Swosh Sword Swing | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/59992/ |
+| `sorcier_griffe_1.ogg` | Swosh Sword Swing | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/59992/ |
+| `sorcier_griffe_2.ogg` | Sword Swipe6.wav | LukeSharples | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/209126/ |
+| `sorcier_griffe_3.ogg` | Sword Movement Single 1 | deleted_user_6479820 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/395266/ |
+| `sorcier_lances_1.ogg` | Sword Movement Single 2 | deleted_user_6479820 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/395265/ |
+| `sorcier_lances_2.ogg` | Sword Movement Single 3 | deleted_user_6479820 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/395264/ |
+| `sorcier_lances_3.ogg` | Sword Movement Single 1 | deleted_user_6479820 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/395266/ |
 | `tisseombre_abandon_1.ogg` | wind_monster01.mp3 | Taira Komori | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/211707/ |
 | `tisseombre_alerte_1.ogg` | Pulsacions del cor.wav | flosicalcat59 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/238929/ |
 | `tisseombre_coupe_1.ogg` | backwards swoosh with fast delay.wav | Chriddof | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/135508/ |

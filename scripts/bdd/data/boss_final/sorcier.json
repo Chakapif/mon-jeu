@@ -120,9 +120,9 @@
 	"sons": {
 		"rouge": "foudre_echo",
 		"jaune": "portail_grave_ouverture",
-		"lances": "coup_puissant",
-		"cercle": "coup_puissant",
-		"griffe": "coup_puissant",
+		"lances": ["sorcier_lances", "coup_puissant"],
+		"cercle": ["sorcier_cercle", "coup_puissant"],
+		"griffe": ["sorcier_griffe", "coup_puissant"],
 		"implosion": "foudre",
 		"cri_implosion": "sauron_destruction",
 		"orbe": "foudre_echo",

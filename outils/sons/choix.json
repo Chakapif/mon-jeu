@@ -1441,5 +1441,74 @@
    "hauteur": 0.06,
    "portee": 18
   }
+ },
+ "sorcier_lances": {
+  "clips": [
+   [
+    "dev",
+    "395265"
+   ],
+   [
+    "dev",
+    "395264"
+   ],
+   [
+    "dev",
+    "395266"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=3000,bass=g=4:f=100,aecho=0.8:0.6:120|260:0.4|0.25",
+  "duree_s": 1.0,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.06,
+   "portee": 60
+  }
+ },
+ "sorcier_cercle": {
+  "clips": [
+   [
+    "dev",
+    "394877"
+   ],
+   [
+    "dev",
+    "413220"
+   ],
+   [
+    "dev",
+    "59992"
+   ]
+  ],
+  "filtre": "areverse,asetrate=44100*0.55,aresample=44100,lowpass=f=2500,aecho=0.8:0.7:200|400:0.4|0.3",
+  "duree_s": 1.3,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 60
+  }
+ },
+ "sorcier_griffe": {
+  "clips": [
+   [
+    "dev",
+    "59992"
+   ],
+   [
+    "dev",
+    "209126"
+   ],
+   [
+    "dev",
+    "395266"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.55,aresample=44100,lowpass=f=3000,bass=g=5:f=90,aecho=0.8:0.6:90:0.35",
+  "duree_s": 0.9,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.07,
+   "portee": 55
+  }
  }
 }

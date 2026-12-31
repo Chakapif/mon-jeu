@@ -2,13 +2,13 @@ extends SceneTree
 ## Les moments forts de l'histoire ont leur son provisoire, entendu de sa source et jamais
 ## deux fois le même : porte du château, feu du phare, navire (bois et cloche), gardien des
 ## orages (éveil, coup), Garm (réveil, pas, élan, griffes), dragon qui se pose, ombre chez Sauron,
-## les coups sous la trappe clouée du navire.
+## les coups sous la trappe clouée du navire, les lances, le cercle et la griffe du sorcier.
 ## Puis Garm pour de vrai : il se lève en grondant, et ses pas font trembler la cour.
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . -s res://scripts/test_sons_histoire.gd
 
 const SONS := ["porte_chateau_ouvre", "porte_chateau_ferme", "phare_feu_prend", "navire_grince", "navire_cloche",
 	"gardien_orages_eveil", "gardien_orages_frappe", "garm_reveil", "garm_pas", "dragon_se_pose", "ombre_apparait",
-	"garm_elan", "garm_griffe", "navire_trappe_frappe"]
+	"garm_elan", "garm_griffe", "navire_trappe_frappe", "sorcier_lances", "sorcier_cercle", "sorcier_griffe"]
 const COUR := "res://scenes/mondes/cour_de_garm.tscn"
 
 var _echecs := 0
@@ -61,6 +61,9 @@ func _les_fiches() -> void:
 		"Garm : son réveil et ses pas %s" % [garm["sons"]])
 	_verifier(garm["sons"].get("elan") == "garm_elan" and garm["sons"].get("griffe") == "garm_griffe", "Garm : son élan et ses griffes")
 	_verifier(navire["trappe"]["son"] == "navire_trappe_frappe", "le navire : les coups sous la trappe")
+	var sorcier: Dictionary = _lire("res://scripts/bdd/data/boss_final/sorcier.json")["sons"]
+	for cle: String in ["lances", "cercle", "griffe"]:
+		_verifier(sorcier[cle] == ["sorcier_" + cle, "coup_puissant"], "le sorcier, « %s » : son son, sinon l'ancien %s" % [cle, sorcier[cle]])
 
 
 func _jouer_ou() -> void:
