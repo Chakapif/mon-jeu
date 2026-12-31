@@ -97,7 +97,7 @@ func _les_autres() -> void:
 			for ecart: Vector3 in [Vector3(0.0, 0.2, 0.0), Vector3(0.4, 0.9, 0.0), Vector3(0.0, 1.6, 0.5)]:
 				_poser(ici)
 				await _images(10)
-				var corps: Node3D = load(CORPS[nom]).new() if nom == "ver" else load(CORPS[nom]).new({"nom": nom, "rayon_corps": 2.0})
+				var corps: Node3D = load(CORPS[nom]).new() if nom == "ver" else load(CORPS[nom]).new({"nom": nom, "rayon_corps": 2.0, "famille": "garlon"})
 				if nom == "ver":
 					corps.touchable = true
 				current_scene.add_child(corps)
