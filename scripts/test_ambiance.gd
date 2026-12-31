@@ -218,10 +218,11 @@ func _controler_essai(carte: Node) -> void:
 		var bas := INF
 		var haut := -INF
 		var gene: Array = []
-		# Le sol tout autour, du bas de ses marches à 15 m de ses murs.
-		for k in 32:
-			for rayon in [12.0, 15.0, 20.0, 24.0]:
-				var ou := place + Vector3(rayon, 0, 0).rotated(Vector3.UP, TAU * k / 32.0)
+		# Le sol devant sa porte, sur 6 m de large, du bas de ses marches à 15 m de ses murs. Sur les
+		# côtés, la campagne a ses buttes (tour du Nord), ses murs cassables (tour de l'Est) et ses repères.
+		for cote in [-3.0, -1.5, 0.0, 1.5, 3.0]:
+			for rayon in [12.0, 15.0, 18.0, 21.0, 24.0]:
+				var ou := tour.to_global(Vector3(cote, 0, rayon))
 				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
 					ou + Vector3.UP * 60.0, ou + Vector3.DOWN * 30.0, Calques.OBSTACLES, [joueur.get_rid()]))
 				if touche.is_empty() or touche["collider"] != carte.get_node("Terrain/Sol"):
@@ -230,7 +231,7 @@ func _controler_essai(carte: Node) -> void:
 				bas = minf(bas, touche["position"].y)
 				haut = maxf(haut, touche["position"].y)
 		_verifier(gene.is_empty() and haut - bas < 2.0 and bas > -0.55,
-			"%s : sol dégagé et presque plat à 15 m autour (%.1f m d'écart), à %.0f m du départ %s" % [
+			"%s : devant sa porte, sol dégagé et presque plat sur 15 m (%.1f m d'écart), à %.0f m du départ %s" % [
 				nom, haut - bas, Vector2(place.x - depart.x, place.z - depart.z).length(), gene.slice(0, 2)])
 		var pied := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
 			place + Vector3.UP * 60.0, place + Vector3.DOWN * 5.0, Calques.DECOR))

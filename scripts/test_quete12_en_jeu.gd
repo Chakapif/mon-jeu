@@ -118,6 +118,7 @@ func _lancer() -> void:
 	await _le_labyrinthe()
 	await _le_toit_et_la_nuit()
 	await _ce_qu_on_laisse()
+	await _en_continuant_sa_route()
 	root.get_node("Sauvegarde").actif = false
 	DirAccess.remove_absolute(CHEMIN)
 	print("Bilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -267,3 +268,122 @@ func _ce_qu_on_laisse() -> void:
 		_poser(lieu[0], lieu[2])
 		var temps := 920.0 if etape == "maison" else 320.0
 		_verifier(await _jusqu_a(func() -> bool: return _etape() != etape, temps), "« %s » laissée : l'histoire continue (« %s »)" % [etape, _etape()])
+
+
+func _reprendre_a(etape: String) -> void:
+	root.get_node("Sauvegarde").compte.erase("maison")
+	var chantier: Node = current_scene.find_child("Construction", true, false)
+	chantier.maison.plan.lire([])  # rien de bâti
+	chantier.maison.redessiner()
+	root.get_node("Histoire")._commande({"numero": "12"})
+	for garde in 12:
+		if _etape() == etape:
+			break
+		_d().finir_etape(_etape())
+	await _secondes(1.5)
+
+
+# Personne n'attend sur place : la porte de la suite laisse l'enclume et le mur, parler à celle de la
+# suite laisse le toit. Ce qui est commencé reste, partie rouverte comprise ; le toit se bâtit plus tard.
+func _en_continuant_sa_route() -> void:
+	print("\n-- En continuant sa route --")
+	var joueur := root.get_node("Joueur")
+	await _reprendre_a("forge")
+	_verifier(await _passer_la_porte("benkei", "pont_des_sabres"), "l'enclume laissée là, la porte du pont")
+	_verifier(_etape() == "sabres" and _lignes.any(func(l: String) -> bool: return "Un pont. Des lames" in l), "elle laisse l'enclume, et le pont est dit (« %s »)" % _etape())
+	_verifier(PassageMonde.de(_heros()).monde.combat.essai.commencer(), "le duel commence, en essai")
+	root.get_node("Debug").noter("benkei", "vaincu, mort debout ; pour l'essai")
+	await _rentrer()
+	_verifier(_etape() == "breche", "gagné, revenu : le mur (« %s »)" % _etape())
+
+	# Le mur : de la pierre en poche, parti en chercher d'autre, la partie rouverte au loin.
+	_poser(86.0, 26.0)
+	await _secondes(1.5)
+	var mur: Node = get_first_node_in_group("chateau_cassable").murs["Mur_Sud_1"]
+	var fendu: int = mur.coups_a_refaire(1)
+	if joueur.inventaire.compter("pierre") > 0:
+		joueur.inventaire.retirer("pierre", joueur.inventaire.compter("pierre"))
+	joueur.inventaire.ajouter("pierre", 4)
+	_poser(62.0, -10.0)
+	await _secondes(2.0)
+	_poser(20.0, 60.0)
+	await _secondes(2.0)
+	_verifier(root.get_node("Sauvegarde")._sauvegarder_partie(), "parti chercher de la pierre, la partie s'écrit")
+	await _ouvrir()
+	mur = get_first_node_in_group("chateau_cassable").murs["Mur_Sud_1"]
+	_verifier(_etape() == "breche" and joueur.inventaire.compter("pierre") == 4 and fendu > 0 and mur.coups_a_refaire(1) == fendu,
+		"rouverte : la même étape, ses 4 pierres, le mur comme il l'a laissé (« %s », %d, %d)" % [_etape(), joueur.inventaire.compter("pierre"), mur.coups_a_refaire(1)])
+	_poser(66.5, -8.0)
+	_verifier(await _passer_la_porte("talos", "labyrinthe"), "le mur laissé là, la porte du labyrinthe")
+	_verifier(_etape() == "labyrinthe", "elle laisse le mur (« %s »)" % _etape())
+	await _rentrer()
+	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
+	mur = get_first_node_in_group("chateau_cassable").murs["Mur_Sud_1"]
+	joueur.inventaire.ajouter("pierre", 10)
+	_poser(86.0, 26.0)
+	await _secondes(1.0)
+	var places := mur.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("raison_du_refus") and int(n.quoi["combien"].call()) > 0)
+	_verifier(not places.is_empty() and places[0].clic_droit() and await _jusqu_a(func() -> bool: return mur.coups_a_refaire(1) == 0, 15.0),
+		"laissé, le mur se referme encore")
+
+	# Le toit : un plancher, parti chercher du bois, la partie rouverte ; puis laissé, fini plus tard.
+	var la: Array = _d().etape_en_cours()["lieu"]
+	_poser(la[0], la[2])
+	await _secondes(1.5)
+	joueur.inventaire.ajouter("buche", 20)
+	joueur.inventaire.ajouter("pierre", 20)
+	var place: Variant = await _un_plancher(la)
+	_verifier(place != null, "un plancher est posé")
+	if place == null:
+		return
+	_poser(-34.0, 150.0)
+	await _secondes(2.0)
+	_verifier(root.get_node("Sauvegarde")._sauvegarder_partie(), "parti chercher du bois, la partie s'écrit")
+	await _ouvrir()
+	_verifier(_etape() == "maison" and root.get_node("Sauvegarde").compte["maison"].size() == 1, "rouverte : le plancher est là, le toit attend (« %s »)" % _etape())
+	_lignes.clear()
+	_verifier(root.get_node("Histoire").replique("pnj_enchanteresse") != "" and _etape() == "nuit", "parler à celle de la suite : le toit est laissé (« %s »)" % _etape())
+	_verifier(not _lignes.any(func(l: String) -> bool: return "Tu n'as pas de toit" in l),
+		"on ne lui dit pas qu'il n'a rien bâti")
+	_poser(la[0], la[2])
+	await _secondes(1.0)
+	var chantier: Node = current_scene.find_child("Construction", true, false)
+	_heros().global_position.x = Plan.centre(Plan.sol(Vector2i(place[0], place[1]))).x + 4.0
+	await physics_frame
+	_verifier(chantier.poser("lit", Vector3i(place[0], place[1], Plan.MEUBLE)), "pendant la nuit, sans l'étape, le lit se pose")
+	var morts := func() -> Array: return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.name.begins_with("NuitAuToit") and e.est_vivant())
+	_verifier(await _jusqu_a(func() -> bool: return morts.call().size() == 5, 40.0), "la nuit vient quand même (%d)" % morts.call().size())
+	_lignes.clear()
+	for e: Node in morts.call():
+		e.coup_subi = Callable()
+		e.subir_degats(e.personnage.obtenir_pv())
+	_verifier(await _jusqu_a(func() -> bool: return int(_d().quete_en_cours().get("numero", 0)) == 13, 20.0), "abattus : la 13 commence")
+	_verifier(_lignes.any(func(l: String) -> bool: return "Le toit tient encore" in l), "fini pendant la nuit, le toit compte")
+
+	# Laissé sans rien bâtir, la quête finie : on bâtit encore, au même endroit, sans quête.
+	await _reprendre_a("maison")
+	root.get_node("Histoire").replique("pnj_enchanteresse")
+	_d().finir_etape("nuit")
+	_verifier(int(_d().quete_en_cours().get("numero", 0)) == 13, "la quête est finie, sans toit")
+	_poser(la[0], la[2])
+	await _secondes(1.5)
+	joueur.inventaire.ajouter("buche", 20)
+	joueur.inventaire.ajouter("pierre", 20)
+	place = await _un_plancher(la)
+	_verifier(place != null and current_scene.find_child("Construction", true, false).poser("lit", Vector3i(place[0], place[1], Plan.MEUBLE)),
+		"plus tard, sans quête : un plancher et un lit, au même endroit")
+
+
+# Un plancher près du repère : sa case [x, z], null si rien ne se pose.
+func _un_plancher(la: Array) -> Variant:
+	var chantier: Node = current_scene.find_child("Construction", true, false)
+	chantier.tour = 0
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			var case: Vector2i = Plan.case_de(Vector3(la[0] + dx * 3.0, 0.0, la[2] + dz * 3.0))
+			if chantier.refus("sol", Plan.sol(case)) == "":
+				_heros().global_position.x = Plan.centre(Plan.sol(case)).x + 4.0
+				await physics_frame
+				if chantier.poser("sol", Plan.sol(case)):
+					return [case.x, case.y]
+	return null

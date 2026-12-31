@@ -10,6 +10,8 @@ extends RefCounted
 
 ## Dehors, devant la porte (ou le mur), en m : là où la vague part.
 const DEHORS_M := 6.0
+const MURS := 1  # le calque des murs et du sol
+const LARGEUR_M := 0.9  # de son milieu au bout de son arme
 
 
 ## Le rectangle de l'enceinte, à plat (x, z) ; vide sans enceinte sur cette carte.
@@ -27,15 +29,39 @@ static func dans_l_enceinte(point: Vector3) -> bool:
 
 ## "" s'il peut naître en [param point] ; sinon pourquoi pas. Sans enceinte sur la carte, tout
 ## est permis : les autres cartes ne changent pas.
-static func refus(vue: Viewport, point: Vector3) -> String:
+## [param taille] : sa hauteur ; un éléphant dépasse d'un mur qui cache un squelette.
+static func refus(vue: Viewport, point: Vector3, heros: Vector3, taille := 1.8) -> String:
 	if not enceinte().has_area():
 		return ""
 	if dans_l_enceinte(point):
 		return "dans l'enceinte"
 	var camera := vue.get_camera_3d() if vue != null else null
-	if camera != null and camera.is_position_in_frustum(point + Vector3.UP):
+	if sous_les_yeux(camera, point, heros, taille):
 		return "sous les yeux du joueur"
 	return ""
+
+
+## Vrai si le joueur pourrait le voir naître : à l'écran, c'est vu. Une seule exception, le héros dans
+## l'enceinte : la vague part de derrière la porte, et les murs la cachent. Il suffit alors qu'ils la
+## cachent tout entière. Sans cela, un héros qui regardait la porte du château depuis la cour ou le
+## toit du donjon empêchait la vague de venir. [param heros] : où il est.
+static func sous_les_yeux(camera: Camera3D, point: Vector3, heros: Vector3, taille := 1.8) -> bool:
+	if camera == null or not camera.is_position_in_frustum(point + Vector3.UP):
+		return false
+	if not dans_l_enceinte(heros):
+		return true
+	var espace := camera.get_world_3d().direct_space_state
+	var corps: Array[RID] = []  # le héros ne cache rien : la caméra est dans son dos
+	for joueur: Node in camera.get_tree().get_nodes_in_group("joueur"):
+		if joueur is CollisionObject3D:
+			corps.append(joueur.get_rid())
+	# Des pieds à la tête, et d'une épaule à l'autre, armes comprises : rien ne doit dépasser.
+	for cote: float in [-LARGEUR_M, 0.0, LARGEUR_M]:
+		for haut: float in [0.2, taille * 0.5, taille + 0.4]:
+			var la := point + camera.global_basis.x * cote + Vector3.UP * haut
+			if espace.intersect_ray(PhysicsRayQueryParameters3D.create(camera.global_position, la, MURS, corps)).is_empty():
+				return true
+	return false
 
 
 ## Le héros est dans l'enceinte : {"depart", "porte", "ouverte"}, d'où la vague part (dehors,

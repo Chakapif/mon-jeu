@@ -10,7 +10,9 @@ extends "res://scripts/ennemi.gd"
 ##
 ## Fendu, il porte le signe commun « frappe maintenant » (signe_vulnerable.gd) : ses éclairs
 ## s'éteignent d'un coup, la pierre se ternit, ses fentes battent en blanc. Quand sa roche se
-## referme, la foudre le reprend un instant (« rallume_s »).
+## referme, la foudre le reprend un instant (« rallume_s »). Son corps le dit aussi (« a_genou ») :
+## il chancelle, tombe sur un genou, tête basse, bras lourds, et respire ; il se relève d'un coup
+## une seconde avant la fin, pour prévenir. Gestes du modèle : « Touche », puis « Surgit » à rebours.
 ##
 ## Un seul de ses coups se pare, le revers (lumière d'or) : il en perd l'équilibre. Il ne le
 ## donne pas à qui porte une lance : cette main-là n'a plus de bouclier.
@@ -81,6 +83,11 @@ var _sans_effet := {}    # les coups sur sa roche fermée depuis la dernière fe
 var _armure: Dictionary = LieuVivant.lire("orages")["gardien"]["armure"]
 var _grace := 0.0        # la fenêtre refermée : les sorts partis dedans comptent encore entiers
 var _sorts_de_la_fenetre: Array[String] = []
+enum Genou { CHANCELLE, DESCEND, A_GENOU, RELEVE }
+## Où en est son corps, fendu.
+var genou := Genou.CHANCELLE
+var _fendu_depuis := 0.0
+var _pose_a_genou := {}  # os -> sa rotation, à genou, avant le souffle
 
 
 func _ready() -> void:
@@ -285,10 +292,17 @@ func _ouvrir_la_fenetre(deja: bool) -> void:
 	var debug := get_node("/root/Debug")
 	if deja and signe_vulnerable.allume:
 		debug.noter("gardien", "vulnérable encore %.1f s : refendu" % _ouvert_s)
+		if genou == Genou.RELEVE:  # il se relevait : il retombe sur son genou
+			genou = Genou.DESCEND
+			_fendu_depuis = float(regles["a_genou"]["chancelle_s"])
+			lecteur.speed_scale = 1.0
+			lecteur.pause()
 		return
 	_fenetre = {"duree_s": 0.0, "coups": 0, "degats": 0}
 	_sans_effet = {}
 	_sorts_de_la_fenetre.clear()
+	genou = Genou.CHANCELLE
+	_fendu_depuis = 0.0
 	debug.noter("gardien", "vulnérable : début, %.1f s" % _ouvert_s)
 	signe_vulnerable.ouvrir()
 
@@ -303,6 +317,8 @@ func _fermer_la_fenetre(pourquoi: String) -> void:
 	if is_instance_valid(_joueur) and _joueur.get_node("CombatJoueur").incante():
 		_sorts_de_la_fenetre.append(str(_joueur.get_node("CombatJoueur").incantation().get("id", "")))
 	_grace = float(_armure["grace_s"])
+	lecteur.speed_scale = 1.0
+	_pose_a_genou.clear()
 	_rallume = float(regles["rallume_s"])
 	_arc_dans = 0.0
 	get_node("/root/Debug").noter("gardien", "vulnérable : fin (%s) après %.1f s, %d coup(s), %d dégâts reçus pendant" % [
@@ -340,8 +356,7 @@ func _physics_process(delta: float) -> void:
 			if _reste <= 0.0:
 				_marcher_encore(float(regles["entre_deux_s"]))
 		Gardien.FENDU:
-			if not lecteur.is_playing():
-				_jouer(anim_repos)
+			_plier_le_genou(delta)
 			if _reste <= 0.0:
 				_fermer_la_fenetre("sa roche se referme")
 				_marcher_encore(0.3)
@@ -357,6 +372,66 @@ func _physics_process(delta: float) -> void:
 	if fait_quoi != Gardien.ETEINT:
 		move_and_slide()
 		_rester_dans_le_cercle()
+
+
+# Foudroyé : il chancelle (« Touche »), descend sur un genou (« Surgit » à rebours, jusqu'à
+# « genou_part »), y respire tête basse, et se relève d'un coup « releve_avant_s » avant la fin.
+func _plier_le_genou(delta: float) -> void:
+	var r: Dictionary = regles["a_genou"]
+	_fendu_depuis += delta
+	var long := lecteur.get_animation(bibliotheque_animations + "/Surgit").length if lecteur.has_animation(bibliotheque_animations + "/Surgit") else 0.0
+	var bas := float(r["genou_part"]) * long
+	if genou != Genou.RELEVE and _reste <= float(r["releve_avant_s"]) and long > 0.0:
+		genou = Genou.RELEVE
+		_pose_a_genou.clear()
+		_jouer("Surgit", true)
+		lecteur.seek(bas, true)
+		lecteur.speed_scale = (long - bas) / maxf(float(r["releve_s"]), 0.05)
+		return
+	match genou:
+		Genou.CHANCELLE:
+			if _fendu_depuis >= float(r["chancelle_s"]) and long > 0.0:
+				genou = Genou.DESCEND
+				_jouer("Surgit", true)
+				lecteur.pause()
+		Genou.DESCEND:
+			var part := clampf((_fendu_depuis - float(r["chancelle_s"])) / maxf(float(r["descend_s"]), 0.05), 0.0, 1.0)
+			lecteur.seek(lerpf(long, bas, ease(part, 0.5)), true)  # lourd : vite d'abord, puis il se pose
+			if part >= 1.0:
+				genou = Genou.A_GENOU
+				_retenir_la_pose()
+		Genou.A_GENOU:
+			_respirer(r)
+		Genou.RELEVE:
+			if not lecteur.is_playing():
+				lecteur.speed_scale = 1.0
+				_jouer(anim_repos)
+
+
+# La pose à genou, os par os, pour que le souffle parte toujours d'elle.
+func _retenir_la_pose() -> void:
+	_pose_a_genou.clear()
+	if _os == null:
+		return
+	for groupe: Array in regles["a_genou"]["os"].values():
+		for nom: String in groupe:
+			var i := _os.find_bone(nom)
+			if i >= 0:
+				_pose_a_genou[i] = _os.get_bone_pose_rotation(i)
+
+
+# Le dos se soulève et retombe ; la tête reste basse, les bras pendent.
+func _respirer(r: Dictionary) -> void:
+	if _os == null or _pose_a_genou.is_empty():
+		return
+	var souffle := sin(TAU * _fendu_depuis / float(r["souffle_s"]))
+	var plis := {"dos": deg_to_rad(float(r["souffle_deg"])) * souffle, "tete": deg_to_rad(float(r["tete_deg"])),
+		"bras": deg_to_rad(float(r["bras_deg"])) * (1.0 + 0.3 * souffle)}
+	for groupe: String in regles["a_genou"]["os"]:
+		for nom: String in regles["a_genou"]["os"][groupe]:
+			var i := _os.find_bone(nom)
+			if _pose_a_genou.has(i):
+				_os.set_bone_pose_rotation(i, _pose_a_genou[i] * Quaternion(Vector3.RIGHT, plis[groupe]))
 
 
 # On ne l'attire pas dehors : ses lances et la foudre sont ici.
@@ -455,6 +530,8 @@ func _lever() -> void:
 	elif se_pare() and _joueur.get_node("CombatJoueur").bloque_le_coup():
 		if _joueur.get_node("CombatJoueur").bouclier_leve():
 			fait.emit("pare", nom_du_coup)
+			if etat == Etat.MORT:
+				return  # la parade l'a tué (« Riposte », sicaire.gd) : il reste à terre
 			pare = true
 			_jouer("Touche", true)
 			apres = float(coup["pare_s"])

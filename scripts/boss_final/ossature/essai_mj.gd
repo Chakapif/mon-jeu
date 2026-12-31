@@ -135,6 +135,17 @@ func finir(en_partant := false) -> void:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
+## Un fait gagné pour de bon pendant l'essai : un duel de l'histoire vaincu par sa porte
+## (deroulement.gd, sur_duel_gagne). La partie d'avant le garde : rendue au retour, ou écrite quand
+## le jeu se ferme.
+func garder_le_fait(cle: String) -> void:
+	if not en_essai:
+		return
+	if not _donnees.get("histoire") is Dictionary:
+		_donnees["histoire"] = {"faits": {}, "compteurs": {}}
+	_donnees["histoire"]["faits"][cle] = true
+
+
 func _dire_la_fin() -> String:
 	if lieu_du_retour == "":
 		return "Essai fini : tout est comme avant."

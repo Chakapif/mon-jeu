@@ -179,7 +179,7 @@ static func _minute_partout() -> bool:
 # recharge, et un boss planté devant, qui ne frappe pas. Jusqu'au style rendu.
 func _commande_minute(_mots: PackedStringArray) -> String:
 	var panneau := get_tree().get_first_node_in_group("panneau_f1")
-	if not actif() or Catalogue._derniere_couche() != "essai" or panneau == null:
+	if not actif() or not Catalogue.systeme_actif("actions_essai") or panneau == null:
 		return "La forme d'une minute ne s'essaie que sur la carte d'essai."
 	var deja: bool = talents.tout_su
 	talents.tout_su = true

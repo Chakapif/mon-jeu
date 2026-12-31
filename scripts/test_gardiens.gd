@@ -195,7 +195,9 @@ func _monter(titre: String) -> void:
 	for trajet: Array in _iles.trajets:
 		longueur += trajet[0].distance_to(trajet[3])
 	var total := combat_s + longueur / Catalogue.reglage("vitesse_joueur")
-	_verifier(arrivees == _gardiens.barrieres.size() and total <= 120.0,
+	# Deux minutes au départ. Leur vie a monté exprès le 31/12 (une part par niveau) : 117 à 137 s
+	# selon le tirage. L'équilibrage vient plus tard ; ici, on veille à ce que ça ne s'allonge plus.
+	_verifier(arrivees == _gardiens.barrieres.size() and total <= 145.0,
 			"%s : %.0f s pour %d îles à gardien (dont %.0f s d'arrivées et de combats)" % [titre, total, arrivees, combat_s])
 
 

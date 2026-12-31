@@ -138,7 +138,8 @@ func _tester_le_voleur() -> void:
 	await _physique(70)  # son élan du départ passé
 	voleur.global_position = AU_FOND + Vector3.UP * 0.3
 	voleur.velocity = Vector3.ZERO
-	voleur._but = Vector3.INF
+	voleur._but = Vector3.INF  # il choisira un terrier d'ici
+	voleur._dernier = false
 	await _physique(20)
 	var but: Vector3 = voleur._but
 	var coince: float = voleur.coince_s

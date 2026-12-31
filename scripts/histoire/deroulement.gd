@@ -218,16 +218,36 @@ func _guetter_d_avance(finit: Callable) -> void:
 				facultatives = facultatives and etape.get("en_chemin") is Dictionary
 				continue
 			if facultatives:
-				for avant: Dictionary in fiche["etapes"].slice(debut, i):
-					memoire().noter("passe:%s/%s" % [fiche["id"], avant["id"]], "laissé")
-					_noter("étape %s : laissée, la suite est déjà là" % avant["id"])
-					finir_etape(str(avant["id"]))
+				_laisser_jusqu_a(i, "la suite est déjà là")
 			else:
 				var cle := AVANCE + "%s/%s" % [fiche["id"], etape["id"]]
 				if not memoire().sait(cle):
 					memoire().noter(cle)
 					_noter("arrivé avant son étape, retenu : %s/%s" % [fiche["id"], etape["id"]])
 			return
+
+
+# Les étapes facultatives (« en_chemin »), de celle en cours à la [param suite]-ième : laissées.
+func _laisser_jusqu_a(suite: int, pourquoi: String) -> void:
+	var fiche := quete_en_cours()
+	for avant: Dictionary in fiche["etapes"].slice(numero_etape(), suite):
+		memoire().noter("passe:%s/%s" % [fiche["id"], avant["id"]], "laissé")
+		_noter("étape %s : laissé, %s" % [avant["id"], pourquoi])
+		finir_etape(str(avant["id"]))
+
+
+# Pendant une étape facultative : le rang de l'étape où l'on arrive en parlant à [param qui], -1
+# sinon. C'est lui la suite (« parler »), ou celui que nomme « parle » (« en_chemin » de la fiche).
+func _suite_en_parlant_a(qui: String) -> int:
+	var etapes: Array = quete_en_cours().get("etapes", [])
+	var ici := numero_etape()
+	for i in range(maxi(ici, 0), etapes.size()):
+		var etape: Dictionary = etapes[i]
+		if not etape.get("en_chemin") is Dictionary:
+			return i if i > ici and etape["type"] == "parler" and etape["qui"] == qui else -1
+		if str(etape["en_chemin"].get("parle", "")) == qui:
+			return i + 1
+	return -1
 
 
 ## La clé de l'étape en cours ("01_trois_tas_d_os/reveil"), "" sans quête en cours.
@@ -361,6 +381,21 @@ func sur_evenement(nom: String, sujet: String) -> void:
 	if _attend(etape, nom, sujet):
 		_noter("signal %s%s : %s" % [nom, " " + sujet if sujet != "" else "", cle_de_l_etape()])
 		_compter(etape)
+
+
+## Le duel du monde [param monde] vient d'être gagné par sa porte. Il compte pour l'étape de la quête en
+## cours qui l'attend (« vaincu » dans la fiche), même si elle n'est pas encore venue : les portes
+## s'ouvrent toutes ensemble. [param essai] : essai_mj.gd, qui rendra la partie d'avant le duel.
+func sur_duel_gagne(monde: String, essai: Node) -> void:
+	for etape: Dictionary in quete_en_cours().get("etapes", []):
+		if not etape.has("vaincu") or str(etape.get("monde", "")) != monde:
+			continue
+		var cle := "fait:vaincu_" + monde
+		memoire().noter(cle)
+		if essai != null:
+			essai.garder_le_fait(cle)
+		_noter("duel gagné : %s, gardé avec la partie, même le jeu fermé avant le retour" % monde)
+		return
 
 
 func _attend(quoi: Dictionary, nom: String, sujet: String) -> bool:
@@ -529,6 +564,8 @@ func attend(id_pnj: String) -> bool:
 	var etape := etape_en_cours()
 	if qui == "" or etape.is_empty() or memoire().est_mort(qui):
 		return false
+	if _suite_en_parlant_a(qui) >= 0:
+		return true
 	if etape["type"] in ["parler", "porter"]:
 		return etape["qui"] == qui
 	if etape["type"] == "choisir":
@@ -552,6 +589,12 @@ func replique(id_pnj: String, etape_seulement := false) -> String:
 func _replique(qui: String, etape_seulement: bool) -> String:
 	if memoire().est_mort(qui):
 		return ""
+	var suite := _suite_en_parlant_a(qui)
+	if suite >= 0:  # il continue sa route : les étapes facultatives d'ici là sont laissées
+		var derniere: Dictionary = quete_en_cours()["etapes"][suite - 1]["en_chemin"]
+		_laisser_jusqu_a(suite, "il continue sa route")
+		if derniere.has("parle"):
+			return _texte(derniere.get("parle_dit", []))
 	var etape := etape_en_cours()
 	if not etape.is_empty():
 		match etape["type"]:

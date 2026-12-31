@@ -112,8 +112,8 @@ func _tester_fouille(scene: Node) -> void:
 	var camera := root.get_camera_3d()
 	var sur := camera.unproject_position(corps[1].global_position + Vector3(0, 0.4, 0))
 	avant = sac.pieces
-	_clic_droit(butin, sur + Vector2(150, 80), 0, Vector2(200, 0))
-	_verifier(sac.pieces == avant + 10, "clic à côté (170 px), caméra qui glisse : pris")
+	_clic_droit(butin, sur + Vector2(90, 50), 0, Vector2(200, 0))
+	_verifier(sac.pieces == avant + 10, "clic à côté (une centaine de pixels), caméra qui glisse : pris")
 
 	placer.call(1, 3.0)
 	sur = camera.unproject_position(corps[1].global_position + Vector3(0, 0.4, 0))
@@ -146,7 +146,7 @@ func _tester_fouille(scene: Node) -> void:
 	_verifier(sac.pieces == avant + 10 and not corps[0].butin.is_empty(), "sac plein : les pièces sont prises, l'épée reste")
 	_verifier(butin._messages.get_child_count() >= 2, "les deux nouvelles sont à l'écran")
 	for i in 8:
-		butin.message("Essai")
+		butin.message("Essai %d" % i)  # deux fois le même texte ne prennent qu'une ligne
 	var ligne: Label = butin._messages.get_child(-1)
 	_verifier([butin._messages.get_child_count(), ligne.get_theme_font_size("font_size"), ligne.get_theme_constant("outline_size")] == [6, 24, 6],
 		"6 messages au plus, en taille 24")
@@ -218,7 +218,8 @@ func _tester_parcours() -> void:
 	_verifier(places[0] == places[1] and places[1] == places[2] and dans_panneau, "la grille garde sa place : %s" % places[2])
 	joueur.inventaire.charger_dictionnaire(avant)
 	await _images(2)
-	case_objet = hud.grille_objets.get_child(0)
+	# La case de l'épée : la longue-vue du départ a la sienne, avant elle.
+	case_objet = hud.grille_objets.get_children().filter(func(c: Node) -> bool: return c.get("cle") == "epee:rare")[0]
 	var clic := InputEventMouseButton.new()
 	clic.button_index = MOUSE_BUTTON_RIGHT
 	clic.pressed = true

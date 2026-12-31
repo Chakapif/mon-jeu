@@ -660,8 +660,20 @@ func _faire_son_pas() -> void:
 			and pas - _dernier_pas <= PAS_SANS_BOUGER:
 		return
 	_dernier_pas = pas
+	_suivre_la_pente()
 	move_and_slide()
 	_debout_ici = global_position if debout else Vector3.INF
+
+
+# Au sol, une vitesse à plat heurte la pente, glisse et recommence : trois essais par pas, dix fois le prix.
+# On la couche d'abord sur le sol : même vitesse qu'après ces glissades, un seul essai. Une vitesse déjà
+# montante ou descendante (sur sa lancée, en l'air, poussé) reste comme elle est.
+func _suivre_la_pente() -> void:
+	if velocity.y != 0.0 or not is_on_floor():
+		return
+	var sol := get_floor_normal()
+	if sol.y < 0.9999:
+		velocity = velocity.slide(sol)
 
 
 ## Le héros est tombé : il s'arrête et danse, tourné vers lui (vagues_chateau.gd).

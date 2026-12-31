@@ -516,6 +516,12 @@
 					"trace": "\\[château\\] réparé : (le mur|la tour du mur)"
 				},
 				{
+					"id": "breche_laissee",
+					"texte": "Quête 12 : laisser le mur fendu, par le labyrinthe",
+					"commande": "/histoire 12 breche",
+					"trace": "\\[histoire\\] étape breche : laissé"
+				},
+				{
 					"id": "talos",
 					"texte": "Jamais vu : le labyrinthe, et ce qui garde l'autre côté",
 					"commande": "/monde labyrinthe",

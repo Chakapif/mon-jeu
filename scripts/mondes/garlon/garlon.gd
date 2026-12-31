@@ -362,6 +362,8 @@ func _charger(delta: float, proie: CharacterBody3D) -> void:
 			if attaque != "lance":
 				Coups.rouge(joueur, float(fiche["part"]), self, attaque)
 			elif Coups.jaune(joueur, float(fiche["part"]), self, "lance"):
+				if etat == Etat.MORT:
+					return  # la parade l'a tué (« Riposte », sicaire.gd)
 				_vider_les_etriers()
 				return
 	if _sous_un_sapin(float(monte["sapin_m"])):
@@ -502,6 +504,8 @@ func _frapper(_delta: float) -> void:
 				_paree = true
 			else:
 				_touches.append(joueur)
+	if etat == Etat.MORT:
+		return  # la parade l'a tué (« Riposte », sicaire.gd)
 	if _paree:
 		_compter("pique paree")
 		_clore(true)

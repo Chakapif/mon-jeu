@@ -66,6 +66,8 @@ func _surveiller() -> void:
 	_venus = _venus.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.is_queued_for_deletion() and e.est_vivant())
 	if _venus.is_empty():
 		if _abattus >= etape["viennent"].size():
+			if UnToit.a_un_lit_dans(get_node("/root/Sauvegarde").compte):  # fini pendant la nuit, il compte
+				deroulement.memoire().noter("fait:maison_batie")
 			finir("la nuit au toit, %d morts abattus" % _abattus)
 		else:
 			_recommencer("il en manque")

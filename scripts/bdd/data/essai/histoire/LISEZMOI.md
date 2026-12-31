@@ -94,8 +94,13 @@ pendant la quête d'avant aussi.
 **Une chose prise sur le chemin** (`"type": "script", "script": "res://scripts/histoire/en_chemin.gd"`) :
 elle ne retient jamais l'histoire. Sa `trace` (avec `exemple`) la finit, comme toute étape ; le reste est
 sous `en_chemin` : `dit` (phrases du début), `donne` (`{"potion_vie": 1}`, une fois par héros), `deja`
-(déjà fait : elle passe ; les noms sont dans `deja()`), `depasse` ([x, z, rayon] : le héros est à la suite,
-il l'a laissée), `laisse_apres_s` et `pres_m` (resté sur place sans la faire), `dit_laisse`. Laissée ou
+(déjà fait : elle passe ; les noms sont dans `deja()`), `laisse_apres_s` et `pres_m` (resté sur place sans
+la faire), `dit_laisse`. **Attendre ne suffit pas, rien ne le dit au joueur : continuer sa route la laisse
+aussi**, par la première étape d'après qui n'est pas facultative. Elle est « parler » : lui parler suffit, sans
+rien écrire. Sinon, un au moins de : `depasse` ([x, z, rayon] : son lieu), `porte` (le monde de sa porte),
+`loin_m` (elle est sur place : venu, puis reparti plus loin que ça), `parle` et `parle_dit` (à qui parler,
+et ce qu'il répond). S'il faut aller chercher de la pierre ou du bois, ni `loin_m`, ni un `depasse` sur le
+chemin : partir en chercher n'est pas la laisser. Laissée ou
 déjà faite, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec
 `"si": {"non:passe:<quête>/<étape>": true}`. Exemple : `loup`, quête 1.
 

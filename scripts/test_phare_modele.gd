@@ -40,6 +40,7 @@ func _lancer() -> void:
 	_verifier(acte != null and acte.pret, "les lieux des quêtes 4 à 6 sont posés")
 	if acte != null and acte.pret:
 		_tester_le_phare(acte.phare)
+		await _tester_le_dessous_de_la_rampe(acte.phare)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -55,6 +56,46 @@ func _points_du_haut(corps: Node, y: float) -> Array[Vector3]:
 					if ici.y >= y:
 						hauts.append(ici)
 	return hauts
+
+
+# Sous la rampe, on tient debout ou on n'entre pas : à 1,7 m du sol, la taille du héros, il y
+# entrait en marchant et n'en sortait plus, ni en sautant ni au dash (31/12, quête 4).
+func _tester_le_dessous_de_la_rampe(phare: Node3D) -> void:
+	print("-- sous la rampe --")
+	for i in 3:
+		await physics_frame
+	var fiche: Dictionary = phare.reglages["rampe"]
+	var rampe: Node = phare.get_node("Rampe")
+	var espace: PhysicsDirectSpaceState3D = phare.get_world_3d().direct_space_state
+	var basses: PackedStringArray = []
+	var pleines := 0
+	var hautes := 0
+	for degre in range(0, 360, 3):
+		for ecart: float in [-0.5, 0.0, 0.5]:
+			var a := deg_to_rad(degre)
+			var au_plan := Vector3(cos(a), 0.0, sin(a)) * (float(fiche["rayon_m"]) + ecart)
+			# Le terrain n'est pas compté : seulement ce qui est au-dessus du pied du phare.
+			var rayon := PhysicsRayQueryParameters3D.create(phare.to_global(au_plan + Vector3.UP * 0.15), phare.to_global(au_plan + Vector3.UP * 7.0))
+			rayon.hit_from_inside = true
+			var exclus: Array[RID] = []
+			var libre := INF
+			for essai in 6:  # d'autres corps d'abord : on ne veut que la rampe
+				rayon.exclude = exclus
+				var touche := espace.intersect_ray(rayon)
+				if touche.is_empty():
+					break
+				if touche["collider"] == rampe:
+					libre = phare.to_local(touche["position"]).y
+					break
+				exclus.append(touche["rid"])
+			if libre <= 0.35:
+				pleines += 1
+			elif libre >= 2.0:
+				hautes += 1
+			else:
+				basses.append("%d° à %+.1f m : %.2f m" % [degre, ecart, libre])
+	_verifier(basses.is_empty(), "nulle part entre 0,35 et 2 m sous la rampe (%d pleins, %d hauts, %d trop bas%s)" % [pleines, hautes, basses.size(),
+		" : " + ", ".join(basses.slice(0, 6)) if not basses.is_empty() else ""])
 
 
 func _tester_le_phare(phare: Node3D) -> void:

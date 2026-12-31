@@ -419,6 +419,7 @@
 				"monde": "gnipa"
 			},
 			"en_chemin": {
+				"loin_m": 60,
 				"dit": [
 					{
 						"qui": "",
