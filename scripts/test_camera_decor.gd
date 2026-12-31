@@ -81,7 +81,7 @@ func _lancer() -> void:
 ## Le décor de [param lieu] en collisions d'essai, dessin par dessin.
 func _copier_le_decor(lieu: Node3D) -> void:
 	for maillage: MeshInstance3D in lieu.find_children("*", "MeshInstance3D", true, false):
-		if maillage.mesh == null or not maillage.is_visible_in_tree():
+		if maillage.mesh == null or not maillage.is_visible_in_tree() or _d_un_personnage(maillage):
 			continue
 		var forme := maillage.mesh.create_trimesh_shape()
 		if forme == null:
@@ -120,6 +120,15 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			_corps[corps] = [null, matiere]
 
 
+# Les personnages (les Veillés assis, un marchand) ne sont pas du décor : ils restent.
+func _d_un_personnage(noeud: Node) -> bool:
+	while noeud != null:
+		if noeud is CharacterBody3D or noeud is RigidBody3D:
+			return true
+		noeud = noeud.get_parent()
+	return false
+
+
 func _oublier_les_copies() -> void:
 	for corps: Node in _corps:
 		corps.queue_free()
@@ -150,7 +159,12 @@ func _silhouette() -> float:
 				var touche := espace.intersect_ray(rayon)
 				if touche.is_empty():
 					break
-				passe *= 1.0 - _opacite(_corps.get(touche["collider"], [null, null]), oeil.distance_to(touche["position"]))
+				var copie: Array = _corps.get(touche["collider"], [null, null])
+				var opaque := _opacite(copie, oeil.distance_to(touche["position"]))
+				if opaque > 0.5:
+					var qui: String = copie[0].name if copie[0] != null and is_instance_valid(copie[0]) else "un arbre"
+					_cachent[qui] = _cachent.get(qui, 0) + 1
+				passe *= 1.0 - opaque
 				exclus.append(touche["rid"])
 			total += passe
 			points += 1
@@ -207,6 +221,7 @@ func _couper(coupe: bool) -> void:
 # --- Les lieux --------------------------------------------------------------------------
 
 var _bilans: Array[String] = []
+var _cachent := {}  # ce qui a caché un point de sa silhouette -> combien de fois
 
 
 ## Le tour de la caméra à chaque place, avant et après ; les copies en collisions de [param decor].
@@ -217,23 +232,37 @@ func _essayer(nom: String, decor: Array, places: Dictionary) -> void:
 		_copier_le_decor(racine)
 	for place: String in places:
 		var ou: Vector3 = places[place]
+		if not root.get_node("Sauvegarde").position_valide(_joueur, ou + Vector3.UP * 0.05):
+			_verifier(false, "%s, %s : le héros n'y tient pas debout, %s" % [nom, place, ou])
+			continue
 		_copier_les_arbres(ou, 14.0)
 		_couper(true)
 		var sans: Vector2 = await _faire_le_tour(ou)
 		_couper(false)
+		_cachent.clear()
 		var avec: Vector2 = await _faire_le_tour(ou)
-		_verifier(avec.x >= VU, "%s, %s : silhouette vue à %d %% au moins, %d %% en moyenne (avant : %d %% au pire, %d %% en moyenne)" % [
-			nom, place, roundi(avec.x * 100.0), roundi(avec.y * 100.0), roundi(sans.x * 100.0), roundi(sans.y * 100.0)])
+		_verifier(avec.x >= VU, "%s, %s : silhouette vue à %d %% au moins, %d %% en moyenne (avant : %d %% au pire, %d %% en moyenne)%s" % [
+			nom, place, roundi(avec.x * 100.0), roundi(avec.y * 100.0), roundi(sans.x * 100.0), roundi(sans.y * 100.0),
+			"" if _cachent.is_empty() else " ; la cachent encore : %s" % [_cachent]])
 		_bilans.append("%s, %s : %d %% -> %d %%" % [nom, place, roundi(sans.x * 100.0), roundi(avec.x * 100.0)])
 	var apres := decor.map(_calques)
-	_verifier(apres == avant_calques, "%s : aucune collision n'a changé" % nom)
+	_verifier(_memes_calques(avant_calques, apres), "%s : aucune collision n'a changé" % nom)
 	_oublier_les_copies()
 
 
 ## Posé sur ce qu'il y a sous [param ou] (le terrain, un plancher), 0,1 m au-dessus.
 func _au_sol(ou: Vector3) -> Vector3:
-	var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 1.5, ou + Vector3.DOWN * 30.0, 1, [_joueur.get_rid()])
+	var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 0.8, ou + Vector3.DOWN * 30.0, 1, [_joueur.get_rid()])
 	return _joueur.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", ou) + Vector3.UP * 0.1
+
+
+## Une place où il tient debout, à [param loin] m de [param centre], de quatre côtés au choix.
+func _debout_pres_de(centre: Vector3, loin: float) -> Vector3:
+	for d in 8:
+		var ou := _au_sol(centre + Vector3(sin(d * TAU / 8.0), 0.0, cos(d * TAU / 8.0)) * loin)
+		if root.get_node("Sauvegarde").position_valide(_joueur, ou + Vector3.UP * 0.05):
+			return ou
+	return _au_sol(centre + Vector3(loin, 0.0, 0.0))
 
 
 func _maison() -> void:
@@ -357,7 +386,7 @@ func _marche() -> void:
 		return
 	var places := {}
 	for etal: Node3D in marche.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Etal")):
-		places["derrière %s" % etal.name] = _au_sol(etal.global_position - etal.global_basis.z.normalized() * 1.6)
+		places["à côté de %s" % etal.name] = _debout_pres_de(etal.global_position, 2.4)
 	await _essayer("le marché", [marche], places)
 
 
@@ -367,10 +396,10 @@ func _foret() -> void:
 	for paquet: MultiMeshInstance3D in current_scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		if paquet.multimesh != null and paquet.multimesh.instance_count > 40 and places.size() < 3:
 			var arbre := paquet.global_transform * paquet.multimesh.get_instance_transform(paquet.multimesh.instance_count / 2)
-			places["entre les arbres de %s" % paquet.name] = _au_sol(arbre.origin + Vector3(1.6, 0.0, 0.0))
+			places["entre les arbres de %s" % paquet.name] = _debout_pres_de(arbre.origin, 2.5)
 	var rochers: Node3D = current_scene.get_node_or_null("Essais/Rochers")
 	if rochers != null:
-		places["contre les rochers"] = _au_sol(rochers.global_position + Vector3(2.0, 0.0, 0.0))
+		places["contre les rochers"] = _debout_pres_de(rochers.global_position, 2.5)
 	_verifier(not places.is_empty(), "des arbres sur la carte d'essai")
 	await _essayer("la forêt", [rochers] if rochers != null else [], places)
 
@@ -381,6 +410,18 @@ func _bilan() -> void:
 		print("          ", ligne)
 
 
-func _calques(lieu: Variant) -> Array:
-	return lieu.find_children("*", "CollisionObject3D", true, false).map(
-		func(c: CollisionObject3D) -> Array: return [c.name, c.collision_layer, c.collision_mask])
+# Les calques de chaque corps du lieu ; un lieu vivant en ajoute ou en retire de lui-même :
+# seuls ceux qui sont là avant et après comptent (_memes_calques).
+func _calques(lieu: Variant) -> Dictionary:
+	var lus := {}
+	for c: CollisionObject3D in lieu.find_children("*", "CollisionObject3D", true, false):
+		lus[c] = [c.collision_layer, c.collision_mask]
+	return lus
+
+
+static func _memes_calques(avant: Array, apres: Array) -> bool:
+	for i in avant.size():
+		for c: Variant in avant[i]:
+			if is_instance_valid(c) and apres[i].has(c) and apres[i][c] != avant[i][c]:
+				return false
+	return true
