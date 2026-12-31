@@ -28,6 +28,15 @@ var _fait := ""
 func debut(p, etape: Dictionary) -> bool:
 	au_but = false
 	var id := str(etape.get("id", ""))
+	if id == "elephant":
+		# Une chose sur le chemin (en_chemin.gd), qui ne retient jamais l'histoire : laissée dès
+		# que le héros est « à la suite » (« depasse » de la fiche). Comme un joueur pressé, il va
+		# droit au cercle des orages ; il ne se bat qu'avec ce qui le touche ou l'approche.
+		var cercle := lieu_vivant(p, "orages")
+		if cercle == null:
+			return false
+		aller_au_but(p, cercle, Vector3.INF, 20.0, "orages, la bête d'Aldric laissée : droit au cercle")
+		return true
 	if id in ["nuage", "voix"]:
 		# « nuage » : fait à « rayon_m » du cercle (aller_au_lieu.gd) ; « voix » : elle ne parle
 		# qu'au héros resté à « rayon_m » (voix_dans_l_orage.gd). Il y va, il y reste.
