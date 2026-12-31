@@ -21,6 +21,9 @@ const TOUCHE_S := 3.0
 
 var _phare: Node3D
 var _monte := false
+var _allume := false
+var _f_a := -100.0
+var _geste_dit := ""
 var _pv := -1
 var _touche_a := -100.0
 var _dit := ""
@@ -47,6 +50,22 @@ func debut(p, etape: Dictionary) -> bool:
 		await _se_preparer(p)
 		return true
 	_monte = false
+	_allume = false
+	if id == "allumer":
+		_phare = noeud_au_script(p, "histoire_acte1b/phare.gd")
+		if _phare == null or _phare.get("foyer") == null:
+			p._noter("phare, allumer : pas de phare ou pas de foyer, le pilote commun joue l'étape")
+			return false
+		_allume = true
+		_sans_arret = true
+		_pv = vie(p)
+		_debut = p._temps
+		_pv_debut = _pv
+		_pv_min = _pv
+		var foyer: Node3D = _phare.foyer
+		p._noter("phare, allumer : le foyer à %.1f m (le geste à moins de %.1f m, tenu %.0f s) ; héros à %.1f m de haut" % [
+			p._joueur.global_position.distance_to(foyer.global_position), float(foyer.portee_m), float(foyer.duree_s), _ici(p).y])
+		return true
 	if id != "gardien":
 		return false
 	_phare = noeud_au_script(p, "histoire_acte1b/phare.gd")
@@ -71,10 +90,17 @@ func image(p, _etape: Dictionary) -> bool:
 		battement(p, "le combat de l'étape")
 	if _monte:
 		return _monter(p)
+	if _allume:
+		return _allumer(p)
 	return frapper(p)
 
 
 func fin(p, _etape: Dictionary) -> void:
+	if _allume:
+		lacher(p)
+		p._noter("phare, allumer : %s ; feu %s ; fait : %s" % [chiffres(p), "allumé" if is_instance_valid(_phare) and _phare.allume else "éteint",
+			JSON.stringify(_faits)])
+		return
 	if _monte:
 		lacher(p)
 		var la := _ici(p) if is_instance_valid(_phare) and heros_vivant(p) else Vector3(0, -1, 0)
@@ -82,6 +108,56 @@ func fin(p, _etape: Dictionary) -> void:
 		return
 	var haut := _phare.to_local(p._joueur.global_position).y if is_instance_valid(_phare) and heros_vivant(p) else -1.0
 	p._noter("phare, gardien : %s ; héros à %.1f m de haut" % [chiffres(p), haut])
+
+
+# --- Le feu -----------------------------------------------------------------------
+# En haut, le foyer (un geste tenu, geste_tenu.gd) : à moins de « portee_m », F, et il ne bouge
+# plus tant que le geste dure ; un coup reçu ou un pas de trop l'arrête. Tombé de la dalle, il
+# remonte par la rampe.
+
+func _allumer(p) -> bool:
+	if not heros_vivant(p) or not is_instance_valid(_phare):
+		lacher(p)
+		return false
+	_pv_min = mini(_pv_min, vie(p))
+	var la := _ici(p)
+	var foyer: Node3D = _phare.foyer
+	battement(p, "phare, allumer : %.1f m de haut, %.1f m du foyer, geste %s" % [la.y, p._joueur.global_position.distance_to(foyer.global_position),
+		"en cours" if foyer.en_cours else "pas commencé"])
+	if bool(_phare.allume) or bool(foyer.fini):
+		lacher(p)
+		return true
+	if la.y < float(_phare.hauteur) - 1.2 and not _phare.au_sommet(la):
+		_geste("tombé de la dalle, il remonte")
+		_monter(p)
+		return true
+	if bool(foyer.en_cours):
+		_geste("le geste est commencé, il ne bouge plus")
+		aller_dans(p, Vector3.ZERO)
+		return true
+	var vers: Vector3 = foyer.global_position - p._joueur.global_position
+	vers.y = 0.0
+	if foyer.a_portee():
+		aller_dans(p, Vector3.ZERO)
+		if p._temps - _f_a > 1.2:
+			_f_a = p._temps
+			_compter("F au foyer")
+			_geste("à portée du foyer, F")
+			p._appuyer(KEY_F)
+		return true
+	_geste("vers le foyer")
+	var tourne: bool = p._orienter(vers)
+	if tourne or _angle_au_cap(p, vers) < 0.5:
+		aller_dans(p, vers)
+	else:
+		aller_dans(p, Vector3.ZERO)
+	return true
+
+
+func _geste(quoi: String) -> void:
+	if quoi != _geste_dit:
+		_geste_dit = quoi
+		_compter(quoi)
 
 
 # --- Avant de monter --------------------------------------------------------------
@@ -168,7 +244,8 @@ func _monter(p) -> bool:
 	_pv = v
 	_pv_min = mini(_pv_min, v)
 	var la := _ici(p)
-	var sur_la_rampe := la.y > 0.6
+	var r_: Dictionary = _phare.reglages["rampe"]
+	var sur_la_rampe := la.y > 0.6 and absf(_a_plat(la).length() - float(r_["rayon_m"])) < float(r_["largeur_m"]) / 2.0 + 0.8
 	battement(p, "phare, sommet : %.1f m de haut, %.1f m de l'axe, %s" % [la.y, _a_plat(la).length(), _dit])
 	if (not _sans_arret or not sur_la_rampe) and _se_defendre(p, sur_la_rampe):
 		return true
