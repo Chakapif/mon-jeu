@@ -68,6 +68,19 @@ func occupees() -> bool:
 	return not _file.is_empty()
 
 
+## Faux : comme avant, tout attend l'image affichée (pour comparer, mesure_quete_16.gd).
+static var livre_tout_de_suite := true
+
+
+## À la fin de chaque pas de physique : ce que les mains viennent d'envoyer arrive au jeu
+## maintenant. Sinon Godot le garde jusqu'à l'image suivante ; quand le jeu est accéléré ou à la
+## peine, un seul affichage couvre des dizaines de pas : la souris, corrigée à chaque pas,
+## tourne alors des dizaines de fois trop, et un appui bref commence et finit d'un coup.
+func livrer() -> void:
+	if livre_tout_de_suite:
+		Input.flush_buffered_events()
+
+
 # --- Touches -------------------------------------------------------------------------
 
 func _code(action: String) -> int:

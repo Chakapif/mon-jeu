@@ -92,12 +92,14 @@ func image(pilote, etape: Dictionary) -> bool:
 				if pourquoi != "":
 					_mains.noter("plus de chemin : %s" % pourquoi)
 					return false
+		_mains.livrer()
 		return true
 	if _duel == null:
 		_duel = Duel.new(_mains, _final)
 		_mains.noter("le combat final commence : il se bat (arme « %s »)" % pilote._personnage().equipement.obtenir("arme"))
 	_brancher_les_plateformes()
 	_duel.jouer(delta)
+	_mains.livrer()
 	return true
 
 
