@@ -301,9 +301,9 @@ func _ancree() -> void:
 	var lignes := _traces.size()
 	_t._maudire(voisin, 4.0)
 	var pv := _pv(voisin)
-	await _secondes(3.05)
+	await _secondes(4.05)
 	var morsures := roundi(float(pv - _pv(voisin)) / _t.force(Tisseombre.MALEDICTION))
-	_verifier(morsures >= 4, "ses 2 dernières secondes : une morsure toutes les 0,5 s (%d en 3 s, 3 sans lui)" % morsures)
+	_verifier(morsures >= 5, "ses 2 dernières secondes : une morsure toutes les 0,5 s (%d en 4 s, 4 sans lui)" % morsures)
 	_t._maudits.clear()
 	_t._maudire(e)
 	await _images(2)
@@ -524,9 +524,11 @@ func _chaine() -> void:
 	dernier.personnage.definir_pv(1)
 	vie = _p.obtenir_pv()
 	await _dernier_mot()
-	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot() * 0.9,
-		"le voisin survit : la chaîne coûte sa vie comme d'habitude, moins ce qui revient en 2 s (vivants : %s, %s ; %d perdus, prix %d)" % [dernier.est_vivant(),
-			troisieme.est_vivant(), vie - _p.obtenir_pv(), _t.prix_du_dernier_mot()])
+	var part := float(_pv(troisieme)) / troisieme.personnage.obtenir_pv_max()
+	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot(part) * 0.9
+		and vie - _p.obtenir_pv() <= _t.prix_du_dernier_mot(),
+		"le voisin survit : la chaîne coûte selon la vie qui lui reste, jamais plus que le plafond (vivants : %s, %s ; %d perdus, %d %% de vie, prix %d, plafond %d)" % [
+			dernier.est_vivant(), troisieme.est_vivant(), vie - _p.obtenir_pv(), roundi(part * 100.0), _t.prix_du_dernier_mot(part), _t.prix_du_dernier_mot()])
 	_verifier(_dit(lignes, "dernier_mot", "chaine", "repart"), "le journal le dit")
 
 
