@@ -517,7 +517,7 @@
 				},
 				{
 					"id": "breche_laissee",
-					"texte": "Quête 12 : laisser le mur fendu, en passant la porte du labyrinthe",
+					"texte": "Quête 12 : laisser le mur fendu, par le labyrinthe",
 					"commande": "/histoire 12 breche",
 					"trace": "\\[histoire\\] étape breche : laissé"
 				},
