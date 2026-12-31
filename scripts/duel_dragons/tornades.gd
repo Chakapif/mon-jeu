@@ -262,16 +262,30 @@ func _poser_les_souffles() -> void:
 			var ou := Vector3(plat.x, _sol(plat), plat.z)
 			if _sec.is_valid() and not _sec.call(ou):
 				continue
-			var souffle := Souffle.new()
-			souffle.name = "Souffle%d" % souffles.size()
-			souffle.reglages = reglages
-			souffle.joueurs = joueurs
-			add_child(souffle)
-			souffle.global_position = ou
-			var n := souffles.size()
-			souffle.envol.connect(func(joueur: Node3D) -> void: _souffler(n, joueur))
-			souffles.append(souffle)
+			_poser_un_souffle(ou)
 			break
+	# Posé sur une île volante (en sortant d'une tornade, on peut y atterrir), on en redécolle
+	# aussi : un souffle au milieu de chacune.
+	if bool(r.get("sur_les_iles", false)):
+		for iles: Node in get_tree().get_nodes_in_group("iles_volantes"):
+			for i in iles.positions.size():
+				var haut: Vector3 = iles.to_global(iles.centre(i))
+				var touche := get_world_3d().direct_space_state.intersect_ray(
+					PhysicsRayQueryParameters3D.create(haut + Vector3.UP * 10.0, haut + Vector3.DOWN * 20.0, 1))
+				if not touche.is_empty():
+					_poser_un_souffle(touche["position"])
+
+
+func _poser_un_souffle(ou: Vector3) -> void:
+	var souffle := Souffle.new()
+	souffle.name = "Souffle%d" % souffles.size()
+	souffle.reglages = reglages
+	souffle.joueurs = joueurs
+	add_child(souffle)
+	souffle.global_position = ou
+	var n := souffles.size()
+	souffle.envol.connect(func(joueur: Node3D) -> void: _souffler(n, joueur))
+	souffles.append(souffle)
 
 
 func _souffler(n: int, joueur: Node3D) -> void:
@@ -281,11 +295,12 @@ func _souffler(n: int, joueur: Node3D) -> void:
 	_au_sol[joueur] = 0.0
 
 
-## Le souffle chaud le plus proche de [param point], à plat ; null s'il n'y en a aucun.
+## Le souffle chaud le plus proche de [param point], hauteur comprise (sur une île, celui de
+## l'île) ; null s'il n'y en a aucun.
 func souffle_proche(point: Vector3) -> Node3D:
 	var meilleur: Node3D = null
 	for souffle in souffles:
-		if meilleur == null or Bulle.distance_a_plat(point, souffle.pied()) < Bulle.distance_a_plat(point, meilleur.pied()):
+		if meilleur == null or point.distance_to(souffle.pied()) < point.distance_to(meilleur.pied()):
 			meilleur = souffle
 	return meilleur
 

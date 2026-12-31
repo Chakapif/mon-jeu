@@ -32,12 +32,13 @@
 	"elan": {"hauteur_saut": 4.0, "duree_combat": 0.3},
 	"combat_s": 3.0,
 	"garantie_m": 20.0,
-	"_souffles": "Tombé au sol, on redécolle sur un souffle chaud (souffle_chaud.gd) : « nombre » tout autour du lac, à angles égaux (plus « decalage_deg »), à la première des distances « loin_m » du centre où le sol est hors de l'eau (« sec_m » au-dessus de son niveau). Immobiles, inoffensifs : une colonne d'air chaud orangée haute de « hauteur_vue_m », qu'on repère de tout le combat. On y marche : « elan », un grand bond, puis le planeur. « reprend_apres_s » : pas deux fois de suite aussitôt.",
+	"_souffles": "Tombé au sol, on redécolle sur un souffle chaud (souffle_chaud.gd) : « nombre » tout autour du lac, à angles égaux (plus « decalage_deg »), à la première des distances « loin_m » du centre où le sol est hors de l'eau (« sec_m » au-dessus de son niveau). Immobiles, inoffensifs : une colonne d'air chaud orangée haute de « hauteur_vue_m », qu'on repère de tout le combat. On y marche : « elan », un grand bond, puis le planeur. « reprend_apres_s » : pas deux fois de suite aussitôt. « sur_les_iles » : un de plus au milieu de chaque île volante, où l'on peut se poser en sortant d'une tornade.",
 	"souffles": {
 		"nombre": 6, "decalage_deg": 15.0, "loin_m": [55.0, 65.0, 45.0, 75.0, 35.0], "sec_m": 0.3,
 		"rayon_m": 2.0, "hauteur_vue_m": 35.0, "particules": 40, "couleur": "c8743a",
 		"elan": {"hauteur_saut": 24.0, "duree_combat": 0.3},
-		"reprend_apres_s": 2.0
+		"reprend_apres_s": 2.0,
+		"sur_les_iles": true
 	},
 	"_vue": "Ce qu'on voit, la nuit aussi : de la poussière grise qui monte en tournant, un bord plus clair que la lune accroche (« bord », « bord_couleur »), des débris, de la poussière claire et un cercle au sol, là où l'on est pris (« pied_couleur »), des éclairs sourds dans la colonne (« eclair_couleur », lueurs de « eclair_m »). « poussiere », « debris », « bord » : nombre de particules ; « eclair_s » : un éclair, au hasard entre les deux.",
 	"poussiere": 200,
