@@ -62,6 +62,10 @@ var _debut_us := 0
 var _mesure_max_s := MESURE_MAX_S
 var _arret_s := ARRET_S
 var _photos := false
+## --rapide (serveur sans carte graphique, deux secondes par image) : moins d'images par mesure.
+var _images_min := IMAGES_MIN
+var _images_pose := 2
+var _images_ouverture := 30
 var _cam: Camera3D
 var _joueur: Node3D
 var _vp: RID
@@ -102,6 +106,10 @@ func _lire_arguments() -> void:
 			_mesure_max_s = _arret_s - (ARRET_S - MESURE_MAX_S)
 		elif mot == "--photos":
 			_photos = true
+		elif mot == "--rapide":
+			_images_min = 2
+			_images_pose = 1
+			_images_ouverture = 3
 	if _version == "?":
 		_version = str(ProjectSettings.get_setting("application/config/version", "?"))
 
@@ -149,7 +157,7 @@ func _lancer() -> void:
 		if _echap():
 			_finir("Échap pendant le chargement")
 			return
-	await _images(30)
+	await _images(_images_ouverture)
 	var ouverture_s := (Time.get_ticks_msec() - t) / 1000.0
 	_couper_ce_qui_ecrit()
 	_vp = root.get_viewport_rid()
@@ -285,7 +293,7 @@ func _aller(place: Dictionary) -> void:
 	var avant := -1.0
 	var calmes := 0
 	while _secondes() - t0 < maxi:
-		var m := await _mesurer(0.5, 3, false)
+		var m := await _mesurer(0.5, _images_min + 1, false)
 		if _fini:
 			return
 		var ici: float = m["image"]["mediane"]
@@ -301,7 +309,7 @@ func _aller(place: Dictionary) -> void:
 
 
 func _poser() -> void:
-	await _mesurer(POSE_S, 2, false)
+	await _mesurer(POSE_S, _images_pose, false)
 
 
 # ---------------------------------------------------------------------------
@@ -309,7 +317,9 @@ func _poser() -> void:
 # ---------------------------------------------------------------------------
 
 ## Une fenêtre de mesure : au moins « duree » secondes et « mini » images.
-func _mesurer(duree: float, images_min := IMAGES_MIN, garder := true) -> Dictionary:
+func _mesurer(duree: float, images_min := -1, garder := true) -> Dictionary:
+	if images_min < 0:
+		images_min = _images_min
 	var images: Array[float] = []
 	var dessin: Array[float] = []
 	var carte: Array[float] = []
