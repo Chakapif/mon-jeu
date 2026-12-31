@@ -104,12 +104,13 @@ static func _etape(arbre: SceneTree, nom: String) -> PackedStringArray:
 static func _sur_l_autre_carte(arbre: SceneTree, nom: String) -> Dictionary:
 	var voulu := Mots.simple(nom)
 	var ici: String = arbre.root.get_node("Sauvegarde").carte
-	if voulu == "" or ici == "essai" or not Cartes.CARTES.has(ici):
+	var la_leur: String = donnees()["carte_des_lieux"]
+	if voulu == "" or ici == la_leur or not Cartes.CARTES.has(ici):
 		return {}
-	var retours := lieux(arbre).filter(func(l: Dictionary) -> bool: return l.get("carte", "") == "essai")
+	var retours := lieux(arbre).filter(func(l: Dictionary) -> bool: return l.get("carte", "") == la_leur)
 	if retours.is_empty() and not String(Cartes.CARTES[ici]["scene"]).contains("/mondes/"):
 		return {}  # le même monde : ses lieux y sont déjà
-	var retour: Dictionary = retours[0] if not retours.is_empty() else {"id": "essai", "carte": "essai"}
+	var retour: Dictionary = retours[0] if not retours.is_empty() else {"id": la_leur, "carte": la_leur}
 	var trouve := {}
 	var mieux := RECONNU
 	for lieu: Dictionary in donnees()["lieux"]:
