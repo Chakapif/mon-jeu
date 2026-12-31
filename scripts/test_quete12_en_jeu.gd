@@ -185,7 +185,7 @@ func _le_pont() -> void:
 	# Comme au vrai réveil de Benkei : son duel est un essai, il rend en partant la partie d'avant.
 	_verifier(PassageMonde.de(_heros()).monde.combat.essai.commencer(), "le duel commence, en essai")
 	root.get_node("Debug").noter("benkei", "vaincu, mort debout ; pour l'essai")
-	_verifier(_etape() == "sabres", "gagné : il reste à revenir")
+	_verifier(_etape() == "sabres" and str(_d().etape_en_cours()["journal"]).begins_with("C'est fini. Reviens"), "gagné : il reste à revenir, l'objectif le dit (« %s »)" % _d().etape_en_cours()["journal"])
 	await _rentrer()
 	_verifier(_etape() == "breche", "revenu : le mur s'est fendu (« %s »)" % _etape())
 
@@ -197,7 +197,7 @@ func _le_labyrinthe() -> void:
 	_verifier(await _passer_la_porte("talos", "labyrinthe"), "la porte du labyrinthe s'ouvre dans la cour")
 	_verifier(PassageMonde.de(_heros()).monde.combat.essai.commencer(), "le duel commence, en essai")
 	root.get_node("Debug").noter("talos", "vaincu, face contre le parvis ; pour l'essai")
-	_verifier(_etape() == "labyrinthe", "gagné : il reste à revenir")
+	_verifier(_etape() == "labyrinthe" and str(_d().etape_en_cours()["journal"]).begins_with("C'est fini. Reviens"), "gagné : il reste à revenir, l'objectif le dit (« %s »)" % _d().etape_en_cours()["journal"])
 	_lignes.clear()
 	await _rentrer()
 	_verifier(not _lignes.any(func(l: String) -> bool: return "sans avoir gagné" in l), "revenu gagnant, pas « laissé »")
@@ -224,7 +224,7 @@ func _la_clairiere() -> void:
 	_verifier(_etape() == "clairiere", "revenu sans gagner : rien n'est compté, la porte reste ouverte")
 	_verifier(await _passer_la_porte("garlon", "clairiere"), "il y retourne")
 	PassageMonde.de(_heros()).monde.combat._mourir()
-	_verifier(_etape() == "clairiere", "gagné : il reste à revenir")
+	_verifier(_etape() == "clairiere" and str(_d().etape_en_cours()["journal"]).begins_with("C'est fini. Reviens"), "gagné : il reste à revenir, l'objectif le dit (« %s »)" % _d().etape_en_cours()["journal"])
 	await _rentrer()
 	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
 

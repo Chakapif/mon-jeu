@@ -61,7 +61,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "\\[talents\\] (point mis|choix pris) : ",
 			"exemple": "[talents] point mis : coup_lourd (Coup lourd), reste 0",
-			"journal": "Avant la nuit, place un point de talent (N).",
+			"journal": "Avant la nuit, place un point de talent ({talents}).",
 			"lieu": [
 				65,
 				0,

@@ -79,7 +79,7 @@
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : porte murée ouverte",
 			"exemple": "[histoire] passage : porte murée ouverte",
-			"journal": "La porte est murée. De l'intérieur.",
+			"journal": "La porte est murée de l'intérieur. Abats le mur.",
 			"phrases": [
 				{
 					"qui": "",
@@ -161,7 +161,7 @@
 			"type": "battre",
 			"trace": "\\[histoire\\] passage : gardien abattu",
 			"exemple": "[histoire] passage : gardien abattu",
-			"journal": "Le gardien est remonté.",
+			"journal": "Le gardien est remonté. Abats-le.",
 			"phrases": [
 				{
 					"qui": "",

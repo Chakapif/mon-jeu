@@ -178,13 +178,6 @@
 			}
 		]
 	},
-	"phrases": [
-		{
-			"qui": "",
-			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, près de l'étal d'Isaure.",
-			"voix": ""
-		}
-	],
 	"etapes": [
 		{
 			"id": "geant",
@@ -193,7 +186,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[lieu\\] tombe_du_geant : étape « silence »",
 			"exemple": "[lieu] tombe_du_geant : étape « silence »",
-			"journal": "Suis l'allée de feux dans la neige, jusqu'au géant.",
+			"journal": "Suis l'allée de feux dans la neige, jusqu'au bout.",
 			"lieu": [
 				-160,
 				0,
@@ -204,7 +197,7 @@
 				"demande": {"lieu_vivant": "tombe_du_geant"},
 				"dit": [
 					{"qui": "", "texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.", "voix": ""},
-					{"qui": "melusine", "texte": "Des feux que personne n'allume. Va voir, puis viens me dire.", "voix": ""}
+					{"qui": "melusine", "texte": "Des feux que personne n'allume. Va voir.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -301,7 +294,7 @@
 				"dit": [
 					{
 						"qui": "melusine",
-						"texte": "Donne-moi une pièce que tu ne portes plus, et de quoi payer. J'y grave une rune.",
+						"texte": "Je grave une rune sur une pièce que tu portes. Il me faut de quoi payer, et une pièce de ton sac : elle sera détruite.",
 						"voix": ""
 					},
 					{
@@ -392,7 +385,7 @@
 			"quand": "garm_vaincu",
 			"trace": "\\[garm\\] gagné|^\\[ennemi\\] mort : garm#",
 			"exemple": "[garm] gagné en 212 s (pierres 4)",
-			"journal": "Garm garde la porte des morts. Étrangle-le avec sa chaîne.",
+			"journal": "Passe l'arche. Étrangle Garm avec sa chaîne.",
 			"phrases": [
 				{
 					"qui": "",
@@ -465,7 +458,7 @@
 			"combat": "aucun à gagner : une scène",
 			"mode": "nuit",
 			"approche_m": 30,
-			"journal": "La porte des ruines. Plus rien ne la garde.",
+			"journal": "Reviens devant la porte des ruines. Plus rien ne la garde.",
 			"nuit": {
 				"tombe_en_s": 5.0,
 				"ciel": 0.06,
@@ -572,7 +565,7 @@
 				0,
 				-6
 			],
-			"ou": "aux ruines sous la neige, là où tu es",
+			"ou": "aux ruines sous la neige",
 			"ici": true,
 			"phrases_fin": [
 				{
@@ -588,21 +581,10 @@
 			"qui": "isaure",
 			"journal": "Isaure est à son étal, au marché de la forteresse.",
 			"phrases": [
-				{
-					"qui": "isaure",
-					"texte": "Sa main gauche ?",
-					"voix": ""
-				},
-				{
-					"qui": "isaure",
-					"texte": "C'est là qu'elle portait l'anneau de notre mère.",
-					"voix": ""
-				},
-				{
-					"qui": "isaure",
-					"texte": "Je l'ai fondu dans ce gant. Mets-le. Elle voulait que ce soit toi.",
-					"voix": ""
-				}
+				{"qui": "isaure", "texte": "Sa main gauche ?", "voix": ""},
+				{"qui": "isaure", "texte": "C'est là qu'elle portait l'anneau de notre mère.", "voix": ""},
+				{"qui": "isaure", "texte": "Je l'ai fondu dans ce gant. Mets-le. Elle voulait que ce soit toi.", "voix": "", "si": {"non:perdu:anneau": true}},
+				{"qui": "isaure", "texte": "Il est perdu. J'ai fondu le mien dans ce gant. Mets-le. Elle voulait que ce soit toi.", "voix": "", "si": {"perdu:anneau": true}}
 			],
 			"lieu": [
 				77,

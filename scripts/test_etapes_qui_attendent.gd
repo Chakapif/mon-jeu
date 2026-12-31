@@ -90,8 +90,11 @@ func _lire_toutes_les_etapes() -> void:
 			var faute := _peut_attendre_toujours(etape)
 			if faute == "":
 				faute = _se_ferme_sans_etre_faite(etape)
-			if faute == "" and (" ou " in str(etape["journal"]) or " ou " in str(etape.get("ou", ""))):
+			# Un vrai choix (« choisir ») se dit en entier : payer, ou refuser.
+			if faute == "" and etape["type"] != "choisir" and (" ou " in str(etape["journal"]) or " ou " in str(etape.get("ou", ""))):
 				faute = "l'objectif dit deux choses : « %s » (%s)" % [etape["journal"], etape.get("ou", "")]
+			if faute == "" and RegEx.create_from_string("\\([A-Z]\\)").search(str(etape["journal"])) != null:
+				faute = "une touche écrite en dur : « %s » ; écrire {son_action}" % etape["journal"]
 			if faute != "":
 				fautes.append("%s (%s)" % [etape.get("id", "?"), faute])
 		_verifier(fautes.is_empty(), "quête %s : aucune étape n'attend pour toujours%s" % [Recit.dite_de(fiche),

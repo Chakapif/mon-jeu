@@ -17,7 +17,7 @@
 				0,
 				9
 			],
-			"ou": "devant le feu de camp, au pied de la forteresse",
+			"ou": "devant le feu de camp, dans la cour de la forteresse",
 			"en_chemin": {
 				"deja": "oeuf",
 				"demande": {"groupe": "oeuf_de_la_carte"},
@@ -25,8 +25,8 @@
 				"dit_quand": "porte",
 				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}},
 				"dit": [
-					{"qui": "", "texte": "L'œuf est froid contre toi. Un feu brûle au pied de la forteresse.", "voix": ""},
-					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu, puis rentre chez elle.", "voix": ""}
+					{"qui": "", "texte": "L'œuf est froid contre toi. Un feu brûle dans la cour de la forteresse.", "voix": ""},
+					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu. Maëlle t'attend, après.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -93,14 +93,8 @@
 				]
 			},
 			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "D'en haut, le dôme est à portée de main. Il bourdonne.",
-					"voix": "",
-					"si": {
-						"non:passe:15_celle_qui_attendait/tour": true
-					}
-				}
+				{"qui": "", "texte": "D'en haut, le dôme est à portée de main. Il bourdonne.", "voix": "", "si": {"non:passe:15_celle_qui_attendait/tour": true}},
+				{"qui": "", "texte": "Maëlle t'attend au bord de la route, là où tu t'es levé.", "voix": ""}
 			]
 		},
 		{
@@ -172,7 +166,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Maëlle t'attend au bord de la route, là où tu t'es levé.",
+			"texte": "Vorndrak a laissé un œuf derrière lui.",
 			"voix": ""
 		}
 	]

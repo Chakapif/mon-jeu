@@ -33,7 +33,7 @@
 			"id": "sac",
 			"type": "parler",
 			"qui": "gaspard",
-			"journal": "Gaspard a des sacs plus grands, à son étal, à la grande porte.",
+			"journal": "Passe voir Gaspard avant de partir, à la grande porte.",
 			"phrases": [
 				{
 					"qui": "gaspard",
@@ -57,7 +57,7 @@
 			"id": "halte",
 			"type": "parler",
 			"qui": "chauffeur",
-			"journal": "Demande au chauffeur du train, à la halte, sur le chemin du village.",
+			"journal": "Demande au chauffeur du train s'il a vu la sœur d'Isaure.",
 			"phrases": [
 				{
 					"qui": "chauffeur",
@@ -170,14 +170,7 @@
 				140.1
 			],
 			"ou": "la trappe, dans un plancher",
-			"ici": true,
-			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "Isaure attend, à la forteresse.",
-					"voix": ""
-				}
-			]
+			"ici": true
 		},
 		{
 			"id": "retour",

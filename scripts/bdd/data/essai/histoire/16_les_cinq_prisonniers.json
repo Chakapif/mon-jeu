@@ -48,6 +48,9 @@
 			"trace": "\\[boss final\\] étape DUEL",
 			"exemple": "[boss final] étape DUEL, posés : ",
 			"journal": "Le portail noir, en haut des îles. L'escalier part de la rive du lac.",
+			"phrases": [
+				{"qui": "", "texte": "Le portail noir est en haut des îles volantes. Leur escalier part de la rive du lac.", "voix": ""}
+			],
 			"lieu": [
 				72,
 				0,
@@ -61,7 +64,7 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "air",
-			"journal": "Cinq prisonniers veulent que ça finisse.",
+			"journal": "Libère les cinq prisonniers. Abats le premier.",
 			"reglages": {
 				"duree_s": 6.5,
 				"fondu_s": 0.7
@@ -175,12 +178,5 @@
 	"a_tester": {
 		"commande": "/phase 1",
 		"retour": "/phase 0"
-	},
-	"phrases": [
-		{
-			"qui": "",
-			"texte": "Le portail noir est en haut des îles volantes. Leur escalier part de la rive du lac.",
-			"voix": ""
-		}
-	]
+	}
 }

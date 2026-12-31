@@ -11,7 +11,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[longue_vue\\] visée ouverte en ",
 			"exemple": "[longue_vue] visée ouverte en (62.0, 1.6, -100.0)",
-			"journal": "Regarde-le à la longue-vue : il tourne trop haut, sur le lac.",
+			"journal": "Regarde-le à la longue-vue ({longue_vue}) : il tourne sur le lac.",
 			"lieu": [
 				60,
 				0,
@@ -70,7 +70,7 @@
 			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
 			"trace": "\\[histoire\\] passage : retour de tombe_du_livre",
 			"exemple": "[histoire] passage : retour de tombe_du_livre",
-			"journal": "Passe la nouvelle porte de la cour.",
+			"journal": "Passe la porte du Livre, dans la cour.",
 			"journal_dedans": "Abats ce qui garde le Livre.",
 			"journal_gagne": "Le Livre n'y est plus. Reviens dans la cour.",
 			"phrases": [
@@ -102,7 +102,7 @@
 			"fini_par": "temps : une scène minutée par le jeu, dès que le héros est au lutrin",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/melusine_part.gd",
-			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre, à son lutrin.",
+			"journal": "Va voir Mélusine, à son lutrin. Elle relit la pierre.",
 			"memoire": {
 				"perdu:melusine": true
 			},
