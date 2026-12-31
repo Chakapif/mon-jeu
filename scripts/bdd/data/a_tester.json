@@ -76,7 +76,7 @@
 				},
 				{
 					"id": "histoire_10b",
-					"texte": "Quête 10 bis : Les sept feux, de la fourche à la porte de guerre",
+					"texte": "Quête 10 bis : Les sept feux, jusqu'à la porte de guerre",
 					"commande": "/histoire 10b",
 					"trace": "\\[histoire\\] quête 10 bis finie"
 				},
