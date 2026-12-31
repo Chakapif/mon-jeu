@@ -2216,6 +2216,7 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		var depuis := _temps
 		var loin_s := maxf(limite, _distance(cible) / 2.5)
 		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort:
+			await _se_defendre(cible)
 			marque.global_position = _prochain_pas(cible.global_position)
 			var avant_pas := _joueur.global_position
 			await _aller_vers(marque, 1.0, 2.0, true)
@@ -2398,6 +2399,19 @@ func _ouvrir_une_porte_proche() -> bool:
 	return false
 
 
+## En chemin, ce qui s'est levé et le voit : il se bat, comme un joueur, avant de repartir
+## (sans cela il marche en se faisant frapper dans le dos). Pas la cible elle-même.
+func _se_defendre(cible: Node3D) -> void:
+	for i in 6:
+		var e := _ennemi_eveille(14.0 if _est_a_distance() else 8.0)
+		if e == null or e == cible or _fini_sur_mort:
+			return
+		if not e.has_method("est_vivant") or not e.est_vivant():
+			return
+		_noter("en chemin : %s le voit, à %.0f m : il se bat" % [e.name, _distance(e)])
+		await _combattre(e)
+
+
 ## À pied jusqu'à [param ou], par le chemin des ennemis (la traversée : jamais de déplacement direct).
 func _marcher_vers(ou: Vector3, limite: float) -> bool:
 	var marque := Node3D.new()
@@ -2406,6 +2420,7 @@ func _marcher_vers(ou: Vector3, limite: float) -> bool:
 	var depuis := _temps
 	var avant := _joueur.global_position
 	while _distance(marque) > 1.5 and _temps - depuis < limite and not _fini_sur_mort:
+		await _se_defendre(null)
 		marque.global_position = _prochain_pas(ou)
 		await _aller_vers(marque, 1.0, 2.0, true)
 		marque.global_position = ou
