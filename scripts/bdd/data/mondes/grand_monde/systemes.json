@@ -49,5 +49,7 @@
 	"pierre": false,
 	"galerie": false,
 	"boss_final": false,
-	"tout_perdu_a_la_mort": false
+	"tout_perdu_a_la_mort": false,
+	"_outils": "Le terminal, ses commandes et les images par seconde restent allumés : c'est l'atelier où la carte se construit et où sa vitesse se juge. Leurs scripts se lisent pendant l'accueil (monde.json, « lire_aussi »).",
+	"valeurs_en_direct": false
 }
