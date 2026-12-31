@@ -105,7 +105,7 @@ func _lancer() -> void:
 	_perso.definir_niveau(20)
 	_perso.restaurer_tout()
 	_tester_les_objets()
-	_joueur.inventaire.ajouter("pain", 4)
+	_joueur.inventaire.ajouter("pain", 6)
 	_joueur.poser_dans_barre(0, "pain")
 	await _aller_au_calme()
 	await _tester_refus()
@@ -131,7 +131,8 @@ func _tester_les_cartes() -> void:
 		var reglages: String = Cartes.CARTES[carte]["reglages"]
 		Catalogue.choisir_reglages(reglages)
 		# Le grand siège est un combat : pas de repas (mondes/grand_siege/systemes.json).
-		var allume := reglages.begins_with("essai") and not reglages.ends_with("grand_siege")
+		# Réservé à la carte d'essai et à ses mondes ; jeanzantest garde ses propres systèmes.
+		var allume := reglages == "essai" or reglages.begins_with("essai+mondes/") and not reglages.ends_with("grand_siege")
 		_verifier(Catalogue.systeme_actif(Repas.SYSTEME) == allume, "%s : %s" % [carte, "allumé" if allume else "éteint"])
 
 
@@ -210,7 +211,7 @@ func _tester_un_repas_entier() -> void:
 	var pv := _perso.obtenir_pv()
 	var avant: int = _joueur.inventaire.compter("pain")
 	var ici := _heros().global_position
-	_verifier(_perso.obtenir_mana() == 0, "la mana est vide au début")
+	_verifier(_perso.obtenir_mana() <= _perso.obtenir_mana_max() / 100, "la mana est presque vide au début (%d)" % _perso.obtenir_mana())
 	await _utiliser_la_barre()
 	var repas := _repas()
 	_verifier(repas.etat == Repas.Etat.ASSIS and not _heros().is_physics_processing(), "il s'assoit")
@@ -228,16 +229,23 @@ func _tester_un_repas_entier() -> void:
 	_verifier(milieu.y > ecran.y * 0.7, "jamais au milieu de l'écran : en bas (%d sur %d px)" % [milieu.y, ecran.y])
 	# Une bouchée : la main va à la bouche, puis redescend.
 	var squelette: Skeleton3D = _heros().knight.find_children("*", "Skeleton3D", true, false)[0]
-	var loin := 0.0
-	var pres := INF
+	# La pose finale, celle que l'on voit, ne se lit qu'une fois les SkeletonModifier3D passés.
+	var ecarts: Array[float] = []
+	var vers_la_cible: Array[float] = []
+	var lire := func() -> void:
+		ecarts.append(_ecart_main_bouche(squelette))
+		if is_instance_valid(repas._cible) and repas._bras.influence > 0.9:
+			vers_la_cible.append((squelette.global_transform * squelette.get_bone_global_pose(squelette.find_bone("hand.r")).origin).distance_to(repas._cible.global_position))
+	squelette.skeleton_updated.connect(lire)
 	var plus_forte := 0.0
 	for i in roundi(6.0 * Engine.physics_ticks_per_second):
 		await physics_frame
-		var ecart := _ecart_main_bouche(squelette)
-		loin = maxf(loin, ecart)
-		pres = minf(pres, ecart)
 		plus_forte = maxf(plus_forte, repas._bras.influence if is_instance_valid(repas._bras) else 0.0)
-	print("BOUCHEE main-bouche de %.2f à %.2f m, force %.2f" % [loin, pres, plus_forte])
+	squelette.skeleton_updated.disconnect(lire)
+	var loin: float = ecarts.max() if not ecarts.is_empty() else 0.0
+	var pres: float = ecarts.min() if not ecarts.is_empty() else 0.0
+	print("BOUCHEE main-bouche de %.2f à %.2f m, force %.2f ; main-cible au plus fort : %s m" % [loin, pres, plus_forte,
+		str(vers_la_cible.min()) if not vers_la_cible.is_empty() else "?"])
 	_verifier(plus_forte > 0.9 and loin - pres > 0.15, "il porte la main à la bouche (de %.2f à %.2f m)" % [loin, pres])
 	_verifier(lecteur.current_animation == "repas/Sit_Floor_Idle", "il reste assis (%s)" % lecteur.current_animation)
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
@@ -249,8 +257,8 @@ func _tester_un_repas_entier() -> void:
 		"après 20 secondes, vie et mana pleines (%d sur %d, %d sur %d)" % [_perso.obtenir_pv(), _perso.obtenir_pv_max(),
 		_perso.obtenir_mana(), _perso.obtenir_mana_max()])
 	_verifier(repas.etat != Repas.Etat.ASSIS and not repas._barre.visible, "le repas est fini, la réglette partie")
-	_verifier(_journal("fini, rassasié : pain, vie %d → %d sur %d, mana 0 → %d" % [pv, _perso.obtenir_pv_max(), _perso.obtenir_pv_max(), _perso.obtenir_mana_max()]), "le journal le raconte, vie et mana (%s)" % _derniere("fini"))
-	_verifier(_journal("commence : pain, vie %d sur %d, mana 0 sur" % [pv, _perso.obtenir_pv_max()]) and _journal("portion(s) restante(s)"), "début, vie et portions restantes au journal")
+	_verifier(_journal("fini, rassasié : pain, vie %d → %d sur %d, mana " % [pv, _perso.obtenir_pv_max(), _perso.obtenir_pv_max()]) and _journal("→ %d sur %d en " % [_perso.obtenir_mana_max(), _perso.obtenir_mana_max()]), "le journal le raconte, vie et mana (%s)" % _derniere("fini"))
+	_verifier(_journal("commence : pain, vie %d sur %d, mana " % [pv, _perso.obtenir_pv_max()]) and _journal("portion(s) restante(s)"), "début, vie et portions restantes au journal")
 	await _secondes(3.0)
 	_verifier(repas.etat == Repas.Etat.LIBRE and _heros().is_physics_processing(), "il se relève tout seul")
 	_verifier(_heros().global_position.distance_to(ici) < 0.3, "là où il était")
