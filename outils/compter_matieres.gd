@@ -92,7 +92,8 @@ static func cle_de(m: Material) -> String:
 		return m.get_class()
 	var morceaux := PackedStringArray()
 	for p: Dictionary in m.get_property_list():
-		if not (p["usage"] & PROPERTY_USAGE_STORAGE) or String(p["name"]) in SANS_EFFET:
+		if not (p["usage"] & PROPERTY_USAGE_STORAGE) or String(p["name"]) in SANS_EFFET \
+				or String(p["name"]).begins_with("metadata/"):
 			continue
 		var valeur = m.get(p["name"])
 		if p["type"] == TYPE_BOOL or p["type"] == TYPE_INT:
