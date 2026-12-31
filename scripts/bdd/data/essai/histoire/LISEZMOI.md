@@ -109,6 +109,9 @@ déjà faite, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit
 une liste). Une `cible` est finie par le signal `ennemi_mort`, avec ou sans `--debug`. En jeu, une
 étape qui a son `quand` ou sa `cible` ne lit plus sa `trace` : rien ne compte deux fois.
 
+`trace_a_m` : la `trace` ne compte que si la place qu'elle donne, `(x, y, z)`, est à tant de mètres au plus du
+`lieu` de l'étape. Exemple : `longue_vue`, quête 14.
+
 `trace` (le temps que tout passe aux signaux) : une expression cherchée dans le journal de partie, toujours avec `exemple`, une ligne qu'elle
 reconnaît (les tests la jouent) (`[ennemi] mort : garm#12 …`,
 `[siege] … la nuit est tenue`). Un décor à fabriquer peut finir une étape en notant

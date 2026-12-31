@@ -60,6 +60,7 @@ const Etalement := preload("res://scripts/etalement.gd")
 const LIEUX_A_POSER_MAX := 3600
 const FormesGardees := preload("res://scripts/formes_gardees.gd")
 const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 
 const VOISINE_M := 6.0  # une place enregistrée dans le décor se remplace par une autre, à cette distance au plus
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
@@ -964,6 +965,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	var retires: Array = Catalogue.reglages_butin().get("retires", [])
 	if not retires.is_empty():
 		contenu = _sans_les_retires(contenu, retires)
+	contenu = _sans_la_divine(contenu)
 	# Aucun objet ne dépasse le niveau maximum, et chacun a sa tendance.
 	var tendance := _tendance_de_l_arme(contenu) if Caracteristiques.actif() else ""
 	var donnees: Dictionary = _refaire_les_cles(contenu, func(cle: String) -> String:
@@ -1315,6 +1317,25 @@ func _refaire_les_cles(valeur, refaire: Callable):
 			lu += copie[voulue]
 		copie[voulue] = lu
 	return copie
+
+
+# La longue-vue divine est au maître du jeu. Une partie de joueur qui en a une (les versions
+# d'avant la donnaient à tous) la perd en s'ouvrant : butin_joueur.gd donne l'autre à la place.
+func _sans_la_divine(contenu: Dictionary) -> Dictionary:
+	if MaitreDuJeu.oui() or not Catalogue.systeme_actif("longue_vue"):
+		return contenu
+	var sans: Dictionary = _sans_les_retires(contenu, [Joueur.LONGUE_VUE])
+	for places: Array in [["partie", "joueur", "inventaire"], ["partie", "joueur", "personnage", "equipement"],
+			["compte", "coffre"], ["partie", "au_sol"]]:
+		if _au_bout(contenu, places) != _au_bout(sans, places):
+			get_node("/root/Debug").noter("longue_vue", "divine refusée, réservée aux maîtres du jeu : elle était dans %s" % places[-1])
+	return sans
+
+
+func _au_bout(contenu: Variant, chemin_dedans: Array) -> Variant:
+	for cle: String in chemin_dedans:
+		contenu = contenu.get(cle) if contenu is Dictionary else null
+	return contenu
 
 
 ## Copie de [param valeur] sans les objets que cette carte n'a plus ("retires",

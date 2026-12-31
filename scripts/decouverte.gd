@@ -289,10 +289,11 @@ func _equiper(joueur: Node, id: String, rarete: String, niveau: int) -> void:
 # pas le sac.
 func _donner(objets: Dictionary) -> void:
 	var joueur := get_node("/root/Joueur")
-	for id: String in objets:
+	for voulu: String in objets:
+		var id: String = joueur.sa_longue_vue() if voulu == joueur.LONGUE_VUE else voulu
 		var portes: Array = joueur.personnage.equipement.vers_dictionnaire().values().filter(
 			func(cle: String) -> bool: return cle.get_slice(":", 0) == id)
-		var manque: int = int(objets[id]) - joueur.inventaire.compter(id) - portes.size()
+		var manque: int = int(objets[voulu]) - joueur.inventaire.compter(id) - portes.size()
 		if manque > 0 and joueur.inventaire.ramasser(id, manque):
 			get_node("/root/Debug").noter_objet("reçu", id, manque, "découverte guidée")
 

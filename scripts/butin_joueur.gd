@@ -784,29 +784,43 @@ func _ranger_le_surplus() -> void:
 
 
 # Les objets d'un système à essayer sont donnés d'emblée (data/butin.json), une
-# fois par partie : vendus, jetés ou rangés, ils ne reviennent pas. Un objet divin, si :
-# s'il n'est plus nulle part (perdu au sol à la mort), il revient à l'ouverture de la carte.
-# Sac plein : la longue-vue va droit à sa place, elle doit toujours servir. Les autres restent
-# dus, et une seule phrase le dit.
+# fois par partie : vendus, jetés ou rangés, ils ne reviennent pas. Un objet divin et la
+# longue-vue, si : plus nulle part (perdus au sol à la mort), ils reviennent à l'ouverture de la
+# carte. La longue-vue est la divine pour le maître du jeu, la simple pour tous les autres
+# (Joueur.sa_longue_vue()) ; un héros neuf reprend celle que le précédent a laissée au coffre.
+# Sac plein : elle va droit à sa place, elle doit toujours servir. Les autres restent dus, et
+# une seule phrase le dit.
 func _fournir() -> void:
 	var dus: Array[String] = []
 	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
 	var ancienne: bool = _donnees.cadeaux == null
+	var neuf: bool = _donnees.cadeaux is Array and _donnees.cadeaux.is_empty()
 	for systeme in fournis:
 		if not Catalogue.systeme_actif(systeme):
 			continue
 		if _donnees.cadeaux == null:
 			_donnees.cadeaux = []
-		for id: String in fournis[systeme]:
-			var divin := Catalogue.rarete_a_part(Catalogue.obtenir_objet(id).get("rarete", ""))
+		for voulu: String in fournis[systeme]:
+			var vue: bool = voulu == _donnees.LONGUE_VUE
+			var id: String = _donnees.sa_longue_vue() if vue else voulu
+			var toujours := vue or Catalogue.rarete_a_part(Catalogue.obtenir_objet(id).get("rarete", ""))
 			var deja: bool = _donnees.cadeaux.has(id)
-			if deja and not divin:
+			if deja and not toujours:
 				continue
+			var ou := _ou_est(id, ancienne or toujours)
+			if neuf and id == _donnees.LONGUE_VUE_COMMUNE and ou == "au coffre":
+				get_node("/root/Sauvegarde").coffre.retirer(id)
+				ou = ""
+			if vue:
+				_noter_la_longue_vue("déjà là, " + ou if ou != "" else "donnée, " + id
+					+ ("" if _donnees.inventaire.peut_recevoir(id) else ", sac plein"))
 			# Sac plein : rien n'est noté, il viendra au prochain chargement.
-			if not _est_quelque_part(id, ancienne or divin):
-				if not _donnees.inventaire.ramasser(id) and not _a_sa_place(id):
-					dus.append(id)
-					continue
+			if ou == "":
+				if not _donnees.inventaire.ramasser(id):
+					if not _a_sa_place(id):
+						dus.append(id)
+						continue
+					message("Sac plein : ta longue-vue est à sa place, dans ton profil")
 				get_node("/root/Debug").noter_objet("reçu", id, 1, "rendu, il n'était plus nulle part" if deja else "donné au départ")
 				if deja:
 					message("%s te revient" % Butin.nom(id), Color(Catalogue.obtenir_rarete(Catalogue.obtenir_objet(id)["rarete"])["couleur"]))
@@ -819,6 +833,10 @@ func _fournir() -> void:
 		get_node("/root/Debug").noter("butin", "sac plein, encore dus : " + ", ".join(dus))
 
 
+func _noter_la_longue_vue(quoi: String) -> void:
+	get_node("/root/Debug").noter("longue_vue", "au départ : " + quoi)
+
+
 # Un outil qui a son emplacement, libre : il y va sans passer par une case du sac.
 func _a_sa_place(id: String) -> bool:
 	var place := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
@@ -828,17 +846,24 @@ func _a_sa_place(id: String) -> bool:
 	return _donnees.equiper(place, id)
 
 
-# Dans le sac, porté ou au sol, quels que soient sa rareté et son niveau. Au coffre
+# Où est cet objet, "" s'il n'est nulle part : dans le sac, porté ou au sol (même celui de la carte
+# d'où il est parti en visite), quels que soient sa rareté et son niveau. Au coffre
 # seulement pour une sauvegarde d'avant la note (sinon il vient d'une autre partie) et pour un
 # objet divin, qui n'existe qu'une fois.
-func _est_quelque_part(id: String, coffre_aussi: bool) -> bool:
+func _ou_est(id: String, coffre_aussi: bool) -> String:
 	var sauvegarde := get_node("/root/Sauvegarde")
-	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()
-	cles.append_array(_donnees.personnage.equipement.vers_dictionnaire().values())
-	cles.append_array(sauvegarde.au_sol.map(func(fiche: Dictionary) -> String: return fiche["cle"]))
+	var au_sol: Array = sauvegarde.au_sol + sauvegarde.visite.get("garde", {}).get("au_sol", [])
+	var places := {
+		"au sac": _donnees.inventaire.vers_dictionnaire().keys(),
+		"porté": _donnees.personnage.equipement.vers_dictionnaire().values(),
+		"au sol": au_sol.map(func(fiche: Dictionary) -> String: return fiche["cle"]),
+	}
 	if coffre_aussi:
-		cles.append_array(sauvegarde.coffre.vers_dictionnaire().keys())
-	return cles.any(func(c: String) -> bool: return c.get_slice(":", 0) == id)
+		places["au coffre"] = sauvegarde.coffre.vers_dictionnaire().keys()
+	for place: String in places:
+		if places[place].any(func(c: String) -> bool: return c.get_slice(":", 0) == id):
+			return place
+	return ""
 
 
 func _sur_equipement_change() -> void:

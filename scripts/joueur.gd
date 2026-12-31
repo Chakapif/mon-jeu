@@ -31,6 +31,7 @@ const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const Sacs := preload("res://scripts/sacs.gd")
 const MemoireDuMonde := preload("res://scripts/histoire/memoire_du_monde.gd")
+const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -98,7 +99,8 @@ signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: Str
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
 const CASES_BARRE_OBJETS := 6
-const LONGUE_VUE := "longue_vue"
+const LONGUE_VUE := "longue_vue"  # la divine, au maître du jeu
+const LONGUE_VUE_COMMUNE := "longue_vue_commune"  # celle de chaque joueur
 const PLACE_LONGUE_VUE := "longue_vue"  # emplacements.json, « a_part »
 
 ## Le héros la tient, ou l'a rangée. Jamais enregistré : une partie se reprend l'arme en main.
@@ -370,6 +372,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 ## Pourquoi [param cle], qu'il a dans son sac, ne s'équipe pas : "" s'il le peut. Une
 ## arme à deux mains verrouille l'emplacement du bouclier, qui doit tenir dans le sac.
 func refus_d_equiper(cle: String) -> String:
+	if cle == LONGUE_VUE and not MaitreDuJeu.oui():
+		return MaitreDuJeu.REFUS
 	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
 	if personnage.equipement.est_pretee(sorte) and sorte != "":
 		return TENUE_PRETEE
@@ -540,6 +544,20 @@ func _placer_la_longue_vue(a_sa_place: String) -> void:
 ## La divine ("longue_vue") ou celle du marchand ("longue_vue_commune") : même place, une à la fois.
 static func est_une_longue_vue(cle: String) -> bool:
 	return Catalogue.obtenir_objet(cle).get("emplacement", "") == PLACE_LONGUE_VUE
+
+
+## Celle que le jeu lui donne : la divine au maître du jeu, la simple à tous les autres.
+static func sa_longue_vue() -> String:
+	return LONGUE_VUE if MaitreDuJeu.oui() else LONGUE_VUE_COMMUNE
+
+
+## Pourquoi un joueur n'achète pas [param cle] : il a déjà une longue-vue, portée, au sac ou au
+## coffre, et elle ne se revendrait pas. "" s'il le peut.
+func refus_d_acheter(cle: String) -> String:
+	if not est_une_longue_vue(cle) or MaitreDuJeu.oui():
+		return ""
+	var au_coffre: bool = is_inside_tree() and get_node("/root/Sauvegarde").coffre.possede(cle)
+	return "Tu as déjà une longue-vue." if au_coffre or longue_vue_portee() != "" or longue_vue_du_sac() != "" else ""
 
 
 ## Celle qui est à sa place, "" sinon.

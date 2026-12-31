@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : d'abord la longue-vue, prise sur le chemin (en_chemin.gd : la visée ouverte au bord du lac, ou laissée après 30 s) ; puis Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Les portes de Morvan reposées dans la cour après un rechargement : décor de la fiche 12 (acte3/portes_qui_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
+	"_etat": "branché : d'abord regarder Vorndrak à la longue-vue, au bord du lac (en_chemin.gd). Chaque héros a la sienne depuis le départ : rien à ramasser. La visée compte à moins de « trace_a_m » du lieu ; partir plus loin, ou rester 30 s sans regarder (il ne l'a plus, par exemple), laisse l'étape ; puis Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Les portes de Morvan reposées dans la cour après un rechargement : décor de la fiche 12 (acte3/portes_qui_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
@@ -10,6 +10,7 @@
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[longue_vue\\] visée ouverte en ",
+			"trace_a_m": 120,
 			"exemple": "[longue_vue] visée ouverte en (62.0, 1.6, -100.0)",
 			"journal": "Il tourne trop haut au-dessus du lac. Regarde-le à la longue-vue.",
 			"lieu": [
