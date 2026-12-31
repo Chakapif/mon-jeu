@@ -135,7 +135,8 @@ func _controler_les_ombres(carte: Node, ambiance: Node, soleil: DirectionalLight
 	var panneau: Node = carte.get_node("Essais/PanneauF1")
 	var ombres: Dictionary = ambiance.reglages["ombres_au_loin"]
 	var au_depart := [soleil.directional_shadow_max_distance, soleil.directional_shadow_split_1, ambiance.carte_des_ombres]
-	_verifier(au_depart[0] >= 70.0, "les ombres vont aussi loin qu'avant (%.0f m)" % au_depart[0])
+	var choix_du_depart: Dictionary = ombres["choix"].filter(func(c: Dictionary) -> bool: return c["id"] == ombres["depart"])[0]
+	_verifier(is_equal_approx(au_depart[0], choix_du_depart.get("distance_m", 70.0)), "les ombres vont jusqu'où dit le choix du départ (%.0f m)" % au_depart[0])
 	for choix: Dictionary in ombres["choix"]:
 		var bouton: Button = panneau.find_child("Ombres_" + choix["id"], true, false)
 		_verifier(bouton != null, "ombres « %s » : un bouton dans F1" % choix["nom"])
@@ -150,6 +151,17 @@ func _controler_les_ombres(carte: Node, ambiance: Node, soleil: DirectionalLight
 		_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[image] ombres du soleil choisies dans F1 : " + choix["nom"])), "et une ligne au journal")
 		if choix["id"] == ombres["depart"]:
 			_verifier(pose == au_depart, "c'est le choix du départ")
+		var parts := {DirectionalLight3D.SHADOW_ORTHOGONAL: 1, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS: 2, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS: 4}
+		_verifier(parts[soleil.directional_shadow_mode] == int(choix.get("decoupes", 2)), "ombres « %s » : en %d part(s)" % [choix["nom"], parts[soleil.directional_shadow_mode]])
+		var sans: Dictionary = choix.get("sans_ombre", {})
+		var heros: Array = carte.get_node("Player").find_children("*", "GeometryInstance3D", true, false).filter(
+			func(g: GeometryInstance3D) -> bool: return g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		_verifier(not heros.is_empty(), "ombres « %s » : le héros garde son ombre" % choix["nom"])
+		if carte.has_node("Essais/Muraille"):
+			var mur: Array = carte.get_node("Essais/Muraille").find_children("*", "MultiMeshInstance3D", true, false)
+			var a_l_ombre := mur.filter(func(g: GeometryInstance3D) -> bool: return g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF).size()
+			_verifier(mur.is_empty() or (a_l_ombre == 0) == sans.get("decors", []).has("Essais/Muraille"),
+				"ombres « %s » : la muraille %s (%d paquets sur %d)" % [choix["nom"], "sans ombre" if a_l_ombre == 0 else "avec son ombre", a_l_ombre, mur.size()])
 	root.get_node("Debug").ligne_notee.disconnect(noter)
 	ambiance.choisir_les_ombres(ombres["depart"])
 	ambiance.ombres_choisies = ""
