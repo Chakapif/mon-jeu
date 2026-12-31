@@ -98,16 +98,12 @@ func _garm_tue_sous_la_pluie() -> void:
 	_verifier(not garm.est_vivant(), "Garm meurt sous la pluie")
 	_verifier(combat.pouvoirs.ultime_en_cours() == "pluie_fleches", "la pluie tombe encore")
 
-	# Le portail du retour se réveille : il crépite un moment, puis se tait, toujours ouvert.
-	var depuis_la_mort := Time.get_ticks_msec()
+	# Le portail du retour se réveille : une fois le son de son ouverture, au journal, puis rien.
 	var reveil := func() -> bool: return _lignes.any(func(l: String) -> bool: return l.begins_with("[portail] se réveille : "))
 	_verifier(await _jusqu_a(reveil, 2.0), "le portail du retour se réveille, au journal")
-	# Là-bas, dix secondes sans rien faire, la pluie finie et le crépitement passé.
+	# Là-bas, dix secondes sans rien faire, la pluie finie.
 	await _jusqu_a(func() -> bool: return combat.pouvoirs.ultime_en_cours() == "", 15.0)
-	var crepite: float = _sons.reglages.get("crepite_portail_s", 4.0)
-	await _temps(maxf(crepite + 1.0 - (Time.get_ticks_msec() - depuis_la_mort) / 1000.0, 0.5))
-	var tait := _lignes.filter(func(l: String) -> bool: return l.begins_with("[portail] se tait, toujours ouvert : "))
-	_verifier(tait.size() == 1, "après %.0f s, il se tait, au journal %s" % [crepite, tait])
+	await _temps(1.0)
 	await _ecouter(10.0, "dans la cour, après sa mort", ciblage, automatique)
 	_verifier(passage.portail.visible and not passage.portail.verrouille, "le portail est toujours ouvert")
 
