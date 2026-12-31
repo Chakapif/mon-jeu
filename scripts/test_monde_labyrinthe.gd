@@ -285,6 +285,10 @@ func _traversee() -> void:
 	print("-- La traversée à pied")
 	for ennemi: CharacterBody3D in _monde.ennemis:
 		ennemi.collision_layer = 0  # une marche, pas un combat : il ne bouche pas le couloir
+	if _monde.combat != null:  # Talos (test_talos.gd) : il dort, le portail reste ouvert
+		_monde.combat.process_mode = Node.PROCESS_MODE_DISABLED
+		_monde.combat.cible.collision_layer = 0
+		_monde.liberer()
 	_monde.fil.couper()
 	_placer(Vector2(0, 106))
 	_monde._avant = 3.0

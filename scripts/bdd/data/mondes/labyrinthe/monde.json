@@ -35,7 +35,7 @@
 	"_zone_des_chemins": "Où marchent les ennemis : coin x, y, z, puis largeur, hauteur, longueur (m).",
 	"zone_des_chemins": [-52, 9, -100, 104, 8, 162],
 	"_boss": "Le script du combat du parvis (voir monde_visite.gd). Vide : personne n'y attend.",
-	"boss": "",
+	"boss": "res://scripts/mondes/talos/talos.gd",
 	"message": "Le fil retient les murs. Là où il ne passe pas, ils bougent.",
 	"_ennemis": "Peu nombreux et solides : vie et force multiplient la fiche de pnjs.json. Au milieu d'une case, jamais sous un mur.",
 	"ennemis": [
