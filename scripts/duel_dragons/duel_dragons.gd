@@ -249,6 +249,7 @@ func _rendre_le_heros(raison: String) -> void:
 	var avant: Dictionary = _avant_l_essai["heros"]
 	_avant_l_essai.erase("heros")
 	var donnees := get_node("/root/Joueur")
+	donnees.personnage.filet = Callable()
 	donnees.charger_dictionnaire(avant["joueur"])
 	if donnees.inventaire.se_range():
 		donnees.inventaire.ranger_comme(avant["places"])
@@ -334,6 +335,8 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 			# En pleine vie, et déjà en l'air : le planeur de ce combat est prêt.
 			_poser_les_tornades()
 			get_node("/root/Joueur").personnage.restaurer_tout()
+			# Tombé pendant l'essai : il ne meurt pas, l'essai s'arrête et rien n'est perdu.
+			get_node("/root/Joueur").personnage.filet = func() -> void: arreter("le héros est tombé")
 			joueur.get_node("VolPlane").decoller(vol.reglages_du_vol(), true, "essai des tornades")
 	noter("combat lancé : %s (/dragons)" % ou)
 

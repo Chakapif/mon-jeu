@@ -726,6 +726,7 @@ func _en_vol() -> void:
 		Commandes.executer("/dragons tornades" if _tornades else "/dragons vol")
 		await _images(90)
 		_retrouver()
+		_personnage().filet = Callable()  # le pilote peut perdre : on compte ses défaites
 		bilans.append(await _se_battre_en_vol(graine))
 	var gagnes: int = bilans.filter(func(b: Dictionary) -> bool: return b["gagne"]).size()
 	var noms := {}
