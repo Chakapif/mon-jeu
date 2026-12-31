@@ -17,6 +17,10 @@ extends Control
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
+const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
+const FORCER_D_AVANCE := "--ouverture-d-avance"
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
@@ -58,6 +62,12 @@ func _ready() -> void:
 		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
+	if lire_d_avance():
+		var probable := demandee if demandee != "" and not _saut_fait else dernier_choix()
+		if OuvertureDAvance.pour(probable):
+			OuvertureDAvance.demander(probable, Cartes.CARTES[probable]["scene"], get_node("/root/Debug"))
+	else:
+		set_process(false)
 	if not _saut_fait:
 		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
 	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
@@ -69,6 +79,17 @@ func _ready() -> void:
 	elif demandee != "" and not _saut_fait:
 		_saut_fait = true
 		choisir.call_deferred(demandee)
+
+
+# Rien d'autre ne se lit ici : la carte se lit en tâche de fond sans risque (ouverture_d_avance.gd).
+func _process(_delta: float) -> void:
+	OuvertureDAvance.avancer(get_node("/root/Debug"))
+
+
+## La carte se lit en tâche de fond pendant l'accueil : pas sans fenêtre, sauf pour une mesure.
+static func lire_d_avance() -> bool:
+	return OuvertureDAvance.active() and (DisplayServer.get_name() != "headless"
+		or OS.get_cmdline_user_args().has(FORCER_D_AVANCE))
 
 
 # Une carte faite avec des données a sa colonne comme les autres, copiée de celle de l'essai.
@@ -128,6 +149,7 @@ func ouvrir_la_decouverte() -> void:
 	carte = carte if Cartes.CARTES.has(carte) else PartieDecouverte.CARTE
 	if await _relancer_si_besoin(carte, true):
 		return
+	await _attendre_la_lecture(carte)  # commencer() lit des scripts : la lecture de fond d'abord
 	PartieDecouverte.commencer()
 	_ouvrir(carte)
 
@@ -211,4 +233,40 @@ func _ouvrir(carte: String) -> void:
 	# Le texte doit s'afficher avant le long chargement de la carte.
 	for i in 2:
 		await get_tree().process_frame
-	get_tree().change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	var chemin: String = Cartes.CARTES[carte]["scene"]
+	var lue := await _attendre_la_lecture(carte)
+	if lue is PackedScene:
+		get_tree().change_scene_to_packed(lue)
+	else:
+		get_tree().change_scene_to_file(chemin)
+
+
+## Au clic, avant que le jeu lise quoi que ce soit lui-même (un seul lecteur à la fois) : la carte
+## finit de se lire en tâche de fond pendant que l'écran vit et que sa barre avance. Une carte
+## qui ne se lit pas d'avance attend seulement le fichier en cours. Rend la scène lue d'avance,
+## ou null : la carte se lit alors d'un coup, comme avant.
+func _attendre_la_lecture(carte: String) -> Resource:
+	if not lire_d_avance():
+		return null
+	var journal := get_node("/root/Debug")
+	var chemin: String = Cartes.CARTES[carte]["scene"]
+	if OuvertureDAvance.pour(carte):
+		OuvertureDAvance.demander(carte, chemin, journal)
+	else:
+		OuvertureDAvance.arreter(journal)
+	OuvertureDAvance.avancer(journal)
+	if not OuvertureDAvance.finie():
+		var barre := BarreDeChargement.new()
+		add_child(barre)
+		barre.offset_top += 150.0
+		barre.offset_bottom += 150.0
+		var depuis := Time.get_ticks_msec()
+		while not OuvertureDAvance.finie():
+			await get_tree().process_frame
+			OuvertureDAvance.avancer(journal)
+			barre.avancer(OuvertureDAvance.part())
+		journal.noter("ouverture", "%s : l'écran de chargement a attendu la lecture %d ms, l'image vivante" % [
+			carte, Time.get_ticks_msec() - depuis])
+	else:
+		journal.noter("ouverture", "%s : déjà lue en tâche de fond, rien à attendre" % carte)
+	return OuvertureDAvance.lue(chemin)

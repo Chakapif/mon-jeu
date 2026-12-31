@@ -1,0 +1,9 @@
+{
+	"_doc": "Lecture d'une carte en tâche de fond pendant l'accueil (scripts/ouverture_d_avance.gd). exclues : les cartes lues d'un coup comme avant. cartes : ce que chaque carte charge elle-même en s'ouvrant (main.gd), lu d'avance après sa scène ; par_defaut sert aux cartes sans liste. Choix provisoire : la carte de jeu reste comme avant, et la liste est faite à la main d'après la mesure de l'ouverture.",
+	"actif": true,
+	"exclues": ["jeu"],
+	"par_defaut": "essai",
+	"cartes": {
+		"essai": []
+	}
+}
