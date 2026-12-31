@@ -58,8 +58,10 @@ func _tout() -> void:
 	var sans := await _tenir_seuls()
 	regles["frappe_part"] = frappe
 	regles["arc"]["part"] = arc
-	print("SOLDATS : seul, le poste tient %.0f s avec ses hommes, %.0f s s'ils ne blessaient personne" % [avec["s"], sans["s"]])
-	_verifier(avec["s"] > sans["s"], "leurs coups font tenir le poste plus longtemps (%.0f s contre %.0f s)" % [avec["s"], sans["s"]])
+	# Encore avec eux, la nuit reprise comme pour « sans » : la première se joue sur une nuit neuve.
+	var encore := await _tenir_seuls()
+	print("SOLDATS : seul, le poste tient %.0f s puis %.0f s avec ses hommes, %.0f s s'ils ne blessaient personne" % [avec["s"], encore["s"], sans["s"]])
+	_verifier(encore["s"] > sans["s"], "leurs coups font tenir le poste plus longtemps (%.0f s contre %.0f s)" % [encore["s"], sans["s"]])
 	_verifier(avec["s"] >= 45.0 and avec["s"] <= 180.0, "seuls, ils tiennent une à deux minutes, puis cèdent (%.0f s)" % avec["s"])
 	print("SOLDATS DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
