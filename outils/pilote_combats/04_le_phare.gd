@@ -67,7 +67,8 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
-	battement(p, "le combat de l'étape")
+	if not _monte:
+		battement(p, "le combat de l'étape")
 	if _monte:
 		return _monter(p)
 	return frapper(p)
@@ -222,11 +223,37 @@ func _monter(p) -> bool:
 	var tourne: bool = p._orienter(vers)
 	# Sur la rampe, il ne marche que tourné à peu près dans le bon sens : un pas de travers, et
 	# c'est le vide.
+	# (Seulement W, S, Q, E lâchés : lacher() lâcherait aussi A et D, qu'_orienter vient de tenir,
+	# et il ne tournerait jamais.)
 	if sur_la_rampe and not tourne and _angle_au_cap(p, vers) > 0.6:
-		lacher(p)
+		aller_dans(p, Vector3.ZERO)
 	else:
 		aller_dans(p, vers)
+	_coince(p, la, vise)
 	return true
+
+
+## Coincé sur la rampe (moins de 0,3 m en COINCE_RAMPE_S) : ce qu'il voit au journal, une fois,
+## puis un saut en avançant, comme un joueur.
+const COINCE_RAMPE_S := 3.0
+var _bouge_de := Vector3.INF
+var _bouge_a := 0.0
+
+
+func _coince(p, la: Vector3, vise: Vector3) -> void:
+	var ici: Vector3 = p._joueur.global_position
+	if _bouge_de == Vector3.INF or ici.distance_to(_bouge_de) > 0.3:
+		_bouge_de = ici
+		_bouge_a = p._temps
+		return
+	if p._temps - _bouge_a < COINCE_RAMPE_S:
+		return
+	_bouge_a = p._temps
+	_compter("coincé, saute")
+	p._noter("phare, sommet : coincé %d s en %s (local %s, %.2f m de l'axe), vise %s, écart au cap %.2f rad, touches %s, au sol %s ; il saute" % [
+		roundi(COINCE_RAMPE_S), p._arrondi(ici), la.snappedf(0.01), _a_plat(la).length(), vise.snappedf(0.01),
+		_angle_au_cap(p, _phare.to_global(vise) - ici), JSON.stringify(_tenues), p._joueur.is_on_floor()])
+	p._appuyer(KEY_SPACE)
 
 
 ## Le point de l'hélice où il se tient : l'angle de son tour (il y en a un par tour) dont la
