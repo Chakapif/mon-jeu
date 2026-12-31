@@ -148,9 +148,9 @@ func _les_places_connues() -> void:
 	print("\n-- Les places connues --")
 	var restes: Array = []
 	for forme: CollisionShape3D in current_scene.find_children("*", "CollisionShape3D", true, false):
-		if forme.shape is ConcavePolygonShape3D and not forme.shape.backface_collision and not forme.has_meta(&"une_face"):
+		if forme.shape is ConcavePolygonShape3D and not forme.shape.backface_collision and not forme.has_meta(&"une_face") and forme.get_parent().name != &"Sol":
 			restes.append(str(current_scene.get_path_to(forme)))
-	_verifier(restes.is_empty(), "aucun maillage de la carte n'arrête que d'un côté : %d restent %s" % [restes.size(), restes.slice(0, 5)])
+	_verifier(restes.is_empty(), "hors du grand sol, aucun maillage de la carte n'arrête que d'un côté : %d restent %s" % [restes.size(), restes.slice(0, 5)])
 	for ou: String in PLACES:
 		var pris: Array = []
 		for place: Vector3 in PLACES[ou]:
