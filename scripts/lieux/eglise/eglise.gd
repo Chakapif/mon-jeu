@@ -14,6 +14,8 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## La salle est posée quand on approche, un morceau par image, et cachée de loin.
 
 const Nef := preload("res://scripts/lieux/eglise/nef.gd")
+## Du plancher au haut du passage de la porte : la coque n'y touche plus rien, la nef et le perron le font.
+const HAUT_DU_PASSAGE_M := 3.4
 const Veille := preload("res://scripts/lieux/eglise/veille.gd")
 const Regard := preload("res://scripts/lieux/eglise/regard.gd")
 const Flamme := preload("res://scripts/lieux/flamme.gd")
@@ -118,11 +120,10 @@ func _poser_la_coque() -> void:
 ## coque n'y reste, c'est la nef et le perron qui le font.
 func _passage() -> AABB:
 	var f: Dictionary = fiche["nef"]
-	var large := Nef.largeur_du_passage(f) + 0.1
+	var large := Nef.largeur_du_passage(f) + Nef.EPAIS * 2.0 + 0.1
 	var de_z := float(f["largeur_m"]) / 2.0 - 0.2
 	var a_z := _bord_du_perron() + 0.3
-	return AABB(Vector3(float(f["porte"]["x"]) - large / 2.0, -0.02, de_z),
-		Vector3(large, float(f["porte"]["hauteur_m"]) + 0.4, a_z - de_z))
+	return AABB(Vector3(float(f["porte"]["x"]) - large / 2.0, -0.02, de_z), Vector3(large, HAUT_DU_PASSAGE_M, a_z - de_z))
 
 
 # Ôte de [param forme] les triangles qui touchent [param passage] (sommets, milieux des côtés,
@@ -200,6 +201,15 @@ func _poser_le_perron() -> void:
 	plat.shape = dalle
 	plat.position = Vector3(float(porte["x"]), dessus - epais / 2.0, (debut + bord) / 2.0)
 	seuil.add_child(plat)
+	# Les côtés du porche continuent jusqu'au perron : on ne s'égare pas dans la coque.
+	var bout := debut + 0.5
+	for cote: float in [-1.0, 1.0]:
+		var flanc := CollisionShape3D.new()
+		var mur := BoxShape3D.new()
+		mur.size = Vector3(epais, HAUT_DU_PASSAGE_M, bord - bout)
+		flanc.shape = mur
+		flanc.position = Vector3(float(porte["x"]) + cote * (large - epais) / 2.0, HAUT_DU_PASSAGE_M / 2.0, (bout + bord) / 2.0)
+		seuil.add_child(flanc)
 	add_child(seuil)
 	var x: float = porte["x"]
 	var pente := deg_to_rad(float(f["pente_deg"]))
