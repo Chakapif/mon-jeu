@@ -225,7 +225,7 @@ func _charge() -> void:
 	var departs := []
 	var variantes := []
 	charge.commence.connect(func(variante: String) -> void:
-		departs.append(Time.get_ticks_msec() / 1000.0)
+		departs.append(Engine.get_physics_frames() / float(Engine.physics_ticks_per_second))
 		variantes.append(variante))
 	var temps := 0.0
 	var premiere := -1.0
