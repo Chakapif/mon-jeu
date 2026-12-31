@@ -99,8 +99,11 @@ func _le_village_est_la() -> bool:
 	for i in 60 * 120:
 		await physics_frame
 		OS.delay_msec(2)  # il se lit en tâche de fond : le temps vrai compte
-		if i % 60 == 59 and _maillage_du_village() != null and _sol(BORD) != null:
+		if i % 60 != 59:
+			continue
+		if _maillage_du_village() != null and _sol(BORD) != null:
 			return true
+		_poser(BORD + Vector3(-15.0, 3.0, 2.0))  # pas encore de sol : il tomberait
 	return false
 
 
