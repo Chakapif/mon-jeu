@@ -418,7 +418,8 @@ func _marcher(ou: Vector3, rayon: float, limite: float) -> bool:
 		await p._aller_vers(balise, rayon, 25.0)
 		await p._se_defendre(null)
 	var la: bool = p._heros_la() and balise.global_position.distance_to(p._joueur.global_position) <= rayon + 1.5
-	balise.queue_free()
+	if is_instance_valid(balise):  # partie avec l'ancienne carte
+		balise.queue_free()
 	return la
 
 

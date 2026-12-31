@@ -1431,7 +1431,8 @@ func _ramener_l_enfant(village_brut) -> String:
 				var cote := Vector3(-vers.z, 0.0, vers.x).normalized() * (4.0 if facon == "gauche" else -4.0)
 				pas.global_position = _joueur.global_position + cote
 		await _aller_vers(pas, 0.8, 1.5, true)
-		pas.queue_free()
+		if is_instance_valid(pas):  # partie avec l'ancienne carte
+			pas.queue_free()
 	var loin: float = village.enfant.global_position.distance_to(_joueur.global_position) if is_instance_valid(village.enfant) else -1.0
 	_noter("ramené l'enfant à pied : Isaure à %.0f m, l'enfant à %.0f m du héros" % [_distance(isaure), loin])
 	return "enfant ramené à pied (à %.0f m du héros)" % loin
@@ -1483,7 +1484,8 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			# Une aide, hors traversée seulement, et il le dit.
 			_tricher("déplacement direct : posé au pied de la rampe du phare (pas rejoint à pied)")
 			await _teleporter(pied)
-		repere.queue_free()
+		if is_instance_valid(repere):  # partie avec l'ancienne carte
+			repere.queue_free()
 		var plus_haut := -INF
 		var sauts := 0
 		var haut_avant := -INF
@@ -1558,7 +1560,8 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		if not en_haut and _distance(milieu) > 2.0 and not _sans_aide:
 			_tricher("déplacement direct : posé sur la dalle du phare, la rampe montée à pied jusqu'à %.1f m" % plus_haut)
 			await _teleporter(milieu.global_position)
-		milieu.queue_free()
+		if is_instance_valid(milieu):  # partie avec l'ancienne carte
+			milieu.queue_free()
 		var ici := phare.to_local(_joueur.global_position)
 		var du_centre := Vector2(ici.x, ici.z).length()
 		_noter("sur la dalle du phare : %.1f m de haut, %.1f m du centre (il faut moins de %.1f) ; héros en %s ; d'abord devant lui : %s" % [ici.y,
@@ -1709,7 +1712,8 @@ func _monter_a_bord(navire) -> String:
 			and _temps - debut < 60.0 and not _fini_sur_mort and navire.get("pont") == null:
 		marque.global_position = _prochain_pas(attente)
 		await _aller_vers(marque, 1.0, 2.0, true)
-	marque.queue_free()
+	if is_instance_valid(marque):  # partie avec l'ancienne carte
+		marque.queue_free()
 	_noter("navire : à la grève en %s, %d s après le début de l'étape%s" % [_arrondi(_joueur.global_position), roundi(_temps - debut),
 		", le navire déjà là" if navire.get("pont") != null else ""])
 	while navire.get("pont") == null and _temps - debut < 300.0 and not _fini_sur_mort:
@@ -1825,7 +1829,8 @@ func _arracher_la_trappe(navire) -> String:
 			_temps += 1.0 / 60.0
 		_touche(KEY_W, false)
 		_lacher_les_pivots()
-		bord.queue_free()
+		if is_instance_valid(bord):  # partie avec l'ancienne carte
+			bord.queue_free()
 		await _attendre(0.5)
 	if pont != null and is_instance_valid(pont) and pont.porte(_joueur):
 		_tricher("déplacement direct : reposé sur la grève, le bord du navire ne s'enjambe pas")
@@ -1863,14 +1868,16 @@ func _entrer_dans_l_eglise(vers_brut) -> void:
 					and _temps - depuis < 40.0 and not _fini_sur_mort:
 				marque.global_position = _prochain_pas(devant)
 				await _aller_vers(marque, 0.8, 2.0, true)
-			marque.queue_free()
+			if is_instance_valid(marque):  # partie avec l'ancienne carte
+				marque.queue_free()
 		for z: float in etapes:
 			var pas := Marker3D.new()
 			_scene.add_child(pas)
 			pas.global_position = eglise.to_global(Vector3(x, 0.3, z))
 			await _aller_vers(pas, 0.6, 6.0, true)
 			_tenir_la_vie()
-			pas.queue_free()
+			if is_instance_valid(pas):  # partie avec l'ancienne carte
+				pas.queue_free()
 		var dedans: Vector3 = eglise.to_local(_joueur.global_position)
 		_noter("entré dans l'église par la porte, à pied : héros %s, en %s du lieu%s" % [
 			"dedans" if absf(dedans.x) < 6.4 and absf(dedans.z) < mur else "PAS dedans", dedans.snappedf(0.1),
@@ -2300,7 +2307,8 @@ func _verifier_le_depart() -> void:
 		_scene.add_child(pas)
 		pas.global_position = _prochain_pas(maelle.global_position)
 		await _aller_vers(pas, 0.8, 1.5, true)
-		pas.queue_free()
+		if is_instance_valid(pas):  # partie avec l'ancienne carte
+			pas.queue_free()
 	var secondes := _temps - t0
 	await _image("guide")
 	_noter("DÉPART : Maëlle %s en %.0f s à pied (de %s à %s, %.0f m à vol d'oiseau) ; vie %d → plus bas %d ; ennemis à moins de 15 m : %s" % [
@@ -2860,7 +2868,8 @@ func _aller_au_point(ou: Vector3, rayon: float) -> void:
 	_scene.add_child(balise)
 	balise.global_position = ou
 	await _aller_vers(balise, maxf(rayon, 1.5))
-	balise.queue_free()
+	if is_instance_valid(balise):  # partie avec l'ancienne carte
+		balise.queue_free()
 
 
 func _vers_le_chateau() -> void:
@@ -3442,7 +3451,8 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 				_scene.add_child(balise)
 				balise.global_position = entree
 				await _aller_vers(balise, 1.2, 45.0)
-				balise.queue_free()
+				if is_instance_valid(balise):  # partie avec l'ancienne carte
+					balise.queue_free()
 				_vers_l_entree = false
 				await _ouvrir_une_porte_proche()
 	if _traversee != "" and _module_joue == "" and not _au_retour and is_instance_valid(cible) and _distance(cible) > 400.0:
@@ -3478,7 +3488,8 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 			await _aller_vers(marque, 1.0, 2.0, true)
 			if _heros_la() and _joueur.global_position.distance_to(avant_pas) < 1.0:
 				await _ouvrir_une_porte_proche()
-		marque.queue_free()
+		if is_instance_valid(marque):  # partie avec l'ancienne carte
+			marque.queue_free()
 		if not _rentre and _etape_changee() and is_instance_valid(cible) and _distance(cible) > 15.0:
 			return false  # l'étape a changé en route : il ne finit pas tout droit, à travers la montagne (045526, traite 2)
 	elif is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
@@ -3995,7 +4006,8 @@ func _debloquer(cible_brut) -> void:
 		current_scene.add_child(marque)
 		marque.global_position = pas
 		await _aller_vers(marque, 0.8, 2.5, true)
-		marque.queue_free()
+		if is_instance_valid(marque):  # partie avec l'ancienne carte
+			marque.queue_free()
 		return
 	_touche(KEY_Q if _blocages % 2 == 0 else KEY_E, true)
 	await _appuyer(KEY_SPACE)
@@ -4029,7 +4041,8 @@ func _marcher_vers(ou: Vector3, limite: float) -> bool:
 			await _ouvrir_une_porte_proche()
 		avant = _joueur.global_position
 	var arrive := _distance(marque) <= 1.5
-	marque.queue_free()
+	if is_instance_valid(marque):  # partie avec l'ancienne carte
+		marque.queue_free()
 	if not arrive:
 		_noter("à pied vers %s : pas arrivé en %d s, héros en %s" % [_arrondi(ou), roundi(limite), _arrondi(_joueur.global_position)])
 	return arrive
@@ -5258,7 +5271,8 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 		balise.global_position = _au_sol(but)
 		await _aller_vers(balise, 6.0, 120.0)
 		if is_instance_valid(balise):
-			balise.queue_free()
+			if is_instance_valid(balise):  # partie avec l'ancienne carte
+				balise.queue_free()
 		if _fini_sur_mort or der.cle_de_l_etape() != cle:
 			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
 	_module_joue = cle
@@ -5614,7 +5628,8 @@ func _s_abriter_des_dragons() -> bool:
 	balise.global_position = _place_sure()
 	await _rentrer_a_la_cour(balise)
 	if is_instance_valid(balise):
-		balise.queue_free()
+		if is_instance_valid(balise):  # partie avec l'ancienne carte
+			balise.queue_free()
 	await _faire_les_courses(true)
 	while _dragons_sur_la_carte() and _temps - depuis < 1200.0 and not _fini_sur_mort and _heros_la():
 		_nouveau_a = _temps
@@ -6811,7 +6826,8 @@ func _faire_le_tour_pour_parler(pnj_brut, id_pnj: String) -> void:
 		var depuis := _temps
 		while _temps - depuis < 10.0 and not _fini_sur_mort and not _a_portee_de_parler(pnj) and _distance(balise) > 0.8:
 			await _aller_vers(balise, 0.8, 2.0)
-		balise.queue_free()
+		if is_instance_valid(balise):  # partie avec l'ancienne carte
+			balise.queue_free()
 		pnj = _retrouve(pnj, id_pnj)
 		if pnj == null:
 			return
@@ -6893,7 +6909,8 @@ func _ouvrir_la_boutique(m_brut, id_m: String, cotes := 0) -> Control:
 		_scene.add_child(balise)
 		balise.global_position = m.global_position + Vector3(cos(a), 0.0, sin(a)) * 2.4
 		await _aller_vers(balise, 0.6, 5.0, true)
-		balise.queue_free()
+		if is_instance_valid(balise):  # partie avec l'ancienne carte
+			balise.queue_free()
 		return await _ouvrir_la_boutique(_retrouve(m, id_m), id_m, cotes + 1)
 	return null
 
