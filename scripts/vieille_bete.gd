@@ -39,16 +39,19 @@ const Vue := preload("res://scripts/vieille_bete_vue.gd")
 ## RAIDIE : elle s'arrête et frémit, c'est l'annonce. SECOUE : qui ne tient rien est jeté.
 enum Humeur { CALME, RAIDIE, SECOUE, FUIT, AMIE, MORTE }
 
-## Les quatre jambes : l'os du pied, l'os du genou.
-const JAMBES := {"ArPiedD": "ArBasD", "ArPiedG": "ArBasG", "AvPiedD": "AvBasD", "AvPiedG": "AvBasG"}
-const TRONC := "Corps"
+## Les quatre jambes : l'os du pied, l'os du genou (L : sa gauche).
+const JAMBES := {"pes_R": "tibia_R", "pes_L": "tibia_L", "manus_R": "forearm_R", "manus_L": "forearm_L"}
+const TRONC := "spine_02"
 ## Le dos, à l'échelle 1 : le long du corps, hauteur de la crête et demi-largeur, puis ce
-## qu'on perd en s'éloignant d'elle vers le flanc. Mesuré sur le modèle.
-const CRETE := [[-2.6, 3.7, 0.4], [-2.2, 4.15, 0.8], [-1.8, 4.38, 1.2], [-1.4, 4.6, 1.45], [-1.0, 4.74, 1.45],
-	[-0.2, 4.86, 1.45], [0.6, 4.81, 1.45], [1.2, 4.74, 1.2], [2.0, 4.72, 0.8]]
-const FLANC := [[0.0, 0.0], [0.4, 0.09], [0.8, 0.33], [1.2, 0.6], [1.45, 0.93]]
+## qu'on perd en s'éloignant d'elle vers le flanc. Mesuré sur le modèle, au repos.
+const CRETE := [[-2.2, 3.45, 0.5], [-2.0, 3.73, 0.7], [-1.6, 4.15, 0.85], [-1.2, 4.43, 0.95], [-0.6, 4.6, 1.0],
+	[0.0, 4.5, 1.0], [0.6, 4.62, 0.9], [1.2, 4.75, 0.8], [1.8, 4.8, 0.8], [2.4, 4.86, 0.7], [3.0, 4.87, 0.5]]
+const FLANC := [[0.0, 0.0], [0.4, 0.24], [0.8, 0.6], [1.0, 0.91]]
 const VENTRE := 2.0
-const NUQUE := Vector3(0.0, 4.95, 1.3)
+const NUQUE := Vector3(0.0, 5.07, 2.4)
+## Sans geste de mort, elle tombe sur le flanc gauche : l'axe court au sol, à cette distance de son milieu.
+const FLANC_DE_CHUTE := 0.9
+const COUCHEE_DEG := 84.0
 
 ## L'état des lances, gardé quand la carte se recharge (mort du héros, nouvelle manche).
 static var _souvenir: Array = []
@@ -64,7 +67,15 @@ var pilote: Node3D
 var corde: Node3D
 
 var _modele: Node3D
+var _chute: Node3D  # tourne autour de son flanc quand elle meurt
+var _tombe: Tween
+var ombre: MeshInstance3D  # l'ombre simple, sur le même squelette
 var _lecteur: AnimationPlayer
+var _taille := 1.0  # l'échelle 1 de la bête, en mètres du modèle
+## Héros à plus de « loin_m » : ses gestes et ses choix ralentissent.
+var loin := false
+var _images_loin := 0
+var _retard := 0.0  # le temps de geste pas encore joué, de loin
 var _squelette: Skeleton3D
 var _pieds := {}      # os -> {corps, leve, repos}
 var dos: AnimatableBody3D  # null tant que ses chemins ne sont pas comptés
@@ -122,7 +133,7 @@ func point_du_corps(local: Vector3) -> Vector3:
 ## Vrai si ce héros est debout sur son dos.
 func porte(heros: Node3D) -> bool:
 	var ici := to_local(heros.global_position) / echelle
-	return absf(ici.x) < 1.6 and ici.z > -2.8 and ici.z < 2.8 and ici.y > 3.6 and ici.y < 6.5
+	return absf(ici.x) < 1.6 and ici.z > -2.6 and ici.z < 3.4 and ici.y > 3.3 and ici.y < 6.5
 
 
 ## Le sol sous ce point, l'eau et les arbres non compris.
@@ -150,11 +161,28 @@ func _physics_process(delta: float) -> void:
 	_suivre_l_humeur(delta)
 	_reflexion -= delta
 	if _reflexion <= 0.0:
-		_reflexion = 0.25
+		_economiser()
+		_reflexion = 1.0 if loin else 0.25  # 3,6 m par seconde : ses arbres et sa route se voient encore
 		_choisir_ou_aller()
 		_coucher_les_arbres()
 	_avancer(delta)
 	_suivre_les_os()
+
+
+# De loin, ses gestes et ses os ne se calculent qu'une image sur quatre ; ses pieds
+# écrasent toujours (une foulée dure plus d'une seconde).
+func _economiser() -> void:
+	var proche := INF
+	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
+		proche = minf(proche, heros.global_position.distance_to(global_position))
+	var voulu := proche > float(reglages["loin_m"])
+	if voulu == loin:
+		return
+	loin = voulu
+	_lecteur.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if loin \
+			else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	_retard = 0.0
+	_noter("%s, héros à %.0f m" % ["de loin, gestes une image sur quatre" if loin else "de près, gestes entiers", proche])
 
 
 func _avancer(delta: float) -> void:
@@ -163,8 +191,13 @@ func _avancer(delta: float) -> void:
 	if humeur != Humeur.RAIDIE and humeur != Humeur.SECOUE:
 		voulue = float(reglages["vitesse_fuite" if fuit else "vitesse"])
 	_allure = move_toward(_allure, voulue, float(reglages["elan_m_s2"]) * delta)
-	# Les pieds ne glissent pas : la foulée suit sa vitesse et sa taille.
-	_lecteur.speed_scale = _allure / (float(reglages["foulee_m_s"]) * echelle)
+	# Les pieds ne glissent pas : la foulée suit sa vitesse et sa taille. Arrêtée, elle se tient au repos.
+	var geste: String = reglages["gestes"]["fuite" if fuit else "marche"] if voulue > 0.0 or _allure > 0.3 else reglages["gestes"]["repos"]
+	if _lecteur.current_animation != geste:
+		_lecteur.play(geste, 0.8)
+	_lecteur.speed_scale = 1.0 if geste == reglages["gestes"]["repos"] \
+			else _allure / (float(reglages["foulee_fuite_m_s" if fuit else "foulee_m_s"]) * echelle)
+	_jouer(delta)
 	var virage := float(reglages["virage_fuite_deg_s" if fuit else "virage_deg_s"]) * _allure / maxf(voulue, 0.1)
 	cap = rotate_toward(cap, _cap_voulu, deg_to_rad(minf(virage, 60.0)) * delta if voulue > 0.0 else 0.0)
 	var ici := global_position + avant() * _allure * delta
@@ -208,6 +241,17 @@ func _suivre_l_humeur(delta: float) -> void:
 			if _temps > float(reglages["fuite_s"]):
 				_avant_secousse = float(reglages["premiere_secousse_s"])
 				_changer(Humeur.CALME)
+
+
+# De loin, le geste avance par quatre images d'un coup.
+func _jouer(delta: float) -> void:
+	if not loin:
+		return
+	_retard += delta
+	_images_loin += 1
+	if _images_loin % 4 == 0:
+		_lecteur.advance(_retard)
+		_retard = 0.0
 
 
 func _changer(nouvelle: Humeur) -> void:
@@ -283,8 +327,13 @@ func _mourir() -> void:
 	_noter("elle est morte, en %s" % _debug().lieu(global_position))
 	_changer(Humeur.MORTE)
 	pilote = null
-	_lecteur.play("mort", 0.3, float(reglages["chute_allure"]))
-	_lecteur.speed_scale = 1.0
+	# Pas de geste de mort : elle se fige, puis bascule sur le flanc, de plus en plus vite.
+	_lecteur.speed_scale = 0.0
+	_lecteur.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	loin = false
+	_tombe = create_tween()
+	_tombe.tween_property(_chute, "rotation:z", -deg_to_rad(COUCHEE_DEG), 1.6 / float(reglages["chute_allure"])) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	for os: String in _pieds:
 		_pieds[os]["corps"].process_mode = Node.PROCESS_MODE_DISABLED
 	get_node("/root/Joueur").personnage.ajouter_experience(int(reglages["experience"]))
@@ -302,8 +351,10 @@ func remettre(etat_des_lances: int) -> void:
 	for lance in lances:
 		lance.mettre(etat_des_lances)
 	_souvenir = lances.map(func(l: Node3D) -> int: return l.etat)
-	_squelette.reset_bone_poses()  # la chute a plié des os que la marche ne remet pas
-	_lecteur.play("marche")
+	if _tombe != null:
+		_tombe.kill()
+	_chute.rotation = Vector3.ZERO
+	_lecteur.play(reglages["gestes"]["marche"])
 	_avant_secousse = float(reglages["premiere_secousse_s"])
 	_changer(Humeur.AMIE if etat_des_lances == Lance.Etat.SORTIE else Humeur.CALME)
 
@@ -467,20 +518,26 @@ func _coucher_les_arbres() -> void:
 # --- Son corps ----------------------------------------------------------------------
 
 func _creer_le_modele() -> void:
+	_taille = float(reglages["taille_du_modele"])
+	_chute = Node3D.new()
+	_chute.name = "Chute"
+	_chute.position = Vector3(FLANC_DE_CHUTE, 0.0, 0.0) * echelle
+	add_child(_chute)
 	_modele = (load(reglages["modele"]) as PackedScene).instantiate()
 	_modele.name = "Modele"
-	_modele.scale = Vector3.ONE * echelle
-	add_child(_modele)
-	for nom: String in reglages["matieres"]:
-		var maille := _modele.find_child(nom, true, false) as MeshInstance3D
-		maille.material_override = load(reglages["matieres"][nom])
-		mailles.append(maille)
+	_modele.scale = Vector3.ONE * echelle * _taille
+	_modele.position = -_chute.position
+	_chute.add_child(_modele)
+	for nom: String in reglages["mailles"]:
+		mailles.append(_modele.find_child(nom, true, false) as MeshInstance3D)
+	ombre = _modele.find_child(reglages["ombre_simple"], true, false) as MeshInstance3D
 	_squelette = _modele.find_children("*", "Skeleton3D", true, false)[0]
 	_lecteur = _modele.find_children("*", "AnimationPlayer", true, false)[0]
 	_lecteur.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
-	_lecteur.get_animation("marche").loop_mode = Animation.LOOP_LINEAR
-	_lecteur.play("marche")
-	_repos_du_tronc = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * echelle), Vector3.ZERO) \
+	for geste: String in reglages["gestes"].values():
+		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
+	_lecteur.play(reglages["gestes"]["marche"])
+	_repos_du_tronc = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * echelle * _taille), Vector3.ZERO) \
 			* _squelette.get_bone_global_rest(_squelette.find_bone(TRONC))
 	for os: String in JAMBES:
 		_pieds[os] = {"corps": null, "leve": false, "repos": _squelette.get_bone_global_rest(_squelette.find_bone(os)).origin.y}

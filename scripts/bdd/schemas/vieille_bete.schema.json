@@ -9,25 +9,47 @@
   "modele": {
    "type": "string"
   },
-  "matieres": {
+  "taille_du_modele": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "mailles": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "ombre_simple": {
+   "type": "string"
+  },
+  "gestes": {
    "type": "object",
    "properties": {
-    "Elephant": {
+    "repos": {
      "type": "string"
     },
-    "Defenses": {
+    "marche": {
      "type": "string"
     },
-    "Yeux": {
+    "fuite": {
      "type": "string"
     }
    },
    "required": [
-    "Elephant",
-    "Defenses",
-    "Yeux"
+    "repos",
+    "marche",
+    "fuite"
    ],
    "additionalProperties": false
+  },
+  "ombre_entiere_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "loin_m": {
+   "type": "number",
+   "minimum": 0
   },
   "echelle": {
    "type": "number",
@@ -38,6 +60,10 @@
    "minimum": 0.1
   },
   "foulee_m_s": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "foulee_fuite_m_s": {
    "type": "number",
    "minimum": 0.1
   },
@@ -246,10 +272,16 @@
  },
  "required": [
   "modele",
-  "matieres",
+  "taille_du_modele",
+  "mailles",
+  "ombre_simple",
+  "gestes",
+  "ombre_entiere_m",
+  "loin_m",
   "echelle",
   "vitesse",
   "foulee_m_s",
+  "foulee_fuite_m_s",
   "virage_deg_s",
   "vitesse_fuite",
   "virage_fuite_deg_s",

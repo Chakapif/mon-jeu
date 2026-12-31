@@ -7,9 +7,9 @@ const Calques := preload("res://scripts/calques.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## À l'échelle 1, sur la peau : du bas du flanc, d'où elle pend, jusque de l'autre côté de la crête.
-const SUR_LA_PEAU := [Vector3(1.5, 3.4, -0.5), Vector3(1.49, 3.75, -0.5), Vector3(1.38, 4.02, -0.5), Vector3(1.25, 4.22, -0.5),
-	Vector3(1.03, 4.43, -0.5), Vector3(0.8, 4.6, -0.5), Vector3(0.4, 4.78, -0.5), Vector3(0.0, 4.88, -0.5), Vector3(-0.45, 4.77, -0.5)]
-const ARRIVEE := Vector3(0.45, 4.95, -0.5)
+const SUR_LA_PEAU := [Vector3(1.17, 3.14, -0.5), Vector3(1.15, 3.34, -0.5), Vector3(1.08, 3.54, -0.5), Vector3(1.0, 3.74, -0.5),
+	Vector3(0.93, 3.94, -0.5), Vector3(0.75, 4.16, -0.5), Vector3(0.42, 4.36, -0.5), Vector3(0.0, 4.61, -0.5), Vector3(-0.45, 4.36, -0.5)]
+const ARRIVEE := Vector3(0.45, 4.59, -0.5)
 const BRINS := 3
 const EPAISSEUR := 0.05
 const VISIBLE_M := 90.0  # au-delà, plus fine qu'un point de l'écran

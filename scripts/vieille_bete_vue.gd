@@ -17,6 +17,7 @@ static var _caillou: SphereMesh
 @onready var _bete: Node3D = get_parent()
 
 var _regard := 0.0
+var _entiere := false
 
 
 func _ready() -> void:
@@ -24,17 +25,21 @@ func _ready() -> void:
 	_bete.humeur_change.connect(_sur_une_humeur)
 
 
-# De loin, Godot réduit déjà ses triangles (niveaux de détail de l'import) ; l'ombre, non.
+# De loin, Godot réduit déjà ses triangles (niveaux de détail de l'import). L'ombre : celle de
+# sa peau tout près, puis celle de son « Ombre » (3 000 triangles, sur le même squelette), puis aucune.
 func _process(delta: float) -> void:
 	_regard -= delta
 	var camera := get_viewport().get_camera_3d()
 	if _regard > 0.0 or camera == null:
 		return
 	_regard = 0.5
-	var ombre := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if camera.global_position.distance_to(_bete.global_position) < OMBRE_M \
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for piece: MeshInstance3D in _bete.mailles:
-		piece.cast_shadow = ombre
+	var loin := camera.global_position.distance_to(_bete.global_position)
+	var entiere := loin < float(_bete.reglages["ombre_entiere_m"])
+	_bete.mailles[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if entiere else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bete.ombre.visible = not entiere and loin < OMBRE_M
+	if entiere != _entiere:
+		_entiere = entiere
+		_bete._noter("caméra à %.0f m : %s" % [loin, "ombre de sa peau" if entiere else "ombre simple" if loin < OMBRE_M else "sans ombre"])
 
 
 func _sur_un_pas(point: Vector3, _touches: Array) -> void:
@@ -57,7 +62,7 @@ func _sur_un_pas(point: Vector3, _touches: Array) -> void:
 
 # Elle gronde avant de se secouer ; en mourant, tout son poids tombe d'un coup.
 func _sur_une_humeur(humeur: int) -> void:
-	var la: Vector3 = _bete.point_du_corps(Vector3(0.0, 3.6, 2.0))
+	var la: Vector3 = _bete.point_du_corps(Vector3(0.0, 3.6, 3.0))
 	match humeur:
 		_bete.Humeur.RAIDIE, _bete.Humeur.FUIT:
 			get_node("/root/Sons").jouer("rugissement", la)
@@ -66,8 +71,8 @@ func _sur_une_humeur(humeur: int) -> void:
 				return
 			get_node("/root/Sons").jouer("rugissement", la)
 			await get_tree().create_timer(1.6 / float(_bete.reglages["chute_allure"]), false, true).timeout
-			for cote: float in [-1.0, 1.0]:
-				_sur_un_pas(_bete.point_du_corps(Vector3(cote, 0.0, 0.0)), [])
+			for long: float in [-1.6, 1.6]:  # là où son flanc touche terre
+				_sur_un_pas(_bete.point_du_corps(Vector3(_bete.FLANC_DE_CHUTE + 2.3, 0.0, long)), [])
 
 
 func _secouer(camera: Camera3D, point: Vector3) -> void:

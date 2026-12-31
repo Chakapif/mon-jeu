@@ -9,7 +9,7 @@
 	"trace": "\\[bete\\] (elle frémit|le héros grimpe|le héros est sur son dos|le héros tient une lance|lance |secousse |secousse parée|pied posé en )",
 	"reglages": [
 		{
-			"nom": "Taille (fois un éléphant)",
+			"nom": "Taille (fois un éléphant une fois et demie plus grand que nature)",
 			"fichier": "scripts/bdd/data/vieille_bete.json",
 			"cle": "echelle"
 		},

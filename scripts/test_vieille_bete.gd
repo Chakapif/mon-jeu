@@ -45,7 +45,8 @@ func _lancer() -> void:
 	_bete.pas.connect(func(point: Vector3, touches: Array) -> void: _pas.append([point, touches]))
 	_ouvrir_le_journal()
 	await _images(int(float(_reglages["attente_s"]) * 60.0) + 10)
-	_verifier(_bete.mailles.size() == 3 and _bete.mailles.all(func(m: MeshInstance3D) -> bool: return m.material_override != null), "sa peau, ses défenses et ses yeux ont leur matière")
+	_verifier(_bete.mailles.size() == 2 and _bete.mailles.all(func(m: MeshInstance3D) -> bool: return m.material_override != null), "sa peau et ses yeux ont leur matière")
+	_verifier(_bete.ombre != null and _bete.ombre.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "son ombre simple est là, en ombre seule")
 	_verifier(_bete.dos != null and _bete.corde != null, "son corps est là : quatre jambes, un dos, une corde")
 
 	await _ses_pas()
@@ -70,7 +71,10 @@ func _ses_pas() -> void:
 	await _images(600)
 	var fait := _bete.global_position.distance_to(depart)
 	_verifier(fait > 0.8 * 10.0 * float(_reglages["vitesse"]), "en dix secondes, il avance de %.0f m" % fait)
-	_verifier(_pas.size() >= 10 and _pas.size() <= 24, "et pose %d pieds" % _pas.size())
+	# Quatre pieds par tour de son geste de marche, joué au rythme de sa vitesse.
+	var tours := 10.0 * float(_reglages["vitesse"]) / (float(_reglages["foulee_m_s"]) * _bete.echelle
+			* _bete._lecteur.get_animation(_reglages["gestes"]["marche"]).length)
+	_verifier(_pas.size() >= 0.5 * 4.0 * tours and _pas.size() <= 1.2 * 4.0 * tours, "et pose %d pieds (%.0f attendus)" % [_pas.size(), 4.0 * tours])
 	var justes := _pas.all(func(p: Array) -> bool: return absf(p[0].y - _bete.sol(p[0])) < 0.05)
 	_verifier(justes, "chacun sur le sol")
 
@@ -81,7 +85,7 @@ func _sous_son_pied() -> void:
 	var ecrase := false
 	for i in 1500:
 		# Il se tient là où le prochain pied avant va tomber.
-		var pied: Vector3 = _bete._os("AvPiedG").origin + _bete.avant() * 1.0
+		var pied: Vector3 = _bete._os("manus_L").origin + _bete.avant() * 1.0
 		if ennemi.est_vivant():
 			ennemi.global_position = Vector3(pied.x, _bete.sol(pied) + 0.05, pied.z)
 		await physics_frame
@@ -96,7 +100,7 @@ func _sous_son_pied() -> void:
 	_perso.restaurer_tout()
 	var perte := 0.0
 	for i in 1500:
-		var pied: Vector3 = _bete._os("AvPiedG").origin + _bete.avant() * 1.0
+		var pied: Vector3 = _bete._os("manus_L").origin + _bete.avant() * 1.0
 		_joueur.global_position = Vector3(pied.x, _bete.sol(pied) + 0.05, pied.z)
 		await physics_frame
 		perte = 1.0 - float(_perso.obtenir_pv()) / _perso.obtenir_pv_max()
@@ -288,6 +292,7 @@ func _enfoncer() -> void:
 	var ou := _bete.global_position
 	await _images(300)
 	_verifier(_bete.global_position.distance_to(ou) < 0.1 and not _bete.lances[0].a_portee(), "elle ne bouge plus")
+	_verifier(absf(rad_to_deg(_bete._chute.rotation.z) + _bete.COUCHEE_DEG) < 1.0, "elle est couchée sur le flanc (%.0f°)" % rad_to_deg(-_bete._chute.rotation.z))
 	_verifier("lance enfoncée : 3" in _journal() and "elle est morte" in _journal(), "le journal garde tout")
 	_perso.restaurer_tout()  # sa chute l'a blessé, et elle se relève tout près
 	_perso.immortel = true  # sa mort rechargerait la carte pendant les six minutes du tour
@@ -335,8 +340,14 @@ func _son_tour() -> void:
 	_pas.clear()
 	var avant := _bete.global_position
 	var trace := PackedVector2Array()
+	var de_loin := 0
+	var pas_de_loin := 0
 	for seconde in 60 * 6:
+		var pas_avant := _pas.size()
 		await _images(60)
+		if _bete.loin:
+			de_loin += 1
+			pas_de_loin += _pas.size() - pas_avant
 		etapes[_bete._etape] = true
 		plus_bas = minf(plus_bas, _bete.sol(_bete.global_position))
 		if _bete.global_position.distance_to(avant) < 1.0:
@@ -351,6 +362,7 @@ func _son_tour() -> void:
 	for p: Array in _pas:
 		victimes += p[1].size()
 	_verifier(victimes <= 1, "seul, il contourne les ennemis (%d écrasé)" % victimes)
+	_verifier(de_loin < 20 or pas_de_loin > de_loin / 3, "loin du héros (%d s), ses pieds se posent encore (%d)" % [de_loin, pas_de_loin])
 	var couches := debout.filter(func(a: Node) -> bool: return not Arbres.est_debout(a)).size()
 	print("arbres couchés : %d sur %d" % [couches, debout.size()])
 	_au_bout = true

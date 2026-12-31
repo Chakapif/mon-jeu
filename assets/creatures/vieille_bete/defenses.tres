@@ -1,8 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[ext_resource type="Texture2D" path="res://assets/creatures/vieille_bete/vieille_bete_defenses.webp" id="1"]
-
-[resource]
-cull_mode = 2
-albedo_texture = ExtResource("1")
-roughness = 0.55
