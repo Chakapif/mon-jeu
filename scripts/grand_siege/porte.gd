@@ -11,7 +11,7 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
-const FER := preload("res://assets/matieres/fer_forge_uni.tres")  # le fer forgé validé en galerie
+const FER := preload("res://assets/matieres/fer_sombre.tres")  # le fer forgé de la galerie, en sombre et froid
 const LARGEUR := 4.0
 const HAUTEUR := 5.0
 ## L'ordre où cèdent les planches : le milieu d'abord, là où frappe le tronc.
@@ -46,8 +46,9 @@ func _ready() -> void:
 		planche.position.x = -1.75 + i * 0.5
 		_battant.add_child(planche)
 		_planches.append(planche)
-	var fer := FER.duplicate() as ShaderMaterial  # plus sombre : la lumière du siège est forte
-	fer.set_shader_parameter("clarte", float(nuit.reglages["lumiere"]["fer_clarte"]))
+	var fer := FER.duplicate() as ShaderMaterial  # de petites bandes : un grain plus fin
+	fer.set_shader_parameter("metres", 0.25)
+	fer.set_shader_parameter("metres_marteau", 0.12)
 	for y: float in [0.8, 2.3, 3.7]:
 		var bande := Forteresse.vue("ferrure")
 		bande.position = Vector3(0, y, -0.11)

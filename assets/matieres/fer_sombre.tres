@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/fer_forge.gdshader" id="forge"]
+[ext_resource type="Texture2D" path="res://assets/objets/matieres/fer_noir_c.jpg" id="fer"]
+[ext_resource type="Texture2D" path="res://assets/objets/matieres/fer_rouille_c.jpg" id="rouille"]
+[ext_resource type="Texture2D" path="res://assets/matieres/marteau.tres" id="marteau"]
+
+[resource]
+resource_name = "fer_sombre"
+shader = ExtResource("forge")
+shader_parameter/fer = ExtResource("fer")
+shader_parameter/rouille = ExtResource("rouille")
+shader_parameter/marteau = ExtResource("marteau")
+shader_parameter/couleurs = 0
+shader_parameter/teinte = Color(0.6, 0.66, 0.74, 1)
+shader_parameter/clarte = 0.42
+shader_parameter/nu = Color(0.36, 0.38, 0.41, 1)
+shader_parameter/usure = 0.4
+shader_parameter/part_rouille = 0.12
+shader_parameter/coups = 0.55
+shader_parameter/metres = 0.6
+shader_parameter/metres_marteau = 0.3
+shader_parameter/neutre = 1.0
+shader_parameter/metal = 0.45

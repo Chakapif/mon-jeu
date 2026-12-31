@@ -14,7 +14,7 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
-const FER := preload("res://assets/matieres/fer_forge_uni.tres")  # le fer forgé validé en galerie
+const FER := preload("res://assets/matieres/fer_sombre.tres")  # le fer forgé de la galerie, en sombre et froid
 const RELEVEE_M := 4.4      # m au-dessus du seuil, quand elle est ouverte
 const PAS_DU_PLI := 0.08    # la part de vie perdue entre deux formes
 const DEMI_LARGE := 2.0     # m : le passage
@@ -260,9 +260,7 @@ func _preparer_le_metal() -> void:
 	_tableaux[Mesh.ARRAY_VERTEX] = _droite
 	_tableaux[Mesh.ARRAY_NORMAL] = sorties[1]
 	_tableaux[Mesh.ARRAY_TEX_UV] = sorties[2]
-	var fer := FER.duplicate() as ShaderMaterial  # plus sombre : la lumière du siège est forte
-	fer.set_shader_parameter("clarte", float(nuit.reglages["lumiere"]["fer_clarte"]))
-	_maille.material_override = fer  # une barre tordue montre l'autre face : _forger() la double
+	_maille.material_override = FER  # une barre tordue montre l'autre face : _forger() la double
 	_forger(0.0)
 
 

@@ -4,11 +4,10 @@ extends SceneTree
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_fer_forge.gd -- dossier
 ## De jour. Le grand siège seul (banc.gd), le jour levé : la herse baissée (herse.jpg), les
-## ferrures de la grande porte vues de dehors (porte_siege.jpg). Puis la carte d'essai : une
-## porte du château, de face (porte_chateau.jpg). N'écrit que ces images ; le reste au journal.
+## ferrures de la grande porte vues de dehors (porte_siege.jpg). Puis une porte du château,
+## seule, de face (porte_chateau.jpg). N'écrit que ces images ; le reste au journal.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
-const Cartes := preload("res://scripts/cartes.gd")
 const TAILLE := Vector2i(1280, 720)
 
 var _dossier := "photos"
@@ -66,28 +65,40 @@ func _lancer() -> void:
 	await _photo("porte_siege")
 	banc.queue_free()
 	await _images(5)
-	# La carte d'essai : une porte du château, de face.
-	Catalogue.choisir_reglages("essai")
-	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	for i in 60 * 60:
-		await physics_frame
-		if current_scene != null and current_scene.is_node_ready() and i > 30:
-			break
-	await _images(120)
-	var portes := get_nodes_in_group(&"portes_du_chateau")
-	if portes.is_empty():
-		print("ECHEC : aucune porte du château sur la carte d'essai")
-		quit(1)
-		return
-	var porte: Node3D = portes[0]
+	# Une porte du château, seule : la carte d'essai entière ne se charge pas à temps.
+	var atelier := Node3D.new()
+	root.add_child(atelier)
+	current_scene = atelier
+	var monde := WorldEnvironment.new()
+	monde.environment = Environment.new()
+	monde.environment.background_mode = Environment.BG_SKY
+	monde.environment.sky = Sky.new()
+	monde.environment.sky.sky_material = ProceduralSkyMaterial.new()
+	monde.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	atelier.add_child(monde)
+	var soleil := DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
+	soleil.shadow_enabled = true
+	atelier.add_child(soleil)
+	var sol := MeshInstance3D.new()
+	sol.mesh = PlaneMesh.new()
+	(sol.mesh as PlaneMesh).size = Vector2(30, 30)
+	atelier.add_child(sol)
+	var fiches: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/chateau_cassable.json"))["portes"]
+	var porte: Node3D = (load("res://scenes/porte_du_chateau.tscn") as PackedScene).instantiate()
+	porte.reglages = fiches.values()[0]
+	porte.demi_pan = 3.0
+	atelier.add_child(porte)
+	await _images(10)
 	if porte.ouverte:
 		porte.basculer()  # fermée : ses battants et leurs ferrures de face
 	await _images(150)
 	var camera := Camera3D.new()
-	current_scene.add_child(camera)
-	camera.fov = 55.0
+	atelier.add_child(camera)
+	camera.fov = 50.0
 	camera.make_current()
-	camera.global_position = porte.to_global(Vector3(0.8, 1.8, 3.8))
-	camera.look_at(porte.to_global(Vector3(0.0, 1.6, 0.0)))
+	var haut: float = porte.ouverture.y
+	camera.global_position = porte.to_global(Vector3(1.0, haut * 0.5, haut * 1.4))
+	camera.look_at(porte.to_global(Vector3(0.0, haut * 0.45, -float(porte.reglages["recul_m"]))))
 	await _photo("porte_chateau")
 	quit(0)

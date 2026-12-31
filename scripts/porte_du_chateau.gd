@@ -21,7 +21,7 @@ const MODELE_BATTANTS := preload("res://assets/quaternius/chateau/grande_porte.g
 const BOIS := preload("res://assets/quaternius/chateau/bois_sombre.webp")
 const TAILLE_DU_MODELE := Vector2(0.99, 2.96)  # m : un battant, ses gonds à l'origine
 ## Le fer forgé validé en galerie (#1551) ; les pièces qui ne sont pas « Metal », un peu plus claires.
-const FER := preload("res://assets/matieres/fer_forge_uni.tres")
+const FER := preload("res://assets/matieres/fer_sombre.tres")
 const FER_CLAIR := 1.25
 const PENCHE := 2.5           # degrés de travers par coup reçu
 const A_TERRE := 87.0         # degrés : couché dans la cour
