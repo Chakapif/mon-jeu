@@ -1370,6 +1370,54 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 	return ""
 
 
+var _sur_la_rampe := false
+
+
+## En haut du phare, et ce qu'il cherche est en bas : il redescend par la rampe, comme il est monté
+## (044795 : il sautait, 16 m de chute, 3563 points de vie, puis cinq minutes de repos). La rampe
+## est lue dans phare.gd (reglages.rampe) : son rayon, l'angle du départ, ses tours.
+func _descendre_du_phare(vers: Vector3) -> void:
+	if _joueur.global_position.y < 5.0 or _cle_en_cours.begins_with("04_"):
+		return
+	var phare := _noeud_au_script("histoire_acte1b/phare.gd")
+	if phare == null or not "reglages" in phare:
+		return
+	var rampe: Dictionary = phare.reglages["rampe"]
+	var R := float(rampe["rayon_m"])
+	var la := phare.to_local(_joueur.global_position)
+	if Vector2(la.x, la.z).length() > R + 1.5 or la.y < 4.0 or phare.to_local(vers).y > la.y - 3.0:
+		return
+	_sur_la_rampe = true
+	var depuis := _temps
+	var pv: int = _personnage().obtenir_pv()
+	var haut := la.y
+	if la.y > float(phare.hauteur) - 0.6:
+		# Sur la dalle : le palier où finit la rampe, puis le premier pas de la descente.
+		var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
+		var balise := Marker3D.new()
+		_scene.add_child(balise)
+		for a: float in [fin + 0.3, fin - 0.05]:
+			balise.global_position = phare.to_global(Vector3(cos(a), 0.0, sin(a)) * (R - 0.1) + Vector3.UP * float(phare.hauteur))
+			await _aller_vers(balise, 0.7, 5.0, true)
+		balise.queue_free()
+	_touche(KEY_W, true)
+	while _temps - depuis < 45.0 and not _fini_sur_mort and _heros_la():
+		la = phare.to_local(_joueur.global_position)
+		var a_plat := Vector2(la.x, la.z).length()
+		if la.y < 0.8 or a_plat > R + 2.0:
+			break
+		var angle := atan2(la.z, la.x)
+		var devant := Vector3(sin(angle), 0.0, -cos(angle)) * 4.0 + Vector3(cos(angle), 0.0, sin(angle)) * (R - 0.15 - a_plat) * 4.0
+		_orienter(phare.global_transform.basis * devant)
+		await physics_frame
+	_touche(KEY_W, false)
+	_lacher_les_pivots()
+	_sur_la_rampe = false
+	if not _fini_sur_mort and _heros_la():
+		_noter("phare : descendu par la rampe de %.0f m à %.1f m, en %d s, vie %d → %d, héros en %s" % [haut,
+			phare.to_local(_joueur.global_position).y, roundi(_temps - depuis), pv, _personnage().obtenir_pv(), _arrondi(_joueur.global_position)])
+
+
 ## Le trajet du joueur jusqu'au pont du navire fantôme (le test de la quête 5, dans le repère
 ## du navire : x vers la côte, z vers la proue) : dans l'eau jusqu'au pied du mât cassé, le
 ## long du mât, l'escalier côté côte jusqu'au pont arrière, puis la trappe.
@@ -2942,6 +2990,11 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
+	if _traversee != "" and not _sur_la_rampe and is_instance_valid(cible):
+		await _descendre_du_phare(cible.global_position)
+		cible = cible_brut if is_instance_valid(cible_brut) else null
+		if _fini_sur_mort or not _heros_la():
+			return false
 	# Un personnage libéré et remplacé en route (Maëlle qui vient vers lui) : retrouvé par son
 	# identifiant à chaque image.
 	var id_suivi := str(cible.get("id_pnj")) if is_instance_valid(cible) and cible.get("id_pnj") != null else ""
@@ -3646,6 +3699,8 @@ func _portails_a_eviter() -> Array:
 	if _module_joue != "" or ailleurs != null and str(ailleurs.get("nom")) != "":
 		return _portails_lus
 	var but := get_first_node_in_group("but_histoire") as Node3D
+	if but != null and _histoire != null and is_instance_valid(_histoire) and _est_en_chemin(_histoire.deroulement.etape_en_cours()):
+		but = null  # une chose en chemin (l'arche de Gnipa, quête 8) : un joueur pressé la laisse
 	for n: Node3D in _passages:
 		if n.is_inside_tree() and n.is_visible_in_tree() and bool(n.ouvert) and not bool(n.verrouille) \
 				and (but == null or not but.is_inside_tree() or but.global_position.distance_to(n.global_position) > 10.0):
