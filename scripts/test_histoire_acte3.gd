@@ -113,7 +113,7 @@ func _tester_la_longue_vue(d: Deroulement) -> void:
 	await process_frame
 	_verifier(not is_instance_valid(garde) or garde.is_queued_for_deletion(), "l'étape passée, son nœud s'en va")
 	if is_instance_valid(garde):
-		garde.queue_free()
+		garde.free()
 
 
 # 14 : la longue-vue jamais sortie, resté au lac : l'étape est laissée, Vorndrak vient quand même.
@@ -135,7 +135,7 @@ func _tester_la_longue_vue_laissee() -> void:
 	_verifier(joueur.histoire.valeur("passe:14_vorndrak/longue_vue") == "laissé" and _au_journal("étape longue_vue : laissé"),
 		"la mémoire et le journal le savent")
 	if is_instance_valid(garde):
-		garde.queue_free()
+		garde.free()
 	_oublier(d)
 	joueur.free()
 	await process_frame
