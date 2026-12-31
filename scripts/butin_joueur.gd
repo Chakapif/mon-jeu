@@ -117,6 +117,8 @@ func _process(delta: float) -> void:
 # « Nouvel objectif » s'écrit au même endroit que « Trouvé : … » : tant qu'un titre est là, les
 # messages se rangent dessous. Un titre qui file à sa place, en rapetissant, ne les pousse plus.
 func _laisser_la_place_au_titre() -> void:
+	if _messages == null:  # la carte s'ouvre encore
+		return
 	var bas := 0.0
 	if _messages.get_child_count() > 0:
 		for titre: Control in get_tree().get_nodes_in_group("titre_du_milieu"):
