@@ -85,7 +85,7 @@ func _ready() -> void:
 		if _e()["fait"].get("vol") == oui:
 			_finir_l_etape(FAIT))
 	_heros.get_node("RetourAuSpawn").au_noir.connect(_sur_mort)
-	_couper_le_chat()
+	_couper_les_commandes()
 	fenetres = Fenetres.new(self)
 	add_child(fenetres)
 	noter("ouverte : chapitre %s, étape %s" % [_c()["id"], _e()["id"]])
@@ -384,15 +384,14 @@ func _avancer(de: float, jeton: int) -> void:
 
 # --- Le reste ----------------------------------------------------------------------------
 
-# Aucune commande à taper : Entrée n'ouvre pas le chat. Avec --terminal, il reste.
-func _couper_le_chat() -> void:
+# Aucune commande à taper : le chat ne sert qu'à écrire. Avec --terminal, elles restent.
+func _couper_les_commandes() -> void:
 	if OS.get_cmdline_user_args().has("--terminal"):
 		return
 	await get_tree().process_frame  # il est posé en différé
 	await get_tree().process_frame
 	for chat: Node in get_tree().get_nodes_in_group("terminal"):
-		chat.set_process_input(false)
-		chat.set_process_unhandled_key_input(false)
+		chat.sans_commandes = true
 
 
 func _lire() -> void:

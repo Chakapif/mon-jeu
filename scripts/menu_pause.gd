@@ -278,7 +278,7 @@ func _quitter() -> void:
 	get_node("/root/Debug").noter("carte", "le jeu se ferme, par le menu de pause (%s)" % _carte)
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
-	get_tree().quit()
+	load("res://scripts/dossier_de_test.gd").quitter(get_tree())
 
 
 func _input(evenement: InputEvent) -> void:

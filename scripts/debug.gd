@@ -34,6 +34,8 @@ extends Node
 ##                            système "terminal" l'ont (voir regler_terminal).
 ##                            Ouvre aussi la porte de l'assistant (porte_mcp.gd)
 ##                            sur les cartes au système "actions_essai"
+##   --dossier-de-test       fait comme la version des testeurs : le chat partout, et en se
+##                            fermant le jeu prépare l'archive à envoyer (dossier_de_test.gd)
 ##   --bench                 instancie scripts/bench.gd
 ##   --agent-port=NNNN       instancie scripts/debug_agent.gd (le module lit
 ##                            lui-même ce port ; défaut 7777 s'il est absent)
@@ -51,6 +53,7 @@ extends Node
 ## (touches, contacts, images par seconde). noter() l'émet même sans --debug.
 signal ligne_notee(texte: String)
 
+const DossierDeTest := preload("res://scripts/dossier_de_test.gd")
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
@@ -78,6 +81,7 @@ var _image_du_coup := -1
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	regler_terminal(false)  # indépendant de --debug
+	_poser_le_dossier_de_test.call_deferred()  # une fois le journal ouvert
 	# Un testeur renvoie son journal (decouverte_avis.gd) : il s'écrit alors sans --debug.
 	# Jusqu'à la bêta, il s'écrit d'office (project.godot, mon_jeu/journal_d_office) ; --sans-journal
 	# le coupe. Sans écran, un test choisit lui-même.
@@ -116,15 +120,30 @@ func _ready() -> void:
 
 ## Appelé par main.gd à l'ouverture d'une carte ([param voulu] est son système
 ## "terminal") et à sa sortie. --terminal le garde partout. Posé à la racine : voir
-## terminal_test.gd.
-func regler_terminal(voulu: bool) -> void:
+## terminal_test.gd. [param carte] : vrai quand une carte s'ouvre. Chez les testeurs, elle a
+## alors toujours le chat, mais pour écrire seulement, sans aucune commande.
+func regler_terminal(voulu: bool, carte := false) -> void:
 	voulu = voulu or (OS.get_cmdline_user_args().has("--terminal") and VersionJoueurs.option_permise("--terminal"))
-	if voulu and not is_instance_valid(_terminal):
+	var pour_ecrire := not voulu and carte and DossierDeTest.version_des_testeurs()
+	if pour_ecrire:
+		voulu = true
+	if voulu and is_instance_valid(_terminal):
+		_terminal.sans_commandes = pour_ecrire
+	elif voulu:
 		_terminal = load(CHEMIN_TERMINAL).new()
+		_terminal.sans_commandes = pour_ecrire
 		get_tree().root.add_child.call_deferred(_terminal)
 	elif not voulu and is_instance_valid(_terminal):
 		_terminal.queue_free()
 		_terminal = null
+
+
+func _poser_le_dossier_de_test() -> void:
+	var pourquoi := DossierDeTest.pourquoi_pas(get_tree())
+	if pourquoi == "":
+		add_child(DossierDeTest.new())
+	elif DossierDeTest.version_des_testeurs():
+		noter("dossier de test", "pas d'archive à la fermeture : %s" % pourquoi)
 
 
 ## La porte de l'assistant (porte_mcp.gd), aux mêmes moments. [param voulu] est le

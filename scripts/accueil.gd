@@ -62,7 +62,7 @@ func _ready() -> void:
 		colonne.get_node("Etat").text = etat_sauvegarde(sauvegarde.chemin_de(carte))
 	$Centre/Panneau/Marge/Colonne/Quitter.pressed.connect(func() -> void:
 		get_node("/root/Debug").noter("carte", "le jeu se ferme, par le bouton de l'accueil")
-		get_tree().quit())
+		load("res://scripts/dossier_de_test.gd").quitter(get_tree()))
 	get_node("/root/Debug").noter("carte", "accueil ouvert : %s, la dernière %s" % [
 		", ".join(boutons.keys()), dernier_choix()])
 	boutons[dernier_choix()].grab_focus()
