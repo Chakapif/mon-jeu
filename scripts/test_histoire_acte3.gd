@@ -419,7 +419,8 @@ func _tester_l_acte() -> void:
 		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
 	var journal := d.lignes_du_journal()
 	var passes := journal.filter(func(l: Dictionary) -> bool: return l["etat"] == "terminée")
-	_verifier(passes.size() == 15, "le journal garde le passé jusqu'à la 15 (%d)" % passes.size())
+	var jusqu_a_la_15 := Recit.quetes().filter(func(f: Dictionary) -> bool: return f["numero"] <= 15).size()
+	_verifier(passes.size() == jusqu_a_la_15, "le journal garde le passé jusqu'à la 15 (%d sur %d, la 10 bis comprise)" % [passes.size(), jusqu_a_la_15])
 	_oublier(d)
 	for reste in [lac, depart, livre]:
 		if is_instance_valid(reste):
