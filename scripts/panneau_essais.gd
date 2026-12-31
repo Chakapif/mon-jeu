@@ -370,10 +370,11 @@ func revenir() -> void:
 
 ## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
 ## Rejouer : le combat où il mène recommence toujours, boss debout, même déjà battu dans
-## la partie (LieuVivant.remettre_debout : la partie garde sa victoire). Sauf si la ligne
-## elle-même choisit l'étape du lieu (« /lieu sorcier ouvert »).
+## la partie (LieuVivant.remettre_debout : la partie garde sa victoire). La ligne qui choisit
+## elle-même l'étape du lieu (« /lieu sorcier ouvert ») la garde, la partie aussi.
 func essayer(ligne: Dictionary) -> void:
 	var choisis := {}  # les lieux dont la ligne a choisi l'étape
+	var gardes: Dictionary = get_node("/root/Sauvegarde").lieux.duplicate(true)  # avant la ligne
 	var vivants := get_tree().get_nodes_in_group(LieuVivant.GROUPE)
 	var notes := {}
 	for vivant: Node in vivants:
@@ -393,8 +394,8 @@ func essayer(ligne: Dictionary) -> void:
 		if not is_instance_valid(vivant):
 			continue
 		vivant.etape_changee.disconnect(notes[vivant])
-		if joueur != null and not choisis.has(vivant) and vivant.y_est(joueur.global_position):
-			vivant.remettre_debout("bouton « Y aller » de « %s »" % ligne["id"])
+		if choisis.has(vivant) or joueur != null and vivant.y_est(joueur.global_position):
+			vivant.remettre_debout("bouton « Y aller » de « %s »" % ligne["id"], gardes.get(vivant.id), not choisis.has(vivant))
 
 
 ## Le portail : pose le joueur au point demandé.

@@ -273,14 +273,19 @@ func y_est(point: Vector3) -> bool:
 
 ## Rejouer : le lieu revient à sa première étape, son boss debout et à pleine vie, son décor
 ## remis. La partie n'en sait rien : ni l'étape, ni la mémoire, ni la victoire ne changent.
-func remettre_debout(par: String) -> void:
-	var garde: Dictionary = get_node("/root/Sauvegarde").lieux.get(id, {})
-	var gardee: String = garde.get("etape", fiche["depart"])
+## [param avant] : ce que la partie gardait du lieu avant le bouton (null : rien) ;
+## [param remettre] faux si le bouton a lui-même choisi l'étape.
+func remettre_debout(par: String, avant: Variant = null, remettre := true) -> void:
+	var lieux: Dictionary = get_node("/root/Sauvegarde").lieux
+	var gardee: String = avant.get("etape", fiche["depart"]) if avant is Dictionary else fiche["depart"]
 	if fiche["etapes"].get(gardee, {}).get("reprise", gardee) != fiche["depart"]:
 		set_meta(REJOUE, true)  # déjà joué dans cette partie : rejoué pour rien
-	se_degager(QUITTE)
-	_remettre_debout()
-	get_node("/root/Debug").noter("essai", "%s : %s, boss remis debout" % [par, fiche["nom"]])
+		lieux[id] = avant.duplicate(true)
+	if remettre:
+		se_degager(QUITTE)
+		_remettre_debout()
+	get_node("/root/Debug").noter("essai", "%s : %s, boss remis debout%s" % [par, fiche["nom"],
+		", la partie garde son étape « %s »" % gardee if has_meta(REJOUE) else ""])
 
 
 ## À redéfinir si sa première étape ne refait pas tout.

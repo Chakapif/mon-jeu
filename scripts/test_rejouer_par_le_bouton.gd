@@ -162,8 +162,12 @@ func _rejouer(panneau: Node, ligne: Dictionary, lieu: Node) -> void:
 	_corps.global_position = milieu + Vector3(3, 2, 0)
 	_corps.velocity = Vector3.ZERO
 	var engage := await _jusqu_a(func() -> bool: return lieu.engage, 900)
-	if gagnee != "":
-		_verifier(engage, "%s : le combat commence (engagé : %s)" % [lieu.id, lieu.engage])
+	var comment := "en entrant"
+	if not engage:
+		# Son déclencheur est un geste du joueur (la couronne du tumulus) : rien ne l'empêche.
+		comment = "à son déclencheur, rien ne l'en empêche (%s)" % lieu.pas_calme()
+		engage = lieu.s_engager()
+	_verifier(engage, "%s : le combat commence, %s" % [lieu.id, comment])
 	# La partie garde ce qu'elle avait : la victoire, et l'histoire ne sait rien.
 	for ennemi: Node in _ennemis_de(lieu):
 		if ennemi.est_vivant():
