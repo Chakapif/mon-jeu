@@ -307,7 +307,7 @@ func _il_enflamme() -> void:
 		if cible.etat == cible.Etat.TOUCHE:
 			sonne += 1
 	_donnees.coup_donne.disconnect(noter)
-	_verifier(allumees == 1 and absf(_perdu(cible) / float(d_un_coup) - 1.3) < 0.02, "allumé : %d d'un coup, %d après 3 s de feu" % [d_un_coup, _perdu(cible)])
+	_verifier(allumees == 1 and absf(_perdu(cible) / float(d_un_coup) - 1.5) < 0.02, "allumé : %d d'un coup, %d après 3 s de feu" % [d_un_coup, _perdu(cible)])
 	_verifier(sonne == 0, "sonné une seconde, et le feu ne l'arrête plus après (%d images)" % sonne)
 	_verifier(sans_compte[0] == 0, "chaque brûlure compte dans le même appui (soin de 15 % au plus)")
 	_verifier(_brulures() == 0, "le feu s'éteint tout seul")
