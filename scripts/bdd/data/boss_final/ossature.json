@@ -95,7 +95,7 @@
 		"_": "Ce qui s'écrit pendant le combat (ecran_combat.gd). « temps » : devant chaque décompte. « bat_a_s » : il rougeoie et bat dans ces dernières secondes ; « battement » : de combien il grossit. « phrases » : dites en grand quand le temps a décidé, pendant « phrase_s » ; « chrono_ » et le nom d'un élément : celle de son monde. « tombe » : dans un essai, plus qu'un point de vie.",
 		"bat_a_s": 10, "battement": 0.3, "phrase_s": 3.5,
 		"temps": {"chrono": "Temps restant", "a_terre": "Il se relève dans", "assaut": "Ne le laisse pas guérir"},
-		"phrases": {"chrono": "Trop lent : Sauron a fini son sort.", "chrono_terre": "Trop lent : le Ver t'a recraché.", "assaut": "Trop lent : Sauron s'est soigné.",
+		"phrases": {"chrono": "Trop lent : le Sorcier a fini son sort.", "chrono_terre": "Trop lent : le Ver t'a recraché.", "assaut": "Trop lent : le Sorcier s'est soigné.",
 			"passage": "Le chemin est brisé : plus rien ne mène à l'arche.",
 			"tombe": "Tombé. Le duel recommence."}
 	},
@@ -112,7 +112,7 @@
 	},
 	"sorcier": {
 		"_": "« nom » : celui que voit le joueur, écrit seulement ici. « morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau. « taille » : au premier duel, 2,6 m pour paraître plus grand que le héros ; elle est multipliée par « grandit » à chaque élément posé, soit 10 m au dernier assaut, comme avant (choix provisoire). Ses zones ne la suivent pas : « ampleur », dans sorcier.json.",
-		"nom": "Sauron",
+		"nom": "le Sorcier",
 		"morceau_s": 165.0,
 		"taille": 2.6,
 		"grandit": 1.3092,

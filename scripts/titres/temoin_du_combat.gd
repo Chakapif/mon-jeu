@@ -43,7 +43,7 @@ func _physics_process(_delta: float) -> void:
 		_commencer()
 	elif not en_cours and _suivi:
 		_suivi = false  # fini sans « termine » : la carte change, rien n'est donné
-		_noter("combat contre Sauron fini sans issue : aucun titre")
+		_noter("combat contre le Sorcier fini sans issue : aucun titre")
 	if _suivi:
 		regarder()
 
@@ -69,7 +69,7 @@ func _commencer() -> void:
 	_interdits = []
 	_commandes = Commandes.lancees
 	var personnage: Personnage = get_node("/root/Joueur").personnage
-	_noter("combat contre Sauron commencé : niveau %d, porte %s" % [personnage.obtenir_niveau(), personnage.equipement.portes()])
+	_noter("combat contre le Sorcier commencé : niveau %d, porte %s" % [personnage.obtenir_niveau(), personnage.equipement.portes()])
 	regarder()
 
 
@@ -114,12 +114,12 @@ func _sur_la_fin(gagne: bool) -> void:
 	regarder()
 	_suivi = false
 	if not gagne or _gache != "":
-		_noter("combat contre Sauron %s : aucun titre%s" % ["gagné" if gagne else "perdu", " (%s)" % _gache if _gache != "" else ""])
+		_noter("combat contre le Sorcier %s : aucun titre%s" % ["gagné" if gagne else "perdu", " (%s)" % _gache if _gache != "" else ""])
 		return
 	var titres := Titres.donnes_par("sauron")
 	if _interdits.is_empty():
 		titres.append_array(Titres.donnes_par("sauron_sans_violet"))
-	_noter("combat contre Sauron gagné : vaut %s ; pièces interdites vues : %s ; porte à la fin %s" % [titres, _interdits, _portes])
+	_noter("combat contre le Sorcier gagné : vaut %s ; pièces interdites vues : %s ; porte à la fin %s" % [titres, _interdits, _portes])
 	victoire.emit(titres, _portes.duplicate())
 
 

@@ -199,7 +199,7 @@ func _lancer() -> void:
 		await _images(2))
 	_verifier(Titres.gagnes(_auto.compte).size() == 2, "sans violet du début à la fin, arme changée : les deux titres")
 	_verifier(_journal.any(func(l: String) -> bool: return "titre gagné : oublie_de_la_mort" in l)
-		and _journal.any(func(l: String) -> bool: return "combat contre Sauron gagné" in l and "héros" in l)
+		and _journal.any(func(l: String) -> bool: return "combat contre le Sorcier gagné" in l and "héros" in l)
 		and _journal.any(func(l: String) -> bool: return "pièce interdite portée : epee:epique" in l),
 		"le journal de partie a chaque étape, avec le lieu et les valeurs")
 	var statue := Titres.statue(_auto.compte)
