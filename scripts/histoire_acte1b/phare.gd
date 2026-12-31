@@ -88,6 +88,7 @@ var _temps := 0.0
 var _etape := ""
 var _gardien_leve := false                    # celle de la quête 4 en cours, "" sinon
 var _proche := false
+var _en_haut_trop_tot := false  # monté avant d'ouvrir la porte : dit une fois
 
 
 func _init(les_reglages: Dictionary) -> void:
@@ -155,6 +156,13 @@ func suivre(etape: String, heros: Node3D) -> void:
 		"porte":
 			if porte_ouverte:
 				_passage("porte", "porte murée ouverte")
+			elif not _en_haut_trop_tot and au_sommet(local):
+				# Monté par la rampe du dehors sans ouvrir la porte : le foyer ne prend pas encore.
+				_en_haut_trop_tot = true
+				_noter("phare : en haut, la porte encore murée")
+				var histoire := get_node_or_null("/root/Histoire")
+				if histoire != null and histoire.get("deroulement") != null:
+					histoire.deroulement._dire([{"qui": "", "texte": str(reglages["sommet"]["sans_la_porte"]), "voix": ""}])
 		"sommet":
 			if au_sommet(local):
 				_passage("sommet", "sommet du phare")
