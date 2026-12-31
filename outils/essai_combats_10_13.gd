@@ -140,8 +140,27 @@ class Oreille extends Logger:
 		return vues
 
 
+## « joueurs » : la version des joueurs, comme dans outils/pilote_alpha.gd ; dès _init, avant le catalogue.
+var _version_joueurs: GDScript = null
+
+
+func _init() -> void:
+	if "joueurs" in OS.get_cmdline_user_args():
+		_version_joueurs = load("res://scripts/livraison/joueurs.gd")
+		_version_joueurs.force = 1
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
+
+
+# Pour essai_dragon_combat_final.gd : vrai, il a tout joué à la place des étapes ; ou à chaque image d'un module.
+func _a_la_place() -> bool:
+	return false
+
+
+func _a_chaque_image(_module, _cle: String) -> bool:
+	return false
 
 
 func _lancer() -> void:
@@ -273,6 +292,10 @@ func _lancer() -> void:
 	if _oeil:
 		module.set("a_l_oeil", true)
 	_surveiller()
+	if _version_joueurs != null:
+		_dire("VERSION des joueurs : %s ; systèmes éteints : %s" % ["oui" if _version_joueurs.actif() and not _version_joueurs.eteints.is_empty() else "NON", ", ".join(_version_joueurs.eteints)])
+	if await _a_la_place():
+		return
 	var der = histoire.deroulement
 	var debut := _temps
 	var passees := 0
@@ -307,6 +330,9 @@ func _lancer() -> void:
 			mort = not _heros_vivant()
 			break
 		await _preparer_l_etape(cle.get_slice("/", 1))
+		if cle == "16_les_cinq_prisonniers/dragon" and not "dragon" in _passe and await _monter_puis_descendre():
+			jouees += 1
+			continue
 		var dit := "" if cle in PASSEES_ICI or cle.get_slice("/", 1) in _passe else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
@@ -353,6 +379,8 @@ func _lancer() -> void:
 	_tableau(etat, _temps - debut, 1 if mort else 0)
 	await _attendre(2.0)
 	_dire("après : étape en cours %s" % der.cle_de_l_etape())
+	if _heros_vivant() and get_first_node_in_group("dragon_allie") != null:
+		_dire("APRÈS, son dragon se monte : %s" % ("oui" if await _monter_puis_descendre() else "NON"))
 	_finir("", "")
 
 
@@ -387,6 +415,60 @@ func _jouer_garlon(monde: String) -> String:
 	return "%s : %s %d sur 3" % ["gagné" if gagnes == 3 else "bloqué", monde, gagnes]
 
 
+## Quête 16, « dragon » : attendre qu'il ait grandi, un clic droit sur lui, puis F et pied à terre.
+func _monter_sur_le_dragon() -> bool:
+	var dragon: Node3D = get_first_node_in_group("dragon_allie")
+	var t0 := _temps
+	while _temps - t0 < 240.0 and _heros_vivant() and (dragon == null or not dragon.est_grand()):
+		await _attendre(1.0)
+		dragon = get_first_node_in_group("dragon_allie")
+	if dragon == null:
+		_dire("dragon : aucun")
+		return false
+	for essai in 40:
+		await _attendre(0.5)
+		var camera := root.get_camera_3d()
+		if not dragon.a_portee() or not _joueur.is_on_floor():
+			continue
+		if camera.is_position_behind(dragon.global_position) or not root.get_visible_rect().has_point(camera.unproject_position(dragon.global_position)):
+			await _tourner_vers(dragon.global_position)
+			continue
+		await _clic(camera.unproject_position(dragon.global_position), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.2)
+		if dragon.en_selle:
+			_dire("dragon : monté au clic droit, en %s, au %de essai" % [_joueur.global_position.snappedf(0.1), essai + 1])
+			return true
+	_dire("dragon : PAS monté en 40 essais ; %s, à %.1f m, à portée %s" % [dragon.raison_du_refus(), dragon.global_position.distance_to(_joueur.global_position), dragon.a_portee()])
+	return false
+
+
+func _monter_puis_descendre() -> bool:
+	if not await _monter_sur_le_dragon():
+		return false
+	await _attendre(1.5)
+	await _appuyer(KEY_F)
+	for i in 100:
+		await _attendre(0.1)
+		if not _joueur.get_node("VolPlane").actif() and _joueur.is_on_floor():
+			break
+	_dire("dragon : pied à terre %s, en %s" % [_joueur.is_on_floor(), _joueur.global_position.snappedf(0.1)])
+	return _joueur.is_on_floor()
+
+
+func _tourner_vers(point: Vector3) -> void:
+	var mains := MainsDesPortes.new(self)
+	for i in 60:
+		mains.tourner_vers(point)
+		mains.tic(1.0 / 60.0)
+		mains.livrer()
+		await physics_frame
+		if i > 3 and mains.cap_atteint():
+			break
+	mains.lacher_tout()
+	mains.livrer()
+	await physics_frame
+
+
 func _preparer_l_etape(etape: String) -> void:
 	if _dragons == etape:
 		_dragons = ""
@@ -419,7 +501,7 @@ func _jouer_le_module(module, der, etape: Dictionary, cle: String) -> String:
 	var t0 := _temps
 	var images := 0
 	while _heros_vivant() and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
-		if not bool(module.image(self, etape)):
+		if _a_chaque_image(module, cle) or not bool(module.image(self, etape)):
 			break
 		images += 1
 		await physics_frame
