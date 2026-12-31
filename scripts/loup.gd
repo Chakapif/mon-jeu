@@ -488,6 +488,15 @@ func a_portee() -> bool:
 		and _joueur.global_position.distance_to(global_position) <= float(reglages()["vie"]["soigne_m"])
 
 
+## Pourquoi il ne répond pas au clic (refus.gd), "" s'il répond.
+func raison_du_refus() -> String:
+	if not debout() or veut_manger():
+		return ""
+	if nourri_s > 0.0:
+		return "ton loup n'a plus faim"
+	return "rien à donner à ton loup" if _nourriture_active() else "ton loup te suit déjà"
+
+
 func clic_droit() -> bool:
 	if debout():
 		if not veut_manger():

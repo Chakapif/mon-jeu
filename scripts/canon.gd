@@ -122,6 +122,11 @@ func entrer() -> void:
 
 
 # Une fois le clic fini : la caméra le reçoit aussi, et rendrait le curseur.
+## Pourquoi on n'y entre pas maintenant (refus.gd), "" si on y entre.
+func raison_du_refus() -> String:
+	return "le héros est déjà au canon" if occupe else ""
+
+
 func clic_droit() -> bool:
 	if occupe:
 		return false

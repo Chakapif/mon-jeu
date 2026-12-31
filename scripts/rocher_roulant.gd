@@ -110,6 +110,16 @@ func a_portee() -> bool:
 	return _heros_a_portee() != null
 
 
+## Pourquoi il ne roule pas maintenant (refus.gd), "" s'il roule.
+func raison_du_refus() -> String:
+	var heros := _heros_a_portee()
+	if heros == null:
+		return "trop loin"
+	if _coup_en_route:
+		return "le rocher part déjà"
+	return "finis d'abord ton geste" if heros.get_node("CombatJoueur").en_action() else ""
+
+
 func clic_droit() -> bool:
 	var heros := _heros_a_portee()
 	if heros == null or _coup_en_route or heros.get_node("CombatJoueur").en_action():

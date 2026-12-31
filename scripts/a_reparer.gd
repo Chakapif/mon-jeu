@@ -13,6 +13,7 @@ extends Area3D
 
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const SCENE := "res://scenes/a_reparer.tscn"
 const PORTEE := 3.0  # m, du héros au bord de la boîte
 const HAUTEUR_TEXTE := 1.9
@@ -76,6 +77,16 @@ func en_cours() -> bool:
 	return _reste >= 0.0
 
 
+## Pourquoi un clic ne réparerait rien maintenant (refus.gd), "" s'il répare.
+func raison_du_refus() -> String:
+	var combien: int = quoi["combien"].call()
+	if combien <= 0:
+		return "%s n'a rien à réparer" % quoi["nom"]
+	if en_cours():
+		return "tu répares déjà %s" % quoi["nom"]
+	return "il te faut %s, tu en as %d" % [_prix(combien), _possede()] if _possede() < combien else ""
+
+
 ## Du bord de la boîte : une brèche est large. Faux pour un joueur mort.
 func a_portee() -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -92,7 +103,7 @@ func clic_droit() -> bool:
 	var possede := _possede()
 	var debug := get_node("/root/Debug")
 	if possede < combien:
-		_dire("Il te faut %s, tu en as %d" % [_prix(combien), possede], COULEUR_REFUS)
+		Refus.dire(self, quoi["nom"], "il te faut %s, tu en as %d" % [_prix(combien), possede])
 		debug.noter("château", "réparer %s refusé : %s, il en a %d" % [quoi["nom"], _prix(combien), possede])
 		return false
 	_duree = duree_forcee if duree_forcee >= 0.0 else float(Catalogue.reglage("reparer_s"))
