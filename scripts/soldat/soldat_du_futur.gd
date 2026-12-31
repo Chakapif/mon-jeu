@@ -1027,6 +1027,27 @@ func _faire_revenir_les_grenades(delta: float) -> void:
 		grenades += 1
 
 
+## /ulti (commandes_sorts.gd), la façon prise : l'avion, les grenades et le chargeur tout
+## de suite prêts. Rend ce qui attendait, rien si la façon n'est pas prise.
+func rendre_les_attentes() -> Array[String]:
+	var remis: Array[String] = []
+	if not voulu:
+		return remis
+	if avion != null and avion.attente > 0.0:
+		avion.attente = 0.0
+		remis.append("avion")
+	if grenades < int(reglages["grenade"]["nombre"]) or _avant_grenade > 0.0:
+		grenades = int(reglages["grenade"]["nombre"])
+		_avant_grenade = 0.0
+		remis.append("grenades")
+	if balles < int(reglages["fusil"]["balles"]) or recharge > 0.0:
+		_remplir()
+		remis.append("chargeur")
+	if not remis.is_empty():
+		_noter("/ulti : %s prêt(s) tout de suite" % ", ".join(remis))
+	return remis
+
+
 ## Part de l'attente de la prochaine, de 1 à 0 ; 0 si elles y sont toutes.
 func attente_de_grenade() -> float:
 	return maxf(_avant_grenade, 0.0) / float(reglages["grenade"]["une_toutes_les_s"])
