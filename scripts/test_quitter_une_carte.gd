@@ -92,8 +92,9 @@ func _les_scripts_passent_par_la() -> void:
 				or nom == "gestes_longue_vue.gd":  # des outils à nous, jamais dans une partie
 			continue
 		var texte := FileAccess.get_file_as_string(chemin)
-		if texte.contains(".change_scene_to_") or texte.contains(".reload_current_scene"):
-			dehors.append(chemin)
+		for ligne in texte.split("\n"):
+			if not ligne.strip_edges().begins_with("#") and (ligne.contains(".change_scene_to_") or ligne.contains(".reload_current_scene")):
+				dehors.append(chemin)
 	_verifier(dehors.is_empty(), "tout le jeu change de carte par Cartes.aller() %s" % ", ".join(dehors))
 
 
