@@ -25,11 +25,11 @@
 	"_saut": "Dans un coin seulement, à la place du coup du gardien (saut_de_gardien.gd). premier_s : après le début du combat. toutes_les_s : entre deux, compté quand il retombe. L'elfe a sa touche 3 toutes les 10 s, donc jamais moins de 12. arret_s : il s'arrête, la touche 3 ne compte pas encore. signal_s puis vol_s : le temps pour réagir. hauteur_m : le sommet. etourdi_s : le héros. part_de_vie : de sa vie entière, sans armure, quand le gardien est sous la moitié de la sienne. sonne_s : le gardien évité. rayon_m : ceux des siens qu'il écrase alors. cause : ce que dit l'écran de fin.",
 	"_coins": "Dans l'ordre des vagues. qui : le gardien, comme on le dit. vie : au niveau 1. degats_part : ce qu'un coup prend de la vie du héros, avant armure. route : celle qu'il suit vers le château (assauts.json). objets : la table de styles.json où sont les trois objets. reglage : ce qui change dans sa fiche des îles (gardiens_iles.json). geste_s : son arme touche le sol à ce moment de son geste. astuce : les chiffres de la sienne (scripts/astuces).",
 	"coins": [
-		{"nom": "la Rivière", "ou": "au nord-est", "x": 178, "z": -166, "gardien": "gardien_ogre", "qui": "l'Ogre des cimes", "vie": 14170, "degats_part": 0.18, "route": "nord", "objets": "arme_du_style", "reglage": {"geste_s": 0.46}, "astuce": {"coince_s": 3},
+		{"nom": "la Rivière", "ou": "au nord-est", "x": 178, "z": -166, "gardien": "gardien_ogre", "qui": "l'Ogre des cimes", "vie": 28340, "degats_part": 0.18, "route": "nord", "objets": "arme_du_style", "reglage": {"geste_s": 0.46}, "astuce": {"coince_s": 3},
 			"saut": {"premier_s": 6, "toutes_les_s": 12, "arret_s": 0.3, "signal_s": 0.5, "vol_s": 0.4, "hauteur_m": 4, "etourdi_s": 1.5, "part_de_vie": 0.5, "sonne_s": 3, "rayon_m": 3.5, "cause": "le saut de l'Ogre des cimes",
 				"gestes": {"prepare": "CharacterArmature|Duck", "saute": "CharacterArmature|Jump", "retombe": "CharacterArmature|Jump_Land"}}},
-		{"nom": "la Prairie", "ou": "au sud-est", "x": 157, "z": 157, "gardien": "gardien_elementaire", "qui": "l'Élémentaire de feu", "vie": 18460, "degats_part": 0.28, "route": "sud", "objets": "tenues"},
-		{"nom": "le Grand Froid", "ou": "au nord-ouest", "x": -154, "z": -157, "gardien": "gardien_yeti", "qui": "le Yéti", "vie": 21430, "degats_part": 0.28, "route": "nord", "objets": "tete_du_style"},
-		{"nom": "le Couchant", "ou": "au sud-ouest", "x": -163, "z": 163, "gardien": "gardien_geant", "qui": "le Géant", "vie": 23750, "degats_part": 0.36, "route": "ouest", "objets": "accessoire_du_style"}
+		{"nom": "la Prairie", "ou": "au sud-est", "x": 157, "z": 157, "gardien": "gardien_elementaire", "qui": "l'Élémentaire de feu", "vie": 36920, "degats_part": 0.28, "route": "sud", "objets": "tenues"},
+		{"nom": "le Grand Froid", "ou": "au nord-ouest", "x": -154, "z": -157, "gardien": "gardien_yeti", "qui": "le Yéti", "vie": 42860, "degats_part": 0.28, "route": "nord", "objets": "tete_du_style"},
+		{"nom": "le Couchant", "ou": "au sud-ouest", "x": -163, "z": 163, "gardien": "gardien_geant", "qui": "le Géant", "vie": 47500, "degats_part": 0.36, "route": "ouest", "objets": "accessoire_du_style"}
 	]
 }

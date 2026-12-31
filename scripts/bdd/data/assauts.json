@@ -21,7 +21,8 @@
 	"reprise_s": 3,
 	"fin": {"rayon_foule_m": 8, "foule_des": 5, "court_s": 300},
 	"butin": {"depart": {"commun": 60, "peu_commun": 28, "rare": 10, "epique": 2, "legendaire": 0}, "arrivee": {"commun": 24, "peu_commun": 28, "rare": 28, "epique": 15, "legendaire": 5}, "a_la_vague": 9},
-	"combat_final": {"cethiel": 74000, "relevee": [0.6, 0.4], "dragon": 7100, "dragon_ile": 60000},
+	"_combat_final": "Vies au niveau 1. Deux fois celles d'avant les quatre coups, comme les gardiens (ici et dans epreuves.json) : une touche allumée frappe deux fois plus fort, et un boss doit durer au moins aussi longtemps.",
+	"combat_final": {"cethiel": 148000, "relevee": [0.6, 0.4], "dragon": 14200, "dragon_ile": 120000},
 	"_renfort": "vie : multiplie celle des squelettes ordinaires, vague par vague. Réglée pour que, dès la 4, avec l'arme de la couleur courante, une touche allumée tue et une éteinte non (test_assaut.gd). Après la dernière écrite : sans_fin.",
 	"renfort": {"vie": [0.45, 0.8, 1.4, 2.35, 2.42, 2.7, 2.78, 2.85, 2.93, 3.0, 3.7], "part_de_recompense": [0.16, 0.18, 0.22, 0.22, 0.24, 0.24, 0.26, 0.26, 0.26]},
 	"_danger": "secondes : ce que tient, encerclé, immobile et sans armure, un héros qui a les cartes d'usage à cette vague (force_du_heros). coup_max : la part de sa vie qu'un coup retire au plus, et coup_max_par_vague de plus par vague après coup_max_apres.",
@@ -57,7 +58,7 @@
 	"_boss": "Au-delà de la dernière ligne, les deux dernières reviennent à tour de rôle.",
 	"_gardiens": "Les gardiens des îles, au sol (gardien_de_vague.gd). Le premier part avec la garde, les suivants « decale_s » plus tard, chacun par sa route, « recul_m » derrière. vie : au niveau 1 et à la vague 10, puis « vie_par_vague » de plus par vague, « vie_max » fois au plus. annonce, degats : multiplient ceux des îles. poids_au_chateau : autant de squelettes dans la cour. entre_deux_s : entre le coup de l'un et l'annonce de l'autre.",
 	"gardiens": {"sortes": ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"], "decale_s": 40, "recul_m": 10, "allure": 2.2,
-		"vie": 11550, "vie_par_vague": 0.08, "vie_max": 3, "annonce": 1.3, "degats": 0.8, "entre_deux_s": 1.0, "poids_au_chateau": 12, "barre_m": 60},
+		"vie": 23100, "vie_par_vague": 0.08, "vie_max": 3, "annonce": 1.3, "degats": 0.8, "entre_deux_s": 1.0, "poids_au_chateau": 12, "barre_m": 60},
 	"_sans_fin": "des : la première vague calculée ; degats_par_vague et les « depart » se comptent depuis elle. saut_toutes_les : aux vagues 6, 11, 16, 21, tous sont nettement plus forts d'un coup ; vie_au_saut s'ajoute, degats_au_saut multiplie à la place de degats_par_vague. Avant « des », ces sauts sont déjà dans renfort et danger. Le reste de la foule, ce sont des guerriers. elephant : une vague sur combien, depuis la dernière écrite.",
 	"sans_fin": {
 		"des": 11,
