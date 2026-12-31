@@ -108,9 +108,9 @@ func fin(pilote, etape: Dictionary) -> void:
 		_duel.lacher_tout()
 	_mains.lacher_tout()
 	var p = pilote._personnage()
-	_mains.noter("quête 16, étape %s : fin après %d s ; %s ; vie du héros la plus basse %d / %d ; %d gestes (sorts : %d partis, %d sans effet) ; montée : %d déblocages" % [
+	_mains.noter("quête 16, étape %s : fin après %d s ; %s ; vie du héros la plus basse %d / %d ; %d gestes (sorts : %d partis, %d sans effet) ; %d images sans pas sûr ; montée : %d déblocages" % [
 		str(etape.get("id", "")), roundi(float(pilote._temps) - _debut_s), _etat(), _pv_min, p.obtenir_pv_max(),
-		_mains.gestes(), _mains.partis, _mains.sans_effet, _montee.deblocages() if _montee != null else 0])
+		_mains.gestes(), _mains.partis, _mains.sans_effet, _duel.pas_refuses() if _duel != null else 0, _montee.deblocages() if _montee != null else 0])
 
 
 # Une vraie plateforme : son module à elle (16_les_cinq_prisonniers/<élément>.gd), s'il existe ;

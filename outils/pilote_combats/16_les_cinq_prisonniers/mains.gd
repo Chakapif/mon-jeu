@@ -28,6 +28,8 @@ var _droit_tenu := false
 var _droit_glisse := 0.0         # pixels glissés depuis l'appui
 var _cap_voulu := INF
 var _gestes := 0
+const TABS_AVANT_LE_CLIC := 4
+var _tabs := 0                   # Tab pressés sans trouver l'ennemi voulu
 
 
 func _init(le_pilote: Object) -> void:
@@ -153,8 +155,7 @@ func _verifier_les_sorts() -> void:
 
 func _pourquoi_rien(case: int) -> String:
 	var c := combat()
-	var ciblage := joueur().get_node_or_null("Ciblage")
-	var cible: Node = ciblage.cible_actuelle() if ciblage != null else null
+	var cible: Node = cible_actuelle()
 	var hud: Node = pilote._hud() if pilote.has_method("_hud") else null
 	var dans_hud := "?"
 	if hud != null and hud.get("emplacements_sorts") != null:
@@ -201,16 +202,25 @@ func courir(vers: Vector3) -> void:
 		return
 	var devant: Vector3 = joueur().devant()
 	var droite := devant.cross(Vector3.UP)
-	var angle := atan2(plat.dot(droite), plat.dot(devant))
-	var huitieme := posmod(roundi(angle / (PI / 4.0)), 8)
-	var avant := huitieme in [7, 0, 1]
-	var arriere := huitieme in [3, 4, 5]
-	var a_droite := huitieme in [1, 2, 3]
-	var a_gauche := huitieme in [5, 6, 7]
-	tenir("avancer", avant)
-	tenir("reculer", arriere)
-	tenir("pas_droite", a_droite)
-	tenir("pas_gauche", a_gauche)
+	courir_huitieme(posmod(roundi(atan2(plat.dot(droite), plat.dot(devant)) / (PI / 4.0)), 8))
+
+
+## Le sens, dans le monde, du huitième [param h] : 0 devant (W), 2 à droite (E), 4 derrière
+## (S), 6 à gauche (Q), les autres entre deux (deux touches).
+func sens(h: int) -> Vector3:
+	var devant: Vector3 = joueur().devant()
+	devant = Vector3(devant.x, 0.0, devant.z).normalized()
+	var droite := devant.cross(Vector3.UP)
+	var angle := h * PI / 4.0
+	return devant * cos(angle) + droite * sin(angle)
+
+
+func courir_huitieme(h: int) -> void:
+	h = posmod(h, 8)
+	tenir("avancer", h in [7, 0, 1])
+	tenir("reculer", h in [3, 4, 5])
+	tenir("pas_droite", h in [1, 2, 3])
+	tenir("pas_gauche", h in [5, 6, 7])
 
 
 func arreter() -> void:
@@ -301,6 +311,18 @@ func _lacher_le_droit() -> void:
 func designer(cible: Node3D) -> bool:
 	if not is_instance_valid(cible) or occupees():
 		return false
+	if cible_actuelle() == cible:
+		_tabs = 0
+		return true
+	# Tab d'abord, comme un joueur au clavier ; s'il ne le trouve pas, un clic droit sur lui.
+	if _tabs < TABS_AVANT_LE_CLIC and Catalogue.systeme_actif("ciblage_tab"):
+		if not appuyer("cible_suivante"):
+			return false
+		_tabs += 1
+		_gestes += 1
+		noter("Tab : cherche %s (%d)" % [cible.name, _tabs])
+		return true
+	_tabs = 0
 	var camera := joueur().get_viewport().get_camera_3d()
 	if camera == null:
 		return false
@@ -313,6 +335,11 @@ func designer(cible: Node3D) -> bool:
 		return false
 	_cliquer_droit(ecran, "désigne %s" % cible.name)
 	return true
+
+
+func cible_actuelle() -> Node3D:
+	var ciblage := joueur().get_node_or_null("Ciblage")
+	return ciblage.cible_actuelle() if ciblage != null else null
 
 
 ## Un clic droit bref dans le ciel : plus de cible.

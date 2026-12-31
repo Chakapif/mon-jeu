@@ -89,6 +89,7 @@ var _avant_place := 0.0
 var _sauts := {}            # portée -> les sauts d'une case à l'autre, par-dessus un trou
 var _dash_au_vol := false   # le trou est trop large pour un saut seul
 var _pilote_sol: PiloteSol
+var _pas_refuses := 0       # images où aucun des huit sens ne portait
 var _presse := false        # il fuit : droit devant, en sautant et en dashant par-dessus un trou
 var _dash_permis := false   # rien ne le menace : il peut le dépenser en l'air pour passer un trou
 var _retenu := false        # il garde ses derniers coups : l'arche est hors d'atteinte
@@ -173,6 +174,10 @@ func jouer(delta: float) -> void:
 	if regarde != Vector3.INF and not _vue_tenue:
 		_tourner_la_vue(regarde, delta)
 	_incliner_la_vue(delta)
+
+
+func pas_refuses() -> int:
+	return _pas_refuses
 
 
 func lacher_tout() -> void:
@@ -874,12 +879,31 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 
 
 # W, S, Q, E vers ce point, sans tourner le cap : la vue reste où il regarde.
+# Des huit sens des touches, le plus proche du but qui ne mène pas dans un trou : au sol, le pas
+# d'1,5 m devant lui doit porter. Aucun : il s'arrête (un joueur ne court pas dans le vide).
 func _courir(but: Vector3, pres: float) -> bool:
-	var vers := _plat(but - _joueur.global_position)
+	var ici := _joueur.global_position
+	var vers := _plat(but - ici)
 	if vers.length() <= pres:
 		_mains.arreter()
 		return true
-	_mains.courir(vers)
+	var choisi := -1
+	var meilleur := PI * 0.5 + 0.01
+	for h in 8:
+		var sens := _mains.sens(h)
+		var ecart := sens.angle_to(vers.normalized())
+		if ecart >= meilleur:
+			continue
+		var pas := minf(1.5, vers.length() + 0.6)
+		if _joueur.is_on_floor() and not (_sol(ici + sens * 0.6) and _sol(ici + sens * pas)):
+			continue
+		meilleur = ecart
+		choisi = h
+	if choisi < 0:
+		_mains.arreter()
+		_pas_refuses += 1
+		return false
+	_mains.courir_huitieme(choisi)
 	return false
 
 
