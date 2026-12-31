@@ -193,10 +193,20 @@ func _ennemi_derriere_elle() -> void:
 			await _attendre(5.5)
 		await _attendre(0.1)
 		var vu: Node3D = _dialogue.personnage_sous(ou)
-		_verifier(vu == (ennemi if combat else _maelle), "%s : le clic est pour %s" % [
-			"en combat" if combat else "au calme", vu.name if vu != null else &"personne"])
+		_verifier(vu == (ennemi if combat else _maelle), "%s : le clic est pour %s%s" % [
+			"en combat" if combat else "au calme", vu.name if vu != null else &"personne",
+			"" if vu == (ennemi if combat else _maelle) else _pourquoi_elle(ennemi)])
 	ennemi.disable_mode = CollisionObject3D.DISABLE_MODE_REMOVE
 	ennemi.global_position = place
+
+
+# Ce qui décide du clic sur elle en combat (dialogue.gd, accompagnement.gd), pour un échec.
+func _pourquoi_elle(ennemi: Node3D) -> String:
+	var suivi := _maelle.get_node_or_null("Accompagnement")
+	return " (laisse viser derrière : %s, état : %s, à %.1f m du héros, ennemi épargné : « %s », calque de l'ennemi : %d, en combat : %s)" % [
+		_maelle.get("laisse_viser_derriere"), suivi.get("etat") if suivi != null else "?",
+		_maelle.global_position.distance_to(_joueur.global_position), ennemi.get("epargne"),
+		ennemi.collision_layer, _joueur.get_node("Regeneration").en_combat()]
 
 
 func _bouton_tenu() -> void:
