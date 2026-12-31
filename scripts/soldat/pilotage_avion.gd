@@ -102,6 +102,22 @@ func avancer(delta: float, regard: Vector2, aide: Vector2, espace: PhysicsDirect
 	return {}
 
 
+## La vue libre : il file droit devant lui, même cap, même inclinaison, mêmes gaz ; la pente
+## échange toujours hauteur et vitesse. Renvoie ce qu'il heurte, comme avancer().
+func filer(delta: float, espace: PhysicsDirectSpaceState3D) -> Dictionary:
+	allure = _vif.allure * gaz
+	var pas := vitesse() * delta
+	var heurt := _touche(espace, place, place + pas + sens() * float(_fiche["nez_m"]))
+	if not heurt.is_empty():
+		return heurt
+	place += pas
+	_vif.descendre(pas.y < 0.0)
+	_vif.echanger(pas.y, delta)
+	if place.y <= _eau:
+		return {"position": Vector3(place.x, _eau, place.z), "normal": Vector3.UP}
+	return {}
+
+
 ## Où tomberait la bombe lâchée maintenant, et dans combien de secondes : [point, durée], ou []
 ## si elle ne rencontre rien. Elle garde la vitesse de l'avion : en piqué, elle va droit au but.
 func chute_de_la_bombe(gravite: float, espace: PhysicsDirectSpaceState3D) -> Array:
