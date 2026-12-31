@@ -21,3 +21,4 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 | 31/12/2026 | un accueil différent selon la magie du joueur | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md) |
 | 31/12/2026 | les morts meilleurs alchimistes, les chevaliers meilleurs armuriers, une spécialité par peuple | [`peuples/LISEZMOI.md`](./05-habitants/peuples/LISEZMOI.md), [`metiers.md`](./09-systemes/metiers.md) |
 | 31/12/2026 | on est jugé sur ce que des témoins ont vu | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md) |
+| 31/12/2026 | une réputation qui ne soit pas une barre à remplir | [`reputation.md`](./09-systemes/reputation.md) |

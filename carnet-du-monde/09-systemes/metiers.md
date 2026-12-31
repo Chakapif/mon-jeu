@@ -11,7 +11,7 @@
 
 ## L'alchimie des morts
 - **Quoi** : les morts font les meilleures potions.
-- **Pourquoi eux** (proposé) : aucun poison ne les tue, donc ils goûtent tout. Et ils ont le temps.
+- **Pourquoi eux** (proposé) : aucun poison ne les tue, donc ils goûtent tout. Et les plus vieux travaillent depuis cent ans, sans dormir.
 - **Leur faiblesse** (proposé) : ils ne savent plus ce qui fait mal à un vivant. Ils cherchent des vivants pour essayer, et paient bien. Le joueur peut goûter, à ses risques.
 - **Leur drame** (proposé) : leur conscience s'use. Un grand alchimiste oublie un jour sa meilleure recette.
 - **Ce que ça crée** (proposé) : tout le monde a besoin d'eux. L'Ordre du Repos brûle les morts, et ses paladins se soignent avec leurs potions, achetées en cachette. Un prêtre ou un paladin n'entre pas à Mornuit : il paie plus cher, à la caravane de Kokhtal.

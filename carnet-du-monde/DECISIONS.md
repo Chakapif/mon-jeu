@@ -18,7 +18,8 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | Des paladins et des inquisiteurs brûlent des villages, en croyant bien faire. |
 | 31/12/2026 | Il y a deux sortes de morts : ceux qui ont encore leur conscience, et les autres. Les premiers peuvent parfois faire du commerce. |
 | 31/12/2026 | L'accueil dépend de la magie du joueur. Mornuit est sûre pour un Tisseombre ou un démoniste, dangereuse pour un prêtre ou un paladin. Chez ceux d'en face, c'est le contraire. |
-| 31/12/2026 | On juge le joueur sur ce que des témoins l'ont vu faire. |
+| 31/12/2026 | On juge le joueur sur ce que des témoins l'ont vu faire : ses sorts, mais aussi voler, aider, tuer ou épargner. |
+| 31/12/2026 | La réputation n'est jamais une simple barre qui se remplit. |
 | 31/12/2026 | Chaque peuple est le meilleur dans une chose, que les autres n'ont pas. |
 | 31/12/2026 | Les morts sont les meilleurs en potions et en alchimie. Les chevaliers, en armes et en armures. Les nomades, en commerce. |
 | 31/12/2026 | La mer a sa place et n'est pas vide : un peuple vit au fond. Retenu sur le principe ; son nom, sa ville et son histoire sont proposés. |

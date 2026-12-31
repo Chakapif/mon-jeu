@@ -4,19 +4,19 @@
 - **À faire vérifier par quelqu'un qui parle la langue** : oui
 - **Déjà pris ailleurs ?** pas comme royaume connu. C'est aussi une vraie commune de Corée du Sud, et un mot courant là-bas.
 - **Quoi** : un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte. Inspiré de la Corée royale.
-- **Sa réponse à la mort** : les rois morts ne quittent pas leur trône : ils règnent tous encore.
+- **Sa réponse à la mort** : le roi mort n'a pas quitté son trône : il règne depuis cent ans.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : aucun lieu ni boss écrit pour l'instant. La côte aux falaises ou un haut plateau peuvent porter le palais.
 - **Spécialité** (proposé) : les parchemins et les sceaux
 - **Dépend de** (proposé) : les peaux et les cuirs de Kokhtal
-- **On l'admire pour ça** (proposé) : la paix et la justice, règne après règne
+- **On l'admire pour ça** (proposé) : cent ans de paix et de justice
 - **On ne lui pardonne pas** (proposé) : aucun vivant n'y décidera jamais rien
-- **Cohésion** (proposée) : très soudé, parce que ses rois ne changent jamais ; mais figé
+- **Cohésion** (proposée) : très soudé, parce que son roi ne change pas depuis cent ans ; mais figé
 - **Magies bien vues** : toutes, avec une permission écrite
-- **Magies mal vues** : toute magie qui touche aux morts : le prêtre pourrait coucher les rois, le démoniste pourrait leur commander. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
-- **Ses conflits** (proposés) : la mer, avec sa rivale et cliente Arzour ; au dedans, les rois morts, les héritiers vivants et les ministres. Voir [tous les conflits](../../03-histoire/conflits.md)
+- **Magies mal vues** : toute magie qui touche aux morts : le prêtre pourrait coucher le roi, le démoniste pourrait lui commander. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : la mer, avec sa rivale et cliente Arzour ; au dedans, le roi mort, ses héritiers vivants et les ministres. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : le palais lui-même, ses toits et ses murs ; les gens de la cour et leurs habits ; les maisons du peuple ; des armes.
-- **À savoir** : un pays où tous les anciens rois donnent encore des ordres : qui obéit à qui ? C'est une histoire à écrire.
+- **À savoir** : les morts se relèvent depuis cent ans seulement. Un seul roi suffit donc : personne ne se souvient d'en avoir connu un autre.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
 
 ## Les modèles qu'on a

@@ -22,6 +22,12 @@
 - **Si on se trompe** : on peut attaquer un marchand sans le savoir. Ça se paie.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
+## La fin les emporte
+- **Quoi** : à la dernière quête, tous les morts se couchent, conscients ou non.
+- **Pourquoi** : c'est le prix de la victoire. Plus ces gens auront compté pour le joueur, plus la fin pèsera.
+- **Lié à** : [ce que le joueur perd en gagnant](../03-histoire/la-fin.md)
+- **État** : idée, proposée le 31/12/2026 (l'effet vient de la fin déjà décidée)
+
 ## Comparé avec l'histoire
 | Dans l'histoire | Sorte de mort | Est-ce que ça va ? |
 |---|---|---|

@@ -71,11 +71,19 @@ Ce sont trois branches de talents à inventer. Voir [la magie et les regards](./
 - C. **Le démoniste** : le plus différent, et le plus long à faire.
 - Conseil : A.
 
-### M27. Les témoins comptent-ils pour tout, ou seulement pour la magie ?
-- A. **Pour tout** : voler, aider, tuer, épargner. Le monde se souvient de nous, en bien et en mal.
-- B. **Pour la magie et les crimes** seulement.
-- C. **Pour la magie** seulement.
-- Conseil : A, en commençant par C : le même système sert pour les trois.
+### M28. Qui dirige Mornuit ?
+On s'y réclame du Sorcier, mais il n'y règne pas. La place est ouverte.
+- A. **Une reine ou un roi mort**, qui se souvient encore de tout. Pour l'instant.
+- B. **Un conseil** de morts et de vivants, qui ne s'accorde sur rien.
+- C. **Personne**, et chacun prétend parler au nom du Sorcier.
+- Conseil : C. Cela va avec un pays soudé seulement en apparence.
+
+### M29. Qu'est-ce qui décide de ce que vendent les marchands ?
+La barre de 0 à 10 disparaît sur la nouvelle carte.
+- A. **L'avancée de l'histoire et le lieu.** Simple et clair.
+- B. **Ce qu'ils ont entendu de nous.** Un marchand sort sa belle pièce pour quelqu'un, et pas pour un autre.
+- C. **Les deux** : l'histoire décide du stock, ce qu'on raconte de nous décide du prix et de l'arrière-boutique.
+- Conseil : C.
 
 ### M8. Quels mondes gardent un portail ?
 Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont sur la carte, et le train et les bateaux les relient. Restent les mondes tirés de vieux récits. Ils ont été imaginés derrière des portails, et les portails sont devenus rares.
@@ -97,6 +105,7 @@ S'il est au milieu de la carte, tout le reste du jeu se passe autour d'une ruine
 - A. **Il reste en ruine.** Les marchands partent dans la gorge ou dans une autre ville. Très fort, mais on perd le centre.
 - B. **On le reprend et on le rebâtit**, pierre par pierre, pendant l'acte 3.
 - C. **Le château qui tombe n'est pas la capitale** : c'est une forteresse voisine.
+- À savoir : dans le texte de la quête 10, le mur des noms brûle derrière nous. La dernière scène se passe pourtant devant lui. Il faudra le rebâtir, le regraver, ou changer l'un des deux moments.
 - À décider avec : la distance jusqu'à la gorge, la place du mur des noms. [La dernière scène](./03-histoire/la-fin.md) se passe devant ce mur.
 - Conseil : C si la capitale est au centre, sinon B.
 

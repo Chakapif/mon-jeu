@@ -13,8 +13,8 @@ Du plus soudé au moins soudé.
 
 | Peuple | Ce qui le tient | Ce qui peut le défaire |
 |---|---|---|
-| Haeryong | des rois qui ne changent jamais : soudé, mais figé | un héritier qui refuse d'attendre |
-| Mornuit | soudée en apparence : un seul homme la tient, le Sorcier | sa chute |
+| Haeryong | un roi mort qui règne depuis cent ans : soudé, mais figé | un héritier qui refuse d'attendre |
+| Mornuit | soudée en apparence : la même peur de mourir, et le nom du Sorcier, dont on se réclame | une dispute entre ceux qui parlent en son nom |
 | Arvance | un seul fil, le vieux roi muet | sa mort, ou sa première parole |
 | Iarou | les villages du fleuve obéissent, les oasis non | une bonne année de pluie |
 | Arzour | une ligue de familles et de ports, unie quand ça rapporte | une mauvaise dette |
@@ -63,7 +63,7 @@ Du plus soudé au moins soudé.
 | Les Tudvaen | Arvance, qui les protège et prend leurs pierres | les Kéris, qui parlent leur langue et coulent des innocents |
 | Mornuit | Arvance, d'où viennent beaucoup de ses habitants | les Varechs, qui vendraient aussi ses secrets |
 | Haeryong | Arzour, sa rivale en mer, qui achète son riz | Anthuy, qui nourrit la cour et ne lui obéit plus |
-| Anthuy | les rois de Haeryong, qui l'écrasent d'impôts et tiennent ses digues | Arzour, qui paie trop bien |
+| Anthuy | le roi de Haeryong, qui l'écrase d'impôts et tient ses digues | Arzour, qui paie trop bien |
 | Tsurugikawa | Iarou, dont le grain nourrit ses vallées étroites | Kokhtal, qui porte les nouvelles autant que les marchandises |
 | Iarou | Tsurugikawa, qui tient l'eau | Kokhtal, qui fixe le prix de l'eau |
 | Kokhtal | Tsurugikawa, dont le barrage la fait vivre | Arzour, sa partenaire au port, sa rivale partout ailleurs |
@@ -78,7 +78,7 @@ Du plus soudé au moins soudé.
 |---|---|---|---|
 | **Arvance** | des barons veulent la guerre | d'autres veulent la paix, parce que leurs fils tombés vivent à Mornuit | des familles cachent leurs morts chez elles, et [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md) les cherche |
 | **Les Hrafnar** | le clan du fjord, qui tient le seul port libre de glace | le clan des hauteurs, qui a faim et qui pille | le clan des navires, qui a des bateaux et pas de port |
-| **Haeryong** | les rois morts, qui gouvernent plutôt bien | les héritiers vivants, dont le tour ne viendra jamais | les ministres, qui préfèrent des rois qui ne changent plus |
+| **Haeryong** | le roi mort, qui gouverne plutôt bien | ses héritiers vivants, dont le tour ne viendra jamais | les ministres, qui préfèrent un roi qui ne change plus |
 | **Tsurugikawa** | une école de sabre veut rendre l'eau | l'autre veut la garder | les paysans paient pour les deux, et veulent que le duel cesse |
 | **Iarou** | les prêtres du fleuve | les tribus des oasis | les bateliers, qui vendent de l'eau en cachette aux deux |
 | **Arzour** | les familles qui prêtent, et que la guerre enrichit | les armateurs, qui veulent une mer sûre | les veuves de marins, qui veulent qu'on cesse de couvrir les Varechs |
@@ -122,7 +122,7 @@ Ils n'ont personne pour se disputer. Ce sont les autres qui se disputent à leur
 - **Sans le joueur** : les conflits avancent. Un village peut changer de mains pendant son absence.
 - **Pourquoi ça ne s'arrête pas** : un soldat tombé se relève. Une guerre ne finit donc jamais d'elle-même.
 - **Ce que ça demande** : des villages qui ont plusieurs états, gardés dans la partie. Et des gens qui parlent de ce qu'on a fait.
-- **Attention** : le jeu a déjà une réputation, de 0 à 10, qui ouvre de meilleurs objets chez les marchands. Elle doit rester une affaire de commerce, et ne pas devenir une note de bonne conduite.
+- **Ce que les gens en retiennent** : des faits, jamais une note. Voir [la réputation](../09-systemes/reputation.md).
 - **Attention** : le jeu montre une quinzaine de personnages à la fois. Une guerre se voit donc par ses traces : un pont coupé, une ferme brûlée, une colonne au loin, un duel.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
@@ -139,14 +139,14 @@ Comparé avec [« Là où rien ne meurt »](../../docs/conception/2026-12-30-la-
 | **Que devient un mort ?** | certains parlent encore, comme le roi sans couronne ; la sœur d'Isaure, elle, est perdue | deux sortes de morts, et un soldat tombé se relève | les deux vont ensemble. Reste à dire ce qui fait garder sa conscience : question M24 |
 | **Où ?** | plus aucun mort du Nord ne repose | c'est vrai dans tous les pays | le mal est parti du Nord, et a gagné le monde en cent ans |
 | **Le mot « Nord »** | c'est le pays de la forteresse | la forteresse est au centre, et les Hrafnar sont au nord | « le Nord » nomme tout le pays connu, ou on change ce mot |
-| **Un monde presque vide** | la forteresse ne sait pas s'il reste des vivants ailleurs | sept villes et 24 villages sont habités | les routes sont coupées et elle se croit seule, ou personne ne veut venir |
+| **Un monde presque vide** | la forteresse ne sait pas s'il reste des vivants ailleurs | sept villes et 24 villages sont habités | cette histoire a été écrite pour la petite carte d'essai. Ce point est à reprendre pour l'alpha |
 | **Qui commande** | Roland donne les ordres à la forteresse, à la place du roi | des barons d'Arvance décident de la guerre ou de la paix | les barons tiennent les villages, Roland la forteresse, et ils ne le reconnaissent pas |
 | **Le roi muet** | il se lève et parle à la quête 11, puis tient la forteresse | les barons profitent de son silence | l'équilibre change ce jour-là : qui obéit à un roi qui parle ? |
 | **L'armée des morts** | elle suit la couronne, puis le seigneur draugr, dont on ne connaît pas la raison | Mornuit a ses raisons et ses propres disputes | l'armée n'est pas Mornuit, dont une partie la craint aussi. Et le seigneur draugr a besoin d'une raison |
-| **Le Sorcier et Mornuit** | c'est l'ancien sorcier de la forteresse, et un père ; il ne règne sur aucun pays | il tient Mornuit à lui seul | il l'a fondée sans le vouloir : ceux qui refusaient de perdre quelqu'un l'ont suivi. À sa mort, à la quête 17, Mornuit se défait |
-| **Les rois morts** | les morts se relèvent depuis cent ans seulement | tous les rois de Haeryong règnent encore | seulement ceux des cent dernières années, ou bien les anciens se sont tous relevés le même jour |
+| **Le Sorcier et Mornuit** | c'est l'ancien sorcier de la forteresse, et un père ; il ne règne sur aucun pays | on s'y réclame de lui | il en est sorti, ou ces gens ont fait une foi de son refus. La place du chef reste ouverte : question M28 |
+| **Le roi mort de Haeryong** | les morts se relèvent depuis cent ans | il règne depuis cent ans | rien à changer, les deux vont ensemble |
 | **Le navire fantôme** | des morts-vivants enlèvent des gens pour les nécromanciens, et on ne sait pas ce qui les y pousse | les Varechs vendent des morts à Mornuit | ce sont deux trafics : l'un achète des morts, l'autre vole des vivants. Mornuit peut condamner le second |
-| **La fin** | tous les morts se couchent pour de bon | Mornuit, les Kéris, les rois de Haeryong et les cavaliers morts de Kokhtal ne tiennent que parce que rien ne meurt | la fin du jeu les emporte tous. Le joueur sauve le monde, et ce n'est pas gratuit |
+| **La fin** | tous les morts se couchent pour de bon | Mornuit, les Kéris, le roi de Haeryong et les cavaliers morts de Kokhtal ne tiennent que parce que rien ne meurt | rien à corriger, c'est une force : voir [la fin](./la-fin.md) |
 
 - **Ce qui colle bien** : le bûcher des Hrafnar, les noms gravés d'Arvance, et la guerre sans fin. Et la dernière quête suit déjà la règle : gagner coûte quelqu'un.
 - **Lié à** : M6, M24, [la fin](./la-fin.md)

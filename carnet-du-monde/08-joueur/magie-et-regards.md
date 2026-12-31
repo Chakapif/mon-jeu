@@ -26,10 +26,10 @@
 - **Lié à** : [qui est uni, qui ne l'est pas](../03-histoire/conflits.md), [la caravane](../05-habitants/peuples/8-kokhtal.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
-## Et pour le reste ?
-- **Quoi** : la même règle vaudrait pour tout ce qu'on fait devant quelqu'un : voler, aider, tuer, épargner.
-- **Lié à** : M27
-- **État** : à trancher
+## Et pour le reste
+- **Quoi** : la même règle vaut pour tout ce qu'on fait devant quelqu'un : voler, aider, tuer, épargner.
+- **Lié à** : [la réputation](../09-systemes/reputation.md)
+- **État** : décidée
 
 ## Comment on le comprend
 - **Quoi** : aucun avertissement à l'entrée. Des regards, des portes qui se ferment, des gardes qui suivent.
@@ -48,7 +48,7 @@
 | Les Hrafnar | le feu, qui réchauffe et qui accompagne les morts | tout ce qui retient un mort. Et ils se méfient aussi des paladins, qui brûlent sans chanter |
 | Les Tudvaen | celles qui écoutent les morts, d'où qu'elles viennent | le feu, trop près des pierres |
 | Mornuit | celles du Tisseombre et du démoniste : elles parlent aux morts comme à des gens | celles du prêtre et du paladin : ici, donner le repos, c'est tuer |
-| Haeryong | toutes, avec une permission écrite | toute magie qui touche aux morts : le prêtre pourrait coucher les rois, le démoniste pourrait leur commander |
+| Haeryong | toutes, avec une permission écrite | toute magie qui touche aux morts : le prêtre pourrait coucher le roi, le démoniste pourrait lui commander |
 | Tsurugikawa | le soin, une fois le duel fini | n'importe laquelle pendant un duel : c'est tricher |
 | Anthuy | ce qui apaise : le soin, l'eau | ce qui fait du bruit : on pourrait réveiller quelqu'un |
 | Kokhtal | ce qui trouve ou garde l'eau | la foudre, qui affole les bêtes |

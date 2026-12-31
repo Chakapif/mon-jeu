@@ -10,7 +10,7 @@ Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la 
 | [Les Hrafnar](./2-les-hrafnar.md) | « les corbeaux » | des maisons de bois, des boucliers ronds, des drakkars | ils brûlent leurs morts, pour que rien ne puisse se relever | des gens en paix, un drakkar entier |
 | [Les Tudvaen](./3-les-tudvaen.md) | « gens de pierre » | des pierres dressées, des pierres gravées, des tumulus | ils parlent aux morts, et savent les écouter | les gens eux-mêmes |
 | [Mornuit](./4-mornuit.md) | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle a choisi de ne plus mourir | des gens ordinaires, un château debout |
-| [Haeryong](./5-haeryong.md) | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | les rois morts ne quittent pas leur trône : ils règnent tous encore | le palais, les gens |
+| [Haeryong](./5-haeryong.md) | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | le roi mort n'a pas quitté son trône : il règne depuis cent ans | le palais, les gens |
 | [Tsurugikawa](./6-tsurugikawa.md) | « rivière des sabres » | des guerriers dont le duel ne finit jamais | personne ne meurt, donc aucun duel ne se termine | presque tout, sauf le combat |
 | [Anthuy](./7-anthuy.md) | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin | les gens, les barques |
 | [Kokhtal](./8-kokhtal.md) | « steppe bleue » | des nomades qui vivent du commerce, toujours en route avec leurs chevaux et leurs aigles | ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane | les cavaliers, les tentes |
@@ -42,7 +42,7 @@ C'est décidé : chaque peuple a une spécialité que les autres n'ont pas. Troi
 | Kéris | tout ce qui permet de vivre sous l'eau, le souffle compris | proposé | de rien, et c'est ce qui les isole |
 
 - **Ce que ça change** (proposé) : le meilleur de chaque chose n'existe qu'à un endroit, toujours le même. Personne ne peut s'équiper entièrement chez soi. Il faut voyager, y compris chez ceux qui ne nous aiment pas.
-- **Attention** : les seize pièces violettes viennent déjà des grands combats. Une sortie possible : les peuples donnent les matières, les recettes et le meilleur bleu ; le violet reste aux grands combats. À trancher.
+- **Attention** : les seize pièces violettes viennent des grands combats. Les peuples, eux, donnent les matières, les recettes et le meilleur bleu. Les deux ne se gênent pas (proposé).
 - **Le détail** : [les métiers](../../09-systemes/metiers.md)
 
 ## Les noms à revoir
