@@ -771,9 +771,12 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void:
 			var ici := _heros.global_position
 			var porteuse: Variant = _duel.tornades.qui_porte(_heros) if _duel.tornades != null else null
-			print("     touché à %.1f s par « %s » : héros en %s, à %.0f m du sol, %s, Vorndrak à %.0f m (%+.0f m en hauteur), son geste « %s »" % [
+			var envol: Node = _heros.get_node("VolPlane")
+			print("     touché à %.1f s par « %s » : héros en %s, à %.0f m du sol, %s (vol %s, physique %s, posé %s, jeté %s), Vorndrak à %.0f m (%+.0f m en hauteur), son geste « %s »" % [
 				b["s"], a, ici.snappedf(1.0), ici.y - _attaques._hauteur_du_sol(ici.x, ici.z),
-				"dans une tornade" if porteuse != null else "en vol" if _heros.get_node("VolPlane").actif() else "au sol",
+				"dans une tornade" if porteuse != null else "en vol" if envol.actif() else "pas en vol",
+				envol.Etat.keys()[envol.etat], _heros.is_physics_processing(), _heros.is_on_floor(),
+				_duel.tornades.jete(_heros) if _duel.tornades != null else false,
 				ici.distance_to(volant.cible.global_position), volant.cible.global_position.y - ici.y, volant._geste]))
 	# Où part le temps : à portée d'arme, à moins de « pres_m », plus loin ; ce que font ses coups.
 	var combat: Node = _heros.get_node("CombatJoueur")
