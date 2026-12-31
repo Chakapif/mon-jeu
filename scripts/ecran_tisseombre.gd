@@ -53,6 +53,9 @@ var _bord: Color
 var _rouge: Color
 var _maudite: Control      # la case de la malédiction, sous la barre de la cible
 var _voile: VoileRecharge
+var _remontee := ""           # ce qui vient de remonter la barre, « +29 % trait »
+var _remontee_s := 0.0        # et pour combien de temps encore
+var _charges: Label           # « ×2 », « ×3 » : ses charges, dans la case de la malédiction
 var _cible_maudite: Node3D
 
 
@@ -82,6 +85,7 @@ func _ready() -> void:
 	_sur_vie.call_deferred()  # la barre des sorts se refait à la fin de l'image
 	_regles.etat_change.connect(_sur_etat)
 	_regles.a_expliquer.connect(_expliquer)
+	_regles.remontee.connect(_sur_remontee)
 	_sur_etat(_regles.etat)
 
 
@@ -156,7 +160,13 @@ func _montrer_la_malediction() -> void:
 		_maudite = _case_d_effet(str(Catalogue.obtenir_capacite(Tisseombre.MALEDICTION)["icone"]))
 		cadre.effets.add_child(_maudite)
 		_regles._noter("cadre de la cible : malédiction montrée, %.1f s" % reste)
-	_voile.definir(reste, float(Tisseombre.reglages()["malediction"]["duree_s"]))
+	var charges: int = _regles.charges_de_malediction(cible)
+	var durees: Array = Tisseombre.reglages()["malediction"]["empile"]["durees_s"]
+	_voile.definir(reste, float(durees[charges - 1]))
+	var texte := "×%d" % charges if charges > 1 else ""
+	if _charges.text != texte:
+		_charges.text = texte
+		_regles._noter("cadre de la cible : %d charge%s de malédiction" % [charges, "s" if charges > 1 else ""])
 
 
 func _case_d_effet(icone: String) -> Control:
@@ -173,6 +183,15 @@ func _case_d_effet(icone: String) -> Control:
 	fond.add_child(image)
 	_voile = VoileRecharge.new(12)
 	fond.add_child(_voile)
+	_charges = Label.new()
+	_charges.name = "Charges"
+	_charges.add_theme_font_size_override("font_size", 12)
+	_charges.add_theme_color_override("font_outline_color", Color.BLACK)
+	_charges.add_theme_constant_override("outline_size", 4)
+	_charges.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_charges.position = Vector2(CASE_EFFET - 4.0, -6.0)
+	_charges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(_charges)
 	return fond
 
 
@@ -199,6 +218,7 @@ func _process(delta: float) -> void:
 	_montrer_la_malediction()
 	if not _regles.en_forme():
 		return
+	_remontee_s = maxf(_remontee_s - delta, 0.0)
 	_barre.queue_redraw()
 	# Légers dans la forme, ils se referment pendant L'Abandon.
 	_matiere.set_shader_parameter("force",
@@ -233,6 +253,14 @@ func _dessiner_la_barre() -> void:
 			_barre.draw_line(Vector2(taille.x * part, 0.0), Vector2(taille.x * part, taille.y), Color(_bord, 0.6), 1.0)
 	_ecrire("Barre figée" if _regles.figee else "Puissance +%d %%" % roundi((_regles.puissance() - 1.0) * 100.0),
 		taille.y * 0.73, 16, Color.WHITE)
+	# Forme d'une minute : à quelle vitesse elle fond, et ce qui vient de la remonter.
+	if _regles.minute and not _regles.figee:
+		var fond := "fond de %d %%/s" % roundi(_regles.fonte() * 100.0)
+		_barre.draw_string(_police_barre(), Vector2(taille.x - 6.0 - _police_barre().get_string_size(fond, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x,
+			taille.y * 0.73), fond, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 1.0, 1.0, 0.85))
+	if _regles.minute and _remontee_s > 0.0:
+		_barre.draw_string(_police_barre(), Vector2(taille.x * minf(reste, 0.92) + 6.0, -6.0), _remontee,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(_bord, minf(_remontee_s / 0.3, 1.0)))
 	var tenue: float = _regles.part_tenue()
 	if tenue > 0.0:
 		_barre.draw_rect(Rect2(Vector2(0.0, -10.0), Vector2(taille.x * tenue, 4.0)), _rouge)
@@ -242,6 +270,17 @@ func _dessiner_la_barre() -> void:
 			-14.0, 18, Color.WHITE)
 	elif _en_abandon():
 		_ecrire("L'Abandon", -14.0, 18, _bord)
+
+
+func _police_barre() -> Font:
+	return _barre.get_theme_default_font()
+
+
+# Montré un instant au bout de la barre : ce qui l'a remontée, et de combien.
+func _sur_remontee(quoi: String, part: float) -> void:
+	var noms := {Tisseombre.TRAIT: "trait", Tisseombre.MALEDICTION: "malédiction", "morsure": "morsure", Tisseombre.DERNIER_MOT: "Dernier mot"}
+	_remontee = "+%d %% %s" % [maxi(roundi(part * 100.0), 1), noms.get(quoi, quoi)]
+	_remontee_s = 0.8
 
 
 func _ecrire(texte: String, y: float, corps: int, couleur: Color) -> void:

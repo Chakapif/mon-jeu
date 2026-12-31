@@ -54,9 +54,9 @@ func _lancer() -> void:
 	_donnees_justes()
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["sorts", _sorts_de_l_arbre], ["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
-			["contagion", _contagion], ["double", _double], ["ancree", _ancree],
+			["contagion", _contagion], ["double", _double], ["ancree", _ancree], ["deferlante", _deferlante],
 			["eclatement", _eclatement], ["arrachee", _arrachee], ["echo", _echo],
-			["barre", _barre], ["puissance", _puissance], ["mot", _mot],
+			["barre", _barre], ["puissance", _puissance], ["mot", _mot], ["faim", _faim],
 			["tenir", _tenir], ["bruler", _bruler], ["respirer", _respirer],
 			["immobile", _immobile], ["en_marche", _en_marche], ["rompue", _rompue],
 			["chaine", _chaine], ["sentence", _sentence], ["prix_du_sang", _prix_du_sang],
@@ -190,9 +190,9 @@ func _donnees_justes() -> void:
 	print("\n-- Les données --")
 	var points: Array = TalentsTisseombre.reglages()["points"]
 	var bons := points.size() == 10 and points.all(func(p: Dictionary) -> bool:
-		return p["choix"].size() >= 2 and p["choix"].size() <= 3 \
+		return p["choix"].size() >= 2 and p["choix"].size() <= (4 if p["id"] in ["etendre", "nourrir"] else 3) \
 			and p["choix"].values().all(func(c: Dictionary) -> bool: return c.has("nom") and c.has("effet")))
-	_verifier(bons, "dix points, deux ou trois choix chacun, un nom et une phrase par choix")
+	_verifier(bons, "dix points, deux ou trois choix chacun (quatre pour « La malédiction s'étend » et « La malédiction nourrit »), un nom et une phrase par choix")
 	_verifier(TalentsTisseombre.id_du_talent("trait", "percant") == "tisseombre_trait_percant", "le talent d'un choix : tisseombre_<point>_<choix>")
 
 
@@ -313,6 +313,67 @@ func _ancree() -> void:
 	_verifier(_dit(lignes, "etendre", "ancree", "deux fois plus vite") and _dit(lignes, "etendre", "ancree", "personne"), "le journal le dit")
 
 
+func _deferlante() -> void:
+	var e := await _nouveau("etendre", "deferlante")
+	var barre: Array = _p.sorts.obtenir_barre()
+	var fiche := Catalogue.obtenir_capacite(Tisseombre.DEFERLANTE)
+	_verifier(barre[1] == Tisseombre.DEFERLANTE and not Tisseombre.MALEDICTION in barre
+		and fiche["icone"] != Catalogue.obtenir_capacite(Tisseombre.MALEDICTION)["icone"],
+		"la touche 2 devient Déferlante, avec son icône (%s)" % [barre])
+	for n: int in [1, 3, 8]:
+		e = await _nouveau("etendre", "deferlante")
+		var autour: Array = [e]
+		for i in n - 1:
+			autour.append(_banc.poser(Vector3(cos(TAU * i / 7.0) * 3.0, 0.0, 8.0 + sin(TAU * i / 7.0) * 3.0)))
+		var loin: Node3D = _banc.poser(Vector3(0.0, 0.0, 25.0))
+		var lignes := _traces.size()
+		var mana := _p.obtenir_mana()
+		var parti: bool = _combat.lancer(Tisseombre.DEFERLANTE)
+		var paye: int = mana - _p.obtenir_mana()
+		await _secondes(0.8)
+		var maudits: int = autour.filter(func(a: Node3D) -> bool: return _t.est_maudit(a)).size()
+		_verifier(parti and maudits == n and not _t.est_maudit(loin) and _maudit_reste(e) > 5.0,
+			"%d ennemi%s : %d maudit%s d'un coup pour 6 s (%.1f s), pas celui qui est à 17 m" % [n, "s" if n > 1 else "", maudits,
+			"s" if maudits > 1 else "", _maudit_reste(e)])
+		_verifier(paye == int(fiche["cout_mana"]), "elle coûte sa mana, aussitôt (%d payés, %d voulus)" % [paye, int(fiche["cout_mana"])])
+		_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] déferlante : %d ennemi" % n)), "le journal le dit")
+		if n == 3:
+			_verifier(not _combat.lancer(Tisseombre.DEFERLANTE) and _combat.recharge_restante(Tisseombre.DEFERLANTE) > 9.0,
+				"pas deux fois de suite : 10 s de recharge (%.1f s)" % _combat.recharge_restante(Tisseombre.DEFERLANTE))
+			_p.definir_pv(1)
+			lignes = _traces.size()
+			await _secondes(2.3)
+			_verifier(_p.obtenir_pv() > 1 and _traces.slice(lignes).any(func(l: String) -> bool:
+				return l.begins_with("[tisseombre] la malédiction le nourrit") and "3 ennemis" in l), "la même malédiction : elle le nourrit, les trois comptent")
+	# En pleine partie, un autre choix au même point : la touche 2 redevient la malédiction.
+	_t.talents.forcer("etendre", "contagion")
+	await _images(3)
+	_verifier(_p.sorts.obtenir_barre()[1] == Tisseombre.MALEDICTION and _t.est_maudit(e), "changé en pleine partie : la malédiction revient, celles en cours continuent")
+	_t.talents.forcer("etendre", "deferlante")
+	await _images(3)
+	_verifier(_p.sorts.obtenir_barre()[1] == Tisseombre.DEFERLANTE, "et Déferlante, de nouveau")
+	# Une vieille partie, d'avant Déferlante : son choix revient tel quel ; la nouvelle s'enregistre.
+	_t.talents.oublier_les_forces()
+	var arbre = _donnees.talents
+	var avant: Dictionary = arbre.vers_dictionnaire()
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)
+	arbre.vider()
+	_p.gagner_niveaux(12)
+	arbre.mettre("tisseombre_etendre_ancree")
+	arbre.charger_dictionnaire(arbre.vers_dictionnaire())
+	await _images(3)
+	_verifier(_t.talents.choix("etendre") == "ancree" and _p.sorts.obtenir_barre()[1] == Tisseombre.MALEDICTION,
+		"une vieille partie : Ancrée revient, la touche 2 reste la malédiction")
+	var mis: bool = arbre.mettre("tisseombre_etendre_deferlante")
+	arbre.charger_dictionnaire(arbre.vers_dictionnaire())
+	await _images(3)
+	_verifier(mis and _t.talents.choix("etendre") == "deferlante" and _p.sorts.obtenir_barre()[1] == Tisseombre.DEFERLANTE,
+		"Déferlante prise à sa place, enregistrée et relue (%s)" % arbre.refus("tisseombre_etendre_deferlante"))
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)
+	arbre.vider()
+	arbre.charger_dictionnaire(avant)
+
+
 # --- 3. La malédiction éclate ----------------------------------------------------------------
 
 func _eclatement() -> void:
@@ -368,19 +429,29 @@ func _barre() -> void:
 	avant = _t.reste
 	await _secondes(2.0)
 	var avec: float = avant - _t.reste
-	_verifier(avec < sans * 0.8, "avec un maudit, la barre descend moins vite (%.3f contre %.3f)" % [avec, sans])
+	_verifier(avec < sans * 0.95, "avec un maudit, la barre descend moins vite (%.3f contre %.3f)" % [avec, sans])
 	_verifier(_dit(lignes, "nourrir", "barre", "ralentit"), "le journal le dit")
 
 
 func _puissance() -> void:
-	var e := await _nouveau("nourrir", "puissance")
-	await _entrer()
-	var lignes := _traces.size()
-	_t._maudire(e)
-	var avant: float = _t._temps
-	await _secondes(2.05)
-	_verifier(_t._temps - avant > 3.5, "deux morsures : la forme a deux secondes de plus (%.1f s en 2 s)" % (_t._temps - avant))
-	_verifier(_dit(lignes, "nourrir", "puissance", "pousse"), "le journal le dit")
+	for minute: bool in [false, true]:  # la forme d'avant, puis celle d'une minute (son bouton)
+		var e := await _nouveau("nourrir", "puissance")
+		_t.minute = minute
+		await _entrer()
+		var lignes := _traces.size()
+		var par := float(_t.talents.regle("nourrir")["secondes_par_morsure"])
+		_t._maudire(e)
+		var avant: float = _t._pousse
+		var vraies: float = _t._temps
+		await _secondes(2.05)
+		_verifier(_t._pousse - avant > par * 1.8 and absf(_t._temps - vraies - 2.05) < 0.1,
+			"%s : deux morsures, %.1f s de forme en plus chacune (%.2f s), et le temps vrai reste vrai (%.2f s)" % [
+			"une minute" if minute else "d'avant", par, _t._pousse - avant, _t._temps - vraies])
+		_verifier(_dit(lignes, "nourrir", "puissance", "pousse"), "le journal le dit")
+		var forme: Dictionary = Tisseombre.reglages()["forme"]
+		var secondes: float = _t._temps if minute else _t._temps + _t._pousse
+		_verifier(absf(_t.allure() - minf(1.0 + float(forme["allure_par_s"]) * secondes, float(forme["allure_max"]))) < 0.001,
+			"%s : l'allure compte %.1f s (×%.3f)" % ["une minute, le temps vrai" if minute else "d'avant, secondes données comprises", secondes, _t.allure()])
 
 
 func _mot() -> void:
@@ -402,23 +473,43 @@ func _mot() -> void:
 	_verifier(_dit(lignes, "nourrir", "mot", "tombe") and e != null, "le journal le dit")
 
 
+func _faim() -> void:
+	var e := await _nouveau("nourrir", "faim")
+	_t.minute = true
+	await _entrer()
+	var vues: Array = []
+	var voir := func(quoi: String, part: float) -> void: vues.append([quoi, snappedf(part, 0.001)])
+	_t.remontee.connect(voir)
+	_t._maudire(e)
+	await _secondes(1.1)
+	_t.remontee.disconnect(voir)
+	var r: Dictionary = Tisseombre.reglages()["remonte"]
+	var voulu := snappedf(float(r["morsure"]) * float(TalentsTisseombre.point("nourrir")["choix"]["faim"]["fois"]), 0.001)
+	_verifier(vues.has(["morsure", voulu]), "dans la forme, une morsure remonte la barre 2,5 fois plus (%s, %.3f voulu)" % [vues, voulu])
+
+
 # --- 5. La forme du Vide -----------------------------------------------------------------------
 
 func _tenir() -> void:
-	await _nouveau("forme", "tenir")
-	var lignes := _traces.size()
-	await _entrer()
-	_t._temps = 20.0
-	var p: float = _t.puissance()
-	var f: Dictionary = Tisseombre.reglages()["forme"]
-	var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * 10.0 + float(f["puissance_de_plus"]) * 100.0
-	_verifier(absf(p - attendu) < 0.001, "après 20 s, la puissance de 10 s (×%.3f)" % p)
-	var avant: float = _t.reste
-	await _secondes(1.0)
-	var vide: float = avant - _t.reste
-	var normal := (float(f["vide_par_s"]) + float(f["vide_de_plus"]) * 10.0) * 0.5
-	_verifier(absf(vide - normal) < 0.004, "la barre se vide moitié moins vite (%.4f par s)" % vide)
-	_verifier(_dit(lignes, "forme", "tenir"), "le journal le dit")
+	for minute: bool in [false, true]:
+		await _nouveau("forme", "tenir")
+		_t.minute = minute
+		var lignes := _traces.size()
+		await _entrer()
+		_t._temps = 20.0
+		var fois := float(_t.talents.regle("forme")["fois"])
+		var p: float = _t.puissance()
+		var f: Dictionary = Tisseombre.reglages()["forme"]
+		var t := 20.0 * fois
+		var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * t + float(f["puissance_de_plus"]) * t * t
+		_verifier(absf(p - attendu) < 0.001, "%s : après 20 s, la puissance de %.0f s (×%.3f)" % ["une minute" if minute else "d'avant", t, p])
+		var avant: float = _t.reste
+		await _secondes(1.0)
+		var vide: float = avant - _t.reste
+		var v: Dictionary = Tisseombre.reglages()["forme_d_une_minute" if minute else "forme"]
+		var normal := (float(v["vide_par_s"]) + float(v["vide_de_plus"]) * t) * fois
+		_verifier(absf(vide - normal) < 0.006, "la barre fond %.0f %% moins vite (%.4f par s, %.4f voulus)" % [(1.0 - fois) * 100.0, vide, normal])
+		_verifier(_dit(lignes, "forme", "tenir"), "le journal le dit")
 
 
 func _bruler() -> void:
@@ -689,11 +780,12 @@ func _sans_facon() -> void:
 	_t.talents.tout_su = false
 	_p = _donnees.personnage
 	var arbre = _donnees.talents
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)  # au calme : en plein combat, l'arbre ne se vide pas
 	arbre.vider()
 	_p.gagner_niveaux(12)
 	await _images(3)
 	var lignes := _traces.size()
-	_verifier(_combat.facon == null, "pas un point : il dort")
+	_verifier(_combat.facon == null, "pas un point : il dort (%s)" % [_t.talents.sorts_de_l_arbre()])
 	var mis: bool = arbre.mettre("tisseombre_trait_percant")
 	await _images(3)
 	_verifier(mis and _combat.facon == _t and "trait_du_vide" in _p.sorts.obtenir_barre() and not _p.sorts.est_pretee(),

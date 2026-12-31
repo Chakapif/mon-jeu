@@ -1010,6 +1010,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"geste_annonce": p.get("geste_annonce", {}),
 		# Une charge annoncée, à parer ou à éviter (charge_parable.gd). Vide : aucune.
 		"charge": p.get("charge", {}),
+		"cris": p.get("cris", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
