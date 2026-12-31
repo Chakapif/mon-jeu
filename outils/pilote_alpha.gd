@@ -5578,10 +5578,45 @@ func _combat_de_joueur(cible_brut) -> void:
 	var coups_avant := _coups_recus
 	var calme_depuis := _temps
 	var deplace := 0
+	var blesse_a := _temps      # la dernière fois que la cible a perdu de la vie
+	var vie_blessee := vie_cible
+	var place := _joueur.global_position
+	var place_a := _temps
+	var sorties := 0
 	while is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant() and _temps - debut < 120.0:
 		if _fini_sur_mort or not _heros_la():
 			break
 		var vie_c := _vie_de(cible)
+		if vie_c != vie_blessee:
+			vie_blessee = vie_c
+			blesse_a = _temps
+		if _temps - blesse_a > 4.0:
+			# Quatre secondes sans la blesser : on se retourne sur celui qui frappe, ou on la reprend d'un
+			# clic (046175, traite 2 : une minute à viser un squelette hors de vue, quatre autres sur lui).
+			blesse_a = _temps
+			engage = null
+			var pres := _au_contact(4.0)
+			if pres != null and pres != cible and _distance(pres) < _distance(cible):
+				_noter("%s ne perd rien depuis 4 s, %s le frappe à %.1f m : il change de cible" % [cible.name, pres.name, _distance(pres)])
+				cible = pres
+				vie_cible = _vie_de(cible)
+				vie_blessee = vie_cible
+				calme_depuis = _temps
+				deplace = 0
+				continue
+		if _joueur.global_position.distance_to(place) > 1.5:
+			place = _joueur.global_position
+			place_a = _temps
+		elif _temps - place_a > 3.0 and sorties < 6 and _au_contact(3.5) != null and _nombre_eveilles(6.0) >= 2:
+			place_a = _temps
+			sorties += 1
+			var large := _vers_le_large()
+			if large != Vector3.INF:
+				_noter("acculé en %s, %d ennemis à 6 m : il sort du coin vers %s" % [_arrondi(place), _nombre_eveilles(6.0), _arrondi(large)])
+				_tenir_seulement([])
+				await _aux_touches_vers(large, 2.0)
+				engage = null
+				continue
 		if vie_c != vie_cible or _coups_recus != coups_avant:
 			vie_cible = vie_c
 			coups_avant = _coups_recus
@@ -5659,6 +5694,38 @@ func _combat_de_joueur(cible_brut) -> void:
 				_sur_ou = _joueur.global_position
 	_tenir_seulement([])
 	_lacher_les_pivots()
+
+
+## L'ennemi debout le plus proche, à moins de [param rayon] ; null si personne.
+func _au_contact(rayon: float) -> Node3D:
+	var qui: Node3D = null
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and not _mannequin(e) and _visible_et_debout(e) \
+				and _distance(e) < (rayon if qui == null else _distance(qui)):
+			qui = e
+	return qui
+
+
+## Acculé : des seize sens, celui où il a le plus de place sans passer sur quelqu'un (12 m au plus) ;
+## Vector3.INF s'il n'a pas 5 m.
+func _vers_le_large() -> Vector3:
+	var de := _joueur.global_position + Vector3.UP * 0.8
+	var mieux := Vector3.INF
+	var note := 5.0
+	for k in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 16.0)
+		var rayon := PhysicsRayQueryParameters3D.create(de, de + sens * 12.0, _joueur.collision_mask, [_joueur.get_rid()])
+		var choc := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+		var libre: float = 12.0 if choc.is_empty() else de.distance_to(choc["position"]) - 1.0
+		for e: Node in get_nodes_in_group("ennemis"):
+			if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < 12.0:
+				var vers := (e as Node3D).global_position - _joueur.global_position
+				if Vector2(vers.x, vers.z).normalized().dot(Vector2(sens.x, sens.z)) > 0.8:
+					libre -= 3.0
+		if libre > note:
+			note = libre
+			mieux = _joueur.global_position + sens * minf(maxf(libre, 5.0), 10.0)
+	return mieux
 
 
 func _tenir_seulement(touches: Array) -> void:
