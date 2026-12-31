@@ -1039,6 +1039,19 @@ func _pourquoi_pas_frappe(e: Node3D) -> String:
 var _vers_l_entree := false
 
 
+## La vie d'un ennemi (StatsVitales, ou sa vie à lui) ; -1 si elle ne se lit pas.
+func _vie_de(e: Node) -> int:
+	if not is_instance_valid(e):
+		return -1
+	var stats: Node = e.get_node_or_null("StatsVitales")
+	if stats != null and stats.get("pv_courants") != null:
+		return int(stats.pv_courants)
+	for nom in ["pv", "vie", "pv_courants"]:
+		if e.get(nom) != null:
+			return int(e.get(nom))
+	return -1
+
+
 ## Le bâtiment ouvert (batiment_ouvert.gd : le donjon…) dont [param point] est dedans, à 1 m près ;
 ## null s'il est dehors. Lu dans le jeu : ses collisions (la boîte de son StaticBody), sa porte.
 func _batiment_de(point: Vector3) -> Node3D:
@@ -3204,7 +3217,7 @@ func _se_defendre(cible: Node3D) -> void:
 		# L'étape passée, il ne va plus chercher les combats : seulement ce qui est sur lui.
 		# Un poste qui ne l'a pas vu se contourne (044201, mort à la halte contre deux postes) :
 		# il se bat contre ce qui le poursuit, ou ce qui est sur lui (5 m), pas contre ce qui veille.
-		var e := _ennemi_eveille(5.0)
+		var e: Node3D = _ennemi_a_ses_trousses(5.0) if _traversee != "" else _ennemi_eveille(5.0)
 		if e == null and _traversee != "" and not _etape_changee():
 			e = _ennemi_a_ses_trousses(14.0 if _est_a_distance() else 8.0)
 		elif e == null and _traversee == "":
@@ -4217,9 +4230,35 @@ func _combat_de_joueur(cible: Node3D) -> void:
 	var cote := KEY_Q
 	if _ennemi_eveille(15.0) == null:
 		await _placer_les_points()  # avant le combat, pas pendant
+	# Rien de porté ni de reçu : 10 s, il se déplace pour la voir (3 m à gauche, puis à droite) ;
+	# 20 s, il la laisse et reprend son étape (044455 : Poste022 derrière une maison, au village).
+	var vie_cible := _vie_de(cible)
+	var coups_avant := _coups_recus
+	var calme_depuis := _temps
+	var deplace := 0
 	while is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant() and _temps - debut < 120.0:
 		if _fini_sur_mort or not _heros_la():
 			break
+		var vie_c := _vie_de(cible)
+		if vie_c != vie_cible or _coups_recus != coups_avant:
+			vie_cible = vie_c
+			coups_avant = _coups_recus
+			calme_depuis = _temps
+			deplace = 0
+		elif _temps - calme_depuis > 20.0:
+			_tenir_seulement([])
+			_laisses[cible.get_instance_id()] = true
+			_noter("%s : 20 s sans coup porté ni reçu (%s) : il le laisse et reprend son étape" % [cible.name, _pourquoi_pas_frappe(cible)])
+			break
+		elif _temps - calme_depuis > 10.0 * (deplace + 1) / 2.0 + 5.0 and deplace < 2:
+			deplace += 1
+			_tenir_seulement([])
+			var vers := cible.global_position - _joueur.global_position
+			var gauche := Vector3.UP.cross(Vector3(vers.x, 0.0, vers.z)).normalized()
+			var ou := _joueur.global_position + (gauche if deplace == 1 else -gauche * 2.0) * 3.0
+			_noter("%s : %d s sans coup porté ni reçu : il se déplace pour le voir, à %s" % [cible.name, roundi(_temps - calme_depuis), "gauche" if deplace == 1 else "droite"])
+			await _aux_touches_vers(ou, 3.0)
+			continue
 		var d := _distance(cible)
 		var nombre := _nombre_eveilles(12.0)
 		# Le coup annoncé : il l'a vu, il réagit après son temps de joueur.
