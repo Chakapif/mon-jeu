@@ -7,6 +7,7 @@ extends RefCounted
 ## valeur d'avant est notée, et rendre() les remet toutes.
 
 const SOL := preload("res://scripts/ambiance_sol.gdshader")
+const Monde := preload("res://scripts/monde/monde.gd")
 ## Ce qui porte des feuilles, des troncs et des rochers.
 const VEGETATION := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines"]
 
@@ -15,9 +16,10 @@ var _images := {}       # image d'origine -> image adoucie
 
 
 func appliquer(carte: Node, reglages: Dictionary) -> void:
-	_texturer_le_sol(carte.get_node("Terrain/Sol/Mesh"), reglages["sol"])
-	_assombrir_l_eau(carte.get_node("Terrain/Eau"), reglages["eau"])
-	for nom: String in VEGETATION:
+	if Monde.ouvert == "":  # un monde a ses propres matières (terrain_monde.gd)
+		_texturer_le_sol(carte.get_node("Terrain/Sol/Mesh"), reglages["sol"])
+		_assombrir_l_eau(carte.get_node("Terrain/Eau"), reglages["eau"])
+	for nom: String in VEGETATION.filter(func(n: String) -> bool: return carte.has_node(n)):
 		for matiere in _matieres(carte.get_node(nom)):
 			_adoucir_l_image(matiere, reglages["vegetation"])
 	var chateau := carte.get_node("Chateau")

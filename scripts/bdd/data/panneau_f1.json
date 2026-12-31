@@ -54,8 +54,7 @@
 	},
 	"_reglages": "Les réglages d'outil, sans fiche : « fichier:clé » -> place.",
 	"reglages": {
-		"reglages.json:releve_deplacements_s": {"place": "essais/outils", "nom": "Temps entre deux relevés de la place du héros (journal)"},
-		"pnjs.json:pnj_villageoise.reactions": {"place": "decor/personnages", "nom": "Ce que fait Maëlle quand elle voit le Tisseombre"}
+		"reglages.json:releve_deplacements_s": {"place": "essais/outils", "nom": "Temps entre deux relevés de la place du héros (journal)"}
 	},
 	"_rangees": "Les rangées que panneau_f1.gd construit lui-même : le début du nom de leur premier bouton (avant « _ ») -> place.",
 	"rangees": {

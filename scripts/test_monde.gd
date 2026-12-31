@@ -38,6 +38,8 @@ func _lancer() -> void:
 	_controler_le_sol(terrain)
 	var lieux: Node3D = PoserLieux.poser(ici, "temoin")
 	_controler_les_lieux(lieux)
+	_controler_les_distances(lieux)
+	await _controler_un_decor(lieux)
 	ici.free()
 
 	print("--- Les droits d'un monde ---")
@@ -120,3 +122,55 @@ func _controler_les_lieux(lieux: Node3D) -> void:
 	_verifier(get_nodes_in_group("lieux_portail").size() == 1 and lieux.lieu("portail").get_meta("lieu")["vers"] == "gnipa", "le portail dit où il mène")
 	_verifier(Monde.ecart("temoin", Vector2(95, 3)) == Vector3(-60, 2, -20), "un point de l'ancienne carte suit son groupe")
 	_verifier(Monde.ecart("temoin", Vector2(-50, 3)) == Vector3.ZERO, "un point hors des groupes ne bouge pas")
+
+
+const ROCHER := "res://assets/kaykit/forest/Assets/gltf/Rock_1_N_Color1.gltf"
+
+
+func _dessins(noeud: Node) -> Array:
+	return noeud.find_children("*", "GeometryInstance3D", true, false)
+
+
+func _controler_les_distances(lieux: Node3D) -> void:
+	var fiche := {"id": "essai", "genre": "lieu", "x": 10, "z": 10, "modele": ROCHER}
+	var simple: Node3D = lieux._creer(fiche)
+	_verifier(_dessins(simple).all(func(d: GeometryInstance3D) -> bool: return d.visibility_range_end == 0.0),
+		"sans « vu_m », un lieu se voit de partout")
+	simple.free()
+	var borne: Node3D = lieux._creer(fiche.merged({"vu_m": 300}))
+	_verifier(not _dessins(borne).is_empty() and _dessins(borne).all(func(d: GeometryInstance3D) -> bool: return d.visibility_range_end == 300.0),
+		"« vu_m » : son dessin s'arrête à 300 m")
+	borne.free()
+	var double: Node3D = lieux._creer(fiche.merged({"loin": ROCHER, "pres_m": 50, "vu_m": 400}))
+	lieux.add_child(double)
+	var leger: GeometryInstance3D = _dessins(double).filter(func(d: GeometryInstance3D) -> bool: return d.visibility_range_begin > 0.0)[0]
+	var pres := _dessins(double).filter(func(d: GeometryInstance3D) -> bool: return d != leger)
+	_verifier(leger.visibility_range_begin == 50.0 and leger.visibility_range_end == 400.0, "« loin » : le modèle léger va de 50 à 400 m")
+	_verifier(not pres.is_empty() and pres.all(func(d: GeometryInstance3D) -> bool: return d.get_node(d.visibility_parent) == leger),
+		"et c'est lui qui cache le modèle complet")
+	double.free()
+
+
+func _controler_un_decor(lieux: Node3D) -> void:
+	var lieu: Node3D = lieux._creer({"id": "decor_essai", "genre": "lieu", "x": 10, "z": 10, "decor": ROCHER, "charge_m": 100})
+	lieux.add_child(lieu)
+	var decor: Node3D = lieu.get_node("Decor")
+	decor.set_process(false)  # le test tient lui-même la place de la caméra
+	var ici := decor.global_position
+	decor.avancer(ici + Vector3(120, 0, 0))
+	_verifier(decor.etat == decor.Etat.LOIN and decor.get_child_count() == 0, "à 120 m, son décor n'est pas chargé")
+	for i in 600:
+		decor.avancer(ici + Vector3(80, 0, 0))
+		if decor.etat == decor.Etat.POSE:
+			break
+		await process_frame
+	_verifier(decor.etat == decor.Etat.POSE and decor.get_child_count() == 1, "à 80 m, il arrive en tâche de fond")
+	decor.avancer(ici + Vector3(110, 0, 0))
+	_verifier(decor.etat == decor.Etat.POSE, "à 110 m, il reste : pas d'hésitation au bord")
+	decor.avancer(ici + Vector3(130, 0, 0))
+	await process_frame
+	await process_frame
+	_verifier(decor.etat == decor.Etat.LOIN and decor.get_child_count() == 0, "à 130 m, il est parti")
+	# Partir pendant la lecture ne laisse rien derrière.
+	decor.avancer(ici)
+	lieu.free()
