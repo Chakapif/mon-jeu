@@ -34,6 +34,11 @@ var _tabs := 0                   # Tab pressés sans trouver l'ennemi voulu
 
 func _init(le_pilote: Object) -> void:
 	pilote = le_pilote
+	var journal: Node = joueur().get_node_or_null("/root/Debug")
+	if journal != null and journal.has_signal("ligne_notee"):
+		journal.ligne_notee.connect(func(ligne: String) -> void:
+			if ligne.contains("refus"):
+				_dernier_refus = ligne)
 
 
 func joueur() -> CharacterBody3D:
@@ -147,6 +152,7 @@ var _verifs: Array[Dictionary] = []
 var partis := 0
 var sans_effet := 0
 var _sans_effet_note := -INF
+var _dernier_refus := ""   # ce que le jeu a répondu à la dernière touche refusée (son journal)
 
 
 func _verifier_les_sorts() -> void:
@@ -179,7 +185,8 @@ func _pourquoi_rien(case: int) -> String:
 		if case < cases.size() and cases[case].sort_actuel is Dictionary:
 			dans_hud += ", case = " + str(cases[case].sort_actuel.get("id", "vide"))
 	var focus: Control = joueur().get_viewport().gui_get_focus_owner()
-	return "cible %s | mana %d | hud %s | focus %s | tenues %s | droit tenu %s" % [
+	return "%s | cible %s | mana %d | hud %s | focus %s | tenues %s | droit tenu %s" % [
+		_dernier_refus if _dernier_refus != "" else "aucun refus au journal",
 		cible.name if is_instance_valid(cible) else "aucune", int(c.stats.mana_courante),
 		dans_hud, focus.name if focus != null else "aucun", touches_tenues(), _droit_tenu]
 
@@ -263,15 +270,14 @@ func _bouton(bouton: MouseButton, enfonce: bool, ou: Vector2) -> void:
 static var souris_a_l_echelle := true
 
 
-# Droit à la vue du jeu, en points du jeu (1280 sur 720), comme pilote_alpha.gd, _souris. Par
-# Input.parse_input_event, Godot les prend pour des points de la fenêtre et les met à l'échelle :
-# sans écran, la fenêtre est minuscule, un glissé tourne alors le héros des dizaines de fois
-# trop et un clic tombe hors de l'image.
+# Godot prend un geste de souris pour des points de la fenêtre et le met à l'échelle du jeu
+# (1280 sur 720). Sans écran, la fenêtre fait 64 points : un glissé tournait le héros vingt fois
+# trop et un clic tombait hors de l'image. Les points du jeu sont donc mis à l'échelle de la
+# fenêtre d'abord. Par Input, pas par la vue : la caméra lâche un bouton qu'Input ne sait pas tenu.
 func _envoyer(evenement: InputEvent) -> void:
 	if souris_a_l_echelle:
-		joueur().get_viewport().push_input(evenement, true)
-	else:
-		Input.parse_input_event(evenement)
+		evenement = evenement.xformed_by(joueur().get_tree().root.get_final_transform())
+	Input.parse_input_event(evenement)
 
 
 func _glisser(relatif: Vector2, ou: Vector2) -> void:
