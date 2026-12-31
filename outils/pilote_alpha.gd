@@ -3946,10 +3946,12 @@ func _fuir_s_il_faut(cible: Node3D) -> bool:
 			break
 		var de := poursuivant if poursuivant != null else cible
 		var vers_sur := _sur_ou - _joueur.global_position
-		if _sur_ou.x != INF and Vector2(vers_sur.x, vers_sur.z).length() > 3.0 and Vector2(vers_sur.x, vers_sur.z).length() < 80.0:
-			_orienter(vers_sur)  # vers l'endroit déjà nettoyé
-		elif de != null and is_instance_valid(de):
-			_orienter(_joueur.global_position - de.global_position)
+		var fuite := _joueur.global_position - de.global_position if de != null and is_instance_valid(de) else Vector3.ZERO
+		if _sur_ou.x != INF and Vector2(vers_sur.x, vers_sur.z).length() > 3.0 and Vector2(vers_sur.x, vers_sur.z).length() < 80.0 \
+				and _danger_vers(vers_sur, [de]) == null:
+			_orienter(vers_sur)  # vers l'endroit déjà nettoyé, s'il n'y dort personne en chemin
+		elif fuite != Vector3.ZERO:
+			_orienter(_direction_sure(fuite, [de]))
 		await physics_frame
 		if Engine.get_physics_frames() % 15 == 0:
 			_veiller_la_vie()
@@ -3962,6 +3964,78 @@ func _fuir_s_il_faut(cible: Node3D) -> bool:
 
 
 var _dernier_combat_ou := Vector3(INF, INF, INF)
+
+const DANGER_MARGE_M := 8.0   # au-delà de ce qu'il voit (distance_detection) : la marge d'un joueur prudent
+
+
+## Celui qui dort encore (pas à ses trousses, vivant, qui voit) dont la vue toucherait le héros
+## s'il faisait 8 m dans la direction [param dir] ; null s'il n'y en a pas. Lu dans le jeu :
+## la place de chacun et sa distance_detection.
+func _danger_vers(dir: Vector3, sauf: Array) -> Node3D:
+	if not _heros_la():
+		return null
+	var d := Vector3(dir.x, 0.0, dir.z)
+	if d.length() < 0.01:
+		return null
+	var p := _joueur.global_position + d.normalized() * 8.0
+	for e in get_nodes_in_group("ennemis"):
+		if not e is Node3D or not is_instance_valid(e) or e in sauf or not e.has_method("est_vivant") or not e.est_vivant() or _mannequin(e):
+			continue
+		var etat = e.get("etat")
+		if etat != null and int(etat) in [1, 2, 3]:
+			continue  # déjà sur lui : ce n'est pas un dormeur
+		var vue := float(e.get("distance_detection")) if e.get("distance_detection") != null else 15.0
+		if vue <= 0.0:
+			continue
+		var ecart := Vector2(p.x - (e as Node3D).global_position.x, p.z - (e as Node3D).global_position.z).length()
+		if ecart < vue + DANGER_MARGE_M:
+			return e
+	return null
+
+
+## La direction la plus proche de [param voulue] où ne dort personne (douze essayées) ;
+## [param voulue] elle-même si toutes sont dangereuses (il ne reste pas à attendre la mort).
+func _direction_sure(voulue: Vector3, sauf: Array) -> Vector3:
+	if _danger_vers(voulue, sauf) == null:
+		return voulue
+	var base := atan2(voulue.x, voulue.z)
+	for k in range(1, 7):
+		for signe in [1.0, -1.0]:
+			var a: float = base + signe * k * TAU / 12.0
+			var d := Vector3(sin(a), 0.0, cos(a))
+			if _danger_vers(d, sauf) == null:
+				return d
+	return voulue
+
+
+var _dormeurs_notes := {}
+
+
+## Le recul à l'arbalète : S si derrière lui personne ne dort ; sinon S et un pas de côté (Q ou E)
+## du côté sûr ; sinon il tient sa place (pas de touche).
+func _recul_sur(cible: Node3D) -> Array:
+	if not _heros_la() or not is_instance_valid(cible):
+		return [KEY_S]
+	var arriere := _joueur.global_position - cible.global_position
+	arriere.y = 0.0
+	var dormeur := _danger_vers(arriere, [cible])
+	if dormeur == null:
+		return [KEY_S]
+	var droite := arriere.cross(Vector3.UP)  # vu de la cible : à droite du héros qui lui fait face
+	if not _dormeurs_notes.has(dormeur.get_instance_id()):
+		_dormeurs_notes[dormeur.get_instance_id()] = true
+		_noter("recul : %s dort derrière lui, à %.0f m (il voit à %.0f m) : pas par là" % [dormeur.name, _distance(dormeur),
+			float(dormeur.get("distance_detection")) if dormeur.get("distance_detection") != null else -1.0])
+	# Face à la cible, E est à droite du héros, soit -droite vu d'ici.
+	if _danger_vers(arriere.normalized() - droite.normalized(), [cible]) == null:
+		return [KEY_S, KEY_E]
+	if _danger_vers(arriere.normalized() + droite.normalized(), [cible]) == null:
+		return [KEY_S, KEY_Q]
+	if _danger_vers(-droite, [cible]) == null:
+		return [KEY_E]
+	if _danger_vers(droite, [cible]) == null:
+		return [KEY_Q]
+	return []
 
 
 func _part_de_vie() -> float:
@@ -4045,7 +4119,9 @@ func _combat_de_joueur(cible: Node3D) -> void:
 		var voulues: Array = []
 		if a_distance:
 			if nombre >= TROP_NOMBREUX or d < RECUL_M:
-				voulues = [KEY_S]
+				# Reculer, jamais vers ceux qui dorment encore (043592 : au loup, il reculait vers
+				# deux gardes des feux, niveau 9) : S, S et un pas de côté, ou rester là.
+				voulues = _recul_sur(cible)
 			elif d > TIR_M:
 				voulues = [KEY_W]
 		elif d > 1.8:
