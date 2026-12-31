@@ -44,3 +44,18 @@ recette : `images.py` écrit les images.
   but). Aucun arbre n'y pousse, et le contrôle final dit si le sol en cache plus de 5 m.
 
 Un lieu dont le `sol` est `plat` aplanit son rayon ; `hauteur_sol` impose la hauteur.
+
+## Un lieu fait de plusieurs modèles
+
+`python3 outils/mondes/cuire_lieu.py village abbaye` lit `lieux/<lieu>.json` (la place de chaque
+modèle, les feux, les fumées, les distances) et écrit la scène `scenes/mondes/<lieu>.tscn` et ses
+modèles réunis dans `assets/village/`. Trois étages, pour la vitesse :
+
+| Étage | Dessins | Quand |
+| --- | --- | --- |
+| `Pres` : les vrais bâtiments, avec leur ombre | un par bâtiment | à moins de `pres_m` du milieu |
+| `Petits` : tous les petits objets, une seule image commune | un en tout | à moins de `petits_vus_m` |
+| `Loin` : tous les bâtiments simplifiés, sans ombre | un en tout | de `pres_m` à `vu_m` ; c'est lui qui bloque, à toute distance |
+
+Un modèle de plus : le vrai va dans `assets/village/`, sa version simple (ou le petit objet, allégé) dans
+`lieux/modeles/`. Pour l'alléger : `gltfpack -i modele.glb -o petit.glb -noq -kn -tl 512 -si 0.2 -sa`.
