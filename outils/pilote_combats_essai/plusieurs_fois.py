@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""plusieurs_fois.py <partie.json> <quête> <fois> <à la fois> [mots pour le pilote…]
+
+La même quête jouée plusieurs fois depuis la même partie enregistrée par le pilote (héros réel),
+chaque fois dans son propre dossier de données, sans commande ni aide. S'arrête à la première mort
+de chaque partie. ESSAI CIBLÉ : il compte ce qui passe, il ne prouve pas la traite.
+Résultats dans essais/<n>.txt ; à la fin, une ligne « FOIS | n | … » par partie et le compte."""
+import os, re, signal, subprocess, sys, time
+
+partie, quete, fois, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+os.makedirs("essais", exist_ok=True)
+VUS = re.compile(r"pilote : (étape |quête |navire|combat : |abri|portail|MORT|module|TRAVERS|trappe|ERREUR)|^TRAVERSEE|SCRIPT ERROR|\[navire\]|\[histoire\] (passage|cale)")
+en_cours, resultats = {}, {}
+print(f"ESSAI CIBLÉ | quête {quete}, {fois} fois, depuis {partie} (partie d'un pilote) | ne prouve pas la traite", flush=True)
+
+
+def lancer(n):
+    env = dict(os.environ, XDG_DATA_HOME=f"/tmp/essai-{n}")
+    os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
+    f = open(f"essais/{n}.txt", "wb")
+    return subprocess.Popen(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
+                             f"partie=res://{partie}", "reprise=essai", f"jusqu_a={quete}", f"journal=res://essais/journal{n}.txt",
+                             f"table=res://essais/table{n}.md", *sys.argv[5:]], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+
+
+def fermer(p):
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def lire(n):
+    t = open(f"essais/{n}.txt", errors="replace").read()
+    passees = re.findall(r"module \S+ : (\d+) s, \d+ images, étape passée", t)
+    etapes = re.findall(r"pilote : étape (\S+) \(", t)
+    mort = re.search(r"MORT n° 1 \|.*", t)
+    finie = re.search(r"^TRAVERSEE \|.*\| réussie.*", t, re.M)
+    arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
+    return "FINIE" if finie else "MORT" if mort else "ARRÊT" if arret else "?", (etapes[-1] if etapes else "?"), len(passees), \
+        ("à bord " + str(len(re.findall(r"à bord, montée n°", t))) + " fois, raté " + str(len(re.findall(r"reparti au large|retombé", t)))), \
+        (mort or arret).group(0)[:260] if (mort or arret) else ""
+
+
+suivants = list(range(1, fois + 1))
+lus = {}
+while suivants or en_cours:
+    while suivants and len(en_cours) < ensemble:
+        n = suivants.pop(0)
+        en_cours[n] = (lancer(n), time.time())
+        time.sleep(3)
+    time.sleep(5)
+    for n, (p, debut) in list(en_cours.items()):
+        t = open(f"essais/{n}.txt", errors="replace").read()
+        fin = t.rfind("\n") + 1
+        for l in t[lus.get(n, 0):fin].splitlines():
+            if VUS.search(l):
+                print(f"{n:02d} {l[:230]}", flush=True)
+        lus[n] = fin
+        if "MORT n° 1 " in t[:fin]:
+            time.sleep(2)
+            fermer(p)
+        if p.poll() is not None or time.time() - debut > 3000:
+            fermer(p)
+            p.wait()
+            resultats[n] = lire(n)
+            print(f"FOIS | {n} | {' | '.join(map(str, resultats[n]))} | {time.time() - debut:.0f} s", flush=True)
+            del en_cours[n]
+print("COMPTE | " + ", ".join(f"{k} {sum(1 for r in resultats.values() if r[0] == k)}" for k in ("FINIE", "MORT", "ARRÊT", "?")), flush=True)
