@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**147 choses : 106 sur le chemin de l'histoire, 10 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**147 choses : 109 sur le chemin de l'histoire, 6 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -21,7 +21,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'arène à la dérive |  | plus tard | pas dans la release — Un monde vide : en réserve, aucun chemin n'y mène. |  |
 | Le labyrinthe et son géant de bronze, Talos | 12 — labyrinthe | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour, après le mur refermé ; il se laisse. Talos a une forme provisoire. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail éteint (« eteint », acte3/scenes.json). |  |
-| La tombe du Livre | 14 — le ciel ouvert, sa porte s'ouvre dans la cour avec celles de Morvan ; reposées après un rechargement | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), seule ouverte après la quête 14, reposée à chaque carte rouverte par acte3/portes_qui_restent.gd (décor de la 12). Aller et retour : test_tombe_du_livre. |  |
+| La tombe du Livre | 14 — livre | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), ouverte à la mort de Vorndrak, reposée à chaque carte rouverte par acte3/portes_qui_restent.gd (décor de la 12). Aller et retour : test_tombe_du_livre. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail éteint (« eteint », acte3/scenes.json). |  |
 | L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail éteint (« eteint », acte3/scenes.json). |  |
 | Gnipa, le monde de glace | 8 — Garm mort, l'arche froide devant la porte des ruines ; le portail de Gnipa ramène devant elle | dans l'histoire | par la quête 8 — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. |  |
@@ -39,16 +39,16 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |
 | Le champ des morts | 9 — sur la route du tumulus, sous la grande colline (aussi quête 8) | dans l'histoire | par la quête 9 — Derrière lui, les ruines de la quête 8. |  |
-| La croisée des épées |  | à mettre dans l'histoire | à pied |  |
-| Le pré aux lances |  | à mettre dans l'histoire | à pied |  |
-| La fosse aux os |  | à mettre dans l'histoire | à pied |  |
-| Le mur de boucliers |  | à mettre dans l'histoire | à pied |  |
+| La croisée des épées | 9 — epees | dans l'histoire | par la quête 9 |  |
+| Le pré aux lances | 8 — lances | dans l'histoire | par la quête 8 |  |
+| La fosse aux os | 9 — fosse | dans l'histoire | par la quête 9 |  |
+| Le mur de boucliers |  | partout | à pied — Une ligne dans l'onglet Premiers pas, pas d'étape. |  |
 | Le village abandonné | 3 | dans l'histoire | par la quête 3 |  |
 | Le phare et la côte aux épaves | 4 | dans l'histoire | par la quête 4 |  |
 | Le navire fantôme | 5 | dans l'histoire | par la quête 5 — Aussi à heures (horloge du monde). |  |
 | L'église noire | 6 | dans l'histoire | par la quête 6 |  |
 | Le cercle des orages | 7 | dans l'histoire | par la quête 7 |  |
-| L'arène d'Aldric, le montreur de bêtes | 7 | dans l'histoire | par la quête 7 |  |
+| L'arène d'Aldric, le montreur de bêtes | 7 — 13 montreur | dans l'histoire | par la quête 7 |  |
 | Les ruines sous la neige | 8 | dans l'histoire | par la quête 8 |  |
 | Le tumulus | 9 | dans l'histoire | par la quête 9 |  |
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
@@ -61,9 +61,9 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
 | Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
 | Les deux reines voilées du Nord | 11 — defile | dans l'histoire | par la quête 11 — Au gué, entre les deux reines. |  |
-| Le village et l'abbaye en ruine du Nord | 11 — village | dans l'histoire | par la quête 11 — Le village est sur la route de la gorge ; l'abbaye, plus loin, a sa phrase. |  |
+| Le village et l'abbaye en ruine du Nord | 11 — village, abbaye | dans l'histoire | par la quête 11 — Le village est sur la route de la gorge, l'abbaye est l'étape d'après. |  |
 | Le grand pic glacé et le volcan au large | 11 — gue | dans l'histoire | par la quête 11 — On les voit du gué : le pic au-dessus des arbres, le volcan vers la mer. |  |
-| Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) | 11 | dans l'histoire | par la quête 11 — La reine de pierre, les pierres levées et l'abbaye ont une phrase quand on en approche. Le phare, les épaves et la cascade n'ont encore rien à montrer. |  |
+| Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) | 11 — 11 abbaye (la reine de pierre), 12 pierres | dans l'histoire | par la quête 11 — La reine de pierre, les pierres levées et l'abbaye ont une phrase quand on en approche. Le phare, les épaves et la cascade n'ont encore rien à montrer. |  |
 | Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) | 11 | dans l'histoire | à pied — Vus en passant : une phrase aux deux seuils proches de la route, les sabres et le labyrinthe. Rien n'est posé sur place, personne n'y est envoyé. |  |
 | L'arbre-monde et les pans de fort du Nord |  | plus tard | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
 | Le ciel spatial, le dôme violet, les landes, arbres et rochers | 1 — on s'éveille dessous | dans l'histoire | dès la partie neuve |  |

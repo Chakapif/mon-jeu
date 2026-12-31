@@ -55,7 +55,7 @@ func _lancer() -> void:
 func _tout_va(quand: String) -> void:
 	_verifier(_d().cle_de_l_etape() == "14_vorndrak/livre", "%s : l'étape attend (%s)" % [quand, _d().cle_de_l_etape()])
 	_verifier(_evenement().victoire() and await _portail_ouvert(), "%s : la victoire reste, le portail noir est ouvert" % quand)
-	_verifier(_horloge.etat("dragons") == Horloge.ATTENTE and not _evenement().est_la_manche(), "%s : les dragons ne reviennent pas" % quand)
+	_verifier(_horloge.etat("dragons") == Horloge.ATTENTE and _evenement().dragons_du_combat().is_empty(), "%s : les dragons ne reviennent pas" % quand)
 	_verifier(get_nodes_in_group("barriere_des_iles").all(func(b: Node) -> bool: return b.is_queued_for_deletion() or not b.fermee), "%s : rien ne ferme l'escalier des îles" % quand)
 	var haut := await _monter_l_escalier()
 	_verifier(haut > 10.0, "%s : le héros le monte à pied, %.1f m" % [quand, haut])

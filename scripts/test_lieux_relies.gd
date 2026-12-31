@@ -250,14 +250,18 @@ func _montreur() -> void:
 	_verifier(arene != null and arene.est_ouverte(), "un clic sur lui ouvre sa fenêtre")
 	if arene == null:
 		return
+	_verifier(arene.onglet_ouvert() == "Dragons", "elle s'ouvre sur les dragons (« %s »)" % arene.onglet_ouvert())
+	_verifier(_objectif() == "Reparle à Aldric, et fais venir Vorndrak.", "un seul but : « %s »" % _objectif())
 	var exposition: Node = arene._arene.exposition
 	await _jusqu_a(func() -> bool: return exposition.sujets.any(func(s: Dictionary) -> bool: return s["id"] == "jeu-vorndrak"), 30.0)
 	arene.choisir("jeu-vorndrak")
 	_verifier(await _jusqu_a(func() -> bool: return _au_journal("[galerie] sujet jeu-vorndrak"), 60.0), "Vorndrak vient dans l'arène")
 	await _secondes(1.0)
-	_verifier(_etape() == "montreur", "vu : il reste à lui demander un geste")
+	_verifier(_etape() == "montreur" and _objectif() == "Clic droit sur Vorndrak, puis choisis un de ses gestes.", "vu : il reste à lui demander un geste (« %s »)" % _objectif())
+	var but := get_first_node_in_group("but_histoire") as Node3D
+	_verifier(but != null and Vector2(but.global_position.x, but.global_position.z).distance_to(Vector2(exposition.etals[0].global_position.x, exposition.etals[0].global_position.z)) < 3.0, "le repère est sur lui")
 	_verifier(aldric.global_position.distance_to(place) < 1.0, "Aldric n'a pas bougé")
-	exposition.examiner(0)
+	exposition.regarder(0)
 	exposition.faire_le_geste("vol", false)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "cethiel", 3.0), "un geste : puis le lac (« %s »)" % _etape())
 	_verifier(await _jusqu_a(func() -> bool: return aldric.global_position.distance_to(Vector3(55.0, aldric.global_position.y, -40.0)) < 6.0, 5.0), "alors seulement Aldric va sur le chemin du lac (%s)" % aldric.global_position)

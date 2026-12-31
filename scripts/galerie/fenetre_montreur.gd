@@ -109,6 +109,12 @@ func ouvrir(pnj: Node3D) -> void:
 	_arene.exposition.relire()
 
 
+## L'onglet qu'il trouvera en l'ouvrant, sans toucher à celui qu'il a retenu dans son fichier.
+func ouvrir_sur(onglet: String) -> void:
+	if not est_ouverte():
+		_retenu = onglet
+
+
 func fermer() -> void:
 	if not est_ouverte():
 		return
@@ -216,7 +222,7 @@ func _remplir() -> void:
 		return
 	_rangement = true
 	_vider()
-	if _arene.exposition.manque != "":
+	if _arene.exposition.manque != "" and OS.get_cmdline_user_args().has("--terminal"):  # pour nous : un joueur n'a pas de galerie
 		_mot(_arene.exposition.manque)
 	var toutes := onglets()
 	if toutes.is_empty():

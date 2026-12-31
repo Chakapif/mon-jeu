@@ -77,10 +77,10 @@
 			"_choix": "Choix provisoires : la place dans l'histoire, les textes, un seul geste demandé. Le montreur est celui du jeu (galerie/fenetre_montreur.gd), il ne donne rien.",
 			"fini_par": "héros : dans la fenêtre d'Aldric, faire venir Vorndrak et lui demander un geste",
 			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
+			"script": "res://scripts/histoire/acte3/chez_le_montreur.gd",
 			"trace": "^\\[galerie\\] geste jeu-vorndrak\\w*,",
 			"exemple": "[galerie] geste jeu-vorndrak, n° 1 : vol",
-			"journal": "Reparle à Aldric : fais venir Vorndrak, et demande-lui un geste.",
+			"journal": "Reparle à Aldric, et fais venir Vorndrak.",
 			"lieu": [
 				128,
 				0,
@@ -91,6 +91,8 @@
 				"demande": {
 					"systeme": "galerie"
 				},
+				"sujet": "jeu-vorndrak",
+				"onglet": "Dragons",
 				"dit": [
 					{
 						"qui": "aldric",
@@ -98,7 +100,12 @@
 						"voix": ""
 					}
 				],
-				"dit_impossible": []
+				"consignes": {
+					"arene": {
+						"journal": "Clic droit sur Vorndrak, puis choisis un de ses gestes.",
+						"ou": "au milieu de l'arène"
+					}
+				}
 			}
 		},
 		{
