@@ -154,6 +154,7 @@
     "type": "number"
    },
    "recul": {"type": "number"},
+   "recul_par_couleur": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}},
    "etourdit_s": {"type": "number"},
    "interrompt": {"type": "boolean"},
    "met_a_terre": {"type": "boolean"},

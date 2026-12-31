@@ -37,6 +37,11 @@
 		"delai_recharge": 36.0
 	},
 	{
+		"_recul": "en mètres, selon la couleur de l'arme en main : du blanc, qui ne repousse pas, à l'orange. À part, pour les cartes qui prennent ces fiches sans les quatre coups.",
+		"id": "coup_simple",
+		"si_systeme": {"quatre_coups": {"recul_par_couleur": {"commun": 0.0, "peu_commun": 0.4, "rare": 0.8, "epique": 1.1, "legendaire": 1.5}}}
+	},
+	{
 		"_attente": "éteint, il revient toutes les 6 s à l'épée, l'arme change ce temps ; les quatre coups l'allument (quatre_coups.gd). À part, pour les cartes qui prennent ces fiches sans ce système.",
 		"id": "coup_brutal",
 		"si_systeme": {"quatre_coups": {"charges_requises": 0, "delai_recharge": 6.0, "explication": "Un coup énorme devant toi, qui repousse et étourdit."}},

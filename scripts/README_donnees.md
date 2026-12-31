@@ -1025,6 +1025,9 @@ allumé le sort. Les dégâts doublés et l'étourdissement réduit viennent en 
 l'info-bulle, avec les mêmes `{champ}` que `explication`. `compte` : ce que vaut un coup de
 la touche 1 qui touche, 1 s'il manque.
 
+`recul_par_couleur` : `{"commun": 0.0, ..., "legendaire": 1.5}`, en mètres. Il prend la place de
+`recul` pour les coups de mêlée des styles, selon la couleur de l'arme en main.
+
 Une fiche allumée porte `lancer`, le compte de cet appui : la vie déjà rendue, et à qui. Un
 sort qui blesse le donne à `Debug.annoncer_coup(sort, lancer)` juste avant de frapper, sinon
 les cartes « Soin » et « Soif de sang » ne reconnaissent pas ses coups. Ce qui vole le garde

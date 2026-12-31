@@ -24,6 +24,7 @@ func _lancer() -> void:
 		_conclure()
 		return
 	await _compter_les_coups()
+	await _le_recul_suit_la_couleur()
 	await _six_secondes()
 	await _un_coup_ou_deux()
 	await _les_coups_en_vol()
@@ -85,6 +86,29 @@ func _compter_les_coups() -> void:
 	await _poser(Vector3(0.0, 0.0, 1.8), 900000)
 	await _donner_des_coups(4)
 	_verifier(_quatre.allumees() == ["coup_brutal"], "sans tenue : la touche 2 seule %s" % [_quatre.allumees()])
+
+
+func _le_recul_suit_la_couleur() -> void:
+	print("\n-- La touche 1 repousse selon la couleur de l'arme --")
+	for arme in ["epee", "hache", "dague"]:
+		var reculs := []
+		for couleur in ["", ":peu_commun", ":rare", ":epique", ":legendaire"]:
+			await _se_preparer(arme + couleur)
+			var cible := await _poser(Vector3(0.0, 0.0, 2.0), 900000)
+			await _temps(0.2)
+			var avant := cible.global_position
+			_combat.lancer_case(0)
+			await _temps(0.8)
+			reculs.append(snappedf(cible.global_position.z - avant.z, 0.01) if _perdu(cible) > 0 else -1.0)
+		# Toute poussée va un peu plus loin que son chiffre : treize images au lieu de douze (ennemi.gd).
+		_verifier(range(5).all(func(i: int) -> bool: return absf(reculs[i] - [0.0, 0.4, 0.8, 1.1, 1.5][i] * 13.0 / 12.0) < 0.02), "%s, du blanc à l'orange : %s m" % [arme, reculs])
+	var autres := func() -> Array: return ["coup_brutal", "charge"].map(func(id: String) -> float: return _pouvoirs.adapter(Catalogue.obtenir_capacite(id))["recul"])
+	await _se_preparer("epee")
+	_verifier(autres.call() == [3.5, 4.0], "le Coup brutal et la Charge repoussent autant qu'avant, même en blanc %s" % [autres.call()])
+	for arme in ["dague_rouillee", ""]:
+		await _se_preparer(arme)
+		var recul: float = _pouvoirs.adapter(Catalogue.obtenir_capacite("coup_simple"))["recul"]
+		_verifier(recul == 0.0, "%s : %.1f m" % [arme if arme != "" else "à mains nues", recul])
 
 
 func _six_secondes() -> void:
@@ -500,4 +524,5 @@ func _sans_le_systeme() -> void:
 	_verifier(is_equal_approx(Styles.armure_de("ecu"), 0.09) and "Prêt après 4 coups simples qui touchent" in bulle and not "Allumée" in bulle and not "allumée" in Styles.precision(Catalogue.obtenir_objet("ecu"))
 			and not "allumée" in Ameliorations.texte_effet(Catalogue.obtenir_amelioration("soif_de_sang")),
 		"l'écu arrête 9 %% des coups, et les textes ne parlent de rien d'allumé « %s »" % bulle)
+	_verifier(_pouvoirs.adapter(Catalogue.obtenir_capacite("coup_simple"))["recul"] == 1.5, "et une épée blanche repousse de 1,5 m, comme avant")
 	await _temps(1.0)

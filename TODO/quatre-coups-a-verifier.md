@@ -16,6 +16,8 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] L'info-bulle des touches 2 et 4 : la ligne « Allumée » se comprend.
 - [ ] La carte violette « Trois coups » : son texte tient dans la carte, et trois points s'affichent au lieu de quatre.
 - [ ] Avec un bouclier, la touche restée allumée se remarque.
+- [ ] Touche 1 à l'épée, à la hache et à la dague : en blanc, la foule ne recule plus du tout. Du vert à l'orange, sent-on qu'elle recule de plus en plus (0,4, 0,8, 1,1 et 1,5 m) ?
+- [ ] La carte « Trois coups » prise avec trois points déjà faits : les trois points sont pleins, et rien ne s'allume avant le prochain coup. Est-ce que ça passe pour un bug ?
 - [ ] Un gros coup enlève tout ce qu'il vaut dès la vague 4, et Luthien n'annonce plus d'os ensorcelés.
 
 ## Étape 2, le chevalier : à regarder en jeu, sur Jeanzantest
@@ -81,5 +83,6 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 
 `quatre_coups` dans `scripts/bdd/data/styles.json` : `coups`, `duree_s`, `degats_en_plus`, `part_d_etourdissement`, `reste_allumee`, `part_d_armure`, `soin_max_par_lancer`.
 L'attente du Coup brutal éteint, et ce que les deux touches font de plus allumées (`allumee` : `rebonds`, `portee_rebond_m`, `passages`, `nombre`, `ecart_degres`, `comme_de_m`, `plongeons`, `part_des_suivants`) : `scripts/bdd/data/jeanzantest/capacites.json`.
+Le recul de la touche 1, couleur par couleur : `recul_par_couleur` de `coup_simple`, dans `jeanzantest/capacites.json`.
 Le Rocher de feu : `rocher_de_feu` dans `scripts/bdd/data/capacites.json` (`degats`, `rayon_explosion`, `incantation_s`, `facteur_vitesse`, `chute_s`), son `aspiration` et la brûlure (`brule_part`, `brule_s`) dans `jeanzantest/capacites.json`.
 Les cartes « Soin », « Trois plongeons » et « Rocher aspirant » : `soin_allume`, `trois_plongeons` et `rocher_aspirant` dans `scripts/bdd/data/ameliorations.json`.

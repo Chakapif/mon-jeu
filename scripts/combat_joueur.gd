@@ -46,6 +46,8 @@ extends Node
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
+##   recul_par_couleur  {"rare": 0.8, ...} : à la place de « recul », selon la couleur de
+##                  l'arme (pouvoirs.gd)
 ##   traverse       (projectile) blesse tous ceux à tant de mètres de sa ligne, un
 ##                  mur l'arrête
 ##   rapproche, rapproche_s

@@ -178,6 +178,8 @@ func adapter(capacite: Dictionary) -> Dictionary:
 				c["duree_action"] = float(c["duree_action"]) * rythme
 			if c.has("portee"):
 				c["portee"] = _valeur("portee_melee", c["portee"]) * ultimes.portee()
+			if c.has("recul_par_couleur"):  # à mains nues, comme en blanc
+				c["recul"] = float(c["recul_par_couleur"][Catalogue.obtenir_objet(arme).get("rarete", "commun")])
 		"projectile", "eclair":
 			if Styles.famille_de_capacite(c) == "arc":
 				# Chaque arme a son geste de tir.
