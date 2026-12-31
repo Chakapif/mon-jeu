@@ -39,7 +39,7 @@ func jouer() -> void:
 	if not _lieu.engage:
 		_entrer()
 		return
-	var debout: Array = _lieu.veilles.filter(func(v: Node) -> bool: return is_instance_valid(v) and v._corps.est_vivant())
+	var debout: Array = _lieu.veilles.filter(func(v: Variant) -> bool: return is_instance_valid(v) and v._corps.est_vivant())
 	var leve: Array = debout.filter(func(v: Node) -> bool: return v.frappe())
 	var ouverts: Array = debout.filter(func(v: Node) -> bool: return v.temps == Veille.Temps.FENDU)
 	for v: Node in debout:

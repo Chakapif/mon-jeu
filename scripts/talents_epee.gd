@@ -295,7 +295,7 @@ func _blesser(ennemis: Array, degats: int, sort: String) -> Array:
 		_combat.coup_porte.emit(ennemi, donnes)
 	if not touches.is_empty():
 		Projectile.journaliser(get_tree(), sort, null, touches)
-	return ennemis.filter(func(e: Node3D) -> bool: return is_instance_valid(e) and e.est_vivant())
+	return ennemis.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant())
 
 
 func _noter(message: String) -> void:

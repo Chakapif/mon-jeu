@@ -41,7 +41,7 @@ func reglage(nom: String) -> float:
 
 ## Ceux contre qui elle peut encore se fracasser.
 func debout() -> Array:
-	return _rochers.filter(func(r: StaticBody3D) -> bool: return is_instance_valid(r) and Arbres.est_debout(r))
+	return _rochers.filter(func(r: Variant) -> bool: return is_instance_valid(r) and Arbres.est_debout(r))
 
 
 func rayon() -> float:
