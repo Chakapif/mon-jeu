@@ -243,8 +243,11 @@ func _rejouer(panneau: Node, ligne: Dictionary, lieu: Node) -> void:
 		if ennemi.est_vivant():
 			ennemi.subir_degats(ennemi.personnage.obtenir_pv() + 1)
 	await _pas(60)
+	lieu.se_degager(LieuVivant.QUITTE)  # les feux ne finissent pas avec leurs gardes
+	_corps.global_position = Vector3(0, 30, 0)
+	await _pas(10)
+	if gagnee == "":
+		return  # jamais battu : ce qu'il y joue compte pour de bon
 	_verifier(sauvegarde.lieux.get(lieu.id, {}) == garde,
 		"%s : la partie garde son étape (%s)" % [lieu.id, sauvegarde.lieux.get(lieu.id, {}).get("etape", "—")])
 	_verifier(_histoire.is_empty(), "%s : l'histoire n'entend rien du combat rejoué (%s)" % [lieu.id, ", ".join(_histoire)])
-	_corps.global_position = Vector3(0, 30, 0)
-	await _pas(10)
