@@ -117,6 +117,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Le grand siège | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Habitants réalistes | jouable |
+| Herbe allégée (à mesurer) | en préparation |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | L'histoire : Là où rien ne meurt | jouable |
@@ -215,6 +216,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Des sacs plus grands chez les marchands, jusqu'à 64 cases | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
+| Sol allégé au loin (à mesurer) | en préparation |
 | Sons provisoires, en attendant les vrais | jouable |
 | Force des sorts en % de l'attaque | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
@@ -2070,6 +2072,20 @@ Maëlle, Gaspard, Isaure, Thibault et Roland ont de vrais visages et des habits 
 - **Comment l'essayer** : Parler à chacun, de près puis de loin. F1, décocher « Habitants réalistes » pour comparer avec les anciens.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "habitants_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "habitants_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Herbe allégée (à mesurer)
+
+**État** : en préparation (suivi : [#1583](https://github.com/Chakapif/mon-jeu/issues/1583))
+
+Éteinte : rien ne change. Allumée, l'herbe lit son image au niveau de détail que choisit Godot (au lieu d'un cran plus fin) et ses touffes perdent un rectangle dès 8 m (au lieu de 12) et deux dès 14 m (au lieu de 20). À mesurer au banc : ce que la carte graphique gagne, et si l'œil voit une différence.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1 : allumer « Herbe allégée », relancer la carte, regarder l'herbe de près puis entre 8 et 20 m.
+- **Pour le mettre dans le jeu** : Seulement si le banc le prouve : le mettre à true dans scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Les valeurs allégées | { "biais": 0.0, "allegee": [8.0, 14.0] } | { "biais": 0.0, "allegee": [8.0, 14.0] } | `scripts/bdd/data/sol_lande.json` |
+
 ## Le héros est un rôdeur réaliste, en cape de laine
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
@@ -2364,7 +2380,7 @@ Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la da
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | où il est (m) | -108 | -108 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
-| secondes de coups pour l'abattre | 40 | 40 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | 60 | 60 | `scripts/bdd/data/pnjs.json` |
 | vitesse du roi (m/s) | 5.2 | 5.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 | temps pour sortir du grand coup (s) | 1.05 | 1.05 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 | dégâts du grand coup, en part de la vie | 0.45 | 0.45 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
@@ -3788,6 +3804,20 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
 | Couleur de la roche des montagnes | [0.44, 0.45, 0.47, 0.12] | [0.44, 0.45, 0.47, 0.12] | `scripts/bdd/data/sol_lande.json` |
 | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
+
+## Sol allégé au loin (à mesurer)
+
+**État** : en préparation (suivi : [#1583](https://github.com/Chakapif/mon-jeu/issues/1583))
+
+Éteint : rien ne change. Allumé, au-delà de 40 m, les deux images de l'herbe rase du sol sont lues à leur couleur moyenne et son relief s'efface ; là, la couleur de l'herbe en couvre déjà 85 %. À mesurer au banc : ce que la carte graphique gagne, et si l'œil voit une différence.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1 : allumer « Sol allégé au loin », relancer la carte, regarder la plaine au loin depuis le départ.
+- **Pour le mettre dans le jeu** : Seulement si le banc le prouve : le mettre à true dans scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Les valeurs allégées | { "simple_m": 40.0 } | { "simple_m": 40.0 } | `scripts/bdd/data/sol_lande.json` |
 
 ## Sons provisoires, en attendant les vrais
 
