@@ -339,7 +339,10 @@ func _sauter_la_chaine() -> void:
 func _tirer(reste: float) -> void:
 	var lui := _garm
 	var loin: float = lui.distance_bord(_joueur.global_position)
-	if loin > TIRE_A_M:
+	var vue := _place_en_vue()
+	if vue != Vector3.INF:
+		_courir_vers(vue)  # un fût entre eux : aucun tir ne part
+	elif loin > TIRE_A_M:
 		_courir_vers(_autour_des_pierres(lui.global_position))
 	else:
 		_mains.arreter()
@@ -356,6 +359,26 @@ func _tirer(reste: float) -> void:
 	for sort: String in TIRS:
 		if _mains.lancer(sort):
 			return
+
+
+# La place la plus proche d'où aucun fût ne le cache ; INF : il le voit d'ici.
+func _place_en_vue() -> Vector3:
+	var ici := _joueur.global_position
+	if _le_voit(ici):
+		return Vector3.INF
+	for pas in range(1, 13):
+		for i in 24:
+			var la := ici + Vector3.BACK.rotated(Vector3.UP, i * TAU / 24.0) * pas
+			if not _mal_place(la) and _le_voit(la):
+				return la + (la - ici).normalized() * 0.5
+	return Vector3.INF
+
+
+func _le_voit(point: Vector3) -> bool:
+	var ici := Vector2(point.x, point.z)
+	var la := Vector2(_garm.global_position.x, _garm.global_position.z)
+	return _garm.ficelle.pierres.values().all(func(centre: Vector2) -> bool:
+		return Geometry2D.get_closest_point_to_segment(centre, ici, la).distance_to(centre) > _garm.ficelle.rayon + 0.5)
 
 
 # Un fût entre lui et ce point : il passe par son bord, du côté le plus court.
