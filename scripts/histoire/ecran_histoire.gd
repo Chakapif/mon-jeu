@@ -163,6 +163,7 @@ func _creer_le_centre() -> void:
 	_centre.offset_bottom = 260.0
 	_centre.pivot_offset = Vector2(480.0, 0.0)
 	_centre.visible = false
+	_centre.add_to_group("titre_du_milieu")  # butin_joueur.gd range ses lignes dessous
 	add_child(_centre)
 	_gros = Suivi.etiquette("", TAILLE_TITRE, Suivi.COULEUR_TITRE)
 	_gros.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
