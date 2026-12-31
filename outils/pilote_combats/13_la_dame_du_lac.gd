@@ -248,6 +248,8 @@ func _cerveau() -> void:
 # La boule de feu fait trois fois le tir puissant, mais demande une seconde et demie sans
 # bouger : seulement quand rien n'est annoncé sur lui, ni runes en route, et elle à portée.
 func _preparer_la_boule() -> bool:
+	if _voisin_a_abattre() != null:
+		return false
 	var cible: Node3D = _duel.couvee.a_abattre()
 	if cible == null:
 		cible = _duel.cethiel
@@ -502,7 +504,7 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 					or dangers.any(func(z: Array) -> bool: return z[1].call(point)):
 				continue
 			# Un archer veut rester à distance de tir : loin d'elle coûte moins que près.
-			var cout := loin + 0.15 * absf(boss.distance_bord(point) - TIR)
+			var cout := loin + 0.15 * absf(boss.distance_bord(point) - _distance_de_tir())
 			if _quitte_le_lac(point):
 				cout += 12.0
 			cout += 0.8 * maxf(Bulle.distance_a_plat(point, LAC) - AU_MILIEU_M, 0.0)
@@ -519,6 +521,10 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 
 
 func _tirer_sur_elle() -> void:
+	var voisin := _voisin_a_abattre()
+	if voisin != null:
+		_tirer(voisin)
+		return
 	var boss: Node3D = _duel.couvee.a_abattre()
 	if boss == null:
 		boss = _duel.cethiel
@@ -534,7 +540,7 @@ func _tirer_sur_elle() -> void:
 		_tirer(boss)
 		return
 	if boss == _duel.cethiel:
-		if bord < TIR and not _duel.est_ouverte():
+		if bord < _distance_de_tir() and not _duel.est_ouverte():
 			_s_eloigner(boss)
 		elif bord >= TIR * 1.4 or not _mains.en_vue(boss):
 			var sens := _voie_vers(boss.global_position - _heros.global_position)
@@ -545,9 +551,36 @@ func _tirer_sur_elle() -> void:
 	_tirer(boss)
 
 
+# Mal en point, il prend du champ : le souffle et les griffes de près tuent en deux coups.
+func _distance_de_tir() -> float:
+	var stats: Node = _heros.get_node("StatsVitales")
+	return TIR + 6.0 if float(stats.pv_courants) < 0.55 * float(stats.pv_max) else TIR
+
+
+# Un squelette ordinaire venu dans le combat : deux tirs l'abattent ; laissé, il frappe pour un
+# tiers de sa vie et tient toutes les sorties. Seulement éveillé, tout près et en vue.
+func _voisin_a_abattre() -> Node3D:
+	var choisi: Node3D = null
+	var loin := VOISIN_VU_M + 4.0
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if not e is Node3D or e in [_duel.cethiel, _duel.combat.cible, _duel.couvee.a_abattre()] or not e.is_inside_tree() \
+				or not e.has_method("est_vivant") or not e.est_vivant() or e.get("etat") == null \
+				or not int(e.get("etat")) in [1, 2, 3] or int(e.get("pv_max") if e.get("pv_max") != null else 0) > 15000:
+			continue
+		var ici := Bulle.distance_a_plat(e.global_position, _heros.global_position)
+		if ici < loin and _mains.en_vue(e):
+			loin = ici
+			choisi = e
+	return choisi
+
+
 func _tirer(cible: Node3D = null) -> void:
 	if cible == null:
+		cible = _voisin_a_abattre()
+	if cible == null:
 		cible = _duel.cethiel
+	if cible != _duel.cethiel:
+		_mains.cibler(cible, 1.5)
 	_mains.tourner_vers(cible.global_position)
 	if _runes_dans() < MAINS_LIBRES_S + 0.35:
 		return
