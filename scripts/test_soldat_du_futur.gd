@@ -500,7 +500,7 @@ func _tester_la_precision() -> void:
 	for cas: Array in [[95.0, true], [105.0, false]]:
 		var ennemi := await _poser_un_ennemi()
 		ennemi.set_physics_process(false)
-		var sens := (_joueur.devant() + Vector3.UP * 0.45).normalized()
+		var sens: Vector3 = (_joueur.devant() + Vector3.UP * 0.45).normalized()
 		ennemi.global_position = _soldat.vue.global_position + sens * float(cas[0]) - Vector3.UP * 0.9
 		await _physique(3)
 		_viser(ennemi.global_position + Vector3.UP * 0.9)
