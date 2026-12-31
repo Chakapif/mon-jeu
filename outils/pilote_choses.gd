@@ -55,7 +55,7 @@ const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visit
 	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal",  # 047590
 	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher",  # 047680
 	"09_le_roi_sans_couronne/trone", "15_celle_qui_attendait/tour",  # 047756
-	"10_les_dix_vagues/mercenaires"]  # 048084
+	"10_les_dix_vagues/mercenaires", "16_les_cinq_prisonniers/dragon"]  # 048084, 048108
 
 
 func sait(cle: String) -> bool:
