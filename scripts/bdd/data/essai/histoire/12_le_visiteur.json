@@ -204,7 +204,7 @@
 			"script": "res://scripts/histoire/acte3/un_toit.gd",
 			"trace": "\\[histoire\\] passage : un lit sous son toit",
 			"exemple": "[histoire] passage : un lit sous son toit, 9 pièces",
-			"journal": "Bâtis-toi un toit hors des murs (H), et poses-y un lit.",
+			"journal": "Bâtis-toi un toit hors des murs ({construire}), et poses-y un lit.",
 			"lieu": [
 				25,
 				0,
