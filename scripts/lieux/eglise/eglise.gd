@@ -138,8 +138,9 @@ func _poser_la_coque() -> void:
 		noter("coque : %d triangles ôtés du passage de la porte" % otes)
 
 
-# Ôte de l'image de [param maille] les triangles tout entiers sous [param sous_y] (repère du
-# lieu) : les bouts de socle et de sol du relevé, blancs et découpés au pied des murs.
+# Ôte de l'image de [param maille] les triangles couchés tout entiers sous [param sous_y] (repère
+# du lieu) : les bouts de socle et de sol du relevé, blancs et découpés au pied des murs. Les bas
+# des murs, debout, restent : ils vont jusque dans le sol.
 static func _oter_le_pied(maille: MeshInstance3D, vers_le_lieu: Transform3D, sous_y: float) -> int:
 	var avant := maille.mesh as ArrayMesh
 	if avant == null or sous_y == -INF:
@@ -154,10 +155,12 @@ static func _oter_le_pied(maille: MeshInstance3D, vers_le_lieu: Transform3D, sou
 			indices = PackedInt32Array(range(points.size()))
 		var gardes := PackedInt32Array()
 		for i in range(0, indices.size(), 3):
-			var bas := true
-			for k in 3:
-				bas = bas and (vers_le_lieu * points[indices[i + k]]).y < sous_y
-			if bas:
+			var a := vers_le_lieu * points[indices[i]]
+			var b := vers_le_lieu * points[indices[i + 1]]
+			var c := vers_le_lieu * points[indices[i + 2]]
+			# Couché (pas un bas de mur, qui descend dans le sol) et tout entier sous la limite.
+			var couche := absf((b - a).cross(c - a).normalized().y) > 0.7
+			if couche and a.y < sous_y and b.y < sous_y and c.y < sous_y:
 				otes += 1
 			else:
 				gardes.append_array([indices[i], indices[i + 1], indices[i + 2]])

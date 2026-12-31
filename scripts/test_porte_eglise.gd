@@ -113,9 +113,12 @@ func _formes() -> void:
 			var indices: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX]
 			var vers := _lieu.global_transform.affine_inverse() * maille.global_transform
 			for i in range(0, indices.size(), 3):
-				if (vers * points[indices[i]]).y < 0.0 and (vers * points[indices[i + 1]]).y < 0.0 and (vers * points[indices[i + 2]]).y < 0.0:
+				var a: Vector3 = vers * points[indices[i]]
+				var b: Vector3 = vers * points[indices[i + 1]]
+				var c: Vector3 = vers * points[indices[i + 2]]
+				if a.y < 0.0 and b.y < 0.0 and c.y < 0.0 and absf((b - a).cross(c - a).normalized().y) > 0.7:
 					pied += 1
-	_verifier(pied == 0, "plus aucun triangle de la coque sous le plancher (%d)" % pied)
+	_verifier(pied == 0, "plus aucun bout de sol de la coque sous le plancher (%d)" % pied)
 	# La pluie : dedans et sous le porche, à l'abri ; dehors, non.
 	var dedans: bool = _lieu.abrite(_lieu.to_global(Vector3(0.0, 0.5, 0.0)))
 	var porche: bool = _lieu.abrite(_lieu.to_global(Vector3(x, 0.5, float(f["largeur_m"]) / 2.0 + 1.5)))
