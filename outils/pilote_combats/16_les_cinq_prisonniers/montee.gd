@@ -106,7 +106,21 @@ func preparer_descente() -> String:
 	for i in _points.size():
 		if _points[i].distance_to(ici) < _points[proche].distance_to(ici):
 			proche = i
+	# Posé au bord d'une île : le point le plus proche peut être en face, au-dessus du vide (048163, chute
+	# de 34 m). D'abord le milieu de son île, puis le pont qui en descend.
+	var milieu := Vector3.INF
+	for i in (iles.get("positions") as Array).size():
+		var centre: Vector3 = iles.to_global(iles.centre(i))
+		var rayon := float(iles.positions[i].w)
+		if absf(centre.y - ici.y) > 5.0 or Vector2(centre.x - ici.x, centre.z - ici.z).length() > rayon + 1.0:
+			continue
+		for k in _points.size():
+			if absf(_points[k].y - centre.y) < 3.0 and Vector2(_points[k].x - centre.x, _points[k].z - centre.z).length() <= rayon + 1.0:
+				proche = k  # le dernier : la sortie vers le bas
+				milieu = centre
 	_points.assign(_points.slice(proche))
+	if milieu != Vector3.INF:
+		_points.push_front(milieu)
 	_rang = 0
 	_au_sol = false
 	_mains.noter("descente des îles : %d points, de %s au pied de l'escalier en %s" % [_points.size(), _arrondi(ici), _arrondi(_points[-1])])
