@@ -3835,6 +3835,23 @@ func _combats_de(id_quete: String, sans: Array) -> String:
 	return ", ".join(dits)
 
 
+## Le jeu refuse ce que l'étape demande et fait attendre (la couronne du roi pendant une vague, quête 9) :
+## la preuve le montre, avec sa durée, au lieu de le passer sous silence.
+var _attente_du_jeu := ""
+var _attente_du_jeu_a := 0.0
+
+
+func _voir_si_le_jeu_fait_attendre(texte: String) -> void:
+	if texte.contains("couronne : elle ne se prend pas"):
+		_attente_du_jeu = texte.get_slice(" : ", 1) + ", " + texte.get_slice("elle ne se prend pas, ", 1)
+		_attente_du_jeu_a = _temps
+	elif _attente_du_jeu != "" and (texte.contains("couronne : elle se prend") or texte.contains("couronne : pris")):
+		var immobile := _temps - maxf(_attente_du_jeu_a, _nouveau_a)
+		if immobile > 5.0 and _cle_en_cours == "09_le_roi_sans_couronne/roi":
+			_noter.call_deferred("ATTENTE DU JEU | %d s sans pouvoir prendre la couronne (%s) | étape %s" % [roundi(immobile), _attente_du_jeu, _cle_en_cours])
+		_attente_du_jeu = ""
+
+
 func _sur_ligne_notee(texte: String) -> void:
 	if not texte.begins_with("[pilote]"):
 		if texte.begins_with("[ennemi] mort : ") or texte.begins_with("[histoire] dit") or texte.begins_with("[histoire] étape"):
@@ -3843,6 +3860,7 @@ func _sur_ligne_notee(texte: String) -> void:
 			_morts_par_etape[_etape_vue] = int(_morts_par_etape.get(_etape_vue, 0)) + 1
 		_ecrire("jeu", texte)
 		_derniere_ligne_jeu = texte.left(200)
+		_voir_si_le_jeu_fait_attendre(texte)
 		if texte.begins_with("[chute]"):
 			_chute_a = _temps
 		if texte.contains("[degats_recus]") and _temps - _chute_a > 2.0:  # une chute n'est pas un coup
