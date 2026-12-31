@@ -100,6 +100,8 @@ func _effacer_le_decor(delta: float) -> void:
 	var heros := get_parent() as Node3D
 	var actif := _camera.current and heros.is_inside_tree()
 	var vus := _genants_vus(heros) if actif else []
+	if not actif:
+		_gardes_vus.clear()  # sinon un dessin parti entre-temps y resterait
 	_noter_les_gardes(delta)
 	for maillage: GeometryInstance3D in vus:
 		if genants.has(maillage):
