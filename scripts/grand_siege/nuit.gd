@@ -361,7 +361,7 @@ func _envoyer_les_renforts(delta: float) -> void:
 	for poste in postes:
 		if poste.est_pris:
 			continue
-		var a_terre := poste.defenseurs.filter(func(h: Node3D) -> bool: return not h.debout() and not h.has_meta("remplace"))
+		var a_terre: Array = poste.defenseurs.filter(func(h: Node3D) -> bool: return not h.debout() and not h.has_meta("remplace"))
 		if a_terre.size() > moins:
 			moins = a_terre.size()
 			vise = poste

@@ -49,7 +49,9 @@ func _tout() -> void:
 	var regles: Dictionary = _nuit.reglages["defenseurs"]
 	var avec := await _tenir_seuls()
 	_verifier(_dit("les nôtres, ces").size() > 0, "le journal regroupe leurs coups : « %s »" % (_dit("les nôtres, ces")[0] if _dit("les nôtres, ces").size() > 0 else ""))
-	_verifier(avec["lances"] > 0 and avec["tues"] > 0, "ils frappent et tuent : %d coups de lance, %d tués" % [avec["lances"], avec["tues"]])
+	var par_minute: float = avec["tues"] / maxf(avec["s"] / 60.0, 0.01)
+	# Choix provisoire : un poste tenu par les nôtres seuls tue vraiment, cinq par minute au moins.
+	_verifier(par_minute >= 5.0, "seuls, ils tuent pour de vrai : %d tués en %.0f s, %.1f par minute" % [avec["tues"], avec["s"], par_minute])
 	_verifier(avec["tombes"] > 0, "ils prennent des coups et tombent : %d à terre" % avec["tombes"])
 	_verifier(avec["renforts"] > 0 and avec["renforts"] <= int(regles["renforts"]["nombre"]), "la réserve monte prendre la place des tombés : %d renforts partis, pas plus que la réserve (%d)" % [avec["renforts"], int(regles["renforts"]["nombre"])])
 	var frappe: float = regles["frappe_part"]
