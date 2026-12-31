@@ -55,7 +55,8 @@ const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visit
 	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal",  # 047590
 	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher",  # 047680
 	"09_le_roi_sans_couronne/trone", "15_celle_qui_attendait/tour",  # 047756
-	"10_les_dix_vagues/mercenaires", "16_les_cinq_prisonniers/dragon"]  # 048084, 048108
+	"10_les_dix_vagues/mercenaires", "16_les_cinq_prisonniers/dragon",  # 048084, 048108
+	"15_celle_qui_attendait/oeuf", "15_celle_qui_attendait/sorcier"]  # 048168
 
 
 func sait(cle: String) -> bool:
@@ -776,16 +777,29 @@ func _longue_vue(_etape: Dictionary) -> void:
 		if not p._joueur_commun.longue_vue_en_main:
 			await p._appuyer(KEY_V)
 			await p._attendre(0.3)
-		p._souris(_ecran().get_center(), MOUSE_BUTTON_RIGHT, true)
+		_bouton_droit(true)
 		for i in 90:  # tenu une seconde et demie de jeu : les images, sans écran, passent bien plus vite
 			await p.physics_frame
-		p._souris(_ecran().get_center(), MOUSE_BUTTON_RIGHT, false)
+		_bouton_droit(false)
 		for i in 30:
 			await p.physics_frame
 	p._longue_vue_voulue = false
 	if p._joueur_commun.longue_vue_en_main:
 		await p._appuyer(KEY_V)
 	await p._attendre(0.3)
+
+
+## Le clic droit tenu, par le chemin d'une vraie souris : le jeu demande à Godot s'il est encore enfoncé
+## (longue_vue.gd), et push_input ne le lui dit pas.
+func _bouton_droit(enfonce: bool) -> void:
+	var clic := InputEventMouseButton.new()
+	clic.button_index = MOUSE_BUTTON_RIGHT
+	clic.button_mask = MOUSE_BUTTON_MASK_RIGHT if enfonce else 0
+	clic.pressed = enfonce
+	clic.position = Vector2(p.root.size) / 2.0
+	clic.global_position = clic.position
+	Input.parse_input_event(clic)
+	Input.flush_buffered_events()
 
 
 func _oeufs() -> Node:
