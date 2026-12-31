@@ -277,4 +277,5 @@ func _prendre_la_coque() -> void:
 		var coque := CollisionShape3D.new()
 		coque.name = "CollisionCoque"
 		coque.shape = forme
+		coque.set_meta(&"une_face", true)  # maillages_pleins.gd : à deux faces, elle prend le héros au pied de la tour
 		_batiment.add_child(coque)
