@@ -9,8 +9,8 @@
 	"_forme": "mana_min : ce qu'il faut de mana pour y entrer. Elle se vide de « vide_par_s », plus « vide_de_plus » pour chaque seconde passée dedans. puissance_entree, puis puissance_par_s à chaque seconde, et puissance_de_plus multiplié par le carré des secondes : tenir longtemps paie bien plus, coup automatique compris ; puissance_max ne vaut pas pendant L'Abandon. allure_par_s : les sorts de la branche partent et se rechargent plus vite, jusqu'à allure_max. epuise_s : ensuite, plus aucun sort de la branche. mana_apres : ce qu'il reste, de quoi esquiver et parer.",
 	"forme": {
 		"mana_min": 0.5,
-		"vide_par_s": 0.04,
-		"vide_de_plus": 0.0035,
+		"vide_par_s": 0.095,
+		"vide_de_plus": 0.0075,
 		"puissance_entree": 0.1,
 		"puissance_par_s": 0.015,
 		"puissance_de_plus": 0.001,
@@ -20,7 +20,14 @@
 		"epuise_s": 4.0,
 		"mana_apres": 0.05
 	},
-	"_rend": "La part de la barre rendue par un trait qui touche, et par chaque morsure d'une malédiction. Hors de la forme, c'est de la mana. morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
+	"_rend": "Hors de la forme, la part de la mana rendue par un trait qui touche, et par chaque morsure d'une malédiction (dans la forme : « remonte »). morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
+	"_remonte": "Dans la forme du Vide, la part de la barre que remonte chaque sort : un trait qui touche, une malédiction posée ou empilée (Déferlante aussi), chaque morsure (des « morsures_comptees » premiers maudits), Dernier mot qui tue. Réglé, sans talent, pour : ne rien faire, 8 s ; un joueur moyen, 25 à 30 s ; sans une erreur, une minute ; au-delà, personne ne tient (vide_par_s et vide_de_plus de « forme » vont avec). Provisoire.",
+	"remonte": {
+		"trait_du_vide": 0.29,
+		"malediction": 0.05,
+		"morsure": 0.01,
+		"dernier_mot": 0.15
+	},
 	"rend": {
 		"trait_du_vide": 0.1,
 		"morsure": 0.01,

@@ -225,12 +225,13 @@ func trait_touche(cible: Node3D) -> bool:
 	if a("trait", "jete"):
 		rend = false
 	elif a("trait", "tisseur") and maudite:
+		# Dans la forme, il remonte la barre comme les autres : sans quoi la forme ne tient pas 10 s.
 		for m: Dictionary in _t._maudits:
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
 				m["reste"] = float(_t.reglages()["malediction"]["duree_s"]) * _t._part_de_duree(int(m["charges"]))
-				_joue("trait", "malédiction de %s relancée à %.0f s (%d charge%s), rien de rendu" % [_id(cible),
-					m["reste"], m["charges"], "s" if int(m["charges"]) > 1 else ""])
-		rend = false
+				_joue("trait", "malédiction de %s relancée à %.0f s (%d charge%s), %s" % [_id(cible),
+					m["reste"], m["charges"], "s" if int(m["charges"]) > 1 else "", "la barre du Vide remonte" if _t.en_forme() else "rien de rendu"])
+		rend = _t.en_forme()
 	elif a("trait", "percant"):
 		_percer(cible)
 	if a("eclater", "echo") and maudite:
@@ -313,9 +314,15 @@ func entre_deux_morsures(m: Dictionary) -> float:
 ## Une morsure vient de partir.
 func morsure() -> void:
 	if a("nourrir", "puissance") and _t.en_forme():
-		_t._temps += float(regle("nourrir")["secondes_par_morsure"])
+		_t._pousse += float(regle("nourrir")["secondes_par_morsure"])
 		if get_node("/root/Debug").une_par_seconde("talent_tisseombre_puissance"):
-			_joue("nourrir", "la morsure pousse la forme : %.0f s, puissance ×%.2f" % [_t._temps, _t.puissance()])
+			_joue("nourrir", "la morsure pousse la forme : %.0f s vraies et %.0f s données, puissance ×%.2f, la barre fond de %.0f %% par seconde" % [
+				_t._temps, _t._pousse, _t.puissance(), _t.fonte() * 100.0])
+
+
+## Par combien une morsure remonte la barre du Vide (« La faim » : « fois »).
+func fois_de_morsure_rendue() -> float:
+	return float(regle("nourrir")["fois"]) if a("nourrir", "faim") else 1.0
 
 
 ## Un maudit vient de mourir à [param ou]. Vrai si la malédiction passe aux voisins comme

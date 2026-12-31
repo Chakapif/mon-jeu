@@ -56,7 +56,7 @@ func _lancer() -> void:
 	for partie: Array in [["sorts", _sorts_de_l_arbre], ["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
 			["contagion", _contagion], ["double", _double], ["ancree", _ancree], ["deferlante", _deferlante],
 			["eclatement", _eclatement], ["arrachee", _arrachee], ["echo", _echo],
-			["barre", _barre], ["puissance", _puissance], ["mot", _mot],
+			["barre", _barre], ["puissance", _puissance], ["mot", _mot], ["faim", _faim],
 			["tenir", _tenir], ["bruler", _bruler], ["respirer", _respirer],
 			["immobile", _immobile], ["en_marche", _en_marche], ["rompue", _rompue],
 			["chaine", _chaine], ["sentence", _sentence], ["prix_du_sang", _prix_du_sang],
@@ -190,9 +190,9 @@ func _donnees_justes() -> void:
 	print("\n-- Les données --")
 	var points: Array = TalentsTisseombre.reglages()["points"]
 	var bons := points.size() == 10 and points.all(func(p: Dictionary) -> bool:
-		return p["choix"].size() >= 2 and p["choix"].size() <= (4 if p["id"] == "etendre" else 3) \
+		return p["choix"].size() >= 2 and p["choix"].size() <= (4 if p["id"] in ["etendre", "nourrir"] else 3) \
 			and p["choix"].values().all(func(c: Dictionary) -> bool: return c.has("nom") and c.has("effet")))
-	_verifier(bons, "dix points, deux ou trois choix chacun (quatre pour « La malédiction s'étend »), un nom et une phrase par choix")
+	_verifier(bons, "dix points, deux ou trois choix chacun (quatre pour « La malédiction s'étend » et « La malédiction nourrit »), un nom et une phrase par choix")
 	_verifier(TalentsTisseombre.id_du_talent("trait", "percant") == "tisseombre_trait_percant", "le talent d'un choix : tisseombre_<point>_<choix>")
 
 
@@ -427,7 +427,7 @@ func _barre() -> void:
 	avant = _t.reste
 	await _secondes(2.0)
 	var avec: float = avant - _t.reste
-	_verifier(avec < sans * 0.8, "avec un maudit, la barre descend moins vite (%.3f contre %.3f)" % [avec, sans])
+	_verifier(avec < sans * 0.95, "avec un maudit, la barre descend moins vite (%.3f contre %.3f)" % [avec, sans])
 	_verifier(_dit(lignes, "nourrir", "barre", "ralentit"), "le journal le dit")
 
 
@@ -436,9 +436,11 @@ func _puissance() -> void:
 	await _entrer()
 	var lignes := _traces.size()
 	_t._maudire(e)
-	var avant: float = _t._temps
+	var avant: float = _t._pousse
+	var vraies: float = _t._temps
 	await _secondes(2.05)
-	_verifier(_t._temps - avant > 3.5, "deux morsures : la forme a deux secondes de plus (%.1f s en 2 s)" % (_t._temps - avant))
+	_verifier(_t._pousse - avant > 0.55 and absf(_t._temps - vraies - 2.05) < 0.1,
+		"deux morsures : 0,3 s de forme en plus chacune (%.2f s), et le temps vrai reste vrai (%.2f s)" % [_t._pousse - avant, _t._temps - vraies])
 	_verifier(_dit(lignes, "nourrir", "puissance", "pousse"), "le journal le dit")
 
 
@@ -461,6 +463,20 @@ func _mot() -> void:
 	_verifier(_dit(lignes, "nourrir", "mot", "tombe") and e != null, "le journal le dit")
 
 
+func _faim() -> void:
+	var e := await _nouveau("nourrir", "faim")
+	await _entrer()
+	var vues: Array = []
+	var voir := func(quoi: String, part: float) -> void: vues.append([quoi, snappedf(part, 0.001)])
+	_t.remontee.connect(voir)
+	_t._maudire(e)
+	await _secondes(1.1)
+	_t.remontee.disconnect(voir)
+	var r: Dictionary = Tisseombre.reglages()["remonte"]
+	var voulu := snappedf(float(r["morsure"]) * float(TalentsTisseombre.point("nourrir")["choix"]["faim"]["fois"]), 0.001)
+	_verifier(vues.has(["morsure", voulu]), "dans la forme, une morsure remonte la barre 2,5 fois plus (%s, %.3f voulu)" % [vues, voulu])
+
+
 # --- 5. La forme du Vide -----------------------------------------------------------------------
 
 func _tenir() -> void:
@@ -470,13 +486,14 @@ func _tenir() -> void:
 	_t._temps = 20.0
 	var p: float = _t.puissance()
 	var f: Dictionary = Tisseombre.reglages()["forme"]
-	var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * 10.0 + float(f["puissance_de_plus"]) * 100.0
-	_verifier(absf(p - attendu) < 0.001, "après 20 s, la puissance de 10 s (×%.3f)" % p)
+	var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * 15.0 + float(f["puissance_de_plus"]) * 225.0
+	_verifier(absf(p - attendu) < 0.001, "après 20 s, la puissance de 15 s (×%.3f)" % p)
 	var avant: float = _t.reste
 	await _secondes(1.0)
 	var vide: float = avant - _t.reste
-	var normal := (float(f["vide_par_s"]) + float(f["vide_de_plus"]) * 10.0) * 0.5
-	_verifier(absf(vide - normal) < 0.004, "la barre se vide moitié moins vite (%.4f par s)" % vide)
+	var fois := float(TalentsTisseombre.point("forme")["choix"]["tenir"]["fois"])
+	var normal := (float(f["vide_par_s"]) + float(f["vide_de_plus"]) * 20.0 * fois) * fois
+	_verifier(absf(vide - normal) < 0.006, "la barre fond un quart moins vite (%.4f par s, %.4f voulus)" % [vide, normal])
 	_verifier(_dit(lignes, "forme", "tenir"), "le journal le dit")
 
 

@@ -35,6 +35,8 @@ signal empile(cible: Node3D, charges: int)
 signal frappe_du_dernier_mot(cible: Node3D)
 ## La touche est tenue pour la première fois : il faut dire au joueur ce que c'est.
 signal a_expliquer
+## Dans la forme, [param quoi] vient de remonter la barre du Vide de [param part].
+signal remontee(quoi: String, part: float)
 ## Dispersion commence (vrai) ou finit (faux) : signes_tisseombre.gd fait la brume.
 signal dispersion(oui: bool)
 
@@ -85,7 +87,8 @@ var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
 var _hud: Node
 var _vus: Array = []          # l'écran et les signes, tant que le style est pris
-var _temps := 0.0             # secondes dans la forme, L'Abandon compris
+var _temps := 0.0             # vraies secondes dans la forme, L'Abandon compris
+var _pousse := 0.0            # secondes de forme en plus, données par « La puissance »
 var _abandon_s := 0.0         # dont celles de L'Abandon
 var _epuise := 0.0
 var _marquee = null           # la cible de L'Abandon ; sans type : elle peut être libérée
@@ -356,7 +359,7 @@ func puissance() -> float:
 	if not en_forme():
 		return 1.0
 	var forme: Dictionary = reglages()["forme"]
-	var t := talents.temps_de_forme(_temps)
+	var t := talents.temps_de_forme(_temps + _pousse)
 	var bonus := maxf(float(forme["puissance_entree"]) + float(forme["puissance_par_s"]) * t \
 		+ float(forme["puissance_de_plus"]) * t * t, talents.bonus_au_moins())
 	return 1.0 + (bonus if etat == Etat.ABANDON else minf(bonus, float(forme["puissance_max"])))
@@ -385,6 +388,7 @@ func appliquer(capacite: Dictionary, cible: Node3D) -> bool:
 			if cible != null and cible.est_vivant():
 				_maudire(cible, talents.duree_lancee(), true)
 				talents.malediction_lancee(cible)
+				_rendre(MALEDICTION)
 		"deferlante":
 			if cible != null and cible.est_vivant():
 				_deferler(cible)
@@ -402,6 +406,7 @@ func _entrer() -> void:
 	var p: Personnage = _donnees.personnage
 	reste = float(p.obtenir_mana()) / maxi(p.obtenir_mana_max(), 1)
 	_temps = 0.0
+	_pousse = 0.0
 	_abandon_s = 0.0
 	_figee_s = 0.0
 	_gel = 0.0
@@ -465,8 +470,7 @@ func _vider(delta: float) -> void:
 		return
 	var avant := reste
 	var forme: Dictionary = reglages()["forme"]
-	reste = maxf(reste - (float(forme["vide_par_s"]) + float(forme["vide_de_plus"]) * talents.temps_de_forme(_temps)) \
-		* talents.vide_fois() * delta, 0.0)
+	reste = maxf(reste - fonte() * delta, 0.0)
 	_temps += delta
 	if etat == Etat.ABANDON:
 		_abandon_s += delta
@@ -548,16 +552,30 @@ func _ecrire_la_mana() -> void:
 	_mana_max = p.obtenir_mana_max()
 
 
-func _rendre(part: float) -> void:
+## Ce que la barre du Vide perd par seconde en ce moment (« vide_par_s », plus « vide_de_plus »
+## par seconde passée dedans, « La puissance » comprise ; les talents la multiplient).
+func fonte() -> float:
+	var forme: Dictionary = reglages()["forme"]
+	return (float(forme["vide_par_s"]) + float(forme["vide_de_plus"]) * talents.temps_de_forme(_temps + _pousse)) \
+		* talents.vide_fois()
+
+
+## [param quoi] remonte la barre : dans la forme, sa part de « remonte » ; hors de la forme,
+## sa part de « rend », en mana. [param fois] : ce qu'un talent y ajoute.
+func _rendre(quoi: String, fois := 1.0) -> void:
 	# Figée par une cible intouchable ou une scène, rien ne la remplit : ce serait un abri. Après
 	# un arrêt d'image, si : un trait déjà parti n'est pas perdu.
 	if figee and _gel <= 0.0:
 		return
 	if en_forme():
-		reste = minf(reste + part * (float(reglages()["abandon"]["rend_fois"]) if etat == Etat.ABANDON else 1.0), 1.0)
+		var part := float(reglages()["remonte"].get(quoi, 0.0)) * fois \
+			* (float(reglages()["abandon"]["rend_fois"]) if etat == Etat.ABANDON else 1.0)
+		if part > 0.0:
+			reste = minf(reste + part, 1.0)
+			remontee.emit(quoi, part)
 	elif etat == Etat.HORS:
 		var p: Personnage = _donnees.personnage
-		p.modifier_mana(roundi(part * p.obtenir_mana_max()))
+		p.modifier_mana(roundi(float(reglages()["rend"].get(quoi, 0.0)) * fois * p.obtenir_mana_max()))
 
 
 func _sur_coup_donne(_cible: Node3D, sort: String, _voulu: int, pris: int, evite: String, _critique: bool) -> void:
@@ -568,7 +586,7 @@ func _sur_coup_donne(_cible: Node3D, sort: String, _voulu: int, pris: int, evite
 	if sort == MALEDICTION and pris > 0:
 		_nourrir(_cible, pris)
 	if sort == TRAIT and (pris > 0 or evite == CoupDonne.MANNEQUIN) and talents.trait_touche(_cible):
-		_rendre(float(reglages()["rend"][TRAIT]))
+		_rendre(TRAIT)
 
 
 # Ce que la malédiction a vraiment ôté lui revient en vie (« vie_rendue »), sans passer son
@@ -800,6 +818,7 @@ func _dire_le_dernier_mot(cible: Node3D, premier := true) -> void:
 		[[cible, donnes, _joueur.global_position.distance_to(cible.global_position)]])
 	if not cible.est_vivant():
 		_noter("dernier mot : achevé, rien à payer")
+		_rendre(DERNIER_MOT)
 		talents.apres_le_dernier_mot(cible, true)
 		return
 	var fiche: Personnage = cible.get("personnage")
@@ -822,6 +841,7 @@ func _deferler(cible: Node3D) -> void:
 	for e: Node3D in pris:  # la cible en dernier : plus de « maximum », c'est un loin qui cède
 		_maudire(e, -1.0, true)
 	deferle.emit(ou, rayon)
+	_rendre(MALEDICTION)
 	_noter("déferlante : %d ennemi%s maudit%s d'un coup à moins de %.0f m de %s" % [pris.size(), "s" if pris.size() > 1 else "",
 		"s" if pris.size() > 1 else "", rayon, talents._id(cible)])
 
@@ -920,7 +940,7 @@ func _mordre(delta: float) -> void:
 			CoupDonne.porter(m["cible"], force_de_morsure(m))
 			talents.morsure()
 			if rang <= int(reglages()["rend"]["morsures_comptees"]):
-				_rendre(float(reglages()["rend"]["morsure"]))
+				_rendre("morsure", talents.fois_de_morsure_rendue())
 		if m["reste"] <= 0.0:
 			_maudits.erase(m)
 			talents.malediction_finie(m["cible"], m["ou"])

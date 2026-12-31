@@ -7,8 +7,8 @@
 	"points": [
 		{ "id": "trait", "donne": "trait_du_vide", "nom": "Le trait", "choix": {
 			"percant": { "nom": "Perçant", "effet": "Le trait traverse sa cible et touche aussi celle de derrière.", "derriere_m": 8.0, "ecart_m": 1.5 },
-			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit fait repartir le temps de sa malédiction, charges gardées, mais ne rend plus de mana." },
-			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien." }
+			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit fait repartir le temps de sa malédiction, charges gardées ; hors de la forme du Vide, il ne rend plus de mana." },
+			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien : dans la forme du Vide, la barre ne tient plus qu'une dizaine de secondes." }
 		} },
 		{ "id": "etendre", "donne": "malediction", "nom": "La malédiction s'étend", "choix": {
 			"contagion": { "nom": "Contagion", "effet": "Quand elle finit, elle saute sur l'ennemi le plus proche au lieu de s'éteindre.", "rayon_m": 10.0 },
@@ -22,13 +22,14 @@
 			"echo": { "nom": "Écho", "effet": "Chaque trait qui touche un maudit fait partir une onde qui blesse ses voisins.", "rayon_m": 4.0, "part": 0.5 }
 		} },
 		{ "id": "nourrir", "demande": ["malediction"], "nom": "La malédiction nourrit", "choix": {
-			"barre": { "nom": "La barre", "effet": "Tant qu'un ennemi est maudit, la barre du Vide descend moins vite.", "vide_fois": 0.6 },
-			"puissance": { "nom": "La puissance", "effet": "Chaque morsure fait monter la forme du Vide comme une seconde de plus : plus forte, plus vite vide.", "secondes_par_morsure": 1.0 },
-			"mot": { "nom": "Le mot", "effet": "Chaque maudit qui tombe raccourcit la recharge de Dernier mot.", "secondes": 3.0 }
+			"barre": { "nom": "La barre", "effet": "Tant qu'un ennemi est maudit, la barre du Vide fond un cinquième moins vite.", "vide_fois": 0.8 },
+			"puissance": { "nom": "La puissance", "effet": "Dans la forme du Vide, chaque morsure compte comme 0,3 s de plus : plus forte, mais la barre fond plus vite. Elle tient environ 20 s au lieu de 27 pour un joueur moyen, 34 s au lieu de 60 sans une erreur.", "secondes_par_morsure": 0.3 },
+			"mot": { "nom": "Le mot", "effet": "Chaque maudit qui tombe raccourcit la recharge de Dernier mot.", "secondes": 3.0 },
+			"faim": { "nom": "La faim", "effet": "Dans la forme du Vide, chaque morsure remonte la barre 2,5 fois plus. Contre une foule maudite, elle tient bien plus longtemps.", "fois": 2.5 }
 		} },
 		{ "id": "forme", "donne": "forme_du_vide", "nom": "La forme du Vide", "choix": {
-			"tenir": { "nom": "Tenir", "effet": "La puissance monte lentement, mais la barre descend lentement aussi : on reste longtemps.", "fois": 0.5 },
-			"bruler": { "nom": "Brûler", "effet": "On entre tout de suite à la plus grande puissance, et la barre fond deux fois plus vite.", "vide_fois": 2.0 },
+			"tenir": { "nom": "Tenir", "effet": "La puissance monte un quart moins vite, la barre fond un quart moins vite : 11 s à ne rien faire au lieu de 8, près de 2 min sans une erreur.", "fois": 0.75 },
+			"bruler": { "nom": "Brûler", "effet": "On entre tout de suite à la plus grande puissance, mais la barre fond deux fois plus vite : 4 s à ne rien faire, une quinzaine sans une erreur.", "vide_fois": 2.0 },
 			"respirer": { "nom": "Respirer", "effet": "Un appui bref sur sa touche quitte la forme, et ce qui reste de la barre redevient de la mana." }
 		} },
 		{ "id": "incantation", "demande": ["trait_du_vide", "dernier_mot"], "nom": "Les incantations", "choix": {
