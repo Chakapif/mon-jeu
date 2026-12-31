@@ -64,7 +64,7 @@ func _lancer() -> void:
 	_t = _facons.get_node("Tisseombre")
 	_t.explique = true
 	_t.talents.tout_su = true  # tous ses sorts, sans point dans son arbre
-	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["nourrir", _nourrir], ["empiler", _empiler], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["nourrir", _nourrir], ["empiler", _empiler], ["minute", _minute], ["cible", _sous_la_cible], ["dernier_mot", _dernier_mot],
 			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
 			["dispersion", _dispersion], ["bouclier", _bouclier], ["maelle", _maelle], ["mourir", _mourir], ["partir", _partir], ["quitter", _quitter]]:
 		if veut.call(partie[0]):
@@ -388,9 +388,40 @@ func _morsure_de(e: Node3D) -> int:
 	return vue[0]
 
 
+func _minute() -> void:
+	print("\n-- La forme d'une minute, par son bouton --")
+	await _nouveau()
+	_facons.rendre()
+	await _images(3)
+	var regle: Dictionary = Tisseombre.reglages()["forme_d_une_minute"]
+	var lignes := _traces.size()
+	var dit: String = _t._commande_minute(PackedStringArray())
+	await _images(3)
+	var boss: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.get_meta("origine", "") == "forme d'une minute")
+	_verifier(_t.minute and _combat.facon == _t and Tisseombre.MALEDICTION in _p.sorts.obtenir_barre() and Tisseombre.FORME in _p.sorts.obtenir_barre(),
+		"le bouton : le style, ses sorts (%s) — « %s »" % [_p.sorts.obtenir_barre(), dit])
+	_verifier(boss.size() == 1 and boss[0].personnage.obtenir_pv() == int(regle["boss_vie"]) and boss[0].portee_attaque == 0.0,
+		"un boss debout devant, %d points de vie, qui ne frappe pas" % int(regle["boss_vie"]))
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] forme d'une minute : prête")), "le journal le dit (la ligne « À tester » se coche)")
+	_t._temps = 0.0
+	_verifier(absf(_t.fonte() - float(regle["vide_par_s"])) < 0.0001, "elle fond comme la forme d'une minute (%.4f par s)" % _t.fonte())
+	_facons.rendre()
+	await _images(3)
+	_verifier(not _t.minute and absf(_t.fonte() - float(Tisseombre.reglages()["forme"]["vide_par_s"])) < 0.0001,
+		"le style rendu (« Revenir »), la forme d'avant revient")
+	for e: Node in boss:
+		e.queue_free()
+
+
 func _empiler() -> void:
 	print("\n-- La malédiction s'empile --")
 	var ennemi := await _nouveau()
+	await _relancer()
+	await _relancer()
+	_verifier(not _t.minute and _t.charges_de_malediction(ennemi) == 1, "la forme d'avant : relancée, elle ne s'empile pas")
+	# La forme d'une minute (son bouton) : elle change la puissance, l'empilement va avec.
+	ennemi = await _nouveau()
+	_t.minute = true
 	var lignes := _traces.size()
 	var charges: Array = []
 	var restes: Array = []
@@ -405,6 +436,7 @@ func _empiler() -> void:
 	var trois: int = await _morsure_de(ennemi)
 	_verifier(absi(trois - base * 2) <= 2, "trois charges : chaque morsure 2 fois la valeur de base (%d, base %d)" % [trois, base])
 	ennemi = await _nouveau()
+	_t.minute = true
 	await _relancer()
 	await _relancer()
 	var deux: int = await _morsure_de(ennemi)
@@ -413,6 +445,7 @@ func _empiler() -> void:
 	_verifier(case != null and case.text == "×2", "sous la cible, à côté du temps : « %s »" % [case.text if case != null else "rien"])
 	# La forme du Vide : 5 % plus vite et plus fort par seconde, sans plafond, ni puissance ni allure en plus.
 	ennemi = await _nouveau()
+	_t.minute = true
 	await _entrer()
 	_t._temps = 20.0
 	_t.reste = 1.0
@@ -428,6 +461,7 @@ func _empiler() -> void:
 	_facons.rendre()
 	await _images(3)
 	ennemi = await _nouveau()
+	_t.minute = true
 	await _relancer()
 	var apres: int = await _morsure_de(ennemi)
 	_verifier(avant > 0 and absi(apres - base) <= 2, "la forme finie, tout retombe (%d)" % apres)
@@ -695,8 +729,8 @@ func _dispersion() -> void:
 	_verifier(_t.disperse() and _t.reste == reste and _t.puissance() == force and _t.figee,
 		"%.1f s plus tard, encore là : la barre (%.3f) et la puissance (×%.2f) n'ont pas bougé" % [duree - 0.3, _t.reste, _t.puissance()])
 	await _secondes(0.4)
-	# Depuis la fin, un dixième de seconde : la barre a juste recommencé à se vider.
-	_verifier(not _t.disperse() and _t.reste < reste and _t.reste > reste - 0.01,
+	# Depuis la fin, un instant : la barre a juste recommencé à se vider (moins d'une demi-seconde de fonte).
+	_verifier(not _t.disperse() and _t.reste < reste and _t.reste > reste - _t.fonte() * 0.5,
 		"finie au bout de %.0f s : la barre reprend où elle était (%.3f puis %.3f)" % [duree, reste, _t.reste])
 	await _secondes(1.0)
 	_verifier(_t.reste < reste - 0.02 and _t.puissance() > force, "puis elle se vide, et la puissance remonte")

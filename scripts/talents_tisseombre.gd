@@ -136,8 +136,10 @@ func a(id: String, c: String) -> bool:
 
 
 ## Les nombres du choix pris au point [param id] ; vide : aucun.
+## Dans la forme d'une minute, ce que son « minute » change y passe devant.
 func regle(id: String) -> Dictionary:
-	return point(id)["choix"].get(choix(id), {})
+	var r: Dictionary = point(id)["choix"].get(choix(id), {})
+	return r.merged(r.get("minute", {}), true) if _t != null and _t.minute else r
 
 
 ## Prend [param c] au point [param id] sans passer par l'arbre ("" : aucun). Faux si ce
@@ -225,13 +227,13 @@ func trait_touche(cible: Node3D) -> bool:
 	if a("trait", "jete"):
 		rend = false
 	elif a("trait", "tisseur") and maudite:
-		# Dans la forme, il remonte la barre comme les autres : sans quoi la forme ne tient pas 10 s.
+		# Dans la forme d'une minute, il remonte la barre comme les autres : sans quoi elle ne tient pas 10 s.
 		for m: Dictionary in _t._maudits:
 			if is_instance_valid(m["cible"]) and m["cible"] == cible:
 				m["reste"] = float(_t.reglages()["malediction"]["duree_s"]) * _t._part_de_duree(int(m["charges"]))
 				_joue("trait", "malédiction de %s relancée à %.0f s (%d charge%s), %s" % [_id(cible),
-					m["reste"], m["charges"], "s" if int(m["charges"]) > 1 else "", "la barre du Vide remonte" if _t.en_forme() else "rien de rendu"])
-		rend = _t.en_forme()
+					m["reste"], m["charges"], "s" if int(m["charges"]) > 1 else "", "la barre du Vide remonte" if _t.en_forme() and _t.minute else "rien de rendu"])
+		rend = _t.en_forme() and _t.minute
 	elif a("trait", "percant"):
 		_percer(cible)
 	if a("eclater", "echo") and maudite:

@@ -434,16 +434,20 @@ func _barre() -> void:
 
 
 func _puissance() -> void:
-	var e := await _nouveau("nourrir", "puissance")
-	await _entrer()
-	var lignes := _traces.size()
-	_t._maudire(e)
-	var avant: float = _t._pousse
-	var vraies: float = _t._temps
-	await _secondes(2.05)
-	_verifier(_t._pousse - avant > 0.55 and absf(_t._temps - vraies - 2.05) < 0.1,
-		"deux morsures : 0,3 s de forme en plus chacune (%.2f s), et le temps vrai reste vrai (%.2f s)" % [_t._pousse - avant, _t._temps - vraies])
-	_verifier(_dit(lignes, "nourrir", "puissance", "pousse"), "le journal le dit")
+	for minute: bool in [false, true]:  # la forme d'avant, puis celle d'une minute (son bouton)
+		var e := await _nouveau("nourrir", "puissance")
+		_t.minute = minute
+		await _entrer()
+		var lignes := _traces.size()
+		var par := float(_t.talents.regle("nourrir")["secondes_par_morsure"])
+		_t._maudire(e)
+		var avant: float = _t._pousse
+		var vraies: float = _t._temps
+		await _secondes(2.05)
+		_verifier(_t._pousse - avant > par * 1.8 and absf(_t._temps - vraies - 2.05) < 0.1,
+			"%s : deux morsures, %.1f s de forme en plus chacune (%.2f s), et le temps vrai reste vrai (%.2f s)" % [
+			"une minute" if minute else "d'avant", par, _t._pousse - avant, _t._temps - vraies])
+		_verifier(_dit(lignes, "nourrir", "puissance", "pousse"), "le journal le dit")
 
 
 func _mot() -> void:
@@ -467,6 +471,7 @@ func _mot() -> void:
 
 func _faim() -> void:
 	var e := await _nouveau("nourrir", "faim")
+	_t.minute = true
 	await _entrer()
 	var vues: Array = []
 	var voir := func(quoi: String, part: float) -> void: vues.append([quoi, snappedf(part, 0.001)])
@@ -482,21 +487,25 @@ func _faim() -> void:
 # --- 5. La forme du Vide -----------------------------------------------------------------------
 
 func _tenir() -> void:
-	await _nouveau("forme", "tenir")
-	var lignes := _traces.size()
-	await _entrer()
-	_t._temps = 20.0
-	var p: float = _t.puissance()
-	var f: Dictionary = Tisseombre.reglages()["forme"]
-	var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * 15.0 + float(f["puissance_de_plus"]) * 225.0
-	_verifier(absf(p - attendu) < 0.001, "après 20 s, la puissance de 15 s (×%.3f)" % p)
-	var avant: float = _t.reste
-	await _secondes(1.0)
-	var vide: float = avant - _t.reste
-	var fois := float(TalentsTisseombre.point("forme")["choix"]["tenir"]["fois"])
-	var normal := (float(f["vide_par_s"]) + float(f["vide_de_plus"]) * 20.0 * fois) * fois
-	_verifier(absf(vide - normal) < 0.006, "la barre fond un quart moins vite (%.4f par s, %.4f voulus)" % [vide, normal])
-	_verifier(_dit(lignes, "forme", "tenir"), "le journal le dit")
+	for minute: bool in [false, true]:
+		await _nouveau("forme", "tenir")
+		_t.minute = minute
+		var lignes := _traces.size()
+		await _entrer()
+		_t._temps = 20.0
+		var fois := float(_t.talents.regle("forme")["fois"])
+		var p: float = _t.puissance()
+		var f: Dictionary = Tisseombre.reglages()["forme"]
+		var t := 20.0 * fois
+		var attendu := 1.0 + float(f["puissance_entree"]) + float(f["puissance_par_s"]) * t + float(f["puissance_de_plus"]) * t * t
+		_verifier(absf(p - attendu) < 0.001, "%s : après 20 s, la puissance de %.0f s (×%.3f)" % ["une minute" if minute else "d'avant", t, p])
+		var avant: float = _t.reste
+		await _secondes(1.0)
+		var vide: float = avant - _t.reste
+		var v: Dictionary = Tisseombre.reglages()["forme_d_une_minute" if minute else "forme"]
+		var normal := (float(v["vide_par_s"]) + float(v["vide_de_plus"]) * t) * fois
+		_verifier(absf(vide - normal) < 0.006, "la barre fond %.0f %% moins vite (%.4f par s, %.4f voulus)" % [(1.0 - fois) * 100.0, vide, normal])
+		_verifier(_dit(lignes, "forme", "tenir"), "le journal le dit")
 
 
 func _bruler() -> void:

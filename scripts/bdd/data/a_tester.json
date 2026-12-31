@@ -514,6 +514,13 @@
 					"retour": "/facon normal"
 				},
 				{
+					"id": "forme_minute",
+					"texte": "Forme du Vide, une minute",
+					"commande": "/forme_minute",
+					"trace": "\\[tisseombre\\] forme d'une minute : prête",
+					"retour": "/facon normal"
+				},
+				{
 					"id": "esquive",
 					"fiche": "esquive_parfaite",
 					"texte": "L'esquive parfaite, face à une hache"

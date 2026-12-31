@@ -87,6 +87,7 @@ func _preparer(choix: Dictionary, combien: int) -> Array:
 		var ecart := Vector3(cos(angle), 0.0, sin(angle)) * 3.0 if combien > 1 else Vector3.ZERO
 		ennemis.append(_banc.poser(Vector3(0.0, 0.0, 9.0) + ecart, "squelette_golem" if combien == 1 else "squelette_guerrier"))
 	_facons.prendre("tisseombre")
+	_t.minute = true  # la forme d'une minute, celle du bouton de la carte d'essai
 	_t.talents.oublier_les_forces()
 	for point: String in choix:
 		_t.talents.forcer(point, choix[point])

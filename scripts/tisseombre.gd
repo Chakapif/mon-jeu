@@ -50,6 +50,9 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const ECRAN := "res://scripts/ecran_tisseombre.gd"
 const SIGNES := "res://scripts/signes_tisseombre.gd"
 const TalentsTisseombre := preload("res://scripts/talents_tisseombre.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+## Le bouton « Forme du Vide, une minute » de la carte d'essai.
+const COMMANDE_MINUTE := "forme_minute"
 const CHEMIN := "res://scripts/bdd/data/facons/tisseombre.json"
 const SYSTEME := "tisseombre"
 const NOM := "Tisseombre"
@@ -114,6 +117,9 @@ var _disperse := 0.0          # secondes de Dispersion qui restent
 ## Son arbre : ce que chaque choix change (talents_tisseombre.gd).
 var talents: TalentsTisseombre
 var _par_l_arbre := false     # éveillé par un point de sa branche, sans /facon
+## La forme du Vide d'une minute (« forme_d_une_minute ») : « partout », ou par son bouton sur
+## la carte d'essai, jusqu'au style rendu. Faux : la forme d'avant.
+var minute := false
 
 
 static func actif() -> bool:
@@ -147,6 +153,8 @@ func _ready() -> void:
 	get_node("/root/Sauvegarde").bientot_fermee.connect(partir.bind("jeu quitté"))
 	talents = TalentsTisseombre.new()
 	add_child(talents)
+	minute = _minute_partout()
+	Commandes.ajouter(COMMANDE_MINUTE, "la forme du Vide d'une minute, à l'essai : un héros prêt et un boss debout", _commande_minute)
 	facons.ajouter(SYSTEME, ["tisse ombre", "tisseur d'ombre"], prendre, rendre)
 	_eveiller(false)
 	if _donnees.get("talents") != null:
@@ -154,6 +162,45 @@ func _ready() -> void:
 		# Une façon rendue (/heros style normal) : ses points sont toujours là, il se réveille.
 		facons.change.connect(func(_id: String) -> void: _sur_l_arbre.call_deferred())
 		_sur_l_arbre.call_deferred()
+
+
+func _exit_tree() -> void:
+	Commandes.oublier(COMMANDE_MINUTE)
+
+
+static func _minute_partout() -> bool:
+	return bool(reglages()["forme_d_une_minute"]["partout"])
+
+
+# Sur la carte d'essai seulement : le style, tous ses sorts, vie et mana pleines, aucune
+# recharge, et un boss planté devant, qui ne frappe pas. Jusqu'au style rendu.
+func _commande_minute(_mots: PackedStringArray) -> String:
+	var panneau := get_tree().get_first_node_in_group("panneau_f1")
+	if not actif() or Catalogue._derniere_couche() != "essai" or panneau == null:
+		return "La forme d'une minute ne s'essaie que sur la carte d'essai."
+	talents.tout_su = true
+	var refus: String = get_parent().prendre(SYSTEME)
+	if refus != "":
+		talents.tout_su = false
+		return refus
+	minute = true
+	relire_la_barre()
+	var regle: Dictionary = reglages()["forme_d_une_minute"]
+	var boss: Node3D = panneau.appeler(str(regle["boss"]))
+	boss.set_meta("origine", "forme d'une minute")
+	boss.vitesse = 0.001
+	boss.portee_attaque = 0.0
+	var conduite: Node = boss.get("_vif")
+	if conduite != null:
+		conduite._attente_bond = INF
+		conduite._attente_esquive = INF
+	boss.pv_max = int(regle["boss_vie"])
+	boss.personnage.definir_pv_max(int(regle["boss_vie"]))
+	boss.personnage.definir_pv(int(regle["boss_vie"]))
+	_donnees.personnage.restaurer_tout()
+	_combat._recharges.clear()
+	_noter("forme d'une minute : prête, %s planté devant, %d points de vie" % [boss.name, int(regle["boss_vie"])])
+	return "Forme d'une minute : 1 maudit (relance-la sur lui, elle s'empile), touche 4 pour la forme, et tiens."
 
 
 ## Un point mis dans sa branche suffit, sans /facon : il s'éveille avec les sorts que son arbre
@@ -232,6 +279,9 @@ func rendre() -> void:
 	_donnees.personnage.equipement.rendre()
 	_hud.rendre_la_mana()
 	_eveiller(false)
+	if minute and not _minute_partout():  # le bouton lui avait appris tous ses sorts
+		talents.tout_su = false
+	minute = _minute_partout()
 	_noter("rendormi : plus aucun point dans sa branche" if _par_l_arbre else "style rendu")
 	_par_l_arbre = false
 
@@ -555,7 +605,7 @@ func _ecrire_la_mana() -> void:
 ## Ce que la barre du Vide perd par seconde en ce moment (« vide_par_s », plus « vide_de_plus »
 ## par seconde passée dedans, « La puissance » comprise ; les talents la multiplient).
 func fonte() -> float:
-	var forme: Dictionary = reglages()["forme"]
+	var forme: Dictionary = reglages()["forme_d_une_minute" if minute else "forme"]
 	return (float(forme["vide_par_s"]) + float(forme["vide_de_plus"]) * talents.temps_de_forme(_temps + _pousse)) \
 		* talents.vide_fois()
 
@@ -568,7 +618,7 @@ func _rendre(quoi: String, fois := 1.0) -> void:
 	if figee and _gel <= 0.0:
 		return
 	if en_forme():
-		var part := float(reglages()["remonte"].get(quoi, 0.0)) * fois \
+		var part := float(reglages()["remonte" if minute else "rend"].get(quoi, 0.0)) * fois \
 			* (float(reglages()["abandon"]["rend_fois"]) if etat == Etat.ABANDON else 1.0)
 		if part > 0.0:
 			reste = minf(reste + part, 1.0)
@@ -855,7 +905,7 @@ func _maudire(cible: Node3D, duree := -1.0, empiler := false) -> void:
 		duree = float(regle["duree_s"])
 	for m: Dictionary in _maudits:
 		if is_instance_valid(m["cible"]) and m["cible"] == cible:
-			if empiler:
+			if empiler and minute:
 				m["charges"] = mini(int(m["charges"]) + 1, regle["empile"]["durees_s"].size())
 				m["reste"] = duree * _part_de_duree(int(m["charges"]))
 				empile.emit(cible, int(m["charges"]))
@@ -888,6 +938,8 @@ func charges_de_malediction(cible: Node3D) -> int:
 ## Une morsure de [param m] : la force du sort sans la puissance de la forme, fois ses charges
 ## (sur la valeur de base), fois ce que la forme ajoute pour elle seule (en_forme_par_s).
 func force_de_morsure(m: Dictionary) -> int:
+	if not minute:
+		return force(MALEDICTION)
 	var regle: Dictionary = reglages()["malediction"]
 	var fiche: Dictionary = _donnees.capacite(MALEDICTION)
 	var base: float = _donnees.degats_du_sort(int(fiche["degats"]), fiche, _combat.bonus_degats)
@@ -897,7 +949,7 @@ func force_de_morsure(m: Dictionary) -> int:
 ## Dans la forme : chaque seconde, ses morsures « en_forme_par_s » plus vite et plus fortes,
 ## additionnées, sans plafond. Hors de la forme : 1.
 func _morsures_en_forme() -> float:
-	return 1.0 + float(reglages()["malediction"]["en_forme_par_s"]) * _temps if en_forme() else 1.0
+	return 1.0 + float(reglages()["malediction"]["en_forme_par_s"]) * _temps if en_forme() and minute else 1.0
 
 
 ## Vrai si [param cible] est rongée en ce moment.
@@ -933,7 +985,8 @@ func _mordre(delta: float) -> void:
 		rang += 1
 		m["ou"] = m["cible"].global_position
 		m["reste"] -= delta
-		m["morsure"] -= delta * _morsures_en_forme()  # pas allure() : ce serait compter la forme deux fois
+		# Forme d'une minute : pas allure(), ce serait compter la forme deux fois.
+		m["morsure"] -= delta * (_morsures_en_forme() if minute else allure())
 		if m["morsure"] <= 0.0:
 			m["morsure"] += talents.entre_deux_morsures(m)
 			get_node("/root/Debug").annoncer_coup(MALEDICTION)

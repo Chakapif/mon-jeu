@@ -9,8 +9,8 @@
 	"_forme": "mana_min : ce qu'il faut de mana pour y entrer. Elle se vide de « vide_par_s », plus « vide_de_plus » pour chaque seconde passée dedans. puissance_entree, puis puissance_par_s à chaque seconde, et puissance_de_plus multiplié par le carré des secondes : tenir longtemps paie bien plus, coup automatique compris ; puissance_max ne vaut pas pendant L'Abandon. allure_par_s : les sorts de la branche partent et se rechargent plus vite, jusqu'à allure_max. epuise_s : ensuite, plus aucun sort de la branche. mana_apres : ce qu'il reste, de quoi esquiver et parer.",
 	"forme": {
 		"mana_min": 0.5,
-		"vide_par_s": 0.095,
-		"vide_de_plus": 0.0075,
+		"vide_par_s": 0.04,
+		"vide_de_plus": 0.0035,
 		"puissance_entree": 0.1,
 		"puissance_par_s": 0.015,
 		"puissance_de_plus": 0.001,
@@ -20,8 +20,17 @@
 		"epuise_s": 4.0,
 		"mana_apres": 0.05
 	},
-	"_rend": "Hors de la forme, la part de la mana rendue par un trait qui touche, et par chaque morsure d'une malédiction (dans la forme : « remonte »). morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
-	"_remonte": "Dans la forme du Vide, la part de la barre que remonte chaque sort : un trait qui touche, une malédiction posée ou empilée (Déferlante aussi), chaque morsure (des « morsures_comptees » premiers maudits), Dernier mot qui tue. Réglé, sans talent, pour : ne rien faire, 8 s ; un joueur moyen, 25 à 30 s ; sans une erreur, une minute ; au-delà, personne ne tient (vide_par_s et vide_de_plus de « forme » vont avec). Provisoire.",
+	"_rend": "La part rendue par un trait qui touche, et par chaque morsure d'une malédiction : hors de la forme, de la mana ; dans la forme d'avant, de la barre (dans celle d'une minute : « remonte »). morsures_comptees : au plus autant d'ennemis maudits en rendent à la fois.",
+	"_forme_d_une_minute": "La forme du Vide d'une minute, à l'essai. « partout » à false : elle n'entre que sur la carte d'essai, par le bouton « Forme du Vide, une minute » de « À tester » (/forme_minute), jusqu'au style rendu ; partout ailleurs, histoire comprise, la forme d'avant. À true : partout. Elle fond de « vide_par_s » et « vide_de_plus » (à la place de ceux de « forme »), chaque sort la remonte (« remonte »), la malédiction s'y empile (« empile ») et ses morsures y vont plus vite et plus fort (« en_forme_par_s ») au lieu de suivre la puissance et l'allure ; les talents prennent leur « minute » (talents_tisseombre.json). Le bouton pose « boss » planté devant le héros, « boss_vie » points de vie, qui ne frappe pas. « chiffres » : la dernière mesure (outils/pilote_forme_tisseombre.gd), contre un boss, trois charges, à 20, 40 et 60 s : dégâts et vie rendue par seconde. Provisoire.",
+	"forme_d_une_minute": {
+		"partout": false,
+		"vide_par_s": 0.1125,
+		"vide_de_plus": 0.0035,
+		"boss": "squelette_golem",
+		"boss_vie": 300000,
+		"chiffres": [[20, 911, 610], [40, 1840, 1302], [60, 2792, 2254]]
+	},
+	"_remonte": "Dans la forme d'une minute, la part de la barre que remonte chaque sort : un trait qui touche, une malédiction posée ou empilée (Déferlante aussi), chaque morsure (des « morsures_comptees » premiers maudits), Dernier mot qui tue. Réglé, sans talent, pour : ne rien faire, 8 s ; un joueur moyen, 25 à 30 s ; sans une erreur, une minute ; au-delà, personne ne tient (vide_par_s et vide_de_plus de « forme_d_une_minute » vont avec). Provisoire.",
 	"remonte": {
 		"trait_du_vide": 0.29,
 		"malediction": 0.05,
@@ -33,7 +42,7 @@
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
-	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ». empile : relancée par le joueur sur un ennemi déjà maudit (le sort, Double, Déferlante), une charge de plus, 3 au plus : son temps repart à « durees_s » de la charge (pour une malédiction de « duree_s » ; Double, moitié), ses morsures font « degats_fois » de la valeur de base. Contagion, voisins, Éclatement, brume : une malédiction neuve, sans charge de plus. Tisseur : le temps de ses charges repart. en_forme_par_s : dans la forme du Vide, chaque seconde, ses morsures autant plus vite et plus fortes, additionné, sans plafond ; elles ne suivent ni « allure » ni « puissance », pour ne pas compter deux fois. Tout retombe en sortant. Provisoire.",
+	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ». empile (forme d'une minute seulement, elle change la puissance) : relancée par le joueur sur un ennemi déjà maudit (le sort, Double, Déferlante), une charge de plus, 3 au plus : son temps repart à « durees_s » de la charge (pour une malédiction de « duree_s » ; Double, moitié), ses morsures font « degats_fois » de la valeur de base. Contagion, voisins, Éclatement, brume : une malédiction neuve, sans charge de plus. Tisseur : le temps de ses charges repart. en_forme_par_s : dans la forme d'une minute, chaque seconde, ses morsures autant plus vite et plus fortes, additionné, sans plafond ; elles ne suivent ni « allure » ni « puissance », pour ne pas compter deux fois. Tout retombe en sortant. Provisoire.",
 	"malediction": {
 		"duree_s": 6.0,
 		"toutes_les_s": 1.0,
@@ -119,7 +128,7 @@
 		{
 			"id": "malediction",
 			"nom": "Malédiction",
-			"explication": "Ronge l'ennemi pendant 6 s, une fois par seconde. Relancée sur lui, elle s'empile : 9 s et 1,5 fois plus fort, puis 12 s et 2 fois. S'il meurt, elle passe à deux voisins. Dans la forme du Vide, elle mord 5 % plus vite et plus fort à chaque seconde. Ce qu'elle ronge te revient en vie.",
+			"explication": "Ronge l'ennemi pendant 6 s, une fois par seconde. S'il meurt, elle passe à deux voisins. Ce qu'elle ronge te revient en vie.",
 			"icone": "res://assets/icones/tisseombre/malediction.svg",
 			"type": "magique",
 			"cout_mana": 20,
