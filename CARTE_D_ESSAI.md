@@ -163,6 +163,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
 | La bombe de choc, la charge et la flèche explosive mettent à terre | jouable |
+| Gnipa, le monde de glace | jouable |
 | Regarder un modèle du jeu, avec /montrer | jouable |
 | Mort du héros | jouable |
 | La muraille et le chemin du lac | jouable |
@@ -2848,6 +2849,22 @@ Un ennemi pris dans une bombe de choc, une charge du chevalier ou une flèche ex
 | Ce que dit la charge du chevalier | Fonce sur {distance} m, blesse et repousse tout. Contre un mur, l'ennemi est étourdi. S'arrête au bord d'un vide. | Fonce sur {distance} m, blesse et renverse tout. Un mur fait plus mal à l'ennemi. S'arrête au bord d'un vide. | `scripts/bdd/data/capacites.json` |
 | La flèche explosive met à terre | — | true | `scripts/bdd/data/capacites.json` |
 | Ce que dit la flèche explosive | Se plante, puis explose après {meche_s} s et repousse à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | Se plante, puis explose après {meche_s} s et renverse tout à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite. | `scripts/bdd/data/capacites.json` |
+
+## Gnipa, le monde de glace
+
+**État** : jouable (suivi : [#556](https://github.com/Chakapif/mon-jeu/issues/556))
+
+Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au fond, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /monde gnipa. Attirer les squelettes sur la glace bleue et les repousser (Charge, coup puissant) vers une pierre ou une crevasse. Clic droit sur le mort du navire pour l'écouter. Retour : le portail derrière l'arrivée, ou /monde seul.
+- **Pour le mettre dans le jeu** : Le lieu s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de fois plus loin sur la glace | 3 | 3 | `scripts/bdd/data/mondes/gnipa/monde.json` |
+| Part de vie perdue contre une pierre | 0.25 | 0.25 | `scripts/bdd/data/mondes/gnipa/monde.json` |
+| Part de vie que coûte une crevasse au héros | 0.2 | 0.2 | `scripts/bdd/data/mondes/gnipa/monde.json` |
 
 ## Regarder un modèle du jeu, avec /montrer
 
