@@ -15,6 +15,7 @@ extends RefCounted
 ##     mains.lacher_tout()
 ## Chaque geste qui compte (sort, parade, dash, saut, clic) a sa ligne au journal du pilote.
 
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const DEPLACEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const TOLERANCE_RAD := 0.06
 const TOUR_MAX_RAD_S := 14.0     # un coup de souris : vite, mais pas d'un coup
@@ -58,6 +59,7 @@ func noter(texte: String) -> void:
 func tic(delta: float) -> void:
 	livrer()  # ce qu'un module aurait envoyé à l'image d'avant sans le livrer
 	_verifier_les_sorts()
+	_descendre_du_dragon(delta)
 	for action: String in _a_lacher.keys():
 		_a_lacher[action] -= 1
 		if _a_lacher[action] <= 0:
@@ -412,8 +414,7 @@ func designer(cible: Node3D) -> bool:
 	var ecran := camera.unproject_position(point)
 	if not joueur().get_viewport().get_visible_rect().has_point(ecran):
 		return false
-	_cliquer_droit(ecran, "désigne %s" % cible.name)
-	return true
+	return _cliquer_droit(ecran, "désigne %s" % cible.name)
 
 
 func cible_actuelle() -> Node3D:
@@ -444,16 +445,66 @@ func perdre_la_cible() -> void:
 	_cliquer_droit(ecran, "clic dans le vide : plus de cible")
 
 
-func _cliquer_droit(ecran: Vector2, pourquoi: String) -> void:
+## Faux : son dragon est sous le curseur (il change de forme, le joueur le voit), et ce clic
+## l'aurait fait monter dessus en plein combat.
+func _cliquer_droit(ecran: Vector2, pourquoi: String) -> bool:
+	if _dragon_sous(ecran):
+		noter("%s : pas de clic, son dragon est devant" % pourquoi)
+		return false
 	var etait_tenu := _droit_tenu
 	if etait_tenu:
 		_lacher_le_droit()
 		_file.append(func() -> void: pass)  # une image entre le glissé et le clic
 	_file.append(func() -> void: _glisser(Vector2.ZERO, ecran))
-	_file.append(func() -> void: _bouton(MOUSE_BUTTON_RIGHT, true, ecran))
+	_file.append(func() -> void:
+		if _dragon_sous(ecran):  # il bouge : il est passé devant depuis
+			_file.clear()
+			noter("clic retenu : son dragon est passé devant")
+			return
+		_bouton(MOUSE_BUTTON_RIGHT, true, ecran))
 	_file.append(func() -> void: _bouton(MOUSE_BUTTON_RIGHT, false, ecran))
 	_gestes += 1
 	noter("%s (clic droit en %.0f, %.0f)" % [pourquoi, ecran.x, ecran.y])
+	return true
+
+
+# --- Son dragon --------------------------------------------------------------------------
+
+## Le dragon né de l'œuf suit le héros jusque dans l'arène. En selle, ni parade, ni esquive, ni
+## potion : le héros y est resté 140 s, et il est mort avec trente potions (051168).
+const AUTOUR_DU_CLIC := [Vector2.ZERO, Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30), Vector2(0, -30)]
+const REDEMANDE_S := 2.0
+var _en_selle_s := 0.0
+
+
+func _dragon() -> Node3D:
+	return joueur().get_tree().get_first_node_in_group("dragon_allie") as Node3D
+
+
+func _dragon_sous(ecran: Vector2) -> bool:
+	var dragon := _dragon()
+	return dragon != null and dragon.a_portee() and AUTOUR_DU_CLIC.any(func(ecart: Vector2) -> bool:
+		return ToucheFouiller.sous(joueur(), ecran + ecart) == dragon)
+
+
+# F : le dragon se pose, le héros met pied à terre. Pas au-dessus du vide.
+func _descendre_du_dragon(delta: float) -> void:
+	var dragon := _dragon()
+	if dragon == null or not dragon.en_selle:
+		_en_selle_s = 0.0
+		return
+	_en_selle_s += delta
+	if _en_selle_s < 0.8 or not _sol_dessous():
+		return
+	if fouiller():
+		_en_selle_s = 0.8 - REDEMANDE_S
+		noter("en selle en plein combat : il descend de son dragon")
+
+
+func _sol_dessous() -> bool:
+	var ici := joueur().global_position
+	return not joueur().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		ici + Vector3.UP, ici + Vector3.DOWN * 30.0, 1, [joueur().get_rid()])).is_empty()
 
 
 func fouiller() -> bool:
