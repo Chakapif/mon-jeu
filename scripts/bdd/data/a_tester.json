@@ -501,7 +501,6 @@
 					"id": "arene_a_la_derive",
 					"texte": "Jamais vu : l'arène à la dérive, vide",
 					"commande": "/monde arene_vide",
-					"retour": "/monde",
 					"trace": "\\[monde\\] arrivé dans « arene_vide »"
 				},
 				{

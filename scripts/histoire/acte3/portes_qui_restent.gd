@@ -4,7 +4,8 @@ extends Node
 ## =============================================================================
 ## Décor de 12_le_visiteur.json, dès que Morvan est parti. Ses portes sont posées par sa scène
 ## (visiteur.gd) et s'en allaient avec la carte : ici, elles reviennent quand le héros est
-## dans la cour, au même endroit (« cour »), s'il n'y en a pas déjà.
+## dans la cour, au même endroit (« cour »), s'il n'y en a pas déjà. Sur la carte d'essai seulement :
+## le grand siège n'a pas cette cour.
 
 const PortailsDeMorvan := preload("res://scripts/histoire/acte3/portails_de_morvan.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
@@ -28,6 +29,8 @@ func _process(delta: float) -> void:
 	_attente = 1.0
 	var carte := get_parent()  # celle où la scène de Morvan pose les siennes (histoire.gd)
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	if str(get_node("/root/Sauvegarde").carte) not in ["", "essai"]:
+		return
 	if heros == null or carte.has_node(PortailsDeMorvan.NOM) or PassageMonde.de(heros).ailleurs():
 		return
 	var vers := _cour - heros.global_position
@@ -35,4 +38,4 @@ func _process(delta: float) -> void:
 	if vers.length() > _cour_m:
 		return
 	PortailsDeMorvan.poser(carte, _deroulement, _cour, vers.normalized() if vers.length() > 1.0 else Vector3.FORWARD)
-	get_node("/root/Debug").noter("histoire", "les portes de Morvan sont toujours dans la cour")
+	get_node("/root/Debug").noter("histoire", "les portes de Morvan sont toujours dans la cour : %d" % carte.get_node(PortailsDeMorvan.NOM).portails.size())

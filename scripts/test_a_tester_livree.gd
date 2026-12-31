@@ -138,6 +138,8 @@ func _lancer() -> void:
 		_verifier(sur_place and (ligne["commande"] == "" or dit != "" and refus.is_empty()), "%s : %s %s" % [ligne["id"], ligne["commande"], dit.get_slice("\n", 0)])
 		if ligne["retour"] != "":
 			await _revenir(ligne, chat)
+		if String(ligne["commande"]).begins_with("/monde "):
+			await _voyager(ligne, chat)
 		chat.lancer("/stop", "un test")
 		chat.lancer("/degats normal", "un test")
 		await _images(30)
@@ -307,6 +309,24 @@ func _essayer_le_siege(voulues: Array) -> void:
 	_verifier(_rangees() == ids, "sans lui, celle du siège revient")
 	await _passer("siege_revenir")
 	_verifier(root.get_node("Sauvegarde").carte == "essai" and _panneau.liste.sorte == Liste.LIVREE and _panneau._contenu.has_node(ESSAYEE), "« Revenir » ramène à la carte d'essai et à sa liste")
+
+
+# Un autre monde : il y arrive derrière l'écran noir, il y a un portail pour en revenir, et la carte est rendue.
+func _voyager(ligne: Dictionary, chat: Node) -> void:
+	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(get_first_node_in_group("joueur"))
+	for i in 600:
+		if passage.ailleurs() and not passage._en_route:
+			break
+		await physics_frame
+	var arrive: bool = passage.ailleurs()
+	var fiche: Dictionary = passage.mondes().get(passage.nom, {})
+	_verifier(arrive and not fiche.get("portail", {}).is_empty(), "%s : arrivé dans « %s », avec son portail de retour" % [ligne["id"], passage.nom])
+	chat.lancer("/monde", "un test")
+	for i in 600:
+		if not passage.ailleurs() and not passage._en_route:
+			break
+		await physics_frame
+	_verifier(arrive and not passage.ailleurs(), "%s : revenu sur la carte" % ligne["id"])
 
 
 # « Revenir » défait la ligne : sur elle, ou seul à l'écran si le combat cache la liste.
