@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**146 choses : 87 sur le chemin de l'histoire, 28 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 89 sur le chemin de l'histoire, 26 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -34,7 +34,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 — le vieux roi sur son trône : quête 9, après Thibault | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros | 2 — coffre : le coffre du héros, dans le donjon, après le mur des noms ; le toit reste à relier (quête 9) ; quête 9 : après Thibault : le vieux roi dans la grande salle, puis le souffle du toit ; faits ou laissés | dans l'histoire | par la quête 2 |  |
 | La tour ouverte et son canon | 4 — canon : du haut de la tour, il porte vers la côte du phare | dans l'histoire | par la quête 4 |  |
-| Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
+| Les tours du dôme et leurs cristaux | 15 — la tour du dôme au bord de la route : monter jusqu'au cristal (laissée après 60 s) | dans l'histoire | par la quête 15 |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |
@@ -53,7 +53,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le tumulus | 9 | dans l'histoire | par la quête 9 |  |
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
-| Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
+| Le retour du sorcier et son portail | 15 — sur la route du retour, il revient à l'approche du héros et ouvre son portail ; entre qui veut, à tout niveau | dans l'histoire | par la quête 15 — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
 | La tombe du géant | 8 — en sortant du cercle des orages, l'allée de feux : aux pieds du géant, ou laissée | dans l'histoire | par la quête 8 — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. |  |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train | 3 — halte : le chauffeur parle, sur le chemin du village | dans l'histoire | par la quête 3 — Au sud-est du château. |  |
@@ -117,7 +117,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Ton fantôme, celui d'avant |  | partout | en mourant |  |
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Aucune bête choisie en galerie : le cerf est parti (65158eaf4a) et troupeau.gd n'a plus de modèle. Sa place au lac reste vide tant qu'un cerf animé n'est pas pris ; rien n'est posé (quête 13). |
 | Les mannequins de Roland | 10 — paille | dans l'histoire | par la quête 10 — Roland veut voir le bras du héros avant l'armée. |  |
-| L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe ; posé devant un feu de camp, il éclot. |  |
+| L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe (quête 14) ; à la quête 15, il se couve devant le feu de la forteresse, et éclot. |  |
 | Le dragon devenu grand, à monter | 16 — dragon | dans l'histoire | par la quête 16 — Né de l'œuf de la quête 14 ; la quête 16 commence par le monter (une chose prise sur le chemin : sans dragon, ou arrivé au pied de l'escalier sans monter, elle passe). Choix provisoire. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
 
