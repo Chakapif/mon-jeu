@@ -89,6 +89,11 @@ def garder():
     subprocess.run(["tar", "cf", "essai.tar", "essais", "relais"], stderr=subprocess.DEVNULL)
 
 
+# Ce que cette preuve a joué : le jeu, l'outil et les modules, écrits par le dépôt, et l'empreinte des scripts eux-mêmes.
+scripts = sorted(glob.glob("outils/pilote_combats/**/*.gd", recursive=True) + glob.glob("outils/pilote_alpha.*") + glob.glob("outils/pilote_choses.gd"))
+somme = hashlib.sha256(b"".join(open(f, "rb").read() for f in scripts)).hexdigest()[:12]
+ecrit = open("outils/pilote_assemblage.txt").read().strip() if os.path.exists("outils/pilote_assemblage.txt") else "pas écrit par le dépôt"
+dire(f"ASSEMBLAGE | {ecrit} | {len(scripts)} scripts du pilote, empreinte {somme} | STRICT={int(STRICT)} JOUEURS={int(JOUEURS)} VITE={int(VITE)}")
 fini = ""
 while not fini:
     for n in range(1, ensemble + 1):
