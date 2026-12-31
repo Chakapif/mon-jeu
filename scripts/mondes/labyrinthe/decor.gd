@@ -297,7 +297,7 @@ func _bassin() -> void:
 	var eau := nappe([Rect2(-2.7, -2.7, 5.4, 5.4)], noire)
 	eau.position = ou + Vector3.UP * 0.34
 	add_child(eau)
-	_coffre(ou + Vector3(6.2, 0, -6.2), -PI / 4.0)
+	_coffre("CoffreDuBassin", ou + Vector3(6.2, 0, -6.2), -PI / 4.0)
 
 
 # Quatorze jeunes gens envoyés ici, et jamais revenus : en cercle, dos à dos. Un seul, au
@@ -350,11 +350,13 @@ func _parvis() -> void:
 			var ou := Vector3(x, _sol, -dz + z)
 			_semer("pilier", _murs.pierre, Transform3D(_tourne(z, Vector3(0.8, 1.0, 0.8)), ou))
 			_boite(ou, Vector3(2.0, _murs.haut + 0.7, 2.0))
-	_coffre(Vector3(17.5, _sol, -dz - 24.0), -PI / 2.0)
+	_coffre("CoffreDuParvis", Vector3(17.5, _sol, -dz - 24.0), -PI / 2.0)
 
 
-func _coffre(ou: Vector3, cap: float) -> void:
+# [param nom] : son contenu fixe, dans butin.json (« coffre:<nom> »).
+func _coffre(nom: String, ou: Vector3, cap: float) -> void:
 	var coffre: Node3D = Coffre.instantiate()
+	coffre.name = nom
 	coffre.position = ou
 	coffre.rotation.y = cap
 	coffre.get_node("Modele").free()
