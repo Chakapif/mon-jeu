@@ -273,6 +273,9 @@ func _cerveau() -> void:
 			_mains.cibler(lui, 1.0)
 			return
 		_penser("tirer")
+		if _menaces(10.0).is_empty() and _mains.vise(lui) and _mains.incanter("boule_de_feu"):
+			_mains.tourner_vers(lui.global_position)
+			return
 		_tirer(lui)
 		return
 	_faire(_choisir())

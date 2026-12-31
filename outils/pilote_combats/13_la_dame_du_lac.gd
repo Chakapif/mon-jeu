@@ -237,8 +237,36 @@ func _cerveau() -> void:
 	if Etourdissement.est_etourdi(_heros) or not is_instance_valid(_duel.cethiel):
 		return
 	if not _parer_les_runes() and not _esquiver():
-		_tirer_sur_elle()
+		if not _preparer_la_boule():
+			_tirer_sur_elle()
 
+
+# La boule de feu fait trois fois le tir puissant, mais demande une seconde et demie sans
+# bouger : seulement quand rien n'est annoncé sur lui, ni runes en route, et elle à portée.
+func _preparer_la_boule() -> bool:
+	var cible: Node3D = _duel.couvee.a_abattre()
+	if cible == null:
+		cible = _duel.cethiel
+	var ici := _heros.global_position
+	if not _mains.vise(cible) or not _mains.en_vue(cible) or cible.global_position.distance_to(ici) > 36.0 \
+			or _runes_dans() < 2.2 or _dans_le_feu(ici, 1.2) or _zones().any(func(z: Array) -> bool: return z[1].call(ici)):
+		return false
+	# Trop près d'elle, le coup de pied arrive avant la fin ; roche ouverte, elle ne frappe pas.
+	if not _duel.est_ouverte() and _duel.cethiel.distance_bord(ici) < 8.0:
+		return false
+	if not _mains.incanter("boule_de_feu"):
+		return false
+	_mains.tourner_vers(cible.global_position)
+	return true
+
+
+# Secondes avant la prochaine salve de runes en route ; INF : aucune.
+func _runes_dans() -> float:
+	var dans := INF
+	for runes: Node in _arbre.get_nodes_in_group(&"runes_boss"):
+		if runes.salve_en_cours():
+			dans = minf(dans, float(runes._salve_dans))
+	return dans
 
 # --- Ce qu'il voit (recopié de pilote_dragons.gd, en lecture seule) -----------------------
 
@@ -504,6 +532,7 @@ func _tirer(cible: Node3D = null) -> void:
 	if cible == null:
 		cible = _duel.cethiel
 	_mains.tourner_vers(cible.global_position)
+	_mains.lancer("pluie_fleches_elfe")
 	_mains.lancer("coup_puissant")
 	_mains.lancer("fleche_explosive")
 	_mains.lancer("tir_en_eventail")

@@ -235,6 +235,10 @@ func _cerveau() -> void:
 			_mains.cibler(cible, 1.0)
 			_mains.tourner_vers(cible.global_position)
 			return
+		# Personne à moins de quinze mètres : le temps d'une boule de feu, son plus gros coup.
+		if _proches(15.0).is_empty() and _mains.vise(cible) and _mains.incanter("boule_de_feu"):
+			_mains.tourner_vers(cible.global_position)
+			return
 		_tirer(cible)
 
 

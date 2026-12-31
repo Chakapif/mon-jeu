@@ -142,6 +142,24 @@ func lancer(id_sort: String) -> bool:
 	return true
 
 
+## Un sort qui se prépare sans bouger (la boule de feu : le plus gros coup de la barre à
+## l'arbalète). À appeler à la place des déplacements de l'image. Vrai : il s'arrête, le lance
+## ou le prépare, et il ne faut rien demander d'autre. Faux : pas dans la barre, ou pas prêt.
+func incanter(id_sort: String) -> bool:
+	var combat := heros.get_node_or_null("CombatJoueur")
+	if combat == null:
+		return false
+	if combat.incante():
+		return true
+	if case_de(id_sort) < 0 or not pret(id_sort) or combat.en_action() or combat.bouclier_leve():
+		return false
+	for action: String in MOUVEMENTS:
+		if bool(_tenues.get(action, false)):
+			return true  # cette image lâche les touches, la suivante le lance
+	lancer(id_sort)
+	return true
+
+
 ## La roulade arrière (un talent de l'elfe : 6 m en arrière, sans se retourner), si elle est
 ## dans la barre, prête, et que la place où il retombe est hors de [param zones]
 ## (coups_annonces) et praticable. Vrai si elle part : la sortie quand le coup vient de devant.
