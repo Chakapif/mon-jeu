@@ -4,7 +4,9 @@ shader_type spatial;
 // Les marques (sol_lande.gd) la couchent sous une annonce d'attaque, ou la brûlent.
 // La même lumière que le sol (diffuse_lambert, normale vers le haut) : sous un autre soleil, l'herbe et le
 // sol lointain gardent la même clarté. Elle se calcule par coin : la normale est la même partout.
-render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled, vertex_lighting;
+// Sommets écrits droit dans le monde (world_vertex_coords) : plus d'inverse de MODEL_MATRIX par coin.
+// Le tapis n'est fait que de déplacements (sol_lande.gd, _tapis) : la forme d'ici est VERTEX moins sa place.
+render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled, vertex_lighting, world_vertex_coords;
 #include "res://scripts/monde/chemins.gdshaderinc"
 uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hauteurs : filter_linear, repeat_disable;
@@ -70,6 +72,10 @@ void vertex() {
 	float ech = taille * mix(0.55, 1.45, a * a) * presence * rase;
 	float de_la_vue = distance(p, CAMERA_POSITION_WORLD.xz) * mix(0.8, 1.2, b); // jamais toutes à la même distance
 	if (UV2.x > 1.5 && de_la_vue > allegee.x || UV2.x > 0.5 && de_la_vue > allegee.y) { ech = 0.0; }
+	if (ech == 0.0) { // rien à dessiner : le rectangle se réduit à un point, comme avant, sans le reste du calcul
+		VERTEX = vec3(p.x, h, p.y);
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	} else {
 	float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
 	float d = alea(cle + 2.2);
 	COLOR.rgb *= d < part_verte * 2.0 * tache ? vert_gris : (d > 1.0 - part_rousse * 2.0 * (1.0 - tache) ? roux : paille);
@@ -85,7 +91,7 @@ void vertex() {
 	// Le rectangle s'arrête au plus haut brin de la plante : le vide au-dessus coûtait sans se voir.
 	float plante = floor(e * 3.999);
 	float vide = plante < 0.5 ? 0.17 : (plante < 1.5 ? 0.09 : (plante < 2.5 ? 0.43 : 0.05));
-	vec3 v = VERTEX * vec3(1.0, 1.0 - 0.9 * couchee - 0.6 * brulee, 1.0) * (UV.y < 0.5 ? vec3(1.0, 1.0 - vide, 1.0) : vec3(1.0));
+	vec3 v = (VERTEX - MODEL_MATRIX[3].xyz) * vec3(1.0, 1.0 - 0.9 * couchee - 0.6 * brulee, 1.0) * (UV.y < 0.5 ? vec3(1.0, 1.0 - vide, 1.0) : vec3(1.0));
 	UV.y = max(UV.y, vide);
 	v.xz = r * v.xz;
 	v *= ech;
@@ -95,16 +101,19 @@ void vertex() {
 	// chaque coin suit le sol sous lui : dans une pente, aucun pied en l'air
 	h = textureLod(hauteurs, (p + v.xz - zone_relief.xy) / zone_relief.zw, 0.0).r;
 	vec3 w = vec3(p.x, h - 0.02 - 0.085 * ech, p.y) + v;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
-	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * vec3(0.0, 1.0, 0.0)); // comme le sol
+	VERTEX = w;
+	NORMAL = vec3(0.0, 1.0, 0.0); // comme le sol
 	UV.x = (plante + UV.x) * 0.25;
 	COLOR.rgb *= mix(0.75, 1.2, m.a) * mix(0.85, 1.15, b);
+	}
 }
 void fragment() {
-	vec4 c = texture(image, UV, -1.0); // un peu plus net que ce que Godot choisirait
 	// Les brins partent de hauteurs différentes et se séparent vers le pied : jamais de barre posée sur le sol.
+	// Ce test-là d'abord : sous le pied d'un brin, l'image n'est pas lue.
 	float brin = alea(vec2(floor(UV.x * 260.0), 3.0));
-	if (pied > 0.72 + 0.28 * brin || c.a < 0.46 + 0.35 * smoothstep(0.60, 0.95, pied)) { discard; }
+	if (pied > 0.72 + 0.28 * brin) { discard; }
+	vec4 c = texture(image, UV, -1.0); // un peu plus net que ce que Godot choisirait
+	if (c.a < 0.46 + 0.35 * smoothstep(0.60, 0.95, pied)) { discard; }
 	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	vec3 v = mix(vec3(g), c.rgb, couleur) * teinte * COLOR.rgb * lumiere * mix(0.45, 1.15, smoothstep(0.03, 0.30, g));
 	v /= 1.0 + 1.5 * dot(v, vec3(0.3, 0.59, 0.11)); // retient les brins clairs, sans les aplatir

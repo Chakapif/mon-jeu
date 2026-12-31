@@ -162,6 +162,9 @@ func _matiere(shader: Shader, r: Dictionary) -> ShaderMaterial:
 	var matiere := ShaderMaterial.new()
 	matiere.shader = shader
 	for cle: String in r:
+		if cle == "priorite":  # l'ordre de dessin, pas une valeur du shader
+			matiere.render_priority = int(r[cle])
+			continue
 		var valeur: Variant = r[cle]
 		if valeur is String:
 			valeur = load(valeur if valeur.begins_with("res://") else reglages["dossier"] + MarcheVersLeNord.image(valeur))
