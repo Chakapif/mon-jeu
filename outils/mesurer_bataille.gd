@@ -2,11 +2,12 @@ extends SceneTree
 ## =============================================================================
 ## mesurer_bataille.gd — Ce que coûte le grand siège en pleine bataille, image par image
 ## =============================================================================
-##   godot --headless --fixed-fps 60 --path . -s res://outils/mesurer_bataille.gd [-- images=1200]
+##   godot --headless --fixed-fps 60 --path . -s res://outils/mesurer_bataille.gd [-- images=1200 hommes=0.5 vrais=8 pres=16]
 ## Une carte vide ne dit rien de la bataille : ici le héros est au milieu, à trois moments de la nuit (les
 ## échelles, le mur tombé, la herse baissée), et chaque image est chronométrée. Sans fenêtre : le calcul seul, pas
 ## le dessin. À jouer sur la version d'avant et sur la neuve, en même temps et sur la même machine : seul l'écart
 ## compte. Le « témoin » (un calcul fixe) dit si la machine était occupée.
+## « hommes » : la part des nôtres gardée ; « vrais », « pres » : debout_max et vrai_m de nuit.json. Pour choisir.
 ## Une ligne « BATAILLE » par moment, puis la moyenne. Tout s'y lit : images lentes, hommes et ennemis debout.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -15,6 +16,7 @@ const MOMENTS := [["echelles", 110.0, Vector3(0.0, 10.0, 0.0)], ["breche", 60.0,
 
 var _nuit: Node3D
 var _heros: Node3D
+var _doses := {}
 
 
 func _initialize() -> void:
@@ -26,6 +28,8 @@ func _tout() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("images="):
 			images = a.get_slice("=", 1).to_int()
+		elif "=" in a:
+			_doses[a.get_slice("=", 0)] = a.get_slice("=", 1).to_float()
 	root.get_node("Sauvegarde").actif = false
 	change_scene_to_file(Cartes.CARTES["grand_siege"]["scene"])
 	for i in 3600:
@@ -36,6 +40,7 @@ func _tout() -> void:
 		await physics_frame
 	_nuit = current_scene.nuit
 	_heros = get_first_node_in_group("joueur")
+	_doser()
 	var somme := 0.0
 	for m: Array in MOMENTS:
 		_nuit.aller_au_moment(PackedStringArray([m[0]]))
@@ -80,3 +85,16 @@ func _temoin() -> float:
 	for i in 100000:
 		x += sqrt(float(i))
 	return (Time.get_ticks_usec() - debut) / 1000.0 + x * 0.0
+
+
+func _doser() -> void:
+	var r: Dictionary = _nuit.reglages
+	if _doses.has("hommes"):
+		var d: Dictionary = r["defenseurs"]
+		for quoi: String in ["places", "archers", "reserve", "porte"]:
+			if d.has(quoi):
+				d[quoi] = d[quoi].slice(0, roundi(d[quoi].size() * _doses["hommes"]))
+	if _doses.has("vrais"):
+		r["debout_max"] = int(_doses["vrais"])
+	if _doses.has("pres") and r.has("flot"):
+		r["flot"]["vrai_m"] = _doses["pres"]
