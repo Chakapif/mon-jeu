@@ -77,7 +77,7 @@ func _lancer() -> void:
 		for k in DISTANCES.size():
 			# Une autre tornade et une autre direction à chaque vue : du lac, de la rive, de côté.
 			var une: Node3D = _tornades.vives()[(k + (3 if nuit else 0)) % _tornades.vives().size()]
-			var dehors := ((une.pied() - centre) * Vector3(1, 0, 1)).normalized()
+			var dehors: Vector3 = ((une.pied() - centre) * Vector3(1, 0, 1)).normalized()
 			var angle := atan2(dehors.x, dehors.z) + k * TAU / 3.0 + (PI / 3.0 if nuit else 0.0)
 			await _vue_en_vol(une, DISTANCES[k], angle, "%s-%03dm" % ["nuit" if nuit else "jour", int(DISTANCES[k])])
 		if not nuit:
