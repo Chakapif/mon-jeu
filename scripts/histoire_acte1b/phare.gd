@@ -623,6 +623,10 @@ func _ecrire_sur_le_mur() -> void:
 		ecrit.double_sided = false
 		ecrit.shaded = true
 		ecrit.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS  # dans la pierre : rien ne passe devant ce qui est devant
+		# Collé au mur du dedans : son ombre ne se voit pas, et de dehors on ne le voit pas. Sans eux,
+		# soixante écrits se dessinaient de toute la carte (lenteur du 31/12).
+		ecrit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ecrit.visibility_range_end = float(fiche.get("vu_jusqu_m", 28.0))
 		add_child(ecrit)
 		ecrit.basis = Basis.looking_at(radial, Vector3.UP)  # lisible du dedans
 		ecrit.position = radial * (dedans - 0.006) + Vector3(-radial.z, 0.0, radial.x) * u + Vector3.UP * y
@@ -661,7 +665,7 @@ func _ecrire_sur_le_mur() -> void:
 	bougie.position = flamme.position + Vector3.UP * 0.05
 	add_child(bougie)
 	_bougie = bougie
-	_noter("phare : « %s » écrit %d fois sur %d" % [texte, ecrits, int(fiche["fois"])])
+	_noter("phare : « %s » écrit %d fois sur %d, vus à %.0f m au plus, sans ombre" % [texte, ecrits, int(fiche["fois"]), float(fiche.get("vu_jusqu_m", 28.0))])
 
 
 # --- Le gardien ----------------------------------------------------------------------
