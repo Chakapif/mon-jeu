@@ -270,7 +270,9 @@ static func detail_de(id: String) -> String:
 
 ## En haut de la liste : où vont les ✓, les ✗ et les remarques. Un seul fichier à envoyer.
 func fichier_du_journal() -> String:
-	var journal: Node = get_node("/root/Debug").module("log")
+	# La carte se referme : le panneau n'est déjà plus dans l'arbre.
+	var debug := get_node_or_null("/root/Debug") if is_inside_tree() else null
+	var journal: Node = debug.module("log") if debug != null else null
 	if journal == null:
 		return "Journal éteint : ✓ et ✗ restent dans la liste"
 	return "✓, ✗ et remarques : logs/%s" % journal.chemin_a_cote("partie_", ".log").get_file()

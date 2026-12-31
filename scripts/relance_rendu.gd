@@ -25,6 +25,7 @@ extends RefCounted
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
+const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const CHEMIN := "res://scripts/bdd/data/rendu.json"
 const DRAPEAU := "--rendu-relance="
 ## Après une relance faite pour la découverte guidée (accueil.gd l'ouvre).
@@ -242,6 +243,8 @@ static func creer_le_reglage(debug: Node) -> VBoxContainer:
 		bouton.name = "Rendu_" + (c if c != "" else "demander")
 		bouton.text = CHOIX[c]
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bouton.custom_minimum_size.y = 40
+		BoutonCadre.habiller([bouton])  # l'allure des autres boutons d'Options, enfoncé compris
 		rangee.add_child(bouton)
 		bouton.toggle_mode = true
 		bouton.button_group = groupe

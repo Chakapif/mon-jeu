@@ -58,6 +58,7 @@ func _lancer() -> void:
 	await _ouvrir("jeu")
 	_verifier(_exemplaires() == 1 and _vol != null and _vue != null
 		and not _combat.longue_vue_en_main, "carte de jeu : elle est dans le sac, rangée")
+	_verifier(Equipement.a_part(OBJET), "carte de jeu : l'info-bulle du sac dit quelle touche la prend")
 	_donnees.reinitialiser()
 
 	await _ouvrir("essai")
