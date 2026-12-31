@@ -89,7 +89,7 @@ func _mesurer(arme: String, niveau: int, parts: Dictionary) -> void:
 			cumul.append(BancCombat.INCREVABLE - cible.personnage.obtenir_pv())
 	await _banc.secondes(2.0)  # les derniers coups en route
 	var retire: int = BancCombat.INCREVABLE - cible.personnage.obtenir_pv()
-	var avec := ", ".join(parts.keys().map(func(id: String) -> String: return "%s %d" % [id.trim_prefix("gardien_"), roundi(gardien * float(parts[id]))]))
+	var avec := ", ".join(parts.keys().map(func(id: String) -> String: return "%s %d" % [id.trim_prefix("gardien_"), roundi(gardien * load("res://scripts/gardiens_realistes.gd").part_au_niveau(parts[id], niveau))]))
 	print("| %s | %d | %d | %d | %d | %s | %d |" % [arme, niveau, roundi(retire / DUREE), sorts, gardien, avec if avec != "" else "-", griffon])
 	print("cumul %s %d : %s" % [arme, niveau, cumul.slice(0, 40)])
 
