@@ -96,17 +96,17 @@
 	"_preparatifs": "Pendant l'attente : il y a du temps pour trois sur cinq. pendant_l_assaut : se fait encore aux échelles et au bélier, sans se défendre. Le chaudron seul : les autres rendraient la nuit plus facile, à trancher (choix provisoire).",
 	"jeter_s": 0.9,
 	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "ecrase_part": 0.5,
-		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 3, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
+		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 8.5, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
 		"butee_m": 3.0,
 		"chef": {"coups": 4, "secousse_m": 0.16},
 		"devant_m": 1.6
 	},
-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle tombe après l'ordre crié (repli). brute : apres_s secondes après (15 s après le mur, comme quand le héros la lâchait aussitôt : 14 s et le temps du levier), une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
+	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle tombe après l'ordre crié (repli). brute : apres_s secondes après, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
 	"repli": {
 		"crieur": [-9.3, 0.05, 42.6], "derriere": [-11.2, 0.6, 48.2], "apres_le_mur_s": 12, "rentre_avant_s": 3.0, "ordre_avant_s": 1.2, "cri_s": 4.0,
 		"dits": {"repli": "Le mur va tomber ! Tous derrière la herse !", "compte": "La herse tombe dans %d s", "herse": "Baissez la herse !"}
 	},
-	"_repli": "PROVISOIRE (repli.gd). Quand le pan de la mine tremble (suite, mine, annonce_s), le crieur appelle au repli et nos hommes courent. apres_le_mur_s : la herse tombe tant de secondes après le mur, héros rentré ou non ; les premiers ennemis y arrivent vers 16 s. ordre_avant_s : « Baissez la herse ! » et la chaîne du treuil, juste avant. crieur : sa place, à côté de la porte ; rentre_avant_s : il passe dessous, jusqu'à derriere.",
+	"_repli": "PROVISOIRE (repli.gd). La brute de la herse (herse, brute, apres_s) vient 20 s après le mur, comme quand un joueur moyen lâchait la herse lui-même : il y arrivait 6 à 7 s après la chute, elle venait 14 s plus tard. Quand le pan de la mine tremble (suite, mine, annonce_s), le crieur appelle au repli et nos hommes courent. apres_le_mur_s : la herse tombe tant de secondes après le mur, héros rentré ou non ; les premiers ennemis y arrivent vers 16 s. ordre_avant_s : « Baissez la herse ! » et la chaîne du treuil, juste avant. crieur : sa place, à côté de la porte ; rentre_avant_s : il passe dessous, jusqu'à derriere.",
 	"suite": {
 		"aube_s": 720,
 		"palit_avant_s": 180,
