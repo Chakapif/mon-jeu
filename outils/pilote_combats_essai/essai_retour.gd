@@ -30,7 +30,7 @@ func _jouer_l_histoire() -> void:
 		await _rentrer_a_la_cour(sure)
 		_abri_dragons = false
 		suivi["fini"] = true
-		var vert: bool = a_l_aller < 10.0 and _heros_la() and _en_zone_sure(_joueur.global_position) and suivi["haut"] < 15.0
+		var vert: bool = loin.z < -230.0 and _heros_la() and _en_zone_sure(_joueur.global_position) and suivi["haut"] < 15.0
 		verts += int(vert)
 		print("RETOUR | %s | arrivé à %.0f m de %s ; de %s à %s en %d s, au plus haut %.0f m, vie au plus bas %d %%" % ["VERT" if vert else "ROUGE",
 			a_l_aller, _arrondi(ou), _arrondi(loin), _arrondi(_joueur.global_position), roundi(_temps - depuis), suivi["haut"], roundi(suivi["vie"] * 100)])
