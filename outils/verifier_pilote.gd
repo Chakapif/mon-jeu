@@ -51,8 +51,8 @@ func _verifier() -> void:
 		if s == null or not s is GDScript or not (s as GDScript).can_instantiate():
 			print("NE SE CHARGE PAS | %s" % chemin)
 			bloquants += 1
-		elif chemin.begins_with(MODULES):
-			modules[chemin.get_file().get_basename()] = s
+		elif chemin.begins_with(MODULES) and chemin.get_file().left(1).is_valid_int():
+			modules[chemin.get_file().get_basename()] = s  # un module de quête : « 04_le_phare.gd »
 			var fonctions := (s as GDScript).get_script_method_list().map(func(m: Dictionary) -> String: return str(m["name"]))
 			if not "debut" in fonctions:
 				print("NE SE CHARGE PAS | %s : pas de fonction debut()" % chemin)
@@ -135,6 +135,8 @@ func _sans_action(etape: Dictionary, cle: String, pas_su: Dictionary) -> String:
 			var o: Dictionary = options[0]
 			return "" if o.has("qui") or o.has("cible") else "option sans personne ni cible"
 		"script":
+			if str(etape.get("script", "")).ends_with("/en_chemin.gd") or etape.has("en_chemin"):
+				return ""  # une chose prise sur le chemin : il la fait, ou il passe à la suite
 			var nom := str(etape.get("script", "")).get_file()
 			return str(pas_su.get(nom, "un script d'étape (%s) : le pilote ne sait pas ce qu'il attend" % nom))
 	return ""
