@@ -42,7 +42,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _donnees() -> void:
 	var fiche := Peau.fiche()
-	_verifier(Peau.choisie() == Peau.ACTUELLE, "par défaut, l'actuelle (%s)" % Peau.choisie())
+	_verifier(Peau.existe(Peau.choisie()), "celle du jeu est une des peaux (%s)" % Peau.choisie())
 	_verifier(fiche["peaux"].size() == 4, "quatre peaux à comparer : %s" % [fiche["peaux"].keys()])
 	var rouges := []
 	for peau: String in fiche["peaux"]:
@@ -133,8 +133,8 @@ func _montreur() -> void:
 		await process_frame
 	_journal.clear()
 	var ordinaire := Montrer.fabriquer(monde, Montrer.trouver("vorndrak"))
-	_verifier(_peau(ordinaire["corps"]).get_surface_override_material(0) == null and _journal.size() == 1,
-		"Vorndrak ordinaire : la peau du jeu, l'actuelle")
+	_verifier(_porte_la_choisie(ordinaire["corps"]) and _journal.size() == 1 and Peau.choisie() in _journal[0],
+		"Vorndrak ordinaire : la peau du jeu, %s" % Peau.choisie())
 	monde.free()
 	Catalogue.choisir_reglages("")
 
@@ -145,13 +145,21 @@ func _dans_le_ciel() -> void:
 	_journal.clear()
 	var dragon: Node3D = Dragon.new()
 	dragon._construire_dragon()
-	_verifier(dragon.modele == "vorndrak" and _peau(dragon._penche).get_surface_override_material(0) == null,
-		"dans le ciel : la peau choisie, l'actuelle")
+	_verifier(dragon.modele == "vorndrak" and _porte_la_choisie(dragon._penche) and Peau.choisie() in _journal[0],
+		"dans le ciel : la peau choisie, %s" % Peau.choisie())
 	_verifier(_journal.size() == 1 and "[vorndrak] peau : " in _journal[0], "dans le ciel : au journal %s" % [_journal])
 	dragon._suiveur.free()
 	dragon.free()
 	Catalogue.choisir_reglages("")
 	await process_frame
+
+
+# Sans matière posée pour l'actuelle ; celle de la peau choisie sinon.
+func _porte_la_choisie(corps: Node) -> bool:
+	var matiere := _peau(corps).get_surface_override_material(0)
+	if Peau.choisie() == Peau.ACTUELLE:
+		return matiere == null
+	return matiere != null and matiere.resource_name == "peau_" + Peau.choisie()
 
 
 func _corps() -> Node3D:

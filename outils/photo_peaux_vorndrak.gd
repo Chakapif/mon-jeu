@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_peaux_vorndrak.gd -- dossier
 ## Une colonne par peau de data/peau_vorndrak.json (l'actuelle d'abord), trois lignes : de près
 ## au sol en plein jour avec un homme de 1,80 m, en vol vu d'en bas, puis de nuit sous la lune.
-## Écrit « dossier/planche.jpg » et une image par case ; rien d'autre.
+## Écrit « dossier/planche.jpg », une image par case et « dossier/mesures.txt » : appels de dessin,
+## triangles et temps du GPU de chaque case, pour comparer l'actuelle aux autres.
 
 const Peau := preload("res://scripts/peau_vorndrak.gd")
 const Dragon := preload("res://scripts/dragon.gd")
@@ -19,6 +20,7 @@ var _ciel: Environment
 var _soleil: DirectionalLight3D
 var _monde: Node3D
 var _nom: Label
+var _mesures := PackedStringArray()
 
 
 func _initialize() -> void:
@@ -31,6 +33,7 @@ func _lancer() -> void:
 		_dossier = mots[0]
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	root.size = CASE
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	_lieu()
 	var peaux: Array = Peau.fiche()["peaux"].keys()
 	var planche := Image.create_empty(CASE.x * peaux.size(), CASE.y * VUES.size(), false, Image.FORMAT_RGB8)
@@ -45,11 +48,14 @@ func _lancer() -> void:
 			var vue: String = VUES[ligne]
 			_nom.text = "%d. %s — %s" % [colonne + 1, Peau.fiche()["peaux"][peau]["nom"], {"pres": "de près, jour", "vol": "en vol", "nuit": "de nuit"}[vue]]
 			var image := await _photo(corps, lecteur, vue)
+			_mesurer(peau, vue)
 			image.save_jpg(_dossier.path_join("%d_%s_%s.jpg" % [colonne + 1, peau, vue]), 0.9)
 			planche.blit_rect(image, Rect2i(Vector2i.ZERO, CASE), Vector2i(colonne * CASE.x, ligne * CASE.y))
 		corps.free()
 	var erreur := planche.save_jpg(_dossier.path_join("planche.jpg"), 0.9)
 	print("planche : %s" % ("ok" if erreur == OK else "erreur %d" % erreur))
+	var fichier := FileAccess.open(_dossier.path_join("mesures.txt"), FileAccess.WRITE)
+	fichier.store_string("\n".join(_mesures) + "\n")
 	quit()
 
 
@@ -75,6 +81,16 @@ func _photo(corps: Node3D, lecteur: AnimationPlayer, vue: String) -> Image:
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
 	return image
+
+
+# Ce qu'a coûté la dernière image : tout le lieu compris, le même pour chaque peau.
+func _mesurer(peau: String, vue: String) -> void:
+	var ligne := "mesure : %s %s : %d appels de dessin, %d triangles, GPU %.2f ms" % [peau, vue,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())]
+	print(ligne)
+	_mesures.append(ligne)
 
 
 func _eclairer(nuit: bool) -> void:
