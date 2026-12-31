@@ -13,7 +13,7 @@ const TEXTURE_MAX := 2048  # au-delà, inutile ici, et la carte a peu de mémoir
 # La brume est aussi la couleur de l'horizon : le sol s'y perd. Contour : le soleil de dos, qui
 # détache la silhouette.
 const JOUR := {"brume": Color(0.30, 0.335, 0.37), "haut": Color(0.13, 0.155, 0.19), "bas": Color(0.06, 0.06, 0.065),
-	"ambiante": 1.9, "soleil": 2.1, "contour": 1.3}
+	"ambiante": 2.4, "soleil": 2.0, "contour": 1.3}  # ombres un peu plus douces
 # De nuit, le ciel est uni : aussi sombre, un dégradé se découpe en marches visibles.
 const NUIT := {"brume": Color(0.075, 0.09, 0.12), "haut": Color(0.075, 0.09, 0.12), "bas": Color(0.02, 0.022, 0.028),
 	"ambiante": 2.2, "soleil": 1.1, "contour": 3.0}
