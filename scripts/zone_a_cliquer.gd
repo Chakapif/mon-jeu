@@ -102,3 +102,8 @@ func _refus_a_portee() -> String:
 
 func clic_droit() -> bool:
 	return action.call()
+
+
+## Pourquoi son clic ne fait rien maintenant (refus.gd) : la raison de l'objet, "" sans elle.
+func raison_du_refus() -> String:
+	return str(refus.call()) if refus.is_valid() else ""

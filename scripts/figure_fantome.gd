@@ -126,6 +126,11 @@ func a_portee() -> bool:
 		and joueur.global_position.distance_to(global_position) <= float(_reglages["portee_m"])
 
 
+## Pourquoi elle ne répond pas maintenant (refus.gd), "" si elle répond.
+func raison_du_refus() -> String:
+	return "la figure est déjà appelée" if _occupe else ""
+
+
 func clic_droit() -> bool:
 	if _occupe:
 		return false
