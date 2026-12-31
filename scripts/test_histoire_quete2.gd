@@ -273,7 +273,7 @@ func _vers_isaure() -> void:
 	_verifier(la is Vector3, "quête 3 : l'écran montre Isaure (%s) — « %s »" % [la, _ecran.objectif_ecrit()])
 	var t := await _marcher("03_le_village_vide/isaure", 2.5)
 	var dite: String = _histoire.replique("pnj_marchande_armes")
-	_verifier(_etape() == "03_le_village_vide/route" and dite != "", "Isaure, trouvée en %.0f s : « %s » (%s)" % [t, dite.replace("\n", " / "), _etape()])
+	_verifier(_etape() == "03_le_village_vide/sac" and dite != "", "Isaure, trouvée en %.0f s : « %s » (%s)" % [t, dite.replace("\n", " / "), _etape()])
 
 
 # --- Marcher ------------------------------------------------------------------------------

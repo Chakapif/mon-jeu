@@ -1,5 +1,5 @@
 {
-	"_etat": "jouable (histoire-acte1b) : le phare est bâti en formes simples (scripts/histoire_acte1b/phare.gd), en attendant un modèle. Choix provisoires.",
+	"_etat": "jouable (histoire-acte1b, quetes-c1) : la tour de guet et son canon mènent à la côte (en_chemin.gd) ; le phare est bâti en formes simples (scripts/histoire_acte1b/phare.gd), en attendant un modèle. Choix provisoires.",
 	"titre": "Le phare",
 	"acte": 1,
 	"lieu": "la côte aux épaves",
@@ -17,6 +17,46 @@
 		}
 	],
 	"etapes": [
+		{
+			"id": "canon",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "\\[canon\\] tiré, ",
+			"exemple": "[canon] tiré, cap nord-ouest, angle 40°, force 45 m/s, arrivée prévue à 210 m",
+			"journal": "Monte à la tour de guet. Son canon porte jusqu'à la côte.",
+			"lieu": [
+				68.7,
+				0,
+				11.4
+			],
+			"ou": "la tour de guet, dans la cour de la forteresse",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "roland",
+						"texte": "C'est loin, à pied. Il y a un canon, en haut de la tour. Il ne sert plus qu'à ça.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-121,
+					-168,
+					80
+				],
+				"laisse_apres_s": 90,
+				"pres_m": 12
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La côte vient vers toi.",
+					"voix": "",
+					"si": {
+						"non:passe:04_le_phare/canon": true
+					}
+				}
+			]
+		},
 		{
 			"id": "cote",
 			"secours": false,
