@@ -35,7 +35,9 @@ const TROP_PRES := 3.4         # le coup d'un squelette peut porter (grand_siege
 const ATTENDRE := Vector3(4.0, 9.05, 0.8)   # grand_siege/pilote.gd, « attendre » : sur le mur
 const COUR_HAUTE := Vector3(-6.0, 7.05, 60.0)
 const COUR_HAUTE_Z := 47.0     # plus loin, il est devant la porte de la grande salle (grand_siege/pilote.gd)
-const PREPARATIFS := ["pierres", "etayer", "signal"]
+# Le feu du signal d'abord : il est près du départ, et l'aube vient alors une minute plus tôt.
+const PREPARATIFS := ["signal", "pierres", "etayer"]
+const LOIN_DU_SEIGNEUR := 11.0 # sa ruée part de près : il tire de plus loin que ça
 const CLIC_S := 0.7
 
 var noter := Callable()
@@ -213,12 +215,17 @@ func _une_image_de_nuit() -> bool:
 func _cerveau() -> void:
 	# Au calme (personne à 18 m) : manger, à table jusqu'à la vie pleine ou une menace.
 	var calme := _menaces(18.0).is_empty()
-	if _vivres.image(not calme) or calme and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else 0.6):
+	if _vivres.image(not calme) or calme and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else 0.85):
 		return
 	_vivres.boire_si_il_faut()
 	var effort: Variant = _nuit.get("effort")
 	var travaille: bool = effort != null and effort.has_method("occupe") and effort.occupe()
 	var menaces := _menaces(TROP_PRES)
+	var seigneur: Variant = _nuit.suite.get("seigneur") if _nuit.get("suite") != null else null
+	var devant_lui: bool = is_instance_valid(seigneur) and seigneur is Node3D and seigneur.has_method("est_vivant") and seigneur.est_vivant() \
+		and seigneur.global_position.distance_to(_heros.global_position) < LOIN_DU_SEIGNEUR
+	if devant_lui and not seigneur in menaces:
+		menaces.append(seigneur)
 	if travaille and menaces.is_empty():
 		_penser("travail")
 		return  # il ne bouge pas : bouger défait le travail
@@ -226,7 +233,7 @@ func _cerveau() -> void:
 	var zones: Array = _mains.coups_annonces(_heros.global_position, 15.0)
 	if zones.any(func(z: Array) -> bool: return z[1].call(_heros.global_position)) or not menaces.is_empty():
 		if _ecart == null or _temps - _ecart_a > 0.5:
-			_ecart = _mains.sortie(zones, menaces, _heros.global_position, 5.0)
+			_ecart = _mains.sortie(zones, menaces, _heros.global_position, 10.0 if devant_lui else 5.0)
 			_ecart_a = _temps
 		if _ecart != null:
 			_penser("s'écarter")
