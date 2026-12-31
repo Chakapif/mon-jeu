@@ -277,7 +277,7 @@ func partir_en_visite(vers: String) -> bool:
 	visite = {"de": carte, "vers": vers, "position": ici, "depart": point.global_position if point != null else ici, "garde": {}}
 	get_node("/root/Debug").noter("carte", "il part de %s pour %s, avec sa partie" % [carte, vers])
 	get_tree().paused = false
-	get_tree().change_scene_to_file(Cartes.CARTES[vers]["scene"])
+	Cartes.aller(get_tree(), Cartes.CARTES[vers]["scene"])
 	return true
 
 
@@ -444,10 +444,10 @@ func _recharger(joueur_neuf := true, chez_lui := false) -> void:
 	if get_tree().current_scene != null:
 		rechargement = true
 		if chez_lui and en_visite():
-			get_tree().change_scene_to_file.call_deferred(Cartes.CARTES[visite["de"]]["scene"])
+			Cartes.aller(get_tree(), Cartes.CARTES[visite["de"]]["scene"])
 		else:
 			FormesGardees.garder(get_tree().current_scene)
-			get_tree().reload_current_scene.call_deferred()
+			Cartes.aller(get_tree(), get_tree().current_scene.scene_file_path)
 
 
 # Ni test ni vérification ne touche à la partie du joueur.

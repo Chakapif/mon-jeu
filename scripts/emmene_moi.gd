@@ -193,7 +193,7 @@ static func _partir(arbre: SceneTree, scene: String) -> void:
 		chat.fermer()
 	arbre.root.get_node("Sauvegarde").conclure()
 	arbre.paused = false
-	arbre.change_scene_to_file(scene)
+	Cartes.aller(arbre, scene)
 
 
 static func _liste(titre: String, tous: Array) -> String:

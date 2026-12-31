@@ -266,7 +266,7 @@ func changer_de_carte() -> void:
 	get_node("/root/Debug").noter("carte", "retour à l'accueil, par le menu de pause (%s)" % _carte)
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
-	get_tree().change_scene_to_file(Cartes.ACCUEIL)
+	Cartes.aller(get_tree(), Cartes.ACCUEIL)
 
 
 func _credits() -> void:
