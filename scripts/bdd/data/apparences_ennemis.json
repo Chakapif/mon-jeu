@@ -9,6 +9,14 @@
 		"modele": "res://assets/creatures/squelettes/squelette-epee.glb",
 		"armes_dans_le_modele": true
 	},
+	"noye_gabier": {
+		"modele": "res://assets/creatures/squelettes/squelette-epee.glb",
+		"armes_dans_le_modele": true
+	},
+	"noye_harponneur": {
+		"modele": "res://assets/creatures/squelettes/squelette-hache.glb",
+		"armes_dans_le_modele": true
+	},
 	"squelette_hache": {
 		"modele": "res://assets/creatures/squelettes/squelette-hache.glb",
 		"armes_dans_le_modele": true
