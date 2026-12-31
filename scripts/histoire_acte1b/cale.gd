@@ -224,6 +224,42 @@ func _sonner_au_large(etape: String, heros: Node3D) -> void:
 	_signes = annonce
 
 
+# --- « À tester » : la scène de la cale -------------------------------------------------
+
+## /cale : la quête 5 reprise, le navire à quai tout de suite, le héros sur son pont, à
+## côté de la trappe clouée. La scène se joue comme en vrai, mais le navire n'avance pas
+## et ne repart qu'après elle.
+func scene_a_quai(heros: Node3D) -> void:
+	var le_navire := navire()
+	var horloge := Horloge.de(self)
+	if le_navire == null or horloge == null or heros == null:
+		_noter("cale : /cale, pas de navire ou pas d'horloge sur cette carte")
+		return
+	if le_navire.pont == null:
+		if horloge.etat(ID_NAVIRE) == Horloge.ATTENTE:
+			var refus: String = horloge.appeler(ID_NAVIRE)
+			if refus != "":
+				_noter("cale : /cale, le navire ne peut pas venir (%s)" % refus)
+				return
+		horloge.avancer(maxf(float(horloge.dans(ID_NAVIRE)), 0.0) + 0.1)  # les signes passés d'un coup
+		for i in 180:
+			if le_navire.pont != null:
+				break
+			await get_tree().physics_frame
+	if le_navire.pont == null:
+		_noter("cale : /cale, le navire n'est pas venu")
+		return
+	le_navire.retenir(RETIENT, true, true)
+	_retient = true
+	_a_terre_s = 0.0
+	var a_cote: Vector3 = le_navire.pont.au_sol(Vector3(1.2, 0.0, -6.0))
+	heros.global_position = le_navire.pont.to_global(a_cote) + Vector3.UP * 0.1
+	if heros is CharacterBody3D:
+		(heros as CharacterBody3D).velocity = Vector3.ZERO
+	heros.reset_physics_interpolation()
+	_noter("cale : /cale, le navire à quai, le héros sur le pont à côté de la trappe, en %s" % get_node("/root/Debug").lieu(heros.global_position))
+
+
 func _deroulement() -> Variant:
 	var acte := get_parent()
 	return acte._deroulement() if acte != null and acte.has_method("_deroulement") else null

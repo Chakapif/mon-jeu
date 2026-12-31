@@ -71,6 +71,7 @@ func _lancer() -> void:
 		_joueur.get_node("StatsVitales").invincible = true  # les gestes s'arrêtent à chaque coup reçu
 		await _tester_le_phare()
 		await _tester_la_cale()
+		await _tester_la_scene_de_la_cale()
 		await _tester_la_messe()
 		await _tester_la_soeur_emportee()
 		await _tester_le_gardien_de_dos()
@@ -635,6 +636,34 @@ func _tester_la_messe() -> void:
 
 
 # --- L'autre chemin : la sœur emportée par le navire, retrouvée à la messe ------------------------
+
+# « À tester », la scène de la cale : /cale, sur le pont du navire à quai, la trappe à côté.
+func _tester_la_scene_de_la_cale() -> void:
+	print("-- quête 5, le bouton de la scène de la cale --")
+	var cale: Node3D = _acte.cale
+	var navire: Node = cale.navire()
+	if navire == null:
+		return
+	_histoire.deroulement.tout_jouer = true
+	print("    /cale : %s" % load("res://scripts/commandes_terminal.gd").executer("/cale"))
+	_verifier(await _attendre(func() -> bool: return navire.pont != null and navire.a_bord, 8.0), "/cale : sur le pont du navire")
+	_verifier(await _jusqu_a("cale", 3.0), "/cale : l'étape de la trappe")
+	if navire.pont == null:
+		return
+	var z: float = navire.pont.global_position.z
+	await _images(120)
+	_verifier(absf(navire.pont.global_position.z - z) < 0.05, "/cale : à quai, il n'avance pas (%.2f m en 2 s)" % (navire.pont.global_position.z - z))
+	_verifier(navire.trappe.a_portee(), "/cale : la trappe à portée")
+	_joueur.get_node("CombatJoueur").intouchable = true
+	await _f_au_clavier()
+	_verifier(await _jusqu_a("soeur", 15.0), "/cale : les planches arrachées, quelqu'un se relève")
+	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "/cale : la sœur d'Isaure debout")
+	if cale.soeur != null:
+		cale.soeur.subir_degats(999999)
+	_verifier(await _jusqu_a("anneau", 5.0), "/cale : abattue, la quête suit")
+	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 4.0, 0.0, _joueur.global_position.z))
+	_joueur.get_node("CombatJoueur").intouchable = false
+
 
 func _tester_la_soeur_emportee() -> void:
 	print("-- quête 5, la sœur emportée ; quête 6, au premier rang --")

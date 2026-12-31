@@ -19,6 +19,7 @@ const Messe := preload("res://scripts/histoire_acte1b/messe.gd")
 const CHEMIN := "res://scripts/bdd/data/essai/histoire/acte1b/lieux.json"
 const SCENE_ESSAI := "res://scenes/essai.tscn"
 const INTERVALLE_S := 0.5
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 var reglages: Dictionary
 var phare: Phare
@@ -53,6 +54,8 @@ func _ready() -> void:
 	messe = Messe.new(reglages)
 	add_child(messe)
 	get_node("/root/Debug").ligne_notee.connect(_sur_trace)
+	Commandes.ajouter("cale", "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir", _commande_cale)
+	tree_exiting.connect(func() -> void: Commandes.oublier("cale"))
 	pret = true
 	set_physics_process(true)
 
@@ -71,6 +74,17 @@ func _physics_process(delta: float) -> void:
 	phare.suivre(etape if quete == Phare.QUETE else "", heros)
 	cale.suivre(etape if quete == Cale.QUETE else "", heros, INTERVALLE_S)
 	messe.suivre(etape if quete == Messe.QUETE else "", heros)
+
+
+# « À tester » : la quête 5 reprise (sa partie copiée, comme tout bouton d'histoire), puis la
+# scène de la cale, sans la marche ni l'attente du navire.
+func _commande_cale(_mots: PackedStringArray) -> String:
+	var dit := Commandes.executer("/histoire 5")
+	if _quete() != Cale.QUETE:
+		return dit
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	cale.scene_a_quai.call_deferred(heros)
+	return "Quête 5, la cale : le navire vient à quai, tu seras sur son pont. La trappe est à côté."
 
 
 func _batir_le_phare() -> void:
