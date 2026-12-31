@@ -143,6 +143,7 @@
 		"EtalArmures/CuirasseAcier": {"modele": "res://assets/objets/cuirasse.glb", "echelle": 1.1, "hauteur": 0.95},
 		"EtalArmures/CuirasseCuir": {"modele": "res://assets/objets/casque.glb", "echelle": 1.1, "tourne": [0, -20, 0], "hauteur": 0.917},
 		"EtalArmures/CuirasseCuir2": {"modele": "res://assets/objets/bottes.glb", "echelle": 0.9, "tourne": [0, -15, 0], "hauteur": 0.887},
+		"EtalArmes/Epee": {"modele": "res://assets/armes_heros/epee.glb", "echelle": 0.82, "tourne": [-18, -90, 90], "hauteur": 0.887},
 		"EtalArmes/Ecu": {"modele": "res://assets/armes_heros/ecu.glb", "echelle": 0.95, "tourne": [-14, 0, 0], "hauteur": 0.01},
 		"EtalArmes/BouclierRond": {"modele": "res://assets/armes_heros/bouclier_rond.glb", "echelle": 1.0, "tourne": [-14, 0, 0], "hauteur": 0.01}
 	},
