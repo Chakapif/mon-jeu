@@ -253,6 +253,7 @@ var _code_de_sortie := 0
 var _erreurs_dites := {}
 var _derniere_note_a := 0.0
 var _releve_a := -100.0
+var _battement_a := 0.0
 const FIGE_S := 960.0
 
 
@@ -316,6 +317,11 @@ func _process(_delta: float) -> bool:
 			_erreurs_dites[ou] = true
 			_noter("ERREUR DU JEU : " + quoi)
 	_ranger_la_longue_vue()
+	# Il attend, le jeu aussi, et rien ne s'écrit (la couronne du roi pendant une vague, cinq minutes :
+	# 050129, cru figé par le relais). Une ligne toutes les trente secondes, dans la sortie seulement.
+	if _traversee != "" and _temps - _battement_a > 30.0:
+		_battement_a = _temps
+		print("[battement] %d s de jeu, étape %s, héros en %s" % [roundi(_temps), _cle_en_cours, _arrondi(_joueur.global_position) if _heros_la() else "absent"])
 	if _traversee != "" and not _a_terre and _heros_la():
 		_semer()
 	if _traversee != "" and not _a_terre and _heros_la():
