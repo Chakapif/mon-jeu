@@ -142,7 +142,7 @@ func _tester_le_parcours() -> void:
 	_verifier(demandes == ["devant"], "une carte rouverte : Morvan est relancé %s" % [demandes])
 	d.finir_etape("devant")
 	_verifier(joueur.histoire.est_mort("morvan") and d.quete_en_cours().get("numero", 0) == 18, "Morvan mort, rien ne s'arrête : quête 18")
-	root.get_node("/root/Debug").noter("histoire", "passage : l'aube")
+	root.get_node("/root/Debug").noter("histoire", "fin : l'aube s'est levée")
 	var dite := d.replique("pnj_villageoise")
 	_verifier("tant que c'est encore moi" in dite, "Maëlle : « %s »" % dite)
 	root.get_node("/root/Debug").noter("histoire", "passage : dernier geste")
@@ -307,7 +307,7 @@ func _tester_la_fin(avec_la_lueur: bool) -> void:
 	_heros.global_position = place + Vector3(-5, 0, 0)
 	d.sur_position(_heros.global_position, "essai")
 	await _attendre(1.2)
-	_verifier(d.etape_en_cours().get("id", "") == "eau_noire" and _note("[histoire] passage : l'aube"),
+	_verifier(d.etape_en_cours().get("id", "") == "eau_noire" and _note("[histoire] fin : l'aube s'est levée"),
 		"le héros reste au lac, l'aube se lève : on peut lui parler")
 	var dite := d.replique("pnj_villageoise")
 	_verifier("tant que c'est encore moi" in dite, "Maëlle : « %s »" % dite)

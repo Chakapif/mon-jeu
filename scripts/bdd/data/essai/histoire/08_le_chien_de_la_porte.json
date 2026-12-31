@@ -181,7 +181,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, près de la forge d'Isaure.",
+			"texte": "Mélusine te fait chercher. Elle est au marché de la forteresse, près de l'étal d'Isaure.",
 			"voix": ""
 		}
 	],
@@ -213,7 +213,7 @@
 				0,
 				-12
 			],
-			"ou": "au marché de la forteresse, près de la forge d'Isaure"
+			"ou": "au marché de la forteresse, près de l'étal d'Isaure"
 		},
 		{
 			"id": "ruines",
@@ -424,7 +424,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Isaure doit savoir. Sa forge est au marché de la forteresse.",
+					"texte": "Isaure doit savoir. Son étal est au marché de la forteresse.",
 					"voix": ""
 				}
 			]
@@ -433,7 +433,7 @@
 			"id": "isaure",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Isaure est à sa forge, au marché de la forteresse.",
+			"journal": "Isaure est à son étal, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "isaure",
@@ -456,7 +456,7 @@
 				0,
 				-13
 			],
-			"ou": "à sa forge, au marché de la forteresse"
+			"ou": "à son étal, au marché de la forteresse"
 		}
 	],
 	"memoire": {

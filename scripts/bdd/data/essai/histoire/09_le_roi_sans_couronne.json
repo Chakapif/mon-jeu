@@ -37,7 +37,7 @@
 				0,
 				-13
 			],
-			"ou": "au marché, à côté de la forge d'Isaure, là où tu es",
+			"ou": "au marché, à côté de l'étal d'Isaure, là où tu es",
 			"ici": true
 		},
 		{
@@ -260,7 +260,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Thibault te cherche. Il est au marché de la forteresse, à côté de la forge d'Isaure.",
+			"texte": "Thibault te cherche. Il est au marché de la forteresse, à côté de l'étal d'Isaure.",
 			"voix": ""
 		}
 	]
