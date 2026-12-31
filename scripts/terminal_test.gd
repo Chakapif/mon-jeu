@@ -132,7 +132,7 @@ func _ready() -> void:
 	Commandes.ajouter("immortel", "ta vie s'arrête à 1, pour essayer un boss (carte d'essai)",
 		func(_arguments): return Immortel.executer(get_tree()))
 	Commandes.ajouter("longue_vue", "prend ta longue-vue en main, ou la range (carte d'essai)", _prendre_la_longue_vue)
-	Commandes.ajouter("longue_vue_commune", "te donne la longue-vue du marchand, qui ne fait pas voler (carte d'essai)", _donner_la_longue_vue_commune)
+	Commandes.ajouter("longue_vue_commune", "te donne la longue-vue simple, celle des joueurs, qui ne fait pas voler (carte d'essai)", _donner_la_longue_vue_commune)
 	Commandes.ajouter("aide", "liste les commandes", func(arguments): return AideCommandes.repondre(arguments) \
 		if AideCommandes.actif() else "\n".join(Commandes.lister()))
 
@@ -399,7 +399,7 @@ func _donner_la_longue_vue_commune(_arguments) -> String:
 		if not joueur.inventaire.possede(COMMUNE) and not joueur.inventaire.ramasser(COMMUNE):
 			return "Sac plein : fais une place"
 		joueur.equiper(joueur.PLACE_LONGUE_VUE, COMMUNE)
-	return "Longue-vue du marchand à sa place. %s : regarder" % load("res://scripts/longue_vue.gd").touche()
+	return "Longue-vue simple à sa place. %s : regarder" % load("res://scripts/longue_vue.gd").touche()
 
 
 func _touche_de(action: String) -> String:

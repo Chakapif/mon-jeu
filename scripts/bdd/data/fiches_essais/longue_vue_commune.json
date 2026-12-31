@@ -1,8 +1,8 @@
 {
 	"id": "longue_vue_commune",
-	"nom": "Longue-vue du marchand : regarder sans voler",
+	"nom": "Longue-vue simple : regarder sans voler",
 	"f1": "heros/objets",
-	"description": "Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.",
+	"description": "Une longue-vue de qualité commune, en bois et laiton. Dans la version des joueurs, chaque héros en a une dans son sac dès le départ, une seule ; elle ne se vend pas, ne se jette pas, et revient si elle est perdue. Chez nous, le maître du jeu a la divine à la place. Gaspard en vend aussi, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.",
 	"ou": "Dans la cour du château, chez Gaspard, près de la porte.",
 	"lieu": [66.5, 0.5, -8.0],
 	"comment": "Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place, et en main. V la range ou la reprend, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.",
@@ -14,7 +14,7 @@
 	],
 	"etat": "jouable",
 	"issue": 243,
-	"passer_au_jeu": "Il faut d'abord y allumer \"longue_vue\", qui donne aussi la divine : retirer celle-ci de \"fournis\" (scripts/bdd/data/butin.json). Puis mettre \"longue_vue_commune\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"passer_au_jeu": "Donnée aux joueurs sur toutes les cartes, sauf Jeanzantest : c'est \"longue_vue\" dans \"fournis\" (scripts/bdd/data/butin.json), et scripts/maitre_du_jeu.gd dit qui reçoit la divine à la place. Pour que Gaspard en vende aussi sur la carte de jeu : \"longue_vue_commune\": true dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
 	"systeme": "longue_vue_commune"
 }
