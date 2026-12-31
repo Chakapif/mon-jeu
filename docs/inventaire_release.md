@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**142 choses : 59 sur le chemin de l'histoire, 51 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 59 sur le chemin de l'histoire, 51 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -217,6 +217,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Jeanzantest |  | hors de la release | pas dans la release — Carte d'essai des styles : cachée de l'accueil dans la version des testeurs. |  |
 | Le banc, la démonstration des zones, les gestes d'essai, le panneau « À tester » |  | outil d'essai | pas dans la release — Nos outils d'essai. |  |
 | Les premiers pas, dans le panneau « À tester » |  | outil d'essai | dès la partie neuve |  |
+| Le filet du héros coincé dans le décor |  | technique | dès la partie neuve — Partout, tout seul : pris de tous côtés pendant deux secondes, hors combat, le héros revient un peu en arrière sur son chemin. |  |
 
 ## Ce qui était rangé pour plus tard
 
