@@ -3935,9 +3935,11 @@ func _relire_le_journal() -> String:
 	if _journal != null:
 		_journal.flush()
 	var vu: PackedStringArray = []
-	for ligne in FileAccess.get_file_as_string(_chemin_journal).split("\n"):
-		if not ligne.contains("pilote :"):
+	var chemins := RegEx.create_from_string("res://\\S+")  # « /histoire » dans un nom de fichier n'est pas la commande (045625)
+	for brute in FileAccess.get_file_as_string(_chemin_journal).split("\n"):
+		if not brute.contains("pilote :"):
 			continue
+		var ligne := chemins.sub(brute, "", true)
 		for mot in ["déplacement direct", "soigné", "vie remise", "dialogue ouvert directement", "/histoire", "planche :", "AIDE", "combat raccourci"]:
 			if ligne.contains(mot) and not ligne.contains("TRAVERSÉE") and not ligne.contains("CHAÎNE"):
 				vu.append(mot)
