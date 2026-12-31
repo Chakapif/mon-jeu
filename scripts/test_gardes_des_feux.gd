@@ -174,5 +174,5 @@ func _hors_de_l_histoire() -> void:
 		load("res://scripts/commandes_terminal.gd").executer(commande)
 		await _images(60)
 		_tous_la(commande)
-		await _histoire("2" if _en_cours().begins_with("03") else "3")
-		_aucun("puis l'histoire, encore")
+		await _histoire("3")
+		_aucun("puis la même quête, reprise à son début")

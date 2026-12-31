@@ -11,6 +11,10 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## Rien ne presse : la torche ne s'use pas, et un feu pris brûle jusqu'à ce qu'on recommence
 ## (étape « veille »). Combien brûlent se lit dans la partie : resultat_dans(). Le siège s'en
 ## sert pour ses cavaliers.
+##
+## Les gardes ne sont là que pendant la quête « gardes_pendant » de l'histoire : la colline est
+## à trente mètres du loup de la première quête. Sans histoire sur la carte, ou quand on vient
+## essayer le lieu (« Y aller », /lieu feux), ils sont là aussi.
 
 const Bucher := preload("res://scripts/lieux/feux/bucher.gd")
 const Torche := preload("res://scripts/lieux/feux/torche.gd")
@@ -24,6 +28,8 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const HISTOIRE := "histoire"        # son système
+const REGARDE_L_HISTOIRE_S := 0.5
 
 var buchers: Array[Node3D] = []
 var source: Node3D                 # le brasero du départ, toujours allumé
@@ -31,9 +37,12 @@ var torche: Node3D
 ## Faux : la torche est morte, soufflée. Un feu la ranime.
 var vive := false
 var au_loin: ChaineAuLoin          # null sans sommets derrière la carte
+var gardes_la := false
 
 var _image: Node3D
 var _vie := 0
+var _regarde_l_histoire := 0.0
+var _essaye := false  # quelqu'un est venu essayer le lieu, hors de sa quête
 
 
 # --- Construire ------------------------------------------------------------------------------
@@ -55,7 +64,6 @@ func _preparer() -> void:
 	torche.pose.connect(_sur_pose)
 	_ranger_la_torche()
 	_preparer_l_horizon()
-	_poster_les_gardes.call_deferred()
 
 
 # Le même tas de bois, plus bas, sans sa colonne de fumée : de quoi prendre une torche.
@@ -106,6 +114,55 @@ func _ouvrir_une_clairiere(ici: Vector3) -> void:
 func _au_sol(point: Vector3) -> Vector3:
 	var y: Variant = sol(point)
 	return Vector3(point.x, y if y != null else point.y, point.z)
+
+
+# --- Quand les gardes sont là ---------------------------------------------------------------
+
+func _accorder_les_gardes() -> void:
+	var voulus := _gardes_voulus()
+	if voulus == gardes_la:
+		return
+	gardes_la = voulus
+	if voulus:
+		_poster_les_gardes()
+	else:
+		_renvoyer_les_gardes()
+	noter("gardes %s, quête « %s »" % ["levés" if voulus else "repartis", _quete_en_cours()])
+
+
+func _gardes_voulus() -> bool:
+	if not Catalogue.a_un_systeme(HISTOIRE) or not Catalogue.systeme_actif(HISTOIRE):
+		return true
+	return _essaye or _quete_en_cours() == fiche["gardes_pendant"]
+
+
+# "" entre deux quêtes, sans histoire, ou avant qu'elle soit prête.
+func _quete_en_cours() -> String:
+	var histoire := get_node_or_null("/root/Histoire")
+	if histoire == null or histoire.deroulement == null:
+		return ""
+	return str(histoire.deroulement.quete_en_cours().get("id", ""))
+
+
+## Jusqu'à ce qu'une quête commence (ou recommence), ou que la carte se rouvre.
+func essayer_ici() -> void:
+	var histoire := get_node_or_null("/root/Histoire")
+	if not _essaye and histoire != null and _quete_en_cours() != fiche["gardes_pendant"]:
+		_essaye = true
+		histoire.deroulement.quete_commencee.connect(_fin_de_l_essai, CONNECT_ONE_SHOT)
+	_accorder_les_gardes()
+
+
+func _fin_de_l_essai(_quete: Dictionary) -> void:
+	_essaye = false
+
+
+func _renvoyer_les_gardes() -> void:
+	for bucher in buchers:
+		for garde: Variant in bucher.gardes:
+			if _vivant(garde):
+				garde.queue_free()
+		bucher.gardes.clear()
 
 
 func _poster_les_gardes() -> void:
@@ -172,12 +229,17 @@ func _tout_eteindre() -> void:
 	_retenir()
 	_garder()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
-	_poster_les_gardes()
+	essayer_ici()
+	_poster_les_gardes()  # ceux qui sont tombés
 
 
 func _vivre(delta: float) -> void:
 	if heros != null:
 		Porteur.de(heros)  # dès qu'il est là : sans lui, F ne prendrait pas la première torche
+	_regarde_l_histoire -= delta
+	if _regarde_l_histoire <= 0.0:
+		_regarde_l_histoire = REGARDE_L_HISTOIRE_S
+		_accorder_les_gardes()
 	_repondre(delta)
 	_chauffer_le_bois(delta)
 
