@@ -404,7 +404,8 @@ func _sur_ejection(conduite: Node3D) -> void:
 	_punir_et_sortir(conduite, "encre" if phase == 1 else "courant_devie")
 
 
-# Obstacle heurté : un peu de vie, et surtout de l'allure.
+# Obstacle heurté : un peu de vie, et surtout de l'allure. Jaune, il étourdit aussi
+# (obstacles.gd, par CoupDore).
 func _sur_obstacle(joueur: Node3D, sorte: String) -> void:
 	_noter("obstacle %s heurté" % sorte)
 	Aide.dire(self, joueur, "eau/obstacle_" + sorte)

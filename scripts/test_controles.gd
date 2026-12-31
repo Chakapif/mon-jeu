@@ -72,6 +72,9 @@ func _ouvrir(carte: String) -> void:
 	_scene = current_scene
 	Catalogue.forcer_systeme("attaque_1_zone", false)  # on compte les coups d'un seul ennemi
 	await _images(5)
+	# Les morts des champs de bataille dorment sous terre : ici, on pousse des ennemis debout.
+	for champ in _scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.scene_file_path.ends_with("champ_des_morts.tscn")):
+		champ.free()
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis"]:
 		var noeud := _scene.get_node_or_null(nom)
 		if noeud != null:
@@ -622,8 +625,11 @@ func _gros_coup() -> void:
 		"resté dedans : un gros coup (%d de vie sur 1000, %d au plus)" % [perdus, roundi(sans_armure)])
 	_verifier(Etourdissement.est_etourdi(_joueur), "et étourdi")
 	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "le cercle a disparu")
+	# Jaune non paré : un coup doré, étourdi 1,5 s (coup_dore.gd), plus les 0,8 s d'un coup ordinaire.
 	await _secondes(0.85)
-	_verifier(not Etourdissement.est_etourdi(_joueur), "0,8 s au plus")
+	_verifier(Etourdissement.est_etourdi(_joueur), "coup doré non paré : encore étourdi après 0,8 s")
+	await _secondes(0.75)
+	_verifier(not Etourdissement.est_etourdi(_joueur), "libre après 1,5 s")
 
 	await _vider()
 	hache = _poser(Vector3(0.0, 0.0, 3.0), "squelette_hache", true)

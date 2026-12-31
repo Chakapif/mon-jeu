@@ -24,6 +24,7 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const GestesRepris := preload("res://scripts/lieux/gestes_repris.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
 const Voute := preload("res://scripts/lieux/tumulus/voute.gd")
 const GARDES := &"gardes_du_tumulus"
@@ -683,6 +684,7 @@ func _enchainer(r: Dictionary) -> void:
 
 
 # [param dessous] dit qui est pris. Vrai si le bouclier d'un héros a arrêté le coup.
+# Parable, c'est un coup doré : non paré, il étourdit (coup_dore.gd).
 func _blesser_les_heros(dessous: Callable, part: float, parable: bool, quoi: String) -> bool:
 	var rarete: String = _roi.rarete_de_reference()
 	var touches := 0
@@ -696,6 +698,8 @@ func _blesser_les_heros(dessous: Callable, part: float, parable: bool, quoi: Str
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		get_node("/root/Debug").annoncer_attaque(_roi, quoi)
 		combat.recevoir_degats(roundi(maximum * _roi.force * RegleDegats.avant_armure(part, rarete)), not parable, _roi.personnage.obtenir_nom())
+		if parable:
+			CoupDore.toucher(heros, quoi, _roi, combat.bouclier_leve())
 		var porteur := heros.get_node_or_null("Porteur")
 		if porteur != null and porteur.porte() == _couronne:
 			porteur.lacher(_sens * 2.0)
