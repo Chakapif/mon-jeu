@@ -30,10 +30,8 @@ var _voulues := {}        # ce que cette image demande
 var _a_lacher: Array[String] = []   # touches tapées à cette image
 var _a_lacher_ensuite: Array[String] = []   # tapées à l'image d'avant : lâchées à celle-ci
 var _clic_a := -100.0
-var _tir_sur := 0
-var _tir_vie := -1
-var _tir_depuis := 0.0
-var _tir_vu := -100.0
+var _tirs := {}           # ennemi (numéro) -> [sa vie, secondes de tir sans qu'elle baisse]
+var _serre_jusqu_a := -100.0
 var _sans_viser := {}     # ennemi (numéro) -> [depuis quand il le cherche, essais]
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
@@ -249,15 +247,11 @@ func sans_viser(ennemi: Node3D) -> float:
 func tire_pour_rien(ennemi: Node3D) -> float:
 	var fiche: Variant = ennemi.get("personnage")
 	var vie: int = fiche.obtenir_pv() if fiche is Object and fiche.has_method("obtenir_pv") else -1
-	if _tir_sur != ennemi.get_instance_id() or vie != _tir_vie or _temps - _tir_vu > 0.5:
-		if _tir_sur != ennemi.get_instance_id() or vie != _tir_vie:
-			_tir_depuis = _temps
-		else:
-			_tir_depuis += _temps - _tir_vu  # le temps où il faisait autre chose ne compte pas
-		_tir_sur = ennemi.get_instance_id()
-		_tir_vie = vie
-	_tir_vu = _temps
-	return _temps - _tir_depuis
+	var suivi: Array = _tirs.get(ennemi.get_instance_id(), [vie, 0.0])  # sa vie, le temps perdu
+	suivi[1] = 0.0 if suivi[0] != vie else float(suivi[1]) + 1.0 / 60.0
+	suivi[0] = vie
+	_tirs[ennemi.get_instance_id()] = suivi
+	return suivi[1]
 
 
 ## Rien entre lui et l'ennemi (un mur, un sol) : un tir passerait.
@@ -266,6 +260,13 @@ func en_vue(ennemi: Node3D) -> bool:
 	rayon.exclude = [heros.get_rid()]
 	var choc := heros.get_world_3d().direct_space_state.intersect_ray(rayon)
 	return choc.is_empty() or choc["collider"] == ennemi or choc["collider"] is CharacterBody3D
+
+
+## Bloqué (un coin d'escalier, un rebord) : pendant deux secondes il suit le chemin point par
+## point, sans couper les virages, et le chemin est refait.
+func suivre_de_pres() -> void:
+	_serre_jusqu_a = _temps + 2.0
+	_route_a = -100.0
 
 
 ## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu
@@ -279,7 +280,7 @@ func prochain_pas(vers: Vector3) -> Vector3:
 		if carte != null and carte.est_prete():
 			_route = carte.chemin(heros.global_position, vers)
 	for point: Vector3 in _route:
-		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > 1.2:
+		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > (0.4 if _temps < _serre_jusqu_a else 1.2):
 			return point
 	return vers
 

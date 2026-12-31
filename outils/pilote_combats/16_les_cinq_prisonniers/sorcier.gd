@@ -165,7 +165,7 @@ func jouer(delta: float) -> void:
 		Etape.BARRIERE:
 			if _final.passage != null:
 				regarde = _final.passage.global_position
-				_aller(regarde, 0.2)
+				_entrer_dans_l_arche(regarde)
 		Etape.RETOUR:
 			regarde = _final.sorcier.global_position
 			_arreter()
@@ -180,6 +180,27 @@ func jouer(delta: float) -> void:
 	if regarde != Vector3.INF and not _vue_tenue:
 		_tourner_la_vue(regarde, delta)
 	_incliner_la_vue(delta)
+
+
+# L'arche se traverse de face : venu le long du bord, il buterait sur un de ses piliers. Il va
+# donc d'abord devant elle (le seuil), puis dedans.
+func _entrer_dans_l_arche(passage: Vector3) -> void:
+	var ici := _joueur.global_position
+	var seuil := _prochaine_arche()
+	if seuil != Vector3.INF:
+		var axe := _plat(seuil - passage)
+		if axe.length() < 0.5:
+			axe = _plat(_terrain().global_position - passage)
+		axe = axe.normalized()
+		var d_elle := _plat(ici - passage)
+		var devant := passage + axe * 2.6
+		if d_elle.length() < 7.0 and absf(d_elle.cross(axe).y) > 0.8 and _sol(devant):
+			_aller(devant, 0.3)
+			return
+		if d_elle.length() >= 7.0 and _sol(devant):
+			_aller(devant, 0.6)
+			return
+	_aller(passage, 0.2)
 
 
 # Chaque chute, une ligne : d'où il est parti, si le sol y est encore (non : effacé sous lui ;

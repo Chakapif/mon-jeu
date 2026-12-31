@@ -237,6 +237,7 @@ func _marcher(ou: Vector3) -> void:
 	if _temps - _coince_t > 1.5:
 		if _heros.global_position.distance_to(_coince_ici) < 0.6:
 			_mains.sauter()
+			_mains.suivre_de_pres()
 		_coince_ici = _heros.global_position
 		_coince_t = _temps
 

@@ -215,7 +215,10 @@ func _une_image_de_nuit() -> bool:
 func _cerveau() -> void:
 	# Au calme (personne à 18 m) : manger, à table jusqu'à la vie pleine ou une menace.
 	var calme := _menaces(18.0).is_empty()
-	if _vivres.image(not calme) or calme and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else 0.85):
+	# Pendant l'assaut, seulement si plus personne n'est debout et qu'aucune échelle n'est là.
+	var rien_ne_vient: bool = _vivants().is_empty() and _nuit.postes.all(func(p: Node3D) -> bool: return p.echelle == p.Echelle.ABSENTE)
+	if _vivres.image(not calme) or calme and (_nuit.attente() or rien_ne_vient or _bas_en_vie()) \
+			and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else (0.85 if rien_ne_vient else 0.5)):
 		return
 	_vivres.boire_si_il_faut()
 	var effort: Variant = _nuit.get("effort")
@@ -254,13 +257,12 @@ func _cerveau() -> void:
 		return
 	# Ceux qui sont dans la place, à portée de tir et en vue : il tire, sans bouger.
 	var en_vue := _menaces(PORTEE_TIR).filter(func(e: Node3D) -> bool: return _en_vue(e))
-	# Le mur tombé, c'est la porte de la grande salle qu'ils enfoncent : ceux de la cour haute
-	# d'abord, même s'il ne les voit pas encore ; il va jusqu'à eux.
-	var mine: bool = int(_nuit.get("acte")) >= int(_nuit.Acte.MINE)
-	var a_la_porte := _vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > COUR_HAUTE_Z) if mine else []
+	# Un poste pris ou le mur tombé, c'est la porte de la grande salle qu'ils enfoncent, et la nuit
+	# est perdue : ceux de la cour haute d'abord, même s'il ne les voit pas ; il va jusqu'à eux.
+	var a_la_porte := _vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > COUR_HAUTE_Z)
 	if not a_la_porte.is_empty():
 		var lui: Node3D = _plus_proche(a_la_porte)
-		if not lui in en_vue or _heros.global_position.distance_to(lui.global_position) > PORTEE_TIR:
+		if not lui in en_vue or _heros.global_position.distance_to(lui.global_position) > PORTEE_TIR or _mains.tire_pour_rien(lui) > 3.0:
 			_penser("vers la porte de la grande salle")
 			_marcher(lui.global_position)
 			return
@@ -364,6 +366,7 @@ func _marcher(ou: Vector3) -> void:
 		if _heros.global_position.distance_to(_coince_ici) < 0.6:
 			_sauts += 1
 			_mains.sauter()
+			_mains.suivre_de_pres()
 			# Six sauts sans avancer pour la même idée : il la laisse 90 s, et fait autre chose.
 			_coince_pour[_idee] = int(_coince_pour.get(_idee, 0)) + 1
 			if int(_coince_pour[_idee]) >= 6:
@@ -410,6 +413,11 @@ func _fouiller_si_pres() -> bool:
 		_fouilles_de[c] = int(_fouilles_de.get(c, 0)) + 1
 		_mains.taper("fouiller")
 	return true
+
+
+func _bas_en_vie() -> bool:
+	var stats: Node = _heros.get_node("StatsVitales")
+	return stats.pv_courants < stats.pv_max * 0.5
 
 
 func _penser(idee: String) -> void:
