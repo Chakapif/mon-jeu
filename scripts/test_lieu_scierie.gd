@@ -51,7 +51,7 @@ func _lancer() -> void:
 
 func _le_modele(lieu: Node3D) -> void:
 	var pieces: Array = lieu.decor.pieces
-	_verifier(pieces.size() == 1, "une pièce posée : %d" % pieces.size())
+	_verifier(pieces.size() == 2, "deux pièces posées, de près et de loin : %d" % pieces.size())
 	if pieces.is_empty():
 		return
 	var mailles: Array = pieces[0].find_children("*", "MeshInstance3D", true, false)
@@ -69,6 +69,31 @@ func _le_modele(lieu: Node3D) -> void:
 	_verifier(image > 0 and image <= 2048, "image de %d au plus 2048" % image)
 	var ligne := _journal.filter(func(t: String) -> bool: return "scierie : posée : scierie.glb (fotogram, CC-BY 4.0" in t)
 	_verifier(ligne.size() == 1, "une ligne au journal quand elle est posée : %s" % [ligne])
+	if pieces.size() == 2:
+		_de_loin(lieu, pieces[0], pieces[1])
+
+
+# La version de loin : quelques milliers de triangles au-delà de « detail_m » ; seule elle fait l'ombre.
+func _de_loin(lieu: Node3D, pres: Node3D, loin: Node3D) -> void:
+	var detail := float(lieu.fiche["detail_m"])
+	var de_pres: Array = pres.find_children("*", "MeshInstance3D", true, false)
+	var de_loin: Array = loin.find_children("*", "MeshInstance3D", true, false)
+	var dessin: Array = de_loin.filter(func(m: MeshInstance3D) -> bool: return not String(m.name).ends_with("_ombre"))
+	var ombre: Array = de_loin.filter(func(m: MeshInstance3D) -> bool: return String(m.name).ends_with("_ombre"))
+	_verifier(de_pres.all(func(m: MeshInstance3D) -> bool:
+		return m.visibility_range_end > detail and m.visibility_range_end < detail + 2.0 and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
+		"de près : dessinée jusqu'à %.0f m, sans ombre" % detail)
+	var triangles := 0
+	for m: MeshInstance3D in dessin:
+		triangles += m.mesh.get_faces().size() / 3
+	_verifier(dessin.size() == 1 and triangles >= 3000 and triangles <= 6000, "de loin : %d triangles" % triangles)
+	_verifier(dessin.all(func(m: MeshInstance3D) -> bool:
+		return is_equal_approx(m.visibility_range_begin, detail) and m.visibility_range_end == 0.0 and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
+		"de loin : dessinée au-delà de %.0f m, sans ombre" % detail)
+	_verifier(ombre.size() == 1 and ombre[0].cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+		and ombre[0].visibility_range_begin == 0.0 and ombre[0].visibility_range_end == 0.0, "l'ombre, toujours, par la version de loin")
+	var collisions: Array = loin.find_children("*", "CollisionShape3D", true, false)
+	_verifier(collisions.is_empty(), "la version de loin ne bloque rien : la forme reste celle de près")
 
 
 func _la_place(lieu: Node3D) -> void:

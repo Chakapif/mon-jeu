@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**142 choses : 59 sur le chemin de l'histoire, 51 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 59 sur le chemin de l'histoire, 52 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -44,6 +44,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La fosse aux os |  | à mettre dans l'histoire | à pied |  |
 | Le mur de boucliers |  | à mettre dans l'histoire | à pied |  |
 | Le village abandonné | 3 | dans l'histoire | par la quête 3 |  |
+| La scierie, au pied de la colline boisée |  | à mettre dans l'histoire | à pied — Un décor : rien ne s'y passe encore. |  |
 | Le phare et la côte aux épaves | 4 | dans l'histoire | par la quête 4 |  |
 | Le navire fantôme | 5 | dans l'histoire | par la quête 5 — Aussi à heures (horloge du monde). |  |
 | L'église noire | 6 | dans l'histoire | par la quête 6 |  |
