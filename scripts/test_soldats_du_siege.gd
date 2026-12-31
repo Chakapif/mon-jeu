@@ -47,6 +47,22 @@ func _tout() -> void:
 		if Navigation.pour(_nuit).est_prete():
 			break
 	var regles: Dictionary = _nuit.reglages["defenseurs"]
+	# Pour régler : « -- frappe=0.1 arc=0.08 releve=15 seul » essaie d'autres nombres, sans le reste.
+	var essai := {}
+	for arg: String in OS.get_cmdline_user_args():
+		if "=" in arg:
+			essai[arg.get_slice("=", 0)] = arg.get_slice("=", 1).to_float()
+	if essai.has("frappe"):
+		regles["frappe_part"] = essai["frappe"]
+	if essai.has("arc"):
+		regles["arc"]["part"] = essai["arc"]
+	if essai.has("releve"):
+		regles["renforts"]["releve_s"] = essai["releve"]
+	if "seul" in OS.get_cmdline_user_args():
+		var r := await _tenir_seuls()
+		print("REGLAGE %s : %.0f s, %d tués (%.1f par minute), %d renforts" % [essai, r["s"], r["tues"], r["tues"] / maxf(r["s"] / 60.0, 0.01), r["renforts"]])
+		quit(0)
+		return
 	var avec := await _tenir_seuls()
 	_verifier(_dit("les nôtres, ces").size() > 0, "le journal regroupe leurs coups : « %s »" % (_dit("les nôtres, ces")[0] if _dit("les nôtres, ces").size() > 0 else ""))
 	var par_minute: float = avec["tues"] / maxf(avec["s"] / 60.0, 0.01)
