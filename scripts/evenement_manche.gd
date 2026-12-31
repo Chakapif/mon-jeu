@@ -1191,9 +1191,9 @@ func _reprendre_le_cycle() -> void:
 func _avancer_le_cycle() -> void:
 	if not _cycle_ouvert():
 		return
-	# Tués par /kill : les deux morts, il n'y a plus personne à aller chercher là-haut.
-	if memoire.etat.get("tues_d_office", false) and _est_mort(_cycle().get("boss", "boss")) \
-			and _est_mort(_cycle().get("dragon", "dragon_volant")):
+	# Les deux morts : il n'y a plus personne à aller chercher là-haut, le cycle conclut.
+	if _est_mort(_cycle().get("boss", "boss")) and _est_mort(_cycle().get("dragon", "dragon_volant")) \
+			and (memoire.etat.get("tues_d_office", false) or _rien_a_attendre_du_vol()):
 		memoire.etat["phase"] = "combat"
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
@@ -1224,6 +1224,17 @@ func _avancer_le_cycle() -> void:
 		_noter("barrière ouverte")
 		_ouvrir_le_chemin(false)
 	memoire.enregistrer()
+
+
+## Vorndrak peut mourir sans que le héros se soit envolé, tué de la rive : aucun atterrissage ne
+## viendrait conclure (_sur_atterrissage). Le héros en l'air, on attend qu'il se pose. Faux là où
+## le sorcier relève encore Cethiel une dernière fois, au retour du vol.
+func _rien_a_attendre_du_vol() -> bool:
+	if _joueur_mort or _duel() == null and not Catalogue.systeme_actif("vie_selon_niveau"):
+		return false
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	var vol := joueur.get_node_or_null("VolPlane") if joueur != null else null
+	return joueur != null and (vol == null or not vol.actif())
 
 
 ## Plus personne ne relèvera le boss tué : sa mort devient définitive, et son corps
