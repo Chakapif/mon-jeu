@@ -183,7 +183,8 @@ func _genants_vus(heros: Node3D) -> Array:
 
 
 ## Ce qui reste et cacherait le héros : la caméra vient devant (#1739). La longueur du bras à ne
-## pas dépasser : la plus grande d'où ses pieds, sa poitrine et sa tête se voient, par les vrais
+## pas dépasser : la plus grande d'où ses pieds, sa poitrine et sa tête (au milieu et de chaque
+## côté) se voient, par les vrais
 ## triangles de ce qui reste (sa boîte ne dit pas s'il cache), en raccourcissant de PAS_M. INF :
 ## rien ne le cache au bout du bras, ou rien n'y gagne (elle ne finit pas dans sa tête).
 func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
@@ -200,7 +201,11 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 	var qui := ""
 	if not restent.is_empty() and longueur > COURT_M:
 		var sens := (bout - origine) / longueur
-		var points := [pieds + Vector3.UP * 0.3, pieds + Vector3.UP * 1.0, pieds + Vector3.UP * 1.6]
+		var points := []
+		var droite := _camera.global_basis.x * 0.25
+		for haut: float in [0.3, 0.9, 1.5]:
+			for cote: float in [-1.0, 0.0, 1.0]:
+				points.append(pieds + Vector3.UP * haut + droite * cote)
 		var t := longueur
 		while t > COURT_M:
 			var cache := _ce_qui_cache(restent, points, origine + sens * t)
@@ -211,6 +216,16 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 			t -= PAS_M
 		if not qui.is_empty() and t > COURT_M:
 			longueur_vue = t
+	# Tenue « decor_garde_s » après avoir cessé de le cacher : le bras qui tremble d'une image à
+	# l'autre ne la fait pas aller et venir.
+	if longueur_vue != INF:
+		_tenue = longueur_vue
+		_tenue_s = 0.0
+	elif _tenue != INF:
+		_tenue_s += get_process_delta_time()
+		if _tenue_s <= Catalogue.reglage("decor_garde_s"):
+			return _tenue
+		_tenue = INF
 	if (longueur_vue == INF) != _approchee.is_empty():
 		var debug := get_node("/root/Debug")
 		debug.noter("camera", "revenue au bout du bras" if longueur_vue == INF else "s'approche à %.1f m (au lieu de %.1f) : %s le cacherait, en %s" % [
@@ -233,6 +248,8 @@ static func _ce_qui_cache(restent: Array, points: Array, camera: Vector3) -> Str
 
 
 var _approchee := ""  # ce qui l'a fait approcher, ou vide
+var _tenue := INF  # la dernière longueur d'où il se voyait
+var _tenue_s := 0.0  # depuis quand plus rien ne le cache
 
 
 ## Le corps sous ses pieds, et où il pose le pied ; vide en l'air.
