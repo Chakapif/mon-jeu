@@ -13,7 +13,6 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const LIEU := "feux"
-const GROUPE_SIEGE := &"siege_deux_temps"
 const RETENUE := "quete_10b"
 const DEJA_VU := "vu:feux_eteints"
 const REGARDE_S := 0.5
@@ -42,7 +41,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _commencer() -> void:
-	_retenir_le_siege(true)
+	retenir_le_siege(RETENUE, "tant que les feux d'alarme ne sont pas pris")
 
 
 func _exit_tree() -> void:
@@ -51,9 +50,8 @@ func _exit_tree() -> void:
 
 # Les feux sont pris, il ne reste que le repli : on peut partir. Sinon, l'étape suivante retient.
 func _liberer_le_siege() -> void:
-	var quete_en_cours: bool = deroulement != null and str(deroulement.quete_en_cours().get("id", "")) == quete
-	if not quete_en_cours or not deroulement.etape_en_cours().has("script"):
-		_retenir_le_siege(false)
+	if deroulement == null or str(deroulement.etape_en_cours().get("script", "")) != (get_script() as Script).resource_path:
+		liberer_le_siege(RETENUE)
 
 
 func _arreter() -> void:
@@ -73,13 +71,3 @@ func _eteindre_ceux_d_avant(lieu: Node) -> void:
 	noter("les feux d'alarme : %d brûlaient déjà, la pluie les a éteints" % brulaient)
 	dire(reglages.get("eteints", []))
 	lieu.passer_a("veille")
-
-
-func _retenir_le_siege(retenir: bool) -> void:
-	var siege := get_tree().get_first_node_in_group(GROUPE_SIEGE) if is_inside_tree() else null
-	if siege == null or not siege.has_method("retenir_le_depart"):
-		return
-	if retenir:
-		siege.retenir_le_depart(RETENUE, "tant que les feux d'alarme ne sont pas pris")
-	else:
-		siege.liberer_le_depart(RETENUE)
