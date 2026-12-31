@@ -50,7 +50,7 @@
 			"cle": "hache.recul_coup"
 		},
 		{
-			"nom": "Recul de la touche {sort_1} : au plus tant de fois celui de l'épée",
+			"nom": "Recul de la touche 1 : au plus tant de fois celui de l'épée",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "rythme_recul_max"
 		}
