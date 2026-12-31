@@ -35,7 +35,8 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 enum Temps { ATTEND, RECULE, ANNONCE, FONCE, FREINE, CHANCELLE }
 const RAYON_HEROS := 0.7  # m, du milieu du héros à la pierre quand il y est plaqué
-const REBOND_M := 0.5     # paré, il est renvoyé d'autant
+const REBOND_M := 0.5     # paré, il est renvoyé d'autant au moins…
+const ECART_PARE_M := 2.4 # …et jusqu'à cette distance du héros
 
 var reglages: Dictionary
 var temps := Temps.ATTEND
@@ -371,7 +372,9 @@ func _sur_la_route(heros: Node3D) -> bool:
 func _paree(heros: Node3D) -> void:
 	_effacer_le_signe()
 	_ennemi.velocity = Vector3.ZERO
-	_ennemi.move_and_collide(-sens * REBOND_M)
+	# Renvoyé d'un demi-mètre au moins, et assez pour que sa hache reste devant le bouclier.
+	var pres := ((heros.global_position - _ennemi.global_position) * Vector3(1, 0, 1)).length()
+	_ennemi.move_and_collide(-sens * maxf(REBOND_M, ECART_PARE_M - pres))
 	_ennemi._recharge = maxf(_ennemi._recharge, float(_fiche["chancelle_s"]))
 	temps = Temps.CHANCELLE
 	_reste = float(_fiche["chancelle_s"])
