@@ -31,8 +31,8 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const PARTIE := "user://essai_pilote_combats.json"
 ## Les étapes de combat de chaque quête (le reste est passé par /histoire_passer).
-const COMBATS := {13: "13_la_dame_du_lac/cethiel"}
-const MODULES := {13: "res://outils/pilote_combats/13_la_dame_du_lac.gd"}
+const COMBATS := {12: "12_le_visiteur/visiteur", 13: "13_la_dame_du_lac/cethiel"}
+const MODULES := {12: "res://outils/pilote_combats/12_le_visiteur.gd", 13: "res://outils/pilote_combats/13_la_dame_du_lac.gd"}
 
 var _acc := 4
 var _quete := 13
@@ -143,7 +143,7 @@ func _lancer() -> void:
 	var faite: bool = histoire.deroulement.cle_de_l_etape() != voulue
 	_dire("module : %s" % dit)
 	_dire("bilan : %s" % JSON.stringify(bilan))
-	var etat := "gagné" if faite else ("perdu : héros mort" if bilan.get("mort", false) else "bloqué : " + dit)
+	var etat := ("gagné" if faite else ("perdu : héros mort" if bilan.get("mort", false) else "bloqué : " + dit.left(160)))
 	_tableau(etat, _temps - debut, 1 if bilan.get("mort", false) else 0)
 	if faite:
 		await _attendre(3.0)
