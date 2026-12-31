@@ -83,6 +83,7 @@ var _oreille := Oreille.new()
 var _temps := 0.0           # secondes de jeu (le module y ajoute les siennes)
 var _heros: CharacterBody3D
 var _erreurs := 0
+var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : il y relève le héros
 var _points_vains := -1   # points de talent restés sans case qui réponde
 var _commit := ""
 var _charger_seulement := false
@@ -142,7 +143,10 @@ func _lancer() -> void:
 		_chemin_journal = "res://essai_pilote_q%s.txt" % _quete
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
-	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _ecrire("jeu", texte))
+	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void:
+		_ecrire("jeu", texte)
+		if texte.begins_with("[boss final] essai : plus qu'un point de vie") or texte.begins_with("[boss final]") and texte.ends_with(" : le vide tue"):
+			_morts_du_mode_essai += 1)
 	if _charger_seulement:
 		_charger()
 		return
@@ -521,6 +525,8 @@ func _verifier_les_erreurs() -> bool:
 func _tableau(etat: String, secondes: float, morts: int) -> void:
 	var version := _commit if _commit != "" else "?"
 	_dire("TABLEAU | %s | arbalète | essai ciblé : %s | %s | %d s de jeu | %d morts" % [str(_fiche.get("id", _quete)), etat, version, roundi(secondes), morts])
+	if _morts_du_mode_essai > 0:
+		_dire("ATTENTION : %d fois à un point de vie ou dans le vide dans le combat final, que le mode essai a relevé : en vrai, mort" % _morts_du_mode_essai)
 
 
 func _finir(genre: String, pourquoi: String) -> void:

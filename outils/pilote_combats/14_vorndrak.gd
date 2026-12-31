@@ -3,7 +3,8 @@ extends RefCounted
 ## 14_vorndrak.gd — Quête 14 pour le pilote de l'alpha : Vorndrak seul, en vol, à l'arbalète
 ## =============================================================================
 ##   « longue_vue » : à pied jusqu'au bord du lac, puis il attend : l'étape passe seule au bout
-##                    de trente secondes (en_chemin.gd, « laisse_apres_s ») ;
+##                    de trente secondes (en_chemin.gd, « laisse_apres_s »). Vorndrak déjà là, resté
+##                    du combat de la 13 : il court en évitant son feu et ses piqués, et boit ;
 ##   Cethiel au lac avec lui (le combat rappelé après une mort, ou la carte rouverte) : elle
 ##                    d'abord, avec le module de la quête 13 ; il ne se bat seul qu'ensuite.
 ##   « vorndrak »   : à pied jusqu'à un tremplin allumé (au sommet des îles la première fois, par
@@ -67,6 +68,8 @@ var _runes_avant := INF
 var _a_repondu := false
 var _coince_ici := Vector3.ZERO
 var _coince_t := 0.0
+var _pas_voulu := Vector3.ZERO
+var _pas_choisi_a := -100.0
 
 
 func sait(cle: String) -> bool:
@@ -92,10 +95,12 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_treize = null
 	_echec = ""
 	var horloge := [_temps]
-	if _cle.ends_with("/vorndrak"):
+	if _dragon_la() != null:
+		pass  # on ne mange pas sous ses piqués : il court dès la première image
+	elif _cle.ends_with("/vorndrak"):
 		await _vivres.avant_le_combat(horloge)
 	elif Bulle.distance_a_plat(_heros.global_position, RIVE) > 20.0:
-		var arreter := func() -> bool: return not _vivant() or _etape_passee()
+		var arreter := func() -> bool: return not _vivant() or _etape_passee() or _dragon_la() != null
 		var dit: String = await _mains.marcher(RIVE, 12.0, MARCHE_MAX_S, arreter, horloge)
 		if dit != "":
 			_noter("vers la rive : " + dit)
@@ -112,6 +117,8 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	_temps += 1.0 / 60.0
 	if _cle.ends_with("/vorndrak"):
 		_une_image()
+	elif _dragon_la() != null:
+		_tenir_sous_lui()
 	if _montee == null:
 		_mains.appliquer(1.0 / 60.0)
 	else:
@@ -170,6 +177,61 @@ func _une_image() -> void:
 		return
 	_treize = null
 	_aller_au_tremplin()
+
+
+# Vorndrak vivant, au lac : le duel qui le mène, ou null.
+func _dragon_la() -> Node:
+	var duel: Node = _arbre.get_first_node_in_group("duel_dragons")
+	var cible: Variant = duel.combat.cible if duel != null and duel.get("combat") != null else null
+	return duel if is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant() else null
+
+
+# À pied, sans tremplin à prendre : il ne reste jamais en place, hors du feu et du piqué annoncé.
+func _tenir_sous_lui() -> void:
+	var stats: Node = _heros.get_node("StatsVitales")
+	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+	var duel := _dragon_la()
+	if is_instance_valid(duel.get("cethiel")) and duel.cethiel.est_vivant():
+		_contre_cethiel(duel)
+		return
+	if _vivres.image(true):
+		return
+	_vivres.boire_si_il_faut()
+	_repondre_aux_runes()
+	if _temps - _pas_choisi_a > 0.2:
+		_pas_choisi_a = _temps
+		_pas_voulu = _pas_sur(duel)
+	if _pas_voulu != Vector3.ZERO:
+		var la := _heros.global_position + _pas_voulu * 5.0
+		_mains.tourner_vers(la)
+		_mains.aller_vers(la)
+
+
+func _pas_sur(duel: Node) -> Vector3:
+	var attaques: Node = duel.attaques
+	var ici := _heros.global_position
+	var espace := _heros.get_world_3d().direct_space_state
+	var choix := Vector3.ZERO
+	var meilleur := INF
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var cout := 1.5 * (1.0 - sens.dot(_pas_voulu)) if _pas_voulu != Vector3.ZERO else 0.0
+		for pas: float in [1.5, 3.0, 5.0, 7.5]:
+			var point := ici + sens * pas
+			if (attaques.arcs + attaques.flaques).any(func(feu) -> bool: return feu.menace(point, attaques._horloge, 0.9)):
+				cout += 30.0 / pas
+			if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE] \
+					and Bulle.distance_a_plat(point, attaques.zone_centre) < float(attaques.reglages["pique"]["rayon_m"]) + MARGE:
+				cout += 4.0 * pas
+		cout += 1.2 * maxf(Bulle.distance_a_plat(ici + sens * 6.0, RIVE) - 14.0, 0.0)
+		var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP, ici + sens * 5.0 + Vector3.UP)
+		rayon.exclude = [_heros.get_rid()]
+		if not espace.intersect_ray(rayon).is_empty():
+			cout += 20.0
+		if cout < meilleur:
+			meilleur = cout
+			choix = sens
+	return choix
 
 
 # Elle le tuerait pendant qu'il marche : elle d'abord, comme à la quête 13.

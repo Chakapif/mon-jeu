@@ -28,6 +28,8 @@ const PiloteSol := preload("res://scripts/boss_final/sorcier/pilote_sol.gd")
 const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const BOIRE_CALME_S := 1.4     # le sac s'ouvre et se ferme en une bonne demi-seconde, sans bouger
 const Etape := CombatFinal.Etape
 ## Ce qui rend le plus par seconde d'abord, parmi ceux de sa barre. Avec un arc, « coup_puissant »
 ## tire ; les quatre premiers viennent des talents de l'elfe, ceux que le pilote prend à l'arbalète.
@@ -82,6 +84,7 @@ var retenue_s := 0.0
 var plateformes := {}
 
 var _mains: Mains
+var _vivres
 var _joueur: CharacterBody3D
 var _combat: Node
 var _final: CombatFinal
@@ -115,6 +118,11 @@ var _carte_de := []         # le sol que montre _carte
 var _depuis_la_fin := 0.0
 var _saut_prevu := []       # [case d'où sauter, case où arriver, case voulue]
 var _sans_saut := []        # [case, case voulue, portées] : aucun saut n'y mène, sur ce sol
+var _force := false         # il saute droit dans l'arche
+var _pietine_ici := Vector3.INF
+var _pietine_a := 0.0
+var _pietine_tour := -1
+var _en_l_air_m := 0.0      # jusqu'où il peut encore dériver avant de toucher
 var _elan := false          # il court vers le trou pour sauter
 var _heure := 0.0
 var _clic_a := -10.0        # l'heure du dernier clic de cible
@@ -132,6 +140,8 @@ func _init(mains: Mains, combat_final: CombatFinal) -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_final = combat_final
 	_hasard.seed = randi()
+	_vivres = Vivres.new(mains, _joueur.get_tree(), _joueur)
+	_vivres.noter = mains.noter
 
 
 func jouer(delta: float) -> void:
@@ -186,6 +196,8 @@ func jouer(delta: float) -> void:
 # donc d'abord devant elle (le seuil), puis dedans.
 func _entrer_dans_l_arche(passage: Vector3) -> void:
 	var ici := _joueur.global_position
+	if _forcer_le_passage(ici, passage):
+		return
 	var seuil := _prochaine_arche()
 	if seuil != Vector3.INF:
 		var axe := _plat(seuil - passage)
@@ -201,6 +213,47 @@ func _entrer_dans_l_arche(passage: Vector3) -> void:
 			_aller(devant, 0.6)
 			return
 	_aller(passage, 0.2)
+
+
+# Il piétine devant l'arche (un trou de travers, un bord sans place où prendre son élan) : le chrono
+# court et prendrait un élément. Face à elle, jusqu'au bord, il saute droit dedans, dash compris.
+func _forcer_le_passage(ici: Vector3, passage: Vector3) -> bool:
+	if _pietine_tour != _final._tour:
+		_pietine_tour = _final._tour
+		_pietine_a = _heure
+		_pietine_ici = ici
+		_force = false
+	if not _force:
+		if ici.distance_to(_pietine_ici) > 1.5 or _atterrissage != Vector3.INF:
+			_pietine_ici = ici
+			_pietine_a = _heure
+		if _heure - _pietine_a < 3.0:
+			return false
+		_force = true
+		_mains.noter("piétine à %.1f m de l'arche : il saute droit dedans" % _plat(passage - ici).length())
+	if _heure - _pietine_a > 12.0:  # pas passé : il reprend l'autre façon un moment
+		_force = false
+		_pietine_a = _heure
+		return false
+	if _atterrissage != Vector3.INF or not _joueur.is_on_floor():
+		_aller(passage, 0.2)
+		return true
+	var vers := _plat(passage - ici)
+	var sens := vers.normalized()
+	_mains.tourner_vers(passage)
+	_vue_tenue = true
+	if _plat(_joueur.devant()).normalized().angle_to(sens) > 0.2:
+		_mains.arreter()
+	elif _sol(ici + sens * 1.2):
+		_mains.courir(vers)
+	elif vers.length() > 8.0 and _combat.recharge_restante("dash") > 0.0:
+		_mains.arreter()
+	else:
+		_dash_au_vol = vers.length() > 8.0
+		_atterrissage = passage + sens * 0.5
+		_sauter()
+		_mains.courir(vers)
+	return true
 
 
 # Chaque chute, une ligne : d'où il est parti, si le sol y est encore (non : effacé sous lui ;
@@ -290,6 +343,13 @@ func _se_battre(delta: float) -> void:
 	var dangers := _dangers()
 	var delai := _delai(_joueur.global_position, dangers)
 	_presse = delai < INF
+	if _vivres.image(true):
+		_arreter()  # au sac, une potion
+		return
+	if delai > BOIRE_CALME_S and libre > BOIRE_CALME_S and _atterrissage == Vector3.INF and _joueur.is_on_floor() \
+			and not _combat.incante() and _vivres.boire_si_il_faut():
+		_arreter()
+		return
 	_noter_ce_qu_il_voit(sorcier, dangers, delai)
 	if _retenu and _combat.incante():
 		_mains.courir(_joueur.devant())  # un pas annule le sort : il aurait dressé la barrière
@@ -467,6 +527,7 @@ func _se_recevoir(delta: float) -> bool:
 	var ici := _joueur.global_position * A_PLAT + Vector3.UP * _terrain().global_position.y
 	var dangers := _dangers()
 	_avant_choix -= delta
+	_en_l_air_m = reste * COURSE * 0.9 + (DASH_M if _combat.recharge_restante("dash") <= reste else 0.0)
 	if _but == Vector3.INF or _avant_choix <= 0.0:
 		_but = _meilleure_place(dangers, LARGE_M)
 		_avant_choix = 0.2
@@ -831,7 +892,9 @@ func _cout(point: Vector3, dangers: Array, large := 0.0) -> float:
 			cout += poids
 		elif _surpris_en_route(ici, point, danger) or not tout_droit and float(danger[1]) < 1.0:
 			cout += poids / 2.0  # risqué (par où fera-t-il le tour ?), mais mieux que d'y rester
-	if not tout_droit:
+	if large > 0.0:  # il tombe : un trou en route ne l'arrête pas, la distance oui
+		cout += 60.0 if _plat(point - ici).length() > _en_l_air_m else 0.0
+	elif not tout_droit:
 		cout += 60.0
 	elif not sans_saut:
 		cout += 10.0
