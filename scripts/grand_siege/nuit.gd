@@ -602,6 +602,9 @@ func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
 	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"]), "serre_m": 1.0, "degats": float(reglages["flot"]["degats"])})
 	mission.suivante = _suivante
 	mission.peut_poursuivre = _peut_poursuivre
+	# Ils se traversent, comme ailleurs (ennemi.gd) : « serre_m » les tient écartés, et une foule
+	# serrée à la brèche ou à la herse ne coûte plus ses chocs à la physique.
+	ennemi.collision_mask &= ~Calques.PERSONNAGES
 
 
 ## Peu à la fois contre le héros (« contre_le_heros_max ») : les autres montent, entrent et

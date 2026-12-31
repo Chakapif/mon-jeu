@@ -9,6 +9,7 @@ extends SceneTree
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Archer := preload("res://scripts/grand_siege/archer.gd")
+const Calques := preload("res://scripts/calques.gd")
 
 var _echecs := 0
 var _nuit: Node3D
@@ -209,15 +210,19 @@ func _le_cout() -> void:
 		await _images(60 * 7)
 		# Sans attendre l'écran, la boucle va aussi vite qu'elle peut : l'horloge dit le coût de tout.
 		var pire := 0
+		var physique := 0.0
 		var debut := Time.get_ticks_usec()
 		for i in 600:
 			var avant := Time.get_ticks_usec()
 			await physics_frame
 			pire = maxi(pire, Time.get_ticks_usec() - avant)
+			physique += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / 600.0
 			_tenir_les_portes()
 			root.get_node("Joueur").personnage.restaurer_tout()
 		temps[cas[0]] = (Time.get_ticks_usec() - debut) / 600000.0
-		print("   %s : %.2f ms par pas, %.1f au pire (%d vrais, %d simples)" % [cas[0], temps[cas[0]], pire / 1000.0, _nuit.vivants().size(), _nuit.flot.debout().size()])
+		print("   %s : %.2f ms par pas, %.1f au pire, physique %.2f ms (%d vrais, %d simples)" % [cas[0], temps[cas[0]], pire / 1000.0, physique, _nuit.vivants().size(), _nuit.flot.debout().size()])
+		var choc := _nuit.vivants().filter(func(e: CharacterBody3D) -> bool: return _nuit.est_un_soldat(e) and (e.collision_mask & Calques.PERSONNAGES) != 0)
+		_verifier(choc.is_empty(), "les vrais se traversent, la physique ne compte pas leurs chocs (%d qui se cognent)" % choc.size())
 	var vide: float = temps["personne"]
 	# Le serveur est partagé : d'un essai à l'autre, la mesure bouge d'un quart. Sans rien pour les
 	# simples, on serait au tiers.

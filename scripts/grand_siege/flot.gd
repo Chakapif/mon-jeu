@@ -60,6 +60,9 @@ func _ready() -> void:
 	_regles = nuit.reglages["flot"]
 	_matiere = ShaderMaterial.new()
 	_matiere.shader = SOLDAT
+	_matiere.set_shader_parameter("clarte", float(_regles["clarte"]))
+	var feu: Array = _regles["feu"]
+	_matiere.set_shader_parameter("feu", Vector3(feu[0], feu[1], feu[2]))
 	_tas = MultiMesh.new()
 	_tas.transform_format = MultiMesh.TRANSFORM_3D
 	_tas.use_colors = true

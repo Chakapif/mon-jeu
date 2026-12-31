@@ -11,10 +11,11 @@
 	"flot": {
 		"dedans_max": 36, "gardees": 2, "vrai_m": 25, "marge_m": 5, "echange_s": 0.15,
 		"vitesse_m_s": 4.6, "cadence_s": 1.7, "degats": 8,
+		"clarte": 1.3, "feu": [0.24, 0.14, 0.06],
 		"porte": {"vague": [3, 4], "toutes_les_s": 8.0},
 		"breche": {"vague": [3, 5], "toutes_les_s": 8.0}
 	},
-	"_flot": "Ils entrent par vagues, trois de front (flot.gd). dedans_max : dans la place à la fois, vrais et simples. gardees : vraies places toujours libres, pour les échelles. vrai_m : au-delà, un vrai peut redevenir simple. marge_m : un simple ne prend la place d'un vrai que s'il est plus proche de tant. degats : ce qu'un coup retire à une porte, à la herse ou à un des nôtres. Choix provisoire, vagues : à peu près ce que le héros, nos archers et nos lances abattent (à 6-9 toutes les 7 s par la brèche, la place restait pleine et tuer ne changeait rien).",
+	"_flot": "Ils entrent par vagues, trois de front (flot.gd). dedans_max : dans la place à la fois, vrais et simples. gardees : vraies places toujours libres, pour les échelles. vrai_m : au-delà, un vrai peut redevenir simple. marge_m : un simple ne prend la place d'un vrai que s'il est plus proche de tant. degats : ce qu'un coup retire à une porte, à la herse ou à un des nôtres. clarte, feu : la lumière des simples, qui ne prennent pas celle des torches (feu : leur lueur, la même partout) ; à 0,55 sans feu, ils étaient presque noirs dans la cour. Choix provisoire, vagues : à peu près ce que le héros, nos archers et nos lances abattent (à 6-9 toutes les 7 s par la brèche, la place restait pleine et tuer ne changeait rien).",
 	"heros": {
 		"niveau": 60, "rarete": "peu_commun",
 		"pieces": ["epee", "ecu", "casque", "cuirasse", "collier", "epaulieres", "cape", "brassards", "gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"],
