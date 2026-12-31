@@ -53,6 +53,9 @@ func _lancer() -> void:
 
 
 func _une(attaque: String) -> void:
+	if attaque in ["ombre", "regard"]:
+		await _un_grand(attaque)
+		return
 	print("\n-- /boucle %s --" % attaque)
 	_journal.clear()
 	var dit := Commandes.executer("/boucle " + attaque)
@@ -105,6 +108,27 @@ func _une(attaque: String) -> void:
 	_verifier(_final.etape == CombatFinal.Etape.DUEL and sorcier.personnage.obtenir_pv() == p.obtenir_pv_max(),
 		"à son plancher, il reprend sa vie au lieu de changer de phase")
 	_verifier(_journal.any(func(ligne: String) -> bool: return "reprend sa vie" in ligne), "et le journal le dit")
+
+
+# Un grand sort en boucle : lui, et rien d'autre ; le regard revient après sa pause.
+func _un_grand(attaque: String) -> void:
+	print("\n-- /boucle %s, un grand sort --" % attaque)
+	_journal.clear()
+	var dit := Commandes.executer("/boucle " + attaque)
+	_verifier("en boucle" in dit, "la commande répond : %s" % dit)
+	_verifier(_final.en_cours() and _final.essai.en_essai and _personnage.immortel, "le combat commence, en essai, /immortel allumé")
+	var temps := 0.0
+	while temps < 20.0:
+		await physics_frame
+		temps += 1.0 / 60.0
+		_personnage.restaurer_tout()
+	var sorcier: Node = _final.sorcier
+	var lances := _journal.filter(func(ligne: String) -> bool: return "entraînement : grand sort %s" % attaque in ligne)
+	_verifier(sorcier.entrainement == attaque and lances.size() >= (2 if attaque == "regard" else 1),
+		"au journal, il le lance et le relance (%d fois en 20 s)" % lances.size())
+	var autres := _journal.filter(func(ligne: String) -> bool: return "grand sort : " in ligne)
+	_verifier(autres.is_empty(), "aucun autre grand sort %s" % [autres])
+	_verifier(sorcier.phase() == 0 and _final.etape == CombatFinal.Etape.DUEL and sorcier.terrain.fois == 0, "ni changement de phase, ni bascule")
 
 
 # À 1 point de vie, l'essai recommence : avec la même attaque.
