@@ -53,6 +53,7 @@ const MOMENTS := ["lance", "sabre", "masse", "hache", "sans_defense", "mains_nue
 const LONG := 17.0                 # le pont, en demi-longueur et demi-largeur (m)
 const LARGE := 2.42
 const SOUS_LE_PONT := 1.2          # m sous les planches : il est tombé
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 ## Ce que /benkei demande avant d'arriver : un nom de MOMENTS, "tout", ou "" pour rien.
 static var a_l_arrivee := ""
@@ -1065,7 +1066,8 @@ func _vie(duree_s: float) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	var joueurs := maxi(get_tree().get_nodes_in_group("joueur").size(), 1)
 	return maxi(roundi(joueurs * ExamenDegats._degats(heros, duree_s, ReglagesBossFinal.MINIBOSS,
-		ExamenDegats.VieSelonNiveau.reglage("part_reelle"), ExamenDegats.VieSelonNiveau.reglage("part_contact"), {})), 1)
+		ExamenDegats.VieSelonNiveau.reglage("part_reelle"), ExamenDegats.VieSelonNiveau.reglage("part_contact"), {})
+		* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur"))), 1)
 
 
 func _noter(message: String) -> void:

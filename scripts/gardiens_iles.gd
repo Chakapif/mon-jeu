@@ -25,6 +25,7 @@ const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite
 const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
 const CHEMIN := "res://scripts/bdd/data/gardiens_iles.json"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 static var _modeles := {}  # chemin -> scène, gardée en mémoire
 
@@ -265,7 +266,8 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		var joueur := get_tree().get_first_node_in_group("joueur")
 		var vie := roundi(VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]), noeud.rarete_de_reference())
-				* float(noeud.reglage.get("vie_part", 1.0)))
+				* VieSuitLesSorts.avant("gardiens.vie_part", float(noeud.reglage.get("vie_part", 1.0)), noeud.id_pnj)
+				* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)

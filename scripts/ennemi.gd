@@ -102,6 +102,7 @@ const ALLURE_COURSE := 3.5
 const ALLURE_RECUL := 2.1
 const CADENCE_MAX := 2.0
 const CHEMIN_ANIMATIONS := "res://scripts/bdd/data/animations.json"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 static var _reglages_animation := {}
 
@@ -341,8 +342,11 @@ func accorder_sa_vie() -> void:
 	if _tient() > 0.0:
 		var heros: Personnage = get_node("/root/Joueur").personnage
 		var rarete := rarete_de_reference()
-		vie = RegleDegats.vie(_tient(), heros.obtenir_niveau(), rarete) if rarete != "" \
-				else RegleDegats.vie_sans_reference(_tient(), heros.facteur_de_degats())
+		var tient := _tient()
+		if VieSuitLesSorts.est_un_boss(id_pnj):  # la vie des boss suit la force des sorts (éteinte par défaut)
+			tient = VieSuitLesSorts.avant(id_pnj + ".tient_s", tient) * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur"))
+		vie = RegleDegats.vie(tient, heros.obtenir_niveau(), rarete) if rarete != "" \
+				else RegleDegats.vie_sans_reference(tient, heros.facteur_de_degats())
 	pv_max = roundi(vie * renfort_vie)
 	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
 	personnage.etirer_pv_max(pv_max)

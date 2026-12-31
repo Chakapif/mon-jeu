@@ -42,6 +42,7 @@ signal coup_porte(genre: String, degats: int)
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_combat.json"
 const MESSAGE_AU_SOL := "Il faut l'attaquer en vol"
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 enum Situation { VIVANT, CHUTE, CADAVRE, DISPARU }
 
@@ -588,6 +589,7 @@ func _regler_la_vie() -> void:
 	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
 	var base := VieSelonNiveau.vie_dragon(_joueur, _reference()) if Catalogue.systeme_actif("vie_selon_niveau") \
 			else int(reglages["points_de_vie"])
+	base = roundi(base * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon")
 	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie * (duel.part_de_vie_de_vorndrak() if duel != null else 1.0))
 	var ancienne: int = cible.personnage.obtenir_pv_max()
