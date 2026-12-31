@@ -1,0 +1,15 @@
+{
+	"_": "signaler.gd : le bouton « Signaler un problème » d'Échap. Il range dans un seul fichier, sur l'ordinateur du joueur, ce qui aide à comprendre un problème ; rien ne part tout seul. Choix provisoire (31/12) : le dossier, les limites et les textes.",
+	"dossier": "user://signalements",
+	"_journaux": "Les journaux pris, les plus récents d'abord : « parties » fichiers partie_* (ceux du jeu) et « moteur » fichiers godot*.log (ceux de Godot : le lancement en cours, puis ceux d'avant, utiles après un plantage). « max_mo » : au-delà, les plus anciens restent dehors.",
+	"journaux": { "parties": 3, "moteur": 3, "max_mo": 40 },
+	"_nom_court": "Un nom de compte ou de machine plus court que cela n'est remplacé que dans les chemins (un nom de deux lettres se retrouverait dans tous les mots).",
+	"nom_court": 3,
+	"bouton": "Signaler un problème",
+	"titre": "Signaler un problème",
+	"pret": "Ton dossier est prêt :\n%s\n\nIl contient le journal du jeu, une image de l'écran, la version du jeu et le nom de ta carte graphique. Ton nom de compte, le nom de ton ordinateur et tes dossiers en ont été retirés.\n\nRien n'est parti : c'est toi qui l'envoies, si tu veux, comme le dit la page d'installation. Dis-nous en deux mots ce que tu faisais et ce qui s'est passé.",
+	"rate": "Le dossier n'a pas pu être préparé (%s).\nTu peux quand même nous écrire ce qui s'est passé.",
+	"ouvrir": "Ouvrir le dossier",
+	"fermer": "Fermer",
+	"lisez_moi": "Ce dossier a été préparé par le bouton « Signaler un problème » du jeu.\r\nIl contient :\r\n  infos.txt     la version du jeu, le système, la carte graphique et les réglages de l'image\r\n  ecran.jpg     l'écran au moment où tu as appuyé sur le bouton (sans le menu)\r\n  journaux/     ce que le jeu et Godot ont écrit pendant les dernières parties\r\nTon nom de compte, le nom de ton ordinateur et le chemin de tes dossiers ont été remplacés\r\npar <nom>, <machine> et <dossier>. Tu peux tout ouvrir et tout lire avant de l'envoyer.\r\nRien n'a été envoyé : le jeu n'ouvre aucune connexion.\r\n"
+}
