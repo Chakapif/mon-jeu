@@ -3238,7 +3238,7 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 		var depuis := _temps
 		var loin_s := maxf(limite, _distance(cible) / 2.5)
 		while is_instance_valid(cible) and _distance(cible) > distance and (_distance(cible) > 15.0 or _portail_entre(cible.global_position)) and _temps - depuis < loin_s and not _fini_sur_mort \
-				and not _etape_changee():
+				and (_rentre or not _etape_changee()):
 			if await _s_abriter_des_dragons():
 				depuis = _temps
 				cible = _retrouve(cible, id_suivi)
@@ -3258,6 +3258,8 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 			if _heros_la() and _joueur.global_position.distance_to(avant_pas) < 1.0:
 				await _ouvrir_une_porte_proche()
 		marque.queue_free()
+		if not _rentre and _etape_changee() and is_instance_valid(cible) and _distance(cible) > 15.0:
+			return false  # l'étape a changé en route : il ne finit pas tout droit, à travers la montagne (045526, traite 2)
 	elif is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
 		var vers := _joueur.global_position - cible.global_position
 		_tricher("déplacement direct (plus de %d m)" % roundi(LOIN_M))
@@ -5267,11 +5269,17 @@ func _regarder_la_pente(vers: Vector3) -> void:
 		_envoyer_la_touche(KEY_SHIFT, raide)
 
 
+var _rentre := false   # il rentre se mettre à l'abri : que l'étape change en route n'y fait rien
+
+
 ## Par les chemins ; le nord n'y tient que par ses propres pas (_revenir_sur_ses_pas).
 func _rentrer_a_la_cour(balise: Node3D) -> void:
 	var depuis := _temps
+	_rentre = true
+	_crete_vue_a = -100.0
 	while _temps - depuis < 300.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
 		await _aller_vers(balise, 4.0, 60.0)
+	_rentre = false
 
 
 ## Vrai s'il a dû rentrer attendre qu'ils repartent.
