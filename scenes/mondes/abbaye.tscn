@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/monde/decor_de_lieu.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/village/abbaye_loin.glb" id="abbaye_loin"]
+[ext_resource type="PackedScene" path="res://assets/village/abbaye.glb" id="abbaye"]
+
+; Fabriquée par outils/mondes/cuire_lieu.py d'après outils/mondes/lieux/abbaye.json : changer la recette, pas ce fichier.
+[node name="Abbaye" type="Node3D"]
+script = ExtResource("script")
+pres_m = 80.0
+vu_m = 700.0
+
+[node name="Loin" parent="." instance=ExtResource("abbaye_loin")]
+
+[node name="Pres" type="Node3D" parent="."]
+
+[node name="abbaye" parent="Pres" instance=ExtResource("abbaye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
