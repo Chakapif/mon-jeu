@@ -37,7 +37,7 @@ func _secondes(s: float) -> void:
 
 
 func _tenues() -> int:
-	return _lignes.filter(func(l: String) -> bool: return l.contains("passage : vague ") and l.contains(" tenue")).size()
+	return _lignes.filter(func(l: String) -> bool: return l.contains("passage : vague ") and l.contains(" tenue") and not l.contains("comptée après")).size()
 
 
 func _ouvrir_la_carte() -> void:
