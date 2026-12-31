@@ -13,7 +13,10 @@ extends Node3D
 ## le jeu, c'est pareil. Ses coups donnés, ou trop longtemps restée, elle s'en va.
 ##
 ## Un passage ouvert, et des coups à donner encore : elle entre et pille le marché, un étal
-## après l'autre (etals_pilles.gd).
+## après l'autre (etals_pilles.gd). Partie vers une porte, elle la frappe d'abord, même
+## enfoncée en chemin par ceux qui la poussent : un passage ouvert ailleurs ne la détourne pas
+## avant son premier coup. La porte qu'on annonce est celle qu'elle frappe. Elle ne change de
+## porte que si on ouvre la sienne, ou si on en ferme une plus près d'elle.
 ##
 ## Jamais deux fois de suite la même intention ni le même côté.
 
@@ -98,6 +101,7 @@ func _preparer(rang: int) -> void:
 	_garde["cote"] = autres[_horloge.tirage.randi() % autres.size()]
 	_garde["intention"] = _une_intention(rang)
 	_garde["coups"] = 0
+	_garde.erase("porte_d_abord")
 	_garde["frappe_s"] = 0.0
 	_garde["commencee"] = false
 	_garde["repart"] = false
@@ -322,8 +326,8 @@ func _frapper(secondes: float) -> void:
 	if float(_garde["frappe_s"]) < float(reglages["coup_toutes_les_s"]):
 		return
 	_garde["frappe_s"] = 0.0
+	var une := _cible()  # avant de compter le coup : le premier va à la porte retenue
 	_garde["coups"] = int(_garde["coups"]) + 1
-	var une := _cible()
 	var touche: String = une.get("nom", "")
 	if touche != "":
 		une["piece"].encaisser(1, une["point"], une["point"] - une["devant"])
@@ -405,13 +409,50 @@ func origine() -> Vector3:
 	return _en_vecteur(_au_sol(Vector3(cote["x"], 0.0, cote["z"])))
 
 
-# Les étals dès qu'elle peut entrer ; sinon une porte, puis un mur.
+# Les étals dès qu'elle peut entrer ; sinon une porte, puis un mur. Avant son premier coup, la
+# porte fermée qu'elle vise reste son but si ceux qui la poussent l'enfoncent, ou si un passage
+# s'ouvre ailleurs ; une autre porte fermée plus près, ou la sienne ouverte, la font changer.
 func _cible() -> Dictionary:
+	var une := _cible_du_moment()
+	var retenue := _porte_d_abord()
+	if not retenue.is_empty() and (retenue["piece"].est_perce() or not _est_une_porte(une)):
+		return retenue
+	_retenir_la_porte(une)
+	return une
+
+
+func _cible_du_moment() -> Dictionary:
 	if _peut_piller():
 		var etal := EtalsPilles.cible(get_tree(), origine())
 		if not etal.is_empty():
 			return etal
 	return ChateauFrappe.cible(get_tree(), origine())
+
+
+func _est_une_porte(une: Dictionary) -> bool:
+	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+	return not une.is_empty() and chateau != null and chateau.portes.values().has(une["piece"])
+
+
+func _retenir_la_porte(une: Dictionary) -> void:
+	if int(_garde.get("coups", 0)) > 0 or _garde.is_empty():
+		return
+	var nom: String = str(une["nom"]) if _est_une_porte(une) else ""
+	if nom != str(_garde.get("porte_d_abord", "")):
+		_garde["porte_d_abord"] = nom
+		if nom != "":
+			_noter("elle vise %s, et la frappera d'abord" % nom)
+
+
+func _porte_d_abord() -> Dictionary:
+	if int(_garde.get("coups", 0)) > 0 or str(_garde.get("porte_d_abord", "")) == "":
+		return {}
+	var chateau := get_tree().get_first_node_in_group("chateau_cassable")
+	for porte: Node3D in chateau.portes.values() if chateau != null else []:
+		if porte.reglages["nom"] == _garde["porte_d_abord"] and not porte.ouverte:
+			return {"piece": porte, "nom": porte.reglages["nom"], "point": porte.global_position,
+				"devant": porte.global_position + porte.global_basis.z.normalized() * ChateauFrappe.RECUL_M}
+	return {}
 
 
 func _peut_piller() -> bool:
