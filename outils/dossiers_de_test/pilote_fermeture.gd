@@ -78,7 +78,9 @@ func _lancer() -> void:
 		_dire(OS.execute("prlimit", ["--pid", str(OS.get_process_id()), "--fsize=" + _o["--plein"]]) == 0, "plus aucun fichier au-delà de %s octets" % _o["--plein"])
 	var t := Time.get_ticks_msec()
 	if comment == "mort":
-		get_tree().current_scene.get_node("Player/StatsVitales").blesser(1 << 30, true)
+		var vie := get_tree().current_scene.get_node("Player/StatsVitales")
+		vie.invincible = false  # la protection de l'ouverture
+		vie.blesser(1 << 30, true)
 		for i in 5:
 			await get_tree().process_frame
 		_dire(not get_node("/root/Joueur").personnage.est_vivant(), "le héros est mort, le jeu se ferme pendant la scène")
