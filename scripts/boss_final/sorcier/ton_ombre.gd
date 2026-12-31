@@ -73,25 +73,9 @@ func _ready() -> void:
 
 
 # Ce que les autres demandent à la carte des chemins (controles_ennemi.gd, quand on la
-# repousse) : au-dessus du vide, tout point est le sien et la ligne droite y mène.
-# Ses chutes, elle les paie elle-même (_tombee).
-class SansChemins:
-	extends Node
-
-	func est_prete() -> bool:
-		return false
-
-	func point_praticable(point: Vector3) -> Vector3:
-		return point
-
-	func au_plus_pres(point: Vector3) -> Vector3:
-		return point
-
-	func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
-		return PackedVector3Array([depart, arrivee])
-
-	func mene_a(_depart: Vector3, _arrivee: Vector3) -> bool:
-		return true
+# repousse) : au-dessus du vide, une carte jamais prête, tout point est le sien, et elle
+# va tout droit. Ses chutes, elle les paie elle-même (_tombee).
+const SansChemins := preload("res://scripts/sans_chemins.gd")
 
 
 # Assez pour « tue_en_s » secondes de coups d'un joueur moyen de son niveau.
