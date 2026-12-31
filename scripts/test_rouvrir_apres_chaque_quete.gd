@@ -3,8 +3,8 @@ extends "res://scripts/test_horloge_du_monde.gd"
 ## test_rouvrir_apres_chaque_quete.gd — Fermer après une quête, rouvrir, et pouvoir continuer
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_rouvrir_apres_chaque_quete.gd
-## Après chaque quête : la partie s'écrit, le jeu se ferme, puis la rouvre. L'étape est la même, le
-## héros peut bouger, et l'endroit où elle l'envoie s'atteint à pied, par la carte des chemins de la
+## Après chaque quête : la partie s'écrit, le jeu se ferme, puis la rouvre. L'histoire n'a pas reculé
+## (une scène coupée au milieu, ou une étape facultative, peut être passée), le héros peut bouger, et l'endroit où elle l'envoie s'atteint à pied, par la carte des chemins de la
 ## carte ; pour les îles, il monte l'escalier lui-même, aux touches.
 ## Fabriqué : les quêtes 1 à 12 et 15 à 18 sont passées par la commande de l'histoire ; les dragons des
 ## quêtes 13 et 14 viennent vraiment, et meurent par la fonction de /kill. La 17 suit la 16 sans
@@ -109,12 +109,14 @@ func _attendre_la_quete(numero: int) -> void:
 
 func _fermer_et_continuer(quand: String) -> void:
 	var cle: String = _d().cle_de_l_etape()
+	var rang: int = _d().numero_etape()
 	await _quitter()
 	await _rouvrir()
 	await _secondes(2.0)
 	_faites += 1
 	print("\n-- %s : %s --" % [quand, cle])
-	_verifier(_d().cle_de_l_etape() == cle, "rouverte, la même étape (%s)" % _d().cle_de_l_etape())
+	_verifier(_d().cle_de_l_etape().get_slice("/", 0) == cle.get_slice("/", 0) and _d().numero_etape() - rang in [0, 1],
+		"rouverte, la même quête, sans reculer (%s)" % _d().cle_de_l_etape())
 	var ici := _corps.global_position
 	_verifier(await _il_bouge(), "le héros bouge, en %s" % ici.snappedf(0.1))
 	_placer(ici)
