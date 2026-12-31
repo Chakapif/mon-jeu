@@ -100,6 +100,9 @@ func _remettre_au_rang(fiche: Dictionary) -> void:
 	var rang := etat.etape_actuelle
 	etat.nombre_etapes = etapes.size()
 	etat.etape_actuelle = avant[rang]
+	for passee: Dictionary in etapes.slice(0, avant[rang]):
+		if passee.get("ajoutee", false):
+			memoire().noter("passe:%s/%s" % [fiche["id"], passee["id"]], "ajoutée depuis")  # jamais faite
 	_noter("partie d'avant une étape de plus : « %s », rang %d devenu %d" % [etapes[avant[rang]].get("id", ""), rang, avant[rang]])
 
 

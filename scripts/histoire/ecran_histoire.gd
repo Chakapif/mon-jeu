@@ -573,7 +573,9 @@ func lignes_du_journal() -> Array[Dictionary]:
 		var fiche: Dictionary = deroulement.quete_en_cours()
 		var faites: Array[String] = []
 		for i in clampi(deroulement.numero_etape(), 0, fiche.get("etapes", []).size()):
-			if not fiche["etapes"][i].get("retiree", false):
+			# Sautée, laissée ou retirée : il ne l'a pas faite, le journal n'en dit rien.
+			if not fiche["etapes"][i].get("retiree", false) \
+					and not deroulement.memoire().sait("passe:%s/%s" % [fiche["id"], fiche["etapes"][i].get("id", "")]):
 				faites.append("✓ " + deroulement._remplir(str(fiche["etapes"][i].get("journal", ""))))
 		var ou := endroit()
 		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",
