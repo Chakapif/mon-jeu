@@ -3,7 +3,7 @@ extends SceneTree
 ## tour.gd — Le tour en photos : la carte telle qu'on la voit, et ses fenêtres
 ## =============================================================================
 ##   godot --path . --resolution 960x540 -s res://outils/plus_de_cartoon/tour.gd -- <quoi> <dossier>
-## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome ou monde "/commande". Le dessin est coupé entre deux photos.
+## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome, village ou monde "/commande". Le dessin est coupé entre deux photos.
 
 var _dossier := ""
 var _camera: Camera3D
@@ -51,6 +51,7 @@ func _lancer() -> void:
 		"gobelin": await _gobelin()
 		"monde": await _monde(args[2])
 		"dome": await _dome()
+		"village": await _village()
 	print("TOUR %s : %d photos" % [args[0], _nb])
 	quit()
 
@@ -265,6 +266,19 @@ func _autour(nom: String) -> void:
 		var cap := Vector3(sin(i * TAU / 3), -0.05, cos(i * TAU / 3))
 		await _photo_de("%s-%d" % [nom, i], tete - cap * 3.0, tete + cap * 10.0)
 		_dire_les_anciens(nom)
+
+
+# Le village vide de la quête 3 : chaque table de près, avec sa vaisselle et ses tabourets.
+func _village() -> void:
+	_cacher_l_interface()
+	for noeud: Node in root.find_children("*", "Node3D", true, false):
+		if noeud.get_script() != null and noeud.get_script().resource_path.ends_with("village_vide.gd"):
+			for table: Node3D in noeud.get("tables"):
+				var ici := table.global_position + Vector3(0, 0.8, 0)
+				await _photo_de("village-" + str(table.name), ici + table.global_basis.z * 1.6 + Vector3(0, 0.9, 0), ici)
+				await _photo_de("village-" + str(table.name) + "-bas", ici + table.global_basis.x * 2.0 + Vector3(0, 0.3, 0), ici - Vector3(0, 0.4, 0))
+			return
+	print("pas de village vide sur la carte")
 
 
 # Dans une tour du dôme : trois torches des murs, vues de face.
