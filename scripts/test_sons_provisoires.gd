@@ -1,6 +1,6 @@
 extends SceneTree
-## Les sons provisoires : posés là où leur système est allumé, retirés ailleurs, sans jamais
-## remplacer un évènement de sons.json.
+## Les sons provisoires : posés là où leur système est allumé, retirés ailleurs. Un évènement
+## de sons.json ne change que si le provisoire porte « remplace », et revient ensuite.
 ##   godot --headless --audio-driver Dummy --path . -s res://scripts/test_sons_provisoires.gd
 
 var _echecs := 0
@@ -15,8 +15,17 @@ func _lancer() -> void:
 	var table: Dictionary = sons._lire_table()
 	var communs: Array = table["evenements"].keys()
 	var provisoires: Dictionary = table["provisoires"]
-	_verifier(provisoires.keys().all(func(n: String) -> bool: return n not in communs),
-		"aucun nom provisoire n'existe déjà dans sons.json")
+	var doubles: Array = provisoires.keys().filter(func(n: String) -> bool:
+		return n in communs and not provisoires[n].get("remplace", false))
+	_verifier(doubles.is_empty(), "un nom provisoire qui existe déjà dans sons.json porte « remplace » %s" % [doubles])
+	# La boule de feu et la foudre : trois sons au moins pour l'impact et la foudre, une queue qui résonne.
+	for nom: String in ["boule_de_feu", "boule_de_feu_vol", "boule_de_feu_impact", "foudre", "foudre_effet", "foudre_echo"]:
+		var fiche: Dictionary = provisoires.get(nom, {})
+		_verifier(fiche.get("remplace", false) and nom in communs, "%s remplace l'ancien son" % nom)
+		if nom in ["boule_de_feu_impact", "foudre", "foudre_effet", "foudre_echo"]:
+			_verifier(fiche.get("fichiers", []).size() >= 3, "%s : trois variantes %s" % [nom, fiche.get("fichiers", [])])
+	_verifier(provisoires.get("foudre_echo", {}).get("delai", 0.0) == table["evenements"]["foudre_echo"].get("delai"),
+		"l'écho de la foudre garde son délai")
 	for nom: String in provisoires:
 		var fiche: Dictionary = provisoires[nom]
 		_verifier(fiche.get("provisoire") == true, "%s porte la marque « provisoire »" % nom)
@@ -25,9 +34,13 @@ func _lancer() -> void:
 
 	_verifier_les_emplacements(table)
 
-	table["evenements"] = {"connu": {"fichiers": []}}
+	var ancien := {"fichiers": ["res://assets/sons/os/os_0.ogg"]}
+	table["evenements"] = {"connu": {"fichiers": []}, "ancien": ancien}
 	table["provisoires"] = {"connu": {"fichiers": [], "provisoire": true},
-		"neuf": {"fichiers": ["res://assets/sons/os/os_0.ogg"], "provisoire": true}}
+		"neuf": {"fichiers": ["res://assets/sons/os/os_0.ogg"], "provisoire": true},
+		"ancien": {"fichiers": ["res://assets/sons/os/os_0.ogg"], "provisoire": true, "remplace": true}}
+	var lignes := []
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: lignes.append(l))
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	sons.charger_table(table)
 	await process_frame
@@ -38,8 +51,9 @@ func _lancer() -> void:
 	await process_frame
 	_verifier(sons.evenements.has("neuf"), "la carte d'essai reçoit l'évènement vide")
 	_verifier(not sons.evenements["connu"].has("provisoire"), "un évènement de sons.json ne change pas")
-	var lignes := []
-	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: lignes.append(l))
+	_verifier(sons.evenements["ancien"].get("remplace", false), "sauf s'il est marqué « remplace »")
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sons] sons provisoires posés : 3 évènements, dont 1 à la place des anciens (ancien)")),
+		"le journal dit lesquels sont remplacés %s" % [lignes])
 	_verifier(sons.jouer("neuf") != null, "il se joue")
 	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : neuf")), "et le journal le dit %s" % [lignes])
 	var Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -51,7 +65,8 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	await process_frame
 	await process_frame
-	_verifier(sons.evenements.keys() == ["connu"], "retirés en quittant la carte")
+	_verifier(sons.evenements.keys() == ["connu", "ancien"] and is_same(sons.evenements["ancien"], ancien),
+		"retirés en quittant la carte, l'ancien son revient %s" % [sons.evenements.keys()])
 	_verifier(sons.lecteur_boucle("neuf") == null, "sa boucle s'en va avec lui")
 	_verifier(not Commandes.existe("son"), "et /son avec eux")
 	print("=== %d échec(s) ===" % _echecs)
