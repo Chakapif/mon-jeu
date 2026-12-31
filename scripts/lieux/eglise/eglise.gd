@@ -17,6 +17,7 @@ const Nef := preload("res://scripts/lieux/eglise/nef.gd")
 const Veille := preload("res://scripts/lieux/eglise/veille.gd")
 const Regard := preload("res://scripts/lieux/eglise/regard.gd")
 const Flamme := preload("res://scripts/lieux/flamme.gd")
+const LumieresAOmbre := preload("res://scripts/lumieres_a_ombre.gd")
 const Obscurite := preload("res://scripts/lieux/obscurite.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const GestesRepris := preload("res://scripts/lieux/gestes_repris.gd")
@@ -140,6 +141,7 @@ func _poser_l_allee() -> void:
 	porte.light_energy = f["porte_energie"]
 	porte.omni_range = f["porte_portee_m"]
 	porte.position = _vecteur(f["porte_m"])
+	LumieresAOmbre.regler(porte, "église noire")
 	add_child(porte)
 
 
@@ -226,6 +228,7 @@ func _poser_la_lampe() -> void:
 	lampe.shadow_enabled = true
 	lampe.shadow_bias = 0.06
 	lampe.position = _vecteur(f["place_m"])
+	LumieresAOmbre.regler(lampe, "église noire")
 	_dedans.add_child(lampe)
 	var feu: Node3D = Flamme.poser(_dedans, lampe.position + Vector3.DOWN * 0.15, 0.3)
 	feu.name = "Feu"
@@ -308,6 +311,7 @@ func _lueur_froide() -> OmniLight3D:
 	lueur.omni_range = f["portee_m"]
 	lueur.position = _vecteur(f["place_m"])
 	lueur.visible = false
+	LumieresAOmbre.regler(lueur, "église noire, Veillé")
 	return lueur
 
 
