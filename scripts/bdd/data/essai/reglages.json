@@ -1,5 +1,6 @@
 {
 	"camera_regard_haut_deg": 80.0,
+	"decor_efface_s": 0.25,
 	"hauteur_abandon": 5.0,
 	"alerte_rayon_m": 8.0,
 	"obstacles_visibles": 1.0,

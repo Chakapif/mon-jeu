@@ -1,7 +1,5 @@
 {
 	"_lisez_moi": "Le Tisseombre (système « tisseombre », réservé à la carte d'essai) : scripts/tisseombre.gd. On le prend avec « /heros style tisseombre », on le quitte avec « /heros style normal ». Toutes les parts vont de 0 à 1, les durées sont en secondes de jeu. La force des sorts est ailleurs, en % de l'attaque automatique : force_des_sorts.json. Tout est provisoire.",
-	"_tenue": "Emplacement, puis objet prêté tant qu'il est Tisseombre, avec la rareté et le niveau de ce qu'il porte à cet endroit. Les siens ne bougent pas et reviennent avec son héros.",
-	"tenue": {"arme": "baton", "torse": "robe_magicien", "casque": "chapeau_magicien", "bouclier": "livre_magicien"},
 	"barre": ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dash", "dispersion"],
 	"_dispersion": "À la place du bouclier : il n'en a pas, et n'en lève aucun. Pendant « duree_s », chaque coup lui prend « reduction » de moins : à 1, rien ne l'atteint, ni coup, ni zone, ni brûlure, ni poison, ni coup doré, ni étourdissement, ni recul. Seule une mort imposée, le vide sous ses pieds, passe encore (provisoire). Il marche, mais n'attaque pas et ne lance rien, pas même l'esquive. La barre du Vide et la montée de la puissance s'arrêtent, puis reprennent où elles en étaient. Sa recharge est « delai_recharge » de son sort. Provisoire.",
 	"dispersion": {
@@ -28,17 +26,19 @@
 		"morsure": 0.01,
 		"morsures_comptees": 3
 	},
-	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois.",
+	"_malediction": "Elle mord toutes les « toutes_les_s » pendant « duree_s ». L'ennemi mort, elle passe à « voisins » ennemis à moins de « rayon_m », neuve. maximum : ennemis maudits à la fois. Ses « degats » (50) et ses 6 s, provisoires : un quart de plus en tout que les 20 × 12 s d'avant, 2,5 fois plus par seconde. vie_rendue : part de ce qu'elle ôte vraiment qui revient en vie au Tisseombre (1 : tout ; choix provisoire, à trancher par le game designer), sans passer son maximum ; montrée et notée toutes les « vie_regroupee_s ».",
 	"malediction": {
-		"duree_s": 12.0,
+		"duree_s": 6.0,
 		"toutes_les_s": 1.0,
 		"voisins": 2,
 		"rayon_m": 10.0,
-		"maximum": 8
+		"maximum": 8,
+		"vie_rendue": 1.0,
+		"vie_regroupee_s": 1.0
 	},
-	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit. S'il meurt : rien.",
+	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit, fois la part de vie qui lui reste après le coup : intact, toute ; à moitié, la moitié ; mort, rien. C'est un plafond pour un même lancer, relances comprises (Chaîne) : aucun talent ni forme ne le dépasse.",
 	"dernier_mot": {
-		"part_de_vie": 0.25
+		"part_de_vie": 0.2
 	},
 	"_abandon": "Dans la forme, tenir sa touche « tenir_s » secondes, une cible choisie : elle est marquée. rend_fois : ce que rendent les sorts, multiplié. Trois fins. Couper (la même touche, un appui, « coupe_prete_apres_s » après l'avoir relâchée) : la vie descend à la part de barre qui reste, et ne remonte jamais. Gagner (la cible marquée meurt ou se retire) : la vie va à « gagner_vie » ; avant « gagner_apres_s », elle peut seulement y descendre, pour que marquer un petit squelette ne soigne pas. Barre vide : la mort. alertes : les parts où l'écran prévient.",
 	"abandon": {
@@ -103,7 +103,7 @@
 		{
 			"id": "malediction",
 			"nom": "Malédiction",
-			"explication": "Ronge l'ennemi pendant 12 s, une fois par seconde. S'il meurt, elle passe à deux voisins.",
+			"explication": "Ronge l'ennemi pendant 6 s, une fois par seconde. S'il meurt, elle passe à deux voisins. Ce qu'elle ronge te revient en vie.",
 			"icone": "res://assets/icones/tisseombre/malediction.svg",
 			"type": "magique",
 			"cout_mana": 20,
@@ -116,16 +116,16 @@
 			"delai_impact": 0.2,
 			"duree_action": 0.4,
 			"portee": 30.0,
-			"degats": 20
+			"degats": 50
 		},
 		{
 			"id": "dernier_mot",
 			"nom": "Dernier mot",
-			"explication": "Un coup énorme, à préparer 2 s sans bouger. Si l'ennemi survit, tu perds un quart de ta vie : tu peux en mourir. S'il meurt, rien.",
+			"explication": "Un coup énorme, à préparer 2 s sans bouger. Si l'ennemi survit, tu perds jusqu'à 20 % de ta vie, moins s'il est presque mort : tu peux en mourir. S'il meurt, rien.",
 			"icone": "res://assets/icones/tisseombre/dernier_mot.svg",
 			"type": "magique",
 			"cout_mana": 0,
-			"prix": "¼ de vie",
+			"prix": "20 % de vie au plus",
 			"incantation_s": 2.0,
 			"annulee_en_bougeant": true,
 			"delai_recharge": 10.0,

@@ -33,7 +33,8 @@
 			"critique": { "haut": "fff2d2", "bas": "f0701f", "chaud": 1.0 },
 			"mot": { "haut": "cfd6da", "bas": "8d969c", "chaud": 0.0 },
 			"en_vol": { "haut": "eefaff", "bas": "3f9fd0", "chaud": 0.0 },
-			"en_vol_critique": { "haut": "ffffff", "bas": "58c4f2", "chaud": 0.0 }
+			"en_vol_critique": { "haut": "ffffff", "bas": "58c4f2", "chaud": 0.0 },
+			"soin": { "haut": "d8ffd2", "bas": "3aa64a", "chaud": 0.0 }
 		}
 	},
 	"pointeurs": {

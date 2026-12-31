@@ -71,7 +71,7 @@ func _lancer() -> void:
 		camera.look_at_from_position(sur_le_mur - face * 8.0, sur_le_mur)
 		await _images(5)
 		vue = barre.sous(camera.unproject_position(sur_le_mur))
-	_verifier(vue.get("piece") == mur and vue.get("nom") == "le mur" and vue.get("etat") == "intacte",
+	_verifier(vue.get("piece") == mur and vue.get("nom") == "le mur" and vue.get("etat") == "intact",
 		"le pointeur sur un mur : %s, %s" % [vue.get("nom", "rien"), vue.get("etat", "")])
 
 	var tour: Vector3 = mur.pan.to_global(Vector3(0.0, 3.0, 0.0))

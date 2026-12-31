@@ -62,7 +62,7 @@ func _lancer() -> void:
 			["chaine", _chaine], ["sentence", _sentence], ["prix_du_sang", _prix_du_sang],
 			["ombre_qui_marche", _ombre_qui_marche], ["retour", _retour], ["brume_qui_ronge", _brume_qui_ronge],
 			["coupure_qui_frappe", _coupure_qui_frappe], ["coupure_nette", _coupure_nette], ["fil_tendu", _fil_tendu],
-			["festin", _festin], ["victoire_froide", _victoire_froide], ["trophee", _trophee]]:
+			["festin", _festin], ["victoire_froide", _victoire_froide], ["trophee", _trophee], ["sans_facon", _sans_facon]]:
 		if demandees.is_empty() or partie[0] in demandees:
 			await partie[1].call()
 	_t.talents.oublier_les_forces()
@@ -252,7 +252,7 @@ func _tisseur() -> void:
 	var lignes := _traces.size()
 	_p.definir_mana(roundi(_p.obtenir_mana_max() * 0.5))
 	var saut := await _saut_de_mana_au_trait()
-	_verifier(avant < 9.5 and _maudit_reste(e) > 11.0, "la malédiction relancée (%.1f s, puis %.1f s)" % [avant, _maudit_reste(e)])
+	_verifier(avant < 3.5 and _maudit_reste(e) > 5.0, "la malédiction relancée (%.1f s, puis %.1f s)" % [avant, _maudit_reste(e)])
 	_verifier(saut < roundi(_p.obtenir_mana_max() * 0.05), "rien de rendu au moment du coup (%+d de mana)" % saut)
 	_verifier(_dit(lignes, "trait", "tisseur", "relancée"), "le journal le dit")
 
@@ -291,7 +291,7 @@ func _double() -> void:
 	_combat.lancer(Tisseombre.MALEDICTION)
 	await _secondes(1.0)
 	_verifier(_t.est_maudit(e) and _t.est_maudit(voisin), "les deux maudits")
-	_verifier(_maudit_reste(e) < 6.0 and _maudit_reste(voisin) < 6.0, "moitié moins longtemps (%.1f s)" % _maudit_reste(e))
+	_verifier(_maudit_reste(e) < 3.0 and _maudit_reste(voisin) < 3.0, "moitié moins longtemps (%.1f s)" % _maudit_reste(e))
 	_verifier(_dit(lignes, "etendre", "double", "aussi"), "le journal le dit")
 
 
@@ -301,9 +301,9 @@ func _ancree() -> void:
 	var lignes := _traces.size()
 	_t._maudire(voisin, 4.0)
 	var pv := _pv(voisin)
-	await _secondes(3.05)
+	await _secondes(4.05)
 	var morsures := roundi(float(pv - _pv(voisin)) / _t.force(Tisseombre.MALEDICTION))
-	_verifier(morsures >= 5, "ses dernières secondes : une morsure toutes les 0,5 s après la première (%d en 3 s, 3 sans lui)" % morsures)
+	_verifier(morsures >= 5, "ses 2 dernières secondes : une morsure toutes les 0,5 s (%d en 4 s, 4 sans lui)" % morsures)
 	_t._maudits.clear()
 	_t._maudire(e)
 	await _images(2)
@@ -338,7 +338,7 @@ func _arrachee() -> void:
 	var coup := await _dernier_mot()
 	_t._maudits.clear()
 	var seul := await _dernier_mot()
-	_verifier(not _t.est_maudit(e) and coup - seul > 8 * morsure,
+	_verifier(not _t.est_maudit(e) and coup - seul > 2 * morsure,
 		"la malédiction consumée, ses morsures d'un coup (%.0f, sans elle %.0f)" % [coup, seul])
 	_verifier(_dit(lignes, "eclater", "arrachee", "arrachée"), "le journal le dit")
 
@@ -524,9 +524,11 @@ func _chaine() -> void:
 	dernier.personnage.definir_pv(1)
 	vie = _p.obtenir_pv()
 	await _dernier_mot()
-	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot() * 0.9,
-		"le voisin survit : la chaîne coûte sa vie comme d'habitude, moins ce qui revient en 2 s (vivants : %s, %s ; %d perdus, prix %d)" % [dernier.est_vivant(),
-			troisieme.est_vivant(), vie - _p.obtenir_pv(), _t.prix_du_dernier_mot()])
+	var part: float = float(_pv(troisieme)) / troisieme.personnage.obtenir_pv_max()
+	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot(part) * 0.75
+		and vie - _p.obtenir_pv() <= _t.prix_du_dernier_mot(),
+		"le voisin survit : la chaîne coûte selon la vie qui lui reste, jamais plus que le plafond (vivants : %s, %s ; %d perdus, %d %% de vie, prix %d, plafond %d)" % [
+			dernier.est_vivant(), troisieme.est_vivant(), vie - _p.obtenir_pv(), roundi(part * 100.0), _t.prix_du_dernier_mot(part), _t.prix_du_dernier_mot()])
 	_verifier(_dit(lignes, "dernier_mot", "chaine", "repart"), "le journal le dit")
 
 
@@ -675,3 +677,46 @@ func _trophee() -> void:
 	await _entrer()
 	_verifier(_t._temps >= 30.0, "la forme suivante reprend à %.1f s" % _t._temps)
 	_verifier(_dit(lignes, "gagner", "trophee", "gardés") and _dit(lignes, "gagner", "trophee", "reprend"), "le journal le dit")
+
+
+# --- Sans /facon : un point dans sa branche suffit ---------------------------------------------
+
+func _sans_facon() -> void:
+	print("\n-- Sans /facon : un point de sa branche --")
+	_facons.rendre()
+	await _banc.vider("baton")
+	_t.talents.oublier_les_forces()
+	_t.talents.tout_su = false
+	_p = _donnees.personnage
+	var arbre = _donnees.talents
+	arbre.vider()
+	_p.gagner_niveaux(12)
+	await _images(3)
+	var lignes := _traces.size()
+	_verifier(_combat.facon == null, "pas un point : il dort")
+	var mis: bool = arbre.mettre("tisseombre_trait_percant")
+	await _images(3)
+	_verifier(mis and _combat.facon == _t and "trait_du_vide" in _p.sorts.obtenir_barre() and not _p.sorts.est_pretee(),
+		"un point : éveillé, le trait dans sa barre à lui, rien de prêté (%s, %s)" % [arbre.refus("tisseombre_trait_percant"), _p.sorts.obtenir_barre()])
+	_verifier(_t.talents.choix("trait") == "percant", "son choix joue")
+	var blocage := Catalogue.obtenir_capacite("blocage")
+	_verifier(not _t.interdit(blocage) and not _t.sans_bouclier(), "éveillé par son arbre, il pare toujours")
+	_facons.prendre("tisseombre")
+	await _images(3)
+	_verifier(_t.interdit(blocage) and _t.sans_bouclier(), "le style complet, lui, n'a pas de bouclier")
+	_facons.rendre()
+	await _images(3)
+	_verifier(_combat.facon == _t and not _p.sorts.est_pretee() and not _t.interdit(blocage), "le style rendu, ses points l'éveillent encore, et il pare")
+	arbre.mettre("tisseombre_dispersion_retour")
+	await _images(3)
+	_verifier("dispersion" in _p.sorts.obtenir_barre(), "un second point : Dispersion vient")
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] éveillé par son arbre")), "le journal le dit")
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)  # au calme : on ne change rien en plein combat
+	var refus := [arbre.refus_de_reprise("tisseombre_dispersion_retour")]
+	arbre.reprendre("tisseombre_dispersion_retour")
+	refus.append(arbre.refus_de_reprise("tisseombre_trait_percant"))
+	arbre.reprendre("tisseombre_trait_percant")
+	await _images(3)
+	_verifier(_combat.facon == null and not "trait_du_vide" in _p.sorts.obtenir_barre(),
+		"le dernier point repris : il se rendort (%s, %s, %s, %s)" % [refus, _combat.facon, _t.talents.sorts_de_l_arbre(), _p.sorts.obtenir_barre()])
+	_t.talents.tout_su = true

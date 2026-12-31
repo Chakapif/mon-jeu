@@ -52,6 +52,7 @@ var _fin := INF             # le temps où il s'en va
 var _monte_a := -1.0
 var _regarde_dans := 0.0
 var _tournes := {}          # les morts de la côte déjà tournés vers la mer
+var _retenu := {}           # qui le retient (une scène de quête) : il ne repart pas, il attend
 
 
 static func lire() -> Dictionary:
@@ -113,6 +114,7 @@ func _venir(depuis_s: float) -> void:
 	coups = 0
 	a_bord = false
 	_monte_a = -1.0
+	_retenu.clear()
 	_fin = INF
 	pont = Pont.new(reglages["navire"])
 	add_child(pont)
@@ -146,12 +148,28 @@ func _physics_process(delta: float) -> void:
 	if pont == null:
 		return
 	temps += delta
-	pont.avancer(Vector3(0.0, 0.0, float(reglages["couloir"]["vitesse"])) * delta, equipage.tous())
+	var attend := not _retenu.is_empty() and temps >= _fin  # son heure passée, retenu : il ne bouge plus
+	if not attend:
+		pont.avancer(Vector3(0.0, 0.0, float(reglages["couloir"]["vitesse"])) * delta, equipage.tous())
 	_suivre_le_heros()
 	if temps >= _prochain:
 		_sonner()
-	if temps >= _fin:
+	if temps >= _fin and _retenu.is_empty():
 		_repartir_au_large()
+
+
+## [param qui] le retient (vrai) : la troisième cloche sonne, mais il ne repart pas, il
+## attend. Laissé (faux) : s'il devait déjà être parti, il part sursis_s plus tard.
+func retenir(qui: String, oui: bool) -> void:
+	if oui == _retenu.has(qui) or pont == null:
+		return
+	if oui:
+		_retenu[qui] = true
+	else:
+		_retenu.erase(qui)
+		if _retenu.is_empty() and _fin < INF:
+			_fin = maxf(_fin, temps + float(reglages["cloche"]["sursis_s"]))
+	_noter("%s : %s" % [qui, "retenu, il ne repart pas avant la fin de la scène" if oui else "laissé, il peut repartir"])
 
 
 func _suivre_le_heros() -> void:
