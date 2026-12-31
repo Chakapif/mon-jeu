@@ -23,6 +23,8 @@ signal jete(joueur: Node3D, part: float, loin: float)
 enum Etat { ANNONCE, VIVE, ETEINTE }
 
 const Vent := preload("res://scripts/boss_final/air/courant_air.gd")
+const Nuees := preload("res://scripts/effets_dragons/nuees.gd")   # son bruit, le même pour toutes ; jour()
+const COLONNE := preload("res://scripts/duel_dragons/colonne_tornade.gdshader")
 const CLIP := "vol/Jump_Idle"   # chargé par vol_plane.gd
 
 var reglages: Dictionary
@@ -37,6 +39,8 @@ var sol: Callable
 var temps := 0.0
 ## Combien de temps elle vivra (tornades.gd la tire au sort).
 var vie_s := 60.0
+## Le niveau du lac (tornades.gd) : au-dessus, son pied est d'embruns, plus de poussière.
+var niveau_eau := -INF
 
 var _portes := {}     # joueur -> [angle, écart à l'axe, hauteur d'entrée]
 var _lache := {}      # joueur -> secondes avant de pouvoir le reprendre
@@ -45,10 +49,14 @@ var _colonne: Node3D
 var _poussiere: CPUParticles3D
 var _debris: CPUParticles3D
 var _pied: CPUParticles3D
-var _bord: CPUParticles3D
 var _repere: MeshInstance3D
 var _eclair: OmniLight3D
-var _lueurs: Array[MeshInstance3D] = []   # l'éclair vu dans la colonne
+var _matiere: ShaderMaterial      # la colonne, de près et de loin
+var _tubes: Array[MeshInstance3D] = []
+var _montee := 0.0                # 0 : pas de colonne, 1 : toute sa hauteur
+var _sur_l_eau := false
+var _soleil: DirectionalLight3D
+var _avant_le_ciel := 0.0         # secondes avant de relire le jour et le soleil
 var _avant_l_eclair := 3.0
 var _eclair_reste := 0.0
 var _hasard := RandomNumberGenerator.new()
@@ -60,24 +68,20 @@ func _ready() -> void:
 	_colonne = Node3D.new()
 	_colonne.name = "Colonne"
 	add_child(_colonne)
-	_poussiere = _particules(int(reglages["poussiere"]), 6.0, 0.35, Color(reglages["couleur"]))
+	_matiere = _matiere_colonne()
+	var c: Dictionary = reglages["colonne"]
+	_tubes = [_tube(int(c["faces"]), int(c["etages"]), 0.0, float(c["loin_m"])),
+		_tube(int(c["loin_faces"]), int(c["loin_etages"]), float(c["loin_m"]), 0.0)]
+	for tube in _tubes:
+		_colonne.add_child(tube)
+	_poussiere = _particules(int(reglages["poussiere"]), 5.0, 0.3, Color(reglages["couleur"]))
 	_colonne.add_child(_poussiere)
 	_debris = _particules(int(reglages["debris"]), 0.6, 1.0, Color(reglages["pied_couleur"]).darkened(0.35), true)
 	_colonne.add_child(_debris)
-	# Le bord, plus clair : la lune l'accroche, elle se découpe sur le ciel de nuit.
-	_bord = _particules(int(reglages["bord"]), 7.0, 0.3, Color(reglages["bord_couleur"]), false, 1.0)
-	_colonne.add_child(_bord)
 	_pied = _particules_du_pied()
 	add_child(_pied)
 	_repere = _cercle_au_sol()
 	add_child(_repere)
-	for k in 3:
-		var lueur := MeshInstance3D.new()
-		lueur.mesh = _tache(float(reglages["eclair_m"]) * (1.0 - 0.25 * k) * 2.0, true)
-		lueur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lueur.visible = false
-		_colonne.add_child(lueur)
-		_lueurs.append(lueur)
 	_eclair = OmniLight3D.new()
 	_eclair.light_color = Color(0.72, 0.78, 1.0)
 	_eclair.omni_range = 30.0
@@ -173,10 +177,18 @@ func _process(delta: float) -> void:
 	# Le cercle au sol respire : ici, on est pris.
 	var cercle := _repere.material_override as StandardMaterial3D
 	cercle.albedo_color.a = (0.35 if etat == Etat.ANNONCE else 0.55) + 0.2 * sin(temps * 3.0)
+	_suivre_le_ciel(delta)
+	_suivre_l_eau()
+	# Elle monte du sol en naissant, et se défait vite en s'éteignant : on ne voit que ce qui porte.
+	var c: Dictionary = reglages["colonne"]
+	_montee = move_toward(_montee, 1.0 if etat == Etat.VIVE else 0.0,
+		delta / maxf(float(c["nait_s"] if etat == Etat.VIVE else c["s_efface_s"]), 0.01))
+	_matiere.set_shader_parameter("montee", _montee)
+	for tube in _tubes:
+		tube.visible = _montee > 0.0
 	if etat != Etat.VIVE:
 		_eclair.light_energy = 0.0
-		for lueur in _lueurs:
-			lueur.visible = false
+		_matiere.set_shader_parameter("eclair", 0.0)
 		return
 	_avant_l_eclair -= delta
 	if _avant_l_eclair <= 0.0:
@@ -184,18 +196,45 @@ func _process(delta: float) -> void:
 		_avant_l_eclair = _hasard.randf_range(float(entre[0]), float(entre[1]))
 		_eclair_reste = 0.25
 		_eclair.position = Vector3(0.0, _hasard.randf_range(20.0, float(reglages["hauteur_vue_m"]) * 0.7), 0.0)
-		# Une lueur, et deux plus petites au-dessus et au-dessous : un éclair qui court dedans.
-		for k in _lueurs.size():
-			_lueurs[k].position = _eclair.position + Vector3(_hasard.randf_range(-1.5, 1.5),
-				(k - 1) * float(reglages["eclair_m"]) * 0.9, _hasard.randf_range(-1.5, 1.5))
+		_matiere.set_shader_parameter("eclair_h", _eclair.position.y)
 	_eclair_reste = maxf(_eclair_reste - delta, 0.0)
 	# Sourd : deux battements, jamais un flash plein.
 	var force := absf(sin(_eclair_reste * 25.0)) if _eclair_reste > 0.0 else 0.0
 	_eclair.light_energy = 2.5 * force
-	for lueur in _lueurs:
-		lueur.visible = force > 0.05
-		var matiere := (lueur.mesh as PrimitiveMesh).material as StandardMaterial3D
-		matiere.albedo_color.a = force
+	_matiere.set_shader_parameter("eclair", force)
+
+
+# Le jour qui baisse et le soleil, relus deux fois par seconde : la colonne ne reçoit pas la
+# lumière (elle luirait la nuit), c'est son shader qui l'éclaire.
+func _suivre_le_ciel(delta: float) -> void:
+	_avant_le_ciel -= delta
+	if _avant_le_ciel > 0.0:
+		return
+	_avant_le_ciel = 0.5
+	_matiere.set_shader_parameter("jour", Nuees.jour(self))
+	if not is_instance_valid(_soleil):
+		_soleil = null
+		var carte := get_tree().current_scene
+		if carte != null:
+			var lampes := carte.find_children("*", "DirectionalLight3D", true, false)
+			if not lampes.is_empty():
+				_soleil = lampes[0]
+	if _soleil != null:
+		_matiere.set_shader_parameter("soleil", _soleil.global_basis.z)
+	# La poussière non plus ne reçoit pas la lumière : la nuit, elle s'assombrit avec le jour.
+	var clarte := clampf(Nuees.jour(self) + 0.12, 0.0, 1.0)
+	for nuage: CPUParticles3D in [_poussiere, _pied]:
+		((nuage.mesh as QuadMesh).material as StandardMaterial3D).albedo_color = Color(clarte, clarte, clarte)
+
+
+# Sur le lac, son pied se pose sur l'eau et devient embruns.
+func _suivre_l_eau() -> void:
+	var eau := niveau_eau > global_position.y
+	_pied.position.y = maxf(niveau_eau - global_position.y, 0.0) if eau else 0.0
+	_repere.position.y = _pied.position.y + 0.1
+	if eau != _sur_l_eau:
+		_sur_l_eau = eau
+		_pied.color_ramp = _fondu(Color(reglages["eau_couleur" if eau else "pied_couleur"]), 0.55)
 
 
 # Mort, ou déjà emporté par autre chose (un courant, une scène) : non.
@@ -342,16 +381,69 @@ func _montrer() -> void:
 		return
 	_poussiere.emitting = etat == Etat.VIVE
 	_debris.emitting = etat == Etat.VIVE
-	_bord.emitting = etat == Etat.VIVE
 	_pied.emitting = etat != Etat.ETEINTE
 	_repere.visible = etat != Etat.ETEINTE
 
 
-# Une colonne de poussière sombre qui monte : des taches douces, tournées vers la caméra.
-# La colonne tourne (rotate_y), et ses particules avec elle (coordonnées locales).
-func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs := false, au_bord := 0.0) -> CPUParticles3D:
+# La colonne : un seul tube, déformé par colonne_tornade.gdshader. [param de] et [param a] :
+# de quelle distance à quelle distance de la caméra on le dessine (0 : sans limite).
+func _tube(faces: int, etages: int, de: float, a: float) -> MeshInstance3D:
+	var forme := CylinderMesh.new()
+	forme.top_radius = 1.0
+	forme.bottom_radius = 1.0
+	forme.height = 1.0
+	forme.radial_segments = faces
+	forme.rings = etages
+	forme.cap_top = false
+	forme.cap_bottom = false
+	var tube := MeshInstance3D.new()
+	tube.name = "Tube" if de == 0.0 else "TubeLoin"
+	tube.mesh = forme
+	tube.material_override = _matiere
+	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tube.visibility_range_begin = de
+	tube.visibility_range_end = a
+	# Le shader l'étire : sa boîte doit tenir l'entonnoir du haut.
+	var large := float(reglages["rayon_m"]) * float(reglages["colonne"]["evase"]) * 1.2 + 8.0
+	tube.custom_aabb = AABB(Vector3(-large, -2.0, -large), Vector3(large * 2.0, float(reglages["hauteur_vue_m"]) + 4.0, large * 2.0))
+	tube.visible = false
+	return tube
+
+
+func _matiere_colonne() -> ShaderMaterial:
+	var c: Dictionary = reglages["colonne"]
+	var m := ShaderMaterial.new()
+	m.shader = COLONNE
+	m.set_shader_parameter("bruit", Nuees.BRUIT)
+	m.set_shader_parameter("rayon_m", float(reglages["rayon_m"]))
+	m.set_shader_parameter("porte_m", float(reglages["hauteur_m"]))
+	m.set_shader_parameter("hauteur_m", float(reglages["hauteur_vue_m"]))
+	for nom in ["pied", "elargi", "evase", "opacite"]:
+		m.set_shader_parameter(nom, float(c[nom]))
+	m.set_shader_parameter("tours_par_s", float(reglages["tours_par_s"]))
+	m.set_shader_parameter("teinte", Color(c["teinte"]))
+	m.set_shader_parameter("bord_couleur", Color(reglages["bord_couleur"]))
+	m.set_shader_parameter("eclair_couleur", Color(reglages["eclair_couleur"]))
+	m.set_shader_parameter("montee", 0.0)
+	return m
+
+
+## Le rayon qu'on voit à [param y] mètres au-dessus du pied : le profil du shader (tests).
+func rayon_vu(y: float) -> float:
+	var c: Dictionary = reglages["colonne"]
+	var rayon := float(reglages["rayon_m"])
+	var porte := float(reglages["hauteur_m"])
+	var bas := lerpf(float(c["pied"]), 1.0, smoothstep(0.0, 22.0, y))
+	var monte := lerpf(1.0, float(c["elargi"]), clampf(y / porte, 0.0, 1.0))
+	var haut := smoothstep(porte * 0.92, float(reglages["hauteur_vue_m"]), y)
+	return rayon * bas * monte * lerpf(1.0, float(c["evase"]), haut * (0.35 + 0.65 * haut))
+
+
+# Autour de la colonne, de la poussière qui monte et des débris : des taches douces tournées
+# vers la caméra, ou de petites pierres. Elles tournent avec elle (coordonnées locales).
+func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs := false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	var hauteur := float(reglages["hauteur_vue_m"])
+	var hauteur := float(reglages["hauteur_m"])
 	var montee := float(reglages["aspire_m_s"]) * 0.8
 	p.amount = maxi(nombre, 1)
 	p.lifetime = hauteur / montee
@@ -360,8 +452,9 @@ func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs 
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
 	p.emission_ring_height = 2.0
-	p.emission_ring_radius = float(reglages["rayon_m"]) * (0.8 + 0.25 * au_bord)
-	p.emission_ring_inner_radius = float(reglages["rayon_m"]) * (0.3 + 0.55 * au_bord)
+	# Sur le bord de la colonne et un peu au-dehors : elle s'effiloche.
+	p.emission_ring_radius = float(reglages["rayon_m"]) * (1.35 if durs else 1.4)
+	p.emission_ring_inner_radius = float(reglages["rayon_m"]) * (1.05 if durs else 0.95)
 	p.direction = Vector3.UP
 	p.spread = 4.0
 	p.gravity = Vector3.ZERO
@@ -369,7 +462,6 @@ func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs 
 	p.initial_velocity_max = montee * 1.2
 	p.scale_amount_min = taille * 0.6
 	p.scale_amount_max = taille * 1.4
-	# Elle s'élargit vers le haut, comme une vraie colonne qui se défait.
 	var largeur := Curve.new()
 	largeur.add_point(Vector2(0.0, 0.6))
 	largeur.add_point(Vector2(1.0, 1.8))
@@ -382,41 +474,48 @@ func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs 
 	p.color_ramp = fondu
 	p.mesh = _morceau() if durs else _tache(taille)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# De loin, la colonne suffit.
+	p.visibility_range_end = float(reglages["particules_m"])
 	if durs:
 		p.angular_velocity_min = -360.0
 		p.angular_velocity_max = 360.0
 	return p
 
 
-# Au sol, avant et pendant : la poussière qui tourne au ras du sol.
+# Au sol, avant et pendant : la poussière (ou les embruns) qui tourne au ras du sol, large et
+# haute, qu'on voit de loin au pied de la colonne.
 func _particules_du_pied() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 60
-	p.lifetime = 2.0
+	p.amount = 50
+	p.lifetime = 2.5
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
 	p.emission_ring_height = 0.5
-	p.emission_ring_radius = float(reglages["rayon_m"]) * 1.6
+	p.emission_ring_radius = float(reglages["rayon_m"]) * 1.7
 	p.emission_ring_inner_radius = float(reglages["rayon_m"]) * 0.6
 	p.direction = Vector3.UP
 	p.spread = 35.0
 	p.gravity = Vector3(0.0, -1.0, 0.0)
-	p.initial_velocity_min = 2.0
-	p.initial_velocity_max = 5.0
+	p.initial_velocity_min = 2.5
+	p.initial_velocity_max = 6.0
 	p.tangential_accel_min = 6.0
 	p.tangential_accel_max = 10.0
-	p.scale_amount_min = 2.0
-	p.scale_amount_max = 4.0
-	var couleur := Color(reglages["pied_couleur"])
+	p.scale_amount_min = 3.5
+	p.scale_amount_max = 7.0
+	p.color_ramp = _fondu(Color(reglages["pied_couleur"]), 0.55)
+	p.mesh = _tache(3.0)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_range_end = float(reglages["particules_m"]) * 1.5
+	return p
+
+
+func _fondu(couleur: Color, alpha: float) -> Gradient:
 	var fondu := Gradient.new()
 	fondu.set_color(0, Color(couleur, 0.0))
 	fondu.set_color(1, Color(couleur, 0.0))
-	fondu.add_point(0.3, Color(couleur, 0.55))
-	p.color_ramp = fondu
-	p.mesh = _tache(3.0)
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
+	fondu.add_point(0.3, Color(couleur, alpha))
+	return fondu
 
 
 # Un cercle clair sur le sol, au bord de la colonne : passé dedans, on est pris.
@@ -440,19 +539,15 @@ func _cercle_au_sol() -> MeshInstance3D:
 	return cercle
 
 
-# Une tache de poussière : un carré tourné vers la caméra, au bord flou. [param lumiere] :
-# une lueur d'éclair, qui s'ajoute à ce qui est derrière.
-func _tache(taille: float, lumiere := false) -> QuadMesh:
+# Une tache de poussière : un carré tourné vers la caméra, au bord flou.
+func _tache(taille: float) -> QuadMesh:
 	var carre := QuadMesh.new()
 	carre.size = Vector2.ONE * taille * 0.5
 	var matiere := StandardMaterial3D.new()
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED if lumiere else BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if lumiere:
-		matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		matiere.albedo_color = Color(Color(reglages["eclair_couleur"]), 0.0)
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.vertex_color_use_as_albedo = not lumiere
+	matiere.vertex_color_use_as_albedo = true
 	matiere.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var doux := GradientTexture2D.new()
 	doux.fill = GradientTexture2D.FILL_RADIAL

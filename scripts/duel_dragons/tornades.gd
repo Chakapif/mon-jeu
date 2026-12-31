@@ -33,6 +33,8 @@ var sol: Callable
 var joueurs: Array = []
 ## Vrai : elles sont là, le duel en vol a commencé.
 var engage := false
+## Le niveau du lac : une tornade sur l'eau a un pied d'embruns (tornade.gd). Rien de plus.
+var niveau_eau := -INF
 
 var _repos := {}        # tornade -> secondes avant d'annoncer la suivante, dans son secteur
 var _au_sol := {}       # joueur -> secondes au sol depuis son dernier vol
@@ -82,6 +84,7 @@ func commencer() -> void:
 		tornade.reglages = reglages
 		tornade.sol = sol
 		tornade.joueurs = joueurs
+		tornade.niveau_eau = niveau_eau
 		tornade.set_meta("secteur", i)
 		add_child(tornade)
 		tornade.nee.connect(func() -> void: _noter("tornade %d née en %s" % [i, _lieu(tornade.pied())]))
@@ -354,7 +357,8 @@ func _suivre_le_duel() -> void:
 		var vol: Node = duel.joueur.get_node_or_null("VolPlane")
 		if vif and actif() and duel._cethiel_vaincue() and vol != null and vol.en_vol_de_combat():
 			var attaques: Node = duel.attaques
-			var eau := float(attaques.reglages["mur"]["niveau_eau_m"]) + float(reglages["souffles"]["sec_m"])
+			niveau_eau = float(attaques.reglages["mur"]["niveau_eau_m"])
+			var eau := niveau_eau + float(reglages["souffles"]["sec_m"])
 			# Le sol sous les îles, jamais leur dessus (dragon_attaques.gd) ; un souffle hors de l'eau.
 			preparer(func(p: Vector3) -> float: return attaques._hauteur_du_sol(p.x, p.z), [duel.joueur], duel.noter,
 				func(p: Vector3) -> bool: return p.y >= eau)

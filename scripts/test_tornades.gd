@@ -34,6 +34,7 @@ func _lancer() -> void:
 	await _jamais_dans_un_mur()
 	await _souffles_chauds()
 	await _voile_en_tombant()
+	await _ce_qu_on_voit()
 	_reglages_de_la_carte()
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 or _nb == 0 else 0)
@@ -388,3 +389,35 @@ func _reglages_de_la_carte() -> void:
 		Tornades.essai_force = false
 		_verifier(dans_l_histoire == (couches == "essai" and histoire) and a_l_essai == (couches == "essai"),
 			"réglages « %s » : dans l'histoire %s, à l'essai %s" % [couches, "oui" if dans_l_histoire else "non", "oui" if a_l_essai else "non"])
+
+
+# Ce qu'on voit correspond à ce qui porte : une colonne pleine du sol jusqu'en haut, de la
+# largeur où l'on est pris tant qu'elle porte (un peu plus étroite au pied), évasée au-dessus
+# seulement ; montrée vive, cachée éteinte.
+func _ce_qu_on_voit() -> void:
+	var tornades: Node3D = await _poser([])
+	var r: Dictionary = tornades.reglages
+	var une: Node3D = tornades.vives()[0]
+	await _images(90)  # elle a fini de monter (« nait_s »)
+	var rayon := float(r["rayon_m"])
+	var pire := [INF, 0.0]
+	var y := 0.0
+	while y <= float(r["hauteur_m"]):
+		var vu: float = une.rayon_vu(y)
+		pire = [minf(pire[0], vu / rayon), maxf(pire[1], vu / rayon)]
+		y += 5.0
+	_verifier(pire[0] >= 0.7 and pire[1] <= 1.2,
+		"là où elle porte, on la voit de %.2f à %.2f fois la largeur où l'on est pris" % pire)
+	_verifier(une.rayon_vu(float(r["hauteur_vue_m"])) > rayon * 2.5 and float(r["hauteur_vue_m"]) > float(r["hauteur_m"]),
+		"au-dessus de ce qui porte, elle s'évase en entonnoir (%.0f m de rayon à %.0f m)" % [
+			une.rayon_vu(float(r["hauteur_vue_m"])), float(r["hauteur_vue_m"])])
+	var tubes := une.find_children("Tube*", "MeshInstance3D", true, false)
+	_verifier(tubes.size() == 2 and tubes.all(func(t: MeshInstance3D) -> bool:
+			return t.visible and t.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
+		"vive : sa colonne se voit, de près et de loin (%d tubes), sans ombre" % tubes.size())
+	une.eteindre("essai")
+	await _images(60)
+	_verifier(tubes.all(func(t: MeshInstance3D) -> bool: return not t.visible), "éteinte : sa colonne s'est défaite")
+	tornades.arreter()
+	tornades.queue_free()
+	await _images(2)
