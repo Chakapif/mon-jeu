@@ -427,7 +427,20 @@ func _monter_sur_le_dragon() -> bool:
 		return false
 	for essai in 40:
 		await _attendre(0.5)
+		if not is_instance_valid(dragon):  # la carte s'est rouverte
+			dragon = get_first_node_in_group("dragon_allie")
+		if dragon == null or not is_instance_valid(_joueur) or not _joueur.is_inside_tree():
+			dragon = null
+			continue
 		var camera := root.get_camera_3d()
+		if dragon.global_position.distance_to(_joueur.global_position) > 30.0:
+			var avant: float = dragon.global_position.distance_to(_joueur.global_position)
+			await _tourner_vers(_joueur.global_position - _joueur.devant())
+			_touche(KEY_W, true)
+			await _attendre(0.25)
+			_touche(KEY_W, false)
+			await _attendre(0.5)
+			_dire("dragon : resté à %.0f m ; un pas du héros, et il est à %.0f m" % [avant, dragon.global_position.distance_to(_joueur.global_position)])
 		if not dragon.a_portee() or not _joueur.is_on_floor():
 			continue
 		if camera.is_position_behind(dragon.global_position) or not root.get_visible_rect().has_point(camera.unproject_position(dragon.global_position)):
@@ -438,6 +451,8 @@ func _monter_sur_le_dragon() -> bool:
 		if dragon.en_selle:
 			_dire("dragon : monté au clic droit, en %s, au %de essai" % [_joueur.global_position.snappedf(0.1), essai + 1])
 			return true
+	if dragon == null:
+		return false
 	_dire("dragon : PAS monté en 40 essais ; %s, à %.1f m, à portée %s" % [dragon.raison_du_refus(), dragon.global_position.distance_to(_joueur.global_position), dragon.a_portee()])
 	return false
 

@@ -39,6 +39,8 @@ func _a_la_place() -> bool:
 			_photos = mot.substr(7)
 		elif mot.begins_with("sans_monter="):
 			_sans_monter = mot.substr(12)
+	if _photos != "":
+		RenderingServer.render_loop_enabled = false  # une image dessinée par le processeur prend deux secondes
 	_final = get_first_node_in_group("boss_final")
 	var der = _histoire.deroulement
 	_verifier(der.cle_de_l_etape() == "16_les_cinq_prisonniers/dragon", "la partie est à l'étape du dragon")
@@ -151,6 +153,8 @@ func _viser() -> void:
 			break
 		await _attendre(0.3)
 		var sorcier: Node3D = _final.sorcier
+		if not _joueur.is_on_floor():
+			continue  # il tombe avec le sol effacé : la dalle cache le Sorcier (051451, clics 2 et 3)
 		if sorcier == null or not sorcier.est_vivant() or sorcier.terrain.en_retournement:
 			continue
 		await _tourner_vers(sorcier.global_position)
@@ -223,8 +227,10 @@ func _mourir_puis_monter() -> void:
 	_verifier(_final.en_cours(), "de nouveau dans le combat")
 	_personnage().immortel = false
 	_personnage().definir_pv(0)
-	await _attendre(12.0)
+	await _attendre(6.0)
 	await _carte_prete()
+	_personnage().immortel = true
+	_dire("FABRIQUÉ : immortel sur la carte rouverte, le temps de l'essai")
 	await _attendre(5.0)
 	_final = get_first_node_in_group("boss_final")
 	_verifier(_final != null and not _final.en_cours(), "après la mort : plus de combat en cours")
@@ -317,7 +323,6 @@ func _dire_l_ecran(quand: String) -> void:
 
 func _photographier(der) -> void:
 	DirAccess.make_dir_recursive_absolute(_photos)
-	RenderingServer.render_loop_enabled = false
 	var module = load("res://outils/pilote_combats/16_les_cinq_prisonniers.gd").new()
 	root.get_node("Debug").ligne_notee.connect(_sur_annonce)
 	for i in 2:
