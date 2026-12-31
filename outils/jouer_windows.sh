@@ -299,8 +299,24 @@ if [[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" != "$NOUVEAU" ]]; the
   # Puis tous les modeles, scenes et matieres : un seul qui ne se charge pas, et rien n'est pret.
   echo "[windows] controle des modeles (sans fenetre)..."
   debut_controle=$SECONDS
-  if ! (cd "$JEU" && nice -n 19 timeout 360 "$CONSOLE" --headless --path . -s res://outils/verifier_modeles.gd \
-        -- --limite=300 </dev/null >"$BASE/modeles.log" 2>&1); then
+  # Une version d'avant ce controle n'a pas le script : il est prete, puis repris.
+  PRETE=0; CONTROLE="$JEU/outils/verifier_modeles.gd"
+  if [[ ! -f "$CONTROLE" ]]; then
+    mkdir -p "$JEU/outils"
+    cp -- "$PROJET/outils/verifier_modeles.gd" "$CONTROLE" ||
+      { echo "ERREUR : script de controle introuvable, rien n'est pret" >&2; exit 1; }
+    PRETE=1
+  fi
+  # Donnees a part : le controle demarre les scripts du jeu, il ne doit pas voir la vraie sauvegarde.
+  mkdir -p "$BASE/controle-donnees"
+  controle_ok=1
+  (cd "$JEU" && APPDATA="$(wslpath -w "$BASE/controle-donnees")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" \
+    nice -n 19 timeout --kill-after=10 360 "$CONSOLE" --headless --path . -s res://outils/verifier_modeles.gd \
+    -- --limite=300 </dev/null >"$BASE/modeles.log" 2>&1) || controle_ok=0
+  [[ "$PRETE" -eq 0 ]] || rm -f -- "$CONTROLE" "$CONTROLE.uid"
+  # Le code de sortie ne suffit pas : le compte doit avoir ete ecrit, avec zero erreur.
+  grep -qE '^MODELES : [1-9][0-9]* fichiers, 0 en erreur' "$BASE/modeles.log" || controle_ok=0
+  if [[ "$controle_ok" -ne 1 ]]; then
     echo "ERREUR : des modeles ne se chargent pas (ou controle trop long), rien n'est pret :" >&2
     grep -E '^(MODELE CASSE|MODELES) ' "$BASE/modeles.log" | sed 's/^/  /' >&2 || tail -n 20 "$BASE/modeles.log" >&2
     exit 1
