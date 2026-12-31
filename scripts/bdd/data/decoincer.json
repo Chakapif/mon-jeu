@@ -3,7 +3,7 @@
 	"bouge_m": 0.001,
 	"coince_s": 2.0,
 	"rayon_m": 2.0,
-	"pas_s": 0.25,
-	"ecart_m": 0.3,
-	"places": 40
+	"pas_s": 0.05,
+	"ecart_m": 0.25,
+	"places": 80
 }
