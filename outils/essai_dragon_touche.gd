@@ -258,7 +258,7 @@ func _le_geste() -> void:
 		if n.get_script() != null and str(n.get_script().resource_path).ends_with("le_nord_s_endort.gd"):
 			nord = n
 	if arme != "":
-		_personnage().equipement.equiper(arme)
+		_dire("FABRIQUÉ : arme mise en main : %s" % root.get_node("Joueur").equiper("arme", arme))
 		await _attendre(1.5)
 	var elle: Node3D = nord._maelle
 	var ciblage: Node = _joueur.get_node("Ciblage")
