@@ -3,7 +3,7 @@ extends SceneTree
 ## tour.gd — Le tour en photos : la carte telle qu'on la voit, et ses fenêtres
 ## =============================================================================
 ##   godot --path . --resolution 960x540 -s res://outils/plus_de_cartoon/tour.gd -- <quoi> <dossier>
-## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome ou monde "/commande". Le dessin est coupé entre deux photos.
+## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome, heros ou monde "/commande". Le dessin est coupé entre deux photos.
 
 var _dossier := ""
 var _camera: Camera3D
@@ -51,6 +51,7 @@ func _lancer() -> void:
 		"gobelin": await _gobelin()
 		"monde": await _monde(args[2])
 		"dome": await _dome()
+		"heros": await _heros()
 	print("TOUR %s : %d photos" % [args[0], _nb])
 	quit()
 
@@ -265,6 +266,23 @@ func _autour(nom: String) -> void:
 		var cap := Vector3(sin(i * TAU / 3), -0.05, cos(i * TAU / 3))
 		await _photo_de("%s-%d" % [nom, i], tete - cap * 3.0, tete + cap * 10.0)
 		_dire_les_anciens(nom)
+
+
+# Le héros qui marche, l'épée puis l'arc en main : vu de côté, de dos et de face.
+func _heros() -> void:
+	_cacher_l_interface()
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	for arme: String in ["epee", "arc"]:
+		root.get_node("Joueur").equiper("arme", arme)
+		Input.action_press("avancer")
+		await _images(90)
+		_dire_les_anciens("heros-" + arme)
+		for i in 3:
+			var cap := heros.global_basis.z.rotated(Vector3.UP, i * PI / 2.0 + PI / 2.0)
+			var tete := heros.global_position + Vector3(0, 1.2, 0)
+			await _photo_de("heros-%s-%d" % [arme, i], tete + cap * 3.2 + Vector3(0, 0.4, 0), tete)
+		Input.action_release("avancer")
+		await _images(20)
 
 
 # Dans une tour du dôme : trois torches des murs, vues de face.
