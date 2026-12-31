@@ -415,7 +415,7 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 	# Le moins cher d'abord : la plupart des ennemis de la carte sont loin.
 	var ou := barre.point()
 	var loin := camera.global_position.distance_to(ou)
-	var au_plus := float(reglages["distance_max_cible_m"]) if ennemi == cible else _r["distance_max_m"]
+	var au_plus: float = float(reglages["distance_max_cible_m"]) if ennemi == cible else float(_r["distance_max_m"])
 	if loin > au_plus:
 		# Revu dans une passe par « loin_marge_m » de trop : ni lui ni la caméra ne vont si vite.
 		barre.revoir_passe = _passe + mini(int((loin - au_plus) / _r["loin_marge_m"]), 8)
@@ -523,7 +523,7 @@ func _mesurer(barre: Barre, camera: Camera3D, est_cible: bool) -> void:
 	var t := clampf((loin - pleine) / maxf(fin - pleine, 0.01), 0.0, 1.0)
 	barre.echelle = 1.0 if est_cible else lerpf(1.0, _r["echelle_loin"], t)
 	var fondu: float = _r["distance_fondu_m"]
-	var opacite: float = 1.0 if est_cible else _r["opacite_autres"] \
+	var opacite: float = 1.0 if est_cible else float(_r["opacite_autres"]) \
 		* (1.0 - clampf((loin - fondu) / maxf(fin - fondu, 0.01), 0.0, 1.0))
 	barre.opacite_visee = opacite
 	var personnage = barre.ennemi.get("personnage")
