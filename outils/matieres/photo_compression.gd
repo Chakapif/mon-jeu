@@ -81,7 +81,7 @@ func _comparer(chemin: String, camera: Camera3D) -> void:
 		planche.blit_rect(avant, Rect2i(Vector2i.ZERO, TAILLE), Vector2i.ZERO)
 		planche.blit_rect(apres, Rect2i(Vector2i.ZERO, TAILLE), Vector2i(TAILLE.x, 0))
 		planche.blit_rect(_difference(avant, apres), Rect2i(Vector2i.ZERO, TAILLE), Vector2i(TAILLE.x * 2, 0))
-		var nom := chemin.get_file().get_basename() + "_" + vue[0]
+		var nom: String = chemin.get_file().get_basename() + "_" + vue[0]
 		planche.save_jpg(_dossier.path_join(nom + ".jpg"), 0.95)
 		print("PHOTO %s : %d images remises d'origine, écart moyen %.3f sur 255, au plus %.0f, %.1f dB" % [nom, changees, ecart["mean"], ecart["max"], ecart["peak_snr"]])
 	modele.queue_free()
