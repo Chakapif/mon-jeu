@@ -219,6 +219,7 @@
 			"id": "ruines",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
+			"combat": "aucun à gagner : on arrive aux ruines ; Garm vient à l'étape d'après",
 			"mode": "arriver",
 			"rayon_m": 22,
 			"devant_la_porte": [
@@ -310,6 +311,7 @@
 			"id": "ombres",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
+			"combat": "aucun à gagner : une scène",
 			"mode": "nuit",
 			"approche_m": 30,
 			"journal": "La porte des ruines. Plus rien ne la garde.",

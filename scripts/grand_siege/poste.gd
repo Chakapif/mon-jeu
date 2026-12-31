@@ -15,6 +15,7 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 
 const COUCHEE := deg_to_rad(-86.0)
 const EN_HAUT := 3.0      # m autour du haut : un ennemi là, et l'échelle ne se renverse pas
+const PORTEE_ECHELLE := 3.8  # m, du héros au haut de l'échelle : depuis le chemin de ronde, sans s'y coller
 const ENJAMBE_S := 0.45
 
 enum Echelle { ABSENTE, FILE, LEVEE, POSEE, TOMBE, RETIREE }
@@ -67,7 +68,8 @@ func _ready() -> void:
 	var haut := Node3D.new()
 	haut.position = Vector3(0, 0, -1.7)
 	add_child(haut)
-	ZoneACliquer.poser(haut, Vector3(1.9, 2.2, 1.4), 3.2, _texte_de_l_echelle, _pousser)
+	var zone = ZoneACliquer.poser(haut, Vector3(1.9, 2.2, 1.4), PORTEE_ECHELLE, _texte_de_l_echelle, _pousser)  # sans type : ses membres à elle
+	zone.refus = _refus_de_l_echelle
 
 
 # --- L'échelle -------------------------------------------------------------------------
@@ -183,6 +185,12 @@ func renversable() -> bool:
 
 func _texte_de_l_echelle() -> String:
 	return "renverser l'échelle" if renversable() and not nuit.effort.occupe() else ""
+
+
+func _refus_de_l_echelle() -> String:
+	if echelle != Echelle.POSEE:
+		return ""
+	return "un ennemi tient le haut de l'échelle" if ennemis_en_haut() > 0 and not nuit.effort.occupe() else ""
 
 
 func _pousser() -> bool:

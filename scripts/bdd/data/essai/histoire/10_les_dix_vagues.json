@@ -45,6 +45,8 @@
 			"id": "armee",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/dix_vagues.gd",
+			"combat": "commence ici : les étapes d'après comptent les vagues tenues",
+			"dure_la_quete": true,
 			"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
@@ -52,6 +54,8 @@
 				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
 				"vagues": 10,
 				"premiere": 4,
+				"_remplacees": "La vague 10 du château appelle les dragons, pas l'armée : la 9 revient à sa place, les suivantes gardent leur force. Choix provisoire.",
+				"remplacees": {"10": 9},
 				"premiere_pause_s": 6.0,
 				"pause_s": 90.0,
 				"part_de_la_bourse": 0.5,
@@ -131,6 +135,7 @@
 		},
 		{
 			"id": "premieres",
+			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
 			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
@@ -192,6 +197,7 @@
 		},
 		{
 			"id": "milieu",
+			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
 			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
@@ -214,6 +220,7 @@
 		},
 		{
 			"id": "dernieres",
+			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
 			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
@@ -236,6 +243,7 @@
 		},
 		{
 			"id": "chute",
+			"secours": false,
 			"type": "choisir",
 			"choix": "thibault",
 			"journal": "Le château tombe.",
