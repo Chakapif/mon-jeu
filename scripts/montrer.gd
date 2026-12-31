@@ -168,10 +168,56 @@ static func _modele_du_jeu(fiche: Dictionary) -> Dictionary:
 	return {"fichier": fiche["scene"]}
 
 
-# Auteur et licence du modèle montré, par son nom de fichier ou de dossier.
+# Auteur et licence du modèle montré, par son nom de fichier ou de dossier ; sinon, ceux de
+# assets/CREDITS.md.
 static func _credit(fiche: Dictionary, fichier: String) -> Dictionary:
 	var credits: Dictionary = fiche.get("credits", {})
-	return credits.get(fichier.get_file().get_basename(), credits.get(fichier.get_base_dir().get_file(), {}))
+	var note: Dictionary = credits.get(fichier.get_file().get_basename(), credits.get(fichier.get_base_dir().get_file(), {}))
+	return note if not note.is_empty() else credit_du_fichier(fichier)
+
+
+const CREDITS := "res://assets/CREDITS.md"
+static var _credits_lus: Array = []  # [chemin sous assets/, auteur, licence], le plus long chemin d'abord
+
+
+## Auteur et licence d'un fichier de assets/, lus dans assets/CREDITS.md : la ligne dont le
+## chemin est le plus long début du sien. Jamais un chemin ni un renvoi (« voir… ») : {} alors.
+static func credit_du_fichier(fichier: String) -> Dictionary:
+	if _credits_lus.is_empty():
+		_lire_les_credits()
+	var chemin := fichier.trim_prefix("res://assets/")
+	for ligne: Array in _credits_lus:
+		if chemin == ligne[0] or chemin.begins_with(ligne[0] if ligne[0].ends_with("_") else ligne[0] + "/"):
+			return {"auteur": ligne[1], "licence": ligne[2]} if ligne[1] != "" else {}
+	return {}
+
+
+# Une ligne du tableau : | `chemin`, `autre` — ce que c'est | Auteur | Licence | Obligation |
+static func _lire_les_credits() -> void:
+	var texte := FileAccess.get_file_as_string(CREDITS)
+	var guillemets := RegEx.create_from_string("`([^`]+)`")
+	for ligne: String in texte.split("\n"):
+		var cases := ligne.split("|")
+		if cases.size() < 5 or not ligne.begins_with("| `"):
+			continue
+		var element := cases[1].split(" — ")[0]
+		var auteur := cases[2].replace("`", "").replace("**", "").strip_edges()
+		# Un renvoi vers une page ou un fichier n'est pas un nom.
+		if "voir" in auteur or "/" in auteur or ".md" in auteur:
+			auteur = "Poly Haven" if "Poly Haven" in cases[1] else ""
+		var dossier := ""
+		for trouve: RegExMatch in guillemets.search_all(element):
+			var nom := trouve.get_string(1).trim_suffix("/").trim_suffix("*")
+			if "/" in nom:
+				dossier = nom.get_base_dir()
+			elif dossier != "":
+				nom = dossier + "/" + nom
+			else:
+				continue
+			_credits_lus.append([nom, auteur, cases[3].replace("`", "").strip_edges()])
+	_credits_lus.sort_custom(func(a: Array, b: Array) -> bool: return a[0].length() > b[0].length())
+	if _credits_lus.is_empty():
+		_credits_lus.append(["\u0000", "", ""])  # lu une fois, même absent
 
 
 # À la taille qu'il a la première fois qu'on le voit, au bord du lac.
@@ -181,7 +227,7 @@ static func _poser_le_sorcier(ou: Node3D, fiche: Dictionary) -> Dictionary:
 	corps.entier = true
 	corps.scale = Vector3.ONE * float(sienne["mise_en_scene"]["taille_m"]["lac"]) / float(sienne["hauteur_m"])
 	ou.add_child(corps)
-	return {"corps": corps, "dit": ""}
+	return {"corps": corps, "dit": "", "version": _credit(fiche, sienne["modele"])}
 
 
 # Une arme ou un objet du sac, couché sur une pierre ; un décor, à même le sol. Le modèle est
