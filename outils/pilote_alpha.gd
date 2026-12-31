@@ -1015,7 +1015,8 @@ var _boucle_vue := false
 
 
 ## Visible et pas sous terre (un squelette qui se lève est encore couché sous le sol).
-func _visible_et_debout(e: Node) -> bool:
+func _visible_et_debout(e_brut) -> bool:
+	var e: Node = e_brut if is_instance_valid(e_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if not e is Node3D or not is_instance_valid(e) or not (e as Node3D).is_inside_tree():
 		return false
 	if not (e as Node3D).is_visible_in_tree():
@@ -1024,7 +1025,8 @@ func _visible_et_debout(e: Node) -> bool:
 
 
 ## Pourquoi on ne le frappe pas : mort, caché, sous terre, laissé, trop loin.
-func _pourquoi_pas_frappe(e: Node3D) -> String:
+func _pourquoi_pas_frappe(e_brut) -> String:
+	var e: Node3D = e_brut if is_instance_valid(e_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if not is_instance_valid(e):
 		return "parti"
 	if e.has_method("est_vivant") and not e.est_vivant():
@@ -1040,7 +1042,8 @@ var _vers_l_entree := false
 
 
 ## La vie d'un ennemi (StatsVitales, ou sa vie à lui) ; -1 si elle ne se lit pas.
-func _vie_de(e: Node) -> int:
+func _vie_de(e_brut) -> int:
+	var e: Node = e_brut if is_instance_valid(e_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if not is_instance_valid(e):
 		return -1
 	var stats: Node = e.get_node_or_null("StatsVitales")
@@ -1065,7 +1068,8 @@ var _bloque_pos := Vector3(INF, INF, INF)
 var _bloque_ici := 0
 
 
-func _sortir_du_coin(cible: Node3D) -> void:
+func _sortir_du_coin(cible_brut) -> void:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	var vers := cible.global_position - _joueur.global_position
 	vers.y = 0.0
 	var gauche := Vector3.UP.cross(vers).normalized()  # à gauche de qui regarde vers la cible
@@ -1132,7 +1136,8 @@ func _enfant_dehors(cle: String) -> bool:
 	return village != null and is_instance_valid(village.enfant) and village.etat != 0
 
 
-func _ramener_l_enfant(village: Node3D) -> String:
+func _ramener_l_enfant(village_brut) -> String:
+	var village: Node3D = village_brut if is_instance_valid(village_brut) else null  # effacé : null, jamais une erreur à l'appel
 	var isaure := _pnj(_pnj_a_qui_le_ramener())
 	if isaure == null:
 		return "Isaure introuvable"
@@ -1506,7 +1511,8 @@ func _arracher_la_trappe(navire) -> String:
 ## Le registre est au fond de l'église noire : devant le perron, la porte, puis la salle, à pied
 ## (la porte se passe droite, dans l'axe : en biais, le héros y bute). Puis les Veillés, par
 ## le pilote du lieu (vraies touches) ; hors traversée, soigné chaque seconde (aide dite).
-func _entrer_dans_l_eglise(vers: Node3D) -> void:
+func _entrer_dans_l_eglise(vers_brut) -> void:
+	var vers: Node3D = vers_brut if is_instance_valid(vers_brut) else null  # effacé : null, jamais une erreur à l'appel
 	for eglise: Node in get_nodes_in_group("lieux_vivants"):
 		if str(eglise.get("id")) != "eglise_noire" or not eglise.get("fiche") is Dictionary:
 			continue
@@ -2237,7 +2243,8 @@ func _cote_et_distance(ou: Vector3) -> String:
 	return "%s, à %d m" % [cotes[roundi(angle / 45.0) % 8], roundi(v.length())]
 
 
-func _nom_vu(n: Node) -> String:
+func _nom_vu(n_brut) -> String:
+	var n: Node = n_brut if is_instance_valid(n_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if n == null:
 		return "?"
 	var id := str(n.get("id_pnj"))
@@ -2403,7 +2410,8 @@ func _ennemi_parmi(ids: Array) -> Node3D:
 ## Un mannequin d'entraînement (mannequin.gd) : il ne meurt pas et n'attaque pas, on ne le frappe pas.
 ## Et plus largement ce qu'il ne frappe pas : la cible du dragon volant (dragon_cible.gd, nommée
 ## « Cible »), hors des quêtes du dragon ; ce qu'il a laissé après dix combats sans le tuer.
-func _mannequin(e: Node) -> bool:
+func _mannequin(e_brut) -> bool:
+	var e: Node = e_brut if is_instance_valid(e_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if e == null or not is_instance_valid(e) or _laisses.has(e.get_instance_id()):
 		return true
 	var script: Script = e.get_script()
@@ -2701,7 +2709,8 @@ func _cliquer(cible: Control) -> void:
 	await _clic(cible.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 
 
-func _viser(cible: Node3D) -> void:
+func _viser(cible_brut) -> void:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree():
 		return
 	# Tourné vers lui avec les touches A et D tenues, comme un joueur (au plus 2 s).
@@ -2715,7 +2724,8 @@ func _viser(cible: Node3D) -> void:
 	await _attendre(0.1)
 
 
-func _parler(pnj: Node3D, ligne: Dictionary) -> void:
+func _parler(pnj_brut, ligne: Dictionary) -> void:
+	var pnj: Node3D = pnj_brut if is_instance_valid(pnj_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return
 	var id_pnj := str(pnj.get("id_pnj")) if is_instance_valid(pnj) else ""
@@ -2838,7 +2848,8 @@ func _sortir_de_la_pause() -> void:
 
 
 ## Avance avec W, tourné vers la cible ; de loin, posé à 6 m d'abord.
-func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false) -> bool:
+func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -> bool:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
 	# Un personnage libéré et remplacé en route (Maëlle qui vient vers lui) : retrouvé par son
@@ -2946,7 +2957,8 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 
 
 ## [param n] s'il est encore là ; sinon le personnage du même identifiant ; sinon null.
-func _retrouve(n: Node3D, id_pnj: String) -> Node3D:
+func _retrouve(n_brut, id_pnj: String) -> Node3D:
+	var n: Node3D = n_brut if is_instance_valid(n_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if n != null and is_instance_valid(n) and n.is_inside_tree():
 		return n
 	return _pnj(id_pnj) if id_pnj != "" else null
@@ -3004,7 +3016,8 @@ func _chiffres(gagne: bool) -> String:
 
 ## Sans aide : marcher à lui, l'engager d'un clic droit (le coup automatique part seul), 1 de
 ## temps en temps, tourné vers lui ; au plus 90 s.
-func _combattre(cible: Node3D) -> bool:
+func _combattre(cible_brut) -> bool:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
 	_combats += 1
@@ -3078,7 +3091,8 @@ func _est_a_distance() -> bool:
 
 
 ## Posé à côté, tourné vers lui, W puis 1, soigné entre deux coups.
-func _tuer(cible: Node3D) -> bool:
+func _tuer(cible_brut) -> bool:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
 	if _sans_aide or _facon != null:
@@ -3210,7 +3224,8 @@ func _ouvrir_une_porte_proche() -> bool:
 
 ## En chemin, ce qui s'est levé et le voit : il se bat, comme un joueur, avant de repartir
 ## (sans cela il marche en se faisant frapper dans le dos). Pas la cible elle-même.
-func _se_defendre(cible: Node3D) -> void:
+func _se_defendre(cible_brut) -> void:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return
 	for i in 6:
@@ -3286,7 +3301,8 @@ func _se_reposer() -> void:
 
 ## Bloqué contre quelque chose (une porte fermée, un mur, un étal) : F s'il y a une porte,
 ## sinon le chemin des ennemis s'il passe ailleurs, sinon un saut et un pas de côté.
-func _debloquer(cible: Node3D) -> void:
+func _debloquer(cible_brut) -> void:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la() or not is_instance_valid(cible):
 		return
 	_blocages += 1
@@ -3560,7 +3576,8 @@ func _voir_si_mort() -> bool:
 	return true
 
 
-func _distance(cible: Node3D) -> float:
+func _distance(cible_brut) -> float:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree() or cible.is_queued_for_deletion() or not _heros_la():
 		return INF
 	var vers := cible.global_position - _joueur.global_position
@@ -4076,7 +4093,8 @@ func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
 var _fuites := 0
 
 
-func _fuir_s_il_faut(cible: Node3D) -> bool:
+func _fuir_s_il_faut(cible_brut) -> bool:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	var p = _personnage()
 	if _fini_sur_mort or not _heros_la() or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * 0.35:
 		return false
@@ -4159,7 +4177,8 @@ var _dormeurs_notes := {}
 
 ## Le recul à l'arbalète : S si derrière lui personne ne dort ; sinon S et un pas de côté (Q ou E)
 ## du côté sûr ; sinon il tient sa place (pas de touche).
-func _recul_sur(cible: Node3D) -> Array:
+func _recul_sur(cible_brut) -> Array:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if not _heros_la() or not is_instance_valid(cible):
 		return [KEY_S]
 	var arriere := _joueur.global_position - cible.global_position
@@ -4220,7 +4239,8 @@ var _tenues := {}            # touche -> tenue (ce combat)
 ## tire de loin et recule (S) quand on s'approche ; trop nombreux, il recule vers l'endroit nettoyé ;
 ## un coup annoncé, après son temps de réaction, roulade (le sort d'esquive de sa barre), parade, ou
 ## un pas de côté ; ses sorts dès qu'ils sont prêts ; il boit sous 40 % et fuit sous 25 %.
-func _combat_de_joueur(cible: Node3D) -> void:
+func _combat_de_joueur(cible_brut) -> void:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	var debut := _temps
 	var a_distance := _est_a_distance()
 	var engage: Node3D = null
@@ -4336,7 +4356,8 @@ func _nombre_eveilles(rayon: float) -> int:
 
 ## L'annonce d'un coup : la roulade (ou un autre sort d'esquive de sa barre), sinon la parade,
 ## sinon un pas en arrière et de côté.
-func _esquiver(cible: Node3D, cote: Key) -> void:
+func _esquiver(cible_brut, cote: Key) -> void:
+	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	_esquives += 1
 	var k := _touche_d_effet("dash")
 	var comment := "roulade"
@@ -4908,13 +4929,15 @@ func _faire_les_courses() -> void:
 	await _porter_le_meilleur()
 
 
-func _a_portee_de_parler(pnj: Node3D) -> bool:
+func _a_portee_de_parler(pnj_brut) -> bool:
+	var pnj: Node3D = pnj_brut if is_instance_valid(pnj_brut) else null  # effacé : null, jamais une erreur à l'appel
 	return is_instance_valid(pnj) and (not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj))
 
 
 ## Hors de portée de « parler » : les huit côtés de [param pnj], à 2 m, le plus proche du héros
 ## d'abord ; il y va (10 s chacun au plus) et s'arrête dès qu'il est à portée.
-func _faire_le_tour_pour_parler(pnj: Node3D, id_pnj: String) -> void:
+func _faire_le_tour_pour_parler(pnj_brut, id_pnj: String) -> void:
+	var pnj: Node3D = pnj_brut if is_instance_valid(pnj_brut) else null  # effacé : null, jamais une erreur à l'appel
 	var cotes: Array = []
 	for i in 8:
 		cotes.append(pnj.global_position + Vector3(cos(i * TAU / 8.0), 0.0, sin(i * TAU / 8.0)) * 2.0)
