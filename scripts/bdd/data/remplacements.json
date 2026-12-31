@@ -5,8 +5,7 @@
 			"source": "Poly Haven, namaqualand_boulder_02 (CC0)",
 			"modeles": {
 				"res://assets/nature/bloc_b.glb": "res://assets/nature/namaqua/bloc_b.glb",
-				"res://assets/nature/bloc_b_leger.glb": "res://assets/nature/namaqua/bloc_b_leger.glb",
-				"res://assets/grand_siege/bloc.glb": "res://assets/nature/namaqua/bloc_siege.tscn"
+				"res://assets/nature/bloc_b_leger.glb": "res://assets/nature/namaqua/bloc_b_leger.glb"
 			}
 		},
 		"souche": {
