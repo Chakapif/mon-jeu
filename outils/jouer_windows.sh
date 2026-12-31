@@ -14,8 +14,8 @@
 # %LOCALAPPDATA%\mon-jeu-essai\godot. Sinon GODOT_WINDOWS=/mnt/c/.../Godot_v4.8-stable_win64.exe.
 # La copie du jeu est dans %LOCALAPPDATA%\mon-jeu-essai\jeu (ou JOUER_DOSSIER=/mnt/c/...) : seul ce
 # qui change est recopie. Ton depot, sa branche et ses fichiers ne changent pas.
-# La sauvegarde de Windows (%APPDATA%\Godot\app_userdata) est la meme pour toutes les branches. Avant
-# d'ouvrir une autre branche que main, elle est copiee dans %LOCALAPPDATA%\mon-jeu-essai\sauvegardes.
+# La sauvegarde de Windows (%APPDATA%\Godot\app_userdata) est la meme pour toutes les branches : ce
+# script ne la lit, ne la copie ni ne l'efface.
 set -euo pipefail
 
 PROJET="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -206,30 +206,62 @@ image_sortie_gardee() {
   return 1
 }
 
-# Les images qu'un modele importe attend (chemins res:// lus dans son .scn de .godot/imported)
-# et qui manquent dans la copie : une ligne "modele<TAB>image" chacune.
-images_attendues_manquantes() {
-  local scn img
-  for scn in "$JEU"/.godot/imported/*.glb-*.scn "$JEU"/.godot/imported/*.gltf-*.scn; do
-    [[ -f "$scn" ]] || continue
-    { grep -a -o -E 'res://[^"[:cntrl:]]+\.(png|jpg|jpeg|webp)' "$scn" || true; } | sort -u | while IFS= read -r img; do
-      [[ -e "$JEU/${img#res://}" ]] || printf '%s\t%s\n' "$(basename -- "$scn")" "${img#res://}"
-    done
-  done
-  return 0
+# L'import, sans fenetre. En cas d'echec, la fin de son journal.
+importer_copie() {
+  (cd "$JEU" && "$CONSOLE" --headless --path . --import </dev/null >"$BASE/import.log" 2>&1) && return 0
+  echo "ERREUR : import echoue, fin de $BASE/import.log :" >&2
+  tail -n 20 "$BASE/import.log" | tr -d '\r' | sed 's/^/  /' >&2
+  exit 1
 }
 
-# Avant l'import : un modele dont une image sortie manque est reimporte (ses fichiers de
-# .godot/imported otes, son .import garde : meme uid). Repare une copie deja abimee.
-reimporter_les_modeles_sans_images() {
-  local manque modele
-  manque="$(images_attendues_manquantes)"
-  [[ -n "$manque" ]] || return 0
-  printf '%s\n' "$manque" | cut -f1 | sort -u | while IFS= read -r modele; do
-    echo "[windows] reimport de ${modele%-*} : une image sortie manque"
-    rm -f -- "$JEU/.godot/imported/${modele%.scn}".*
-  done
-  rm -f "$BASE/.commit-importe"
+# Charge tous les modeles, scenes et matieres. Reussi seulement si le compte est ecrit, avec zero erreur.
+controler_modeles() {
+  local ok=1 prete=0 controle="$JEU/outils/verifier_modeles.gd"
+  # Une version d'avant ce controle n'a pas le script : il est prete, puis repris.
+  if [[ ! -f "$controle" ]]; then
+    mkdir -p "$JEU/outils"
+    cp -- "$PROJET/outils/verifier_modeles.gd" "$controle" ||
+      { echo "ERREUR : script de controle introuvable, rien n'est pret" >&2; exit 1; }
+    prete=1
+  fi
+  # Donnees a part : le controle demarre les scripts du jeu, il ne doit pas voir la vraie sauvegarde.
+  mkdir -p "$BASE/controle-donnees"
+  (cd "$JEU" && APPDATA="$(wslpath -w "$BASE/controle-donnees")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" \
+    nice -n 19 timeout --kill-after=10 360 "$CONSOLE" --headless --path . -s res://outils/verifier_modeles.gd \
+    -- --limite=300 </dev/null >"$BASE/modeles.log" 2>&1) || ok=0
+  [[ "$prete" -eq 0 ]] || rm -f -- "$controle" "$controle.uid"
+  grep -qE '^MODELES : [1-9][0-9]* fichiers, 0 en erreur' "$BASE/modeles.log" || ok=0
+  [[ "$ok" -eq 1 ]]
+}
+
+# Les modeles a qui il manque une image, d'apres ce controle : c'est Godot qui le dit. Les .scn
+# importes sont compresses (en-tete RSCC), y chercher les chemins avec grep ne trouve rien.
+modeles_sans_images() {
+  tr -d '\r' < "$BASE/modeles.log" |
+    sed -n -E 's#^MODELE CASSE : (res://.+\.(glb|gltf)) : manque res://.+\.(png|jpg|jpeg|webp)$#\1#p' | sort -u
+}
+
+# Ote le resultat importe de ces modeles (le .scn nomme par leur .import, et son .md5) : l'import
+# suivant les refait et ressort leurs images. Leur .import reste : meme uid. Faux si rien a refaire.
+oter_les_modeles_sans_images() {
+  local modele scn nombre=0
+  while IFS= read -r modele; do
+    [[ -n "$modele" && -f "$JEU/${modele#res://}.import" ]] || continue
+    scn="$(tr -d '\r' < "$JEU/${modele#res://}.import" |
+      sed -n 's#^path="res://\(\.godot/imported/[^/"]*\.scn\)"$#\1#p' | head -n 1)"
+    [[ -n "$scn" ]] || { echo "[windows] $modele : resultat importe introuvable" >&2; continue; }
+    echo "[windows] a refaire, une image manque : $modele"
+    rm -f -- "$JEU/$scn" "$JEU/${scn%.scn}.md5"
+    nombre=$((nombre + 1))
+  done < <(modeles_sans_images)
+  [[ "$nombre" -gt 0 ]]
+}
+
+# Ce qui ne va pas, d'apres le dernier controle.
+dire_le_controle() {
+  echo "ERREUR : des modeles ne se chargent pas (ou controle trop long), rien n'est pret :" >&2
+  tr -d '\r' < "$BASE/modeles.log" | grep -E '^(MODELE CASSE|MODELES) ' | sed 's/^/  /' >&2 ||
+    tail -n 20 "$BASE/modeles.log" | tr -d '\r' >&2
 }
 
 # --- 1. copie du jeu depuis main ou --branche (ce qui change) --------
@@ -240,18 +272,6 @@ else
   NOUVEAU="$(git -C "$PROJET" rev-parse --verify --quiet "refs/heads/$BRANCHE^{commit}")" ||
   NOUVEAU="$(git -C "$PROJET" rev-parse --verify --quiet --end-of-options "$BRANCHE^{commit}")" ||
     { echo "ERREUR : branche locale ou commit introuvable : $BRANCHE" >&2; exit 1; }
-  # Une branche peut changer le format de la sauvegarde : copie d'abord.
-  COPIES="$BASE/sauvegardes"
-  mkdir -p "$COPIES"
-  DATE="$(date +%Y%m%d-%H%M%S)"
-  for f in "$(dirname "$(dirname "$LOG")")"/sauvegarde*.json; do
-    [[ -f "$f" ]] || continue
-    nom="$(basename "$f" .json)"
-    copie="$COPIES/$nom-$DATE.json"; n=1
-    while [[ -e "$copie" ]]; do n=$((n + 1)); copie="$COPIES/$nom-$DATE-$n.json"; done
-    cp -p -- "$f" "$copie" || { echo "ERREUR : copie de la sauvegarde impossible : $f" >&2; exit 1; }
-    echo "[windows] sauvegarde copiee : $copie"
-  done
   echo "[windows] ouverture de $BRANCHE, commit $(git -C "$PROJET" log -1 --format='%h %s' "$NOUVEAU")"
 fi
 ANCIEN="$(cat "$BASE/.commit-copie" 2>/dev/null || true)"
@@ -282,47 +302,20 @@ else
 fi
 
 # --- 2. import --------------------------------------------------------
-# Seulement quand il y a un import a faire : ce controle lit tous les modeles importes.
-[[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" == "$NOUVEAU" ]] || reimporter_les_modeles_sans_images
+# Puis le controle de tous les modeles, scenes et matieres : un seul qui ne se charge pas, et rien
+# n'est pret. Un modele a qui il manque une image sortie est refait une fois, puis tout est recontrole.
 if [[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" != "$NOUVEAU" ]]; then
   echo "[windows] import (sans fenetre)..."
-  if ! (cd "$JEU" && "$CONSOLE" --headless --path . --import </dev/null >"$BASE/import.log" 2>&1); then
-    echo "ERREUR : import echoue, voir $BASE/import.log" >&2
-    exit 1
-  fi
-  # Controle rapide, sans fenetre ni carte : aucune image attendue par un modele ne manque.
-  MANQUE="$(images_attendues_manquantes)"
-  if [[ -n "$MANQUE" ]]; then
-    echo "ERREUR : apres l'import, des images attendues par des modeles manquent :" >&2
-    printf '%s\n' "$MANQUE" | sed 's/^/  /' >&2
-    exit 1
-  fi
-  # Puis tous les modeles, scenes et matieres : un seul qui ne se charge pas, et rien n'est pret.
+  importer_copie
   echo "[windows] controle des modeles (sans fenetre)..."
   debut_controle=$SECONDS
-  # Une version d'avant ce controle n'a pas le script : il est prete, puis repris.
-  PRETE=0; CONTROLE="$JEU/outils/verifier_modeles.gd"
-  if [[ ! -f "$CONTROLE" ]]; then
-    mkdir -p "$JEU/outils"
-    cp -- "$PROJET/outils/verifier_modeles.gd" "$CONTROLE" ||
-      { echo "ERREUR : script de controle introuvable, rien n'est pret" >&2; exit 1; }
-    PRETE=1
+  if ! controler_modeles; then
+    oter_les_modeles_sans_images || { dire_le_controle; exit 1; }
+    echo "[windows] import des modeles a refaire..."
+    importer_copie
+    controler_modeles || { dire_le_controle; exit 1; }
   fi
-  # Donnees a part : le controle demarre les scripts du jeu, il ne doit pas voir la vraie sauvegarde.
-  mkdir -p "$BASE/controle-donnees"
-  controle_ok=1
-  (cd "$JEU" && APPDATA="$(wslpath -w "$BASE/controle-donnees")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" \
-    nice -n 19 timeout --kill-after=10 360 "$CONSOLE" --headless --path . -s res://outils/verifier_modeles.gd \
-    -- --limite=300 </dev/null >"$BASE/modeles.log" 2>&1) || controle_ok=0
-  [[ "$PRETE" -eq 0 ]] || rm -f -- "$CONTROLE" "$CONTROLE.uid"
-  # Le code de sortie ne suffit pas : le compte doit avoir ete ecrit, avec zero erreur.
-  grep -qE '^MODELES : [1-9][0-9]* fichiers, 0 en erreur' "$BASE/modeles.log" || controle_ok=0
-  if [[ "$controle_ok" -ne 1 ]]; then
-    echo "ERREUR : des modeles ne se chargent pas (ou controle trop long), rien n'est pret :" >&2
-    grep -E '^(MODELE CASSE|MODELES) ' "$BASE/modeles.log" | sed 's/^/  /' >&2 || tail -n 20 "$BASE/modeles.log" >&2
-    exit 1
-  fi
-  echo "[windows] $(grep -E '^MODELES ' "$BASE/modeles.log" | tail -n 1) (controle : $((SECONDS - debut_controle)) s)"
+  echo "[windows] $(tr -d '\r' < "$BASE/modeles.log" | grep -E '^MODELES ' | tail -n 1) (controle : $((SECONDS - debut_controle)) s)"
   echo "$NOUVEAU" > "$BASE/.commit-importe"
 fi
 
