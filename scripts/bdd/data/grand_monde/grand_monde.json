@@ -6,8 +6,8 @@
 	"quadrillage": { "pas_m": 100.0, "largeur_m": 0.3, "touche": "L" },
 	"_envol": "Sans tremplin sur un sol plat : « touche » lance le vol plané depuis le sol (vol_plane.gd, decoller), à hauteur_m.",
 	"envol": { "hauteur_m": 40.0, "touche": "U" },
-	"_bord": "Le bord : un voile visible de hauteur_visible_m, des murs qui arrêtent tout jusqu'à hauteur_m. atteint_m : plus près que cela, « bord atteint » s'écrit au journal, une fois, jusqu'à ce qu'il s'en éloigne de quitte_m.",
-	"bord": { "hauteur_visible_m": 60.0, "hauteur_m": 1000.0, "atteint_m": 2.0, "quitte_m": 20.0 },
+	"_bord": "Le bord : un voile visible de hauteur_visible_m, et des murs qui arrêtent tout sur toute la hauteur. atteint_m : plus près que cela, « bord atteint » s'écrit au journal, une fois, jusqu'à ce qu'il s'en éloigne de quitte_m.",
+	"bord": { "hauteur_visible_m": 60.0, "atteint_m": 2.0, "quitte_m": 20.0 },
 	"_journal": "La position du héros s'écrit au journal toutes les position_s secondes.",
 	"journal": { "position_s": 10.0 }
 }

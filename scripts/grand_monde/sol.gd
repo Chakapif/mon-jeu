@@ -18,9 +18,6 @@ extends RefCounted
 const Calques := preload("res://scripts/calques.gd")
 const SHADER := preload("res://scripts/grand_monde/sol.gdshader")
 const CARRE_M := 128.0
-const EPAISSEUR_MUR_M := 2.0
-## Les murs descendent sous le sol : un bas de mur au ras du sol repousserait le héros vers le bas.
-const PIED_MUR_M := 50.0
 ## Chaque coin est coupé d'un pan à 45°, à PAN_COIN_M du coin le long de chaque mur : dans un coin
 ## droit, le héros qui y court oscillait d'un pas entre les deux murs (test_grand_monde.gd).
 const PAN_COIN_M := 1.0
@@ -59,10 +56,11 @@ static func construire(carte: Node3D, fiche: Dictionary) -> void:
 	_poser_le_bord(carte, cote, fiche["bord"])
 
 
-# Quatre murs qui arrêtent tout jusqu'à « hauteur_m », et un voile visible plus bas.
+# Quatre plans exacts qui arrêtent tout, sur toute la hauteur, un pan à 45° dans chaque coin, et
+# un voile visible de « hauteur_visible_m ». Des pavés de 8 km donnaient, près des coins (loin de
+# leur centre), des contacts imprécis : le héros y entrait d'un pas puis en ressortait.
 static func _poser_le_bord(carte: Node3D, cote: float, bord: Dictionary) -> void:
 	var demi := cote / 2.0
-	var haut: float = bord["hauteur_m"]
 	var visible: float = bord["hauteur_visible_m"]
 	var limite := StaticBody3D.new()
 	limite.name = "Limite"
@@ -73,17 +71,14 @@ static func _poser_le_bord(carte: Node3D, cote: float, bord: Dictionary) -> void
 	voile.cull_mode = BaseMaterial3D.CULL_DISABLED
 	voile.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	voile.albedo_color = Color(0.62, 0.72, 0.92, 0.22)
-	var ecart := demi + EPAISSEUR_MUR_M / 2.0
 	for cote_nom: Array in [["Nord", Vector3(0, 0, -1)], ["Sud", Vector3(0, 0, 1)], ["Ouest", Vector3(-1, 0, 0)], ["Est", Vector3(1, 0, 0)]]:
 		var sens: Vector3 = cote_nom[1]
 		var le_long := absf(sens.z) > 0.5  # mur nord ou sud : il court selon x
-		var forme := BoxShape3D.new()
-		forme.size = Vector3(cote + 2.0 * EPAISSEUR_MUR_M, haut + PIED_MUR_M, EPAISSEUR_MUR_M) if le_long \
-			else Vector3(EPAISSEUR_MUR_M, haut + PIED_MUR_M, cote + 2.0 * EPAISSEUR_MUR_M)
+		var plan := WorldBoundaryShape3D.new()
+		plan.plane = Plane(-sens, -demi)  # tourné vers le centre, à demi du centre
 		var mur := CollisionShape3D.new()
 		mur.name = cote_nom[0]
-		mur.shape = forme
-		mur.position = sens * ecart + Vector3(0.0, (haut - PIED_MUR_M) / 2.0, 0.0)
+		mur.shape = plan
 		limite.add_child(mur)
 		var pan := BoxMesh.new()
 		pan.size = Vector3(cote, visible, 0.1) if le_long else Vector3(0.1, visible, cote)
@@ -94,13 +89,13 @@ static func _poser_le_bord(carte: Node3D, cote: float, bord: Dictionary) -> void
 		dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dessin.position = sens * (demi + 0.05) + Vector3(0.0, visible / 2.0, 0.0)
 		limite.add_child(dessin)
-	var cote_pan := PAN_COIN_M * sqrt(2.0)  # un carré tourné de 45° autour du coin
+	# Le pan du coin : le plan x·cx + z·cz = 2·demi - PAN_COIN_M, tourné vers le centre. Dans le
+	# carré, il ne coupe que le petit triangle du coin.
 	for coin: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-		var pan := BoxShape3D.new()
-		pan.size = Vector3(cote_pan, haut + PIED_MUR_M, cote_pan)
+		var vers := Vector3(coin.x, 0.0, coin.y).normalized()
+		var plan := WorldBoundaryShape3D.new()
+		plan.plane = Plane(-vers, -(2.0 * demi - PAN_COIN_M) / sqrt(2.0))
 		var forme := CollisionShape3D.new()
 		forme.name = "Coin%+d%+d" % [coin.x, coin.y]
-		forme.shape = pan
-		forme.position = Vector3(coin.x * demi, (haut - PIED_MUR_M) / 2.0, coin.y * demi)
-		forme.rotation.y = PI / 4.0
+		forme.shape = plan
 		limite.add_child(forme)
