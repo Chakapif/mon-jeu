@@ -179,7 +179,8 @@ func _sortir_de_la_zone(lui: Node3D) -> bool:
 			return false
 		_faire_face(lui.global_position)
 		return true
-	if _sortie == Vector3.INF and lui.coup["forme"] == "cone" and float(lui.coup["portee_m"]) > 6.0:
+	if _sortie == Vector3.INF and lui.coup["forme"] == "cone" and float(lui.coup["portee_m"]) > 6.0 \
+			and float(lui.coup["demi_angle_deg"]) < 30.0:
 		# Long et étroit : de côté, du côté où il est déjà.
 		var cote: Vector3 = lui._sens.cross(Vector3.UP)
 		var ecart: float = (_heros.global_position - lui._pied).dot(cote)
