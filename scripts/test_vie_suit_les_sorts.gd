@@ -102,6 +102,10 @@ func _allumee() -> void:
 	var apres := ExamenDegats.vie_pour(noeud, 8.0)
 	var voulu := VieSuitLesSorts.facteur(ExamenDegats.niveau_du_combat(noeud), "contact")
 	_verifier(absf(float(apres) / avant - voulu) < 0.01, "ExamenDegats : %d → %d, ×%.2f" % [avant, apres, voulu])
+	VieSuitLesSorts.force = false
+	var seuil := ExamenDegats.seuil_pour(noeud, 8.0)
+	VieSuitLesSorts.force = true
+	_verifier(ExamenDegats.seuil_pour(noeud, 8.0) == seuil, "un seuil d'examen ne bouge pas (%.0f) : une ouverture ne tient plus dans sa fenêtre" % seuil)
 	VieSuitLesSorts.colonne_forcee = ""
 	VieSuitLesSorts.force = null
 

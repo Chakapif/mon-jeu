@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Une seule règle au lieu de retoucher chaque boss : sa vie est multipliée par ce qu'une
 ## ouverture (les sorts de data/vie_suit_les_sorts.json) retire de plus qu'avant les talents,
-## au même niveau et avec la même arme. ExamenDegats, VieSelonNiveau (gardiens, Cethiel,
+## au même niveau et avec la même arme. ExamenDegats.vie_pour (pas ses seuils), VieSelonNiveau (gardiens, Cethiel,
 ## dragons) et ennemi.gd (les boss à « tient_s ») passent par ici.
 ##   var vie := base * VieSuitLesSorts.facteur(niveau, colonne)   # 1.0 si éteinte
 ##   var vie_s := VieSuitLesSorts.avant("griffon.vie_s", vie_s)    # repris à la main : la valeur d'avant
