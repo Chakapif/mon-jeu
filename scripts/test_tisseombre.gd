@@ -274,7 +274,8 @@ func _sorts() -> void:
 	var mot: Dictionary = _donnees.capacite(Tisseombre.DERNIER_MOT)
 	_verifier(float(fiche["incantation_s"]) == 1.0 and float(fiche["delai_recharge"]) == 1.5
 		and float(mot["incantation_s"]) == 2.0 and float(mot["delai_recharge"]) == 10.0,
-		"le trait se prépare 1 s et revient en 1,5 s ; Dernier mot, 2 s et 10 s : le même rythme qu'avant")
+		"le trait se prépare %s s et revient en %s s (1 et 1,5 voulus) ; Dernier mot, %s s et %s s (2 et 10) : le même rythme qu'avant" % [
+			fiche["incantation_s"], fiche["delai_recharge"], mot["incantation_s"], mot["delai_recharge"]])
 	Input.action_press("avancer")
 	await _images(5)
 	_verifier(not _combat.lancer(Tisseombre.TRAIT) and not _combat.incante(), "en courant, le trait ne part pas")
