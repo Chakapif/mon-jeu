@@ -8,6 +8,7 @@ extends Node3D
 ##   phare.gd   quête 4, « Le phare »
 ##   cale.gd    quête 5, « Trois coups de cloche » (avec le navire fantôme)
 ##   messe.gd   quête 6, « L'église noire »
+## Et retenue_du_monde.gd : pendant une scène d'une des dix-huit quêtes, l'horloge du monde attend.
 ## Les fiches : scripts/bdd/data/essai/histoire/04…06 ; les réglages :
 ## scripts/bdd/data/essai/histoire/acte1b/lieux.json. Chacun finit ses étapes en notant au
 ## journal « [histoire] passage : … », que les fiches attendent.
@@ -16,6 +17,7 @@ const Histoire := preload("res://scripts/histoire/histoire.gd")
 const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const Cale := preload("res://scripts/histoire_acte1b/cale.gd")
 const Messe := preload("res://scripts/histoire_acte1b/messe.gd")
+const RetenueDuMonde := preload("res://scripts/histoire_acte1b/retenue_du_monde.gd")
 const CHEMIN := "res://scripts/bdd/data/essai/histoire/acte1b/lieux.json"
 const SCENE_ESSAI := "res://scenes/essai.tscn"
 const INTERVALLE_S := 0.5
@@ -44,6 +46,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	set_physics_process(false)
+	add_child(RetenueDuMonde.new())
 	# Le sol n'a sa collision qu'après une image de physique.
 	await get_tree().physics_frame
 	await get_tree().physics_frame

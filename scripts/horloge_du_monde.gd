@@ -172,8 +172,10 @@ func pourquoi_arretee() -> String:
 	var arbre := get_tree()
 	if arbre.get_first_node_in_group("prechauffage") != null:
 		return "chargement"
-	if arbre.get_nodes_in_group(RETIENT).any(_en_cours):
-		return "étape de la découverte en cours"
+	var retiennent := arbre.get_nodes_in_group(RETIENT).filter(_en_cours)
+	if not retiennent.is_empty():  # la découverte, ou une scène d'histoire (retenue_du_monde.gd), qui dit laquelle
+		var dit: Variant = retiennent[0].get("pourquoi")
+		return str(dit) if dit is String and dit != "" else "étape de la découverte en cours"
 	var heros := arbre.get_first_node_in_group("joueur")
 	if heros == null:
 		return "pas de héros"
