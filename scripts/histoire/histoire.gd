@@ -12,6 +12,7 @@ extends Node
 
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const SousTitre := preload("res://scripts/histoire/sous_titre.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
@@ -107,7 +108,7 @@ func _ready() -> void:
 	_calque = CanvasLayer.new()
 	_calque.layer = 5
 	add_child(_calque)
-	_sous_titre = Label.new()
+	_sous_titre = SousTitre.new()
 	_sous_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sous_titre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sous_titre.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

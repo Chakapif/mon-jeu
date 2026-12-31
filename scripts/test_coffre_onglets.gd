@@ -389,13 +389,18 @@ func _tester_en_jeu() -> void:
 	_verifier(sac.possede("arc:rare:1:force") and _fenetre.message.text == "L'onglet « Onglet 2 » est plein.",
 		"glissé sur un onglet plein : « %s », l'arc reste dans le sac" % _fenetre.message.text)
 	await _clic(onglets[0], MOUSE_BUTTON_LEFT)
-	var ici := root.gui_get_hovered_control()
-	_verifier(_fenetre.onglet == 0, "clic sur « Onglet 1 » : il s'ouvre (onglet %d ; ici : %s ; glisse : %s ; au journal : %s)" % [
-		_fenetre.onglet + 1, ici.get_path() if ici != null else "rien", root.gui_is_dragging(), " / ".join(_journal.slice(-3))])
+	_verifier(_fenetre.onglet == 0, "clic sur « Onglet 1 » : il s'ouvre")
+	# Une phrase de l'histoire passe devant le bouton : le clic reste au bouton, et loin de la
+	# fenêtre il passe la phrase.
+	var phrase: Label = root.get_node("Histoire")._sous_titre
+	phrase.text = "Une phrase devant le bouton"
+	phrase.visible = true
+	await _images()
+	var bouton_ici := phrase.get_global_transform().affine_inverse() * _point(_fenetre.bouton_ranger)
+	_verifier(Rect2(Vector2.ZERO, phrase.size).has_point(bouton_ici) and not phrase._has_point(bouton_ici), "la phrase passe devant « Ranger » et lui laisse le clic")
+	_verifier(phrase._has_point(Vector2(phrase.size.x - 4.0, phrase.size.y / 2.0)) == not _fenetre.panneau.get_global_rect().has_point(
+		phrase.get_global_transform() * Vector2(phrase.size.x - 4.0, phrase.size.y / 2.0)), "hors de la fenêtre, elle prend le clic")
 	await _clic(_fenetre.bouton_ranger, MOUSE_BUTTON_LEFT)
-	var dessous := root.gui_get_hovered_control()
-	_verifier(dessous == _fenetre.bouton_ranger, "sous la souris, le bouton « Ranger » %s, fenêtre %s, écran %s (ici : %s)" % [
-		_fenetre.bouton_ranger.get_global_rect(), _fenetre.get_viewport().get_visible_rect().size, root.size, dessous.get_path() if dessous != null else "rien"])
 	var rangees := coffre.cases().slice(0, 3).map(func(p: Dictionary) -> String: return p.get("cle", ""))
 	_verifier(rangees[0] in ["epee:rare:1:force", "hache:rare:1:force"] and rangees[1] in ["epee:rare:1:force", "hache:rare:1:force"]
 		and rangees[2] == "dague", "« Ranger cet onglet » : les armes rares d'abord, puis la dague %s" % [rangees])
@@ -576,10 +581,6 @@ func _glisser(de: Control, vers) -> void:
 func _clic(sur: Control, bouton: MouseButton) -> void:
 	var ou := _point(sur)
 	_bouger(ou, 0)
-	# Une image entre le geste et l'appui, comme une vraie main : l'info-bulle d'avant s'en va
-	# à la fin de l'image, et avalerait un clic donné dans la même.
-	await process_frame
-	await process_frame
 	_bouton(ou, true, bouton)
 	_bouton(ou, false, bouton)
 	await _images()
