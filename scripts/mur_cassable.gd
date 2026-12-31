@@ -427,7 +427,7 @@ func solidite(point: Vector3) -> Dictionary:
 		else int(reglages["tour"]["coups_isolee"]) if piece == MILIEU and est_isolee() else _solidite(piece)
 	var pris: int = _coups[piece] if piece in _coups else _restes[piece]
 	var vie := maxi(maximum - pris, 0)
-	return {"nom": _nom(piece), "vie": vie, "max": maximum, "etat": BarreDeSolidite.etat(vie, maximum),
+	return {"nom": _nom(piece), "vie": vie, "max": maximum, "etat": BarreDeSolidite.etat(vie, maximum, _nom(piece).begins_with("la ")),
 		"solidite": "%d coup%s en tout" % [maximum, "s" if maximum > 1 else ""] + (", seule entre deux brèches" if piece == MILIEU and est_isolee() else ""),
 		"texte": ""}
 

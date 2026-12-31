@@ -10,6 +10,7 @@ extends Node
 ## taille : data/curseurs.json ; sur la carte d'essai, les images de signes_realistes.json.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const SourisSurLeJeu := preload("res://scripts/souris_sur_le_jeu.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN := "res://scripts/bdd/data/curseurs.json"
 const FORMES := {
@@ -77,7 +78,7 @@ func _process(delta: float) -> void:
 		return
 	_attente = reglages["intervalle_s"]
 	var voulue := "normal"
-	if get_viewport().gui_get_hovered_control() == null:
+	if SourisSurLeJeu.oui(self):
 		voulue = forme_pour(get_viewport().get_mouse_position())
 	_changer(voulue)
 
