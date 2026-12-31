@@ -367,7 +367,7 @@
 				},
 				{
 					"id": "orage_des_iles",
-					"texte": "Jamais vu par toi : l'orage des îles, pendant Cethiel",
+					"texte": "Jamais vu : l'orage des îles, pendant Cethiel",
 					"commande": "/dragons 1",
 					"trace": "\\[iles\\] l'orage se lève"
 				},

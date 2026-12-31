@@ -3,7 +3,7 @@ extends SceneTree
 ## test_orage_pendant_cethiel.gd — Quête 13 : l'orage des îles se voit en passant, pendant Cethiel
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_orage_pendant_cethiel.gd
-## Vraie carte d'essai. La ligne « À tester » de l'orage (jamais vu) existe, avec son bouton ;
+## Vraie carte d'essai. La ligne « À tester » de l'orage (« Jamais vu : ») existe, avec son bouton ;
 ## sa commande lance le combat du lac : la barrière de foudre ferme les îles, l'orage se lève
 ## au-dessus d'elles (orage_des_iles.gd), et c'est au journal. Aucune étape de plus dans la
 ## quête 13 : on le voit en combattant Cethiel. S'arrête seul au bout de 3 minutes.
@@ -87,8 +87,8 @@ func _la_ligne() -> Dictionary:
 	if trouvees.is_empty():
 		return {}
 	var ligne: Dictionary = trouvees[0]
-	_verifier(str(ligne.get("texte", "")).to_lower().contains("jamais vu par toi") and str(ligne["texte"]).length() <= 60,
-		"« jamais vu par toi », 60 signes au plus : « %s »" % ligne.get("texte", ""))
+	_verifier(str(ligne.get("texte", "")).begins_with("Jamais vu : ") and str(ligne["texte"]).length() <= 60,
+		"« Jamais vu : » en tête, 60 signes au plus : « %s »" % ligne.get("texte", ""))
 	_verifier(str(ligne.get("commande", "")).begins_with("/") and ligne.has("trace"), "un bouton « Y aller », et elle se coche seule")
 	return ligne
 
