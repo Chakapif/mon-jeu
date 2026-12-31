@@ -793,7 +793,7 @@ Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre l
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Entre le crépitement et l'éclair (s) | 2 | 2 | `scripts/bdd/data/lieux_vivants/orages.json` |
-| Rayon de l'éclair (m) | 4 | 4 | `scripts/bdd/data/lieux_vivants/orages.json` |
+| Rayon de l'éclair (m) | 12 | 12 | `scripts/bdd/data/lieux_vivants/orages.json` |
 | Temps où le gardien reste fendu (s) | 6 | 6 | `scripts/bdd/data/lieux_vivants/orages.json` |
 | Vitesse du gardien (m/s) | 4.4 | 4.4 | `scripts/bdd/data/lieux_vivants/orages.json` |
 | Il jette les lances sous (part de sa vie) | 0.5 | 0.5 | `scripts/bdd/data/lieux_vivants/orages.json` |
@@ -1886,10 +1886,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 | Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Frappe au sol (Brute) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Bond (Tisseuse) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
-| Pluie de feu (Cerf, Passeur) : vie, multipliée par | 1.92 | 1.92 | `scripts/bdd/data/gardiens_realistes.json` |
-| Balayage (Fléau, Ossuaire) : vie, multipliée par | 2.14 | 2.14 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : vie, multipliée par | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | { "1": 1.6, "10": 1.92, "30": 2.02, "60": 2.13 } | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : vie, multipliée par | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | { "1": 1.78, "10": 2.14, "30": 2.19, "60": 2.4 } | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
