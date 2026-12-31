@@ -473,6 +473,12 @@
 					"trace": "\\[sécurité\\] /lieu pierres_levees : posé"
 				},
 				{
+					"id": "seuils",
+					"texte": "Jamais vu : un seuil fermé, rien qu'une phrase",
+					"commande": "/lieu seuil_des_sabres",
+					"trace": "\\[sécurité\\] /lieu seuil_des_sabres : posé"
+				},
+				{
 					"id": "marche",
 					"fiche": "etals_pilles",
 					"texte": "Jamais vu : le marché brûle, rebâtis l'étal"
