@@ -1,7 +1,7 @@
 {
 	"id": "tisseombre",
 	"nom": "Tisseombre : la forme du Vide",
-	"description": "Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend un quart de ta vie si l'ennemi survit. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.",
+	"description": "Une façon de jouer très forte, qui peut te tuer. La barre de mana devient la barre du Vide : elle se vide de plus en plus vite, tes traits la remplissent, et plus elle dure, plus tu frappes fort et vite. L'Abandon enlève toute limite : barre à zéro, tu meurs, sauf si tu coupes le fil à temps ou si la cible marquée meurt. Dernier mot, lui, prend jusqu'à 20 % de ta vie si l'ennemi survit, moins s'il est presque mort. Il te prête sa tenue et son bâton, de la même force que ce que tu portes. Ta barre de sorts habituelle et tes objets reviennent quand tu veux, avec tes points et tes cases.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"commande": "/facon tisseombre",
