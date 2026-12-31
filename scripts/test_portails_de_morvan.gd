@@ -104,20 +104,20 @@ func _lancer() -> void:
 		portes.queue_free()
 		await process_frame
 		if dans_la_cour:
-			await _les_huit(ici, morvan, dos)
+			await _toutes(ici, morvan, dos)
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] portail de") and "sol à pied" in l),
 		"chaque place choisie est au journal")
 	_finir()
 
 
-# Le ciel ouvert (quête 14) et Morvan parti : ses huit portes ensemble. Aucune n'en touche une autre, on
+# Le ciel ouvert (quête 14) et Morvan parti : toutes ses portes ensemble, sauf les éteintes. Aucune n'en touche une autre, on
 # entre dans celle qu'on voit ; toutes entre les murs.
-func _les_huit(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
+func _toutes(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
 	var memoire = root.get_node("Joueur").histoire
 	for fait: String in ["fait:14_vorndrak", "vu:depart_de_morvan"]:
 		memoire.noter(fait)
 	var portes: Node3D = PortailsDeMorvan.poser(root, root.get_node("Histoire").deroulement, morvan, dos)
-	var voulues: int = SceneActe3.lire("visiteur")["portails"].size()
+	var voulues: int = SceneActe3.lire("visiteur")["portails"].filter(func(p: Dictionary) -> bool: return not p.get("eteint", false)).size()
 	var ou: Array = portes.portails.map(func(p: Dictionary) -> Vector3: return p["noeud"].global_position)
 	var pres := INF
 	var lesquelles := ""
