@@ -4186,6 +4186,7 @@ func _branches_voulues() -> Array:
 	return ["tous", "guerrier", "elfe", "mage"]
 
 
+var _clics_rates := {}
 var _cases_absentes := {}  # les talents dont la case n'est pas à l'écran : il en prend un autre
 
 
@@ -4241,7 +4242,7 @@ func _placer_les_points() -> void:
 		return
 	await _appuyer(KEY_N)
 	await _attendre(0.3)
-	for garde in 10:
+	for garde in 16:
 		var choix := _talent_a_prendre(talents)
 		if choix == "" or talents.points_restants() <= 0:
 			break
@@ -4262,8 +4263,14 @@ func _placer_les_points() -> void:
 		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 		await _attendre(0.2)
 		if talents.points_mis() == avant and talents.rang(choix) == 0:
-			_noter("points : clic sur « %s » sans effet (%s) : un autre" % [choix, talents.refus(choix)])
-			_cases_absentes[choix] = true  # celui-là ne prend pas d'ici : il en essaie un autre
+			# Un clic perdu (la page finissait de s'ouvrir) n'est pas un refus : quatre essais avant d'y
+			# renoncer (045337, traite 3 : le Soin perdu pour toute l'histoire au premier clic).
+			_clics_rates[choix] = int(_clics_rates.get(choix, 0)) + 1
+			_noter("points : clic sur « %s » sans effet (%s), %d fois : %s" % [choix, talents.refus(choix), _clics_rates[choix],
+				"il réessaie" if int(_clics_rates[choix]) < 4 else "un autre"])
+			if int(_clics_rates[choix]) >= 4:
+				_cases_absentes[choix] = true
+			await _attendre(0.4)
 			continue
 		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
@@ -5986,7 +5993,7 @@ func _refuser_le_train(qui: String) -> bool:
 ## au corps puis sur le nom au-dessus de sa tête. S'il parle au lieu d'ouvrir son étal (il
 ## reprend le métier d'un mort, dialogue.gd _ouvrir_la_reprise), il clique « L'étal » ; si
 ## l'histoire l'attend, il le dit et laisse. Ce qui a raté est noté, avec ce que le clic touchait.
-func _ouvrir_la_boutique(m_brut, id_m: String) -> Control:
+func _ouvrir_la_boutique(m_brut, id_m: String, cotes := 0) -> Control:
 	var m: Node3D = m_brut if is_instance_valid(m_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if m == null:
 		return null
@@ -6023,8 +6030,17 @@ func _ouvrir_la_boutique(m_brut, id_m: String) -> Control:
 				"l'histoire l'attend d'abord" if attendu else "« %s »" % str(_dialogue.texte.text).left(80)])
 			await _fermer_le_dialogue()
 			return null
-	_noter("courses : la boutique de %s ne s'ouvre pas (%.1f m, %s, le clic touchait %s)" % [id_m, _distance(m),
-		"à portée" if _a_portee_de_parler(m) else "hors de portée", touche])
+	_noter("courses : la boutique de %s ne s'ouvre pas (%.1f m, %s, le clic touchait %s)%s" % [id_m, _distance(m),
+		"à portée" if _a_portee_de_parler(m) else "hors de portée", touche, " : il change de côté" if cotes < 3 else ""])
+	if cotes < 3 and not _fini_sur_mort and _heros_la():
+		# Un poteau, un mur dans le dos : la vue ne le montre pas d'ici. Un joueur fait deux pas.
+		var a: float = atan2(_joueur.global_position.z - m.global_position.z, _joueur.global_position.x - m.global_position.x) + TAU / 4.0 * (1.0 if cotes % 2 == 0 else -1.0)
+		var balise := Node3D.new()
+		_scene.add_child(balise)
+		balise.global_position = m.global_position + Vector3(cos(a), 0.0, sin(a)) * 2.4
+		await _aller_vers(balise, 0.6, 5.0, true)
+		balise.queue_free()
+		return await _ouvrir_la_boutique(_retrouve(m, id_m), id_m, cotes + 1)
 	return null
 
 
