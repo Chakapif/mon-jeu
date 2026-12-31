@@ -68,8 +68,8 @@ def lire(mots):
     for mot in noms[1:]:
         chemin, *options = mot.split(":")
         chemin = os.path.abspath(os.path.expanduser(chemin))
-        if not chemin.endswith(".glb") or not os.path.isfile(chemin):
-            finir("pas un fichier .glb : " + chemin)
+        if not chemin.endswith((".glb", ".scn")) or not os.path.isfile(chemin):
+            finir("pas un fichier .glb (ou .scn d'habiller_comme_le_jeu.gd) : " + chemin)
         dossier, base = os.path.basename(os.path.dirname(chemin)), os.path.basename(chemin)[:-4]
         fiche = {"chemin": chemin, "nom": dossier if base in ("modele", "scene") else base}
         for option in options:
@@ -93,6 +93,9 @@ def lire(mots):
 
 def poser(chemin, la):
     """Copie un modèle dans le studio. Des images WebP non déclarées : Godot les ignore et le modèle sort blanc. On déclare."""
+    if chemin.endswith(".scn"):  # déjà habillé dans le jeu, images comprises
+        shutil.copyfile(chemin, la)
+        return
     with open(chemin, "rb") as f:
         tete = f.read(20)
         if tete[:4] != b"glTF":
@@ -132,7 +135,7 @@ def main():
         for fiche in planche["modeles"]:
             chemin = fiche.pop("chemin")
             if chemin not in poses:
-                poses[chemin] = "%d.glb" % len(poses)
+                poses[chemin] = "%d%s" % (len(poses), chemin[-4:])
                 poser(chemin, studio + "/modeles/" + poses[chemin])
             fiche["fichier"] = poses[chemin]
         with open(studio + "/demandes/planche.json", "w", encoding="utf-8") as f:

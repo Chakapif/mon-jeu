@@ -293,6 +293,12 @@ func _poser(fiche: Dictionary, numero: int, avec_heros: bool) -> String:
 
 
 func _charger(chemin: String) -> Node3D:
+	if chemin.ends_with(".scn"):  # habillé par le jeu (habiller_comme_le_jeu.gd)
+		var paquet := load(chemin) as PackedScene
+		var habille := paquet.instantiate() as Node3D if paquet != null else null
+		if habille != null:
+			_alleger(habille)
+		return habille
 	var etat := GLTFState.new()
 	etat.set("handle_binary_image", 3)  # textures gardées telles quelles : les compresser prend des secondes
 	etat.set("handle_binary_image_mode", 3)

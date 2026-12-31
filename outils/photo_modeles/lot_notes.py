@@ -97,8 +97,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="lot-notes-") as tmp:
         prets = []  # (chemin du dépôt, fichier .glb)
         for c in chemins:
+            c, _, habille = c.partition("=")  # chemin=fichier.scn : déjà habillé par habiller_comme_le_jeu.gd
             vrai = os.path.join(DEPOT, c)
-            if not os.path.isfile(vrai):
+            if habille:
+                if os.path.isfile(habille):
+                    prets.append((c, os.path.abspath(habille)))
+                else:
+                    rates.append((c, "pas habillé (aucun .scn)"))
+            elif not os.path.isfile(vrai):
                 rates.append((c, "fichier absent"))
             elif c.endswith(".glb"):
                 prets.append((c, vrai))
