@@ -19,6 +19,32 @@ Proposition du 31/12/2026, pas choisie : environ 60 % de paysage dominant, 30 % 
 - **La règle technique** : ce qui se mélange partage ses images de sol d'une région à l'autre. Le passage est alors doux, et tient dans [le budget](../12-technique/LISEZMOI.md).
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
+## Qui vit dans les montagnes
+Toutes les montagnes ne se ressemblent pas. Des nains en habitent quelques-unes, pas toutes : cela est décidé. Le reste est proposé.
+
+| Chaîne | Qui y vit | Ce qu'on en voit |
+|---|---|---|
+| Entre Arzour et Iarou, la grande chaîne | des nains : leurs plus grandes salles | des portes de pierre, des fumées, un tunnel du train |
+| Au sud d'Arvance | des nains, qui tirent le métal des chevaliers | des wagonnets, un pont, l'autre tunnel du train |
+| Entre Mornuit et les Hrafnar | plus personne : une salle abandonnée. Les nains sont partis quand ce qui cognait a fini par passer | une porte ouverte de l'intérieur |
+| Entre les Hrafnar et Haeryong | les géants endormis, les Bergbuar. Les nains refusent d'y creuser | des formes trop régulières pour être des rochers |
+| Les fjords des Hrafnar | des bêtes, des aigles, et quelques trolls | des tempêtes, des nids |
+| L'est de Tsurugikawa | des bêtes, et quelques trolls | des crêtes sans chemin |
+| Entre Iarou et Tsurugikawa | des ermites : quelques personnes seules, venues pour qu'on les oublie | une seule lampe, très haut, la nuit |
+
+- **Lié à** : [sous les montagnes](../04-lieux/sous-les-montagnes.md), [les Harrimendi](../05-habitants/peuples/15-les-harrimendi.md), [les Bergbuar](../05-habitants/peuples/13-les-bergbuar.md)
+- **État** : décidée (des nains dans quelques montagnes) ; la répartition est proposée
+
+## Qui vit dans les forêts
+| Forêt | Qui y vit |
+|---|---|
+| La vieille forêt, à l'est d'Arvance | des elfes, [les Aulnes](../05-habitants/peuples/16-les-aulnes.md) |
+| La lisière de Nokor Roeus | l'autre groupe d'elfes, qui veille sur la cité vide |
+| Le marais d'Arvance et ses bois noyés | [des trolls](../05-habitants/peuples/17-les-trolls.md) |
+| Toutes les autres | des bûcherons, des bêtes, des gens qui se cachent. Pas d'elfes |
+
+- **État** : décidée (il y a des elfes et des trolls) ; la répartition est proposée
+
 ## Des vues, des entrées et des rivages
 Montagnes et forêts font 56 % des terres. Sans trouées ni sommets, ce sont des murs.
 

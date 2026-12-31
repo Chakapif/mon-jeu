@@ -82,6 +82,9 @@ Arvance (la capitale), Hrafnar, Haeryong, Tsurugikawa, Arzour, Iarou, Mornuit. L
 | Kokhtal | une caravane de marchands, qui fait le tour des six régions |
 | Nokor Roeus | une ville morte |
 | Les Bergbuar | des tombes, plus personne |
+| Les Aulnes | deux villages d'elfes au fond des bois, pas comptés dans les 24 |
+| Les Trolls | des familles seules, sans village |
+| Les Harrimendi | des salles sous deux chaînes de montagnes, reliées par le train |
 
 ## Ce que ça bouscule
 - Quatre de ces villes viennent de pays chauds ou d'Asie. Proposition : elles sont sur la carte, et le train et les bateaux relient les villes entre elles.

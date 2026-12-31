@@ -7,8 +7,8 @@
 - **Sa réponse à la mort** : ils confiaient leurs morts aux arbres, qui les gardaient. Maintenant les racines bougent, et la ville respire.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : aucun lieu ni boss écrit pour l'instant.
-- **Spécialité** (proposé) : le bois vivant, donc les meilleurs arcs
-- **Dépend de** (proposé) : plus personne n'y habite pour les faire
+- **Spécialité** (proposé) : le bois vivant, le meilleur du monde
+- **Dépend de** (proposé) : les Aulnes, seuls à savoir encore le travailler
 - **On l'admire pour ça** (proposé) : ils plantaient un arbre pour chaque mort
 - **On ne lui pardonne pas** (proposé) : ils ont laissé la forêt prendre la ville, et ses derniers habitants, plutôt que d'en couper un seul
 - **Sa fête** (proposée) : personne ne fête plus rien, mais les oiseaux reviennent tous le même jour. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)

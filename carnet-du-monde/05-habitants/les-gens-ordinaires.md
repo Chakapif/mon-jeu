@@ -31,6 +31,9 @@ On le voit et on le sent avant de le manger : une fumée, un étal, le champ d'�
 | Tsurugikawa | des brochettes et des pousses de bambou | une braise au bord du chemin |
 | Iarou | des galettes, des dattes, un poisson du fleuve | des fours d'argile dehors |
 | Arzour | des olives, du fromage, un vin de la côte | des tables au soleil |
+| Chez les elfes | des noisettes, du miel, un pain de glands | rien : ils viennent te chercher, ou pas |
+| Chez les trolls | un bouillon de racines. On ne demande pas ce qu'il y a d'autre | une fumée de tourbe, sous un pont |
+| Chez les nains | des champignons grillés, du fromage affiné dans une galerie | une odeur qui remonte par un puits |
 | Mornuit | un ragoût parfait, cuisiné par un mort qui ne peut plus y goûter | une seule fenêtre allumée |
 
 - **Pour le jeu** : un plat se mange en 20 secondes, comme décidé. Il change de goût et d'allure, pas de règle.

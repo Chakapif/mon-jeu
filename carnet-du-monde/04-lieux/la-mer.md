@@ -8,13 +8,20 @@
 - **Lié à** : [le découpage](../02-carte/decoupage.md), [le navire fantôme](./lieux-de-l-histoire.md)
 - **État** : décidée (la mer est peuplée) ; ce qu'on y met est proposé
 
-## Une raison d'aller dans chaque coin
-| Coin | Ce qu'on y trouve |
-|---|---|
-| Un des quatre | la ville de Kéris, au fond |
-| Les trois autres | des îles ; des épaves et un récif ; la route du navire fantôme |
+## Les îles pirates
+- **Quoi** : une douzaine de petites îles le long des côtes, et une plus grande dans un coin.
+- **Qui y vit** : [les pirates](../05-habitants/les-pirates.md), différents devant chaque région
+- **État** : décidée (des îles pirates partout) ; leur nombre et leur taille sont proposés
 
-- **À choisir** : quel coin pour quoi. Le navire fantôme irait bien près de Mornuit, au nord-ouest, puisqu'il travaille pour les nécromanciens.
+## Une raison d'aller dans chaque coin
+| Coin | La côte d'en face | Ce qu'on pourrait y trouver |
+|---|---|---|
+| Nord-ouest | Mornuit | la route du navire fantôme |
+| Nord-est | Haeryong | un archipel, entre des colonnes de lave |
+| Sud-est | Tsurugikawa | le grand port des pirates |
+| Sud-ouest | Arzour | Kéris, sous les récifs des Varechs |
+
+- **Pourquoi cet ordre** : le navire travaille pour les nécromanciens, les Varechs volent les morts de Kéris, et personne ne commande à Tsurugikawa pour chasser des pirates.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## La ville engloutie de Kéris
