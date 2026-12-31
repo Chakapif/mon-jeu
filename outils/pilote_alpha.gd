@@ -116,6 +116,8 @@ var _vie_tenue := false
 var _annonce_a := -100.0           # l'heure du dernier gros coup annoncé à l'écran
 var _ecarts := 0
 var _blocages := 0
+var _combats := 0
+var _arme_notee := ""
 var _en_deblocage := false
 var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
@@ -703,6 +705,7 @@ func _jouer_l_histoire() -> void:
 			finies.append(numero)
 			_quetes_finies.append(numero)
 			_ligne_traversee(numero, true, "")
+			await _prendre_l_epee()
 			await _garder_la_partie(numero)
 		else:
 			rouges.append("pas finie")
@@ -2211,8 +2214,9 @@ func _s_equiper_du_sac() -> void:
 				continue
 			if cle.begins_with("longue_vue"):
 				continue  # tenue en main, elle prend le clic droit et range l'arme : pas pour se battre
-			if _personnage().equipement.obtenir("arme") != "" and _est_une_arme(cle):
-				continue
+			if _personnage().equipement.obtenir("arme") != "" and _est_une_arme(cle) \
+					and not (_facon_nom == "epee" and _est_de_melee(cle) and not _arme_de_melee()):
+				continue  # la façon épée prend une arme de mêlée dès qu'elle en a une
 			case_ = c
 			break
 		if case_ == null:
@@ -2224,6 +2228,33 @@ func _s_equiper_du_sac() -> void:
 	await _appuyer(KEY_B)
 	if not pris.is_empty():
 		_noter("sac : clic droit sur %s ; arme en main « %s »" % [", ".join(pris), _personnage().equipement.obtenir("arme")])
+
+
+## Une arme qui se tient au contact (pas l'arc, l'arbalète, le bâton ni la baguette).
+func _est_de_melee(cle: String) -> bool:
+	var id := cle.get_slice(":", 0)
+	for mot in ["epee", "dague", "hache", "lance", "masse", "marteau"]:
+		if id.begins_with(mot):
+			return true
+	return false
+
+
+func _arme_de_melee() -> bool:
+	return _est_de_melee(str(_personnage().equipement.obtenir("arme")))
+
+
+## La façon épée : une arme de mêlée dans le sac et pas en main, il ouvre le sac et la prend.
+func _prendre_l_epee() -> void:
+	if _facon_nom != "epee" or _arme_de_melee() or _joueur_commun == null:
+		return
+	var inventaire = _joueur_commun.get("inventaire")
+	if inventaire == null or not inventaire.has_method("vers_dictionnaire") and not inventaire.has_method("lister"):
+		await _s_equiper_du_sac()
+		return
+	await _s_equiper_du_sac()
+	if _arme_de_melee():
+		_noter("façon épée : arme de mêlée en main, « %s », à la quête %d" % [_personnage().equipement.obtenir("arme"),
+			int(_ligne_en_cours.get("numero", 0))])
 
 
 func _est_une_arme(cle: String) -> bool:
@@ -2406,6 +2437,10 @@ func _chiffres(gagne: bool) -> String:
 ## Sans aide : marcher à lui, l'engager d'un clic droit (le coup automatique part seul), 1 de
 ## temps en temps, tourné vers lui ; au plus 90 s.
 func _combattre(cible: Node3D) -> bool:
+	_combats += 1
+	if _combats <= 3 or _combats % 10 == 0 or _arme_notee != str(_personnage().equipement.obtenir("arme")):
+		_arme_notee = str(_personnage().equipement.obtenir("arme"))
+		_noter("combat n° %d contre %s : arme tenue « %s »" % [_combats, cible.name if is_instance_valid(cible) else "?", _arme_notee])
 	if _facon != null and _facon.has_method("combattre"):
 		return await _facon.combattre(self, cible)  # la façon arc ou Tisseombre (essai-a-froid)
 	var debut := _temps
@@ -2630,6 +2665,9 @@ func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
 	if _facon_nom == "" or _traversee_ecrite.has(numero):
 		return
 	_traversee_ecrite[numero] = true
+	if _facon_nom == "epee" and reussie and not _arme_de_melee():
+		reussie = false
+		raison = "verdict épée refusé : passée avec « %s », pas une arme de mêlée" % _personnage().equipement.obtenir("arme")
 	var texte := "TRAVERSEE | %s | %s | %s | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
 		"sans aide" if _traversee != "" else "avec aide", numero,
 		"réussie" if reussie else "arrêtée", roundi(_temps - _debut_quete), _morts_traversee, raison.replace("|", "/").replace("\n", " ")]
