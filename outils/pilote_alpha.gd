@@ -167,11 +167,12 @@ var _reponses: PackedStringArray = []
 class Oreille extends Logger:
 	var _verrou := Mutex.new()
 	var _vues := {}
-	var premiere_erreur := {}  # la première erreur de script : l'essai finit en rouge tout de suite
+	var erreurs: Array = []  # les erreurs de script pas encore lues (_process)
 
-	func erreur_de_script() -> Dictionary:
+	func erreurs_de_script() -> Array:
 		_verrou.lock()
-		var e := premiere_erreur
+		var e := erreurs
+		erreurs = []
 		_verrou.unlock()
 		return e
 
@@ -186,8 +187,8 @@ class Oreille extends Logger:
 			raison if raison != "" else code, ou]
 		_verrou.lock()
 		_vues[texte] = _vues.get(texte, 0) + 1
-		if genre == ERROR_TYPE_SCRIPT and premiere_erreur.is_empty():
-			premiere_erreur = {"texte": raison if raison != "" else code, "ou": ou, "fonction": fonction}
+		if genre == ERROR_TYPE_SCRIPT and erreurs.size() < 50:
+			erreurs.append({"texte": raison if raison != "" else code, "ou": ou, "fonction": fonction})
 		_verrou.unlock()
 
 	func prendre() -> Dictionary:
@@ -202,31 +203,47 @@ func _initialize() -> void:
 	_lancer.call_deferred()
 
 
-## Une erreur de script, du jeu ou du pilote : l'essai finit en rouge tout de suite (code 1),
-## avec la ligne ARRÊT, au lieu de rester figé jusqu'à la fin de sa durée.
-var _erreur_vue := false
+## Une erreur de script : l'essai finira en rouge (code 1). Celle du pilote (outils/) a tué
+## ce qu'il faisait : il s'arrête tout de suite, avec la ligne ARRÊT. Celle du jeu est écrite
+## (« ERREUR DU JEU »), une fois chacune, et le passage continue : un lieu qui manque l'arrêtera
+## plus loin, s'il en a besoin. Rien noté depuis 960 s : figé, il s'arrête aussi.
 var _code_de_sortie := 0
+var _erreurs_dites := {}
+var _derniere_note_a := 0.0
+const FIGE_S := 960.0
 
 
 func _process(_delta: float) -> bool:
-	if _erreur_vue or _oreille.erreur_de_script().is_empty():
+	if _fini:
 		return false
-	_erreur_vue = true
-	var e := _oreille.erreur_de_script()
-	var ou := str(e["ou"])
-	var quoi := "erreur de script : %s (%s, %s)" % [e["texte"], ou, e["fonction"]]
-	_code_de_sortie = 1
-	_lacher_tout()
-	_noter("ROUGE : " + quoi)
+	for e: Dictionary in _oreille.erreurs_de_script():
+		var ou := str(e["ou"])
+		var quoi := "erreur de script : %s (%s, %s)" % [e["texte"], ou, e["fonction"]]
+		_code_de_sortie = 1
+		if ou.begins_with("res://outils/"):
+			_noter("ROUGE : " + quoi)
+			_lacher_tout()
+			_arreter_tout("PILOTE", quoi)
+			return false
+		if not _erreurs_dites.has(ou):
+			_erreurs_dites[ou] = true
+			_noter("ERREUR DU JEU : " + quoi)
+	if _traversee != "" and _temps - _derniere_note_a > FIGE_S:
+		_code_de_sortie = 1
+		_lacher_tout()
+		_arreter_tout("PILOTE", "figé : rien noté depuis %d s (étape %s)" % [roundi(FIGE_S), _cle_en_cours])
+	return false
+
+
+func _arreter_tout(genre: String, quoi: String) -> void:
 	if _traversee != "":
 		_a_terre = false
-		_arreter_la_traversee("PILOTE" if ou.begins_with("res://outils/") else "PANNE", quoi)
-	else:
-		_fini = true
-		_ecrire_la_table()
-		print("=== fini ===")
-		(func() -> void: quit(1)).call_deferred()
-	return false
+		_arreter_la_traversee(genre, quoi)
+		return
+	_fini = true
+	_ecrire_la_table()
+	print("=== fini ===")
+	(func() -> void: quit(_code_de_sortie)).call_deferred()
 
 
 func _lancer() -> void:
@@ -359,7 +376,7 @@ func _lancer() -> void:
 			_ecrire_la_table()
 			_noter("fin du tour : table écrite dans %s" % _chemin_table)
 			print("=== fini ===")
-			quit(0)
+			quit(_code_de_sortie)
 			return
 		if _depuis > 1:
 			var dit := _commande("/histoire %d" % _depuis)
@@ -389,7 +406,7 @@ func _lancer() -> void:
 	_ecrire_la_table()
 	_noter("fin du tour : table écrite dans %s" % _chemin_table)
 	print("=== fini ===")
-	quit(0)
+	quit(_code_de_sortie)
 
 
 # --- Les étapes -----------------------------------------------------------------
@@ -2585,7 +2602,7 @@ func _veiller_la_vie() -> void:
 		_noter(_chaine)
 		_ecrire_la_table()
 		print("=== fini ===")
-		quit(0)
+		quit(_code_de_sortie)
 
 
 func _chiffres(gagne: bool) -> String:
@@ -2673,6 +2690,7 @@ func _tuer(cible: Node3D) -> bool:
 
 ## Une ligne au journal du pilote : heure de jeu, place du héros, ce qui arrive.
 func _noter(texte: String) -> void:
+	_derniere_note_a = _temps
 	_ecrire("pilote", texte)  # jamais dans le journal du jeu : l'histoire y lit ses traces
 
 
@@ -3047,7 +3065,7 @@ func _voir_si_mort() -> bool:
 	_noter(_chaine)
 	_ecrire_la_table()
 	print("=== fini ===")
-	quit(0)
+	quit(_code_de_sortie)
 	return true
 
 
