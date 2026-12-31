@@ -34,6 +34,7 @@ signal releve
 var nuit: Node3D
 var poste: Node3D             # null : il est de réserve
 var de_reserve := false
+var a_la_porte := false       # derrière la grande porte, dans la cour basse
 var place := Vector3.ZERO     # à son poste
 var a_la_salle := Vector3.ZERO
 var etat := Etat.DEBOUT
@@ -243,7 +244,9 @@ func _tomber() -> void:
 
 
 func _ou_il_est() -> String:
-	return poste.fiche["nom"] if poste != null and global_position.z < 20.0 else "la cour haute"
+	if global_position.z >= 20.0:
+		return "la cour haute"
+	return poste.fiche["nom"] if poste != null else "la grande porte"
 
 
 func _peut_se_relever() -> bool:
@@ -277,6 +280,12 @@ func se_replier() -> void:
 	if etat != Etat.DEBOUT or de_reserve:
 		return
 	_courir_a(a_la_salle, Etat.A_LA_SALLE)
+
+
+## Un renfort : il court de la salle à [param ou], la place d'un tombé, et la tient.
+func monter_a(ou: Vector3) -> void:
+	place = ou
+	_courir_a(ou, Etat.DEBOUT)
 
 
 ## Le jour se lève : il va là-bas, au bord du second mur.

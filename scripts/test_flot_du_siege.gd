@@ -178,7 +178,9 @@ func _les_archers() -> void:
 	_nuit.aller_au_moment(PackedStringArray(["echelles"]))
 	_heros.global_position = Vector3(26, 7.1, 72)
 	var archers: Array = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h is Archer)
-	_verifier(archers.size() == 9 and _nuit.defenseurs.size() == 24, "%d archers, %d des nôtres en tout" % [archers.size(), _nuit.defenseurs.size()])
+	var regles_d: Dictionary = _nuit.reglages["defenseurs"]
+	var en_tout: int = (regles_d["places"].size() + regles_d["archers"].size()) * _nuit.postes.size() + regles_d["porte"].size() + regles_d["reserve"].size()
+	_verifier(archers.size() == regles_d["archers"].size() * _nuit.postes.size() and _nuit.defenseurs.size() == en_tout, "%d archers, %d des nôtres en tout" % [archers.size(), _nuit.defenseurs.size()])
 	var volees := 0
 	for i in 60 * 40:
 		await _images(1)

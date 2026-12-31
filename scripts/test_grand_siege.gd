@@ -198,7 +198,10 @@ func _tester_une_echelle() -> void:
 func _tester_les_defenseurs() -> void:
 	print("-- Les défenseurs --")
 	var poste: Node3D = _nuit.postes[1]
-	_verifier(_nuit.defenseurs.size() == 24 and poste.defenseurs.size() == 6, "six par poste, %d en tout" % _nuit.defenseurs.size())
+	var regles_d: Dictionary = _nuit.reglages["defenseurs"]
+	var par_poste: int = regles_d["places"].size() + regles_d["archers"].size()
+	var en_tout: int = par_poste * _nuit.postes.size() + regles_d["porte"].size() + regles_d["reserve"].size()
+	_verifier(_nuit.defenseurs.size() == en_tout and poste.defenseurs.size() == par_poste, "%d par poste, %d en tout" % [poste.defenseurs.size(), _nuit.defenseurs.size()])
 	await _images(3)
 	var main: float = poste.defenseurs[0]._main.global_position.y - poste.global_position.y
 	var os: Skeleton3D = poste.defenseurs[0]._corps.find_children("*", "Skeleton3D", true, false)[0]
@@ -242,14 +245,16 @@ func _tester_les_defenseurs() -> void:
 	var saut := 0
 	for i in 60 * 38:
 		await _images(1)
-		for h: Node3D in _nuit.defenseurs.slice(0, 18):
+		for h: Node3D in _nuit.defenseurs.slice(0, par_poste * _nuit.postes.size()):
 			en_l_air[h] = en_l_air.get(h, 0) + 1 if h.etat == h.Etat.COURT and _au_dessus_du_sol(h) > 0.3 else 0
 			saut = maxi(saut, en_l_air[h])
 	_verifier(saut <= 12, "ils courent les pieds au sol ; la rambarde sautée, ils retombent en %.2f s" % (saut / 60.0))
 	_verifier(_trace("le pan de la mine tremble") == 1, "le pan qui va tomber tremble d'abord")
 	var arrives: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.A_LA_SALLE).size()
-	_verifier(arrives == 8 and _nuit.suite.cible_salle.pv_max == avant + 8 * int(_nuit.reglages["defenseurs"]["salle_vie_chacun"]),
-		"le mur tombé, les cinq debout ont couru à la grande salle : sa porte tient mieux")
+	# Les lances des postes, moins celui qu'on a abattu, et ceux de la grande porte.
+	var attendus: int = regles_d["places"].size() * _nuit.postes.size() - 1 + regles_d["porte"].size()
+	_verifier(arrives == attendus and _nuit.suite.cible_salle.pv_max == avant + attendus * int(regles_d["salle_vie_chacun"]),
+		"le mur tombé, les %d debout ont couru à la grande salle : sa porte tient mieux (%d arrivés)" % [attendus, arrives])
 	_nuit.recommencer()
 
 

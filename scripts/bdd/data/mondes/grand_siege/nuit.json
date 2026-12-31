@@ -79,13 +79,15 @@
 	},
 	"_traces": "Ce qui reste du combat. acte : 1 échelles, 2 bélier, 3 mine, 4 repli, 5 aube. zone : x, z d'un coin puis de l'autre. en_s : le lot arrive peu à peu. y (ou null) : sur un mur ; sinon la hauteur du terrain.",
 	"defenseurs": {
-		"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8], [1.9, 0, -0.6]], "archers": [[-2.6, 0, -0.9], [3.6, 0, -0.9], [-4.0, 0, -0.9]],
-		"reserve": [[-6.0, 7.05, 70.0], [-3.0, 7.05, 69.0], [0.0, 7.05, 68.6], [3.0, 7.05, 69.0], [6.0, 7.05, 70.0], [9.0, 7.05, 71.5]],
+		"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8], [1.9, 0, -0.6], [-1.2, 0, 0.9]], "archers": [[-2.6, 0, -0.9], [3.6, 0, -0.9], [-4.0, 0, -0.9]],
+		"reserve": [[-6.0, 7.05, 70.0], [-3.0, 7.05, 69.0], [0.0, 7.05, 68.6], [3.0, 7.05, 69.0], [6.0, 7.05, 70.0], [9.0, 7.05, 71.5], [-9.0, 7.05, 71.5], [0.0, 7.05, 71.2]],
+		"porte": [[10.0, 0, 0.6], [14.0, 0, 0.6], [10.8, 0, 2.2], [13.2, 0, 2.2]],
+		"renforts": {"nombre": 18, "releve_s": 10, "de": [0.0, 7.05, 66.0]},
 		"second_mur": {"x": [-30, -24, -20, -4, 0, 5, 10, 16, 22], "y": 7.05, "z": 45.9},
 		"arc": {"portee_m": 44, "bander_s": 1.0, "recharge_s": 2.6, "part": 0.08},
 		"frappe_s": 1.6, "frappe_part": 0.06, "coup_part": 0.5, "recul_m": 0.35, "bilan_s": 20, "salle_de_front": 8, "vie": 110, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 125
 	},
-	"_defenseurs": "Par poste, trois hommes à la lance et trois archers ; six de plus tiennent le parvis (reserve). Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. Choix provisoire : 0.08 et 0.06, pour qu'un poste laissé seul finisse par tomber (à 0.16 et 0.10, les neuf archers abattaient chaque grimpeur à mesure). vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle. coup_part : le moment de son geste « coupe » (de 0 à 1) où la lame passe et le coup porte ; recul_m : ce que recule celui qu'ils touchent ; bilan_s : une ligne au journal dit, toutes les tant de secondes, leurs coups, leurs tués et leurs tombés (choix provisoires).",
+	"_defenseurs": "Par poste, quatre hommes à la lance (places) et trois archers ; huit de plus tiennent le parvis (reserve) ; quatre lances derrière la grande porte (porte). renforts : une réserve de « nombre » hommes ; quand un poste a des tombés, un homme part de « de » et monte prendre la place, toutes les « releve_s » au plus, jusqu'à la chute du mur. Choix provisoires du 31/12 : plus de nôtres, qui se battent pour de vrai. Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. Choix provisoire : 0.08 et 0.06, pour qu'un poste laissé seul finisse par tomber (à 0.16 et 0.10, les neuf archers abattaient chaque grimpeur à mesure). vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle. coup_part : le moment de son geste « coupe » (de 0 à 1) où la lame passe et le coup porte ; recul_m : ce que recule celui qu'ils touchent ; bilan_s : une ligne au journal dit, toutes les tant de secondes, leurs coups, leurs tués et leurs tombés (choix provisoires).",
 	"grimpeurs": [
 		{"des_s": 0, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
 		{"des_s": 150, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},

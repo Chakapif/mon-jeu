@@ -75,6 +75,9 @@ var effort: Node
 var poterne: Node3D
 var postes: Array[Node3D] = []
 var defenseurs: Array[Node3D] = []
+## Les hommes qui restent en réserve pour remonter aux postes (« renforts » dans nuit.json).
+var renforts := 0
+var _renfort_dans := 0.0
 ## Ce qui s'est passé depuis le début de la nuit, avec l'heure : de quoi comprendre une défaite.
 var histoire: PackedStringArray = []
 var flot: Node3D         # ceux qui entrent, et la foule simple
@@ -332,10 +335,49 @@ func _poster_les_defenseurs() -> void:
 			var x: float = regles["second_mur"]["x"][defenseurs.filter(func(h: Node3D) -> bool: return h is Archer).size()]
 			archer.au_second_mur = Vector3(x, regles["second_mur"]["y"], regles["second_mur"]["z"])
 			_poster(archer, poste, poste.position + Vector3(p[0], p[1], p[2]))
+	for p: Array in regles["porte"]:  # derrière la grande porte, dans la cour basse
+		var garde := Defenseur.new()
+		garde.a_la_porte = true
+		_poster(garde, null, Vector3(p[0], p[1], p[2]))
 	for p: Array in regles["reserve"]:  # devant la salle, dès le début : la dernière ligne
 		var homme := Defenseur.new()
 		homme.de_reserve = true
 		_poster(homme, null, Vector3(p[0], p[1], p[2]))
+	renforts = int(regles["renforts"]["nombre"])
+	_renfort_dans = float(regles["renforts"]["releve_s"])
+
+
+## Quand un poste s'éclaircit, un homme de la réserve monte prendre la place d'un tombé, toutes
+## les « releve_s » au plus ; la réserve a « nombre » hommes, pas un de plus. Le mur tombé,
+## personne ne monte plus.
+func _envoyer_les_renforts(delta: float) -> void:
+	_renfort_dans -= delta
+	if _renfort_dans > 0.0 or renforts <= 0 or suite.mur_tombe:
+		return
+	var regles: Dictionary = reglages["defenseurs"]["renforts"]
+	var vise: Node3D = null
+	var tombe: Node3D = null
+	var moins := 0
+	for poste in postes:
+		if poste.est_pris:
+			continue
+		var a_terre := poste.defenseurs.filter(func(h: Node3D) -> bool: return not h.debout() and not h.has_meta("remplace"))
+		if a_terre.size() > moins:
+			moins = a_terre.size()
+			vise = poste
+			tombe = a_terre[0]
+	if vise == null:
+		return
+	_renfort_dans = float(regles["releve_s"])
+	renforts -= 1
+	tombe.set_meta("remplace", true)
+	var de: Array = regles["de"]
+	var homme := Defenseur.new()
+	_poster(homme, vise, Vector3(de[0], de[1], de[2]))
+	homme.monter_a(tombe.place + Vector3(0.6, 0, 0))
+	noter("un renfort monte de la salle vers %s : il y a %d des nôtres à terre ; %d restent en réserve" % [vise.fiche["nom"], moins, renforts])
+	if renforts == 0:
+		noter("plus de renfort : la réserve est vide")
 
 
 func _poster(homme: Node3D, poste: Node3D, place: Vector3) -> void:
@@ -630,9 +672,28 @@ func but_de(ici: Vector3) -> Node3D:
 	for poste in postes:  # encore sur le mur : il finit d'abord ce poste
 		if acte < Acte.MINE and not poste.est_pris and ici.distance_to(poste.global_position) < 9.0:
 			return poste.but()
+	var garde := _garde_de_la_porte(ici)
+	if garde != null:
+		return garde.cible
 	if not porte.est_tombee() and acte < Acte.MINE:
 		return porte.cible
 	return suite.but_de(ici)
+
+
+# Dans la cour basse, le plus proche de ceux qui gardent la grande porte, à moins de 9 m, s'il
+# n'a pas déjà trois ennemis sur lui : on le tue avant de passer.
+func _garde_de_la_porte(ici: Vector3) -> Node3D:
+	if ici.z < porte.global_position.z and not porte.est_tombee():
+		return null  # dehors, la porte fermée entre eux
+	var choisi: Node3D = null
+	var loin := 9.0
+	for homme: Node3D in defenseurs:
+		if homme.a_la_porte and homme.etat == homme.Etat.DEBOUT and homme.cible.est_debout() and ici.y < 3.0:
+			var a := homme.global_position.distance_to(ici)
+			if a < loin and flot.pres_de(homme.global_position, 1.9) < 3:
+				loin = a
+				choisi = homme
+	return choisi
 
 
 # --- Le déroulement --------------------------------------------------------------------
@@ -763,6 +824,7 @@ func _attendre(delta: float) -> void:
 
 
 func _mener_les_echelles(delta: float) -> void:
+	_envoyer_les_renforts(delta)
 	_attente_echelle -= delta
 	var actives := postes.filter(func(p: Node3D) -> bool: return p.echelle in [p.Echelle.FILE, p.Echelle.LEVEE, p.Echelle.POSEE]).size()
 	var voulues := 2 if heure >= float(reglages["echelles"]["deux_des_s"]) and not belier.la() else 1

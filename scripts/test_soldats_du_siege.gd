@@ -51,6 +51,7 @@ func _tout() -> void:
 	_verifier(_dit("les nôtres, ces").size() > 0, "le journal regroupe leurs coups : « %s »" % (_dit("les nôtres, ces")[0] if _dit("les nôtres, ces").size() > 0 else ""))
 	_verifier(avec["lances"] > 0 and avec["tues"] > 0, "ils frappent et tuent : %d coups de lance, %d tués" % [avec["lances"], avec["tues"]])
 	_verifier(avec["tombes"] > 0, "ils prennent des coups et tombent : %d à terre" % avec["tombes"])
+	_verifier(avec["renforts"] > 0 and avec["renforts"] <= int(regles["renforts"]["nombre"]), "la réserve monte prendre la place des tombés : %d renforts partis, pas plus que la réserve (%d)" % [avec["renforts"], int(regles["renforts"]["nombre"])])
 	var frappe: float = regles["frappe_part"]
 	var arc: float = regles["arc"]["part"]
 	regles["frappe_part"] = 0.0
@@ -83,7 +84,9 @@ func _tenir_seuls() -> Dictionary:
 		_nuit._attente_echelle = 100000.0
 		root.get_node("Joueur").personnage.restaurer_tout()
 	var lignes := _lignes.slice(depuis)
-	var compte := {"s": _nuit.heure - debut, "lances": 0, "tues": 0, "tombes": 0}
+	var compte := {"s": _nuit.heure - debut, "lances": 0, "tues": 0, "tombes": 0,
+		"renforts": lignes.filter(func(l: String) -> bool: return "un renfort monte" in l).size(),
+		"arrives": poste.defenseurs.filter(func(h: Node3D) -> bool: return h.has_method("monter_a") and h.etat != h.Etat.COURT and h.global_position.distance_to(poste.global_position) < 8.0 and h.place.distance_to(h.global_position) < 0.5).size()}
 	for l: String in lignes:
 		if "les nôtres, ces" in l:
 			for morceau: String in l.get_slice(" s : ", 1).split(" ; "):
@@ -94,8 +97,8 @@ func _tenir_seuls() -> Dictionary:
 					compte["tues"] += int(morceau.get_slice("coups, ", 1).get_slice(" ", 0))
 				if "tombés des nôtres" in morceau:
 					compte["tombes"] += int(mots[mots.size() - 1])
-	print("   le poste %s après %.0f s (%d coups de lance, %d tués, %d des nôtres à terre)" % [
-		"est pris" if poste.est_pris else "tient encore", compte["s"], compte["lances"], compte["tues"], compte["tombes"]])
+	print("   le poste %s après %.0f s (%d coups de lance, %d tués, %d des nôtres à terre, %d renforts partis, %d à leur place sur le mur)" % [
+		"est pris" if poste.est_pris else "tient encore", compte["s"], compte["lances"], compte["tues"], compte["tombes"], compte["renforts"], compte["arrives"]])
 	return compte
 
 
