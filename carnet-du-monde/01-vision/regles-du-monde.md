@@ -1,7 +1,7 @@
 # Les règles du monde
 
 ## Tous les morts se relèvent, et peu gardent la raison
-- **Quoi** : quand quelqu'un meurt, il se relève. Presque toujours, sa raison est partie : il ne reste qu'un corps qui attaque. Quelques-uns la gardent. Ceux-là parlent, se souviennent, et font parfois du commerce.
+- **Quoi** : quand quelqu'un meurt, il se relève. Presque toujours, sa raison est partie : il ne reste qu'un corps qui attaque. Quelques-uns la gardent. Ceux-là parlent, se souviennent, et tiennent quelquefois un étal.
 - **Ce que ça change** : chaque famille a une petite chance de retrouver quelqu'un, et une grande chance de voir son corps l'attaquer.
 - **Ce que ça demande** : on ne peut pas frapper tout ce qui est mort sans regarder.
 - **Lié à** : [les morts](../05-habitants/les-morts.md), M24, M36, M37

@@ -19,7 +19,7 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | **Règle de fond** : aucune conséquence ne bloque le jeu. Une faute coûte cher, elle ne ferme jamais un chemin pour toujours. |
 | 31/12/2026 | Tous les royaumes ne sont pas unis. Certains n'ont de royaume que le nom. |
 | 31/12/2026 | Des paladins et des inquisiteurs brûlent des villages, en croyant bien faire. |
-| 31/12/2026 | Les morts qui ont gardé la raison peuvent parfois faire du commerce. |
+| 31/12/2026 | Les morts qui ont gardé la raison tiennent quelquefois un étal. |
 | 31/12/2026 | L'accueil dépend de la magie du joueur. Mornuit est sûre pour un Tisseombre ou un démoniste, dangereuse pour un prêtre ou un paladin. Chez ceux d'en face, c'est le contraire. |
 | 31/12/2026 | On juge le joueur sur ce que des témoins l'ont vu faire : ses sorts, mais aussi voler, aider, tuer ou épargner. |
 | 31/12/2026 | La réputation n'est jamais une simple barre qui se remplit. |
