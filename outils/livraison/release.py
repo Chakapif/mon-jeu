@@ -22,8 +22,10 @@ NOM = "MonJeu3D"
 LIMITE = 2 * 1024 ** 3  # docs.github.com, « About releases » : chaque fichier sous 2 Gio
 LOG = None
 ## Ce qui ne regarde que nous : une ligne qui le dit ne va pas dans les notes.
-COULISSES = re.compile(r"\btests?\b|\bessais?\b|carte d'essai|\.uid|\.md\b|CARTE_D_ESSAI|outils?\b|\bF1\b|"
-                       r"« À tester »|journal|/[a-z]+|\bPR\b|réunir|train|lot\b|intégr|chantier", re.I)
+COULISSES = re.compile(r"\btests?\b|(?<!d')\bessais?\b|\.uid|\.md\b|CARTE_D_ESSAI|outils?\b|\bF1\b|"
+                       r"« À tester »|journal|(^|\s)/[a-z]+|\bPR\b|train-|\blot\b|intégr|chantier", re.I)
+## Ce qu'on enlève d'un titre avant de le garder.
+POLIR = [(re.compile(r"^Réunir( :)?\s+(le |la |les |l')?", re.I), ""), (re.compile(r"\s*\(carte d'essai\)"), "")]
 
 
 def noter(*m):
@@ -70,6 +72,10 @@ def notes(etiquette, depuis, sortie):
         if COULISSES.search(t):
             retires.append(f"coulisses ({COULISSES.search(t).group(0)}) : {t}")
             continue
+        for motif, par in POLIR:
+            t = motif.sub(par, t).strip()
+        if not t:
+            continue
         if motif_noms:
             t = motif_noms.sub(lambda m: noms[m.group(0).lower()], t)
         gardes.append(t[0].upper() + t[1:])
@@ -81,7 +87,7 @@ def notes(etiquette, depuis, sortie):
              "Comment l'ouvrir : voir INSTALLATION.md, ou le fichier LISEZMOI.txt dans le zip.",
              "Tes parties sont gardées d'une version à l'autre (une copie est faite avant d'en changer).", ""]
     texte += ["## Ce qui a changé" + (f" depuis {depuis}" if depuis else ""), ""]
-    texte += [f"- {t}" for t in gardes] or ["- Première version à télécharger."]
+    texte += [f"- {t}" for t in gardes] or ["- Des corrections et des réglages." if depuis else "- Première version à télécharger."]
     texte += ["", "## Le code", "",
               f"Le jeu est libre (AGPL v3). Le code de cette version : https://github.com/{DEPOT}/tree/{etiquette}",
               "Les auteurs des modèles, des sons et des images : Échap > Crédits dans le jeu, et CREDITS.txt."]
