@@ -188,7 +188,10 @@ func calme() -> bool:
 
 ## Ce qui occupe la carte, en clair pour l'écran (« une vague au château »), ou "".
 func pas_calme() -> String:
-	if HorlogeDuMonde.occupee(self):
+	# Une vague venue à son heure est aussi un événement de l'horloge.
+	var malgre_la_vague: bool = fiche.get("malgre_les_vagues", false) and HorlogeDuMonde.de(self) != null \
+			and HorlogeDuMonde.de(self).en_cours() == "vagues"
+	if HorlogeDuMonde.occupee(self) and not malgre_la_vague:
 		return "un grand événement occupe la carte"
 	if not fiche.get("malgre_les_vagues", false) and get_tree().get_nodes_in_group("vagues").any(func(v: Variant) -> bool: return v.en_cours()):
 		return "une vague attaque le château"
