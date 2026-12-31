@@ -13,6 +13,7 @@ const PERSONNAGES := 2    # la couche des corps qu'on vise
 const PRES_M := 25.0
 const DEDANS_M := 0.15    # plus que ce qu'un pas laisse : il ne peut pas y être entré en marchant
 const POUSSE_M := 0.12    # descendu d'autant en une image, sans tomber : on l'a poussé
+const TOUCHE_M := 0.08    # séparés à l'instant par le moteur : ils se touchent encore
 const RAYON := 0.35
 const HAUTEURS := [0.35, 0.85, 1.35]  # sa capsule, de bas en haut
 
@@ -37,6 +38,8 @@ func _physics_process(_delta: float) -> void:
 	var ici := _heros.global_position
 	var pousse := _au_sol and _avant != Vector3.INF and ici.y < _avant.y - POUSSE_M and _heros.velocity.y > -1.0 \
 		and Vector2(ici.x - _avant.x, ici.z - _avant.z).length() < 0.5 and not _heros.is_on_floor()
+	# Descendu d'un coup sans que personne ne le touche : son sol a bougé (le dos du Ver qui rue).
+	pousse = pousse and _touche_par_un_corps(ici)
 	if pousse:
 		_heros.global_position = _avant
 		ici = _avant
@@ -54,6 +57,12 @@ func _physics_process(_delta: float) -> void:
 			_laisses.remove_at(i)
 	_avant = ici
 	_au_sol = _heros.is_on_floor() or pousse
+
+
+func _touche_par_un_corps(ici: Vector3) -> bool:
+	return get_tree().get_nodes_in_group("ennemis").any(func(corps: Node) -> bool:
+		return corps is CollisionObject3D and corps.collision_layer & PERSONNAGES and corps not in _laisses \
+			and corps.global_position.distance_squared_to(ici) < PRES_M * PRES_M and _enfonce(corps, ici) > -TOUCHE_M)
 
 
 # De combien le héros, en [param ici], est dans ce corps (m) ; négatif : l'écart qui les sépare.
