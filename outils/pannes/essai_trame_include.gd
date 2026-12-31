@@ -36,6 +36,11 @@ func _initialize() -> void:
 		var shader := load(chemin) as Shader
 		if shader == null or not shader.code.contains("#include \""):
 			continue
+		# Comme _copie_qui_s_efface : seulement ce qui ne sait pas déjà s'effacer.
+		var matiere := ShaderMaterial.new()
+		matiere.shader = shader
+		if FonduArbres._sait_s_effacer(matiere) or FonduArbres._a_ses_bornes(matiere):
+			continue
 		var avant := oreille.vues.size()
 		var copie: Shader = FonduArbres._variante_tramee(shader)
 		copie.get_rid()  # le shader ne se compile qu'à sa première demande, comme sur un maillage
