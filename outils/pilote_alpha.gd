@@ -2649,8 +2649,8 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			while _temps - depuis < 90.0 and not _fini_sur_mort:
 				if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
 					pnj = _pnj(id_pnj)
-				if pnj == null or not is_instance_valid(pnj) or _distance(pnj) <= 2.2:
-					break
+				if pnj == null or not is_instance_valid(pnj) or _distance(pnj) <= 2.2 or _a_portee_de_parler(pnj):
+					break  # à portée du « parler à … » (dialogue.gd, _a_portee) : 044174, à 3,4 m d'Isaure, ça suffit
 				await _aller_vers(pnj, 1.8, 10.0)
 				if is_instance_valid(pnj) and _distance(pnj) > 2.2:
 					await _se_defendre(null)
@@ -2659,10 +2659,10 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 				return
 		# Jamais de loin (043592, 043901 : un clic à 9 m tombait sur la boutique de Thibault) :
 		# derrière un étal, il va devant l'étal (horloge_du_monde.json, pillage.etals, « devant »).
-		var a_portee: bool = not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj)
+		var a_portee := _a_portee_de_parler(pnj)
 		if not a_portee:
 			var devant := _devant_de_l_etal(id_pnj)
-			if devant != Vector3.INF:
+			if devant != Vector3.INF and essai > 0:
 				_noter("%s, à %.1f m, pas à portée : il va devant son étal, %s" % [id_pnj, _distance(pnj), _arrondi(devant)])
 				await _aller_au_point(devant, 0.8)
 			else:
@@ -2670,7 +2670,7 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			pnj = _retrouve(pnj, id_pnj)
 			if pnj == null:
 				return
-			a_portee = not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj)
+			a_portee = _a_portee_de_parler(pnj)
 			if not a_portee:
 				_noter("%s toujours hors de portée, à %.1f m : pas de clic de loin" % [id_pnj, _distance(pnj)])
 				continue
@@ -4488,6 +4488,10 @@ func _faire_les_courses() -> void:
 		_noter("courses chez %s : acheté %s ; il reste %d pièces, %d provisions" % [id_m,
 			", ".join(achats) if not achats.is_empty() else "rien", _joueur_commun.inventaire.pieces, _provisions()])
 	await _porter_le_meilleur()
+
+
+func _a_portee_de_parler(pnj: Node3D) -> bool:
+	return is_instance_valid(pnj) and (not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj))
 
 
 ## Le devant de l'étal de [param id_pnj] (horloge_du_monde.json, pillage.etals), au sol ;
