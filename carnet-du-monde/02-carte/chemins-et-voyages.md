@@ -1,0 +1,43 @@
+# Les chemins et les voyages
+
+## Le grand chemin
+- **Quoi** : une vraie route de terre, sans arbre ni pierre dessus, qui relie les grands lieux.
+- **Attention** : au premier essai, la campagne autour paraissait vide. Un chemin se construit avec ses champs, ses clôtures et ses ruines.
+- **Lié à** : [le centre](./centre-et-anneaux.md)
+- **État** : idée (un premier morceau est dans le jeu, sur la carte d'essai)
+
+## Chaque chemin mène quelque part
+- **Quoi** : aucun cul-de-sac vide. Depuis chaque lieu, on aperçoit le suivant, ou un signe de lui.
+- **État** : idée
+
+## Le train
+- **Quoi** : une locomotive à vapeur, ancienne, petite et simple. On parle au chauffeur, on choisit, elle part. Il mène aux pays lointains.
+- **Ce que ça demande** : une gare près de la forteresse, une ligne qui traverse la carte, un tunnel ou un col pour sortir du monde. Les modèles récents ou trop gros ont été refusés.
+- **Lié à** : M4, M9, [les pays lointains](../04-lieux/pays-lointains.md)
+- **État** : décidée (il existe dans le jeu, sur la carte d'essai) ; la ligne est à tracer
+
+## Les bateaux
+- **Quoi** : depuis un port de la côte, on embarque pour un pays lointain.
+- **Ce que ça demande** : une côte, un port, un navire où l'on peut marcher.
+- **Lié à** : M4, [la côte](./regions.md)
+- **État** : décidée
+
+## Les portails, rares
+- **Quoi** : un portail ne mène qu'à un lieu magique, jamais à un pays ordinaire.
+- **Attention** : plusieurs idées anciennes en utilisent beaucoup. Voir la question M8.
+- **État** : décidée ; la liste des portails est à trancher
+
+## Aller vite sur 8 km
+- **Quoi** : presque 14 minutes à pied d'un bord à l'autre. Il faut choisir comment on raccourcit : cheval, arrêts de train, planeur, ou rien.
+- **Lié à** : M9
+- **État** : à trancher
+
+## Des raccourcis qu'on ouvre soi-même
+- **Quoi** : un pont à baisser, une grotte sous une crête, une petite porte. Long à l'aller, court au retour.
+- **Pourquoi** : on meurt souvent. Revenir vite ne rend pas le jeu plus facile, seulement moins pénible.
+- **État** : idée
+
+## La rivière
+- **Quoi** : un seul cours d'eau, de la montagne à la mer, avec des ponts et des gués.
+- **Lié à** : M4
+- **État** : idée

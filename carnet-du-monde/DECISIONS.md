@@ -5,11 +5,11 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 ## Le monde de l'alpha
 | Date | Décision |
 |---|---|
-| 31/12/2026 | L'alpha aura une toute nouvelle carte. La carte d'essai reste un atelier. |
+| 31/12/2026 | L'alpha se joue sur une carte neuve. La carte d'essai continue de servir d'atelier. |
 | 31/12/2026 | La carte mesure 8 192 × 8 192 m, environ 67 millions de m². |
-| 31/12/2026 | Aucun temps de chargement, aucun écran noir : le monde se charge au fur et à mesure. |
-| 31/12/2026 | On part d'un sol gris, plat et vide. |
-| 31/12/2026 | On commence au centre et on élargit petit à petit. La carte est ultra détaillée. |
-| 31/12/2026 | On écrit toutes les idées dans ce carnet avant de toucher à la carte. |
-| 31/12/2026 | Les pays lointains se rejoignent en train et en bateau. Les portails sont rares, pour les lieux magiques. |
-| 31/12/2026 | Les bêtes du quotidien se chassent, vivent leur vie, et certaines s'apprivoisent. |
+| 31/12/2026 | Le joueur ne voit jamais d'attente : le monde se prépare devant lui pendant qu'il marche. |
+| 31/12/2026 | Le point de départ est un terrain plat et gris, sans rien dessus. |
+| 31/12/2026 | La carte se construit du centre vers les bords, chaque anneau fini avant le suivant, avec beaucoup de détails. |
+| 31/12/2026 | Rien n'est construit avant d'être écrit dans ce carnet. |
+| 31/12/2026 | On rejoint les pays lointains par le rail ou par la mer. Un portail ne mène qu'à un lieu magique, et il y en a peu. |
+| 31/12/2026 | Les bêtes ordinaires ont leur propre vie. On peut les chasser, et en apprivoiser quelques-unes. |

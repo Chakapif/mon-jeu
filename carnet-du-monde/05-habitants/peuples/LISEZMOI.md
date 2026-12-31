@@ -1,0 +1,43 @@
+# Les peuples
+
+Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi** : on en garde trois ou dix, on les mélange, on les renomme.
+
+Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la mort.
+
+| Peuple | Son nom veut dire | Ce qu'on voit | Sa réponse à la mort | Ce qui manque le plus |
+|---|---|---|---|---|
+| [Arvance](./1-arvance.md) | nom inventé, dans l'esprit du vieux français | des châteaux, des chevaliers, des forges, des auberges | il enterre ses morts et grave leurs noms, pour qu'on ne les oublie pas | des femmes, des enfants, des bêtes de ferme |
+| [Les Hrafnar](./2-les-hrafnar.md) | « les corbeaux » | des maisons de bois, des boucliers ronds, des drakkars | ils brûlent leurs morts, pour que rien ne puisse se relever | des gens en paix, un drakkar entier |
+| [Les Tudvaen](./3-les-tudvaen.md) | « gens de pierre » | des pierres dressées, des pierres gravées, des tumulus | ils parlent aux morts, et savent les écouter | les gens eux-mêmes |
+| [Mornuit](./4-mornuit.md) | « morne nuit » | des chevaliers sombres, des nécromanciens, des spectres, des chapelles en ruine | elle a choisi de ne plus mourir | un château debout, des vivants |
+| [Haeryong](./5-haeryong.md) | « dragon de mer » | un palais de laque et de tuiles, posé sur des falaises de colonnes de basalte | les rois morts ne quittent pas leur trône : ils règnent tous encore | le palais, les gens |
+| [Tsurugikawa](./6-tsurugikawa.md) | « rivière des sabres » | des guerriers dont le duel ne finit jamais | personne ne meurt, donc aucun duel ne se termine | presque tout, sauf le combat |
+| [Anthuy](./7-anthuy.md) | « eau paisible » | des tombeaux construits de leur vivant, au milieu de l'eau et des brumes | ils habitent leur tombeau en attendant d'en avoir besoin | les gens, les barques |
+| [Kokhtal](./8-kokhtal.md) | « steppe bleue » | un peuple toujours en route, à cheval, avec ses aigles | ils ne laissent personne derrière eux : leurs morts chevauchent avec eux | les cavaliers, les tentes |
+| [Nokor Roeus](./9-nokor-roeus.md) | « la cité des racines » | une ville mangée par les racines | pas encore écrite. L'idée dit à quoi ressemble la ville, pas ce qu'ils font de leurs morts | les temples |
+| [Arzour](./10-arzour.md) | « arz », le cèdre, et « sour », le rocher | des marins et des marchands entre la montagne et la mer | ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les morts viennent réclamer leur nom | les cèdres, le port, les gens |
+| [Iarou](./11-iarou.md) | les champs de roseaux de l'au-delà | des colonnes, des sarcophages, une vallée de tombeaux, le désert | il prépare sa mort toute sa vie | les gens, les maisons, le sable |
+| [Les Varechs](./12-les-varechs.md) | ce que la mer rejette, épaves comprises | des bateaux, du bois flotté, des ports sur pilotis | ils rendent leurs morts à la mer, et certains les vendent | les marins, les cabanes |
+| [Les Bergbuar](./13-les-bergbuar.md) | « ceux qui habitent la montagne », une façon de dire « les géants » | des golems, des trônes et des tombes immenses | un peuple entier qui s'est endormi | un visage de géant |
+
+## Les noms à revoir
+Une recherche rapide sur le web a été faite le 31/12/2026, une ou deux par nom. « Rien trouvé » n'est pas une preuve.
+- **Trois noms ont été remplacés** : les Bergbuar (avant : les Thursar, déjà un peuple d'un jeu en ligne), Tsurugikawa (avant : Tsurugawa, dont le sens était douteux), Nokor Roeus (avant : Nokor Reus, le nom d'un jeu).
+- **À faire vérifier en premier** : ces trois-là, et Kokhtal.
+- **À garder en le sachant** : Iarou, les Hrafnar, Haeryong, Anthuy.
+- **Rien à signaler** : Arvance, les Tudvaen, Mornuit, Kokhtal, Arzour, les Varechs.
+
+## Ce que ça montre
+- On a surtout des **bâtiments, des tombes et des guerriers**. Presque partout, il manque des gens ordinaires.
+- Arvance, les Hrafnar et Mornuit peuvent commencer tout de suite. Nokor Roeus, Kokhtal, Arzour et Iarou demandent le plus de recherche.
+- Haeryong a déjà son mobilier et ses falaises. Il lui manque le palais et les gens.
+- Les Bergbuar n'ont besoin d'aucun habitant : ce sont des ruines pour tous les autres.
+
+## À respecter
+- Chaque nom est fait avec des mots de la langue qui a inspiré le peuple, et il a un sens.
+- Ces peuples sont inventés, même quand la fiche dit de quoi ils s'inspirent. Dans le jeu, aucun ne porte le nom d'un vrai peuple ni d'un vrai roi.
+- On s'inspire des maisons, des habits et des outils. Jamais d'un dieu ni d'un rite encore vivant.
+- Certains modèles sont de vraies tombes ou de vrais lieux sacrés. On efface les noms gravés, et on ne copie jamais un vrai tombeau tel quel.
+- Plusieurs modèles interdisent l'usage commercial : ils vont dans la liste à part, avec leur auteur.
+
+Quels peuples garder, et où les mettre : question M15. Ce qu'on cherche pour en inventer d'autres : [`A-CHERCHER.md`](./A-CHERCHER.md).
