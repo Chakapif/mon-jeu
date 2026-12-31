@@ -132,6 +132,20 @@ func _les_deux_places() -> void:
 		_verifier(figees.is_empty(), "posé en %s, il part dans les huit directions %s" % [place, figees])
 
 
+# En arrière, à gauche, à droite de [param vers] : bouge-t-il d'au moins 10 cm ?
+func _repart(vers: Vector3) -> bool:
+	for tour: float in [PI, PI / 2.0, -PI / 2.0]:
+		var de := _joueur.global_position
+		var sens := vers.rotated(Vector3.UP, tour).normalized() * 3.0
+		for n in 24:
+			_joueur.velocity = Vector3(sens.x, -0.5, sens.z)
+			_joueur.move_and_slide()
+			await physics_frame
+		if Vector2(_joueur.global_position.x - de.x, _joueur.global_position.z - de.z).length() >= 0.1:
+			return true
+	return false
+
+
 # Un passage : le héros part sur l'axe de la porte, et demande à aller [param angle] degrés de
 # biais. Renvoie « passé », « parti le long d'un mur », « pas arrivé » ou « COINCÉ … ».
 func _passer(entre: bool, angle: int, allure: String) -> String:
@@ -175,7 +189,10 @@ func _passer(entre: bool, angle: int, allure: String) -> String:
 		if _joueur.global_position.distance_to(avant) < 0.001:
 			immobile += dt
 			if immobile >= COINCE_S:
-				return "COINCÉ en (%.2f ; %.2f ; %.2f) du lieu, contre %s" % [ici.x, ici.y, ici.z, ", ".join(touches)]
+				var ou := "en (%.2f ; %.2f ; %.2f) du lieu, contre %s" % [ici.x, ici.y, ici.z, ", ".join(touches)]
+				# Arrivé pile de face sur un coin, il s'arrête net (Godot ne glisse pas sous 15°) :
+				# ce n'est pas un piège s'il repart en arrière ou de côté.
+				return "arrêté net de face, il repart, " + ou if await _repart(vers) else "COINCÉ " + ou
 		else:
 			immobile = 0.0
 			avant = _joueur.global_position
