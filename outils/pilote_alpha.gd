@@ -4866,10 +4866,28 @@ func _mettre_dans_la_barre(panneau: Control, sort: String, a_la_place: Array) ->
 	if k < 0 or case_ == null:
 		_noter("barre : « %s » appris, pas de case à lui donner (barre : %s)" % [sort, ", ".join(PackedStringArray(ids))])
 		return
+	await _defiler_jusqu_a(case_)  # plus bas dans la liste, le clic tombait à côté
 	await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	await _attendre(0.2)
 	await _clic((hud.emplacements_sorts[k] as Control).get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	await _attendre(0.2)
+	# L'autre façon que dit la bulle du jeu : survoler le sort, et presser la touche de la case (048166, raté au clic).
+	for essai in 3:
+		var la: Variant = hud.emplacements_sorts[k].sort_actuel
+		if la is Dictionary and str(la.get("id", "")) == sort:
+			break
+		for n: Node in (libres as Node).get_children():
+			if n is Control and str(n.get("id_sort")) == sort and (n as Control).is_visible_in_tree():
+				await _defiler_jusqu_a(n)
+				var milieu := (n as Control).get_global_rect().get_center()
+				for decale: Vector2 in [Vector2(1.0, 1.0), Vector2.ZERO]:
+					_souris(milieu + decale)
+					await _attendre(0.2)
+		for e: InputEvent in InputMap.action_get_events("sort_%d" % (k + 1)):
+			if e is InputEventKey:
+				await _appuyer((e as InputEventKey).physical_keycode)
+				break
+		await _attendre(0.3)
 	var apres: Dictionary = hud.emplacements_sorts[k].sort_actuel if hud.emplacements_sorts[k].sort_actuel is Dictionary else {}
 	_noter("barre : « %s » à la place de « %s », case %d : %s" % [sort, ids[k], k + 1, "fait" if str(apres.get("id", "")) == sort else "RATÉ"])
 
