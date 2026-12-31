@@ -14,7 +14,7 @@
 	"texte_coup_px": 9,
 	"texte_effet_px": 10,
 	"pourcent_partout": false,
-	"ecart_px": 3,
+	"ecart_px": 5,
 	"marge_clic_px": 6,
 	"hysteresis_px": 10,
 	"vitesse_glissement": 14.0,
