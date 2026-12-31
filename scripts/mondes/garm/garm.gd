@@ -179,6 +179,25 @@ func _installer_modele() -> void:
 	corps.name = "Corps"
 	modele_racine.add_child(corps)
 	corps.grandir(float(regles["garrot_m"]))
+	_habiller_a_sa_taille()
+
+
+# À cette taille, le pelage choisi sur la maquette : un peu plus clair, que la lumière froide
+# accroche ; ses mèches plus sombres. Il ne disparaît pas quand ses os sortent de sa boîte.
+func _habiller_a_sa_taille() -> void:
+	var fiche: Dictionary = regles["pelage"]
+	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
+		maille.extra_cull_margin = float(regles["garrot_m"]) * 2.0
+		for i in maille.mesh.get_surface_count():
+			var matiere := maille.get_surface_override_material(i) as BaseMaterial3D
+			if matiere != null and matiere.resource_name == "Garm":
+				matiere.albedo_color = Color(fiche["couleur"])
+				matiere.metallic_specular = float(fiche["reflet"])
+				matiere.roughness = float(fiche["rugueux"])
+			elif matiere != null and matiere.resource_name == "poil":
+				matiere.albedo_color = matiere.albedo_color.lerp(Color(fiche["meches"]), 0.5)
+				matiere.metallic_specular = 0.04
+				matiere.roughness = 1.0
 
 
 ## [param attache] : l'anneau ; [param pierres] : les nœuds des pierres levées.
