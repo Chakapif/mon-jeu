@@ -24,6 +24,9 @@ var _monte := false
 var _pv := -1
 var _touche_a := -100.0
 var _dit := ""
+var _jusqu_au_pied := false
+var _pied_atteint := false
+var _sans_arret := false
 
 
 func debut(p, etape: Dictionary) -> bool:
@@ -41,6 +44,7 @@ func debut(p, etape: Dictionary) -> bool:
 		var r: Dictionary = _phare.reglages["rampe"]
 		p._noter("phare, sommet : la rampe lue (rayon %.1f m, %.1f tours depuis %d°, tour de %.1f m) ; héros à %.1f m du phare" % [
 			float(r["rayon_m"]), float(r["tours"]), int(r["depart_deg"]), float(_phare.hauteur), _a_plat(_ici(p)).length()])
+		await _se_preparer(p)
 		return true
 	_monte = false
 	if id != "gardien":
@@ -79,6 +83,67 @@ func fin(p, _etape: Dictionary) -> void:
 	p._noter("phare, gardien : %s ; héros à %.1f m de haut" % [chiffres(p), haut])
 
 
+# --- Avant de monter --------------------------------------------------------------
+# Les arbalétriers de la grève tirent de plus loin que son arbalète, et sur la rampe il ne peut
+# ni les chercher ni s'abriter. Comme un joueur : au pied de la rampe, il abat d'abord ce qui
+# est éveillé à moins de NETTOIE_M de là, mange s'il le faut (le sac, comme après un combat),
+# puis monte sans s'arrêter.
+
+const NETTOIE_M := 30.0
+const PIED_S := 90.0
+const NETTOIE_S := 180.0
+
+
+func _se_preparer(p) -> void:
+	_sans_arret = false
+	_jusqu_au_pied = true
+	_pied_atteint = false
+	var depuis: float = p._temps
+	if _ici(p).y > 0.6:
+		_sans_arret = true  # déjà sur la rampe : il continue
+		return
+	while heros_vivant(p) and is_instance_valid(_phare) and not _pied_atteint and p._temps - depuis < PIED_S and _ici(p).y <= 0.6:
+		_monter(p)
+		await p.physics_frame
+	_jusqu_au_pied = false
+	lacher(p)
+	if not heros_vivant(p) or not is_instance_valid(_phare):
+		return
+	var pied: Vector3 = _phare.to_global(_le_pied_de_derriere())
+	p._noter("phare, sommet : %s le pied de la rampe en %d s ; il nettoie à %d m de là" % ["devant" if _pied_atteint else "PAS devant",
+		roundi(p._temps - depuis), roundi(NETTOIE_M)])
+	depuis = p._temps
+	var abattus := 0
+	while heros_vivant(p) and p._temps - depuis < NETTOIE_S:
+		battement(p, "phare, il nettoie le pied de la rampe, %d abattus" % abattus)
+		if vivant(cible) and not sans_effet(p):
+			rester = false
+			frapper(p)
+		else:
+			if cible != null and not vivant(cible) and not _laisses.has(cible):
+				abattus += 1
+			cible = null
+			var lui := ennemi_menacant(p, NETTOIE_M, false, pied)
+			if lui == null:
+				break
+			viser(p, lui, "au pied de la rampe, éveillé à %.0f m d'elle" % (lui.global_position - pied).length())
+		await p.physics_frame
+	lacher(p)
+	cible = null
+	p._noter("phare, sommet : pied nettoyé en %d s, %d abattus, %d laissés ; vie %d / %d" % [roundi(p._temps - depuis), abattus,
+		_laisses.size(), vie(p), vie_max(p)])
+	if heros_vivant(p) and p.has_method("_manger_s_il_faut"):
+		await p._manger_s_il_faut()
+	_pv = vie(p)
+	_sans_arret = true
+
+
+func _le_pied_de_derriere() -> Vector3:
+	var depart := deg_to_rad(float(_phare.reglages["rampe"]["depart_deg"]))
+	var pied := Vector3(cos(depart), 0.0, sin(depart)) * float(_phare.reglages["rampe"]["rayon_m"])
+	return pied - Vector3(-sin(depart), 0.0, cos(depart)) * 3.0
+
+
 # --- La rampe ---------------------------------------------------------------------
 
 func _ici(p) -> Vector3:
@@ -97,7 +162,7 @@ func _monter(p) -> bool:
 	var la := _ici(p)
 	var sur_la_rampe := la.y > 0.6
 	battement(p, "phare, sommet : %.1f m de haut, %.1f m de l'axe, %s" % [la.y, _a_plat(la).length(), _dit])
-	if _se_defendre(p, sur_la_rampe):
+	if (not _sans_arret or not sur_la_rampe) and _se_defendre(p, sur_la_rampe):
 		return true
 	if vivant(cible):
 		lacher(p)
@@ -126,6 +191,10 @@ func _monter(p) -> bool:
 		var angle_avant := atan2(avant.z, avant.x)
 		var ecart := wrapf(angle_avant - angle, -PI, PI)
 		var loin := _a_plat(la).length()
+		if _jusqu_au_pied and _a_plat(la - avant).length() < 2.0:
+			_pied_atteint = true
+			lacher(p)
+			return true
 		if _a_plat(la - avant).length() < 1.2 or (_a_plat(la - avant).dot(montee) > -0.3 and _a_plat(la - pied).length() < 3.5):
 			_dire(p, "au pied de la rampe, il y monte")
 			vise = pied + montee * 3.0
