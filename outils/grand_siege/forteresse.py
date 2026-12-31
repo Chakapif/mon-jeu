@@ -110,9 +110,9 @@ def pan_de_mur(nom, graine, poste=False, escalier_a=0, poterne=None, merlonne=Tr
 		parapet(P, -d, d, -EP / 2 + .3, H, trous=((-1.1, 1.1),) if poste else ())
 	trou = {-1: ((-d, -d + 2.0),), 1: ((d - 2.0, d),)}.get(escalier_a, ())
 	parapet(P, -d, d, EP / 2 - .2, H, trous=trou, haut=.55, ep=.4, creneles=False)
-	for x in (-4.6, 4.6):  # des fentes de tir, noires
+	for x in (-4.6, 4.6):  # les fausses fentes d'avant, bouchées : leur tirage au sort seulement
 		if poterne is None or abs(x - poterne) > 1.6:
-			meurtriere(P, x, 4.6, -EP / 2 - .02, -1)
+			fente_jetee(x, 4.6, -EP / 2 - .02, -1)
 	return lier(P, coulures=((H, 3.6), (4.6, 2.0)), y_sol=-3.0), P
 
 
@@ -162,18 +162,42 @@ def escalier_de_pierre(nom, sens, graine=31, voute=None):
 	return lier(P, coulures=((H, 3.0),)), P
 
 
-def _tour_de_porte(graine):
+# La salle des tours de la porte, à la hauteur du chemin de ronde. PROVISOIRE : mesures à juger en jeu.
+SALLE_X, SALLE_Z, SALLE_H = 1.3, (-1.75, 1.4), 2.7  # sa demi-largeur, son devant et son fond, sa hauteur
+PORTE_SALLE = (.1, 1.3, 2.3)                         # sa porte, côté passage : de z à z, et sa hauteur
+
+
+def _tour_de_porte(graine, s):
+	"""s : le côté de la grande porte où elle est (-1 ou 1). Au niveau du chemin de ronde, une salle : on y entre par
+	le dessus de la porte, et l'on tire par deux meurtrières, devant (vers l'armée) et de flanc (le long du mur)."""
 	R.seed(graine)
 	P = Piece("tour")
 	X, Z, haut = 4.0, AVANCEE + .8, H + 4.2
 	fut(P, (0, -SOUS, 0), X, Z, SOUS + haut, .2, base=0)
 	boite(P, (0, -SOUS, -.1), (X + .4, SOUS + 1.4, Z + .5), "moellon", sub=(5, 5, 6), bruit=.12, fruit=.1, faces="xXzY", taille=.9, uvd=(0, 0))
-	for y in (2.6, 6.4, 10.4):
-		meurtriere(P, 0, y, -Z / 2 + .06 + .012 * (y + SOUS), -1)
+	for y in (2.6, 6.4, 10.4):  # les fausses fentes d'avant : leur tirage au sort seulement
+		fente_jetee(0, y, -Z / 2 + .06 + .012 * (y + SOUS), -1)
 	etais(P, X + .9, Z + .9, X - .3, Z - .3, haut)
 	hourd(P, X + .9, Z + .9, haut, 2.2)
 	toit(P, (0, haut + 2.15, 0), max(X, Z) / 2 + .8, 5.4, k=6)
-	P.choc("CollisionTour", (0, (haut - SOUS) / 2, 0), (X, haut + SOUS, Z))
+	etat = R.getstate()
+	(a, b), x, rentre = SALLE_Z, SALLE_X, .2 * (H + 1 + SOUS) / (SOUS + haut)  # le fruit, à hauteur de tir
+	salle_creuse(P, -x, x, H, H + SALLE_H, a, b)
+	devant = Matrix.Translation((0, H, a)) @ tourne_y(math.pi)
+	flanc = Matrix.Translation((s * x, H, -.4)) @ tourne_y(s * math.pi / 2)
+	cote = Matrix.Translation((-s * x, H, (PORTE_SALLE[0] + PORTE_SALLE[1]) / 2)) @ tourne_y(-s * math.pi / 2)
+	meurtriere_ouverte(P, devant, Z / 2 - rentre - (-a) + .02)
+	meurtriere_ouverte(P, flanc, X / 2 - rentre - x + .02)
+	porte_percee(P, cote, (PORTE_SALLE[1] - PORTE_SALLE[0]) / 2, PORTE_SALLE[2], X / 2 - x + .1)
+	R.setstate(etat)
+	P.choc("CollisionTour", (0, (H - SOUS) / 2, 0), (X, H + SOUS, Z))
+	P.choc("CollisionTour", (0, (H + SALLE_H + haut) / 2, 0), (X, haut - H - SALLE_H, Z))
+	chocs_perces(P, devant, "CollisionTour", -X / 2, X / 2, 0, SALLE_H, Z / 2 - rentre + a + .02, [0])  # jusqu'à la face, pas plus
+	P.choc("CollisionTour", (0, H + SALLE_H / 2, (b + Z / 2) / 2), (X, SALLE_H, Z / 2 - b))
+	cotes = sorted((-s * (a + .4), -s * (b + .4)))  # le flanc, de a à b, dans le repère de sa meurtrière
+	chocs_perces(P, flanc, "CollisionTour", cotes[0], cotes[1], 0, SALLE_H, X / 2 - rentre - x + .02, [0])
+	for z0, z1, y0 in ((a, PORTE_SALLE[0], H), (PORTE_SALLE[1], b, H), (PORTE_SALLE[0], PORTE_SALLE[1], H + PORTE_SALLE[2])):
+		P.choc("CollisionTour", (-s * (x + X / 2) / 2, (y0 + H + SALLE_H) / 2, (z0 + z1) / 2), (X / 2 - x, H + SALLE_H - y0, z1 - z0))
 	return P
 
 
@@ -183,7 +207,7 @@ def grande_porte(nom="porte"):
 	demi, naissance, d = PASSAGE / 2, 3.2, L / 2
 	z0, z1 = -EP / 2 - AVANCEE + 1.0, EP / 2  # le devant et le derrière du passage
 	for s in (-1, 1):
-		P.greffer(_tour_de_porte(42 + s), place(s * (demi + 2.0), 0, -EP / 2 - AVANCEE / 2 + .4))
+		P.greffer(_tour_de_porte(42 + s, s), place(s * (demi + 2.0), 0, -EP / 2 - AVANCEE / 2 + .4))
 		a, b = (-d, -demi - .3) if s < 0 else (demi + .3, d)
 		face_de_mur(P, a, b, -SOUS, H, EP / 2, "Z")
 		boite(P, (s * (demi + .02), -.1, (z0 + z1) / 2), (.04, naissance + .1, z1 - z0), "pierre", faces="x" if s > 0 else "X", sub=(1, 4, 8), bruit=.03, ton=.75)
@@ -215,9 +239,9 @@ def tour_du_bout(nom="tour_du_bout"):
 	X, haut = 9.0, H + 5.0
 	fut(P, (0, -SOUS, 0), X, X, SOUS + haut, .3, base=0)
 	boite(P, (0, -SOUS, 0), (X + .7, SOUS + 1.6, X + .7), "moellon", sub=(10, 5, 10), bruit=.14, fruit=.2, faces="xXzZY", taille=.9, uvd=(0, 0))
-	for y in (3.0, 7.0, 11.0):
+	for y in (3.0, 7.0, 11.0):  # les fausses fentes d'avant : leur tirage au sort seulement
 		for x in (-2.2, 2.2):
-			meurtriere(P, x, y, -X / 2 + .06 + .017 * (y + SOUS), -1)
+			fente_jetee(x, y, -X / 2 + .06 + .017 * (y + SOUS), -1)
 	boite(P, (0, haut - .5, 0), (X + .3, .5, X + .3), "pierre", sub=(9, 1, 9), bruit=.04, faces="xXzZyY", mousse=.15)
 	e = X / 2 - .3
 	merlons(P, -X / 2, X / 2, -e, haut - .02, .6, larg=1.2, vide=.9, haut=1.6)
@@ -252,8 +276,8 @@ def second_mur(nom, graine, herse=False):
 		face_de_mur(P, -d, d, -1.0, H2, -EP2 / 2, "z")
 		boite(P, (0, -1.0, -EP2 / 2 - .2), (L, 2.4, .5), "moellon", sub=(13, 2, 1), bruit=.12, faces="zY", taille=.9, graine=9.0, uvd=(12, 0), calme=au_calme)
 		P.choc("Collision", (0, (H2 - 1) / 2, 0), (L, H2 + 1, EP2))
-		for s in (-1, 1):
-			meurtriere(P, s * 3.4, 3.4, -EP2 / 2 - .02, -1)
+		for s in (-1, 1):  # les fausses fentes d'avant : leur tirage au sort seulement
+			fente_jetee(s * 3.4, 3.4, -EP2 / 2 - .02, -1)
 	dessus(P, -d, d, -EP2 / 2, EP2 / 2, H2)
 	face_de_mur(P, -d, d, H2 - 1.6, H2, EP2 / 2, "Z")
 	parapet(P, -d, d, -EP2 / 2 + .3, H2, haut=.8)
@@ -688,6 +712,14 @@ def ecrire_les_chocs(P):
 				"angle": round(c["angle"], 4)})
 	with open(os.path.join(SORTIE, P.nom + ".json"), "w") as fichier:
 		json.dump(liste, fichier, separators=(",", ":"))
+	# Les meurtrières : forteresse.gd en fait des Marker3D « Meurtriere* » (au sol, au bord de l'ébrasement ; vers le dehors).
+	chemin = os.path.join(SORTIE, P.nom + "_meurtrieres.json")
+	if P.meurtrieres:
+		with open(chemin, "w") as fichier:
+			json.dump([{"lieu": [round(a, 3) for a in lieu], "vers": [round(a, 3) for a in vers]} for lieu, vers in P.meurtrieres],
+				fichier, separators=(",", ":"))
+	elif os.path.exists(chemin):
+		os.remove(chemin)
 
 
 if __name__ == "__main__":
