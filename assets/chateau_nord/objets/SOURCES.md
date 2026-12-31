@@ -37,7 +37,9 @@ couleurs du crâne et de la tête de cerf sont ternies.
 
 ## Le trône de pierre de la grande salle
 
-`trone_de_pierre.glb` est fait ici, par `outils/chateau_nord/trone_de_pierre.py` (blocs, dossier,
-pierres levées, estrade), d'après l'image choisie le 30/12 (sujet « trone-du-nord »). Sa pierre :
-« Rock Boulder Dry », https://polyhaven.com/a/rock_boulder_dry (Dimitrios Savva, Rico Cilliers),
-CC0, images 1K. Les deux braseros devant sont `brasero.glb` (Sky_Hunter, plus haut).
+`trone_de_pierre.glb` et `tentures.glb` sont faits ici, par `outils/chateau_nord/trone_de_pierre.py`
+(blocs, dossier, pierres levées, estrade, marchepied, tentures), d'après l'image choisie le 30/12
+(sujet « trone-du-nord »), sans image à eux : la pierre est celle des murs de la salle
+(`../pierre_sans_uv.tres`, « Japanese Stone Wall », Poly Haven, CC0), la toile des tentures celle des
+étals teinte (`../tenture.tres`, « Hessian 230 », Poly Haven, CC0). Les deux braseros devant sont
+`brasero.glb` (Sky_Hunter, plus haut).
