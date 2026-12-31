@@ -520,7 +520,7 @@ func _tester_le_dragon() -> void:
 	sauvegarde.carte = "essai"
 	var dragon_avant: Dictionary = joueur.dragon
 	var modele := GDScript.new()
-	modele.source_code = "extends Node3D\nvar _pret := true\nvar oeuf: Node3D\nvar dragon: Node3D\nfunc laisser(ou: Vector3) -> void:\n\toeuf = Node3D.new()\n\tadd_child(oeuf)\n\toeuf.global_position = ou\nfunc _feu_le_plus_proche() -> Node3D:\n\treturn self\n"
+	modele.source_code = "extends Node3D\nvar _pret := true\nvar oeuf: Node3D\nvar dragon: Node3D\nvar _prise: Node3D\nfunc laisser(ou: Vector3) -> void:\n\toeuf = Node3D.new()\n\t_prise = oeuf\n\tadd_child(oeuf)\n\toeuf.global_position = ou\nfunc _feu_le_plus_proche() -> Node3D:\n\treturn self\n"
 	modele.reload()
 	var gardien: Node3D = modele.new()
 	gardien.add_to_group("oeuf_de_la_carte")
