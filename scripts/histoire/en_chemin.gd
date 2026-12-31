@@ -9,7 +9,14 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   "donne"          {"potion_vie": 1} : reçu au début, une seule fois par héros ; sac plein, dès
 ##                    qu'il y a une place, tant que l'étape dure ;
 ##   "deja"           une des choses de deja() : déjà fait avant l'étape, elle passe ;
+## Continuer sa route la laisse, d'une de ces façons au moins (test_etapes_qui_attendent) :
 ##   "depasse"        [x, z, rayon] : le héros est déjà à la suite, il l'a laissée ;
+##   "porte"          le monde de l'étape suivante (mondes.json) : il en passe la porte ;
+##   "loin_m"         la suite est sur place : venu à moins de « pres_m », il est reparti plus loin ;
+##   "parle"          à qui parler pour continuer, « parle_dit » : ce qu'il répond (deroulement.gd ;
+##                    sans rien écrire, celui de l'étape suivante, si elle est « parler ») ;
+## Une étape où il faut aller chercher quelque chose (pierre, bois) ne prend ni « depasse » sur son
+## chemin, ni « loin_m » : partir en chercher n'est pas la laisser. Attendre la laisse aussi :
 ##   "laisse_apres_s" secondes passées à moins de « pres_m » (25) de son « lieu » sans la faire :
 ##                    laissée ;
 ##   "dit_laisse"     phrases dites alors.
@@ -25,11 +32,14 @@ var _cle := ""  # <quête>/<étape>, pour la mémoire du monde
 var _sur_place_s := 0.0
 var _veille := 0.0
 var _sac_plein := false
+var _venu := false
 
 
 func _au_debut() -> void:
 	_regle = etape.get("en_chemin", {})
 	_cle = "%s/%s" % [id_quete, id_etape]
+	if _regle.has("porte"):
+		PassageMonde.de(self).parti.connect(_sur_une_porte)
 
 
 func _vivre(delta: float) -> void:
@@ -46,13 +56,23 @@ func _vivre(delta: float) -> void:
 	if plus_loin.size() == 3 and distance_a(Vector3(plus_loin[0], 0.0, plus_loin[1])) <= float(plus_loin[2]):
 		_passer("laissé")
 		return
-	if not _regle.has("laisse_apres_s"):
-		return
 	var lieu: Array = etape.get("lieu", [])
-	if lieu.size() == 3 and distance_a(Vector3(lieu[0], 0.0, lieu[2])) <= float(_regle.get("pres_m", PRES_M)):
+	if lieu.size() != 3 or heros() == null:
+		return
+	var loin := distance_a(Vector3(lieu[0], 0.0, lieu[2]))
+	if loin <= float(_regle.get("pres_m", PRES_M)):
+		_venu = true
 		_sur_place_s += VEILLE_S
-		if _sur_place_s >= float(_regle["laisse_apres_s"]):
+		if _regle.has("laisse_apres_s") and _sur_place_s >= float(_regle["laisse_apres_s"]):
 			_passer("laissé")
+	elif _venu and _regle.has("loin_m") and loin >= float(_regle["loin_m"]):
+		_passer("laissé")
+
+
+# La porte de l'étape suivante, et elle seule : il continue sa route.
+func _sur_une_porte(_qui: Node3D, monde: String) -> void:
+	if monde == str(_regle["porte"]):
+		_passer("laissé")
 
 
 ## Vrai si [param quoi] est déjà fait : l'étape n'a plus rien à demander.
