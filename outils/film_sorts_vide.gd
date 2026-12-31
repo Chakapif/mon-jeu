@@ -94,9 +94,9 @@ func _cadrer() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 50.0
 	_scene.add_child(camera)
-	var devant := _joueur.devant()
-	var cote := devant.cross(Vector3.UP).normalized()
-	var milieu := _joueur.global_position + devant * ECART_M * 0.5
+	var devant: Vector3 = _joueur.devant()
+	var cote: Vector3 = devant.cross(Vector3.UP).normalized()
+	var milieu: Vector3 = _joueur.global_position + devant * ECART_M * 0.5
 	camera.look_at_from_position(milieu + cote * 5.4 - devant * 0.6 + Vector3.UP * 1.7, milieu + Vector3.UP * 1.0)
 	camera.current = true
 	var calque := CanvasLayer.new()

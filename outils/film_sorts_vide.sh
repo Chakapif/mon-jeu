@@ -5,7 +5,7 @@
 sortie=${1:-sortie}; sort=${2:-trait_du_vide}
 images=films_vide
 mkdir -p "$images" "$sortie"
-timeout -s TERM 1500 godot --fixed-fps 30 --path . -s res://outils/film_sorts_vide.gd -- "$images" "$sort"
+timeout -s TERM 2200 godot --fixed-fps 30 --path . -s res://outils/film_sorts_vide.gd -- "$images" "$sort"
 code=$?
 echo "godot : code $code"
 pkill -P $$ godot 2>/dev/null
