@@ -17,6 +17,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const MOUVEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const ECART_RAD := 0.07   # en dessous, il ne tourne plus (comme pilote_alpha.gd, _orienter)
 const CLIC_S := 0.6       # entre deux clics droits sur la même cible
+const RETAPER_S := 0.25   # une case n'est pas retapée plus souvent (une main, pas une machine)
 
 var arbre: SceneTree
 var heros: CharacterBody3D
@@ -29,6 +30,7 @@ var _clic_a := -100.0
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, événement]
 var _le_hud: Node = null
+var _tapes_a := {}        # sort -> dernière fois tapé
 var _route := PackedVector3Array()
 var _route_vers := Vector3.INF
 var _route_a := -100.0
@@ -85,6 +87,8 @@ func tourner_vers(point: Vector3) -> bool:
 	if vers.length() < 0.1:
 		return true
 	var ecart: float = angle_difference(float(heros.get("cap")), atan2(vers.x, vers.z))
+	_voulues.erase("pivoter_gauche")  # le dernier appel de l'image décide
+	_voulues.erase("pivoter_droite")
 	if ecart > ECART_RAD:
 		_voulues["pivoter_gauche"] = true
 	elif ecart < -ECART_RAD:
@@ -103,8 +107,9 @@ func sauter() -> void:
 ## aucune case ne la porte, ou si elle recharge encore (ce que montre son voile).
 func lancer(id_sort: String) -> bool:
 	var case_ := case_de(id_sort)
-	if case_ < 0 or not pret(id_sort):
+	if case_ < 0 or not pret(id_sort) or _temps - float(_tapes_a.get(id_sort, -100.0)) < RETAPER_S:
 		return false
+	_tapes_a[id_sort] = _temps
 	_taper("sort_%d" % (case_ + 1))
 	return true
 
