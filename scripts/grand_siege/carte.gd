@@ -28,6 +28,7 @@ func _enter_tree() -> void:
 	nuit = Nuit.new()
 	add_child(nuit)
 	nuit.add_child(Creux.new())  # le héros resté dans un creux : au journal
+	nuit.add_child(load("res://scripts/grand_siege/derniere_charge.gd").new())  # la dernière charge, avant l'aube
 
 
 func _ready() -> void:

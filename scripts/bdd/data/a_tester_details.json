@@ -120,6 +120,7 @@
 		"siege_breche": {"faire": "Recule vers la cour haute.", "regarder": "Le mur qui tombe."},
 		"siege_herse": {"faire": "Vite, les autres passent dessous.", "regarder": "La herse qui plie."},
 		"siege_porte": {"faire": "Tiens la grande salle, abats le chef.", "regarder": "Le chef est-il assez fort ?"},
+		"siege_derniere_charge": {"faire": "Reste derrière le roi, à cheval, à travers l'armée. Au milieu, tiens.", "regarder": "La traversée, l'encerclement, les cavaliers qui tombent, puis le cor à l'aube."},
 		"siege_charge": {"faire": "Regarde la crête quand le jour se lève.", "regarder": "La charge des cavaliers."},
 		"siege_coffre": {"faire": "Choisis une pièce parmi trois.", "regarder": "La récompense vaut-elle la nuit ?"},
 		"son_cor_des_morts": {"faire": "Clique et écoute le cor des morts.", "regarder": "Fait-il peur ?"},
