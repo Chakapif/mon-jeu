@@ -95,8 +95,9 @@ func maillage(modele: String) -> Mesh:
 	if not _maillages.has(modele):
 		var scene: Node = (load(DOSSIER + modele + ".glb") as PackedScene).instantiate()
 		var forme := (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as ArrayMesh
-		for i in forme.get_surface_count():
-			forme.surface_set_material(i, _matieres[forme.surface_get_material(i).resource_name])
+		for i in forme.get_surface_count():  # un modèle peint garde ses matières (la lanterne de bois)
+			var peinte := forme.surface_get_material(i)
+			forme.surface_set_material(i, _matieres.get(peinte.resource_name, peinte))
 		_maillages[modele] = forme
 		scene.free()
 	return _maillages[modele]
@@ -130,6 +131,7 @@ func lanterne() -> Node3D:
 	var vue := MeshInstance3D.new()
 	vue.name = "Lanterne"
 	vue.mesh = maillage(_lanterne["modele"])
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # un petit objet
 	vue.position = Vector3(_lanterne["ou"][0], _lanterne["ou"][1], _lanterne["ou"][2])
 	var feu := OmniLight3D.new()
 	feu.position = Vector3(0.0, -0.25, -0.24)

@@ -15,6 +15,9 @@
 	"pierres": {
 		"pierre": { "source": "$REMPLACEMENTS_SOURCES/rocks_4_pieces/scene.gltf", "piece": "Object_4", "uv": [0, 0.5, 0.5, 1], "images": "$REMPLACEMENTS_SOURCES/rocks_4_pieces/quart", "copies": [[0, 0, 0, 90]], "min": [-0.191, 0, -0.156], "max": [0.238, 0.24, 0.178], "triangles": 1500, "etirement_max": 1.3 }
 	},
+	"maison": {
+		"lanterne_de_bois": { "source": "$REMPLACEMENTS_SOURCES/wooden_lantern_01/wooden_lantern_01.gltf", "_": "accrochée par son anse là où pendait l'ancienne, le dos au mur, la vitre de face", "copies": [[0, 0, 0, 180]], "min": [-0.111, -0.434, -0.235], "max": [0.111, 0.096, 0.0], "triangles": 900, "etirement_max": 1.05, "cote_images": 512, "format_images": "AUTO" }
+	},
 	"marchands": {
 		"tonneau": { "source": "$REMPLACEMENTS_SOURCES/wine_barrel_01/wine_barrel_01_1k.gltf", "min": [-0.521, 0.006, -0.519], "max": [0.521, 1.352, 0.515], "triangles": 1380, "etirement_max": 1.25 },
 		"caisse": { "source": "$REMPLACEMENTS_SOURCES/wooden_crate_01/wooden_crate_01.gltf", "copies": [[0, 0, 0.1, 0], [0, 0.35, 0, 84]], "min": [-0.412, -0.01, -0.412], "max": [0.412, 0.814, 0.412], "triangles": 390, "etirement_max": 1.15 }

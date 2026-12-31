@@ -22,7 +22,7 @@
 		}
 	},
 	"apercu": {"possible": [0.45, 1.0, 0.45], "refuse": [1.0, 0.22, 0.16], "teinte": 0.45, "opacite": 0.62, "lueur": 0.07},
-	"lanterne": {"modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8},
+	"lanterne": {"modele": "lanterne_de_bois", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8},
 	"matieres": {
 		"bois": {"image": "bois", "metres": [0.9, 1.5], "relief": 1.0},
 		"planches": {"image": "planches", "metres": [2.0, 2.0], "relief": 1.0},

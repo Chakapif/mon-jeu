@@ -53,6 +53,7 @@
 | `nature/tree_stump_02` — « Tree Stump 02 » (https://polyhaven.com/a/tree_stump_02), allégée, à la place de l'ancienne souche (voir `nature/tree_stump_02/SOURCES.md`) | Rob Tuytel, Poly Haven | CC0 | aucune |
 | `objets/tonneau.glb`, `objets/caisse.glb` — « Wine Barrel 01 » et « Wooden Crate 01 » (https://polyhaven.com/a/wine_barrel_01, https://polyhaven.com/a/wooden_crate_01), allégés, à la place des tonneaux et caisses du marché | James Ray Cock, Poly Haven | CC0 | aucune |
 | `objets/pierre_de_rocher.glb` — une pièce de « Rocks (4 pieces) » (https://sketchfab.com/3d-models/rocks-4-pieces-a3db6dd1c31b4c63a8ce372d470bdf5d), allégée, images réduites, la pierre par terre sur la carte d'essai | Kathrin&Christian (https://sketchfab.com/extracrispi) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+| `maison/lanterne_de_bois.glb` — « Wooden Lantern 01 » (https://polyhaven.com/a/wooden_lantern_01), allégée, la lanterne près des portes de la maison sur la carte d'essai | James Ray Cock, Poly Haven | CC0 | aucune |
 | `metiers/marteau_forge.glb` — « Cross Pein Hammer » (https://polyhaven.com/a/cross_pein_hammer), images réduites | Tics, Poly Haven | CC0 | aucune |
 | `metiers/couteau.glb` — « Machete » (https://polyhaven.com/a/machete), lame raccourcie | Poly Haven | CC0 | aucune |
 | `metiers/enclume.glb` et `metiers/foyer.glb` — « Anvil », « Log 02 », « Stone Fire Pit », habillés ou réduits (voir `metiers/SOURCES.md`) | The Base Mesh ; Sebastian Platen, Poly Haven | CC0 | aucune |

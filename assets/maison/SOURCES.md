@@ -18,5 +18,9 @@ converties en WebP par `outils/maison/matieres.py` ; `*_relief` : format OpenGL.
 drap et oreiller repeints en lin usé. `couverture.glb` : faite pour le jeu, avec les laines de `assets/objets/matieres`
 (« Hessian 380 », Poly Haven, CC0). Les deux par `python3 outils/maison/literie.py <lit.glb d'origine>`.
 
+`lanterne_de_bois.glb` : « Wooden Lantern 01 » de James Ray Cock, https://polyhaven.com/a/wooden_lantern_01, en CC0 1.0
+(auteur et licence lus sur Poly Haven le 31 décembre 2026). Allégée de 8 321 à 900 triangles, images réduites à 512,
+accrochée par son anse là où pendait l'ancienne `lanterne.glb` (qui reste) : `outils/remplacements/objets.py`.
+
 Refaire : `python3 outils/maison/matieres.py <photos 1k>`, puis `python3 outils/maison/fabriquer.py`
 (numpy et Pillow). Tailles des images et couleurs : `scripts/bdd/data/habits_maison.json`.

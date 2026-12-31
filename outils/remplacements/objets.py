@@ -3,6 +3,7 @@
 # cap en degrés, pour en empiler plusieurs), « triangles » au plus par copie, et la boîte de l'ancien (« min », « max »,
 # repère du jeu) que le remplaçant remplit, sans s'étirer de plus de « etirement_max » d'un axe à l'autre. « piece » : ne garder
 # que cette maille, avec « uv » (son carré sur la planche d'images) et « images » (ce carré, recadré par recadre.py).
+# « cote_images » : réduire les images à ce côté ; « format_images » : AUTO garde le PNG (une vitre et sa transparence).
 # blender -b -P objets.py -- modeles.json marchands sortie
 import bpy, json, math, os, sys
 import numpy as np
@@ -70,8 +71,11 @@ def faire(nom, r):
     for mat in o.data.materials:
         if mat: mat.name = nom
     tri = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if 'cote_images' in r:  # un petit objet n'a pas besoin d'images de 1 024
+        for i in bpy.data.images:
+            if i.size[0] > r['cote_images']: i.scale(r['cote_images'], r['cote_images'])
     bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, nom + '.glb'), export_format='GLB', use_selection=False,
-        export_image_format='JPEG', export_jpeg_quality=88, export_yup=True, export_apply=True, export_animations=False)
+        export_image_format=r.get('format_images', 'JPEG'), export_jpeg_quality=88, export_yup=True, export_apply=True, export_animations=False)
     q = np.array([v.co[:] for v in o.data.vertices]); q = np.c_[q[:, 0], q[:, 2], -q[:, 1]]
     print('REMPLACANT', nom, 'triangles', n0, '->', tri, 'boîte', q.min(0).round(3), q.max(0).round(3), 'ancienne', cmi, cma, flush=True)
 
