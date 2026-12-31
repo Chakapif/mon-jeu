@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_decoincer.gd
 ## Sur la carte d'essai, au vrai contrôleur (la touche « avancer » tenue) : le héros marche, et
-## des blocs posés pour l'essai le prennent de tous côtés ; il doit revenir, 2 m au plus, en
+## un enclos de lisses serré, posé pour l'essai, le prend de tous côtés ; il doit revenir, 2 m au plus, en
 ## arrière sur son chemin, avec sa ligne au journal. Pris de même avec une porte refermée
 ## derrière lui : il reste de son côté. Pris avec un ennemi au contact : rien. Poussant un mur
 ## de face, exprès, ou le longeant de biais : rien.
@@ -44,7 +44,7 @@ func _lancer() -> void:
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 		if ennemi is Node3D and ennemi.global_position.distance_to(_joueur.global_position) < 60.0:
-			ennemi.global_position += Vector3(400.0, 0.0, 0.0)  # loin des essais : un ennemi proche l'éteint
+			ennemi.global_position += Vector3(0.0, 80.0, 0.0)  # au-dessus des essais : un ennemi proche l'éteint
 	_verifier(_joueur.has_node("Decoincer"), "le filet est sur le héros")
 	await _pris()
 	await _pris_porte_fermee()
@@ -78,12 +78,17 @@ func _mur(centre: Vector3, taille: Vector3, tour := 0.0) -> StaticBody3D:
 	return corps
 
 
-# Quatre blocs qui se chevauchent sur lui, chacun le contenant : il ne peut aller nulle part,
-# et rien ne l'en sort de lui-même. Ses rayons partent du dedans des blocs : ils ne les voient pas.
+# Un enclos de lisses serré sur lui (1 cm de jeu) : il ne peut aller dans aucun sens, et voit
+# son chemin entre les lisses, aux pieds, à la taille, à la tête. Des blocs pleins ne vont pas :
+# le moteur l'en sort de lui-même.
 func _prendre(c: Vector3) -> Array[StaticBody3D]:
-	var y := c.y + 1.1
-	return [_mur(Vector3(c.x, y, c.z - 0.2), Vector3(1.2, 2.8, 0.8)), _mur(Vector3(c.x, y, c.z + 0.2), Vector3(1.2, 2.8, 0.8)),
-		_mur(Vector3(c.x - 0.2, y, c.z), Vector3(0.8, 2.8, 1.2)), _mur(Vector3(c.x + 0.2, y, c.z), Vector3(0.8, 2.8, 1.2))]
+	var lisses: Array[StaticBody3D] = []
+	var bord := 0.35 + 0.01 + 0.03
+	for haut: float in [0.6, 1.2]:
+		for cote: float in [-1.0, 1.0]:
+			lisses.append(_mur(c + Vector3(0.0, haut, cote * bord), Vector3(0.84, 0.2, 0.06)))
+			lisses.append(_mur(c + Vector3(cote * bord, haut, 0.0), Vector3(0.06, 0.2, 0.84)))
+	return lisses
 
 
 # Il marche une seconde vers -z, puis est pris, la touche toujours tenue, au plus 5 s.
@@ -119,8 +124,8 @@ func _pris() -> void:
 	var fin: Dictionary = await _marcher_puis_prendre(Vector3.ZERO, func(_c: Vector3) -> Array: return [])
 	var ligne: String = fin["ligne"]
 	var dz: float = fin["apres"].z - fin["pris_en"].z
-	_verifier("remis" in ligne and "MurDEssai" in ligne, "pris : remis, au journal, avec les blocs touchés")
-	_verifier(dz > 0.6 and dz < 2.2, "en arrière sur son chemin, hors des blocs (%.2f m)" % dz)
+	_verifier("remis" in ligne and "MurDEssai" in ligne, "pris : remis, au journal, avec les lisses touchées")
+	_verifier(dz > 0.6 and dz < 2.2, "en arrière sur son chemin, hors de l'enclos (%.2f m)" % dz)
 
 
 func _pris_porte_fermee() -> void:
@@ -138,19 +143,20 @@ func _pris_porte_fermee() -> void:
 
 func _pris_ennemi_au_contact() -> void:
 	print("-- pris, un ennemi au contact --")
-	var ennemi: Node3D = null
-	for e in get_nodes_in_group("ennemis"):
-		if e is Node3D:
-			ennemi = e
-			break
-	if ennemi == null:
+	var pris := [null, Vector3.ZERO]
+	var fin: Dictionary = await _marcher_puis_prendre(Vector3(6.0, 0.0, 0.0), func(c: Vector3) -> Array:
+		for e in get_nodes_in_group("ennemis"):
+			if e is Node3D and is_instance_valid(e):
+				pris[0] = e
+				pris[1] = e.global_position
+				e.global_position = c + Vector3(1.0, 0.0, 0.0)
+				break
+		return [])
+	if pris[0] == null:
 		_verifier(false, "un ennemi sur la carte d'essai, pour l'essai")
 		return
-	var avant := ennemi.global_position
-	var fin: Dictionary = await _marcher_puis_prendre(Vector3(6.0, 0.0, 0.0), func(c: Vector3) -> Array:
-		ennemi.global_position = c + Vector3(1.0, 0.0, 0.0)
-		return [])
-	ennemi.global_position = avant
+	if is_instance_valid(pris[0]):
+		pris[0].global_position = pris[1]
 	_verifier(fin["ligne"] == "", "en combat, rien ne se passe")
 	_verifier(fin["apres"].distance_to(fin["pris_en"]) < 0.5, "il n'a pas été déplacé")
 
