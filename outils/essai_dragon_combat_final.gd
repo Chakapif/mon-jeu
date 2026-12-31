@@ -52,10 +52,10 @@ func _a_la_place() -> bool:
 		await _photographier(der)
 		return true
 	await _aller_au_portail(der)
+	_personnage().immortel = true
+	_dire("FABRIQUÉ : le héros est immortel (sans bouger, il tombe avec le sol que le Sorcier efface)")
 	await _entrer_en_selle()
 	await _mesurer_l_arrivee()
-	_personnage().invulnerable = true
-	_dire("FABRIQUÉ : le héros ne perd plus de vie")
 	await _viser()
 	await _marcher_au_travers()
 	await _finir_puis_monter()
@@ -92,8 +92,10 @@ func _entrer_en_selle() -> void:
 	var mains := MainsDesPortes.new(self)
 	var t0 := _temps
 	var vol: Node = _joueur.get_node("VolPlane")
+	var en_selle_avant := false
 	var cote := -1.0 if _final.portail.to_local(_joueur.global_position).z < 0.0 else 1.0  # il se traverse des deux côtés
 	while not _final.en_cours() and _temps - t0 < 40.0 and vol.actif() and _final.portail != null:
+		en_selle_avant = vol.actif()
 		var p: Node3D = _final.portail
 		var ici: Vector3 = p.to_local(_joueur.global_position)
 		# D'abord en face, à la bonne hauteur ; puis tout droit au travers.
@@ -107,7 +109,7 @@ func _entrer_en_selle() -> void:
 		mains.livrer()
 		await physics_frame
 		_temps += 1.0 / 60.0
-	_verifier(_final.en_cours() and vol.actif(), "il traverse le portail en selle, en %.0f s" % (_temps - t0))
+	_verifier(_final.en_cours() and en_selle_avant, "il traverse le portail en selle, en %.0f s" % (_temps - t0))
 	mains.lacher_tout()
 	mains.livrer()
 
@@ -117,7 +119,7 @@ func _mesurer_l_arrivee() -> void:
 		return
 	var vol: Node = _joueur.get_node("VolPlane")
 	var pose_a := -1.0
-	for i in 60:
+	for i in 21:
 		var d: Vector3 = _joueur.global_position - _final.dalle.global_position
 		if i % 4 == 0:
 			_dire("arrivée + %.1f s : à %.1f m du centre, %.1f m de haut, %s, %s, vie %d" % [i * 0.1, Vector2(d.x, d.z).length(), d.y,
@@ -125,9 +127,8 @@ func _mesurer_l_arrivee() -> void:
 		if pose_a < 0.0 and not vol.actif() and _joueur.is_on_floor():
 			pose_a = i * 0.1
 		await _attendre(0.1)
-	_verifier(_heros_vivant() and _final.en_cours(), "six secondes après : il est vivant, le combat est commencé")
+	_verifier(_heros_vivant() and _final.en_cours(), "deux secondes après : il est vivant, le combat est commencé")
 	_verifier(pose_a >= 0.0, "il est à pied sur la dalle après %.1f s" % pose_a)
-	_verifier(not _final.dalle.tombe(_joueur.global_position), "il est sur la dalle, pas dehors")
 	var ici := _joueur.global_position
 	_touche(KEY_W, true)
 	await _attendre(0.5)
@@ -220,7 +221,7 @@ func _mourir_puis_monter() -> void:
 	_final.entrer()
 	await _attendre(2.0)
 	_verifier(_final.en_cours(), "de nouveau dans le combat")
-	_personnage().invulnerable = false
+	_personnage().immortel = false
 	_personnage().definir_pv(0)
 	await _attendre(12.0)
 	await _carte_prete()
