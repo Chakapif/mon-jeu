@@ -4,8 +4,7 @@
 [ext_resource type="Material" path="res://assets/metiers/os.tres" id="2"]
 [ext_resource type="Material" path="res://assets/metiers/moelle_noire.tres" id="3"]
 
+; Le modèle n'a qu'un nœud : c'est lui, la racine, qui prend la matière.
 [node name="moelle_noire" instance=ExtResource("1")]
-
-[node name="Os" parent="." index="0"]
 surface_material_override/0 = ExtResource("2")
 surface_material_override/1 = ExtResource("3")

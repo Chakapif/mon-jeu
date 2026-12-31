@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" path="res://assets/metiers/os_foudroye.glb" id="1"]
 [ext_resource type="Material" path="res://assets/metiers/os_foudroye.tres" id="2"]
 
+; Le modèle n'a qu'un nœud : c'est lui, la racine, qui prend la matière.
 [node name="os_foudroye" instance=ExtResource("1")]
-
-[node name="Os" parent="." index="0"]
 surface_material_override/0 = ExtResource("2")
