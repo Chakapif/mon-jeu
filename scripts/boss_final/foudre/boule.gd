@@ -12,6 +12,7 @@ signal touche(joueur: Node3D)
 ## Dans tous les cas, une seule fois, quand elle n'est plus là.
 signal finie
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
 const ARCS := preload("res://scripts/boss_final/foudre/boule.gdshader")
@@ -105,6 +106,7 @@ func _physics_process(delta: float) -> void:
 			paree.emit(joueur)
 		else:
 			touche.emit(joueur)
+			CoupDore.toucher(joueur, "boule", "Élémentaire de foudre", false)
 		_finir()
 		return
 

@@ -995,6 +995,7 @@ func attaque() -> int:
 
 
 # Un tir au bon moment, pas une rafale : le coup doré éclate avant de s'abattre.
+# Ce n'est pas un coup doré qui blesse ici : celui de l'ennemi étourdit dans coup_annonce.gd (CoupDore).
 func _tirer_sur_l_or(ennemi: Node3D) -> void:
 	var coup := ennemi.get_node_or_null(CoupAnnonce.NOM)
 	if coup == null or not coup.detourner(reglages["tir_sur_l_or"]["fenetre_s"]):
