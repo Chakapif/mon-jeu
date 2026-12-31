@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : deux « decor » (scripts/histoire/acte4/) : le_nord_s_endort.gd de la fin de Morvan jusqu'au retour de l'image (fait:fin_eteinte), puis apres_la_fin.gd pour toujours (l'eau claire, les squelettes assis, la forteresse presque vide, le mur). Choix provisoires : places et durées (« reglages »), le vide qui tue en « vide_s », la lueur de Maëlle qui décide du dernier nom, « restent », l'image qui revient après « noir_s ».",
+	"_etat": "branché : deux « decor » (scripts/histoire/acte4/) : le_nord_s_endort.gd de la fin de Morvan jusqu'au retour de l'image (fait:fin_eteinte), puis apres_la_fin.gd pour toujours (l'eau claire, les squelettes assis, la forteresse presque vide, le mur). Choix provisoires : places et durées (« reglages »), le vide qui tue en « vide_s », la lueur de Maëlle qui décide du dernier nom, « restent », l'image qui revient après « noir_s ». Après la fin, une fois : une étoile tombe loin du héros, avec son gardien (etoile_apres_la_fin.gd, pluie_d_etoiles.gd), « etoile_apres_s » après le retour de l'image, le héros libre ; l'horloge du monde fait les suivantes. Choix provisoire. Après la fin, le chauffeur du train reste à la gare et Aldric à son arène, loin de la forteresse (« restent ») : la carte de jeu et les créatures restent atteignables. Choix provisoire.",
 	"titre": "Le Nord s'endort",
 	"acte": 4,
 	"lieu": "le lac, à l'aube",
@@ -30,7 +30,9 @@
 		"silence_s": 3.0,
 		"referme_s": 4.0,
 		"restent": [
-			"isaure"
+			"isaure",
+			"pnj_chauffeur",
+			"aldric"
 		],
 		"lueur_m": 2.0,
 		"mur": [
@@ -57,7 +59,8 @@
 			],
 			"cap_deg": 200.0,
 			"taille": 0.92
-		}
+		},
+		"etoile_apres_s": 30.0
 	},
 	"etapes": [
 		{
@@ -195,6 +198,13 @@
 			"script": "res://scripts/histoire/acte4/apres_la_fin.gd",
 			"si": {
 				"fait:fin_eteinte": true
+			}
+		},
+		{
+			"script": "res://scripts/histoire/acte4/etoile_apres_la_fin.gd",
+			"si": {
+				"fait:fin_eteinte": true,
+				"non:vu:etoile_apres_la_fin": true
 			}
 		}
 	],

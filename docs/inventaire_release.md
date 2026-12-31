@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**146 choses : 104 sur le chemin de l'histoire, 12 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**147 choses : 105 sur le chemin de l'histoire, 12 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -193,6 +193,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
+| La pluie d'étoiles, son gardien et le fer d'étoile | 18 — après la fin (décor etoile_apres_la_fin) | dans l'histoire | par la quête 18 — L'horloge du monde en fait tomber une toutes les 8 à 15 min, loin du héros ; après la fin de l'histoire, une tombe d'elle-même, une fois (quête 18, décor). Choix provisoire. |  |
 | Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
 | La maison attaquée | 12 — nuit | dans l'histoire | par la quête 12 — La nuit d'après, les derniers morts du siège la trouvent. |  |
 | L'orage des îles | 13 — pendant Cethiel, la foudre ferme les îles : l'orage pèse sur elles, vu en passant | dans l'histoire | par la quête 13 — La barrière de foudre fermée (evenement_manche.gd), l'orage se lève (orage_des_iles.gd) ; ouverte à la mort de Cethiel, il se dissipe. Ligne « À tester » : orage_des_iles. |  |

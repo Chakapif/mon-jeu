@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/pluie_d_etoiles.gd" id="1_pluie"]
+
+[node name="PluieDEtoiles" type="Node3D"]
+script = ExtResource("1_pluie")

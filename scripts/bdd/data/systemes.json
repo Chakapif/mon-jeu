@@ -158,6 +158,7 @@
 	"effets_dragons": false,
 	"vol_naturel": false,
 	"dragon_nomme": false,
+	"pluie_d_etoiles": false,
 	"rochers_roulants": false,
 	"lieu_orages": false,
 	"lieu_sorcier": false,
