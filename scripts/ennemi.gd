@@ -56,6 +56,7 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const Nage := preload("res://scripts/nage.gd")
@@ -1318,6 +1319,8 @@ func _prevoir_retour() -> void:
 
 # Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
 func _laisser_butin() -> void:
+	if _laisser_butin_fixe(float(Catalogue.reglages_butin()["duree_cadavre_butin"]), 0.9):
+		return
 	var joueur := get_node_or_null("/root/Joueur")
 	var objets: Array = []
 	if joueur != null and not _tenue_deja_par_terre():
@@ -1335,6 +1338,24 @@ func _laisser_butin() -> void:
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
+
+
+## Butin sans hasard (gains_fixes.gd) : ce qu'il laisse est écrit dans butin.json, sans
+## tirage. Vrai si c'est le cas (même s'il ne laisse rien) : le tirage n'a pas lieu.
+func _laisser_butin_fixe(duree: float, hauteur: float) -> bool:
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur == null or not GainsFixes.actif():
+		return false
+	var objets := GainsFixes.d_un_ennemi(joueur, donnees)
+	var debug := get_node("/root/Debug")
+	debug.noter("butin", "%s laisse, sans hasard : %s" % [debug.id_et_lieu(self), GainsFixes.decrire(objets)])
+	if objets.is_empty():
+		return true
+	butin = objets.pop_front()
+	autres_butins = objets
+	duree_cadavre = duree
+	_marquer_butin(hauteur)
+	return true
 
 
 # Une tenue qui attend sur un corps suffit : la première est garantie, pas dix.

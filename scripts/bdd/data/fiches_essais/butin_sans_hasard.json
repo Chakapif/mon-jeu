@@ -1,0 +1,21 @@
+{
+	"id": "butin_sans_hasard",
+	"nom": "Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros",
+	"description": "Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre donne toujours la même chose, écrite dans butin.json, tant que ce héros ne l'a pas ramassée : chaque objet est gagné quand il est pris, pas quand le boss meurt ; un nouveau héros, après une mort, peut tout regagner. Un ennemi ordinaire laisse toujours {butin.json:sans_hasard.ennemi_ordinaire.pieces} pièces, une potion toutes les {butin.json:sans_hasard.ennemi_ordinaire.potion_toutes_les} victoires, et son arme blanche tant que le héros n'en a pas. Choix provisoires (issue #9, docs/conception/2026-12-30-butin-sans-hasard.md).",
+	"ou": "Partout sur la carte d'essai et au grand siège.",
+	"lieu": null,
+	"comment": "Battre Garm : son écu bleu. Le ramasser, le rebattre : rien. Le laisser sur le corps : il revient au combat suivant. Ouvrir le coffre du départ, revenir : il reste ouvert et vide. Un nouveau héros les regagne. Tout s'écrit au journal.",
+	"trace": "\\[butin\\] sans hasard, gagné une fois par ce héros",
+	"reglages": [
+		{
+			"nom": "ce que donne chaque source",
+			"fichier": "scripts/bdd/data/butin.json",
+			"cle": "sans_hasard"
+		}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Copier « sans_hasard » de essai/butin.json dans butin.json, avec les sources de la carte de jeu.",
+	"noeud": "",
+	"systeme": ""
+}

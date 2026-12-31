@@ -28,6 +28,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Runes := preload("res://scripts/runes_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -773,7 +774,11 @@ func _s_ecraser() -> void:
 			_sol_chute.z - _depart_chute.origin.z).length()])
 	var gains: Dictionary = reglages["butin"]
 	cible.apparence = _dragon.corps()
-	cible.laisser(Butin.du_boss(gains, tirage))
+	if GainsFixes.actif():  # sans hasard : sa pièce, une seule fois par héros (ennemi:vorndrak)
+		var fixes := GainsFixes.gagner(get_node("/root/Joueur"), "ennemi:vorndrak")  # il l'écrit au journal
+		cible.laisser({} if fixes.is_empty() else fixes[0])
+	else:
+		cible.laisser(Butin.du_boss(gains, tirage))
 	cible.duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre_s"])
 	_fin_du_corps = cible.duree_cadavre
 	cible.butin_pris.connect(_sur_fouille)
