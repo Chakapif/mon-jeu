@@ -211,6 +211,36 @@ class Oreille extends Logger:
 		return vues
 
 
+## joueurs=1 : la version des joueurs (scripts/livraison/joueurs.gd), comme dans test_version_joueurs.gd.
+## Dès _init, avant que Godot pose les scripts communs : le catalogue se lit une fois, ensuite.
+var _version_joueurs: GDScript = null   # gardé ici, sinon le repère se perd avec le script
+
+
+func _init() -> void:
+	if "joueurs=1" in OS.get_cmdline_user_args():
+		_version_joueurs = load("res://scripts/livraison/joueurs.gd")
+		_version_joueurs.force = 1
+
+
+## La preuve que ce départ jouait bien la version des joueurs, lue dans le jeu une fois la carte ouverte.
+func _dire_la_version() -> void:
+	if _version_joueurs == null:
+		_noter("VERSION | la nôtre, avec nos outils (sans joueurs=1)")
+		return
+	var restes := PackedStringArray()
+	for nom: String in _version_joueurs.donnees().get("systemes_eteints", []):
+		if Catalogue.systeme_actif(nom):
+			restes.append("système " + nom)
+	for chemin: String in _version_joueurs.donnees().get("noeuds_retires", []):
+		if current_scene.has_node(chemin):
+			restes.append("nœud " + chemin)
+	var eteints: PackedStringArray = _version_joueurs.eteints
+	if not _version_joueurs.actif() or eteints.is_empty() or not restes.is_empty():
+		_arreter_tout("PILOTE", "joueurs=1 demandé, mais ce n'est pas la version des joueurs : %s" % [", ".join(restes) if not restes.is_empty() else "repère absent au chargement du catalogue"])
+		return
+	_noter("VERSION | des joueurs ; systèmes éteints : %s" % ", ".join(eteints))
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -427,6 +457,7 @@ func _lancer() -> void:
 		Horloge.imposee = 1  # comme test_histoire_acte1b.gd
 		_noter("horloge du monde : elle tourne, comme en jeu (imposee = 1)")
 	await _ouvrir_la_carte()
+	_dire_la_version()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
 	_pas_su = plan.get("pas_su", {})

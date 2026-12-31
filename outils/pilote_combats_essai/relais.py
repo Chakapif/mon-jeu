@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """relais.py <partie.json, ou « neuve »> <dernière quête> <à la fois>
 STRICT=1 : toutes les étapes se jouent (etapes=toutes), et une seule pas faite : « FINI, MAIS PAS RÉUSSI ».
+JOUEURS=1 : la version des joueurs, sans nos outils (joueurs=1) ; chaque départ écrit « VERSION | des joueurs ;
+systèmes éteints : … », et s'arrête si ce n'est pas elle.
 
 La chaîne par relais : plusieurs exemplaires jouent la même quête depuis la même partie, héros réel,
 sans aucune commande. Le premier qui la passe donne sa partie enregistrée aux autres, pour la suivante.
@@ -12,7 +14,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 120))
 os.makedirs("essais", exist_ok=True)
@@ -40,6 +42,7 @@ BUT = rang(derniere + "_")
 if BUT == (0, ""):
     sys.exit(f"dernière quête inconnue : {derniere}")
 STRICT = os.environ.get("STRICT", "") == "1"
+JOUEURS = os.environ.get("JOUEURS", "") == "1"
 tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
 if NEUVE:
     tete["f"] = tete["debut"] = "neuve"
@@ -62,7 +65,7 @@ def lancer(n):
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
-                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
     dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])})")
