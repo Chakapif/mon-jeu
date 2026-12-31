@@ -1,9 +1,31 @@
 {
 	"_": "La version des joueurs (scripts/livraison/joueurs.gd) : ce qui reste dans nos coulisses. Un seul interrupteur, le repère « joueurs » posé à l'export (outils/livraison/presets.cfg) ; chez nous rien ne change. Choix provisoire (31/12) : la liste ci-dessous.",
 	"_systemes_eteints": "Éteints sur toutes les cartes, même si F1 ou une donnée les allume : les commandes (terminal et ce qui s'y branche), la porte de l'assistant, les outils de F1, la galerie des modèles, le compteur d'images.",
-	"systemes_eteints": ["terminal", "actions_essai", "valeurs_en_direct", "maquette", "commandes_groupees", "f1_lancer", "choix_allumes", "chat_lisible", "galerie", "affiche_fps"],
+	"systemes_eteints": [
+		"terminal",
+		"actions_essai",
+		"valeurs_en_direct",
+		"maquette",
+		"commandes_groupees",
+		"f1_lancer",
+		"choix_allumes",
+		"chat_lisible",
+		"galerie",
+		"affiche_fps"
+	],
 	"_noeuds_retires": "Retirés de la carte avant tout _ready (main.gd) : le panneau F1 des essais et la liste « À tester » (F2), carte d'essai et grand siège.",
-	"noeuds_retires": ["Essais/PanneauF1", "Essais/PanneauEssais", "PanneauF1", "PanneauEssais"],
+	"noeuds_retires": [
+		"Essais/PanneauF1",
+		"Essais/PanneauEssais",
+		"PanneauF1",
+		"PanneauEssais"
+	],
 	"_options_refusees": "Options de lancement sans effet chez les joueurs.",
-	"options_refusees": ["--terminal"]
+	"options_refusees": [
+		"--terminal"
+	],
+	"_journal_categories_retirees": "Le journal de partie, sur le disque du joueur, ne les écrit pas : « arbre » nommerait chaque nœud de la carte (debug_log.gd).",
+	"journal_categories_retirees": [
+		"arbre"
+	]
 }

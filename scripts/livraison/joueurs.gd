@@ -58,6 +58,19 @@ static func retirer_coulisses(carte: Node) -> PackedStringArray:
 	return retires
 
 
+## Les catégories du journal de partie, sans celles que la version des joueurs n'écrit pas : « arbre »
+## nommerait chaque nœud de la carte, même ce que le joueur n'a pas encore trouvé.
+static func categories_du_journal(categories: Array[String]) -> Array[String]:
+	if not actif():
+		return categories
+	var retirees: Array = donnees().get("journal_categories_retirees", [])
+	var gardees: Array[String] = []
+	for c in categories:
+		if not c in retirees and not (c in ["tout", "all"] and not retirees.is_empty()):
+			gardees.append(c)
+	return gardees
+
+
 ## Faux si [param option] est refusée dans la version des joueurs.
 static func option_permise(option: String) -> bool:
 	return not (actif() and option in donnees().get("options_refusees", []))

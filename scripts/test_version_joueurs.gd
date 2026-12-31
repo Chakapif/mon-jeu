@@ -31,6 +31,11 @@ func _lancer() -> void:
 	VersionJoueurs.eteindre(systemes)
 	_verifier(not systemes["terminal"] and systemes["vagues"], "avec le repère : terminal éteint, le jeu (vagues) reste")
 	_verifier(not VersionJoueurs.option_permise("--terminal"), "avec le repère : --terminal refusé")
+	var categories: Array[String] = ["entrees", "arbre", "perf"]
+	_verifier(VersionJoueurs.categories_du_journal(categories) == ["entrees", "perf"], "avec le repère : le journal n'écrit pas l'arbre des nœuds")
+	VersionJoueurs.force = 0
+	_verifier(VersionJoueurs.categories_du_journal(categories) == categories, "sans le repère : le journal reste tel quel")
+	VersionJoueurs.force = 1
 
 	var connus := {}
 	for chemin in ["res://scripts/bdd/data/systemes.json", "res://scripts/bdd/data/essai/systemes.json"]:
