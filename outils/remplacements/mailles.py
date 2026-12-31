@@ -43,10 +43,11 @@ def rotation(penche, sens, cap):
     return Y @ R
 
 # Le scan n'a pas les proportions de l'ancien. On le tourne, et on le penche d'au plus « penche_max » degrés, jusqu'à ce que
-# sa part hors de terre ressemble le plus à la boîte de l'ancien ; son bord du dessous reste toujours sous terre (y = 0 est
-# le sol de l'ancien modèle). Puis on l'étire, sans dépasser « etirement_max » d'un axe à l'autre : la pierre ne se déforme pas.
+# sa part au-dessus de son bord du dessous ressemble le plus à la boîte de l'ancien ; ce bord reste toujours sous terre
+# (y = 0 est le sol de l'ancien modèle). Puis on l'étire, sans dépasser « etirement_max » d'un axe à l'autre : la pierre ne se déforme pas.
 def ajuster(co, cmi, cma, penche_max, etirement_max):
-    ech = co[::max(1, len(co) // 3000)]; cible = np.array([cma[0] - cmi[0], cma[1], cma[2] - cmi[2]]); mieux = (9e9,)
+    enfoui = 0.5 * cmi[1]  # le bord du dessous, à la moitié de ce que l'ancien avait sous terre : il ne sort pas dans une pente
+    ech = co[::max(1, len(co) // 3000)]; cible = np.array([cma[0] - cmi[0], cma[1] - enfoui, cma[2] - cmi[2]]); mieux = (9e9,)
     for penche in range(0, penche_max + 1, 5):
         for sens in range(0, 360 if penche else 1, 15):
             for cap in range(0, 180, 10):
@@ -55,7 +56,7 @@ def ajuster(co, cmi, cma, penche_max, etirement_max):
                 if k.max() / k.min() < mieux[0] - 1e-3: mieux = (k.max() / k.min(), R, k, (penche, sens, cap))
     _, R, k, angles = mieux; g = np.exp(np.log(k).mean()); k = np.clip(k, g / etirement_max ** .5, g * etirement_max ** .5)
     x = co @ R.T; bord = (BORD_JEU @ R.T)[:, 1].max(); c = (x.max(0) + x.min(0)) / 2
-    depart = np.array([c[0], bord, c[2]]); arrivee = np.array([(cmi[0] + cma[0]) / 2, -0.03 * cma[1], (cmi[2] + cma[2]) / 2])
+    depart = np.array([c[0], bord, c[2]]); arrivee = np.array([(cmi[0] + cma[0]) / 2, enfoui, (cmi[2] + cma[2]) / 2])
     print('POSE penche, sens, cap', angles, 'étirement', (k / k.min()).round(2), flush=True)
     return R, k, depart, arrivee
 

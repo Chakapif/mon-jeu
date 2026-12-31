@@ -10,13 +10,16 @@ extends Node3D
 const POUSSIERE := preload("res://scenes/effets/rocher_poussiere.tscn")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const CHOC := preload("res://scenes/effets/choc_de_terre.tscn")
+## Les rochers qui roulent ; un modèle remplacé (data/remplacements.json) prend sa propre peau.
 const PIERRES := [
-	preload("res://assets/nature/bloc_a.glb"),
-	preload("res://assets/nature/bloc_b.glb"),
-	preload("res://assets/nature/bloc_c.glb"),
+	"res://assets/nature/bloc_a.glb",
+	"res://assets/nature/bloc_b.glb",
+	"res://assets/nature/bloc_c.glb",
 ]
 const PEAU := preload("res://assets/nature/rocher.webp")
 const PEAU_RELIEF := preload("res://assets/nature/rocher_relief.webp")
+const PEAU_REMPLACEE := ["res://assets/nature/namaqua/namaqua.webp", "res://assets/nature/namaqua/namaqua_relief.webp"]
+const Remplacements := preload("res://scripts/remplacements.gd")
 const TERRE := preload("res://assets/matieres/terre.webp")
 const TERRE_RELIEF := preload("res://assets/matieres/terre_relief.webp")
 const Calques := preload("res://scripts/calques.gd")
@@ -29,6 +32,7 @@ const COUPE := [[-1.0, 0.03, 0.0], [-0.72, 0.17, 0.9], [-0.3, 0.05, 1.0], [0.3, 
 const PORTEE_SECOUSSE := 30.0
 
 static var _peau: StandardMaterial3D
+static var _peau_remplacee: StandardMaterial3D
 static var _terre: StandardMaterial3D
 
 var _poussiere: Node3D
@@ -183,7 +187,7 @@ func _creer_la_pierre() -> MeshInstance3D:
 	var pierre := MeshInstance3D.new()
 	pierre.name = "Pierre"
 	pierre.mesh = _maille(_rocher.get_index())
-	pierre.material_override = _matiere_pierre()
+	pierre.material_override = _matiere_pierre(Remplacements.remplace(PIERRES[_rocher.get_index() % PIERRES.size()]))
 	var boite := pierre.mesh.get_aabb()
 	var ronde: Vector3 = Vector3.ONE * _rocher.rayon() * 2.35 / boite.size
 	var moyenne := (ronde.x + ronde.y + ronde.z) / 3.0
@@ -193,13 +197,13 @@ func _creer_la_pierre() -> MeshInstance3D:
 
 
 static func _maille(numero: int) -> Mesh:
-	var modele: Node = PIERRES[numero % PIERRES.size()].instantiate()
+	var modele: Node = (load(Remplacements.chemin(PIERRES[numero % PIERRES.size()])) as PackedScene).instantiate()
 	var maille: Mesh = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	modele.free()
 	return maille
 
 
-static func _matiere_pierre() -> StandardMaterial3D:
+static func _matiere_pierre(remplacee := false) -> StandardMaterial3D:
 	if _peau == null:
 		_peau = StandardMaterial3D.new()
 		_peau.albedo_texture = PEAU
@@ -208,7 +212,11 @@ static func _matiere_pierre() -> StandardMaterial3D:
 		_peau.normal_enabled = true
 		_peau.normal_texture = PEAU_RELIEF
 		_peau.roughness = 1.0
-	return _peau
+		_peau_remplacee = _peau.duplicate()
+		_peau_remplacee.albedo_texture = load(PEAU_REMPLACEE[0])
+		_peau_remplacee.normal_texture = load(PEAU_REMPLACEE[1])
+		_peau_remplacee.albedo_color = Color.WHITE
+	return _peau_remplacee if remplacee else _peau
 
 
 static func _matiere_terre() -> StandardMaterial3D:

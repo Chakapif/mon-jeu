@@ -16,6 +16,7 @@ extends Node3D
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 const NEIGE := preload("res://scripts/lieux/decor/neige_du_lieu.gdshader")
 const DECORS := ["DecorsForest", "ForestFar", "DecorsCollines"]
 const PAS_DU_TAPIS := 2.0   # m
@@ -49,7 +50,7 @@ func sol_ici(x: float, z: float) -> float:
 
 
 func _poser_une(piece: Dictionary, genre: Dictionary, sol: float) -> void:
-	var modele: Node3D = (load(genre["fichier"]) as PackedScene).instantiate()
+	var modele: Node3D = (load(Remplacements.chemin(genre["fichier"])) as PackedScene).instantiate()
 	var mailles: Array[Node] = modele.find_children("*", "MeshInstance3D", true, false)
 	if modele is MeshInstance3D:
 		mailles.push_front(modele)

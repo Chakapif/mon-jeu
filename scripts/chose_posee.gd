@@ -8,6 +8,7 @@ extends Node3D
 
 const Calques := preload("res://scripts/calques.gd")
 const NATURE := "res://assets/nature/"
+const Remplacements := preload("res://scripts/remplacements.gd")
 
 var boite := AABB()  # du dessin, à la taille 1, dans ce repère
 var _faces := PackedVector3Array()
@@ -19,7 +20,7 @@ var _nature := ""  # le nom du modèle dans nature.gd, "" pour les autres
 func _init(fiche: Dictionary) -> void:
 	if fiche["modele"].begins_with(NATURE):
 		_nature = fiche["modele"].get_file().get_basename()
-	var dessin := (load(fiche["modele"]) as PackedScene).instantiate() as Node3D
+	var dessin := (load(Remplacements.chemin(fiche["modele"])) as PackedScene).instantiate() as Node3D
 	add_child(dessin)
 	for vue: MeshInstance3D in dessin.find_children("*", "MeshInstance3D", true, false):
 		if vue.mesh == null:

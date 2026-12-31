@@ -10,6 +10,7 @@ const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PAROI := preload("res://scripts/grand_siege/paroi.gdshader")
 const PIECES := "res://assets/grand_siege/"
+const Remplacements := preload("res://scripts/remplacements.gd")
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/forteresse.json"
 
 static var _chocs := {}  # pièce -> ses formes, lues une fois
@@ -107,7 +108,7 @@ static func poser(parent: Node3D, piece: String, ou: Vector3, angle := 0.0) -> N
 
 ## Le modèle seul, sans collision.
 static func vue(piece: String) -> Node3D:
-	var modele: Node3D = (load(PIECES + piece + ".glb") as PackedScene).instantiate()
+	var modele: Node3D = (load(Remplacements.chemin(PIECES + piece + ".glb")) as PackedScene).instantiate()
 	modele.name = "Modele"
 	return modele
 
