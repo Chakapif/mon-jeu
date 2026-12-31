@@ -3,14 +3,17 @@ extends SceneTree
 ## test_un_titre_a_la_fois.gd — Au début de l'histoire, jamais deux titres l'un sur l'autre
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_un_titre_a_la_fois.gd
-## La carte d'essai, un héros neuf, l'histoire allumée. Pendant les premières secondes,
-## à chaque image : deux textes à l'écran (un Label visible, pas transparent) dont les
-## cadres se croisent, c'est un échec, avec leurs noms, leurs textes et l'heure.
+## La carte d'essai, un héros neuf, l'histoire allumée. Pendant les premières secondes de jeu,
+## à chaque image : deux textes à l'écran (visibles, pas transparents), l'un au moins assez
+## grand pour un titre, dont les lettres se recouvrent plus de RESTE_S, c'est un échec, avec
+## leurs noms, leurs textes et l'heure. Un titre qui passe sur un texte en filant à sa place ne
+## compte pas : il ne s'y écrit pas.
 
-const DUREE_S := 45.0  # après l'ouverture de la carte
-const TAILLE_TITRE := 18  # un titre ; l'autre texte peut être plus petit
+const DUREE_S := 30.0  # de jeu, après l'ouverture de la carte
+const TAILLE_TITRE := 15  # le titre de la quête sous la minimap, ceux du milieu de l'écran
 const TAILLE_MIN := 10
 const OPAQUE := 0.15
+const RESTE_S := 0.3
 
 var _echecs := 0
 var _notes: Array[String] = []
@@ -31,13 +34,15 @@ func _lancer() -> void:
 	change_scene_to_file("res://scenes/essai.tscn")
 	while current_scene == null or not current_scene.is_node_ready():
 		await process_frame
-	var debut := Time.get_ticks_msec()
-	var vus := {}  # paire -> première fois
+	var temps := 0.0
+	var vus := {}  # paire -> ce qu'on a vu, la première fois qu'elle dure
+	var depuis := {}  # paire -> secondes qu'elle dure déjà
 	var images := 0
 	var photo := false
-	while (Time.get_ticks_msec() - debut) / 1000.0 < DUREE_S:
+	while temps < DUREE_S:
 		await process_frame
 		images += 1
+		temps += root.get_process_delta_time()
 		if current_scene == null:
 			continue
 		var textes := _textes_visibles()
@@ -45,17 +50,21 @@ func _lancer() -> void:
 			photo = true
 			print("Au premier titre, les textes à l'écran :")
 			for t in textes:
-				print("  %s « %s » %s, taille %d" % [_nom(t), t.text.left(60), t.get_global_rect(), t.get_theme_font_size("font_size")])
+				print("  %s « %s » %s, taille %d" % [_nom(t), t.text.left(60), _cadre(t), t.get_theme_font_size("font_size")])
+		var encore := {}
 		for i in textes.size():
 			for j in range(i + 1, textes.size()):
 				var a: Label = textes[i]
 				var b: Label = textes[j]
-				if maxi(a.get_theme_font_size("font_size"), b.get_theme_font_size("font_size")) < TAILLE_TITRE \
-						or not a.get_global_rect().intersects(b.get_global_rect()):
+				if mini(a.get_theme_font_size("font_size"), b.get_theme_font_size("font_size")) < TAILLE_MIN \
+						or maxi(a.get_theme_font_size("font_size"), b.get_theme_font_size("font_size")) < TAILLE_TITRE \
+						or not _cadre(a).intersects(_cadre(b)):
 					continue
 				var cle := "%s / %s" % [_nom(a), _nom(b)]
-				if not vus.has(cle):
-					vus[cle] = "à %.1f s : « %s » sur « %s »" % [(Time.get_ticks_msec() - debut) / 1000.0, a.text, b.text]
+				encore[cle] = depuis.get(cle, 0.0) + root.get_process_delta_time()
+				if encore[cle] >= RESTE_S and not vus.has(cle):
+					vus[cle] = "à %.1f s : « %s » sur « %s »" % [temps, a.text, b.text]
+		depuis = encore
 	print("%d images regardées" % images)
 	for note in _notes:
 		print("  ", note)
@@ -82,6 +91,31 @@ func _textes_visibles() -> Array[Label]:
 			continue
 		trouves.append(texte)
 	return trouves
+
+
+# Là où sont les lettres, pas tout le cadre : un texte centré dans une large boîte n'en
+# occupe que le milieu.
+func _cadre(texte: Label) -> Rect2:
+	var cadre := texte.get_global_rect()
+	var echelle := cadre.size.x / maxf(texte.size.x, 1.0)
+	var police := texte.get_theme_font("font")
+	var largeur := cadre.size.x
+	for ligne in texte.text.split("\n"):
+		largeur = minf(cadre.size.x, police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			texte.get_theme_font_size("font_size")).x * echelle) if ligne == texte.text else cadre.size.x
+	var decale := 0.0
+	if texte.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		decale = (cadre.size.x - largeur) / 2.0
+	elif texte.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		decale = cadre.size.x - largeur
+	var hauteur := minf(cadre.size.y, police.get_height(texte.get_theme_font_size("font_size")) * echelle \
+		* maxi(texte.get_visible_line_count(), 1))
+	var descend := 0.0
+	if texte.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+		descend = (cadre.size.y - hauteur) / 2.0
+	elif texte.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+		descend = cadre.size.y - hauteur
+	return Rect2(cadre.position + Vector2(decale, descend), Vector2(largeur, hauteur))
 
 
 func _opacite(texte: CanvasItem) -> float:
