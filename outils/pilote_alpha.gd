@@ -1150,8 +1150,9 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		var bord := _obstacle_vers(milieu.global_position)
 		for saut in 3:
 			var la := phare.to_local(_joueur.global_position)
-			if Vector2(la.x, la.z).length() < float(phare.reglages["tour"]["rayon_m"]) - 0.3 and la.y > float(phare.hauteur) - 0.3:
-				break
+			if Vector2(la.x, la.z).length() < float(phare.reglages["tour"]["rayon_m"]) - 0.3 and la.y > float(phare.hauteur) - 0.3 \
+					or phare.has_method("au_sommet") and phare.au_sommet(la):
+				break  # en haut, comme le jeu le lit (phare.gd, au_sommet) : le foyer se rejoint ensuite
 			if la.y < float(phare.hauteur) - 2.0:
 				_noter("tombé de la rampe (%.1f m) : il n'essaie plus de sauter" % la.y)
 				break
@@ -1182,8 +1183,11 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			await _attendre(0.3)
 		_touche(KEY_W, false)
 		_lacher_les_pivots()
-		await _aller_vers(milieu, 0.8, 3.0, true)
-		if _distance(milieu) > 2.0 and not _sans_aide:
+		var en_haut: bool = phare.has_method("au_sommet") and phare.au_sommet(phare.to_local(_joueur.global_position))
+		if not en_haut:
+			await _aller_vers(milieu, 0.8, 3.0, true)
+			en_haut = phare.has_method("au_sommet") and phare.au_sommet(phare.to_local(_joueur.global_position))
+		if not en_haut and _distance(milieu) > 2.0 and not _sans_aide:
 			_tricher("déplacement direct : posé sur la dalle du phare, la rampe montée à pied jusqu'à %.1f m" % plus_haut)
 			await _teleporter(milieu.global_position)
 		milieu.queue_free()
