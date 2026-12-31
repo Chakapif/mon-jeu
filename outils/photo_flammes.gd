@@ -25,6 +25,7 @@ func _lancer() -> void:
 	if not mots.is_empty():
 		_sortie = mots[0]
 	root.size = TAILLE
+	RenderingServer.render_loop_enabled = false  # rien ne se dessine entre deux photos
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("duel_dragons", false)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
@@ -67,9 +68,11 @@ func _lancer() -> void:
 		for v in VUES.size():
 			var vue: Array = VUES[v]
 			camera.look_at_from_position(centre + Vector3(0.0, vue[1], vue[0]), centre + Vector3.UP * 1.2)
+			RenderingServer.render_loop_enabled = true
 			await _images(DESSINEES)
 			await RenderingServer.frame_post_draw
 			images[[legeres, v]] = root.get_texture().get_image()
+			RenderingServer.render_loop_enabled = false
 		print("photo_flammes : flammes %s photographiées en %s" % ["légères" if legeres else "d'origine", centre.snappedf(0.1)])
 	var planche := Image.create(TAILLE.x * 2, TAILLE.y * VUES.size(), false, Image.FORMAT_RGB8)
 	for cle: Array in images:
