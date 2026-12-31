@@ -3,6 +3,8 @@
 	"_quand": "entre_s : secondes entre deux étoiles, tirées au sort entre ces deux nombres ; [0, 0] : jamais. attend_s : si ce n'est pas le moment (vague, boss, combat, héros en l'air ou dans un bâtiment), elle réessaie après ce temps.",
 	"entre_s": [480.0, 900.0],
 	"attend_s": 20.0,
+	"_histoire": "pendant_l_histoire : faux, l'horloge du monde n'en fait tomber aucune avant la fin de l'histoire ; la première est celle de la quête 18. /etoile marche toujours.",
+	"pendant_l_histoire": false,
 	"_ou": "distance_m : à cette distance du héros. zone : jamais hors de ce rectangle (l'ouest est gardé pour la mer). calme_m : aucun ennemi ni poste d'ennemis plus près ; habitants_m : aucun habitant ; bati_m : aucun mur, maison ou rocher ; chemin_m : rien à moins de tant d'un chemin peint sur le sol. a_l_ecart : des cercles, en plus de ceux de meteorites.json. Les « zones_interdites » de construction.json comptent aussi.",
 	"distance_m": [45.0, 95.0],
 	"zone": {"x": [-120.0, 215.0], "z": [-215.0, 215.0]},

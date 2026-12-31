@@ -14,6 +14,8 @@ extends Node3D
 ## Rien ne calcule entre deux étoiles : une seule minuterie attend l'heure. Avec l'horloge du
 ## monde (horloge_du_monde.gd, événement « etoiles »), c'est elle qui dit l'heure : l'étoile
 ## arrive seule, sans signes ni message, et s'éteint si le héros ne vient pas (choix provisoire).
+## Tant que l'histoire n'est pas finie, l'horloge n'en fait tomber aucune (« pendant_l_histoire ») :
+## la première est celle d'après la fin (histoire/acte4/etoile_apres_la_fin.gd).
 
 signal annoncee(point: Vector3)
 signal reveillee(gardien: CharacterBody3D)
@@ -44,6 +46,7 @@ const FONDU_S := 8.0         # le cratère s'efface en autant de secondes
 const LONGTEMPS := 100000.0
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const A_L_HORLOGE := "etoiles"  # son nom dans horloge_du_monde.json
+const FIN_DE_L_HISTOIRE := "fait:fin_eteinte"  # le_nord_s_endort.gd
 
 static var _lus := {}
 
@@ -144,6 +147,10 @@ func _prevoir() -> void:
 func _c_est_l_heure() -> void:
 	if en_cours():
 		return
+	if _horloge != null and l_histoire_continue():
+		_noter("son heure, mais l'histoire n'est pas finie : aucune ne tombe")
+		_horloge.finir(A_L_HORLOGE)
+		return
 	if _horloge != null and (_horloge.etat(A_L_HORLOGE) != Horloge.LA
 			or _horloge.depuis(A_L_HORLOGE) > float(reglages()["reste_s"])):
 		_horloge.finir(A_L_HORLOGE)  # pas de place à temps : ce sera la prochaine fois
@@ -160,6 +167,12 @@ func _c_est_l_heure() -> void:
 		_raison = raison
 		_noter("attend : %s" % raison)
 	_heure.start(float(reglages()["attend_s"]))
+
+
+## Vrai : une histoire est en cours ici, et les étoiles de l'horloge attendent sa fin.
+func l_histoire_continue() -> bool:
+	return Catalogue.systeme_actif("histoire") and not reglages()["pendant_l_histoire"] \
+			and not get_node("/root/Joueur").histoire.sait(FIN_DE_L_HISTOIRE)
 
 
 ## Pourquoi ce n'est pas le moment, "" si ça l'est.

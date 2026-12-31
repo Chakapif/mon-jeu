@@ -272,6 +272,11 @@ func _a_l_horloge() -> void:
 	_verifier(_pluie._horloge == horloge and _pluie.prochaine_dans() == 0.0, "l'horloge dit l'heure, plus sa minuterie")
 	await _poser(DEPARTS[0])
 	_calmer()
+	_verifier(not _joueur.histoire.sait(_pluie.FIN_DE_L_HISTOIRE) and horloge.appeler(ETOILES) == "", "son heure vient en pleine histoire")
+	await _images(30)
+	_verifier(not _pluie.en_cours() and horloge.etat(ETOILES) == Horloge.ATTENTE and "l'histoire n'est pas finie" in _journal(),
+		"tant que l'histoire dure, aucune ne tombe")
+	_joueur.histoire.noter(_pluie.FIN_DE_L_HISTOIRE)
 	var raison: String = horloge.appeler(ETOILES)
 	var images := 0
 	while not _pluie.en_cours() and images < 120:
