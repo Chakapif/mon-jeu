@@ -3,7 +3,7 @@
 	"nom": "La maison attaquée",
 	"f1": "construction/casse",
 	"description": "Une pièce fermée n'est plus un abri : les ennemis qui te poursuivent cassent la porte, ou un mur s'il n'y a pas de porte. La pièce se fend deux fois, puis tombe, avec le toit qu'elle portait. Ses matériaux sont perdus. Un éléphant la casse d'une seule charge. Une pièce seulement abîmée se remet toute seule. Sans toi, ils ne touchent à rien.",
-	"ou": "Dans la maison que tu construis (touche H), partout où l'on peut bâtir.",
+	"ou": "Dans la maison que tu construis (touche {construire}), partout où l'on peut bâtir.",
 	"lieu": null,
 	"commande": "/poser maison",
 	"comment": "Bâtir une petite maison avec une porte (H, puis 1 à 4 ; F1 donne les matériaux). Attirer un squelette, entrer et fermer la porte d'un clic droit. Il frappe la porte. Seul, il met environ 10 secondes ; un mur tient le double.",

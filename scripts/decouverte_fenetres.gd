@@ -416,11 +416,11 @@ func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
 	if touche == null or not touche.pressed or touche.echo:
 		return
-	if touche.physical_keycode == KEY_F1:
+	if touche.is_action_pressed("fiches_essais"):
 		_cachees = not _cachees
 		get_tree().get_first_node_in_group(Petites.GROUPE).montrer_les_invitees(not _cachees)
 		_d.noter("fenêtres %s" % ("cachées" if _cachees else "montrées"))
-	elif touche.physical_keycode == KEY_F2:
+	elif touche.is_action_pressed("liste_essais"):
 		if est_ouvert():
 			fermer()
 		elif not get_tree().paused:
