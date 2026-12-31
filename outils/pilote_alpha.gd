@@ -250,6 +250,16 @@ func _process(_delta: float) -> bool:
 		if not _erreurs_dites.has(ou):
 			_erreurs_dites[ou] = true
 			_noter("ERREUR DU JEU : " + quoi)
+	if _traversee != "" and not _a_terre and _heros_la():
+		if _joueur.global_position.distance_to(_ancre) > 5.0 or _cle_en_cours != _cle_ancre:
+			_ancre = _joueur.global_position
+			_cle_ancre = _cle_en_cours
+			_nouveau_a = _temps
+		elif _temps - _nouveau_a > 300.0:
+			_nouveau_a = _temps
+			_tourne_en_rond("étape %s, en %s" % [_cle_en_cours, _arrondi(_joueur.global_position)],
+				"5 minutes sans rien de neuf (pas un pas de 5 m, pas un mort, pas une phrase) : il reprend l'étape")
+			_reprendre = true
 	if _traversee != "" and _temps - _derniere_note_a > FIGE_S:
 		_code_de_sortie = 1
 		_lacher_tout()
@@ -1208,6 +1218,7 @@ func _monter_a_bord(navire) -> String:
 	_noter("navire : à la grève en %s, %d s après le début de l'étape%s" % [_arrondi(_joueur.global_position), roundi(_temps - debut),
 		", le navire déjà là" if navire.get("pont") != null else ""])
 	while navire.get("pont") == null and _temps - debut < 300.0 and not _fini_sur_mort:
+		_nouveau_a = _temps  # il attend le navire, comme prévu
 		await _attendre(1.0)
 	var pont = navire.get("pont")
 	if pont == null:
@@ -2211,9 +2222,18 @@ func _ennemi_parmi(ids: Array) -> Node3D:
 
 
 ## Un mannequin d'entraînement (mannequin.gd) : il ne meurt pas et n'attaque pas, on ne le frappe pas.
+## Et plus largement ce qu'il ne frappe pas : la cible du dragon volant (dragon_cible.gd, nommée
+## « Cible »), hors des quêtes du dragon ; ce qu'il a laissé après dix combats sans le tuer.
 func _mannequin(e: Node) -> bool:
+	if e == null or not is_instance_valid(e) or _laisses.has(e.get_instance_id()):
+		return true
 	var script: Script = e.get_script()
-	return script != null and script.resource_path.ends_with("/mannequin.gd")
+	if script == null:
+		return false
+	var chemin := script.resource_path
+	if chemin.ends_with("/dragon_cible.gd"):
+		return not (_cle_en_cours.begins_with("13_") or _cle_en_cours.begins_with("14_"))
+	return chemin.ends_with("/mannequin.gd")
 
 
 func _ennemi_proche(rayon: float, ids: Array = []) -> Node3D:
@@ -2754,6 +2774,13 @@ func _combattre(cible: Node3D) -> bool:
 	if _combats <= 3 or _combats % 10 == 0 or _arme_notee != str(_personnage().equipement.obtenir("arme")):
 		_arme_notee = str(_personnage().equipement.obtenir("arme"))
 		_noter("combat n° %d contre %s : arme tenue « %s »" % [_combats, cible.name if is_instance_valid(cible) else "?", _arme_notee])
+	var id_c := cible.get_instance_id() if is_instance_valid(cible) else 0
+	_combats_contre[id_c] = int(_combats_contre.get(id_c, 0)) + 1
+	if int(_combats_contre[id_c]) > 10:
+		_laisses[id_c] = true
+		_tourne_en_rond("combat contre %s" % (cible.name if is_instance_valid(cible) else "?"),
+			"dix combats contre lui sans qu'il meure : il le laisse")
+		return false
 	if _facon != null and _facon.has_method("combattre"):
 		return await _facon.combattre(self, cible)  # la façon arc ou Tisseombre (essai-a-froid)
 	if _traversee != "" and not _combat_ancien:
@@ -2872,6 +2899,8 @@ func _combats_de(id_quete: String, sans: Array) -> String:
 
 func _sur_ligne_notee(texte: String) -> void:
 	if not texte.begins_with("[pilote]"):
+		if texte.begins_with("[ennemi] mort : ") or texte.begins_with("[histoire] dit") or texte.begins_with("[histoire] étape"):
+			_nouveau_a = _temps  # du neuf : un mort, une phrase, une étape
 		if texte.begins_with("[ennemi] mort : ") and _etape_vue != "":
 			_morts_par_etape[_etape_vue] = int(_morts_par_etape.get(_etape_vue, 0)) + 1
 		_ecrire("jeu", texte)
@@ -2988,6 +3017,7 @@ func _se_reposer() -> void:
 		if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 			break
 		await _attendre(1.0)
+	_nouveau_a = _temps  # un repos voulu n'est pas tourner en rond
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
 		" (un ennemi le poursuit)" if _ennemi_a_ses_trousses(25.0) != null else ""])
 
@@ -3664,7 +3694,7 @@ func _ennemi_a_ses_trousses(rayon: float) -> Node3D:
 	var proche: Node3D = null
 	var d_min := rayon
 	for e: Node in get_nodes_in_group("ennemis"):
-		if not e is Node3D or not (e as Node3D).is_inside_tree() or not e.has_method("est_vivant") or not e.est_vivant():
+		if not e is Node3D or not (e as Node3D).is_inside_tree() or not e.has_method("est_vivant") or not e.est_vivant() or _mannequin(e):
 			continue
 		var etat = e.get("etat")
 		if etat == null or not int(etat) in [1, 2, 3]:  # ennemi.gd, Etat : POURSUITE, ATTAQUE, TOUCHE
@@ -4032,4 +4062,27 @@ func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 		await _aller_au_point(Vector3(float(d[0]), 0.0, float(d[1])), float(d[2]) * 0.5 if d.size() > 2 else 10.0)
 		return "chose prise sur le chemin : laissée, il est passé à la suite (%s)" % ("passée" if der.cle_de_l_etape() != cle else "pas encore")
 	return "chose prise sur le chemin : rien à faire de plus"
+
+
+# --- Les garde-fous : tourner en rond ----------------------------------------------------------
+
+var _combats_contre := {}  # instance -> combats contre lui
+var _laisses := {}         # instance -> laissé (dix combats sans qu'il meure)
+var _nouveau_a := 0.0      # la dernière fois qu'il s'est passé quelque chose de neuf
+var _ancre := Vector3.ZERO
+var _cle_ancre := ""
+var _tours := 0
+
+
+## « TOURNE EN ROND | où | pourquoi » : il essaie autre chose ; la troisième fois, il s'arrête.
+func _tourne_en_rond(ou: String, pourquoi: String) -> void:
+	_tours += 1
+	var texte := "TOURNE EN ROND | %s | %s | %d sur 3" % [ou, pourquoi, _tours]
+	print(texte)
+	if _journal != null:
+		_journal.store_line(texte)
+		_journal.flush()
+	_noter(texte)
+	if _tours >= 3 and _traversee != "":
+		_arreter_tout("PILOTE", "tourne en rond trois fois, la dernière : %s, %s" % [ou, pourquoi])
 
