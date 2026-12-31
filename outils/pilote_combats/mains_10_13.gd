@@ -37,7 +37,8 @@ func _init(p_arbre: SceneTree, p_heros: CharacterBody3D) -> void:
 
 ## Le cap du héros (lu) : W y mène.
 func devant() -> Vector3:
-	return Vector3(sin(heros.cap), 0.0, cos(heros.cap))
+	var cap: float = heros.get("cap")
+	return Vector3(sin(cap), 0.0, cos(cap))
 
 
 ## Marcher vers [param point] cette image, par W, S, Q, E (les huit directions), sans tourner.
@@ -50,12 +51,12 @@ func aller_vers(point: Vector3) -> void:
 	var choix := Vector2.ZERO
 	var avant := devant()
 	var cote := avant.cross(Vector3.UP)  # pas_droite (player.gd, direction_demandee)
-	for f in [-1, 0, 1]:
-		for l in [-1, 0, 1]:
+	for f: int in [-1, 0, 1]:
+		for l: int in [-1, 0, 1]:
 			if f == 0 and l == 0:
 				continue
-			var sens := (avant * f + cote * l).normalized()
-			var note := sens.dot(vers) - (0.12 if f < 0 else 0.0)  # reculer est plus lent
+			var sens: Vector3 = (avant * float(f) + cote * float(l)).normalized()
+			var note: float = sens.dot(vers) - (0.12 if f < 0 else 0.0)  # reculer est plus lent
 			if note > meilleur:
 				meilleur = note
 				choix = Vector2(f, l)
@@ -79,7 +80,7 @@ func tourner_vers(point: Vector3) -> bool:
 	var vers := Vector3(point.x - heros.global_position.x, 0.0, point.z - heros.global_position.z)
 	if vers.length() < 0.1:
 		return true
-	var ecart := angle_difference(heros.cap, atan2(vers.x, vers.z))
+	var ecart: float = angle_difference(float(heros.get("cap")), atan2(vers.x, vers.z))
 	if ecart > ECART_RAD:
 		_voulues["pivoter_gauche"] = true
 	elif ecart < -ECART_RAD:
@@ -170,8 +171,8 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 		if arreter.is_valid() and arreter.call():
 			lacher_tout()
 			return "arrêté en chemin"
-		var vers := point - heros.global_position
-		if tourner_vers(point) or absf(angle_difference(heros.cap, atan2(vers.x, vers.z))) < 0.6:
+		var vers: Vector3 = point - heros.global_position
+		if tourner_vers(point) or absf(angle_difference(float(heros.get("cap")), atan2(vers.x, vers.z))) < 0.6:
 			avancer()
 		if float(secondes[0]) - coince_t > 1.5:
 			if heros.global_position.distance_to(coince_ici) < 0.8:
