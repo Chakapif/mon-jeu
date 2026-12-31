@@ -2031,6 +2031,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var type: String = etape["type"]
 	var fait := ""
 	if _traversee != "" and not _module_presse(etape, cle):
+		await _ramasser_les_portions(60.0)
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
 		if not await _manger_s_il_faut():
 			await _se_reposer()
@@ -4367,6 +4368,25 @@ func _ennemi_a_ses_trousses(rayon: float) -> Node3D:
 	return proche
 
 
+## Les portions posées sur la carte (scripts/nourriture/provisions.gd) à moins de [param rayon] : un
+## joueur les voit et les ramasse, F devant. Pas celles qu'un ennemi garde (15 m), une fois chacune.
+func _ramasser_les_portions(rayon: float) -> void:
+	for n: Node in root.find_children("Portion_*", "StaticBody3D", true, false):
+		if _fini_sur_mort or not _heros_la() or _ennemi_a_ses_trousses(25.0) != null:
+			return
+		if not is_instance_valid(n) or not "posee" in n or not (n as Node3D).is_inside_tree() or _fouilles.has(n.get_instance_id()) \
+				or _distance(n) > rayon or _plus_proche_vivant((n as Node3D).global_position) < 15.0:
+			continue
+		_fouilles[n.get_instance_id()] = 1
+		var nom := String(n.name)
+		var avant := _vivres()
+		await _aller_vers(n, 1.5, 15.0)
+		if is_instance_valid(n) and n.a_portee():
+			await _appuyer(KEY_F)
+			await _attendre(0.4)
+		_noter("%s : %s, %d à manger dans le sac" % [nom, "ramassée" if _vivres() > avant else "pas ramassée", _vivres()])
+
+
 ## Comme un joueur après un combat : il va aux corps (et aux coffres) qui portent encore
 ## quelque chose, à moins de [param rayon], et appuie F devant. Personne d'éveillé autour.
 func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
@@ -5518,6 +5538,8 @@ func _boutique_ouverte() -> Control:
 ## puis une pièce marquée « mieux » ; jamais trop cher, jamais une arme d'une autre façon.
 func _article_a_prendre(boutique: Control, deja: PackedStringArray) -> Button:
 	var mieux: Button = null
+	var vivre: Button = null
+	var fiole: Button = null
 	for b: Node in boutique.find_children("*", "Button", true, false):
 		var bouton := b as Button
 		if bouton == null or not bouton.is_visible_in_tree() or bouton.disabled or not bouton.has_meta("cle") \
@@ -5527,12 +5549,17 @@ func _article_a_prendre(boutique: Control, deja: PackedStringArray) -> Button:
 		var bulle := str(bouton.tooltip_text)
 		if _soigne(cle, bulle + " " + bouton.text):
 			var potion := cle.get_slice(":", 0).ends_with("potion_vie")
-			if potion and _provisions() - _vivres() < 4 or not potion and _vivres() < VIVRES_AU_MOINS + 1 and deja.count(cle) < 8:
-				return bouton
+			if not potion and _vivres() < VIVRES_AU_MOINS + 1 and deja.count(cle) < 8:
+				# À manger d'abord, la moins chère : une portion rend toute la vie, une potion non
+				# (044734 : toutes ses pièces en potions, rien à manger).
+				if vivre == null or int(bouton.get_meta("prix")) < int(vivre.get_meta("prix")):
+					vivre = bouton
+			elif potion and _provisions() - _vivres() < 4 and fiole == null:
+				fiole = bouton
 			continue
 		if mieux == null and bool(bouton.get_meta("mieux", false)) and not cle in deja and _arme_permise(cle):
 			mieux = bouton
-	return mieux
+	return vivre if vivre != null else fiole if fiole != null else mieux
 
 
 ## Une arme d'une autre famille que la façon (l'arbalète garde l'arbalète) n'est pas pour lui.
