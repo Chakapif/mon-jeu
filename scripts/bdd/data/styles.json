@@ -85,6 +85,22 @@
 		"elfe": "anneau_elfique",
 		"mage": "livre_magicien"
 	},
+	"_avec_la_tenue": "L'objet blanc qui vient avec une tenue tirée parmi les trois, sur un corps ou dans un coffre. La cape et la robe viennent une fois sur deux avec une coiffe : ainsi une arme sur deux est au corps à corps, et chaque classe garde son tiers. Une tenue choisie d'un autre style que le sien (la première, celle de Luthien) vient toujours avec son arme, arme_du_style.",
+	"avec_la_tenue": {
+		"guerrier": [
+			{"objet": "epee", "poids": 1},
+			{"objet": "hache", "poids": 1}
+		],
+		"elfe": [
+			{"objet": "arc", "poids": 1},
+			{"objet": "arbalete", "poids": 1},
+			{"objet": "couronne_elfe", "poids": 2}
+		],
+		"mage": [
+			{"objet": "baton", "poids": 1},
+			{"objet": "chapeau_magicien", "poids": 1}
+		]
+	},
 	"arme_de_depart": "dague_rouillee",
 	"_armes": "Une arme vaut ses dégâts divisés par force_de_reference : 10 = x1. rythme : multiplie l'attente entre deux coups.",
 	"force_de_reference": 10,
