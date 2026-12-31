@@ -349,7 +349,7 @@ func _sans_bruit_quand_il_ne_peut_pas() -> void:
 # L'épée et le bâton gardent leur touche 1 : un appui, un coup.
 func _les_autres_armes() -> void:
 	print("\n-- Les autres armes ne changent pas --")
-	for arme in ["epee", "hache", "dague_rouillee", "baton"]:
+	for arme in ["epee", "hache", "dague_rouillee"]:  # le bâton est dans test_quatre_coups_magicien.gd
 		var cible := await _en_place(arme)
 		cible.global_position = _joueur.global_position + Vector3(0.0, 0.0, 2.0)
 		_touche(KEY_1, true)

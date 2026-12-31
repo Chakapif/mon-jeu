@@ -339,7 +339,8 @@ func lancer(id: String) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
-	var urgent: bool = pouvoirs != null and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) or suit_un_tir_tenu() \
+	var urgent: bool = pouvoirs != null and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) \
+		or suit_un_tir_tenu() or _coupe_un_tir_tenu(id, capacite) \
 		or sorts_talents != null and sorts_talents.urgent(capacite)
 	if bouclier_leve() and not deplace:
 		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
@@ -954,6 +955,13 @@ func en_action() -> bool:
 ## que sa flèche est partie, le suivant peut partir.
 func suit_un_tir_tenu() -> bool:
 	return en_action() and not incante() and _en_cours.get("tant_que_tenue", false)
+
+
+# Un tir « tant_que_tenue » qui se prépare (la boule de feu) ne retient pas non plus un autre
+# sort : la touche gardée le recommence juste après.
+func _coupe_un_tir_tenu(id: String, capacite: Dictionary) -> bool:
+	return pouvoirs != null and _incantation.get("tant_que_tenue", false) and _incantation["id"] != id \
+		and pouvoirs.refus(capacite) == ""
 
 
 ## Vrai si le héros peut lancer un objet : même en courant ou en incantant.

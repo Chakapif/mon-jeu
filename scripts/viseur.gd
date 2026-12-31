@@ -5,7 +5,7 @@ extends Node
 ## Pour les sorts dont "visee" vaut "camera" (la boule de feu de Jeanzantest). Créé par
 ## pouvoirs.gd. combat_joueur.gd lui demande la direction au départ du sort. Pendant la
 ## préparation, un rond orange au sol montre où il éclatera : même calcul, donc jamais
-## l'un sans l'autre.
+## l'un sans l'autre. Tant qu'une touche gardée la relance, il reste là entre deux boules.
 ##
 ## Un ennemi cliqué, à portée et en vue, passe avant le regard : le sort le suit, et le
 ## rond est sur lui. Mort ou parti trop loin, il ne compte plus.
@@ -34,6 +34,7 @@ var _ancre: Node3D
 var _depuis_dessin := 0.0
 var _de_dos := false
 var _retenu: Node3D  # l'ennemi cliqué que suit la préparation en cours
+var _derniere := {}  # la fiche dont on montre le rond
 
 
 func _ready() -> void:
@@ -137,30 +138,42 @@ func _prepare() -> bool:
 	return _combat.incante() and _combat._incantation.get("visee", "") == VISEE
 
 
-# Il regarde où il va tirer, sauf s'il court dans l'autre sens.
+# Ce qui se prépare, ou ce qu'une touche gardée va relancer dès la fin de sa recharge ; {} : rien.
+func _en_vue() -> Dictionary:
+	if _prepare():
+		_derniere = _combat._incantation
+	elif not _derniere.is_empty() and (not _combat._tir_tenu.en_cours() or _combat.recharge_restante(_derniere["id"]) <= 0.0):
+		_derniere = {}
+	return _derniere
+
+
+# Il regarde où il va tirer, sauf s'il court dans l'autre sens : il ne se retourne alors que
+# le temps de lancer.
 func _physics_process(_delta: float) -> void:
-	if not _prepare():
+	if _en_vue().is_empty():
 		_de_dos = false
 		_retenu = null
 		return
-	_retenu = _clique(_combat._incantation)
+	if not _prepare() and _combat.en_action():
+		return
+	_retenu = _clique(_derniere)
 	var regard := _regard() if _retenu == null else _joueur.global_position.direction_to(_retenu.global_position)
 	_de_dos = _joueur.en_deplacement and regard.dot(_joueur.devant()) < (0.0 if _de_dos else -0.3)
 	_combat._regard = Vector3.ZERO if _de_dos else regard
 
 
 func _process(delta: float) -> void:
-	if not _prepare():
+	if _en_vue().is_empty():
 		_effacer()
 		return
 	_depuis_dessin += delta
 	if is_instance_valid(_ancre) and _depuis_dessin < REDESSIN_S:
 		return
-	var point: Vector3 = viser(_combat._incantation)["point"]
+	var point: Vector3 = viser(_derniere)["point"]
 	if point == Vector3.INF:
 		_effacer()
 	elif not is_instance_valid(_ancre) or _ancre.global_position.distance_to(point) > 0.03:
-		_dessiner(point, float(_combat._incantation["rayon_explosion"]))
+		_dessiner(point, float(_derniere["rayon_explosion"]))
 
 
 func _dessiner(point: Vector3, rayon: float) -> void:

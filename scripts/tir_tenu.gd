@@ -4,7 +4,7 @@ extends Node
 ## =============================================================================
 ## Posé par combat_joueur.gd quand le système « styles » est allumé. Il ne s'occupe que des
 ## capacités « tant_que_tenue » (capacites.json) : un appui donne une flèche, la touche
-## gardée en donne une à chaque fin de recharge.
+## gardée en donne une à chaque fin de recharge. La boule de feu aussi, après sa préparation.
 ##
 ## Relâcher, mourir, changer d'arme, ouvrir une fenêtre ou le chat l'arrêtent net : il faut
 ## un nouvel appui. Étourdi, sans mana, bouclier levé ou cible hors d'atteinte, il attend en
@@ -12,6 +12,7 @@ extends Node
 ## (combat_joueur.gd, suit_un_tir_tenu()).
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Viseur := preload("res://scripts/viseur.gd")
 ## Tapée jusqu'à tant de secondes trop tôt, la flèche part quand même.
 const TROP_TOT_S := 0.35
 
@@ -92,4 +93,4 @@ func _empeche() -> bool:
 	var cible: Node3D = _combat._cible_du_clic()
 	return Etourdissement.est_etourdi(_joueur) or _combat._vol_interdit(fiche) \
 		or _combat.stats.mana_courante < int(fiche["cout_mana"]) \
-		or cible != null and _combat._refus_de_visee(cible, fiche) != ""
+		or cible != null and fiche.get("visee", "") != Viseur.VISEE and _combat._refus_de_visee(cible, fiche) != ""

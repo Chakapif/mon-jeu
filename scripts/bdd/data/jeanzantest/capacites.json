@@ -7,7 +7,9 @@
 		"degats": 280,
 		"degats_explosion": 120,
 		"delai_recharge": 2.0,
-		"cout_mana": 20
+		"cout_mana": 20,
+		"_tenue": "une boule par seconde au lieu d'une toutes les 3,5 s : dégâts et mana divisés par 3,5, la force par seconde ne change pas",
+		"si_systeme": {"quatre_coups": {"tant_que_tenue": true, "incantation_s": 0.4, "delai_recharge": 0.6, "degats": 80, "degats_explosion": 35, "cout_mana": 6, "explication": "Garde la touche enfoncée pour en lancer une par seconde, là où tu regardes. Elle explose et touche aussi les ennemis autour. Se prépare même en fuyant."}}
 	},
 	{
 		"id": "foudre",
