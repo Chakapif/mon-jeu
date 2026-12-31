@@ -1473,13 +1473,16 @@ func _vol_sans_tornades() -> void:
 		await physics_frame
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
 			break
-	await _images(60)
-	if not _evenement.memoire.etat.get("cycle_fini", false):  # pourquoi : de quoi chercher
-		print("     après sa mort : vol %s (%s), héros en %s, au sol %s, phase « %s », Vorndrak %s, mort compté %s" % [
-			vol.actif(), vol.Etat.keys()[vol.etat], _heros.global_position, _heros.is_on_floor(),
-			_evenement.memoire.etat.get("phase", "?"), volant.Situation.keys()[volant.situation],
-			_evenement._est_mort(_evenement._cycle().get("dragon", "dragon_volant"))])
-	_verifier(_evenement.memoire.etat.get("cycle_fini", false), "posé : c'est la victoire, une seule boucle")
+	# La victoire se dit quand il touche terre : la voile fermée, il peut encore tomber de haut.
+	var tombe := 0.0
+	while tombe < 20.0 and not _evenement.memoire.etat.get("cycle_fini", false):
+		if fmod(tombe, 2.0) < PAS:
+			print("     après le vol, %.0f s : à %.1f m du sol, au sol %s, vol actif %s, phase %s, scène en cours %s, vie %d, en %s" % [tombe,
+				_heros.global_position.y - _attaques._sol(_heros.global_position).y, _heros.is_on_floor(), vol.actif(),
+				_evenement.memoire.etat.get("phase", "combat"), _evenement._en_cours, _personnage().obtenir_pv(), _heros.global_position.snappedf(0.1)])
+		await physics_frame
+		tombe += PAS
+	_verifier(_evenement.memoire.etat.get("cycle_fini", false), "posé : c'est la victoire, une seule boucle (%.1f s après le vol)" % tombe)
 	_verifier(pv_max == 0 or volant.cible == null or volant.cible.global_position.y < 14.0 or not Catalogue.systeme_actif("chute_au_sol"), "son corps est au sol")
 
 
