@@ -33,9 +33,9 @@ func _un_tour(heros: CharacterBody3D) -> Array:
 	var bouchees := 0
 	var caches := 0
 	var vues := 0
-	for hauteur: float in [0.05, -0.25, -0.6]:
+	for hauteur: float in [0.05, -0.25]:
 		for k in 24:
-			heros.camera_rig.rotation.y = TAU * k / 24.0
+			heros.camera_rig.global_rotation.y = TAU * k / 24.0
 			heros.camera_rig.pitch_pivot.rotation.x = hauteur
 			await _images(20)
 			await process_frame
@@ -75,9 +75,10 @@ func _lancer() -> void:
 	_verifier(heros.get_node("Knight").find_child("Equipement_bouclier", true, false) != null, "le héros porte l'écu")
 	var porte: Node3D = get_first_node_in_group("chateau_cassable").portes.values().filter(func(p: Node3D) -> bool: return p.name == "PorteGauche")[0]
 	var total := [0, 0, 0]
-	for cote: float in [-4.5, 4.5]:
-		heros.global_position = porte.global_position + porte.global_basis.z.normalized() * 1.0 + porte.global_basis.x.normalized() * cote + Vector3.UP * 0.3
+	for face in 4:  # contre le mur, du côté de la cour : tourné des quatre côtés, le bouclier passe devant elle
+		heros.global_position = porte.global_position - porte.global_basis.z.normalized() * 1.8 + porte.global_basis.x.normalized() * 4.5 + Vector3.UP * 0.3
 		heros.velocity = Vector3.ZERO
+		heros.tourner(angle_difference(heros.cap, TAU * face / 4.0))
 		await _images(30)
 		var un := await _un_tour(heros)
 		for i in 3:
