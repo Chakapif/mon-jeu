@@ -11,10 +11,11 @@
 	"flot": {
 		"dedans_max": 36, "gardees": 2, "vrai_m": 25, "marge_m": 5, "echange_s": 0.15,
 		"vitesse_m_s": 4.6, "cadence_s": 1.7, "degats": 8,
+		"clarte": 1.3, "feu": [0.24, 0.14, 0.06],
 		"porte": {"vague": [3, 4], "toutes_les_s": 8.0},
 		"breche": {"vague": [3, 5], "toutes_les_s": 8.0}
 	},
-	"_flot": "Ils entrent par vagues, trois de front (flot.gd). dedans_max : dans la place à la fois, vrais et simples. gardees : vraies places toujours libres, pour les échelles. vrai_m : au-delà, un vrai peut redevenir simple. marge_m : un simple ne prend la place d'un vrai que s'il est plus proche de tant. degats : ce qu'un coup retire à une porte, à la herse ou à un des nôtres. Choix provisoire, vagues : à peu près ce que le héros, nos archers et nos lances abattent (à 6-9 toutes les 7 s par la brèche, la place restait pleine et tuer ne changeait rien).",
+	"_flot": "Ils entrent par vagues, trois de front (flot.gd). dedans_max : dans la place à la fois, vrais et simples. gardees : vraies places toujours libres, pour les échelles. vrai_m : au-delà, un vrai peut redevenir simple. marge_m : un simple ne prend la place d'un vrai que s'il est plus proche de tant. degats : ce qu'un coup retire à une porte, à la herse ou à un des nôtres. clarte, feu : la lumière des simples, qui ne prennent pas celle des torches (feu : leur lueur, la même partout) ; à 0,55 sans feu, ils étaient presque noirs dans la cour. Choix provisoire, vagues : à peu près ce que le héros, nos archers et nos lances abattent (à 6-9 toutes les 7 s par la brèche, la place restait pleine et tuer ne changeait rien).",
 	"heros": {
 		"niveau": 60, "rarete": "peu_commun",
 		"pieces": ["epee", "ecu", "casque", "cuirasse", "collier", "epaulieres", "cape", "brassards", "gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"],
@@ -116,7 +117,7 @@
 		"chef": {"coups": 4, "secousse_m": 0.16},
 		"devant_m": 1.4
 	},
-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève cinq par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
+	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève cinq par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle (devant sa boîte, devant_m : il s'y arrête pour la frapper), le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
 	"suite": {
 		"aube_s": 720,
 		"palit_avant_s": 180,
