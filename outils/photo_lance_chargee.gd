@@ -2,7 +2,8 @@ extends SceneTree
 ## =============================================================================
 ## photo_lance_chargee.gd — La lance qui garde l'éclair, et le héros qui le porte
 ## =============================================================================
-##   godot --fixed-fps 60 --path . -s res://outils/photo_lance_chargee.gd -- dossier
+##   godot --fixed-fps 60 --path . -s res://outils/photo_lance_chargee.gd -- dossier [nuit]
+## « nuit » : le soleil et le ciel baissés avant tout, rien d'autre ne change.
 ## Sur la carte d'essai, de jour : 0. ce que voit le joueur en arrivant, par sa propre caméra,
 ## quand l'éclair tombe sur une lance ; 1. la lance chargée par le premier éclair du combat, à
 ## trente mètres ; 2. le héros qui l'a reprise, de dos, quand son coup lance l'arc vers le gardien.
@@ -45,6 +46,12 @@ func _lancer() -> void:
 	p.immortel = true
 	p.invulnerable = true
 	await _attendre(2.0)
+	if mots.size() > 1 and mots[1] == "nuit":
+		for lumiere: DirectionalLight3D in _scene.find_children("*", "DirectionalLight3D", true, false):
+			lumiere.light_energy *= 0.04
+		for monde: WorldEnvironment in _scene.find_children("*", "WorldEnvironment", true, false):
+			monde.environment.ambient_light_energy *= 0.12
+			monde.environment.background_energy_multiplier *= 0.08
 	for lieu: Node3D in get_nodes_in_group(LieuVivant.GROUPE):
 		if lieu.get("gardien") != null:
 			_lieu = lieu

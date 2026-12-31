@@ -6,17 +6,22 @@ extends RefCounted
 ## sol, la posture du gardien, les lances debout, la foudre annoncée.
 ## « style » : "lances" (il se sert de la foudre), "hasard" (il frappe la roche),
 ## "colle" (il garde la lance en main). Seul le premier doit gagner.
-## « charge » : faux, il ne reprend pas exprès la lance chargée et ne se sert pas de l'éclair.
+## « charge » : faux, il ne reprend pas exprès la lance allumée et ne se sert pas de l'éclair.
+## « arme » : "epee" (au contact), "arc" ou "tisseombre" (de loin, immobile pendant un sort).
 
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "fouiller"]
 const REACTION := 0.35
 const MARGE := 0.8
+## Ce qu'il lance quand il peut, dans l'ordre ; l'attaque automatique part d'elle-même.
+const SORTS := {"epee": ["coup_puissant", "coup_rapide"], "arc": ["coup_puissant", "coup_rapide"], "tisseombre": ["malediction", "trait_du_vide"]}
+const DE_LOIN_M := [6.0, 12.0]   # l'arc et le Tisseombre restent à cette distance de lui
 
 var style := "lances"
 var rate := 0.0
 var hasard := RandomNumberGenerator.new()
 var prises := 0              # lances prises pendant ce combat
 var charge := true
+var arme := "epee"
 
 var _heros: CharacterBody3D
 var _combat: Node
@@ -65,7 +70,7 @@ func jouer(delta: float) -> void:
 	if ciblage.cible_actuelle() != lui:
 		ciblage.attaquer(lui)
 	if style == "hasard":
-		_frapper(lui)
+		_attaquer(lui)
 		return
 	if _temps - _vu_a >= REACTION and not _se_trompe and _sortir_des_coups(lui):
 		return
@@ -73,19 +78,19 @@ func jouer(delta: float) -> void:
 		if _lieu._en_main() == null:
 			_chercher_une_lance()
 		return
-	if lui.fait_quoi == lui.Gardien.FENDU:
-		if not _fuir_la_foudre():
-			_frapper(lui)
+	if _fuir_la_foudre():
 		return
-	# Il porte l'éclair : il frappe, et l'éclair qui le suit tombera sur eux deux s'il s'écarte tard.
-	if charge and _lieu.eclair_du_heros != null:
-		if not _fuir_la_foudre():
-			_frapper(lui)
+	# Fendu, ou l'éclair en main (son premier coup le fend) : il frappe.
+	if lui.fait_quoi == lui.Gardien.FENDU or charge and _lieu.eclair_du_heros != null:
+		_attaquer(lui)
 		return
-	if _lieu._en_main() != null:
+	var allumee: Node3D = _lance_allumee() if charge else null
+	if allumee != null and _lieu._en_main() == null:
+		_aller_prendre(allumee)
+	elif _lieu._en_main() != null:
 		_se_servir_de_la_lance(lui)
-	elif not _fuir_la_foudre():
-		_chercher_une_lance()
+	else:
+		_attaquer(lui)  # rien de mieux : il entame l'armure
 
 
 # Il ne la plante que quand elle grésille et que le gardien est pris dans son geste : sinon il
@@ -130,6 +135,21 @@ func _au_large(de_lui: Vector3) -> Vector3:
 	return ici + fuite * 4.0
 
 
+# La lance allumée par la foudre, si on peut la prendre.
+func _lance_allumee() -> Node3D:
+	for lance: Node3D in _lieu.chargees:
+		if lance.libre() and lance.prenable:
+			return lance
+	return null
+
+
+func _aller_prendre(lance: Node3D) -> void:
+	if _loin(lance) > 2.0:
+		_vers(lance.global_position)
+	else:
+		_appuyer()
+
+
 func _chercher_une_lance() -> void:
 	var choisie: Node3D = null
 	for lance: Node3D in _lieu.lances:
@@ -162,10 +182,10 @@ func _fuir_la_foudre() -> bool:
 	if zone["sur"] == _heros and _lieu.eclair_du_heros != null and zone["reste"] > zone["fige_s"]:
 		return false
 	var ecart := _a_plat(_heros.global_position - zone["point"])
-	if ecart.length() > float(zone["rayon"]) + MARGE:
+	if ecart.length() > float(zone["rayon_heros"]) + MARGE:
 		return false
 	# Il finit ses coups tant qu'il a le temps de sortir.
-	if (float(zone["rayon"]) + MARGE - ecart.length()) / 9.0 < zone["reste"] - 0.35 and _lieu.gardien.fait_quoi == _lieu.gardien.Gardien.FENDU:
+	if (float(zone["rayon_heros"]) + MARGE - ecart.length()) / 9.0 < zone["reste"] - 0.35 and _lieu.gardien.fait_quoi == _lieu.gardien.Gardien.FENDU:
 		return false
 	_vers(_heros.global_position + (ecart.normalized() if ecart.length() > 0.2 else Vector3.RIGHT) * 4.0)
 	return true
@@ -174,7 +194,7 @@ func _fuir_la_foudre() -> bool:
 func _sortir_des_coups(lui: Node3D) -> bool:
 	if not lui.fait_quoi in [lui.Gardien.LEVE, lui.Gardien.LANCE] or not lui.est_dans_la_zone(_heros.global_position):
 		return false
-	if lui.se_pare() and _lieu._en_main() == null:
+	if lui.se_pare() and _lieu._en_main() == null and arme != "tisseombre":
 		_faire_face(lui.global_position)
 		if lui._reste < 0.3 and not _combat.bouclier_leve():
 			_combat.lancer("blocage")
@@ -195,6 +215,25 @@ func _sortir_des_coups(lui: Node3D) -> bool:
 	if sortie.distance_to(_heros.global_position) / 10.0 > lui._reste - 0.1 and _combat.recharge_restante("dash") == 0.0:
 		_combat.lancer("dash")
 	return true
+
+
+func _attaquer(lui: Node3D) -> void:
+	if arme == "epee":
+		_frapper(lui)
+		return
+	var loin: float = _a_plat(lui.global_position - _heros.global_position).length() - lui.rayon_corps
+	_faire_face(lui.global_position)
+	if _combat.incante():
+		return  # immobile : le sort part
+	if loin > DE_LOIN_M[1]:
+		Input.action_press("avancer")
+		return
+	if loin < DE_LOIN_M[0]:
+		_vers(_heros.global_position * 2.0 - lui.global_position)
+		return
+	for sort: String in SORTS[arme]:
+		if _combat.recharge_restante(sort) == 0.0 and _combat.lancer(sort):
+			return
 
 
 func _frapper(lui: Node3D) -> void:

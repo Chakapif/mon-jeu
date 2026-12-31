@@ -22,10 +22,15 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## chacune son tour. Quand le héros arrive, puis au début du combat sans attendre : la lance
 ## la plus proche de lui, qu'il la voie frappée.
 ##
-## Ce que la foudre laisse : la lance frappée en combat reste chargée (charge_d_orage.gd).
-## Reprise, le héros porte l'éclair : ses coups lancent un arc vers le gardien (_sur_un_coup).
-## Il le paie : l'éclair suivant le cherche. Tombée près du gardien, ou lui passé près d'une
-## lance chargée, la foudre fend sa pierre un instant (gardien.fendiller) : elle seule le blesse.
+## Ce que la foudre laisse : la lance frappée en combat s'allume (charge_d_orage.gd), une seule
+## à la fois. Reprise, le héros porte l'éclair : son premier coup, quel qu'il soit, fend
+## l'armure, les suivants doublent (gardien_orages.gd) ; chacun lance un arc (_sur_un_coup). Il le
+## paie : l'éclair suivant le cherche. Tombée près du gardien, ou lui passé près d'une lance
+## allumée, la foudre fend sa pierre un instant (gardien.fendiller).
+##
+## Deux rayons : « rayon_m » autour d'une lance plantée par le héros (ou fichée), pour le
+## gardien, montré au sol dès qu'elle est plantée (anneau_d_orage.gd) ; « rayon_heros_m » pour
+## qui se trouve dessous, et partout ailleurs, montré par l'annonce.
 
 signal annoncee(zone: Dictionary)
 signal tombee(zone: Dictionary, touches: Array)
@@ -45,7 +50,7 @@ const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const ChargeDOrage := preload("res://scripts/lieux/orages/charge_d_orage.gd")
-const CoupDonne := preload("res://scripts/coup_donne.gd")
+const AnneauDOrage := preload("res://scripts/lieux/orages/anneau_d_orage.gd")
 const LANCE := "res://assets/lieux/orages/lance.glb"
 const BLEU := Color(0.62, 0.74, 1.0)
 const PIERRES := 9
@@ -87,6 +92,7 @@ var premier_eclair_montre := true
 var _premier := false        # le prochain éclair est pour la lance qu'il voit
 var _arrive := false         # il est venu à portée de vue : l'éclair lui a montré une lance
 var _tombe_dit := false      # gardien vaincu : la ligne dite à son entrée dans le cercle
+var _anneau: Node3D          # le rayon de la lance plantée, au sol
 
 
 func _preparer() -> void:
@@ -134,6 +140,7 @@ func _lever_l_orage() -> void:
 	_cacher_de_loin(gardien)
 	gardien.centre = gardien.global_position
 	gardien.chercher_une_lance = _lance_a_arracher
+	gardien.porte_l_eclair = func() -> bool: return eclair_du_heros != null
 	gardien.fait.connect(_sur_un_fait)
 	gardien.vaincu.connect(_sur_victoire)
 	gardien.personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: _barre.actualiser(pv))
@@ -409,9 +416,11 @@ func _faire_l_orage(delta: float) -> void:
 		annonce = float(orage["fente_s"])
 	elif sur == heros:
 		annonce = float(orage["porteur_s"])
-	zone = {"sur": sur, "point": _pied_de(sur), "rayon": float(orage["rayon_m"]), "reste": annonce, "annonce": annonce,
+	var large := sur == fichee or sur == _plantee
+	zone = {"sur": sur, "point": _pied_de(sur), "rayon": float(orage["rayon_m" if large else "rayon_heros_m"]),
+		"rayon_heros": float(orage["rayon_heros_m"]), "reste": annonce, "annonce": annonce,
 		"fige_s": float(fiche["charge"]["fige_s"]) if sur == heros and eclair_du_heros != null else 0.5}
-	_signe = Signes.esquiver(self, {"forme": "rond", "portee_m": zone["rayon"]}, zone["point"], Vector3.FORWARD)
+	_signe = Signes.esquiver(self, {"forme": "rond", "portee_m": zone["rayon_heros"]}, zone["point"], Vector3.FORWARD)
 	_cailloux.emitting = true
 	annoncee.emit(zone)
 
@@ -480,6 +489,9 @@ func _choisir() -> Node3D:
 		return heros if _elle_le_cherche() else null
 	if _plantee != null and _plantee.libre():
 		return _plantee
+	# En combat, il allume une lance que le héros voit, sans la lui mettre sur la tête.
+	if etape == "combat" and heros != null and _lance_a_montrer() != null:
+		return _lance_a_montrer()
 	# Chacune son tour : les lances d'abord, elles dépassent en fer ; les pierres entre deux.
 	var toutes: Array[Node3D] = []
 	for i in PIERRES:
@@ -549,7 +561,7 @@ func _tomber() -> void:
 		gardien.foudroyer(float(fiche["foudre"]["fend_s"]))
 	elif etape == "combat" and _a_plat(ou, gardien.global_position) < float(fiche["frole"]["frole_m"]):
 		gardien.fendiller("la foudre tombe à %.1f m de lui" % _a_plat(ou, gardien.global_position))
-	if heros != null and _a_plat(ou, heros.global_position) < zone["rayon"] and absf(heros.global_position.y - ou.y) < 4.0:
+	if heros != null and _a_plat(ou, heros.global_position) < zone["rayon_heros"] and absf(heros.global_position.y - ou.y) < 4.0:
 		touches.append(heros)
 		_foudroyer_le_heros()
 	_retirer_l_annonce(true)
@@ -596,7 +608,7 @@ func _soulever_les_cailloux() -> CPUParticles3D:
 	grains.lifetime = 1.4
 	grains.local_coords = false
 	grains.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	grains.emission_sphere_radius = float(fiche["foudre"]["rayon_m"]) * 0.8
+	grains.emission_sphere_radius = float(fiche["foudre"]["rayon_heros_m"]) * 0.8
 	grains.direction = Vector3.UP
 	grains.spread = 8.0
 	grains.gravity = Vector3(0.0, 0.5, 0.0)
@@ -686,6 +698,7 @@ func _tout_decharger(pourquoi: String) -> void:
 
 func _suivre_les_charges(delta: float) -> void:
 	_arc_dans -= delta
+	_montrer_le_rayon(_plantee if etape == "combat" and _plantee != null and _plantee.libre() else null)
 	if eclair_du_heros != null:
 		var combat: Node = heros.get_node("CombatJoueur") if heros != null else null
 		var pourquoi := "épuisé" if eclair_du_heros.reste <= 0.0 \
@@ -704,52 +717,24 @@ func _suivre_les_charges(delta: float) -> void:
 			FoudreDuCiel.arc(self, lance.global_position + Vector3.UP * HAUT_DE_LANCE, gardien.point_de_fente(), ChargeDOrage.BLANC_BLEU, 0.1)
 
 
-# Chaque coup du héros qui porte l'éclair (arme, sort, attaque automatique) : un arc vers lui.
+# Chaque coup du héros qui porte l'éclair (arme, flèche, sort, malédiction) : un arc vers lui.
+# Ce qu'il fait, le gardien le décide (subir_degats) : ici, ce qui se voit et le journal.
 func _sur_un_coup(_cible: Node3D, _degats: int) -> void:
 	if eclair_du_heros == null or etape != "combat" or not is_instance_valid(gardien) or not gardien.en_combat() or _arc_dans > 0.0:
 		return
-	var reglage: Dictionary = fiche["charge"]
-	var debug := get_node("/root/Debug")
-	var loin := _a_plat(heros.global_position, gardien.global_position) - gardien.rayon_corps
-	if loin > float(reglage["portee_m"]):
-		debug.noter("orages", "éclair du héros : trop loin de lui (%.0f m)" % loin)
-		return
-	_arc_dans = float(reglage["entre_s"])
-	var a: Vector3 = gardien.point_de_fente()
-	_tracer_l_arc(heros.global_position + Vector3.UP * 1.3, a)
-	var force := roundi(get_node("/root/Joueur").attaque_automatique() * float(reglage["part_de_l_auto"]))
-	var moment: String = gardien.pris_dans_son_geste()
-	if gardien.fait_quoi == Gardien.Gardien.FENDU:
-		gardien.subir_degats(force)
-		debug.noter("orages", "éclair du héros : dans sa fente, %d dégâts" % force)
-	elif moment in reglage["fend_si"]:
-		debug.noter("orages", "éclair du héros : pris dans son geste (%s), il le fend" % moment)
-		gardien.foudroyer(float(fiche["foudre"]["fend_s"]))
-	else:
-		debug.noter("orages", "éclair du héros : sur sa roche fermée, rien")
-	_sauter(a, force)
+	_arc_dans = float(fiche["charge"]["entre_s"])
+	_tracer_l_arc(heros.global_position + Vector3.UP * 1.3, gardien.point_de_fente())
+	get_node("/root/Debug").noter("orages", "éclair du héros : %s" % ("dans sa fente" if gardien.fait_quoi == Gardien.Gardien.FENDU else "sur l'armure"))
 
 
-# Puis l'arc saute aux autres ennemis tout près, un par un.
-func _sauter(de: Vector3, force: int) -> void:
-	var reglage: Dictionary = fiche["charge"]
-	var touches: Array[Node3D] = [gardien]
-	for i in int(reglage["sauts"]):
-		var suivant: Node3D = null
-		for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
-			if ennemi in touches or not ennemi.has_method("subir_degats") or ennemi.get("personnage") == null \
-					or not ennemi.personnage.est_vivant() or ennemi.global_position.distance_to(de) > float(reglage["saut_m"]):
-				continue
-			if suivant == null or ennemi.global_position.distance_to(de) < suivant.global_position.distance_to(de):
-				suivant = ennemi
-		if suivant == null:
-			return
-		var la := suivant.global_position + Vector3.UP * 1.0
-		_tracer_l_arc(de, la)
-		var donnes := CoupDonne.porter(suivant, force)
-		get_node("/root/Debug").noter("orages", "éclair du héros : saute sur %s, %d dégâts" % [suivant.name, donnes])
-		touches.append(suivant)
-		de = la
+# Le rayon d'une lance plantée, au sol, tant qu'elle attend la foudre.
+func _montrer_le_rayon(lance: Node3D) -> void:
+	if is_instance_valid(_anneau) and (lance == null or _anneau.suivi != lance):
+		_anneau.queue_free()
+		_anneau = null
+	if lance != null and not is_instance_valid(_anneau):
+		_anneau = AnneauDOrage.creer(lance, float(fiche["foudre"]["rayon_m"]), float(fiche["foudre"]["rayon_heros_m"]))
+		add_child(_anneau)
 
 
 func _tracer_l_arc(de: Vector3, a: Vector3) -> void:

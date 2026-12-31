@@ -85,6 +85,8 @@
 		"barriere_boucle": {"fichiers": ["res://assets/sons/rpg/spell_01.ogg"], "volume_db": -14, "hauteur": 0.08, "ton": 1.6, "portee": 25},
 		"orage_bourdon": {"fichiers": ["res://assets/sons/rpg/spell_01.ogg"], "volume_db": -8, "hauteur": 0.05, "ton": 0.55, "portee": 40},
 		"orage_arc_du_heros": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -6, "hauteur": 0.1, "ton": 1.6, "portee": 35},
+		"armure_entamee": {"fichiers": ["res://assets/sons/rpg/stones_03.ogg"], "volume_db": -4, "hauteur": 0.1, "ton": 1.25, "portee": 30},
+		"orage_herbe": {"fichiers": ["res://assets/sons/rpg/spell_01.ogg"], "volume_db": -14, "hauteur": 0.05, "ton": 2.2, "portee": 30},
 		"pierre_fendille": {"fichiers": ["res://assets/sons/rpg/stones_02.ogg"], "volume_db": 0, "hauteur": 0.08, "ton": 1.5, "portee": 40},
 		"alerte_chateau": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg"], "volume_db": 6, "hauteur": 0, "ton": 0.35},
 		"rugissement": {"fichiers": ["res://assets/sons/rpg/creature_roar_02.ogg"], "volume_db": 14, "hauteur": 0.03, "ton": 0.8, "portee": 120},

@@ -2,9 +2,11 @@ extends "res://scripts/ennemi.gd"
 ## =============================================================================
 ## gardien_orages.gd — Le gardien de pierre du cercle : seule la foudre le fend
 ## =============================================================================
-## Nos coups ricochent sur sa roche. La foudre le fend, et il reste ouvert un moment : là,
-## tout passe. C'est le lieu (cercle_des_orages.gd) qui tient l'orage et les lances ; il
-## l'appelle avec foudroyer(). Ses nombres : data/lieux_vivants/orages.json, « gardien ».
+## Sa roche ne laisse passer qu'une part de nos coups (« armure.hors_fenetre_part ») : jamais rien.
+## La foudre le fend, et il reste ouvert un moment : là, tout passe, et double pour qui porte
+## l'éclair. Un coup de celui qui porte l'éclair le fend aussi (porte_l_eclair, posé par le lieu).
+## C'est le lieu (cercle_des_orages.gd) qui tient l'orage et les lances ; il l'appelle avec
+## foudroyer(). Ses nombres : data/lieux_vivants/orages.json, « gardien ».
 ##
 ## Fendu, il porte le signe commun « frappe maintenant » (signe_vulnerable.gd) : ses éclairs
 ## s'éteignent d'un coup, la pierre se ternit, ses fentes battent en blanc. Quand sa roche se
@@ -46,6 +48,10 @@ var nom_du_coup := ""
 var chercher_une_lance := Callable()
 ## La lance fichée dans sa fente, ou null : le lieu la suit.
 var centre := Vector3.ZERO
+## () -> bool : le héros porte l'éclair. Posé par le lieu.
+var porte_l_eclair := Callable()
+## Les coups du héros sur lui : « entiers » (fenêtre ouverte), « entames » (sur l'armure).
+var compte := {"entiers": 0, "entames": 0}
 
 var _reste := 0.0
 var _depuis := 0.0
@@ -71,6 +77,9 @@ var _fendille_dans := 0.0
 var _titube := false     # son revers paré : il a perdu l'équilibre
 var _horloge := 0.0      # le temps du combat
 var _sans_effet := {}    # les coups sur sa roche fermée depuis la dernière fente : {depuis, coups}
+var _armure: Dictionary = LieuVivant.lire("orages")["gardien"]["armure"]
+var _grace := 0.0        # la fenêtre refermée : les sorts partis dedans comptent encore entiers
+var _sorts_de_la_fenetre: Array[String] = []
 
 
 func _ready() -> void:
@@ -277,6 +286,7 @@ func _ouvrir_la_fenetre(deja: bool) -> void:
 		return
 	_fenetre = {"duree_s": 0.0, "coups": 0, "degats": 0}
 	_sans_effet = {}
+	_sorts_de_la_fenetre.clear()
 	debug.noter("gardien", "vulnérable : début, %.1f s" % _ouvert_s)
 	signe_vulnerable.ouvrir()
 
@@ -287,6 +297,10 @@ func _fermer_la_fenetre(pourquoi: String) -> void:
 	if not signe_vulnerable.allume:
 		return
 	signe_vulnerable.fermer()
+	# Un sort commencé pendant la fenêtre compte en entier, même s'il arrive juste après.
+	if is_instance_valid(_joueur) and _joueur.get_node("CombatJoueur").incante():
+		_sorts_de_la_fenetre.append(str(_joueur.get_node("CombatJoueur").incantation().get("id", "")))
+	_grace = float(_armure["grace_s"])
 	_rallume = float(regles["rallume_s"])
 	_arc_dans = 0.0
 	get_node("/root/Debug").noter("gardien", "vulnérable : fin (%s) après %.1f s, %d coup(s), %d dégâts reçus pendant" % [
@@ -305,6 +319,7 @@ func _changer(nouveau: Gardien, secondes := 0.0) -> void:
 
 func _physics_process(delta: float) -> void:
 	_horloge += delta
+	_grace -= delta
 	_reste -= delta
 	_depuis += delta
 	_prochaine_lance -= delta
@@ -524,30 +539,41 @@ func _viser_avec_la_lance(delta: float) -> void:
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0 or not en_combat():
 		return
-	if fait_quoi != Gardien.FENDU:
-		_ricocher()
-		return
-	personnage.modifier_pv(-montant)
+	var sort: String = get_node("/root/Debug").coup_en_cours()
+	var eclair: bool = porte_l_eclair.is_valid() and porte_l_eclair.call()
+	# Celui qui porte l'éclair : son coup, quel qu'il soit, fend l'armure.
+	if fait_quoi != Gardien.FENDU and eclair:
+		get_node("/root/Debug").noter("gardien", "le coup porte l'éclair (%s) : l'armure se fend" % sort)
+		foudroyer(float(_armure["fend_par_l_eclair_s"]))
+	var entier := fait_quoi == Gardien.FENDU or _grace > 0.0 and sort in _sorts_de_la_fenetre
+	var part := (float(_armure["double_avec_l_eclair"]) if eclair else 1.0) if entier else float(_armure["hors_fenetre_part"])
+	var donne := maxi(roundi(montant * part), 1)
+	compte["entiers" if entier else "entames"] += 1
+	if not entier:
+		_entamer(sort)
+	elif fait_quoi == Gardien.FENDU and not sort.begins_with("auto_attaque") and not sort in _sorts_de_la_fenetre:
+		_sorts_de_la_fenetre.append(sort)
+	personnage.modifier_pv(-donne)
 	if not _fenetre.is_empty():
 		_fenetre["coups"] += 1
-		_fenetre["degats"] += montant
+		_fenetre["degats"] += donne
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
 	if not personnage.est_vivant():
 		_mourir()
 
 
-func _ricocher() -> void:
+# Sur l'armure : une part passe quand même. Des éclats de pierre grise, un choc sourd, pas le
+# tintement d'un coup paré.
+func _entamer(sort: String) -> void:
 	_noter_les_coups_perdus()
-	var sort: String = get_node("/root/Debug").coup_en_cours()
 	if not sort.begins_with("auto_attaque"):
 		fait.emit("ricoche", sort)
 	var vers := _vers_le_heros().normalized() if _joueur != null else Vector3.FORWARD
-	# Le fer sur la roche : deux éclats de feu très brefs, là où le coup a porté.
 	var ici := global_position + Vector3.UP * 1.5 + vers * rayon_corps
-	for i in 2:
-		FoudreDuCiel.arc(get_parent(), ici, ici + (vers + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))).normalized() * 0.5,
-			Color(1.0, 0.72, 0.4), 0.04)
-	get_node("/root/Sons").jouer("blocage", global_position)
+	for i in 3:
+		FoudreDuCiel.arc(get_parent(), ici, ici + (vers + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))).normalized() * 0.35,
+			Color(0.62, 0.6, 0.56), 0.07)
+	get_node("/root/Sons").jouer("armure_entamee", global_position)
 
 
 # Il frappe la roche depuis longtemps sans l'avoir vue fendue : le journal le dit, toutes les
@@ -558,7 +584,7 @@ func _noter_les_coups_perdus() -> void:
 	_sans_effet["coups"] += 1
 	if _horloge - float(_sans_effet["dit"]) >= float(regles["sans_effet_s"]):
 		_sans_effet["dit"] = _horloge
-		get_node("/root/Debug").noter("gardien", "coups sans effet : %d sur sa roche fermée en %.0f s, sans foudre" % [
+		get_node("/root/Debug").noter("gardien", "coups sur l'armure : %d sur sa roche fermée en %.0f s, sans foudre" % [
 			int(_sans_effet["coups"]), _horloge - float(_sans_effet["depuis"])])
 
 

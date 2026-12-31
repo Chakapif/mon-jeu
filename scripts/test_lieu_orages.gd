@@ -11,6 +11,7 @@ const Porteur := preload("res://scripts/lieux/porteur.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
 const PARTIES := ["cartes", "seule", "loin", "ricoche", "signe", "charge", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "vague", "calme", "mort", "combats", "fautifs"]
@@ -224,7 +225,10 @@ func _ricoche() -> void:
 	await _engage()
 	var avant: int = _lui.personnage.obtenir_pv()
 	_lui.subir_degats(200)
-	_verifier(_lui.personnage.obtenir_pv() == avant, "sur sa roche, rien ne passe")
+	var part := float(_lui.regles["armure"]["hors_fenetre_part"])
+	_verifier(avant - _lui.personnage.obtenir_pv() == roundi(200 * part) and part > 0.0,
+		"sur son armure, une part passe quand même : %d sur 200" % (avant - _lui.personnage.obtenir_pv()))
+	avant = _lui.personnage.obtenir_pv()
 	_lui.foudroyer(6.0)
 	_lui.subir_degats(20)
 	_verifier(_lui.personnage.obtenir_pv() == avant - 20, "fendu par la foudre, tout passe")
@@ -304,7 +308,7 @@ func _charge() -> void:
 		and _dans(journal, "lance chargée : l'éclair y reste"), "elle reste chargée : lumière, bourdonnement, journal")
 	var portee_lance := _portee(charge)
 	_verifier(_part_perdue() == 0.0 and _lui.fait_quoi != _lui.Gardien.FENDU, "ni le héros ni lui n'ont rien")
-	# Plantée à 6 m de lui : l'éclair le frôle, sa pierre se fend sans s'ouvrir.
+	# Plantée à 6 m de lui : son rayon se voit au sol, la foudre y tombe et le fend.
 	_lui._reste = 1000.0
 	_lui.regles["marche_m_s"] = 0.0
 	_lui.global_position = _lui.centre
@@ -312,13 +316,30 @@ func _charge() -> void:
 	await _prendre(autre)
 	Porteur.de(_heros).poser(_lui.centre + Vector3(6.0, 0.1, 0.0))
 	_heros.global_position = _lui.centre + Vector3(-9.0, 0.1, 0.0)
+	await _attendre(0.2)
+	var anneau: Node3D = _lieu._anneau
+	_verifier(is_instance_valid(anneau) and anneau.suivi == autre and absf(anneau.rayon_m - float(_lieu.fiche["foudre"]["rayon_m"])) < 0.01,
+		"plantée : son rayon de %.0f m se voit au sol" % float(_lieu.fiche["foudre"]["rayon_m"]))
 	await _jusqu_a(func() -> bool: return tombees.size() >= 2, 5.0)
 	await _attendre(0.1)
-	_verifier(tombees.size() >= 2 and tombees[1] == autre and float(_matiere_du_gardien().get_shader_parameter("fendille")) > 0.5
-		and _lui.fait_quoi != _lui.Gardien.FENDU and _dans(journal, "sa pierre se fend : la foudre tombe à 6"),
-		"tombée à 6 m de lui : ses fentes brillent un instant, sans l'ouvrir")
+	_verifier(tombees.size() >= 2 and tombees[1] == autre and _lui.fait_quoi == _lui.Gardien.FENDU and _part_perdue() == 0.0,
+		"à 6 m de lui, dans le rayon : la foudre le fend ; le héros, à 15 m, n'a rien")
 	_verifier(_lieu.chargees.size() == int(reglage["a_la_fois"]) and _lieu.chargees.has(autre) and _dans(journal, "lance déchargée : une autre a pris l'éclair"),
-		"une seule lance chargée à la fois : la dernière")
+		"une seule lance allumée à la fois : la dernière")
+	# Il passe près de la lance allumée : sa pierre se fend un instant, sans s'ouvrir.
+	_lui._reste = 0.0
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.MARCHE, 2.0)
+	_lui._reste = 1000.0
+	_lui.global_position = autre.global_position + Vector3(0.0, 0.0, 3.0)
+	await _attendre(0.2)
+	_verifier(float(_matiere_du_gardien().get_shader_parameter("fendille")) > 0.5 and _lui.fait_quoi != _lui.Gardien.FENDU
+		and _dans(journal, "sa pierre se fend : il passe à"), "près de la lance allumée : ses fentes brillent un instant, sans l'ouvrir")
+	_lui.global_position = _lui.centre
+	# Frapper longtemps son armure sans foudre : le journal le dit.
+	_lui.subir_degats(10)
+	_lui._horloge += float(_lui.regles["sans_effet_s"]) + 1.0
+	_lui.subir_degats(10)
+	_verifier(_dans(journal, "coups sur l'armure : ") and _lui.fait_quoi != _lui.Gardien.FENDU, "frapper son armure longtemps sans foudre : une ligne au journal")
 	# Reprise : il porte l'éclair, et l'éclair suivant le cherche.
 	await _jusqu_a(func() -> bool: return autre.prenable, 4.0)
 	_heros.global_position = autre.global_position + Vector3(1.0, 0.4, 0.0)
@@ -340,28 +361,14 @@ func _charge() -> void:
 	_verifier(Pilote._a_plat(_lieu.zone["point"] - _heros.global_position).length() < 0.3, "l'annonce le suit")
 	_lieu._retirer_l_annonce()
 	_lieu._prochaine = 1000.0
-	# Ses coups : rien sur la roche fermée, des dégâts dans la fente, et pris dans son geste, il le fend.
-	# Frapper longtemps sa roche fermée : le journal le dit.
-	_lui.subir_degats(10)
-	_lui._horloge += float(_lui.regles["sans_effet_s"]) + 1.0
-	_lui.subir_degats(10)
-	_verifier(_dans(journal, "coups sans effet : "), "frapper sa roche longtemps sans foudre : une ligne au journal")
+	# Son premier coup, quel qu'il soit, fend l'armure ; dans la fente, ses coups doublent.
 	var pv: int = _lui.personnage.obtenir_pv()
+	_lui.subir_degats(10)
+	_verifier(_lui.fait_quoi == _lui.Gardien.FENDU and pv - _lui.personnage.obtenir_pv() == 20 and _dans(journal, "le coup porte l'éclair")
+		and absf(_lui._reste - float(_lui.regles["armure"]["fend_par_l_eclair_s"])) < 0.1,
+		"l'éclair en main : le coup fend l'armure pour %.0f s, et compte double (%d)" % [_lui._reste, pv - _lui.personnage.obtenir_pv()])
 	_combat.coup_porte.emit(_lui, 1)
-	_verifier(_lui.personnage.obtenir_pv() == pv and _dans(journal, "éclair du héros : sur sa roche fermée, rien"), "l'éclair sur sa roche fermée : rien")
-	_lui.foudroyer(6.0)
-	await _attendre(0.3)
-	pv = _lui.personnage.obtenir_pv()
-	_combat.coup_porte.emit(_lui, 1)
-	var attendu := roundi(root.get_node("Joueur").attaque_automatique() * float(reglage["part_de_l_auto"]))
-	_verifier(pv - _lui.personnage.obtenir_pv() == attendu, "dans sa fente : %d dégâts (%d attendus)" % [pv - _lui.personnage.obtenir_pv(), attendu])
-	_lui._reste = 0.0
-	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.MARCHE, 2.0)
-	_lui._reste = 1000.0
-	await _attendre(0.3)
-	_lui._annoncer("onde")
-	_combat.coup_porte.emit(_lui, 1)
-	_verifier(_lui.fait_quoi == _lui.Gardien.FENDU and _dans(journal, "pris dans son geste (leve), il le fend"), "frappé dans son geste, l'éclair le fend")
+	_verifier(_dans(journal, "éclair du héros : dans sa fente"), "chaque coup lance un arc vers lui")
 	_lui._reste = 0.0
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.MARCHE, 2.0)
 	_lui._reste = 1000.0
@@ -492,7 +499,7 @@ func _imprudent() -> void:
 	await _engage()
 	_lui.regles["marche_m_s"] = 0.0
 	await _prendre(_lieu.lances[0])
-	_heros.global_position = _lui.centre + Vector3(12.0, 0.2, 0.0)
+	_heros.global_position = _lui.centre + Vector3(float(_lieu.fiche["foudre"]["rayon_m"]) + 4.0, 0.2, 0.0)
 	await _attendre(0.1)
 	Porteur.de(_heros).poser()
 	await _attendre(2.4)
@@ -647,10 +654,11 @@ func _mort() -> void:
 	depart.free()
 
 
-func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dictionary:
+func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0, arme := "epee") -> Dictionary:
 	await _neuf(graine)
 	var pilote := Pilote.new(_heros, _lieu, style)
 	pilote.rate = rate
+	pilote.arme = arme
 	pilote.hasard.seed = graine
 	var temps := 0.0
 	var perdu := 0.0
@@ -658,6 +666,8 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 	var duree := 0.0
 	var coups: Array[String] = []  # chaque perte de vie : quand, combien, ce qu'il faisait
 	var avant := 0.0
+	var attente := 0.0             # rien à faire : ni fenêtre, ni éclair en main, ni lance allumée à prendre
+	var attente_max := 0.0
 	while _combat.est_vivant() and _lieu.etape != "calme" and temps < limite:
 		pilote.jouer(PAS)
 		await physics_frame
@@ -665,6 +675,10 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 		if _lieu.engage:
 			regles = _lieu.regles.duplicate()
 			duree = _lieu.duree
+			var rien: bool = _lui.fait_quoi != _lui.Gardien.FENDU and _lieu.eclair_du_heros == null \
+				and not _lieu.chargees.keys().any(func(l: Node3D) -> bool: return l.libre() and l.prenable)
+			attente = attente + PAS if rien else 0.0
+			attente_max = maxf(attente_max, attente)
 		if _combat.est_vivant():
 			perdu = maxf(perdu, _part_perdue())
 			if _part_perdue() > avant + 0.03:
@@ -672,31 +686,60 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 			avant = _part_perdue()
 	Pilote.tout_relacher()
 	var gagne: bool = _lieu.etape == "calme"
+	var mort: bool = not _combat.est_vivant()
+	var entiers := int(_lui.compte["entiers"])
+	var tous := entiers + int(_lui.compte["entames"])
 	regles["lances prises"] = pilote.prises
-	print("     %s, graine %d : %s en %.0f s, il lui restait %d %%, vie perdue au pire %d %% ; %s %s" % [style, graine,
-		"gagné" if gagne else "perdu" if not _combat.est_vivant() else "sans fin", duree,
-		roundi(_lui.part_de_vie() * 100.0), roundi(perdu * 100.0), regles, coups])
-	if not _combat.est_vivant():
+	print("     %s %s, graine %d : %s en %.0f s, il lui restait %d %%, vie perdue au pire %d %%, coups entiers %d sur %d, attente au plus %.0f s ; %s %s" % [
+		style, arme, graine, "gagné" if gagne else "mort" if mort else "sans fin", duree, roundi(_lui.part_de_vie() * 100.0),
+		roundi(perdu * 100.0), entiers, tous, attente_max, regles, coups])
+	if mort:
 		await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
-	return {"gagne": gagne, "duree": duree}
+	return {"gagne": gagne, "duree": duree, "mort": mort, "entiers": entiers, "tous": tous, "attente": attente_max}
 
 
+# L'épée, l'arc, le Tisseombre : cinq parties chacun, sans immortalité.
 func _combats() -> void:
-	var durees := []
-	for graine in range(1, 6):
-		var issue := await _un_combat("lances", graine, 0.05)
-		if issue["gagne"]:
-			durees.append(issue["duree"])
-	_verifier(durees.size() >= 3, "le pilote gagne au moins 3 fois sur 5 (%d) : le combat est dur, c'est voulu" % durees.size())
-	if durees.is_empty():
+	for arme: String in ["epee", "arc", "tisseombre"]:
+		_armer(arme)
+		var durees := []
+		var morts := 0
+		var entiers := 0
+		var tous := 0
+		var attente := 0.0
+		for graine in range(1, 6):
+			var issue := await _un_combat("lances", graine, 0.05, 360.0, arme)
+			if issue["gagne"]:
+				durees.append(issue["duree"])
+			morts += 1 if issue["mort"] else 0
+			entiers += int(issue["entiers"])
+			tous += int(issue["tous"])
+			attente = maxf(attente, float(issue["attente"]))
+		durees.sort()
+		var part := float(entiers) / maxi(tous, 1)
+		print("ORAGES CHIFFRES %s : coups entiers %d %% (%d sur %d), gagné %d sur 5 en %s s, attente la plus longue %.0f s, morts %d" % [
+			arme, roundi(part * 100.0), entiers, tous, durees.size(), "-".join(durees.map(func(d: float) -> String: return "%.0f" % d)), attente, morts])
+		_verifier(part > 0.5, "%s : plus de la moitié des coups comptent entiers (%d %%)" % [arme, roundi(part * 100.0)])
+		_verifier(attente <= 20.5, "%s : jamais plus de 20 s sans rien à faire (%.0f s)" % [arme, attente])
+		_verifier(durees.size() >= 3, "%s : le pilote gagne au moins 3 fois sur 5 (%d)" % [arme, durees.size()])
+	_armer("epee")
+
+
+func _armer(arme: String) -> void:
+	var joueur := root.get_node("Joueur")
+	if Catalogue.systeme_actif("tisseombre") or arme == "tisseombre":
+		Catalogue.forcer_systeme("tisseombre", true)
+		print("     /facon : ", Commandes.executer("/facon %s" % ("tisseombre" if arme == "tisseombre" else "normal")))
+	if arme == "tisseombre":
 		return
-	durees.sort()
-	print("DUREE PILOTE : de %.0f à %.0f s, au milieu %.0f s" % [durees[0], durees[-1], durees[durees.size() / 2]])
-	_verifier(durees[durees.size() / 2] > 90.0 and durees[durees.size() / 2] < 150.0, "environ deux minutes")
+	var objet: String = Butin.cle("arc" if arme == "arc" else "epee", RegleDegats.rarete_de_reference("gardien_orages", "gardien"), 5)
+	if joueur.inventaire.compter(objet) == 0 and joueur.personnage.equipement.obtenir("arme") != objet:
+		joueur.inventaire.ajouter(objet, 1)
+	joueur.equiper("arme", objet)
 
 
 # Sans la foudre, ou en gardant la lance en main, on ne gagne pas.
 func _fautifs() -> void:
 	for style: String in ["hasard", "colle"]:
 		var issue := await _un_combat(style, 1, 0.0, 200.0)
-		_verifier(not issue["gagne"], "« %s » ne gagne pas" % style)
+		_verifier(not issue["gagne"], "« %s » ne gagne pas en 200 s : l'armure seule est trop longue" % style)
