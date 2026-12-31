@@ -94,15 +94,20 @@ func _point_de(corps: Node3D) -> Vector2:
 	return camera.unproject_position(ou)
 
 
+# Fouillé, comme en jeu : le signe « fouiller » s'en va avec son butin.
+func _vider(corps: Node3D) -> void:
+	if not corps.butin.is_empty():
+		_scene.get_node("ButinJoueur").fouiller(corps)
+	corps.butin = {}
+
+
 func _essayer(id: String, facon: String) -> void:
 	_sac.vider()  # de la place pour son butin, puis pour les os
 	var ennemi := _ennemi(id)
 	ennemi.global_position = _joueur.global_position + _devant_le_heros() * (1.6 + float(ennemi.get("rayon_corps") if ennemi.get("rayon_corps") != null else 0.0))
 	await _images(2)
 	_tuer(ennemi, facon)
-	if not ennemi.butin.is_empty():
-		_scene.get_node("ButinJoueur").fouiller(ennemi)
-	ennemi.butin = {}
+	_vider(ennemi)
 	await _secondes(0.5)
 	_viser(ennemi)
 	await _images(1)
@@ -134,7 +139,7 @@ func _tester_un_corps_parti() -> void:
 	var bete := _ennemi("gardien_yeti")
 	await _images(2)
 	_tuer(bete, "arme")
-	bete.butin = {}
+	_vider(bete)
 	await _secondes(0.5)
 	_verifier(_invite(bete) != null, "témoin : le yéti mort propose de le dépecer")
 	bete.modele_racine.visible = false
@@ -165,7 +170,7 @@ func _tester_le_journal() -> void:
 	var bete := _ennemi("gardien_ogre")
 	await _images(2)
 	_tuer(bete, "sort")
-	bete.butin = {}
+	_vider(bete)
 	await _secondes(0.5)
 	_viser(bete)
 	await _images(1)
