@@ -11,6 +11,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 
 ## Boss, niveau et colonne de l'arme de son test (test_boss_*, test_lieu_*, test_gardiens…).
 const LIGNES := [
