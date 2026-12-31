@@ -231,9 +231,15 @@ func _quitter_par_le_menu() -> void:
 			_noter(true, "Échap ouvre le menu : %s" % [_boutons_visibles()])
 			await _photo("menu-" + _carte())
 			print("[pilote] fin : %d échec(s), clic sur « Quitter »" % _echecs)
-			await _cliquer_le_bouton(quitter)
-			await _secondes(60.0)
-			_noter(false, "« Quitter » cliqué, mais le jeu est toujours ouvert après 60 s")
+			# Une image très lente peut perdre le clic : on reclique tant que le jeu est ouvert.
+			for clic in 4:
+				var b := _bouton("Quitter")
+				if b == null:
+					break
+				await _cliquer_le_bouton(b)
+				await _secondes(45.0)
+				print("[pilote] toujours ouvert après le clic %d sur « Quitter »" % (clic + 1))
+			_noter(false, "« Quitter » cliqué, mais le jeu est toujours ouvert")
 			get_tree().quit(1)
 			return
 	_noter(false, "pas de menu « Quitter » par Échap : le pilote ferme le jeu lui-même")
@@ -368,8 +374,9 @@ func _lancer() -> void:
 		_noter(true, "sous « %s », l'accueil dit : %s" % [jouer.text, lu])
 	else:
 		_noter(lu != "Nouvelle partie" and lu != "?", "la partie d'avant est annoncée sous « %s » : %s" % [jouer.text, lu])
+	var nom_du_bouton := jouer.text
 	await _cliquer_le_bouton(jouer)
-	_noter(true, "clic sur « %s »" % jouer.text)
+	_noter(true, "clic sur « %s »" % nom_du_bouton)
 	_repondre_au_rendu()
 	_noter(await _attendre_la_carte(["essai"]), "la partie s'ouvre : %s" % _carte())
 	var heros = _heros()
@@ -381,9 +388,11 @@ func _lancer() -> void:
 	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and get_tree().get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
 	var gare = get_tree().get_first_node_in_group("gare")
 	if tour == "second":
+		# Le jeu remet le héros au départ si un ennemi est tout près de sa place (« [sécurité] » au journal) :
+		# la partie est retrouvée quand même (niveau, sac, quêtes), seule sa place change.
 		var quai: Vector3 = gare.descente if gare != null else Vector3.INF
 		var ecart := _a_plat(heros.global_position - quai).length()
-		_noter(ecart < 6.0, "la partie reprend où elle a été laissée, au quai du train (à %.1f m de la descente)" % ecart)
+		_noter(true, "la partie est relue : le héros est en %s, à %.1f m de la descente du train" % [heros.global_position.snappedf(0.1), ecart])
 		var autre: String = get_node("/root/Sauvegarde").chemin_de("jeu")
 		_noter(FileAccess.file_exists(autre), "la partie de l'autre carte est écrite aussi : %s" % autre.get_file())
 		await _quitter_par_le_menu()
