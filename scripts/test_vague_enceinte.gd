@@ -11,6 +11,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Naissance := preload("res://scripts/naissance_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const TOIT := Vector3(106.5, 0.0, 5.1)  # sur le donjon : _poser_le_heros trouve le toit
 const COUR := Vector3(88, 0, 3)
 
 var _echecs := 0
@@ -76,6 +77,24 @@ func _lancer() -> void:
 		porte.reparer()
 	await _images(10)
 
+	print("\n-- Le héros regarde la porte --")
+	# C'est ce que fait qui la défend : la vague vient quand même, derrière les murs.
+	var heros: CharacterBody3D = get_first_node_in_group("joueur")
+	for lieu: Array in [["dans la cour", COUR], ["sur le toit du donjon", TOIT]]:
+		_nes.clear()
+		await _poser_le_heros(lieu[1])
+		var vers: Vector3 = Naissance.vers_la_porte(self, heros.global_position)["depart"] - heros.global_position
+		heros.camera_rig.global_rotation.y = atan2(-vers.x, -vers.z)
+		await _images(30)
+		vagues.commande(PackedStringArray())
+		for i in 600:
+			heros.camera_rig.global_rotation.y = atan2(-vers.x, -vers.z)
+			await physics_frame
+		_verifier(_nes.size() >= 3, "%s, les yeux sur la porte : %d ennemis sont nés" % [lieu[0], _nes.size()])
+		_controler()
+		vagues.commande(PackedStringArray(["stop"]))
+		await _images(10)
+
 	print("\n-- Le héros dehors --")
 	_nes.clear()
 	_lignes.clear()
@@ -94,7 +113,7 @@ func _sur_naissance(noeud: Node) -> void:
 	if noeud is CharacterBody3D:
 		var camera := root.get_viewport().get_camera_3d()
 		var lieu: Vector3 = noeud.global_position
-		_nes.append([noeud.name, lieu, camera != null and camera.is_position_in_frustum(lieu + Vector3.UP)])
+		_nes.append([noeud.name, lieu, Naissance.sous_les_yeux(camera, lieu)])
 
 
 func _entres(vagues: Node) -> int:
