@@ -16,7 +16,7 @@ extends Node3D
 ## l'amortit ; rebondir au bon moment l'annule.
 ##
 ## Système « plongeon » (data/systemes.json), réglages dans data/plongeon.json.
-##   /plongeon : t'envoie en l'air au-dessus d'un groupe d'ennemis debout, au sud de la plaine.
+##   /plongeon : t'envoie en l'air au-dessus d'un groupe d'ennemis debout.
 ## Ce script décide ; plongeon_vue.gd montre.
 
 signal parti
