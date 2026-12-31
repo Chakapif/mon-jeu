@@ -14,10 +14,9 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Mission := preload("res://scripts/mission.gd")
 const LePlusAvance := preload("res://scripts/le_plus_avance.gd")
-const SORTES := ["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_hache_bouclier",
-	"squelette_chevalier", "squelette_golem", "seigneur_draugr"]
+const SORTES := ["squelette_guerrier", "squelette_hache_bouclier", "squelette_golem", "seigneur_draugr"]  # du plus petit au plus grand
 const TOLERE_M := 0.02
-const DUREE_S := 10.0
+const DUREE_S := 7.0
 
 var _echecs := 0
 var _nuit: Node3D
@@ -116,7 +115,7 @@ func _la_grande_porte() -> void:
 	var brute: CharacterBody3D = _nuit.belier.brute
 	brute.tours = null
 	brute.global_position = Vector3(12.4, 0.1, -5.6)
-	_dire("la brute du bélier", await _suivre(brute, face, 20.0), "à la grande porte")
+	_dire("la brute du bélier", await _suivre(brute, face, 14.0), "à la grande porte")
 	brute.queue_free()
 	for sorte: String in SORTES:
 		var ennemi := _creer(sorte, Vector3(12.4, 0.1, -5.6))
