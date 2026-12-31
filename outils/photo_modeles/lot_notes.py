@@ -93,7 +93,7 @@ LUMIERE = []  # --clair, --studio… : passé tel quel à photo_modeles.py
 def photographier(fichiers, noms, base):
     """fichiers : chemins .glb ; rend {rang: raison ou ""} et les images base-<rang>.jpg."""
     mots = [sys.executable, ICI + "/photo_modeles.py", "--case=960x720", "--separees"] + LUMIERE + [base + ".jpg"]
-    mots += ["%s:nom=%s" % (f, n.replace(":", "_")) for f, n in zip(fichiers, noms)]
+    mots += ["%s:nom=%s" % (f, n.replace(":", "_")) for f, n in zip(fichiers, noms)]  # f peut finir par :anim=…
     r = subprocess.run(mots, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     sortie = r.stdout
     for l in sortie.splitlines():
@@ -128,8 +128,13 @@ def main():
             c, _, habille = c.partition("=")  # chemin=fichier.scn : déjà habillé par habiller_comme_le_jeu.gd
             vrai = os.path.join(DEPOT, c)
             if habille:
-                if os.path.isfile(habille):
-                    prets.append((c, os.path.abspath(habille)))
+                blanc = habille[:-4] + ".blanc"
+                if os.path.isfile(blanc):
+                    rates.append((c, open(blanc, encoding="utf-8").read().strip()))
+                elif os.path.isfile(habille):
+                    geste = habille[:-4] + ".anim"
+                    geste = ":anim=%s@0.5" % open(geste, encoding="utf-8").read().strip() if os.path.isfile(geste) else ""
+                    prets.append((c, os.path.abspath(habille) + geste))
                 else:
                     rates.append((c, "pas habillé (aucun .scn)"))
             elif not os.path.isfile(vrai):

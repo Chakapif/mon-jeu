@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## habiller_comme_le_jeu.gd — Les modèles sans image, avec la matière que le jeu leur donne
 ## =============================================================================
-##   godot --path . -s res://outils/photo_modeles/habiller_comme_le_jeu.gd -- <dossier> <liste.txt>
+##   godot --path . -s res://outils/photo_modeles/habiller_comme_le_jeu.gd -- <dossier> <liste.txt> [court]
 ## Certains modèles n'ont aucune image dans leur fichier : l'import (matières .tres) ou le code
 ## du jeu (nature.gd, iles_decor.gd, les plateformes du combat final…) les habille au chargement.
 ## On ouvre la carte d'essai, les plateformes du combat final et le grand siège, comme
@@ -53,7 +53,7 @@ func _lancer() -> void:
 			await process_frame
 		_relever(chemin.get_file())
 		posee.queue_free()
-	for lieu: String in LIEUX:
+	for lieu: String in ([] if args.size() > 2 and args[2] == "court" else LIEUX):
 		var combat := CombatFinal.new()
 		current_scene.add_child(combat)
 		combat.essai.commencer()
@@ -68,11 +68,12 @@ func _lancer() -> void:
 		combat.free()
 		for i in 10:
 			await process_frame
-	change_scene_to_file("res://scenes/mondes/grand_siege.tscn")
-	await _attendre_la_scene()
-	for i in 300:
-		await process_frame
-	_relever("grand_siege")
+	if not (args.size() > 2 and args[2] == "court"):  # « court » : la carte d'essai seule
+		change_scene_to_file("res://scenes/mondes/grand_siege.tscn")
+		await _attendre_la_scene()
+		for i in 300:
+			await process_frame
+		_relever("grand_siege")
 	_nature = Nature.new()
 	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HabitsMaison.REGLAGES))
 	_maison = HabitsMaison.new(reglages, reglages["ensemble"])
@@ -151,7 +152,11 @@ func _sauver(chemin: String, sortie: String) -> void:
 		return
 	var total := 0
 	var vues := 0
+	var colores := 0  # surfaces qui ne sont pas blanches ou grises sans rien
 	var lieux := {}
+	var geste := _repos(modele)
+	if geste != "":
+		FileAccess.open(sortie.get_basename() + ".anim", FileAccess.WRITE).store_string(geste)
 	for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		if vue.mesh == null:
 			continue
@@ -167,6 +172,8 @@ func _sauver(chemin: String, sortie: String) -> void:
 				lieux[trouve[1]] = true
 			if m is ShaderMaterial or (m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null):
 				vues += 1
+			if not _sans_matiere(m):
+				colores += 1
 			vue.set_surface_override_material(i, _portable(m))
 		vue.material_override = null
 		vue.remove_meta("habit")
@@ -180,8 +187,12 @@ func _sauver(chemin: String, sortie: String) -> void:
 	if etat == OK:
 		etat = ResourceSaver.save(paquet, sortie, ResourceSaver.FLAG_BUNDLE_RESOURCES | ResourceSaver.FLAG_COMPRESS)
 	modele.free()
-	print("HABILLE %s : %s, %d surfaces sur %d avec une matière, relevées dans : %s" % [chemin,
-		"OK" if etat == OK else "ECHEC sauvegarde %d" % etat, vues, total, ", ".join(lieux.keys()) if not lieux.is_empty() else "rien (import ou fichier seuls)"])
+	if colores == 0:  # tout blanc ou gris uni : il fausserait le classement
+		FileAccess.open(sortie.get_basename() + ".blanc", FileAccess.WRITE).store_string(
+			"sans matière : %d surfaces, aucune image, aucune couleur, rien relevé dans le jeu" % total)
+	print("HABILLE %s : %s, %d surfaces sur %d avec une matière, %d colorées, geste « %s », relevées dans : %s" % [chemin,
+		"OK" if etat == OK else "ECHEC sauvegarde %d" % etat, vues, total, colores, geste,
+		", ".join(lieux.keys()) if not lieux.is_empty() else "rien (import ou fichier seuls)"])
 
 
 # Une matière qui se suffit : ses images en ImageTexture, pour un .scn lu hors du jeu.
@@ -368,3 +379,28 @@ func _couches(tex: TextureLayered) -> Texture2DArray:
 		couches.create_from_images(images)
 		_images[tex] = couches
 	return _images[tex]
+
+
+# Blanche ou grise, sans image ni couleur des sommets : la matière n'est pas là.
+static func _sans_matiere(m: Material) -> bool:
+	if m == null:
+		return true
+	if not m is BaseMaterial3D:
+		return false  # un shader du jeu
+	var b := m as BaseMaterial3D
+	if b.albedo_texture != null or b.vertex_color_use_as_albedo or (b.emission_enabled and b.emission_texture != null):
+		return false
+	var c := b.albedo_color
+	return c.s < 0.12 and c.v > 0.55
+
+
+# La pose de repos, si le fichier en a une : plutôt que les bras en croix.
+static func _repos(modele: Node) -> String:
+	var noms := PackedStringArray()
+	for lecteur: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		noms.append_array(lecteur.get_animation_list())
+	for mot: String in ["idle", "repos", "attente", "stand", "breath", "sol"]:
+		for nom: String in noms:
+			if mot in nom.to_lower() and not ":" in nom and not "attack" in nom.to_lower():
+				return nom
+	return ""
