@@ -27,6 +27,8 @@ var _deblocages := 0
 var _note_faite := false
 var _gardiens: Gardiens
 var _chemin := Chemin.new()
+var _descend := false
+var _tombe_s := 0.0
 var _vivres
 
 
@@ -61,6 +63,7 @@ static func portail_de(arbre: SceneTree) -> Node3D:
 ## "" si le chemin est prêt ; sinon pourquoi il n'y en a pas (ce qu'un joueur verrait).
 ## [param arrivee] : ce point du sommet, au lieu du portail noir (la 14 : le tremplin).
 func preparer(arrivee := Vector3.INF) -> String:
+	_descend = false
 	var arbre := _joueur().get_tree()
 	var iles := iles_de(arbre)
 	if iles == null or not bool(iles.get("presentes")):
@@ -100,6 +103,7 @@ func preparer_descente() -> String:
 	if dit != "":
 		return dit
 	_points.reverse()
+	_descend = true
 	# Le point d'île le plus proche d'abord : il part de là où il est.
 	var ici := _joueur().global_position
 	var proche := 0
@@ -194,6 +198,18 @@ func jouer(delta: float) -> bool:
 		return true
 	var ici := _joueur().global_position
 	var but: Vector3
+	# Tombé d'une île : ses points se suivaient encore vus du dessus, et il finissait sous le tremplin,
+	# quarante mètres plus bas, à attendre les piqués (049954). Il reprend au pied de l'escalier.
+	if not _au_sol and not _descend and _rang > 1 and _joueur().is_on_floor() \
+			and ici.y < minf(_points[_rang - 1].y, _points[_rang].y) - 5.0:
+		_tombe_s += delta
+		if _tombe_s > 0.4:
+			_tombe_s = 0.0
+			_rang = 0
+			_au_sol = true
+			_mains.noter("montée : tombé de l'île, en %s ; il reprend au pied de l'escalier" % _arrondi(ici))
+	else:
+		_tombe_s = 0.0
 	if _au_sol:
 		var pied := _points[0]
 		if Vector2(pied.x - ici.x, pied.z - ici.z).length() < 4.0:
