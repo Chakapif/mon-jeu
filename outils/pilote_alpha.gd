@@ -5276,6 +5276,45 @@ var _mot_du_module := ""   # la dernière ligne qu'un module a notée : la raiso
 var _module_joue := ""   # l'étape que le module joue en ce moment ("" : c'est le pilote)
 
 
+## Quête 12 : jusque devant la bonne porte de Morvan, entre les autres (la grille de la cour). Le module y
+## allait depuis la forge et se prenait dans celle de Garlon, à 4 m du chemin (048224, 048909). Partie
+## rouverte : le jeu ne repose ses portes qu'une fois le héros à moins de 30 m de la cour ; il y va d'abord.
+func _devant_la_porte_de(monde: String, cour: Vector3) -> void:
+	var balise := Node3D.new()
+	_scene.add_child(balise)
+	var devant := Vector3.INF
+	for essai in 3:
+		for n: Variant in _portes_de_morvan:
+			if not is_instance_valid(n):
+				continue
+			for porte: Dictionary in n.get("portails"):
+				if str(porte["fiche"].get("monde", "")) == monde and is_instance_valid(porte["noeud"]) and porte["noeud"].is_inside_tree():
+					devant = porte["noeud"].to_global(Vector3(0.0, 0.0, 4.6))
+					if _pas_entre_les_portails(devant) == Vector3.INF and _pas_entre_les_portails(porte["noeud"].to_global(Vector3(0.0, 0.0, -4.6))) != Vector3.INF:
+						devant = porte["noeud"].to_global(Vector3(0.0, 0.0, -4.6))
+		if devant != Vector3.INF or cour == Vector3.INF:
+			break
+		if _joueur.global_position.distance_to(cour) > 12.0:
+			_noter("pas encore de porte vers « %s » : il va dans la cour, %s" % [monde, _arrondi(cour)])
+			balise.global_position = _au_sol(cour)
+			await _aller_vers(balise, 6.0, 60.0)
+		await _attendre(2.0)  # elles reviennent en une seconde
+		if _fini_sur_mort or not _heros_la() or not is_instance_valid(balise):
+			break
+	if devant != Vector3.INF and _heros_la() and is_instance_valid(balise):
+		var depuis := _temps
+		while _temps - depuis < 60.0 and _heros_la() and not _fini_sur_mort and not _dans_un_monde() \
+				and Vector2(devant.x - _joueur.global_position.x, devant.z - _joueur.global_position.z).length() > 1.2:
+			var pas := _pas_entre_les_portails(devant)
+			balise.global_position = pas if pas != Vector3.INF else devant
+			await _aller_vers(balise, 0.9, 2.0, true)
+			if not is_instance_valid(balise):
+				break
+		_noter("devant la porte vers « %s », %s, en %d s : héros en %s" % [monde, _arrondi(devant), roundi(_temps - depuis), _arrondi(_joueur.global_position) if _heros_la() else "ailleurs"])
+	if is_instance_valid(balise):  # partie avec l'ancienne carte
+		balise.queue_free()
+
+
 func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	var module := _module_pour(cle.get_slice("/", 0))
 	if module == null or not module.has_method("debut"):
@@ -5303,6 +5342,10 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 		if is_instance_valid(balise):
 			if is_instance_valid(balise):  # partie avec l'ancienne carte
 				balise.queue_free()
+		if _fini_sur_mort or der.cle_de_l_etape() != cle:
+			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
+	if _traversee != "" and cle.begins_with("12_") and etape.has("monde") and not _dans_un_monde():
+		await _devant_la_porte_de(str(etape["monde"]), but)
 		if _fini_sur_mort or der.cle_de_l_etape() != cle:
 			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
 	_module_joue = cle
