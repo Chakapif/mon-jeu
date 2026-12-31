@@ -522,7 +522,7 @@ func _etrangle() -> void:
 	_verifier(is_equal_approx(_lui.part_qui_passe(), 1.0), "ses coups passent entiers")
 	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 10.0)
 	_verifier(_lui.debout() == 5 and _lui.ficelle.libre() > 12.0 - 1.5, "il arrache la pierre et retrouve sa chaîne")
-	_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "ses coups ne passent presque plus")
+	_verifier(is_equal_approx(_lui.part_qui_passe(), float(_lui.regles["passe_hors_ouverture"])), "ses coups ne passent presque plus")
 
 
 # Pris derrière une pierre, le héros hors d'atteinte : en cinq secondes au plus, elle cède.
