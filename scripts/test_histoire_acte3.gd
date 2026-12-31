@@ -255,6 +255,7 @@ func _tester_le_retour(d: Deroulement) -> void:
 	ici.dragon = avant
 	gardien.free()
 	var sorcier := _lieu_de_test("sorcier", "bientot")
+	sorcier.global_position = Vector3(-8.0, 0.0, 118.0)
 	_heros.global_position = Vector3(300.0, 0.0, 300.0)
 	garde = _en_chemin(d)
 	_veiller(garde)
@@ -268,7 +269,7 @@ func _tester_le_retour(d: Deroulement) -> void:
 	d.sur_trace("[lieu] sorcier : portail ouvert vers « combat_final »")
 	_veiller(garde)
 	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "ouvert au loin, personne pour le voir : on attend")
-	_heros.global_position = Vector3(-8.0, 0.0, 30.0)
+	_heros.global_position = Vector3(-8.0, 0.0, 85.0)
 	_veiller(garde)
 	await process_frame
 	_verifier(d.etape_en_cours().get("id", "") == "tour", "son portail ouvert : l'étape est faite, la tour suit (%s)" % d.etape_en_cours().get("id", ""))
