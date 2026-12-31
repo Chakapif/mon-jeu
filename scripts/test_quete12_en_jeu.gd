@@ -108,7 +108,7 @@ func _lancer() -> void:
 	for reste in [CHEMIN, CHEMIN + ".precedent"]:
 		DirAccess.remove_absolute(reste)
 	await _ouvrir()
-	root.get_node("Histoire")._commande({"numero": "12"})
+	root.get_node("Histoire")._commande({"numero": "12", "etape": "cour"})  # les pierres levées : test_lieux_relies.gd
 	_poser(66.5, -8.0)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "forge", 90.0), "Morvan parle, ouvre ses portes, s'en va : l'enclume (« %s »)" % _etape())
 	await _verifier_les_places()

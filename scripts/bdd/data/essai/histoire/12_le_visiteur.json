@@ -23,6 +23,41 @@
 	],
 	"etapes": [
 		{
+			"id": "pierres",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
+			"combat": "les trois morts du lieu abattus",
+			"journal": "Abats les fuyards aux pierres levées, derrière le village.",
+			"reglages": {
+				"de_retour": [
+					{
+						"qui": "osric",
+						"texte": "Ceux qui ont fui la gorge se rassemblent aux pierres levées. Qu'aucun ne revienne.",
+						"voix": ""
+					}
+				]
+			},
+			"lieu": [
+				121,
+				0,
+				-787
+			],
+			"ou": "aux pierres levées, derrière le village en ruine",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Aucun ne reviendra. Il est temps de rentrer.",
+					"voix": "",
+					"si": {
+						"non:passe:12_le_visiteur/pierres": true
+					}
+				}
+			]
+		},
+		{
 			"id": "cour",
 			"type": "aller",
 			"lieu": [

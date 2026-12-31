@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : d'abord la longue-vue, prise sur le chemin (en_chemin.gd : la visée ouverte au bord du lac, ou laissée après 30 s) ; puis Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Les portes de Morvan reposées dans la cour après un rechargement : décor de la fiche 12 (acte3/portes_qui_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
+	"_etat": "branché : d'abord la longue-vue, prise sur le chemin (en_chemin.gd : la visée ouverte au bord du lac, ou laissée après 30 s) ; puis Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis la tombe du Livre, dont la porte s'ouvre dans la cour à la mort de Vorndrak ; puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Les portes de Morvan reposées dans la cour après un rechargement : décor de la fiche 12 (acte3/portes_qui_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
@@ -46,6 +46,9 @@
 			"quand": "dragon_tue",
 			"trace": "\\[combat\\] mort du dragon volant",
 			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",
+			"memoire": {
+				"mort:vorndrak": true
+			},
 			"journal": "Il tourne au-dessus du lac. Monte aux îles : au sommet, le souffle te porte.",
 			"phrases_fin": [
 				{
@@ -60,6 +63,42 @@
 				-104
 			],
 			"ou": "au pied de l'escalier des îles, au bord du lac"
+		},
+		{
+			"id": "livre",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. La salle et ses quatre morts sont ceux de mondes/tombe_du_livre.gd.",
+			"fini_par": "héros : gagner derrière la porte et en revenir ; elle reste ouverte",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
+			"trace": "\\[histoire\\] passage : retour de tombe_du_livre",
+			"exemple": "[histoire] passage : retour de tombe_du_livre",
+			"journal": "Passe la nouvelle porte de la cour.",
+			"journal_dedans": "Abats ce qui garde le Livre.",
+			"journal_gagne": "Le Livre n'y est plus. Reviens dans la cour.",
+			"phrases": [
+				{
+					"qui": "melusine",
+					"texte": "Une porte s'est ouverte avec le ciel. Un livre était gardé derrière. Va voir s'il y est encore.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour de la forteresse, parmi les portes",
+			"monde": "tombe_du_livre",
+			"vaincu": "^\\[tombe_du_livre\\] le groupe « colonnes » est vaincu",
+			"combat": "les quatre morts de la salle abattus dans la lumière, puis le retour",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Du sable, et rien dessous.",
+					"voix": ""
+				}
+			]
 		},
 		{
 			"id": "ciel",

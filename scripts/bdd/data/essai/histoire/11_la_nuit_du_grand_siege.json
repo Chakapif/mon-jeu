@@ -172,6 +172,35 @@
 			"ou": "au village, derrière la porte de guerre"
 		},
 		{
+			"id": "abbaye",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés. Ce qu'on voit de l'abbaye et de la reine : paroles_du_pays.gd.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : l'abbaye",
+			"exemple": "[histoire] passage : l'abbaye",
+			"combat": "les quatre morts du lieu abattus",
+			"journal": "Abats les morts restés à l'abbaye, avant de descendre à la gorge.",
+			"reglages": {
+				"mode": "abattre",
+				"passage": "l'abbaye"
+			},
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Il en reste dans l'abbaye. S'ils descendent, la gorge est prise des deux côtés.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				217,
+				0,
+				-443
+			],
+			"ou": "à l'abbaye en ruine, au pied de la reine de pierre"
+		},
+		{
 			"id": "route",
 			"fini_par": "temps : le départ, attente_s secondes plus tard ; refusé, il est retenté",
 			"type": "script",
@@ -180,7 +209,8 @@
 			"exemple": "[carte] il part de essai pour grand_siege, avec sa partie",
 			"journal": "Ceux qui restent t'attendent dans la gorge.",
 			"reglages": {
-				"attente_s": 12.0
+				"attente_s": 12.0,
+				"retour": [85, -351]
 			},
 			"lieu": [
 				105,

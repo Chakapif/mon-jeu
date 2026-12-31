@@ -110,6 +110,39 @@
 			]
 		},
 		{
+			"id": "epees",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
+			"combat": "les deux morts du lieu abattus",
+			"journal": "Abats les morts de la croisée des épées, avant la grande colline.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Avant la colline, il y a la croisée des épées. N'y laisse personne derrière toi.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-42,
+				0,
+				26
+			],
+			"ou": "à la croisée des épées, avant la grande colline",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Personne ne te suivra jusqu'au tumulus.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/epees": true
+					}
+				}
+			]
+		},
+		{
 			"id": "rocher",
 			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
@@ -140,6 +173,39 @@
 					"voix": "",
 					"si": {
 						"non:passe:09_le_roi_sans_couronne/rocher": true
+					}
+				}
+			]
+		},
+		{
+			"id": "fosse",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
+			"combat": "les trois morts du lieu abattus",
+			"journal": "Abats ceux de la fosse aux os, avant de réveiller le roi.",
+			"phrases": [
+				{
+					"qui": "thibault",
+					"texte": "Ceux de la fosse aux os dorment tout près du roi. Au premier bruit, ils viendront.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-150,
+				0,
+				-64
+			],
+			"ou": "à la fosse aux os, juste avant le tumulus",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Des tombes creusées de l'intérieur. Le tumulus est à côté.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/fosse": true
 					}
 				}
 			]
