@@ -195,7 +195,7 @@ func _tester_porte(batiment: String) -> void:
 	await _devant(porte, 6.0, 1.2, 4.0)
 	_verifier(_curseur() == "normal", "trop loin : curseur ordinaire")
 	await _clic_droit()
-	_verifier(not porte.ouverte and _refus() == "Trop loin", "trop loin : « %s »" % _refus())
+	_verifier(not porte.ouverte and _refus() == "Trop loin", "trop loin : « %s », au journal : « %s »" % [_refus(), _journal.ligne])
 
 
 func _fin_du_mouvement(porte: Node3D) -> void:
