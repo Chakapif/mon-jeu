@@ -232,7 +232,7 @@ func _tester_les_clips() -> void:
 				var ecart := rad_to_deg(_sens(_pilote, segment).angle_to(_sens(_corps, segment)))
 				if ecart > pire:
 					pire = ecart
-					pire_clip = clip
+					pire_clip = "%s, à %d %%, %s-%s" % [clip, roundi(part * 100.0), segment[0], segment[1]]
 			var pieds := absf(_plus_bas(_pilote) - _plus_bas(_corps) * _corps.scale.y)
 			if pieds > glisse:
 				glisse = pieds
