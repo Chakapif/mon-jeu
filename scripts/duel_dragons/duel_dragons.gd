@@ -47,6 +47,7 @@ const Couvee := preload("res://scripts/duel_dragons/couvee.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const SignesControles := preload("res://scripts/signes_controles.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const Tornades := preload("res://scripts/duel_dragons/tornades.gd")
 const CHEMIN := "res://scripts/bdd/data/duel_dragons.json"
 const EFFETS_DRAGONS := "res://scripts/effets_dragons/effets_dragons.gd"
 const SYSTEME := "duel_dragons"
@@ -71,6 +72,8 @@ var moments := Moments.new()  ## ce que Cethiel fait selon la vie qui lui reste
 var vol := Vol.new()          ## Vorndrak seul, en vol, jusqu'à sa mort
 var rochers := RochersDeRage.new()  # ceux que Cethiel fait sortir, seule
 var couvee := Couvee.new()              ## deux de ses petits, le temps d'un moment
+## Système « tornades_vorndrak » : contre Vorndrak seul, on plane et on remonte avec elles.
+var tornades: Node3D = null
 var temps := Temps.FERMER
 ## Le côté que ferme le mur en train d'être posé. Vector3.ZERO : un mur ordinaire.
 var fermeture := Vector3.ZERO
@@ -129,6 +132,10 @@ func _ready() -> void:
 	for partie: Node in [moments, vol, rochers, couvee]:
 		partie.duel = self
 		add_child(partie)
+	if Tornades.actif():
+		tornades = Tornades.new()
+		tornades.duel = self
+		add_child(tornades)
 	attaques.duel = self
 	combat.duel = self
 	_pique_origine = attaques.reglages["pique"]
@@ -300,6 +307,8 @@ func arreter(raison: String) -> void:
 	if envol != null and envol.actif():
 		envol.arreter("essai des dragons arrêté")
 	Etourdissement.lever(heros)
+	if tornades != null:
+		tornades.arreter()
 	_tout_lacher()
 	# D'ordinaire, ce nœud quitte la carte ici, avec le dragon volant qu'on remplace.
 	get_tree().get_first_node_in_group("evenement_manche").finir_l_essai(_avant_l_essai["acquis"])
@@ -341,6 +350,12 @@ func en_dispute() -> bool:
 ## Ce qui multiplie la vie calculée de Cethiel (evenement_manche.gd).
 func part_de_vie() -> float:
 	return float(reglages["vie_part"])
+
+
+## Vrai pendant le duel aux tornades : contre Vorndrak seul, qu'on plane, qu'on monte dans une
+## tornade ou qu'on soit retombé au sol, le combat en vol continue (tornades.gd).
+func vol_aux_tornades() -> bool:
+	return tornades != null and tornades.engage
 
 
 ## Ce qui multiplie celle de Vorndrak (dragon_combat.gd).
