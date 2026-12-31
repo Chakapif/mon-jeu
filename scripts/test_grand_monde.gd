@@ -10,10 +10,13 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Repere := preload("res://scripts/grand_monde/repere.gd")
+const Accueil := preload("res://scripts/accueil.gd")
+const CHOIX := "user://test_grand_monde_accueil.cfg"
 const CARTE := "grand_monde"
-## Ce qu'on vise depuis le bouton de l'accueil, et ce qui serait un recul (6,1 s le 31/12).
+## Depuis le bouton de l'accueil, la scène lue en fond pendant qu'on choisit (accueil.gd).
 const OUVERTURE_VISEE_MS := 2000
-const OUVERTURE_MAX_MS := 10000
+const OUVERTURE_MAX_MS := 2000
+const LECTURE_EN_FOND_MAX_S := 60.0
 const VITESSE_TRAVERSEE := 60.0  # m/s : 8 km en un peu plus de deux minutes de jeu
 ## Une image à l'autre, le pas ne s'écarte pas plus de cela de celui attendu (part).
 const TREMBLEMENT_MAX := 0.02
@@ -57,6 +60,8 @@ func _tout() -> void:
 	_verifier(_parties() == avant and not FileAccess.file_exists(Cartes.CARTES[CARTE]["sauvegarde"]),
 		"aucune partie n'a changé, et le grand monde n'en a écrit aucune")
 	root.get_node("Sauvegarde")._automatique = false
+	Accueil.chemin_choix = ""
+	DirAccess.remove_absolute(CHOIX)
 	print("RESUME : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -83,8 +88,21 @@ func _parties() -> Dictionary:
 
 func _ouvrir_depuis_l_accueil() -> void:
 	print("\n-- Ouverture --")
+	# Comme un joueur qui y a déjà joué : sans fenêtre, l'accueil ne lit en fond que la dernière choisie.
+	var choix := ConfigFile.new()
+	choix.set_value("accueil", "carte", CARTE)
+	choix.save(CHOIX)
+	Accueil.chemin_choix = CHOIX
 	change_scene_to_file(Cartes.ACCUEIL)
 	await _images(5)
+	var scene: String = Cartes.CARTES[CARTE]["scene"]
+	var debut_fond := Time.get_ticks_msec()
+	while ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS \
+			and Time.get_ticks_msec() - debut_fond < LECTURE_EN_FOND_MAX_S * 1000.0:
+		await process_frame
+	var etat := ResourceLoader.load_threaded_get_status(scene)
+	print("MESURE : lue en fond pendant l'accueil en %d ms (état %d)" % [Time.get_ticks_msec() - debut_fond, etat])
+	_verifier(etat == ResourceLoader.THREAD_LOAD_LOADED, "l'accueil lit la carte en fond pendant qu'on choisit (%d ms)" % (Time.get_ticks_msec() - debut_fond))
 	var bouton: Button = null
 	for b: Button in current_scene.find_children("Bouton", "Button", true, false):
 		if b.text == Cartes.CARTES[CARTE]["nom"]:
@@ -108,7 +126,6 @@ func _ouvrir_depuis_l_accueil() -> void:
 	_demi = float(_carte.reglages["cote_m"]) / 2.0
 	root.get_node("Debug").noter("carte", "test : grand monde ouvert en %d ms depuis le bouton de l'accueil (dont %d ms pour la carte elle-même)" % [
 		duree, _carte.duree_ouverture_ms])
-	# Le but est OUVERTURE_VISEE_MS ; en attendant, la durée est écrite et seul un recul franc échoue.
 	print("MESURE : ouvert en %d ms depuis le bouton (but : %d ms), dont %d ms pour la carte elle-même%s" % [
 		duree, OUVERTURE_VISEE_MS, _carte.duree_ouverture_ms, "" if duree < OUVERTURE_VISEE_MS else " — PAS ENCORE ATTEINT"])
 	_verifier(duree < OUVERTURE_MAX_MS, "ouvert en %d ms depuis le bouton (moins de %d ms)" % [duree, OUVERTURE_MAX_MS])
@@ -351,7 +368,7 @@ func _en_planant_au_coin(coin: Vector2) -> void:
 
 func _verifier_le_journal() -> void:
 	print("\n-- Journal --")
-	for attendu: String in ["grand monde ouvert en", "aucune partie lue ni écrite", "quadrillage du grand monde allumé",
+	for attendu: String in ["se lit en fond pendant l'accueil", "lue en fond depuis", "grand monde ouvert en", "aucune partie lue ni écrite", "quadrillage du grand monde allumé",
 			"décollage", "bord du grand monde atteint", "grand monde, héros en"]:
 		_verifier(_lignes.any(func(l: String) -> bool: return attendu in l), "au journal : « %s »" % attendu)
 

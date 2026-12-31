@@ -56,6 +56,7 @@ static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:
 			"suffixe": "_" + String(carte.get("sauvegarde", nom)),
 			"reglages": carte.get("comme", "essai") + "+" + Monde.PREFIXE + nom,
 			"menu": carte.get("menu", true),
+			"precharger": carte.get("precharger", false),  # lue en fond pendant l'accueil
 		}
 	return cartes
 

@@ -4,6 +4,8 @@
 		"nom": "Grand monde (alpha)",
 		"explication": "La future carte de l'alpha : un sol nu pour l'instant, à remplir depuis le centre.",
 		"comme": "essai",
-		"scene": "res://scenes/grand_monde/grand_monde.tscn"
+		"scene": "res://scenes/grand_monde/grand_monde.tscn",
+		"_precharger": "Sa scène se lit en fond pendant l'accueil (accueil.gd) : au clic, elle s'ouvre sans attendre ni écran de chargement.",
+		"precharger": true
 	}
 }
