@@ -900,7 +900,7 @@
 		"charge": {"toutes_les_s": [8.0, 10.0], "premiere_apres_s": 5.0, "de_m": [0.0, 24.0],
 			"annonce_s": 0.8, "vise_jusqu_a_s": 0.2, "vitesse_m_s": 17.0, "allure_course": 1.7, "depasse_m": 5.0,
 			"long_max_m": 24.0, "contact_m": 1.5, "largeur_m": 2.2,
-			"degats_part": 0.22, "mur_part": 0.12, "recul_m": 7.0, "etourdi_s": 1.4,
+			"degats_part": 0.22, "mur_part": 0.12, "recul_m": 7.0, "etourdi_s": 1.5,
 			"chancelle_s": 1.8, "cogne_s": 2.2, "ouvert_x": 1.6, "freine_s": 0.45,
 			"geste_annonce": "Taunt_Longer", "geste_course": "Running_B", "geste_recul": "Dodge_Backward", "geste_chancelle": "Hit_B",
 			"variantes": [
