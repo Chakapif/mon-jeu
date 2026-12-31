@@ -86,6 +86,7 @@ var _arc_dans := 0.0
 var premier_eclair_montre := true
 var _premier := false        # le prochain éclair est pour la lance qu'il voit
 var _arrive := false         # il est venu à portée de vue : l'éclair lui a montré une lance
+var _tombe_dit := false      # gardien vaincu : la ligne dite à son entrée dans le cercle
 
 
 func _preparer() -> void:
@@ -196,6 +197,10 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 			if avant != "combat":
 				gardien.queue_free()
 				gardien = null  # déjà vaincu dans cette partie
+			# Plus personne à fendre : les lances ne se proposent plus.
+			for lance in lances:
+				lance.prenable = false
+				lance.pourquoi_pas = ""
 
 
 # Il se réveille : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
@@ -211,6 +216,7 @@ func _vivre(delta: float) -> void:
 	if not engage and heros != null and is_in_group(MORT_GRATUITE):
 		remove_from_group(MORT_GRATUITE)  # il est debout, ou revenu
 	if etape == "calme":
+		_dire_qu_il_est_tombe()
 		return
 	_dormir(etape == "orage" and distance_du_heros() > float(fiche["dort_au_dela_m"]))
 	if _dort:
@@ -236,6 +242,17 @@ func _vivre(delta: float) -> void:
 	_porte_depuis = _porte_depuis + delta if _en_main() != null else 0.0
 	_suivre_les_charges(delta)
 	_faire_l_orage(delta)
+
+
+# Gardien vaincu : en entrant dans le cercle, une ligne courte le dit, une fois par visite.
+func _dire_qu_il_est_tombe() -> void:
+	if heros == null:
+		return
+	var dedans := distance_du_heros() < float(fiche["rayon_m"])
+	if dedans and not _tombe_dit and heros.has_node("Ciblage"):
+		heros.get_node("Ciblage").message(str(fiche["vaincu_texte"]))
+		get_node("/root/Debug").noter("orages", "le héros entre, le gardien déjà vaincu : %s" % fiche["vaincu_texte"])
+	_tombe_dit = dedans or _tombe_dit and distance_du_heros() < float(fiche["rayon_m"]) + 10.0
 
 
 func _se_relacher(issue: String) -> void:

@@ -591,6 +591,20 @@ func _calme() -> void:
 	await _attendre(5.0)
 	_verifier(_lieu.etape == "calme" and not is_instance_valid(_lui), "relu dans la partie : plus de gardien")
 	_verifier(_lieu.zone.is_empty(), "ni de foudre")
+	_verifier(_lieu.lances.all(func(l: Node3D) -> bool: return not l.prenable and l._ce_qu_on_lit() == "" and l.zone.refus.call() == ""),
+		"plus de gardien : les lances ne se proposent plus, ni « prendre », ni refus")
+	var lignes: Array[String] = []
+	var noter := func(texte: String) -> void: lignes.append(texte)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	_heros.global_position = _lieu.global_position + Vector3(0.0, 0.1, 15.0)
+	await _attendre(0.3)
+	_heros.global_position = _lieu.global_position + Vector3(0.0, 0.1, 10.0)
+	await _attendre(0.3)
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	_verifier(lignes.filter(func(l: String) -> bool: return "le gardien déjà vaincu" in l).size() == 1,
+		"en entrant, une ligne dit qu'il est tombé, une seule fois")
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/fiches_essais/cercle_des_orages.json"))
+	_verifier("/lieu orages orage" in fiche.get("remettre", []), "« Y aller » de la fiche le remet d'abord debout")
 	_lieu.passer_a("orage")
 	await _attendre(5.0)
 	_verifier(is_instance_valid(_lieu.gardien) and _lieu.etape == "orage", "la commande remet l'orage et son gardien")

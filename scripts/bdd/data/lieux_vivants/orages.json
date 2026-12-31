@@ -18,6 +18,8 @@
 	"dort_au_dela_m": 120,
 	"_mort_gratuite": "true : mourir pendant le combat ne fait perdre ni la partie ni les affaires (retour_sur.gd). false : une mort comme une autre.",
 	"mort_gratuite": false,
+	"_vaincu_texte": "Le gardien vaincu : dit une fois, quand le héros entre dans le cercle. Les lances ne se prennent plus.",
+	"vaincu_texte": "Le gardien de pierre est tombé. Plus rien ne gronde ici.",
 	"reveil_m": 8.0,
 	"pierres_m": 17.0,
 	"lances_m": 10.5,

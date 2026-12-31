@@ -367,8 +367,13 @@ func revenir() -> void:
 		chat.lancer(commande, "bouton « Revenir »")
 
 
-## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
+## Le bouton d'une ligne : ce qui remet son boss debout (« remettre »), le lieu, puis la commande,
+## par le registre.
 func essayer(ligne: Dictionary) -> void:
+	var chat_ := get_tree().get_first_node_in_group("terminal")
+	for remise: String in ligne.get("remettre", []):
+		if chat_ != null:
+			chat_.lancer(remise, "bouton « Y aller », remis à neuf")
 	var lieu: Array = ligne["lieu"]
 	if not lieu.is_empty():
 		y_aller(Vector3(lieu[0], lieu[1], lieu[2]))

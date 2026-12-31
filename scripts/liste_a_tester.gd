@@ -14,6 +14,8 @@ extends Node
 ## note (Debug.ligne_notee). "coche": true ou false, coché d'office ou à refaire.
 ## « carte » dit pour quelle carte est la ligne ("grand_siege") ; rien d'écrit : la carte d'essai.
 ## « retour » : la commande qui défait la première ; une fois lancée, le bouton devient « Revenir ».
+## « remettre » : les commandes lancées avant tout le reste, pour un boss déjà battu dans la partie
+## (« /lieu orages orage » le remet debout) ; de la ligne, sinon de sa fiche.
 ## Sur une carte où ce fichier n'a aucune ligne, la liste est celle livrée avec le jeu, data/a_tester.json, la même pour
 ## tout le monde : une par carte, refaite à chaque version, contrôlée par controler().
 ## Une carte où elle est éteinte montre les fiches jouables (fiches_essais.gd) dont le
@@ -37,7 +39,7 @@ const ETAT := DOSSIER + "/a_tester_etat.json"
 const ETAT_FICHES := DOSSIER + "/fiches_essais_etat.json"
 const ETAT_LIVREE := DOSSIER + "/a_tester_livree_etat.json"
 const ETAT_PREMIERS_PAS := DOSSIER + "/premiers_pas_etat.json"
-const CLES_LIVREES := ["id", "texte", "fiche", "trace", "commande", "lieu", "retour", "au_clic", "sans_bouton"]
+const CLES_LIVREES := ["id", "texte", "fiche", "trace", "commande", "lieu", "retour", "remettre", "au_clic", "sans_bouton"]
 const TEXTE_MAX := 60       # deux lignes à l'écran
 const CARTE_D_OFFICE := "essai"  # celle d'une ligne locale qui n'en nomme pas
 const LOCALE := "locale"    # messages/a_tester.jsonl
@@ -204,6 +206,9 @@ static func controler(donnees: Dictionary, cartes: Array, fiches: Dictionary) ->
 			var trace := str(ligne.get("trace", fiche.get("trace", "")))
 			if ligne.has("retour") and not commande_connue(str(ligne["retour"])):
 				fautes.append("%s : « retour », commande inconnue, « %s »" % [ou, ligne["retour"]])
+			for remise: Variant in ligne.get("remettre", fiche.get("remettre", [])):
+				if not commande_connue(str(remise)):
+					fautes.append("%s : « remettre », commande inconnue, « %s »" % [ou, remise])
 			if commande != "" and not commande_connue(commande):
 				fautes.append("%s : commande inconnue, « %s »" % [ou, commande])
 			if lieu != null and _lieu(lieu).is_empty():
@@ -339,6 +344,10 @@ func _ajouter_la_ligne(brut: String, numero: int) -> String:
 	if ligne["retour"] != "" and not commande_connue(ligne["retour"]):
 		erreurs.append("ligne %d : « retour », commande inconnue, « %s »" % [numero, ligne["retour"]])
 		ligne["retour"] = ""
+	for remise: String in ligne["remettre"].duplicate():
+		if not commande_connue(remise):
+			erreurs.append("ligne %d : « remettre », commande inconnue, « %s »" % [numero, remise])
+			ligne["remettre"].erase(remise)
 	if str(json.data.get("carte", CARTE_D_OFFICE)) not in Cartes.CARTES:
 		erreurs.append("ligne %d : « carte » inconnue, « %s »" % [numero, json.data["carte"]])
 	if ligne["trace"] != "":
@@ -367,6 +376,12 @@ func _comprendre(brute: Dictionary) -> Dictionary:
 	ligne["lieu"] = _lieu(brute.get("lieu"))
 	if ligne["lieu"].is_empty():
 		ligne["lieu"] = _lieu(fiche.get("lieu"))
+	var remises: Variant = brute.get("remettre", fiche.get("remettre", []))
+	ligne["remettre"] = []
+	if remises is Array:
+		for remise: Variant in remises:
+			if str(remise).strip_edges() != "":
+				ligne["remettre"].append(str(remise).strip_edges())
 	for nom in [ligne["fiche"], ligne["texte"]]:
 		if ligne["id"] == "":
 			ligne["id"] = nom
@@ -506,7 +521,7 @@ func _ecrire(chemin: String, contenu: String) -> bool:
 func _montrer() -> Array:
 	return lignes.map(func(ligne: Dictionary) -> Dictionary:
 		var montree := ligne.duplicate()
-		for cle in ["commande", "lieu", "retour"]:
+		for cle in ["commande", "lieu", "retour", "remettre"]:
 			if montree[cle].is_empty():
 				montree.erase(cle)  # une ligne sans bouton garde sa forme
 		montree["coche"] = false
