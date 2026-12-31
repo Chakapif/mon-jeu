@@ -31,7 +31,19 @@ func _jouer_l_histoire() -> void:
 	await _devant_la_porte_de("labyrinthe", COUR_DE_LA_12)
 	var la := _heros_la() and COUR.has_point(Vector2(_joueur.global_position.x, _joueur.global_position.z)) and _joueur.global_position.z < 28.0
 	print("MUR | %s | le pilote : héros en %s, en %d s" % ["VERT" if la else "ROUGE", _arrondi(_joueur.global_position), roundi(_temps - depuis)])
-	quit(0 if la else 1)
+	# Puis il ressort de la cour, jusqu'au lieu de la maison : par la porte, pas par l'ancien trou.
+	choses._cle = _cle_en_cours
+	_mur_referme(Vector3(86.3, 3.1, 30.0))
+	depuis = _temps
+	var maison := Node3D.new()
+	_scene.add_child(maison)
+	maison.global_position = _au_sol(Vector3(42.0, 0.0, 98.0))
+	_joueur.global_position = _au_sol(Vector3(80.0, 1.0, 24.0)) + Vector3.UP * 0.2  # posé dans la cour, près du mur
+	await _attendre(0.5)
+	await _aller_vers(maison, 5.0, 120.0)
+	var dehors := _heros_la() and _distance(maison) < 7.0
+	print("MUR | %s | de la cour à la maison : héros en %s, en %d s" % ["VERT" if dehors else "ROUGE", _arrondi(_joueur.global_position), roundi(_temps - depuis)])
+	quit(0 if la and dehors else 1)
 
 
 func _dire_le_chemin(quand: String) -> void:

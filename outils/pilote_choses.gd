@@ -321,7 +321,11 @@ func _etal(etape: Dictionary) -> void:
 
 ## Quête 12 : des pierres, et le mur fendu se referme.
 func _breche(etape: Dictionary) -> void:
+	var place := _a_reparer("pierre", _lieu(etape))
+	var ou := place.global_position if place != null else Vector3.INF
 	await _reparer("pierre", _lieu(etape), 540.0)
+	if _finie() and ou != Vector3.INF:
+		p._mur_referme(ou)
 
 
 ## Quête 12 : H, un plancher, un lit dessus. Les bûches sont données au début.
@@ -332,7 +336,10 @@ func _maison(etape: Dictionary) -> void:
 		return
 	if _sac("buche") < 6 and not await _recolter("buche", 6, 300.0):
 		return
-	await p._aller_au_point(_lieu(etape), 4.0)
+	for fois in 4:  # hors des murs d'abord : dans la cour, « Trop près du château » (051089)
+		await p._aller_au_point(_lieu(etape), 4.0)
+		if _arret() or _loin(_lieu(etape)) < 9.0:
+			break
 	await p._se_defendre(null)
 	for essai in 4:
 		if _arret():
@@ -367,8 +374,10 @@ func _poser(chantier: Node3D, touche: Key, nom: String, ici: Vector3) -> Variant
 	for tour in 8:
 		var sens := Vector3.FORWARD.rotated(Vector3.UP, TAU * tour / 8.0)
 		await _regarder(ici if ici != Vector3.INF else p._joueur.global_position + sens * 6.0)
-		for loin: float in ([5.0, 7.0, 4.0] if ici == Vector3.INF else [0.0]):
-			var point: Vector3 = p._au_sol(p._joueur.global_position + sens * loin) if ici == Vector3.INF else ici
+		# Sur une pente, le plancher est plus haut que le sol cliqué : plusieurs hauteurs, sinon la souris tombe
+		# sur la case d'à côté (« Il faut un sol en dessous », quatre fois de suite, 051089).
+		for loin: float in ([5.0, 7.0, 4.0] if ici == Vector3.INF else [0.0, 0.35, 0.7, 1.1, -0.3]):
+			var point: Vector3 = p._au_sol(p._joueur.global_position + sens * loin) if ici == Vector3.INF else ici + Vector3.UP * loin
 			if p._camera.is_position_behind(point):
 				continue
 			p._souris(p._camera.unproject_position(point))

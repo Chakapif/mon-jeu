@@ -1262,6 +1262,28 @@ func _personnage_devant(point: Vector3) -> Node3D:
 
 ## Le prochain point du chemin à pied vers « vers », d'après la carte des chemins des ennemis
 ## (navigation_ennemis.gd) ; tout droit si elle n'est pas prête.
+## Un mur de la cour refermé (12) : la carte des chemins du jeu passe encore par l'ancien trou si la partie s'est
+## ouverte avec lui (051430). S'il le faut, il prend la porte de droite, comme un joueur qui voit le mur.
+const PORTE_DE_DROITE := Vector3(93.5, 0.0, 30.0)
+var _ancien_trou := Vector3.INF
+
+
+func _mur_referme(ou: Vector3) -> void:
+	_ancien_trou = ou
+
+
+func _par_la_porte_de_droite(route: PackedVector3Array) -> bool:
+	if _ancien_trou == Vector3.INF or _sur_une_autre_carte():
+		return false
+	for i in route.size() - 1:
+		var a := route[i]
+		var b := route[i + 1]
+		if (a.z - _ancien_trou.z) * (b.z - _ancien_trou.z) <= 0.0 and absf(a.z - b.z) > 0.01 \
+				and absf(lerpf(a.x, b.x, (_ancien_trou.z - a.z) / (b.z - a.z)) - _ancien_trou.x) < 3.4:
+			return true
+	return false
+
+
 func _prochain_pas(vers: Vector3) -> Vector3:
 	var dedans := _sortie_de_la_cour(vers)
 	if _portail_entre(dedans):
@@ -1280,6 +1302,14 @@ func _prochain_pas(vers: Vector3) -> Vector3:
 	for nav: Node in get_nodes_in_group("navigations_ennemis"):
 		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
 			var route: PackedVector3Array = nav.chemin(_joueur.global_position, vers)
+			if _par_la_porte_de_droite(route):
+				var ici := _joueur.global_position
+				var sens := 1.0 if ici.z >= PORTE_DE_DROITE.z else -1.0
+				var devant := PORTE_DE_DROITE + Vector3(0.0, ici.y, 3.0 * sens)
+				if Vector2(devant.x - ici.x, devant.z - ici.z).length() < 1.8 or absf(ici.x - PORTE_DE_DROITE.x) < 1.2 and absf(ici.z - PORTE_DE_DROITE.z) < 3.2:
+					return PORTE_DE_DROITE + Vector3(0.0, ici.y, -3.5 * sens)
+				vers = devant
+				route = nav.chemin(ici, vers)
 			for point in route:
 				if Vector2(point.x - _joueur.global_position.x, point.z - _joueur.global_position.z).length() > 1.5:
 					return point
@@ -4103,6 +4133,13 @@ func _debloquer(cible_brut) -> void:
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la() or not is_instance_valid(cible):
 		return
+	if _traversee != "" and not _sur_la_rampe and _joueur.global_position.y > 6.0:
+		# Dans une tour ou sur son sommet, où il est tombé en route (18, revenu des îles, 051168 : cinq minutes
+		# contre le mur) : l'escalier. Le but proche peut être à sa hauteur : on descend vers le sol.
+		var haut := _joueur.global_position.y
+		await _descendre_de_la_tour(Vector3(cible.global_position.x, minf(cible.global_position.y, 0.5), cible.global_position.z))
+		if _fini_sur_mort or not _heros_la() or haut - _joueur.global_position.y > 3.0:
+			return
 	_blocages += 1
 	if _blocages <= 5 or _blocages % 20 == 0:
 		_noter("bloqué en %s vers %s (%d fois) ; devant : %s" % [_arrondi(_joueur.global_position), _arrondi(cible.global_position),
