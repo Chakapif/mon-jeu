@@ -99,8 +99,10 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
     for rel in ["pack/seul.ogg", "pack/nomme.ogg", "pack/serie_1.ogg", "pack/commente.ogg", "pack/table_bois.png", "pack/planche.png", "utile/x.png"]:
         ecrire(jeu, "assets/" + rel)
     ecrire(jeu, "assets/pack/table.gltf", '{"images": [{"uri": "planche.png"}], "buffers": []}')
+    ecrire(jeu, "assets/pack/piece.gltf.glb")
+    ecrire(jeu, "assets/pack/piece_texture.png")  # l'image sortie d'un modèle au nom à deux points
     ecrire(jeu, "assets/pack/seul.ogg.import", 'uid="uid://seul"')
-    ecrire(jeu, "scripts/jeu.gd", 'var a := "nomme"\nvar b := "res://assets/pack/serie_%d.ogg" % 1\nvar c := load("res://assets/pack/table.gltf")\n# commente.ogg\n')
+    ecrire(jeu, "scripts/jeu.gd", 'var a := "nomme"\nvar b := "res://assets/pack/serie_%d.ogg" % 1\nvar c := load("res://assets/pack/table.gltf")\nvar d := load("res://assets/pack/piece.gltf.glb")\n# commente.ogg\n')
     ecrire(jeu, "scripts/d.json", '{"_doc": "commente et seul ne chargent rien", "x": 1}')
     sys.path.insert(0, str(f.ICI))
     import reserve
