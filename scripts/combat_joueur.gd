@@ -489,6 +489,12 @@ func bouclier_leve() -> bool:
 	return _bouclier > 0.0
 
 
+## Vrai si un coup qui se pare, arrivant maintenant, est paré : le bouclier levé, ou ce qui
+## en tient lieu pour sa façon de jouer (Dispersion du Tisseombre). Paré, l'ennemi s'ouvre.
+func pare() -> bool:
+	return bouclier_leve() or bool(_demander(&"pare", [], false))
+
+
 ## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe, Dispersion.
 func protege() -> bool:
 	return pouvoirs != null and pouvoirs.protege() or sorts_talents != null and sorts_talents.protege() \

@@ -18,16 +18,16 @@
 	"nef": {
 		"_dans_la_coque": "Choix provisoire : la salle tient dans la nef de la coque (12,8 m sur 11) ; son chœur, plus étroit, reste fermé.",
 		"longueur_m": 12.8, "largeur_m": 11.0, "mur_m": 5.0, "faite_m": 9.0,
-		"porte": {"x": -0.1, "largeur_m": 1.3, "hauteur_m": 2.2, "porche_m": 2.4},
+		"porte": {"x": -0.1, "largeur_m": 1.3, "choc_largeur_m": 1.7, "hauteur_m": 2.2, "porche_m": 2.4},
 		"_poteaux": "x, z. Ils cachent un Veillé aux yeux, pas à la caméra.",
 		"poteau_rayon_m": 0.28,
 		"poteaux": [[-4.5, -3.2], [-1.9, -3.2], [0.6, -3.2], [3.2, -3.2], [-4.5, 3.2], [-2.0, 3.2], [1.6, 3.2], [3.8, 3.2]],
 		"_bancs": "x, z, cap en degrés : 0, l'assise regarde +z, donc la porte.",
 		"banc_m": [2.4, 0.45],
-		"bancs": [[-5.0, -4.5, 0], [-2.4, -4.5, 0], [0.2, -4.5, 0], [2.8, -4.5, 0], [1.8, 4.6, 180], [4.4, 4.6, 180]]
+		"bancs": [[-5.0, -4.5, 0], [-2.4, -4.5, 0], [0.2, -4.5, 0], [2.8, -4.5, 0], [1.8, 4.2, 180], [4.4, 4.2, 180]]
 	},
 	"_perron": "Choix provisoire, tant que la coque n'existe pas : une pente de planches du terrain au porche. « pente_deg » : sous 45°, le héros la monte en courant. « sans_m » : plus bas que ça, rien. « dans_le_sol_m » : son bout entre dans le terrain, sans marche. « seuil_m » : le seuil de pierre de la coque, devant le porche : sa profondeur après le porche, et la hauteur de son dessus ; la pente part de son bord.",
-	"perron": {"pente_deg": 24.0, "sans_m": 0.12, "dans_le_sol_m": 0.6, "seuil_m": [1.1, -0.05]},
+	"perron": {"pente_deg": 24.0, "sans_m": 0.12, "dans_le_sol_m": 0.6, "seuil_m": [1.1, 0.0]},
 	"lampe": {"place_m": [5.7, 2.3, 0.0], "couleur": "ffb066", "energie": 3.2, "portee_m": 24.0},
 	"_vacille": "Personne n'a pu bouger pendant « apres_s » : la lampe baisse « dure_s » secondes. Dans le noir, on ne voit personne.",
 	"vacille": {"apres_s": 12.0, "dure_s": 1.1},
@@ -46,12 +46,12 @@
 	"veilles": {
 		"pnj": "veille_de_l_eglise",
 		"_places": "x, z, cap : ceux qui se lèvent, assis sur les bancs.",
-		"places": [[-2.4, -4.5, 0], [1.8, 4.6, 180]],
+		"places": [[-2.4, -4.5, 0], [1.8, 4.2, 180]],
 		"premier_apres_s": [1.5, 5.0],
 		"_lueur": "Choix provisoire : une lueur froide derrière chaque Veillé levé, pour le voir dans la pénombre du fond. Éteinte quand la lampe baisse. « place_m » : dans le repère du Veillé, derrière lui (-z) et au-dessus.",
 		"lueur": {"couleur": "8fb4ff", "energie": 0.7, "portee_m": 3.2, "place_m": [0.0, 1.8, -0.7]},
 		"_figes": "Ceux qui ne se lèvent pas encore : du décor.",
-		"figes": [[-5.6, -4.5, 0], [0.6, -4.5, 0], [3.3, -4.5, 0], [4.9, 4.6, 180]]
+		"figes": [[-5.6, -4.5, 0], [0.6, -4.5, 0], [3.3, -4.5, 0], [4.9, 4.2, 180]]
 	},
 	"veille": {
 		"taille_m": 1.9, "assis_y_m": -0.02, "devant_le_banc_m": 0.7,

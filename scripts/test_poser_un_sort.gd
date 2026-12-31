@@ -21,6 +21,9 @@ class FauxJournal extends Node:
 		if categorie == "sorts":
 			lignes.append(message)
 
+	func chemin_a_cote(_debut: String, _fin: String) -> String:
+		return ""
+
 
 var _echecs := 0
 var _joueur: Node
@@ -104,7 +107,7 @@ func _barre_pleine() -> void:
 	_verifier(_hud.emplacements_sorts.all(func(e: Control) -> bool: return e.self_modulate == Color.WHITE), "une fois, puis plus rien")
 	var bulle: String = _case(SORT)._get_tooltip(Vector2.ZERO)
 	_verifier("rendre le point\nGlisse-le dans ta barre, ou survole-le et appuie sur 1 à 6" in bulle, "sa bulle : %s" % bulle.replace("\n", " / "))
-	_verifier(_libres() == [SORT], "il attend dans « Sans case » %s" % [_libres()])
+	_verifier(_libres() == [SORT], "il attend dans la rangée au-dessus de la barre %s" % [_libres()])
 
 
 func _glisser_une_case() -> void:
@@ -113,7 +116,7 @@ func _glisser_une_case() -> void:
 	_journal.lignes.clear()
 	await _glisser(_centre(_case(SORT)), _centre(_hud.emplacements_sorts[5]))
 	_verifier(_barre() == avant.slice(0, 5) + [SORT], "il y est, les autres n'ont pas bougé %s" % [_barre()])
-	_verifier(_perso.sorts.connait(avant[5]) and _libres() == [avant[5]], "%s quitte la barre, reste appris, se reprend dans « Sans case »" % avant[5])
+	_verifier(_perso.sorts.connait(avant[5]) and _libres() == [avant[5]], "%s quitte la barre, reste appris, se reprend dans la rangée" % avant[5])
 	_verifier("quitte la barre" in _message() and "case 6" in _message(), "« %s »" % _message())
 	_verifier(_journal.lignes == ["posé : %s, case 6, à la place de %s (glissé)" % [SORT, avant[5]]], "au journal %s" % [_journal.lignes])
 
@@ -156,19 +159,25 @@ func _clic_droit() -> void:
 	_verifier(_barre()[0] == SORT and not _hud.emplacements_sorts.any(_brille), "cliqué à côté : annulé")
 
 
-# Il n'a pas de talent : sans « Sans case », il ne reviendrait jamais.
+# Il n'a pas de talent : sans la rangée, il ne reviendrait jamais.
 func _sort_de_depart() -> void:
 	print("-- Un sort de départ remplacé --")
+	await _touche(KEY_N)  # fenêtre fermée : la rangée au-dessus de la barre reste
+	var recit := root.get_node_or_null("Histoire")  # ses phrases passent en bas, pas sous la souris du test
+	for calque: Node in recit.find_children("*", "CanvasLayer", true, false) if recit != null else []:
+		calque.visible = false
+	_verifier(not _hud.panneau_talents.visible and _hud.panneau_talents._rangee.is_visible_in_tree(), "fenêtre fermée, la rangée se voit")
 	var dehors: String = _libres()[0]
 	var case := _barre().find("blocage")
 	_verifier(case >= 0, "le bouclier est dans la barre")
 	await _glisser(_centre(_libre(dehors)), _centre(_hud.emplacements_sorts[case]))
-	_verifier(_barre()[case] == dehors and _libres() == ["blocage"], "%s prend sa case, il passe dans « Sans case »" % dehors)
+	_verifier(_barre()[case] == dehors and _libres() == ["blocage"], "%s prend sa case, il passe dans la rangée" % dehors)
 	_bouger(_centre(_libre("blocage")), 0)
 	await _images()
 	await _touche(KEY_1 + case)
 	_verifier(_barre()[case] == "blocage" and _libres() == [dehors], "survolé, touche %d : il revient" % (case + 1))
 	_bouger(Vector2(5, 500), 0)
+	await _touche(KEY_N)
 
 
 func _vider_une_case() -> void:
@@ -215,8 +224,11 @@ func _rendre_le_point() -> void:
 	var t: RefCounted = _joueur.talents
 	var points: int = t.points_restants()
 	OS.delay_msec(500)  # le double clic se mesure en temps réel
+	_hud.get_parent().get_node("Player/Regeneration").avancer_temps(30.0)  # la carte vient de s'ouvrir : il se croit au combat
+	var refus: String = t.refus_de_reprise(SORT)
 	await _clic(_centre(_case(SORT)))
-	_verifier(t.rang(SORT) == 0 and t.points_restants() == points + 1 and not _barre().has(SORT), "rendu, il quitte la barre %s" % [_barre()])
+	_verifier(t.rang(SORT) == 0 and t.points_restants() == points + 1 and not _barre().has(SORT),
+		"rendu, il quitte la barre %s (rang %d, refus « %s », « %s »)" % [_barre(), t.rang(SORT), refus, _message()])
 	await _clic(_centre(_case(SORT)))
 	_verifier(t.rang(SORT) == 1 and _barre() == avant, "repris, il retrouve sa case %s" % [_barre()])
 	await _clic(_centre(_case(SORT)))
@@ -229,9 +241,14 @@ func _tailles() -> void:
 		root.size = taille
 		await _images()
 		var fenetre: Rect2 = _hud.panneau_talents.get_global_rect()
-		var libres: Rect2 = _hud.panneau_talents._libres.get_global_rect()
-		_verifier(not _hud.emplacements_sorts.any(func(e: Control) -> bool: return fenetre.intersects(e.get_global_rect())) and fenetre.encloses(libres),
-			"%s : aucune case couverte, « Sans case » dans la fenêtre" % taille)
+		var rangee: Control = _hud.panneau_talents._rangee
+		var dessus: Rect2 = rangee.get_global_rect()
+		_verifier(not _hud.emplacements_sorts.any(func(e: Control) -> bool: return fenetre.intersects(e.get_global_rect())),
+			"%s : aucune case couverte par la fenêtre" % taille)
+		_verifier(not rangee.visible or (dessus.end.y <= _hud.barre_sorts.get_global_rect().position.y
+			and _hud.get_node("Racine").get_global_rect().encloses(dessus)),
+			"%s : la rangée des sorts sans case tient à l'écran, au-dessus de la barre %s dans %s, barre %s" % [taille, dessus,
+				_hud.get_node("Racine").get_global_rect(), _hud.barre_sorts.get_global_rect()])
 
 
 func _partie_relue() -> void:

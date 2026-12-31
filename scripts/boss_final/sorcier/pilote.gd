@@ -102,7 +102,6 @@ var _patience := 0.0
 var _retour := Vector3.INF  # le sol relié à l'arche qu'il rejoint
 var _avant_retour := 0.0
 var _dos := INF             # cap de la vue pendant le gong, INF sinon
-var _bord := Vector3.INF    # où il court pendant que l'œil s'ouvre
 var _vue_tenue := false
 var _carte := AStarGrid2D.new()
 var _carte_de := []         # le sol que montre _carte
@@ -527,29 +526,24 @@ func _signe_de_l_attaque() -> String:
 	return "%s %d.%d" % [sorcier._attaque, sorcier._faites[sorcier._attaque], sorcier.coup if sorcier._attaque == "croix" else 0]
 
 
-# Courir au bord, puis lui tourner le dos avant la fin du gong : tout ce que montre l'écran
-# tombe, et au bord il ne montre presque rien de la dalle.
+# Lui tourner le dos avant la fin du gong : qui ne le regarde plus ne perd rien. D'ici là, il
+# se bat comme d'habitude.
 func _fuir_son_regard(delta: float) -> bool:
 	var incantation: Incantation = _final.sorcier.magies["neant"].incantation
 	if not incantation.en_cours():
 		_dos = INF
-		_bord = Vector3.INF
 		_avant_le_gong = 0.0
 		return false
 	var avant_le_gong: float = float(incantation.reglages["ouverture_s"]) - incantation._temps
 	if incantation.phase == Incantation.Phase.OUVERTURE and avant_le_gong > _avant_le_gong:
 		_prevoir_son_demi_tour()  # l'œil vient de s'ouvrir
-		_bord = _bord_le_plus_proche() if se_place else Vector3.INF
 	_avant_le_gong = avant_le_gong
 	var depuis_le_gong: float = incantation._temps if incantation.phase == Incantation.Phase.RESONANCE else -avant_le_gong
 	if _oublie_le_gong:
 		return false
 	var menace := _delai(_joueur.global_position, _dangers()) < INF  # un fantôme frappe aussi
 	if depuis_le_gong < _demi_tour_a:
-		if menace or _bord == Vector3.INF:
-			return false
-		_aller(_bord)
-		return true
+		return false
 	_vue_tenue = true
 	var vue: Node3D = _joueur.camera_rig
 	if _dos == INF:
@@ -564,30 +558,6 @@ func _fuir_son_regard(delta: float) -> bool:
 		_arreter()
 		_joueur.cap = vue.rotation.y + PI
 	return true
-
-
-# Le bord de la dalle qu'il rejoint sans sauter, au plus court.
-func _bord_le_plus_proche() -> Vector3:
-	var terrain := _terrain()
-	var ici := _joueur.global_position
-	var rayon := float(terrain.reglages["rayon_dalle_m"]) - 1.6
-	var choisi := Vector3.INF
-	var moindre := INF
-	for i in 32:
-		var point := terrain.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * i / 32.0) * rayon
-		if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)):
-			continue
-		var loin := _plat(point - ici).length() + (0.0 if _chemin_libre(ici, point) else 12.0) + _trop_pres_de_l_arche(point)
-		if loin < moindre:
-			moindre = loin
-			choisi = point
-	return choisi
-
-
-# Tout ce qu'il verra tombera : pas devant la prochaine arche.
-func _trop_pres_de_l_arche(point: Vector3) -> float:
-	var devant := _prochaine_arche()
-	return 25.0 * exp(-_plat(point - devant).length() / 8.0) if devant != Vector3.INF else 0.0
 
 
 # Un gong s'attend, contrairement à un coup : il ne réagit pas en retard, il vise plus ou

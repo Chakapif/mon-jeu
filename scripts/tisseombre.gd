@@ -133,6 +133,7 @@ func _ready() -> void:
 	_donnees = get_node("/root/Joueur")
 	_donnees.coup_donne.connect(_sur_coup_donne)
 	_combat.capacite_lancee.connect(_sur_sort_lance)
+	_combat.capacite_lancee.connect(_partager_la_recharge)
 	var garde := ConfigFile.new()
 	explique = garde.load(DEJA_VU) == OK and bool(garde.get_value("tisseombre", "explique", false))
 	# Le jeu se ferme pour de bon : L'Abandon se paie avant que la partie s'écrive. Un plantage,
@@ -293,6 +294,35 @@ func interdit(capacite: Dictionary) -> bool:
 	return disperse() and not talents.permise_dispersee(capacite) or capacite.get("effet", "") == "blocage" and sans_bouclier()
 
 
+## Dispersée, il pare comme une parade réussie : le gros coup doré laisse l'ennemi ouvert
+## (CombatJoueur.pare(), coup_annonce.gd). « comme_une_parade » dans les données.
+func pare() -> bool:
+	return disperse() and bool(reglages()["dispersion"]["comme_une_parade"])
+
+
+## Sa recharge, comptée depuis le début : la durée, puis celle de la parade (« recharge_de »),
+## comme la parade la compte depuis la fin de sa garde.
+func recharge_de_dispersion() -> float:
+	var regle: Dictionary = reglages()["dispersion"]
+	return float(regle["duree_s"]) + float(Catalogue.obtenir_capacite(str(regle["recharge_de"]))["delai_recharge"])
+
+
+# La parade et Dispersion n'ont qu'une recharge à elles deux (« recharge_partagee ») : on ne
+# les enchaîne pas. Les deux cases montrent le même compte.
+func _partager_la_recharge(capacite: Dictionary) -> void:
+	var regle: Dictionary = reglages()["dispersion"]
+	if _combat.facon != self or not bool(regle["recharge_partagee"]):
+		return
+	var parade := str(regle["recharge_de"])
+	if capacite.get("id", "") == DISPERSION:
+		_combat.geler(parade, recharge_de_dispersion())
+		_noter("dispersion : la parade attend avec elle, %.0f s" % recharge_de_dispersion())
+	elif capacite.get("id", "") == parade:
+		var fiche: Dictionary = Catalogue.obtenir_capacite(parade)
+		_combat.geler(DISPERSION, float(fiche.get("duree_blocage", 0.0)) + float(fiche["delai_recharge"]))
+		_noter("parade : Dispersion attend avec elle, %.0f s" % _combat.recharge_restante(DISPERSION))
+
+
 ## Ce qui passe de chaque coup reçu, les dorés comme les autres.
 func part_recue() -> float:
 	return 1.0 - float(reglages()["dispersion"]["reduction"]) if disperse() else 1.0
@@ -325,6 +355,8 @@ func disperse() -> bool:
 
 ## [param capacite] à l'allure du moment. Elle-même si elle n'est pas de la branche.
 func presser(capacite: Dictionary) -> Dictionary:
+	if capacite.get("id", "") == DISPERSION:
+		return capacite.merged({"delai_recharge": recharge_de_dispersion()}, true)
 	if not capacite.get("id", "") in SORTS:
 		return capacite
 	capacite = talents.presser(capacite)
