@@ -17,6 +17,7 @@ const Suivi := preload("res://scripts/suivi_quetes.gd")
 const MARGE := 16.0
 const ECART := 8.0
 const PLACE_DU_BAS := 80.0  # les boutons Journal, Sac, Profil et Carte
+const UNE_LIGNE := 40.0     # ce qui reste toujours des lignes, même sans place
 const COULEUR_FAITE := Color(0.7, 0.73, 0.76, 0.85)
 const COULEUR_A_VENIR := Color(0.85, 0.87, 0.9, 0.7)
 
@@ -26,6 +27,7 @@ static var plus_tard := false
 var liste: PremiersPas
 var _cadre: PanelContainer
 var _titre: Label
+var _defile: ScrollContainer  # les lignes, quand la place manque sous la minimap
 var _lignes: VBoxContainer
 var _textes := {}   # id -> le texte montré
 var _faites := {}   # id -> déjà vue cochée
@@ -69,6 +71,7 @@ func _creer() -> void:
 	_cadre.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_cadre.offset_left = -MARGE - Suivi.LARGEUR
 	_cadre.offset_right = -MARGE
+	_cadre.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # la barre de défilement s'ajoute à gauche
 	_cadre.theme_type_variation = &"FondSuivi"
 	add_child(_cadre)
 	var colonne := VBoxContainer.new()
@@ -82,7 +85,12 @@ func _creer() -> void:
 	_lignes.name = "Lignes"
 	_lignes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lignes.add_theme_constant_override("separation", 3)
-	colonne.add_child(_lignes)
+	_defile = ScrollContainer.new()
+	_defile.name = "Defile"
+	_defile.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_defile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_defile.add_child(_lignes)
+	colonne.add_child(_defile)
 	var bouton := Button.new()
 	bouton.name = "PlusTard"
 	bouton.text = "Plus tard"
@@ -96,22 +104,27 @@ func _creer() -> void:
 	colonne.add_child(bouton)
 	_placer()
 	get_viewport().size_changed.connect(_placer)
-	_cadre.minimum_size_changed.connect(_placer)  # une ligne de plus, un autre style : il remonte
+	_lignes.minimum_size_changed.connect(_placer)  # une ligne de plus, un autre style
 	# L'objectif de l'histoire arrive sous la minimap après nous : la zone grandit, on descend.
 	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
 	if zone != null:
 		zone.item_rect_changed.connect(_placer)
 
 
-# Sous la minimap et ses boutons, comme le panneau « À tester » ; jamais plus bas que l'écran :
-# « Plus tard » se clique toujours, même si l'objectif prend beaucoup de place au-dessus.
+# Sous la minimap et ses boutons, comme le panneau « À tester », sans jamais les couvrir ni
+# descendre plus bas que l'écran : si la place manque, les lignes défilent, et « Plus tard » reste
+# en vue dessous.
 func _placer() -> void:
 	if not is_inside_tree():  # la minimap bouge encore pendant que la carte se ferme
 		return
 	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
-	var sous: float = (zone.get_global_rect().end.y + ECART) if zone != null else 220.0
-	var plus_bas := get_viewport().get_visible_rect().size.y - PLACE_DU_BAS - _cadre.get_combined_minimum_size().y
-	_cadre.offset_top = maxf(minf(sous, plus_bas), MARGE)
+	_cadre.offset_top = (zone.get_global_rect().end.y + ECART) if zone != null else 220.0
+	var contenu := _lignes.get_combined_minimum_size().y
+	var autour := _cadre.get_combined_minimum_size().y - _defile.get_combined_minimum_size().y  # titre, bouton, marges
+	var place := get_viewport().get_visible_rect().size.y - PLACE_DU_BAS - _cadre.offset_top - autour
+	_defile.custom_minimum_size.y = clampf(place, minf(contenu, UNE_LIGNE), contenu)
+	# Il ne prend la molette que s'il y a de quoi défiler ; sinon les clics passent au jeu.
+	_defile.mouse_filter = Control.MOUSE_FILTER_PASS if contenu > place else Control.MOUSE_FILTER_IGNORE
 
 
 func _premiere() -> String:
@@ -148,9 +161,20 @@ func _actualiser() -> void:
 		_lignes.add_child(texte)
 		premiere = premiere and faite
 	_titre.text = "Premiers pas  %d/%d" % [faites, liste.lignes.size()]
+	_montrer_la_premiere.call_deferred()
 	if faites == liste.lignes.size():
 		debug.noter("premiers_pas", "tous faits (%d) : la liste se ferme" % faites)
 		_fermer()
+
+
+# La ligne à faire se voit, même quand les lignes défilent.
+func _montrer_la_premiere() -> void:
+	if not is_inside_tree():
+		return
+	for ligne in liste.lignes:
+		if not liste.est_cochee(ligne["id"]) and _lignes.has_node(NodePath(String(ligne["id"]))):
+			_defile.ensure_control_visible(_lignes.get_node(NodePath(String(ligne["id"]))))
+			return
 
 
 func _fermer() -> void:

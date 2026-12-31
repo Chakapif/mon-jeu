@@ -68,7 +68,12 @@ func _tester_les_fiches() -> void:
 	print("\n-- Les fiches --")
 	Recit.oublier()
 	var fiches := Recit.quetes()
-	_verifier(fiches.size() == 18, "dix-huit quêtes (%d)" % fiches.size())
+	_verifier(fiches.size() == 19, "dix-neuf quêtes : dix-huit numéros, et la 10 bis (%d)" % fiches.size())
+	var ordre: Array = fiches.map(func(f: Dictionary) -> String: return Recit.dite_de(f))
+	_verifier(ordre.slice(9, 12) == ["10", "10 bis", "11"] and Recit.precedente(fiches[11]).get("id", "") == fiches[10]["id"],
+		"la 10 bis se joue entre la 10 et la 11 : %s" % [ordre])
+	for dite: String in ["10b", "10 bis"]:
+		_verifier(Recit.trouver(dite).get("id", "") == "10b_les_sept_feux" and Recit.par_numero(10)["id"] == "10_les_dix_vagues", "« %s » la nomme, « 10 » reste les dix vagues" % dite)
 	_verifier(range(1, 19).all(func(n: int) -> bool: return not Recit.par_numero(n).is_empty()), "numérotées de 1 à 18")
 	var fautes := Recit.fautes()
 	_verifier(fautes.is_empty(), "aucune faute dans les fiches %s" % [fautes])
@@ -174,6 +179,8 @@ func _tester_maelle_et_la_vague() -> void:
 	_verifier(joueur.quetes.quete_du_donneur("pnj_villageoise") == "" and not joueur.quetes.donneur_attend("pnj_villageoise"),
 		"Maëlle ne donne plus ses anciennes quêtes")
 	d.replique("pnj_villageoise")
+	d.finir_etape("souffle")  # sur la route : en_chemin.gd, essayé par test_histoire_quete1
+	d.finir_etape("loup")
 	_verifier(d.quete_en_cours().get("numero", 0) == 1 and d.etape_en_cours().get("id", "") == "os",
 		"anciennes quêtes déjà rendues : la quête 1 continue, rien ne se finit seul")
 	_verifier(d.replique("pnj_villageoise") == str(d.etape_en_cours()["journal"]), "lui reparler : elle redit où aller")
@@ -443,23 +450,23 @@ func _tester_sans_commande() -> void:
 	var pages: Array[String] = []
 	var bloquees: Array[String] = []
 	var ouvertes: Array = []
-	d.quete_a_venir.connect(func(f: Dictionary) -> void: ouvertes.append(f["numero"]))
+	d.quete_a_venir.connect(func(f: Dictionary) -> void: ouvertes.append(Recit.dite_de(f)))
 	d.avancer()
-	for numero in range(1, 19):
-		var voulue := Recit.par_numero(numero)
+	for voulue: Dictionary in Recit.quetes():
+		var numero := Recit.dite_de(voulue)
 		if voulue.get("a_venir", false):
 			if not joueur.histoire.sait("fait:" + str(voulue["id"])) or not numero in ouvertes:
-				bloquees.append("la page de la quête %d n'est pas passée" % numero)
+				bloquees.append("la page de la quête %s n'est pas passée" % numero)
 				break
-			pages.append(str(numero))
+			pages.append(numero)
 			continue
 		var fiche := d.quete_en_cours()
-		if fiche.get("numero", 0) != numero:
-			bloquees.append("quête %d ne commence pas" % numero)
+		if fiche.get("id", "") != voulue["id"]:
+			bloquees.append("quête %s ne commence pas" % numero)
 			break
 		for n in fiche["etapes"].size():
 			var etape := d.etape_en_cours()
-			var la := "%d/%s" % [numero, etape["id"]]
+			var la := "%s/%s" % [numero, etape["id"]]
 			var comment := ""
 			if not d.secours(etape).is_empty():
 				comment = "secours"
@@ -498,7 +505,7 @@ func _tester_sans_commande() -> void:
 						comment = _ce_qui_finit(d, etape, ecrites)
 						if comment != "":
 							_faire(d, etape)
-			if comment == "" or d.etape_en_cours() == etape and d.quete_en_cours().get("numero", 0) == numero:
+			if comment == "" or d.etape_en_cours() == etape and d.quete_en_cours().get("id", "") == voulue["id"]:
 				bloquees.append("%s (%s)" % [la, "rien ne la finit" if comment == "" else comment + " ne la finit pas"])
 				break
 		if not bloquees.is_empty():
@@ -559,10 +566,11 @@ func _tester_le_parcours() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 1, "la première quête commence seule")
 	_verifier(d.reprises("pnj_marchande_armes").is_empty(), "Gaspard vivant : Isaure ne fait que son métier")
 	var pas_bloque := true
-	for numero in range(1, 19):
+	for voulue: Dictionary in Recit.quetes():
+		var numero := Recit.dite_de(voulue)
 		var fiche := d.quete_en_cours()
-		if fiche.get("numero", 0) != numero:
-			_verifier(false, "quête %d en cours (%s)" % [numero, fiche.get("numero", "aucune")])
+		if fiche.get("id", "") != voulue["id"]:
+			_verifier(false, "quête %s en cours (%s)" % [numero, fiche.get("id", "aucune")])
 			pas_bloque = false
 			break
 		var milieu := int(fiche["etapes"].size() / 2.0)
@@ -575,20 +583,20 @@ func _tester_le_parcours() -> void:
 				d.avancer()
 				var apres := [d.numero_etape(), d.lignes_du_journal()]
 				if avant != apres:
-					_verifier(false, "quête %d : rechargée au milieu, la même étape %s / %s" % [numero, avant, apres])
+					_verifier(false, "quête %s : rechargée au milieu, la même étape %s / %s" % [numero, avant, apres])
 					pas_bloque = false
 			var etape := d.etape_en_cours()
 			var dite := _faire(d, etape)
-			if numero == 1 and n == 0:
+			if numero == "1" and n == 0:
 				_verifier("Lève-toi. Celui d'avant est resté couché." in dite, "Maëlle : « %s »" % dite)
-			if d.quete_en_cours().get("numero", 0) == numero and d.etape_en_cours() == etape:
-				_verifier(false, "quête %d : l'étape « %s » ne finit pas" % [numero, etape["id"]])
+			if d.quete_en_cours().get("id", "") == voulue["id"] and d.etape_en_cours() == etape:
+				_verifier(false, "quête %s : l'étape « %s » ne finit pas" % [numero, etape["id"]])
 				pas_bloque = false
 				break
 		if not pas_bloque:
 			break
 		_verifier(d.situation(fiche) == "finie" and joueur.histoire.sait("fait:" + fiche["id"]),
-			"quête %d finie : %s" % [numero, fiche["titre"]])
+			"quête %s finie : %s" % [numero, fiche["titre"]])
 	_verifier(pas_bloque and d.quete_en_cours().is_empty(), "l'histoire va jusqu'au bout")
 	var commencees := notes.filter(func(n: String) -> bool: return " commencée : " in n).size()
 	var finies := notes.filter(func(n: String) -> bool: return " finie : " in n).size()
@@ -601,7 +609,7 @@ func _tester_le_parcours() -> void:
 	for fiche: Dictionary in Recit.quetes():
 		nb_etapes += fiche["etapes"].size()
 		nb_choix += fiche["etapes"].filter(func(e: Dictionary) -> bool: return e["type"] == "choisir").size()
-	_verifier(commencees == 18 and finies == 18 and etapes == nb_etapes and dites > 10 and choix == nb_choix and pieces >= 5,
+	_verifier(commencees == 19 and finies == 19 and etapes == nb_etapes and dites > 10 and choix == nb_choix and pieces >= 5,
 		"tout est au journal : %d commencées, %d finies, %d étapes sur %d, %d phrases, %d choix sur %d, %d pièces" % [
 			commencees, finies, etapes, nb_etapes, dites, choix, nb_choix, pieces])
 	var memoire = joueur.histoire
@@ -627,8 +635,8 @@ func _tester_le_parcours() -> void:
 	_compte = {}
 	_verifier(Recit.a_l_ouverture() is Array, "a_l_ouverture.json se lit")
 	var journal := d.lignes_du_journal()
-	_verifier(journal.size() == 18 and journal.all(func(l: Dictionary) -> bool: return l["etat"] == "terminée"),
-		"le journal garde le passé des dix-huit")
+	_verifier(journal.size() == 19 and journal.all(func(l: Dictionary) -> bool: return l["etat"] == "terminée"),
+		"le journal garde le passé des dix-neuf")
 	joueur.free()
 
 
@@ -674,7 +682,7 @@ func _tester_une_ancienne_partie() -> void:
 	var d := _nouveau(joueur)
 	d.avancer()
 	d.replique("pnj_villageoise")
-	_verifier(d.quete_en_cours()["numero"] == 1 and d.etape_en_cours().get("id", "") == "os",
+	_verifier(d.quete_en_cours()["numero"] == 1 and d.etape_en_cours().get("id", "") == "souffle",
 		"la vieille quête de Maëlle déjà rendue ne compte pas : la quête 1 se joue")
 	_verifier(joueur.quetes.situation("quete_squelettes") == "terminee" and joueur.personnage.obtenir_niveau() == 5,
 		"ses quêtes et son niveau sont intacts")
@@ -684,20 +692,21 @@ func _tester_une_ancienne_partie() -> void:
 func _tester_a_tester() -> void:
 	print("\n-- À tester --")
 	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["essai"]["lignes"]
-	for numero in range(1, 19):
+	for voulue: Dictionary in Recit.quetes():
+		var numero := "%d%s" % [voulue["numero"], voulue["suite"]]  # « 10b » : ce que tape son bouton
 		var joueur = Joueur.new()
 		var d := _nouveau(joueur)
 		var fiche := d.preparer(numero)
-		var ok: bool = d.quete_en_cours().get("numero", 0) == numero and d.numero_etape() == 0 \
+		var ok: bool = d.quete_en_cours().get("id", "") == voulue["id"] and d.numero_etape() == 0 \
 			and joueur.personnage.obtenir_niveau() == int(fiche.get("niveau", 1))
-		for avant in range(1, numero):
-			ok = ok and joueur.histoire.sait("fait:" + Recit.par_numero(avant)["id"])
-		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %d" % numero)
+		for avant: Dictionary in Recit.quetes():
+			ok = ok and joueur.histoire.sait("fait:" + avant["id"]) == (avant["rang"] < voulue["rang"])
+		var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l.get("commande", "") == "/histoire %s" % numero)
 		if fiche.get("a_venir", false):
-			_verifier(ok and ligne.is_empty(), "quête %d : à venir, pas de bouton dans la liste" % numero)
+			_verifier(ok and ligne.is_empty(), "quête %s : à venir, pas de bouton dans la liste" % numero)
 			joueur.free()
 			continue
-		_verifier(ok and ligne.size() == 1, "quête %d : son bouton mène à son début, niveau %d, mémoire d'avant" % [numero, fiche.get("niveau", 1)])
+		_verifier(ok and ligne.size() == 1, "quête %s : son bouton mène à son début, niveau %d, mémoire d'avant" % [numero, fiche.get("niveau", 1)])
 		joueur.free()
 	var fort = Joueur.new()
 	var essai := _nouveau(fort)
