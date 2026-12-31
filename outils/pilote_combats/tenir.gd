@@ -38,7 +38,8 @@ func _init(mains, vivres, arbre: SceneTree, heros: CharacterBody3D, place: Vecto
 func jouer() -> void:
 	_temps += 1.0 / 60.0
 	if defense.jouer():
-		_calme_a = _temps
+		if not defense.adversaires().is_empty():  # s'écarter du dragon qui passe n'est pas un combat
+			_calme_a = _temps
 		return
 	var reste := _qui_reste()
 	if reste != null and _temps - _calme_a > CHERCHE_APRES_S:

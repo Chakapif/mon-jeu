@@ -60,11 +60,10 @@ func jouer() -> bool:
 		return true
 	_vivres.boire_si_il_faut()
 	if contre.is_empty() or _temps - _renonce_a < RENONCE_S:
-		_place = null
-		return false
+		return _sortir_de_sous_le_dragon()
 	var ici := _heros.global_position
 	var pres: float = contre.map(func(e: Node3D) -> float: return _loin(e)).min()
-	var zones := _zones()
+	var zones := _zones() + _ciel()
 	var dessous := zones.filter(func(z: Array) -> bool: return z[1].call(ici))
 	var cible := _choisir(contre)
 	if not dessous.is_empty() or pres < PRES_M or _place != null and pres < LOIN_M * 0.75:
@@ -99,6 +98,40 @@ func jouer() -> bool:
 	_mains.tourner_vers(cible.global_position)
 	_tirer(cible, pres > LOIN_M and zones.is_empty())
 	return true
+
+
+# Vorndrak passe aussi en évènement du monde, n'importe quand : son piqué et son feu s'annoncent au
+# sol, et rester en place y coûte un quart de la vie toutes les dix secondes (045927, la nuit de la 12).
+func _sortir_de_sous_le_dragon() -> bool:
+	var ciel := _ciel()
+	var ici := _heros.global_position
+	if ciel.is_empty() or not ciel.any(func(z: Array) -> bool: return z[1].call(ici)):
+		_place = null
+		return false
+	if _place == null or _temps - _place_a > 0.5 or ciel.any(func(z: Array) -> bool: return z[1].call(_place)):
+		_place = _mains.sortie(ciel, [], ici, 12.0)
+		_place_a = _temps
+	if _place == null:
+		return false
+	_mains.tourner_vers(_place)
+	_mains.aller_vers(_place)
+	return true
+
+
+func _ciel() -> Array:
+	var duel: Node = _arbre.get_first_node_in_group("duel_dragons")
+	var attaques: Variant = duel.get("attaques") if duel != null else null
+	if not is_instance_valid(attaques):
+		return []
+	var zones := []
+	if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE]:
+		var centre: Vector3 = attaques.zone_centre
+		var rayon := float(attaques.reglages["pique"]["rayon_m"]) + 1.2
+		zones.append(["Vorndrak piqué", func(p: Vector3) -> bool: return Vector2(p.x - centre.x, p.z - centre.z).length() < rayon,
+			0.5 if attaques.phase == attaques.Phase.PIQUE else 2.0])
+	for feu in attaques.arcs + attaques.flaques:
+		zones.append(["Vorndrak feu", func(p: Vector3) -> bool: return feu.menace(p, attaques._horloge, 0.9), 1.0])
+	return zones
 
 
 ## Pour un module qui marche avec d'autres mains (16_les_cinq_prisonniers/mains.gd) : une seule
