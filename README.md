@@ -117,6 +117,8 @@ Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît
 
 ## Licences et crédits
 
+**Merci** à tous ceux dont le travail est dans ce jeu : [`REMERCIEMENTS.md`](./REMERCIEMENTS.md).
+
 Le code est sous licence **AGPLv3** ([`LICENSE`](./LICENSE)) : on peut le copier, le modifier et le redistribuer ; une version modifiée proposée à travers un réseau (un serveur de jeu, par exemple) doit publier son code source.
 
 La licence du code ne couvre pas les fichiers de [`assets/`](./assets/), qui gardent chacun la leur :

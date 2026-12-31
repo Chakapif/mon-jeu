@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-507 outils, 1 sans en-tête.
+513 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -75,6 +75,11 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
 | `depot/train.py` | réunir les branches prêtes, les essayer une seule fois ensemble, et trouver seul celle qui casse. |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
+| `dossiers_de_test/controler_archive.py` | cherche dans tous les octets des archives d'une partie ce qui ne doit pas y être (essai_reel.sh). |
+| `dossiers_de_test/essai_reel.sh` | essai_reel.sh <dossier du rapport> [cas…] : ferme le vrai jeu, avec une fenêtre (écran virtuel), et ouvre ce qu'il a rangé. |
+| `dossiers_de_test/pilote_fermeture.gd` | ferme le jeu pour de vrai, avec une fenêtre, et regarde ce que voit le testeur. |
+| `dossiers_de_test/ranger.py` | lit les archives que les testeurs nous envoient et les range par testeur et par version. |
+| `dossiers_de_test/test_ranger.py` | ranger.py face à des archives fabriquées, bonnes et piégées. |
 | `dragons/ailes/assembler.py` | Assemble la bête neuve : corps de la base (posé, bouché, ajusté) + tête, crête, défenses et pointes de la Cethiel du jeu. |
 | `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
 | `dragons/ailes/boucher_npz.py` | Bouche, en bombé, les trous d'une bête rangée en .npz (V, F, COL ou UV, poids) : les sommets neufs prennent les poids et couleurs du plus proche sommet ancien. |
@@ -418,6 +423,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `quetes_c2/photos.gd` | Les sept choses de la route des quêtes 7 à 9, dans la vraie carte d'essai |
 | `reglages.py` | Les réglages du poste pour les outils en Python : lire("MON_JEU_CACHE"). |
 | `reglages.sh` | Lu par les outils en bash : les réglages du poste, sinon leurs valeurs habituelles (reglages.exemple). |
+| `remerciements/fabriquer.py` | fabriquer.py [--verifier] [--projet dossier] : écrit REMERCIEMENTS.md, à la racine, d'après les fichiers de crédits d'assets/ et outils/remerciements/auteurs.json. |
 | `remplacements/carre_uv.py` | carre_uv.py scan.gltf : le plus grand carré de pierre pleine dans l image du scan, pour peindre le dessous que mailles.py ferme |
 | `remplacements/mailles.py` | mailles.py (Blender) source.gltf sortie_dossier modeles.json [clé] : les remplaçants d'anciens modèles, tirés d'un scan |
 | `remplacements/objets.py` | objets.py (Blender) modeles.json famille sortie_dossier : les remplaçants d'objets peints (tonneau, caisse…), pris d'un modèle |
