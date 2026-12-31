@@ -1446,7 +1446,7 @@ func _descendre_du_phare(vers: Vector3) -> void:
 
 ## W seulement une fois tourné vers [param vers] (20 degrés) : un pas sûr, au bord du vide.
 func _avancer_tourne(vers: Vector3) -> void:
-	_orienter(vers)
+	_orienter(vers, true)
 	var bon := absf(angle_difference(float(_joueur.get("cap")), atan2(vers.x, vers.z))) < 0.35
 	if bool(_voulues.get(KEY_W, false)) != bon:
 		_touche(KEY_W, bon)
@@ -3682,13 +3682,17 @@ func _relire_le_journal() -> String:
 ## Tourner vers [param vers] avec les touches du joueur : A (pivoter_gauche) ou D
 ## (pivoter_droite) tenue tant que l'écart dépasse 4°, lâchées sinon (camera_rig.gd tourne
 ## la caméra et le héros ensemble). Vrai quand il est dans l'axe. À appeler à chaque image.
-func _orienter(vers: Vector3) -> bool:
+func _orienter(vers: Vector3, au_cap := false) -> bool:
 	if _pivot == null or not is_instance_valid(_pivot) or Vector2(vers.x, vers.z).length() < 0.05:
 		_lacher_les_pivots()
 		return true
 	if _traversee != "" and bool(_voulues.get(KEY_W, false)):
 		vers = _contourner_les_portails(vers)
 	var ecart := angle_difference(_pivot.rotation.y, atan2(-vers.x, -vers.z))
+	# En marche, c'est le cap du héros que W suit, pas la vue : elle peut en être décalée, et revient
+	# d'elle-même derrière lui (045186 : il tournait sans fin sur le phare, à courir après elle).
+	if _traversee != "" and (au_cap or bool(_voulues.get(KEY_W, false))) and _joueur.get("cap") != null:
+		ecart = angle_difference(float(_joueur.get("cap")), atan2(vers.x, vers.z))
 	var gauche := ecart > 0.07
 	var droite := ecart < -0.07
 	if gauche != _pivot_gauche:
