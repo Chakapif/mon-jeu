@@ -181,11 +181,7 @@ func _cliquer_depuis(zone: Area3D, ici: Vector3) -> String:
 	_heros.global_position = ici
 	_heros.velocity = Vector3.ZERO
 	var vise := zone.to_global(Vector3(0.0, _taille(zone).y / 2.0, 0.0))
-	var tete := ici + Vector3.UP * 1.6
-	var sens := Vector3(vise.x - tete.x, 0.0, vise.z - tete.z).normalized()
-	_oeil.global_position = tete - sens * 1.6 + Vector3.UP * 0.5
-	_oeil.look_at(vise)
-	_oeil.make_current()
+	_placer_l_oeil(ici, vise)
 	await _images(2)
 	_point = _oeil.unproject_position(vise)
 	var sous := ToucheFouiller.sous(current_scene, _point)
@@ -193,6 +189,19 @@ func _cliquer_depuis(zone: Area3D, ici: Vector3) -> String:
 	await _clic_droit()
 	var dit := _lignes.slice(avant).filter(func(l: String) -> bool: return "[clic_droit]" in l)
 	return dit[-1].strip_edges() if not dit.is_empty() else "aucune ligne de clic (sous le curseur : %s)" % sous
+
+
+# L'œil comme la caméra du jeu (camera_rig.gd) : 5 m derrière la tête, un peu au-dessus, tourné
+# vers ce qu'on vise, ramené devant le mur qu'il rencontrerait (son bras ne touche que DECOR).
+func _placer_l_oeil(ici: Vector3, vise: Vector3) -> void:
+	var tete := ici + Vector3.UP * 1.6
+	var sens := Vector3(vise.x - tete.x, 0.0, vise.z - tete.z).normalized()
+	var bras := (-sens * 5.0 + Vector3.UP * 1.8).normalized() * 5.0
+	var rayon := PhysicsRayQueryParameters3D.create(tete, tete + bras, Calques.DECOR, [_heros.get_rid()])
+	var mur := root.get_world_3d().direct_space_state.intersect_ray(rayon)
+	_oeil.global_position = tete + bras if mur.is_empty() else (mur["position"] as Vector3) - bras.normalized() * 0.2
+	_oeil.look_at(vise)
+	_oeil.make_current()
 
 
 func _clic_droit() -> void:
@@ -337,10 +346,7 @@ func _carte_d_essai() -> void:
 		for ici: Vector3 in places:
 			_heros.global_position = ici
 			var vise := zone.to_global(Vector3(0.0, _taille(zone).y / 2.0, 0.0))
-			var tete := ici + Vector3.UP * 1.6
-			var sens := Vector3(vise.x - tete.x, 0.0, vise.z - tete.z).normalized()
-			_oeil.global_position = tete - sens * 1.6 + Vector3.UP * 0.5
-			_oeil.look_at(vise)
+			_placer_l_oeil(ici, vise)
 			await _images(2)
 			var point := _oeil.unproject_position(vise)
 			var sous := ToucheFouiller.sous(current_scene, point)

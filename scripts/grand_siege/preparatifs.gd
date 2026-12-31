@@ -39,13 +39,7 @@ func _ready() -> void:
 			nuit.recommencer.call_deferred()
 			return true,
 		"refus": func() -> String: return "le feu du signal brûle déjà"})
-	# Devant la grande porte, la même zone remet un étai pendant le bélier : celle de la porte
-	# (porte.gd) est derrière elle, le clic la toucherait après.
-	_offrir("etayer", _place("etayer"), Vector3(3.6, 2.6, 2.0), 3.4, func() -> void:
-		nuit.porte.poser_des_etais(int(nuit.reglages["porte"]["etaye"])), {
-		"texte": func() -> String: return nuit.porte._texte(),
-		"action": func() -> bool: return nuit.porte._etayer(),
-		"trop_tard": func() -> String: return "" if nuit.belier_la() else TROP_TARD})
+	_etayer_par_la_porte()
 	var tas := _place("pierres")
 	for i in int(_regles["pierres"]["nombre"]):
 		var bloc := Forteresse.vue("bloc")
@@ -91,18 +85,38 @@ func _place(nom: String) -> Node3D:
 # « refus », « trop_tard ») : ce que la même zone offre une fois préparé, ou à un autre moment
 # de la nuit, et ce qu'elle dit quand rien ne s'y fait.
 func _offrir(nom: String, objet: Node3D, taille: Vector3, portee: float, resultat: Callable, ensuite := {}) -> void:
+	var zone = ZoneACliquer.poser(objet, taille, portee, Callable(), Callable())  # sans type : ses membres à elle
+	_brancher(zone, nom, resultat, ensuite)
+
+
+# Une seule zone pour la grande porte : celle de porte.gd (remettre un étai au bélier) offre
+# aussi de l'étayer pendant l'attente, et s'étend sur la place de l'attente, devant elle.
+func _etayer_par_la_porte() -> void:
+	var zone = nuit.porte.find_children("ZoneACliquer", "", true, false)[0]  # sans type : ses membres à elle
+	var etai := {"texte": zone.texte, "action": zone.action,
+		"trop_tard": func() -> String: return "" if nuit.belier_la() else TROP_TARD}
+	var devant: float = zone.to_local(to_global(_ou("etayer"))).z  # la place de l'attente, devant la porte
+	var forme: CollisionShape3D = zone.find_children("", "CollisionShape3D", false, false)[0]
+	var boite: BoxShape3D = forme.shape
+	var fond := -boite.size.z / 2.0
+	var bord := devant + 1.0
+	boite.size.z = bord - fond
+	zone.position.z += (fond + bord) / 2.0
+	_brancher(zone, "etayer", func() -> void: nuit.porte.poser_des_etais(int(nuit.reglages["porte"]["etaye"])), etai)
+
+
+func _brancher(zone, nom: String, resultat: Callable, ensuite: Dictionary) -> void:
 	var possible := func() -> bool: return nuit.attente() and not fait(nom)
 	var preparer := func() -> String: return _regles[nom]["texte"] if possible.call() and not nuit.effort.occupe() else ""
 	var apres := func() -> String: return ensuite["texte"].call() if ensuite.has("texte") else ""
-	var zone = ZoneACliquer.poser(objet, taille, portee,  # sans type : ses membres à elle
-		func() -> String: return preparer.call() if preparer.call() != "" else apres.call(),
-		func() -> bool:
-			if preparer.call() == "":
-				return ensuite["action"].call() if apres.call() != "" else false
-			return nuit.effort.commencer(_regles[nom]["texte"], float(_regles[nom]["s"]), possible, func() -> void:
-				faits.append(nom)
-				resultat.call()
-				nuit.noter("préparé : %s" % _regles[nom]["texte"])))
+	zone.texte = func() -> String: return preparer.call() if preparer.call() != "" else apres.call()
+	zone.action = func() -> bool:
+		if preparer.call() == "":
+			return ensuite["action"].call() if apres.call() != "" else false
+		return nuit.effort.commencer(_regles[nom]["texte"], float(_regles[nom]["s"]), possible, func() -> void:
+			faits.append(nom)
+			resultat.call()
+			nuit.noter("préparé : %s" % _regles[nom]["texte"]))
 	zone.refus = func() -> String: return _refus_du_preparatif(nom, ensuite)
 
 
