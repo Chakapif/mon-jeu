@@ -49,7 +49,12 @@ func sol_ici(x: float, z: float) -> float:
 
 
 func _poser_une(piece: Dictionary, genre: Dictionary, sol: float) -> void:
-	var modele: Node3D = (load(genre["fichier"]) as PackedScene).instantiate()
+	var scene := load(genre["fichier"]) as PackedScene if ResourceLoader.exists(genre["fichier"]) else null
+	if scene == null:  # modèle absent ou pas importé : le lieu se pose sans lui
+		(Engine.get_main_loop() as SceneTree).root.get_node("Debug").noter("lieu", "%s : %s ne s'ouvre pas (absent ou pas importé), pièce « %s » en (%.1f, %.1f) sautée" % [
+			get_parent().name, genre["fichier"], piece["modele"], float(piece["x"]), float(piece["z"])])
+		return
+	var modele: Node3D = scene.instantiate()
 	var mailles: Array[Node] = modele.find_children("*", "MeshInstance3D", true, false)
 	if modele is MeshInstance3D:
 		mailles.push_front(modele)
