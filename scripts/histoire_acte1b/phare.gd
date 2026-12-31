@@ -27,7 +27,7 @@ const MARCHES := [-0.4, -0.3, 5]  # l'escalier cassé : premier angle, pas, comb
 # Le faisceau dans la nuit : fort au feu, qui s'efface au loin ; plus net vu de côté.
 const RAYON := """
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec3 couleur : source_color;
 uniform float longueur = 70.0;
 uniform float force = 0.5;
