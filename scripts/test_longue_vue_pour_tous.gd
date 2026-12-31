@@ -278,6 +278,7 @@ func _tester_pas_de_divine() -> void:
 	print("\n-- Un joueur n'a pas la divine --")
 	_verifier(get_first_node_in_group("terminal") == null and not Catalogue.systeme_actif("terminal"), "aucune commande pour se la donner")
 	_verifier(not _joueur.marchand.stock.has(VUE), "aucun marchand ne la vend")
+	_joueur.tenir_la_longue_vue(false)
 	_joueur.inventaire.ajouter(VUE)
 	_verifier(_joueur.refus_d_equiper(VUE) != "" and not _joueur.equiper(VUE, VUE) and _porte(VUE) != VUE, "mise de force dans son sac, elle ne s'équipe pas")
 	_verifier(not _joueur.prendre_la_longue_vue(VUE) and not _joueur.longue_vue_en_main, "elle ne se prend pas en main")
