@@ -37,6 +37,7 @@ enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, ME
 const Forme := preload("res://scripts/boss_forme.gd")
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -116,6 +117,7 @@ var traque := false
 ## Le combat à deux avec le dragon volant (duel_dragons.gd), ou null : il décide alors
 ## quand attaquer, où viser et qui est touché.
 var duel: Node
+var _eclat_vu := -1000
 ## Sa mort ne donne rien : un essai l'a retirée du chemin (/dragons vol, /dragons montee).
 var sans_recompense := false
 
@@ -326,6 +328,46 @@ func _poursuivre(delta: float) -> void:
 		_glisser(delta, avant() * vitesse)
 	else:
 		_suivre_la_route(delta)
+
+
+# Le joueur est sorti de la zone qu'elle défend (duel_dragons/territoire.gd) : elle revient d'où elle
+# est venue, et lui fait face.
+func _tenir_sa_place(delta: float) -> void:
+	_passe_outre = false
+	_tracer(delta, func() -> Vector3: return poste)
+	if Bulle.distance_a_plat(global_position, poste) < 2.5 or _au_bout():
+		_tourner_vers(_joueur.global_position - global_position, delta)
+		if _geste_courant != "attente":
+			_geste("attente")
+		_glisser(delta, Vector3.ZERO)
+		return
+	if _geste_courant != "marche":
+		_geste("marche")
+	if _route.is_empty():
+		_tourner_vers(poste - global_position, delta)
+		_glisser(delta, avant() * vitesse)
+	else:
+		_suivre_la_route(delta)
+
+
+## Pour coup_donne.gd : un coup parti de [param point], hors de sa zone, ne lui fait rien. Des éclats
+## de pierre et leur bruit le montrent, sans un mot.
+func craint_un_coup_de(point: Vector3) -> bool:
+	if etat == Etat.MORT or duel == null or not traque or duel.territoire.dans_sa_zone(point):
+		return true
+	duel.territoire.coup_de_trop_loin()
+	if Time.get_ticks_msec() - _eclat_vu > 250:
+		_eclat_vu = Time.get_ticks_msec()
+		_eclats_de_pierre()
+		_journal("coup parti de l'extérieur de sa zone : il ne lui fait rien")
+	return false
+
+
+func _eclats_de_pierre() -> void:
+	var vers := (_joueur.global_position - global_position).slide(Vector3.UP).normalized() if _joueur != null else avant()
+	Effets.poussiere_ronde(self, 0.4, 1.6, 1.5)
+	EffetsSorts.etincelle(get_parent(), global_position + Vector3.UP * hauteur_visee + vers, "pierre")
+	get_node("/root/Sons").jouer("rocher_casse", global_position)
 
 
 # Sous le joueur ; s'il est perché, une place d'où le menacer. Elle ne change que
@@ -798,6 +840,9 @@ func _combattre(delta: float, distance: float) -> void:
 	var vers_joueur := _joueur.global_position - global_position
 	match phase:
 		Phase.PAUSE:
+			if duel != null and duel.territoire.dehors:
+				_tenir_sa_place(delta)
+				return
 			if duel != null and duel.griffe():
 				_glisser(delta, Vector3.ZERO)
 			else:

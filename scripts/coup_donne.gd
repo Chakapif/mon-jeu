@@ -23,7 +23,12 @@ const HORS_D_ATTEINTE := "hors d'atteinte"
 const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon volant, Sorcier)
 const INTOUCHABLE := "intouchable"
 const S_ENVOLE := "s'envole"      # le dragon volant à bout de vie : rien d'écrit
+const DE_TROP_LOIN := "de trop loin"  # parti de l'extérieur de la zone qu'il défend : rien d'écrit
 const EPARGNE := "épargné"        # pas à combattre maintenant (ennemi.gd, epargner())
+
+
+## D'où est parti le tir qui touche en ce moment (projectile.gd) ; null : là où est le héros.
+static var parti_de: Variant = null
 
 
 ## Renvoie la force du coup, critique et résistance compris : c'est elle qui va au
@@ -36,6 +41,12 @@ static func porter(cible: Node3D, voulu: int, critiquable := true, en_zone := fa
 	if cible.has_method("refuser") and cible.refuser("coup de %d" % voulu):
 		cible.get_tree().root.get_node("Joueur").coup_donne.emit(cible, cible.get_tree().root.get_node("Debug").coup_en_cours(), voulu, 0, EPARGNE, false)
 		return 0
+	if cible.has_method("craint_un_coup_de"):
+		var heros := cible.get_tree().get_first_node_in_group("joueur") as Node3D
+		var d_ou: Variant = parti_de if parti_de is Vector3 else (heros.global_position if heros != null else null)
+		if d_ou is Vector3 and not cible.craint_un_coup_de(d_ou):
+			cible.get_tree().root.get_node("Joueur").coup_donne.emit(cible, cible.get_tree().root.get_node("Debug").coup_en_cours(), voulu, 0, DE_TROP_LOIN, false)
+			return 0
 	if cible.has_method("degats_encaisses"):
 		voulu = cible.degats_encaisses(voulu, en_zone)
 	if voulu <= 0:

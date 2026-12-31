@@ -8,6 +8,7 @@ extends Node3D
 ## disparaît au bout de sa portée. Il file droit : on l'esquive en bougeant.
 ## Avec "traverse", les ennemis ne l'arrêtent pas.
 
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -243,6 +244,7 @@ func _toucher(touche: Node, point: Vector3) -> void:
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
 	_annoncer_l_attaque()
+	CoupDonne.parti_de = _depart if is_in_group("projectiles_joueur") else null
 	if masque == MASQUE_ENNEMI and touche.is_in_group("joueur"):
 		_laisser_renvoyer(touche)
 	var donnes := Explosion.blesser(touche, Explosion.force_contre(touche, degats, contre), critiquable, cause)
@@ -256,6 +258,7 @@ func _toucher(touche: Node, point: Vector3) -> void:
 			touches.append([blesse[0], blesse[2], blesse[1]])
 	if touche.has_method("subir_degats"):
 		touches += autour(get_parent(), touche, rayon_autour, degats)
+	CoupDonne.parti_de = null
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	# Leur nom tout de suite : une flèche qui traverse finit après leur mort.

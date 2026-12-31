@@ -19,6 +19,7 @@ const Chemins := preload("res://scripts/chemins_des_iles.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
+const Soin := preload("res://scripts/soin_hors_combat.gd")
 const Apparition := preload("res://scripts/apparition_gardien.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
@@ -50,6 +51,7 @@ var _sorcier: Sorcier
 var _temps := 0.0
 var _etape := 0
 var _a_vole := false
+var _soin := Soin.new()  # celle du monstre de l'île, quand plus personne ne se bat contre lui
 
 
 ## Des témoins minuscules : les matières des monstres se préparent au chargement.
@@ -148,6 +150,7 @@ func _physics_process(delta: float) -> void:
 		reinitialiser(garder_les_gagnees)
 	if ile >= 0:
 		_faire_arriver(delta)
+		_soigner(delta, joueur.global_position)
 		return
 	if not joueur.is_on_floor():
 		return
@@ -162,6 +165,15 @@ func _physics_process(delta: float) -> void:
 	if au_bout >= 0:
 		get_node("/root/Debug").noter("gardiens", "île %d : le portail s'ouvre, le joueur arrive par le pont" % au_bout)
 		commencer(au_bout, joueur.global_position)
+
+
+# Le héros sur son île ou tout près : le combat dure. Parti, le monstre se remet peu à peu.
+func _soigner(delta: float, joueur: Vector3) -> void:
+	if not is_instance_valid(gardien) or not gardien.actif or not gardien.est_vivant():
+		return
+	if gardien.global_position.distance_to(joueur) < _iles.positions[ile].w * 2.0 + 4.0:
+		_soin.coup()
+	_soin.avancer(delta, gardien.personnage)
 
 
 ## L'île à gagner au bout du pont (ou de l'escalier) où marche le joueur ; -1 : aucune.
@@ -281,6 +293,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 			ile, noeud.id_pnj, noeud.pv_max, part, niveau])
 	noeud.mort.connect(_gagner)
 	gardien = noeud
+	_soin = Soin.new()
 
 
 func _gagner() -> void:

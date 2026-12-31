@@ -1,0 +1,5 @@
+{
+	"_lisez_moi": "La vie qui remonte hors combat (soin_hors_combat.gd) : Cethiel, Vorndrak et les gardiens des îles. Partir se soigner et revenir ne permet pas de les user petit à petit. sans_coup_s : secondes sans un coup, donné ou reçu, avant qu'elle remonte. tout_en_s : le temps pour toute sa vie. Jamais au-delà de sa vie normale, et rien pendant que le jeu est fermé. PROVISOIRE.",
+	"sans_coup_s": 30.0,
+	"tout_en_s": 600.0
+}

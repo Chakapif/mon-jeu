@@ -58,8 +58,10 @@
 		"balayage_s": 1.2,
 		"bloquant": true
 	},
+	"_toit_m": "Jusqu'où l'on cherche un toit au-dessus du joueur, en mètres (toit_sur()). PROVISOIRE.",
+	"toit_m": 25.0,
 	"zones_sures": {
-		"autour_de": {"Maelle": 15.0},
+		"autour_de": {},
 		"rectangles": [{"nom": "cour du château", "x": [51.0, 129.0], "z": [-39.0, 39.0]}]
 	}
 }

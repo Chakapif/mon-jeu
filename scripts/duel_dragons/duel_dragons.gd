@@ -38,6 +38,7 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
+const Territoire := preload("res://scripts/duel_dragons/territoire.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Boss := preload("res://scripts/boss.gd")
@@ -71,6 +72,7 @@ var moments := Moments.new()  ## ce que Cethiel fait selon la vie qui lui reste
 var vol := Vol.new()          ## Vorndrak seul, en vol, jusqu'à sa mort
 var rochers := RochersDeRage.new()  # ceux que Cethiel fait sortir, seule
 var couvee := Couvee.new()              ## deux de ses petits, le temps d'un moment
+var territoire := Territoire.new()      ## la zone de Cethiel, le refuge du château, la vie qui remonte
 var temps := Temps.FERMER
 ## Le côté que ferme le mur en train d'être posé. Vector3.ZERO : un mur ordinaire.
 var fermeture := Vector3.ZERO
@@ -126,7 +128,7 @@ func _ready() -> void:
 	add_child(coups)
 	_griffes.duel = self
 	add_child(_griffes)
-	for partie: Node in [moments, vol, rochers, couvee]:
+	for partie: Node in [moments, vol, rochers, couvee, territoire]:
 		partie.duel = self
 		add_child(partie)
 	attaques.duel = self
@@ -155,6 +157,7 @@ func _physics_process(delta: float) -> void:
 		if _a_commence and not ouvert:
 			remove_from_group(ESSAI)  # gagné : l'essai est fini
 		_a_commence = ouvert
+	territoire.suivre(delta)
 	var ensemble := _peuvent_se_battre_a_deux()
 	if espace != null and est_la("cethiel"):
 		espace.suivre(joueur, _feux(), attaques._horloge)
@@ -432,7 +435,7 @@ func retire() -> bool:
 
 ## Cethiel se bat sans lui : il s'est retiré, ou il est mort (/kill).
 func seule() -> bool:
-	return est_la("cethiel") and (_retire or combat.situation != combat.Situation.VIVANT)
+	return est_la("cethiel") and not territoire.dehors and (_retire or combat.situation != combat.Situation.VIVANT)
 
 
 ## C'est ici que Cethiel est menée, avec lui ou seule.
@@ -540,6 +543,8 @@ func _se_retirer(delta: float) -> void:
 			combat.cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 			attaques._attendre_le_depart()
 			noter("Vorndrak revient")
+	if not _retire:
+		_se_tenir_loin_du_chateau(delta, la)
 	_passer_au_dessus(delta)
 	var dragon: Node3D = attaques._dragon
 	dragon.sur_place = _retire
@@ -563,10 +568,23 @@ func _se_retirer(delta: float) -> void:
 				ciblage.perdre()
 
 
+# Le héros dans la cour : il reste en vue, au loin, et revient dès qu'il en sort.
+func _se_tenir_loin_du_chateau(delta: float, la: bool) -> void:
+	if not (la and territoire.au_chateau):
+		_au_large = Vector3.ZERO
+		return
+	var fiche: Dictionary = reglages["retrait"]
+	_cache_s = 0.0 if _se_voit(attaques._dragon.corps().global_position) else _cache_s + delta
+	# Le temps de s'éloigner ne compte pas : les murs le cachent en chemin.
+	if _au_large == Vector3.ZERO or _cache_s >= float(fiche["cache_max_s"]) + float(fiche["loin_m"]) / float(fiche["vitesse_m_s"]):
+		_cache_s = 0.0
+		_au_large = _ciel_degage()
+
+
 # --- Quand le duel a lieu -----------------------------------------------------------
 
 func _peuvent_se_battre_a_deux() -> bool:
-	return est_la("cethiel") and est_la("vorndrak") and attaques.etape_courante() == "boss" \
+	return est_la("cethiel") and not territoire.dehors and est_la("vorndrak") and attaques.etape_courante() == "boss" \
 			and not attaques.suspendu and attaques.reglages["actives"] \
 			and joueur.get_node("CombatJoueur").est_vivant() and not VolMJ.en_vol(joueur)
 

@@ -61,8 +61,11 @@ func sauter() -> void:
 	queue_free()
 	get_node("/root/Debug").annoncer_coup(sort)
 	var touches: Array = []
-	for blesse: Array in Explosion.blesser_autour(get_parent(), global_position, rayon_explosion,
-			degats_explosion, groupe_explosion, null, contre):
+	CoupDonne.parti_de = _depart
+	var blesses := Explosion.blesser_autour(get_parent(), global_position, rayon_explosion,
+			degats_explosion, groupe_explosion, null, contre)
+	CoupDonne.parti_de = null
+	for blesse: Array in blesses:
 		var ennemi: Node3D = blesse[0]
 		touches.append([ennemi, blesse[2], blesse[1]])
 		coup_porte.emit(ennemi, blesse[2])

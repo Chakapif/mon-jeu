@@ -16,7 +16,8 @@ extends Node
 ##     large à chaque étape. Un arc entièrement allumé éteint le précédent 2 s après.
 ##     S'il est bas ("mur_de_feu_hauteur_m" de reglages.json), on saute par-dessus.
 ##  4. Annonce rouge de 5 s : un disque pour le piqué, un arc pour le mur.
-##  5. Rien pendant le vol du joueur, au village, ni dans la cour du château.
+##  5. Rien pendant le vol du joueur, ni dans la cour du château. Ailleurs, un toit donne un répit : il
+##     plonge dessus et crache dehors, autour ; rien ne traverse un toit ni un mur plein.
 ## ÉTAPES, en boucle : lac, boss, montée à l'escalier et au tremplin, vol, chute
 ## vers le boss. Sans boss ni tremplin sur la carte, on en reste au lac.
 ##
@@ -297,7 +298,7 @@ func choisir_cible(groupe: StringName, arret_m := 0.0) -> void:
 
 ## Faux : on n'attaque pas, et ce qui est en cours s'arrête.
 func _attaques_permises() -> bool:
-	if not reglages["actives"] or suspendu or VolMJ.en_vol(_joueur):
+	if not reglages["actives"] or suspendu or VolMJ.en_vol(_joueur) or duel != null and duel.territoire.au_chateau:
 		return false
 	var vol := get_tree().get_first_node_in_group("vol_plane")
 	return vol == null or not vol.has_method("attaques_permises") or not vol.attaques_permises()
@@ -472,6 +473,10 @@ func _annoncer() -> void:
 func lancer_pique() -> void:
 	var fiche: Dictionary = reglages["pique"]
 	zone_centre = _sol(_joueur.global_position if duel == null else duel.ou_piquer())
+	var toit: Variant = toit_sur(zone_centre)
+	if toit != null:
+		zone_centre.y = toit
+		_journal("le héros est sous un toit : il plonge dessus, à %.0f m du sol" % (zone_centre.y - _joueur.global_position.y))
 	if not _issue_hors_de_la_zone(zone_centre, fiche["rayon_m"] + 1.0):
 		return
 	_ancre.global_position = zone_centre
@@ -535,7 +540,7 @@ func _impact() -> void:
 	var ecart := _joueur.global_position - zone_centre
 	_secouer(_a_plat(ecart).length())
 	var touche: bool = _a_plat(ecart).length() <= rayon and ecart.y < fiche["hauteur_mortelle_m"] \
-			and not Styles.saute_par_dessus(_joueur)
+			and not Styles.saute_par_dessus(_joueur) and not _a_couvert(_joueur.global_position)
 	_journal("piqué du dragon volant en %s : joueur %s" % [_lieu(zone_centre),
 			"touché" if touche else "non touché"])
 	if duel != null:
@@ -548,7 +553,38 @@ func _impact() -> void:
 
 func _sous_le_pique(point: Vector3) -> bool:
 	return _a_plat(point - zone_centre).length() <= float(reglages["pique"]["rayon_m"]) \
-			and point.y - zone_centre.y < float(reglages["pique"]["hauteur_mortelle_m"])
+			and point.y - zone_centre.y < float(reglages["pique"]["hauteur_mortelle_m"]) and not _a_couvert(point)
+
+
+## La hauteur du dessus du toit au-dessus de [param point] ; null à ciel ouvert. Les îles n'en sont pas un.
+func toit_sur(point: Vector3) -> Variant:
+	var espace := _dragon.get_world_3d().direct_space_state
+	var haut := float(reglages["toit_m"])
+	var plafond := espace.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP, point + Vector3.UP * haut, Calques.DECOR, [_joueur.get_rid()]))
+	if plafond.is_empty():
+		return null
+	var noeud := plafond.collider as Node
+	while noeud != null:
+		if noeud.is_in_group("iles_volantes") or noeud.is_in_group("ennemis") or noeud.is_in_group("boss"):
+			return null
+		noeud = noeud.get_parent()
+	var dessus := espace.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(point.x, plafond.position.y + haut, point.z),
+			Vector3(point.x, plafond.position.y - 0.1, point.z), Calques.DECOR, [_joueur.get_rid()]))
+	return dessus.position.y if not dessus.is_empty() else plafond.position.y
+
+
+# Sous un toit, avec un toit ou un mur plein entre lui et l'endroit où Vorndrak s'écrase.
+func _a_couvert(point: Vector3) -> bool:
+	if toit_sur(point) == null:
+		return false
+	var mur := _dragon.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			zone_centre + Vector3.UP * 1.5, point + Vector3.UP * 1.2, Calques.DECOR, [_joueur.get_rid()]))
+	return not mur.is_empty()
+
+
+# Le feu se pose sur ce qu'il y a de plus haut : au-dessus de sa tête, il brûle le toit, pas lui.
+func _feu_sur_le_toit(ici: Vector3) -> bool:
+	return _hauteur_du_sol(ici.x, ici.z) > ici.y + 1.5 and toit_sur(ici) != null
 
 
 ## Touché par Cethiel pendant qu'il est posé : il y reste encore [param duree] secondes.
@@ -737,7 +773,7 @@ func _tracer_l_arc(arc: Arc, n: int, allumage: float, fige: bool) -> bool:
 	return true
 
 
-# Ni l'eau, ni le village, ni la cour du château, ni la zone du lac.
+# Ni l'eau, ni la cour du château, ni la zone du lac.
 func _peut_bruler(point: Vector3) -> bool:
 	return point.y > float(reglages["mur"]["niveau_eau_m"]) and not en_zone_sure(point) \
 			and not arrive(point)
@@ -765,7 +801,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 				ancien.eteindre(arc.entier + float(fiche["extinction_apres_s"]))
 	for arc in arcs + flaques:
 		arc.avancer(_horloge)
-	if _joueur.get_node("StatsVitales").pv_courants <= 0:
+	if _joueur.get_node("StatsVitales").pv_courants <= 0 or _feu_sur_le_toit(ici):
 		return
 	# Revenu après une mort : un arc resté en travers de son chemin s'éteint.
 	if _a_degager and not _mort:
