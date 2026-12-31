@@ -2,10 +2,9 @@ extends "res://outils/pilote_alpha.gd"
 ## essai_sortie_lieu.gd — Coincé sous la rampe du phare, /lieu en sort-il ? ESSAI CIBLÉ : héros posé, commandes
 ## tapées exprès (déclaré). Il dit aussi ce que la partie garde : étape de l'histoire, sac, niveau, mort gratuite.
 ##   … -- traversee=arbalete partie=… reprise=essai pos=-126.3,0.1,-168.6
-const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 
-func _etat(quand: String) -> void:
+func _dire_etat(quand: String) -> void:
 	var der := root.find_child("Deroulement", true, false)
 	if der == null:
 		der = get_first_node_in_group("deroulement")
@@ -15,7 +14,7 @@ func _etat(quand: String) -> void:
 		get_first_node_in_group("mort_gratuite") != null, current_scene.name])
 
 
-func _bouge() -> float:
+func _bouge_de() -> float:
 	var ici := _joueur.global_position
 	var loin := 0.0
 	for k in 8:
@@ -39,13 +38,13 @@ func _jouer_l_histoire() -> void:
 		_joueur.global_position = pos
 		_joueur.velocity = Vector3.ZERO
 		await _attendre(0.5)
-		var coince := await _bouge()
-		_etat("%s : coincé, au plus %.2f m en 8 directions" % [ordre, coince])
+		var coince := await _bouge_de()
+		_dire_etat("%s : coincé, au plus %.2f m en 8 directions" % [ordre, coince])
 		print("SORTIE | %s répond : %s" % [ordre, Commandes.executer(ordre)])
 		await _attendre(4.0)
-		_etat("%s : 4 s après" % ordre)
-		var libre := await _bouge()
-		_etat("%s : au plus %.2f m en marchant" % [ordre, libre])
+		_dire_etat("%s : 4 s après" % ordre)
+		var libre := await _bouge_de()
+		_dire_etat("%s : au plus %.2f m en marchant" % [ordre, libre])
 		if coince > 0.5 or libre < 2.0:
 			ratees += 1
 	print("SORTIE | %d essai(s) ratés sur 2" % ratees)
