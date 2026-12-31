@@ -54,5 +54,6 @@
 	"pierre": false,
 	"galerie": false,
 	"boss_final": false,
-	"nourriture": false
+	"nourriture": false,
+	"gardes_de_la_porte": false
 }

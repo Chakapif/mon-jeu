@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+; Les chevaliers en armure qui gardent la grande porte. Système « gardes_de_la_porte ».
+
+[ext_resource type="Script" path="res://scripts/chevaliers_armure/gardes_de_la_porte.gd" id="1_script"]
+
+[node name="GardesDeLaPorte" type="Node3D"]
+script = ExtResource("1_script")
