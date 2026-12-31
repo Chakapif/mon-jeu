@@ -362,7 +362,10 @@ func _lancer() -> void:
 	print("=== Pilote de l'alpha : partie neuve, carte d'essai, accéléré %d fois ===" % _acc)
 	Engine.physics_ticks_per_second = 60 * _acc
 	_images_au_debut = Engine.get_physics_frames()
-	Engine.max_physics_steps_per_frame = 8 * _acc
+	# Un pas de physique par image, comme chez un joueur à 60 images/s : la vue et le cap tournent une
+	# fois par image (camera_rig.gd). Serveur chargé, le jeu ralentit au lieu de sauter des images
+	# (045213, accéléré 4 fois : il dépassait sa direction à chaque image et tournait sans fin).
+	Engine.max_physics_steps_per_frame = 1
 	Engine.time_scale = _acc
 	_auto = root.get_node("Sauvegarde")
 	_joueur_commun = root.get_node("Joueur")
@@ -1414,6 +1417,7 @@ func _descendre_du_phare(vers: Vector3) -> void:
 					break
 				_avancer_tourne(phare.global_transform.basis * vers_point)
 				await physics_frame
+	depuis = _temps
 	var plus_bas := INF
 	var plus_bas_a := _temps
 	while _temps - depuis < 90.0 and not _fini_sur_mort and _heros_la():
