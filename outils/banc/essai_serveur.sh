@@ -14,5 +14,5 @@ echo "ESSAI fin : code $rc, $(( $(date +%s) - DEBUT )) s"
 grep -aE "SCRIPT ERROR|ERROR:|BANC (arrêt|résultat)" "$D/sortie.txt" | sort | uniq -c | sort -rn | head -30
 pgrep -f "banc_image.gd" >/dev/null && { echo "ESSAI un Godot du banc reste ouvert : arrêté"; pkill -f "banc_image.gd"; }
 ls -la "$D"
-cat "$D"/banc_*.txt 2>/dev/null || echo "ECHEC : aucun résultat lisible"
+cat "$D"/banc*.txt 2>/dev/null || echo "ECHEC : aucun résultat lisible"
 exit $rc

@@ -4,6 +4,8 @@
 #   outils/banc/banc_windows.sh                       la branche main de ton dépôt
 #   outils/banc/banc_windows.sh --version b4203e8ce   une autre version (branche ou commit)
 #   outils/banc/banc_windows.sh --taille 1920x1080    fenêtre de cette taille (sinon : agrandie)
+#   outils/banc/banc_windows.sh --banc 2              le second banc (échelle, fond, matières, sol, lampes,
+#                                                     lissage, ciel, environnement, eau ; 3 endroits, mesures doublées)
 #
 # 1. outils/jouer_windows.sh --sans-lancer copie la version et l'importe (rien ne s'ouvre ; long si la
 #    version change beaucoup d'images). 2. banc_image.gd est posé à côté, dans <copie>/banc_pose/ : la
@@ -26,11 +28,13 @@ ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJET="${PROJET:-$(git rev-parse --show-toplevel 2>/dev/null || (cd "$ICI/../.." && pwd))}"
 VERSION=""
 TAILLE=""
+BANC=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --version) VERSION="${2:-}"; [[ -n "$VERSION" ]] || { echo "ERREUR : --version attend une branche ou un commit" >&2; exit 1; }; shift 2 ;;
     --taille)  TAILLE="${2:-}"; [[ "$TAILLE" =~ ^[0-9]+x[0-9]+$ ]] || { echo "ERREUR : --taille attend LARGEURxHAUTEUR" >&2; exit 1; }; shift 2 ;;
-    -h|--help) sed -n "2,22p" "$0"; exit 0 ;;
+    --banc)    BANC="${2:-}"; [[ "$BANC" == 1 || "$BANC" == 2 ]] || { echo "ERREUR : --banc attend 1 ou 2" >&2; exit 1; }; shift 2 ;;
+    -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     *)         echo "option inconnue : $1 (voir --help)" >&2; exit 1 ;;
   esac
 done
@@ -56,11 +60,13 @@ COMMIT="$(git -C "$PROJET" rev-parse --verify --quiet "${VERSION:-main}^{commit}
 NOM="$(git -C "$PROJET" log -1 --format='%h_%cd' --date=format:'%d-%m_%Hh%M' "$COMMIT")"
 DATE="$(date +%Y%m%d-%H%M%S)"
 SORTIE="$BASE/banc"
-DONNEES="$BASE/banc-donnees/$DATE"
+# Le même dossier de données d'une fois sur l'autre : les matières déjà préparées, l'ouverture est
+# plus courte. Jamais celui du jeu : ni la sauvegarde ni les réglages du joueur n'y sont.
+DONNEES="$BASE/banc-donnees/commun"
 mkdir -p "$SORTIE" "$DONNEES"
 JOURNAL="$SORTIE/lanceur-$DATE.txt"
 exec > >(tee -a "$JOURNAL") 2>&1
-noter "version ${VERSION:-main} = $NOM, banc pris dans $(git -C "$PROJET" rev-parse --short HEAD)"
+noter "banc $BANC, version ${VERSION:-main} = $NOM, banc pris dans $(git -C "$PROJET" rev-parse --short HEAD)"
 
 # 1. copie et import, par le lanceur habituel (il refuse si un jeu est déjà ouvert)
 AVANT="$(cat "$BASE/.commit-copie" 2>/dev/null || true)"
@@ -91,7 +97,7 @@ noter "banc posé dans $JEU/banc_pose"
 # 3. la mesure
 ARGS=(--path "$(wslpath -w "$JEU")" --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy)
 [[ -z "$TAILLE" ]] || ARGS+=(--resolution "$TAILLE")
-ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath -w "$SORTIE" | tr '\\' /)" "--version=$NOM")
+ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath -w "$SORTIE" | tr '\\' /)" "--version=$NOM" "--banc=$BANC")
 [[ -z "$TAILLE" ]] || ARGS+=(--petite)
 noter "départ du jeu (données neuves : $DONNEES)"
 DEBUT=$(date +%s)
@@ -111,7 +117,7 @@ fi
 mkdir -p "$SORTIE/journaux-$DATE"
 find "$DONNEES" -type f \( -name '*.log' -o -name '*.txt' \) -exec cp -t "$SORTIE/journaux-$DATE" {} + 2>/dev/null || true
 grep -aE "SCRIPT ERROR|BANC (arrêt|résultat)" "$SORTIE/sortie-$DATE.txt" | head -20 || true
-F="$(ls -t "$SORTIE"/banc_"${NOM}"_*.txt 2>/dev/null | head -1 || true)"
+F="$(ls -t "$SORTIE"/banc"$BANC"_"${NOM}"_*.txt 2>/dev/null | head -1 || true)"
 if [[ -n "$F" ]]; then
   noter "résultat : $F (Windows : $(wslpath -w "$F"))"
   cat "$F"

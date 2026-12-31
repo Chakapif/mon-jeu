@@ -20,14 +20,22 @@ extends SceneTree
 ## Se ferme seul : la mesure s'arrête 5 min 30 après la carte ouverte, et à 7 min tout s'arrête ;
 ## la carte pas ouverte au bout de 5 min, ou 8 min depuis le lancement : tout s'arrête aussi, même
 ## si la boucle du jeu est bloquée (un fil à part tue le processus). --places=depart,cour : ceux-là seuls.
-## --rapide : deux images par mesure (serveur). --duree-max=<s> : une limite depuis le lancement.
+## --rapide : deux images par mesure (serveur). --banc=2 : le second banc (départ, cour, marché ; échelle
+## de l'image, coût de fond, matières unies, sol, lampes, lissage, ciel et dôme, environnement, eau, et les
+## cinq plus chères du premier), chaque chose éteinte deux fois en alternant, avec l'écart entre les deux. --duree-max=<s> : une limite depuis le lancement.
 ## Écrit dans <dossier> : banc_<version>_<heure>.txt (lisible, refait après chaque mesure) et
 ## banc_<version>_<heure>_brut.jsonl (une ligne par mesure, écrite tout de suite).
 ## Ce qui n'existe pas dans la version mesurée est sauté, et dit.
 ## Aucune référence aux classes du jeu : ce fichier marche aussi sur les versions d'hier.
 
 const CARTE := "res://scenes/essai.tscn"
-const VERSION_BANC := 1
+const VERSION_BANC := 2
+## Banc 2 (--banc=2) : trois endroits, et ce que le premier banc n'expliquait pas (la carte graphique).
+const PLACES_BANC_2 := ["depart", "cour", "marche"]
+## Les plus chères du premier banc (au départ, chez l'utilisateur), gardées dans le second.
+const GARDEES_BANC_1 := ["ombres_soleil", "herbe", "personnages", "chateau", "muraille"]
+const SHADERS_EAU := ["res://scripts/eau.gdshader", "res://scripts/eau_lande.gdshader", "res://scripts/iles_eau.gdshader"]
+const SHADERS_SOL := ["res://scripts/sol_lande.gdshader", "res://scripts/ambiance_sol.gdshader", "res://scripts/monde/sol_monde.gdshader"]
 
 ## Endroits, en coordonnées de la carte : les mêmes d'une version à l'autre.
 ## joueur : où le héros est posé (ce qui se charge autour de lui) ; cam / vise : la caméra.
@@ -71,6 +79,13 @@ var _ouverture_max_s := OUVERTURE_MAX_S
 var _arret_total_s := ARRET_TOTAL_S
 var _ouverte_us := 0            # quand la carte a fini de s'ouvrir ; 0 : pas encore
 var _places_voulues: Array = []  # --places=depart,cour ; vide : toutes
+var _banc := 1
+var _repetitions := 1           # banc 2 : chaque chose éteinte deux fois, en alternant
+var _eteint_s := ETEINT_S
+var _rallume_s := RALLUME_S
+var _pose_s := POSE_S
+var _dernier_allume := {}       # place -> la dernière mesure tout allumé
+var _uni: StandardMaterial3D
 var _photos := false
 ## --rapide (serveur sans carte graphique, deux secondes par image) : moins d'images par mesure.
 var _images_min := IMAGES_MIN
@@ -119,6 +134,12 @@ func _lire_arguments() -> void:
 			_arret_total_s = _arret_s
 			_mesure_max_s = _arret_s - (ARRET_S - MESURE_MAX_S)
 			_depuis_le_lancement = true
+		elif mot == "--banc=2":
+			_banc = 2
+			_repetitions = 2
+			_eteint_s = 1.0
+			_rallume_s = 0.8
+			_pose_s = 0.25
 		elif mot.begins_with("--places="):
 			_places_voulues = Array(mot.trim_prefix("--places=").split(",", false))
 		elif mot == "--photos":
@@ -167,7 +188,7 @@ func _secondes() -> float:
 func _lancer() -> void:
 	DirAccess.make_dir_recursive_absolute(_sortie)
 	var heure := Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "_")
-	var base := _sortie.path_join("banc_%s_%s" % [_version.validate_filename(), heure])
+	var base := _sortie.path_join("banc%d_%s_%s" % [_banc, _version.validate_filename(), heure])
 	_fichier_lisible = base + ".txt"
 	_brut = FileAccess.open(base + "_brut.jsonl", FileAccess.WRITE)
 	if _brut == null:
@@ -199,10 +220,12 @@ func _lancer() -> void:
 	_ecrire_entete(ouverture_s)
 	_noter("carte_ouverte", {"ouverture_s": ouverture_s, "fenetre": _taille()})
 	_inventaire()
-	var choses := _choses()
+	var choses := _choses() if _banc == 1 else _choses_2()
 	for place: Dictionary in PLACES:
 		if _fini:
 			return
+		if _banc == 2 and not place["id"] in PLACES_BANC_2:
+			continue
 		if not _places_voulues.is_empty() and not place["id"] in _places_voulues:
 			_remarques.append("%s : pas demandé (--places)" % place["nom"])
 			continue
@@ -224,12 +247,13 @@ func _mesurer_la_place(place: Dictionary, choses: Array) -> void:
 	if _fini:
 		return
 	_resultats[id]["base"] = base
+	_dernier_allume[id] = base
 	_noter("base", {"place": id, "mesure": base})
 	if _photos:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg(_sortie.path_join("vue_%s.jpg" % id), 0.85)
 	_ecrire_lisible()
-	for chose: Dictionary in _a_mesurer(place, choses):
+	for chose: Dictionary in (choses if _banc == 2 else _a_mesurer(place, choses)):
 		if _fini:
 			return
 		if _temps_ecoule():
@@ -253,28 +277,47 @@ func _mesurer_une_chose(place: String, chose: Dictionary, base: Dictionary) -> v
 		_noter("absent", {"place": place, "chose": chose["id"], "pourquoi": ligne["saute"]})
 		_ecrire_lisible()
 		return
-	var avant := _eteindre(cibles)
 	ligne["objets"] = cibles.size()
-	await _poser()
-	var eteint := await _mesurer(ETEINT_S)
-	_rallumer(avant)
-	if _fini:
-		return
-	await _poser()
-	var rallume := await _mesurer(RALLUME_S)
+	# Allumé, éteint, allumé, éteint, allumé : chaque gain se compte contre les deux mesures allumées
+	# qui l'entourent, et l'écart entre les deux gains dit ce que vaut la mesure.
+	var allumes: Array = [_dernier_allume.get(place, base)]
+	var eteints: Array = []
+	for i in _repetitions:
+		var avant := _eteindre(cibles)
+		await _poser()
+		eteints.append(await _mesurer(_eteint_s))
+		_rallumer(avant)
+		if _fini:
+			return
+		await _poser()
+		allumes.append(await _mesurer(_rallume_s))
+		if _fini:
+			return
+	_dernier_allume[place] = allumes[-1]
+	var eteint: Dictionary = eteints[0]
+	var rallume: Dictionary = allumes[-1]
 	ligne["eteint"] = eteint
 	ligne["rallume"] = rallume
 	for k: String in ["image", "dessin", "carte"]:
-		ligne["gain_" + k] = base[k]["mediane"] - eteint[k]["mediane"]
+		var gains: Array[float] = []
+		for i in eteints.size():
+			gains.append((allumes[i][k]["mediane"] + allumes[i + 1][k]["mediane"]) / 2.0 - eteints[i][k]["mediane"])
+		var somme := 0.0
+		for g in gains:
+			somme += g
+		ligne["gain_" + k] = somme / gains.size()
+		ligne["gains_" + k] = gains
+		ligne["ecart_" + k] = gains.max() - gains.min() if gains.size() > 1 else -1.0
 	ligne["gain_appels"] = base["appels"] - eteint["appels"]
 	ligne["gain_triangles"] = base["triangles"] - eteint["triangles"]
 	ligne["gain_appels_ombres"] = base["appels_ombres"] - eteint["appels_ombres"]
-	ligne["valable"] = _valable(base, rallume)
+	ligne["valable"] = _valable(allumes[0], rallume)
 	ligne["eteint_vraiment"] = eteint["appels"] != base["appels"] or eteint["triangles"] != base["triangles"] \
 			or eteint["appels_ombres"] != base["appels_ombres"] or chose.get("sans_dessin", false)
 	_noter("chose", {"place": place, "chose": chose["id"], "objets": cibles.size(), "eteint": eteint, "rallume": rallume,
 		"gain_image_ms": ligne["gain_image"], "gain_dessin_ms": ligne["gain_dessin"], "gain_carte_ms": ligne["gain_carte"],
-		"valable": ligne["valable"], "eteint_vraiment": ligne["eteint_vraiment"]})
+		"valable": ligne["valable"], "eteint_vraiment": ligne["eteint_vraiment"], "eteints": eteints, "allumes": allumes.slice(1),
+		"gains_carte_ms": ligne["gains_carte"], "gains_image_ms": ligne["gains_image"]})
 	_ecrire_lisible()
 
 
@@ -345,7 +388,7 @@ func _aller(place: Dictionary) -> void:
 
 
 func _poser() -> void:
-	await _mesurer(POSE_S, _images_pose, false)
+	await _mesurer(_pose_s, _images_pose, false)
 
 
 # ---------------------------------------------------------------------------
@@ -545,6 +588,163 @@ func _choses() -> Array:
 	]
 
 
+## Banc 2, dans l'ordre où les couper si le temps manque : 1, 9, 8, 3, 7, 2, (banc 1), 4, 6, 5.
+func _choses_2() -> Array:
+	var r: Array = [
+		{"id": "echelle_075", "nom": "image à 75 % de sa taille", "sans_dessin": true, "collecte": _echelle.bind(0.75)},
+		{"id": "echelle_05", "nom": "image à 50 % de sa taille", "sans_dessin": true, "collecte": _echelle.bind(0.5)},
+		{"id": "fond", "nom": "tout sauf le ciel et l'interface (coût de fond)", "collecte": _tout_sauf_le_ciel},
+		{"id": "matieres_unies", "nom": "toutes les matières (une matière unie à la place)", "sans_dessin": true, "collecte": _matieres_unies},
+		{"id": "sol_uni", "nom": "matière du sol et des chemins (unie à la place)", "sans_dessin": true, "collecte": _sol.bind(true)},
+		{"id": "sol_cache", "nom": "sol et chemins (cachés)", "collecte": _sol.bind(false)},
+		{"id": "lampes", "nom": "lampes (éteintes)", "collecte": _lampes},
+		{"id": "msaa", "nom": "lissage MSAA", "sans_dessin": true, "collecte": _lissage.bind("msaa_3d", Viewport.MSAA_DISABLED), "absent": "MSAA déjà éteint"},
+		{"id": "fxaa", "nom": "lissage FXAA", "sans_dessin": true, "collecte": _lissage.bind("screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED), "absent": "FXAA déjà éteint"},
+	]
+	for c: Dictionary in _choses():
+		if c["id"] in GARDEES_BANC_1:
+			r.append(c)
+	r.append_array([
+		{"id": "ciel", "nom": "ciel (une couleur à la place)", "sans_dessin": true, "collecte": _ciel, "absent": "pas de ciel dessiné"},
+		{"id": "dome", "nom": "dôme violet", "collecte": _par_chemins.bind(["Essais/Ambiance/Dome"], ["res://scripts/dome_magique.gd"])},
+		{"id": "lueur", "nom": "lueur (glow)", "sans_dessin": true, "collecte": _environnement.bind("glow_enabled", false), "absent": "lueur déjà éteinte"},
+		{"id": "brouillard", "nom": "brouillard de l'environnement", "sans_dessin": true, "collecte": _environnement.bind("fog_enabled", false), "absent": "brouillard déjà éteint"},
+		{"id": "couleurs", "nom": "corrections de couleur (adjustment)", "sans_dessin": true, "collecte": _environnement.bind("adjustment_enabled", false), "absent": "corrections déjà éteintes"},
+		{"id": "tonemap", "nom": "courbe de tons (tonemap, linéaire à la place)", "sans_dessin": true, "collecte": _environnement.bind("tonemap_mode", Environment.TONE_MAPPER_LINEAR), "absent": "déjà linéaire"},
+		{"id": "eau", "nom": "eau", "collecte": _eau, "absent": "aucune eau trouvée"},
+	])
+	return r
+
+
+func _echelle(part: float) -> Array:
+	return [[root, "scaling_3d_scale", root.scaling_3d_scale * part]]
+
+
+func _lissage(propriete: String, eteint: int) -> Array:
+	return [[root, propriete, eteint]] if int(root.get(propriete)) != eteint else []
+
+
+func _environnements() -> Array:
+	var r := []
+	for we: WorldEnvironment in _tous("WorldEnvironment"):
+		if we.environment != null and not we.environment in r:
+			r.append(we.environment)
+	if _cam.environment != null and not _cam.environment in r:
+		r.append(_cam.environment)
+	return r
+
+
+func _environnement(propriete: String, eteint: Variant) -> Array:
+	var r := []
+	for env: Environment in _environnements():
+		if env.get(propriete) != eteint:
+			r.append([env, propriete, eteint])
+	return r
+
+
+func _ciel() -> Array:
+	var r := []
+	for env: Environment in _environnements():
+		if env.background_mode == Environment.BG_SKY:
+			r.append([env, "background_color", Color(0.25, 0.3, 0.4)])
+			r.append([env, "background_mode", Environment.BG_COLOR])
+	return r
+
+
+func _lampes() -> Array:
+	var r := []
+	for l: Light3D in _tous("OmniLight3D") + _tous("SpotLight3D"):
+		if l.visible:
+			r.append([l, "visible", false])
+	return r
+
+
+func _matiere_unie() -> StandardMaterial3D:
+	if _uni == null:
+		_uni = StandardMaterial3D.new()
+		_uni.albedo_color = Color(0.5, 0.5, 0.5)
+		_uni.roughness = 1.0
+	return _uni
+
+
+## Toutes les géométries visibles, sauf le héros et ce qui est sous lui.
+func _geometries() -> Array:
+	return _tous("GeometryInstance3D").filter(func(g) -> bool:
+		return g.is_visible_in_tree() and not (is_instance_valid(_joueur) and _joueur.is_ancestor_of(g)))
+
+
+func _matieres_unies() -> Array:
+	var r := []
+	var uni := _matiere_unie()
+	for g: GeometryInstance3D in _geometries():
+		if g is MeshInstance3D or g is MultiMeshInstance3D or g is CSGShape3D:
+			r.append([g, "material_override", uni])
+	return r
+
+
+## Les chemins des shaders d'une géométrie (matière posée dessus, par surface, ou du maillage).
+func _shaders_de(g: GeometryInstance3D) -> Array:
+	var matieres := [g.material_override]
+	var maillage: Mesh = null
+	if g is MeshInstance3D:
+		maillage = (g as MeshInstance3D).mesh
+		for i in (g as MeshInstance3D).get_surface_override_material_count():
+			matieres.append((g as MeshInstance3D).get_surface_override_material(i))
+	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+		maillage = (g as MultiMeshInstance3D).multimesh.mesh
+	if maillage != null:
+		for i in maillage.get_surface_count():
+			matieres.append(maillage.surface_get_material(i))
+	var r := []
+	for m in matieres:
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+			r.append((m as ShaderMaterial).shader.resource_path)
+	return r
+
+
+var _motif_herbe := RegEx.create_from_string("(?i)(herbe|grass)")
+
+
+func _sous_herbe(n: Node) -> bool:
+	while n != null and n != current_scene:
+		if _motif_herbe.search(n.name) != null:
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Le sol : le terrain de la carte, et ce qui est peint avec une matière de sol (lande, chemins).
+func _sol(unie: bool) -> Array:
+	var terrain := current_scene.get_node_or_null("Terrain")
+	var r := []
+	for g: GeometryInstance3D in _geometries():
+		if _sous_herbe(g):
+			continue
+		var du_terrain := terrain != null and terrain.is_ancestor_of(g)
+		var peint := _shaders_de(g).any(func(c: String) -> bool: return c in SHADERS_SOL)
+		if du_terrain or peint:
+			r.append([g, "material_override", _matiere_unie()] if unie else [g, "visible", false])
+	return r
+
+
+func _eau() -> Array:
+	var motif := RegEx.create_from_string("(?i)^(eau|lac|water|mer|ocean|riviere|rivière)")
+	var r := []
+	for g: GeometryInstance3D in _geometries():
+		if motif.search(g.name) != null or _shaders_de(g).any(func(c: String) -> bool: return c in SHADERS_EAU):
+			r.append([g, "visible", false])
+	return r
+
+
+## Tout ce qui est en 3D, caché (les scripts tournent encore) : il reste le ciel, l'environnement et l'interface.
+func _tout_sauf_le_ciel() -> Array:
+	var r := []
+	for n in current_scene.get_children():
+		if n is Node3D and n != _cam and n.visible and not (n is DirectionalLight3D):
+			r.append([n, "visible", false])
+	return r
+
+
 func _cacher(n: Node) -> Array:
 	var r := []
 	if n is Node3D or n is CanvasItem:
@@ -737,6 +937,10 @@ func _ecrire_entete(ouverture_s: float) -> void:
 		"Fenêtre : %d x %d (3D à %d %%), vsync %s, images par seconde %s" % [_taille().x, _taille().y, roundi(root.scaling_3d_scale * 100.0),
 			"coupée" if DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED else "ALLUMÉE", "sans limite" if Engine.max_fps == 0 else str(Engine.max_fps)],
 		"Ouverture de la carte : %.1f s ; données du jeu : %s" % [ouverture_s, OS.get_user_data_dir()],
+		"Lissage : MSAA %s, FXAA %s, TAA %s ; échelle 3D %.2f (mode %d)" % [["éteint", "x2", "x4", "x8"][clampi(root.msaa_3d, 0, 3)],
+			"allumé" if root.screen_space_aa != Viewport.SCREEN_SPACE_AA_DISABLED else "éteint", "allumé" if root.use_taa else "éteint",
+			root.scaling_3d_scale, root.scaling_3d_mode],
+		"Banc %d : %s" % [_banc, "chaque chose éteinte une fois" if _repetitions == 1 else "chaque chose éteinte %d fois en alternant avec allumé" % _repetitions],
 	]
 	_noter("entete", {"lignes": _entete})
 
@@ -773,6 +977,10 @@ func _ecrire_lisible() -> void:
 			var ligne := "   on enlève %s : %s (carte), %s (processeur), %s par image (pire image %.2f ms) ; appels %+d, triangles %+d, ombres %+d" % [
 				l["nom"], _ms(l["gain_carte"]), _ms(l["gain_dessin"]), _ms(l["gain_image"]), l["eteint"]["image"]["pire"],
 				-l["gain_appels"], -l["gain_triangles"], -l["gain_appels_ombres"]]
+			if l.get("ecart_carte", -1.0) >= 0.0:
+				ligne += " ; écart entre les deux passages : carte %.2f ms, image %.2f ms" % [l["ecart_carte"], l["ecart_image"]]
+				if absf(l["gain_carte"]) <= l["ecart_carte"] and absf(l["gain_image"]) <= l["ecart_image"]:
+					ligne += "  PAS DE CONCLUSION (gain sous l'écart)"
 			if l["valable"] != "":
 				ligne += "  DOUTEUSE, rallumé : " + l["valable"]
 			if not l["eteint_vraiment"]:
@@ -780,6 +988,11 @@ func _ecrire_lisible() -> void:
 			t.append(ligne)
 			tous.append([_gain(l), "%s, %s : %s par image, %s (carte)%s" % [r["nom"], l["nom"], _ms(l["gain_image"]), _ms(l["gain_carte"]),
 				"  DOUTEUSE" if l["valable"] != "" else ""]])
+		var demi: Dictionary = r["choses"].get("echelle_05", {})
+		if demi.has("gain_carte") and b["carte"]["mediane"] > 0.0:
+			var part: float = demi["gain_carte"] / (b["carte"]["mediane"] * 0.75)
+			t.append("   points à peindre : à 50 %% (un quart des points), la carte gagne %.2f ms sur %.2f ; si tout suivait le nombre de points, elle gagnerait %.2f : environ %d %% du temps de la carte suit le nombre de points." % [
+				demi["gain_carte"], b["carte"]["mediane"], b["carte"]["mediane"] * 0.75, roundi(clampf(part, -1.0, 2.0) * 100.0)])
 		if r.has("fin"):
 			var f: Dictionary = r["fin"]
 			var ecart: float = f["image"]["mediane"] - b["image"]["mediane"]
