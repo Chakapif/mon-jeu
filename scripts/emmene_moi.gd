@@ -76,7 +76,8 @@ static func traduire(arbre: SceneTree, nom: String) -> String:
 
 ## Vrai si la réponse est une liste à lire : /lieu seul, ou un nom inconnu.
 static func se_lit(arbre: SceneTree, nom: String) -> bool:
-	return trouver(arbre, nom).is_empty() and not _est_une_etape(arbre, nom) and _sur_l_autre_carte(arbre, nom).is_empty()
+	return trouver(arbre, nom).is_empty() and not _est_une_etape(arbre, nom) and _sur_l_autre_carte(arbre, nom).is_empty() \
+		and _monde_de(nom) == ""
 
 
 # « /lieu sorcier ouvert » : l'étape d'un lieu vivant (lieu_vivant.gd).
@@ -136,12 +137,30 @@ static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
 			_rentrer_puis_emmener(arbre, passage, lieu)
 			return "Je te ramène sur la carte, puis %s." % lieu["nom"]
 		return _emmener(arbre, lieu)
+	var monde := _monde_de(nom)
+	if monde != "":
+		return _commandes().executer("/monde " + monde)  # d'un monde à l'autre aussi (passage_monde.gd)
 	if nom.strip_edges() == "":
 		return _liste("Où veux-tu aller ? Clique, puis Entrée :", lieux(arbre))
 	var voulu := Mots.simple(nom)
 	var tries := lieux(arbre)
 	tries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _ressemblance(a, voulu) > _ressemblance(b, voulu))
 	return _liste("Je ne connais pas « %s ». Le plus proche d'abord :" % nom, tries)
+
+
+# « /lieu clairiere » : un autre monde (data/mondes.json), par son id ou son nom ; "" sinon.
+static func _monde_de(nom: String) -> String:
+	var voulu := Mots.simple(nom)
+	if voulu == "" or not _commandes().a_une_fonction("monde"):
+		return ""
+	var mondes := PassageMonde.mondes()
+	for id: String in mondes:
+		if id.begins_with("_") or not mondes[id] is Dictionary:
+			continue
+		var noms := [Mots.simple(id.replace("_", " ")), Mots.simple(str(mondes[id].get("nom", "")))]
+		if noms.any(func(n: String) -> bool: return Mots.ressemblance(n, voulu) >= RECONNU):
+			return id
+	return ""
 
 
 # Comme « Changer de carte » dans le menu, sans y passer. Jamais en pleine mort ni pendant un combat
