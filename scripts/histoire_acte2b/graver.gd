@@ -95,30 +95,30 @@ func _poser_la_pierre(lui: Node3D) -> void:
 
 # Devant lui d'abord, puis autour, puis plus près ; de plain-pied d'abord, puis sur une pente. Posée à
 # sa hauteur sans chercher le sol, elle flottait au-dessus de l'escalier de la cour haute, hors de
-# portée. Aucune place : à ses pieds.
+# portée. Aucune place : à ses pieds. Aucun sol sous lui : devant, comme avant.
 func _place_de_la_pierre(lui: Node3D, devant: Vector3) -> Vector3:
-	var ici := lui.global_position
 	var devant_m := float(reglages.get("devant_m", 4.0))
+	# Il est peut-être en plein saut : le sol se cherche plus bas que ses pieds.
+	var dessous := _rayon(lui.global_position + Vector3.UP * 0.5, lui.global_position + Vector3.DOWN * 20.0)
+	if dessous.is_empty():
+		return lui.global_position + devant * devant_m
+	var ici: Vector3 = dessous["position"]
 	for denivele: float in [0.5, 2.0]:
 		for loin: float in [devant_m, devant_m * 0.75, devant_m * 0.5]:
 			for tour: int in [0, 1, -1, 2, -2, 3, -3, 4]:
 				var sens := devant.rotated(Vector3.UP, tour * PI / 4.0)
-				var place: Variant = _au_bout_d_un_pas(lui, sens, loin)
+				var place: Variant = _au_bout_d_un_pas(ici, sens, loin)
 				if place != null and absf(place.y - ici.y) <= denivele and _degagee(place, sens):
 					return place
-	var sol: Variant = _sol(ici, ici.y)
-	return sol if sol != null else ici
+	return ici
 
 
 # Le sol à [param loin] mètres, si on y va tout droit : ni mur, ni vide, ni marche trop haute. null sinon.
-func _au_bout_d_un_pas(lui: Node3D, sens: Vector3, loin: float) -> Variant:
-	var depart: Variant = _sol(lui.global_position, lui.global_position.y)
-	if depart == null:
-		return null
-	var avant: Vector3 = depart
+func _au_bout_d_un_pas(depart: Vector3, sens: Vector3, loin: float) -> Variant:
+	var avant := depart
 	var pas := ceili(loin / PAS_M)
 	for i in range(1, pas + 1):
-		var sol: Variant = _sol(lui.global_position + sens * loin * i / pas, avant.y)
+		var sol: Variant = _sol(depart + sens * loin * i / pas, avant.y)
 		if sol == null or absf(sol.y - avant.y) > MARCHE_M or not _rayon(avant + Vector3.UP, sol + Vector3.UP).is_empty():
 			return null
 		avant = sol
