@@ -110,7 +110,6 @@ var _pierres_porte: Array[Node3D] = []
 var _mur_porte: StaticBody3D
 var _feu: Node3D
 var _faisceau: Node3D
-var _passages := {}                 # étape -> déjà noté
 var _rivage_leve := false
 var _bougie: OmniLight3D
 var _temps := 0.0
@@ -230,10 +229,11 @@ func au_sommet(local: Vector3) -> bool:
 		or fposmod(angle - fin, TAU) <= float(rampe.get("parapet_apres_palier_rad", 0.6)) - marge
 
 
+# Seulement à l'étape qui l'attend : dite trop tôt, sa ligne serait perdue. Tant qu'elle dure, suivre() la redit.
 func _passage(etape: String, texte: String) -> void:
-	if _passages.has(etape):
+	if _etape != etape:
 		return
-	_passages[etape] = true
+	_etape = ""
 	_noter("passage : %s" % texte)
 
 
