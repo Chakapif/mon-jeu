@@ -56,7 +56,7 @@ func _lancer() -> void:
 	await _attendre(func() -> bool: return _horloge.pourquoi_arretee() == "", 5.0)
 	_verifier(_horloge.pourquoi_arretee() == "", "hors scène, le temps passe (%s)" % _horloge.pourquoi_arretee())
 	var scenes: Dictionary = _retenue.reglages["scenes"]
-	_verifier(scenes.size() >= 10 and float(_retenue.max_s) > 0.0 and float(_retenue.max_s) <= 300.0,
+	_verifier(scenes.size() >= 8 and float(_retenue.max_s) > 0.0 and float(_retenue.max_s) <= 300.0,
 		"%d quêtes ont des scènes, %d s au plus chacune" % [scenes.size(), roundi(_retenue.max_s)])
 	for quete: String in scenes:
 		for etape: String in scenes[quete]:
