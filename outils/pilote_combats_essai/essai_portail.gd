@@ -18,8 +18,14 @@ func _jouer_l_histoire() -> void:
 		quit(1)
 		return
 	print("ESSAI CIBLÉ | portail du Sorcier forcé ouvert, héros posé à 20 m (déclaré) | NE PROUVE PAS UNE QUÊTE")
+	if lieu.has_method("essayer_ici"):
+		lieu.essayer_ici()  # depuis #1886, son portail se referme tant que l'histoire dure (déclaré)
 	lieu.passer_a("ouvert")
 	await _attendre(3.0)
+	if str(lieu.etape) != "ouvert":
+		print("PORTAIL | ROUGE | il ne reste pas ouvert (étape « %s ») : l'essai ne vaut rien" % lieu.etape)
+		quit(1)
+		return
 	var portail: Node3D = lieu.portail
 	var rouges := 0
 	for passage in 3:
