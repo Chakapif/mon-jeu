@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : Vorndrak (même combat que Cethiel, il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
+	"_etat": "branché : Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
@@ -7,7 +7,8 @@
 	"etapes": [
 		{
 			"id": "vorndrak",
-			"type": "battre",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/vorndrak_revient.gd",
 			"quand": "dragon_tue",
 			"trace": "\\[combat\\] mort du dragon volant",
 			"exemple": "[combat] mort du dragon volant en (80, 30, -90)",

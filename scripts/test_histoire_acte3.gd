@@ -13,6 +13,7 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
 const AppelDuLac := preload("res://scripts/histoire/acte3/appel_du_lac.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
+const VorndrakRevient := preload("res://scripts/histoire/acte3/vorndrak_revient.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
@@ -48,6 +49,40 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
+
+
+# 14 : le héros meurt pendant Vorndrak, les dragons repartent ; revenu au lac, il les retrouve.
+# Une horloge de test : « en_cours » se règle à la main, appeler() est compté.
+func _tester_le_retour_des_dragons(d: Deroulement) -> void:
+	print("\n-- 14 : mort pendant Vorndrak, les dragons reviennent avec le héros --")
+	_verifier(d.etape_en_cours().get("id", "") == "vorndrak" and d.etape_en_cours().get("type", "") == "script",
+		"l'étape vorndrak est une scène qui garde les dragons")
+	var modele := GDScript.new()
+	modele.source_code = "extends Node\nvar la := \"dragons\"\nvar appels := 0\nfunc en_cours() -> String:\n\treturn la\nfunc etat(_id: String) -> String:\n\treturn \"la\"\nfunc appeler(id: String) -> String:\n\tappels += 1\n\tla = id\n\treturn \"\"\n"
+	modele.reload()
+	var horloge: Node = modele.new()
+	horloge.add_to_group(SceneActe3.HorlogeDuMonde.GROUPE)
+	root.add_child(horloge)
+	_heros.global_position = Vector3(90.0, 0.0, -90.0)
+	var garde: Node = _poser_scene(VorndrakRevient, d, {"reessai_s": 0.05})
+	var vus := await _attendre(garde, func() -> bool: return _au_journal("déjà en chemin"))
+	_verifier(vus and horloge.appels == 0, "au lac, les dragons sont là : rien à appeler")
+	horloge.la = ""  # le héros est mort : l'évènement est reparti
+	_heros.global_position = Vector3(-20.0, 0.0, 184.0)  # au départ
+	for i in 30:
+		await process_frame
+	_verifier(horloge.appels == 0, "loin du lac, rien n'est appelé")
+	_heros.global_position = Vector3(70.0, 0.0, -100.0)
+	var revenus := await _attendre(garde, func() -> bool: return horloge.appels == 1)
+	_verifier(revenus and _au_journal("les dragons sont repartis") and _au_journal("les dragons sont appelés"),
+		"revenu au lac, les dragons sont rappelés, sans attendre l'horloge (%d appel)" % horloge.appels)
+	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
+	for i in 3:
+		await process_frame
+	_verifier(not is_instance_valid(garde) and d.etape_en_cours().get("id", "") == "ciel",
+		"Vorndrak mort : la scène s'en va, le ciel s'ouvre")
+	horloge.queue_free()
+	await process_frame
 
 
 # Combat de la 14 : un dragon sort d'un portail (mise_en_scene.gd coupe son corps) avec le signe
@@ -340,6 +375,7 @@ func _tester_l_acte() -> void:
 		"Aldric est au journal")
 	_verifier(d.quete_en_cours().get("numero", 0) == 14 and joueur.histoire.est_mort("cethiel"), "Cethiel morte : la 14 commence")
 	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
+	await _tester_le_retour_des_dragons(d)
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	_verifier(d.etape_en_cours().get("id", "") == "ciel", "Vorndrak tombe : le ciel s'ouvre")
 	var ciel: Dictionary = d.etape_en_cours()
