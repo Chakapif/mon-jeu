@@ -138,14 +138,18 @@ func _marcher(lieu: Node3D, points: Array, nom: String, arrive_m: float, max_s: 
 	for point: Vector3 in points:
 		var but: Vector3 = lieu.to_global(point) if lieu != null else point
 		var immobile := 0
-		var avant := _joueur.global_position
+		var avant := lieu.to_local(_joueur.global_position) if lieu != null else _joueur.global_position
 		var images := 0
 		while Vector2(_joueur.global_position.x - but.x, _joueur.global_position.z - but.z).length() > arrive_m:
 			var vers := but - _joueur.global_position
 			_joueur.tourner(angle_difference(_joueur.cap, atan2(vers.x, vers.z)))
 			await physics_frame
-			immobile = immobile + 1 if _joueur.global_position.distance_to(avant) < 0.01 else 0
-			avant = _joueur.global_position
+			# Un lieu qui avance (le navire) : le but le suit, et buter se lit sur lui.
+			if lieu != null:
+				but = lieu.to_global(point)
+			var ici := lieu.to_local(_joueur.global_position) if lieu != null else _joueur.global_position
+			immobile = immobile + 1 if ici.distance_to(avant) < 0.01 else 0
+			avant = ici
 			images += 1
 			if immobile > 60 or images > max_s * 60.0:
 				print("    %s : arrêté en %s, à %.1f m de %s, %s" % [nom, _joueur.global_position.snappedf(0.01),
@@ -454,9 +458,21 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
 	if navire.pont == null:
 		return
-	_poser(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))  # contre la trappe
+	# Comme un joueur, la touche avancer tenue : de la grève, dans l'eau jusqu'au pied du mât
+	# cassé, le long du mât jusqu'au pont, puis jusqu'à la trappe ; F. Le navire avance pendant
+	# ce temps, les points le suivent. Les coups ne sont pas l'essai.
+	var pont: Node3D = navire.pont
+	_joueur.get_node("CombatJoueur").intouchable = true
+	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
+	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
+	await _images(10)
+	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0), Vector3(-1.9, 0.0, -7.6)],
+		"de la grève à la trappe, par le mât", 0.8, 40.0), "à pied et à la nage, de la grève jusqu'à la trappe, par le mât cassé")
+	_verifier(navire.a_bord, "à bord")
 	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
-	_verifier(navire.trappe.clic_droit(), "on arrache les planches")
+	await _f_au_clavier()
+	_verifier(navire.trappe.arrache or _etape() != "cale", "F : on arrache les planches")
+	_joueur.get_node("CombatJoueur").intouchable = false
 	_verifier(await _jusqu_a("soeur", 30.0), "la trappe ouverte : quelqu'un se relève")
 	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "la sœur d'Isaure sort la dernière")
 	if cale.soeur != null:
