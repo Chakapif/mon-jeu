@@ -256,6 +256,51 @@
 			"ou": "au marché de la forteresse, près de l'étal d'Isaure"
 		},
 		{
+			"id": "enchanter",
+			"_choix": "Choix provisoires : textes, place où elle est laissée (le champ des morts, rayon 40 ; 120 s près de Mélusine). Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[enchantement\\] ",
+			"exemple": "[enchantement] Givre sur epee|rare|18#3 (arme), pour 40 pièces d'argent et casque|commun|17",
+			"journal": "Mélusine peut graver une rune sur ce que tu portes.",
+			"lieu": [
+				70,
+				0,
+				-12
+			],
+			"ou": "au marché de la forteresse, chez Mélusine",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "melusine",
+						"texte": "Donne-moi une pièce que tu ne portes plus, et de quoi payer. J'y grave une rune.",
+						"voix": ""
+					},
+					{
+						"qui": "melusine",
+						"texte": "Ce qui passe la porte n'aime pas le fer nu.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-114,
+					-20,
+					40
+				],
+				"laisse_apres_s": 120
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La rune prend. Elle reste froide sous les doigts.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/enchanter": true
+					}
+				}
+			]
+		},
+		{
 			"id": "ruines",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",

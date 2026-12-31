@@ -147,7 +147,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'épée à deux mains, le marteau, la lance |  | à mettre dans l'histoire | chez un marchand — Isaure. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
-| Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
+| Les enchantements de Mélusine | 8 — après Mélusine, sa rune : gravée, ou laissée en partant | dans l'histoire | par la quête 8 |  |
 | La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
 | Les sacs plus grands |  | à mettre dans l'histoire | chez un marchand — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
