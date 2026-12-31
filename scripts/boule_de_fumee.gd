@@ -106,10 +106,13 @@ func _process(delta: float) -> void:
 
 # Le corps se défait : tout ce qui se voit de lui disparaît, ombre comprise.
 func _se_defaire() -> void:
-	var visibles: Array[Node] = [_joueur.get_node("Knight")]
-	for enfant in _joueur.get_children():
-		if enfant is GeometryInstance3D and enfant != _boule and not enfant.has_meta("bouffee"):
-			visibles.append(enfant)
+	var corps: Node3D = _joueur.get_node("Knight")
+	var visibles: Array[Node] = [corps]
+	# Et tout ce qui se dessine ailleurs sur lui : la cape, la fumée de la forme…
+	for morceau: GeometryInstance3D in _joueur.find_children("*", "GeometryInstance3D", true, false):
+		if morceau.is_visible_in_tree() and morceau != _boule and not morceau.has_meta("bouffee") \
+				and not corps.is_ancestor_of(morceau):
+			visibles.append(morceau)
 	for morceau: Node3D in visibles:
 		_caches.append([morceau, morceau.visible])
 		morceau.visible = false

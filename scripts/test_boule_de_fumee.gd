@@ -99,7 +99,7 @@ func _jusqu_au_bout() -> void:
 	var avant := await _temps_par_image()
 	var boule := await _disperser()
 	_verifier(boule != null and boule.est_fumee(), "il n'est plus qu'une fumée")
-	_verifier(not _knight().is_visible_in_tree() and _visibles().is_empty(), "rien de son corps, de son arme ni de sa cape : %s" % [_visibles().map(func(g: Node) -> String: return g.name)])
+	_verifier(not _knight().is_visible_in_tree() and _visibles().is_empty(), "rien de son corps, de son arme ni de sa cape : %s" % [_visibles().map(func(g: Node) -> String: return str(_banc.joueur.get_path_to(g)))])
 	var fumee: CPUParticles3D = boule._boule
 	_verifier(fumee.emitting and not fumee.local_coords, "une fumée qui le suit et traîne derrière lui")
 	_verifier(_banc.joueur.get_children().any(func(n: Node) -> bool: return n.has_meta("bouffee")), "le corps se défait en fumée")
