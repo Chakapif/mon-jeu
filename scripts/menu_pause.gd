@@ -20,6 +20,7 @@ const Signaler := preload("res://scripts/signaler.gd")
 const PageTouches := preload("res://scripts/page_touches.gd")
 const SYSTEME_TOUCHES := "touches_du_joueur"
 const MARGE_DES_OPTIONS := 140.0  # le cadre, « Retour » et un peu d'air, dans l'écran de 720 de haut
+const Credits := preload("res://scripts/livraison/credits.gd")
 ## Une réglette par clé de sons.gd (BUS).
 const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
@@ -79,6 +80,7 @@ func _ready() -> void:
 		func() -> void: Signaler.signaler(self, _fond, "Échap, carte %s" % _carte))
 	signaler.name = "Signaler"
 	_bouton(_page, "Changer de carte", changer_de_carte)
+	_bouton(_page, "Crédits", _credits)
 	_bouton(_page, "Quitter", _quitter)
 
 
@@ -265,6 +267,11 @@ func changer_de_carte() -> void:
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
+
+
+func _credits() -> void:
+	get_node("/root/Debug").noter("interface", "bouton Crédits, menu de pause (%s)" % _carte)
+	Credits.ouvrir(self)
 
 
 func _quitter() -> void:
