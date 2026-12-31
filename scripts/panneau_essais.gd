@@ -373,9 +373,12 @@ func revenir() -> void:
 ## la partie (LieuVivant.remettre_debout : la partie garde sa victoire). Sauf si la ligne
 ## elle-même choisit l'étape du lieu (« /lieu sorcier ouvert »).
 func essayer(ligne: Dictionary) -> void:
-	var etapes := {}
-	for vivant: Node in get_tree().get_nodes_in_group(LieuVivant.GROUPE):
-		etapes[vivant] = vivant.etape
+	var choisis := {}  # les lieux dont la ligne a choisi l'étape
+	var vivants := get_tree().get_nodes_in_group(LieuVivant.GROUPE)
+	var notes := {}
+	for vivant: Node in vivants:
+		notes[vivant] = func(_avant: String, _apres: String) -> void: choisis[vivant] = true
+		vivant.etape_changee.connect(notes[vivant])
 	var lieu: Array = ligne["lieu"]
 	if not lieu.is_empty():
 		y_aller(Vector3(lieu[0], lieu[1], lieu[2]))
@@ -386,8 +389,11 @@ func essayer(ligne: Dictionary) -> void:
 		_parti = _sans_minimap() and not _a_rendre.is_empty()
 		_montrer()
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	for vivant: Node in etapes:
-		if is_instance_valid(vivant) and joueur != null and vivant.etape == etapes[vivant] and vivant.y_est(joueur.global_position):
+	for vivant: Node in vivants:
+		if not is_instance_valid(vivant):
+			continue
+		vivant.etape_changee.disconnect(notes[vivant])
+		if joueur != null and not choisis.has(vivant) and vivant.y_est(joueur.global_position):
 			vivant.remettre_debout("bouton « Y aller » de « %s »" % ligne["id"])
 
 
