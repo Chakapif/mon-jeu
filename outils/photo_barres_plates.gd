@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --fixed-fps 60 --path . --resolution 1280x720 -s res://outils/photo_barres_plates.gd -- <dossier>
 ## Carte d'essai. /barres_essai (douze squelettes serrés), puis vingt-huit de plus, de 6 à
 ## 30 m : quarante ennemis, immobiles, la caméra fixe derrière le héros.
-##   vague.jpg : les quarante, aucune cible ;
+##   douze.jpg : les douze serrés seuls ; vague.jpg : les quarante, aucune cible ;
 ##   cible.jpg : le Tisseombre en a maudit trois, la cible en est un, un squelette à la
 ##               hache prépare son coup ;
 ##   mesures.txt : appels de dessin, objets, triangles et temps par image, avec les barres
@@ -57,6 +57,13 @@ func _lancer() -> void:
 	var deja: Array = get_nodes_in_group("ennemis")
 	var commandes := load("res://scripts/commandes_terminal.gd")
 	print("/barres_essai → ", commandes.executer("/barres_essai"))
+	await _attendre(1.0)
+	for ennemi: Node in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+		if not ennemi in deja:
+			ennemi.personnage.modifier_pv(-int(ennemi.personnage.obtenir_pv_max() * randf_range(0.0, 0.7)))
+	await _attendre(1.5)
+	await _photo("douze", barres)
 	# Vingt-huit de plus, épars, de 6 à 30 m devant.
 	var camera := root.get_camera_3d()
 	var devant := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
@@ -70,7 +77,7 @@ func _lancer() -> void:
 		ennemi.poste = ennemi.global_position
 	await _attendre(1.0)
 	var quarante: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return not e in deja)
-	for ennemi: Node in quarante:
+	for ennemi: Node in quarante.slice(12):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 		ennemi.personnage.modifier_pv(-int(ennemi.personnage.obtenir_pv_max() * randf_range(0.0, 0.7)))
 	# Les autres ennemis de la carte restent à leur place, sans bouger.

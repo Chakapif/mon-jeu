@@ -69,10 +69,17 @@ func _lancer() -> void:
 	ciblage.perdre()
 	await _images(60)
 	var vues: Array = _vues(barres, douze)
-	_verifier(vues.size() == 12, "les douze ont une barre à l'écran (%d)" % vues.size())
+	var pleines := vues.filter(func(b) -> bool: return b.forme == barres.PLEINE).size()
+	var pleines_max := int(barres.reglages["pleines_max"])
+	_verifier(pleines <= pleines_max and pleines >= 4 and vues.size() >= 9,
+		"trop nombreuses : les %d plus importantes sont pleines, %d minces (%d à l'écran)" % [pleines, vues.size() - pleines, vues.size()])
 	_sans_recouvrement(barres, douze, "sans cible")
+	_pres_des_tetes(barres, douze, "sans cible")
+	var chiffres := root.find_child("ChiffresDegats", true, false) as CanvasLayer
+	_verifier(chiffres == null or barres.layer < chiffres.layer, "les chiffres de dégâts passent devant les barres (calques %d et %s)"
+		% [barres.layer, "?" if chiffres == null else str(chiffres.layer)])
 	await _images(80)  # le nombre s'écrit au plus toutes les « journal_nombre_s »
-	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] barres à l'écran : 1")),
+	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] barres à l'écran : ")),
 		"le nombre de barres s'écrit au journal")
 	# Aucun saut, même quand la cible change et que tout se range de nouveau.
 	var avant := _places(barres, douze)
@@ -87,6 +94,9 @@ func _lancer() -> void:
 		avant = apres
 	_verifier(pire <= float(barres.reglages["pas_max_px"]) + 1.5, "aucune barre ne saute : %.1f px au plus par image" % pire)
 	_sans_recouvrement(barres, douze, "une cible au milieu")
+	_pres_des_tetes(barres, douze, "une cible au milieu")
+	_verifier(barres.barre_de(douze[5]).forme == barres.PLEINE and barres.barre_de(douze[5]).poussee_visee < 1.0,
+		"la cible est pleine, à sa tête")
 	var cible_rect: Rect2 = barres.barre_de(douze[5]).vie
 	var autre_rect: Rect2 = barres.barre_de(douze[0]).vie
 	_verifier(cible_rect.size.x > autre_rect.size.x and cible_rect.size.y > autre_rect.size.y,
@@ -96,8 +106,12 @@ func _lancer() -> void:
 	var bons := 0
 	var lacet := rig.rotation.y
 	_attaques = 0
+	var cliques := 0
 	for ennemi: Node in douze:
 		var barre = barres.barre_de(ennemi)
+		if not (barre.montree and barre.opacite > 0.5):
+			continue  # effacée parce qu'elles sont trop nombreuses
+		cliques += 1
 		var ou: Vector2 = barre.vie.get_center()
 		await _cliquer(ou)
 		if ciblage.cible_actuelle() == ennemi:
@@ -105,25 +119,28 @@ func _lancer() -> void:
 		else:
 			print("  clic en %s : %s au lieu de %s" % [ou, ciblage.cible_actuelle(), ennemi])
 		await _images(30)  # la nouvelle cible grandit, les autres se rangent
-	_verifier(bons == 12, "un clic sur chaque barre prend le bon ennemi (%d sur 12)" % bons)
+	_verifier(bons == cliques and cliques >= 9,
+		"un clic sur chaque barre, pleine ou mince, prend le bon ennemi (%d sur %d)" % [bons, cliques])
 	_verifier(_attaques == 0, "aucune attaque demandée par ces clics (%d)" % _attaques)
 	_verifier(is_equal_approx(rig.rotation.y, lacet) and not rig.clic_gauche, "la caméra n'a pas tourné")
-	_verifier(_journal.filter(func(l: String) -> bool: return l.begins_with("[barres] cible prise par la barre")).size() >= 11,
+	_verifier(_journal.filter(func(l: String) -> bool: return l.begins_with("[barres] cible prise par la barre")).size() >= cliques - 1,
 		"chaque cible prise par une barre s'écrit au journal")
 	# Juste à côté de la barre : la zone de clic est un peu plus grande.
 	ciblage.perdre()
 	await _images(30)
-	var bord: Rect2 = barres.barre_de(douze[2]).vie
+	var pleine: Node = _une_pleine(barres, douze)
+	var bord: Rect2 = barres.barre_de(pleine).vie
 	await _cliquer(Vector2(bord.get_center().x, bord.position.y - float(barres.reglages["marge_clic_px"]) + 2.0))
-	_verifier(ciblage.cible_actuelle() == douze[2], "un clic juste au-dessus de la barre la prend aussi")
+	_verifier(ciblage.cible_actuelle() == pleine, "un clic juste au-dessus de la barre la prend aussi")
 	# Une fenêtre ouverte coupe le clic.
 	ciblage.perdre()
 	var hud: Node = scene.get_node("Hud")
 	var panneau := Panel.new()
 	hud.panneau_ouvert = panneau
 	await _images(3)
-	await _cliquer(barres.barre_de(douze[3]).vie.get_center())
-	_verifier(ciblage.cible_actuelle() != douze[3], "une fenêtre ouverte : le clic sur la barre ne cible pas")
+	pleine = _une_pleine(barres, douze)
+	await _cliquer(barres.barre_de(pleine).vie.get_center())
+	_verifier(ciblage.cible_actuelle() != pleine, "une fenêtre ouverte : le clic sur la barre ne cible pas")
 	_verifier(_journal.any(func(l: String) -> bool: return l.contains("refusé : une fenêtre est ouverte")), "et le refus s'écrit au journal")
 	hud.panneau_ouvert = null
 	panneau.free()
@@ -149,13 +166,13 @@ func _lancer() -> void:
 	fournisseur.set("vise", douze[7])
 	fournisseur.add_to_group(barres.GROUPE_EFFETS)
 	root.add_child(fournisseur)
-	await _images(10)
+	await _images(40)  # sa barre grandit d'un coup, les voisines glissent
 	_verifier(barres.barre_de(douze[7]).effets.size() == 1 and barres.barre_de(douze[0]).effets.is_empty(),
 		"un effet du héros se lit sur la bonne barre, avec son temps")
 	_sans_recouvrement(barres, douze, "avec un effet")
 	fournisseur.free()
 	# Mort : la barre part.
-	var mort: Node = douze[0]
+	var mort: Node = _une_pleine(barres, douze)
 	mort.process_mode = Node.PROCESS_MODE_INHERIT
 	mort.subir_degats(10000000)
 	await _images(30)
@@ -172,11 +189,11 @@ func _lancer() -> void:
 	var place := loin.global_position
 	var camera := root.get_camera_3d()
 	var vers := (loin.global_position - camera.global_position) * Vector3(1, 0, 1)
-	var petite: float = barres.barre_de(loin).vie.size.x
+	var petite: float = barres.barre_de(loin).echelle
 	loin.global_position = camera.global_position + vers.normalized() * 30.0 + Vector3.DOWN * 2.0
 	await _images(20)
-	var a_trente: float = barres.barre_de(loin).vie.size.x
-	_verifier(a_trente < petite, "à 30 m, la barre rétrécit (%.0f puis %.0f px)" % [petite, a_trente])
+	var a_trente: float = barres.barre_de(loin).echelle
+	_verifier(a_trente < petite, "à 30 m, la barre rétrécit (échelle %.2f puis %.2f)" % [petite, a_trente])
 	loin.global_position = camera.global_position + vers.normalized() * 80.0
 	await _images(20)
 	_verifier(barres.barre_de(loin).opacite == 0.0, "à 80 m, plus de barre")
@@ -201,7 +218,7 @@ func _lancer() -> void:
 	_verifier(a_travers == 0, "un mur devant : aucune barre à travers (%d)" % a_travers)
 	mur.free()
 	await _images(30)
-	_verifier(_vues(barres, douze).size() >= 9, "le mur parti, elles reviennent (%d)" % _vues(barres, douze).size())
+	_verifier(_vues(barres, douze).size() >= 7, "le mur parti, elles reviennent (%d)" % _vues(barres, douze).size())
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	scene.free()
 	quit(1 if _echecs > 0 else 0)
@@ -228,6 +245,23 @@ func _sans_recouvrement(barres: CanvasLayer, liste: Array, quand: String) -> voi
 				paires += 1
 				print("  %s : %s et %s" % [quand, vues[i].rect, vues[j].rect])
 	_verifier(paires == 0, "%s : aucune paire de barres ne se recouvre (%d barres)" % [quand, vues.size()])
+
+
+# Chacune reste près de sa tête : poussée au plus de « poussee_max_hauteurs » hauteurs de barre.
+func _pres_des_tetes(barres: CanvasLayer, liste: Array, quand: String) -> void:
+	var limite := float(barres.reglages["poussee_max_hauteurs"]) * (float(barres.reglages["hauteur_px"]) + float(barres.reglages["ecart_px"]))
+	var pire := 0.0
+	for b in _vues(barres, liste):
+		pire = maxf(pire, absf(b.poussee_visee))
+	_verifier(pire <= limite + 0.5, "%s : chaque barre reste près de sa tête (%.0f px au plus, %.0f permis)" % [quand, pire, limite])
+
+
+func _une_pleine(barres: CanvasLayer, liste: Array) -> Node:
+	for e: Node in liste:
+		var b = barres.barre_de(e)
+		if b != null and b.montree and b.forme == barres.PLEINE and b.opacite > 0.5 and e.est_vivant():
+			return e
+	return liste[0]
 
 
 func _cliquer(ou: Vector2) -> void:
