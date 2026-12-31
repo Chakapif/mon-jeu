@@ -15,6 +15,7 @@
 		"fissures, lueur": "facultatif, combat final : finesse du réseau de fissures (15) et force du violet (1.6)",
 		"faces, image": "facultatif : faces au plus (9000), côté des images (1024)",
 		"pierre": "facultatif : la couleur dont luit sa pierre bleue, et son reflet sur le fer autour (rouge, vert, bleu, de 0 à 1)",
+		"rouille": "facultatif : la part de l'arme couverte de rouille, de 0 à 1 (choix provisoire : 0.45 pour la dague rouillée)",
 		"decoupe": "facultatif : plumes découpées au lieu de transparentes",
 		"neant": "false : pas de version du combat final"
 	},
@@ -22,6 +23,7 @@
 		{"id": "epee", "genre": "lame", "longueur": 1.1, "main": 0.165, "modele": "banque/objaverse/armes/german-arming-sword_4c8da04032aa4d0386620148bb227ddc.glb"},
 		{"id": "hache", "genre": "manche", "longueur": 0.84, "main": 0.12, "modele": "banque/objaverse/armes/the-ax-vikings_bf5e5f1b03b0402da238c344217250f2.glb", "ton": [1, 1.5]},
 		{"id": "dague", "genre": "lame", "longueur": 0.5, "main": 0.095, "modele": "banque/polyhaven/armes/ornate_medieval_dagger.glb", "sans": ["scabbard"]},
+		{"id": "dague_rouillee", "genre": "lame", "longueur": 0.5, "main": 0.095, "modele": "banque/polyhaven/armes/ornate_medieval_dagger.glb", "sans": ["scabbard"], "rouille": 0.45, "neant": false},
 		{"id": "arbalete", "genre": "tir", "longueur": 0.81, "main": 0.29, "modele": "banque/objaverse/armes/medieval-crossbow_a6f552629f53470f86be97deaddbd129.glb", "sans": ["bolt_texture"], "face": -1},
 		{"id": "arc", "genre": "arc", "longueur": 1.4, "main": 0, "modele": "banque/objaverse/armes/wooden-bow-free_a762abcffc27478caf19dfaac086485d.glb"},
 		{"id": "ecu", "genre": "bouclier", "longueur": 0.91, "main": -0.077, "creux": 0.05, "ton": [1, 0.75], "modele": "banque/polyhaven/armes/kite_shield.glb", "face": -1, "neant": false},
