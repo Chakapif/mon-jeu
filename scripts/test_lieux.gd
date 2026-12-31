@@ -199,6 +199,9 @@ func _chaque_lieu() -> void:
 		if lieu.has("pont"):
 			_verifier("n'existe pas encore" in dit and _heros().global_position.distance_to(depuis) < 1.0, "%s : %s" % [lieu["id"], dit.replace("\n", " | ")])
 			continue
+		if lieu.has("absent") and EmmeneMoi._cibles(self, lieu, null).is_empty():
+			_verifier(dit == lieu["absent"] and _heros().global_position.distance_to(depuis) < 1.0, "%s, pas encore sur la carte : %s" % [lieu["id"], dit])
+			continue
 		await _arrive(lieu["id"], dit, depuis)
 		for noeud in ["noeud", "groupe"]:
 			if lieu.has(noeud) and not lieu.has("decale"):

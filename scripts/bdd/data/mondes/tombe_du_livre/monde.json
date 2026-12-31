@@ -1,0 +1,28 @@
+{
+	"_lisez_moi": "La tombe du Livre (scripts/mondes/tombe_du_livre.gd), derrière le portail de Naneferkaptah (quête 12, acte3/scenes.json). Premier jet : la forêt de colonnes ensablée, noire, un seul rayon qui tombe d'un trou du plafond ; un mort n'y prend corps que dans la lumière. Pas encore là : les disques de bronze qui renvoient le rayon, la chambre de la barque, la salle du jeu et Naneferkaptah. Repère de la salle : l'arrivée vers +z, le fond vers -z. m : mètres. Tout est provisoire, le game designer tranche.",
+	"message": "Le noir. Un seul rayon tombe du plafond : dans le noir, les morts n'ont pas de corps.",
+	"salle": {"largeur_m": 32.0, "devant_z": 14.0, "fond_z": -38.0, "hauteur_m": 8.5, "mur_m": 1.5},
+	"arrivee": [0.0, 10.0],
+	"retour": [0.0, 12.6],
+	"rayon": {
+		"_": "haut : le trou du plafond (x, z) ; bas : où il touche le sable (x, z) ; rayon_m : sa largeur au sol ; marge_m : un mort qui en sort garde son corps jusque-là (sans quoi il clignote au bord).",
+		"haut": [1.4, -4.6], "bas": [-0.4, -7.6], "rayon_m": 2.1, "marge_m": 0.4,
+		"couleur": "#ffd8a3", "energie": 14.0, "poussiere": 140
+	},
+	"colonnes": {
+		"_": "rangs_x et rangs_z : une colonne à chaque croisement, sauf sur le rayon ; enfouies_m : le sable monte entre ces deux hauteurs ; cassees : [x, z, hauteur restante], le reste couché à côté.",
+		"rangs_x": [-11.0, -5.5, 5.5, 11.0],
+		"rangs_z": [4.0, -4.0, -12.0, -20.0, -28.0],
+		"rayon_m": 0.85,
+		"enfouies_m": [0.3, 0.75],
+		"cassees": [[-5.5, -20.0, 3.4], [11.0, -4.0, 5.1], [5.5, -28.0, 2.2]]
+	},
+	"ennemis": [
+		{"id": "garde_du_tumulus", "x": 0.0, "z": -17.0, "vie": 1.0, "force": 1.0, "groupe": "colonnes"},
+		{"id": "garde_du_tumulus_hache", "x": -8.5, "z": -24.0, "vie": 1.0, "force": 1.0, "groupe": "colonnes"},
+		{"id": "garde_du_tumulus", "x": 8.5, "z": -23.0, "vie": 1.0, "force": 1.0, "groupe": "colonnes"},
+		{"id": "garde_du_tumulus", "x": 2.5, "z": -33.0, "vie": 1.0, "force": 1.0, "groupe": "colonnes"}
+	],
+	"_ennemis": "Des morts du tumulus en attendant le mort en bandelettes, le garde à la lance et le scorpion du carnet (docs/conception/2026-12-29-mondes-mythiques.md).",
+	"zone_des_chemins": [-15.5, -1.0, -37.5, 31.0, 4.0, 51.0]
+}

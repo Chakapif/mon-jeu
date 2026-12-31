@@ -1,0 +1,20 @@
+{
+	"id": "tombe_du_livre",
+	"nom": "La tombe du Livre",
+	"f1": "decor/aller",
+	"description": "Un autre monde, atteint par un portail à la quête 12 : une salle à colonnes ensablée, noire, où un seul rayon de soleil tombe du plafond. Hors du rayon, les morts n'ont pas de corps et les coups les traversent. Dans le rayon, ils se blessent. Premier jet : la salle est faite de formes simples, sans le Livre ni son gardien.",
+	"ou": "Loin de la carte : on n'y va pas à pied.",
+	"lieu": null,
+	"commande": "/monde tombe_du_livre",
+	"comment": "Attirer un mort dans le rayon de lumière, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.",
+	"trace": "\\[tombe_du_livre\\] la règle se montre",
+	"reglages": [
+		{ "nom": "Largeur du rayon (m)", "fichier": "scripts/bdd/data/mondes/tombe_du_livre/monde.json", "cle": "rayon.rayon_m" },
+		{ "nom": "De combien un mort peut sortir du rayon sans perdre son corps (m)", "fichier": "scripts/bdd/data/mondes/tombe_du_livre/monde.json", "cle": "rayon.marge_m" }
+	],
+	"etat": "jouable",
+	"issue": 521,
+	"passer_au_jeu": "Avec l'histoire : le portail s'ouvre à la quête 12.",
+	"noeud": "",
+	"systeme": "histoire"
+}

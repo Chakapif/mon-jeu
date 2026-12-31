@@ -228,6 +228,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Le style de l'interface : fer et parchemin | jouable |
 | Tireurs à distance | jouable |
 | Tisseombre : la forme du Vide | jouable |
+| La tombe du Livre | jouable |
 | Ton fantôme | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
@@ -3980,9 +3981,24 @@ Une façon de jouer très forte, qui peut te tuer. Tu gardes ton équipement, et
 | Ce que rend un trait qui touche (part) | 0.1 | 0.1 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie perdue par Dernier mot si l'ennemi survit (part) | 0.2 | 0.2 | `scripts/bdd/data/facons/tisseombre.json` |
 | Vie gardée quand la cible marquée meurt (part) | 0.5 | 0.5 | `scripts/bdd/data/facons/tisseombre.json` |
-| Durée de Dispersion (s) | 6 | 6 | `scripts/bdd/data/facons/tisseombre.json` |
+| Durée de Dispersion (s) | 2 | 2 | `scripts/bdd/data/facons/tisseombre.json` |
 | Dégâts en moins pendant Dispersion (part, 1 : aucun) | 1 | 1 | `scripts/bdd/data/facons/tisseombre.json` |
 | À quelle distance Maëlle le voit faire, et réagit (m) | — | 15 | `scripts/bdd/data/pnjs.json` |
+
+## La tombe du Livre
+
+**État** : jouable (suivi : [#521](https://github.com/Chakapif/mon-jeu/issues/521))
+
+Un autre monde, atteint par un portail à la quête 12 : une salle à colonnes ensablée, noire, où un seul rayon de soleil tombe du plafond. Hors du rayon, les morts n'ont pas de corps et les coups les traversent. Dans le rayon, ils se blessent. Premier jet : la salle est faite de formes simples, sans le Livre ni son gardien.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Attirer un mort dans le rayon de lumière, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.
+- **Pour le mettre dans le jeu** : Avec l'histoire : le portail s'ouvre à la quête 12.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur du rayon (m) | 2.1 | 2.1 | `scripts/bdd/data/mondes/tombe_du_livre/monde.json` |
+| De combien un mort peut sortir du rayon sans perdre son corps (m) | 0.4 | 0.4 | `scripts/bdd/data/mondes/tombe_du_livre/monde.json` |
 
 ## Ton fantôme
 
