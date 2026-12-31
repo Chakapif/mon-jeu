@@ -726,12 +726,9 @@ func _morceau_suivant(evenement: String, lecteur: AudioStreamPlayer, fiche: Dict
 		return
 	_reprises.erase(evenement)
 	# Un autre morceau que le dernier, s'il y en a plusieurs.
-	var avant: AudioStream = lecteur.stream
-	var flux := _choisir_flux(evenement, fiche)
-	for essai in 4:
-		if flux == null or flux != avant or fiche.get("fichiers", []).size() < 2:
-			break
-		flux = _choisir_flux(evenement, fiche)
+	var avant := lecteur.stream.resource_path if lecteur.stream != null else ""
+	var chemins: Array = fiche.get("fichiers", []).filter(func(c: String) -> bool: return c != avant)
+	var flux := obtenir_flux(chemins.pick_random() if not chemins.is_empty() else avant)
 	if flux == null:
 		return
 	lecteur.stream = flux
