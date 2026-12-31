@@ -30,6 +30,11 @@ var _voulues := {}        # ce que cette image demande
 var _a_lacher: Array[String] = []   # touches tapées à cette image
 var _a_lacher_ensuite: Array[String] = []   # tapées à l'image d'avant : lâchées à celle-ci
 var _clic_a := -100.0
+var _tir_sur := 0
+var _tir_vie := -1
+var _tir_depuis := 0.0
+var _tir_vu := -100.0
+var _sans_viser := {}     # ennemi (numéro) -> [depuis quand il le cherche, essais]
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
 var _le_hud: Node = null
@@ -180,9 +185,17 @@ func pret(id_sort: String) -> bool:
 func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 	if not is_instance_valid(ennemi) or _temps - _clic_a < CLIC_S:
 		return false
-	var ciblage := heros.get_node_or_null("Ciblage")
-	if ciblage != null and ciblage.cible_actuelle() == ennemi:
+	if vise(ennemi):
+		_sans_viser.erase(ennemi.get_instance_id())
 		return false
+	# Le clic prend ce qui est devant (un mannequin, un corps) : un essai sur deux, c'est Tab.
+	var essais: Array = _sans_viser.get(ennemi.get_instance_id(), [_temps, 0])
+	essais[1] += 1
+	_sans_viser[ennemi.get_instance_id()] = essais
+	if int(essais[1]) % 2 == 0:
+		_clic_a = _temps
+		_taper("cible_suivante")
+		return true
 	var camera := heros.get_viewport().get_camera_3d()
 	if camera == null:
 		return false
@@ -198,6 +211,43 @@ func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 	_clics.append([2, ecran, false])
 	_compter("clic droit")
 	return true
+
+
+## La cible du héros est bien celui-là.
+func vise(ennemi: Node3D) -> bool:
+	var ciblage := heros.get_node_or_null("Ciblage")
+	return ciblage != null and is_instance_valid(ennemi) and ciblage.cible_actuelle() == ennemi
+
+
+## Secondes depuis qu'il cherche à le désigner sans y arriver ; 0 : il le vise.
+func sans_viser(ennemi: Node3D) -> float:
+	if vise(ennemi) or not _sans_viser.has(ennemi.get_instance_id()):
+		return 0.0
+	return _temps - float(_sans_viser[ennemi.get_instance_id()][0])
+
+
+## Secondes passées à tirer sur cet ennemi sans que sa vie baisse (un bord de marche, un muret que
+## son œil passe et pas ses flèches). À appeler à chaque image où il lui tire dessus.
+func tire_pour_rien(ennemi: Node3D) -> float:
+	var fiche: Variant = ennemi.get("personnage")
+	var vie: int = fiche.obtenir_pv() if fiche is Object and fiche.has_method("obtenir_pv") else -1
+	if _tir_sur != ennemi.get_instance_id() or vie != _tir_vie or _temps - _tir_vu > 0.5:
+		if _tir_sur != ennemi.get_instance_id() or vie != _tir_vie:
+			_tir_depuis = _temps
+		else:
+			_tir_depuis += _temps - _tir_vu  # le temps où il faisait autre chose ne compte pas
+		_tir_sur = ennemi.get_instance_id()
+		_tir_vie = vie
+	_tir_vu = _temps
+	return _temps - _tir_depuis
+
+
+## Rien entre lui et l'ennemi (un mur, un sol) : un tir passerait.
+func en_vue(ennemi: Node3D) -> bool:
+	var rayon := PhysicsRayQueryParameters3D.create(heros.global_position + Vector3.UP * 1.4, ennemi.global_position + Vector3.UP * 1.0)
+	rayon.exclude = [heros.get_rid()]
+	var choc := heros.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return choc.is_empty() or choc["collider"] == ennemi or choc["collider"] is CharacterBody3D
 
 
 ## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu

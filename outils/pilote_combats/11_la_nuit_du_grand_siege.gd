@@ -34,6 +34,7 @@ const PORTEE_TIR := 22.0       # dans la forteresse, on ne voit pas plus loin
 const TROP_PRES := 3.4         # le coup d'un squelette peut porter (grand_siege/pilote.gd, DANGER)
 const ATTENDRE := Vector3(4.0, 9.05, 0.8)   # grand_siege/pilote.gd, « attendre » : sur le mur
 const COUR_HAUTE := Vector3(-6.0, 7.05, 60.0)
+const COUR_HAUTE_Z := 47.0     # plus loin, il est devant la porte de la grande salle (grand_siege/pilote.gd)
 const PREPARATIFS := ["pierres", "etayer", "signal"]
 const CLIC_S := 0.7
 
@@ -246,9 +247,26 @@ func _cerveau() -> void:
 		return
 	# Ceux qui sont dans la place, à portée de tir et en vue : il tire, sans bouger.
 	var en_vue := _menaces(PORTEE_TIR).filter(func(e: Node3D) -> bool: return _en_vue(e))
+	# Le mur tombé, c'est la porte de la grande salle qu'ils enfoncent : ceux de la cour haute
+	# d'abord, même s'il ne les voit pas encore ; il va jusqu'à eux.
+	var mine: bool = int(_nuit.get("acte")) >= int(_nuit.Acte.MINE)
+	var a_la_porte := _vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > COUR_HAUTE_Z) if mine else []
+	if not a_la_porte.is_empty():
+		var lui: Node3D = _plus_proche(a_la_porte)
+		if not lui in en_vue or _heros.global_position.distance_to(lui.global_position) > PORTEE_TIR:
+			_penser("vers la porte de la grande salle")
+			_marcher(lui.global_position)
+			return
+		en_vue = [lui]
 	if not en_vue.is_empty() and not _nuit.attente():
+		var lui: Node3D = _plus_proche(en_vue)
+		if _mains.tire_pour_rien(lui) > 3.0 or _mains.sans_viser(lui) > 3.0:
+			_penser("tir sans effet : au plus près")
+			_marcher(lui.global_position)
+			_mains.cibler(lui, 1.0)
+			return
 		_penser("tirer")
-		_tirer(_plus_proche(en_vue))
+		_tirer(lui)
 		return
 	_faire(_choisir())
 
@@ -353,6 +371,9 @@ func _tirer(cible: Node3D) -> void:
 		return
 	_mains.cibler(cible, 1.0)
 	_mains.tourner_vers(cible.global_position)
+	if not _mains.vise(cible):
+		return
+	_mains.lancer("pluie_fleches_elfe")
 	_mains.lancer("coup_puissant")
 	_mains.lancer("fleche_explosive")
 	_mains.lancer("tir_en_eventail")
