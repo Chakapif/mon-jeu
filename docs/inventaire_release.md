@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 79 sur le chemin de l'histoire, 35 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 83 sur le chemin de l'histoire, 31 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -24,21 +24,21 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| Gnipa, le monde de glace |  | à mettre dans l'histoire | **rien n'y mène** — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. | Un passage : la gueule du loup, dans le Nord, est un repère qui n'ouvre encore sur rien. |
+| Gnipa, le monde de glace | 8 — Garm mort, l'arche froide devant la porte des ruines ; le portail de Gnipa ramène devant elle | dans l'histoire | par la quête 8 — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. |  |
 | La ville noyée |  | plus tard | pas dans la release — Monde absent ; repère dans le Nord. |  |
 
 ## Lieux
 
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
-| La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
-| Le donjon ouvert, son toit, le coffre du héros | 2 — coffre : le coffre du héros, dans le donjon, après le mur des noms ; le toit reste à relier (quête 9) | dans l'histoire | par la quête 2 |  |
+| La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 — le vieux roi sur son trône : quête 9, après Thibault | dans l'histoire | par la quête 2 |  |
+| Le donjon ouvert, son toit, le coffre du héros | 2 — coffre : le coffre du héros, dans le donjon, après le mur des noms ; le toit reste à relier (quête 9) ; quête 9 : après Thibault : le vieux roi dans la grande salle, puis le souffle du toit ; faits ou laissés | dans l'histoire | par la quête 2 |  |
 | La tour ouverte et son canon | 4 — canon : du haut de la tour, il porte vers la côte du phare | dans l'histoire | par la quête 4 |  |
 | Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |
-| Le champ des morts |  | à mettre dans l'histoire | à pied — Derrière lui, les ruines de la quête 8. |  |
+| Le champ des morts | 9 — sur la route du tumulus, sous la grande colline (aussi quête 8) | dans l'histoire | par la quête 9 — Derrière lui, les ruines de la quête 8. |  |
 | La croisée des épées |  | à mettre dans l'histoire | à pied |  |
 | Le pré aux lances |  | à mettre dans l'histoire | à pied |  |
 | La fosse aux os |  | à mettre dans l'histoire | à pied |  |
@@ -54,12 +54,12 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
 | Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
-| La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
+| La tombe du géant | 8 — en sortant du cercle des orages, l'allée de feux : aux pieds du géant, ou laissée | dans l'histoire | par la quête 8 — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. |  |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train | 3 — halte : le chauffeur parle, sur le chemin du village | dans l'histoire | par la quête 3 — Au sud-est du château. |  |
 | Le tremplin du grand chemin (planer jusqu'à la cour) | 1 — souffle : de la route, il lance le héros vers la suite | dans l'histoire | par la quête 1 — Au bord du grand chemin, dix secondes après le départ. |  |
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
-| Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
+| Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
 | Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
 | Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
@@ -147,7 +147,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'épée à deux mains, le marteau, la lance |  | à mettre dans l'histoire | chez un marchand — Isaure. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
-| Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
+| Les enchantements de Mélusine | 8 — après Mélusine, sa rune : gravée, ou laissée en partant | dans l'histoire | par la quête 8 |  |
 | La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
 | Les sacs plus grands | 3 — sac : Gaspard montre ses sacs plus grands | dans l'histoire | par la quête 3 — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
@@ -171,7 +171,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Nager, plonger |  | partout | dès la partie neuve |  |
-| Le planeur (du tremplin, du toit du donjon) | 1 — souffle : le vol du tremplin, au-dessus du grand chemin | dans l'histoire | par la quête 1 |  |
+| Le planeur (du tremplin, du toit du donjon) | 1 — souffle : le vol du tremplin, au-dessus du grand chemin ; quête 9 : le souffle du toit du donjon (quête 9) ; celui du grand chemin (quête 1) | dans l'histoire | par la quête 1 |  |
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu | 3 — halte : le chauffeur propose le départ, au clic suivant | dans l'histoire | par la quête 3 |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
