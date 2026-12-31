@@ -56,6 +56,7 @@ func _lancer() -> void:
 	await _tester_les_iles()
 	await _tester_les_boss()
 	await _tester_le_combat_final()
+	await _tester_f_et_parler()
 	await _tester_la_mort_du_heros()
 	_tester_le_journal()
 	_fermer_le_journal()
@@ -443,6 +444,56 @@ func _tester_le_combat_final() -> void:
 	combat.free()
 	_verifier(await _monter(), "le combat fini, il accepte")
 	_verifier(dragon._zone.collision_layer == Calques.CLIC_PNJ, "et se clique de nouveau")
+	await _descendre()
+
+
+func _touche_f() -> void:
+	for presse: bool in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = presse
+		Input.parse_input_event(touche)
+		await _pas(3)
+
+
+# F sert aussi à parler. Fabriqué : quelqu'un à qui parler tout près, réduit à ce que le bouton en
+# lit (« actions_speciales »). Le bouton, lui, est le vrai.
+func _tester_f_et_parler() -> void:
+	print("-- F, avec quelqu'un à qui parler --")
+	var dragon: Node3D = _carte.dragon
+	await _aller(current_scene.get_node("SpawnPoint").global_position)
+	var regle := GDScript.new()
+	regle.source_code = "extends Node\nvar paroles := 0\nfunc actions_speciales() -> Array:\n\treturn [{\"id\": \"parler_quete\", \"objet\": self, \"texte\": \"parler\", \"faire\": func() -> String:\n\t\tparoles += 1\n\t\treturn \"\"}]\n"
+	regle.reload()
+	var quelqu_un := Node.new()
+	quelqu_un.set_script(regle)
+	quelqu_un.add_to_group("actions_speciales")
+	current_scene.add_child(quelqu_un)
+	var bouton: Node = load("res://scripts/bouton_special.gd").de(_corps)
+	for i in 300:
+		await physics_frame
+		if bouton.action() == "parler_quete" and dragon.a_portee() and _corps.is_on_floor():
+			break
+	_verifier(bouton.action() == "parler_quete" and dragon.a_portee(), "le bouton « parler » est montré, le dragon est à portée")
+	await _touche_f()
+	_verifier(quelqu_un.paroles == 1, "F : il parle (%d fois)" % quelqu_un.paroles)
+	_verifier(not dragon.en_selle and not _vol.actif(), "et le même appui ne le fait pas monter")
+	if _vol.actif():
+		await _descendre()
+	_verifier(await _monter(), "le clic droit sur le dragon le fait monter, le bouton toujours montré")
+	await _pas(60)
+	await _touche_f()
+	for i in 60 * 6:
+		await physics_frame
+		if not _vol.actif():
+			break
+	_verifier(not _vol.actif() and _corps.is_on_floor(), "en selle, F le fait descendre, même près de quelqu'un")
+	quelqu_un.free()
+	for i in 300:
+		await physics_frame
+		if bouton.action() == "" and dragon.a_portee() and _corps.is_on_floor():
+			break
+	await _touche_f()
+	_verifier(dragon.en_selle, "personne à qui parler : F le fait monter")
 	await _descendre()
 
 

@@ -24,6 +24,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const Refus := preload("res://scripts/refus.gd")
 const SIMULATION := "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"
 const ASSIS := "Sit_Chair_Idle"
@@ -514,7 +515,8 @@ func avant() -> Vector3:
 func _shortcut_input(evenement: InputEvent) -> void:
 	if not evenement.is_action_pressed("fouiller"):
 		return
-	_f_a_servi = a_portee() or en_selle
+	# Le bouton montré (parler à quelqu'un) passe d'abord : le même F ne fait pas aussi monter.
+	_f_a_servi = a_portee() and not BoutonSpecial.prend_f(_joueur) or en_selle
 	if en_selle:
 		if _depuis > 0.6:
 			_force_a_descendre = "le héros descend"
