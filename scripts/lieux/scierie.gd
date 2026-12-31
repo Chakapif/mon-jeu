@@ -16,6 +16,10 @@ func _preparer() -> void:
 	decor.name = "Decor"
 	add_child(decor)
 	decor.poser(fiche)
+	# Le scan a des faces dans les deux sens : sa forme arrête des deux côtés, toit compris.
+	for forme: CollisionShape3D in decor.find_children("*", "CollisionShape3D", true, false):
+		if forme.shape is ConcavePolygonShape3D:
+			forme.shape.backface_collision = true
 	for piece: Dictionary in fiche["pieces"]:
 		var genre: Dictionary = fiche["modeles"][piece["modele"]]
 		noter("posée : %s (%s, %s, %d triangles) à (%.1f, %.1f, %.1f), cap %.0f°" % [

@@ -99,7 +99,7 @@ func _le_sol_et_les_murs(lieu: Node3D) -> void:
 	_verifier(sols.size() == 4, "le terrain est sous la scierie")
 	if sols.size() == 4:
 		var pente: float = sols.max() - sols.min()
-		_verifier(pente < 2.5, "le sol sous elle ne descend que de %.1f m (le bas du scan va 2,5 m sous le plancher)" % pente)
+		_verifier(pente < 1.5, "le sol sous elle ne descend que de %.1f m (le bas du scan va 2,5 m sous le plancher) : %s" % [pente, sols])
 		_verifier(absf(piece.global_position.y + 0.15 - lieu.sol(piece.global_position)) < 0.3, "plancher au ras du sol")
 	var espace := lieu.get_world_3d().direct_space_state
 	var rayon := PhysicsRayQueryParameters3D.create(lieu.to_global(Vector3(0, 30, -2)), lieu.to_global(Vector3(0, -5, -2)))
