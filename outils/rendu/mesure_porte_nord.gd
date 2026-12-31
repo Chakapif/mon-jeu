@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## mesure_porte_nord.gd — Ce qui tourne à la porte du nord quand on n'est pas dans le pays
 ## =============================================================================
-##   godot --path . --resolution 320x170 --rendering-method gl_compatibility \
+##   godot --path . --resolution 160x85 --rendering-method gl_compatibility \
 ##         -s res://outils/rendu/mesure_porte_nord.gd -- <dossier>
 ## Avec un vrai rendu (sans écran, le moteur ne prépare aucun dessin et particules_hors_de_vue.gd
 ## ne fait rien : c'est ce que la mesure sans écran ne voyait pas). Le héros et la caméra là où
@@ -15,7 +15,8 @@ const CARTE := "res://scenes/essai.tscn"
 const JOUEUR := Vector3(-75, 0, -186)
 const CAM := Vector3(-75, 5.0, -180)
 const VISE := Vector3(-75, 4.0, -215)
-const IMAGES := 40
+const IMAGES := 20
+const DANS_LE_PAYS := Vector3(-75, 0, -215)  # pour etre_pret(), qui ne pose que pour un héros là-bas
 
 var _pays: Node3D
 var _base := {}
@@ -48,8 +49,9 @@ func _lancer() -> void:
 	cam.look_at_from_position(CAM, VISE)
 	_pays = get_first_node_in_group("pays_voisins") as Node3D
 	var t := Time.get_ticks_msec()
-	while _pays != null and not _pays.est_la() and Time.get_ticks_msec() - t < 240000:
-		await _images(30)
+	# Sur le serveur une image prend des secondes : poser par petits morceaux prendrait des heures.
+	if _pays != null and not _pays.est_la():
+		_pays.etre_pret(DANS_LE_PAYS)
 	print("NORD pays : %s après %d s" % ["là" if _pays != null and _pays.est_la() else "ABSENT", (Time.get_ticks_msec() - t) / 1000])
 	await _images(60)
 	joueur.process_mode = Node.PROCESS_MODE_DISABLED
