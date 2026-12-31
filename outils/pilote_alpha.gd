@@ -2773,6 +2773,10 @@ func _ennemi(cible: String) -> Node3D:
 
 func _touche(code: Key, enfoncee: bool) -> void:
 	if code in DEPLACEMENTS:
+		if code == KEY_W and _avance_retenue:
+			if enfoncee:
+				return  # il se tourne d'abord ; _orienter la rend
+			_avance_retenue = false
 		_voulues[code] = enfoncee
 		if _garde_du_portail != null:
 			return  # il s'écarte d'un portail : la touche est retenue, et rendue dès qu'il est loin
@@ -3324,6 +3328,15 @@ func _tuer(cible_brut) -> bool:
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
+	if _traversee != "" and _module_joue == "" and is_instance_valid(cible) and _distance(cible) > TIR_M + 10.0:
+		# Loin : par les chemins d'abord. Le combat va tout droit (045337 : 20 s contre le mur de la
+		# forteresse, la cible à 67 m).
+		await _aller_vers(cible, TIR_M, 20.0 + _distance(cible) / 5.0)
+		cible = cible_brut if is_instance_valid(cible_brut) else null
+		if cible == null or _fini_sur_mort or not _heros_la():
+			return cible == null
+		if _distance(cible) > TIR_M + 10.0:
+			return false
 	if _sans_aide or _facon != null:
 		return await _combattre(cible)  # la façon se bat elle-même ; avec aides, la vie tenue
 	_tricher("combat raccourci : posé à côté, soigné à chaque coup")
@@ -3752,6 +3765,8 @@ func _orienter(vers: Vector3, au_cap := false) -> bool:
 	# d'elle-même derrière lui (045186 : il tournait sans fin sur le phare, à courir après elle).
 	if _traversee != "" and (au_cap or bool(_voulues.get(KEY_W, false))) and _joueur.get("cap") != null:
 		ecart = angle_difference(float(_joueur.get("cap")), atan2(vers.x, vers.z))
+		if not au_cap:
+			_retenir_l_avance(absf(ecart), Vector2(vers.x, vers.z).length())
 	var gauche := ecart > 0.07
 	var droite := ecart < -0.07
 	if gauche != _pivot_gauche:
@@ -3897,7 +3912,12 @@ func _garder_des_portails() -> void:
 		return
 	if not _heros_la() or _fini or _a_terre:
 		_garde_du_portail = null
+		_avance_retenue = false
 		return
+	if _avance_retenue and _temps - _retenue_a > 1.6:
+		_avance_retenue = false  # plus personne ne l'oriente : W redevient ce qu'il voulait
+		if _garde_du_portail == null:
+			_envoyer_la_touche(KEY_W, bool(_voulues.get(KEY_W, false)))
 	if _garde_du_portail == null:
 		for p: Array in _portails_a_eviter():
 			if _a_plat_de(p[0]).length() < p[1] + PORTAIL_GARDE_M and absf(p[0].global_position.y - _joueur.global_position.y) < 12.0:
@@ -3952,6 +3972,26 @@ func _rentrer_du_monde() -> void:
 
 func _portail_a_moins_de(rayon: float) -> bool:
 	return _heros_la() and _portails_a_eviter().any(func(p: Array) -> bool: return _a_plat_de(p[0]).length() < rayon)
+
+
+## À 10 m/s, la vue tourne trop lentement (2,5 rad/s) pour un point à moins de 4 m : W tenu, il en
+## fait le tour sans jamais l'atteindre (045337 : 50 s autour d'un coffre du château). Un joueur lâche
+## W, se tourne, repart. Pas quand il fuit : il tourne en courant.
+var _avance_retenue := false
+var _retenue_a := 0.0
+var _tourner_en_courant := false
+
+
+func _retenir_l_avance(ecart: float, loin: float) -> void:
+	if _garde_du_portail != null:
+		return
+	if not _avance_retenue and ecart > 0.9 and loin < 9.0 and not _tourner_en_courant:
+		_avance_retenue = true
+		_retenue_a = _temps
+		_envoyer_la_touche(KEY_W, false)
+	elif _avance_retenue and (ecart < 0.35 or _tourner_en_courant):
+		_avance_retenue = false
+		_envoyer_la_touche(KEY_W, true)
 
 
 func _lacher_les_pivots() -> void:
@@ -4701,12 +4741,18 @@ func _ramasser_les_portions(rayon: float) -> void:
 		if is_instance_valid(n) and n.a_portee():
 			await _appuyer(KEY_F)
 			await _attendre(0.4)
+			if is_instance_valid(n) and _vivres() == avant:
+				# F a servi à autre chose de proche (une torche) : un clic droit sur la portion.
+				await _viser(n)
+				await _clic(_camera.unproject_position((n as Node3D).global_position + Vector3.UP * 0.25), MOUSE_BUTTON_RIGHT)
+				await _attendre(0.4)
 		_noter("%s : %s, %d à manger dans le sac" % [nom, "ramassée" if _vivres() > avant else "pas ramassée", _vivres()])
 
 
 ## Comme un joueur après un combat : il va aux corps (et aux coffres) qui portent encore
 ## quelque chose, à moins de [param rayon], et appuie F devant. Personne d'éveillé autour.
 func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
+	var d_ici := _joueur.global_position if _heros_la() else Vector3.ZERO
 	for garde in 8:
 		if _fini_sur_mort or not _heros_la() or _ennemi_eveille(15.0) != null:
 			return
@@ -4720,6 +4766,10 @@ func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
 			if not b is Dictionary or (b as Dictionary).is_empty() or int(_fouilles.get(e.get_instance_id(), 0)) >= 4:
 				continue
 			if absf((e as Node3D).global_position.y - _joueur.global_position.y) > 3.0 or _dans_un_repaire((e as Node3D).global_position):
+				continue
+			# Compté d'où il est parti, pas de coffre en coffre : 045337, le troisième l'a mené au fond
+			# de la forteresse ; et pas derrière un mur (un long détour à pied).
+			if (e as Node3D).global_position.distance_to(d_ici) > rayon or coffres_seuls and not _on_y_va_a_pied((e as Node3D).global_position):
 				continue
 			var d := _joueur.global_position.distance_to((e as Node3D).global_position)
 			if d < d_min:
@@ -4756,6 +4806,7 @@ func _fuir_s_il_faut(cible_brut) -> bool:
 	_fuites += 1
 	var avant: int = p.obtenir_pv()
 	var depuis := _temps
+	_tourner_en_courant = true
 	_touche(KEY_W, true)
 	while _temps - depuis < 12.0 and not _fini_sur_mort and _heros_la():
 		var poursuivant := _ennemi_a_ses_trousses(20.0)
@@ -4772,6 +4823,7 @@ func _fuir_s_il_faut(cible_brut) -> bool:
 		await physics_frame
 		if Engine.get_physics_frames() % 15 == 0:
 			_veiller_la_vie()
+	_tourner_en_courant = false
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
 	_noter("fuite n° %d : vie %d → %d sur %d, %d s, %s" % [_fuites, avant, p.obtenir_pv() if _heros_la() else 0, p.obtenir_pv_max(),
