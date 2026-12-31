@@ -30,6 +30,7 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	battement(p, "le combat de l'étape")
 	return frapper(p)
 
 
