@@ -7,8 +7,9 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   « monde »   où il faut aller (data/mondes.json) ;
 ##   « dedans »  phrases dites en y arrivant ;
 ##   « vaincu »  l'expression du journal qui dit le combat gagné ; sans elle, voir suffit.
-## L'étape est faite au retour. Revenu sans avoir gagné : la porte reste ouverte, rien n'est
-## compté. Le jeu fermé entre la victoire et le retour : la mémoire du monde le sait.
+##   « laisser » vrai : revenu sans avoir gagné, l'étape passe quand même (« dit_laisse »).
+## L'étape est faite au retour. Revenu sans avoir gagné, sans « laisser » : la porte reste ouverte,
+## rien n'est compté. Le jeu fermé entre la victoire et le retour : la mémoire du monde le sait.
 
 var _passage: Node
 
@@ -41,7 +42,14 @@ func _sur_ligne(texte: String) -> void:
 
 
 func _sur_retour(_heros: Node3D, nom: String) -> void:
-	if nom == str(etape["monde"]) and a_son_tour() and not deroulement.memoire().sait(_cle()):
+	if nom != str(etape["monde"]) or not a_son_tour() or deroulement.memoire().sait(_cle()):
+		return
+	if etape.get("laisser", false):
+		noter("revenu de %s sans avoir gagné : laissé, l'histoire continue" % nom)
+		deroulement.memoire().noter("passe:%s/%s" % [id_quete, id_etape], "laissé")
+		dire(etape.get("dit_laisse", []))
+		finir("retour de %s" % nom)
+	else:
 		noter("revenu de %s sans avoir gagné : la porte reste ouverte" % nom)
 
 

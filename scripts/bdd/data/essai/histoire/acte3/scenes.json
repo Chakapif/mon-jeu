@@ -27,8 +27,8 @@
 				"id": "morvan",
 				"nom": "là d'où il vient, l'arène à la dérive",
 				"monde": "arene_vide",
-				"angle_deg": 180,
-				"distance_m": 13.0,
+				"angle_deg": 85,
+				"distance_m": 16.0,
 				"si": {
 					"vu:depart_de_morvan": true
 				},
