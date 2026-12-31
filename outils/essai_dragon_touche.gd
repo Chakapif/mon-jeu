@@ -106,7 +106,8 @@ func _la_seize() -> void:
 	var haut := _joueur.global_position.y
 	_verifier(Bouton.prend_f(_joueur), "3. en l'air, le bouton « %s » est toujours montré" % _montre())
 	s = await _descendre(KEY_F)
-	_verifier(s >= 0.0 and _joueur.is_on_floor(), "3. F en plein vol, à %.0f m, près de quelqu'un : à pied en %.1f s" % [haut, s])
+	await _attendre(1.5)  # le dragon est sous lui : il descend encore d'un bon mètre
+	_verifier(s >= 0.0 and not _en_selle() and _joueur.is_on_floor(), "3. F en plein vol, à %.0f m, près de quelqu'un : à pied en %.1f s" % [haut, s])
 	await _quelqu_un(false)
 	await _attendre_le_dragon()
 	await _appuyer(KEY_F)
@@ -134,13 +135,18 @@ func _ou_f_est_pris() -> void:
 
 func _pres_de_gaspard() -> void:
 	var lui: Node3D = null
+	var sa_place := Vector3(66.5, 0.0, -8.0)  # lieux.json, « gaspard »
+	_dire("FABRIQUÉ : posé dans la cour, près de sa place")
+	_joueur.global_position = sa_place + Vector3(4.0, 1.5, 4.0)
+	await _attendre(3.0)
 	for pnj: Node in get_nodes_in_group("pnj_amicaux"):
-		if "gaspard" in str(pnj.id_pnj).to_lower() or "Gaspard" in str(Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "")):
+		if pnj is Node3D and Catalogue.obtenir_pnj(pnj.id_pnj).get("marchand", false) \
+				and (lui == null or pnj.global_position.distance_to(sa_place) < lui.global_position.distance_to(sa_place)):
 			lui = pnj
 	if lui == null:
-		_verifier(false, "4. Gaspard n'est pas là")
+		_verifier(false, "4. aucun marchand sur la carte ; il y a : %s" % [get_nodes_in_group("pnj_amicaux").map(func(p: Node) -> String: return p.id_pnj)])
 		return
-	_dire("FABRIQUÉ : posé à deux mètres de Gaspard")
+	_dire("FABRIQUÉ : posé à deux mètres de %s, en %s" % [lui.id_pnj, lui.global_position.snappedf(0.1)])
 	_joueur.global_position = lui.global_position + lui.global_basis.z * 2.2 + Vector3.UP * 0.4
 	await _attendre(2.0)
 	await _tourner_vers(lui.global_position)
