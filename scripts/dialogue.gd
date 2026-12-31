@@ -244,11 +244,14 @@ func personnage_sous(point: Vector2) -> Node3D:
 
 
 # Une zone de clic désigne son parent ; un corps, lui-même. Seuls les personnages (PNJ
-# et ennemis) ont un "id_pnj".
+# et ennemis) ont un "id_pnj". Un ennemi mort n'est plus un personnage : son corps
+# (un boss garde parfois sa collision) laisse le clic aux métiers et à la fouille.
 func _personnage_touche(touche: Dictionary) -> Node3D:
 	if touche.is_empty():
 		return null
 	var vise: Node = touche.collider.get_parent() if touche.collider is Area3D else touche.collider
+	if vise.is_in_group("ennemis") and vise.has_method("est_vivant") and not vise.est_vivant():
+		return null
 	if vise.get("epargne") is String and vise.epargne != "":
 		return null  # pas à combattre maintenant (ennemi.gd) : le clic va à ce qu'il porte
 	return vise as Node3D if "id_pnj" in vise else null
