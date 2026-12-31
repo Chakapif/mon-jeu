@@ -477,7 +477,8 @@ func _ecrire(texte: String) -> void:
 
 # Tapée au chat, puis lue dans le fichier que le chat écrit : {texte, resultat}.
 func _au_chat(chat: Node, ligne: String) -> Dictionary:
-	await _taper(KEY_ENTER)
+	if not chat.est_ouvert():  # après /aide, il reste ouvert : la réponse se lit
+		await _taper(KEY_ENTER)
 	if not await _jusqu_a(chat.est_ouvert, 20.0):
 		return {}
 	await _ecrire(ligne)
@@ -499,7 +500,7 @@ func _le_chat(chat: Node) -> void:
 	var histoire: Node = load("res://scripts/histoire/histoire.gd").ici(get_tree().current_scene)
 	var avant := [heros.personnage.obtenir_niveau(), histoire.deroulement.cle_de_l_etape()]
 	var parties := PackedStringArray()
-	const DE_MJ := ["/niveau 60", "/immortel", "/kill", "/histoire 9", "/tp 0 0"]
+	const DE_MJ := ["/niveau 60", "/immortel", "/kill", "/histoire 9", "/teleporter 0 0"]
 	for ligne: String in DE_MJ:
 		if (await _au_chat(chat, ligne)).get("resultat", "") != refus:
 			parties.append(ligne)
@@ -519,6 +520,12 @@ func _le_chat(chat: Node) -> void:
 	await _ecrire("capture du pilote")
 	await _taper(KEY_ENTER)
 	_noter(prise and await _jusqu_a(func() -> bool: return not chat.saisie_en_cours() and chat._tache < 0, 40.0), "F3 : une capture, avec son commentaire")
+	# Le chat retire leurs touches aux actions du jeu : ce qui est écrit à l'écran ne doit pas les perdre.
+	var perdues := PackedStringArray()
+	for n: Node in get_tree().root.find_children("*", "Label", true, false) + get_tree().root.find_children("*", "RichTextLabel", true, false):
+		if (n as Control).is_visible_in_tree() and RegEx.create_from_string("(: |, |touche )\\?([.,]| :|$)").search(str(n.text)) != null:
+			perdues.append(str(n.text).left(60))
+	_noter(perdues.is_empty(), "après le chat, les touches écrites à l'écran sont celles du joueur %s" % ", ".join(perdues))
 	await _photo("testeur-chat")
 
 
