@@ -63,6 +63,8 @@ var _barres := {}     # arbre (_cle_de_barre) -> barre de sorts
 var _places := {}     # sort rendu -> la case où il était, pour l'y remettre
 var _anciens := {}    # les arbres d'une autre version, gardés tels quels
 var _rendus := false  # des points d'une partie d'avant rendus : leur talent demande un sort qu'elle n'a pas
+## La barre de sorts vient d'être remise à l'ouverture (joueur.gd) : l'annonce le dit, une fois.
+var barre_remise := false
 var _effets := {}     # nom -> Vector2(multiplie, ajoute)
 var _avec_l_arme := {}  # nom -> [colonne de l'arme, Vector2] : seulement avec elle en main
 var _permis: Array = []  # les « permet » des talents pris
@@ -199,6 +201,7 @@ func changement_a_dire() -> bool:
 
 func changement_dit() -> void:
 	_rendus = false
+	barre_remise = false
 	if not _anciens.is_empty():
 		_anciens["dit"] = true
 
@@ -245,6 +248,18 @@ func refus(id: String) -> String:
 	if points_restants() <= 0:
 		return "Plus de point : il en vient un tous les %d niveaux" % int(Catalogue.arbre_talents()["niveaux_par_point"])
 	return ""
+
+
+## Un raccourci d'essai (/facon) : un point dans le premier talent possible de chaque sort de
+## [param id_branche] qu'il ne sait pas. Rien n'est prêté : ses sorts vont dans les cases
+## libres de sa barre. Renvoie les sorts donnés.
+func donner_les_sorts_de(id_branche: String) -> Array:
+	var donnes: Array = []
+	for t: Dictionary in talents(id_branche):
+		var sort: String = t.get("debloque", "")
+		if sort != "" and not _personnage.sorts.a_appris(sort) and refus(t["id"]) == "" and mettre(t["id"]):
+			donnes.append(sort)
+	return donnes
 
 
 ## Prend [param id], à la place de l'autre option du même choix s'il y en a une. Renvoie

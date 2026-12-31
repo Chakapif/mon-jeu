@@ -177,7 +177,8 @@ func prendre() -> String:
 	_combat.facon = self
 	if _combat.bouclier_leve():  # il n'en a pas : celui qui était levé se baisse
 		_combat.interrompre()
-	_donnees.personnage.sorts.preter(talents.barre(reglages()["barre"]))
+	# Rien de prêté : un point par sort qu'il ne sait pas, dans les cases libres de sa barre.
+	_noter("sorts donnés par l'arbre : " + ", ".join(_donnees.talents.donner_les_sorts_de(SYSTEME)))
 	# Avant les signes : ils se posent sur le corps habillé.
 	var tenue := _tenue()
 	_donnees.personnage.equipement.preter(tenue)

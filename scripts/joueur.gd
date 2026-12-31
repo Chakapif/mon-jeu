@@ -847,3 +847,19 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# des bisous, connus seulement maintenant.
 	actualiser_le_style()
 	reprendre_la_longue_vue()
+	_reparer_la_barre()
+
+
+# Une barre vide ou trouée alors que des sorts sont appris (une barre prêtée a pu l'abîmer) :
+# elle est remise, depuis sa dernière bonne copie ou le plus ancien rangement (/barre).
+func _reparer_la_barre() -> void:
+	var avant := personnage.sorts.barre_a_lui()
+	var remis: Array = personnage.sorts.reparer(rangements[0]["barre"] if not rangements.is_empty() else [])
+	if remis.is_empty():
+		return
+	talents.barre_remise = true
+	talents.change.emit()  # l'annonce le dit
+	if is_inside_tree():
+		get_node("/root/Debug").noter("sorts", "barre remise à l'ouverture : %s -> %s" % [
+			", ".join(avant.map(func(id: String) -> String: return id if id != "" else "—")),
+			", ".join(personnage.sorts.barre_a_lui().map(func(id: String) -> String: return id if id != "" else "—"))])
