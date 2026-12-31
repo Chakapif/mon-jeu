@@ -224,6 +224,11 @@ func _cerveau() -> void:
 			_penser("aller à portée des gardes")
 			_marcher(visee.global_position)
 			return
+		# La colline entre eux (le jeu dit « pas de vue ») : il monte jusqu'à le voir.
+		if not _en_vue(visee):
+			_penser("monter jusqu'à voir le garde")
+			_marcher(visee.global_position)
+			return
 		_penser("tirer les gardes")
 		_tirer(visee)
 		return
@@ -313,6 +318,13 @@ func _gardes() -> Array:
 	for b: Node3D in _lieu.buchers:
 		debout.append_array(_gardes_du(b))
 	return debout
+
+
+func _en_vue(e: Node3D) -> bool:
+	var rayon := PhysicsRayQueryParameters3D.create(_heros.global_position + Vector3.UP * 1.4, e.global_position + Vector3.UP * 1.0)
+	rayon.exclude = [_heros.get_rid()]
+	var choc := _heros.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return choc.is_empty() or choc["collider"] == e or choc["collider"] is CharacterBody3D
 
 
 func _compter_les_morts() -> void:
