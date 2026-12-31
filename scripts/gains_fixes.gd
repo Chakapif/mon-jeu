@@ -294,3 +294,45 @@ static func _outils_du_marchand(reputation: int) -> Dictionary:
 		if Outils.rang(cle) > 0:
 			articles[cle] = 1
 	return articles
+
+
+# --- Le coffre de l'aube (grand siège) ---
+
+const SOURCE_AUBE := "coffre:aube"
+
+
+## Ce que propose le coffre de l'aube, sans hasard : la pièce de « coffre:aube », au niveau
+## du héros, en une version par style d'arme (arme, arc, magie : force, agilité,
+## intelligence) ; il en garde une. Une fois par héros : déjà gagnée, rien.
+static func choix_de_l_aube(joueur: Node) -> Array[String]:
+	const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+	var choix: Array[String] = []
+	for trouve: Dictionary in contenu(joueur, SOURCE_AUBE):
+		if not trouve.has("cle"):
+			continue
+		var piece := Butin.objet_possede(trouve["cle"])
+		if not Caracteristiques.actif() or not Butin.a_un_niveau(trouve["cle"]):
+			choix.append(trouve["cle"])
+			continue
+		for tendance: String in versions():
+			var cle := Butin.cle(piece["id"], piece["rarete"], int(piece.get("niveau", 1)), tendance)
+			if cle not in choix:
+				choix.append(cle)
+	if choix.is_empty():
+		_noter(joueur, "coffre de l'aube : déjà gagné par ce héros, il ne propose rien" if deja(joueur, SOURCE_AUBE)
+			else "coffre de l'aube : rien dans les réglages")
+	else:
+		_noter(joueur, "coffre de l'aube : il propose %s, un seul à prendre" % ", ".join(choix))
+	return choix
+
+
+## Les versions d'une pièce, une par style d'arme : les caractéristiques des armes
+## (caracteristiques.json, « armes »), dans leur ordre, sans doublon.
+static func versions() -> Array[String]:
+	const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+	var vues: Array[String] = []
+	for arme: String in Caracteristiques.reglage("armes"):
+		var tendance := str(Caracteristiques.reglage("armes")[arme])
+		if tendance not in vues:
+			vues.append(tendance)
+	return vues
