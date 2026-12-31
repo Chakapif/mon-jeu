@@ -26,6 +26,7 @@ Toutes les montagnes ne se ressemblent pas. Des nains en habitent quelques-unes,
 |---|---|---|
 | Entre Arzour et Iarou, la grande chaîne | des nains : leurs plus grandes salles | des portes de pierre, des fumées, un tunnel du train |
 | Au sud d'Arvance | des nains, qui tirent le métal des chevaliers | des wagonnets, un pont, l'autre tunnel du train |
+| Entre Arvance et les Hrafnar, avec un col | le clan des hauteurs, côté nord. C'est par ce col qu'il descend prendre le blé | des feux de guet, un chemin usé, la vue sur les deux pays |
 | Entre Mornuit et les Hrafnar | plus personne : une salle abandonnée. Les nains sont partis quand ce qui cognait a fini par passer | une porte ouverte de l'intérieur |
 | Entre les Hrafnar et Haeryong | les géants endormis, les Bergbuar. Les nains refusent d'y creuser | des formes trop régulières pour être des rochers |
 | Les fjords des Hrafnar | des bêtes, des aigles, et quelques trolls | des tempêtes, des nids |

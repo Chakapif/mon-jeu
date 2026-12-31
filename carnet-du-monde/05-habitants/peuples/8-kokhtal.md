@@ -23,7 +23,7 @@
 ## La caravane
 Tout ce qui suit est proposé, pas choisi.
 
-- **Son tour** : elle passe par les six régions extérieures, environ 16 km. Au pas, il lui faut un peu plus de deux heures de jeu, sans compter les haltes. Elle campe près d'une ville, puis repart, que le joueur soit là ou non.
+- **Son tour** : elle passe par les six régions extérieures, 16 à 17 km. Au pas, il lui faut un peu plus de deux heures de jeu, sans compter les haltes. Elle campe près d'une ville, puis repart, que le joueur soit là ou non.
 - **Comment on la trouve** : ni menu, ni marqueur. Des traces sur la route, la fumée du camp, ce que racontent les villageois.
 - **Ce qu'elle vend** : ce que la région n'a pas, acheté dans les régions d'avant. Cela dépend de l'endroit où elle est, jamais du hasard.
 - **Ce qui peut lui arriver** : attaquée ou bloquée, elle a du retard ou n'a plus rien. Les prix montent alors en ville.
