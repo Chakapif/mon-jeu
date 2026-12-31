@@ -78,7 +78,9 @@ func montrer(quoi: Array[Node], dire: Callable, au_moins := LOT_MIN) -> void:
 			pire_lot = ", ".join(avant.map(func(un: Array) -> String: return str(un[0].name) if is_instance_valid(un[0]) else "?").slice(0, 6))
 		for un: Array in avant:
 			if is_instance_valid(un[0]):
-				un[0].layers = un[1]
+				# Seul notre calque s'en va : un dessin caché pendant l'image (le chevalier sous le
+				# héros réaliste, heros_visible.gd) reste caché, au lieu de reprendre ses calques d'avant.
+				un[0].layers = (un[0].layers & ~LOT) | (un[1] & LOT)
 				un[0].extra_cull_margin = un[2]
 		fait += lot.size()
 		if ms < VITE_MS:
