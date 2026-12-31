@@ -50,6 +50,7 @@ extends RefCounted
 const Validateur := preload("res://scripts/bdd/validateur.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
 const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
@@ -225,6 +226,9 @@ static func _assurer_chargement() -> void:
 				_systemes[nom] = true
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
+	var de_coulisses := VersionJoueurs.eteindre(_systemes)  # version des joueurs seulement
+	if not de_coulisses.is_empty():
+		print("Catalogue : version des joueurs, éteints : ", ", ".join(de_coulisses))
 	if _systemes.get("objets_realistes", false):
 		ObjetsRealistes.habiller(_objets, _pnjs, _capacites)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la

@@ -5,6 +5,7 @@ extends Node3D
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
@@ -79,6 +80,7 @@ func _enter_tree() -> void:
 		for panneau: String in ["Essais/PanneauEssais", "PanneauEssais"]:  # le second : au grand siège
 			if has_node(panneau):
 				get_node(panneau).free()
+	VersionJoueurs.retirer_coulisses(self)  # version des joueurs seulement : F1, « À tester »
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	Paysage.relever(self)  # d'abord : tout le reste se pose sur ce relief
