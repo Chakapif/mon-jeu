@@ -101,7 +101,8 @@ func _en_l_air() -> void:
 func _mort_entre_les_deux() -> void:
 	await _au_pied()
 	_heros.get_node("CombatJoueur").intouchable = false
-	_personnage().modifier_pv(-100000000)
+	_personnage().definir_pv(0)
+	_verifier(not _personnage().est_vivant(), "le héros est bien mort")
 	await _images(60 * 12)
 	_verifier(not _gagne() and _evenement.memoire.etat.get("morts", []).is_empty(), "le héros meurt entre les deux : rien n'est gagné, les deux dragons reviendront")
 

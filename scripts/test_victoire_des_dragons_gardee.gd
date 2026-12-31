@@ -9,7 +9,7 @@ extends "res://scripts/test_horloge_du_monde.gd"
 ## 3. le héros meurt : la victoire est oubliée. Mêmes outils que test_horloge_du_monde.gd.
 ## Fabriqué : ils meurent par la fonction de /kill. Code 1 si échec.
 
-const VERIFICATIONS := 11  # moins : le test s'est arrêté en route
+const VERIFICATIONS := 12  # moins : le test s'est arrêté en route
 
 
 func _lancer() -> void:
@@ -38,7 +38,8 @@ func _lancer() -> void:
 	print("\n-- 3. Le héros meurt --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte ne se recharge pas : on regarde l'évènement
 	_joueur.personnage.immortel = false
-	_joueur.personnage.modifier_pv(-100000000)
+	_joueur.personnage.definir_pv(0)  # modifier_pv : un répit le protège parfois après l'ouverture
+	_verifier(not _joueur.personnage.est_vivant(), "le héros est bien mort")
 	for i in 60 * 15:
 		await physics_frame
 	_verifier(not _evenement().victoire(), "mort, la victoire est oubliée")
