@@ -19,6 +19,7 @@ signal bascule
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SYSTEME := "clic_ce_qui_est_vise"
@@ -151,6 +152,15 @@ func clic_droit() -> bool:
 	return basculer()
 
 
+## Pourquoi un clic ne la bougerait pas maintenant (refus.gd), "" s'il la bouge.
+func raison_du_refus() -> String:
+	if _mouvement != null and _mouvement.is_running():
+		return "la porte bouge encore"
+	if ouverte and _toujours() and _qui_bloque() != null:
+		return _dire_qui(_qui_bloque())
+	return "quelqu'un est sur le seuil" if ouverte and not _toujours() and _sur_le_seuil() else ""
+
+
 ## Ouvre ou referme. Faux si elle bouge encore, ou si quelqu'un est sur le seuil.
 func basculer() -> bool:
 	if _mouvement != null and _mouvement.is_running():
@@ -220,9 +230,7 @@ func _peut_se_fermer() -> bool:
 	var gene := _qui_bloque()
 	if gene == null:
 		return true
-	var butin := ToucheFouiller.butin_joueur(self)
-	if butin != null:
-		butin.message(_dire_qui(gene))
+	Refus.dire(self, self, _dire_qui(gene))
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("refus", global_position)

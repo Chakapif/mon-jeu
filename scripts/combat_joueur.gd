@@ -423,6 +423,10 @@ func _part_meme_etourdi(id: String) -> bool:
 # Le joueur l'a demandé, il ne part pas : le journal de combat dit pourquoi.
 func _refuser(capacite: Dictionary, pourquoi: String, reste := 0.0) -> bool:
 	get_node("/root/Debug").noter_refus(capacite["id"], pourquoi, reste)
+	# Comme la portée ou la cible : une ligne, qui se remplace au lieu de s'empiler. La
+	# recharge n'en a pas : sa case le montre déjà.
+	if pourquoi == "mana" and _joueur.has_node("Ciblage"):
+		_joueur.get_node("Ciblage").message("Pas assez de mana")
 	return false
 
 
