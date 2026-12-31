@@ -194,7 +194,7 @@
 	"dragonnets": true,
 	"petites_barres": true,
 	"barres_en_haut": true,
-	"barres_plates": false,
+	"barres_plates": true,
 	"noms_au_dessus": true,
 	"touches_du_joueur": true,
 	"cethiel_resculpte": true,
