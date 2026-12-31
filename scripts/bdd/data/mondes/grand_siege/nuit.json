@@ -7,6 +7,8 @@
 	"debout_max": 5,
 	"_debout_max": "Vrais ennemis à la fois, grimpeurs, brutes et chef compris : les plus proches du héros. Cinq, comme avant les renforts : à douze, le joueur moyen perdait la nuit et chaque image coûtait 2 ms de plus. Les autres sont une foule simple (« flot »).",
 	"contre_le_heros_max": 5,
+	"contre_le_heros_s": 6.5,
+	"_contre_le_heros_s": "Un ennemi de plus s'en prend au héros toutes les tant de secondes, comme avant les renforts (un ennemi entrait toutes les 6,5 s). Sans cela, la foule remplace dans la seconde celui qu'il abat, et le joueur moyen ne respire jamais. Celui qu'il frappe se retourne toujours. Choix provisoire.",
 	"_contre_le_heros_max": "De ces vrais ennemis, combien s'en prennent au héros à la fois (mission.gd, peut_poursuivre) : les autres montent aux murs, entrent, frappent nos soldats et nos portes ; celui que le héros frappe se retourne quand même. Deux au plus lèvent leur arme ensemble (« coups », tours_s). Les brutes et leur chef sont à part. Choix d'essai, à revoir.",
 	"flot": {
 		"dedans_max": 36, "gardees": 0, "vrai_m": 25, "marge_m": 5, "echange_s": 0.15,

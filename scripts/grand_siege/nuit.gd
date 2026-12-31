@@ -659,7 +659,10 @@ func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
 	ennemi.collision_mask &= ~Calques.PERSONNAGES
 
 
-## Peu à la fois contre le héros (« contre_le_heros_max ») : les autres montent, entrent et
+var _contre_lui_des := 0.0   # l'heure où un de plus peut s'en prendre au héros
+
+
+## Peu à la fois contre le héros (« contre_le_heros_max »), et un de plus toutes les « contre_le_heros_s » : les autres montent, entrent et
 ## frappent nos soldats et nos portes. Celui que le héros frappe se retourne quand même.
 func _peut_poursuivre(ennemi: CharacterBody3D) -> bool:
 	var contre := 0
@@ -667,6 +670,10 @@ func _peut_poursuivre(ennemi: CharacterBody3D) -> bool:
 		if e != ennemi and e.is_physics_processing() and (e.marche == null or e.marche.has_method("en_poursuite") and e.marche.en_poursuite()):
 			contre += 1
 	if contre < int(reglages["contre_le_heros_max"]):
+		# Un de plus à la fois, pas tous d'un coup : celui qu'il abat n'est pas remplacé dans la seconde.
+		if heure < _contre_lui_des and heure > _contre_lui_des - float(reglages["contre_le_heros_s"]):
+			return false
+		_contre_lui_des = heure + float(reglages["contre_le_heros_s"])
 		return true
 	if not ennemi.has_meta("laisse_le_heros"):  # une fois chacun
 		ennemi.set_meta("laisse_le_heros", true)
