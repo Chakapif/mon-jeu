@@ -194,14 +194,18 @@ func _cliquer_depuis(zone: Area3D, ici: Vector3) -> String:
 # L'œil comme la caméra du jeu (camera_rig.gd) : 5 m derrière la tête, un peu au-dessus, tourné
 # vers ce qu'on vise, ramené devant le mur qu'il rencontrerait (son bras ne touche que DECOR).
 func _placer_l_oeil(ici: Vector3, vise: Vector3) -> void:
+	_oeil.global_position = _ou_l_oeil(ici, vise)
+	_oeil.look_at(vise)
+	_oeil.make_current()
+
+
+func _ou_l_oeil(ici: Vector3, vise: Vector3) -> Vector3:
 	var tete := ici + Vector3.UP * 1.6
 	var sens := Vector3(vise.x - tete.x, 0.0, vise.z - tete.z).normalized()
 	var bras := (-sens * 5.0 + Vector3.UP * 1.8).normalized() * 5.0
 	var rayon := PhysicsRayQueryParameters3D.create(tete, tete + bras, Calques.DECOR, [_heros.get_rid()])
 	var mur := root.get_world_3d().direct_space_state.intersect_ray(rayon)
-	_oeil.global_position = tete + bras if mur.is_empty() else (mur["position"] as Vector3) - bras.normalized() * 0.2
-	_oeil.look_at(vise)
-	_oeil.make_current()
+	return tete + bras if mur.is_empty() else (mur["position"] as Vector3) - bras.normalized() * 0.2
 
 
 func _clic_droit() -> void:
@@ -319,7 +323,8 @@ func _places(zone: Area3D) -> Array[Vector3]:
 			_heros.global_position = ici
 			if _heros.test_move(_heros.global_transform, Vector3.ZERO, null, 0.001, false):
 				continue
-			var mur := espace.intersect_ray(PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 1.6, vise, Calques.OBSTACLES))
+			# Vu de l'œil : derrière un tertre, le clic touche le tertre, et c'est juste.
+			var mur := espace.intersect_ray(PhysicsRayQueryParameters3D.create(_ou_l_oeil(ici, vise), vise, Calques.OBSTACLES, [_heros.get_rid()]))
 			if not mur.is_empty() and (mur["position"] as Vector3).distance_to(vise) > maxf(taille.x, taille.z) * 0.6 + 0.4:
 				continue
 			trouvees.append(ici)
