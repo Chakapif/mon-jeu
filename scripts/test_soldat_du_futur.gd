@@ -393,7 +393,7 @@ func _tester_les_degats() -> void:
 	boss.add_to_group("boss")
 	for n: int in [1, 10, 30, 60]:
 		heros.definir_niveau(n)
-		var pv := _soldat.vie_d_un_squelette()
+		var pv: float = _soldat.vie_d_un_squelette()
 		var balle: int = _soldat.degats_d_une_balle(ordinaire, false, 10.0)
 		var a_la_tete: int = _soldat.degats_d_une_balle(ordinaire, true, 10.0)
 		print("        niveau %d : squelette %.0f PV ; carabine %d par balle, %d au corps, %d à la tête ; contre un boss %d par balle, %.0f par seconde" % [
