@@ -44,6 +44,8 @@ var _vues := {}
 var _fuite: Variant = null
 var _devant := ""
 var _parade := -1.0
+var _tente_a := -1.0
+var _reste_min := 1.0
 var _salve_vue: Node = null
 var _vu_a := 0.0
 var _appat: Variant = null
@@ -137,6 +139,7 @@ func _se_battre(cle: String) -> String:
 		if not _vivant():
 			break
 		_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+		_reste_min = minf(_reste_min, float(boss.personnage.obtenir_pv()) / maxf(boss.pv_max, 1.0))
 		_cerveau()
 		if _temps - _derniere_ligne >= 15.0:
 			_derniere_ligne = _temps
@@ -147,7 +150,7 @@ func _se_battre(cle: String) -> String:
 	if _duel.coups.joueur_touche.is_connected(_sur_coup):
 		_duel.coups.joueur_touche.disconnect(_sur_coup)
 	var gagne: bool = not is_instance_valid(boss) or not boss.est_vivant() or _etape_passee(cle)
-	var reste := 0.0 if gagne else float(boss.personnage.obtenir_pv()) / maxf(boss.pv_max, 1.0)
+	var reste := 0.0 if gagne else _reste_min  # sa vie la plus basse : à la mort du héros, elle se soigne
 	var coups := 0
 	for a in _pris:
 		coups += int(_pris[a])
@@ -282,23 +285,37 @@ func _voie_vers(vers: Vector3) -> Vector3:
 # --- Ce qu'il fait, avec les mains ---------------------------------------------------------
 
 # Les runes dorées : il pare (blocage) juste avant l'impact, tourné vers elle.
+# Les runes dorées suivent le héros et touchent à coup sûr ; pendant l'or plein (« fenetre_s »),
+# un dash les fait passer à côté, un bouclier levé les renvoie (salve_doree.gd). Il dashe
+# d'abord (deux secondes de recharge ; la parade d'une arme à deux mains en a 38), une fois par
+# salve ; si le dash n'est pas parti dans les trois images, il lève sa garde.
 func _parer_les_runes() -> bool:
 	if not Catalogue.systeme_actif("runes_a_parer"):
 		return false
 	for runes: Node in _arbre.get_nodes_in_group(&"runes_boss"):
 		if runes.doree == null or not runes.salve_en_cours():
 			continue
+		var fenetre: float = runes.doree.reglage("fenetre_s")
 		if _salve_vue != runes or runes._salve_dans > _vu_a:
 			_salve_vue = runes
-			var fenetre: float = runes.doree.reglage("fenetre_s")
-			_parade = clampf(_hasard.randfn(fenetre * 0.75, 0.04), 0.1, fenetre - 0.03)
+			_parade = clampf(_hasard.randfn(fenetre * 0.6, 0.04), 0.06, fenetre - 0.03)
+			_tente_a = -1.0
 		_vu_a = runes._salve_dans
-		if runes._salve_dans <= _parade and not _combat.bouclier_leve() and not _combat.en_dash():
-			if _mains.lancer("blocage"):
+		if runes._salve_dans <= _parade:
+			if _tente_a < 0.0:
+				_tente_a = _temps
+				if _mains.lancer("dash"):
+					_dashs += 1
+					_noter("runes dorées : dash, %.2f s avant l'impact" % runes._salve_dans)
+				elif _mains.lancer("blocage"):
+					_blocages += 1
+					_noter("runes dorées : blocage (dash pas prêt), %.2f s avant l'impact" % runes._salve_dans)
+			elif _temps - _tente_a > 0.05 and not _combat.en_dash() and not _combat.bouclier_leve() and _mains.lancer("blocage"):
 				_blocages += 1
-				_noter("runes dorées : blocage, %.2f s avant l'impact" % runes._salve_dans)
+				_noter("runes dorées : le dash n'est pas parti, blocage, %.2f s avant l'impact" % runes._salve_dans)
 			return true
-		if _parade > 0.0 and runes._salve_dans <= runes.doree.reglage("fenetre_s") + 0.25:
+		# Il garde ses mains libres juste avant : un geste en cours retarderait la réponse.
+		if runes._salve_dans <= fenetre + 0.25:
 			_esquiver()
 			return true
 		return false
@@ -328,16 +345,17 @@ func _esquiver() -> bool:
 	if _fuite == null:
 		return false
 	_mains.aller_vers(_fuite)
-	_mains.tourner_vers(_duel.cethiel.global_position)
+	var vers: Vector3 = ((_fuite as Vector3) - ici) * Vector3(1, 0, 1)
 	var presse := dangers.any(func(z: Array) -> bool:
 		return z[1].call(ici) and z[2] < Bulle.distance_a_plat(_fuite, ici) / 10.0 + 0.1)
-	if presse or brule:
-		# Le dash part devant le héros : seulement si la sortie est devant lui.
-		var vers: Vector3 = ((_fuite as Vector3) - ici) * Vector3(1, 0, 1)
-		if vers.length() > 0.5 and vers.normalized().dot(_combat._devant()) > 0.7 and _mains.lancer("dash"):
+	var derriere: bool = vers.length() > 0.3 and absf(_mains.devant().signed_angle_to(vers, Vector3.UP)) > deg_to_rad(110.0)
+	if presse or brule or derriere:
+		# Pressé ou la sortie derrière lui : il se tourne vers elle (le dash part sur son cap).
+		_mains.tourner_vers(_fuite)
+		if (presse or brule) and vers.length() > 0.5 and vers.normalized().dot(_mains.devant()) > 0.7 and _mains.lancer("dash"):
 			_dashs += 1
-		elif presse and _mains.lancer("blocage"):
-			_blocages += 1  # trop tard pour courir : il se protège
+	else:
+		_mains.tourner_vers(_duel.cethiel.global_position)
 	return true
 
 
