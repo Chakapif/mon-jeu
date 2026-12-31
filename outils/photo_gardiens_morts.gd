@@ -63,6 +63,13 @@ func _une_bete(id: String, camera: Camera3D) -> void:
 	print("[photo] %s : corps à %.2f m du sol au plus bas, %d %% du corps à moins de %d cm du sol" % [
 		id, bas[0].y - _sol_sous(bas[0], bete), roundi(_part_au_sol(bete) * 100.0), roundi(PRES_DU_SOL * 100.0)])
 	_joueur.visible = false  # hors de la photo, sans quitter l'île
+	# L'herbe haute (des MultiMesh) cache le corps à hauteur du sol : retirée de la photo, pas du sol.
+	var caches: Array[MultiMeshInstance3D] = []
+	for herbe: MultiMeshInstance3D in current_scene.find_children("*", "MultiMeshInstance3D", true, false):
+		if herbe.visible and not bete.is_ancestor_of(herbe):
+			herbe.visible = false
+			caches.append(herbe)
+	print("[photo] %s : %d paquets d'herbe retirés de la photo" % [id, caches.size()])
 	var cote := Vector3.RIGHT.rotated(Vector3.UP, bete.modele_racine.global_rotation.y)
 	var face := cote.cross(Vector3.UP)
 	for vue: Array in [["cote", cote], ["face", face]]:
@@ -71,6 +78,8 @@ func _une_bete(id: String, camera: Camera3D) -> void:
 		camera.look_at_from_position(ou, Vector3(milieu.x, sol + 0.3, milieu.z))
 		camera.current = true
 		await _prendre("%s-%s" % [id, vue[0]])
+	for herbe in caches:
+		herbe.visible = true
 	_joueur.visible = true
 
 
