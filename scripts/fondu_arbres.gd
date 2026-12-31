@@ -181,11 +181,7 @@ func _ranger_les_nouveaux() -> void:
 			continue
 		# Les arbres de nature.gd se plantent par étapes, souvent après l'ouverture : ils
 		# s'effacent comme les autres dès qu'ils arrivent.
-		if arrive is MultiMeshInstance3D and String(arrive.name).begins_with("Arbres_") \
-				and arrive.multimesh != null and arrive.multimesh.mesh != null:
-			_retenir(arrive.multimesh.mesh)
-			_a_regler = true
-		else:
+		if not _de_la_nature(arrive):
 			_ranger(arrive)
 	_arrives.clear()
 
@@ -422,11 +418,34 @@ func _chercher() -> void:
 			_retenir(maillage.mesh)
 	for paquet: MultiMeshInstance3D in scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		_retenir(paquet.multimesh.mesh)
-	_regler()
 	for maillage: GeometryInstance3D in scene.find_children("*", "GeometryInstance3D", true, false):
-		if maillage is MeshInstance3D or maillage is MultiMeshInstance3D:
+		if maillage is MeshInstance3D or maillage is MultiMeshInstance3D and not _de_la_nature(maillage):
 			_ranger(maillage)
+	_regler()
 	get_tree().node_added.connect(_arrive)
+
+
+## Un paquet de nature.gd, qui couvre toute la carte : un arbre (« Arbres_… ») et un buisson
+## (shader des arbres) s'effacent près de la caméra comme les arbres ; un caillou (petit, shader
+## des rochers) aussi, par une copie tramée de sa matière. Les gros rochers restent sans trou.
+func _de_la_nature(noeud: Node) -> bool:
+	var paquet := noeud as MultiMeshInstance3D
+	if paquet == null or paquet.multimesh == null or paquet.multimesh.mesh == null:
+		return false
+	var nom := String(paquet.name)
+	if not (nom.begins_with("Arbres_") or nom.begins_with("Nature_")):
+		return false
+	var forme := paquet.multimesh.mesh
+	var matiere := forme.surface_get_material(0) as ShaderMaterial
+	if nom.begins_with("Arbres_") or matiere != null and _a_ses_bornes(matiere):
+		_retenir(forme)
+	elif matiere != null and paquet.material_override == null and _trame_possible(matiere.shader) \
+			and forme.get_aabb().get_longest_axis_size() < Catalogue.reglage("decor_petit_m") * 0.5:
+		var copie := _copie_qui_s_efface(matiere)
+		paquet.material_override = copie
+		materiaux.append(copie)
+	_a_regler = true
+	return true
 
 
 func _est_un_arbre(noeud: Node) -> bool:
