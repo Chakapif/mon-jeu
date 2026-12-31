@@ -75,6 +75,7 @@ func _montrer(etape: Dictionary) -> void:
 	var depuis := Vector3(_joueur.global_position.x, 0.0, _joueur.global_position.z)
 	var vers := (but - depuis).normalized() if depuis.distance_to(but) > 1.0 else Vector3.FORWARD
 	_joueur.global_position = _sol(but - vers * RECUL_M) + Vector3.UP * 0.2
+	await _preparer_le_pays(_joueur.global_position)
 	_joueur.velocity = Vector3.ZERO
 	_joueur.cap = atan2(vers.x, vers.z)
 	_joueur.camera_rig.rotation.y = _joueur.cap + PI
@@ -88,6 +89,16 @@ func _montrer(etape: Dictionary) -> void:
 	root.get_texture().get_image().save_jpg(chemin, 0.8)
 	RenderingServer.render_loop_enabled = false
 	print("photo_etapes : %s" % chemin)
+
+
+# De l'autre côté de la porte de guerre : tout le pays, tout de suite, puis le héros sur son sol.
+func _preparer_le_pays(ici: Vector3) -> void:
+	for pays: Node3D in get_nodes_in_group("pays_voisins"):
+		if pays.chez_lui(ici):
+			pays.etre_pret(ici)
+			await physics_frame
+			await physics_frame
+			_joueur.global_position = _sol(ici) + Vector3.UP * 0.2
 
 
 func _sol(point: Vector3) -> Vector3:

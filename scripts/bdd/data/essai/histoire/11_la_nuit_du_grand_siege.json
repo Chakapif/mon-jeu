@@ -1,10 +1,196 @@
 {
-	"_etat": "jouable, premier jet (agent histoire-acte2b) : partir.gd mène au vrai siège ; nuit_de_la_gorge.gd ajoute à la nuit (scripts/grand_siege, agent siege) ceux qui sont là ou pas, les relevés des mercenaires et de Thibault, Gaspard et la poterne, Roland qui prend le coup ; graver.gd fait graver son nom à l'aube puis ramène le héros. Après la nuit : apres_la_nuit.gd (Isaure vend tout, Thibault entraîne s'il vit). Choix provisoires. Avec le siège en deux temps, partir.gd passe par siege.partir() (l'état du château suit dans la gorge). Rien n'y dépend des feux d'alarme : la charge de l'aube vient toujours (fosse-du-siege).",
+	"_etat": "jouable, premier jet (agent histoire-acte2b) : vers_la_gorge.gd passe par le défilé, le gué des reines (trois réfugiés, les portions de Gaspard) et le seuil de la plaine aux sabres ; seuils.gd (décor) dit une phrase devant les seuils et les repères du pays, sans y obliger ; coffre_du_matin.gd attend le coffre de l'aube. Place gardée au village et à l'abbaye du pays : entre « gue » et « sabres ». Puis partir.gd mène au vrai siège ; nuit_de_la_gorge.gd ajoute à la nuit (scripts/grand_siege, agent siege) ceux qui sont là ou pas, les relevés des mercenaires et de Thibault, Gaspard et la poterne, Roland qui prend le coup ; graver.gd fait graver son nom à l'aube puis ramène le héros. Après la nuit : apres_la_nuit.gd (Isaure vend tout, Thibault entraîne s'il vit). Choix provisoires. Avec le siège en deux temps, partir.gd passe par siege.partir() (l'état du château suit dans la gorge). Rien n'y dépend des feux d'alarme : la charge de l'aube vient toujours (fosse-du-siege).",
 	"titre": "La nuit du grand siège",
 	"acte": 2,
 	"lieu": "la gorge",
 	"niveau": 30,
+	"decor": [
+		{
+			"script": "res://scripts/histoire_acte2b/seuils.gd",
+			"si": {
+				"fait:10b_les_sept_feux": true
+			},
+			"marge_m": 12.0,
+			"phrases": {
+				"portail_sabres": "Des lames plantées par milliers. Aucune n'est rouillée.",
+				"portail_labyrinthe": "Un couloir de pierre qui descend. Quelque chose y marche, lourdement.",
+				"portail_livre": "Une tombe pour un livre. La porte n'a pas de serrure.",
+				"portail_gnipa": "Une gueule de glace. Il en sort un souffle chaud.",
+				"portail_cedres": "Des arbres plus vieux que les morts. Aucun oiseau.",
+				"portail_ys": "Des marches qui descendent dans la mer. L'eau sonne, au fond.",
+				"colosse": "Une reine enchaînée à sa propre ville.",
+				"nornes": "Onze pierres debout. Il y en avait douze.",
+				"phare": "Un phare éteint. Personne n'a dit pourquoi.",
+				"epaves": "Des coques, retournées. Aucun nom dessus.",
+				"cascade": "L'eau tombe du glacier sans un bruit.",
+				"gare_plateau": "Le haut plateau. D'ici on voit tout le pays, et rien n'y bouge.",
+				"carriere": "On a pris la pierre ici, pour tous les murs.",
+				"charnier": "On n'a pas eu le temps de creuser.",
+				"futaie": "Des troncs fendus, tous du même côté."
+			}
+		}
+	],
 	"etapes": [
+		{
+			"id": "defile",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : le défilé",
+			"exemple": "[histoire] passage : le défilé",
+			"journal": "Passe la porte de guerre et le défilé, jusqu'au gué.",
+			"reglages": {
+				"mode": "passer",
+				"pres_m": 14.0,
+				"passage": "le défilé"
+			},
+			"lieu": [
+				-75,
+				0,
+				-318
+			],
+			"ou": "au gué, entre les deux reines de pierre",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "La porte de guerre s'ouvre. La gorge est derrière, au bout du défilé.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Deux reines de pierre, voilées. L'eau leur passe entre les pieds.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Au large, une montagne fume. De l'autre côté, un pic que rien n'a jamais fondu.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "gue",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : les réfugiés du gué",
+			"exemple": "[histoire] passage : les réfugiés du gué",
+			"journal": "Des gens attendent autour d'un feu, passé le gué.",
+			"reglages": {
+				"mode": "gue",
+				"pres_m": 5.0,
+				"feu": [
+					0,
+					0
+				],
+				"figurants": [
+					{
+						"pnj": "captif_du_nord",
+						"a": [
+							2.0,
+							0.6
+						],
+						"cap": -110
+					},
+					{
+						"pnj": "captif_du_nord",
+						"a": [
+							-1.6,
+							1.4
+						],
+						"cap": 130
+					},
+					{
+						"pnj": "captif_du_nord",
+						"a": [
+							-0.4,
+							-2.0
+						],
+						"cap": 10
+					}
+				],
+				"portions": [
+					"pain",
+					"viande_sechee",
+					"fromage"
+				],
+				"partage": [
+					{
+						"qui": "",
+						"texte": "Ils mangent sans parler. L'un d'eux garde sa part pour plus tard.",
+						"voix": ""
+					}
+				],
+				"rien": [
+					{
+						"qui": "",
+						"texte": "Tu n'as rien pour eux. Ils ne demandent pas.",
+						"voix": ""
+					}
+				],
+				"passage": "les réfugiés du gué"
+			},
+			"lieu": [
+				-66,
+				0,
+				-348
+			],
+			"ou": "de l'autre côté du gué, près du feu",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Un des nôtres est parti devant. Vers la plaine aux sabres.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Il y a des portes, dans ce pays. Six. On n'en ouvre aucune.",
+					"voix": ""
+				}
+			]
+		},
+		{
+			"id": "sabres",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
+			"trace": "\\[histoire\\] passage : l'homme aux sabres",
+			"exemple": "[histoire] passage : l'homme aux sabres",
+			"journal": "Un homme est parti devant, vers la plaine aux sabres.",
+			"reglages": {
+				"mode": "corps",
+				"pres_m": 9.0,
+				"figurants": [
+					{
+						"pnj": "captif_du_nord",
+						"a": [
+							3.0,
+							4.0
+						],
+						"couche": true,
+						"cap": 40
+					}
+				],
+				"passage": "l'homme aux sabres"
+			},
+			"lieu": [
+				-179,
+				0,
+				-351
+			],
+			"ou": "devant la plaine aux sabres",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il est couché devant le seuil. Son fourreau est vide.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Des torches, en bas. La gorge n'attendra pas.",
+					"voix": ""
+				}
+			]
+		},
 		{
 			"id": "route",
 			"type": "script",
@@ -16,11 +202,11 @@
 				"attente_s": 3.0
 			},
 			"lieu": [
-				-75,
+				-179,
 				0,
-				-203
+				-351
 			],
-			"ou": "à la porte de guerre, là où tu es : le chemin de la gorge part d'ici",
+			"ou": "là où tu es : le chemin de la gorge descend d'ici",
 			"ici": true
 		},
 		{
@@ -166,6 +352,25 @@
 				-203
 			],
 			"ou": "dans la gorge, là où tu es",
+			"ici": true
+		},
+		{
+			"id": "coffre",
+			"sur_la_carte": "grand_siege",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/coffre_du_matin.gd",
+			"trace": "\\[histoire\\] passage : coffre de l'aube",
+			"exemple": "[histoire] passage : coffre de l'aube, vidé",
+			"journal": "Un coffre, au pied de la grande salle. Un seul objet est pour toi.",
+			"reglages": {
+				"sans_coffre_s": 6.0
+			},
+			"lieu": [
+				-75,
+				0,
+				-203
+			],
+			"ou": "au pied de la grande salle, là où tu es",
 			"ici": true
 		},
 		{
