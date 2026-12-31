@@ -109,7 +109,7 @@ func fin(p, _etape: Dictionary) -> void:
 		_vers_la_mer(p)
 		await p.physics_frame
 	# De l'eau à la terre ferme, droit vers la côte.
-	while heros_vivant(p) and p._joueur.global_position.x < _attente.x + 4.0 and p._temps - depuis < 40.0:
+	while heros_vivant(p) and p._joueur.global_position.x < _attente.x and p._temps - depuis < 40.0:
 		_marcher(p, p._joueur.global_position + Vector3(10.0, 0.0, 0.0))
 		await p.physics_frame
 	lacher(p)

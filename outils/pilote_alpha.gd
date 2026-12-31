@@ -1393,6 +1393,7 @@ func _descendre_du_phare(vers: Vector3) -> void:
 	var pv: int = _personnage().obtenir_pv()
 	var haut := la.y
 	var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
+	_touche(KEY_SHIFT, true)  # il marche : en courant, la vue ne tourne pas assez vite pour la rampe
 	if la.y > float(phare.hauteur) - 0.6:
 		# Sur la dalle : autour du foyer, à mi-rayon, jusqu'en face du palier ; le palier ; puis le
 		# premier pas de la descente. Tourné d'abord, W ensuite : la rampe a 1,5 m de large.
@@ -1402,27 +1403,39 @@ func _descendre_du_phare(vers: Vector3) -> void:
 			for i in 4:
 				var b := lerp_angle(ici, fin + 0.3, (i + 1) / 4.0)
 				points.append(Vector3(cos(b), 0.0, sin(b)) * 2.4)
-		points.append(Vector3(cos(fin + 0.3), 0.0, sin(fin + 0.3)) * (R - 0.2))
-		points.append(Vector3(cos(fin - 0.1), 0.0, sin(fin - 0.1)) * (R - 0.1))
+		points.append(Vector3(cos(fin + 0.25), 0.0, sin(fin + 0.25)) * (R - 0.2))
+		points.append(Vector3(cos(fin - 0.1), 0.0, sin(fin - 0.1)) * R)
 		for point in points:
 			var t0 := _temps
-			while _temps - t0 < 4.0 and not _fini_sur_mort and _heros_la():
+			while _temps - t0 < 6.0 and not _fini_sur_mort and _heros_la():
 				la = phare.to_local(_joueur.global_position)
 				var vers_point := Vector3(point.x - la.x, 0.0, point.z - la.z)
-				if vers_point.length() < 0.5:
+				if vers_point.length() < 0.3:
 					break
 				_avancer_tourne(phare.global_transform.basis * vers_point)
 				await physics_frame
-	while _temps - depuis < 60.0 and not _fini_sur_mort and _heros_la():
+	var plus_bas := INF
+	var plus_bas_a := _temps
+	while _temps - depuis < 90.0 and not _fini_sur_mort and _heros_la():
 		la = phare.to_local(_joueur.global_position)
 		var a_plat := Vector2(la.x, la.z).length()
 		if la.y < 0.8 or a_plat > R + 2.0:
 			break
 		var angle := atan2(la.z, la.x)
-		# Un point de la rampe 1,2 m plus bas sur l'hélice.
-		var b := angle - 1.2 / R
-		_avancer_tourne(phare.global_transform.basis * (Vector3(cos(b), 0.0, sin(b)) * (R - 0.1) - Vector3(la.x, 0.0, la.z)))
+		# Un point de la rampe 1 m plus bas sur l'hélice, un peu au-delà du milieu : contre la tour,
+		# le rebord du haut est plus raide.
+		var b := angle - 1.0 / R
+		_avancer_tourne(phare.global_transform.basis * (Vector3(cos(b), 0.0, sin(b)) * (R + 0.1) - Vector3(la.x, 0.0, la.z)))
+		if la.y < plus_bas - 0.1:
+			plus_bas = la.y
+			plus_bas_a = _temps
+		elif _temps - plus_bas_a > 3.0:
+			plus_bas_a = _temps
+			_noter("rampe, descente : rien perdu en 3 s, à %.2f m, %.2f m du centre, angle %.0f°, cap %.2f, W %s, devant : %s" % [la.y, a_plat,
+				rad_to_deg(angle), float(_joueur.get("cap")), str(_voulues.get(KEY_W, false)), _obstacle_vers(phare.to_global(Vector3(cos(b), la.y / R, sin(b)) * R))])
+			await _appuyer(KEY_SPACE)
 		await physics_frame
+	_touche(KEY_SHIFT, false)
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
 	_sur_la_rampe = false
@@ -3037,6 +3050,9 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 				balise.queue_free()
 				_vers_l_entree = false
 				await _ouvrir_une_porte_proche()
+	if _traversee != "" and _module_joue == "" and not _au_retour and is_instance_valid(cible) and _distance(cible) > 400.0:
+		await _rentrer_du_monde()
+		cible = _retrouve(cible, id_suivi)
 	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
 		if _distance(cible) > 60.0 and _part_de_vie() < 0.95 and _ennemi_a_ses_trousses(25.0) == null \
@@ -3688,13 +3704,16 @@ func _orienter(vers: Vector3) -> bool:
 # On y entre en marchant dedans, sans rien confirmer. Un joueur les voit et les contourne
 # (045036 : au niveau 3, revenu vers le départ, le pilote est entré dans celui du Sorcier, en
 # (-8, 118), et y est mort). Lus dans le jeu : le lieu vivant « sorcier » (retour_du_sorcier.gd)
-# et tous les passages ouverts (boss_final/ossature/passage.gd et ses héritiers). Le train et le
+# les portes que Morvan laisse dans la cour après la quête 12 (portails_de_morvan.gd : 045168,
+# entré dans le labyrinthe en allant au marché ; elles changent de place, relues quatre fois par
+# seconde), et tous les passages ouverts (boss_final/ossature/passage.gd et ses héritiers). Le train et le
 # navire demandent un geste : ils n'en sont pas.
 
 const DEPLACEMENTS := [KEY_W, KEY_S, KEY_Q, KEY_E]
-const PORTAIL_DETOUR_M := 4.5   # sa marge en marchant, au-delà de la demi-largeur du portail
-const PORTAIL_GARDE_M := 2.5    # plus près, quoi qu'il fasse, il s'en écarte d'abord
+const PORTAIL_DETOUR_M := 3.5   # sa marge en marchant, au-delà du bord de ce qui l'emporte
+const PORTAIL_GARDE_M := 1.7    # plus près, quoi qu'il fasse, il s'en écarte d'abord
 const PORTAIL_ROULADE_M := 14.0 # pas de roulade ni de dash à moins
+var _portes_de_morvan: Array = []
 var _passages: Array = []       # les passages posés sur la carte (node_added)
 var _voulues := {}              # touche de déplacement -> voulue tenue
 var _garde_du_portail = null    # le portail dont il s'écarte en ce moment
@@ -3706,9 +3725,11 @@ var _ecarts_portail := 0
 func _sur_noeud_ajoute(n: Node) -> void:
 	if n is Node3D and n.has_signal(&"traverse") and "verrouille" in n and "ouvert" in n:
 		_passages.append(n)
+	elif n.has_method(&"ouvrir_ceux_qui_peuvent"):
+		_portes_de_morvan.append(n)
 
 
-## [nœud, demi-largeur] des portails qu'il ne doit pas traverser maintenant. Celui que l'étape
+## [nœud, demi-largeur de ce qui l'emporte] des portails qu'il ne doit pas traverser maintenant. Celui que l'étape
 ## demande (son repère est à moins de 10 m, ou un module joue) n'en est pas, sauf celui du
 ## Sorcier, qu'aucune étape ne demande ; dans un autre monde, le portail du retour non plus.
 func _portails_a_eviter() -> Array:
@@ -3718,10 +3739,17 @@ func _portails_a_eviter() -> Array:
 	_portails_lus = []
 	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
 		if lieu.get("_ouvert") == true and lieu.get("portail") is Node3D and lieu.has_method("dans_le_portail") and lieu.portail.is_inside_tree():
-			_portails_lus.append([lieu.portail, float(lieu.portail.largeur) / 2.0])
-	_passages = _passages.filter(func(n: Variant) -> bool: return is_instance_valid(n))
+			_portails_lus.append([lieu.portail, float(lieu.portail.largeur) * 0.4])
 	var ailleurs: Node = current_scene.get_node_or_null("PassageMonde") if current_scene != null else null
-	if _module_joue != "" or ailleurs != null and str(ailleurs.get("nom")) != "":
+	var dans_un_monde: bool = ailleurs != null and str(ailleurs.get("nom")) != ""
+	_portes_de_morvan = _portes_de_morvan.filter(func(n: Variant) -> bool: return is_instance_valid(n))
+	if _module_joue == "" and not dans_un_monde:
+		for n: Node in _portes_de_morvan:
+			for porte: Dictionary in n.get("portails"):
+				if bool(porte.get("ouvert", false)) and is_instance_valid(porte.get("noeud")) and porte["noeud"].is_inside_tree():
+					_portails_lus.append([porte["noeud"], float(porte["noeud"].largeur) * 0.4])
+	_passages = _passages.filter(func(n: Variant) -> bool: return is_instance_valid(n))
+	if _module_joue != "" or dans_un_monde:
 		return _portails_lus
 	var but := get_first_node_in_group("but_histoire") as Node3D
 	if but != null and _histoire != null and is_instance_valid(_histoire) and _est_en_chemin(_histoire.deroulement.etape_en_cours()):
@@ -3729,8 +3757,35 @@ func _portails_a_eviter() -> Array:
 	for n: Node3D in _passages:
 		if n.is_inside_tree() and n.is_visible_in_tree() and bool(n.ouvert) and not bool(n.verrouille) \
 				and (but == null or not but.is_inside_tree() or but.global_position.distance_to(n.global_position) > 10.0):
-			_portails_lus.append([n, float(n.largeur) / 2.0])
+			_portails_lus.append([n, float(n.largeur) * 0.4])
 	return _portails_lus
+
+
+## Les lieux où quelqu'un attend qu'on le réveille (le roi du tumulus, le gardien des orages, la
+## messe), hors de leur quête : [nœud, rayon, vrai]. Un joueur en fait le tour (045121 : revenu du
+## navire par le tumulus, F devant un corps, la couronne en main, tué par le roi en 14 s).
+const REPAIRES := {"tumulus": "09_", "orages": "07_", "eglise_noire": "06_"}
+var _repaires_lus: Array = []
+var _repaires_lus_a := -10.0
+
+
+func _repaires_a_eviter() -> Array:
+	if absf(_temps - _repaires_lus_a) < 2.0:
+		return _repaires_lus.filter(func(p: Array) -> bool: return is_instance_valid(p[0]) and p[0].is_inside_tree())
+	_repaires_lus_a = _temps
+	_repaires_lus = []
+	if _module_joue != "":
+		return _repaires_lus
+	for lieu: Node in get_nodes_in_group(&"lieux_vivants"):
+		var id := str(lieu.get("id"))
+		if REPAIRES.has(id) and not _cle_en_cours.begins_with(REPAIRES[id]) and lieu is Node3D and lieu.is_inside_tree():
+			_repaires_lus.append([lieu, float(lieu.fiche.get("rayon_m", 20.0)), true])
+	return _repaires_lus
+
+
+func _dans_un_repaire(ou: Vector3) -> bool:
+	return _repaires_a_eviter().any(func(p: Array) -> bool:
+		return Vector2(ou.x - p[0].global_position.x, ou.z - p[0].global_position.z).length() < p[1] + 1.0)
 
 
 ## Du portail au héros, à plat.
@@ -3746,10 +3801,17 @@ func _contourner_les_portails(vers: Vector3) -> Vector3:
 	if plat.length() < 0.05:
 		return vers
 	var sens := plat.normalized()
-	for p: Array in _portails_a_eviter():
+	var bout := Vector2(_joueur.global_position.x, _joueur.global_position.z) + plat
+	var portails := _portails_a_eviter() + _repaires_a_eviter()
+	portails.sort_custom(func(a: Array, b: Array) -> bool: return _a_plat_de(a[0]).length() < _a_plat_de(b[0]).length())
+	for p: Array in portails:
 		if absf(p[0].global_position.y - _joueur.global_position.y) > 12.0:
 			continue
-		var marge: float = p[1] + PORTAIL_DETOUR_M
+		# Ce qu'il cherche est tout près du portail (un étal) : la marge se serre, sans y toucher.
+		var du_but := bout.distance_to(Vector2(p[0].global_position.x, p[0].global_position.z))
+		var marge: float = clampf(du_but - 0.3, p[1] + PORTAIL_GARDE_M + 0.3, p[1] + PORTAIL_DETOUR_M)
+		if du_but < p[1] and p.size() > 2:
+			continue  # un repaire où il a affaire
 		var du_portail := _a_plat_de(p[0])
 		var devant := -du_portail.dot(sens)  # dans combien de mètres il passerait au plus près
 		if devant <= 0.0 or devant - marge > maxf(plat.length(), 6.0):
@@ -3801,6 +3863,28 @@ func _garder_des_portails() -> void:
 	_envoyer_la_touche(KEY_S, avant < -0.38)
 	_envoyer_la_touche(KEY_E, droite > 0.38)
 	_envoyer_la_touche(KEY_Q, droite < -0.38)
+
+
+var _au_retour := false
+
+
+## Dans un autre monde alors que ce qu'il cherche est sur la carte : comme un joueur, il va au
+## portail du retour (passage_monde.gd, « portail ») et rentre.
+func _rentrer_du_monde() -> void:
+	var passage: Node = current_scene.get_node_or_null("PassageMonde") if current_scene != null else null
+	if passage == null or str(passage.get("nom")) == "" or not passage.get("portail") is Node3D:
+		return
+	_au_retour = true
+	var nom := str(passage.nom)
+	var depuis := _temps
+	_noter("dans « %s » sans que l'étape le demande : il va au portail du retour, à %.0f m" % [nom, _distance(passage.portail)])
+	while _temps - depuis < 90.0 and not _fini_sur_mort and _heros_la() and str(passage.nom) != "" and is_instance_valid(passage.portail):
+		await _aller_vers(passage.portail, 0.2, 10.0, true)
+		await _attendre(0.2)
+	await _attendre(1.0)
+	_noter("%s « %s », en %d s, héros en %s" % ["rentré de" if str(passage.nom) == "" else "PAS rentré de", nom, roundi(_temps - depuis),
+		_arrondi(_joueur.global_position) if _heros_la() else "?"])
+	_au_retour = false
 
 
 func _portail_a_moins_de(rayon: float) -> bool:
@@ -4038,6 +4122,8 @@ func _placer_les_points() -> void:
 			if d is Dictionary and str(d.get("id", "")) == choix and (n as Control).is_visible_in_tree():
 				case_ = n as Control
 				break
+		if case_ != null:
+			await _defiler_jusqu_a(case_)
 		if case_ == null:
 			_noter("points : la case de « %s » n'est pas à l'écran : un autre" % choix)
 			_cases_absentes[choix] = true
@@ -4053,6 +4139,26 @@ func _placer_les_points() -> void:
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
 	if panneau.visible:
 		await _appuyer(KEY_N)
+
+
+## Une case plus bas dans une page qui défile : la molette, jusqu'à ce qu'elle soit entière à l'écran.
+func _defiler_jusqu_a(case_: Control) -> void:
+	var page: Node = case_.get_parent()
+	while page != null and not page is ScrollContainer:
+		page = page.get_parent()
+	if page == null:
+		return
+	var vue := (page as Control).get_global_rect()
+	for i in 40:
+		var place := case_.get_global_rect()
+		if vue.encloses(place.grow(-2.0)):
+			return
+		var bas := place.end.y > vue.end.y
+		_souris(vue.get_center())
+		_souris(vue.get_center(), MOUSE_BUTTON_WHEEL_DOWN if bas else MOUSE_BUTTON_WHEEL_UP, true)
+		_souris(vue.get_center(), MOUSE_BUTTON_WHEEL_DOWN if bas else MOUSE_BUTTON_WHEEL_UP, false)
+		await process_frame
+		await process_frame
 
 
 ## Un clic sur l'onglet de la branche (panneau_talents.gd), si ce n'est pas celui qui est ouvert.
@@ -4250,6 +4356,7 @@ func _tomber(raison: String) -> void:
 
 
 func _lacher_tout() -> void:
+	_touche(KEY_SHIFT, false)
 	for k in [KEY_W, KEY_S, KEY_Q, KEY_E]:
 		_touche(k, false)
 	_lacher_les_pivots()
@@ -4517,7 +4624,7 @@ func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
 			var b = e.get("butin")
 			if not b is Dictionary or (b as Dictionary).is_empty() or int(_fouilles.get(e.get_instance_id(), 0)) >= 4:
 				continue
-			if absf((e as Node3D).global_position.y - _joueur.global_position.y) > 3.0:
+			if absf((e as Node3D).global_position.y - _joueur.global_position.y) > 3.0 or _dans_un_repaire((e as Node3D).global_position):
 				continue
 			var d := _joueur.global_position.distance_to((e as Node3D).global_position)
 			if d < d_min:
@@ -4652,7 +4759,7 @@ func _endroit_sur() -> Vector3:
 			var sens := Vector3(sin(i * TAU / 16.0), 0.0, cos(i * TAU / 16.0))
 			var ou: Vector3 = ici + sens * loin
 			var d := _plus_proche_vivant(ou)
-			if _portails_a_eviter().any(func(p: Array) -> bool: return p[0].global_position.distance_to(ou) < 15.0):
+			if _dans_un_repaire(ou) or _portails_a_eviter().any(func(p: Array) -> bool: return p[0].global_position.distance_to(ou) < 15.0):
 				continue
 			if d < ABRI_M or d <= note or _plus_proche_vivant(ici + sens * 12.0) < minf(8.0, ici_d):
 				continue
