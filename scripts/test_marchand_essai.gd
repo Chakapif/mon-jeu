@@ -7,6 +7,7 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const QUETE := "quete_squelettes"
 ## Un stock tiré avant les nouvelles pièces, comme dans une partie déjà commencée.
 const ANCIEN := {"epee": 1, "casque:peu_commun": 2, "potion_vie": 4}
@@ -35,12 +36,15 @@ func _lancer() -> void:
 	_tester_carte_de_jeu()
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
+	_sans_le_butin_fixe()
 	_tester_reputation()
 	_verifier(not Catalogue.systeme_actif("deux_qualites"), "Isaure a de nouveaux types d'armes, plus deux qualités de chacune")
 	Catalogue.forcer_systeme("deux_qualites", true)  # éteint, mais gardé
+	_sans_le_butin_fixe()  # les réglages viennent d'être relus
 	_tester_deux_qualites()
 	Catalogue.forcer_systeme("deux_qualites", false)
 	_tester_carte_heritiere()
+	_sans_le_butin_fixe()
 	_tester_ancien_stock()
 	_tester_niveau()
 	_tester_prix()
@@ -51,6 +55,13 @@ func _lancer() -> void:
 
 
 # --- Outils -------------------------------------------------------------------
+
+## Le marchand tiré au sort selon la réputation reste celui des cartes qui reprennent ces
+## réglages sans le butin sans hasard (Jeanzantest) : on le vérifie ici tel quel. Celui de la
+## carte d'essai, au stock fixe : test_marchand_sans_hasard.gd.
+func _sans_le_butin_fixe() -> void:
+	Catalogue.reglages_butin()["sans_hasard"] = {}
+
 
 ## Tout ce qui se vend : ni outil (la longue-vue), ni objet d'un système éteint.
 ## Tout ce qui s'équipe, sauf les armes du Néant : elles ne sortent que du coffre de Sauron.
@@ -355,8 +366,10 @@ func _tester_en_jeu() -> void:
 			"%s : la fenêtre tient dans l'écran" % id_pnj)
 		for ligne: Button in lignes:
 			textes[ligne.get_meta("cle")] = ligne.text
-	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.contains(":legendaire:60:")).size() == _equipements().size()
-		and "potion_vie" in textes, "à eux trois : %d pièces légendaires, et les potions" % _equipements().size())
+	# En jeu, la carte d'essai relue : sans hasard, tout en vert au plus (test_marchand_sans_hasard.gd).
+	var couleur := ":peu_commun:60:" if GainsFixes.actif() else ":legendaire:60:"
+	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.contains(couleur)).size() == _equipements().size()
+		and "potion_vie" in textes, "à eux trois : %d pièces %s, et les potions" % [_equipements().size(), couleur])
 
 	var fautes := []
 	var mots := {"degats": "Dégâts +%d", "armure": "Armure %d", "pv_max": "PV maximum +%d", "mana_max": "Mana maximum +%d"}
