@@ -105,6 +105,18 @@ func _les_murs(lieu: Node3D) -> void:
 		if not espace.intersect_shape(route, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
 			barree.append(z)
 	_verifier(barree.is_empty(), "la route du village est libre, large de 3 m %s" % [barree])
+	# Le retour vers la forteresse, depuis la trappe et les tables : rien du décor sur 40 m.
+	var vers := lieu.to_local(lieu.global_position + Vector3(77.0 - lieu.global_position.x, 0.0, -13.0 - lieu.global_position.z).normalized())
+	vers = Vector3(vers.x, 0.0, vers.z).normalized()
+	var fermes := []
+	for depart: Vector2 in [Vector2(village["plancher"]["x"] + 1.7, village["plancher"]["z"] + 1.5), Vector2(village["tables"][0]["x"], village["tables"][0]["z"])]:
+		for pas in range(2, 40, 2):
+			var ici := Vector3(depart.x, 0.0, depart.y) + vers * pas
+			route.transform = Transform3D(lieu.global_basis, lieu.to_global(Vector3(ici.x, lieu.decor.sol_ici(ici.x, ici.z) + 1.0, ici.z)))
+			if not espace.intersect_shape(route, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
+				fermes.append(Vector2(snappedf(ici.x, 0.1), snappedf(ici.z, 0.1)))
+				break
+	_verifier(fermes.is_empty(), "le retour vers la forteresse est libre %s" % [fermes])
 	await physics_frame
 
 
