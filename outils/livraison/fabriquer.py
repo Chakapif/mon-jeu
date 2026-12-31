@@ -1,9 +1,11 @@
 #!/usr/bin/python3 -I
-"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
+"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] [--sans-essai] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
 
 Travaille dans une copie (liens durs, .godot recopié) : le projet ne change pas. Dans la copie :
 réglages d'export (presets.cfg), dossiers de coulisses retirés (dehors.txt). Godot exporte avec
 l'interrupteur « joueurs » ; le zip contient un seul dossier, le jeu, son .pck et LISEZMOI.txt.
+La version Linux est ensuite jouée (essayer_paquet.sh : sol de chaque monde, chaque carte, partie rouverte, codes de
+sortie) ; un seul raté est un contrôle rouge. --sans-essai le saute, et le dit.
 Tout ce qui se passe est écrit dans <sortie>/fabriquer.log (heure, étape, valeurs), ratés compris.
 
 Modèles d'export : $MODELES_EXPORT (un dossier, ou l'archive officielle .tpz, vérifiée), sinon les dossiers habituels de Godot (export_templates/4.8.stable).
@@ -177,6 +179,33 @@ def copier_projet(projet, copie, dehors, garder, suivis):
         noter("attention : pas de .godot dans le projet, Godot va tout importer (long)")
     noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors, "
           f"{absents} pas suivis par git (jamais copiés) :", copie)
+
+
+## Ce que Godot range tout seul dans le paquet, sans import : le reste a besoin de sa ligne « keep ».
+SANS_IMPORT = (".res", ".tres", ".tscn", ".scn", ".gd", ".gdshader", ".gdshaderinc", ".json", ".txt", ".import", ".uid")
+
+
+def rouvrir_les_dossiers_ignores(copie):
+    """Un dossier avec un .gdignore (assets/mondes) est lu tel quel par le jeu, octet par octet, et l'éditeur ne
+    le voit pas : l'export le laissait dehors sans rien dire, et le sol des mondes était plat chez les joueurs.
+    Dans la copie : le .gdignore s'en va, et chaque fichier garde ses octets (« keep », le réglage de Godot pour
+    « exporter tel quel »). Rend leurs chemins, à retrouver dans le paquet (controler_pck)."""
+    voulus = []
+    for racine, dossiers, fichiers in os.walk(copie):
+        dossiers[:] = [d for d in dossiers if d != ".godot"]
+        if ".gdignore" not in fichiers:
+            continue
+        os.unlink(os.path.join(racine, ".gdignore"))
+        for r2, _d, f2 in os.walk(racine):
+            for f in f2:
+                p = os.path.join(r2, f)
+                if f == ".gdignore" or f.endswith((".import", ".uid")):
+                    continue
+                voulus.append(os.path.relpath(p, copie))
+                if not f.endswith(SANS_IMPORT):
+                    Path(p + ".import").write_text('[remap]\n\nimporter="keep"\n')
+    noter(f"dossiers que l'éditeur ignore, rouverts dans la copie : {len(voulus)} fichiers gardés tels quels")
+    return sorted(voulus)
 
 
 ## « res://.godot/imported/arbre.png-<md5 du chemin>.s3tc.ctex » : la clé va jusqu'au md5 (le .md5 et
@@ -364,7 +393,7 @@ def peser(pck, copie, sortie, c):
         noter(f"   {v / 1e6:7.1f} Mo  {k}")
 
 
-def controler_pck(pck, remplacer, sortie, c):
+def controler_pck(pck, remplacer, sortie, c, voulus=()):
     """Ce qui est dans le paquet : liste écrite à côté, coulisses et noms cherchés."""
     chemins = lire_pck(pck)
     if chemins is None:
@@ -376,6 +405,13 @@ def controler_pck(pck, remplacer, sortie, c):
     noter(f"paquet {c} : {len(chemins)} fichiers (contenu-{c}.txt) ; coulisses trouvées : {len(interdits)}")
     for p in interdits[:20]:
         noter("  ATTENTION, coulisse dans le paquet :", p)
+    dedans_du_pck = {p.removeprefix("res://").removesuffix(".remap") for p in chemins}
+    manquent = [v for v in voulus if v not in dedans_du_pck]
+    noter(f"paquet {c} : fichiers lus tels quels (mondes) : {len(voulus) - len(manquent)} sur {len(voulus)}")
+    for v in manquent[:20]:
+        noter("  ATTENTION, le jeu le lit et il n'est pas dans le paquet :", v)
+    if manquent:
+        ROUGES.append(f"{c} : {len(manquent)} fichier(s) des mondes absents du paquet")
     if interdits:
         ROUGES.append(f"{c} : {len(interdits)} coulisse(s) dans le paquet")
     if remplacer:
@@ -551,6 +587,22 @@ def zipper(dossier, zip_chemin, executable):
     noter(f"zip fait en {time.time() - t:.0f} s :", zip_chemin, taille(zip_chemin))
 
 
+def jouer_le_paquet(z, sortie):
+    """Le contrôle de chaque fabrication, dans le jeu exporté lui-même (essayer_paquet.sh) : le sol de chaque monde,
+    chaque carte ouverte et quittée, le menu, la partie rouverte, et le code de sortie à chaque fois."""
+    t = time.time()
+    rapport = sortie / "paquet"
+    r = subprocess.run(["bash", str(ICI / "essayer_paquet.sh"), str(z), str(rapport)], stdout=subprocess.DEVNULL)
+    journal = rapport / "essai-paquet.log"
+    lignes = journal.read_text(errors="replace").split("\n") if journal.is_file() else []
+    noter(f"paquet joué : code {r.returncode}, {time.time() - t:.0f} s ({journal})")
+    for l in lignes:
+        if "ECHEC" in l or "BILAN" in l:
+            noter("  ", l[:300])
+    if r.returncode != 0:
+        ROUGES.append("le paquet joué rate son contrôle (paquet/essai-paquet.log)")
+
+
 def main(a):
     global LOG
     if len(a) < 2 or a[0] not in ("linux", "windows", "tous"):
@@ -585,6 +637,7 @@ def main(a):
         presets = presets.replace("@VERSION_NUM@", num if all(p.isdigit() for p in num.split(".")) else "0.0.0.0")
         (copie / "export_presets.cfg").write_text(presets)
         regler_projet(copie, version)
+        voulus = rouvrir_les_dossiers_ignores(str(copie))
         noms = json.loads((ICI / "noms.json").read_text()).get("remplacer", {})
         credits_dans_la_copie(projet, copie)
         restes = remplacer_noms(str(copie), noms) or []
@@ -626,7 +679,7 @@ def main(a):
                 rate.append(c)
                 continue
             noter(f"export {preset} :", exe, taille(dossier / exe), "|", pck.name, taille(pck))
-            controler_pck(pck, noms, sortie, c)
+            controler_pck(pck, noms, sortie, c, voulus)
             try:
                 peser(pck, copie, sortie, c)
             except Exception as e:  # une pesée ratée n'arrête pas la livraison
@@ -645,6 +698,10 @@ def main(a):
                     h.update(b)
             noter("sha256", h.hexdigest(), z.name)
             shutil.rmtree(dossier)
+            if c == "linux" and "--sans-essai" not in a:
+                jouer_le_paquet(z, sortie)
+        if "linux" not in cibles or "--sans-essai" in a:
+            noter("ATTENTION : paquet pas joué (essayer_paquet.sh ne joue que la version Linux) : à faire avant de livrer")
         for r in ROUGES:
             noter("ROUGE :", r)
         if "--strict" in a and ROUGES:

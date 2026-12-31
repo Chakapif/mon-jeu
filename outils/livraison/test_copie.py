@@ -83,6 +83,17 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
     voir(os.stat(projet / "project.godot").st_ino != os.stat(copie / "project.godot").st_ino,
          "project.godot est une vraie copie (on le réécrit)")
 
+    # Un dossier que l'éditeur ignore : ses fichiers partent tels quels.
+    monde = t / "monde"
+    for rel in ["assets/mondes/.gdignore", "assets/mondes/nord/relief.exr", "assets/mondes/nord/chemins.res", "assets/mondes/nord/c.json", "assets/arbre.png"]:
+        ecrire(monde, rel)
+    voulus = f.rouvrir_les_dossiers_ignores(str(monde))
+    voir(voulus == ["assets/mondes/nord/c.json", "assets/mondes/nord/chemins.res", "assets/mondes/nord/relief.exr"]
+         and not (monde / "assets/mondes/.gdignore").exists(), "un dossier ignoré par l'éditeur est rouvert : " + ", ".join(voulus))
+    voir('importer="keep"' in (monde / "assets/mondes/nord/relief.exr.import").read_text()
+         and not (monde / "assets/mondes/nord/chemins.res.import").exists() and not (monde / "assets/arbre.png.import").exists(),
+         "une image y garde ses octets, une ressource n'en a pas besoin, le reste du projet ne change pas")
+
     # --liste : la liste dit ce qui est suivi (la file n'a pas de .git).
     liste = t / "liste.txt"
     liste.write_text("project.godot\nscripts/jeu.gd\n")

@@ -1,8 +1,10 @@
 #!/bin/bash
 # essayer_paquet.sh <MonJeu3D-…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot,
 # sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd),
-# commence une partie, change de carte par le train, se ferme par Échap > Quitter, se rouvre et retrouve
-# la partie ; seulement des touches et des clics (pilote_paquet.gd).
+# commence une partie, se ferme par Échap > Quitter, se rouvre et retrouve la partie, change de carte et
+# revient ; seulement des touches et des clics (pilote_paquet.gd). Ensuite, sans dessin : le sol de chaque
+# monde, chaque carte ouverte et quittée. La partie rouverte se compare, fiche par fiche, à son fichier.
+# Joué à chaque fabrication (fabriquer.py) : un seul raté, un seul code de sortie qui n'est pas 0, et c'est rouge.
 # Tout est écrit dans <rapport>/essai-paquet.log ; code 0 si tout est OK. Ferme tout ce qu'il ouvre.
 set -uo pipefail
 zip="$(realpath "$1")"; rapport="$(mkdir -p "$2" && realpath "$2")"; ici="$(cd "$(dirname "$0")" && pwd)"
@@ -27,7 +29,7 @@ lancer() {  # lancer <nom> <durée max> <arguments…>
 	pids+=($!); wait $!; local c=$?
 	local e; e=$(grep -cE "SCRIPT ERROR|Invalid call" "$rapport/$nom.txt")
 	noter "$nom : code $c, $e erreur(s) de script, $(wc -l < "$rapport/$nom.txt") lignes ($nom.txt)"
-	grep -E "SCRIPT ERROR|ERROR:" "$rapport/$nom.txt" | head -8 | while read -r l; do noter "   $l"; done
+	grep -E "SCRIPT ERROR|ERROR:|Segmentation fault|Aborted" "$rapport/$nom.txt" | head -8 | while read -r l; do noter "   $l"; done
 	return $c
 }
 # 1) Comme un double-clic : rien d'autre que le jeu, 90 s, puis on le ferme.
@@ -35,20 +37,25 @@ lancer ouverture 90; c=$?
 [ $c = 124 ] && noter "OK ouverture : le jeu tient 90 s ouvert sans planter" || noter "ECHEC ouverture : le jeu s'est arrêté seul (code $c)"
 parties="$neuf/maison/.local/share/mon-jeu"
 noter "dossier des parties après l'ouverture : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
-# 2) et 3) Piloté, au clavier et à la souris seulement : « Jeu libre », à pied jusqu'au train, l'autre
-# carte, Échap > Quitter ; puis rouvrir et retrouver la partie au quai. Photos : <rapport>/*.jpg.
+# 2) et 3) Piloté, au clavier et à la souris seulement : « Jouer », quelques pas, Échap > Quitter ; puis
+# rouvrir, « Continuer », Échap > Changer de carte > Autres mondes > un autre monde, et retour par
+# « Continuer ». Photos : <rapport>/*.jpg.
 # Le jeu exporté ignore --script : le pilote entre par override.cfg (réglage de Godot lu à côté du jeu),
 # posé seulement pendant ces deux tours, puis retiré. Le paquet ne change pas.
 cp "$ici/pilote_paquet.gd" "$neuf/pilote_paquet.gd"
 printf '[autoload]\n\nPilote="*%s"\n' "$neuf/pilote_paquet.gd" > "$dossier/override.cfg"
-lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos="$rapport"
+lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos="$rapport"; c1=$?
 noter "parties après le premier tour : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
-lancer second 900 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"
+lancer second 2400 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"; c2=$?
+lancer cartes 2400 --headless -- --pilote=cartes --rapport="$rapport/pilote.txt"; c3=$?
 rm -f "$dossier/override.cfg"
 [ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
-erreurs=$(cat "$rapport"/{ouverture,premier,second}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script"
-[ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ]
+erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+plats=$(cat "$rapport"/{ouverture,premier,second,cartes}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR")
+[ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat ou d'image en faute dans les journaux du jeu"
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3 (139 : le jeu a planté)"
+[ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
+	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ]
