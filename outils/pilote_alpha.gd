@@ -5347,6 +5347,10 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 				balise.queue_free()
 		if _fini_sur_mort or der.cle_de_l_etape() != cle:
 			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
+	if cle.begins_with("05_") and _part_de_vie() < 0.5:
+		await _se_soigner_d_un_sort(0.5)  # monté à bord avec 77 de vie sur 6000, mort au premier coup (049229)
+		if _fini_sur_mort or der.cle_de_l_etape() != cle:
+			return "étape %s : passée en chemin" % cle if not _fini_sur_mort else ""
 	if _traversee != "" and cle.begins_with("12_") and etape.has("monde") and not _dans_un_monde():
 		await _devant_la_porte_de(str(etape["monde"]), but)
 		if _fini_sur_mort or der.cle_de_l_etape() != cle:
