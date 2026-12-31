@@ -34,6 +34,9 @@ var _garde_a := -100.0
 
 
 ## Pas de repos, de repas, de coffre ni de marche d'approche avant ces étapes (pilote_alpha.gd).
+var _soin_a := -10.0
+
+
 func presse(etape: Dictionary) -> bool:
 	return str(etape.get("id", "")) in ["cale", "soeur"]
 
@@ -141,6 +144,10 @@ func _monter(p) -> void:
 		_point = 0
 		p._nouveau_a = p._temps  # il attend le navire, comme prévu : ce n'est pas tourner en rond
 		_dit_phase(p, "attend le navire à la grève" if pont == null else "deux coups de cloche déjà : il attend le passage suivant")
+		# Une minute à attendre : il se soigne de son sort, au lieu de monter à bord à demi mort (049229, 050989).
+		if p._part_de_vie() < 0.85 and p._temps - p._coup_recu_a > 2.0 and p._temps - _soin_a > 4.0 and p._joueur.velocity.length() < 0.5:
+			_soin_a = p._temps
+			barre(p, ["soin", "grand_soin"], "se soigner en attendant le navire")
 		if _a_plat(_attente - ici).length() < 2.0:
 			aller_dans(p, Vector3.ZERO)
 			return
