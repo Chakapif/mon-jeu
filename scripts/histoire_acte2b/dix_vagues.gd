@@ -35,10 +35,25 @@ var _retenu := false
 func _commencer() -> void:
 	get_node("/root/Debug").ligne_notee.connect(_sur_ligne)
 	_tenues = _deja_tenues()
-	_suivante = int(reglages.get("premiere", 1)) + _tenues
+	_suivante = _numero_de(_tenues)
 	_pause = float(reglages.get("premiere_pause_s", 5.0))
 	if _tenues > 0:
 		noter("les dix vagues reprennent : %d déjà tenues" % _tenues)
+
+
+## Le numéro, parmi les vagues du château, de celle qui suit [param tenues] vagues tenues. Les
+## « sautees » n'en sont pas : la dixième du château appelle les dragons (evenement_manche.gd), pas
+## l'armée, et leur combat est celui des quêtes 13 et 14.
+func _numero_de(tenues: int) -> int:
+	var sautees: Array = reglages.get("sautees", []).map(func(n: Variant) -> int: return int(n))
+	var numero := int(reglages.get("premiere", 1))
+	while numero in sautees:
+		numero += 1
+	for i in tenues:
+		numero += 1
+		while numero in sautees:
+			numero += 1
+	return numero
 
 
 func _arreter() -> void:
@@ -156,9 +171,9 @@ func _mener_nos_vagues(delta: float) -> void:
 func _sur_vague_finie(numero: int) -> void:
 	if numero != _suivante or _vagues == null or _siege != null:
 		return
-	_suivante += 1
 	_vagues.arreter.call_deferred()  # une fois la vague close : rien d'« abandonné » au journal
 	_tenir("vague %d des vagues" % numero)
+	_suivante = _numero_de(_tenues)
 	if _tenues < _total():
 		_pause = float(reglages.get("pause_s", 90.0))
 		noter("pause entre deux vagues : %d s avant la vague %d sur %d" % [roundi(_pause), _tenues + 1, _total()])

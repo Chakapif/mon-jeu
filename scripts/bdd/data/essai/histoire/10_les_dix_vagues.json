@@ -54,6 +54,8 @@
 				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
 				"vagues": 10,
 				"premiere": 4,
+				"_sautees": "La vague 10 du château appelle les dragons, pas l'armée : elle ne compte pas parmi les dix.",
+				"sautees": [10],
 				"premiere_pause_s": 6.0,
 				"pause_s": 90.0,
 				"part_de_la_bourse": 0.5,
