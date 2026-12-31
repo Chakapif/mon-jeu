@@ -33,6 +33,17 @@ const SUJETS := {
 			["nuit-lueur", Vector3(1.0, 1.7, 30.0), Vector3(-9.6, 1.2, 3.6), 55.0, "nuit"],
 		],
 	},
+	# L'étal brûlé près de la porte ouest (etals_pilles.gd), de nuit, le brasero voisin allumé.
+	# Repère : le nœud des étals, à l'origine du monde ; « bruler » : le plus proche de ce point.
+	"etal_brule": {
+		"groupe": "etals_pilles", "bruler": Vector3(67.4, 0.0, -7.0),
+		"heros": Vector3(64.8, 0.0, -4.6),
+		"vues": [
+			["nuit-pres", Vector3(63.0, 1.7, -2.6), Vector3(67.4, 0.9, -7.0), 60.0, "nuit"],
+			["nuit-jeu", Vector3(58.0, 9.0, 3.0), Vector3(66.0, 0.5, -6.0), 55.0, "nuit"],
+			["jour-pres", Vector3(63.0, 1.7, -2.6), Vector3(67.4, 0.9, -7.0), 60.0, "jour"],
+		],
+	},
 	# La porte du Nord : son origine est le milieu du seuil, la carte vers +z (porte_de_guerre.gd).
 	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
 	"porte_de_guerre": {
@@ -151,6 +162,11 @@ func _aller_a(nom: String) -> bool:
 			return false
 		_repere = noeud.global_transform
 	_plat = sujet.get("plat", false)
+	if sujet.has("bruler"):
+		var etals := get_first_node_in_group(sujet["groupe"])
+		print("BRULE ", etals.bruler_le_plus_proche(sujet["bruler"]))
+		for i in 1200:  # le feu éteint, les braises encore là
+			await physics_frame
 	_heros.global_position = _au_sol(sujet["heros"]) + Vector3.UP * 0.2
 	for i in 60:
 		await physics_frame
