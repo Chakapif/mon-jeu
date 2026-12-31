@@ -80,7 +80,7 @@
 			"script": "res://scripts/histoire/acte3/chez_le_montreur.gd",
 			"trace": "^\\[galerie\\] geste jeu-vorndrak\\w*,",
 			"exemple": "[galerie] geste jeu-vorndrak, n° 1 : vol",
-			"journal": "Reparle à Aldric, et fais venir Vorndrak.",
+			"journal": "Reparle à Aldric. Il peut te montrer Vorndrak, l'autre gardien.",
 			"lieu": [
 				128,
 				0,
@@ -96,13 +96,13 @@
 				"dit": [
 					{
 						"qui": "aldric",
-						"texte": "L'autre, je peux te le montrer. Regarde-le, avant d'y aller.",
+						"texte": "L'autre gardien, c'est Vorndrak. Je peux te le montrer ici, sans danger.",
 						"voix": ""
 					}
 				],
 				"consignes": {
 					"arene": {
-						"journal": "Clic droit sur Vorndrak, puis choisis un de ses gestes.",
+						"journal": "Clic droit sur Vorndrak, et demande-lui un geste.",
 						"ou": "au milieu de l'arène"
 					}
 				}
@@ -115,7 +115,7 @@
 			"cible": "dragon_boss",
 			"trace": "\\[combat\\] Évènement : mort : boss",
 			"exemple": "[combat] Évènement : mort : boss",
-			"journal": "Cethiel, la dame du lac, est au bord du lac. Va la voir.",
+			"journal": "Tue Cethiel, la dame du lac. Elle est au bord du lac.",
 			"phrases_fin": [
 				{
 					"qui": "",

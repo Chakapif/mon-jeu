@@ -12,7 +12,7 @@
 			"type": "tenir",
 			"trace": "\\[boss final\\] étape FIN",
 			"exemple": "[boss final] étape FIN, posés : air, eau, feu, terre, foudre",
-			"journal": "Il se bat comme un père.",
+			"journal": "Il se bat comme un père. Abats-le.",
 			"phrases_fin": [
 				{
 					"qui": "morvan",

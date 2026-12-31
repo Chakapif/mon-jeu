@@ -30,7 +30,7 @@
 			"type": "script",
 			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
 			"combat": "les trois morts du lieu abattus",
-			"journal": "Abats les fuyards aux pierres levées, derrière le village.",
+			"journal": "Abats les fuyards aux pierres levées, loin derrière le village.",
 			"reglages": {
 				"de_retour": [
 					{
@@ -45,7 +45,7 @@
 				0,
 				-787
 			],
-			"ou": "aux pierres levées, derrière le village en ruine",
+			"ou": "aux pierres levées, loin derrière le village en ruine",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -119,7 +119,7 @@
 				"dit": [
 					{
 						"qui": "isaure",
-						"texte": "Je n'ai plus rien à vendre. Cette épée-là, personne ne la soulève.",
+						"texte": "N'y va pas les mains vides. Cette épée-là, personne ne la soulève.",
 						"voix": ""
 					},
 					{
@@ -144,6 +144,7 @@
 			"trace": "\\[histoire\\] passage : retour de pont_des_sabres",
 			"exemple": "[histoire] passage : retour de pont_des_sabres",
 			"journal": "Passe la porte du pont des mille sabres. Bats celui qui le garde.",
+			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"lieu": [
 				66.5,
 				0,
@@ -214,6 +215,7 @@
 			"trace": "\\[histoire\\] passage : retour de labyrinthe",
 			"exemple": "[histoire] passage : retour de labyrinthe",
 			"journal": "Passe la porte du labyrinthe. Bats ce qui garde l'autre côté.",
+			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"lieu": [
 				66.5,
 				0,
@@ -258,6 +260,7 @@
 			"trace": "\\[histoire\\] passage : retour de clairiere",
 			"exemple": "[histoire] passage : retour de clairiere",
 			"journal": "Passe la porte de la clairière. Bats le cavalier qui la garde.",
+			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"phrases": [
 				{
 					"qui": "isaure",
@@ -426,7 +429,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Ceux qui restent rentrent à la forteresse.",
+			"texte": "Ceux qui restent rentrent à la forteresse. Pas toi. Pas encore.",
 			"voix": ""
 		},
 		{

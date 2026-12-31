@@ -207,9 +207,9 @@
 			"fini_par": "héros : payer Thibault, ou dire à Roland qu'on s'en passe ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "mercenaires",
-			"journal": "Des mercenaires attendent, au marché. Parle à Thibault.",
+			"journal": "Paie les mercenaires chez Thibault, ou refuse-les chez Roland.",
 			"phrases": [
-				{"qui": "thibault", "texte": "Six épées. Ils restent tant qu'on paie. Pas une heure de plus.", "voix": ""},
+				{"qui": "thibault", "texte": "Six épées. Ils prennent la moitié de ta bourse.", "voix": ""},
 				{"qui": "roland", "texte": "Si tu n'en veux pas, viens me le dire. On fera sans.", "voix": ""}
 			],
 			"options": [
@@ -219,7 +219,7 @@
 					"phrases": [
 						{
 							"qui": "thibault",
-							"texte": "Ils prennent la moitié de ta bourse. Ils comptent deux fois.",
+							"texte": "Montre ta bourse. Ils comptent deux fois.",
 							"voix": ""
 						}
 					],

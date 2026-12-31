@@ -99,11 +99,8 @@
 			"ou": "au fond de la cale, là où tu es",
 			"ici": true,
 			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "Isaure doit voir cet anneau. Son étal est au marché de la forteresse.",
-					"voix": ""
-				}
+				{"qui": "", "texte": "Isaure doit voir cet anneau. Son étal est au marché de la forteresse.", "voix": "", "si": {"choix:soeur": "abattue"}},
+				{"qui": "", "texte": "Isaure doit savoir. Son étal est au marché de la forteresse.", "voix": "", "si": {"choix:soeur": "emportee"}}
 			]
 		},
 		{
@@ -163,7 +160,7 @@
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
-			"journal": "Retourne voir Isaure, à son étal, au marché de la forteresse.",
+			"journal": "Parle à Isaure, à son étal, au marché de la forteresse.",
 			"phrases": [
 				{
 					"qui": "",

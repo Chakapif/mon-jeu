@@ -4,8 +4,9 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 ## =============================================================================
 ## Étape « ciel » de 14_vorndrak.json. Le héros revient près d'elle ou de son lutrin (le
 ## journal le dit : au marché, à son lutrin) : elle dit ce qu'elle a mal lu, sans qu'on la
-## clique. Tant qu'elle attend, une ligne au journal dit où elle est et où est le héros. Puis elle pose son livre par terre et marche seule vers le
-## portail noir, sans se retourner, jusqu'à ne plus se voir. Le livre reste là où elle
+## clique. Tant qu'elle attend, une ligne au journal dit où elle est et où est le héros. Puis elle
+## pose son livre par terre et marche seule vers la grande porte, le chemin du portail noir, sans se
+## retourner, jusqu'à ne plus se voir. Le livre reste là où elle
 ## était. On ne la reverra pas (la fiche note « mort:melusine » : sa place reste vide).
 ## Sans elle sur la carte (enchantements éteints), ses phrases sont dites quand même.
 ## Réglages : « melusine », data/essai/histoire/acte3/scenes.json. Tout est au journal.
@@ -152,7 +153,7 @@ func _partir() -> void:
 	if not _la():
 		return
 	_depart = melusine.global_position
-	var vers: Array = reglages.get("vers", [-8.0, 118.0])
+	var vers: Array = reglages.get("vers", [48.0, -10.0])
 	var direction := Vector3(float(vers[0]), _depart.y, float(vers[1])) - _depart
 	direction.y = 0.0
 	direction = direction.normalized() if direction.length() > 0.1 else Vector3.FORWARD
@@ -161,7 +162,7 @@ func _partir() -> void:
 		melusine.tourner_vers(_but)
 	if melusine.has_method("courir"):
 		melusine.courir(true, float(reglages.get("allure_m_s", 1.4)))
-	noter("Mélusine marche seule vers le portail noir, de %s à %s" % [_depart.snappedf(0.1), _but.snappedf(0.1)])
+	noter("Mélusine marche seule vers la grande porte, de %s à %s" % [_depart.snappedf(0.1), _but.snappedf(0.1)])
 
 
 func _disparaitre() -> void:

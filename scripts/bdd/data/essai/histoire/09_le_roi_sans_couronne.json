@@ -163,7 +163,7 @@
 				"demande": {"groupe": "systeme_rochers_roulants"},
 				"dit": [
 					{"qui": "", "texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.", "voix": ""},
-					{"qui": "thibault", "texte": "Ils sont trop, en bas. Pousse-leur le rocher, puis va au tumulus.", "voix": ""}
+					{"qui": "thibault", "texte": "Ils sont trop, en bas. Pousse-leur le rocher.", "voix": ""}
 				]
 			},
 			"phrases_fin": [

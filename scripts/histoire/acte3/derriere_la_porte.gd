@@ -56,8 +56,9 @@ func _sur_depart(_heros: Node3D, nom: String) -> void:
 
 
 func _sur_ligne(texte: String) -> void:
-	if _passage.essai or not etape.has("vaincu") or not a_son_tour() or deroulement.memoire().sait(_cle()):
+	if _passage.essai or not etape.has("vaincu") or not a_son_tour() or _gagne:
 		return
+	# La victoire est parfois déjà notée (deroulement.gd, sur_duel_gagne()) : l'objectif change quand même.
 	if RegEx.create_from_string(str(etape["vaincu"])).search(texte) != null:
 		_gagne = true
 		deroulement.memoire().noter(_cle())

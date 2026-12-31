@@ -11,16 +11,7 @@
 			"qui": "maelle",
 			"journal": "Une femme attend au bord du chemin, là où tu t'es levé.",
 			"phrases": [
-				{
-					"qui": "maelle",
-					"texte": "Lève-toi. {precedent} est resté couché.",
-					"voix": ""
-				},
-				{
-					"qui": "maelle",
-					"texte": "Des tas d'os, sur un vieux champ de bataille, à l'orée du bois. Ils dorment sous la terre. Ils ont le sommeil léger.",
-					"voix": ""
-				}
+				{"qui": "maelle", "texte": "Lève-toi. {precedent} est resté couché.", "voix": ""}
 			],
 			"lieu": [
 				-16,
@@ -120,6 +111,9 @@
 			],
 			"quantite": 3,
 			"journal": "Couche trois tas d'os, au bord du bois, dos à la forteresse.",
+			"phrases": [
+				{"qui": "maelle", "texte": "Des tas d'os, sur un vieux champ de bataille, à l'orée du bois. Ils dorment sous la terre. Ils ont le sommeil léger.", "voix": ""}
+			],
 			"lieu": [
 				-35,
 				0.4,

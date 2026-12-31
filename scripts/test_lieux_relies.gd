@@ -238,7 +238,7 @@ func _montreur() -> void:
 	var place := _aldric().global_position
 	await _aller("13", "montreur")
 	await _secondes(1.0)
-	_verifier(_etape() == "montreur" and _au_journal("dit : aldric : L'autre, je peux te le montrer"), "Aldric le propose (« %s »)" % _etape())
+	_verifier(_etape() == "montreur" and _au_journal("dit : aldric : L'autre gardien, c'est Vorndrak"), "Aldric le propose (« %s »)" % _etape())
 	await _rouvrir()
 	_verifier(_etape() == "montreur", "rouverte : la même étape (« %s »)" % _etape())
 	var aldric := _aldric()
@@ -250,14 +250,14 @@ func _montreur() -> void:
 	_verifier(arene != null and arene.est_ouverte(), "un clic sur lui ouvre sa fenêtre")
 	if arene == null:
 		return
-	_verifier(_objectif() == "Reparle à Aldric, et fais venir Vorndrak.", "un seul but : « %s »" % _objectif())
+	_verifier(_objectif() == "Reparle à Aldric. Il peut te montrer Vorndrak, l'autre gardien.", "un seul but : « %s »" % _objectif())
 	var exposition: Node = arene._arene.exposition
 	await _jusqu_a(func() -> bool: return exposition.sujets.any(func(s: Dictionary) -> bool: return s["id"] == "jeu-vorndrak"), 30.0)
 	_verifier(arene.onglet_ouvert() == "Dragons", "elle s'ouvre sur les dragons (« %s »)" % arene.onglet_ouvert())
 	arene.choisir("jeu-vorndrak")
 	_verifier(await _jusqu_a(func() -> bool: return _au_journal("[galerie] sujet jeu-vorndrak"), 60.0), "Vorndrak vient dans l'arène")
 	await _secondes(1.0)
-	_verifier(_etape() == "montreur" and _objectif() == "Clic droit sur Vorndrak, puis choisis un de ses gestes.", "vu : il reste à lui demander un geste (« %s »)" % _objectif())
+	_verifier(_etape() == "montreur" and _objectif() == "Clic droit sur Vorndrak, et demande-lui un geste.", "vu : il reste à lui demander un geste (« %s »)" % _objectif())
 	var but := get_first_node_in_group("but_histoire") as Node3D
 	_verifier(but != null and Vector2(but.global_position.x, but.global_position.z).distance_to(Vector2(exposition.etals[0].global_position.x, exposition.etals[0].global_position.z)) < 3.0, "le repère est sur lui")
 	_verifier(aldric.global_position.distance_to(place) < 1.0, "Aldric n'a pas bougé")
@@ -317,11 +317,11 @@ func _livre() -> void:
 	await _rouvrir()
 	_verifier(_etape() == "livre", "rouverte : la même étape (« %s »)" % _etape())
 	_poser(66.5, -8.0)
-	_verifier(_objectif() == "Passe la nouvelle porte de la cour.", "dans la cour, un seul but : « %s »" % _objectif())
+	_verifier(_objectif() == "Passe la porte du Livre, dans la cour.", "dans la cour, un seul but : « %s »" % _objectif())
 	_verifier(await _entrer(), "sa porte mène à la tombe")
 	_verifier(_objectif() == "Abats ce qui garde le Livre.", "dedans, un autre : « %s »" % _objectif())
 	await _rentrer()
-	_verifier(_objectif() == "Passe la nouvelle porte de la cour.", "ressorti, le premier de nouveau : « %s »" % _objectif())
+	_verifier(_objectif() == "Passe la porte du Livre, dans la cour.", "ressorti, le premier de nouveau : « %s »" % _objectif())
 	_verifier(_etape() == "livre" and _au_journal("sans avoir gagné : la porte reste ouverte"), "revenu sans gagner : elle attend, la porte reste ouverte")
 	_verifier(await _entrer(), "il y retourne")
 	var salle: Node = PassageMonde.de(_heros()).monde
@@ -339,7 +339,7 @@ func _livre() -> void:
 	await _rentrer()
 	_verifier(_etape() == "ciel", "revenu : Mélusine relit la pierre (« %s »)" % _d().cle_de_l_etape())
 	var fiche: Dictionary = preload("res://scripts/histoire/recit.gd").quete("14_vorndrak")["etapes"][2]
-	_verifier(fiche["id"] == "livre" and fiche["journal"] == "Passe la nouvelle porte de la cour.", "la fiche est rendue telle quelle (« %s »)" % fiche["journal"])
+	_verifier(fiche["id"] == "livre" and fiche["journal"] == "Passe la porte du Livre, dans la cour.", "la fiche est rendue telle quelle (« %s »)" % fiche["journal"])
 
 
 # --- Les parties d'avant -----------------------------------------------------------------------------

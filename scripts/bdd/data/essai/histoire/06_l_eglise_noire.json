@@ -7,7 +7,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Ceux du navire allaient quelque part. La trace mène à l'église du village.",
+			"texte": "Ceux du navire allaient quelque part. La trace mène à l'église noire, au nord, passé le lac.",
 			"voix": ""
 		}
 	],
@@ -21,7 +21,7 @@
 				-150.0
 			],
 			"rayon_m": 25.0,
-			"journal": "Quelqu'un dit encore la messe, à l'église du village.",
+			"journal": "Quelqu'un dit encore la messe, à l'église noire.",
 			"phrases_fin": [
 				{
 					"qui": "",
