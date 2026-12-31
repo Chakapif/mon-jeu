@@ -1,9 +1,11 @@
 #!/usr/bin/python3 -I
-"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
+"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] [--sans-essai] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
 
 Travaille dans une copie (liens durs, .godot recopié) : le projet ne change pas. Dans la copie :
 réglages d'export (presets.cfg), dossiers de coulisses retirés (dehors.txt). Godot exporte avec
 l'interrupteur « joueurs » ; le zip contient un seul dossier, le jeu, son .pck et LISEZMOI.txt.
+La version Linux est ensuite jouée (essayer_paquet.sh : sol de chaque monde, chaque carte, partie rouverte, codes de
+sortie) ; un seul raté est un contrôle rouge. --sans-essai le saute, et le dit.
 Tout ce qui se passe est écrit dans <sortie>/fabriquer.log (heure, étape, valeurs), ratés compris.
 
 Modèles d'export : $MODELES_EXPORT (un dossier, ou l'archive officielle .tpz, vérifiée), sinon les dossiers habituels de Godot (export_templates/4.8.stable).
@@ -585,6 +587,22 @@ def zipper(dossier, zip_chemin, executable):
     noter(f"zip fait en {time.time() - t:.0f} s :", zip_chemin, taille(zip_chemin))
 
 
+def jouer_le_paquet(z, sortie):
+    """Le contrôle de chaque fabrication, dans le jeu exporté lui-même (essayer_paquet.sh) : le sol de chaque monde,
+    chaque carte ouverte et quittée, le menu, la partie rouverte, et le code de sortie à chaque fois."""
+    t = time.time()
+    rapport = sortie / "paquet"
+    r = subprocess.run(["bash", str(ICI / "essayer_paquet.sh"), str(z), str(rapport)], stdout=subprocess.DEVNULL)
+    journal = rapport / "essai-paquet.log"
+    lignes = journal.read_text(errors="replace").split("\n") if journal.is_file() else []
+    noter(f"paquet joué : code {r.returncode}, {time.time() - t:.0f} s ({journal})")
+    for l in lignes:
+        if "ECHEC" in l or "BILAN" in l:
+            noter("  ", l[:300])
+    if r.returncode != 0:
+        ROUGES.append("le paquet joué rate son contrôle (paquet/essai-paquet.log)")
+
+
 def main(a):
     global LOG
     if len(a) < 2 or a[0] not in ("linux", "windows", "tous"):
@@ -680,6 +698,10 @@ def main(a):
                     h.update(b)
             noter("sha256", h.hexdigest(), z.name)
             shutil.rmtree(dossier)
+            if c == "linux" and "--sans-essai" not in a:
+                jouer_le_paquet(z, sortie)
+        if "linux" not in cibles or "--sans-essai" in a:
+            noter("ATTENTION : paquet pas joué (essayer_paquet.sh ne joue que la version Linux) : à faire avant de livrer")
         for r in ROUGES:
             noter("ROUGE :", r)
         if "--strict" in a and ROUGES:
