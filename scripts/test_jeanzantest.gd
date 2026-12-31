@@ -1060,6 +1060,8 @@ func _controler_la_mort() -> void:
 	personnage.modifier_pv(-999999)
 	for i in 1800:
 		await process_frame
+		if current_scene == null:
+			continue  # entre les deux cartes : l'ancienne est déjà rendue
 		if current_scene == ancienne:
 			_passer_l_ecran_de_fin()
 		elif current_scene != null and current_scene.is_node_ready():

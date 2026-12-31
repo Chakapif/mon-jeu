@@ -118,5 +118,5 @@ func _rentrer() -> void:
 	var de := str(sauvegarde.visite.get("de", "essai"))
 	noter("retour de la gorge vers %s" % de)
 	sauvegarde.conclure()
-	get_tree().change_scene_to_file(Cartes.CARTES[de]["scene"])
+	Cartes.aller(get_tree(), Cartes.CARTES[de]["scene"])
 	queue_free()

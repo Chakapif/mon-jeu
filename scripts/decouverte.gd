@@ -172,7 +172,7 @@ func _changer_de_carte(rang: int) -> void:
 		await get_tree().process_frame
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().paused = false
-	get_tree().change_scene_to_file(Cartes.CARTES[_la_carte()]["scene"])
+	Cartes.aller(get_tree(), Cartes.CARTES[_la_carte()]["scene"])
 
 
 func reste_un_chapitre() -> bool:

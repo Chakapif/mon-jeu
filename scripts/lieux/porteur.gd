@@ -190,6 +190,10 @@ func _process(delta: float) -> void:
 
 # En pause ou hors de la fenêtre, le relâchement ne nous parvient pas.
 func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		if is_instance_valid(consigne) and consigne.get_parent() == null:
+			consigne.free()  # jamais montrée : elle n'est à personne, le moteur ne la rend pas
+		return
 	if quoi in [NOTIFICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and _apercu != null:
 		_ne_plus_viser()
 
