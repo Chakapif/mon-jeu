@@ -15,10 +15,12 @@ Tout ce qui se passe est écrit dans <sortie>/release.log.
 import hashlib, json, os, re, shutil, subprocess, sys, time, zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fabriquer import NOM, nommer  # le nom du jeu, lu dans project.godot
+
 ICI = Path(__file__).resolve().parent
 PROJET = ICI.parent.parent
 DEPOT = "Chakapif/mon-jeu"
-NOM = "MonJeu3D"
 LIMITE = 2 * 1024 ** 3  # docs.github.com, « About releases » : chaque fichier sous 2 Gio
 LOG = None
 ## Ce qui ne regarde que nous : une ligne qui le dit ne va pas dans les notes.
@@ -105,7 +107,7 @@ def en_mots(octets):
 def installation(etiquette, sortie):
     """La page d'installation : sa version, l'adresse de la release, et les tailles lues dans les zips."""
     page = ICI / "INSTALLATION.md"
-    t = page.read_text() if page.is_file() else ""
+    t = nommer(page.read_text()) if page.is_file() else ""
     t = t.replace("@VERSION@", etiquette).replace("@ADRESSE@", f"https://github.com/{DEPOT}/releases/tag/{etiquette}")
     for c in ("windows", "linux"):
         z = sortie / f"{NOM}-{etiquette}-{c}.zip"

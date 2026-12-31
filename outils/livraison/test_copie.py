@@ -109,6 +109,14 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
     seuls = reserve.jamais_charges(str(jeu), ["assets/pack"])
     voir(seuls == ["assets/pack/commente.ogg", "assets/pack/seul.ogg"], "la réserve, seulement ce que rien ne charge : " + ", ".join(seuls))
 
+    # Le nom du jeu ne s'écrit qu'à un endroit : project.godot. Le dossier des parties, lui, ne le suit pas.
+    voir(f.NOM_AFFICHE and f.NOM.isalnum() and f.NOM.isascii(), "le nom vient de project.godot : « %s », fichiers « %s »" % (f.NOM_AFFICHE, f.NOM))
+    ailleurs = [p.name for p in f.ICI.iterdir() if p.is_file() and p.suffix in (".py", ".md", ".txt", ".cfg", ".sh", ".gd") and p.name != "test_copie.py"
+                and (f.NOM_AFFICHE in p.read_text(errors="replace") or f.NOM in p.read_text(errors="replace"))]
+    voir(ailleurs == [], "aucun outil de livraison n'écrit le nom lui-même : %s" % (", ".join(ailleurs) or "aucun"))
+    voir(all("@" not in f.nommer(m) for m in ("@NOM@", "@FICHIER@", "@PARTIES@")) and f.DOSSIER_PARTIES not in (f.NOM, f.NOM_AFFICHE),
+         "les pages reçoivent le nom, et le dossier des parties a le sien : « %s »" % f.DOSSIER_PARTIES)
+
     # --liste : la liste dit ce qui est suivi (la file n'a pas de .git).
     liste = t / "liste.txt"
     liste.write_text("project.godot\nscripts/jeu.gd\n")

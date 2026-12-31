@@ -46,6 +46,7 @@ static var chemin_choix := "" if DisplayServer.get_name() == "headless" else "us
 
 
 func _ready() -> void:
+	$Centre/Panneau/Marge/Colonne/Titre.text = ProjectSettings.get_setting("application/config/name")
 	get_tree().paused = false
 	var sauvegarde := get_node("/root/Sauvegarde")
 	PartieDecouverte.finir()
