@@ -3,7 +3,7 @@ extends StaticBody3D
 ## catapulte.gd — La catapulte de la cour basse : c'est elle qui lance les pierres sur le bélier
 ## =============================================================================
 ## Les pierres montées au-dessus de la porte (preparatifs.gd) partent d'ici : même coup, même
-## règle des trois pierres. Son geste : le bras part, la pierre vole par-dessus le mur, puis on
+## règle des trois pierres. Son geste : le bras armé se relève d'un coup, la pierre vole par-dessus le mur, puis on
 ## la remonte (le geste « tir » du modèle). Modèle « Medival Catapult » de Daniel Patyk,
 ## CC-BY-NC 4.0 (assets/grand_siege/SOURCES.md). Réglages : nuit.json, « preparatifs.catapulte »
 ## (choix d'essai, à revoir).
@@ -16,6 +16,8 @@ var tirs := 0  # pierres parties, pour les essais
 
 var _regles: Dictionary
 var _bras: Node3D
+var _repos: Transform3D  # le bras du modèle, relevé : la pose après le coup
+var _arme := 0.0  # l'angle du bras armé, couché vers l'arrière
 var _lecteur: AnimationPlayer
 
 
@@ -37,8 +39,17 @@ func _ready() -> void:
 		if "ffel" in String(n.name):  # « Löffel » : la cuillère, au bout du bras
 			_bras = n
 			break
+	if _bras != null:
+		_repos = _bras.global_transform
+		_arme = deg_to_rad(float(_regles["bras_deg"]))
+		_coucher(_arme)
 	var lecteurs := modele.find_children("*", "AnimationPlayer", true, false)
 	_lecteur = lecteurs[0] if not lecteurs.is_empty() else null
+
+
+## Le bras tourné de [param a] autour de son axe, en travers de la catapulte (0 : relevé).
+func _coucher(a: float) -> void:
+	_bras.global_transform = Transform3D(Basis(global_basis.x.normalized(), a) * _repos.basis, _repos.origin)
 
 
 ## La pierre part sur [param but] ; [param touche] est appelé quand elle tombe dessus.
@@ -48,16 +59,11 @@ func tirer(but: Node3D, touche: Callable) -> void:
 	nuit.noter("la catapulte de la cour lance une pierre sur le bélier, de (%.1f, %.1f, %.1f) à %.0f m" % [
 		global_position.x, global_position.y, global_position.z, global_position.distance_to(arrivee)])
 	nuit.son("catapulte", global_position)
-	if _bras != null:
+	if _bras != null:  # le bras armé se relève contre la traverse, puis on le recouche
 		var geste := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-		var repos := _bras.global_transform
-		var axe := global_basis.x.normalized()
-		var lancer := func(a: float) -> void:  # autour de son axe, en travers de la catapulte
-			_bras.global_transform = Transform3D(Basis(axe, a) * repos.basis, repos.origin)
-		var bout := deg_to_rad(float(_regles["bras_deg"]))
-		geste.tween_method(lancer, 0.0, bout, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		geste.tween_method(_coucher, _arme, 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		geste.tween_interval(0.6)
-		geste.tween_method(lancer, bout, 0.0, 1.6)
+		geste.tween_method(_coucher, 0.0, _arme, 1.6)
 	if _lecteur != null and _lecteur.has_animation("tir"):  # on la remonte
 		get_tree().create_timer(0.85, false, true).timeout.connect(func() -> void: _lecteur.play("tir"))
 	var pierre := Forteresse.vue("bloc")
