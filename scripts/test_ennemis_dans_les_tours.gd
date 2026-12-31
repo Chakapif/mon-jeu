@@ -5,6 +5,7 @@ extends "res://scripts/test_tour_du_dome.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ennemis_dans_les_tours.gd
 ## Code de sortie 1 si un test échoue.
 
+const Naissance := preload("res://scripts/naissance_ennemis.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const SYSTEME := "ennemis_dans_les_tours"
 
@@ -309,7 +310,9 @@ func _tester_les_vagues(lieux: Dictionary) -> void:
 		var trouves: Array = range(40).map(func(_i: int) -> Variant: return vagues._lieu_libre(false)).filter(func(ou: Variant) -> bool: return ou != null)
 		var noeud: Node3D = lieux[nom]["noeud"]
 		var batiment: Node3D = noeud.get_children().filter(func(n: Node) -> bool: return n.has_method("devant"))[0]
-		var devant: Vector3 = batiment.devant()
+		# Le héros dans l'enceinte du château : la vague part de dehors, devant sa porte (naissance_ennemis.gd).
+		var porte := Naissance.vers_la_porte(self, _joueur.global_position)
+		var devant: Vector3 = porte["depart"] if not porte.is_empty() else batiment.devant()
 		var loin := 0.0
 		for ou: Vector3 in trouves:
 			loin = maxf(loin, ou.distance_to(devant))
