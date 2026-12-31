@@ -1,14 +1,17 @@
 extends SceneTree
 ## =============================================================================
-## photos.gd — Les gros blocs et les souches de la lande, avant et après leur remplacement
+## photos.gd — Les gros blocs, les souches et le marché, avant et après leur remplacement
 ## =============================================================================
 ##   godot --path . --resolution 960x540 -s res://outils/remplacements/photos.gd -- <dossier>
 ## Ouvre deux fois la carte d'essai : sans remplacement (« avant »), puis avec (« apres »).
-## Trois vues, les mêmes : le gros bloc de près, une souche, la lande au loin. Pour chacune, une image et les comptes (appels de dessin, triangles, ombres comprises)
+## Cinq vues, les mêmes : le gros bloc de près, une souche, la lande au loin, deux étals du marché. Pour chacune, une image et les comptes (appels de dessin, triangles, ombres comprises)
 ## dans <dossier>/mesure.json et une ligne « MESURE » par vue.
 
 const Remplacements := preload("res://scripts/remplacements.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const CARTE := "res://scenes/essai.tscn"
+## Les places des étals refaites par les remplacements : « avant », elles gardent l'ancien.
+const ETALS_CHANGES := ["EtalArmures/Tonneau", "EtalArmures/Tonneau2", "EtalPotions/Caisse", "EtalPotions/Tonneau", "EtalArmes/Epee"]
 
 var _dossier := ""
 var _resultat := {}
@@ -24,8 +27,17 @@ func _lancer() -> void:
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	seed(3)
 	root.get_node("Sauvegarde").actif = false
+	var etals: Dictionary = ObjetsRealistes.fiche()["etals"]
+	var gardes := {}
+	for place: String in ETALS_CHANGES:
+		gardes[place] = etals[place]
 	for temps: String in ["avant", "apres"]:
 		Remplacements.coupe = temps == "avant"
+		for place: String in ETALS_CHANGES:
+			if temps == "avant":
+				etals.erase(place)
+			else:
+				etals[place] = gardes[place]
 		await _photographier(temps)
 	var f := FileAccess.open(_dossier.path_join("mesure.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(_resultat, "\t"))
@@ -94,6 +106,9 @@ func _choisir(nature: Node) -> void:
 			petit = c
 	_vues["souche"] = [petit.origin + Vector3(2.2, 1.5, 1.6), petit.origin + Vector3(0, 0.2, 0)]
 	_vues["lande"] = [ici + Vector3(22.0, 7.0, 16.0), ici + Vector3(0, 1.0, 0)]
+	# Le marché est posé aux coordonnées du monde (scenes/marche.tscn).
+	_vues["etals_armes"] = [Vector3(80.5, 2.4, -8.0), Vector3(80.5, 0.8, -15.4)]
+	_vues["etal_potions"] = [Vector3(65.7, 2.0, 1.3), Vector3(65.7, 0.6, -3.4)]
 	print("MESURE places : bloc %s (%d cailloux et souches autour), souche %s" % [ici, compte, petit.origin])
 
 
