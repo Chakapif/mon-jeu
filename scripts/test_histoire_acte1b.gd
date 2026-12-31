@@ -492,6 +492,25 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_poser_au_sol(a_cote)
 	await _images(150)
 	_verifier(_etape() == "cloche", "à 7 m du lieu de l'étape, au pied du phare, sans monter : on attend encore le navire (%s)" % _etape())
+	# Raté : il repart sans lui. Une phrase, l'objectif annonce son retour, et il repasse au
+	# plus tard en 3 min (l'attente est abrégée ici) ; une cloche au large quand la brume monte.
+	var regle: Dictionary = _acte.reglages["navire"]
+	var signes_s := float(horloge.reglages["evenements"]["navire"]["signes_s"]) if horloge.get("reglages") is Dictionary else 60.0
+	navire._repartir_au_large()  # ce qu'il fait au bout de son trajet
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : " + str(regle["phrase_rate"])), 3.0), "raté : une phrase le dit")
+	_verifier(await _attendre(func() -> bool: return _ecran.objectif_ecrit() != "" and _a_dit("[histoire] cale : pas de navire, l'objectif : " + str(regle["ou_rate"])), 3.0), "raté : l'objectif dit qu'il repassera")
+	_verifier(cale._appel_dans > 0.0 and cale._appel_dans + signes_s <= 180.0, "il repasse en moins de 3 min (%.0f s + %.0f s de brume)" % [cale._appel_dans, signes_s])
+	cale._appel_dans = 0.2
+	_verifier(await _attendre(func() -> bool: return horloge.etat("navire") == "signes", 5.0), "la brume l'annonce")
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : une cloche au large"), 3.0), "une cloche au large, une fois")
+	for i in 400:
+		if horloge.etat("navire") != "signes":
+			break
+		horloge.avancer(0.5)
+		await physics_frame
+	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "il repasse")
+	if navire.pont == null:
+		return
 	# Comme un joueur, la touche avancer tenue : de la grève, dans l'eau jusqu'au pied du mât
 	# cassé, le long du mât jusqu'au pont, par l'escalier côté côte jusqu'au pont arrière,
 	# puis jusqu'à la trappe ; F. Le navire avance pendant ce temps, les points le suivent.
