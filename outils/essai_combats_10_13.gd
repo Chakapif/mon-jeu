@@ -94,6 +94,7 @@ var _des := ""
 var _garde := ""           # « partie=<fichier> » : la partie d'une chaîne, telle quelle (pilote_combats_essai/)
 var _duels_de_garlon := false  # quete=12 : la porte de Garlon, trois fois, à la place de l'étape « maison »
 var _oeil := false         # quete=12 : le labyrinthe sans connaître son plan
+var _passe := PackedStringArray()
 var _tel_quel := false     # la partie s'ouvre à son étape : aucune commande /histoire
 var _arrive := false       # quete=12 : il y arrive par la dernière étape de la 11, là où elle finit
 var _poser := ""           # « poser=maison:42,98 » : posé là au début de cette étape
@@ -160,6 +161,8 @@ func _lancer() -> void:
 			_duels_de_garlon = true
 		elif mot == "oeil":
 			_oeil = true
+		elif mot.begins_with("passe="):  # « passe=forge,breche » : ces étapes-là, à la relève, passées par commande
+			_passe = mot.substr(6).split(",")
 		elif mot == "tel_quel":
 			_tel_quel = true
 		elif mot == "arrive":
@@ -292,7 +295,7 @@ func _lancer() -> void:
 			mort = not _heros_vivant()
 			break
 		await _preparer_l_etape(cle.get_slice("/", 1))
-		var dit := "" if cle in PASSEES_ICI else await _jouer_le_module(module, der, etape, cle)
+		var dit := "" if cle in PASSEES_ICI or cle.get_slice("/", 1) in _passe else await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
 		var joue_par = module
