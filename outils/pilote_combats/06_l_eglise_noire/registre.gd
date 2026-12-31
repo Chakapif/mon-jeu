@@ -13,9 +13,15 @@ extends RefCounted
 ## vers celui qui lève son ombre ou qu'il n'a pas vu depuis le plus longtemps, et fait un pas de
 ## côté, sans quitter le livre, quand une ombre est sur lui. Un coup reçu arrête la lecture, pas
 ## ce qui est lu : il rappuie sur F.
+## Coincé contre un mur (l'angle du porche et de la coque, 045166) : il se dégage par où la place est
+## libre, en s'éloignant de l'église, puis reprend le chemin de la porte.
+##   registre.repartir()       tout recommence (après un repli)
 
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
+const PIETINE_S := 2.5
+const PIETINE_M := 1.2
 const LIEU := "eglise_noire"
 const MARGE_M := 0.6
 const PRES_DU_LIVRE_M := 1.3
@@ -33,14 +39,23 @@ var _f_a := -10.0
 var _vus := {}               # Veillé (numéro) -> quand il l'a vu pour la dernière fois
 var _ombres := {}            # Veillé (numéro) -> quand son ombre s'est levée
 var _dit := ""
+var _derniere_course := -10.0
+var _saut_a := -10.0
 var _coince_ici := Vector3.INF
 var _coince_s := 0.0
 var _coince := 0
+var _chemin := Chemin.new()
+var _repere := Vector3.INF
+var _repere_a := 0.0
+var _degage := Vector3.INF     # où il va pour sortir de l'angle
+var _degage_jusqu_a := -1.0
+var degagements := 0
 
 
 func _init(mains: Mains, messe: Node3D) -> void:
 	_mains = mains
 	_messe = messe
+	_chemin.noter = mains.noter
 	for lieu: Node in mains.joueur().get_tree().get_nodes_in_group(&"lieux_vivants"):
 		if str(lieu.get("id")) == LIEU:
 			_lieu = lieu
@@ -122,14 +137,49 @@ func _entrer(ici: Vector3, but: Vector3, delta: float) -> void:
 
 func _par_les_chemins(but: Vector3, delta: float) -> void:
 	var ici := _joueur.global_position
-	var pas := but
-	var carte: Node = Navigation.pour(_joueur)
-	if carte != null and carte.est_prete() and Vector2(but.x - ici.x, but.z - ici.z).length() > 2.0:
-		for point: Vector3 in carte.chemin(ici, but):
-			if Vector2(point.x - ici.x, point.z - ici.z).length() > 0.9:
-				pas = point
-				break
-	_courir(pas - ici, delta)
+	var loin := Vector2(but.x - ici.x, but.z - ici.z).length() > 2.0
+	_courir((_chemin.pas(_joueur, but) if loin else but) - ici, delta)
+
+
+func repartir() -> void:
+	_repere = Vector3.INF
+	_degage_jusqu_a = -1.0
+	_dit = ""
+
+
+# Il court et n'avance pas : la direction la plus libre autour de lui, celle qui l'éloigne le plus
+# du milieu de l'église s'il est dehors, qui l'en rapproche s'il est dedans.
+func _il_pietine(ici: Vector3) -> bool:
+	if _repere == Vector3.INF or ici.distance_to(_repere) > PIETINE_M or _temps - _derniere_course > 0.3:
+		_repere = ici
+		_repere_a = _temps
+	_derniere_course = _temps
+	if _temps - _repere_a < PIETINE_S:
+		return false
+	_repere = Vector3.INF
+	degagements += 1
+	var dedans := _dans_la_salle(_lieu.to_local(ici))
+	var milieu: Vector3 = _lieu.global_position
+	var mieux := -INF
+	for i in 24:
+		var sens := Vector3.BACK.rotated(Vector3.UP, i * TAU / 24.0)
+		var choc := KinematicCollision3D.new()
+		var libre := 5.0
+		if _joueur.test_move(_joueur.global_transform.translated(Vector3.UP * 0.35), sens * 5.0, choc):
+			libre = choc.get_travel().length()
+		var gain := Vector2(ici.x + sens.x * libre - milieu.x, ici.z + sens.z * libre - milieu.z).length() - Vector2(ici.x - milieu.x, ici.z - milieu.z).length()
+		var note := libre + (-gain if dedans else gain) * 1.2 + (degagements % 3) * 0.6 * sens.dot(Vector3.RIGHT)
+		if note > mieux:
+			mieux = note
+			_degage = ici + sens * libre
+	_degage_jusqu_a = _temps + 0.9
+	_mains.noter("q6, église : coincé en %s (%s, local %s) : il se dégage vers %s (%d)" % [ici.snappedf(0.1), "dedans" if dedans else "dehors",
+		_lieu.to_local(ici).snappedf(0.1), _degage.snappedf(0.1), degagements])
+	return true
+
+
+func _dans_la_salle(la: Vector3) -> bool:
+	return absf(la.x) < float(_lieu.fiche["nef"]["longueur_m"]) / 2.0 and absf(la.z) < float(_lieu.fiche["nef"]["largeur_m"]) / 2.0
 
 
 func _vers(point: Vector3, delta: float) -> void:
@@ -138,6 +188,13 @@ func _vers(point: Vector3, delta: float) -> void:
 
 func _courir(vers: Vector3, delta: float) -> void:
 	vers.y = 0.0
+	if _temps < _degage_jusqu_a or _il_pietine(_joueur.global_position):
+		vers = (_degage - _joueur.global_position) * Vector3(1, 0, 1)
+		if vers.length() < 0.4:
+			_degage_jusqu_a = -1.0
+		if _temps - _saut_a > 0.6:
+			_saut_a = _temps
+			_mains.sauter()
 	_mains.tourner_vers(_joueur.global_position + vers.normalized() * 3.0)
 	_mains.courir(vers)
 	var ici := _joueur.global_position

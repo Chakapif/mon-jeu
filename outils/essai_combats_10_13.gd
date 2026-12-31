@@ -84,6 +84,7 @@ var _temps := 0.0           # secondes de jeu (le module y ajoute les siennes)
 var _heros: CharacterBody3D
 var _erreurs := 0
 var _morts_du_mode_essai := 0  # « /histoire 16 » ouvre le combat en essai : il y relève le héros
+var _depuis := ""
 var _points_vains := -1   # points de talent restés sans case qui réponde
 var _commit := ""
 var _charger_seulement := false
@@ -133,6 +134,8 @@ func _lancer() -> void:
 			_reel = true
 		elif mot.begins_with("phase="):
 			_phase = int(mot.substr(6))
+		elif mot.begins_with("depuis="):   # quete=6 : la place d'où il part lire le registre, « x,z »
+			_depuis = mot.substr(7)
 		elif mot == "charger":
 			_charger_seulement = true
 		elif mot.begins_with("commit="):
@@ -233,6 +236,11 @@ func _lancer() -> void:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
 		var etape: Dictionary = der.etape_en_cours()
+		if _depuis != "" and cle == "06_l_eglise_noire/registre":
+			var place := _depuis.split(",")
+			_dire("FABRIQUÉ : posé en (%s) avant le registre : %s" % [_depuis, Commandes.executer("/teleporter x=%s z=%s" % [place[0], place[1]])])
+			_depuis = ""
+			await _attendre(1.0)
 		var dit := await _jouer_le_module(module, der, etape, cle)
 		if _erreurs > 0:
 			return
