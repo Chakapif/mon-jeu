@@ -766,6 +766,15 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var ultime_a := INF
 	var sans_ultime := 0.0  # vie retirée par ses coups ordinaires
 	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: b["pris"][a] = b["pris"].get(a, 0) + 1)
+	# Aux tornades, chaque coup reçu : l'instant, la place, ce qu'il faisait (pilote-combats-c).
+	if _tornades:
+		_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void:
+			var ici := _heros.global_position
+			var porteuse: Variant = _duel.tornades.qui_porte(_heros) if _duel.tornades != null else null
+			print("     touché à %.1f s par « %s » : héros en %s, à %.0f m du sol, %s, Vorndrak à %.0f m (%+.0f m en hauteur), son geste « %s »" % [
+				b["s"], a, ici.snappedf(1.0), ici.y - _attaques._hauteur_du_sol(ici.x, ici.z),
+				"dans une tornade" if porteuse != null else "en vol" if _heros.get_node("VolPlane").actif() else "au sol",
+				ici.distance_to(volant.cible.global_position), volant.cible.global_position.y - ici.y, volant._geste]))
 	# Où part le temps : à portée d'arme, à moins de « pres_m », plus loin ; ce que font ses coups.
 	var combat: Node = _heros.get_node("CombatJoueur")
 	var portee := {"arme": 0.0, "pres": 0.0, "loin": 0.0}
