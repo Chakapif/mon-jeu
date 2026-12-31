@@ -63,6 +63,9 @@ func _charger(chemin: String) -> void:
 		Catalogue.forcer_systeme("arbre_talents", false)
 		root.get_node("Joueur").relire_donnees()
 	root.get_node("Joueur").personnage.restaurer_tout()
+	# Les squelettes de la carte dorment sous terre dans les champs des morts : on ne les vise
+	# pas, et le héros proche les relève et les fait marcher. Ici la cible doit rester là.
+	Catalogue.forcer_systeme("lieu_champs_des_morts", false)
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
@@ -170,7 +173,7 @@ func _tester_barre() -> void:
 	var pv := _pv()
 	await _touche(KEY_1)
 	await _images(70)
-	_verifier(_pv() == pv - 80, "la touche 1 donne le coup puissant (PV %d -> %d)" % [pv, _pv()])
+	_verifier(_pv() == pv - _force("coup_puissant"), "la touche 1 donne le coup puissant (PV %d -> %d, attendu -%d)" % [pv, _pv(), _force("coup_puissant")])
 
 
 func _tester_sans_cible() -> void:
@@ -197,7 +200,7 @@ func _tester_sans_cible() -> void:
 	_ciblage.choisir(_ennemi)
 	parti = _combat.lancer_case(0)
 	await _images(70)
-	_verifier(parti and _pv() == pv - 80, "cible à portée : le coup part (PV %d -> %d)" % [pv, _pv()])
+	_verifier(parti and _pv() == pv - _force("coup_puissant"), "cible à portée : le coup part (PV %d -> %d, attendu -%d)" % [pv, _pv(), _force("coup_puissant")])
 
 
 func _tester_degats() -> void:
@@ -329,8 +332,9 @@ func _tester_explosion() -> void:
 			await _touche(KEY_5)
 			await _images(160)
 			var pris: Array = voisins.keys().map(func(v): return v.personnage.obtenir_pv_max() - v.personnage.obtenir_pv())
-			_verifier(avant - _pv() == 135 and pris.all(func(d): return d == 135),
-				"%s : cible %d (attendu 135, sans la zone en plus), voisins %s" % [terrain, avant - _pv(), pris])
+			var boule := _force("boule_de_feu")
+			_verifier(avant - _pv() == boule and pris.all(func(d): return d == boule),
+				"%s : cible %d (attendu %d, sans la zone en plus), voisins %s" % [terrain, avant - _pv(), boule, pris])
 			var oublies: Array = []
 			for voisin in voisins:
 				if voisin.personnage.obtenir_pv() == voisin.personnage.obtenir_pv_max():
@@ -348,7 +352,7 @@ func _tester_gros_ennemi() -> void:
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)
-	for essai in [[6.8, 135], [8.5, 0]]:
+	for essai in [[6.8, _force("boule_de_feu")], [8.5, 0]]:
 		await _viser_de_pres()
 		gros.personnage.definir_pv(1000)
 		var travers := (_ennemi.global_position - _joueur.global_position).cross(Vector3.UP).normalized()
@@ -511,8 +515,10 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 func _tester_recharges() -> void:
 	print("-- Recharges --")
 	await _charger(ESSAI)
-	var voulues := [2.0, 0.0, 2.0, 1.0, 3.0, 3.0]
 	var cases: Array = _scene.get_node("Hud").emplacements_sorts
+	# Ce que dit le jeu, talents et force des sorts compris : les sorts sont plus rares depuis #1617.
+	var voulues: Array = root.get_node("Joueur").personnage.sorts.obtenir_barre().map(func(id: String) -> float:
+		return float(root.get_node("Joueur").capacite(id).get("delai_recharge", 0.0)))
 	for case in [0, 2, 3, 4, 5]:
 		await _viser_de_pres()
 		_poser(_ennemi, _joueur.global_position + _joueur.devant() * 1.8)
@@ -574,7 +580,10 @@ func _enchainer_les_dashs() -> void:
 			await _placer_joueur(PLAINE)
 		await physics_frame
 	var bilan: float = (stats.mana_courante - depart) / 60.0
-	_verifier(dashs >= 28 and bilan >= 0.0, "%d dashs en une minute : mana %d -> %d sur %d (%+.1f par seconde)" % [
+	# La mana compte (mana_des_sorts.json) : le dash garde un petit prix fixe, se sauver ne
+	# coûte presque rien. Une minute de dashs prend au plus 15 % de la barre.
+	_verifier(dashs >= 28 and depart - stats.mana_courante <= 0.15 * stats.mana_max,
+		"%d dashs en une minute : mana %d -> %d sur %d (%+.1f par seconde, au plus 15 %% de la barre)" % [
 		dashs, depart, stats.mana_courante, stats.mana_max, bilan])
 
 
@@ -680,3 +689,11 @@ func _mesurer_tirs(exiger: bool) -> void:
 			# pendant la préparation : on juge sur ceux qui sont partis.
 			_verifier(lances == 20 and partis >= 8 and touches >= ceili(partis * 0.9),
 				"case %d à %.0f m, cible en mouvement : %d touchés sur %d partis" % [case + 1, distance, touches, partis])
+
+
+## Ce que retire ce sort du héros, tel que le jeu le calcule : sur la carte d'essai, une part
+## de son attaque automatique (force_des_sorts.json), et non plus un nombre écrit ici.
+func _force(id: String) -> int:
+	var joueur: Node = root.get_node("Joueur")
+	var c: Dictionary = joueur.capacite(id)
+	return joueur.degats_du_sort(int(c["degats"]), c, joueur.personnage.bonus_de_degats())
