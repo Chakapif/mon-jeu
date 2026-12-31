@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 72 sur le chemin de l'histoire, 41 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 73 sur le chemin de l'histoire, 40 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -150,7 +150,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
 | La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
 | Les sacs plus grands |  | à mettre dans l'histoire | chez un marchand — Gaspard. |  |
-| Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
+| Les coffres des tours et le coffre de l'aube | 11 — coffre | dans l'histoire | par la quête 11 — Le coffre de l'aube, une fois la nuit tenue ; les coffres des tours, à pied. |  |
 | Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |
 | Les potions (vie, mana, force, vitesse, résistance, régénération) |  — chez Gaspard dès la quête 2 | partout | chez un marchand |  |
 
