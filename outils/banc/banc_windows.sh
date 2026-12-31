@@ -76,6 +76,7 @@ AVANT="$(cat "$BASE/.commit-copie" 2>/dev/null || true)"
 noter "version d'avant dans la copie : ${AVANT:-aucune}"
 remettre() {
   local rc=$?
+  [[ -z "${ARRET_CHARGE:-}" ]] || touch "$ARRET_CHARGE"
   rm -rf "$JEU/banc_pose"
   if [[ -n "$AVANT" && "$(cat "$BASE/.commit-copie" 2>/dev/null || true)" != "$AVANT" ]]; then
     noter "la version d'avant (${AVANT:0:9}) est remise, rien ne s'ouvre"
@@ -97,10 +98,30 @@ mkdir -p "$JEU/banc_pose"
 cp "$ICI/banc_image.gd" "$JEU/banc_pose/banc_image.gd"
 noter "banc posé dans $JEU/banc_pose"
 
-# 3. la mesure
+# 3. la charge de Windows, lue hors du jeu (charge.ps1), puis le calme avant d'ouvrir le jeu :
+#    processeur total sous 15 % dix secondes de suite, deux minutes au plus (sinon : « dérangé »).
+CHARGE="$SORTIE/charge-$DATE.csv"; ARRET_CHARGE="$SORTIE/charge-$DATE.arret"
+cp "$ICI/charge.ps1" "$SORTIE/charge.ps1"
+(cd /mnt/c && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$SORTIE/charge.ps1")" \
+  -Fichier "$(wslpath -w "$CHARGE")" -Arret "$(wslpath -w "$ARRET_CHARGE")" -MaxS 1200 </dev/null >/dev/null 2>&1 &)
+noter "charge de Windows lue dans $CHARGE ; attente du calme (processeur sous 15 % pendant 10 s, 2 min au plus)"
+CALME=0; DEPART_CHARGE="?"; ETAT_CALME="dérangé"
+for i in $(seq 1 120); do
+  sleep 1
+  L="$(grep -E '^[0-9]+;' "$CHARGE" 2>/dev/null | tail -1 || true)"
+  [[ -n "$L" ]] || continue
+  T="$(echo "$L" | cut -d';' -f2 | cut -d. -f1)"
+  DEPART_CHARGE="$T"
+  if [[ "$T" =~ ^[0-9]+$ && "$T" -lt 15 ]]; then CALME=$((CALME + 1)); else CALME=0; fi
+  if [[ $CALME -ge 10 ]]; then ETAT_CALME="calme"; break; fi
+done
+noter "avant le jeu : processeur à ${DEPART_CHARGE} %, $ETAT_CALME (au bout de $i s)"
+
+# 4. la mesure
 ARGS=(--path "$(wslpath -w "$JEU")" --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy)
 [[ -z "$TAILLE" ]] || ARGS+=(--resolution "$TAILLE")
-ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath -w "$SORTIE" | tr '\\' /)" "--version=$NOM" "--banc=$BANC")
+ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath -w "$SORTIE" | tr '\\' /)" "--version=$NOM" "--banc=$BANC" \
+  "--charge=$(wslpath -w "$CHARGE" | tr '\\' /)" "--charge-depart=${DEPART_CHARGE}% ($ETAT_CALME)")
 [[ -z "$TAILLE" ]] || ARGS+=(--petite)
 noter "départ du jeu (données neuves : $DONNEES)"
 DEBUT=$(date +%s)

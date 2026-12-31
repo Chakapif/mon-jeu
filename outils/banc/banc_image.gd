@@ -98,6 +98,14 @@ var _uni: StandardMaterial3D
 var _cam_jeu: Camera3D          # celle du jeu, pour la course
 var _cam_du_banc := true        # faux : la caméra du jeu suit le héros (course)
 var _figer_ennemis := true      # faux : les ennemis du combat se battent
+## La charge de Windows hors du jeu, lue dans le fichier qu'écrit charge.ps1 (--charge=).
+const CHARGE_CALME := 15.0      # % du processeur pris par les autres : c'est calme
+const CHARGE_DERANGE := 25.0    # au-delà, la mesure est « dérangée » et refaite une fois
+var _charge_fichier := ""
+var _charge_depart := "?"
+var _charge_max := -1.0
+var _derangees := 0
+var _refaites := 0
 var _photos := false
 ## --rapide (serveur sans carte graphique, deux secondes par image) : moins d'images par mesure.
 var _images_min := IMAGES_MIN
@@ -154,6 +162,10 @@ func _lire_arguments() -> void:
 			_pose_s = 0.25
 		elif mot == "--banc=3":
 			_banc = 3
+		elif mot.begins_with("--charge="):
+			_charge_fichier = mot.trim_prefix("--charge=")
+		elif mot.begins_with("--charge-depart="):
+			_charge_depart = mot.trim_prefix("--charge-depart=")
 		elif mot.begins_with("--places="):
 			_places_voulues = Array(mot.trim_prefix("--places=").split(",", false))
 		elif mot == "--photos":
@@ -234,6 +246,17 @@ func _lancer() -> void:
 	_ecrire_entete(ouverture_s)
 	_noter("carte_ouverte", {"ouverture_s": ouverture_s, "fenetre": _taille()})
 	_inventaire()
+	await _attendre_windows(45.0)
+	if _fini:
+		return
+	if _banc == 2:
+		var eglise := current_scene.find_child("EgliseNoire", true, false)
+		if eglise == null or eglise.find_child("Coque", true, false) == null:
+			_remarques.append("ARRÊT : la coque de l'église noire n'est pas là (%s) : la version installée n'est pas la bonne, rien n'est mesuré." % (
+				"pas d'église" if eglise == null else "église sans coque"))
+			_finir("coque de l'église absente")
+			return
+		_noter("coque", {"eglise": str(current_scene.get_path_to(eglise))})
 	if _banc == 3:
 		await _banc_3()
 		_finir("fini")
@@ -252,6 +275,21 @@ func _lancer() -> void:
 			_noter("saute", {"place": place["id"], "pourquoi": "temps écoulé"})
 			continue
 		await _mesurer_la_place(place, choses)
+	# Banc 2 : s'il reste du temps, une course de vingt secondes puis un combat de dix secondes.
+	if _banc == 2 and not _fini:
+		_resultats["banc3"] = {"courses": [], "combat": []}
+		if not _temps_ecoule():
+			var r := await _course(1, 20.0)
+			if not _fini and not r.is_empty():
+				_resultats["banc3"]["courses"].append(r)
+				_noter("course", r)
+				_ecrire_lisible()
+		else:
+			_remarques.append("course : pas mesurée, temps écoulé")
+		if not _fini and not _temps_ecoule():
+			await _combat([16], 2.0, 10.0)
+		elif not _fini:
+			_remarques.append("combat : pas mesuré, temps écoulé")
 	_finir("fini")
 
 
@@ -261,7 +299,7 @@ func _mesurer_la_place(place: Dictionary, choses: Array) -> void:
 	await _aller(place)
 	if _fini:
 		return
-	var base := await _mesurer(BASE_S)
+	var base := await _mesurer_net(BASE_S)
 	if _fini:
 		return
 	_resultats[id]["base"] = base
@@ -281,7 +319,7 @@ func _mesurer_la_place(place: Dictionary, choses: Array) -> void:
 	if _fini:
 		return
 	await _attendre_le_calme(4.0)
-	var fin := await _mesurer(BASE_S * 0.75)
+	var fin := await _mesurer_net(BASE_S * 0.75)
 	_resultats[id]["fin"] = fin
 	_noter("base_fin", {"place": id, "mesure": fin})
 	_ecrire_lisible()
@@ -304,12 +342,12 @@ func _mesurer_une_chose(place: String, chose: Dictionary, base: Dictionary) -> v
 	for i in _repetitions:
 		var avant := _eteindre(cibles)
 		await _poser()
-		eteints.append(await _mesurer(_eteint_s))
+		eteints.append(await _mesurer_net(_eteint_s))
 		_rallumer(avant)
 		if _fini:
 			return
 		await _poser()
-		allumes.append(await _mesurer(_rallume_s))
+		allumes.append(await _mesurer_net(_rallume_s))
 		if _fini:
 			return
 	_dernier_allume[place] = allumes[-1]
@@ -317,6 +355,8 @@ func _mesurer_une_chose(place: String, chose: Dictionary, base: Dictionary) -> v
 	var rallume: Dictionary = allumes[-1]
 	ligne["eteint"] = eteint
 	ligne["rallume"] = rallume
+	ligne["eteints"] = eteints
+	ligne["allumes"] = allumes.slice(1)
 	for k: String in ["image", "dessin", "carte"]:
 		var gains: Array[float] = []
 		for i in eteints.size():
@@ -431,7 +471,7 @@ func _banc_3() -> void:
 
 ## Le héros suit le grand chemin à sa vitesse de course, la caméra du jeu derrière lui. Son script
 ## est arrêté (il ne tomberait pas, ne s'arrêterait pas) : c'est le banc qui le déplace.
-func _course(numero: int) -> Dictionary:
+func _course(numero: int, duree_max := 0.0) -> Dictionary:
 	var vitesse := 7.0
 	if is_instance_valid(_joueur) and float(_joueur.get("vitesse") if _joueur.get("vitesse") != null else 0.0) > 0.5:
 		vitesse = float(_joueur.get("vitesse"))
@@ -450,7 +490,8 @@ func _course(numero: int) -> Dictionary:
 	var avancer := func(dt: float) -> void:
 		fait[0] = minf(fait[0] + vitesse * dt, longueur)
 		_poser_sur_le_chemin(fait[0])
-	var m := await _mesurer(longueur / vitesse, -1, true, avancer)
+	var duree := longueur / vitesse if duree_max <= 0.0 else minf(longueur / vitesse, duree_max)
+	var m := await _mesurer(duree, -1, true, avancer)
 	_joueur.process_mode = mode_avant
 	_cam_du_banc = true
 	_cam.make_current()
@@ -477,7 +518,7 @@ func _poser_sur_le_chemin(distance: float) -> void:
 
 
 ## Des squelettes autour du héros immobile (immortel), qui se battent pour de vrai, par paliers.
-func _combat() -> void:
+func _combat(paliers: Array = COMBAT_PALIERS, pose_s := COMBAT_POSE_S, mesure_s := COMBAT_MESURE_S) -> void:
 	var place: Dictionary = PLACES[0]
 	_figer_ennemis = false
 	await _aller(place)
@@ -494,7 +535,7 @@ func _combat() -> void:
 		return
 	var poses: Array = []
 	var centre := _joueur.global_position
-	for palier: int in COMBAT_PALIERS:
+	for palier: int in paliers:
 		if _fini or _temps_ecoule():
 			break
 		while poses.size() < palier:
@@ -507,8 +548,8 @@ func _combat() -> void:
 			e.global_position = _sol(centre + Vector3(cos(angle), 0.0, sin(angle)) * (7.0 + (i % 3) * 2.5)) + Vector3.UP * 0.3
 			poses.append(e)
 		_noter("combat_palier", {"poses": poses.size()})
-		await _mesurer(COMBAT_POSE_S, -1, false)
-		var m := await _mesurer(COMBAT_MESURE_S)
+		await _mesurer(pose_s, -1, false)
+		var m := await _mesurer(mesure_s)
 		if _fini:
 			return
 		m["poses"] = palier
@@ -575,6 +616,7 @@ func _mesurer(duree: float, images_min := -1, garder := true, chaque := Callable
 		RenderingServer.frame_post_draw.connect(apres_dessin)
 	var sommes := {}
 	var t0 := Time.get_ticks_usec()
+	var unix0 := Time.get_unix_time_from_system()
 	var avant := t0
 	var n := 0
 	while true:
@@ -624,10 +666,99 @@ func _mesurer(duree: float, images_min := -1, garder := true, chaque := Callable
 	m["scripts"] = _stats(scripts)
 	m["envoi"] = _stats(envoi)
 	m["reste"] = _stats(reste)
+	var charge := _charge(unix0, Time.get_unix_time_from_system())
+	if not charge.is_empty():
+		m["charge"] = charge
+		_charge_max = maxf(_charge_max, charge["autres"])
+		m["derangee"] = charge["autres"] > CHARGE_DERANGE
 	for k: String in sommes:
 		m[k] = roundi(sommes[k] / n) if not k.ends_with("_ms") else snappedf(sommes[k] / n, 0.01)
 	m["ennemis"] = get_nodes_in_group("ennemis").size()
 	return m
+
+
+## Une mesure, refaite une fois si un autre programme prenait trop de processeur pendant ce temps-là.
+func _mesurer_net(duree: float) -> Dictionary:
+	var m := await _mesurer(duree)
+	if _fini or not m.get("derangee", false):
+		return m
+	_derangees += 1
+	_noter("derangee", {"charge": m["charge"], "refaite": true})
+	var m2 := await _mesurer(duree)
+	if _fini:
+		return m2
+	_refaites += 1
+	m2["refaite"] = true
+	if m2.get("derangee", false):
+		_derangees += 1
+	return m2
+
+
+## La charge hors du jeu entre deux instants (secondes Unix) : moyenne des lignes de charge.ps1.
+## Vide sans fichier. autres = processeur total moins celui du jeu ; carte : « -1 » si Windows ne la donne pas.
+func _charge(de: float, a: float) -> Dictionary:
+	if _charge_fichier == "":
+		return {}
+	var f := FileAccess.open(_charge_fichier, FileAccess.READ)
+	if f == null:
+		return {}
+	var autres: Array[float] = []
+	var cartes: Array[float] = []
+	var derniere := PackedStringArray()
+	while not f.eof_reached():
+		var l := f.get_line().split(";")
+		if l.size() < 5 or not l[0].is_valid_int():
+			continue
+		derniere = l
+		var t := int(l[0]) / 1000.0
+		if t < de - 0.5 or t > a + 0.5:
+			continue
+		autres.append(maxf(l[1].to_float() - l[2].to_float(), 0.0))
+		if l[3].is_valid_float() and l[4].is_valid_float():
+			cartes.append(maxf(l[3].to_float() - l[4].to_float(), 0.0))
+	f.close()
+	if autres.is_empty() and derniere.size() >= 5:  # mesure plus courte qu'une ligne : la dernière lue
+		autres.append(maxf(derniere[1].to_float() - derniere[2].to_float(), 0.0))
+		if derniere[3].is_valid_float() and derniere[4].is_valid_float():
+			cartes.append(maxf(derniere[3].to_float() - derniere[4].to_float(), 0.0))
+	if autres.is_empty():
+		return {}
+	var r := {"autres": snappedf(_moyenne(autres), 0.1), "lignes": autres.size()}
+	r["carte_autres"] = snappedf(_moyenne(cartes), 0.1) if not cartes.is_empty() else -1.0
+	return r
+
+
+func _moyenne(v: Array[float]) -> float:
+	var s := 0.0
+	for x in v:
+		s += x
+	return s / maxf(v.size(), 1.0)
+
+
+## Carte ouverte : attendre que les autres programmes laissent le processeur (10 s de suite sous
+## 15 %), « maxi » secondes au plus, sans dépasser l'arrêt de sûreté.
+func _attendre_windows(maxi: float) -> void:
+	if _charge_fichier == "":
+		return
+	var t0 := _secondes()
+	var calmes := 0
+	var derniere := -1.0
+	while _secondes() - t0 < maxi and not _temps_ecoule() and not _fini:
+		var m := await _mesurer(1.0, 1, false)
+		if _fini:
+			return
+		var c := _charge(Time.get_unix_time_from_system() - 1.5, Time.get_unix_time_from_system())
+		if c.is_empty():
+			continue
+		derniere = c["autres"]
+		calmes = calmes + 1 if derniere < CHARGE_CALME else 0
+		if calmes >= 10:
+			break
+	_charge_ouverte = "%.0f %% %s (au bout de %d s)" % [derniere, "calme" if calmes >= 10 else "DÉRANGÉ", int(_secondes() - t0)]
+	_noter("calme_windows", {"autres": derniere, "calme": calmes >= 10, "secondes": snappedf(_secondes() - t0, 0.1)})
+
+
+var _charge_ouverte := "?"
 
 
 func _ajouter(sommes: Dictionary, cle: String, valeur: float) -> void:
@@ -1208,14 +1339,15 @@ func _ms(x: float) -> String:
 func _ecrire_lisible() -> void:
 	var t: Array[String] = []
 	t.append_array(_entete)
+	t.append("Charge de Windows hors du jeu : avant le jeu %s ; carte ouverte %s ; la plus haute pendant les mesures %s ; %d mesure(s) dérangée(s) (plus de %d %%), %d refaite(s)" % [
+		_charge_depart, _charge_ouverte, "%.0f %%" % _charge_max if _charge_max >= 0.0 else "non lue", _derangees, int(CHARGE_DERANGE), _refaites])
 	if not _gpu_vu:
 		t.append("ATTENTION : la carte graphique ne donne aucun temps dans ce rendu (0 ms partout) ; seul le temps d'image total compte.")
 	t.append("Temps : « image » = temps total d'une image (ce qui compte pour le joueur), « processeur » = préparation du dessin,")
 	t.append("« carte » = carte graphique. Médianes. « - » : on gagne en l'enlevant. Une ligne marquée DOUTEUSE ne vaut rien.")
 	t.append("")
+	var ou_resume := t.size()
 	var tous := []
-	if _banc == 3:
-		_lisible_3(t)
 	for p: String in _resultats:
 		var r: Dictionary = _resultats[p]
 		if not r.has("base"):
@@ -1241,6 +1373,10 @@ func _ecrire_lisible() -> void:
 				ligne += " ; écart entre les deux passages : carte %.2f ms, image %.2f ms" % [l["ecart_carte"], l["ecart_image"]]
 				if absf(l["gain_carte"]) <= l["ecart_carte"] and absf(l["gain_image"]) <= l["ecart_image"]:
 					ligne += "  PAS DE CONCLUSION (gain sous l'écart)"
+			var derange := (l.get("eteints", []) as Array).any(func(x) -> bool: return x.get("derangee", false)) \
+					or (l.get("allumes", []) as Array).any(func(x) -> bool: return x.get("derangee", false))
+			if derange:
+				ligne += "  DÉRANGÉE (un autre programme prenait le processeur)"
 			if l["valable"] != "":
 				ligne += "  DOUTEUSE, rallumé : " + l["valable"]
 			if not l["eteint_vraiment"]:
@@ -1265,7 +1401,9 @@ func _ecrire_lisible() -> void:
 	for x: Array in tous:
 		tete.append("   " + x[1])
 	tete.append("")
-	var ou := mini(_entete.size() + 4, t.size())
+	if _resultats.has("banc3"):
+		_lisible_3(t)
+	var ou := mini(ou_resume, t.size())
 	for i in tete.size():
 		t.insert(ou + i, tete[i])
 	if not _remarques.is_empty():
