@@ -13,6 +13,7 @@ func _jouer_l_histoire() -> void:
 	_cle_en_cours = _histoire.deroulement.cle_de_l_etape()
 	var choses = _choses()
 	choses._cle = "12_le_visiteur/breche"
+	choses._der = _histoire.deroulement
 	await _attendre(3.0)
 	_joueur_commun.inventaire.ramasser("pierre", 40)
 	_personnage().immortel = true
@@ -24,6 +25,7 @@ func _jouer_l_histoire() -> void:
 		return
 	print("BRECHE | étape %s | place « %s » en %s, boîte %s, il faut %d pierres, sur %s, état %s" % [_cle_en_cours, place.quoi["nom"], place.global_position.snappedf(0.1),
 		place.taille.snappedf(0.1), int(place.quoi["combien"].call()), place.get_parent().name, place.get_parent().etat()])
+	var combien := int(place.quoi["combien"].call())
 	var t: Vector3 = place.taille
 	var mince := Vector3.BACK if t.x >= t.z else Vector3.RIGHT
 	var long := Vector3.RIGHT if t.x >= t.z else Vector3.BACK
@@ -47,10 +49,17 @@ func _jouer_l_histoire() -> void:
 				await _attendre(0.25)
 			resultats.append("%s : %s" % [vise[0], ("PREND" if place.en_cours() else "ne prend pas") if a_l_ecran else "hors de l'écran"])
 			if place.en_cours():
-				_joueur.global_position += Vector3(0.0, 0.0, 0.9)  # un pas : la réparation s'arrête, rien n'est dépensé
-				await _attendre(0.4)
-				_joueur.global_position -= Vector3(0.0, 0.0, 0.9)
+				var la := _joueur.global_position
+				_joueur.global_position += Vector3(0.0, 0.0, -6.0)  # six mètres : la réparation s'arrête, rien n'est dépensé
 				await _attendre(0.3)
+				_joueur.global_position = la
+				_joueur.velocity = Vector3.ZERO
+				await _attendre(0.5)
+				await choses._regarder(place.global_position)
+			if place.en_cours() or int(place.quoi["combien"].call()) != combien:
+				print("BRECHE | ESSAI NUL | la réparation ne s'est pas arrêtée : la suite ne dirait rien (%s)" % essai[0])
+				quit(1)
+				return
 		print("BRECHE | %s | héros en %s | à portée %s | à l'écran : « %s » | %s" % [essai[0], _joueur.global_position.snappedf(0.1), "oui" if portee else "non", invite, " ; ".join(resultats)])
 	_personnage().immortel = false
 	_joueur.global_position = _au_sol(Vector3(COLLE.x, 1.0, COLLE.z)) + Vector3.UP * 0.2
