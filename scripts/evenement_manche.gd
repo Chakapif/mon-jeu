@@ -1233,10 +1233,15 @@ func _avancer_le_cycle() -> void:
 
 
 ## Vorndrak peut mourir sans que le héros se soit envolé, tué de la rive : aucun atterrissage ne
-## viendrait conclure (_sur_atterrissage). Le héros en l'air, on attend qu'il se pose. Faux là où
-## le sorcier relève encore Cethiel une dernière fois, au retour du vol.
+## viendrait conclure (_sur_atterrissage). Le héros en l'air, on attend qu'il se pose ; Vorndrak qui
+## tombe, on attend qu'il s'écrase : sa récompense vient là. Faux là où le sorcier relève encore
+## Cethiel une dernière fois, au retour du vol.
 func _rien_a_attendre_du_vol() -> bool:
 	if _joueur_mort or _duel() == null and not Catalogue.systeme_actif("vie_selon_niveau"):
+		return false
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := dragon.get_node_or_null("Combat") if dragon != null else null
+	if combat != null and "situation" in combat and combat.situation == combat.Situation.CHUTE:
 		return false
 	var joueur := get_tree().get_first_node_in_group("joueur")
 	var vol := joueur.get_node_or_null("VolPlane") if joueur != null else null

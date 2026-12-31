@@ -9,9 +9,12 @@ extends "res://scripts/test_duel_dragons.gd"
 ## Vorndrak meurt d'un seul coup énorme. Code 1 si échec.
 
 
+const Histoire := preload("res://scripts/histoire/histoire.gd")
+
+
 func _lancer() -> void:
 	print("=== Vorndrak tué sans s'envoler ===")
-	for partie: String in ["de_la_rive", "en_l_air", "mort_entre_les_deux", "partie_bloquee"]:
+	for partie: String in ["de_la_rive", "sorcier_trop_tot", "en_l_air", "mort_entre_les_deux", "partie_bloquee"]:
 		print("--- ", partie)
 		await call("_" + partie)
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
@@ -55,10 +58,26 @@ func _portail() -> bool:
 
 func _de_la_rive() -> void:
 	await _au_pied()
+	var pieces: int = root.get_node("Joueur").inventaire.pieces
 	_tuer_vorndrak()
 	_verifier(await _attendre_la_victoire(20.0), "Vorndrak tué de la rive, sans un vol : c'est la victoire")
+	_verifier(root.get_node("Joueur").inventaire.pieces > pieces, "et sa récompense est arrivée")
 	_verifier(_evenement._barriere == null, "plus de barrière au pied de l'escalier")
 	_verifier(await _portail(), "le portail noir s'ouvre")
+
+
+## Suite de la précédente. Le Sorcier battu avant que l'histoire en parle : le portail se ferme, et se
+## rouvre à l'étape qui l'attend. Fabriqué : la victoire sur le Sorcier est écrite à la main.
+func _sorcier_trop_tot() -> void:
+	var final := get_first_node_in_group("boss_final")
+	final._deja_gagne = true
+	await _images(120)
+	_verifier(final.portail == null, "le Sorcier battu : le portail noir se ferme")
+	var d = Histoire.ici(_scene).deroulement
+	d.preparer(16)
+	d.finir_etape("dragon")
+	_verifier(d.cle_de_l_etape() == final.ETAPE_DU_PORTAIL, "l'histoire arrive à l'étape du portail (%s)" % d.cle_de_l_etape())
+	_verifier(await _portail(), "il se rouvre pour elle")
 
 
 ## Comme avant : tué en vol, il faut encore se poser.
