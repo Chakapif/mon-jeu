@@ -32,7 +32,6 @@ var _pierre := -1
 var _ecart_avant := 0.0
 var _tour_m := TOUR_M
 var _saut := false
-var _faits := {}           # ce qu'il a fait, compté : « esquive », « blocage », « saut », « tour »
 var _image := 0
 
 
@@ -121,9 +120,6 @@ func fin(p, _etape: Dictionary) -> void:
 
 # --- Ce qu'il fait -------------------------------------------------------------------
 
-func _compter(quoi: String) -> void:
-	_faits[quoi] = int(_faits.get(quoi, 0)) + 1
-
 
 ## Engagé (clic droit sur lui) : le tir part seul. Reclique toutes les 2 s s'il ne l'est plus.
 func _engager(p, lui: Node3D) -> void:
@@ -144,7 +140,7 @@ func _tirer(p, lui: Node3D) -> void:
 		_vers(p, _autour_des_pierres(p, lui.global_position))
 	else:
 		aller_dans(p, Vector3.ZERO)
-	if p._temps - _un_a > TOUCHE_1_S:
+	if not attaquer_de_la_barre(p) and p._temps - _un_a > TOUCHE_1_S:
 		_un_a = p._temps
 		p._appuyer(KEY_1)
 
@@ -243,7 +239,7 @@ func _sortir_de_la_zone(p, lui: Node3D) -> bool:
 				_sortie = heros + cote * ((-bord if ecart >= 0.0 else bord) - ecart)
 	aller_dans(p, _sortie - heros)
 	if float(lui._reste) < 0.3:
-		_barre(p, "dash", "esquive de la barre")
+		barre(p, ["dash", "roulade"], "esquive de la barre")
 	return true
 
 
@@ -275,35 +271,8 @@ func _bloquer(p) -> void:
 	var combat: Node = p._joueur.get_node("CombatJoueur")
 	if combat.bouclier_leve():
 		return
-	if _barre(p, "blocage", "morsure"):
+	if barre(p, ["blocage"], "morsure"):
 		_compter("blocage")
-
-
-## La touche de la barre qui porte [param sort] (1 à 4), appuyée ; faux s'il n'y est pas ou se recharge.
-func _barre(p, sort: String, pourquoi: String) -> bool:
-	var combat: Node = p._joueur.get_node("CombatJoueur")
-	if combat.has_method("recharge_restante") and float(combat.recharge_restante(sort)) > 0.0:
-		return false
-	var hud: Node = null
-	for n: Node in p.current_scene.find_children("*", "", true, false):
-		if n.get("emplacements_sorts") != null:
-			hud = n
-			break
-	if hud == null:
-		return false
-	var cases: Array = hud.emplacements_sorts
-	for i in cases.size():
-		var dans: Dictionary = cases[i].sort_actuel if cases[i].get("sort_actuel") is Dictionary else {}
-		if str(dans.get("id", "")) == sort:
-			if not _faits.has("barre:" + sort):
-				p._noter("Garm : %s, la touche %d de la barre (%s)" % [pourquoi, i + 1, sort])
-			_compter("barre:" + sort)
-			p._appuyer((KEY_1 + i) as Key)
-			return true
-	if not _faits.has("pas dans la barre:" + sort):
-		p._noter("Garm : %s voulu, mais « %s » n'est pas dans la barre" % [pourquoi, sort])
-	_compter("pas dans la barre:" + sort)
-	return false
 
 
 func _autour_des_pierres(p, point: Vector3) -> Vector3:

@@ -25,8 +25,6 @@ var _lieu: Node3D
 var _porteur: Node
 var _jetee := false
 var _f_a := -100.0
-var _barre_a := -100.0
-var _faits := {}
 var _vue: Node3D = null      # la cible montrée (clic gauche), pour ne pas recliquer
 
 
@@ -115,9 +113,6 @@ func _entrer(p) -> void:
 
 # --- Ce qu'il fait ----------------------------------------------------------------------
 
-func _compter(quoi: String) -> void:
-	_faits[quoi] = int(_faits.get(quoi, 0)) + 1
-
 
 func _la_cible(p, roi: Node) -> Node3D:
 	if roi.acte != 2:
@@ -166,7 +161,7 @@ func _esquiver(p, roi: Node) -> bool:
 		if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and _porteur.porte() == null \
 				and float(combat.recharge_restante("blocage")) <= 0.0:
 			aller_dans(p, Vector3.ZERO)
-			if _barre(p, "blocage", "parer le roi"):
+			if barre(p, ["blocage"], "parer le roi"):
 				_compter("parade")
 		if combat.bouclier_leve():
 			aller_dans(p, Vector3.ZERO)
@@ -176,7 +171,7 @@ func _esquiver(p, roi: Node) -> bool:
 	_compter("esquive")
 	aller_dans(p, _sortie(p, vus))
 	if reste < 0.35:
-		_barre(p, "dash", "esquive")
+		barre(p, ["dash", "roulade"], "esquive")
 	return true
 
 
@@ -239,7 +234,7 @@ func _jeter_derriere_lui(p) -> void:
 		_aller_vers(p, _lieu.roi.global_position, 3.6)
 		return
 	aller_dans(p, Vector3.ZERO)
-	if p._orienter(vers) and _barre(p, "blocage", "lancer la couronne par-dessus le roi"):
+	if p._orienter(vers) and barre(p, ["blocage"], "lancer la couronne par-dessus le roi"):
 		_jetee = true
 		_compter("lancer")
 
@@ -269,7 +264,7 @@ func _frapper(p, qui: Node3D) -> void:
 		for id: String in ATTAQUES:
 			if id == "foudre" and _lieu.cerveau.temps != Roi.Temps.COINCE:
 				continue
-			if _barre(p, id, "frapper"):
+			if barre(p, [id], "frapper"):
 				_barre_a = p._temps
 				return
 		if p._temps - _un_a > TOUCHE_1_S:
@@ -285,31 +280,6 @@ func _f(p, pourquoi: String) -> bool:
 	_compter("F : " + pourquoi)
 	p._appuyer(KEY_F)
 	return true
-
-
-## La touche de la barre qui porte [param sort] (1 à 4) ; faux s'il n'y est pas ou se recharge.
-func _barre(p, sort: String, pourquoi: String) -> bool:
-	var combat: Node = p._joueur.get_node("CombatJoueur")
-	if combat.has_method("recharge_restante") and float(combat.recharge_restante(sort)) > 0.0:
-		return false
-	var hud: Node = null
-	for n: Node in p.current_scene.find_children("*", "", true, false):
-		if n.get("emplacements_sorts") != null:
-			hud = n
-			break
-	if hud == null:
-		return false
-	var cases: Array = hud.emplacements_sorts
-	for i in cases.size():
-		var dans: Dictionary = cases[i].sort_actuel if cases[i].get("sort_actuel") is Dictionary else {}
-		if str(dans.get("id", "")) == sort:
-			_compter("barre:" + sort)
-			p._appuyer((KEY_1 + i) as Key)
-			return true
-	if not _faits.has("pas dans la barre:" + sort):
-		p._noter("tumulus : %s voulu, mais « %s » n'est pas dans la barre" % [pourquoi, sort])
-	_compter("pas dans la barre:" + sort)
-	return false
 
 
 ## Vers [param point] (W, S, Q, E sans tourner), un tombeau en travers contourné ; vrai s'il y est.
