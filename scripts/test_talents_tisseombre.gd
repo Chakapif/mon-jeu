@@ -369,6 +369,8 @@ func _deferlante() -> void:
 	await _images(3)
 	_verifier(mis and _t.talents.choix("etendre") == "deferlante" and _p.sorts.obtenir_barre()[1] == Tisseombre.DEFERLANTE,
 		"Déferlante prise à sa place, enregistrée et relue (%s)" % arbre.refus("tisseombre_etendre_deferlante"))
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)
+	arbre.vider()
 	arbre.charger_dictionnaire(avant)
 
 
@@ -765,11 +767,12 @@ func _sans_facon() -> void:
 	_t.talents.tout_su = false
 	_p = _donnees.personnage
 	var arbre = _donnees.talents
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)  # au calme : en plein combat, l'arbre ne se vide pas
 	arbre.vider()
 	_p.gagner_niveaux(12)
 	await _images(3)
 	var lignes := _traces.size()
-	_verifier(_combat.facon == null, "pas un point : il dort")
+	_verifier(_combat.facon == null, "pas un point : il dort (%s)" % [_t.talents.sorts_de_l_arbre()])
 	var mis: bool = arbre.mettre("tisseombre_trait_percant")
 	await _images(3)
 	_verifier(mis and _combat.facon == _t and "trait_du_vide" in _p.sorts.obtenir_barre() and not _p.sorts.est_pretee(),
