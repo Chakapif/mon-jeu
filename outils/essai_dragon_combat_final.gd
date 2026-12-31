@@ -273,8 +273,7 @@ func _entrer_sans_monter(der) -> void:
 			await _appuyer(KEY_F)
 			await _attendre(4.0)
 	_dire("FABRIQUÉ : les cinq éléments posés d'un coup, le dernier duel, puis gagner()")
-	_final.regles.aller_a(5)
-	_final._dernier_duel()
+	_final.aller_a_la_phase(6)  # le combat reposé à neuf, comme /phase 6, mais sans le mode essai
 	await _attendre(1.0)
 	_final.gagner()
 	for i in 240:
