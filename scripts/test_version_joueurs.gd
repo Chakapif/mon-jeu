@@ -112,6 +112,9 @@ func _l_accueil() -> void:
 	await _une_page("Nouvelle partie ?", ["Garder ma partie", "Recommencer"], 2)
 	ecran.montrer(ecran._options)
 	await _une_page("Options", ["Touches", "Retour"], 2)
+	# Lu au lancement, avant que cet essai force la version des joueurs.
+	var touches := root.get_node("Touches")
+	touches.reglages["themes"] = VersionJoueurs.themes_des_touches(touches.reglages["themes"])
 	ecran.montrer(ecran._touches)
 	await _une_page("Touches", ["Bouger", "Retour"], -1)
 	_ranger_une_partie(ecran)
