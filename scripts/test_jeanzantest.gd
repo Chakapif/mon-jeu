@@ -381,7 +381,8 @@ func _controler_les_coffres() -> void:
 	_verifier(absf(parts["legendaire"] - 2.0) < 0.4 and absf(parts[Butin.LINGOT] - 28.0) < 1.5
 		and absf(parts[Butin.MONNAIE] - 40.0) < 1.5 and absf(potions - 30.0) < 1.5,
 		"légendaire 2 %%, lingot 28 %%, pièces 40 %%, potion 30 %% (%s)" % [parts])
-	_verifier(armes.has("arc") and armes.has("baton") and armes.size() == 5, "l'arc et le bâton en font partie %s" % [armes.keys()])
+	_verifier(armes.has_all(["epee", "hache", "dague", "arc", "arbalete", "baton"]) and armes.size() == Butin.lignes("legendaires").size(),
+		"les six armes en font partie, et tout ce que dit la liste %s" % [armes.keys()])
 	_verifier(Catalogue.reglages_coffres()["remplissage_s"] == 180, "ils se remplissent en 3 minutes")
 
 
