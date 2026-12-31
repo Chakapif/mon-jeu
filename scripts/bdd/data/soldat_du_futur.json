@@ -4,6 +4,8 @@
 	"_objets": "Ses objets, les deux fusils, rangés ici et non dans objets.json, qui n'en dit rien. Mêmes champs (catalogue.gd).",
 	"_degats": "Provisoire. Contre un ennemi ordinaire, une balle fait la vie d'un squelette de base (reference) au niveau du héros, divisée par balles_par_squelette de l'arme, fois marge ; tete multiplie. Contre un boss (groupes boss, boss_final, ou une vie réglée pour tenir au moins boss_des_tient_s secondes), l'ancienne force : part_de_l_attaque de l'attaque, tete_boss à la tête. Au-delà de sans_perte_m, la balle perd jusqu'à au_bout (part) à portee_m ; plus loin, rien. recul_ennemi_m : l'ennemi touché recule d'autant, pas un boss.",
 	"degats": { "reference": "squelette_guerrier", "boss_des_tient_s": 20.0 },
+	"_pointeur": "En vue du fusil, Alt gauche (action liberer_pointeur) libère le pointeur : tenue, jusqu'à ce qu'on la lâche ; un appui d'au plus bref_s, jusqu'au prochain appui ou au prochain clic dans la vue, qui ne tire pas. Libre, la vue ne tourne pas et le fusil ne tire pas. Alt + 1 à 6 (les objets) reprend le pointeur. Choix provisoire.",
+	"pointeur": { "bref_s": 0.25 },
 	"_deux_fusils": "Dite une fois, la première fois que le héros a les deux fusils.",
 	"deux_fusils": "Deux fusils : la molette passe de l'un à l'autre ; clic droit tenu, elle règle la lunette",
 	"objets": [

@@ -39,6 +39,8 @@ signal arme_changee(nom: String)
 
 const SYSTEME := "soldat_du_futur"
 const ID := "soldat"
+## L'action qui libère le pointeur en vue du fusil (InputMap), posée par ce script si elle manque.
+const POINTEUR := "liberer_pointeur"
 const CHEMIN := "res://scripts/bdd/data/soldat_du_futur.json"
 const ROULADE := "roulade_soldat"
 const SORT_FUSIL := "tir_fusil"
@@ -102,6 +104,11 @@ var _ramasse := ""  # le fusil que l'épave donne, le temps de ramasser()
 var _zoom := {}         # arme : grossissement de sa lunette en ce moment
 var _zoom_voulu := {}   # arme : celui que la molette a choisi ; il y glisse
 var _deux_dit := false  # la phrase des deux fusils, une fois
+## Le pointeur libre (POINTEUR, Alt gauche) : tenu, ou laissé libre par un appui bref.
+var _pointeur_tenu := false
+var _pointeur_garde := false
+var _pointeur_depuis := 0.0
+var _pointeur_chiffre := false  # un chiffre pendant la touche tenue (Alt + 1 à 6) : rien n'est gardé
 ## Les réglages de l'arme en main : « fusil », ou « fusil » et « precision » réunis.
 var fiche_arme: Dictionary = reglages["fusil"]
 var _balles_de := {}        # ce qui reste dans le chargeur de l'arme posée
@@ -206,6 +213,7 @@ func _ready() -> void:
 	if evite != null:
 		evite.evite.connect(_sur_esquive_parfaite.unbind(3))
 	_facons.ajouter(ID, ["soldat du futur", "fusil"], prendre, rendre)
+	_poser_l_action_du_pointeur()
 	_activer(false)
 	_equipement().change.connect(_sur_l_equipement)
 	_donnees.personnage.pv_change.connect(_sur_la_vie)
@@ -238,6 +246,7 @@ func _notification(quoi: int) -> void:
 		_fenetre_active = true
 	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_fenetre_active = false
+		_pointeur_tenu = false  # Alt+Tab : la touche lâchée ailleurs ne revient pas
 		_tout_relacher()
 	elif quoi == NOTIFICATION_PAUSED:
 		_tout_relacher()
@@ -568,6 +577,8 @@ func _baisser(raison: String) -> void:
 	if not en_main:
 		return
 	en_main = false
+	_pointeur_tenu = false
+	_pointeur_garde = false
 	_tout_relacher()
 	accroupi = false
 	corps_vise.oublier()
@@ -705,6 +716,7 @@ func _process(delta: float) -> void:
 	_rig.vue_libre = a_la_vue
 	if not _rig.vue_libre:
 		_tout_relacher()
+	_taire_les_invites.call_deferred()
 	# À pied : A et D font les pas de côté, Q et E tournent. À bord, A et D sont à l'avion.
 	_rig.a_d_de_cote = not avion.en_vol
 	if avion.en_vol:
@@ -740,7 +752,64 @@ func _placer_la_vue() -> void:
 func _souris_a_la_vue() -> bool:
 	var menu := _carte.get_node_or_null("MenuPause")
 	return en_main and _fenetre_active and not get_tree().paused and (menu == null or not menu.fenetre_ouverte()) \
-		and not _liste_prise
+		and not _liste_prise and not pointeur_libre()
+
+
+## Vrai tant que la touche POINTEUR le laisse libre : la vue ne tourne pas, le fusil ne tire pas.
+func pointeur_libre() -> bool:
+	return _pointeur_tenu or _pointeur_garde
+
+
+func _poser_l_action_du_pointeur() -> void:
+	if InputMap.has_action(POINTEUR):
+		return
+	InputMap.add_action(POINTEUR)
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_ALT
+	touche.location = KEY_LOCATION_LEFT
+	InputMap.action_add_event(POINTEUR, touche)
+
+
+# Tenue : libre jusqu'à ce qu'on la lâche. Brève : libre jusqu'au prochain appui ou au prochain
+# clic dans la vue, qui ne tire pas. Un chiffre pendant qu'elle est tenue (Alt + 1 à 6, les
+# objets) reprend le pointeur et ne garde rien. Vrai : l'événement est à elle.
+func _suivre_la_touche_du_pointeur(evenement: InputEvent) -> bool:
+	if evenement is InputEventKey and evenement.is_action(POINTEUR) and not evenement.is_echo():
+		if evenement.pressed:
+			if _pointeur_garde:
+				_pointeur_garde = false
+				_noter("pointeur : repris (deuxième appui)")
+				return false
+			_pointeur_tenu = true
+			_pointeur_chiffre = false
+			_pointeur_depuis = _horloge
+		elif _pointeur_tenu:
+			_pointeur_tenu = false
+			if not _pointeur_chiffre and _horloge - _pointeur_depuis <= float(reglages["pointeur"]["bref_s"]):
+				_pointeur_garde = true
+				_noter("pointeur : laissé libre (appui bref)")
+		return false
+	if evenement is InputEventKey and evenement.pressed and _pointeur_tenu \
+			and evenement.physical_keycode >= KEY_1 and evenement.physical_keycode <= KEY_6:
+		_pointeur_tenu = false
+		_pointeur_chiffre = true
+		return false
+	if evenement is InputEventMouseButton and evenement.pressed and _pointeur_garde and not _pointeur_tenu \
+			and get_viewport().gui_get_hovered_control() == null:
+		_pointeur_garde = false
+		_noter("pointeur : repris (clic dans la vue, sans tirer)")
+		return true
+	return false
+
+
+# En vue du fusil, le clic droit vise : l'invite « Clic droit : dépecer » d'un corps se tait.
+func _taire_les_invites() -> void:
+	if not en_main:
+		return
+	for corps: Node in get_tree().get_nodes_in_group("ennemis"):
+		var invite := corps.get_node_or_null("SigneButin/Invite") as Label3D
+		if invite != null and invite.visible and invite.text.begins_with("Clic droit"):
+			invite.visible = false
 
 
 func _suivre_la_liste() -> void:
@@ -1353,6 +1422,9 @@ func _eclater(point: Vector3) -> void:
 # l'écran, un cadre y avalerait le clic. Un relâchement passe toujours : une fenêtre qui
 # s'ouvre l'attend peut-être aussi.
 func _input(evenement: InputEvent) -> void:
+	if en_main and _suivre_la_touche_du_pointeur(evenement):
+		get_viewport().set_input_as_handled()
+		return
 	if avion.en_vol:
 		if evenement is InputEventMouseButton and avion.evenement(evenement, _souris_a_la_vue()):
 			get_viewport().set_input_as_handled()
