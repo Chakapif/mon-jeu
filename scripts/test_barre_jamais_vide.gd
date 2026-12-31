@@ -191,6 +191,16 @@ func _case_videe_expres() -> void:
 	await _relire("case vidée")
 	_verifier(not sorti in _barre() and not _lignes.any(func(l: String) -> bool: return "barre remise" in l and sorti in l),
 		"relue : %s ne revient pas de lui-même %s" % [sorti, _barre()])
+	# Une partie d'avant la copie, avec un vieux rangement où ce sort avait sa case.
+	var avant := _barre()
+	var pleine := avant.duplicate()
+	pleine[1] = sorti
+	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
+	partie["personnage"]["sorts"].erase("bonne_barre")
+	partie["rangements"] = [{"barre": pleine, "dehors": [], "talents": []}]
+	_donnees.charger_dictionnaire(partie)
+	await _images()
+	_verifier(_barre() == avant, "une partie d'avant, saine : la case vidée exprès reste vide %s" % [_barre()])
 
 
 # --- Outils ---------------------------------------------------------------------

@@ -266,7 +266,8 @@ func vers_dictionnaire() -> Dictionary:
 
 ## La barre vide ou trouée alors que des sorts sont appris : chaque case vide reprend le sort
 ## qu'elle avait dans la dernière bonne barre (sinon dans [param modele]), même case, s'il est
-## encore appris. Une case remplie ne bouge pas. Si quelque chose est remis ou si elle était
+## encore appris. Une case remplie ne bouge pas, et une case dont le joueur a sorti le sort
+## reste vide (sauf si toute la barre l'est : elle a été abîmée). Si quelque chose est remis ou si elle était
 ## toute vide, plus aucun sort n'est tenu « sorti » : les autres reprendront les cases libres
 ## (combler(), ou l'arbre de talents). Renvoie les sorts remis.
 func reparer(modele: Array = []) -> Array:
@@ -277,7 +278,7 @@ func reparer(modele: Array = []) -> Array:
 	var remis: Array = []
 	for i in mini(reference.size(), _barre.size()):
 		var id_sort := str(reference[i])
-		if _barre[i] == "" and a_appris(id_sort) and not id_sort in _barre:
+		if _barre[i] == "" and a_appris(id_sort) and not id_sort in _barre and (vide or not id_sort in _hors_barre):
 			_barre[i] = id_sort
 			remis.append(id_sort)
 	if vide or not remis.is_empty():
