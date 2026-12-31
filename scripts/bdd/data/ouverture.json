@@ -1,8 +1,9 @@
 {
-	"_doc": "Lecture d'une carte en tâche de fond pendant l'accueil (scripts/ouverture_d_avance.gd). exclues : les cartes lues d'un coup comme avant. ensemble : fichiers sans script (images, sons) lus en même temps ; une scène ou un script se lit toujours seul. cartes : ce que chaque carte lit en s'ouvrant, en plus de la liste écrite par outils/lister_ouverture.gd (scripts/chargements/ouverture/) ; par_defaut sert aux cartes sans liste. Choix provisoire : la carte de jeu reste comme avant ; une carte sans liste ne lit d avance que sa scène.",
+	"_doc": "Lecture d'une carte en tâche de fond pendant l'accueil (scripts/ouverture_d_avance.gd). exclues : les cartes lues d'un coup comme avant. ensemble : fichiers sans script (images, sons) lus en même temps ; cartes_gardees : les dernières cartes lues qui restent en mémoire (un voyage court et le retour ne relisent rien) ; une scène ou un script se lit toujours seul. cartes : ce que chaque carte lit en s'ouvrant, en plus de la liste écrite par outils/lister_ouverture.gd (scripts/chargements/ouverture/) ; par_defaut sert aux cartes sans liste. Choix provisoire : la carte de jeu reste comme avant ; une carte sans liste ne lit d avance que sa scène.",
 	"actif": true,
 	"exclues": ["jeu"],
 	"ensemble": 4,
+	"cartes_gardees": 2,
 	"par_defaut": "",
 	"cartes": {}
 }

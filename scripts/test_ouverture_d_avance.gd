@@ -66,6 +66,7 @@ func _lancer() -> void:
 	await _images(3)
 	var accueil: Node = current_scene
 	_verifier(_lignes("essai : lecture en tâche de fond demandée") == 1, "demande écrite au journal dès l'accueil")
+	_verifier(_lignes("déjà en mémoire") == 1, "ce qui est déjà en mémoire est compté")
 	await _images(2)
 	_verifier(not OuvertureDAvance.finie(), "la lecture est en cours pendant que l'accueil vit")
 
@@ -86,10 +87,13 @@ func _lancer() -> void:
 	change_scene_to_file(Cartes.ACCUEIL)
 	await _images(5)
 	_verifier(OuvertureDAvance.finie() and OuvertureDAvance.lue(essai) is PackedScene, "la scène est gardée, rien à relire")
+	_verifier(_lignes("essai : lecture en tâche de fond demandée") >= 2, "l'accueil revu redemande, au journal")
+	_verifier(_lignes("Mo, vidéo") >= 1, "la mémoire utilisée est au journal")
 	var debut := Time.get_ticks_msec()
 	current_scene.choisir("essai")
 	await _attendre_la_carte(essai)
 	_verifier(_lignes("essai : déjà lue en tâche de fond, rien à attendre") == 1, "second clic : rien à attendre, au journal")
+	_verifier(_lignes("%s : lu en tâche de fond" % essai) == 1, "la scène n'a pas été relue")
 	_verifier(current_scene.scene_file_path == essai, "la carte d'essai se rouvre (%d ms)" % (Time.get_ticks_msec() - debut))
 
 	print("\n-- La carte de jeu se lit comme avant --")

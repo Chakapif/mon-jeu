@@ -18,8 +18,12 @@ extends RefCounted
 ## fait rien d'autre qu'attendre : la carte ne s'ouvre qu'une fois tout lu.
 ## Rien d'avance sans fenêtre (tests) : ils changent de scène sans attendre l'accueil.
 ##
-## Ce qui est lu reste gardé ici tant que c'est la même carte : rouverte après un tour à
-## l'accueil, elle ne relit rien. Une autre carte demandée lâche la précédente.
+## Le train (voyage.gd) passe par ici aussi, le jeu tournant : la scène se lit comme avant dans un
+## fil, et seuls les fichiers sans script la suivent (images, sons, modèles).
+##
+## Ce qui est lu reste gardé ici : rouverte après un tour à l'accueil ou un voyage, une carte ne
+## relit rien. Les « cartes_gardees » dernières cartes restent en mémoire (ouverture.json), les
+## plus anciennes sont lâchées ; la mémoire utilisée s'écrit au journal à chaque fin de lecture.
 ## Chaque demande, chaque fin, chaque raté et chaque attente s'écrivent au journal
 ## (catégorie « ouverture »).
 
@@ -28,6 +32,8 @@ const DOSSIER := "res://scripts/chargements/ouverture/"
 ## Ce qui ne porte jamais de script : plusieurs à la fois.
 const SANS_SCRIPT := ["png", "jpg", "jpeg", "webp", "svg", "exr", "hdr", "ktx", "dds", "bmp", "tga",
 	"ogg", "wav", "mp3", "mesh", "gdshader", "shader", "ttf", "otf", "woff", "woff2", "fontdata"]
+## Le jeu tournant (voyage), en plus : les modèles importés, qui n'ont pas de script.
+const MODELES := ["glb", "gltf", "obj", "fbx", "blend"]
 
 static var _carte := ""
 ## Les chemins qui restent à lire, dans l'ordre : la scène d'abord.
@@ -35,15 +41,26 @@ static var _a_lire: Array[String] = []
 ## chemin -> instant de sa demande (ms), pour ce qui est en train de se lire.
 static var _en_cours := {}
 static var _debut_carte := 0
-## chemin -> la ressource lue, gardée tant que c'est la même carte.
+## chemin -> la ressource lue, pour la carte en cours de lecture (une entrée de _memoire).
 static var _gardes := {}
+## carte -> ses ressources lues ; _recentes : de la plus ancienne à la dernière demandée.
+static var _memoire := {}
+static var _recentes: Array[String] = []
+## Les chemins dont la lecture en tâche de fond a raté : la carte les lit elle-même, on ne redemande pas.
+static var _ratees := {}
 static var _total := 0
 static var _rates := 0
 
 
+static var _reglages := {}
+
+
+## Lus une fois par lancement : avancer() les demande à chaque image.
 static func reglages() -> Dictionary:
-	var lu = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN)) if FileAccess.file_exists(CHEMIN) else null
-	return lu if lu is Dictionary else {"actif": false}
+	if _reglages.is_empty():
+		var lu = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN)) if FileAccess.file_exists(CHEMIN) else null
+		_reglages = lu if lu is Dictionary else {"actif": false}
+	return _reglages
 
 
 static func active() -> bool:
@@ -77,20 +94,38 @@ static func _liste_ecrite(carte: String) -> Array:
 	return lu["fichiers"] if lu is Dictionary and lu.get("fichiers") is Array else []
 
 
-## Met [param carte] à lire. Une autre carte lâche la précédente ; ce qui se lit encore finit.
-static func demander(carte: String, scene: String, journal: Node) -> void:
-	if not active() or carte == _carte:
+## Met [param carte] à lire, ce qui n'est pas déjà en mémoire. [param en_jeu] : le jeu tourne
+## (voyage) : après la scène, rien qui porte un script. Ce qui se lit encore pour une autre carte finit.
+static func demander(carte: String, scene: String, journal: Node, en_jeu := false) -> void:
+	if not active() or (carte == _carte and not _a_lire.is_empty()):
 		return
-	if _carte != "":
-		_noter(journal, "%s lâchée pour %s : %d fichiers rendus, %d pas encore lus" % [
-			_carte, carte, _gardes.size(), _a_lire.size()])
-	_gardes.clear()
+	if _carte != carte and not _a_lire.is_empty():
+		_noter(journal, "%s laissée pour %s : %d fichiers pas encore lus" % [_carte, carte, _a_lire.size()])
 	_carte = carte
-	_a_lire = chemins(carte, scene)
+	_gardes = _memoire.get_or_add(carte, {})
+	_recentes.erase(carte)
+	_recentes.append(carte)
+	var garder := maxi(int(reglages().get("cartes_gardees", 2)), 1)
+	while _recentes.size() > garder:
+		var vieille: String = _recentes.pop_front()
+		_noter(journal, "%s lâchée de la mémoire : %d fichiers rendus (%d cartes gardées au plus)" % [
+			vieille, (_memoire[vieille] as Dictionary).size(), garder])
+		_memoire.erase(vieille)
+	var tous := chemins(carte, scene)
+	_a_lire = []
+	for chemin in tous:
+		if _gardes.has(chemin) or _en_cours.has(chemin) or _ratees.has(chemin) or (en_jeu and chemin != scene and not _sans_script_en_jeu(chemin)):
+			continue
+		_a_lire.append(chemin)
 	_total = _a_lire.size()
 	_rates = 0
 	_debut_carte = Time.get_ticks_msec()
-	_noter(journal, "%s : lecture en tâche de fond demandée, %d fichiers" % [carte, _total])
+	_noter(journal, "%s : lecture en tâche de fond demandée%s, %d fichiers à lire, %d déjà en mémoire" % [
+		carte, " pendant le voyage" if en_jeu else "", _total, _gardes.size()])
+
+
+static func _sans_script_en_jeu(chemin: String) -> bool:
+	return chemin.get_extension().to_lower() in SANS_SCRIPT + MODELES
 
 
 ## Plus rien de neuf à lire : seul ce qui est en cours finit (une carte qui se lit d'un coup va s'ouvrir).
@@ -135,12 +170,13 @@ static func avancer(journal: Node) -> void:
 		var erreur := ResourceLoader.load_threaded_request(chemin, "", false)
 		if erreur != OK:
 			_rates += 1
+			_ratees[chemin] = true
 			_noter(journal, "%s : demande refusée (erreur %d), la carte le lira elle-même" % [chemin, erreur])
 			continue
 		_en_cours[chemin] = Time.get_ticks_msec()
 	if finie() and _total > 0:
-		_noter(journal, "%s : tout est lu en tâche de fond, %d fichiers en %d ms, %d ratés" % [
-			_carte, _gardes.size(), Time.get_ticks_msec() - _debut_carte, _rates])
+		_noter(journal, "%s : tout est lu en tâche de fond, %d fichiers en %d ms, %d ratés ; %s" % [
+			_carte, _gardes.size(), Time.get_ticks_msec() - _debut_carte, _rates, memoire()])
 		_total = 0
 
 
@@ -151,10 +187,16 @@ static func _prendre(chemin: String, journal: Node) -> void:
 	var lue: Resource = ResourceLoader.load_threaded_get(chemin) if etat == ResourceLoader.THREAD_LOAD_LOADED else null
 	if lue == null:
 		_rates += 1
+		_ratees[chemin] = true
 		_noter(journal, "%s : lecture en tâche de fond ratée (état %d), la carte le lira elle-même" % [chemin, etat])
 		return
 	_gardes[chemin] = lue
 	_noter(journal, "%s : lu en tâche de fond en %d ms" % [chemin, Time.get_ticks_msec() - depuis])
+
+
+## Vrai si [param chemin] attend encore sa lecture, ou se lit.
+static func en_lecture(chemin: String) -> bool:
+	return _en_cours.has(chemin) or _a_lire.has(chemin)
 
 
 ## Vrai quand plus rien ne se lit en tâche de fond : le jeu peut lire à son tour.
@@ -171,7 +213,17 @@ static func part() -> float:
 
 ## La ressource lue d'avance, ou null (pas demandée, ou ratée : elle se lira comme avant).
 static func lue(chemin: String) -> Resource:
-	return _gardes.get(chemin)
+	for carte: String in _memoire:
+		if (_memoire[carte] as Dictionary).has(chemin):
+			return _memoire[carte][chemin]
+	return null
+
+
+## « mémoire 812 Mo, 2 cartes gardées (essai 412 fichiers, grand_siege 30) », pour le journal.
+static func memoire() -> String:
+	var cartes := _recentes.map(func(c: String) -> String: return "%s %d fichiers" % [c, (_memoire.get(c, {}) as Dictionary).size()])
+	return "mémoire %.0f Mo, vidéo %.0f Mo, %d cartes gardées (%s)" % [OS.get_static_memory_usage() / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, _recentes.size(), ", ".join(cartes)]
 
 
 static func _noter(journal: Node, texte: String) -> void:
