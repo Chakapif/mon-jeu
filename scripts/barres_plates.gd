@@ -270,7 +270,7 @@ func _empiler(montrees: Array) -> void:
 		while rang < ordre.size() and ordre[rang].y_passe >= barre.y_passe:
 			rang += 1
 		ordre.insert(rang, barre)
-	for tour in ordre.size():
+	for _tour in ordre.size():
 		var change := false
 		for i in ordre.size() - 1:
 			if ordre[i + 1].y_passe > ordre[i].y_passe + garde:
@@ -287,7 +287,7 @@ func _empiler(montrees: Array) -> void:
 		var x := barre.ecran.x
 		var bas := barre.y_passe
 		var bloc := Rect2(x - barre.taille.x / 2.0, bas - barre.taille.y, barre.taille.x, barre.taille.y)
-		for essai in posees.size() + 1:
+		for _passage in posees.size() + 1:
 			var bouge := false
 			for autre: Rect2 in posees:
 				if bloc.grow(ecart / 2.0).intersects(autre.grow(ecart / 2.0)):
