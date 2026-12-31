@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 62 sur le chemin de l'histoire, 50 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -115,7 +115,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le loup à sauver |  | à mettre dans l'histoire | à pied — À cinquante mètres du départ, près du chemin du château. |  |
 | Le gobelin voleur |  | à mettre dans l'histoire | un événement du monde — Sort d'un des neuf terriers. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Ton fantôme, celui d'avant |  | partout | en mourant |  |
-| La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Une ligne dans un lieux.json du lac : contenu posé de neuf, à décider ; reste pour plus tard. |
+| La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Aucune bête choisie en galerie : le cerf est parti (65158eaf4a) et troupeau.gd n'a plus de modèle. Sa place au lac reste vide tant qu'un cerf animé n'est pas pris ; rien n'est posé (quête 13). |
 | Les mannequins de Roland | 10 | dans l'histoire | par la quête 10 |  |
 | L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe ; posé devant un feu de camp, il éclot. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
@@ -194,7 +194,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
 | Le marché qui brûle |  | à mettre dans l'histoire | un événement du monde |  |
 | La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
-| L'orage des îles |  | à mettre dans l'histoire | un événement du monde |  |
+| L'orage des îles | 13 — pendant Cethiel, la foudre ferme les îles : l'orage pèse sur elles, vu en passant | dans l'histoire | par la quête 13 — La barrière de foudre fermée (evenement_manche.gd), l'orage se lève (orage_des_iles.gd) ; ouverte à la mort de Cethiel, il se dissipe. Ligne « À tester » : orage_des_iles. |  |
 | Les murs et la tour qui se cassent |  | à mettre dans l'histoire | un événement du monde |  |
 | Le siège du château en deux temps | 10 | dans l'histoire | par la quête 10 |  |
 | La nuit du grand siège, ses sept temps | 11 | dans l'histoire | par la quête 11 |  |
