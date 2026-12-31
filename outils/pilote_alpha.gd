@@ -2342,7 +2342,10 @@ func _combattre(cible: Node3D) -> bool:
 		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
 		await _appuyer(KEY_1)
 		await _attendre(0.8)
-	return not is_instance_valid(cible) or not cible.est_vivant()
+	var mort := not is_instance_valid(cible) or not cible.est_vivant()
+	if mort and _traversee != "":
+		await _se_reposer()
+	return mort
 
 
 ## Un ennemi vivant, qui voit (pas un mannequin, pas un gardien contre son mur), à moins de « rayon ».
@@ -2439,6 +2442,27 @@ func _se_defendre(cible: Node3D) -> void:
 			return
 		_noter("en chemin : %s le voit, à %.0f m : il se bat" % [e.name, _distance(e)])
 		await _combattre(e)
+
+
+## Comme un joueur entre deux combats : personne ne le voit à 25 m, la vie sous 85 % ; il
+## reste là sans frapper (la vie remonte après 5 s hors combat, regeneration.gd) jusqu'à
+## presque pleine, 120 s au plus, ou jusqu'à ce qu'un ennemi le voie.
+func _se_reposer() -> void:
+	if _fini_sur_mort or _joueur_commun == null:
+		return
+	var p = _personnage()
+	if not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.85:
+		return
+	if _ennemi_eveille(25.0) != null:
+		return
+	var avant: int = p.obtenir_pv()
+	var depuis := _temps
+	while p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _temps - depuis < 120.0 and not _fini_sur_mort:
+		if _ennemi_eveille(20.0) != null:
+			break
+		await _attendre(1.0)
+	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
+		" (un ennemi le voit)" if _ennemi_eveille(20.0) != null else ""])
 
 
 ## À pied jusqu'à [param ou], par le chemin des ennemis (la traversée : jamais de déplacement direct).
