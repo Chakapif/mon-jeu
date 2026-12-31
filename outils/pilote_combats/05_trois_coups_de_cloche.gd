@@ -221,6 +221,11 @@ func _aller_a_la_trappe(p) -> bool:
 		for i in _route.size():
 			if _a_plat(_route[i] - la).length() < _a_plat(_route[_point_pont] - la).length():
 				_point_pont = i
+	if _point_pont >= 3 and la.y < _route[_point_pont].y - 1.6 and p._joueur.is_on_floor():
+		# Tombé du haut de l'escalier sur le pont bas : il le reprend du pied, au lieu de pousser contre le mur
+		# jusqu'au départ du navire (049229, 051194).
+		_point_pont = 0
+		_compter("retombé sur le pont bas")
 	while _point_pont < _route.size() - 1 and _a_plat(la - _route[_point_pont]).length() < 0.6:
 		_point_pont += 1
 	_dit_phase(p, "vers la trappe, point %d sur %d" % [_point_pont + 1, _route.size()])
