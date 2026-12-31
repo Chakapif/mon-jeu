@@ -2661,10 +2661,10 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 		# derrière un étal, il va devant l'étal (horloge_du_monde.json, pillage.etals, « devant »).
 		var a_portee := _a_portee_de_parler(pnj)
 		if not a_portee:
-			var devant := _devant_de_l_etal(id_pnj)
-			if devant != Vector3.INF and essai > 0:
-				_noter("%s, à %.1f m, pas à portée : il va devant son étal, %s" % [id_pnj, _distance(pnj), _arrondi(devant)])
-				await _aller_au_point(devant, 0.8)
+			if essai > 0:
+				# 044270 : devant l'étal d'Isaure, 4,6 m, pas à portée ; par derrière les étals, 2,3 m,
+				# à portée. Il essaie les huit côtés du personnage, à 2 m, le plus proche d'abord.
+				await _faire_le_tour_pour_parler(pnj, id_pnj)
 			else:
 				await _aller_vers(pnj, 1.5, 15.0)
 			pnj = _retrouve(pnj, id_pnj)
@@ -4569,6 +4569,30 @@ func _faire_les_courses() -> void:
 
 func _a_portee_de_parler(pnj: Node3D) -> bool:
 	return is_instance_valid(pnj) and (not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj))
+
+
+## Hors de portée de « parler » : les huit côtés de [param pnj], à 2 m, le plus proche du héros
+## d'abord ; il y va (10 s chacun au plus) et s'arrête dès qu'il est à portée.
+func _faire_le_tour_pour_parler(pnj: Node3D, id_pnj: String) -> void:
+	var cotes: Array = []
+	for i in 8:
+		cotes.append(pnj.global_position + Vector3(cos(i * TAU / 8.0), 0.0, sin(i * TAU / 8.0)) * 2.0)
+	cotes.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return a.distance_to(_joueur.global_position) < b.distance_to(_joueur.global_position))
+	for c: Vector3 in cotes:
+		if _fini_sur_mort or not _heros_la() or _a_portee_de_parler(pnj):
+			break
+		_noter("%s pas à portée, à %.1f m : il en fait le tour, par %s" % [id_pnj, _distance(pnj), _arrondi(c)])
+		var balise := Node3D.new()
+		_scene.add_child(balise)
+		balise.global_position = c
+		var depuis := _temps
+		while _temps - depuis < 10.0 and not _fini_sur_mort and not _a_portee_de_parler(pnj) and _distance(balise) > 0.8:
+			await _aller_vers(balise, 0.8, 2.0)
+		balise.queue_free()
+		pnj = _retrouve(pnj, id_pnj)
+		if pnj == null:
+			return
 
 
 ## Le devant de l'étal de [param id_pnj] (horloge_du_monde.json, pillage.etals), au sol ;
