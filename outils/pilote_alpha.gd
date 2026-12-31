@@ -294,6 +294,13 @@ func _lancer() -> void:
 			_traversee = mot.substr(10)
 			_facon_nom = _traversee
 			_sans_aide = true
+		elif mot.begins_with("essai_combat="):
+			# Essai ciblé (C73.2) : /histoire N, puis la quête jouée jusqu'à une étape, N parties.
+			_essai_combat = mot.substr(13)
+		elif mot.begins_with("parties="):
+			_parties = maxi(1, int(mot.substr(8)))
+		elif mot == "combat=ancien":
+			_combat_ancien = true
 		elif mot.begins_with("facon="):
 			# Avec aides (soigné, longs trajets sautés), dans une façon : trouver les pannes vite.
 			_facon_nom = mot.substr(6)
@@ -406,6 +413,9 @@ func _lancer() -> void:
 			_tricher("exploration : départ à la quête %d par /histoire %d" % [_depuis, _depuis])
 			_noter("exploration : /histoire %d -> %s" % [_depuis, dit])
 			await _attendre(4.0)
+		if _essai_combat != "":
+			await _essai_de_combat()
+			return
 		await _jouer_l_histoire()
 	else:
 		_noter("pas de système « histoire » : les quêtes du catalogue, dans l'ordre de %s" % PLAN)
@@ -730,6 +740,8 @@ func _jouer_l_histoire() -> void:
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
 			_cle_en_cours = cle
+			if _essai_combat != "" and cle == _etape_d_arrivee:
+				return  # l'essai ciblé : arrivé à l'étape d'après le combat
 			await _attendre(0.6)  # que l'écran et la minimap suivent
 			if _milieu == numero and etapes == 2 and not _milieu_fait:
 				# Enregistrer, fermer, rouvrir au milieu de la quête : la même étape doit attendre.
@@ -798,6 +810,8 @@ func _jouer_l_histoire() -> void:
 					break
 		if _a_terre and not _fini:
 			await _se_relever()
+			if _essai_combat != "":
+				return  # l'essai ciblé : la partie est perdue
 			continue  # la quête en cours relue : celle-ci, ou une d'avant si la mort l'a défaite
 		if _fini:
 			break
@@ -816,6 +830,8 @@ func _jouer_l_histoire() -> void:
 			_quetes_finies.append(numero)
 			_durees_de_quete[numero] = roundi(_temps - float(_debut_de_quete.get(numero, debut)))
 			_ligne_traversee(numero, true, "")
+			if _traversee != "":
+				_ligne_tableau(fiche)
 			await _prendre_l_epee()
 			if _facon == null and _traversee != "":
 				await _placer_les_points()
@@ -2695,27 +2711,23 @@ func _combattre(cible: Node3D) -> bool:
 		_noter("combat n° %d contre %s : arme tenue « %s »" % [_combats, cible.name if is_instance_valid(cible) else "?", _arme_notee])
 	if _facon != null and _facon.has_method("combattre"):
 		return await _facon.combattre(self, cible)  # la façon arc ou Tisseombre (essai-a-froid)
-	var debut := _temps
-	var portee := 12.0 if _est_a_distance() else 1.6
-	while is_instance_valid(cible) and cible.est_vivant() and _temps - debut < 90.0:
-		if _distance(cible) > portee:
-			await _aller_vers(cible, portee * 0.8, 1.0, true)
-			continue
-		await _viser(cible)
-		if _fini_sur_mort or not _heros_la() or not is_instance_valid(cible) or not cible.is_inside_tree():
-			break
-		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
-		var touche_sort := _touche_du_sort()
-		if touche_sort != KEY_NONE:
-			await _appuyer(touche_sort)
-		for k in 4:
-			await _attendre(0.2)
-			if _traversee != "" and _temps - _annonce_a < 1.0:
-				await _s_ecarter()
-		if _traversee != "":
-			await _boire_s_il_faut()
-			if await _fuir_s_il_faut(cible):
-				return false
+	if _traversee != "" and not _combat_ancien:
+		await _combat_de_joueur(cible)
+	else:
+		var debut := _temps
+		var portee := 12.0 if _est_a_distance() else 1.6
+		while is_instance_valid(cible) and cible.est_vivant() and _temps - debut < 90.0:
+			if _distance(cible) > portee:
+				await _aller_vers(cible, portee * 0.8, 1.0, true)
+				continue
+			await _viser(cible)
+			if _fini_sur_mort or not _heros_la() or not is_instance_valid(cible) or not cible.is_inside_tree():
+				break
+			await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
+			var touche_sort := _touche_du_sort()
+			if touche_sort != KEY_NONE:
+				await _appuyer(touche_sort)
+			await _attendre(0.8)
 	var mort: bool = not is_instance_valid(cible) or not cible.est_vivant()
 	if mort and _traversee != "":
 		await _apres_le_combat()
@@ -2821,7 +2833,8 @@ func _sur_ligne_notee(texte: String) -> void:
 		_derniere_ligne_jeu = texte.left(200)
 		if texte.contains("[degats_recus]"):
 			_coup_recu_a = _temps
-		if texte.contains(" : annoncé") and (texte.contains("gros coup de") or texte.contains("bond de") or texte.contains("chute du gabier")):
+			_coups_recus += 1
+		if texte.contains(" : annoncé") and texte.begins_with("[combat]"):
 			_annonce_a = _temps  # ce que l'écran annonce : un joueur s'écarte, avec son retard
 		if texte.contains("mort du joueur") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
 			_derniere_mort = texte.left(160)
@@ -3345,9 +3358,9 @@ var _boire_a := -100.0
 
 
 ## Sous 35 % de vie en plein combat : une potion de vie du sac, s'il en a (une toutes les 10 s).
-func _boire_s_il_faut() -> void:
+func _boire_s_il_faut(seuil := 0.35) -> void:
 	var p = _personnage()
-	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * 0.35 \
+	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * seuil \
 			or _temps - _boire_a < 10.0:
 		return
 	_boire_a = _temps
@@ -3388,7 +3401,8 @@ func _touche_du_sort() -> Key:
 		if i >= 4:
 			break
 		var id := str(e.sort_actuel.get("id", "")) if e.sort_actuel is Dictionary else ""
-		if id != "" and (not combat.has_method("recharge_restante") or float(combat.recharge_restante(id)) <= 0.0):
+		var garde := id != "" and _effet_du_sort(id, e.sort_actuel) in ["dash", "blocage"]  # gardés pour les annonces
+		if id != "" and not garde and (not combat.has_method("recharge_restante") or float(combat.recharge_restante(id)) <= 0.0):
 			return (KEY_1 + i) as Key
 		i += 1
 	return KEY_NONE
@@ -3507,26 +3521,32 @@ func _ecrire_le_tableau() -> void:
 	if _tableau_ecrit or _traversee == "":
 		return
 	_tableau_ecrit = true
+	var Recit = load("res://scripts/histoire/recit.gd")
+	for fiche: Dictionary in Recit.quetes():
+		_ligne_tableau(fiche)
+	if _journal != null:
+		_journal.flush()
+
+
+## La ligne TABLEAU d'une quête : à la fin du passage, et dès qu'elle est réussie.
+func _ligne_tableau(fiche: Dictionary) -> void:
 	var aides := 0
 	for quoi in _triches:
 		aides += int(_triches[quoi])
 	var seule := _commandes == 0 and aides == 0
-	var Recit = load("res://scripts/histoire/recit.gd")
-	for fiche: Dictionary in Recit.quetes():
-		var n := int(fiche["numero"])
-		var etat := "pas atteinte"
-		if n in _quetes_finies:
-			etat = "passée seule" if seule else "passée avec commandes (%d commandes, %d aides)" % [_commandes, aides]
-		elif int(_arret_de_traversee.get("numero", -1)) == n:
-			etat = "bloquée par " + str(_arret_de_traversee["raison"]).replace("|", "/").left(220)
-		var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _quetes_finies \
-			else int(_durees_de_quete.get(n, 0))
-		var texte := "TABLEAU | %d %s | %s | %s | %s | %s | %d" % [n, fiche["id"], _facon_nom, etat, _commit if _commit != "" else "?",
-			("%d s" % temps) if _debut_de_quete.has(n) else "-", int(_morts_de_quete.get(n, 0))]
-		print(texte)
-		if _journal != null:
-			_journal.store_line(texte)
+	var n := int(fiche["numero"])
+	var etat := "pas atteinte"
+	if n in _quetes_finies:
+		etat = "passée seule" if seule else "passée avec commandes (%d commandes, %d aides)" % [_commandes, aides]
+	elif int(_arret_de_traversee.get("numero", -1)) == n:
+		etat = "bloquée par " + str(_arret_de_traversee["raison"]).replace("|", "/").left(220)
+	var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _quetes_finies \
+		else int(_durees_de_quete.get(n, 0))
+	var texte := "TABLEAU | %d %s | %s | %s | %s | %s | %d" % [n, fiche["id"], _facon_nom, etat, _commit if _commit != "" else "?",
+		("%d s" % temps) if _debut_de_quete.has(n) else "-", int(_morts_de_quete.get(n, 0))]
+	print(texte)
 	if _journal != null:
+		_journal.store_line(texte)
 		_journal.flush()
 
 
@@ -3657,7 +3677,10 @@ func _fuir_s_il_faut(cible: Node3D) -> bool:
 		if poursuivant == null and _temps - depuis > 2.0:
 			break
 		var de := poursuivant if poursuivant != null else cible
-		if de != null and is_instance_valid(de):
+		var vers_sur := _sur_ou - _joueur.global_position
+		if _sur_ou.x != INF and Vector2(vers_sur.x, vers_sur.z).length() > 3.0 and Vector2(vers_sur.x, vers_sur.z).length() < 80.0:
+			_orienter(vers_sur)  # vers l'endroit déjà nettoyé
+		elif de != null and is_instance_valid(de):
 			_orienter(_joueur.global_position - de.global_position)
 		await physics_frame
 		if Engine.get_physics_frames() % 15 == 0:
@@ -3692,4 +3715,213 @@ func _reprendre_l_etape(cle: String) -> bool:
 	_noter("étape %s reprise après une erreur du pilote (%d sur 3)" % [cle, int(_reprises[cle])])
 	await _attendre(1.0)
 	return true
+
+
+# --- Le combat d'un bon joueur (traversée, façon de base) ---------------------------------------
+
+const RECUL_M := 7.0         # à l'arbalète : plus près, il recule en tirant
+const TIR_M := 13.0          # à l'arbalète : plus loin, il avance
+const TROP_NOMBREUX := 3     # tant d'ennemis éveillés à 12 m : il recule vers un endroit nettoyé
+const RETARD_JOUEUR_S := 0.3 # le temps qu'un joueur voie l'annonce et appuie
+var _sur_ou := Vector3(INF, INF, INF)  # le dernier endroit où personne ne l'attaquait
+var _esquives := 0
+var _tenues := {}            # touche -> tenue (ce combat)
+
+
+## Comme un bon joueur, avec ses touches : engagé d'un clic droit, tourné vers lui (A, D), il
+## tire de loin et recule (S) quand on s'approche ; trop nombreux, il recule vers l'endroit nettoyé ;
+## un coup annoncé, après son temps de réaction, roulade (le sort d'esquive de sa barre), parade, ou
+## un pas de côté ; ses sorts dès qu'ils sont prêts ; il boit sous 40 % et fuit sous 25 %.
+func _combat_de_joueur(cible: Node3D) -> void:
+	var debut := _temps
+	var a_distance := _est_a_distance()
+	var engage: Node3D = null
+	var sort_t := 0.0
+	var annonce_vue := _annonce_a
+	var esquive_a := -1.0
+	var cote := KEY_Q
+	if _ennemi_eveille(15.0) == null:
+		await _placer_les_points()  # avant le combat, pas pendant
+	while is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant() and _temps - debut < 120.0:
+		if _fini_sur_mort or not _heros_la():
+			break
+		var d := _distance(cible)
+		var nombre := _nombre_eveilles(12.0)
+		# Le coup annoncé : il l'a vu, il réagit après son temps de joueur.
+		if _annonce_a > annonce_vue:
+			annonce_vue = _annonce_a
+			esquive_a = _temps + RETARD_JOUEUR_S
+		if esquive_a > 0.0 and _temps >= esquive_a:
+			esquive_a = -1.0
+			_tenir_seulement([])
+			await _esquiver(cible, cote)
+			cote = KEY_E if cote == KEY_Q else KEY_Q
+			continue
+		# La vie : boire, sinon fuir vers l'endroit nettoyé.
+		if _part_de_vie() < 0.4:
+			_tenir_seulement([])
+			await _boire_s_il_faut(0.4)
+		if await _fuir_s_il_faut(cible):
+			break
+		# Engager la cible (le coup automatique part seul), puis se placer.
+		if engage != cible and d < (TIR_M + 4.0 if a_distance else 4.0):
+			_tenir_seulement([])
+			await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
+			engage = cible
+		var voulues: Array = []
+		if a_distance:
+			if nombre >= TROP_NOMBREUX or d < RECUL_M:
+				voulues = [KEY_S]
+			elif d > TIR_M:
+				voulues = [KEY_W]
+		elif d > 1.8:
+			voulues = [KEY_W]
+		_tenir_seulement(voulues)
+		_orienter(cible.global_position - _joueur.global_position)
+		sort_t += 1.0 / 60.0
+		if sort_t >= 0.5 and d < (TIR_M + 2.0 if a_distance else 3.0):
+			sort_t = 0.0
+			var k := _touche_du_sort()
+			if k != KEY_NONE:
+				await _appuyer(k)
+		await physics_frame
+		if Engine.get_physics_frames() % 15 == 0:
+			_veiller_la_vie()
+			_voir_si_mort()
+			if _nombre_eveilles(25.0) == 0 and _heros_la():
+				_sur_ou = _joueur.global_position
+	_tenir_seulement([])
+	_lacher_les_pivots()
+
+
+func _tenir_seulement(touches: Array) -> void:
+	for k in [KEY_W, KEY_S, KEY_Q, KEY_E]:
+		var voulue := k in touches
+		if bool(_tenues.get(k, false)) != voulue:
+			_touche(k, voulue)
+			_tenues[k] = voulue
+
+
+func _nombre_eveilles(rayon: float) -> int:
+	var n := 0
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and not _mannequin(e) \
+				and float(e.get("distance_detection") if e.get("distance_detection") != null else 1.0) > 0.0 \
+				and _distance(e) < rayon:
+			n += 1
+	return n
+
+
+## L'annonce d'un coup : la roulade (ou un autre sort d'esquive de sa barre), sinon la parade,
+## sinon un pas en arrière et de côté.
+func _esquiver(cible: Node3D, cote: Key) -> void:
+	_esquives += 1
+	var k := _touche_d_effet("dash")
+	var comment := "roulade"
+	if k == KEY_NONE:
+		k = _touche_d_effet("blocage")
+		comment = "parade"
+	if k != KEY_NONE:
+		await _appuyer(k)
+		await _attendre(0.4)
+	else:
+		comment = "pas de côté"
+		_touche(KEY_S, true)
+		_touche(cote, true)
+		await _attendre(0.6)
+		_touche(KEY_S, false)
+		_touche(cote, false)
+	if _esquives <= 5 or _esquives % 10 == 0:
+		_noter("coup annoncé : %s (%d esquives), vie %d %%" % [comment, _esquives, roundi(_part_de_vie() * 100)])
+
+
+## La touche (1 à 4) d'un sort prêt de la barre dont l'effet est [param effet] ; KEY_NONE sinon.
+func _touche_d_effet(effet: String) -> Key:
+	var hud := _hud()
+	var combat: Node = _joueur.get_node_or_null("CombatJoueur") if _heros_la() else null
+	if hud == null or hud.get("emplacements_sorts") == null or combat == null:
+		return KEY_NONE
+	var i := 0
+	for e in hud.emplacements_sorts:
+		if i >= 4:
+			break
+		var sort: Dictionary = e.sort_actuel if e.sort_actuel is Dictionary else {}
+		var id := str(sort.get("id", ""))
+		if id != "" and _effet_du_sort(id, sort) == effet \
+				and (not combat.has_method("recharge_restante") or float(combat.recharge_restante(id)) <= 0.0):
+			return (KEY_1 + i) as Key
+		i += 1
+	return KEY_NONE
+
+
+func _effet_du_sort(id: String, sort: Dictionary) -> String:
+	if sort.has("effet"):
+		return str(sort["effet"])
+	var c = Catalogue.obtenir_capacite(id)
+	return str(c.get("effet", "")) if c is Dictionary else ""
+
+
+# --- L'essai ciblé du combat commun (C73.2 : déclaré, ne prouve pas la quête) ---------------------
+
+## essai_combat=<quête>:<étape d'arrivée>, par exemple 4:04_le_phare/allumer : à chaque partie,
+## « /histoire <quête> » (une commande, déclarée : le héros du niveau de cette quête, avec ce qu'il
+## porte), puis il joue comme en traversée, sans autre aide, jusqu'à l'étape d'arrivée ou la mort.
+var _essai_combat := ""
+var _parties := 10
+var _coups_recus := 0
+var _combat_ancien := false
+var _etape_d_arrivee := ""
+
+
+func _essai_de_combat() -> void:
+	var quete := int(_essai_combat.get_slice(":", 0))
+	_etape_d_arrivee = _essai_combat.get_slice(":", 1)
+	_noter("ESSAI CIBLÉ : « /histoire %d » à chaque partie (commande déclarée : le héros du niveau de la quête %d) ; il joue sans autre aide jusqu'à l'étape %s ou la mort ; %d parties ; combat %s ; NE PROUVE PAS LA QUÊTE" % [
+		quete, quete, _etape_d_arrivee, _parties, "ancien" if _combat_ancien else "du bon joueur"])
+	var gagnees := 0
+	var durees: Array = []
+	var vies: Array = []
+	for partie in _parties:
+		var dit := _commande("/histoire %d" % quete)
+		await _attendre_sans_veiller(4.0)
+		if not _heros_la():
+			await _attendre_la_carte()
+		_histoire = root.get_node_or_null("Histoire")
+		await _s_equiper_du_sac()
+		await _placer_les_points()
+		var debut := _temps
+		var morts_avant := _morts_traversee
+		var coups_avant := _coups_recus
+		var esquives_avant := _esquives
+		_noter("partie %d : /histoire %d -> %s ; niveau %d, arme « %s », vie %d" % [partie + 1, quete, dit.left(80),
+			_personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme"), _personnage().obtenir_pv_max()])
+		await _jouer_l_histoire()
+		var gagnee := _morts_traversee == morts_avant and is_instance_valid(_histoire) and _histoire.deroulement.cle_de_l_etape() == _etape_d_arrivee
+		if _a_terre:
+			await _se_relever()
+		gagnees += 1 if gagnee else 0
+		durees.append(_temps - debut)
+		vies.append(_part_de_vie() if gagnee else 0.0)
+		var texte := "COMBAT | partie %d sur %d | %s | %d s | vie %d %% | %d morts | %d coups reçus | %d esquives | étape %s" % [
+			partie + 1, _parties, "gagnée" if gagnee else "perdue", roundi(_temps - debut), roundi(vies[-1] * 100),
+			_morts_traversee - morts_avant, _coups_recus - coups_avant, _esquives - esquives_avant,
+			_histoire.deroulement.cle_de_l_etape() if is_instance_valid(_histoire) else "?"]
+		print(texte)
+		_noter(texte)
+		if _fini:
+			break
+	var somme_d := 0.0
+	for x in durees:
+		somme_d += x
+	var somme_v := 0.0
+	for x in vies:
+		somme_v += x
+	var resume := "COMBAT RÉSUMÉ | %s | combat %s | victoires %d sur %d | %d s en moyenne | vie restante %d %% en moyenne (perdues comptées 0) | %d commandes, toutes « /histoire %d »" % [
+		_facon_nom, "ancien" if _combat_ancien else "du bon joueur", gagnees, durees.size(),
+		roundi(somme_d / maxf(durees.size(), 1)), roundi(somme_v * 100 / maxf(vies.size(), 1)), _commandes, quete]
+	print(resume)
+	_noter(resume)
+	_fini = true
+	print("=== fini ===")
+	quit(_code_de_sortie)
 
