@@ -430,6 +430,12 @@ func _annoncer(delta: float) -> void:
 		"ecrasement", "paume":
 			if _temps < _duree - float(fiche["fixe_s"]):
 				_vise = _vise.move_toward(_dans_le_parvis(heros), delta * 9.0)
+				if attaque == "paume":
+					# À genoux, sa main ne passe pas derrière lui : là, ses talons sont en l'air.
+					var sens := Vector2.from_angle(_cap)
+					var avance := (_vise - _ici).dot(sens)
+					if avance < 2.0:
+						_vise += sens * (2.0 - avance)
 				if attaque == "ecrasement":
 					# Près du pied qui porte, le pied levé ne peut pas tomber : c'est là qu'on est sauf.
 					var porte: Vector2 = _pieds[1 - _leve]
