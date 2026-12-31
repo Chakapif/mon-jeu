@@ -296,6 +296,16 @@ if [[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" != "$NOUVEAU" ]]; the
     printf '%s\n' "$MANQUE" | sed 's/^/  /' >&2
     exit 1
   fi
+  # Puis tous les modeles, scenes et matieres : un seul qui ne se charge pas, et rien n'est pret.
+  echo "[windows] controle des modeles (sans fenetre)..."
+  debut_controle=$SECONDS
+  if ! (cd "$JEU" && nice -n 19 timeout 360 "$CONSOLE" --headless --path . -s res://outils/verifier_modeles.gd \
+        -- --limite=300 </dev/null >"$BASE/modeles.log" 2>&1); then
+    echo "ERREUR : des modeles ne se chargent pas (ou controle trop long), rien n'est pret :" >&2
+    grep -E '^(MODELE CASSE|MODELES) ' "$BASE/modeles.log" | sed 's/^/  /' >&2 || tail -n 20 "$BASE/modeles.log" >&2
+    exit 1
+  fi
+  echo "[windows] $(grep -E '^MODELES ' "$BASE/modeles.log" | tail -n 1) (controle : $((SECONDS - debut_controle)) s)"
   echo "$NOUVEAU" > "$BASE/.commit-importe"
 fi
 
