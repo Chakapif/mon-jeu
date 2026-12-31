@@ -211,9 +211,8 @@ func _lancer() -> void:
 	# venue seule ni dragons au lac. Pour un joueur, elle tourne : ici aussi.
 	if ResourceLoader.exists("res://scripts/horloge_du_monde.gd"):
 		var Horloge: GDScript = load("res://scripts/horloge_du_monde.gd")
-		if "imposee" in Horloge:
-			Horloge.set("imposee", 1)
-			_noter("horloge du monde : elle tourne, comme en jeu (imposee = 1)")
+		Horloge.imposee = 1  # comme test_histoire_acte1b.gd
+		_noter("horloge du monde : elle tourne, comme en jeu (imposee = 1)")
 	await _ouvrir_la_carte()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
