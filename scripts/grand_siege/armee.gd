@@ -36,6 +36,7 @@ var _colonnes := Vector3.ZERO
 var _colonnes_voulues := Vector3.ZERO
 var _allee := 0.0
 var _allee_voulue := 0.0
+var _trou := Vector3.ZERO
 var _hasard := RandomNumberGenerator.new()
 
 
@@ -149,7 +150,18 @@ func frapper_le_sol() -> void:
 
 ## La foule s'ouvre autour du héros : il n'est jamais dans un corps qu'il ne peut pas frapper.
 func s_ouvrir(ou: Vector3, rayon: float) -> void:
-	_regler("trou", Vector3(ou.x, ou.z, rayon))
+	_trou = Vector3(ou.x, ou.z, rayon)
+	_regler("trou", _trou)
+
+
+## Le trou ouvert autour du héros : x, z, rayon (0 : aucun).
+func trou() -> Vector3:
+	return _trou
+
+
+## De 0 à 1 : la foule s'écarte devant la porte, pour le bélier.
+func allee() -> float:
+	return _allee
 
 
 ## La charge part de [param d_ou] vers [param sens] ; renverser() dit ensuite où elle en est.
