@@ -97,10 +97,15 @@ func _quete1() -> void:
 		if pnj.name == "Maelle":
 			maelle = pnj
 	t = 0.0
-	while maelle != null and Acte.a_plat(maelle.global_position, _heros.global_position) > 4.0 and t < 60.0:
+	# Tant que le héros se bat, elle attend à dix pas (accompagnement.gd), et le champ des morts en relève
+	# toujours : le héros fait les derniers pas, comme un joueur.
+	while maelle != null and Acte.a_plat(maelle.global_position, _heros.global_position) > 11.0 and t < 60.0:
+		var reste := _os_proche(cibles, 15.0)
+		if reste != null:
+			reste.subir_degats(10000000)
 		await _secondes(0.5)
 		t += 0.5
-	_verifier(maelle != null and Acte.a_plat(maelle.global_position, _heros.global_position) <= 4.0, "Maëlle est venue au héros en %.0f s" % t)
+	_verifier(maelle != null and Acte.a_plat(maelle.global_position, _heros.global_position) <= 11.0, "Maëlle est venue près du héros en %.0f s" % t)
 	_histoire.replique("maelle")
 	_verifier(_etape() == "02_la_porte/route", "elle a parlé : la quête 2 commence (%s)" % _etape())
 

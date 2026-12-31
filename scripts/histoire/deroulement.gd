@@ -178,8 +178,13 @@ func _entrer_etape() -> void:
 
 ## La carte vient de s'ouvrir : une étape « script » en cours redemande son script
 ## (le sien est parti avec l'ancienne carte). Ses scripts acceptent d'être relancés.
+## Une étape d'avant dont le script « dure_la_quete » (les dix vagues) le redemande aussi.
 func relancer() -> void:
 	var etape := etape_en_cours()
+	if not etape.is_empty() and etape["type"] != "script":
+		for avant: Dictionary in quete_en_cours()["etapes"].slice(0, numero_etape()):
+			if avant.get("dure_la_quete", false):
+				etape = avant
 	if not etape.is_empty() and etape["type"] == "script":
 		_noter("étape %s : script relancé à l'ouverture de la carte" % etape.get("id", "?"))
 		script_demande.emit(etape)
@@ -254,10 +259,32 @@ func sur_trace(texte: String) -> void:
 				_choisir(etape, option)
 				return
 		return
+	if _vague_partie_d_elle_meme(texte):
+		return
 	if str(etape.get("provoque", "")) == "vague_seule" and not _vague_venue_finie(texte):
 		return
 	if _finie_par_la_ligne(etape, texte):
 		_compter(etape)
+
+
+var _vague_repart := false
+
+
+## Vrai pour la fin d'une vague que personne n'a repoussée : ses coups donnés au château, elle
+## s'en va, puis le journal la dit « finie ». Elle ne compte pas comme tenue : une autre viendra.
+func _vague_partie_d_elle_meme(texte: String) -> bool:
+	if not texte.begins_with("[vagues] "):
+		return false
+	if texte.begins_with("[vagues] elle s'en va"):
+		_vague_repart = true
+	elif _cherche("^\\[vagues\\] vague \\d+ (lancée|venue seule|reprise)", texte):
+		_vague_repart = false
+	elif _vague_repart and _cherche("^\\[vagues\\] vague \\d+ finie", texte):
+		_vague_repart = false
+		if str(etape_en_cours().get("provoque", "")) != "vague_seule":
+			_noter("la vague est repartie sans être repoussée : elle ne compte pas (%s)" % cle_de_l_etape())
+			return true
+	return false
 
 
 func _finie_par_la_ligne(quoi: Dictionary, texte: String) -> bool:
