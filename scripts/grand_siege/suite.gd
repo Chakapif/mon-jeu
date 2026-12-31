@@ -260,6 +260,11 @@ func but(ennemi: Node3D) -> Node3D:
 	return cible_salle
 
 
+## Vrai quand la herse n'arrête plus personne pour de bon.
+func herse_perdue() -> bool:
+	return herse.etat == Herse.Etat.ENFONCEE
+
+
 # La herse a bougé : chacun revoit où il va.
 func _revoir_les_buts() -> void:
 	for ennemi: CharacterBody3D in nuit.vivants():
