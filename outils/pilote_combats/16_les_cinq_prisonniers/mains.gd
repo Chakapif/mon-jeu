@@ -131,6 +131,10 @@ func taper(action: String) -> void:
 	appuyer(action)
 
 
+func _hud() -> Node:
+	return pilote._hud()
+
+
 ## Un clic bref sur ce point de l'écran, avec ce bouton : une case du sac.
 func clic_ecran(ecran: Vector2, bouton: MouseButton) -> void:
 	if _droit_tenu:
