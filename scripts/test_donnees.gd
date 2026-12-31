@@ -29,6 +29,7 @@ var _nb_echecs := 0
 
 func _initialize() -> void:
 	print("=== Tests du socle de données ===")
+	_tester_fichiers_lisibles()
 	Catalogue.chemin_objets = Catalogue.CHEMIN_OBJETS_ESSAI
 	Catalogue.recharger()
 
@@ -58,6 +59,56 @@ func _initialize() -> void:
 	print("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
 	quit(1 if _nb_echecs > 0 else 0)
+
+
+
+# --- Les fichiers eux-mêmes, avant de les lire ---------------------------------
+
+## Une réunion ratée peut laisser des marques de conflit qu'aucune lecture ne remarque.
+## Chaque .json de bdd/data (sous-dossiers compris) se lit et n'est pas vide ; aucun
+## fichier de scripts/ ni de scenes/ n'a de ligne qui commence par une marque de conflit.
+## Le message rouge donne le fichier. Aucune scène n'est ouverte.
+const MARQUES := ["<<<<<<<", ">>>>>>>"]
+const BINAIRES := ["png", "jpg", "webp", "res", "glb", "import", "ogg", "wav"]
+
+
+func _tester_fichiers_lisibles() -> void:
+	print("\n-- Les fichiers se lisent --")
+	var illisibles := []
+	var jsons := _fichiers("res://scripts/bdd/data").filter(func(f: String) -> bool: return f.get_extension() == "json")
+	for fichier: String in jsons:
+		var texte := FileAccess.get_file_as_string(fichier)
+		var lu: Variant = JSON.parse_string(texte) if texte.strip_edges() != "" else null
+		if lu == null or (lu is Dictionary or lu is Array) and lu.is_empty():
+			illisibles.append(fichier)
+	_verifier(jsons.size() > 100 and illisibles.is_empty(),
+		"%d .json de scripts/bdd/data : chacun se lit et n'est pas vide %s" % [jsons.size(), illisibles])
+	var marques := []
+	var vus := 0
+	for dossier: String in ["res://scripts", "res://scenes"]:
+		for fichier: String in _fichiers(dossier):
+			if fichier.get_extension() in BINAIRES:
+				continue
+			vus += 1
+			var numero := 0
+			for ligne: String in FileAccess.get_file_as_string(fichier).split("\n"):
+				numero += 1
+				if MARQUES.any(func(m: String) -> bool: return ligne.begins_with(m)):
+					marques.append("%s:%d" % [fichier, numero])
+					break
+	_verifier(vus > 1000 and marques.is_empty(),
+		"%d fichiers de scripts/ et scenes/ : aucune marque de conflit %s" % [vus, marques])
+
+
+# Tous les fichiers sous ce dossier, sous-dossiers compris.
+func _fichiers(dossier: String) -> Array:
+	var tous := []
+	for fichier in DirAccess.get_files_at(dossier):
+		tous.append(dossier.path_join(fichier))
+	for sous in DirAccess.get_directories_at(dossier):
+		if not sous.begins_with("."):
+			tous.append_array(_fichiers(dossier.path_join(sous)))
+	return tous
 
 
 func _verifier(condition: bool, intitule: String) -> void:

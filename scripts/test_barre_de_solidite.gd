@@ -30,6 +30,7 @@ func _lancer() -> void:
 			break
 	await _images(30)
 	var barre: CanvasLayer = get_first_node_in_group(BarreDeSolidite.NOM)
+	_verifier(barre != null and barre.layer < 1, "sous l'interface : une fenêtre ouverte passe devant elle")
 	var chateau := get_first_node_in_group("chateau_cassable")
 	_verifier(barre != null and chateau != null, "le château cassable pose sa barre")
 	if barre == null or chateau == null:
