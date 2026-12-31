@@ -44,7 +44,7 @@
 
 ## Ce que ça remplace
 - **Quoi** : le jeu d'aujourd'hui a une réputation de 0 à 10, avec une barre à l'écran. Elle monte d'un cran à chaque quête rendue, et ouvre de meilleurs objets chez les marchands.
-- **Sur la nouvelle carte** : cette barre disparaît. Il faut donc dire autrement ce que vendent les marchands : selon l'avancée de l'histoire, le lieu, ou ce qu'ils ont entendu de nous.
-- **Sur la carte d'essai** : rien ne change.
+- **Sur la nouvelle carte** (proposé, pas encore choisi) : cette barre disparaît. Il faudrait alors dire autrement ce que vendent les marchands : selon l'avancée de l'histoire, le lieu, ou ce qu'ils ont entendu de nous.
+- **Sur la carte d'essai et dans la pré-alpha** : rien ne change.
 - **Lié à** : M29, [les marchands](./butin-et-marchands.md)
 - **État** : à trancher

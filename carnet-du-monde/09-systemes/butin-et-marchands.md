@@ -17,7 +17,7 @@
 - **État** : décidée
 
 ## Les marchands
-- **Quoi** : armes, armures, potions, enchantements. Aujourd'hui, une réputation de 0 à 10 décide de ce qu'ils vendent. Sur la nouvelle carte, [la réputation](./reputation.md) n'est plus une barre : la règle est à refaire (M29).
+- **Quoi** : armes, armures, potions, enchantements. Aujourd'hui, une réputation de 0 à 10 décide de ce qu'ils vendent. [La réputation](./reputation.md) ne doit plus être une barre : pour la nouvelle carte, la règle est à refaire (M29).
 - **Ce que ça change sur la carte** : avec plusieurs villes, chacune peut vendre ce que les autres n'ont pas.
 - **État** : dans le jeu ; un commerce par ville est une idée
 
