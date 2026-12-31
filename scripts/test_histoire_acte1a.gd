@@ -207,11 +207,11 @@ func _le_village(emmene: bool) -> void:
 	_verifier(_etape() == "03_le_village_vide/tables" and village.tables[0].visible and village.plancher.visible,
 		"au village, les tables et la trappe sont là (%s, %.2f s, héros à %.1f m de l'entrée)" % [_etape(), t, Acte.a_plat(_heros.global_position, entree)])
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, village.tables[0].global_position + village.tables[0].global_basis.z * 1.5,
-		"jusqu'aux tables", 40.0, func() -> bool: return _etape() != "03_le_village_vide/tables"), "à pied, jusqu'aux tables")
+		"jusqu'aux tables", 40.0, func() -> bool: return _etape() == "03_le_village_vide/portes"), "à pied, jusqu'aux tables")
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/portes", "les tables mises (%s)" % _etape())
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, village.portes[0].global_position + village.portes[0].global_basis.z * 1.5,
-		"jusqu'aux portes griffées", 40.0, func() -> bool: return _etape() != "03_le_village_vide/portes"), "à pied, jusqu'aux portes griffées")
+		"jusqu'aux portes griffées", 40.0, func() -> bool: return _etape() == "03_le_village_vide/plancher"), "à pied, jusqu'aux portes griffées")
 	await _secondes(0.6)
 	_verifier(_etape() == "03_le_village_vide/plancher", "les portes griffées (%s)" % _etape())
 	_verifier(not village.enfant.visible, "l'enfant est caché")

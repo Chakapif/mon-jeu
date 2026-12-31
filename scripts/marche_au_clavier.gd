@@ -11,7 +11,8 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 
 ## Marche vers chaque point de [param points] (monde), l'un après l'autre, jusqu'à
-## [param arrive_m] de lui à plat. Faux s'il reste une seconde sans bouger, ou s'il n'arrive pas
+## [param arrive_m] de lui à plat. Une porte fermée à portée l'arrête : F, comme un joueur.
+## Faux s'il reste une seconde sans bouger, ou s'il n'arrive pas
 ## en [param max_s] secondes de jeu à un point. [param fini] : vrai, la marche s'arrête là, réussie
 ## (un passage pris, une étape passée).
 static func vers(heros: CharacterBody3D, points: Array, nom: String, arrive_m := 0.6, max_s := 60.0,
@@ -37,6 +38,12 @@ static func vers(heros: CharacterBody3D, points: Array, nom: String, arrive_m :=
 			immobile = immobile + 1 if heros.global_position.distance_to(avant) < 0.01 else 0
 			avant = heros.global_position
 			images += 1
+			if immobile > Engine.physics_ticks_per_second / 2:
+				var porte := _porte_fermee_a_portee(arbre)
+				if porte != null:  # comme un joueur : F, et il repart
+					print("    %s : une porte fermée devant lui, F (%s)" % [nom, porte.name])
+					await touche(arbre, "fouiller")
+					immobile = 0
 			if immobile > Engine.physics_ticks_per_second or images > max_s * Engine.physics_ticks_per_second:
 				print("    %s : arrêté en %s, à %.1f m de %s, %s" % [nom, heros.global_position.snappedf(0.01),
 					Vector2(vers_lui.x, vers_lui.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long"])
@@ -48,6 +55,13 @@ static func vers(heros: CharacterBody3D, points: Array, nom: String, arrive_m :=
 	if ok:
 		print("    %s : arrivé en %s" % [nom, heros.global_position.snappedf(0.01)])
 	return ok
+
+
+static func _porte_fermee_a_portee(arbre: SceneTree) -> Node:
+	for chose: Node in arbre.get_nodes_in_group(&"clic_droit"):
+		if chose.get("ouverte") == false and chose.has_method("a_portee") and chose.a_portee():
+			return chose
+	return null
 
 
 ## Le chemin que la carte connaît (navigation_ennemis.gd) jusqu'à [param but], marché point par
