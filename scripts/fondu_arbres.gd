@@ -266,8 +266,8 @@ func _prendre(maillage: GeometryInstance3D) -> void:
 		maillage.material_override = copie
 	else:
 		for surface in _forme(maillage).get_surface_count():
-			var avant := maillage.get_surface_override_material(surface)
-			var origine := maillage.get_active_material(surface)
+			var avant: Material = (maillage as MeshInstance3D).get_surface_override_material(surface)
+			var origine: Material = (maillage as MeshInstance3D).get_active_material(surface)
 			var copie := _une_copie(origine)
 			lui["surfaces"].append([surface, avant, copie, origine])
 			maillage.set_surface_override_material(surface, copie)
