@@ -76,6 +76,7 @@ func _trois_tas_d_os() -> void:
 	_histoire._commande({"numero": 1})
 	await _secondes(0.5)
 	_histoire.deroulement.replique("pnj_villageoise")  # lui parler, comme le joueur
+	_histoire.deroulement.finir_etape("loup")  # sur la route : essayé par test_histoire_quete1
 	_verifier(_etape() == "01_trois_tas_d_os/os", "à l'étape des os (%s)" % _etape())
 	var cible: Array = _histoire.deroulement.etape_en_cours().get("cible", [])
 	var visees := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
