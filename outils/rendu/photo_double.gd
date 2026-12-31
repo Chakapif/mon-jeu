@@ -45,6 +45,7 @@ func _lancer() -> void:
 	for e in get_nodes_in_group("ennemis"):
 		e.queue_free()
 	var sol := mots.size() > 1 and mots[1] == "sol"
+	var seulement := mots[2].split(",") if mots.size() > 2 else PackedStringArray()  # « porte_nord_nuit,… »
 	var nouvelle: Shader = load("res://scripts/sol_lande.gdshader" if sol else "res://scripts/herbe_lande.gdshader")
 	for g: GeometryInstance3D in carte.find_children("*", "GeometryInstance3D", true, false):
 		var m := g.get("material_override") as ShaderMaterial
@@ -94,12 +95,16 @@ func _lancer() -> void:
 		if moment == "nuit":
 			_nuit()
 		for nom: String in vues:
+			if not seulement.is_empty() and not "%s_%s" % [nom, moment] in seulement:
+				continue
 			var de: Vector3 = vues[nom][0]
 			var vers: Vector3 = vues[nom][1]
 			if nom in ["depart", "herbe_1m"]:
 				de.y += _hauteur(de)
 				vers.y += _hauteur(vers)
 			joueur.global_position = vers + Vector3.UP * 0.3 if nom != "herbe_1m" else vers + Vector3(-4, 0.3, -4)
+			if nom == "porte_nord":  # en deçà de la porte, comme le banc : au-delà, le pays se pose
+				joueur.global_position = Vector3(-75, 0.3, -186)
 			for c in _cams:
 				c.look_at_from_position(de, vers)
 			for i in 40:
