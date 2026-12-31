@@ -23,6 +23,7 @@ signal jauge_change(part: float)
 signal instantanee_change(prete: bool)
 
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
+const Brulure := preload("res://scripts/brulure.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
@@ -470,6 +471,9 @@ func _souffler(capacite: Dictionary) -> void:
 	var touches := ennemis_dans_le_souffle(capacite, direction)
 	for ennemi: Node3D in touches:
 		_toucher(ennemi, capacite, force, direction)
+		if capacite.has("brule_s"):
+			Brulure.poser(ennemi, roundi(force * Styles.facteur_contre(_donnees, ennemi) * float(capacite["brule_part"])), capacite["brule_s"],
+				capacite["brule_pas_s"], Color(capacite["couleur"]), capacite["id"], capacite.get("lancer", {}))
 	EffetsDanger.baiser_de_dragon(_joueur, direction, capacite["portee"], capacite["demi_angle"], capacite["largeur_pres"], Color(capacite["couleur"]))
 	Projectile.journaliser(get_tree(), capacite["id"], null, touches.map(func(e: Node3D) -> Array:
 		return [e, roundi(force * Styles.facteur_contre(_donnees, e)), _combat._distance(e)]))

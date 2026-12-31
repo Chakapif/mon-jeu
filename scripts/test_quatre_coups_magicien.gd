@@ -8,6 +8,8 @@ extends "res://scripts/test_tir_tenu.gd"
 ## viennent de test_tir_tenu.gd.
 
 const BOULE := "boule_de_feu"
+const BAISER := "baiser_dragon"
+const Brulure := preload("res://scripts/brulure.gd")
 
 var _quatre: Node:
 	get:
@@ -26,6 +28,9 @@ func _lancer() -> void:
 	await _les_autres_touches_passent()
 	await _loin_de_sa_cible()
 	await _en_fuyant()
+	await _le_souffle_allume()
+	await _il_enflamme()
+	await _deux_brulures()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -186,3 +191,90 @@ func _en_fuyant() -> void:
 	_verifier(_au_rythme(_ecarts(BOULE), 1.0) and couru > 200.0 / 60.0 * _joueur.vitesse * 0.97 and _perdu(derriere) > 0,
 		"même rythme %s, sans ralentir (%.1f m en 3,3 s), et elle touche (%d)" % [_ecarts(BOULE), couru, _perdu(derriere)])
 	_verifier(en_partant.min() > 0.9 and au_depart.max() < -0.9, "il regarde où il va, et ne se retourne que pour lancer %s %s" % [en_partant, au_depart])
+
+
+# --- Baiser de dragon -------------------------------------------------------------------
+
+func _brulures() -> int:
+	return current_scene.find_children("Brulure*", "Node3D", true, false).filter(func(b: Node) -> bool: return not b.is_queued_for_deletion()).size()
+
+
+func _le_souffle_allume() -> void:
+	print("\n-- Baiser de dragon allumé : deux fois plus large --")
+	var fiche := Catalogue.obtenir_capacite(BAISER)
+	var force: int = _pouvoirs.degats(int(fiche["degats"]), fiche)
+	var vus := {}
+	for allumee: bool in [false, true]:
+		await _en_mage()
+		for degres: float in [0.0, 45.0, -45.0, 75.0]:
+			await _poser(Vector3(0.0, 0.0, 10.0).rotated(Vector3.UP, deg_to_rad(degres)), 900000)
+		if allumee:
+			_quatre.allumer()
+		_combat.lancer(BAISER)
+		await _temps(0.1)
+		vus[allumee] = _ennemis.map(_perdu)
+	_verifier(vus[false] == [force, 0, 0, 0], "éteint : droit devant seulement %s" % [vus[false]])
+	_verifier(vus[true].slice(0, 3).all(func(p: int) -> bool: return absi(p - 2 * force) <= 1) and vus[true][3] == 0, "allumé : à 45 degrés de chaque côté aussi, deux fois plus fort %s" % [vus[true]])
+	var bulle: String = _quatre.explication(_donnees, fiche)
+	_verifier("deux fois plus large" in bulle and "3 s" in bulle and not "{" in bulle, "au survol : « %s »" % bulle)
+
+
+func _il_enflamme() -> void:
+	print("\n-- Et ceux qui restent brûlent --")
+	var fiche := Catalogue.obtenir_capacite(BAISER)
+	var force: int = _pouvoirs.degats(int(fiche["degats"]), fiche)
+	var sans_compte := [0]  # des coups qui ne disent pas de quel appui ils viennent
+	var noter := func(_cible: Node3D, sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
+		if sort != BAISER or root.get_node("Debug").lancer_en_cours().is_empty():
+			sans_compte[0] += 1
+	await _en_mage()
+	var cible := await _poser(Vector3(0.0, 0.0, 6.0), 900000)
+	_combat.lancer(BAISER)
+	await _temps(0.3)
+	var eteintes := _brulures()
+	await _temps(3.2)
+	_verifier(eteintes == 0 and _perdu(cible) == force, "éteint : personne ne brûle (%d)" % _perdu(cible))
+
+	await _en_mage()
+	cible = await _poser(Vector3(0.0, 0.0, 6.0), 900000)
+	_quatre.allumer()
+	_donnees.coup_donne.connect(noter)
+	_combat.lancer(BAISER)
+	await _temps(0.1)
+	var d_un_coup := _perdu(cible)
+	var allumees := _brulures()
+	await _temps(1.1)
+	var sonne := 0
+	for i in 130:
+		await physics_frame
+		if cible.etat == cible.Etat.TOUCHE:
+			sonne += 1
+	_donnees.coup_donne.disconnect(noter)
+	_verifier(allumees == 1 and absf(_perdu(cible) / float(d_un_coup) - 1.3) < 0.02, "allumé : %d d'un coup, %d après 3 s de feu" % [d_un_coup, _perdu(cible)])
+	_verifier(sonne == 0, "sonné une seconde, et le feu ne l'arrête plus après (%d images)" % sonne)
+	_verifier(sans_compte[0] == 0, "chaque brûlure compte dans le même appui (soin de 15 % au plus)")
+	_verifier(_brulures() == 0, "le feu s'éteint tout seul")
+
+	# Il meurt en brûlant.
+	await _en_mage()
+	var presque := await _poser(Vector3(0.0, 0.0, 6.0), 2 * force + 5)
+	_quatre.allumer()
+	_combat.lancer(BAISER)
+	await _temps(0.1)
+	var vivant: bool = presque.est_vivant()
+	await _temps(1.0)
+	_verifier(vivant and not presque.est_vivant() and _brulures() == 0, "il meurt en brûlant, et le feu avec lui")
+
+
+func _deux_brulures() -> void:
+	print("\n-- Une seule brûlure par ennemi, la plus forte --")
+	var pertes := []
+	for suite: Array in [[600, 300], [300, 600]]:
+		await _en_mage()
+		var cible := await _poser(Vector3(0.0, 0.0, 6.0), 900000)
+		for total: int in suite:
+			Brulure.poser(cible, total, 3.0, 0.5, Color.WHITE, BAISER, {})
+		var feux := _brulures()
+		await _temps(3.3)
+		pertes.append([_perdu(cible), feux])
+	_verifier(pertes == [[600, 1], [600, 1]], "600 puis 300, 300 puis 600 : %s" % [pertes])

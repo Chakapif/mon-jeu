@@ -53,6 +53,9 @@ extends Node
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
+##   brule_part, brule_s, brule_pas_s
+##                  (souffle) la part du coup que le feu prend encore, en combien de
+##                  secondes et tous les combien (brulure.gd)
 ##   allumee        les champs qui changent quand sa touche est allumée (quatre_coups.gd)
 ##   explication_allumee  ce que l'info-bulle dit d'elle dans ce cas
 ##   si_systeme     {"nom": {...}} : les champs qui changent si ce système est allumé

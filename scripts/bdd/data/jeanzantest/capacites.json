@@ -49,6 +49,12 @@
 		"explication_allumee": "rebondit {rebonds} fois d'un ennemi à l'autre, puis revient. Elle blesse aussi ceux qu'elle traverse, {passages} fois au plus chacun, et deux fois plus fort."
 	},
 	{
+		"_allumee": "brule_part : la brûlure prend cette part du coup en plus, en brule_s secondes, un peu toutes les brule_pas_s",
+		"id": "baiser_dragon",
+		"allumee": {"demi_angle": 60.0, "largeur_pres": 3.0, "brule_part": 0.3, "brule_s": 3.0, "brule_pas_s": 0.5},
+		"explication_allumee": "deux fois plus large et deux fois plus fort. Il enflamme ceux qu'il touche pendant {brule_s} s."
+	},
+	{
 		"_allumee": "en attendant le Rocher de feu, qui prendra sa place : aucun dégât à doubler",
 		"id": "tourbillon",
 		"explication_allumee": "prêt tout de suite, mais il étourdit deux fois moins longtemps."

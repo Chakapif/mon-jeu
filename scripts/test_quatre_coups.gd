@@ -229,7 +229,7 @@ func _mesurer(id: String, allumee: bool, ecart := 2.2, attente := 0.8) -> Dictio
 func _deux_fois_plus_fort() -> void:
 	print("\n-- Allumée : deux fois plus de dégâts, étourdi deux fois moins longtemps --")
 	for cas: Array in [["epee", "cuirasse", "coup_brutal", 2.2, 0.8], ["epee", "cuirasse", "lancer_hache", 5.0, 2.5], ["arc", "cape_elfe", "fleche_explosive", 8.0, 4.5],
-			["baton", "robe_magicien", "baiser_dragon", 5.0, 0.8]]:
+			["baton", "robe_magicien", "baiser_dragon", 5.0, 0.4]]:
 		await _se_preparer(cas[0], cas[1])
 		var eteinte := await _mesurer(cas[2], false, cas[3], cas[4])
 		var allumee := await _mesurer(cas[2], true, cas[3], cas[4])
