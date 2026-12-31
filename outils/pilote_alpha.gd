@@ -501,7 +501,8 @@ func _vague_seule(ligne: Dictionary) -> void:
 	var reglages: Dictionary = Catalogue.reglages_horloge().get("vague", {})
 	var centre: Array = reglages.get("centre", [90, 0])
 	var attente := _au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1])))
-	_tricher("déplacement direct (attendre la vague au château)")
+	if _traversee == "":
+		_tricher("déplacement direct (attendre la vague au château)")
 	await _teleporter(attente)
 	_noter("attend une vague au château, en %s" % attente)
 	var debut := _temps
@@ -1883,7 +1884,8 @@ func _aller_au_point(ou: Vector3, rayon: float) -> void:
 func _vers_le_chateau() -> void:
 	var reglages: Dictionary = Catalogue.reglages_horloge().get("vague", {})
 	var centre: Array = reglages.get("centre", [90, 0])
-	_tricher("déplacement direct (attendre la vague au château)")
+	if _traversee == "":
+		_tricher("déplacement direct (attendre la vague au château)")
 	await _teleporter(_au_sol(Vector3(float(centre[0]) - 20.0, 0.0, float(centre[1]))))
 
 
