@@ -117,7 +117,9 @@ func _tester_les_sources() -> void:
 	_joueur.reinitialiser()
 	var garm := GainsFixes.gagner(_joueur, "ennemi:garm")
 	_verifier(garm.any(func(b: Dictionary) -> bool: return b["id"] == "pierre_xp_grande" and b["quantite"] == 1), "Garm : une grande pierre, la première fois")
-	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "pas la deuxième")
+	for butin: Dictionary in garm:  # gagné une fois quand tout est ramassé (GainsFixes.pris)
+		GainsFixes.pris(_joueur, butin)
+	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "pas la deuxième, une fois tout ramassé")
 	var coffre := GainsFixes.contenu(_joueur, "coffre:CoffreDepart")
 	_verifier(coffre.any(func(b: Dictionary) -> bool: return b["id"] == "pierre_xp_petite"), "un coffre : une petite pierre")
 	var tout := 0
