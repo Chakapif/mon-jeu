@@ -716,7 +716,8 @@ func _passer(nouvel: Acte) -> void:
 func blesser(ennemi: CharacterBody3D, montant: int, de: String, avec: String) -> void:
 	ennemi.set_meta(&"sans_butin", true)
 	Mission.blesser(ennemi, montant, de, avec)
-	ennemi.remove_meta(&"sans_butin")
+	if ennemi.est_vivant():
+		ennemi.remove_meta(&"sans_butin")
 
 
 ## Un coup des nôtres (defenseur.gd, archer.gd), ou un des nôtres à terre : compté pour la

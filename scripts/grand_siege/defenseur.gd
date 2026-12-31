@@ -43,6 +43,8 @@ var cible: Node3D
 var _regles: Dictionary
 var _corps: Node3D
 var _lecteur: AnimationPlayer
+var lecteur: AnimationPlayer:   # pour gestes_lointains.gd
+	get: return _lecteur
 var _feu: Node3D
 var _main: Node3D
 var _route := PackedVector3Array()
@@ -52,7 +54,7 @@ var _but := Vector3.ZERO      # où il court
 var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
 var _alerte := 0.0
-var _geste_avant := 0.0       # où en était son geste « coupe », de 0 à 1, à l'image d'avant
+var _geste := 0.0             # où en est son geste « coupe », de 0 à 1
 var _proche: Node3D = null    # le vrai ennemi qu'il a en face
 var _simple: Variant = null   # à défaut, celui de la foule (flot.gd)
 var _revoit_dans := (get_instance_id() % 10) / 10.0 * REVOIT_S  # chacun son tour
@@ -68,6 +70,7 @@ func _ready() -> void:
 	add_child(_corps)
 	_habiller()
 	_lecteur = _corps.find_child("AnimationPlayer", true, false)
+	add_to_group(&"gestes_lointains")  # loin de la caméra, ses gestes avancent moins souvent
 	for geste: String in ["attente", "marche", "course", "coupe"]:
 		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
 	_prendre_en_main()
@@ -161,7 +164,7 @@ func _tenir(delta: float) -> void:
 	var simple: Variant = _simple
 	if proche != null or simple != null:
 		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
-		_se_battre(proche, simple)
+		_se_battre(proche, simple, delta)
 	else:
 		_lecteur.speed_scale = 1.0
 		_tourner(_regarde - global_position if _alerte > 0.0 else Vector3.FORWARD, delta)
@@ -190,17 +193,19 @@ func _chercher_en_face() -> void:
 	_face = get_node("/root/Debug").id_de(_proche) if _proche != null else "le soldat %d de la foule" % _simple.numero if _simple != null else ""
 
 
-# Son geste « coupe » dure « frappe_s » ; le coup porte quand la lame passe (« coup_part » du geste).
-func _se_battre(ennemi: Node3D, simple: Variant) -> void:
+# Son geste « coupe » dure « frappe_s » ; le coup porte quand la lame passe (« coup_part » du geste). Le temps du
+# coup se compte ici : loin de l'image, son corps bouge moins souvent (gestes_lointains.gd), pas ses coups.
+func _se_battre(ennemi: Node3D, simple: Variant, delta: float) -> void:
 	if _lecteur.current_animation != "coupe":
 		_jouer("coupe")
-		_geste_avant = 0.0
-	var duree := _lecteur.current_animation_length
-	_lecteur.speed_scale = duree / float(_regles["frappe_s"])
-	var ici := _lecteur.current_animation_position / maxf(duree, 0.01)
+		_geste = 0.0
+	var dure := float(_regles["frappe_s"])
+	_lecteur.speed_scale = _lecteur.current_animation_length / dure
+	var avant := _geste
+	_geste += delta / dure
 	var lame := float(_regles["coup_part"])
-	var passe := _geste_avant < lame and ici >= lame if ici >= _geste_avant else (_geste_avant < lame or ici >= lame)
-	_geste_avant = ici
+	var passe := avant < lame and _geste >= lame
+	_geste = fmod(_geste, 1.0)
 	if passe:
 		_donner_un_coup(ennemi, simple)
 

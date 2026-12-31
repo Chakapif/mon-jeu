@@ -109,7 +109,7 @@ func est_unique(corps: Node3D) -> bool:
 func a_depecer(corps) -> bool:
 	return is_instance_valid(corps) and corps.is_inside_tree() and not corps.is_queued_for_deletion() \
 		and corps.has_method("est_vivant") and not corps.est_vivant() and corps.get("butin") is Dictionary \
-		and corps.butin.is_empty() and corps.get("donnees") is Dictionary and not corps.has_meta(DEPECE) \
+		and not corps.has_meta(&"sans_butin") and corps.butin.is_empty() and corps.get("donnees") is Dictionary and not corps.has_meta(DEPECE) \
 		and corps.donnees.get("famille", "") not in reglages["sans_os"] and not corps.is_in_group("hors_carte") \
 		and a_une_peau(corps) and se_voit(corps)
 

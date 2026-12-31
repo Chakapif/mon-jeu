@@ -15,6 +15,8 @@ extends Node
 ## un lecteur hors de l'image (VisibleOnScreenEnabler3D), pas le ralentir ni rattraper le temps.
 
 const SYSTEME := "gestes_lointains"
+## Ceux qui ne sont pas des PNJ et veulent la même règle (les soldats du grand siège) : ce groupe, et « lecteur ».
+const GROUPE := &"gestes_lointains"
 ## Mètres de la caméra -> secondes entre deux poses. Plus près : à chaque image. Pour un
 ## personnage de TAILLE mètres ; deux fois plus grand, deux fois plus loin.
 const CADENCES := [[60.0, 1.0 / 10.0], [30.0, 1.0 / 15.0], [15.0, 1.0 / 30.0]]
@@ -93,7 +95,7 @@ func _recenser_les_personnages() -> void:
 	for s: Suivi in _suivis:
 		_connus[s.lecteur] = true
 	_ombre = _ombre_du_soleil()
-	for qui: Node in get_tree().get_nodes_in_group("pnj"):
+	for qui: Node in get_tree().get_nodes_in_group("pnj") + get_tree().get_nodes_in_group(GROUPE):
 		var lecteur: AnimationPlayer = qui.get("lecteur")
 		if lecteur == null or _connus.has(lecteur) or qui.get("inebranlable") == true or qui.is_in_group("boss") \
 				or lecteur.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
