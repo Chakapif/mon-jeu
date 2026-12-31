@@ -111,7 +111,7 @@ func _lancer() -> void:
 	_joueur.global_position = ici + village.global_basis.x * 1.2 + Vector3.UP * 0.3
 	await _attendre(1.0)
 	var de_face: Vector3 = village.global_basis.z
-	village.enfant.look_at(ici + de_face * 5.0, Vector3.UP, true)
+	village.enfant.look_at(ici + de_face * 5.0)  # son modèle est tourné d'un demi-tour (village_vide.gd) : comme en jeu
 	_viser(ici + de_face * 1.9 + Vector3.UP * 1.1, ici + Vector3.UP * 0.9)
 	await _prendre("8-enfant-de-pres")
 	_viser(ici + de_face * 7.0 + village.global_basis.x * 1.5 + Vector3.UP * 3.2, ici + Vector3.UP * 0.8)
