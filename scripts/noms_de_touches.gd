@@ -18,6 +18,10 @@ const EN_FRANCAIS := {KEY_SPACE: "Espace", KEY_ESCAPE: "Échap", KEY_SHIFT: "Maj
 const SOURIS := {MOUSE_BUTTON_MIDDLE: "Clic milieu", MOUSE_BUTTON_XBUTTON1: "Souris 4",
 	MOUSE_BUTTON_XBUTTON2: "Souris 5"}
 
+## Les touches que le chat retire aux actions pendant qu'on y écrit (terminal_test.gd), {action: évènements} : ce sont
+## toujours celles du joueur. Sans elles, un texte récrit pendant ce temps disait « Marche : ? », et le gardait.
+static var gardees_par_le_chat := {}
+
 static var _citation := RegEx.create_from_string("\\{(?:(sort|cle):)?([\\w ]+)\\}")
 
 
@@ -52,7 +56,7 @@ static func des_actions(actions: Array) -> String:
 	for action: String in actions:
 		if not InputMap.has_action(action):
 			continue
-		for evenement in InputMap.action_get_events(action):
+		for evenement in gardees_par_le_chat.get(StringName(action), InputMap.action_get_events(action)):
 			if evenement is InputEventKey or evenement is InputEventMouseButton:
 				noms.append(de_l_evenement(evenement))
 				break

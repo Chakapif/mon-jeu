@@ -35,6 +35,7 @@ const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const CommandesDesJoueurs := preload("res://scripts/commandes_des_joueurs.gd")
 const Groupees := preload("res://scripts/commandes_groupees.gd")
 const Immortel := preload("res://scripts/immortel.gd")
@@ -424,7 +425,7 @@ func _donner_la_longue_vue_commune(_arguments) -> String:
 func _touche_de(action: String) -> String:
 	for e in InputMap.action_get_events(action):
 		if e is InputEventKey or e is InputEventMouseButton:
-			return preload("res://scripts/noms_de_touches.gd").de_l_evenement(e)
+			return NomsDeTouches.de_l_evenement(e)
 	return "?"
 
 
@@ -620,6 +621,7 @@ func ouvrir() -> void:
 			_touches[action] = InputMap.action_get_events(action)
 			Input.action_release(action)
 			InputMap.action_erase_events(action)
+	NomsDeTouches.gardees_par_le_chat = _touches
 	# La caméra lâche la souris quand la pause arrive (camera_rig.gd).
 	_pause_posee = not get_tree().paused
 	get_tree().paused = true
@@ -648,6 +650,7 @@ func fermer() -> void:
 					or Input.is_key_pressed(e.keycode)):
 				Input.action_press(action)
 	_touches.clear()
+	NomsDeTouches.gardees_par_le_chat = {}
 	_montrer_journal(false)
 
 
