@@ -81,7 +81,7 @@ func _lancer() -> void:
 			var la := "%s/%s" % [fiche["id"], etape["id"]]
 			var preuve := _preuve(etape)
 			_verifier(preuve != "", "%s : finit par une preuve de combat (%s)" % [la, preuve if preuve != "" else "aucune"])
-			var reste := _reste_sans_se_battre(int(fiche["numero"]), n)
+			var reste := _reste_sans_se_battre("%d%s" % [fiche["numero"], fiche["suite"]], n)
 			_verifier(reste == "", "%s : ne se passe pas sans se battre%s" % [la, "" if reste == "" else ", passée par : " + reste])
 	_verifier(combats >= 15, "%d étapes de combat lues" % combats)
 	print("=== %d échec(s) ===" % _echecs)
@@ -90,7 +90,7 @@ func _lancer() -> void:
 
 # Amène l'histoire à l'étape [param n] de la quête [param numero], essaie tout ce qui n'est pas un
 # combat, et renvoie ce qui l'a fait passer ("" : rien).
-func _reste_sans_se_battre(numero: int, n: int) -> String:
+func _reste_sans_se_battre(numero: String, n: int) -> String:
 	var joueur = Joueur.new()
 	var d := Deroulement.new(joueur)
 	d.lire_compte = func() -> Dictionary: return {}
