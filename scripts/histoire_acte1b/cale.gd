@@ -182,7 +182,7 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 # Au début des signes (la brume monte, une minute avant), une cloche au large, une fois.
 func _sonner_au_large(etape: String, heros: Node3D) -> void:
 	var horloge := Horloge.de(self)
-	var annonce := horloge != null and horloge.etat(ID_NAVIRE) == Horloge.SIGNES and etape in ["cloche", "cale"]
+	var annonce: bool = horloge != null and horloge.etat(ID_NAVIRE) == Horloge.SIGNES and etape in ["cloche", "cale"]
 	if annonce and not _signes and heros != null:
 		var couloir: Dictionary = navire().reglages["couloir"]
 		var au_large := Vector3(float(couloir["x"]), float(couloir["y_eau"]) + 6.0,
