@@ -1,0 +1,514 @@
+extends RefCounted
+## =============================================================================
+## 13_la_dame_du_lac.gd — Quête 13 pour le pilote de l'alpha : au lac, Cethiel à l'arbalète
+## =============================================================================
+## L'étape « cethiel » (13_la_dame_du_lac.json) : marcher jusqu'au lac, attendre les deux
+## gardiens, et tuer Cethiel comme un joueur, au clavier et à la souris (mains_10_13.gd).
+## Les étapes « pierre » et « aldric » sont des « parler » : le pilote de l'alpha les sait.
+##   var m = load("res://outils/pilote_combats/13_la_dame_du_lac.gd").new()
+##   if m.sait(cle): var dit: String = await m.jouer(arbre, cle, etape)
+## Ce qu'il lit (jamais écrit) : les zones annoncées au sol, les feux, la roche ouverte, la
+## couvée, la barre de sorts. Les règles de lecture viennent de pilote_dragons.gd (le pilote
+## du test), recopiées : celui-là écrit le cap du héros et lance les capacités par le code.
+## Ici : W/S/Q/E pour se déplacer, A/D pour tourner vers elle, clic droit pour l'engager
+## (le tir simple part seul), les touches de la barre pour coup_puissant et coup_rapide
+## (qui tirent avec l'arbalète), dash et blocage pour se sauver. Temps de réaction 0,35 s.
+## Bilan (« bilan ») : gagné ou non, vie de Cethiel restante, durée, coups reçus, vie au
+## plus bas. Chaque esquive, chaque cible, chaque coup reçu va au journal par « noter ».
+
+const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+
+const QUETE := "13_la_dame_du_lac"
+const LAC := Vector3(100.0, 0.0, -105.0)   # acte3/scenes.json « lac », « centre »
+const LOIN_DU_LAC := 70.0
+const PRES_DU_LAC := 50.0                  # il s'arrête là (« pres_m » : 75)
+const MARGE := 0.7
+const TIR := 14.0
+const REACTION := 0.35
+const MARCHE_MAX_S := 240.0
+const ATTENTE_MAX_S := 360.0               # les dragons arrivent (« là dans 180 s »)
+const COMBAT_MAX_S := 1200.0
+
+var noter := Callable()
+var bilan := {}
+
+var _arbre: SceneTree
+var _heros: CharacterBody3D
+var _combat: Node
+var _duel: Node
+var _mains
+var _temps := 0.0
+var _vues := {}
+var _fuite: Variant = null
+var _devant := ""
+var _parade := -1.0
+var _salve_vue: Node = null
+var _vu_a := 0.0
+var _appat: Variant = null
+var _appat_a := -1.0
+var _hasard := RandomNumberGenerator.new()
+var _esquives := 0
+var _dashs := 0
+var _blocages := 0
+var _pris := {}
+var _bas := 1.0
+var _derniere_ligne := -100.0
+
+
+func sait(cle: String) -> bool:
+	return cle == QUETE + "/cethiel"
+
+
+## Joue l'étape [param cle] ; rend ce qui a été fait. Ne rend la main qu'une fois l'étape
+## finie, le héros mort, ou le temps passé.
+func jouer(arbre: SceneTree, cle: String, _etape: Dictionary) -> String:
+	_arbre = arbre
+	_heros = arbre.get_first_node_in_group("joueur") as CharacterBody3D
+	if _heros == null:
+		return "pas de héros sur la carte"
+	_combat = _heros.get_node("CombatJoueur")
+	_mains = Mains.new(arbre, _heros)
+	_mains.noter = noter
+	_hasard.seed = 13
+	var dit := await _aller_au_lac(cle)
+	if dit != "":
+		_mains.lacher_tout()
+		return dit
+	dit = await _attendre_les_dragons(cle)
+	if dit != "":
+		_mains.lacher_tout()
+		return dit
+	dit = await _se_battre(cle)
+	_mains.lacher_tout()
+	return dit
+
+
+# --- Avant le combat -------------------------------------------------------------------
+
+func _aller_au_lac(cle: String) -> String:
+	var depart := _temps
+	var but := LAC + (_heros.global_position - LAC).normalized() * PRES_DU_LAC
+	but.y = 0.0
+	_noter("vers le lac : de %s à %s, à pied (W, A/D pour tourner)" % [_heros.global_position.snappedf(0.1), but.snappedf(0.1)])
+	var coince_ici := _heros.global_position
+	var coince_t := _temps
+	var sauts := 0
+	while Bulle.distance_a_plat(_heros.global_position, LAC) > PRES_DU_LAC + 3.0 and _temps - depart < MARCHE_MAX_S:
+		if not _vivant():
+			return "mort en marchant vers le lac"
+		if _etape_passee(cle):
+			return "étape finie en chemin"
+		if _mains.tourner_vers(but) or absf(angle_difference(_heros.cap, atan2(but.x - _heros.global_position.x, but.z - _heros.global_position.z))) < 0.6:
+			_mains.avancer()
+		if _temps - coince_t > 1.5:
+			if _heros.global_position.distance_to(coince_ici) < 0.8:
+				sauts += 1
+				_mains.sauter()
+				if sauts % 4 == 0:
+					_noter("vers le lac : bloqué en %s (%d fois), saut et pas de côté" % [_heros.global_position.snappedf(0.1), sauts])
+			coince_ici = _heros.global_position
+			coince_t = _temps
+		await _image()
+	_mains.lacher_tout()
+	var loin := Bulle.distance_a_plat(_heros.global_position, LAC)
+	_noter("au lac : %.0f m du milieu, en %.0f s, %d sauts pour passer" % [loin, _temps - depart, sauts])
+	if loin > PRES_DU_LAC + 3.0:
+		return "PILOTE : pas arrivé au lac en %.0f s (à %.0f m, en %s)" % [MARCHE_MAX_S, loin, _heros.global_position.snappedf(0.1)]
+	return ""
+
+
+func _attendre_les_dragons(cle: String) -> String:
+	var depart := _temps
+	while _temps - depart < ATTENTE_MAX_S:
+		_duel = _arbre.get_first_node_in_group("duel_dragons")
+		if is_instance_valid(_duel) and _duel.is_inside_tree() and is_instance_valid(_duel.get("cethiel")):
+			_noter("les dragons sont là après %.0f s ; Cethiel à %.0f m" % [_temps - depart, _heros.global_position.distance_to(_duel.cethiel.global_position)])
+			return ""
+		if _etape_passee(cle):
+			return "étape finie avant le combat"
+		if not _vivant():
+			return "mort en attendant les dragons"
+		# Comme un joueur qui attend : face au lac, il se défend seulement s'il le faut.
+		_mains.tourner_vers(LAC)
+		await _image()
+	return "JEU : aucun dragon au lac en %.0f s d'attente (groupe « duel_dragons » vide)" % ATTENTE_MAX_S
+
+
+# --- Le combat -------------------------------------------------------------------------
+
+func _se_battre(cle: String) -> String:
+	var depart := _temps
+	var boss: Node3D = _duel.cethiel
+	var stats: Node = _heros.get_node("StatsVitales")
+	_duel.coups.joueur_touche.connect(_sur_coup)
+	_noter("combat : Cethiel %d / %d de vie ; héros %d / %d, arme « %s » ; barre : %s" % [boss.personnage.obtenir_pv(), boss.pv_max,
+		stats.pv_courants, stats.pv_max, _arme(), _barre()])
+	while _temps - depart < COMBAT_MAX_S:
+		if _etape_passee(cle) or not is_instance_valid(boss) or not boss.est_vivant():
+			break
+		if not _vivant():
+			break
+		_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
+		_cerveau()
+		if _temps - _derniere_ligne >= 15.0:
+			_derniere_ligne = _temps
+			_noter("combat %.0f s : Cethiel %d %%, héros %d %%, %s m d'elle, roche %s, moment %s" % [_temps - depart,
+				roundi(100.0 * boss.personnage.obtenir_pv() / maxf(boss.pv_max, 1.0)), roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)),
+				"%.0f" % boss.distance_bord(_heros.global_position), "ouverte" if _duel.est_ouverte() else "fermée", _duel.moments.get("rang")])
+		await _image()
+	if _duel.coups.joueur_touche.is_connected(_sur_coup):
+		_duel.coups.joueur_touche.disconnect(_sur_coup)
+	var gagne := not is_instance_valid(boss) or not boss.est_vivant() or _etape_passee(cle)
+	var reste := 0.0 if gagne else float(boss.personnage.obtenir_pv()) / maxf(boss.pv_max, 1.0)
+	var coups := 0
+	for a in _pris:
+		coups += int(_pris[a])
+	bilan = {"gagne": gagne, "mort": not _vivant(), "duree_s": roundi(_temps - depart), "vie_cethiel": roundi(reste * 100.0),
+		"coups_recus": coups, "pris": _pris.duplicate(), "vie_au_plus_bas": roundi(_bas * 100.0), "esquives": _esquives,
+		"dashs": _dashs, "blocages": _blocages, "gestes": _mains.gestes.duplicate()}
+	var dit := "Cethiel %s en %d s ; vie de Cethiel %d %% ; %d coups reçus %s ; vie au plus bas %d %% ; %d esquives, %d dashs, %d blocages" % [
+		"tuée" if gagne else ("PAS tuée, héros mort" if bilan["mort"] else "PAS tuée, temps passé"), bilan["duree_s"], bilan["vie_cethiel"],
+		coups, _pris, bilan["vie_au_plus_bas"], _esquives, _dashs, _blocages]
+	_noter("combat fini : " + dit)
+	return dit
+
+
+func _sur_coup(_qui: String, attaque: String) -> void:
+	_pris[attaque] = int(_pris.get(attaque, 0)) + 1
+	_noter("touché par « %s », à %.1f m d'elle, vie %d" % [attaque, _duel.cethiel.distance_bord(_heros.global_position) if is_instance_valid(_duel.cethiel) else -1.0,
+		_heros.get_node("StatsVitales").pv_courants])
+
+
+## Une image : se sauver de ce qu'on voit au sol, sinon tirer, de loin.
+func _cerveau() -> void:
+	if Etourdissement.est_etourdi(_heros) or not is_instance_valid(_duel.cethiel):
+		return
+	if not _parer_les_runes() and not _esquiver():
+		_tirer_sur_elle()
+
+
+# --- Ce qu'il voit (recopié de pilote_dragons.gd, en lecture seule) -----------------------
+
+func _zones() -> Array:
+	var zones := []
+	var boss: Node3D = _duel.cethiel
+	var attaques: Node = _duel.attaques
+	if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE]:
+		var fiche: Dictionary = attaques.reglages["pique"]
+		var reste: float = fiche["annonce_s"] - attaques._temps if attaques.phase == attaques.Phase.ANNONCE \
+				else fiche["descente_s"] - attaques._temps
+		var centre: Vector3 = attaques.zone_centre
+		zones.append(["pique %s" % centre, func(p: Vector3) -> bool:
+			return Bulle.distance_a_plat(p, centre) < float(fiche["rayon_m"]) + MARGE, reste])
+	if is_instance_valid(boss._zone):
+		var nom := "cethiel %d" % boss._zone.get_instance_id()
+		match boss.phase:
+			boss.Phase.PIED:
+				zones.append([nom, func(p: Vector3) -> bool:
+					return boss.distance_bord(p) < float(boss.reglages["pied"]["rayon"]) + MARGE, boss.temps])
+			boss.Phase.RECUL, boss.Phase.SOUFFLE:
+				zones.append([nom, _dans_le_secteur, boss.temps if boss.phase == boss.Phase.RECUL else 0.0])
+			boss.Phase.BALANCE, boss.Phase.CHARGE:
+				zones.append([nom, _dans_le_couloir, boss.temps if boss.phase == boss.Phase.BALANCE else 0.0])
+	if is_instance_valid(_duel._griffes._zone):
+		var griffes: Node = boss.get_node("Griffes")
+		zones.append(["griffes %d" % _duel._griffes._zone.get_instance_id(), func(p: Vector3) -> bool:
+			return boss.distance_bord(p) < float(griffes.reglages["portee_m"]) + MARGE \
+					and _ecart(p) < float(griffes.reglages["angle_deg"]) / 2.0 + 8.0, _duel._griffes._annonce])
+	for menace: Array in _duel.couvee.menaces():
+		var qui: Object = menace[0].get_object()
+		zones.append(["couvée %d %s" % [qui.get_instance_id(), qui.get("_but")], menace[0], menace[1]])
+	for porteur: Variant in [boss, _duel.combat.cible]:
+		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
+		if runes != null and runes.salve_en_cours() and runes.doree == null:
+			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
+				return Bulle.distance_a_plat(p, runes._but) < float(runes._reglages["rayon_m"]) + MARGE, runes._salve_dans])
+	var salve: Node = boss._salve
+	for i in range(salve._impacts, salve.zones.size()):
+		var centre: Vector3 = salve.zones[i]
+		zones.append(["météorite %s" % centre, func(p: Vector3) -> bool:
+			return Bulle.distance_a_plat(p, centre) < float(salve._reglages["rayon"]) + MARGE * 0.5,
+			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
+	return zones
+
+
+func _dans_le_secteur(p: Vector3) -> bool:
+	var boss: Node3D = _duel.cethiel
+	var souffle: Dictionary = boss.reglages["souffle"]
+	var loin := Bulle.distance_a_plat(p, boss.global_position)
+	return loin < float(souffle["portee"]) + MARGE \
+			and deg_to_rad(maxf(_ecart(p) - float(souffle["demi_angle"]), 0.0)) * loin < MARGE
+
+
+func _dans_le_couloir(p: Vector3) -> bool:
+	var boss: Node3D = _duel.cethiel
+	var vers := Vector2(p.x - boss.global_position.x, p.z - boss.global_position.z)
+	var devant := Vector2(boss.avant().x, boss.avant().z)
+	var reste: float = boss._avant_du_corps() + boss._longueur - boss._parcouru * (1.0 if boss.phase == boss.Phase.CHARGE else 0.0)
+	return vers.dot(devant) > 0.0 and vers.dot(devant) < reste + MARGE \
+			and absf(devant.cross(vers)) < float(boss._demi_couloir()) + MARGE
+
+
+func _ecart(p: Vector3) -> float:
+	var boss: Node3D = _duel.cethiel
+	var vers := Vector3(p.x - boss.global_position.x, 0.0, p.z - boss.global_position.z)
+	return rad_to_deg(boss.avant().angle_to(vers)) if vers.length() > 0.1 else 0.0
+
+
+# Celles qu'il a eu le temps de voir (REACTION après leur apparition).
+func _dangers() -> Array:
+	var dangers := []
+	for zone: Array in _zones():
+		if not _vues.has(zone[0]):
+			_vues[zone[0]] = _temps
+		if _temps - float(_vues[zone[0]]) >= REACTION:
+			dangers.append(zone)
+	return dangers
+
+
+func _dans_le_feu(point: Vector3, marge: float) -> bool:
+	var attaques: Node = _duel.attaques
+	return (attaques.arcs + attaques.flaques).any(func(feu) -> bool: return feu.menace(point, attaques._horloge, marge))
+
+
+func _quitte_le_lac(point: Vector3) -> bool:
+	var loin := Bulle.distance_a_plat(point, LAC)
+	return loin > LOIN_DU_LAC and loin > Bulle.distance_a_plat(_heros.global_position, LAC)
+
+
+func _voie_vers(vers: Vector3) -> Vector3:
+	var espace = _duel.espace
+	var besoin := minf(vers.length() - 3.0, 8.0)
+	if espace.longueur_vers(vers) >= besoin:
+		return vers.normalized()
+	var choisie := Vector3.ZERO
+	var angle := PI * 0.6
+	for i in espace.directions:
+		var ecart: float = absf(espace.sens(i).angle_to(vers))
+		if espace.libre[i] >= maxf(besoin, 4.0) and ecart < angle:
+			angle = ecart
+			choisie = espace.sens(i)
+	return choisie
+
+
+# --- Ce qu'il fait, avec les mains ---------------------------------------------------------
+
+# Les runes dorées : il pare (blocage) juste avant l'impact, tourné vers elle.
+func _parer_les_runes() -> bool:
+	if not Catalogue.systeme_actif("runes_a_parer"):
+		return false
+	for runes: Node in _arbre.get_nodes_in_group(&"runes_boss"):
+		if runes.doree == null or not runes.salve_en_cours():
+			continue
+		if _salve_vue != runes or runes._salve_dans > _vu_a:
+			_salve_vue = runes
+			var fenetre: float = runes.doree.reglage("fenetre_s")
+			_parade = clampf(_hasard.randfn(fenetre * 0.75, 0.04), 0.1, fenetre - 0.03)
+		_vu_a = runes._salve_dans
+		if runes._salve_dans <= _parade and not _combat.bouclier_leve() and not _combat.en_dash():
+			if _mains.lancer("blocage"):
+				_blocages += 1
+				_noter("runes dorées : blocage, %.2f s avant l'impact" % runes._salve_dans)
+			return true
+		if _parade > 0.0 and runes._salve_dans <= runes.doree.reglage("fenetre_s") + 0.25:
+			_esquiver()
+			return true
+		return false
+	_salve_vue = null
+	return false
+
+
+func _esquiver() -> bool:
+	var dangers := _dangers()
+	var ici := _heros.global_position
+	var menace := dangers.any(func(z: Array) -> bool: return z[1].call(ici))
+	var brule := _dans_le_feu(ici, 0.6)
+	if not menace and not brule:
+		if _fuite == null or dangers.is_empty():
+			_fuite = null
+			return false
+		_tirer()
+		return true  # sorti : il attend que ça tombe, en tirant
+	var noms := ",".join(dangers.map(func(z: Array) -> String: return z[0])) + str(brule)
+	if _fuite == null or noms != _devant or Bulle.distance_a_plat(_fuite, ici) < 0.5:
+		_devant = noms
+		_fuite = _choisir_la_sortie(dangers)
+		if _fuite != null:
+			_esquives += 1
+			if _esquives <= 5 or _esquives % 10 == 0:
+				_noter("esquive n° %d : %s ; vers %s" % [_esquives, noms.left(80), (_fuite as Vector3).snappedf(0.1)])
+	if _fuite == null:
+		return false
+	_mains.aller_vers(_fuite)
+	_mains.tourner_vers(_duel.cethiel.global_position)
+	var presse := dangers.any(func(z: Array) -> bool:
+		return z[1].call(ici) and z[2] < Bulle.distance_a_plat(_fuite, ici) / 10.0 + 0.1)
+	if presse or brule:
+		# Le dash part devant le héros : seulement si la sortie est devant lui.
+		var vers: Vector3 = ((_fuite as Vector3) - ici) * Vector3(1, 0, 1)
+		if vers.length() > 0.5 and vers.normalized().dot(_combat._devant()) > 0.7 and _mains.lancer("dash"):
+			_dashs += 1
+		elif presse and _mains.lancer("blocage"):
+			_blocages += 1  # trop tard pour courir : il se protège
+	return true
+
+
+func _choisir_la_sortie(dangers: Array) -> Variant:
+	var presse := INF
+	for z: Array in dangers:
+		if z[1].call(_heros.global_position):
+			presse = minf(presse, z[2])
+	dangers = dangers.filter(func(z: Array) -> bool: return z[2] < presse + 0.6)
+	var ici := _heros.global_position
+	var boss: Node3D = _duel.cethiel
+	var espace = _duel.espace
+	var choisie: Variant = null
+	var meilleur := INF
+	for i in 32:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0)
+		for pas in range(1, 11):
+			var loin := pas * 2.0
+			var point := ici + sens * loin
+			if boss.distance_bord(point) < 0.6:
+				continue
+			if espace.decor[espace.indice(sens)] < loin or _dans_le_feu(point, 0.8) \
+					or dangers.any(func(z: Array) -> bool: return z[1].call(point)):
+				continue
+			# Un archer veut rester à distance de tir : loin d'elle coûte moins que près.
+			var cout := loin + 0.15 * absf(boss.distance_bord(point) - TIR)
+			if _quitte_le_lac(point):
+				cout += 12.0
+			if espace.longueur_vers(sens) < loin:
+				cout += 15.0
+			for k in range(1, 4):
+				if boss.distance_bord(ici.lerp(point, k / 4.0)) < 0.2:
+					cout += 8.0
+					break
+			if cout < meilleur:
+				meilleur = cout
+				choisie = point
+	return choisie
+
+
+func _tirer_sur_elle() -> void:
+	var boss: Node3D = _duel.couvee.a_abattre()
+	if boss == null:
+		boss = _duel.cethiel
+	_mains.cibler(boss, 2.0 if boss == _duel.cethiel else 0.8)
+	var bord: float = boss.distance_bord(_heros.global_position) if boss.has_method("distance_bord") \
+			else Bulle.distance_a_plat(boss.global_position, _heros.global_position)
+	var butoir: Variant = _ou_la_fracasser() if boss == _duel.cethiel else null
+	if butoir != null:
+		if Bulle.distance_a_plat(butoir, _heros.global_position) > 1.5:
+			var pas := _voie_vers((butoir - _heros.global_position) * Vector3(1, 0, 1))
+			if pas != Vector3.ZERO:
+				_mains.aller_vers(_heros.global_position + pas * 5.0)
+		_tirer(boss)
+		return
+	if boss == _duel.cethiel:
+		if bord < TIR and not _duel.est_ouverte():
+			_s_eloigner(boss)
+		elif bord >= TIR * 1.4:
+			var sens := _voie_vers(boss.global_position - _heros.global_position)
+			if sens != Vector3.ZERO:
+				_mains.aller_vers(_heros.global_position + sens * 5.0)
+	elif bord > TIR:
+		_mains.aller_vers(boss.global_position)
+	_tirer(boss)
+
+
+func _tirer(cible: Node3D = null) -> void:
+	if cible == null:
+		cible = _duel.cethiel
+	_mains.tourner_vers(cible.global_position)
+	_mains.lancer("coup_puissant")
+	_mains.lancer("coup_rapide")
+
+
+func _s_eloigner(boss: Node3D) -> bool:
+	var espace = _duel.espace
+	var d_elle: Vector3 = _heros.global_position - boss.global_position
+	d_elle.y = 0.0
+	var choisie := Vector3.ZERO
+	var meilleur := 6.0
+	for i in espace.directions:
+		if _quitte_le_lac(_heros.global_position + espace.sens(i) * 5.0):
+			continue
+		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle)))
+		if valeur > meilleur:
+			meilleur = valeur
+			choisie = espace.sens(i)
+	if choisie == Vector3.ZERO:
+		return false
+	_mains.aller_vers(_heros.global_position + choisie * 5.0)
+	return true
+
+
+# Seule, elle va charger : la place d'où sa course finit contre un rocher ou la rive.
+func _ou_la_fracasser() -> Variant:
+	if not _duel.rage_bientot(4.0) or _duel.est_ouverte():
+		_appat = null
+		_appat_a = -1.0
+		return null
+	if _appat_a >= 0.0 and _temps - _appat_a < 0.5:
+		return _appat
+	_appat_a = _temps
+	_appat = null
+	var boss: Node3D = _duel.cethiel
+	var museau: float = boss._avant_du_corps()
+	var meilleur := 25.0
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var course: float = _duel.jusqu_au_butoir(sens, 30.0)
+		if course < float(_duel.reglages["roche"]["elan_m"]) + 1.0 or course > 30.0:
+			continue
+		var point: Vector3 = boss.global_position + sens * (museau + clampf(course - 3.0, 3.0, 12.0))
+		var loin := Bulle.distance_a_plat(point, _heros.global_position)
+		if course - 12.0 < float(_duel.reglages["rage"]["depasse_m"]) - 2.0 and loin < meilleur and not _dans_le_feu(point, 1.0):
+			meilleur = loin
+			_appat = point
+	return _appat
+
+
+# --- Outils ------------------------------------------------------------------------------
+
+func _image() -> void:
+	_mains.appliquer(1.0 / 60.0)
+	await _arbre.physics_frame
+	_temps += 1.0 / 60.0
+	if "_temps" in _arbre:
+		_arbre.set("_temps", float(_arbre.get("_temps")) + 1.0 / 60.0)
+
+
+func _vivant() -> bool:
+	if not is_instance_valid(_heros) or not _heros.is_inside_tree():
+		return false
+	var combat := _heros.get_node_or_null("CombatJoueur")
+	return combat != null and combat.est_vivant()
+
+
+func _etape_passee(cle: String) -> bool:
+	var histoire := _arbre.root.get_node_or_null("Histoire")
+	if histoire == null or histoire.get("deroulement") == null:
+		return false
+	return histoire.deroulement.cle_de_l_etape() != cle
+
+
+func _arme() -> String:
+	return str(_arbre.root.get_node("Joueur").personnage.equipement.obtenir("arme"))
+
+
+func _barre() -> String:
+	var ids: PackedStringArray = []
+	for id in ["coup_puissant", "coup_rapide", "blocage", "dash", "lancer_poignards"]:
+		ids.append("%s→%s" % [id, str(_mains.case_de(id) + 1) if _mains.case_de(id) >= 0 else "absent"])
+	return ", ".join(ids)
+
+
+func _noter(texte: String) -> void:
+	if noter.is_valid():
+		noter.call("q13 : " + texte)
+	else:
+		print("q13 : " + texte)
