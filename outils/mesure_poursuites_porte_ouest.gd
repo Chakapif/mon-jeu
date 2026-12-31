@@ -8,6 +8,7 @@ extends SceneTree
 ## n'est pas arrivé et n'a presque pas bougé pendant les dernières secondes. Écrit chaque
 ## poursuite collée (départ, place finale) et le total ; n'écrit aucun fichier.
 
+const Apparition := preload("res://scripts/apparition.gd")
 const DUREE_S := 8.0
 const IMMOBILE_S := 2.0
 const IMMOBILE_M := 0.4
@@ -52,13 +53,16 @@ func _lancer() -> void:
 	var debut := Time.get_ticks_msec()
 	while navigation != null and not navigation.est_prete() and Time.get_ticks_msec() - debut < 90000:
 		await physics_frame
-	var ennemis: Array = _scene.get_node("Ennemis").get_children().filter(func(n: Node) -> bool: return n is CharacterBody3D)
-	var e: CharacterBody3D = _scene.get_node_or_null("Ennemis/SqueletteDroite2")
-	if e == null:
-		e = ennemis[0]
+	var ennemis: Array = get_nodes_in_group("ennemis").filter(func(n: Node) -> bool: return n is CharacterBody3D)
 	for autre: Node in ennemis:
-		if autre != e:
-			autre.process_mode = Node.PROCESS_MODE_DISABLED
+		autre.process_mode = Node.PROCESS_MODE_DISABLED
+	var e: CharacterBody3D = Apparition.creer("squelette_guerrier")
+	e.position = Vector3(48.0, 0.0, -10.0)
+	_scene.get_node("Ennemis").add_child(e)
+	e.distance_detection = 10000.0
+	e.distance_abandon = 0.0
+	for i in 10:
+		await physics_frame
 	var porte: Node3D = null
 	var chateau := get_first_node_in_group("chateau_cassable")
 	if chateau != null and chateau.portes.has("GrandePorte"):

@@ -5,6 +5,7 @@ extends SceneTree
 
 const IMAGE := 1.0 / 60.0
 const AreteCachee := preload("res://scripts/arete_cachee.gd")
+const Apparition := preload("res://scripts/apparition.gd")
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -160,11 +161,15 @@ func _tester_arete() -> void:
 	Catalogue.choisir_reglages("")
 	_verifier(not Catalogue.systeme_actif(AreteCachee.SYSTEME), "carte de jeu : le remède des arêtes reste éteint")
 	await _charger(Callable(), true)
-	# Sur cette carte, des squelettes de la carte de jeu ne sont plus là : un de ceux qui restent.
+	# Sur cette carte, les squelettes de la carte de jeu ne sont plus là : on en pose un.
 	var restes: Array = _ennemis.filter(func(n: Variant) -> bool: return is_instance_valid(n) and n is CharacterBody3D)
-	var e: CharacterBody3D = _scene.get_node_or_null("Ennemis/SqueletteDroite2")
-	if e == null:
-		e = restes[0]
+	var e: CharacterBody3D = Apparition.creer("squelette_guerrier")
+	e.position = Vector3(57.0, 0.0, -14.0)
+	_scene.get_node("Ennemis").add_child(e)
+	e.distance_detection = 10000.0
+	e.distance_abandon = 0.0
+	for i in 10:
+		await physics_frame
 	for autre: Node in restes:
 		if autre != e:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
