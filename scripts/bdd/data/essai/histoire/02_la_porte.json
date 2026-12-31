@@ -117,5 +117,23 @@
 	"passe": "La porte a tenu. Roland a gravé ton nom sur le mur.",
 	"a_tester": {
 		"commande": "/lieu porte"
+	},
+	"repliques": {
+		"maelle": [
+			{
+				"_": "Rumeur : le lien vers une chose déjà faite que l'histoire ne cite pas (inventaire de la release). Choix provisoire.",
+				"si": {},
+				"texte": "Passé la fourche, dans la plaine, des feux brûlent entre des pierres debout. Quelque chose de grand est couché là.",
+				"voix": ""
+			}
+		],
+		"gaspard": [
+			{
+				"_": "Rumeur : le lien vers une chose déjà faite que l'histoire ne cite pas (inventaire de la release). Choix provisoire.",
+				"si": {},
+				"texte": "Derrière le château, le train s'arrête encore à sa gare. Barnabé le conduit. Je ne sais pas où il va.",
+				"voix": ""
+			}
+		]
 	}
 }

@@ -54,6 +54,14 @@
 		"commande": "/lieu chateau"
 	},
 	"repliques": {
+		"aldric": [
+			{
+				"_": "Rumeur : le lien vers une chose déjà faite que l'histoire ne cite pas (inventaire de la release). Choix provisoire.",
+				"si": {},
+				"texte": "Les bêtes descendent de derrière la porte de guerre. La muraille s'ouvre là-bas sur les terres du Nord. Personne ne les garde plus.",
+				"voix": ""
+			}
+		],
 		"maelle": [
 			{
 				"si": {

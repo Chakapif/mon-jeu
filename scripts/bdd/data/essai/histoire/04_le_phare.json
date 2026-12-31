@@ -160,6 +160,22 @@
 		"commande": "/lieu phare"
 	},
 	"repliques": {
+		"isaure": [
+			{
+				"_": "Rumeur : le lien vers une chose déjà faite que l'histoire ne cite pas (inventaire de la release). Choix provisoire.",
+				"si": {},
+				"texte": "Un gobelin rôde près des terriers. Il prend dans les sacs, et il court. Frappe-le avant qu'il rentre sous terre.",
+				"voix": ""
+			}
+		],
+		"thibault": [
+			{
+				"_": "Rumeur : le lien vers une chose déjà faite que l'histoire ne cite pas (inventaire de la release). Choix provisoire.",
+				"si": {},
+				"texte": "Sur le grand chemin, il y a une rampe de bois. Ceux qui sautent de là planent jusque dans la cour.",
+				"voix": ""
+			}
+		],
 		"maelle": [
 			{
 				"qui": "",

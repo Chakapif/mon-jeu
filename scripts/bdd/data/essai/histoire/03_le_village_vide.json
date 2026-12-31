@@ -192,6 +192,14 @@
 		}
 	],
 	"repliques": {
+		"roland": [
+			{
+				"_": "Rumeur : le lien vers une chose déjà faite que l'histoire ne cite pas (inventaire de la release). Choix provisoire.",
+				"si": {},
+				"texte": "Sept feux d'alarme sur les collines. Une torche suffit. Plus personne ne monte les allumer.",
+				"voix": ""
+			}
+		],
 		"isaure": [
 			{
 				"si": {

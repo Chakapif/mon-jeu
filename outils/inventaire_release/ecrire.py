@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Écrit docs/inventaire_release.md d'après outils/inventaire_release/inventaire.json.
+
+    python3 outils/inventaire_release/ecrire.py
+
+Une ligne par chose faite : est-elle dans main, et comment un joueur y arrive sans commande.
+Le contrôle (rien ne manque, les rumeurs sont dites) est scripts/test_inventaire_release.gd.
+"""
+import json
+import os
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(os.path.dirname(ICI))
+SOURCE = os.path.join(ICI, "inventaire.json")
+CIBLE = os.path.join(RACINE, "docs", "inventaire_release.md")
+
+GENRES = [
+    ("monde", "Mondes et cartes"), ("lieu", "Lieux"), ("boss", "Boss"), ("personnage", "Personnages"),
+    ("bete", "Bêtes et ennemis"), ("sort", "Sorts et talents"), ("arme", "Armes, armures, objets"),
+    ("metier", "Métiers"), ("voyage", "Moyens de voyager"), ("scene", "Scènes"),
+    ("evenement", "Événements du monde"), ("exception", "Hors de la release"),
+]
+ACCES = {
+    "depart": "dès la partie neuve", "pied": "à pied", "portail": "par un portail",
+    "marchand": "chez un marchand", "niveau": "en gagnant des niveaux (talents, N)",
+    "hasard": "un événement du monde", "mort": "en mourant", "aucun": "**rien n'y mène**",
+    "dehors": "pas dans la release",
+}
+
+
+def acces_en_clair(acces):
+    if acces.startswith("quete:"):
+        return "par la quête %s" % acces.split(":")[1]
+    return ACCES[acces]
+
+
+def main():
+    choses = json.load(open(SOURCE, encoding="utf-8"))["choses"]
+    dedans = [c for c in choses if c["acces"] not in ("aucun", "dehors")]
+    a_relier = [c for c in choses if c["acces"] == "aucun"]
+    dehors = [c for c in choses if c["acces"] == "dehors"]
+    lignes = [
+        "# Inventaire de la release",
+        "",
+        "Écrit par `outils/inventaire_release/ecrire.py` d'après `outils/inventaire_release/inventaire.json` ;"
+        " contrôlé par `scripts/test_inventaire_release.gd`. Ne pas modifier à la main.",
+        "",
+        "Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau"
+        " « À tester », depuis une partie neuve sur la carte d'essai.",
+        "",
+        "**%d choses : %d atteignables, %d à relier, %d hors de la release.**" % (
+            len(choses), len(dedans), len(a_relier), len(dehors)),
+        "",
+    ]
+    for genre, titre in GENRES:
+        du_genre = [c for c in choses if c["genre"] == genre]
+        if not du_genre:
+            continue
+        lignes += ["## " + titre, "", "| Chose | Dans main | Comment on y arrive | Lien |", "|---|---|---|---|"]
+        for c in du_genre:
+            comment = acces_en_clair(c["acces"])
+            if c.get("comment"):
+                comment += " — " + c["comment"]
+            dans_main = "non" if c["acces"] == "dehors" and genre != "exception" else "oui"
+            lignes.append("| %s | %s | %s | %s |" % (c["nom"], dans_main, comment, c.get("relier", "")))
+        lignes.append("")
+    inconnus = {c["genre"] for c in choses} - {g for g, _ in GENRES}
+    if inconnus:
+        sys.exit("genres inconnus : %s" % sorted(inconnus))
+    texte = "\n".join(lignes)
+    open(CIBLE, "w", encoding="utf-8").write(texte)
+    print("écrit : %s (%d choses, %d atteignables, %d à relier, %d dehors)" % (
+        os.path.relpath(CIBLE, RACINE), len(choses), len(dedans), len(a_relier), len(dehors)))
+
+
+if __name__ == "__main__":
+    main()
