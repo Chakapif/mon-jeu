@@ -73,7 +73,7 @@ func _lancer() -> void:
 	for ligne: Dictionary in panneau.liste.lignes:
 		if ligne.get("sans_bouton", false) or (ligne["lieu"].is_empty() and not ligne["commande"].begins_with("/lieu ")):
 			continue
-		var lieu := _lieu_de(panneau, ligne, lieux)
+		var lieu: Node = await _lieu_de(panneau, ligne, lieux)
 		if lieu == null:
 			continue
 		vus[lieu.id] = true
@@ -89,7 +89,8 @@ func _finir() -> void:
 
 # Ce que l'histoire entend : rien d'un combat rejoué ne doit y arriver.
 func _ecouter_l_histoire() -> void:
-	var ecoute := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("dire") and "deroulement" in n)
+	var ecoute := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+		return n.get_script() != null and n.get_script().resource_path.ends_with("ecoute_du_jeu.gd"))
 	if ecoute.is_empty():
 		print("[ABSENT] pas d'histoire sur cette carte")
 		return
