@@ -16,17 +16,29 @@ const VUES := [
 	[Vector2(-0.1, 4.8), Vector3(-6.0, 2.6, 0.0), Vector3(5.7, 1.4, 0.0)],
 	[Vector2(-0.1, 4.8), Vector3(5.4, 2.6, -1.2), Vector3(-5.0, 1.0, 1.0)],
 ]
+## « seuil » après le nom : le passage de la porte, du dehors puis du dedans.
+const VUES_SEUIL := [
+	[Vector2(-0.1, 8.8), Vector3(1.6, 2.2, 13.5), Vector3(-0.1, 1.0, 6.5)],
+	[Vector2(-0.1, 4.7), Vector3(2.6, 2.1, 1.2), Vector3(-0.1, 1.0, 6.5)],
+]
 const LARGE := 800
 const HAUT := 450
 const SEULE_LARGE := 1280
 
 var _sortie := "planche_eglise.jpg"
+var _vues: Array = VUES
+var _seuil := false
 
 
 func _initialize() -> void:
 	for mot in OS.get_cmdline_user_args():
 		if mot.ends_with(".jpg") or mot.ends_with(".png"):
 			_sortie = mot
+		if mot == "seuil":
+			_seuil = true
+			_vues = VUES_SEUIL
+	if _sortie.get_base_dir() != "":
+		DirAccess.make_dir_recursive_absolute(_sortie.get_base_dir())
 	_lancer.call_deferred()
 
 
@@ -53,15 +65,15 @@ func _lancer() -> void:
 	var appareil := Camera3D.new()
 	appareil.fov = 62.0
 	current_scene.add_child(appareil)
-	var planche := Image.create(LARGE * VUES.size(), HAUT, false, Image.FORMAT_RGB8)
-	for i in VUES.size():
-		var vue: Array = VUES[i]
+	var planche := Image.create(LARGE * _vues.size(), HAUT, false, Image.FORMAT_RGB8)
+	for i in _vues.size():
+		var vue: Array = _vues[i]
 		joueur.velocity = Vector3.ZERO
 		joueur.global_position = lieu.to_global(Vector3(vue[0].x, 0.2, vue[0].y))
 		joueur.reset_physics_interpolation()
 		var vers: Vector3 = lieu.global_position - joueur.global_position
 		joueur.cap = atan2(vers.x, vers.z)  # il regarde l'église
-		if i == VUES.size() - 1:
+		if i == _vues.size() - 1 and not _seuil:
 			await _lever_un_veille(lieu)
 		appareil.global_position = lieu.to_global(vue[1])
 		appareil.look_at(lieu.to_global(vue[2]), Vector3.UP)
