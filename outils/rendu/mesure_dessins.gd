@@ -4,6 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --path . --resolution 480x254 --rendering-method gl_compatibility \
 ##         -s res://outils/rendu/mesure_dessins.gd -- <dossier> [vue…]
+## Sur le serveur (llvmpipe), une image prend une seconde : peu d'images par mesure, les comptes
+## d'une image à l'autre ne bougent pas tant que rien ne bouge.
 ## Partie neuve sur la carte d'essai, vrai rendu en petite image, mêmes caméras d'une version
 ## à l'autre : départ, cour, marché, porte du nord, église. À chaque vue, le tout, puis chaque
 ## décor caché à son tour (les enfants de la carte, d'« Essais », des lieux, puis les enfants de
@@ -13,12 +15,11 @@ extends SceneTree
 ## une image par vue. Rien n'est changé dans le jeu.
 
 const CARTE := "res://scenes/essai.tscn"
-const IMAGES := 12
 ## Au-delà, le décor caché n'est plus noté.
 const NOTE_DES := 6
 ## Au-delà, on regarde aussi ses enfants.
-const DESCEND_DES := 30
-const AU_PLUS := 220
+const DESCEND_DES := 40
+const AU_PLUS := 120
 
 var _dossier := ""
 var _cam: Camera3D
@@ -44,7 +45,7 @@ func _lancer() -> void:
 	change_scene_to_file(CARTE)
 	while current_scene == null or current_scene.scene_file_path != CARTE:
 		await process_frame
-	await _images(120)
+	await _images(30)
 	root.scaling_3d_scale = 1.0
 	_joueur = current_scene.get_node("Player")
 	root.get_node("Joueur").personnage.immortel = true
@@ -72,10 +73,10 @@ func _lancer() -> void:
 		var de: Vector3 = vues[nom][0]
 		var vers: Vector3 = vues[nom][1]
 		_joueur.global_position = _sol(de.lerp(vers, 0.3)) + Vector3.UP * 0.2
-		await _images(60)  # les décors proches se posent autour du héros
+		await _images(20)  # les décors proches se posent autour du héros
 		_cam.look_at_from_position(de, vers)
-		await _images(IMAGES)
-		var base := await _mesurer(20)
+		await _images(4)
+		var base := await _mesurer(3)
 		_noter("%s tout %s" % [nom, JSON.stringify(base)])
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg(_dossier.path_join("vue_%s.jpg" % nom), 0.85)
@@ -127,8 +128,8 @@ func _decors(vue: String, base: Dictionary) -> Array:
 			continue
 		vus += 1
 		n.visible = false
-		await _images(3)
-		var m := await _mesurer(4)
+		await _images(2)
+		var m := await _mesurer(1)
 		n.visible = true
 		var d := {"decor": str(current_scene.get_path_to(n)), "appels": base["appels"] - m["appels"],
 			"objets": base["objets"] - m["objets"], "triangles": base["triangles"] - m["triangles"],
@@ -136,6 +137,8 @@ func _decors(vue: String, base: Dictionary) -> Array:
 			"maillages": n.find_children("*", "MeshInstance3D", true, false).size(),
 			"paquets": n.find_children("*", "MultiMeshInstance3D", true, false).size(),
 			"script": n.get_script().resource_path if n.get_script() != null else ""}
+		if vus % 10 == 0:
+			_noter("%s : %d décors regardés" % [vue, vus])
 		if d["appels"] > NOTE_DES:
 			sortie.append(d)
 			_noter("%s decor %s" % [vue, JSON.stringify(d)])
