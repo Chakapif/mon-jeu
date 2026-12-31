@@ -202,6 +202,11 @@ func _tout() -> void:
 		if not await _poser_a(ev, degres):
 			continue
 		var scene: Dictionary = ev._mise.place(corps.global_position, Vector2(100, -105), 25.0)
+		# Le jeu tourne la vue vers la place trouvée : elle n'est pas toujours droit devant le lac.
+		ev._scene = scene
+		ev._tourner_vers_la_scene()
+		for i in 12:
+			await physics_frame
 		var camera := root.get_viewport().get_camera_3d()
 		var tout_vu: bool = [scene["sorcier"] + Vector3.UP * 3.0, scene["boss"] + Vector3.UP * 6.0,
 				scene["boss"] + Vector3.UP * 10.3].all(func(q): return _dans_le_champ(camera, q))
@@ -212,6 +217,7 @@ func _tout() -> void:
 		_verifier(scene["boss"].distance_to(corps.global_position) >= 15.0, "à %d degrés : boss à 15 m au moins" % degres)
 		vues += 1
 	print("places trouvées : %d sur %d positions" % [vues, essais])
+	ev._scene = {}
 	_verifier(vues >= 10, "dix positions avec une place")
 	ev.set_process(true)
 	ev.allure = 0.5
