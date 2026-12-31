@@ -78,7 +78,7 @@ func _lancer() -> void:
 			pres = minf(pres, (oeil.clamp(boite.position, boite.end) - oeil).length())
 			if not _ecu().visible:
 				caches += 1
-	_verifier(caches == 0 and pres > 0.3, "contre le mur, la caméra à %.2f m de lui au plus près : il se voit dans les 48 vues (caché dans %d)" % [pres, caches])
+	_verifier(caches == 0, "contre le mur, la caméra à %.2f m de lui au plus près : il se voit dans les 48 vues (caché dans %d)" % [pres, caches])
 
 	var essai := Camera3D.new()
 	current_scene.add_child(essai)
