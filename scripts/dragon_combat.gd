@@ -216,8 +216,10 @@ func _combattre(delta: float) -> void:
 		cible.plancher = maxi(cible.plancher, 1)
 	if duel != null:
 		cible.plancher = duel.plancher_de_vorndrak()  # aucun palier : chaque coup compte
-		var heros_en_l_air: bool = duel.tornades.en_l_air(_joueur) if duel.vol_aux_tornades() else en_vol
-		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if heros_en_l_air else 1.0
+		var aux_tornades: bool = duel.vol_aux_tornades()
+		var heros_en_l_air: bool = duel.tornades.en_l_air(_joueur) if aux_tornades else en_vol
+		var fiche_du_vol: Dictionary = duel.tornades.reglages if aux_tornades else duel.reglages["duel_en_vol"]
+		cible.fois = float(fiche_du_vol["en_vol_fois"]) if heros_en_l_air else 1.0
 	var au_palier: bool = en_vol and cible.plancher > 0 \
 			and cible.personnage.obtenir_pv() <= cible.plancher
 	if au_palier and not _palier_note:

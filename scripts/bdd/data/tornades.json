@@ -41,6 +41,8 @@
 		"reprend_apres_s": 2.0,
 		"sur_les_iles": true
 	},
+	"_en_vol_fois": "Ce que vaut un coup du héros en l'air, pendant ce combat seulement : on y reste bien plus longtemps en l'air. Le duel en vol de l'histoire garde le sien (duel_dragons.json, « en_vol_fois »).",
+	"en_vol_fois": 2.8,
 	"_en_tombant": "Posé haut (une île, un sommet), on en saute : pendant ce combat, la voile s'ouvre d'elle-même dès qu'on tombe à plus de « vitesse_m_s », à plus de « hauteur_m » au-dessus du sol ; « elan » : son petit bond, puis le planeur.",
 	"en_tombant": {"vitesse_m_s": 6.0, "hauteur_m": 12.0, "elan": {"hauteur_saut": 0.5, "duree_combat": 0.3}},
 	"_vue": "Ce qu'on voit, la nuit aussi : de la poussière grise qui monte en tournant, un bord plus clair que la lune accroche (« bord », « bord_couleur »), des débris, de la poussière claire et un cercle au sol, là où l'on est pris (« pied_couleur »), des éclairs sourds dans la colonne (« eclair_couleur », lueurs de « eclair_m »). « poussiere », « debris », « bord » : nombre de particules ; « eclair_s » : un éclair, au hasard entre les deux.",
