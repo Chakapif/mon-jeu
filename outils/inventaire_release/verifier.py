@@ -168,6 +168,11 @@ def main():
     sans_ligne = sorted(n for n in trouve if n not in couvert and empreinte(n.partition(":")[2]) not in caches)
     for n in sans_ligne:
         rouge.append("SANS LIGNE : %s" % montre(n))
+    empreintes_vues = {empreinte(n.partition(":")[2]) for n in trouve} | {empreinte(n) for n in trouve}
+    for chose in choses:
+        for e in chose.get("empreintes", []):
+            if e not in empreintes_vues:
+                rouge.append("DISPARU : une chose réservée (ligne %s)" % chose["id"])
     familles = {n.partition(":")[0] for n in trouve}
     for nom, chose in sorted(couvert.items()):
         if nom.partition(":")[0] in familles and nom not in trouve:

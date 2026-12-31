@@ -17,6 +17,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
 A_COPIER = ["scripts/bdd/data", "scenes/mondes", "scenes/lieux", "scenes/effets", "outils/inventaire_release"]
 CACHES = ["pnj:boss_cache_epreuve", "lieu:lieu_cache_epreuve", "sort:sort_cache_epreuve"]
+## Une ligne réservée sans son contenu : une empreinte que rien ne porte plus.
+EMPREINTE_ORPHELINE = "0000000000000000"
 
 
 def copier(vers):
@@ -62,7 +64,19 @@ def main():
         autres = [l for l in texte.splitlines() if l.startswith("SANS LIGNE") and not any(c in l for c in CACHES)]
         retrouve = code == 1 and len(trouves) == 3 and not autres
         print("[%s] trois cachés retrouvés : %s%s" % ("OK" if retrouve else "ECHEC", trouves, " ; en trop : %s" % autres if autres else ""))
-        return 0 if muet and retrouve else 1
+        orpheline = os.path.join(dossier, "orpheline")
+        copier(orpheline)
+        chemin = os.path.join(orpheline, "outils/inventaire_release/inventaire.json")
+        with open(chemin, encoding="utf-8") as f:
+            inventaire = json.load(f)
+        inventaire["choses"].append({"genre": "réservé", "id": "réservé épreuve", "nom": "réservé épreuve", "etat": "réservé",
+                                     "quete": "", "couvre": [], "empreintes": [EMPREINTE_ORPHELINE]})
+        with open(chemin, "w", encoding="utf-8") as f:
+            json.dump(inventaire, f)
+        code, texte = verifier(orpheline)
+        vue = code == 1 and "DISPARU : une chose réservée (ligne réservé épreuve)" in texte
+        print("[%s] une ligne réservée sans contenu sort, sans nom" % ("OK" if vue else "ECHEC"))
+        return 0 if muet and retrouve and vue else 1
     finally:
         shutil.rmtree(dossier, ignore_errors=True)
 
