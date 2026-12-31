@@ -205,5 +205,6 @@
 	"orage_des_iles": true,
 	"sons_provisoires": true,
 	"sacs_a_vendre": true,
-	"flammes_legeres": true
+	"flammes_legeres": true,
+	"coffre_onglets": true
 }

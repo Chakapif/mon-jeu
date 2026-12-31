@@ -19,7 +19,7 @@
 		{"genre": "monde", "id": "ys", "nom": "La ville noyée", "acces": "dehors", "comment": "Monde absent ; repère dans le Nord.", "couvre": [], "quete": "", "etat": "plus tard", "etape": ""},
 
 		{"genre": "lieu", "id": "forteresse", "nom": "La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi", "acces": "quete:2", "couvre": ["lieu:gaspard", "systeme:chateau_cassable", "systeme:trois_marchands"], "quete": 2, "etat": "dans l'histoire", "etape": ""},
-		{"genre": "lieu", "id": "donjon_ouvert", "nom": "Le donjon ouvert, son toit, le coffre du héros", "acces": "pied", "couvre": ["systeme:donjon_ouvert", "systeme:lit_et_coffre"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+		{"genre": "lieu", "id": "donjon_ouvert", "nom": "Le donjon ouvert, son toit, le coffre du héros", "acces": "pied", "couvre": ["systeme:donjon_ouvert", "systeme:lit_et_coffre", "systeme:coffre_onglets"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "tour_ouverte", "nom": "La tour ouverte et son canon", "acces": "pied", "couvre": ["systeme:tour_ouverte", "systeme:canon_realiste"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "tours_du_dome", "nom": "Les tours du dôme et leurs cristaux", "acces": "pied", "couvre": ["systeme:tours_du_dome", "systeme:dome_magique", "systeme:ennemis_dans_les_tours"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "chateau_nord", "nom": "La cour du château du Nord", "acces": "pied", "couvre": ["systeme:chateau_nord"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
