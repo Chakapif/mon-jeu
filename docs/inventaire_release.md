@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**146 choses : 102 sur le chemin de l'histoire, 13 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 104 sur le chemin de l'histoire, 12 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -163,7 +163,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
 | Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
 | Dépecer un corps | 2 — os_des_morts : un mort de la vague à dépecer, à l'aube | dans l'histoire | par la quête 2 |  |
-| Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
+| Bâtir une maison (H), ses meubles, son lit | 12 — maison | dans l'histoire | par la quête 12 — Un toit hors des murs, et un lit dessous (H). |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
 | Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la sixième vague, l'étal d'Isaure prend feu. |  |
 
@@ -194,7 +194,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
 | Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
-| La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
+| La maison attaquée | 12 — nuit | dans l'histoire | par la quête 12 — La nuit d'après, les derniers morts du siège la trouvent. |  |
 | L'orage des îles | 13 — pendant Cethiel, la foudre ferme les îles : l'orage pèse sur elles, vu en passant | dans l'histoire | par la quête 13 — La barrière de foudre fermée (evenement_manche.gd), l'orage se lève (orage_des_iles.gd) ; ouverte à la mort de Cethiel, il se dissipe. Ligne « À tester » : orage_des_iles. |  |
 | Les murs et la tour qui se cassent | 12 — breche | dans l'histoire | par la quête 12 — Un pan se fend au départ de Morvan ; aussi pendant les vagues. |  |
 | Le siège du château en deux temps | 10 | dans l'histoire | par la quête 10 |  |

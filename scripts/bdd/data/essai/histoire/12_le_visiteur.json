@@ -197,6 +197,104 @@
 					"voix": ""
 				}
 			]
+		},
+		{
+			"id": "maison",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/un_toit.gd",
+			"trace": "\\[histoire\\] passage : un lit sous son toit",
+			"exemple": "[histoire] passage : un lit sous son toit, 9 pièces",
+			"journal": "Bâtis-toi un toit hors des murs ({construire}), et poses-y un lit.",
+			"lieu": [
+				25,
+				0,
+				-18
+			],
+			"ou": "hors des murs, au bord du grand chemin",
+			"nuit_dans_s": 900,
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "thibault",
+						"texte": "Ces murs ne protègent plus personne. Bâtis-toi un toit.",
+						"voix": "",
+						"si": {
+							"non:mort:thibault": true
+						}
+					},
+					{
+						"qui": "isaure",
+						"texte": "Ces murs ne protègent plus personne. Bâtis-toi un toit.",
+						"voix": "",
+						"si": {
+							"mort:thibault": true
+						}
+					}
+				],
+				"donne": {
+					"buche": 10,
+					"pierre": 8
+				},
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "La nuit tombe. Tu n'as pas de toit.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
+			"id": "nuit",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/nuit_au_toit.gd",
+			"trace": "\\[histoire\\] passage : la nuit au toit",
+			"exemple": "[histoire] passage : la nuit au toit, 5 morts abattus",
+			"journal": "La nuit vient. Ils ont suivi tes traces.",
+			"lieu": [
+				25,
+				0,
+				-18
+			],
+			"ou": "là où tu es",
+			"ici": true,
+			"combat": "tous ceux qui viennent de la nuit abattus",
+			"viennent": [
+				"squelette_guerrier",
+				"squelette_hache",
+				"squelette_guerrier",
+				"squelette_bretteur",
+				"squelette_arbaletrier"
+			],
+			"viennent_dans_s": 20,
+			"rayon_m": 22,
+			"maison_m": 60,
+			"trop_loin_m": 90,
+			"ils_viennent": [
+				{
+					"qui": "",
+					"texte": "On marche, dehors. Lentement. Ils sont plusieurs.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le jour se lève. Le toit tient encore.",
+					"voix": "",
+					"si": {
+						"fait:maison_batie": true
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Le jour se lève. Tu es debout.",
+					"voix": "",
+					"si": {
+						"non:fait:maison_batie": true
+					}
+				}
+			]
 		}
 	],
 	"phrases_fin": [
