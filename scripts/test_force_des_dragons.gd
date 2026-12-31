@@ -25,7 +25,12 @@ func _lancer() -> void:
 	print("\n-- 2. Repartis sans combat, puis rappelés --")
 	await _neuve(13, "cethiel")
 	await _venir(1)
-	var attendu: float = await _avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.ATTENTE, 1500.0)
+	var attendu := 0.0
+	while attendu < 1500.0 and _horloge.etat("dragons") != Horloge.ATTENTE:
+		_horloge.avancer(0.5)
+		attendu += 0.5
+		if int(attendu * 2.0) % 20 == 0:
+			await _secondes(0.1)  # les îles montent sans lui : cela prend des images
 	await _secondes(1.0)
 	_verifier(_horloge.etat("dragons") == Horloge.ATTENTE, "personne au lac : ils repartent (%.0f s)" % attendu)
 	await _venir(2)
@@ -75,7 +80,7 @@ func _venir(rang: int) -> void:
 		_horloge.memoire["repit_s"] = 0.0
 		var refus: String = _horloge.appeler("dragons")
 		_verifier(refus == "", "ils sont appelés%s" % (" (%s)" % refus if refus != "" else ""))
-	await _avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 400.0)
+	_avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 400.0)
 	Horloge.imposee = -1
 	await _secondes(1.0)
 	_verifier(_horloge.etat("dragons") == Horloge.LA and _horloge.rang("dragons") == rang, "ils sont là, venue n° %d" % _horloge.rang("dragons"))
