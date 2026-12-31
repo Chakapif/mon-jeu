@@ -4,8 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_noms_au_dessus.gd
 ## Carte d'essai : deux habitants au milieu de douze squelettes (/barres_essai). Leur nom se
-## lit, sans recouvrir aucune barre ; un clic sur le nom est un clic sur eux ; rien pendant un
-## dialogue avec lui, trop loin, derrière un mur, ni quand Options les cache ; tout au journal.
+## lit, sans recouvrir aucune barre ; cliquer le nom revient à cliquer l’habitant ; rien quand on
+## lui parle, trop loin, derrière un mur, ni quand Options les cache ; tout au journal.
 ## Sans fenêtre, rien n'est dessiné : on lit les places calculées.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -72,7 +72,7 @@ func _lancer() -> void:
 		"les deux habitants ont leur nom à l'écran (%s)" % [noms.map(func(b) -> String: return "?" if b == null else "%s %.1f" % [b.etiquette, b.opacite])])
 	_sans_recouvrement(barres, tous, "noms et barres mêlés")
 	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] noms à l'écran : ")), "le nombre de noms s'écrit au journal")
-	# Un clic sur le nom : un clic sur la personne.
+	# Cliquer le nom revient à cliquer l'habitant.
 	var dialogue: Node = scene.get_node("Dialogue")
 	var ou: Vector2 = noms[0].rect.get_center()
 	_verifier(dialogue.personnage_sous(ou) == gens[0], "le dialogue voit l'habitant sous son nom")
@@ -85,10 +85,10 @@ func _lancer() -> void:
 	if dialogue.est_ouvert():
 		dialogue.fermer()
 	await _images(10)
-	# Pendant un dialogue avec lui : rien.
+	# Quand on lui parle : rien.
 	gens[1].en_dialogue = true
 	await _images(30)
-	_verifier(barres.barre_de(gens[1]).opacite == 0.0 and barres.barre_de(gens[0]).opacite > 0.5, "en dialogue avec lui : son nom part, pas celui de l'autre")
+	_verifier(barres.barre_de(gens[1]).opacite == 0.0 and barres.barre_de(gens[0]).opacite > 0.5, "quand on lui parle : son nom part, pas celui de l'autre")
 	gens[1].en_dialogue = false
 	# Options les cache.
 	barres.montrer_les_noms(false)

@@ -42,7 +42,7 @@
 		"malediction": "#5a2a6a",
 		"nom": "#eadcb4"
 	},
-	"_noms": "Système « noms_au_dessus » : le nom des gens au-dessus de leur tête, dans le même dessin que les barres et empilé avec elles. « hauteur_m » : au-dessus de leurs pieds ; « texte_px » : un peu plus petit que la barre de la cible ; « marge_px » : autour du texte, pour l'écart et le clic ; « contour_px » : le bord sombre des lettres ; visibles jusqu'à « distance_max_m », fondus à partir de « distance_fondu_m ». Choix provisoires.",
+	"_noms": "Système « noms_au_dessus » : le nom des gens au-dessus de leur tête, dans le même dessin que les barres et empilé avec elles. « hauteur_m » : au-dessus de leurs pieds ; « texte_px » : sous la taille de la barre de la cible ; « marge_px » : autour du texte, pour l'écart et le clic ; « contour_px » : le bord sombre des lettres ; visibles jusqu'à « distance_max_m », fondus à partir de « distance_fondu_m ». Choix provisoires.",
 	"noms": {
 		"hauteur_m": 2.15,
 		"texte_px": 11,

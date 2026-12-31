@@ -26,8 +26,8 @@ extends CanvasLayer
 ##
 ## Système « noms_au_dessus » (le même nœud, le même dessin, le même empilement) : le nom des
 ## gens (groupe « pnj_amicaux ») au-dessus de leur tête, couleur parchemin, sans barre. Jusqu'à
-## « distance_max_m » de « noms », fondu au loin ; rien à travers un mur, pendant un dialogue avec
-## lui, ni l'œil dans la lunette du fusil. Un clic sur le nom est un clic sur la personne :
+## « distance_max_m » de « noms », fondu au loin ; caché derrière un mur, quand on lui parle
+## ou l’œil dans la lunette du fusil. Cliquer le nom revient à cliquer la personne :
 ## dialogue.gd demande personne_sous() avant son rayon. Une case dans Options les cache
 ## (user://reglages.cfg, comme les images par seconde). Un nom que l'histoire cache encore :
 ## la méta « nom_montre » du PNJ passe avant son nom (aucun aujourd'hui).
