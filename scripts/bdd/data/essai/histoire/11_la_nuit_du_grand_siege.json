@@ -34,6 +34,8 @@
 			"journal": "Tiens jusqu'à l'aube.",
 			"reglages": {
 				"_lisez_moi": "releves_* : combien de défenseurs tombés ils relèvent. gaspard_apres_s : après l'arrivée du bélier. seuil_roland : part de vie sous laquelle Roland prend le coup ; vie_rendue : la vie du héros ensuite. Choix provisoires.",
+				"retour_s": 6.0,
+				"retour_texte": "Ceux qui restent t'attendent dans la gorge.",
 				"entre_deux_phrases_s": 5.5,
 				"releves_mercenaires": 6,
 				"releves_thibault": 2,
