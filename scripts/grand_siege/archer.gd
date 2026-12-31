@@ -7,7 +7,6 @@ extends "res://scripts/grand_siege/defenseur.gd"
 ## salle : il reprend place derrière le second rempart, tant que la herse tient.
 
 const Pose := preload("res://scripts/grand_siege/pose_d_archer.gd")
-const Mission := preload("res://scripts/mission.gd")
 const ARC := preload("res://assets/armes_heros/arc.glb")
 const TAILLE_ARC := 0.72
 const PROFIL := deg_to_rad(68.0)  # il se met de côté pour tirer
