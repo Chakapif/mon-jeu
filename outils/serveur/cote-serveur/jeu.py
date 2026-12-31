@@ -409,6 +409,11 @@ def finir(i,code,texte=None):
         if (a['faits']%25==0 and code!=130) or a['reste']==0: noter('LOT FINI' if a['reste']==0 else 'LOT',d['proprietaire'],phrase(a))
 NON_VERDICT=(75,76,130,137,143)   # jamais lancée, import raté, arrêtée, coupée, tuée pour la mémoire : ni vert ni rouge
 def long_de_lot(d): return int(bool(d.get('lot')) and d['nb']>1 and d['genre']=='tache' and not court(d))
+def ordre_dans_le_rang(d,n):
+    """Dans un même rang : le numéro du lot (une tâche seule, le sien), puis ses courts avant ses longs. L'ordre court/long ne joue
+    qu'à l'intérieur d'un lot : les longs d'un ancien lot ne sont jamais doublés par les courts des lots arrivés après."""
+    m=re.match(r'(\d{6})-',d.get('lot') or '')
+    return (int(m[1]) if m else int(n),long_de_lot(d))
 def arreter_les_longs(lot,cause):
     """Un lot déposé avec --stop-au-rouge, dont un test vient de rougir : ses longs qui n'ont pas fini s'arrêtent. En file :
     75 (jamais lancée) ; en cours : 130. Ni l'un ni l'autre n'est un vert : le train et l'intégrateur savent qu'ils n'ont pas
@@ -686,7 +691,7 @@ def lancer(att,enc):
             if k<=0 and d['nb']>GROS_LOT and FL.get(d['lot'],0)>=maxi*LIM['PART_GROS_LOT']/100 and not any(d['lot'].startswith(m) for m in DABORD): k=4.5   # sauf si son numéro est dans file/pr-dabord ; une passe complète garde sa part ; au-delà, elle ne prend que ce que les autres demandes laissent
             if k>=1.5 and d.get('premiere') and sum(bool(e.get('premiere')) for e in enc.values())>=LIM['PREMIERES_MAX']: continue
             if pause and k>=1.5 and est_test(d) and not permis(d): continue   # tests des branches gardés en file, sans partir
-            o=long_de_lot(d)   # dans un même rang, les tests courts d'un lot partent avant ses longs
+            o=ordre_dans_le_rang(d,n)   # les lots dans leur ordre d'arrivée ; dans un lot, ses courts avant ses longs
             if rapide: L.append((k,o,int(n),x,i,d))
             if not assez: C.append((k,o,int(n),x,i,d))
         if not C: bloque[0]=None

@@ -15,10 +15,10 @@ class TestLots(unittest.TestCase):
         self.ids = []; lot = 'lot-1'
         for n, (t, duree) in enumerate([('test_court_a', 60), ('test_long_x', 1800), ('test_court_b', 60), ('test_long_y', 1800)]):
             i = f'{100 + n:06d}-p'; self.ids.append(i); os.makedirs(f'{j.TAC}/{i}')
-            d = dict(id=i, nom=t, lot=lot, nb=4, genre='tache', cmd=['jeu-test', f'scripts/{t}.gd'], duree=duree, proprietaire='p', mem=2048, fils=1, prio=4, cle=None, depose=0, limite=0)
+            d = dict(id=i, nom=t, lot='000100-' + lot, nb=4, genre='tache', cmd=['jeu-test', f'scripts/{t}.gd'], duree=duree, proprietaire='p', mem=2048, fils=1, prio=4, cle=None, depose=0, limite=0)
             j.ecrire(f'{j.TAC}/{i}/demande.json', json.dumps(d)); open(f'{j.TAC}/{i}/sortie.txt', 'w').close()
             open(f'{j.ATT}/4-{100 + n:06d}-{i}', 'w').close()
-        os.makedirs(f'{j.LOT}/{lot}'); self.lot = lot; self.stop(True)
+        lot = '000100-' + lot; os.makedirs(f'{j.LOT}/{lot}'); self.lot = lot; self.stop(True)
 
     def stop(self, oui): self.j.ecrire(f'{self.j.LOT}/{self.lot}.json', json.dumps(dict(ids=self.ids, proprietaire='p', debut=0, stop_au_rouge=oui)))
 
@@ -26,10 +26,18 @@ class TestLots(unittest.TestCase):
 
     def code(self, i): return self.j.lire(f'{self.j.TAC}/{i}/code')
 
+    def ordre(self, D): return [d['nom'] for d in sorted(D, key=lambda d: (4, self.j.ordre_dans_le_rang(d, d['id'][:6]), int(d['id'][:6])))]
+
     def test_les_courts_d_abord(self):
-        j = self.j; D = [j.dem(i) for i in self.ids]
-        ordre = sorted(D, key=lambda d: (4, j.long_de_lot(d), int(d['id'][:6])))
-        self.assertEqual([d['nom'] for d in ordre], ['test_court_a', 'test_court_b', 'test_long_x', 'test_long_y'])
+        self.assertEqual(self.ordre([self.j.dem(i) for i in self.ids]), ['test_court_a', 'test_court_b', 'test_long_x', 'test_long_y'])
+
+    def test_un_ancien_lot_n_est_pas_double_par_un_nouveau(self):
+        j = self.j; D = [j.dem(i) for i in self.ids[1:2]]   # l'ancien lot : il lui reste un long
+        for n, t in ((200, 'test_court_neuf_1'), (201, 'test_court_neuf_2')):
+            D.append(dict(id=f'{n:06d}-q', nom=t, lot='000199-tests-q', nb=2, genre='tache', cmd=['jeu-test', f'scripts/{t}.gd'], duree=60,
+                          proprietaire='q', mem=1, fils=1, prio=4, cle=None, depose=0, limite=0))
+        D.append(dict(id='000150-r', nom='seule', lot=None, nb=1, genre='tache', cmd=['sh'], duree=3000, proprietaire='r', mem=1, fils=1))
+        self.assertEqual(self.ordre(D), ['test_long_x', 'seule', 'test_court_neuf_1', 'test_court_neuf_2'])
 
     def test_au_premier_rouge_les_longs_s_arretent(self):
         j = self.j; a, x, b, y = self.ids
