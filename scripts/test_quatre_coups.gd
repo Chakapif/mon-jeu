@@ -32,6 +32,7 @@ func _lancer() -> void:
 	await _les_attentes()
 	await _refuse_sans_rien_depenser()
 	await _pendant_un_coup_simple()
+	await _la_charge_prend_la_place()
 	await _ce_qu_on_voit()
 	await _la_carte_trois_coups()
 	await _avec_un_bouclier()
@@ -338,6 +339,30 @@ func _pendant_un_coup_simple() -> void:
 	_verifier(prepare and partis == [["baiser_dragon", true]] and not _combat.incante(), "pendant la boule de feu : il coupe la préparation et part %s" % [partis])
 	_combat.capacite_lancee.disconnect(noter)
 	await _temps(1.0)
+
+
+# Touches 1, 2 puis 3 : la Charge coupe le coup simple, et le Coup brutal qui attendait sa fin.
+func _la_charge_prend_la_place() -> void:
+	print("\n-- Touches 1, 2, puis 3 avant que le coup porte --")
+	var partis := []
+	var noter := func(capacite: Dictionary) -> void: partis.append(capacite["id"])
+	_combat.capacite_lancee.connect(noter)
+	for arme in ["dague", "epee", "hache"]:
+		await _se_preparer(arme)
+		_quatre.allumer()
+		partis.clear()
+		for case in [0, 1, 2]:
+			_combat.lancer_case(case)
+			await _temps(0.05)
+		await _temps(2.0)
+		var reste: float = _quatre.temps().x
+		await _temps(4.2)
+		var eteintes: bool = _quatre.allumees() == []
+		_combat.lancer_case(0)
+		await _temps(1.0)
+		_verifier(absf(reste - 3.9) < 0.1 and eteintes, "%s : les 6 s continuent (%.2f s encore), puis tout s'éteint" % [arme, reste])
+		_verifier(partis == ["coup_simple", "charge", "coup_simple"], "%s : rien ne part sans avoir été demandé %s" % [arme, partis])
+	_combat.capacite_lancee.disconnect(noter)
 
 
 # --- Ce qu'on voit --------------------------------------------------------------------

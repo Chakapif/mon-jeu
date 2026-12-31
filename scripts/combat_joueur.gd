@@ -360,10 +360,11 @@ func lancer(id: String) -> bool:
 		_couper_l_attaque()
 	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
 	# serait perdu. Un autre coup, déjà payé, porte d'abord : le sort part juste après.
-	if urgent and recharge_restante(id) == 0.0 and _effet_dans >= 0.0 \
-			and not (capacite["effet"] == "charge" and _en_cours.get("id", "") == "coup_simple"):
-		_appui_garde = id
-		return true
+	if urgent and recharge_restante(id) == 0.0 and _effet_dans >= 0.0:
+		if capacite["effet"] != "charge" or _en_cours.get("id", "") != "coup_simple":
+			_appui_garde = id
+			return true
+		_appui_garde = ""  # un sort attendait la fin de ce coup : la charge prend sa place
 	if en_action() and not urgent or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
