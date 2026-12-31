@@ -950,11 +950,12 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		return "rampe montée à pied jusqu'à %.0f m, puis %.1f m du centre de la dalle (héros en %.1f, %.1f, %.1f)" % [plus_haut, du_centre,
 			_joueur.global_position.x, _joueur.global_position.y, _joueur.global_position.z]
 	var cale := _noeud_au_script("histoire_acte1b/cale.gd")
-	if cale != null and cale.has_method("navire") and cle.ends_with("/cale"):
+	if cale != null and cale.has_method("navire") and (cle.ends_with("/cale") or cle.ends_with("/cloche")):
 		var navire = cale.navire()
 		if navire == null:
 			return ""
-		var a_pied := await _monter_a_bord(navire)
+		var deja = navire.get("pont")
+		var a_pied: String = "déjà à bord" if deja != null and deja.porte(_joueur) else await _monter_a_bord(navire)
 		var pont = navire.get("pont")
 		if pont == null:
 			return a_pied
@@ -1124,11 +1125,18 @@ func _faire_les_gestes(der, cle: String) -> String:
 		var quoi := str(geste.get("quoi"))
 		await _passer_la_porte_de_l_eglise(geste)
 		await _aller_vers(geste, maxf(float(geste.portee_m) - 0.8, 0.8))
+		var avant_le_combat := _joueur.global_position
 		for i in 8:
 			var ennemi := _ennemi_proche(12.0)
 			if ennemi == null or float(ennemi.get("distance_detection") if ennemi.get("distance_detection") != null else 1.0) <= 0.0:
 				break  # qui ne voit personne (le gardien contre son mur) n'attaque pas : on le laisse
 			await _tuer(ennemi)
+		if avant_le_combat.y - _joueur.global_position.y > 3.0:
+			# Redescendu en se battant (le phare) : il remonte ; à pied dans la traversée.
+			_noter("redescendu en se battant : reposé là-haut, en %s, comme s'il remontait" % _arrondi(avant_le_combat))
+			if _traversee == "":
+				_tricher("déplacement direct : reposé là où il était avant de se battre")
+			await _teleporter(avant_le_combat)
 		if not is_instance_valid(geste) or not geste.is_inside_tree():
 			continue
 		await _aller_vers(geste, maxf(float(geste.portee_m) - 0.8, 0.8))
@@ -2377,7 +2385,7 @@ func _tricher(quoi: String) -> void:
 ## Une porte de bois fermée à portée (porte_battante.gd : celle du château, refermée après la
 ## vague) : tourné vers elle, F, comme un joueur. Vrai s'il l'a ouverte.
 func _ouvrir_une_porte_proche() -> bool:
-	for n: Node in get_nodes_in_group("clic_droit"):
+	for n: Node in get_nodes_in_group("portes_du_chateau") + get_nodes_in_group("clic_droit"):
 		if not (n is Node3D) or not n.is_inside_tree() or n.get("ouverte") != false or not n.has_method("a_portee"):
 			continue
 		if not n.a_portee():
