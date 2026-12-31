@@ -3,7 +3,7 @@ extends SceneTree
 ## tour.gd — Le tour en photos : la carte telle qu'on la voit, et ses fenêtres
 ## =============================================================================
 ##   godot --path . --resolution 960x540 -s res://outils/plus_de_cartoon/tour.gd -- <quoi> <dossier>
-## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome ou monde "/commande". Le dessin est coupé entre deux photos.
+## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome, torches ou monde "/commande". Le dessin est coupé entre deux photos.
 
 var _dossier := ""
 var _camera: Camera3D
@@ -51,6 +51,7 @@ func _lancer() -> void:
 		"gobelin": await _gobelin()
 		"monde": await _monde(args[2])
 		"dome": await _dome()
+		"torches": await _torches()
 	print("TOUR %s : %d photos" % [args[0], _nb])
 	quit()
 
@@ -269,6 +270,33 @@ func _autour(nom: String) -> void:
 		var cap := Vector3(sin(i * TAU / 3), -0.05, cos(i * TAU / 3))
 		await _photo_de("%s-%d" % [nom, i], tete - cap * 3.0, tete + cap * 10.0)
 		_dire_les_anciens(nom)
+
+
+# De nuit : la torche qu'on tient, de près et à hauteur d'homme, puis les cailloux que soulève l'orage.
+func _torches() -> void:
+	print("commande : /nuit -> ", load("res://scripts/commandes_terminal.gd").executer("/nuit"))
+	await _images(300)
+	_cacher_l_interface()
+	var heros: Node3D = get_first_node_in_group("joueur")
+	var ici := heros.global_position + heros.global_basis.z * -2.5  # le sol, mesuré là où il est
+	var torche: Node3D = load("res://scripts/lieux/feux/torche.gd").new()
+	current_scene.add_child(torche)
+	torche.global_position = ici + Vector3(0, 0.75, 0)
+	torche.rotation_degrees.z = 12.0
+	torche.montrer(true)
+	await _images(90)
+	await _photo_de("torche-pres", ici + Vector3(0.7, 1.45, 0.7), ici + Vector3(0, 1.2, 0))
+	await _photo_de("torche-loin", ici + Vector3(2.2, 1.7, 2.2), ici + Vector3(0, 1.0, 0))
+	torche.queue_free()
+	for noeud: Node in root.find_children("*", "Node3D", true, false):
+		if noeud.get_script() != null and noeud.get_script().resource_path.ends_with("cercle_des_orages.gd") and noeud.get("_cailloux") != null:
+			var cailloux: CPUParticles3D = noeud.get("_cailloux")
+			cailloux.global_position = ici
+			cailloux.emitting = true
+			await _images(50)
+			await _photo_de("cailloux-orage", ici + Vector3(2.0, 1.0, 2.0), ici + Vector3(0, 0.6, 0))
+			return
+	print("pas de cercle des orages chargé : pas de photo des cailloux")
 
 
 # Dans une tour du dôme : trois torches des murs, vues de face.
