@@ -71,7 +71,7 @@
 		{"genre": "boss", "id": "phenix", "nom": "Le Phénix (monde du feu)", "acces": "quete:16"},
 		{"genre": "boss", "id": "ver", "nom": "Le Ver (monde de la terre)", "acces": "quete:16"},
 		{"genre": "boss", "id": "foudre", "nom": "Les sept portes (monde de la foudre)", "acces": "quete:16"},
-		{"genre": "boss", "id": "sauron", "nom": "Le sorcier du Néant, et ton ombre", "acces": "quete:17", "comment": "Aussi derrière le portail du sorcier.", "couvre": ["ton_ombre"]},
+		{"genre": "boss", "id": "sorcier_du_neant", "nom": "Le sorcier du Néant, et ton ombre", "acces": "quete:17", "comment": "Aussi derrière le portail du sorcier.", "couvre": ["ton_ombre"]},
 		{"genre": "boss", "id": "morvan", "nom": "Morvan", "acces": "quete:17"},
 		{"genre": "boss", "id": "chevalier_du_pont", "nom": "Le chevalier du pont", "acces": "dehors", "comment": "Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main."},
 		{"genre": "boss", "id": "elephant_guerre", "nom": "L'éléphant de guerre, sauvage", "acces": "pied", "comment": "À l'est du château."},
