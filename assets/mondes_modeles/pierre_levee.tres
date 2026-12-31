@@ -15,5 +15,5 @@ shader_parameter/teinte_mousse = Vector3(0.58, 0.6, 0.5)
 shader_parameter/mousse = 0.2
 shader_parameter/saturation = 0.1
 shader_parameter/ech_detail = 0.35
-shader_parameter/moyenne = 0.13
+shader_parameter/moyenne = 0.052
 shader_parameter/lueur = 0.16
