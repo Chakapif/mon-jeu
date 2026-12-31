@@ -1,6 +1,6 @@
 extends SceneTree
 ## La planche du Soldat du futur : son arme à la hanche, au tir, quatre moments de la recharge,
-## la lunette de près et la lunette trop loin. Pour juger le modèle et sa place à l'écran.
+## la lunette de près et la lunette trop loin, puis le fusil de précision. Pour juger le modèle et sa place à l'écran.
 ## Il faut un écran (réel ou virtuel), pas « --headless » :
 ##   godot --path . --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --windowed \
 ##         --resolution 1280x720 --fixed-fps 60 --audio-driver Dummy -s res://outils/photos_soldat.gd -- <dossier existant>
@@ -81,6 +81,14 @@ func _lancer() -> void:
 	rig.pitch_pivot.rotation.x = deg_to_rad(-0.4)
 	await _attendre(30)
 	await _photo("6_lunette_75m")
+	_soldat.viser(false)
+	await _attendre(20)
+	_soldat.changer_d_arme()
+	await _attendre(50)
+	await _photo("7_precision_hanche")
+	_soldat.viser(true)
+	await _attendre(30)
+	await _photo("8_precision_lunette_75m")
 	_reunir()
 	print("PHOTOS FINIES")
 	quit()
