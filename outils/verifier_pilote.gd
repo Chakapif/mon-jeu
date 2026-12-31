@@ -36,8 +36,16 @@ func _initialize() -> void:
 	_verifier.call_deferred()
 
 
+## « jusqu_a=05 » : une étape sans action ne bloque que jusqu'à cette quête (la partie que le
+## passage doit jouer) ; au-delà, elle est dite, sans bloquer.
+var _jusqu_a := ""
+
+
 func _verifier() -> void:
 	var debut := Time.get_ticks_msec()
+	for mot in OS.get_cmdline_user_args():
+		if mot.begins_with("jusqu_a="):
+			_jusqu_a = mot.substr(8)
 	var bloquants := 0
 	# 1. Les scripts.
 	var scripts: PackedStringArray = [PILOTE]
@@ -74,8 +82,10 @@ func _verifier() -> void:
 			if pourquoi == "":
 				connues += 1
 			else:
-				print("SANS ACTION | %s | %s | %s : %s" % [id_quete, etape.get("id", "?"), etape.get("type", "?"), pourquoi])
-				bloquants += 1
+				var bloque := _jusqu_a == "" or id_quete.get_slice("_", 0) <= _jusqu_a
+				print("SANS ACTION | %s | %s | %s : %s%s" % [id_quete, etape.get("id", "?"), etape.get("type", "?"), pourquoi,
+					"" if bloque else " (au-delà de la quête %s : la liste, sans bloquer)" % _jusqu_a])
+				bloquants += 1 if bloque else 0
 			for nom in _cherches(etape, Recit):
 				if not _existe(nom):
 					print("INTROUVABLE | %s | %s | « %s » : dans aucune scène ni donnée du jeu" % [id_quete, etape.get("id", "?"), nom])
