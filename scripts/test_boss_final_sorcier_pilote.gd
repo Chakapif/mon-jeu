@@ -925,8 +925,6 @@ func _tester_les_regards() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
 		if "regard " in ligne and "tombé" in ligne:
 			notes.append(ligne))
-	var sorcier: Node3D = _final.sorcier
-	var neant: Node3D = sorcier.magies["neant"]
 	for oublie: bool in [false, true]:
 		var intactes := 0
 		var jugees := 0
@@ -934,16 +932,20 @@ func _tester_les_regards() -> void:
 			_pilote = Pilote.new(_joueur, _final)
 			var avant := notes.size()
 			var lance := false
-			for i in 900:
+			for i in 1200:
+				var sorcier: Node3D = _final.sorcier  # un autre après une chute : le duel recommence
+				var neant: Node3D = sorcier.magies["neant"]
 				sorcier._avant_bascule = 1000.0
 				sorcier._avant_grand = 1000.0
 				_pilote.jouer(PAS_S)
 				if oublie:
 					_pilote._oublie_le_gong = true
-				if not lance and not neant.l_occupe() and _joueur.is_on_floor() and i > 60:
+				# Comme dans le combat : entre deux de ses attaques, le héros debout.
+				if not lance and sorcier._sorte == "" and not neant.l_occupe() and not sorcier.terrain.en_retournement \
+						and _joueur.is_on_floor() and i > 60:
 					lance = neant.lancer_le_grand()
 				await physics_frame
-				if lance and not neant.incantation.en_cours() and notes.size() > avant:
+				if lance and notes.size() > avant:
 					break
 			_pilote.lacher_tout()
 			if notes.size() > avant:
@@ -951,10 +953,10 @@ func _tester_les_regards() -> void:
 				var note: String = notes[-1]
 				intactes += 1 if "rien ne tombe" in note else 0
 				print("        %s %d : %s" % ["oublié" if oublie else "à temps", n + 1, note.get_slice("regard ", 1)])
-			if not _personnage.est_vivant() or _joueur.global_position.y < sorcier.terrain.global_position.y - 6.0:
-				print(Commandes.executer("/phase 1"))  # tombé : le duel recommence
-				for i in 120:
-					await physics_frame
+			for i in 180:  # tombé : le duel recommence de lui-même ; on attend qu'il soit debout
+				if _final.sorcier != null and _joueur.is_on_floor() and _personnage.obtenir_pv() > 1:
+					break
+				await physics_frame
 		if oublie:
 			_verifier(jugees == 5 and intactes == 0, "cinq regards oubliés : la dalle tombe chaque fois, comme avant (%d sur %d)" % [jugees - intactes, jugees])
 		else:
