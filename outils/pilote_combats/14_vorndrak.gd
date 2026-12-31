@@ -238,6 +238,14 @@ func _pas_sur(duel: Node) -> Vector3:
 # Elle le tuerait pendant qu'il marche : elle d'abord, comme à la quête 13.
 func _contre_cethiel(duel: Node) -> void:
 	_quitter_la_montee()
+	# Le combat au bord de l'eau ne se joue pas dans l'escalier des îles : il y restait sans pouvoir
+	# s'écarter, un piqué toutes les dix secondes (047253). Il en redescend d'abord.
+	if _heros.global_position.y > 3.0:
+		if _treize != null:
+			_treize = null
+			_noter("dans l'escalier des îles en %s : il redescend au bord de l'eau" % _heros.global_position.snappedf(1.0))
+		_marcher(RIVE)
+		return
 	if _treize == null:
 		_treize = Treize.new()
 		_treize.reprendre(_arbre, _heros, _mains, _vivres, duel, noter)
