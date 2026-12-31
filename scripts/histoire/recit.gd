@@ -36,6 +36,11 @@ static func quete(id: String, dossier := DOSSIER) -> Dictionary:
 	return {}
 
 
+## Les étapes qu'on joue : sans les « retiree », qui ne gardent que leur rang (deroulement.gd).
+static func etapes_jouees(fiche: Dictionary) -> Array:
+	return fiche["etapes"].filter(func(e: Dictionary) -> bool: return not e.get("retiree", false))
+
+
 ## La quête [param numero] ; celle qui a une lettre n'est pas la sienne : voir trouver().
 static func par_numero(numero: int, dossier := DOSSIER) -> Dictionary:
 	return trouver(str(numero), dossier)
