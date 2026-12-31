@@ -90,6 +90,7 @@ var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _vol_refuse := false   # le dernier vol est parti sans que le boss soit vaincu
 var _prechauffage: PrechauffageEvenement
 var _horloge: Node          # null : la manche vient des vagues
+var _trop_tot_vu := true    # _renvoyer_les_trop_tot(), une fois par ouverture : _brancher_declencheur()
 var _a_son_heure := false   # cette manche-ci est venue de l'horloge
 var _vie_du_boss := -1.0    # part de vie à lui rendre : partie quittée en plein combat
 var _vie_notee_dans := 0.0
@@ -161,6 +162,7 @@ func _brancher_declencheur() -> void:
 		_horloge.est_la.connect(_sur_heure)
 		_horloge.pas.connect(_sur_pas)
 		_horloge.fini.connect(_sur_horloge_finie)
+		_trop_tot_vu = false
 	if source != null and source.has_signal("vague_commencee"):
 		source.connect("vague_commencee", _sur_vague_commencee)
 	if source != null and source.has_signal("serie_arretee"):
@@ -224,6 +226,30 @@ func _sur_heure(id: String, rang: int) -> void:
 func _sur_horloge_finie(id: String, _rang: int) -> void:
 	if id == DRAGONS and not est_la_manche():
 		_ciel.eclaircir(4.0)
+
+
+# Une fois par ouverture. Une partie d'avant la règle « pendant_l_histoire » peut les avoir déjà
+# annoncés, ou déjà là, avant leur quête : ils s'en vont comme par /stop, sans rien donner ni casser.
+# Pas s'ils ont été appelés (l'histoire, un bouton), ni pendant leurs quêtes, ni si l'un d'eux est
+# déjà mort après la 14 : sa victoire attend peut-être que le héros se pose.
+func _renvoyer_les_trop_tot() -> void:
+	if _horloge == null or _horloge.etat(DRAGONS) == HorlogeDuMonde.ATTENTE \
+			or _horloge.appele(DRAGONS) or not _horloge.retenu(DRAGONS):
+		_trop_tot_vu = true
+		return
+	var histoire: Node = load("res://scripts/histoire/histoire.gd").ici(self)
+	if histoire == null or histoire.deroulement == null:
+		return  # elle s'ouvre encore : à l'image suivante
+	_trop_tot_vu = true
+	var leurs: Array = _horloge.reglages["evenements"][DRAGONS].get("quetes", [])
+	if str(histoire.deroulement.quete_en_cours().get("id", "")) in leurs:
+		return
+	var apres: bool = not leurs.is_empty() and get_node("/root/Joueur").histoire.sait("fait:" + str(leurs[-1]))
+	if apres and not memoire.etat.get("morts", []).is_empty():
+		return
+	_noter("venus avant leur quête, dans une partie d'avant : ils s'en vont")
+	if not arreter_la_venue():
+		_horloge.finir(DRAGONS)  # encore à leurs signes : le ciel se rend
 
 
 ## Un essai (/vague, /dragons) se sert de l'évènement : ce qui est dans la partie n'est plus
@@ -390,6 +416,8 @@ func signaler_mort(nom: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _trop_tot_vu:
+		_renvoyer_les_trop_tot()
 	if memoire != null:
 		_suivre_la_vie_du_boss(delta)
 		_suivre_le_dragon()

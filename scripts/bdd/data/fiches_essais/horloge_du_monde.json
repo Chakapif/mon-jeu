@@ -1,7 +1,7 @@
 {
 	"id": "horloge_du_monde",
 	"nom": "Vagues et dragons viennent tout seuls",
-	"description": "Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Les dragons viennent à leur heure, le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.",
+	"description": "Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte d'un côté de la carte, et une troupe marche sur le château. La cloche sonne et les portes se ferment. Près d'elle, tu la combats ; loin, elle casse une porte ou un mur puis s'en va. Pendant l'histoire, les dragons ne viennent qu'à leurs quêtes. L'histoire finie, ils viennent à leur heure : le ciel noircit, et les îles montent même sans toi. Quitter le jeu ne fait rien éviter : ceux qui restent t'attendent.",
 	"ou": "Première vague vers {horloge_du_monde.json:evenements.vagues.premier_s} secondes de jeu, dragons vers {horloge_du_monde.json:evenements.dragons.premier_s}.",
 	"lieu": null,
 	"commande": "/vague seule",
