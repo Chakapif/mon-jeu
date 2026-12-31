@@ -44,6 +44,19 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# Les points dessinés de [param corps] (son repère) à partir de [param y] mètres.
+func _points_du_haut(corps: Node, y: float) -> Array[Vector3]:
+	var hauts: Array[Vector3] = []
+	for n: Node in corps.get_children():
+		if n is MeshInstance3D and n.mesh != null:
+			for s in n.mesh.get_surface_count():
+				for point: Vector3 in n.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					var ici: Vector3 = n.transform * point
+					if ici.y >= y:
+						hauts.append(ici)
+	return hauts
+
+
 func _tester_le_phare(phare: Node3D) -> void:
 	print("-- le phare aux deux étages --")
 	var tour: Dictionary = phare.reglages["tour"]
@@ -64,14 +77,19 @@ func _tester_le_phare(phare: Node3D) -> void:
 	var peaux := 0
 	var pans_portent := 0
 	var corps := phare.get_node("Tour")
+	# Les pièces sont réunies en un maillage par matière (phare.gd, _reunir) : on les reconnaît aux
+	# coins du haut. Un pan plein va jusqu'au dehors du mur, une peau reste dedans ; un bloc a
+	# douze points en haut (trois par coin).
+	var milieu := float(tour["rayon_m"])
+	for point: Vector3 in _points_du_haut(corps, phare.hauteur - 0.05):
+		if Vector2(point.x, point.z).length() > milieu + ep / 4.0:
+			pans_vus += 1
+		else:
+			peaux += 1
+	pans_vus = ceili(pans_vus / 12.0)
+	peaux = roundi(peaux / 12.0)
 	for n: Node in corps.get_children():
-		if n is MeshInstance3D and (n as MeshInstance3D).mesh is BoxMesh:
-			var x: float = ((n as MeshInstance3D).mesh as BoxMesh).size.x
-			if is_equal_approx(x, ep):
-				pans_vus += 1
-			elif is_equal_approx(x, 0.06):
-				peaux += 1
-		elif n is CollisionShape3D and (n as CollisionShape3D).shape is BoxShape3D and is_equal_approx(((n as CollisionShape3D).shape as BoxShape3D).size.x, ep):
+		if n is CollisionShape3D and (n as CollisionShape3D).shape is BoxShape3D and is_equal_approx(((n as CollisionShape3D).shape as BoxShape3D).size.x, ep):
 			pans_portent += 1
 	_verifier(pans_vus == 0, "l'ancienne tour ne se voit plus (%d pans pleins)" % pans_vus)
 	_verifier(peaux == int(tour["pans"]) and pans_portent == int(tour["pans"]), "chaque pan porte comme avant, sa face du dedans se voit (%d peaux, %d pans qui portent)" % [peaux, pans_portent])
@@ -82,11 +100,9 @@ func _tester_le_phare(phare: Node3D) -> void:
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh is BoxMesh and is_equal_approx(((n as MeshInstance3D).mesh as BoxMesh).size.y, 2.6):
 			anciens += 1
 	_verifier(anciens == 0, "ni l'ancienne cage ni l'ancien toit du foyer (%d)" % anciens)
-	var parapet_vu := 0
+	var parapet_vu := _points_du_haut(phare.get_node("Rampe"), phare.hauteur + 0.85).size()
 	var parapet_porte := 0
 	for n: Node in phare.get_node("Rampe").get_children():
-		if n is MeshInstance3D and (n as MeshInstance3D).mesh is BoxMesh and is_equal_approx(((n as MeshInstance3D).mesh as BoxMesh).size.x, 0.24):
-			parapet_vu += 1
 		if n is CollisionShape3D and (n as CollisionShape3D).shape is BoxShape3D and is_equal_approx(((n as CollisionShape3D).shape as BoxShape3D).size.x, 0.24):
 			parapet_porte += 1
 	_verifier(parapet_vu == 0 and parapet_porte > 10, "le parapet du jeu arrête toujours, les créneaux du modèle le montrent (%d vus, %d qui arrêtent)" % [parapet_vu, parapet_porte])
