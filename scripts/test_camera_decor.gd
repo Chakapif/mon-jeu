@@ -2,7 +2,9 @@ extends SceneTree
 ## =============================================================================
 ## test_camera_decor.gd — Rien du décor ne cache le héros (fondu_arbres.gd)
 ## =============================================================================
-##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_camera_decor.gd [-- --seulement=eglise]
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_camera_decor.gd [-- --seulement=eglise,tour]
+## Lieux : la maison (bâtie à part), puis sur la carte d'essai l'église, la tour et son escalier,
+## l'escalier du phare, la crypte du tumulus, le marché, la forêt.
 ## La caméra tourne autour du héros, à plusieurs places de chaque lieu : sa silhouette reste
 ## visible à 90 % au moins. On le mesure par des rayons, de la caméra vers des points de son
 ## corps, contre une copie en collisions du décor du lieu (calque à part, que rien d'autre ne
@@ -12,6 +14,9 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
+const Maison := preload("res://scripts/maison.gd")
+const Plan := preload("res://scripts/plan_maison.gd")
+const LIEUX := ["maison", "eglise", "tour", "phare", "crypte", "marche", "foret"]
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const VU := 0.9
 const CALQUE_ESSAI := 1 << 19
@@ -23,7 +28,7 @@ var _rig: Node3D
 var _fondu: Node
 var _camera: Camera3D
 var _echecs := 0
-var _corps := {}  # corps d'essai -> le dessin qu'il copie
+var _corps := {}  # corps d'essai -> [le dessin qu'il copie, ou null ; sa matière]
 var _lignes: Array[String] = []
 
 
@@ -43,8 +48,14 @@ func _images(nombre: int) -> void:
 
 
 func _lancer() -> void:
+	var lieux: Array = LIEUX
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--seulement="):
+			lieux = Array(argument.get_slice("=", 1).split(","))
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _lignes.append(texte))
+	if "maison" in lieux:
+		await _maison()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("meteorites", false)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
@@ -57,7 +68,10 @@ func _lancer() -> void:
 	for groupe in ["postes_ennemis", "vagues"]:
 		for noeud in get_nodes_in_group(groupe):
 			noeud.set_physics_process(false)
-	await _eglise()
+	for lieu: String in lieux:
+		if lieu != "maison":
+			await call("_" + lieu)
+	_bilan()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -80,7 +94,36 @@ func _copier_le_decor(lieu: Node3D) -> void:
 		corps.add_child(piece)
 		current_scene.add_child(corps)
 		corps.global_transform = maillage.global_transform
-		_corps[corps] = maillage
+		_corps[corps] = [maillage, null]
+
+
+## Les arbres d'un paquet, ceux à moins de [param rayon] m de [param centre].
+func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
+	for paquet: MultiMeshInstance3D in current_scene.find_children("*", "MultiMeshInstance3D", true, false):
+		var lot := paquet.multimesh
+		if lot == null or lot.mesh == null or not paquet.is_visible_in_tree():
+			continue
+		var forme := lot.mesh.create_trimesh_shape()
+		var matiere: Material = paquet.material_override if paquet.material_override != null else lot.mesh.surface_get_material(0)
+		for i in lot.instance_count:
+			var place := paquet.global_transform * lot.get_instance_transform(i)
+			if place.origin.distance_to(centre) > rayon:
+				continue
+			var corps := StaticBody3D.new()
+			corps.collision_layer = CALQUE_ESSAI
+			corps.collision_mask = 0
+			var piece := CollisionShape3D.new()
+			piece.shape = forme
+			corps.add_child(piece)
+			current_scene.add_child(corps)
+			corps.global_transform = place
+			_corps[corps] = [null, matiere]
+
+
+func _oublier_les_copies() -> void:
+	for corps: Node in _corps:
+		corps.queue_free()
+	_corps.clear()
 
 
 ## Part de la silhouette qu'on voit, de 0 à 1 : des rayons vers 18 points de son corps.
@@ -107,7 +150,7 @@ func _silhouette() -> float:
 				var touche := espace.intersect_ray(rayon)
 				if touche.is_empty():
 					break
-				passe *= 1.0 - _opacite(_corps.get(touche["collider"]), oeil.distance_to(touche["position"]))
+				passe *= 1.0 - _opacite(_corps.get(touche["collider"], [null, null]), oeil.distance_to(touche["position"]))
 				exclus.append(touche["rid"])
 			total += passe
 			points += 1
@@ -115,10 +158,19 @@ func _silhouette() -> float:
 
 
 ## Ce qui reste d'un dessin à cette distance de la caméra : 1 entier, 0 effacé (la trame).
-func _opacite(maillage: Variant, distance: float) -> float:
-	if maillage == null or not is_instance_valid(maillage) or not _fondu.genants.has(maillage):
+## Un dessin qui gêne : la copie qu'il a prise ; un arbre : sa matière, qui s'efface déjà.
+func _opacite(copie: Array, distance: float) -> float:
+	var matiere: Material = copie[1]
+	var maillage: Variant = copie[0]
+	if maillage != null and is_instance_valid(maillage):
+		if _fondu.genants.has(maillage):
+			matiere = _fondu.genants[maillage]["surfaces"][0][2]
+		elif maillage.get_active_material(0) in _fondu.materiaux:
+			matiere = maillage.get_active_material(0)
+	if matiere == null or not (matiere in _fondu.materiaux or _fondu.genants.values().any(
+			func(lui: Dictionary) -> bool: return lui["surfaces"].any(func(s: Array) -> bool: return s[2] == matiere))):
 		return 1.0
-	var b: Vector2 = Fondu.bornes(_fondu.genants[maillage]["surfaces"][0][2])
+	var b: Vector2 = Fondu.bornes(matiere)
 	if b.y <= b.x:
 		return 1.0 if distance >= b.x else 0.0
 	return clampf((distance - b.x) / (b.y - b.x), 0.0, 1.0)
@@ -154,6 +206,73 @@ func _couper(coupe: bool) -> void:
 
 # --- Les lieux --------------------------------------------------------------------------
 
+var _bilans: Array[String] = []
+
+
+## Le tour de la caméra à chaque place, avant et après ; les copies en collisions de [param decor].
+func _essayer(nom: String, decor: Array, places: Dictionary) -> void:
+	var avant_calques := []
+	for racine: Node3D in decor:
+		avant_calques.append(_calques(racine))
+		_copier_le_decor(racine)
+	for place: String in places:
+		var ou: Vector3 = places[place]
+		_copier_les_arbres(ou, 14.0)
+		_couper(true)
+		var sans: Vector2 = await _faire_le_tour(ou)
+		_couper(false)
+		var avec: Vector2 = await _faire_le_tour(ou)
+		_verifier(avec.x >= VU, "%s, %s : silhouette vue à %d %% au moins, %d %% en moyenne (avant : %d %% au pire, %d %% en moyenne)" % [
+			nom, place, roundi(avec.x * 100.0), roundi(avec.y * 100.0), roundi(sans.x * 100.0), roundi(sans.y * 100.0)])
+		_bilans.append("%s, %s : %d %% -> %d %%" % [nom, place, roundi(sans.x * 100.0), roundi(avec.x * 100.0)])
+	var apres := decor.map(_calques)
+	_verifier(apres == avant_calques, "%s : aucune collision n'a changé" % nom)
+	_oublier_les_copies()
+
+
+## Posé sur ce qu'il y a sous [param ou] (le terrain, un plancher), 0,1 m au-dessus.
+func _au_sol(ou: Vector3) -> Vector3:
+	var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 1.5, ou + Vector3.DOWN * 30.0, 1, [_joueur.get_rid()])
+	return _joueur.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", ou) + Vector3.UP * 0.1
+
+
+func _maison() -> void:
+	print("-- la maison --")
+	var monde := Node3D.new()
+	root.add_child(monde)
+	current_scene = monde
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(200.0, 1.0, 200.0)
+	sol.add_child(forme)
+	sol.position.y = -0.5
+	monde.add_child(sol)
+	_joueur = load("res://scenes/player.tscn").instantiate()
+	monde.add_child(_joueur)
+	_rig = _joueur.camera_rig
+	_fondu = _joueur.get_node("FonduArbres")
+	_camera = _rig.get_node("PitchPivot/SpringArm3D/Camera3D")
+	await _images(30)
+	var maison: Node3D = Maison.new()
+	var o := Vector2i(10, 10)
+	for case: Vector2i in [o, o + Vector2i.RIGHT, o + Vector2i.DOWN, o + Vector2i.ONE]:
+		maison.plan.pieces[Plan.sol(case)] = {"piece": "sol", "tour": 0, "y": 0.4, "bas": 0.0}
+		maison.plan.pieces[Plan.toit(case)] = {"piece": "toit", "tour": 0}
+	for case: Vector2i in [o, o + Vector2i.RIGHT, o + Vector2i.DOWN, o + Vector2i.ONE]:
+		for cote: Vector2i in Plan.VOISINES:
+			if not maison.plan.a_un_sol(case + cote):
+				var bord := Plan.bord(case, cote)
+				maison.plan.pieces[bord] = {"piece": "mur", "tour": maison.plan.dehors(bord)}
+	monde.add_child(maison)
+	maison.set_process(false)
+	await _images(10)
+	var milieu := (Plan.centre(Plan.sol(o)) + Plan.centre(Plan.sol(o + Vector2i.ONE))) / 2.0 + Vector3.UP * 0.42
+	await _essayer("la maison", [maison], {"au milieu": milieu, "dans un coin": milieu + Vector3(-1.9, 0.0, -1.9),
+		"contre un mur": milieu + Vector3(1.9, 0.0, 0.0)})
+	monde.free()
+
+
 func _eglise() -> void:
 	print("-- l'église noire --")
 	var lieu: Node3D = Lieu.trouver(self, "eglise_noire")
@@ -164,8 +283,6 @@ func _eglise() -> void:
 		if lieu._pret:
 			break
 		await physics_frame
-	var avant_calques := _calques(lieu)
-	_copier_le_decor(lieu)
 	var f: Dictionary = lieu.fiche["nef"]
 	var long: float = f["longueur_m"]
 	var large: float = f["largeur_m"]
@@ -174,14 +291,8 @@ func _eglise() -> void:
 		"près de la porte, entre les poteaux": Vector3(0.0, 0.1, large / 2.0 - 1.5),
 		"au bout de droite, sous les poutres": Vector3(long / 2.0 - 1.5, 0.1, 1.0)}
 	for nom: String in places:
-		var ou: Vector3 = lieu.nef.to_global(places[nom])
-		_couper(true)
-		var sans: Vector2 = await _faire_le_tour(ou)
-		_couper(false)
-		var avec: Vector2 = await _faire_le_tour(ou)
-		_verifier(avec.x >= VU, "église, %s : silhouette vue à %d %% au moins, %d %% en moyenne (avant : %d %% au pire, %d %% en moyenne)" % [
-			nom, roundi(avec.x * 100.0), roundi(avec.y * 100.0), roundi(sans.x * 100.0), roundi(sans.y * 100.0)])
-	_verifier(_calques(lieu) == avant_calques, "aucune collision de l'église n'a changé")
+		places[nom] = lieu.nef.to_global(places[nom])
+	await _essayer("église", [lieu], places)
 	var notees := _lignes.filter(func(l: String) -> bool: return "s'efface, entre elle et le héros" in l)
 	_verifier(not notees.is_empty() and notees.size() < 200, "au journal : %d lignes, la première : %s" % [
 		notees.size(), notees[0] if not notees.is_empty() else "aucune"])
@@ -194,6 +305,82 @@ func _eglise() -> void:
 	_couper(false)
 
 
-func _calques(lieu: Node3D) -> Array:
+func _tour() -> void:
+	print("-- la tour de guet --")
+	var tour: Node3D = current_scene.get_node_or_null("Chateau/Tour_Guet")
+	_verifier(tour != null, "la tour est sur la carte d'essai")
+	if tour == null:
+		return
+	var escalier: Node3D = tour.get_node("TourOuverte/Salle/Escalier")
+	var axe := Vector2(0, -4.03)
+	var places := {}
+	for angle: float in [30.0, 210.0]:
+		places["salle ronde, à %d°" % angle] = tour.global_transform * Vector3(sin(deg_to_rad(angle)) * 2.4 + axe.x, 0.95, cos(deg_to_rad(angle)) * 2.4 + axe.y)
+	for angle in range(60, int(escalier.angle_total) - 40, 220):
+		places["escalier, à %d°" % angle] = escalier.global_transform * escalier.point(angle, 2.4) + Vector3.UP * 0.1
+	await _essayer("la tour", [tour], places)
+
+
+func _phare() -> void:
+	print("-- le phare --")
+	var acte: Node = current_scene.get_node_or_null("LieuxActe1b")
+	var phare: Node3D = acte.phare if acte != null else null
+	_verifier(phare != null, "le phare est sur la carte d'essai")
+	if phare == null:
+		return
+	var r := float(phare.reglages["tour"]["rayon_m"])
+	var a := -0.4
+	await _essayer("le phare", [phare], {"au milieu": phare.to_global(Vector3(0.0, 0.2, 0.0)),
+		"au pied de l'escalier": phare.to_global(Vector3(cos(a) * (r - 1.9), 0.2, sin(a) * (r - 1.9)))})
+
+
+func _crypte() -> void:
+	print("-- la crypte du tumulus --")
+	var lieu: Node3D = Lieu.trouver(self, "tumulus")
+	_verifier(lieu != null, "le tumulus est sur la carte d'essai")
+	if lieu == null:
+		return
+	for i in 300:
+		if lieu._pret:
+			break
+		await physics_frame
+	var salle := float(lieu.fiche["butte"]["salle_m"])
+	await _essayer("la crypte", [lieu], {"au milieu": lieu.to_global(Vector3(0.0, 0.1, 1.0)),
+		"contre la paroi": lieu.to_global(Vector3(salle - 1.2, 0.1, 0.0))})
+
+
+func _marche() -> void:
+	print("-- le marché --")
+	var marche: Node3D = current_scene.get_node_or_null("Essais/Marche")
+	_verifier(marche != null, "le marché est sur la carte d'essai")
+	if marche == null:
+		return
+	var places := {}
+	for etal: Node3D in marche.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Etal")):
+		places["derrière %s" % etal.name] = _au_sol(etal.global_position - etal.global_basis.z.normalized() * 1.6)
+	await _essayer("le marché", [marche], places)
+
+
+func _foret() -> void:
+	print("-- la forêt --")
+	var places := {}
+	for paquet: MultiMeshInstance3D in current_scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
+		if paquet.multimesh != null and paquet.multimesh.instance_count > 40 and places.size() < 3:
+			var arbre := paquet.global_transform * paquet.multimesh.get_instance_transform(paquet.multimesh.instance_count / 2)
+			places["entre les arbres de %s" % paquet.name] = _au_sol(arbre.origin + Vector3(1.6, 0.0, 0.0))
+	var rochers: Node3D = current_scene.get_node_or_null("Essais/Rochers")
+	if rochers != null:
+		places["contre les rochers"] = _au_sol(rochers.global_position + Vector3(2.0, 0.0, 0.0))
+	_verifier(not places.is_empty(), "des arbres sur la carte d'essai")
+	await _essayer("la forêt", [rochers] if rochers != null else [], places)
+
+
+func _bilan() -> void:
+	print("        avant -> après, au pire : ")
+	for ligne: String in _bilans:
+		print("          ", ligne)
+
+
+func _calques(lieu: Variant) -> Array:
 	return lieu.find_children("*", "CollisionObject3D", true, false).map(
 		func(c: CollisionObject3D) -> Array: return [c.name, c.collision_layer, c.collision_mask])
