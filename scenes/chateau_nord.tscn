@@ -761,7 +761,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.82, 6.7, -7.3)
 shape = SubResource("BoxShape3D_32")
 
 [node name="TorchePassage" parent="Corner_NW" instance=ExtResource("torche")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.65, 7.75, -0.1)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.1, 7.75, 0.175)
 
 [node name="Meurtriere1" type="Marker3D" parent="Corner_NW"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.2, 6.2, -0.65)
@@ -926,7 +926,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.82, 6.7, -6.36)
 shape = SubResource("BoxShape3D_40")
 
 [node name="TorchePassage" parent="Corner_NE" instance=ExtResource("torche")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.65, 7.75, -0.1)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.1, 7.75, 0.175)
 
 [node name="Meurtriere1" type="Marker3D" parent="Corner_NE"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.2, 6.2, -0.65)
@@ -1101,7 +1101,7 @@ shape = SubResource("ConvexPolygonShape3D_49")
 shape = SubResource("ConvexPolygonShape3D_50")
 
 [node name="TorchePassage" parent="Corner_SW" instance=ExtResource("torche")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.65, 7.75, -0.1)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.1, 7.75, 0.175)
 
 [node name="Meurtriere1" type="Marker3D" parent="Corner_SW"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.2, 6.2, -0.65)
@@ -1276,7 +1276,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.82, 6.7, -7.3)
 shape = SubResource("BoxShape3D_32")
 
 [node name="TorchePassage" parent="Corner_SE" instance=ExtResource("torche")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.65, 7.75, -0.1)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.1, 7.75, 0.175)
 
 [node name="Meurtriere1" type="Marker3D" parent="Corner_SE"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.2, 6.2, -0.65)

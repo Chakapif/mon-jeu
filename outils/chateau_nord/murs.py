@@ -613,7 +613,8 @@ def tour_ronde(P):
 		chocs_perces(P, F @ Matrix.Translation((0, 0, NICHE_ENTREE)), nom, -l, l, 0, NICHE_H,
 			_bout_du_coin(rayon(haut), min) - b - NICHE_ENTREE, [0])
 	P.choc_plein("CollisionGalerie", cercle(G, h) + cercle(G, h + 2.45))
-	P.torches.append((Vector((-COIN_MI, HM + 1.55, b - .45)), math.pi))  # contre le mur nord de la salle
+	# Contre le mur est de la salle, entre sa niche et celle du nord.
+	P.torches.append((Vector((b - .45, HM + 1.55, (m + l + b) / 2)), -math.pi / 2))
 
 
 def coin(nom, volee, graine=22):
