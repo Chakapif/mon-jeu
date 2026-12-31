@@ -223,6 +223,26 @@ var _releve_a := -100.0
 const FIGE_S := 960.0
 
 
+var _longue_vue_images := 0
+
+
+## La longue-vue en main par mégarde : au clic droit tenu, sa visée met le jeu en pause et plus rien
+## ne bouge. Comme un joueur : il lâche le clic droit, puis la range (V).
+func _ranger_la_longue_vue() -> void:
+	var joueur := root.get_node_or_null("Joueur")
+	if _traversee == "" or joueur == null or joueur.get("longue_vue_en_main") != true:
+		_longue_vue_images = 0
+		return
+	_longue_vue_images += 1
+	if _longue_vue_images % 60 == 30:
+		_souris(Vector2(root.size) / 2.0, MOUSE_BUTTON_RIGHT, false)
+	elif _longue_vue_images % 60 == 40:
+		_noter("la longue-vue est en main : il la range (V)")
+		_envoyer_la_touche(KEY_V, true)
+	elif _longue_vue_images % 60 == 42:
+		_envoyer_la_touche(KEY_V, false)
+
+
 func _process(_delta: float) -> bool:
 	if _fini:
 		return false
@@ -255,6 +275,7 @@ func _process(_delta: float) -> bool:
 		if not _erreurs_dites.has(ou):
 			_erreurs_dites[ou] = true
 			_noter("ERREUR DU JEU : " + quoi)
+	_ranger_la_longue_vue()
 	if _traversee != "" and not _a_terre and _heros_la():
 		var pv_la: int = _personnage().obtenir_pv() if _personnage() != null and _personnage().has_method("obtenir_pv") else 0
 		if pv_la > _pv_vu:

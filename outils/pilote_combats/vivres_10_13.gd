@@ -135,6 +135,8 @@ func s_equiper_si_mieux(menace: bool) -> bool:
 	for cle: String in _arbre.root.get_node("Joueur").inventaire.vers_dictionnaire():
 		if cle in mises or cle in _refusees or _niveau(cle) > niveau_du_heros:
 			continue
+		if cle.begins_with("longue_vue"):
+			continue  # la cliquer la prend en main : le clic droit tenu ouvre alors la visée, et le jeu est en pause (045526, traite 4)
 		var objet: Dictionary = Catalogue.obtenir_objet(cle.get_slice(":", 0))
 		var place := str(objet.get("emplacement", ""))
 		if place == "" or (place == "arme" and not cle.begins_with("arbalete")):
