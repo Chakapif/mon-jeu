@@ -21,7 +21,7 @@ func _jouer_l_histoire() -> void:
 		_joueur_commun.inventaire.ramasser("pierre", 40)
 		_joueur.global_position = _au_sol(Vector3(86.3, 1.0, 32.6)) + Vector3.UP * 0.2  # dehors, de face
 		await _attendre(0.5)
-		await choses._reparer("pierre", Vector3(86.0, 0.0, 33.0), 60.0)
+		await choses._reparer("pierre", Vector3(86.0, 0.0, 27.0), 90.0)  # le lieu de la fiche, côté cour
 		print("MUR | refermé : %s, étape %s, héros en %s" % ["oui" if der.cle_de_l_etape() != "12_le_visiteur/breche" else "NON", der.cle_de_l_etape(), _arrondi(_joueur.global_position)])
 	for t: float in [0.0, 1.0, 4.0, 15.0]:
 		await _attendre(t)

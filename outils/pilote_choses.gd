@@ -240,9 +240,15 @@ func _reculer_devant(place: Area3D, pres_de: Vector3, essai: int) -> void:
 	var balise := Node3D.new()
 	p._scene.add_child(balise)
 	balise.global_position = Vector3(ou.x, p._joueur.global_position.y, ou.z)
-	await p._aller_vers(balise, 0.6, 8.0)
+	await p._longer_les_chemins(balise, 0.7, 45.0)
 	if is_instance_valid(balise):
 		balise.queue_free()
+
+
+func _du_cote_de(place: Area3D, pres_de: Vector3) -> bool:
+	var mince := Vector3.BACK if place.taille.x >= place.taille.z else Vector3.RIGHT
+	var ici: float = place.to_local(p._joueur.global_position).dot(mince)
+	return ici * place.to_local(Vector3(pres_de.x, place.global_position.y, pres_de.z)).dot(mince) > 0.0 and absf(ici) > 0.5
 
 
 func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
@@ -264,8 +270,14 @@ func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
 		await p._se_defendre(null)
 		if _arret():
 			return
-		if essais > 0:
+		# Le mur se referme depuis la cour : de dehors, le héros resterait dehors, et la carte des chemins du jeu
+		# passe encore par l'ancien trou tant que la partie n'est pas rouverte (051430).
+		if objet == "pierre" or essais > 0:
 			await _reculer_devant(place, pres_de, essais)
+			if objet == "pierre" and not _du_cote_de(place, pres_de) and essais < 3:
+				essais += 1
+				_noter("%s : pas encore du bon côté, héros en %s" % [place.quoi["nom"], p._arrondi(p._joueur.global_position)])
+				continue
 		await _regarder(place.global_position)
 		# Le milieu d'abord, puis d'autres points de la place : un pan tombé tout entier est un trou, le clic
 		# passe au travers ou s'arrête sur un reste de mur (050143, quinze pierres en poche, un quart d'heure).
