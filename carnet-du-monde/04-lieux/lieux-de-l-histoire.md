@@ -14,7 +14,7 @@ Ils viennent de la pré-alpha, et leurs états aussi. L'alpha peut s'en servir, 
 - **État** : dans le jeu (le lieu) ; la quête est commencée
 
 ## Le phare et la côte aux épaves
-- **Quoi** : un vrai phare, avec de vrais navires échoués autour. Son gardien a muré la porte.
+- **Quoi** : un phare où l'on monte, entouré d'épaves. Son gardien a muré la porte.
 - **Ce qu'on a déjà** : un modèle de phare à deux étages, choisi.
 - **Ce que ça demande** : une côte (M4), des épaves de plusieurs formes.
 - **État** : décidée
@@ -30,6 +30,6 @@ Ils viennent de la pré-alpha, et leurs états aussi. L'alpha peut s'en servir, 
 - **État** : dans le jeu (le lieu) ; la quête est commencée
 
 ## La tombe du géant
-- **Quoi** : un géant assis dans sa tombe. On doit comprendre tout de suite que c'est une tombe de géant.
+- **Quoi** : une tombe ouverte, et son géant à l'intérieur, assis. Au premier regard, on sait qui repose là.
 - **Où** : devant la forteresse, qu'ils gardent encore
 - **État** : dans le jeu
