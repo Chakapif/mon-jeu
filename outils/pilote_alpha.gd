@@ -121,8 +121,8 @@ var _reprises := {}                # clé d'étape -> reprises après une erreur
 var _fini_sur_mort: bool:
 	get: return _fini or _a_terre or _reprendre
 	set(v): _fini = v
-var _morts_de_quete := {}          # numéro -> morts pendant la quête (traversée)
-var _debut_de_quete := {}          # numéro -> heure du premier essai de la quête
+var _morts_de_quete := {}          # identifiant de quête -> morts pendant la quête (traversée)
+var _debut_de_quete := {}          # identifiant de quête -> heure du premier essai de la quête
 var _derniere_mort_a := ""         # la clé d'étape de la dernière mort
 var _morts_de_suite := 0           # morts de suite à la même étape, sans qu'elle avance
 var _module: Object = null         # outils/pilote_combats/<quête>.gd, s'il existe
@@ -146,7 +146,7 @@ var _commit := ""
 var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
 var _morts_traversee := 0
 var _debut_quete := 0.0
-var _traversee_ecrite := {}        # numéro -> déjà écrite
+var _traversee_ecrite := {}        # identifiant de quête -> déjà écrite
 var _dossier_images := ""         # où vont les images (planche=, ou photos= : la partie n'y change rien)
 var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
@@ -718,8 +718,9 @@ func _jouer_l_histoire() -> void:
 		var ligne := _ligne_vide(numero, fiche["titre"], "histoire_" + str(fiche["id"]), "")
 		_ligne_en_cours = ligne
 		_debut_quete = _temps
-		if not _debut_de_quete.has(numero):
-			_debut_de_quete[numero] = _temps
+		var id_q := str(fiche["id"])  # la quête par son identifiant (10 et 10b ont le même nombre)
+		if not _debut_de_quete.has(id_q):
+			_debut_de_quete[id_q] = _temps
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
@@ -799,7 +800,7 @@ func _jouer_l_histoire() -> void:
 					if _traversee != "":
 						_arreter_la_traversee("PANNE" if arret.contains("absent de la carte") or arret.contains("introuvable") else "PILOTE", arret)
 					elif _sauter_calees:
-						_ligne_traversee(numero, false, "calée, étape %s : %s ; sautée par /histoire %d" % [cle, arret, numero + 1])
+						_ligne_traversee(id_q, false, "calée, étape %s : %s ; sautée par /histoire %d" % [cle, arret, numero + 1])
 					break
 				rouges.append(raison)
 				var reponse := _commande("/histoire_passer")
@@ -828,8 +829,9 @@ func _jouer_l_histoire() -> void:
 				rouges.append("finie dans la seconde où elle commence")
 			finies.append(numero)
 			_quetes_finies.append(numero)
-			_durees_de_quete[numero] = roundi(_temps - float(_debut_de_quete.get(numero, debut)))
-			_ligne_traversee(numero, true, "")
+			_durees_de_quete[id_q] = roundi(_temps - float(_debut_de_quete.get(id_q, debut)))
+			_ids_finis.append(id_q)
+			_ligne_traversee(id_q, true, "")
 			if _traversee != "":
 				_ligne_tableau(fiche)
 			await _prendre_l_epee()
@@ -3038,10 +3040,10 @@ func _commande(texte: String) -> String:
 
 ## « TRAVERSEE | commit | façon | sans aide ou avec aide | numéro | réussie ou arrêtée | durée | morts | raison »,
 ## seule sur sa ligne, au journal et à la sortie.
-func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
-	if _facon_nom == "" or _traversee_ecrite.has(numero):
+func _ligne_traversee(id_q: String, reussie: bool, raison: String) -> void:
+	if _facon_nom == "" or _traversee_ecrite.has(id_q):
 		return
-	_traversee_ecrite[numero] = true
+	_traversee_ecrite[id_q] = true
 	if _facon_nom == "epee" and reussie and not _arme_de_melee():
 		reussie = false
 		raison = "verdict épée refusé : passée avec « %s », pas une arme de mêlée" % _personnage().equipement.obtenir("arme")
@@ -3054,10 +3056,10 @@ func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
 	var comment := "sans aide" if _commandes == 0 and aides == 0 else "avec commandes (%d commandes, %d aides)" % [_commandes, aides]
 	if _erreurs_pilote > 0:
 		raison = ("%s ; " % raison if raison != "" else "") + "%d erreur(s) du pilote, étapes reprises" % _erreurs_pilote
-	var texte := "TRAVERSEE | %s | %s | %s | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
-		comment, numero,
-		"réussie" if reussie else "arrêtée", roundi(_temps - float(_debut_de_quete.get(numero, _debut_quete))),
-		int(_morts_de_quete.get(numero, 0)), raison.replace("|", "/").replace("\n", " ")]
+	var texte := "TRAVERSEE | %s | %s | %s | %s | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
+		comment, id_q,
+		"réussie" if reussie else "arrêtée", roundi(_temps - float(_debut_de_quete.get(id_q, _debut_quete))),
+		int(_morts_de_quete.get(id_q, 0)), raison.replace("|", "/").replace("\n", " ")]
 	print(texte)
 	if _journal != null:
 		_journal.store_line(texte)
@@ -3072,22 +3074,20 @@ func _arreter_la_traversee(genre: String, pourquoi: String) -> void:
 		_noter("à terre, pas un arrêt : %s : %s" % [genre, pourquoi])  # ce qu'il faisait a cassé avec sa mort
 		return
 	_fini = true
-	var numero := int(_ligne_en_cours.get("numero", 0))
-	if is_instance_valid(_histoire) and _histoire.get("deroulement") != null and not _histoire.deroulement.quete_en_cours().is_empty():
-		numero = int(_histoire.deroulement.quete_en_cours().get("numero", numero))
-	_traversee_ecrite.erase(numero)  # finie puis arrêtée juste après : l'arrêt s'écrit aussi
-	_noter("TRAVERSÉE ARRÊTÉE : quête %d, étape %s : %s : %s" % [numero, _cle_en_cours, genre, pourquoi])
-	_ligne_d_arret(numero, genre, pourquoi)
-	_ligne_traversee(numero, false, "%s : %s (étape %s)" % [genre, pourquoi, _cle_en_cours])
+	var id_q := _id_de_quete_en_cours()
+	_traversee_ecrite.erase(id_q)  # finie puis arrêtée juste après : l'arrêt s'écrit aussi
+	_noter("TRAVERSÉE ARRÊTÉE : quête %s, étape %s : %s : %s" % [id_q, _cle_en_cours, genre, pourquoi])
+	_ligne_d_arret(id_q, genre, pourquoi)
+	_ligne_traversee(id_q, false, "%s : %s (étape %s)" % [genre, pourquoi, _cle_en_cours])
 	if not _ligne_en_cours.is_empty() and not _ligne_en_cours in _lignes:
 		_ligne_en_cours["bloque"] = "%s : %s" % [genre, pourquoi]
 		_lignes.append(_ligne_en_cours)
-	_chaine = "CHAÎNE : traversée %s sans aide, quêtes réussies : %s ; arrêtée à la quête %d (%s), étape %s : %s : %s" % [_traversee,
-		", ".join(PackedStringArray(_quetes_finies.map(func(n: int) -> String: return str(n)))) if not _quetes_finies.is_empty() else "aucune",
-		numero, _ligne_en_cours.get("titre", "?"), _cle_en_cours, genre, pourquoi]
+	_chaine = "CHAÎNE : traversée %s sans aide, quêtes réussies : %s ; arrêtée à la quête %s (%s), étape %s : %s : %s" % [_traversee,
+		", ".join(_ids_finis) if not _ids_finis.is_empty() else "aucune",
+		id_q, _ligne_en_cours.get("titre", "?"), _cle_en_cours, genre, pourquoi]
 	_noter(_chaine)
 	if _images:
-		_image.call_deferred("arret-q%02d" % numero)
+		_image.call_deferred("arret-%s" % id_q)
 	_ecrire_la_table()
 	print("=== fini ===")
 	(func() -> void: quit(_code_de_sortie)).call_deferred()
@@ -3452,18 +3452,16 @@ func _tomber(raison: String) -> void:
 	_a_terre = true
 	_lacher_tout()
 	_morts_traversee += 1
-	var numero := int(_ligne_en_cours.get("numero", 0))
-	if is_instance_valid(_histoire) and _histoire.get("deroulement") != null and not _histoire.deroulement.quete_en_cours().is_empty():
-		numero = int(_histoire.deroulement.quete_en_cours().get("numero", numero))
-	_morts_de_quete[numero] = int(_morts_de_quete.get(numero, 0)) + 1
+	var id_q := _id_de_quete_en_cours()
+	_morts_de_quete[id_q] = int(_morts_de_quete.get(id_q, 0)) + 1
 	_morts_de_suite = _morts_de_suite + 1 if _cle_en_cours == _derniere_mort_a else 1
 	_derniere_mort_a = _cle_en_cours
 	_raisons_de_mort.append("%s à %d s" % [raison.left(90), roundi(_temps)])
-	_noter("MORT n° %d | quête %d, étape %s | %d s dans la quête | %d de suite à cette étape | arme « %s » | %s" % [
-		_morts_traversee, numero, _cle_en_cours, roundi(_temps - float(_debut_de_quete.get(numero, _debut_quete))),
+	_noter("MORT n° %d | quête %s, étape %s | %d s dans la quête | %d de suite à cette étape | arme « %s » | %s" % [
+		_morts_traversee, id_q, _cle_en_cours, roundi(_temps - float(_debut_de_quete.get(id_q, _debut_quete))),
 		_morts_de_suite, str(_personnage().equipement.obtenir("arme")) if _joueur_commun != null else "?", raison])
 	if _images:
-		_image.call_deferred("mort-%02d-q%02d" % [_morts_traversee, numero])
+		_image.call_deferred("mort-%02d-%s" % [_morts_traversee, id_q])
 
 
 func _lacher_tout() -> void:
@@ -3526,14 +3524,14 @@ func _attendre_sans_veiller(secondes: float) -> void:
 
 
 ## « ARRÊT | quête, étape | JEU ou PILOTE | preuve (ligne du journal, position) | qui répare »
-func _ligne_d_arret(numero: int, genre: String, pourquoi: String) -> void:
-	_arret_de_traversee = {"numero": numero, "raison": "%s : %s" % [genre, pourquoi]}
+func _ligne_d_arret(id_q: String, genre: String, pourquoi: String) -> void:
+	_arret_de_traversee = {"id": id_q, "raison": "%s : %s" % [genre, pourquoi]}
 	var jeu := genre == "PANNE"
 	var qui := "l'intégrateur 1" if jeu else "alpha-pilote"
 	if not jeu and _module != null:
 		qui = "le pilote des combats de %s (%s)" % [_module_de, _module.get_script().resource_path]
 	var ou := _arrondi(_joueur.global_position) if is_instance_valid(_joueur) and _joueur.is_inside_tree() else "?"
-	var texte := "ARRÊT | quête %d, étape %s | %s | %s ; en %s ; dernière ligne du jeu : %s | %s" % [numero, _cle_en_cours,
+	var texte := "ARRÊT | quête %s, étape %s | %s | %s ; en %s ; dernière ligne du jeu : %s | %s" % [id_q, _cle_en_cours,
 		"JEU" if jeu else "PILOTE", pourquoi.replace("|", "/"), ou, _derniere_ligne_jeu.replace("|", "/"), qui]
 	print(texte)
 	if _journal != null:
@@ -3563,15 +3561,15 @@ func _ligne_tableau(fiche: Dictionary) -> void:
 	for quoi in _triches:
 		aides += int(_triches[quoi])
 	var seule := _commandes == 0 and aides == 0
-	var n := int(fiche["numero"])
+	var n := str(fiche["id"])
 	var etat := "pas atteinte"
-	if n in _quetes_finies:
+	if n in _ids_finis:
 		etat = "passée seule" if seule else "passée avec commandes (%d commandes, %d aides)" % [_commandes, aides]
-	elif int(_arret_de_traversee.get("numero", -1)) == n:
+	elif str(_arret_de_traversee.get("id", "")) == n:
 		etat = "bloquée par " + str(_arret_de_traversee["raison"]).replace("|", "/").left(220)
-	var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _quetes_finies \
+	var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _ids_finis \
 		else int(_durees_de_quete.get(n, 0))
-	var texte := "TABLEAU | %d %s | %s | %s | %s | %s | %d" % [n, fiche["id"], _facon_nom, etat, _commit if _commit != "" else "?",
+	var texte := "TABLEAU | %s | %s | %s | %s | %s | %d" % [n, _facon_nom, etat, _commit if _commit != "" else "?",
 		("%d s" % temps) if _debut_de_quete.has(n) else "-", int(_morts_de_quete.get(n, 0))]
 	print(texte)
 	if _journal != null:
@@ -3579,7 +3577,15 @@ func _ligne_tableau(fiche: Dictionary) -> void:
 		_journal.flush()
 
 
-var _durees_de_quete := {}         # numéro -> durée de la quête réussie, en s
+var _durees_de_quete := {}         # identifiant de quête -> durée de la quête réussie, en s
+var _ids_finis: PackedStringArray = []  # les quêtes réussies, par identifiant
+
+
+## La quête en cours, par son identifiant (« 01_trois_tas_d_os ») : jamais par son numéro.
+func _id_de_quete_en_cours() -> String:
+	if is_instance_valid(_histoire) and _histoire.get("deroulement") != null and not _histoire.deroulement.quete_en_cours().is_empty():
+		return str(_histoire.deroulement.quete_en_cours().get("id", ""))
+	return str(_ligne_en_cours.get("id", "")).trim_prefix("histoire_")
 
 
 # --- Les modules de combats des quêtes (outils/pilote_combats/<quête>.gd) -------------------
