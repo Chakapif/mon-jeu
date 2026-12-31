@@ -280,3 +280,113 @@ static func _vie_de(n: Variant) -> String:
 	if not is_instance_valid(n) or n.get("personnage") == null:
 		return "vie ?"
 	return "vie %d / %d" % [n.personnage.obtenir_pv(), n.personnage.obtenir_pv_max()]
+
+
+# --- Arriver quelque part, y rester (les étapes « script » de l'histoire) -----------------
+# Le but est lu dans le jeu (un lieu vivant, les ruines), son rayon dans la fiche de l'étape.
+# Il y marche par les chemins (W, A, D), combat ce qui s'approche ou le touche, et attend là
+# que l'histoire passe à la suite, comme un joueur.
+
+const EN_CHEMIN_M := 12.0
+const COINCE_S := 2.5
+
+var au_but := false
+var combattre_en_chemin := true
+var _but: Node3D = null
+var _but_point := Vector3.INF
+var _but_m := 0.0
+var _but_pv := -1
+var _but_touche_a := -100.0
+var _but_bouge := Vector3.INF
+var _but_bouge_a := 0.0
+var _arrive_dit := false
+var _but_debut := 0.0
+
+
+static func lieu_vivant(p, id: String) -> Node3D:
+	for n: Node in p.get_nodes_in_group(&"lieux_vivants"):
+		if str(n.get("id")) == id and n is Node3D and (n as Node3D).is_inside_tree():
+			return n
+	return null
+
+
+## « qui » : le nœud du but (il peut bouger), sinon « point ». « rayon » : où il s'arrête.
+func aller_au_but(p, qui: Node3D, point: Vector3, rayon: float, pourquoi: String) -> void:
+	au_but = true
+	_but = qui
+	_but_point = point
+	_but_m = rayon
+	_but_pv = vie(p)
+	_debut = p._temps
+	_but_debut = p._temps
+	_pv_debut = _but_pv
+	_pv_min = _but_pv
+	_arrive_dit = false
+	cible = null
+	p._noter("au but : %s, à %.0f m (il s'arrête à %.0f m) ; vie %d / %d" % [pourquoi, _a_plat_c(but_ici() - p._joueur.global_position).length(),
+		rayon, _but_pv, vie_max(p)])
+
+
+func but_ici() -> Vector3:
+	return _but.global_position if is_instance_valid(_but) else _but_point
+
+
+## Une image : vrai tant qu'il y va ou y reste.
+func tenir_le_but(p) -> bool:
+	if not heros_vivant(p):
+		lacher(p)
+		return false
+	var v := vie(p)
+	if v < _but_pv:
+		_but_touche_a = p._temps
+	_but_pv = v
+	_pv_min = mini(_pv_min, v)
+	if combattre_en_chemin and _se_battre_en_chemin(p):
+		return true
+	var ici: Vector3 = p._joueur.global_position
+	var but := but_ici()
+	var vers := _a_plat_c(but - ici)
+	if vers.length() <= _but_m:
+		if not _arrive_dit:
+			_arrive_dit = true
+			_compter("arrivé au but")
+			p._noter("au but : arrivé, à %.0f m, en %d s ; il attend la suite" % [vers.length(), roundi(p._temps - _but_debut)])
+		lacher(p)
+		return true
+	var pas: Vector3 = p._prochain_pas(but) if vers.length() > 6.0 else but
+	var dir := _a_plat_c(pas - ici)
+	var tourne: bool = p._orienter(dir)
+	tenir(p, KEY_W, tourne or _angle_cap(p, dir) < 0.8)
+	# Coincé (un rocher, une marche) : un saut, comme un joueur.
+	if _but_bouge == Vector3.INF or ici.distance_to(_but_bouge) > 1.0:
+		_but_bouge = ici
+		_but_bouge_a = p._temps
+	elif p._temps - _but_bouge_a > COINCE_S:
+		_but_bouge_a = p._temps
+		_compter("saut, coincé")
+		p._appuyer(KEY_SPACE)
+	return true
+
+
+func _se_battre_en_chemin(p) -> bool:
+	if vivant(cible) and distance(p, cible) < 30.0:
+		frapper(p)
+		return true
+	var lui: Node3D = p._ennemi_proche(EN_CHEMIN_M)
+	if lui == null and p._temps - _but_touche_a < 3.0:
+		lui = p._ennemi_proche(30.0)
+	if lui == null:
+		return false
+	lacher(p)
+	viser(p, lui, "en chemin")
+	frapper(p)
+	return true
+
+
+func _angle_cap(p, vers: Vector3) -> float:
+	var cap: float = float(p._joueur.get("cap")) if p._joueur.get("cap") != null else 0.0
+	return absf(angle_difference(cap, atan2(vers.x, vers.z)))
+
+
+static func _a_plat_c(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)

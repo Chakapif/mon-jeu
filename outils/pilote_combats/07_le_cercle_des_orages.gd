@@ -25,7 +25,22 @@ var _fait := ""
 
 
 func debut(p, etape: Dictionary) -> bool:
-	if str(etape.get("id", "")) != "gardien":
+	au_but = false
+	var id := str(etape.get("id", ""))
+	if id in ["nuage", "voix"]:
+		# « nuage » : fait à « rayon_m » du cercle (aller_au_lieu.gd) ; « voix » : elle ne parle
+		# qu'au héros resté à « rayon_m » (voix_dans_l_orage.gd). Il y va, il y reste.
+		var lieu := lieu_vivant(p, str(etape.get("lieu_vivant", "orages")))
+		var point := Vector3.INF
+		if etape.get("lieu") is Array:
+			point = Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
+		if lieu == null and point == Vector3.INF:
+			p._noter("orages, %s : ni lieu ni point, le pilote commun joue l'étape" % id)
+			return false
+		var rayon := float(etape.get("rayon_m", 26.0)) * (0.6 if id == "nuage" else 0.45)
+		aller_au_but(p, lieu, point, rayon, "orages, %s : sous le nuage" % id)
+		return true
+	if id != "gardien":
 		return false
 	_lieu = _le_cercle(p)
 	if _lieu == null:
@@ -45,6 +60,8 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	if au_but:
+		return tenir_le_but(p)
 	if not heros_vivant(p) or not is_instance_valid(_lieu) or not vivant(_lieu.get("gardien")):
 		lacher(p)
 		return false
@@ -90,6 +107,9 @@ func image(p, _etape: Dictionary) -> bool:
 
 func fin(p, _etape: Dictionary) -> void:
 	lacher(p)
+	if au_but:
+		p._noter("orages, au but : %s" % chiffres(p))
+		return
 	p._noter("orages, gardien : %s ; étape du lieu « %s »" % [chiffres(p), _lieu.get("etape") if is_instance_valid(_lieu) else "?"])
 
 

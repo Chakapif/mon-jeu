@@ -36,7 +36,12 @@ var _image := 0
 
 
 func debut(p, etape: Dictionary) -> bool:
+	au_but = false
 	match str(etape.get("id", "")):
+		"ruines":
+			# Fait à « rayon_m » du milieu des ruines (aux_ruines.gd, « arriver ») ; les morts qui
+			# grattent la porte se retournent : il les combat.
+			return _aux_ruines(p, etape, float(etape.get("rayon_m", 20.0)) * 0.6, "les ruines sous la neige")
 		"garm":
 			if _la_cour(p) == null:
 				var arche := _arche(p)
@@ -63,10 +68,26 @@ func debut(p, etape: Dictionary) -> bool:
 					await _traverser(p, retour, "le portail de retour de la cour")
 				else:
 					p._noter("Garm : pas de portail de retour allumé dans la cour (retour permis : %s)" % cour.retour_permis())
+			# La nuit tombe à « approche_m » des ruines (aux_ruines.gd, « nuit ») : il y va et regarde.
+			return _aux_ruines(p, etape, float(etape.get("approche_m", 30.0)) * 0.5, "la porte des ruines, la nuit des ombres")
 	return false
 
 
+func _aux_ruines(p, etape: Dictionary, rayon: float, pourquoi: String) -> bool:
+	var ruines := noeud_au_script(p, "acte2a/ruines_sous_la_neige.gd")
+	var point := Vector3.INF
+	if etape.get("lieu") is Array:
+		point = Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
+	if ruines == null and point == Vector3.INF:
+		p._noter("ruines : ni ruines sur la carte ni point dans la fiche, le pilote commun joue l'étape")
+		return false
+	aller_au_but(p, ruines, point, rayon, pourquoi)
+	return true
+
+
 func image(p, _etape: Dictionary) -> bool:
+	if au_but:
+		return tenir_le_but(p)
 	_image += 1
 	if not is_instance_valid(_garm) or not heros_vivant(p):
 		lacher(p)
@@ -111,6 +132,9 @@ func image(p, _etape: Dictionary) -> bool:
 
 func fin(p, _etape: Dictionary) -> void:
 	lacher(p)
+	if au_but:
+		p._noter("ruines, au but : %s" % chiffres(p))
+		return
 	var dit := "Garm %s ; %s ; fait : %s" % ["à terre" if is_instance_valid(_garm) and _garm.fait_quoi == _garm.Garm.TOMBE else "debout",
 		chiffres(p), JSON.stringify(_faits)]
 	if is_instance_valid(_cour) and _cour.combat != null:
