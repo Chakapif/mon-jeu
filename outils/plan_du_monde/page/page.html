@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le plan du monde</title>
+<!--STYLES-->
+</head>
+<body>
+<div id="carte"></div>
+<div id="panne" role="alert" hidden></div>
+
+<nav id="outils" aria-label="Outils">
+  <button data-mode="regarder">Regarder</button>
+  <button data-mode="deplacer">Déplacer</button>
+  <button data-mode="ajouter">Ajouter un lieu</button>
+  <button data-mode="zone">Dessiner une zone</button>
+  <button data-mode="note">Écrire une note</button>
+  <button data-mode="mesurer">Mesurer</button>
+  <span class="trait"></span>
+  <button id="annuler" disabled>Annuler</button>
+  <button id="image">Faire une image</button>
+  <div id="aide" hidden><select id="choix" aria-label="Quoi ?" hidden></select><span id="consigne"></span></div>
+</nav>
+
+<aside id="gauche">
+  <h1>Le plan du monde</h1>
+  <section>
+    <div id="barre" role="img" aria-label="Avancement"><i class="decide"></i><i class="propose"></i><i class="mer"></i><i class="gris"></i></div>
+    <p id="compte"></p>
+  </section>
+  <section id="couches"><h2>Ce qu'on voit</h2></section>
+  <details open><summary>Surface des régions</summary><table id="surfaces"></table></details>
+  <details open><summary>Entre les villes</summary><table id="distances"></table><p class="petit">À vol d'oiseau, en courant à 10 m par seconde.</p></details>
+  <details><summary>Dernières modifications</summary><ol id="journal"></ol></details>
+  <p class="petit">Trait plein : décidé. Pointillé : proposé. Gris : rien de défini.</p>
+</aside>
+
+<aside id="fiche" hidden></aside>
+<div id="echelle"><span id="regle"></span><b></b></div>
+<div id="grande-image" hidden><div><p><a download>Télécharger l'image</a> <button>Fermer</button></p><img alt="Le plan du monde, en image"></div></div>
+<!--PROGRAMMES-->
+</body>
+</html>

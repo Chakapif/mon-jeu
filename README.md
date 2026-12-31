@@ -111,6 +111,7 @@ Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît
 - [`outils/LISEZMOI.md`](./outils/LISEZMOI.md) : les outils de développement, un par un.
 - [`outils/films/LISEZMOI.md`](./outils/films/LISEZMOI.md) : filmer le jeu en une commande, avec Godot seul.
 - [`outils/galerie/LISEZMOI.md`](./outils/galerie/LISEZMOI.md) : choisir les modèles, les lieux et les images dans une page web locale ; les choix déjà faits sont dans [`CHOIX.md`](./outils/galerie/CHOIX.md).
+- [`outils/plan_du_monde/LISEZMOI.md`](./outils/plan_du_monde/LISEZMOI.md) : le plan du monde de l'alpha, à regarder, mesurer et corriger dans une page web locale.
 
 ## Licences et crédits
 

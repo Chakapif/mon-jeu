@@ -1,0 +1,69 @@
+:root { --encre: #2c2a28; --papier: #f6f4ef; --rouge: #7a2f22; --bord: #cfcabf; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; font: 15px/1.4 "Segoe UI", Lato, "DejaVu Sans", sans-serif; color: var(--encre); }
+#carte { position: absolute; inset: 0 0 0 312px; background: #a5c2d3; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--bord); background: #fff; border-radius: 6px; padding: 6px 11px; }
+button:hover:not(:disabled) { border-color: var(--encre); }
+button:disabled { color: #9b968d; cursor: default; }
+button.actif { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+:focus-visible { outline: 3px solid #2f7fb0; outline-offset: 1px; }
+
+#gauche { position: absolute; inset: 0 auto 0 0; width: 312px; overflow-y: auto; background: var(--papier); border-right: 1px solid var(--bord); padding: 14px 16px; }
+#gauche h1 { font-size: 21px; margin: 0 0 10px; }
+#gauche h2, summary { font-size: 15px; font-weight: 700; margin: 14px 0 6px; cursor: default; }
+summary { cursor: pointer; }
+#couches label { display: flex; gap: 8px; align-items: center; padding: 2px 0; cursor: pointer; }
+#couches input { width: 16px; height: 16px; accent-color: var(--rouge); margin: 0; }
+#barre { display: flex; height: 16px; border: 1px solid var(--encre); }
+#barre i { display: block; }
+#barre .decide { background: var(--rouge); } #barre .propose { background: #8fa86a; } #barre .mer { background: #a5c2d3; } #barre .gris { background: #cbcac6; }
+#compte { margin: 6px 0 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+td { padding: 2px 0; } td + td { text-align: right; padding-left: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.loin { color: #a32a12; font-weight: 700; }
+.petit { font-size: 13px; color: #5b5752; margin: 6px 0; }
+#journal { padding-left: 0; list-style: none; font-size: 13px; margin: 0; }
+#journal li { padding: 3px 0; border-bottom: 1px solid #e6e2d8; }
+#journal time { color: #6b665f; margin-right: 6px; }
+
+#outils { position: absolute; z-index: 1000; top: 10px; left: 324px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+#outils > * { pointer-events: auto; }
+#outils button { box-shadow: 0 1px 4px #0003; }
+#outils .trait { width: 8px; }
+#aide { flex-basis: 100%; }
+#aide > span, #aide > select { display: inline-block; background: #fffdf6; border: 1px solid var(--bord); border-radius: 6px; padding: 5px 10px; margin-right: 6px; }
+
+#fiche { position: absolute; z-index: 1001; top: 100px; right: 12px; width: 340px; max-height: calc(100% - 150px); overflow-y: auto; background: var(--papier); border: 1px solid var(--bord); border-radius: 8px; box-shadow: 0 3px 14px #0004; padding: 14px 16px; }
+#fiche .fermer { float: right; margin-left: 8px; padding: 2px 9px; }
+#fiche input.nom { width: calc(100% - 46px); font-size: 19px; font-weight: 700; border: 1px solid transparent; background: none; padding: 2px 4px; margin-left: -5px; border-radius: 4px; }
+#fiche input.nom:not(:read-only):hover, #fiche input.nom:not(:read-only):focus { border-color: var(--bord); background: #fff; }
+#fiche h3 { font-size: 15px; margin: 14px 0 4px; }
+#fiche dl { margin: 0; } #fiche dt { font-weight: 700; font-size: 13px; color: var(--rouge); margin-top: 5px; } #fiche dd { margin: 0; }
+#fiche textarea { width: 100%; min-height: 66px; border: 1px solid var(--bord); border-radius: 6px; padding: 6px 8px; background: #fffdf0; resize: vertical; }
+#fiche .boutons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+#fiche select { padding: 4px; border: 1px solid var(--bord); border-radius: 6px; background: #fff; }
+
+#panne { position: absolute; z-index: 1200; bottom: 18px; left: 50%; transform: translateX(-50%); background: #a32a12; color: #fff; padding: 9px 16px; border-radius: 8px; max-width: 70%; }
+#echelle { position: absolute; z-index: 900; right: 58px; bottom: 26px; background: #f6f4efe0; border-radius: 6px; padding: 5px 10px; font-size: 13px; text-align: center; pointer-events: none; }
+#regle { display: block; height: 7px; border: 2px solid var(--encre); border-top: 0; margin: 0 auto 3px; }
+#grande-image { position: fixed; inset: 0; z-index: 2000; background: #000a; display: grid; place-items: center; }
+#grande-image > div { background: var(--papier); border-radius: 8px; padding: 10px 14px; height: 94vh; display: flex; flex-direction: column; }
+#grande-image p { margin: 0 0 8px; } #grande-image img { min-height: 0; flex: 1; object-fit: contain; max-width: 90vw; }
+
+.leaflet-container { font: inherit; }
+.leaflet-bar a { color: var(--encre); }
+.lieu { display: grid; place-items: center; }
+.lieu svg { overflow: visible; display: block; filter: drop-shadow(0 1px 1px #0005); }
+.lieu b { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: 13px; pointer-events: none;
+  text-shadow: 0 0 3px #fffaf0, 0 0 3px #fffaf0, 0 0 2px #fffaf0, 1px 1px 0 #fffaf0, -1px -1px 0 #fffaf0, 1px -1px 0 #fffaf0, -1px 1px 0 #fffaf0; }
+.lieu.ville b { font-size: 19px; font-weight: 800; top: auto; bottom: 100%; }
+.lieu.peuple b { font-style: italic; color: #5d2a16; font-size: 14px; }
+#carte:not(.pres) .lieu:not(.ville):not(.nomme):not(.choisi) b { display: none; }
+.lieu.choisi svg { filter: drop-shadow(0 0 3px #d9480f) drop-shadow(0 0 3px #d9480f); }
+#carte.deplacer .leaflet-marker-draggable { cursor: move; }
+#carte.viser, #carte.viser .leaflet-interactive { cursor: crosshair; }
+.note b { display: block !important; position: static; transform: none; white-space: pre-wrap; width: max-content; max-width: 190px; background: #fff6bf; border: 1px solid #c9b45a; border-radius: 4px; padding: 3px 7px; text-shadow: none; font-weight: 500; }
+.lieu.note { display: block; width: auto !important; height: auto !important; }
+.mesure { background: #fffdf6; border: 1px solid var(--encre); font-weight: 700; }

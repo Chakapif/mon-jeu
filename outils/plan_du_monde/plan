@@ -1,0 +1,497 @@
+#!/usr/bin/python3 -I
+"""Le plan du monde, dans le navigateur : regarder, mesurer, déplacer, dessiner, noter.
+
+  plan demarrer | ouvrir | etat | arreter
+
+Mode d'emploi : LISEZMOI.md. Le plan partagé est carnet-du-monde/02-carte/plan/monde.geojson, jamais modifié ici.
+Chaque geste ajoute une ligne à journal.jsonl, hors du dépôt : c'est lui qui fait foi. monde-local.geojson est le
+résultat, refait à chaque geste.
+"""
+import contextlib
+import hashlib
+import json
+import math
+import os
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+CODE = Path(__file__).resolve().parent
+DEPOT = CODE.parents[1]
+CARNET = Path(os.environ.get("PLAN_CARNET", DEPOT / "carnet-du-monde")).resolve()
+PARTAGE = CARNET / "02-carte/plan"
+DOSSIER = Path(os.environ.get("PLAN_DOSSIER", Path.home() / ".local/share/mon-jeu-plan")).resolve()
+PORT = int(os.environ.get("PLAN_PORT", "8738"))
+ADRESSE = f"http://localhost:{PORT}"
+JOURNAL, LOCAL, IMAGES = DOSSIER / "journal.jsonl", DOSSIER / "monde-local.geojson", DOSSIER / "images"
+PID, SORTIES = DOSSIER / "serveur.pid", DOSSIER / "serveur.log"
+MORCEAUX = ["page/tiers/leaflet.css", "page/tiers/leaflet-geoman.css", "page/page.css", "page/tiers/leaflet.js", "page/tiers/leaflet-geoman.min.js", "page/page.js"]
+ENVOI_MAX = 4_000_000
+IDENT = re.compile(r"[a-z0-9à-ÿ-]{1,60}")
+CLES = {"id", "couche", "nom", "etat", "etat_place", "genre", "matiere", "region", "peuple", "taille", "contour", "largeurs", "sources",
+        "habitants", "principale", "de", "a", "note"}
+
+
+class Erreur(Exception):
+    pass
+
+
+# --- Le plan : la version partagée, puis chaque ligne du journal ---------------
+
+class Plan:
+    def __init__(self):
+        self.verrou, self.vu = threading.RLock(), None
+
+    def lire(self):
+        """Relit tout si le plan partagé a changé, par exemple après une mise à jour du dépôt."""
+        fichier = PARTAGE / "monde.geojson"
+        marque = fichier.stat().st_mtime_ns
+        if marque == self.vu:
+            return
+        self.objets = {o["id"]: o for o in json.loads(fichier.read_text(encoding="utf-8"))["features"]}
+        self.lignes, self.touches = [], {}
+        for brut in JOURNAL.read_text(encoding="utf-8").splitlines() if JOURNAL.exists() else []:
+            try:
+                ligne = json.loads(brut)
+            except ValueError:  # une ligne coupée par une panne : les autres restent bonnes
+                print("ligne du journal illisible, laissée de côté", file=sys.stderr, flush=True)
+                continue
+            self.lignes.append(ligne)
+            self.appliquer(ligne["changements"])
+        self.vu = marque
+        self.sauver()
+
+    def appliquer(self, changements):
+        for c in changements:
+            if c["apres"] is None:
+                self.objets.pop(c["id"], None)
+            else:
+                self.objets[c["id"]] = c["apres"]
+            self.touches[c["id"]] = True
+
+    def version(self):
+        return f"{self.vu}-{len(self.lignes)}"
+
+    def sauver(self):
+        ecrire(LOCAL, '{"type": "FeatureCollection", "features": [\n'
+               + ",\n".join(json.dumps(o, ensure_ascii=False) for o in self.objets.values()) + "\n]}\n")
+
+    def a_annuler(self):
+        """La dernière ligne qui n'est ni annulée, ni elle-même une annulation."""
+        annulees = {l["annule"] for l in self.lignes if l.get("annule")}
+        return next((l for l in reversed(self.lignes) if not l.get("annule") and l["n"] not in annulees), None)
+
+    def resume(self):
+        derniere = self.a_annuler()
+        return {"version": self.version(), "annulable": derniere and derniere["quoi"], "touches": sorted(self.touches),
+                "journal": [{"heure": l["heure"], "quoi": l["quoi"]} for l in self.lignes[-25:][::-1]]}
+
+    def geste(self, demande):
+        envoi, quoi = demande.get("envoi"), demande.get("quoi", "")
+        if not isinstance(envoi, str) or not re.fullmatch(r"[\w-]{8,64}", envoi) or not isinstance(quoi, str) or len(quoi) > 300:
+            raise Erreur("demande mal formée")
+        with self.verrou:
+            self.lire()
+            deja = next((l for l in self.lignes if l["envoi"] == envoi), None)
+            if deja:  # le même envoi, répété après une coupure
+                return self.resume() | {"changements": deja["changements"]}
+            ligne = {"n": len(self.lignes) + 1, "heure": datetime.now().astimezone().isoformat(timespec="seconds"), "quoi": quoi}
+            if demande.get("annuler"):
+                cible = self.a_annuler()
+                if not cible:
+                    return self.resume() | {"changements": []}
+                ligne |= {"quoi": f"Annuler : {cible['quoi']}", "annule": cible["n"]}
+                changements = [{"id": c["id"], "apres": c["avant"]} for c in reversed(cible["changements"])]
+            else:
+                changements = controler(demande.get("changements"))
+            ligne["changements"] = [{"id": c["id"], "avant": self.objets.get(c["id"]), "apres": c["apres"]} for c in changements]
+            ligne["envoi"] = envoi
+            with open(JOURNAL, "a+b") as f:
+                f.seek(0, 2)
+                if f.tell():  # après une panne en pleine écriture, on repart sur une ligne neuve
+                    f.seek(-1, 2)
+                    if f.read(1) != b"\n":
+                        f.write(b"\n")
+                f.write(json.dumps(ligne, ensure_ascii=False).encode() + b"\n")
+                f.flush()
+                os.fsync(f.fileno())
+            self.lignes.append(ligne)
+            self.appliquer(ligne["changements"])
+            self.sauver()
+            return self.resume() | {"changements": ligne["changements"]}
+
+
+def ecrire(fichier, texte):
+    """Remplace un fichier d'un coup : jamais de fichier à moitié écrit."""
+    neuf = fichier.with_name(fichier.name + ".neuf")
+    neuf.write_text(texte, encoding="utf-8")
+    os.replace(neuf, fichier)
+
+
+def controler(changements):
+    if not isinstance(changements, list) or not 0 < len(changements) <= 60:
+        raise Erreur("aucun changement, ou trop")
+    for c in changements:
+        if not isinstance(c, dict) or not isinstance(c.get("id"), str) or not IDENT.fullmatch(c["id"]) or "apres" not in c:
+            raise Erreur("objet mal nommé")
+        o = c["apres"]
+        if o is None:
+            continue
+        try:
+            p, g = o["properties"], o["geometry"]
+            bon = o["type"] == "Feature" and o["id"] == p["id"] == c["id"] and set(p) <= CLES and p["etat"] in ("decide", "propose")
+            bon &= isinstance(p["couche"], str) and len(json.dumps(p)) < 20_000
+            niveau = {"Point": 0, "LineString": 1, "Polygon": 2}[g["type"]]
+            points = g["coordinates"]
+            if niveau == 2:
+                bon &= all(len(a) >= 4 and a[0] == a[-1] for a in points)
+                points = [q for a in points for q in a]
+            points = points if niveau else [points]
+            bon &= len(points) >= (1, 2, 4)[niveau] and all(
+                len(q) == 2 and all(type(v) in (int, float) and math.isfinite(v) and abs(v) <= 6000 for v in q) for q in points)
+        except (KeyError, TypeError, AttributeError):
+            bon = False
+        if not bon:
+            raise Erreur(f"objet mal formé : {c['id']}")
+    return [{"id": c["id"], "apres": c["apres"]} for c in changements]
+
+
+PLAN = Plan()
+
+
+# --- Les fiches, lues dans le carnet au moment du clic ------------------------
+
+SANS_INTERET = ("À faire vérifier", "Déjà pris", "Ce qui manque", "Magies", "Ses conflits", "Où", "Lié à")
+
+
+def propre(t):
+    t = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", t)
+    return re.sub(r"[*`]+", "", t).strip()
+
+
+def lire_source(source):
+    """« fichier », « fichier#titre » ou « fichier#titre@ligne du tableau ». None si le carnet ne l'a pas (encore)."""
+    m = re.fullmatch(r"([0-9]{2}-[a-z-]+/[\w*/-]+\.md)(?:#([^@]+))?(?:@(.+))?", source)
+    fichier = next(iter(sorted(CARNET.glob(m[1]))), None) if m else None
+    if not fichier:
+        return None
+    lignes, titre, debut, niveau = fichier.read_text(encoding="utf-8").splitlines(), None, None, 0
+    for n, l in enumerate(lignes):
+        t = re.match(r"(#+) (.+)", l)
+        if t and (m[2] is None or t[2].strip() == m[2].strip()):
+            titre, debut, niveau = propre(t[2]), n + 1, len(t[1])
+            break
+    if debut is None:
+        return None
+    corps = []
+    for l in lignes[debut:]:
+        t = re.match(r"(#+) ", l)
+        if t and (m[2] is None or len(t[1]) <= niveau):
+            break
+        corps.append(l)
+    tableau = [[propre(c) for c in l.strip().strip("|").split("|")] for l in corps if l.startswith("|") and not re.match(r"\|[\s:|-]+$", l)]
+    if m[3]:
+        rang = next((r for r in tableau[1:] if m[3].lower() in r[0].lower()), None)
+        if not rang:
+            return None
+        titre, texte = f"{titre} : {rang[0]}", list(zip(tableau[0][1:], rang[1:]))
+    else:
+        puces = [re.match(r"- \*\*(.+?)\*\*(?: \((.+?)\))? : ?(.*)", l) for l in corps]
+        texte = [(propre(p[1]) + (f" ({propre(p[2])})" if p[2] else ""), propre(p[3])) for p in puces if p and p[3] and not p[1].startswith(SANS_INTERET)]
+        texte = texte or [(r[0], " ; ".join(c for c in r[1:] if c)) for r in tableau[1:]]
+        texte = texte or [("", propre(l)) for l in corps if l.strip() and l[0] not in "|#!-"]
+    return {"titre": titre, "fichier": str(fichier.relative_to(CARNET)), "lignes": [q for q in texte if q[1]][:7]}
+
+
+def fiche(sources):
+    lues = [(s, lire_source(s)) for s in sources if isinstance(s, str)]
+    return {"textes": [t for _, t in lues if t], "manque": [s for s, t in lues if not t]}
+
+
+# --- L'image ------------------------------------------------------------------
+
+UNE_IMAGE = threading.Lock()
+
+
+def faire_image():
+    with UNE_IMAGE:
+        nom = datetime.now().strftime("plan-%Y-%m-%d-%Hh%Mm%S")
+        travail = DOSSIER / "image-en-cours"
+        shutil.rmtree(travail, ignore_errors=True)
+        travail.mkdir()
+        with PLAN.verrou:
+            PLAN.lire()
+            shutil.copy(LOCAL, travail / "monde.geojson")
+        shutil.copy(PARTAGE / "relief.png", travail)
+        r = subprocess.run(["nice", "-n", "15", sys.executable, "-I", str(CODE / "dessiner_schema.py"), str(travail)],
+                           capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            print(r.stderr, file=sys.stderr, flush=True)
+            raise Erreur("le dessin a raté, voir serveur.log")
+        IMAGES.mkdir(exist_ok=True)
+        for genre in ("svg", "png"):
+            os.replace(travail / f"schema.{genre}", IMAGES / f"{nom}.{genre}")
+        return {"adresse": f"/images/{nom}.png", "fichier": str(IMAGES / f"{nom}.png")}
+
+
+# --- Le service ---------------------------------------------------------------
+
+def code():
+    """L'empreinte de la page : quand elle change, les pages ouvertes se rechargent seules."""
+    h = hashlib.sha256()
+    for m in [*MORCEAUX, "page/page.html", "apparence.json"]:
+        h.update((CODE / m).read_bytes())
+    return h.hexdigest()[:16]
+
+
+def page(jeton):
+    """Tout tient dans une seule réponse : la page ne peut pas se charger à moitié."""
+    lire = lambda m: (CODE / m).read_text(encoding="utf-8")
+    html = lire("page/page.html")
+    css = "\n".join(f"<style>{lire(m)}</style>" for m in MORCEAUX if m.endswith(".css"))
+    donnees = json.dumps(json.loads(lire("apparence.json")), ensure_ascii=False)
+    js = [f"window.APPARENCE = {donnees}; window.CODE = {json.dumps(code())};"] + [lire(m) for m in MORCEAUX if m.endswith(".js")]
+    js = "\n".join(f'<script nonce="{jeton}">{j.replace("</", "<" + chr(92) + "/") if n == 0 else j}</script>' for n, j in enumerate(js))
+    return html.replace("<!--STYLES-->", css).replace("<!--PROGRAMMES-->", js)
+
+
+class Demande(BaseHTTPRequestHandler):
+    protocol_version, timeout = "HTTP/1.1", 30
+
+    def repondre(self, code, corps=b"", genre="text/plain; charset=utf-8", jeton="aucun"):
+        if isinstance(corps, (dict, list)):
+            corps, genre = json.dumps(corps, ensure_ascii=False).encode(), "application/json; charset=utf-8"
+        elif isinstance(corps, str):
+            corps = corps.encode()
+        self.send_response(code)
+        for cle, valeur in {
+                "Content-Type": genre, "Content-Length": str(len(corps)), "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin",
+                "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{jeton}'; style-src 'unsafe-inline'; "
+                                           "img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}.items():
+            self.send_header(cle, valeur)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(corps)
+
+    def autorise(self):
+        """Refuse les autres sites : ni nom d'hôte détourné, ni page étrangère."""
+        hotes = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
+        origine = self.headers.get("Origin")
+        if self.headers.get("Host") in hotes and (origine is None or origine in {f"http://{h}" for h in hotes}):
+            return True
+        self.close_connection = True
+        self.repondre(403, "refusé")
+        return False
+
+    def do_GET(self):
+        if not self.autorise():
+            return
+        adresse = urlsplit(self.path)
+        chemin = unquote(adresse.path)
+        try:
+            if chemin == "/":
+                jeton = secrets.token_urlsafe(16)
+                return self.repondre(200, page(jeton), "text/html; charset=utf-8", jeton)
+            if chemin == "/api/sante":
+                return self.repondre(200, {"plan": str(DOSSIER)})
+            if chemin == "/api/version":
+                with PLAN.verrou:
+                    PLAN.lire()
+                    return self.repondre(200, {"version": PLAN.version(), "code": code()})
+            if chemin == "/api/plan":
+                with PLAN.verrou:
+                    PLAN.lire()
+                    return self.repondre(200, PLAN.resume() | {"objets": list(PLAN.objets.values()),
+                                                               "conflits": json.loads((PARTAGE / "conflits.json").read_text(encoding="utf-8"))})
+            if chemin == "/api/fiche":
+                return self.repondre(200, fiche(parse_qs(adresse.query).get("s", [])[:6]))
+            if chemin == "/relief.png":
+                return self.repondre(200, (PARTAGE / "relief.png").read_bytes(), "image/png")
+            if chemin == "/favicon.ico":
+                return self.repondre(204)
+            m = re.fullmatch(r"/images/(plan-[0-9hm-]+\.png)", chemin)
+            if m and (IMAGES / m[1]).is_file():
+                return self.repondre(200, (IMAGES / m[1]).read_bytes(), "image/png")
+        except (OSError, ValueError) as e:  # un fichier en cours de remplacement : la page redemandera
+            print(f"{chemin} : {e}", file=sys.stderr, flush=True)
+            return self.repondre(503, {"erreur": "le plan est en cours de mise à jour"})
+        self.repondre(404, "introuvable")
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        if not self.autorise():
+            return
+        try:
+            taille = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            taille = -1
+        if not 0 <= taille <= ENVOI_MAX or self.headers.get_content_type() != "application/json":
+            self.close_connection = True
+            return self.repondre(400, {"erreur": "demande refusée"})
+        brut = self.rfile.read(taille)
+        try:
+            if self.path == "/api/geste":
+                return self.repondre(200, PLAN.geste(json.loads(brut)))
+            if self.path == "/api/image":
+                return self.repondre(200, faire_image())
+            self.repondre(404, {"erreur": "introuvable"})
+        except (Erreur, ValueError, AttributeError) as e:
+            print(f"refus : {e} : {brut[:2000]!r}", file=sys.stderr, flush=True)
+            self.repondre(400, {"erreur": str(e)})
+        except Exception as e:  # disque plein, par exemple : la page garde le geste et réessaie
+            print(f"panne : {e!r}", file=sys.stderr, flush=True)
+            self.repondre(500, {"erreur": f"panne du plan : {e}"})
+
+    def log_request(self, code="-", size="-"):
+        if str(code) not in ("200", "204"):
+            super().log_request(code, size)
+
+
+# --- Commandes ----------------------------------------------------------------
+
+def preparer():
+    if DOSSIER.is_relative_to(DEPOT):
+        raise Erreur("PLAN_DOSSIER est dans le dépôt : ces modifications sont privées, choisis un dossier ailleurs")
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+
+
+def servir():
+    preparer()
+    gardien = os.getppid()
+
+    def suivre_le_gardien():
+        while os.getppid() == gardien:
+            time.sleep(5)
+        os._exit(0)
+    if "--garde" in sys.argv:
+        threading.Thread(target=suivre_le_gardien, daemon=True).start()
+    with ThreadingHTTPServer(("127.0.0.1", PORT), Demande) as serveur:
+        serveur.daemon_threads = True
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        serveur.serve_forever()
+
+
+def garder():
+    """Relance le service s'il tombe, ou s'il ne répond plus."""
+    PID.write_text(str(os.getpid()))
+    enfant = None
+
+    def finir(*_):
+        if enfant:
+            enfant.terminate()
+        PID.unlink(missing_ok=True)
+        sys.exit(0)
+    signal.signal(signal.SIGTERM, finir)
+    attente = 1
+    while True:
+        depart, muet = time.monotonic(), 0
+        enfant = subprocess.Popen([sys.executable, "-I", str(CODE / "plan"), "servir", "--garde"], stdin=subprocess.DEVNULL)
+        while enfant.poll() is None and muet < 3:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                enfant.wait(20)
+                break
+            try:
+                muet = 0 if tourne() else muet + 1
+            except Erreur:
+                muet += 1
+        if enfant.poll() is None:
+            enfant.kill()
+            enfant.wait()
+        attente = 1 if time.monotonic() - depart > 60 else min(attente * 2, 60)
+        print(f"{datetime.now():%d/%m %H:%M:%S} le service s'est arrêté (code {enfant.returncode}), relance dans {attente} s", file=sys.stderr, flush=True)
+        time.sleep(attente)
+
+
+def tourne():
+    """Vrai si NOTRE plan répond ; Erreur si le port est pris par autre chose."""
+    ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with ouvreur.open(f"http://127.0.0.1:{PORT}/api/sante", timeout=5) as r:
+            if json.load(r).get("plan") == str(DOSSIER):
+                return True
+    except urllib.error.HTTPError:
+        pass
+    except (urllib.error.URLError, OSError):
+        return False
+    except (ValueError, AttributeError):
+        pass
+    raise Erreur(f"le port {PORT} est pris par un autre programme")
+
+
+def notre_gardien():
+    try:
+        pid = int(PID.read_text())
+        commande = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+    except (OSError, ValueError):
+        return None
+    return pid if b"garder" in commande and any(c.endswith(b"plan_du_monde/plan") for c in commande) else None
+
+
+def demarrer():
+    preparer()
+    if tourne():
+        print(f"Déjà en marche : {ADRESSE}")
+        return
+    with open(SORTIES, "ab") as sorties:
+        subprocess.Popen([sys.executable, "-I", str(CODE / "plan"), "garder"], stdin=subprocess.DEVNULL,
+                         stdout=sorties, stderr=sorties, start_new_session=True, cwd=DOSSIER)
+    for _ in range(60):
+        time.sleep(0.2)
+        if tourne():
+            print(f"En marche : {ADRESSE}")
+            return
+    raise Erreur(f"le plan ne démarre pas, voir {SORTIES}")
+
+
+def arreter():
+    pid = notre_gardien()
+    if not pid:
+        print("Déjà arrêté.")
+        return
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(50):
+        if not Path(f"/proc/{pid}").exists():
+            break
+        time.sleep(0.1)
+    print("Arrêté.")
+
+
+def ouvrir():
+    demarrer()
+    for programme in ("wslview", "xdg-open", "explorer.exe"):
+        if shutil.which(programme):
+            subprocess.Popen([programme, ADRESSE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    print(f"Ouvre toi-même {ADRESSE}")
+
+
+def etat():
+    print(f"En marche : {ADRESSE}" if tourne() else "Arrêté.")
+    with PLAN.verrou:
+        PLAN.lire()
+        print(f"{len(PLAN.lignes)} geste(s) au journal, {len(PLAN.touches)} objet(s) modifié(s) : {LOCAL}")
+        for l in PLAN.lignes[-10:]:
+            print(f"  {l['heure'][:16].replace('T', ' ')}  {l['quoi']}")
+
+
+if __name__ == "__main__":
+    commandes = {f.__name__: f for f in (demarrer, ouvrir, etat, arreter, servir, garder)}
+    if len(sys.argv) < 2 or sys.argv[1] not in commandes:
+        sys.exit(__doc__)
+    try:
+        commandes[sys.argv[1]]()
+    except Erreur as e:
+        sys.exit(f"plan : {e}")
