@@ -43,7 +43,8 @@ func _lancer() -> void:
 func _les_ennemis() -> Array:
 	var fiches = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/pnjs.json"))
 	var liste: Array = fiches if fiches is Array else fiches.get("pnjs", [])
-	return liste.filter(func(p) -> bool: return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin"]) \
+	# Le fantôme du héros et ton ombre naissent d'un héros (fantome_combat.gd) : pas seuls ici.
+	return liste.filter(func(p) -> bool: return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin", "fantome"]) \
 		.map(func(p: Dictionary) -> String: return str(p["id"]))
 
 
@@ -103,12 +104,19 @@ func _essayer(id: String, facon: String) -> void:
 	var invite := _invite(ennemi) != null
 	var point := _point_de(ennemi)
 	var sous: Node3D = _scene.get_node("Dialogue").personnage_sous(point)
+	var butin: Node = _scene.get_node("ButinJoueur")
+	var etat := "pourquoi « %s », proposé %s, au travail %s, vise %d, sous %s, héros %d pv à %.1f m, signe « %s »" % [
+		_equarrisseur.pourquoi_pas(ennemi), _equarrisseur.propose() == ennemi, _equarrisseur.au_travail(),
+		butin.premier_sous(point), sous.name if sous != null else "rien", _donnees.personnage.obtenir_pv(),
+		ennemi.distance_bord(_joueur.global_position),
+		ennemi.get_node("SigneButin/Invite").text if ennemi.has_node("SigneButin/Invite") else "-"]
+	_recues.clear()
 	_clic_droit(point)
 	var marche: bool = _equarrisseur.au_travail() or _equarrisseur._choix != null
 	var attendu := _peau_attendue(id)
-	_verifier(not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi,
-		"%s, %s : invite %s, clic %s%s" % [id, facon, "oui" if invite else "non", "dépèce" if marche else "rien",
-			"" if sous != ennemi else ", le clic va encore au corps"])
+	var ok := not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi
+	_verifier(ok, "%s, %s : invite %s, clic %s%s" % [id, facon, "oui" if invite else "non", "dépèce" if marche else "rien",
+			"" if ok else " (%s ; journal : %s)" % [etat, " | ".join(_recues)]])
 	_equarrisseur.interrompre("essai")
 	_equarrisseur.fermer_le_choix("essai")
 	ennemi.free()
