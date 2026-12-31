@@ -862,6 +862,7 @@ Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois port
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| À la meurtrière, clic droit tenu : la caméra à tant de mètres devant le héros (0 : jamais) | 0.9 | 0.9 | `scripts/bdd/data/essai/reglages.json` |
 | Hauteur et épaisseur des murs (HM, EP, en m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py) | voir le fichier | voir le fichier | `outils/chateau_nord/murs.py` |
 | Place et taille des petites portes (PORTE_X, PORTE_L, PORTE_H, en m) | voir le fichier | voir le fichier | `outils/chateau_nord/murs.py` |
 | Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot) | voir le fichier | voir le fichier | `scenes/chateau_nord/cour.tscn` |
