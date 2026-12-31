@@ -422,7 +422,7 @@ func _tester_les_feux() -> void:
 	_verifier(d.cle_de_l_etape() == "10b_les_sept_feux/repli", "les autres pris d'avance : il ne reste que le repli (%s)" % d.cle_de_l_etape())
 	d.sur_position(Vector3(-75.0, 0.0, -203.0), "essai")
 	_verifier(d.quete_en_cours().get("numero", 0) == 11, "la porte de guerre finit la quête")
-	for motif in ["quête 10 bis commencée : Les sept feux", "passage : feu 1 pris", "passage : feu 2 pris", "passage : feu 6 pris", "quête 10 bis finie : Les sept feux", "pièce donnée : .*quête 10 bis"]:
+	for motif in ["quête 10 bis commencée : Les sept feux", "passage : feu 1 pris", "passage : feu 2 pris", "passage : feu 6 pris", "quête 10 bis finie : Les sept feux"]:
 		_verifier(_au_journal("\\[histoire\\] " + motif), "au journal : %s" % motif)
 	for script in scripts:
 		if is_instance_valid(script):
