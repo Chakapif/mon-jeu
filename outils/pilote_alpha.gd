@@ -104,6 +104,7 @@ var _quetes_finies: Array[int] = []
 var _derniere_mort := ""           # la dernière trace de mort du héros, au journal du jeu
 var _mort_en_cours := false        # la mort voulue (_mourir) : la carte se rouvre, c'est prévu
 var _fini_sur_mort := false
+var _vie_tenue := false
 var _dossier_images := ""         # où vont les images (planche=, ou photos= : la partie n'y change rien)
 var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
@@ -2046,8 +2047,14 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	if is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
 		var vers := _joueur.global_position - cible.global_position
 		_tricher("déplacement direct (plus de %d m)" % roundi(LOIN_M))
-		# Sans aide, posé plus loin : pas au milieu d'un camp d'ennemis.
-		await _teleporter(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * (30.0 if _sans_aide else 6.0))
+		# Posé plus loin s'il y a du monde là-bas (sans aide, toujours) : pas au milieu d'un camp
+		# d'ennemis ; et posé sur le sol, pas dans la butte (l'église est en haut).
+		var autour := 0
+		for e: Node in get_nodes_in_group("ennemis"):
+			if e is Node3D and (e as Node3D).is_inside_tree() and (e as Node3D).global_position.distance_to(cible.global_position) < 25.0:
+				autour += 1
+		var loin := 30.0 if _sans_aide else (25.0 if autour >= 3 else 6.0)
+		await _teleporter(_au_sol(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * loin))
 	var ecoule := 0.0
 	_touche(KEY_W, true)
 	while is_instance_valid(cible) and _distance(cible) > distance and not _fini_sur_mort and ecoule < limite:
@@ -2057,11 +2064,26 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		_pivot.rotation.y = atan2(-vers.x, -vers.z)
 		_pivot.aligner_le_heros()
 		await physics_frame
+		if roundi(ecoule * 60.0) % 6 == 0:
+			_tenir_la_vie()
 		ecoule += 1.0 / 60.0
 		_temps += 1.0 / 60.0
 	_touche(KEY_W, false)
 	await physics_frame
 	return is_instance_valid(cible) and _distance(cible) <= distance
+
+
+## L'aide de vie (dite au début) : sous la moitié, remise à plein, tout le temps, pas
+## seulement entre deux coups ; une volée de huit morts tue sinon en une seconde.
+func _tenir_la_vie() -> void:
+	if _sans_aide or _joueur == null or not is_instance_valid(_joueur) or _joueur_commun == null:
+		return
+	var p = _personnage()
+	if p.has_method("obtenir_pv_max") and p.obtenir_pv() < p.obtenir_pv_max() * 0.5:
+		if not _vie_tenue:
+			_vie_tenue = true
+			_tricher("vie remise à plein dès qu'elle passe sous la moitié")
+		_soigner()
 
 
 func _soigner() -> void:
@@ -2205,6 +2227,8 @@ func _attendre(secondes: float) -> void:
 			_veiller_la_vie()
 		if i % 15 == 0:
 			_voir_si_mort()
+		if i % 6 == 0:
+			_tenir_la_vie()
 	_temps += secondes
 
 
