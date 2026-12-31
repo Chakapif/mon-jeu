@@ -159,6 +159,7 @@
 	"dragon_nomme": false,
 	"rochers_roulants": false,
 	"lieu_orages": false,
+	"lieu_duelliste": false,
 	"lieu_sorcier": false,
 	"essai_garm": false,
 	"lieu_eglise_noire": false,

@@ -14,10 +14,13 @@ const MATIERES := {
 
 ## Les textures du jeu sur les pierres d'un modèle taillé par outils/taille_de_pierre.py.
 static func habiller(de: Node) -> void:
+	var faites := {}  # une seule matière pour tous les morceaux du même nom
 	for maille: MeshInstance3D in de.find_children("*", "MeshInstance3D", true, false):
 		for i in maille.mesh.get_surface_count():
 			var nom := maille.mesh.surface_get_material(i).resource_name
-			maille.set_surface_override_material(i, pierre(nom) if MATIERES.has(nom) else metal(nom))
+			if not faites.has(nom):
+				faites[nom] = pierre(nom) if MATIERES.has(nom) else metal(nom)
+			maille.set_surface_override_material(i, faites[nom])
 
 
 ## Les couleurs du modèle (mousse, eau, usure) multiplient la texture, posée sans coutures.

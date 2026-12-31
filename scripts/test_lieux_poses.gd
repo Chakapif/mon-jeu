@@ -12,6 +12,7 @@ const POSES := {
 	"RetourDuSorcier": "retour_du_sorcier",
 	"CercleDesOrages": "cercle_des_orages",
 	"EssaiGarm": "essai_garm",
+	"DuellisteDuPont": "duelliste_pont",
 }
 
 var _echecs := 0
