@@ -60,8 +60,9 @@ func _lancer() -> void:
 
 
 func _cartes() -> void:
-	for carte in ["jeu", "essai"]:
-		var chemin: String = Cartes.CARTES[carte]["scene"]
+	var scenes := {"jeu": Cartes.CARTES["jeu"]["scene"], "essai": Cartes.CARTES["essai"]["scene"]}
+	for carte: String in scenes:
+		var chemin: String = scenes[carte]
 		change_scene_to_file(chemin)
 		while current_scene == null or current_scene.scene_file_path != chemin:
 			await process_frame

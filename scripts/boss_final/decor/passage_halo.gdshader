@@ -16,5 +16,8 @@ void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	float r = length(p);
 	float souffle = 0.88 + 0.12 * sin(TIME * 0.7);
-	ALBEDO = teinte * force * souffle * mix(0.18, 1.0, loin) * pow(max(1.0 - r, 0.0), 2.2);
+	// La force passe par ALPHA, pas par ALBEDO : hors du rond, ALPHA vaut 0 et rien ne s'ajoute, quoi que
+	// l'image fasse ensuite aux couleurs. Avec un ALBEDO noir, le carré entier s'éclaircissait.
+	ALBEDO = teinte;
+	ALPHA = clamp(force * souffle * mix(0.18, 1.0, loin) * pow(max(1.0 - r, 0.0), 2.2), 0.0, 1.0);
 }

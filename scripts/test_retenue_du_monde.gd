@@ -10,6 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
+const ActeUnA := preload("res://scripts/histoire/acte1a/acte1a.gd")
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -74,6 +75,12 @@ func _une_scene(quete: String, etape: String) -> void:
 	var numero := quete.left(2).to_int()
 	_histoire._commande({"numero": numero})
 	await _images(10)
+	# Au village, être loin veut dire laisser l'enfant (village_vide.gd, « laisse_m ») : il faut y être.
+	if cle == "03_le_village_vide/plancher":
+		var village: Node3D = ActeUnA.ici(current_scene).village
+		var heros := get_first_node_in_group("joueur") as Node3D
+		heros.global_position = village.trappe.global_position + village.plancher.global_basis.z * 6.0 + Vector3.UP * 0.5
+		await _images(10)
 	for i in 12:
 		if _cle() == cle or _cle() == "":
 			break
