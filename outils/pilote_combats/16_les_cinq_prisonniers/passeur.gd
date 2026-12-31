@@ -16,6 +16,9 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const MARGE_M := 0.7           # sous le plus long saut de ce joueur, d'abord ; au-dessus, en dernier recours
 const TRACE_AU_PLUS_S := 1.0   # une route cherchée coûte cher : jamais à chaque image (045902)
 const PRES_M := 0.3
+const SAUT_SUR_M := 8.5        # celui-là, il le prend plutôt qu'un long détour au bord du vide
+const REFAIT_S := 1.5          # les îlots dérivent et s'enfoncent : à pied, la route se refait souvent
+const BORD_COUTE := 2.0        # par case au bord d'un trou
 const DEMI := 34               # cases, autour du milieu de la dalle
 
 
@@ -67,7 +70,8 @@ func aller(but: Vector3) -> bool:
 	if _repere == Vector3.INF or joueur.global_position.distance_to(_repere) > 0.8:
 		_repere = joueur.global_position
 		_bloque_a = _temps
-	if _route.is_empty() or _but.distance_to(but) > 1.0 or _temps - _bloque_a > 2.0:
+	var a_pied := _rang == 0 or _rang < _route.size() and _route[_rang].distance_to(_route[_rang - 1]) < 1.5
+	if _route.is_empty() or _but.distance_to(but) > 1.0 or _temps - _bloque_a > 2.0 or a_pied and _temps - _trace_a > REFAIT_S:
 		if _temps - _trace_a < TRACE_AU_PLUS_S:
 			_mains.arreter()
 			return false
@@ -87,6 +91,12 @@ func aller(but: Vector3) -> bool:
 	var suivante := _route[_rang]
 	var avant := _route[_rang - 1] if _rang > 0 else ici
 	if avant.distance_to(suivante) < 1.5 or _rang == 0:
+		# Le pas d'après porte-t-il encore ? L'îlot a pu bouger depuis (047503 : tombé en marchant).
+		var pas := ici.move_toward(suivante, 0.7)
+		if not _porte(pas) and ici.distance_to(suivante) > 0.4:
+			_mains.arreter()
+			_route.clear()
+			return false
 		_courir_vers(suivante)
 		return false
 	# Un trou : au bord, tourné vers l'autre, il saute.
@@ -156,6 +166,8 @@ func _tracer(ici: Vector2, but: Vector2) -> void:
 		route.add_point(numeros[case], milieu + Vector2(case))
 	for case: Vector2i in sol:
 		var plein := true
+		if [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].any(func(v: Vector2i) -> bool: return not sol.has(case + v)):
+			route.set_point_weight_scale(numeros[case], 1.0 + BORD_COUTE)
 		for vers: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
 			var autre := case + vers
 			if sol.has(autre) and (vers.x == 0 or vers.y == 0 or sol.has(case + Vector2i(vers.x, 0)) and sol.has(case + Vector2i(0, vers.y))):
@@ -170,7 +182,7 @@ func _tracer(ici: Vector2, but: Vector2) -> void:
 		return
 	var saut := OutilsJoueur.plus_long_saut(_mains.joueur())
 	var avant := 0.0
-	for portee: float in [0.0, saut - MARGE_M, saut + MARGE_M]:
+	for portee: float in [minf(SAUT_SUR_M, saut - MARGE_M), saut - MARGE_M, saut + MARGE_M]:
 		if portee > 0.0:
 			for i in bords.size():
 				for j in range(i + 1, bords.size()):
