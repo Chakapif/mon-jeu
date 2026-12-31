@@ -87,7 +87,7 @@
 			"modele": "res://assets/objets/anneau_elfique.glb"
 		},
 		"pierre": {
-			"modele": "res://assets/objets/pierre.glb"
+			"modele": "res://assets/objets/pierre_de_rocher.glb"
 		},
 		"longue_vue": {
 			"modele": "res://assets/objets/longue_vue.glb"

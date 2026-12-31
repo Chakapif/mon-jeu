@@ -1,7 +1,8 @@
 # objets.py (Blender) modeles.json famille sortie_dossier : les remplaçants d'objets peints (tonneau, caisse…), pris d'un modèle
 # Poly Haven, avec leurs images. Chaque modèle : « source » (glTF), « copies » (décalage x, y, z en m du modèle d'origine et
 # cap en degrés, pour en empiler plusieurs), « triangles » au plus par copie, et la boîte de l'ancien (« min », « max »,
-# repère du jeu) que le remplaçant remplit, sans s'étirer de plus de « etirement_max » d'un axe à l'autre.
+# repère du jeu) que le remplaçant remplit, sans s'étirer de plus de « etirement_max » d'un axe à l'autre. « piece » : ne garder
+# que cette maille, avec « uv » (son carré sur la planche d'images) et « images » (ce carré, recadré par recadre.py).
 # blender -b -P objets.py -- modeles.json marchands sortie
 import bpy, json, math, os, sys
 import numpy as np
@@ -12,9 +13,26 @@ os.makedirs(SORTIE, exist_ok=True)
 def faire(nom, r):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.expandvars(r['source']), merge_vertices=True)
+    if 'piece' in r:  # une seule pièce d'un modèle qui en a plusieurs sur une planche d'images
+        for p in [p for p in bpy.data.objects if p.type == 'MESH' and p.name != r['piece']]:
+            bpy.data.objects.remove(p)
+        u0, v0, u1, v1 = r['uv']  # son carré sur la planche, en UV de Blender ; « images » : ce carré, recadré par recadre.py
+        for d in bpy.data.objects[r['piece']].data.uv_layers.active.data:
+            d.uv = ((d.uv[0] - u0) / (u1 - u0), (d.uv[1] - v0) / (v1 - v0))
+        for m in bpy.data.materials:
+            for n in (m.node_tree.nodes if m.node_tree else []):
+                if n.type == 'TEX_IMAGE' and n.image:
+                    for fichier in (os.path.basename(n.image.filepath), n.image.name):
+                        nouveau = os.path.join(os.path.expandvars(r['images']), fichier)
+                        if fichier and os.path.isfile(nouveau):
+                            espace = n.image.colorspace_settings.name
+                            n.image = bpy.data.images.load(nouveau); n.image.colorspace_settings.name = espace
+                            break
     parts = [o for o in bpy.data.objects if o.type == 'MESH']
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')  # les nœuds au-dessus (le glTF de Sketchfab est tourné)
     bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     n0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -30,7 +48,7 @@ def faire(nom, r):
     for i, (x, y, z, cap) in enumerate(r.get('copies', [[0, 0, 0, 0]])):
         c = o if i == 0 else o.copy()
         if i: c.data = o.data; bpy.context.collection.objects.link(c)
-        c.location = (x, -z, y); c.rotation_euler = (0, 0, math.radians(cap))  # repère de Blender : z en haut
+        c.rotation_mode = 'XYZ'; c.location = (x, -z, y); c.rotation_euler = (0, 0, math.radians(cap))  # repère de Blender : z en haut
         if i: copies.append(c)
     bpy.ops.object.select_all(action='DESELECT')
     for c in copies: c.select_set(True)

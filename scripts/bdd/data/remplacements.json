@@ -24,6 +24,14 @@
 				"res://assets/quaternius/marchands/caisse.glb": "res://assets/objets/caisse.glb"
 			}
 		},
+		"pierres": {
+			"source": "Sketchfab, Rocks (4 pieces), Kathrin&Christian (CC-BY 4.0) : une des quatre",
+			"_": "« au_sol » : l'objet d'objets.json que les objets réalistes posent par terre avec le nouveau (« au_sol » de objets_realistes.json).",
+			"au_sol": "pierre",
+			"modeles": {
+				"res://assets/objets/pierre.glb": "res://assets/objets/pierre_de_rocher.glb"
+			}
+		},
 		"cloches": {
 			"source": "déjà dans le jeu : objets/cloche_de_bronze.glb",
 			"_": "« deja_dans_le_jeu » : le remplaçant est déjà validé ailleurs, sa taille et ses triangles ne se comparent pas. « scripts » : ils chargent l'ancien par Remplacements.chemin().",
