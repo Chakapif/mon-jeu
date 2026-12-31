@@ -55,6 +55,9 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
+const Etalement := preload("res://scripts/etalement.gd")
+## Au plus, en images de physique, l'attente des lieux qui se posent après le héros.
+const LIEUX_A_POSER_MAX := 3600
 const FormesGardees := preload("res://scripts/formes_gardees.gd")
 const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
 
@@ -545,7 +548,7 @@ func suivre(corps: CharacterBody3D) -> void:
 			else:
 				push_warning("sauvegarde.gd : position enregistrée invalide %s, rien où tenir debout autour, retour au départ" % _position_relue)
 		if abri != null:
-			_verifier_la_place.call_deferred(corps, abri, corps.global_position)
+			_verifier_la_place.call_deferred(corps, abri, corps.global_position, _position_relue)
 		_position_relue = null
 	_corps = corps
 	corps.tree_exiting.connect(_quitter_partie, CONNECT_ONE_SHOT)
@@ -576,13 +579,26 @@ func suivre_le_batiment(dedans: Callable, ecart: Vector3) -> void:
 # Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).
 # Protégé en attendant, le héros est déplacé s'il y en a trop près.
 # [param place] : là où il vient d'être posé ; une maison qui se monte autour de lui l'en écarte.
-func _verifier_la_place(corps: CharacterBody3D, abri: Node, place: Vector3) -> void:
+# [param relue] : la place écrite. Elle peut être sur un lieu qui se pose après lui (le haut du phare) : on attend
+# que tous soient là (etalement.gd), et si on y tient debout, c'est là qu'il va.
+func _verifier_la_place(corps: CharacterBody3D, abri: Node, place: Vector3, relue: Vector3) -> void:
 	var voulue := _ou_il_volait
 	_ou_il_volait = Vector3.INF
 	for i in 5:
 		await get_tree().physics_frame
+	var attendu := 0
+	while Etalement.en_attente() > 0 and attendu < LIEUX_A_POSER_MAX:
+		attendu += 1
+		await get_tree().physics_frame
+	if attendu > 0:
+		for i in 2:  # la collision du dernier posé
+			await get_tree().physics_frame
 	if is_instance_valid(corps) and corps.is_inside_tree() and is_instance_valid(abri):
-		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else place)
+		if voulue.is_finite():
+			place = voulue
+		elif abri.pourquoi_pas_sur(corps, relue) == "":
+			place = relue
+		abri.mettre_a_l_abri(corps, place)
 
 
 ## Vrai s'il y a du sol sous [param position] et que le décor n'y enferme pas.
