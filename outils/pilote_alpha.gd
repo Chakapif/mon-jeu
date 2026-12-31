@@ -829,6 +829,11 @@ func _jouer_l_histoire() -> void:
 				der = _histoire.deroulement
 				if der.situation(fiche) != "en_cours":
 					break
+			if _traversee != "" and not _a_terre and not _fini and numero != 11 and _sur_une_autre_carte():
+				await _attendre_le_retour_de_la_gorge()
+				der = _histoire.deroulement
+				if der.situation(fiche) != "en_cours":
+					break
 			var etape: Dictionary = der.etape_en_cours()
 			if _reprendre and not _fini and not _a_terre:
 				_reprendre = false  # une erreur du pilote entre deux étapes : celle-ci commence propre
@@ -965,7 +970,8 @@ func _jouer_l_histoire() -> void:
 					_finir_la_ligne(ligne, debut)
 					continue
 			await _reparler_a_maelle(ligne)
-			await _quitter_et_revenir(ligne)
+			if _traversee == "":
+				await _quitter_et_revenir(ligne)  # en traversée, la partie reste d'un seul tenant : rouvrir déplaçait le héros (quêtes 1, 6 et 11)
 			der = _histoire.deroulement if is_instance_valid(_histoire) else root.get_node("Histoire").deroulement
 		_finir_la_ligne(ligne, debut)
 		if arret != "" and _sauter_calees and _traversee == "" and numero < 18:
@@ -2067,9 +2073,31 @@ func _coffre_de_l_aube(der, cle: String) -> String:
 		await _attendre(1.0)
 	if coffre == null or der.cle_de_l_etape() != cle:
 		return "coffre de l'aube : aucun ici"
-	await _aller_vers(coffre, 2.0, 90.0)
+	await _vider_le_coffre_de_l_aube(coffre)
+	return "coffre de l'aube, %s" % ("vidé" if der.cle_de_l_etape() != cle else "PAS vidé")
+
+
+## La 11 finie, le jeu ramène le héros sur sa carte (graver.gd, « rentrer_s »), une fois le coffre vidé ou
+## au bout de trois minutes. Il prend sa pièce si le coffre est là, puis il attend.
+func _attendre_le_retour_de_la_gorge() -> void:
+	var depuis := _temps
+	_noter("la quête 11 est finie, il est encore dans la gorge : il attend que le jeu le ramène")
+	while _temps - depuis < 240.0 and not _fini_sur_mort and _heros_la() and current_scene == _scene:
+		var coffre := root.find_child("CoffreDeLAube", true, false) as Node3D
+		if coffre != null and coffre.get("_vide") == false and _temps - depuis < 120.0:
+			await _vider_le_coffre_de_l_aube(coffre)
+		if _heros_la():
+			await _se_defendre(null)
+		await _attendre(1.0)
+	if not _fini_sur_mort and not _a_terre:
+		_noter("ramené au bout de %d s" % roundi(_temps - depuis) if current_scene != _scene or not _heros_la() else "PAS ramené en %d s" % roundi(_temps - depuis))
+		await _prendre_la_nouvelle_carte()
+
+
+func _vider_le_coffre_de_l_aube(coffre: Node3D) -> void:
+	await _aller_vers(coffre, 2.0, 60.0)
 	for fois in 4:
-		if der.cle_de_l_etape() != cle or _fini_sur_mort or not is_instance_valid(coffre):
+		if _fini_sur_mort or not _heros_la() or not is_instance_valid(coffre) or coffre.get("_vide") == true:
 			break
 		if not coffre.fenetre.est_ouverte():
 			await _appuyer(KEY_F)
@@ -2087,7 +2115,6 @@ func _coffre_de_l_aube(der, cle: String) -> String:
 		if not prendre.disabled:
 			await _clic(prendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 			await _attendre(1.0)
-	return "coffre de l'aube, %s" % ("vidé" if der.cle_de_l_etape() != cle else "PAS vidé")
 
 
 ## Où se passe l'étape : son « lieu », son personnage, le donneur de la quête, ou le repère de
