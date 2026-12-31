@@ -8,7 +8,9 @@ copie=$1; shift
 for a; do case "$a" in -f|--force*|--mirror|--delete|-d|--no-verify) echo "envoyer : $a n'est pas permis ici" >&2; exit 2;; esac; done
 branche=$(git -C "$copie" branch --show-current)
 [ -n "$branche" ] && [ "$branche" != main ] || { echo "envoyer : il faut une branche à soi, pas main" >&2; exit 2; }
-(cd "$copie" && python3 -I "$ici/../depot/verifier_prive.py" --depuis origin/main) || { echo "envoyer : rien n'est parti" >&2; exit 1; }
+# Une branche de l'alpha se compare à alpha : comparée à main, elle répondrait de fichiers déjà publics qui ne sont pas à elle.
+case "$branche" in chantier-alpha-*) base=origin/alpha;; *) base=origin/main;; esac
+(cd "$copie" && python3 -I "$ici/../depot/verifier_prive.py" --depuis "$base") || { echo "envoyer : rien n'est parti" >&2; exit 1; }
 mkdir -p "$MON_JEU_CACHE"
 exec 9>"$MON_JEU_CACHE/envoi.verrou"
 flock -w 1800 9 || { echo "envoyer : un autre envoi dure depuis une demi-heure" >&2; exit 75; }
