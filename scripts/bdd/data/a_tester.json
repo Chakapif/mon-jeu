@@ -516,10 +516,16 @@
 					"trace": "\\[château\\] réparé : (le mur|la tour du mur)"
 				},
 				{
-					"id": "breche_laissee",
-					"texte": "Quête 12 : laisser le mur fendu, par le labyrinthe",
+					"id": "breche_obligatoire",
+					"texte": "Quête 12 : le mur fendu attend, porte prise ou non",
 					"commande": "/histoire 12 breche",
-					"trace": "\\[histoire\\] étape breche : laissé"
+					"trace": "\\[château\\] réparé : (le mur|la tour du mur)"
+				},
+				{
+					"id": "oeuf_oublie",
+					"texte": "Quête 15 : l'œuf, repris au lac s'il est oublié",
+					"commande": "/histoire 15 oeuf",
+					"trace": "\\[œuf de dragon\\] étape : couve"
 				},
 				{
 					"id": "talos",
