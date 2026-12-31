@@ -1,0 +1,24 @@
+{
+	"_": "La boule de fumée de la Dispersion du Tisseombre (scripts/boule_de_fumee.gd) : le héros entier disparaît, il ne reste qu'une fumée sombre et violette, sans forme, qui le suit et traîne un peu. Choix provisoire.",
+	"_cles": {
+		"hauteur_m": "où est le milieu de la boule, au-dessus de ses pieds",
+		"rayon_m": "d'où partent les bouffées autour de ce milieu",
+		"nombre, vie_s, taille_m": "combien de bouffées à la fois, leur vie, leur taille (au moins, au plus)",
+		"suit": "la part de sa vitesse qu'elles gardent : 1, elles restent sur lui ; 0, elles restent sur place",
+		"roule, resserre": "combien elles tournent autour du milieu, et combien elles y reviennent",
+		"teintes": "les deux bouts : chaque bouffée prend une teinte entre les deux",
+		"opacite": "de 0 à 1",
+		"bouffee": "l'entrée et la sortie : combien de bouffées d'un coup, leur vie, leur vitesse"
+	},
+	"hauteur_m": 0.9,
+	"rayon_m": 0.32,
+	"nombre": 28,
+	"vie_s": 1.1,
+	"taille_m": [0.55, 0.95],
+	"suit": 0.75,
+	"roule": 1.2,
+	"resserre": 0.9,
+	"teintes": ["#1b0d29", "#6a3c9c"],
+	"opacite": 0.9,
+	"bouffee": {"nombre": 22, "vie_s": 0.45, "vitesse_m_s": 2.2}
+}

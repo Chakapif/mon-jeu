@@ -7,8 +7,7 @@ extends Node
 ## jamais de lumière. Tout est sur lui, sur sa cible, ou un fil entre les deux.
 ## Coût tenu : FILS rubans au plus (un dessin chacun), FUMEES petites bouffées collées au
 ## corps, et un passage de plus sur son corps pendant la forme.
-## Dispersion : il se fond dans une brume noire et violette. Une bouffée qui s'ouvre à
-## l'entrée et à la sortie, une brume épaisse tout le temps, et son corps presque mangé.
+## Dispersion : il n'est plus qu'une boule de fumée sombre et violette (boule_de_fumee.gd).
 ## Deux teintes : le noir se lit de jour, le violet pâle de nuit.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
@@ -17,6 +16,7 @@ const Robe := preload("res://scripts/robe_tisseombre.gd")
 const CORPS := preload("res://scripts/corps_ombre.gdshader")
 const DOUCE := preload("res://scripts/particule_douce.gdshader")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
+const BouleDeFumee := preload("res://scripts/boule_de_fumee.gd")
 const FILS := 6
 const FUMEES := 14            # dans la forme ; autant de plus pendant L'Abandon
 const FUMEES_MAUDIT := 5      # sur chaque ennemi rongé
@@ -61,8 +61,7 @@ func _ready() -> void:
 	_robe = Robe.poser(_joueur, Tisseombre.reglages()["robe"], Color(str(_couleurs["coeur"])))
 	for i in 2:
 		_fumees.append(_fumee(_joueur, FUMEES))
-	for teinte: String in ["coeur", "veine"]:
-		_brume.append(_nuee(BRUME, teinte, false))
+	add_child(BouleDeFumee.new(_regles, _joueur))  # Dispersion : il n'est plus qu'une fumée
 	_regles.etat_change.connect(_sur_etat)
 	_regles.dispersion.connect(_sur_dispersion)
 	_regles.maudit.connect(_sur_maudit)
@@ -156,13 +155,8 @@ func _fumee(sur: Node3D, nombre: int) -> CPUParticles3D:
 
 # --- Dispersion -----------------------------------------------------------------------
 
+# Le corps devient fumée : boule_de_fumee.gd. Ici, seulement son voile, s'il reste dans la forme.
 func _sur_dispersion(oui: bool) -> void:
-	for teinte: String in ["coeur", "veine"]:
-		var bouffee := _nuee(BOUFFEE, teinte, true)
-		bouffee.finished.connect(bouffee.queue_free)
-		bouffee.emitting = true
-	for brume: CPUParticles3D in _brume:
-		brume.emitting = oui
 	if oui and _habilles.is_empty():
 		_habiller()
 	elif not oui and not _regles.en_forme():
