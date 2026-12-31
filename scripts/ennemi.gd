@@ -515,9 +515,10 @@ func _physics_process(delta: float) -> void:
 
 	_trouver_le_joueur()
 
-	# La distance seule décide, jamais ce que voit la caméra.
+	# La distance seule décide, jamais ce que voit la caméra. Un ennemi de vague (« marche ») ne
+	# dort jamais : il a un but, et posé au repos loin du héros, il n'y partirait plus.
 	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
-		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.rayon_actif()
+		and marche == null and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.rayon_actif()
 	lecteur.active = not endormi
 	if endormi or _tranquille() and Engine.get_physics_frames() % VEILLE != _tour_de_veille:
 		return
