@@ -11,7 +11,9 @@ extends AnimatableBody3D
 
 const Calques := preload("res://scripts/calques.gd")
 const MODELE := "res://assets/navire_fantome/navire.glb"
-const CLOCHE := preload("res://assets/quaternius/chateau/cloche.glb")
+## La cloche de bronze, à la place de l'ancienne (quaternius/chateau/cloche.glb) : son origine est à l'axe.
+const CLOCHE := preload("res://assets/objets/cloche_de_bronze.glb")
+const CLOCHE_ECHELLE := 0.64  # la hauteur de l'ancienne, 0,73 m
 const VOILE := preload("res://scripts/navire/voile_dechiree.gdshader")
 const LOIN_M := 90.0
 const FONDU_M := 6.0
@@ -214,7 +216,8 @@ func poser_la_cloche(fiche: Dictionary) -> void:
 	_cloche.position = Vector3(fiche["place"][0], fiche["place"][1], fiche["place"][2])
 	add_child(_cloche)
 	var bronze: Node3D = CLOCHE.instantiate()
-	bronze.position.y = -0.73
+	bronze.scale = Vector3.ONE * CLOCHE_ECHELLE
+	get_node("/root/Debug").noter("objets", "Cloche du navire : modèle %s (remplace quaternius/chateau/cloche.glb)" % CLOCHE.resource_path.get_file())
 	var terni := StandardMaterial3D.new()
 	terni.albedo_color = Color(0.13, 0.15, 0.12)
 	terni.metallic = 0.6

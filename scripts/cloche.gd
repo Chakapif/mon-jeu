@@ -6,7 +6,8 @@ extends Node3D
 ## est allumé, aux mêmes cotes et avec la même collision. sonner() la fait balancer. Son évènement
 ## sonore est un réglage, vide tant que le son n'est pas fourni.
 
-const MODELE := preload("res://assets/quaternius/chateau/cloche.glb")
+## L'ancienne cloche (quaternius/chateau/cloche.glb) est remplacée : la cloche de bronze, même sans les objets réalistes.
+const MODELE := preload("res://assets/objets/cloche_de_bronze.glb")
 const BOIS := preload("res://assets/quaternius/maison-modulaire/T_WoodTrim_BaseColor.png")
 const Calques := preload("res://scripts/calques.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
@@ -37,9 +38,8 @@ func _ready() -> void:
 		cloche = ObjetsRealistes.decor("cloche")  # son origine est à l'axe
 		get_node("/root/Debug").noter("objets", "Cloche : modèle %s" % cloche.scene_file_path.get_file())
 	else:
-		cloche = MODELE.instantiate()
-		cloche.scale = Vector3.ONE * ECHELLE
-		cloche.position.y = -0.73 * ECHELLE
+		cloche = MODELE.instantiate()  # son origine est à l'axe, à la taille de l'ancienne agrandie de ECHELLE
+		get_node("/root/Debug").noter("objets", "Cloche : modèle %s (remplace quaternius/chateau/cloche.glb)" % MODELE.resource_path.get_file())
 	_battant.add_child(cloche)
 
 
