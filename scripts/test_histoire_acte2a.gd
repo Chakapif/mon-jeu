@@ -171,7 +171,7 @@ func _quete_7() -> void:
 # La bête qui a brisé sa chaîne, au-delà de l'arène (en_chemin.gd) : abattue, l'étape est faite.
 func _la_bete_d_aldric() -> void:
 	_verifier(_etape() == "elephant", "Aldric parle de sa bête : l'étape de l'éléphant (%s)" % _etape())
-	_verifier(_a_vu("dit : aldric : Une de mes bêtes"), "au journal : sa bête a brisé sa chaîne")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : aldric : Une de mes bêtes"), 3.0), "au journal : sa bête a brisé sa chaîne")
 	var betes := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get("donnees") is Dictionary and str(e.donnees.get("id", "")) == "elephant_guerre" and e.est_vivant())
 	_verifier(not betes.is_empty(), "la bête est sur la carte, vivante (%d)" % betes.size())
