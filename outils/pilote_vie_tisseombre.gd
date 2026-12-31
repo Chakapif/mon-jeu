@@ -5,6 +5,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://outils/pilote_vie_tisseombre.gd
 ##   ... -- fois=5 s=90    : manches par cas, secondes au plus par manche
+##   ... -- forme          : chaque cas aussi en entrant dans la forme du Vide dès qu'il peut
 ##
 ## Le vrai héros, ses vraies recharges et sa vraie mana ; des ennemis qui frappent. Il maudit
 ## chaque ennemi qui ne l'est pas, lance Dernier mot dès qu'il est prêt (il en paie le prix
@@ -25,6 +26,8 @@ var _t: Node
 var _fois := 5
 var _duree := 90.0
 var _rendu := 0
+var _faits := 0
+var _forme := false
 
 
 func _initialize() -> void:
@@ -37,6 +40,8 @@ func _lancer() -> void:
 			_fois = int(mot.substr(5))
 		elif mot.begins_with("s="):
 			_duree = float(mot.substr(2))
+		elif mot == "forme":
+			_forme = true
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	root.add_child(_banc)
@@ -50,9 +55,18 @@ func _lancer() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void:
 		if l.begins_with("[tisseombre] la malédiction le nourrit : +"):
 			_rendu += int(l.get_slice("+", 1).get_slice(" ", 0)))
+	_donnees.coup_donne.connect(func(_c: Node3D, _s: String, _v: int, pris: int, _e: String, _cr: bool) -> void:
+		_faits += pris)
 	var voulue: float = Tisseombre.reglages()["malediction"]["vie_rendue"]
 	print("=== La vie rendue, %d manches par cas, %d s au plus, niveau %d ===" % [_fois, roundi(_duree), NIVEAU])
+	var cas_joues: Array = []
 	for cas: String in CAS:
+		cas_joues.append([cas, false])
+		if _forme:
+			cas_joues.append([cas, true])
+	for joue: Array in cas_joues:
+		var cas: String = joue[0]
+		var avec_forme: bool = joue[1]
 		for part: float in [0.0, voulue]:
 			Tisseombre.reglages()["malediction"]["vie_rendue"] = part
 			var morts := 0
@@ -60,22 +74,24 @@ func _lancer() -> void:
 			var rendu_s := 0.0
 			var tenu := 0.0
 			var finies := 0
+			var faits_s := 0.0
 			for i in _fois:
-				var r: Dictionary = await _manche(CAS[cas], i)
+				var r: Dictionary = await _manche(CAS[cas], i, avec_forme)
+				faits_s += r["faits"] / maxf(r["temps"], 1.0)
 				morts += int(r["mort"])
 				finies += int(r["fini"])
 				plus_bas = minf(plus_bas, r["plus_bas"])
 				rendu_s += r["rendu"] / maxf(r["temps"], 1.0)
 				tenu += r["temps"]
 				print("  %s, vie rendue %d %%, manche %d : %s" % [cas, roundi(part * 100.0), i + 1, r])
-			print("CHIFFRES VIE : %s, vie rendue %d %% : %.1f de vie rendue par s, vie la plus basse %d %%, %d mort(s) sur %d, %d gagnée(s), %.0f s en moyenne" % [
-				cas, roundi(part * 100.0), rendu_s / _fois, roundi(plus_bas * 100.0), morts, _fois, finies, tenu / _fois])
+			print("CHIFFRES VIE : %s%s, vie rendue %d %% : %.1f de vie rendue par s, %.0f dégâts par s, vie la plus basse %d %%, %d mort(s) sur %d, %d gagnée(s), %.0f s en moyenne" % [
+				cas, ", forme du Vide" if avec_forme else "", roundi(part * 100.0), rendu_s / _fois, faits_s / _fois, roundi(plus_bas * 100.0), morts, _fois, finies, tenu / _fois])
 	Tisseombre.reglages()["malediction"]["vie_rendue"] = voulue
 	print("=== fini ===")
 	quit()
 
 
-func _manche(combien: int, graine: int) -> Dictionary:
+func _manche(combien: int, graine: int, avec_forme := false) -> Dictionary:
 	_facons.rendre()
 	await _banc.vider("baton")
 	seed(1000 + graine * 7 + combien)
@@ -96,6 +112,7 @@ func _manche(combien: int, graine: int) -> Dictionary:
 	await physics_frame
 	p.restaurer_tout()
 	_rendu = 0
+	_faits = 0
 	var temps := 0.0
 	var plus_bas := 1.0
 	var mort := false
@@ -113,6 +130,10 @@ func _manche(combien: int, graine: int) -> Dictionary:
 			break
 		if _combat.en_action():
 			continue
+		var p_mana := float(p.obtenir_mana()) / maxi(p.obtenir_mana_max(), 1)
+		if avec_forme and _t.etat == Tisseombre.Etat.HORS and p_mana >= 0.95 and _combat.recharge_restante(Tisseombre.FORME) == 0.0:
+			if _combat.lancer(Tisseombre.FORME):
+				continue
 		var heros: Vector3 = _banc.joueur.global_position
 		vivants.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 			return a.global_position.distance_to(heros) < b.global_position.distance_to(heros))
@@ -125,7 +146,7 @@ func _manche(combien: int, graine: int) -> Dictionary:
 		for id: String in [Tisseombre.DERNIER_MOT, Tisseombre.TRAIT]:
 			if _combat.recharge_restante(id) == 0.0 and _combat.lancer(id):
 				break
-	var r := {"mort": mort, "fini": fini, "temps": snappedf(temps, 0.1), "plus_bas": snappedf(plus_bas, 0.01), "rendu": _rendu}
+	var r := {"mort": mort, "fini": fini, "temps": snappedf(temps, 0.1), "plus_bas": snappedf(plus_bas, 0.01), "rendu": _rendu, "faits": _faits}
 	if mort:
 		for i in 1200:
 			await physics_frame
