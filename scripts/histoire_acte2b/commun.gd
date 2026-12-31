@@ -74,6 +74,25 @@ func en_cours(id_etape: String) -> bool:
 		and str(deroulement.etape_en_cours().get("id", "")) == id_etape
 
 
+## Le siège en deux temps, s'il est sur la carte, ne part pas vers la gorge tant que [param cle] le
+## retient (siege_deux_temps.gd).
+func retenir_le_siege(cle: String, raison: String) -> void:
+	var siege := _siege_en_deux_temps()
+	if siege != null:
+		siege.retenir_le_depart(cle, raison)
+
+
+func liberer_le_siege(cle: String) -> void:
+	var siege := _siege_en_deux_temps()
+	if siege != null:
+		siege.liberer_le_depart(cle)
+
+
+func _siege_en_deux_temps() -> Node:
+	var siege := get_tree().get_first_node_in_group(&"siege_deux_temps") if is_inside_tree() else null
+	return siege if siege != null and siege.has_method("retenir_le_depart") else null
+
+
 func noter(message: String) -> void:
 	get_node("/root/Debug").noter("histoire", message)
 

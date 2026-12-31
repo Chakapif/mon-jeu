@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**146 choses : 89 sur le chemin de l'histoire, 26 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 92 sur le chemin de l'histoire, 23 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -12,7 +12,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | La carte d'essai (le monde de l'histoire) | 1 | dans l'histoire | dès la partie neuve — Accueil, puis partie neuve. |  |
 | Le grand siège (la gorge) | 11 | dans l'histoire | par la quête 11 — La quête 11 y emmène et ramène le héros à l'aube. |  |
-| Les terres du Nord, collées à la carte |  | à mettre dans l'histoire | à pied — La porte du Nord de la muraille, à la porte de guerre (quête 10). L'histoire ne dit pas qu'on y entre. | Une étape dans une quête : voir le tableau de l'histoire. |
+| Les terres du Nord, collées à la carte | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par la porte de guerre et le défilé. |  |
 | La carte de jeu, par le train | 3 — halte : le train y mène ; la quête attend au retour | dans l'histoire | par la quête 3 — La gare au sud-est du château ; un autre personnage. |  |
 | La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
 | Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
@@ -60,7 +60,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le tremplin du grand chemin (planer jusqu'à la cour) | 1 — souffle : de la route, il lance le héros vers la suite | dans l'histoire | par la quête 1 — Au bord du grand chemin, dix secondes après le départ. |  |
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
 | Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
-| Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
+| Les deux reines voilées du Nord | 11 — defile | dans l'histoire | par la quête 11 — Au gué, entre les deux reines. |  |
 | Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
 | Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
@@ -176,7 +176,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu | 3 — halte : le chauffeur propose le départ, au clic suivant | dans l'histoire | par la quête 3 |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
-| La porte du Nord, vers les terres du Nord |  | à mettre dans l'histoire | à pied |  |
+| La porte du Nord, vers les terres du Nord | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par elle. |  |
 
 ## Scènes
 
