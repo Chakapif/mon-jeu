@@ -121,14 +121,18 @@ func _tenir_seuls() -> Dictionary:
 	poste.dresser(200)
 	var depuis := _lignes.size()
 	var debut: float = _nuit.heure
-	while not poste.est_pris and _nuit.heure < debut + 300.0:
+	var tenu_s := 0.0
+	# Le poste débordé, ils peuvent enfoncer la grande porte par-dedans : la nuit repart, et ce poste n'existe plus.
+	while is_instance_valid(poste) and not poste.est_pris and _nuit.heure < debut + 300.0:
+		tenu_s = _nuit.heure - debut
 		await _images(30)
 		_nuit._attente_echelle = 100000.0
 		root.get_node("Joueur").personnage.restaurer_tout()
 	var lignes := _lignes.slice(depuis)
-	var compte := {"s": _nuit.heure - debut, "lances": 0, "tues": 0, "tombes": 0,
+	var pris: bool = not is_instance_valid(poste) or poste.est_pris
+	var compte := {"s": tenu_s, "lances": 0, "tues": 0, "tombes": 0,
 		"renforts": lignes.filter(func(l: String) -> bool: return "un renfort monte" in l).size(),
-		"arrives": poste.defenseurs.filter(func(h: Node3D) -> bool: return h.has_method("monter_a") and h.etat != h.Etat.COURT and h.global_position.distance_to(poste.global_position) < 8.0 and h.place.distance_to(h.global_position) < 0.5).size()}
+		"arrives": 0 if not is_instance_valid(poste) else poste.defenseurs.filter(func(h: Node3D) -> bool: return h.has_method("monter_a") and h.etat != h.Etat.COURT and h.global_position.distance_to(poste.global_position) < 8.0 and h.place.distance_to(h.global_position) < 0.5).size()}
 	for l: String in lignes:
 		if "les nôtres, ces" in l:
 			for morceau: String in l.get_slice(" s : ", 1).split(" ; "):
@@ -140,7 +144,7 @@ func _tenir_seuls() -> Dictionary:
 				if "tombés des nôtres" in morceau:
 					compte["tombes"] += int(mots[mots.size() - 1])
 	print("   le poste %s après %.0f s (%d coups de lance, %d tués, %d des nôtres à terre, %d renforts partis, %d à leur place sur le mur)" % [
-		"est pris" if poste.est_pris else "tient encore", compte["s"], compte["lances"], compte["tues"], compte["tombes"], compte["renforts"], compte["arrives"]])
+		"est pris" if pris else "tient encore", compte["s"], compte["lances"], compte["tues"], compte["tombes"], compte["renforts"], compte["arrives"]])
 	return compte
 
 
