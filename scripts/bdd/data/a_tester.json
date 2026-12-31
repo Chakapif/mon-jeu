@@ -382,6 +382,12 @@
 					"trace": "\\[duel\\] Vorndrak est mort en l'air"
 				},
 				{
+					"id": "vorndrak_tornades",
+					"texte": "Vorndrak, avec les tornades",
+					"commande": "/dragons tornades",
+					"trace": "\\[duel\\] essai des tornades fini"
+				},
+				{
 					"id": "garm",
 					"fiche": "essai_garm",
 					"texte": "Garm : enroule sa chaîne autour des pierres"

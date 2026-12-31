@@ -8,6 +8,7 @@ extends SceneTree
 ##   … -- seulement=archer tours_a_l_arc=3  les trois tours à l'arc
 ##   … -- seulement=un_moment moment=4      un seul de ses moments, au pilote : court
 ##   … -- seulement=combats sans=dragonnets un système allumé, éteint pour comparer
+##   … -- seulement=en_vol arme=arc vol_max_s=120 bavard   le duel en vol, à l'arc, ses deux premières minutes
 ##
 ## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
 ## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
@@ -23,10 +24,12 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "un_moment", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const Tornades := preload("res://scripts/duel_dragons/tornades.gd")
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "essai_tornades", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "un_moment", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
+const LIMITE_EN_VOL_S := 1500.0   # un duel en vol qui n'en finit pas s'arrête là, perdu
 const ULTIME_S := 12.0
 # Un moment plus court est escamoté. Les deux petits de la couvée tiennent 11 et 8 s : abattus
 # sans perdre un coup, elle dure un peu plus de 20 s.
@@ -42,6 +45,7 @@ var _premiere := 0             # la première graine jouée : « premiere=7 grai
 var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
+var _vol_max_s := INF   # « vol_max_s=120 » : le duel en vol s'arrête là, pour mesurer un début
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
 var _moment := 0        # « _partie » ne joue que celui-là ; 0 : tous
 var _guide := true      # « sans_guide » : il n'attire jamais Cethiel contre un rocher
@@ -50,6 +54,8 @@ var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » 
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _sans := PackedStringArray()    # et ceux qu'on éteint
 var _arme := "epee"
+var _tornades := false  # « tornades » : le duel en vol par « /dragons tornades » (l'essai d'À tester)
+var _remonte_m := 0.0   # « remonte_m=30 » : le pilote remonte dès qu'il est plus bas que ça
 var _ennemis := false
 var _poste: Variant = null    # pilote_dragons.gd, « poste »
 var _scene: Node
@@ -82,11 +88,18 @@ func _lancer() -> void:
 			_moment = int(argument.trim_prefix("moment="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
+		elif argument.begins_with("arme="):  # « arme=arc » : le duel en vol avec cette arme
+			_arme = argument.trim_prefix("arme=")
+		elif argument.begins_with("remonte_m="):
+			_remonte_m = float(argument.trim_prefix("remonte_m="))
+		elif argument.begins_with("vol_max_s="):
+			_vol_max_s = float(argument.trim_prefix("vol_max_s="))
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		elif argument.begins_with("sans="):
 			_sans = argument.trim_prefix("sans=").split(",")
 		_bavard = _bavard or argument == "bavard"
+		_tornades = _tornades or argument == "tornades"
 		_les_deux = _les_deux or argument == "les_deux"
 		_ultime = _ultime or argument == "ultime"
 		_guide = _guide and argument != "sans_guide"
@@ -637,7 +650,7 @@ func _dix_coups(volant: Node) -> void:
 			await physics_frame
 		totaux.append(avant - cible.personnage.obtenir_pv())
 	root.get_node("Joueur").coup_donne.disconnect(ecouter)
-	_verifier(totaux[0] == 7000 and totaux[1] == 7000 * int(_duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
+	_verifier(totaux[0] == 7000 and totaux[1] == 10 * roundi(700 * _duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
 	_verifier(montres.size() == 20 and not 0 in montres, "les vingt sont montrés, aucun à zéro : %s" % [montres])
 	var chiffres: Node = root.find_child("ChiffresDegats", true, false)
 	_verifier(chiffres != null and chiffres._actifs.any(func(c: RefCounted) -> bool: return c.sorte == "en_vol"), "les chiffres du vol ont leur métal")
@@ -675,6 +688,34 @@ func _en_route() -> void:
 			"tout droit" if tout_droit else "il s'arrête", touches, secondes, stats.pv_courants, pv])
 
 
+## L'histoire garde le duel en vol sans tornades ; « Vorndrak, avec les tornades » (À tester,
+## /dragons tornades) lance l'autre, héros en pleine vie et déjà en l'air, et le rend à la fin
+## tel qu'il était : vie, mana, sac.
+func _essai_tornades() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	Commandes.executer("/dragons vol")
+	await _images(90)
+	_retrouver()
+	_verifier(_duel.tornades == null and not Tornades.essai_force, "/dragons vol, comme l'histoire : aucune tornade")
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	var perso := _personnage()
+	perso.definir_pv(roundi(perso.obtenir_pv_max() * 0.4))
+	perso.definir_mana(77)
+	var avant := [perso.obtenir_pv(), perso.obtenir_mana(), root.get_node("Joueur").inventaire.cases()]
+	var dit: String = Commandes.executer("/dragons tornades")
+	await _images(240)
+	_retrouver()
+	var vol: Node = _heros.get_node("VolPlane")
+	_verifier(_duel.tornades != null and _duel.vol_aux_tornades() and vol.actif() and perso.obtenir_pv() > avant[0],
+		"« %s » : en l'air, en pleine vie, les tornades sont là" % dit)
+	_duel.arreter("test")
+	# Tout de suite : ensuite la mana remonte d'elle-même.
+	_verifier([perso.obtenir_pv(), perso.obtenir_mana(), root.get_node("Joueur").inventaire.cases()] == avant
+		and not Tornades.essai_force, "l'essai fini, il est rendu tel qu'il était : vie %d, mana %d, sac" % [perso.obtenir_pv(), perso.obtenir_mana()])
+
+
 ## Cinq duels en vol (« graines ») : toutes ses attaques, à quel rythme, le plus long moment
 ## sans rien, la durée, les victoires.
 func _en_vol() -> void:
@@ -682,9 +723,10 @@ func _en_vol() -> void:
 	for graine in range(_premiere, _premiere + _graines):
 		await _ouvrir()
 		_evenement.reprise_imposee = false
-		Commandes.executer("/dragons vol")
+		Commandes.executer("/dragons tornades" if _tornades else "/dragons vol")
 		await _images(90)
 		_retrouver()
+		_personnage().filet = Callable()  # le pilote peut perdre : on compte ses défaites
 		bilans.append(await _se_battre_en_vol(graine))
 	var gagnes: int = bilans.filter(func(b: Dictionary) -> bool: return b["gagne"]).size()
 	var noms := {}
@@ -712,6 +754,8 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var vie: Personnage = volant.cible.personnage
 	var pilote := Pilote.new(_heros, _duel)
 	pilote.hasard.seed = graine
+	if _remonte_m > 0.0:
+		pilote.bas_m = _remonte_m
 	_duel.vol.tirage.seed = graine
 	vie.definir_pv(roundi(vie.obtenir_pv_max() * _vie_au_vol))
 	var au_depart: int = vie.obtenir_pv()
@@ -722,9 +766,77 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var ultime_a := INF
 	var sans_ultime := 0.0  # vie retirée par ses coups ordinaires
 	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: b["pris"][a] = b["pris"].get(a, 0) + 1)
+	# Aux tornades, chaque coup reçu : l'instant, la place, ce qu'il faisait (pilote-combats-c).
+	if _tornades:
+		_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void:
+			var ici := _heros.global_position
+			var porteuse: Variant = _duel.tornades.qui_porte(_heros) if _duel.tornades != null else null
+			var envol: Node = _heros.get_node("VolPlane")
+			print("     touché à %.1f s par « %s » : héros en %s, à %.0f m du sol, %s (vol %s, physique %s, posé %s, jeté %s), Vorndrak à %.0f m (%+.0f m en hauteur), son geste « %s »" % [
+				b["s"], a, ici.snappedf(1.0), ici.y - _attaques._hauteur_du_sol(ici.x, ici.z),
+				"dans une tornade" if porteuse != null else "en vol" if envol.actif() else "pas en vol",
+				envol.Etat.keys()[envol.etat], _heros.is_physics_processing(), _heros.is_on_floor(),
+				_duel.tornades.jete(_heros) if _duel.tornades != null else false,
+				ici.distance_to(volant.cible.global_position), volant.cible.global_position.y - ici.y, volant._geste]))
+	# Où part le temps : à portée d'arme, à moins de « pres_m », plus loin ; ce que font ses coups.
+	var combat: Node = _heros.get_node("CombatJoueur")
+	var portee := {"arme": 0.0, "pres": 0.0, "loin": 0.0}
+	var auto := [0, 0]   # coups, dégâts
+	var sorts := {}
+	var pres: float = float(_duel.reglages["duel_en_vol"]["pres_m"])
+	var sur_auto := func(_c: Node, degats: int) -> void:
+		auto[0] += 1
+		auto[1] += degats
+	var sur_sort := func(capacite: Dictionary) -> void:
+		sorts[capacite.get("id", "")] = sorts.get(capacite.get("id", ""), 0) + 1
+	combat.get_node("CoupAutomatique").frappe.connect(sur_auto)
+	combat.capacite_lancee.connect(sur_sort)
 	var vols := 0
-	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0:
-		if not vol.actif():
+	var aux_tornades := false
+	b["sol"] = 0.0
+	b["tornades"] = 0
+	b["jetes"] = 0
+	b["souffles"] = 0
+	# Ce que le pilote rate : hauteur, tornades visées mais manquées, piqués et crachats vus.
+	b["hauteur"] = 0.0
+	b["manquees"] = 0
+	b["piques_vus"] = 0
+	b["crachats_vus"] = 0
+	var visait := false
+	var pique_avant := false
+	var boules_vues := {}
+	var portee_par := false
+	var jete_avant := false
+	var volait := true
+	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0 and b["s"] < _vol_max_s \
+			and b["s"] < LIMITE_EN_VOL_S:
+		aux_tornades = aux_tornades or _duel.vol_aux_tornades()
+		if aux_tornades:
+			# Aux tornades, retombé, il redécolle sur un souffle chaud : pas de nouveau tremplin.
+			var porte: bool = _duel.tornades.qui_porte(_heros) != null
+			b["tornades"] += int(porte and not portee_par)
+			portee_par = porte
+			var jete: bool = _duel.tornades.jete(_heros)
+			b["jetes"] += int(jete and not jete_avant)
+			jete_avant = jete
+			# Reparti en vol sans tornade : un souffle chaud.
+			b["souffles"] += int(vol.actif() and not volait and not porte)
+			volait = vol.actif() or porte
+			if not vol.actif() and not porte and _heros.is_on_floor():
+				b["sol"] += PAS
+			b["hauteur"] += PAS * (_heros.global_position.y - _attaques._hauteur_du_sol(_heros.global_position.x, _heros.global_position.z))
+			# Parti vers une tornade, retombé au sol sans y être entré : manquée.
+			if visait and not porte and not vol.actif() and _heros.is_on_floor():
+				b["manquees"] += 1
+			visait = pilote._remonte and vol.actif() or visait and not porte and vol.actif()
+			var pique: bool = _attaques.genre == "pique" and _attaques.phase == _attaques.Phase.ANNONCE
+			b["piques_vus"] += int(pique and not pique_avant)
+			pique_avant = pique
+			for boule: Variant in volant._boules:
+				if is_instance_valid(boule) and not boules_vues.has(boule):
+					boules_vues[boule] = true
+					b["crachats_vus"] += 1
+		elif not vol.actif():
 			if vols >= 5:
 				break
 			vols += 1
@@ -738,11 +850,22 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		sans_ultime += maxi(avant - vie.obtenir_pv(), 0)
 		b["bas"] = minf(b["bas"], float(stats.pv_courants) / stats.pv_max)
 		b["haut"] = volant._dragon.corps().global_position.y - _attaques._sol(volant._dragon.corps().global_position).y
-		if not vol.en_vol_de_combat():
+		if not vol.en_vol_de_combat() and not aux_tornades:
 			vide = 0.0
 			active = ""
 			continue
 		b["s"] += PAS
+		if volant.cible != null:
+			var loin: float = _heros.global_position.distance_to(volant.cible.global_position)
+			portee["arme" if combat._a_portee(volant.cible, Catalogue.obtenir_capacite("coup_puissant")["portee"]) \
+				else "pres" if loin < pres else "loin"] += PAS
+			if _bavard and int(b["s"] / 2.0) != int((b["s"] - PAS) / 2.0):
+				var ecart: Vector3 = volant.cible.global_position - _heros.global_position
+				var sous_lui: Vector3 = _attaques._sol(volant.cible.global_position)
+				_dire("à %.0f s : cible à %.1f m à plat, %+.1f m en hauteur ; héros à %.0f m du sol, lui %s ; pas %s, palier %d, vie %d %%" % [b["s"],
+					Vector2(ecart.x, ecart.z).length(), ecart.y, _heros.global_position.y - _attaques._sol(_heros.global_position).y,
+					"sans sol dessous" if sous_lui == volant.cible.global_position else "à %.0f m du sol" % (volant.cible.global_position.y - sous_lui.y),
+					_duel.vol.Pas.keys()[_duel.vol.pas], _duel.vol.palier(), roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max())])
 		if b["s"] >= ultime_a and volant.cible != null and volant.cible.est_vivant():
 			ultime_a = INF
 			var fois: float = volant.cible.get("fois") if volant.cible.get("fois") != null else 1.0
@@ -764,6 +887,17 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 				derniere = fait
 		active = fait
 	Pilote.tout_relacher()
+	combat.get_node("CoupAutomatique").frappe.disconnect(sur_auto)
+	combat.capacite_lancee.disconnect(sur_sort)
+	if aux_tornades:
+		print("     aux tornades : %d fois dans une tornade, %d fois jeté à pied, %d envols sur un souffle chaud, %.0f s au sol" % [
+			b["tornades"], b["jetes"], b["souffles"], b["sol"]])
+		print("     le pilote : %.0f m du sol en moyenne ; %d tornades visées puis manquées ; piqués : %d vus, %d reçus ; crachats : %d vus, %d reçus ; coups reçus %s" % [
+			b["hauteur"] / maxf(b["s"], 1.0), b["manquees"], b["piques_vus"], b["pris"].get("piqué", 0),
+			b["crachats_vus"], b["pris"].get("crachat", 0), b["pris"]])
+	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d par s ; %d coups automatiques (%d), sorts %s" % [
+		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
+		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), roundi((au_depart - vie.obtenir_pv()) / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])
 	b["gagne"] = volant.cible == null or not volant.cible.est_vivant()
 	b["vols"] = vols
 	b["par_minute"] = b["attaques"].values().reduce(func(x: int, y: int) -> int: return x + y, 0) * 60.0 / maxf(b["s"], 1.0)
@@ -1273,6 +1407,17 @@ func _poser_vorndrak() -> void:
 ## charge, meurt en l'air et tombe. Un premier vol raté garde sa vie et allume un tremplin
 ## au bord du lac.
 func _vol() -> void:
+	# Le vol de combat sans fin et ses tremplins : la carte de jeu, sans les tornades (celles-ci :
+	# en_vol, et test_tornades.gd).
+	var sans_avant := _sans
+	_sans = _sans.duplicate()
+	_sans.append("tornades_vorndrak")
+	await _vol_sans_tornades()
+	_sans = sans_avant
+	Catalogue.forcer_systeme("tornades_vorndrak", not ("tornades_vorndrak" in _sans))
+
+
+func _vol_sans_tornades() -> void:
 	await _ouvrir()
 	_evenement.reprise_imposee = false
 	var dit: String = Commandes.executer("/dragons vol")
@@ -1340,8 +1485,16 @@ func _vol() -> void:
 		await physics_frame
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
 			break
-	await _images(60)
-	_verifier(_evenement.memoire.etat.get("cycle_fini", false), "posé : c'est la victoire, une seule boucle")
+	# La victoire se dit quand il touche terre : la voile fermée, il peut encore tomber de haut.
+	var tombe := 0.0
+	while tombe < 20.0 and not _evenement.memoire.etat.get("cycle_fini", false):
+		if fmod(tombe, 2.0) < PAS:
+			print("     après le vol, %.0f s : à %.1f m du sol, au sol %s, vol actif %s, phase %s, scène en cours %s, vie %d, en %s" % [tombe,
+				_heros.global_position.y - _attaques._sol(_heros.global_position).y, _heros.is_on_floor(), vol.actif(),
+				_evenement.memoire.etat.get("phase", "combat"), _evenement._en_cours, _personnage().obtenir_pv(), _heros.global_position.snappedf(0.1)])
+		await physics_frame
+		tombe += PAS
+	_verifier(_evenement.memoire.etat.get("cycle_fini", false), "posé : c'est la victoire, une seule boucle (%.1f s après le vol)" % tombe)
 	_verifier(pv_max == 0 or volant.cible == null or volant.cible.global_position.y < 14.0 or not Catalogue.systeme_actif("chute_au_sol"), "son corps est au sol")
 
 
