@@ -30,6 +30,9 @@ var _voulues := {}        # ce que cette image demande
 var _a_lacher: Array[String] = []   # touches tapées à cette image
 var _a_lacher_ensuite: Array[String] = []   # tapées à l'image d'avant : lâchées à celle-ci
 var _clic_a := -100.0
+var _tirs := {}           # ennemi (numéro) -> [sa vie, secondes de tir sans qu'elle baisse]
+var _serre_jusqu_a := -100.0
+var _sans_viser := {}     # ennemi (numéro) -> [depuis quand il le cherche, essais]
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
 var _le_hud: Node = null
@@ -111,6 +114,11 @@ func tourner_vers(point: Vector3) -> bool:
 	return false
 
 
+## Une touche tenue cette image (en vol : « sauter » monte, « descendre » descend).
+func tenir(action: String) -> void:
+	_voulues[action] = true
+
+
 ## Un saut (Espace), tapé.
 ## Taper la touche de [param action] une fois (F : fouiller, prendre, poser).
 func taper(action: String) -> void:
@@ -129,6 +137,24 @@ func lancer(id_sort: String) -> bool:
 		return false
 	_tapes_a[id_sort] = _temps
 	_taper("sort_%d" % (case_ + 1))
+	return true
+
+
+## Un sort qui se prépare sans bouger (la boule de feu : le plus gros coup de la barre à
+## l'arbalète). À appeler à la place des déplacements de l'image. Vrai : il s'arrête, le lance
+## ou le prépare, et il ne faut rien demander d'autre. Faux : pas dans la barre, ou pas prêt.
+func incanter(id_sort: String) -> bool:
+	var combat := heros.get_node_or_null("CombatJoueur")
+	if combat == null:
+		return false
+	if combat.incante():
+		return true
+	if case_de(id_sort) < 0 or not pret(id_sort) or combat.en_action() or combat.bouclier_leve():
+		return false
+	for action: String in MOUVEMENTS:
+		if bool(_tenues.get(action, false)):
+			return true  # cette image lâche les touches, la suivante le lance
+	lancer(id_sort)
 	return true
 
 
@@ -175,9 +201,17 @@ func pret(id_sort: String) -> bool:
 func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 	if not is_instance_valid(ennemi) or _temps - _clic_a < CLIC_S:
 		return false
-	var ciblage := heros.get_node_or_null("Ciblage")
-	if ciblage != null and ciblage.cible_actuelle() == ennemi:
+	if vise(ennemi):
+		_sans_viser.erase(ennemi.get_instance_id())
 		return false
+	# Le clic prend ce qui est devant (un mannequin, un corps) : un essai sur deux, c'est Tab.
+	var essais: Array = _sans_viser.get(ennemi.get_instance_id(), [_temps, 0])
+	essais[1] += 1
+	_sans_viser[ennemi.get_instance_id()] = essais
+	if int(essais[1]) % 2 == 0:
+		_clic_a = _temps
+		_taper("cible_suivante")
+		return true
 	var camera := heros.get_viewport().get_camera_3d()
 	if camera == null:
 		return false
@@ -195,6 +229,46 @@ func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 	return true
 
 
+## La cible du héros est bien celui-là.
+func vise(ennemi: Node3D) -> bool:
+	var ciblage := heros.get_node_or_null("Ciblage")
+	return ciblage != null and is_instance_valid(ennemi) and ciblage.cible_actuelle() == ennemi
+
+
+## Secondes depuis qu'il cherche à le désigner sans y arriver ; 0 : il le vise.
+func sans_viser(ennemi: Node3D) -> float:
+	if vise(ennemi) or not _sans_viser.has(ennemi.get_instance_id()):
+		return 0.0
+	return _temps - float(_sans_viser[ennemi.get_instance_id()][0])
+
+
+## Secondes passées à tirer sur cet ennemi sans que sa vie baisse (un bord de marche, un muret que
+## son œil passe et pas ses flèches). À appeler à chaque image où il lui tire dessus.
+func tire_pour_rien(ennemi: Node3D) -> float:
+	var fiche: Variant = ennemi.get("personnage")
+	var vie: int = fiche.obtenir_pv() if fiche is Object and fiche.has_method("obtenir_pv") else -1
+	var suivi: Array = _tirs.get(ennemi.get_instance_id(), [vie, 0.0])  # sa vie, le temps perdu
+	suivi[1] = 0.0 if suivi[0] != vie else float(suivi[1]) + 1.0 / 60.0
+	suivi[0] = vie
+	_tirs[ennemi.get_instance_id()] = suivi
+	return suivi[1]
+
+
+## Rien entre lui et l'ennemi (un mur, un sol) : un tir passerait.
+func en_vue(ennemi: Node3D) -> bool:
+	var rayon := PhysicsRayQueryParameters3D.create(heros.global_position + Vector3.UP * 1.4, ennemi.global_position + Vector3.UP * 1.0)
+	rayon.exclude = [heros.get_rid()]
+	var choc := heros.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return choc.is_empty() or choc["collider"] == ennemi or choc["collider"] is CharacterBody3D
+
+
+## Bloqué (un coin d'escalier, un rebord) : pendant deux secondes il suit le chemin point par
+## point, sans couper les virages, et le chemin est refait.
+func suivre_de_pres() -> void:
+	_serre_jusqu_a = _temps + 2.0
+	_route_a = -100.0
+
+
 ## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu
 ## (navigation_ennemis.gd, lue), refaite chaque seconde ; tout droit si elle n'est pas prête.
 func prochain_pas(vers: Vector3) -> Vector3:
@@ -206,7 +280,7 @@ func prochain_pas(vers: Vector3) -> Vector3:
 		if carte != null and carte.est_prete():
 			_route = carte.chemin(heros.global_position, vers)
 	for point: Vector3 in _route:
-		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > 1.2:
+		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > (0.4 if _temps < _serre_jusqu_a else 1.2):
 			return point
 	return vers
 
@@ -224,7 +298,12 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 		return Vector2(heros.global_position.x - point.x, heros.global_position.z - point.z).length()
 	if noter.is_valid():
 		noter.call("à pied de %s vers %s (%.0f m)" % [heros.global_position.snappedf(0.1), point.snappedf(0.1), a_plat.call()])
-	while a_plat.call() > rayon:
+	while true:
+		if not is_instance_valid(heros) or not heros.is_inside_tree():
+			_voulues.clear()  # la carte a changé en chemin : ce héros n'est plus là
+			return "la carte a changé en chemin"
+		if a_plat.call() <= rayon:
+			break
 		if float(secondes[0]) - depart > limite_s:
 			lacher_tout()
 			return "pas arrivé en %.0f s : à %.0f m, en %s, %d sauts" % [limite_s, a_plat.call(), heros.global_position.snappedf(0.1), sauts]
@@ -277,7 +356,17 @@ func coups_annonces(centre: Vector3, rayon: float) -> Array:
 	for geste: Node in arbre.get_nodes_in_group("coups_annonces"):
 		var porteur := geste.get_parent() as Node3D
 		if porteur == null or not porteur.is_inside_tree() or porteur.global_position.distance_to(centre) > rayon \
-				or not geste.has_method("touche") or float(geste.get("annonce")) <= 0.0:
+				or not geste.has_method("touche"):
+			continue
+		# La charge (charge_parable.gd) : sa ligne, de lui jusqu'au bout de sa course, tant qu'il
+		# recule, gronde (le signe doré au sol) ou fonce.
+		if geste.has_method("gronde") and geste.has_method("menace"):
+			if geste.menace():
+				var reste: float = float(geste.get("_reste"))
+				var dans: float = reste if geste.gronde() else (0.05 if geste.fonce() else reste + float(geste.get("annonce_s")))
+				zones.append(["%s charge" % porteur.name, func(p: Vector3) -> bool: return geste.touche(p), dans])
+			continue
+		if geste.get("annonce") == null or float(geste.get("annonce")) <= 0.0:
 			continue
 		zones.append(["%s %s" % [porteur.name, "bond" if geste.name == "ConduiteVive" else "gros coup"],
 			func(p: Vector3) -> bool: return geste.touche(p), float(geste.get("annonce"))])
@@ -365,7 +454,7 @@ func appliquer(delta: float) -> void:
 		_evenement(action, false)
 	_a_lacher_ensuite = _a_lacher
 	_a_lacher = []
-	for action: String in MOUVEMENTS + ["pivoter_gauche", "pivoter_droite"]:
+	for action: String in MOUVEMENTS + ["pivoter_gauche", "pivoter_droite", "sauter", "descendre"]:
 		var voulue := bool(_voulues.get(action, false))
 		if voulue != bool(_tenues.get(action, false)):
 			_evenement(action, voulue)
@@ -381,6 +470,9 @@ func appliquer(delta: float) -> void:
 			else:
 				_bouton(_clics[i][1], _clics[i][2])
 			_clics.remove_at(i)
+	# Les touches arrivent au jeu maintenant : Godot les garde sinon jusqu'à l'image suivante,
+	# plusieurs pas plus tard quand le jeu est accéléré.
+	Input.flush_buffered_events()
 
 
 func _taper(action: String) -> void:
