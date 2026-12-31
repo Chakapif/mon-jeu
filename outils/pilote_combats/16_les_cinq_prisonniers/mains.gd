@@ -56,6 +56,7 @@ func noter(texte: String) -> void:
 ## Au début de chaque image : les appuis finis sont lâchés, le clic en cours avance d'un pas,
 ## la vue continue de tourner vers le cap voulu.
 func tic(delta: float) -> void:
+	livrer()  # ce qu'un module aurait envoyé à l'image d'avant sans le livrer
 	_verifier_les_sorts()
 	for action: String in _a_lacher.keys():
 		_a_lacher[action] -= 1

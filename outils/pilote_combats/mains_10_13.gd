@@ -229,7 +229,12 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 		return Vector2(heros.global_position.x - point.x, heros.global_position.z - point.z).length()
 	if noter.is_valid():
 		noter.call("à pied de %s vers %s (%.0f m)" % [heros.global_position.snappedf(0.1), point.snappedf(0.1), a_plat.call()])
-	while a_plat.call() > rayon:
+	while true:
+		if not is_instance_valid(heros) or not heros.is_inside_tree():
+			_voulues.clear()  # la carte a changé en chemin : ce héros n'est plus là
+			return "la carte a changé en chemin"
+		if a_plat.call() <= rayon:
+			break
 		if float(secondes[0]) - depart > limite_s:
 			lacher_tout()
 			return "pas arrivé en %.0f s : à %.0f m, en %s, %d sauts" % [limite_s, a_plat.call(), heros.global_position.snappedf(0.1), sauts]

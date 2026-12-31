@@ -4,6 +4,8 @@ extends RefCounted
 ## =============================================================================
 ##   « longue_vue » : à pied jusqu'au bord du lac, puis il attend : l'étape passe seule au bout
 ##                    de trente secondes (en_chemin.gd, « laisse_apres_s ») ;
+##   Cethiel au lac avec lui (le combat rappelé après une mort, ou la carte rouverte) : elle
+##                    d'abord, avec le module de la quête 13 ; il ne se bat seul qu'ensuite.
 ##   « vorndrak »   : à pied jusqu'à un tremplin allumé (au sommet des îles la première fois, par
 ##                    montee.gd ; au bord du lac s'il est retombé), puis le duel en vol.
 ## « ciel » est une marche : le pilote de l'alpha la sait.
@@ -17,6 +19,7 @@ const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
 const MainsDesIles := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Montee := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/montee.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Treize := preload("res://outils/pilote_combats/13_la_dame_du_lac.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
@@ -38,6 +41,7 @@ var _combat: Node
 var _mains
 var _vivres
 var _montee
+var _treize                    # le module de la 13, tant que Cethiel est en vie
 var _mains_iles
 var _cle := ""
 var _temps := 0.0
@@ -78,6 +82,7 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_vivres = Vivres.new(_mains, pilote, _heros)
 	_vivres.noter = noter
 	_montee = null
+	_treize = null
 	_echec = ""
 	var horloge := [_temps]
 	if _cle.ends_with("/vorndrak"):
@@ -153,7 +158,21 @@ func _une_image() -> void:
 			_vivres_en_vol()
 			_voler(duel, cible)
 		return
+	if duel != null and is_instance_valid(duel.get("cethiel")) and duel.cethiel.est_vivant():
+		_contre_cethiel(duel)
+		return
+	_treize = null
 	_aller_au_tremplin()
+
+
+# Elle le tuerait pendant qu'il marche : elle d'abord, comme à la quête 13.
+func _contre_cethiel(duel: Node) -> void:
+	_quitter_la_montee()
+	if _treize == null:
+		_treize = Treize.new()
+		_treize.reprendre(_arbre, _heros, _mains, _vivres, duel, noter)
+		_noter("Cethiel est au lac avec lui : elle d'abord")
+	_treize.une_image()
 
 
 func _vivres_en_vol() -> void:

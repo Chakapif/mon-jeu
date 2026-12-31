@@ -105,6 +105,28 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	return true
 
 
+## Pour la quête 14, quand Cethiel est encore là : le même combat, avec les mains d'un autre module.
+func reprendre(arbre: SceneTree, heros: CharacterBody3D, mains, vivres, duel: Node, dire: Callable) -> void:
+	_arbre = arbre
+	_heros = heros
+	_combat = heros.get_node("CombatJoueur")
+	_mains = mains
+	_vivres = vivres
+	_duel = duel
+	noter = dire
+	_hasard.seed = 13
+	_commencer_le_combat()
+
+
+## Une image de ce combat-là ; qui l'appelle envoie les touches (mains.appliquer).
+func une_image() -> void:
+	_temps += 1.0 / 60.0
+	if not _vivres.image(false):
+		if not _salve_en_route():
+			_vivres.boire_si_il_faut()
+		_cerveau()
+
+
 ## Une image du combat ; faux quand il n'y a plus rien à faire ici.
 func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _echec != "" or _boss == null:
