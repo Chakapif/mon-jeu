@@ -41,19 +41,13 @@ func _commencer() -> void:
 		noter("les dix vagues reprennent : %d déjà tenues" % _tenues)
 
 
-## Le numéro, parmi les vagues du château, de celle qui suit [param tenues] vagues tenues. Les
-## « sautees » n'en sont pas : la dixième du château appelle les dragons (evenement_manche.gd), pas
-## l'armée, et leur combat est celui des quêtes 13 et 14.
+## Le numéro, parmi les vagues du château, de celle qui suit [param tenues] vagues tenues : une de
+## plus à chaque fois. « remplacees » : la dixième du château appelle les dragons (evenement_manche.gd),
+## pas l'armée, et leur combat est celui des quêtes 13 et 14 ; une autre prend sa place, les
+## suivantes gardent leur force.
 func _numero_de(tenues: int) -> int:
-	var sautees: Array = reglages.get("sautees", []).map(func(n: Variant) -> int: return int(n))
-	var numero := int(reglages.get("premiere", 1))
-	while numero in sautees:
-		numero += 1
-	for i in tenues:
-		numero += 1
-		while numero in sautees:
-			numero += 1
-	return numero
+	var numero := int(reglages.get("premiere", 1)) + tenues
+	return int(reglages.get("remplacees", {}).get(str(numero), numero))
 
 
 func _arreter() -> void:
