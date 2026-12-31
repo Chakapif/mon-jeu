@@ -16,6 +16,8 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 const Nef := preload("res://scripts/lieux/eglise/nef.gd")
 ## Du plancher au haut du passage de la porte : la coque n'y touche plus rien, la nef et le perron le font.
 const HAUT_DU_PASSAGE_M := 3.4
+## Ceux qui disent abrite(point) : sous leur toit, il ne pleut pas (pluie.gd).
+const ABRIS := &"abris"
 const Veille := preload("res://scripts/lieux/eglise/veille.gd")
 const Regard := preload("res://scripts/lieux/eglise/regard.gd")
 const Flamme := preload("res://scripts/lieux/flamme.gd")
@@ -50,6 +52,7 @@ var _temps := 0.0
 
 func _se_placer() -> void:
 	super()
+	add_to_group(ABRIS)
 	global_position.y += float(fiche["releve_m"])
 
 
@@ -83,6 +86,20 @@ func _preparer() -> void:
 
 
 # Une image plus tard : la carte a pu être quittée entre-temps (retour à l'accueil), on n'installe plus rien.
+## Vrai si [param point] est sous le toit : la salle et son porche. La pluie (pluie.gd) ne
+## tombe pas sur qui y est.
+func abrite(point: Vector3) -> bool:
+	var f: Dictionary = fiche["nef"]
+	var ici := to_local(point)
+	if ici.y < -1.0 or ici.y > float(f["faite_m"]):
+		return false
+	var demi := Vector2(float(f["longueur_m"]), float(f["largeur_m"])) / 2.0 + Vector2.ONE * Nef.EPAIS
+	if absf(ici.x) <= demi.x and absf(ici.z) <= demi.y:
+		return true
+	return absf(ici.x - float(f["porte"]["x"])) <= float(f["porte"]["largeur_m"]) / 2.0 + Nef.EPAIS \
+		and ici.z > 0.0 and ici.z <= demi.y + float(f["porte"]["porche_m"])
+
+
 func _encore_sur_la_carte() -> bool:
 	await get_tree().process_frame
 	if not is_inside_tree():
@@ -98,7 +115,11 @@ func _poser_la_coque() -> void:
 		var image := (load(f["modele"]) as PackedScene).instantiate() as Node3D
 		image.name = "Coque"
 		image.transform = place
+		var otes := 0
+		for maille: MeshInstance3D in image.find_children("*", "MeshInstance3D", true, false):
+			otes += _oter_le_pied(maille, place * _dans(image, maille), float(f.get("pied_sous_m", -INF)))
 		add_child(image)
+		noter("coque : %d triangles du pied ôtés de l'image (ce qui restait du socle, au ras du sol)" % otes)
 	if ResourceLoader.exists(f["choc"]):
 		var modele := (load(f["choc"]) as PackedScene).instantiate() as Node3D
 		var corps := StaticBody3D.new()
@@ -115,6 +136,36 @@ func _poser_la_coque() -> void:
 		modele.free()
 		add_child(corps)
 		noter("coque : %d triangles ôtés du passage de la porte" % otes)
+
+
+# Ôte de l'image de [param maille] les triangles tout entiers sous [param sous_y] (repère du
+# lieu) : les bouts de socle et de sol du relevé, blancs et découpés au pied des murs.
+static func _oter_le_pied(maille: MeshInstance3D, vers_le_lieu: Transform3D, sous_y: float) -> int:
+	var avant := maille.mesh as ArrayMesh
+	if avant == null or sous_y == -INF:
+		return 0
+	var apres := ArrayMesh.new()
+	var otes := 0
+	for s in avant.get_surface_count():
+		var tableaux := avant.surface_get_arrays(s)
+		var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX]
+		if indices.is_empty():
+			indices = PackedInt32Array(range(points.size()))
+		var gardes := PackedInt32Array()
+		for i in range(0, indices.size(), 3):
+			var bas := true
+			for k in 3:
+				bas = bas and (vers_le_lieu * points[indices[i + k]]).y < sous_y
+			if bas:
+				otes += 1
+			else:
+				gardes.append_array([indices[i], indices[i + 1], indices[i + 2]])
+		tableaux[Mesh.ARRAY_INDEX] = gardes
+		apres.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+		apres.surface_set_material(s, avant.surface_get_material(s))
+	maille.mesh = apres
+	return otes
 
 
 ## Le passage de la porte, de la salle au haut du perron, dans le repère du lieu : rien de la
@@ -213,6 +264,15 @@ func _poser_le_perron() -> void:
 		flanc.position = Vector3(float(porte["x"]) + cote * (large - epais) / 2.0, HAUT_DU_PASSAGE_M / 2.0, (bout + bord) / 2.0)
 		seuil.add_child(flanc)
 	add_child(seuil)
+	# Et elle se voit : la marche de bois tient à la porte, le bout de socle dessous est ôté.
+	var dessus_du_seuil := MeshInstance3D.new()
+	dessus_du_seuil.name = "Seuil"
+	var bois := BoxMesh.new()
+	bois.size = Vector3(float(porte["largeur_m"]) + epais * 2.0, epais, bord - bout)
+	dessus_du_seuil.mesh = bois
+	dessus_du_seuil.material_override = BOIS
+	dessus_du_seuil.position = Vector3(float(porte["x"]), dessus - epais / 2.0, (bout + bord) / 2.0)
+	add_child(dessus_du_seuil)
 	var x: float = porte["x"]
 	var pente := deg_to_rad(float(f["pente_deg"]))
 	# La hauteur à monter se lit là où la pente touchera le sol : deux fois, la butte descend.
