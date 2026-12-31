@@ -21,7 +21,7 @@ def main(a):
         if '[ECHEC]' in l or '[ÉCHEC]' in l: P[-1][3] += 1
         if 'SCRIPT ERROR:' in l or 'Invalid call' in l: erreurs += 1
     code = p.wait(); fin = time.time()
-    print(f'\nMINUTÉ {f} {" ".join(a[1:])} : code {code}, {fin - t0:.0f} s, {sum(x[2] for x in P)} [OK], {sum(x[3] for x in P)} [ECHEC], {erreurs} erreur(s) de script')
+    print(f'\nMINUTÉ {f} {" ".join(a[1:])} : code {code}, {fin - t0:.0f} s, {sum(x[2] for x in P)} [OK], {sum(x[3] for x in P)} rouge(s), {erreurs} erreur(s) de script')
     for i, (n, d, ok, ko) in enumerate(P):
         print(f'MINUTÉ  {(P[i + 1][1] if i + 1 < len(P) else fin) - d:7.1f} s  {ok:4d} ok  {ko:3d} échec  {n}')
     return code
