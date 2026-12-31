@@ -129,8 +129,13 @@ func _degager_la_vue() -> void:
 			var boite := maille.global_transform * maille.get_aabb()
 			if (oeil.global_position.clamp(boite.position, boite.end) - oeil.global_position).length() < pres:
 				gene = true
-	if attache.visible == gene:
-		attache.visible = not gene
+	# Le modèle seul, jamais l'attache : c'est elle qu'on range pour porter un objet ou couper du bois.
+	var change := false
+	for modele: Node in attache.get_children():
+		if modele is Node3D and modele.visible == gene:
+			modele.visible = not gene
+			change = true
+	if change:
 		get_node("/root/Debug").noter("camera", "bouclier %s" % ("caché, la caméra est dessus" if gene else "remontré"))
 
 
