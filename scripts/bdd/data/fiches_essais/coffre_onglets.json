@@ -1,0 +1,36 @@
+{
+	"id": "coffre_onglets",
+	"f1": "heros/objets",
+	"nom": "Le coffre du héros en quatre onglets",
+	"description": "Le coffre personnel se range en quatre onglets de 25 cases, sans défilement. On leur donne un nom. Au coffre, une pile monte à 99.",
+	"ou": "Dans la grande tour du château, au fond de la salle, face à la porte.",
+	"lieu": [
+		105.5,
+		1.1,
+		0
+	],
+	"comment": "Ouvrir le coffre. Clic droit ou crayon sur un onglet : changer son nom, Entrée pour garder, Échap pour annuler. Glisser un objet sur un onglet pour l'y ranger. « Ranger cet onglet » le trie.",
+	"trace": "\\[butin\\] coffre personnel : ouvert sur onglet",
+	"reglages": [
+		{
+			"nom": "Nombre d'onglets",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "coffre_onglets"
+		},
+		{
+			"nom": "Pile la plus haute au coffre",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "coffre_pile_max"
+		},
+		{
+			"nom": "Lettres au plus dans un nom",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "coffre_nom_onglet_max"
+		}
+	],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « coffre_onglets » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "coffre_onglets"
+}

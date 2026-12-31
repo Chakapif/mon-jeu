@@ -108,7 +108,7 @@ static func en_cours(arbre: SceneTree) -> Array:
 		trouves.append({"nom": "les vagues", "ligne": "/vague stop"})
 	var final := arbre.get_first_node_in_group("boss_final")
 	if final != null and final.en_cours() and final.essai.en_essai:
-		trouves.append({"nom": "l'essai contre Sauron", "ligne": "/phase 0"})
+		trouves.append({"nom": "l'essai contre le Sorcier", "ligne": "/phase 0"})
 	var gestes := arbre.get_first_node_in_group("gestes_boss")
 	if gestes != null and gestes.en_cours():
 		trouves.append({"nom": "le geste", "ligne": "/geste stop"})

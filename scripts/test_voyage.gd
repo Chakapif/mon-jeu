@@ -3,7 +3,8 @@ extends SceneTree
 ## test_voyage.gd — Le train d'une carte à l'autre : deux parties, jamais mélangées
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_voyage.gd
-## La gare elle-même : test_gare.gd.
+## La gare elle-même : test_gare.gd. L'histoire commencée sur la carte d'essai y attend, à la même
+## étape : la partie enregistrée, la carte quittée puis rouverte.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Accueil := preload("res://scripts/accueil.gd")
@@ -88,6 +89,7 @@ func _lancer() -> void:
 	_verifier(choix.get_value("accueil", "carte", "") == "essai", "l'accueil proposera la carte d'essai")
 
 	print("\n-- Et retour --")
+	var etape := await _commencer_l_histoire()
 	_joueur.inventaire.gagner_pieces(500)
 	await _voyager("essai", "jeu", CHEMIN)
 	_verifier(_joueur.inventaire.pieces == 7, "la carte de jeu a retrouvé sa partie")
@@ -99,9 +101,28 @@ func _lancer() -> void:
 	_verifier(restes.is_empty(), "rien du train n'est resté à la racine %s" % [restes])
 
 	await _tester_la_voie_bloquee()
+
+	print("\n-- L'histoire l'attendait --")
+	_verifier(root.get_node_or_null("Histoire") == null, "sur la carte de jeu, l'histoire n'est pas là")
+	await _voyager("jeu", "essai", CHEMIN_JEU)
+	_verifier(_etape() == etape and etape != "", "revenu sur la carte d'essai : la même étape (%s, %s avant)" % [_etape(), etape])
+	_verifier(_joueur.inventaire.compter("potion_vie") == 1, "la fiole reçue y est toujours, une seule fois (%d)" % _joueur.inventaire.compter("potion_vie"))
 	_effacer()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+func _etape() -> String:
+	var histoire := root.get_node_or_null("Histoire")
+	return histoire.deroulement.cle_de_l_etape() if histoire != null else ""
+
+
+# Une partie neuve : Maëlle a parlé, le tremplin attend sur la route.
+func _commencer_l_histoire() -> String:
+	root.get_node("Histoire").replique("maelle")
+	await _images(90)
+	_verifier(_etape() == "01_trois_tas_d_os/souffle", "l'histoire est commencée (%s)" % _etape())
+	return _etape()
 
 
 func _ou(chemin: String) -> Vector3:

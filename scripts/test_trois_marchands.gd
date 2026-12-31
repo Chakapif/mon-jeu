@@ -205,7 +205,8 @@ func _tester_carte_de_jeu() -> void:
 	_verifier(not _donnees.marchand.stock.is_empty()
 		and _donnees.marchand.articles_de(POTIONS) == _donnees.marchand.stock, "il vend tout le stock")
 	var vue: Control = _scene.get_node("Carte/Panneau/Marge/Contenu/Cadre/Vue")
-	_verifier(vue.reperes().all(func(r: Dictionary) -> bool: return not r.has("icone")), "son repère ne change pas")
+	# Le sien seulement : le chauffeur du train a son icône sur cette carte.
+	_verifier(vue.reperes().all(func(r: Dictionary) -> bool: return r["genre"] != "marchand" or not r.has("icone")), "son repère ne change pas")
 
 
 # --- Carte d'essai ------------------------------------------------------------

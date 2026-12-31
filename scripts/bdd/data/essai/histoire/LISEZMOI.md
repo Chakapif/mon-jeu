@@ -7,6 +7,9 @@ d'essai et grand siège ; éteint sur la carte de jeu et sur Jeanzantest. **Tout
 
 `NN_nom.json` dans ce dossier (NN : son numéro, deux chiffres). Chacun travaille dans les siens.
 Les quêtes se suivent dans l'ordre des numéros : une seule est en cours à la fois.
+**Glisser une quête sans renuméroter** : `NNb_nom.json` se joue juste après la NN (`10b_les_sept_feux.json`
+: « 10 bis »). La suivante l'attend toute seule. `/histoire 10b` y mène. Dans le code, une quête se
+reconnaît à son `id`, se range par son `rang` et se dit par `Recit.dite_de(fiche)` ; jamais par `numero` seul.
 
 ```json
 {
@@ -75,6 +78,14 @@ l'étape : son script est aussi relancé quand une étape suivante de la même q
 **Règle des combats** : une étape de combat finit par un combat, jamais autrement. `test_combats_des_quetes`
 lit toutes les fiches et rougit si l'une se passe en marchant quelque part, ou quand une vague s'en va
 d'elle-même. Un script qui fait naître des ennemis dit dans `"combat"` de son étape ce qui la finit.
+
+**Une chose prise sur le chemin** (`"type": "script", "script": "res://scripts/histoire/en_chemin.gd"`) :
+elle ne retient jamais l'histoire. Sa `trace` (avec `exemple`) la finit, comme toute étape ; le reste est
+sous `en_chemin` : `dit` (phrases du début), `donne` (`{"potion_vie": 1}`, une fois par héros), `deja`
+(déjà fait : elle passe ; les noms sont dans `deja()`), `depasse` ([x, z, rayon] : le héros est à la suite,
+il l'a laissée), `laisse_apres_s` et `pres_m` (resté sur place sans la faire), `dit_laisse`. Laissée ou
+déjà faite, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec
+`"si": {"non:passe:<quête>/<étape>": true}`. Exemple : `loup`, quête 1.
 
 `quand` : un vrai signal du jeu, jamais le journal (`ecoute_du_jeu.gd`) : `"lieu_gagne:orages"`,
 `"garm_vaincu"`, `"dragon_tue"`, `"vague_finie"`, `"siege_tenu"`, `"carte_ouverte:essai"` (un seul, ou
@@ -148,7 +159,7 @@ Sont « sans jeu » : une trace `[histoire] passage : …` (rien d'autre ne l'é
 `pnjs.json`, une carte qui n'existe pas, une catégorie (« ailleurs ») ou une carte (« cartes ») de `secours.json`.
 **Le vrai jeu prend la place tout seul** : dès que l'étape a un `lieu`, un `qui`, un `script`, une
 cible qui existe, ou `"secours": false` (quand un script du jeu écrit sa trace), le repère disparaît.
-`test_histoire` joue les dix-huit sans commande et rougit si une étape n'a ni jeu ni secours.
+`test_histoire` joue les dix-neuf sans commande et rougit si une étape n'a ni jeu ni secours.
 
 ## Essayer
 
@@ -158,7 +169,7 @@ cible qui existe, ou `"secours": false` (quand un script du jeu écrit sa trace)
 - `a_tester.remettre` : les commandes qui remettent le boss de la quête à neuf avant d'y aller (`/lieu orages orage`, `/stop`).
 - `/histoire_passer` : l'étape en cours est faite. `/histoire_choix emmene` : choisir une option.
 - Le journal de partie note `[histoire] quête N commencée`, `étape …`, `dit : …`, `choix …`, `quête N finie`.
-- Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir).
+- Tests : `test_histoire` (les dix-neuf d'un bout à l'autre, sauver et recharger, mourir).
 
 ## Le code
 

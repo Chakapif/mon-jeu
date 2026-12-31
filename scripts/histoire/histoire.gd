@@ -12,6 +12,7 @@ extends Node
 
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const SousTitre := preload("res://scripts/histoire/sous_titre.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
@@ -107,7 +108,7 @@ func _ready() -> void:
 	_calque = CanvasLayer.new()
 	_calque.layer = 5
 	add_child(_calque)
-	_sous_titre = Label.new()
+	_sous_titre = SousTitre.new()
 	_sous_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sous_titre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sous_titre.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -155,9 +156,9 @@ func carte_ouverte() -> void:
 
 # Chaque carte a ses commandes : elles sont remises à chaque ouverture.
 func _ajouter_les_commandes() -> void:
-	Commandes.ajouter("histoire", "va au début d'une quête de l'histoire (1 à 18), avec le héros et la mémoire qui vont avec",
-		_commande, {"parametres": {"numero": {"type": "entier", "min": 1, "max": 99,
-			"description": "le numéro de la quête"}}})
+	Commandes.ajouter("histoire", "va au début d'une quête de l'histoire (1 à 18, ou 10b), avec le héros et la mémoire qui vont avec",
+		_commande, {"parametres": {"numero": {"type": "texte",
+			"description": "le numéro de la quête (10, 10b)"}}})
 	Commandes.ajouter("histoire_choix", "choisit une option de l'étape en cours de l'histoire",
 		_commande_choix, {"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
 	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
@@ -263,8 +264,8 @@ func combat_en_cours() -> bool:
 	return get_tree().get_nodes_in_group(COMBATS).any(func(n: Node) -> bool: return n.combat_en_cours())
 
 
-func _numero_en_cours() -> int:
-	return int(deroulement.quete_en_cours().get("numero", 0))
+func _numero_en_cours() -> String:
+	return Recit.dite_de(deroulement.quete_en_cours())
 
 
 ## Arrête le combat de la quête et la met en pause. Renvoie la réponse à montrer.
@@ -279,8 +280,8 @@ func arreter_le_combat(par: String) -> String:
 	var horloge := get_tree().get_first_node_in_group("horloge_du_monde")
 	if horloge != null and horloge.en_cours() == "vagues":
 		horloge.arreter()
-	get_node("/root/Debug").noter("histoire", "combat de la quête %d arrêté (%s) : la quête attend, rien ne le rappelle" % [_numero_en_cours(), par])
-	return "Combat arrêté : la quête %d attend. Pour le reprendre : /histoire_reprendre, ou « Reprendre ce combat » dans les essais (F2)." % _numero_en_cours()
+	get_node("/root/Debug").noter("histoire", "combat de la quête %s arrêté (%s) : la quête attend, rien ne le rappelle" % [_numero_en_cours(), par])
+	return "Combat arrêté : la quête %s attend. Pour le reprendre : /histoire_reprendre, ou « Reprendre ce combat » dans les essais (F2)." % _numero_en_cours()
 
 
 ## La quête rappelle son combat, tout de suite.
@@ -288,13 +289,13 @@ func reprendre_le_combat(par: String) -> String:
 	if not combat_en_pause:
 		return "Aucun combat arrêté."
 	combat_en_pause = false
-	get_node("/root/Debug").noter("histoire", "combat de la quête %d repris (%s) : elle rappelle sa vague" % [_numero_en_cours(), par])
+	get_node("/root/Debug").noter("histoire", "combat de la quête %s repris (%s) : elle rappelle sa vague" % [_numero_en_cours(), par])
 	get_tree().call_group(COMBATS, "reprendre")
 	var etape := deroulement.etape_en_cours()
 	if str(etape.get("provoque", "")) == "vague_seule":
 		_provoque_cle = "%s#%d" % [deroulement.cle_de_l_etape(), deroulement.compte_de_l_etape()]
 		_appeler_la_vague("le combat est repris", VAGUE_PAR_DEFAUT.merged(etape.get("vague", {}), true))
-	return "Combat repris : la quête %d rappelle sa vague." % _numero_en_cours()
+	return "Combat repris : la quête %s rappelle sa vague." % _numero_en_cours()
 
 
 ## Toutes les étapes de la quête en cours sont faites (/histoire_passer jusqu'à la suivante).
@@ -310,10 +311,10 @@ func passer_la_quete(par: String) -> String:
 		deroulement.finir_etape()
 	_lever_la_pause_perimee()
 	var suivante := deroulement.quete_en_cours()
-	get_node("/root/Debug").noter("histoire", "quête %d passée (%s) ; en cours : %s" % [int(fiche["numero"]), par,
-		"quête %d" % int(suivante["numero"]) if not suivante.is_empty() else "aucune"])
-	return "Quête %d passée." % int(fiche["numero"]) if suivante.is_empty() \
-		else "Quête %d passée : la quête %d commence." % [int(fiche["numero"]), int(suivante["numero"])]
+	get_node("/root/Debug").noter("histoire", "quête %s passée (%s) ; en cours : %s" % [Recit.dite_de(fiche), par,
+		"quête %s" % Recit.dite_de(suivante) if not suivante.is_empty() else "aucune"])
+	return "Quête %s passée." % Recit.dite_de(fiche) if suivante.is_empty() \
+		else "Quête %s passée : la quête %s commence." % [Recit.dite_de(fiche), Recit.dite_de(suivante)]
 
 
 func _lever_la_pause_perimee() -> void:
@@ -482,16 +483,16 @@ func replique(id_pnj: String, libre := true) -> String:
 
 
 func _commande(recus: Dictionary) -> Dictionary:
-	var numero := int(recus["numero"])
-	if Recit.par_numero(numero, deroulement.dossier).is_empty():
-		return Commandes.reponse(false, "aucune quête %d dans l'histoire" % numero)
+	var numero := str(recus["numero"])
+	if Recit.trouver(numero, deroulement.dossier).is_empty():
+		return Commandes.reponse(false, "aucune quête %s dans l'histoire" % numero)
 	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
 	if not _garder_la_partie():
 		return Commandes.reponse(false, "ta partie n'a pas pu être copiée : rien n'a changé")
 	# Ce que la quête d'avant a lancé sur la carte (vague, dragons, essai) s'arrête : /stop.
 	var arrete: String = load("res://scripts/arret_general.gd").tout(get_tree())
 	if arrete.begins_with("Arrêté"):
-		get_node("/root/Debug").noter("histoire", "/histoire %d : d'abord, %s" % [numero, arrete.to_lower()])
+		get_node("/root/Debug").noter("histoire", "/histoire %s : d'abord, %s" % [numero, arrete.to_lower()])
 	var avant := _etat_de_la_partie()
 	var fiche := deroulement.preparer(numero)
 	_noter_ce_qui_change(numero, avant, _etat_de_la_partie(), _copie)
@@ -509,7 +510,7 @@ func _commande(recus: Dictionary) -> Dictionary:
 	if suite != "":
 		Commandes.executer(suite)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
-	return Commandes.reponse(true, "histoire : quête %d, %s" % [numero, fiche["titre"]])
+	return Commandes.reponse(true, "histoire : quête %s, %s" % [Recit.dite_de(fiche), fiche["titre"]])
 
 
 # La partie telle qu'elle est à cet instant, copiée une seule fois par lancement du jeu : les essais
@@ -535,7 +536,7 @@ func _etat_de_la_partie() -> Dictionary:
 
 
 # Au journal, une ligne : niveau, quêtes et mémoire du monde avant et après, et la copie.
-func _noter_ce_qui_change(numero: int, avant: Dictionary, apres: Dictionary, copie: String) -> void:
+func _noter_ce_qui_change(numero: String, avant: Dictionary, apres: Dictionary, copie: String) -> void:
 	var parties: Array[String] = ["niveau %d → %d" % [avant["niveau"], apres["niveau"]]]
 	for quoi: String in ["quetes", "faits"]:
 		var changes: Array[String] = []
@@ -545,7 +546,7 @@ func _noter_ce_qui_change(numero: int, avant: Dictionary, apres: Dictionary, cop
 		parties.append("%s %d → %d, changés : %s" % ["quêtes" if quoi == "quetes" else "mémoire du monde",
 			avant[quoi].size(), apres[quoi].size(),
 			", ".join(changes.slice(0, 8)) + (" …" if changes.size() > 8 else "") if not changes.is_empty() else "aucun"])
-	get_node("/root/Debug").noter("histoire", "/histoire %d : %s ; copie : %s" % [numero, " ; ".join(parties),
+	get_node("/root/Debug").noter("histoire", "/histoire %s : %s ; copie : %s" % [numero, " ; ".join(parties),
 		copie.get_file() if copie != "" else "aucune"])
 
 

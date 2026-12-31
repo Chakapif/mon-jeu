@@ -4,18 +4,22 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_quete1.gd
 ## Sans aucune option, comme un joueur neuf.
-## Sur la vraie carte d'essai, déplacements d'essai compris : après Maëlle, le repère de
-## « os » a trois squelettes au moins à moins de 30 m ; on les couche, la quête se finit.
+## Sur la vraie carte d'essai, déplacements d'essai compris : après Maëlle, le tremplin du grand
+## chemin, pris à pied, d'où il plane vers la suite ; le loup à terre sur la
+## route (relevé avec sa potion ; laissé, ou déjà à nos côtés, l'histoire continue) ; puis le repère
+## de « os » a trois squelettes au moins à moins de 30 m ; on les couche, la quête se finit.
 ## Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 const RAYON_M := 30.0
 
 var _echecs := 0
 var _histoire: Node
 var _heros: CharacterBody3D
+var _lignes: Array[String] = []
 
 
 func _initialize() -> void:
@@ -43,7 +47,9 @@ func _lancer() -> void:
 	root.get_node("Joueur").personnage.immortel = true
 	_verifier(_etape() == "01_trois_tas_d_os/reveil", "quête 1, au réveil (%s)" % _etape())
 	_histoire.replique("maelle")
-	_verifier(_etape() == "01_trois_tas_d_os/os", "Maëlle envoie aux os (%s)" % _etape())
+	await _le_souffle()
+	await _le_loup()
+	_verifier(_etape() == "01_trois_tas_d_os/os", "le loup debout : aux os (%s)" % _etape())
 	var etape: Dictionary = _histoire.deroulement.etape_en_cours()
 	var lieu: Array = etape.get("lieu", [0, 0, 0])
 	var repere := Vector3(lieu[0], 0, lieu[2])
@@ -71,6 +77,10 @@ func _lancer() -> void:
 	_verifier(couches >= voulu, "sur place, %d squelettes à coucher" % couches)
 	await _secondes(1.0)
 	_verifier(_etape() == "01_trois_tas_d_os/retour", "les trois couchés : Maëlle vient (%s)" % _etape())
+	# Un quatrième se bat encore : elle resterait à distance (accompagnement.gd, « distance_combat »).
+	for ennemi: Node in get_nodes_in_group("ennemis"):
+		if ennemi is Node3D and str(ennemi.get("id_pnj")) in cibles and ennemi.global_position.distance_to(_heros.global_position) < RAYON_M:
+			ennemi.subir_degats(10000000)
 	# Elle court jusqu'au héros (accompagnement.gd), au lieu de parler de loin.
 	var maelle: Node3D = carte.get_node("Pnjs/Maelle")
 	var loin := INF
@@ -83,10 +93,109 @@ func _lancer() -> void:
 	_histoire.replique("maelle")
 	await _secondes(1.0)
 	_verifier(_etape().begins_with("02_la_porte/"), "elle lui parle : la quête 1 est finie, la quête 2 commence (%s)" % _etape())
+	await _le_loup_deja_la_ou_laisse()
 	_finir()
 
 
+# Le tremplin du grand chemin : à pied dedans, puis « avancer » tenu en l'air, tourné vers le loup.
+func _le_souffle() -> void:
+	var joueur := root.get_node("Joueur")
+	_verifier(_etape() == "01_trois_tas_d_os/souffle", "Maëlle montre le souffle (%s)" % _etape())
+	await _secondes(1.0)
+	_verifier(joueur.inventaire.compter("potion_vie") == 1 and _vu("[histoire] reçu : potion_vie"), "sa fiole est dans le sac, au journal")
+	var vol: Node = _heros.get_node("VolPlane")
+	var tremplin: Node3D = current_scene.get_node("Essais/Tremplin")
+	var repere: Array = _histoire.deroulement.etape_en_cours().get("lieu", [0, 0, 0])
+	_verifier(Vector2(tremplin.global_position.x - repere[0], tremplin.global_position.z - repere[2]).length() < 1.0, "le repère est sur le tremplin")
+	_verifier(await _a_pied(tremplin.global_position, "jusqu'au souffle", func() -> bool: return vol.actif()) and vol.actif(),
+		"à pied, dans le souffle : il décolle")
+	await _secondes(0.5)
+	_verifier(_etape() == "01_trois_tas_d_os/loup", "en l'air : la bête à terre (%s)" % _etape())
+	var but := Vector3(25.0, 0.0, 40.0)
+	var t := 0.0
+	Input.action_press("avancer")
+	while vol.actif() and t < 60.0 and Vector2(but.x - _heros.global_position.x, but.z - _heros.global_position.z).length() > 12.0:
+		var vers := but - _heros.global_position
+		_heros.tourner(angle_difference(_heros.cap, atan2(vers.x, vers.z)))
+		await physics_frame
+		t += 1.0 / 60.0
+	Input.action_release("avancer")
+	print("        après %.0f s de vol, à %.0f m de la bête" % [t, Vector2(but.x - _heros.global_position.x, but.z - _heros.global_position.z).length()])
+	_verifier(Vector2(but.x - _heros.global_position.x, but.z - _heros.global_position.z).length() < 40.0, "il a volé jusque près d'elle")
+	vol.arreter()
+	await _secondes(4.0)  # il retombe
+
+
+# À pied par les chemins ; pris contre un tronc de la forêt, il s'écarte d'un pas et repart, comme un joueur.
+func _a_pied(ou: Vector3, nom: String, fini: Callable) -> bool:
+	for essai in 4:
+		if await MarcheAuClavier.par_les_chemins(_heros, ou, nom, 60.0, fini):
+			return true
+		var cap := float(_heros.cap)
+		var a_cote := _heros.global_position + Vector3(cos(cap), 0.0, -sin(cap)) * (2.0 if essai % 2 == 0 else -2.0)
+		await MarcheAuClavier.vers(_heros, [a_cote], "un pas de côté", 0.4, 2.0)
+	return false
+
+
+# Sur la route des os : le loup à terre, ses gardiens, et la potion de Maëlle qui le relève.
+func _le_loup() -> void:
+	var joueur := root.get_node("Joueur")
+	_verifier(_etape() == "01_trois_tas_d_os/loup", "la bête à terre (%s)" % _etape())
+	var meute := get_first_node_in_group("loup_de_la_carte")
+	var loup: Node3D = meute.loup if meute != null else null
+	_verifier(loup != null, "le loup est sur la carte")
+	if loup == null:
+		return
+	var repere: Array = _histoire.deroulement.etape_en_cours().get("lieu", [0, 0, 0])
+	_verifier(Vector2(loup.global_position.x - repere[0], loup.global_position.z - repere[2]).length() < 4.0, "le repère est sur lui")
+	var pres := func() -> bool: return _heros.global_position.distance_to(loup.global_position) < 2.5
+	_verifier(await _a_pied(loup.global_position, "jusqu'au loup", pres), "à pied jusqu'au loup")
+	for gardien: Variant in meute.gardiens:
+		if is_instance_valid(gardien):
+			gardien.subir_degats(10000000)
+	await _secondes(1.0)
+	await MarcheAuClavier.touche(self, "fouiller")
+	await _secondes(1.0)
+	_verifier(loup.debout() and not joueur.compagnon.is_empty() and joueur.inventaire.compter("potion_vie") == 0,
+		"F, la vraie touche : la fiole le relève, il suit")
+
+
+# Une partie qui a déjà son loup, puis un héros qui passe sans s'arrêter : rien ne retient l'histoire.
+func _le_loup_deja_la_ou_laisse() -> void:
+	var joueur := root.get_node("Joueur")
+	_histoire.deroulement.preparer(1)
+	_histoire.replique("maelle")
+	_histoire.deroulement.finir_etape("souffle")
+	await _secondes(1.0)
+	_verifier(_etape() == "01_trois_tas_d_os/os" and joueur.histoire.valeur("passe:01_trois_tas_d_os/loup") == "déjà", "un loup déjà à ses côtés : l'étape passe (%s)" % _etape())
+	joueur.compagnon = {}
+	var maelle: Node3D = current_scene.get_node("Pnjs/Maelle")
+	_heros.global_position = maelle.global_position + Vector3(2.0, 0.3, 0.0)
+	_histoire.deroulement.preparer(1)
+	_histoire.replique("maelle")
+	await _secondes(1.0)
+	var fioles: int = joueur.inventaire.compter("potion_vie")
+	_histoire.deroulement.relancer()  # la carte rouverte
+	await _secondes(1.0)
+	_verifier(_etape() == "01_trois_tas_d_os/souffle" and joueur.inventaire.compter("potion_vie") == fioles,
+		"rouverte : la même étape, la fiole donnée une seule fois (%s, %d)" % [_etape(), fioles])
+	_heros.global_position = Vector3(25.0, 1.0, 60.0)
+	await _secondes(2.0)
+	_verifier(_etape() == "01_trois_tas_d_os/loup" and joueur.histoire.valeur("passe:01_trois_tas_d_os/souffle") == "laissé",
+		"venu à pied : le souffle est laissé, la bête attend (%s)" % _etape())
+	var os: Array = Recit.par_numero(1)["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == "os")[0]["lieu"]
+	var y: Variant = PlaceDeCombat.terrain(_heros, Vector3(os[0], 60.0, os[2] + 20.0))
+	_heros.global_position = Vector3(os[0], (y if y != null else 0.0) + 0.3, os[2] + 20.0)
+	await _secondes(2.0)
+	_verifier(_etape() == "01_trois_tas_d_os/os" and joueur.histoire.valeur("passe:01_trois_tas_d_os/loup") == "laissé", "il a filé aux os : le loup est laissé, l'histoire continue (%s)" % _etape())
+
+
+func _vu(morceau: String) -> bool:
+	return _lignes.any(func(l: String) -> bool: return morceau in l)
+
+
 func _au_journal(ligne: String) -> void:
+	_lignes.append(ligne)
 	if ligne.begins_with("[ennemi] mort") or ligne.begins_with("[histoire]"):
 		print("        journal : ", ligne)
 

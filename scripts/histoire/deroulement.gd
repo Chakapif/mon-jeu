@@ -136,11 +136,11 @@ func _commencer(fiche: Dictionary) -> void:
 			etat.avancer_etape()
 		etat.donner_recompense()
 		_poser_la_memoire_de(fiche)
-		_noter("quête %d à venir : %s (sa page, puis la suivante)" % [fiche["numero"], fiche["titre"]])
+		_noter("quête %s à venir : %s (sa page, puis la suivante)" % [Recit.dite_de(fiche), fiche["titre"]])
 		quete_a_venir.emit(fiche)
 		change.emit()
 		return
-	_noter("quête %d commencée : %s" % [fiche["numero"], fiche["titre"]])
+	_noter("quête %s commencée : %s" % [Recit.dite_de(fiche), fiche["titre"]])
 	quete_commencee.emit(fiche)
 	_dire(fiche.get("phrases", []))
 	_entrer_etape()
@@ -232,7 +232,7 @@ func _finir_quete(fiche: Dictionary, etat: EtatQuete) -> void:
 				_donner(don, fiche, rang)
 			elif don is Dictionary:
 				_noter("pièce non donnée : %s %s (si %s)" % [don.get("objet", don.get("emplacement", "")), don.get("rarete", ""), JSON.stringify(don["si"])])
-	_noter("quête %d finie : %s" % [fiche["numero"], fiche["titre"]])
+	_noter("quête %s finie : %s" % [Recit.dite_de(fiche), fiche["titre"]])
 	quete_finie.emit(fiche)
 
 
@@ -585,17 +585,17 @@ func lignes_du_journal() -> Array[Dictionary]:
 
 # --- Essais -------------------------------------------------------------------
 
-## Le début de la quête [param numero] : tout ce qui la précède est fait, par le
+## Le début de la quête [param voulu] (10, « 10b ») : tout ce qui la précède est fait, par le
 ## chemin le plus ordinaire (la première option de chaque choix), la mémoire avec,
 ## et le héros au niveau de la fiche au moins. Ce qui suit est remis à zéro.
 ## Renvoie la fiche, {} si ce numéro n'existe pas.
-func preparer(numero: int) -> Dictionary:
-	var voulue := Recit.par_numero(numero, dossier)
+func preparer(voulu: Variant) -> Dictionary:
+	var voulue := Recit.trouver(str(voulu), dossier)
 	if voulue.is_empty():
 		return {}
 	memoire().charger_dictionnaire({})
 	for fiche: Dictionary in Recit.quetes(dossier):
-		var faite: bool = fiche["numero"] < numero
+		var faite: bool = fiche["rang"] < voulue["rang"]
 		var etat: EtatQuete = joueur.quetes.enregistrer_quete(id_etat(fiche), fiche["etapes"].size())
 		for etape: Dictionary in fiche["etapes"]:
 			if etape["type"] == "quete":
@@ -616,7 +616,7 @@ func preparer(numero: int) -> Dictionary:
 	if personnage.obtenir_niveau() < niveau:
 		personnage.gagner_niveaux(niveau - personnage.obtenir_niveau())
 	# Plus haut, il le garde : un essai ne retire jamais un niveau à la vraie partie.
-	_noter("à tester : quête %d, prévue au niveau %d, héros de niveau %d" % [numero, niveau, personnage.obtenir_niveau()])
+	_noter("à tester : quête %s, prévue au niveau %d, héros de niveau %d" % [Recit.dite_de(voulue), niveau, personnage.obtenir_niveau()])
 	avancer()
 	change.emit()
 	return voulue
@@ -631,7 +631,7 @@ func _noter(message: String) -> void:
 
 
 func _precedente(fiche: Dictionary) -> Array:
-	var avant := Recit.par_numero(int(fiche["numero"]) - 1, dossier)
+	var avant := Recit.precedente(fiche, dossier)
 	return [] if avant.is_empty() else [avant["id"]]
 
 

@@ -409,7 +409,7 @@ func _ses_attaques() -> void:
 	var avant: Variant = Commandes._table.get("boucle")
 	Commandes.ajouter("boucle", "le même registre, pour l'essai", func(mots: PackedStringArray) -> String:
 		recues.append(Array(mots))
-		return "Sauron refait « %s » en boucle." % mots[0])
+		return "Le Sorcier refait « %s » en boucle." % mots[0])
 	await _cliquer(boutons[0])
 	_verifier(recues == [["lances"]] and not _expo._panneau.visible, "un clic sur « %s » : /boucle lances, par le registre des commandes, et le panneau se ferme" % textes[0])
 	_verifier(notes.any(func(l: String) -> bool: return "attaque en boucle : /boucle lances" in l), "au journal : %s" % [notes.filter(func(l: String) -> bool: return "attaque" in l)])

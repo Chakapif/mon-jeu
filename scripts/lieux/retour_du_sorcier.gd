@@ -260,7 +260,7 @@ func _partir_au_combat() -> void:
 		noter("le combat ne s'ouvre pas")
 		se_degager(QUITTE)
 		return
-	noter("parti au combat contre Sauron, pour de vrai")
+	noter("parti au combat contre le Sorcier, pour de vrai")
 
 
 # Hors du portail, sinon il repartirait à l'image suivante.
@@ -272,7 +272,7 @@ func _repousser(qui: CharacterBody3D, ou: Vector3) -> void:
 
 
 func _sur_la_fin_du_combat(gagne: bool) -> void:
-	noter("combat contre Sauron %s" % ("gagné" if gagne else "perdu"))
+	noter("combat contre le Sorcier %s" % ("gagné" if gagne else "perdu"))
 	se_degager(GAGNE if gagne else PERDU)
 
 

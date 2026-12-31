@@ -75,6 +75,12 @@
 					"trace": "\\[histoire\\] quête 10 finie"
 				},
 				{
+					"id": "histoire_10b",
+					"texte": "Quête 10 bis : Les sept feux, jusqu'à la porte de guerre",
+					"commande": "/histoire 10b",
+					"trace": "\\[histoire\\] quête 10 bis finie"
+				},
+				{
 					"id": "histoire_11",
 					"texte": "Quête 11 : La nuit du grand siège, la gorge",
 					"commande": "/histoire 11",
@@ -497,6 +503,13 @@
 					"id": "pierre",
 					"fiche": "pierre",
 					"texte": "Mine un gros rocher à la pioche"
+				},
+				{
+					"id": "barres_plates",
+					"fiche": "barres_plates",
+					"texte": "Clique la barre d'un squelette serré pour le cibler",
+					"commande": "/barres_essai",
+					"trace": "\\[barres\\] cible prise par la barre"
 				},
 				{
 					"id": "depecer",

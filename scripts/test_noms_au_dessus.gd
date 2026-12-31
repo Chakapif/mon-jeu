@@ -141,7 +141,16 @@ func _sans_recouvrement(barres: CanvasLayer, liste: Array, quand: String) -> voi
 			if (vues[i].rect as Rect2).intersects(vues[j].rect):
 				paires += 1
 				print("  %s : %s et %s" % [quand, vues[i].rect, vues[j].rect])
-	_verifier(paires == 0 and vues.size() >= (12 if barres._barres_allumees else 2), "%s : rien ne se recouvre (%d noms et barres)" % [quand, vues.size()])
+	# Les barres en trop deviennent minces ou s'effacent (barres_plates.json, « pleines_max ») :
+	# les deux noms passent avant des squelettes qui n'attaquent pas, quelques barres restent.
+	var noms := vues.filter(func(b) -> bool: return b.nom).size()
+	var assez := noms >= 2 and vues.size() - noms >= (4 if barres._barres_allumees else 0)
+	if paires > 0 or not assez:
+		for e: Node in liste:
+			var b = barres.barre_de(e)
+			print("  %s : %s" % [e.name, "sans barre" if b == null else "forme %d, montrée %s, opacité %.2f, mur %s, rayon %d, rect %s, poussée %.1f" % [
+				b.forme, b.montree, b.opacite, b.mur, b.rayon_passe, b.rect, b.poussee_visee]])
+	_verifier(paires == 0 and assez, "%s : rien ne se recouvre (%d noms, %d barres)" % [quand, noms, vues.size() - noms])
 
 
 func _cliquer(bouton: MouseButton, ou: Vector2) -> void:

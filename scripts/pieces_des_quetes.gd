@@ -34,21 +34,21 @@ static func donner(joueur: Object, fiche: Dictionary, rang: int, donne: Dictiona
 	if _donnees(joueur).has(cle_don):
 		return false
 	var cle := fabriquer(joueur, donne)
-	var numero := int(fiche.get("numero", 0))
+	var numero := Recit.dite_de(fiche)
 	if cle == "":
-		_noter(joueur, noter, "pièce introuvable : %s %s (quête %d)" % [donne.get("emplacement", donne.get("objet", "")), donne.get("rarete", ""), numero])
+		_noter(joueur, noter, "pièce introuvable : %s %s (quête %s)" % [donne.get("emplacement", donne.get("objet", "")), donne.get("rarete", ""), numero])
 		return false
 	if not joueur.inventaire.ramasser(cle):
 		_montrer(joueur, "Sac plein : %s, la pièce de « %s », t'attend. Fais une place, puis rouvre la carte."
 			% [Butin.nom(cle), fiche.get("titre", "")], COULEUR_PLEIN)
-		_noter(joueur, noter, "sac plein, pièce due : %s (quête %d)" % [cle, numero])
+		_noter(joueur, noter, "sac plein, pièce due : %s (quête %s)" % [cle, numero])
 		return false
 	_donnees(joueur).append(cle_don)
 	var texte := "%s : %s, dans ton sac" % [fiche.get("titre", "Quête finie"), Butin.nom(cle)]
 	if pourquoi != "":
 		texte += " (%s)" % pourquoi
 	_montrer(joueur, texte, _couleur(cle))
-	_noter(joueur, noter, "pièce donnée : %s (quête %d%s)" % [cle, numero, ", " + pourquoi if pourquoi != "" else ""])
+	_noter(joueur, noter, "pièce donnée : %s (quête %s%s)" % [cle, numero, ", " + pourquoi if pourquoi != "" else ""])
 	return true
 
 
@@ -65,7 +65,7 @@ static func rattraper(joueur: Object, deroulement: Object, noter := Callable()) 
 		for rang in liste.size():
 			var don: Variant = liste[rang]
 			if don is Dictionary and not don.is_empty() and deroulement.verifie(don.get("si", {})):
-				donner(joueur, fiche, rang, don, "quête %d finie avant, sa pièce te manquait" % int(fiche.get("numero", 0)), noter)
+				donner(joueur, fiche, rang, don, "quête %s finie avant, sa pièce te manquait" % Recit.dite_de(fiche), noter)
 
 
 ## La clé de la pièce [param donne] : son "emplacement", au niveau de [param joueur] ("" si
