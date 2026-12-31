@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_donjon_ouvert.gd
 ## Code de sortie 1 si un test échoue.
 
+const Apparition := preload("res://scripts/apparition.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const DEPART := Vector3(83.7, 0, -4.1)   # dans la cour, loin du donjon
@@ -345,7 +346,11 @@ func _tester_chemins_vers(buts: Array) -> void:
 ## Le joueur s'abrite dedans : le squelette rentre à son poste au lieu
 ## de courir contre le mur. Il revient dès que le joueur ressort.
 func _tester_ennemi_dehors(lieux: Array, depart: Vector3, poste: Vector3) -> void:
-	var e: CharacterBody3D = current_scene.get_node("Ennemis").get_child(0)
+	# Un ennemi à lui : ceux de la carte ne sont là que près du héros, et dorment parfois sous terre.
+	var e: CharacterBody3D = Apparition.creer("squelette_guerrier")
+	e.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	e.position = _donjon.global_transform * poste
+	current_scene.get_node("Ennemis").add_child(e)
 	e.poste = _donjon.global_transform * poste
 	e.global_position = _donjon.global_transform * depart
 	e.process_mode = Node.PROCESS_MODE_INHERIT
