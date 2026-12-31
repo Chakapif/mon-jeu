@@ -15,6 +15,7 @@ const DEDANS_M := 0.15    # plus que ce qu'un pas laisse : il ne peut pas y êtr
 const POUSSE_M := 0.12    # descendu d'autant en une image, sans tomber : on l'a poussé
 const TOUCHE_M := 0.08    # séparés à l'instant par le moteur : ils se touchent encore
 const PENTE := 0.5        # par-dessus lui : son milieu plus haut que la moitié de leur écart à plat
+const EN_PLEIN_M := 0.5   # le milieu du héros est dans le corps, pas seulement son bord
 const RAYON := 0.35
 const HAUTEURS := [0.35, 0.85, 1.35]  # sa capsule, de bas en haut
 
@@ -67,8 +68,8 @@ func _touche_par_un_corps(ici: Vector3) -> bool:
 
 
 # De combien le héros, en [param ici], est dans ce corps (m) ; négatif : l'écart qui les sépare. -INF si
-# [param du_dessus] et que ce corps ne vient pas par-dessus lui : à côté, il l'arrête comme avant (un
-# nœud de racines sur le dos du Ver).
+# [param du_dessus] et que ce corps ne vient pas par-dessus lui, ni en plein sur lui : à côté, il
+# l'arrête comme avant (un nœud de racines sur le dos du Ver).
 func _enfonce(corps: CollisionObject3D, ici: Vector3, du_dessus := false) -> float:
 	var plus := -INF
 	var vers_lui := Vector3.ZERO
@@ -81,7 +82,7 @@ func _enfonce(corps: CollisionObject3D, ici: Vector3, du_dessus := false) -> flo
 			if dedans > plus:
 				plus = dedans
 				vers_lui = ici + Vector3.UP * haut - forme.global_position
-	if du_dessus and vers_lui.y > -PENTE * Vector2(vers_lui.x, vers_lui.z).length():
+	if du_dessus and plus < EN_PLEIN_M and vers_lui.y > -PENTE * Vector2(vers_lui.x, vers_lui.z).length():
 		return -INF
 	return plus
 
