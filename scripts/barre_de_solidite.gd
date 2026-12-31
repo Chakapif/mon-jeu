@@ -46,7 +46,7 @@ static func installer(arbre: SceneTree) -> CanvasLayer:
 
 func _init() -> void:
 	name = NOM
-	layer = 3
+	layer = 0  # sous l'interface : une fenêtre ouverte passe devant
 	add_to_group(NOM)
 
 
@@ -88,7 +88,8 @@ func _process(_delta: float) -> void:
 		_cacher()
 		return
 	var souris := get_viewport().get_mouse_position()
-	var survol := sous(souris)
+	# Le pointeur sur une fenêtre ou un bouton : ce qui est derrière ne se montre pas.
+	var survol := sous(souris) if get_viewport().gui_get_hovered_control() == null else {}
 	if not survol.is_empty():
 		_montrer(survol, souris + Vector2(18, 18), "survol")
 		return
