@@ -73,6 +73,7 @@ const Malus := preload("res://scripts/soldat/malus_soldat.gd")
 const MondeHostile := preload("res://scripts/soldat/monde_hostile.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CorpsVise := preload("res://scripts/soldat/corps_vise.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Un rayon traverse au plus tant de capsules d'ennemis avant le décor.
 const CAPSULES_MAX := 24
 const LIRE_UN_CORPS_S := 0.1
@@ -1211,21 +1212,30 @@ func part_a_distance(metres: float) -> float:
 	return lerpf(1.0, bout, clampf((metres - sans_perte) / maxf(portee_du_tir() - sans_perte, 0.01), 0.0, 1.0))
 
 
-## La vie d'un squelette de base (REFERENCE) au niveau du héros, comme ennemi.gd la fixe.
+## La vie d'un squelette de base (degats.reference) au niveau du héros, comme ennemi.gd la fixe :
+## sa fiche et le style, puis, s'il tient un temps (tient_s), la règle des dégâts.
 func vie_d_un_squelette() -> float:
-	var fiche := Catalogue.obtenir_pnj(reglages["degats"]["reference"])
-	var vie := float(fiche.get("points_de_vie", 100))
-	var hausse: Vector2 = Styles.force_des_ennemis(_donnees, str(fiche.get("famille", "")))
-	return float(roundi(vie * hausse.x))
+	var id: String = reglages["degats"]["reference"]
+	var fiche := Catalogue.obtenir_pnj(id)
+	var famille := str(fiche.get("famille", ""))
+	var hausse: Vector2 = Styles.force_des_ennemis(_donnees, famille)
+	var vie := float(roundi(float(fiche.get("points_de_vie", 100)) * hausse.x))
+	var tient: float = float(fiche.get("tient_s", 0.0)) if RegleDegats.vie_active() else 0.0
+	if tient > 0.0:
+		var heros: Personnage = _donnees.personnage
+		var rarete: String = RegleDegats.rarete_de_reference(id, famille)
+		vie = RegleDegats.vie(tient, heros.obtenir_niveau(), rarete) if rarete != "" \
+			else RegleDegats.vie_sans_reference(tient, heros.facteur_de_degats())
+	return float(roundi(vie))
 
 
 ## Les boss gardent l'ancienne force : groupes « boss », « boss_final », ou une vie réglée
-## sur le temps qu'ils tiennent (tient_s).
+## pour tenir au moins degats.boss_des_tient_s secondes.
 func est_un_boss(ennemi: Node) -> bool:
 	if ennemi.is_in_group("boss") or ennemi.is_in_group("boss_final"):
 		return true
 	var donnees: Variant = ennemi.get("donnees")
-	return donnees is Dictionary and float((donnees as Dictionary).get("tient_s", 0.0)) > 0.0
+	return donnees is Dictionary and float((donnees as Dictionary).get("tient_s", 0.0)) >= float(reglages["degats"]["boss_des_tient_s"])
 
 
 ## Un coup automatique à distance de ce héros : son niveau, son arme, ses potions, sans ses
