@@ -27,7 +27,8 @@ var noter := Callable()
 var gestes := {}          # action -> combien de fois enfoncée
 var _tenues := {}         # action -> vraie tant qu'elle est tenue
 var _voulues := {}        # ce que cette image demande
-var _a_lacher: Array[String] = []   # touches tapées, lâchées à l'image suivante
+var _a_lacher: Array[String] = []   # touches tapées à cette image
+var _a_lacher_ensuite: Array[String] = []   # tapées à l'image d'avant : lâchées à celle-ci
 var _clic_a := -100.0
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
@@ -111,6 +112,11 @@ func tourner_vers(point: Vector3) -> bool:
 
 
 ## Un saut (Espace), tapé.
+## Taper la touche de [param action] une fois (F : fouiller, prendre, poser).
+func taper(action: String) -> void:
+	_taper(action)
+
+
 func sauter() -> void:
 	_taper("sauter")
 
@@ -232,7 +238,8 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 
 ## Les coups annoncés au sol autour de [param centre] (à [param rayon] m) : chacun
 ## [nom, Callable(point) -> bool dedans, secondes avant le coup]. Ce qu'on voit : la zone rouge
-## de l'infernal (infernal.gd, « zone »), le cercle d'un gros coup (coup_annonce.gd).
+## de l'infernal (infernal.gd, « zone »), le cercle d'un gros coup (coup_annonce.gd), la bande
+## ou le cône d'un garde (lieux/coup_de_garde.gd).
 func coups_annonces(centre: Vector3, rayon: float) -> Array:
 	var zones := []
 	for e: Node in arbre.get_nodes_in_group("ennemis"):
@@ -247,6 +254,9 @@ func coups_annonces(centre: Vector3, rayon: float) -> Array:
 		var geste := e.get_node_or_null("CoupAnnonce")
 		if geste != null and float(geste.get("annonce")) > 0.0 and geste.has_method("touche"):
 			zones.append(["%s gros coup" % e.name, func(p: Vector3) -> bool: return geste.touche(p), float(geste.get("annonce"))])
+		var garde := e.get_node_or_null("CoupDeGarde")
+		if garde != null and garde.has_method("tombe_dans") and garde.tombe_dans() < INF:
+			zones.append(["%s %s" % [e.name, garde.regles.get("nom", "coup")], func(p: Vector3) -> bool: return garde.touche(p), float(garde.tombe_dans())])
 	return zones
 
 
@@ -308,18 +318,21 @@ func lacher_tout() -> void:
 		if _tenues[action]:
 			_evenement(action, false)
 	_tenues.clear()
-	for action in _a_lacher:
+	for action in _a_lacher + _a_lacher_ensuite:
 		_evenement(action, false)
 	_a_lacher.clear()
+	_a_lacher_ensuite.clear()
 
 
 ## À la fin de chaque image : ce qui n'est plus voulu est lâché, ce qui l'est est enfoncé,
-## et les touches tapées à l'image d'avant sont relâchées.
+## et les touches tapées à l'image d'avant sont relâchées (une image enfoncées, comme
+## _appuyer du pilote : enfoncée et lâchée dans la même image, le jeu ne la verrait pas).
 func appliquer(delta: float) -> void:
 	_temps += delta
-	for action in _a_lacher:
+	for action in _a_lacher_ensuite:
 		_evenement(action, false)
-	_a_lacher.clear()
+	_a_lacher_ensuite = _a_lacher
+	_a_lacher = []
 	for action: String in MOUVEMENTS + ["pivoter_gauche", "pivoter_droite"]:
 		var voulue := bool(_voulues.get(action, false))
 		if voulue != bool(_tenues.get(action, false)):
@@ -336,7 +349,7 @@ func appliquer(delta: float) -> void:
 
 
 func _taper(action: String) -> void:
-	if action in _a_lacher:
+	if action in _a_lacher or action in _a_lacher_ensuite:
 		return
 	_evenement(action, true)
 	_a_lacher.append(action)
