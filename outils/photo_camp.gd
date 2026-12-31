@@ -3,8 +3,8 @@ extends SceneTree
 ## photo_camp.gd — Le camp de l'ouest en images, dans le jeu (points_tenus.gd)
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_camp.gd -- dossier
-## Quatre vues, puis une planche qui les réunit (dossier/planche.jpg) : le camp tenu de près,
-## sa fumée de loin, un guetteur qui sonne l'alerte, le camp pris (bannière au sol).
+## Trois vues, puis une planche qui les réunit (dossier/planche.jpg) : le camp tenu de près,
+## le camp pris (bannière au sol), son coffre ouvert et ce qu'il propose.
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 
 const PointsTenus := preload("res://scripts/points_tenus.gd")
@@ -56,28 +56,20 @@ func _lancer() -> void:
 	await _attendre(3.0)
 	_viser(Vector3(19.0, 5.5, 9.0), Vector3(-2.0, 0.8, 0.0))
 	await _prendre("1-camp-tenu")
-	_viser(Vector3(130.0, 14.0, 30.0), Vector3(0.0, 8.0, 0.0))
-	await _prendre("2-fumee-de-loin")
-
-	_aller(26.0, -5.0)
-	var guetteur: CharacterBody3D = get_first_node_in_group("postes_ennemis").noeud_de("camp_ouest_0")
-	for i in 120:
-		if _camp["cor"] >= 0.0:
-			break
-		await physics_frame
-	await _attendre(0.8)
-	if guetteur != null:
-		var g := guetteur.global_position - _centre()
-		_viser(g + Vector3(5.0, 2.2, 4.0), g + Vector3(0.0, 1.6, 0.0))
-	await _prendre("3-guetteur-sonne")
-
 	_aller(36.0, 2.0)
 	var chef: CharacterBody3D = get_first_node_in_group("postes_ennemis").noeud_de("camp_ouest_8")
 	if chef != null:
 		chef.subir_degats(99999999)
 	await _attendre(4.0)
 	_viser(Vector3(4.5, 2.6, 6.5), Vector3(-2.6, 1.0, -0.5))  # la bannière tombée, le coffre, le foyer éteint
-	await _prendre("4-camp-pris")
+	await _prendre("2-camp-pris")
+	# Le coffre ouvert : sa pièce fixe, une version par style d'arme.
+	_aller(0.0, 2.2)
+	await _attendre(0.5)
+	var coffre: StaticBody3D = _camp["coffre_3d"]
+	print("coffre : %s" % ("ouvert, il propose %s" % [coffre.objets()] if coffre.clic_droit() else "ne s'ouvre pas"))
+	_viser(Vector3(1.8, 2.4, 4.6), Vector3(0.0, 0.5, 0.0))
+	await _prendre("3-coffre-ouvert")
 	_planche()
 	quit()
 
