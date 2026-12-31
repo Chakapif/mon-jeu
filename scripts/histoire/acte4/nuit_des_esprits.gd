@@ -78,19 +78,25 @@ func _finir() -> void:
 
 
 func _sur_ligne(texte: String) -> void:
-	if texte.begins_with("[boss final] voix prévue : %s/vaincu" % esprit) or _pose(texte):
+	# Tout élément posé est un esprit vaincu, retenu avec la partie : une étape en retard sur le
+	# combat le rattrape, même le combat fini.
+	if _deroulement != null:
+		for autre: String in TITRES:
+			if _pose(texte, autre):
+				_deroulement.memoire().noter("fait:esprit_%s_vaincu" % autre)
+	if texte.begins_with("[boss final] voix prévue : %s/vaincu" % esprit) or _pose(texte, esprit):
 		get_node("/root/Debug").ligne_notee.disconnect(_sur_ligne)
 		if _deroulement != null:
 			_deroulement.memoire().noter(_vaincu())
 		montrer.call_deferred()
 
 
-# « [boss final] étape A_TERRE, posés : air, eau (essai) » : cet élément y est.
-func _pose(texte: String) -> bool:
+# « [boss final] étape A_TERRE, posés : air, eau (essai) » : [param element] y est.
+static func _pose(texte: String, element: String) -> bool:
 	if not texte.begins_with("[boss final] étape "):
 		return false
 	var poses := texte.get_slice("posés : ", 1).get_slice(" (", 0) if texte.contains("posés : ") else ""
-	return esprit != "" and esprit in Array(poses.split(", ", false)).map(func(mot: String) -> String: return mot.strip_edges())
+	return element != "" and element in Array(poses.split(", ", false)).map(func(mot: String) -> String: return mot.strip_edges())
 
 
 ## La scène, du noir au noir. Aussi appelée par les tests.
