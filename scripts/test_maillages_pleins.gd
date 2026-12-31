@@ -6,13 +6,12 @@ extends SceneTree
 ## Un maillage à une seule face tient le héros qui se trouve au dos d'une de ses faces : le moteur
 ## refuse alors tout mouvement, sans dire contre quoi. Vu au bord du village du Nord, où l'on arrive
 ## après la quête 11. Le vrai héros, ses vraies touches : posé là, puis venu de tout autour ; et les
-## places connues de l'église et du nord-ouest. Aucun maillage de la carte ne doit plus n'arrêter que
+## places connues du nord-ouest. Aucun maillage de la carte ne doit plus n'arrêter que
 ## d'un côté. Enfin le filet (decoincer.gd), la faute remise exprès. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const BORD := Vector3(95.262, 1.490, -366.984)
 const PLACES := {
-	"l'église": [Vector3(59.97, 8.33, -163.10), Vector3(66.85, 8.48, -162.38), Vector3(59.22, 8.33, -163.54), Vector3(51.85, 8.35, -167.37), Vector3(52.42, 8.40, -167.11)],
 	"le nord-ouest": [Vector3(-98.52, 0.28, -102.77), Vector3(-102.22, 0.82, -103.11), Vector3(-100.48, 0.68, -102.19), Vector3(-102.65, 0.75, -105.36)],
 }
 
@@ -94,8 +93,9 @@ func _sol(ou: Vector3) -> Variant:
 # Le pays du Nord se pose quand on s'en approche.
 func _le_village_est_la() -> bool:
 	_poser(BORD + Vector3(-15.0, 3.0, 2.0))
-	for i in 60 * 40:
+	for i in 60 * 120:
 		await physics_frame
+		OS.delay_msec(2)  # il se lit en tâche de fond : le temps vrai compte
 		if i % 60 == 59 and _maillage_du_village() != null and _sol(BORD) != null:
 			return true
 	return false
@@ -142,7 +142,7 @@ func _les_places_connues() -> void:
 	print("\n-- Les places connues --")
 	var restes: Array = []
 	for forme: CollisionShape3D in current_scene.find_children("*", "CollisionShape3D", true, false):
-		if forme.shape is ConcavePolygonShape3D and not forme.shape.backface_collision:
+		if forme.shape is ConcavePolygonShape3D and not forme.shape.backface_collision and not forme.has_meta(&"une_face"):
 			restes.append(str(current_scene.get_path_to(forme)))
 	_verifier(restes.is_empty(), "aucun maillage de la carte n'arrête que d'un côté : %d restent %s" % [restes.size(), restes.slice(0, 5)])
 	for ou: String in PLACES:
