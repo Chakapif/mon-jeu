@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 86 sur le chemin de l'histoire, 28 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 87 sur le chemin de l'histoire, 28 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -118,6 +118,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Aucune bête choisie en galerie : le cerf est parti (65158eaf4a) et troupeau.gd n'a plus de modèle. Sa place au lac reste vide tant qu'un cerf animé n'est pas pris ; rien n'est posé (quête 13). |
 | Les mannequins de Roland | 10 — paille | dans l'histoire | par la quête 10 — Roland veut voir le bras du héros avant l'armée. |  |
 | L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe ; posé devant un feu de camp, il éclot. |  |
+| Le dragon devenu grand, à monter | 16 — dragon | dans l'histoire | par la quête 16 — Né de l'œuf de la quête 14 ; la quête 16 commence par le monter (une chose prise sur le chemin : sans dragon, ou arrivé au pied de l'escalier sans monter, elle passe). Choix provisoire. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
 
 ## Sorts et talents

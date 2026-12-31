@@ -111,6 +111,12 @@
 					"trace": "\\[histoire\\] quête 15 finie"
 				},
 				{
+					"id": "jamais_vu_dragon_grand",
+					"texte": "Jamais vu : monte sur ton dragon devenu grand",
+					"commande": "/oeuf grand",
+					"trace": "\\[dragon allié\\] monté en"
+				},
+				{
 					"id": "histoire_16",
 					"texte": "Quête 16 : Les cinq prisonniers, cinq plateformes",
 					"commande": "/histoire 16",
