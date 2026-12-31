@@ -29,5 +29,5 @@ Les tests tournent sans image : personne n'a encore vu ces actions à l'écran.
 ## À savoir
 
 - `/restart` demandé par l'assistant finit une partie touchée : son record à elle ne compte pas non plus.
-- La copie de sécurité n'est prise qu'une fois par lancement, avant la première action. Une partie recommencée après une mort n'a pas la sienne.
+- La copie de sécurité est prise une fois par partie, avant la première action.
 - La carte des mines, qui reprend les réglages de Jeanzantest, aura la même porte avec la même option.

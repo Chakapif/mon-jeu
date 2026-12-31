@@ -41,6 +41,7 @@ func _lancer() -> void:
 	await _une_vague()
 	await _une_epreuve()
 	await _sans_record()
+	await _la_partie_suivante()
 	await _heros_mort()
 
 	porte.free()
@@ -202,6 +203,29 @@ func _sans_record() -> void:
 	_verifier(_sauvegarde.compte.has(RECORD), "la même, sans y toucher, en aurait eu un")
 	_sauvegarde.compte.erase(RECORD)
 	_joueur.assaut.essai = true
+
+
+# Le jeu reste ouvert : la porte est la même, la partie non.
+func _la_partie_suivante() -> void:
+	print("\n-- La partie suivante --")
+	var avant := _copies()
+	await _demander("restart")
+	var ancienne := current_scene.get_instance_id()
+	await _demander("restart")
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():
+			break
+	await _images(30)
+	_vagues = current_scene.get_node("Vagues")
+	_verifier(_joueur.personnage.obtenir_niveau() == 1 and not _joueur.assaut.essai, "une partie neuve, son record compte de nouveau")
+	await create_timer(1.1).timeout  # le nom d'une copie porte l'heure, à la seconde
+	await _agir("heros", {"pieces": 77})
+	var neuves := _copies().filter(func(nom: String) -> bool: return nom not in avant)
+	var copie: Dictionary = JSON.parse_string(_lire(neuves[0])) if neuves.size() == 1 else {}
+	_verifier(copie.get("partie", {}).get("joueur", {}).get("assaut", {}).get("essai") == false, "copiée elle aussi avant d'être changée (%d)" % neuves.size())
+	await _agir("heros", {"pieces": 78})
+	_verifier(_copies().size() == avant.size() + 1, "une seule copie par partie")
 
 
 func _heros_mort() -> void:

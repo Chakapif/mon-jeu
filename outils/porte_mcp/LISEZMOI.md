@@ -81,6 +81,7 @@ Un jeu exporté ne l'écoute pas.
   la bibliothèque et démarrer le serveur.
 - Avant le premier changement, la partie est écrite puis copiée à côté d'elle-même
   (`sauvegarde.json.avant-assistant-<heure>`, les 10 dernières). Sans copie, rien ne change.
+  Une partie commencée après une mort a la sienne.
   Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.
   Prise en plein combat final, la copie compte comme une mort quand on la relit, comme si on
   avait quitté le combat.
