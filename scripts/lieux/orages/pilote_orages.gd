@@ -108,6 +108,14 @@ func jouer(delta: float) -> void:
 # en sortirait. En attendant, il se tient à distance.
 func _se_servir_de_la_lance(lui: Node3D) -> void:
 	var loin := _a_plat(lui.global_position - _heros.global_position).length()
+	# Le Tisseombre ne la jette pas et ne pare pas : il la plante assez près de lui pour que
+	# la foudre qui la frappe le fende (« foudre.rayon_m »), puis s'écarte.
+	if arme == "tisseombre":
+		if loin > float(_lieu.fiche["foudre"]["rayon_m"]) - 4.0:
+			_vers(lui.global_position)
+		else:
+			_appuyer()
+		return
 	if _lieu.sa_roche_est_fendue():
 		if loin > 11.0:
 			_vers(lui.global_position)
