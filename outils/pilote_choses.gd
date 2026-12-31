@@ -11,9 +11,24 @@ extends RefCounted
 const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const ETAPES := {
+	"02_la_porte/point": "_point",
+	"02_la_porte/os_des_morts": "_os_des_morts",
+	"04_le_phare/canon": "_canon",
+	"08_le_chien_de_la_porte/geant": "_geant",
+	"08_le_chien_de_la_porte/enchanter": "_enchanter",
+	"08_le_chien_de_la_porte/gnipa": "_gnipa",
+	"09_le_roi_sans_couronne/trone": "_y_aller",
+	"09_le_roi_sans_couronne/toit": "_toit",
+	"09_le_roi_sans_couronne/rocher": "_rocher",
 	"10_les_dix_vagues/etal": "_etal",
+	"12_le_visiteur/forge": "_forge",
 	"12_le_visiteur/breche": "_breche",
 	"12_le_visiteur/maison": "_maison",
+	"14_vorndrak/longue_vue": "_longue_vue",
+	"15_celle_qui_attendait/oeuf": "_oeuf",
+	"15_celle_qui_attendait/sorcier": "_sorcier",
+	"15_celle_qui_attendait/tour": "_tour",
+	"16_les_cinq_prisonniers/dragon": "_dragon",
 }
 const RECOLTE_M := 160.0   # il ne va pas chercher plus loin
 
@@ -281,3 +296,399 @@ func _poser(chantier: Node3D, touche: Key, nom: String, ici: Vector3) -> Variant
 func _lieu(etape: Dictionary) -> Vector3:
 	var l: Array = etape.get("lieu", [0, 0, 0])
 	return Vector3(float(l[0]), 0.0, float(l[2]))
+
+
+## Clic droit sur ce qui répond « a_portee() » (enclume, œuf, canon, rocher, dragon), ou F.
+func _se_servir_de(quoi: Node3D, approche: float, fait: Callable, haut := 0.6) -> bool:
+	for essai in 5:
+		if _arret() or not is_instance_valid(quoi):
+			return is_instance_valid(quoi) and bool(fait.call())
+		await p._se_defendre(null)
+		if not quoi.a_portee():
+			await p._aller_vers(quoi, approche, maxf(20.0, _loin(quoi.global_position) / 3.0))
+		if _arret() or not is_instance_valid(quoi):
+			continue
+		await _regarder(quoi.global_position)
+		if essai % 2 == 0:
+			await _cliquer(quoi.global_position + Vector3.UP * haut)
+		else:
+			await p._appuyer(KEY_F)
+		await p._attendre(0.6)
+		if bool(fait.call()) or _finie():
+			return true
+	_noter("%s ne répond pas (à %.1f m, à portée %s%s)" % [quoi.name if is_instance_valid(quoi) else "?", _loin(quoi.global_position) if is_instance_valid(quoi) else -1.0,
+		quoi.a_portee() if is_instance_valid(quoi) else false, ", « %s »" % quoi.raison_du_refus() if is_instance_valid(quoi) and quoi.has_method("raison_du_refus") else ""])
+	return false
+
+
+func _au_script(fin: String) -> Node3D:
+	return p._noeud_au_script(fin)
+
+
+func _clic_bouton(b: Control) -> void:
+	await p._clic(b.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await p._attendre(0.3)
+
+
+## Dans le sac ouvert, un clic droit sur l'objet dont la clé commence par [param debut].
+func _porter(debut: String) -> bool:
+	var hud: Node = p._hud()
+	if hud == null:
+		return false
+	await p._appuyer(KEY_B)
+	await p._attendre(0.3)
+	var pris := false
+	for c: Node in hud.grille_objets.get_children():
+		if c is Control and str(c.get("cle")).begins_with(debut):
+			await p._clic((c as Control).get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+			await p._attendre(0.3)
+			pris = true
+			break
+	await p._appuyer(KEY_B)
+	await p._attendre(0.2)
+	return pris
+
+
+## Le lieu de la fiche, tout simplement (le trône, au fond de la grande salle).
+func _y_aller(etape: Dictionary) -> void:
+	for rayon: float in [2.0, 1.5]:
+		await _marcher(_haut(etape), rayon, 120.0)
+		await p._attendre(1.0)
+		if _arret():
+			return
+
+
+## Comme _aller_au_point, mais à la hauteur dite : dans une tour, sur un toit.
+func _marcher(ou: Vector3, rayon: float, limite: float) -> bool:
+	var balise := Node3D.new()
+	p._scene.add_child(balise)
+	balise.global_position = ou
+	var depuis: float = p._temps
+	while p._temps - depuis < limite and not _arret() and balise.global_position.distance_to(p._joueur.global_position) > rayon + 0.6:
+		await p._aller_vers(balise, rayon, 25.0)
+		await p._se_defendre(null)
+	var la: bool = p._heros_la() and balise.global_position.distance_to(p._joueur.global_position) <= rayon + 1.5
+	balise.queue_free()
+	return la
+
+
+func _haut(etape: Dictionary) -> Vector3:
+	var l: Array = etape.get("lieu", [0, 0, 0])
+	return Vector3(float(l[0]), float(l[1]), float(l[2]))
+
+
+## Il attend d'être retombé après un vol (tremplin, canon).
+func _se_poser() -> void:
+	var depuis: float = p._temps
+	await p._attendre(1.5)
+	while p._temps - depuis < 60.0 and p._heros_la() and not p._joueur.is_on_floor():
+		await p._attendre(0.5)
+
+
+## Quête 2 : N, un point de talent.
+func _point(_etape: Dictionary) -> void:
+	for essai in 3:
+		await p._placer_les_points(true)
+		await p._attendre(0.6)
+		if _arret():
+			return
+
+
+## Quête 2 : un corps fouillé (F), puis un clic droit dessus, et la part choisie.
+func _os_des_morts(etape: Dictionary) -> void:
+	var equarrisseur := _metier("Equarrisseur")
+	if equarrisseur == null:
+		return
+	await p._ramasser_autour(60.0)
+	var depuis: float = p._temps
+	while p._temps - depuis < 150.0 and not _arret():
+		var corps: Node3D = null
+		for e: Node in p.get_nodes_in_group("ennemis"):
+			if equarrisseur._est_tombe(e) and (corps == null or _loin(e.global_position) < _loin(corps.global_position)) and _loin(e.global_position) < 120.0 \
+					and int(_rates.get(e.get_instance_id(), 0)) < 3:
+				corps = e
+		if corps == null:
+			_noter("aucun corps à moins de 120 m")
+			await p._aller_au_point(_lieu(etape), 8.0)
+			await p._attendre(3.0)
+			continue
+		_rates[corps.get_instance_id()] = int(_rates.get(corps.get_instance_id(), 0)) + 1
+		await p._aller_vers(corps, 1.2, 30.0)
+		if _arret() or not is_instance_valid(corps):
+			continue
+		if corps.get("butin") is Dictionary and not corps.butin.is_empty():
+			await p._appuyer(KEY_F)
+			await p._attendre(0.5)
+		if not is_instance_valid(corps):
+			continue
+		await _regarder(corps.global_position)
+		for haut: float in [0.3, 0.1, 0.7]:
+			await _cliquer(corps.global_position + Vector3.UP * haut)
+			await p._attendre(0.3)
+			if equarrisseur.au_travail():
+				break
+		if not equarrisseur.au_travail():
+			_noter("%s ne se dépèce pas : %s" % [corps.name, equarrisseur.pourquoi_pas(corps)])
+			continue
+		var debut: float = p._temps
+		while equarrisseur.au_travail() and p._temps - debut < 15.0:
+			await p._attendre(0.2)
+		await p._attendre(0.3)
+		if is_instance_valid(equarrisseur._choix):
+			var parts: Array = equarrisseur._choix.find_children("*", "Button", true, false)
+			if not parts.is_empty():
+				await _clic_bouton(parts[0])
+		await p._attendre(0.8)
+
+
+## Quête 4 : en haut de la tour de guet, F dans le canon, viser la côte, tirer, puis retomber.
+func _canon(_etape: Dictionary) -> void:
+	var canon := _au_script("scripts/canon.gd")
+	if canon == null:
+		_noter("pas de canon")
+		return
+	await _marcher(canon.global_position, 2.0, 120.0)
+	if not await _se_servir_de(canon, 1.5, func() -> bool: return canon.occupe):
+		return
+	var but := Vector3(-105.0, 0.0, -150.0)   # la côte, un peu avant le phare
+	var depuis: float = p._temps
+	while p._temps - depuis < 25.0 and canon.occupe:
+		var vers := but - canon.global_position
+		var ecart := angle_difference(canon.lacet, atan2(vers.x, vers.z))
+		var bout: Vector3 = canon.courbe[-1] if canon.courbe.size() > 1 else canon.global_position
+		var trop_court := vers.length() - Vector2(bout.x - canon.global_position.x, bout.z - canon.global_position.z).length()
+		if absf(ecart) < 0.03 and canon.permis and (absf(trop_court) < 25.0 or p._temps - depuis > 12.0):
+			break
+		var souris := InputEventMouseMotion.new()
+		souris.relative = Vector2(clampf(-ecart / canon._sensibilite(), -40.0, 40.0), (-3.0 if trop_court > 0.0 else 3.0) if absf(trop_court) > 25.0 else 0.0)
+		souris.position = Vector2(p.root.size) / 2.0
+		p.root.push_input(souris, true)
+		await p.physics_frame
+	_noter("canon : cap et angle %s, tir permis %s" % [canon._visee(), canon.permis])
+	await p._clic(Vector2(p.root.size) / 2.0, MOUSE_BUTTON_LEFT)
+	await _se_poser()
+
+
+## Quête 8 : jusqu'aux pieds du géant qui dort. On ne le touche pas.
+func _geant(etape: Dictionary) -> void:
+	await _marcher(_lieu(etape), 8.0, 200.0)
+	await p._attendre(2.0)
+	if not _arret():
+		await _marcher(_lieu(etape), 5.0, 30.0)
+		await p._attendre(3.0)
+
+
+## Quête 8 : chez Mélusine, une pièce portée, un enchantement, un objet du sac, « Enchanter », « Oui ».
+func _enchanter(_etape: Dictionary) -> void:
+	var melusine: Node3D = p._pnj("pnj_enchanteresse")
+	for n: Node in p.get_nodes_in_group("pnj") if melusine == null else []:
+		if str(n.get("id_pnj")).contains("enchant") or str(n.get("id_pnj")).contains("melusine"):
+			melusine = n
+	var fenetre: Node = null
+	for n: Node in p.root.find_children("*", "CanvasLayer", true, false):
+		if n.get("liste_pieces") != null and n.get("bouton_enchanter") != null:
+			fenetre = n
+	if melusine == null or fenetre == null:
+		_noter("Mélusine %s, sa fenêtre %s" % [melusine, fenetre])
+		return
+	for essai in 4:
+		if _arret():
+			return
+		if not fenetre.est_ouverte():
+			await p._aller_vers(melusine, 1.8, 90.0)
+			await _regarder(melusine.global_position)
+			if essai % 2 == 0:
+				await _cliquer(melusine.global_position + Vector3.UP * 1.2)
+			else:
+				await p._appuyer(KEY_F)
+			await p._attendre(0.8)
+		if not fenetre.est_ouverte():
+			await p._fermer_le_dialogue()
+			continue
+		for liste: String in ["liste_pieces", "liste_choix", "liste_sac"]:
+			var lignes: Array = fenetre.get(liste).find_children("*", "Button", true, false)
+			if lignes.is_empty():
+				_noter("%s : vide" % liste)
+				break
+			await _clic_bouton(lignes[0])
+		if fenetre.bouton_enchanter.disabled:
+			_noter("« Enchanter » grisé : %s" % fenetre.bilan.text)
+		else:
+			await _clic_bouton(fenetre.bouton_enchanter)
+			await _clic_bouton(fenetre.bouton_oui)
+			_noter(fenetre.bilan.text)
+		await p._attendre(0.8)
+		if fenetre.est_ouverte():
+			await p._appuyer(KEY_ESCAPE)
+
+
+## Quête 8 : l'arche froide, devant les ruines. Le portail du retour se prend ensuite.
+func _gnipa(etape: Dictionary) -> void:
+	var depuis: float = p._temps
+	await _marcher(_lieu(etape), 8.0, 120.0)
+	while p._temps - depuis < 200.0 and not _arret():
+		var arche: Node3D = null
+		for n: Node3D in p._passages:
+			if is_instance_valid(n) and n.is_inside_tree() and bool(n.ouvert) and _loin(n.global_position) < 60.0 and (arche == null or _loin(n.global_position) < _loin(arche.global_position)):
+				arche = n
+		if arche == null:
+			await p._attendre(1.0)
+			continue
+		p._portail_voulu = arche
+		await p._aller_vers(arche, 0.3, 20.0)
+		await p._attendre(1.5)
+	p._portail_voulu = null
+	await p._attendre(1.0)
+
+
+## Quête 9 : en haut du donjon, puis dans le souffle.
+func _toit(etape: Dictionary) -> void:
+	await _marcher(_haut(etape), 1.5, 150.0)
+	for t: Node in p.get_nodes_in_group("tremplin"):
+		if t is Node3D and is_instance_valid(t) and (t as Node3D).global_position.distance_to(_haut(etape)) < 8.0 and not _arret():
+			await _marcher((t as Node3D).global_position, 0.3, 20.0)
+	await _se_poser()
+
+
+## Quête 9 : le rocher en haut de la colline. Il se met de l'autre côté de la pente, et le pousse.
+func _rocher(_etape: Dictionary) -> void:
+	var rocher := _au_script("scripts/rocher_roulant.gd")
+	if rocher == null:
+		_noter("pas de rocher")
+		return
+	var ici := rocher.global_position
+	await _se_servir_de(rocher, rocher.rayon() + 1.2, func() -> bool: return not is_instance_valid(rocher) or rocher.global_position.distance_to(ici) > 0.5, 1.0)
+
+
+## Quête 12 : l'épée à deux mains en main, l'enclume, « Forger » ; puis il reprend son arbalète.
+func _forge(_etape: Dictionary) -> void:
+	var enclume: Node3D = p._scene.find_child("EnclumeDuForgeron", true, false)
+	if enclume == null:
+		_noter("pas d'enclume")
+		return
+	var tenue := str(p._personnage().equipement.obtenir("arme"))
+	await _marcher(enclume.global_position, 1.8, 90.0)
+	await p._se_defendre(null)
+	if not tenue.begins_with("epee_deux_mains") and not await _porter("epee_deux_mains"):
+		_noter("pas d'épée à deux mains dans le sac")
+	for essai in 3:
+		if _arret():
+			break
+		if not enclume.fenetre.est_ouverte() and not await _se_servir_de(enclume, 1.6, func() -> bool: return enclume.fenetre.est_ouverte()):
+			break
+		for b: Node in enclume.fenetre.liste.find_children("*", "Button", true, false):
+			if str(b.get_meta("place", "")) == "arme":
+				await _clic_bouton(b)
+				break
+		if enclume.fenetre.bouton_forger.disabled:
+			_noter("« Forger » grisé : %s" % enclume.fenetre._raison.text)
+			await p._appuyer(KEY_ESCAPE)
+			break
+		await _clic_bouton(enclume.fenetre.bouton_forger)
+		var debut: float = p._temps
+		while enclume.forgeron.au_travail() and p._temps - debut < 20.0:
+			await p._attendre(0.3)
+		await p._attendre(0.6)
+	if not tenue.begins_with("epee_deux_mains") and tenue != "":
+		await _porter(tenue)
+		if str(p._personnage().equipement.obtenir("arme")) != tenue:
+			await p._s_equiper_du_sac()
+
+
+## Quête 14 : V, le clic droit tenu, la visée s'ouvre ; puis il la range.
+func _longue_vue(_etape: Dictionary) -> void:
+	p._longue_vue_voulue = true
+	for essai in 3:
+		if _arret():
+			break
+		if not p._joueur_commun.longue_vue_en_main:
+			await p._appuyer(KEY_V)
+			await p._attendre(0.3)
+		p._souris(Vector2(p.root.size) / 2.0, MOUSE_BUTTON_RIGHT, true)
+		for i in 60:
+			await p.process_frame
+		p._souris(Vector2(p.root.size) / 2.0, MOUSE_BUTTON_RIGHT, false)
+		for i in 30:
+			await p.process_frame
+	p._longue_vue_voulue = false
+	if p._joueur_commun.longue_vue_en_main:
+		await p._appuyer(KEY_V)
+	await p._attendre(0.3)
+
+
+func _oeufs() -> Node:
+	return _au_script("scripts/oeuf_de_la_carte.gd") if _au_script("scripts/oeuf_de_la_carte.gd") != null else p._scene.find_child("OeufDeLaCarte", true, false)
+
+
+## Quête 15 : l'œuf, pris au lac s'il ne l'a pas, puis posé devant le feu de la forteresse.
+func _oeuf(etape: Dictionary) -> void:
+	for tour in 3:
+		if _arret():
+			return
+		var oeufs := _oeufs()
+		var ou_en_est := str(p._joueur_commun.dragon.get("etape", ""))
+		if oeufs == null:
+			_noter("pas d'œuf sur cette carte")
+			return
+		var prise: Node3D = oeufs.get("_prise")
+		if ou_en_est == "porte":
+			await _marcher(_lieu(etape), 2.5, 200.0)
+		elif oeufs.get("oeuf") is Node3D and is_instance_valid(oeufs.oeuf):
+			await _marcher(oeufs.oeuf.global_position, 2.0, 200.0)
+		else:
+			_noter("ni œuf porté ni œuf par terre (« %s »)" % ou_en_est)
+			return
+		prise = oeufs.get("_prise")
+		if prise == null or _arret():
+			continue
+		for essai in 3:
+			if is_instance_valid(prise) and prise.a_portee():
+				await p._appuyer(KEY_F)
+				await p._attendre(0.8)
+			if _arret() or str(p._joueur_commun.dragon.get("etape", "")) != ou_en_est:
+				break
+
+
+## Quête 15 : près de la route, sans s'approcher du portail, jusqu'à ce qu'il s'ouvre.
+func _sorcier(etape: Dictionary) -> void:
+	var la := _lieu(etape)
+	await _marcher(la + Vector3(24.0, 0.0, 0.0), 5.0, 200.0)
+	var depuis: float = p._temps
+	while p._temps - depuis < 120.0 and not _arret():
+		await p._se_defendre(null)
+		await p._attendre(1.0)
+
+
+## Quête 15 : une tour du dôme, jusqu'à son cristal.
+func _tour(etape: Dictionary) -> void:
+	var tour: Node3D = null
+	for n: Node in p.get_nodes_in_group("batiments_ouverts"):
+		if n is Node3D and n.get_script() != null and str(n.get_script().resource_path).ends_with("tour_du_dome.gd") \
+				and (tour == null or n.global_position.distance_to(_lieu(etape)) < tour.global_position.distance_to(_lieu(etape))):
+			tour = n
+	if tour == null:
+		_noter("pas de tour du dôme ouverte")
+		return
+	var sommet: Node3D = tour.find_child("PlaceCoffre", true, false)
+	await _marcher(sommet.global_position if sommet != null else tour.global_position + Vector3.UP * 12.0, 1.5, 200.0)
+	await p._attendre(1.0)
+
+
+## Quête 16 : l'œuf couve une minute, le petit grandit trois minutes ; clic droit sur le dragon, puis il
+## redescend et met pied à terre (F).
+func _dragon(etape: Dictionary) -> void:
+	if str(p._joueur_commun.dragon.get("etape", "")) in ["", "a_prendre", "porte"]:
+		await _oeuf({"lieu": [80, 0, 9]})
+	var depuis: float = p._temps
+	while p._temps - depuis < 300.0 and not _arret() and str(p._joueur_commun.dragon.get("etape", "")) != "grand":
+		await p._se_defendre(null)
+		await p._attendre(1.0)
+	var dragon: Node3D = p.get_first_node_in_group("dragon_allie")
+	if dragon == null:
+		_noter("pas de dragon (« %s »)" % p._joueur_commun.dragon.get("etape", ""))
+		return
+	await _se_servir_de(dragon, 4.0, func() -> bool: return dragon.en_selle, 0.4)
+	await p._attendre(1.5)
+	if is_instance_valid(dragon) and dragon.en_selle:
+		await p._appuyer(KEY_F)
+	await _se_poser()

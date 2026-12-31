@@ -224,13 +224,14 @@ const FIGE_S := 960.0
 
 
 var _longue_vue_images := 0
+var _longue_vue_voulue := false   # la quête 14 la demande : il ne la range pas de force
 
 
 ## La longue-vue en main par mégarde : au clic droit tenu, sa visée met le jeu en pause et plus rien
 ## ne bouge. Comme un joueur : il lâche le clic droit, puis la range (V).
 func _ranger_la_longue_vue() -> void:
 	var joueur := root.get_node_or_null("Joueur")
-	if _traversee == "" or joueur == null or joueur.get("longue_vue_en_main") != true:
+	if _traversee == "" or _longue_vue_voulue or joueur == null or joueur.get("longue_vue_en_main") != true:
 		_longue_vue_images = 0
 		return
 	_longue_vue_images += 1
@@ -4121,6 +4122,7 @@ var _voulues := {}              # touche de déplacement -> voulue tenue
 var _garde_du_portail = null    # le portail dont il s'écarte en ce moment
 var _portails_lus: Array = []
 var _portails_lus_a := -1.0
+var _portail_voulu = null       # celui qu'une étape en chemin demande de passer (Gnipa, quête 8)
 var _ecarts_portail := 0
 
 
@@ -4157,7 +4159,7 @@ func _portails_a_eviter() -> Array:
 	if but != null and _histoire != null and is_instance_valid(_histoire) and _est_en_chemin(_histoire.deroulement.etape_en_cours()):
 		but = null  # une chose en chemin (l'arche de Gnipa, quête 8) : un joueur pressé la laisse
 	for n: Node3D in _passages:
-		if n.is_inside_tree() and n.is_visible_in_tree() and bool(n.ouvert) and not bool(n.verrouille) \
+		if n != _portail_voulu and n.is_inside_tree() and n.is_visible_in_tree() and bool(n.ouvert) and not bool(n.verrouille) \
 				and (but == null or not but.is_inside_tree() or but.global_position.distance_to(n.global_position) > 10.0):
 			_portails_lus.append([n, float(n.largeur) * 0.4])
 	return _portails_lus
