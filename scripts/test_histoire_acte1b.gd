@@ -510,12 +510,61 @@ func _tester_la_cale() -> void:
 		_verifier(await _attendre(func() -> bool: return cale.soeur != null, 3.0), "la sœur d'Isaure est debout")
 		if cale.soeur != null:
 			cale.soeur.subir_degats(999999)
-	_verifier(await _jusqu_a("anneau"), "abattue : rapporter l'anneau")
+	_verifier(await _jusqu_a("retour"), "abattue : rapporter l'anneau")
+	await _le_gobelin(true)
+	_verifier(await _jusqu_a("anneau"), "l'anneau repris : chez Isaure (%s)" % _etape())
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("meilleure" in dite, "Isaure prend l'anneau, donne sa lame (%s)" % dite.replace("\n", " / "))
 	_verifier(_histoire.deroulement.situation(Recit.par_numero(5)) == "finie", "quête 5 finie")
-	for ligne in ["[histoire] choix soeur : abattue", "[histoire] quête 5 finie"]:
+	for ligne in ["[histoire] choix soeur : abattue", "[histoire] quête 5 finie", "[histoire] retour : l'anneau est pris",
+			"[histoire] retour : gobelin tue, l'anneau est au héros"]:
 		_verifier(_a_dit(ligne), "au journal : %s" % ligne)
+	await _tester_l_anneau_perdu()
+
+
+# Sur le retour, le vrai gobelin prend l'anneau et rien du sac ; [param tuer] : rattrapé, sinon il s'enfuit.
+func _le_gobelin(tuer: bool) -> void:
+	var joueur := root.get_node("Joueur")
+	var systeme: Node3D = get_first_node_in_group("gobelin_voleur")
+	joueur.inventaire.ajouter("epee:rare")
+	var avant: Dictionary = joueur.inventaire.vers_dictionnaire().duplicate()
+	var ecrit: String = _ecran.objectif_ecrit()
+	_verifier("Isaure" in ecrit and not "gobelin" in ecrit, "rien ne l'annonce : « %s »" % ecrit)
+	_poser_au_sol(Vector3(-10.0, 0.0, 34.0))
+	_verifier(await _attendre(func() -> bool: return is_instance_valid(systeme.voleur), 15.0), "loin de la côte, le gobelin vient")
+	if not is_instance_valid(systeme.voleur):
+		return
+	_verifier(await _attendre(func() -> bool: return _combien("[histoire] retour : l'anneau est pris") > (0 if tuer else 1), 25.0), "il prend l'anneau")
+	await _images(40)
+	_verifier("Rattrape-le" in _ecran.objectif_ecrit(), "l'objectif change : « %s »" % _ecran.objectif_ecrit())
+	_verifier(joueur.inventaire.vers_dictionnaire() == avant, "rien d'autre n'a quitté le sac")
+	if not is_instance_valid(systeme.voleur):
+		return
+	var lui: Node3D = systeme.voleur
+	_verifier(await _repere_sur(func() -> Vector3: return lui.global_position), "le repère le suit")
+	if tuer:
+		lui.subir_degats(999999)
+	else:
+		_verifier(await _attendre(func() -> bool: return _etape() != "retour", 60.0), "il s'enfuit dans son terrier")
+	await _images(40)
+	joueur.inventaire.retirer("epee:rare")
+
+
+# Le gobelin enfui : l'anneau est perdu, Isaure le dit, et la quête finit quand même.
+func _tester_l_anneau_perdu() -> void:
+	print("-- quête 5, l'anneau perdu --")
+	var d = _histoire.deroulement
+	d.preparer(5)
+	d.finir_etape("cloche")
+	d.finir_etape("cale")
+	d.choisir("abattue")
+	_verifier(_etape() == "retour", "de nouveau sur le retour (%s)" % _etape())
+	await _le_gobelin(false)
+	_verifier(_etape() == "anneau" and root.get_node("Joueur").histoire.sait("perdu:anneau"), "l'anneau est perdu, l'histoire continue (%s)" % _etape())
+	_verifier("gobelin" not in _ecran.objectif_ecrit(), "l'objectif est redevenu le sien : « %s »" % _ecran.objectif_ecrit())
+	var dite: String = _histoire.replique("pnj_marchande_armes")
+	_verifier("Tu l'avais" in dite and "meilleure" in dite and not "enclume" in dite, "Isaure, sans l'anneau (%s)" % dite.replace("\n", " / "))
+	_verifier(d.situation(Recit.par_numero(5)) == "finie", "quête 5 finie sans l'anneau")
 
 
 # Le vrai navire fantôme (système « navire_fantome ») : le feu l'appelle, on monte, on ouvre.
@@ -710,7 +759,7 @@ func _tester_la_scene_de_la_cale() -> void:
 	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "/cale : la sœur d'Isaure debout")
 	if cale.soeur != null:
 		cale.soeur.subir_degats(999999)
-	_verifier(await _jusqu_a("anneau", 5.0), "/cale : abattue, la quête suit")
+	_verifier(await _jusqu_a("retour", 5.0), "/cale : abattue, la quête suit")
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 4.0, 0.0, _joueur.global_position.z))
 	_joueur.get_node("CombatJoueur").intouchable = false
 	Horloge.imposee = 0

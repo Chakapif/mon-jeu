@@ -1,5 +1,5 @@
 {
-	"_etat": "jouable (histoire-acte1b, navire-eglise) : sur le vrai navire fantôme (scripts/navire/) ; le feu du phare l'appelle, on monte, on arrache la trappe, la sœur d'Isaure sort la dernière. Sans le système du navire, une épave échouée. Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
+	"_etat": "jouable (histoire-acte1b, navire-eglise, quetes-c1) : sur le vrai navire fantôme (scripts/navire/) ; le feu du phare l'appelle, on monte, on arrache la trappe, la sœur d'Isaure sort la dernière ; sur le retour, le gobelin voleur prend l'anneau (voleur_de_l_anneau.gd). Sans le système du navire, une épave échouée. Choix provisoires. Le choix « soeur » : abattue à bord, ou emportée par le navire (on la retrouve à l'église).",
 	"titre": "Trois coups de cloche",
 	"acte": 1,
 	"lieu": "le navire fantôme",
@@ -104,6 +104,57 @@
 			]
 		},
 		{
+			"id": "retour",
+			"type": "script",
+			"script": "res://scripts/histoire_acte1b/voleur_de_l_anneau.gd",
+			"journal": "Retourne voir Isaure, à son étal, au marché de la forteresse.",
+			"lieu": [
+				77,
+				0,
+				-13
+			],
+			"ou": "à l'étal d'Isaure, au marché de la forteresse",
+			"voleur": {
+				"nom": "l'anneau",
+				"cote": [
+					-121,
+					-168,
+					70
+				],
+				"chez_isaure_m": 14,
+				"journal": "Un gobelin a pris l'anneau. Rattrape-le.",
+				"ou": "le gobelin, qui court vers son terrier",
+				"vole": [
+					{
+						"qui": "",
+						"texte": "Une petite main, dans ta poche. L'anneau n'y est plus.",
+						"voix": ""
+					}
+				],
+				"repris": [
+					{
+						"qui": "",
+						"texte": "Il serrait l'anneau. Tu lui ouvres les doigts.",
+						"voix": ""
+					}
+				],
+				"perdu": [
+					{
+						"qui": "",
+						"texte": "La terre s'est refermée sur lui. L'anneau est dessous.",
+						"voix": ""
+					}
+				],
+				"manque": [
+					{
+						"qui": "",
+						"texte": "Il repart les mains vides. L'anneau est toujours là.",
+						"voix": ""
+					}
+				]
+			}
+		},
+		{
 			"id": "anneau",
 			"type": "parler",
 			"qui": "isaure",
@@ -114,7 +165,8 @@
 					"texte": "Tu poses l'anneau sur l'enclume.",
 					"voix": "",
 					"si": {
-						"choix:soeur": "abattue"
+						"choix:soeur": "abattue",
+						"non:perdu:anneau": true
 					}
 				},
 				{
@@ -122,7 +174,26 @@
 					"texte": "…",
 					"voix": "",
 					"si": {
-						"choix:soeur": "abattue"
+						"choix:soeur": "abattue",
+						"non:perdu:anneau": true
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Tu ouvres la main. L'anneau n'y est plus.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue",
+						"perdu:anneau": true
+					}
+				},
+				{
+					"qui": "isaure",
+					"texte": "Tu l'avais. Dis-moi au moins que c'était elle.",
+					"voix": "",
+					"si": {
+						"choix:soeur": "abattue",
+						"perdu:anneau": true
 					}
 				},
 				{
