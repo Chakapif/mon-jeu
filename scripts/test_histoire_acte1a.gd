@@ -280,6 +280,7 @@ func _le_village(emmene: bool) -> void:
 	await _secondes(0.6)
 	_verifier(village.enfant.visible and village.etat == Village.Etat.SORT, "la trappe : l'enfant est là")
 	var isaure := Vector3(77, 0, -15.2)
+	var dehors: Vector3 = village.to_global(Vector3(2.2, 0, 34))  # sur la route, passé l'entrée
 	if emmene:
 		await _secondes(3.0)
 		_verifier(village.etat == Village.Etat.SUIT, "il suit le héros")
@@ -287,8 +288,13 @@ func _le_village(emmene: bool) -> void:
 		var palissade := _la_palissade(village)
 		_dans_la_palissade = 0
 		_sortie = Vector3.INF
-		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "l'enfant ramené à la forge", 150.0,
-			func() -> bool: return _suivre_l_enfant(village, palissade)), "à pied, l'enfant derrière, jusqu'à la forge")
+		var suivi := func() -> bool: return _suivre_l_enfant(village, palissade)
+		# Comme on est venu : par la route, qui passe l'entrée du village, puis jusqu'à la forge.
+		var sorti: bool = await MarcheAuClavier.par_les_chemins(_heros, dehors, "par l'entrée du village", 40.0, suivi)
+		var rendu := false
+		if sorti:
+			rendu = await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "l'enfant ramené à la forge", 150.0, suivi)
+		_verifier(sorti and rendu, "à pied, l'enfant derrière, par l'entrée du village jusqu'à la forge")
 		# La palissade du village (lieu « village_abandonne ») barre le nord-est ; la route passe à côté.
 		_verifier(not palissade.is_empty() and _dans_la_palissade == 0 and _sortie != Vector3.INF,
 			"l'enfant sort par l'entrée, pas à travers la palissade (%d pièce(s) de palissade, %d images dedans, passé en x %.1f z %.1f du village)" % [
@@ -305,8 +311,11 @@ func _le_village(emmene: bool) -> void:
 			"il reste à la forge")
 	else:
 		# Il repart dès que la trappe s'ouvre, en courant : l'enfant sort, le voit loin, et attend.
-		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "seul jusqu'à la forge", 150.0),
-			"à pied, seul, jusqu'à la forge")
+		var seul_dehors: bool = await MarcheAuClavier.par_les_chemins(_heros, dehors, "seul, par l'entrée du village", 40.0)
+		var seul_rendu := false
+		if seul_dehors:
+			seul_rendu = await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "seul jusqu'à la forge", 150.0)
+		_verifier(seul_dehors and seul_rendu, "à pied, seul, par l'entrée du village jusqu'à la forge")
 		_verifier(_vu("[histoire] village vide : l'enfant attend"), "en chemin, l'enfant l'a vu partir et attend")
 		await _secondes(1.0)
 		_verifier(_etape() == "03_le_village_vide/retour" and _memoire().valeur("choix:enfant") == "laisse" and _memoire().sait("perdu:enfant"),
