@@ -11,6 +11,7 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## s'en vont avec la carte. Avec le siège en deux temps, son feu du repli attend : on part de là-bas.
 
 const FeuDeCamp := preload("res://scripts/feu_de_camp.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const GROUPE_PAYS := &"pays_voisins"
 const RETENUE := "quete_11"
@@ -59,6 +60,9 @@ func _pays_pose() -> bool:
 
 
 func _au_sol(point: Vector3) -> Vector3:
+	var pays := get_tree().get_first_node_in_group(GROUPE_PAYS)
+	if pays != null and pays.chez_lui(point):  # son relief : tout juste posé, il ne répond pas encore aux rayons
+		return Vector3(point.x, EmmeneMoi.hauteur_au_pays(get_tree(), point), point.z)
 	var scene := get_tree().current_scene
 	var y: Variant = PlaceDeCombat.terrain(scene, Vector3(point.x, 120.0, point.z)) if scene is Node3D else null
 	return Vector3(point.x, 0.0 if y == null else float(y), point.z)
