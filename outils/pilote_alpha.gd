@@ -254,6 +254,10 @@ func _process(_delta: float) -> bool:
 			_erreurs_dites[ou] = true
 			_noter("ERREUR DU JEU : " + quoi)
 	if _traversee != "" and not _a_terre and _heros_la():
+		var pv_la: int = _personnage().obtenir_pv() if _personnage() != null and _personnage().has_method("obtenir_pv") else 0
+		if pv_la > _pv_vu:
+			_nouveau_a = _temps  # se reposer ou manger n'est pas tourner en rond : tant que la vie monte
+		_pv_vu = pv_la
 		if _joueur.global_position.distance_to(_ancre) > 5.0 or _cle_en_cours != _cle_ancre:
 			_ancre = _joueur.global_position
 			_cle_ancre = _cle_en_cours
@@ -3330,11 +3334,20 @@ func _se_reposer() -> void:
 		await _attendre(3.0)  # le dernier coup vient de tomber : il souffle, puis regarde
 	if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 		return
+	# À moitié de vie, rester planté est trop long (5 points par seconde) : il mange (la
+	# nourriture rend toute la vie en 20 s hors combat) ; sans rien à manger, il va en acheter.
+	if p.obtenir_pv() < p.obtenir_pv_max() * 0.5 and not _aux_courses:
+		if await _manger_s_il_faut():
+			return
+		if _vivres() == 0:
+			_noter("repos : vie %d sur %d, rien à manger : il va en acheter" % [p.obtenir_pv(), p.obtenir_pv_max()])
+			await _faire_les_courses(true)
+			if await _manger_s_il_faut():
+				return
 	var avant: int = p.obtenir_pv()
 	var depuis := _temps
-	# Bien bas, il reste plus longtemps (la vie remonte lentement) ; seul l'ennemi qui le
-	# poursuit ou le frappe le relève, pas celui qui garde son poste à côté.
-	var au_plus := 300.0 if avant < p.obtenir_pv_max() * 0.5 else 120.0
+	# Seul l'ennemi qui le poursuit ou le frappe le relève, pas celui qui garde son poste à côté.
+	var au_plus := 90.0
 	while p.obtenir_pv() < p.obtenir_pv_max() * 0.95 and _temps - depuis < au_plus and not _fini_sur_mort:
 		if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 			break
@@ -4854,6 +4867,7 @@ func _bete_a_terre(ou: Vector3, rayon: float) -> Node3D:
 var _combats_contre := {}  # instance -> combats contre lui
 var _laisses := {}         # instance -> laissé (dix combats sans qu'il meure)
 var _nouveau_a := 0.0      # la dernière fois qu'il s'est passé quelque chose de neuf
+var _pv_vu := 0            # la vie au dernier tour : si elle monte, c'est du neuf
 var _ancre := Vector3.ZERO
 var _cle_ancre := ""
 var _tours := 0
@@ -4877,7 +4891,9 @@ func _tourne_en_rond(ou: String, pourquoi: String) -> void:
 
 const COURSES_LOIN_M := 260.0    # un marchand plus loin : il n'y va pas exprès
 const COURSES_TOUS_LES_S := 600.0
+const VIVRES_AU_MOINS := 5       # de quoi manger cinq fois, s'il a les pièces
 var _courses_a := -1000.0
+var _aux_courses := false
 
 
 ## Ce qu'il a pour se soigner dans son sac : portions à manger et potions de vie.
@@ -4889,6 +4905,19 @@ func _provisions() -> int:
 	for c: Node in hud.grille_objets.get_children():
 		var cle := str(c.get("cle")) if c.get("cle") != null else ""
 		if cle != "" and c is Control and _soigne(cle, str((c as Control).tooltip_text)):
+			n += maxi(1, int(c.get("quantite")) if c.get("quantite") != null else 1)
+	return n
+
+
+## Ce qui se mange dans le sac (sans les potions).
+func _vivres() -> int:
+	var hud := _hud()
+	if hud == null:
+		return 0
+	var n := 0
+	for c: Node in hud.grille_objets.get_children():
+		var cle := str(c.get("cle")) if c.get("cle") != null else ""
+		if cle != "" and c is Control and _soigne(cle, str((c as Control).tooltip_text)) and not cle.get_slice(":", 0).ends_with("potion_vie"):
 			n += maxi(1, int(c.get("quantite")) if c.get("quantite") != null else 1)
 	return n
 
@@ -4917,12 +4946,24 @@ func _marchands() -> Array:
 ## Comme un joueur avant la suite : peu de provisions et des pièces, un marchand pas trop loin,
 ## il y marche, ouvre sa boutique d'un clic droit, achète à manger et à boire (et une pièce
 ## « mieux que ce que vous portez » s'il peut), puis porte le meilleur.
-func _faire_les_courses() -> void:
-	if _fini_sur_mort or not _heros_la() or _joueur_commun == null or _temps - _courses_a < COURSES_TOUS_LES_S:
+func _faire_les_courses(presse := false) -> void:
+	if _fini_sur_mort or not _heros_la() or _joueur_commun == null or _aux_courses \
+			or (not presse and _temps - _courses_a < COURSES_TOUS_LES_S):
 		return
 	var pieces: int = _joueur_commun.inventaire.pieces
-	if _provisions() >= 4 or pieces <= 0:
+	if not _courses_a_faire() or pieces <= 0:
 		return
+	_aux_courses = true
+	await _faire_les_courses_chez_les_marchands()
+	_aux_courses = false
+
+
+## Avant chaque quête : de quoi manger au moins cinq fois, et deux potions de vie.
+func _courses_a_faire() -> bool:
+	return _vivres() < VIVRES_AU_MOINS or _provisions() - _vivres() < 2
+
+
+func _faire_les_courses_chez_les_marchands() -> void:
 	# Seuls ceux dont le rayon a à manger et à boire (marchand.json, rayons : « tout ») ; pas
 	# l'étal des armes ni celui des armures (043592 : il allait chez Isaure et Thibault).
 	var rayons: Dictionary = {}
@@ -4936,7 +4977,7 @@ func _faire_les_courses() -> void:
 		return
 	_courses_a = _temps
 	for m: Node3D in marchands.slice(0, 2):
-		if _provisions() >= 4 or _joueur_commun.inventaire.pieces <= 0:
+		if not _courses_a_faire() or _joueur_commun.inventaire.pieces <= 0:
 			break
 		var id_m := str(m.get("id_pnj"))
 		_noter("courses : %d pièces, %d provisions ; il va chez %s, à %.0f m" % [_joueur_commun.inventaire.pieces, _provisions(), id_m, _distance(m)])
@@ -4948,14 +4989,8 @@ func _faire_les_courses() -> void:
 			_noter("courses : pas arrivé chez %s (%s m, %d blocages) : il laisse les courses" % [id_m,
 				"%.0f" % _distance(m) if m != null else "?", _blocages - blocages_avant])
 			break
-		await _viser(m)
-		await _clic(_camera.unproject_position(m.global_position + Vector3(0.0, 1.2, 0.0)), MOUSE_BUTTON_RIGHT)
-		await _attendre(0.6)
-		var boutique := _boutique_ouverte()
+		var boutique := await _ouvrir_la_boutique(m, id_m)
 		if boutique == null:
-			_noter("courses : la boutique de %s ne s'ouvre pas" % id_m)
-			if _dialogue != null and _dialogue.est_ouvert():
-				await _fermer_le_dialogue()
 			continue
 		var achats: PackedStringArray = []
 		for fois in 12:
@@ -5032,6 +5067,52 @@ func _refuser_le_train(qui: String) -> bool:
 	return false
 
 
+## Comme un joueur : à portée de parler (il fait le tour s'il le faut), un clic droit sur lui,
+## au corps puis sur le nom au-dessus de sa tête. S'il parle au lieu d'ouvrir son étal (il
+## reprend le métier d'un mort, dialogue.gd _ouvrir_la_reprise), il clique « L'étal » ; si
+## l'histoire l'attend, il le dit et laisse. Ce qui a raté est noté, avec ce que le clic touchait.
+func _ouvrir_la_boutique(m_brut, id_m: String) -> Control:
+	var m: Node3D = m_brut if is_instance_valid(m_brut) else null  # effacé : null, jamais une erreur à l'appel
+	if m == null:
+		return null
+	if not _a_portee_de_parler(m):
+		await _faire_le_tour_pour_parler(m, id_m)
+		m = _retrouve(m, id_m)
+		if m == null:
+			return null
+	var histoire := get_node_or_null("/root/Histoire")
+	var touche := ""
+	for hauteur: float in [1.2, 1.7, 2.4]:
+		await _viser(m)
+		var point := _camera.unproject_position(m.global_position + Vector3(0.0, hauteur, 0.0))
+		var sous: Node = _dialogue.personnage_sous(point) if _dialogue != null and _dialogue.has_method("personnage_sous") else null
+		touche = sous.name if sous != null else "rien"
+		await _clic(point, MOUSE_BUTTON_RIGHT)
+		await _attendre(0.6)
+		var boutique := _boutique_ouverte()
+		if boutique != null:
+			return boutique
+		if _dialogue != null and _dialogue.est_ouvert():
+			var reprise = _dialogue.get("_reprise")
+			if reprise is Array and not (reprise as Array).is_empty():
+				for i in (reprise as Array).size():
+					if str(reprise[i][1]) == "marchand" and i < 2:
+						await _cliquer(_dialogue.bouton_accepter if i == 0 else _dialogue.bouton_refuser)
+						await _attendre(0.6)
+						boutique = _boutique_ouverte()
+						if boutique != null:
+							_noter("courses : %s reprend des métiers ; il clique « %s »" % [id_m, str(reprise[i][0])])
+							return boutique
+			var attendu: bool = histoire != null and histoire.has_method("attend") and histoire.attend(id_m)
+			_noter("courses : %s parle au lieu d'ouvrir son étal (%s) : il laisse" % [id_m,
+				"l'histoire l'attend d'abord" if attendu else "« %s »" % str(_dialogue.texte.text).left(80)])
+			await _fermer_le_dialogue()
+			return null
+	_noter("courses : la boutique de %s ne s'ouvre pas (%.1f m, %s, le clic touchait %s)" % [id_m, _distance(m),
+		"à portée" if _a_portee_de_parler(m) else "hors de portée", touche])
+	return null
+
+
 func _boutique_ouverte() -> Control:
 	for n: Node in _scene.find_children("*", "", true, false):
 		if n.has_method("est_ouvert") and (n.get("liste_stock") != null or n.get("rayon") != null) and n.est_ouvert():
@@ -5039,7 +5120,7 @@ func _boutique_ouverte() -> Control:
 	return null
 
 
-## L'article à acheter : à manger et des potions de vie d'abord (quatre de chaque au plus),
+## L'article à acheter : à manger (six au plus) et des potions de vie (quatre) d'abord,
 ## puis une pièce marquée « mieux » ; jamais trop cher, jamais une arme d'une autre façon.
 func _article_a_prendre(boutique: Control, deja: PackedStringArray) -> Button:
 	var mieux: Button = null
@@ -5050,8 +5131,11 @@ func _article_a_prendre(boutique: Control, deja: PackedStringArray) -> Button:
 			continue
 		var cle := str(bouton.get_meta("cle"))
 		var bulle := str(bouton.tooltip_text)
-		if _soigne(cle, bulle + " " + bouton.text) and deja.count(cle) < 4 and _provisions() < 8:
-			return bouton
+		if _soigne(cle, bulle + " " + bouton.text):
+			var potion := cle.get_slice(":", 0).ends_with("potion_vie")
+			if potion and _provisions() - _vivres() < 4 or not potion and _vivres() < VIVRES_AU_MOINS + 1 and deja.count(cle) < 8:
+				return bouton
+			continue
 		if mieux == null and bool(bouton.get_meta("mieux", false)) and not cle in deja and _arme_permise(cle):
 			mieux = bouton
 	return mieux
