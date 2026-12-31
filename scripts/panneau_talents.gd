@@ -145,14 +145,13 @@ func brancher_la_barre(hud: CanvasLayer, sorts: CarnetSorts) -> void:
 	for case in _cases + _prises:
 		_brancher(case)
 	# Les sorts appris sans case : une rangée juste au-dessus de la barre, fenêtre ouverte ou non.
-	# Sous la fenêtre : ouverte, ses cases restent à portée de clic.
 	_rangee = PanelContainer.new()
 	_rangee.name = "RangeeSansCase"
 	_rangee.visible = false
 	_rangee.add_child(_sans_case())
 	hud.get_node("Racine").add_child(_rangee)
-	hud.get_node("Racine").move_child(_rangee, get_index())
 	tree_exiting.connect(_rangee.queue_free)
+	visibility_changed.connect(_placer_la_rangee)
 	_hud = hud
 	hud.get_node("Racine").resized.connect(_placer_la_rangee)
 	hud.barre_sorts.resized.connect(_placer_la_rangee)
@@ -182,6 +181,7 @@ func _montrer_les_libres() -> void:
 	var ids := _sorts.obtenir_sorts_connus().map(func(sort: Sort) -> String: return sort.id).filter(
 		func(id: String) -> bool: return id not in barre)
 	if ids == _libres.get_meta("ids", []):
+		_placer_la_rangee.call_deferred()
 		return
 	_libres.set_meta("ids", ids)
 	for ancien in _libres.get_children().slice(1):
@@ -189,7 +189,6 @@ func _montrer_les_libres() -> void:
 		ancien.queue_free()
 	pose.survole = ""
 	_libres.visible = not ids.is_empty()
-	_rangee.visible = _libres.visible and not _sorts.est_pretee()
 	for id: String in ids:
 		var case := CaseSortLibre.new(id, _aide_du_sort())
 		_libres.add_child(case)
@@ -197,15 +196,21 @@ func _montrer_les_libres() -> void:
 	_placer_la_rangee.call_deferred()
 
 
-# Au-dessus de la barre d'objets, centrée sur la barre de sorts.
+# Au-dessus de la barre d'objets, centrée sur la barre de sorts, par-dessus le reste. Si la
+# fenêtre ouverte est dessous, la rangée s'efface : ses cases montrent déjà ces sorts.
 func _placer_la_rangee() -> void:
-	if _rangee == null or _hud == null or not _rangee.visible:
+	if _rangee == null or _hud == null:
 		return
+	_rangee.visible = _libres.visible and not _sorts.est_pretee()
+	if not _rangee.visible:
+		return
+	_rangee.get_parent().move_child(_rangee, -1)
 	var barre: Control = _hud.barre_sorts
 	var objets: Control = _hud.get("_barre_objets")
 	var haut: float = objets.position.y if objets != null and objets.visible else barre.position.y
 	_rangee.size = _rangee.get_combined_minimum_size()
 	_rangee.position = Vector2(barre.position.x + (barre.size.x - _rangee.size.x) / 2.0, haut - _rangee.size.y - 6.0)
+	_rangee.visible = not (visible and get_rect().intersects(_rangee.get_rect()))
 
 
 # Une case refaite pendant son propre clic : elle reste dans l'arbre jusqu'à la fin de l'image,
