@@ -1,0 +1,17 @@
+{
+	"_": "La carte du Nord ouverte seule, par le menu : elle hérite de la carte d'essai, et éteint ici ce qui est écrit aux places de celle-ci (chemin du sud, campagne, lieux, gare). Depuis la carte d'essai, on y entre à pied par la porte du Nord, et rien de tout cela ne compte.",
+	"marche_vers_le_nord": false,
+	"paysage": false,
+	"gare": false,
+	"lieu_eglise_noire": false,
+	"lieu_tombe_du_geant": false,
+	"lieu_village_abandonne": false,
+	"lieu_tumulus": false,
+	"lieu_feux": false,
+	"epave": false,
+	"histoire": false,
+	"galerie": false,
+	"oeuf_dragon": false,
+	"muraille": false,
+	"pays_du_nord": false
+}
