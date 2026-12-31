@@ -68,14 +68,25 @@ if [ ${#archives[@]} = 1 ] && python3 -I "$ici/../dossiers_de_test/controler_arc
 else
 	echo "$(date +%T) ECHEC l'archive du testeur : ${#archives[@]} trouvée(s), ou son contenu ne va pas" >> "$rapport/pilote.txt"
 fi
+# Chaque autre monde, chez un testeur : le chat, puis l'archive à la fermeture. Là où il n'y a pas de chat : « Aucun message ».
+c8=0; mondes=$(grep -aoE "les autres mondes : .*" "$rapport/pilote.txt" | head -1 | cut -d: -f2 | tr -d ' ' | tr ',' ' ')
+[ -n "$mondes" ] || { c8=1; noter "ECHEC : la liste des autres mondes manque"; }
+for m in $mondes; do
+	export JOUEUR_HOME="$neuf/$m/$compte"; mkdir -p "$JOUEUR_HOME/Documents"
+	lancer "carte-$m" 900 -- --tour=carte --carte="$m" --rapport="$rapport/pilote.txt" || c8=1
+	mapfile -t archives < <(find "$JOUEUR_HOME" -name '*dossier-de-test*.zip' | sort); mot="message du pilote"; grep -aq "« $m » : pas de chat" "$rapport/pilote.txt" && mot="Aucun message"
+	if [ ${#archives[@]} = 1 ] && python3 -I "$ici/../dossiers_de_test/controler_archive.py" "$m" 0 "$mot" "$compte" "PC-SALON-7QX" "$JOUEUR_HOME" "$(id -un)" "$(cat /etc/hostname 2>/dev/null)" "${archives[@]}" >> "$log"; then
+		echo "$(date +%T) OK « $m » : l'archive se fait à la fermeture, rien de privé dedans" >> "$rapport/pilote.txt"
+	else echo "$(date +%T) ECHEC « $m » : ${#archives[@]} archive(s), ou son contenu ne va pas" >> "$rapport/pilote.txt"; fi
+done
 rm -f "$dossier/override.cfg"
 [ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
-erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,testeur}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-plats=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,testeur}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
+erreurs=$(cat "$rapport"/carte-*.txt "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,testeur}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+plats=$(cat "$rapport"/carte-*.txt "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue,partie-j,testeur}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
 [ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat, d'image en faute ou de fichier absent dans les journaux du jeu"
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5, partie de la -j $c7, testeur $c6 (139 : le jeu a planté)"
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5, partie de la -j $c7, testeur $c6, ses cartes $c8 (139 : le jeu a planté)"
 [ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
-	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ] && [ "$c6" = 0 ] && [ "$c7" = 0 ]
+	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ] && [ "$c6" = 0 ] && [ "$c7" = 0 ] && [ "$c8" = 0 ]

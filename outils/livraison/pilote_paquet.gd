@@ -21,6 +21,8 @@ extends Node
 ## --tour=testeur (et non --pilote= : l'archive des testeurs dort quand un pilote joue) : « Jouer », chaque personnage à
 ##   qui l'histoire envoie parler est là ; au chat, aux touches : les commandes de maître du jeu sont refusées, les libres
 ##   marchent, un message et une capture sont gardés ; « Quitter », et la petite fenêtre dit où est l'archive.
+## --tour=carte --carte=<nom> : un des « Autres mondes » chez un testeur : le chat s'ouvre et refuse une commande de maître
+##   du jeu (sauf là où il n'y a pas de chat), « Quitter », et l'archive se fait.
 ## Chaque étape écrit une ligne dans le rapport : « OK … » ou « ECHEC … », avec sa durée.
 
 const W := KEY_W
@@ -342,6 +344,9 @@ func _lancer() -> void:
 	if tour == "cartes":
 		await _sans_dessin()
 		return
+	if tour == "carte":
+		await _une_carte_de_testeur()
+		return
 	var debut := Time.get_ticks_msec()
 	_noter(OS.has_feature("template") and OS.has_feature("joueurs"), "tour %s : version exportée, repère joueurs (%s)" % [tour, ProjectSettings.get_setting("application/config/version", "?")])
 	# Ce dossier ne change plus jamais, même si le jeu change de nom : les joueurs y ont leurs parties.
@@ -519,6 +524,38 @@ func _au_chat(chat: Node, ligne: String) -> Dictionary:
 	return lue if await _jusqu_a(fini, 20.0) else {}
 
 
+func _une_carte_de_testeur() -> void:
+	var carte := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--carte="):
+			carte = a.get_slice("=", 1)
+	var accueil := await _accueil_ouvert()
+	var bouton: Button = accueil._autres.get_node_or_null("Liste/%s/Bouton" % carte) if accueil != null else null
+	if bouton == null:
+		_noter(false, "« %s » n'est pas dans « Autres mondes »" % carte)
+		get_tree().quit(1)
+		return
+	await _presser(accueil._bouton_autres)
+	RenderingServer.render_loop_enabled = false  # la carte s'ouvre sans se dessiner : ici, une image prend une seconde
+	await _presser(bouton)
+	_repondre_au_rendu()
+	var cartes: GDScript = load("res://scripts/cartes.gd")
+	var la := await _attendre_la_carte([(cartes.CARTES[carte]["scene"] as String).get_file().get_basename()], 400.0)
+	RenderingServer.render_loop_enabled = true
+	var chat := get_tree().get_first_node_in_group("terminal")
+	var attendu: bool = load("res://scripts/dossier_de_test.gd").chat_pour_ecrire(carte)
+	if not la:
+		_noter(false, "« %s » ne s'ouvre pas" % carte)
+	elif attendu:
+		var refus: String = load("res://scripts/maitre_du_jeu.gd").REFUS
+		var refusee: bool = chat != null and (await _au_chat(chat, "/immortel")).get("resultat", "") == refus
+		var garde: bool = chat != null and not (await _au_chat(chat, "message du pilote")).is_empty()
+		_noter(refusee and garde, "« %s » : le chat s'ouvre, /immortel est refusé, un message est gardé" % carte)
+	else:
+		_noter(chat == null or not chat.sans_commandes, "« %s » : pas de chat pour les testeurs, comme prévu" % carte)
+	await _fermer_comme_un_testeur()
+
+
 func _le_chat(chat: Node) -> void:
 	if chat == null or not ResourceLoader.exists("res://scripts/commandes_des_joueurs.gd"):
 		_noter(false, "le chat des joueurs et ses commandes ne sont pas dans ce paquet")
@@ -536,7 +573,8 @@ func _le_chat(chat: Node) -> void:
 		"%d commandes de maître du jeu tapées, toutes refusées (« %s »), rien n'a changé %s" % [DE_MJ.size(), refus, ", ".join(parties)])
 	var libres: Array = load("res://scripts/commandes_des_joueurs.gd").libres().keys()
 	var aide := str((await _au_chat(chat, "/aide")).get("resultat", ""))
-	_noter(libres.size() == 3 and libres.all(func(n: String) -> bool: return "/%s : " % n in aide), "/aide montre les commandes libres : %s" % ", ".join(libres))
+	var montrees := Array(aide.split("\n")).filter(func(l: String) -> bool: return l.begins_with("/")).map(func(l: String) -> String: return l.get_slice(" ", 0).trim_prefix("/"))
+	_noter(libres.size() == 3 and montrees == libres, "/aide ne montre que les commandes libres : %s" % ", ".join(montrees))
 	var stop := str((await _au_chat(chat, "/stop")).get("resultat", ""))
 	_noter(stop != "" and stop != refus, "/stop répond : %s" % stop)
 	var passee := str((await _au_chat(chat, "/histoire_passer")).get("resultat", ""))
