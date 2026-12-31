@@ -242,7 +242,7 @@ func _bond() -> void:
 # basse. La caméra recule pour le voir, et revient.
 func _taille() -> void:
 	await _neuf()
-	var garrot := _lui.os_du_corps("spine_03").y - _lui.global_position.y
+	var garrot: float = _lui.os_du_corps("spine_03").y - _lui.global_position.y
 	_verifier(garrot > 12.0, "il est grand : %.1f m au dos (garrot %.1f m voulu)" % [garrot, float(_lui.regles["garrot_m"])])
 	var patte: Vector3 = _lui.os_du_corps("hand_L")
 	_heros.global_position = Vector3(patte.x, 0.2, patte.z) + _lui._devant() * 2.5
