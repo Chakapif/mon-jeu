@@ -64,6 +64,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Le coup qui tue écrit toute sa force | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
+| Héros coincé : remis un peu en arrière | jouable |
 | Découverte guidée | jouable |
 | Dégâts de chute | jouable |
 | Dégâts reçus, sur la barre de vie | pris dans le jeu |
@@ -1182,6 +1183,22 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
+
+## Héros coincé : remis un peu en arrière
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Un filet, provisoire : le héros qui demande à bouger, au sol, ne bouge pas d'un millimètre pendant 2 secondes et ne peut aller dans aucun des huit sens est remis à la dernière place libre de son propre chemin, à moins de 2 m, qu'il voit d'où il est. Jamais ailleurs : une place qu'il n'a pas foulée, ou cachée par une porte refermée, pourrait être de l'autre côté d'un mur. Rien en combat. Une ligne au journal dit où, contre quelles formes, et où il est remis.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rare exprès : il faut que le héros soit pris dans le décor sans pouvoir aller dans aucun sens, la touche tenue ; au bout de 2 secondes, il revient un peu en arrière sur son chemin. Poussant un mur, adossé, ou en combat : rien ne se passe.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « decoincer » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| immobile pendant (s) | 2 | 2 | `scripts/bdd/data/decoincer.json` |
+| remis au plus loin (m) | 2 | 2 | `scripts/bdd/data/decoincer.json` |
+| ce qui compte comme bouger (m) | 0.001 | 0.001 | `scripts/bdd/data/decoincer.json` |
 
 ## Découverte guidée
 
