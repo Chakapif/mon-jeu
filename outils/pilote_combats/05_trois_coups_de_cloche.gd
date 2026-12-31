@@ -68,6 +68,7 @@ var _sauts := 0
 var _bouge := Vector3.INF
 var _bouge_a := 0.0
 var _phase := ""
+var _point := 0
 
 
 func _commencer_a_monter(p) -> bool:
@@ -83,6 +84,7 @@ func _commencer_a_monter(p) -> bool:
 	_monte = true
 	_sauts = 0
 	_phase = ""
+	_point = 0
 	_debut = p._temps
 	_pv_debut = vie(p)
 	_pv_min = _pv_debut
@@ -110,17 +112,19 @@ func _monter_a_bord(p) -> bool:
 		aller_dans(p, Vector3.ZERO)
 		return true
 	else:
+		# Les points du trajet, dans le repère du navire : le pied du mât, trois mètres plus haut
+		# sur le mât, puis le pont (« demi_x » du pont, navire_fantome.json, moins un mètre). Un
+		# point atteint à 0,8 m près, le suivant ; retombé à l'eau loin du mât, il recommence.
 		var la: Vector3 = (pont as Node3D).to_local(ici)
-		# Une fois sur le mât, il le remonte jusqu'au bout : il ne revient au pied que s'il est
-		# retombé à l'eau, au-delà du pied (sinon, en retard sur le navire qui avance, il
-		# redescendait chercher le pied et ne montait jamais).
-		var sur_le_mat := _phase == "remonte le mât" and la.x < _pied.x + 2.0 and absf(la.z - _pied.z) < 6.0
-		if not sur_le_mat and (la.x > _pied.x - 1.0 or absf(la.z - _pied.z) > 2.5):
-			_dit_phase(p, "au pied du mât")
-			but = (pont as Node3D).to_global(_pied + Vector3(0.5, 0.0, 0.8))  # un peu devant : le navire avance
-		else:
-			_dit_phase(p, "remonte le mât")
-			but = (pont as Node3D).to_global(Vector3(0.0, 0.0, _pied.z + 0.5))
+		var dedans := float(_navire.reglages["navire"]["pont"]["demi_x"]) - 1.1
+		var points: Array[Vector3] = [_pied, _pied - Vector3(3.0, 0.0, 0.0), Vector3(dedans, 0.0, _pied.z)]
+		if _point > 0 and la.y < 0.5 and _a_plat(la - _pied).length() > 4.0:
+			_point = 0
+			_compter("retombé, recommence au pied")
+		if _point < points.size() - 1 and _a_plat(la - points[_point]).length() < 0.8:
+			_point += 1
+		_dit_phase(p, ["au pied du mât", "sur le mât", "vers le pont"][_point])
+		but = (pont as Node3D).to_global(points[_point])
 	var vers := _a_plat(but - ici)
 	var tourne: bool = p._orienter(vers)
 	tenir(p, KEY_W, tourne or _angle(p, vers) < 0.7)
