@@ -46,6 +46,8 @@ static func refus(vue: Viewport, point: Vector3, taille := 1.8) -> String:
 static func sous_les_yeux(camera: Camera3D, point: Vector3, taille := 1.8) -> bool:
 	if camera == null or not camera.is_position_in_frustum(point + Vector3.UP):
 		return false
+	if not enceinte().has_area():
+		return true  # sans enceinte sur la carte, l'ancienne règle : à l'écran, c'est vu
 	var espace := camera.get_world_3d().direct_space_state
 	var heros: Array[RID] = []  # lui ne cache rien : la caméra est dans son dos
 	for joueur: Node in camera.get_tree().get_nodes_in_group("joueur"):
