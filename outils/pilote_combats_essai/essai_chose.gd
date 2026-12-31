@@ -20,7 +20,7 @@ func _jouer_l_histoire() -> void:
 		if cle == voulue or cle == "" or cle.get_slice("/", 0) > voulue.get_slice("/", 0):
 			break
 		der.finir_etape(cle.get_slice("/", 1))
-		await _attendre(0.5)
+		await _attendre(0.2 if cle.begins_with("11_") else 0.5)  # la route de la 11 part pour la gorge au bout de trois secondes
 	if der.cle_de_l_etape() != voulue:
 		print("CHOSE | %s | ROUGE | pas atteinte, à %s" % [voulue, der.cle_de_l_etape()])
 		quit(1)
