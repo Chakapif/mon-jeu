@@ -5,6 +5,7 @@ extends Node3D
 ##   var arches := Arches.new(terrain, reglages["arches"])
 ##   sorcier.get_parent().add_child(arches)
 ##   passage = arches.allumer("feu")   # celle de la dalle où l'on est ; on peut entrer
+##   arches.fermer_les_passages("franchie")   # allumées, elles le restent ; on n'y entre plus
 ##   arches.eteindre()                 # elle s'éteint et reste là
 ##
 ## Là dès le début, éteintes, aux mêmes endroits en bas et en haut. Rien ne les casse, ni le
@@ -17,6 +18,7 @@ const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
 const Arche := preload("res://scripts/boss_final/decor/arche.gd")
+const Punitions := preload("res://scripts/boss_final/commun/punitions.gd")
 
 var _terrain: Terrain
 var _reglages: Dictionary
@@ -67,6 +69,21 @@ func allumer(element: String) -> Passage:
 	for dalle: Dalle in _arches:
 		_arches[dalle][element].ouvrir()
 	return de(_terrain.bas, element)
+
+
+## Une arche allumée garde sa lueur jusqu'à la fin du combat, même celle d'un esprit battu :
+## seule l'arche qu'on vient d'allumer mène quelque part.
+func fermer_les_passages(pourquoi := "") -> void:
+	var gardees := []
+	for dalle: Dalle in _arches:
+		for element: String in _arches[dalle]:
+			var arche: Arche = _arches[dalle][element]
+			if arche.allumee() or arche.ouvert:
+				arche.fermer_le_passage()
+				if not element in gardees:
+					gardees.append(element)
+	for element: String in gardees:
+		Punitions.noter("arche %s : elle reste allumée, on n'y entre plus%s" % [element, " (%s)" % pourquoi if pourquoi != "" else ""])
 
 
 func eteindre() -> void:
