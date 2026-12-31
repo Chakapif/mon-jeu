@@ -206,6 +206,16 @@ func _porter(t: float, vol: CPUParticles3D, depart: Vector3, cible: Node3D) -> v
 		vol.global_position = depart.lerp(_sur(cible, 0.55), t) + Vector3.UP * sin(t * PI) * 0.6
 
 
+## Dernier mot vient de frapper [param cible] : une fumée courte, qui ne la cache pas.
+func dernier_mot(cible: Node3D) -> void:
+	if not is_instance_valid(cible) or not cible.is_inside_tree():
+		return
+	for impact: Dictionary in _fiche(Tisseombre.DERNIER_MOT).get("impact", []):
+		nuee(impact, _sur(cible, float(impact.get("au_pied", 0.6))))
+	_noter("dernier mot « %s » : impact sur %s en %s" % [version(Tisseombre.DERNIER_MOT), cible.name,
+		_lieu(cible.global_position)])
+
+
 ## Vrai si le fil d'ombre d'avant reste tendu vers la cible maudite.
 func garde_le_fil() -> bool:
 	return not neuve(Tisseombre.MALEDICTION) or bool(_fiche(Tisseombre.MALEDICTION).get("fil", true))

@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --fixed-fps 30 --path . -s res://outils/film_sorts_vide.gd -- dossier trait_du_vide
 ##   ... -- dossier malediction
+##   ... -- dossier malediction jour : de jour seulement (ou « nuit »)
 ##   ... -- dossier trait_du_vide court : une seule version neuve, de jour, 45 images (vérifier
 ##   que tout se dessine avant le long tournage)
 ## Sur la carte d'essai, de jour puis de nuit, sur un vrai squelette qui ne bouge pas : la
@@ -29,6 +30,7 @@ var _cible: Node3D
 var _etiquette: Label
 var _p: Personnage
 var _images := IMAGES
+var _nuit := false
 
 
 func _initialize() -> void:
@@ -69,12 +71,16 @@ func _lancer() -> void:
 	await _attendre(1.0)
 	var versions: Array = [EffetsVide.AUJOURDHUI] + EffetsVide.donnees()["versions"][_sort].keys()
 	var moments := ["jour", "nuit"]
+	for m: String in ["jour", "nuit"]:
+		if m in mots:
+			moments = [m]
 	if "court" in mots:
 		versions = [versions[1]]
 		moments = ["jour"]
 		_images = 45
 	for moment: String in moments:
-		if moment == "nuit":
+		if moment == "nuit" and not _nuit:
+			_nuit = true
 			_eteindre_le_soleil()
 		for v: String in versions:
 			await _tourner(moment, v)

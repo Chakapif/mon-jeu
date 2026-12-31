@@ -2,7 +2,8 @@
 	"_lisez_moi": "Ce qu'on voit des sorts du Tisseombre (effets_vide.gd, posé par signes_tisseombre.gd). « choisies » : la version jouée de chaque sort ; « aujourdhui » garde le dessin d'avant, rien de neuf n'est dessiné. Les autres versions (refaites le 31/12 avec les planches Unity Labs ; Rongé gardé) attendent le choix dans la galerie (choix provisoire : aujourdhui partout). Une version : preparation (dans la main, pendant l'incantation), vol (le trait en route), impact (une ou plusieurs bouffées), reste (sur la cible tant qu'elle est maudite). « fil » : le fil d'ombre d'avant est gardé ; « trainee » : la traînée d'avant du trait est gardée. Couleurs : celles du héros, jamais le violet bleu du Vide ennemi ni l'or « à parer ».",
 	"choisies": {
 		"trait_du_vide": "aujourdhui",
-		"malediction": "aujourdhui"
+		"malediction": "aujourdhui",
+		"dernier_mot": "aujourdhui"
 	},
 	"_nuee": "Une nuée : image (assets/effets/particules, Kenney, CC0), nombre, vie_s, taille_m [min, max], grandit [au début, à la fin] (part de la taille), couleur, opacite, forme (point, sphere, anneau), rayon_m, vitesse [min, max], direction, ouverture (degrés), gravite, frein, tourne (autour de son centre), aspire (négatif : vers le centre), explosif (0 à 1), rotation (degrés par s), lisere, force_lisere, ronge, au_pied (part de la hauteur de la cible, 0 : ses pieds).",
 	"lointain_m": 45.0,
@@ -555,6 +556,71 @@
 					"ronge": 0.35
 				}
 			}
+		},
+		"dernier_mot": {
+			"volutes": {
+				"nom": "Volutes",
+				"impact": [
+					{
+						"image": "explosion_sombre",
+						"nombre": 3,
+						"vie_s": 0.7,
+						"taille_m": [
+							1.8,
+							2.4
+						],
+						"grandit": [
+							0.6,
+							1.2
+						],
+						"couleur": "080207",
+						"opacite": 0.9,
+						"forme": "sphere",
+						"rayon_m": 0.15,
+						"au_pied": 0.6,
+						"vitesse": [
+							0.0,
+							0.3
+						],
+						"explosif": 1.0,
+						"une_fois": true,
+						"rotation": 15.0,
+						"lisere": "9a55b0",
+						"force_lisere": 1.0,
+						"ronge": 0.3
+					},
+					{
+						"image": "fumee",
+						"nombre": 10,
+						"vie_s": 0.9,
+						"taille_m": [
+							0.7,
+							1.1
+						],
+						"grandit": [
+							0.5,
+							1.4
+						],
+						"couleur": "0b030a",
+						"opacite": 0.8,
+						"forme": "sphere",
+						"rayon_m": 0.3,
+						"au_pied": 0.6,
+						"vitesse": [
+							2.0,
+							4.0
+						],
+						"ouverture": 180.0,
+						"frein": 5.0,
+						"explosif": 1.0,
+						"une_fois": true,
+						"rotation": 30.0,
+						"lisere": "8a4a9a",
+						"force_lisere": 0.9,
+						"ronge": 0.45
+					}
+				]
+			}
 		}
 	},
 	"_planches": "Planches animées déjà dans le jeu : Unity Labs (CC0), assets/effets/unity_labs/License.txt. Nom -> [fichier sous assets/effets, [colonnes, lignes]]. « fumee » : WispySmoke01 ; « explosion_sombre » : Explosion00, dont le feu devient une ombre (seule sa forme compte, la couleur est celle de la nuée).",
@@ -573,5 +639,6 @@
 				5
 			]
 		]
-	}
+	},
+	"_dernier_mot": "Dernier mot : une fumée d'impact courte (moins d'une seconde), qui laisse voir l'ennemi et son coup doré à parer ; reprise de l'idée de l'ancienne PR #1520."
 }

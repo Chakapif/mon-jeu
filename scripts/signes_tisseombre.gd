@@ -72,7 +72,7 @@ func _ready() -> void:
 	_regles.etat_change.connect(_sur_etat)
 	_regles.dispersion.connect(_sur_dispersion)
 	_regles.maudit.connect(_sur_maudit)
-	_regles.frappe_du_dernier_mot.connect(func(cible: Node3D) -> void: _tendre(cible, 0.6, 0.55))
+	_regles.frappe_du_dernier_mot.connect(_sur_le_dernier_mot)
 
 
 func _exit_tree() -> void:
@@ -198,6 +198,12 @@ func _nuee(nombre: int, teinte: String, jaillit: bool) -> CPUParticles3D:
 		brume.tangential_accel_min = 0.6
 		brume.tangential_accel_max = 1.4
 	return brume
+
+
+func _sur_le_dernier_mot(cible: Node3D) -> void:
+	_tendre(cible, 0.6, 0.55)
+	if effets.neuve(Tisseombre.DERNIER_MOT):
+		effets.dernier_mot(cible)
 
 
 func _sur_maudit(cible: Node3D) -> void:

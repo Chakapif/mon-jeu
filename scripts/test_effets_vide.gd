@@ -64,6 +64,19 @@ func _lancer() -> void:
 	for v: String in donnees["versions"]["malediction"]:
 		await _une_malediction(t, effets, ennemi, p, v)
 
+	for v: String in donnees["versions"]["dernier_mot"]:
+		print("\n-- Dernier mot : %s --" % v)
+		effets.forcer(Tisseombre.DERNIER_MOT, v)
+		var lignes := _traces.size()
+		var nuees := _nuees()
+		t.frappe_du_dernier_mot.emit(ennemi)
+		await _banc.images(2)
+		_verifier(_nuees() > nuees, "sa fumée d'impact part")
+		_verifier(_traces.slice(lignes).any(func(l: String) -> bool:
+			return "dernier mot « %s » : impact sur %s" % [v, ennemi.name] in l), "le journal dit l'impact, la cible et l'endroit")
+		await _banc.secondes(1.2)
+		_verifier(_nuees() == nuees, "elle est courte : partie en 1,2 s")
+
 	facons.rendre()
 	await _banc.secondes(2.5)
 	_verifier(_nuees() == avant, "le style rendu, il ne reste aucune nuée (%d, %d avant)" % [_nuees(), avant])
