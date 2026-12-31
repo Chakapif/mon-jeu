@@ -11,6 +11,8 @@ extends Node3D
 ##  - /infernal : une météorite d'où sort un infernal (infernal.gd).
 ##  - pour un autre système : nœud du groupe "meteorites", faire_tomber(point) ou
 ##    faire_venir(point, creer). Dans une vague : « renforts_vague » (vagues.json).
+##  - le Soldat du futur, fusil en main (soldat_du_futur.gd) : « plus_souvent » fait passer
+##    l'attente plus vite, « plus_pres » rapproche le point de chute ; 1 sinon.
 
 const Apparition := preload("res://scripts/apparition.gd")
 const Meteorite := preload("res://scripts/meteorite.gd")
@@ -18,6 +20,9 @@ const Calques := preload("res://scripts/calques.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const PENTE_MAX := 0.85  # hauteur de la normale du sol : en dessous, trop penché
+
+static var plus_souvent := 1.0
+static var plus_pres := 1.0
 
 var tirage := RandomNumberGenerator.new()
 
@@ -146,7 +151,7 @@ func _poser_un_infernal(lieu: Vector3) -> Node3D:
 
 
 func _physics_process(delta: float) -> void:
-	_attente -= delta
+	_attente -= delta * plus_souvent
 	if _attente > 0.0:
 		return
 	_attente = float(_reglage("toutes_les_s"))
@@ -160,7 +165,7 @@ func _physics_process(delta: float) -> void:
 
 ## Un endroit à quelques pas de lui, null s'il n'y en a pas.
 func point_pres_de(joueur: Node3D) -> Variant:
-	return point_libre(joueur.global_position, float(_reglage("distance_min_m")), float(_reglage("distance_max_m")))
+	return point_libre(joueur.global_position, float(_reglage("distance_min_m")) / plus_pres, float(_reglage("distance_max_m")) / plus_pres)
 
 
 func _combat_en_cours() -> bool:

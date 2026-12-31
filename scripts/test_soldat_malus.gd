@@ -65,6 +65,17 @@ func _lancer() -> void:
 	var survol: String = case.tooltip_text
 	_verifier("Vous n'avez rien à faire là !" in survol and "Le monde lui-même vous traite comme une anomalie !" in survol
 		and "Dégâts subis : + 75 %" in survol, "au survol : %s" % survol.replace("\n", " / "))
+	_verifier("Météorites : 75 % plus souvent, 75 % plus près" in survol, "et la ligne des météorites")
+	var meteorites = load("res://scripts/meteorites.gd")
+	_verifier(is_equal_approx(meteorites.plus_souvent, 1.75) and is_equal_approx(meteorites.plus_pres, 1.75), "les météorites : 1,75 fois plus souvent, 1,75 fois plus près")
+	var chute: Node = get_first_node_in_group("meteorites")
+	if chute != null:
+		var trop_loin := 0
+		for i in 20:
+			var point: Variant = chute.point_pres_de(_joueur)
+			if point != null and Vector2(point.x - _joueur.global_position.x, point.z - _joueur.global_position.z).length() > 22.0 / 1.75 + 0.5:
+				trop_loin += 1
+		_verifier(trop_loin == 0, "elles tombent à moins de %.1f m de lui (%d trop loin sur 20)" % [22.0 / 1.75, trop_loin])
 	_verifier(malus._reste.text == "", "permanent : aucun temps écrit")
 	_verifier(malus._grand.visible and malus._grand.text == "Vous n'avez rien à faire là !", "son nom passe en grand")
 	_verifier(_dit("[soldat] malus arrivé"), "le journal dit son arrivée")
@@ -93,6 +104,7 @@ func _lancer() -> void:
 	await _physique(100)
 	_verifier(not malus.visible and not _soldat.malus_actif(), "après 1,5 s : parti")
 	_verifier(_dit("[soldat] malus parti"), "le journal dit son départ")
+	_verifier(meteorites.plus_souvent == 1.0 and meteorites.plus_pres == 1.0, "et les météorites redeviennent comme avant")
 	_soldat.basculer()
 	await _physique(5)
 	_verifier(malus.visible, "repris : il revient")
