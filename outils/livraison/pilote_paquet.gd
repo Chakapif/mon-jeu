@@ -367,8 +367,8 @@ func _lancer() -> void:
 		return
 	await _cliquer_jusqu_a_effet(autres)
 	await _images(5)
-	var ligne := get_tree().root.find_child("AccueilJoueurs", true, false)
-	var monde: Node = ligne.find_child(AUTRE, true, false) if ligne else null
+	var accueil := get_tree().root.find_child("AccueilJoueurs", true, false)
+	var monde: Node = accueil._autres.get_node_or_null("Liste/" + AUTRE) if accueil else null
 	var bouton: Button = (monde.get_node_or_null("Bouton") as Button) if monde else null
 	_noter(bouton != null and bouton.is_visible_in_tree(), "« Autres mondes » : %s" % [_boutons_visibles()])
 	await _photo("autres-mondes")
@@ -497,7 +497,7 @@ func _sans_dessin(tour: String) -> void:
 		get_tree().quit(1)
 		return
 	if tour == "rouvrir" and not ecrite.is_empty():
-		var niveau: int = get_node("/root/Joueur").personnage.niveau
+		var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
 		var place: Vector3 = _heros().global_position
 		var avant: Dictionary = ecrite["position"]
 		var loin := _a_plat(place - Vector3(avant["x"], 0.0, avant["z"])).length()
