@@ -95,6 +95,17 @@ func _depart() -> Vector3:
 	return current_scene.get_node("SpawnPoint").global_position
 
 
+# Pour un témoin rouge : les ennemis les plus proches de [param point] (ou ceux de [param id]),
+# vivants ou non, même sous terre, avec leurs groupes.
+func _ou_sont_ils(point: Vector3, id: String) -> String:
+	var tous := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e is Node3D and (id == "" or e.get("id_pnj") == id))
+	tous.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(point) < b.global_position.distance_to(point))
+	return " (près de %s : %s)" % [point.snappedf(0.1), ", ".join(tous.slice(0, 4).map(func(e: Node3D) -> String:
+		return "%s à %.0f m, vivant %s, %s" % [e.get("id_pnj"), e.global_position.distance_to(point), e.est_vivant(),
+			"sous terre" if e.is_in_group("en_coulisses") else "debout"]))]
+
+
 func _elephant() -> Array:
 	return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get("id_pnj") == "elephant_guerre" and e.est_vivant())
@@ -173,7 +184,7 @@ func _la_scene() -> void:
 	_verifier(_perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().obtenir_mana() == _perso().obtenir_mana_max(), "vie et mana pleines")
 	var elephants := _elephant()
 	_verifier(not elephants.is_empty() and elephants[0].global_position.distance_to(DERNIER_SOL) < 60.0,
-		"témoin : l'éléphant est près du dernier sol touché")
+		"témoin : l'éléphant est près du dernier sol touché%s" % _ou_sont_ils(DERNIER_SOL, "elephant_guerre"))
 	_verifier(elephants.all(func(e: Node3D) -> bool: return e.global_position.distance_to(ici) >= 25.0), "l'éléphant est à plus de 25 m")
 	if _abri() != null:
 		var refus: String = _abri().pourquoi_pas_sur(_heros(), ici)
@@ -248,7 +259,7 @@ func _arrivee_choisie() -> void:
 	var devant: Vector3 = lieu.portail.to_global(Vector3(0.0, 0.0, 5.0))
 	devant.y = lieu.sol(devant) + 0.1
 	var refus: String = _abri().pourquoi_pas_sur(_heros(), devant)
-	_verifier(refus.begins_with("un ennemi à"), "témoin : devant le portail, %s" % refus)
+	_verifier(refus.begins_with("un ennemi à"), "témoin : devant le portail, %s%s" % [refus, _ou_sont_ils(devant, "")])
 	_abri().mettre_a_l_abri(_heros(), devant)
 	_verifier(_heros().global_position.distance_to(devant) > 20.0, "témoin : pas choisie, elle est refusée")
 	_poser(_depart())
