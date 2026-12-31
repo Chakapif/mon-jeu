@@ -3,8 +3,7 @@
 	"rochers": {
 		"_dessous": { "centre_uv": [0.1172, 0.7432], "demi": 0.0734 },
 		"bloc_b": { "min": [-1.72, -0.75, -1.61], "max": [1.8, 1.93, 1.42], "triangles": 1000, "etirement_max": 1.45, "matiere": "Rock_3_N" },
-		"bloc_b_leger": { "min": [-1.685, -0.73, -1.539], "max": [1.744, 1.89, 1.371], "triangles": 150, "matiere": "bloc_b_leger", "comme": "bloc_b" },
-		"bloc_siege": { "min": [-0.532, -0.132, -0.455], "max": [0.584, 0.763, 0.481], "triangles": 108, "etirement_max": 1.45, "matiere": "pierre" }
+		"bloc_b_leger": { "min": [-1.685, -0.73, -1.539], "max": [1.744, 1.89, 1.371], "triangles": 150, "matiere": "bloc_b_leger", "comme": "bloc_b" }
 	},
 	"souche": {
 		"_dessous": { "centre_uv": [0.3672, 0.1592], "demi": 0.0852 },
