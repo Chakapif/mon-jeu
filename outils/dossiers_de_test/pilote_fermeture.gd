@@ -3,8 +3,8 @@ extends Node
 ## Un essai ciblé, pas une preuve que le jeu se joue : il ouvre la carte en pressant le bouton de l'accueil,
 ## écrit dans le chat aux touches, prend une capture (F3), puis ferme. Aucune commande du jeu.
 ## Il entre comme autoload par override.cfg (essai_reel.sh) : le jeu ne tourne donc pas avec « -s ».
-##   -- --dossier-de-test --fermeture=quitter|croix|mort|plantage|accueil|regarder --photos=<dossier> [--carte-essayee=<carte>]
-## « mort » : le héros meurt (la seule aide de ce pilote), puis la croix en pleine scène.
+##   -- --dossier-de-test --fermeture=quitter|croix|mort|apres-mort|plantage|accueil|regarder --photos=<dossier> [--carte-essayee=<carte>]
+## « mort » : le héros meurt (la seule aide de ce pilote), puis la croix en pleine scène ; « apres-mort » : il revient, puis le menu.
 ## [--messages=N] [--captures=N]. « regarder » n'ouvre rien : il attend la fenêtre d'une partie coupée.
 
 var _o := {}
@@ -77,13 +77,19 @@ func _lancer() -> void:
 	if _o.has("--plein"):
 		_dire(OS.execute("prlimit", ["--pid", str(OS.get_process_id()), "--fsize=" + _o["--plein"]]) == 0, "plus aucun fichier au-delà de %s octets" % _o["--plein"])
 	var t := Time.get_ticks_msec()
-	if comment == "mort":
-		var vie := get_tree().current_scene.get_node("Player/StatsVitales")
-		vie.invincible = false  # la protection de l'ouverture
-		vie.blesser(1 << 30, true)
+	if comment in ["mort", "apres-mort"]:
+		get_node("/root/Joueur").personnage.definir_pv(0)
 		for i in 5:
 			await get_tree().process_frame
-		_dire(not get_node("/root/Joueur").personnage.est_vivant(), "le héros est mort, le jeu se ferme pendant la scène")
+		_dire(not get_node("/root/Joueur").personnage.est_vivant(), "le héros est mort")
+		if comment == "apres-mort":
+			RenderingServer.render_loop_enabled = false
+			var revenu: bool = await _attendre(func() -> bool:
+				var s := get_tree().current_scene
+				var retour := s.get_node_or_null("Player/RetourAuSpawn") if s != null else null
+				return get_node("/root/Joueur").personnage.est_vivant() and retour != null and not retour.en_cours() and not get_tree().paused, 300.0)
+			RenderingServer.render_loop_enabled = true
+			_dire(revenu, "le héros est revenu, on quitte par le menu")
 		t = Time.get_ticks_msec()
 	if comment in ["croix", "mort"]:
 		# Ce que fait Godot quand on clique la croix : la notification, puis le signal que l'arbre écoute.

@@ -2,11 +2,11 @@
 # essai_reel.sh <dossier du rapport> [cas…] : ferme le vrai jeu, avec une fenêtre (écran virtuel), et ouvre ce qu'il a
 # rangé. Compte « Élodie Müller » (accents et espace) dans un dossier neuf ; on cherche ensuite son nom, la machine, les
 # dossiers et l'onglet privé dans tous les octets des archives. À lancer dans une copie du projet, sur le serveur.
-# Cas : quitter croix mort accueil plantage muette vingt plein ferme jeu jeanzantest. Sans rien : tous. Code 0 si tout est OK.
+# Cas : quitter croix mort apres-mort accueil plantage muette vingt plein ferme jeu jeanzantest. Sans rien : tous. Code 0 si tout est OK.
 set -uo pipefail
 ici="$(cd "$(dirname "$0")" && pwd)"; projet="$(cd "$ici/../.." && pwd)"
 rapport="$(mkdir -p "$1" && realpath "$1")"; shift
-cas=("$@"); [ $# = 0 ] && cas=(quitter croix mort accueil plantage muette vingt plein ferme jeu jeanzantest)
+cas=("$@"); [ $# = 0 ] && cas=(quitter croix mort apres-mort accueil plantage muette vingt plein ferme jeu jeanzantest)
 neuf="$(mktemp -d)"; echecs=0
 [ -e "$projet/override.cfg" ] && { echo "override.cfg existe déjà dans $projet"; exit 2; }
 trap 'rm -f "$projet/override.cfg"; rm -rf "$neuf"' EXIT
@@ -45,7 +45,7 @@ controler() {  # controler <nom> <maison> <nombre d'archives> <captures> <mot at
 for c in "${cas[@]}"; do
 	echo "=== $c"; m="$neuf/$c/$compte"
 	case $c in
-	quitter|croix|mort) lancer $c "$m" --fermeture=$c; dire "$([ $? = 0 ] && echo OK || echo ECHEC)" "$c : le jeu s'est fermé"; controler $c "$m" 1 1 "message numero 0" ;;
+	quitter|croix|mort|apres-mort) lancer $c "$m" --fermeture=$c; dire "$([ $? = 0 ] && echo OK || echo ECHEC)" "$c : le jeu s'est fermé"; controler $c "$m" 1 1 "message numero 0" ;;
 	accueil) lancer $c "$m" --fermeture=accueil; dire "$([ $? = 0 ] && echo OK || echo ECHEC)" "accueil : le jeu s'est fermé"; controler $c "$m" 1 0 "Aucun message" ;;
 	muette) lancer $c "$m" --fermeture=quitter --messages=0 --captures=0; dire "$([ $? = 0 ] && echo OK || echo ECHEC)" "muette : le jeu s'est fermé"; controler $c "$m" 1 0 "Aucun message" ;;
 	vingt) lancer $c "$m" --fermeture=quitter --captures=20; dire "$([ $? = 0 ] && echo OK || echo ECHEC)" "vingt : le jeu s'est fermé"; controler $c "$m" 1 20 "capture 19" ;;
