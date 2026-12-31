@@ -3,7 +3,8 @@ extends SceneTree
 ## photo_tetes_du_ver.gd — Les têtes du Ver à choisir, dans les matières du jeu
 ## =============================================================================
 ##   godot --path . -s res://outils/photo_tetes_du_ver.gd -- dossier/
-## Pour chaque tête (l'actuelle, puis celles de outils/ver/propositions/) : une image de quatre
+## Pour chaque tête (l'actuelle, puis celles que python3 outils/ver/gueules.py met dans
+## outils/ver/propositions/, hors du dépôt) : une image de quatre
 ## vues, de face, de trois quarts, de profil et d'en bas, comme le héros la voit sortir du sable.
 ## Elle est à sa taille de jeu, sur trois anneaux, à côté d'une silhouette de 1,80 m.
 
