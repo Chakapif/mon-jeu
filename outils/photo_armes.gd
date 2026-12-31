@@ -15,7 +15,7 @@ const CASE := Vector2i(300, 400)
 ## [d'où (degrés autour de lui, 0 : de face), distance, hauteur visée]. L'avant-dernière : de
 ## derrière, à la distance de la caméra du jeu (5 m, player.tscn) ; la dernière : de près.
 const VUES := [[0.0, 3.1, 1.0], [90.0, 3.1, 1.0], [-90.0, 3.1, 1.0], [180.0, 3.1, 1.0], [50.0, 3.1, 1.0], [160.0, 5.0, 1.0], [65.0, 1.7, 0.95]]
-const EN_MARCHE := 4
+const EN_MARCHE := [4, 5]  # en marchant : la 3/4 et celle de la caméra du jeu
 const SORT := "Spellcast_Raise"
 
 var _joueur: CharacterBody3D
@@ -106,14 +106,14 @@ func _photographier(tenue: String, planche: Image, rang: int) -> void:
 		_donnees.equiper(Catalogue.obtenir_objet(id)["emplacement"], id)
 	await _attendre(1.5)
 	for i in VUES.size():
-		if i == EN_MARCHE:
+		if i in EN_MARCHE:
 			Input.action_press("avancer")
 			await _attendre(0.75)
 		if _sort:
 			_joueur.get_node("CombatJoueur").geste_joue.emit(SORT, 1.2)
 			await _attendre(0.45)
 		await _declencher(VUES[i], planche, Vector2i(i, rang) * CASE)
-		if i == EN_MARCHE:
+		if i in EN_MARCHE:
 			Input.action_release("avancer")
 			await _attendre(1.5)
 	print("fait : ", tenue)
