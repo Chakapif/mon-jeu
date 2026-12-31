@@ -70,6 +70,7 @@
 			"ou": "là où tu es",
 			"ici": true,
 			"en_chemin": {
+				"loin_m": 100,
 				"dit": [
 					{
 						"qui": "roland",
@@ -151,6 +152,7 @@
 			"ou": "les morts tombés devant les portes de la forteresse",
 			"ici": true,
 			"en_chemin": {
+				"loin_m": 140,
 				"dit": [
 					{
 						"qui": "",

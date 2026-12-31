@@ -101,8 +101,9 @@
 				0,
 				23.4
 			],
-			"ou": "à l'enclume de la cour",
+			"ou": "à l'enclume de la cour ; ou passe la porte du pont",
 			"en_chemin": {
+				"porte": "pont_des_sabres",
 				"dit": [
 					{
 						"qui": "isaure",
@@ -175,11 +176,12 @@
 				0,
 				27
 			],
-			"ou": "au pied du mur fendu, dans la cour",
+			"ou": "au pied du mur fendu, dans la cour ; ou passe la porte du labyrinthe",
 			"mur": "Mur_Sud_1",
 			"moitie": 1,
 			"coups": 2,
 			"en_chemin": {
+				"porte": "labyrinthe",
 				"dit": [
 					{
 						"qui": "",
@@ -268,9 +270,11 @@
 				0,
 				98
 			],
-			"ou": "hors des murs, dans la plaine au pied de la colline du feu",
+			"ou": "hors des murs, au pied de la colline du feu ; ou parle à Mélusine, au marché",
 			"nuit_dans_s": 900,
 			"en_chemin": {
+				"parle": "melusine",
+				"parle_dit": [{"qui": "melusine", "texte": "Laisse tes planches. La nuit vient, toit ou pas.", "voix": ""}],
 				"dit": [
 					{
 						"qui": "thibault",
@@ -297,7 +301,18 @@
 					{
 						"qui": "",
 						"texte": "La nuit tombe. Tu n'as pas de toit.",
-						"voix": ""
+						"voix": "",
+						"si": {
+							"non:vu:toit_commence": true
+						}
+					},
+					{
+						"qui": "",
+						"texte": "La nuit tombe. Ton toit n'est pas fini.",
+						"voix": "",
+						"si": {
+							"vu:toit_commence": true
+						}
 					}
 				]
 			}
