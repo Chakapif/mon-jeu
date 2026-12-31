@@ -975,6 +975,7 @@ func _courir(but: Vector3, pres: float) -> bool:
 		_mains.arreter()
 		_pas_refuses += 1
 		return false
+	_mains.tourner_vers(ici + vers)  # face à où il va, comme pilote.gd (qui pose le cap)
 	_mains.courir_huitieme(choisi)
 	return false
 
@@ -1203,7 +1204,9 @@ func _incliner_la_vue(_delta: float) -> void:
 
 # Comme une main sur la souris : le cap, et la vue derrière lui, se tournent vers ce point.
 func _tourner_la_vue(point: Vector3, _delta: float) -> void:
-	if _plat(point - _joueur.global_position).length() < 1.0:
+	# Comme pilote.gd, qui tourne la vue seule : il court face à où il va, et ne se retourne
+	# vers ce qu'il regarde qu'une fois arrêté (la souris ne tient qu'un cap à la fois).
+	if _plat(point - _joueur.global_position).length() < 1.0 or _mains.en_mouvement():
 		return
 	_mains.tourner_vers(point)
 
