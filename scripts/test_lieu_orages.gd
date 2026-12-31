@@ -779,14 +779,16 @@ func _armer(arme: String) -> void:
 		_poser_les_facons()
 	if _facons != null and _facons.en_cours != "":
 		_facons.rendre()
+	# Le Tisseombre se joue au bâton : ses sorts y sont réglés (force_des_sorts.json).
+	var objet: String = Butin.cle({"arc": "arc", "tisseombre": "baton"}.get(arme, "epee"),
+		RegleDegats.rarete_de_reference("gardien_orages", "gardien"), 5)
+	if joueur.inventaire.compter(objet) == 0 and joueur.personnage.equipement.obtenir("arme") != objet:
+		joueur.inventaire.ajouter(objet, 1)
+	joueur.equiper("arme", objet)
 	if arme == "tisseombre":
 		var dit: String = _facons.prendre("tisseombre")
 		_verifier(dit == "" and _facons.en_cours == "tisseombre", "le pilote prend le Tisseombre (%s)" % dit)
 		return
-	var objet: String = Butin.cle("arc" if arme == "arc" else "epee", RegleDegats.rarete_de_reference("gardien_orages", "gardien"), 5)
-	if joueur.inventaire.compter(objet) == 0 and joueur.personnage.equipement.obtenir("arme") != objet:
-		joueur.inventaire.ajouter(objet, 1)
-	joueur.equiper("arme", objet)
 
 
 # Sans la foudre, ou en gardant la lance en main, on ne gagne pas.
