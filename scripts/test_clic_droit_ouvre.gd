@@ -7,6 +7,7 @@ extends "res://scripts/test_sac_et_coffre.gd"
 ## (souris, interface, dialogue.gd). Les outils viennent de test_sac_et_coffre.gd.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const CENTRE := Vector2(640, 360)
 
 var _camera: Camera3D
@@ -58,6 +59,18 @@ func _devant(objet: Node3D, distance: float, haut := 0.4, recul := 2.0) -> void:
 	_camera.global_position = objet.to_global(Vector3(0.6, 1.6, recul))
 	_camera.look_at(objet.to_global(Vector3(0.0, haut, 0.0)))
 	_effacer_messages()
+	_effacer_refus()
+
+
+## La ligne de refus près du héros (refus.gd), "" sans elle.
+func _refus() -> String:
+	return Refus.texte(_scene)
+
+
+func _effacer_refus() -> void:
+	var ligne := get_first_node_in_group("joueur").get_node_or_null(Refus.NOM) as Label3D
+	if ligne != null:
+		ligne.hide()
 	await _images()
 
 
@@ -116,8 +129,8 @@ func _tester_coffre_personnel() -> void:
 	await _devant(_coffre, 7.0)
 	_verifier(_curseur() == "normal", "trop loin : curseur ordinaire")
 	await _clic_droit()
-	_verifier(not _fenetre.est_ouverte() and _messages() == "Trop loin" and _journal.ligne.contains(" : trop loin, à "),
-		"trop loin : « %s », et dans le fichier de partie : « %s »" % [_messages(), _journal.ligne])
+	_verifier(not _fenetre.est_ouverte() and _refus() == "Trop loin" and _journal.ligne.contains(" : trop loin, à "),
+		"trop loin : « %s », et dans le fichier de partie : « %s »" % [_refus(), _journal.ligne])
 
 
 func _tester_voisins() -> void:
@@ -182,7 +195,7 @@ func _tester_porte(batiment: String) -> void:
 	await _devant(porte, 6.0, 1.2, 4.0)
 	_verifier(_curseur() == "normal", "trop loin : curseur ordinaire")
 	await _clic_droit()
-	_verifier(not porte.ouverte and _messages() == "Trop loin", "trop loin : « %s »" % _messages())
+	_verifier(not porte.ouverte and _refus() == "Trop loin", "trop loin : « %s »" % _refus())
 
 
 func _fin_du_mouvement(porte: Node3D) -> void:
@@ -198,7 +211,8 @@ func _tester_mort() -> void:
 	await _devant(_coffre, 2.5)
 	_joueur.personnage.definir_pv(0)
 	await _clic_droit()
-	_verifier(not _fenetre.est_ouverte() and not _messages().contains("Trop loin"), "mort : rien ne s'ouvre, rien n'est dit")
+	_verifier(not _fenetre.est_ouverte() and not _messages().contains("Trop loin") and _refus() == "",
+		"mort : rien ne s'ouvre, rien n'est dit")
 	await _attendre_le_retour()
 
 

@@ -118,6 +118,11 @@ func a_portee() -> bool:
 		and joueur.global_position.distance_to(global_position) <= float(Catalogue.reglages_butin()["portee_fouille"])
 
 
+## Pourquoi il ne s'ouvre pas (refus.gd), "" s'il s'ouvre.
+func raison_du_refus() -> String:
+	return "le coffre est vide" if _vide else ""
+
+
 func clic_droit() -> bool:
 	if _vide:
 		return false

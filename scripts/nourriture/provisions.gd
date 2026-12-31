@@ -9,6 +9,7 @@ extends Node
 ## remet toutes.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const Calques := preload("res://scripts/calques.gd")
 const LIEU := "provisions"  # sa case dans Sauvegarde.lieux
 const PORTEE := 2.5  # m
@@ -147,9 +148,7 @@ class Portion extends StaticBody3D:
 
 	func clic_droit() -> bool:
 		if not a_portee():
-			var butin := ToucheFouiller.butin_joueur(self)
-			if butin != null:
-				butin.message("Trop loin pour ramasser")
+			Refus.dire(self, self, "trop loin pour ramasser")
 			return true
 		_provisions.ramasser(self)
 		return true

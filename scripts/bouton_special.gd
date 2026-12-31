@@ -25,6 +25,7 @@ extends CanvasLayer
 ## Au journal (« bouton ») : montré, utilisé, ignoré (éteint sans servir), refusé et pourquoi.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const CHEMIN := "res://scripts/bdd/data/actions_speciales.json"
@@ -176,6 +177,7 @@ func presser(comment: String) -> void:
 		_noter("utilisé (%s)" % comment, _actuelle)
 		return
 	_noter("refusé (%s) — %s" % [comment, refus], _actuelle)
+	Refus.dire(self, _actuelle.get("objet", _actuelle["id"]), refus)
 	_refus_reste = float(_commun()["refus_s"])
 	_verbe.text = refus[0].to_upper() + refus.substr(1)
 	_verbe.add_theme_color_override("font_color", Color(0.95, 0.55, 0.45))

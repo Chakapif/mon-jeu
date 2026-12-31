@@ -24,6 +24,7 @@ const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const Repas := preload("res://scripts/nourriture/repas.gd")
+const Refus := preload("res://scripts/refus.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -223,8 +224,25 @@ func fouiller_autour() -> void:
 	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
 	for c in proches:
 		fouiller(c)
-	if proches.is_empty() and not corps.is_empty():
+	# F n'a servi à personne : l'objet à portée qui refuse dit pourquoi (refus.gd).
+	var refuse := _qui_refuse_a_portee() if proches.is_empty() else null
+	if refuse != null:
+		Refus.du_clic(refuse)
+	elif proches.is_empty() and not corps.is_empty():
 		message("Trop loin pour fouiller")
+
+
+# Le plus proche des objets du clic droit à portée dont le clic ne ferait rien maintenant.
+func _qui_refuse_a_portee() -> Node3D:
+	var proche: Node3D = null
+	for objet: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
+		if not objet is Node3D or not objet.has_method("raison_du_refus") or not _donnees.personnage.est_vivant():
+			continue
+		var a_cote: bool = objet.a_portee() if not objet.has_method("_refus_a_portee") else objet._refus_a_portee() != ""
+		if a_cote and str(objet.raison_du_refus()) != "" and (proche == null \
+				or _joueur.global_position.distance_to(objet.global_position) < _joueur.global_position.distance_to(proche.global_position)):
+			proche = objet
+	return proche
 
 
 ## À qui revient un clic droit bref à ce point de l'écran. Au relâchement, la réponse
@@ -333,17 +351,31 @@ func _ouvrir_sous(point: Vector2) -> void:
 			return
 	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
+	cliquer_sur(objet)
+
+
+## Le clic droit sur [param objet] (touche_fouiller.gd), et ce qu'il a donné : « utilisé »,
+## « refusé, <raison> » ou « trop loin, à … ». Un clic qui ne fait rien dit pourquoi, près du
+## héros (refus.gd), avant la ligne « clic_droit » du journal.
+func cliquer_sur(objet: Node3D) -> String:
 	var suite := "trop loin"
 	if objet.a_portee():
 		suite = "utilisé" if objet.clic_droit() else "refusé"
-		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
-			suite += ", " + objet.get_parent().raison_du_refus()
+		if suite == "refusé":
+			var raison := Refus.raison_de(objet)
+			suite += ", " + raison
+			if not Refus.deja_dit(self):
+				Refus.dire(self, objet, raison)
 	else:
 		# La vraie raison (zone_a_cliquer.gd) : « trop loin » seulement s'il l'est.
-		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
-		message("Trop loin" if suite.begins_with("trop loin") else suite.substr(0, 1).to_upper() + suite.substr(1))
+		# Hors de portée pour autre chose que la distance (le loup n'a plus faim) : sa raison.
+		var autre := "" if objet.has_method("pourquoi_pas") else Refus.raison_de(objet, "")
+		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else autre if autre != "" \
+			else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
+		Refus.dire(self, objet, "Trop loin" if suite.begins_with("trop loin") else suite, suite)
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
+	return suite
 
 
 # Un clic droit qui ne touche rien, alors qu'un texte « Clic droit : » s'affiche : il a visé

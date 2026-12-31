@@ -11,6 +11,7 @@ extends Area3D
 
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Refus := preload("res://scripts/refus.gd")
 const SCENE := "res://scenes/a_reparer.tscn"
 const PORTEE := 3.0  # m, du héros au bord de la boîte
 const HAUTEUR_TEXTE := 1.9
@@ -58,6 +59,17 @@ func texte() -> String:
 		else "Après le combat, tu pourras réparer %s" % quoi["nom"]
 
 
+## Pourquoi un clic ne réparerait rien maintenant (refus.gd), "" s'il répare.
+func raison_du_refus() -> String:
+	var combien: int = quoi["combien"].call()
+	if combien <= 0:
+		return "%s n'a rien à réparer" % quoi["nom"]
+	if _en_combat():
+		return "après le combat, tu pourras réparer %s" % quoi["nom"]
+	var possede: int = get_node("/root/Joueur").inventaire.compter(quoi["objet"])
+	return "il te faut %s, tu en as %d" % [_prix(combien), possede] if possede < combien else ""
+
+
 ## Du bord de la boîte : une brèche est large. Faux pour un joueur mort.
 func a_portee() -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -74,7 +86,7 @@ func clic_droit() -> bool:
 	var sac: Inventaire = get_node("/root/Joueur").inventaire
 	var possede := sac.compter(quoi["objet"])
 	if possede < combien:
-		_dire("Il te faut %s, tu en as %d" % [_prix(combien), possede], COULEUR_REFUS)
+		Refus.dire(self, quoi["nom"], "il te faut %s, tu en as %d" % [_prix(combien), possede])
 		return false
 	sac.retirer(quoi["objet"], combien)
 	quoi["reparer"].call()
