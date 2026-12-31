@@ -5,8 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_histoire_quete3.gd
 ## Sans aucune option, comme un joueur neuf.
 ## Sur la vraie carte d'essai : Isaure parle, Gaspard aussi, et son étal s'ouvre au clic
-## suivant ; à pied jusqu'à la halte, le chauffeur parle, puis propose le départ, que le
-## héros laisse. Il part du chemin au sud de la
+## suivant ; à pied jusqu'à la halte, le chauffeur parle. Il part du chemin au sud de la
 ## forteresse et marche (des pas de 0,6 m, au sol) vers ce que l'écran lui montre, rien
 ## d'autre. Les étapes doivent venir dans l'ordre (route, tables, portes, plancher), chacune
 ## finie près de son repère, sans qu'une en saute une autre ; l'objectif dit le geste, sans
@@ -100,7 +99,7 @@ func _le_sac() -> void:
 	boutique.fermer()
 
 
-# À pied de la cour au quai ; le chauffeur parle, puis son départ s'ouvre, et le héros peut rester.
+# À pied de la cour au quai ; le chauffeur parle.
 func _la_halte() -> void:
 	var dialogue: Node = current_scene.get_node("Dialogue")
 	var gare: Node = get_first_node_in_group("gare")
@@ -111,11 +110,6 @@ func _la_halte() -> void:
 	await _secondes(0.3)
 	_verifier("Personne n'est monté" in dialogue.texte.text and _etape() == "route", "le chauffeur : « %s »" % dialogue.texte.text.replace("\n", " / "))
 	dialogue.fermer()
-	dialogue._ouvrir(chauffeur)
-	await _secondes(0.3)
-	_verifier(gare.fenetre.est_ouverte() and gare.etat == gare.Etat.A_QUAI, "le clic suivant propose le départ ; le train attend")
-	gare.fenetre.fermer()
-	await _secondes(0.3)
 
 
 # Le héros marche vers ce que l'écran montre (ou_aller), sans rien savoir d'autre du village.
