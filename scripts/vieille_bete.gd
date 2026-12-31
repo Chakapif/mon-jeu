@@ -530,6 +530,8 @@ func _creer_le_modele() -> void:
 	_chute.add_child(_modele)
 	for nom: String in reglages["mailles"]:
 		mailles.append(_modele.find_child(nom, true, false) as MeshInstance3D)
+	for petite: MeshInstance3D in mailles.slice(1):
+		petite.visibility_range_end = float(reglages["loin_m"])  # ses yeux : au-delà, quelques points de l'écran
 	ombre = _modele.find_child(reglages["ombre_simple"], true, false) as MeshInstance3D
 	_squelette = _modele.find_children("*", "Skeleton3D", true, false)[0]
 	_lecteur = _modele.find_children("*", "AnimationPlayer", true, false)[0]

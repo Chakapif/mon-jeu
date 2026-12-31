@@ -9,6 +9,8 @@ extends SceneTree
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Lance := preload("res://scripts/vieille_bete_lance.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Corde := preload("res://scripts/vieille_bete_corde.gd")
 
 var _echecs := 0
 var _au_bout := false  # une erreur de script arrête une étape sans compter d'échec
@@ -19,6 +21,7 @@ var _bete: Node3D
 var _reglages: Dictionary
 var _carnet: Node
 var _pas: Array = []
+var _grimpe_s := 0.0  # le temps de la corde, pour la durée du combat
 
 
 func _initialize() -> void:
@@ -56,7 +59,8 @@ func _lancer() -> void:
 	await _la_corde()
 	await _elle_se_secoue()
 	await _arracher()
-	await _enfoncer()
+	await _enfoncer("epee")
+	await _enfoncer("arc")
 	await _son_tour()
 	_verifier(_au_bout, "le test est allé jusqu'au bout")
 
@@ -174,6 +178,7 @@ func _la_corde() -> void:
 		await physics_frame
 		images += 1
 	await _images(40)
+	_grimpe_s = images / 60.0
 	_verifier(_bete.porte(_joueur) and _joueur.is_on_floor() and _joueur.is_physics_processing(), "%.1f s plus tard, il est sur son dos" % (images / 60.0))
 	_verifier("le héros grimpe" in _journal(), "et le journal le dit")
 	# Il lâche.
@@ -259,14 +264,22 @@ func _arracher() -> void:
 	_verifier(_bete.porte(_joueur) and _bete.humeur == _bete.Humeur.AMIE and _bete.pilote == _joueur, "elle ne se secoue plus, et obéit")
 
 
-func _enfoncer() -> void:
+# Le combat entier, à cette arme : la corde (son temps est mesuré plus haut), puis de lance en
+# lance (le pas de l'une à l'autre est compté à la vitesse du héros), jusqu'à sa mort.
+func _enfoncer(arme: String) -> void:
+	_prendre_l_arme(arme)
 	Commandes.executer("/bete neuve")
 	_bete.placer(Vector3(-95.0, 0.0, 60.0))
 	await _images(5)
 	var experience := _perso.obtenir_niveau() * 100000 + _perso.obtenir_experience()
+	var debut := Engine.get_physics_frames()
+	var marche := 0.0
+	var depuis: Vector3 = Corde.ARRIVEE * _bete.echelle
 	for i in 3:
 		await _attendre(_bete.Humeur.CALME)
 		var lance: Node3D = _bete.lances[i]
+		marche += depuis.distance_to(lance.position)
+		depuis = lance.position
 		_a_cote_de(lance)
 		await _images(3)
 		if not lance.clic_droit():
@@ -288,6 +301,10 @@ func _enfoncer() -> void:
 			await _la_fuite(lance)
 		lance.lacher()  # il s'y tenait encore
 	_verifier(_bete.humeur == _bete.Humeur.MORTE, "les trois : elle meurt")
+	var lances_s := (Engine.get_physics_frames() - debut) / 60.0
+	var marche_s := marche / maxf(_joueur.vitesse, 1.0)
+	print("DUREE PILOTE %s : corde %.0f s + lances %.0f s + marche sur son dos %.0f s (%.0f m) = %.0f s" % [
+			arme, _grimpe_s, lances_s, marche_s, marche, _grimpe_s + lances_s + marche_s])
 	_verifier(_perso.obtenir_niveau() * 100000 + _perso.obtenir_experience() > experience, "et rapporte de l'expérience")
 	var ou := _bete.global_position
 	await _images(300)
@@ -299,6 +316,13 @@ func _enfoncer() -> void:
 	Commandes.executer("/bete neuve")
 	await _images(60)
 	_verifier(_bete.humeur == _bete.Humeur.CALME and _bete._allure > 1.0, "/bete neuve : elle repart")
+
+
+func _prendre_l_arme(id: String) -> void:
+	var joueur := root.get_node("Joueur")
+	var objet: String = Butin.cle(id)  # enfoncer une lance ne dépend pas des dégâts de l'arme
+	joueur.inventaire.ajouter(objet, 1)
+	_verifier(joueur.equiper("arme", objet), "à l'%s" % ("épée" if id == "epee" else id))
 
 
 func _la_fuite(lance: Node3D) -> void:
