@@ -1808,8 +1808,11 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 				return "« %s » (%s) absent de la carte" % [qui, Recit.pnj_de(qui)]
 			if type == "porter" and _joueur_commun.inventaire.compter(str(etape.get("objet", ""))) == 0:
 				fait = "porter : « %s » pas dans le sac ; " % etape.get("objet", "")
-			await _aller_vers(pnj, 2.5)
+			_il_vient = bool(etape.get("vient", false))
+			if not (_il_vient and _traversee != ""):
+				await _aller_vers(pnj, 2.5)  # celui qui « vient vers toi » : il l'attend, au calme
 			await _parler(pnj, ligne)
+			_il_vient = false
 			_noter("parlé à %s : « %s »" % [qui, _dialogue.texte.text.left(100) if _dialogue.est_ouvert() else ""])
 			await _fermer_le_dialogue()
 			fait += "parlé à %s" % qui
@@ -2529,11 +2532,18 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 				await _attendre(0.5)
 			var vient_depuis := _temps
 			var d_avant := _distance(pnj) if is_instance_valid(pnj) else INF
-			while _temps - vient_depuis < 20.0 and not _fini_sur_mort and is_instance_valid(pnj) and _distance(pnj) > 2.2:
+			var immobile_s := 0.0
+			# Celui qui « vient vers toi » : il l'attend jusqu'à 90 s, au calme (il se bat si on
+			# l'attaque) ; sinon 20 s, tant qu'il approche.
+			while _temps - vient_depuis < (90.0 if _il_vient else 20.0) and not _fini_sur_mort and _distance(_retrouve(pnj, id_pnj)) > 2.2:
 				await _attendre(1.0)
-				var d := _distance(pnj) if is_instance_valid(pnj) else INF
-				if d > d_avant - 0.3:
-					break  # elle ne vient pas : il y va
+				pnj = _retrouve(pnj, id_pnj)
+				if _ennemi_a_ses_trousses(14.0) != null or _temps - _coup_recu_a < 2.0:
+					await _se_defendre(null)
+				var d := _distance(pnj)
+				immobile_s = immobile_s + 1.0 if d > d_avant - 0.3 else 0.0
+				if immobile_s >= (25.0 if _il_vient else 1.0):
+					break  # il ne vient pas : il y va
 				d_avant = d
 			if is_instance_valid(pnj) and _temps - vient_depuis >= 1.0:
 				_noter("calme après %d s, puis %d s à attendre %s : à %.1f m" % [roundi(vient_depuis - calme_depuis),
@@ -2922,8 +2932,13 @@ func _se_defendre(cible: Node3D) -> void:
 		# L'étape passée, il ne va plus chercher les combats : seulement ce qui est sur lui.
 		var e := _ennemi_eveille(5.0 if _etape_changee() else (14.0 if _est_a_distance() else 8.0))
 		if e == null and _temps - _coup_recu_a < 3.0:
-			# Frappé par quelqu'un qu'il ne compte pas comme éveillé (un tireur de loin) : le plus proche.
-			e = _ennemi_proche(40.0)
+			# Frappé sans voir par qui (un tireur de loin) : celui qui l'attaque, à 40 m ; sinon le plus proche.
+			e = _ennemi_a_ses_trousses(40.0)
+			if e == null:
+				e = _ennemi_proche(40.0)
+			if e != null and (_tireurs_cherches < 5 or _tireurs_cherches % 20 == 0):
+				_noter("touché sans cible : le tireur cherché, %s à %.0f m" % [e.name, _distance(e)])
+			_tireurs_cherches += 1
 		if e == null or e == cible or _fini_sur_mort:
 			return
 		if not e.has_method("est_vivant") or not e.est_vivant():
@@ -3326,6 +3341,8 @@ func _placer_les_points() -> void:
 	var talents = _joueur_commun.get("talents")
 	if talents == null or talents.points_restants() <= 0 or _talent_a_prendre(talents) == "":
 		return
+	if _temps - _coup_recu_a < 6.0 or _ennemi_a_ses_trousses(30.0) != null:
+		return  # jamais la fenêtre des talents tant qu'on le touche ou qu'on le poursuit
 	var hud := _hud()
 	var panneau: Control = hud.get("panneau_talents") if hud != null else null
 	if panneau == null:
@@ -3907,6 +3924,8 @@ func _effet_du_sort(id: String, sort: Dictionary) -> String:
 ## porte), puis il joue comme en traversée, sans autre aide, jusqu'à l'étape d'arrivée ou la mort.
 var _essai_combat := ""
 var _parties := 10
+var _tireurs_cherches := 0
+var _il_vient := false             # l'étape « parler » dit qu'il vient vers le héros
 var _coups_recus := 0
 var _combat_ancien := false
 var _etape_d_arrivee := ""
