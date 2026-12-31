@@ -46,7 +46,7 @@ static func au_lancement(racine: String, version: String) -> Dictionary:
 	else:
 		var a_copier := _fichiers(racine, "")
 		if r["ancienne"] != "" or not a_copier.is_empty():
-			var nom := r["ancienne"] if r["ancienne"] != "" else "sans-version"
+			var nom: String = r["ancienne"] if r["ancienne"] != "" else "sans-version"
 			var dossier := racine.path_join(AVANT).path_join(nom.validate_filename())
 			if DirAccess.dir_exists_absolute(dossier):
 				dossier += "-" + Time.get_datetime_string_from_system().replace(":", "-")
