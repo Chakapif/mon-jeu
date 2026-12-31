@@ -19,6 +19,7 @@ const Montee := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mon
 const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Defense := preload("res://outils/pilote_combats/defense.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
 const DEFENSE_MAX_S := 200.0
 const SORTS := ["coup_puissant", "lancer_poignards", "boule_de_feu", "foudre"]
 const PRES_M := 1.0
@@ -41,6 +42,7 @@ var _mains_combat
 var _defense
 var _defenses := 0
 var _se_bat := false
+var _chemin := Chemin.new()
 
 
 func debut(pilote, etape: Dictionary) -> bool:
@@ -139,7 +141,7 @@ func _marcher(pilote, but: Vector3, pres: float, delta: float) -> bool:
 	if Vector2(but.x - ici.x, but.z - ici.z).length() <= pres:
 		_mains.arreter()
 		return true
-	var pas: Vector3 = pilote._prochain_pas(but) if Vector2(but.x - ici.x, but.z - ici.z).length() > 8.0 else but
+	var pas: Vector3 = _chemin.pas(pilote._joueur, but) if Vector2(but.x - ici.x, but.z - ici.z).length() > 8.0 else but
 	var vers := Vector3(pas.x - ici.x, 0.0, pas.z - ici.z)
 	_mains.tourner_vers(pas)
 	_mains.courir(vers)

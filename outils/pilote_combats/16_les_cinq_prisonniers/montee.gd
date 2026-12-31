@@ -11,6 +11,7 @@ extends RefCounted
 
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Gardiens := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/gardiens.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const PRES_M := 1.2
 const COINCE_S := 1.0
@@ -25,6 +26,7 @@ var _la_ou_coince := Vector3.INF
 var _deblocages := 0
 var _note_faite := false
 var _gardiens: Gardiens
+var _chemin := Chemin.new()
 var _vivres
 
 
@@ -227,7 +229,7 @@ func _sortir_de_sous_l_escalier(ici: Vector3) -> Vector3:
 
 
 func _prochain_pas(vers: Vector3) -> Vector3:
-	return _mains.pilote._prochain_pas(vers)
+	return _chemin.pas(_joueur(), vers)
 
 
 # Rien gagné en une seconde, touche tenue : un saut, puis un pas de côté au coup suivant.
