@@ -667,12 +667,9 @@ func _bouclier() -> void:
 	await _images(2)
 	_verifier(not _combat.bouclier_leve(), "le style pris, le bouclier levé se baisse")
 	_combat._recharges.clear()
-	var parade: Dictionary = Catalogue.obtenir_capacite("parade")
-	_verifier(_combat.lancer("parade") and _combat.bouclier_leve(), "les branches se mêlent : le Tisseombre peut parer")
-	var attente: float = _combat.recharge_restante(Tisseombre.DISPERSION)
-	_verifier(absf(attente - float(parade["duree_blocage"]) - float(parade["delai_recharge"])) < 0.2 and not _combat.lancer(Tisseombre.DISPERSION),
-		"et Dispersion attend avec elle, %.0f s : on ne les enchaîne pas" % attente)
-	_combat.interrompre()
+	_verifier(not _combat.lancer("blocage") and not _combat.bouclier_leve(), "pris par /facon, le Tisseombre ne le lève pas, même appelé par son nom")
+	_verifier(not _combat.bloque_le_coup() and _perte(func() -> void: _combat.recevoir_degats(50, false, "un coup")) > 0, "rien ne l'arrête")
+	_verifier(salve._sans_bouclier(_combat), "la salve dorée ne compte que sur son dash")
 	_facons.rendre()
 	await _images(2)
 	_combat._recharges.clear()
@@ -680,6 +677,31 @@ func _bouclier() -> void:
 	_verifier(not salve._sans_bouclier(_combat), "et la salve compte de nouveau sur lui")
 	_combat.interrompre()
 	salve.free()
+	# Éveillé par un point de sa branche : sa parade et Dispersion, dans la même partie, une
+	# seule recharge pour les deux.
+	await _nouveau(false)
+	var arbre = _donnees.talents
+	_t.talents.tout_su = false
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)
+	arbre.vider()
+	_p.gagner_niveaux(12)
+	arbre.mettre("tisseombre_dispersion_retour")
+	await _images(3)
+	var parade: Dictionary = Catalogue.obtenir_capacite("parade")
+	var ensemble := float(parade["duree_blocage"]) + float(parade["delai_recharge"])
+	_combat._recharges.clear()
+	_verifier(_combat.facon == _t and _combat.lancer("parade") and _combat.bouclier_leve(), "éveillé par son arbre, il pare toujours (%s)" % [_p.sorts.obtenir_barre()])
+	var attente: float = _combat.recharge_restante(Tisseombre.DISPERSION)
+	_verifier(absf(attente - ensemble) < 0.2 and not _combat.lancer(Tisseombre.DISPERSION), "Dispersion attend avec la parade, %.0f s : on ne les enchaîne pas" % attente)
+	_combat.interrompre()
+	await _images(2)
+	_combat._recharges.clear()
+	_verifier(_combat.lancer(Tisseombre.DISPERSION) and _t.disperse() and absf(_combat.recharge_restante("parade") - ensemble) < 0.2,
+		"Dispersion partie, la parade attend autant (%.0f s)" % _combat.recharge_restante("parade"))
+	await _secondes(2.2)
+	arbre.vider()
+	_t.talents.tout_su = true
+	await _images(3)
 
 
 func _maelle() -> void:
