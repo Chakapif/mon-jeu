@@ -173,8 +173,9 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 			_barre.visible = false
 			_nuage.pleuvoir(false)
 			_nuage.se_dechirer(8.0 if avant == "combat" else 0.0)
-			if avant != "combat":
+			if avant != "combat" and is_instance_valid(gardien):  # « /lieu orages calme » tout de suite : pas encore posé
 				gardien.queue_free()
+			if avant != "combat":
 				gardien = null  # déjà vaincu dans cette partie
 
 
