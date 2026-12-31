@@ -66,6 +66,8 @@ func _lancer() -> void:
 	for chemin: String in d.get("noeuds_retires", []):
 		_verifier(noeuds.has(chemin), "nœud à retirer présent dans une carte : " + chemin)
 
+	await _l_accueil()
+
 	# La carte d'essai, comme chez un joueur.
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
@@ -85,6 +87,57 @@ func _lancer() -> void:
 	VersionJoueurs.force = -1
 	print("\n%s : %d échec(s)" % ["ECHEC" if _echecs else "OK", _echecs])
 	quit(1 if _echecs > 0 else 0)
+
+
+# L'écran d'accueil : « Jouer » et « Autres mondes », tout tient dans l'écran, aucun mot de nos
+# coulisses, et aucune carte ne manque.
+func _l_accueil() -> void:
+	root.size = Vector2i(1280, 720)
+	change_scene_to_file(Cartes.ACCUEIL)
+	for i in 60:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.ACCUEIL and i > 5:
+			break
+	var ecran: Node = current_scene.get_node_or_null("AccueilJoueurs")
+	_verifier(ecran != null, "l'accueil des joueurs est là")
+	if ecran == null:
+		return
+	var textes: Dictionary = VersionJoueurs.donnees()["accueil"]
+	_verifier(ecran.mot_du_bouton("Nouvelle partie", textes) == "Jouer" and ecran.mot_du_bouton("Sauvegarde illisible", textes) == "Jouer"
+		and ecran.mot_du_bouton("Niveau 4, jouée le 27/12 à 14:05", textes) == "Continuer", "« Jouer », ou « Continuer » s'il y a une partie")
+	await _une_page("première page", ["Autres mondes", "Quitter"], 3)
+	ecran.montrer_les_autres(true)
+	await _une_page("Autres mondes", ["Découverte guidée", "Carte de jeu", "Jeanzantest", "Retour"], -1)
+	for carte: String in Cartes.CARTES:
+		if carte != textes["histoire"] and Cartes.CARTES[carte].get("menu", true):
+			_verifier(ecran._autres.get_node("Liste").has_node(NodePath(carte)), "autres mondes : « %s » y est" % carte)
+	ecran.montrer_les_autres(false)
+	_verifier(ecran._jouer.is_visible_in_tree() and not ecran._autres.visible, "Retour ramène à « Jouer »")
+	VersionJoueurs.force = 0
+	_verifier(VersionJoueurs.cartes(Cartes.CARTES) == Cartes.CARTES, "sans le repère : nos cartes gardent leurs noms et leurs textes")
+	VersionJoueurs.force = 1
+
+
+func _une_page(nom: String, voulus: Array, combien: int) -> void:
+	for i in 4:
+		await process_frame
+	var interdits := RegEx.create_from_string("(?i)essai|game designer|id[ée]es|provisoire|terminal|\\bF1\\b|\\bF2\\b")
+	var place := root.get_visible_rect()
+	var boutons := []
+	var dehors := []
+	var mots := []
+	for vu: Control in current_scene.find_children("*", "Control", true, false):
+		if not (vu is Label or vu is Button) or not vu.is_visible_in_tree():
+			continue
+		if vu is Button:
+			boutons.append(vu.text)
+		if not place.encloses(vu.get_global_rect()):
+			dehors.append(vu.text)
+		if interdits.search(vu.text) != null:
+			mots.append(vu.text)
+	_verifier(voulus.all(func(v: String) -> bool: return v in boutons) and (combien < 0 or boutons.size() == combien), "%s : ses boutons %s" % [nom, boutons])
+	_verifier(dehors.is_empty(), "%s : tout tient dans %s %s" % [nom, place.size, dehors])
+	_verifier(mots.is_empty(), "%s : aucun mot de nos coulisses %s" % [nom, mots])
 
 
 func _verifier(condition: bool, intitule: String) -> void:
