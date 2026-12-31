@@ -90,44 +90,111 @@ static func texte() -> String:
 		"Fait avec Godot Engine (godotengine.org), sous licence MIT.",
 		"Le texte de chaque licence est dans le dossier Licences, à côté du jeu.",
 		"Ce jeu est gratuit. Certains modèles interdisent la vente : ne le vendez pas.",
+		"Certaines voix sont des voix de synthèse, faites par une machine.",
 		"",
-		"[b]Ce que d'autres ont fait, et que le jeu reprend[/b]",
+		"Ce que d'autres ont fait, et que le jeu reprend, souvent modifié, par auteur :",
+		"",
 	])
-	for paire: Array in SOURCES:
-		var chemin: String = paire[0] if FileAccess.file_exists(paire[0]) else paire[1]
-		lignes.append_array(lire(FileAccess.get_file_as_string(chemin)))
-		lignes.append("")
+	lignes.append_array(auteurs())
 	return "\n".join(lignes)
 
 
-## Un fichier de crédits (Markdown) en lignes lisibles : un tableau devient « élément — auteur — licence ».
-static func lire(md: String) -> PackedStringArray:
+## Le même texte, sans BBCode (Licences/AUTEURS.txt et CREDITS.txt de la release).
+static func texte_brut() -> String:
+	var t := RegEx.create_from_string("\\[/?[a-z_]+(=[^\\]]*)?\\]").sub(texte(), "", true)
+	return t + "\n"
+
+
+## Une seule liste, rangée par nom d'auteur : « Auteur — « titre » (page) — licence ».
+## Ni nos chemins de dossiers, ni rubriques : rien ne dit ce que le jeu contient ni où.
+static func auteurs() -> PackedStringArray:
+	var par_auteur := {}
+	for paire: Array in SOURCES:
+		var chemin: String = paire[0] if FileAccess.file_exists(paire[0]) else paire[1]
+		for entree: Array in lire(FileAccess.get_file_as_string(chemin)):
+			var qui: String = entree[0]
+			if not par_auteur.has(qui):
+				par_auteur[qui] = {"oeuvres": PackedStringArray(), "licences": PackedStringArray()}
+			for o: String in entree[1]:
+				if not o in par_auteur[qui]["oeuvres"]:
+					par_auteur[qui]["oeuvres"].append(o)
+			if entree[2] != "" and not entree[2] in par_auteur[qui]["licences"]:
+				par_auteur[qui]["licences"].append(entree[2])
+	var noms := par_auteur.keys()
+	noms.sort_custom(func(a: String, b: String) -> bool: return a.to_lower() < b.to_lower())
 	var lignes := PackedStringArray()
-	var entete: PackedStringArray = []
-	for brute: String in md.split("\n"):
-		var l := brute.strip_edges()
-		if l.begins_with("|"):
-			var cases := Array(l.trim_prefix("|").trim_suffix("|").split("|")).map(
-				func(c: String) -> String: return _propre(c))
-			if cases.all(func(c: String) -> bool: return c.replace("-", "").replace(":", "") == ""):
-				continue
-			if entete.is_empty():
-				entete = PackedStringArray(cases)
-				continue
-			lignes.append("• " + " — ".join(PackedStringArray(cases.slice(0, 3).filter(func(c: String) -> bool: return c != ""))))
-		else:
-			if l == "":
-				entete = PackedStringArray()
-			if l.begins_with("#"):
-				lignes.append("[b]%s[/b]" % _propre(l.lstrip("# ")))
-			elif l != "":
-				lignes.append(_propre(l))
+	for qui: String in noms:
+		var e: Dictionary = par_auteur[qui]
+		var morceaux := PackedStringArray([qui])
+		if not e["oeuvres"].is_empty():
+			morceaux.append(", ".join(e["oeuvres"]))
+		if not e["licences"].is_empty():
+			morceaux.append(", ".join(e["licences"]))
+		lignes.append("• " + " — ".join(morceaux))
 	return lignes
 
 
+## Un fichier de crédits (Markdown) : [[auteur, [« titre » (page)…], licence]…], sans chemin.
+## Un tableau « Élément | Auteur | Licence | … » donne une entrée par ligne ; le tableau des icônes
+## (« Fichier | Icône d'origine | Auteur ») aussi ; « Icons made by A, B and C. » une entrée par nom.
+static func lire(md: String) -> Array:
+	var entrees := []
+	var colonnes := PackedStringArray()
+	var licence_du_texte := ""
+	var titre := RegEx.create_from_string("«\\s*([^»]+?)\\s*»(\\s*\\((https?://[^)\\s]+)\\))?")
+	var lien_md := RegEx.create_from_string("\\[([^\\]]+)\\]\\((https?://[^)]+)\\)")
+	for brute: String in md.split("\n"):
+		var l := brute.strip_edges()
+		if not l.begins_with("|"):
+			colonnes = PackedStringArray()
+			if "CC BY 3.0" in l or "CC-BY 3.0" in l:
+				licence_du_texte = "CC BY 3.0"
+			if l.begins_with("**Icons made by"):
+				var liste := l.replace("**", "").trim_prefix("Icons made by").trim_suffix(".").replace(" and ", ", ")
+				for nom: String in liste.split(","):
+					if nom.strip_edges() != "":
+						entrees.append([nom.strip_edges(), ["icônes de game-icons.net"], licence_du_texte])
+			elif l.begins_with("Merci tout de même à"):
+				for nom: String in l.trim_prefix("Merci tout de même à").trim_suffix(".").replace(" et ", ", ").split(","):
+					nom = RegEx.create_from_string("\\s*\\(www\\.[^)]*\\)").sub(nom, "").strip_edges()
+					if nom != "":
+						entrees.append([nom, [], "CC0"])
+			continue
+		var cases := PackedStringArray(Array(l.trim_prefix("|").trim_suffix("|").split("|")).map(
+			func(c: String) -> String: return c.strip_edges()))
+		if Array(cases).all(func(c: String) -> bool: return c.replace("-", "").replace(":", "") == ""):
+			continue
+		if colonnes.is_empty():
+			colonnes = cases
+			continue
+		var i_auteur := colonnes.find("Auteur")
+		if i_auteur < 0 or i_auteur >= cases.size():
+			continue
+		var qui := _propre(cases[i_auteur])
+		if qui == "" or qui.begins_with("voir ") or qui in ["nous", "le projet"]:
+			continue
+		var oeuvres := []
+		if colonnes.has("Icône d'origine"):
+			entrees.append([qui, ["icônes de game-icons.net"], licence_du_texte])
+			continue
+		for c in cases.slice(0, i_auteur):
+			for m in titre.search_all(c):
+				oeuvres.append("« %s »%s" % [_sans_crochets(m.get_string(1)), " (%s)" % m.get_string(3) if m.get_string(3) != "" else ""])
+			for m in lien_md.search_all(c):
+				oeuvres.append("« %s » (%s)" % [_sans_crochets(m.get_string(1)), m.get_string(2)])
+		var i_licence := colonnes.find("Licence")
+		var licence := _propre(cases[i_licence]) if i_licence >= 0 and i_licence < cases.size() else licence_du_texte
+		entrees.append([qui, oeuvres, RegEx.create_from_string("\\s*\\([^)]*\\)").sub(licence, "", true)])
+	return entrees
+
+
+## Un crochet serait lu comme du BBCode.
+static func _sans_crochets(c: String) -> String:
+	return c.replace("[", "(").replace("]", ")")
+
+
 static func _propre(c: String) -> String:
-	c = c.strip_edges().replace("**", "").replace("`", "").replace("[", "⟦").replace("]", "⟧")
-	# [texte](lien) du Markdown, devenu ⟦texte⟧(lien) : on garde « texte (lien) ».
-	var lien := RegEx.create_from_string("⟦([^⟧]*)⟧\\(([^)]*)\\)")
-	c = lien.sub(c, "$1 ($2)", true)
-	return c.replace("⟦", "(").replace("⟧", ")")
+	c = c.strip_edges().replace("**", "")
+	c = RegEx.create_from_string("`[^`]*`").sub(c, "", true)  # nos chemins de dossiers
+	c = RegEx.create_from_string("\\[([^\\]]*)\\]\\(([^)]*)\\)").sub(c, "$1", true)
+	return c.replace("[", "(").replace("]", ")").strip_edges(true, true).trim_suffix(";").strip_edges()

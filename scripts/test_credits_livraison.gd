@@ -27,10 +27,21 @@ func _lancer() -> void:
 			if not l.begins_with("| ") or cases.size() < 4 or cases[1].strip_edges().begins_with("---"):
 				continue
 			rangs += 1
-			var auteur := cases[2].strip_edges().replace("**", "").replace("`", "")
-			if rangs > 1 and auteur.length() > 2 and not auteur.left(12) in texte:
+			var auteur := Credits._propre(cases[2])
+			if rangs > 1 and auteur.length() > 2 and not auteur.begins_with("voir ") and not auteur.left(12) in texte:
 				manquants.append(auteur)
 		_verifier(rangs > 5 and manquants.is_empty(), "%s : %d lignes, auteurs absents des crédits : %s" % [source[1], rangs, manquants.slice(0, 5)])
+	var dossiers := []
+	for d in DirAccess.get_directories_at("res://assets"):
+		if RegEx.create_from_string("(^|[\\s(«])" + d + "/").search(texte) != null:
+			dossiers.append(d)
+	_verifier(dossiers.is_empty(), "aucun de nos dossiers nommé dans les crédits : %s" % [dossiers])
+	_verifier(texte.count("[b]") == 1, "une seule liste, sans rubrique (un seul titre en gras)")
+	var lignes := Array(Credits.auteurs())
+	var tries := lignes.duplicate()
+	tries.sort_custom(func(a: String, b: String) -> bool: return a.to_lower() < b.to_lower())
+	_verifier(lignes.size() > 30 and lignes == tries, "rangée par auteur (%d auteurs)" % lignes.size())
+	_verifier(not "[" in Credits.texte_brut(), "le texte brut n'a plus de BBCode")
 	_verifier("Lorc" in texte and "Delapouite" in texte, "les auteurs des icônes")
 	_verifier("voix de synthèse" in texte, "les voix faites par une machine sont dites")
 
