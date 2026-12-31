@@ -1,0 +1,158 @@
+extends SceneTree
+## =============================================================================
+## photo_barres_plates.gd — Les barres de vie à plat, en photos et mesurées
+## =============================================================================
+##   godot --fixed-fps 60 --path . --resolution 1280x720 -s res://outils/photo_barres_plates.gd -- <dossier>
+## Carte d'essai. /barres_essai (douze squelettes serrés), puis vingt-huit de plus, de 6 à
+## 30 m : quarante ennemis, immobiles, la caméra fixe derrière le héros.
+##   vague.jpg : les quarante, aucune cible ;
+##   cible.jpg : le Tisseombre en a maudit trois, la cible en est un, un squelette à la
+##               hache prépare son coup ;
+##   mesures.txt : appels de dessin, objets, triangles et temps par image, avec les barres
+##               3D d'avant (un quad par ennemi) puis avec les barres à plat.
+## Les deux images vont au juge (a-juger) ; rien d'autre n'est écrit.
+
+const TAILLE := Vector2i(1280, 720)
+const MESURE_IMAGES := 180
+
+var _dossier := "photos_barres"
+var _lignes: Array[String] = []
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	var mots := OS.get_cmdline_user_args()
+	_dossier = mots[0] if not mots.is_empty() else _dossier
+	DirAccess.make_dir_recursive_absolute(_dossier)
+	root.size = TAILLE
+	seed(5)
+	root.get_node("Sauvegarde").actif = false
+	Catalogue.choisir_reglages("essai")
+	change_scene_to_file("res://scenes/essai.tscn")
+	for i in 1500:
+		await process_frame
+		if current_scene != null and current_scene.is_node_ready() and i > 60:
+			break
+	await _attendre(3.0)
+	var joueur := root.get_node("Joueur")
+	joueur.personnage.definir_niveau(60)
+	joueur.personnage.invulnerable = true
+	var heros := get_first_node_in_group("joueur") as Node3D
+	var barres: CanvasLayer = get_first_node_in_group("barres_plates")
+	var ciblage: Node = get_first_node_in_group("ciblage")
+	if barres == null or heros == null:
+		print("ECHEC : pas de barres à plat ou pas de héros")
+		quit(1)
+		return
+	var deja: Array = get_nodes_in_group("ennemis")
+	var commandes := load("res://scripts/commandes_terminal.gd")
+	print("/barres_essai → ", commandes.executer("/barres_essai"))
+	# Vingt-huit de plus, épars, de 6 à 30 m devant.
+	var camera := root.get_camera_3d()
+	var devant := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var cote := devant.cross(Vector3.UP).normalized()
+	for i in 28:
+		var ennemi = load("res://scripts/apparition.gd").creer(["squelette_guerrier", "squelette_hache", "squelette_bretteur"][i % 3])
+		ennemi.set_meta("poste_bulle", true)
+		current_scene.add_child(ennemi)
+		var loin := 10.0 + 20.0 * float(i) / 27.0
+		ennemi.global_position = barres._au_sol(heros, heros.global_position + devant * loin + cote * randf_range(-loin * 0.5, loin * 0.5))
+		ennemi.poste = ennemi.global_position
+	await _attendre(1.0)
+	var quarante: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return not e in deja)
+	for ennemi: Node in quarante:
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+		ennemi.personnage.modifier_pv(-int(ennemi.personnage.obtenir_pv_max() * randf_range(0.0, 0.7)))
+	# Les autres ennemis de la carte restent à leur place, sans bouger.
+	for ennemi: Node in deja:
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	print("ennemis posés : %d" % quarante.size())
+	await _attendre(1.5)
+	await _photo("vague", barres)
+	# La cible, maudite, et un coup qui se prépare.
+	var facons := current_scene.get_node_or_null("FaconsDeJouer")
+	var tisse: Node = null
+	if facons != null and facons.has_method("prendre"):
+		facons.prendre("tisseombre")
+		await _attendre(0.5)
+		tisse = facons.get_node_or_null("Tisseombre")
+	var proches := quarante.slice(0, 12)
+	if tisse != null:
+		for e: Node in [proches[4], proches[5], proches[9]]:
+			tisse._maudire(e)
+	ciblage.choisir(proches[5])
+	for e: Node in proches:
+		var coup := e.get_node_or_null("CoupAnnonce")
+		if coup != null:
+			coup.annonce = float(coup.fiche["annonce_s"]) * 0.45
+			break
+	await _attendre(1.0)
+	await _photo("cible", barres)
+	# Les mesures : les barres 3D d'avant, puis les barres à plat.
+	ciblage.perdre()
+	if tisse != null:
+		tisse._maudits.clear()
+	await _attendre(0.5)
+	_lignes.append("%d ennemis à l'écran, %d barres à plat montrées, %dx%d, rendu %s" % [quarante.size(),
+		barres.montrees().size(), TAILLE.x, TAILLE.y, RenderingServer.get_video_adapter_name()])
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	_mesurer_les_anciennes(true, barres)
+	await _attendre(0.5)
+	await _mesurer("avant (barres 3D au-dessus des corps)")
+	_mesurer_les_anciennes(false, barres)
+	await _attendre(0.5)
+	await _mesurer("après (barres à plat)")
+	var fichier := FileAccess.open(_dossier.path_join("mesures.txt"), FileAccess.WRITE)
+	fichier.store_string("\n".join(_lignes) + "\n")
+	fichier.close()
+	print("\n".join(_lignes))
+	quit()
+
+
+# Avant : chaque BarreVie redevient visible aux caméras, et le dessin à plat s'arrête.
+func _mesurer_les_anciennes(anciennes: bool, barres: CanvasLayer) -> void:
+	for vie: Node in root.find_children("BarreVie", "", true, false):
+		if vie is VisualInstance3D:
+			vie.layers = 1 if anciennes else 0
+	barres.visible = not anciennes
+	barres.process_mode = Node.PROCESS_MODE_DISABLED if anciennes else Node.PROCESS_MODE_INHERIT
+
+
+func _mesurer(quoi: String) -> void:
+	var dessins := 0
+	var objets := 0
+	var triangles := 0
+	var cpu := 0.0
+	var gpu := 0.0
+	var script := 0.0
+	var image := 0.0
+	var avant := Time.get_ticks_usec()
+	for i in MESURE_IMAGES:
+		await RenderingServer.frame_post_draw
+		var maintenant := Time.get_ticks_usec()
+		image += float(maintenant - avant) / 1000.0
+		avant = maintenant
+		dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		objets += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+		triangles += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid())
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+		script += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var n := float(MESURE_IMAGES)
+	_lignes.append("%s : %.1f appels de dessin, %.1f objets, %d triangles par image ; image %.2f ms, rendu processeur %.2f ms, carte %.2f ms, scripts %.2f ms"
+		% [quoi, dessins / n, objets / n, triangles / MESURE_IMAGES, image / n, cpu / n, gpu / n, script / n])
+
+
+func _photo(nom: String, barres: CanvasLayer) -> void:
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var chemin := _dossier.path_join(nom + ".jpg")
+	print("%s : %s ; %d barres à l'écran" % [chemin, "ok" if image.save_jpg(chemin, 0.9) == OK else "erreur", barres.montrees().size()])
+
+
+func _attendre(s: float) -> void:
+	for i in roundi(s * 60.0):
+		await process_frame

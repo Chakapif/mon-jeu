@@ -1,0 +1,21 @@
+{
+	"id": "barres_plates",
+	"nom": "Barres de vie des ennemis à plat, cliquables",
+	"f1": "interface/ecran",
+	"description": "Les barres de vie des ennemis sont dessinées à plat sur l'écran, par un seul nœud. Elles ne se recouvrent jamais : elles s'empilent et glissent en douceur. Un clic gauche sur une barre prend l'ennemi pour cible, même caché derrière un autre, sans tourner la caméra ni attaquer. La cible a une barre plus grande, bordée de clair ; au survol, un liseré. On y lit la vie en %, le gros coup qui se prépare (doré : à parer) et la malédiction du Tisseombre avec le temps qui reste. Rien sur un corps, un boss, à travers un mur ; au loin, elles rétrécissent puis s'effacent.",
+	"ou": "Partout sur la carte d'essai et au grand siège.",
+	"lieu": null,
+	"commande": "/barres_essai",
+	"comment": "/barres_essai pose douze squelettes serrés devant le héros : cliquer leurs barres l'une après l'autre.",
+	"trace": "cible prise par la barre",
+	"reglages": [
+		{"nom": "Largeur (px)", "fichier": "scripts/bdd/data/barres_plates.json", "cle": "largeur_px"},
+		{"nom": "Largeur de la cible (px)", "fichier": "scripts/bdd/data/barres_plates.json", "cle": "largeur_cible_px"},
+		{"nom": "Distance max (m)", "fichier": "scripts/bdd/data/barres_plates.json", "cle": "distance_max_m"}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « barres_plates » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "barres_plates"
+}
