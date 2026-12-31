@@ -111,6 +111,7 @@ func _ready() -> void:
 	LimiteRattrapage.poser(self)
 	if Catalogue.systeme_actif("decoincer"):
 		add_child(load("res://scripts/maillages_pleins.gd").new())
+		add_child(load("res://scripts/jamais_ecrase.gd").new())
 	if Catalogue.reglage("bouton_du_moment") > 0.0:
 		BoutonSpecial.de(self)  # l'action du moment, au-dessus de la barre d'objets
 	if Catalogue.systeme_actif("deplacements_fins"):
