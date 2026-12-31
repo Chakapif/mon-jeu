@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : les Varechs, pour passer les récifs
 - **On l'admire pour ça** (proposé) : elle accueille toutes les langues et tous les dieux
 - **On ne lui pardonne pas** (proposé) : tout s'y achète, les gens aussi
+- **Sa fête** (proposée) : la nuit des voiles : chaque bateau montre sa couleur neuve. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : une ligue de familles et de ports, unie quand ça rapporte
 - **Magies bien vues** : toutes, si on paie la taxe
 - **Magies mal vues** : celle dont on se sert pour gagner une affaire. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

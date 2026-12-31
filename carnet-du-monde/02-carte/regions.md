@@ -19,6 +19,26 @@ Proposition du 31/12/2026, pas choisie : environ 60 % de paysage dominant, 30 % 
 - **La règle technique** : ce qui se mélange partage ses images de sol d'une région à l'autre. Le passage est alors doux, et tient dans [le budget](../12-technique/LISEZMOI.md).
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
+## Des vues, des entrées et des rivages
+Montagnes et forêts font 56 % des terres. Sans trouées ni sommets, ce sont des murs.
+
+| Région | Le sommet qu'on gravit, et ce qu'on y voit | L'entrée de la forêt | Le rivage |
+|---|---|---|---|
+| **Arvance** | une simple colline : la capitale, et la neige au nord | une allée de vieux chênes, au bout d'un champ | des bords de rivière, des gués |
+| **Hrafnar** | un col : les fjords d'un côté, le blé d'Arvance de l'autre | des pins espacés, la neige entre eux | des fjords, une grève de galets noirs |
+| **Haeryong** | le haut des colonnes de lave : le palais et la mer | les cerisiers, clairs, sans sous-bois | des falaises, une crique de sable noir |
+| **Tsurugikawa** | une crête : la gorge, puis les herbes rouges | un sentier de bambous, la lumière au fond | des rivières, une côte de rochers et de pins |
+| **Iarou** | une dune ou un rocher seul : le ruban vert du fleuve | des palmiers le long de l'eau | un delta de roseaux, une longue plage vide |
+| **Arzour** | le sommet enneigé : toute la côte, et la mer jusqu'au bout | des cèdres énormes, très espacés | une plage blonde, un port, des marais salants |
+| **Mornuit** | une tour en ruine : la lande, et une seule tache verte | des troncs morts, une brume basse, un chemin clair | une grève grise, des épaves |
+
+- **La règle des forêts** : toujours une trouée de lumière, un sentier ou une clairière visible depuis le bord. Dans un essai avec 254 joueurs, les forêts denses attiraient le moins : on les prenait pour un mur.
+- **La règle des sommets** : de là-haut, on voit au moins deux lieux qui donnent envie. La vue est la récompense.
+- **La règle de l'herbe** : jamais une grande étendue plate et nue. Une haie, un creux, un arbre seul ou un ruisseau suffisent.
+- **La règle du désert** : peu de grand sable vide. Surtout des canyons, des ombres, des ruines et le bord du fleuve.
+- **Lié à** : [la recherche](../01-vision/ce-que-les-gens-aiment-en-voyage.md), [les repères](./reperes.md), [la mer](../04-lieux/la-mer.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Où vont les paysages déjà écrits plus bas
 | Paysage | Région qui lui va |
 |---|---|
@@ -40,7 +60,7 @@ Les paysages ci-dessous ont été écrits avant le découpage en sept régions. 
 
 ## La forêt noire
 - **Quoi** : des conifères serrés, peu de lumière. On y voit mal, on y entend beaucoup.
-- **Attention** : une forêt au milieu de la carte cache tout le reste. C'est le défaut de la carte d'essai.
+- **Attention** : une forêt au milieu de la carte cache tout le reste. C'est le défaut de la carte d'essai. Il lui faut des entrées et des trouées.
 - **État** : idée
 
 ## Le haut plateau enneigé
@@ -49,7 +69,7 @@ Les paysages ci-dessous ont été écrits avant le découpage en sept régions. 
 - **État** : idée
 
 ## La côte
-- **Quoi** : falaises, épaves, un phare, un port. Les bateaux partent de là.
+- **Quoi** : plages, criques, falaises, épaves, un phare, un port. Les bateaux partent de là.
 - **Lié à** : M4, [les voyages](./chemins-et-voyages.md), [le navire fantôme](../04-lieux/lieux-de-l-histoire.md)
 - **État** : idée (il faut une côte : elle est dans l'histoire)
 

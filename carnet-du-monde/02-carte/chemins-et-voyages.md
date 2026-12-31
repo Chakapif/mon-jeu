@@ -16,6 +16,11 @@
 - **Lié à** : [Kokhtal](../05-habitants/peuples/8-kokhtal.md), [le découpage](./decoupage.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
+## La route de crête
+- **Quoi** : un long chemin en hauteur, connu de tout le pays, où la vue change à chaque virage.
+- **Où** : entre Arvance et les Hrafnar, ou au-dessus de la mer en Arzour
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Le train
 - **Quoi** : une locomotive à vapeur, ancienne, petite et simple. On parle au chauffeur, on choisit, elle part. Il relie les villes entre elles (proposition).
 - **Ce que ça demande** : une gare par grande ville, une ligne qui traverse la carte, des tunnels et des ponts. Les modèles récents ou trop gros ont été refusés.

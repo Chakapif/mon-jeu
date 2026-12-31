@@ -26,3 +26,17 @@
 - **Quoi** : trois ou quatre hauteurs par région d'où partir en planeur, avec deux arrivées visibles. Tout reste accessible à pied.
 - **Lié à** : [les déplacements](../08-joueur/deplacements.md)
 - **État** : idée
+
+## Une silhouette par ville
+- **Quoi** : chaque ville a une forme qu'on reconnaît de loin. On la voit, on la perd derrière un relief, on la retrouve plus grande.
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## De l'eau dans presque chaque grande vue
+- **Quoi** : une rivière, un étang, un canal, une cascade, ou la mer au loin.
+- **Attention** : l'eau coûte cher à dessiner. Un reflet lointain suffit souvent, voir [le budget](../12-technique/LISEZMOI.md).
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Un sommet à gravir par région
+- **Quoi** : un endroit haut, atteint à pied, d'où l'on voit au moins deux lieux qui donnent envie.
+- **Lié à** : [ce qu'on voit de chaque sommet](./regions.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie

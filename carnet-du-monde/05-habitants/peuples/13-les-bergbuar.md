@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : personne ne peut plus l'enseigner
 - **On l'admire pour ça** (proposé) : ils ont bâti pour des peuples plus petits qu'eux, puis veillé dessus
 - **On ne lui pardonne pas** (proposé) : ils se sont endormis quand on avait besoin d'eux
+- **Sa fête** (proposée) : ils dorment, mais les enfants du coin glissent sur leurs genoux de pierre. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : endormis
 - **Magies bien vues** : personne pour en juger
 - **Magies mal vues** : personne pour en juger. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

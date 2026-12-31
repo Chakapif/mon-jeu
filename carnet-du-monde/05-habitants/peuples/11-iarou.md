@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : l'eau de Tsurugikawa
 - **On l'admire pour ça** (proposé) : on y partage l'eau dans tous les villages du fleuve
 - **On ne lui pardonne pas** (proposé) : on y laisse les oasis avoir soif
+- **Sa fête** (proposée) : la crue : le fleuve monte, on dîne sur les toits. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : les villages du fleuve obéissent, les oasis non
 - **Magies bien vues** : celle qui apporte l'eau ou la fraîcheur
 - **Magies mal vues** : le feu, qui assèche. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

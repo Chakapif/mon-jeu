@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : de rien, et c'est ce qui les isole
 - **On l'admire pour ça** (proposé) : ils protègent les leurs, jusqu'au bout
 - **On ne lui pardonne pas** (proposé) : ils noient des innocents
+- **Sa fête** (proposée) : la grande marée, quand toute la ville s'allume. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : pas un royaume, pas de chef commun
 - **Magies bien vues** : celle qui fait respirer ou nager
 - **Magies mal vues** : la foudre : dans l'eau, elle frappe tout le monde. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

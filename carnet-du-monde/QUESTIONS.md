@@ -79,7 +79,7 @@ On s'y réclame du Sorcier, mais il n'y règne pas. La place est ouverte.
 - Conseil : C. Cela va avec un pays soudé seulement en apparence.
 
 ### M29. Qu'est-ce qui décide de ce que vendent les marchands ?
-La barre de 0 à 10 disparaît sur la nouvelle carte.
+Il est proposé que la barre de 0 à 10 disparaisse sur la nouvelle carte. Si c'est oui, il faut une autre règle.
 - A. **L'avancée de l'histoire et le lieu.** Simple et clair.
 - B. **Ce qu'ils ont entendu de nous.** Un marchand sort sa belle pièce pour quelqu'un, et pas pour un autre.
 - C. **Les deux** : l'histoire décide du stock, ce qu'on raconte de nous décide du prix et de l'arrière-boutique.

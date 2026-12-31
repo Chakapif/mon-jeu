@@ -17,9 +17,14 @@
 - **État** : décidée
 
 ## Les marchands
-- **Quoi** : armes, armures, potions, enchantements. Aujourd'hui, une réputation de 0 à 10 décide de ce qu'ils vendent. Sur la nouvelle carte, [la réputation](./reputation.md) n'est plus une barre : la règle est à refaire (M29).
+- **Quoi** : armes, armures, potions, enchantements. Aujourd'hui, une réputation de 0 à 10 décide de ce qu'ils vendent. [La réputation](./reputation.md) ne doit plus être une barre : pour la nouvelle carte, la règle est à refaire (M29).
 - **Ce que ça change sur la carte** : avec plusieurs villes, chacune peut vendre ce que les autres n'ont pas.
 - **État** : dans le jeu ; un commerce par ville est une idée
+
+## Une rue marchande par ville
+- **Quoi** : étroite, couverte, bruyante, avec des choses qu'on ne trouve que là. Le verre et les teintures en Arzour, les forges en Arvance.
+- **Lié à** : [les spécialités](../05-habitants/peuples/LISEZMOI.md), [les gens ordinaires](../05-habitants/les-gens-ordinaires.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## La caravane des nomades
 - **Quoi** : des marchands qui font le tour du monde et vendent dans une région ce qu'ils ont acheté dans les autres.

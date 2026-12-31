@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : le blé d'Arvance
 - **On l'admire pour ça** (proposé) : aucun clan ne laisse un enfant dehors l'hiver
 - **On ne lui pardonne pas** (proposé) : leur hiver se paie avec le blé des autres
+- **Sa fête** (proposée) : le retour du soleil, au bout de l'hiver : on réveille tout le monde pour le voir. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : des clans, qui ne s'unissent que pour un raid ou un hiver trop dur
 - **Magies bien vues** : le feu, qui réchauffe et qui accompagne les morts
 - **Magies mal vues** : tout ce qui retient un mort. Et ils se méfient aussi des paladins, qui brûlent sans chanter. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

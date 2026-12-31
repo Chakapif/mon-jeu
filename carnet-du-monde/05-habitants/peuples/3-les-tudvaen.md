@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : la protection d'Arvance
 - **On l'admire pour ça** (proposé) : ils écoutent les morts que plus personne n'écoute
 - **On ne lui pardonne pas** (proposé) : ils savent qui coule les navires, et ils se taisent
+- **Sa fête** (proposée) : le jour le plus long, quand la lumière passe entre deux pierres. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : pas un royaume, pas de chef commun
 - **Magies bien vues** : celles qui écoutent les morts, d'où qu'elles viennent
 - **Magies mal vues** : le feu, trop près des pierres. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

@@ -25,3 +25,8 @@ Des endroits qui valent d'abord par ce qu'on y voit. Leurs images ont été choi
 - **Quoi** : un arbre de 80 m, visible de partout.
 - **Lié à** : M10
 - **État** : idée
+
+## Un lieu célèbre raté, un lieu ignoré superbe
+- **Quoi** : tout le monde parle du premier. Il est bondé, cher et décevant. Personne ne parle du second, sauf une vieille personne.
+- **Où** : la capitale d'Arvance, et un hameau tout proche
+- **État** : idée, proposée le 31/12/2026, pas choisie

@@ -3,7 +3,7 @@
 ## Des gens ordinaires
 - **Quoi** : des paysans, des artisans, des femmes, des enfants, des vieillards. Pas seulement des guerriers.
 - **Ce que ça demande** : c'est un vrai trou. On n'a aucun enfant et aucun vieillard réaliste, et très peu de femmes.
-- **Lié à** : [les peuples](./peuples/LISEZMOI.md), [ce qui manque](../11-objets/familles.md)
+- **Lié à** : [les gens ordinaires](./les-gens-ordinaires.md), [les peuples](./peuples/LISEZMOI.md), [ce qui manque](../11-objets/familles.md)
 - **État** : décidée (on les cherche)
 
 ## Une journée

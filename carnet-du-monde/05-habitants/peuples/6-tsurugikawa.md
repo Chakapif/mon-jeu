@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : l'acier d'Arvance
 - **On l'admire pour ça** (proposé) : la parole donnée y vaut plus que la vie
 - **On ne lui pardonne pas** (proposé) : des vallées entières paient pour un vieux duel
+- **Sa fête** (proposée) : le jour sans lame : on range les sabres, et les enfants se battent avec des roseaux. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : plus de souverain depuis longtemps ; chaque vallée a son maître et sa loi
 - **Magies bien vues** : le soin, une fois le duel fini
 - **Magies mal vues** : n'importe laquelle pendant un duel : c'est tricher. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

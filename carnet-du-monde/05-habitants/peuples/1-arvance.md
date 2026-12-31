@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : le bon fer des Hrafnar ; la meilleure trempe, une recette d'alchimie des morts
 - **On l'admire pour ça** (proposé) : elle n'oublie aucun nom
 - **On ne lui pardonne pas** (proposé) : elle enferme ses morts qui se relèvent, et bâtit avec les pierres des autres
+- **Sa fête** (proposée) : la dernière gerbe : une table dressée sur la route, et s'assoit qui passe. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : elle tient par un seul fil, le vieux roi muet. Sans lui, chaque baron reprend ses terres
 - **Magies bien vues** : celles du prêtre et du paladin : elles soignent et rassurent
 - **Magies mal vues** : celles du Tisseombre et du démoniste : elles touchent aux morts. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
