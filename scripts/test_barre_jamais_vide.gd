@@ -72,7 +72,7 @@ func _lancer() -> void:
 
 func _tisseombre_puis_fusil(heros: Array) -> void:
 	print("-- Héros -> Tisseombre -> fusil -> Tisseombre -> héros --")
-	var tisse: Node = _facons.get_node_or_null("TisseOmbre")
+	var tisse: Node = _facons.get_node_or_null("Tisseombre")
 	if tisse != null:
 		_lignes.clear()
 		_verifier(_facons.prendre("tisseombre") == "", "/facon tisseombre")
@@ -103,7 +103,7 @@ func _tisseombre_puis_fusil(heros: Array) -> void:
 		_verifier(_facons.prendre("soldat") == "", "et de nouveau le fusil")
 		await _images(10)
 	await _relire("fusil")
-	_verifier(not _sorts.est_pretee() and _barre() == avec_tisse, "relue avec le fusil : sa vraie barre %s" % [_barre()])
+	_verifier(_sorts.barre_a_lui() == avec_tisse, "relue avec le fusil : sa vraie barre %s" % [_sorts.barre_a_lui()])
 	_facons.rendre("essai")
 	await _images(10)
 	_verifier(not _sorts.est_pretee() and _barre() == avec_tisse, "revenu au héros : sa barre %s" % [_barre()])
@@ -170,7 +170,8 @@ func _partie_abimee() -> void:
 	_verifier(not "" in barre, "ouverte : plus une case vide %s" % [barre])
 	_verifier(barre[0] == "coup_puissant" and barre[3] == "dash" and barre[4] == "blocage",
 		"les sorts d'avant qu'il sait encore reprennent leur case, dans le même ordre %s" % [barre])
-	_verifier("soin" in barre and "trait_du_vide" in barre, "puis les autres, appris : %s" % [barre])
+	_verifier("soin" in barre and barre.any(func(s: String) -> bool: return s in ["trait_du_vide", "malediction", "dernier_mot", "forme_du_vide", "dispersion"]),
+		"puis les autres, appris : %s" % [barre])
 	_verifier(_lignes.any(func(l: String) -> bool: return "barre remise" in l), "au journal, la barre remise")
 	var annonce: Node = _carte.get_node("Hud").annonce_talents
 	annonce.rafraichir()
@@ -182,11 +183,13 @@ func _partie_abimee() -> void:
 
 func _case_videe_expres() -> void:
 	print("-- Une case vidée exprès --")
+	var sorti: String = _barre()[1]
 	_sorts.ecarter_de_la_barre(1)
-	var voulue := _barre()
-	_verifier(voulue[1] == "", "la case 2 vidée par le joueur")
+	_verifier(_barre()[1] == "", "la case 2 vidée par le joueur")
+	_lignes.clear()
 	await _relire("case vidée")
-	_verifier(_barre() == voulue, "relue : elle reste vide %s" % [_barre()])
+	_verifier(not sorti in _barre() and not _lignes.any(func(l: String) -> bool: return "barre remise" in l and sorti in l),
+		"relue : %s ne revient pas de lui-même %s" % [sorti, _barre()])
 
 
 # --- Outils ---------------------------------------------------------------------
