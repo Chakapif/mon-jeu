@@ -7,7 +7,9 @@ extends SceneTree
 ## un enclos de lisses serré, posé pour l'essai, le prend de tous côtés ; il doit revenir, 2 m au plus, en
 ## arrière sur son chemin, avec sa ligne au journal. Pris de même avec une porte refermée
 ## derrière lui : il reste de son côté. Pris avec un ennemi au contact : rien. Poussant un mur
-## de face, exprès, ou le longeant de biais : rien.
+## de face, exprès, ou le longeant de biais : rien. Entré sous une forme en pente trop basse (la rampe
+## du phare, 31/12), touche tenue ou tapotée : il en ressort. Partie rouverte déjà coincé, sans
+## chemin gardé : remis à côté, jamais de l'autre côté d'une herse.
 
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -51,6 +53,10 @@ func _lancer() -> void:
 	await _pris_ennemi_au_contact()
 	await _mur_pousse_expres()
 	await _le_mur_de_biais()
+	await _sous_une_forme_basse(false)
+	await _sous_une_forme_basse(true)
+	await _rouvert_deja_coince(false)
+	await _rouvert_deja_coince(true)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -188,3 +194,88 @@ func _le_mur_de_biais() -> void:
 	Input.action_release("avancer")
 	_verifier(not _lignes.any(func(l: String) -> bool: return "[heros] coincé" in l), "il glisse le long du mur : rien ne le déplace")
 	mur.queue_free()
+
+
+# Un plafond en pente : 2,3 m d'un côté, 1,5 m de l'autre, comme sous la rampe du phare. Il y entre en
+# marchant, et s'y prend.
+func _sous_une_forme_basse(tapote: bool) -> void:
+	print("-- entré sous une forme trop basse, touche %s --" % ("tapotée" if tapote else "tenue"))
+	await _poser(_joueur.global_position + Vector3(8.0, 0.0, 0.0))
+	var ici: Vector3 = _joueur.global_position
+	var plafond := StaticBody3D.new()
+	plafond.name = "PlafondDEssai"
+	var forme := CollisionShape3D.new()
+	var coque := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	for x: float in [-1.5, 1.5]:
+		for bout: Array in [[-1.5, 2.3], [-4.5, 1.46]]:  # z devant lui, hauteur du dessous
+			points.append(ici + Vector3(x, bout[1], bout[0]))
+			points.append(ici + Vector3(x, bout[1] + 0.3, bout[0]))
+	coque.points = points
+	forme.shape = coque
+	plafond.add_child(forme)
+	current_scene.add_child(plafond)
+	_lignes.clear()
+	var ligne := ""
+	var fond := ici
+	for i in 60 * 9:
+		if not tapote or i % 40 < 28:
+			Input.action_press("avancer")
+		else:
+			Input.action_release("avancer")
+		await physics_frame
+		for l in _lignes:
+			if "[heros] coincé" in l:
+				ligne = l
+		if ligne != "":
+			break
+		if _joueur.global_position.z < fond.z:
+			fond = _joueur.global_position
+	Input.action_release("avancer")
+	await _images(5)
+	print("        ", ligne if ligne != "" else "(rien au journal)", " ; le plus loin : %.2f m" % (ici.z - fond.z))
+	_verifier(ici.z - fond.z > 1.8, "il est entré dessous")
+	_verifier("remis" in ligne and "PlafondDEssai" in ligne, "remis, le journal nomme la forme")
+	_verifier(_joueur.global_position.z > fond.z + 0.2, "en arrière sur son chemin (%.2f m)" % (_joueur.global_position.z - fond.z))
+	plafond.queue_free()
+	await _images(5)
+
+
+# Pris dès l'ouverture : le filet n'a aucun chemin gardé. Avec une herse (des barreaux tous les 20 cm)
+# tout autour, il ne passe pas de l'autre côté.
+func _rouvert_deja_coince(herse: bool) -> void:
+	print("-- partie rouverte déjà coincé%s --" % (", une herse tout autour" if herse else ""))
+	await _poser(_joueur.global_position + Vector3(8.0, 0.0, 0.0))
+	var ici: Vector3 = _joueur.global_position
+	var blocs := _prendre(ici)
+	if herse:
+		for cote in 4:
+			for k in range(-4, 5):
+				var place := Vector3(k * 0.2, 1.25, -0.7).rotated(Vector3.UP, cote * TAU / 4.0)
+				var barreau := _mur(ici + place, Vector3(0.05, 2.5, 0.05))
+				barreau.name = "Herse"
+				blocs.append(barreau)
+	var filet := _joueur.get_node("Decoincer")
+	filet.set("_chemin", [] as Array[Vector3])
+	filet.set("_immobile", 0.0)
+	_lignes.clear()
+	Input.action_press("avancer")
+	var ligne := ""
+	for i in 60 * 5:
+		await physics_frame
+		for l in _lignes:
+			if "[heros] coincé" in l:
+				ligne = l
+		if ligne != "":
+			break
+	await physics_frame
+	var loin: float = Vector2(_joueur.global_position.x - ici.x, _joueur.global_position.z - ici.z).length()
+	Input.action_release("avancer")
+	print("        ", ligne if ligne != "" else "(rien au journal)")
+	if herse:
+		_verifier("aucune place" in ligne and loin < 0.5, "il reste de son côté de la herse (%.2f m)" % loin)
+	else:
+		_verifier("sans chemin gardé" in ligne and loin > 0.4 and loin < 2.3, "remis à côté, en vue (%.2f m)" % loin)
+	for corps in blocs:
+		corps.queue_free()
+	await _images(5)
