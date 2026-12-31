@@ -149,7 +149,7 @@ func _menu() -> void:
 	var dit: String = (_page.get_node("Message") as Label).text
 	_verifier(_touches.nom("avancer") == "T" and not _page.attend() and not (_page.get_node("Conflit") as Control).visible
 		and not "prise" in dit, "partie neuve, T pour Avancer : pris, sans refus ni échange (« %s »)" % dit)
-	_verifier(_touches.nom("arme_ranger") != "T" and _touches.conflits("arme_ranger", _touche(KEY_T)).is_empty()
+	_verifier(_touches.nom("arme_ranger") != "T" and _touches.evenements("arme_ranger").size() == 1
 		and _touches.conflits("arme_ranger", _touches.evenements("arme_ranger")[0]).is_empty(),
 		"la surprise a cédé T pour une touche libre (%s)" % _touches.nom("arme_ranger"))
 	var bavardes := _notes.slice(avant_les_notes).filter(func(l: String) -> bool:
