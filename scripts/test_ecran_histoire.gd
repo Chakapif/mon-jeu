@@ -207,8 +207,8 @@ func _tester_une_autre_carte(histoire: Node, ecran: Node, carte: Node3D) -> void
 	var etape: Dictionary = histoire.deroulement.etape_en_cours()  # la fiche lue : comme la quête 11
 	etape["sur_la_carte"] = "grand_siege"
 	ecran._rafraichir_objectif()
-	_verifier(ecran.etape_ici() and ecran.objectif_ecrit() != "" and get_nodes_in_group(EcranHistoire.GROUPE_BUT).size() == 1,
-		"une étape du grand siège s'y montre, avec son repère")
+	_verifier(ecran.etape_ici() and ecran.objectif_ecrit() != "" and get_nodes_in_group(EcranHistoire.GROUPE_BUT).is_empty()
+		and ecran.endroit() == "Ici.", "une étape du grand siège s'y montre, sans le repère de la carte d'essai (« %s »)" % ecran.endroit())
 	etape.erase("sur_la_carte")
 	sauvegarde.carte = avant[0]
 	sauvegarde.visite = avant[1]

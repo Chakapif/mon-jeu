@@ -153,6 +153,11 @@ func _rayon(de: Vector3, a: Vector3) -> Dictionary:
 	return {}
 
 
+## Le repère de la quête (ecran_histoire.gd).
+func but_de_l_histoire() -> Variant:
+	return _pierre.global_position if is_instance_valid(_pierre) and _pierre.is_inside_tree() and not _grave else null
+
+
 func _graver() -> void:
 	_grave = true
 	_nom.text = "Roland"

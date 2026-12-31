@@ -25,6 +25,12 @@ func encore_la() -> bool:
 	return en_cours(str(etape.get("id", "")))
 
 
+## Le repère de la quête (ecran_histoire.gd).
+func but_de_l_histoire() -> Variant:
+	var coffre := _coffre() as Node3D
+	return coffre.global_position if coffre != null and coffre.is_inside_tree() else null
+
+
 func _finir(comment: String) -> void:
 	passage("coffre de l'aube, %s" % comment)
 	deroulement.finir_etape(str(etape["id"]))
