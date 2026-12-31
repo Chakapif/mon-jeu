@@ -9,7 +9,10 @@ Ce qu'il cherche au journal, sur les lignes « pilote : » : une commande (/hist
 planche, bloc sauté), une aide déclarée (déplacement direct, soigné, vie remise, combat
 raccourci, dialogue ouvert directement, mort voulue). Dans le pilote : tout appel de commande
 doit passer par _commande() (compté), et _pivot.rotation.y ne doit plus être écrit.
+Les modules outils/pilote_combats/*.gd : ni commande, ni aide du pilote, ni écriture du jeu
+(place, cap, vitesse, vie, objet, talent, étape).
 """
+import os
 import re
 import sys
 
@@ -50,6 +53,31 @@ def verifier_pilote(chemin: str) -> list[str]:
     return rouges
 
 
+INTERDIT_AUX_MODULES = [
+    (r"Commandes\.executer\(|\b_commande\(|\"/histoire|\"/quete", "une commande du jeu"),
+    (r"\b_teleporter\(|\b_tricher\(|\b_soigner\(|\b_tuer\(", "une aide du pilote"),
+    (r"(global_)?position\s*=[^=]|rotation(\.y)?\s*=[^=]|velocity\s*=[^=]", "le jeu écrit (place, cap ou vitesse)"),
+    (r"recevoir_degats\(|\.equiper\(|inventaire\.ajouter\(|\.mettre\(|avancer\(|passer\(", "le jeu écrit (vie, objet, talent ou étape)"),
+]
+
+
+## Les modules de combats (outils/pilote_combats/<quête>.gd) : touches, souris et lecture seulement.
+def verifier_modules(dossier: str) -> list[str]:
+    rouges = []
+    if not os.path.isdir(dossier):
+        return rouges
+    for nom in sorted(os.listdir(dossier)):
+        if not nom.endswith(".gd"):
+            continue
+        chemin = os.path.join(dossier, nom)
+        for n, ligne in enumerate(open(chemin, encoding="utf-8").read().splitlines(), 1):
+            code = ligne.split("#")[0]
+            for motif, quoi in INTERDIT_AUX_MODULES:
+                if re.search(motif, code):
+                    rouges.append("%s:%d : %s" % (chemin, n, quoi))
+    return rouges
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
@@ -57,6 +85,7 @@ def main() -> int:
     rouges = verifier_journal(sys.argv[1])
     if len(sys.argv) > 2:
         rouges += verifier_pilote(sys.argv[2])
+        rouges += verifier_modules(os.path.join(os.path.dirname(sys.argv[2]), "pilote_combats"))
     for r in rouges:
         print("ROUGE : " + r)
     print("VERT" if not rouges else "ROUGE : %d point(s)" % len(rouges))

@@ -111,7 +111,19 @@ var _cle_en_cours := ""
 var _quetes_finies: Array[int] = []
 var _derniere_mort := ""           # la dernière trace de mort du héros, au journal du jeu
 var _mort_en_cours := false        # la mort voulue (_mourir) : la carte se rouvre, c'est prévu
-var _fini_sur_mort := false
+var _fini := false                 # la traversée (ou la chaîne) est finie : il quitte
+var _a_terre := false              # traversée : le héros vient de mourir, il se relève (_se_relever)
+## Vrai quand ce qu'il fait doit s'arrêter : la fin, ou une mort pas encore relevée.
+var _fini_sur_mort: bool:
+	get: return _fini or _a_terre
+	set(v): _fini = v
+var _morts_de_quete := {}          # numéro -> morts pendant la quête (traversée)
+var _debut_de_quete := {}          # numéro -> heure du premier essai de la quête
+var _derniere_mort_a := ""         # la clé d'étape de la dernière mort
+var _morts_de_suite := 0           # morts de suite à la même étape, sans qu'elle avance
+var _module: Object = null         # outils/pilote_combats/<quête>.gd, s'il existe
+var _module_de := ""               # la quête du module chargé
+var _derniere_ligne_jeu := ""      # la dernière ligne du journal du jeu (la preuve d'un arrêt)
 var _vie_tenue := false
 var _annonce_a := -100.0           # l'heure du dernier gros coup annoncé à l'écran
 var _ecarts := 0
@@ -584,7 +596,9 @@ func _jouer_l_histoire() -> void:
 	var bloque_a := ""
 	var bout_voulu := false
 	der.avancer()
-	for garde in fiches.size() + 2:
+	for garde in fiches.size() + 2 + 2000:  # une mort relevée refait un tour
+		if _fini:
+			break
 		var fiche: Dictionary = der.quete_en_cours()
 		if fiche.is_empty() and _planche != "":
 			var faites := fiches.filter(func(f: Dictionary) -> bool: return der.situation(f) == "finie").map(
@@ -619,6 +633,8 @@ func _jouer_l_histoire() -> void:
 		var ligne := _ligne_vide(numero, fiche["titre"], "histoire_" + str(fiche["id"]), "")
 		_ligne_en_cours = ligne
 		_debut_quete = _temps
+		if not _debut_de_quete.has(numero):
+			_debut_de_quete[numero] = _temps
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
@@ -632,7 +648,7 @@ func _jouer_l_histoire() -> void:
 		var etapes := 0
 		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
 			var etape: Dictionary = der.etape_en_cours()
-			if etape.is_empty():
+			if etape.is_empty() or _fini_sur_mort:
 				break
 			etapes += 1
 			var cle: String = der.cle_de_l_etape()
@@ -667,12 +683,16 @@ func _jouer_l_histoire() -> void:
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
+			if _fini_sur_mort:
+				break
 			if photo and _planche == "":
 				await _photographier(fiche, etape, "fait")
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
 				# Une seconde fois, comme un joueur qui recommence ce qu'il a lu.
 				_noter("étape %s pas finie (%s) : il recommence une fois" % [cle, dit])
 				dit = await _faire_l_etape(der, etape, cle, ligne)
+				if _fini_sur_mort:
+					break
 			if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
 				var pas_su := _ce_que_le_pilote_ne_sait_pas(etape) if not dit.contains("combat de") else ""
 				var raison := "%s (%s) : %s" % [etape.get("id", "?"), etape["type"], pas_su if pas_su != "" else dit]
@@ -695,6 +715,11 @@ func _jouer_l_histoire() -> void:
 				await _attendre(0.5)
 				if der.cle_de_l_etape() == cle and der.situation(fiche) == "en_cours":
 					break
+		if _a_terre and not _fini:
+			await _se_relever()
+			continue  # la quête en cours relue : celle-ci, ou une d'avant si la mort l'a défaite
+		if _fini:
+			break
 		ligne["etapes"] = etapes
 		ligne["ecran"] = "%d / %d" % [vus_ecran, etapes]
 		ligne["minimap"] = "%d / %d" % [vus_carte, etapes]
@@ -708,6 +733,7 @@ func _jouer_l_histoire() -> void:
 				rouges.append("finie dans la seconde où elle commence")
 			finies.append(numero)
 			_quetes_finies.append(numero)
+			_durees_de_quete[numero] = roundi(_temps - float(_debut_de_quete.get(numero, debut)))
 			_ligne_traversee(numero, true, "")
 			await _prendre_l_epee()
 			if _facon == null and _traversee != "":
@@ -1610,6 +1636,10 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var debut := _temps
 	var type: String = etape["type"]
 	var fait := ""
+	var par_module := await _jouer_le_module(der, etape, cle)
+	if par_module != "":
+		_noter(par_module)
+		return par_module
 	# Un repère de secours (une colonne de lumière devant lui) : un joueur y marche.
 	await _attendre(0.6)
 	var reperes: Array = _histoire.reperes_de_secours() if _histoire.has_method("reperes_de_secours") else []
@@ -2494,8 +2524,7 @@ func _veiller_la_vie() -> void:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat != null and not combat.est_vivant():
 		if _traversee != "":
-			_morts_traversee += 1
-			_arreter_la_traversee("DIFFICULTÉ", "mort au combat%s" % ((" (" + _derniere_mort + ")") if _derniere_mort != "" else ""))
+			_tomber("mort au combat%s" % ((" (" + _derniere_mort + ")") if _derniere_mort != "" else ""))
 			return
 		_noter("mort au combat, sans aide")
 		_chaine = _chiffres(false)
@@ -2630,6 +2659,7 @@ func _sur_ligne_notee(texte: String) -> void:
 		if texte.begins_with("[ennemi] mort : ") and _etape_vue != "":
 			_morts_par_etape[_etape_vue] = int(_morts_par_etape.get(_etape_vue, 0)) + 1
 		_ecrire("jeu", texte)
+		_derniere_ligne_jeu = texte.left(200)
 		if texte.contains("[degats_recus]"):
 			_coup_recu_a = _temps
 		if texte.contains(" : annoncé") and (texte.contains("gros coup de") or texte.contains("bond de") or texte.contains("chute du gabier")):
@@ -2799,13 +2829,17 @@ func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
 	if _facon_nom == "epee" and reussie and not _arme_de_melee():
 		reussie = false
 		raison = "verdict épée refusé : passée avec « %s », pas une arme de mêlée" % _personnage().equipement.obtenir("arme")
+	if _facon_nom == "arbalete" and reussie and not str(_personnage().equipement.obtenir("arme")).begins_with("arbalete"):
+		reussie = false
+		raison = "verdict arbalète refusé : passée avec « %s »" % _personnage().equipement.obtenir("arme")
 	var aides := 0
 	for quoi in _triches:
 		aides += int(_triches[quoi])
 	var comment := "sans aide" if _commandes == 0 and aides == 0 else "avec commandes (%d commandes, %d aides)" % [_commandes, aides]
 	var texte := "TRAVERSEE | %s | %s | %s | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
 		comment, numero,
-		"réussie" if reussie else "arrêtée", roundi(_temps - _debut_quete), _morts_traversee, raison.replace("|", "/").replace("\n", " ")]
+		"réussie" if reussie else "arrêtée", roundi(_temps - float(_debut_de_quete.get(numero, _debut_quete))),
+		int(_morts_de_quete.get(numero, 0)), raison.replace("|", "/").replace("\n", " ")]
 	print(texte)
 	if _journal != null:
 		_journal.store_line(texte)
@@ -2814,14 +2848,18 @@ func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
 
 ## La traversée s'arrête : la ligne, une image, la table, et il quitte.
 func _arreter_la_traversee(genre: String, pourquoi: String) -> void:
-	if _fini_sur_mort:
+	if _fini:
 		return
-	_fini_sur_mort = true
+	if _a_terre:
+		_noter("à terre, pas un arrêt : %s : %s" % [genre, pourquoi])  # ce qu'il faisait a cassé avec sa mort
+		return
+	_fini = true
 	var numero := int(_ligne_en_cours.get("numero", 0))
 	if is_instance_valid(_histoire) and _histoire.get("deroulement") != null and not _histoire.deroulement.quete_en_cours().is_empty():
 		numero = int(_histoire.deroulement.quete_en_cours().get("numero", numero))
 	_traversee_ecrite.erase(numero)  # finie puis arrêtée juste après : l'arrêt s'écrit aussi
 	_noter("TRAVERSÉE ARRÊTÉE : quête %d, étape %s : %s : %s" % [numero, _cle_en_cours, genre, pourquoi])
+	_ligne_d_arret(numero, genre, pourquoi)
 	_ligne_traversee(numero, false, "%s : %s (étape %s)" % [genre, pourquoi, _cle_en_cours])
 	if not _ligne_en_cours.is_empty() and not _ligne_en_cours in _lignes:
 		_ligne_en_cours["bloque"] = "%s : %s" % [genre, pourquoi]
@@ -2939,8 +2977,7 @@ func _voir_si_mort() -> bool:
 	if _derniere_mort == "":
 		return false
 	if _traversee != "":
-		_morts_traversee += 1
-		_arreter_la_traversee("DIFFICULTÉ", "mort : " + _derniere_mort)
+		_tomber("mort : " + _derniere_mort)
 		return true
 	_fini_sur_mort = true
 	var numero := int(_ligne_en_cours.get("numero", 0))
@@ -2986,6 +3023,7 @@ func _etat(ligne: Dictionary) -> String:
 
 
 func _ecrire_la_table() -> void:
+	_ecrire_le_tableau()
 	var t: PackedStringArray = []
 	t.append("# Alpha : un joueur automatique joue l'histoire")
 	t.append("")
@@ -3032,7 +3070,7 @@ func _ecrire_la_table() -> void:
 func _branches_voulues() -> Array:
 	match _facon_nom:
 		"epee": return ["tous", "guerrier"]
-		"arc": return ["tous", "elfe"]
+		"arc", "arbalete": return ["tous", "elfe"]
 	return ["tous", "guerrier", "elfe", "mage"]
 
 
@@ -3172,3 +3210,184 @@ func _touche_du_sort() -> Key:
 			return (KEY_1 + i) as Key
 		i += 1
 	return KEY_NONE
+
+
+# --- Mourir et se relever (traversée) --------------------------------------------------------
+
+const MORTS_DE_SUITE_MAX := 10
+var _raisons_de_mort: PackedStringArray = []
+var _arret_de_traversee := {}      # {numero, raison} : la quête où la traversée s'est arrêtée
+
+
+## Le héros est mort : ce qu'il faisait s'arrête (_fini_sur_mort), la mort est comptée ; la
+## boucle de l'histoire le relève (_se_relever) et relit la quête en cours.
+func _tomber(raison: String) -> void:
+	if _a_terre or _fini:
+		return
+	_a_terre = true
+	_lacher_tout()
+	_morts_traversee += 1
+	var numero := int(_ligne_en_cours.get("numero", 0))
+	if is_instance_valid(_histoire) and _histoire.get("deroulement") != null and not _histoire.deroulement.quete_en_cours().is_empty():
+		numero = int(_histoire.deroulement.quete_en_cours().get("numero", numero))
+	_morts_de_quete[numero] = int(_morts_de_quete.get(numero, 0)) + 1
+	_morts_de_suite = _morts_de_suite + 1 if _cle_en_cours == _derniere_mort_a else 1
+	_derniere_mort_a = _cle_en_cours
+	_raisons_de_mort.append("%s à %d s" % [raison.left(90), roundi(_temps)])
+	_noter("MORT n° %d | quête %d, étape %s | %d s dans la quête | %d de suite à cette étape | arme « %s » | %s" % [
+		_morts_traversee, numero, _cle_en_cours, roundi(_temps - float(_debut_de_quete.get(numero, _debut_quete))),
+		_morts_de_suite, str(_personnage().equipement.obtenir("arme")) if _joueur_commun != null else "?", raison])
+	if _images:
+		_image.call_deferred("mort-%02d-q%02d" % [_morts_traversee, numero])
+
+
+func _lacher_tout() -> void:
+	for k in [KEY_W, KEY_S, KEY_Q, KEY_E]:
+		_touche(k, false)
+	_lacher_les_pivots()
+
+
+## Comme un joueur après sa mort : l'écran noir passe (ou il clique « Recommencer »), la
+## carte rouverte, il reprend ses armes au sac et ses points. Dix morts de suite à la même
+## étape : la traversée s'arrête, avec les chiffres.
+func _se_relever() -> void:
+	var ancienne := _scene
+	var depuis := _temps
+	var clique := false
+	for i in 60 * 600:
+		await process_frame
+		var fin := root.find_child("EcranFin", true, false)
+		if fin != null and not clique:
+			var bouton := fin.find_child("Recommencer", true, false) as Control
+			if bouton != null and bouton.is_visible_in_tree():
+				await _attendre_sans_veiller(1.0)  # le temps de lire l'écran
+				_noter("écran de fin : il clique « Recommencer »")
+				await _clic(bouton.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+				clique = true
+		if (not is_instance_valid(ancienne) or current_scene != ancienne) and current_scene != null \
+				and current_scene.is_node_ready() and current_scene.has_node("Player") and get_first_node_in_group("ecran_mort") == null:
+			break
+	await _attendre_la_carte()
+	var retour := _scene.get_node_or_null("Player/RetourAuSpawn")
+	for i in 240:
+		if retour == null or not is_instance_valid(retour) or not retour.has_method("en_cours") or not retour.en_cours():
+			break
+		await _attendre_sans_veiller(0.5)
+	_histoire = root.get_node_or_null("Histoire")
+	_a_terre = false
+	_derniere_mort = ""
+	_module = null
+	_module_de = ""
+	if _personnage().equipement.obtenir("arme") == "":
+		await _s_equiper_du_sac()
+	if _facon != null and _facon.has_method("preparer"):
+		await _facon.preparer(self)
+	await _placer_les_points()
+	var en_cours: Dictionary = _histoire.deroulement.quete_en_cours() if is_instance_valid(_histoire) else {}
+	_noter("relevé en %d s, en %s : niveau %d, arme « %s », quête en cours %s, étape %s" % [roundi(_temps - depuis),
+		_arrondi(_joueur.global_position), _personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme"),
+		str(en_cours.get("numero", "aucune")), _histoire.deroulement.cle_de_l_etape() if not en_cours.is_empty() else "-"])
+	if _morts_de_suite >= MORTS_DE_SUITE_MAX:
+		_arreter_la_traversee("DIFFICULTÉ", "%d morts de suite à l'étape %s, %d morts en tout, %d s de jeu ; les dernières : %s" % [
+			_morts_de_suite, _derniere_mort_a, _morts_traversee, roundi(_temps),
+			" ; ".join(_raisons_de_mort.slice(maxi(_raisons_de_mort.size() - 3, 0)))])
+
+
+## Attendre sans relire la vie : pendant qu'il se relève, il n'y a pas de héros à veiller.
+func _attendre_sans_veiller(secondes: float) -> void:
+	for i in ceili(secondes * 60):
+		await physics_frame
+
+
+## « ARRÊT | quête, étape | JEU ou PILOTE | preuve (ligne du journal, position) | qui répare »
+func _ligne_d_arret(numero: int, genre: String, pourquoi: String) -> void:
+	_arret_de_traversee = {"numero": numero, "raison": "%s : %s" % [genre, pourquoi]}
+	var jeu := genre == "PANNE"
+	var qui := "l'intégrateur 1" if jeu else "alpha-pilote"
+	if not jeu and _module != null:
+		qui = "le pilote des combats de %s (%s)" % [_module_de, _module.get_script().resource_path]
+	var ou := _arrondi(_joueur.global_position) if is_instance_valid(_joueur) and _joueur.is_inside_tree() else "?"
+	var texte := "ARRÊT | quête %d, étape %s | %s | %s ; en %s ; dernière ligne du jeu : %s | %s" % [numero, _cle_en_cours,
+		"JEU" if jeu else "PILOTE", pourquoi.replace("|", "/"), ou, _derniere_ligne_jeu.replace("|", "/"), qui]
+	print(texte)
+	if _journal != null:
+		_journal.store_line(texte)
+		_journal.flush()
+
+
+## « TABLEAU | quête | façon | passée seule, bloquée par quoi, ou pas atteinte | version | temps | morts »,
+## une ligne par quête de l'histoire, à la fin du passage.
+var _tableau_ecrit := false
+
+
+func _ecrire_le_tableau() -> void:
+	if _tableau_ecrit or _traversee == "":
+		return
+	_tableau_ecrit = true
+	var aides := 0
+	for quoi in _triches:
+		aides += int(_triches[quoi])
+	var seule := _commandes == 0 and aides == 0
+	var Recit = load("res://scripts/histoire/recit.gd")
+	for fiche: Dictionary in Recit.quetes():
+		var n := int(fiche["numero"])
+		var etat := "pas atteinte"
+		if n in _quetes_finies:
+			etat = "passée seule" if seule else "passée avec commandes (%d commandes, %d aides)" % [_commandes, aides]
+		elif int(_arret_de_traversee.get("numero", -1)) == n:
+			etat = "bloquée par " + str(_arret_de_traversee["raison"]).replace("|", "/").left(220)
+		var temps := roundi(_temps - float(_debut_de_quete[n])) if _debut_de_quete.has(n) and not n in _quetes_finies \
+			else int(_durees_de_quete.get(n, 0))
+		var texte := "TABLEAU | %d %s | %s | %s | %s | %s | %d" % [n, fiche["id"], _facon_nom, etat, _commit if _commit != "" else "?",
+			("%d s" % temps) if _debut_de_quete.has(n) else "-", int(_morts_de_quete.get(n, 0))]
+		print(texte)
+		if _journal != null:
+			_journal.store_line(texte)
+	if _journal != null:
+		_journal.flush()
+
+
+var _durees_de_quete := {}         # numéro -> durée de la quête réussie, en s
+
+
+# --- Les modules de combats des quêtes (outils/pilote_combats/<quête>.gd) -------------------
+
+const MODULE_MAX_S := 900.0
+
+
+func _module_pour(id_quete: String) -> Object:
+	if _module_de != id_quete:
+		_module_de = id_quete
+		_module = null
+		var chemin := "res://outils/pilote_combats/%s.gd" % id_quete
+		if ResourceLoader.exists(chemin):
+			_module = load(chemin).new()
+			_noter("module de combats chargé : %s" % chemin)
+	return _module
+
+
+## Le module prend l'étape si debut() rend vrai : image() à chaque image tant qu'elle rend
+## vrai, que l'étape dure et que le héros vit ; puis fin(). Rend "" si aucun module ne la prend.
+func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
+	var module := _module_pour(cle.get_slice("/", 0))
+	if module == null or not module.has_method("debut"):
+		return ""
+	var pris: bool = bool(await module.debut(self, etape))
+	if not pris:
+		return ""
+	var t0 := _temps
+	var images := 0
+	while not _fini_sur_mort and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
+		if module.has_method("image") and not bool(module.image(self, etape)):
+			break
+		images += 1
+		await physics_frame
+		if images % 15 == 0:
+			if _sans_aide:
+				_veiller_la_vie()
+			_voir_si_mort()
+	if module.has_method("fin"):
+		await module.fin(self, etape)
+	_lacher_tout()
+	return "module %s : %d s, %d images, étape %s" % [_module_de, roundi(_temps - t0), images,
+		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
