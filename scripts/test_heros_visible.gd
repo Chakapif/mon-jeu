@@ -8,6 +8,7 @@ extends SceneTree
 ## Les mêmes contrôles sur le héros réaliste : test_heros_gestes.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Plongeon := preload("res://scripts/plongeon.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const BUTIN := preload("res://scripts/butin_joueur.gd")
 const KNIGHT := "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb"
@@ -213,13 +214,16 @@ func _sens(squelette: Skeleton3D, segment: Array) -> Vector3:
 
 
 # Les moments du clip que le jeu montre. Le genou à terre du plongeon (plongeon.gd) est
-# pris à « choc_moment » de sa durée et y reste : la suite du clip, couché, ne se voit jamais.
+# pris à « choc_moment » de sa durée, avance à CHOC_VITESSE pendant le repos le plus long,
+# puis le héros se relève : la suite du clip, où il tombe sur le dos, ne se voit jamais.
 func _moments(clip: String) -> Array:
 	var plongeon := Catalogue.reglages_plongeon()
-	if not plongeon.is_empty() and clip == "plongeon/" + String(plongeon["choc_geste"]):
-		var moment := float(plongeon["choc_moment"])
-		return [moment, minf(moment + 0.05, 1.0)]
-	return [0.0, 0.3, 0.6, 0.95]
+	if plongeon.is_empty() or clip != "plongeon/" + String(plongeon["choc_geste"]):
+		return [0.0, 0.3, 0.6, 0.95]
+	var longueur := _joueur.get_node("AnimationPlayer").get_animation(clip).length as float
+	var debut := float(plongeon["choc_moment"])
+	var repos := maxf(float(plongeon["repos_touche_s"]), float(plongeon["repos_rate_s"]))
+	return [debut, minf(debut + repos * Plongeon.CHOC_VITESSE / longueur, 1.0)]
 
 
 # Tous les clips du lecteur, sans liste : ceux d'un autre chantier y passeront.
@@ -247,17 +251,6 @@ func _tester_les_clips() -> void:
 			if pieds > glisse:
 				glisse = pieds
 				glisse_clip = clip
-	# DIAGNOSTIC provisoire : le genou à terre, moment par moment.
-	var plongeon := Catalogue.reglages_plongeon()
-	var clip_choc := "plongeon/" + String(plongeon["choc_geste"])
-	if lecteur.has_animation(clip_choc):
-		for centieme in range(40, 100, 3):
-			await _poser(clip_choc, lecteur.get_animation(clip_choc).length * centieme / 100.0)
-			var ecarts := []
-			for segment in SEGMENTS:
-				ecarts.append("%s %.0f" % [segment[0], rad_to_deg(_sens(_pilote, segment).angle_to(_sens(_corps, segment)))])
-			var dos := _sens(_pilote, ["hips", "head"])
-			print("     choc %d %% (dos.y %.2f, longueur %.2f s) : %s" % [centieme, dos.y, lecteur.get_animation(clip_choc).length, ", ".join(ecarts)])
 	_verifier(vus.size() > 20 and pire < 15.0,
 		"%d clips : bras, jambes et dos suivent à %.1f° près (%s)" % [vus.size(), pire, pire_clip])
 	_verifier(glisse < 0.2, "les pieds restent à la hauteur de ceux du chevalier, à %.2f m près (%s)" % [glisse, glisse_clip])
