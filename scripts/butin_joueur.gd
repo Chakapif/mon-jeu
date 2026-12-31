@@ -245,15 +245,16 @@ func sous_le_curseur(point: Vector2) -> Vise:
 func _chercher_sous(point: Vector2) -> Vise:
 	if ToucheFouiller.texte_sous(self, point) != null:
 		return Vise.OBJET
+	# Un étai, un levier, une porte touchés eux-mêmes, et assez près : l'ennemi d'à côté attend.
+	if ToucheFouiller.prend_le_clic(self, point) != null:
+		return Vise.OBJET
 	var personnage: Node3D = _dialogue.personnage_sous(point) if _dialogue != null else null
 	if personnage != null and not personnage.is_in_group("ennemis"):
 		return Vise.PERSONNAGE
-	var objet := ToucheFouiller.sous(self, point)
-	if objet_avant_les_ennemis(objet):
-		return Vise.OBJET
 	var ennemi: Node3D = _ciblage.ennemi_sous(point) if _ciblage != null else null
 	if ennemi != null and (ennemi == personnage or _joueur.get_node("Regeneration").en_combat()):
 		return Vise.ENNEMI
+	var objet := ToucheFouiller.sous(self, point)
 	if objet != null and objet.a_portee():
 		return Vise.OBJET
 	var corps := corps_sous(point)
@@ -328,16 +329,25 @@ func _ouvrir_sous(point: Vector2) -> void:
 	if Catalogue.systeme_actif(SYSTEME_VISE):
 		if premier_sous(point) != Vise.OBJET:
 			return
-	elif _ciblage != null and _ciblage.ennemi_sous(point) != null and not objet_avant_les_ennemis(objet):
+	elif _ciblage != null and _ciblage.ennemi_sous(point) != null and ToucheFouiller.prend_le_clic(self, point) == null:
 		return
 	var suite := "trop loin"
 	if objet.a_portee():
 		suite = "utilisé" if objet.clic_droit() else "refusé"
 		if suite == "refusé" and objet.get_parent() != null and objet.get_parent().has_method("raison_du_refus"):
 			suite += ", " + objet.get_parent().raison_du_refus()
+	elif ToucheFouiller.assez_pres(objet):
+		# Près, rien à faire maintenant : la raison de l'objet s'il en a une (« un ennemi tient le
+		# haut de l'échelle »), sinon aucun message (un étai en train d'être posé).
+		var raison: String = str(objet.refus.call()) if "refus" in objet and objet.refus.is_valid() else ""
+		if raison == "":
+			suite = "rien à y faire en ce moment, aucun message"
+		else:
+			suite = "refusé, " + raison
+			message(raison.substr(0, 1).to_upper() + raison.substr(1))
 	else:
 		# La vraie raison (zone_a_cliquer.gd) : « trop loin » seulement s'il l'est.
-		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else "trop loin, à %.1f m" % _distance(objet)
+		suite = objet.pourquoi_pas() if objet.has_method("pourquoi_pas") else "trop loin, à %.1f m" % _joueur.global_position.distance_to(objet.global_position)
 		message("Trop loin" if suite.begins_with("trop loin") else suite.substr(0, 1).to_upper() + suite.substr(1))
 	var debug := get_node("/root/Debug")
 	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
@@ -348,22 +358,13 @@ func _ouvrir_sous(point: Vector2) -> void:
 func _noter_visee_a_cote() -> void:
 	var proche: Node3D = null
 	for zone: Node in get_tree().get_nodes_in_group(ToucheFouiller.GROUPE):
-		if zone is Node3D and zone.has_method("invite") and zone.a_portee() and (proche == null or _distance(zone) < _distance(proche)):
+		if zone is Node3D and zone.has_method("invite") and zone.a_portee() and (proche == null \
+				or _joueur.global_position.distance_to(zone.global_position) < _joueur.global_position.distance_to(proche.global_position)):
 			proche = zone
 	if proche != null:
 		var debug := get_node("/root/Debug")
-		debug.noter("clic_droit", "%s : visée à côté, à %.1f m (%s)" % [debug.id_et_lieu(proche), _distance(proche), proche.invite()])
-
-
-# Du héros à l'objet : au bord de sa boîte s'il en a une (zone_a_cliquer.gd), sinon à son pied.
-func _distance(objet: Node3D) -> float:
-	return objet.distance(_joueur) if objet.has_method("distance") else _joueur.global_position.distance_to(objet.global_position)
-
-
-## Vrai si cet objet, à portée, prend le clic même avec un ennemi dessous (zone_a_cliquer.gd :
-## l'échelle, et celui qui y monte).
-func objet_avant_les_ennemis(objet: Node3D) -> bool:
-	return objet != null and objet.get("avant_les_ennemis") == true and objet.a_portee()
+		debug.noter("clic_droit", "%s : visée à côté, à %.1f m (%s)" % [debug.id_et_lieu(proche),
+			_joueur.global_position.distance_to(proche.global_position), proche.invite()])
 
 
 ## Vrai si ce point vise un ennemi, un corps ou un arbre à portée : une porte ouverte leur

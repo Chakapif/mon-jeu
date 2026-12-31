@@ -8,20 +8,15 @@ extends Area3D
 ## La boîte de [param taille] mètres est posée sur le sol de [param objet].
 ## « refus » (() -> String), s'il est donné : pourquoi rien ne se fait maintenant, lu à portée
 ## à la place du texte, et dit par pourquoi_pas() à qui essaie quand même.
-## La portée se mesure du héros au bord le plus proche de la boîte, comme pour un ennemi : collé
-## à un grand objet, on est à 0 m, pas à la distance de son pied.
 
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const HAUTEUR_TEXTE := 1.9
 
-var portee := 3.0          # m, du héros au bord de la boîte
+var portee := 3.0          # m, du héros au milieu de l'objet
 var texte: Callable        # () -> String
 var action: Callable       # () -> bool
 var refus := Callable()    # () -> String : pourquoi le texte est vide ("" : rien à dire)
-## Vrai : un ennemi devant elle ou dessus ne prend pas le clic (l'échelle et ceux qui y montent).
-var avant_les_ennemis := false
-var taille := Vector3.ZERO  # m, la boîte, posée sur le sol de l'objet
 
 var _invite := Label3D.new()
 
@@ -31,7 +26,6 @@ static func poser(objet: Node3D, taille: Vector3, a_moins_de: float, le_texte: C
 	zone.portee = a_moins_de
 	zone.texte = le_texte
 	zone.action = l_action
-	zone.taille = taille
 	var boite := BoxShape3D.new()
 	boite.size = taille
 	var forme := CollisionShape3D.new()
@@ -74,31 +68,14 @@ func invite() -> String:
 
 
 func a_portee() -> bool:
+	return texte.call() != "" and assez_pres()
+
+
+## Assez près, qu'il y ait quelque chose à faire maintenant ou non : le clic est pour elle.
+func assez_pres() -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	return joueur != null and texte.call() != "" \
-		and get_node("/root/Joueur").personnage.est_vivant() \
-		and distance(joueur) <= portee
-
-
-## Vrai s'il y a quelque chose à faire maintenant, de près ou de loin.
-func offre() -> bool:
-	return texte.call() != ""
-
-
-## Pourquoi rien ne se fait maintenant, de l'objet ("" : rien à dire).
-func raison() -> String:
-	return str(refus.call()) if refus.is_valid() else ""
-
-
-## Du héros (de ses pieds à sa tête) au point de la boîte le plus proche (m).
-func distance(joueur: Node3D) -> float:
-	var ici := to_local(joueur.global_position)
-	var demi := taille / 2.0
-	var centre := Vector3(0.0, demi.y, 0.0)
-	var pied := ici.y
-	ici.y = clampf(centre.y, pied, pied + 1.7)  # le corps du héros, pas un point à ses pieds
-	var bord := (ici - centre).clamp(-demi, demi) + centre
-	return to_global(ici).distance_to(to_global(bord))  # en mètres du monde, même sur un objet grandi
+	return joueur != null and get_node("/root/Joueur").personnage.est_vivant() \
+		and joueur.global_position.distance_to(global_position) <= portee
 
 
 ## Pourquoi a_portee() est faux, en clair et vrai : trop loin seulement s'il l'est (« trop loin,
@@ -112,17 +89,17 @@ func pourquoi_pas() -> String:
 		return "aucun héros"
 	if not get_node("/root/Joueur").personnage.est_vivant():
 		return "le héros est à terre"
-	var loin := distance(joueur)
+	var loin := joueur.global_position.distance_to(global_position)
 	if loin > portee:
 		return "trop loin, à %.1f m (%.1f au plus)" % [loin, portee]
-	var pourquoi := raison()
-	return pourquoi if pourquoi != "" else "rien à faire ici pour l'instant"
+	var raison := str(refus.call()) if refus.is_valid() else ""
+	return raison if raison != "" else "rien à faire ici pour l'instant"
 
 
 # À portée de main, mais rien ne se fait : la raison donnée par l'objet, ou "".
 func _refus_a_portee() -> String:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	if not refus.is_valid() or joueur == null or distance(joueur) > portee:
+	if not refus.is_valid() or joueur == null or joueur.global_position.distance_to(global_position) > portee:
 		return ""
 	return str(refus.call())
 

@@ -234,11 +234,6 @@ func personnage_sous(point: Vector2) -> Node3D:
 		requete.exclude = [joueur.get_rid()]
 	var touche := camera.get_world_3d().direct_space_state.intersect_ray(requete)
 	var vise := _personnage_touche(touche)
-	# Un squelette sur l'échelle à portée : le clic est pour l'échelle (zone_a_cliquer.gd).
-	if vise != null and vise.is_in_group("ennemis"):
-		var objet := ToucheFouiller.sous(self, point)
-		if objet != null and objet.get("avant_les_ennemis") == true and objet.a_portee():
-			return null
 	# Pendant un combat, elle est là sans gêner : l'ennemi juste derrière elle d'abord.
 	if vise != null and vise.get("laisse_viser_derriere"):
 		requete.exclude += [touche.rid]
