@@ -279,6 +279,10 @@ func cap_atteint() -> bool:
 # Bouton droit tenu, comme un joueur qui garde la main sur la souris : il n'est lâché que
 # pour un clic, ou à la fin. Jamais lâché sans avoir glissé : ce serait un clic bref, qui
 # prendrait ou perdrait une cible.
+func cap_voulu_texte() -> String:
+	return "aucun" if _cap_voulu == INF else "%.2f" % _cap_voulu
+
+
 func _tourner(delta: float) -> void:
 	if _cap_voulu == INF:
 		return

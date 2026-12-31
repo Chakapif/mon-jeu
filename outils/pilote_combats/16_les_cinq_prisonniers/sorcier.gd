@@ -197,13 +197,14 @@ func _surveiller_la_chute() -> void:
 	_chute_notee = true
 	chutes += 1
 	var sorcier: Node3D = _final.sorcier
-	_mains.noter("tombe (%d) : parti de (%.1f, %.1f, %.1f), là le sol %s ; à %.1f m du centre ; touches %s ; dash %s ; Sorcier : %s %s ; but %s ; atterrissage %s" % [
+	_mains.noter("tombe (%d) : parti de (%.1f, %.1f, %.1f), là le sol %s ; à %.1f m du centre ; touches %s ; dash %s ; Sorcier : %s %s ; but %s ; atterrissage %s ; cap %.2f, voulu %s" % [
 		chutes, _dernier_sol.x, _dernier_sol.y, _dernier_sol.z,
 		"porte encore" if _sol(_dernier_sol) else "n'est plus",
 		_plat(_dernier_sol - sorcier.global_position).length(), _mains.touches_tenues(),
 		"en cours" if _combat.geste_du_dash() else "non", str(sorcier.get("_attaque")), str(sorcier.get("_sorte")),
 		"aucun" if _but == Vector3.INF else "(%.1f, %.1f)" % [_but.x, _but.z],
-		"aucun" if _atterrissage == Vector3.INF else "(%.1f, %.1f)" % [_atterrissage.x, _atterrissage.z]])
+		"aucun" if _atterrissage == Vector3.INF else "(%.1f, %.1f)" % [_atterrissage.x, _atterrissage.z],
+		float(_joueur.cap), _mains.cap_voulu_texte()])
 
 
 # Une ligne par attaque rouge : ce qu'il en sait quand il la voit (au journal, pour comprendre
