@@ -34,7 +34,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros |  | à mettre dans l'histoire | à pied |  |
 | La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
-| Les tours du dôme et leurs cristaux | 15 — la tour sud du dôme, au bord de la route : monter jusqu'au cristal (laissée après 60 s) | dans l'histoire | par la quête 15 |  |
+| Les tours du dôme et leurs cristaux | 15 — la tour du dôme au bord de la route : monter jusqu'au cristal (laissée après 60 s) | dans l'histoire | par la quête 15 |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |

@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : sur le chemin du retour (acte3/en_chemin_du_retour.gd, la pièce en_chemin.gd) : l'œuf de Vorndrak couvé au feu de la forteresse (passe sans œuf porté), le sorcier qui revient sur la route et ouvre son portail (il s'éveille quand le héros approche ; entre qui veut, à tout niveau), la tour sud du dôme jusqu'à son cristal ; chacune laissée ne retient rien. Puis Maëlle, au bord de la route. Les grands combats de l'acte se font avant, si l'on veut : rien ne les impose. CHOIX PROVISOIRES.",
+	"_etat": "branché : sur le chemin du retour (acte3/en_chemin_du_retour.gd, la pièce en_chemin.gd) : l'œuf de Vorndrak couvé au feu de la forteresse (passe sans œuf porté), le sorcier qui revient sur la route et ouvre son portail (il s'éveille quand le héros approche ; entre qui veut, à tout niveau), la tour du dôme près de la route, jusqu'à son cristal ; chacune laissée ne retient rien. Puis Maëlle, au bord de la route. Les grands combats de l'acte se font avant, si l'on veut : rien ne les impose. CHOIX PROVISOIRES.",
 	"titre": "Celle qui attendait",
 	"acte": 3,
 	"lieu": "le bord de la route",
@@ -109,18 +109,18 @@
 			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
 			"trace": "^\\[tour\\] arrivé en haut : tour .+ du dôme",
 			"exemple": "[tour] arrivé en haut : tour sud du dôme, 24 s après l'entrée",
-			"journal": "La porte de la tour du sud est ouverte. Monte jusqu'à son cristal.",
+			"journal": "Une tour du dôme est ouverte, au bord de la route. Monte à son cristal.",
 			"lieu": [
 				0,
 				0,
 				172
 			],
-			"ou": "la tour sud du dôme, au bord de la route",
+			"ou": "la tour du dôme, au bord de la route",
 			"en_chemin": {
 				"dit": [
 					{
 						"qui": "",
-						"texte": "La porte de la tour du sud bat dans le vent.",
+						"texte": "La porte de la tour bat dans le vent, près de la route.",
 						"voix": ""
 					}
 				],
