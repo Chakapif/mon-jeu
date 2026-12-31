@@ -6,6 +6,7 @@ extends SceneTree
 ## Avec la vraie carte d'essai et la commande /monde. Après « -- », le nom d'une ou
 ## plusieurs parties : ailleurs, regle, crevasse, mort, chemins, traversee, retour.
 
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
@@ -286,8 +287,9 @@ func _mort_assis() -> void:
 	for i in 7:
 		mort.clic_droit()
 	_verifier(dites == [0, 1, 2, 3, 4, 3, 4], "une phrase par clic, puis il reprend (%s)" % [dites])
-	var coffre := _gnipa.get_node("Navire/Coffre") as Node3D
+	var coffre := _gnipa.get_node("Navire/CoffreGnipa") as Node3D
 	_verifier(coffre.is_in_group("coffres") and coffre.global_position.distance_to(mort.global_position) < 8.0, "un coffre est à bord")
+	_verifier(GainsFixes.connue(coffre.source()) and not coffre.butin.is_empty(), "son contenu est écrit d'avance : %s (%s)" % [coffre.source(), coffre.butin])
 	_trace("[gnipa] le mort du navire parle : phrase 1 sur 5")
 
 

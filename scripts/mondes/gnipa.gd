@@ -192,8 +192,8 @@ func _prendre_le_navire_dans_la_glace() -> void:
 		coque.remove_child(corps)
 		corps.free()
 	_bloquer(coque, "forme")
-	for bout: String in ["Feu", "Mort", "Coffre", "Linceul"]:
-		var ici: Array = fiche["camp"][bout.to_lower()]
+	for bout: String in ["Feu", "Mort", "CoffreGnipa", "Linceul"]:  # « CoffreGnipa » : son contenu, dans butin.json
+		var ici: Array = fiche["camp"][bout.trim_suffix("Gnipa").to_lower()]
 		var chose := navire.get_node(bout) as Node3D
 		chose.global_transform = global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(float(ici[2]))),
 			Vector3(ici[0], terrain.hauteur(ici[0], ici[1]) + (float(ici[3]) if ici.size() > 3 else 0.0), ici[1]))
