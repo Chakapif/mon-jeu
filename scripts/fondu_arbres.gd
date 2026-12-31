@@ -202,8 +202,10 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 	if not restent.is_empty() and longueur > COURT_M:
 		var sens := (bout - origine) / longueur
 		var points := []
-		var droite := _camera.global_basis.x * 0.25
-		for haut: float in [0.3, 0.9, 1.5]:
+		# Sa silhouette entière, l'épée et le bouclier compris : par une porte, on ne voit
+		# que son milieu.
+		var droite := _camera.global_basis.x * 0.45
+		for haut: float in [0.2, 0.9, 1.7]:
 			for cote: float in [-1.0, 0.0, 1.0]:
 				points.append(pieds + Vector3.UP * haut + droite * cote)
 		var t := longueur
