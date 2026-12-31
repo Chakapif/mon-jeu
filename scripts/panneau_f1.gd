@@ -62,6 +62,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
 	"gestes_realistes": "Gestes réalistes (sinon ceux de KayKit)",
+	"flammes_legeres": "Flammes des dragons, plus légères à dessiner",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"effets_prepares": "Effets préparés pendant le chargement",
 	"gobelin_voleur": "Gobelin voleur",
