@@ -147,11 +147,14 @@ func _laisser_aller(pourquoi: String) -> void:
 	if _arretes.is_empty():
 		return
 	var rendus := 0
-	for ennemi in _arretes:
-		if not is_instance_valid(ennemi) or not ennemi.est_vivant():
+	# Des listes, pas le dictionnaire : une clé effacée du jeu y ferait tourner la boucle sans fin.
+	var eux := _arretes.keys()
+	var avants := _arretes.values()
+	for i in eux.size():
+		if not is_instance_valid(eux[i]) or not eux[i].est_vivant():
 			continue
 		rendus += 1
-		_rendre.call_deferred(ennemi, _arretes[ennemi])
+		_rendre.call_deferred(eux[i], avants[i])
 	_arretes.clear()
 	nuit.noter("la herse ne les arrête plus (%s) : %d ennemi(s) reprennent leur chemin" % [pourquoi, rendus])
 
