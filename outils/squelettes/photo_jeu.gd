@@ -5,9 +5,11 @@ extends SceneTree
 ## carte graphique : ne dessine que les photos, ne mesure rien ; « --silhouette=<fichier.glb> » : un homme
 ## de 1,80 m à côté d'eux, sur la photo de groupe ; « --compte » : vingt à l'écran, de 8 à 22 m, combien de
 ## triangles et de dessins, et la version simple à côté de la détaillée (marche aussi sans carte graphique) ;
-## « --lent --seigneur » : les trois coups du seigneur draugr, contre le héros.
+## « --lent --seigneur » : les trois coups du seigneur draugr, contre le héros ; « --lent --charge » : sa charge,
+## lancée (le signe doré), sur le héros (l'impact), puis parée (il chancelle).
 const DOSSIER := "res://photos_squelettes/"
 const MODELES := "res://assets/creatures/squelettes/"
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CINQ := ["squelette_bretteur", "squelette_hache", "squelette_guerrier", "squelette_arbaletrier", "squelette_mage_feu"]
 const MUR := [Vector3(90.0, 0, 35.5), Vector3(0, 0, 1)]  # milieu du groupe, côté de l'appareil
 
@@ -90,6 +92,11 @@ func _lancer() -> void:
 		RenderingServer.render_loop_enabled = true
 		await _compter()
 		print("[OK] compte fini")
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("--charge"):
+		await _charge_du_seigneur()
+		print("[OK] charge finie")
 		quit()
 		return
 	if OS.get_cmdline_user_args().has("--seigneur"):
@@ -261,6 +268,41 @@ func _coups_du_seigneur() -> void:
 		await _photo("seigneur-" + nom, _place(0.0, 1.0) + Vector3.UP * 1.1, Vector3(5.6, 2.2, 3.6), 52.0)
 		while coup.annonce > 0.0:
 			await physics_frame
+
+
+# Sa charge, deux fois : la première sur le héros immobile (lancée, puis l'impact), la seconde parée.
+func _charge_du_seigneur() -> void:
+	for paree in [false, true]:
+		_joueur.global_position = _place(0.0, 2.0) + Vector3.UP * 0.05
+		_joueur.knight.global_rotation.y = atan2(-_avant.x, -_avant.z)
+		var chef := _creer("seigneur_draugr", _place(0.0, 13.0))
+		chef.modele_racine.global_rotation.y = atan2(-_avant.x, -_avant.z)
+		var charge: Node = chef.get_node("ChargeParable")
+		chef.set_physics_process(true)
+		charge.attendre(0.5)
+		var depuis := Engine.get_physics_frames()
+		while not charge.fonce() and Engine.get_physics_frames() - depuis < 600:
+			await physics_frame
+		print("CHARGE %s, %s" % [charge.variante, chef.lecteur.current_animation])
+		if not paree:
+			while charge.fonce() and chef.global_position.distance_to(_joueur.global_position) > 5.0:
+				await physics_frame
+			await _photo("charge-lancee", _place(0.0, 5.0) + Vector3.UP * 1.0, Vector3(6.5, 2.4, 1.5), 55.0)
+			while charge.fonce() and not Etourdissement.est_etourdi(_joueur):
+				await physics_frame
+			await _attendre(4)
+			await _photo("charge-impact", _joueur.global_position + Vector3.UP * 1.0, Vector3(5.0, 1.6, 2.0), 55.0)
+		else:
+			var combat := _joueur.get_node("CombatJoueur")
+			while charge.fonce():
+				if chef.global_position.distance_to(_joueur.global_position) < 3.4 and not combat.bouclier_leve():
+					combat.lancer("blocage")
+				await physics_frame
+			await _attendre(10)
+			await _photo("charge-paree", _place(0.0, 3.0) + Vector3.UP * 1.1, Vector3(4.5, 1.4, 1.0), 55.0)
+		Etourdissement.lever(_joueur)
+		chef.queue_free()
+		await _attendre(30)
 
 
 func _prendre(nom: String) -> void:
