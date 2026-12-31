@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 61 sur le chemin de l'histoire, 51 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 63 sur le chemin de l'histoire, 49 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -21,7 +21,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'arène à la dérive |  | à mettre dans l'histoire | **rien n'y mène** — Dans mondes.json, mais le portail du sorcier mène au combat final, et aucun autre n'y va. Aucun boss n'y est branché. | Rien de simple sans contenu neuf : elle reste vide tant qu'aucun boss n'y est branché. Reste pour plus tard. |
 | Le labyrinthe (portail de Talos) |  | plus tard | pas dans la release — Pas dans main ; le portail de Morvan reste sombre. Branche chantier-labyrinthe-3. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
+| La tombe du Livre | 14 — le ciel ouvert, sa porte s'ouvre dans la cour avec celles de Morvan ; reposées après un rechargement | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), reposée à chaque carte rouverte par acte3/portes_de_morvan_restent.gd (décor de la 14). Aller et retour : test_tombe_du_livre. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | Gnipa, le monde de glace |  | à mettre dans l'histoire | **rien n'y mène** — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. | Un passage : la gueule du loup, dans le Nord, est un repère qui n'ouvre encore sur rien. |
@@ -148,7 +148,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
 | Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
-| La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
+| La longue-vue | 14 — au bord du lac, Vorndrak trop haut : on le regarde à la longue-vue (laissée après 30 s) | dans l'histoire | par la quête 14 — Donnée à chaque héros dès le départ (butin.json, « fournis ») ; la commune, chez Gaspard. |  |
 | Les sacs plus grands |  | à mettre dans l'histoire | chez un marchand — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
 | Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |

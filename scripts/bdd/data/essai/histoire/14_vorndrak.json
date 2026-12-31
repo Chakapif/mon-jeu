@@ -1,10 +1,52 @@
 {
-	"_etat": "branché : Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
+	"_etat": "branché : d'abord la longue-vue, prise sur le chemin (en_chemin.gd : la visée ouverte au bord du lac, ou laissée après 30 s) ; puis Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Décor : les portes de Morvan reposées dans la cour après un rechargement (acte3/portes_de_morvan_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
 	"niveau": 45,
 	"etapes": [
+		{
+			"id": "longue_vue",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[longue_vue\\] visée ouverte en ",
+			"exemple": "[longue_vue] visée ouverte en (62.0, 1.6, -100.0)",
+			"journal": "Il tourne trop haut au-dessus du lac. Regarde-le à la longue-vue.",
+			"lieu": [
+				60,
+				0,
+				-104
+			],
+			"ou": "au bord du lac, là où Cethiel est tombée",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Il tourne trop haut pour l'œil. Sors ta longue-vue.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 30,
+				"pres_m": 90,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Il descend. Il ne t'a pas attendu.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il tourne autour d'elle. Il ne te regarde pas.",
+					"voix": "",
+					"si": {
+						"non:passe:14_vorndrak/longue_vue": true
+					}
+				}
+			]
+		},
 		{
 			"id": "vorndrak",
 			"type": "script",
@@ -87,5 +129,13 @@
 				"voix": ""
 			}
 		]
-	}
+	},
+	"decor": [
+		{
+			"script": "res://scripts/histoire/acte3/portes_de_morvan_restent.gd",
+			"si": {
+				"fait:portails_morvan": true
+			}
+		}
+	]
 }
