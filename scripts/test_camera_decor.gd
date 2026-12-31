@@ -102,7 +102,9 @@ func _copier_le_decor(lieu: Node3D) -> void:
 func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 	for paquet: MultiMeshInstance3D in current_scene.find_children("*", "MultiMeshInstance3D", true, false):
 		var lot := paquet.multimesh
-		if lot == null or lot.mesh == null or not paquet.is_visible_in_tree():
+		# Les ombres seules ne se voient pas ; un niveau de détail, seulement dans sa distance.
+		if lot == null or lot.mesh == null or not paquet.is_visible_in_tree() \
+				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		var forme := lot.mesh.create_trimesh_shape()
 		var matiere: Material = paquet.material_override if paquet.material_override != null else lot.mesh.surface_get_material(0)
@@ -115,6 +117,9 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			var place := paquet.global_transform * Arbres.lire_dans(tampon, lot.instance_count, i)
 			if place.origin.distance_to(centre) > rayon:
 				continue
+			var loin := place.origin.distance_to(centre)
+			if paquet.visibility_range_end > 0.0 and (loin > paquet.visibility_range_end or loin < paquet.visibility_range_begin):
+				continue
 			var corps := StaticBody3D.new()
 			corps.collision_layer = CALQUE_ESSAI
 			corps.collision_mask = 0
@@ -123,7 +128,7 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			corps.add_child(piece)
 			current_scene.add_child(corps)
 			corps.global_transform = place
-			_corps[corps] = [null, matiere]
+			_corps[corps] = [null, matiere, paquet.name]
 
 
 # Les personnages (les Veillés assis, un marchand) ne sont pas du décor : ils restent.
@@ -168,7 +173,7 @@ func _silhouette() -> float:
 				var copie: Array = _corps.get(touche["collider"], [null, null])
 				var opaque := _opacite(copie, oeil.distance_to(touche["position"]))
 				if opaque > 0.5:
-					var qui: String = copie[0].name if copie[0] != null and is_instance_valid(copie[0]) else "un arbre"
+					var qui: String = copie[0].name if copie[0] != null and is_instance_valid(copie[0]) else str(copie[2]) if copie.size() > 2 else "?"
 					_cachent[qui] = _cachent.get(qui, 0) + 1
 				passe *= 1.0 - opaque
 				exclus.append(touche["rid"])
