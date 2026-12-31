@@ -3,42 +3,76 @@ extends "res://outils/pilote_combats/commun.gd"
 ## 06_l_eglise_noire.gd — Quête 6 : la messe du prêtre, pour le pilote de l'alpha
 ## =============================================================================
 ## Sur le parvis, le prêtre (un nécromancien) dit la messe devant six morts à genoux
-## (scripts/histoire_acte1b/messe.gd). Tant qu'ils prient, personne ne se vise : il faut
-## s'approcher (à 6 m) ou frapper pour rompre la messe. Puis le prêtre relève ses fidèles :
-## le pilote le vise lui d'abord, jusqu'à ce qu'il tombe (c'est ce qui finit l'étape) ; les
-## fidèles qui restent, le pilote s'en défend ensuite de lui-même.
+## (scripts/histoire_acte1b/messe.gd). Tant qu'ils prient, personne ne se vise : il marche
+## vers le prêtre (W, A, D) jusqu'à la rompre (à 6 m). Puis il vise le prêtre d'abord, jusqu'à
+## ce qu'il tombe : c'est ce qui finit l'étape « messe ». À l'étape « registre », les fidèles
+## encore debout à moins de 25 m : un par un, le plus proche d'abord ; puis le pilote commun
+## va lire le registre.
 
-const QUETE := "06_l_eglise_noire"
+const AUTOUR_M := 25.0
+
+var _messe: Node3D
+var _rompue_dite := false
 
 
-func sait(cle: String) -> bool:
-	return cle == QUETE + "/messe"
+func debut(p, etape: Dictionary) -> bool:
+	_messe = noeud_au_script(p, "histoire_acte1b/messe.gd")
+	if _messe == null:
+		return false
+	match str(etape.get("id", "")):
+		"messe":
+			var depuis: float = p._temps
+			while not vivant(_messe.get("pretre")) and p._temps - depuis < 20.0:
+				await attendre(p, 0.25)
+			if not vivant(_messe.get("pretre")):
+				p._noter("messe : le prêtre n'est pas là en %d s, le pilote commun joue l'étape" % roundi(p._temps - depuis))
+				return false
+			viser(p, _messe.pretre, "le prêtre, %s, %d fidèles" % ["en prière" if _messe.get("en_messe") else "messe rompue",
+				_messe.get("fideles").size()])
+			return true
+		"registre":
+			# Les fidèles debout : un par un, avant d'aller lire. Puis le pilote commun (le registre).
+			var depuis: float = p._temps
+			var abattus := 0
+			while heros_vivant(p) and p._temps - depuis < 300.0:
+				var f := _fidele_proche(p)
+				if f == null:
+					break
+				viser(p, f, "un fidèle encore debout, avant le registre")
+				while frapper(p) and p._temps - depuis < 300.0:
+					await p.physics_frame
+				p._noter("messe, fidèle : %s" % chiffres(p))
+				abattus += 0 if vivant(f) else 1
+			lacher(p)
+			p._noter("messe : %d fidèle(s) abattus avant le registre, en %d s ; le pilote commun va lire" % [abattus, roundi(p._temps - depuis)])
+			return false
+	return false
 
 
-func jouer(p, der, cle: String) -> String:
-	var messe := noeud_au_script(p, "histoire_acte1b/messe.gd")
-	if messe == null:
-		return "messe : pas de messe sur la carte"
-	var debut: float = p._temps
-	while not vivant(messe.get("pretre")) and der.cle_de_l_etape() == cle and p._temps - debut < 20.0:
-		await p._attendre(0.5)
-	var pretre: Variant = messe.get("pretre")
-	if not vivant(pretre):
-		return "prêtre : pas là en %d s (étape %s)" % [roundi(p._temps - debut), der.cle_de_l_etape()]
-	p._noter("messe : le prêtre à %.1f m, %s, %d fidèles ; vie %d / %d ; il va à lui" % [p._distance(pretre),
-		"en prière" if messe.get("en_messe") else "rompue", messe.get("fideles").size(), vie(p), vie_max(p)])
-	# Tant qu'ils prient, rien ne se vise : à pied vers le prêtre, jusqu'à ce qu'elle soit rompue.
-	var marche: float = p._temps
-	while messe.get("en_messe") and vivant(pretre) and heros_vivant(p) and p._temps - marche < 60.0:
-		await p._aller_vers(pretre, 4.5, 2.0, true)
-		if p._distance(pretre) <= 4.6:
-			await p._attendre(0.5)
-	p._noter("messe : %s à %.1f m du prêtre, après %d s" % ["rompue" if not messe.get("en_messe") else "TOUJOURS en prière",
-		p._distance(pretre), roundi(p._temps - marche)])
-	var tombe := await abattre(p, der, cle, pretre, 300.0)
+func image(p, _etape: Dictionary) -> bool:
+	if is_instance_valid(_messe) and _messe.get("en_messe") and vivant(cible):
+		# Rien ne se vise pendant la messe : marcher à lui, jusqu'à 4 m.
+		var vers := cible.global_position - p._joueur.global_position
+		p._orienter(vers)
+		tenir(p, KEY_W, Vector2(vers.x, vers.z).length() > 4.0)
+		return true
+	if not _rompue_dite and is_instance_valid(_messe):
+		_rompue_dite = true
+		p._noter("messe : rompue, héros à %.1f m du prêtre, %s" % [distance(p, cible) if vivant(cible) else -1.0, _vie_de(cible)])
+	return frapper(p)
+
+
+func fin(p, _etape: Dictionary) -> void:
 	var debout := 0
-	for f: Variant in messe.get("fideles"):
-		debout += 1 if vivant(f) else 0
-	var dit := "prêtre %s ; %s ; fidèles debout : %d" % ["abattu" if tombe else "PAS abattu", chiffres(p, pretre, debut), debout]
-	p._noter("messe : " + dit)
-	return dit
+	if is_instance_valid(_messe):
+		for f: Variant in _messe.get("fideles"):
+			debout += 1 if vivant(f) else 0
+	p._noter("messe, prêtre : %s ; fidèles debout : %d" % [chiffres(p), debout])
+
+
+func _fidele_proche(p) -> Node3D:
+	var meilleur: Node3D = null
+	for f: Variant in _messe.get("fideles"):
+		if vivant(f) and distance(p, f) < AUTOUR_M and (meilleur == null or distance(p, f) < distance(p, meilleur)):
+			meilleur = f
+	return meilleur

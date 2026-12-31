@@ -2,9 +2,9 @@ extends SceneTree
 ## =============================================================================
 ## partie_au_debut.gd — Fabrique une partie d'essai au début d'une quête de l'histoire
 ## =============================================================================
-##   godot --headless --path . -s res://outils/pilote_combats/partie_au_debut.gd -- quete=4 [partie=user://pilote_combats_q04.json]
+##   godot --headless --path . -s res://outils/pilote_combats_essai/partie_au_debut.gd -- quete=4 [partie=user://pilote_combats_q04.json]
 ##
-## Pour les essais ciblés des combats du pilote (outils/pilote_combats/LISEZMOI.md) : ce n'est PAS
+## Pour les essais ciblés des combats du pilote (outils/pilote_combats/, outils/LISEZMOI.md « Les combats des quêtes ») : ce n'est PAS
 ## une partie jouée. Ce qui est fabriqué, et comment, est écrit en tête du journal :
 ##   - une partie neuve de la carte d'essai, dans son propre fichier (la vraie n'est jamais touchée) ;
 ##   - la commande d'essai « /histoire N » : les quêtes d'avant faites par le chemin ordinaire, la
