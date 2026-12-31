@@ -1,7 +1,8 @@
 {
 	"id": "monde_gnipa",
+	"f1": "decor/aller",
 	"nom": "Gnipa, le monde de glace",
-	"description": "Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au nord, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.",
+	"description": "Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au fond, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.",
 	"ou": "Loin de la carte : on n'y va pas à pied.",
 	"lieu": null,
 	"commande": "/monde gnipa",
