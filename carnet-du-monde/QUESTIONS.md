@@ -49,6 +49,34 @@ On n'arrive jamais contre un mur invisible : quelque chose doit arrêter le joue
 
 ## Ensuite
 
+### M24. Qu'est-ce qui fait qu'un mort garde sa conscience ?
+Il y a deux sortes de morts, c'est décidé. Il reste à dire pourquoi l'un parle encore et l'autre non.
+- A. **Ce que son peuple a fait de lui** : brûlé, il repose ; noyé, il vit en bas ; à Mornuit, on lui apprend à rester lui-même.
+- B. **Quelqu'un se souvient de lui.** Tant qu'on dit son nom, il reste. Oublié, il se perd.
+- C. **Le temps seulement** : tout le monde finit par se perdre, plus ou moins vite.
+- À savoir : B donne un sens au mur des noms d'Arvance, à l'écriture d'Arzour et aux marchands morts qui demandent des nouvelles de leur famille.
+- À régler avec : le feu couche-t-il vraiment un mort déjà relevé ? [L'Ordre du Repos](./05-habitants/l-ordre-du-repos.md) en est sûr. L'histoire ne le montre jamais.
+- Conseil : B.
+
+### M25. Veut-on que le joueur devine la vérité sur Maëlle ?
+Elle est morte, et l'histoire en fait une surprise. Mais des morts conscients vont tenir des étals, une lanterne à la main. Et Maëlle porte déjà une lanterne.
+- A. **Oui, dès le début, pour qui regarde bien.** La vraie surprise est ce qui est revenu avec elle.
+- B. **Non.** On lui retire sa lanterne, et personne ne parle d'elle comme d'une morte.
+- Conseil : A.
+
+### M26. Le démoniste, le prêtre et le paladin : par lequel commence-t-on ?
+Ce sont trois branches de talents à inventer. Voir [la magie et les regards](./08-joueur/magie-et-regards.md).
+- A. **Le prêtre** : le contraire le plus net du Tisseombre, qui existe déjà. On peut essayer tout de suite l'accueil à Mornuit et en Arvance.
+- B. **Le paladin** : l'épée et la lumière, proche de ce que le héros sait déjà faire.
+- C. **Le démoniste** : le plus différent, et le plus long à faire.
+- Conseil : A.
+
+### M27. Les témoins comptent-ils pour tout, ou seulement pour la magie ?
+- A. **Pour tout** : voler, aider, tuer, épargner. Le monde se souvient de nous, en bien et en mal.
+- B. **Pour la magie et les crimes** seulement.
+- C. **Pour la magie** seulement.
+- Conseil : A, en commençant par C : le même système sert pour les trois.
+
 ### M8. Quels mondes gardent un portail ?
 Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont sur la carte, et le train et les bateaux les relient. Restent les mondes tirés de vieux récits. Ils ont été imaginés derrière des portails, et les portails sont devenus rares.
 - A. **Seulement ceux de l'histoire** : la quête 12 en ouvre trois (Benkei, Garlon, Talos).
@@ -136,6 +164,7 @@ On ne veut pas de flèche dans le décor. Mais sans repère, à l'essai, on ne s
 - Pour respirer : A. **Une cloche à plonger** qu'on descend d'un bateau. B. **Un sort** de l'arbre de talents. C. **Un objet des Kéris**, gagné une fois.
 - Pour se battre : D. **Oui, des combats lents** faits pour l'eau. E. **Non** : on explore, on parle, on fuit.
 - À savoir : pour le lac, on a choisi de ne jamais se battre dans l'eau profonde.
+- À savoir : C va bien avec la spécialité proposée pour les Kéris, tout ce qui permet de vivre sous l'eau.
 - Conseil : C et E pour l'alpha. Les combats sous l'eau sont un gros chantier à part.
 
 ### M22. Qu'est-ce qui arrête un bateau au bord du monde ?
@@ -144,8 +173,8 @@ On ne veut pas de flèche dans le décor. Mais sans repère, à l'essai, on ne s
 - Conseil : A dans les coins, C dans les passages étroits, où elle cache aussi le bord.
 
 ### M23. La caravane des nomades passe-t-elle par Mornuit ?
-Les terres y sont mortes, et ses habitants ont choisi de ne plus mourir.
-- A. **Oui, comme partout.** Le commerce n'a pas d'ennemi. Il faut alors dire ce qu'elle y vend.
-- B. **Oui, mais elle n'entre pas** : l'échange se fait à la frontière, la nuit.
-- C. **Non** : elle prend un bateau, ou coupe par Arvance.
-- Conseil : B. Le joueur peut tomber dessus par hasard, et se demander ce qui s'échange.
+Une réponse est proposée : elle n'entre pas. Elle s'arrête à la frontière, au [marché de nuit](./09-systemes/butin-et-marchands.md), où des morts conscients viennent vendre et acheter.
+- A. **Oui, on garde le marché de nuit.**
+- B. **Non** : elle entre à Mornuit, comme partout.
+- C. **Non** : elle évite ce pays.
+- Conseil : A.

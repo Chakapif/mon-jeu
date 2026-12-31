@@ -11,6 +11,16 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 | 31/12/2026 | Aucune région n'a qu'un seul paysage. Chacune a un caractère qui domine et son contraire quelque part, avec un passage en douceur de l'un à l'autre. |
 | 31/12/2026 | Le nombre d'habitants et de villages change d'une région à l'autre, selon le terrain et la richesse du sol. |
 | 31/12/2026 | Un peuple nomade parcourt le monde et vit du commerce. Son nom et sa route sont proposés. |
+| 31/12/2026 | Les royaumes peuvent entrer en guerre, et des clans ou des tribus peuvent se disputer le pouvoir chez eux. |
+| 31/12/2026 | Aucun conflit ne se résume à deux camps. Il y a toujours plusieurs intérêts mêlés, et personne n'a entièrement tort. |
+| 31/12/2026 | **Règle de fond** : il n'y a ni bon ni mauvais peuple. Chacun a ses raisons, et chacun a sa faute. |
+| 31/12/2026 | Tous les royaumes ne sont pas unis. Certains n'ont de royaume que le nom. |
+| 31/12/2026 | Des paladins et des inquisiteurs brûlent des villages, en croyant bien faire. |
+| 31/12/2026 | Il y a deux sortes de morts : ceux qui ont encore leur conscience, et les autres. Les premiers peuvent parfois faire du commerce. |
+| 31/12/2026 | L'accueil dépend de la magie du joueur. Mornuit est sûre pour un Tisseombre ou un démoniste, dangereuse pour un prêtre ou un paladin. Chez ceux d'en face, c'est le contraire. |
+| 31/12/2026 | On juge le joueur sur ce que des témoins l'ont vu faire. |
+| 31/12/2026 | Chaque peuple est le meilleur dans une chose, que les autres n'ont pas. |
+| 31/12/2026 | Les morts sont les meilleurs en potions et en alchimie. Les chevaliers, en armes et en armures. Les nomades, en commerce. |
 | 31/12/2026 | La mer a sa place et n'est pas vide : un peuple vit au fond. Retenu sur le principe ; son nom, sa ville et son histoire sont proposés. |
 | 31/12/2026 | Le joueur ne voit jamais d'attente : le monde se prépare devant lui pendant qu'il marche. |
 | 31/12/2026 | Le point de départ est un terrain plat et gris, sans rien dessus. |

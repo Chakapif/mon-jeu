@@ -7,8 +7,16 @@
 - **Sa réponse à la mort** : elle a choisi de ne plus mourir.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : l'église noire, les nécromanciens, le navire fantôme qui travaille pour eux, le Sorcier.
-- **Ce qui manque** : un château debout pour elle ; des serviteurs encore vivants ; une vie de cour, sinon ce n'est qu'une armée de plus.
-- **À savoir** : c'est le peuple le mieux fourni. Ne pas laisser les monstres sombres prendre toute la place : la règle est « un peu de tout ».
+- **Spécialité** (décidé) : les potions et l'alchimie, par ses morts
+- **Dépend de** (proposé) : les plantes d'Anthuy ; des vivants pour goûter
+- **On l'admire pour ça** (proposé) : elle accueille tous ceux dont personne ne veut plus, morts compris
+- **On ne lui pardonne pas** (proposé) : elle ne laisse repartir personne
+- **Cohésion** (proposée) : soudée en apparence ; un seul homme la tient, le Sorcier
+- **Magies bien vues** : celles du Tisseombre et du démoniste : elles parlent aux morts comme à des gens
+- **Magies mal vues** : celles du prêtre et du paladin : ici, donner le repos, c'est tuer. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : la faim des Hrafnar, les morts des Varechs, les fils tombés d'Arvance ; au dedans, durer, mourir, ou n'avoir rien choisi. Voir [tous les conflits](../../03-histoire/conflits.md)
+- **Ce qui manque** : des gens ordinaires, morts et vivants : un boulanger, une nourrice, un veilleur. Un château debout. Sinon, ce n'est qu'une armée de plus.
+- **À savoir** : tous les modèles choisis ont l'air de monstres. Or il n'y a pas de mauvais peuple. Ni violet, ni musique inquiétante : c'est un refuge autant qu'une prison.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
 
 ## Les modèles qu'on a

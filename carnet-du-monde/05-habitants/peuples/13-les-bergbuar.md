@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : un peuple entier qui s'est endormi.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la tombe du géant, la forteresse qu'ils ont bâtie, le gardien des orages, la carcasse du géant, les ruines antiques. Boss : Talos.
+- **Spécialité** (proposé) : les golems, un savoir perdu
+- **Dépend de** (proposé) : personne ne peut plus l'enseigner
+- **On l'admire pour ça** (proposé) : ils ont bâti pour des peuples plus petits qu'eux, puis veillé dessus
+- **On ne lui pardonne pas** (proposé) : ils se sont endormis quand on avait besoin d'eux
+- **Cohésion** (proposée) : endormis
+- **Magies bien vues** : personne pour en juger
+- **Magies mal vues** : personne pour en juger. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : on se dispute à leur sujet : habiter leur forteresse, veiller sur leurs tombes ou les réveiller. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : un vrai visage de géant, entier. Des objets de tous les jours à leur taille : une coupe, un banc, un escalier.
 - **À savoir** : ils peuvent expliquer les ruines de toutes les autres régions. C'est le seul peuple qui n'a pas besoin de gens vivants.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

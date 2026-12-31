@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : il enterre ses morts et grave leurs noms, pour qu'on ne les oublie pas.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la forteresse et son mur des noms, la forge, la taverne, le village abandonné, la gorge du grand siège. Personnages : Roland, Aldebrand, Isaure, Thibault.
+- **Spécialité** (décidé) : les armes et les armures, par ses chevaliers
+- **Dépend de** (proposé) : le bon fer des Hrafnar ; la meilleure trempe, une recette d'alchimie des morts
+- **On l'admire pour ça** (proposé) : elle n'oublie aucun nom
+- **On ne lui pardonne pas** (proposé) : elle enferme ses morts qui se relèvent, et bâtit avec les pierres des autres
+- **Cohésion** (proposée) : elle tient par un seul fil, le vieux roi muet. Sans lui, chaque baron reprend ses terres
+- **Magies bien vues** : celles du prêtre et du paladin : elles soignent et rassurent
+- **Magies mal vues** : celles du Tisseombre et du démoniste : elles touchent aux morts. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : le blé et le fer, avec les Hrafnar, Arzour et Mornuit ; au dedans, des barons partagés et des familles qui cachent leurs morts. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : des femmes du peuple, des enfants, des vieillards ; des bannières ; des bêtes de ferme ; des intérieurs de maison.
 - **À savoir** : graver les noms existe déjà dans l'histoire. Ce peuple s'y accorde tout de suite.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

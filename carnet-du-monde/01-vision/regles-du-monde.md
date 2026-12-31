@@ -1,5 +1,29 @@
 # Les règles du monde
 
+## Ni bons, ni mauvais
+- **Quoi** : aucun peuple n'est le bon, aucun n'est le mauvais. Chacun a une raison qu'on peut comprendre, et une faute qu'on ne peut pas lui pardonner. Même ceux qu'on croit du bon côté font parfois le pire.
+- **Pourquoi** : c'est la règle de fond. Le joueur juge lui-même, et il peut se tromper.
+- **Dans l'écriture** (proposé) : le mot « maléfique » ne sert jamais pour un peuple. Aucune couleur ni musique ne dit d'avance qui a tort. Un ennemi qu'on tue avait un nom et une raison d'être là.
+- **Lié à** : [les peuples](../05-habitants/peuples/LISEZMOI.md), [les conflits](../03-histoire/conflits.md)
+- **État** : décidée
+
+## Deux sortes de morts
+- **Quoi** : certains morts ont gardé leur conscience, d'autres l'ont perdue. Les premiers parlent, se souviennent, et font parfois du commerce.
+- **Ce que ça demande** : on ne peut plus frapper tout ce qui est mort sans regarder.
+- **Lié à** : [les morts](../05-habitants/les-morts.md), M24
+- **État** : décidée
+
+## Un royaume n'est pas toujours uni
+- **Quoi** : certains royaumes sont soudés. D'autres n'en ont que le nom, et chaque vallée y fait sa loi.
+- **Ce que ça demande** (proposé) : dans un pays soudé, les mêmes bannières et les mêmes lois partout. Dans un pays morcelé, tout change d'une vallée à l'autre.
+- **Lié à** : [les conflits](../03-histoire/conflits.md)
+- **État** : décidée
+
+## On est jugé sur sa magie
+- **Quoi** : la magie qui ouvre une porte ici la ferme ailleurs. Une région peut être un refuge pour l'un et un danger pour l'autre.
+- **Lié à** : [la magie et les regards](../08-joueur/magie-et-regards.md)
+- **État** : décidée
+
 ## Le monde n'attend personne
 - **Quoi** : un siège, une vague ou un dragon arrive tout seul. Le monde l'annonce par des signes, jamais par un menu. Il avance sans le joueur, et ses conséquences restent.
 - **Pourquoi** : c'est au joueur de s'arranger avec ce qui arrive.
@@ -31,6 +55,13 @@
 - **Pourquoi** : on comprend un pays rien qu'en regardant où il y a des toits.
 - **Ce que ça demande** : dessiner les rivières et les bonnes terres avant de poser un village.
 - **Lié à** : [les villages de chaque région](../02-carte/surfaces-et-villes.md)
+- **État** : décidée
+
+## Jamais un camp contre un autre
+- **Quoi** : dans un conflit, au moins trois intérêts se croisent. Chacun a ses raisons, et personne n'a entièrement tort.
+- **Pourquoi** : le joueur doit hésiter. Si un camp est clairement le bon, il n'y a pas de choix.
+- **Ce que ça demande** : pour chaque quête de conflit, savoir ce que perd celui qu'on n'aide pas.
+- **Lié à** : [les conflits](../03-histoire/conflits.md)
 - **État** : décidée
 
 ## Jamais deux fois le même objet

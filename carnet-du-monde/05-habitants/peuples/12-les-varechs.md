@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : ils rendent leurs morts à la mer, et certains les vendent.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la côte aux épaves, le phare, le navire fantôme, le port d'où partent les bateaux. Boss : le Passeur, et Ys.
+- **Spécialité** (proposé) : retrouver ce qui est perdu
+- **Dépend de** (proposé) : quelqu'un qui achète, donc Mornuit
+- **On l'admire pour ça** (proposé) : ils sauvent les naufragés vivants
+- **On ne lui pardonne pas** (proposé) : ils vendent les morts
+- **Cohésion** (proposée) : pas un royaume, pas de chef commun
+- **Magies bien vues** : ce qui éclaire la mer
+- **Magies mal vues** : celles du prêtre, qui demande d'où viennent les morts. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : les morts qu'ils vendent, entre les Kéris, Mornuit et Arzour ; au dedans, vendre, arrêter, ou reconnaître quelqu'un. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les gens : aucun marin choisi dans cette liste. Des cabanes sur pilotis, des filets, des poissons, des mouettes.
 - **À savoir** : « certains les vendent » s'accorde avec le navire qui capture des gens pour les nécromanciens. Il faut une côte : voir M4.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

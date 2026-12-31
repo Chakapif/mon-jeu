@@ -38,6 +38,13 @@ Relevé du 31/12/2026, compté d'après les noms des modèles : ce sont des esti
 - **Lié à** : [les régions](../02-carte/regions.md)
 - **État** : idée
 
+## Des morts dignes, et leurs étals
+- **Quoi** : des morts habillés, soignés, qui ont l'air de quelqu'un. Pas des monstres. Et un étal de fortune : une caisse, un drap, trois objets.
+- **Ce qu'on a** : une quinzaine de morts-vivants dans le jeu ou choisis, faits pour se battre. Des lanternes, on en a déjà, et des étals de marché aussi.
+- **Ce qui manque** : les morts dignes, hommes, femmes et vieillards. Un étal pauvre.
+- **Lié à** : [les morts](../05-habitants/les-morts.md)
+- **État** : idée
+
 ## Un ou deux modèles seulement
 - **Quoi** : trop peu pour avoir trois formes de chaque.
 - **État** : idée

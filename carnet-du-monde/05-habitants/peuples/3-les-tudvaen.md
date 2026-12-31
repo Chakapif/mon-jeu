@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : ils parlent aux morts, et savent les écouter.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le cercle des orages et son gardien, le tumulus et le roi sans couronne, la bataille dans la brume. Personnage : Mélusine, qui lit les runes.
+- **Spécialité** (proposé) : les pierres gravées qui protègent
+- **Dépend de** (proposé) : la protection d'Arvance
+- **On l'admire pour ça** (proposé) : ils écoutent les morts que plus personne n'écoute
+- **On ne lui pardonne pas** (proposé) : ils savent qui coule les navires, et ils se taisent
+- **Cohésion** (proposée) : pas un royaume, pas de chef commun
+- **Magies bien vues** : celles qui écoutent les morts, d'où qu'elles viennent
+- **Magies mal vues** : le feu, trop près des pierres. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : des pierres prises par Arvance, qui pourtant les protège ; le sort des Kéris, qu'ils comprennent sans oser parler. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les gens eux-mêmes : aucun modèle choisi ne leur ressemble. Leurs huttes, leurs habits, leurs objets de tous les jours.
 - **À savoir** : « parler aux morts » demande de vraies phrases à écrire, pas seulement un décor.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

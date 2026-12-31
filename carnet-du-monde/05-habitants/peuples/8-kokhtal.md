@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : ils ne laissent personne derrière eux : leurs morts chevauchent en queue de caravane.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : les routes, les marchés des villes, le port d'Arzour. Le cheval, si on en fait une monture (M9). Aucun boss écrit.
+- **Spécialité** (décidé) : le commerce
+- **Dépend de** (proposé) : les marchandises de tous les autres
+- **On l'admire pour ça** (proposé) : ils n'abandonnent personne, morts compris
+- **On ne lui pardonne pas** (proposé) : ils vendent l'eau au prix fort à ceux qui ont soif
+- **Cohésion** (proposée) : pas un royaume, pas de chef commun ; deux tribus qui voyagent ensemble
+- **Magies bien vues** : ce qui trouve ou garde l'eau
+- **Magies mal vues** : la foudre, qui affole les bêtes. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : l'eau, qui la fait vivre et tue ses bêtes ; au dedans, retrouver la steppe, l'oublier, ou suivre les morts. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les cavaliers, leurs habits, leurs tentes rondes, les chariots, les bêtes de charge, les marchandises.
 - **À savoir** : ils n'ont pas de région à eux. On les croise sur les routes, au fil de leur tour. Leur nom parle d'une steppe, et aucune région n'en a une pour l'instant : c'est le pays qu'ils ont perdu, ou un paysage à ajouter.
 - **État** : retenue le 31/12/2026 : des nomades vivent du commerce. Leur nom et les détails sont une proposition, pas choisie.

@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : il prépare sa mort toute sa vie.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : la tombe du Livre et son prince Naneferkaptah. Le désert, l'un des trois pays lointains.
+- **Spécialité** (proposé) : la pierre, les tombeaux, les serrures et les pièges
+- **Dépend de** (proposé) : l'eau de Tsurugikawa
+- **On l'admire pour ça** (proposé) : on y partage l'eau dans tous les villages du fleuve
+- **On ne lui pardonne pas** (proposé) : on y laisse les oasis avoir soif
+- **Cohésion** (proposée) : les villages du fleuve obéissent, les oasis non
+- **Magies bien vues** : celle qui apporte l'eau ou la fraîcheur
+- **Magies mal vues** : le feu, qui assèche. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : l'eau du fleuve, avec Tsurugikawa et Kokhtal ; au dedans, les prêtres, les tribus des oasis et les bateliers. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les vivants : aucun habitant, aucune maison, aucun habit. Des palmiers et des plantes du désert (un seul arbre choisi). Des chameaux. Du sable.
 - **À savoir** : un désert à côté d'un pays froid demande une vraie coupure entre les deux : montagnes ou bras de mer.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.

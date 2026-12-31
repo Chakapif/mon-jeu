@@ -7,6 +7,14 @@
 - **Sa réponse à la mort** : ils ont inventé l'écriture pour que personne ne soit oublié, et ils ont écrit le nom de chaque mort. Maintenant, les morts viennent réclamer leur nom.
 - **Où** : à choisir (M15) ; une place est proposée dans [le découpage](../../02-carte/decoupage.md)
 - **Lieux et boss qui lui vont** : le port d'où partent les bateaux, le commerce entre les pays, la forêt de cèdres et Humbaba. La Méditerranée, l'un des trois pays lointains.
+- **Spécialité** (proposé) : les cartes, le verre et les teintures
+- **Dépend de** (proposé) : les Varechs, pour passer les récifs
+- **On l'admire pour ça** (proposé) : elle accueille toutes les langues et tous les dieux
+- **On ne lui pardonne pas** (proposé) : tout s'y achète, les gens aussi
+- **Cohésion** (proposée) : une ligue de familles et de ports, unie quand ça rapporte
+- **Magies bien vues** : toutes, si on paie la taxe
+- **Magies mal vues** : celle dont on se sert pour gagner une affaire. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
+- **Ses conflits** (proposés) : l'argent prêté à tout le monde, et les Varechs qu'elle couvre ; au dedans, les prêteurs, les armateurs et les veuves de marins. Voir [tous les conflits](../../03-histoire/conflits.md)
 - **Ce qui manque** : les cèdres, un port de pierre, un vrai navire marchand, les habitants, les étoffes, des tablettes d'écriture. Des maisons d'Orient attendent un choix dans la galerie.
 - **À savoir** : le mur des noms de la forteresse leur ferait peur, ou envie. Attention à la couleur : le violet est réservé au Néant, leur pourpre doit donc tirer vers le rouge.
 - **État** : idée, proposée le 31/12/2026, pas choisie. Le nom aussi est une proposition.
