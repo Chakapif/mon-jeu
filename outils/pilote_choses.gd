@@ -56,7 +56,8 @@ const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visit
 	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher",  # 047680
 	"09_le_roi_sans_couronne/trone", "15_celle_qui_attendait/tour",  # 047756
 	"10_les_dix_vagues/mercenaires", "16_les_cinq_prisonniers/dragon",  # 048084, 048108
-	"15_celle_qui_attendait/oeuf", "15_celle_qui_attendait/sorcier"]  # 048168
+	"15_celle_qui_attendait/oeuf", "15_celle_qui_attendait/sorcier",  # 048168
+	"14_vorndrak/longue_vue"]  # 048267
 
 
 func sait(cle: String) -> bool:
@@ -676,8 +677,8 @@ func _trone(etape: Dictionary) -> void:
 ## Les trois volées du donjon (donjon_ouvert.tscn), dans le repère du bâtiment : le pied, puis chaque palier.
 const VOLEES := [Vector3(3.2, 0.9, 5.0), Vector3(4.74, 0.9, 4.6), Vector3(4.74, 2.9, 0.0), Vector3(4.7, 4.9, -4.6), Vector3(0.0, 6.9, -4.7),
 	Vector3(-4.7, 8.9, -4.6), Vector3(-4.7, 10.9, 0.0), Vector3(-4.7, 13.0, 4.4),
-	# La galerie du toit, puis les marches de la terrasse (elles montent vers -x), et le souffle.
-	Vector3(-2.0, 12.4, 5.0), Vector3(2.0, 12.4, 5.0), Vector3(5.3, 12.4, 4.7), Vector3(5.4, 12.4, 2.5), Vector3(2.3, 13.3, 2.5)]
+	# Le toit, à plat (plan dressé par essai_toit.gd, 048241) : le long de z 5, puis droit au souffle.
+	Vector3(-3.0, 13.2, 5.0), Vector3(0.0, 13.2, 5.0)]
 
 
 ## Quête 9 : en haut du donjon, puis dans le souffle.
