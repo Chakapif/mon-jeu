@@ -4,33 +4,37 @@ extends "res://outils/pilote_combats/commun.gd"
 ## =============================================================================
 ## Le feu allumé, le gardien (squelette à la hache) se retourne et remonte : il arrive en haut,
 ## là où finit la rampe, derrière le héros (scripts/histoire_acte1b/phare.gd, _lever_le_gardien).
-## Le héros reste sur la dalle du sommet, au milieu : il ne marche pas vers lui (au bord, un pas
-## de trop et c'est la chute de quinze mètres). Il se tourne vers lui (A, D), l'engage d'un clic
-## droit et tire, la touche 1, jusqu'à ce qu'il tombe. Ce qu'il lit : le phare et son gardien.
+## Le héros reste sur la dalle du sommet : il ne marche pas vers lui (au bord, un pas de trop et
+## c'est la chute de quinze mètres). Tourné vers lui (A, D), un clic droit pour l'engager, la
+## touche 1, jusqu'à ce qu'il tombe. Les autres étapes : le pilote commun (la rampe, le feu).
 
-const QUETE := "04_le_phare"
-
-
-func sait(cle: String) -> bool:
-	return cle == QUETE + "/gardien"
+var _phare: Node3D
 
 
-func jouer(p, der, cle: String) -> String:
-	var phare := noeud_au_script(p, "histoire_acte1b/phare.gd")
-	if phare == null:
-		return "phare : pas de phare sur la carte"
-	var debut: float = p._temps
-	# Il se retourne quand l'étape commence (phare.gd, deux fois par seconde) : on l'attend, 10 s au plus.
-	while not vivant(phare.get("gardien")) and der.cle_de_l_etape() == cle and p._temps - debut < 10.0:
-		await p._attendre(0.5)
-	var gardien: Variant = phare.get("gardien")
-	if not vivant(gardien):
-		return "gardien : pas levé en %d s (étape %s)" % [roundi(p._temps - debut), der.cle_de_l_etape()]
-	var la: Vector3 = phare.to_local(p._joueur.global_position)
-	p._noter("phare, gardien : levé à %.1f m, héros à %.1f m de haut (dalle à %.1f), vie %d / %d ; il tire sans quitter la dalle" % [
-		p._distance(gardien), la.y, float(phare.hauteur), vie(p), vie_max(p)])
-	var tombe := await abattre(p, der, cle, gardien, 240.0)
-	la = phare.to_local(p._joueur.global_position) if heros_vivant(p) else la
-	var dit := "gardien %s ; %s ; héros à %.1f m de haut" % ["abattu" if tombe else "PAS abattu", chiffres(p, gardien, debut), la.y]
-	p._noter("phare, gardien : " + dit)
-	return dit
+func debut(p, etape: Dictionary) -> bool:
+	if str(etape.get("id", "")) != "gardien":
+		return false
+	_phare = noeud_au_script(p, "histoire_acte1b/phare.gd")
+	if _phare == null:
+		p._noter("phare, gardien : pas de phare sur la carte, le pilote commun joue l'étape")
+		return false
+	# Il se retourne quand l'étape commence (phare.gd, deux fois par seconde) : 10 s au plus.
+	var depuis: float = p._temps
+	while not vivant(_phare.get("gardien")) and p._temps - depuis < 10.0:
+		await attendre(p, 0.25)
+	if not vivant(_phare.get("gardien")):
+		p._noter("phare, gardien : pas levé en %d s, le pilote commun joue l'étape" % roundi(p._temps - depuis))
+		return false
+	var la: Vector3 = _phare.to_local(p._joueur.global_position)
+	rester = la.y > float(_phare.hauteur) - 1.5
+	viser(p, _phare.gardien, "le gardien du phare, levé ; héros à %.1f m de haut (sommet à %.1f)" % [la.y, float(_phare.hauteur)])
+	return true
+
+
+func image(p, _etape: Dictionary) -> bool:
+	return frapper(p)
+
+
+func fin(p, _etape: Dictionary) -> void:
+	var haut := _phare.to_local(p._joueur.global_position).y if is_instance_valid(_phare) and heros_vivant(p) else -1.0
+	p._noter("phare, gardien : %s ; héros à %.1f m de haut" % [chiffres(p), haut])

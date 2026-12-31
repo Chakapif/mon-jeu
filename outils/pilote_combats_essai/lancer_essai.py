@@ -64,9 +64,9 @@ def jouer(commande, nom):
 
 signal.signal(signal.SIGTERM, lambda *_: (fermer(), sys.exit(143)))
 try:
-    print(f"[lancer_essai] ESSAI CIBLÉ, quête {n} : partie FABRIQUÉE par /histoire {n} (outils/pilote_combats/partie_au_debut.gd), "
+    print(f"[lancer_essai] ESSAI CIBLÉ, quête {n} : partie FABRIQUÉE par /histoire {n} (outils/pilote_combats_essai/partie_au_debut.gd), "
           f"puis jouée par le pilote en traversée jusqu'à la fin de la quête {n} ; il trouve des pannes, il ne prouve rien.", flush=True)
-    code = jouer(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_combats/partie_au_debut.gd", "--",
+    code = jouer(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_combats_essai/partie_au_debut.gd", "--",
                   f"quete={n}", f"partie={partie}"], "fabrication")
     if code == 0:
         code = jouer(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=4", "traversee=arc",
