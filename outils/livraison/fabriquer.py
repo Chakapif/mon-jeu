@@ -514,11 +514,12 @@ def main(a):
     noter("Godot :", godot, "->", v.stdout.strip() or v.stderr.strip()[-200:])
     if not v.stdout.strip().startswith(VERSION_GODOT):
         arreter(f"Godot n'est pas {VERSION_GODOT}")
-    modeles = trouver_modeles([CIBLES[c][1] for c in cibles], a[a.index("--travail") + 1] if "--travail" in a else None)
     dehors, garder = lister_dehors()
     noter("dehors :", ", ".join(dehors), "| gardés :", ", ".join(garder) or "rien")
     travail = Path(tempfile.mkdtemp(prefix="livraison-", dir=a[a.index("--travail") + 1] if "--travail" in a else None))
     try:
+        # Les modèles sortis de l'archive vont dans la copie d'export : effacés avec elle à la fin.
+        modeles = trouver_modeles([CIBLES[c][1] for c in cibles], str(travail))
         copie = travail / "jeu"
         copier_projet(str(projet), str(copie), dehors, garder,
                       fichiers_suivis(projet, a[a.index("--liste") + 1] if "--liste" in a else ""))
