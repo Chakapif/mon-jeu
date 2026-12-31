@@ -3,7 +3,7 @@
 	"talos": {
 		"nom": "Talos",
 		"_vie_s": "Sa vie : ce qu'un héros de son niveau retire en autant de secondes à pleine force (ExamenDegats), comme Garlon.",
-		"vie_s": 75.0,
+		"vie_s": 85.0,
 		"_facteurs": "Ce que valent les coups : « ferme » hors ouverture (un quart), « talon » quand le talon est découvert, « genou » quand il est tombé.",
 		"facteurs": { "ferme": 0.25, "talon": 1.0, "genou": 1.0 },
 		"_phases": "Part de sa vie où commence la ronde en courant, puis la jambe vide (à genoux, les mains).",
