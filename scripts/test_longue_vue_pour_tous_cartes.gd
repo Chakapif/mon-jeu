@@ -136,3 +136,4 @@ func _tester_la_quete_14() -> void:
 		_verifier(_d().etape_en_cours().get("id", "") == "vorndrak", "%s : il regarde, l'étape est faite (%s)" % [cas, _d().etape_en_cours().get("id", "")])
 		_une_seule("à sa place", "%s, après l'étape" % cas)
 	_perso().immortel = false
+	_joueur.tenir_la_longue_vue(false)  # en main, elle le resterait sur la carte suivante
