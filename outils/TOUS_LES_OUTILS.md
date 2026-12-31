@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-504 outils, 1 sans en-tête.
+507 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -230,10 +230,13 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `lister_combat.gd` | Écrit la liste des fichiers lus pour la première fois en combat |
 | `lister_lieu.gd` | Écrit la liste des fichiers qu'un lieu lit en s'ouvrant |
 | `lister_ouverture.gd` | Écrit la liste des fichiers qu'une carte lit en s'ouvrant |
+| `livraison/amorce_pilote.gd` | Fait jouer un de nos pilotes par le vrai jeu exporté, sans toucher à ses fichiers. |
+| `livraison/assembler_pilote.sh` | assembler_pilote.sh <sortie.zip> <branche de l'outil> [branches des modules de combat…] : le pilote seul, pour piloter_paquet.sh. |
 | `livraison/essayer_paquet.sh` | essayer_paquet.sh <…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot, sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd), commence une partie, se ferme par Échap > Quitter, se rouvre et retrouve la partie, change de carte et revient ; seulement des touches et des clics (pilote_paquet.gd). |
 | `livraison/fabriquer.py` | fabriquer.py <linux/windows/tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] [--sans-essai] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée). |
 | `livraison/licences_godot.gd` | licences_godot.gd <fichier> [auteurs] : écrit la licence de Godot et celles de ses composants (Engine), et la liste des auteurs rangée par nom (scripts/livraison/credits.gd), pour le dossier Licences de la version des joueurs (outils/livraison/fabriquer.py). |
 | `livraison/pilote_paquet.gd` | joue une version des joueurs exportée, comme un joueur, pour essayer_paquet.sh. |
+| `livraison/piloter_paquet.sh` | piloter_paquet.sh <…-linux.zip> <pilote.zip> <res://outils/…/pilote.gd> <dossier du rapport> [arguments du pilote…] |
 | `livraison/release.py` | release.py <étiquette> --zips <dossier> --sortie <dossier> [--depuis <étiquette d'avant>] : le dossier prêt à verser d'une release. |
 | `livraison/reserve.py` | reserve.py <projet> : ce que rien dans le jeu ne peut charger, dans les dossiers de reserve.txt. |
 | `livraison/test_copie.py` | ce que fabriquer.py met dans la copie d'export, sans Godot et sans rien exporter. |
