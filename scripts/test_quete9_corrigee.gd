@@ -9,7 +9,7 @@ extends SceneTree
 ## 2. « armee » : l'armée du tumulus levée, tous abattus par /kill, le corps du premier déjà
 ##    parti : l'étape finit. Sa consigne dit quoi faire, avec un repère, sans point cardinal.
 ## 3. « mort » : le héros tombe sous l'armée et revient au départ, loin : ce n'est pas une
-##    fuite, l'étape reste ; tout recommence quand il revient à la butte et en ressort.
+##    fuite, l'étape reste ; tout recommence quand il revient au repère du but.
 ## Sur la vraie carte d'essai. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -235,8 +235,11 @@ func _tester_armee() -> void:
 	var debut := _lignes.size()
 	# Un héros tué par les gardes revient au départ, loin de la butte : l'étape finirait par la fuite.
 	_joueur.get_node("CombatJoueur").intouchable = true
-	# Dehors : ils se lèvent.
-	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
+	# Dehors, arrêté deux mètres avant le repère du but en venant de la butte : ils se lèvent.
+	var du_milieu := Vector2(float(repere[0]) - _lieu.global_position.x, float(repere[2]) - _lieu.global_position.z)
+	du_milieu = du_milieu.limit_length(du_milieu.length() - 2.0)
+	_poser_au_monde(_lieu.global_position.x + du_milieu.x, _lieu.global_position.z + du_milieu.y)
+	print("   le héros s'arrête à %.1f m du milieu, le repère à %.1f m" % [distance_au_tumulus(), du_milieu.length() + 2.0])
 	_verifier(await _attendre(func() -> bool: return _a_vu("l'armée du tumulus se réveille"), 10.0), "dehors, l'armée se réveille")
 	var nombre: int = etape.get("leves", []).size()
 	_verifier(await _attendre(func() -> bool: return _lignes.filter(func(t: String) -> bool: return t.contains("sort de terre")).size() == nombre, 40.0),
@@ -330,13 +333,14 @@ func _tester_mort() -> void:
 	_verifier(not apres.any(func(t: String) -> bool: return t.contains("le héros a fui")), "rien au journal ne dit qu'il a fui")
 	_verifier(apres.any(func(t: String) -> bool: return t.contains("le héros est tombé, tout recommence")), "au journal : tombé, tout recommence")
 	_verifier(_leves_debout().is_empty(), "ceux qui restaient debout sont repartis sous terre (%d)" % _leves_debout().size())
-	# Loin, il ne réveille rien ; revenu à la butte puis ressorti, l'armée se relève.
+	# Loin, il ne réveille rien ; revenu du départ jusqu'au repère du but, sans entrer dans la
+	# butte, l'armée se relève.
 	var leves_avant := _lignes.filter(func(t: String) -> bool: return t.contains("l'armée du tumulus se réveille")).size()
-	await _face_au_roi()
-	_verifier(await _attendre(func() -> bool: return _a_vu("le héros est à la butte"), 5.0), "revenu à la butte : au journal")
-	_poser_au_monde(_lieu.global_position.x + 30.0, _lieu.global_position.z + 10.0)
+	var repere: Array = _histoire.deroulement.etape_en_cours()["lieu"]
+	_poser_au_monde(float(repere[0]), float(repere[2]))
+	_verifier(await _attendre(func() -> bool: return _a_vu("le héros est à la butte"), 5.0), "revenu au repère, à %.1f m : au journal" % distance_au_tumulus())
 	_verifier(await _attendre(func() -> bool: return _lignes.filter(func(t: String) -> bool: return t.contains("l'armée du tumulus se réveille")).size() > leves_avant, 10.0),
-		"ressorti, l'armée se relève")
+		"arrêté au repère, l'armée se relève")
 	# Vivant, s'enfuir finit l'étape, comme avant.
 	_poser_au_monde(_lieu.global_position.x + 120.0, _lieu.global_position.z + 10.0)
 	_verifier(await _attendre(func() -> bool: return _etape() == "retour", 5.0) and _a_vu("passage : armée réveillée, le héros a fui"),

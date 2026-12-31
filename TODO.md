@@ -4,13 +4,16 @@ Les questions de game design sont dans les [issues](https://github.com/Chakapif/
 
 ## Petits défauts connus
 
-Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai sauf mention, liste du 31/12, version d.
+Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai sauf mention, liste du 31/12, version e.
 
 - [ ] Vie maximale : une partie de la version c (niveau 60, 20 talents) rouverte sur la carte d'essai passe de 7 200 à 8 280 (essai 038185) ; pas reproduit avec une partie écrite par main (test_talents_rouverts, toutes les cartes, avec et sans bisou). Pistes : la part d'un bisou écrite dans points_de_vie_max, ou 900 points de vie d'équipement (8 280 / 1,2 − 7 200 / 1,2) comptés seulement à la réouverture
 - [ ] Quête 5 : le navire fantôme glisse sur l'herbe et traverse six arbres et un rocher ; il lui manque une mer
 - [ ] Changer de carte arrête l'image plusieurs secondes, jusqu'à 18 au retour du grand siège
 - [ ] Une vague ou les dragons peuvent arriver au milieu d'une scène de l'histoire (quêtes 4, 6, 7 et 13)
 - [ ] Quête 13 : le combat contre Cethiel peut durer dix minutes, cinq sont voulues
+- [ ] Quête 8 : dans la cour de Garm, le repère montre encore les ruines au lieu de Garm
+- [ ] Église noire : la pluie tombe dans la nef, à travers le toit
+- [ ] Début de l'histoire : deux titres s'écrivent l'un sur l'autre
 - [ ] La longue-vue en main range l'arme : on ne peut plus attaquer, et rien ne le dit (V la range)
 - [ ] Métiers : cinq os tombent par terre comme une image plate
 - [ ] Fin de la quête 1 : un clic droit sur Maëlle pendant qu'elle marche n'a rien fait, une fois
@@ -18,11 +21,13 @@ Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai s
 - [ ] Combat final : l'orbe du Sorcier est coupé à plat par le sol
 - [ ] Muraille : un ou deux pans écroulés à faire, avec une vraie pièce cassée
 - [ ] Îles volantes : les gardiens tombent trop vite au bâton et trop lentement à l'épée au niveau 1 ; monter les six îles prend un peu trop longtemps
+- [ ] Roi du tumulus : son coup « fendre » enlève 42 % de la vie au lieu de 45
+- [ ] Dragons : pendant leur duel, Vorndrak est parfois caché par le décor
+- [ ] Arène de la galerie : un poste d'ennemis est trop près de la gare
 - [ ] Combat final, le Griffon : un joueur maladroit gagne trop souvent
 - [ ] Château : un ennemi se coince devant le donjon
 - [ ] Le héros bute encore sur 24 petits obstacles en courant, dont trois rochers vers (17 ; -116) et (11 ; -132), et cinq rebords vers (-100 ; -104)
 - [ ] Chez Gaspard : dix-neuf articles, il faut faire défiler la fenêtre
-- [ ] Vie maximale : un talent de vie ne compte qu'une fois la partie rouverte
 - [ ] Nécromancien : rester dans sa zone coûte moins de vie que prévu
 - [ ] Coffre personnel : le couvercle s'ouvre moins que prévu
 - [ ] Nourriture : ses cinq images sont des dessins simples, à remplacer

@@ -10,11 +10,11 @@ La pré-alpha est finie quand ces cinq points sont vrais en même temps, dans la
 | 4 | Rien ne se perd par notre faute : partie, objets, sorts, talents, quête en cours. | La partie est fermée puis rouverte à chaque quête, et comparée. |
 | 5 | Il ne reste rien de style dessin animé : ni modèle, ni image, même petite. | Une relecture en images, lieu par lieu et fenêtre par fenêtre. |
 
-## Plus de nouveau contenu
+## Plus d'idée nouvelle
 
-Après la version e du 31 décembre, la pré-alpha ne reçoit plus de nouveau contenu. Y entrent encore les réparations, et ce qui aide à remplir les cinq points. Toute nouvelle idée va dans l'alpha, sur une nouvelle carte.
+Après la version e du 31 décembre, la pré-alpha ne reçoit plus d'idée nouvelle. Tout ce qui est déjà commencé se termine et y entre, et on peut l'atteindre en jouant, sans taper de commande. Y entrent aussi les réparations, et ce qui aide à remplir les cinq points. Une idée dont rien n'existe encore va dans l'alpha, sur une nouvelle carte.
 
-Les corrections continuent d'entrer dans `main` au fur et à mesure : c'est le contenu qui s'arrête, pas le travail.
+Les corrections continuent d'entrer dans `main` au fur et à mesure : ce sont les idées nouvelles qui s'arrêtent, pas le travail.
 
 ## Où on en est
 

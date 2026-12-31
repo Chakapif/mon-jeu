@@ -1,0 +1,17 @@
+L'éléphant d'Afrique (elephant_afrique.glb et les images elephant_afrique_*.webp)
+Licence de ces fichiers : Creative Commons Attribution 4.0 (CC-BY 4.0), http://creativecommons.org/licenses/by/4.0/
+Elle ne concerne que ce dossier, pas le code du jeu.
+
+This work is based on "African Elephant Bull - Rigged & Animated"
+(https://sketchfab.com/3d-models/african-elephant-bull-rigged-animated-436483857ce84c77bd0f6c76fb3d4d2d)
+by Animal Animator (https://sketchfab.com/animalanimator) licensed under CC-BY-4.0
+(http://creativecommons.org/licenses/by/4.0/)
+L'auteur demande aussi ces deux liens : https://animalanimator.com
+et https://animalanimator.com/the-ultimate-african-elephant-for-animal-animators/
+
+Crédit obligatoire, aussi dans le jeu distribué.
+
+Modifications (outils/elephant/alleger_elephant.py) : mis à sa vraie taille, peau allégée de 77 768 à
+40 000 triangles, yeux réunis et allégés, une copie très allégée de la peau ajoutée pour les ombres ;
+os, gestes, morceaux et matières renommés ; images réduites (8192 et 4096 à 2048, 1024 et 512) et
+mises en WebP. Forme, peau et gestes ne sont pas retouchés.

@@ -111,6 +111,8 @@ func _premiere() -> String:
 
 
 func _actualiser() -> void:
+	if not is_inside_tree():  # demandé juste avant de quitter la carte
+		return
 	var debug := get_node("/root/Debug")
 	var premiere := true
 	for ancienne in _lignes.get_children():
