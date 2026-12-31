@@ -122,10 +122,10 @@ func _verifier_le_lieu() -> void:
 		and not Catalogue.systeme_actif("histoire") and not Catalogue.systeme_actif("tout_perdu_a_la_mort"),
 		"longue-vue allumée ; gare, vagues, histoire et partie perdue à la mort éteintes")
 	_verifier(get_nodes_in_group("prechauffage").is_empty(), "aucun écran « Chargement… »")
-	var forme: BoxShape3D = _carte.get_node("Terrain/Sol/Collision").shape
+	var forme := _carte.get_node("Terrain/Sol/Collision").shape as WorldBoundaryShape3D
 	var dessin: PlaneMesh = _carte.get_node("Terrain/Sol/Mesh").mesh
-	_verifier(is_equal_approx(forme.size.x, _demi * 2.0) and is_equal_approx(forme.size.z, _demi * 2.0)
-		and dessin.size == Vector2(_demi * 2.0, _demi * 2.0), "sol de %d m × %d m, centré sur l'origine" % [forme.size.x, forme.size.z])
+	_verifier(forme != null and forme.plane == Plane(Vector3.UP, 0.0) and dessin.size == Vector2(_demi * 2.0, _demi * 2.0),
+		"sol de %d m × %d m, centré sur l'origine, sur un plan exact" % [dessin.size.x, dessin.size.y])
 	_verifier(get_nodes_in_group("ennemis").is_empty() and get_nodes_in_group("pnj_amicaux").is_empty()
 		and not _carte.has_node("Vagues") and not _carte.has_node("Gare"), "ni ennemi, ni habitant, ni vague, ni gare")
 	_verifier(not _carte.get_node("Minimap/ZoneMinimap/Cadre").visible, "la minicarte est éteinte")

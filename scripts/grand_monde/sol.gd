@@ -6,16 +6,18 @@ extends RefCounted
 ## collision, le bord (murs et voile), la bande sombre et le quadrillage du shader. Appelé par
 ## grand_monde.gd avant tout _ready : Terrain/Sol existe pour la longue-vue (longue_vue.gd).
 ##
-## Le sol est une seule pièce : un pavé de collision et un plan de 8 km. En simple précision, un
-## point à 4 096 m du centre est juste au millimètre près (2 puissance -11 m, environ 0,5 mm) :
-## aucun découpage n'est nécessaire pour la collision ni pour l'affichage, et une seule pièce
-## n'a aucune couture où buter. Le plan est quand même coupé en carrés d'environ CARRE_M pour
-## l'éclairage et la précision du dessin : de très grands triangles se dessinent mal de près.
+## Le sol est une seule pièce, sans couture où buter. En simple précision, un point à 4 096 m du
+## centre est juste à 0,5 mm près : rien à découper pour cela. La collision est un plan exact
+## (WorldBoundaryShape3D) et non un pavé : avec Godot Physics, un pavé de 8 km donnait des contacts
+## imprécis, et le héros s'enfonçait de la longueur d'accroche au sol (0,1 à 0,3 m) en se posant
+## ou contre un mur (test_grand_monde.gd). Le plan est infini : les murs du bord arrêtent tout.
+## Avec Jolt, ce plan serait borné (réglage world_boundary_shape_size) : à revoir si l'on change.
+## Le dessin est coupé en carrés d'environ CARRE_M, pour l'éclairage et la précision : de très
+## grands triangles se dessinent mal de près.
 
 const Calques := preload("res://scripts/calques.gd")
 const SHADER := preload("res://scripts/grand_monde/sol.gdshader")
 const CARRE_M := 128.0
-const EPAISSEUR_SOL_M := 2.0
 const EPAISSEUR_MUR_M := 2.0
 ## Les murs descendent sous le sol : un bas de mur au ras du sol repousserait le héros vers le bas.
 const PIED_MUR_M := 50.0
@@ -47,12 +49,9 @@ static func construire(carte: Node3D, fiche: Dictionary) -> void:
 	dessin.mesh = plan
 	sol.add_child(dessin)
 
-	var pave := BoxShape3D.new()
-	pave.size = Vector3(cote, EPAISSEUR_SOL_M, cote)
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
-	collision.shape = pave
-	collision.position.y = -EPAISSEUR_SOL_M / 2.0
+	collision.shape = WorldBoundaryShape3D.new()  # le plan y = 0, vers le haut
 	sol.add_child(collision)
 	_poser_le_bord(carte, cote, fiche["bord"])
 
