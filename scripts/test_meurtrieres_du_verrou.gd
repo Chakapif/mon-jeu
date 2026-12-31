@@ -103,7 +103,9 @@ func _lancer() -> void:
 		var oeil_lv: Vector3 = longue_vue._oeil() if longue_vue != null else Vector3.ZERO
 		var vue_lv := espace.intersect_ray(PhysicsRayQueryParameters3D.create(oeil_lv, cible.global_position + Vector3.UP,
 			Calques.DECOR | Calques.PERSONNAGES | Calques.ARBRES, [_heros.get_rid()]))
-		var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)
+		if cible.get("_joueur") == null:
+			cible.set("_joueur", _heros)
+		var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)  # ce que l'ennemi regarde avant de tirer
 		var ok := pas_bouge and refus == "" and touchee and retour.is_empty() and vu_d_en_face and not corps.is_empty() and not corps_ennemi.is_empty() \
 			and dans and camera.distance_to(_heros.global_position + Vector3.UP * 1.6 + vers * 0.9) < 0.05 and (longue_vue == null or not vue_lv.is_empty() and vue_lv["collider"] == cible)
 		if ok:

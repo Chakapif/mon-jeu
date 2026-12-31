@@ -223,7 +223,7 @@ static func _est_une_meurtriere(touche: Dictionary) -> bool:
 	if corps == null:
 		return false
 	var forme := corps.shape_owner_get_owner(corps.shape_find_owner(touche["shape"])) as Node
-	return forme != null and forme.name.begins_with("CollisionMeurtriere")
+	return forme != null and String(forme.name).contains("CollisionMeurtriere")  # au Verrou, les suivantes sont « @CollisionMeurtriere@… »
 
 
 # Une ligne au journal de partie à chaque fois qu'elle est montée.
