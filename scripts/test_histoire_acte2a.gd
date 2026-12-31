@@ -190,6 +190,7 @@ func _quete_8() -> void:
 	await _la_tombe_du_geant()
 	var dit := _parler("pnj_enchanteresse")
 	_verifier(dit.contains("neige") and _a_vu("\\[histoire\\] dit : melusine : "), "Mélusine parle de la porte sous la neige, au journal")
+	await _la_rune_laissee()
 	_verifier(_etape() == "ruines", "puis on part vers les ruines")
 	await _jusqu_a(func() -> bool: return current_scene.get_node_or_null("RuinesSousLaNeige") != null, 3.0)
 	var ruines := current_scene.get_node_or_null("RuinesSousLaNeige") as Node3D
@@ -254,6 +255,18 @@ func _la_tombe_du_geant() -> void:
 	_poser_le_heros(pres.x, pres.z)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "geant", 10.0), "aux pieds du géant, l'étape est faite (%s)" % _etape())
 	_verifier(_a_vu("\\[lieu\\] tombe_du_geant : étape « silence »") and _a_vu("dit :  : Les feux s'éteignent"), "au journal : le silence du géant, et ce qu'on voit")
+
+
+# La rune de Mélusine, laissée (en_chemin.gd) : le héros part vers le champ des morts sans rien
+# graver, l'histoire continue.
+func _la_rune_laissee() -> void:
+	_verifier(_etape() == "enchanter", "Mélusine propose une rune (%s)" % _etape())
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : melusine : Donne-moi une pièce"), 3.0), "au journal : ce qu'elle demande pour graver")
+	_poser_le_heros(-114.0, -20.0)
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "enchanter", 5.0), "parti sans rune, l'étape est laissée (%s)" % _etape())
+	_verifier(_a_vu("étape enchanter : laissé, l'histoire continue")
+		and str(root.get_node("Joueur").histoire.valeur("passe:08_le_chien_de_la_porte/enchanter")) == "laissé",
+		"au journal et dans la mémoire du monde : la rune laissée")
 
 
 # --- 9. Le roi sans couronne ---------------------------------------------------------------
