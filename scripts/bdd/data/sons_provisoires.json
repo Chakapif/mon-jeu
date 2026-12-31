@@ -371,10 +371,26 @@
 			"volume_db": 2,
 			"bus": "Voix"
 		},
-		"seigneur_draugr_ordre": {
+		"seigneur_draugr_ordre_1": {
 			"fichiers": [
-				"res://assets/sons/provisoires/seigneur_draugr_ordre_1.ogg",
-				"res://assets/sons/provisoires/seigneur_draugr_ordre_2.ogg",
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"bus": "Voix",
+			"portee": 80
+		},
+		"seigneur_draugr_ordre_2": {
+			"fichiers": [
+				"res://assets/sons/provisoires/seigneur_draugr_ordre_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"bus": "Voix",
+			"portee": 80
+		},
+		"seigneur_draugr_ordre_3": {
+			"fichiers": [
 				"res://assets/sons/provisoires/seigneur_draugr_ordre_3.ogg"
 			],
 			"provisoire": true,

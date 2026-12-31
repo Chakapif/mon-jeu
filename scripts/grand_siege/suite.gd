@@ -23,9 +23,6 @@ var seigneur: CharacterBody3D
 ## Pour un essai : la part de vie qu'il a encore en arrivant.
 var chef_entame := 1.0
 
-## Le seigneur donne ses ordres après le cor des morts, pour ne pas le couvrir.
-const ORDRE_APRES_LE_COR_S := 1.8
-
 var _regles: Dictionary
 var _feux: Array[Node3D] = []       # devant la grande salle : ce qu'il reste à sa porte
 var _entree_dans := 0.0
@@ -277,14 +274,6 @@ func _envoyer_le_seigneur() -> void:
 	seigneur.mort.connect(func() -> void: nuit.noter("le seigneur des morts est tombé"))
 	nuit.noter("le seigneur des morts entre")
 	nuit.son("cor_des_morts")
-	# Son provisoire : il donne ses ordres, une fois le cor passé.
-	nuit.get_tree().create_timer(ORDRE_APRES_LE_COR_S).timeout.connect(_donner_ses_ordres)
-
-
-func _donner_ses_ordres() -> void:
-	if is_instance_valid(seigneur) and seigneur.est_vivant():
-		nuit.son("ordre_du_seigneur", seigneur.global_position)
-		nuit.noter("le seigneur des morts donne ses ordres")
 
 
 # --- La salle et l'aube ----------------------------------------------------------------
