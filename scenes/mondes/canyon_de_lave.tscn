@@ -1,0 +1,190 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/monde/coulee_de_lave.gd" id="script"]
+[ext_resource type="Shader" path="res://assets/mondes_modeles/coulee_de_lave.gdshader" id="lave"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/roches/lave_couleur.webp" id="lc"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/roches/lave_relief.webp" id="lr"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/roches/lave_hauteur.webp" id="lh"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/falaise_fracturee.glb" id="r0"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/rochers_1.glb" id="r1"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/rochers_2.glb" id="r2"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/lave_fracturee.tres" id="m0"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/lave_rochers_1.tres" id="m1"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/lave_rochers_2.tres" id="m2"]
+
+[sub_resource type="FastNoiseLite" id="Bruit"]
+frequency = 0.02
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="Taches"]
+seamless = true
+width = 256
+height = 256
+noise = SubResource("Bruit")
+
+[sub_resource type="ShaderMaterial" id="Lave"]
+shader = ExtResource("lave")
+shader_parameter/croute = ExtResource("lc")
+shader_parameter/croute_relief = ExtResource("lr")
+shader_parameter/croute_hauteur = ExtResource("lh")
+shader_parameter/bruit = SubResource("Taches")
+
+[sub_resource type="Gradient" id="Refroidir"]
+colors = PackedColorArray(1, 0.62, 0.2, 1, 0.9, 0.2, 0.04, 0)
+
+[sub_resource type="GradientTexture1D" id="Couleur"]
+gradient = SubResource("Refroidir")
+
+[sub_resource type="StandardMaterial3D" id="Point"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+transparency = 1
+blend_mode = 1
+billboard_mode = 3
+albedo_color = Color(2.4, 1.6, 1, 1)
+
+[sub_resource type="QuadMesh" id="Braise"]
+material = SubResource("Point")
+size = Vector2(0.07, 0.07)
+
+[sub_resource type="ParticleProcessMaterial" id="Envol"]
+emission_shape = 3
+emission_box_extents = Vector3(7, 0.3, 48)
+direction = Vector3(0, 1, 0)
+spread = 35.0
+initial_velocity_min = 0.6
+initial_velocity_max = 2.2
+gravity = Vector3(0, 0.25, 0)
+turbulence_enabled = true
+turbulence_noise_strength = 1.5
+color_ramp = SubResource("Couleur")
+
+[node name="CanyonDeLave" type="Node3D"]
+script = ExtResource("script")
+cours = PackedVector4Array(11.00, 7.31, 62.00, 4.50, 11.14, 6.89, 59.91, 4.76, 11.29, 6.34, 57.87, 5.04, 11.45, 5.75, 55.84, 5.32, 11.60, 5.26, 53.81, 5.59, 11.74, 4.91, 51.74, 5.86, 11.86, 4.62, 49.60, 6.11, 11.95, 4.30, 47.36, 6.32, 12.00, 3.95, 45.00, 6.50, 12.00, 3.72, 43.19, 6.61, 11.97, 3.50, 41.30, 6.70, 11.91, 3.22, 39.36, 6.77, 11.83, 2.90, 37.37, 6.83, 11.75, 2.55, 35.34, 6.89, 11.65, 2.14, 33.28, 6.92, 11.57, 1.72, 31.21, 6.95, 11.49, 1.34, 29.14, 6.98, 11.43, 0.99, 27.07, 6.99, 11.40, 0.67, 25.02, 7.00, 11.40, 0.41, 23.00, 7.00, 11.44, 0.21, 21.00, 6.99, 11.51, 0.05, 19.00, 6.96, 11.61, -0.09, 17.00, 6.91, 11.72, -0.20, 15.00, 6.85, 11.85, -0.28, 13.00, 6.78, 11.98, -0.33, 11.00, 6.72, 12.10, -0.36, 9.00, 6.65, 12.21, -0.39, 7.00, 6.59, 12.31, -0.40, 5.00, 6.54, 12.37, -0.40, 3.00, 6.51, 12.40, -0.37, 1.00, 6.50, 12.39, -0.35, -1.00, 6.51, 12.35, -0.32, -3.00, 6.54, 12.27, -0.28, -5.00, 6.59, 12.18, -0.25, -7.00, 6.65, 12.08, -0.22, -9.00, 6.72, 11.97, -0.21, -11.00, 6.78, 11.86, -0.21, -13.00, 6.85, 11.77, -0.22, -15.00, 6.91, 11.68, -0.24, -17.00, 6.96, 11.63, -0.27, -19.00, 6.99, 11.60, -0.33, -21.00, 7.00, 11.60, -0.39, -23.01, 6.99, 11.61, -0.44, -25.04, 6.96, 11.64, -0.45, -27.08, 6.92, 11.69, -0.43, -29.13, 6.87, 11.74, -0.40, -31.17, 6.81, 11.80, -0.37, -33.20, 6.75, 11.87, -0.34, -35.22, 6.69, 11.95, -0.32, -37.22, 6.63, 12.03, -0.28, -39.18, 6.57, 12.11, -0.25, -41.11, 6.53, 12.20, -0.23, -43.00, 6.50, 12.29, -0.24, -45.25, 6.48, 12.34, -0.27, -47.44, 6.46, 12.39, -0.28, -49.59, 6.44, 12.44, -0.26, -51.71, 6.44, 12.53, -0.24, -53.79, 6.44, 12.66, -0.21, -55.85, 6.44, 12.85, -0.21, -57.90, 6.46, 13.12, -0.22, -59.95, 6.48, 13.50, -0.25, -62.00, 6.50, 13.99, -0.29, -64.03, 6.53, 14.57, -0.33, -66.03, 6.57, 15.23, -0.38, -68.00, 6.61, 15.95, -0.43, -69.96, 6.66, 16.72, -0.55, -71.92, 6.72, 17.53, -0.73, -73.89, 6.78, 18.35, -0.92, -75.88, 6.85, 19.18, -1.13, -77.92, 6.92, 20.00, -1.34, -80.00, 7.00, 20.74, -1.54, -81.92, 7.08, 21.50, -1.74, -83.87, 7.17, 22.29, -1.98, -85.85, 7.26, 23.09, -2.23, -87.86, 7.36, 23.91, -2.51, -89.88, 7.47, 24.73, -2.81, -91.90, 7.58, 25.55, -3.12, -93.94, 7.68, 26.38, -3.42, -95.97, 7.79, 27.19, -3.71, -97.99, 7.90, 28.00, -4.01, -100.00, 8.00)
+lave = SubResource("Lave")
+
+[node name="Roche1" parent="." instance=ExtResource("r0")]
+transform = Transform3D(0.02792, 0, 0.79951, 0, 0.8, 0, -0.79951, 0, 0.02792, -11.00, -1.37, 30.00)
+
+[node name="Roche" parent="Roche1"]
+material_override = ExtResource("m0")
+
+[node name="Roche2" parent="." instance=ExtResource("r0")]
+transform = Transform3D(-0.097495, 0, 0.79404, 0, 0.86, 0, -0.79404, 0, -0.097495, -11.60, -1.59, 1.00)
+
+[node name="Roche" parent="Roche2"]
+material_override = ExtResource("m0")
+
+[node name="Roche3" parent="." instance=ExtResource("r0")]
+transform = Transform3D(0.034899, 0, -0.99939, 0, 1, 0, 0.99939, 0, 0.034899, 28.80, -1.47, 25.00)
+
+[node name="Roche" parent="Roche3"]
+material_override = ExtResource("m0")
+
+[node name="Roche4" parent="." instance=ExtResource("r0")]
+transform = Transform3D(-0.11578, 0, -0.94292, 0, 1.05, 0, 0.94292, 0, -0.11578, 29.60, -2.42, -11.00)
+
+[node name="Roche" parent="Roche4"]
+material_override = ExtResource("m0")
+
+[node name="Roche5" parent="." instance=ExtResource("r0")]
+transform = Transform3D(0.066269, 0, -0.94769, 0, 0.95, 0, 0.94769, 0, 0.066269, 29.00, -1.83, -46.00)
+
+[node name="Roche" parent="Roche5"]
+material_override = ExtResource("m0")
+
+[node name="Roche6" parent="." instance=ExtResource("r1")]
+transform = Transform3D(0.30971, 0.028091, 0.84456, 0.047038, 0.89753, -0.047102, -0.84372, 0.06035, 0.3074, -4.90, -0.30, 16.00)
+
+[node name="Roche" parent="Roche6"]
+material_override = ExtResource("m1")
+
+[node name="Roche7" parent="." instance=ExtResource("r2")]
+transform = Transform3D(-0.29021, 0.10295, 1.6719, 0.088849, 1.6953, -0.088971, -1.6727, 0.072191, -0.2948, 20.60, 2.12, 30.00)
+
+[node name="Roche" parent="Roche7"]
+material_override = ExtResource("m2")
+
+[node name="Roche8" parent="." instance=ExtResource("r1")]
+transform = Transform3D(-1.5029, 0.050087, -0.54648, 0.083623, 1.5956, -0.083738, 0.54236, -0.10722, -1.5014, 21.00, -1.12, 3.00)
+
+[node name="Roche" parent="Roche8"]
+material_override = ExtResource("m1")
+
+[node name="Roche9" parent="." instance=ExtResource("r1")]
+transform = Transform3D(1.5029, -0.050087, 0.54648, 0.083623, 1.5956, -0.083738, -0.54236, 0.10722, 1.5014, 20.60, -1.09, -24.00)
+
+[node name="Roche" parent="Roche9"]
+material_override = ExtResource("m1")
+
+[node name="Roche10" parent="." instance=ExtResource("r2")]
+transform = Transform3D(1.9679, -0.084931, 0.34682, 0.10453, 1.9945, -0.10467, -0.34143, 0.12112, 1.9669, 12.00, 6.66, 60.00)
+
+[node name="Roche" parent="Roche10"]
+material_override = ExtResource("m2")
+
+[node name="Roche11" parent="." instance=ExtResource("r1")]
+transform = Transform3D(-1.3738, 0.13264, 1.1554, 0.094076, 1.7951, -0.094205, -1.1592, -0.011512, -1.377, 9.00, 6.38, 62.00)
+
+[node name="Roche" parent="Roche11"]
+material_override = ExtResource("m1")
+
+[node name="Lueur1" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 6.7, 42)
+light_color = Color(1, 0.4, 0.13, 1)
+light_energy = 4.0
+omni_range = 26.0
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 30.0
+
+[node name="Lueur2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 3.1, 18)
+light_color = Color(1, 0.4, 0.13, 1)
+light_energy = 6.0
+omni_range = 30.0
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 30.0
+
+[node name="Lueur3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 2.9, -10)
+light_color = Color(1, 0.4, 0.13, 1)
+light_energy = 7.0
+omni_range = 32.0
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 30.0
+
+[node name="Lueur4" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.1, 2.9, -40)
+light_color = Color(1, 0.4, 0.13, 1)
+light_energy = 7.0
+omni_range = 34.0
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 30.0
+
+[node name="Braises" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -0.1, 0)
+cast_shadow = 0
+amount = 160
+lifetime = 5.0
+preprocess = 5.0
+visibility_range_end = 150.0
+visibility_aabb = AABB(-16, -2, -58, 32, 20, 116)
+process_material = SubResource("Envol")
+draw_pass_1 = SubResource("Braise")
+
+[editable path="Roche1"]
+[editable path="Roche2"]
+[editable path="Roche3"]
+[editable path="Roche4"]
+[editable path="Roche5"]
+[editable path="Roche6"]
+[editable path="Roche7"]
+[editable path="Roche8"]
+[editable path="Roche9"]
+[editable path="Roche10"]
+[editable path="Roche11"]

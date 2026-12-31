@@ -97,7 +97,8 @@ def base(rot, t):
 	return y @ x @ z * t
 
 
-def scene(lieu):
+def hauteurs():
+	"""La hauteur du sol de la carte du Nord en (x, z), lue dans son relief."""
 	monde = json.load(open("scripts/bdd/data/mondes/nord/monde.json"))["terrain"]
 	h = lire_relief("assets/mondes/nord/relief.exr")
 	x0, z0, pas = monde["centre"][0] - monde["cote_m"] / 2, monde["centre"][1] - monde["cote_m"] / 2, monde["pas_m"]
@@ -106,6 +107,11 @@ def scene(lieu):
 		a, b = int(i), int(j)
 		u, w = i - a, j - b
 		return float(h[a, b] * (1 - u) * (1 - w) + h[a + 1, b] * u * (1 - w) + h[a, b + 1] * (1 - u) * w + h[a + 1, b + 1] * u * w)
+	return H
+
+
+def scene(lieu):
+	H = hauteurs()
 	t = math.radians(lieu["cap_deg"])
 	def monde_xz(x, z):  # comme Godot : rotation_degrees.y = cap
 		return lieu["x"] + x * math.cos(t) + z * math.sin(t), lieu["z"] - x * math.sin(t) + z * math.cos(t)

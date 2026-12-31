@@ -15,3 +15,5 @@
 | `roches/rochers_1*`, `roches/rochers_2*` | https://polyhaven.com/a/rock_moss_set_01 et https://polyhaven.com/a/rock_moss_set_02 (Poly Haven, CC0), allégés |
 | `roches/tronc_mort*` | https://polyhaven.com/a/dead_tree_trunk_02 (Poly Haven, CC0), allégé |
 | `roches/neige_*.tres`, `roche_scan.gdshader`, `poudre_de_neige.gdshader` | faits ici (`outils/mondes/col_enneige.py`) : la roche scannée, son grain de près, la neige sur ce qui regarde le ciel ; la neige au vent |
+| `roches/lave_couleur.webp`, `lave_relief.webp`, `lave_hauteur.webp` | « Lava001 », https://ambientcg.com/a/Lava001 (Lennart Demes, ambientCG, CC0), réduites |
+| `roches/lave_*.tres`, `coulee_de_lave.gdshader` | faits ici (`outils/mondes/canyon_de_lave.py`) : les roches brûlées, la cendre dessus ; la coulée, croûte et fissures en fusion |

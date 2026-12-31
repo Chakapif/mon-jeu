@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/mondes_modeles/roche_scan.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/falaise_fracturee_couleur.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/falaise_fracturee_relief.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/matieres/roche_sombre.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/matieres/roche_sombre_relief.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/matieres/terre.webp" id="6"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/couleur = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/teinte = Vector3(0.29, 0.302, 0.283)
+shader_parameter/rugosite = 0.92
+shader_parameter/grain = ExtResource("4")
+shader_parameter/grain_relief = ExtResource("5")
+shader_parameter/grain_moyenne = Vector3(0.0345, 0.0351, 0.0313)
+shader_parameter/grain_m = 4.0
+shader_parameter/grain_force = 0.65
+shader_parameter/couche = ExtResource("6")
+shader_parameter/couche_teinte = Vector3(0.12, 0.115, 0.12)
+shader_parameter/couche_m = 4.0
+shader_parameter/couche_seuil = 0.86
+shader_parameter/couche_douceur = 0.12
