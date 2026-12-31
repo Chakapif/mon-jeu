@@ -24,6 +24,8 @@ const DE_LOIN_M := 8.0        # les coups de Benkei portent à quatre mètres, s
 const BORD_M := 1.9           # les rambardes du pont
 const BOUT_M := 13.5
 const SANS_PORTE_S := 25.0
+const PORTE_Z := 54.0         # la porte au fil au sud, celle de la mer au nord (test_monde_labyrinthe.gd)
+const PARVIS_Z := -60.0
 
 var echec := ""
 
@@ -371,7 +373,10 @@ func _contre_talos(monde: Node3D, delta: float) -> void:
 	var ici := _plan(monde, _joueur.global_position)
 	if _duel.etat == _duel.Etat.ATTEND:
 		_dire("il traverse le labyrinthe jusqu'au parvis")
-		_marcher(_duel.global_position, 2.0, delta)
+		if ici.y > PARVIS_Z:
+			_traverser_le_labyrinthe(monde, ici, delta)
+		else:
+			_marcher(_duel.global_position, 2.0, delta)
 		return
 	_dire("le duel du parvis")
 	if _duel.etat == _duel.Etat.MORT:
@@ -397,6 +402,33 @@ func _contre_talos(monde: Node3D, delta: float) -> void:
 	else:
 		_mains.arreter()
 	_tirer(_duel.cible)
+
+
+# De case en case, par les passages ouverts en ce moment (murs.gd, trajet : les murs bougent toutes
+# les vingt-quatre secondes, il refait sa route à chaque pas). D'abord au milieu de sa case : il ne
+# coupe pas le coin d'un pilier. La porte au sud, la sortie au nord, vers la mer.
+func _traverser_le_labyrinthe(monde: Node3D, ici: Vector2, delta: float) -> void:
+	var murs: Node = monde.get("murs")
+	if murs == null:
+		_marcher(_duel.global_position, 2.0, delta)
+		return
+	var case: int = murs.case_de(ici.x, ici.y)
+	var but := Vector2(0.0, PORTE_Z) if ici.y > 0.0 else Vector2(0.0, PARVIS_Z - 6.0)
+	if case >= 0:
+		var route: Array = murs.trajet(case, murs.case_de(0.0, -PORTE_Z))
+		if route.is_empty():
+			_mains.arreter()  # enfermé : les murs rebougeront
+			return
+		but = Vector2(0.0, PARVIS_Z - 6.0) if route.size() == 1 else murs.milieu(route[1])
+		var coeur: Vector2 = murs.milieu(case)
+		var axe := (but - coeur).normalized()
+		if absf(axe.cross(ici - coeur)) > 1.2:
+			but = coeur + axe * clampf(axe.dot(ici - coeur), 0.0, 3.0)
+	var la := monde.to_global(Vector3(but.x, monde.to_local(_joueur.global_position).y, but.y))
+	var vers := (la - _joueur.global_position) * Vector3(1, 0, 1)
+	_mains.tourner_vers(la)
+	_mains.courir(vers)
+	_debloquer(vers, delta)
 
 
 func _repondre_a_talos(monde: Node3D, ici: Vector2) -> bool:
