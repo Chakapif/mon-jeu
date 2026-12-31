@@ -123,7 +123,7 @@
 
 		{"genre": "voyage", "id": "nage", "nom": "Nager, plonger", "acces": "depart", "couvre": ["systeme:nage", "systeme:plongeon"], "quete": "", "etat": "partout", "etape": ""},
 		{"genre": "voyage", "id": "planeur", "nom": "Le planeur (du tremplin, du toit du donjon)", "acces": "pied", "couvre": ["systeme:vol_naturel"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
-		{"genre": "voyage", "id": "vol_longue_vue", "nom": "Voler avec la longue-vue", "acces": "marchand", "couvre": [], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+		{"genre": "voyage", "id": "vol_longue_vue", "nom": "Le vol à la longue-vue", "acces": "marchand", "couvre": [], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "voyage", "id": "train", "nom": "Le train vers la carte de jeu", "acces": "pied", "couvre": [], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "voyage", "id": "portails_de_morvan", "nom": "Les portails de Morvan", "acces": "quete:12", "couvre": ["histoire:12_le_visiteur"], "quete": 12, "etat": "dans l'histoire", "etape": ""},
 		{"genre": "voyage", "id": "porte_du_nord", "nom": "La porte du Nord, vers les terres du Nord", "acces": "pied", "couvre": [], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
@@ -176,7 +176,7 @@
 		{"chose": "Le pont entier à poser ; photos du pic et du volcan", "etat": "presque", "detail": "Pic et volcan : dans main (50d0e17235). Le pont entier : « prêt à poser » sur chantier-train-d9, pas posé. Une demi-heure."},
 		{"chose": "La gorge, la caverne, la côte", "etat": "pas commencé", "detail": "Des images trouvées, aucune scène."},
 		{"chose": "La caverne au lac, le canyon de lave, le col enneigé", "etat": "pas commencé", "detail": "Brouillons mis à l'abri sur chantier-paysages-nord-brouillons (un commit, 53 fichiers), sans scène posée ni essai."},
-		{"chose": "Des ennemis qui attaquent ou défendent un point", "etat": "presque", "detail": "Les champs des morts sont dans main ; le camp de l'ouest (#904, fermé, éteint, pas testé) tient un point avec guetteurs, chef et coffre. Le reste : pas commencé."},
+		{"chose": "Des escouades autour d'un point à tenir", "etat": "presque", "detail": "Les champs des morts sont dans main ; le camp de l'ouest (#904, fermé, éteint, pas testé) tient un point avec guetteurs, chef et coffre. Le reste : pas commencé."},
 		{"chose": "Orages, voleur, infernal, météorites et siège dans l'horloge du monde", "etat": "pas commencé", "detail": "L'horloge de main ne mène que les vagues, les dragons et le navire."},
 		{"chose": "Les traces du Vide (veines noires par paliers)", "etat": "pas commencé", "detail": "Écrites seulement dans le carnet du monde."},
 		{"chose": "Les murmures", "etat": "pas commencé", "detail": "Aucune branche."},

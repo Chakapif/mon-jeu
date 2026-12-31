@@ -170,7 +170,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Nager, plonger |  | partout | dès la partie neuve |  |
 | Le planeur (du tremplin, du toit du donjon) |  | à mettre dans l'histoire | à pied |  |
-| Voler avec la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
+| Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu |  | à mettre dans l'histoire | à pied |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
 | La porte du Nord, vers les terres du Nord |  | à mettre dans l'histoire | à pied |  |
@@ -232,7 +232,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le pont entier à poser ; photos du pic et du volcan | presque | Pic et volcan : dans main (50d0e17235). Le pont entier : « prêt à poser » sur chantier-train-d9, pas posé. Une demi-heure. |
 | La gorge, la caverne, la côte | pas commencé | Des images trouvées, aucune scène. |
 | La caverne au lac, le canyon de lave, le col enneigé | pas commencé | Brouillons mis à l'abri sur chantier-paysages-nord-brouillons (un commit, 53 fichiers), sans scène posée ni essai. |
-| Des ennemis qui attaquent ou défendent un point | presque | Les champs des morts sont dans main ; le camp de l'ouest (#904, fermé, éteint, pas testé) tient un point avec guetteurs, chef et coffre. Le reste : pas commencé. |
+| Des escouades autour d'un point à tenir | presque | Les champs des morts sont dans main ; le camp de l'ouest (#904, fermé, éteint, pas testé) tient un point avec guetteurs, chef et coffre. Le reste : pas commencé. |
 | Orages, voleur, infernal, météorites et siège dans l'horloge du monde | pas commencé | L'horloge de main ne mène que les vagues, les dragons et le navire. |
 | Les traces du Vide (veines noires par paliers) | pas commencé | Écrites seulement dans le carnet du monde. |
 | Les murmures | pas commencé | Aucune branche. |
