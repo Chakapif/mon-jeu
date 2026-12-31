@@ -273,6 +273,8 @@ func _village() -> void:
 	_cacher_l_interface()
 	for noeud: Node in root.find_children("*", "Node3D", true, false):
 		if noeud.get_script() != null and noeud.get_script().resource_path.ends_with("village_vide.gd"):
+			noeud.call("_montrer_le_decor", true)  # même si la quête ne se joue pas encore
+			await _images(30)
 			for table: Node3D in noeud.get("tables"):
 				var ici := table.global_position + Vector3(0, 0.8, 0)
 				await _photo_de("village-" + str(table.name), ici + table.global_basis.z * 1.6 + Vector3(0, 0.9, 0), ici)
