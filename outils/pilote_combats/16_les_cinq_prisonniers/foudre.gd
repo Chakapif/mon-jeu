@@ -22,6 +22,11 @@ const LENTS := ["foudre", "boule_de_feu"]
 const RAPIDES := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]
 ## Sous une zone rouge, il en sort quand il lui reste moins que cela.
 const SORT_S := 1.8
+var _coince_ici := Vector3.INF
+var _coince_a := 0.0
+var _coince_vu := -10.0
+var _coince := 0
+var _echiquier_note := -100.0
 const FIN_D_EXAMEN_S := 0.4  # entre la fin d'une incantation et le coup, avec une marge
 const DASH_M := 6.4
 const ANTICIPE_S := 1.8
@@ -137,7 +142,29 @@ func aller_vers(point: Vector3, pres := 0.6) -> bool:
 		return true
 	_mains.tourner_vers_cap(atan2(vers.x, vers.z))
 	_mains.courir(vers)
+	_debloquer(vers, point)
 	return false
+
+
+# Une seconde à pousser sans avancer (un pylône, un rebord) : un pas de côté, puis un saut.
+func _debloquer(vers: Vector3, but: Vector3) -> void:
+	var ici := _joueur.global_position
+	if _coince_ici == Vector3.INF or ici.distance_to(_coince_ici) > 0.4 or _temps - _coince_vu > 0.3:
+		_coince_ici = ici
+		_coince_a = _temps
+	_coince_vu = _temps
+	var depuis := _temps - _coince_a
+	if depuis < 1.0:
+		return
+	if depuis < 1.5:
+		_mains.courir(vers.cross(Vector3.UP) * (1.0 if _coince % 2 == 0 else -1.0))
+		return
+	_coince += 1
+	_coince_a = _temps
+	_sauter()
+	if _coince <= 5 or _coince % 20 == 0:
+		_mains.noter("foudre : coincé en (%.1f, %.1f), vers (%.1f, %.1f), %s" % [ici.x, ici.z, but.x, but.z,
+			"passage %s" % _p.phase.passage.name if _p.phase != null and _p.rang == 1 and _p.phase.passage != null else "rang %d" % _p.rang])
 
 
 # Un appui ne compte qu'au pas d'après : les mains le gardent quelques images.
@@ -240,7 +267,7 @@ func _esquiver_vers(but: Vector3, poursuivants: Array = []) -> void:
 			choix = sens
 	_sens = choix
 	if choix == Vector3.ZERO:
-		tenir("avancer", false)
+		_mains.arreter()
 	else:
 		aller_vers(ici + choix * minf(5.0, maxf(vers.length(), 0.3)) if choix == devant else ici + choix * 5.0, 0.2)
 
@@ -606,6 +633,9 @@ func _suivre_l_echiquier(passage: Node3D) -> void:
 			_vus.erase([passage, rang, true])
 		if _joueur.is_on_floor():
 			aller_vers(ici, 0.4)
+		if _temps - _echiquier_note > 10.0:
+			_echiquier_note = _temps
+			_mains.noter("foudre, échiquier : il attend la dalle %d sur %d, à %.1f m de sa place" % [rang, passage.dalles.size(), Formes.a_plat(_joueur.global_position, ici)])
 		return
 	var la: Vector3 = passage.place(rang)
 	aller_vers(la, 0.3)
