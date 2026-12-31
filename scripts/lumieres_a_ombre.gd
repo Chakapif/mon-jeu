@@ -32,7 +32,8 @@ static func regler(lumiere: Light3D, ou: String) -> void:
 		lumiere.distance_fade_begin = loin
 		lumiere.distance_fade_length = float(r.get("fondu_m", 5.0))
 		lumiere.distance_fade_shadow = minf(float(r.get("ombre_m", loin)), loin)
-	var debug := Engine.get_main_loop().root.get_node_or_null("Debug") if Engine.get_main_loop() is SceneTree else null
+	var boucle := Engine.get_main_loop()
+	var debug: Node = (boucle as SceneTree).root.get_node_or_null("Debug") if boucle is SceneTree else null
 	if debug != null:
 		debug.noter("lumieres", "%s, %s : %s, éteinte au-delà de %.0f m, ombre jusqu'à %.0f m" % [ou, lumiere.name,
 			"ombre en deux demi-sphères" if lumiere.shadow_enabled and lumiere is OmniLight3D and lumiere.omni_shadow_mode == OmniLight3D.SHADOW_DUAL_PARABOLOID
