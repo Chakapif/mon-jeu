@@ -22,6 +22,7 @@ signal attaque_demandee(commande: String)
 signal lumiere_demandee(nom: String)
 signal fermeture_demandee
 
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
@@ -99,7 +100,7 @@ func montrer(sujet: Dictionary, examine: int, etals: Array, choisir := true) -> 
 		neuve.toggle_mode = true
 	for i in _candidats.get_child_count():
 		var ligne: Button = _candidats.get_child(i)
-		ligne.visible = i < etals.size()
+		ligne.visible = i < etals.size() and not VersionJoueurs.actif()  # un joueur n'en regarde qu'un
 		if not ligne.visible:
 			continue
 		var fiche: Dictionary = etals[i].candidat
@@ -120,7 +121,8 @@ func _montrer_le_candidat(sujet: String, etal: Node3D) -> void:
 		_details.add_text("\n%s : %s" % paire)
 	if etal.est_un_corps() or etal.candidat.get("modele") is Dictionary or etal.candidat.has("cote"):
 		_details.add_text("\nTaille : %s m" % str(snappedf(etal.taille, 0.01)).replace(".", ","))
-	_details.add_text("\nAuteur : %s\nLicence : %s" % [fiche["auteur"], fiche["licence"]])
+	if not VersionJoueurs.actif():  # chez les joueurs, les auteurs sont dans les Crédits
+		_details.add_text("\nAuteur : %s\nLicence : %s" % [fiche["auteur"], fiche["licence"]])
 	var montre := "%s %s %d" % [sujet, fiche["numero"], etal.gestes().size()]
 	if montre == _montre:
 		return
@@ -160,8 +162,8 @@ func _faire_la_droite() -> void:
 	_titre = _texte(colonne, &"Titre", 17)
 	_question = _texte(colonne)
 	var pages := _rangee(colonne)
-	_bouton(pages, "Sujet d'avant", sujet_demande.emit.bind(-1))
-	_bouton(pages, "Sujet suivant", sujet_demande.emit.bind(1))
+	_bouton(pages, "Le précédent" if VersionJoueurs.actif() else "Sujet d'avant", sujet_demande.emit.bind(-1))
+	_bouton(pages, "Le suivant" if VersionJoueurs.actif() else "Sujet suivant", sujet_demande.emit.bind(1))
 	_candidats = VBoxContainer.new()
 	_candidats.add_theme_constant_override("separation", 2)
 	colonne.add_child(_candidats)
