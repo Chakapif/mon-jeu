@@ -277,7 +277,17 @@ func coups_annonces(centre: Vector3, rayon: float) -> Array:
 	for geste: Node in arbre.get_nodes_in_group("coups_annonces"):
 		var porteur := geste.get_parent() as Node3D
 		if porteur == null or not porteur.is_inside_tree() or porteur.global_position.distance_to(centre) > rayon \
-				or not geste.has_method("touche") or float(geste.get("annonce")) <= 0.0:
+				or not geste.has_method("touche"):
+			continue
+		# La charge (charge_parable.gd) : sa ligne, de lui jusqu'au bout de sa course, tant qu'il
+		# recule, gronde (le signe doré au sol) ou fonce.
+		if geste.has_method("gronde") and geste.has_method("menace"):
+			if geste.menace():
+				var reste: float = float(geste.get("_reste"))
+				var dans: float = reste if geste.gronde() else (0.05 if geste.fonce() else reste + float(geste.get("annonce_s")))
+				zones.append(["%s charge" % porteur.name, func(p: Vector3) -> bool: return geste.touche(p), dans])
+			continue
+		if geste.get("annonce") == null or float(geste.get("annonce")) <= 0.0:
 			continue
 		zones.append(["%s %s" % [porteur.name, "bond" if geste.name == "ConduiteVive" else "gros coup"],
 			func(p: Vector3) -> bool: return geste.touche(p), float(geste.get("annonce"))])

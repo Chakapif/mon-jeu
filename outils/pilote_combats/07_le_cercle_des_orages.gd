@@ -5,11 +5,12 @@ extends "res://outils/pilote_combats/commun.gd"
 ## Écrit pour le cercle refait (chantier-camp-et-etoiles-8 : lances à planter, la lance allumée,
 ## l'éclair en main) ; sur un cercle plus ancien, il ne prend pas l'étape (debut rend faux).
 ## L'idée du pilote du test (scripts/lieux/orages/pilote_orages.gd, « lances », arme « arc »),
-## refaite avec les touches seulement : seule la foudre fend le gardien. Il prend une lance
-## (F tout près), la plante près de lui quand elle grésille et qu'il est pris dans son geste
-## (F), s'écarte ; la foudre tombe sur la lance et fend sa roche : alors il tire (clic droit
-## pour l'engager, la barre, la touche 1), à distance (6 à 12 m). La lance allumée, il la
-## reprend : l'éclair en main, son premier coup le fend. Ce qui s'annonce : il en sort de côté
+## refaite avec les touches seulement, dans le même ordre : seule la foudre fend le gardien.
+## La lance allumée par la foudre, il la prend (F tout près) ; une lance en main, il la plante
+## près de lui quand elle grésille et qu'il est pris dans son geste (F), s'écarte ; sa roche
+## fendue, il la lance (le blocage de la barre). Fendu, ou l'éclair en main (son premier coup
+## le fend) : il tire (clic droit pour l'engager, la barre, la touche 1), à 6–12 m. Sinon il
+## entame l'armure. Ce qui s'annonce : il en sort de côté
 ## (W, S, Q, E sans tourner), pare s'il se pare (le blocage de la barre), fuit la zone de la
 ## foudre ; A et D le gardent tourné vers lui.
 
@@ -97,9 +98,6 @@ func image(p, _etape: Dictionary) -> bool:
 	elif _lieu._en_main() != null:
 		_dire(p, "se sert de la lance")
 		_se_servir_de_la_lance(p, lui)
-	elif _lieu.has_method("sa_roche_est_fendue") and not _lieu.sa_roche_est_fendue():
-		_dire(p, "cherche une lance")
-		_chercher_une_lance(p)
 	else:
 		_dire(p, "entame l'armure")
 		_tirer(p, lui)
@@ -194,9 +192,9 @@ func _chargees() -> Dictionary:
 
 
 func _lance_allumee() -> Node3D:
-	for lance: Node3D in _chargees():
+	for lance: Variant in _chargees():
 		if is_instance_valid(lance) and lance.libre() and lance.prenable:
-			return lance
+			return lance as Node3D
 	return null
 
 
@@ -206,21 +204,6 @@ func _aller_prendre(p, lance: Node3D) -> void:
 	else:
 		aller_dans(p, Vector3.ZERO)
 		_f(p)
-
-
-func _chercher_une_lance(p) -> void:
-	var choisie: Node3D = null
-	for lance: Node3D in _lieu.lances:
-		if not is_instance_valid(lance) or not lance.libre() or not lance.prenable:
-			continue
-		var c := _chargees()
-		if choisie == null or (c.has(lance) and not c.has(choisie)) \
-				or (c.has(lance) == c.has(choisie) and distance(p, lance) < distance(p, choisie)):
-			choisie = lance
-	if choisie == null:
-		_tirer(p, _lieu.gardien)
-		return
-	_aller_prendre(p, choisie)
 
 
 func _fuir_la_foudre(p) -> bool:

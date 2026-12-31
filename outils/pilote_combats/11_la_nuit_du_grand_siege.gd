@@ -68,6 +68,10 @@ var _derniere_ligne := -100.0
 var _vivres
 var _bloquees := {}          # idée -> jusqu'à quand il ne la tente plus (bloqué en chemin)
 var _coince_pour := {}       # idée -> sauts sans avancer
+var _dashs := 0
+var _fouilles := 0
+var _fouilles_de := {}       # corps -> F déjà tapés dessus
+var _fouille_a := -100.0
 
 
 func sait(cle: String) -> bool:
@@ -131,7 +135,8 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		"nuit":
 			bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart), "abattus": _abattus,
 				"coups_recus": _coups, "vie_au_plus_bas": roundi(_bas * 100.0), "clics": _clics, "travaux": _travaux,
-				"acte": _nuit.get("acte") if is_instance_valid(_nuit) else -1, "echec": _echec, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
+				"acte": _nuit.get("acte") if is_instance_valid(_nuit) else -1, "echec": _echec, "dashs": _dashs, "fouilles": _fouilles,
+				"mangees": _vivres.mangees if _vivres != null else 0, "bues": _vivres.bues if _vivres != null else 0, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
 			_noter("nuit %s en %d s : %d abattus, %d coups reçus, vie au plus bas %d %%, %d clics, %d travaux%s" % [
 				"tenue" if bilan["finie"] else ("PAS tenue, héros mort" if bilan["mort"] else "PAS finie"), bilan["duree_s"],
 				_abattus, _coups, bilan["vie_au_plus_bas"], _clics, _travaux, (" ; " + _echec) if _echec != "" else ""])
@@ -205,8 +210,8 @@ func _une_image_de_nuit() -> bool:
 
 
 func _cerveau() -> void:
-	# Au calme (personne à 25 m) : manger, à table jusqu'à la vie pleine ou une menace.
-	var calme := _menaces(25.0).is_empty()
+	# Au calme (personne à 18 m) : manger, à table jusqu'à la vie pleine ou une menace.
+	var calme := _menaces(18.0).is_empty()
 	if _vivres.image(not calme) or calme and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else 0.6):
 		return
 	_vivres.boire_si_il_faut()
@@ -225,9 +230,20 @@ func _cerveau() -> void:
 		if _ecart != null:
 			_penser("s'écarter")
 			_mains.aller_vers(_ecart)
+			# Une charge qui va partir sous lui : il se tourne vers la sortie et y va au dash.
+			if zones.any(func(z: Array) -> bool: return str(z[0]).ends_with("charge") and float(z[2]) < 0.6 and z[1].call(_heros.global_position)):
+				var vers: Vector3 = (_ecart - _heros.global_position) * Vector3(1, 0, 1)
+				_mains.tourner_vers(_ecart)
+				if vers.length() > 0.5 and vers.normalized().dot(_mains.devant()) > 0.6 and _mains.lancer("dash"):
+					_dashs += 1
+					_noter("charge sous lui : dash vers %s" % _ecart.snappedf(0.1))
+				return
 		_tirer(_plus_proche(menaces) if not menaces.is_empty() else _plus_proche(_menaces(PORTEE_TIR)))
 		return
 	_ecart = null
+	# Personne à 10 m, un corps à 12 m : il le fouille (des potions, des pièces).
+	if _fouiller_si_pres():
+		return
 	# Ceux qui sont dans la place, à portée de tir et en vue : il tire, sans bouger.
 	var en_vue := _menaces(PORTEE_TIR).filter(func(e: Node3D) -> bool: return _en_vue(e))
 	if not en_vue.is_empty() and not _nuit.attente():
@@ -341,6 +357,28 @@ func _tirer(cible: Node3D) -> void:
 	_mains.lancer("fleche_explosive")
 	_mains.lancer("tir_en_eventail")
 	_mains.lancer("coup_rapide")
+
+
+# Personne à 10 m, un corps encore garni à 12 m : il y va et tape F (trois fois au plus).
+func _fouiller_si_pres() -> bool:
+	if not _menaces(10.0).is_empty():
+		return false
+	var corps: Array = _vivres.corps_a_fouiller(_heros.global_position, 12.0).filter(func(c: Node3D) -> bool:
+		return int(_fouilles_de.get(c, 0)) < 3 and absf(c.global_position.y - _heros.global_position.y) < 1.5)
+	if corps.is_empty():
+		return false
+	var c: Node3D = corps[0]
+	_penser("fouiller")
+	var bord: float = c.distance_bord(_heros.global_position) if c.has_method("distance_bord") \
+		else Vector2(c.global_position.x - _heros.global_position.x, c.global_position.z - _heros.global_position.z).length()
+	if bord > 4.5:
+		_marcher(c.global_position)
+	elif _temps - _fouille_a > 1.0:
+		_fouille_a = _temps
+		_fouilles += 1
+		_fouilles_de[c] = int(_fouilles_de.get(c, 0)) + 1
+		_mains.taper("fouiller")
+	return true
 
 
 func _penser(idee: String) -> void:
