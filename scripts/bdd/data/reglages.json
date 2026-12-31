@@ -33,6 +33,8 @@
 	"camera_montee_m": 2.2,
 	"camera_regard_bas_deg": -45.0,
 	"camera_montee_s": 0.4,
+	"_camera_bouclier_m": "Dos à un mur, la caméra se serre contre le héros et son bouclier bouche l'écran : plus près de lui que ça (m), et lui entre elle et le héros, il ne se dessine plus. 0 : jamais caché. PROVISOIRE.",
+	"camera_bouclier_m": 1.3,
 	"_decor_efface": "« decor_efface_s » à 0 : rien ne s'efface ; il est à 0,25 sur la carte d'essai seulement (essai/reglages.json). Ce qui, du décor, passe entre la caméra et le héros s'efface en trame de points (fondu_arbres.gd) : en « decor_efface_s » secondes, et revient « decor_garde_s » après avoir cessé de gêner, pour ne pas clignoter. Plus grand que « decor_petit_m » (mur, toit, charpente), il s'efface près de la caméra, jusqu'à « decor_marge_m » devant le héros : un disque autour de lui ; plus petit (poteau, meuble), en entier. On cherche dans une boîte de « decor_rayon_m » autour de la ligne caméra-héros. Ce qui est sous « decor_sol_m » au-dessus de ses pieds (le sol) ne s'efface jamais ; ni ce qui le porte, ni un mur porteur (solide pour le bras de la caméra, d'au moins « decor_porteur_m » de haut et de long : la caméra s'approche), ni la muraille. Si ce qui reste cache sa silhouette (« decor_silhouette_large_m » de chaque côté, jusqu'à « decor_silhouette_haut_m » au-dessus de ses pieds), la caméra s'approche.",
 	"decor_efface_s": 0.0,
 	"decor_garde_s": 0.3,

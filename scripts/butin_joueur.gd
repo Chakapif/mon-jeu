@@ -105,6 +105,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 func _process(delta: float) -> void:
 	_appui.avancer(delta)
 	_laisser_la_place_au_titre()
+	_degager_la_vue()
 	if _joueur == null:
 		return
 	_depuis += delta
@@ -112,6 +113,27 @@ func _process(delta: float) -> void:
 		_regarder_les_corps()
 	if _en_garde and not _joueur.get_node("CombatJoueur").bouclier_leve():
 		_se_mettre_en_garde(false)
+
+
+# Dos à un mur, la caméra passe juste au-dessus du héros : son bouclier, au bras ou dans le dos, prenait
+# tout l'écran. Trop près d'elle et entre elle et lui, il ne se dessine plus ; il pare toujours.
+func _degager_la_vue() -> void:
+	var attache := _attaches.get("bouclier") as Node3D
+	var oeil := get_viewport().get_camera_3d()
+	if attache == null or oeil == null or _joueur == null:
+		return
+	var gene := false
+	var pres := Catalogue.reglage("camera_bouclier_m")
+	var poitrine := _joueur.global_position + Vector3.UP * 1.2
+	if pres > 0.0:
+		for maille: MeshInstance3D in attache.find_children("*", "MeshInstance3D", true, false):
+			var boite := (maille.global_transform * maille.get_aabb()).grow(0.05)
+			var ecart := (oeil.global_position.clamp(boite.position, boite.end) - oeil.global_position).length()
+			if ecart < pres and (boite.has_point(oeil.global_position) or boite.intersects_segment(oeil.global_position, poitrine) != null):
+				gene = true
+	if attache.visible == gene:
+		attache.visible = not gene
+		get_node("/root/Debug").noter("camera", "bouclier %s" % ("caché, il bouchait la vue" if gene else "remontré"))
 
 
 # « Nouvel objectif » s'écrit au même endroit que « Trouvé : … » : tant qu'un titre est là, les
