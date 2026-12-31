@@ -168,6 +168,7 @@ func _tester_la_nuit() -> void:
 	var d := _nouveau(joueur)
 	d.script_demande.connect(func(_e: Dictionary) -> void: pass)
 	d.preparer(16)
+	d.finir_etape("dragon")  # pris sur le chemin : joué dans _tester_le_dragon
 	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		var etape := d.etape_en_cours()
@@ -185,6 +186,7 @@ func _tester_la_nuit() -> void:
 	_verifier(d.quete_en_cours().get("numero", 0) == 17, "les cinq vues : la quête 16 est finie")
 	# Une carte rouverte après la mort de l'esprit : la scène est perdue, l'étape finit.
 	d.preparer(16)
+	d.finir_etape("dragon")
 	root.get_node("/root/Debug").noter("boss final", "étape DUEL, posés : ")
 	joueur.histoire.noter("fait:esprit_air_vaincu")
 	var relance := _lancer_script(d.etape_en_cours(), d)
