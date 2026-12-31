@@ -65,6 +65,14 @@ def main():
             dans_main = "non" if c["acces"] == "dehors" and genre != "exception" else "oui"
             lignes.append("| %s | %s | %s | %s |" % (c["nom"], dans_main, comment, c.get("relier", "")))
         lignes.append("")
+    donnees = json.load(open(SOURCE, encoding="utf-8"))
+    lignes += ["## Ce qui était rangé pour l'alpha", "", "| Chose | État | Ce qu'il en est |", "|---|---|---|"]
+    for a in donnees.get("alpha", []):
+        lignes.append("| %s | %s | %s |" % (a["chose"], a["etat"], a["detail"]))
+    lignes += ["", "## Les brouillons ouverts", "", "| PR | Ce qu'elle porte | Verdict | Pourquoi |", "|---|---|---|---|"]
+    for b in donnees.get("brouillons", []):
+        lignes.append("| #%d | %s | %s | %s |" % (b["pr"], b["titre"], b["verdict"], b["detail"]))
+    lignes.append("")
     inconnus = {c["genre"] for c in choses} - {g for g, _ in GENRES}
     if inconnus:
         sys.exit("genres inconnus : %s" % sorted(inconnus))
