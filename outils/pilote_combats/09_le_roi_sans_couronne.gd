@@ -89,14 +89,21 @@ func _le_tumulus(p) -> Node3D:
 	return null
 
 
-## Devant le couloir (à 20 m du milieu, côté +z du lieu), puis dedans, jusqu'au milieu de la salle.
+## Devant le couloir, puis dedans, jusqu'au milieu de la salle. Le couloir part vers +z de la
+## butte (butte.gd) ; ses bouts : « seuil_m » de la fiche du lieu ([z, y] dehors, puis dedans).
 func _entrer(p) -> void:
 	var depuis: float = p._temps
-	for local: Vector3 in [Vector3(0.0, 0.0, 21.0), Vector3(0.0, 0.0, 13.0), Vector3(0.0, 0.0, 4.0)]:
-		var point: Vector3 = _lieu.to_global(local)
+	var butte: Dictionary = _lieu.fiche["butte"]
+	var seuil: Array = butte["seuil_m"]
+	var dehors := float(seuil[0][0]) + 3.0
+	var etapes: Array[Vector3] = [Vector3(0.0, 0.0, dehors), Vector3(0.0, 0.0, float(seuil[1][0])),
+		Vector3(0.0, 0.0, float(butte["salle_m"]) * 0.4)]
+	var repere: Node3D = _lieu.get("butte") if _lieu.get("butte") is Node3D else _lieu
+	for local: Vector3 in etapes:
+		var point: Vector3 = repere.to_global(local)
 		while heros_vivant(p) and p._temps - depuis < ENTREE_S and _a_plat(point - p._joueur.global_position).length() > 1.2:
 			var vers: Vector3 = point - p._joueur.global_position
-			if local.z > 20.0 and vers.length() > 12.0:
+			if local.z >= dehors and vers.length() > 12.0:
 				vers = p._prochain_pas(point) - p._joueur.global_position  # par les chemins, jusqu'au seuil
 			p._orienter(vers)
 			tenir(p, KEY_W, absf(angle_difference(float(p._joueur.get("cap")), atan2(vers.x, vers.z))) < 0.8)

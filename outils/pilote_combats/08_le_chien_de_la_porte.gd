@@ -15,8 +15,8 @@ extends "res://outils/pilote_combats/commun.gd"
 ## le gardent tourné vers Garm, pour que le tir parte.
 ## « ombres » : Garm à terre, il repasse le portail de retour, puis le pilote commun reprend.
 
+const VilleAntique := preload("res://scripts/mondes/garm/ville_antique.gd")
 const REACTION := 0.35
-const BORD_M := 40.0
 const TOUR_M := 4.5
 const ATTEND_A_M := 17.0
 const DE_JUSTESSE := 0.8
@@ -187,7 +187,7 @@ func _attend_a(lui: Node3D) -> float:
 
 
 func _mal_place(point: Vector3) -> bool:
-	return _a_plat(point - _cour.global_position).length() > BORD_M \
+	return _a_plat(point - _cour.global_position).length() > minf(VilleAntique.DEMI.x, VilleAntique.DEMI.y) + 2.0 \
 		or _garm.ficelle.pierres.values().any(func(centre: Vector2) -> bool: return centre.distance_to(Vector2(point.x, point.z)) < _garm.ficelle.rayon + 1.0)
 
 
@@ -335,19 +335,20 @@ func _la_cour(p) -> Node3D:
 	return noeud_au_script(p, "mondes/garm/cour_de_garm.gd")
 
 
+## L'arche des ruines, celle que l'étape a ouverte (aux_ruines.gd).
 func _arche(p) -> Node3D:
-	var meilleure: Node3D = null
-	for n: Node in p.current_scene.find_children("ArcheDeGarm", "Node3D", true, false):
-		if n.is_inside_tree() and n.has_signal("traverse") and (meilleure == null or distance(p, n) < distance(p, meilleure)):
-			meilleure = n
-	return meilleure
-
-
-func _portail_de_retour(p, cour: Node3D) -> Node3D:
-	for n: Node in p.current_scene.find_children("PortailDeRetour", "Node3D", true, false):
-		if n.is_inside_tree() and (n as Node3D).global_position.distance_to(cour.global_position) < 200.0:
-			return n
+	var etape := noeud_du_script(p, "histoire/acte2a/aux_ruines.gd")
+	var arche: Variant = etape.get("_arche") if etape != null else null
+	if arche is Node3D and is_instance_valid(arche) and (arche as Node3D).is_inside_tree():
+		return arche
 	return null
+
+
+## Le portail de retour du monde où il est (passage_monde.gd, « portail »).
+func _portail_de_retour(p, _cour_ici: Node3D) -> Node3D:
+	var passage := noeud_du_script(p, "mondes/passage_monde.gd")
+	var portail: Variant = passage.get("portail") if passage != null else null
+	return portail if portail is Node3D and is_instance_valid(portail) else null
 
 
 ## À pied jusque dans [param passage] (A, D, W), jusqu'à ce qu'il ait traversé (signal
