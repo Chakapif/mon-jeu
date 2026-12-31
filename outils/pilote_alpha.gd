@@ -210,6 +210,7 @@ func _initialize() -> void:
 var _code_de_sortie := 0
 var _erreurs_dites := {}
 var _derniere_note_a := 0.0
+var _releve_a := -100.0
 const FIGE_S := 960.0
 
 
@@ -220,6 +221,9 @@ func _process(_delta: float) -> bool:
 		var ou := str(e["ou"])
 		var quoi := "erreur de script : %s (%s, %s)" % [e["texte"], ou, e["fonction"]]
 		_code_de_sortie = 1
+		if ou.begins_with("res://outils/") and (_a_terre or _temps - _releve_a < 5.0):
+			_noter("ROUGE, pendant la mort (ce qu'il faisait a cassé, le passage continue) : " + quoi)
+			continue
 		if ou.begins_with("res://outils/"):
 			_noter("ROUGE : " + quoi)
 			_lacher_tout()
@@ -1689,6 +1693,9 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var debut := _temps
 	var type: String = etape["type"]
 	var fait := ""
+	if _traversee != "":
+		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
+		await _se_reposer()
 	var par_module := await _jouer_le_module(der, etape, cle)
 	if par_module != "":
 		_noter(par_module)
@@ -2100,6 +2107,8 @@ func _chaine_du_catalogue() -> String:
 
 
 func _aller_au_point(ou: Vector3, rayon: float) -> void:
+	if _fini_sur_mort or not _heros_la():
+		return
 	var balise := Node3D.new()
 	_scene.add_child(balise)
 	balise.global_position = ou
@@ -2424,6 +2433,8 @@ func _viser(cible: Node3D) -> void:
 
 
 func _parler(pnj: Node3D, ligne: Dictionary) -> void:
+	if _fini_sur_mort or not _heros_la():
+		return
 	var id_pnj := str(pnj.get("id_pnj")) if is_instance_valid(pnj) else ""
 	for essai in 3:
 		if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
@@ -2507,6 +2518,8 @@ func _sortir_de_la_pause() -> void:
 
 ## Avance avec W, tourné vers la cible ; de loin, posé à 6 m d'abord.
 func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false) -> bool:
+	if _fini_sur_mort or not _heros_la():
+		return false
 	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
 		var marque := Node3D.new()
@@ -2517,9 +2530,11 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 				and not _etape_changee():
 			await _se_defendre(cible)
 			marque.global_position = _prochain_pas(cible.global_position)
+			if not _heros_la():
+				break
 			var avant_pas := _joueur.global_position
 			await _aller_vers(marque, 1.0, 2.0, true)
-			if _joueur.global_position.distance_to(avant_pas) < 1.0:
+			if _heros_la() and _joueur.global_position.distance_to(avant_pas) < 1.0:
 				await _ouvrir_une_porte_proche()
 		marque.queue_free()
 	elif is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
@@ -2533,17 +2548,21 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 				autour += 1
 		var loin := 30.0 if _sans_aide else (25.0 if autour >= 3 else 6.0)
 		await _teleporter(_au_sol(cible.global_position + Vector3(vers.x, 0.0, vers.z).normalized() * loin))
+	if _fini_sur_mort or not _heros_la():
+		return false
 	var ecoule := 0.0
 	var bloque_ici := _joueur.global_position
 	var bloque_t := _temps
 	_touche(KEY_W, true)
-	while is_instance_valid(cible) and _distance(cible) > distance and not _fini_sur_mort and ecoule < limite:
+	while is_instance_valid(cible) and not _fini_sur_mort and _heros_la() and _distance(cible) > distance and ecoule < limite:
 		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
 			if _traversee == "":
 				break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
 			_touche(KEY_W, false)
 			_lacher_les_pivots()
 			await _se_defendre(cible)  # la traversée se bat, puis repart
+			if _fini_sur_mort or not _heros_la():
+				break
 			_touche(KEY_W, true)
 		var vers := cible.global_position - _joueur.global_position
 		_orienter(vers)
@@ -2559,13 +2578,20 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 				_en_deblocage = true
 				await _debloquer(cible)
 				_en_deblocage = false
+				if _fini_sur_mort or not _heros_la():
+					break
 				_touche(KEY_W, true)
 			bloque_ici = _joueur.global_position
 			bloque_t = _temps
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
 	await physics_frame
-	return is_instance_valid(cible) and _distance(cible) <= distance
+	return is_instance_valid(cible) and _heros_la() and _distance(cible) <= distance
+
+
+func _heros_la() -> bool:
+	return _joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree() \
+		and _camera != null and is_instance_valid(_camera)
 
 
 ## L'aide de vie (dite au début) : sous la moitié, remise à plein, tout le temps, pas
@@ -2616,6 +2642,8 @@ func _chiffres(gagne: bool) -> String:
 ## Sans aide : marcher à lui, l'engager d'un clic droit (le coup automatique part seul), 1 de
 ## temps en temps, tourné vers lui ; au plus 90 s.
 func _combattre(cible: Node3D) -> bool:
+	if _fini_sur_mort or not _heros_la():
+		return false
 	_combats += 1
 	if _combats <= 3 or _combats % 10 == 0 or _arme_notee != str(_personnage().equipement.obtenir("arme")):
 		_arme_notee = str(_personnage().equipement.obtenir("arme"))
@@ -2639,14 +2667,18 @@ func _combattre(cible: Node3D) -> bool:
 				await _s_ecarter()
 		if _traversee != "":
 			await _boire_s_il_faut()
+			if await _fuir_s_il_faut(cible):
+				return false
 	var mort: bool = not is_instance_valid(cible) or not cible.est_vivant()
 	if mort and _traversee != "":
 		await _apres_le_combat()
 	return mort
 
 
-## Après un combat gagné : ses points, à manger s'il en a besoin, sinon le repos.
+## Après un combat gagné : ce que portent les corps, ses points, à manger s'il en a besoin,
+## sinon le repos.
 func _apres_le_combat() -> void:
+	await _ramasser_autour(20.0)
 	if _ennemi_eveille(12.0) == null:
 		await _placer_les_points()
 	if not await _manger_s_il_faut():
@@ -2668,6 +2700,8 @@ func _est_a_distance() -> bool:
 
 ## Posé à côté, tourné vers lui, W puis 1, soigné entre deux coups.
 func _tuer(cible: Node3D) -> bool:
+	if _fini_sur_mort or not _heros_la():
+		return false
 	if _sans_aide or _facon != null:
 		return await _combattre(cible)  # la façon se bat elle-même ; avec aides, la vie tenue
 	_tricher("combat raccourci : posé à côté, soigné à chaque coup")
@@ -2763,6 +2797,8 @@ func _tricher(quoi: String) -> void:
 ## Une porte de bois fermée à portée (porte_battante.gd : celle du château, refermée après la
 ## vague) : tourné vers elle, F, comme un joueur. Vrai s'il l'a ouverte.
 func _ouvrir_une_porte_proche() -> bool:
+	if _fini_sur_mort or not _heros_la():
+		return false
 	for n: Node in get_nodes_in_group("portes_du_chateau") + get_nodes_in_group("clic_droit"):
 		if not (n is Node3D) or not n.is_inside_tree() or n.get("ouverte") != false or not n.has_method("a_portee"):
 			continue
@@ -2779,6 +2815,8 @@ func _ouvrir_une_porte_proche() -> bool:
 ## En chemin, ce qui s'est levé et le voit : il se bat, comme un joueur, avant de repartir
 ## (sans cela il marche en se faisant frapper dans le dos). Pas la cible elle-même.
 func _se_defendre(cible: Node3D) -> void:
+	if _fini_sur_mort or not _heros_la():
+		return
 	for i in 6:
 		# L'étape passée, il ne va plus chercher les combats : seulement ce qui est sur lui.
 		var e := _ennemi_eveille(5.0 if _etape_changee() else (14.0 if _est_a_distance() else 8.0))
@@ -2796,6 +2834,8 @@ func _se_defendre(cible: Node3D) -> void:
 ## Un gros coup ou un bond annoncé : après le temps de réaction d'un joueur (0.25 s), un pas
 ## en arrière et de côté (S et Q tenus 0.6 s), puis il revient.
 func _s_ecarter() -> void:
+	if _fini_sur_mort or not _heros_la():
+		return
 	_annonce_a = -100.0
 	await _attendre(0.25)
 	_touche(KEY_S, true)
@@ -2812,6 +2852,8 @@ func _s_ecarter() -> void:
 ## reste là sans frapper (la vie remonte après 5 s hors combat, regeneration.gd) jusqu'à
 ## presque pleine, 120 s au plus, ou jusqu'à ce qu'un ennemi le voie.
 func _se_reposer() -> void:
+	if _fini_sur_mort or not _heros_la():
+		return
 	if _fini_sur_mort or _joueur_commun == null:
 		return
 	var p = _personnage()
@@ -2819,21 +2861,26 @@ func _se_reposer() -> void:
 		return
 	if _temps - _coup_recu_a < 3.0:
 		await _attendre(3.0)  # le dernier coup vient de tomber : il souffle, puis regarde
-	if _ennemi_eveille(25.0) != null or _temps - _coup_recu_a < 2.0:
+	if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 		return
 	var avant: int = p.obtenir_pv()
 	var depuis := _temps
-	while p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _temps - depuis < 120.0 and not _fini_sur_mort:
-		if _ennemi_eveille(20.0) != null or _temps - _coup_recu_a < 2.0:
+	# Bien bas, il reste plus longtemps (la vie remonte lentement) ; seul l'ennemi qui le
+	# poursuit ou le frappe le relève, pas celui qui garde son poste à côté.
+	var au_plus := 300.0 if avant < p.obtenir_pv_max() * 0.5 else 120.0
+	while p.obtenir_pv() < p.obtenir_pv_max() * 0.95 and _temps - depuis < au_plus and not _fini_sur_mort:
+		if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 			break
 		await _attendre(1.0)
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
-		" (un ennemi le voit)" if _ennemi_eveille(20.0) != null else ""])
+		" (un ennemi le poursuit)" if _ennemi_a_ses_trousses(25.0) != null else ""])
 
 
 ## Bloqué contre quelque chose (une porte fermée, un mur, un étal) : F s'il y a une porte,
 ## sinon le chemin des ennemis s'il passe ailleurs, sinon un saut et un pas de côté.
 func _debloquer(cible: Node3D) -> void:
+	if _fini_sur_mort or not _heros_la():
+		return
 	_blocages += 1
 	if _blocages <= 5 or _blocages % 20 == 0:
 		_noter("bloqué en %s vers %s (%d fois) ; devant : %s" % [_arrondi(_joueur.global_position), _arrondi(cible.global_position),
@@ -2864,6 +2911,8 @@ func _etape_changee() -> bool:
 
 ## À pied jusqu'à [param ou], par le chemin des ennemis (la traversée : jamais de déplacement direct).
 func _marcher_vers(ou: Vector3, limite: float) -> bool:
+	if _fini_sur_mort or not _heros_la():
+		return false
 	var marque := Node3D.new()
 	current_scene.add_child(marque)
 	marque.global_position = ou
@@ -3030,6 +3079,8 @@ func _teleporter(ou: Vector3) -> void:
 func _attendre(secondes: float) -> void:
 	for i in ceili(secondes * 60):
 		await physics_frame
+		if _a_terre:
+			return  # mort : ce qu'il attendait ne compte plus, la boucle de l'histoire le relève
 		if _sans_aide and i % 15 == 0:
 			_veiller_la_vie()
 		if i % 15 == 0:
@@ -3146,11 +3197,14 @@ func _branches_voulues() -> Array:
 	return ["tous", "guerrier", "elfe", "mage"]
 
 
+var _cases_absentes := {}  # les talents dont la case n'est pas à l'écran : il en prend un autre
+
+
 func _talent_a_prendre(talents) -> String:
 	var choix := ""
 	for t in talents.talents():
 		var id := str(t.get("id", ""))
-		if not str(t.get("branche", "")) in _branches_voulues() or talents.refus(id) != "":
+		if not str(t.get("branche", "")) in _branches_voulues() or talents.refus(id) != "" or _cases_absentes.has(id):
 			continue
 		if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
 			choix = id
@@ -3188,8 +3242,9 @@ func _placer_les_points() -> void:
 				case_ = n as Control
 				break
 		if case_ == null:
-			_noter("points : la case de « %s » n'est pas à l'écran" % choix)
-			break
+			_noter("points : la case de « %s » n'est pas à l'écran : un autre" % choix)
+			_cases_absentes[choix] = true
+			continue
 		var avant: int = talents.points_mis()
 		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 		await _attendre(0.2)
@@ -3346,6 +3401,7 @@ func _se_relever() -> void:
 			break
 		await _attendre_sans_veiller(0.5)
 	_histoire = root.get_node_or_null("Histoire")
+	_releve_a = _temps
 	_a_terre = false
 	_derniere_mort = ""
 	_module = null
@@ -3463,3 +3519,98 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	_lacher_tout()
 	return "module %s : %d s, %d images, étape %s" % [_module_de, roundi(_temps - t0), images,
 		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
+
+
+# --- Ramasser, fuir ---------------------------------------------------------------------------
+
+var _fouilles := {}  # instance -> fois où il a appuyé F devant
+
+
+## Un ennemi qui le poursuit ou le frappe (état POURSUITE, ATTAQUE ou TOUCHE), à moins de [param rayon].
+func _ennemi_a_ses_trousses(rayon: float) -> Node3D:
+	if not _heros_la():
+		return null
+	var proche: Node3D = null
+	var d_min := rayon
+	for e: Node in get_nodes_in_group("ennemis"):
+		if not e is Node3D or not (e as Node3D).is_inside_tree() or not e.has_method("est_vivant") or not e.est_vivant():
+			continue
+		var etat = e.get("etat")
+		if etat == null or not int(etat) in [1, 2, 3]:  # ennemi.gd, Etat : POURSUITE, ATTAQUE, TOUCHE
+			continue
+		var d := _joueur.global_position.distance_to((e as Node3D).global_position)
+		if d < d_min:
+			d_min = d
+			proche = e
+	return proche
+
+
+## Comme un joueur après un combat : il va aux corps (et aux coffres) qui portent encore
+## quelque chose, à moins de [param rayon], et appuie F devant. Personne d'éveillé autour.
+func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
+	for garde in 8:
+		if _fini_sur_mort or not _heros_la() or _ennemi_eveille(15.0) != null:
+			return
+		var proche: Node3D = null
+		var d_min := rayon
+		var groupes := get_nodes_in_group("coffres") if coffres_seuls else get_nodes_in_group("ennemis") + get_nodes_in_group("coffres")
+		for e: Node in groupes:
+			if not e is Node3D or not (e as Node3D).is_inside_tree() or not e.has_method("est_vivant") or e.est_vivant():
+				continue
+			var b = e.get("butin")
+			if not b is Dictionary or (b as Dictionary).is_empty() or int(_fouilles.get(e.get_instance_id(), 0)) >= 4:
+				continue
+			if absf((e as Node3D).global_position.y - _joueur.global_position.y) > 3.0:
+				continue
+			var d := _joueur.global_position.distance_to((e as Node3D).global_position)
+			if d < d_min:
+				d_min = d
+				proche = e
+		if proche == null:
+			return
+		var id := proche.get_instance_id()
+		_fouilles[id] = int(_fouilles.get(id, 0)) + 1
+		if d_min > 1.4:
+			await _aller_vers(proche, 1.2, maxf(8.0, d_min / 2.0), true)
+		if _fini_sur_mort or not _heros_la():
+			return
+		var pieces_avant: int = _joueur_commun.inventaire.pieces if _joueur_commun != null else 0
+		await _appuyer(KEY_F)
+		await _attendre(0.3)
+		if int(_fouilles[id]) == 1 or proche.is_in_group("coffres"):
+			_noter("F devant %s, à %.1f m : bourse %d → %d" % [proche.name, _distance(proche), pieces_avant,
+				_joueur_commun.inventaire.pieces if _joueur_commun != null else 0])
+
+
+## Sous 25 % sans potion : comme un joueur, il fuit, dos à l'ennemi, W tenu, au plus 12 s ou
+## jusqu'à ce que personne ne le poursuive à 20 m ; puis il se repose. Vrai s'il a fui.
+var _fuites := 0
+
+
+func _fuir_s_il_faut(cible: Node3D) -> bool:
+	var p = _personnage()
+	if _fini_sur_mort or not _heros_la() or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * 0.25:
+		return false
+	if _temps - _boire_a < 1.0:
+		return false  # il vient de boire
+	_fuites += 1
+	var avant: int = p.obtenir_pv()
+	var depuis := _temps
+	_touche(KEY_W, true)
+	while _temps - depuis < 12.0 and not _fini_sur_mort and _heros_la():
+		var poursuivant := _ennemi_a_ses_trousses(20.0)
+		if poursuivant == null and _temps - depuis > 2.0:
+			break
+		var de := poursuivant if poursuivant != null else cible
+		if de != null and is_instance_valid(de):
+			_orienter(_joueur.global_position - de.global_position)
+		await physics_frame
+		if Engine.get_physics_frames() % 15 == 0:
+			_veiller_la_vie()
+	_touche(KEY_W, false)
+	_lacher_les_pivots()
+	_noter("fuite n° %d : vie %d → %d sur %d, %d s, %s" % [_fuites, avant, p.obtenir_pv() if _heros_la() else 0, p.obtenir_pv_max(),
+		roundi(_temps - depuis), "plus personne derrière" if _ennemi_a_ses_trousses(20.0) == null else "encore poursuivi"])
+	await _se_reposer()
+	return true
+
