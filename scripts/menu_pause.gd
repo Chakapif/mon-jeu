@@ -16,6 +16,7 @@ const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
+const Signaler := preload("res://scripts/signaler.gd")
 ## Une réglette par clé de sons.gd (BUS).
 const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
@@ -68,6 +69,9 @@ func _ready() -> void:
 	if ThemeInterface.actif() or image != null:
 		_bouton(_page, "Options", montrer_les_options.bind(true))
 		_creer_les_options(cadre, image)
+	var signaler := _bouton(_page, String(Signaler.donnees().get("bouton", "Signaler un problème")),
+		func() -> void: Signaler.signaler(self, _fond, "Échap, carte %s" % _carte))
+	signaler.name = "Signaler"
 	_bouton(_page, "Changer de carte", changer_de_carte)
 	_bouton(_page, "Quitter", _quitter)
 
