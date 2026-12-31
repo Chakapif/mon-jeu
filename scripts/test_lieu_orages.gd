@@ -41,6 +41,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.obtenir_pnj("gardien_orages")["niveaux_donnes"] = 0  # tous les combats au même niveau
+	Catalogue.reglages_butin().get("sans_hasard", {}).get("sources", {}).get("ennemi:gardien_orages", {})["experience"] = 0  # sa première victoire aussi
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
 	root.add_child(_monde)

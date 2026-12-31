@@ -13,7 +13,7 @@ extends RefCounted
 ##
 ## Réglages : "sans_hasard" de butin.json ({} : éteint, le tirage d'avant).
 ##   "sources": {"ennemi:garm": {"objets": [{"objet": "collier", "rarete": "epique"}],
-##              "pieces": 500}, ...}  — la clé : "ennemi:<id de pnjs.json>",
+##              "pieces": 500, "experience": 4500}, ...}  — la clé : "ennemi:<id de pnjs.json>",
 ##              "quete:<id>", "coffre:<nom>", "lieu:<id>".
 ##              "objet": "arme" : l'arme du style que tient le héros (choix provisoire,
 ##              en attendant de choisir arme, arc ou magie).
@@ -26,6 +26,8 @@ const Butin := preload("res://scripts/butin.gd")
 const ARME := "arme"
 ## La clé, dans un butin, de ce qu'il note en gagné une fois ramassé (pris()).
 const GAIN := "gain"
+## Noté à la première victoire (« ennemi:garm#vaincu ») : son expérience, une fois.
+const VAINCU := "#vaincu"
 
 
 ## Ce que ce héros a gagné, dans [param donnees] (Joueur.vers_dictionnaire()). Rien
@@ -108,9 +110,17 @@ static func noter(joueur: Node, source: String) -> void:
 ## est ramassé (pris()). Déjà tout ramassé, ou inconnue : [].
 static func gagner(joueur: Node, source: String, modele := "") -> Array:
 	var butins := contenu(joueur, source, modele)
-	if not butins.is_empty():
+	var ecrite := modele if modele != "" else source
+	var vaincu := source + VAINCU
+	if connue(ecrite) and not joueur.gains_fixes.has(source) and not joueur.gains_fixes.has(vaincu):
+		joueur.gains_fixes.append(vaincu)
+		var experience := int(reglages()["sources"][ecrite].get("experience", 0))
+		_noter(joueur, "laissé pour ce héros : %s → %s, + %d expérience (première victoire)" % [source, decrire(butins), experience])
+		if experience > 0:  # la première victoire : l'essentiel de ce que rapporte un boss
+			joueur.personnage.ajouter_experience(experience)
+	elif not butins.is_empty():
 		_noter(joueur, "laissé pour ce héros : %s → %s" % [source, decrire(butins)])
-	elif connue(modele if modele != "" else source):
+	elif connue(ecrite):
 		_noter(joueur, "déjà gagné par ce héros : %s, rien de plus" % source)
 	return butins
 

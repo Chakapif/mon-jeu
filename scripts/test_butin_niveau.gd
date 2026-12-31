@@ -382,7 +382,11 @@ func _tester_en_jeu() -> void:
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	await _images(2)
 	var niveau := p.obtenir_niveau()
-	_verifier(corps.size() == 3 and niveau == 4, "trois squelettes battus : niveau %d" % niveau)
+	# Un niveau par squelette, multiplié par « niveaux_par_ennemi » : 0 sur la carte d'essai.
+	var attendu := 1 + roundi(3 * Catalogue.reglage("niveaux_par_ennemi"))
+	_verifier(corps.size() == 3 and niveau == attendu, "trois squelettes battus : niveau %d (attendu %d)" % [niveau, attendu])
+	if niveau < 4:
+		p.gagner_niveaux(4 - niveau)  # la suite se lit au niveau 4
 
 	# Deux corps vidés par le même F, puis un troisième : jamais deux fois pareil.
 	# Toutes de la tendance de l'épée : tirée au hasard, une peu commune d'une autre tendance
