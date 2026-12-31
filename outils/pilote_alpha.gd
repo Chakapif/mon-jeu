@@ -105,6 +105,12 @@ var _derniere_mort := ""           # la dernière trace de mort du héros, au jo
 var _mort_en_cours := false        # la mort voulue (_mourir) : la carte se rouvre, c'est prévu
 var _fini_sur_mort := false
 var _vie_tenue := false
+var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
+var _commit := ""
+var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
+var _morts_traversee := 0
+var _debut_quete := 0.0
+var _traversee_ecrite := {}        # numéro -> déjà écrite
 var _dossier_images := ""         # où vont les images (planche=, ou photos= : la partie n'y change rien)
 var _planche := ""                # dossier des images d'étapes, "" : aucune
 var _planche_quetes: Array[int] = []
@@ -176,6 +182,12 @@ func _lancer() -> void:
 			_milieu = int(mot.substr(7))
 		elif mot == "sans_aide":
 			_sans_aide = true
+		elif mot.begins_with("traversee="):
+			# La traversée honnête : héros mortel, aucune aide ; une aide nécessaire l'arrête.
+			_traversee = mot.substr(10)
+			_sans_aide = true
+		elif mot.begins_with("commit="):
+			_commit = mot.substr(7)
 		elif mot.begins_with("passer="):
 			_passer = int(mot.substr(7))
 		elif mot.begins_with("jusqu_a="):
@@ -225,6 +237,24 @@ func _lancer() -> void:
 	_morts = plan.get("morts", [])
 	_pas_su = plan.get("pas_su", {})
 	await _s_equiper_du_sac()
+	if _traversee != "":
+		if _depuis > 1 or _passer > 0 or _planche != "" or _dague or _vieille:
+			_noter("traversée : depuis, passer, planche, dague et vieille sont des aides, ignorées")
+			_depuis = 1
+			_passer = 0
+			_planche = ""
+			_dague = false
+			_vieille = false
+		var chemin_facon := "res://outils/pilote_alpha_%s.gd" % _traversee
+		if ResourceLoader.exists(chemin_facon):
+			_facon = load(chemin_facon).new()
+			_noter("traversée, façon « %s » : %s" % [_traversee, chemin_facon])
+			if _facon.has_method("preparer"):
+				await _facon.preparer(self)
+		else:
+			_noter("traversée, façon « %s » : pas de fichier %s, la façon de base (le sac, la touche 1, le clic droit)" % [_traversee, chemin_facon])
+		_noter("traversée %s : partie neuve, héros mortel, aucune aide, %s, arme « %s »" % [_traversee,
+			("depuis " + _origine) if _origine != "" else "depuis le réveil", _personnage().equipement.obtenir("arme")])
 	if _dague and _personnage().equipement.obtenir("arme") == "":
 		_joueur_commun.inventaire.ajouter("dague")
 		_joueur_commun.equiper("arme", "dague")
@@ -260,6 +290,13 @@ func _lancer() -> void:
 			_noter("étape %d, %s : début" % [int(etape["numero"]), etape["titre"]])
 			await _jouer_etape(etape)
 		_chaine = _chaine_du_catalogue()
+	if _traversee != "":
+		var aides := _relire_le_journal()
+		if aides != "":
+			_noter("TRAVERSÉE REFUSÉE : le journal montre une aide : %s" % aides)
+			print("TRAVERSÉE REFUSÉE : %s" % aides)
+		else:
+			_noter("traversée relue : aucune aide au journal")
 	if _sans_aide and is_instance_valid(_histoire):
 		var Recit = load("res://scripts/histoire/recit.gd")
 		var visee: Dictionary = Recit.par_numero(_jusqu_a if _jusqu_a > 0 else 2)
@@ -544,6 +581,7 @@ func _jouer_l_histoire() -> void:
 			continue
 		var ligne := _ligne_vide(numero, fiche["titre"], "histoire_" + str(fiche["id"]), "")
 		_ligne_en_cours = ligne
+		_debut_quete = _temps
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
@@ -608,6 +646,8 @@ func _jouer_l_histoire() -> void:
 					arret = "étape %s : %s ; %s" % [cle, pas_su if pas_su != "" else dit, "le PILOTE ne sait pas" if pas_su != "" else "à trancher : jeu ou pilote"]
 					rouges.append(raison)
 					_noter("ARRÊT : " + arret)
+					if _traversee != "":
+						_arreter_la_traversee("PANNE" if arret.contains("absent de la carte") or arret.contains("introuvable") else "PILOTE", arret)
 					break
 				rouges.append(raison)
 				var reponse := Commandes.executer("/histoire_passer")
@@ -629,6 +669,7 @@ func _jouer_l_histoire() -> void:
 				rouges.append("finie dans la seconde où elle commence")
 			finies.append(numero)
 			_quetes_finies.append(numero)
+			_ligne_traversee(numero, true, "")
 			await _garder_la_partie(numero)
 		else:
 			rouges.append("pas finie")
@@ -2155,7 +2196,17 @@ func _fermer_le_dialogue() -> void:
 
 ## Avance avec W, tourné vers la cible ; de loin, posé à 6 m d'abord.
 func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false) -> bool:
-	if is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
+	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
+		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
+		var marque := Node3D.new()
+		current_scene.add_child(marque)
+		var depuis := _temps
+		var loin_s := maxf(limite, _distance(cible) / 2.5)
+		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort:
+			marque.global_position = _prochain_pas(cible.global_position)
+			await _aller_vers(marque, 1.0, 2.0, true)
+		marque.queue_free()
+	elif is_instance_valid(cible) and _distance(cible) > LOIN_M and not a_pied:
 		var vers := _joueur.global_position - cible.global_position
 		_tricher("déplacement direct (plus de %d m)" % roundi(LOIN_M))
 		# Posé plus loin s'il y a du monde là-bas (sans aide, toujours) : pas au milieu d'un camp
@@ -2210,6 +2261,10 @@ func _veiller_la_vie() -> void:
 	_pv_min = pv if _pv_min < 0 else mini(_pv_min, pv)
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat != null and not combat.est_vivant():
+		if _traversee != "":
+			_morts_traversee += 1
+			_arreter_la_traversee("DIFFICULTÉ", "mort au combat%s" % ((" (" + _derniere_mort + ")") if _derniere_mort != "" else ""))
+			return
 		_noter("mort au combat, sans aide")
 		_chaine = _chiffres(false)
 		_noter(_chaine)
@@ -2229,6 +2284,8 @@ func _chiffres(gagne: bool) -> String:
 ## Sans aide : marcher à lui, l'engager d'un clic droit (le coup automatique part seul), 1 de
 ## temps en temps, tourné vers lui ; au plus 90 s.
 func _combattre(cible: Node3D) -> bool:
+	if _facon != null and _facon.has_method("combattre"):
+		return await _facon.combattre(self, cible)  # la façon arc ou Tisseombre (essai-a-froid)
 	var debut := _temps
 	var portee := 12.0 if _est_a_distance() else 1.6
 	while is_instance_valid(cible) and cible.est_vivant() and _temps - debut < 90.0:
@@ -2304,6 +2361,82 @@ func _ecrire(qui: String, texte: String) -> void:
 
 func _tricher(quoi: String) -> void:
 	_triches[quoi] = _triches.get(quoi, 0) + 1
+	if _traversee != "":
+		# Une aide qu'il faudrait : la traversée s'arrête là, et le dit.
+		_arreter_la_traversee("PILOTE", "il lui faudrait une aide : " + quoi)
+
+
+## À pied jusqu'à [param ou], par le chemin des ennemis (la traversée : jamais de déplacement direct).
+func _marcher_vers(ou: Vector3, limite: float) -> bool:
+	var marque := Node3D.new()
+	current_scene.add_child(marque)
+	marque.global_position = ou
+	var depuis := _temps
+	while _distance(marque) > 1.5 and _temps - depuis < limite and not _fini_sur_mort:
+		marque.global_position = _prochain_pas(ou)
+		await _aller_vers(marque, 1.0, 2.0, true)
+		marque.global_position = ou
+	var arrive := _distance(marque) <= 1.5
+	marque.queue_free()
+	if not arrive:
+		_noter("à pied vers %s : pas arrivé en %d s, héros en %s" % [_arrondi(ou), roundi(limite), _arrondi(_joueur.global_position)])
+	return arrive
+
+
+# --- La traversée ----------------------------------------------------------------------
+
+## « TRAVERSEE | commit | façon | sans aide ou avec aide | numéro | réussie ou arrêtée | durée | morts | raison »,
+## seule sur sa ligne, au journal et à la sortie.
+func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
+	if _traversee == "" or _traversee_ecrite.has(numero):
+		return
+	_traversee_ecrite[numero] = true
+	var texte := "TRAVERSEE | %s | %s | sans aide | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _traversee, numero,
+		"réussie" if reussie else "arrêtée", roundi(_temps - _debut_quete), _morts_traversee, raison.replace("|", "/").replace("\n", " ")]
+	print(texte)
+	if _journal != null:
+		_journal.store_line(texte)
+		_journal.flush()
+
+
+## La traversée s'arrête : la ligne, une image, la table, et il quitte.
+func _arreter_la_traversee(genre: String, pourquoi: String) -> void:
+	if _fini_sur_mort:
+		return
+	_fini_sur_mort = true
+	var numero := int(_ligne_en_cours.get("numero", 0))
+	_noter("TRAVERSÉE ARRÊTÉE : quête %d, étape %s : %s : %s" % [numero, _cle_en_cours, genre, pourquoi])
+	_ligne_traversee(numero, false, "%s : %s (étape %s)" % [genre, pourquoi, _cle_en_cours])
+	if not _ligne_en_cours.is_empty() and not _ligne_en_cours in _lignes:
+		_ligne_en_cours["bloque"] = "%s : %s" % [genre, pourquoi]
+		_lignes.append(_ligne_en_cours)
+	_chaine = "CHAÎNE : traversée %s sans aide, quêtes réussies : %s ; arrêtée à la quête %d (%s), étape %s : %s : %s" % [_traversee,
+		", ".join(PackedStringArray(_quetes_finies.map(func(n: int) -> String: return str(n)))) if not _quetes_finies.is_empty() else "aucune",
+		numero, _ligne_en_cours.get("titre", "?"), _cle_en_cours, genre, pourquoi]
+	_noter(_chaine)
+	if _images:
+		_image.call_deferred("arret-q%02d" % numero)
+	_ecrire_la_table()
+	print("=== fini ===")
+	(func() -> void: quit(0)).call_deferred()
+
+
+## À la fin : le journal relu ; une aide trouvée, la réussite est refusée.
+func _relire_le_journal() -> String:
+	if _traversee == "" or _chemin_journal == "":
+		return ""
+	if _journal != null:
+		_journal.flush()
+	var vu: PackedStringArray = []
+	for ligne in FileAccess.get_file_as_string(_chemin_journal).split("\n"):
+		if not ligne.contains("pilote :"):
+			continue
+		for mot in ["déplacement direct", "soigné", "vie remise", "dialogue ouvert directement", "/histoire", "planche :", "AIDE", "combat raccourci"]:
+			if ligne.contains(mot) and not ligne.contains("TRAVERSÉE") and not ligne.contains("CHAÎNE"):
+				vu.append(mot)
+	if not _triches.is_empty():
+		vu.append_array(PackedStringArray(_triches.keys()))
+	return ", ".join(vu)
 
 
 ## Le sol sous ce point, ou le point lui-même.
@@ -2325,6 +2458,9 @@ func _au_sol(ou: Vector3) -> Vector3:
 
 func _teleporter(ou: Vector3) -> void:
 	if _voir_si_mort():
+		return
+	if _traversee != "":
+		await _marcher_vers(ou, 240.0)
 		return
 	_joueur.global_position = ou + Vector3(0.0, 0.3, 0.0)
 	_joueur.velocity = Vector3.ZERO
@@ -2352,6 +2488,10 @@ func _voir_si_mort() -> bool:
 		return false
 	if _derniere_mort == "":
 		return false
+	if _traversee != "":
+		_morts_traversee += 1
+		_arreter_la_traversee("DIFFICULTÉ", "mort : " + _derniere_mort)
+		return true
 	_fini_sur_mort = true
 	var numero := int(_ligne_en_cours.get("numero", 0))
 	var quoi := "mort du héros à l'étape %s : %s" % [_cle_en_cours, _derniere_mort]
