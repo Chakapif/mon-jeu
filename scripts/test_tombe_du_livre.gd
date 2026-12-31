@@ -91,7 +91,7 @@ func _sol(x: float, z: float) -> Variant:
 	var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 300.0, z), Vector3(x, -50.0, z))
 	if is_instance_valid(_joueur):
 		rayon.exclude = [_joueur.get_rid()]
-	var touche := current_scene.get_world_3d().direct_space_state.intersect_ray(rayon)
+	var touche: Dictionary = root.get_world_3d().direct_space_state.intersect_ray(rayon)
 	return null if touche.is_empty() else float(touche["position"].y)
 
 
