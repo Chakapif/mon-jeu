@@ -30,7 +30,7 @@ var _regles: Node
 var _joueur: CharacterBody3D
 var _forcees := {}             # sort -> version, pour les films (outils/film_sorts_vide.gd)
 var _preparation: CPUParticles3D
-var _en_vol: Array = []        # [nuée, projectile]
+var _en_vol: Array = []        # [nuée, projectile, sa place à l'image d'avant]
 var _restes: Array = []        # [nuée, cible] : sur les maudits
 var _rongees: Array = []       # [morceau, ce qu'il portait par-dessus, cible]
 var _corps: ShaderMaterial
@@ -99,7 +99,8 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(v[0]):
 			_en_vol.erase(v)
 		elif is_instance_valid(v[1]) and v[1].is_inside_tree():
-			v[0].global_position = v[1].global_position
+			_etirer(v[0], v[2], v[1].global_position)
+			v[2] = v[1].global_position
 		else:
 			_eteindre(v[0])
 			_en_vol.erase(v)
@@ -151,7 +152,7 @@ func _sur_noeud(noeud: Node) -> void:
 func _suivre_le_trait(trait_: Node3D) -> void:
 	var fiche: Dictionary = _fiche(Tisseombre.TRAIT)
 	if is_instance_valid(trait_) and trait_.is_inside_tree() and fiche.has("vol"):
-		_en_vol.append([nuee(fiche["vol"], trait_.global_position), trait_])
+		_en_vol.append([nuee(fiche["vol"], trait_.global_position), trait_, trait_.global_position])
 
 
 func _trait_arrive(point: Vector3, trait_: Node3D) -> void:
@@ -198,6 +199,19 @@ func maudire(cible: Node3D) -> void:
 		_ronger_le_corps(cible, float(fiche["corps"]))
 	_noter("malédiction « %s » : posée sur %s en %s" % [version(Tisseombre.MALEDICTION), cible.name,
 		_lieu(cible.global_position)])
+
+
+# Le trait fait plus d'un mètre par image : sa nuée s'étire sur tout le chemin fait depuis
+# l'image d'avant, sinon elle sèmerait une bouffée par image, en pointillés.
+func _etirer(n: CPUParticles3D, avant: Vector3, ici: Vector3) -> void:
+	var chemin := ici - avant
+	if chemin.length() < 0.05:
+		n.global_position = ici
+		return
+	n.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	n.emission_box_extents = Vector3(0.05, 0.05, chemin.length() * 0.5)
+	n.global_transform = Transform3D(Basis.looking_at(chemin, Vector3.UP if absf(chemin.normalized().y) < 0.99 else Vector3.RIGHT),
+		avant + chemin * 0.5)
 
 
 # La nuée du vol, de sa main à la cible, en arc.
