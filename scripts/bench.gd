@@ -508,7 +508,7 @@ func _generer_rapport() -> void:
 
 	var lignes: Array[String] = []
 	lignes.append("==================================================================")
-	lignes.append("Banc d'essai de performance — Mon Jeu 3D")
+	lignes.append("Banc d'essai de performance — %s" % ProjectSettings.get_setting("application/config/name"))
 	lignes.append("Date : " + Time.get_datetime_string_from_system())
 	lignes.append("==================================================================")
 	lignes.append("")

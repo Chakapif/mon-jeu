@@ -43,7 +43,8 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 - La première ouverture est longue, une minute ou plus : l'image peut sembler arrêtée, laisse faire.
 - Tes parties sont gardées hors du dossier du jeu (Windows : `%APPDATA%\@PARTIES@`, Linux :
   `~/.local/share/@PARTIES@`). Une nouvelle version les retrouve, et garde d'abord une copie de
-  l'ancienne dans le sous-dossier `avant`.
+  l'ancienne dans le sous-dossier `avant`. Ce dossier ne change plus jamais, même si le jeu change de nom.
+- Tu testes le jeu pour nous ? Envoie ton archive sur notre Discord : @DISCORD@
 - Échap ouvre le menu : on y signale un problème, on y lit les crédits, on y quitte le jeu.
 - Pour tout effacer : supprime le dossier du jeu, puis celui des parties.
 

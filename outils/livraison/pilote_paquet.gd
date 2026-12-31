@@ -339,7 +339,8 @@ func _lancer() -> void:
 		return
 	var debut := Time.get_ticks_msec()
 	_noter(OS.has_feature("template") and OS.has_feature("joueurs"), "tour %s : version exportée, repère joueurs (%s)" % [tour, ProjectSettings.get_setting("application/config/version", "?")])
-	_noter(OS.get_user_data_dir().ends_with("mon-jeu"), "dossier des parties : " + OS.get_user_data_dir())
+	# Ce dossier ne change plus jamais, même si le jeu change de nom : les joueurs y ont leurs parties.
+	_noter(OS.get_user_data_dir().get_file() == "Skydown", "dossier des parties : " + OS.get_user_data_dir())
 	# Le jeu ouvre lui-même sa première scène, l'accueil des joueurs : on attend son grand bouton.
 	var jouer: Button = null
 	var fin := Time.get_ticks_msec() + 180000
@@ -421,9 +422,9 @@ func _lancer() -> void:
 	await _quitter_par_le_menu()
 
 
-## Aucun de nos mots d'essai ne se lit à l'écran : « Carte d'essai », « Essais (F2) », « À tester »…
+## Aucun de nos mots d'essai ne se lit à l'écran : « Carte d'essai », « Essais (F2) », « À tester »… ni l'ancien nom.
 func _rien_de_nos_essais(ou: String) -> void:
-	var nos := RegEx.create_from_string("(?i)(carte d['’]essai|\\bessais?\\b *\\(|\\(F[0-9]+\\)|à tester|brouillon|game designer)")
+	var nos := RegEx.create_from_string("(?i)(carte d['’]essai|\\bessais?\\b *\\(|\\(F[0-9]+\\)|à tester|brouillon|game designer|mon[ -]?jeu[ -]?3d|(?<!Chakapif/)mon-jeu)")
 	var lus := PackedStringArray()
 	for n: Node in get_tree().root.find_children("*", "Control", true, false):
 		if (n is Label or n is Button or n is RichTextLabel) and (n as Control).is_visible_in_tree() and nos.search(str(n.text)) != null:

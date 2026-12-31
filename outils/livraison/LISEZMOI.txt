@@ -14,7 +14,7 @@ TES PARTIES
 Elles sont gardées hors du dossier du jeu, et une nouvelle version les retrouve :
 Windows : %APPDATA%\@PARTIES@      Linux : ~/.local/share/@PARTIES@
 Avant de lire une partie d'une version plus ancienne, le jeu en garde une copie dans
-le sous-dossier « avant ».
+le sous-dossier « avant ». Ce dossier des parties ne change plus jamais.
 
 EFFACER LE JEU
 Supprime le dossier du jeu. Pour effacer aussi tes parties, supprime le dossier

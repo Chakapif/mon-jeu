@@ -21,6 +21,8 @@ from fabriquer import NOM, nommer  # le nom du jeu, lu dans project.godot
 ICI = Path(__file__).resolve().parent
 PROJET = ICI.parent.parent
 DEPOT = "Chakapif/mon-jeu"
+## Le lien du Discord où les testeurs envoient leur archive : pas encore donné. Vide, la page dit qu'il vient.
+DISCORD = ""
 LIMITE = 2 * 1024 ** 3  # docs.github.com, « About releases » : chaque fichier sous 2 Gio
 LOG = None
 ## Ce qui ne regarde que nous : une ligne qui le dit ne va pas dans les notes.
@@ -109,6 +111,9 @@ def installation(etiquette, sortie):
     page = ICI / "INSTALLATION.md"
     t = nommer(page.read_text()) if page.is_file() else ""
     t = t.replace("@VERSION@", etiquette).replace("@ADRESSE@", f"https://github.com/{DEPOT}/releases/tag/{etiquette}")
+    t = t.replace("@DISCORD@", DISCORD or "le lien arrive bientôt.")
+    if not DISCORD:
+        noter("ATTENTION : le lien du Discord manque (DISCORD, dans release.py)")
     for c in ("windows", "linux"):
         z = sortie / f"{NOM}-{etiquette}-{c}.zip"
         zip_, place = ("pas dans cette version",) * 2

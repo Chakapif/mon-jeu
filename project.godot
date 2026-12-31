@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Mon Jeu 3D"
+config/name="Skydown"
 ; Le nom du jeu se change ici, au-dessus, et nulle part ailleurs. Le dossier de nos parties d'essai, au-dessous, ne
 ; change jamais, même si le jeu change de nom. C'est celui d'avant : Windows ne distingue pas « godot » de « Godot ».
 config/use_custom_user_dir=true

@@ -35,7 +35,7 @@ lancer() {  # lancer <nom> <durée max> <arguments…>
 # 1) Comme un double-clic : rien d'autre que le jeu, 90 s, puis on le ferme.
 lancer ouverture 90; c=$?
 [ $c = 124 ] && noter "OK ouverture : le jeu tient 90 s ouvert sans planter" || noter "ECHEC ouverture : le jeu s'est arrêté seul (code $c)"
-parties="$neuf/maison/.local/share/mon-jeu"
+parties="$neuf/maison/.local/share/Skydown"
 noter "dossier des parties après l'ouverture : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
 # 2) et 3) Piloté, au clavier et à la souris seulement : « Jouer », quelques pas, Échap > Quitter ; puis
 # rouvrir, « Continuer », Échap > Changer de carte > Autres mondes > un autre monde, et retour par
@@ -50,8 +50,8 @@ lancer second 2400 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="
 lancer cartes 2400 --headless -- --pilote=cartes --rapport="$rapport/pilote.txt"; c3=$?
 # Une partie déjà longue, dans une autre maison : partie_avancee.json, écrite par notre pilote d'essai (niveau 46,
 # quatre quêtes finies, sac, coffre). Deux fois : la seconde relit ce que le jeu vient d'écrire.
-export JOUEUR_HOME="$neuf/maison-avancee"; mkdir -p "$JOUEUR_HOME/.local/share/mon-jeu"
-cp "$ici/partie_avancee.json" "$JOUEUR_HOME/.local/share/mon-jeu/sauvegarde.json"
+export JOUEUR_HOME="$neuf/maison-avancee"; mkdir -p "$JOUEUR_HOME/.local/share/Skydown"
+cp "$ici/partie_avancee.json" "$JOUEUR_HOME/.local/share/Skydown/sauvegarde.json"
 lancer avancee 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt" --photos="$rapport"; c4=$?
 lancer avancee-relue 1500 -- --pilote=avancee --rapport="$rapport/pilote.txt"; c5=$?
 rm -f "$dossier/override.cfg"

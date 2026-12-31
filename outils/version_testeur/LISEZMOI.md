@@ -1,6 +1,6 @@
 # Une version à donner à un testeur
 
-`faire.sh` fabrique un dossier compressé pour Windows : on l'extrait, on double-clique sur `MonJeu.exe`, rien ne s'installe. Il ne publie et n'envoie rien.
+`faire.sh` fabrique un dossier compressé pour Windows : on l'extrait, on double-clique sur `Skydown.exe`, rien ne s'installe. Il ne publie et n'envoie rien.
 
 ```
 outils/version_testeur/faire.sh <Godot_v4.8-stable_export_templates.tpz> <sortie.zip>
