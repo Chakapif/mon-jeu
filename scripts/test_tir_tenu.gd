@@ -290,6 +290,25 @@ func _les_autres_sorts_passent() -> void:
 					fautes.append("%s : le tir ne reprend pas" % id)
 		_verifier(fautes.is_empty() and retards.size() == 5 and retards.values().max() <= 0.25, "%s : les cinq autres touches partent tout de suite %s %s" % [arme, retards, fautes])
 	_touche(KEY_1, false)
+	# Au plus vite que l'arc puisse tirer, en plein bond, la flèche est encore partie avant que la
+	# touche gardée la redemande.
+	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 9}, "paliers_choisis": 2})
+	var perdus := []
+	for i in 6:
+		await _en_place("arc")
+		_s_equiper({"bouclier": "anneau_elfique:legendaire"})
+		_combat.lancer("bond")
+		_touche(KEY_1, true)
+		await _temps(0.7 + i * 0.05)
+		_combat.lancer_case(3)
+		await _temps(0.5)
+		_touche(KEY_1, false)
+		if _parties("pique").size() != 1:
+			perdus.append([i, _departs])
+		await _temps(1.5)
+	_verifier(perdus.is_empty(), "en plein bond, au plus vite : le piqué part toujours %s" % [perdus])
+	_s_equiper({"bouclier": ""})
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	# Il ne coupe jamais la flèche explosive qu'on vient de lancer.
 	await _en_place("arc")
 	_combat.lancer_case(1)

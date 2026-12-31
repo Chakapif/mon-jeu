@@ -28,6 +28,7 @@ func _lancer() -> void:
 	await _les_memes_degats_qu_avant()
 	await _tout_ce_qui_l_accelere()
 	await _les_autres_touches_passent()
+	await _aucun_appui_perdu()
 	await _loin_de_sa_cible()
 	await _en_fuyant()
 	await _le_souffle_allume()
@@ -173,6 +174,38 @@ func _les_autres_touches_passent() -> void:
 	await _temps(5.0)
 	_touche(KEY_1, false)
 	_verifier(prepare and _parties(ROCHER).size() == 1 and _parties(BOULE).size() >= 1 and _parties(BOULE)[0] > 3.0, "le Rocher se prépare aussitôt, les boules attendent qu'il tombe %s %s" % [_parties(ROCHER), _parties(BOULE)])
+
+
+# Au plus vite qu'elle puisse revenir : en plein bond, avec un anneau orange, ou l'instantanée de
+# la robe, la seule qui met un dixième de seconde à partir. La touche gardée la redemande sans
+# prendre la place d'une autre.
+func _aucun_appui_perdu() -> void:
+	print("\n-- La touche 1 gardée, et une autre pressée juste après une boule --")
+	var perdus := []
+	var essais := 0
+	for cas: Array in [["cape_elfe", "", [3]], ["cape_elfe", "anneau_elfique:legendaire", [1, 2, 4]], ["cuirasse", "anneau_elfique:legendaire", [3]], ["robe_magicien", "anneau_elfique:legendaire", [1, 2]]]:
+		for case: int in cas[2]:
+			for apres in [0.0, 0.05, 0.25]:
+				essais += 1
+				await _en_mage(cas[0], cas[1])
+				await _poser(Vector3(0.0, 0.0, 12.0), 900000)
+				var id: String = _barre()[case]
+				if id == "pique":
+					_combat.lancer("bond")
+				_touche(KEY_1, true)
+				for i in 120:
+					if not _parties(BOULE).is_empty():
+						break
+					await physics_frame
+				await _temps(apres)
+				var en_l_air: bool = _pouvoirs.en_bond()
+				_combat.lancer_case(case)
+				await _temps(0.6)
+				_touche(KEY_1, false)
+				if _parties(id).size() != 1 or id == "pique" and not en_l_air:
+					perdus.append([cas[0], cas[1], id, apres, _departs.map(func(d: Array) -> String: return d[0])])
+				await _temps(1.5)
+	_verifier(perdus.is_empty(), "%d essais, aucun appui perdu %s" % [essais, perdus])
 
 
 func _loin_de_sa_cible() -> void:
