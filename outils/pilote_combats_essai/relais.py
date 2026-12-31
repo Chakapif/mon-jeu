@@ -91,19 +91,20 @@ while not fini:
                 time.sleep(1)
                 garde = "relais/" + os.path.basename(f)
                 shutil.copy(f, garde)
-                tete.update(rang=r, f=garde)
+                tete.update(rang=r, f=garde, calme=-1)
                 rates, arrets = 0, []
                 dire(f"RELAIS | quête {os.path.basename(f)[6:-5]} passée par l'exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | empreinte {empreinte(garde)}")
                 garder()
-        # Les dragons sont repartis : la même quête, sans l'attente, pour les reprises.
-        calme = f"{c['d']}/alpha_parties/calme.json"
-        if os.path.exists(calme) and c["rang"] == tete["rang"] and "calme" not in tete["f"]:
-            time.sleep(1)
-            garde = f"relais/apres_{tete['rang'][0]}{tete['rang'][1]}_calme.json"
-            shutil.copy(calme, garde)
-            tete["f"] = garde
-            dire(f"PARTIE AU CALME | {n} | {c['d']} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
-            garder()
+        # La même quête, plus loin (dragons repartis, veille de la gorge) : les reprises partent de là.
+        for calme in sorted(glob.glob(f"{c['d']}/alpha_parties/calme_*.json")):
+            rang_c = int(calme[-7:-5])
+            if c["rang"] == tete["rang"] and rang_c > tete.get("calme", -1):
+                time.sleep(1)
+                garde = f"relais/apres_{tete['rang'][0]}{tete['rang'][1]}_calme_{rang_c:02d}.json"
+                shutil.copy(calme, garde)
+                tete.update(f=garde, calme=rang_c)
+                dire(f"PARTIE AU CALME | {n} | {c['d']} | étape n° {rang_c} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
+                garder()
         mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
         arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
         if tete["rang"] >= (derniere, "") and c["rang"] >= (derniere, ""):

@@ -866,6 +866,8 @@ func _jouer_l_histoire() -> void:
 				_noter("ROUGE : étape %s : ne dit pas où aller (%s)" % [cle, ou])
 			vus_ecran += 1 if ecran else 0
 			vus_carte += 1 if carte else 0
+			if _reprise_de == "relais" and cle in GARDER_AVANT and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte():
+				await _garder_le_calme()
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
@@ -5036,7 +5038,10 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	# Un module qui commence loin de son lieu : le pilote commun l'y mène d'abord, par la carte
 	# des chemins (_aller_vers), pour tous les modules ; 120 s au plus, puis le module joue.
 	var but := _but_de_l_etape(etape)
-	if _traversee != "" and but != Vector3.INF and _heros_la() and not _fini_sur_mort and not _module_presse(etape, cle) \
+	# Les modules des quêtes 12, 13, 16 et 17 y vont eux-mêmes, ou y sont déjà (arène, pont, labyrinthe,
+	# gorge) : le « lieu » de la fiche est sur une autre carte que le héros.
+	var y_va_seul: bool = cle.get_slice("_", 0) in ["12", "13", "16", "17"] and module.has_method("sait") and bool(module.sait(cle))
+	if _traversee != "" and not y_va_seul and but != Vector3.INF and _heros_la() and not _fini_sur_mort and not _module_presse(etape, cle) \
 			and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() > MODULE_LOIN_M:
 		var d0 := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
 		_noter("module %s, étape %s : son lieu est à %.0f m ; il y va par les chemins" % [cle.get_slice("/", 0), cle, d0])
@@ -5391,6 +5396,9 @@ func _s_abriter_des_dragons() -> bool:
 	return true
 
 
+const GARDER_AVANT := ["11_la_nuit_du_grand_siege/village"]  # juste avant la gorge : une nouvelle nuit en une minute
+
+
 ## La chaîne par relais : la partie, enregistrée comme le jeu le fait tout seul, une fois les dragons
 ## repartis. Une reprise n'attend plus treize minutes dans la cour.
 func _garder_le_calme() -> void:
@@ -5398,11 +5406,12 @@ func _garder_le_calme() -> void:
 	await _attendre(0.5)
 	var ou := _chemin_table.get_base_dir().path_join("alpha_parties")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ou))
-	var f := FileAccess.open(ou.path_join("calme.json"), FileAccess.WRITE)
+	var nom := "calme_%02d.json" % int(_histoire.deroulement.numero_etape())
+	var f := FileAccess.open(ou.path_join(nom), FileAccess.WRITE)
 	if f != null:
 		f.store_string(FileAccess.get_file_as_string(PARTIE))
 		f.close()
-		_noter("partie gardée, les dragons repartis : %s, étape %s" % [ou.path_join("calme.json"), _histoire.deroulement.cle_de_l_etape()])
+		_noter("partie gardée au calme : %s, étape %s" % [ou.path_join(nom), _histoire.deroulement.cle_de_l_etape()])
 
 
 # --- À l'abri --------------------------------------------------------------------------------
