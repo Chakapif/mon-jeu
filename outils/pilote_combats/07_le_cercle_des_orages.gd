@@ -60,6 +60,7 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	battement(p, "le combat de l'étape")
 	if au_but:
 		return tenir_le_but(p)
 	if not heros_vivant(p) or not is_instance_valid(_lieu) or not vivant(_lieu.get("gardien")):
