@@ -7,6 +7,10 @@ extends SceneTree
 ## dès qu'elle est là ; après la quatrième, la carte est rouverte, comme un jeu fermé puis relancé :
 ## les vagues reprennent où elles en étaient. Aucune étape ne passe par un repère de secours. À la
 ## dixième, l'histoire dit si Thibault revient. Code 1 si échec.
+## Essai ciblé, pas un pilote : il ne prouve pas que la quête se joue comme un joueur. La quête 10
+## est préparée d'un coup (preparer), l'étape « mur » passée, les ennemis abattus par le code, les
+## pauses raccourcies : jouées pour de vrai, dix vagues dureraient une demi-heure. Il s'arrête à
+## l'étape « noms ».
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
