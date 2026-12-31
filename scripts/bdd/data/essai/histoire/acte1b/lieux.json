@@ -7,7 +7,7 @@
 		"porte": {"largeur_m": 1.6, "hauteur_m": 2.4, "pierres": 9, "tenir_s": 1.4, "portee_m": 2.8},
 		"_rampe": "Dehors, autour de la tour : l'escalier du dedans est cassé. tours : combien de fois elle fait le tour ; marches : combien de dalles. En haut : un palier, et sur les rebord_deg derniers degrés un rebord en pente jusqu'à la dalle (il naît à ras de la rampe sur rebord_naissance_deg) ; ailleurs un parapet borde la dalle.",
 		"rampe": {"rayon_m": 4.3, "largeur_m": 1.5, "tours": 2.0, "marches": 40, "depart_deg": 90.0, "rebord_deg": 32.0, "rebord_naissance_deg": 80.0, "parapet_apres_palier_rad": 0.6},
-		"sommet": {"rayon_m": 5.2, "foyer_tenir_s": 4.0, "portee_m": 3.3},
+		"sommet": {"rayon_m": 5.2, "foyer_tenir_s": 4.0, "portee_m": 3.3, "sans_la_porte": "Le foyer ne prendra pas. Pas encore. En bas, la porte murée."},
 		"_ecrit": "La phrase, sur le mur du dedans, autant de fois : à plat sur les pans, jamais coupée, de plusieurs mains (les polices), de plusieurs tailles, usée. Rien derrière le gardien sous libre_sous_m. La bougie à ses pieds.",
 		"ecrit": {"texte": "Ne pas allumer.", "fois": 60, "de_y": 0.35, "a_y": 3.3, "libre_sous_m": 2.2, "tailles": [20, 48], "pixel_m": 0.0035,
 			"mains": ["res://assets/polices/alegreya/Alegreya-Italic[wght].ttf", "res://assets/polices/alegreya/Alegreya[wght].ttf", "res://assets/polices/cinzel/Cinzel[wght].ttf"],

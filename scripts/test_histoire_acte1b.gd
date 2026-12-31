@@ -252,6 +252,11 @@ func _tester_le_phare() -> void:
 	var rivage := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get_meta("origine", "") == "la côte aux épaves" and e.est_vivant())
 	_verifier(not rivage.is_empty() and await _quitter_le_sol(rivage[0]), "un mort du rivage quitte le sol et revient, sans erreur")
+	# Monté par la rampe avant d'ouvrir la porte : rien ne prend, une phrase le renvoie en bas.
+	await _monter_la_rampe(phare, 0.0)
+	_verifier(_etape() == "porte" and _a_dit("[histoire] phare : en haut, la porte encore murée") and not phare.foyer.permis,
+		"en haut avant la porte : le foyer ne prend pas, le jeu le dit (%s)" % _etape())
+	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] dit") and "la porte murée" in l), "au journal : la phrase qui renvoie en bas")
 	_poser_au_sol(phare.porte.global_position + Vector3(2.4, 0.0, 0.0))  # hors de la rampe
 	await _images(5)
 	_verifier(phare.porte.clic_droit(), "on se met à abattre le mur")
