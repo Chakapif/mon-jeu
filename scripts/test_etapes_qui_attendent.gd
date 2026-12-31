@@ -85,7 +85,7 @@ func _lire_toutes_les_etapes() -> void:
 	var lues := 0
 	for fiche: Dictionary in quetes:
 		var fautes: Array[String] = []
-		for etape: Dictionary in fiche["etapes"]:
+		for etape: Dictionary in Recit.etapes_jouees(fiche):
 			lues += 1
 			var faute := _peut_attendre_toujours(etape)
 			if faute == "":
@@ -438,7 +438,7 @@ func _sans_une_phrase() -> void:
 	scene.commencer(d, d.etape_en_cours())
 	_muette(scene, {"parle_au_plus_tard_s": 0.1, "entre_phrases_s": 0.05, "attend_s": 0.1, "geste_s": 0.1,
 		"apres_portails_s": 0.1, "disparait_s": 0.1})
-	_verifier(await _jusqu_a(func() -> bool: return _etape(d) == "arene", 20.0), "quête 12, « visiteur » : muette, elle finit (%s)" % d.cle_de_l_etape())
+	_verifier(await _jusqu_a(func() -> bool: return _etape(d) == "forge", 20.0), "quête 12, « visiteur » : muette, elle finit (%s)" % d.cle_de_l_etape())
 	for portes: Node in _scene.find_children("PortailsDeMorvan*", "", true, false):
 		portes.queue_free()
 	await _ranger(d)
@@ -498,7 +498,7 @@ func _tout_sauf_la_faire(d: Deroulement, fiche: Dictionary, noeud: Node) -> void
 			_veiller(noeud, 15.0)
 	_aller(500.0, 500.0)
 	_veiller(noeud, 1200.0)
-	for monde: String in ["pont_des_sabres", "labyrinthe", "clairiere", "arene_vide"]:
+	for monde: String in ["pont_des_sabres", "labyrinthe", "clairiere"]:
 		PassageMonde.de(_heros).parti.emit(_heros, monde)
 	for qui: String in ["pnj_villageoise", "pnj_marchand", "pnj_marchande_armes", "pnj_marchand_armures", "pnj_maitre_d_armes",
 			"pnj_enchanteresse", "pnj_montreur"]:
@@ -512,7 +512,7 @@ func _les_etapes_sur_le_chemin() -> void:
 	joueur.personnage.gagner_niveaux(5)
 	var jouees := 0
 	for fiche: Dictionary in Recit.quetes():
-		for modele: Dictionary in fiche["etapes"]:
+		for modele: Dictionary in Recit.etapes_jouees(fiche):
 			if not modele.get("en_chemin") is Dictionary:
 				continue
 			jouees += 1
