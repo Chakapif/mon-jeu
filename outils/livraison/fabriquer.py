@@ -172,11 +172,40 @@ def copier_projet(projet, copie, dehors, garder, suivis):
                     shutil.copy2(src, dst)
             n += 1
     if os.path.isdir(os.path.join(projet, ".godot")):
-        shutil.copytree(os.path.join(projet, ".godot"), os.path.join(copie, ".godot"), symlinks=True)
+        copier_cache(os.path.join(projet, ".godot"), os.path.join(copie, ".godot"), copie)
     else:
         noter("attention : pas de .godot dans le projet, Godot va tout importer (long)")
     noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors, "
           f"{absents} pas suivis par git (jamais copiés) :", copie)
+
+
+## « res://.godot/imported/arbre.png-<md5 du chemin>.s3tc.ctex » : la clé va jusqu'au md5 (le .md5 et
+## les variantes du même fichier ont la même).
+IMPORTE = re.compile(r'"res://\.godot/imported/([^"/]+-[0-9a-f]{32})')
+CLE_IMPORTE = re.compile(r'^(.+-[0-9a-f]{32})')
+
+
+def copier_cache(source, cible, copie):
+    """Le cache d'import, seulement pour les fichiers de la copie : rien d'un fichier privé, d'un banc ou d'un
+    test resté dans le cache n'entre (il ne part pas, et le disque ne se remplit pas pour rien). Une vraie copie :
+    Godot y réécrit. Ce qui manque, l'import de la copie le refait."""
+    gardes = set()
+    for racine, _, fichiers in os.walk(copie):
+        for f in fichiers:
+            if f.endswith(".import"):
+                gardes.update(IMPORTE.findall(Path(racine, f).read_text(errors="ignore")))
+    importes = os.path.join(source, "imported")
+    shutil.copytree(source, cible, symlinks=True, ignore=lambda d, _: ["imported"] if d == source else [])
+    os.makedirs(os.path.join(cible, "imported"), exist_ok=True)
+    n = laisses = 0
+    for f in os.listdir(importes) if os.path.isdir(importes) else []:
+        cle = CLE_IMPORTE.match(f)
+        if cle and cle.group(1) in gardes:
+            shutil.copy2(os.path.join(importes, f), os.path.join(cible, "imported", f))
+            n += 1
+        else:
+            laisses += 1
+    noter(f"cache d'import repris : {n} fichiers, {laisses} laissés (sources absentes de la copie)")
 
 
 ## Fichiers qu'on peut relire et réécrire comme du texte.
