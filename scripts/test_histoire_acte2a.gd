@@ -271,7 +271,7 @@ func _la_tombe_du_geant() -> void:
 # ni rien à sacrifier, il reçoit de quoi la payer ; gravée, l'étape est faite.
 func _la_rune() -> void:
 	_verifier(_etape() == "enchanter", "Mélusine propose une rune (%s)" % _etape())
-	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : melusine : Donne-moi une pièce"), 3.0), "au journal : ce qu'elle demande pour graver")
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : melusine : Je grave une rune sur une pièce que tu portes"), 3.0), "au journal : ce qu'elle demande pour graver")
 	_poser_le_heros(20.0, 60.0)  # loin d'elle, et des morts de la plaine : ils le suivraient aux ruines
 	await _attendre(1.0)
 	_verifier(_etape() == "enchanter", "parti sans rune : l'étape attend (%s)" % _etape())
