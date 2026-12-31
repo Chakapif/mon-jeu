@@ -79,7 +79,7 @@ func _ouvrir() -> void:
 
 
 func _portes() -> Node:
-	return root.get_node("Histoire").get_node_or_null("PortailsDeMorvan")
+	return current_scene.get_node_or_null("PortailsDeMorvan")
 
 
 # Entre par la porte [param id], comme en marchant : posé dedans.
@@ -168,7 +168,6 @@ func _le_pont() -> void:
 	_poser(66.5, -8.0)
 	await _secondes(1.0)
 	_verifier(root.get_node("Sauvegarde")._sauvegarder_partie(), "la partie s'écrit")
-	root.get_node("Histoire").free()
 	await _ouvrir()
 	_verifier(_etape() == "sabres", "rouverte : la même étape (« %s »)" % _etape())
 	_poser(66.5, -8.0)
