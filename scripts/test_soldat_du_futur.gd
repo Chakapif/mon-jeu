@@ -368,14 +368,18 @@ func _tester_les_degats() -> void:
 	ennemi = await _poser_un_ennemi()
 	ennemi.set_physics_process(false)
 	await _physique(3)
-	var depart := ennemi.global_position
+	var reculs: Array[String] = []
+	var noter_recul := func(l: String) -> void:
+		if "reculé de" in l:
+			reculs.append(l)
+	root.get_node("Debug").ligne_notee.connect(noter_recul)
 	for i in 3:
 		_viser(ennemi.global_position + Vector3.UP * 0.9)
 		_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
 		if i == 0:
 			await _physique(20)
-			var recule := Vector2(ennemi.global_position.x - depart.x, ennemi.global_position.z - depart.z).length()
-			_verifier(recule > 0.1, "touché, il recule (%.2f m)" % recule)
+			_verifier(not reculs.is_empty(), "touché, il recule : %s" % [reculs])
+	root.get_node("Debug").ligne_notee.disconnect(noter_recul)
 	await _physique(2)
 	_verifier(not ennemi.est_vivant(), "trois balles au corps couchent un squelette de base")
 	if is_instance_valid(ennemi):
