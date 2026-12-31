@@ -169,7 +169,10 @@ class Etal extends Node3D:
 				flamme.emitting = false
 			else:
 				flamme.eteindre(2.0)
-		create_tween().tween_method(func(v: float) -> void: _charbon.set_shader_parameter("braise", v), 1.0, 0.0, 12.0)
+		# Les flammes tombent vite ; quelques braises restent dans les fentes les premières minutes.
+		var braises := create_tween()
+		braises.tween_method(func(v: float) -> void: _charbon.set_shader_parameter("braise", v), 1.0, 0.35, 12.0)
+		braises.tween_method(func(v: float) -> void: _charbon.set_shader_parameter("braise", v), 0.35, 0.0, 180.0)
 		get_tree().create_timer(6.0).timeout.connect(_feu.queue_free)
 		_feu = null
 
