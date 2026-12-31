@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : Gaspard et ses sacs, le chauffeur à la halte du train (l'histoire ne parle pas du voyage), puis scripts/histoire/acte1a/village_vide.gd écrit « [histoire] village vide : … » (tables, portes, trappe, enfant emmené ou laissé) ; le décor est celui de chantier-village-abandonne, à défaut sa place seule. Le train qui s'arrêterait au village n'existe pas. Choix provisoires.",
+	"_etat": "branché : Gaspard et ses sacs, le chauffeur à la halte du train (le voyage est proposé, jamais obligatoire), puis scripts/histoire/acte1a/village_vide.gd écrit « [histoire] village vide : … » (tables, portes, trappe, enfant emmené ou laissé) ; le décor est celui de chantier-village-abandonne, à défaut sa place seule. Le train qui s'arrêterait au village n'existe pas. Choix provisoires.",
 	"titre": "Le village vide",
 	"acte": 1,
 	"lieu": "le village abandonné",
@@ -62,6 +62,11 @@
 				{
 					"qui": "chauffeur",
 					"texte": "Le village ? Personne n'est monté. Personne n'est descendu.",
+					"voix": ""
+				},
+				{
+					"qui": "chauffeur",
+					"texte": "Mon train va loin d'ici. Là-bas, c'est un autre que toi qui marche. Il part quand tu veux.",
 					"voix": ""
 				}
 			],
