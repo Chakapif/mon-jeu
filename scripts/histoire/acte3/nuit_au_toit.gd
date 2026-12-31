@@ -53,6 +53,7 @@ func _venir() -> void:
 		var ou: Vector3 = centre + sens * float(etape.get("rayon_m", 22.0))
 		var mort := Apparition.creer(str(viennent[i]))
 		mort.name = "NuitAuToit%d" % i
+		mort.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd) : la nuit finie, le toit est tranquille
 		get_tree().current_scene.add_child(mort)
 		mort.global_position = Vector3(ou.x, sol(ou.x, ou.z) + 0.1, ou.z)
 		mort.mort.connect(func() -> void: _abattus += 1)

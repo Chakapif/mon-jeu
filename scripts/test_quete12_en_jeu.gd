@@ -205,6 +205,7 @@ func _le_toit_et_la_nuit() -> void:
 	var morts := func() -> Array: return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.name.begins_with("NuitAuToit") and e.est_vivant())
 	_verifier(await _jusqu_a(func() -> bool: return morts.call().size() == 5, 40.0), "cinq morts viennent (%d)" % morts.call().size())
 	_verifier(_etape() == "nuit", "tant qu'ils sont debout, la nuit dure")
+	_verifier(morts.call().all(func(e: Node) -> bool: return e.has_meta("poste_bulle")), "abattus, ils ne reviendront pas")
 	for e: Node in morts.call():
 		e.coup_subi = Callable()
 		e.subir_degats(e.personnage.obtenir_pv())
