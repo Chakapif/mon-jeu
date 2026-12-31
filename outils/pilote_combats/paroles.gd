@@ -16,7 +16,7 @@ const MainsDesPortes := preload("res://outils/pilote_combats/16_les_cinq_prisonn
 const Montee := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/montee.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Y_RESTER := ["14_vorndrak/ciel"]
-const MAX_S := 260.0
+const MAX_S := 700.0   # une vague au château peut durer (048834)
 
 var bilan := {}
 
