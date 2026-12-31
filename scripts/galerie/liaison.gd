@@ -10,6 +10,7 @@ extends Node
 ## Une réponse qui n'a pas pu partir attend dans user://, puis repart (renvoyer()). Elle
 ## porte un numéro d'envoi : la galerie ne compte qu'une fois le même envoi.
 
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const ICI := "http://127.0.0.1:%d"
 const CHEMINS := "^/(vignette/[a-z0-9-]+|modele/[a-z0-9-]+/[0-9]|image/[a-z0-9-]+/[0-9]/[0-9])\\?v=[0-9]+$"
 const ATTENTE_S := 4.0
@@ -21,6 +22,7 @@ static var en_attente := "user://galerie_en_attente.json"
 
 var _forme := RegEx.create_from_string(CHEMINS)
 var _renvoi := false
+var appels := 0  # demandes faites au réseau
 
 
 ## Les sujets, dans l'ordre de la page web ; null si la galerie ne répond pas.
@@ -121,6 +123,9 @@ func _liste(recu: Dictionary) -> Variant:
 
 
 func _demander(chemin: String, attente: float, envoi := {}) -> Dictionary:
+	if VersionJoueurs.actif():  # rien chez les joueurs, même vers leur propre machine
+		return {"code": 0, "corps": PackedByteArray()}
+	appels += 1
 	var demande := HTTPRequest.new()
 	demande.timeout = attente
 	demande.use_threads = true

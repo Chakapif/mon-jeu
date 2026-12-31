@@ -16,6 +16,7 @@ extends CanvasLayer
 const Mots := preload("res://scripts/mots_proches.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const Liaison := preload("res://scripts/galerie/liaison.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const Montrer := preload("res://scripts/montrer.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
@@ -221,7 +222,7 @@ func _remplir() -> void:
 	var toutes := onglets()
 	if toutes.is_empty():
 		_mot("Rien de ce nom.")
-	elif _arene.exposition.manque == "" and recherche.text == "" and toutes[0][0] != GALERIE:
+	elif not VersionJoueurs.actif() and _arene.exposition.manque == "" and recherche.text == "" and toutes[0][0] != GALERIE:
 		_mot(RIEN_A_CHOISIR)
 	var ouvert := 0
 	for onglet: Array in toutes:
