@@ -1,0 +1,385 @@
+{
+	"_": "Ce que disent les esprits (voix_esprits.gd), écrit sous l'image pendant qu'ils parlent : esprit, erreur, puis les trois indices, dans l'ordre des fichiers <erreur>_1, _2, _3. Recopié de docs/conception/2026-12-27-phrases-esprits.md, d'où viennent aussi les voix provisoires (outils/voix/synthese.py) : une phrase changée là se change ici.",
+	"noms": {
+		"air": "Esprit du vent",
+		"eau": "Esprit de l'eau",
+		"feu": "Esprit du feu",
+		"terre": "Esprit de la terre",
+		"foudre": "Esprit de la foudre"
+	},
+	"air": {
+		"chute": [
+			"Je te tiens ! Allez, remonte !",
+			"Entre deux îlots, suis les courants d'air !",
+			"Pour changer d'îlot, entre dans le courant, ne saute pas à côté !"
+		],
+		"rafale": [
+			"Regarde ses ailes, petite plume !",
+			"Ailes grandes ouvertes ? Il va souffler. Cache-toi !",
+			"Il ouvre les ailes : cours aux Ruines, derrière un mur !"
+		],
+		"pique": [
+			"Ouille ! Son ombre te cherchait, pourtant !",
+			"Il monte tout droit ? Il va te tomber dessus !",
+			"Quand le sol devient rouge, esquive d'un coup sec !"
+		],
+		"hors_du_roc": [
+			"Dommage, ici la terre est bien trop molle !",
+			"Le Roc... attire-le sur le Roc !",
+			"Il monte : va sur la dalle de pierre, esquive, et il se coince !"
+		],
+		"serres": [
+			"Hé, on dort ? Lui, il ne dort pas !",
+			"Dès que tu t'arrêtes, ses serres arrivent !",
+			"Bouge tout le temps, et pare quand ses serres sont jaunes !"
+		],
+		"nid": [
+			"C'est son nid ! Tu t'attendais à quoi ?",
+			"Prends ta magie au Nid, et file aussitôt !",
+			"Au Nid, il frappe toujours : pare, puis change d'îlot !"
+		],
+		"ilot_effondre": [
+			"Oups ! Il n'y a plus rien sous tes pieds !",
+			"Deux fissures, et l'îlot tombe. Compte-les !",
+			"Un îlot fissuré ? Pars avant son prochain piqué !"
+		],
+		"tentacule": [
+			"Pop, ta bulle ! Tiens, en voilà une neuve !",
+			"La tentacule se lève avant de frapper. Regarde-la !",
+			"Tentacule rouge : change de courant, ou esquive !"
+		],
+		"etreinte": [
+			"Quel gros câlin ! Allez, respire !",
+			"Quand elle est jaune, elle veut t'attraper !",
+			"Tentacule jaune : lève ton bouclier, tout de suite !"
+		],
+		"aile": [
+			"Et hop, un tour gratuit dans les airs !",
+			"Son aile devient jaune juste avant de frapper !",
+			"Aile jaune : bouclier ! Et vise où tu retombes !"
+		],
+		"jaillissement": [
+			"Waouh, quel beau décollage !",
+			"Il ne voit rien, mais il entend tes pas !",
+			"Quand le grondement s'arrête, ne bouge plus du tout !"
+		],
+		"queue": [
+			"Belle gifle ! Choisis où tu retombes !",
+			"Sa queue balaie tout, et elle est jaune !",
+			"Queue jaune : arrête-toi, et lève ton bouclier !"
+		],
+		"epines": [
+			"Aïe, aïe, aïe ! Ça pique, là-haut !",
+			"Les épines sont toujours devant toi. Regarde !",
+			"Cours vers la tête, et saute par-dessus les épines !"
+		],
+		"meme_couleur": [
+			"Boing ! Lui et toi, ça ne colle pas !",
+			"Même couleur, ça repousse. Regarde la tienne !",
+			"Va vers l'autre couleur, jamais vers la tienne !"
+		],
+		"bascule": [
+			"Le haut, le bas, moi, je m'y perds jamais !",
+			"Cherche la lueur violette avant que tout se retourne !",
+			"Le sol luit en violet ? Cours dessus : il y a une dalle en haut !"
+		],
+		"sol_efface": [
+			"Ce trou-là ne se rebouchera pas !",
+			"Un trou, ça se saute. Prends ton élan !",
+			"Mets tous ses trous au même endroit, en haut et en bas !"
+		],
+		"rayon": [
+			"Il efface le sol, et toi avec !",
+			"Son rayon passe toujours là où tu es !",
+			"Emmène la ligne rouge vers un bord, puis esquive !"
+		],
+		"regard": [
+			"Tu l'as regardé un peu trop longtemps !",
+			"Le gong, c'est le signal. Tourne-lui le dos !",
+			"Au gong, retourne-toi, et attends la fin du son !"
+		],
+		"regard_trop_tot": [
+			"Trop tôt ! Il n'avait pas fini !",
+			"Son œil n'était pas encore ouvert. Attends le gong !",
+			"Regarde-le jusqu'au gong, et là seulement, retourne-toi !"
+		],
+		"explosion": [
+			"Quel souffle ! Et je m'y connais !",
+			"Sa barrière devient jaune juste avant d'éclater !",
+			"Barrière jaune : lève ton bouclier avant l'explosion !"
+		],
+		"bord": [
+			"Encore le bord ? Heureusement, je suis là !",
+			"Il n'y a que du vide autour. Reviens au milieu !",
+			"Bats-toi au milieu de la dalle, jamais sur le bord !"
+		]
+	},
+	"eau": {
+		"courant_devie": [
+			"Ce courant ne voulait plus de toi.",
+			"Sa tentacule déplace les courants.",
+			"Tentacule levée ? Quitte ce courant."
+		],
+		"encre": [
+			"L'encre n'oublie rien. Toi, si.",
+			"Retiens les courants avant le noir.",
+			"Tire devant toi. L'eau s'allume en bleu."
+		],
+		"avale": [
+			"Il t'a goûté. Il n'a pas aimé.",
+			"Ralentir, c'est glisser vers sa gueule.",
+			"Va vite, et prends toujours l'extérieur."
+		],
+		"oursin_manque": [
+			"Il n'avait pas la gueule ouverte.",
+			"Ses yeux s'allument, puis il l'ouvre.",
+			"Yeux allumés ? Pousse l'oursin vers lui."
+		],
+		"silence_rate": [
+			"Le silence était court, mon enfant.",
+			"Sois près de lui au dernier oursin.",
+			"Quand tout s'arrête, nage et frappe-le."
+		],
+		"traversee": [
+			"Ton manteau a séché. En voici un autre.",
+			"Il traverse toujours en ligne droite.",
+			"Ligne rouge sur la lave ? Esquive."
+		],
+		"geyser": [
+			"La lave parlait. Tu n'écoutais pas.",
+			"Avant de jaillir, la lave bout.",
+			"La lave bout sous toi ? Va plus loin."
+		],
+		"mirage": [
+			"Tu as attrapé un rêve, mon enfant.",
+			"Le vrai se reflète dans la lave.",
+			"Cherche le reflet, et fais-en le tour."
+		],
+		"sable": [
+			"Quelle boue. Laisse-moi te rincer.",
+			"Ce sable colle. Reste loin de sa gueule.",
+			"Quand il crache, pars sur le côté."
+		],
+		"onde": [
+			"Son cœur t'a fait chavirer.",
+			"Rouge, puis jaune. Écoute le rythme.",
+			"Onde jaune ? Lève ton bouclier."
+		],
+		"eclair": [
+			"L'eau et la foudre. Mauvais mélange.",
+			"Il trace sa ligne avant de frapper.",
+			"Ligne rouge au sol ? Esquive de côté."
+		],
+		"boule": [
+			"Elle était lente, pourtant.",
+			"Cette boule te suit. Attends-la.",
+			"Boule jaune ? Pare, ou esquive-la."
+		],
+		"corde": [
+			"Tu n'as pas sauté, mon enfant.",
+			"La corde passe à tes pieds. Regarde-la.",
+			"Quand la corde arrive, saute."
+		],
+		"moitie": [
+			"Elle a couru vers toi. C'est l'aimant.",
+			"La couleur contraire vient toujours à toi.",
+			"Elle fonce ? Pare. Elle s'éloignera."
+		],
+		"plongeon": [
+			"Il est tombé sur toi comme la pluie.",
+			"Plus de pylône ? Alors il plonge.",
+			"Quand il plonge, lève ton bouclier."
+		],
+		"lances": [
+			"L'ombre pique. Reprends ton souffle.",
+			"Ses lances suivent une ligne.",
+			"Ligne rouge sous toi ? Pars de côté."
+		],
+		"griffe": [
+			"Sa griffe est froide, je le sais.",
+			"La griffe jaune s'arrête au bouclier.",
+			"Griffe jaune ? Lève ton bouclier."
+		],
+		"sceau": [
+			"Un de tes sorts s'est endormi.",
+			"Le sceau prend ton dernier sort.",
+			"Sceau jaune ? Pare. Il perdra sa magie."
+		],
+		"fantome_griffon": [
+			"Le Griffon ne te reconnaît pas.",
+			"Écoute son cri. Il vient d'en haut.",
+			"Au cri du Griffon, esquive."
+		],
+		"fantome_kraken": [
+			"Pardonne au Kraken. Il ne sait plus.",
+			"Après son cri, sa tentacule balaie.",
+			"Au cri du Kraken, esquive."
+		],
+		"fantome_phenix": [
+			"Même son souvenir brûle encore.",
+			"Après son cri vient le coup d'aile.",
+			"Au cri du Phénix, lève ton bouclier."
+		],
+		"fantome_foudre": [
+			"Elle est revenue, cette boule.",
+			"Elle te suit, comme avant.",
+			"Boule de foudre ? Lève ton bouclier."
+		]
+	},
+	"feu": {
+		"lave": [
+			"Tu te croyais où, dans ton bain ?",
+			"Tes pierres fondent, et toi, tu admires la vue !",
+			"Une pierre tient deux secondes. Avance, avance toujours !"
+		],
+		"plumes": [
+			"Que c'est joli, le feu, sur ton dos !",
+			"Un cadeau, ses plumes ? Elles explosent !",
+			"Des plumes autour de toi ? Sors de là, vite !"
+		],
+		"mur": [
+			"Traverser les flammes ? Brillante idée !",
+			"Mon mur brûle cinq secondes. Tu sais compter ?",
+			"Attends que le mur s'éteigne, ou fais le tour !"
+		],
+		"vague": [
+			"Une vague arrive, et toi, tu la salues !",
+			"Elle a un passage, cette vague. Un seul !",
+			"Cherche le trou dans la vague, et passe dedans !"
+		],
+		"sans_boucle": [
+			"Tu cours partout, et pour rien !",
+			"Tes pas durcissent la lave. Fais donc un cercle !",
+			"Recoupe tes propres pas : la boucle le piège !"
+		],
+		"examen": [
+			"Tu voulais le blesser, ou le chatouiller ?",
+			"Il était par terre, et tu tournais autour !",
+			"Quand la vapeur le piège, frappe sans t'arrêter !"
+		],
+		"oeuf": [
+			"Trop lent ! Le revoilà, tout neuf !",
+			"Huit secondes pour un œuf, pas une de plus !",
+			"Dès qu'il tombe, cours à l'œuf, et frappe-le !"
+		],
+		"oeuf_derive": [
+			"Il flotte, et toi, tu rames !",
+			"Un œuf qui dérive, ça s'arrête. Cherche !",
+			"Fais une boucle autour de l'œuf, il s'arrêtera !"
+		],
+		"oeuf_faux": [
+			"Il n'avait même pas de reflet !",
+			"Regarde donc la lave, pas les œufs !",
+			"Un seul œuf a un reflet. Frappe celui-là !"
+		],
+		"onde": [
+			"Un petit battement, et tu vacilles ?",
+			"Rouge, puis jaune. C'est pourtant simple !",
+			"Onde rouge : esquive au moment où elle arrive !"
+		],
+		"racines": [
+			"Une plante t'a attrapé ? Une plante !",
+			"Ces racines brûlent très bien, tu sais !",
+			"Frappe les racines avant qu'elles te tiennent !"
+		],
+		"etincelles": [
+			"Tu crépites ! Ça te va bien !",
+			"Ça fait des étincelles, et tu restes à côté !",
+			"Des étincelles ? Éloigne-toi, puis lève ton bouclier !"
+		],
+		"ombre": [
+			"Ton ombre se bat mieux que toi !",
+			"Elle refait tes gestes, juste après toi. Surveille-la !",
+			"Mets le Sorcier entre elle et toi : elle le frappera !"
+		],
+		"sorcier_debout": [
+			"Il se relève ! Tu attendais une invitation ?",
+			"À terre, il ne mord pas. Approche !",
+			"Dès qu'il tombe, cours, et frappe sans t'arrêter !"
+		]
+	},
+	"terre": {
+		"trou": [
+			"Un trou. Profond.",
+			"Regarde. Le sol.",
+			"Contourne. Les trous."
+		],
+		"dos": [
+			"Trop. Lent.",
+			"L'anneau. S'enfonce.",
+			"Rejoins. Sa tête."
+		],
+		"acide": [
+			"Ça. Pique.",
+			"L'acide. Monte.",
+			"Grimpe. Sans attendre."
+		],
+		"colonne": [
+			"Il cherche. Encore.",
+			"La pierre. L'assomme.",
+			"Cours. Colonne. Écarte-toi."
+		],
+		"examen": [
+			"Trop. Doux.",
+			"Brûle. Ses racines.",
+			"Frappe. Sans arrêt."
+		],
+		"case": [
+			"L'armure. Craque.",
+			"La case. S'allume.",
+			"Case allumée ? Pars."
+		],
+		"silence": [
+			"Tu. Bouges. Trop.",
+			"Tonnerre muet. Danger.",
+			"Silence ? Reste immobile."
+		],
+		"bruit": [
+			"Trop. De bruit.",
+			"Il t'entend. Marcher.",
+			"Son cri ? Immobile."
+		],
+		"implosion": [
+			"Je. Te tiens.",
+			"Le cercle. Aspire.",
+			"Sors. Du cercle."
+		],
+		"orbe": [
+			"Lourde. Cette orbe.",
+			"Elle. Avale tout.",
+			"Orbe jaune ? Pare."
+		]
+	},
+	"foudre": {
+		"grand_eclair": [
+			"Trop lent, trop lent, recommence !",
+			"L'ombre par terre, l'ombre, c'était là, juste là !",
+			"Une ombre au sol, tu sors, vite, tu sors de l'ombre !"
+		],
+		"chute": [
+			"Tombé, rattrapé, voilà, c'est fait, on y retourne !",
+			"Le bord, attention, l'aimant te tire vers le bord !",
+			"Regarde où l'aimant t'emmène avant de sauter, avant !"
+		],
+		"fil": [
+			"Il est derrière, derrière, trop tard !",
+			"Il remonte le fil, il court, jamais de pause !",
+			"Dix secondes par morceau, fais ton geste, et file !"
+		],
+		"pylones": [
+			"Rallumé, encore rallumé, tu vois, tu vois ?",
+			"Le bleu attire le violet, le violet attire le bleu !",
+			"Pare la boule, change de couleur, saute au pylône !"
+		],
+		"moities": [
+			"Séparées, encore séparées, toujours séparées !",
+			"Bleue et violette s'attirent, elles aussi, elles aussi !",
+			"Mène l'une tout près de l'autre, esquive, et boum !"
+		],
+		"examen": [
+			"Il se relève, trop tard, il se relève !",
+			"À terre, il est à terre, c'est maintenant, maintenant !",
+			"Il tombe, tu cours, tu frappes, tu ne t'arrêtes pas !"
+		]
+	}
+}
