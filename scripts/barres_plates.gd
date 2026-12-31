@@ -90,6 +90,10 @@ class Barre:
 	var immobile := false            # rien n'a bougé depuis la passe d'avant : mêmes distance et taille
 	var annonce: Node                # son CoupAnnonce, cherché une fois
 	var opacite_place := 0.0         # selon la distance seule
+	var perso: Object                # son personnage (la vie), cherché une fois
+	var brute := false               # il a une hache à lever (coup_de_brute.gd)
+	var coulisses := false           # en coulisses, revu toutes les « coulisses_passes » passes
+	var coulisses_passe := -1000
 	var cote_vise := 0.0
 	var echelle := 1.0
 	var opacite := 0.0
@@ -178,6 +182,23 @@ var _case_px := 0.0
 var _case_cible_px := 0.0
 var _haut_px := 0.0
 var _haut_cible_px := 0.0
+var _larg_px := 0.0
+var _larg_cible_px := 0.0
+var _inc_px := 0.0
+var _inc_cible_px := 0.0
+var _hors_ecran := 0.0
+var _bonus := 0.0
+var _ecart := 0.0
+var _ecart_mince := 0.0
+var _pleines_max := 0
+var _poussee_max := 0.0
+var _mince_part := 0.0
+var _mince_px := 0.0
+var _cote_part := 0.0
+var _descente := 0.0
+var _max_cible := 0.0
+const SANS_EFFET: Array = []
+const RANGS := [0.0, 10000.0, 50000.0, 100000.0]  # par seau (voir _seau)
 const ATTAQUES := [Ennemi.Etat.POURSUITE, Ennemi.Etat.ATTAQUE, Ennemi.Etat.TOUCHE]
 var _fournisseurs: Array = []
 
@@ -232,13 +253,28 @@ func _ready() -> void:
 	_barres_allumees = actif()
 	for cle: String in ["frequence_hz", "vitesse_glissement", "pas_max_px", "fondu_s", "case_effet_cible_px",
 			"case_effet_px", "hauteur_cible_px", "hauteur_px", "garde_empilement_px", "rayon_bouge_m", "rayon_age_passes",
-			"distance_pleine_m", "distance_max_m", "distance_fondu_m", "echelle_loin", "opacite_autres", "largeur_cible_px",
+			"distance_pleine_m", "distance_max_m", "distance_fondu_m", "coulisses_passes", "echelle_loin", "opacite_autres", "largeur_cible_px",
 			"largeur_px", "incantation_cible_px", "incantation_px", "loin_marge_m"]:
 		_r[cle] = float(reglages[cle])
 	_case_px = _r["case_effet_px"]
 	_case_cible_px = _r["case_effet_cible_px"]
 	_haut_px = _r["hauteur_px"]
 	_haut_cible_px = _r["hauteur_cible_px"]
+	_larg_px = _r["largeur_px"]
+	_larg_cible_px = _r["largeur_cible_px"]
+	_inc_px = _r["incantation_px"]
+	_inc_cible_px = _r["incantation_cible_px"]
+	_hors_ecran = float(reglages["hors_ecran_px"])
+	_bonus = float(reglages["bonus_garde_m"])
+	_ecart = float(reglages["ecart_px"])
+	_ecart_mince = float(reglages["ecart_mince_px"])
+	_pleines_max = int(reglages["pleines_max"])
+	_poussee_max = float(reglages["poussee_max_hauteurs"])
+	_mince_part = float(reglages["mince_largeur_part"])
+	_mince_px = float(reglages["mince_px"])
+	_cote_part = float(reglages["cote_part"])
+	_descente = float(reglages["descente_max_hauteurs"])
+	_max_cible = float(reglages["distance_max_cible_m"])
 	_noms_allumes = noms_actifs()
 	_noms_voulus = noms_voulus()
 	layer = int(reglages["calque"])
@@ -346,6 +382,8 @@ func _placer(camera: Camera3D) -> void:
 			neuve.ennemi = ennemi
 			neuve.ancre = ancre
 			neuve.annonce = ennemi.get_node_or_null("CoupAnnonce")
+			neuve.perso = ennemi.get(&"personnage")
+			neuve.brute = &"coup_leve" in ennemi
 			_barres[cle] = neuve
 	for gens: Node in (get_tree().get_nodes_in_group("pnj_amicaux") if _noms_allumes else []):
 		var cle := gens.get_instance_id()
@@ -450,7 +488,10 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 		return geo
 	if not barre.ancre.visible or not ennemi.is_visible_in_tree():
 		return "sans barre"  # barre_vie_ennemi.gd : vie à 0, épargné, vie en haut de l'écran
-	if ennemi.is_in_group(&"boss") or ennemi.has_meta(&"barre_en_haut") or _en_coulisses(ennemi):
+	if _passe - barre.coulisses_passe >= int(_r["coulisses_passes"]):
+		barre.coulisses = _en_coulisses(ennemi)
+		barre.coulisses_passe = _passe
+	if ennemi.is_in_group(&"boss") or ennemi.has_meta(&"barre_en_haut") or barre.coulisses:
 		return "boss"
 	return ""
 
@@ -472,7 +513,7 @@ func _place_de(barre: Barre, camera: Camera3D, est_cible: bool) -> String:
 func _calculer_place(barre: Barre, camera: Camera3D, ou: Vector3, est_cible: bool) -> String:
 	var loin := camera.global_position.distance_to(ou)
 	barre.distance = loin
-	var au_plus: float = float(reglages["distance_max_cible_m"]) if est_cible else float(_r["distance_max_m"])
+	var au_plus: float = _max_cible if est_cible else float(_r["distance_max_m"])
 	if barre.nom:
 		au_plus = float(reglages["noms"]["distance_max_m"])
 	if loin > au_plus:
@@ -482,7 +523,7 @@ func _calculer_place(barre: Barre, camera: Camera3D, ou: Vector3, est_cible: boo
 	if camera.is_position_behind(ou):
 		return "derrière"
 	barre.ecran_passe = camera.unproject_position(ou)
-	if not dessin.get_rect().grow(float(reglages["hors_ecran_px"])).has_point(barre.ecran_passe):
+	if not dessin.get_rect().grow(_hors_ecran).has_point(barre.ecran_passe):
 		return "hors de l'écran"
 	return ""
 
@@ -575,7 +616,9 @@ func _mesurer(barre: Barre, _camera: Camera3D, est_cible: bool) -> void:
 	if not barre.immobile:
 		_mesurer_la_place(barre, est_cible)
 	barre.opacite_visee = barre.opacite_place
-	var personnage = barre.ennemi.get(&"personnage")
+	if not is_instance_valid(barre.perso):
+		barre.perso = barre.ennemi.get(&"personnage")
+	var personnage = barre.perso
 	if personnage != null:
 		var pv: int = personnage.obtenir_pv()
 		if pv != barre.pv:
@@ -611,12 +654,12 @@ func _mesurer_la_place(barre: Barre, est_cible: bool) -> void:
 
 # Largeur et hauteur du bloc : les effets dessus, la vie, le coup dessous.
 func _taille(barre: Barre, est_cible: bool) -> Vector2:
-	var largeur: float = _r["largeur_cible_px" if est_cible else "largeur_px"] * barre.echelle
-	var hauteur: float = _r["hauteur_cible_px" if est_cible else "hauteur_px"] * barre.echelle
+	var largeur := (_larg_cible_px if est_cible else _larg_px) * barre.echelle
+	var hauteur := (_haut_cible_px if est_cible else _haut_px) * barre.echelle
 	if not barre.coup.is_empty():
-		hauteur += _r["incantation_cible_px" if est_cible else "incantation_px"] * barre.echelle + 1.0
+		hauteur += (_inc_cible_px if est_cible else _inc_px) * barre.echelle + 1.0
 	if not barre.effets.is_empty():
-		hauteur += _r["case_effet_cible_px" if est_cible else "case_effet_px"] * barre.echelle + 2.0
+		hauteur += (_case_cible_px if est_cible else _case_px) * barre.echelle + 2.0
 	return Vector2(roundf(largeur), roundf(hauteur))
 
 
@@ -637,9 +680,9 @@ func _empiler(montrees: Array) -> void:
 		return
 	empilements += 1
 	_change = true
-	var bonus := float(reglages["bonus_garde_m"])
 	for barre: Barre in montrees:
-		barre.rang = _importance(barre) + (bonus if barre.forme == PLEINE else 0.0)
+		barre.place_seau = _seau(barre)
+		barre.rang = _importance(barre) + (_bonus if barre.forme == PLEINE else 0.0)
 	# Trié sans fonction de comparaison (bien plus vite) : (-rang, place dans la liste).
 	var cles: Array[Vector2] = []
 	for i in montrees.size():
@@ -649,9 +692,9 @@ func _empiler(montrees: Array) -> void:
 	for cle: Vector2 in cles:
 		ordre.append(montrees[int(cle.y)])
 	_ordre = ordre
-	var ecart := float(reglages["ecart_px"])
-	var ecart_mince := float(reglages["ecart_mince_px"])
-	var pleines_max := int(reglages["pleines_max"])
+	var ecart := _ecart
+	var ecart_mince := _ecart_mince
+	var pleines_max := _pleines_max
 	var pleines := 0
 	var posees: Array[Rect2] = []  # déjà placés, agrandis de leur écart
 	_deja_placees.clear()
@@ -660,8 +703,7 @@ func _empiler(montrees: Array) -> void:
 		barre.place_ecran = barre.ecran_passe
 		barre.place_taille = barre.taille
 		barre.place_cible = barre.est_cible
-		barre.place_seau = _seau(barre)
-		var limite := float(reglages["poussee_max_hauteurs"]) * (float(reglages["hauteur_px"]) + ecart) * barre.echelle
+		var limite := _poussee_max * (_haut_px + ecart) * barre.echelle
 		var bas := barre.y_passe
 		var forme := CACHEE
 		var bloc := Rect2()
@@ -671,7 +713,7 @@ func _empiler(montrees: Array) -> void:
 				forme = PLEINE
 				pleines += 0 if barre.nom else 1
 		if forme == CACHEE and not barre.nom:
-			var mince := Vector2(roundf(barre.taille.x * float(reglages["mince_largeur_part"])), float(reglages["mince_px"]))
+			var mince := Vector2(roundf(barre.taille.x * _mince_part), _mince_px)
 			bloc = _trouver_place(posees, barre.ecran_passe.x, bas, mince, ecart_mince, limite)
 			if bloc.size != Vector2.ZERO:
 				forme = MINCE
@@ -720,11 +762,11 @@ func _garder(montrees: Array) -> bool:
 # « cote_part » de sa largeur ; Rect2() s'il n'y en a pas. Les hauteurs essayées : à l'ancre,
 # puis juste au-dessus de chaque bloc posé autour ; à chaque hauteur, au milieu puis de côté.
 func _trouver_place(posees: Array[Rect2], x: float, bas: float, taille: Vector2, ecart: float, limite: float) -> Rect2:
-	var cote := roundf(taille.x * float(reglages["cote_part"]))
+	var cote := roundf(taille.x * _cote_part)
 	var gauche := x - taille.x / 2.0 - ecart
 	var largeur := taille.x + ecart
 	var hauteur := taille.y + ecart
-	var descente := float(reglages["descente_max_hauteurs"]) * hauteur
+	var descente := _descente * hauteur
 	# Seuls comptent les blocs posés à côté, entre le plus haut et le plus bas essayé.
 	var haut_max := bas - limite - hauteur
 	var bas_max := bas + descente
@@ -746,7 +788,8 @@ func _trouver_place(posees: Array[Rect2], x: float, bas: float, taille: Vector2,
 	proches.sort()
 	for proche: Vector2 in proches:
 		var fond := proche.y
-		for decale: float in [0.0, -cote, cote]:
+		for k in 3:
+			var decale := 0.0 if k == 0 else (-cote if k == 1 else cote)
 			var bloc := Rect2(gauche + decale, fond - hauteur, largeur, hauteur)
 			var libre := true
 			for autre: Rect2 in autour:
@@ -764,7 +807,7 @@ static func ecart_de(barre: Barre, ecart: float, ecart_mince: float) -> float:
 
 # Plus c'est grand, plus elle passe tôt : la cible, un nom, un attaquant, puis les plus proches.
 func _importance(barre: Barre) -> float:
-	return [0.0, 10000.0, 50000.0, 100000.0][_seau(barre)] - (0.0 if barre.est_cible else barre.distance)
+	return RANGS[barre.place_seau] - (0.0 if barre.est_cible else barre.distance)
 
 
 # 3 la cible, 2 un nom, 1 un ennemi qui attaque le héros ou prépare son coup, 0 les autres.
@@ -799,7 +842,7 @@ func _glisser(camera: Camera3D, delta: float, tout: bool) -> void:
 				barre.opacite = 0.0
 				_sale = true
 			continue
-		var ou := barre.point()
+		var ou := barre.ancre.global_position + Vector3(0.0, barre.hauteur, 0.0)  # point(), sans l'appel
 		if not tout and ou == barre.monde_vu and barre.poussee == barre.poussee_visee and barre.cote == barre.cote_vise \
 				and barre.opacite == barre.opacite_visee:
 			continue
@@ -943,7 +986,7 @@ func _coup_prepare(barre: Barre) -> Dictionary:
 		var total := maxf(float(fiche.get("annonce_s", 1.0)), 0.01)
 		return {"part": 1.0 - clampf(float(annonce.annonce) / total, 0.0, 1.0),
 			"parable": bool(fiche.get("parable", false)), "nom": str(fiche.get("nom", "Gros coup"))}
-	var brute = ennemi.get(&"coup_leve")
+	var brute = ennemi.get(&"coup_leve") if barre.brute else null
 	if brute is Node and is_instance_valid(brute) and brute.has_method("leve") and brute.leve():
 		var total := maxf(float((brute.get("_fiche") as Dictionary).get("leve_s", 1.0)), 0.01)
 		return {"part": 1.0 - clampf(brute.retombe_dans() / total, 0.0, 1.0), "parable": false, "nom": "Hache levée"}
@@ -952,6 +995,8 @@ func _coup_prepare(barre: Barre) -> Dictionary:
 
 # Ce que le héros a posé sur lui : la malédiction du Tisseombre, et tout autre fournisseur.
 func _effets_sur(ennemi: Node3D) -> Array:
+	if not _tisse_ok and _fournisseurs.is_empty():
+		return SANS_EFFET
 	var effets: Array = []
 	if _tisse_ok:
 		var reste: float = _tisse.reste_de_malediction(ennemi)
