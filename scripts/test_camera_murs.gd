@@ -135,8 +135,16 @@ func _muraille() -> void:
 	if muraille == null:
 		return
 	var ligne := float(muraille.reglages["ligne"])
+	# Ses pierres, ses arches et ses portes ; un brasero ou une torche posés là n'en sont pas.
 	var porteur := func(m: Node) -> String:
-		return "la grande muraille (%s)" % m.name if muraille.is_ancestor_of(m) else ""
+		if not muraille.is_ancestor_of(m):
+			return ""
+		var n := m
+		while n != muraille:
+			if "brasero" in String(n.name).to_lower() or "torche" in String(n.name).to_lower():
+				return ""
+			n = n.get_parent()
+		return "la grande muraille (%s)" % m.name
 	var places := {"au pied d'un pan, côté nord": _au_sol(Vector3(25, 0, -ligne + 7.0)),
 		"au pied d'une tour, côté sud": _au_sol(Vector3(-50, 0, ligne - 7.0))}
 	# La grande porte et son arche : des dessins à eux, qui s'effaçaient.

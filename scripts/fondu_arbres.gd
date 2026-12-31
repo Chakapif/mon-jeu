@@ -27,7 +27,8 @@ extends Node
 ## Ne s'effacent jamais (#1739) : ce qui porte le héros (le corps sous ses pieds et ce qu'il
 ## dessine, ou un dessin sans corps sous ses pieds), un mur porteur (solide pour le bras de la
 ## caméra, d'au moins « decor_porteur_m » de haut et de long : le bras s'arrête devant, la
-## caméra s'approche) et ce qui est sous un nœud du groupe « mur_porteur » (la muraille). Une
+## caméra s'approche) et ce qui, aussi grand, est sous un nœud du groupe « mur_porteur » (la
+## muraille ; un brasero posé là s'efface). Une
 ## pièce faite d'un seul tenant (sol, mur, porte et plafond du Verrou) a une boîte qui contient
 ## le héros et la caméra : elle s'effaçait autour de lui. Au journal : « reste : … ».
 ## Réglages « decor_* » de data/reglages.json ; au journal [camera], ce qui s'efface et revient.
@@ -184,10 +185,12 @@ func _sous_les_pieds(heros: Node3D) -> Dictionary:
 
 ## Pourquoi ce dessin reste, même entre la caméra et le héros ; vide : il s'efface.
 func _ne_s_efface_pas(maillage: GeometryInstance3D, boite: AABB, dessous: Dictionary) -> String:
+	var haut: float = Catalogue.reglage("decor_porteur_m")
+	var grand := boite.size.y >= haut and maxf(boite.size.x, boite.size.z) >= haut
 	var corps: CollisionObject3D = null
 	var noeud: Node = maillage.get_parent()
 	while noeud != null and not noeud is Viewport:
-		if noeud.is_in_group(&"mur_porteur"):
+		if grand and noeud.is_in_group(&"mur_porteur"):
 			return "mur porteur (%s)" % noeud.name
 		if corps == null and noeud is CollisionObject3D:
 			corps = noeud
@@ -203,9 +206,7 @@ func _ne_s_efface_pas(maillage: GeometryInstance3D, boite: AABB, dessous: Dictio
 			return "il porte le héros"
 		if corps == null and boite.grow(0.15).has_point(dessous["position"]):
 			return "il porte le héros"
-	var haut: float = Catalogue.reglage("decor_porteur_m")
-	if corps != null and corps.collision_layer & _bras.collision_mask != 0 \
-			and boite.size.y >= haut and maxf(boite.size.x, boite.size.z) >= haut:
+	if grand and corps != null and corps.collision_layer & _bras.collision_mask != 0:
 		return "mur porteur, la caméra s'approche"
 	return ""
 
