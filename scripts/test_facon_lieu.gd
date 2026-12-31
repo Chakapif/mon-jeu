@@ -5,12 +5,13 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_facon_lieu.gd
 ## Carte d'essai : /facon seul et une façon inconnue donnent la liste en une phrase, sans le
 ## fusil tant que le héros ne l'a pas eu ; /style y mène à /facon. « /lieu orage orage » passe
-## comme « /lieu orages orage ». Du grand siège, « /lieu chateau » ouvre la carte d'essai, puis
+## comme « /lieu orages orage ». Du grand siège, « /lieu base » (le château) ouvre la carte d'essai, puis
 ## y va. N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Aide := preload("res://scripts/aide_commandes.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const FICHIER := "user://test_facon_lieu.json"
 const FUSIL := "fusil_du_futur"
 
@@ -126,14 +127,20 @@ func _tester_l_etape() -> void:
 
 
 func _tester_d_une_autre_carte() -> void:
-	print("\n-- Du grand siège, /lieu chateau --")
+	print("\n-- Du grand siège, /lieu base --")
 	await _ouvrir("grand_siege")
-	var dit: String = get_first_node_in_group("terminal").lancer("/lieu chateau", "test")
+	for nom: String in ["chateau", "base", "cour", "marche"]:
+		var la_bas: Dictionary = EmmeneMoi._sur_l_autre_carte(self, nom)
+		_verifier(not la_bas.is_empty() and la_bas["carte"]["carte"] == "essai" and la_bas["lieu"]["id"] == ("marche" if nom == "marche" else "chateau"),
+			"du siège, « %s » est un lieu de la carte d'essai" % nom)
+	_verifier(EmmeneMoi._sur_l_autre_carte(self, "essai").is_empty() and "carte d'essai" in Commandes.executer("/lieu"),
+		"/lieu essai reste le retour, et la liste ne change pas")
+	var dit: String = get_first_node_in_group("terminal").lancer("/lieu base", "test")
 	_verifier("carte d'essai" in dit and "château" in dit and not "\n" in dit, "une phrase dit ce qui se passe : %s" % dit)
 	await _arriver("essai")
 	for i in 60 * 5:
 		await physics_frame
-		if _ligne("carte rechargée, /lieu chateau") != "":
+		if _ligne("carte rechargée, /lieu chateau") != "" or _ligne("/lieu chateau oubliée") != "":
 			break
 	var arrive := _ligne("carte rechargée, /lieu chateau")
 	_verifier("Tu es au château" in arrive, "la carte d'essai ouverte, il est au château : %s" % arrive)

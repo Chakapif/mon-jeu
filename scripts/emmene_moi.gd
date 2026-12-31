@@ -99,25 +99,25 @@ static func _etape(arbre: SceneTree, nom: String) -> PackedStringArray:
 		else PackedStringArray()
 
 
-# Ici, une carte à part qui ramène à la carte d'essai : un lieu de là-bas y mène tout droit.
-# {"carte": le lieu qui y ramène, "lieu": celui où aller} ; {} sinon.
+# Hors de la carte d'essai, sur une carte à part : un lieu qui n'existe que là-bas y ramène,
+# puis y mène. {"carte": le lieu qui y ramène, "lieu": celui où aller} ; {} sinon.
 static func _sur_l_autre_carte(arbre: SceneTree, nom: String) -> Dictionary:
 	var voulu := Mots.simple(nom)
-	if voulu == "":
+	var ici: String = arbre.root.get_node("Sauvegarde").carte
+	if voulu == "" or ici == "essai" or not Cartes.CARTES.has(ici):
 		return {}
-	for retour: Dictionary in lieux(arbre):
-		if retour.get("carte", "") != "essai":
-			continue
-		var trouve := {}
-		var mieux := RECONNU
-		for lieu: Dictionary in donnees()["lieux"]:
-			var ressemble := _ressemblance(lieu, voulu)
-			if not lieu.has("carte") and (ressemble > mieux or ressemble == mieux and trouve.is_empty()):
-				trouve = lieu
-				mieux = ressemble
-		if not trouve.is_empty():
-			return {"carte": retour, "lieu": trouve}
-	return {}
+	var retours := lieux(arbre).filter(func(l: Dictionary) -> bool: return l.get("carte", "") == "essai")
+	if retours.is_empty() and not String(Cartes.CARTES[ici]["scene"]).contains("/mondes/"):
+		return {}  # le même monde : ses lieux y sont déjà
+	var retour: Dictionary = retours[0] if not retours.is_empty() else {"id": "essai", "carte": "essai"}
+	var trouve := {}
+	var mieux := RECONNU
+	for lieu: Dictionary in donnees()["lieux"]:
+		var ressemble := _ressemblance(lieu, voulu)
+		if not lieu.has("carte") and (ressemble > mieux or ressemble == mieux and trouve.is_empty()):
+			trouve = lieu
+			mieux = ressemble
+	return {"carte": retour, "lieu": trouve} if not trouve.is_empty() else {}
 
 
 static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
