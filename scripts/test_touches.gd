@@ -120,6 +120,25 @@ func _menu() -> void:
 	_verifier(noms == ["Bouger", "Combattre", "Barre de sorts", "Fenêtres", "Essais"],
 		"les thèmes, sans l'arme jamais eue en main : %s" % [noms])
 	_verifier(not _touches.vus.get("arme", false), "l'arme n'a pas été vue")
+	# Partie neuve : aucune ligne d'une surprise pas encore trouvée, dans aucun thème.
+	var surprises: PackedStringArray = []
+	for theme: Dictionary in _touches.themes():
+		_page.choisir_le_theme(theme["id"])
+		await _images(2)
+		for ligne in _page.find_children("Touche_*", "Button", true, false):
+			if _touches.cachee(String(ligne.name).trim_prefix("Touche_")):
+				surprises.append(ligne.name)
+	_verifier(surprises.is_empty() and _touches.cachee("arme_ranger"), "partie neuve : aucune ligne cachée ne se montre %s" % [surprises])
+	# Une touche qu'une surprise tient : prise, sans dire pourquoi ni proposer d'échange.
+	_page.choisir_le_theme("bouger")
+	await _images(2)
+	_clic("Touche_avancer")
+	await _appui(_touche(KEY_T))
+	var dit: String = (_page.get_node("Message") as Label).text
+	_verifier(_touches.d_origine("avancer") and _page.attend() and not (_page.get_node("Conflit") as Control).visible
+		and "déjà prise" in dit and not "Arme" in dit and not "Ranger" in dit and not "«" in dit,
+		"T, tenue par l'arme jamais vue : « %s »" % dit)
+	await _appui(_touche(KEY_ESCAPE))
 
 	# Changer : clic sur la ligne, la touche suivante est prise.
 	_page.choisir_le_theme("fenetres")

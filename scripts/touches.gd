@@ -10,7 +10,8 @@ extends Node
 ## Un fichier abîmé, ou une ligne abîmée, remet celles d'origine, sans planter.
 ## Une touche se retient par sa place (physical_keycode) : le nom affiché est celui du clavier
 ## du joueur (noms_de_touches.gd). Un bouton de souris aussi, sauf ceux de la caméra et du tir.
-## Les thèmes et les contextes (« avec ») de l'onglet Touches : touches.json. Deux actions
+## Les thèmes et les contextes (« avec ») de l'onglet Touches : touches.json. Un thème
+## « montre_si » est une surprise : caché, et jamais nommé, tant que le joueur ne l'a pas trouvé. Deux actions
 ## d'un même contexte ne peuvent pas partager une touche sans que le menu le dise.
 
 signal changees(action: String)
@@ -47,6 +48,15 @@ func themes() -> Array:
 ## Ce que voit le joueur dans l'onglet : sans « montre_si », ou s'il l'a déjà vu.
 func themes_montres() -> Array:
 	return themes().filter(func(t: Dictionary) -> bool: return not t.has("montre_si") or vus.get(t["montre_si"], false))
+
+
+## Une surprise (« montre_si ») que le joueur n'a pas encore trouvée : sa ligne ne se montre
+## nulle part, et rien ne la nomme, pas même un conflit.
+func cachee(action: String) -> bool:
+	for theme: Dictionary in themes():
+		if theme.has("montre_si") and theme["actions"].any(func(a: Array) -> bool: return a[0] == action):
+			return not vus.get(theme["montre_si"], false)
+	return false
 
 
 func ligne(action: String) -> Dictionary:

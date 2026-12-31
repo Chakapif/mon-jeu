@@ -206,6 +206,12 @@ func prendre(action: String, prise: InputEvent) -> void:
 		_touches.changer(action, prise)
 		_message.text = "« %s » : %s." % [_touches.ligne(action)["nom"], _touches.nom(action)]
 		return
+	var cachees := Array(autres).filter(_touches.cachee)
+	if not cachees.is_empty():
+		# Une surprise pas encore trouvée la tient : prise, sans dire par quoi ni proposer d'échange.
+		_message.text = "%s est déjà prise. Choisis-en une autre, ou Échap." % _touches.nom_de(prise)
+		_noter("%s voulait %s, tenue par une touche cachée : refusée sans la nommer" % [action, _touches.nom_de(prise)])
+		return
 	_attendue = action
 	_proposee = prise
 	_avec = autres[0]
