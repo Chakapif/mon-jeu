@@ -83,7 +83,7 @@ func _total() -> int:
 func _physics_process(delta: float) -> void:
 	var ici := str(deroulement.etape_en_cours().get("id", "")) if deroulement != null else ""
 	_brancher_le_siege()
-	if _retenu and ici != "chute" and ici != "noms" and not ici in ETAPES_DES_VAGUES:
+	if _retenu and not ici in ["chute", "portions", "noms"] and not ici in ETAPES_DES_VAGUES:
 		_liberer()  # Roland a laissé le mur : on peut partir
 	if ici == "chute":
 		_dire_thibault()
