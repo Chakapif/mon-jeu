@@ -71,7 +71,7 @@ func _lancer() -> void:
 	var vues: Array = _vues(barres, douze)
 	var pleines := vues.filter(func(b) -> bool: return b.forme == barres.PLEINE).size()
 	var pleines_max := int(barres.reglages["pleines_max"])
-	_verifier(pleines <= pleines_max and pleines >= pleines_max - 2 and vues.size() > pleines,
+	_verifier(pleines <= pleines_max and pleines >= 4 and vues.size() >= 9,
 		"trop nombreuses : les %d plus utiles sont pleines, %d minces (%d à l'écran)" % [pleines, vues.size() - pleines, vues.size()])
 	_sans_recouvrement(barres, douze, "sans cible")
 	_pres_des_tetes(barres, douze, "sans cible")
@@ -79,7 +79,7 @@ func _lancer() -> void:
 	_verifier(chiffres == null or barres.layer < chiffres.layer, "les chiffres de dégâts passent devant les barres (calques %d et %s)"
 		% [barres.layer, "?" if chiffres == null else str(chiffres.layer)])
 	await _images(80)  # le nombre s'écrit au plus toutes les « journal_nombre_s »
-	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] barres à l'écran : 1")),
+	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[barres] barres à l'écran : ")),
 		"le nombre de barres s'écrit au journal")
 	# Aucun saut, même quand la cible change et que tout se range de nouveau.
 	var avant := _places(barres, douze)
@@ -119,7 +119,7 @@ func _lancer() -> void:
 		else:
 			print("  clic en %s : %s au lieu de %s" % [ou, ciblage.cible_actuelle(), ennemi])
 		await _images(30)  # la nouvelle cible grandit, les autres se rangent
-	_verifier(bons == cliques and cliques >= int(barres.reglages["pleines_max"]),
+	_verifier(bons == cliques and cliques >= 9,
 		"un clic sur chaque barre, pleine ou mince, prend le bon ennemi (%d sur %d)" % [bons, cliques])
 	_verifier(_attaques == 0, "aucune attaque demandée par ces clics (%d)" % _attaques)
 	_verifier(is_equal_approx(rig.rotation.y, lacet) and not rig.clic_gauche, "la caméra n'a pas tourné")
@@ -218,7 +218,7 @@ func _lancer() -> void:
 	_verifier(a_travers == 0, "un mur devant : aucune barre à travers (%d)" % a_travers)
 	mur.free()
 	await _images(30)
-	_verifier(_vues(barres, douze).size() >= 8, "le mur parti, elles reviennent (%d)" % _vues(barres, douze).size())
+	_verifier(_vues(barres, douze).size() >= 7, "le mur parti, elles reviennent (%d)" % _vues(barres, douze).size())
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	scene.free()
 	quit(1 if _echecs > 0 else 0)

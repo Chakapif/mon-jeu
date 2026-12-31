@@ -71,6 +71,8 @@ class Barre:
 	var y_passe := 0.0       # la place de l'ancre à la passe, pour l'ordre
 	var poussee := 0.0       # vers le haut, en pixels, à l'image
 	var poussee_visee := 0.0
+	var cote := 0.0          # de côté, en pixels, à l'image
+	var cote_vise := 0.0
 	var echelle := 1.0
 	var opacite := 0.0
 	var opacite_visee := 0.0
@@ -469,38 +471,47 @@ func _empiler(montrees: Array) -> void:
 			continue
 		posees.append(bloc)
 		barre.poussee_visee = bas - (bloc.end.y)
+		barre.cote_vise = bloc.position.x + ecart_de(barre, ecart, ecart_mince) + barre.taille.x / 2.0 - barre.ecran.x
 		if barre.nouvelle:
 			barre.poussee = barre.poussee_visee
+			barre.cote = barre.cote_vise
 			barre.nouvelle = false
 
 
 # Le bloc agrandi de [param ecart] le plus près de l'ancre (bas en [param bas]) qui ne touche
-# aucun bloc posé, monté au plus de [param limite] pixels ; Rect2() s'il n'y en a pas. Les
-# places essayées : à l'ancre, puis juste au-dessus de chaque bloc posé dans la même colonne.
+# aucun bloc posé, monté au plus de [param limite] pixels, ou décalé de côté d'au plus
+# « cote_part » de sa largeur ; Rect2() s'il n'y en a pas. Les hauteurs essayées : à l'ancre,
+# puis juste au-dessus de chaque bloc posé autour ; à chaque hauteur, au milieu puis de côté.
 func _trouver_place(posees: Array[Rect2], x: float, bas: float, taille: Vector2, ecart: float, limite: float) -> Rect2:
+	var cote := roundf(taille.x * float(reglages["cote_part"]))
 	var gauche := x - taille.x / 2.0 - ecart
 	var largeur := taille.x + ecart
 	var hauteur := taille.y + ecart
-	var colonne: Array[Rect2] = []
+	var autour: Array[Rect2] = []
 	for autre: Rect2 in posees:
-		if autre.position.x < gauche + largeur and gauche < autre.end.x:
-			colonne.append(autre)
+		if autre.position.x < gauche + largeur + cote and gauche - cote < autre.end.x:
+			autour.append(autre)
 	var essais: Array[float] = [bas]
-	for autre: Rect2 in colonne:
+	for autre: Rect2 in autour:
 		if autre.position.y < bas and bas - autre.position.y <= limite:
 			essais.append(autre.position.y)
 	essais.sort()
 	essais.reverse()  # du plus près de l'ancre au plus haut
 	for fond: float in essais:
-		var bloc := Rect2(gauche, fond - hauteur, largeur, hauteur)
-		var libre := true
-		for autre: Rect2 in colonne:
-			if bloc.intersects(autre):
-				libre = false
-				break
-		if libre:
-			return bloc
+		for decale: float in [0.0, -cote, cote]:
+			var bloc := Rect2(gauche + decale, fond - hauteur, largeur, hauteur)
+			var libre := true
+			for autre: Rect2 in autour:
+				if bloc.intersects(autre):
+					libre = false
+					break
+			if libre:
+				return bloc
 	return Rect2()
+
+
+static func ecart_de(barre: Barre, ecart: float, ecart_mince: float) -> float:
+	return ecart_mince if barre.forme == MINCE else ecart
 
 
 # Plus c'est grand, plus elle passe tôt : la cible, un nom, un attaquant, puis les plus proches.
@@ -531,9 +542,10 @@ func _glisser(camera: Camera3D, delta: float) -> void:
 		else:
 			barre.opacite = 0.0
 		barre.poussee += clampf((barre.poussee_visee - barre.poussee) * vitesse, -pas_max, pas_max)
+		barre.cote += clampf((barre.cote_vise - barre.cote) * vitesse, -pas_max, pas_max)
 		barre.opacite = move_toward(barre.opacite, barre.opacite_visee, fondu)
 		var bas := roundf(barre.ecran.y - barre.poussee)
-		barre.rect = Rect2(roundf(barre.ecran.x - barre.taille.x / 2.0), bas - barre.taille.y, barre.taille.x, barre.taille.y)
+		barre.rect = Rect2(roundf(barre.ecran.x + barre.cote - barre.taille.x / 2.0), bas - barre.taille.y, barre.taille.x, barre.taille.y)
 		if barre.forme == MINCE:
 			barre.vie = barre.rect
 			continue
