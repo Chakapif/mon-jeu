@@ -39,7 +39,7 @@ var trappe: GesteTenu
 
 var _appel_dans := -1.0     # secondes avant d'appeler le navire ; négatif : rien à faire
 var _sortie_dans := -1.0    # secondes avant que la sœur sorte de la cale
-var _passages := {}
+var _etape := ""        # celle de la quête 5 en cours ; "" sinon, ou sa ligne déjà dite
 var _ouverte := false       # la trappe de ce passage-ci
 var _avant := {}            # id d'étape → son « ou » et son « repere » d'avant le navire
 var _mat_dit := false       # la phrase du mât, une fois par passage
@@ -65,8 +65,11 @@ func navire() -> Node:
 ## Appelé par acte1b.gd deux fois par seconde : l'étape en cours de la quête 5 ("" :
 ## elle n'est pas en cours), le héros, et le temps passé.
 func suivre(etape: String, heros: Node3D, delta: float) -> void:
+	_etape = etape
 	if etape == "":
 		_appel_dans = -1.0
+		_soeur_levee = false
+		_soeur_a_terre = false
 		return
 	if navire() == null:
 		_sans_le_navire(etape, heros)
@@ -85,7 +88,14 @@ func suivre(etape: String, heros: Node3D, delta: float) -> void:
 		_sortie_dans -= delta
 		if _sortie_dans < 0.0:
 			_faire_sortir_la_soeur()
-	if etape == "soeur" and soeur == null and _sortie_dans < 0.0 and le_navire.pont != null:
+	# Les faits, pas seulement leurs lignes : ils ont pu arriver avant l'étape qui les attend.
+	if etape == "cloche" and le_navire.a_bord:
+		_passage("cloche", "navire")
+	elif etape == "cale" and _soeur_levee:
+		_passage("cale", "cale ouverte")
+	elif etape == "soeur" and _soeur_a_terre:
+		_passage("soeur", "sœur abattue")
+	elif etape == "soeur" and soeur == null and _sortie_dans < 0.0 and le_navire.pont != null:
 		_faire_sortir_la_soeur()  # la partie relue, ou il repasse : elle est encore à bord
 
 
@@ -122,6 +132,7 @@ func _appeler() -> void:
 func sur_trace(texte: String, etape: String) -> void:
 	if not texte.begins_with("[navire] "):
 		return
+	_etape = etape
 	var memoire = get_node("/root/Joueur").histoire
 	if texte.begins_with("[navire] la trappe est ouverte"):
 		_ouverte = true
@@ -136,7 +147,7 @@ func sur_trace(texte: String, etape: String) -> void:
 		var emportes := texte.get_slice(", ", 2).to_int()
 		# Laissée à bord, le héros vivant et à terre, la cale vide : il l'emporte. Sinon, rien de fini.
 		if etape == "soeur" and soeur != null and not _soeur_a_terre and emportes == 0 and texte.get_slice(", ", 1) == "sans le héros":
-			_passage("emportee", "sœur emportée")
+			_passage("soeur", "sœur emportée")
 		elif etape == "soeur":
 			_noter("cale : la scène n'est pas finie (%s), il repassera" % ("%d captifs emportés" % emportes if emportes > 0 else texte.get_slice(", ", 1)))
 		if emportes > 0:
@@ -250,8 +261,8 @@ func scene_a_quai(heros: Node3D) -> void:
 		_noter("cale : /cale, le navire n'est pas venu")
 		return
 	le_navire.retenir(RETIENT, true, true)
-	for cle: String in ["cale", "abattue", "emportee"]:
-		_passages.erase(cle)  # la scène rejouée : ses passages se notent de nouveau
+	_soeur_levee = false  # la scène rejouée : elle est de nouveau dans la cale
+	_soeur_a_terre = false
 	for i in 3:
 		await get_tree().physics_frame  # ses formes entrent dans le monde physique : le pont se touche
 	_retient = true
@@ -296,7 +307,7 @@ func _preparer_la_soeur(fiche: Dictionary) -> void:
 func _sur_mort_de_la_soeur() -> void:
 	_soeur_a_terre = true
 	_noter("cale : la sœur d'Isaure est à terre, l'anneau à son doigt")
-	_passage("abattue", "sœur abattue")
+	_passage("soeur", "sœur abattue")
 
 
 # --- Sans le navire : une épave échouée -------------------------------------------------
@@ -305,11 +316,14 @@ func _sans_le_navire(etape: String, heros: Node3D) -> void:
 	if epave == null:
 		_echouer()
 	if heros != null and etape == "cloche" and heros.global_position.distance_to(epave.global_position) < 16.0:
-		_passage("navire", "navire")
+		_soeur_a_terre = false
+		_passage("cloche", "navire")
 	trappe.permis = etape == "cale"
 	if etape == "cale" and trappe.fini:
 		_passage("cale", "cale ouverte")
-	if etape == "soeur" and soeur == null and not _passages.has("abattue"):
+	if etape == "soeur" and _soeur_a_terre:
+		_passage("soeur", "sœur abattue")
+	elif etape == "soeur" and soeur == null:
 		_sortie_dans = -1.0
 		var fiche: Dictionary = reglages["soeur"]
 		soeur = Apparition.creer(str(fiche["pnj"]))
@@ -334,10 +348,11 @@ func _echouer() -> void:
 	_noter("cale : pas de navire sur cette carte, une épave échouée le remplace, en %s" % get_node("/root/Debug").lieu(epave.global_position))
 
 
-func _passage(cle: String, texte: String) -> void:
-	if _passages.has(cle):
+# Seulement à l'étape qui l'attend : dite trop tôt, sa ligne serait perdue. Tant qu'elle dure, suivre() la redit.
+func _passage(etape: String, texte: String) -> void:
+	if _etape != etape:
 		return
-	_passages[cle] = true
+	_etape = ""
 	_noter("passage : %s" % texte)
 
 

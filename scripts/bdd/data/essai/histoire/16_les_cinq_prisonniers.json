@@ -53,6 +53,8 @@
 		},
 		{
 			"id": "portail",
+			"fini_par": "fait : le combat final commencé, même pendant l'étape facultative d'avant",
+			"d_avance": true,
 			"type": "tenir",
 			"trace": "\\[boss final\\] étape DUEL",
 			"exemple": "[boss final] étape DUEL, posés : ",
@@ -66,6 +68,7 @@
 		},
 		{
 			"id": "nuit_air",
+			"fini_par": "fait : l'élément posé, écrit par le combat même si la voix se tait ; puis une scène minutée par le jeu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "air",
@@ -87,6 +90,7 @@
 		},
 		{
 			"id": "nuit_eau",
+			"fini_par": "fait : l'élément posé, écrit par le combat même si la voix se tait ; puis une scène minutée par le jeu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "eau",
@@ -108,6 +112,7 @@
 		},
 		{
 			"id": "nuit_feu",
+			"fini_par": "fait : l'élément posé, écrit par le combat même si la voix se tait ; puis une scène minutée par le jeu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "feu",
@@ -129,6 +134,7 @@
 		},
 		{
 			"id": "nuit_terre",
+			"fini_par": "fait : l'élément posé, écrit par le combat même si la voix se tait ; puis une scène minutée par le jeu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "terre",
@@ -150,6 +156,7 @@
 		},
 		{
 			"id": "nuit_foudre",
+			"fini_par": "fait : l'élément posé, écrit par le combat même si la voix se tait ; puis une scène minutée par le jeu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/nuit_des_esprits.gd",
 			"esprit": "foudre",

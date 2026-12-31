@@ -19,6 +19,7 @@
 	"etapes": [
 		{
 			"id": "torche",
+			"fini_par": "héros : prendre le feu ; le bûcher lui-même est regardé",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/les_feux.gd",
 			"trace": "\\[histoire\\] passage : feu 1 pris",
@@ -51,6 +52,7 @@
 		},
 		{
 			"id": "colline",
+			"fini_par": "fait : le bûcher allumé, ou laissé (laisse_a, laisse_apres_s)",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/les_feux.gd",
 			"trace": "\\[histoire\\] passage : feu 2 pris",
@@ -98,6 +100,7 @@
 		},
 		{
 			"id": "carrefour",
+			"fini_par": "fait : le bûcher allumé, ou laissé (laisse_a, laisse_apres_s)",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/les_feux.gd",
 			"trace": "\\[histoire\\] passage : feu 6 pris",
@@ -157,6 +160,7 @@
 		},
 		{
 			"id": "repli",
+			"fini_par": "héros : arriver au lieu",
 			"type": "script",
 			"trace": "\\[histoire\\] passage : repli",
 			"exemple": "[histoire] passage : repli",

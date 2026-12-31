@@ -7,6 +7,8 @@
 	"etapes": [
 		{
 			"id": "pere",
+			"fini_par": "fait : le combat final gagné, même si la quête d'avant n'est pas finie",
+			"d_avance": "16_les_cinq_prisonniers",
 			"type": "tenir",
 			"trace": "\\[boss final\\] étape FIN",
 			"exemple": "[boss final] étape FIN, posés : air, eau, feu, terre, foudre",
@@ -28,6 +30,7 @@
 		},
 		{
 			"id": "devant",
+			"fini_par": "temps : frappé, ou patience_s secondes ; puis rien_s secondes",
 			"type": "script",
 			"script": "res://scripts/histoire/acte4/morvan_devant.gd",
 			"journal": "Il se met encore devant toi.",

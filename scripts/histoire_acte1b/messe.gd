@@ -44,7 +44,7 @@ var pretre: CharacterBody3D
 var fideles: Array[CharacterBody3D] = []
 var registre: GesteTenu
 var _dite := false
-var _passages := {}
+var _etape := ""        # celle de la quête 6 en cours ; "" sinon, ou sa ligne déjà dite
 var _placee := false
 var _registre_ici := Vector3.INF   # sous la lampe de l'église, si elle est là
 var en_messe := false               # ils prient : personne n'est un ennemi
@@ -67,6 +67,7 @@ func _ready() -> void:
 ## Appelé par acte1b.gd deux fois par seconde : l'étape en cours de la quête 6 ("" :
 ## elle n'est pas en cours) et le héros.
 func suivre(etape: String, heros: Node3D) -> void:
+	_etape = etape
 	if etape == "" or heros == null:
 		return
 	if not _placee:
@@ -80,7 +81,7 @@ func suivre(etape: String, heros: Node3D) -> void:
 	if en_messe:
 		_troubler(heros)
 	if etape == "messe" and memoire.est_mort("pretre"):
-		_passage("pretre", "prêtre abattu")
+		_passage("messe", "prêtre abattu")  # de loin, avant d'arriver : il compte quand même
 	if etape == "registre":
 		if registre == null:
 			_poser_le_registre(_registre_ici if _registre_ici != Vector3.INF else global_position)
@@ -430,7 +431,6 @@ func _oublier() -> void:
 	registre = null
 	_dite = false
 	en_messe = false
-	_passages.clear()
 	_noter("messe : reprise du début")
 
 
@@ -452,7 +452,7 @@ func _sur_mort_du_pretre() -> void:
 	get_node("/root/Joueur").histoire.noter("mort:pretre")
 	_noter("messe : le prêtre est à terre, en %s" % get_node("/root/Debug").lieu(la))
 	pretre = null
-	_passage("pretre", "prêtre abattu")
+	_passage("messe", "prêtre abattu")
 	_poser_le_registre(_registre_ici if _registre_ici != Vector3.INF else la)
 
 
@@ -495,10 +495,11 @@ func _poser_le_registre(la: Vector3) -> void:
 	_noter("messe : le registre est posé en %s" % get_node("/root/Debug").lieu(pose))
 
 
-func _passage(cle: String, texte: String) -> void:
-	if _passages.has(cle):
+# Seulement à l'étape qui l'attend : dite trop tôt, sa ligne serait perdue. Tant qu'elle dure, suivre() la redit.
+func _passage(etape: String, texte: String) -> void:
+	if _etape != etape:
 		return
-	_passages[cle] = true
+	_etape = ""
 	_noter("passage : %s" % texte)
 
 

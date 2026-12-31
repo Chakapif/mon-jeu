@@ -49,6 +49,7 @@
 		},
 		{
 			"id": "vorndrak",
+			"d_avance": true,
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/vorndrak_revient.gd",
 			"quand": "dragon_tue",
@@ -71,6 +72,7 @@
 		},
 		{
 			"id": "ciel",
+			"fini_par": "temps : une scène minutée par le jeu, dès que le héros est au lutrin",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/melusine_part.gd",
 			"journal": "Le ciel s'est ouvert. Mélusine relit la pierre, à son lutrin.",

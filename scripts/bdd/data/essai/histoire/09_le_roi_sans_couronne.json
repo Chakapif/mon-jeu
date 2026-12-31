@@ -161,6 +161,7 @@
 		},
 		{
 			"id": "tumulus",
+			"fini_par": "héros : arriver au lieu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
 			"combat": "aucun à gagner : on arrive au tumulus",
@@ -252,6 +253,7 @@
 		},
 		{
 			"id": "armee",
+			"fini_par": "fait : tous ceux qui se sont levés abattus, ou le héros a fui",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/l_armee_se_reveille.gd",
 			"combat": "tous ceux qui se lèvent abattus, ou le héros a fui à fuite_m",

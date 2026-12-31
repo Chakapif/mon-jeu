@@ -24,6 +24,7 @@
 	"etapes": [
 		{
 			"id": "defile",
+			"fini_par": "héros : arriver au lieu",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
 			"trace": "\\[histoire\\] passage : le défilé",
@@ -57,6 +58,7 @@
 		},
 		{
 			"id": "gue",
+			"fini_par": "héros : arriver au feu, avec ou sans portions",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
 			"trace": "\\[histoire\\] passage : les réfugiés du gué",
@@ -137,6 +139,7 @@
 		},
 		{
 			"id": "village",
+			"fini_par": "héros : arriver au lieu",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/vers_la_gorge.gd",
 			"trace": "\\[histoire\\] passage : le village",
@@ -170,6 +173,7 @@
 		},
 		{
 			"id": "route",
+			"fini_par": "temps : le départ, attente_s secondes plus tard ; refusé, il est retenté",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/partir.gd",
 			"trace": "\\[carte\\] il part de \\w+ pour grand_siege",
@@ -333,6 +337,7 @@
 		},
 		{
 			"id": "coffre",
+			"fini_par": "fait : le coffre vidé, ou aucun coffre au bout de sans_coffre_s",
 			"sur_la_carte": "grand_siege",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/coffre_du_matin.gd",
@@ -352,6 +357,7 @@
 		},
 		{
 			"id": "roland",
+			"fini_par": "héros : rester graver_s secondes devant la pierre",
 			"sur_la_carte": "grand_siege",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/graver.gd",

@@ -65,6 +65,7 @@
 	"etapes": [
 		{
 			"id": "aube",
+			"fini_par": "temps : aube_s secondes au bord du lac ; parti, elles recommencent",
 			"type": "attendre",
 			"trace": "\\[histoire\\] fin : l'aube s'est levée",
 			"exemple": "[histoire] fin : l'aube s'est levée",
@@ -115,6 +116,7 @@
 		},
 		{
 			"id": "geste",
+			"fini_par": "héros : un geste du héros ; la carte rouverte, il est à refaire",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : dernier geste",
@@ -140,6 +142,7 @@
 		},
 		{
 			"id": "dernier_nom",
+			"fini_par": "héros : aller jusqu'au mur",
 			"secours": false,
 			"type": "choisir",
 			"choix": "dernier_nom",

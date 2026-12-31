@@ -98,6 +98,7 @@
 		},
 		{
 			"id": "tables",
+			"fini_par": "héros : s'approcher d'une table ; redit tant que l'étape dure",
 			"type": "attendre",
 			"trace": "\\[histoire\\] village vide : les tables",
 			"exemple": "[histoire] village vide : les tables, à 3 m",
@@ -119,6 +120,7 @@
 		},
 		{
 			"id": "portes",
+			"fini_par": "héros : s'approcher d'une porte ; redit tant que l'étape dure",
 			"type": "attendre",
 			"trace": "\\[histoire\\] village vide : les portes",
 			"exemple": "[histoire] village vide : les portes, à 2 m",
@@ -140,6 +142,7 @@
 		},
 		{
 			"id": "plancher",
+			"fini_par": "héros : revenir à la forteresse, accompagné ou seul",
 			"type": "choisir",
 			"choix": "enfant",
 			"journal": "Une trappe, dans le plancher. Approche-toi, ouvre-la.",

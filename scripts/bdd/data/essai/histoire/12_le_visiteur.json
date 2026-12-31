@@ -36,6 +36,7 @@
 		},
 		{
 			"id": "visiteur",
+			"fini_par": "temps : une scène minutée par le jeu, dès que le héros est dans la cour",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/visiteur.gd",
 			"quand": "carte_ouverte:essai",
@@ -55,6 +56,7 @@
 		},
 		{
 			"id": "arene",
+			"fini_par": "héros : passer la porte et en revenir",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
 			"trace": "\\[histoire\\] passage : retour de arene_vide",
@@ -131,6 +133,7 @@
 		},
 		{
 			"id": "sabres",
+			"fini_par": "héros : gagner derrière la porte et en revenir ; elle reste ouverte",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
 			"trace": "\\[histoire\\] passage : retour de pont_des_sabres",
@@ -204,6 +207,7 @@
 		},
 		{
 			"id": "labyrinthe",
+			"fini_par": "héros : passer la porte et en revenir, gagné ou non",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
 			"trace": "\\[histoire\\] passage : retour de labyrinthe",
@@ -300,6 +304,7 @@
 		},
 		{
 			"id": "nuit",
+			"fini_par": "fait : tous ceux qui viennent abattus ; partis, ils reviennent",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/nuit_au_toit.gd",
 			"trace": "\\[histoire\\] passage : la nuit au toit",

@@ -101,6 +101,7 @@
 		},
 		{
 			"id": "nuage",
+			"fini_par": "héros : arriver au lieu",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
 			"combat": "aucun à gagner : on arrive ; ceux du chemin se battent ou se laissent derrière",
@@ -171,6 +172,7 @@
 		},
 		{
 			"id": "voix",
+			"fini_par": "temps : phrases minutées par le jeu, le héros dans le cercle ; sorti, elles reprennent à son retour",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/voix_dans_l_orage.gd",
 			"journal": "Le nuage ne s'en va pas. Quelque chose parle dedans.",

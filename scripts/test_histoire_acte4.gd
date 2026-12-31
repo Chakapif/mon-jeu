@@ -197,7 +197,7 @@ func _tester_la_nuit() -> void:
 	root.get_node("/root/Debug").noter("boss final", "étape RETOUR, posés : ")
 	await _attendre(0.2)
 	_verifier(d.etape_en_cours().get("esprit", "") == "air" and not _note("[histoire] nuit : air, "), "l'élément pas encore posé : on attend")
-	root.get_node("/root/Debug").noter("boss final", "étape A_TERRE, posés : air (essai)")
+	root.get_node("/root/Debug").noter("boss final", "étape A_TERRE, posés : air")
 	await _attendre(1.6)
 	_verifier(_note("[histoire] nuit : air vue") and d.etape_en_cours().get("esprit", "") == "eau",
 		"l'esprit muet : son élément posé montre la scène, l'étape passe")

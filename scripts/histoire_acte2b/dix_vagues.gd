@@ -32,7 +32,6 @@ var _siege: Node
 var _tenues := 0
 var _pause := -1.0
 var _suivante := 0
-var _thibault_dit := false
 var _retenu := false
 
 
@@ -272,9 +271,8 @@ func _pas_payes(pourquoi: String) -> void:
 
 # La dixième tenue : Thibault était sur la brèche de l'est.
 func _dire_thibault() -> void:
-	if _thibault_dit:
-		return
-	_thibault_dit = true
+	if not en_cours("chute"):
+		return  # dit trop tôt, ce serait perdu : _physics_process le dit quand son étape vient
 	var vivant: bool = memoire().sait("paye:mercenaires")
 	if vivant and is_instance_valid(_siege):
 		vivant = not _siege.compagnie.debout().is_empty()

@@ -59,6 +59,7 @@
 		},
 		{
 			"id": "cote",
+			"fini_par": "héros : arriver au phare ; redit tant que l'étape dure",
 			"secours": false,
 			"type": "aller",
 			"trace": "\\[histoire\\] passage : phare",
@@ -80,6 +81,7 @@
 		},
 		{
 			"id": "porte",
+			"fini_par": "fait : la porte ouverte, gardé avec la partie",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : porte murée ouverte",
@@ -119,6 +121,7 @@
 		},
 		{
 			"id": "sommet",
+			"fini_par": "héros : être en haut ; redit tant que l'étape dure",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : sommet du phare",
@@ -134,6 +137,7 @@
 		},
 		{
 			"id": "allumer",
+			"fini_par": "fait : le feu allumé, gardé avec la partie",
 			"secours": false,
 			"type": "attendre",
 			"trace": "\\[histoire\\] passage : phare allumé",
@@ -159,6 +163,7 @@
 		},
 		{
 			"id": "gardien",
+			"fini_par": "fait : l'ennemi abattu, gardé avec la partie",
 			"secours": false,
 			"type": "battre",
 			"trace": "\\[histoire\\] passage : gardien abattu",

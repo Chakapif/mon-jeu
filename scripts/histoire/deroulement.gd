@@ -21,6 +21,9 @@ const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 
 const PREFIXE := "histoire_"
 const RAYON_M := 10.0
+## Un fait arrivé avant l'étape qui l'attend (« d_avance » dans la fiche), retenu avec la partie :
+## « avance:<quête>/<étape> ».
+const AVANCE := "avance:"
 
 ## Le journal, la suite ou la mémoire ont changé.
 signal change
@@ -172,6 +175,10 @@ func _entrer_etape() -> void:
 	if not etape["type"] in ["parler", "porter"]:
 		_dire(etape.get("phrases", []))
 	change.emit()
+	if memoire().sait(AVANCE + cle_de_l_etape()):
+		_noter("étape %s : son fait est déjà arrivé, elle est faite" % etape.get("id", "?"))
+		_compter(etape)
+		return
 	match etape["type"]:
 		"script":
 			script_demande.emit(etape)
@@ -189,6 +196,38 @@ func relancer() -> void:
 	if not etape.is_empty() and etape["type"] == "script":
 		_noter("étape %s : script relancé à l'ouverture de la carte" % etape.get("id", "?"))
 		script_demande.emit(etape)
+
+
+# Une ligne ou un signal qui n'arrive qu'une fois (« d_avance » dans la fiche) ne se perd pas si
+# l'histoire est en retard : [param finit] dit s'il finit une étape. Seulement des étapes facultatives
+# (« en_chemin ») avant la sienne : elles sont laissées, et il compte tout de suite. Sinon il est
+# retenu avec la partie, pour cette étape seulement. « d_avance » : true pendant la même quête, ou
+# l'id de la quête d'avant pendant laquelle il compte aussi.
+func _guetter_d_avance(finit: Callable) -> void:
+	var ici := quete_en_cours()
+	for fiche: Dictionary in Recit.quetes(dossier):
+		if fiche["rang"] < ici["rang"]:
+			continue
+		var debut := numero_etape() if fiche["id"] == ici["id"] else -1
+		var facultatives: bool = debut >= 0
+		for i in range(maxi(debut, 0), fiche["etapes"].size()):
+			var etape: Dictionary = fiche["etapes"][i]
+			var voulu: Variant = etape.get("d_avance", false)
+			var guettee: bool = voulu is bool and voulu and debut >= 0 or voulu is String and voulu == str(ici["id"])
+			if i == debut or not guettee or not finit.call(etape):
+				facultatives = facultatives and etape.get("en_chemin") is Dictionary
+				continue
+			if facultatives:
+				for avant: Dictionary in fiche["etapes"].slice(debut, i):
+					memoire().noter("passe:%s/%s" % [fiche["id"], avant["id"]], "laissé")
+					_noter("étape %s : laissée, la suite est déjà là" % avant["id"])
+					finir_etape(str(avant["id"]))
+			else:
+				var cle := AVANCE + "%s/%s" % [fiche["id"], etape["id"]]
+				if not memoire().sait(cle):
+					memoire().noter(cle)
+					_noter("arrivé avant son étape, retenu : %s/%s" % [fiche["id"], etape["id"]])
+			return
 
 
 ## La clé de l'étape en cours ("01_trois_tas_d_os/reveil"), "" sans quête en cours.
@@ -247,10 +286,19 @@ func _donner(donne: Dictionary, fiche := {}, rang := 0) -> void:
 
 # --- Évènements ---------------------------------------------------------------
 
+## Vrai pour une ligne d'un combat final d'essai (/phase, /plateforme, les boutons de la liste « À
+## tester ») : ses éléments sont posés d'avance, rien n'y est gagné, l'histoire ne l'entend pas.
+static func d_un_essai(texte: String) -> bool:
+	return texte.begins_with("[boss final] ") and texte.ends_with("(essai)")
+
+
 ## Une ligne du journal de partie ("[ennemi] mort : garm#12 …").
 func sur_trace(texte: String) -> void:
-	if _note_en_cours:
+	if _note_en_cours or quete_en_cours().is_empty():
 		return  # ce qu'il vient de noter lui-même
+	if d_un_essai(texte):
+		return
+	_guetter_d_avance(_finie_par_la_ligne.bind(texte))
 	var etape := etape_en_cours()
 	if etape.is_empty():
 		return
@@ -298,6 +346,9 @@ func _finie_par_la_ligne(quoi: Dictionary, texte: String) -> bool:
 ## Un vrai signal du jeu (ecoute_du_jeu.gd) : [param nom] dans Recit.EVENEMENTS, [param sujet] ce qu'il
 ## touche (l'id de l'ennemi, du lieu, de la carte ; le numéro de la vague).
 func sur_evenement(nom: String, sujet: String) -> void:
+	if quete_en_cours().is_empty():
+		return
+	_guetter_d_avance(_attend.bind(nom, sujet))
 	var etape := etape_en_cours()
 	if etape.is_empty():
 		return
