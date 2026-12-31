@@ -2598,9 +2598,21 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 		await _viser(pnj)
 		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 			return
+		if _traversee != "":
+			# Le bouton « parler à … » (bouton_special.gd, parler_quete) se presse avec F : chez un
+			# marchand, le clic droit ouvrirait sa boutique, pas la conversation de l'histoire.
+			await _appuyer(KEY_F)
+			await _attendre(0.4)
+			if _dialogue.est_ouvert():
+				return
 		await _clic(_camera.unproject_position(pnj.global_position + Vector3(0.0, 1.2, 0.0)), MOUSE_BUTTON_RIGHT)
+		await _attendre(0.2)
 		if _dialogue.est_ouvert():
 			return
+		if _boutique_ouverte() != null:
+			_noter("clic droit sur %s : sa boutique s'ouvre, pas la conversation ; il la ferme" % id_pnj)
+			await _appuyer(KEY_ESCAPE)
+			await _attendre(0.3)
 		await _aller_vers(pnj, 1.8)
 	if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 		return
