@@ -98,7 +98,7 @@ func _sous() -> String:
 	var butin := _scene.get_node("ButinJoueur")
 	var objet: Node3D = ToucheFouiller.sous(butin, CENTRE)
 	return " (curseur « %s », visé : %s, objet : %s, à portée : %s, en combat : %s)" % [_curseur(),
-		butin.Vise.find_key(butin.sous_le_curseur(CENTRE)), objet.name if objet != null else "aucun",
+		butin.sous_le_curseur(CENTRE), objet.name if objet != null else "aucun",
 		objet.a_portee() if objet != null else false, _scene.get_node("Player/Regeneration").en_combat()]
 
 
