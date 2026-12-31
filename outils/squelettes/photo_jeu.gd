@@ -274,7 +274,7 @@ func _coups_du_seigneur() -> void:
 func _charge_du_seigneur() -> void:
 	for paree in [false, true]:
 		_joueur.global_position = _place(0.0, 2.0) + Vector3.UP * 0.05
-		_joueur.knight.global_rotation.y = atan2(-_avant.x, -_avant.z)
+		_joueur.knight.global_rotation.y = atan2(_avant.x, _avant.z)  # face à lui
 		var chef := _creer("seigneur_draugr", _place(0.0, 13.0))
 		chef.modele_racine.global_rotation.y = atan2(-_avant.x, -_avant.z)
 		var charge: Node = chef.get_node("ChargeParable")
@@ -290,7 +290,7 @@ func _charge_du_seigneur() -> void:
 			await _photo("charge-lancee", _place(0.0, 5.0) + Vector3.UP * 1.0, Vector3(6.5, 2.4, 1.5), 55.0)
 			while charge.fonce() and not Etourdissement.est_etourdi(_joueur):
 				await physics_frame
-			await _attendre(4)
+			await _attendre(24)  # il a fini d'être projeté : la jauge est sur lui
 			await _photo("charge-impact", _joueur.global_position + Vector3.UP * 1.0, Vector3(5.0, 1.6, 2.0), 55.0)
 		else:
 			var combat := _joueur.get_node("CombatJoueur")

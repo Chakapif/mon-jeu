@@ -458,9 +458,6 @@
       "type": "number",
       "minimum": 1
      },
-     "couleur_annonce": {
-      "type": "string"
-     },
      "geste_annonce": {
       "type": "string"
      },
@@ -583,9 +580,6 @@
         "type": "number",
         "minimum": 1
        },
-       "couleur_annonce": {
-        "type": "string"
-       },
        "geste_annonce": {
         "type": "string"
        },
@@ -622,7 +616,6 @@
      "cogne_s",
      "ouvert_x",
      "freine_s",
-     "couleur_annonce",
      "geste_annonce",
      "geste_course",
      "geste_recul",

@@ -34,6 +34,8 @@ const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 enum Temps { ATTEND, RECULE, ANNONCE, FONCE, FREINE, CHANCELLE }
+const RAYON_HEROS := 0.7  # m, du milieu du héros à la pierre quand il y est plaqué
+const REBOND_M := 0.5     # paré, il est renvoyé d'autant
 
 var reglages: Dictionary
 var temps := Temps.ATTEND
@@ -352,7 +354,7 @@ func _freiner(delta: float) -> void:
 		_fiche = _fiche.merged({"annonce_s": float(_fiche["retour_annonce_s"])}, true)
 		_lancer_l_annonce(heros)
 		return
-	_attendre_la_suivante()
+	_attendre_la_suivante(true)
 
 
 # Devant lui, à sa hauteur, assez près de la ligne qu'il suit.
@@ -369,6 +371,7 @@ func _sur_la_route(heros: Node3D) -> bool:
 func _paree(heros: Node3D) -> void:
 	_effacer_le_signe()
 	_ennemi.velocity = Vector3.ZERO
+	_ennemi.move_and_collide(-sens * REBOND_M)
 	_ennemi._recharge = maxf(_ennemi._recharge, float(_fiche["chancelle_s"]))
 	temps = Temps.CHANCELLE
 	_reste = float(_fiche["chancelle_s"])
@@ -396,7 +399,7 @@ func _toucher(heros: Node3D, combat: Node) -> void:
 	if contre_un_mur:
 		part += float(_fiche["mur_part"]) if rarete == "" \
 			else _ennemi.force * RegleDegats.avant_armure(float(_fiche["mur_part"]), rarete)
-		recul = maxf(mur - 0.3, 0.0)
+		recul = maxf(mur - RAYON_HEROS, 0.0)  # arrêté contre la pierre, pas dedans
 	var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
 	_debug().annoncer_attaque(_ennemi, _nom())
 	combat.recevoir_degats(degats, true, _ennemi.personnage.obtenir_nom())
@@ -438,15 +441,19 @@ func _finir(issue: String, freine_s: float) -> void:
 		temps = Temps.FREINE
 		_reste = freine_s
 	else:
-		_attendre_la_suivante()
+		_attendre_la_suivante(issue != "arrêtée")
 	fini.emit(issue)
 
 
-func _attendre_la_suivante() -> void:
+## [param enchainer] : pas parée, il frappe dès qu'il s'arrête. Un coup ordinaire s'il est au
+## contact, sinon la ruée tout de suite (paré ou cogné au mur, il chancelle d'abord : non).
+func _attendre_la_suivante(enchainer := false) -> void:
 	temps = Temps.ATTEND
 	_ennemi.lecteur.speed_scale = 1.0
 	_ennemi.fragilite = 1.0
-	_sans_menace = 0.0
+	_sans_menace = float(reglages.get("ruee_apres_s", 0.0)) if enchainer and variante != "ruée" else 0.0
+	if enchainer:
+		_ennemi._recharge = 0.0
 	if _ennemi.est_vivant() and _ennemi.etat == _ennemi.Etat.ATTAQUE:
 		_ennemi._changer_etat(_ennemi.Etat.POURSUITE)
 
@@ -505,16 +512,23 @@ func _sur_place(delta: float) -> void:
 # Le signe doré : sous lui, et sur toute sa course (en coordonnées du monde, posé au sol).
 func _montrer_l_annonce(heros: Node3D) -> void:
 	_effacer_le_signe()
-	var couleur := Color(str(reglages["couleur_annonce"]))
+	var couleur := Color(str(Catalogue.reglages_controles()["annonces"]["parable"]))
 	var loin := ((heros.global_position - _ennemi.global_position) * Vector3(1, 0, 1)).length()
 	var longueur := minf(loin + float(_fiche["depasse_m"]), float(_fiche["long_max_m"]))
-	_signes = [EffetsDanger.couloir(_ennemi, sens, longueur, float(_fiche["largeur_m"]) * 0.5, Color(couleur, 0.22)),
-		EffetsDanger.disque(_ennemi, 1.4, Color(couleur, 0.5))]
+	var demi := float(_fiche["largeur_m"]) * 0.5
+	var lueur := EffetsDanger.couloir(_ennemi, sens, longueur, demi, Color(couleur, 0.1)) as MeshInstance3D
+	# Le bord : un liseré doré tout autour de sa course.
+	var cote := sens.cross(Vector3.UP).normalized() * demi
+	var tour := PackedVector3Array()
+	var pas := maxi(int(ceil(longueur / 2.0)), 1)
+	for i in pas + 1:
+		tour.append(_ennemi.global_position + sens * longueur * i / pas - cote)
+	for i in range(pas, -1, -1):
+		tour.append(_ennemi.global_position + sens * longueur * i / pas + cote)
+	var bord := EffetsDanger.lisere(_ennemi, tour, 0.12, Color(couleur, 0.55))
+	_signes = [lueur, bord]
 	_signe_sens = sens
-	for zone: Node in _signes:
-		var matiere: Variant = (zone as GeometryInstance3D).material_override
-		if matiere is BaseMaterial3D:
-			zone.create_tween().tween_property(matiere, "albedo_color:a", 0.7, maxf(_reste, 0.1))
+	lueur.create_tween().tween_property(lueur.material_override, "albedo_color:a", 0.3, maxf(_reste, 0.1))
 
 
 # Il tourne en se ramassant : le couloir le suit.
