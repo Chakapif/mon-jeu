@@ -209,7 +209,7 @@ func _etape() -> String:
 func _jusqu_a_l_armee() -> void:
 	var deroulement = _histoire.deroulement
 	deroulement.preparer(9)
-	for i in 5:
+	for i in 10:
 		if _etape() == "armee" or _etape() == "":
 			break
 		deroulement.finir_etape()

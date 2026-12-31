@@ -41,6 +41,45 @@
 			"ici": true
 		},
 		{
+			"id": "trone",
+			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Le trône de pierre de main, inchangé. Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[salle\\] devant le trône",
+			"exemple": "[salle] devant le trône de la grande salle",
+			"journal": "Le vieux roi, sur son trône, au fond de la grande salle du donjon.",
+			"lieu": [
+				105,
+				0,
+				0
+			],
+			"ou": "au fond de la grande salle du donjon, devant le trône",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "thibault",
+						"texte": "Le vieux roi n'en a jamais porté. Va le voir, au fond de la grande salle.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-60,
+					-40,
+					70
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il ne lève pas les yeux. Ses mains serrent la pierre du trône.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/trone": true
+					}
+				}
+			]
+		},
+		{
 			"id": "tumulus",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
