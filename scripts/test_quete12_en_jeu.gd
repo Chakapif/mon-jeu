@@ -189,6 +189,8 @@ func _le_pont() -> void:
 	await _rentrer()
 	_verifier(_etape() == "sabres", "revenu sans gagner : rien n'est compté")
 	_verifier(await _passer_la_porte("benkei", "pont_des_sabres"), "la porte est restée ouverte")
+	# Comme au vrai réveil de Benkei : son duel est un essai, il rend en partant la partie d'avant.
+	_verifier(PassageMonde.de(_heros()).monde.combat.essai.commencer(), "le duel commence, en essai")
 	root.get_node("Debug").noter("benkei", "vaincu, mort debout ; pour l'essai")
 	_verifier(_etape() == "sabres", "gagné : il reste à revenir")
 	await _rentrer()
@@ -200,9 +202,12 @@ func _le_labyrinthe() -> void:
 	print("\n-- Le labyrinthe --")
 	_poser(66.5, -8.0)
 	_verifier(await _passer_la_porte("talos", "labyrinthe"), "la porte du labyrinthe s'ouvre dans la cour")
+	_verifier(PassageMonde.de(_heros()).monde.combat.essai.commencer(), "le duel commence, en essai")
 	root.get_node("Debug").noter("talos", "vaincu, face contre le parvis ; pour l'essai")
 	_verifier(_etape() == "labyrinthe", "gagné : il reste à revenir")
+	_lignes.clear()
 	await _rentrer()
+	_verifier(not _lignes.any(func(l: String) -> bool: return "sans avoir gagné" in l), "revenu gagnant, pas « laissé »")
 	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
 
 
