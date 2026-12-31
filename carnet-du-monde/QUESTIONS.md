@@ -98,7 +98,7 @@ Ils sont dix-sept, avec un peuple sous la mer, des nains, des elfes et des troll
 - A. **Trois ou quatre pour l'alpha**, faits à fond : par exemple Arvance, les Hrafnar, Mornuit et les Tudvaen, dont on a déjà beaucoup de modèles.
 - B. **Sept**, un par ville, une région après l'autre.
 - C. **Tous**, placés deux par région comme dans [le découpage proposé](./02-carte/decoupage.md).
-- Conseil : A d'abord. Les autres arrivent quand leur région s'ouvre.
+- Conseil : A d'abord. Les autres arrivent quand leur région s'ouvre. Voir [dans quel ordre on construit](./02-carte/ordre-de-construction.md).
 
 ### M6. Le château tombe à l'acte 2 : que devient le centre du monde ?
 S'il est au milieu de la carte, tout le reste du jeu se passe autour d'une ruine.
