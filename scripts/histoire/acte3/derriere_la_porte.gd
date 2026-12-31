@@ -10,7 +10,9 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   « laisser » vrai : revenu sans avoir gagné, l'étape passe quand même (« dit_laisse »).
 ## L'étape est faite au retour. Revenu sans avoir gagné, sans « laisser » : la porte reste ouverte,
 ## rien n'est compté. Les duels (Benkei, Talos) sont des essais : en partant, ils rendent la partie
-## d'avant, mémoire du monde comprise. La victoire vue ici s'y note donc de nouveau au retour.
+## d'avant, mémoire du monde comprise. La victoire vue ici s'y note donc de nouveau au retour ; et
+## deroulement.gd, sur_duel_gagne(), la garde dans cette partie d'avant : elle y est aussi si le jeu
+## se ferme avant le retour, ou si la porte a été prise avant son étape.
 ## Mené là par une commande (passage_monde.gd, « essai ») : ni le voyage ni la victoire ne comptent.
 
 var _passage: Node

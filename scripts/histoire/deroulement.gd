@@ -383,6 +383,21 @@ func sur_evenement(nom: String, sujet: String) -> void:
 		_compter(etape)
 
 
+## Le duel du monde [param monde] vient d'être gagné par sa porte. Il compte pour l'étape de la quête en
+## cours qui l'attend (« vaincu » dans la fiche), même si elle n'est pas encore venue : les portes
+## s'ouvrent toutes ensemble. [param essai] : essai_mj.gd, qui rendra la partie d'avant le duel.
+func sur_duel_gagne(monde: String, essai: Node) -> void:
+	for etape: Dictionary in quete_en_cours().get("etapes", []):
+		if not etape.has("vaincu") or str(etape.get("monde", "")) != monde:
+			continue
+		var cle := "fait:vaincu_" + monde
+		memoire().noter(cle)
+		if essai != null:
+			essai.garder_le_fait(cle)
+		_noter("duel gagné : %s, gardé avec la partie, même le jeu fermé avant le retour" % monde)
+		return
+
+
 func _attend(quoi: Dictionary, nom: String, sujet: String) -> bool:
 	if nom == "ennemi_mort" and quoi.has("cible") and not quoi.has("quand"):
 		return sujet in (quoi["cible"] if quoi["cible"] is Array else [quoi["cible"]]).map(func(c: Variant) -> String: return str(c))
