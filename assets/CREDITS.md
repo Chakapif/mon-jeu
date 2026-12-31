@@ -49,7 +49,7 @@
 | `enchanteresse/melusine` — robe « Medieval Dress » recolorée et allégée, cheveux « Elv's Hazel Hair » recolorés et allégés (copies et pages dans `enchanteresse/License.txt`) ; corps de MakeHuman et bottes en CC0 | punkduck (robe), Elvaerwyn (cheveux) ; équipe MakeHuman | CC-BY 4.0 (robe), CC-BY (cheveux) ; CC0 | citer auteurs, titres, pages, licences et modifications, aussi dans le jeu distribué |
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
-| `nature/namaqua` — « Namaqualand Boulder 02 » (https://polyhaven.com/a/namaqualand_boulder_02), allégé, à la place des anciens cailloux et blocs (voir `nature/namaqua/SOURCES.md`) | Greg Zaal, Rico Cilliers, Poly Haven | CC0 | aucune |
+| `nature/namaqua` — « Namaqualand Boulder 02 » (https://polyhaven.com/a/namaqualand_boulder_02), allégé, à la place des anciens gros blocs (voir `nature/namaqua/SOURCES.md`) | Greg Zaal, Rico Cilliers, Poly Haven | CC0 | aucune |
 | `metiers/marteau_forge.glb` — « Cross Pein Hammer » (https://polyhaven.com/a/cross_pein_hammer), images réduites | Tics, Poly Haven | CC0 | aucune |
 | `metiers/couteau.glb` — « Machete » (https://polyhaven.com/a/machete), lame raccourcie | Poly Haven | CC0 | aucune |
 | `metiers/enclume.glb` et `metiers/foyer.glb` — « Anvil », « Log 02 », « Stone Fire Pit », habillés ou réduits (voir `metiers/SOURCES.md`) | The Base Mesh ; Sebastian Platen, Poly Haven | CC0 | aucune |

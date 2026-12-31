@@ -71,7 +71,7 @@ func _lancer() -> void:
 	_verifier(lignes.any(func(l: String) -> bool: return l.contains("decor") and l.contains("remplacé : ")),
 		"chaque remplacement s'écrit au journal (%d lignes)" % lignes.filter(func(l: String) -> bool: return l.contains("remplacé : ")).size())
 	Remplacements.coupe = true
-	_verifier(Remplacements.chemin("res://assets/nature/caillou_a.glb") == "res://assets/nature/caillou_a.glb",
+	_verifier(Remplacements.chemin("res://assets/nature/bloc_b.glb") == "res://assets/nature/bloc_b.glb",
 		"coupé, rien n'est remplacé")
 	Remplacements.coupe = false
 	# La lande : la matière qui va avec l'image du remplaçant.

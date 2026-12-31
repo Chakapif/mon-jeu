@@ -46,8 +46,7 @@
 		"rameaux": { "shader": "arbre", "lueur": 0.08, "image": "res://assets/iles/rameaux.webp", "teinte": [0.88, 1.02, 0.80], "saturation": 1.0, "lumiere": 1.0, "ecorce": 0.8, "vent": 0.10, "densite": 120.0 },
 		"loin": { "shader": "arbre", "lueur": 0.08, "image": "panneaux.webp", "teinte": [0.94, 1.0, 0.86], "saturation": 0.85, "lumiere": 1.1, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
 		"buisson": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.13 },
-		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 },
-		"caillou_remplace": { "shader": "roche", "lueur": 0.16, "image": "namaqua/namaqua.webp", "relief": "namaqua/namaqua_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 }
+		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 }
 	},
 	"_ecorces": "« lueur » : la part de sa couleur que le bois garde à l'ombre.",
 	"ecorces": {

@@ -13,7 +13,6 @@ extends RefCounted
 
 const CHEMIN := "res://scripts/bdd/data/iles_realistes.json"
 const Cascades := preload("res://scripts/cascades_realistes.gd")
-const Remplacements := preload("res://scripts/remplacements.gd")
 const SHADERS := {
 	"roche_iles": preload("res://scripts/iles_roche.gdshader"),
 	"ouvrage": preload("res://scripts/iles_ouvrage.gdshader"),
@@ -82,7 +81,7 @@ func _charger() -> void:
 		var nom: String = reglages["vegetation"][ancien]["modele"]
 		var suites := ["", "_leger", "_loin", "_ombre"] if nom in reglages["arbres"] else [""]
 		for suite: String in suites:
-			_modeles[nom + suite] = _lire(Remplacements.chemin(reglages["nature"] + nom + suite + ".glb"))
+			_modeles[nom + suite] = _lire(reglages["nature"] + nom + suite + ".glb")
 		if nom in reglages["arbres"]:
 			_modeles[nom + "_pres"] = _lire(dossier + nom + "_pres.glb")
 	for suite: String in ["", "_leger"]:
@@ -248,9 +247,7 @@ func _matiere_de(modele: String, origine: Material) -> Material:
 	if modele.begins_with("buisson"):
 		return _matieres["nature_buisson"]
 	if modele.begins_with("caillou"):
-		# Remplacé (data/remplacements.json) : la matière faite pour l'image du remplaçant.
-		var remplace := Remplacements.remplace(reglages["nature"] + modele + ".glb")
-		return _matieres["nature_caillou_remplace" if remplace else "nature_caillou"]
+		return _matieres["nature_caillou"]
 	return _matieres["nature_arbre"]
 
 
