@@ -250,7 +250,9 @@ func marquer_le_coup(ennemi: Node3D, simple: Variant, de: Vector3) -> void:
 func _tourner(vers: Vector3, delta: float) -> void:
 	vers.y = 0.0
 	if vers.length() > 0.05:
-		rotation.y = rotate_toward(rotation.y, atan2(vers.x, vers.z), delta * 6.0)
+		var cap := atan2(vers.x, vers.z)
+		if absf(angle_difference(rotation.y, cap)) > 0.005:  # déjà tourné : rien à refaire, ni pour lui ni pour ses os
+			rotation.y = rotate_toward(rotation.y, cap, delta * 6.0)
 
 
 func _porter_le_feu() -> void:

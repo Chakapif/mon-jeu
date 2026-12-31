@@ -37,6 +37,7 @@ const Archer := preload("res://scripts/grand_siege/archer.gd")
 const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const HeureDeLaNuit := preload("res://scripts/grand_siege/heure_de_la_nuit.gd")
+const Calques := preload("res://scripts/calques.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const FouleMortelle := preload("res://scripts/grand_siege/foule_mortelle.gd")
@@ -653,6 +654,9 @@ func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
 	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"]), "serre_m": 1.0, "degats": float(reglages["flot"]["degats"])})
 	mission.suivante = _suivante
 	mission.peut_poursuivre = _peut_poursuivre
+	# Ils se traversent, comme ailleurs (ennemi.gd) : « serre_m » les tient écartés, et une foule serrée à la
+	# brèche ou à la herse ne coûte plus ses chocs à la physique (0,3 ms par ennemi et par image).
+	ennemi.collision_mask &= ~Calques.PERSONNAGES
 
 
 ## Peu à la fois contre le héros (« contre_le_heros_max ») : les autres montent, entrent et
