@@ -10,10 +10,12 @@ extends Node3D
 ##     cale, il revient un peu plus tard ;
 ##   - la trappe ouverte, la sœur d'Isaure sort la dernière, et il faut l'abattre avant
 ##     que le navire reparte au large. Sinon il l'emporte (on la retrouve à l'église) ;
-##   - les captifs sauvés et emportés sont comptés dans la mémoire du monde.
+##   - les captifs sauvés et emportés sont comptés dans la mémoire du monde ;
+##   - le chemin à bord : à terre, l'objectif et le repère vont au pied du mât brisé, qui
+##     traîne dans l'eau ; à bord, à la trappe. Ils suivent le navire.
 ## Sans le système du navire : une épave échouée sur la grève, sa trappe, la sœur.
 ## Au journal, « [histoire] » : passage : navire, cale ouverte, sœur abattue, sœur
-## emportée ; cale : … (appel du navire, la sœur, les captifs).
+## emportée ; cale : … (appel du navire, le chemin à bord, la sœur, les captifs).
 
 const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
@@ -34,6 +36,8 @@ var _appel_dans := -1.0     # secondes avant d'appeler le navire ; négatif : ri
 var _sortie_dans := -1.0    # secondes avant que la sœur sorte de la cale
 var _passages := {}
 var _ouverte := false       # la trappe de ce passage-ci
+var _avant := {}            # id d'étape → son « ou » et son « repere » d'avant le navire
+var _mat_dit := false       # la phrase du mât, une fois par passage
 
 
 func _init(les_reglages: Dictionary, le_phare: Node3D) -> void:
@@ -56,6 +60,7 @@ func suivre(etape: String, heros: Node3D, delta: float) -> void:
 		_sans_le_navire(etape, heros)
 		return
 	var le_navire := navire()
+	_montrer_le_chemin(etape, le_navire)
 	if etape in ["cloche", "cale"] and le_navire.pont == null and _appel_dans < 0.0:
 		_appel_dans = float(reglages["navire"]["appel_apres_s"])
 	if _appel_dans >= 0.0:
@@ -105,11 +110,59 @@ func sur_trace(texte: String, etape: String) -> void:
 			memoire.noter("perdu:captifs", int(memoire.valeur("perdu:captifs", 0)) + emportes)
 		_noter("cale : le navire est reparti, étape %s, %d captifs emportés" % [etape, emportes])
 		_ouverte = false
+		_mat_dit = false
 		_sortie_dans = -1.0
 		soeur = null
 		if etape in ["cloche", "cale"]:
 			_appel_dans = float(reglages["navire"]["rappel_s"])
 			_noter("cale : il reviendra, nouvel appel dans %d s" % roundi(_appel_dans))
+
+
+# --- Le chemin à bord -------------------------------------------------------------------
+
+# On ne monte que par le mât brisé, qui pend dans l'eau du côté de la grève ; puis, sur le
+# pont, par l'escalier d'un flanc jusqu'à la trappe. L'objectif le dit, le repère y va et
+# suit le navire. Le navire parti, l'étape reprend son endroit d'avant.
+func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
+	if not etape in ["cloche", "cale"]:
+		return
+	var d: Variant = _deroulement()
+	if d == null:
+		return
+	var fiche: Dictionary = d.etape_en_cours()
+	if str(fiche.get("id", "")) != etape:
+		return
+	if not _avant.has(etape):
+		_avant[etape] = {"ou": fiche.get("ou"), "repere": fiche.get("repere")}
+	var regle: Dictionary = reglages["navire"]
+	var pont: Node3D = le_navire.pont
+	if pont == null or etape == "cale" and not is_instance_valid(le_navire.trappe):
+		if fiche.get("ou") != _avant[etape]["ou"]:
+			for champ: String in ["ou", "repere"]:
+				if _avant[etape][champ] == null:
+					fiche.erase(champ)
+				else:
+					fiche[champ] = _avant[etape][champ]
+			d.change.emit()
+			_noter("cale : le navire parti, l'objectif reprend son endroit (%s)" % fiche.get("ou", ""))
+		return
+	var pied: Array = regle["pied_du_mat"]
+	var point: Vector3 = pont.to_global(Vector3(pied[0], pied[1], pied[2])) if etape == "cloche" \
+		else (le_navire.trappe as Node3D).global_position
+	fiche["repere"] = [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
+	var ou: String = regle["ou_mat"] if etape == "cloche" else regle["ou_trappe"]
+	if fiche.get("ou") != ou:
+		fiche["ou"] = ou
+		d.change.emit()  # l'écran relit l'objectif ; le repère, il le relit tout seul
+		_noter("cale : l'objectif va %s, le repère suit le navire, en (%.0f, %.0f)" % [ou, point.x, point.z])
+	if etape == "cloche" and not _mat_dit:
+		_mat_dit = true
+		d.dire(str(regle["phrase_mat"]))
+
+
+func _deroulement() -> Variant:
+	var acte := get_parent()
+	return acte._deroulement() if acte != null and acte.has_method("_deroulement") else null
 
 
 # La dernière à sortir de la cale. Elle ne sort pas comme les autres.

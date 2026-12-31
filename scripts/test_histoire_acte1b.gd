@@ -229,6 +229,23 @@ func _etape() -> String:
 	return str(_histoire.deroulement.etape_en_cours().get("id", ""))
 
 
+# Le repère de l'objectif (minimap et grande carte) à moins de 2 m de [param ou], deux fois
+# à 1,5 s d'écart : il suit ce qui bouge.
+func _repere_sur(ou: Callable) -> bool:
+	for fois in 2:
+		var pres := func() -> bool:
+			var but := get_first_node_in_group("but_histoire") as Node3D
+			var la: Vector3 = ou.call()
+			return but != null and Vector2(but.global_position.x - la.x, but.global_position.z - la.z).length() < 2.0
+		if not await _attendre(pres, 1.5):
+			var but := get_first_node_in_group("but_histoire") as Node3D
+			print("    le repère : %s, attendu %s" % [but.global_position.snappedf(0.1) if but != null else "aucun", (ou.call() as Vector3).snappedf(0.1)])
+			return false
+		if fois == 0:
+			await _images(90)
+	return true
+
+
 func _a_dit(debut: String) -> bool:
 	return _lignes.any(func(l: String) -> bool: return l.begins_with(debut))
 
@@ -471,6 +488,11 @@ func _tester_le_navire(cale: Node3D) -> void:
 	var pont: Node3D = navire.pont
 	_joueur.get_node("CombatJoueur").intouchable = true
 	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
+	# Ce que voit le joueur : la phrase et l'objectif nomment le mât, le repère y est et suit le navire.
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : Son grand mât"), 3.0), "une phrase nomme le mât brisé")
+	_verifier(_a_dit("[histoire] cale : l'objectif va au pied du mât brisé"), "l'objectif va au pied du mât")
+	_verifier(await _repere_sur(func() -> Vector3: return pont.to_global(Vector3(12.5, 0.0, 3.0))), "le repère est au pied du mât, et le suit")
+	pied_du_mat = pont.to_global(Vector3(12.5, 0.0, 3.0))
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
 	await _images(10)
 	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
@@ -478,6 +500,7 @@ func _tester_le_navire(cale: Node3D) -> void:
 		"de la grève à la trappe, par le mât", 0.8, 40.0), "à pied et à la nage, de la grève jusqu'à la trappe, par le mât cassé")
 	_verifier(navire.a_bord, "à bord")
 	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
+	_verifier(await _repere_sur(func() -> Vector3: return navire.trappe.global_position), "à bord, le repère est sur la trappe")
 	await _f_au_clavier()
 	_verifier(navire.trappe.arrache or _etape() != "cale", "F : on arrache les planches")
 	_joueur.get_node("CombatJoueur").intouchable = false

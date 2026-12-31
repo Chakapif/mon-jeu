@@ -14,14 +14,15 @@
 	},
 	"_guet": "Pendant les signes, les morts qui attendent à moins de cote_m de la côte se tournent vers la mer.",
 	"guet": {"cote_m": 75.0, "tourne_s": 2.5},
-	"_navire": "pont : la boîte où l'on est à bord (demi-largeur, de la poupe à la proue, du bas au haut). libre : où peut tomber un gabier, chaloupe comprise. lanternes : leur place ; coup : à quel coup de cloche elles s'éteignent.",
+	"_navire": "pont : la boîte où l'on est à bord (demi-largeur, de la poupe à la proue, du bas au haut). libre : où peut tomber un gabier, chaloupe comprise. lanternes : leur place ; coup : à quel coup de cloche elles s'éteignent. Les deux dernières, jusqu'au départ : l'une sur le mât brisé, qu'on la voie de la grève, l'autre en haut de l'escalier du flanc, côté côte.",
 	"navire": {
 		"pont": {"demi_x": 4.1, "de_z": -17.5, "a_z": 13.0, "de_y": 2.6, "a_y": 14.0},
 		"libre": {"demi_x": 2.4, "de_z": -12.0, "a_z": 11.0, "chaloupe": {"demi_x": 1.7, "de_z": 0.8, "a_z": 6.8}},
 		"lanterne": {"couleur": [0.36, 1.0, 0.62], "force": 2.4, "portee_m": 10.0},
 		"lanternes": [
 			{"place": [0.0, 6.2, 12.55], "coup": 1}, {"place": [-0.75, 6.55, 6.6], "coup": 2},
-			{"place": [0.42, 6.0, -1.9], "coup": 2}, {"place": [0.0, 7.6, -12.9], "coup": 3}
+			{"place": [0.42, 6.0, -1.9], "coup": 2}, {"place": [0.0, 7.6, -12.9], "coup": 3},
+			{"place": [8.5, 2.4, 2.3], "coup": 3}, {"place": [3.9, 6.0, -0.4], "coup": 3}
 		]
 	},
 	"_equipage": "Une troupe par montée, dans l'ordre ; la dernière resterait ensuite. Dans chacune : qui se montre, combien de secondes après la montée. d_en_haut : il tombe d'une vergue, de haut mètres, sur le héros. a_la_fois : debout ensemble, au plus.",
@@ -49,8 +50,9 @@
 		"chute": {"annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35},
 		"harpon": {"annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4}
 	},
-	"_trappe": "L'écoutille clouée du pont arrière, avec des habitants du Nord dessous. planche_s : pour en arracher une. son : les coups frappés dessous, un évènement de sons.json, vide tant qu'il n'est pas fourni.",
-	"trappe": {"place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": ""},
+	"_trappe": "L'écoutille clouée du pont arrière, avec des habitants du Nord dessous. planche_s : pour en arracher une. son : les coups frappés dessous, un évènement de sons.json, joué à chacun des trois coups. lueur : une chandelle sous les planches, qui passe entre elles tant qu'elles tiennent.",
+	"trappe": {"place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "frappe_sous_le_pont",
+		"lueur": {"couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee_m": 3.2, "hauteur_m": 0.3}},
 	"_captifs": "Combien, un toutes les entre_s. pnj : son corps (pnjs.json). chemin : dans le repère du navire, de l'écoutille au bastingage ; le dernier point est dans l'eau. terre : ensuite, [x, z] sur la côte. experience : pour chacun, en part de ce qu'il faut au héros pour monter d'un niveau.",
 	"captifs": {
 		"nombre": 3, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1,
