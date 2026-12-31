@@ -2520,6 +2520,9 @@ func _sortir_de_la_pause() -> void:
 func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false) -> bool:
 	if _fini_sur_mort or not _heros_la():
 		return false
+	# Un personnage libéré et remplacé en route (Maëlle qui vient vers lui) : retrouvé par son
+	# identifiant à chaque image.
+	var id_suivi := str(cible.get("id_pnj")) if is_instance_valid(cible) and cible.get("id_pnj") != null else ""
 	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
 		var marque := Node3D.new()
@@ -2529,9 +2532,14 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort \
 				and not _etape_changee():
 			await _se_defendre(cible)
-			marque.global_position = _prochain_pas(cible.global_position)
-			if not _heros_la():
+			cible = _retrouve(cible, id_suivi)
+			if cible == null or not _heros_la():
 				break
+			if _part_de_vie() < 0.6 and _joueur.global_position.distance_to(_dernier_combat_ou) > 30.0:
+				await _se_reposer()  # assez loin du dernier combat : là, il se repose
+				if _fini_sur_mort or not _heros_la():
+					break
+			marque.global_position = _prochain_pas(cible.global_position)
 			var avant_pas := _joueur.global_position
 			await _aller_vers(marque, 1.0, 2.0, true)
 			if _heros_la() and _joueur.global_position.distance_to(avant_pas) < 1.0:
@@ -2554,14 +2562,18 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	var bloque_ici := _joueur.global_position
 	var bloque_t := _temps
 	_touche(KEY_W, true)
-	while is_instance_valid(cible) and not _fini_sur_mort and _heros_la() and _distance(cible) > distance and ecoule < limite:
+	while not _fini_sur_mort and _heros_la() and _retrouve(cible, id_suivi) != null and ecoule < limite:
+		cible = _retrouve(cible, id_suivi)
+		if _distance(cible) <= distance:
+			break
 		if _sans_aide and not cible.is_in_group("ennemis") and _ennemi_eveille(14.0 if _est_a_distance() else 7.0) != null:
 			if _traversee == "":
 				break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
 			_touche(KEY_W, false)
 			_lacher_les_pivots()
 			await _se_defendre(cible)  # la traversée se bat, puis repart
-			if _fini_sur_mort or not _heros_la():
+			cible = _retrouve(cible, id_suivi)
+			if _fini_sur_mort or not _heros_la() or cible == null:
 				break
 			_touche(KEY_W, true)
 		var vers := cible.global_position - _joueur.global_position
@@ -2578,7 +2590,8 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 				_en_deblocage = true
 				await _debloquer(cible)
 				_en_deblocage = false
-				if _fini_sur_mort or not _heros_la():
+				cible = _retrouve(cible, id_suivi)
+				if _fini_sur_mort or not _heros_la() or cible == null:
 					break
 				_touche(KEY_W, true)
 			bloque_ici = _joueur.global_position
@@ -2586,7 +2599,15 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
 	await physics_frame
-	return is_instance_valid(cible) and _heros_la() and _distance(cible) <= distance
+	cible = _retrouve(cible, id_suivi)
+	return cible != null and _heros_la() and _distance(cible) <= distance
+
+
+## [param n] s'il est encore là ; sinon le personnage du même identifiant ; sinon null.
+func _retrouve(n: Node3D, id_pnj: String) -> Node3D:
+	if n != null and is_instance_valid(n) and n.is_inside_tree():
+		return n
+	return _pnj(id_pnj) if id_pnj != "" else null
 
 
 func _heros_la() -> bool:
@@ -2657,6 +2678,8 @@ func _combattre(cible: Node3D) -> bool:
 			await _aller_vers(cible, portee * 0.8, 1.0, true)
 			continue
 		await _viser(cible)
+		if _fini_sur_mort or not _heros_la() or not is_instance_valid(cible) or not cible.is_inside_tree():
+			break
 		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
 		var touche_sort := _touche_du_sort()
 		if touche_sort != KEY_NONE:
@@ -2678,10 +2701,16 @@ func _combattre(cible: Node3D) -> bool:
 ## Après un combat gagné : ce que portent les corps, ses points, à manger s'il en a besoin,
 ## sinon le repos.
 func _apres_le_combat() -> void:
+	if _heros_la():
+		_dernier_combat_ou = _joueur.global_position
 	await _ramasser_autour(20.0)
 	if _ennemi_eveille(12.0) == null:
 		await _placer_les_points()
-	if not await _manger_s_il_faut():
+	if await _manger_s_il_faut():
+		return
+	# Pas de repos là où il s'est battu, sauf s'il est bien bas : les gardiens d'un lieu (le
+	# champ des épées) se relèvent 60 s après, s'il est encore à 21 m. Il se repose plus loin.
+	if _part_de_vie() < 0.4:
 		await _se_reposer()
 
 
@@ -2879,7 +2908,7 @@ func _se_reposer() -> void:
 ## Bloqué contre quelque chose (une porte fermée, un mur, un étal) : F s'il y a une porte,
 ## sinon le chemin des ennemis s'il passe ailleurs, sinon un saut et un pas de côté.
 func _debloquer(cible: Node3D) -> void:
-	if _fini_sur_mort or not _heros_la():
+	if _fini_sur_mort or not _heros_la() or not is_instance_valid(cible):
 		return
 	_blocages += 1
 	if _blocages <= 5 or _blocages % 20 == 0:
@@ -3121,7 +3150,7 @@ func _voir_si_mort() -> bool:
 
 
 func _distance(cible: Node3D) -> float:
-	if _voir_si_mort() or not is_instance_valid(cible) or _joueur == null or not is_instance_valid(_joueur):
+	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree() or not _heros_la():
 		return INF
 	var vers := cible.global_position - _joueur.global_position
 	return Vector2(vers.x, vers.z).length()
@@ -3613,4 +3642,14 @@ func _fuir_s_il_faut(cible: Node3D) -> bool:
 		roundi(_temps - depuis), "plus personne derrière" if _ennemi_a_ses_trousses(20.0) == null else "encore poursuivi"])
 	await _se_reposer()
 	return true
+
+
+var _dernier_combat_ou := Vector3(INF, INF, INF)
+
+
+func _part_de_vie() -> float:
+	var p = _personnage() if _joueur_commun != null else null
+	if p == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv_max() <= 0:
+		return 1.0
+	return float(p.obtenir_pv()) / float(p.obtenir_pv_max())
 
