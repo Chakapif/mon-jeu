@@ -23,6 +23,15 @@
 				"res://assets/quaternius/marchands/tonneau.glb": "res://assets/objets/tonneau.glb",
 				"res://assets/quaternius/marchands/caisse.glb": "res://assets/objets/caisse.glb"
 			}
+		},
+		"cloches": {
+			"source": "déjà dans le jeu : objets/cloche_de_bronze.glb",
+			"_": "« deja_dans_le_jeu » : le remplaçant est déjà validé ailleurs, sa taille et ses triangles ne se comparent pas. « scripts » : ils chargent le nouveau eux-mêmes et le notent au journal.",
+			"deja_dans_le_jeu": true,
+			"scripts": ["res://scripts/cloche.gd", "res://scripts/navire/pont_du_navire.gd"],
+			"modeles": {
+				"res://assets/quaternius/chateau/cloche.glb": "res://assets/objets/cloche_de_bronze.glb"
+			}
 		}
 	}
 }

@@ -60,6 +60,8 @@ func _lancer() -> void:
 			if not ResourceLoader.exists(nouveau) or not ResourceLoader.exists(ancien):
 				continue
 			_verifier(Remplacements.chemin(ancien) == nouveau, "%s : chemin() donne le remplaçant" % ancien.get_file())
+			if donnees["familles"][famille].get("deja_dans_le_jeu", false):
+				continue  # validé ailleurs, à sa taille
 			var a := _maille(ancien)
 			var n := _maille(nouveau)
 			print("    %s : %d -> %d triangles, boîte %s -> %s" % [ancien.get_file(), a["triangles"], n["triangles"],
@@ -77,6 +79,11 @@ func _lancer() -> void:
 				"%s : même largeur à 20-30 %% près" % ancien.get_file())
 			_verifier(a["boite"].end.y - n["boite"].end.y < 0.4 * sa.y, "%s : pas beaucoup plus bas" % ancien.get_file())
 	for famille: Dictionary in donnees["familles"].values():
+		for script: String in famille.get("scripts", []):
+			var texte := FileAccess.get_file_as_string(script)
+			for ancien: String in famille["modeles"]:
+				_verifier(not texte.contains('"%s"' % ancien) and texte.contains(famille["modeles"][ancien]),
+					"%s : charge %s, plus %s" % [script.get_file(), famille["modeles"][ancien].get_file(), ancien.get_file()])
 		for scene: String in famille.get("scenes", []):
 			var texte := FileAccess.get_file_as_string(scene)
 			for ancien: String in famille["modeles"]:
