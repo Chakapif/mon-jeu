@@ -99,6 +99,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | F1 : tout lancer d'un clic | jouable |
+| Flammes des dragons, plus légères | jouable |
 | Une foule plus légère à calculer | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | L'arène du montreur de bêtes | jouable |
@@ -1678,15 +1679,15 @@ Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Longueur de la chaîne (m) | 32 | 32 | `scripts/bdd/data/garm.json` |
-| Il s'étrangle sous (m de chaîne libre) | 4 | 4 | `scripts/bdd/data/garm.json` |
+| Longueur de la chaîne (m) | 56 | 56 | `scripts/bdd/data/garm.json` |
+| Il s'étrangle sous (m de chaîne libre) | 9 | 9 | `scripts/bdd/data/garm.json` |
 | Temps étranglé (s) | 6 | 6 | `scripts/bdd/data/garm.json` |
-| Sa vitesse (m/s) | 12 | 12 | `scripts/bdd/data/garm.json` |
+| Sa vitesse (m/s) | 13 | 13 | `scripts/bdd/data/garm.json` |
 | Une action toutes les (s) | 2.2 | 2.2 | `scripts/bdd/data/garm.json` |
 | Annonce de la morsure (s) | 1 | 1 | `scripts/bdd/data/garm.json` |
 | Mourir ne fait rien perdre | false | false | `scripts/bdd/data/garm.json` |
-| Faute lourde (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/garm.json` |
-| Faute légère (part de la vie) | 0.15 | 0.15 | `scripts/bdd/data/garm.json` |
+| Faute lourde (part de la vie) | 0.3 | 0.3 | `scripts/bdd/data/garm.json` |
+| Faute légère (part de la vie) | 0.18 | 0.18 | `scripts/bdd/data/garm.json` |
 
 ## Le marché pillé
 
@@ -1747,6 +1748,16 @@ Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un l
 - **Où** : F1, partout sur la carte d'essai.
 - **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
 - **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
+
+## Flammes des dragons, plus légères
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : les flammes des murs de feu et celles que laisse le piqué de Vorndrak sont moins nombreuses et plus larges, surtout au loin. Où ça brûle et combien de temps ne changent pas.
+
+- **Où** : Pendant le combat contre Vorndrak.
+- **Comment l'essayer** : Attendre un piqué, rester près des flammes, puis comparer en éteignant la case dans F1.
+- **Pour le mettre dans le jeu** : Avec « effets_dragons » : ajouter le nom de la carte à "flammes_legeres" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Une foule plus légère à calculer
 
@@ -2364,7 +2375,7 @@ Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la da
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | où il est (m) | -108 | -108 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
-| secondes de coups pour l'abattre | 40 | 40 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | 60 | 60 | `scripts/bdd/data/pnjs.json` |
 | vitesse du roi (m/s) | 5.2 | 5.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 | temps pour sortir du grand coup (s) | 1.05 | 1.05 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
 | dégâts du grand coup, en part de la vie | 0.45 | 0.45 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
