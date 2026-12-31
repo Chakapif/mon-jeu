@@ -21,6 +21,7 @@ extends RefCounted
 ## Au journal (« noter ») : chaque idée qui change, chaque clic, chaque travail, ses coups reçus.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 const QUETE := "11_la_nuit_du_grand_siege"
@@ -64,6 +65,9 @@ var _echec := ""
 var _depart := 0.0
 var _pierre: Node3D = null
 var _derniere_ligne := -100.0
+var _vivres
+var _bloquees := {}          # idée -> jusqu'à quand il ne la tente plus (bloqué en chemin)
+var _coince_pour := {}       # idée -> sauts sans avancer
 
 
 func sait(cle: String) -> bool:
@@ -201,6 +205,11 @@ func _une_image_de_nuit() -> bool:
 
 
 func _cerveau() -> void:
+	# Au calme (personne à 25 m) : manger, à table jusqu'à la vie pleine ou une menace.
+	var calme := _menaces(25.0).is_empty()
+	if _vivres.image(not calme) or calme and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else 0.6):
+		return
+	_vivres.boire_si_il_faut()
 	var effort: Variant = _nuit.get("effort")
 	var travaille: bool = effort != null and effort.has_method("occupe") and effort.occupe()
 	var menaces := _menaces(TROP_PRES)
@@ -234,7 +243,7 @@ func _choisir() -> Array:
 	if _nuit.attente():
 		if prep != null:
 			for nom: String in PREPARATIFS:
-				if not prep.fait(nom):
+				if not prep.fait(nom) and float(_bloquees.get(nom, -1.0)) < _temps:
 					var zone := _zone_du_preparatif(nom)
 					if zone != null:
 						return [nom, zone, zone.global_position]
@@ -311,6 +320,12 @@ func _marcher(ou: Vector3) -> void:
 		if _heros.global_position.distance_to(_coince_ici) < 0.6:
 			_sauts += 1
 			_mains.sauter()
+			# Six sauts sans avancer pour la même idée : il la laisse 90 s, et fait autre chose.
+			_coince_pour[_idee] = int(_coince_pour.get(_idee, 0)) + 1
+			if int(_coince_pour[_idee]) >= 6:
+				_bloquees[_idee] = _temps + 90.0
+				_coince_pour[_idee] = 0
+				_noter("« %s » laissée 90 s : bloqué en %s vers %s" % [_idee, _heros.global_position.snappedf(0.1), ou.snappedf(0.1)])
 			if _sauts <= 3 or _sauts % 20 == 0:
 				_noter("bloqué en %s vers %s (%d fois) : un saut" % [_heros.global_position.snappedf(0.1), ou.snappedf(0.1), _sauts])
 		_coince_ici = _heros.global_position
@@ -420,6 +435,8 @@ func _trouver_le_heros() -> bool:
 			_mains.lacher_tout()
 		_mains = Mains.new(_arbre, _heros)
 		_mains.noter = noter
+		_vivres = Vivres.new(_mains, _arbre, _heros)
+		_vivres.noter = noter
 	return true
 
 
