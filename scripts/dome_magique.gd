@@ -123,7 +123,7 @@ func _briller(part: float, nom: String) -> void:
 	var force := part * float(r["eclat"]) * (1.0 + float(r["pulsation"]) * sin(TAU * tours_faits))
 	matiere.emission_energy_multiplier = _lueurs[nom]["veines"] * force
 	tour.get_node("Lueur/Lumiere").light_energy = _lueurs[nom]["lumiere"] * force
-	tour.get_node("Lueur/Halo").material_override.albedo_color.a = minf(_lueurs[nom]["halo"] * force, 1.0)
+	tour.get_node("Lueur/Halo").material_override.set_shader_parameter("force", minf(_lueurs[nom]["halo"] * force, 1.0))
 
 
 ## Où est une tour, au sol (x, z).
@@ -210,7 +210,7 @@ func _construire_tour(i: int, y: float) -> void:
 		halo.material_override = halo.mesh.surface_get_material(0).duplicate()  # chaque tour respire à son heure
 		tour.add_child(lueur)
 		_lueurs[nom] = {"veines": matiere.emission_energy_multiplier, "lumiere": lueur.get_node("Lumiere").light_energy,
-			"halo": halo.material_override.albedo_color.a}
+			"halo": halo.material_override.get_shader_parameter("force")}
 	cristal.material_override = matiere
 	tour.add_child(cristal)
 	_briller(1.0, nom)
