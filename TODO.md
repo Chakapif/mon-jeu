@@ -25,6 +25,7 @@ Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai s
 - [ ] Nécromancien : rester dans sa zone coûte moins de vie que prévu
 - [ ] Coffre personnel : le couvercle s'ouvre moins que prévu
 - [ ] Nourriture : ses cinq images sont des dessins simples, à remplacer
+- [ ] Navire fantôme : un mort repoussé écrit une erreur au journal
 - [ ] Garm : une erreur au journal quand sa cour disparaît (`scripts/barre_boss.gd`)
 - [ ] Phare : la carcasse de bateau à son pied est un modèle très lourd, à alléger si la côte ralentit
 - [ ] Minimap : la flèche montre toujours le haut (à vérifier avec un héros qui tourne)
