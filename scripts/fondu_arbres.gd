@@ -178,39 +178,58 @@ func _genants_vus(heros: Node3D) -> Array:
 						vus.append(maillage)
 					else:
 						_gardes_vus[maillage] = garde
-	_rig.devant_le_decor = _devant_ce_qui_reste(depart, arrivee)
+	_rig.devant_le_decor = _devant_ce_qui_reste(depart, heros.global_position)
 	return vus
 
 
 ## Ce qui reste et cacherait le héros : la caméra vient devant (#1739). La longueur du bras à ne
-## pas dépasser, par les vrais triangles de ce qui reste (sa boîte ne dit pas s'il cache) ;
-## deux lignes, du bras et de sa poitrine. INF : rien ne le cache.
-func _devant_ce_qui_reste(bout: Vector3, poitrine: Vector3) -> float:
+## pas dépasser : la plus grande d'où ses pieds, sa poitrine et sa tête se voient, par les vrais
+## triangles de ce qui reste (sa boîte ne dit pas s'il cache), en raccourcissant de PAS_M. INF :
+## rien ne le cache au bout du bras, ou rien n'y gagne (elle ne finit pas dans sa tête).
+func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 	var origine := _bras.global_position
-	var plus_pres := INF
-	var qui := ""
+	var longueur := origine.distance_to(bout)
+	var restent := []  # [triangles, repère inverse, nom]
 	for maillage: GeometryInstance3D in _gardes_vus:
 		if not maillage is MeshInstance3D:
 			continue  # un paquet (la muraille) : ses blocs arrêtent déjà le bras
 		var triangles: TriangleMesh = (maillage as MeshInstance3D).mesh.generate_triangle_mesh()
-		if triangles == null:
-			continue
-		var vers_lui := maillage.global_transform.affine_inverse()
-		for de: Vector3 in [origine, poitrine]:
-			var touche: Dictionary = triangles.intersect_segment(vers_lui * de, vers_lui * bout)
-			if not touche.is_empty():
-				var la: Vector3 = maillage.global_transform * (touche["position"] as Vector3)
-				if la.distance_to(de) < plus_pres:
-					plus_pres = la.distance_to(de)
-					qui = maillage.name
-	if (plus_pres == INF) != (_approchee == ""):
+		if triangles != null:
+			restent.append([triangles, maillage.global_transform.affine_inverse(), String(maillage.name)])
+	var longueur_vue := INF
+	var qui := ""
+	if not restent.is_empty() and longueur > COURT_M:
+		var sens := (bout - origine) / longueur
+		var points := [pieds + Vector3.UP * 0.3, pieds + Vector3.UP * 1.0, pieds + Vector3.UP * 1.6]
+		var t := longueur
+		while t > COURT_M:
+			var cache := _ce_qui_cache(restent, points, origine + sens * t)
+			if cache.is_empty():
+				break
+			if qui.is_empty():
+				qui = cache
+			t -= PAS_M
+		if not qui.is_empty() and t > COURT_M:
+			longueur_vue = t
+	if (longueur_vue == INF) != _approchee.is_empty():
 		var debug := get_node("/root/Debug")
-		debug.noter("camera", "revenue au bout du bras" if plus_pres == INF else "s'approche à %.1f m du héros : %s le cacherait, en %s" % [
-			plus_pres, qui, debug.lieu(origine)])
-		_approchee = qui
-	if plus_pres == INF:
-		return INF
-	return maxf(plus_pres - Catalogue.reglage("decor_marge_m"), 0.3)
+		debug.noter("camera", "revenue au bout du bras" if longueur_vue == INF else "s'approche à %.1f m (au lieu de %.1f) : %s le cacherait, en %s" % [
+			longueur_vue, longueur, qui, debug.lieu(pieds)])
+		_approchee = "" if longueur_vue == INF else qui
+	return longueur_vue
+
+
+const PAS_M := 0.25
+const COURT_M := 0.6
+
+
+static func _ce_qui_cache(restent: Array, points: Array, camera: Vector3) -> String:
+	for lui: Array in restent:
+		var vers_lui: Transform3D = lui[1]
+		for point: Vector3 in points:
+			if not (lui[0] as TriangleMesh).intersect_segment(vers_lui * point, vers_lui * camera).is_empty():
+				return lui[2]
+	return ""
 
 
 var _approchee := ""  # ce qui l'a fait approcher, ou vide
