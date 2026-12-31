@@ -396,6 +396,10 @@ func _ecrites_par_le_jeu() -> Dictionary:
 				if "/histoire_" in dossier:  # ce que les lieux d'un acte notent en « [histoire] passage : … »
 					for trouve in textes.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
 						trouvees["passage : " + trouve.get_string(1)] = true
+				elif "/histoire/" in dossier:  # un script d'acte l'écrit en entier : « passage : l'aube »
+					for trouve in textes.search_all(FileAccess.get_file_as_string(dossier.path_join(fichier))):
+						if trouve.get_string(1).begins_with("passage : "):
+							trouvees[trouve.get_string(1)] = true
 	return trouvees
 
 
