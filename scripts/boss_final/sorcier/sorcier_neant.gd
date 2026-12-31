@@ -449,10 +449,10 @@ func _prevoir_la_suite() -> void:
 	var ensuite: Array = fiche["de_loin" if pres else "de_pres"]
 	var place := func(nom: String) -> int: return 0 if nom in d_abord else 2 if nom in ensuite else 1
 	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - (0.0 if doree else float(fiche["apres_s"]))
-	# Dorée : son annonce, aussi longue que le temps le permet (deux griffes en ont un second coup
-	# à loger) ; jamais moins que celle d'une autre jaune, et son coup après celui de la zone.
+	# Dorée : son annonce, aussi longue que le temps le permet ; jamais moins que celle d'une autre
+	# jaune, et son coup après celui de la zone. Un second coup (deux griffes) fait attendre la bascule.
 	var sienne := func(nom: String) -> float:
-		return minf(lente, reste - duree_de(nom) + float(_temps_de(nom)[0]) - MARGE_S) if doree else float(_temps_de(nom)[0])
+		return minf(lente, reste - MARGE_S) if doree else float(_temps_de(nom)[0])
 	var loge := func(nom: String) -> bool:
 		if not doree:
 			return duree_de(nom) <= reste
@@ -856,9 +856,15 @@ func _possible(attaque: String) -> bool:
 	# Une zone en deux coups (la croix) ne laisse pas de place à la jaune d'après la bascule.
 	if _doree_due and sorte_de(attaque) == "zone" and _temps_de(attaque).size() > 1:
 		return false
-	return not _scelles.has(nom) and temps_libre() + float(reglages["bascule"]["retard_max_s"]) >= duree_de(attaque) \
+	return not _scelles.has(nom) and temps_libre() + float(reglages["bascule"]["retard_max_s"]) >= _avant_la_lueur(attaque) \
 		and (not _fiche_de(attaque).get("sans_le_ver", false) or _ver_loin(duree_de(attaque))) \
 		and magies[nom].prete(attaque) and _laisse_une_issue(attaque)
+
+
+# Ce qui doit tomber avant la lueur de la bascule : tout, sauf pour la jaune d'après la bascule
+# (« apres_bascule ») : son premier coup, la bascule attend les autres (les deux griffes).
+func _avant_la_lueur(attaque: String) -> float:
+	return float(_temps_de(attaque)[0]) if _lente.has(attaque) else duree_de(attaque)
 
 
 # Dur, mais toujours possible : il ne casse pas tout le sol qu'un joueur peut atteindre. Il
