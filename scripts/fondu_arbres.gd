@@ -30,7 +30,9 @@ extends Node
 ## caméra s'approche) et ce qui, aussi grand, est sous un nœud du groupe « mur_porteur » (la
 ## muraille ; un brasero posé là s'efface). Une
 ## pièce faite d'un seul tenant (sol, mur, porte et plafond du Verrou) a une boîte qui contient
-## le héros et la caméra : elle s'effaçait autour de lui. Au journal : « reste : … ».
+## le héros et la caméra : elle s'effaçait autour de lui. Si ce qui reste le cache (le bras est
+## passé par une ouverture de ses collisions), la caméra s'approche devant (camera_rig.gd,
+## devant_le_decor). Au journal : « reste : … ».
 ## Réglages « decor_* » de data/reglages.json ; au journal [camera], ce qui s'efface et revient.
 
 const Calques := preload("res://scripts/calques.gd")
@@ -55,6 +57,7 @@ var _reglees := 0  # combien de copies l'étaient déjà
 
 @onready var _bras: SpringArm3D = $"../CameraPivot/PitchPivot/SpringArm3D"
 @onready var _camera: Camera3D = _bras.get_node("Camera3D")
+@onready var _rig: Node3D = $"../CameraPivot"
 
 ## Ce qui gêne en ce moment : MeshInstance3D ou MultiMeshInstance3D -> {"part" (0 entier, 1 effacé), "loin" (secondes
 ## depuis qu'il ne gêne plus), "entier", "surfaces" : [[n° de surface, matière d'avant, copie]],
@@ -100,6 +103,8 @@ func _effacer_le_decor(delta: float) -> void:
 	var heros := get_parent() as Node3D
 	var actif := _camera.current and heros.is_inside_tree()
 	var vus := _genants_vus(heros) if actif else []
+	if not actif:
+		_rig.devant_le_decor = INF
 	_noter_les_gardes(delta)
 	for maillage: GeometryInstance3D in vus:
 		if genants.has(maillage):
@@ -138,9 +143,12 @@ func _effacer_le_decor(delta: float) -> void:
 # recherche : les cases du rangement (_index) que la ligne traverse.
 func _genants_vus(heros: Node3D) -> Array:
 	_ranger_les_nouveaux()
-	var depart := _camera.global_position
+	# Depuis le bout du bras, pas depuis la caméra : approchée devant ce qui reste (plus bas),
+	# elle ne le perd pas de vue, et ne recule pas pour revenir à l'image suivante.
+	var depart := _bras.global_position + _bras.global_basis.z * _bras.get_hit_length()
 	var arrivee := heros.global_position + Vector3.UP * 1.0
 	if depart.distance_to(arrivee) < 0.3:
+		_rig.devant_le_decor = INF
 		return []
 	var rayon: float = Catalogue.reglage("decor_rayon_m")
 	var sol: float = heros.global_position.y + Catalogue.reglage("decor_sol_m")
@@ -170,7 +178,42 @@ func _genants_vus(heros: Node3D) -> Array:
 						vus.append(maillage)
 					else:
 						_gardes_vus[maillage] = garde
+	_rig.devant_le_decor = _devant_ce_qui_reste(depart, arrivee)
 	return vus
+
+
+## Ce qui reste et cacherait le héros : la caméra vient devant (#1739). La longueur du bras à ne
+## pas dépasser, par les vrais triangles de ce qui reste (sa boîte ne dit pas s'il cache) ;
+## deux lignes, du bras et de sa poitrine. INF : rien ne le cache.
+func _devant_ce_qui_reste(bout: Vector3, poitrine: Vector3) -> float:
+	var origine := _bras.global_position
+	var plus_pres := INF
+	var qui := ""
+	for maillage: GeometryInstance3D in _gardes_vus:
+		if not maillage is MeshInstance3D:
+			continue  # un paquet (la muraille) : ses blocs arrêtent déjà le bras
+		var triangles: TriangleMesh = (maillage as MeshInstance3D).mesh.generate_triangle_mesh()
+		if triangles == null:
+			continue
+		var vers_lui := maillage.global_transform.affine_inverse()
+		for de: Vector3 in [origine, poitrine]:
+			var touche: Dictionary = triangles.intersect_segment(vers_lui * de, vers_lui * bout)
+			if not touche.is_empty():
+				var la: Vector3 = maillage.global_transform * (touche["position"] as Vector3)
+				if la.distance_to(de) < plus_pres:
+					plus_pres = la.distance_to(de)
+					qui = maillage.name
+	if (plus_pres == INF) != (_approchee == ""):
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", "revenue au bout du bras" if plus_pres == INF else "s'approche à %.1f m du héros : %s le cacherait, en %s" % [
+			plus_pres, qui, debug.lieu(origine)])
+		_approchee = qui
+	if plus_pres == INF:
+		return INF
+	return maxf(plus_pres - Catalogue.reglage("decor_marge_m"), 0.3)
+
+
+var _approchee := ""  # ce qui l'a fait approcher, ou vide
 
 
 ## Le corps sous ses pieds, et où il pose le pied ; vide en l'air.
