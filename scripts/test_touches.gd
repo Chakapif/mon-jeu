@@ -53,6 +53,9 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(FICHIER)
 	_touches.chemin = chemin_du_joueur
 	_touches.charger()
+	print("-- journal des touches --")
+	for l in _notes.filter(func(l: String) -> bool: return "touches" in l):
+		print("  " + l)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -62,7 +65,7 @@ func _lancer() -> void:
 func _abime() -> void:
 	print("-- fichier abîmé --")
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	f.store_string("[touches\nversion=@@@ ]]] pas un fichier")
+	f.store_string("[touches]\nversion = {{{ \"\n@@ pas un fichier ]]]")
 	f.close()
 	_touches.charger()
 	_verifier(Array(_touches.toutes()).all(_touches.d_origine), "fichier illisible : toutes d'origine, sans planter")
@@ -103,7 +106,7 @@ func _ouvrir_le_menu() -> Node:
 	var options := menu.find_child("Options", true, false)
 	(options.get_node("Touches") as Button).pressed.emit()
 	await _images(3)
-	_page = menu.find_child("Touches", true, false) as Control
+	_page = menu.find_child("PageTouches", true, false) as Control
 	return menu
 
 
@@ -240,7 +243,7 @@ func _quitter_et_rouvrir() -> void:
 			Input.flush_buffered_events()
 			if not Input.is_action_pressed(action):
 				muettes.append("%s (%s)" % [action, _touches.nom_de(e)])
-			_presser(appui, false)
+			_presser(appui.duplicate(), false)
 			Input.flush_buffered_events()
 			Input.action_release(action)
 	_verifier(muettes.is_empty(), "chaque action répond à sa touche (%d actions) %s" % [_touches.toutes().size(), muettes])

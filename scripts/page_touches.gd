@@ -29,7 +29,7 @@ var _avec := ""               ## l'action qui l'avait
 
 
 func _ready() -> void:
-	name = "Touches"
+	name = "PageTouches"
 	_touches = get_node("/root/Touches")
 	custom_minimum_size.x = LARGEUR
 	add_theme_constant_override("separation", 8)

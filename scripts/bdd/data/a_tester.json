@@ -503,13 +503,13 @@
 				{
 					"id": "talents",
 					"fiche": "arbre_talents",
-					"texte": "Ouvre l'arbre de talents avec N",
+					"texte": "Ouvre l'arbre de talents avec {talents}",
 					"commande": "/talents_lire"
 				},
 				{
 					"id": "tisseombre",
 					"fiche": "tisseombre",
-					"texte": "Le Tisseombre : la touche 4 ouvre la forme du Vide",
+					"texte": "Le Tisseombre : la touche {sort_4} ouvre la forme du Vide",
 					"trace": "\\[tisseombre\\] forme du Vide : entrée",
 					"retour": "/facon normal"
 				},
@@ -521,7 +521,7 @@
 				{
 					"id": "bouclier",
 					"fiche": "bouclier",
-					"texte": "Pare avec le bouclier : touche 2"
+					"texte": "Pare avec le bouclier : touche {sort_2}"
 				},
 				{
 					"id": "lancer",

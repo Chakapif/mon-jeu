@@ -227,6 +227,8 @@ func charger() -> void:
 		return
 	var fichier := ConfigFile.new()
 	var erreur := fichier.load(chemin)
+	if erreur == OK and not fichier.has_section_key("touches", "version"):
+		erreur = ERR_FILE_CORRUPT
 	if erreur != OK:
 		_noter("fichier %s abîmé (%s) : touches d'origine, il sera réécrit au prochain changement" % [chemin, error_string(erreur)])
 		return

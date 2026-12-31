@@ -26,6 +26,8 @@ static func dans(texte: String, barre: Array) -> String:
 	for citation in _citation.search_all(texte):
 		var nom := citation.get_string(2)
 		var genre := citation.get_string(1)
+		if genre == "" and not Array(nom.split(" ", false)).any(InputMap.has_action):
+			continue  # {niveau}, {avec} : un autre texte à trous, pas une touche
 		texte = texte.replace(citation.get_string(), du_sort(nom, barre) if genre == "sort"
 			else de_la_place(nom) if genre == "cle" else des_actions(nom.split(" ", false)))
 	return texte
