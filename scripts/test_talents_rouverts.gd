@@ -24,11 +24,14 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 
 func _lancer() -> void:
-	Catalogue.choisir_reglages("essai")
 	_joueur = root.get_node("Joueur")
-	for niveau: int in [8, 40]:
-		for bisous: int in [0, 1]:
-			_essayer(niveau, bisous)
+	for reglages: String in ["essai", "", "essai+mondes/grand_siege", "essai+jeanzantest"]:
+		Catalogue.choisir_reglages(reglages)
+		print("\n== Carte : %s (styles %s, talents %s) ==" % [reglages if reglages != "" else "de jeu",
+			"allumés" if Catalogue.systeme_actif("styles") else "éteints", "allumés" if Catalogue.systeme_actif("arbre_talents") else "éteints"])
+		for niveau: int in [8, 40]:
+			for bisous: int in [0, 1]:
+				_essayer(niveau, bisous)
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
