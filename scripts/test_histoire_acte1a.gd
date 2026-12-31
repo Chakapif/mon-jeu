@@ -187,13 +187,19 @@ func _nombre_venus() -> int:
 	return 0
 
 
+var _pas_de_l_enfant := -1.0  # m/s, celui de la fiche
+
+
 func _le_village(emmene: bool) -> void:
 	print("\n-- Le village vide, l'enfant %s --" % ("emmené" if emmene else "laissé"))
 	var d = _histoire.deroulement
 	var village: Village = _acte.village
 	if not emmene:
 		d.preparer(3)
-	village.reglages["enfant"]["vitesse"] = 40.0  # le test ne marche pas au pas d'un enfant
+	# Emmené : le test ne marche pas au pas d'un enfant. Laissé : son vrai pas, le héros le distance.
+	if _pas_de_l_enfant < 0.0:
+		_pas_de_l_enfant = float(village.reglages["enfant"]["vitesse"])
+	village.reglages["enfant"]["vitesse"] = 40.0 if emmene else _pas_de_l_enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
 	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
 	# L'entrée du village, loin des tables : à pied depuis la forge, par les chemins de la carte.
@@ -219,9 +225,10 @@ func _le_village(emmene: bool) -> void:
 		"jusqu'à la trappe", 40.0, func() -> bool: return village.etat == Village.Etat.SORT), "à pied, jusqu'à la trappe")
 	await _secondes(0.6)
 	_verifier(village.enfant.visible and village.etat == Village.Etat.SORT, "la trappe : l'enfant est là")
-	await _secondes(3.0)
-	_verifier(village.etat == Village.Etat.SUIT, "il suit le héros")
 	var isaure := Vector3(77, 0, -15.2)
+	if emmene:
+		await _secondes(3.0)
+		_verifier(village.etat == Village.Etat.SUIT, "il suit le héros")
 	if emmene:
 		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "l'enfant ramené à la forge", 150.0),
 			"à pied, l'enfant derrière, jusqu'à la forge")
@@ -236,8 +243,10 @@ func _le_village(emmene: bool) -> void:
 		_verifier(village.etat == Village.Etat.ASSIS and village.enfant.global_position.distance_to(Vector3(79.4, village.enfant.global_position.y, -13.2)) < 0.5,
 			"il reste à la forge")
 	else:
+		# Il repart dès que la trappe s'ouvre, en courant : l'enfant sort, le voit loin, et attend.
 		_verifier(await MarcheAuClavier.par_les_chemins(_heros, isaure + Vector3(4, 0, 4), "seul jusqu'à la forge", 150.0),
 			"à pied, seul, jusqu'à la forge")
+		_verifier(_vu("[histoire] village vide : l'enfant attend"), "en chemin, l'enfant l'a vu partir et attend")
 		await _secondes(1.0)
 		_verifier(_etape() == "03_le_village_vide/retour" and _memoire().valeur("choix:enfant") == "laisse" and _memoire().sait("perdu:enfant"),
 			"revenu seul : laissé (%s, %s)" % [_etape(), _memoire().valeur("choix:enfant")])
