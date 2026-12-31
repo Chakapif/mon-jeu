@@ -275,5 +275,5 @@ func _planche_comparee() -> void:
 func _au_sol(ici: Vector3) -> Vector3:
 	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 30.0, ici + Vector3.DOWN * 30.0)
 	rayon.exclude = [_gardien.get_rid(), _joueur.get_rid()]
-	var vu := _scene.get_world_3d().direct_space_state.intersect_ray(rayon)
+	var vu: Dictionary = (_scene as Node3D).get_world_3d().direct_space_state.intersect_ray(rayon)
 	return vu["position"] + Vector3.UP * 0.05 if not vu.is_empty() else ici
