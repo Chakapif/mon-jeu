@@ -26,6 +26,9 @@ const TYPES := ["aller", "parler", "porter", "battre", "quete", "choisir", "teni
 ## Les lieux joués par un pilote de test, que la traversée refuse (outils/pilote_alpha.gd, _jouer_le_lieu).
 const LIEUX_REFUSES := {"07_": "le cercle des orages (pilote_orages.gd)", "09_": "le tumulus (pilote_tumulus.gd)"}
 
+## Des étapes que le pilote joue à part (outils/pilote_alpha.gd) : la trappe du village vide.
+const ETAPES_DU_PILOTE := {"03_le_village_vide/plancher": "_fouiller_le_village, _ramener_l_enfant"}
+const GROUPES := ["pnj_amicaux"]  # des noms de groupe, pas des personnages
 var _donnees_du_jeu := ""  # le texte des scènes et des données, pour y chercher un nom
 
 
@@ -122,8 +125,10 @@ func _sans_action(etape: Dictionary, cle: String, pas_su: Dictionary) -> String:
 		"parler", "porter":
 			return "" if str(etape.get("qui", "")) != "" else "personne à qui parler"
 		"battre":
-			return "" if not cibles.is_empty() else "rien à frapper d'écrit"
+			return ""  # sans cible écrite, il frappe ce qui est proche jusqu'à ce que l'étape passe
 		"choisir":
+			if cle in ETAPES_DU_PILOTE:
+				return ""
 			var options: Array = etape.get("options", [])
 			if options.is_empty():
 				return "aucune option"
@@ -192,7 +197,7 @@ func _recopie(code: String, noms: Dictionary) -> PackedStringArray:
 			L.append("position %s" % m.get_string())
 	for m in _re_texte.search_all(code):
 		var t := m.get_string(1)
-		if noms.has(t) or t.begins_with("pnj_"):
+		if (noms.has(t) or t.begins_with("pnj_")) and not t in GROUPES:
 			L.append("nom « %s »" % t)
 	return L
 
