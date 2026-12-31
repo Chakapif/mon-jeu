@@ -93,6 +93,8 @@ func _la_premiere_ouverture() -> void:
 	root.add_child(image)
 	await process_frame
 	_verifier(image.choisi("finesses") == "moyenne", "les réglages de l'image la prennent comme un choix")
+	_verifier(lu.get_value("image", "ombres", "") == Reglages.listes["depart"]["ombres"] and image.choisi("ombres") == Reglages.listes["depart"]["ombres"],
+		"et les ombres d'office (%s), dans le même menu" % lu.get_value("image", "ombres", ""))
 	image.choisir("finesses", "entiere")
 	image.queue_free()
 	await process_frame
