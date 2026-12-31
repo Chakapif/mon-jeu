@@ -411,7 +411,11 @@ func _la_plus_proche(loin: float) -> Node3D:
 # un nœud « Hud » le remplace pour ce qu'il lui demande.
 func _poser_les_facons() -> void:
 	var ecran := GDScript.new()
-	ecran.source_code = "extends Node\nfunc rendre_la_mana() -> void:\n\tpass\n"
+	# Ce que l'écran du Tisseombre touche du vrai Hud (hud.gd), rien de plus.
+	ecran.source_code = "\n".join(["extends Node", "var barre_pv := ProgressBar.new()", "var barre_mana := ProgressBar.new()",
+		"var emplacements_sorts := []", "func rendre_la_mana() -> void:", "\tpass",
+		"func montrer_ressource(_v: float, _m: float, _t: String, _c: Color) -> void:", "\tpass",
+		"func faire_briller(_i: int, _o: bool, _m := \"\", _t := Color.WHITE) -> void:", "\tpass"]) + "\n"
 	ecran.reload()
 	var hud := Node.new()
 	hud.set_script(ecran)
