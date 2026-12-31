@@ -152,8 +152,14 @@ func _marcher(lieu: Node3D, points: Array, nom: String, arrive_m: float, max_s: 
 			avant = ici
 			images += 1
 			if immobile > 60 or images > max_s * 60.0:
-				print("    %s : arrêté en %s, à %.1f m de %s, %s" % [nom, _joueur.global_position.snappedf(0.01),
-					Vector2(vers.x, vers.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long"])
+				var contre := []
+				for k in _joueur.get_slide_collision_count():
+					var choc := _joueur.get_slide_collision(k)
+					var quoi: Object = choc.get_collider()
+					contre.append("%s (%s)" % [(quoi as Node).name if quoi is Node else "?", choc.get_normal().snappedf(0.01)])
+				print("    %s : arrêté en %s%s, à %.1f m de %s, %s, contre %s" % [nom, _joueur.global_position.snappedf(0.01),
+					" (%s dans le lieu)" % lieu.to_local(_joueur.global_position).snappedf(0.01) if lieu != null else "",
+					Vector2(vers.x, vers.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long", contre])
 				ok = false
 				break
 		if not ok:
@@ -464,6 +470,7 @@ func _tester_le_navire(cale: Node3D) -> void:
 	var pont: Node3D = navire.pont
 	_joueur.get_node("CombatJoueur").intouchable = true
 	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
+	print("    la trappe, sur le pont : %s" % pont.to_local(navire.trappe.global_position).snappedf(0.01))
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
 	await _images(10)
 	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0), Vector3(-1.9, 0.0, -7.6)],
