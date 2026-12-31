@@ -9,7 +9,8 @@ import os, re, signal, subprocess, sys, time
 
 partie, quete, fois, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 os.makedirs("essais", exist_ok=True)
-VUS = re.compile(r"pilote : (étape |quête |navire|combat : |abri|portail|MORT|module|TRAVERS|trappe|ERREUR)|^TRAVERSEE|SCRIPT ERROR|\[navire\]|\[histoire\] (passage|cale)")
+DUREE_S = float(os.environ.get("DUREE_S", 3000))  # par partie
+VUS = re.compile(r"pilote : (étape |quête |navire|les dragons|soin|combat : |abri|portail|MORT|module|TRAVERS|trappe|ERREUR)|^TRAVERSEE|SCRIPT ERROR|\[navire\]|\[histoire\] (passage|cale)")
 en_cours, resultats = {}, {}
 print(f"ESSAI CIBLÉ | quête {quete}, {fois} fois, depuis {partie} (partie d'un pilote) | ne prouve pas la traite", flush=True)
 
@@ -38,7 +39,7 @@ def lire(n):
     finie = re.search(r"^TRAVERSEE \|.*\| réussie.*", t, re.M)
     arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
     return "FINIE" if finie else "MORT" if mort else "ARRÊT" if arret else "?", (etapes[-1] if etapes else "?"), len(passees), \
-        ("à bord " + str(len(re.findall(r"à bord, montée n°", t))) + " fois, raté " + str(len(re.findall(r"reparti au large|retombé", t)))), \
+        ("à bord " + str(len(re.findall(r"étape soeur : à bord ;", t))) + " fois, raté " + str(len(re.findall(r"reparti au large|retombé", t)))), \
         (mort or arret).group(0)[:260] if (mort or arret) else ""
 
 
@@ -60,7 +61,7 @@ while suivants or en_cours:
         if "MORT n° 1 " in t[:fin]:
             time.sleep(2)
             fermer(p)
-        if p.poll() is not None or time.time() - debut > 3000:
+        if p.poll() is not None or time.time() - debut > DUREE_S:
             fermer(p)
             p.wait()
             resultats[n] = lire(n)
