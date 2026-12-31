@@ -16,19 +16,25 @@ Rien ne se pose sur la carte tant que ce n'est pas écrit ici.
 - **dans le jeu** : le code ou le combat existe déjà. Sa place sur la nouvelle carte, elle, reste à choisir.
 
 ## Les dossiers
-| Dossier | Ce qu'on y range | Où ça en est |
-|---|---|---|
-| [`01-vision/`](./01-vision) | l'ambiance, les règles du monde, ce qu'on ne veut pas | à remplir |
-| [`02-carte/`](./02-carte) | le centre, les anneaux, les régions, les chemins | à remplir |
-| [`03-histoire/`](./03-histoire) | les actes, ce que chaque quête demande à la carte | à remplir |
-| [`04-lieux/`](./04-lieux) | une fiche par lieu | à remplir |
-| [`05-habitants/`](./05-habitants) | peuples, métiers, personnages, vie de tous les jours | à remplir |
-| [`06-betes-et-creatures/`](./06-betes-et-creatures) | bêtes et monstres ordinaires | à remplir |
-| [`07-boss-et-combats/`](./07-boss-et-combats) | les boss, les combats, les sièges | à remplir |
-| [`08-joueur/`](./08-joueur) | talents, sorts, équipement, nourriture, sac, mort | à remplir |
-| [`09-systemes/`](./09-systemes) | butin, marchands, métiers, maison, météo, événements | à remplir |
-| [`10-ambiance/`](./10-ambiance) | ciel, lumière, sons, musique | à remplir |
-| [`11-objets/`](./11-objets) | les familles d'objets, ce qu'on a, ce qui manque | à remplir |
-| [`12-technique/`](./12-technique) | taille, chargement, budget, optimisations | à remplir |
+État du 31/12/2026. Le nombre d'idées compte tout ce qui a un état : fiches et lignes de tableau.
 
-Chaque dossier a un `MODELE.md` à copier.
+| Dossier | Ce qu'on y range | Idées | Ce qui manque |
+|---|---|---|---|
+| [`01-vision/`](./01-vision) | [l'ambiance](./01-vision/ambiance.md), [les règles du monde](./01-vision/regles-du-monde.md), [ce qu'on ne veut pas](./01-vision/ce-qu-on-ne-veut-pas.md) | 15 | l'ambiance générale (M2) |
+| [`02-carte/`](./02-carte) | [centre et anneaux](./02-carte/centre-et-anneaux.md), [régions](./02-carte/regions.md), [découpage](./02-carte/decoupage.md), [villes](./02-carte/surfaces-et-villes.md), [voyages](./02-carte/chemins-et-voyages.md), [repères](./02-carte/reperes.md), [ce qui reste à l'atelier](./02-carte/reste-a-l-atelier.md) | 41 | l'ordre des régions, la mer et les montagnes : M1, M3, M4 |
+| [`03-histoire/`](./03-histoire) | [les actes](./03-histoire/actes.md), [ce que chaque quête demande](./03-histoire/quetes-et-lieux.md), [la fin](./03-histoire/la-fin.md) | 6, et 18 quêtes | le sort du château (M6) |
+| [`04-lieux/`](./04-lieux) | [forteresse](./04-lieux/la-forteresse.md), [gorge](./04-lieux/la-gorge.md), [lac et îles](./04-lieux/le-lac-et-les-iles.md), [la mer](./04-lieux/la-mer.md), [lieux de l'histoire](./04-lieux/lieux-de-l-histoire.md), [lieux vivants](./04-lieux/lieux-vivants.md), [paysages](./04-lieux/paysages.md), [pays lointains](./04-lieux/pays-lointains.md) | 57 | les villes, les fermes, les grottes et les chutes d'eau |
+| [`05-habitants/`](./05-habitants) | [personnages](./05-habitants/personnages.md), [vie de tous les jours](./05-habitants/vie-de-tous-les-jours.md), [les peuples](./05-habitants/peuples/LISEZMOI.md) | 29 | les gens ordinaires, le choix des peuples (M15) |
+| [`06-betes-et-creatures/`](./06-betes-et-creatures) | [bêtes](./06-betes-et-creatures/betes.md), [créatures](./06-betes-et-creatures/creatures.md) | 18 | les poissons, les insectes, les bêtes de chaque région |
+| [`07-boss-et-combats/`](./07-boss-et-combats) | [règles](./07-boss-et-combats/regles-des-combats.md), [boss](./07-boss-et-combats/boss.md), [sièges et vagues](./07-boss-et-combats/sieges-et-vagues.md) | 26 | la place de chaque boss |
+| [`08-joueur/`](./08-joueur) | [talents et sorts](./08-joueur/talents-et-sorts.md), [équipement et sac](./08-joueur/equipement-et-sac.md), [vie et mort](./08-joueur/vie-et-mort.md), [déplacements](./08-joueur/deplacements.md) | 23 | le cheval, le voyage rapide (M9) |
+| [`09-systemes/`](./09-systemes) | [butin et marchands](./09-systemes/butin-et-marchands.md), [métiers](./09-systemes/metiers.md), [maison](./09-systemes/maison.md), [événements](./09-systemes/evenements.md) | 18 | le jour et la nuit (M16), la météo |
+| [`10-ambiance/`](./10-ambiance) | [ciel et lumière](./10-ambiance/ciel-et-lumiere.md), [sons](./10-ambiance/sons.md) | 10 | presque tout reste à inventer |
+| [`11-objets/`](./11-objets) | [les familles d'objets](./11-objets/familles.md) | 7 | la vie de tous les jours : 16 familles vides |
+| [`12-technique/`](./12-technique) | [le budget du monde](./12-technique/LISEZMOI.md), [taille et chargement](./12-technique/taille-et-chargement.md), [la recherche complète](./12-technique/grand-monde-optimisations.md) | 6 | les premières mesures |
+
+**À lire avant d'inventer un lieu** : [le budget du monde](./12-technique/LISEZMOI.md). En une phrase : beaucoup de formes, mais des images partagées.
+
+Chaque dossier a un `MODELE.md` à copier. Quand une fiche n'a pas de ligne « Où », c'est que la place reste à choisir.
+
+Les autres fichiers : [`DECISIONS.md`](./DECISIONS.md), ce qui est tranché ; [`QUESTIONS.md`](./QUESTIONS.md), ce qui reste à choisir ; [`EN-VRAC.md`](./EN-VRAC.md), les idées qui arrivent.

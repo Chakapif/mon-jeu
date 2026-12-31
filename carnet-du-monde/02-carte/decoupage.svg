@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 860" width="800" height="860" font-family="sans-serif" text-anchor="middle" fill="#222">
+<title>Le découpage du monde : un disque de terre dans un carré de mer, un rond central et six parts</title>
+<rect width="800" height="860" fill="#fff"/>
+<rect x="31.4" y="31.4" width="737.3" height="737.3" fill="#9fb8c8"/>
+<path d="M335.4 288.1L229.0 103.8A342.0 342.0 0 0 1 571.0 103.8L464.6 288.1A129.3 129.3 0 0 0 335.4 288.1Z" fill="#c9d6df" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<path d="M464.6 288.1L571.0 103.8A342.0 342.0 0 0 1 742.0 400.0L529.3 400.0A129.3 129.3 0 0 0 464.6 288.1Z" fill="#c6d8b8" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<path d="M529.3 400.0L742.0 400.0A342.0 342.0 0 0 1 571.0 696.2L464.6 511.9A129.3 129.3 0 0 0 529.3 400.0Z" fill="#d9c3b4" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<path d="M464.6 511.9L571.0 696.2A342.0 342.0 0 0 1 229.0 696.2L335.4 511.9A129.3 129.3 0 0 0 464.6 511.9Z" fill="#ecd9a0" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<path d="M335.4 511.9L229.0 696.2A342.0 342.0 0 0 1 58.0 400.0L270.7 400.0A129.3 129.3 0 0 0 335.4 511.9Z" fill="#e6cfa8" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<path d="M270.7 400.0L58.0 400.0A342.0 342.0 0 0 1 229.0 103.8L335.4 288.1A129.3 129.3 0 0 0 270.7 400.0Z" fill="#b9b3bf" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<circle cx="400" cy="400" r="129.3" fill="#d5dcb9" stroke="#666" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="382.0" y="141.7" width="36" height="36" fill="#7a2f22"/>
+<text x="400.0" y="131.7" font-size="21" font-weight="bold">Hrafnar</text>
+<text x="400.0" y="199.7" font-size="16">les Bergbuar</text>
+<rect x="590.1" y="261.9" width="36" height="36" fill="#7a2f22"/>
+<text x="608.1" y="251.9" font-size="21" font-weight="bold">Haeryong</text>
+<text x="608.1" y="319.9" font-size="16">Anthuy</text>
+<rect x="590.1" y="502.1" width="36" height="36" fill="#7a2f22"/>
+<text x="608.1" y="492.1" font-size="21" font-weight="bold">Tsurugikawa</text>
+<text x="608.1" y="560.1" font-size="16">Nokor Roeus</text>
+<rect x="382.0" y="622.3" width="36" height="36" fill="#7a2f22"/>
+<text x="400.0" y="612.3" font-size="21" font-weight="bold">Iarou</text>
+<rect x="173.9" y="502.1" width="36" height="36" fill="#7a2f22"/>
+<text x="191.9" y="492.1" font-size="21" font-weight="bold">Arzour</text>
+<text x="191.9" y="560.1" font-size="16">les Varechs</text>
+<rect x="173.9" y="261.8" width="36" height="36" fill="#7a2f22"/>
+<text x="191.9" y="251.8" font-size="21" font-weight="bold">Mornuit</text>
+<rect x="373.0" y="373.0" width="54" height="54" fill="#7a2f22"/>
+<text x="400.0" y="363.0" font-size="21" font-weight="bold">Arvance</text>
+<text x="400.0" y="449.0" font-size="16">les Tudvaen</text>
+<text x="63" y="59" font-size="16" font-style="italic">mer</text>
+<text x="737" y="59" font-size="16" font-style="italic">mer</text>
+<text x="63" y="753" font-size="16" font-style="italic">mer</text>
+<text x="737" y="753" font-size="16" font-style="italic">mer</text>
+<text x="400" y="20" font-size="15">nord</text>
+<text x="400" y="800" font-size="17">Carré : 8 192 m de côté. Terre : 3 800 m de rayon. Sept régions de 6,5 km².</text>
+<text x="400" y="826" font-size="15">Proposition. Les vraies frontières suivront les fleuves et les crêtes.</text></svg>

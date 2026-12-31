@@ -11,22 +11,23 @@ C'est le premier rond qu'on construit, fini au détail près avant d'élargir. T
 - B. **Le lac.** Un grand vide au milieu, une région à chaque horizon. On ne se perd jamais.
 - C. **La forteresse au bord du lac.** Les deux ensemble : on commence plus gros, et le siège touche au lac.
 - D. **Un village vivant.** La vie de tous les jours d'abord, la guerre un peu plus loin.
+- À savoir : la proposition de découpage met la capitale, Arvance, au milieu. Elle va avec A ou C.
 - Conseil : C, mais avec de la place entre les deux. Sur la carte d'essai, lac et forteresse se marchent dessus.
 - En dépend : M3, M4, M5, et tout `04-lieux/`.
 
 ### M2. Quelle ambiance pour l'ensemble du monde ?
 - A. **Un Nord froid et sombre partout.** Très uni, très fort ; les régions se ressemblent davantage.
-- B. **Sombre, mais chaque région a la sienne.** Une couleur, une lumière et un son par région.
+- B. **Sombre, mais chaque région a la sienne.** Une couleur, une lumière et un son qui dominent, avec des coins qui les contredisent.
 - C. **Vivant et beau au début, qui s'éteint avec l'histoire.** Chaque victoire rend le monde pire, et ça se voit. Il faut préparer plusieurs états de chaque lieu.
 - Conseil : B pour commencer. C peut s'ajouter plus tard, lieu par lieu.
 - En dépend : `10-ambiance/`, le choix des arbres, des maisons, des bêtes.
 
-### M3. Combien de grandes régions, et lesquelles ?
-- A. **Quatre grandes**, une par direction. Chacune est vaste et très différente.
-- B. **Sept autour du centre**, une par horizon : lande, forêt, haut plateau, côte, brumes, ruines, forteresse. C'est le plan « La Roue », déjà dessiné pour une carte huit fois moins large.
-- C. **Une par acte de l'histoire**, de plus en plus dure en s'éloignant du centre.
-- D. **On ne décide que la première** : le centre et ce qui le touche. Les autres viendront en élargissant.
-- Conseil : B comme brouillon, corrigé anneau après anneau.
+### M3. Comment découper les sept régions ?
+Le nombre est choisi : sept régions de même taille, une ville dans chacune.
+- A. **Un rond au centre et six parts autour**, dans un monde rond. C'est [la proposition dessinée](./02-carte/decoupage.md).
+- B. **Un carré découpé en sept morceaux** aux formes libres. On utilise les coins, mais les distances deviennent inégales.
+- Conseil : A.
+- Reste à choisir : [l'ordre des six parts](./02-carte/decoupage.md) et [les paysages de chacune](./02-carte/regions.md). Les deux sont proposés.
 - En dépend : les chemins, les peuples, les boss.
 
 ### M4. Où sont la mer et les montagnes ? Qu'est-ce qui ferme le monde ?
@@ -34,7 +35,9 @@ On n'arrive jamais contre un mur invisible : quelque chose doit arrêter le joue
 - A. **La mer d'un côté, les montagnes des trois autres.** Une vallée ouverte sur un port.
 - B. **Une île**, avec la mer tout autour et une montagne à l'intérieur.
 - C. **Mer à l'ouest, montagnes au nord, plaines et forêts ailleurs.** Le bord y est plus difficile à fermer.
-- Conseil : A. Les bateaux ont leur côte, le train passe un col, et le bord se comprend tout seul.
+- À savoir : dans la proposition du monde rond, la mer entoure toute la terre. C'est la réponse B, une île, avec des montagnes à l'intérieur.
+- À savoir : le dernier plan choisi pour la carte d'essai mettait la mer à l'ouest et le sauvage au nord. A et C peuvent le reprendre.
+- Conseil : B, comme dans [la proposition dessinée](./02-carte/decoupage.md). Chaque région du tour a sa côte, et on fait le tour du monde en bateau.
 - En dépend : les bateaux, le train, le phare, la rivière.
 
 ### M5. Où commence l'histoire ?
@@ -43,3 +46,106 @@ On n'arrive jamais contre un mur invisible : quelque chose doit arrêter le joue
 - C. **Sur la côte, après un naufrage.** L'histoire du navire arrive plus tôt ; la première scène est à réécrire.
 - Conseil : A. C'est le seul choix qui tient dans le premier rond.
 - En dépend : `03-histoire/`, la première heure de jeu.
+
+## Ensuite
+
+### M8. Quels mondes gardent un portail ?
+Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont sur la carte, et le train et les bateaux les relient. Restent les mondes tirés de vieux récits. Ils ont été imaginés derrière des portails, et les portails sont devenus rares.
+- A. **Seulement ceux de l'histoire** : la quête 12 en ouvre trois (Benkei, Garlon, Talos).
+- B. **Aucun de ceux-là** : chaque monde devient un vrai lieu, près du peuple qui lui ressemble. Le pont des mille sabres irait à Tsurugikawa, la tombe du Livre à Iarou.
+- C. **Un mélange** : un lieu quand un peuple s'y prête, un portail sinon.
+- À régler avec : Garm, attendu à la fois dans son monde et dans des ruines enneigées de la carte.
+- Conseil : C, trois portails au plus.
+
+### M15. Quels peuples garde-t-on ?
+Treize sont proposés sur terre et un sous la mer, voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
+- A. **Trois ou quatre pour l'alpha**, faits à fond : par exemple Arvance, les Hrafnar, Mornuit et les Tudvaen, dont on a déjà beaucoup de modèles.
+- B. **Sept**, un par ville, une région après l'autre.
+- C. **Les treize**, placés deux par région comme dans [le découpage proposé](./02-carte/decoupage.md).
+- Conseil : A d'abord. Les autres arrivent quand leur région s'ouvre.
+
+### M6. Le château tombe à l'acte 2 : que devient le centre du monde ?
+S'il est au milieu de la carte, tout le reste du jeu se passe autour d'une ruine.
+- A. **Il reste en ruine.** Les marchands partent dans la gorge ou dans une autre ville. Très fort, mais on perd le centre.
+- B. **On le reprend et on le rebâtit**, pierre par pierre, pendant l'acte 3.
+- C. **Le château qui tombe n'est pas la capitale** : c'est une forteresse voisine.
+- À décider avec : la distance jusqu'à la gorge, la place du mur des noms. [La dernière scène](./03-histoire/la-fin.md) se passe devant ce mur.
+- Conseil : C si la capitale est au centre, sinon B.
+
+### M9. Comment voyage-t-on vite ?
+D'un bord à l'autre, il faut presque 14 minutes à pied.
+- A. **À cheval**, et en train entre les villes.
+- B. **En train et en bateau seulement.** Le reste se fait à pied ou en planeur.
+- C. **Rien de spécial.** On marche, et chaque trajet compte.
+- Conseil : A. On a déjà des chevaux, et la dernière charge du siège en demande.
+
+### M7. Quelle taille pour le premier rond ?
+- A. **300 m de rayon** : la forteresse et ses abords. Vite fini.
+- B. **500 m de rayon** : en plus, le bord de route, un village et un bois. Les trois premières quêtes y tiennent.
+- C. **1 km de rayon** : quatre fois plus de travail que B.
+- Conseil : B.
+
+### M10. Quel est le grand repère qu'on voit de partout ?
+- A. Une montagne en forme de dent. B. Un arbre géant mort. C. La forteresse, sur une hauteur. D. Un volcan au large.
+- Conseil : C près du centre, et A ou D à l'horizon.
+
+### M16. Y a-t-il un jour et une nuit ?
+- A. **Oui, ça tourne tout seul.** Les gens rentrent, les feux se voient, les morts sortent.
+- B. **Non, l'heure est fixée par région et par quête.** Plus simple, et chaque lieu garde sa plus belle lumière.
+- Conseil : B pour l'alpha, A plus tard. Il faut le dire tôt : les habitants et les lumières en dépendent.
+
+### M12. Où arrivent les vagues et les dragons ?
+- A. **Près du joueur**, où qu'il soit.
+- B. **Sur des lieux habités.** On voit la fumée de loin, et on y va ou non.
+- C. **Les deux.**
+- Conseil : B. Le monde a l'air de vivre sans nous.
+
+### M13. À quoi servent les feux d'alarme ?
+Deux choix se croisent. Au grand siège, ils ne servent plus : les cavaliers viennent toujours. Mais une grande chaîne de feux sur les sommets, pour appeler des renforts, plaît beaucoup.
+- A. **Un spectacle dans l'histoire** : on les voit s'allumer, une fois.
+- B. **Une vraie aide ailleurs** : allumés, ils font venir des secours dans un village attaqué.
+- C. **Rien** : on les laisse sur la carte d'essai.
+- Conseil : B.
+
+### M11. Le dôme violet et le ciel d'étoiles viennent-ils sur la nouvelle carte ?
+- A. **Non** : un ciel du Nord, qui change avec les régions.
+- B. **Oui, à un seul endroit** : là où le Néant touche déjà le monde.
+- C. **Oui, partout**, comme sur la carte d'essai.
+- Conseil : B.
+
+### M14. Le joueur est-il guidé vers sa quête ?
+On ne veut pas de flèche dans le décor. Mais sans repère, à l'essai, on ne savait plus où aller.
+- A. **Un signe sur la personne et sur la petite carte**, rien dans le décor. Déjà demandé.
+- B. **Pareil, et le monde aide** : une route, une fumée, un habitant qui montre du doigt.
+- Conseil : B.
+
+### M17. Où va le convoi des enchaînés, maintenant qu'il n'y a plus de camps ?
+- A. Vers Mornuit. B. Vers un port, pour le navire fantôme. C. On l'abandonne.
+- Conseil : B. L'histoire du navire devient visible sur les routes.
+
+### M18. Où vit Aldric, celui qui connaît les bêtes ?
+- A. Dans une cabane à la lisière d'un bois. B. À l'étable de la forteresse. C. Près du lac de Cethiel.
+- Conseil : A.
+
+### M19. Où peut-on bâtir sa maison ?
+- A. **Partout où c'est plat et libre**, comme aujourd'hui. Chaque anneau ajouté doit alors éviter les maisons.
+- B. **Sur des terrains prévus**, près des villes et des villages.
+- Conseil : A tant que la carte est presque vide ; à revoir au deuxième anneau.
+
+### M21. Comment respire-t-on sous la mer, et s'y bat-on ?
+- Pour respirer : A. **Une cloche à plonger** qu'on descend d'un bateau. B. **Un sort** de l'arbre de talents. C. **Un objet des Kéris**, gagné une fois.
+- Pour se battre : D. **Oui, des combats lents** faits pour l'eau. E. **Non** : on explore, on parle, on fuit.
+- À savoir : pour le lac, on a choisi de ne jamais se battre dans l'eau profonde.
+- Conseil : C et E pour l'alpha. Les combats sous l'eau sont un gros chantier à part.
+
+### M22. Qu'est-ce qui arrête un bateau au bord du monde ?
+- A. **Une tempête** qui grossit, puis renvoie le bateau vers la côte. B. **Des courants.** C. **Une brume** où l'on tourne en rond.
+- À savoir : au milieu de chaque côté, la mer ne fait que 300 m de large. L'arrêt doit y être très rapide.
+- Conseil : A dans les coins, C dans les passages étroits, où elle cache aussi le bord.
+
+### M23. La caravane des nomades passe-t-elle par Mornuit ?
+Les terres y sont mortes, et ses habitants ont choisi de ne plus mourir.
+- A. **Oui, comme partout.** Le commerce n'a pas d'ennemi. Il faut alors dire ce qu'elle y vend.
+- B. **Oui, mais elle n'entre pas** : l'échange se fait à la frontière, la nuit.
+- C. **Non** : elle prend un bateau, ou coupe par Arvance.
+- Conseil : B. Le joueur peut tomber dessus par hasard, et se demander ce qui s'échange.

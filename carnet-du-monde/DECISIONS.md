@@ -5,11 +5,32 @@ Ce qui est tranché. La ligne la plus récente gagne. Les choix restent provisoi
 ## Le monde de l'alpha
 | Date | Décision |
 |---|---|
-| 31/12/2026 | L'alpha aura une toute nouvelle carte. La carte d'essai reste un atelier. |
-| 31/12/2026 | La carte mesure 8 192 × 8 192 m, environ 67 millions de m². |
-| 31/12/2026 | Aucun temps de chargement, aucun écran noir : le monde se charge au fur et à mesure. |
-| 31/12/2026 | On part d'un sol gris, plat et vide. |
-| 31/12/2026 | On commence au centre et on élargit petit à petit. La carte est ultra détaillée. |
-| 31/12/2026 | On écrit toutes les idées dans ce carnet avant de toucher à la carte. |
-| 31/12/2026 | Les pays lointains se rejoignent en train et en bateau. Les portails sont rares, pour les lieux magiques. |
-| 31/12/2026 | Les bêtes du quotidien se chassent, vivent leur vie, et certaines s'apprivoisent. |
+| 31/12/2026 | L'alpha se joue sur une carte neuve. La carte d'essai continue de servir d'atelier. |
+| 31/12/2026 | La carte mesure 8 192 m de côté, environ 67 km². Taille confirmée (ancienne question M20). |
+| 31/12/2026 | Le monde a sept régions de même taille, avec une ville dans chacune. Leur forme et leur place restent à choisir. |
+| 31/12/2026 | Aucune région n'a qu'un seul paysage. Chacune a un caractère qui domine et son contraire quelque part, avec un passage en douceur de l'un à l'autre. |
+| 31/12/2026 | Le nombre d'habitants et de villages change d'une région à l'autre, selon le terrain et la richesse du sol. |
+| 31/12/2026 | Un peuple nomade parcourt le monde et vit du commerce. Son nom et sa route sont proposés. |
+| 31/12/2026 | La mer a sa place et n'est pas vide : un peuple vit au fond. Retenu sur le principe ; son nom, sa ville et son histoire sont proposés. |
+| 31/12/2026 | Le joueur ne voit jamais d'attente : le monde se prépare devant lui pendant qu'il marche. |
+| 31/12/2026 | Le point de départ est un terrain plat et gris, sans rien dessus. |
+| 31/12/2026 | La carte se construit du centre vers les bords, chaque anneau fini avant le suivant, avec beaucoup de détails. |
+| 31/12/2026 | Rien n'est construit avant d'être écrit dans ce carnet. |
+| 31/12/2026 | On rejoint les pays lointains par le rail ou par la mer. Un portail ne mène qu'à un lieu magique, et il y en a peu. |
+| 31/12/2026 | Les bêtes ordinaires ont leur propre vie. On peut les chasser, et en apprivoiser quelques-unes. |
+
+## Ce qui vient de la carte d'essai et reste vrai
+| Date | Décision |
+|---|---|
+| 28 au 30/12/2026 | Tout est réaliste et sombre. Plus aucun modèle de dessin animé. |
+| 30/12/2026 | Le violet et le noir sont réservés au Néant ; la braise dit d'esquiver, l'or de parer. |
+| 30/12/2026 | 40 heures pour un bon joueur. Un joueur moyen ne va pas au bout. |
+| 30/12/2026 | Une seule fin. |
+| 30/12/2026 | Les événements arrivent sans prévenir et avancent sans le joueur. |
+| 30/12/2026 | Le butin ne dépend jamais du hasard : une source fixe par pièce. |
+| 30/12/2026 | 20 points de talent au niveau 60. Même la parade s'apprend. |
+| 30/12/2026 | Les deux sièges n'en font qu'un : dix vagues au château, puis la nuit dans la gorge. |
+| 30/12/2026 | La longue-vue marche partout et tout le temps. |
+| 31/12/2026 | Un vieux champ de bataille remplace les camps de squelettes. |
+| 31/12/2026 | Un objet qui revient souvent a au moins trois formes. |
+| 31/12/2026 | Le vieux roi s'appelle Aldebrand. |
