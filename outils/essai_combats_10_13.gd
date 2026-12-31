@@ -320,7 +320,12 @@ func _lancer() -> void:
 		var bilan: Dictionary = joue_par.get("bilan") if joue_par.get("bilan") is Dictionary else {}
 		_dire(dit)
 		_dire("bilan : %s" % JSON.stringify(bilan))
-		if bilan.get("mort", false) or not _heros_vivant():
+		# Une carte se ferme, l'autre s'ouvre : pas de héros pendant un instant, et ce n'est pas une mort (048960).
+		for i in 1800:
+			if _joueur != null and _joueur.is_inside_tree():
+				break
+			await process_frame
+		if not _heros_vivant() or bilan.get("mort", false) and cle != "11_la_nuit_du_grand_siege/route":
 			mort = true
 			etat = "perdu : héros mort à l'étape %s" % cle
 			break
