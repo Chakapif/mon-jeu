@@ -136,6 +136,7 @@
 		},
 		{
 			"id": "os_des_morts",
+			"combat": "aucun à gagner : un corps déjà mort, à dépecer",
 			"type": "script",
 			"script": "res://scripts/histoire/acte1a/os_des_morts.gd",
 			"trace": "\\[metier\\] dépecé ",
