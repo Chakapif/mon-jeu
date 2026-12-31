@@ -205,3 +205,8 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `classes/volte.svg` | [backstab](https://game-icons.net/1x1/lorc/backstab.html) | Lorc |
 | `classes/rouvrir_plaies.svg` | [bleeding-wound](https://game-icons.net/1x1/lorc/bleeding-wound.html) | Lorc |
 | `classes/plaie.svg` | [drop](https://game-icons.net/1x1/lorc/drop.html) | Lorc |
+| `objets/pain.svg` | dessinée pour ce jeu, provisoire | licence du projet |
+| `objets/viande_sechee.svg` | dessinée pour ce jeu, provisoire | licence du projet |
+| `objets/fromage.svg` | dessinée pour ce jeu, provisoire | licence du projet |
+| `objets/poisson_fume.svg` | dessinée pour ce jeu, provisoire | licence du projet |
+| `objets/ragout.svg` | dessinée pour ce jeu, provisoire | licence du projet |

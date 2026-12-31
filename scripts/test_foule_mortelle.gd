@@ -88,7 +88,7 @@ func _tout() -> void:
 	var milieu := Vector2(-20, -(front + 15.0))
 	var debout := await _rester(milieu, 0.4)
 	var autour: Array = _nuit.get_node("Vif/FouleMortelle")._autour
-	var pres := autour.filter(func(m: Node3D) -> bool: return is_instance_valid(m) and m.global_position.distance_to(_heros.global_position) < 3.0)
+	var pres := autour.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.global_position.distance_to(_heros.global_position) < 3.0)
 	_verifier(pres.size() >= 4, "les morts se referment sur lui : %d à moins de 3 m" % pres.size())
 	debout = await _rester(milieu, 1.5) and debout
 	_verifier(debout and _personnage().obtenir_pv() >= 1, "immortel, il reste debout (%d PV)" % _personnage().obtenir_pv())
