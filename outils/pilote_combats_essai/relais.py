@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""relais.py <partie.json> <dernière quête> <à la fois>
+
+La chaîne par relais : plusieurs exemplaires jouent la même quête depuis la même partie, héros réel,
+sans aucune commande. Le premier qui la passe donne sa partie enregistrée aux autres, pour la suivante.
+Mort ou arrêté : il repart de la dernière quête passée. Tout reste : une sortie et un journal par départ
+(essais/), la partie d'après chaque quête et son empreinte (relais/).
+S'arrête quand la dernière quête est passée, après ESSAIS départs ratés sur une même quête (40), ou après
+quatre arrêts de suite sans mort sur la même étape : l'outil est à corriger."""
+import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
+
+partie, derniere, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
+VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+os.makedirs("essais", exist_ok=True)
+os.makedirs("relais", exist_ok=True)
+debut_de_tout = time.time()
+
+
+def empreinte(f):
+    return hashlib.sha256(open(f, "rb").read()).hexdigest()[:12]
+
+
+def rang(ident):
+    m = re.match(r"(\d+)(b?)_", ident)
+    return (int(m[1]), m[2]) if m else (0, "")
+
+
+def dire(t):
+    print(f"{int(time.time() - debut_de_tout) // 60:3d} min | {t}", flush=True)
+
+
+tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "10b_"))), "f": "relais/depart.json"}
+shutil.copy(partie, tete["f"])
+departs, rates, arrets = 0, 0, []
+en_cours = {}
+
+
+def lancer(n):
+    global departs
+    departs += 1
+    d = f"essais/{n}/{departs:03d}"
+    os.makedirs(d, exist_ok=True)
+    shutil.copy(tete["f"], f"{d}/depart.json")
+    env = dict(os.environ, XDG_DATA_HOME=f"/tmp/relais-{departs}")
+    os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
+    f = open(f"{d}/sortie.txt", "wb")
+    p = subprocess.Popen(["godot", "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
+                          f"partie=res://{d}/depart.json", "reprise=relais", f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+    en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
+    dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])})")
+
+
+def fermer(n):
+    c = en_cours.pop(n)
+    try:
+        os.killpg(c["p"].pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    c["p"].wait()
+    shutil.rmtree(f"/tmp/relais-{c['d'][-3:].lstrip('0')}", ignore_errors=True)
+
+
+def garder():
+    subprocess.run(["tar", "cf", "essai.tar", "essais", "relais"], stderr=subprocess.DEVNULL)
+
+
+fini = ""
+while not fini:
+    for n in range(1, ensemble + 1):
+        if n not in en_cours:
+            lancer(n)
+            time.sleep(4)
+    time.sleep(4)
+    for n in list(en_cours):
+        if n not in en_cours:
+            continue
+        c = en_cours[n]
+        t = open(f"{c['d']}/sortie.txt", errors="replace").read()
+        fin = t.rfind("\n") + 1
+        for l in t[c["lu"]:fin].splitlines():
+            if VUS.search(l):
+                print(f"{n:02d} {l[:230]}", flush=True)
+        c["lu"] = fin
+        # Une quête de plus passée ?
+        for f in sorted(glob.glob(f"{c['d']}/alpha_parties/apres_*_*.json"), key=lambda x: rang(os.path.basename(x)[6:])):
+            r = rang(os.path.basename(f)[6:])
+            c["rang"] = max(c["rang"], r)
+            if r > tete["rang"]:
+                time.sleep(1)
+                garde = "relais/" + os.path.basename(f)
+                shutil.copy(f, garde)
+                tete.update(rang=r, f=garde)
+                rates, arrets = 0, []
+                dire(f"RELAIS | quête {os.path.basename(f)[6:-5]} passée par l'exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | empreinte {empreinte(garde)}")
+                garder()
+        # Les dragons sont repartis : la même quête, sans l'attente, pour les reprises.
+        calme = f"{c['d']}/alpha_parties/calme.json"
+        if os.path.exists(calme) and c["rang"] == tete["rang"] and "calme" not in tete["f"]:
+            time.sleep(1)
+            garde = f"relais/apres_{tete['rang'][0]}{tete['rang'][1]}_calme.json"
+            shutil.copy(calme, garde)
+            tete["f"] = garde
+            dire(f"PARTIE AU CALME | {n} | {c['d']} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
+            garder()
+        mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
+        arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
+        if tete["rang"] >= (derniere, "") and c["rang"] >= (derniere, ""):
+            for _ in range(20):  # qu'il relise son journal et finisse seul
+                if c["p"].poll() is not None:
+                    break
+                time.sleep(3)
+            relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "relue" in l or "REFUS" in l]
+            fini = f"FINI | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
+            break
+        if mort or c["p"].poll() is not None or arret or time.time() - c["t"] > DUREE_S:
+            time.sleep(4)
+            quoi = "MORT" if mort else "ARRÊT" if arret else "TROP LONG" if c["p"].poll() is None else "SORTI"
+            etape = (re.findall(r"pilote : étape (\S+) \(", t) or ["?"])[-1]
+            dire(f"{quoi} | {n} | {c['d']} | {etape} | {time.time() - c['t']:.0f} s | {(mort or arret).group(0)[:330] if (mort or arret) else t[-200:].strip()}")
+            rates += 1
+            arrets = (arrets + [etape] if quoi != "MORT" else [])[-4:]
+            fermer(n)
+            garder()
+            if len(arrets) == 4 and len(set(arrets)) == 1:
+                fini = f"CALÉ | quatre arrêts de suite à {etape}, sans mort"
+            elif rates >= ESSAIS:
+                fini = f"CALÉ | {rates} départs ratés après {tete['f']}"
+            break
+        if c["rang"] < tete["rang"]:
+            dire(f"PASSE LE RELAIS | {n} | {c['d']} reprend à la suite")
+            fermer(n)
+for n in list(en_cours):
+    fermer(n)
+garder()
+dire(fini)
+dire("PARTIES | " + " ; ".join(f"{os.path.basename(f)} {empreinte(f)}" for f in sorted(glob.glob("relais/*.json"), key=os.path.getmtime)))
