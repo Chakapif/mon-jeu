@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Realistes := preload("res://scripts/gardiens_realistes.gd")
 
 ## Boss, niveau et colonne de l'arme de son test (test_boss_*, test_lieu_*, test_gardiens…).
 const LIGNES := [
@@ -92,6 +93,16 @@ func _allumee() -> void:
 	_verifier(VieSuitLesSorts.avant("roi_du_tumulus.tient_s", 60.0) == 40.0, "le roi du tumulus repart de 40 s, pas de 60")
 	_verifier(VieSuitLesSorts.avant("griffon.vie_s", 180.0) == 140.0, "le Griffon repart de 140 s")
 	_verifier(VieSuitLesSorts.avant("gardiens.vie_part", 2.14, "gardien_ogre") == 1.78, "l'ogre des îles repart de 1,78")
+	# Le système des créatures réalistes ne vit que sur la carte d'essai : lues dans son fichier.
+	var iles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Realistes.CHEMIN))
+	var suivis := 0
+	for creature: String in iles["gardiens"]:
+		var combat: String = iles["gardiens"][creature]["comme"]
+		var part := Realistes.part_au_niveau(iles["vie_part"][combat], 60)
+		if VieSuitLesSorts.avant("gardiens.vie_part", part, combat) < part:
+			suivis += 1
+	_verifier(suivis == iles["gardiens"].size() and suivis > 0,
+		"les %d créatures des îles repartent de la part d'avant, au nom du combat qu'elles reprennent : jamais durcies deux fois" % suivis)
 	_verifier(VieSuitLesSorts.est_un_boss("roi_du_tumulus") and not VieSuitLesSorts.est_un_boss("squelette_guerrier"),
 		"le roi est suivi, un squelette non")
 	var noeud := current_scene
