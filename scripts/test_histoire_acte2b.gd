@@ -13,6 +13,7 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const ApresLaNuit := preload("res://scripts/histoire_acte2b/apres_la_nuit.gd")
 const DixVagues := preload("res://scripts/histoire_acte2b/dix_vagues.gd")
+const CoffreDuMatin := preload("res://scripts/histoire_acte2b/coffre_du_matin.gd")
 const NuitDeLaGorge := preload("res://scripts/histoire_acte2b/nuit_de_la_gorge.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const PiloteFeux := preload("res://scripts/lieux/feux/pilote_feux.gd")
@@ -782,8 +783,8 @@ func _tester_la_nuit() -> void:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	root.get_node("Debug").noter("siege", "6:00 l'aube : la nuit est tenue")
 	d.sur_trace("[siege] 6:00 l'aube : la nuit est tenue")
-	_verifier(d.etape_en_cours().get("id", "") == "roland" and _au_journal("dit : draugr : Ce n'est pas vous qu'il veut"),
-		"l'aube : le seigneur draugr parle, il reste à graver le nom")
+	_verifier(d.etape_en_cours().get("id", "") == "coffre" and _au_journal("dit : draugr : Ce n'est pas vous qu'il veut"),
+		"l'aube : le seigneur draugr parle, un coffre attend")
 	script.queue_free()
 	_scene_nuit = scene
 
@@ -810,6 +811,12 @@ func _tester_la_pierre() -> void:
 	d.preparer(11)
 	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
 		d.finir_etape(avant)
+	var coffre: Node = CoffreDuMatin.new()
+	root.add_child(coffre)
+	coffre.commencer(d, d.etape_en_cours())
+	coffre._sans = 5.8
+	await _attendre(0.5)
+	_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/roland" and _au_journal("passage : coffre de l'aube, aucun coffre ici"), "sans coffre sur la carte, l'étape n'attend pas")
 	var etape := d.etape_en_cours()
 	var script: Node = Graver.new()
 	var reglages: Dictionary = etape["reglages"].duplicate()
