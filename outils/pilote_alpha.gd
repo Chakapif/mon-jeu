@@ -138,6 +138,7 @@ var _combats := 0
 var _arme_notee := ""
 var _en_deblocage := false
 var _chute_a := -100.0
+var _dernier_coup := "aucun gros coup au journal"  # ce qui l'a vraiment touché en dernier : la ligne MORT le dit
 var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _facon_nom := ""               # la façon jouée, avec ou sans aides (traversee= ou facon=)
@@ -3409,6 +3410,9 @@ func _sur_ligne_notee(texte: String) -> void:
 			_coups_recus += 1
 		if texte.contains(" : annoncé") and texte.begins_with("[combat]"):
 			_annonce_a = _temps  # ce que l'écran annonce : un joueur s'écarte, avec son retard
+		if texte.contains("joueur touché") or texte.contains("touche le joueur") or texte.contains("capturé") or texte.begins_with("[chute]") \
+				or texte.begins_with("[coup doré]"):
+			_dernier_coup = "à %s, %s" % [_heure(_temps), texte.left(150)]
 		if texte.contains("mort du joueur") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
 			_derniere_mort = texte.left(160)
 
@@ -4416,7 +4420,8 @@ func _tomber(raison: String) -> void:
 		_morts_traversee, id_q, _cle_en_cours, roundi(_temps - float(_debut_de_quete.get(id_q, _debut_quete))),
 		_morts_de_suite, str(_personnage().equipement.obtenir("arme")) if _joueur_commun != null else "?", raison])
 	var c := _dernier_combat
-	var texte := "MORT | %s | %s, %s | %s | vie au début du combat %s, %s ennemi(s) éveillé(s) à 15 m, %s provision(s) au sac | %s" % [
+	raison += " ; dernier gros coup : " + _dernier_coup
+	var texte := "MORT | %s | %s, %s | dernier combat : %s | vie au début du combat %s, %s ennemi(s) éveillé(s) à 15 m, %s provision(s) au sac | %s" % [
 		_essai_n if _essai_n != "" else _commit, id_q, _cle_en_cours.get_slice("/", 1), c.get("ennemi", "?"),
 		c.get("vie", "?"), c.get("eveilles", "?"), c.get("provisions", "?"), raison.replace("|", "/")]
 	print(texte)
