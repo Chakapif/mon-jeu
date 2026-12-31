@@ -63,6 +63,8 @@ var _coince_t := 0.0
 var _sauts := 0
 var _ecart: Variant = null
 var _ecart_a := -100.0
+var _accule_ici := Vector3.INF
+var _accule_a := 0.0
 var _cherche_a := -100.0
 var _cle := ""
 var _echec := ""
@@ -249,6 +251,22 @@ func _cerveau() -> void:
 	# Un coup annoncé au sol sous lui, ou quelqu'un trop près : il s'écarte en tirant.
 	var zones: Array = _mains.coups_annonces(_heros.global_position, 15.0)
 	if zones.any(func(z: Array) -> bool: return z[1].call(_heros.global_position)) or not menaces.is_empty():
+		# Dos au mur, le coup arrive : le bouclier. Il est mort dans un angle de la cour haute, huit
+		# secondes sans avancer, sous quatre coups dorés jamais parés (047224).
+		if zones.any(func(z: Array) -> bool: return float(z[2]) < 0.3 and z[1].call(_heros.global_position)):
+			_mains.lancer("blocage")
+		if _heros.global_position.distance_to(_accule_ici) > 0.6:
+			_accule_ici = _heros.global_position
+			_accule_a = _temps
+		if _temps - _accule_a > 0.8 and _temps - _ecart_a > 0.3:
+			# Aucun pas possible de ce côté : il sort de l'angle, vers le milieu de la cour, d'un dash.
+			_accule_a = _temps
+			_ecart_a = _temps + 0.7
+			_ecart = COUR_HAUTE if _heros.global_position.z > COUR_HAUTE_Z else ATTENDRE
+			_mains.tourner_vers(_ecart)
+			_mains.sauter()
+		if _temps < _ecart_a and _ecart != null and _mains.tourner_vers(_ecart):
+			_mains.lancer("dash")
 		if _ecart == null or _temps - _ecart_a > 0.5:
 			_ecart = _mains.sortie(zones, menaces, _heros.global_position, 10.0 if devant_lui else 5.0)
 			_ecart_a = _temps
