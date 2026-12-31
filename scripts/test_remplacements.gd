@@ -92,8 +92,8 @@ func _lancer() -> void:
 		for script: String in famille.get("scripts", []):
 			var texte := FileAccess.get_file_as_string(script)
 			for ancien: String in famille["modeles"]:
-				_verifier(not texte.contains('"%s"' % ancien) and texte.contains(famille["modeles"][ancien]),
-					"%s : charge %s, plus %s" % [script.get_file(), famille["modeles"][ancien].get_file(), ancien.get_file()])
+				_verifier(texte.contains('"%s"' % ancien) and texte.contains("Remplacements.chemin("),
+					"%s : charge %s par Remplacements.chemin()" % [script.get_file(), ancien.get_file()])
 		if famille.has("etals"):
 			# La carte garde l'ancien ; les objets réalistes posent le nouveau à chaque place.
 			var etals: Dictionary = ObjetsRealistes.fiche()["etals"]
