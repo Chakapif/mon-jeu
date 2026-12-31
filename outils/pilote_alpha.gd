@@ -3883,6 +3883,10 @@ func _a_plat_de(n: Node3D) -> Vector2:
 	return Vector2(_joueur.global_position.x - n.global_position.x, _joueur.global_position.z - n.global_position.z)
 
 
+var _cotes := {}      # portail ou repaire -> le côté par où il en fait le tour (1 ou -1)
+var _cotes_a := {}
+
+
 ## [param vers], ou un détour si la ligne droite passe trop près d'un portail à éviter.
 func _contourner_les_portails(vers: Vector3) -> Vector3:
 	if not _heros_la():
@@ -3909,10 +3913,19 @@ func _contourner_les_portails(vers: Vector3) -> Vector3:
 		var ecart := du_portail + sens * devant  # du portail au point le plus proche de la ligne
 		if ecart.length() >= marge:
 			continue
-		var cote := ecart.normalized() if ecart.length() > 0.2 else Vector2(-sens.y, sens.x)
-		var pas := cote * (marge + 2.0) - du_portail
-		if du_portail.length() < marge:
-			pas = du_portail.normalized() * 3.0 + cote * 4.0  # déjà trop près : en s'éloignant
+		# Du côté où il passe déjà, et le même jusqu'au bout : sinon il hésite entre les deux.
+		var travers := Vector2(-sens.y, sens.x)
+		var id: int = p[0].get_instance_id()
+		var signe := 1.0 if ecart.dot(travers) >= 0.0 else -1.0
+		if _temps - float(_cotes_a.get(id, -100.0)) < 6.0:
+			signe = float(_cotes.get(id, signe))
+		_cotes[id] = signe
+		_cotes_a[id] = _temps
+		var pas := travers * signe * (marge + 2.0) - du_portail
+		if du_portail.length() < marge - 0.5:
+			# Déjà dedans : il en sort d'abord, tout droit (045404 : il poussait contre la butte du
+			# tumulus, au retour du navire).
+			pas = (du_portail.normalized() if du_portail.length() > 0.5 else -sens) * 6.0
 		return Vector3(pas.x, vers.y, pas.y)
 	return vers
 
