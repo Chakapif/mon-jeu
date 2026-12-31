@@ -31,9 +31,6 @@ func _lancer() -> void:
 	var auto := root.get_node("Sauvegarde")
 	auto.chemin = CHEMIN
 	auto.demarrer()
-	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
-		if "couronne" in ligne:  # sa raison, si elle ne se prend pas
-			print("    ", ligne))
 	change_scene_to_file("res://scenes/essai.tscn")
 	await _carte_prete()
 	var choix := PARTIES
@@ -277,7 +274,8 @@ func _partie_roi() -> void:
 		await _jusqu_a(func() -> bool: return lieu._pret and lieu.etape == "dort", 10.0)
 		_placer(lieu.to_global(Vector3(0.0, 0.1, -5.3)))
 		await _secondes(0.5)
-		_verifier(lieu.prendre_la_couronne(), "la couronne prise (étape « %s », %s, le héros à %.1f m)" % [lieu.etape, lieu.pas_calme(), _heros().global_position.distance_to(lieu.couronne.global_position)])
+		_heros().get_node("CombatJoueur").intouchable = false  # sinon ses mains ne prennent rien
+		_verifier(lieu.prendre_la_couronne(), "la couronne prise (étape « %s »)" % lieu.etape)
 		_verifier(await _jusqu_a(func() -> bool: return lieu.etape == "eveille" and lieu.cerveau.temps == lieu.cerveau.Temps.CHERCHE, 20.0), "le roi est debout")
 		var roi: CharacterBody3D = lieu.roi
 		# Il tombe une première fois, puis se relève (roi.gd).
