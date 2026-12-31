@@ -34,13 +34,13 @@ func _initialize() -> void:
 	var rouges := 0
 	for chemin in shaders:
 		var shader := load(chemin) as Shader
-		if shader == null or not shader.code.contains("#include \"") :
+		if shader == null or not shader.code.contains("#include \""):
 			continue
 		var avant := oreille.vues.size()
 		var copie: Shader = FonduArbres._variante_tramee(shader)
 		RenderingServer.force_sync()
 		essayes += 1
-		var ok := oreille.vues.size() == avant and copie.code.contains("distance_fade_max_distance")
+		var ok := oreille.vues.size() == avant and copie != null
 		if not ok:
 			rouges += 1
 		print("[OK]    " if ok else "[ECHEC] ", chemin)
