@@ -42,6 +42,7 @@ var _route := PackedVector3Array()
 var _route_vers := Vector3.INF
 var _route_a := -100.0
 var _repere := Vector3.INF
+var _soigne := false
 var _repere_a := -100.0
 
 
@@ -167,6 +168,19 @@ func incanter(id_sort: String) -> bool:
 			return true  # cette image lâche les touches, la suivante le lance
 	lancer(id_sort)
 	return true
+
+
+## Le sort de soin, s'il l'a appris (talents du pilote), sous [param seuil] de sa vie : comme
+## incanter(), sans bouger, une à deux secondes. À n'appeler que quand rien n'est annoncé sur lui.
+func se_soigner(seuil := 0.55) -> bool:
+	var combat := heros.get_node_or_null("CombatJoueur")
+	var stats := heros.get_node_or_null("StatsVitales")
+	if combat == null or stats == null or case_de("soin") < 0:
+		return false
+	if combat.incante():
+		return _soigne
+	_soigne = float(stats.pv_courants) < seuil * float(stats.pv_max) and incanter("soin")
+	return _soigne
 
 
 ## La roulade arrière (un talent de l'elfe : 6 m en arrière, sans se retourner), si elle est

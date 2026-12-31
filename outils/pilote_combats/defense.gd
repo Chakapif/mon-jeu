@@ -81,6 +81,8 @@ func jouer() -> bool:
 		_tirer(cible, false)
 		return true
 	_place = null
+	if zones.is_empty() and pres > LOIN_M * 0.7 and _mains.se_soigner():
+		return true
 	if cible == null:
 		# Personne en vue : un tireur le touche de derrière un mur, il va le chercher ; sinon il repart.
 		var proche: Node3D = contre[0]

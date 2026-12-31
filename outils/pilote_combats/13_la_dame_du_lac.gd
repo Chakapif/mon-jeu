@@ -249,6 +249,10 @@ func _cerveau() -> void:
 	if Etourdissement.est_etourdi(_heros) or not is_instance_valid(_duel.cethiel):
 		return
 	if not _parer_les_runes() and not _esquiver():
+		var calme: bool = _runes_dans() > 2.6 and not _dans_le_feu(_heros.global_position, 1.2) and _zones().is_empty() \
+				and (_duel.est_ouverte() or _duel.cethiel.distance_bord(_heros.global_position) > 8.0)
+		if calme and _mains.se_soigner():
+			return
 		if not _preparer_la_boule():
 			_tirer_sur_elle()
 

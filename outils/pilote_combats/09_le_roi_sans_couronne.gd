@@ -158,6 +158,10 @@ func _jouer_le_roi() -> void:
 		return
 	if presse:
 		return
+	var loin_de_lui := _a_plat(_lieu.roi.global_position - _heros.global_position).length()
+	if _vus.is_empty() and _porteur.porte() == null and (roi.temps == Roi.Temps.COINCE and float(roi._reste) > 1.6 or loin_de_lui > 7.0) \
+			and _mains.se_soigner():
+		return
 	_vivres.boire_si_il_faut()
 	var ouvert: bool = roi.a_decouvert() or roi.temps == Roi.Temps.COINCE and roi.acte == 1
 	var cible: Node3D = _lieu.roi if ouvert else _la_cible(roi)
