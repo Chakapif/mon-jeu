@@ -97,6 +97,9 @@ func _ready() -> void:
 		add_child(CarteParchemin.new(self))
 	if Catalogue.systeme_actif("reglages_image"):
 		add_child(load("res://scripts/reglages_image.gd").new())
+	var premiers_pas: GDScript = load("res://scripts/premiers_pas_panneau.gd")
+	if premiers_pas.voulu(carte, get_node("/root/Joueur").personnage.obtenir_niveau()):
+		add_child(premiers_pas.new())  # partie neuve : Premiers pas à l'écran, sans « À tester »
 	if Catalogue.systeme_actif("affiche_fps"):
 		$Minimap.add_child(load("res://scripts/affiche_fps.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
