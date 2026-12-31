@@ -247,6 +247,17 @@ func _tester_les_clips() -> void:
 			if pieds > glisse:
 				glisse = pieds
 				glisse_clip = clip
+	# DIAGNOSTIC provisoire : le genou à terre, moment par moment.
+	var plongeon := Catalogue.reglages_plongeon()
+	var clip_choc := "plongeon/" + String(plongeon["choc_geste"])
+	if lecteur.has_animation(clip_choc):
+		for centieme in range(40, 100, 3):
+			await _poser(clip_choc, lecteur.get_animation(clip_choc).length * centieme / 100.0)
+			var ecarts := []
+			for segment in SEGMENTS:
+				ecarts.append("%s %.0f" % [segment[0], rad_to_deg(_sens(_pilote, segment).angle_to(_sens(_corps, segment)))])
+			var dos := _sens(_pilote, ["hips", "head"])
+			print("     choc %d %% (dos.y %.2f, longueur %.2f s) : %s" % [centieme, dos.y, lecteur.get_animation(clip_choc).length, ", ".join(ecarts)])
 	_verifier(vus.size() > 20 and pire < 15.0,
 		"%d clips : bras, jambes et dos suivent à %.1f° près (%s)" % [vus.size(), pire, pire_clip])
 	_verifier(glisse < 0.2, "les pieds restent à la hauteur de ceux du chevalier, à %.2f m près (%s)" % [glisse, glisse_clip])
