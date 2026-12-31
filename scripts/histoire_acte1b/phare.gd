@@ -645,6 +645,9 @@ func _ecrire_sur_le_mur() -> void:
 	bougie.shadow_enabled = true  # le gardien, grand sur le mur
 	bougie.position = flamme.position + Vector3.UP * 0.05
 	LumieresAOmbre.regler(bougie, "phare, bougie du gardien")
+	# Six faces pour elle seule : en deux demi-sphères, l'ombre du gardien sur le mur disparaît.
+	# Éteinte de loin comme les autres, elle ne coûte que dans la tour.
+	bougie.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	add_child(bougie)
 	_bougie = bougie
 	_noter("phare : « %s » écrit %d fois sur %d, vus à %.0f m au plus, sans ombre" % [texte, ecrits, int(fiche["fois"]), float(fiche.get("vu_jusqu_m", 28.0))])
