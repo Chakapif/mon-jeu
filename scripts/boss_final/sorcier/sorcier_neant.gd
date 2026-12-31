@@ -81,6 +81,7 @@ var _depuis_jaune := JAMAIS  # depuis que la dernière jaune a touché
 var _depuis_fantome := JAMAIS  # la même chose, pour celles des fantômes
 var _avant_bascule := 0.0
 var _avant_grand := 0.0
+var _grand_retenu := false   # un grand sort attend qu'il retombe sur la dalle
 var _rang_grand := 0
 var _scelles := {}           # magie -> secondes sans elle
 var _temps := 0.0            # ce qui reste du moment en cours
@@ -545,7 +546,7 @@ func _choisir() -> void:
 	if entrainement != "":
 		_choisir_l_entrainement()
 		return
-	if terrain.eclaire() or _avant_grand <= 0.0 and _lancer_un_grand():
+	if terrain.eclaire() or _avant_grand <= 0.0 and _au_sol() and _lancer_un_grand():
 		return
 	if _cycle.is_empty():
 		_cycle = _tirer_un_cycle()
@@ -822,6 +823,16 @@ func _une_autre(sorte: String) -> String:
 		if _possible(nom):
 			return nom
 	return derniere if derniere in _attaques(sorte) and _possible(derniere) else ""
+
+
+# Un grand sort ne part que si tous ont les pieds sur la dalle : après une bascule, son annonce
+# commence quand le dernier y retombe, pas pendant qu'il tombe.
+func _au_sol() -> bool:
+	var tombent: Array = joueurs.filter(func(joueur: Node3D) -> bool: return OutilsJoueur.vivant(joueur) and not joueur.is_on_floor())
+	if not tombent.is_empty() and not _grand_retenu:
+		noter("grand sort retenu : le héros tombe encore, en %s" % tombent[0].global_position.snappedf(0.1))
+	_grand_retenu = not tombent.is_empty()
+	return tombent.is_empty()
 
 
 func _lancer_un_grand() -> bool:
