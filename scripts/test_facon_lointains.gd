@@ -1,15 +1,15 @@
 extends SceneTree
 ## =============================================================================
-## test_avion_lointains.gd — En avion, les ennemis se voient de très loin
+## test_facon_lointains.gd — De haut, les ennemis se voient de très loin
 ## =============================================================================
 ## Carte d'essai. À pied rien ne change. En vol : cadres et distances, groupes serrés en un
 ## cadre, silhouettes pour ceux qui dorment hors de la scène, qui restent endormis ; un obus
 ## qui en touche un le réveille à sa place et avec sa vie. Chaque étape a sa ligne au journal.
-##   godot --headless --path . -s res://scripts/test_avion_lointains.gd
+##   godot --headless --path . -s res://scripts/test_facon_lointains.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
-const CARNET := "user://test_avion_lointains_manches.cfg"
+const CARNET := "user://test_facon_lointains_manches.cfg"
 const ICI := Vector3(0.0, 1.0, 12.0)
 
 var _echecs := 0

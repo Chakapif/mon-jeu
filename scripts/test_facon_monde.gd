@@ -1,12 +1,12 @@
 extends SceneTree
 ## =============================================================================
-## test_soldat_monde.gd — Le monde hostile au Soldat du futur : paliers et palier 1
+## test_facon_monde.gd — Le monde hostile : paliers et palier 1
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_soldat_monde.gd
+##   godot --headless --path . -s res://scripts/test_facon_monde.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
-const CARNET := "user://test_soldat_monde.cfg"
+const CARNET := "user://test_facon_monde.cfg"
 
 var _echecs := 0
 var _nb := 0

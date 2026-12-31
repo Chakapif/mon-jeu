@@ -3,11 +3,10 @@
 
 Hors liste.
 
-    python3 -I outils/soldat_glb.py <archive.zip> <sortie.glb> [--cote 1024]
+    python3 -I outils/facon_glb.py <archive.zip> <sortie.glb> [--cote 1024]
 
 Les images sont réduites à --cote pixels et passent en JPEG (PNG si elles ont de la
 transparence) : le dépôt reste léger. Les noms des objets et l'animation ne changent pas.
-Sert aux armes du Soldat du futur (assets/soldat/).
 """
 import argparse
 import io

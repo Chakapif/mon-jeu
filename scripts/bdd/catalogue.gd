@@ -58,7 +58,7 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
-## Ceux dont objets.json ne parle pas (test_surprise_cachee.gd), sous la clé « objets ».
+## Ceux dont objets.json ne parle pas (test_listes_livrees.gd), sous la clé « objets ».
 const CHEMIN_OBJETS_A_PART := "res://scripts/bdd/data/soldat_du_futur.json"
 const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"

@@ -1,15 +1,15 @@
 extends SceneTree
 ## =============================================================================
-## test_soldat_loin.gd — Le Soldat du futur voit loin, et tirer de loin se paye
+## test_facon_loin.gd — Voir loin, et tirer de loin se paye
 ## =============================================================================
-## Fusil en main : les ennemis existent et s'éveillent jusqu'à 130 m (aucun n'apparaît à moins
+## Arme en main : les ennemis existent et s'éveillent jusqu'à 130 m (aucun n'apparaît à moins
 ## de 100 m), un ennemi touché le poursuit jusqu'à 150 m de son poste. Le héros normal garde
 ## ses 80 m, ses 50 m d'éveil et ses 50 m de poursuite.
-##   godot --headless --path . -s res://scripts/test_soldat_loin.gd
+##   godot --headless --path . -s res://scripts/test_facon_loin.gd
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Cartes := preload("res://scripts/cartes.gd")
-const CARNET := "user://test_soldat_loin.cfg"
+const CARNET := "user://test_facon_loin.cfg"
 
 var _echecs := 0
 var _nb := 0

@@ -6,7 +6,7 @@ extends Node3D
 ## Réglages : data/epave.json. Le modèle y est nommé (« modele ») : en changer ne demande
 ## que les noms de ses pièces (Coque, Verre, Terre, Sillon, Sol, Debris, Feux, Machine, toutes
 ## facultatives) et de ses repères (« PlaceDuFusil », « Breche », « Fente » : où vont le
-## fusil et les fumées). Celui d'aujourd'hui sort de outils/epave/fabriquer.py.
+## fusil et les fumées). Celui d'aujourd'hui sort de outils/piece_no/fabriquer.py.
 ##
 ## F ou un clic droit près de la brèche prend le fusil : la façon de jouer « soldat »
 ## (facons_de_jouer.gd) commence, et le fusil, un objet, est à lui. Le fusil de précision,

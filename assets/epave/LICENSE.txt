@@ -7,7 +7,7 @@ Licence : Creative Commons Attribution 4.0 International (CC BY 4.0)
           https://creativecommons.org/licenses/by/4.0/
 Obtenu par : Objaverse, https://huggingface.co/datasets/allenai/objaverse (glbs/000-032/77a99a30b7eb42a3b7017dd97e5885b1.glb)
 
-Modifications (outils/epave/fabriquer.py) : redressé et remis à 9 m de diamètre, couché de
+Modifications (outils/piece_no/fabriquer.py) : redressé et remis à 9 m de diamètre, couché de
 14 degrés et enfoncé dans le sol, bord avant écrasé et cabossé, une brèche dans la coupole,
 pièces réunies par matière. Les matières sont remplacées dans le jeu (scripts/epave/epave.gd).
 Ajoutés et faits pour le jeu : la terre repoussée, la terre entrée sous la coupole, le sillon,

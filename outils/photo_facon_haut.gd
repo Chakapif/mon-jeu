@@ -1,9 +1,9 @@
 extends SceneTree
 ## =============================================================================
-## photo_avion.gd — Un modèle en images, sous plusieurs angles
+## photo_facon_haut.gd — Un modèle en images, sous plusieurs angles
 ## Hors liste.
 ## =============================================================================
-##   godot --fixed-fps 60 --path . -s res://outils/photo_avion.gd -- dossier
+##   godot --fixed-fps 60 --path . -s res://outils/photo_facon_haut.gd -- dossier
 ## Trois vues : en vol à plat, couché dans un virage serré, en rase-mottes. N'écrit que ces images.
 
 const CARTE := "res://scenes/essai.tscn"

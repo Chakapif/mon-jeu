@@ -1,16 +1,16 @@
 extends SceneTree
 ## =============================================================================
-## photo.gd — L'épave du nord-ouest en images, dans la carte d'essai
+## photo.gd — Un coin du nord-ouest en images, dans la carte d'essai
 ## Hors liste.
 ## =============================================================================
-##   godot --fixed-fps 60 --path . -s res://outils/epave/photo.gd -- planche.jpg
-## Quatre vues réunies sur une planche : de loin, comme on arrive ; de trois quarts ; la brèche
-## et le fusil, de près ; de haut, avec le sillon. L'interface est cachée. N'écrit que la planche.
+##   godot --fixed-fps 60 --path . -s res://outils/piece_no/photo.gd -- planche.jpg
+## Quatre vues réunies sur une planche : de loin, comme on arrive ; de trois quarts ; de près ;
+## de haut. L'interface est cachée. N'écrit que la planche.
 
 const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(960, 540)
 const DESSINEES := 6
-## Les vues, dans le repère de l'épave : d'où regarde la caméra, et vers quoi.
+## Les vues, dans le repère de la pièce : d'où regarde la caméra, et vers quoi.
 const VUES := [
 	[Vector3(3.0, 1.7, -24.0), Vector3(0.0, 0.5, 0.0)],
 	[Vector3(13.0, 4.5, -11.0), Vector3(0.0, 0.0, 0.0)],

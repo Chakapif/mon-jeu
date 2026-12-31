@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-501 outils, 1 sans en-tête.
+504 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -29,6 +29,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `benkei/mannequin.py` | fabrique des gestes sur un corps debout, face à +Z, à partir de quelques poses clés (mains, pieds, bassin, buste). |
 | `benkei/ossature.py` | modele.glb sortie.glb mesures.json : donne les os de KayKit à un corps debout qui n'en a pas (face à +Z du jeu). |
 | `benkei/pieds.py` | pieds.py entree.glb sortie.glb os_du_bassin [sauf=chute,mort] : pose les pieds au sol dans chaque geste, image par image, en bougeant seulement la hauteur du bassin. |
+| `benkei/reposer.py` | reposer.py entree.glb sortie.glb geste metres : à la fin d'une mort, descend encore le corps pour que son torse repose au sol. |
 | `benkei/tete_extraite.py` | tete_extraite.py original.glb tete.npz : la peau, la capuche et les yeux du modèle d'origine, avant allégement |
 | `benkei/tete_origine.py` | tete_origine.py modele.glb tete.npz : retrouve la place de la tête d'origine (avant allégement) dans notre modèle, par l'image (mêmes UV). |
 | `benkei/tete_posee.py` | tete_posee.py modele.glb tete.npz sortie.glb : remplace la tête allégée (visage, capuche, yeux) par celle du modèle d'origine : même place, même image, sans déchirure. |
@@ -229,11 +230,12 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `lister_combat.gd` | Écrit la liste des fichiers lus pour la première fois en combat |
 | `lister_lieu.gd` | Écrit la liste des fichiers qu'un lieu lit en s'ouvrant |
 | `lister_ouverture.gd` | Écrit la liste des fichiers qu'une carte lit en s'ouvrant |
-| `livraison/essayer_paquet.sh` | essayer_paquet.sh <…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot, sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd), commence une partie, change de carte par le train, se ferme par Échap > Quitter, se rouvre et retrouve la partie ; seulement des touches et des clics (pilote_paquet.gd). |
-| `livraison/fabriquer.py` | fabriquer.py <linux/windows/tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée). |
+| `livraison/essayer_paquet.sh` | essayer_paquet.sh <…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot, sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd), commence une partie, se ferme par Échap > Quitter, se rouvre et retrouve la partie, change de carte et revient ; seulement des touches et des clics (pilote_paquet.gd). |
+| `livraison/fabriquer.py` | fabriquer.py <linux/windows/tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] [--sans-essai] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée). |
 | `livraison/licences_godot.gd` | licences_godot.gd <fichier> [auteurs] : écrit la licence de Godot et celles de ses composants (Engine), et la liste des auteurs rangée par nom (scripts/livraison/credits.gd), pour le dossier Licences de la version des joueurs (outils/livraison/fabriquer.py). |
 | `livraison/pilote_paquet.gd` | joue une version des joueurs exportée, comme un joueur, pour essayer_paquet.sh. |
 | `livraison/release.py` | release.py <étiquette> --zips <dossier> --sortie <dossier> [--depuis <étiquette d'avant>] : le dossier prêt à verser d'une release. |
+| `livraison/reserve.py` | reserve.py <projet> : ce que rien dans le jeu ne peut charger, dans les dossiers de reserve.txt. |
 | `livraison/test_copie.py` | ce que fabriquer.py met dans la copie d'export, sans Godot et sans rien exporter. |
 | `livraison/tester.sh` | tester.sh <test> <fichier> : un test (jeu-test), arrêté à la première faute de script ou s'il ne dit rien pendant 3 minutes ; code du test, ou 98 (faute de script), 97 (muet). |
 | `maison/fabriquer.py` | les pièces de la maison à construire, en deux ensembles (« torchis », « rondins »). |
@@ -381,6 +383,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `porte_mcp/serveur.py` | Serveur MCP du jeu : chaque action annoncée par la partie ouverte devient un outil. |
 | `porte_mcp/test_bout_en_bout.py` | Du client MCP au vrai jeu, sans fenêtre : ramener des objets trop forts. |
 | `porte_mcp/test_serveur.py` | Vérifie le serveur MCP avec un faux jeu, par le vrai protocole (stdio) : <venv>/bin/python outils/porte_mcp/test_serveur.py |
+| `poses_du_gardien.gd` | Pour chaque geste du gardien des orages, à chaque vingtième de sa durée : la hauteur de sa tête, de ses genoux et de ses hanches, par rapport à debout (« Repos »). |
 | `poseur/photos_osric.gd` | Osric sur son trône, de près et à distance de jeu |
 | `poseur/roi_alleger.py` | le vieux roi (« Ancient Germanic Warrior King », Pigcraft) allégé, debout, face à +Z du jeu. |
 | `poseur/roi_gestes.py` | les poses du vieux roi, sur le squelette d'outils/benkei/ossature.py. |
