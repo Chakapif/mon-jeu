@@ -119,7 +119,8 @@ static func declarer(arbre: SceneTree) -> void:
 		"facteur": _regle("nombre", "combien de fois la valeur d'origine ; 1 : comme avant ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 0.0),
 		"qui": texte.call("une sorte (squelettes, golem, tous) ; vide : l'ennemi choisi", "")}, {"lire": _lire_ennemi})
 	_ajouter(arbre, "lumiere", "éclaircit ou assombrit la carte : /lumiere 0.5 ; 1 : comme avant", _lumiere, {
-		"facteur": _regle("nombre", "combien de fois la lumière d'origine ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 1.0)}, {"lire": _lire_ennemi})
+		"facteur": _regle("nombre", "combien de fois la lumière d'origine ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 1.0)},
+		{"lire": _lire_ennemi, "hors_partie": true})  # le record compte toujours
 	_ajouter(arbre, "poser", "pose un décor sur la carte, gardé d'une partie à l'autre", _poser, {
 		"modele": texte.call("nom dans maquette.json : maison"),
 		"largeur": _regle("nombre", "d'une maison, de façade, en mètres ; 0 : la petite", {"min": 0, "max": 24}, 0.0),

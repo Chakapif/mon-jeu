@@ -117,6 +117,7 @@ func _lire_ne_marque_rien() -> void:
 	_verifier(etat.get("assaut") == {"vague": 1.0, "en_cours": false, "chateau": 100.0, "coin": 0.0, "essai": false},
 		"où en sont les vagues : %s" % [etat.get("assaut")])
 	_verifier(_partie() == avant and not _joueur.assaut.essai and _copies().is_empty(), "lire ne marque ni ne copie rien")
+	_verifier(not Commandes.change_la_partie("lumiere"), "éclaircir la carte n'est pas changer la partie : son record compte")
 
 
 func _refuser_ne_change_rien() -> void:
