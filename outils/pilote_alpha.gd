@@ -423,6 +423,8 @@ func _lancer() -> void:
 		_noter("traversée %s : partie neuve, héros mortel, aucune aide, %s, arme « %s »" % [_traversee,
 			("depuis " + _origine) if _origine != "" else "depuis le réveil", _personnage().equipement.obtenir("arme")])
 	if _dague and _personnage().equipement.obtenir("arme") == "":
+		if not _peut_ecrire("une dague donnée"):
+			return
 		_joueur_commun.inventaire.ajouter("dague")
 		_joueur_commun.equiper("arme", "dague")
 		_tricher("une dague donnée au départ (la partie neuve n'a pas d'arme)")
@@ -2069,6 +2071,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var type: String = etape["type"]
 	var fait := ""
 	if _traversee != "" and not _module_presse(etape, cle):
+		await _s_abriter_des_dragons()
 		await _ramasser_les_portions(60.0)
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
 		if not await _manger_s_il_faut():
@@ -2479,6 +2482,8 @@ func _garder_la_partie(numero: int, id_q := "") -> void:
 
 ## Une vieille partie : niveau 60, les anciennes quêtes rendues, sauvée et rouverte.
 func _vieillir() -> void:
+	if not _peut_ecrire("niveau 60 donné"):
+		return
 	_personnage().definir_niveau(60)
 	for definition: Dictionary in Catalogue.lister_quetes():
 		var id: String = definition["id"]
@@ -2693,6 +2698,8 @@ func _mourir(ligne: Dictionary) -> void:
 	var compte_avant: Dictionary = _auto.compte.duplicate(true)
 	_tricher("la mort : 100 000 dégâts reçus d'un coup")
 	_noter("mort voulue : niveau %d, %d quête(s) rendue(s), compte %s" % [niveau, rendues, str(compte_avant.keys())])
+	if not _peut_ecrire("mort voulue"):
+		return
 	_joueur.get_node("CombatJoueur").recevoir_degats(100000, true)
 	var ancienne := _scene
 	for i in 20000:
@@ -2996,11 +3003,16 @@ func _parler(pnj_brut, ligne: Dictionary) -> void:
 		await _aller_vers(pnj, 1.8)
 	if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 		return
+	if _traversee != "" and _etape_changee():
+		_noter("rien à dire à %s : l'histoire a déjà avancé" % id_pnj)  # 045123, traite 2 : arrêtée pour ça
+		return
 	_tricher("dialogue ouvert sans clic (le clic droit n'a pas pris)")
 	if _traversee != "":
 		return  # l'aide refusée : la traversée s'est arrêtée là
 	_noter("clic droit sans effet sur %s, à %.1f m : dialogue ouvert directement" % [pnj.name, _distance(pnj)])
 	ligne["notes"].append("dialogue ouvert sans clic")
+	if not _peut_ecrire("dialogue ouvert directement"):
+		return
 	_dialogue._ouvrir(pnj)
 	await process_frame
 
@@ -3073,6 +3085,11 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 		var loin_s := maxf(limite, _distance(cible) / 2.5)
 		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort \
 				and not _etape_changee():
+			if await _s_abriter_des_dragons():
+				depuis = _temps
+				cible = _retrouve(cible, id_suivi)
+				if cible == null or not _heros_la():
+					break
 			await _se_defendre(cible)
 			cible = _retrouve(cible, id_suivi)
 			if cible == null or not _heros_la():
@@ -3177,8 +3194,19 @@ func _tenir_la_vie() -> void:
 
 
 func _soigner() -> void:
-	if not _sans_aide:
+	if not _sans_aide and _peut_ecrire("vie et mana remises à plein (restaurer_tout)"):
 		_personnage().restaurer_tout()
+
+
+## Avant tout ce qui écrit dans le jeu (vie, niveau, place, sac, dialogue ouvert) : dans une
+## traversée (la traite, la chaîne, l'éclaireur), c'est refusé, et le passage avec, raison dite.
+## outils/verifier_traversee.py vérifie que chaque écriture passe par ici.
+func _peut_ecrire(quoi: String) -> bool:
+	if _traversee == "":
+		return true
+	_triches[quoi] = int(_triches.get(quoi, 0)) + 1
+	_arreter_la_traversee("PILOTE", "écriture dans le jeu refusée : " + quoi)
+	return false
 
 
 ## Sans aide : la vie la plus basse ; mort, la partie est perdue : les chiffres, et il s'arrête.
@@ -3632,6 +3660,7 @@ func _ligne_traversee(id_q: String, reussie: bool, raison: String) -> void:
 		comment += ", reprise de la quête %s (%s)" % [_quete_reprise, _reprise_de]
 	if _erreurs_pilote > 0:
 		raison = ("%s ; " % raison if raison != "" else "") + "%d erreur(s) du pilote, étapes reprises" % _erreurs_pilote
+	raison = ("%s ; " % raison if raison != "" else "") + _consommation(id_q)
 	var texte := "TRAVERSEE | %s | %s | %s | %s | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
 		comment, id_q,
 		"réussie" if reussie else "arrêtée", roundi(_temps - float(_debut_de_quete.get(id_q, _debut_quete))),
@@ -3640,6 +3669,23 @@ func _ligne_traversee(id_q: String, reussie: bool, raison: String) -> void:
 	if _journal != null:
 		_journal.store_line(texte)
 		_journal.flush()
+
+
+## Ce qu'il consomme pour tenir, quête par quête : au bout de la ligne TRAVERSEE.
+var _consommes := {}   # identifiant de quête -> {quoi: combien}
+
+
+func _consommer(quoi: String) -> void:
+	var id_q := _id_de_quete_en_cours()
+	var d: Dictionary = _consommes.get(id_q, {})
+	d[quoi] = int(d.get(quoi, 0)) + 1
+	_consommes[id_q] = d
+
+
+func _consommation(id_q: String) -> String:
+	var d: Dictionary = _consommes.get(id_q, {})
+	return "soins %d, potions de vie %d, potions de mana %d, repas %d" % [int(d.get("soins", 0)), int(d.get("potions de vie", 0)),
+		int(d.get("potions de mana", 0)), int(d.get("repas", 0))]
 
 
 ## La traversée s'arrête : la ligne, une image, la table, et il quitte.
@@ -3941,6 +3987,8 @@ func _teleporter(ou: Vector3) -> void:
 	if _traversee != "":
 		await _marcher_vers(ou, 240.0)
 		return
+	if not _peut_ecrire("héros déplacé directement"):
+		return
 	_joueur.global_position = ou + Vector3(0.0, 0.3, 0.0)
 	_joueur.velocity = Vector3.ZERO
 	await _attendre(0.3)
@@ -4240,6 +4288,7 @@ func _se_soigner_d_un_sort(sous := 0.6) -> bool:
 			break
 		await _attendre(0.1)
 	_soins += 1
+	_consommer("soins")
 	if _soins <= 5 or _soins % 10 == 0:
 		_noter("soin (%d) : vie %d → %d sur %d, en %.1f s" % [_soins, avant, p.obtenir_pv() if _heros_la() else 0, p.obtenir_pv_max(), _temps - depuis])
 	return true
@@ -4268,6 +4317,15 @@ func _prendre_dans_le_sac(potion: bool) -> String:
 	var prise := str(trouve.get("cle"))
 	await _appuyer(KEY_B)
 	await _attendre(0.25)
+	if not is_instance_valid(trouve):
+		# Le sac ouvert refait ses cases (045121, partie 9) : la même, retrouvée par sa clé.
+		trouve = null
+		for c: Node in grille.get_children():
+			if c is Control and str(c.get("cle")) == prise:
+				trouve = c
+		if trouve == null:
+			await _appuyer(KEY_B)
+			return ""
 	await _clic(trouve.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	await _attendre(0.15)
 	await _appuyer(KEY_B)
@@ -4289,6 +4347,7 @@ func _boire_s_il_faut(seuil := 0.35) -> void:
 	var prise := await _prendre_dans_le_sac(true)
 	if prise != "":
 		_potions_bues += 1
+		_consommer("potions de vie")
 		_noter("bu %s : vie %d → %d sur %d (%d potions bues)" % [prise, avant, p.obtenir_pv(), p.obtenir_pv_max(), _potions_bues])
 
 
@@ -4302,6 +4361,7 @@ func _manger_s_il_faut() -> bool:
 	var prise := await _prendre_dans_le_sac(false)
 	if prise == "":
 		return false
+	_consommer("repas")
 	var depuis := _temps
 	while _temps - depuis < 22.0 and not _fini_sur_mort and p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _ennemi_eveille(12.0) == null:
 		await _attendre(1.0)
@@ -4562,6 +4622,17 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	var t0 := _temps
 	var images := 0
 	while not _fini_sur_mort and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
+		if module.has_method("peut_attendre") and module.peut_attendre() and _dragons_sur_la_carte():
+			# Il n'y a qu'à attendre (le navire) et les dragons viennent : à l'abri, puis il reprend.
+			await module.fin(self, etape)
+			_module_joue = ""
+			await _s_abriter_des_dragons()
+			if _fini_sur_mort or der.cle_de_l_etape() != cle:
+				break
+			_module_joue = cle
+			t0 = _temps
+			if not bool(await module.debut(self, etape)):
+				break
 		if module.has_method("image") and not bool(module.image(self, etape)):
 			break
 		images += 1
@@ -4700,6 +4771,79 @@ func _fuir_s_il_faut(cible_brut) -> bool:
 	return true
 
 
+# --- Les dragons ------------------------------------------------------------------------------
+# Une heure de monde passée, Vorndrak vient (horloge_du_monde.json, « dragons ») et chasse le héros
+# partout sur la carte pendant douze minutes ; ses coups prennent un quart de la vie, même au niveau
+# 60 (045121, partie 6 : tué au repos, à 160 m du lac). Il ne frappe ni au village ni dans la cour du
+# château (dragon_attaques.json, « zones_sures »). Le ciel noircit trois minutes avant : un joueur
+# rentre, attend là en se soignant, et repart. Pas dans les quêtes 13 et après : elles l'affrontent.
+
+const DRAGONS_DANS_S := 75.0  # il part vers la cour quand ils sont là dans moins que ça
+var _abri_dragons := false
+var _cour_sure := Rect2()
+
+
+func _dragons_sur_la_carte() -> bool:
+	if _traversee == "" or _cle_en_cours.get_slice("_", 0) in ["13", "14", "15", "16", "17", "18"]:
+		return false
+	var h := get_first_node_in_group(&"horloge_du_monde")
+	if h == null or not h.has_method("etat"):
+		return false
+	var e := str(h.etat("dragons"))
+	return e == "la" or e == "signes" and float(h.dans("dragons")) < DRAGONS_DANS_S
+
+
+func _en_zone_sure(ou: Vector3) -> bool:
+	if _cour_sure.size == Vector2.ZERO:
+		var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/dragon_attaques.json"))
+		var rectangles: Array = lu.get("zones_sures", {}).get("rectangles", []) if lu is Dictionary else []
+		if rectangles.is_empty():
+			return false
+		var x: Array = rectangles[0]["x"]
+		var z: Array = rectangles[0]["z"]
+		_cour_sure = Rect2(float(x[0]), float(z[0]), float(x[1]) - float(x[0]), float(z[1]) - float(z[0]))
+	return _cour_sure.grow(-3.0).has_point(Vector2(ou.x, ou.z))
+
+
+## Où attendre : près d'un marchand de la cour, sinon au milieu.
+func _place_sure() -> Vector3:
+	for m: Node3D in _marchands():
+		if _en_zone_sure(m.global_position):
+			var vers := Vector3(_cour_sure.get_center().x - m.global_position.x, 0.0, _cour_sure.get_center().y - m.global_position.z)
+			return _au_sol(m.global_position + vers.normalized() * 3.0)
+	return _au_sol(Vector3(_cour_sure.get_center().x, 0.0, _cour_sure.get_center().y))
+
+
+## Vrai s'il a dû rentrer attendre qu'ils repartent.
+func _s_abriter_des_dragons() -> bool:
+	if _abri_dragons or _module_joue != "" or _fini_sur_mort or not _heros_la() or not _dragons_sur_la_carte():
+		return false
+	var etape: Dictionary = _histoire.deroulement.etape_en_cours() if is_instance_valid(_histoire) else {}
+	var but := _but_de_l_etape(etape) if not etape.is_empty() else Vector3.INF
+	if _en_zone_sure(_joueur.global_position) and but != Vector3.INF and _en_zone_sure(but):
+		return false  # ce qu'il a à faire est dans la cour : il le fait
+	_abri_dragons = true
+	var depuis := _temps
+	_noter("les dragons arrivent (%s) : il rentre dans la cour du château, à %.0f m" % [
+		str(get_first_node_in_group(&"horloge_du_monde").etat("dragons")), _joueur.global_position.distance_to(_place_sure())])
+	var balise := Node3D.new()
+	_scene.add_child(balise)
+	balise.global_position = _place_sure()
+	while _temps - depuis < 120.0 and not _fini_sur_mort and _heros_la() and not _en_zone_sure(_joueur.global_position):
+		await _aller_vers(balise, 4.0, 60.0)
+	if is_instance_valid(balise):
+		balise.queue_free()
+	await _faire_les_courses(true)
+	while _dragons_sur_la_carte() and _temps - depuis < 1200.0 and not _fini_sur_mort and _heros_la():
+		_nouveau_a = _temps
+		await _se_defendre(null)
+		await _se_reposer()
+		await _attendre(2.0)
+	_abri_dragons = false
+	_noter("les dragons sont repartis, après %d s dans la cour ; vie %d %%, il reprend" % [roundi(_temps - depuis), roundi(_part_de_vie() * 100)])
+	return true
+
+
 # --- À l'abri --------------------------------------------------------------------------------
 
 const VIE_POUR_COMBATTRE := 0.45  # en dessous, il ne commence pas un combat ordinaire
@@ -4725,6 +4869,9 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 	_tenir_seulement([])
 	while _part_de_vie() < VIE_DE_L_ABRI and _temps - depuis < ABRI_MAX_S and not _fini_sur_mort and _heros_la():
 		_nouveau_a = _temps  # se soigner n'est pas tourner en rond
+		if _dragons_sur_la_carte() and not _en_zone_sure(_joueur.global_position):
+			await _courir_vers(_place_sure(), 6.0)
+			continue
 		if _ennemi_a_ses_trousses(ABRI_M) != null or _temps - _coup_recu_a < 3.0 or _plus_proche_vivant(_joueur.global_position) < ABRI_M * 0.7:
 			var ou := _endroit_sur()
 			if ou == Vector3.INF:
@@ -5659,6 +5806,7 @@ func _faire_les_courses_chez_les_marchands() -> void:
 				break
 			var avant: int = _joueur_commun.inventaire.pieces
 			var cle := str(bouton.get_meta("cle"))
+			await _defiler_jusqu_a(bouton)  # le pain est sous les potions : hors de la vue, le clic tombait à côté (045123)
 			await _clic(bouton.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 			await _attendre(0.3)
 			if _joueur_commun.inventaire.pieces >= avant:

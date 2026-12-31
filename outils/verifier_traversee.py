@@ -41,6 +41,11 @@ def verifier_journal(chemin: str) -> list[str]:
     return rouges
 
 
+## Ce qui écrit dans le jeu : la vie, le niveau, le sac, la place du héros, un dialogue ouvert.
+ECRITURES = re.compile(r"restaurer_tout\(|definir_(niveau|pv|mana)\w*\(|modifier_(pv|mana)\(|inventaire\.ajouter\(|_joueur\.global_position\s*=[^=]|"
+                       r"_dialogue\._ouvrir\(|recevoir_degats\(|ajouter_experience\(")
+
+
 def verifier_pilote(chemin: str) -> list[str]:
     rouges = []
     texte = open(chemin, encoding="utf-8").read()
@@ -48,6 +53,8 @@ def verifier_pilote(chemin: str) -> list[str]:
         code = ligne.split("#")[0]
         if "Commandes.executer(" in code and "func _commande" not in texte.splitlines()[max(0, n - 3)]:
             rouges.append("%s:%d : commande hors de _commande() (pas comptée)" % (chemin, n))
+        if ECRITURES.search(code) and not any("_peut_ecrire(" in l for l in texte.splitlines()[max(0, n - 4):n]):
+            rouges.append("%s:%d : écrit dans le jeu sans passer par _peut_ecrire()" % (chemin, n))
         if re.search(r"_pivot\.rotation\.y\s*=", code):
             rouges.append("%s:%d : la caméra écrite (tourner avec A et D)" % (chemin, n))
     return rouges

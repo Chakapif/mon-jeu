@@ -22,6 +22,7 @@ var _attente := Vector3.ZERO
 var _route: Array[Vector3] = []   # du pont à la trappe, repère du navire
 var _point := 0
 var _point_pont := 0
+var _point_mer := -1
 var _sauts := 0
 var _bouge := Vector3.INF
 var _bouge_a := 0.0
@@ -35,6 +36,11 @@ var _garde_a := -100.0
 ## Pas de repos, de repas, de coffre ni de marche d'approche avant ces étapes (pilote_alpha.gd).
 func presse(etape: Dictionary) -> bool:
 	return str(etape.get("id", "")) in ["cale", "soeur"]
+
+
+## Le navire n'est pas là, il n'y a qu'à l'attendre : le pilote peut l'interrompre (les dragons).
+func peut_attendre() -> bool:
+	return _quoi == "cloche" and is_instance_valid(_navire) and _navire.get("pont") == null
 
 
 func debut(p, etape: Dictionary) -> bool:
@@ -56,6 +62,7 @@ func debut(p, etape: Dictionary) -> bool:
 	_sauts = 0
 	_point = 0
 	_point_pont = 0
+	_point_mer = -1
 	_debut = p._temps
 	_pv_debut = vie(p)
 	_pv_min = _pv_debut
@@ -77,6 +84,7 @@ func image(p, _etape: Dictionary) -> bool:
 	if dessus and not _etait_a_bord:
 		_montees += 1
 		_point_pont = 0
+		_point_mer = -1
 		p._noter("navire, monter à bord : à bord, montée n° %d, %d saut(s), %d coup(s) de cloche" % [_montees, _sauts, int(_navire.coups)])
 	elif _etait_a_bord and not dessus:
 		_point = 0
@@ -262,18 +270,21 @@ func _vers_la_mer(p) -> void:
 		return
 	var chemin: Array = _navire.reglages["captifs"]["chemin"]
 	var la: Vector3 = (pont as Node3D).to_local(p._joueur.global_position)
-	var i := 1
-	for k in range(1, chemin.size() - 1):
-		if _a_plat(_v(chemin[k]) - la).length() < _a_plat(_v(chemin[i]) - la).length():
-			i = k
-	if _a_plat(_v(chemin[i]) - la).length() < 0.9:
-		i += 1
-	var but := _v(chemin[i])
-	if i >= chemin.size() - 1:
-		but += Vector3(3.0, 0.0, 0.0)
-		if _a_plat(la - _v(chemin[i - 1])).length() < 0.9 and p._temps - _f_a > 0.8:
+	if _point_mer < 0:
+		# Le point du chemin le plus proche ; ensuite, toujours le suivant, jamais en arrière
+		# (045123, traite 1 : il revenait sans cesse à la trappe, et le navire l'a emporté).
+		_point_mer = 1
+		for k in range(1, chemin.size() - 1):
+			if _a_plat(_v(chemin[k]) - la).length() < _a_plat(_v(chemin[_point_mer]) - la).length():
+				_point_mer = k
+	while _point_mer < chemin.size() - 1 and _a_plat(_v(chemin[_point_mer]) - la).length() < 0.7:
+		_point_mer += 1
+	var but := _v(chemin[_point_mer])
+	if _point_mer >= chemin.size() - 1:
+		but += Vector3(3.0, 0.0, 0.0)  # au-delà du bastingage, dans l'eau
+		if p._temps - _f_a > 0.8:
 			_f_a = p._temps
-			p._appuyer(KEY_SPACE)  # par-dessus le bastingage
+			p._appuyer(KEY_SPACE)  # par-dessus
 	_marcher(p, (pont as Node3D).to_global(but))
 
 
