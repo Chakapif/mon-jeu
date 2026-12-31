@@ -35,6 +35,10 @@ func _ecu() -> Node3D:
 	return _heros.get_node("Knight").find_child("Equipement_bouclier", true, false) as Node3D
 
 
+func _se_voit() -> bool:
+	return (_ecu().get_child(0) as Node3D).is_visible_in_tree()
+
+
 func _boite() -> AABB:
 	var tout := AABB()
 	for maille: MeshInstance3D in _ecu().find_children("*", "MeshInstance3D", true, false):
@@ -76,7 +80,7 @@ func _lancer() -> void:
 			var boite := _boite()
 			var oeil := root.get_camera_3d().global_position
 			pres = minf(pres, (oeil.clamp(boite.position, boite.end) - oeil).length())
-			if not _ecu().visible:
+			if not _se_voit():
 				caches += 1
 	_verifier(caches == 0, "contre le mur, la caméra à %.2f m de lui au plus près : il se voit dans les 48 vues (caché dans %d)" % [pres, caches])
 
@@ -87,6 +91,14 @@ func _lancer() -> void:
 		var boite := _boite()
 		essai.global_position = Vector3(boite.end.x + float(cas[1]), boite.get_center().y, boite.get_center().z)
 		await _images(3)
-		_verifier(_ecu().visible == cas[2], "la caméra %s de l'écu : il %s" % [cas[0], "se voit" if cas[2] else "ne se dessine plus"])
+		_verifier(_se_voit() == cas[2], "la caméra %s de l'écu : il %s" % [cas[0], "se voit" if cas[2] else "ne se dessine plus"])
+
+	# Le jeu le range pour porter un objet (porteur.gd) ou couper du bois (bucheron.gd) : il reste rangé.
+	_ecu().visible = false
+	await _images(5)
+	_verifier(not _se_voit(), "rangé par le jeu, il ne revient pas tout seul, la caméra loin de lui")
+	_ecu().visible = true
+	await _images(5)
+	_verifier(_se_voit(), "ressorti, il se voit")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
