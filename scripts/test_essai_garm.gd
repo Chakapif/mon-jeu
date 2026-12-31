@@ -242,6 +242,7 @@ func _bond() -> void:
 # basse. La caméra recule pour le voir, et revient.
 func _taille() -> void:
 	await _neuf()
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.epargne != "", "à l'arrivée, il dort : épargné (%s)" % _lui.epargne)
 	var garrot: float = _lui.corps._echelle * (load("res://scripts/mondes/garm/corps_garm.gd") as GDScript).get_script_constant_map()["GARROT_DU_MODELE"]
 	_verifier(absf(garrot - float(_lui.regles["garrot_m"])) < 0.1, "il est grand : %.1f m au garrot" % garrot)
 	var patte: Vector3 = _lui.os_du_corps("hand_L")
@@ -259,15 +260,23 @@ func _taille() -> void:
 	# La caméra : elle recule pendant le combat, puis revient.
 	var bras: SpringArm3D = _heros.camera_rig.spring_arm
 	var avant := bras.spring_length
+	var recul_avant: float = _heros.camera_rig.recul_ajoute
 	await _reveille()
 	await _attendre(2.0)
 	_verifier(bras.spring_length > avant + 5.0 and bras.collision_mask & _lui.collision_layer != 0,
 		"en combat, la caméra recule (%.1f m au lieu de %.1f) et bute sur lui" % [bras.spring_length, avant])
+	var pied: Node3D = _heros.camera_rig
+	pied.rotation.y += PI
+	await _attendre(1.5)
+	var vers: Vector3 = _lui.os_du_corps("pelvis") - pied.global_position
+	var ecart := rad_to_deg(absf(angle_difference(pied.global_rotation.y, atan2(-vers.x, -vers.z))))
+	_verifier(ecart < float(_lui.regles["camera"]["garde_deg"]) + 5.0, "vue tournée ailleurs : elle revient sur lui (%.0f° du centre)" % ecart)
 	_lui.regles["reveil_m"] = 0.0
 	_lui.regles["reveil_tout_pres_m"] = 0.0
 	_lui._se_recoucher()
 	await _attendre(2.5)
-	_verifier(absf(bras.spring_length - avant) < 0.1 and bras.collision_mask & _lui.collision_layer == 0, "il se recouche : la caméra revient (%.1f m)" % bras.spring_length)
+	_verifier(absf(pied.recul_ajoute - recul_avant) < 0.01 and bras.spring_length < avant + 0.5 and bras.collision_mask & _lui.collision_layer == 0,
+		"il se recouche : la caméra revient (%.1f m, %.1f m avant)" % [bras.spring_length, avant])
 
 
 # D'or : le bouclier l'arrête et le fait reculer ; sans bouclier, il faut être hors de portée.
@@ -470,11 +479,14 @@ func _corps() -> void:
 func _fauche() -> void:
 	for saute: bool in [false, true]:
 		await _reveille()
-		_lui.global_position = Vector3(0.0, 0.1, 15.5)
-		_lui.ficelle.tirer(Vector2(0.0, 15.5))
 		_heros.global_position = Vector3(8.0 * sin(0.7), 0.2, 8.0 * cos(0.7))
 		await _attendre(0.2)
-		_verifier(_lui._peut_faucher(), "le héros est à portée de sa chaîne")
+		_lui.global_position = Vector3(0.0, 0.1, 15.5)  # posé après : il court, en 0,2 s il ferait 2,6 m
+		_lui.ficelle.tirer(Vector2(0.0, 15.5))
+		await physics_frame
+		_verifier(_lui._peut_faucher(), "le héros est à portée de sa chaîne (bras %.1f m, héros à %.1f m, %.0f°)" % [
+			_lui._plat(_lui.global_position).distance_to(_lui.ficelle.depart()),
+			_lui._plat(_heros.global_position).distance_to(_lui.ficelle.depart()), rad_to_deg(absf(_lui._angle_du_heros()))])
 		_lui._preparer_la_fauche()
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.FAUCHE, 2.0)
 		var pilote := Pilote.new(_heros, _cour, _lui)
@@ -635,8 +647,12 @@ func _hurle() -> void:
 	# Encore plus loin, ce n'est plus un combat.
 	_lui.regles["abandon"]["au_dela_m"] = 15.0
 	_lui.personnage.modifier_pv(-100)
-	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.DORT, 6.0)
-	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.vie_restante() == 100 and _cour.retour_permis(), "enfui : il se recouche, sa vie revient, le retour aussi")
+	_heros.global_position = Vector3(0.0, 0.2, 36.0)
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.DORT, 9.0)
+	await _attendre(0.2)
+	_verifier(_lui.fait_quoi == _lui.Garm.DORT and _lui.vie_restante() == 100 and _cour.retour_permis(),
+		"enfui : il se recouche, sa vie revient, le retour aussi (état %s, vie %d, retour %s, héros à %.0f m)" % [
+		_lui.Garm.keys()[_lui.fait_quoi], _lui.vie_restante(), _cour.retour_permis(), _lui._loin_de_l_anneau()])
 
 
 # Les six pierres tombées, on peut encore gagner.

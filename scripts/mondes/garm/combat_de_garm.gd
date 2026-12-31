@@ -28,6 +28,7 @@ var _fini := false
 var _recul := 0.0        # m ajoutés au bras de la caméra du héros
 var _vue: Node3D         # le pied de caméra du héros, tant qu'on l'a changé
 var _vue_avant := {}
+var _cadre_note := -INF  # quand la vue a tourné vers lui pour la dernière fois (journal)
 
 
 func installer(monde: Node3D, anneau: Node3D, boss: Node3D, pierres: Array) -> void:
@@ -43,6 +44,7 @@ func installer(monde: Node3D, anneau: Node3D, boss: Node3D, pierres: Array) -> v
 	garm.personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: barre.actualiser(pv))
 	barre = BarreBoss.new()
 	add_child(barre)
+	process_priority = 10  # après le pied de caméra, qui revient derrière le héros
 
 
 func _physics_process(delta: float) -> void:
@@ -60,6 +62,25 @@ func _physics_process(delta: float) -> void:
 		_noter("engagé")
 	duree += delta
 	_regler_la_vue(delta, not _fini)
+
+
+# On ne cherche pas un loup de 17 m : tant que le joueur ne tient pas la vue, elle tourne juste
+# assez pour le garder à « garde_deg » du centre. Tenue (un bouton de souris), elle est au joueur.
+func _process(delta: float) -> void:
+	if _vue == null or not is_instance_valid(_vue) or garm == null or not garm.en_combat() or _vue.en_rotation():
+		return
+	var fiche: Dictionary = garm.regles["camera"]
+	var vers := garm.os_du_corps("pelvis") - _vue.global_position
+	if Vector2(vers.x, vers.z).length() < 2.0:
+		return
+	var ecart := angle_difference(_vue.global_rotation.y, atan2(-vers.x, -vers.z))
+	var garde := deg_to_rad(float(fiche["garde_deg"]))
+	if absf(ecart) <= garde:
+		return
+	_vue.rotation.y += signf(ecart) * minf(absf(ecart) - garde, deg_to_rad(float(fiche["tourne_deg_s"])) * delta)
+	if duree - _cadre_note > 5.0:
+		_noter("caméra : Garm sortait du cadre (%.0f° du centre), elle tourne vers lui ; le joueur la reprend d'un clic" % rad_to_deg(absf(ecart)))
+	_cadre_note = duree
 
 
 # Il fait 17 m : la caméra du héros recule, monte et s'ouvre pour le voir en entier. Elle bute

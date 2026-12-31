@@ -35,8 +35,8 @@ func _ready() -> void:
 	_poser_les_reperes()
 	_forger_l_anneau()
 	recommencer()
-	get_node("/root/Debug").noter("garm", "sa ville : plateforme %d m sur %d, anneau au milieu, %d fûts à %.0f m, cour de %.0f m, chaîne de %.0f m, garrot %.1f m" % [
-		roundi(VilleAntique.DEMI.x * 2.0), roundi(VilleAntique.DEMI.y * 2.0), NOMBRE, float(_regles["futs"]["rayon_m"]),
+	get_node("/root/Debug").noter("garm", "sa ville : plateforme %d m sur %d, anneau au milieu, %d fûts à %.0f m (aucun sur %.0f° côté arrivée), cour de %.0f m, chaîne de %.0f m, garrot %.1f m" % [
+		roundi(VilleAntique.DEMI.x * 2.0), roundi(VilleAntique.DEMI.y * 2.0), NOMBRE, float(_regles["futs"]["rayon_m"]), float(_regles["futs"]["trou_deg"]),
 		float(_regles["cour_m"]), float(_regles["chaine_m"]), float(_regles["garrot_m"])])
 
 
@@ -83,13 +83,15 @@ func retour_permis() -> bool:
 	return not _retient
 
 
-# Les six fûts, en cercle autour de l'anneau.
+# Les six fûts, en cercle autour de l'anneau, aucun entre l'arrivée et lui.
 func _poser_les_reperes() -> void:
 	var rayon := float(_regles["futs"]["rayon_m"])
+	var trou := deg_to_rad(float(_regles["futs"]["trou_deg"]))  # l'arrivée est vers +Z
 	for i in NOMBRE:
 		var repere := Marker3D.new()
 		repere.name = "Pierre%d" % (i + 1)
-		repere.position = Vector3(cos(i * TAU / NOMBRE), 0.0, sin(i * TAU / NOMBRE)) * rayon
+		var angle := PI / 2.0 + trou / 2.0 + i * (TAU - trou) / (NOMBRE - 1)
+		repere.position = Vector3(cos(angle), 0.0, sin(angle)) * rayon
 		add_child(repere)
 
 
