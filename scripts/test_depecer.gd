@@ -45,9 +45,11 @@ func _les_ennemis() -> Array:
 	var liste: Array = fiches if fiches is Array else fiches.get("pnjs", [])
 	# Le fantôme du héros et ton ombre naissent d'un héros (fantome_combat.gd), Garm de sa chaîne
 	# (test_essai_garm.gd) : pas seuls ici. Le clic de leur corps passe par le même dialogue.gd.
-	return liste.filter(func(p) -> bool: return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin", "fantome"]
-			and p["id"] != "garm") \
-		.map(func(p: Dictionary) -> String: return str(p["id"]))
+	return liste.filter(_a_essayer).map(func(p: Dictionary) -> String: return str(p["id"]))
+
+
+func _a_essayer(p) -> bool:
+	return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin", "fantome"] and p["id"] != "garm"
 
 
 func _peau_attendue(id: String) -> bool:
