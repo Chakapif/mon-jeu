@@ -6,7 +6,7 @@ extends Node
 ## Le jeu exporté ignore --script : le pilote entre par un override.cfg posé à côté du jeu (un réglage
 ## de Godot, lu au lancement), comme autoload ; le paquet lui-même ne change pas.
 ##   override.cfg : [autoload] Pilote="*/chemin/pilote_paquet.gd"
-##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes|avancee --rapport=<fichier> [--photos=<dossier>]
+##   ./<le jeu>.x86_64 -- --pilote=premier|second|cartes|avancee --rapport=<fichier> [--photos=<dossier>]
 ## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; une minute
 ##   aux touches : il marche, tourne, saute, frappe, ouvre son sac ; Échap puis clic sur « Quitter » : la partie s'écrit.
 ## second : l'accueil dit « Continuer » et l'état de la partie ; clic : la partie revient ; Échap,

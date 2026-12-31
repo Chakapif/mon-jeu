@@ -1,5 +1,5 @@
 #!/bin/bash
-# essayer_paquet.sh <MonJeu3D-…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot,
+# essayer_paquet.sh <…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot,
 # sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd),
 # commence une partie, se ferme par Échap > Quitter, se rouvre et retrouve la partie, change de carte et
 # revient ; seulement des touches et des clics (pilote_paquet.gd). Ensuite, sans dessin : le sol de chaque

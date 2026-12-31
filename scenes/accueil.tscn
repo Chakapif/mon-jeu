@@ -41,7 +41,7 @@ theme_override_constants/separation = 24
 [node name="Titre" type="Label" parent="Centre/Panneau/Marge/Colonne"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 36
-text = "Mon Jeu 3D"
+text = "(le nom du jeu : project.godot, config/name)"
 horizontal_alignment = 1
 
 [node name="Cartes" type="HBoxContainer" parent="Centre/Panneau/Marge/Colonne"]

@@ -13,12 +13,22 @@ Chaque fichier doit avoir la somme SHA512 de modeles-4.8.stable.sha512 (tirée d
 Godot_v4.8-stable_export_templates.tpz, elle-même vérifiée contre SHA512-SUMS.txt de la release).
 Godot : $GODOT, sinon « godot » ; il doit dire 4.8.stable.
 """
-import fnmatch, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
+import fnmatch, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, time, unicodedata, zipfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 VERSION_GODOT = "4.8.stable"
-NOM = "MonJeu3D"
+## Le nom du jeu : un seul endroit, project.godot, « config/name ». Titre de la fenêtre et accueil le lisent
+## eux-mêmes ; ici, il donne le nom des fichiers et des dossiers (sans espace ni accent) et des pages.
+NOM_AFFICHE = re.search(r'(?m)^config/name="([^"]+)"', (ICI.parent.parent / "project.godot").read_text(encoding="utf-8")).group(1)
+NOM = "".join(ch for ch in unicodedata.normalize("NFKD", NOM_AFFICHE) if ch.isascii() and ch.isalnum())
+
+
+def nommer(texte):
+    """@NOM@ : le nom comme il se lit ; @FICHIER@ : celui des fichiers ; @PARTIES@ : le dossier des parties."""
+    return texte.replace("@NOM@", NOM_AFFICHE).replace("@FICHIER@", NOM).replace("@PARTIES@", DOSSIER_PARTIES)
+
+
 CIBLES = {
     "linux": ("Linux", "linux_release.x86_64", NOM + ".x86_64"),
     "windows": ("Windows", "windows_release_x86_64.exe", NOM + ".exe"),
@@ -443,6 +453,8 @@ def controler_pck(pck, remplacer, sortie, c, voulus=()):
 
 
 ## Le dossier des parties des joueurs : fixe, il ne change jamais d'une version à l'autre.
+## Il ne suit pas le nom du jeu (NOM_AFFICHE) : si le jeu change de nom, ce dossier garde le sien, sinon chaque joueur
+## perdrait sa partie. À fixer une fois pour toutes avant la première version publique.
 ## Choix provisoire (31/12) : %APPDATA%\\mon-jeu sous Windows, ~/.local/share/mon-jeu sous Linux.
 DOSSIER_PARTIES = "mon-jeu"
 ## Ajouté en tête des autoloads de la copie : copie des parties avant un changement de version.
@@ -649,7 +661,7 @@ def main(a):
                             if not any(g.startswith(d + "/") for g in garder))
         num = "".join(ch for ch in version if ch.isdigit() or ch == ".").strip(".") or "0"
         num = ".".join((num.split(".") + ["0"] * 4)[:4]) if num.count(".") < 4 else num
-        presets = (ICI / "presets.cfg").read_text().replace("@EXCLURE@", exclure)
+        presets = nommer((ICI / "presets.cfg").read_text()).replace("@EXCLURE@", exclure)
         presets = presets.replace("@VERSION_NUM@", num if all(p.isdigit() for p in num.split(".")) else "0.0.0.0")
         (copie / "export_presets.cfg").write_text(presets)
         regler_projet(copie, version)
@@ -704,7 +716,7 @@ def main(a):
             licences(projet, dossier, godot, env, sortie)
             lisez = ICI / "LISEZMOI.txt"
             if lisez.is_file():
-                shutil.copy(lisez, dossier / "LISEZMOI.txt")
+                (dossier / "LISEZMOI.txt").write_text(nommer(lisez.read_text(encoding="utf-8")), encoding="utf-8")
             z = sortie / f"{nom_dossier}.zip"
             zipper(str(dossier), str(z), exe)
             if os.path.getsize(z) >= 2 * 1024 ** 3:
