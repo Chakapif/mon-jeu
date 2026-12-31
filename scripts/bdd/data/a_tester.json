@@ -516,6 +516,12 @@
 					"trace": "\\[château\\] réparé : (le mur|la tour du mur)"
 				},
 				{
+					"id": "talos",
+					"texte": "Jamais vu : le labyrinthe, et ce qui garde l'autre côté",
+					"commande": "/monde labyrinthe",
+					"trace": "\\[talos\\] vaincu"
+				},
+				{
 					"id": "marche",
 					"fiche": "etals_pilles",
 					"texte": "Jamais vu : le marché brûle, rebâtis l'étal"

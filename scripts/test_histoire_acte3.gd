@@ -461,7 +461,7 @@ func _tester_le_visiteur(comment: String) -> void:
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
 	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 4) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
 		"ses trois portails dans la cour, et la porte par où il est parti ; ils restent")
-	for etape: String in ["arene", "breche", "forge", "sabres", "maison", "nuit"]:
+	for etape: String in ["arene", "forge", "sabres", "breche", "labyrinthe", "maison", "nuit"]:
 		_verifier(str(d.etape_en_cours().get("id", "")) == etape, "puis « %s »" % etape)
 		d.finir_etape(etape)
 	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")

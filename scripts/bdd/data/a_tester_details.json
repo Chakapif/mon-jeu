@@ -77,6 +77,7 @@
 		"pierres_levees": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Le cercle se voit-il de loin ?"},
 		"arene_a_la_derive": {"faire": "Marche jusqu'au bord, puis reviens par le portail.", "regarder": "L'arène vide dit-elle quelque chose de Morvan ?"},
 		"breche_a_rebatir": {"faire": "Ta partie est copiée, et tu es devant le mur. Casse un rocher dehors avec la pioche, puis clic droit sur le mur.", "regarder": "Dix pierres, est-ce long ou juste ?"},
+		"talos": {"faire": "Traverse jusqu'à la mer, le fil derrière toi. Reste loin de ses pieds, vise les talons.", "regarder": "Le combat est-il clair ? Et trop long, trop court ?"},
 		"marche": {"faire": "Parle au marchand, puis clic droit sur l'étal.", "regarder": "Le prix à payer est-il juste ?"},
 		"feux": {"faire": "Prends la torche au brasero, et porte-la d'un feu à l'autre.", "regarder": "La chaîne de feux, vue de loin."},
 		"dome": {"faire": "Ouvre la porte, prends l'escalier.", "regarder": "La montée, et la vue."},
