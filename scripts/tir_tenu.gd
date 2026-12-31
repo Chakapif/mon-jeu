@@ -7,9 +7,9 @@ extends Node
 ## gardée en donne une à chaque fin de recharge. La boule de feu aussi, après sa préparation.
 ##
 ## Relâcher, mourir, changer d'arme, ouvrir une fenêtre ou le chat l'arrêtent net : il faut
-## un nouvel appui. Étourdi, sans mana, bouclier levé ou cible hors d'atteinte, il attend en
-## silence. Il ne coupe aucun autre sort, et chacun d'eux passe devant lui
-## (combat_joueur.gd, suit_un_tir_tenu()).
+## un nouvel appui. Étourdi, sans mana ou cible hors d'atteinte, il attend en silence ; bouclier
+## levé aussi, sauf avec le système « coups_en_garde ». Il ne coupe aucun autre sort, et chacun
+## d'eux passe devant lui (combat_joueur.gd, suit_un_tir_tenu()).
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Viseur := preload("res://scripts/viseur.gd")
@@ -73,7 +73,7 @@ func _tenue() -> bool:
 # Secondes avant que la prochaine flèche puisse partir : sa recharge, et le geste d'un autre
 # sort.
 func _attente() -> float:
-	return maxf(_combat.recharge_restante(_id), 0.0 if _combat.suit_un_tir_tenu() else _combat.reste_du_geste())
+	return maxf(_combat.recharge_restante(_id), 0.0 if _combat.suit_un_tir_tenu() else _combat.reste_du_geste(_id))
 
 
 func _doit_cesser() -> bool:

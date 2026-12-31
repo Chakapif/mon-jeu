@@ -203,10 +203,10 @@ func noter_le_depart(id: String, capacite: Dictionary) -> void:
 		allumage_change.emit(allumees())
 
 
-## Vrai quand le temps ne compte pas : l'appui est fait, le coup en cours finit d'abord ; ou il
-## est en plein bond, ou en plein rebond. Un simple saut ne l'arrête pas.
+## Vrai quand le temps ne compte pas : l'appui est fait, le coup en cours ou la garde finit
+## d'abord ; ou il est en plein bond, ou en plein rebond. Un simple saut ne l'arrête pas.
 func en_pause() -> bool:
-	return est_allumee(_combat._appui_garde) or _combat.pouvoirs.en_bond()
+	return est_allumee(_combat._appui_garde) or est_allumee(_combat.retenu_par_la_garde()) or _combat.pouvoirs.en_bond()
 
 
 ## Les secondes qui restent, et combien il y en avait.

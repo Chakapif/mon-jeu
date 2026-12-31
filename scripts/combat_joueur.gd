@@ -134,6 +134,9 @@ const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "pique"]
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle. Une touche
 ## allumée (quatre_coups.gd) part de la même façon, quel que soit son effet.
 const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle", "rocher"]
+## Avec ce système, bouclier levé ou arme en travers, la touche 1 frappe encore ; une autre
+## attaque attend qu'il baisse sa garde.
+const COUPS_EN_GARDE := "coups_en_garde"
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
@@ -178,6 +181,7 @@ var _cible_designee := false  # _cible vient de ciblage.gd
 var _cible_retenue := false   # la capacité est partie sur un ennemi, même libéré depuis
 var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
 var _appui_garde := ""  # sort urgent qui attend que le coup en cours ait porté
+var _apres_la_garde := ""  # sort pressé bouclier levé, qui attend qu'il le baisse
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
@@ -350,8 +354,10 @@ func lancer(id: String) -> bool:
 	var urgent: bool = pouvoirs != null and not deja and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) \
 		or suit_un_tir_tenu() or _coupe_un_tir_tenu(id, capacite) \
 		or sorts_talents != null and sorts_talents.urgent(capacite)
-	if bouclier_leve() and not deplace:
-		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
+	if bouclier_leve() and not deplace and not permis_en_garde(id):  # on se déplace, on n'attaque pas
+		if _coups_en_garde() and recharge_restante(id) <= _bouclier and pouvoirs.refus(capacite) == "":
+			_apres_la_garde = id
+		return _refuser(capacite, "bouclier levé")
 	if urgent and en_action() and recharge_restante(id) == 0.0 and stats.mana_courante < capacite["cout_mana"]:
 		mana_insuffisant.emit(capacite)  # la préparation en cours continue
 		return _refuser(capacite, "mana")
@@ -469,13 +475,20 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
-	_annuler_incantation("bouclier", true)
+	# La boule de feu de la touche 1 finit de se préparer derrière lui.
+	var preparee := _incantation if permis_en_garde(_incantation.get("id", "")) else {}
+	if preparee.is_empty():
+		_annuler_incantation("bouclier", true)
+	_incantation = {}
 	Etourdissement.lever(_joueur)
 	# Avec les styles, le coup déjà payé (charges, mana) porte quand même, derrière lui.
 	var coup_paye := _effet_dans if pouvoirs != null else -1.0
 	var suspendu := _sort_suspendu
+	var appui := _appui_garde if _coups_en_garde() else ""  # il suivra ce coup, ou la garde
 	interrompre()
 	_sort_suspendu = suspendu
+	_incantation = preparee
+	_appui_garde = appui
 	_effet_dans = coup_paye
 	_blocage = capacite
 	parade_payee = false
@@ -504,6 +517,30 @@ func _couper_l_attaque() -> void:
 
 func bouclier_leve() -> bool:
 	return _bouclier > 0.0
+
+
+func _coups_en_garde() -> bool:
+	return pouvoirs != null and Catalogue.systeme_actif(COUPS_EN_GARDE)
+
+
+## Vrai si ce sort part même bouclier levé : le coup de la touche 1.
+func permis_en_garde(id: String) -> bool:
+	return id != "" and _coups_en_garde() and Styles.est_un_coup_de_base(id)
+
+
+## Le sort que la garde retient, "" : aucun.
+func retenu_par_la_garde() -> String:
+	return _apres_la_garde
+
+
+# Une touche allumée n'attend pas la fin du geste : lancer() la fait suivre le coup en cours.
+func _lancer_apres_la_garde() -> void:
+	if _apres_la_garde == "" or bouclier_leve() or en_action() and not _est_allumee(_apres_la_garde):
+		return
+	var id := _apres_la_garde
+	_apres_la_garde = ""
+	if id in _barre():
+		lancer(id)
 
 
 ## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe.
@@ -560,6 +597,8 @@ func _tenir_le_bouclier(delta: float) -> void:
 		_baisser_le_bouclier()
 		return
 	_signaler_case(_blocage["id"], _bouclier)
+	if en_action() and permis_en_garde((_incantation if incante() else _en_cours).get("id", "")):
+		return  # son coup d'abord
 	# player.gd relance sa marche dès qu'on bouge : la garde reprend la main.
 	if _lecteur != null and _lecteur.current_animation != "combat/" + _blocage.get("animation", ""):
 		_jouer(_blocage.get("animation", ""))
@@ -782,9 +821,10 @@ func reste_de_l_attaque() -> float:
 	return 0.0 if incante() else maxf(_occupe, _effet_dans)
 
 
-## Secondes avant que le geste, l'incantation ou le bouclier en cours finisse.
-func reste_du_geste() -> float:
-	var reste := maxf(maxf(_occupe, _effet_dans), _bouclier)
+## Secondes avant que le geste, l'incantation ou le bouclier en cours finisse, pour lancer
+## ensuite [param id] : la garde ne retient pas le coup de la touche 1.
+func reste_du_geste(id := "") -> float:
+	var reste := maxf(maxf(_occupe, _effet_dans), 0.0 if permis_en_garde(id) else _bouclier)
 	if incante():
 		var apres := CombatsDynamiques.presser(_incantation, get_tree())
 		reste = maxf(reste, _incantation["incantation_s"] - _incante
@@ -907,6 +947,7 @@ func interrompre() -> void:
 	_occupe = 0.0
 	_dash_restant = 0.0
 	_appui_garde = ""
+	_apres_la_garde = ""
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
 		pouvoirs.pique.arreter()
@@ -1049,6 +1090,7 @@ func _physics_process(delta: float) -> void:
 	_occupe = maxf(_occupe - delta, 0.0)
 	if bouclier_leve():
 		_tenir_le_bouclier(delta)
+	_lancer_apres_la_garde()
 	if not _sort_suspendu.is_empty() and not bouclier_leve() and not en_action():
 		_reprendre_le_sort()
 	if vise_un_ennemi():
@@ -1318,6 +1360,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_occupe = 0.0
 	_dash_restant = 0.0
 	_appui_garde = ""
+	_apres_la_garde = ""
 	_cible = null
 	if pouvoirs != null:
 		pouvoirs.tout_arreter()

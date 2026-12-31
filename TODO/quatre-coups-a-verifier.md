@@ -32,6 +32,11 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] « Soif de sang » : la nouvelle phrase sur les 15 % tient dans la carte.
 - [ ] La force : la hache allumée blesse beaucoup dans une foule serrée (128 coups sur 60 ennemis, 42 éteinte). À régler avec les trois classes, à l'étape 4.
 
+- [ ] Bouclier levé, touche 1 : l'épée frappe, le bouclier reste devant lui, et rien ne se tord entre les deux bras.
+- [ ] Le même geste à la hache, à la dague, et avec la parade sans bouclier : l'arme revient en travers entre deux coups.
+- [ ] Les touches 2 ou 4 pressées bouclier levé partent toutes seules quand il se baisse : le comprend-on, ou croit-on à un bug ?
+- [ ] Quatre coups derrière le bouclier, puis la touche allumée dès qu'il se baisse : le geste vient-il tout seul ?
+
 ## Étape 3, l'elfe : à regarder en jeu, sur Jeanzantest
 
 - [ ] Flèche explosive allumée : on voit bien trois flèches partir, et on comprend laquelle suit la cible.

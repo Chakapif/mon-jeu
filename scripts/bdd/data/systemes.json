@@ -204,5 +204,6 @@
 	"reveil_blanc": false,
 	"epreuves": false,
 	"dragon_sur_l_ile": false,
-	"quatre_coups": false
+	"quatre_coups": false,
+	"coups_en_garde": false
 }

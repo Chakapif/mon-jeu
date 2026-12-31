@@ -34,7 +34,12 @@
 		"_recharge": "elle part quand le bouclier se baisse : 4 + 36 = 40 s entre deux levées",
 		"id": "blocage",
 		"duree_blocage": 4.0,
-		"delai_recharge": 36.0
+		"delai_recharge": 36.0,
+		"si_systeme": {"coups_en_garde": {"explication": "Lève ton bouclier : aucun dégât pendant {duree_blocage} s. La touche 1 et la charge frappent toujours derrière lui. Une autre attaque part quand il se baisse."}}
+	},
+	{
+		"id": "parade",
+		"si_systeme": {"coups_en_garde": {"explication": "Pare avec ton arme : aucun dégât pendant {duree_blocage} s. La touche 1 et la charge frappent toujours. Une autre attaque part à la fin."}}
 	},
 	{
 		"_recul": "en mètres, selon la couleur de l'arme en main : du blanc, qui ne repousse pas, à l'orange. À part, pour les cartes qui prennent ces fiches sans les quatre coups.",
