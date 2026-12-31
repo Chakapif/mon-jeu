@@ -470,7 +470,7 @@ static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	if not recus["nom"] in mondes:
 		return _inconnu("Monde", recus["nom"], mondes)
 	var refus: String = passage._refus(corps, PassageMonde.mondes()[recus["nom"]])
-	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"]) \
+	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"], true) \
 		else _non("Impossible maintenant : %s" % refus)
 
 
@@ -568,6 +568,7 @@ static func _benkei(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _inconnu("Moment", voulu, Benkei.MOMENTS.duplicate())
 	var passage := PassageMonde.de(_corps(arbre))
 	if passage.nom == Benkei.MONDE and not passage._en_route:
+		passage.marquer_essai()
 		passage.monde.combat.commencer(voulu)
 		return _oui("Le combat commence" if voulu == "" else "Benkei : " + voulu)
 	var reponse := _monde(arbre, {"nom": Benkei.MONDE})
@@ -697,6 +698,7 @@ static func _garlon(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
 	var passage := PassageMonde.de(_corps(arbre))
 	if passage.nom != "clairiere":
 		return _monde(arbre, {"nom": "clairiere"})
+	passage.marquer_essai()
 	passage.monde.retenir()
 	passage.monde.combat.recommencer()
 	return _oui("Le duel recommence")
