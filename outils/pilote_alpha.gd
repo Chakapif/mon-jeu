@@ -125,6 +125,7 @@ var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du j
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _facon_nom := ""               # la façon jouée, avec ou sans aides (traversee= ou facon=)
 var _sauter_calees := false
+var _commandes := 0
 var _commit := ""
 var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
 var _morts_traversee := 0
@@ -313,7 +314,7 @@ func _lancer() -> void:
 			quit(0)
 			return
 		if _depuis > 1:
-			var dit := Commandes.executer("/histoire %d" % _depuis)
+			var dit := _commande("/histoire %d" % _depuis)
 			_origine = "/histoire %d, exploration, pas une preuve" % _depuis
 			_tricher("exploration : départ à la quête %d par /histoire %d" % [_depuis, _depuis])
 			_noter("exploration : /histoire %d -> %s" % [_depuis, dit])
@@ -510,7 +511,7 @@ func _sauter(id: String, ligne: Dictionary, raison: String) -> void:
 	_noter("bloquée : %s — %s" % [id, raison])
 	await _fermer_le_dialogue()
 	if Commandes.existe("quete"):
-		var dit := Commandes.executer("/quete passer %s" % id)
+		var dit := _commande("/quete passer %s" % id)
 		_noter("commande d'essai : /quete passer %s -> %s" % [id, dit])
 		ligne["notes"].append("sautée par /quete : %s" % dit.left(60))
 	else:
@@ -591,7 +592,7 @@ func _jouer_l_histoire() -> void:
 			var dernier: int = faites.max() if not faites.is_empty() else 0
 			var voulues := _planche_quetes.filter(func(n: int) -> bool: return n > dernier)
 			if not voulues.is_empty():
-				var dit := Commandes.executer("/histoire %d" % voulues[0])
+				var dit := _commande("/histoire %d" % voulues[0])
 				_noter("planche : rien ne commence après %d, /histoire %d -> %s" % [dernier, voulues[0], dit])
 				_tricher("planche : quêtes hors planche sautées par /histoire N")
 				await _attendre(4.0)
@@ -610,7 +611,7 @@ func _jouer_l_histoire() -> void:
 			var suivantes := _planche_quetes.filter(func(n: int) -> bool: return n > numero)
 			if suivantes.is_empty():
 				break
-			var dit := Commandes.executer("/histoire %d" % suivantes[0])
+			var dit := _commande("/histoire %d" % suivantes[0])
 			_noter("planche : quête %d sautée, /histoire %d -> %s" % [numero, suivantes[0], dit])
 			_tricher("planche : quêtes hors planche sautées par /histoire N")
 			await _attendre(4.0)
@@ -688,7 +689,7 @@ func _jouer_l_histoire() -> void:
 						_ligne_traversee(numero, false, "calée, étape %s : %s ; sautée par /histoire %d" % [cle, arret, numero + 1])
 					break
 				rouges.append(raison)
-				var reponse := Commandes.executer("/histoire_passer")
+				var reponse := _commande("/histoire_passer")
 				_noter("planche : étape %s passée par /histoire_passer -> %s" % [cle, reponse])
 				_tricher("planche : étape passée par /histoire_passer")
 				await _attendre(0.5)
@@ -742,7 +743,7 @@ func _jouer_l_histoire() -> void:
 			if FileAccess.file_exists(PARTIE):
 				DirAccess.make_dir_recursive_absolute("res://alpha_parties")
 				DirAccess.copy_absolute(PARTIE, "res://alpha_parties/calee_%02d.json" % numero)
-			var dit_saut := Commandes.executer("/histoire %d" % (numero + 1))
+			var dit_saut := _commande("/histoire %d" % (numero + 1))
 			_tricher("quête calée sautée : /histoire N+1 (partie préparée)")
 			_noter("quête %d calée : partie gardée (alpha_parties/calee_%02d.json), /histoire %d -> %s" % [numero, numero, numero + 1, dit_saut])
 			await _attendre(4.0)
@@ -1557,7 +1558,7 @@ func _passer_de_quete_en_quete() -> void:
 	var fin := _jusqu_a if _jusqu_a > 0 else 18
 	_origine = "/histoire %d puis /histoire_passer, pas une preuve de jeu" % _passer
 	_tricher("bloc sauté : /histoire %d puis /histoire_passer à chaque étape" % _passer)
-	_noter("bloc sauté : /histoire %d -> %s" % [_passer, Commandes.executer("/histoire %d" % _passer)])
+	_noter("bloc sauté : /histoire %d -> %s" % [_passer, _commande("/histoire %d" % _passer)])
 	await _attendre(3.0)
 	var ligne := {}
 	var numero := 0
@@ -1582,7 +1583,7 @@ func _passer_de_quete_en_quete() -> void:
 			ligne["commencee"] = _heure(_temps)
 			_noter("bloc sauté : quête %d, %s" % [n, fiche.get("titre", "")])
 		var cle: String = der.cle_de_l_etape()
-		var dit := Commandes.executer("/histoire_passer")
+		var dit := _commande("/histoire_passer")
 		_noter("bloc sauté : %s -> %s" % [cle, dit])
 		var avant := current_scene
 		await _attendre(1.5)
@@ -2769,6 +2770,12 @@ func _marcher_vers(ou: Vector3, limite: float) -> bool:
 
 # --- La traversée ----------------------------------------------------------------------
 
+## Une commande du jeu (/histoire N…) : comptée, et la ligne TRAVERSEE dit « avec commandes ».
+func _commande(texte: String) -> String:
+	_commandes += 1
+	return Commandes.executer(texte)
+
+
 ## « TRAVERSEE | commit | façon | sans aide ou avec aide | numéro | réussie ou arrêtée | durée | morts | raison »,
 ## seule sur sa ligne, au journal et à la sortie.
 func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
@@ -2778,8 +2785,12 @@ func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
 	if _facon_nom == "epee" and reussie and not _arme_de_melee():
 		reussie = false
 		raison = "verdict épée refusé : passée avec « %s », pas une arme de mêlée" % _personnage().equipement.obtenir("arme")
+	var aides := 0
+	for quoi in _triches:
+		aides += int(_triches[quoi])
+	var comment := "sans aide" if _commandes == 0 and aides == 0 else "avec commandes (%d commandes, %d aides)" % [_commandes, aides]
 	var texte := "TRAVERSEE | %s | %s | %s | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
-		"sans aide" if _traversee != "" else "avec aide", numero,
+		comment, numero,
 		"réussie" if reussie else "arrêtée", roundi(_temps - _debut_quete), _morts_traversee, raison.replace("|", "/").replace("\n", " ")]
 	print(texte)
 	if _journal != null:
