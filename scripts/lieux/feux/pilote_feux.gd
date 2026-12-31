@@ -30,6 +30,8 @@ var _touches := {}
 var _chemin := PackedVector3Array()
 var _point := 0
 var _but := Vector3.INF
+var _ecart_s := 0.0  # le pas de côté qui reste à faire
+var _cote := 1.0
 var _bloque := 0.0
 var _vu := {}            # garde -> [coup en cours jugé, en retard]
 
@@ -224,7 +226,10 @@ func _courir_a(point: Vector3, pres: float) -> bool:
 	var vers := vise - _heros.global_position
 	_heros.cap = atan2(vers.x, vers.z)
 	tenir("avancer", true)
-	# Coincé contre un tronc : un saut, et une autre route.
+	if _ecart_s > 0.0:
+		_ecart_s -= 1.0 / 60.0
+		_heros.cap += _cote * 1.4
+	# Coincé contre un tronc ou un bûcher : un pas de côté, un saut, et une autre route.
 	var allure: Vector3 = _heros.get_real_velocity()
 	_bloque = _bloque + 1.0 / 60.0 if Vector2(allure.x, allure.z).length() < 1.5 else 0.0
 	if _bloque > 0.4:
@@ -233,6 +238,8 @@ func _courir_a(point: Vector3, pres: float) -> bool:
 		_lieu.noter("pilote coincé en %s, contre %s, vers %s" % [_heros.global_position.snappedf(0.1),
 			contre.get_collider().get_path() if contre != null and contre.get_collider() is Node else "rien", vise.snappedf(0.1)])
 		_but = Vector3.INF
+		_cote = -_cote
+		_ecart_s = 0.5
 		_combat.lancer("dash")
 	return false
 
