@@ -120,11 +120,13 @@ func _cerveau() -> void:
 		if _sans_cible_depuis > ATTENTE_S:
 			var loin: Node3D = _plus_proche(vague)
 			if loin != null:
-				_mains.aller_vers(loin.global_position)
-				_mains.tourner_vers(loin.global_position)
+				var pas: Vector3 = _mains.prochain_pas(loin.global_position)
+				_mains.aller_vers(pas)
+				_mains.tourner_vers(pas)
 	elif vague.is_empty() and _a_plat(POSTE) > 4.0 and _temps - _frappe_a > 3.0:
-		_mains.aller_vers(POSTE)  # personne : il rentre au poste, et s'y repose
-		_mains.tourner_vers(POSTE)
+		var retour: Vector3 = _mains.prochain_pas(POSTE)  # personne : il rentre au poste, et s'y repose
+		_mains.aller_vers(retour)
+		_mains.tourner_vers(retour)
 	if cible != null:
 		_sans_cible_depuis = 0.0
 		_mains.cibler(cible, 1.0)
