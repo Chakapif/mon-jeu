@@ -62,7 +62,6 @@ func _lancer() -> void:
 		"labyrinthe": await _labyrinthe()
 		"combats":
 			await _combat_du_pont()
-			await _combat_de_la_bete()
 	print("GALERIE FINI %s : %d ratée(s)" % [a[0], _rates])
 	quit(1 if _rates > 0 else 0)
 
@@ -171,11 +170,16 @@ func _combat_du_pont() -> void:
 		await physics_frame
 		images += 1
 	print("dalle arrachée après %d images : %s" % [images, lieu.pont.trous])
+	# Le soleil de la carte tourné vers sa face (aucune lampe en plus) : de face, un peu de côté, haut.
+	var vers_soleil := (sens.rotated(Vector3.UP, deg_to_rad(-30.0)) * cos(deg_to_rad(45.0)) + Vector3.UP * sin(deg_to_rad(45.0))).normalized()
+	for soleil: DirectionalLight3D in current_scene.find_children("*", "DirectionalLight3D", true, false):
+		if soleil.visible:
+			soleil.look_at_from_position(soleil.global_position, soleil.global_position - vers_soleil, Vector3.UP)
 	var torse := lui.global_position + Vector3.UP * 1.1
-	await _vue("combat-chevalier-1", torse + sens * 4.6 - cote * 1.6 + Vector3.UP * 0.7, torse + sens * 1.0 - Vector3.UP * 0.3, 55.0,
+	await _vue("combat-chevalier-1", torse + sens * 3.4 - cote * 1.1 + Vector3.UP * 0.5, torse + sens * 0.9 - Vector3.UP * 0.35, 55.0,
 		"il frappe de face, la dalle se casse")
 	await _secondes(0.35)
-	await _vue("combat-chevalier-2", torse + sens * 5.2 + cote * 2.0 + Vector3.UP * 1.1, torse + sens * 1.0 - Vector3.UP * 0.4, 55.0,
+	await _vue("combat-chevalier-2", torse + sens * 3.8 + cote * 1.4 + Vector3.UP * 0.8, torse + sens * 0.9 - Vector3.UP * 0.4, 55.0,
 		"la dalle qui tombe, de l'autre côté")
 
 
