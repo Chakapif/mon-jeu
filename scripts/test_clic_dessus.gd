@@ -10,6 +10,7 @@ extends "res://scripts/test_maelle_rejoint.gd"
 
 const Apparition := preload("res://scripts/apparition.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
+const DEPECE := &"depece"  # equarrisseur.gd : un corps vidé se dépèce, une fois
 const ICI := Vector3(-19.646, 0.0, 8.865)
 const ELLE := Vector3(-19.3, 0.0, 9.0)
 ## Secondes entre le dernier tir du héros et chacun de ses dix clics.
@@ -244,8 +245,10 @@ func _les_autres_personnages() -> void:
 		_effacer_textes()
 		cliques.clear()
 		await _clic(_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4), MOUSE_BUTTON_RIGHT)
-		_verifier(cliques.is_empty() and _corps.butin.is_empty(), "%s : clic sur le corps à côté, il est fouillé %s" % [
-			pnj.donnees["nom"], _textes()])
+		var ou_corps := _camera.unproject_position(_corps.global_position + Vector3.UP * 0.4)
+		var ennemi: Node = _butin._ciblage.ennemi_sous(ou_corps) if _butin._ciblage != null else null
+		_verifier(cliques.is_empty() and _corps.butin.is_empty(), "%s : clic sur le corps à côté, il est fouillé %s (sous le curseur : %s, ennemi : %s, %s)" % [
+			pnj.donnees["nom"], _textes(), _butin.Vise.keys()[_butin.sous_le_curseur(ou_corps)], ennemi.name if ennemi != null else "aucun", cliques])
 
 
 func _les_coffres() -> void:
@@ -278,6 +281,8 @@ func _curseur_apres_la_fouille() -> void:
 		# Un seul des deux à la fois : rien d'autre à fouiller sous ce point.
 		coffre.butin = {"id": "piece", "rarete": "commun", "quantite": 7} if un_coffre else {}
 		_poser_le_corps(coffre.to_global(Vector3(0.0, 0.0, 0.3)))
+		# Vidé, un squelette se dépèce encore (métiers) : la main resterait pour cela. Ici, déjà fait.
+		_corps.set_meta(DEPECE, true)
 		if un_coffre:
 			_corps.butin = {}
 		var cible: Node3D = coffre if un_coffre else _corps
@@ -291,8 +296,10 @@ func _curseur_apres_la_fouille() -> void:
 			clic.pressed = enfonce
 			root.push_input(clic, true)
 		_verifier(cible.butin.is_empty() and _butin.premier_sous(ou) == _butin.Vise.CORPS, "témoin : %s vidé, et ce clic reste à lui" % cible.name)
-		_verifier(_butin.corps_sous(ou) == null and str(curseur.forme_pour(ou)) == "normal", "même image : le curseur redevient normal")
+		_verifier(_butin.corps_sous(ou) == null and str(curseur.forme_pour(ou)) == "normal", "même image : le curseur redevient normal (%s, %s)" % [
+			curseur.forme_pour(ou), _butin.Vise.keys()[_butin.sous_le_curseur(ou)]])
 		await _attendre(0.2)
+		_corps.remove_meta(DEPECE)
 
 
 func _corps_et_arbre() -> void:
@@ -352,7 +359,8 @@ func _corps_proche_ou_non() -> void:
 		if pixels > 0.0:
 			_verifier(not "Trop loin pour fouiller" in _textes(), "trop loin, clic à %d pixels : rien n'est dit %s" % [pixels, _textes()])
 			_effacer_textes()
-	_verifier(_textes() == ["Trop loin pour fouiller (× 3)"], "visé trois fois : une seule ligne %s" % [_textes()])
+	var vise := _butin.sous_le_curseur(_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4))
+	_verifier(_textes() == ["Trop loin pour fouiller (× 3)"], "visé trois fois : une seule ligne %s (%s)" % [_textes(), _butin.Vise.keys()[vise]])
 
 
 # Le système est réservé à la carte d'essai : la fouille large, les messages et Maëlle
@@ -389,6 +397,8 @@ func _poser_a(ou: Vector3) -> void:
 
 func _poser_le_corps(ou: Vector3) -> void:
 	if not _reserve.is_empty() and (not is_instance_valid(_corps) or _corps.butin.is_empty()):
+		if is_instance_valid(_corps):
+			_corps.set_meta(DEPECE, true)  # vidé, il se dépècerait encore (equarrisseur.gd) : il ne prend plus le clic
 		_corps = _reserve.pop_back()  # le précédent, vidé, s'en va
 	_corps.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	_corps.autres_butins = []
