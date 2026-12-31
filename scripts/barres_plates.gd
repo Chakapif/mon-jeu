@@ -30,7 +30,8 @@ extends CanvasLayer
 ## ou l’œil dans la lunette du fusil. Cliquer le nom revient à cliquer la personne :
 ## dialogue.gd demande personne_sous() avant son rayon. Une case dans Options les cache
 ## (user://reglages.cfg, comme les images par seconde). Un nom que l'histoire cache encore :
-## la méta « nom_montre » du PNJ passe avant son nom (aucun aujourd'hui).
+## « tus » de barres_plates.json dit pendant quelles étapes de l'histoire quelqu'un tait son nom
+## (Maëlle, « une femme » jusqu'à ses premiers mots) ; la méta « nom_montre » du PNJ passe avant son nom.
 ##
 ## D'autres effets sous la barre : un nœud du groupe GROUPE_EFFETS avec
 ## effets_sur(ennemi) -> [{"icone": Texture2D, "reste": s, "duree": s}].
@@ -51,6 +52,7 @@ const Apparition := preload("res://scripts/apparition.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Tisseombre := preload("res://scripts/tisseombre.gd")
+const Histoire := preload("res://scripts/histoire/histoire.gd")
 
 
 ## Une barre : ce qui se calcule à chaque passe et ce qui glisse à chaque image.
@@ -350,10 +352,19 @@ func _sans_nom(barre: Barre, camera: Camera3D) -> String:
 
 
 func _etiquette(gens: Node) -> String:
+	if _nom_tu(gens):
+		return ""
 	if gens.has_meta(&"nom_montre"):
 		return str(gens.get_meta(&"nom_montre"))
 	var donnees = gens.get("donnees")
 	return str(donnees.get("nom", "")) if donnees is Dictionary else ""
+
+
+# Vrai tant que l'histoire n'a pas dit qui c'est : « tus », id du PNJ -> ses étapes.
+func _nom_tu(gens: Node) -> bool:
+	var etapes: Array = reglages["noms"].get("tus", {}).get(str(gens.get("id_pnj")), [])
+	var histoire: Node = Histoire.ici(self) if not etapes.is_empty() else null
+	return histoire != null and histoire.deroulement != null and str(histoire.deroulement.etape_en_cours().get("id", "")) in etapes
 
 
 func _dans_la_lunette() -> bool:

@@ -48,6 +48,14 @@ func _lancer() -> void:
 		quit(1)
 		return
 	barres.montrer_les_noms(true)
+	# Partie neuve : l'histoire dit « une femme », pas son nom ; il s'écrit une fois l'étape passée.
+	var femme: Array = get_nodes_in_group("pnj_amicaux").filter(func(p: Node) -> bool: return str(p.get("id_pnj")) == "pnj_villageoise")
+	_verifier(femme.size() == 1 and barres._etiquette(femme[0]) == "", "au réveil, le nom de la femme du chemin ne s'écrit pas (%d)" % femme.size())
+	if not femme.is_empty():
+		var tus: Dictionary = barres.reglages["noms"]["tus"]
+		barres.reglages["noms"]["tus"] = {"pnj_villageoise": ["une autre étape"]}
+		_verifier(barres._etiquette(femme[0]) == "Maëlle", "hors de cette étape, il s'écrit : « %s »" % barres._etiquette(femme[0]))
+		barres.reglages["noms"]["tus"] = tus
 	root.get_node("Joueur").personnage.invulnerable = true
 	var heros := get_first_node_in_group("joueur") as Node3D
 	var camera := root.get_camera_3d()
