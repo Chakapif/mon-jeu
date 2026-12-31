@@ -2061,6 +2061,16 @@ func _sur_une_autre_carte() -> bool:
 	return _scene != null and is_instance_valid(_scene) and _scene.scene_file_path != str(Cartes.CARTES["essai"]["scene"])
 
 
+## Les étapes en chemin faites pour de vrai (outils/pilote_choses.gd).
+var _choses_en_chemin = null
+
+
+func _choses():
+	if _choses_en_chemin == null:
+		_choses_en_chemin = load("res://outils/pilote_choses.gd").new(self)
+	return _choses_en_chemin
+
+
 ## Le coffre de l'aube (grand_siege/coffre_de_l_aube.gd) : il y va, F, un clic sur une pièce (l'arbalète si
 ## elle y est, sinon la première), « Prendre ». Comme un joueur : les boutons de la fenêtre.
 func _coffre_de_l_aube(der, cle: String) -> String:
@@ -2301,6 +2311,11 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
 		if not await _manger_s_il_faut():
 			await _se_reposer()
+	if _traversee != "" and _choses().sait(cle):
+		if await _choses().faire(der, etape, cle):
+			return "chose en chemin : faite"
+		if _fini_sur_mort or not _heros_la():
+			return "chose en chemin : interrompue"
 	var par_module := await _jouer_le_module(der, etape, cle)
 	if par_module != "":
 		_noter(par_module)
