@@ -64,6 +64,10 @@ func _jouer() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("etape="):
 			etape = a.substr(6)
+		if a.begins_with("limite_s="):
+			_fin_ms = Time.get_ticks_msec() + int(float(a.substr(9)) * 1000.0)
+		if a.begins_with("style="):
+			_style = a.substr(6)
 	var debug := root.get_node_or_null("Debug")
 	if debug != null and debug.has_signal("ligne_notee"):
 		debug.ligne_notee.connect(func(l: String) -> void:
@@ -92,6 +96,10 @@ func _jouer() -> void:
 				await _vague2()
 			"gros":
 				await _gros()
+			"moyen":
+				await _moyen()
+			"facon":
+				await _au_banc_des_facons()
 			"images":
 				await _images_de_l_histoire()
 	noter("FIN étape %s : %s" % [etape, "PASSE" if _echecs == 0 else "%d échec(s)" % _echecs])
@@ -482,7 +490,9 @@ func _cartes() -> void:
 # ---------- la chaîne de l'histoire ----------
 
 const PAR_ETAPE_S := 25.0
-var _seul_geste := ""  # non vide : le seul geste lancé (avec l'attaque automatique)
+var _fin_ms := 1 << 62  # « limite_s=N » : tout s'arrête là, le bilan écrit
+var _seul_geste := ""
+var _style := "moyen"  # « style=applique » : les gros joués par le pilote de leur test, qui sait la règle  # non vide : le seul geste lancé (avec l'attaque automatique)
 var _secours_dit := ""  # l'étape dont le repère de secours est déjà dit
 
 
@@ -517,11 +527,20 @@ func _chaine() -> void:
 						d.finir_etape(str(d.etape_en_cours().get("id", "")))
 						await _images(5)
 			noter("CHAÎNE pilote : reprise à la quête %s, ce qui précède fait d'office ; %s" % [a.substr(7), _histoire()])
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("matos="):
+					await _equiper(b.substr(6), d, "CHAÎNE pilote")
 	var finies := 0          # quêtes finies sans rien forcer, à la suite
 	var premier_blocage := ""
 	var forcees: Array[String] = []
 	var derniere := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("limite_s="):
+			_fin_ms = Time.get_ticks_msec() + int(float(a.substr(9)) * 1000.0)
 	for garde in 200:
+		if Time.get_ticks_msec() >= _fin_ms:
+			noter("CHAÎNE limite de temps atteinte, sur %s" % d.cle_de_l_etape())
+			break
 		var q: Dictionary = d.quete_en_cours()
 		var e: Dictionary = d.etape_en_cours()
 		if q.is_empty() or e.is_empty() or int(q.get("numero", 0)) > jusqu_a:
@@ -595,7 +614,7 @@ func _faire_l_etape(h: Node, d, e: Dictionary) -> String:
 	var cle: String = d.cle_de_l_etape()
 	var fin := Time.get_ticks_msec() + int(PAR_ETAPE_S * 1000)
 	var dit := ""
-	while Time.get_ticks_msec() < fin and d.cle_de_l_etape() == cle:
+	while Time.get_ticks_msec() < mini(fin, _fin_ms) and d.cle_de_l_etape() == cle:
 		var reperes: Array = h.reperes_de_secours() if h.has_method("reperes_de_secours") else []
 		var type := str(e.get("type", ""))
 		if cle == "14_vorndrak/vorndrak" and get_first_node_in_group("duel_dragons") != null:
@@ -700,7 +719,7 @@ func _courir_vers(cible: Vector3, d, cle: String, max_s := 90.0) -> String:
 	var t_avant := 0.0
 	var dit := ""
 	_cle_tenue(KEY_W, true)
-	while t < max_s and d.cle_de_l_etape() == cle:
+	while t < max_s and d.cle_de_l_etape() == cle and Time.get_ticks_msec() < _fin_ms:
 		await physics_frame
 		if paused:
 			continue
@@ -724,9 +743,77 @@ func _courir_vers(cible: Vector3, d, cle: String, max_s := 90.0) -> String:
 	return dit
 
 
+func _noeud_au_script(depuis: Node, fin: String) -> Node:
+	var sc: Script = depuis.get_script()
+	if sc != null and sc.resource_path.ends_with(fin):
+		return depuis
+	for c in depuis.get_children():
+		var n := _noeud_au_script(c, fin)
+		if n != null:
+			return n
+	return null
+
+
+## Les gros, joués par le pilote de leur test (celui qui sait la règle) : les orages avec
+## les lances, Garm autour des pierres, le roi du tumulus avec la couronne sur un tombeau.
+func _avec_le_pilote_du_test(d, e: Dictionary, cle: String) -> String:
+	var heros := _heros() as CharacterBody3D
+	var perso = root.get_node("Joueur").personnage
+	var lieu := Vector3(float(e["lieu"][0]), float(e["lieu"][1]), float(e["lieu"][2]))
+	var LieuVivant: GDScript = load("res://scripts/lieux/lieu_vivant.gd")
+	var quoi := "garm" if cle.ends_with("/garm") else str(e.get("cible", ""))
+	if heros_loin_de(lieu, 50.0):
+		await _poser_le_heros(_sol_a(lieu + Vector3(40, 0, 0)))
+	await _courir_vers(lieu, d, cle, 40.0)
+	var pilote = null
+	var t := 0.0
+	var dit_a := -10.0
+	while d.cle_de_l_etape() == cle and t < 300.0 and Time.get_ticks_msec() < _fin_ms and perso.est_vivant():
+		await physics_frame
+		if paused:
+			continue
+		var dt := 1.0 / float(Engine.physics_ticks_per_second)
+		t += dt
+		if pilote == null:
+			match quoi:
+				"gardien_orages":
+					var l: Node3D = LieuVivant.trouver(self, "orages")
+					if l != null:
+						pilote = load("res://scripts/lieux/orages/pilote_orages.gd").new(heros, l, "lances")
+				"roi_du_tumulus":
+					var l: Node3D = LieuVivant.trouver(self, "tumulus")
+					if l != null:
+						pilote = load("res://scripts/lieux/tumulus/pilote_tumulus.gd").new(heros, l)
+				"garm":
+					var cour := _noeud_au_script(current_scene, "cour_de_garm.gd") if current_scene != null else null
+					if cour != null and cour.get("combat") != null and is_instance_valid(cour.combat.get("garm")):
+						pilote = load("res://scripts/mondes/garm/pilote_garm.gd").new(heros, cour, cour.combat.garm, "tours")
+			if pilote != null:
+				noter("CHAÎNE   %s : le pilote de son test prend la main, en %s" % [quoi, heros.global_position.snapped(Vector3.ONE * 0.1)])
+			elif t - dit_a >= 15.0:
+				dit_a = t
+				noter("CHAÎNE   %s : pas encore de quoi le jouer (lieu ou cour absents), héros en %s" % [quoi, heros.global_position.snapped(Vector3.ONE * 0.1)])
+			continue
+		if quoi == "roi_du_tumulus":
+			pilote.jouer()
+		else:
+			pilote.jouer(dt)
+	if pilote != null:
+		if quoi == "roi_du_tumulus":
+			pilote.lacher_tout()
+		else:
+			pilote.tout_relacher()
+	var fin := "%s en %.0f s de jeu, vie %d/%d" % ["gagné" if d.cle_de_l_etape() != cle else ("mort" if not perso.est_vivant() else "pas fini"),
+		t, perso.obtenir_pv(), perso.obtenir_pv_max()]
+	noter("CHAÎNE   %s, pilote du test : %s" % [quoi, fin])
+	return "" if d.cle_de_l_etape() != cle else "pilote du test : " + fin
+
+
 ## Une étape jouée sur place : il y entre en courant, puis se bat avec ce qu'il a
 ## (immortel) ou reste là, jusqu'à ce que le jeu change d'étape.
 func _jouer_au_lieu(d, e: Dictionary, cle: String) -> String:
+	if _style == "applique" and (str(e.get("cible", "")) in ["gardien_orages", "roi_du_tumulus"] or cle.ends_with("/garm")):
+		return await _avec_le_pilote_du_test(d, e, cle)
 	var lieu := Vector3(float(e["lieu"][0]), float(e["lieu"][1]), float(e["lieu"][2]))
 	var rayon := float(e.get("rayon_m", 20.0))
 	if heros_loin_de(lieu, rayon + 30.0):
@@ -738,6 +825,9 @@ func _jouer_au_lieu(d, e: Dictionary, cle: String) -> String:
 		return ""
 	if dit != "":
 		noter("CHAÎNE   en y allant : %s" % dit)
+	if heros_loin_de(lieu, maxf(rayon * 0.8, 8.0)) and d.cle_de_l_etape() == cle:
+		noter("CHAÎNE   pas arrivé à pied : posé au bord du lieu (le chemin de la carte ne l'y mène pas)")
+		await _poser_le_heros(_sol_a(lieu + Vector3(minf(rayon * 0.5, 10.0), 0, 0)))
 	var trace := str(e.get("trace", ""))
 	var grands: Array = []
 	if trace.contains("boss") or str(e.get("cible", "")).contains("boss"):
@@ -778,7 +868,7 @@ func _vorndrak(d, cle: String) -> String:
 	var en_l_air := false
 	var dit_a := -10.0
 	noter("CHAÎNE   Vorndrak : le pilote des dragons (tests) prend la main ; tremplins sur la carte : %d" % get_nodes_in_group("tremplin").size())
-	while d.cle_de_l_etape() == cle and t < 600.0:
+	while d.cle_de_l_etape() == cle and t < 600.0 and Time.get_ticks_msec() < _fin_ms:
 		await physics_frame
 		if paused:
 			continue
@@ -1383,6 +1473,251 @@ func _vague2() -> void:
 		"TENUE" if r["tenue"] else "PERDUE", r["duree"], r["tues"], r["pv"], r["pv_max"], r["potions"], r["cause"], _histoire()])
 
 
+# ---------- Le joueur moyen : quête 1 puis la vague de la quête 2 ----------
+
+## Partie neuve, héros mortel, ni soin ni aide. Il sort l'arc du sac, recule en tirant, fait
+## un pas de côté quand un coup s'annonce, prend les squelettes un par un (le plus proche),
+## lance ce que sa barre a de prêt, et place ses points de talent dès qu'il les gagne.
+## Les déplacements : les vraies touches (W, S, pas de côté), le cap tourné comme à la souris.
+## Entre les deux quêtes seulement, il est posé à l'orée puis à la porte.
+func _moyen() -> void:
+	var n := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("essai="):
+			n = int(a.substr(6))
+	var nom := "MOYEN essai %d" % n
+	var cartes: Dictionary = load("res://scripts/cartes.gd").CARTES
+	var essai := String(cartes["essai"]["scene"])
+	(load("res://scripts/horloge_du_monde.gd") as GDScript).set("imposee", 1)
+	await cliquer(_bouton_de_carte("essai"), "Carte d'essai")
+	if not await attendre_scene(essai):
+		noter("%s : la carte ne s'ouvre pas" % nom)
+		return
+	await _secondes(2.0)
+	var h := root.get_node_or_null("Histoire")
+	var d = h.deroulement
+	var joueur := root.get_node("Joueur")
+	var perso = joueur.personnage
+	var Butin: GDScript = load("res://scripts/butin.gd")
+	for c in joueur.inventaire.cases():
+		var cle_o := str(c.get("cle", c.get("id", "")))
+		if str(Butin.objet_possede(cle_o)["id"]) == "arc":
+			perso.equipement.equiper_objet("arme", cle_o)
+	noter("%s : départ ; niveau %d, vie %d/%d, arme en main %s, gestes à la barre : %s" % [nom, perso.obtenir_niveau(),
+		perso.obtenir_pv(), perso.obtenir_pv_max(), perso.equipement.obtenir("arme"), _barre()])
+	# Quête 1 : Maëlle, puis les squelettes de l'orée.
+	for garde in 3:
+		if str(d.etape_en_cours().get("id", "")) != "reveil":
+			break
+		var L := _pnjs_de([_pnj_de_qui("maelle")])
+		if L.is_empty():
+			break
+		await _poser_le_heros((L[0] as Node3D).global_position + Vector3(1.5, 0, 0))
+		h.replique(_pnj_de_qui("maelle"), false)
+		await _secondes(1.0)
+	await _poser_le_heros(OS_QUETE_1 + Vector3(16, 0, 0))
+	var r := await _combat_moyen(d, d.cle_de_l_etape(), OS_QUETE_1, 40.0, false)
+	noter("%s : QUÊTE 1 %s ; %s ; niveau %d, vie %d/%d, points mis %d, restants %d" % [nom, "PASSÉE" if r["passe"] else "PERDUE",
+		r["cause"], perso.obtenir_niveau(), perso.obtenir_pv(), perso.obtenir_pv_max(), joueur.talents.points_mis(), joueur.talents.points_restants()])
+	if not r["passe"]:
+		_bilan_moyen(nom, "quête 1", r)
+		return
+	# Quête 2 : la porte (la quête 1 rendue, la route faite), une porte fermée, la vague.
+	for garde in 10:
+		if str(d.etape_en_cours().get("id", "")) in ["portes", "vague"] or int(d.quete_en_cours().get("numero", 0)) != 2:
+			break
+		await _poser_le_heros(PORTE_QUETE_2)
+		await _secondes(2.0)
+	if str(d.etape_en_cours().get("id", "")) == "portes":
+		await _fermer_une_porte()
+		await _secondes(2.0)
+	noter("%s : avant la vague, %s" % [nom, _histoire()])
+	r = await _combat_moyen(d, d.cle_de_l_etape(), PORTE_QUETE_2, 80.0, true)
+	noter("%s : VAGUE 2 %s ; %s" % [nom, "PASSÉE" if r["passe"] else "PERDUE", r["cause"]])
+	_bilan_moyen(nom, "vague de la quête 2", r)
+
+
+func _bilan_moyen(nom: String, ou: String, r: Dictionary) -> void:
+	var joueur := root.get_node("Joueur")
+	var perso = joueur.personnage
+	var mis: Array[String] = []
+	for t in joueur.talents.talents():
+		var id := str(t.get("id", ""))
+		if joueur.talents.rang(id) > 0:
+			mis.append(id)
+	noter("%s : FIN %s, %s ; niveau %d, vie %d/%d ; points mis %d (%s), restants %d ; barre : %s ; %d esquives, %d coups lancés" % [nom,
+		"vivant" if perso.est_vivant() else "MORT à la " + ou, r["cause"], perso.obtenir_niveau(), perso.obtenir_pv(), perso.obtenir_pv_max(),
+		joueur.talents.points_mis(), ", ".join(PackedStringArray(mis)), joueur.talents.points_restants(), _barre(), r["esquives"], r["gestes"]])
+
+
+func _barre() -> String:
+	var combat: Node = _heros().get_node_or_null("CombatJoueur") if _heros() != null else null
+	var L: Array[String] = []
+	if combat != null and combat.get("pouvoirs") != null and combat.pouvoirs.has_method("barre"):
+		for c in combat.pouvoirs.barre():
+			L.append(str(c))
+	return ", ".join(PackedStringArray(L)) if not L.is_empty() else "?"
+
+
+func _touche_de(action: String) -> Key:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return (ev as InputEventKey).physical_keycode if (ev as InputEventKey).physical_keycode != 0 else (ev as InputEventKey).keycode
+	return KEY_NONE
+
+
+func _placer_les_points() -> void:
+	var talents = root.get_node("Joueur").talents
+	for garde in 10:
+		if talents.points_restants() <= 0:
+			return
+		var choix := ""
+		for t in talents.talents():
+			var id := str(t.get("id", ""))
+			if talents.refus(id) == "" and (choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque")):
+				choix = id
+		if choix == "" or not talents.mettre(choix):
+			return
+		noter("MOYEN   point placé : %s%s" % [choix, " (débloque %s)" % talents.talent(choix)["debloque"] if talents.talent(choix).has("debloque") else ""])
+
+
+func _combat_moyen(d, cle: String, centre: Vector3, rayon: float, vague: bool) -> Dictionary:
+	var heros := _heros() as CharacterBody3D
+	var perso = root.get_node("Joueur").personnage
+	var combat: Node = heros.get_node("CombatJoueur")
+	var ciblage: Node = heros.get_node_or_null("Ciblage")
+	var r := {"passe": false, "cause": "?", "esquives": 0, "gestes": 0, "tues": 0}
+	var touches := {"avancer": _touche_de("avancer"), "reculer": _touche_de("reculer"),
+		"gauche": _touche_de("pas_gauche"), "droite": _touche_de("pas_droite")}
+	var tenue := ""
+	var t := 0.0
+	var debut := _journal.size()
+	var lu := debut
+	var esquive := 0.0
+	var cote := "gauche"
+	var engagee: Node3D = null
+	var points_t := 0.0
+	var vus := {}
+	while t < 300.0 and Time.get_ticks_msec() < _fin_ms:
+		await physics_frame
+		if paused:
+			continue
+		var dt := 1.0 / float(Engine.physics_ticks_per_second)
+		t += dt
+		if not perso.est_vivant():
+			var der: Array[String] = []
+			for l in _journal.slice(debut):
+				if l.contains("[combat]") and (l.contains("touché") or l.contains("mort")):
+					der.append(l.left(100))
+			r["cause"] = "mort après %.0f s : %s" % [t, " | ".join(PackedStringArray(der.slice(-2)))]
+			break
+		if d.cle_de_l_etape() != cle:
+			r["passe"] = true
+			r["cause"] = "étape finie (%s) en %.0f s" % [d.cle_de_l_etape(), t]
+			break
+		if vague:
+			var finie := false
+			for l in _journal.slice(debut):
+				if l.begins_with("[vagues] vague ") and (l.contains(" finie") or l.contains(" repoussée")):
+					finie = true
+			if finie:
+				r["passe"] = true
+				r["cause"] = "vague finie en %.0f s" % t
+				break
+		points_t += dt
+		if points_t >= 1.0:
+			points_t = 0.0
+			_placer_les_points()
+		var ennemis := _ennemis_de_la_vague(centre, rayon)
+		for e in ennemis:
+			vus[e] = true
+		var cible: Node3D = null
+		for e in ennemis:
+			if cible == null or (e as Node3D).global_position.distance_to(heros.global_position) < cible.global_position.distance_to(heros.global_position):
+				cible = e
+		# Un coup qui s'annonce, près de lui : un pas de côté.
+		while lu < _journal.size():
+			var l: String = _journal[lu]
+			lu += 1
+			if l.begins_with("[combat]") and l.ends_with(": annoncé") and cible != null and cible.global_position.distance_to(heros.global_position) < 9.0:
+				esquive = 0.8
+				cote = "droite" if cote == "gauche" else "gauche"
+				r["esquives"] += 1
+		var voulue := ""
+		if cible == null:
+			var vers_c := (centre - heros.global_position) * Vector3(1, 0, 1)
+			if vers_c.length() > 4.0:
+				heros.tourner(wrapf(atan2(vers_c.x, vers_c.z) - float(heros.get("cap")), -PI, PI))
+				voulue = "avancer"
+		else:
+			var vers := (cible.global_position - heros.global_position) * Vector3(1, 0, 1)
+			heros.tourner(wrapf(atan2(vers.x, vers.z) - float(heros.get("cap")), -PI, PI))
+			if cible != engagee and ciblage != null:
+				engagee = cible
+				ciblage.attaquer(cible)
+			if esquive > 0.0:
+				esquive -= dt
+				voulue = cote
+			elif vers.length() < 6.0:
+				voulue = "reculer"
+			elif vers.length() > 13.0:
+				voulue = "avancer"
+			if not combat.en_action():
+				for i in 9:
+					if combat.lancer_case(i):
+						r["gestes"] += 1
+						break
+		if voulue != tenue:
+			if tenue != "":
+				_cle_tenue(touches[tenue], false)
+			if voulue != "":
+				_cle_tenue(touches[voulue], true)
+			tenue = voulue
+	if tenue != "":
+		_cle_tenue(touches[tenue], false)
+	if r["cause"] == "?":
+		r["cause"] = "pas fini en %.0f s" % t
+	for e in vus:
+		if not is_instance_valid(e) or (e.has_method("est_vivant") and not e.est_vivant()):
+			r["tues"] += 1
+	r["cause"] += ", %d tués" % r["tues"]
+	return r
+
+
+## L'équipement du héros. « faible » : tout retiré, une épée commune de niveau 9. « pieces » :
+## ce qu'il porte déjà reste, et chaque pièce des quêtes finies (elles ont un niveau dans leur
+## clé, pas les objets de la partie neuve) va à sa place. Les deux : l'attaque automatique et
+## le coup puissant seulement, comme le joueur de la pré-alpha.
+func _equiper(matos: String, d, nom: String) -> void:
+	if not matos in ["faible", "pieces"]:
+		return
+	var perso = root.get_node("Joueur").personnage
+	var Butin: GDScript = load("res://scripts/butin.gd")
+	var Cat: GDScript = load("res://scripts/bdd/catalogue.gd")
+	_seul_geste = "coup_puissant"
+	if matos == "faible":
+		for emp in perso.equipement.portes().keys():
+			perso.equipement.retirer_objet(emp)
+		perso.equipement.equiper_objet("arme", Butin.cle("epee", Butin.RARETE_COMMUNE, 9))
+		noter("%s : équipement faible, épée commune de niveau 9 seule" % nom)
+		return
+	var Pieces: GDScript = load("res://scripts/pieces_des_quetes.gd")
+	Pieces.rattraper(root.get_node("Joueur"), d)
+	var mises: Array[String] = []
+	for c in root.get_node("Joueur").inventaire.cases():
+		var cle_o := str(c.get("cle", c.get("id", "")))
+		if cle_o == "" or Butin.objet_possede(cle_o).get("niveau") == null:
+			continue
+		var emp := str(Cat.obtenir_objet(str(Butin.objet_possede(cle_o)["id"])).get("emplacement", ""))
+		if emp != "" and perso.equipement.equiper_objet(emp, cle_o):
+			mises.append("%s=%s" % [emp, cle_o])
+	if perso.equipement.obtenir("arme") == "":
+		perso.equipement.equiper_objet("arme", Butin.cle("epee", Butin.RARETE_COMMUNE, 9))
+		mises.append("arme=épée commune 9 (pas de pièce d'arme)")
+	noter("%s : pièces mises : %s ; reçues : %s ; porté : %s" % [nom, ", ".join(PackedStringArray(mises)),
+		Pieces.recues(root.get_node("Joueur")), perso.equipement.portes()])
+
+
 ## Un gros ennemi des quêtes 7 à 11, sans /kill ni coup forcé, héros MORTEL, avec ce
 ## qu'un joueur a sur lui à ce moment (preparer(quete) : niveau de la fiche, récompenses
 ## d'avant). Arguments : quete=N pas=<id de l'étape> essai=<n>. Un lancement par essai.
@@ -1421,28 +1756,7 @@ func _gros() -> void:
 	var perso = root.get_node("Joueur").personnage
 	var Butin: GDScript = load("res://scripts/butin.gd")
 	var Cat: GDScript = load("res://scripts/bdd/catalogue.gd")
-	if matos in ["faible", "pieces"]:
-		# Comme le joueur de ce soir : l'attaque automatique et le coup puissant, rien d'autre.
-		_seul_geste = "coup_puissant"
-		for emp in perso.equipement.portes().keys():
-			perso.equipement.retirer_objet(emp)
-	if matos == "faible":
-		perso.equipement.equiper_objet("arme", Butin.cle("epee", Butin.RARETE_COMMUNE, 9))
-	elif matos == "pieces":
-		var Pieces: GDScript = load("res://scripts/pieces_des_quetes.gd")
-		Pieces.rattraper(root.get_node("Joueur"), d)
-		var mises: Array[String] = []
-		for c in root.get_node("Joueur").inventaire.cases():
-			var cle_o := str(c.get("cle", c.get("id", "")))
-			if cle_o == "":
-				continue
-			var emp := str(Cat.obtenir_objet(str(Butin.objet_possede(cle_o)["id"])).get("emplacement", ""))
-			if emp != "" and perso.equipement.obtenir(emp) == "" and perso.equipement.equiper_objet(emp, cle_o):
-				mises.append("%s=%s" % [emp, cle_o])
-		if perso.equipement.obtenir("arme") == "":
-			perso.equipement.equiper_objet("arme", Butin.cle("epee", Butin.RARETE_COMMUNE, 9))
-			mises.append("arme=épée commune 9 (pas de pièce d'arme)")
-		noter("%s : pièces mises : %s ; reçues : %s" % [nom, ", ".join(PackedStringArray(mises)), Pieces.recues(root.get_node("Joueur"))])
+	await _equiper(matos, d, nom)
 	await _images(10)
 	var e: Dictionary = d.etape_en_cours()
 	var cle: String = d.cle_de_l_etape()
@@ -1484,6 +1798,7 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 	var en_pause := 0.0
 	var pause_dite := -1
 	var engagee_sur: Node3D = null
+	var sans_personne := 0.0
 	if heros == null or combat == null:
 		r["cause"] = "pas de héros ou pas de CombatJoueur"
 		return r
@@ -1491,7 +1806,7 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 	var t := 0.0
 	var vus_vivants := {}
 	var lancee := false
-	while t < VAGUE_MAX_S:
+	while t < VAGUE_MAX_S and Time.get_ticks_msec() < _fin_ms:
 		await physics_frame
 		var dt := 1.0 / float(Engine.physics_ticks_per_second)
 		if paused:  # le jeu arrêté (un menu, une fenêtre) : ce temps-là ne compte pas
@@ -1529,7 +1844,12 @@ func _jouer_la_vague(d = null, cle := "", centre := PORTE_QUETE_2, gestes := tru
 			if l.begins_with("[vagues] vague ") and (l.contains(" finie") or l.contains(" repoussée")):
 				finie = true
 				break
-		if lancee and (finie or ennemis.is_empty()) and grands.is_empty():
+		if ennemis.is_empty():
+			sans_personne += dt
+		else:
+			sans_personne = 0.0
+		# Pour une étape (d donné), personne autour ne suffit pas : il reste 20 s au milieu.
+		if lancee and (finie or ennemis.is_empty() and (d == null or sans_personne > 20.0)) and grands.is_empty():
 			r["tenue"] = true
 			r["cause"] = "vague finie" if finie else "plus personne"
 			break
@@ -1667,3 +1987,178 @@ func _images_de_l_histoire() -> void:
 	if premiere != null:
 		await _photo("q2_torche.jpg", premiere.global_position, 4.0, 1.6)
 	await _photo("q2_nuit_cour.jpg", Vector3(88, 0, 4), 16.0, 6.0, Vector3(-1, 0, -0.6))
+
+
+# --- Le banc des façons (outils/facons_pilote/) : les mêmes appels que pilote_alpha.gd ---------
+## etape=facon facon=arc|tisseombre essai=N : quête 1 (Maëlle, l'orée), puis la vague de la
+## quête 2, la façon seule au combat (vraies touches, vrais clics). Mortel : une mort finit l'essai.
+
+var _joueur: CharacterBody3D
+var _pivot: Node3D
+var _camera: Camera3D
+var _scene: Node
+var _joueur_commun: Node
+var _temps := 0.0
+var _fini_sur_mort := false
+
+
+func _noter(t: String) -> void:
+	noter(t)
+
+
+func _personnage():
+	return _joueur_commun.personnage
+
+
+func _touche(code: Key, bas: bool) -> void:
+	_cle_tenue(code, bas)
+
+
+func _appuyer(code: Key) -> void:
+	_cle_tenue(code, true)
+	await process_frame
+	_cle_tenue(code, false)
+	await process_frame
+	await process_frame
+
+
+func _souris_banc(ou: Vector2, bouton := MOUSE_BUTTON_NONE, enfonce := false) -> void:
+	if bouton == MOUSE_BUTTON_NONE:
+		var m := InputEventMouseMotion.new()
+		m.position = ou
+		root.push_input(m, true)
+		return
+	var c := InputEventMouseButton.new()
+	c.button_index = bouton
+	c.position = ou
+	c.pressed = enfonce
+	root.push_input(c, true)
+
+
+func _clic(ou: Vector2, bouton: MouseButton) -> void:
+	_souris_banc(ou)
+	await process_frame
+	await process_frame
+	_souris_banc(ou, bouton, true)
+	await process_frame
+	_souris_banc(ou, bouton, false)
+	await process_frame
+	await process_frame
+
+
+func _attendre(s: float) -> void:
+	for i in ceili(s * 60):
+		await physics_frame
+	_temps += s
+
+
+func _distance(c: Node3D) -> float:
+	if not is_instance_valid(c) or _joueur == null or not is_instance_valid(_joueur):
+		return INF
+	var v := c.global_position - _joueur.global_position
+	return Vector2(v.x, v.z).length()
+
+
+func _ennemi_proche(rayon: float) -> Node3D:
+	var meilleur: Node3D = null
+	for e in get_nodes_in_group("ennemis"):
+		var sc: Script = e.get_script()
+		if e is Node3D and e.has_method("est_vivant") and e.est_vivant() and _distance(e) < rayon \
+				and not (sc != null and sc.resource_path.ends_with("/mannequin.gd")) \
+				and (meilleur == null or _distance(e) < _distance(meilleur)):
+			meilleur = e
+	return meilleur
+
+
+func _au_banc_des_facons() -> void:
+	var n := 1
+	var quelle := "arc"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("essai="):
+			n = int(a.substr(6))
+		elif a.begins_with("facon="):
+			quelle = a.substr(6)
+	var nom := "BANC %s essai %d" % [quelle, n]
+	var cartes: Dictionary = load("res://scripts/cartes.gd").CARTES
+	(load("res://scripts/horloge_du_monde.gd") as GDScript).set("imposee", 1)
+	await cliquer(_bouton_de_carte("essai"), "Carte d'essai")
+	if not await attendre_scene(String(cartes["essai"]["scene"])):
+		noter("%s : la carte ne s'ouvre pas" % nom)
+		return
+	await _secondes(2.0)
+	_scene = current_scene
+	_joueur = _scene.get_node("Player")
+	_pivot = _joueur.get_node("CameraPivot")
+	_camera = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D/Camera3D")
+	_joueur_commun = root.get_node("Joueur")
+	var h := root.get_node_or_null("Histoire")
+	var d = h.deroulement
+	var facon = load("res://outils/facons_pilote/%s.gd" % quelle).new(self)
+	await facon.au_depart()
+	noter("%s : départ ; niveau %d, vie %d/%d, arme « %s », barre %s" % [nom, _personnage().obtenir_niveau(),
+		_personnage().obtenir_pv(), _personnage().obtenir_pv_max(), _personnage().equipement.obtenir("arme"), facon._barre()])
+	for garde in 3:
+		if str(d.etape_en_cours().get("id", "")) != "reveil":
+			break
+		var L := _pnjs_de([_pnj_de_qui("maelle")])
+		if L.is_empty():
+			break
+		await _poser_le_heros((L[0] as Node3D).global_position + Vector3(1.5, 0, 0))
+		h.replique(_pnj_de_qui("maelle"), false)
+		await _secondes(1.0)
+	await _poser_le_heros(OS_QUETE_1 + Vector3(16, 0, 0))
+	var r := await _combat_de_facon(facon, d, OS_QUETE_1, false)
+	noter("%s : QUÊTE 1 %s ; %s" % [nom, "PASSÉE" if r["passe"] else "PERDUE", r["cause"]])
+	if r["passe"]:
+		for garde in 10:
+			if str(d.etape_en_cours().get("id", "")) in ["portes", "vague"] or int(d.quete_en_cours().get("numero", 0)) != 2:
+				break
+			await _poser_le_heros(PORTE_QUETE_2)
+			await _secondes(2.0)
+		if str(d.etape_en_cours().get("id", "")) == "portes":
+			await _fermer_une_porte()
+			await _secondes(2.0)
+		r = await _combat_de_facon(facon, d, PORTE_QUETE_2, true)
+		noter("%s : VAGUE 2 %s ; %s" % [nom, "PASSÉE" if r["passe"] else "PERDUE", r["cause"]])
+	facon.relacher()
+	var t := _scene.get_node_or_null("FaconsDeJouer/Tisseombre")
+	var combat: Node = _joueur.get_node_or_null("CombatJoueur") if is_instance_valid(_joueur) else null
+	noter("%s : FIN %s ; niveau %d, vie %d/%d ; points mis %d, restants %d ; Tisseombre éveillé %s ; barre %s ; aides %s" % [nom,
+		"vivant" if _personnage().est_vivant() else "MORT", _personnage().obtenir_niveau(), _personnage().obtenir_pv(),
+		_personnage().obtenir_pv_max(), _joueur_commun.talents.points_mis(), _joueur_commun.talents.points_restants(),
+		"oui" if t != null and combat != null and combat.get("facon") == t else "non", facon._barre(),
+		"aucune" if facon.aides.is_empty() else ", ".join(facon.aides)])
+
+
+func _combat_de_facon(facon, d, centre: Vector3, vague: bool) -> Dictionary:
+	var cle: String = d.cle_de_l_etape()
+	var debut := _journal.size()
+	var t0 := _temps
+	var vide := 0.0
+	while _temps - t0 < 300.0 and Time.get_ticks_msec() < _fin_ms:
+		if not _personnage().est_vivant():
+			return {"passe": false, "cause": "mort après %.0f s : %s" % [_temps - t0, " | ".join(PackedStringArray(_journal.slice(debut).filter(
+				func(l: String) -> bool: return l.contains("[combat]") and l.contains("touché")).slice(-2)))]}
+		if d.cle_de_l_etape() != cle:
+			return {"passe": true, "cause": "étape finie (%s) en %.0f s" % [d.cle_de_l_etape(), _temps - t0]}
+		if vague and _journal.slice(debut).any(func(l: String) -> bool:
+				return l.begins_with("[vagues] vague ") and (l.contains(" finie") or l.contains(" repoussée"))):
+			return {"passe": true, "cause": "vague finie en %.0f s" % (_temps - t0)}
+		var cible := _ennemi_proche(40.0 if not vague else 80.0)
+		if cible == null:
+			vide += 1.0
+			var vers := (centre - _joueur.global_position) * Vector3(1, 0, 1)
+			if vers.length() > 4.0:
+				_pivot.rotation.y = atan2(-vers.x, -vers.z)
+				_pivot.aligner_le_heros()
+				facon._tenir("avancer")
+			else:
+				facon._tenir("")
+				await facon.apres_combat()
+			await _attendre(1.0)
+			continue
+		vide = 0.0
+		await facon.combattre(cible, 60.0)
+		if _ennemi_proche(15.0) == null:
+			await facon.apres_combat()
+	return {"passe": false, "cause": "pas fini en %.0f s" % (_temps - t0)}
