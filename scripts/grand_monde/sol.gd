@@ -1,0 +1,92 @@
+extends RefCounted
+## =============================================================================
+## sol.gd — Le sol plat et le bord du grand monde, tirés du côté de la carte
+## =============================================================================
+## Une seule valeur, « cote_m » de data/grand_monde/grand_monde.json, donne tout : le sol, sa
+## collision, le bord (murs et voile), la bande sombre et le quadrillage du shader. Appelé par
+## grand_monde.gd avant tout _ready : Terrain/Sol existe pour la longue-vue (longue_vue.gd).
+##
+## Le sol est une seule pièce : un pavé de collision et un plan de 8 km. En simple précision, un
+## point à 4 096 m du centre est juste au millimètre près (2 puissance -11 m, environ 0,5 mm) :
+## aucun découpage n'est nécessaire pour la collision ni pour l'affichage, et une seule pièce
+## n'a aucune couture où buter. Le plan est quand même coupé en carrés d'environ CARRE_M pour
+## l'éclairage et la précision du dessin : de très grands triangles se dessinent mal de près.
+
+const Calques := preload("res://scripts/calques.gd")
+const SHADER := preload("res://scripts/grand_monde/sol.gdshader")
+const CARRE_M := 128.0
+const EPAISSEUR_SOL_M := 2.0
+const EPAISSEUR_MUR_M := 2.0
+
+
+static func construire(carte: Node3D, fiche: Dictionary) -> void:
+	var cote: float = fiche["cote_m"]
+	var demi := cote / 2.0
+	var terrain := Node3D.new()
+	terrain.name = "Terrain"
+	carte.add_child(terrain)
+	var sol := StaticBody3D.new()
+	sol.name = "Sol"
+	sol.collision_layer = Calques.DECOR
+	terrain.add_child(sol)
+
+	var matiere := ShaderMaterial.new()
+	matiere.shader = SHADER
+	matiere.set_shader_parameter("demi_cote", demi)
+	matiere.set_shader_parameter("pas", float(fiche["quadrillage"]["pas_m"]))
+	matiere.set_shader_parameter("largeur", float(fiche["quadrillage"]["largeur_m"]))
+	var plan := PlaneMesh.new()
+	plan.size = Vector2(cote, cote)
+	plan.subdivide_width = maxi(roundi(cote / CARRE_M) - 1, 0)
+	plan.subdivide_depth = plan.subdivide_width
+	plan.material = matiere
+	var dessin := MeshInstance3D.new()
+	dessin.name = "Mesh"
+	dessin.mesh = plan
+	sol.add_child(dessin)
+
+	var pave := BoxShape3D.new()
+	pave.size = Vector3(cote, EPAISSEUR_SOL_M, cote)
+	var collision := CollisionShape3D.new()
+	collision.name = "Collision"
+	collision.shape = pave
+	collision.position.y = -EPAISSEUR_SOL_M / 2.0
+	sol.add_child(collision)
+	_poser_le_bord(carte, cote, fiche["bord"])
+
+
+# Quatre murs qui arrêtent tout jusqu'à « hauteur_m », et un voile visible plus bas.
+static func _poser_le_bord(carte: Node3D, cote: float, bord: Dictionary) -> void:
+	var demi := cote / 2.0
+	var haut: float = bord["hauteur_m"]
+	var visible: float = bord["hauteur_visible_m"]
+	var limite := StaticBody3D.new()
+	limite.name = "Limite"
+	limite.collision_layer = Calques.DECOR
+	carte.add_child(limite)
+	var voile := StandardMaterial3D.new()
+	voile.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	voile.cull_mode = BaseMaterial3D.CULL_DISABLED
+	voile.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	voile.albedo_color = Color(0.62, 0.72, 0.92, 0.22)
+	var ecart := demi + EPAISSEUR_MUR_M / 2.0
+	for cote_nom: Array in [["Nord", Vector3(0, 0, -1)], ["Sud", Vector3(0, 0, 1)], ["Ouest", Vector3(-1, 0, 0)], ["Est", Vector3(1, 0, 0)]]:
+		var sens: Vector3 = cote_nom[1]
+		var le_long := absf(sens.z) > 0.5  # mur nord ou sud : il court selon x
+		var forme := BoxShape3D.new()
+		forme.size = Vector3(cote + 2.0 * EPAISSEUR_MUR_M, haut, EPAISSEUR_MUR_M) if le_long \
+			else Vector3(EPAISSEUR_MUR_M, haut, cote + 2.0 * EPAISSEUR_MUR_M)
+		var mur := CollisionShape3D.new()
+		mur.name = cote_nom[0]
+		mur.shape = forme
+		mur.position = sens * ecart + Vector3(0.0, haut / 2.0, 0.0)
+		limite.add_child(mur)
+		var pan := BoxMesh.new()
+		pan.size = Vector3(cote, visible, 0.1) if le_long else Vector3(0.1, visible, cote)
+		pan.material = voile
+		var dessin := MeshInstance3D.new()
+		dessin.name = "Voile" + String(cote_nom[0])
+		dessin.mesh = pan
+		dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dessin.position = sens * (demi + 0.05) + Vector3(0.0, visible / 2.0, 0.0)
+		limite.add_child(dessin)

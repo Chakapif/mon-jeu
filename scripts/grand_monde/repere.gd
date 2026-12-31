@@ -1,9 +1,9 @@
 extends CanvasLayer
 ## =============================================================================
-## grand_monde_repere.gd — Où est le héros sur le grand monde, et de quoi sentir sa vitesse
+## repere.gd — Où est le héros sur le grand monde, et de quoi sentir sa vitesse
 ## =============================================================================
 ## Posé par grand_monde.gd. En petit, en haut à droite : la position et la distance au bord.
-## Une touche (grand_monde.json, « quadrillage ») allume et éteint une ligne au sol tous les
+## Une touche (data/grand_monde/grand_monde.json, « quadrillage ») allume et éteint une ligne au sol tous les
 ## 100 m ; une autre (« envol ») lance le vol plané depuis le sol, faute de tremplin. Tout va au
 ## journal : la position toutes les quelques secondes, le bord atteint, les deux touches.
 
@@ -31,9 +31,6 @@ func _init(heros: CharacterBody3D, fiche: Dictionary, sol: ShaderMaterial) -> vo
 
 
 func _ready() -> void:
-	_sol.set_shader_parameter("demi_cote", _cote / 2.0)
-	_sol.set_shader_parameter("pas", float(reglages["quadrillage"]["pas_m"]))
-	_sol.set_shader_parameter("largeur", float(reglages["quadrillage"]["largeur_m"]))
 	allumer_quadrillage(false, "départ")
 	etiquette = Label.new()
 	etiquette.name = "Position"

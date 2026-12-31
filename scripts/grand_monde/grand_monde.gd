@@ -1,18 +1,21 @@
 extends "res://scripts/main.gd"
 ## =============================================================================
-## grand_monde.gd — La base du grand monde de l'alpha (scenes/monde/monde.tscn)
+## grand_monde.gd — La base du grand monde de l'alpha (scenes/grand_monde/grand_monde.tscn)
 ## =============================================================================
-## Un sol plat gris de 8 192 m de côté, centré sur l'origine, le ciel, le soleil et un bord.
+## Un sol plat gris, centré sur l'origine, le ciel, le soleil et un bord. Le côté est une seule
+## valeur, « cote_m » de data/grand_monde/grand_monde.json (8 192 m) : sol.gd en tire tout.
+## Le héros naît au centre exact, (0, 0).
 ## Les mêmes raccords que les autres cartes (main.gd) pour le héros, sa barre et la longue-vue ;
-## rien d'autre. Les réglages sont les données communes, puis data/monde/reglages/ : aucun
-## fichier de la carte d'essai. Les valeurs de la carte elle-même : data/monde/grand_monde.json.
+## rien d'autre. Les réglages sont les données communes, puis data/grand_monde/reglages/ :
+## aucun fichier de la carte d'essai.
 ##
 ## Éteint ici, parce que tout suppose la carte de 500 m : la minicarte et la grande carte, la
 ## gare, les vagues, le dragon (rien de cela n'est posé), et la partie : aucune n'est lue ni
 ## écrite, celles des autres cartes restent telles quelles.
 
-const REGLAGES := "res://scripts/bdd/data/monde/grand_monde.json"
-const Repere := preload("res://scripts/monde/grand_monde_repere.gd")
+const REGLAGES := "res://scripts/bdd/data/grand_monde/grand_monde.json"
+const Repere := preload("res://scripts/grand_monde/repere.gd")
+const Sol := preload("res://scripts/grand_monde/sol.gd")
 
 ## grand_monde.json.
 var reglages: Dictionary
@@ -31,6 +34,7 @@ static func lire_reglages() -> Dictionary:
 func _enter_tree() -> void:
 	_debut_ms = Time.get_ticks_msec()
 	reglages = lire_reglages()
+	Sol.construire(self, reglages)
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
 		get_node("/root/Joueur").talents.perdus = []

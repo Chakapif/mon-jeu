@@ -1,4 +1,4 @@
-// grand_monde_sol.gdshader — Le sol gris du grand monde (scenes/monde/monde.tscn)
+// sol.gdshader — Le sol gris du grand monde (scenes/grand_monde/grand_monde.tscn), posé par sol.gd
 // Un gris uni, une bande plus sombre au bord, et un quadrillage éteint au départ que
 // grand_monde.gd allume (« quadrillage »). Tout se calcule en mètres du monde : une ligne
 // tous les « pas » mètres, nette de près, fondue au loin pour ne pas scintiller.

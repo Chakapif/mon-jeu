@@ -9,7 +9,7 @@ extends SceneTree
 ## peu de temps ; les coins, à sa vitesse. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
-const Repere := preload("res://scripts/monde/grand_monde_repere.gd")
+const Repere := preload("res://scripts/grand_monde/repere.gd")
 const CARTE := "grand_monde"
 const OUVERTURE_MAX_MS := 2000
 const VITESSE_TRAVERSEE := 60.0  # m/s : 8 km en un peu plus de deux minutes de jeu
@@ -127,8 +127,12 @@ func _verifier_le_lieu() -> void:
 	_verifier(not _carte.get_node("Minimap/ZoneMinimap/Cadre").visible, "la minicarte est éteinte")
 	_verifier(_carte.has_node("LongueVue") and _heros.has_node("VolMJ"), "la longue-vue est posée")
 	_verifier(not root.get_node("Sauvegarde").actif, "la sauvegarde est éteinte")
-	_verifier(_heros.is_on_floor() and absf(_heros.global_position.y) < 0.1 and _heros.global_position.length() < 1.0,
-		"le héros est debout au départ, en %s" % Repere.texte_lieu(_heros.global_position))
+	var depart := _heros.global_position
+	_verifier(_heros.is_on_floor() and absf(depart.y) < 0.1 and absf(depart.x) < 0.01 and absf(depart.z) < 0.01,
+		"le héros est debout au centre exact : (%.3f ; %.3f), y %.3f" % [depart.x, depart.z, depart.y])
+	var limite: StaticBody3D = _carte.get_node("Limite")
+	_verifier(limite.get_child_count() == 8 and is_equal_approx((limite.get_node("Est") as CollisionShape3D).position.x, _demi + 1.0),
+		"le bord est à %.0f m du centre, tiré du même côté" % _demi)
 	var etiquette: Label = _carte.get_node("Repere/Position")
 	_verifier(etiquette.visible and "bord à %d m" % roundi(_demi) in etiquette.text, "position et bord affichés : %s" % etiquette.text.replace("\n", " / "))
 
