@@ -54,7 +54,8 @@ func _arrive(n: Node) -> void:
 		_voir.call_deferred(n)  # son maillage est souvent donné juste après
 
 
-func _voir(g: GeometryInstance3D) -> void:
+# Sans type : ce qui arrive et repart dans la même image (un effet) est déjà effacé ici.
+func _voir(g: Variant) -> void:
 	if not is_instance_valid(g) or g.has_meta(META) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		return
 	if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
