@@ -41,6 +41,8 @@ var _tapes_a := {}        # sort -> dernière fois tapé
 var _route := PackedVector3Array()
 var _route_vers := Vector3.INF
 var _route_a := -100.0
+var _repere := Vector3.INF
+var _repere_a := -100.0
 
 
 func _init(p_pilote: SceneTree, p_heros: CharacterBody3D) -> void:
@@ -281,6 +283,17 @@ func suivre_de_pres() -> void:
 ## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu
 ## (navigation_ennemis.gd, lue), refaite chaque seconde ; tout droit si elle n'est pas prête.
 func prochain_pas(vers: Vector3) -> Vector3:
+	# Il va et vient au coin d'un mur : la route point par point (comme chemin.gd).
+	var ici := heros.global_position
+	if _temps - _repere_a > 3.0:
+		_repere = ici  # une autre marche commence
+		_repere_a = _temps
+	elif _temps - _repere_a >= 2.0:
+		if Vector2(ici.x - _repere.x, ici.z - _repere.z).length() < 3.0 and Vector2(vers.x - ici.x, vers.z - ici.z).length() > 4.0:
+			_serre_jusqu_a = _temps + 5.0
+			_route_a = -100.0
+		_repere = ici
+		_repere_a = _temps
 	if _route_vers.distance_to(vers) > 1.0 or _temps - _route_a > 1.0:
 		_route_a = _temps
 		_route_vers = vers
