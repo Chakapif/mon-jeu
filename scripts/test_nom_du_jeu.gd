@@ -7,7 +7,9 @@ extends SceneTree
 ## les outils de livraison aussi (outils/livraison/test_copie.py). Nos parties d'essai restent dans leur
 ## dossier d'aujourd'hui, écrit en toutes lettres (« config/custom_user_dir_name »). Code 1 si échec.
 
-const PARTIES := "godot/app_userdata/Mon Jeu 3D"  # ne change jamais, même si le jeu change de nom
+## Ne change jamais, même si le jeu change de nom. Le même dossier qu'avant ce réglage : Linux l'écrit « godot »,
+## Windows « Godot », et Windows ne distingue pas les deux.
+const PARTIES := "godot/app_userdata/Mon Jeu 3D"
 
 var _echecs := 0
 
