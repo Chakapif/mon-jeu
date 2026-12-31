@@ -20,5 +20,5 @@
 	"resserre": 0.9,
 	"teintes": ["#1b0d29", "#6a3c9c"],
 	"opacite": 0.9,
-	"bouffee": {"nombre": 22, "entree_s": 0.15, "sortie_s": 0.25, "vitesse_m_s": 2.2}
+	"bouffee": {"nombre": 22, "entree_s": 0.15, "sortie_s": 0.2, "vitesse_m_s": 2.2}
 }
