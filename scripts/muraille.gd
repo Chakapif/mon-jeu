@@ -115,7 +115,8 @@ func _faire_descendre(decor: Node) -> void:
 
 ## Les éboulis : des tas de rochers tombés contre le mur, toujours les mêmes, jamais devant une
 ## ouverture. paysage.gd les pose et les dessine avec les siens : [modèle, x, z, cap, taille,
-## penché sur x, penché sur z, hauteur en plus].
+## penché sur x, penché sur z, hauteur en plus, arrête le héros]. Les petits ne l'arrêtent pas :
+## à hauteur de genou, on ne comprend pas ce qui bloque.
 func pierres_en_plus() -> Array:
 	var r: Dictionary = reglages["eboulis"]
 	var hasard := RandomNumberGenerator.new()
@@ -136,7 +137,7 @@ func pierres_en_plus() -> Array:
 					var ou := base.x * (ici + (0.0 if gros else hasard.randfn(0.0, float(r["etale_m"])))) \
 						- base.z * (ligne - hasard.randf_range(devant[0], devant[1]))
 					pierres.append([["bloc_a", "bloc_b"][hasard.randi() % 2] if gros else "eclat", ou.x, ou.z, hasard.randf() * 360.0,
-						hasard.randf_range(tailles[0], tailles[1]), hasard.randf_range(-20.0, 20.0), hasard.randf_range(-20.0, 20.0), 0.0])
+						hasard.randf_range(tailles[0], tailles[1]), hasard.randf_range(-20.0, 20.0), hasard.randf_range(-20.0, 20.0), 0.0, gros])
 			ici += float(r["ecart_m"]) * hasard.randf_range(0.5, 1.5)
 	return pierres
 

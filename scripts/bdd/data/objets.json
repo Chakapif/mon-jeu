@@ -631,7 +631,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/dague.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
-  "modele_realiste": "res://assets/armes_heros/dague.glb",
+  "modele_realiste": "res://assets/armes_heros/dague_rouillee.glb",
   "systeme": "styles"
  },
  {
@@ -1249,6 +1249,7 @@
   "cases": 64,
   "vendeur": "pnj_marchand_armures",
   "systeme": "sacs_a_vendre"
+<<<<<<< HEAD
  },
  {
   "id": "fusil_du_futur",
@@ -1350,5 +1351,7 @@
   "modele": "res://scenes/nourriture/ragout.tscn",
   "pile_max": 10,
   "systeme": "nourriture"
+=======
+>>>>>>> origin/main
  }
 ]

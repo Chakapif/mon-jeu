@@ -201,6 +201,8 @@ func _poser(modele: Dictionary, o: Array, milieu: Vector3, par_matiere: Dictiona
 			par_matiere[matiere].begin(Mesh.PRIMITIVE_TRIANGLES)
 			par_matiere[matiere].set_material(matiere)
 		par_matiere[matiere].append_from(dessin, i, Transform3D(place.basis, ici - milieu))
+	if o.size() > 8 and not o[8]:
+		return  # il se voit, il n'arrête personne
 	if modele.has("bloc"):
 		_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
 	elif modele.has("roche") and (place * dessin.get_aabb()).end.y - nature.hauteur_du_sol(o[1], o[2]) > Obstacles.HAUTEUR_FRANCHIE:

@@ -1,6 +1,25 @@
 {
 	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,32 = 32 %.",
 	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. tete_part_du_corps : pour un corps sans os de tête, au-dessus de cette part de sa hauteur. tete_marge_m : un col ou une épaule si près devant la tête ne vole pas le coup. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps. portee_m : au-delà, la balle ne fait rien, et le viseur pâlit en donnant la distance (choix provisoire : 50 m, l'arc et les sorts du héros vont à 40 m au plus).",
+	"_objets": "Son objet, rangé ici et non dans objets.json, qui n'en dit rien. Mêmes champs (catalogue.gd).",
+	"objets": [
+		{
+			"id": "fusil_du_futur",
+			"nom": "Fusil du futur",
+			"type": "arme",
+			"emplacement": "arme",
+			"valeur": 0,
+			"poids": 0.0,
+			"rarete": "commun",
+			"degats": 8,
+			"armure": 0,
+			"description": "",
+			"tags": ["a_part"],
+			"icone": "res://assets/icones/capacites/fusil_soldat.svg",
+			"modele": "",
+			"systeme": "soldat_du_futur"
+		}
+	],
 	"fusil": {
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
