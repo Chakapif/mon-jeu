@@ -25,6 +25,7 @@ const ALLURE := 0.4         # m/s : à partir de là, il marche
 const CORPS := [["hips", "head", 0.21], ["upperleg.l", "lowerleg.l", 0.16], ["upperleg.r", "lowerleg.r", 0.16],
 	["lowerleg.l", "foot.l", 0.1], ["lowerleg.r", "foot.r", 0.1]]
 
+var _ombre_simple: MeshInstance3D  # de loin, à la place de la sienne
 var fiche: Dictionary = LieuVivant.lire("corps_duelliste")
 
 var _gestes: AnimationLibrary
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_animer(modele)
 	_avant = global_position
 	_reposer_la_cape()
+	_preparer_le_loin()
 
 
 # --- Ce qu'on lui demande ---------------------------------------------------------
@@ -102,10 +104,39 @@ func marquer(part: float) -> void:
 	_fumee.visible = _fumee.emitting
 
 
-## De loin, il n'a plus d'ombre ; plus loin encore, il disparaît.
+## De loin, une ombre simple à la place de la sienne ; plus loin encore, il disparaît.
 func alleger(loin: bool) -> void:
 	for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if maille == _ombre_simple:
+			continue
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if loin else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if _ombre_simple != null:
+		_ombre_simple.visible = loin
+
+
+# Sa version lointaine : Godot simplifie déjà ses mailles en s'éloignant (« generate_lods » à
+# l'import) ; au-delà de « loin.cache_au_dela_m », il ne se dessine plus. Son ombre simple : un
+# cylindre qui ne fait que de l'ombre, allumé par alleger().
+func _preparer_le_loin() -> void:
+	var loin: Dictionary = fiche["loin"]
+	for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		maille.visibility_range_end = float(loin["cache_au_dela_m"])
+		maille.visibility_range_end_margin = 10.0
+		maille.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var forme := CylinderMesh.new()
+	forme.top_radius = float(loin["ombre_rayon_m"])
+	forme.bottom_radius = float(loin["ombre_rayon_m"])
+	forme.height = float(fiche["taille_m"])
+	forme.radial_segments = 8
+	forme.rings = 0
+	_ombre_simple = MeshInstance3D.new()
+	_ombre_simple.name = "OmbreSimple"
+	_ombre_simple.mesh = forme
+	_ombre_simple.position = Vector3.UP * float(fiche["taille_m"]) * 0.5
+	_ombre_simple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_ombre_simple.visibility_range_end = float(loin["cache_au_dela_m"])
+	_ombre_simple.visible = false
+	add_child(_ombre_simple)
 
 
 ## La pointe et la garde de son épée, dans le monde.

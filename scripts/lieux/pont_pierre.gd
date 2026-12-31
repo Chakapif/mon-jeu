@@ -54,7 +54,8 @@ func _ready() -> void:
 			maille.visibility_range_begin = LOIN_M
 		else:
 			maille.visibility_range_end = LOIN_M
-		if not str(maille.name) in FONT_OMBRE:
+		# De loin, ses quelques grandes faces font son ombre simple.
+		if not str(maille.name) in FONT_OMBRE and not maille.name.begins_with("Loin"):
 			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_chemins.region = Rect2i(-AVANT, 0, COLONNES + 2 * AVANT, RANGS)
 	_chemins.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES

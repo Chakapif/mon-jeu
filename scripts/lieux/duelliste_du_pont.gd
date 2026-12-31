@@ -177,6 +177,7 @@ func _economiser() -> void:
 	var sans_ombre := distance_du_heros() > float(fiche["ombres_m"])
 	if sans_ombre != _loin:
 		_loin = sans_ombre
+		noter("%s, héros à %.0f m" % ["de loin, ombres simples" if sans_ombre else "de près, ombres entières", distance_du_heros()])
 		pont.alleger(sans_ombre)
 		if chevalier != null:
 			chevalier.corps.alleger(sans_ombre)

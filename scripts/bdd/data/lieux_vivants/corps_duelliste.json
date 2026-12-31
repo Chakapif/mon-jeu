@@ -1,5 +1,7 @@
 {
 	"_lisez_moi": "Le corps du chevalier du pont (scripts/lieux/corps_duelliste.gd) : son allure et ses gestes, rien de ses coups. « gestes » : ce que le code demande -> le geste de KayKit (fichier/nom) ; après un changement, relancer outils/recopier_gestes.gd. « leve » et « impact » : les parts du geste où l'arme est levée, puis où elle frappe ; il la garde levée jusqu'au moment du coup. « tenue » : il s'arrête à cette part. « jambes » : vrai, ses jambes suivent le geste au lieu de marcher.",
+	"_loin": "Au-delà de « ombres_m » (duelliste.json), une ombre simple de « ombre_rayon_m » à la place de la sienne ; au-delà de « cache_au_dela_m », il ne se dessine plus. Choix provisoire.",
+	"loin": {"cache_au_dela_m": 160.0, "ombre_rayon_m": 0.38},
 	"modele": "res://assets/creatures/duelliste/duelliste.glb",
 	"gestes_prets": "res://assets/creatures/duelliste/gestes.res",
 	"hauteur_m": 2.0,
