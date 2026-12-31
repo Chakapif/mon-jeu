@@ -21,6 +21,8 @@ const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
+## Un test sans fenêtre l'allume aussi.
+static var d_avance_sans_fenetre := false
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
@@ -89,7 +91,7 @@ func _process(_delta: float) -> void:
 ## La carte se lit en tâche de fond pendant l'accueil : pas sans fenêtre, sauf pour une mesure.
 static func lire_d_avance() -> bool:
 	return OuvertureDAvance.active() and (DisplayServer.get_name() != "headless"
-		or OS.get_cmdline_user_args().has(FORCER_D_AVANCE))
+		or d_avance_sans_fenetre or OS.get_cmdline_user_args().has(FORCER_D_AVANCE))
 
 
 # Une carte faite avec des données a sa colonne comme les autres, copiée de celle de l'essai.
