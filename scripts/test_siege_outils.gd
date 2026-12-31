@@ -108,9 +108,12 @@ func _lancer() -> void:
 	await _images(60 * 20)
 	_verifier(not nuit.vivants().is_empty(), "témoin : des ennemis sont là")
 	current_scene.get_node("Player").global_position = nuit.vivants()[0].global_position + Vector3(0.5, 0, 0.5)
+	var la: Array = nuit.vivants().duplicate()
+	nuit.flot.ajouter(PackedVector3Array([la[0].global_position + Vector3(2.0, 0, 0)]))
 	chat.lancer("/kill", "test")
-	await _images(30)
-	_verifier(nuit.vivants().is_empty() and nuit.en_cours(), "/kill les abat, la nuit continue")
+	_verifier(nuit.flot.debout().is_empty(), "/kill abat aussi la foule simple")
+	await _images(30)  # d'autres montent déjà
+	_verifier(la.all(func(e: Variant) -> bool: return not is_instance_valid(e) or not e.est_vivant()) and nuit.en_cours(), "/kill les abat, la nuit continue")
 
 	print("-- F1 et les fenêtres --")
 	var f1: Node = current_scene.get_node("PanneauF1")

@@ -73,6 +73,7 @@ func _ready() -> void:
 	dedans.position.z = 0.4
 	add_child(dedans)
 	cible = CibleDeMission.poser(dedans, "la grande porte", int(_regles["dedans_vie"]) * 1000, 0.6)
+	cible.demi_large = 1.6
 	cible.touchee.connect(_sur_un_coup_du_dedans)
 	_zone = ZoneACliquer.poser(dedans, Vector3(LARGEUR, 3.0, 2.4), 4.2, _texte, _etayer)
 	add_to_group(SOLIDITES)

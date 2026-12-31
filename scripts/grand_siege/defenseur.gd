@@ -3,9 +3,10 @@ extends Node3D
 ## defenseur.gd — Un des nôtres : il tient son poste, tombe, se relève, court à la salle
 ## =============================================================================
 ## Il gagne du temps, il ne gagne pas le combat : les ennemis montés au poste le frappent avant
-## de s'en prendre au feu. À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout
-## courent à la grande salle, et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils
-## reviennent au bord du second mur voir l'armée s'en aller.
+## de s'en prendre au feu ; ses coups comptent un peu. Ceux « de réserve » tiennent le parvis.
+## À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout courent à la grande salle,
+## et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils reviennent au bord du second
+## mur voir l'armée s'en aller.
 ## Il n'a pas de collision : dans l'escalier ou sur le mur, il ne bloque jamais le héros.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
@@ -14,6 +15,7 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Coups := preload("res://scripts/mission.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
 const PIED := "Foot"
@@ -29,7 +31,8 @@ signal tombe
 signal releve
 
 var nuit: Node3D
-var poste: Node3D
+var poste: Node3D             # null : il est de réserve
+var de_reserve := false
 var place := Vector3.ZERO     # à son poste
 var a_la_salle := Vector3.ZERO
 var etat := Etat.DEBOUT
@@ -47,6 +50,7 @@ var _but := Vector3.ZERO      # où il court
 var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
 var _alerte := 0.0
+var _coup_dans := 0.0
 
 
 func _ready() -> void:
@@ -58,8 +62,7 @@ func _ready() -> void:
 	_lecteur = _corps.find_child("AnimationPlayer", true, false)
 	for geste: String in ["attente", "marche", "course", "coupe"]:
 		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
-	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
-	_emmancher()
+	_prendre_en_main()
 	cible = CibleDeMission.poser(self, "un défenseur", int(_regles["vie"]), 0.35)
 	cible.detruite.connect(func(_de: Node3D) -> void: _tomber())
 	ZoneACliquer.poser(self, Vector3(1.8, 1.2, 1.8), 2.8, _texte, _relever)
@@ -92,6 +95,12 @@ func _habiller() -> void:
 			terne.roughness = 0.55
 			terne.metallic = minf(terne.metallic, 0.4)
 			vue.set_surface_override_material(i, terne)
+
+
+# Ce qu'il porte ; l'archer prend autre chose (archer.gd).
+func _prendre_en_main() -> void:
+	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
+	_emmancher()
 
 
 # Le bois de la torche, sous la flamme : une tige et sa tête noircie.
@@ -139,12 +148,27 @@ func _tenir(delta: float) -> void:
 	for ennemi: Node3D in nuit.vivants():
 		if ennemi.global_position.distance_to(global_position) < (FACE_A if proche == null else proche.global_position.distance_to(global_position)):
 			proche = ennemi
-	if proche != null:
-		_tourner(proche.global_position - global_position, delta)
+	var simple: Variant = nuit.flot.le_plus_pres(global_position, FACE_A) if proche == null else null
+	if proche != null or simple != null:
+		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
 		_jouer("coupe")
+		_coup_dans -= delta
+		if _coup_dans <= 0.0:
+			_coup_dans = float(_regles["frappe_s"])
+			_donner_un_coup(proche, simple)
 	else:
 		_tourner(_regarde - global_position if _alerte > 0.0 else Vector3.FORWARD, delta)
 		_jouer("attente")
+
+
+func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
+	var part := float(_regles["frappe_part"])
+	if simple != null:
+		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
+	elif nuit.est_un_soldat(ennemi):
+		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
+	else:  # un chef ou une brute : sa lance n'y fait rien
+		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))
 
 
 func _tourner(vers: Vector3, delta: float) -> void:
@@ -154,7 +178,7 @@ func _tourner(vers: Vector3, delta: float) -> void:
 
 
 func _porter_le_feu() -> void:
-	if _main != null and debout():
+	if _feu != null and _main != null and debout():
 		_feu.global_position = _main.global_position + Vector3(0, 0.34 + (0.2 if _alerte > 0.0 else 0.0), 0)
 
 
@@ -167,11 +191,16 @@ func _jouer(geste: String) -> void:
 
 func _tomber() -> void:
 	etat = Etat.A_TERRE
-	_feu.force = 0.0
+	if _feu != null:
+		_feu.force = 0.0
 	_jouer("mort")
-	nuit.noter("un défenseur tombe à %s" % poste.fiche["nom"])
+	nuit.noter("un défenseur tombe à %s" % _ou_il_est())
 	nuit.son("defenseur_tombe", global_position)
 	tombe.emit()
+
+
+func _ou_il_est() -> String:
+	return poste.fiche["nom"] if poste != null and global_position.z < 20.0 else "la cour haute"
 
 
 func _peut_se_relever() -> bool:
@@ -190,9 +219,10 @@ func relever() -> void:
 	if etat != Etat.A_TERRE:
 		return
 	cible.pv = maxi(roundi(cible.pv_max * float(_regles["part_relevee"])), 1)
-	_feu.force = 1.0
+	if _feu != null:
+		_feu.force = 1.0
 	etat = Etat.DEBOUT
-	nuit.noter("un défenseur est relevé à %s" % poste.fiche["nom"])
+	nuit.noter("un défenseur est relevé à %s" % _ou_il_est())
 	releve.emit()
 	if nuit.suite.mur_tombe:
 		se_replier()
@@ -201,7 +231,7 @@ func relever() -> void:
 # --- Le repli --------------------------------------------------------------------------
 
 func se_replier() -> void:
-	if etat != Etat.DEBOUT:
+	if etat != Etat.DEBOUT or de_reserve:
 		return
 	_courir_a(a_la_salle, Etat.A_LA_SALLE)
 

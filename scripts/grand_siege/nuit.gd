@@ -31,6 +31,9 @@ const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
 const Traces := preload("res://scripts/grand_siege/traces.gd")
 const Charge := preload("res://scripts/grand_siege/charge.gd")
+const Flot := preload("res://scripts/grand_siege/flot.gd")
+const Fleches := preload("res://scripts/grand_siege/fleches.gd")
+const Archer := preload("res://scripts/grand_siege/archer.gd")
 const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
 const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
 const HeureDeLaNuit := preload("res://scripts/grand_siege/heure_de_la_nuit.gd")
@@ -72,6 +75,8 @@ var postes: Array[Node3D] = []
 var defenseurs: Array[Node3D] = []
 ## Ce qui s'est passé depuis le début de la nuit, avec l'heure : de quoi comprendre une défaite.
 var histoire: PackedStringArray = []
+var flot: Node3D         # ceux qui entrent, et la foule simple
+var fleches: Node3D      # celles de nos archers
 var suite: Node3D
 var charge: Node3D
 var coffre: Node3D       # la récompense, seulement si la nuit est tenue
@@ -81,7 +86,7 @@ var hasard := RandomNumberGenerator.new()
 ## La brute du bélier est morte au moins une fois : la mine prend du retard.
 var brute_abattue := false
 var sol := ShaderMaterial.new()
-## Combien d'ennemis debout au plus à la fois, depuis le début : lu par les tests.
+## Combien d'ennemis dans la place au plus à la fois, vrais et simples, depuis le début : lu par les tests.
 var plus_grand_nombre := 0
 
 var _vif: Node3D                      # tout ce qui repart de zéro avec la nuit
@@ -92,10 +97,8 @@ var _coup_age := 99.0
 var _attente_echelle := 0.0
 var _dernier := -1
 var _belier_dans := 0.0
-var _entrent := 0
 var _heros_debout := true
 var _tours: ToursDeFrappe     # qui a le droit de frapper le héros, et quand
-var _entree_dans := 0.0
 var _dehors := 0.0
 var _poterne_ouverte := false
 var _suite_dans := 0.0
@@ -268,6 +271,11 @@ func _installer() -> void:
 	belier.nuit = self
 	belier.parti.connect(func(_vaincu: bool) -> void: _belier_dans = float(reglages["belier"]["apres_perte_s"]))
 	_vif.add_child(belier)
+	flot = Flot.new()
+	flot.nuit = self
+	_vif.add_child(flot)
+	fleches = Fleches.new()
+	_vif.add_child(fleches)
 	suite = Suite.new()
 	suite.nuit = self
 	_vif.add_child(suite)
@@ -298,7 +306,6 @@ func _installer() -> void:
 	_attente_echelle = 0.0
 	_dernier = -1
 	_belier_dans = 0.0
-	_entrent = 0
 	_dehors = 0.0
 	_poterne_ouverte = false
 	brute_abattue = false
@@ -315,18 +322,33 @@ func _installer() -> void:
 func _poster_les_defenseurs() -> void:
 	defenseurs.clear()
 	var regles: Dictionary = reglages["defenseurs"]
-	var salle: Array = regles["salle"]
 	for poste in postes:
 		for p: Array in regles["places"]:
-			var homme := Defenseur.new()
-			homme.nuit = self
-			homme.poste = poste
-			homme.place = poste.position + Vector3(p[0], p[1], p[2])
-			var rang := defenseurs.size()
-			homme.a_la_salle = Vector3(salle[0] + (rang - 2.5) * float(regles["salle_ecart_m"]), salle[1], salle[2])
-			_vif.add_child(homme)
-			poste.defenseurs.append(homme)
-			defenseurs.append(homme)
+			_poster(Defenseur.new(), poste, poste.position + Vector3(p[0], p[1], p[2]))
+		for p: Array in regles["archers"]:
+			var archer := Archer.new()
+			var x: float = regles["second_mur"]["x"][defenseurs.filter(func(h: Node3D) -> bool: return h is Archer).size()]
+			archer.au_second_mur = Vector3(x, regles["second_mur"]["y"], regles["second_mur"]["z"])
+			_poster(archer, poste, poste.position + Vector3(p[0], p[1], p[2]))
+	for p: Array in regles["reserve"]:  # devant la salle, dès le début : la dernière ligne
+		var homme := Defenseur.new()
+		homme.de_reserve = true
+		_poster(homme, null, Vector3(p[0], p[1], p[2]))
+
+
+func _poster(homme: Node3D, poste: Node3D, place: Vector3) -> void:
+	var regles: Dictionary = reglages["defenseurs"]
+	var salle: Array = regles["salle"]
+	var rang := defenseurs.size()
+	var file := int(regles["salle_de_front"])
+	homme.nuit = self
+	homme.poste = poste
+	homme.place = place
+	homme.a_la_salle = Vector3(salle[0] + (rang % file - (file - 1) / 2.0) * float(regles["salle_ecart_m"]), salle[1], salle[2] - (rang / file) * 1.5)
+	_vif.add_child(homme)
+	if poste != null:
+		poste.defenseurs.append(homme)
+	defenseurs.append(homme)
 
 
 ## Tous ceux qui sont debout lèvent leur feu et regardent là-bas.
@@ -456,10 +478,20 @@ func vivants() -> Array[CharacterBody3D]:
 	return _vivants
 
 
-## Une place est gardée pour la brute qui monte avec le bélier, pour celle qui vient soulever la
-## herse, et pour le seigneur des morts.
+## [param ennemi] est-il un soldat du rang ? Ni une brute, ni leur chef.
+func est_un_soldat(ennemi: Node) -> bool:
+	return ennemi.has_meta("soldat")
+
+
+## Il n'est pas mort, il quitte seulement les vrais ennemis (flot.gd).
+func oublier(ennemi: CharacterBody3D) -> void:
+	_vivants.erase(ennemi)
+
+
+## Une place est gardée pour la brute qui monte avec le bélier, et pour le seigneur des morts.
+## Celle de la herse a la sienne à part (herse.gd).
 func place_libre() -> bool:
-	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() or suite.herse.attend_sa_brute() else 0
+	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() else 0
 	return vivants().size() + gardee < int(reglages["debout_max"])
 
 
@@ -486,7 +518,7 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	ennemi.tours = _tours
 	ennemi.coup_final = _coup_ordinaire
 	_vivants.append(ennemi)
-	plus_grand_nombre = maxi(plus_grand_nombre, vivants().size())
+	plus_grand_nombre = maxi(plus_grand_nombre, flot.nombre())
 	return ennemi
 
 
@@ -560,23 +592,45 @@ func creer_un_soldat(ou: Vector3, origine: String) -> CharacterBody3D:
 			tous.append(id)
 	var soldat := creer(tous[hasard.randi() % tous.size()], ou, origine)
 	soldat.renforcer(float(ligne["vie"]), float(ligne["degats"]))
+	soldat.set_meta("soldat", true)
 	return soldat
 
 
 ## Il a pris pied sur le mur : il s'en prend au feu du poste, puis à ce qui reste à prendre.
 func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
 	var but: Node3D = poste.but() if poste != null and not poste.est_pris else _suivante(ennemi)
-	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"])})
+	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"]), "serre_m": 1.0, "degats": float(reglages["flot"]["degats"])})
 	mission.suivante = _suivante
+	mission.peut_poursuivre = _peut_poursuivre
+
+
+## Peu à la fois contre le héros (« contre_le_heros_max ») : les autres montent, entrent et
+## frappent nos soldats et nos portes. Celui que le héros frappe se retourne quand même.
+func _peut_poursuivre(ennemi: CharacterBody3D) -> bool:
+	var contre := 0
+	for e: CharacterBody3D in vivants():
+		if e != ennemi and e.is_physics_processing() and (e.marche == null or e.marche.has_method("en_poursuite") and e.marche.en_poursuite()):
+			contre += 1
+	if contre < int(reglages["contre_le_heros_max"]):
+		return true
+	if not ennemi.has_meta("laisse_le_heros"):  # une fois chacun
+		ennemi.set_meta("laisse_le_heros", true)
+		noter("%s laisse le héros aux autres : %d s'en prennent déjà à lui" % [get_node("/root/Debug").id_de(ennemi), contre])
+	return false
 
 
 func _suivante(ennemi: Node3D) -> Node3D:
+	return but_de(ennemi.global_position)
+
+
+## Ce qu'un ennemi doit prendre, de l'endroit où il est.
+func but_de(ici: Vector3) -> Node3D:
 	for poste in postes:  # encore sur le mur : il finit d'abord ce poste
-		if acte < Acte.MINE and not poste.est_pris and ennemi.global_position.distance_to(poste.global_position) < 9.0:
+		if acte < Acte.MINE and not poste.est_pris and ici.distance_to(poste.global_position) < 9.0:
 			return poste.but()
 	if not porte.est_tombee() and acte < Acte.MINE:
 		return porte.cible
-	return suite.but(ennemi)
+	return suite.but_de(ici)
 
 
 # --- Le déroulement --------------------------------------------------------------------
@@ -714,29 +768,15 @@ func _mener_le_belier(delta: float) -> void:
 		belier.venir()
 
 
-# La porte est tombée : trois d'un coup, puis un par un, vers la grande salle.
+# La porte est tombée : le flot passe par là, vers la grande salle.
 func _ouvrir_a_l_armee() -> void:
-	_entrent = int(reglages["porte"]["entrent_d_abord"])
-	_entree_dans = 1.5
+	flot.attendre(1.2)
 	belier.repartir()
 
 
 func _faire_entrer(delta: float) -> void:
-	if not porte.est_tombee():
-		return
-	_entree_dans -= delta
-	if _entree_dans > 0.0 or not place_libre():
-		return
-	_entrent -= 1
-	_entree_dans = 1.4 if _entrent > 0 else float(reglages["porte"]["entrent_s"])
-	entrer_par_la_porte()
-
-
-func entrer_par_la_porte() -> void:
-	var x: float = porte.position.x + hasard.randf_range(-1.2, 1.2)
-	var ennemi := creer_un_soldat(Vector3(x, hauteur(x, -13.0) + 0.1, -13.0), "par la porte")
-	envoyer(ennemi, null)
-	noter("un ennemi entre par la porte")
+	if porte.est_tombee():
+		flot.verser(delta, "porte")
 
 
 # Dehors par la poterne : passé un moment, la foule envoie du monde.
