@@ -615,13 +615,22 @@ func _tester_f() -> void:
 	_carte.add_child(temoin)
 	var maelle: Node3D = _carte.get_node("Pnjs/Maelle")
 	var dialogue := _carte.get_node("Dialogue")
-	_joueur.global_position = maelle.global_position + maelle.global_basis.z * 2.0 + Vector3.UP * 0.1
+	# D'abord loin de tout habitant : près d'un habitant qui a à dire pour une quête, F lui parle
+	# même sans le regarder (bouton_special.gd), fusil en main ou non.
+	_joueur.global_position = ICI
 	_joueur.velocity = Vector3.ZERO
 	await _physique(10)
-	_viser(maelle.global_position + Vector3.UP * 30.0)
+	var plus_pres := INF
+	for habitant: Node3D in get_nodes_in_group("pnj_amicaux"):
+		plus_pres = minf(plus_pres, habitant.global_position.distance_to(_joueur.global_position))
+	print("        l'habitant le plus proche : %.0f m" % plus_pres)
+	_viser(_joueur.global_position + Vector3.UP * 30.0)
 	_touche(KEY_F)
 	await _images()
 	_verifier(temoin.vues == 1 and not dialogue.est_ouvert(), "personne au milieu de l'écran : F reste à ce qui se fouille")
+	_joueur.global_position = maelle.global_position + maelle.global_basis.z * 2.0 + Vector3.UP * 0.1
+	_joueur.velocity = Vector3.ZERO
+	await _physique(10)
 	_viser(maelle.global_position + Vector3.UP * 1.2)
 	await _images()
 	_touche(KEY_F)
