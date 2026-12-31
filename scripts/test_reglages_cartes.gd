@@ -366,6 +366,8 @@ func _controler_une_couche(couche: String, premiere: bool) -> void:
 						inutiles.append("%s.%s" % [difference.get("id"), cle])
 		elif ici is Dictionary and commun is Dictionary:
 			for cle in ici:
+				if str(cle).begins_with("_"):
+					continue  # une remarque pour qui lit le fichier
 				if not commun.has(cle) or premiere and _egal(commun[cle], ici[cle]):
 					inutiles.append(cle)
 		else:
