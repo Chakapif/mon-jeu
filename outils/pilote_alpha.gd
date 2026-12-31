@@ -488,7 +488,7 @@ func _jouer_etape(etape: Dictionary) -> void:
 ## La première image : où il est, avec quoi, qui l'attend.
 func _reveil(ligne: Dictionary) -> void:
 	ligne["commencee"] = _heure(_temps)
-	var maelle := _pnj("pnj_villageoise")
+	var maelle := _pnj(_pnj_du_guide())
 	ligne["notes"].append("niveau %d, arme « %s »" % [_personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme")])
 	if maelle == null:
 		ligne["bloque"] = "Maëlle absente"
@@ -983,7 +983,7 @@ func _enfant_dehors(cle: String) -> bool:
 
 
 func _ramener_l_enfant(village: Node3D) -> String:
-	var isaure := _pnj("pnj_marchande_armes")
+	var isaure := _pnj(_pnj_a_qui_le_ramener())
 	if isaure == null:
 		return "Isaure introuvable"
 	var debut := _temps
@@ -1152,7 +1152,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			return a_pied
 		if not pont.porte(_joueur):
 			_tricher("déplacement direct : posé sur le pont du navire fantôme, contre la trappe (pas monté à pied)")
-			await _teleporter(pont.to_global(Vector3(-1.9, 5.7, -8.4)))
+			await _teleporter(pont.to_global(_point_du_navire(navire, "trappe")))
 			return a_pied + " ; posé sur le pont du navire ; " + await _arracher_la_trappe(navire)
 		return a_pied + " ; " + await _arracher_la_trappe(navire)
 	return ""
@@ -1161,8 +1161,32 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 ## Le trajet du joueur jusqu'au pont du navire fantôme (le test de la quête 5, dans le repère
 ## du navire : x vers la côte, z vers la proue) : dans l'eau jusqu'au pied du mât cassé, le
 ## long du mât, l'escalier côté côte jusqu'au pont arrière, puis la trappe.
-const ROUTE_DU_MAT: Array[Vector3] = [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
-	Vector3(2.9, 0.0, 1.8), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, -4.5), Vector3(1.0, 0.0, -7.0)]
+## Le chemin du mât cassé, lu dans les réglages du navire (navire_fantome.json, « captifs.chemin » :
+## celui des captifs qui descendent de la trappe à la grève, dans le repère du pont) : à l'envers
+## pour monter, sans le premier point (dans la cale).
+func _route_du_mat(navire) -> Array[Vector3]:
+	var L: Array[Vector3] = []
+	var chemin: Array = navire.reglages.get("captifs", {}).get("chemin", []) if navire.get("reglages") is Dictionary else []
+	for i in range(chemin.size() - 1, 0, -1):
+		var p: Array = chemin[i]
+		L.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
+	return L
+
+
+## Le chemin des captifs : le dernier point sur le pont (avant la chute), et celui où ils tombent.
+func _saut_des_captifs(navire) -> Array[Vector3]:
+	var chemin: Array = navire.reglages.get("captifs", {}).get("chemin", []) if navire.get("reglages") is Dictionary else []
+	for i in range(chemin.size() - 1):
+		if float(chemin[i + 1][1]) < float(chemin[i][1]) - 2.0:
+			return [Vector3(float(chemin[i][0]), float(chemin[i][1]), float(chemin[i][2])),
+				Vector3(float(chemin[i + 1][0]), float(chemin[i + 1][1]), float(chemin[i + 1][2]))]
+	return [Vector3.ZERO, Vector3.ZERO]
+
+
+func _point_du_navire(navire, quoi: String, i := -1) -> Vector3:
+	var r: Dictionary = navire.reglages if navire.get("reglages") is Dictionary else {}
+	var v: Array = r.get(quoi, {}).get("place", []) if i < 0 else r.get("captifs", {}).get("chemin", [])[i]
+	return Vector3(float(v[0]), float(v[1]), float(v[2])) if v.size() == 3 else Vector3.ZERO
 
 
 ## À pied : descendre à la grève au pied du phare (le chemin des ennemis), attendre le navire,
@@ -1189,8 +1213,11 @@ func _monter_a_bord(navire) -> String:
 	var arrive := _temps
 	var sauts := 0
 	var fait := 0
-	for i in ROUTE_DU_MAT.size():
-		var point: Vector3 = ROUTE_DU_MAT[i]
+	var route := _route_du_mat(navire)
+	if route.is_empty():
+		return "le chemin du mât n'est pas dans les réglages du navire (captifs.chemin)"
+	for i in route.size():
+		var point: Vector3 = route[i]
 		var avant: Vector3 = pont.to_local(_joueur.global_position)
 		var immobile := 0.0
 		var t0 := _temps
@@ -1226,7 +1253,7 @@ func _monter_a_bord(navire) -> String:
 		fait = i + 1
 	var a_bord: bool = navire.get("pont") != null and navire.pont.porte(_joueur)
 	return "à pied : grève, puis %d point(s) sur %d du trajet par le mât cassé, %d saut(s), %s %d s après l'arrivée du navire" % [
-		fait, ROUTE_DU_MAT.size(), sauts, "à bord" if a_bord else "PAS à bord", roundi(_temps - arrive)]
+		fait, route.size(), sauts, "à bord" if a_bord else "PAS à bord", roundi(_temps - arrive)]
 
 
 ## La trappe clouée du navire fantôme (navire/trappe_clouee.gd) : frapper d'abord les morts
@@ -1273,9 +1300,11 @@ func _arracher_la_trappe(navire) -> String:
 			return fait + " ; descendu du navire à pied (essai %d)" % essai
 		var bord := Node3D.new()
 		pont.add_child(bord)
-		bord.position = Vector3(2.9, 3.0, 1.15)  # où sautent les captifs
+		var saut := _saut_des_captifs(navire)
+		bord.position = saut[0]  # où sautent les captifs
 		await _aller_vers(bord, 0.8, 5.0, true)
-		bord.position = Vector3(9.0, 3.0, 1.5)
+		bord.position = saut[1] + (saut[1] - saut[0]).normalized() * 1.5  # au-delà du bord, vers la grève
+		bord.position.y = saut[0].y
 		_touche(KEY_W, true)
 		await _viser(bord)
 		await _appuyer(KEY_SPACE)
@@ -1629,7 +1658,7 @@ func _verifier_le_depart() -> void:
 	await _attendre(2.0)
 	await _image("depart")
 	var etape: Dictionary = der.etape_en_cours()
-	var maelle := _pnj("pnj_villageoise")
+	var maelle := _pnj(_pnj_du_guide())
 	var but := get_first_node_in_group("but_histoire") as Node3D
 	var ecran := _a_l_ecran(der, etape)
 	var carte := _sur_la_minimap(etape)
@@ -1654,7 +1683,7 @@ func _verifier_le_depart() -> void:
 		await _aller_vers(pas, 0.8, 1.5, true)
 		pas.queue_free()
 	var secondes := _temps - t0
-	await _image("maelle")
+	await _image("guide")
 	_noter("DÉPART : Maëlle %s en %.0f s à pied (de %s à %s, %.0f m à vol d'oiseau) ; vie %d → plus bas %d ; ennemis à moins de 15 m : %s" % [
 		"rejointe" if _distance(maelle) <= 3.0 else "PAS rejointe", secondes, _arrondi(depart), _arrondi(_joueur.global_position),
 		Vector2(depart.x - maelle.global_position.x, depart.z - maelle.global_position.z).length(), pv_depart, pv_min,
@@ -2078,13 +2107,13 @@ func _arrondi(v: Vector3) -> String:
 func _reparler_a_maelle(ligne: Dictionary) -> void:
 	if _traversee != "":
 		return  # une vérification d'essai, pas l'histoire : la traversée ne retourne pas la voir
-	var maelle := _pnj("pnj_villageoise")
+	var maelle := _pnj(_pnj_du_guide())
 	if maelle == null:
 		ligne["notes"].append("Maëlle absente pour reparler")
 		return
 	var dits: PackedStringArray = []
 	for fois in 3:
-		maelle = _pnj("pnj_villageoise")
+		maelle = _pnj(_pnj_du_guide())
 		if maelle == null or _dialogue == null or not is_instance_valid(_dialogue):
 			ligne["notes"].append("Maëlle partie pendant qu'il lui reparlait (fois %d)" % (fois + 1))
 			break
@@ -3924,4 +3953,27 @@ func _essai_de_combat() -> void:
 	_fini = true
 	print("=== fini ===")
 	quit(_code_de_sortie)
+
+
+## Le PNJ du guide de l'histoire (personnages.json, « guide » : vrai), lu dans les données du jeu.
+func _pnj_du_guide() -> String:
+	var Recit = load("res://scripts/histoire/recit.gd")
+	var personnages: Dictionary = Recit.personnages()
+	for qui: String in personnages:
+		if personnages[qui] is Dictionary and bool(personnages[qui].get("guide", false)):
+			return Recit.pnj_de(qui)
+	return ""
+
+
+## Quête 3 : à qui ramener l'enfant, la première étape « parler » après l'étape en cours, lue dans la fiche.
+func _pnj_a_qui_le_ramener() -> String:
+	var Recit = load("res://scripts/histoire/recit.gd")
+	var id_quete := _cle_en_cours.get_slice("/", 0)
+	var apres := false
+	for etape: Dictionary in Recit.quete(id_quete).get("etapes", []):
+		if "%s/%s" % [id_quete, etape.get("id", "")] == _cle_en_cours:
+			apres = true
+		if apres and etape.get("type", "") == "parler":
+			return Recit.pnj_de(str(etape.get("qui", "")))
+	return ""
 
