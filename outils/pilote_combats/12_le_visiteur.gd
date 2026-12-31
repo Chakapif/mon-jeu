@@ -12,6 +12,8 @@ extends RefCounted
 ##     ATTENTE_MAX_S au plus. Il ne s'éloigne jamais (à 26 m, ce serait « dos »).
 ## Les étapes « arene », « sabres » et « labyrinthe » (une porte de la cour, un autre monde, un
 ## duel, le retour) sont jouées par 12_le_visiteur/portes.gd.
+## « breche », « maison » et « nuit » : il va à la place et y reste en se battant (tenir.gd). La brèche
+## et le toit se laissent (un joueur peut ne rien bâtir) ; la nuit finit quand tous sont abattus.
 ## L'étape « cour » est un « aller » : le pilote de l'alpha la sait.
 ## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque temps de la scène (visiteur.gd, « temps »), le choix noté.
@@ -21,6 +23,10 @@ const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
 const MainsDesPortes := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Tenir := preload("res://outils/pilote_combats/tenir.gd")
+const PLACES := ["breche", "maison", "nuit"]
+const PLACE_MAX_S := 1000.0
 const PORTES := ["arene", "sabres", "labyrinthe"]
 const PORTE_MAX_S := 880.0
 const QUETE := "12_le_visiteur"
@@ -45,10 +51,11 @@ var _depart := 0.0
 var _paru_a := -1.0
 var _vu := -1
 var _portes = null
+var _tenir = null
 
 
 func sait(cle: String) -> bool:
-	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES
+	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES + PLACES
 
 
 ## Interface du pilote de l'alpha (outils/LISEZMOI.md). debut : à pied jusqu'à la cour s'il
@@ -68,6 +75,15 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_mains.noter = noter
 	_depart = _temps
 	_portes = null
+	_tenir = null
+	if _cle.get_slice("/", 1) in PLACES:
+		var la: Array = _etape["lieu"]
+		var vivres := Vivres.new(_mains, pilote, _heros)
+		vivres.noter = noter
+		_tenir = Tenir.new(_mains, vivres, pilote, _heros, Vector3(float(la[0]), float(la[1]), float(la[2])))
+		_tenir.noms = "NuitAuToit"
+		_noter("étape %s : il va à sa place, à %.0f m, et la tient" % [_cle, _a_plat(Vector3(float(la[0]), 0.0, float(la[2])))])
+		return true
 	if _cle.get_slice("/", 1) in PORTES:
 		_portes = Portes.new(MainsDesPortes.new(pilote), _etape)
 		return true
@@ -86,6 +102,13 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 
 
 func image(pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _tenir != null:
+		_temps += 1.0 / 60.0
+		if _etape_passee(_cle) or _temps - _depart > PLACE_MAX_S or not _joueur_la(pilote):
+			return false
+		_tenir.jouer()
+		_mains.appliquer(1.0 / 60.0)
+		return true
 	if _portes != null:
 		_temps += 1.0 / 60.0
 		if _etape_passee(_cle) or _temps - _depart > PORTE_MAX_S or not _joueur_la(pilote):
@@ -116,6 +139,10 @@ func image(pilote: SceneTree, _etape: Dictionary) -> bool:
 func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 	if _mains != null:
 		_mains.lacher_tout()
+	if _tenir != null:
+		bilan = {"etape": _cle, "finie": _etape_passee(_cle), "duree_s": roundi(_temps - _depart), "abattus": _tenir.defense.abattus, "echec": _echec}
+		_noter("étape %s %s en %d s, %d abattus" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["abattus"]])
+		return
 	if _portes != null:
 		if _joueur_la(_pilote):
 			_portes._mains.lacher_tout()

@@ -40,7 +40,13 @@ func presse(etape: Dictionary) -> bool:
 
 ## Le navire n'est pas là, il n'y a qu'à l'attendre : le pilote peut l'interrompre (les dragons).
 func peut_attendre() -> bool:
-	return _quoi == "cloche" and is_instance_valid(_navire) and _navire.get("pont") == null
+	return _quoi == "cloche" and is_instance_valid(_navire) and (_navire.get("pont") == null or _trop_tard())
+
+
+## Deux coups de cloche déjà : le temps d'ouvrir la trappe n'y est plus, il n'y monte pas, il attend
+## le passage suivant (045337, traite 1 : à bord une seconde après le troisième coup, emporté).
+func _trop_tard() -> bool:
+	return is_instance_valid(_navire) and _navire.get("pont") != null and int(_navire.coups) >= 2 and (_navire._retenu as Dictionary).is_empty()
 
 
 func debut(p, etape: Dictionary) -> bool:
@@ -131,10 +137,10 @@ func fin(p, _etape: Dictionary) -> void:
 func _monter(p) -> void:
 	var pont: Variant = _navire.get("pont")
 	var ici: Vector3 = p._joueur.global_position
-	if pont == null:
+	if pont == null or _trop_tard():
 		_point = 0
 		p._nouveau_a = p._temps  # il attend le navire, comme prévu : ce n'est pas tourner en rond
-		_dit_phase(p, "attend le navire à la grève")
+		_dit_phase(p, "attend le navire à la grève" if pont == null else "deux coups de cloche déjà : il attend le passage suivant")
 		if _a_plat(_attente - ici).length() < 2.0:
 			aller_dans(p, Vector3.ZERO)
 			return

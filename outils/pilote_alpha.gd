@@ -4669,6 +4669,7 @@ func _module_presse(etape: Dictionary, cle: String) -> bool:
 
 ## Le module prend l'étape si debut() rend vrai : image() à chaque image tant qu'elle rend
 ## vrai, que l'étape dure et que le héros vit ; puis fin(). Rend "" si aucun module ne la prend.
+var _rendus_aussitot := 0
 var _module_joue := ""   # l'étape que le module joue en ce moment ("" : c'est le pilote)
 
 
@@ -4722,6 +4723,15 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 		await module.fin(self, etape)
 	_module_joue = ""
 	_lacher_tout()
+	_veiller_la_vie()  # mort pendant le module (emporté par le navire) : c'est une mort, pas une étape ratée
+	_voir_si_mort()
+	if images < 3 and not _fini_sur_mort and der.cle_de_l_etape() == cle and _rendus_aussitot < 5:
+		# Il rend la main aussitôt : la traite ne s'arrête pas pour ça, il réessaie, et le dit.
+		_rendus_aussitot += 1
+		_noter("module %s, étape %s : rend la main en %d image(s), sans dire pourquoi ; il réessaie dans 3 s (%d sur 5)" % [_module_de, cle, images, _rendus_aussitot])
+		await _attendre(3.0)
+		return await _jouer_le_module(der, etape, cle)
+	_rendus_aussitot = 0
 	return "module %s : %d s, %d images, étape %s" % [_module_de, roundi(_temps - t0), images,
 		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
 
