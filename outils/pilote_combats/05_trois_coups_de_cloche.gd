@@ -111,12 +111,16 @@ func _monter_a_bord(p) -> bool:
 		return true
 	else:
 		var la: Vector3 = (pont as Node3D).to_local(ici)
-		if la.x > _pied.x - 1.0 or absf(la.z - _pied.z) > 2.5 and la.x > _pied.x - 4.0:
+		# Une fois sur le mât, il le remonte jusqu'au bout : il ne revient au pied que s'il est
+		# retombé à l'eau, au-delà du pied (sinon, en retard sur le navire qui avance, il
+		# redescendait chercher le pied et ne montait jamais).
+		var sur_le_mat := _phase == "remonte le mât" and la.x < _pied.x + 2.0 and absf(la.z - _pied.z) < 6.0
+		if not sur_le_mat and (la.x > _pied.x - 1.0 or absf(la.z - _pied.z) > 2.5):
 			_dit_phase(p, "au pied du mât")
 			but = (pont as Node3D).to_global(_pied + Vector3(0.5, 0.0, 0.8))  # un peu devant : le navire avance
 		else:
 			_dit_phase(p, "remonte le mât")
-			but = (pont as Node3D).to_global(Vector3(0.0, 0.0, _pied.z))
+			but = (pont as Node3D).to_global(Vector3(0.0, 0.0, _pied.z + 0.5))
 	var vers := _a_plat(but - ici)
 	var tourne: bool = p._orienter(vers)
 	tenir(p, KEY_W, tourne or _angle(p, vers) < 0.7)
