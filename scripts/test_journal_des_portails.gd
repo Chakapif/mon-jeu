@@ -3,7 +3,7 @@ extends SceneTree
 ## test_journal_des_portails.gd — Chaque portail allumé ou éteint a sa ligne, avec sa raison
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_journal_des_portails.gd
-## Une arche d'esprit, un passage du Néant et un portail de foudre : allumé, éteint, brisé,
+## Une arche d'esprit, un passage du Néant et un portail de foudre : ouvert, fermé, brisé, endormi,
 ## retiré encore allumé. La raison : qui l'a demandé.
 
 const Arche := preload("res://scripts/boss_final/decor/arche.gd")
@@ -51,11 +51,11 @@ func _lancer() -> void:
 	await _secondes(allumage + 0.3)
 	arche.fermer()
 	await _secondes(1.0)
-	_verifier(_note(["Dalle/Arche_eau", "allumée", "test_journal_des_portails.gd"]), "arche allumée : laquelle, et qui l'a demandé")
-	_verifier(_note(["Dalle/Arche_eau", "éteinte", "test_journal_des_portails.gd"]), "arche éteinte : laquelle, et qui l'a demandé")
+	_verifier(_note(["s'ouvre", "Dalle/Arche_eau", "test_journal_des_portails.gd"]), "arche ouverte : laquelle, où, et qui l'a demandé")
+	_verifier(_note(["se ferme", "Dalle/Arche_eau", "test_journal_des_portails.gd"]), "arche fermée : laquelle, où, et qui l'a demandé")
 	arche.ouvrir()
 	arche.fermer()
-	_verifier(_note(["Dalle/Arche_eau", "pas éteinte"]), "éteinte dans l'image où elle s'allume : le journal dit qu'elle reste allumée")
+	_verifier(_note(["ne se ferme pas", "Dalle/Arche_eau"]), "éteinte dans l'image où elle s'allume : le journal dit qu'elle reste allumée")
 
 	var passage := Passage.new()
 	passage.name = "PortailNoir"
@@ -75,7 +75,7 @@ func _lancer() -> void:
 	await process_frame
 	foudre.queue_free()
 	await process_frame
-	_verifier(_note(["Dalle/Foudre", "allumé"]) and _note(["Foudre", "endormi"]) and _note(["Foudre", "réveillé"]),
+	_verifier(_note(["s'ouvre", "Dalle/Foudre"]) and _note(["Foudre", "endormi"]) and _note(["Foudre", "réveillé"]),
 		"portail de foudre : allumé, endormi, réveillé")
 	_verifier(_note(["Dalle/Foudre", "retiré encore allumé"]), "retiré sans s'éteindre : écrit aussi")
 	for ligne in _lignes:
