@@ -73,7 +73,8 @@ func _poser(ou: Vector3) -> void:
 
 func _mur(centre: Vector3, taille: Vector3, tour := 0.0) -> StaticBody3D:
 	var corps := StaticBody3D.new()
-	corps.name = "MurDEssai"
+	corps.name = "MurDEssai%d" % get_nodes_in_group("murs_d_essai").size()
+	corps.add_to_group("murs_d_essai")
 	var forme := CollisionShape3D.new()
 	var boite := BoxShape3D.new()
 	boite.size = taille
