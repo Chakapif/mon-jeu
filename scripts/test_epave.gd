@@ -6,7 +6,8 @@ extends SceneTree
 ##
 ## Elle est posée là où ses réglages le disent, arrête le héros, et le fusil tombé dedans
 ## se prend avec F depuis le point d'arrivée de sa fiche : la façon de jouer « soldat »
-## commence. Rendue, le fusil reste au héros, dans son sac ; perdu à la mort, il reparaît. Sur la carte de jeu, rien.
+## commence ; le fusil de précision, à côté, se prend aussi. Rendue, les fusils restent au héros,
+## dans son sac ; perdus à la mort, ils reparaissent. Sur la carte de jeu, rien.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/epave.json"
@@ -58,6 +59,8 @@ func _lancer() -> void:
 	var facons: Node = carte.get_node_or_null("FaconsDeJouer")
 	_verifier(facons != null, "les façons de jouer sont là")
 	_verifier(epave.fusil.visible and epave.zone.texte.call() == "prendre le fusil", "le fusil est dans l'épave")
+	_verifier(epave.precision != null and epave.precision.visible and epave.zone_precision.texte.call() == "prendre le fusil de précision",
+		"le fusil de précision aussi, à côté")
 
 	# Loin : rien. Au point d'arrivée de la fiche : à portée.
 	joueur.global_position = place + Vector3(30, 1, 30)
@@ -106,15 +109,24 @@ func _lancer() -> void:
 	await _physique(3)
 	_verifier(facons != null and facons.en_cours == "soldat", "F : la façon « soldat » commence (%s)" % (facons.en_cours if facons else "?"))
 	_verifier(not epave.fusil.visible and epave.zone.texte.call() == "", "le fusil n'est plus dans l'épave")
+	_verifier(epave.precision.visible, "F a pris le premier : le fusil de précision reste")
+	var soldat: Node = facons.get_node_or_null("SoldatDuFutur") if facons != null else null
+	var equipement: Equipement = root.get_node("Joueur").personnage.equipement
+	_verifier(epave.zone_precision.a_portee() and epave.prendre_la_precision(), "le fusil de précision se prend aussi")
+	await _physique(3)
+	_verifier(equipement.a_lui("arme") == "fusil_de_precision" and root.get_node("Joueur").inventaire.possede("fusil_du_futur", 1)
+		and facons.en_cours == "soldat" and soldat != null and soldat.arme == "precision",
+		"il passe en main, le premier au sac, le Soldat continue (%s)" % equipement.a_lui("arme"))
+	_verifier(not epave.precision.visible and epave.zone_precision.texte.call() == "", "sa place est vide")
 	if facons != null:
 		facons.rendre("test")
 	await _physique(3)
-	_verifier(not epave.fusil.visible, "le héros revenu, le fusil est dans son sac : l'épave reste vide")
-	var soldat: Node = facons.get_node_or_null("SoldatDuFutur") if facons != null else null
+	_verifier(not epave.fusil.visible and not epave.precision.visible, "le héros revenu, les fusils sont dans son sac : l'épave reste vide")
 	if soldat != null:
 		soldat._perdre_les_fusils("essai")
 	await _physique(3)
-	_verifier(epave.fusil.visible and epave.zone.texte.call() != "", "perdu (à la mort), le fusil reparaît dans l'épave, à reprendre")
+	_verifier(epave.fusil.visible and epave.zone.texte.call() != "" and epave.precision.visible,
+		"perdus (à la mort), les deux fusils reparaissent dans l'épave, à reprendre")
 
 	carte.queue_free()
 	await _physique(3)

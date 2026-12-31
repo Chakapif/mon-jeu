@@ -17,6 +17,7 @@ extends Control
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
+const CarteGraphique := preload("res://scripts/carte_graphique.gd")
 const ATTENTE := "Le monde se prépare.\n\nLa première fois, cela peut prendre une minute ou plus.\nL'image peut sembler arrêtée : c'est normal, laisse faire."
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
@@ -58,6 +59,7 @@ func _ready() -> void:
 		_proposer_la_decouverte()
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
+	CarteGraphique.au_lancement(self)  # une fois par lancement : la qualité d'après la carte
 	if not _saut_fait:
 		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
 	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:

@@ -8,7 +8,8 @@ extends RefCounted
 ## Un nom de boss ou de plateforme se traduit en commande (traduire()).
 ##
 ## Un lieu qui a une « carte » est sur une autre : on y va comme par le menu, chacune gardant sa
-## propre partie. Il n'est proposé que « depuis » la carte dite ; de là-bas, seulement le retour.
+## propre partie. Il n'est proposé que « depuis » la carte dite. De là-bas, un lieu de la carte
+## d'essai y ramène directement : elle s'ouvre, puis « /lieu … » part une fois arrivé.
 ##
 ## avant() prépare aussi les autres commandes qui déplacent : elle finit l'essai en cours
 ## et pose le héros qui vole (fiches « hors_essai » et « au_sol » de chat_lisible.json).
@@ -75,22 +76,61 @@ static func traduire(arbre: SceneTree, nom: String) -> String:
 
 ## Vrai si la réponse est une liste à lire : /lieu seul, ou un nom inconnu.
 static func se_lit(arbre: SceneTree, nom: String) -> bool:
-	return trouver(arbre, nom).is_empty() and not _est_une_etape(arbre, nom)
+	return trouver(arbre, nom).is_empty() and not _est_une_etape(arbre, nom) and _sur_l_autre_carte(arbre, nom).is_empty()
 
 
 # « /lieu sorcier ouvert » : l'étape d'un lieu vivant (lieu_vivant.gd).
 static func _est_une_etape(arbre: SceneTree, nom: String) -> bool:
+	return not _etape(arbre, nom).is_empty()
+
+
+# [id du lieu vivant, étape], vide si ce n'en est pas une. Le lieu s'écrit aussi sous ses
+# autres noms (« /lieu orage orage »), sauf si les deux mots sont eux-mêmes un lieu.
+static func _etape(arbre: SceneTree, nom: String) -> PackedStringArray:
 	var mots := nom.to_lower().split(" ", false)
-	return mots.size() == 2 and LieuVivant.trouver(arbre, mots[0]) != null
+	if mots.size() != 2:
+		return PackedStringArray()
+	if LieuVivant.trouver(arbre, mots[0]) != null:
+		return mots
+	if not trouver(arbre, nom).is_empty():
+		return PackedStringArray()
+	var vivant := str(trouver(arbre, mots[0]).get("vivant", ""))
+	return PackedStringArray([vivant, mots[1]]) if vivant != "" and LieuVivant.trouver(arbre, vivant) != null \
+		else PackedStringArray()
+
+
+# Hors de la carte d'essai, sur une carte à part : un lieu qui n'existe que là-bas y ramène,
+# puis y mène. {"carte": le lieu qui y ramène, "lieu": celui où aller} ; {} sinon.
+static func _sur_l_autre_carte(arbre: SceneTree, nom: String) -> Dictionary:
+	var voulu := Mots.simple(nom)
+	var ici: String = arbre.root.get_node("Sauvegarde").carte
+	var la_leur: String = donnees()["carte_des_lieux"]
+	if voulu == "" or ici == la_leur or not Cartes.CARTES.has(ici):
+		return {}
+	var retours := lieux(arbre).filter(func(l: Dictionary) -> bool: return l.get("carte", "") == la_leur)
+	if retours.is_empty() and not String(Cartes.CARTES[ici]["scene"]).contains("/mondes/"):
+		return {}  # le même monde : ses lieux y sont déjà
+	var retour: Dictionary = retours[0] if not retours.is_empty() else {"id": la_leur, "carte": la_leur}
+	var trouve := {}
+	var mieux := RECONNU
+	for lieu: Dictionary in donnees()["lieux"]:
+		var ressemble := _ressemblance(lieu, voulu)
+		if not lieu.has("carte") and (ressemble > mieux or ressemble == mieux and trouve.is_empty()):
+			trouve = lieu
+			mieux = ressemble
+	return {"carte": retour, "lieu": trouve} if not trouve.is_empty() else {}
 
 
 static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
 	var nom := " ".join(mots)
 	if _est_une_etape(arbre, nom):
-		return LieuVivant.commande(mots, arbre)
+		return LieuVivant.commande(_etape(arbre, nom), arbre)
 	var lieu := trouver(arbre, nom)
 	if lieu.has("carte"):
 		return _changer_de_carte(arbre, lieu)
+	var la_bas := _sur_l_autre_carte(arbre, nom)
+	if not la_bas.is_empty():
+		return _changer_de_carte(arbre, la_bas["carte"], la_bas["lieu"])
 	if not lieu.is_empty():
 		var passage := PassageMonde.de(arbre.get_first_node_in_group("joueur"))
 		if passage.ailleurs():
@@ -107,12 +147,22 @@ static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
 
 # Comme « Changer de carte » dans le menu, sans y passer. Jamais en pleine mort ni pendant un combat
 # qu'on ne peut pas fuir : partir y coûterait la partie.
-static func _changer_de_carte(arbre: SceneTree, lieu: Dictionary) -> String:
+## [param puis] : le lieu où aller une fois là-bas ; le chat le lance à l'arrivée (terminal_test.gd).
+static func _changer_de_carte(arbre: SceneTree, lieu: Dictionary, puis := {}) -> String:
 	var heros := arbre.get_first_node_in_group("joueur")
 	if heros == null or heros.get_node("RetourAuSpawn").en_cours() or arbre.root.get_node("Sauvegarde").quitter_tue:
 		return "Pas maintenant : partir te coûterait ta partie."
-	arbre.root.get_node("Debug").noter("carte", "/lieu %s : la partie est gardée, on change de carte" % lieu["id"])
-	_partir.call_deferred(arbre, Cartes.CARTES[lieu["carte"]]["scene"])
+	var scene: String = Cartes.CARTES[lieu["carte"]]["scene"]
+	var chat := arbre.get_first_node_in_group("terminal")
+	if not puis.is_empty() and (chat == null or not chat.has_method("lancer_a_l_arrivee")):
+		return "Va d'abord sur la carte d'essai : /lieu %s, puis /lieu %s." % [lieu["id"], puis["id"]]
+	arbre.root.get_node("Debug").noter("carte", "/lieu %s : la partie est gardée, on change de carte%s" % [
+		lieu["id"] if puis.is_empty() else puis["id"], "" if puis.is_empty() else " (%s), puis on y va" % lieu["carte"]])
+	if not puis.is_empty():
+		chat.lancer_a_l_arrivee("/lieu " + puis["id"], scene)
+	_partir.call_deferred(arbre, scene)
+	if not puis.is_empty():
+		return "Ta partie est gardée. J'ouvre la carte d'essai, puis je t'emmène %s." % puis["nom"]
 	return "Ta partie est gardée. En route : %s." % lieu["nom"]
 
 

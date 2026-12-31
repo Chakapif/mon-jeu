@@ -28,7 +28,7 @@ const MARCHES := [-0.4, -0.3, 5]  # l'escalier cassé : premier angle, pas, comb
 # Le faisceau dans la nuit : fort au feu, qui s'efface au loin ; plus net vu de côté.
 const RAYON := """
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec3 couleur : source_color;
 uniform float longueur = 70.0;
 uniform float force = 0.5;
@@ -58,6 +58,9 @@ var foyer: GesteTenu
 var porte: GesteTenu
 
 var _pierre: StandardMaterial3D
+var _pierre_deux_faces: StandardMaterial3D
+## Ce qui ne bouge plus se dessine d'un coup : corps -> {matière -> SurfaceTool}.
+var _a_reunir := {}
 var _pierres_porte: Array[Node3D] = []
 var _mur_porte: StaticBody3D
 var _feu: Node3D
@@ -82,6 +85,8 @@ func _init(les_reglages: Dictionary) -> void:
 func _ready() -> void:
 	var matieres: Dictionary = reglages.get("matieres", {})
 	_pierre = _matiere(reglages["tour"]["pierre"], matieres.get("pierre", []))
+	_pierre_deux_faces = _pierre.duplicate() as StandardMaterial3D
+	_pierre_deux_faces.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
 	var memoire = _memoire()
 	porte_ouverte = memoire.sait("fait:phare_ouvert")
 	allume = memoire.sait("fait:phare_allume")
@@ -89,14 +94,16 @@ func _ready() -> void:
 	_batir_la_porte()
 	_batir_la_rampe()
 	_batir_le_sommet()
+	var pieces := _reunir()
 	_ecrire_sur_le_mur()
 	_poser_le_gardien()
 	_poser_les_epaves()
 	_faucher_l_herbe.call_deferred()
 	if allume:
 		_allumer(false)
-	_noter("phare : bâti en %s, porte %s, feu %s" % [get_node("/root/Debug").lieu(global_position),
-		"ouverte" if porte_ouverte else "murée", "allumé" if allume else "éteint"])
+	_noter("phare : bâti en %s, porte %s, feu %s, %d pièces de la tour et de la rampe dessinées en %d" % [
+		get_node("/root/Debug").lieu(global_position), "ouverte" if porte_ouverte else "murée",
+		"allumé" if allume else "éteint", pieces.x, pieces.y])
 
 
 ## Sa place : sur la côte, au sec. [param monde] sert à chercher le sol.
@@ -434,13 +441,7 @@ func _prisme(corps: StaticBody3D, haut: Array, bas: Array, nom: String) -> void:
 			trace.add_vertex(face[k])
 		points.append_array(PackedVector3Array(face))
 	trace.generate_normals()
-	var vue := MeshInstance3D.new()
-	vue.name = nom
-	vue.mesh = trace.commit()
-	var pierre := _pierre.duplicate() as StandardMaterial3D
-	pierre.cull_mode = BaseMaterial3D.CULL_DISABLED  # les faces, dans un sens ou dans l'autre
-	vue.material_override = pierre
-	corps.add_child(vue, true)
+	_ajouter(corps, trace.commit(), Transform3D.IDENTITY, _pierre_deux_faces, nom)
 	var forme := CollisionShape3D.new()
 	var coque := ConvexPolygonShape3D.new()
 	coque.points = points
@@ -604,6 +605,10 @@ func _ecrire_sur_le_mur() -> void:
 		ecrit.double_sided = false
 		ecrit.shaded = true
 		ecrit.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS  # dans la pierre : rien ne passe devant ce qui est devant
+		# Collé au mur du dedans : son ombre ne se voit pas, et de dehors on ne le voit pas. Sans eux,
+		# soixante écrits se dessinaient de toute la carte (lenteur du 31/12).
+		ecrit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ecrit.visibility_range_end = float(fiche.get("vu_jusqu_m", 28.0))
 		add_child(ecrit)
 		ecrit.basis = Basis.looking_at(radial, Vector3.UP)  # lisible du dedans
 		ecrit.position = radial * (dedans - 0.006) + Vector3(-radial.z, 0.0, radial.x) * u + Vector3.UP * y
@@ -641,9 +646,12 @@ func _ecrire_sur_le_mur() -> void:
 	bougie.shadow_enabled = true  # le gardien, grand sur le mur
 	bougie.position = flamme.position + Vector3.UP * 0.05
 	LumieresAOmbre.regler(bougie, "phare, bougie du gardien")
+	# Six faces pour elle seule : en deux demi-sphères, l'ombre du gardien sur le mur disparaît.
+	# Éteinte de loin comme les autres, elle ne coûte que dans la tour.
+	bougie.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	add_child(bougie)
 	_bougie = bougie
-	_noter("phare : « %s » écrit %d fois sur %d" % [texte, ecrits, int(fiche["fois"])])
+	_noter("phare : « %s » écrit %d fois sur %d, vus à %.0f m au plus, sans ombre" % [texte, ecrits, int(fiche["fois"]), float(fiche.get("vu_jusqu_m", 28.0))])
 
 
 # --- Le gardien ----------------------------------------------------------------------
@@ -901,13 +909,41 @@ func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matier
 		forme.shape = boite
 		forme.transform = ou
 		corps.add_child(forme)
-	var vue := MeshInstance3D.new()
 	var cube := BoxMesh.new()
 	cube.size = taille
-	vue.mesh = cube
-	vue.material_override = matiere
-	vue.transform = ou
-	corps.add_child(vue)
+	_ajouter(corps, cube, ou, matiere)
+
+
+# Chaque bloc va dans le maillage de son corps et de sa matière ; _reunir les pose. Les
+# matières sont posées sur le monde (triplanaire) : réunies, les pièces ont la même image.
+func _ajouter(corps: StaticBody3D, maillage: Mesh, ou: Transform3D, matiere: Material, nom := "Vue") -> void:
+	var par_matiere: Dictionary = _a_reunir.get_or_add(corps, {})
+	if not par_matiere.has(matiere):
+		var trace := SurfaceTool.new()
+		trace.begin(Mesh.PRIMITIVE_TRIANGLES)
+		par_matiere[matiere] = [trace, nom, 0]
+	var tas: Array = par_matiere[matiere]
+	(tas[0] as SurfaceTool).append_from(maillage, 0, ou)
+	tas[2] = int(tas[2]) + 1
+
+
+## Un dessin par corps et par matière, au lieu d'un par bloc : la tour, la rampe, son
+## parapet et son rebord passent de près de deux cents dessins à quatre. Les formes qui
+## arrêtent le héros ne changent pas. Rend (pièces, dessins).
+func _reunir() -> Vector2i:
+	var compte := Vector2i.ZERO
+	for corps: StaticBody3D in _a_reunir:
+		var par_matiere: Dictionary = _a_reunir[corps]
+		for matiere: Material in par_matiere:
+			var tas: Array = par_matiere[matiere]
+			var vue := MeshInstance3D.new()
+			vue.name = tas[1]
+			vue.mesh = (tas[0] as SurfaceTool).commit()
+			vue.material_override = matiere
+			corps.add_child(vue, true)
+			compte += Vector2i(int(tas[2]), 1)
+	_a_reunir.clear()
+	return compte
 
 
 ## [param images] : [texture, relief, échelle], posées sur le monde (triplanaire) : sans

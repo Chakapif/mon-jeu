@@ -11,6 +11,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_soldat_bascule.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 const CARNET := "user://test_soldat_bascule.cfg"
 
 var _echecs := 0
@@ -78,9 +79,97 @@ func _lancer() -> void:
 	await _physique(10)
 	await _tester_l_autre_arme()
 	await _tester_les_fenetres()
+	await _tester_le_pointeur_libre()
 	await _tester_la_mort()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
+
+
+func _alt(enfonce: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_ALT
+	e.keycode = KEY_ALT
+	e.location = KEY_LOCATION_LEFT
+	e.pressed = enfonce
+	_soldat._input(e)
+
+
+# Comme le jeu : d'abord _input, puis, si l'interface ne l'a pas pris, _unhandled_input.
+func _clic_gauche() -> void:
+	for enfonce: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = enfonce
+		e.position = Vector2(root.size) / 2.0
+		_soldat._input(e)
+		_soldat._unhandled_input(e)
+
+
+# Alt gauche, en vue du fusil : le pointeur libre, tenu ou laissé ; la visée revient à sa place.
+func _tester_le_pointeur_libre() -> void:
+	print("-- Le pointeur libre --")
+	_soldat._fenetre_active = true
+	_soldat._remplir()
+	await _images(3)
+	_verifier(InputMap.has_action(_soldat.POINTEUR) and _rig.vue_libre, "l'action %s existe, le pointeur est à la vue" % _soldat.POINTEUR)
+	var cap: float = _rig.rotation.y
+	var balles: int = _soldat.balles
+	_alt(true)
+	await _images(3)
+	_verifier(_soldat.pointeur_libre() and not _rig.vue_libre, "Alt tenue : le pointeur est libre")
+	_clic_gauche()
+	await _physique(5)
+	_verifier(_soldat.balles == balles, "libre, le clic ne tire pas")
+	await _physique(30)
+	_alt(false)
+	await _images(3)
+	_verifier(not _soldat.pointeur_libre() and _rig.vue_libre and is_equal_approx(_rig.rotation.y, cap), "lâchée : la visée revient au même endroit")
+	_alt(true)
+	_alt(false)
+	await _images(3)
+	_verifier(_soldat.pointeur_libre() and not _rig.vue_libre and _dit("pointeur : laissé libre"), "un appui bref : il reste libre")
+	_clic_gauche()
+	await _images(3)
+	_verifier(not _soldat.pointeur_libre() and _rig.vue_libre and _soldat.balles == balles, "un clic dans la vue le reprend, sans tirer")
+	_alt(true)
+	_alt(false)
+	_alt(true)
+	await _images(2)
+	_verifier(not _soldat.pointeur_libre(), "appui bref, puis un autre : repris")
+	_alt(false)
+	await _images(2)
+	_alt(true)
+	var chiffre := InputEventKey.new()
+	chiffre.physical_keycode = KEY_1
+	chiffre.keycode = KEY_1
+	chiffre.alt_pressed = true
+	chiffre.pressed = true
+	_soldat._input(chiffre)
+	await _images(2)
+	_verifier(not _soldat.pointeur_libre(), "Alt + 1 : les objets gardent leur touche, le pointeur revient")
+	_alt(false)
+	await _images(2)
+	_verifier(not _soldat.pointeur_libre(), "et rien n'est gardé au lâcher")
+	_alt(true)
+	await _images(2)
+	_soldat._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_soldat._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	await _images(3)
+	_verifier(not _soldat.pointeur_libre() and _rig.vue_libre, "Alt+Tab : au retour, le pointeur est à la vue")
+	# L'invite « Clic droit : dépecer » d'un corps se tait en vue du fusil.
+	var corps: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	corps.id_pnj = "squelette_guerrier"
+	corps.position = _joueur.global_position + Vector3(40, 0, 40)
+	_carte.add_child(corps)
+	corps.set_physics_process(false)
+	await _images(2)
+	SigneButin.poser(corps, "commun", "Clic droit : dépecer (tué à l'arme)")
+	var invite := corps.get_node("SigneButin/Invite") as Label3D
+	invite.visible = true
+	await _images(3)
+	_verifier(not invite.visible, "en vue du fusil, « Clic droit : dépecer » se tait")
+	corps.queue_free()
+	await _images(2)
 
 
 # La mort fait perdre le fusil partout : en main, au sac, au coffre du compte.
@@ -89,22 +178,26 @@ func _tester_la_mort() -> void:
 	var donnees := root.get_node("Joueur")
 	var fusil: String = _soldat.FUSIL
 	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
+	var precision: String = _soldat.PRECISION
 	coffre.ajouter(fusil, 1)
 	donnees.inventaire.ajouter(fusil, 1)
-	_verifier(_soldat.en_main and _soldat.possede_un_fusil(), "fusil en main, un autre au sac, un au coffre")
+	donnees.inventaire.ajouter(precision, 1)
+	_verifier(_soldat.en_main and _soldat.possede(precision), "fusil en main, un autre au sac, un au coffre, le fusil de précision au sac")
 	_lignes.clear()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	donnees.personnage.immortel = false
 	_combat.tuer(true, "essai")
 	await _images(3)
 	_verifier(not _soldat.possede_un_fusil() and donnees.personnage.equipement.a_lui("arme") != fusil
-		and not donnees.inventaire.possede(fusil, 1) and not coffre.possede(fusil, 1), "mort : plus aucun fusil, ni en main, ni au sac, ni au coffre")
+		and not donnees.inventaire.possede(fusil, 1) and not coffre.possede(fusil, 1) and not _soldat.possede(precision),
+		"mort : plus aucun fusil, ni en main, ni au sac, ni au coffre, ni celui de précision")
 	_verifier(_facons.en_cours == "" and not _soldat.en_main, "et le Soldat est rendu")
 	_verifier(_dit("[soldat] fusil perdu (mort) : en main, au sac, au coffre"), "le journal le dit : %s" % _lignes.filter(func(l: String) -> bool: return "perdu" in l))
 	var epave := _carte.find_child("Epave", true, false)
 	if epave != null:
 		await _images(3)
-		_verifier(epave.fusil.visible, "le fusil attend de nouveau dans l'épave")
+		_verifier(epave.fusil.visible and epave.precision != null and epave.precision.visible,
+			"les deux fusils attendent de nouveau dans l'épave")
 	await _physique(3)
 
 
