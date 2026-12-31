@@ -1097,5 +1097,238 @@
    "portee": 80,
    "remplace": true
   }
+ },
+ "porte_chateau_ouvre": {
+  "clips": [
+   [
+    "dev",
+    "402465"
+   ],
+   [
+    "dev",
+    "336888"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.75,aresample=44100,bass=g=4:f=110,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15,acompressor=threshold=-40dB:ratio=10:attack=2:release=200:makeup=8",
+  "duree_s": 3.5,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 60
+  }
+ },
+ "porte_chateau_ferme": {
+  "clips": [
+   [
+    "dev",
+    "406197"
+   ],
+   [
+    "dev",
+    "339369"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,bass=g=4:f=110,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 3,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 70
+  }
+ },
+ "phare_feu_prend": {
+  "clips": [
+   [
+    "dev",
+    "386379"
+   ],
+   [
+    "dev",
+    "421882"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=5:f=100,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 0,
+   "hauteur": 0.05,
+   "portee": 90
+  }
+ },
+ "navire_grince": {
+  "clips": [
+   [
+    "dev",
+    "411087"
+   ],
+   [
+    "dev",
+    "31006"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.8,aresample=44100,lowpass=f=3500,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
+  "duree_s": 8,
+  "boucle": true,
+  "jeu": {
+   "volume_db": -6,
+   "portee": 70
+  }
+ },
+ "navire_cloche": {
+  "clips": [
+   [
+    "dev",
+    "353233"
+   ],
+   [
+    "dev",
+    "200289"
+   ],
+   [
+    "dev",
+    "31107"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,lowpass=f=3000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 6,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.03,
+   "portee": 160
+  }
+ },
+ "gardien_orages_eveil": {
+  "clips": [
+   [
+    "dev",
+    "431390"
+   ],
+   [
+    "dev",
+    "132929"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=2500,bass=g=5:f=90,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 4,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.05,
+   "portee": 90
+  }
+ },
+ "gardien_orages_frappe": {
+  "clips": [
+   [
+    "dev",
+    "430977"
+   ],
+   [
+    "dev",
+    "232358"
+   ],
+   [
+    "dev",
+    "346695"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=5:f=90,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.06,
+   "portee": 70
+  }
+ },
+ "garm_reveil": {
+  "clips": [
+   [
+    "dev",
+    "416862"
+   ],
+   [
+    "dev",
+    "416861"
+   ],
+   [
+    "dev",
+    "186673"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=4:f=110,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 3.5,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.05,
+   "portee": 80
+  }
+ },
+ "garm_pas": {
+  "clips": [
+   [
+    "dev",
+    "388553"
+   ],
+   [
+    "dev",
+    "388552"
+   ],
+   [
+    "dev",
+    "346692"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=900,bass=g=5:f=80,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 0.7,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.1,
+   "portee": 45
+  }
+ },
+ "dragon_se_pose": {
+  "clips": [
+   [
+    "dev",
+    "422751"
+   ],
+   [
+    "dev",
+    "388973"
+   ],
+   [
+    "dev",
+    "346694"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.55,aresample=44100,bass=g=5:f=90,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": 2,
+   "hauteur": 0.05,
+   "portee": 120
+  }
+ },
+ "ombre_apparait": {
+  "clips": [
+   [
+    "dev",
+    "271634"
+   ],
+   [
+    "dev",
+    "422863"
+   ],
+   [
+    "dev",
+    "392404"
+   ]
+  ],
+  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=4000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
+  "duree_s": 2.5,
+  "jeu": {
+   "volume_db": -2,
+   "hauteur": 0.06,
+   "portee": 30
+  }
  }
 }
