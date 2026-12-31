@@ -242,6 +242,13 @@
 			"trace": "\\[histoire\\] passage : retour de clairiere",
 			"exemple": "[histoire] passage : retour de clairiere",
 			"journal": "Passe la porte de la clairière. Bats le cavalier qui la garde.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "Reste la dernière porte. Celui qui la garde aussi attend qu'on le libère.",
+					"voix": ""
+				}
+			],
 			"lieu": [
 				66.5,
 				0,
