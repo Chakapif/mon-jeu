@@ -18,6 +18,10 @@ var _echecs := 0
 
 func _initialize() -> void:
 	_lancer.call_deferred()
+	# Un script qui plante laisse le test en l'air : il finit alors en rouge, sans attendre.
+	create_timer(240.0).timeout.connect(func() -> void:
+		print("\n  [ECHEC] pas fini en 240 s : un script a planté plus haut\nECHEC")
+		quit(1))
 
 
 func _verifier(condition: bool, texte: String) -> void:
@@ -27,7 +31,10 @@ func _verifier(condition: bool, texte: String) -> void:
 
 
 func _maille(chemin: String) -> Dictionary:
-	var scene := (load(chemin) as PackedScene).instantiate()
+	var paquet := load(chemin) as PackedScene
+	if paquet == null:
+		return {}
+	var scene := paquet.instantiate()
 	var boite := AABB()
 	var triangles := 0
 	var premier := true
@@ -72,6 +79,9 @@ func _lancer() -> void:
 			_verifier(Remplacements.chemin(ancien) == nouveau, "%s : chemin() donne le remplaçant" % ancien.get_file())
 			var a := _maille(ancien)
 			var n := _maille(nouveau)
+			_verifier(not a.is_empty() and not n.is_empty(), "%s : l'ancien et le remplaçant se chargent" % ancien.get_file())
+			if a.is_empty() or n.is_empty():
+				continue
 			print("    %s : %d -> %d triangles, boîte %s -> %s" % [ancien.get_file(), a["triangles"], n["triangles"],
 				a["boite"].size, n["boite"].size])
 			# Un petit objet a droit à un peu plus que son ancien modèle, jamais au double ni à plus de 2 000.
