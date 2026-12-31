@@ -156,8 +156,9 @@ func _lancer() -> void:
 		var lu: Dictionary = barres.barre_de(hache).coup
 		_verifier(not lu.is_empty() and absf(lu["part"] - 0.5) < 0.05 and lu["parable"] == bool(coup.fiche["parable"]),
 			"le gros coup qui se prépare se lit sous sa barre (%s)" % lu)
-		coup.annonce = 0.0
+		await _images(20)  # sa barre a grandi, les voisines ont fini de glisser
 		_sans_recouvrement(barres, douze, "pendant un gros coup")
+		coup.annonce = 0.0
 	else:
 		_verifier(false, "un squelette à la hache, qui annonce son coup, parmi les douze")
 	# Un effet posé par le héros, d'un fournisseur quelconque.

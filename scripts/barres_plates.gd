@@ -809,8 +809,15 @@ func _glisser(camera: Camera3D, delta: float, tout: bool) -> void:
 			barre.ecran = camera.unproject_position(ou)
 		else:
 			barre.opacite = 0.0
-		barre.poussee = _vers(barre.poussee, barre.poussee_visee, vitesse, pas_max)
-		barre.cote = _vers(barre.cote, barre.cote_vise, vitesse, pas_max)
+		# Au plus « pas_max_px » par image, en tout (pas par direction) ; tout près, elle arrive.
+		var reste := Vector2(barre.cote_vise - barre.cote, barre.poussee_visee - barre.poussee)
+		if reste.length() < 0.25:
+			barre.cote = barre.cote_vise
+			barre.poussee = barre.poussee_visee
+		else:
+			var pas := (reste * vitesse).limit_length(pas_max)
+			barre.cote += pas.x
+			barre.poussee += pas.y
 		barre.opacite = move_toward(barre.opacite, barre.opacite_visee, fondu)
 		var bas := roundf(barre.ecran.y - barre.poussee)
 		barre.rect = Rect2(roundf(barre.ecran.x + barre.cote - barre.taille.x / 2.0), bas - barre.taille.y, barre.taille.x, barre.taille.y)
@@ -821,12 +828,6 @@ func _glisser(camera: Camera3D, delta: float, tout: bool) -> void:
 			roundf((_case_cible_px if barre.est_cible else _case_px) * barre.echelle) + 2.0
 		barre.vie = Rect2(barre.rect.position + Vector2(0.0, dessus), Vector2(barre.rect.size.x,
 			roundf((_haut_cible_px if barre.est_cible else _haut_px) * barre.echelle)))
-
-
-# Un pas de glissement, au plus [param pas_max] pixels ; tout près, il arrive.
-static func _vers(de: float, a: float, vitesse: float, pas_max: float) -> float:
-	var reste := a - de
-	return a if absf(reste) < 0.25 else de + clampf(reste * vitesse, -pas_max, pas_max)
 
 
 ## La barre montrée sous ce point de l'écran (zone de clic élargie), ou null. Si deux zones
