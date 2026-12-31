@@ -26,6 +26,7 @@ func _verifier(condition: bool, texte: String) -> void:
 func _ouvrir(carte: String) -> Node:
 	var avant := current_scene
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+	Catalogue.forcer_systeme("pays_du_nord", false)  # la muraille seule : ce pays tient la porte fermée (test_jonction)
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	for i in 900:
 		await process_frame

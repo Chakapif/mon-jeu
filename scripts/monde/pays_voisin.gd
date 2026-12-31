@@ -243,6 +243,17 @@ func _commencer() -> void:
 	_noter("le héros approche : préparation")
 
 
+# Au bord, dans le passage, son sol part de la hauteur de la porte (0) : une marche, même de
+# 15 cm, arrête un héros qui court. Le point suivant du relief garde la sienne.
+func _adoucir_le_seuil() -> void:
+	var milieu := _porte.x - position.x
+	var demi := float(reglages["largeur_m"]) / 2.0 + _relief.pas
+	var bord := (_relief.cote - 1) * _relief.cote
+	for i in _relief.cote:
+		if absf(_relief.coin.x + i * _relief.pas - milieu) <= demi:
+			_relief.hauteurs[bord + i] = 0.0
+
+
 func _fichiers_lus() -> bool:
 	for fichier in _fichiers:
 		if ResourceLoader.load_threaded_get_status(fichier) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -253,6 +264,7 @@ func _fichiers_lus() -> bool:
 # Le relief se lit une fois, au lancement ; il sert aussi à l'horizon.
 func _preparer_l_horizon() -> void:
 	_relief = Monde.lire_le_relief(nom)
+	_adoucir_le_seuil()
 	@warning_ignore("integer_division")
 	var n := (_relief.cote - 1) / PAS_HORIZON + 1
 	var points := PackedVector3Array()
