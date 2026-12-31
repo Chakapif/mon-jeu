@@ -17,7 +17,7 @@ const PORTEE_CONTACT := 1.6
 const CLIC_S := 2.0       # il reclique sur la cible si elle n'est pas engagée, au plus toutes les 2 s
 const TOUCHE_1_S := 1.2
 const BARRE_S := 0.7      # une attaque de la barre, au plus toutes les 0,7 s
-const DEFENSES := ["roulade", "dash", "blocage"]
+const DEFENSES := ["roulade", "dash", "blocage", "soin"]  # « soin » : pas une attaque
 const ESQUIVE_S := 0.5    # le pas de côté, après un gros coup annoncé
 const ESQUIVE_ENTRE_S := 1.5  # au plus un pas de côté toutes les 2 s
 

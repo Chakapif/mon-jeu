@@ -137,6 +137,7 @@ var _pivot_droite := false
 var _combats := 0
 var _arme_notee := ""
 var _en_deblocage := false
+var _chute_a := -100.0
 var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _facon_nom := ""               # la façon jouée, avec ou sans aides (traversee= ou facon=)
@@ -1391,24 +1392,36 @@ func _descendre_du_phare(vers: Vector3) -> void:
 	var depuis := _temps
 	var pv: int = _personnage().obtenir_pv()
 	var haut := la.y
+	var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
 	if la.y > float(phare.hauteur) - 0.6:
-		# Sur la dalle : le palier où finit la rampe, puis le premier pas de la descente.
-		var fin := deg_to_rad(float(rampe["depart_deg"])) + float(rampe["tours"]) * TAU
-		var balise := Marker3D.new()
-		_scene.add_child(balise)
-		for a: float in [fin + 0.3, fin - 0.05]:
-			balise.global_position = phare.to_global(Vector3(cos(a), 0.0, sin(a)) * (R - 0.1) + Vector3.UP * float(phare.hauteur))
-			await _aller_vers(balise, 0.7, 5.0, true)
-		balise.queue_free()
-	_touche(KEY_W, true)
-	while _temps - depuis < 45.0 and not _fini_sur_mort and _heros_la():
+		# Sur la dalle : autour du foyer, à mi-rayon, jusqu'en face du palier ; le palier ; puis le
+		# premier pas de la descente. Tourné d'abord, W ensuite : la rampe a 1,5 m de large.
+		var ici := atan2(la.z, la.x)
+		var points: Array[Vector3] = []
+		if Vector2(la.x, la.z).length() < 3.4:
+			for i in 4:
+				var b := lerp_angle(ici, fin + 0.3, (i + 1) / 4.0)
+				points.append(Vector3(cos(b), 0.0, sin(b)) * 2.4)
+		points.append(Vector3(cos(fin + 0.3), 0.0, sin(fin + 0.3)) * (R - 0.2))
+		points.append(Vector3(cos(fin - 0.1), 0.0, sin(fin - 0.1)) * (R - 0.1))
+		for point in points:
+			var t0 := _temps
+			while _temps - t0 < 4.0 and not _fini_sur_mort and _heros_la():
+				la = phare.to_local(_joueur.global_position)
+				var vers_point := Vector3(point.x - la.x, 0.0, point.z - la.z)
+				if vers_point.length() < 0.5:
+					break
+				_avancer_tourne(phare.global_transform.basis * vers_point)
+				await physics_frame
+	while _temps - depuis < 60.0 and not _fini_sur_mort and _heros_la():
 		la = phare.to_local(_joueur.global_position)
 		var a_plat := Vector2(la.x, la.z).length()
 		if la.y < 0.8 or a_plat > R + 2.0:
 			break
 		var angle := atan2(la.z, la.x)
-		var devant := Vector3(sin(angle), 0.0, -cos(angle)) * 4.0 + Vector3(cos(angle), 0.0, sin(angle)) * (R - 0.15 - a_plat) * 4.0
-		_orienter(phare.global_transform.basis * devant)
+		# Un point de la rampe 1,2 m plus bas sur l'hélice.
+		var b := angle - 1.2 / R
+		_avancer_tourne(phare.global_transform.basis * (Vector3(cos(b), 0.0, sin(b)) * (R - 0.1) - Vector3(la.x, 0.0, la.z)))
 		await physics_frame
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
@@ -1416,6 +1429,14 @@ func _descendre_du_phare(vers: Vector3) -> void:
 	if not _fini_sur_mort and _heros_la():
 		_noter("phare : descendu par la rampe de %.0f m à %.1f m, en %d s, vie %d → %d, héros en %s" % [haut,
 			phare.to_local(_joueur.global_position).y, roundi(_temps - depuis), pv, _personnage().obtenir_pv(), _arrondi(_joueur.global_position)])
+
+
+## W seulement une fois tourné vers [param vers] (20 degrés) : un pas sûr, au bord du vide.
+func _avancer_tourne(vers: Vector3) -> void:
+	_orienter(vers)
+	var bon := absf(angle_difference(float(_joueur.get("cap")), atan2(vers.x, vers.z))) < 0.35
+	if bool(_voulues.get(KEY_W, false)) != bon:
+		_touche(KEY_W, bon)
 
 
 ## Le trajet du joueur jusqu'au pont du navire fantôme (le test de la quête 5, dans le repère
@@ -3329,7 +3350,9 @@ func _sur_ligne_notee(texte: String) -> void:
 			_morts_par_etape[_etape_vue] = int(_morts_par_etape.get(_etape_vue, 0)) + 1
 		_ecrire("jeu", texte)
 		_derniere_ligne_jeu = texte.left(200)
-		if texte.contains("[degats_recus]"):
+		if texte.begins_with("[chute]"):
+			_chute_a = _temps
+		if texte.contains("[degats_recus]") and _temps - _chute_a > 2.0:  # une chute n'est pas un coup
 			_coup_recu_a = _temps
 			_coups_recus += 1
 		if texte.contains(" : annoncé") and texte.begins_with("[combat]"):
@@ -3456,7 +3479,8 @@ func _se_reposer() -> void:
 	while p.obtenir_pv() < p.obtenir_pv_max() * 0.95 and _temps - depuis < au_plus and not _fini_sur_mort:
 		if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 			break
-		await _attendre(1.0)
+		if not await _se_soigner_d_un_sort(0.75):
+			await _attendre(1.0)
 	_nouveau_a = _temps  # un repos voulu n'est pas tourner en rond
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
 		" (un ennemi le poursuit)" if _ennemi_a_ses_trousses(25.0) != null else ""])
@@ -3951,7 +3975,21 @@ func _branches_voulues() -> Array:
 var _cases_absentes := {}  # les talents dont la case n'est pas à l'écran : il en prend un autre
 
 
+## Ce qu'un bon joueur à l'arbalète prend d'abord, toutes branches confondues : de quoi se soigner
+## (Soin, puis Grand soin ; Soif de sang rend de la vie à chaque mort), de quoi tenir l'ennemi loin
+## (Roulade, Clouante), puis des règles qui servent tout le temps. Ensuite, ce qui reste de l'arc.
+## Avant, seul l'onglet déjà ouvert était lu : 9 points sur 16 dormaient au niveau 49 (044795).
+const TALENTS_D_ABORD := {"arbalete": ["soin", "grand_soin", "roulade", "soif_de_sang", "tir_puissant", "clouante", "duel",
+	"carquois_vivant", "souplesse", "econome", "elan", "fleche_explosive", "souffle_explosif"]}
+
+
 func _talent_a_prendre(talents) -> String:
+	for id: String in TALENTS_D_ABORD.get(_facon_nom, []):
+		if _cases_absentes.has(id) or talents.rang(id) > 0 or talents.talent(id).is_empty() or talents.refus(id) != "" \
+				or talents.has_method("pris_a_la_place") and str(talents.pris_a_la_place(id)) != "" \
+				or talents.has_method("est_pret") and not talents.est_pret(talents.talent(id)):
+			continue
+		return id
 	var choix := ""
 	for t in talents.talents():
 		var id := str(t.get("id", ""))
@@ -3993,6 +4031,7 @@ func _placer_les_points() -> void:
 		var choix := _talent_a_prendre(talents)
 		if choix == "" or talents.points_restants() <= 0:
 			break
+		await _ouvrir_l_onglet(panneau, str(talents.talent(choix).get("branche", "")))
 		var case_: Control = null
 		for n: Node in panneau.find_children("*", "Control", true, false):
 			var d = n.get("_donnees")
@@ -4011,8 +4050,81 @@ func _placer_les_points() -> void:
 			_cases_absentes[choix] = true  # celui-là ne prend pas d'ici : il en essaie un autre
 			continue
 		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
+	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
 	if panneau.visible:
 		await _appuyer(KEY_N)
+
+
+## Un clic sur l'onglet de la branche (panneau_talents.gd), si ce n'est pas celui qui est ouvert.
+func _ouvrir_l_onglet(panneau: Control, branche: String) -> void:
+	var barre = panneau.get("_onglets")
+	var pages = panneau.get("_pages")
+	if not barre is TabBar or not pages is Array or not branche in pages:
+		return
+	var i: int = (pages as Array).find(branche)
+	if (barre as TabBar).current_tab == i:
+		return
+	await _clic((barre as TabBar).get_global_transform() * (barre as TabBar).get_tab_rect(i).get_center(), MOUSE_BUTTON_LEFT)
+	await _attendre(0.2)
+
+
+## Un sort appris quand la barre est pleine reste sans case : clic droit sur lui dans la fenêtre des
+## talents, puis un clic sur la case de la barre qui sert le moins ([param a_la_place], dans l'ordre).
+func _mettre_dans_la_barre(panneau: Control, sort: String, a_la_place: Array) -> void:
+	var hud := _hud()
+	if hud == null or hud.get("emplacements_sorts") == null or not panneau.visible or not panneau.has_method("onglet"):
+		return
+	var ids: Array = hud.emplacements_sorts.map(func(e) -> String: return str(e.sort_actuel.get("id", "")) if e.sort_actuel is Dictionary else "")
+	var libres = panneau.get("_libres")
+	if sort in ids or not libres is Node or not sort in (libres as Node).get_meta("ids", []):
+		return
+	var k := -1
+	for moins: String in a_la_place:
+		if k < 0:
+			k = ids.find(moins)
+	var case_: Control = null
+	for n: Node in (libres as Node).get_children():
+		if n is Control and str(n.get("id_sort")) == sort:
+			case_ = n
+	if k < 0 or case_ == null:
+		_noter("barre : « %s » appris, pas de case à lui donner (barre : %s)" % [sort, ", ".join(PackedStringArray(ids))])
+		return
+	await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await _attendre(0.2)
+	await _clic((hud.emplacements_sorts[k] as Control).get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await _attendre(0.2)
+	var apres: Dictionary = hud.emplacements_sorts[k].sort_actuel if hud.emplacements_sorts[k].sort_actuel is Dictionary else {}
+	_noter("barre : « %s » à la place de « %s », case %d : %s" % [sort, ids[k], k + 1, "fait" if str(apres.get("id", "")) == sort else "RATÉ"])
+
+
+## Le sort de soin de sa barre, comme un joueur : immobile le temps de l'incantation. Vrai s'il l'a lancé.
+var _soins := 0
+
+
+func _se_soigner_d_un_sort(sous := 0.6) -> bool:
+	if _joueur_commun == null or not _heros_la() or _part_de_vie() >= sous:
+		return false
+	var k := _touche_d_effet("soin")
+	if k == KEY_NONE:
+		return false
+	var p = _personnage()
+	var sort: Dictionary = Catalogue.obtenir_capacite("soin")
+	if p.has_method("obtenir_mana") and p.obtenir_mana() < int(sort.get("cout_mana", 0)):
+		return false
+	_tenir_seulement([])
+	_touche(KEY_W, false)
+	var avant: int = p.obtenir_pv()
+	var depuis := _temps
+	await _attendre(0.1)
+	await _appuyer(k)
+	while _temps - depuis < 3.0 and not _fini_sur_mort and _heros_la() and p.obtenir_pv() < avant + p.obtenir_pv_max() * 0.1:
+		if _temps - depuis > 0.4 and float(_joueur.get_node("CombatJoueur").recharge_restante("soin")) <= 0.0 and _temps - depuis > 2.5:
+			break
+		await _attendre(0.1)
+	_soins += 1
+	if _soins <= 5 or _soins % 10 == 0:
+		_noter("soin (%d) : vie %d → %d sur %d, en %.1f s" % [_soins, avant, p.obtenir_pv() if _heros_la() else 0, p.obtenir_pv_max(), _temps - depuis])
+	return true
 
 
 ## B, clic droit sur la première case du sac qui va (potion de vie, ou à manger), B.
@@ -4088,11 +4200,14 @@ func _touche_du_sort() -> Key:
 	if combat.has_method("en_action") and combat.en_action():
 		return KEY_NONE
 	var i := 0
+	var bouge: bool = DEPLACEMENTS.any(func(t: Key) -> bool: return bool(_voulues.get(t, false)))
 	for e in hud.emplacements_sorts:
-		if i >= 4:
+		if i >= 9:
 			break
 		var id := str(e.sort_actuel.get("id", "")) if e.sort_actuel is Dictionary else ""
-		var garde := id != "" and _effet_du_sort(id, e.sort_actuel) in ["dash", "blocage"]  # gardés pour les annonces
+		# Gardés pour les annonces, et le soin pour quand il en a besoin ; une incantation ne part
+		# pas en marchant.
+		var garde := id != "" and (_effet_du_sort(id, e.sort_actuel) in ["dash", "blocage", "soin"] or bouge and _s_incante(id))
 		if id != "" and not garde and (not combat.has_method("recharge_restante") or float(combat.recharge_restante(id)) <= 0.0):
 			return (KEY_1 + i) as Key
 		i += 1
@@ -4487,6 +4602,7 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 	var depuis := _temps
 	var avant := _part_de_vie()
 	var courses := 0
+	var dit := _temps
 	_tenir_seulement([])
 	while _part_de_vie() < VIE_DE_L_ABRI and _temps - depuis < ABRI_MAX_S and not _fini_sur_mort and _heros_la():
 		_nouveau_a = _temps  # se soigner n'est pas tourner en rond
@@ -4502,7 +4618,10 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 				_noter("abri : %d %% de vie, il court vers %s, à %.0f m (%d)" % [roundi(_part_de_vie() * 100), _arrondi(ou), _joueur.global_position.distance_to(ou), courses])
 			await _courir_vers(ou, 6.0)
 			continue
-		if not await _manger_s_il_faut():
+		if _temps - dit > 60.0:
+			dit = _temps
+			_noter("abri : il se repose, %d %% de vie, héros en %s" % [roundi(_part_de_vie() * 100), _arrondi(_joueur.global_position)])
+		if not await _se_soigner_d_un_sort(VIE_DE_L_ABRI - 0.1) and not await _manger_s_il_faut():
 			await _attendre(1.0)
 	_abri_en_cours = false
 	if not _fini_sur_mort and _heros_la():
@@ -4767,7 +4886,10 @@ func _combat_de_joueur(cible_brut) -> void:
 			if dehors != Vector3.ZERO:
 				await _sortir_de_l_annonce(dehors)
 				continue
-		# La vie : boire, sinon fuir vers l'endroit nettoyé.
+		# La vie : son sort de soin s'il a une seconde devant lui, boire, sinon fuir.
+		if _part_de_vie() < 0.6 and (d > 6.0 or _part_de_vie() < 0.4) and _sortie_d_annonce() == Vector3.ZERO \
+				and await _se_soigner_d_un_sort(0.6):
+			continue
 		if _part_de_vie() < 0.4:
 			_tenir_seulement([])
 			await _boire_s_il_faut(0.5)
@@ -4858,7 +4980,7 @@ func _touche_d_effet(effet: String) -> Key:
 		return KEY_NONE
 	var i := 0
 	for e in hud.emplacements_sorts:
-		if i >= 4:
+		if i >= 9:
 			break
 		var sort: Dictionary = e.sort_actuel if e.sort_actuel is Dictionary else {}
 		var id := str(sort.get("id", ""))
@@ -4867,6 +4989,11 @@ func _touche_d_effet(effet: String) -> Key:
 			return (KEY_1 + i) as Key
 		i += 1
 	return KEY_NONE
+
+
+func _s_incante(id: String) -> bool:
+	var c = Catalogue.obtenir_capacite(id)
+	return c is Dictionary and bool(c.get("annulee_en_bougeant", false))
 
 
 func _effet_du_sort(id: String, sort: Dictionary) -> String:
@@ -5365,7 +5492,7 @@ func _faire_les_courses(presse := false) -> void:
 			or (not presse and _temps - _courses_a < COURSES_TOUS_LES_S):
 		return
 	var pieces: int = _joueur_commun.inventaire.pieces
-	if not _courses_a_faire() or pieces <= 0:
+	if not _courses_a_faire() or pieces < 120:  # le prix d'un pain
 		return
 	_aux_courses = true
 	await _faire_les_courses_chez_les_marchands()
