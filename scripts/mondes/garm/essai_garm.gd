@@ -24,6 +24,7 @@ func _garm(mots: PackedStringArray) -> String:
 		return "Tu es mort : attends d'être revenu, puis recommence."
 	var passage := PassageMonde.de(heros)
 	if passage.nom == COUR:
+		passage.marquer_essai()
 		passage.monde.recommencer()
 		OutilsJoueur.poser(heros, passage.monde.get_node("Arrivee").global_transform)
 		if pierre:
@@ -33,7 +34,7 @@ func _garm(mots: PackedStringArray) -> String:
 	if passage.ailleurs():
 		_passer_par_la_carte(heros, passage, pierre)
 		return "Je te ramène sur la carte, puis chez Garm."
-	if not passage.partir(heros, COUR):
+	if not passage.partir(heros, COUR, true):
 		return "Impossible maintenant : la raison est dans le journal de partie."
 	if pierre:
 		_une_fois_arrive(heros, passage)
@@ -70,5 +71,5 @@ func _passer_par_la_carte(heros: CharacterBody3D, passage: Node, pierre := false
 		if Time.get_ticks_msec() > fin or not is_inside_tree():
 			return
 		await get_tree().process_frame
-	if is_instance_valid(passage) and is_instance_valid(heros) and passage.partir(heros, COUR) and pierre:
+	if is_instance_valid(passage) and is_instance_valid(heros) and passage.partir(heros, COUR, true) and pierre:
 		_une_fois_arrive(heros, passage)

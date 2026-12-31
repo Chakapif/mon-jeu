@@ -28,7 +28,8 @@ func dire(nom: String, sujet := "") -> void:
 		deroulement.sur_evenement(nom, sujet)
 
 
-# Rejoué par le bouton « Y aller » (lieu_vivant.gd, REJOUE) : l'histoire ne l'entend pas.
+# Rejoué par le bouton « Y aller » (lieu_vivant.gd, REJOUE), ou un monde où une commande a mené
+# (passage_monde.gd, « essai ») : l'histoire ne l'entend pas.
 static func rejoue(noeud: Node) -> bool:
 	while noeud != null:
 		if noeud.has_meta(&"rejoue_par_le_bouton"):
@@ -45,7 +46,9 @@ func _suivre(noeud: Node) -> void:
 			if not engage and issue == "gagné" and not rejoue(noeud):
 				dire("lieu_gagne", str(noeud.get("id"))))
 	if noeud.has_signal(&"vaincu") and noeud.has_signal(&"recouche"):  # Garm est aussi un ennemi
-		_brancher(noeud, &"vaincu", dire.bind("garm_vaincu", "garm"))
+		_brancher(noeud, &"vaincu", func() -> void:
+			if not rejoue(noeud):
+				dire("garm_vaincu", "garm"))
 	if noeud.has_signal(&"dragon_tue"):
 		_brancher(noeud, &"dragon_tue", dire.bind("dragon_tue", "vorndrak"))
 	if noeud.has_signal(&"vague_finie") and noeud.has_signal(&"serie_arretee"):

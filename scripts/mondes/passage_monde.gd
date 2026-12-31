@@ -4,7 +4,11 @@ extends Node
 ## =============================================================================
 ##     const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 ##     PassageMonde.de(heros).partir(heros, "gnipa")   # faux si c'est refusé
+##     PassageMonde.de(heros).partir(heros, "gnipa", true)   # par une commande ou un bouton d'essai
 ##     PassageMonde.de(heros).revenir(heros)
+##
+## Par une commande, la visite est un essai (« essai ») : un combat gagné là-bas ne compte pas pour
+## l'histoire. Par une porte du jeu, il compte. Le monde porte la marque de lieu_vivant.gd (REJOUE).
 ##
 ## Un autre monde est une scène à part, posée très loin dans la même carte et
 ## retirée au retour : le héros garde tout (niveau, sac, quêtes, recharges). Pendant
@@ -34,6 +38,7 @@ const Portail := preload("res://scripts/boss_final/ossature/passage.gd")
 
 const DONNEES := "res://scripts/bdd/data/mondes.json"
 const NOM := "PassageMonde"
+const REJOUE := &"rejoue_par_le_bouton"  # lue par ecoute_du_jeu.gd
 const DUREE_VOILE := 0.35     # secondes pour noircir l'écran, puis pour l'éclaircir
 const TROP_LOIN := 450.0      # m : le héros n'est plus dans ce monde
 const SOUS_LE_MONDE := 20.0   # m sous l'origine du monde : il est tombé (avant hors_carte.gd)
@@ -45,10 +50,13 @@ const SERVICES := ["res://scripts/lancer_objets.gd", "res://scripts/facons_de_jo
 var nom := ""
 var monde: Node3D
 var portail: Portail
+## Vrai si une commande a mené ici ; garde sa valeur au retour, pour ceux qui écoutent « revenu ».
+var essai := false
 
 var _heros: CharacterBody3D
 var _sortie: Transform3D
 var _en_route := false
+var _essai_voulu := false
 var _caches: Array = []   # [nœud, visible, process_mode] de la carte de départ
 var _voile: ColorRect
 
@@ -85,17 +93,25 @@ func place_de_depart() -> Vector3:
 	return _sortie.origin
 
 
-## Vrai si le voyage commence ; il se finit derrière un écran noir.
-func partir(heros: CharacterBody3D, vers: String) -> bool:
+## Vrai si le voyage commence ; il se finit derrière un écran noir. [param par_essai] : voir en tête.
+func partir(heros: CharacterBody3D, vers: String, par_essai := false) -> bool:
 	var fiche: Dictionary = mondes().get(vers, {})
 	var refus := _refus(heros, fiche)
 	if refus != "":
 		_noter("départ refusé vers « %s » : %s" % [vers, refus])
 		return false
 	_en_route = true
+	_essai_voulu = par_essai
 	_arreter_ce_qui_tue()
 	_aller(heros, vers, fiche)
 	return true
+
+
+## Une commande vient de relancer le combat sur place : à partir d'ici, c'est un essai.
+func marquer_essai() -> void:
+	essai = true
+	if monde != null:
+		monde.set_meta(REJOUE, true)
 
 
 func revenir(heros: CharacterBody3D) -> bool:
@@ -142,6 +158,9 @@ func _aller(heros: CharacterBody3D, vers: String, fiche: Dictionary) -> void:
 	var place: Array = fiche["place"]
 	monde = (load(fiche["scene"]) as PackedScene).instantiate()
 	monde.position = Vector3(place[0], place[1], place[2])
+	essai = false
+	if _essai_voulu:
+		marquer_essai()
 	get_parent().add_child(monde)
 	nom = vers
 	_cacher_la_carte()

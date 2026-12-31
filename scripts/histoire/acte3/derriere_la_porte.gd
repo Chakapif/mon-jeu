@@ -11,6 +11,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## L'étape est faite au retour. Revenu sans avoir gagné, sans « laisser » : la porte reste ouverte,
 ## rien n'est compté. Les duels (Benkei, Talos) sont des essais : en partant, ils rendent la partie
 ## d'avant, mémoire du monde comprise. La victoire vue ici s'y note donc de nouveau au retour.
+## Mené là par une commande (passage_monde.gd, « essai ») : ni le voyage ni la victoire ne comptent.
 
 var _passage: Node
 var _gagne := false
@@ -29,6 +30,10 @@ func _cle() -> String:
 func _sur_depart(_heros: Node3D, nom: String) -> void:
 	if nom != str(etape["monde"]) or not a_son_tour():
 		return
+	_gagne = false
+	if _passage.essai:
+		noter("%s par une commande : un essai, il ne compte pas pour l'histoire" % nom)
+		return
 	noter("derrière la porte : %s" % nom)
 	dire(etape.get("dedans", []))
 	if not etape.has("vaincu"):
@@ -36,7 +41,7 @@ func _sur_depart(_heros: Node3D, nom: String) -> void:
 
 
 func _sur_ligne(texte: String) -> void:
-	if not etape.has("vaincu") or not a_son_tour() or deroulement.memoire().sait(_cle()):
+	if _passage.essai or not etape.has("vaincu") or not a_son_tour() or deroulement.memoire().sait(_cle()):
 		return
 	if RegEx.create_from_string(str(etape["vaincu"])).search(texte) != null:
 		_gagne = true
@@ -45,6 +50,8 @@ func _sur_ligne(texte: String) -> void:
 
 
 func _sur_retour(_heros: Node3D, nom: String) -> void:
+	if _passage.essai:
+		return
 	if _gagne and nom == str(etape["monde"]):
 		deroulement.memoire().noter(_cle())  # l'étape finit à l'image suivante (_vivre)
 	if nom != str(etape["monde"]) or not a_son_tour() or deroulement.memoire().sait(_cle()):
