@@ -300,8 +300,8 @@ func _ennemi_en_haut(poste: Node3D) -> void:
 
 
 # Autour de la zone, des places où l'on tient debout, libres, à portée, d'où l'œil la voit :
-# des cercles de plus en plus larges jusqu'à la portée, seize directions chacun, deux places à
-# 0,6 m au moins l'une de l'autre. Ce que l'œil touche avant le milieu de la zone doit être dans
+# des cercles de plus en plus larges jusqu'à la portée, seize directions chacun, hors de sa boîte
+# (autour de l'objet, pas dedans), deux places à 0,6 m au moins l'une de l'autre. Ce que l'œil touche avant le milieu de la zone doit être dans
 # sa boîte (l'objet lui-même) : derrière une porte fermée ou un tertre, ce n'est pas une place.
 func _places(zone: Area3D) -> Array[Vector3]:
 	var trouvees: Array[Vector3] = []
@@ -321,7 +321,7 @@ func _places(zone: Area3D) -> Array[Vector3]:
 				continue
 			var ici: Vector3 = sol["position"] + Vector3.UP * 0.05
 			if absf(ici.y - zone.global_position.y) > 2.0 or ici.distance_to(zone.global_position) > zone.portee - 0.2 \
-					or trouvees.any(func(t: Vector3) -> bool: return t.distance_to(ici) < 0.6):
+					or _sous_la_boite(zone, ici) or trouvees.any(func(t: Vector3) -> bool: return t.distance_to(ici) < 0.6):
 				continue
 			_heros.global_position = ici
 			if _heros.test_move(_heros.global_transform, Vector3.ZERO, null, 0.001, false):
@@ -335,6 +335,12 @@ func _places(zone: Area3D) -> Array[Vector3]:
 		rayon += 0.6
 	_heros.global_position = garde
 	return trouvees
+
+
+func _sous_la_boite(zone: Area3D, p: Vector3) -> bool:
+	var taille := _taille(zone)
+	var ici := zone.to_local(p)
+	return absf(ici.x) < taille.x / 2.0 and absf(ici.z) < taille.z / 2.0
 
 
 func _dans_la_boite(zone: Area3D, p: Vector3) -> bool:
