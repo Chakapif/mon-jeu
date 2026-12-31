@@ -472,9 +472,11 @@ func _tester_le_navire(cale: Node3D) -> void:
 	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
 	print("    la trappe, sur le pont : %s" % pont.to_local(navire.trappe.global_position).snappedf(0.01))
 	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
-	for z in range(13, -18, -1):
-		var ligne := "    pont z %+3d :" % z
-		for x in range(-4, 14):
+	for zq in range(-8, -21, -1):
+		var z := zq * 0.25
+		var ligne := "    pont z %+5.2f :" % z
+		for xq in range(-16, 17, 2):
+			var x := xq * 0.25
 			var p := pont.to_global(Vector3(x, 0.0, z))
 			var touche: Dictionary = espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 30.0, p + Vector3.DOWN * 2.0, Calques.DECOR))
 			ligne += " %4.1f" % pont.to_local(touche["position"]).y if not touche.is_empty() and touche["collider"] == pont else "    ."
