@@ -48,11 +48,11 @@ C = {
  "cri_alerte_dragonnet": (["121893"], {"filtre": G(.75), "duree_s": 1.5}, CRI),
  # --- le Soldat du futur
  "soldat_tir": (["391180", "371041", "388054"], {"duree_s": .9}, {"volume_db": -4, "hauteur": .04}),
- "soldat_douille": (["158993", "158997"], {"duree_s": 1.2, "niveau_db": -26}, {"volume_db": -8, "portee": 15, "hauteur": .1}),
+ "soldat_douille": (["423339", "423335"], {"duree_s": 1.2, "niveau_db": -26}, {"volume_db": -8, "portee": 15, "hauteur": .1}),
  "soldat_vide": ([K + "metalClick.ogg"], {}, {"volume_db": -2}),
  "soldat_chargeur_retire": (["386203"], {"duree_s": .5}, {"volume_db": -6}),
  "soldat_chargeur_mis": ([K + "metalLatch.ogg"], {"filtre": G(.8)}, {"volume_db": -2}),
- "soldat_culasse": (["198952"], {"duree_s": .7}, {"volume_db": -3}),
+ "soldat_culasse": (["386195"], {"duree_s": .7}, {"volume_db": -3}),
  "soldat_impact_decor": (["267341", "96635", "96636"], {"duree_s": .9}, {"volume_db": -4, "portee": 70, "hauteur": .1}),
  "soldat_impact_corps": (["413292", "175345"], {"filtre": G(.8), "duree_s": .3}, {"volume_db": -2, "portee": 60, "hauteur": .1}),
  "soldat_tete": (["258179"], {"duree_s": .35}, {"volume_db": -8}),
