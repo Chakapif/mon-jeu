@@ -2577,6 +2577,7 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+| Lancer un sort loin de tout ennemi coupe le repos (1) ou non (0) | 0 | 0 | `scripts/bdd/data/essai/reglages.json` |
 
 ## La mana compte à tout niveau
 
