@@ -68,7 +68,6 @@ func _lancer() -> void:
 	Heros.preparer(donnees, 60, "rare", ["arc"] + Heros.TENUE)
 	_boss = get_first_node_in_group("boss_final")
 	node_added.connect(_sur_ajout)
-	node_removed.connect(_sur_retrait)
 	_etape = "dalle"
 	_boss.entrer()
 	await _attendre_les_ecrans()
@@ -126,10 +125,6 @@ func _sur_fin_des_lots() -> void:
 	_cacher_le_reste()
 	_etape = "le lieu seul"
 	_remontrer.call_deferred()
-
-
-func _sur_retrait(_noeud: Node) -> void:
-	pass
 
 
 # --- Chaque image ---------------------------------------------------------------------
