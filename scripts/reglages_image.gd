@@ -18,6 +18,8 @@ const SYSTEME := "reglages_image"
 const CHEMIN := "res://scripts/bdd/data/reglages_image.json"
 const GROUPE := "reglages_image"
 const SECTION := "image"
+const Ambiance := preload("res://scripts/ambiance.gd")
+const LumieresAOmbre := preload("res://scripts/lumieres_a_ombre.gd")
 
 ## Le joueur a choisi, dans F1 ou dans le menu.
 signal change(sorte: String, id: String)
@@ -38,7 +40,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(_poser_la_finesse)
 	var fichier := ConfigFile.new()
 	var lu := chemin_reglages != "" and fichier.load(chemin_reglages) == OK
-	for sorte: String in ["finesses", "rythmes"]:
+	for sorte: String in ["finesses", "rythmes", "ombres"]:
+		if not listes.has(sorte):
+			continue
 		var garde := str(fichier.get_value(SECTION, sorte, "")) if lu else ""
 		_choisis[sorte] = _entree(sorte, garde)
 		if _choisis[sorte] != listes[sorte][0]:
@@ -90,6 +94,8 @@ func _entree(sorte: String, id: String) -> Dictionary:
 func _poser(sorte: String) -> void:
 	if sorte == "rythmes":
 		_poser_le_rythme()
+	elif sorte == "ombres":
+		_poser_les_ombres()
 	else:
 		_poser_la_finesse()
 
@@ -99,7 +105,7 @@ func _noter(sorte: String, quand := "") -> void:
 	var fenetre := get_window()
 	var vue := Vector2i(Vector2(fenetre.size) * fenetre.scaling_3d_scale)
 	get_node("/root/Debug").noter("image", "%s%s : %s, décor en %dx%d pour une fenêtre de %dx%d" % [
-		quand, "qualité" if sorte == "finesses" else "rythme", _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
+		quand, {"finesses": "qualité", "rythmes": "rythme"}.get(sorte, sorte), _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
 
 
 func _poser_la_finesse() -> void:
@@ -111,3 +117,11 @@ func _poser_le_rythme() -> void:
 	var rythme: Dictionary = _choisis["rythmes"]
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if rythme["synchro"] else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(rythme["au_plus"]) if not rythme["synchro"] else _images_avant
+
+
+# Le soleil tout de suite, sur la carte d'essai ; les lampes à la carte suivante.
+func _poser_les_ombres() -> void:
+	var id := choisi("ombres")
+	Ambiance.ombres_choisies = id
+	LumieresAOmbre.comme_avant = id == "avant"
+	get_tree().call_group(Ambiance.GROUPE_OMBRES, "choisir_les_ombres", id)

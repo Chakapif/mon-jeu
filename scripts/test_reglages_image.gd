@@ -119,6 +119,19 @@ func _essayer_le_menu(image: Node) -> void:
 		"au journal, une ligne par changement %s" % [lignes])
 	root.get_node("Debug")._modules.erase("log")
 	journal.free()
+	# Les ombres : un seul réglage, réduites d'office, celles d'avant à un clic.
+	var Ambiance: GDScript = load("res://scripts/ambiance.gd")
+	var Lampes: GDScript = load("res://scripts/lumieres_a_ombre.gd")
+	var ombres: Array = menu._options.get_node("Ombres").get_children()
+	_verifier(ombres.size() == Reglages.listes["ombres"].size() and image.choisi("ombres") == Reglages.listes["depart"]["ombres"]
+		and Ambiance.ombres_choisies == image.choisi("ombres"), "Ombres : %d choix, « %s » d'office" % [ombres.size(), image.choisi("ombres")])
+	var avant: Button = menu._options.get_node("Ombres/OmbresImage_avant")
+	avant.pressed.emit()
+	await process_frame
+	_verifier(image.choisi("ombres") == "avant" and Ambiance.ombres_choisies == "avant" and Lampes.comme_avant and avant.button_pressed,
+		"un clic sur « Ombres d'avant » : soleil et lampes comme avant")
+	image.choisir("ombres", Reglages.listes["depart"]["ombres"])
+	_verifier(not Lampes.comme_avant, "et retour aux ombres réduites")
 	menu.fermer()
 
 
