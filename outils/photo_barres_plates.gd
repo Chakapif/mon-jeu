@@ -10,10 +10,16 @@ extends SceneTree
 ##               hache prépare son coup ;
 ##   mesures.txt : appels de dessin, objets, triangles et temps par image, avec les barres
 ##               3D d'avant (un quad par ennemi) puis avec les barres à plat.
-## Les deux images vont au juge (a-juger) ; rien d'autre n'est écrit.
+## Les deux images vont au juge (a-juger) ; rien d'autre n'est écrit. Sur le serveur, l'image
+## est dessinée par le processeur (plusieurs secondes chacune) : rien n'est dessiné pendant la
+## mise en place, seulement DESSINEES images avant chaque photo et chaque mesure. Les temps par
+## image n'y veulent rien dire ; les appels de dessin et les triangles, si. Le temps de calcul
+## du nœud des barres est mesuré à part, sans dessin.
 
 const TAILLE := Vector2i(1280, 720)
-const MESURE_IMAGES := 180
+const MESURE_IMAGES := 4
+const DESSINEES := 3
+const PASSES_CHRONO := 300
 
 var _dossier := "photos_barres"
 var _lignes: Array[String] = []
@@ -30,6 +36,7 @@ func _lancer() -> void:
 	root.size = TAILLE
 	seed(5)
 	root.get_node("Sauvegarde").actif = false
+	RenderingServer.render_loop_enabled = false
 	Catalogue.choisir_reglages("essai")
 	change_scene_to_file("res://scenes/essai.tscn")
 	for i in 1500:
@@ -98,9 +105,9 @@ func _lancer() -> void:
 	await _attendre(0.5)
 	_lignes.append("%d ennemis à l'écran, %d barres à plat montrées, %dx%d, rendu %s" % [quarante.size(),
 		barres.montrees().size(), TAILLE.x, TAILLE.y, RenderingServer.get_video_adapter_name()])
-	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	_chronometrer(barres)
 	_mesurer_les_anciennes(true, barres)
-	await _attendre(0.5)
+	await _attendre(0.2)
 	await _mesurer("avant (barres 3D au-dessus des corps)")
 	_mesurer_les_anciennes(false, barres)
 	await _attendre(0.5)
@@ -121,36 +128,51 @@ func _mesurer_les_anciennes(anciennes: bool, barres: CanvasLayer) -> void:
 	barres.process_mode = Node.PROCESS_MODE_DISABLED if anciennes else Node.PROCESS_MODE_INHERIT
 
 
+# Les appels de dessin, objets et triangles des dernières images dessinées.
 func _mesurer(quoi: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in DESSINEES:
+		await process_frame
 	var dessins := 0
 	var objets := 0
 	var triangles := 0
-	var cpu := 0.0
-	var gpu := 0.0
-	var script := 0.0
-	var image := 0.0
-	var avant := Time.get_ticks_usec()
 	for i in MESURE_IMAGES:
 		await RenderingServer.frame_post_draw
-		var maintenant := Time.get_ticks_usec()
-		image += float(maintenant - avant) / 1000.0
-		avant = maintenant
 		dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		objets += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 		triangles += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-		cpu += RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid())
-		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-		script += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	RenderingServer.render_loop_enabled = false
 	var n := float(MESURE_IMAGES)
-	_lignes.append("%s : %.1f appels de dessin, %.1f objets, %d triangles par image ; image %.2f ms, rendu processeur %.2f ms, carte %.2f ms, scripts %.2f ms"
-		% [quoi, dessins / n, objets / n, triangles / MESURE_IMAGES, image / n, cpu / n, gpu / n, script / n])
+	_lignes.append("%s : %.1f appels de dessin, %.1f objets, %d triangles par image" % [quoi, dessins / n, objets / n,
+		triangles / MESURE_IMAGES])
+
+
+# Ce que coûte le nœud des barres au processeur, sans le dessin : une passe de placement
+# (frequence_hz par seconde) et le glissement de chaque image.
+func _chronometrer(barres: CanvasLayer) -> void:
+	var camera := root.get_camera_3d()
+	var debut := Time.get_ticks_usec()
+	for i in PASSES_CHRONO:
+		barres._placer(camera)
+	var passe := float(Time.get_ticks_usec() - debut) / PASSES_CHRONO / 1000.0
+	debut = Time.get_ticks_usec()
+	for i in PASSES_CHRONO:
+		barres._glisser(camera, 1.0 / 60.0)
+	var image := float(Time.get_ticks_usec() - debut) / PASSES_CHRONO / 1000.0
+	var hz := float(barres.reglages["frequence_hz"])
+	_lignes.append("nœud des barres, processeur : une passe %.3f ms (%d par seconde), glissement %.3f ms par image : %.3f ms par image à 60 images par seconde"
+		% [passe, int(hz), image, image + passe * hz / 60.0])
 
 
 func _photo(nom: String, barres: CanvasLayer) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in DESSINEES:
+		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	var chemin := _dossier.path_join(nom + ".jpg")
 	print("%s : %s ; %d barres à l'écran" % [chemin, "ok" if image.save_jpg(chemin, 0.9) == OK else "erreur", barres.montrees().size()])
+	RenderingServer.render_loop_enabled = false
 
 
 func _attendre(s: float) -> void:

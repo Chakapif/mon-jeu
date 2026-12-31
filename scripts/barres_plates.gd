@@ -118,6 +118,8 @@ var _barres_allumees := false
 var _noms_allumes := false
 var _noms_voulus := true   # la case d'Options
 var _noms_note := -1
+var _tisse: Node           # le Tisseombre, cherché une fois par passe
+var _fournisseurs: Array = []
 
 
 ## Vrai si la carte dessine les barres à plat.
@@ -227,6 +229,8 @@ func _process(delta: float) -> void:
 func _placer(camera: Camera3D) -> void:
 	_passe += 1
 	var cible := _cible()
+	_tisse = get_tree().get_first_node_in_group(Tisseombre.GROUPE)
+	_fournisseurs = get_tree().get_nodes_in_group(GROUPE_EFFETS)
 	var rayons := int(reglages["rayons_par_passe"])
 	for ennemi: Node in (get_tree().get_nodes_in_group("ennemis") if _barres_allumees else []):
 		var ancre := ennemi.get_node_or_null("BarreVie") as Node3D
@@ -436,20 +440,22 @@ func _empiler(montrees: Array) -> void:
 			break
 	_ordre = ordre
 	var ecart := float(reglages["ecart_px"])
-	var posees: Array = []  # [Rect2] déjà placés
+	var posees: Array[Rect2] = []  # déjà placés, agrandis de l'écart
 	for barre: Barre in ordre:
 		var x := barre.ecran.x
 		var bas := barre.y_passe
-		var bloc := Rect2(x - barre.taille.x / 2.0, bas - barre.taille.y, barre.taille.x, barre.taille.y)
+		# Agrandi de tout l'écart : deux blocs qui ne se touchent pas en ont au moins autant entre eux.
+		var bloc := Rect2(x - barre.taille.x / 2.0 - ecart, bas - barre.taille.y - ecart, barre.taille.x + ecart, barre.taille.y + ecart)
 		for _passage in posees.size() + 1:
 			var bouge := false
 			for autre: Rect2 in posees:
-				if bloc.grow(ecart / 2.0).intersects(autre.grow(ecart / 2.0)):
-					bloc.position.y = autre.position.y - ecart - bloc.size.y
+				if bloc.intersects(autre):
+					bloc.position.y = autre.position.y - bloc.size.y
 					bouge = true
 			if not bouge:
 				break
 		posees.append(bloc)
+		bloc = Rect2(bloc.position + Vector2(ecart, ecart), barre.taille)
 		barre.poussee_visee = bas - bloc.end.y
 		if barre.nouvelle:
 			barre.poussee = barre.poussee_visee
@@ -598,14 +604,13 @@ func _coup_prepare(ennemi: Node) -> Dictionary:
 # Ce que le héros a posé sur lui : la malédiction du Tisseombre, et tout autre fournisseur.
 func _effets_sur(ennemi: Node3D) -> Array:
 	var effets: Array = []
-	var tisse := get_tree().get_first_node_in_group(Tisseombre.GROUPE)
-	if tisse != null and tisse.has_method("reste_de_malediction"):
-		var reste: float = tisse.reste_de_malediction(ennemi)
+	if is_instance_valid(_tisse) and _tisse.has_method("reste_de_malediction"):
+		var reste: float = _tisse.reste_de_malediction(ennemi)
 		if reste > 0.0:
 			effets.append({"icone": _icone(str(Catalogue.obtenir_capacite(Tisseombre.MALEDICTION).get("icone", ""))),
 				"reste": reste, "duree": float(Tisseombre.reglages()["malediction"]["duree_s"])})
-	for fournisseur: Node in get_tree().get_nodes_in_group(GROUPE_EFFETS):
-		if fournisseur.has_method("effets_sur"):
+	for fournisseur: Node in _fournisseurs:
+		if is_instance_valid(fournisseur) and fournisseur.has_method("effets_sur"):
 			effets.append_array(fournisseur.effets_sur(ennemi))
 	return effets
 
