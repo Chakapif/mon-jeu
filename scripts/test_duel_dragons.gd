@@ -711,7 +711,7 @@ func _essai_tornades() -> void:
 	_verifier(_duel.tornades != null and _duel.vol_aux_tornades() and vol.actif() and perso.obtenir_pv() > avant[0],
 		"« %s » : en l'air, en pleine vie, les tornades sont là" % dit)
 	_duel.arreter("test")
-	await _images(30)
+	# Tout de suite : ensuite la mana remonte d'elle-même.
 	_verifier([perso.obtenir_pv(), perso.obtenir_mana(), root.get_node("Joueur").inventaire.cases()] == avant
 		and not Tornades.essai_force, "l'essai fini, il est rendu tel qu'il était : vie %d, mana %d, sac" % [perso.obtenir_pv(), perso.obtenir_mana()])
 
