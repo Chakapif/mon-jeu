@@ -1,7 +1,7 @@
 Le Ver géant, son ventre et les ruines de son île.
 
 Faits pour ce jeu, par calcul, sans fichier venu d'ailleurs. Aucun crédit à citer :
-- tete, petite_tete, anneau, colonne_a, colonne_b, colonne_basse, tambour (.glb)
+- tete (outils/ver/gueules.py, « lamproie »), petite_tete, anneau, colonne_a, colonne_b, colonne_basse, tambour (.glb)
 - ecailles_*, chair_*, os_* (.webp)
 
 Poly Haven, licence CC0 (domaine public), https://polyhaven.com :
