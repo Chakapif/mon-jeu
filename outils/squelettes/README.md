@@ -26,6 +26,7 @@ dans `assets/creatures/squelettes`.
 |---|---|
 | `monter.py` | outils communs : charge les morceaux, les ramène à 1 de haut, les relie aux os, photographie |
 | `roles.py` | la recette de chaque ennemi |
+| `hache_en_main.py` | une hache de la banque, allégée, debout dans la main (« arme_en_main ») |
 | `exporter.py` | fabrique le .glb d'un ennemi |
 | `gestes_kk.py` | relève les gestes de KayKit une fois pour toutes (gestes.json) |
 | `champ.py` | outils de forme : distances aux os, peau tendue, bruit, maillage |

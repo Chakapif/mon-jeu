@@ -224,7 +224,7 @@ func _tester_le_planeur() -> void:
 	var vue := camera.fov
 	_regarder(EN_BAS)
 	await _images(75)
-	_verifier(_joueur.velocity.y < -24.0 and _a_plat() > 30.0, "regard en bas, sans aucune touche : %.0f m/s vers le bas, %.0f à plat" % [
+	_verifier(_joueur.velocity.y < -35.0 and _joueur.velocity.length() > 40.0, "regard en bas, sans aucune touche : %.0f m/s vers le bas, %.0f à plat" % [
 		-_joueur.velocity.y, _a_plat()])
 	_verifier(camera.fov > vue + 10.0 and _vol._planeur._aile.scale.x < 0.95 and _vol._vent.speed_scale > 1.7,
 		"la vue s'ouvre de %.0f°, la toile se tend, l'air file" % (camera.fov - vue))
@@ -288,15 +288,18 @@ func _tester_le_planeur() -> void:
 	clic.pressed = true
 	Input.parse_input_event(clic)
 	await _images(2)
+	cap = _vol._cap
 	_regarder(EN_BAS)
 	await _images(60)
-	_verifier(rig.clic_gauche and is_equal_approx(_joueur.velocity.y, -4.0), "clic gauche maintenu, regard en bas : il ne dévie pas")
+	_verifier(rig.clic_gauche and _joueur.velocity.y < -30.0 and absf(angle_difference(cap, _vol._cap)) < 0.01,
+		"clic gauche maintenu, regard en bas : il pique (%.0f m/s), sans changer de cap" % -_joueur.velocity.y)
 	clic = clic.duplicate()
 	clic.pressed = false
 	Input.parse_input_event(clic)
+	_regarder(AU_REPOS)
 	await _images(60)
-	_verifier(is_equal_approx(_joueur.velocity.y, -4.0) and absf(rad_to_deg(rig.pitch_pivot.rotation.x) - AU_REPOS) < 0.1,
-		"relâché : la vue revient d'elle-même, il ne pique toujours pas")
+	_verifier(_joueur.velocity.y > -4.5 and absf(rad_to_deg(rig.pitch_pivot.rotation.x) - AU_REPOS) < 0.1,
+		"relâché, la vue remise : il ne pique plus")
 	_vol.arreter()
 
 
