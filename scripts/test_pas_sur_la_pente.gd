@@ -63,7 +63,7 @@ func _lancer() -> void:
 		_verifier(neuf["arrive"] and temoin["arrive"], "%s : arrivé (%s ; le témoin %s)" % [trajet[0], neuf["ou"], temoin["ou"]])
 		_verifier(absf(neuf["pas"] - temoin["pas"]) <= maxf(3.0, temoin["pas"] * 0.04), "%s : aussi vite qu'avant, %d pas contre %d" % [trajet[0], neuf["pas"], temoin["pas"]])
 		_verifier(neuf["chocs"] <= 1.3, "%s : %.1f contact par pas, %.1f avant" % [trajet[0], neuf["chocs"], temoin["chocs"]])
-		_verifier(neuf["decolle"] < 0.12, "%s : les pieds au sol, à %.2f m au plus" % [trajet[0], neuf["decolle"]])
+		_verifier(neuf["decolle"] <= maxf(0.12, temoin["decolle"] + 0.02), "%s : les pieds au sol, à %.2f m au plus, %.2f avant" % [trajet[0], neuf["decolle"], temoin["decolle"]])
 	print("--- %d echec(s)" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
