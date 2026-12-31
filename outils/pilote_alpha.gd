@@ -314,6 +314,8 @@ func _lancer() -> void:
 			_parties = maxi(1, int(mot.substr(8)))
 		elif mot == "combat=ancien":
 			_combat_ancien = true
+		elif mot == "essai_rampe":
+			_essai_rampe = true
 		elif mot == "combat=facon":
 			_combat_de_la_facon = true
 		elif mot.begins_with("facon="):
@@ -434,6 +436,9 @@ func _lancer() -> void:
 			await _attendre(4.0)
 		if _essai_combat != "":
 			await _essai_de_combat()
+			return
+		if _essai_rampe:
+			await _essai_de_rampe()
 			return
 		await _jouer_l_histoire()
 	else:
@@ -928,10 +933,6 @@ const PILOTE_GARM := "res://scripts/mondes/garm/pilote_garm.gd"
 const LIEU_MAX_S := 600.0
 ## Un pilote de lieu ne sert qu'aux quêtes qui visent ce lieu (le numéro au début de la clé d'étape).
 const QUETES_DES_LIEUX := {"orages": ["07"], "tumulus": ["09"]}
-## Le trajet d'un vrai joueur au phare (quête 4), par rapport au pied de la tour : le pied de la
-## rampe, puis, en haut, la dalle où il saute.
-const PIED_DE_LA_RAMPE := Vector3(-2.9, 1.05, 2.6)
-const SUR_LA_DALLE := Vector3(0.5, 15.0, 2.2)
 const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "eau": "res://scripts/boss_final/eau/pilote_kraken.gd",
 	"feu": "res://scripts/boss_final/feu/pilote_phenix.gd", "foudre": "res://scripts/boss_final/foudre/pilote_foudre.gd",
 	"terre": "res://scripts/boss_final/terre/pilote_ver.gd"}
@@ -1075,14 +1076,12 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 	var phare := _noeud_au_script("histoire_acte1b/phare.gd")
 	if phare != null and _distance(phare) < 40.0 and "reglages" in phare and (cle.ends_with("/sommet")
 			or cle.ends_with("/allumer") and phare.to_local(_joueur.global_position).y < float(phare.hauteur) - 1.0):
+		# La rampe, lue dans le jeu (phare.gd, reglages.rampe : rayon, angle du départ, tours) :
+		# son pied, au sol, là où elle part ; jamais un point recopié.
 		var rampe: Dictionary = phare.reglages["rampe"]
 		var R := float(rampe["rayon_m"])
-		var a := deg_to_rad(float(rampe["depart_deg"])) - 0.15
-		# Le pied de la rampe d'un vrai joueur (son trajet : (-123.9, 0.95, -165.4) pour une tour en
-		# (-121, -0.1, -168)), gardé par rapport à la tour.
-		var pied: Vector3 = phare.global_position + PIED_DE_LA_RAMPE
-		a = atan2(PIED_DE_LA_RAMPE.z, PIED_DE_LA_RAMPE.x)
-		R = Vector2(PIED_DE_LA_RAMPE.x, PIED_DE_LA_RAMPE.z).length()
+		var a := deg_to_rad(float(rampe["depart_deg"])) - 0.12
+		var pied: Vector3 = phare.to_global(Vector3(cos(a), 0.0, sin(a)) * R)
 		var repere := Marker3D.new()
 		_scene.add_child(repere)
 		var ici0 := phare.to_local(_joueur.global_position)
@@ -1132,7 +1131,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 					_noter("rampe : rien gagné en 1 s (%.1f m, héros en %s) : il saute (%d)" % [ici.y, _arrondi(_joueur.global_position), sauts])
 					await _appuyer(KEY_SPACE)
 				haut_avant = ici.y
-			if ici.y > float(phare.hauteur) - 0.2 or der.cle_de_l_etape() != cle:
+			if ici.y > float(phare.hauteur) - 0.2 or der.cle_de_l_etape() != cle and not _essai_rampe:
 				break
 			var angle := atan2(ici.z, ici.x)
 			var a_plat := Vector2(ici.x, ici.z).length()
@@ -1147,7 +1146,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 		var rayon := float(phare.reglages["tour"]["rayon_m"]) + 0.6
 		var milieu := Marker3D.new()
 		_scene.add_child(milieu)
-		milieu.global_position = phare.global_position + SUR_LA_DALLE
+		milieu.global_position = phare.to_global(Vector3.UP * float(phare.hauteur))  # le milieu de la dalle du sommet
 		var bord := _obstacle_vers(milieu.global_position)
 		for saut in 3:
 			var la := phare.to_local(_joueur.global_position)
@@ -4033,6 +4032,47 @@ var _coups_recus := 0
 var _combat_ancien := false
 var _combat_de_la_facon := false  # combat=facon : en traversée, le combat de la façon (essai-a-froid), pas le commun
 var _etape_d_arrivee := ""
+
+
+var _essai_rampe := false
+
+
+## essai_rampe : la rampe du phare se monte-t-elle à pied ? « /histoire 4 » (déclaré), posé à
+## côté du pied de la rampe (déclaré), puis W, Espace et la souris seulement. NE PROUVE PAS LA QUÊTE.
+func _essai_de_rampe() -> void:
+	print("ESSAI CIBLÉ | rampe du phare | « /histoire 4 », puis posé à côté du pied de la rampe (lu dans phare.gd) ; ensuite rien que W, Espace, la souris | NE PROUVE PAS LA QUÊTE")
+	var dit := _commande("/histoire 4")
+	await _attendre_sans_veiller(4.0)
+	if not _heros_la():
+		await _attendre_la_carte()
+	_histoire = root.get_node_or_null("Histoire")
+	var phare := _noeud_au_script("histoire_acte1b/phare.gd")
+	if phare == null or not "reglages" in phare:
+		print("RAMPE | pas de phare sur la carte (/histoire 4 -> %s)" % dit.left(80))
+		quit(1)
+		return
+	var rampe: Dictionary = phare.reglages["rampe"]
+	var a := deg_to_rad(float(rampe["depart_deg"])) - 0.12
+	var R := float(rampe["rayon_m"])
+	var pres := phare.to_global(Vector3(cos(a), 0.0, sin(a)) * (R + 2.5))
+	await _teleporter(_au_sol(pres))
+	await _attendre(1.0)
+	var ennemis := 0
+	for e in get_nodes_in_group("ennemis"):
+		if e is Node3D and is_instance_valid(e) and e.has_method("est_vivant") and e.est_vivant() and not _mannequin(e) and _distance(e) < 30.0:
+			ennemis += 1
+	var t0 := _temps
+	_triches.clear()  # la pose du départ est déclarée ; ne comptent que les aides de la montée
+	await _monter_ce_qui_se_monte(_histoire.deroulement, "04_le_phare/sommet")
+	_lacher_tout()
+	var la := phare.to_local(_joueur.global_position) if _heros_la() else Vector3.ZERO
+	var haut: bool = phare.has_method("au_sommet") and phare.au_sommet(la)
+	var texte := "RAMPE | %s | %d s | %.1f m sur %.1f | rampe %s | ennemis à 30 m : %d | aides du pilote en chemin : %s" % [
+		"montée à pied" if haut else "PAS MONTÉE", roundi(_temps - t0), la.y, float(phare.hauteur),
+		JSON.stringify(rampe), ennemis, ", ".join(PackedStringArray(_triches.keys())) if not _triches.is_empty() else "aucune"]
+	print(texte)
+	_noter(texte)
+	quit(0 if haut else 1)
 
 
 func _essai_de_combat() -> void:
