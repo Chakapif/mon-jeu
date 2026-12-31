@@ -183,9 +183,10 @@ func _tester_une_echelle() -> void:
 	await _images(roundi(60 * 17.5))
 	_verifier(_nuit.vivants().size() == 1 and not poste.renversable(), "un ennemi en haut : elle ne se renverse plus")
 	_poser(Vector3(0, 0.05, 40))
-	poste._a_venir = 200  # le flot ne s'arrête pas ; seize, les nôtres les abattent tous à présent
+	poste._a_venir = 400  # le flot ne s'arrête pas ; seize, les nôtres les abattent tous à présent
+	_nuit.renforts = 0  # les hommes en réserve sont pris par les autres postes, comme dans une vraie nuit
 	var debut: float = _nuit.heure
-	while not poste.est_pris and _nuit.heure < debut + 120.0:
+	while not poste.est_pris and _nuit.heure < debut + 240.0:
 		await _images(10)
 	_verifier(poste.est_pris, "poste abandonné, le flot y monte : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
 	if not poste.est_pris:

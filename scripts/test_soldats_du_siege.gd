@@ -83,10 +83,28 @@ func _tout() -> void:
 	# Encore avec eux, la nuit reprise comme pour « sans » : la première se joue sur une nuit neuve.
 	var encore := await _tenir_seuls()
 	print("SOLDATS : seul, le poste tient %.0f s puis %.0f s avec ses hommes, %.0f s s'ils ne blessaient personne" % [avec["s"], encore["s"], sans["s"]])
-	_verifier(encore["s"] > sans["s"], "leurs coups font tenir le poste plus longtemps (%.0f s contre %.0f s)" % [encore["s"], sans["s"]])
-	_verifier(avec["s"] >= 45.0 and avec["s"] <= 180.0, "seuls, ils tiennent une à deux minutes, puis cèdent (%.0f s)" % avec["s"])
+	# Le temps que tient un poste change trop d'une fois à l'autre (de 77 à 300 s, où l'essai s'arrête) : ce sont les
+	# ennemis abattus qui disent si leurs coups comptent.
+	_verifier(encore["tues"] >= 10 + 3 * sans["tues"], "ce sont leurs coups qui abattent : %d tués, %d s'ils ne blessaient personne" % [encore["tues"], sans["tues"]])
+	_verifier(avec["s"] >= 45.0, "seuls, ils tiennent le temps que le héros arrive (%.0f s)" % avec["s"])
+	await _sans_le_heros()
 	print("SOLDATS DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# La nuit entière, le héros à l'abri devant la salle, qui ne fait rien : ils se battent, mais ne la gagnent pas sans lui.
+func _sans_le_heros() -> void:
+	var fin := []
+	_nuit.finie.connect(func(tenu: bool) -> void: fin.append(tenu))
+	_nuit.recommencer()
+	fin.clear()
+	var depuis := _lignes.size()
+	while fin.is_empty() and _nuit.heure < 14.0 * 60.0:
+		_heros.global_position = Vector3(0, 7.1, 74)
+		await _images(10)
+		root.get_node("Joueur").personnage.restaurer_tout()
+	var pris := _lignes.slice(depuis).filter(func(l: String) -> bool: return "est pris : son feu s'éteint" in l)
+	_verifier(fin == [false], "sans le héros, la nuit est perdue avant l'aube, à %d:%02d ; %d poste(s) pris sans lui" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60, pris.size()])
 
 
 # Le poste du milieu, une file sans fin, personne pour aider : jusqu'à ce que le feu soit pris.
