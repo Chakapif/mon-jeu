@@ -46,6 +46,8 @@
 		"sauron_rayon": {"faire": "Il refait la même attaque, tu ne peux pas mourir.", "regarder": "L'annonce se voit-elle assez tôt ?"},
 		"sauron_orbe": {"faire": "Il refait la même attaque, tu ne peux pas mourir.", "regarder": "L'annonce se voit-elle assez tôt ?"},
 		"sauron_sceau": {"faire": "Il refait la même attaque, tu ne peux pas mourir.", "regarder": "L'annonce se voit-elle assez tôt ?"},
+		"sauron_ombre": {"faire": "Ton ombre sort et se bat contre toi ; morte, une autre revient.", "regarder": "Comprend-on que c'est ton ombre, et comment la battre ?"},
+		"sauron_regard": {"faire": "Son œil s'ouvre, le gong sonne : tourne-lui le dos à temps.", "regarder": "Qui ne le regarde plus ne perd rien ; qui le regarde perd le sol qu'il voit."},
 		"sauron": {"faire": "Passe le portail du sorcier. Ici, la mort compte.", "regarder": "L'arrivée devant lui."},
 		"dragons": {"faire": "Fais charger Cethiel dans un rocher : sa roche s'ouvre.", "regarder": "Le combat à deux est-il lisible ?"},
 		"infernaux": {"faire": "Abats le gardien, puis le voleur tout près de Cethiel.", "regarder": "Comprends-tu le rôle de chacun ?"},

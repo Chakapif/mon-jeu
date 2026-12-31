@@ -186,6 +186,7 @@ func _annoncer(gros: String, petit: String, duree: float, vers_sa_place: bool) -
 func _annonce_suivante() -> void:
 	if _effet != null and _effet.is_valid():
 		_effet.kill()
+	_objectif_en_attente(false)
 	if _annonces.is_empty() or _page.visible:  # une page « à venir » ouverte : elles attendent
 		_annonce_en_cours = false
 		_centre.visible = false
@@ -206,7 +207,9 @@ func _annonce_suivante() -> void:
 	effet.tween_property(_centre, "modulate:a", 1.0, 0.3)
 	effet.tween_interval(annonce["duree"])
 	if annonce["vers_sa_place"] and is_instance_valid(_objectif) and _objectif.is_visible_in_tree():
-		# Il rejoint l'objectif sous la minimap, en rapetissant.
+		# Il rejoint l'objectif sous la minimap, en rapetissant. Un seul titre à la fois : celui de
+		# l'objectif attend, caché, que celui-ci soit arrivé.
+		_objectif_en_attente(true)
 		var cible := _objectif.get_global_rect()
 		# Après l'attente (chain), les trois ensemble ; le milieu du titre (pivot) sur celui de l'objectif.
 		effet.set_parallel(true)
@@ -214,10 +217,20 @@ func _annonce_suivante() -> void:
 			VERS_SA_PLACE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		effet.tween_property(_centre, "scale", Vector2.ONE * 0.3, VERS_SA_PLACE_S)
 		effet.tween_property(_centre, "modulate:a", 0.0, VERS_SA_PLACE_S).set_ease(Tween.EASE_IN)
-		effet.chain().tween_callback(_eclat_objectif)
+		effet.chain().tween_callback(_objectif_en_attente.bind(false))
+		effet.tween_callback(_eclat_objectif)
 	else:
 		effet.tween_property(_centre, "modulate:a", 0.0, 0.5)
 	effet.chain().tween_callback(_annonce_suivante)
+
+
+# L'objectif sous la minimap, caché pendant que le titre du milieu y file, puis rendu. Il reste
+# « visible » : sa place sert de but au titre, et objectif_ecrit() le lit toujours.
+func _objectif_en_attente(oui: bool) -> void:
+	if not is_instance_valid(_objectif) or (_objectif.modulate.a == 0.0) == oui:
+		return
+	_objectif.modulate.a = 0.0 if oui else 1.0
+	_noter("objectif sous la minimap : %s" % ("caché, le titre y va" if oui else "montré"))
 
 
 func _eclat_objectif() -> void:

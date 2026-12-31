@@ -332,6 +332,20 @@
 					"trace": "\\[boss final\\] entraînement : sceau en boucle"
 				},
 				{
+					"id": "sauron_ombre",
+					"texte": "Le Sorcier en boucle : bats ton ombre",
+					"commande": "/boucle ombre",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : ombre en boucle"
+				},
+				{
+					"id": "sauron_regard",
+					"texte": "Le Sorcier en boucle : tourne le dos à son regard",
+					"commande": "/boucle regard",
+					"retour": "/phase 0",
+					"trace": "\\[boss final\\] entraînement : regard en boucle"
+				},
+				{
 					"id": "sauron",
 					"fiche": "retour_du_sorcier",
 					"texte": "Entre chez Sauron par son vrai portail",

@@ -95,6 +95,10 @@ func _creer() -> void:
 	colonne.add_child(bouton)
 	_placer()
 	get_viewport().size_changed.connect(_placer)
+	# L'objectif de l'histoire arrive sous la minimap après nous : la zone grandit, on descend.
+	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
+	if zone != null:
+		zone.item_rect_changed.connect(_placer)
 
 
 # Sous la minimap et ses boutons, comme le panneau « À tester ».
