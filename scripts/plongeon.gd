@@ -36,6 +36,8 @@ const Vue := preload("res://scripts/plongeon_vue.gd")
 const GESTE := "2H_Melee_Attack_Chop"
 ## Le geste du choc ; tant qu'il joue, animation_chevalier.gd laisse la place.
 const BIBLIOTHEQUE := "plongeon"
+## Le genou à terre avance à peine : tenu au plus « repos_rate_s », il reste à genou.
+const CHOC_VITESSE := 0.04
 ## Au-delà, en une image, il a été emmené ailleurs (mort, retour au départ).
 const SAUT_DE_POSITION := 3.0
 
@@ -329,7 +331,7 @@ func _mettre_un_genou_a_terre() -> void:
 		_noter("genou à terre impossible : pas de clip %s" % clip)
 		return
 	_noter("un genou à terre (%s, à %.0f %% du clip)" % [clip, float(reglages["choc_moment"]) * 100.0])
-	lecteur.play(clip, 0.0, 0.04)
+	lecteur.play(clip, 0.0, CHOC_VITESSE)
 	lecteur.seek(lecteur.get_animation(clip).length * float(reglages["choc_moment"]), true)
 
 
