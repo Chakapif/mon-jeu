@@ -27,6 +27,10 @@ const PRES_DU_LAC := 50.0                  # il s'arrête là (« pres_m » : 75
 const MARGE := 0.7
 const TIR := 14.0
 const REACTION := 0.35
+const MAINS_LIBRES_S := 0.7    # avant l'or plein des runes : ni tir, ni roulade, ni dash
+const VOISIN_M := 5.0          # il ne laisse pas un autre ennemi venir plus près
+const VOISIN_VU_M := 14.0
+const AU_MILIEU_M := 38.0      # plus loin du milieu du lac, les gardes du château le voient
 const MARCHE_MAX_S := 240.0
 const ATTENTE_MAX_S := 360.0               # les dragons arrivent (« là dans 180 s »)
 const COMBAT_MAX_S := 1200.0
@@ -103,6 +107,28 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	elif _echec != "":
 		_noter(_echec)
 	return true
+
+
+## Pour la quête 14, quand Cethiel est encore là : le même combat, avec les mains d'un autre module.
+func reprendre(arbre: SceneTree, heros: CharacterBody3D, mains, vivres, duel: Node, dire: Callable) -> void:
+	_arbre = arbre
+	_heros = heros
+	_combat = heros.get_node("CombatJoueur")
+	_mains = mains
+	_vivres = vivres
+	_duel = duel
+	noter = dire
+	_hasard.seed = 13
+	_commencer_le_combat()
+
+
+## Une image de ce combat-là ; qui l'appelle envoie les touches (mains.appliquer).
+func une_image() -> void:
+	_temps += 1.0 / 60.0
+	if not _vivres.image(false):
+		if not _salve_en_route():
+			_vivres.boire_si_il_faut()
+		_cerveau()
 
 
 ## Une image du combat ; faux quand il n'y a plus rien à faire ici.
@@ -215,8 +241,36 @@ func _cerveau() -> void:
 	if Etourdissement.est_etourdi(_heros) or not is_instance_valid(_duel.cethiel):
 		return
 	if not _parer_les_runes() and not _esquiver():
-		_tirer_sur_elle()
+		if not _preparer_la_boule():
+			_tirer_sur_elle()
 
+
+# La boule de feu fait trois fois le tir puissant, mais demande une seconde et demie sans
+# bouger : seulement quand rien n'est annoncé sur lui, ni runes en route, et elle à portée.
+func _preparer_la_boule() -> bool:
+	var cible: Node3D = _duel.couvee.a_abattre()
+	if cible == null:
+		cible = _duel.cethiel
+	var ici := _heros.global_position
+	if not _mains.vise(cible) or not _mains.en_vue(cible) or cible.global_position.distance_to(ici) > 36.0 \
+			or _runes_dans() < 2.2 or _dans_le_feu(ici, 1.2) or _zones().any(func(z: Array) -> bool: return z[1].call(ici)):
+		return false
+	# Trop près d'elle, le coup de pied arrive avant la fin ; roche ouverte, elle ne frappe pas.
+	if not _duel.est_ouverte() and _duel.cethiel.distance_bord(ici) < 8.0:
+		return false
+	if not _mains.incanter("boule_de_feu"):
+		return false
+	_mains.tourner_vers(cible.global_position)
+	return true
+
+
+# Secondes avant la prochaine salve de runes en route ; INF : aucune.
+func _runes_dans() -> float:
+	var dans := INF
+	for runes: Node in _arbre.get_nodes_in_group(&"runes_boss"):
+		if runes.salve_en_cours():
+			dans = minf(dans, float(runes._salve_dans))
+	return dans
 
 # --- Ce qu'il voit (recopié de pilote_dragons.gd, en lecture seule) -----------------------
 
@@ -254,6 +308,16 @@ func _zones() -> Array:
 		if runes != null and runes.salve_en_cours() and runes.doree == null:
 			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
 				return Bulle.distance_a_plat(p, runes._but) < float(runes._reglages["rayon_m"]) + MARGE, runes._salve_dans])
+	# Les autres : un garde du château qui vient sur lui frappe pour un tiers de sa vie.
+	var dragons: Array = [boss, _duel.combat.cible, _duel.couvee.a_abattre()]
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if not e is Node3D or e in dragons or not e.is_inside_tree() or not e.has_method("est_vivant") or not e.est_vivant() \
+				or (e as Node3D).global_position.distance_to(_heros.global_position) > VOISIN_VU_M:
+			continue
+		zones.append(["voisin %d" % e.get_instance_id(), func(p: Vector3) -> bool:
+			return is_instance_valid(e) and Bulle.distance_a_plat(p, e.global_position) < VOISIN_M, 0.6])
+	for coup: Array in _mains.coups_annonces(_heros.global_position, 12.0):
+		zones.append(coup)
 	var salve: Node = boss._salve
 	for i in range(salve._impacts, salve.zones.size()):
 		var centre: Vector3 = salve.zones[i]
@@ -344,18 +408,20 @@ func _parer_les_runes() -> bool:
 		if runes._salve_dans <= _parade:
 			if _tente_a < 0.0:
 				_tente_a = _temps
-				if _mains.lancer("dash"):
-					_dashs += 1
-					_noter("runes dorées : dash, %.2f s avant l'impact" % runes._salve_dans)
-				elif _mains.lancer("blocage"):
+				# Le bouclier d'abord : il coupe le geste en cours, renvoie la salve et ouvre la roche.
+				# Le dash, lui, attend la fin d'un tir, et passe alors l'or plein.
+				if _mains.lancer("blocage"):
 					_blocages += 1
-					_noter("runes dorées : blocage (dash pas prêt), %.2f s avant l'impact" % runes._salve_dans)
+					_noter("runes dorées : blocage, %.2f s avant l'impact" % runes._salve_dans)
+				elif _mains.lancer("dash"):
+					_dashs += 1
+					_noter("runes dorées : dash (blocage pas prêt), %.2f s avant l'impact" % runes._salve_dans)
 			elif _temps - _tente_a > 0.05 and not _combat.en_dash() and not _combat.bouclier_leve() and _mains.lancer("blocage"):
 				_blocages += 1
 				_noter("runes dorées : le dash n'est pas parti, blocage, %.2f s avant l'impact" % runes._salve_dans)
 			return true
 		# Il garde ses mains libres juste avant : un geste en cours retarderait la réponse.
-		if runes._salve_dans <= fenetre + 0.25:
+		if runes._salve_dans <= fenetre + MAINS_LIBRES_S:
 			_esquiver()
 			return true
 		return false
@@ -439,6 +505,7 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 			var cout := loin + 0.15 * absf(boss.distance_bord(point) - TIR)
 			if _quitte_le_lac(point):
 				cout += 12.0
+			cout += 0.8 * maxf(Bulle.distance_a_plat(point, LAC) - AU_MILIEU_M, 0.0)
 			if espace.longueur_vers(sens) < loin:
 				cout += 15.0
 			for k in range(1, 4):
@@ -469,7 +536,7 @@ func _tirer_sur_elle() -> void:
 	if boss == _duel.cethiel:
 		if bord < TIR and not _duel.est_ouverte():
 			_s_eloigner(boss)
-		elif bord >= TIR * 1.4:
+		elif bord >= TIR * 1.4 or not _mains.en_vue(boss):
 			var sens := _voie_vers(boss.global_position - _heros.global_position)
 			if sens != Vector3.ZERO:
 				_mains.aller_vers(_heros.global_position + sens * 5.0)
@@ -482,6 +549,9 @@ func _tirer(cible: Node3D = null) -> void:
 	if cible == null:
 		cible = _duel.cethiel
 	_mains.tourner_vers(cible.global_position)
+	if _runes_dans() < MAINS_LIBRES_S + 0.35:
+		return
+	_mains.lancer("pluie_fleches_elfe")
 	_mains.lancer("coup_puissant")
 	_mains.lancer("fleche_explosive")
 	_mains.lancer("tir_en_eventail")
@@ -497,7 +567,8 @@ func _s_eloigner(boss: Node3D) -> bool:
 	for i in espace.directions:
 		if _quitte_le_lac(_heros.global_position + espace.sens(i) * 5.0):
 			continue
-		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle)))
+		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle))) \
+			- 0.5 * maxf(Bulle.distance_a_plat(_heros.global_position + espace.sens(i) * 8.0, LAC) - AU_MILIEU_M, 0.0)
 		if valeur > meilleur:
 			meilleur = valeur
 			choisie = espace.sens(i)
