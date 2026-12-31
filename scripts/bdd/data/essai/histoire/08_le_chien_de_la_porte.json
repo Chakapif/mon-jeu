@@ -458,7 +458,7 @@
 			"combat": "aucun à gagner : une scène",
 			"mode": "nuit",
 			"approche_m": 30,
-			"journal": "Reviens par la porte froide. Va devant la porte des ruines.",
+			"journal": "Reviens devant la porte des ruines. Plus rien ne la garde.",
 			"nuit": {
 				"tombe_en_s": 5.0,
 				"ciel": 0.06,

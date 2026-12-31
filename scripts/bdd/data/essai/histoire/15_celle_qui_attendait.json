@@ -26,7 +26,7 @@
 				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}},
 				"dit": [
 					{"qui": "", "texte": "L'œuf est froid contre toi. Un feu brûle dans la cour de la forteresse.", "voix": ""},
-					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu, puis rentre chez elle.", "voix": ""}
+					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu. Maëlle t'attend, après.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -166,7 +166,7 @@
 	"phrases": [
 		{
 			"qui": "",
-			"texte": "Vorndrak a laissé un œuf au bord du lac. Il est froid.",
+			"texte": "Vorndrak a laissé un œuf derrière lui.",
 			"voix": ""
 		}
 	]
