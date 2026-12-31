@@ -224,9 +224,11 @@ func _quete_8() -> void:
 	for garm: Node in root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_signal("vaincu") and n.has_signal("recouche")):
 		garm.vaincu.emit()
 	await _attendre(0.2)
-	_verifier(_etape() == "ombres" and _a_vu("l'arche des ruines s'éteint"), "Garm mort : l'arche s'éteint, la porte attend")
+	_verifier(_etape() == "gnipa" and _a_vu("l'arche des ruines s'éteint"), "Garm mort : son arche s'éteint (%s)" % _etape())
 	passage.revenir(_heros)
 	_verifier(await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0), "retour sur la carte, devant les ruines")
+	await _vers_gnipa(ruines, passage)
+	_verifier(_etape() == "ombres", "revenu de Gnipa, la porte attend (%s)" % _etape())
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la nuit tombe sur les ruines"), 5.0), "la nuit tombe (au journal)")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la porte des ruines s'entrouvre"), 15.0), "la porte s'entrouvre")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("ombres vont passer"), 5.0), "les ombres vont passer")
@@ -267,6 +269,47 @@ func _la_rune_laissee() -> void:
 	_verifier(_a_vu("étape enchanter : laissé, l'histoire continue")
 		and str(root.get_node("Joueur").histoire.valeur("passe:08_le_chien_de_la_porte/enchanter")) == "laissé",
 		"au journal et dans la mémoire du monde : la rune laissée")
+
+
+# Garm mort, une arche froide devant la porte : à pied au travers, Gnipa ; puis son portail ramène
+# devant les ruines. Le combat n'est pas l'essai : ceux de Gnipa ne le blessent pas.
+func _vers_gnipa(ruines: Node3D, passage: Node) -> void:
+	_heros.get_node("CombatJoueur").intouchable = true
+	root.get_node("Joueur").personnage.immortel = true
+	await _aller_et_revenir_de_gnipa(ruines, passage)
+	_heros.get_node("CombatJoueur").intouchable = false
+	root.get_node("Joueur").personnage.immortel = false
+
+
+func _aller_et_revenir_de_gnipa(ruines: Node3D, passage: Node) -> void:
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("l'arche froide des ruines est ouverte"), 5.0), "une arche froide s'ouvre devant la porte (au journal)")
+	var arche := ruines.get_node_or_null("ArcheDeGnipa") as Node3D
+	_verifier(arche != null and await _jusqu_a(func() -> bool: return _a_vu("dit :  : Là où l'arche s'est éteinte"), 3.0), "elle est là, et on le dit")
+	if arche == null:
+		return
+	var cote := signf(arche.to_local(_heros.global_position).z) if absf(arche.to_local(_heros.global_position).z) > 0.01 else 1.0
+	var pris := func() -> bool: return passage._en_route or passage.nom == "gnipa"
+	var devant := arche.to_global(Vector3(0.0, 0.0, 4.0 * cote))
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, devant, "devant l'arche froide", 60.0, pris)
+		and await MarcheAuClavier.vers(_heros, [arche.to_global(Vector3(0.0, 0.0, -3.0 * cote))], "sous l'arche froide", 0.6, 10.0, pris),
+		"à pied, jusque sous l'arche froide")
+	_verifier(await _jusqu_a(func() -> bool: return passage.nom == "gnipa" and not passage._en_route, 10.0), "l'arche mène à Gnipa")
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "gnipa", 5.0) and _a_vu("dit :  : Un fjord pris dans la glace"),
+		"arrivé dans Gnipa, l'étape est faite, et on dit ce qu'on voit")
+	var portail: Node3D = passage.portail
+	_verifier(portail != null, "Gnipa a son portail de retour")
+	if portail == null:
+		passage.revenir(_heros)
+	else:
+		var rentre := func() -> bool: return passage._en_route or not passage.ailleurs()
+		var face := portail.to_global(Vector3(0.0, 0.0, 4.0))
+		_poser_le_heros(face.x, face.z)
+		await _attendre(0.3)
+		_verifier(await MarcheAuClavier.vers(_heros, [portail.to_global(Vector3(0.0, 0.0, -3.0))], "dans le portail de Gnipa", 0.6, 10.0, rentre),
+			"à pied, dans le portail de Gnipa")
+	_verifier(await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0)
+		and Vector2(_heros.global_position.x - ruines.global_position.x, _heros.global_position.z - ruines.global_position.z).length() < 30.0,
+		"revenu de Gnipa, devant les ruines")
 
 
 # --- 9. Le roi sans couronne ---------------------------------------------------------------

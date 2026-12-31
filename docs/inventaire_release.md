@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 68 sur le chemin de l'histoire, 45 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 69 sur le chemin de l'histoire, 44 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -24,7 +24,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| Gnipa, le monde de glace |  | à mettre dans l'histoire | **rien n'y mène** — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. | Un passage : la gueule du loup, dans le Nord, est un repère qui n'ouvre encore sur rien. |
+| Gnipa, le monde de glace | 8 — Garm mort, l'arche froide devant la porte des ruines ; le portail de Gnipa ramène devant elle | dans l'histoire | par la quête 8 — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. |  |
 | La ville noyée |  | plus tard | pas dans la release — Monde absent ; repère dans le Nord. |  |
 
 ## Lieux
