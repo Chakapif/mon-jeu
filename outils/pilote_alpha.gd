@@ -2078,6 +2078,8 @@ var _choses_en_chemin = null
 
 func _choses():
 	if _choses_en_chemin == null:
+		if not ResourceLoader.exists("res://outils/pilote_choses.gd"):
+			return null  # sans lui, il laisse ces étapes, comme avant
 		_choses_en_chemin = load("res://outils/pilote_choses.gd").new(self)
 	return _choses_en_chemin
 
@@ -2322,7 +2324,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
 		if not await _manger_s_il_faut():
 			await _se_reposer()
-	if _traversee != "" and _choses().sait(cle):
+	if _traversee != "" and _choses() != null and _choses().sait(cle):
 		if await _choses().faire(der, etape, cle):
 			return "chose en chemin : faite"
 		if _fini_sur_mort or not _heros_la():
