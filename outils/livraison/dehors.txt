@@ -18,3 +18,8 @@ scripts/parties_d_essai
 scripts/bdd/data/a_tester.json
 scripts/bdd/data/a_tester_details.json
 scripts/bdd/data/fiches_essais
+# Nos bancs de mesure.
+scripts/bench.gd*
+scenes/bench.tscn
+scripts/banc_*
+scripts/bdd/echelle

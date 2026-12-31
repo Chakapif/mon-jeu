@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
+"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
 
 Travaille dans une copie (liens durs, .godot recopié) : le projet ne change pas. Dans la copie :
 réglages d'export (presets.cfg), dossiers de coulisses retirés (dehors.txt). Godot exporte avec
@@ -120,10 +120,30 @@ def est_dehors(rel, dehors, garder):
 RECOPIES = (".import", ".uid", ".godot", ".cfg")
 
 
-def copier_projet(projet, copie, dehors, garder):
-    """Liens durs pour le reste (rien n'y est écrit en place), vraie copie de .godot et de RECOPIES."""
+def fichiers_suivis(projet, liste):
+    """Seulement ce que git suit : rien de ce qui traîne sur le disque (un fichier privé, un essai) ne part.
+    --liste <fichier> (git ls-tree -r --name-only <commit>, pour une copie sans .git), sinon git ls-files ;
+    sinon on refuse. Un fichier suivi modifié et pas enregistré : on refuse aussi."""
+    if liste:
+        noms = [l for l in Path(liste).read_text().split("\n") if l]
+        noter(f"fichiers suivis : {len(noms)}, d'après {liste}")
+        return set(noms)
+    if not (projet / ".git").exists():
+        arreter("ni .git ni --liste : on ne sait pas ce que git suit, rien ne part")
+    r = subprocess.run(["git", "-C", str(projet), "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True)
+    if r.returncode or r.stdout.strip():
+        arreter("des fichiers suivis sont modifiés sans être enregistrés : " + r.stdout.strip()[:300])
+    tete = subprocess.run(["git", "-C", str(projet), "describe", "--tags", "--always", "--dirty"], capture_output=True, text=True).stdout.strip()
+    noms = subprocess.run(["git", "-C", str(projet), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0")
+    noter(f"fichiers suivis : {len([n for n in noms if n])}, git ls-files à {tete}")
+    return set(n for n in noms if n)
+
+
+def copier_projet(projet, copie, dehors, garder, suivis):
+    """Seulement les fichiers suivis par git. Liens durs (rien n'y est écrit en place), vraie copie de .godot
+    (le cache d'import : il ne part que pour ce qui est suivi) et de RECOPIES."""
     t = time.time()
-    n = laisses = 0
+    n = laisses = absents = 0
     for racine, dossiers, fichiers in os.walk(projet):
         rel = os.path.relpath(racine, projet)
         rel = "" if rel == "." else rel
@@ -134,6 +154,9 @@ def copier_projet(projet, copie, dehors, garder):
         os.makedirs(os.path.join(copie, rel), exist_ok=True)
         for f in fichiers:
             r = os.path.join(rel, f)
+            if r not in suivis:
+                absents += 1
+                continue
             if est_dehors(r, dehors, garder):
                 laisses += 1
                 continue
@@ -150,7 +173,8 @@ def copier_projet(projet, copie, dehors, garder):
         shutil.copytree(os.path.join(projet, ".godot"), os.path.join(copie, ".godot"), symlinks=True)
     else:
         noter("attention : pas de .godot dans le projet, Godot va tout importer (long)")
-    noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors :", copie)
+    noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors, "
+          f"{absents} pas suivis par git (jamais copiés) :", copie)
 
 
 ## Fichiers qu'on peut relire et réécrire comme du texte.
@@ -368,12 +392,14 @@ LICENCE_A_VOIR = re.compile(r"\bNC\b|non.commercial|\bND\b|no.deriv|standard|edi
 
 def credits_dans_la_copie(projet, copie):
     """Les crédits lus par le jeu (scripts/livraison/credits.gd) : res://credits/*.txt, car les .md ne partent pas."""
+    if not (copie / "scripts/livraison/credits.gd").is_file():
+        arreter("pas d'écran des crédits (scripts/livraison/credits.gd) : nos licences demandent de citer les auteurs dans le jeu")
     (copie / "credits").mkdir(exist_ok=True)
     for src, dst in (("assets/CREDITS.md", "assets.txt"), ("assets/icones/CREDITS.md", "icones.txt")):
         if (projet / src).is_file():
             shutil.copy(projet / src, copie / "credits" / dst)
         else:
-            noter("ATTENTION : crédits introuvables :", src)
+            arreter(f"crédits introuvables : {src}")
     noter("crédits du jeu rangés dans res://credits/")
 
 
@@ -487,7 +513,8 @@ def main(a):
     travail = Path(tempfile.mkdtemp(prefix="livraison-", dir=a[a.index("--travail") + 1] if "--travail" in a else None))
     try:
         copie = travail / "jeu"
-        copier_projet(str(projet), str(copie), dehors, garder)
+        copier_projet(str(projet), str(copie), dehors, garder,
+                      fichiers_suivis(projet, a[a.index("--liste") + 1] if "--liste" in a else ""))
         exclure = ", ".join(d + ("/*" if (projet / d).is_dir() else "") for d in dehors
                             if not any(g.startswith(d + "/") for g in garder))
         num = "".join(ch for ch in version if ch.isdigit() or ch == ".").strip(".") or "0"
