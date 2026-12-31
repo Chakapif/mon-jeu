@@ -13,6 +13,7 @@ extends RefCounted
 ## du chemin voulu, sans tourner ; tourner_vers : A ou D tenue (2,5 rad/s, camera_rig.gd).
 ## Chaque geste compte (gestes) et peut aller au journal par « noter » (un Callable).
 
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const MOUVEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const ECART_RAD := 0.07   # en dessous, il ne tourne plus (comme pilote_alpha.gd, _orienter)
 const CLIC_S := 0.6       # entre deux clics droits sur la même cible
@@ -28,6 +29,9 @@ var _clic_a := -100.0
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, événement]
 var _le_hud: Node = null
+var _route := PackedVector3Array()
+var _route_vers := Vector3.INF
+var _route_a := -100.0
 
 
 func _init(p_arbre: SceneTree, p_heros: CharacterBody3D) -> void:
@@ -151,9 +155,25 @@ func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 	return true
 
 
+## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu
+## (navigation_ennemis.gd, lue), refaite chaque seconde ; tout droit si elle n'est pas prête.
+func prochain_pas(vers: Vector3) -> Vector3:
+	if _route_vers.distance_to(vers) > 1.0 or _temps - _route_a > 1.0:
+		_route_a = _temps
+		_route_vers = vers
+		_route = PackedVector3Array()
+		var carte: Node = Navigation.pour(heros)
+		if carte != null and carte.est_prete():
+			_route = carte.chemin(heros.global_position, vers)
+	for point: Vector3 in _route:
+		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > 1.2:
+			return point
+	return vers
+
+
 ## À pied jusqu'à [param rayon] m de [param point] (à plat), au plus [param limite_s] s de
-## jeu : il tourne (A/D), avance (W) quand il est à peu près dans l'axe, saute quand il
-## n'avance plus. [param arreter] : un Callable sans argument, vrai pour s'arrêter avant.
+## jeu, par la carte des chemins : il tourne (A/D), avance (W) quand il est à peu près dans
+## l'axe du prochain pas, saute quand il n'avance plus. [param arreter] : un Callable sans argument, vrai pour s'arrêter avant.
 ## Rend "" arrivé, sinon pourquoi. [param secondes] : un Array [0.0], où il ajoute son temps.
 func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, secondes: Array) -> String:
 	var depart: float = secondes[0]
@@ -171,13 +191,15 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 		if arreter.is_valid() and arreter.call():
 			lacher_tout()
 			return "arrêté en chemin"
-		var vers: Vector3 = point - heros.global_position
-		if tourner_vers(point) or absf(angle_difference(float(heros.get("cap")), atan2(vers.x, vers.z))) < 0.6:
+		var pas := prochain_pas(point)
+		var vers: Vector3 = pas - heros.global_position
+		if tourner_vers(pas) or absf(angle_difference(float(heros.get("cap")), atan2(vers.x, vers.z))) < 0.6:
 			avancer()
 		if float(secondes[0]) - coince_t > 1.5:
 			if heros.global_position.distance_to(coince_ici) < 0.8:
 				sauts += 1
 				sauter()
+				_route_a = -100.0  # bloqué : le chemin est refait
 				if sauts <= 3 or sauts % 10 == 0:
 					if noter.is_valid():
 						noter.call("bloqué en %s (%d fois) : un saut" % [heros.global_position.snappedf(0.1), sauts])
