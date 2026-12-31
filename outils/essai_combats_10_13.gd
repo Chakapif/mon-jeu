@@ -516,7 +516,11 @@ func _placer_les_points() -> void:
 		return
 	# Un sort appris et sans case ne sert à rien : contre le Griffon, sans Flèche explosive, le chrono
 	# finit une fois sur deux (047096 perdu, 047133 gagné à dix-neuf secondes près).
-	var sans_case: bool = talents.rang("fleche_explosive") > 0 and not "fleche_explosive" in root.get_node("Joueur").personnage.sorts.obtenir_barre()
+	var barre: Array = root.get_node("Joueur").personnage.sorts.obtenir_barre()
+	# Avant le combat final, l'Éventail prend la case de la Roulade, dont les modules 16 et 17 ne se servent
+	# pas : les examens du Ver se rataient de peu, à 80 ou 99 %.
+	var eventail: bool = talents.rang("tir_en_eventail") > 0 and _histoire.deroulement.cle_de_l_etape().begins_with("15_") and not "tir_en_eventail" in barre
+	var sans_case: bool = talents.rang("fleche_explosive") > 0 and not "fleche_explosive" in barre or eventail
 	if not sans_case and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
 		return
 	await _carte_prete()
@@ -565,6 +569,8 @@ func _placer_les_points() -> void:
 		_dire("point placé : %s (%d restants)" % [choix, talents.points_restants()])
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
 	await _mettre_dans_la_barre(panneau, "fleche_explosive", ["boule_de_feu", "tir_en_eventail"])
+	if eventail:
+		await _mettre_dans_la_barre(panneau, "tir_en_eventail", ["roulade"])
 	if is_instance_valid(panneau) and panneau.visible:
 		await _appuyer(KEY_N)
 
