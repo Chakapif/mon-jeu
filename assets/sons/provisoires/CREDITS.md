@@ -15,7 +15,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `boule_de_feu_impact_1.ogg` | Designed Fire - Impacts - Complex | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421881/ |
 | `boule_de_feu_impact_2.ogg` | explosion_high_to_low_2.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/402005/ |
 | `boule_de_feu_impact_3.ogg` | loud explosion 131231_04.wav | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/212594/ |
-| `boule_de_feu_vol_1.ogg` | HQ Flamethrower - Burning | Quaker540 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/214456/ |
+| `boule_de_feu_vol_1.ogg` | HQ Flamethrower - Burning (à l’écran : sans titre) | Quaker540 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/214456/ |
 | `cloche_du_chateau_1.ogg` | Church Clock Strikes 1.wav | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/219047/ |
 | `cri_alerte_dragonnet_1.ogg` | CREATURE_SMALL_HIGH_PITCH_ROAR.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/121893/ |
 | `cri_alerte_draugr_1.ogg` | Zombie Breathing Groan | xSylviaMoonx | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/377337/ |
@@ -91,7 +91,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `siege_cri_de_la_charge_2.ogg` | Battle Cry 5 | LiamG_SFX | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/323083/ |
 | `siege_cri_de_la_charge_3.ogg` | Warcry Yarghh! - British Male | theuncertainman | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/402645/ |
 | `siege_defenseur_tombe_1.ogg` | male scream.aif | MAJ061785 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/85554/ |
-| `siege_defenseur_tombe_2.ogg` | Man Getting Shot.wav | 18hiltc | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/198121/ |
+| `siege_defenseur_tombe_2.ogg` | Man Getting Shot.wav (à l’écran : sans titre) | 18hiltc | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/198121/ |
 | `siege_echelle_1.ogg` | Hit on wood - 2 | Aiwha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/190020/ |
 | `siege_echelle_2.ogg` | Hit on wood - 5 | Aiwha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/190025/ |
 | `siege_galop_1.ogg` | Horse Galopp Race Pferderennen 01 .mp3 | taddeo67 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/392235/ |

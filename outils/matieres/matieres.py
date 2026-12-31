@@ -3,6 +3,7 @@
 matieres.py relever entree.glb sortie.glb [cible=6] : relève les zones trop sombres, dans les images de couleur du modèle. Voir LISEZMOI.md.
 Lancer avec python3 -I. Lit GLB et glTF (PNG, JPEG, WebP) ; ne lit pas les mailles compressées (Draco, meshopt). N'écrase jamais l'entrée."""
 import io, json, os, struct, sys
+from pathlib import Path
 import numpy as np
 from PIL import Image
 W = np.array([.2126, .7152, .0722])
@@ -11,13 +12,20 @@ rev = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) *
 TYPES = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}; NB = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
+def a_cote(f, uri):
+    """Les octets d'un fichier cité par le modèle. Refusé s'il n'est pas dans le dossier du modèle : un modèle piégé ferait lire un autre fichier."""
+    racine = Path(f).resolve().parent; cible = (racine / uri).resolve()
+    if not cible.is_relative_to(racine): sys.exit(f"chemin refusé, hors du dossier du modèle : {uri}")
+    return cible.read_bytes()
+
+
 class Modele:
     def __init__(self, f):
         b = memoryview(open(f, "rb").read()); self.f = f
         if b[:4] == b"glTF":
             n = struct.unpack("<I", b[12:16])[0]; self.j = json.loads(bytes(b[20:20 + n])); tampons = [b[28 + n:]]
         else:
-            self.j = json.loads(bytes(b)); d = os.path.dirname(os.path.abspath(f)); tampons = [open(os.path.join(d, x["uri"]), "rb").read() for x in self.j["buffers"]]
+            self.j = json.loads(bytes(b)); tampons = [a_cote(f, x["uri"]) for x in self.j["buffers"]]
         self.vues = [tampons[v["buffer"]][v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]] for v in self.j.get("bufferViews", [])]; self.im = {}
 
     def acces(self, i):
@@ -51,7 +59,7 @@ class Modele:
         """L'image entière en octets (4096 x 4096 : 67 Mo). Deux gardées au plus. Pas de réduction : elle mêlerait les morceaux d'un atlas à son fond noir."""
         if i not in self.im:
             while len(self.im) > 1: self.im.pop(next(iter(self.im)))
-            x = self.j["images"][i]; d = self.vues[x["bufferView"]] if "bufferView" in x else open(os.path.join(os.path.dirname(os.path.abspath(self.f)), x["uri"]), "rb").read()
+            x = self.j["images"][i]; d = self.vues[x["bufferView"]] if "bufferView" in x else a_cote(self.f, x["uri"])
             self.im[i] = np.asarray(Image.open(io.BytesIO(d)).convert("RGBA"))
         return self.im[i]
 
