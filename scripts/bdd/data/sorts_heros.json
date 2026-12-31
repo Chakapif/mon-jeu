@@ -23,6 +23,8 @@
 	"fleche": {"bouffees": 3, "debris": 5, "reste_s": 6.0, "au_plus": 24, "_au_plus": "Combien de flèches restent plantées à la fois."},
 	"geant": {"choc_m": 3.2, "pas_bouffees": 7, "pas_debris": 8, "_choc_m": "Le sol fendu quand il grandit : une allure, il ne blesse personne."},
 	"pluie_fleches": {"_": "Le flot qui part de son arc. de_plus : flèches seulement visuelles pour chaque vraie, tant que les vraies sont espacées de plus de « serre_s » ; ecarte : de combien elles s'écartent de la ligne droite, en part du trajet, pour sortir de derrière son dos ; trait_s : ce que le trait garde de la courbe ; reste_s : combien de temps elles restent plantées. Une allure : les dégâts sont dans capacites.json.", "de_plus": 2, "serre_s": 0.06, "ecart_m": 0.35, "ecarte": 0.08, "reste_s": 1.6, "taille": 1.15, "trait_opacite": 0.8, "trait_s": 0.12},
-	"meteores": {"_": "Le cercle que le magicien place : des flammes basses juste en dedans du bord, et des braises.", "flammes": 150, "flammes_par_m2": 2.6, "flamme_m": 0.95, "braises": 90, "lueur": 2.2},
+	"meteores": {"_": "Le sol en feu (sol_en_feu.gd) : le rond entier brûle, flammes basses partout, et des braises.", "flammes": 150, "flammes_par_m2": 2.6, "flamme_m": 0.95, "braises": 90, "lueur": 2.2,
+		"_bord": "Le cercle que le magicien place : l'herbe brûle juste en dedans du bord, par foyers inégaux, à hauteur d'homme là où le feu a pris, et des braises montent. « flamme_m » : hauteur là où le feu a pris ; « foyer_bas » : la part de cette hauteur gardée là où il prend mal ; « bande_m » : largeur de la terre brûlée ; « energie » : clarté du feu, au-delà de 1,4 il blanchit.",
+		"bord": {"flammes": 130, "flamme_m": 2.4, "foyer_bas": 0.6, "energie": 1.15, "bande_m": 1.7, "braises": 60, "lueur": 2.0}},
 	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10}
 }
