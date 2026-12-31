@@ -35,6 +35,7 @@ var _facons: Node
 var _t: Node
 var _faits := 0
 var _ronge := 0
+var _refus := 0
 
 
 func _initialize() -> void:
@@ -128,6 +129,9 @@ func _jouer(ennemis: Array) -> bool:
 		_banc.choisir(a_maudire[0])
 		if _combat.lancer(Tisseombre.MALEDICTION):
 			return true
+		_refus += 1
+		if _refus == 1:
+			print("  (la malédiction ne part pas : en forme %s, mana %d, en action %s)" % [_t.en_forme(), _donnees.personnage.obtenir_mana(), _combat.en_action()])
 	_banc.choisir(ennemis[0])
 	return _combat.recharge_restante(Tisseombre.TRAIT) == 0.0 and _combat.lancer(Tisseombre.TRAIT)
 
