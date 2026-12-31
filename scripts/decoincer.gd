@@ -3,9 +3,16 @@ extends Node
 ## decoincer.gd — Un filet : le héros coincé dans une forme est remis un peu en arrière
 ## =============================================================================
 ## Système « decoincer », carte d'essai, PROVISOIRE ; ses nombres dans data/decoincer.json.
-## Il demande à bouger, au sol, et ne bouge pas d'un millimètre pendant « coince_s » : il est
-## remis à la dernière place libre de son propre chemin, à moins de « rayon_m ». Jamais
+## Il demande à bouger, au sol, et reste sur place (moins de « bouge_m ») pendant « coince_s » : il
+## est remis à la dernière place libre de son propre chemin, à moins de « rayon_m ». Jamais
 ## ailleurs : une place qu'il n'a pas foulée lui-même pourrait être de l'autre côté d'un mur.
+## Sur place ne veut pas dire immobile : pris sous une forme trop basse (la rampe du phare, 31/12),
+## le moteur le fait glisser d'un centimètre par seconde. Et on essaie en tapotant : le temps où il
+## demande s'ajoute, tant qu'il n'a pas quitté l'endroit.
+## Une seule exception au chemin : il n'en a pas par ici (la partie rouverte alors qu'il était déjà
+## coincé, ou posé là par le jeu).
+## Alors la place libre la plus proche, au même niveau, où une boule de « boule_m » va tout droit
+## depuis lui, aux pieds, à la taille et à la tête : ni mur, ni porte, ni barreaux de herse entre eux.
 ## Et jamais une place qu'il ne voit pas d'où il est (pieds, taille, tête) : une porte ou une
 ## herse refermée derrière lui reste fermée. Il n'agit que si le héros ne peut aller dans aucun
 ## des huit sens : adossé à un mur ou le poussant exprès, rien. En combat (un coup donné ou reçu
@@ -13,7 +20,7 @@ extends Node
 ## Au journal, « [heros] » : coincé, où, contre quelles formes, et où il est remis.
 
 const REGLAGES := "res://scripts/bdd/data/decoincer.json"
-const LEVE_M := 0.25  # remis un peu au-dessus de sa place : il retombe dessus
+const LEVES_M := [0.25, 0.05]  # remis un peu au-dessus de sa place : il retombe dessus ; moins haut sous un plafond bas
 const HAUTEURS_M := [0.3, 0.9, 1.6]  # les rayons vers la place : pieds, taille, tête
 const SENS := 8
 const ESSAI_M := 0.05  # le pas tenté dans chacun des huit sens
@@ -45,17 +52,14 @@ func _physics_process(delta: float) -> void:
 	var demande: bool = _heros.get("en_deplacement") == true and _heros.has_method("direction_demandee") \
 		and _heros.direction_demandee() != Vector3.ZERO
 	var vol := _heros.get_node_or_null("VolPlane")
-	if vol != null and vol.actif() or not demande:
+	if _ancre == Vector3.INF or ici.distance_to(_ancre) >= float(reglages["bouge_m"]) or vol != null and vol.actif():
 		_immobile = 0.0
 		_ancre = ici
-		_retenir(ici, delta)
-		return
-	if _ancre != Vector3.INF and ici.distance_to(_ancre) < float(reglages["bouge_m"]):
+	elif demande:
 		_immobile += delta
-	else:
-		_immobile = 0.0
-		_ancre = ici
 	_retenir(ici, delta)
+	if not demande:
+		return
 	if _immobile >= float(reglages["coince_s"]):
 		_immobile = 0.0
 		if not _en_combat() and _pris_de_tous_cotes():
@@ -100,26 +104,75 @@ func _remettre(ici: Vector3) -> void:
 	var formes := _formes_touchees()
 	var essayees := 0
 	_gene = ""
-	for i in range(_chemin.size() - 1, -1, -1):
-		var place: Vector3 = _chemin[i]
-		var loin := place.distance_to(ici)
-		if loin > float(reglages["rayon_m"]):
-			break
-		if loin < float(reglages["ecart_m"]):
-			continue
-		essayees += 1
-		if not _en_vue(ici, place) or not _libre(place):
-			continue
-		_heros.velocity = Vector3.ZERO
-		_heros.global_position = place + Vector3.UP * LEVE_M
-		_heros.reset_physics_interpolation()
-		_chemin.resize(i + 1)
-		_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
-			float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
-		return
+	for leve: float in LEVES_M:  # d'abord une place où il tient à l'aise, même un peu plus loin
+		essayees = 0
+		for i in range(_chemin.size() - 1, -1, -1):
+			var place: Vector3 = _chemin[i]
+			var loin := place.distance_to(ici)
+			if loin > float(reglages["rayon_m"]):
+				break
+			if loin < float(reglages["ecart_m"]):
+				continue
+			essayees += 1
+			if not _en_vue(ici, place) or not _tient(place, leve):
+				continue
+			_poser(place, leve)
+			_chemin.resize(i + 1)
+			_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
+				float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
+			return
+	if essayees == 0:  # aucun pas à lui par ici : il n'y est pas venu à pied
+		var place := _place_a_cote(ici)
+		if place != Vector3.INF:
+			_poser(place, LEVES_M[0])
+			_noter("coincé %.0f s en %s, contre %s, sans chemin gardé par ici : remis %.1f m à côté, en %s" % [
+				float(reglages["coince_s"]), _ou(ici), formes, place.distance_to(ici), _ou(place)])
+			return
 	_noter("coincé %.0f s en %s, contre %s : aucune place libre de son chemin à moins de %.0f m (%d retenues, %d essayées%s)" % [
 		float(reglages["coince_s"]), _ou(ici), formes, float(reglages["rayon_m"]), _chemin.size(), essayees,
 		", gênées par " + _gene if _gene != "" else ""])
+
+
+func _poser(place: Vector3, leve: float) -> void:
+	_heros.velocity = Vector3.ZERO
+	_heros.global_position = place + Vector3.UP * leve
+	_heros.reset_physics_interpolation()
+
+
+# Sans chemin : autour de lui, du plus près au plus loin, au même niveau. Vector3.INF si rien.
+func _place_a_cote(ici: Vector3) -> Vector3:
+	var loin := float(reglages["ecart_m"]) * 2.0
+	while loin <= float(reglages["rayon_m"]) + 0.001:
+		for i in SENS * 2:
+			var place := ici + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / (SENS * 2)) * loin
+			var sol := PhysicsRayQueryParameters3D.create(place + Vector3.UP * 0.6, place + Vector3.DOWN * 0.6,
+				_heros.collision_mask & ~(1 << (PERSONNAGES - 1)), _siens())
+			var touche := _heros.get_world_3d().direct_space_state.intersect_ray(sol)
+			if touche.is_empty() or (touche["normal"] as Vector3).y < 0.7:
+				continue
+			place.y = (touche["position"] as Vector3).y
+			if _tient(place, LEVES_M[0]) and _boule_passe(ici, place):
+				return place
+		loin += float(reglages["ecart_m"])
+	return Vector3.INF
+
+
+# Une boule va de lui à la place sans rien toucher, à chaque hauteur : plus large que l'écart de
+# deux barreaux, elle ne passe pas une herse, là où un rayon passerait.
+func _boule_passe(ici: Vector3, place: Vector3) -> bool:
+	var boule := SphereShape3D.new()
+	boule.radius = float(reglages["boule_m"])
+	for haut: float in [0.3, 0.9, 1.7 - boule.radius - 0.05]:
+		var question := PhysicsShapeQueryParameters3D.new()
+		question.shape = boule
+		question.transform = Transform3D(Basis.IDENTITY, ici + Vector3.UP * haut)
+		question.motion = place - ici
+		question.collision_mask = _heros.collision_mask & ~(1 << (PERSONNAGES - 1))
+		question.exclude = _siens()
+		if _heros.get_world_3d().direct_space_state.cast_motion(question)[0] < 1.0:
+			_gene = "quelque chose entre lui et elle"
+			return false
+	return true
 
 
 func _formes_touchees() -> String:
@@ -155,13 +208,13 @@ func _siens() -> Array[RID]:
 
 # La forme du héros, posée là un peu au-dessus du sol, ne mord dans rien (ni lui, ni ce qu'il
 # porte).
-func _libre(place: Vector3) -> bool:
+func _tient(place: Vector3, leve: float) -> bool:
 	var siens := _siens()
 	for enfant in _heros.get_children():
 		if enfant is CollisionShape3D and not enfant.disabled:
 			var question := PhysicsShapeQueryParameters3D.new()
 			question.shape = enfant.shape
-			question.transform = Transform3D(enfant.global_basis, place + Vector3.UP * LEVE_M + (enfant.global_position - _heros.global_position))
+			question.transform = Transform3D(enfant.global_basis, place + Vector3.UP * leve + (enfant.global_position - _heros.global_position))
 			question.collision_mask = _heros.collision_mask
 			question.exclude = siens
 			var touche := _heros.get_world_3d().direct_space_state.intersect_shape(question, 1)

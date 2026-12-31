@@ -2,7 +2,7 @@
 	"id": "decoincer",
 	"f1": "heros/deplacement",
 	"nom": "Héros coincé : remis un peu en arrière",
-	"description": "Un filet, provisoire : le héros qui demande à bouger, au sol, ne bouge pas d'un millimètre pendant 2 secondes et ne peut aller dans aucun des huit sens est remis à la dernière place libre de son propre chemin, à moins de 2 m, qu'il voit d'où il est. Jamais ailleurs : une place qu'il n'a pas foulée, ou cachée par une porte refermée, pourrait être de l'autre côté d'un mur. Rien en combat. Une ligne au journal dit où, contre quelles formes, et où il est remis.",
+	"description": "Un filet, provisoire : le héros qui demande à bouger, au sol, reste sur place pendant 2 secondes (même s'il glisse d'un centimètre) et ne peut aller dans aucun des huit sens est remis à la dernière place libre de son propre chemin, à moins de 2 m, qu'il voit d'où il est. Jamais ailleurs : une place qu'il n'a pas foulée, ou cachée par une porte refermée, pourrait être de l'autre côté d'un mur. Rien en combat. Une ligne au journal dit où, contre quelles formes, et où il est remis.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"sans_bouton": "Ça se joue partout, en marchant : il veille sur le héros où qu'il soit.",
