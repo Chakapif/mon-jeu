@@ -74,6 +74,9 @@ func jouer() -> bool:
 		if _place == null or _temps - _place_a > 0.5 or ici.distance_to(_place) < 1.0 or zones.any(func(z: Array) -> bool: return z[1].call(_place)):
 			_place = _mains.sortie(zones, contre, cible.global_position if cible != null else ici, 9.0)
 			_place_a = _temps
+			var feu := _ciel()
+			if _place == null and feu.any(func(z: Array) -> bool: return z[1].call(ici)):
+				_place = ici + _sens_le_moins_mauvais(feu) * 9.0
 		if _place != null:
 			_mains.tourner_vers(_place)
 			_mains.aller_vers(_place)
@@ -116,10 +119,37 @@ func _sortir_de_sous_le_dragon() -> bool:
 		_place = _mains.sortie(ciel, [], ici, 12.0)
 		_place_a = _temps
 	if _place == null:
-		return false
+		# Aucune place sans feu ni pente autour de lui : il restait planté sous le piqué (046978, quatre
+		# coups de suite). Il court alors dans le sens le moins mauvais ; le feu prend moins que le piqué.
+		_place = ici + _sens_le_moins_mauvais(ciel) * 9.0
+		_place_a = _temps
 	_mains.tourner_vers(_place)
 	_mains.aller_vers(_place)
 	return true
+
+
+func _sens_le_moins_mauvais(ciel: Array) -> Vector3:
+	var ici := _heros.global_position
+	var espace := _heros.get_world_3d().direct_space_state
+	var choix := Vector3.FORWARD
+	var meilleur := INF
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var cout := 0.0
+		for pas: float in [2.0, 4.0, 6.0, 8.5]:
+			for z: Array in ciel:
+				if z[1].call(ici + sens * pas):
+					cout += pas if z[0] == "Vorndrak piqué" else 3.0
+		for haut: float in [0.6, 1.4]:
+			var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * haut, ici + sens * 7.0 + Vector3.UP * haut)
+			rayon.exclude = [_heros.get_rid()]
+			var choc := espace.intersect_ray(rayon)
+			if not choc.is_empty():
+				cout += 4.0 * (7.0 - ici.distance_to(choc["position"]))
+		if cout < meilleur:
+			meilleur = cout
+			choix = sens
+	return choix
 
 
 ## Vorndrak le chasse : une attaque annoncée il y a moins de douze secondes (un piqué toutes les dix).
