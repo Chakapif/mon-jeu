@@ -111,7 +111,7 @@ func _le_dossier(s: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(ICI + "/sortie")
 	for nom: String in ["partie_20261231_040000.log", "godot.log", "godot2026-12-30T22.10.05.log"]:
 		var f := FileAccess.open(ICI + "/logs/" + nom, FileAccess.WRITE)
-		f.store_string(_piege(s))
+		f.store_string(_piege(s) + "[PARTIE] [00:01.000] [DEBUG] [ARBRE] + Cachette (Node3D) chemin=/root/Main/Cachette\n[PARTIE] [00:02.000] [INFO] [JOUEUR] la ligne d'après\n")
 		f.close()
 	Signaler.dossier_journaux = ICI + "/logs"
 	Signaler.dossier_sortie = ICI + "/sortie"
@@ -129,6 +129,8 @@ func _le_dossier(s: Dictionary) -> void:
 	var infos := zip.read_file("infos.txt").get_string_from_utf8()
 	_verifier(infos.contains("version") and infos.contains("Carte graphique : ") and infos.contains("Rendu : ") and infos.contains("Système : "),
 		"infos.txt : version, système, carte graphique, rendu")
+	var parties := zip.read_file("journaux/partie_20261231_040000.log").get_string_from_utf8()
+	_verifier(not parties.contains("Cachette") and parties.contains("la ligne d'après"), "la liste des nœuds de la carte n'y est pas, le reste du journal oui")
 	var restes := []
 	for n: String in noms:
 		if n.ends_with(".jpg"):

@@ -1,8 +1,8 @@
 {
 	"_": "signaler.gd : le bouton « Signaler un problème » d'Échap. Il range dans un seul fichier, sur l'ordinateur du joueur, ce qui aide à comprendre un problème ; rien ne part tout seul. Choix provisoire (31/12) : le dossier, les limites et les textes.",
 	"dossier": "user://signalements",
-	"_journaux": "Les journaux pris, les plus récents d'abord : « parties » fichiers partie_* (ceux du jeu) et « moteur » fichiers godot*.log (ceux de Godot : le lancement en cours, puis ceux d'avant, utiles après un plantage). « max_mo » : au-delà, les plus anciens restent dehors.",
-	"journaux": { "parties": 3, "moteur": 3, "max_mo": 40 },
+	"_journaux": "Les journaux pris, les plus récents d'abord : « parties » fichiers partie_* (ceux du jeu) et « moteur » fichiers godot*.log (ceux de Godot : le lancement en cours, puis ceux d'avant, utiles après un plantage). « lignes_otees » : les lignes qui portent un de ces mots ne partent pas (la liste des nœuds de la carte : neuf lignes sur dix, elle ne sert pas à comprendre un problème et raconte ce que le joueur n'a pas encore trouvé). « max_mo » : au-delà, les plus anciens restent dehors.",
+	"journaux": { "parties": 3, "moteur": 3, "max_mo": 40, "lignes_otees": ["[ARBRE]"] },
 	"_nom_court": "Un nom de compte ou de machine plus court que cela n'est remplacé que dans les chemins (un nom de deux lettres se retrouverait dans tous les mots).",
 	"nom_court": 3,
 	"bouton": "Signaler un problème",

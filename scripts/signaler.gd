@@ -147,6 +147,17 @@ static func journaux(dossier: String, d: Dictionary) -> PackedStringArray:
 	return pris
 
 
+## Le journal sans les lignes qui portent un de ces mots (« lignes_otees »).
+static func sans_les_lignes(texte: String, mots: Array) -> String:
+	if mots.is_empty():
+		return texte
+	var gardees := PackedStringArray()
+	for ligne in texte.split("\n"):
+		if not mots.any(func(mot: String) -> bool: return ligne.contains(mot)):
+			gardees.append(ligne)
+	return "\n".join(gardees)
+
+
 ## Fabrique le .zip. [param image] : l'écran, ou null. Rend {chemin, fichiers, remplaces, erreur}.
 static func preparer(arbre: SceneTree, image: Image, secrets: Dictionary) -> Dictionary:
 	var d := donnees()
@@ -170,7 +181,8 @@ static func preparer(arbre: SceneTree, image: Image, secrets: Dictionary) -> Dic
 		_ranger(zip, "ecran.jpg", image.save_jpg_to_buffer(0.85), fichiers)
 	var reste := int(float(d.get("journaux", {}).get("max_mo", 40)) * 1048576.0)
 	for n: String in journaux(dossier_journaux, d):
-		var contenu := FileAccess.get_file_as_string(dossier_journaux.path_join(n))
+		var contenu := sans_les_lignes(FileAccess.get_file_as_string(dossier_journaux.path_join(n)),
+			d.get("journaux", {}).get("lignes_otees", []))
 		reste -= contenu.length()
 		if reste < 0:
 			break
