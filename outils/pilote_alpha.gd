@@ -5132,7 +5132,7 @@ func _ouvrir_la_boutique(m_brut, id_m: String) -> Control:
 		m = _retrouve(m, id_m)
 		if m == null:
 			return null
-	var histoire := get_node_or_null("/root/Histoire")
+	var histoire := root.get_node_or_null("Histoire")
 	var touche := ""
 	for hauteur: float in [1.2, 1.7, 2.4]:
 		await _viser(m)

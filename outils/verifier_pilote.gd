@@ -34,6 +34,20 @@ var _donnees_du_jeu := ""  # le texte des scènes et des données, pour y cherch
 
 func _initialize() -> void:
 	_verifier.call_deferred()
+	# Une erreur de script arrête _verifier avant son quit() : sans cette limite, la vérification
+	# restait figée sans rien dire (044950, 044964, 044983).
+	create_timer(LIMITE_S).timeout.connect(_trop_long)
+
+
+const LIMITE_S := 45.0
+
+
+func _trop_long() -> void:
+	print("VÉRIFICATION ROUGE : pas finie en %d s ; dernier fichier ouvert : %s" % [roundi(LIMITE_S), _en_cours])
+	quit(1)
+
+
+var _en_cours := "aucun"
 
 
 ## « jusqu_a=05 » : une étape sans action ne bloque que jusqu'à cette quête (la partie que le
@@ -55,6 +69,7 @@ func _verifier() -> void:
 				scripts.append(f)
 	var modules := {}
 	for chemin in scripts:
+		_en_cours = chemin
 		var s = ResourceLoader.load(chemin, "", ResourceLoader.CACHE_MODE_IGNORE)
 		if s == null or not s is GDScript or not (s as GDScript).can_instantiate():
 			print("NE SE CHARGE PAS | %s" % chemin)
