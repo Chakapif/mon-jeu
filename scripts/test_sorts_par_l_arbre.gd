@@ -115,7 +115,8 @@ func _un_point_dans_l_onglet(numero: int) -> void:
 		"au journal, le point mis %s" % [_journal.lignes])
 	if pleine:
 		_verifier(not sort in _barre() and sort in _rangee(), "barre pleine : %s attend dans la rangée %s" % [sort, _rangee()])
-		_verifier(_hud.panneau_talents._rangee.is_visible_in_tree(), "la rangée se voit au-dessus de la barre")
+		_verifier(_hud.panneau_talents._rangee.is_visible_in_tree(), "la rangée se voit au-dessus de la barre %s, fenêtre %s" % [
+			_hud.panneau_talents._rangee.get_global_rect(), _hud.panneau_talents.get_global_rect()])
 		_verifier(_journal.lignes.any(func(l: String) -> bool: return l.begins_with("sans case : ") and sort in l),
 			"au journal, le sort sans place : %s" % [_journal.lignes])
 	else:
@@ -165,6 +166,8 @@ func _lancer_chaque_sort() -> void:
 				continue
 			_bouger(bouton.get_global_rect().get_center())
 			await _images()
+			var dessus: Control = root.gui_get_hovered_control()
+			print("survolé : %s, attendu %s à %s" % [dessus.get_path() if dessus != null else "rien", bouton.get_path(), bouton.get_global_rect()])
 			await _touche(TOUCHES[0])
 			ou = _barre().find(sort)
 			_verifier(ou == 0, "survolé, 1 le range en case 1 %s" % [_barre()])
