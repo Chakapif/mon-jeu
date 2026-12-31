@@ -130,7 +130,7 @@ func _essayer(nom: String, ouvrir: Callable, fermer: Callable, fenetre: Node) ->
 	await _images(10)
 	var ecrit := _lignes.slice(avant).filter(func(l: String) -> bool: return l.contains("[solidite]"))
 	# Le menu d'Échap fige le jeu et se pose par-dessus tout (calque plus haut) : rien ne bouge derrière.
-	var fige := paused and fenetre is CanvasLayer and fenetre.layer > _barre.layer
+	var fige: bool = paused and fenetre is CanvasLayer and fenetre.layer > _barre.layer
 	_verifier((not _barre._cadre.visible or fige) and ecrit.is_empty(), "le mur derrière : ni barre ni journal %s%s" % [ecrit, " (jeu figé)" if fige else ""])
 
 	_poser_sous(_ennemi, ou)
