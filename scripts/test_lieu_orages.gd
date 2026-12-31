@@ -764,7 +764,7 @@ func _combats() -> void:
 		print("ORAGES CHIFFRES %s : coups entiers %d %% (%d sur %d), gagné %d sur %d en %s s, attente la plus longue %.0f s, morts %d" % [
 			arme, roundi(part * 100.0), entiers, tous, durees.size(), int(_parties[arme]), "-".join(durees.map(func(d: float) -> String: return "%.0f" % d)), attente, morts])
 		_verifier(part > 0.5, "%s : plus de la moitié des coups comptent entiers (%d %%)" % [arme, roundi(part * 100.0)])
-		_verifier(attente <= 20.5, "%s : jamais plus de 20 s sans rien à faire (%.0f s)" % [arme, attente])
+		_verifier(attente <= 15.5, "%s : jamais plus de 15 s sans rien à faire (%.0f s)" % [arme, attente])
 		_verifier(durees.size() * 5 >= int(_parties[arme]) * 2, "%s : le pilote gagne au moins 2 fois sur 5 (%d sur %d)" % [arme, durees.size(), _parties[arme]])
 		var milieu: float = durees[durees.size() / 2] if not durees.is_empty() else 0.0
 		_verifier(milieu >= 105.0 and milieu <= 150.0, "%s : un combat gagné dure 1 min 45 à 2 min 30 (%.0f s au milieu)" % [arme, milieu])

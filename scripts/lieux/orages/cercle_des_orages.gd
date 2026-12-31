@@ -521,7 +521,9 @@ func _preparer_l_eclair(delta: float) -> void:
 		_prochaine = 0.6
 		return
 	zone["reste"] -= delta
-	if sur == fichee or sur == heros and zone["reste"] > zone["fige_s"]:
+	# Elle suit qui porte le fer, mais pas hors du cercle : la fuir n'oblige pas à le quitter, et
+	# quitter le cercle défait le combat.
+	if sur == fichee or sur == heros and zone["reste"] > zone["fige_s"] and distance_du_heros() < float(fiche["rayon_m"]):
 		zone["point"] = _pied_de(sur)
 		if is_instance_valid(_signe):
 			_signe.global_position = zone["point"]

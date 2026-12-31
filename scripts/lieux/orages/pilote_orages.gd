@@ -189,8 +189,10 @@ func _fuir_la_foudre() -> bool:
 	var zone: Dictionary = _lieu.zone
 	if zone.is_empty():
 		return false
-	# Elle le suit encore : s'écarter ne sert à rien, il attend qu'elle se fige.
-	if zone["sur"] == _heros and _lieu.eclair_du_heros != null and zone["reste"] > zone["fige_s"]:
+	# Elle le suit encore (l'éclair en main, ou une lance) : s'écarter ne sert à rien, il attend
+	# qu'elle se fige, comme un joueur qui a compris.
+	if zone["sur"] == _heros and zone["reste"] > zone["fige_s"] \
+			and _a_plat(_heros.global_position - _lieu.global_position).length() < float(_lieu.fiche["rayon_m"]):
 		return false
 	var ecart := _a_plat(_heros.global_position - zone["point"])
 	if ecart.length() > float(zone["rayon_heros"]) + MARGE:
