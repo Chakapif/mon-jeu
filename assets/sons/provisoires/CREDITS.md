@@ -106,7 +106,7 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `siege_tonnerre_1.ogg` | 2 distant thunder claps.wav | mattoad | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/434352/ |
 | `siege_tonnerre_2.ogg` | thunderclap.wav | heptor | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/155833/ |
 | `soldat_accroupi_1.ogg` | handleSmallLeather.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/handleSmallLeather.ogg`, voir `License.txt` à côté |
-| `soldat_avion_arrive_1.ogg` | ps_fast_flighby_01.wav | laribum | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/215447/ |
+| `soldat_avion_arrive_1.ogg` | ps_fast_flighby_01.wav (à l’écran : sans titre) | laribum | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/215447/ |
 | `soldat_avion_bombe_1.ogg` | metalPot1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalPot1.ogg`, voir `License.txt` à côté |
 | `soldat_avion_bombe_impact_1.ogg` | Explosion | frolickingdp1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/353928/ |
 | `soldat_avion_canon_1.ogg` | Mk 46 30mm gun - single shot (à l’écran : sans titre) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/162258/ |
@@ -114,9 +114,9 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `soldat_avion_touche_1.ogg` | BS_Hit_15.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/337354/ |
 | `soldat_chargeur_mis_1.ogg` | metalLatch.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/metalLatch.ogg`, voir `License.txt` à côté |
 | `soldat_chargeur_retire_1.ogg` | Ratchet - Vlc - Tighten 1 | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386203/ |
-| `soldat_culasse_1.ogg` | Airsoft GBB-r M4 | IlDucci | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/198952/ |
-| `soldat_douille_1.ogg` | Shell_.30-06_Winchester_01.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/158993/ |
-| `soldat_douille_2.ogg` | Shell_.30-06_Winchester_03.wav | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/158997/ |
+| `soldat_culasse_1.ogg` | Leg vise - Slide | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386195/ |
+| `soldat_douille_1.ogg` | Silver Quarter 3 | greenvwbeetle | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/423339/ |
+| `soldat_douille_2.ogg` | Silver Quarter 1 | greenvwbeetle | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/423335/ |
 | `soldat_fusil_baisse_1.ogg` | beltHandle2.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/beltHandle2.ogg`, voir `License.txt` à côté |
 | `soldat_fusil_leve_1.ogg` | beltHandle1.ogg | Kenney (kenney.nl) | CC0 1.0 | `assets/sons/kenney_rpg/beltHandle1.ogg`, voir `License.txt` à côté |
 | `soldat_goupille_1.ogg` | Ratchet - Vlc - Tighten 1 short | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386204/ |
