@@ -9,9 +9,11 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   « vaincu »  l'expression du journal qui dit le combat gagné ; sans elle, voir suffit.
 ##   « laisser » vrai : revenu sans avoir gagné, l'étape passe quand même (« dit_laisse »).
 ## L'étape est faite au retour. Revenu sans avoir gagné, sans « laisser » : la porte reste ouverte,
-## rien n'est compté. Le jeu fermé entre la victoire et le retour : la mémoire du monde le sait.
+## rien n'est compté. Les duels (Benkei, Talos) sont des essais : en partant, ils rendent la partie
+## d'avant, mémoire du monde comprise. La victoire vue ici s'y note donc de nouveau au retour.
 
 var _passage: Node
+var _gagne := false
 
 
 func _au_debut() -> void:
@@ -37,11 +39,14 @@ func _sur_ligne(texte: String) -> void:
 	if not etape.has("vaincu") or not a_son_tour() or deroulement.memoire().sait(_cle()):
 		return
 	if RegEx.create_from_string(str(etape["vaincu"])).search(texte) != null:
+		_gagne = true
 		deroulement.memoire().noter(_cle())
 		noter("derrière la porte : le combat est gagné, il reste à revenir")
 
 
 func _sur_retour(_heros: Node3D, nom: String) -> void:
+	if _gagne and nom == str(etape["monde"]):
+		deroulement.memoire().noter(_cle())  # l'étape finit à l'image suivante (_vivre)
 	if nom != str(etape["monde"]) or not a_son_tour() or deroulement.memoire().sait(_cle()):
 		return
 	if etape.get("laisser", false):
