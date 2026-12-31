@@ -48,6 +48,7 @@
 		},
 		{
 			"id": "elephant",
+			"_choix": "Choix provisoires : textes, place où elle est laissée (10, 90, rayon 45). Une chose prise en chemin (en_chemin.gd) : abattue ou laissée, l'histoire continue.",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"cible": "elephant_guerre",
