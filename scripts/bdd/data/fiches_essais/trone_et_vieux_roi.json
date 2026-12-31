@@ -12,6 +12,11 @@
 	"trace": "\\[osric\\] posé",
 	"reglages": [
 		{
+			"nom": "Modèle du roi",
+			"fichier": "scripts/bdd/data/essai/osric.json",
+			"cle": "modele"
+		},
+		{
 			"nom": "Place du roi dans la salle (m)",
 			"fichier": "scripts/bdd/data/essai/osric.json",
 			"cle": "place"
@@ -20,6 +25,11 @@
 			"nom": "Son geste (assis, debout)",
 			"fichier": "scripts/bdd/data/essai/osric.json",
 			"cle": "geste"
+		},
+		{
+			"nom": "Vers où il regarde (degrés)",
+			"fichier": "scripts/bdd/data/essai/osric.json",
+			"cle": "cap_deg"
 		}
 	],
 	"etat": "jouable",
