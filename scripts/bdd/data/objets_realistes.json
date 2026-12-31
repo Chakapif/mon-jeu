@@ -16,7 +16,7 @@
 		"bombe_fumigene": "res://assets/objets/bombe_fumigene.glb",
 		"aimant": "res://assets/objets/aimant.glb",
 		"piece": "res://assets/objets/piece_au_dragon.glb",
-		"livre_magicien": "res://assets/objets/livre_magicien.glb",
+		"livre_magicien": "res://assets/objets/livre_de_cuir.glb",
 		"hache_bucheron": "res://assets/objets/hache_bucheron.glb",
 		"pioche": "res://assets/objets/pioche.glb",
 		"longue_vue_commune": "res://assets/objets/longue_vue_commune.glb"
@@ -93,7 +93,7 @@
 			"modele": "res://assets/objets/longue_vue.glb"
 		},
 		"livre_magicien": {
-			"modele": "res://assets/objets/livre_magicien.glb",
+			"modele": "res://assets/objets/livre_de_cuir.glb",
 			"tourne": [
 				0,
 				20,
@@ -136,7 +136,7 @@
 		"EtalPotions/FioleMana": {"modele": "res://assets/objets/potion_mana.glb", "echelle": 0.38, "hauteur": 0.887},
 		"EtalPotions/FioleMana2": {"modele": "res://assets/objets/grande_potion_mana.glb", "echelle": 0.4, "tourne": [0, 40, 0], "hauteur": 0.887},
 		"EtalPotions/SacADos": {"modele": "res://assets/objets/robe_magicien.glb", "echelle": 1.1, "tourne": [0, 12, 0], "hauteur": 0.651},
-		"EtalPotions/Livre": {"modele": "res://assets/objets/livre_magicien.glb", "echelle": 0.6, "tourne": [0, 20, 90], "hauteur": 0.887},
+		"EtalPotions/Livre": {"modele": "res://assets/objets/livre_de_cuir.glb", "echelle": 0.6, "tourne": [0, 20, 90], "hauteur": 0.887},
 		"EtalArmures/Collier": {"modele": "res://assets/objets/collier.glb", "echelle": 0.8, "hauteur": 0.887},
 		"EtalArmures/Gant": {"modele": "res://assets/objets/gantelets.glb", "echelle": 0.95, "tourne": [0, 15, 0], "hauteur": 0.887},
 		"EtalArmures/Gant2": {"modele": ""},

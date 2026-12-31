@@ -3,7 +3,7 @@
 # cap en degrés, pour en empiler plusieurs), « triangles » au plus par copie, et la boîte de l'ancien (« min », « max »,
 # repère du jeu) que le remplaçant remplit, sans s'étirer de plus de « etirement_max » d'un axe à l'autre. « piece » : ne garder
 # que cette maille, avec « uv » (son carré sur la planche d'images) et « images » (ce carré, recadré par recadre.py).
-# « couche » : la tourner d'abord de tant de degrés autour de x ; « cote_images » : réduire les images à ce côté ; « format_images » : AUTO garde le PNG (une vitre et sa transparence).
+# « couche », « pivote » : la tourner d'abord de tant de degrés autour de x, de z ; « une_matiere » : toutes ses pièces sous la première ; « cote_images » : réduire les images à ce côté ; « format_images » : AUTO garde le PNG (une vitre et sa transparence).
 # blender -b -P objets.py -- modeles.json marchands sortie
 import bpy, json, math, os, sys
 import numpy as np
@@ -36,9 +36,12 @@ def faire(nom, r):
     bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')  # les nœuds au-dessus (le glTF de Sketchfab est tourné)
     bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    if 'couche' in r:  # degrés autour de x avant tout : une pièce debout dans le fichier se couche à plat
-        o.rotation_mode = 'XYZ'; o.rotation_euler = (math.radians(r['couche']), 0, 0)
+    if 'couche' in r or 'pivote' in r:  # degrés autour de x (couche) et de z du jeu (pivote, l'axe -y de Blender), avant tout
+        o.rotation_mode = 'XYZ'; o.rotation_euler = (math.radians(r.get('couche', 0)), math.radians(-r.get('pivote', 0)), 0)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    if r.get('une_matiere'):  # des pièces aux mêmes images : une seule matière, un seul appel de dessin
+        for p in o.data.polygons: p.material_index = 0
+        while len(o.data.materials) > 1: o.data.materials.pop()
     n0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
     if r['triangles'] < n0:
         m = o.modifiers.new('plan', 'DECIMATE'); m.decimate_type = 'DISSOLVE'; m.angle_limit = math.radians(r.get('plat_deg', 2))
