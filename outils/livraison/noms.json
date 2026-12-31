@@ -1,0 +1,7 @@
+{
+	"_": "Noms tirés d'œuvres connues, remplacés dans la copie d'export seulement (outils/livraison/fabriquer.py) : textes, identifiants et noms de fichiers. Chez nous rien ne change. Un mot par clé, en minuscules ; ses formes MOT et Mot suivent. Choix provisoire (31/12) des mots neufs : un seul mot chacun, inventé, absent du projet.",
+	"remplacer": {
+		"sauron": "ombremage",
+		"luthien": "lunelle"
+	}
+}
