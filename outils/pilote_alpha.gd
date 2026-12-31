@@ -91,7 +91,15 @@ var _dialogue: CanvasLayer
 var _oreille := Oreille.new()
 var _lignes: Array[Dictionary] = []
 var _remarques: PackedStringArray = []
-var _temps := 0.0                 # secondes de jeu depuis le début
+# Secondes de jeu depuis le début, lues sur les images physiques (60 par seconde de jeu, quelle
+# que soit l'accélération) : l'horloge ne s'arrête pas quand le pilote attend autre chose.
+# Les « _temps += … » d'avant ne font plus rien.
+var _temps: float:
+	get:
+		return (Engine.get_physics_frames() - _images_au_debut) / 60.0
+	set(_v):
+		pass
+var _images_au_debut := 0
 var _mort_faite := false
 var _triches := {}                # ce qui a été triché, et combien de fois
 var _morts: Array = []            # pilote_alpha.json, « morts »
@@ -208,6 +216,7 @@ func _lancer() -> void:
 	root.get_node("Debug").ligne_notee.connect(_sur_ligne_notee)
 	print("=== Pilote de l'alpha : partie neuve, carte d'essai, accéléré %d fois ===" % _acc)
 	Engine.physics_ticks_per_second = 60 * _acc
+	_images_au_debut = Engine.get_physics_frames()
 	Engine.max_physics_steps_per_frame = 8 * _acc
 	Engine.time_scale = _acc
 	_auto = root.get_node("Sauvegarde")
