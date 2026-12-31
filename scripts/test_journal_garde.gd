@@ -23,7 +23,6 @@ const ACTIONS := {
 const ECRIT := "\\b\\w*noter\\w*\\s*\\(|\\b(raconter|annoncer_attaque|annoncer_coup|annoncer_soin|info|attention|erreur|push_error|push_warning|printerr)\\s*\\(|ligne_notee|Punitions\\.|/root/Debug|\\bDebug\\."
 ## Script -> pourquoi il n'écrit rien lui-même. Courte, et chaque ligne justifiée.
 const EXCEPTIONS := {
-	"res://scripts/sons_jeu.gd": "ses sons passent par sons.gd, qui les compte chaque minute",
 	"res://scripts/carte_heritiere.gd": "pour les tests seulement",
 	"res://scripts/partie_ancienne.gd": "pour les tests seulement",
 	"res://scripts/gestes_longue_vue.gd": "pour les tests seulement : ses gestes sont ceux du joueur, notés ailleurs",
