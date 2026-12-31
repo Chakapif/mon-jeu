@@ -7,9 +7,11 @@ extends SceneTree
 ## refuse alors tout mouvement, sans dire contre quoi. Vu au bord du village du Nord, où l'on arrive
 ## après la quête 11. Le vrai héros, ses vraies touches : posé là, puis venu de tout autour ; et les
 ## places connues du nord-ouest. Aucun maillage de la carte ne doit plus n'arrêter que
-## d'un côté. Enfin le filet (decoincer.gd), la faute remise exprès. Code 1 si échec.
+## d'un côté. Enfin le filet (decoincer.gd) : la faute remise exprès, puis le héros enfoncé dans le sol
+## du labyrinthe, à la place où celui du pilote est resté onze minutes, à côté de Talos. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const BORD := Vector3(95.262, 1.490, -366.984)
 const PLACES := {
 	"le nord-ouest": [Vector3(-98.52, 0.28, -102.77), Vector3(-102.22, 0.82, -103.11), Vector3(-100.48, 0.68, -102.19), Vector3(-102.65, 0.75, -105.36)],
@@ -52,6 +54,7 @@ func _lancer() -> void:
 	await _au_bord_du_village()
 	await _les_places_connues()
 	await _le_filet()
+	await _sous_le_sol()
 	_verifier(_nb >= 8, "tout a été vérifié : %d" % _nb)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -153,6 +156,28 @@ func _les_places_connues() -> void:
 			if not await _sort(_heros.global_position):
 				pris.append(place)
 		_verifier(pris.is_empty(), "%s : il sort de chacune des %d places %s" % [ou, PLACES[ou].size(), pris])
+
+
+func _sous_le_sol_place(ou: Vector3, quoi: String) -> void:
+	_poser(ou)
+	await _images(60)
+	var la := _heros.global_position
+	_verifier(la.y > ou.y + 0.5 and await _sort(la), "%s : remonté de %.1f m, il repart" % [quoi, la.y - ou.y])
+
+
+func _sous_le_sol() -> void:
+	print("\n-- Enfoncé dans le sol --")
+	_poser(Vector3(-30.0, 2.0, 150.0))
+	await _images(60)
+	await _sous_le_sol_place(_heros.global_position + Vector3.DOWN * 1.1, "sur la carte d'essai")
+	var passage := PassageMonde.de(_heros)
+	passage.partir(_heros, "labyrinthe")
+	for i in 1800:
+		await physics_frame
+		if passage.nom == "labyrinthe" and not passage._en_route:
+			break
+	await _images(60)
+	await _sous_le_sol_place(Vector3(2010.6, 10.9, -1088.1), "dans le labyrinthe")
 
 
 # La faute remise exprès : le filet doit la voir, et le remettre à côté.
