@@ -7,7 +7,7 @@ extends "res://scripts/histoire/en_chemin.gd"
 ## (« laisse_apres_s » près des ruines), l'arche s'éteint et la nuit des ombres vient.
 ## Le retour est le portail de tous les mondes (passage_monde.gd) : il ramène devant l'arche.
 ## Sous « arche » dans la fiche : « place » [x, y, z] dans le repère des ruines, « tour_deg »,
-## « couleur », « voit » (ce qu'on devine au travers), « monde » (mondes.json).
+## « couleur », « voit » (ce qu'on devine au travers : une image du Néant, lieu_<voit>.jpg), « monde » (mondes.json).
 ## Tout ce qu'elle fait est au journal de partie, catégorie « histoire ».
 
 const Ruines := preload("res://scripts/histoire/acte2a/ruines_sous_la_neige.gd")
@@ -34,7 +34,7 @@ func _poser(carte: Node) -> void:
 	_arche = Passage.new()
 	_arche.name = NOM
 	_arche.couleur = Color(str(a.get("couleur", "9fd4ff")))
-	_arche.lieu = str(a.get("voit", "glace"))
+	_arche.lieu = str(a.get("voit", "eau"))
 	ruines.add_child(_arche)
 	_arche.position = Vector3(place.x, ruines.au_sol(Vector2(place.x, place.z)), place.z)
 	_arche.rotation.y = deg_to_rad(float(a.get("tour_deg", 0.0)))
