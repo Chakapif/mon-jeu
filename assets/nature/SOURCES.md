@@ -14,6 +14,15 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `caillou_*`, `caillou*` | https://polyhaven.com/a/rock_moss_set_02 | allégés |
 | `souche*` | https://polyhaven.com/a/tree_stump_01 | allégée |
 | `tronc_fin`, `tronc*` | https://polyhaven.com/a/dead_tree_trunk | allégé |
+| `bloc_d*` | https://polyhaven.com/a/rock_face_02 | allégé, à la taille de `bloc_a` (`outils/poseur/nature_formes.py`) |
+| `caillou_d*` | https://polyhaven.com/a/namaqualand_boulder_02 | allégé, à la taille de `caillou_c` |
+| `souche_b*` | https://polyhaven.com/a/tree_stump_02 | allégée |
+| `racines_a*` | https://polyhaven.com/a/root_cluster_01 | allégées |
+| `tronc_b*` | https://polyhaven.com/a/dead_tree_trunk_02 | allégé |
+| `branches*` | https://polyhaven.com/a/dry_branches_medium_01 | deux branches, allégées |
+| `fougere*` | https://polyhaven.com/a/fern_02 | trois touffes, allégées |
+| `ortie*` | https://polyhaven.com/a/nettle_plant | deux pieds, allégés |
+| `herbe_folle_a*` | https://polyhaven.com/a/weed_plant_02 | un pied, allégé |
 | `lichen*` | https://polyhaven.com/a/lichen_rock | WebP |
 | `sous_bois*` | https://polyhaven.com/a/withered_grass | WebP, 1024 points |
 | `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |
