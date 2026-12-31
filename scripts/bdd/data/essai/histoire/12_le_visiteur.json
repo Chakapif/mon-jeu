@@ -217,7 +217,7 @@
 			"ou": "dans la cour vide, parmi les portes",
 			"monde": "labyrinthe",
 			"vaincu": "^\\[talos\\] vaincu",
-			"combat": "le gardien de bronze vaincu, puis le retour",
+			"combat": "le gardien de bronze vaincu, puis le retour ; ou le héros repart, et l'étape est laissée",
 			"dedans": [
 				{
 					"qui": "",
@@ -229,11 +229,25 @@
 				{
 					"qui": "",
 					"texte": "Du bronze, face contre terre. On l'avait posé là pour garder une porte.",
-					"voix": ""
+					"voix": "",
+					"si": {
+						"non:passe:12_le_visiteur/labyrinthe": true
+					}
 				},
 				{
 					"qui": "",
 					"texte": "Lui n'avait rien refusé. On ne lui avait rien demandé.",
+					"voix": "",
+					"si": {
+						"non:passe:12_le_visiteur/labyrinthe": true
+					}
+				}
+			],
+			"laisser": true,
+			"dit_laisse": [
+				{
+					"qui": "",
+					"texte": "Derrière toi, on marche encore. Lourdement.",
 					"voix": ""
 				}
 			]

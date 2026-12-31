@@ -246,6 +246,15 @@ func _ce_qu_on_laisse() -> void:
 	root.get_node("Histoire")._commande({"numero": "12"})
 	for etape: String in ["cour", "visiteur", "arene"]:
 		_d().finir_etape(etape)
+	_poser(66.5, -8.0)
+	for etape: String in ["forge", "sabres", "breche"]:
+		_d().finir_etape(etape)
+	_verifier(await _passer_la_porte("talos", "labyrinthe"), "le labyrinthe, une autre fois")
+	await _rentrer()
+	_verifier(_etape() == "maison" and _lignes.any(func(l: String) -> bool: return "on marche encore" in l), "revenu sans gagner : laissé, l'histoire continue (« %s »)" % _etape())
+	root.get_node("Histoire")._commande({"numero": "12"})
+	for etape: String in ["cour", "visiteur", "arene"]:
+		_d().finir_etape(etape)
 	for etape: String in ["forge", "breche", "maison"]:
 		for avant: String in {"breche": ["sabres"], "maison": ["labyrinthe"]}.get(etape, []):
 			_d().finir_etape(avant)
