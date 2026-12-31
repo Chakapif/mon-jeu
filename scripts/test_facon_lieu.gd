@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Aide := preload("res://scripts/aide_commandes.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const FICHIER := "user://test_facon_lieu.json"
 const FUSIL := "fusil_du_futur"
 
@@ -139,7 +140,7 @@ func _tester_d_un_monde_a_l_autre() -> void:
 	print("\n-- Arrivé dans un monde, il repart vers un autre --")
 	var heros: CharacterBody3D = current_scene.get_node("Player")
 	var depart := heros.global_position
-	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(heros)
+	var passage: Node = PassageMonde.de(heros)
 	var chat := get_first_node_in_group("terminal")
 	chat.lancer("/monde arene_vide", "test")
 	await _attendre_le_monde(passage, "arene_vide")
