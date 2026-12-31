@@ -121,4 +121,4 @@ func _ronge(e: Node3D) -> bool:
 
 func _nuees() -> int:
 	return _banc.scene.find_children("*", "CPUParticles3D", true, false).filter(func(n: CPUParticles3D) -> bool:
-		return n.mesh != null and n.mesh.material is ShaderMaterial and n.mesh.material.shader == EffetsVide.MATIERE).size()
+		return n.mesh is PrimitiveMesh and n.mesh.material is ShaderMaterial and n.mesh.material.shader == EffetsVide.MATIERE).size()
