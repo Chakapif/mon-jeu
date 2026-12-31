@@ -487,7 +487,7 @@ func _les_facultatives() -> void:
 			_aller(ou[0], ou[1])
 			_veiller(noeud, 20.0)
 		_verifier(_etape(d) == cas[0], "« %s » : parti au loin et revenu, par la cour et la grande porte, elle attend (%s)" % [cas[0], _etape(d)])
-		passage.parti.emit(_heros, "arene_vide")
+		passage.parti.emit(_heros, "gnipa")
 		_verifier(_etape(d) == cas[0], "« %s » : une autre porte ne la laisse pas" % cas[0])
 		passage.nom = cas[1]
 		if "essai" in passage:
@@ -500,13 +500,15 @@ func _les_facultatives() -> void:
 		_verifier(str(joueur.histoire.valeur("passe:12_le_visiteur/" + cas[0])) == "laissé", "« %s » : la partie s'en souvient" % cas[0])
 		passage.nom = ""
 	# Déjà derrière la porte quand son étape commence : l'arrivée compte.
-	_amener(d, 12, "arene")
-	passage.nom = "arene_vide"
+	_amener(d, 12, "sabres")
+	passage.nom = "pont_des_sabres"
 	var dedans := DerriereLaPorte.new()
 	_scene.add_child(dedans)
 	_lances.append(dedans)
-	dedans.commencer(d, d.etape_en_cours())
-	_verifier(joueur.histoire.sait("vu:monde_arene_vide"), "déjà derrière la porte quand l'étape commence : vu")
+	var a_voir: Dictionary = d.etape_en_cours().duplicate()
+	a_voir.erase("vaincu")  # une porte où voir suffit
+	dedans.commencer(d, a_voir)
+	_verifier(joueur.histoire.sait("vu:monde_pont_des_sabres"), "déjà derrière la porte quand l'étape commence : vu")
 	passage.nom = ""
 
 	_amener(d, 12, "maison")

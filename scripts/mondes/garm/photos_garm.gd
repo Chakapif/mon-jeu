@@ -75,8 +75,8 @@ func _lancer() -> void:
 
 # Avant : la vieille arène, un Garm de 1,75 m.
 func _avant(passage: Node) -> void:
-	passage.partir(_heros, "arene_vide")
-	await _arrive(passage, "arene_vide")
+	passage.partir(_heros, "gnipa")
+	await _arrive(passage, "gnipa")
 	var petit: Node3D = GarmScene.instantiate()
 	petit.regles["garrot_m"] = 1.75
 	passage.monde.add_child(petit)

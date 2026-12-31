@@ -157,6 +157,8 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
 
 - `"ajoutee": true` (étape) : ajoutée au milieu d'une quête déjà jouée par quelqu'un. Une partie d'avant garde l'étape où elle
   était (`deroulement.gd`, `_remettre_au_rang`). Toutes celles ajoutées à une quête, depuis la première version jouée, la portent.
+- `"retiree": true` (étape) : personne ne s'y arrête plus, mais elle garde son rang, pour les parties d'avant. On ne
+  l'ôte pas de la fiche, et on n'en change pas l'ordre.
 - `"a_venir": true` : la quête n'a pas encore son vrai lieu ni son vrai combat. Elle n'est pas jouée à
   moitié : sa page (titre, `passe`, écran de `histoire-ecran`), sa mémoire posée comme si elle était
   faite (première option des choix, rien au compte), puis la suivante. L'agent de l'acte ôte le champ

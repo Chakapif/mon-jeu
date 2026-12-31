@@ -82,6 +82,7 @@ func quete_en_cours() -> Dictionary:
 	for fiche: Dictionary in Recit.quetes(dossier):
 		if situation(fiche) == "en_cours":
 			_remettre_au_rang(fiche)
+			_passer_les_retirees(fiche)
 			return fiche
 	return {}
 
@@ -100,6 +101,14 @@ func _remettre_au_rang(fiche: Dictionary) -> void:
 	etat.nombre_etapes = etapes.size()
 	etat.etape_actuelle = avant[rang]
 	_noter("partie d'avant une étape de plus : « %s », rang %d devenu %d" % [etapes[avant[rang]].get("id", ""), rang, avant[rang]])
+
+
+# Une étape « retiree » garde son rang dans la fiche, pour les parties d'avant, et personne ne s'y
+# arrête : on est à la suivante. Jamais la dernière d'une quête.
+func _passer_les_retirees(fiche: Dictionary) -> void:
+	var etat: EtatQuete = joueur.quetes.obtenir_quete(id_etat(fiche))
+	while etat.etape_actuelle < fiche["etapes"].size() - 1 and fiche["etapes"][etat.etape_actuelle].get("retiree", false):
+		etat.etape_actuelle += 1
 
 
 func numero_etape() -> int:

@@ -94,7 +94,7 @@ func _lancer() -> void:
 	var defile: Control = _onglet._groupes.get_parent()
 	_verifier(defile.size.y > 350.0 and defile.size.x > 600.0, "les boutons ont de la place à l'écran : %s" % defile.size)
 	_verifier(_bouton("/zz_simple") != null, "la commande nouvelle est là")
-	for ligne: String in ["/vague 5", "/lieu lac", "/phase 1", "/kill", "/immortel", "/ennemis_appeler squelette_guerrier", "/monde arene_vide", "/cethiel"]:
+	for ligne: String in ["/vague 5", "/lieu lac", "/phase 1", "/kill", "/immortel", "/ennemis_appeler squelette_guerrier", "/monde pont_des_sabres", "/cethiel"]:
 		_verifier(_bouton(ligne) != null, "un bouton pour %s" % ligne)
 	_verifier(not _onglet.arret.visible, "rien ne tourne : pas de bouton Arrêter")
 	for nom: String in ["zz_taille", "zz_simple", "zz_oubliee"]:

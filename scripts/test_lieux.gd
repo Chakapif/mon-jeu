@@ -262,6 +262,7 @@ func _depuis_un_essai() -> void:
 	_verifier(en_geste and not get_first_node_in_group("gestes_boss").en_cours() and _heros().global_position.y < 20.0, "/geste (%s) puis /lieu lac : %s" % [geste, dit])
 	_taper("/plateforme feu")
 	await _secondes(0.5)
+	Catalogue.forcer_systeme("arene_vide", true)  # en réserve : un monde sans combat, pour l'essai du passage
 	dit = _taper("/monde arene_vide")
 	_verifier(dit.begins_with("En route") and not _combat().en_cours(), "/plateforme puis /monde : %s" % dit)
 	await _secondes(4.0)

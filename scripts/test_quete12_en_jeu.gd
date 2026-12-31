@@ -3,7 +3,7 @@ extends SceneTree
 ## test_quete12_en_jeu.gd — Quête 12, sur la vraie carte : ce qui reste debout après Morvan
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_quete12_en_jeu.gd
-## Morvan parti, sa porte est là : l'arène vide et le retour. Le mur se fend, dix pierres et un
+## Morvan parti, ses portes sont là, et aucune ne mène à l'arène vide. Le mur se fend, dix pierres et un
 ## clic le referment. L'épée reçue passe à l'enclume. La partie est écrite et rouverte : les
 ## portes sont encore dans la cour. Le pont : revenir sans gagner ne compte pas, gagner compte (le
 ## duel lui-même : test_benkei). Un toit bâti pièce à pièce, un lit, puis la nuit, ses morts
@@ -110,8 +110,8 @@ func _lancer() -> void:
 	await _ouvrir()
 	root.get_node("Histoire")._commande({"numero": "12"})
 	_poser(66.5, -8.0)
-	_verifier(await _jusqu_a(func() -> bool: return _etape() == "arene", 90.0), "Morvan parle, ouvre ses portes, s'en va (« %s »)" % _etape())
-	await _l_arene()
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "forge", 90.0), "Morvan parle, ouvre ses portes, s'en va : l'enclume (« %s »)" % _etape())
+	await _verifier_les_places()
 	await _l_enclume()
 	await _le_pont()
 	await _le_mur()
@@ -127,24 +127,15 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-# Toutes dans la cour, entre les murs ; celle de Morvan au repère de son étape.
+# Toutes dans la cour, entre les murs.
 func _verifier_les_places() -> void:
-	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 4, 20.0)
+	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 3, 20.0)
 	var ou := {}
 	for p: Dictionary in _portes().portails:
 		ou[p["fiche"]["id"]] = p["noeud"].global_position.round()
 	var dehors := ou.keys().filter(func(id: String) -> bool: return ou[id].x < 62.0 or ou[id].x > 118.0 or absf(ou[id].z) > 28.0)
 	_verifier(dehors.is_empty(), "les portes sont entre les murs, dehors : %s (%s)" % [dehors, ou])
-	_verifier(ou.has("morvan") and Vector2(ou["morvan"].x - 72.0, ou["morvan"].z - 4.0).length() < 8.0, "celle de Morvan est au repère")
-
-
-func _l_arene() -> void:
-	print("\n-- La porte par où il est parti --")
-	await _verifier_les_places()
-	_verifier(await _passer_la_porte("morvan", "arene_vide"), "elle mène à l'arène à la dérive")
-	_verifier(_etape() == "arene", "tant qu'on y est, l'étape dure")
-	await _rentrer()
-	_verifier(_etape() == "forge", "revenu : l'enclume (« %s »)" % _etape())
+	_verifier(ou.keys() == ["benkei", "garlon", "talos"], "trois portes, aucune vers l'arène vide (%s)" % [ou.keys()])
 
 
 func _le_mur() -> void:
@@ -223,7 +214,7 @@ func _la_clairiere() -> void:
 	await _ouvrir()
 	_verifier(_etape() == "clairiere", "rouverte : la même étape (« %s »)" % _etape())
 	_poser(66.5, -8.0)
-	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 4, 20.0)
+	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 3, 20.0)
 	await _secondes(1.0)
 	var porte: Node3D = _portes().portails.filter(func(p: Dictionary) -> bool: return p["fiche"]["id"] == "garlon")[0]["noeud"]
 	var but := get_first_node_in_group("but_histoire") as Node3D
@@ -238,11 +229,12 @@ func _la_clairiere() -> void:
 	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
 
 
-# Une partie écrite quand la quête 12 avait neuf étapes, sans la clairière : elle retient un rang.
+# Une partie écrite quand la quête 12 avait neuf étapes, avec l'arène (rang 2) et sans la clairière :
+# elle retient un rang.
 func _parties_d_avant() -> void:
 	print("\n-- Des parties d'avant la clairière --")
 	var quetes = root.get_node("Joueur").quetes
-	for cas: Array in [[2, "arene"], [6, "labyrinthe"], [7, "maison"], [8, "nuit"]]:
+	for cas: Array in [[0, "cour"], [1, "visiteur"], [2, "forge"], [3, "forge"], [4, "sabres"], [5, "breche"], [6, "labyrinthe"], [7, "maison"], [8, "nuit"]]:
 		root.get_node("Histoire")._commande({"numero": "12"})
 		var etat: EtatQuete = quetes.enregistrer_quete(_d().id_etat(_d().quete_en_cours()), 9)
 		etat.commencer()
@@ -296,7 +288,7 @@ func _ce_qu_on_laisse() -> void:
 	print("\n-- Ce qu'on laisse --")
 	root.get_node("Sauvegarde").compte.erase("maison")
 	root.get_node("Histoire")._commande({"numero": "12"})
-	for etape: String in ["cour", "visiteur", "arene"]:
+	for etape: String in ["cour", "visiteur"]:
 		_d().finir_etape(etape)
 	_poser(66.5, -8.0)
 	for etape: String in ["forge", "sabres", "breche"]:
@@ -305,7 +297,7 @@ func _ce_qu_on_laisse() -> void:
 	await _rentrer()
 	_verifier(_etape() == "clairiere" and _lignes.any(func(l: String) -> bool: return "on marche encore" in l), "revenu sans gagner : laissé, l'histoire continue (« %s »)" % _etape())
 	root.get_node("Histoire")._commande({"numero": "12"})
-	for etape: String in ["cour", "visiteur", "arene"]:
+	for etape: String in ["cour", "visiteur"]:
 		_d().finir_etape(etape)
 	for etape: String in ["forge", "breche", "maison"]:
 		for avant: String in {"breche": ["sabres"], "maison": ["labyrinthe", "clairiere"]}.get(etape, []):

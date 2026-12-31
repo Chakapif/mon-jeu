@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**147 choses : 106 sur le chemin de l'histoire, 12 à y mettre, 9 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**147 choses : 105 sur le chemin de l'histoire, 12 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -14,11 +14,11 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le grand siège (la gorge) | 11 | dans l'histoire | par la quête 11 — La quête 11 y emmène et ramène le héros à l'aube. |  |
 | Les terres du Nord, collées à la carte | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par la porte de guerre et le défilé. |  |
 | La carte de jeu, par le train | 3 — halte : le train y mène ; la quête attend au retour | dans l'histoire | par la quête 3 — La gare au sud-est du château ; un autre personnage. |  |
-| La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
+| La clairière de Garlon | 12 — clairiere | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour, après le labyrinthe. |  |
 | Le pont des mille sabres | 12 — sabres | dans l'histoire | par la quête 12 — La porte du pont, dans la cour ; il faut battre celui qui le garde. |  |
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
-| L'arène à la dérive | 12 — arene | dans l'histoire | par la quête 12 — La porte par où Morvan est parti, dans la cour. |  |
+| L'arène à la dérive |  | plus tard | pas dans la release — Un monde vide : en réserve, aucun chemin n'y mène. |  |
 | Le labyrinthe et son géant de bronze, Talos | 12 — labyrinthe | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour, après le mur refermé ; il se laisse. Talos a une forme provisoire. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | La tombe du Livre | 14 — le ciel ouvert, sa porte s'ouvre dans la cour avec celles de Morvan ; reposées après un rechargement | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), reposée à chaque carte rouverte par acte3/portes_qui_restent.gd (décor de la 12). Aller et retour : test_tombe_du_livre. |  |
@@ -80,7 +80,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le seigneur draugr et ses gardes | 11 | dans l'histoire | par la quête 11 |  |
 | Le golem d'os | 11 | dans l'histoire | par la quête 11 |  |
 | Le moine aux sept armes, sur le pont | 12 — sabres | dans l'histoire | par la quête 12 — Au bout du pont. |  |
-| Garlon, dans sa clairière | 12 | dans l'histoire | par la quête 12 |  |
+| Garlon, dans sa clairière | 12 — clairiere | dans l'histoire | par la quête 12 |  |
 | Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Vorndrak, en plein ciel | 14 | dans l'histoire | par la quête 14 |  |
 | Cethiel et Vorndrak ensemble |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les heures environ. |  |

@@ -142,6 +142,7 @@ func _tester_d_un_monde_a_l_autre() -> void:
 	var depart := heros.global_position
 	var passage: Node = PassageMonde.de(heros)
 	var chat := get_first_node_in_group("terminal")
+	Catalogue.forcer_systeme("arene_vide", true)  # en réserve : un monde sans combat, pour l'essai du passage
 	chat.lancer("/monde arene_vide", "test")
 	await _attendre_le_monde(passage, "arene_vide")
 	_verifier(passage.nom == "arene_vide", "dans l'arène à la dérive")

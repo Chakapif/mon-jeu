@@ -95,7 +95,7 @@ func _rien_ne_change(carte: String) -> void:
 	await _ouvrir(carte)
 	_verifier(not Catalogue.systeme_actif(NOM), "le système y est éteint")
 	_verifier(not PassageMonde.mondes().has(NOM), "ce monde n'y existe pas")
-	_verifier(PassageMonde.mondes().has("arene_vide"), "les autres mondes, si, comme avant")
+	_verifier(PassageMonde.mondes().has("gnipa"), "les autres mondes, si, comme avant")
 	_verifier(not PassageMonde.de(_heros).partir(_heros, NOM), "aucun portail n'y mène")
 	for id: String in Monde.reglages(NOM)["fiches"]:
 		_verifier(Catalogue.obtenir_pnj(id).is_empty(), "« %s » n'y est pas connu" % id)

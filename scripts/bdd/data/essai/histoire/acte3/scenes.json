@@ -25,25 +25,6 @@
 		"sombre": 0.3,
 		"portails": [
 			{
-				"id": "morvan",
-				"nom": "là d'où il vient, l'arène à la dérive",
-				"monde": "arene_vide",
-				"place": [
-					72.0,
-					4.0
-				],
-				"si": {
-					"vu:depart_de_morvan": true
-				},
-				"dit": [
-					{
-						"qui": "",
-						"texte": "Une quatrième porte est restée ouverte. Il est parti par là.",
-						"voix": ""
-					}
-				]
-			},
-			{
 				"id": "benkei",
 				"nom": "le pont des mille sabres",
 				"monde": "pont_des_sabres",
