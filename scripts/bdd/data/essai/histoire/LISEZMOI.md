@@ -98,9 +98,11 @@ prendre une porte, ni parler, ni attendre. Le reste est sous `en_chemin` :
 - `besoin` (`{"potion_vie": 1}`) : ce qu'elle consomme ; perdu, il est rendu sur place (à moins de `pres_m`),
   une fois par minute au plus, avec `dit_besoin` ;
 - `demande` (`{"systeme"}`, `{"lieu_vivant"}` ou `{"groupe"}`) : ce qui doit être sur la carte. Absent trente
-  secondes : impossible, elle se ferme avec `dit_impossible`, et le journal dit pourquoi ;
+  secondes : impossible, elle se ferme sans rien dire au joueur ; seul le journal de partie dit pourquoi ;
 - `consignes` (`{"lac": {"journal", "ou"}}`) : l'objectif d'un de ses temps, quand un script qui en hérite
   appelle `consigne("lac")` ; `montrer(point)` y met le repère.
+**Clair pour le joueur** : un seul but à la fois, une ligne d'objectif qui dit quoi faire, un repère au bon
+endroit. Chaque détour a une phrase de quelqu'un (`dit`, `qui` non vide) qui dit pourquoi y aller.
 Déjà faite ou impossible, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec
 `"si": {"non:passe:<quête>/<étape>": true}`. Exemples : `loup`, quête 1 ; `oeuf`, quête 15.
 

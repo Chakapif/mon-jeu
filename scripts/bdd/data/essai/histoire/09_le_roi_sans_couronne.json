@@ -47,7 +47,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[salle\\] devant le trône",
 			"exemple": "[salle] devant le trône de la grande salle",
-			"journal": "Le vieux roi, sur son trône, au fond de la grande salle du donjon.",
+			"journal": "Va voir le vieux roi, sur son trône, dans la grande salle.",
 			"lieu": [
 				105,
 				0,
@@ -89,7 +89,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[vol\\] décollage en .* : tremplin, toit du donjon",
 			"exemple": "[vol] décollage en (104.0, 13.3, 2.6) : tremplin, toit du donjon",
-			"journal": "Le souffle du toit du donjon porte vers le tumulus.",
+			"journal": "Marche dans le souffle, sur le toit du donjon.",
 			"lieu": [
 				105,
 				13,
@@ -97,6 +97,9 @@
 			],
 			"ou": "sur le toit du donjon, dans le souffle",
 			"en_chemin": {
+				"dit": [
+					{"qui": "thibault", "texte": "Prends le vent du toit. Il porte vers le tumulus.", "voix": ""}
+				]
 			},
 			"phrases_fin": [
 				{
@@ -116,7 +119,7 @@
 			"script": "res://scripts/histoire/acte2a/rocher_de_la_colline.gd",
 			"trace": "^\\[rocher\\] frappé en ",
 			"exemple": "[rocher] frappé en (-78.0, 6.1, -10.0) : il part à 12 m/s",
-			"journal": "Un rocher tient à peine, en haut de la grande colline.",
+			"journal": "Pousse le rocher, en haut de la grande colline.",
 			"lieu": [
 				-78,
 				0,
@@ -126,11 +129,8 @@
 			"en_chemin": {
 				"demande": {"groupe": "systeme_rochers_roulants"},
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.", "voix": ""},
+					{"qui": "thibault", "texte": "Ils sont trop, en bas. Pousse-leur le rocher, puis va au tumulus.", "voix": ""}
 				]
 			},
 			"phrases_fin": [

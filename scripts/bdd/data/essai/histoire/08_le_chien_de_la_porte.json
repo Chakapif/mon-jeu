@@ -193,7 +193,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[lieu\\] tombe_du_geant : étape « silence »",
 			"exemple": "[lieu] tombe_du_geant : étape « silence »",
-			"journal": "Une allée de feux dans la neige, sur ta route. Quelqu'un veille.",
+			"journal": "Suis l'allée de feux dans la neige, jusqu'au géant.",
 			"lieu": [
 				-160,
 				0,
@@ -203,11 +203,8 @@
 			"en_chemin": {
 				"demande": {"lieu_vivant": "tombe_du_geant"},
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.", "voix": ""},
+					{"qui": "melusine", "texte": "Des feux que personne n'allume. Va voir, puis viens me dire.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -257,7 +254,7 @@
 			"script": "res://scripts/histoire/acte2a/rune_de_melusine.gd",
 			"trace": "^\\[enchantement\\] ",
 			"exemple": "[enchantement] Givre sur epee|rare|18#3 (arme), pour 40 pièces d'argent et casque|commun|17",
-			"journal": "Mélusine peut graver une rune sur ce que tu portes.",
+			"journal": "Fais graver une rune par Mélusine, au marché.",
 			"lieu": [
 				70,
 				0,
@@ -392,7 +389,7 @@
 			"script": "res://scripts/histoire/acte2a/arche_de_gnipa.gd",
 			"trace": "^\\[monde\\] arrivé dans « gnipa »",
 			"exemple": "[monde] arrivé dans « gnipa » en 412 ms",
-			"journal": "Une arche froide, devant la porte. Un vent de mer gelée en sort.",
+			"journal": "Passe l'arche froide, devant la porte des ruines.",
 			"lieu": [
 				-152,
 				0,
@@ -412,11 +409,8 @@
 			},
 			"en_chemin": {
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Là où l'arche s'est éteinte, une autre s'éclaire. Il en sort un vent de mer gelée.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Là où l'arche s'est éteinte, une autre s'éclaire. Il en sort un vent de mer gelée.", "voix": ""},
+					{"qui": "melusine", "texte": "Garm gardait deux portes. Regarde derrière celle-ci, et reviens.", "voix": ""}
 				]
 			},
 			"phrases_fin": [

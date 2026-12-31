@@ -12,8 +12,8 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   "besoin"      {"potion_vie": 1} : ce qu'elle consomme. Il en manque, le héros à moins de
 ##                 « pres_m » (25) du « lieu » : c'est rendu, une fois par RENDU_S. « dit_besoin » ;
 ##   "demande"     {"systeme": …}, {"lieu_vivant": …} ou {"groupe": …} : ce qui doit être sur la
-##                 carte. Absent ABSENT_S de suite, elle est impossible : elle se ferme, dit
-##                 « dit_impossible », et le journal écrit pourquoi ;
+##                 carte. Absent ABSENT_S de suite, elle est impossible : elle se ferme sans un mot au
+##                 joueur, ni dans son journal ; le nôtre écrit pourquoi ;
 ##   "consignes"   {"lac": {"journal", "ou"}} : l'objectif d'un de ses temps (consigne()).
 ## Un script qui en hérite redéfinit _suivre(), deja(), _manque_sur_la_carte().
 ## Déjà faite ou impossible : la mémoire du monde le sait, « passe:<quête>/<étape> » = "déjà" ou
@@ -216,6 +216,4 @@ func _passer(comment: String, pourquoi := "") -> void:
 		return
 	noter("étape %s : %s%s, l'histoire continue" % [id_etape, comment, " (%s)" % pourquoi if pourquoi != "" else ""])
 	deroulement.memoire().noter("passe:" + _cle, comment)
-	if comment == "impossible":
-		dire(_regle.get("dit_impossible", [{"qui": "", "texte": "Il n'y a plus rien à faire ici.", "voix": ""}]))
 	finir()

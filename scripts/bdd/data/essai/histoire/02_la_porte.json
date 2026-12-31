@@ -141,7 +141,7 @@
 			"script": "res://scripts/histoire/acte1a/os_des_morts.gd",
 			"trace": "\\[metier\\] dépecé ",
 			"exemple": "[metier] dépecé squelette_hache#4 : tué à l'arme, gardé 4 os_long parmi 4 os_long, rang Apprenti",
-			"journal": "Les morts sont devant la porte. Fouille-les, puis garde leurs os.",
+			"journal": "Fouille un mort devant la porte, puis garde ses os.",
 			"lieu": [
 				62,
 				0,
@@ -155,11 +155,8 @@
 				"corps_m": 60,
 				"corps_ou": [50, -12],
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Ceux-là ne se relèveront pas. Leurs os servent encore.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Ceux-là ne se relèveront pas. Leurs os servent encore.", "voix": ""},
+					{"qui": "roland", "texte": "Prends leurs os. L'enclume en mange, et tu en auras besoin.", "voix": ""}
 				]
 			},
 			"phrases_fin": [

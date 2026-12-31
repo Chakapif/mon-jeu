@@ -384,7 +384,7 @@ func endroit() -> String:
 	if _deja_dans_la_consigne(lieu):
 		lieu = ""  # la consigne le dit déjà : le repère n'ajoute que la distance et le côté
 	if _par_la_porte:
-		lieu = PAR_LA_PORTE + (", puis %s" % lieu if lieu != "" else "")
+		lieu = PAR_LA_PORTE  # un seul endroit à la fois
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
@@ -594,13 +594,20 @@ func lignes_du_journal() -> Array[Dictionary]:
 		var fiche: Dictionary = deroulement.quete_en_cours()
 		var faites: Array[String] = []
 		for i in clampi(deroulement.numero_etape(), 0, fiche.get("etapes", []).size()):
-			if not fiche["etapes"][i].get("retiree", false):
+			if not fiche["etapes"][i].get("retiree", false) and not _impossible(fiche, fiche["etapes"][i]):
 				faites.append("✓ " + deroulement._remplir(str(fiche["etapes"][i].get("journal", ""))))
 		var ou := endroit()
 		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",
 			"description": "\n".join(faites), "objectif": "→ " + str(ligne.get("consigne", "")),
 			"consigne": "Où : " + ou if ou != "" else ""})
 	return lignes
+
+
+# Fermée parce qu'elle était impossible (en_chemin.gd) : il ne l'a pas faite, son journal n'en dit rien.
+func _impossible(fiche: Dictionary, etape: Dictionary) -> bool:
+	var deroulement = _histoire.get("deroulement")
+	return deroulement.has_method("memoire") \
+		and str(deroulement.memoire().valeur("passe:%s/%s" % [fiche["id"], etape.get("id", "")], "")) == "impossible"
 
 
 # --- Les signes de quête au-dessus des têtes ----------------------------------

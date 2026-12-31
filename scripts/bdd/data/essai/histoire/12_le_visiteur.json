@@ -145,7 +145,7 @@
 				0,
 				27
 			],
-			"ou": "les rochers, dehors ; le mur fendu est dans la cour",
+			"ou": "aux rochers, hors des murs",
 			"mur": "Mur_Sud_1",
 			"moitie": 1,
 			"coups": 2,
@@ -245,7 +245,7 @@
 				0,
 				98
 			],
-			"ou": "hors des murs, au pied de la colline du feu, ou ailleurs dans la plaine",
+			"ou": "hors des murs, au pied de la colline du feu",
 			"en_chemin": {
 				"deja": "maison",
 				"demande": {"systeme": "construction"},

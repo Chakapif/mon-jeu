@@ -12,8 +12,8 @@ extends SceneTree
 ##      pas un, sauf « voulu : <raison> », écrit dans la fiche ;
 ##   2. les vrais scripts, la phrase coupée ou le fait arrivé trop tôt : l'étape passe quand même,
 ##      et une partie enregistrée bloquée, puis rouverte, repart.
-## Une étape prise sur le chemin (« en_chemin ») ne se ferme que faite, ou impossible en le disant. La
-## partie 2 joue chacune, les neuves aussi : le héros va partout, parle, prend les portes, attend vingt
+## Une étape prise sur le chemin (« en_chemin ») ne se ferme que faite, ou impossible, sans un mot au
+## joueur. Quelqu'un dit pourquoi y aller, et l'objectif ne dit qu'une chose à faire. La partie 2 joue chacune, les neuves aussi : le héros va partout, parle, prend les portes, attend vingt
 ## minutes, rouvre sa partie, perd ses affaires : elle attend toujours, et se fait encore.
 ## Code 1 si échec.
 
@@ -90,6 +90,8 @@ func _lire_toutes_les_etapes() -> void:
 			var faute := _peut_attendre_toujours(etape)
 			if faute == "":
 				faute = _se_ferme_sans_etre_faite(etape)
+			if faute == "" and (" ou " in str(etape["journal"]) or " ou " in str(etape.get("ou", ""))):
+				faute = "l'objectif dit deux choses : « %s » (%s)" % [etape["journal"], etape.get("ou", "")]
 			if faute != "":
 				fautes.append("%s (%s)" % [etape.get("id", "?"), faute])
 		_verifier(fautes.is_empty(), "quête %s : aucune étape n'attend pour toujours%s" % [Recit.dite_de(fiche),
@@ -135,6 +137,8 @@ func _se_ferme_sans_etre_faite(etape: Dictionary) -> String:
 			return "« %s » la fermerait sans qu'elle soit faite" % cle
 	if not etape.has("trace") and not etape.has("cible") and not etape.has("fini_par"):
 		return "ni « trace », ni « cible », ni « fini_par » : rien ne la finit"
+	if not regle.get("dit", []).any(func(p: Dictionary) -> bool: return str(p["qui"]) != ""):
+		return "personne ne dit pourquoi y aller"
 	for cle: String in regle.get("besoin", {}):
 		if Catalogue.obtenir_objet(cle).is_empty():
 			return "« besoin » : objet inconnu, %s" % cle
@@ -575,8 +579,9 @@ func _les_etapes_sur_le_chemin() -> void:
 				_veiller(noeud, 20.0)
 				if demande.has("systeme"):
 					Catalogue.forcer_systeme(str(demande["systeme"]), true)
-				_verifier(_etape(d) != id and str(joueur.histoire.valeur("passe:%s/%s" % [fiche["id"], id], "")) == "impossible" and not dites.is_empty(),
-					"%s : impossible ici, elle se ferme avec une phrase (« %s »)" % [la, dites[0] if not dites.is_empty() else ""])
+				var siennes: Array = (modele["en_chemin"].get("dit", []) + modele.get("phrases_fin", [])).map(func(p: Dictionary) -> String: return str(p["texte"]))
+				_verifier(_etape(d) != id and str(joueur.histoire.valeur("passe:%s/%s" % [fiche["id"], id], "")) == "impossible"
+					and dites.all(func(t: String) -> bool: return not t in siennes), "%s : impossible ici, elle se ferme sans un mot sur elle %s" % [la, dites])
 				await _ranger(d)
 	_verifier(jouees >= 20, "%d étapes jouées" % jouees)
 	# Vraiment déjà faites : elles passent.

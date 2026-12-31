@@ -11,7 +11,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[longue_vue\\] visée ouverte en ",
 			"exemple": "[longue_vue] visée ouverte en (62.0, 1.6, -100.0)",
-			"journal": "Il tourne trop haut au-dessus du lac. Regarde-le à la longue-vue.",
+			"journal": "Regarde-le à la longue-vue : il tourne trop haut, sur le lac.",
 			"lieu": [
 				60,
 				0,
@@ -20,11 +20,8 @@
 			"ou": "au bord du lac, là où Cethiel est tombée",
 			"en_chemin": {
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Il tourne trop haut pour l'œil. Sors ta longue-vue.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Il tourne trop haut pour l'œil. Sors ta longue-vue.", "voix": ""},
+					{"qui": "melusine", "texte": "Regarde-le de loin, d'abord. Il descendra bien assez tôt.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
