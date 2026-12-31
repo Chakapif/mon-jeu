@@ -79,6 +79,9 @@ func _a_l_ecran(debut: String) -> bool:
 
 func _rouvrir(partie := {}, carte := "essai") -> void:
 	_lignes.clear()
+	if not partie.is_empty():  # un autre héros : il n'a pas celle du précédent en main
+		_joueur.tenir_la_longue_vue(false)
+		_joueur._longue_vue_retenue = {}
 	await super(partie, carte)
 
 
