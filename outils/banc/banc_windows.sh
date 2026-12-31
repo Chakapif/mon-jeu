@@ -123,7 +123,7 @@ ARGS=(--path "$(wslpath -w "$JEU")" --rendering-method gl_compatibility --render
 ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath -w "$SORTIE" | tr '\\' /)" "--version=$NOM" "--banc=$BANC" \
   "--charge=$(wslpath -w "$CHARGE" | tr '\\' /)" "--charge-depart=${DEPART_CHARGE}% ($ETAT_CALME)")
 [[ -z "$TAILLE" ]] || ARGS+=(--petite)
-noter "départ du jeu (données neuves : $DONNEES)"
+noter "départ du jeu (données du banc, gardées d'une fois sur l'autre : $DONNEES)"
 DEBUT=$(date +%s)
 rc=0
 APPDATA="$(wslpath -w "$DONNEES")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" timeout --kill-after=10 500 "$CONSOLE" "${ARGS[@]}" \
@@ -139,7 +139,7 @@ if [[ $rc -eq 124 || $rc -eq 137 ]]; then
   fi
 fi
 mkdir -p "$SORTIE/journaux-$DATE"
-find "$DONNEES" -type f \( -name '*.log' -o -name '*.txt' \) -exec cp -t "$SORTIE/journaux-$DATE" {} + 2>/dev/null || true
+find "$DONNEES" -type f \( -name '*.log' -o -name '*.txt' \) -newermt "@$DEBUT" -exec cp -t "$SORTIE/journaux-$DATE" {} + 2>/dev/null || true
 grep -aE "SCRIPT ERROR|BANC (arrêt|résultat)" "$SORTIE/sortie-$DATE.txt" | head -20 || true
 F="$(ls -t "$SORTIE"/banc"$BANC"_"${NOM}"_*.txt 2>/dev/null | head -1 || true)"
 if [[ -n "$F" ]]; then
