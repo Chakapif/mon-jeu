@@ -17,7 +17,7 @@ extends RefCounted
 
 const DEPLACEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const TOLERANCE_RAD := 0.06
-const TOUR_MAX_RAD_S := 9.0      # un joueur tourne vite, mais pas d'un coup
+const TOUR_MAX_RAD_S := 14.0     # un coup de souris : vite, mais pas d'un coup
 const IMAGES_D_APPUI := 3        # un appui ne compte qu'à l'image d'après : gardé trois images
 
 var pilote: Object
@@ -122,6 +122,27 @@ func lancer(sort: String) -> bool:
 	return true
 
 
+## Les touches voulues à cette image (un pilote qui « lâche tout, puis appuie » à chaque image) :
+## vouloir() les note, appliquer() tient celles-là et lâche les autres de la liste, une seule
+## fois par image : pas d'appui ni de relâchement en trop.
+var _voulues := {}
+
+
+func vouloir(action: String) -> void:
+	_voulues[action] = true
+
+
+func voulue(action: String) -> bool:
+	return _voulues.has(action)
+
+
+func appliquer(gerees: Array) -> void:
+	for action: String in gerees:
+		if not _a_lacher.has(action):
+			tenir(action, _voulues.has(action))
+	_voulues.clear()
+
+
 ## W, S, Q, E : la plus proche des huit directions, par rapport au cap ; zéro : tout lâché.
 func courir(vers: Vector3) -> void:
 	var plat := Vector3(vers.x, 0.0, vers.z)
@@ -191,25 +212,29 @@ func cap_atteint() -> bool:
 	return _cap_voulu == INF or absf(angle_difference(joueur().cap, _cap_voulu)) <= TOLERANCE_RAD
 
 
+# Bouton droit tenu, comme un joueur qui garde la main sur la souris : il n'est lâché que
+# pour un clic, ou à la fin. Jamais lâché sans avoir glissé : ce serait un clic bref, qui
+# prendrait ou perdrait une cible.
 func _tourner(delta: float) -> void:
 	if _cap_voulu == INF:
 		return
 	var ecart := angle_difference(joueur().cap, _cap_voulu)
-	if absf(ecart) <= TOLERANCE_RAD:
-		_lacher_le_droit()
-		return
 	if not _droit_tenu:
+		if absf(ecart) <= TOLERANCE_RAD:
+			return
 		_droit_tenu = true
 		_droit_glisse = 0.0
 		_bouton(MOUSE_BUTTON_RIGHT, true, _centre())
 		return  # l'appui d'abord, le glissé à l'image suivante
+	var seuil := float(Catalogue.reglage("souris_seuil_rotation_px"))
+	if absf(ecart) <= TOLERANCE_RAD and _droit_glisse > seuil:
+		return
 	var rig: Node = joueur().camera_rig
 	var sensibilite: float = maxf(float(rig.get("sensibilite")), 0.0001)
 	var pas := clampf(ecart, -TOUR_MAX_RAD_S * delta, TOUR_MAX_RAD_S * delta)
 	var pixels := -pas / sensibilite
-	var seuil := float(Catalogue.reglage("souris_seuil_rotation_px"))
-	if _droit_glisse < seuil:
-		pixels += signf(pixels) * (seuil + 1.0)  # le début d'un glissé ne tourne rien
+	if _droit_glisse <= seuil:
+		pixels += (signf(pixels) if pixels != 0.0 else 1.0) * (seuil + 1.0)  # le début d'un glissé ne tourne rien
 	_droit_glisse += absf(pixels)
 	_glisser(Vector2(pixels, 0.0), _centre())
 
