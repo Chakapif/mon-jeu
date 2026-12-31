@@ -67,6 +67,13 @@ func _verifier() -> void:
 		for f in _fichiers(d, ".gd"):
 			if d != "res://outils" or f.get_file().begins_with("pilote_alpha_"):
 				scripts.append(f)
+	# Tout script que le pilote cite en toutes lettres : absent, il casse en jouant (31/12, un fichier neuf
+	# jamais envoyé, trois têtes de suite cassées à chaque étape).
+	var cites := RegEx.create_from_string("\"(res://outils/[^\"%]+\\.gd)\"")
+	for trouve in cites.search_all(FileAccess.get_file_as_string(PILOTE)):
+		var cite := trouve.get_string(1)
+		if not cite in scripts:
+			scripts.append(cite)
 	var modules := {}
 	for chemin in scripts:
 		_en_cours = chemin
