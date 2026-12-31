@@ -188,7 +188,7 @@
 	"etapes": [
 		{
 			"id": "geant",
-			"_choix": "Choix provisoires : textes, place où elle est laissée (le marché, rayon 40 ; 90 s près du géant). Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[lieu\\] tombe_du_geant : étape « silence »",
@@ -201,19 +201,14 @@
 			],
 			"ou": "au bout de l'allée de feux, aux pieds du géant",
 			"en_chemin": {
+				"demande": {"lieu_vivant": "tombe_du_geant"},
 				"dit": [
 					{
 						"qui": "",
 						"texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					70,
-					-12,
-					40
-				],
-				"laisse_apres_s": 90
+				]
 			},
 			"phrases_fin": [
 				{
@@ -257,9 +252,9 @@
 		},
 		{
 			"id": "enchanter",
-			"_choix": "Choix provisoires : textes, place où elle est laissée (le champ des morts, rayon 40 ; 120 s près de Mélusine). Une chose prise en chemin (en_chemin.gd).",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
+			"script": "res://scripts/histoire/acte2a/rune_de_melusine.gd",
 			"trace": "^\\[enchantement\\] ",
 			"exemple": "[enchantement] Givre sur epee|rare|18#3 (arme), pour 40 pièces d'argent et casque|commun|17",
 			"journal": "Mélusine peut graver une rune sur ce que tu portes.",
@@ -270,6 +265,9 @@
 			],
 			"ou": "au marché de la forteresse, chez Mélusine",
 			"en_chemin": {
+				"demande": {"systeme": "enchantements"},
+				"piece": "casque",
+				"dit_besoin": [{"qui": "melusine", "texte": "Il te manque de quoi payer. Tiens. Tu me le rendras, ou pas.", "voix": ""}],
 				"dit": [
 					{
 						"qui": "melusine",
@@ -281,13 +279,7 @@
 						"texte": "Ce qui passe la porte n'aime pas le fer nu.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					-114,
-					-20,
-					40
-				],
-				"laisse_apres_s": 120
+				]
 			},
 			"phrases_fin": [
 				{
@@ -395,7 +387,7 @@
 		},
 		{
 			"id": "gnipa",
-			"_choix": "Choix provisoires : textes, place et couleur de l'arche, 60 s devant les ruines avant qu'elle s'éteigne. Une chose prise en chemin (arche_de_gnipa.gd, sur en_chemin.gd) ; le retour est le portail de Gnipa.",
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/arche_de_gnipa.gd",
 			"trace": "^\\[monde\\] arrivé dans « gnipa »",
@@ -419,19 +411,10 @@
 				"monde": "gnipa"
 			},
 			"en_chemin": {
-				"loin_m": 60,
 				"dit": [
 					{
 						"qui": "",
 						"texte": "Là où l'arche s'est éteinte, une autre s'éclaire. Il en sort un vent de mer gelée.",
-						"voix": ""
-					}
-				],
-				"laisse_apres_s": 60,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "L'arche froide s'éteint. Le vent tombe.",
 						"voix": ""
 					}
 				]

@@ -345,7 +345,7 @@
 			"exemple": "[histoire] passage : coffre de l'aube, vidé",
 			"journal": "Un coffre, au pied de la grande salle. Un seul objet est pour toi.",
 			"reglages": {
-				"sans_coffre_s": 6.0
+				"sans_coffre_s": 6.0, "sans_coffre": [{"qui": "", "texte": "Au pied de la grande salle, il ne reste rien à prendre.", "voix": ""}]
 			},
 			"lieu": [
 				-75,

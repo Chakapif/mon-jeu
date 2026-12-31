@@ -48,13 +48,14 @@
 		},
 		{
 			"id": "elephant",
-			"_choix": "Choix provisoires : textes, place où elle est laissée (10, 90, rayon 45). Une chose prise en chemin (en_chemin.gd) : abattue ou laissée, l'histoire continue.",
+			"d_avance": true,
+			"_choix": "Choix provisoires : textes et places.",
 			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
+			"script": "res://scripts/histoire/acte2a/bete_d_aldric.gd",
 			"cible": "elephant_guerre",
 			"trace": "^\\[ennemi\\] mort : elephant_guerre#",
 			"exemple": "[ennemi] mort : elephant_guerre#41 en (178.0, 0.0, 40.0), par epee",
-			"combat": "la mort de la bête ; laissée derrière soi, l'histoire continue (en_chemin.gd)",
+			"combat": "la mort de la bête, rien d'autre",
 			"journal": "La bête d'Aldric a brisé sa chaîne. Elle est au-delà de l'arène.",
 			"lieu": [
 				178,
@@ -63,6 +64,9 @@
 			],
 			"ou": "au-delà de l'arène, là où la terre est retournée",
 			"en_chemin": {
+				"demande": {"groupe": "elephants_guerre"},
+				"pres_m": 60,
+				"cap_deg": -90,
 				"dit": [
 					{
 						"qui": "aldric",
@@ -72,18 +76,6 @@
 					{
 						"qui": "aldric",
 						"texte": "Elle est au-delà de l'arène. Elle charge tout ce qui bouge.",
-						"voix": ""
-					}
-				],
-				"depasse": [
-					10,
-					90,
-					45
-				],
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Derrière toi, la bête barrit encore.",
 						"voix": ""
 					}
 				]

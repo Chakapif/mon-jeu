@@ -16,6 +16,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
+const Enchantements := preload("res://scripts/enchantements.gd")
 const ACCELERE := 6.0
 
 var _nb := 0
@@ -190,7 +191,7 @@ func _quete_8() -> void:
 	await _la_tombe_du_geant()
 	var dit := _parler("pnj_enchanteresse")
 	_verifier(dit.contains("neige") and _a_vu("\\[histoire\\] dit : melusine : "), "Mélusine parle de la porte sous la neige, au journal")
-	await _la_rune_laissee()
+	await _la_rune()
 	_verifier(_etape() == "ruines", "puis on part vers les ruines")
 	await _jusqu_a(func() -> bool: return current_scene.get_node_or_null("RuinesSousLaNeige") != null, 3.0)
 	var ruines := current_scene.get_node_or_null("RuinesSousLaNeige") as Node3D
@@ -259,16 +260,30 @@ func _la_tombe_du_geant() -> void:
 	_verifier(_a_vu("\\[lieu\\] tombe_du_geant : étape « silence »") and _a_vu("dit :  : Les feux s'éteignent"), "au journal : le silence du géant, et ce qu'on voit")
 
 
-# La rune de Mélusine, laissée (en_chemin.gd) : le héros part vers le champ des morts sans rien
-# graver, l'histoire continue.
-func _la_rune_laissee() -> void:
+# La rune de Mélusine (rune_de_melusine.gd) : parti au champ des morts, elle attend. Revenu sans un sou
+# ni rien à sacrifier, il reçoit de quoi la payer ; gravée, l'étape est faite.
+func _la_rune() -> void:
 	_verifier(_etape() == "enchanter", "Mélusine propose une rune (%s)" % _etape())
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : melusine : Donne-moi une pièce"), 3.0), "au journal : ce qu'elle demande pour graver")
 	_poser_le_heros(-114.0, -20.0)
-	_verifier(await _jusqu_a(func() -> bool: return _etape() != "enchanter", 5.0), "parti sans rune, l'étape est laissée (%s)" % _etape())
-	_verifier(_a_vu("étape enchanter : laissé, l'histoire continue")
-		and str(root.get_node("Joueur").histoire.valeur("passe:08_le_chien_de_la_porte/enchanter")) == "laissé",
-		"au journal et dans la mémoire du monde : la rune laissée")
+	await _attendre(1.0)
+	_verifier(_etape() == "enchanter", "parti sans rune : l'étape attend (%s)" % _etape())
+	var joueur := root.get_node("Joueur")
+	joueur.inventaire.pieces = 0
+	for cle: String in Enchantements.a_sacrifier(joueur):
+		joueur.inventaire.retirer(cle, joueur.inventaire.compter(cle))
+	_poser_le_heros(70.0, -9.0)
+	await _attendre(1.0)
+	_verifier(_a_vu("\\[histoire\\] rendu : ") and not Enchantements.a_sacrifier(joueur).is_empty(), "sans rien : elle donne de quoi payer, au journal")
+	if joueur.personnage.equipement.a_lui("arme") == "":
+		joueur.equiper("arme", "epee")
+	var grave := false
+	for e: Dictionary in Catalogue.lister_emplacements():
+		var cle: String = joueur.personnage.equipement.a_lui(str(e["id"]))
+		if grave or cle == "" or Enchantements.choix(cle, 1).is_empty() or Enchantements.a_sacrifier(joueur).is_empty():
+			continue
+		grave = Enchantements.enchanter(joueur, str(e["id"]), str(Enchantements.choix(cle, 1)[0]["id"]), Enchantements.a_sacrifier(joueur)[0]) == ""
+	_verifier(grave and _etape() != "enchanter", "gravée : l'étape est faite (%s)" % _etape())
 
 
 # Garm mort, une arche froide devant la porte : à pied au travers, Gnipa ; puis son portail ramène
@@ -326,9 +341,17 @@ func _jusqu_au_roi() -> Node3D:
 	_verifier(tumulus != null, "le tumulus est sur la carte")
 	if tumulus == null:
 		return null
-	# Le rocher laissé (en_chemin.gd) : arrivé au tumulus sans l'avoir poussé, l'histoire continue.
+	# Arrivé au tumulus sans l'avoir poussé : le rocher attend. Poussé, l'histoire continue.
 	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z)
-	_verifier(await _jusqu_a(func() -> bool: return _a_vu("étape rocher : laissé, l'histoire continue"), 5.0), "au tumulus sans pousser le rocher : laissé, au journal")
+	await _attendre(1.0)
+	_verifier(_etape() == "rocher", "au tumulus sans pousser le rocher : il attend (%s)" % _etape())
+	var rocher: Node3D = get_first_node_in_group("rochers_roulants").rochers.filter(func(r: Node3D) -> bool:
+		return Vector2(r.maison().x + 78.0, r.maison().z + 10.0).length() < 15.0).front()
+	_verifier(rocher != null, "le rocher de la colline est là")
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, rocher.global_position + Vector3(rocher.rayon() + 0.6, 0.3, 0.0)))
+	rocher._recevoir(_heros, 8.0)
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "tumulus", 3.0), "poussé : l'étape est faite (%s)" % _etape())
+	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z)
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "roi", 10.0), "devant le tumulus, le roi attend")
 	root.get_node("Debug").noter("lieu", "tumulus : étape « eveille »")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : roi : Non. Pas elle."), 20.0), "le roi se lève : « Non. Pas elle. »")

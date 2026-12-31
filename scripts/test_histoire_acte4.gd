@@ -510,47 +510,45 @@ func _tester_la_partie_suivante() -> void:
 	neuf.free()
 
 
-# Quête 16, « dragon » : une chose prise sur le chemin (en_chemin.gd). Sans dragon, elle passe ;
-# monté, elle est faite ; arrivé au pied de l'escalier sans monter, elle est laissée. Jamais de
-# quoi retenir le portail noir.
+# Quête 16, « dragon » (acte3/oeuf_et_dragon.gd) : monté, elle est faite. Sans œuf ni dragon, l'œuf est au
+# lac ; il grandit, l'objectif le dit ; au pied de l'escalier sans monter, elle attend.
 func _tester_le_dragon() -> void:
-	print("\n-- Quête 16 : son dragon, sur le chemin --")
+	print("\n-- Quête 16 : son dragon --")
 	var joueur = root.get_node("/root/Joueur")
 	var sauvegarde := root.get_node("/root/Sauvegarde")
 	var carte_avant: String = sauvegarde.carte
 	sauvegarde.carte = "essai"
 	var dragon_avant: Dictionary = joueur.dragon
-	var cle := "passe:16_les_cinq_prisonniers/dragon"
-	for cas: String in ["sans", "monte", "laisse"]:
-		joueur.dragon = {} if cas == "sans" else {"etape": "grand"}
-		_heros.global_position = Vector3.ZERO
-		_lignes.clear()
-		var d := _nouveau(joueur)
-		d.script_demande.connect(func(_e: Dictionary) -> void: pass)
-		d.preparer(16)
-		var etape := d.etape_en_cours()
-		_verifier(etape.get("id", "") == "dragon", "%s : la quête 16 commence par son dragon" % cas)
-		var fait := _lancer_script(etape, d)
+	var modele := GDScript.new()
+	modele.source_code = "extends Node3D\nvar _pret := true\nvar oeuf: Node3D\nvar dragon: Node3D\nfunc laisser(ou: Vector3) -> void:\n\toeuf = Node3D.new()\n\tadd_child(oeuf)\n\toeuf.global_position = ou\nfunc _feu_le_plus_proche() -> Node3D:\n\treturn self\n"
+	modele.reload()
+	var gardien: Node3D = modele.new()
+	gardien.add_to_group("oeuf_de_la_carte")
+	_scene.add_child(gardien)
+	_lignes.clear()
+	joueur.dragon = {}
+	var d := _nouveau(joueur)
+	d.script_demande.connect(func(_e: Dictionary) -> void: pass)
+	d.preparer(16)
+	_verifier(d.etape_en_cours().get("id", "") == "dragon", "la quête 16 commence par son dragon")
+	var fait: Node = (load(str(d.etape_en_cours()["script"])) as GDScript).new()
+	_scene.add_child(fait)
+	fait.commencer(d, d.etape_en_cours())
+	for cas: Array in [["", "lac"], ["porte", "feu"], ["couve", "minute"], ["petit", "grandit"], ["grand", "Monte"]]:
+		joueur.dragon = {} if cas[0] == "" else {"etape": cas[0]}
+		_heros.global_position = Vector3(72.0, 0.0, -104.0)
 		await _attendre(1.2)
-		match cas:
-			"sans":
-				_verifier(joueur.histoire.valeur(cle) == "déjà" and d.etape_en_cours().get("id", "") == "portail",
-					"pas de dragon : l'étape passe, le portail noir attend")
-			"monte":
-				_verifier(d.etape_en_cours().get("id", "") == "dragon" and _note("[histoire] dit :  : Ton dragon tourne"),
-					"un dragon grand : il tourne au-dessus du héros, on attend qu'il monte")
-				root.get_node("/root/Debug").noter("dragon allié", "monté en (1.0, 2.0, 3.0)")
-				await _attendre(0.2)
-				_verifier(d.etape_en_cours().get("id", "") == "portail" and not joueur.histoire.sait(cle)
-					and _note("[histoire] dit :  : Le sol s'éloigne"), "monté : l'étape est faite, au journal")
-			"laisse":
-				_heros.global_position = Vector3(72.0, 0.0, -104.0)
-				await _attendre(1.2)
-				_verifier(joueur.histoire.valeur(cle) == "laissé" and d.etape_en_cours().get("id", "") == "portail"
-					and _note("[histoire] dit :  : Ton dragon repart seul"), "au pied de l'escalier sans monter : laissée, l'histoire continue")
-		if is_instance_valid(fait):
-			fait.queue_free()
-		_oublier(d)
+		_verifier(d.etape_en_cours().get("id", "") == "dragon" and str(cas[1]) in str(d.etape_en_cours()["journal"]),
+			"« %s » : elle attend, et l'objectif dit quoi faire (« %s »)" % [cas[0], d.etape_en_cours()["journal"]])
+	_verifier(gardien.oeuf != null and _note("[histoire] dit :  : Ton dragon tourne"), "l'œuf est au lac, et l'étape se dit")
+	root.get_node("/root/Debug").noter("dragon allié", "monté en (1.0, 2.0, 3.0)")
+	await _attendre(0.2)
+	_verifier(d.etape_en_cours().get("id", "") == "portail" and not joueur.histoire.sait("passe:16_les_cinq_prisonniers/dragon")
+		and _note("[histoire] dit :  : Le sol s'éloigne"), "monté : l'étape est faite, au journal")
+	if is_instance_valid(fait):
+		fait.queue_free()
+	gardien.queue_free()
+	_oublier(d)
 	joueur.dragon = dragon_avant
 	sauvegarde.carte = carte_avant
 	_heros.global_position = Vector3.ZERO

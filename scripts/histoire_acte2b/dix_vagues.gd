@@ -23,6 +23,8 @@ const GROUPE_ETALS := &"etals_pilles"
 ## L'étal qui prend feu si la vague n'en a brûlé aucun (horloge_du_monde.json, pillage).
 const ETAL := "EtalArmes"
 const ETAL_BRULE := "vu:etal_brule"
+## Combien sont tenues, gardé avec la partie : il en vient pendant un choix, que la fiche ne compte pas encore.
+const TENUES := "fait:vagues_tenues"
 const RETENUE := "quete_10"
 ## Les étapes de la fiche pendant lesquelles l'armée vient encore, et combien elles comptent.
 const ETAPES_DES_VAGUES := ["armee", "premieres", "mercenaires", "milieu", "etal", "dernieres"]
@@ -37,7 +39,7 @@ var _retenu := false
 
 func _commencer() -> void:
 	get_node("/root/Debug").ligne_notee.connect(_sur_ligne)
-	_tenues = _deja_tenues()
+	_tenues = clampi(maxi(_deja_tenues(), int(memoire().valeur(TENUES, 0))), 0, _total())
 	_suivante = _numero_de(_tenues)
 	_pause = float(reglages.get("premiere_pause_s", 5.0))
 	if _tenues > 0:
@@ -82,6 +84,7 @@ func _total() -> int:
 func _physics_process(delta: float) -> void:
 	var ici := str(deroulement.etape_en_cours().get("id", "")) if deroulement != null else ""
 	_brancher_le_siege()
+	_rattraper_la_fiche(ici)
 	if _retenu and not ici in ["chute", "portions", "noms"] and not ici in ETAPES_DES_VAGUES:
 		_liberer()  # Roland a laissé le mur : on peut partir
 	if ici == "chute":
@@ -197,6 +200,7 @@ func _tenir(comment: String) -> void:
 	if _tenues >= _total():
 		return
 	_tenues += 1
+	memoire().noter(TENUES, _tenues)
 	passage("vague %d sur %d tenue (%s)" % [_tenues, _total(), comment])
 	if _tenues >= _total():
 		noter("les dix vagues sont tenues")
@@ -206,6 +210,16 @@ func _tenir(comment: String) -> void:
 	var muettes: Array = reglages.get("pauses", [])
 	if _tenues - 1 < muettes.size() and muettes[_tenues - 1] is Dictionary and muettes[_tenues - 1].has("texte"):
 		dire_peu_a_peu([muettes[_tenues - 1]])
+
+
+# Une vague tenue pendant qu'un choix restait à faire (les mercenaires, l'étal) : elle vient à son
+# heure, et la fiche la compte dès que son étape vient.
+func _rattraper_la_fiche(ici: String) -> void:
+	if not ici in ["premieres", "milieu", "dernieres"]:
+		return
+	var comptees := _deja_tenues()
+	if comptees < _tenues:
+		passage("vague %d sur %d tenue (comptée après le choix)" % [comptees + 1, _total()])
 
 
 # --- L'étal qui brûle ----------------------------------------------------------------------
