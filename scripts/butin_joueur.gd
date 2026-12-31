@@ -268,6 +268,9 @@ func sous_le_curseur(point: Vector2) -> Vise:
 func _chercher_sous(point: Vector2) -> Vise:
 	if ToucheFouiller.texte_sous(self, point) != null:
 		return Vise.OBJET
+	# Un étai, un levier, une porte touchés eux-mêmes, et assez près : l'ennemi d'à côté attend.
+	if ToucheFouiller.prend_le_clic(self, point) != null:
+		return Vise.OBJET
 	var personnage: Node3D = _dialogue.personnage_sous(point) if _dialogue != null else null
 	if personnage != null and not personnage.is_in_group("ennemis"):
 		return Vise.PERSONNAGE
@@ -349,7 +352,7 @@ func _ouvrir_sous(point: Vector2) -> void:
 	if Catalogue.systeme_actif(SYSTEME_VISE):
 		if premier_sous(point) != Vise.OBJET:
 			return
-	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
+	elif _ciblage != null and _ciblage.ennemi_sous(point) != null and ToucheFouiller.prend_le_clic(self, point) == null:
 		return
 	cliquer_sur(objet)
 
