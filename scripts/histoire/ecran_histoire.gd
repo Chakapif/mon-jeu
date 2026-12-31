@@ -408,7 +408,7 @@ func ou_aller() -> Variant:
 	# Passé dans le monde de l'étape (« monde », la cour de Garm…) : le but est ce que ce monde
 	# montre (but_de_l_histoire()), pas le lieu de la carte qu'on a quitté.
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
-	var passage: Node = PassageMonde.de(heros) if heros != null else null
+	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(heros) if heros != null else null
 	if passage != null and passage.ailleurs() and is_instance_valid(passage.monde) and passage.nom == str(etape.get("monde", "")) \
 			and passage.monde.has_method("but_de_l_histoire"):
 		_qui_du_but = ""
