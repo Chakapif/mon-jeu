@@ -148,6 +148,28 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 	_bilan["ensemble"] = maxi(_bilan["ensemble"], _actifs.size())
 
 
+## De la vie rendue au héros, déjà regroupée par qui la rend : « +N », en vert, au-dessus de
+## [param cible]. Montrée même quand seuls les critiques s'écrivent.
+func soin(cible: Node3D, montant: int) -> void:
+	if montant <= 0:
+		return
+	var chiffre := _prendre()
+	chiffre.cible = cible
+	chiffre.genre = "soin"
+	chiffre.fort = false
+	chiffre.critique = false
+	chiffre.en_vol = false
+	chiffre.total = montant
+	chiffre.age = 0.0
+	chiffre.ajoute_a = 0.0
+	chiffre.place = Vector2.INF
+	chiffre.ecran = Vector2.INF
+	chiffre.ancre = _au_dessus_de(cible)
+	_habiller(chiffre, "+%d" % montant)
+	_silence = 0.0
+	_bilan["chiffres"] += 1
+
+
 func _est_gros(cible: Node3D, total: int) -> bool:
 	var personnage: Personnage = cible.get("personnage")
 	return personnage != null and total >= personnage.obtenir_pv_max() * float(reglages["gros_coup_part"])
