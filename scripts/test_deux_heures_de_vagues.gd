@@ -9,6 +9,7 @@ extends SceneTree
 ##           troisième, il est ailleurs. Puis il répare, avec ce qu'il ramasse.
 ## Une porte abîmée se redresse seule en jeu, pas ici : le calcul est un peu plus sévère.
 
+const ETOILES := "etoiles"  # une étoile n'attaque pas le château
 const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
@@ -94,10 +95,14 @@ func _jouer(graine: int, present: bool) -> Dictionary:
 	var releve := {"vagues": 0, "pire": [0, 3, 0, 12, 0, 3], "une_heure": [], "pire_reparation": 0.0, "plus_court": INF, "fini_a": -1.0}
 	# Aux signes, et non à l'arrivée : une troupe qui passe au loin finit à l'instant même.
 	horloge.signes_commencent.connect(func(id: String, _rang: int) -> void:
+		if id == ETOILES:
+			return
 		releve["vagues"] += int(id == "vagues")
 		if releve["fini_a"] > 0.0:
 			releve["plus_court"] = minf(releve["plus_court"], horloge.memoire["temps_s"] + horloge.dans(id) - releve["fini_a"]))
-	horloge.fini.connect(func(_id: String, _rang: int) -> void:
+	horloge.fini.connect(func(id: String, _rang: int) -> void:
+		if id == ETOILES:
+			return
 		releve["fini_a"] = horloge.memoire["temps_s"]
 		if present:
 			if _part(_bilan()) > _part(releve["pire"]):

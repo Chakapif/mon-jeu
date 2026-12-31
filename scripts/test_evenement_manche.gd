@@ -148,6 +148,7 @@ func _carte(manche: int, reprise := true) -> Array:
 	var attaques := FauxAttaques.new()
 	carte.add_child(attaques)
 	root.add_child(carte)
+	current_scene = carte  # la foudre des îles se pose dans la scène en cours
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 10:
 		await physics_frame
@@ -155,6 +156,7 @@ func _carte(manche: int, reprise := true) -> Array:
 
 
 func _fermer(carte: Node) -> void:
+	current_scene = null
 	carte.queue_free()
 	for i in 3:
 		await physics_frame
@@ -205,7 +207,7 @@ func _tout() -> void:
 		# Le jeu tourne la vue vers la place trouvée : elle n'est pas toujours droit devant le lac.
 		ev._scene = scene
 		ev._tourner_vers_la_scene()
-		for i in 12:
+		for i in 75:  # une seconde, en douceur
 			await physics_frame
 		var camera := root.get_viewport().get_camera_3d()
 		var tout_vu: bool = [scene["sorcier"] + Vector3.UP * 3.0, scene["boss"] + Vector3.UP * 6.0,
@@ -427,6 +429,7 @@ func _vrais_acteurs() -> void:
 	ev.fichier_memoire = FICHIER
 	ev.allure = 0.05
 	root.add_child(carte)
+	current_scene = carte  # la foudre des îles se pose dans la scène en cours
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 30:
 		await physics_frame
