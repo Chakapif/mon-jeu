@@ -75,6 +75,10 @@ func _lancer() -> void:
 	_verifier(couches >= voulu, "sur place, %d squelettes à coucher" % couches)
 	await _secondes(1.0)
 	_verifier(_etape() == "01_trois_tas_d_os/retour", "les trois couchés : Maëlle vient (%s)" % _etape())
+	# Un quatrième se bat encore : elle resterait à distance (accompagnement.gd, « distance_combat »).
+	for ennemi: Node in get_nodes_in_group("ennemis"):
+		if ennemi is Node3D and str(ennemi.get("id_pnj")) in cibles and ennemi.global_position.distance_to(_heros.global_position) < RAYON_M:
+			ennemi.subir_degats(10000000)
 	# Elle court jusqu'au héros (accompagnement.gd), au lieu de parler de loin.
 	var maelle: Node3D = carte.get_node("Pnjs/Maelle")
 	var loin := INF
@@ -132,6 +136,8 @@ func _le_loup_deja_la_ou_laisse() -> void:
 	await _secondes(1.0)
 	_verifier(_etape() == "01_trois_tas_d_os/os" and joueur.histoire.valeur("passe:01_trois_tas_d_os/loup") == "déjà", "un loup déjà à ses côtés : l'étape passe (%s)" % _etape())
 	joueur.compagnon = {}
+	var maelle: Node3D = current_scene.get_node("Pnjs/Maelle")
+	_heros.global_position = maelle.global_position + Vector3(2.0, 0.3, 0.0)
 	_histoire.deroulement.preparer(1)
 	_histoire.replique("maelle")
 	await _secondes(1.0)
