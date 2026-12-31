@@ -5,10 +5,13 @@ extends RefCounted
 ## Quête 16, étape « portail ». Comme un joueur qui suit le chemin qu'il voit : par les
 ## chemins de la carte jusqu'au pied de l'escalier des îles, l'escalier, puis d'île en île
 ## par les ponts jusqu'à la plus haute, et il entre dans le portail par devant. Il lit les
+## Sur chaque île, un monstre ferme le pont suivant : gardiens.gd. Blessé, il boit.
 ## îles (iles_volantes.gd : trajets, liaisons) et le portail (combat_final.gd : portail) ;
 ## il n'écrit rien, tout passe par mains.gd. Coincé une seconde : un pas de côté, un saut.
 
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const Gardiens := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/gardiens.gd")
+const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const PRES_M := 1.2
 const COINCE_S := 1.0
 const DEVANT_LE_PORTAIL_M := 3.0
@@ -21,10 +24,19 @@ var _depuis_coince := 0.0
 var _la_ou_coince := Vector3.INF
 var _deblocages := 0
 var _note_faite := false
+var _gardiens: Gardiens
+var _vivres
 
 
 func _init(mains: Mains) -> void:
 	_mains = mains
+	_gardiens = Gardiens.new(mains)
+	_vivres = Vivres.new(mains, mains.joueur().get_tree(), mains.joueur())
+	_vivres.noter = mains.noter
+
+
+func gardiens_battus() -> int:
+	return _gardiens.battus
 
 
 func _joueur() -> CharacterBody3D:
@@ -156,6 +168,13 @@ func jouer(delta: float) -> bool:
 	if _points.is_empty():
 		_mains.arreter()
 		return false
+	if _vivres.image(true):
+		_mains.arreter()  # une demi-seconde, le sac ouvert : une potion
+		return true
+	_vivres.boire_si_il_faut()
+	if _gardiens.jouer(delta):
+		_la_ou_coince = Vector3.INF
+		return true
 	var ici := _joueur().global_position
 	var but: Vector3
 	if _au_sol:

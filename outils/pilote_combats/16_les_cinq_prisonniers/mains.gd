@@ -126,6 +126,22 @@ func appuyer(action: String) -> bool:
 	return true
 
 
+## Pour vivres_10_13.gd (le sac, une potion), qui a les mêmes noms que mains_10_13.gd.
+func taper(action: String) -> void:
+	appuyer(action)
+
+
+## Un clic bref sur ce point de l'écran, avec ce bouton : une case du sac.
+func clic_ecran(ecran: Vector2, bouton: MouseButton) -> void:
+	if _droit_tenu:
+		_lacher_le_droit()
+		_file.append(func() -> void: pass)
+	_file.append(func() -> void: _glisser(Vector2.ZERO, ecran))
+	_file.append(func() -> void: _bouton(bouton, true, ecran))
+	_file.append(func() -> void: _bouton(bouton, false, ecran))
+	_gestes += 1
+
+
 func sauter() -> bool:
 	if not appuyer("sauter"):
 		return false
