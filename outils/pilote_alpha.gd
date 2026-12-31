@@ -116,6 +116,8 @@ var _vie_tenue := false
 var _annonce_a := -100.0           # l'heure du dernier gros coup annoncé à l'écran
 var _ecarts := 0
 var _blocages := 0
+var _pivot_gauche := false
+var _pivot_droite := false
 var _combats := 0
 var _arme_notee := ""
 var _en_deblocage := false
@@ -962,8 +964,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			var a_plat := Vector2(ici.x, ici.z).length()
 			var devant := Vector3(-sin(angle), 0.0, cos(angle)) * 4.0 + Vector3(cos(angle), 0.0, sin(angle)) * (R - a_plat) * 3.0
 			var dir: Vector3 = phare.global_transform.basis * devant
-			_pivot.rotation.y = atan2(-dir.x, -dir.z)
-			_pivot.aligner_le_heros()
+			_orienter(dir)
 			await physics_frame
 			_temps += 1.0 / 60.0
 		_noter("rampe du phare : %.1f m sur %.1f, %d saut(s) en chemin" % [plus_haut, float(phare.hauteur), sauts])
@@ -988,13 +989,14 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			await _appuyer(KEY_SPACE)
 			for f in 50:
 				var vers := milieu.global_position - _joueur.global_position
-				_pivot.rotation.y = atan2(-vers.x, -vers.z)
-				_pivot.aligner_le_heros()
+				_orienter(vers)
 				await physics_frame
 				_temps += 1.0 / 60.0
 			_touche(KEY_W, false)
+			_lacher_les_pivots()
 			await _attendre(0.3)
 		_touche(KEY_W, false)
+		_lacher_les_pivots()
 		await _aller_vers(milieu, 0.8, 3.0, true)
 		milieu.queue_free()
 		var ici := phare.to_local(_joueur.global_position)
@@ -1064,8 +1066,7 @@ func _monter_a_bord(navire) -> String:
 			var vers := but - _joueur.global_position
 			if Vector2(vers.x, vers.z).length() < 0.8:
 				break
-			_pivot.rotation.y = atan2(-vers.x, -vers.z)
-			_pivot.aligner_le_heros()
+			_orienter(vers)
 			await physics_frame
 			_temps += 1.0 / 60.0
 			_tenir_la_vie()
@@ -1084,6 +1085,7 @@ func _monter_a_bord(navire) -> String:
 				rate = true
 				break
 		_touche(KEY_W, false)
+		_lacher_les_pivots()
 		if rate or _fini_sur_mort or navire.get("pont") == null:
 			break
 		fait = i + 1
@@ -1146,11 +1148,11 @@ func _arracher_la_trappe(navire) -> String:
 			if _voir_si_mort():
 				break
 			var vers := bord.global_position - _joueur.global_position
-			_pivot.rotation.y = atan2(-vers.x, -vers.z)
-			_pivot.aligner_le_heros()
+			_orienter(vers)
 			await physics_frame
 			_temps += 1.0 / 60.0
 		_touche(KEY_W, false)
+		_lacher_les_pivots()
 		bord.queue_free()
 		await _attendre(0.5)
 	if pont != null and is_instance_valid(pont) and pont.porte(_joueur):
@@ -1195,6 +1197,9 @@ func _entrer_dans_l_eglise(vers: Node3D) -> void:
 			"dedans" if absf(dedans.x) < 6.4 and absf(dedans.z) < mur else "PAS dedans", dedans.snappedf(0.1),
 			"" if absf(dedans.x) < 6.4 and absf(dedans.z) < mur else " ; devant : " + _obstacle_vers(eglise.to_global(Vector3(x, 1.0, 0.0)))])
 		# Les Veillés : ils ne se battent que si l'on sait détourner les yeux ; leur pilote le sait.
+		if _traversee != "":
+			_arreter_la_traversee("PILOTE", "les Veillés de l'église noire : seul pilote_eglise.gd sait les jouer, et il écrit le cap du héros")
+			return
 		var Pilote: Script = load("res://scripts/lieux/eglise/pilote_eglise.gd")
 		var pilote: Object = Pilote.new(_joueur, eglise)
 		var debut := _temps
@@ -1328,6 +1333,10 @@ func _jouer_le_lieu(der, cle: String) -> String:
 		return dit
 	var lieu: Node3D = ici["noeud"]
 	var nom := str(ici["nom"])
+	if _traversee != "":
+		# Les pilotes de lieu des tests écrivent le cap, la position ou les dégâts : pas des touches.
+		_arreter_la_traversee("PILOTE", "combat de lieu « %s » : seul son pilote de test sait le jouer, et il écrit le cap ou la position du héros (%s)" % [nom, ici["pilote"]])
+		return dit
 	var Pilote: Script = load(str(ici["pilote"]))
 	var pilote: Object
 	match str(ici["args"]):
@@ -2269,10 +2278,15 @@ func _cliquer(cible: Control) -> void:
 func _viser(cible: Node3D) -> void:
 	if _voir_si_mort() or not is_instance_valid(cible) or not cible.is_inside_tree():
 		return
-	var vers := cible.global_position - _joueur.global_position
-	_pivot.rotation.y = atan2(-vers.x, -vers.z)
-	_pivot.aligner_le_heros()
-	await _attendre(0.2)
+	# Tourné vers lui avec les touches A et D tenues, comme un joueur (au plus 2 s).
+	for f in 120:
+		if not is_instance_valid(cible) or _fini_sur_mort:
+			break
+		if _orienter(cible.global_position - _joueur.global_position):
+			break
+		await physics_frame
+	_lacher_les_pivots()
+	await _attendre(0.1)
 
 
 func _parler(pnj: Node3D, ligne: Dictionary) -> void:
@@ -2360,11 +2374,11 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 			if _traversee == "":
 				break  # un ennemi à portée : il s'arrête pour se battre, au lieu de marcher au milieu
 			_touche(KEY_W, false)
+			_lacher_les_pivots()
 			await _se_defendre(cible)  # la traversée se bat, puis repart
 			_touche(KEY_W, true)
 		var vers := cible.global_position - _joueur.global_position
-		_pivot.rotation.y = atan2(-vers.x, -vers.z)
-		_pivot.aligner_le_heros()
+		_orienter(vers)
 		await physics_frame
 		if roundi(ecoule * 60.0) % 6 == 0:
 			_tenir_la_vie()
@@ -2373,6 +2387,7 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 			# Rien gagné en une seconde, touche tenue : comme un joueur, il cherche à passer.
 			if _joueur.global_position.distance_to(bloque_ici) < 0.3 and is_instance_valid(cible) and not _en_deblocage:
 				_touche(KEY_W, false)
+				_lacher_les_pivots()
 				_en_deblocage = true
 				await _debloquer(cible)
 				_en_deblocage = false
@@ -2380,6 +2395,7 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 			bloque_ici = _joueur.global_position
 			bloque_t = _temps
 	_touche(KEY_W, false)
+	_lacher_les_pivots()
 	await physics_frame
 	return is_instance_valid(cible) and _distance(cible) <= distance
 
@@ -2714,6 +2730,34 @@ func _relire_le_journal() -> String:
 	if not _triches.is_empty():
 		vu.append_array(PackedStringArray(_triches.keys()))
 	return ", ".join(vu)
+
+
+## Tourner vers [param vers] avec les touches du joueur : A (pivoter_gauche) ou D
+## (pivoter_droite) tenue tant que l'écart dépasse 4°, lâchées sinon (camera_rig.gd tourne
+## la caméra et le héros ensemble). Vrai quand il est dans l'axe. À appeler à chaque image.
+func _orienter(vers: Vector3) -> bool:
+	if _pivot == null or not is_instance_valid(_pivot) or Vector2(vers.x, vers.z).length() < 0.05:
+		_lacher_les_pivots()
+		return true
+	var ecart := angle_difference(_pivot.rotation.y, atan2(-vers.x, -vers.z))
+	var gauche := ecart > 0.07
+	var droite := ecart < -0.07
+	if gauche != _pivot_gauche:
+		_touche(KEY_A, gauche)
+		_pivot_gauche = gauche
+	if droite != _pivot_droite:
+		_touche(KEY_D, droite)
+		_pivot_droite = droite
+	return not gauche and not droite
+
+
+func _lacher_les_pivots() -> void:
+	if _pivot_gauche:
+		_touche(KEY_A, false)
+		_pivot_gauche = false
+	if _pivot_droite:
+		_touche(KEY_D, false)
+		_pivot_droite = false
 
 
 ## Le sol sous ce point, ou le point lui-même.
