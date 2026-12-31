@@ -6,7 +6,7 @@ extends SceneTree
 ## Rien n'est dessiné pendant la mise en place : seulement DESSINEES images avant chaque photo.
 ##   ... -- dossier cape  : la cape rongée, au repos, en courant et dans la forme du Vide.
 ##   ... -- dossier tenue : le héros avec son arc et son armure, puis la tenue prêtée.
-##   ... -- dossier dispersion : avant, à l'entrée, pendant, à la sortie, puis pendant, de nuit.
+##   ... -- dossier dispersion : avant, à l'entrée, pendant, en courant, à la sortie, puis pendant, de nuit.
 ## Quatre vues : la forme ; L'Abandon, barre basse ; ses fils à côté d'une vraie attaque du
 ## Vide, pour voir qu'on ne les confond pas ; le corps, de près. N'écrit que ces images.
 
@@ -175,7 +175,17 @@ func _la_dispersion(combat: Node) -> void:
 	await _prendre("dispersion-2-entree")
 	await _attendre(2.5)
 	await _prendre("dispersion-3-pendant")
-	await _attendre(duree - 2.6)
+	# En pleine course : la fumée s'étire derrière lui.
+	_joueur.cap += deg_to_rad(VERS_LE_CHATEAU)
+	Input.action_press("avancer")
+	await _attendre(0.9)
+	var cote: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(120.0))
+	camera.look_at_from_position(_joueur.global_position + cote * 4.5 + Vector3.UP * 1.8,
+		_joueur.global_position + Vector3.UP * 0.9)
+	await _prendre("dispersion-6-course")
+	Input.action_release("avancer")
+	_joueur.cap -= deg_to_rad(VERS_LE_CHATEAU)
+	await _attendre(duree - 3.6)
 	await _prendre("dispersion-4-sortie")
 	await _attendre(1.5)
 	for lampe: DirectionalLight3D in _scene.find_children("*", "DirectionalLight3D", true, false):
