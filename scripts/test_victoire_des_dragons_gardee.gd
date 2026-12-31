@@ -5,11 +5,12 @@ extends "res://scripts/test_horloge_du_monde.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_victoire_des_dragons_gardee.gd
 ## Les dragons vaincus à leur heure ouvrent le portail noir. Revenus à leur heure suivante, avant
 ## que le héros l'ait passé, ils l'effaçaient de la partie : rouverte, le portail restait fermé.
+## 0. la partie fermée après la victoire, puis rouverte : l'escalier des îles se monte à pied ;
 ## 1. ils reviennent, dans la même séance ; 2. la partie écrite à ce moment-là, puis rouverte ;
 ## 3. le héros meurt : la victoire est oubliée. Mêmes outils que test_horloge_du_monde.gd.
 ## Fabriqué : ils meurent par la fonction de /kill. Code 1 si échec.
 
-const VERIFICATIONS := 12  # moins : le test s'est arrêté en route
+const VERIFICATIONS := 15  # moins : le test s'est arrêté en route
 
 
 func _lancer() -> void:
@@ -21,6 +22,15 @@ func _lancer() -> void:
 	_verifier(_evenement().victoire(), "les deux dragons morts : la victoire est écrite")
 	_verifier(await _portail_ouvert(), "le portail noir s'ouvre")
 	_verifier(_horloge.etat("dragons") == Horloge.ATTENTE, "l'horloge attend leur prochaine venue")
+
+	print("\n-- 0. La partie fermée après la victoire, puis rouverte --")
+	await _quitter()
+	await _rouvrir()
+	await _secondes(2.0)
+	_verifier(_evenement().victoire() and await _portail_ouvert(), "le portail noir est ouvert")
+	_verifier(get_nodes_in_group("barriere_des_iles").all(func(b: Node) -> bool: return b.is_queued_for_deletion() or not b.fermee), "rien ne ferme l'escalier des îles")
+	var haut := await _monter_l_escalier()
+	_verifier(haut > 10.0, "le héros le monte à pied : %.1f m" % haut)
 
 	print("\n-- 1. Ils reviennent, dans la même séance --")
 	_placer(LOIN)
@@ -47,6 +57,21 @@ func _lancer() -> void:
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	DirAccess.remove_absolute(CHEMIN)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Du bord du lac, tout droit, aux touches. Renvoie sa hauteur.
+func _monter_l_escalier() -> float:
+	var iles: Node3D = get_first_node_in_group("iles_volantes")
+	var bas: Vector3 = iles.to_global(iles.trajets[0][0])
+	var haut: Vector3 = iles.to_global(iles.trajets[0][2])
+	var vers := ((haut - bas) * Vector3(1, 0, 1)).normalized()
+	_placer(Vector3(bas.x, 0.6, bas.z) - vers * 6.0)
+	await _secondes(0.5)
+	_corps.tourner(angle_difference(_corps.cap, atan2(vers.x, vers.z)))
+	Input.action_press("avancer")
+	await _secondes(5.0)
+	Input.action_release("avancer")
+	return _corps.global_position.y
 
 
 func _evenement() -> Node:
