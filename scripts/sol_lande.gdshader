@@ -105,7 +105,9 @@ void fragment() {
 	mat2 t1 = mat2(vec2(co.x, si.x), vec2(-si.x, co.x)), t2 = mat2(vec2(co.y, si.y), vec2(-si.y, co.y));
 	mat2 tr = bord > 0.5 ? t2 : t1;
 	vec2 dr = bord > 0.5 ? decale.zw : decale.xy;
-	bool autre = une_lecture && bord > 0.5 + (texture(variation, p / 2.3).r - 0.5) * 1.6; // pour la terre et les touffes
+	// Pour la terre et les touffes. Loin d'un bord, toujours la plaque d'ici, comme lire() : ni lecture
+	// de plus, ni coin d'une autre plaque au milieu de celle-ci.
+	bool autre = une_lecture && bord > 0.01 && bord > 0.5 + (texture(variation, p / 2.3).r - 0.5) * 1.6;
 	mat2 th = autre ? t2 : t1;
 	vec2 dh = autre ? decale.zw : decale.xy;
 	vec3 mx = dFdx(monde), my = dFdy(monde);
