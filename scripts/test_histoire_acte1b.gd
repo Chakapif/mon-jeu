@@ -540,7 +540,7 @@ func _tester_le_navire(cale: Node3D) -> void:
 	while navire.coups < 3:
 		navire._sonner()
 	var partis := _combien("[navire] reparti au large")
-	var planches_s := float(navire.reglages["trappe"]["planche_s"]) * navire.trappe.planches.size()
+	var planches_s: float = float(navire.reglages["trappe"]["planche_s"]) * navire.trappe.planches.size()
 	navire._fin = navire.temps + planches_s + 0.5
 	await _f_au_clavier()
 	_verifier(navire.trappe.arrache or _etape() != "cale", "F : on arrache les planches")
