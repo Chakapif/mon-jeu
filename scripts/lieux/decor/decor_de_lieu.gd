@@ -16,6 +16,7 @@ extends Node3D
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 const NEIGE := preload("res://scripts/lieux/decor/neige_du_lieu.gdshader")
 const DECORS := ["DecorsForest", "ForestFar", "DecorsCollines"]
 const PAS_DU_TAPIS := 2.0   # m
@@ -49,7 +50,8 @@ func sol_ici(x: float, z: float) -> float:
 
 
 func _poser_une(piece: Dictionary, genre: Dictionary, sol: float) -> void:
-	var scene := load(genre["fichier"]) as PackedScene if ResourceLoader.exists(genre["fichier"]) else null
+	var fichier := Remplacements.chemin(genre["fichier"])
+	var scene := load(fichier) as PackedScene if ResourceLoader.exists(fichier) else null
 	if scene == null:  # modèle absent ou pas importé : le lieu se pose sans lui
 		(Engine.get_main_loop() as SceneTree).root.get_node("Debug").noter("lieu", "%s : %s ne s'ouvre pas (absent ou pas importé), pièce « %s » en (%.1f, %.1f) sautée" % [
 			get_parent().name, genre["fichier"], piece["modele"], float(piece["x"]), float(piece["z"])])

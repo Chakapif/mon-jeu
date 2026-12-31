@@ -1,0 +1,54 @@
+#!/bin/bash
+# essayer_paquet.sh <MonJeu3D-…-linux.zip> <dossier du rapport> : la version Linux, dans un dossier neuf, sans Godot,
+# sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd),
+# commence une partie, change de carte par le train, se ferme par Échap > Quitter, se rouvre et retrouve
+# la partie ; seulement des touches et des clics (pilote_paquet.gd).
+# Tout est écrit dans <rapport>/essai-paquet.log ; code 0 si tout est OK. Ferme tout ce qu'il ouvre.
+set -uo pipefail
+zip="$(realpath "$1")"; rapport="$(mkdir -p "$2" && realpath "$2")"; ici="$(cd "$(dirname "$0")" && pwd)"
+log="$rapport/essai-paquet.log"; : > "$log"
+noter() { echo "$(date '+%F %T') $*" | tee -a "$log"; }
+neuf="$(mktemp -d /tmp/essai-paquet-XXXXXX)"; pids=()
+fermer() { for p in "${pids[@]}"; do kill -9 "$p" 2>/dev/null; done; pkill -9 -f "$neuf/" 2>/dev/null; rm -rf "$neuf"; noter "fermé : dossier neuf effacé, rien ne reste ($(pgrep -f "$neuf/" | wc -l) processus)"; }
+trap fermer EXIT; trap 'noter "arrêt demandé"; exit 130' INT TERM
+mkdir -p "$neuf/maison" "$neuf/jeu"
+python3 -I -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); [z.extract(i, sys.argv[2]) for i in z.infolist()]" "$zip" "$neuf/jeu"
+dossier="$(ls -d "$neuf"/jeu/*/ | head -1)"; exe="$(ls "$dossier"/*.x86_64 | head -1)"; chmod +x "$exe"
+noter "dézippé dans $dossier : $(ls "$dossier" | tr '\n' ' ')"
+# Un joueur : son dossier à lui, aucun Godot, aucun réglage, aucun dépôt.
+export JOUEUR_HOME="$neuf/maison"
+command -v godot >/dev/null && noter "(le Godot du serveur existe, mais le jeu ne le voit pas : PATH=/usr/bin:/bin)"
+lancer() {  # lancer <nom> <durée max> <arguments…>
+	local nom=$1 duree=$2; shift 2
+	( cd "$dossier" && exec timeout --kill-after=10 "$duree" xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX -nolisten tcp" \
+		bash -c 'exec env -i HOME="$JOUEUR_HOME" PATH=/usr/bin:/bin LANG=fr_FR.UTF-8 DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
+			XDG_RUNTIME_DIR=/tmp LIBGL_ALWAYS_SOFTWARE=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json "$@"' _ \
+		"$exe" --audio-driver Dummy "$@" ) > "$rapport/$nom.txt" 2>&1 &
+	pids+=($!); wait $!; local c=$?
+	local e; e=$(grep -cE "SCRIPT ERROR|Invalid call" "$rapport/$nom.txt")
+	noter "$nom : code $c, $e erreur(s) de script, $(wc -l < "$rapport/$nom.txt") lignes ($nom.txt)"
+	grep -E "SCRIPT ERROR|ERROR:" "$rapport/$nom.txt" | head -8 | while read -r l; do noter "   $l"; done
+	return $c
+}
+# 1) Comme un double-clic : rien d'autre que le jeu, 90 s, puis on le ferme.
+lancer ouverture 90; c=$?
+[ $c = 124 ] && noter "OK ouverture : le jeu tient 90 s ouvert sans planter" || noter "ECHEC ouverture : le jeu s'est arrêté seul (code $c)"
+parties="$neuf/maison/.local/share/mon-jeu"
+noter "dossier des parties après l'ouverture : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
+# 2) et 3) Piloté, au clavier et à la souris seulement : « Jeu libre », à pied jusqu'au train, l'autre
+# carte, Échap > Quitter ; puis rouvrir et retrouver la partie au quai. Photos : <rapport>/*.jpg.
+# Le jeu exporté ignore --script : le pilote entre par override.cfg (réglage de Godot lu à côté du jeu),
+# posé seulement pendant ces deux tours, puis retiré. Le paquet ne change pas.
+cp "$ici/pilote_paquet.gd" "$neuf/pilote_paquet.gd"
+printf '[autoload]\n\nPilote="*%s"\n' "$neuf/pilote_paquet.gd" > "$dossier/override.cfg"
+lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos="$rapport"
+noter "parties après le premier tour : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
+lancer second 900 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"
+rm -f "$dossier/override.cfg"
+[ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
+cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
+noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
+ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
+erreurs=$(cat "$rapport"/{ouverture,premier,second}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script"
+[ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ]

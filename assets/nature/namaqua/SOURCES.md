@@ -1,0 +1,7 @@
+# Rochers remplaçants : Namaqualand Boulder 02
+
+| Fichiers | Original | Ce qui change |
+|---|---|---|
+| `bloc_b`, `bloc_b_leger`, `namaqua*` | « Namaqualand Boulder 02 » (https://polyhaven.com/a/namaqualand_boulder_02), Greg Zaal (photographie) et Rico Cilliers (modèle), Poly Haven, CC0 1.0 | dessous fermé, allégé au nombre de triangles de l'ancien modèle, posé à sa place et à sa taille, étiré en hauteur jusqu'à celle de l'ancien (`outils/remplacements/mailles.py`) ; images réduites à 1024 points, en WebP |
+
+Ils remplacent le gros bloc de la lande (`scripts/bdd/data/remplacements.json`). Les anciens fichiers restent, plus rien ne les charge.

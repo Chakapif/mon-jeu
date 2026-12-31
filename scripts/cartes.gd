@@ -11,11 +11,13 @@ extends RefCounted
 ## pas ici : le bloc « carte » de son monde.json l'ajoute à la liste.
 
 const Monde := preload("res://scripts/monde/monde.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 
 const ACCUEIL := "res://scenes/accueil.tscn"
 
 ## La partie déjà commencée (sauvegarde.json) reste celle de la carte d'essai.
-static var CARTES := _avec_les_mondes({
+## Dans la version des joueurs, leurs noms et leurs textes sont ceux de joueurs.json.
+static var CARTES := VersionJoueurs.cartes(_avec_les_mondes({
 	"jeu": {
 		"nom": "Carte de jeu",
 		"explication": "Le jeu tel qu'il est : rien n'y entre sans l'accord du game designer.",
@@ -40,7 +42,7 @@ static var CARTES := _avec_les_mondes({
 		"suffixe": "_jeanzantest",
 		"reglages": "essai+jeanzantest",
 	},
-})
+}))
 
 
 static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:

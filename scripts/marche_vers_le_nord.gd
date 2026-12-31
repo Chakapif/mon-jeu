@@ -13,6 +13,8 @@ const ChosePosee := preload("res://scripts/chose_posee.gd")
 const Paysage := preload("res://scripts/lieux/paysage.gd")
 const Tertre := preload("res://scripts/lieux/tertre.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
+const REMPLACE := "pierres_remplacees"
 
 
 static func actif() -> bool:
@@ -74,14 +76,16 @@ static func habiller(carte: Node3D) -> void:
 		return
 	if carte.has_node("Paysage") and Catalogue.systeme_actif(nature.SYSTEME):
 		carte.get_node("Paysage").semer(nature)  # sans la lande, nature.gd ne connaît pas le relief
-	var roche: Material = nature.maillage("bloc_a").surface_get_material(0)
-	if not roche is ShaderMaterial:
-		return
-	var sombre := roche.duplicate() as ShaderMaterial
-	sombre.set_shader_parameter("teinte", (sombre.get_shader_parameter("teinte") as Vector3) * 0.62)
+	var sombres := {}
+	for de: String in ["bloc_a", "bloc_b"]:  # bloc_b : la matière des rochers remplacés (data/remplacements.json)
+		var roche: Material = nature.maillage(de).surface_get_material(0)
+		if not roche is ShaderMaterial:
+			return
+		sombres[de] = roche.duplicate() as ShaderMaterial
+		sombres[de].set_shader_parameter("teinte", (sombres[de].get_shader_parameter("teinte") as Vector3) * 0.62)
 	for pierres in carte.get_node("Reperes").get_children():
 		if pierres is MultiMeshInstance3D:
-			pierres.material_override = sombre
+			pierres.material_override = sombres["bloc_b" if pierres.has_meta(REMPLACE) else "bloc_a"]
 
 
 # Au-delà de [param loin_m], le modèle léger prend la place du vrai.
@@ -102,7 +106,7 @@ static func _poser_les_pierres(parent: Node3D) -> void:
 	for p: Array in r["pierres"]:
 		paquets.get_or_add(Vector3i(int(p[5]), floori(p[0] / 60.0), floori(p[2] / 60.0)), []).append(p)
 	for cle: Vector3i in paquets:
-		var scene: Node = load(r["modeles_pierres"][cle.x]).instantiate()
+		var scene: Node = load(Remplacements.chemin(r["modeles_pierres"][cle.x])).instantiate()
 		var vue: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
 			func(n: Node) -> bool: return n is MeshInstance3D)[0]
 		var milieu := Vector3((cle.y + 0.5) * 60.0, 0.0, (cle.z + 0.5) * 60.0)
@@ -114,6 +118,8 @@ static func _poser_les_pierres(parent: Node3D) -> void:
 		paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		paquet.visibility_range_end = float(r["pierres_vues_m"]) + 42.0  # le demi-paquet, en plus
 		paquet.position = milieu
+		if Remplacements.remplace(r["modeles_pierres"][cle.x]):
+			paquet.set_meta(REMPLACE, true)  # habiller() lui donne la matière de son remplaçant
 		for i in paquets[cle].size():
 			var p: Array = paquets[cle][i]
 			paquet.multimesh.set_instance_transform(i, Transform3D(

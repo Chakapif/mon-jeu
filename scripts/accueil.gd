@@ -12,12 +12,15 @@ extends Control
 ##
 ## Au-dessus des cartes, « Découverte guidée » (partie_decouverte.gd) ; les cartes, elles,
 ## sont le jeu libre. La version donnée à un testeur (outils/version_testeur) ne montre que
-## ces deux choix.
+## ces deux choix. La version des joueurs met par-dessus un écran à elle
+## (livraison/accueil_joueurs.gd) : « Jouer », puis « Autres mondes ».
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PartieDecouverte := preload("res://scripts/partie_decouverte.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const CarteGraphique := preload("res://scripts/carte_graphique.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
+const AccueilJoueurs := preload("res://scripts/livraison/accueil_joueurs.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
@@ -65,6 +68,8 @@ func _ready() -> void:
 	boutons[dernier_choix()].grab_focus()
 	if PartieDecouverte.proposee():
 		_proposer_la_decouverte()
+	if VersionJoueurs.actif():
+		add_child(AccueilJoueurs.new())
 
 	var demandee := carte_demandee(OS.get_cmdline_user_args())
 	if lire_d_avance():

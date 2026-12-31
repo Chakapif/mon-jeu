@@ -6,10 +6,12 @@ extends Node3D
 ## est allumé, aux mêmes cotes et avec la même collision. sonner() la fait balancer. Son évènement
 ## sonore est un réglage, vide tant que le son n'est pas fourni.
 
-const MODELE := preload("res://assets/quaternius/chateau/cloche.glb")
+## Sur la carte d'essai, la cloche de bronze remplace l'ancienne, même sans les objets réalistes (remplacements.json).
+const MODELE := "res://assets/quaternius/chateau/cloche.glb"
 const BOIS := preload("res://assets/quaternius/maison-modulaire/T_WoodTrim_BaseColor.png")
 const Calques := preload("res://scripts/calques.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 const ECHELLE := 1.5
 const HAUTEUR_POUTRE := 2.7  # m
 const ECART := 0.95          # m, du milieu à un poteau
@@ -37,9 +39,12 @@ func _ready() -> void:
 		cloche = ObjetsRealistes.decor("cloche")  # son origine est à l'axe
 		get_node("/root/Debug").noter("objets", "Cloche : modèle %s" % cloche.scene_file_path.get_file())
 	else:
-		cloche = MODELE.instantiate()
-		cloche.scale = Vector3.ONE * ECHELLE
-		cloche.position.y = -0.73 * ECHELLE
+		var chemin := Remplacements.chemin(MODELE)
+		cloche = (load(chemin) as PackedScene).instantiate()
+		if chemin == MODELE:
+			cloche.scale = Vector3.ONE * ECHELLE
+			cloche.position.y = -0.73 * ECHELLE
+		# sinon la cloche de bronze : son origine est à l'axe, à la taille de l'ancienne agrandie de ECHELLE
 	_battant.add_child(cloche)
 
 

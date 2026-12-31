@@ -1,0 +1,116 @@
+"""test_copie.py : ce que fabriquer.py met dans la copie d'export, sans Godot et sans rien exporter.
+Un petit projet git jetable : seuls les fichiers suivis partent, jamais un fichier privé qui traîne,
+ni ce que dehors.txt laisse dehors ; un fichier suivi modifié, ou ni .git ni --liste : refus.
+Lancer : python3 -I outils/livraison/test_copie.py"""
+
+import os, subprocess, sys, tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fabriquer as f
+
+ok = faux = 0
+
+
+def voir(cond, quoi):
+    global ok, faux
+    print(("OK    " if cond else "ECHEC ") + quoi)
+    ok, faux = ok + bool(cond), faux + (not cond)
+
+
+def ecrire(racine, rel, texte="x"):
+    p = racine / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(texte)
+
+
+def git(racine, *a):
+    subprocess.run(["git", "-C", str(racine), *a], check=True, capture_output=True,
+                   env={**os.environ, "GIT_AUTHOR_NAME": "essai", "GIT_AUTHOR_EMAIL": "essai@exemple.invalid",
+                        "GIT_COMMITTER_NAME": "essai", "GIT_COMMITTER_EMAIL": "essai@exemple.invalid"})
+
+
+def refuse(fonction):
+    try:
+        fonction()
+    except SystemExit:
+        return True
+    return False
+
+
+H = "0123456789abcdef0123456789abcdef"
+
+with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
+    t = Path(t)
+    projet = t / "projet"
+    suivis = ["project.godot", "scripts/jeu.gd", "assets/arbre.png", "assets/arbre.png.import",
+              "scripts/bdd/data/reglages.json", "outils/terrain_modifications.json",
+              # ce que dehors.txt laisse dehors, même suivi
+              "LISEZMOI.md", "assets/CREDITS.md", "scripts/test_jeu.gd", "scripts/test_jeu.gd.uid",
+              "scripts/bdd/test_bdd.gd", "banque/gros.bin", "outils/outil.py", "docs/a.txt",
+              "scripts/bench.gd", "scenes/bench.tscn", "scripts/banc_vagues.gd", "scripts/parties_d_essai/p.json",
+              "scripts/bdd/data/a_tester.json", "scripts/bdd/data/fiches_essais/f.json", ".gitignore"]
+    for rel in suivis:
+        ecrire(projet, rel)
+    ecrire(projet, "assets/arbre.png.import", '[remap]\npath.s3tc="res://.godot/imported/arbre.png-%s.s3tc.ctex"\n' % H)
+    git(projet, "init", "-q")
+    git(projet, "add", "-A")
+    git(projet, "commit", "-qm", "depart")
+    # Ce qui traîne sur le disque sans être suivi : ne part jamais.
+    prives = ["assets/prive_essai.txt", "scripts/bdd/data/prive_essai.json", "notes.txt", "build/x.zip"]
+    for rel in prives:
+        ecrire(projet, rel, "PRIVE-ESSAI-7731")
+    ecrire(projet, ".godot/imported/arbre.png-%s.s3tc.ctex" % H)
+    ecrire(projet, ".godot/imported/arbre.png-%s.md5" % H)
+    ecrire(projet, ".godot/imported/prive.png-%s.s3tc.ctex" % H.upper().lower()[::-1], "PRIVE-ESSAI-7731")
+    ecrire(projet, ".godot/uid_cache.bin")
+
+    dehors, garder = f.lister_dehors()
+    copie = t / "copie"
+    f.copier_projet(str(projet), str(copie), dehors, garder, f.fichiers_suivis(projet, ""))
+    partis = sorted(str(p.relative_to(copie)) for p in copie.rglob("*") if p.is_file() and ".godot" not in p.parts)
+    attendus = ["assets/arbre.png", "assets/arbre.png.import", "outils/terrain_modifications.json",
+                "project.godot", "scripts/bdd/data/reglages.json", "scripts/jeu.gd"]
+    voir(partis == attendus, "seuls les fichiers suivis et pas dehors partent : " + ", ".join(partis))
+    voir(not any((copie / p).exists() for p in prives), "aucun fichier privé non suivi dans la copie")
+    voir(not any("PRIVE-ESSAI-7731" in p.read_text(errors="ignore") for p in copie.rglob("*") if p.is_file()),
+         "la marque du faux fichier privé n'est nulle part dans la copie")
+    voir(sorted(os.listdir(copie / ".godot/imported")) == ["arbre.png-%s.md5" % H, "arbre.png-%s.s3tc.ctex" % H]
+         and (copie / ".godot/uid_cache.bin").exists(),
+         "le cache d'import est repris, seulement pour les fichiers copiés : " + ", ".join(os.listdir(copie / ".godot/imported")))
+    voir(os.stat(projet / "scripts/jeu.gd").st_ino == os.stat(copie / "scripts/jeu.gd").st_ino,
+         "un script est un lien dur (rien ne se copie pour rien)")
+    voir(os.stat(projet / "project.godot").st_ino != os.stat(copie / "project.godot").st_ino,
+         "project.godot est une vraie copie (on le réécrit)")
+
+    # --liste : la liste dit ce qui est suivi (la file n'a pas de .git).
+    liste = t / "liste.txt"
+    liste.write_text("project.godot\nscripts/jeu.gd\n")
+    copie2 = t / "copie2"
+    f.copier_projet(str(projet), str(copie2), dehors, garder, f.fichiers_suivis(projet, str(liste)))
+    partis2 = sorted(str(p.relative_to(copie2)) for p in copie2.rglob("*") if p.is_file() and ".godot" not in p.parts)
+    voir(partis2 == ["project.godot", "scripts/jeu.gd"], "avec --liste, seulement la liste : " + ", ".join(partis2))
+
+    # Refus.
+    (projet / "scripts/jeu.gd").write_text("modifié sans être enregistré")
+    voir(refuse(lambda: f.fichiers_suivis(projet, "")), "un fichier suivi modifié : refus")
+    sans_git = t / "sans-git"
+    ecrire(sans_git, "project.godot")
+    voir(refuse(lambda: f.fichiers_suivis(sans_git, "")), "ni .git ni --liste : refus")
+
+# Les œuvres sans titre à l'écran (CREDITS.md) : leur fichier de licence part sans leur titre, la licence MIT entière.
+assets = f.ICI.parent.parent / "assets"
+credits = (assets / "CREDITS.md").read_text(encoding="utf-8")
+discrets = f.dossiers_sans_titre(credits)
+voir(bool(discrets), "des œuvres gardent leur titre pour elles : %d dossier(s)" % len(discrets))
+for d in sorted(discrets):
+    for p in (assets / d).rglob("*"):
+        if not f.LICENCE_FICHIER.search("/" + p.name):
+            continue
+        entier = p.read_bytes()
+        livre = f.texte_sans_titre(entier)
+        voir(b"sketchfab" not in livre and b'"' not in livre.replace(b'"Software"', b"").replace(b'"AS IS"', b""), f"{d} : ni titre ni page dans ce qui part")
+        voir((b"MIT License" in entier) == (b"IN THE\nSOFTWARE." in livre or b"IN THE SOFTWARE." in livre), f"{d} : la licence MIT part en entier, s'il y en a une")
+
+print(f"{ok} OK, {faux} ECHEC")
+sys.exit(1 if faux else 0)
