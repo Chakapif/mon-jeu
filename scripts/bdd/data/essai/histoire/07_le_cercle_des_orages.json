@@ -47,6 +47,59 @@
 			"ou": "à l'entrée de l'arène, chez le montreur de bêtes"
 		},
 		{
+			"id": "elephant",
+			"_choix": "Choix provisoires : textes, place où elle est laissée (10, 90, rayon 45). Une chose prise en chemin (en_chemin.gd) : abattue ou laissée, l'histoire continue.",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"cible": "elephant_guerre",
+			"trace": "^\\[ennemi\\] mort : elephant_guerre#",
+			"exemple": "[ennemi] mort : elephant_guerre#41 en (178.0, 0.0, 40.0), par epee",
+			"combat": "la mort de la bête ; laissée derrière soi, l'histoire continue (en_chemin.gd)",
+			"journal": "La bête d'Aldric a brisé sa chaîne. Elle est au-delà de l'arène.",
+			"lieu": [
+				178,
+				0,
+				40
+			],
+			"ou": "au-delà de l'arène, là où la terre est retournée",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "aldric",
+						"texte": "Une de mes bêtes a brisé sa chaîne. Elle ne reconnaît plus personne.",
+						"voix": ""
+					},
+					{
+						"qui": "aldric",
+						"texte": "Elle est au-delà de l'arène. Elle charge tout ce qui bouge.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					10,
+					90,
+					45
+				],
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Derrière toi, la bête barrit encore.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Elle tombe sur le flanc. La terre tremble une dernière fois.",
+					"voix": "",
+					"si": {
+						"non:passe:07_le_cercle_des_orages/elephant": true
+					}
+				}
+			]
+		},
+		{
 			"id": "nuage",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",

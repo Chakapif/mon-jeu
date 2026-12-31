@@ -436,7 +436,8 @@
 				{
 					"id": "elephant",
 					"fiche": "elephant_sauvage",
-					"texte": "L'éléphant de guerre charge"
+					"texte": "Jamais vu : l'éléphant sauvage charge",
+					"lieu": [160.0, 1.0, 55.0]
 				},
 				{
 					"id": "marche",

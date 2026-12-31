@@ -119,6 +119,7 @@ func _quete_7() -> void:
 	_commencer(7)
 	var dit := _parler("pnj_montreur")
 	_verifier(dit.contains("nuage") and _a_vu("\\[histoire\\] dit : aldric : "), "Aldric parle du nuage, au journal : %s" % dit.replace("\n", " / "))
+	await _la_bete_d_aldric()
 	_verifier(_etape() == "nuage", "puis on part vers le nuage")
 	var orages := LieuVivant.trouver(self, "orages")
 	_verifier(orages != null, "le cercle des orages est sur la carte")
@@ -165,6 +166,20 @@ func _quete_7() -> void:
 	root.get_node("Joueur").personnage.immortel = false
 	_verifier(_a_vu("éclair muet dans le nuage") and _a_vu("passage : voix dans l'orage"), "au journal : les éclairs et la voix")
 	_verifier(root.get_node("Joueur").histoire.sait("vu:cinq"), "le monde se souvient : vu:cinq")
+
+
+# La bête qui a brisé sa chaîne, au-delà de l'arène (en_chemin.gd) : abattue, l'étape est faite.
+func _la_bete_d_aldric() -> void:
+	_verifier(_etape() == "elephant", "Aldric parle de sa bête : l'étape de l'éléphant (%s)" % _etape())
+	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : aldric : Une de mes bêtes"), 3.0), "au journal : sa bête a brisé sa chaîne")
+	var betes := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get("donnees") is Dictionary and str(e.donnees.get("id", "")) == "elephant_guerre" and e.est_vivant())
+	_verifier(not betes.is_empty(), "la bête est sur la carte, vivante (%d)" % betes.size())
+	if betes.is_empty():
+		return
+	betes[0].subir_degats(1000000)  # sa vraie mort : ennemi.gd, puis le signal ennemi_mort
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "elephant", 5.0), "la bête abattue, l'étape est faite (%s)" % _etape())
+	_verifier(_a_vu("signal ennemi_mort elephant_guerre") and _a_vu("dit :  : Elle tombe sur le flanc"), "au journal : sa mort, et ce qu'on voit")
 
 
 # --- 8. Le chien de la porte --------------------------------------------------------------
