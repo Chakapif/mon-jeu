@@ -346,6 +346,10 @@ func _tester_explosion() -> void:
 func _tester_gros_ennemi() -> void:
 	await _charger(ESSAI)
 	root.get_node("Joueur").personnage.perdre_les_niveaux()  # gagnés plus haut : ils changent les dégâts
+	# Perdre les niveaux remet la vie des ennemis à leur niveau : la cible repasse à 170 PV, la
+	# boule la tue, le héros monte et la vie du gros est remise à son niveau (1000 -> 281).
+	_ennemi.personnage.definir_pv_max(100000)
+	_ennemi.personnage.definir_pv(100000)
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)
