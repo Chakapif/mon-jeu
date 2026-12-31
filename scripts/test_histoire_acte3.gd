@@ -176,11 +176,14 @@ func _tester_les_portes_qui_restent() -> void:
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
 	var posees := await _attendre(decor, func() -> bool: return root.get_node_or_null("PortailsDeMorvan") != null)
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(posees and portes != null and portes.portails.size() == 8, "dans la cour : les huit portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
+	_verifier(posees and portes != null and portes.portails.size() == 5, "dans la cour : les cinq portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
 	if portes != null:
 		var ids: Array = portes.portails.map(func(p: Dictionary) -> String: return str(p["fiche"]["id"]))
 		_verifier("naneferkaptah" in ids and "garlon" in ids and "morvan" in ids, "dont la tombe du Livre, la clairière de Garlon et l'arène vide : %s" % [ids])
-	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 8"), "au journal : les portes reposées")
+		_verifier(portes.portails.all(func(p: Dictionary) -> bool: return p["ouvert"]), "chacune mène quelque part : aucune porte sombre")
+	for id: String in ["humbaba", "passeur", "popiel"]:
+		_verifier(_au_journal("portail de %s : éteint" % id), "%s : éteinte, pas ouverte, et c'est au journal" % id)
+	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 5"), "au journal : les portes reposées")
 	# La carte rouverte encore une fois, les portes vivent : rien n'est posé deux fois.
 	var autre: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
 	root.add_child(autre)
@@ -489,9 +492,9 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
 		joueur.histoire.noter("fait:14_vorndrak")
-		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 8)
-		_verifier(suivants and _au_journal("portail de Morvan : humbaba") and _au_journal("portail de Morvan : popiel"),
-			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % portes.portails.size())
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 5)
+		_verifier(suivants and _au_journal("portail de Morvan : naneferkaptah") and not _au_journal("portail de Morvan : popiel"),
+			"le ciel ouvert, une seule autre porte s'ouvre dans la cour, celle de la tombe du Livre (%d)" % portes.portails.size())
 	else:
 		_verifier(_au_journal("les anciens retirés") and root.get_children().filter(func(n: Node) -> bool:
 			return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
