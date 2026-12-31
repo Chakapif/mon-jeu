@@ -199,6 +199,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Piquer et remonter en vol plané | jouable |
 | Un vrai planeur, tenu à deux mains | jouable |
 | Le plongeon | jouable |
+| La pluie d'étoiles | jouable |
 | Le pont des mille sabres | jouable |
 | Portails entre des crocs de pierre | jouable |
 | Porte du château dégagée | jouable |
@@ -3474,6 +3475,27 @@ En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi.
 | Temps planté dans le sol, raté (s) | 0.9 | 0.9 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, s'il a touché | 0.25 | 0.25 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, raté | 1 | 1 | `scripts/bdd/data/plongeon.json` |
+
+## La pluie d'étoiles
+
+**État** : jouable (suivi : [#985](https://github.com/Chakapif/mon-jeu/issues/985))
+
+De temps en temps, sans prévenir, une étoile traverse le ciel et tombe au loin ; une colonne de lumière montre où. Personne ne vient : elle s'éteint, et la suivante viendra quand même. Quand on s'approche du cratère, son gardien en sort : un seul ennemi, mais dur. Sa grande taille se pare, son fracas s'évite, et quand il lève son épée, des étoiles tombent là où est le héros. Il laisse du fer d'étoile, pour la forge.
+
+- **Où** : Loin du départ et du château, toutes les 8 à 15 minutes, à l'heure de l'horloge du monde. Jamais pendant une vague, un boss ou un combat.
+- **Comment l'essayer** : Écrire /etoile dans le terminal (Entrée), puis suivre la lumière jusqu'au cratère. Lever le bouclier quand le bord brille en or pâle ; sortir de la zone quand il rougeoie ; bouger sans arrêt sous les étoiles. Frapper quand il reste ouvert, après un coup paré ou un fracas manqué. Puis fouiller son corps.
+- **Pour le mettre dans le jeu** : Comme les météorites, dont elle a besoin. Puis ajouter "jeu" à "pluie_d_etoiles" dans scripts/bdd/data/systemes_reserves.json, mettre "pluie_d_etoiles": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/pluie_d_etoiles.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Secondes entre deux étoiles (horloge du monde) | [480.0, 900.0] | [480.0, 900.0] | `scripts/bdd/data/horloge_du_monde.json` |
+| À quelle distance du héros elle tombe (m) | [45.0, 95.0] | [45.0, 95.0] | `scripts/bdd/data/pluie_d_etoiles.json` |
+| Combien de temps elle attend le héros (s) | 300 | 300 | `scripts/bdd/data/pluie_d_etoiles.json` |
+| Combien de fers d'étoile il laisse | [2.0, 3.0] | [2.0, 3.0] | `scripts/bdd/data/pluie_d_etoiles.json` |
+| Ses trois coups : dégâts, tailles, durées | { "taille": { "nom": "taille", "geste": "2H_Melee_Attack_Slice", "geste_part": 0.45, "forme": "cone", "angle": 130.0, "rayon_m": 4.6, "devant_m": 0.0, "annonce_s": 0.9, "part": 0.24, "parable": true, "recul_m": 1.5, "approche_m": 3.4, "pause_s": 0.45, "rate_s": 0.0 }, "fracas": { "nom": "fracas", "g… (la suite dans le fichier) | { "taille": { "nom": "taille", "geste": "2H_Melee_Attack_Slice", "geste_part": 0.45, "forme": "cone", "angle": 130.0, "rayon_m": 4.6, "devant_m": 0.0, "annonce_s": 0.9, "part": 0.24, "parable": true, "recul_m": 1.5, "approche_m": 3.4, "pause_s": 0.45, "rate_s": 0.0 }, "fracas": { "nom": "fracas", "g… (la suite dans le fichier) | `scripts/bdd/data/pluie_d_etoiles.json` |
+| Ses enchaînements | [["taille", "taille", "fracas"], ["eclats", "taille"], ["fracas", "taille"], ["taille", "eclats", "fracas"]] | [["taille", "taille", "fracas"], ["eclats", "taille"], ["fracas", "taille"], ["taille", "eclats", "fracas"]] | `scripts/bdd/data/pluie_d_etoiles.json` |
+| Combien de temps il tient (s de coups) | 45 | 45 | `scripts/bdd/data/pnjs.json` |
+| Son corps | res://assets/creatures/damne/damne.glb | res://assets/creatures/damne/damne.glb | `scripts/bdd/data/pnjs.json` |
 
 ## Le pont des mille sabres
 

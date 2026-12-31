@@ -100,6 +100,7 @@ func _la_porte() -> void:
 	# À pied, la touche avancer tenue, par les chemins de la carte : jusqu'à la porte.
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(68, 0, -2), "jusqu'à la porte", 90.0,
 		func() -> bool: return _etape() == "02_la_porte/bombes"), "à pied jusqu'à la porte")
+	await _secondes(1.0)  # le jeu regarde où est le héros toutes les demi-secondes (histoire.gd, INTERVALLE_S)
 	await _le_calme_d_avant()
 	await _secondes(1.5)
 	_verifier(_etape() == "02_la_porte/portes" and _vu("[histoire] la porte : la nuit tombe, la cloche sonne")

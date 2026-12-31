@@ -41,7 +41,7 @@ func _ready() -> void:
 	add_child(_annonce)
 	var zone: Array = _annonce.rond(_rayon)
 	_annonce.annoncer(Transform3D(Basis.IDENTITY, global_position), zone[0], zone[1], global_position)
-	_depart = global_position + _d_ou_elle_vient() * LOIN + Vector3.UP * HAUT
+	_depart = _place_de_depart()
 	_chute = _creer_chute()
 	add_child(_chute)
 

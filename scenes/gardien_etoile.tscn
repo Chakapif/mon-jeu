@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="1_ennemi"]
+[ext_resource type="Script" path="res://scripts/gardien_etoile.gd" id="2_gardien"]
+[ext_resource type="Script" path="res://scripts/geant_transparent.gd" id="3_transparent"]
+
+[node name="GardienEtoile" instance=ExtResource("1_ennemi")]
+script = ExtResource("2_gardien")
+id_pnj = "gardien_etoile"
+
+[node name="Transparent" type="Node" parent="."]
+script = ExtResource("3_transparent")
+rayon = 0.9
