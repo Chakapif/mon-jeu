@@ -57,6 +57,9 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 - **Linux : « Permission non accordée »** : dans le dossier, `chmod +x MonJeu3D.x86_64`.
 - **Une partie qui ne se lit plus après une mise à jour** : la copie d'avant est dans le
   sous-dossier `avant` du dossier des parties.
-- **Pour nous le dire** : Échap > « Signaler un problème » dans le jeu, ou
-  https://github.com/Chakapif/mon-jeu/issues. Joins le journal du jeu, s'il existe :
-  `logs/godot.log`, dans le dossier des parties.
+- **Pour nous le dire** : dans le jeu, Échap > « Signaler un problème ». Il fait un fichier zip sur ton PC,
+  sans ton nom de compte ni tes dossiers, et rien ne part tout seul : joins ce zip sur
+  https://github.com/Chakapif/mon-jeu/issues.
+- **Si le jeu ne s'ouvre pas** : décris ce que tu vois sur la même page. Tu peux joindre `logs/godot.log`, dans
+  le dossier des parties, mais relis-le d'abord : ton nom d'utilisateur peut y être, dans les chemins des
+  dossiers.
