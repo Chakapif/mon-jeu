@@ -165,7 +165,7 @@ func _place_a_cote(ici: Vector3) -> Vector3:
 func _boule_passe(ici: Vector3, place: Vector3) -> bool:
 	var boule := SphereShape3D.new()
 	boule.radius = float(reglages["boule_m"])
-	for haut: float in [0.35, 0.85, 1.7 - boule.radius - 0.05]:
+	for haut: float in [0.3, 0.9, 1.7 - boule.radius - 0.05]:
 		var question := PhysicsShapeQueryParameters3D.new()
 		question.shape = boule
 		question.transform = Transform3D(Basis.IDENTITY, ici + Vector3.UP * haut)

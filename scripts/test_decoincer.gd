@@ -55,8 +55,8 @@ func _lancer() -> void:
 	await _le_mur_de_biais()
 	await _sous_une_forme_basse(false)
 	await _sous_une_forme_basse(true)
-	await _rouvert_deja_coince(false)
-	await _rouvert_deja_coince(true)
+	for barrage in ["", "herse tout autour", "herse derrière", "porte derrière"]:
+		await _rouvert_deja_coince(barrage)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -241,20 +241,24 @@ func _sous_une_forme_basse(tapote: bool) -> void:
 	await _images(5)
 
 
-# Pris dès l'ouverture : le filet n'a aucun chemin gardé. Avec une herse (des barreaux tous les 20 cm)
-# tout autour, il ne passe pas de l'autre côté.
-func _rouvert_deja_coince(herse: bool) -> void:
-	print("-- partie rouverte déjà coincé%s --" % (", une herse tout autour" if herse else ""))
+# Pris dès l'ouverture : le filet n'a aucun chemin gardé. Une herse (des barreaux tous les 20 cm) ou une
+# porte fermée juste derrière lui, ou une herse tout autour : il ne passe jamais de l'autre côté.
+func _rouvert_deja_coince(barrage: String) -> void:
+	print("-- partie rouverte déjà coincé%s --" % (", " + barrage if barrage != "" else ""))
 	await _poser(_joueur.global_position + Vector3(8.0, 0.0, 0.0))
 	var ici: Vector3 = _joueur.global_position
 	var blocs := _prendre(ici)
-	if herse:
-		for cote in 4:
-			for k in range(-4, 5):
-				var place := Vector3(k * 0.2, 1.25, -0.7).rotated(Vector3.UP, cote * TAU / 4.0)
-				var barreau := _mur(ici + place, Vector3(0.05, 2.5, 0.05))
+	if barrage.begins_with("herse"):
+		for cote in (4 if barrage.ends_with("autour") else 1):
+			var demi := 4 if barrage.ends_with("autour") else 20
+			for k in range(-demi, demi + 1):
+				var barreau := _mur(ici + Vector3(k * 0.2, 1.25, 0.75).rotated(Vector3.UP, cote * TAU / 4.0), Vector3(0.05, 2.5, 0.05))
 				barreau.name = "Herse"
 				blocs.append(barreau)
+	elif barrage.begins_with("porte"):
+		var porte := _mur(ici + Vector3(0.0, 1.25, 0.75), Vector3(8.0, 2.5, 0.12))
+		porte.name = "PorteDEssai"
+		blocs.append(porte)
 	var filet := _joueur.get_node("Decoincer")
 	filet.set("_chemin", [] as Array[Vector3])
 	filet.set("_immobile", 0.0)
@@ -272,9 +276,11 @@ func _rouvert_deja_coince(herse: bool) -> void:
 	var loin: float = Vector2(_joueur.global_position.x - ici.x, _joueur.global_position.z - ici.z).length()
 	Input.action_release("avancer")
 	print("        ", ligne if ligne != "" else "(rien au journal)")
-	if herse:
-		_verifier("aucune place" in ligne and loin < 0.5, "il reste de son côté de la herse (%.2f m)" % loin)
+	if barrage.ends_with("autour"):
+		_verifier("aucune place" in ligne and loin < 0.5, "il reste dans la herse (%.2f m)" % loin)
 	else:
+		if barrage != "":
+			_verifier(_joueur.global_position.z < ici.z + 0.75 - 0.3, "du même côté : z %+.2f, le barrage à +0.75" % (_joueur.global_position.z - ici.z))
 		_verifier("sans chemin gardé" in ligne and loin > 0.4 and loin < 2.3, "remis à côté, en vue (%.2f m)" % loin)
 	for corps in blocs:
 		corps.queue_free()
