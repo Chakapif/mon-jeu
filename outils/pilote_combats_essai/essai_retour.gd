@@ -26,6 +26,8 @@ func _jouer_l_histoire() -> void:
 				suivi["vie"] = minf(suivi["vie"], _part_de_vie())
 				await physics_frame
 		regarder.call()
+		_miettes.clear()  # comme une partie rouverte au nord : la porte de guerre seule peut le ramener
+		_retour.clear()
 		_abri_dragons = true  # sinon il attendrait dedans que les dragons repartent (046153)
 		await _rentrer_a_la_cour(sure)
 		_abri_dragons = false

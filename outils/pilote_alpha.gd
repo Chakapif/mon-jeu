@@ -866,7 +866,8 @@ func _jouer_l_histoire() -> void:
 				_noter("ROUGE : étape %s : ne dit pas où aller (%s)" % [cle, ou])
 			vus_ecran += 1 if ecran else 0
 			vus_carte += 1 if carte else 0
-			if _reprise_de == "relais" and cle in GARDER_AVANT and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte():
+			if _reprise_de == "relais" and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte() and not _dans_un_monde() \
+					and _part_de_vie() > 0.7 and _joueur.is_on_floor():
 				await _garder_le_calme()
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
@@ -1203,11 +1204,13 @@ func _prochain_pas(vers: Vector3) -> Vector3:
 			_plan_suivi_a = _temps
 			return detour
 	var recul := _revenir_sur_ses_pas(vers)
+	if recul == Vector3.INF:
+		vers = _sans_passer_la_crete(vers)
+		recul = _retour[0] if not _retour.is_empty() else Vector3.INF
 	if recul != Vector3.INF:
-		return recul
-	vers = _sans_passer_la_crete(vers)
-	if not _retour.is_empty():
-		return _retour[0]
+		if Vector2(recul.x - _joueur.global_position.x, recul.z - _joueur.global_position.z).length() < 26.0:
+			return recul  # de l'un de ses pas au suivant, ou la porte : tout droit
+		vers = recul
 	for nav: Node in get_nodes_in_group("navigations_ennemis"):
 		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
 			var route: PackedVector3Array = nav.chemin(_joueur.global_position, vers)
@@ -1243,7 +1246,7 @@ func _sans_passer_la_crete(vers: Vector3) -> Vector3:
 		return vers
 	_crete_vue_a = _temps
 	var direct := _prix_du_chemin(ici, vers)
-	if direct["prix"] == INF and _chercher_ses_pas(vers):
+	if direct["prix"] == INF and (_chercher_ses_pas(vers) or _par_la_porte_de_guerre(vers)):
 		return vers
 	if direct["monte"] <= maxf(MONTER_M, vers.y - ici.y + 4.0):
 		return vers
@@ -5064,7 +5067,8 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 	var but := _but_de_l_etape(etape)
 	# Les modules des quêtes 12, 13, 16 et 17 y vont eux-mêmes, ou y sont déjà (arène, pont, labyrinthe,
 	# gorge) : le « lieu » de la fiche est sur une autre carte que le héros.
-	var y_va_seul: bool = cle.get_slice("_", 0) in ["12", "13", "16", "17"] and module.has_method("sait") and bool(module.sait(cle))
+	# Sauf « cour » (12) : il rentre du nord, et la porte de guerre, c'est le pilote commun qui la connaît.
+	var y_va_seul: bool = cle != "12_le_visiteur/cour" and cle.get_slice("_", 0) in ["12", "13", "16", "17"] and module.has_method("sait") and bool(module.sait(cle))
 	if _traversee != "" and not y_va_seul and but != Vector3.INF and _heros_la() and not _fini_sur_mort and not _module_presse(etape, cle) \
 			and Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length() > MODULE_LOIN_M:
 		var d0 := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
@@ -5334,7 +5338,7 @@ func _revenir_sur_ses_pas(vers: Vector3) -> Vector3:
 		_retour.clear()  # il va ailleurs
 	while not _retour.is_empty() and Vector2(_retour[0].x - _joueur.global_position.x, _retour[0].z - _joueur.global_position.z).length() < 3.0:
 		_retour.pop_front()
-		if _miettes.size() > 1:
+		if _miettes.size() > 1 and _miettes[-1].distance_to(_joueur.global_position) < MIETTE_M * 1.5:
 			_miettes.pop_back()
 	return _retour[0] if not _retour.is_empty() else Vector3.INF
 
@@ -5351,6 +5355,29 @@ func _chercher_ses_pas(vers: Vector3) -> bool:
 			_noter("aucun chemin d'ici vers %s : il revient sur ses pas jusqu'en %s (%d pas)" % [_arrondi(vers), _arrondi(_miettes[i]), _retour.size()])
 			return true
 	return false
+
+
+## La porte de guerre : le seul passage entre le nord et la forteresse (la fiche de la 11 y envoie), que la
+## carte des chemins ignore. Une partie rouverte au nord n'a pas de pas à refaire (047004, exemplaire 1 :
+## tombé de la crête en rentrant du village, au début de la 12).
+const PORTE_DE_GUERRE := [Vector3(-76.0, 1.0, -222.0), Vector3(-74.0, 0.0, -199.0)]  # au nord, au sud
+
+
+func _par_la_porte_de_guerre(vers: Vector3) -> bool:
+	if _sur_une_autre_carte() or _dans_un_monde():
+		return false
+	for bouts: Array in [PORTE_DE_GUERRE, [PORTE_DE_GUERRE[1], PORTE_DE_GUERRE[0]]]:
+		if _mene(_joueur.global_position, bouts[0]) and _mene(bouts[1], vers):
+			_retour.assign(bouts)
+			_retour_pour = vers
+			_noter("aucun chemin d'ici vers %s : il passe par la porte de guerre, %s puis %s" % [_arrondi(vers), _arrondi(bouts[0]), _arrondi(bouts[1])])
+			return true
+	return false
+
+
+func _dans_un_monde() -> bool:
+	var ailleurs: Node = current_scene.get_node_or_null("PassageMonde") if current_scene != null else null
+	return ailleurs != null and str(ailleurs.get("nom")) != ""
 
 
 func _mene(de: Vector3, a: Vector3) -> bool:
@@ -5391,7 +5418,8 @@ func _rentrer_a_la_cour(balise: Node3D) -> void:
 
 ## Vrai s'il a dû rentrer attendre qu'ils repartent.
 func _s_abriter_des_dragons() -> bool:
-	if _abri_dragons or _module_joue != "" or _fini_sur_mort or not _heros_la() or not _dragons_sur_la_carte():
+	if _abri_dragons or _module_joue != "" or _fini_sur_mort or not _heros_la() or not _dragons_sur_la_carte() \
+			or _dans_un_monde() or _sur_une_autre_carte():  # les dragons ne le suivent pas là
 		return false
 	var etape: Dictionary = _histoire.deroulement.etape_en_cours() if is_instance_valid(_histoire) else {}
 	var but := _but_de_l_etape(etape) if not etape.is_empty() else Vector3.INF
@@ -5420,17 +5448,21 @@ func _s_abriter_des_dragons() -> bool:
 	return true
 
 
-const GARDER_AVANT := ["11_la_nuit_du_grand_siege/village"]  # juste avant la gorge : une nouvelle nuit en une minute
-
-
 ## La chaîne par relais : la partie, enregistrée comme le jeu le fait tout seul, une fois les dragons
 ## repartis. Une reprise n'attend plus treize minutes dans la cour.
+var _calme_garde := ""
+
+
 func _garder_le_calme() -> void:
 	_auto.demander_sauvegarde()
 	await _attendre(0.5)
 	var ou := _chemin_table.get_base_dir().path_join("alpha_parties")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ou))
-	var nom := "calme_%02d.json" % int(_histoire.deroulement.numero_etape())
+	var ici: String = _histoire.deroulement.cle_de_l_etape()
+	if ici == "" or ici == _calme_garde:
+		return
+	_calme_garde = ici
+	var nom := "calme_%s_%02d.json" % [ici.get_slice("/", 0), int(_histoire.deroulement.numero_etape())]
 	var f := FileAccess.open(ou.path_join(nom), FileAccess.WRITE)
 	if f != null:
 		f.store_string(FileAccess.get_file_as_string(PARTIE))

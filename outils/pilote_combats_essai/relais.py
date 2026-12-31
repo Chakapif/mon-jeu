@@ -30,7 +30,7 @@ def dire(t):
     print(f"{int(time.time() - debut_de_tout) // 60:3d} min | {t}", flush=True)
 
 
-tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "10b_"))), "f": "relais/depart.json"}
+tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "10b_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
 shutil.copy(partie, tete["f"])
 departs, rates, arrets = 0, 0, []
 en_cours = {}
@@ -91,18 +91,21 @@ while not fini:
                 time.sleep(1)
                 garde = "relais/" + os.path.basename(f)
                 shutil.copy(f, garde)
-                tete.update(rang=r, f=garde, calme=-1)
+                tete.update(rang=r, f=garde, debut=garde, calme=-1, ratees=0)
                 rates, arrets = 0, []
                 dire(f"RELAIS | quête {os.path.basename(f)[6:-5]} passée par l'exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | empreinte {empreinte(garde)}")
                 garder()
         # La même quête, plus loin (dragons repartis, veille de la gorge) : les reprises partent de là.
         for calme in sorted(glob.glob(f"{c['d']}/alpha_parties/calme_*.json")):
-            rang_c = int(calme[-7:-5])
-            if c["rang"] == tete["rang"] and rang_c > tete.get("calme", -1):
+            quete, rang_c = re.match(r"calme_(.+)_(\d+)\.json", os.path.basename(calme)).groups()
+            rang_c = int(rang_c)
+            # Seulement une partie de la quête qui suit la dernière passée (047004 : celle du village,
+            # quête 11, prise pour la suite de la 11).
+            if c["rang"] == tete["rang"] and rang(quete) > tete["rang"] and rang_c > tete.get("calme", -1):
                 time.sleep(1)
-                garde = f"relais/apres_{tete['rang'][0]}{tete['rang'][1]}_calme_{rang_c:02d}.json"
+                garde = f"relais/calme_{quete}_{rang_c:02d}.json"
                 shutil.copy(calme, garde)
-                tete.update(f=garde, calme=rang_c)
+                tete.update(f=garde, calme=rang_c, ratees=0)
                 dire(f"PARTIE AU CALME | {n} | {c['d']} | étape n° {rang_c} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
                 garder()
         mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
@@ -121,6 +124,10 @@ while not fini:
             etape = (re.findall(r"pilote : étape (\S+) \(", t) or ["?"])[-1]
             dire(f"{quoi} | {n} | {c['d']} | {etape} | {time.time() - c['t']:.0f} s | {(mort or arret).group(0)[:330] if (mort or arret) else t[-200:].strip()}")
             rates += 1
+            tete["ratees"] = tete.get("ratees", 0) + 1
+            if tete["ratees"] >= 4 and tete["f"] != tete["debut"]:
+                dire(f"RETOUR AU DÉBUT | quatre départs ratés depuis {tete['f']} : on reprend {tete['debut']}")
+                tete.update(f=tete["debut"], calme=99, ratees=0)
             arrets = (arrets + [etape] if quoi != "MORT" else [])[-4:]
             fermer(n)
             garder()
