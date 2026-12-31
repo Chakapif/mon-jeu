@@ -2386,7 +2386,7 @@ func _combattre(cible: Node3D) -> bool:
 		await _appuyer(KEY_1)
 		for k in 4:
 			await _attendre(0.2)
-			if _traversee != "" and _temps - _annonce_a < 0.6:
+			if _traversee != "" and _temps - _annonce_a < 1.0:
 				await _s_ecarter()
 	var mort: bool = not is_instance_valid(cible) or not cible.est_vivant()
 	if mort and _traversee != "":
@@ -2520,9 +2520,11 @@ func _se_reposer() -> void:
 	if _fini_sur_mort or _joueur_commun == null:
 		return
 	var p = _personnage()
-	if not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.85:
+	if not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.9:
 		return
-	if _ennemi_eveille(25.0) != null:
+	if _temps - _coup_recu_a < 3.0:
+		await _attendre(3.0)  # le dernier coup vient de tomber : il souffle, puis regarde
+	if _ennemi_eveille(25.0) != null or _temps - _coup_recu_a < 2.0:
 		return
 	var avant: int = p.obtenir_pv()
 	var depuis := _temps
