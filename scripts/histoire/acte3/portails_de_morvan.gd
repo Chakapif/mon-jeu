@@ -47,7 +47,8 @@ static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3) -
 	return portes
 
 
-## Ouvre ceux dont la condition est vraie et qui ne le sont pas encore. Renvoie combien.
+## Ouvre ceux dont la condition est vraie et qui ne le sont pas encore. Renvoie combien, sans
+## ceux qui ont leurs propres phrases (« dit »).
 func ouvrir_ceux_qui_peuvent() -> int:
 	var mondes := PassageMonde.mondes()
 	var memoire = deroulement.memoire() if deroulement != null and is_instance_valid(deroulement.joueur) else null
@@ -74,7 +75,10 @@ func ouvrir_ceux_qui_peuvent() -> int:
 		if not ouvert and porte.get("vigueur") != null:
 			porte.set("vigueur", float(reglages.get("sombre", 0.3)))
 		portails.append({"fiche": fiche, "noeud": porte, "ouvert": ouvert})
-		ouverts += 1
+		if fiche.has("dit"):  # la sienne : ses phrases à elle, pas « portails_suivants »
+			dire(fiche["dit"], float(reglages.get("entre_phrases_s", 4.5)))
+		else:
+			ouverts += 1
 		noter("portail de Morvan : %s (%s), %s, %s" % [fiche["id"], fiche.get("nom", ""), place.snappedf(0.1),
 			"ouvert vers « %s »" % fiche["monde"] if ouvert else "sombre, monde « %s » pas encore là" % fiche.get("monde", "")])
 	return ouverts

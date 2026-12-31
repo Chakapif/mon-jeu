@@ -1,9 +1,22 @@
 {
-	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Jamais imposés. Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
+	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Puis ce qui reste debout : la porte par où il est parti (l'arène à la dérive, vide), le mur fendu, l'épée à deux mains retrempée à l'enclume, le pont des mille sabres, un toit à soi, et la nuit qui le trouve. Le mur, la forge et le toit se laissent (en_chemin.gd) : l'histoire continue. Place gardée au labyrinthe : entre « sabres » et « maison ». Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
 	"titre": "Le visiteur",
 	"acte": 3,
 	"lieu": "la cour vide, puis les portails",
 	"niveau": 36,
+	"decor": [
+		{
+			"script": "res://scripts/histoire/acte3/portes_qui_restent.gd",
+			"si": {
+				"vu:depart_de_morvan": true
+			},
+			"cour": [
+				66.5,
+				-8
+			],
+			"cour_m": 30
+		}
+	],
 	"etapes": [
 		{
 			"id": "cour",
@@ -31,7 +44,44 @@
 				-8
 			],
 			"ou": "dans la cour vide, là où tu es",
-			"ici": true
+			"ici": true,
+			"memoire": {
+				"vu:depart_de_morvan": true
+			}
+		},
+		{
+			"id": "arene",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
+			"trace": "\\[histoire\\] passage : retour de arene_vide",
+			"exemple": "[histoire] passage : retour de arene_vide",
+			"journal": "Une quatrième porte : celle par où il est parti.",
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour vide, parmi les portes",
+			"monde": "arene_vide",
+			"dedans": [
+				{
+					"qui": "",
+					"texte": "Une arène de pierre, à la dérive. Douze pierres debout.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Personne. Il n'y a jamais eu personne.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "C'est de là qu'il vient. Il n'y a rien, chez lui.",
+					"voix": ""
+				}
+			]
 		}
 	],
 	"phrases_fin": [
@@ -52,7 +102,7 @@
 		"emplacement": "arme",
 		"rarete": "epique"
 	},
-	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé trois portes ouvertes.",
+	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé ses portes ouvertes. Derrière la sienne, il n'y avait rien.",
 	"a_tester": {
 		"commande": "/lieu chateau"
 	},
