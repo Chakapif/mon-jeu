@@ -76,6 +76,7 @@ func _lancer() -> void:
 			"phare":
 				await _photo("phare-pres", phare.to_global(Vector3(0.0, 4.0, 0.0)), phare.to_global(Vector3(11.0, 2.0, 6.0)), 65.0)
 				await _photo("phare-loin", phare.to_global(Vector3(0.0, 9.0, 0.0)), phare.to_global(Vector3(-30.0, 5.0, -18.0)), 55.0)
+				await _photo("phare-tres-loin", phare.to_global(Vector3(0.0, 9.0, 0.0)), phare.to_global(Vector3(-55.0, 6.0, -40.0)), 40.0)  # sa version légère
 				await _photo("phare-sommet", phare.to_global(Vector3(0.0, phare.hauteur + 1.0, 0.0)), phare.to_global(Vector3(3.4, phare.hauteur + 1.7, 1.6)), 70.0)
 	print("=== photos faites ===")
 	quit(0)
