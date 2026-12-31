@@ -29,7 +29,7 @@ const JOURNAL := "^(partie|combat|mobs|deplacements)_(\\d{8}_\\d{6})(?:_(\\d+))?
 static func composer(q: Dictionary) -> Dictionary:
 	var depart := Time.get_ticks_msec()
 	var d: Dictionary = q["d"]
-	var motifs := Signaler.motifs(q["secrets"], int(d.get("nom_court", 3)))
+	var motifs := Signaler.motifs(q["secrets"], int(d.get("nom_court", 1)))
 	# 0 : du temps ; 1 : on ne garde plus de journal, on y cherche encore les erreurs ; 2 : on s'arrête.
 	var presse := func() -> int:
 		var part: float = float(Time.get_ticks_msec() - depart) / maxf(q["limite_ms"], 1.0)

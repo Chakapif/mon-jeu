@@ -68,7 +68,7 @@ static func _echapper(texte: String) -> String:
 
 
 ## Le texte sans rien qui dise qui est le joueur. Rend {texte, remplaces}. Fonction pure.
-static func nettoyer(texte: String, secrets: Dictionary, nom_court := 3) -> Dictionary:
+static func nettoyer(texte: String, secrets: Dictionary, nom_court := 1) -> Dictionary:
 	var propre := nettoyer_avec(texte, motifs(secrets, nom_court))
 	return {"texte": propre, "remplaces": propre != texte}
 
@@ -99,7 +99,7 @@ static func nettoyer_valeur(valeur: Variant, liste: Array) -> Variant:
 
 ## Ce qu'on cherche et ce qu'on met à la place, [[RegEx, texte, indices], ...], dans l'ordre. À garder
 ## quand on a beaucoup à nettoyer.
-static func motifs(secrets: Dictionary, nom_court := 3) -> Array:
+static func motifs(secrets: Dictionary, nom_court := 1) -> Array:
 	var liste := []
 	# Une clé collée dans un message : en entier, ou ses longues lignes de lettres mêlées.
 	_motif(liste, "-----BEGIN [A-Z ]+-----[\\s\\S]*?(?:-----END [A-Z ]+-----|$)", CLE, ["-----begin "])
@@ -119,8 +119,10 @@ static func motifs(secrets: Dictionary, nom_court := 3) -> Array:
 	for sorte: Array in [[secrets.get("noms", []), NOM], [secrets.get("machines", []), MACHINE]]:
 		var mots := {}
 		for mot: String in sorte[0]:
-			if mot.strip_edges().length() >= nom_court and mot not in [NOM, MACHINE]:
-				mots[mot.strip_edges()] = true
+			mot = mot.strip_edges()
+			# Un compte « 1 » viderait le journal de ses nombres, et ne dit pas qui est le joueur.
+			if mot.length() >= nom_court and mot not in ["", NOM, MACHINE] and not (mot.length() < 3 and mot.is_valid_int()):
+				mots[mot] = true
 		var tries := mots.keys()
 		tries.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
 		if not tries.is_empty():
@@ -237,7 +239,7 @@ static func preparer(arbre: SceneTree, image: Image, secrets: Dictionary) -> Dic
 	var chemin := ProjectSettings.globalize_path(dossier.path_join(nom))
 	var entrees := []
 	var remplaces := 0
-	var court := int(d.get("nom_court", 3))
+	var court := int(d.get("nom_court", 1))
 	var propre := nettoyer(String(d.get("lisez_moi", "")), secrets, court)  # tout ce qui part y passe
 	entrees.append(["LISEZ-MOI.txt", propre["texte"].to_utf8_buffer()])
 	propre = nettoyer(infos(arbre), secrets, court)

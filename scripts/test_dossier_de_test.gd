@@ -115,7 +115,7 @@ func _restes(texte: String, ceux_d_ici := true) -> PackedStringArray:
 			trouves.append(m)
 	var s := Signaler.secrets_du_pc()
 	for mot: String in s["noms"] + s["machines"] if ceux_d_ici else []:  # sans les écrire
-		if mot.strip_edges().length() >= 3 and RegEx.create_from_string("(?i)(?<![A-Za-z0-9])" + Signaler._echapper(mot.strip_edges()) + "(?![A-Za-z0-9])").search(texte) != null:
+		if mot.strip_edges() != "" and RegEx.create_from_string("(?i)(?<![A-Za-z0-9])" + Signaler._echapper(mot.strip_edges()) + "(?![A-Za-z0-9])").search(texte) != null:
 			trouves.append("(un vrai nom de ce PC)")
 	return trouves
 
@@ -290,6 +290,11 @@ func _le_nettoyage() -> void:
 		var propre := Signaler.nettoyer_avec(piege, motifs)
 		var restes := _restes(propre)
 		_verifier(restes.is_empty() and propre.contains("<"), "nettoyé : %s%s" % [propre.left(110), "" if restes.is_empty() else "  RESTE " + str(restes)])
+	# Un compte de deux lettres, une machine de deux signes : retirés aussi, comme mots entiers.
+	var courts := Signaler.motifs({"noms": ["Jo"], "machines": ["K7"]})
+	_verifier(Signaler.nettoyer_avec("Jo a joué, dit JO (jo@k7) sur K7 ; le jovial k78 reste", courts) == "<nom> a joué, dit <nom> (<nom>@<machine>) sur <machine> ; le jovial k78 reste",
+		"un compte de deux lettres et une machine de deux signes sont retirés, sans manger les mots")
+	_verifier(Signaler.motifs({"noms": ["J"]}).size() == Signaler.motifs({}).size() + 1 and Signaler.motifs({"noms": ["7"]}).size() == Signaler.motifs({}).size(), "une seule lettre aussi ; un chiffre seul, non")
 	var long := "res://assets/modeles/animaux/loup_gris/loup_gris.glb, coup de hache : 12 dégâts, élan paré, Molière"
 	_verifier(Signaler.nettoyer_avec(long, motifs) == long, "une ligne ordinaire ne change pas")
 
