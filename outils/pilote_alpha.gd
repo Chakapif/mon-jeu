@@ -1187,6 +1187,7 @@ func _prochain_pas(vers: Vector3) -> Vector3:
 		if detour != Vector3.INF:
 			_plan_suivi_a = _temps
 			return detour
+	vers = _sans_passer_la_crete(vers)
 	for nav: Node in get_nodes_in_group("navigations_ennemis"):
 		if nav.name == "NavigationEnnemis" and nav.has_method("chemin"):
 			var route: PackedVector3Array = nav.chemin(_joueur.global_position, vers)
@@ -1194,6 +1195,97 @@ func _prochain_pas(vers: Vector3) -> Vector3:
 				if Vector2(point.x - _joueur.global_position.x, point.z - _joueur.global_position.z).length() > 1.5:
 					return point
 	return vers
+
+
+# --- Contourner la montagne --------------------------------------------------------------------
+# Le chemin des ennemis va au plus court, par la crête s'il le faut ; le héros en court, décolle dans
+# la descente et tombe de vingt-cinq mètres : toute sa vie d'un coup (045526, traite 2 ; 046070). Un
+# joueur voit la montagne et prend la plaine : si le chemin grimpe, on essaie des détours de part et
+# d'autre et l'on garde le moins cher, en comptant ce qu'il faut monter.
+const MONTER_M := 12.0       # un chemin qui monte moins que ça est suivi tel quel
+const PRIX_DU_METRE := 8.0   # un mètre à monter vaut huit mètres de marche
+var _relais := Vector3.INF   # par où il passe d'abord
+var _relais_pour := Vector3.INF
+var _crete_vue_a := -100.0
+
+
+func _sans_passer_la_crete(vers: Vector3) -> Vector3:
+	if _traversee == "" or not _heros_la():
+		return vers
+	var ici := _joueur.global_position
+	if _relais != Vector3.INF:
+		if _relais_pour.distance_to(vers) > 25.0 or Vector2(_relais.x - ici.x, _relais.z - ici.z).length() < 15.0:
+			_relais = Vector3.INF  # il y est, ou il va ailleurs
+			_crete_vue_a = -100.0
+		else:
+			return _relais
+	if Vector2(vers.x - ici.x, vers.z - ici.z).length() < 80.0 or _temps - _crete_vue_a < 8.0:
+		return vers
+	_crete_vue_a = _temps
+	var direct := _prix_du_chemin(ici, vers)
+	if direct["monte"] <= maxf(MONTER_M, vers.y - ici.y + 4.0):
+		return vers
+	var axe := Vector3(vers.x - ici.x, 0.0, vers.z - ici.z)
+	var travers := axe.normalized().rotated(Vector3.UP, PI / 2.0)
+	var mieux: Dictionary = direct
+	for part: float in [0.3, 0.5, 0.7]:
+		for ecart: float in [-60.0, 60.0, -120.0, 120.0, -180.0, 180.0]:
+			var ou := _hauteur_de_la_terre(ici + axe * part + travers * ecart)
+			if ou == Vector3.INF:
+				continue
+			var aller := _prix_du_chemin(ici, ou)
+			if aller["prix"] >= mieux["prix"]:
+				continue
+			var suite := _prix_du_chemin(ou, vers)
+			if aller["prix"] + suite["prix"] < mieux["prix"]:
+				mieux = {"prix": aller["prix"] + suite["prix"], "monte": aller["monte"] + suite["monte"], "par": ou}
+	if not mieux.has("par") or mieux["prix"] > direct["prix"] * 0.85:
+		return vers
+	_relais = mieux["par"]
+	_relais_pour = vers
+	_noter("le chemin vers %s passe la crête (%d m à monter) : il contourne par %s (%d m à monter)" % [_arrondi(vers), roundi(direct["monte"]),
+		_arrondi(_relais), roundi(mieux["monte"])])
+	return _relais
+
+
+# Ce que coûte un chemin à pied : sa longueur, et huit fois ce qu'il monte. Le terrain est lu tous les 6 m.
+func _prix_du_chemin(de: Vector3, a: Vector3) -> Dictionary:
+	var rien := {"prix": INF, "monte": INF}
+	for nav: Node in get_nodes_in_group("navigations_ennemis"):
+		if nav.name != "NavigationEnnemis" or not nav.has_method("chemin"):
+			continue
+		var route: PackedVector3Array = nav.chemin(de, a)
+		if route.is_empty() or Vector2(route[-1].x - a.x, route[-1].z - a.z).length() > 12.0:
+			return rien
+		var long := 0.0
+		var monte := 0.0
+		var avant := de
+		var haut := de.y
+		for point in route:
+			var pas := maxi(1, ceili(Vector2(point.x - avant.x, point.z - avant.z).length() / 6.0))
+			for i in range(1, pas + 1):
+				var sol := _hauteur_de_la_terre(avant.lerp(point, float(i) / pas))
+				if sol != Vector3.INF:
+					monte += maxf(sol.y - haut, 0.0)
+					haut = sol.y
+			long += Vector2(point.x - avant.x, point.z - avant.z).length()
+			avant = point
+		return {"prix": long + monte * PRIX_DU_METRE, "monte": monte}
+	return rien
+
+
+# Le terrain sous ce point : ni toit, ni arbre, ni dôme. Vector3.INF s'il n'y en a pas.
+func _hauteur_de_la_terre(ou: Vector3) -> Vector3:
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	for essai in 8:
+		var rayon := PhysicsRayQueryParameters3D.create(Vector3(ou.x, 190.0, ou.z), Vector3(ou.x, -50.0, ou.z), 0xFFFFFFFF, exclus)
+		var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+		if touche.is_empty():
+			return Vector3.INF
+		if touche["collider"] is Node and "/Terrain/" in str((touche["collider"] as Node).get_path()):
+			return touche["position"]
+		exclus.append(touche["rid"])
+	return Vector3.INF
 
 
 ## L'enfant du village vide est sorti de sous la trappe : on ne retourne pas au village sans lui.

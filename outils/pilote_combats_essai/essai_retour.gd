@@ -18,6 +18,8 @@ func _jouer_l_histoire() -> void:
 		var sure := Node3D.new()
 		_scene.add_child(sure)
 		sure.global_position = _place_sure()
+		if ou.x > 0.0:
+			_miettes.clear()  # la seconde fois sans ses pas, comme une partie reprise loin de la cour
 		var depuis := _temps
 		var suivi := {"haut": -INF, "vie": 1.0, "fini": false}
 		var regarder := func() -> void:
