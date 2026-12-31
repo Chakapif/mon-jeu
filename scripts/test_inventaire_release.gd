@@ -57,7 +57,7 @@ func _tester_les_lignes(choses: Array) -> void:
 		if not etat in ETATS:
 			fautes.append("%s : état inconnu « %s »" % [id, etat])
 		var quete := str(chose.get("quete", ""))
-		if quete != "" and Recit.par_numero(int(quete)).is_empty():
+		if quete != "" and Recit.trouver(quete.trim_suffix(".0")).is_empty():
 			fautes.append("%s : la quête %s n'existe pas" % [id, quete])
 		if etat == "dans l'histoire" and quete == "":
 			fautes.append("%s : dans l'histoire, sans quête" % id)

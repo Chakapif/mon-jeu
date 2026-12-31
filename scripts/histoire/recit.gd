@@ -3,7 +3,8 @@ extends RefCounted
 ## recit.gd — Les fiches de l'histoire, lues dans les données
 ## =============================================================================
 ## Une quête par fichier : scripts/bdd/data/essai/histoire/NN_nom.json (NN : son
-## numéro, deux chiffres). personnages.json : qui est qui, et ce que chacun dit
+## numéro, deux chiffres), ou NNb_nom.json : une quête glissée après la NN, sans renuméroter
+## les suivantes (« 10 bis »). personnages.json : qui est qui, et ce que chacun dit
 ## selon la mémoire du monde. Mode d'emploi : LISEZMOI.md du même dossier.
 ## Rien ici ne change la partie : on lit, on vérifie, on rend.
 
@@ -15,12 +16,14 @@ const EVENEMENTS := ["ennemi_mort", "lieu_gagne", "garm_vaincu", "dragon_tue", "
 	"carte_ouverte", "siege_tenu"]
 const TYPES := ["aller", "parler", "tenir", "battre", "porter", "choisir", "quete", "script", "attendre"]
 
+const SUITES := {"b": "bis", "c": "ter"}
+
 static var _quetes: Array = []
 static var _personnages := {}
 static var _dossier_lu := ""
 
 
-## Les quêtes, rangées par numéro. [param dossier] : un autre dossier (tests).
+## Les quêtes, rangées dans l'ordre où elles se jouent (« rang » : le numéro, puis la lettre). [param dossier] : un autre dossier (tests).
 static func quetes(dossier := DOSSIER) -> Array:
 	_lire(dossier)
 	return _quetes
@@ -33,11 +36,32 @@ static func quete(id: String, dossier := DOSSIER) -> Dictionary:
 	return {}
 
 
+## La quête [param numero] ; celle qui a une lettre n'est pas la sienne : voir trouver().
 static func par_numero(numero: int, dossier := DOSSIER) -> Dictionary:
+	return trouver(str(numero), dossier)
+
+
+## La quête que nomme [param dite] : « 10 », « 10b » ou « 10 bis » ; {} si elle n'existe pas.
+static func trouver(dite: String, dossier := DOSSIER) -> Dictionary:
 	for fiche: Dictionary in quetes(dossier):
-		if int(fiche["numero"]) == numero:
+		if dite.strip_edges().to_lower() in ["%d%s" % [fiche["numero"], fiche["suite"]], dite_de(fiche)]:
 			return fiche
 	return {}
+
+
+## Son numéro tel qu'on le dit : « 10 », « 10 bis ». Pour l'écran et le journal.
+static func dite_de(fiche: Dictionary) -> String:
+	var suite := str(fiche.get("suite", ""))
+	return str(int(fiche.get("numero", 0))) + (" " + str(SUITES.get(suite, suite)) if suite != "" else "")
+
+
+## La quête juste avant [param fiche], {} pour la première.
+static func precedente(fiche: Dictionary, dossier := DOSSIER) -> Dictionary:
+	var avant := {}
+	for autre: Dictionary in quetes(dossier):
+		if autre["rang"] < fiche["rang"]:
+			avant = autre
+	return avant
 
 
 ## {"maelle": {"pnj": "pnj_villageoise", "nom": "Maëlle", "repliques": [...]}, ...}
@@ -93,9 +117,9 @@ static func fautes(dossier := DOSSIER) -> Array[String]:
 		for champ in ["titre", "lieu", "etapes", "passe"]:
 			if not fiche.has(champ):
 				resultat.append("%s : il manque « %s »" % [ou, champ])
-		if numeros.has(fiche["numero"]):
-			resultat.append("%s : numéro %d déjà pris" % [ou, fiche["numero"]])
-		numeros[fiche["numero"]] = true
+		if numeros.has(fiche["rang"]):
+			resultat.append("%s : numéro %s déjà pris" % [ou, dite_de(fiche)])
+		numeros[fiche["rang"]] = true
 		for decor: Variant in fiche.get("decor", []):
 			var chemin := str(decor.get("scene", decor.get("script", ""))) if decor is Dictionary else ""
 			if not ResourceLoader.exists(chemin):
@@ -169,17 +193,21 @@ static func _lire(dossier: String) -> void:
 				_personnages[qui] = lu[qui]
 	var fichiers := Array(DirAccess.get_files_at(dossier))
 	fichiers.sort()
+	var nom := RegEx.create_from_string("^(\\d\\d)([b-z]?)_.*\\.json$")
 	for fichier: String in fichiers:
-		if fichier.get_extension() != "json" or not fichier.substr(0, 2).is_valid_int() or fichier.substr(2, 1) != "_":
+		var lu_du_nom := nom.search(fichier)
+		if lu_du_nom == null:
 			continue
 		var fiche: Variant = _json(dossier.path_join(fichier))
 		if not fiche is Dictionary:
 			push_warning("recit.gd : fiche illisible : %s" % fichier)
 			continue
 		fiche["id"] = str(fiche.get("id", fichier.get_basename()))
-		fiche["numero"] = int(fiche.get("numero", int(fichier.substr(0, 2))))
+		fiche["numero"] = int(fiche.get("numero", int(lu_du_nom.get_string(1))))
+		fiche["suite"] = lu_du_nom.get_string(2)
+		fiche["rang"] = "%03d%s" % [fiche["numero"], fiche["suite"]]
 		_quetes.append(fiche)
-	_quetes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["numero"] < b["numero"])
+	_quetes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rang"] < b["rang"])
 
 
 static func _json(chemin: String) -> Variant:

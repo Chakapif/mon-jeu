@@ -75,6 +75,12 @@
 					"trace": "\\[histoire\\] quête 10 finie"
 				},
 				{
+					"id": "histoire_10b",
+					"texte": "Quête 10 bis : Les sept feux, de la fourche à la porte de guerre",
+					"commande": "/histoire 10b",
+					"trace": "\\[histoire\\] quête 10 bis finie"
+				},
+				{
 					"id": "histoire_11",
 					"texte": "Quête 11 : La nuit du grand siège, la gorge",
 					"commande": "/histoire 11",

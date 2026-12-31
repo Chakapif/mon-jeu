@@ -1,0 +1,203 @@
+{
+	"_etat": "jouable : les sept feux d'alarme (scripts/lieux/feux/), entre les dix vagues et la nuit du grand siège. les_feux.gd regarde les bûchers eux-mêmes : le premier à la torche, le deuxième tenu par ses deux gardes, le sixième au bois mouillé ; les autres répondent seuls. Puis le repli jusqu'à la porte de guerre, venu de la quête 10. Rien ne change dans les feux, leurs gardes, ni la charge de l'aube, qui n'en dépend pas. Le « b » du nom de fichier la range après la 10 sans renuméroter (recit.gd). Choix provisoires : la place, les phrases, la pièce.",
+	"titre": "Les sept feux",
+	"acte": 2,
+	"lieu": "de la fourche du départ à la porte de guerre",
+	"niveau": 27,
+	"phrases": [
+		{
+			"qui": "roland",
+			"texte": "Il y a sept feux d'alarme. Personne ne les a allumés.",
+			"voix": ""
+		},
+		{
+			"qui": "roland",
+			"texte": "Va. Je mène le roi à la porte de guerre.",
+			"voix": ""
+		}
+	],
+	"etapes": [
+		{
+			"id": "torche",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/les_feux.gd",
+			"trace": "\\[histoire\\] passage : feu 1 pris",
+			"exemple": "[histoire] passage : feu 1 pris",
+			"journal": "Prends une torche au brasero de la fourche. Allume le premier feu.",
+			"reglages": {
+				"feu": 1,
+				"eteints": [
+					{
+						"qui": "",
+						"texte": "La pluie a noyé les bûchers.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases": [],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le bois prend. On le verra de loin. Eux aussi.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-34.5,
+				0,
+				154
+			],
+			"ou": "au brasero, à la fourche du départ"
+		},
+		{
+			"id": "colline",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/les_feux.gd",
+			"trace": "\\[histoire\\] passage : feu 2 pris",
+			"exemple": "[histoire] passage : feu 2 pris",
+			"journal": "Porte le feu au bûcher de la colline. Il est gardé.",
+			"reglages": {
+				"feu": 2
+			},
+			"phrases": [],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Un feu répond, sur la grande tour. Puis un autre, plus loin.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				40,
+				0,
+				72
+			],
+			"ou": "en haut de la colline, au bûcher gardé"
+		},
+		{
+			"id": "carrefour",
+			"type": "script",
+			"script": "res://scripts/histoire_acte2b/les_feux.gd",
+			"trace": "\\[histoire\\] passage : feu 6 pris",
+			"exemple": "[histoire] passage : feu 6 pris",
+			"journal": "Un feu ne répond pas, au carrefour. Porte-lui la torche.",
+			"reglages": {
+				"feu": 6
+			},
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "La chaîne s'arrête avant la porte de guerre. Le bois a pris l'eau.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le dernier feu prend à son tour.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Personne ne sait si quelqu'un regarde.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-52,
+				0,
+				-148
+			],
+			"ou": "au carrefour, devant la porte de guerre"
+		},
+		{
+			"id": "repli",
+			"type": "aller",
+			"trace": "\\[histoire\\] passage : repli|\\[siège\\] départ vers la gorge",
+			"exemple": "[histoire] passage : repli",
+			"journal": "Replie-toi jusqu'à la porte de guerre, sur la route de la gorge.",
+			"phrases": [
+				{
+					"qui": "",
+					"texte": "Derrière, le mur des noms brûle. On ne se retourne pas.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Le roi marche. Il ne demande pas où.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "L'enfant est avec moi.",
+					"voix": "",
+					"si": {
+						"sauve:enfant": true
+					}
+				}
+			],
+			"lieu": [
+				-75.0,
+				0.0,
+				-203.0
+			],
+			"rayon_m": 15.0,
+			"ou": "à la porte de guerre, sur la route de la gorge"
+		}
+	],
+	"memoire": {
+		"fait:feux_allumes": true
+	},
+	"donne": {
+		"emplacement": "epaules",
+		"rarete": "rare"
+	},
+	"passe": "Sept feux, de la fourche à la porte de guerre. Le château brûlait derrière.",
+	"a_tester": {
+		"lieu": [
+			-32,
+			0.5,
+			156
+		],
+		"remettre": [
+			"/lieu feux veille"
+		]
+	},
+	"repliques": {
+		"roland": [
+			{
+				"qui": "roland",
+				"texte": "Les feux d'abord. La gorge ensuite.",
+				"voix": ""
+			}
+		],
+		"maelle": [
+			{
+				"qui": "maelle",
+				"texte": "On les allumait déjà, avant. Quelqu'un venait, parfois.",
+				"voix": ""
+			}
+		],
+		"isaure": [
+			{
+				"qui": "isaure",
+				"texte": "J'ai pris ce que je pouvais porter.",
+				"voix": ""
+			}
+		],
+		"thibault": [
+			{
+				"qui": "thibault",
+				"texte": "Le mur ne tient plus. Fais vite.",
+				"voix": ""
+			}
+		],
+		"gaspard": [
+			{
+				"qui": "gaspard",
+				"texte": "Je pars avec les autres. Je crois.",
+				"voix": ""
+			}
+		]
+	}
+}
