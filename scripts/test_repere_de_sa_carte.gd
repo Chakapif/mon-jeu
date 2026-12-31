@@ -62,6 +62,7 @@ func _verifier(condition: bool, texte: String) -> void:
 func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	await _toutes_les_etapes()
+	await _par_la_porte_de_guerre()
 	await _le_vrai_siege()
 	_verifier(_nb >= 12, "tout a été vérifié : %d" % _nb)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -77,6 +78,43 @@ func _de_travers(ecran: Node) -> String:
 	if but == null and regle.search(ou) == null:
 		return ""
 	return "%s : %s, « %s »" % [ecran._histoire.deroulement.cle_de_l_etape(), but.global_position if but != null else "sans repère", ou]
+
+
+# La montagne entre le héros et le but : la porte de guerre d'abord, et l'objectif le dit.
+func _par_la_porte_de_guerre() -> void:
+	print("\n-- De l'autre côté de la montagne --")
+	var carte := Node3D.new()
+	root.add_child(carte)
+	current_scene = carte
+	var heros := Node3D.new()
+	heros.add_to_group("joueur")
+	carte.add_child(heros)
+	var modele := GDScript.new()
+	modele.source_code = "extends Node3D\nvar _porte := Vector2(-75.0, -203.0)\nfunc chez_lui(point: Vector3) -> bool:\n\treturn point.z < _porte.y\n"
+	modele.reload()
+	var pays: Node3D = modele.new()
+	pays.add_to_group(&"pays_voisins")
+	carte.add_child(pays)
+	var histoire := FausseHistoire.new()
+	root.add_child(histoire)
+	var ecran := EcranHistoire.new()
+	histoire.add_child(ecran)
+	await process_frame
+	ecran.set_process(false)
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	sauvegarde.carte = "essai"
+	for cas: Array in [["12", 0, Vector3(105.0, 0.0, -365.0), true], ["12", 0, Vector3(-75.0, 0.0, -190.0), false], ["11", 0, Vector3(66.0, 0.0, -8.0), true],
+			["11", 1, Vector3(-75.0, 0.0, -320.0), false]]:
+		histoire.deroulement.fiche = Recit.trouver(cas[0])
+		histoire.deroulement.numero = cas[1]
+		heros.global_position = cas[2]
+		ecran._poser_le_but()
+		var but: Vector3 = ecran._but.global_position
+		var a_la_porte := Vector2(but.x + 75.0, but.z + 203.0).length() < 1.0
+		_verifier(a_la_porte == cas[3] and ("porte de guerre" in ecran.endroit().to_lower()) == cas[3],
+			"quête %s, étape %d, de %s : %s (« %s »)" % [cas[0], cas[1], cas[2], "la porte d'abord" if cas[3] else "le but lui-même", ecran.endroit()])
+	histoire.free()
+	carte.free()
 
 
 func _toutes_les_etapes() -> void:
