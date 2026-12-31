@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**137 choses : 58 sur le chemin de l'histoire, 50 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**142 choses : 59 sur le chemin de l'histoire, 51 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -31,7 +31,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
-| La forteresse : cour, marché, mur des noms | 2 | dans l'histoire | par la quête 2 |  |
+| La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros |  | à mettre dans l'histoire | à pied |  |
 | La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
 | Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
@@ -51,7 +51,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'arène d'Aldric, le montreur de bêtes | 7 | dans l'histoire | par la quête 7 |  |
 | Les ruines sous la neige | 8 | dans l'histoire | par la quête 8 |  |
 | Le tumulus | 9 | dans l'histoire | par la quête 9 |  |
-| Le lac de Cethiel | 13 | dans l'histoire | par la quête 13 |  |
+| Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
 | Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
 | La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
@@ -83,7 +83,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Vorndrak, en plein ciel | 14 | dans l'histoire | par la quête 14 |  |
 | Cethiel et Vorndrak ensemble |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les heures environ. |  |
-| Les six gardiens des îles (ogre, yéti, élémentaire, géant, cerf, fléau) | 16 | dans l'histoire | par la quête 16 |  |
+| Les gardiens des îles (la tisseuse, le fléau, le cerf, la brute, le passeur, l'ossuaire ; l'ogre, le yéti, l'élémentaire, le géant) | 16 | dans l'histoire | par la quête 16 |  |
 | Le Griffon (monde de l'air) | 16 | dans l'histoire | par la quête 16 |  |
 | Le Kraken (monde de l'eau) | 16 | dans l'histoire | par la quête 16 |  |
 | Le Phénix (monde du feu) | 16 | dans l'histoire | par la quête 16 |  |
@@ -101,6 +101,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Les habitants : Maëlle, Gaspard, Isaure, Thibault, Roland, Mélusine, Aldric, Barnabé le chauffeur |  | partout | dès la partie neuve |  |
+| La réputation auprès des habitants |  | à vérifier | dès la partie neuve — reputation.json et sa barre existent ; aucun système allumé ne la nomme : à vérifier. |  |
 
 ## Bêtes et ennemis
 
@@ -128,6 +129,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le Sicaire (plaies, mille coupures) |  | partout | en gagnant des niveaux (talents, N) |  |
 | Le Tisseombre et la forme du Vide |  | partout | en gagnant des niveaux (talents, N) |  |
 | Les talents pour tous |  | partout | en gagnant des niveaux (talents, N) |  |
+| Les titres légendaires | 17 — le premier se gagne au combat final | dans l'histoire | par la quête 17 |  |
 | Des sorts du catalogue qu'aucun talent ne débloque (tir rapide, bond, charge, soin, téléportation…) |  | à vérifier | **rien n'y mène** — Dans capacites.json ; d'anciennes classes ou des ennemis ? À vérifier. |  |
 | L'esquive parfaite, la parade au bouclier |  | partout | dès la partie neuve |  |
 | Les bombes et objets à lancer |  | à mettre dans l'histoire | chez un marchand |  |
@@ -205,6 +207,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Les musiques (exploration, forêt, rivière, combat) et les sons provisoires |  | partout | dès la partie neuve |  |
+| Le bouton « Quel est ce bruit ? » |  | partout | dès la partie neuve |  |
 
 ## Hors de la release
 
@@ -212,6 +215,8 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | Jeanzantest |  | hors de la release | pas dans la release — Carte d'essai des styles : cachée de l'accueil dans la version des testeurs. |  |
 | Le banc, la démonstration des zones, les gestes d'essai, le panneau « À tester » |  | outil d'essai | pas dans la release — Nos outils d'essai. |  |
+| Le butin sans hasard, et les marchands à stock fixe |  | à réunir | pas dans la release — Sur une branche de réunion (3af0b3842), pas dans main. |  |
+| Les premiers pas, dans le panneau « À tester » |  | outil d'essai | dès la partie neuve |  |
 
 ## Ce qui était rangé pour l'alpha
 

@@ -113,6 +113,10 @@ def chercher():
     ajouter("musique", sorted({p.split("/")[2] for p in fichiers_suivis("assets/musiques") if p.count("/") >= 3}))
     quetes = lire(os.path.join(DATA, "essai", "quetes.json"))
     ajouter("quete_catalogue", ids(quetes if isinstance(quetes, list) else quetes.get("quetes", [])))
+    gardiens = lire(os.path.join(DATA, "gardiens_realistes.json")).get("gardiens", {})
+    ajouter("gardien", cles(gardiens))
+    ajouter("titre", ids(lire(os.path.join(DATA, "titres.json")).get("titres", [])))
+    ajouter("fenetre", [n[len("fenetre_"):] for n in basenames("scripts/fenetre_*.gd")])
     ajouter("histoire", [n for n in basenames("scripts/bdd/data/essai/histoire/*.json") if n[:2].isdigit()])
     return trouve
 
