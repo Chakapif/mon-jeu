@@ -107,7 +107,9 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	var ferme := _angle(coffre)
 	_verifier(not coffre.est_ouvert() and ferme > -40.0, "fermé, à %.0f degrés" % ferme)
 	# Sac plein : il s'ouvre, et garde son butin.
-	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
+	# Sans hasard, la hache prend la place du premier objet, et ce qu'il note une fois pris.
+	var note: Dictionary = {GainsFixes.GAIN: coffre.butin[GainsFixes.GAIN]} if coffre.butin.has(GainsFixes.GAIN) else {}
+	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}.merged(note)
 	var bourrage := []
 	for objet: String in Catalogue._objets:
 		while _donnees.inventaire.peut_recevoir(objet, 1) and bourrage.size() < 4000:

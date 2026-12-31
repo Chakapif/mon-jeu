@@ -90,6 +90,11 @@ static func pris(joueur: Node, butin: Dictionary) -> void:
 		return
 	joueur.gains_fixes.append(cle)
 	_noter(joueur, "gagné une fois par ce héros, ramassé : %s (%s)" % [cle, decrire([butin])])
+	# Tout est pris : la source entière est notée, lisible même sans les réglages (l'accueil).
+	var source := cle.get_slice("#", 0)
+	if deja(joueur, source) and not joueur.gains_fixes.has(source):
+		joueur.gains_fixes.append(source)
+		_noter(joueur, "gagné une fois par ce héros : %s, tout est pris" % source)
 
 
 ## Note [param source] comme gagnée par ce héros.
