@@ -286,7 +286,8 @@ func _fiches_d_essai(dossier: String) -> Array[String]:
 		if nom.ends_with(".json"):
 			liste.append(dossier.path_join(nom))
 	for sous: String in DirAccess.get_directories_at(dossier):
-		liste.append_array(_fiches_d_essai(dossier.path_join(sous)))
+		if sous != "jeanzantest":  # la carte du game designer : ses textes sont à lui
+			liste.append_array(_fiches_d_essai(dossier.path_join(sous)))
 	return liste
 
 
