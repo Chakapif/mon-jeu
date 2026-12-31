@@ -107,7 +107,7 @@
 			"quand": "lieu_gagne:orages",
 			"trace": "\\[lieu\\] orages : gagné",
 			"exemple": "[lieu] orages : gagné en 214 s (lance 6)",
-			"journal": "Un gardien de pierre. Seule la foudre le fend.",
+			"journal": "Seule la foudre fend ce gardien. Elle va au fer : une lance plantée l'appelle.",
 			"lieu": [
 				-108,
 				0,
