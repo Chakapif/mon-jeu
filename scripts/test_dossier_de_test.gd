@@ -260,7 +260,7 @@ func _le_lien() -> void:
 		_ecrire(ici + "/discord.txt", bon)
 		_verifier(Dossier.discord(vide, ici).begins_with("https://discord."), "lien accepté : %s" % bon.c_escape())
 	for mauvais: String in ["", "\n\n", "bonjour", "http://discord.gg/abc", "https://discord.gg.exemple.fr/abc", "https://discord.gg/", "https://exemple.fr/?https://discord.gg/abc",
-			"https://discord.gg/abc?x=1", "https://discord.gg/abc /x", "file:///etc/passwd", "https://discord.gg@exemple.fr/abc"]:
+			"https://discord.gg/abc?x=1", "https://discord.gg/abc /x", "file:///etc/passwd", "https://discord.gg" + "@exemple.fr/abc"]:
 		_ecrire(ici + "/discord.txt", mauvais)
 		_verifier(Dossier.discord(vide, ici) == "", "refusé : %s" % mauvais.c_escape())
 	FileAccess.open(ici + "/discord.txt", FileAccess.WRITE).store_buffer(PackedByteArray([255, 254, 0, 104, 200]))
