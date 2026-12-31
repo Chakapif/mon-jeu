@@ -21,6 +21,7 @@ var cible: Node3D = null
 var rester := false        # vrai : il ne marche pas vers elle (le bord d'une tour)
 var _debut := 0.0
 var _w := false
+var _tenues := {}          # touche -> tenue
 var _clic_a := -100.0
 var _un_a := -100.0
 var _clics := 0
@@ -115,15 +116,36 @@ func chiffres(p) -> String:
 
 
 func tenir(p, touche: Key, oui: bool) -> void:
+	if bool(_tenues.get(touche, false)) == oui:
+		return
+	_tenues[touche] = oui
 	if touche == KEY_W:
-		if oui == _w:
-			return
 		_w = oui
 	p._touche(touche, oui)
 
 
+## Marcher dans [param direction] (à plat) sans tourner : W, S, Q et E, seuls ou deux à deux,
+## selon le cap du héros (huit directions, comme au clavier). Nulle : tout lâché.
+func aller_dans(p, direction: Vector3) -> void:
+	var plat := Vector2(direction.x, direction.z)
+	if plat.length() < 0.05:
+		for k: Key in [KEY_W, KEY_S, KEY_Q, KEY_E]:
+			tenir(p, k, false)
+		return
+	var cap: float = float(p._joueur.get("cap"))
+	var devant := Vector2(sin(cap), cos(cap))
+	var droite := Vector2(-cos(cap), sin(cap))  # devant × haut (player.gd, direction_demandee)
+	var av := plat.normalized().dot(devant)
+	var co := plat.normalized().dot(droite)
+	tenir(p, KEY_W, av > 0.38)
+	tenir(p, KEY_S, av < -0.38)
+	tenir(p, KEY_E, co > 0.38)
+	tenir(p, KEY_Q, co < -0.38)
+
+
 func lacher(p) -> void:
-	tenir(p, KEY_W, false)
+	for k: Key in [KEY_W, KEY_S, KEY_Q, KEY_E]:
+		tenir(p, k, false)
 	p._lacher_les_pivots()
 
 
