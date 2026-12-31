@@ -19,7 +19,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const DEHORS := Vector3(-20.0, 1.0, -60.0)   # à 128 m du lac, loin du château
 const COUR := Vector3(90.0, 1.0, 0.0)
-const EGLISE := Vector3(61.6, 1.0, -168.1)   # au fond, sous la lampe
+const EGLISE := Vector3(58.0, 5.4, -170.0)   # au milieu de la nef
 const PARTIES := ["zone", "loin", "chateau", "rouverte", "toit", "fuite", "gardien"]
 
 var _attaques_de_lui := 0
@@ -233,11 +233,17 @@ func _fuite() -> void:
 	_corps.tourner(angle_difference(_corps.cap, atan2(-1.0, 1.0)))
 	Input.action_press("avancer")
 	var depart := _corps.global_position
+	var courus := 0.0
 	for i in 20:
+		var avant := _corps.global_position
 		await _secondes(1.0)
+		var pas := _a_plat(avant, _corps.global_position)
+		courus += pas
+		if pas < 3.0:  # un arbre, un rocher : il tourne
+			_corps.tourner(PI / 2.0)
 		loin = maxf(loin, _a_plat(_lui(), _corps.global_position))
 	Input.action_release("avancer")
-	_verifier(_a_plat(depart, _corps.global_position) > 60.0 and loin < 60.0, "à pied, %.0f m courus : jamais à plus de %.0f m" % [_a_plat(depart, _corps.global_position), loin])
+	_verifier(courus > 80.0 and loin < 60.0, "à pied, %.0f m courus : jamais à plus de %.0f m" % [courus, loin])
 	loin = 0.0
 	for i in 60 * 12:  # vingt mètres par seconde, à quarante mètres du sol
 		_corps.global_position = depart + Vector3(-i / 3.0 * 0.6, 40.0, i / 3.0 * 0.8)
