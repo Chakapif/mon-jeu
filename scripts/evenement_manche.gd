@@ -1237,7 +1237,11 @@ func _avancer_le_cycle() -> void:
 	_retenir_le_boss()
 	var arrive := _corps_du_boss()
 	if arrive != null and not _est_mort(boss) and arrive.get_meta("vie_reglee", 0.0) != _part_du_duel():
+		# Réglée une première fois avant que le duel soit là : elle garde la part qu'on vient de lui rendre.
+		var part: float = float(arrive.personnage.obtenir_pv()) / arrive.pv_max if arrive.has_meta("vie_reglee") else 1.0
 		_regler_la_vie(arrive)
+		if part < 1.0:
+			arrive.personnage.definir_pv(maxi(roundi(arrive.pv_max * part), 1))
 	# À chaque image : la barrière peut avoir été posée par la scène, et le
 	# tremplin n'apparaître qu'après les îles.
 	_preparer_le_tremplin(true)

@@ -52,6 +52,13 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# test_horloge_du_monde.gd fige les ennemis de la carte à l'ouverture, Cethiel comprise : elle doit se battre.
+func _ouvrir(carte := "essai") -> void:
+	await super(carte)
+	for boss: Node in get_nodes_in_group("boss"):
+		boss.process_mode = Node.PROCESS_MODE_INHERIT
+
+
 # Sur le vrai sol : posé trop bas, il passerait sous la carte et reviendrait au départ.
 func _placer(ou: Vector3) -> void:
 	var y: Variant = PlaceDeCombat.terrain(current_scene, Vector3(ou.x, 60.0, ou.z)) if ou == DEHORS else null
