@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 13
 ## =============================================================================
-##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 [acc=4]
+##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 (ou 10b) [acc=4]
 ##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
 ##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
 ## Il trouve des pannes ; il ne prouve jamais que la quête marche.
@@ -39,17 +39,21 @@ const PARTIE := "user://essai_pilote_combats.json"
 ## Les étapes de combat de chaque quête (le reste est passé par /histoire_passer).
 ## Par quête : son identifiant, son module, et l'étape où l'essai s'arrête gagné ("" : la quête
 ## finie). Les étapes que le module ne sait pas (debut() rend faux) passent par /histoire_passer.
+## Par quête (son identifiant) : l'étape où l'essai s'arrête gagné ("" : la quête finie). Le
+## module est res://outils/pilote_combats/<identifiant>.gd, comme pour le pilote de l'alpha.
 const ESSAIS := {
-	10: {"quete": "10_les_dix_vagues", "module": "res://outils/pilote_combats/10_les_dix_vagues.gd", "fin": "10_les_dix_vagues/noms"},
-	11: {"quete": "11_la_nuit_du_grand_siege", "module": "res://outils/pilote_combats/11_la_nuit_du_grand_siege.gd", "fin": ""},
-	12: {"quete": "12_le_visiteur", "module": "res://outils/pilote_combats/12_le_visiteur.gd", "fin": ""},
-	13: {"quete": "13_la_dame_du_lac", "module": "res://outils/pilote_combats/13_la_dame_du_lac.gd", "fin": ""},
+	"10_les_dix_vagues": "10_les_dix_vagues/noms",
+	"10b_les_sept_feux": "",
+	"11_la_nuit_du_grand_siege": "",
+	"12_le_visiteur": "",
+	"13_la_dame_du_lac": "",
 }
 const ESSAI_MAX_S := 4000.0
 const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
 
 var _acc := 4
-var _quete := 13
+var _quete := "13"          # comme on la dit : « 10 », « 10b »
+var _fiche := {}
 var _chemin_journal := ""
 var _journal: FileAccess
 var _oreille := Oreille.new()
@@ -92,7 +96,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	for mot: String in OS.get_cmdline_user_args():
 		if mot.begins_with("quete="):
-			_quete = int(mot.substr(6))
+			_quete = mot.substr(6)
 		elif mot.begins_with("acc="):
 			_acc = maxi(1, int(mot.substr(4)))
 		elif mot == "charger":
@@ -102,20 +106,22 @@ func _lancer() -> void:
 		elif mot.begins_with("journal="):
 			_chemin_journal = mot.substr(8)
 	if _chemin_journal == "":
-		_chemin_journal = "res://essai_pilote_q%02d.txt" % _quete
+		_chemin_journal = "res://essai_pilote_q%s.txt" % _quete
 	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
 	OS.add_logger(_oreille)
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _ecrire("jeu", texte))
 	if _charger_seulement:
 		_charger()
 		return
-	if not ESSAIS.has(_quete):
-		_finir("PILOTE", "aucun module pour la quête %d (connues : %s)" % [_quete, ESSAIS.keys()])
+	_fiche = Recit.trouver(_quete)
+	var id := str(_fiche.get("id", ""))
+	if not ESSAIS.has(id):
+		_finir("PILOTE", "aucun module pour la quête « %s » (connues : %s)" % [_quete, ESSAIS.keys()])
 		return
-	var essai: Dictionary = ESSAIS[_quete]
-	_dire("=== Essai ciblé, quête %d : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
-	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes 1 à %d au niveau de début de chacune, mises ; talents placés par l'écran N ; aucune potion" % [PARTIE, _quete - 1])
-	_dire("COMMANDES : /histoire %d (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
+	var essai := {"quete": id, "module": "res://outils/pilote_combats/%s.gd" % id, "fin": ESSAIS[id]}
+	_dire("=== Essai ciblé, quête %s : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
+	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; aucune potion" % PARTIE)
+	_dire("COMMANDES : /histoire %s (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
 	_dire("ARRÊT : %s, héros mort, une étape que le module laisse telle quelle, ou %d s de jeu" % [
 		"l'étape " + essai["fin"] if essai["fin"] != "" else "la quête finie", roundi(ESSAI_MAX_S)])
 	Engine.physics_ticks_per_second = 60 * _acc
@@ -143,7 +149,7 @@ func _lancer() -> void:
 		_finir("JEU", "pas de système histoire sur la carte d'essai")
 		return
 	_fabriquer(histoire.deroulement)
-	_dire("commande : %s" % Commandes.executer("/histoire %d" % _quete))
+	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
 	await _attendre(2.0)
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
@@ -351,10 +357,10 @@ func _fabriquer(der) -> void:
 	var arbalete := Butin.cle("arbalete", "commun", 1)
 	joueur.inventaire.ajouter(arbalete, 1)
 	_dire("fabriqué : arbalète %s, mise : %s" % [arbalete, joueur.equiper("arme", arbalete)])
-	for numero in range(1, _quete):
-		var fiche := Recit.par_numero(numero, der.dossier)
-		if fiche.is_empty():
+	for fiche: Dictionary in Recit.quetes(der.dossier):
+		if fiche["rang"] >= _fiche["rang"]:
 			continue
+		var numero := Recit.dite_de(fiche)
 		var niveau := int(fiche.get("niveau", 1))
 		if personnage.obtenir_niveau() < niveau:
 			personnage.gagner_niveaux(niveau - personnage.obtenir_niveau())
@@ -373,7 +379,7 @@ func _fabriquer(der) -> void:
 			var mise := false
 			if nouvelle != "":
 				mise = joueur.equiper(str(don.get("emplacement", Catalogue.obtenir_objet(Butin.objet_possede(nouvelle)["id"]).get("emplacement", ""))), nouvelle)
-			_dire("fabriqué : quête %d, niveau %d, %s %s → %s%s" % [numero, niveau, don.get("emplacement", don.get("objet", "")),
+			_dire("fabriqué : quête %s, niveau %d, %s %s → %s%s" % [numero, niveau, don.get("emplacement", don.get("objet", "")),
 				don.get("rarete", ""), nouvelle if donnee else "PAS donnée", ", mise" if mise else ", pas mise"])
 	personnage.restaurer_tout()
 
@@ -399,12 +405,12 @@ func _verifier_les_erreurs() -> bool:
 
 func _tableau(etat: String, secondes: float, morts: int) -> void:
 	var version := _commit if _commit != "" else "?"
-	_dire("TABLEAU | %d | arbalète | essai ciblé : %s | %s | %d s de jeu | %d morts" % [_quete, etat, version, roundi(secondes), morts])
+	_dire("TABLEAU | %s | arbalète | essai ciblé : %s | %s | %d s de jeu | %d morts" % [str(_fiche.get("id", _quete)), etat, version, roundi(secondes), morts])
 
 
 func _finir(genre: String, pourquoi: String) -> void:
 	if genre != "":
-		_dire("ARRÊT | quête %d | %s | %s" % [_quete, genre, pourquoi])
+		_dire("ARRÊT | %s | %s | %s" % [str(_fiche.get("id", _quete)), genre, pourquoi])
 		if pourquoi.begins_with("SCRIPT ERROR"):
 			_dire("ECHEC : " + pourquoi)
 		_tableau("bloqué : " + pourquoi.left(120), _temps, 0)
