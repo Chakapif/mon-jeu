@@ -381,6 +381,7 @@ func _batir_la_rampe() -> void:
 		if t * hauteur < 1.1:
 			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), hauteur / vues / 2.0 + 0.03)
 	_batir_le_dessus(corps, depart, fin, R, float(fiche["largeur_m"]), k)
+	_combler_le_dessous(corps, depart, R, float(fiche["largeur_m"]), k)
 	# En haut, un palier plat au niveau de la dalle du sommet : on y passe de la rampe sans
 	# buter, puis on va droit vers le foyer.
 	var palier := Vector3(float(fiche["largeur_m"]) + 1.0, 0.3, 2.4)
@@ -500,6 +501,27 @@ func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
 		var ou := Transform3D(Basis(Vector3.UP, -m), Vector3(cos(m), 0.0, sin(m)) * (dalle - 0.12) + Vector3.UP * (hauteur + 0.45))
 		_bloc_oriente(corps, Vector3(0.24, 0.9, longueur), ou, _pierre, true, _modele == null)  # le modèle a ses créneaux
 		c = d
+
+
+# Là où l'on ne tient pas debout sous la rampe, de la pierre pleine jusqu'au sol. Le dessous est à
+# 1,7 m du sol un peu plus d'un quart de tour après le départ : la taille du héros. Il y entrait en
+# marchant et n'en sortait plus, ni en sautant ni au dash. Plus haut que DEBOUT_M, on passe dessous.
+const DEBOUT_M := 2.2
+
+
+func _combler_le_dessous(corps: StaticBody3D, depart: float, R: float, largeur: float, monte: float) -> void:
+	var a := depart + 0.6 / monte  # plus bas, le socle est déjà plein
+	var jusqu_a := depart + (DEBOUT_M + 0.3) / monte  # 0,3 m : l'épaisseur de la bande (_batir_le_dessus)
+	while a < jusqu_a - 0.0001:
+		var b := minf(a + deg_to_rad(6.0), jusqu_a)
+		var haut := []
+		var bas := []
+		for coin: Vector2 in [Vector2(a, R - largeur / 2.0), Vector2(b, R - largeur / 2.0), Vector2(b, R + largeur / 2.0), Vector2(a, R + largeur / 2.0)]:
+			var radial := Vector3(cos(coin.x), 0.0, sin(coin.x)) * coin.y
+			haut.append(radial + Vector3.UP * ((coin.x - depart) * monte - 0.28))
+			bas.append(radial + Vector3.DOWN * 0.3)
+		_prisme(corps, haut, bas, "Dessous")
+		a = b
 
 
 # Sous le bas de la rampe, un socle de pierre aux flancs en pente jusqu'au sol : venu de
