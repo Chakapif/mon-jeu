@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Dans gl_compatibility, une OmniLight3D à ombre redessine à chaque image tout ce qui est dans
 ## sa portée, en six faces : la lampe de l'église noire coûtait à elle seule une bonne part de
-## l'image, dedans comme dehors. Ici : l'ombre en deux demi-sphères, la lampe éteinte (ombre
+## l'image, dedans comme dehors. Ici : la lampe éteinte (ombre
 ## comprise) quand la caméra est loin, l'ombre coupée un peu avant. Valeurs :
 ## scripts/bdd/data/lumieres_a_ombre.json. Une ligne au journal par lampe réglée.
 ##     LumieresAOmbre.regler(lampe, "église noire")
@@ -24,6 +24,8 @@ static func reglages() -> Dictionary:
 ## Règle [param lumiere] ; [param ou] : le lieu, pour le journal.
 static func regler(lumiere: Light3D, ou: String) -> void:
 	var r := reglages()
+	if lumiere.shadow_enabled and r.get("sans_ombre", false) and not ou in r.get("gardent_leur_ombre", []):
+		lumiere.shadow_enabled = false
 	if lumiere is OmniLight3D and lumiere.shadow_enabled and r.get("deux_demi_spheres", false):
 		(lumiere as OmniLight3D).omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	var loin := float(r.get("loin_m", 0.0))
