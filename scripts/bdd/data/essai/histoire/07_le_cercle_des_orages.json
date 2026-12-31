@@ -56,7 +56,7 @@
 			"trace": "^\\[ennemi\\] mort : elephant_guerre#",
 			"exemple": "[ennemi] mort : elephant_guerre#41 en (178.0, 0.0, 40.0), par epee",
 			"combat": "la mort de la bête, rien d'autre",
-			"journal": "La bête d'Aldric a brisé sa chaîne. Elle est au-delà de l'arène.",
+			"journal": "Abats la bête d'Aldric, au-delà de l'arène.",
 			"lieu": [
 				178,
 				0,
@@ -68,16 +68,9 @@
 				"pres_m": 60,
 				"cap_deg": -90,
 				"dit": [
-					{
-						"qui": "aldric",
-						"texte": "Une de mes bêtes a brisé sa chaîne. Elle ne reconnaît plus personne.",
-						"voix": ""
-					},
-					{
-						"qui": "aldric",
-						"texte": "Elle est au-delà de l'arène. Elle charge tout ce qui bouge.",
-						"voix": ""
-					}
+					{"qui": "aldric", "texte": "Une de mes bêtes a brisé sa chaîne. Elle ne reconnaît plus personne.", "voix": ""},
+					{"qui": "aldric", "texte": "Elle est au-delà de l'arène. Elle charge tout ce qui bouge.", "voix": ""},
+					{"qui": "aldric", "texte": "Abats-la. Le nuage peut attendre, pas elle.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
