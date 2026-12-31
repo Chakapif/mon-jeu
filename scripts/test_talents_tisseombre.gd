@@ -701,8 +701,11 @@ func _sans_facon() -> void:
 	await _images(3)
 	_verifier("dispersion" in _p.sorts.obtenir_barre(), "un second point : Dispersion vient")
 	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] éveillé par son arbre")), "le journal le dit")
+	var refus := [arbre.refus_de_reprise("tisseombre_dispersion_retour")]
 	arbre.reprendre("tisseombre_dispersion_retour")
+	refus.append(arbre.refus_de_reprise("tisseombre_trait_percant"))
 	arbre.reprendre("tisseombre_trait_percant")
 	await _images(3)
-	_verifier(_combat.facon == null and not "trait_du_vide" in _p.sorts.obtenir_barre(), "le dernier point repris : il se rendort")
+	_verifier(_combat.facon == null and not "trait_du_vide" in _p.sorts.obtenir_barre(),
+		"le dernier point repris : il se rendort (%s, %s, %s, %s)" % [refus, _combat.facon, _t.talents.sorts_de_l_arbre(), _p.sorts.obtenir_barre()])
 	_t.talents.tout_su = true
