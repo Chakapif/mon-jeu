@@ -106,7 +106,7 @@ func _lancer() -> void:
 		if cible.get("_joueur") == null:
 			cible.set("_joueur", _heros)
 		var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)  # ce que l'ennemi regarde avant de tirer
-		var ok := pas_bouge and refus == "" and touchee and retour.is_empty() and vu_d_en_face and not corps.is_empty() and not corps_ennemi.is_empty() \
+		var ok: bool = pas_bouge and refus == "" and touchee and retour.is_empty() and vu_d_en_face and not corps.is_empty() and not corps_ennemi.is_empty() \
 			and dans and camera.distance_to(_heros.global_position + Vector3.UP * 1.6 + vers * 0.9) < 0.05 and (longue_vue == null or not vue_lv.is_empty() and vue_lv["collider"] == cible)
 		if ok:
 			touchees += 1
@@ -128,7 +128,7 @@ func _nom(touche: Dictionary) -> String:
 	if touche.is_empty():
 		return "rien"
 	var corps := touche["collider"] as CollisionObject3D
-	var forme := corps.shape_owner_get_owner(corps.shape_find_owner(touche["shape"])) as Node if corps != null else null
+	var forme: Node = corps.shape_owner_get_owner(corps.shape_find_owner(touche["shape"])) as Node if corps != null else null
 	return "%s/%s en %s" % [touche["collider"].name, forme.name if forme != null else "?", touche["position"]]
 
 
