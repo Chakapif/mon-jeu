@@ -1848,6 +1848,8 @@ func _arrondi(v: Vector3) -> String:
 
 ## Trois fois de suite : une quête déjà rendue ne doit jamais revenir.
 func _reparler_a_maelle(ligne: Dictionary) -> void:
+	if _traversee != "":
+		return  # une vérification d'essai, pas l'histoire : la traversée ne retourne pas la voir
 	var maelle := _pnj("pnj_villageoise")
 	if maelle == null:
 		ligne["notes"].append("Maëlle absente pour reparler")
@@ -2212,19 +2214,26 @@ func _viser(cible: Node3D) -> void:
 
 
 func _parler(pnj: Node3D, ligne: Dictionary) -> void:
+	var id_pnj := str(pnj.get("id_pnj")) if is_instance_valid(pnj) else ""
 	for essai in 3:
-		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
+		if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
+			pnj = _pnj(id_pnj)  # remplacé (il venait vers le héros, la carte rouverte) : le même, retrouvé
+		if pnj == null or not is_instance_valid(pnj) or not pnj.is_inside_tree():
 			_noter("le personnage à qui parler n'est plus là (carte changée ?)")
 			return
 		if _traversee != "":
 			# Comme un joueur : d'abord ce qui l'attaque, puis jusqu'à elle (ou elle qui vient), tout près.
 			await _se_defendre(null)
 			var depuis := _temps
-			while is_instance_valid(pnj) and pnj.is_inside_tree() and _distance(pnj) > 2.2 and _temps - depuis < 90.0 and not _fini_sur_mort:
+			while _temps - depuis < 90.0 and not _fini_sur_mort:
+				if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
+					pnj = _pnj(id_pnj)
+				if pnj == null or not is_instance_valid(pnj) or _distance(pnj) <= 2.2:
+					break
 				await _aller_vers(pnj, 1.8, 10.0)
 				if is_instance_valid(pnj) and _distance(pnj) > 2.2:
 					await _se_defendre(null)
-			if not is_instance_valid(pnj) or not pnj.is_inside_tree():
+			if pnj == null or not is_instance_valid(pnj) or not pnj.is_inside_tree():
 				_noter("le personnage à qui parler n'est plus là (carte changée ?)")
 				return
 		await _viser(pnj)
@@ -2237,6 +2246,8 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 	if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 		return
 	_tricher("dialogue ouvert sans clic (le clic droit n'a pas pris)")
+	if _traversee != "":
+		return  # l'aide refusée : la traversée s'est arrêtée là
 	_noter("clic droit sans effet sur %s, à %.1f m : dialogue ouvert directement" % [pnj.name, _distance(pnj)])
 	ligne["notes"].append("dialogue ouvert sans clic")
 	_dialogue._ouvrir(pnj)
