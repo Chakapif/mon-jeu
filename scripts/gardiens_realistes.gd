@@ -55,6 +55,24 @@ static func parts_de_vie() -> Dictionary:
 	return _donnees().get("vie_part", {})
 
 
+## La part de vie d'un monstre au [param niveau] du héros. [param part] : un nombre, la même à
+## tout niveau ; ou {"1": 1.78, "30": 2.6} : en ligne droite entre deux niveaux écrits, et celle
+## du plus proche en dehors.
+static func part_au_niveau(part: Variant, niveau: int) -> float:
+	if not part is Dictionary:
+		return float(part)
+	var paliers: Array = part.keys().map(func(n: String) -> int: return int(n))
+	paliers.sort()
+	if niveau <= paliers[0]:
+		return float(part[str(paliers[0])])
+	for i in range(1, paliers.size()):
+		if niveau <= paliers[i]:
+			var de: int = paliers[i - 1]
+			var a: int = paliers[i]
+			return lerpf(float(part[str(de)]), float(part[str(a)]), float(niveau - de) / float(a - de))
+	return float(part[str(paliers[-1])])
+
+
 ## Où s'ouvrent leurs portails (apparition_gardien.gd) ; {} : à l'opposé du joueur.
 static func apparition() -> Dictionary:
 	return _donnees().get("apparition", {})

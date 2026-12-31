@@ -264,12 +264,16 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	# référence. « vie_part » (gardiens_realistes.json) la corrige sur la carte d'essai.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		var joueur := get_tree().get_first_node_in_group("joueur")
+		var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
 		var vie := roundi(VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]), noeud.rarete_de_reference())
-				* float(noeud.reglage.get("vie_part", 1.0)))
+				* Realistes.part_au_niveau(noeud.reglage.get("vie_part", 1.0), niveau))
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)
 	noeud.renforcer(renfort_vie, force)
+	get_node("/root/Debug").noter("gardiens", "île %d : %s, %d PV (part de vie %.2f au niveau %d)" % [ile, noeud.id_pnj, noeud.pv_max,
+			Realistes.part_au_niveau(noeud.reglage.get("vie_part", 1.0), get_node("/root/Joueur").personnage.obtenir_niveau()),
+			get_node("/root/Joueur").personnage.obtenir_niveau()])
 	noeud.mort.connect(_gagner)
 	gardien = noeud
 
