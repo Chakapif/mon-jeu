@@ -141,6 +141,8 @@ func _ready() -> void:
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
 	if Catalogue.systeme_actif("chateau_cassable"):
 		add_child(load("res://scripts/chateau_cassable.gd").new())
+	if Catalogue.systeme_actif("barres_plates"):  # les barres de vie des ennemis, à plat sur l'écran
+		add_child(load("res://scripts/barres_plates.gd").new())
 	if Catalogue.systeme_actif("corps_au_sol"):
 		add_child(load("res://scripts/corps_au_sol.gd").new())
 	if Catalogue.systeme_actif("gestes_lointains"):
