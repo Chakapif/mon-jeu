@@ -378,11 +378,19 @@ func _esquiver() -> bool:
 	if presse or brule or derriere:
 		# Pressé ou la sortie derrière lui : il se tourne vers elle (le dash part sur son cap).
 		_mains.tourner_vers(_fuite)
-		if (presse or brule) and vers.length() > 0.5 and vers.normalized().dot(_mains.devant()) > 0.7 and _mains.lancer("dash"):
+		# Une salve de runes en route : le dash est à elle (sa recharge passerait l'or plein).
+		if (presse or brule) and not _salve_en_route() and vers.length() > 0.5 and vers.normalized().dot(_mains.devant()) > 0.7 and _mains.lancer("dash"):
 			_dashs += 1
 	else:
 		_mains.tourner_vers(_duel.cethiel.global_position)
 	return true
+
+
+func _salve_en_route() -> bool:
+	for runes: Node in _arbre.get_nodes_in_group(&"runes_boss"):
+		if runes.doree != null and runes.salve_en_cours():
+			return true
+	return false
 
 
 func _choisir_la_sortie(dangers: Array) -> Variant:

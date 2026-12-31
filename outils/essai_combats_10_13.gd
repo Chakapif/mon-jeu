@@ -297,7 +297,9 @@ func _placer_les_points() -> void:
 		var choix := ""
 		for t in talents.talents():
 			var id := str(t.get("id", ""))
-			if not str(t.get("branche", "")) in ["tous", "elfe"] or talents.refus(id) != "" or absentes.has(id):
+			# Un talent « choix » dont l'autre est pris : le cliquer les échangerait, sans point de plus.
+			if not str(t.get("branche", "")) in ["tous", "elfe"] or talents.refus(id) != "" or absentes.has(id) \
+					or talents.pris_a_la_place(id) != "":
 				continue
 			if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
 				choix = id
@@ -316,8 +318,9 @@ func _placer_les_points() -> void:
 		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 		await _attendre(0.2)
 		if talents.points_mis() == avant:
-			_dire("talents : clic sur « %s » sans effet (%s)" % [choix, talents.refus(choix)])
-			break
+			_dire("talents : clic sur « %s » sans effet (%s) : un autre" % [choix, talents.refus(choix)])
+			absentes[choix] = true
+			continue
 		_dire("talent placé à l'écran : %s (%d restants)" % [choix, talents.points_restants()])
 	if panneau.visible:
 		await _appuyer(KEY_N)
