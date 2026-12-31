@@ -242,7 +242,7 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/l_armee_se_reveille.gd",
 			"combat": "tous ceux qui se lèvent abattus, ou le héros a fui à fuite_m",
-			"journal": "Sors du tumulus. Ses morts vont se lever : abats-les tous, ou fuis très loin.",
+			"journal": "Sors du tumulus. Ses morts se lèvent : abats-les tous.",
 			"lieu_vivant": "tumulus",
 			"_distances": "Le repère du but (« lieu ») est à 25 m du milieu : sortie_m < 25 < retour_m, pour que l'armée se lève quand il s'arrête au repère, sorti de la butte ou revenu de loin.",
 			"sortie_m": 20,
