@@ -68,6 +68,17 @@ func _vivre(delta: float) -> void:
 
 # --- Sous terre ------------------------------------------------------------------------
 
+## Un squelette dont le poste est en [param point] dort sous terre dans un des champs posés.
+static func y_dort(arbre: SceneTree, point: Vector3, id_pnj: String) -> bool:
+	if not id_pnj.begins_with("squelette"):
+		return false
+	for lieu: Node3D in arbre.get_nodes_in_group(GROUPE):
+		if lieu.get("couches") != null and Vector2(point.x - lieu.global_position.x,
+				point.z - lieu.global_position.z).length() <= float(lieu.fiche["rayon_m"]):
+			return true
+	return false
+
+
 func _coucher_les_nouveaux() -> void:
 	var rayon := float(fiche["rayon_m"])
 	for mort: Node in get_tree().get_nodes_in_group("ennemis"):

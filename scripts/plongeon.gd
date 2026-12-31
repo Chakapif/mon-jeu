@@ -16,7 +16,7 @@ extends Node3D
 ## l'amortit ; rebondir au bon moment l'annule.
 ##
 ## Système « plongeon » (data/systemes.json), réglages dans data/plongeon.json.
-##   /plongeon : t'envoie en l'air au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest.
+##   /plongeon : t'envoie en l'air au-dessus d'un groupe d'ennemis debout.
 ## Ce script décide ; plongeon_vue.gd montre.
 
 signal parti
@@ -30,6 +30,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Chute := preload("res://scripts/degats_de_chute.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const ChampDesMorts := preload("res://scripts/lieux/champ/champ_des_morts.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Vue := preload("res://scripts/plongeon_vue.gd")
@@ -350,7 +351,9 @@ func commande(_arguments: PackedStringArray) -> String:
 	for bulle in get_tree().get_nodes_in_group("postes_ennemis"):
 		for poste: Dictionary in bulle.obtenir_postes():
 			var place: Vector3 = poste["position"] * Vector3(1.0, 0.0, 1.0)
-			if poste["vivant"] and place.distance_to(ici) < la.distance_to(ici):
+			# Un mort couché sous terre ne se voit ni ne se touche : un groupe debout.
+			if poste["vivant"] and place.distance_to(ici) < la.distance_to(ici) \
+					and not ChampDesMorts.y_dort(get_tree(), place, str(poste["id_pnj"])):
 				la = place
 	if la == Vector3.INF:
 		return "Aucun ennemi sur la carte."
