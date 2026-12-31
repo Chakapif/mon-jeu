@@ -56,7 +56,6 @@ func _tout() -> void:
 
 
 func _venu() -> CharacterBody3D:
-	_nuit.feux_pour_essayer = {"feux": 0}  # aucune charge : le chef reste au héros
 	_nuit.aller_au_moment(PackedStringArray(["porte"]))
 	_nuit.heros().global_position = Vector3(30, 9.1, 0.8)
 	for i in 60 * 30:
