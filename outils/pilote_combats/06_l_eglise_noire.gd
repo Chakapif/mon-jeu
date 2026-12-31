@@ -27,6 +27,7 @@ const SORTIE_MAX_S := 60.0
 const QUETE := "06_l_eglise_noire"
 const PRES_M := 6.0
 const LOIN_M := 12.0
+const AUTOUR_M := 16.0
 const REACTION := 0.35
 const ETAPE_MAX_S := 420.0
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]
@@ -57,6 +58,7 @@ var _zones_vues := {}
 var _dashs := 0
 var _derniere_ligne := -100.0
 var _registre = null
+var _se_bat := false
 
 
 func debut(pilote: SceneTree, etape: Dictionary) -> bool:
@@ -123,6 +125,18 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 		_temps += 1.0 / 60.0
 		if _cle_de() != _cle or not _vivant() or _temps - _depart > ETAPE_MAX_S:
 			return false
+		# Attaqué, il se bat d'abord : la lecture s'arrête à chaque coup reçu.
+		if not _fideles().is_empty():
+			if not _se_bat:
+				_se_bat = true
+				_registre._mains.lacher_tout()
+				_noter("vers l'église, %d ennemi(s) sur lui : il se bat" % _fideles().size())
+			_une_image()
+			_mains.appliquer(1.0 / 60.0)
+			return true
+		if _se_bat:
+			_se_bat = false
+			_mains.lacher_tout()
 		_compter()
 		_registre.jouer(1.0 / 60.0)
 		_registre._mains.livrer()
@@ -280,8 +294,19 @@ func _compter() -> void:
 			"%d à %.0f m" % [_vie(_pretre), _loin(_pretre)] if _debout(_pretre) else "à terre", _fideles().size(), _plus_proche_m()])
 
 
+# Ceux qu'il a contre lui : les fidèles ; le prêtre tombé, aussi tout mort éveillé qui rôde autour
+# (jamais les Veillés de l'église, qui ne se battent pas comme les autres).
 func _fideles() -> Array:
-	return (_messe.get("fideles") as Array).filter(func(f: Variant) -> bool: return _debout(f))
+	var liste: Array = (_messe.get("fideles") as Array).filter(func(f: Variant) -> bool: return _debout(f))
+	if _pretre != null and _debout(_pretre):
+		return liste
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if e in liste or not _debout(e) or e.is_in_group(&"veilles_de_l_eglise") or _loin(e) > AUTOUR_M \
+				or absf((e as Node3D).global_position.y - _heros.global_position.y) > 6.0:
+			continue
+		if e.get("etat") != null and int(e.get("etat")) in [1, 2, 3]:  # ennemi.gd : poursuite, attaque, touché
+			liste.append(e)
+	return liste
 
 
 func _debout(e: Variant) -> bool:
