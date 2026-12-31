@@ -8,6 +8,7 @@ extends SceneTree
 ##   … -- quete=10 reel : LE HÉROS QUE LE PILOTE A VRAIMENT en arrivant là (liste/PILOTES.md) : la
 ##        partie qu'il a gardée après la quête 4 (044253), son niveau relevé, puis les pièces que le
 ##        jeu donne aux quêtes suivantes, à ce niveau-là. Sans « reel » : le niveau de la fiche.
+##   … -- quete=16 suite : la 16 gagnée, il enchaîne la 17 puis la 18, le même héros, sans rien remettre
 ##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
 ## Il trouve des pannes ; il ne prouve jamais que la quête marche.
 ##
@@ -69,7 +70,7 @@ const ESSAIS := {
 const PARTIE_DU_PILOTE := "res://outils/pilote_combats_essai/heros_du_pilote_044253.json"
 const NIVEAUX_REELS := {"5": 44, "6": 44, "7": 47, "8": 47, "9": 47, "10": 47, "10 bis": 47, "11": 47}
 const NIVEAU_REEL_ENSUITE := 60
-const ESSAI_MAX_S := 4000.0
+const ESSAI_MAX_S := 6000.0
 const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
 
 var _acc := 4
@@ -84,6 +85,7 @@ var _erreurs := 0
 var _commit := ""
 var _charger_seulement := false
 var _reel := false         # le héros que le pilote a vraiment, au lieu du niveau de la fiche
+var _suite := false        # la quête gagnée, il joue la suivante de la liste, sans /histoire
 var _phase := 0            # quêtes 16 et 17 : commencer à ce duel (commande /phase, déclarée)
 var _tenues := {}           # touches enfoncées par _touche
 var _joueur: CharacterBody3D:
@@ -122,6 +124,8 @@ func _lancer() -> void:
 			_quete = mot.substr(6)
 		elif mot.begins_with("acc="):
 			_acc = maxi(1, int(mot.substr(4)))
+		elif mot == "suite":
+			_suite = true
 		elif mot == "reel":
 			_reel = true
 		elif mot.begins_with("phase="):
@@ -208,6 +212,12 @@ func _lancer() -> void:
 	var mort := false
 	while _temps - debut < ESSAI_MAX_S:
 		var cle: String = der.cle_de_l_etape()
+		var suivante := cle.get_slice("/", 0)
+		if _suite and suivante != essai["quete"] and ESSAIS.has(suivante):
+			_dire("GAGNÉE : %s, en %d s de jeu ; la suite, %s, sans rien remettre" % [essai["quete"], roundi(_temps - debut), suivante])
+			essai = {"quete": suivante, "module": "res://outils/pilote_combats/%s.gd" % suivante, "fin": ESSAIS[suivante]}
+			_fiche = Recit.trouver(Recit.dite_de(Recit.quetes(der.dossier).filter(func(f: Dictionary) -> bool: return f["id"] == suivante)[0]))
+			module = load(essai["module"]).new()
 		if not cle.begins_with(essai["quete"] + "/") or cle == essai["fin"]:
 			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
 			break
