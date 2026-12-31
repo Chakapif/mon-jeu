@@ -5,8 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_duels_et_histoire.gd
 ## Sur la carte d'essai, Benkei, Talos, Garm et Garlon, chacun gagné deux fois pendant l'étape qui
 ## l'attend : par une commande (/monde, /garm, comme les boutons « À tester »), l'histoire ne bouge
-## pas ; par la porte du jeu, l'étape finit et sa victoire reste. Garlon n'a pas d'étape à lui :
-## ni l'une ni l'autre ne font bouger l'histoire. Le combat final a les siens :
+## pas ; par la porte du jeu, l'étape finit et sa victoire reste. Le combat final a les siens :
 ## test_etapes_qui_attendent.gd. N'écrit que dans un fichier à lui.
 
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
@@ -75,7 +74,7 @@ func _lancer() -> void:
 	await _garm()
 	await _derriere_une_porte("sabres", "pont_des_sabres", "benkei", _gagner_benkei)
 	await _derriere_une_porte("labyrinthe", "labyrinthe", "talos", _gagner_talos)
-	await _garlon()
+	await _derriere_une_porte("clairiere", "clairiere", "garlon", _gagner_garlon)
 	print("Bilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	for reste in [CHEMIN, CHEMIN + ".precedent"]:
 		DirAccess.remove_absolute(reste)
@@ -129,6 +128,11 @@ func _gagner_talos() -> void:
 	_passage().monde.combat._mourir()
 
 
+func _gagner_garlon() -> void:
+	await _secondes(0.5)
+	_passage().monde.combat._mourir()
+
+
 func _derriere_une_porte(etape: String, monde: String, qui: String, gagner: Callable) -> void:
 	print("\n-- %s --" % qui)
 	await _a_l_etape("12", etape)
@@ -167,17 +171,3 @@ func _garm() -> void:
 	_verifier(_cle() != avant, "Garm vaincu par l'arche des ruines : l'étape finit (%s)" % _cle())
 	await _rentrer()
 	_verifier(_cle() != avant, "et elle le reste au retour (%s)" % _cle())
-
-
-func _garlon() -> void:
-	print("\n-- garlon --")
-	await _a_l_etape("12", "sabres")
-	var avant := _cle()
-	for par: String in ["commande", "porte"]:
-		if par == "commande":
-			await _par_la_commande("/garlon", "clairiere")
-		else:
-			await _par_la_porte("clairiere")
-		_passage().monde.combat._mourir()
-		await _rentrer()
-		_verifier(_cle() == avant, "Garlon vaincu par la %s : aucune étape ne l'attend, l'histoire n'a pas bougé (%s)" % [par, _cle()])

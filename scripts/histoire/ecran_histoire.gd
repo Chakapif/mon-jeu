@@ -444,6 +444,10 @@ func _but_d_ici(cle: String) -> Variant:
 			_but_monde = passage.nom
 			_noter("repère : dans « %s », il montre %s" % [passage.nom, passage.monde.get("nom_du_but") if passage.monde.get("nom_du_but") != null else "son but"])
 		return dans_le_monde
+	return _but_du_script(cle)
+
+
+func _but_du_script(cle: String) -> Variant:
 	var scripts: Variant = _histoire.get("_scripts")
 	var script: Variant = scripts.get(cle) if scripts is Dictionary else null
 	return script.but_de_l_histoire() if is_instance_valid(script) and script.has_method("but_de_l_histoire") else null
@@ -465,6 +469,10 @@ func ou_aller() -> Variant:
 		_qui_du_but = ""
 		return _but_d_ici(deroulement.cle_de_l_etape()) if la == ICI else null
 	_but_monde = ""
+	var precis: Variant = _but_du_script(deroulement.cle_de_l_etape())
+	if precis is Vector3:  # la porte de l'étape, là où elle s'est ouverte
+		_qui_du_but = ""
+		return precis
 	for champ: String in ["repere", "lieu"]:
 		var lieu: Variant = etape.get(champ)
 		if lieu is Array and lieu.size() == 3:

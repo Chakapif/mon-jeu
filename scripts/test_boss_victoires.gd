@@ -299,13 +299,16 @@ func _partie_roi() -> void:
 # --- Quêtes 12 et 13 ------------------------------------------------------------------------
 
 func _partie_duels() -> void:
-	for duel: Array in [["sabres", "pont_des_sabres"], ["labyrinthe", "labyrinthe"]]:
+	for duel: Array in [["sabres", "pont_des_sabres"], ["labyrinthe", "labyrinthe"], ["clairiere", "clairiere"]]:
 		for facon: String in ["contact", "effet qui dure, le héros au loin"]:
 			await _a_l_etape("12", duel[0])
 			await _par_la_porte(duel[1])
 			var boss: Node3D = _passage().monde.combat
 			if duel[0] == "sabres":
 				boss.commencer("mains_nues")
+			elif duel[0] == "clairiere":
+				boss.recommencer()
+				boss.phase = 1  # à pied : la mort ne vient qu'après la chute de cheval
 			else:
 				boss._commencer()
 			await _jusqu_a(func() -> bool: return boss.cible.touchable, 8.0)

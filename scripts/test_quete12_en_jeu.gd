@@ -116,9 +116,11 @@ func _lancer() -> void:
 	await _le_pont()
 	await _le_mur()
 	await _le_labyrinthe()
+	await _la_clairiere()
 	await _le_toit_et_la_nuit()
 	await _ce_qu_on_laisse()
 	await _en_continuant_sa_route()
+	_parties_d_avant()
 	root.get_node("Sauvegarde").actif = false
 	DirAccess.remove_absolute(CHEMIN)
 	print("Bilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -209,7 +211,51 @@ func _le_labyrinthe() -> void:
 	_lignes.clear()
 	await _rentrer()
 	_verifier(not _lignes.any(func(l: String) -> bool: return "sans avoir gagné" in l), "revenu gagnant, pas « laissé »")
+	_verifier(_etape() == "clairiere", "revenu : une porte reste à passer (« %s »)" % _etape())
+
+
+# Le duel lui-même : test_garlon. Ici, le repère, la porte, la partie rouverte, la victoire et le retour.
+func _la_clairiere() -> void:
+	print("\n-- La clairière, partie rouverte au milieu --")
+	_poser(66.5, -8.0)
+	await _secondes(1.0)
+	_verifier(root.get_node("Sauvegarde")._sauvegarder_partie(), "la partie s'écrit")
+	await _ouvrir()
+	_verifier(_etape() == "clairiere", "rouverte : la même étape (« %s »)" % _etape())
+	_poser(66.5, -8.0)
+	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 4, 20.0)
+	await _secondes(1.0)
+	var porte: Node3D = _portes().portails.filter(func(p: Dictionary) -> bool: return p["fiche"]["id"] == "garlon")[0]["noeud"]
+	var but := get_first_node_in_group("but_histoire") as Node3D
+	_verifier(but != null and but.global_position.distance_to(porte.global_position) < 0.5, "le repère est sur sa porte (%s, porte en %s)" % [but.global_position if but != null else null, porte.global_position])
+	_verifier(await _passer_la_porte("garlon", "clairiere"), "sa porte s'ouvre")
+	await _rentrer()
+	_verifier(_etape() == "clairiere", "revenu sans gagner : rien n'est compté, la porte reste ouverte")
+	_verifier(await _passer_la_porte("garlon", "clairiere"), "il y retourne")
+	PassageMonde.de(_heros()).monde.combat._mourir()
+	_verifier(_etape() == "clairiere", "gagné : il reste à revenir")
+	await _rentrer()
 	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
+
+
+# Une partie écrite quand la quête 12 avait neuf étapes, sans la clairière : elle retient un rang.
+func _parties_d_avant() -> void:
+	print("\n-- Des parties d'avant la clairière --")
+	var quetes = root.get_node("Joueur").quetes
+	for cas: Array in [[2, "arene"], [6, "labyrinthe"], [7, "maison"], [8, "nuit"]]:
+		root.get_node("Histoire")._commande({"numero": "12"})
+		var etat: EtatQuete = quetes.enregistrer_quete(_d().id_etat(_d().quete_en_cours()), 9)
+		etat.commencer()
+		etat.etape_actuelle = cas[0]
+		_verifier(_etape() == cas[1], "au rang %d sur 9 : « %s », ni en arrière ni plus loin (« %s »)" % [cas[0], cas[1], _etape()])
+		if cas[1] == "labyrinthe":
+			_d().finir_etape("labyrinthe")
+			_verifier(_etape() == "clairiere", "pas encore passée, la clairière vient (« %s »)" % _etape())
+		if cas[1] == "maison":
+			_d().finir_etape("maison")
+			_verifier(_etape() == "nuit", "après le toit, la nuit vient toujours (« %s »)" % _etape())
+	_d().finir_etape("nuit")
+	_verifier(int(_d().quete_en_cours().get("numero", 0)) == 13, "puis la 13")
 
 
 func _le_toit_et_la_nuit() -> void:
@@ -257,12 +303,12 @@ func _ce_qu_on_laisse() -> void:
 		_d().finir_etape(etape)
 	_verifier(await _passer_la_porte("talos", "labyrinthe"), "le labyrinthe, une autre fois")
 	await _rentrer()
-	_verifier(_etape() == "maison" and _lignes.any(func(l: String) -> bool: return "on marche encore" in l), "revenu sans gagner : laissé, l'histoire continue (« %s »)" % _etape())
+	_verifier(_etape() == "clairiere" and _lignes.any(func(l: String) -> bool: return "on marche encore" in l), "revenu sans gagner : laissé, l'histoire continue (« %s »)" % _etape())
 	root.get_node("Histoire")._commande({"numero": "12"})
 	for etape: String in ["cour", "visiteur", "arene"]:
 		_d().finir_etape(etape)
 	for etape: String in ["forge", "breche", "maison"]:
-		for avant: String in {"breche": ["sabres"], "maison": ["labyrinthe"]}.get(etape, []):
+		for avant: String in {"breche": ["sabres"], "maison": ["labyrinthe", "clairiere"]}.get(etape, []):
 			_d().finir_etape(avant)
 		var lieu: Array = _d().etape_en_cours()["lieu"]
 		_poser(lieu[0], lieu[2])
@@ -317,7 +363,8 @@ func _en_continuant_sa_route() -> void:
 	_verifier(await _passer_la_porte("talos", "labyrinthe"), "le mur laissé là, la porte du labyrinthe")
 	_verifier(_etape() == "labyrinthe", "elle laisse le mur (« %s »)" % _etape())
 	await _rentrer()
-	_verifier(_etape() == "maison", "revenu : un toit (« %s »)" % _etape())
+	_verifier(_etape() == "clairiere", "revenu : la dernière porte (« %s »)" % _etape())
+	_d().finir_etape("clairiere")
 	mur = get_first_node_in_group("chateau_cassable").murs["Mur_Sud_1"]
 	joueur.inventaire.ajouter("pierre", 10)
 	_poser(86.0, 26.0)

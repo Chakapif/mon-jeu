@@ -81,8 +81,25 @@ func situation(fiche: Dictionary) -> String:
 func quete_en_cours() -> Dictionary:
 	for fiche: Dictionary in Recit.quetes(dossier):
 		if situation(fiche) == "en_cours":
+			_remettre_au_rang(fiche)
 			return fiche
 	return {}
+
+
+# La partie retient l'étape par son rang, et combien la quête en avait. Écrite avant qu'on en ajoute
+# (« ajoutee » dans la fiche), elle reprend la même étape, à son nouveau rang.
+func _remettre_au_rang(fiche: Dictionary) -> void:
+	var etat: EtatQuete = joueur.quetes.obtenir_quete(id_etat(fiche))
+	var etapes: Array = fiche["etapes"]
+	if etat.nombre_etapes >= etapes.size():
+		return
+	var avant := range(etapes.size()).filter(func(i: int) -> bool: return not etapes[i].get("ajoutee", false))
+	if avant.size() != etat.nombre_etapes or etat.etape_actuelle >= avant.size():
+		return
+	var rang := etat.etape_actuelle
+	etat.nombre_etapes = etapes.size()
+	etat.etape_actuelle = avant[rang]
+	_noter("partie d'avant une étape de plus : « %s », rang %d devenu %d" % [etapes[avant[rang]].get("id", ""), rang, avant[rang]])
 
 
 func numero_etape() -> int:

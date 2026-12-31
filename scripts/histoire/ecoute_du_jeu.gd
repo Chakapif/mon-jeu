@@ -8,7 +8,7 @@ extends Node
 ##                  sujet : son id (pnjs.json, « squelette_hache ») ; c'est ce que lit « cible »
 ##   lieu_gagne     lieu_vivant.gd, « engage_change » fini sur « gagné » ; sujet : l'id du lieu
 ##   garm_vaincu    mondes/garm/garm.gd, « vaincu »
-##   (un duel)      mondes/benkei/benkei.gd, mondes/talos/talos.gd, « vaincu » : sur_duel_gagne(), pas
+##   (un duel)      mondes/benkei, talos et garlon, « vaincu » : sur_duel_gagne(), pas
 ##                  un « quand » ; l'étape finit au retour (acte3/derriere_la_porte.gd)
 ##   dragon_tue     dragon_combat.gd, « dragon_tue » (Vorndrak)
 ##   vague_finie    vagues.gd, « vague_finie » ; sujet : son numéro

@@ -1,6 +1,6 @@
 extends "res://scripts/test_duels_et_histoire.gd"
 ## =============================================================================
-## test_duel_gagne_reste.gd — Benkei et Talos vaincus par la porte : la victoire reste
+## test_duel_gagne_reste.gd — Benkei, Talos et Garlon vaincus par la porte : la victoire reste
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_duel_gagne_reste.gd
 ## Leur duel est un essai : en partant, il rend la partie d'avant (essai_mj.gd).
@@ -9,7 +9,7 @@ extends "res://scripts/test_duels_et_histoire.gd"
 ## 3. la porte prise avant son étape (elles s'ouvrent toutes ensemble) : elle compte quand l'étape
 ##    vient. Le vrai fichier de partie, dans un fichier à lui. Code 1 si échec.
 
-const DUELS := [["sabres", "pont_des_sabres", "benkei"], ["labyrinthe", "labyrinthe", "talos"]]
+const DUELS := [["sabres", "pont_des_sabres", "benkei"], ["labyrinthe", "labyrinthe", "talos"], ["clairiere", "clairiere", "garlon"]]
 
 
 func _garm() -> void:
@@ -23,15 +23,11 @@ func _derriere_une_porte(_etape: String, _monde: String, _qui: String, _gagner: 
 	pass
 
 
-func _garlon() -> void:
-	pass
-
-
 func _gagner(qui: String) -> void:
-	if qui == "benkei":
-		await _gagner_benkei()
-	else:
-		await _gagner_talos()
+	match qui:
+		"benkei": await _gagner_benkei()
+		"talos": await _gagner_talos()
+		"garlon": await _gagner_garlon()
 	await _secondes(1.0)
 
 
@@ -55,7 +51,7 @@ func _ferme_avant_le_retour(duel: Array, par_la_porte: bool) -> void:
 		_verifier(not _su(duel[1]) and _cle() == avant, "un essai ne laisse rien (%s)" % _cle())
 
 
-# À l'étape « arene », les portes de Benkei et de Talos sont déjà ouvertes.
+# À l'étape « arene », les portes des trois duels sont déjà ouvertes.
 func _gagne_en_avance() -> void:
 	for duel: Array in DUELS:
 		print("\n-- %s vaincu avant son étape --" % duel[2])
