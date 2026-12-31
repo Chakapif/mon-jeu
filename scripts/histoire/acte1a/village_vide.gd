@@ -17,6 +17,7 @@ extends Node3D
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const Etalement := preload("res://scripts/etalement.gd")
 const HAUT_M := 60.0
 const VEILLE_S := 0.25
 const SORT_S := 2.5
@@ -46,8 +47,8 @@ var _decor_montre := true
 
 
 func _ready() -> void:
-	for i in 3:  # le sol, puis le lieu, qui se place à son tour
-		await get_tree().physics_frame
+	# Le sol, puis le lieu, qui se place à son tour ; puis le sien (etalement.gd).
+	await Etalement.son_tour(self, "village vide de la quête 3", 3)
 	if not is_inside_tree():
 		return
 	_se_placer()

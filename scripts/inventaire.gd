@@ -269,7 +269,14 @@ func deplacer(de: int, autre: Inventaire, vers_case: int) -> String:
 		if refus != "":
 			return refus
 	var place := autre._place_dans(vers_case, cle)
-	if posee.is_empty() or place == 0:
+	if autre != self and posee.is_empty() and prise["quantite"] > place:
+		# Une pile du coffre à onglets (99) vers le sac (20) : ce qui tient part, le reste reste.
+		_mettre(de, _pile(cle, prise["quantite"] - place))
+		autre._mettre(vers_case, _pile(cle, place))
+	elif posee.is_empty() or place == 0:
+		if autre != self and not posee.is_empty() and (prise["quantite"] > autre.pile_max(cle)
+				or posee["quantite"] > pile_max(posee["cle"])):
+			return "Pile trop grande pour un échange : pose-la sur une case vide."
 		_mettre(de, posee)
 		autre._mettre(vers_case, prise)
 	else:
@@ -368,12 +375,22 @@ static func _pile_max(cle: String) -> int:
 	return 1 << 30 if objet.is_empty() else maxi(int(objet.get("pile_max", 1)), 1)
 
 
+## Combien d'exemplaires de cet objet tiennent dans une case d'ici. Au coffre à onglets
+## (système « coffre_onglets »), ce qui s'empile va jusqu'à « coffre_pile_max ».
+func pile_max(cle: String) -> int:
+	var pile := _pile_max(cle)
+	if _reglage_cases != "" and pile > 1 and not Catalogue.obtenir_objet(cle).is_empty() \
+			and Catalogue.systeme_actif("coffre_onglets"):
+		return maxi(int(Catalogue.reglage("coffre_pile_max")), 1)
+	return pile
+
+
 # Ce que la case peut encore prendre de cet objet.
 func _place_dans(rang: int, cle: String) -> int:
 	var pile := _case(rang)
 	if pile.is_empty():
-		return _pile_max(cle)
-	return maxi(_pile_max(cle) - pile["quantite"], 0) if pile["cle"] == cle else 0
+		return pile_max(cle)
+	return maxi(pile_max(cle) - pile["quantite"], 0) if pile["cle"] == cle else 0
 
 
 # Remet les cases d'accord avec les quantités (ajouter, retirer, chargement).
@@ -412,7 +429,7 @@ func _verser(cle: String, quantite: int) -> void:
 				_mettre(rang, _pile(cle, int(_case(rang).get("quantite", 0)) + nombre))
 				quantite -= nombre
 	while quantite > 0 and _cases.size() < CASES_MAX:
-		var nombre := mini(quantite, _pile_max(cle))
+		var nombre := mini(quantite, pile_max(cle))
 		_mettre(maxi(_cases.size(), nombre_de_cases()), _pile(cle, nombre))
 		quantite -= nombre
 	if quantite > 0:

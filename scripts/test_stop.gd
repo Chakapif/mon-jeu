@@ -159,7 +159,7 @@ func _lancer() -> void:
 		_verifier(await _jusqu_a(func() -> bool: return get_first_node_in_group("boss_final").en_cours()), "le combat est lancé")
 		await _images(300)
 		var dit := Commandes.executer("/stop")
-		_verifier("Sauron" in dit, dit)
+		_verifier("le Sorcier" in dit, dit)
 		await _tout_est_propre("Sauron", affaires)
 		_verifier(_heros.global_position.distance_to(ici) < PRES_M, "le héros est revenu (%.0f m)" % _heros.global_position.distance_to(ici))
 	_verifier(Commandes.executer("/stop") == "Rien à arrêter.", "et plus rien à arrêter")

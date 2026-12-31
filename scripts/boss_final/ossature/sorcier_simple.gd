@@ -6,6 +6,7 @@ extends SorcierCombat
 ## dont on sort (dash ou course), puis une onde jaune sur toute la dalle, qu'on pare
 ## au bouclier. Il ne quitte pas le milieu.
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const ROUGE := Color(1.0, 0.1, 0.1, 0.45)
@@ -56,6 +57,8 @@ func _frapper() -> void:
 		if _jaune and OutilsJoueur.combat(joueur).bloque_le_coup():
 			punitions.payer_la_parade(joueur, "eau", "touche", self)
 			continue
+		if _jaune:
+			CoupDore.toucher(joueur, "coup doré", self, false)
 		punitions.appliquer(joueur, "eau", "touche", self)
 	_effacer()
 	_attente = float(_reglages["entre_deux_s"])

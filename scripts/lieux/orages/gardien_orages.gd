@@ -25,6 +25,7 @@ signal frappe_le_sol(ou: Vector3)
 
 enum Gardien { ETEINT, EVEIL, MARCHE, LEVE, SOUFFLE, FENDU, LANCE, TOMBE }
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const ROCHE := preload("res://scripts/lieux/orages/roche_mouillee.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
@@ -395,6 +396,8 @@ func _lever() -> void:
 			fait.emit("evite", nom_du_coup)
 	else:
 		_blesser(coup, nom_du_coup)
+		if se_pare():
+			CoupDore.toucher(_joueur, nom_du_coup, self, false)
 	_changer(Gardien.SOUFFLE, apres)
 
 

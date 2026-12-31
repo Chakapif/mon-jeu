@@ -123,6 +123,7 @@
 	"longue_vue_commune": true,
 	"nage": true,
 	"etourdi_sans_etoiles": true,
+	"coups_dores_etourdissent": true,
 	"vraie_poussiere": true,
 	"zones_en_relief": true,
 	"textes_clic_droit": true,
@@ -205,5 +206,6 @@
 	"orage_des_iles": true,
 	"sons_provisoires": true,
 	"sacs_a_vendre": true,
-	"flammes_legeres": true
+	"flammes_legeres": true,
+	"coffre_onglets": true
 }

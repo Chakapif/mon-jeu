@@ -393,6 +393,7 @@ func _partager_la_recharge(capacite: Dictionary) -> void:
 
 
 ## Ce qui passe de chaque coup reçu, les dorés comme les autres.
+## Pendant la Dispersion, un coup doré n'étourdit pas (CoupDore le demande à disperse()).
 func part_recue() -> float:
 	return 1.0 - float(reglages()["dispersion"]["reduction"]) if disperse() else 1.0
 

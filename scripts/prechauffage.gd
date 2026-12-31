@@ -15,8 +15,15 @@ extends CanvasLayer
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
+const Etalement := preload("res://scripts/etalement.gd")
+const Mots := preload("res://scripts/mots_du_chargement.gd")
+const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+## Au plus, en images, l'attente de ce qui se pose une chose par image (etalement.gd).
+const ETALEMENT_MAX := 600
 
 var pivot: Node3D
+var _texte: Label  # null derrière l'écran de la mort : rien à dire, il a le sien
+var _barre: BarreDeChargement
 
 
 func _ready() -> void:
@@ -34,12 +41,26 @@ func _ready() -> void:
 	fond.color = Color.BLACK
 	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fond)
-	var texte := Label.new()
-	texte.text = "Chargement…"
-	texte.set_anchors_preset(Control.PRESET_FULL_RECT)
-	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(texte)
+	_texte = Label.new()
+	_texte.name = "Texte"
+	_texte.text = "Chargement…"
+	_texte.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_texte)
+	_barre = BarreDeChargement.new()
+	add_child(_barre)
+	_barre.offset_top += 110.0
+	_barre.offset_bottom += 110.0
+
+
+# Ce qui se passe, en mots, et la barre qui avance ; au journal à chaque étape.
+func _dire(texte: String, part: float) -> void:
+	if _texte == null:
+		return
+	_texte.text = texte
+	_barre.avancer(part)
+	Mots.noter(get_node("/root/Debug"), "écran de chargement", texte)
 
 
 func _prechauffer() -> void:
@@ -47,14 +68,26 @@ func _prechauffer() -> void:
 	get_viewport().disable_3d = true
 	for i in 2:
 		await get_tree().process_frame
+	# Ce qui se pose une chose par image d'abord : le tour de caméra le verra.
+	var images := 0
+	var a_poser := maxi(Etalement.en_attente(), 1)
+	while Etalement.en_attente() > 0 and images < ETALEMENT_MAX:
+		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.5 * (1.0 - float(Etalement.en_attente()) / a_poser))
+		await get_tree().process_frame
+		images += 1
+	if images > 0:
+		get_node("/root/Debug").noter("ouverture", "écran de chargement : %d images pour ce qui se pose une chose par image%s" % [
+			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
 	get_viewport().disable_3d = false
 	var depart := pivot.rotation.y
 	for i in DIRECTIONS:
+		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
 		# Deux images : la première peut être celle d'avant la rotation.
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
 	if Catalogue.systeme_actif(Effets.SYSTEME):
+		_dire(Mots.dire("effets"), 0.95)
 		await Effets.preparer(pivot)
 	queue_free()
