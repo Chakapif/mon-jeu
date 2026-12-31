@@ -40,6 +40,7 @@ func _lancer() -> void:
 	if lieu != null:
 		await _la_place(lieu)
 		await _le_passage(lieu)
+		await _les_murs(lieu)
 		await _la_lueur(lieu)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -70,6 +71,52 @@ func _le_passage(lieu: Node3D) -> void:
 		if not espace.intersect_shape(forme, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
 			pris.append(lieu.foyers.find(foyer))
 	_verifier(pris.is_empty(), "aucun feu dans un mur %s" % [pris])
+	await physics_frame
+
+
+# Les maisons bloquent ; les tables, le plancher de la trappe et une porte griffée restent dehors.
+func _les_murs(lieu: Node3D) -> void:
+	var maisons: Array = lieu.decor.pieces.filter(func(p: Node3D) -> bool: return String(p.name).begins_with("Duppel"))
+	_verifier(not maisons.is_empty() and maisons.all(func(p: Node3D) -> bool:
+		return not p.find_children("*", "CollisionShape3D", false, false).is_empty()), "chaque maison bloque (%d)" % maisons.size())
+	var village: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/essai/histoire/acte1a.json"))["village"]
+	var espace := lieu.get_world_3d().direct_space_state
+	var forme := PhysicsShapeQueryParameters3D.new()
+	forme.shape = SphereShape3D.new()
+	forme.shape.radius = 0.4
+	var dans_un_mur := func(x: float, z: float) -> bool:
+		forme.transform = Transform3D(Basis.IDENTITY, lieu.to_global(Vector3(x, lieu.decor.sol_ici(x, z) + 1.0, z)))
+		return not espace.intersect_shape(forme, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty()
+	var pris := []
+	for table: Dictionary in village["tables"]:
+		if dans_un_mur.call(table["x"], table["z"]):
+			pris.append("table")
+	if dans_un_mur.call(village["plancher"]["x"], village["plancher"]["z"]):
+		pris.append("plancher")
+	_verifier(pris.is_empty(), "tables et plancher hors des murs %s" % [pris])
+	_verifier(village["portes"].any(func(p: Dictionary) -> bool: return not dans_un_mur.call(p["x"], p["z"])), "une porte griffée au moins hors des murs")
+	# La route, de l'arrivée jusqu'aux tables : large de trois héros, rien du décor dessus.
+	var route := PhysicsShapeQueryParameters3D.new()
+	route.shape = BoxShape3D.new()
+	route.shape.size = Vector3(3.0, 1.2, 0.6)
+	var barree := []
+	for z in range(8, 41, 2):
+		route.transform = Transform3D(lieu.global_basis, lieu.to_global(Vector3(0.5, lieu.decor.sol_ici(0.5, z) + 1.0, z)))
+		if not espace.intersect_shape(route, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
+			barree.append(z)
+	_verifier(barree.is_empty(), "la route du village est libre, large de 3 m %s" % [barree])
+	# Le retour vers la forteresse, depuis la trappe et les tables : rien du décor sur 40 m.
+	var vers := lieu.to_local(lieu.global_position + Vector3(77.0 - lieu.global_position.x, 0.0, -13.0 - lieu.global_position.z).normalized())
+	vers = Vector3(vers.x, 0.0, vers.z).normalized()
+	var fermes := []
+	for depart: Vector2 in [Vector2(village["plancher"]["x"] + 1.7, village["plancher"]["z"] + 1.5), Vector2(village["tables"][0]["x"], village["tables"][0]["z"])]:
+		for pas in range(2, 40, 2):
+			var ici := Vector3(depart.x, 0.0, depart.y) + vers * pas
+			route.transform = Transform3D(lieu.global_basis, lieu.to_global(Vector3(ici.x, lieu.decor.sol_ici(ici.x, ici.z) + 1.0, ici.z)))
+			if not espace.intersect_shape(route, 4).filter(func(t: Dictionary) -> bool: return t["collider"].get_parent() == lieu.decor).is_empty():
+				fermes.append(Vector2(snappedf(ici.x, 0.1), snappedf(ici.z, 0.1)))
+				break
+	_verifier(fermes.is_empty(), "le retour vers la forteresse est libre %s" % [fermes])
 	await physics_frame
 
 

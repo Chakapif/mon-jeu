@@ -74,7 +74,7 @@ func _lancer() -> void:
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
 	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 7.2], "foudre": [_degats_de_l_essai("foudre"), 7.6]}
-		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [120, 2.0], "foudre": [330, 2.0]},
+		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [280, 2.0], "foudre": [330, 2.0]},
 		"le magicien : foudre 330, les deux sorts en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()
 	Catalogue.choisir_reglages("")
@@ -90,7 +90,13 @@ func _lancer() -> void:
 		and carte.has_node("Player/Apparence") and carte.has_node("Player/CombatJoueur/Pouvoirs"), "les styles sont branchés")
 	_verifier(carte.has_node("Essais/CoffrePersonnel") and get_nodes_in_group("batiments_ouverts").size() == 2,
 		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
-	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
+	var coffre: Vector3 = carte.get_node("Essais/CoffrePersonnel").position
+	_verifier(coffre.is_equal_approx(Vector3(109.7, 0.97, 0.0)) and Catalogue.reglage("camera_regard_haut_deg") == 20.0
+		and Catalogue.reglage("decor_efface_s") == 0.0, "le coffre et la caméra restent comme avant (coffre : %s)" % coffre)
+	_verifier(Catalogue.reglage("mana_payee_est_un_combat") == 1.0, "lancer un sort coupe le repos, comme avant")
+	_verifier(not carte.has_node("Player/BoutonSpecial") and get_nodes_in_group("exploits").is_empty(),
+		"ni bouton du moment, ni titres de Sauron")
+	_verifier(_joueur.inventaire.vers_dictionnaire().is_empty(), "le sac est vide au départ, sans hache de bûcheron (test_sans_hache.gd)")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
 	var ciel: ShaderMaterial = carte.get_node("WorldEnvironment").environment.sky.sky_material
@@ -110,7 +116,7 @@ func _lancer() -> void:
 	_verifier(monstres.keys().all(func(id: String) -> bool: return monstres[id]["degats_part"] == parts.get(id)),
 		"chaque gardien frappe comme styles.json le dit %s" % [parts])
 	var cartes: Control = carte.get_node("Hud/Racine/BarreAmeliorations")
-	_verifier(carte.get_node("SuiviQuetes").panneau.position.y >= cartes.position.y + cartes.COTE, "le suivi de quête reste sous les cartes")
+	_verifier(carte.get_node("SuiviQuetes").panneau.position.y >= cartes.position.y + (cartes.size.y if cartes.cases(0).size() + cartes.cases(1).size() > 0 else 0.0), "le suivi de quête reste sous les cartes")
 
 	await _controler_le_depart(carte)
 	await _controler_les_tenues(carte)
@@ -143,21 +149,22 @@ func _lancer() -> void:
 # Ce que la carte d'essai change et que Jeanzantest garde comme avant.
 func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
-	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
-		"lieu_feux",
-		"lieu_tumulus",
+	var allumes := ["butin_a_niveau", "equipement_16", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
+		"lieu_feux", "lieu_tumulus", "horloge_du_monde", "etals_pilles", "murs_arretent_les_coups", "dragonnets", "lit_et_coffre", "meubles_maison",
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "nage", "textes_clic_droit", "boss_final", "roi_dechu",
-		"vieux_poulpe", "pierre", "outils_qualite", "gestes_realistes", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
+		"bois", "vieux_poulpe", "pierre", "outils_qualite", "gestes_realistes", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"esquive_parfaite", "mise_a_mort", "valeurs_en_direct",
-		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
-		"essai_garm",
+		"degats_recus", "degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+		"essai_garm", "histoire", "epave", "pont_des_sabres", "lieu_village_abandonne", "metiers",
+		"marche_vers_le_nord", "paysage", "navire_fantome", "mana_a_niveau", "muraille", "pays_du_nord", "lieu_tombe_du_geant", "lieu_champs_des_morts",
+		"gare", "nourriture", "barres_en_haut", "orage_des_iles", "sons_provisoires", "sacs_a_vendre", "clic_ce_qui_est_vise",
 		"lieu_orages",
 		"meteorites", "lieu_sorcier", "lieu_eglise_noire", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
 		"actions_essai", "orage_electrique", "a_d_tournent", "chat_lisible", "retour_sur", "maquette", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
 		"petites_fenetres", "equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "necromancien", "chateau_cassable", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "ombres_au_loin", "maison_realiste", "canon_realiste", "maison_attaquee", "loup_compagnon", "ton_fantome", "corps_au_sol", "lit_de_repos", "oeuf_dragon"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
-	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
-		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
+	_verifier(allumes.is_empty() and Catalogue.systeme_actif("tout_perdu_a_la_mort")
+		and Catalogue.systeme_actif("coffre_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
 	_verifier(["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"].all(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s)), "l'ambiance spatiale et le dôme de la carte d'essai")
 	var butin := Catalogue.reglages_butin()
@@ -275,7 +282,7 @@ func _controler_les_tenues(carte: Node) -> void:
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"armure": 1}})
 	var totaux: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur).obtenir_totaux()
 	_verifier(is_equal_approx(60.0 * totaux["facteur_degats"], combat.pouvoirs.degats(60, Catalogue.obtenir_capacite("coup_simple")))
-		and is_equal_approx(totaux["reduction"], 1.0 - 0.73 * 0.88) and not totaux.has("bonus_degats"),
+		and is_equal_approx(totaux["reduction"], 1.0 - 0.73 * 0.92) and not totaux.has("bonus_degats"),
 		"le profil annonce les vrais dégâts et la vraie protection %s" % [totaux])
 	_joueur.ameliorations.reinitialiser()
 
@@ -423,7 +430,7 @@ func _prendre(ecran: Node, numero: int) -> void:
 
 
 func _controler_les_cartes(carte: Node) -> void:
-	print("\n-- Une carte tous les 5 niveaux --")
+	print("\n-- Une carte à chaque niveau --")
 	var ecran: Node = carte.get_node("EcranChoix")
 	var ameliorations: Ameliorations = _joueur.ameliorations
 	var personnage: Personnage = _joueur.personnage
@@ -434,34 +441,28 @@ func _controler_les_cartes(carte: Node) -> void:
 	ameliorations.reinitialiser()
 	await _porter("torse", "robe_magicien")
 	await _porter("arme", "baton")
-	personnage.definir_niveau(4)
-	await _images(3)
 	ecran.ouvrir_un_choix()
-	_verifier(not ecran.est_ouvert(), "rien au niveau 4")
-	personnage.definir_niveau(5)
+	_verifier(not ecran.est_ouvert(), "rien au niveau 1")
+	personnage.gagner_niveaux(1)
 	await _images(3)
-	_verifier(not ecran.est_ouvert() and not paused, "au niveau 5, le jeu continue : la carte attend la touche R")
+	_verifier(not ecran.est_ouvert() and not paused, "au niveau 2, le jeu continue : la carte attend la touche R")
 	ecran.ouvrir_un_choix()
-	_verifier(ecran.est_ouvert() and paused and ecran.cartes_affichees().size() == 3, "trois cartes au niveau 5, jeu en pause")
-	var etrangeres := 0
-	for i in 200:
-		for a in ameliorations.tirer(3):
-			etrangeres += 1 if a["style"] in ["guerrier", "elfe"] else 0
-	_verifier(etrangeres == 0, "un magicien ne voit jamais une carte de chevalier, d'elfe ou d'épée")
+	_verifier(ecran.est_ouvert() and paused and ecran.cartes_affichees().size() == 3, "trois cartes, jeu en pause")
 	var dues := ameliorations.choix_dus()
 	await _prendre(ecran, 0)
 	_verifier(dues == 1 and ameliorations.choix_dus() == 0 and not ecran.est_ouvert() and not paused, "une carte prise, le jeu reprend")
 
+	personnage.definir_niveau(5)
 	ameliorations.charger_dictionnaire({"acquises": {"vie": 2, "degats_magie": 1}, "paliers_choisis": 1})
 	await _images(2)
 	var pv: int = Catalogue.obtenir_classe("mj")["points_de_vie"] + 4 * int(Catalogue.obtenir_classe("mj")["gain_pv_par_niveau"])
-	_verifier(personnage.obtenir_pv_max() == pv + 400, "deux cartes de vie : +400 (%d)" % personnage.obtenir_pv_max())
+	_verifier(personnage.obtenir_pv_max() == pv + 300, "deux cartes de vie : +300 (%d)" % personnage.obtenir_pv_max())
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
 	_verifier(Styles.valeur(_joueur, "degats_magie", 1.0) == 1.0, "l'épée en main, les cartes de magie dorment")
-	_verifier(personnage.obtenir_pv_max() == pv + 400 and ameliorations.nombre("degats_magie") == 1, "les cartes pour tous restent, rien n'est perdu")
+	_verifier(personnage.obtenir_pv_max() == pv + 300 and ameliorations.nombre("degats_magie") == 1, "les cartes pour tous restent, rien n'est perdu")
 	await _porter("arme", "baton")
-	_verifier(is_equal_approx(Styles.valeur(_joueur, "degats_magie", 1.0), 1.2), "le bâton repris, elles se réveillent")
+	_verifier(is_equal_approx(Styles.valeur(_joueur, "degats_magie", 1.0), 1.16), "le bâton repris, elles se réveillent")
 
 	# Choix du game designer : « Double saut » est pour tous et s'ajoute à la cape.
 	ameliorations.charger_dictionnaire({"acquises": {"double_saut": 1}, "paliers_choisis": 1})
@@ -608,7 +609,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 		return not lus.has(id) or lus[id][0] != Catalogue.obtenir_capacite(id)["nom"] or not lus[id][1].ends_with(".") or "{" in "".join(lus[id]))
 	_verifier(muets.is_empty(), "un nom, puis une phrase pour chacun ; muets : %s" % [muets])
 	var tir: PackedStringArray = lus["tir_puissant"]
-	_verifier(tir[1] == "Une flèche plus forte, pour les ennemis solides." and tir[2].begins_with("Dégâts : ")
+	_verifier(tir[1] == "Une flèche qui traverse toute la file. Chaque ennemi touché enlève 1 s d'attente au tir multiple." and tir[2].begins_with("Dégâts : ")
 		and tir[3] == "Coût : 10 mana" and tir[4] == "Recharge : 2,5 s", "tir puissant : %s" % [tir])
 	_verifier("Coût : gratuit" in lus["tir_rapide"] and lus["tir_rapide"][1] != tir[1], "tir rapide : %s" % [lus["tir_rapide"]])
 	_verifier("Recharge : 40 s" in lus["blocage"] and "4 s" in lus["blocage"][1], "bouclier : %s" % [lus["blocage"]])
@@ -633,7 +634,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	var cuirasse: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")))
 	_verifier("Arrête 27 % des coups" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
 	for id in ["ecu", "bouclier_rond:rare"]:
-		_verifier("Chevalier, niveau 8 : la touche 5 protège 4 s au lieu de 2 s" in fournisseur._effets(Catalogue.obtenir_objet(id)), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
+		_verifier("Chevalier, niveau 8 : la touche 5 protège 4 s au lieu de 2 s" in "\n".join(fournisseur._effets(Catalogue.obtenir_objet(id))), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
 	await _tout_ranger()
 
 
@@ -896,6 +897,10 @@ func _controler_maelle(carte: Node) -> void:
 			1:
 				_verifier(ecran.est_ouvert(), "l'amélioration ouvre trois cartes")
 				await _prendre(ecran, 0)
+				_verifier(_joueur.ameliorations.choix_dus() > 0 and ecran.titre().begins_with("Encore %d carte" % _joueur.ameliorations.choix_dus()), "celles des niveaux gagnés attendent : %s" % ecran.titre())
+				ecran.refermer()
+				await _images(2)
+				_verifier(not ecran.est_ouvert() and not paused, "refermé, le jeu reprend")
 			2:
 				while ecran.est_ouvert():
 					await _prendre(ecran, 0)
@@ -931,7 +936,7 @@ func _controler_gaspard() -> void:
 		"2 ou 3 objets verts différents à 1 or, parmi %d, et rien d'autre à porter %s %s" % [vus.size(), nombres.keys(), fautes.slice(0, 5)])
 	_verifier(absf(potions / 400.0 - 7.0) < 0.7 and Marchand.prix_achat("potion_vie") == 150 and Marchand.prix_achat("potion_mana") == 150,
 		"autant de potions qu'avant, au même prix (%.1f par stock)" % (potions / 400.0))
-	_verifier(marchand.stock.get("hache_bucheron", 0) == int(Catalogue.systeme_actif("bois")), "sa hache de bûcheron")
+	_verifier(not marchand.stock.has("hache_bucheron"), "pas de hache de bûcheron")
 	var rachats := []
 	for objet in Catalogue.lister_objets():
 		for rarete in Catalogue.lister_raretes():
@@ -1022,8 +1027,8 @@ func _controler_une_ancienne_partie() -> void:
 		_verifier(sauvegarde.charger(_joueur)["reussite"], "relue")
 		await _images(3)
 		_verifier([personnage.obtenir_niveau(), personnage.obtenir_experience(), personnage.obtenir_pv(), personnage.obtenir_pv_max(),
-			personnage.obtenir_mana(), _joueur.inventaire.pieces, _joueur.bisous] == [12, 345, 2645, 2645, 2100, 4321, 1],
-			"niveau, expérience, vie, mana, or et bisou")
+			personnage.obtenir_mana(), _joueur.inventaire.pieces, _joueur.bisous] == [12, 345, 2588, 2588, 2100, 4321, 1],
+			"niveau, expérience, vie (la carte de vie vaut 150 au lieu de 200), mana, or et bisou %s" % [[personnage.obtenir_pv(), personnage.obtenir_pv_max()]])
 		_verifier(personnage.equipement.vers_dictionnaire() == {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}
 			and _joueur.inventaire.vers_dictionnaire() == {"dague_rouillee": 1, "potion_vie": 7}, "tout l'équipement et le sac")
 		_verifier(["vie", "degats_arc", "cadence_arc", "double_saut", "duree_fleches"].all(func(id: String) -> bool: return _joueur.ameliorations.nombre(id) == 1)
@@ -1051,13 +1056,16 @@ func _controler_une_ancienne_partie() -> void:
 func _controler_la_mort() -> void:
 	print("\n-- La mort --")
 	var personnage: Personnage = _joueur.personnage
+	var ancienne := current_scene
 	personnage.modifier_pv(-999999)
-	for i in 900:
+	for i in 1800:
 		await process_frame
-		_passer_l_ecran_de_fin()
-		if personnage.est_vivant() and personnage.obtenir_niveau() == 1:
+		if current_scene == ancienne:
+			_passer_l_ecran_de_fin()
+		elif current_scene != null and current_scene.is_node_ready():
 			break
 	await _images(10)
+	_verifier(current_scene != ancienne, "la carte se recharge (test_partie_neuve.gd pour le reste)")
 	_verifier(personnage.obtenir_niveau() == 1 and personnage.equipement.vers_dictionnaire() == {"arme": "dague_rouillee"},
 		"retour au niveau 1, avec la dague rouillée")
 	_verifier(_joueur.bisous == 0 and _joueur.ameliorations.acquises().is_empty() and not _joueur.tenue_trouvee,
@@ -1088,15 +1096,15 @@ func _controler_les_barres() -> void:
 	personnage.definir_pv(500)
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 1}})
 	await _images(2)
-	_verifier(personnage.obtenir_pv() == 700, "une carte de vie donne la différence (%d)" % personnage.obtenir_pv())
+	_verifier(personnage.obtenir_pv() == 650, "une carte de vie donne la différence (%d)" % personnage.obtenir_pv())
 	_joueur.recevoir_un_bisou()
 	await _images(2)
-	_verifier(personnage.obtenir_pv() == 880 and personnage.obtenir_pv_max() == 1380, "un bisou aussi (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
+	_verifier(personnage.obtenir_pv() == 823 and personnage.obtenir_pv_max() == 1323, "un bisou aussi (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
 
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	var chemin: String = sauvegarde.chemin
 	sauvegarde.chemin = CHEMIN
-	for cas in [[412, 77], [1380, 1150], [1300, 1100]]:
+	for cas in [[412, 77], [1323, 1150], [1300, 1100]]:
 		personnage.definir_pv(cas[0])
 		personnage.definir_mana(cas[1])
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
@@ -1111,7 +1119,7 @@ func _controler_les_barres() -> void:
 	sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
 	sauvegarde.charger(_joueur)
 	await _images(3)
-	_verifier(personnage.obtenir_pv() == 1380, "partie enregistrée à 0 PV : on repart en pleine forme (%d)" % personnage.obtenir_pv())
+	_verifier(personnage.obtenir_pv() == 1323, "partie enregistrée à 0 PV : on repart en pleine forme (%d)" % personnage.obtenir_pv())
 	regeneration.process_mode = Node.PROCESS_MODE_INHERIT
 	_effacer_les_fichiers()
 	sauvegarde.chemin = chemin

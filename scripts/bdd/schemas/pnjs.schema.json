@@ -190,7 +190,10 @@
     "x-reference": "dialogues"
    },
    "rejoint": {
-    "type": ["object", "null"],
+    "type": [
+     "object",
+     "null"
+    ],
     "properties": {
      "vitesse": {
       "type": "number"
@@ -655,6 +658,79 @@
      "geste_chancelle",
      "variantes"
     ]
+   },
+   "cris": {
+    "type": "object",
+    "description": "Ce que crie un chef (cris_du_chef.gd) : entree, quand il arrive ; charge, au début de chaque charge. Une seule voix de chef à la fois, sous-titrée.",
+    "properties": {
+     "entree": {
+      "type": "object",
+      "required": [
+       "dits"
+      ],
+      "properties": {
+       "apres_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "dits": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "object",
+         "required": [
+          "son",
+          "texte"
+         ],
+         "properties": {
+          "son": {
+           "type": "string",
+           "description": "Évènement de sons.json ou de sons_provisoires.json."
+          },
+          "texte": {
+           "type": "string",
+           "description": "Le sous-titre."
+          }
+         }
+        }
+       }
+      }
+     },
+     "charge": {
+      "type": "object",
+      "required": [
+       "dits"
+      ],
+      "properties": {
+       "apres_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "dits": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "object",
+         "required": [
+          "son",
+          "texte"
+         ],
+         "properties": {
+          "son": {
+           "type": "string",
+           "description": "Évènement de sons.json ou de sons_provisoires.json."
+          },
+          "texte": {
+           "type": "string",
+           "description": "Le sous-titre."
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "additionalProperties": false
    },
    "rang": {
     "type": "string",

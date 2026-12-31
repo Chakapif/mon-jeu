@@ -1,0 +1,20 @@
+{
+	"id": "noms_au_dessus",
+	"nom": "Le nom des gens au-dessus de leur tête",
+	"f1": "interface/ecran",
+	"description": "Marchands, maîtres et personnages de l'histoire ont leur nom écrit au-dessus d'eux, couleur parchemin, dans le même dessin que les barres de vie des ennemis et rangé avec elles : jamais l'un sur l'autre. Jusqu'à 25 m, en fondu ; pas derrière un mur, ni quand on lui parle, ni l'œil dans la lunette. Cliquer le nom revient à cliquer la personne. Une case dans Options les cache.",
+	"ou": "Partout sur la carte d'essai et au grand siège, près des gens.",
+	"lieu": null,
+	"sans_bouton": "Les noms se voient dès qu'on approche d'un marchand.",
+	"comment": "S'approcher d'un marchand : son nom au-dessus de lui ; clic droit sur le nom pour lui parler.",
+	"trace": "noms à l'écran",
+	"reglages": [
+		{"nom": "Distance max (m)", "fichier": "scripts/bdd/data/barres_plates.json", "cle": "noms.distance_max_m"},
+		{"nom": "Taille du texte (px)", "fichier": "scripts/bdd/data/barres_plates.json", "cle": "noms.texte_px"}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « noms_au_dessus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "noms_au_dessus"
+}

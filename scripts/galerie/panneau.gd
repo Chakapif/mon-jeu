@@ -28,6 +28,7 @@ const GROUPE := &"fenetres_ouvertes"
 const LARGEUR_DROITE := 350.0
 const LARGEUR_GAUCHE := 220.0
 const HAUT_GAUCHE := 130.0      # sous les barres de vie
+const BAS_GAUCHE := 90.0        # au-dessus des boutons Journal et Sac
 const TEXTE := 13
 const REPONSES := {"prends": "je prends", "peut-etre": "peut-être", "non": "non"}
 
@@ -44,6 +45,7 @@ var _attaques: VBoxContainer     # ses attaques en boucle, s'il en a (exposition
 var _lumieres := {}
 var _choix: Array[Button] = []
 var _gauche: PanelContainer
+var _defilement: ScrollContainer   # la gauche défile quand elle ne tient pas sur l'écran
 var _du_choix: Array[Control] = []  # cachés quand il n'y a rien à choisir
 var _pause_posee := false
 var _montre := ""                   # sujet et candidat affichés
@@ -186,6 +188,14 @@ func _faire_la_gauche() -> void:
 	_gauche = _cadre(LARGEUR_GAUCHE)
 	_gauche.position = Vector2(12.0, HAUT_GAUCHE)
 	var colonne := _gauche.get_child(0)
+	_defilement = ScrollContainer.new()
+	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_gauche.remove_child(colonne)
+	_gauche.add_child(_defilement)
+	_defilement.add_child(colonne)
+	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	colonne.minimum_size_changed.connect(_ajuster_la_gauche, CONNECT_DEFERRED)
+	get_viewport().size_changed.connect(_ajuster_la_gauche)
 	_texte(colonne, &"Rubrique").text = "Regarder"
 	var vues := _rangee(colonne)
 	_bouton(vues, "De près", vue_demandee.emit.bind("pres"))
@@ -219,6 +229,7 @@ func _faire_la_gauche() -> void:
 	_attaques.add_theme_constant_override("separation", 2)
 	_attaques.visible = false
 	colonne.add_child(_attaques)
+	_ajuster_la_gauche.call_deferred()
 
 
 ## Un bouton par attaque : [{"texte", "commande"}]. Sans attaque, rien ne se voit.
@@ -234,6 +245,24 @@ func montrer_les_attaques(attaques: Array) -> void:
 		var bouton := _bouton(_attaques, attaque["texte"], attaque_demandee.emit.bind(attaque["commande"]))
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bouton.tooltip_text = attaque["commande"]
+
+
+## Haute comme ce qu'elle contient, sans passer sous HAUT_GAUCHE + BAS_GAUCHE : au-delà, elle défile.
+func _ajuster_la_gauche() -> void:
+	var colonne: Control = _defilement.get_child(0)
+	var bords := _gauche.get_combined_minimum_size().y - _defilement.get_combined_minimum_size().y
+	var place := get_viewport().get_visible_rect().size.y - HAUT_GAUCHE - BAS_GAUCHE - bords
+	var contenu := colonne.get_combined_minimum_size().y
+	_defilement.custom_minimum_size.y = maxf(minf(contenu, place), 100.0)
+	_gauche.reset_size()
+	var defile := contenu > place
+	if defile != _defile_note and is_inside_tree() and has_node("/root/Debug"):
+		_defile_note = defile
+		get_node("/root/Debug").noter("galerie", "le panneau de gauche %s : %d px de contenu, %d de place" % [
+			"défile" if defile else "tient sans défiler", contenu, place])
+
+
+var _defile_note := false
 
 
 func _jouer() -> void:

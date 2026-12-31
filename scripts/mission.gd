@@ -31,6 +31,8 @@ var course := 0.0
 var coince := 0.0
 ## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent.
 var ecart := Vector3.ZERO
+## Arrivé, il frappe sa cible. Un chasseur de vague (marche_foule.gd), lui, attend le héros.
+var chasseur := false
 var reglages: Dictionary
 
 var _ennemi: CharacterBody3D

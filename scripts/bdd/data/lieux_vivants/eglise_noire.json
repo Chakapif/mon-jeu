@@ -13,8 +13,8 @@
 	"_releve_m": "Le plancher, au-dessus du terrain au milieu du lieu.",
 	"releve_m": 0.35,
 	"dedans_visible_m": 45.0,
-	"_coque": "Le modèle du dehors (outils/eglise_noire/coque.py) : croix coupées, socle et tombes retirés, porte du porche percée, son seuil à y = 0. « choc » : le bas de ses murs, pour les collisions. « place_m » : la salle (nef) est au milieu de sa nef à lui, la porte de la salle en face de la sienne.",
-	"coque": {"modele": "res://assets/lieux/eglise_noire/eglise.glb", "choc": "res://assets/lieux/eglise_noire/eglise_choc.glb", "place_m": [1.6, 0.0, -1.3], "tour_deg": 0.0},
+	"_coque": "Le modèle du dehors (outils/eglise_noire/coque.py) : croix coupées, socle et tombes retirés, porte du porche percée, son seuil à y = 0. « choc » : le bas de ses murs, pour les collisions. « place_m » : la salle (nef) est au milieu de sa nef à lui, la porte de la salle en face de la sienne. « pied_sous_m » : les triangles de l'image tout entiers plus bas (bouts de socle et de sol du relevé) sont ôtés.",
+	"coque": {"modele": "res://assets/lieux/eglise_noire/eglise.glb", "choc": "res://assets/lieux/eglise_noire/eglise_choc.glb", "place_m": [1.6, 0.0, -1.3], "tour_deg": 0.0, "pied_sous_m": 0.08},
 	"nef": {
 		"_dans_la_coque": "Choix provisoire : la salle tient dans la nef de la coque (12,8 m sur 11) ; son chœur, plus étroit, reste fermé.",
 		"longueur_m": 12.8, "largeur_m": 11.0, "mur_m": 5.0, "faite_m": 9.0,

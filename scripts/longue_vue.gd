@@ -354,8 +354,23 @@ func _noter(message: String) -> void:
 	get_node("/root/Debug").noter("longue_vue", message)
 
 
+## Face à une meurtrière, l'œil passe dans l'embrasure, comme la caméra (camera_rig.gd) :
+## on regarde par la fente, pas dans la pierre.
 func _oeil() -> Vector3:
-	return joueur.global_position + Vector3.UP * float(reglages["hauteur_yeux"])
+	var oeil := joueur.global_position + Vector3.UP * float(reglages["hauteur_yeux"])
+	var avance: float = Catalogue.reglage("camera_meurtriere_m")
+	var rig: Node3D = joueur.camera_rig
+	if avance <= 0.0 or rig == null:
+		return oeil
+	var devant := -rig.global_basis.z
+	devant.y = 0.0
+	devant = devant.normalized()
+	var ceinture := joueur.global_position + Vector3.UP * 0.6
+	var touche := joueur.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(ceinture, ceinture + devant * avance, Calques.CRENEAUX))
+	if touche.is_empty() or not rig._est_une_meurtriere(touche):
+		return oeil
+	return oeil + devant * avance
 
 
 # Tout le jeu, comme le terminal ; ce nœud-ci continue, et garde la souris.

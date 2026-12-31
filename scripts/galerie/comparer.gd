@@ -17,7 +17,7 @@ const COTES := ["avant", "apres"]
 const NUMEROS := ["1", "2"]
 const DU_JEU := "Il est dans le jeu aujourd'hui."
 const LE_NOUVEAU := "Le nouveau."
-const SANS_CREDIT := "voir assets/CREDITS.md"
+const SANS_CREDIT := "pas encore noté"  # jamais un chemin de fichier : le joueur le lit
 const VERSION := "jeu-comparer"   # aucune version de la galerie ne s'appelle ainsi
 const CHOIX := ["prends", "peut-etre", "non"]
 

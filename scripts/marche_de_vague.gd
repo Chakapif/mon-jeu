@@ -14,6 +14,8 @@ var course: float
 var ecart := Vector3.ZERO
 ## La troupe s'en va : il rentre d'où il vient.
 var repart := false
+## Arrivé, il frappe le château. Un chasseur (marche_foule.gd), lui, attend le héros.
+var chasseur := false
 
 var _ennemi: CharacterBody3D
 var _reglages: Dictionary

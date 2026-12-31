@@ -39,6 +39,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const DONNEES := "res://scripts/bdd/data/mondes/clairiere/garlon.json"
 const NOM_JOURNAL := "garlon"
 const MATIERE := "neige"      # sa ligne dans effets_zone.json
+const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
 var etat := Etat.ATTEND
 var reglages: Dictionary
@@ -813,7 +814,8 @@ func _vie(duree_s: float) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	var joueurs := maxi(get_tree().get_nodes_in_group("joueur").size(), 1)
 	return maxi(roundi(joueurs * ExamenDegats._degats(heros, duree_s, ReglagesBossFinal.MINIBOSS,
-		ExamenDegats.VieSelonNiveau.reglage("part_reelle"), ExamenDegats.VieSelonNiveau.reglage("part_contact"), {})), 1)
+		ExamenDegats.VieSelonNiveau.reglage("part_reelle"), ExamenDegats.VieSelonNiveau.reglage("part_contact"), {})
+		* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur"))), 1)
 
 
 func _noter(message: String) -> void:

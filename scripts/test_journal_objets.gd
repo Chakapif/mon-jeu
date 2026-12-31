@@ -169,6 +169,7 @@ func _sur_jeanzantest() -> void:
 	print("\n-- Jeanzantest --")
 	_oreille.lignes.clear()
 	await _aller("jeanzantest")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	# La carte n'a pas encore de héros à situer quand il reçoit sa première arme.
 	_comparer(["objet : Dague rouillée (commun), 1, arme de départ"], "une partie neuve", ", niveau 1$")
 	_fouiller(await _un_mort(), {"id": "cape_elfe", "rarete": "rare", "quantite": 1, "avec": ["arc"]})

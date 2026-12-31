@@ -25,7 +25,7 @@ func _lancer() -> void:
 	Catalogue.forcer_systeme("maison_attaquee", true)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_prendre_la_carte()
-	if not _verifier_le_terrain():
+	if not await _verifier_le_terrain():
 		quit(1)
 		return
 	_porte = Plan.bord(_coin + Vector2i(0, 1), Vector2i.DOWN)

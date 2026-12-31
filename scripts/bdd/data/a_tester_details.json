@@ -79,6 +79,7 @@
 		"maison": {"faire": "Le bouton donne des bûches. 1 : sol, 2 : mur, 3 : porte, 4 : toit.", "regarder": "Poser et reprendre une pièce est-il simple ?"},
 		"lit": {"faire": "Loin des ennemis, quelques secondes.", "regarder": "La vie et la mana remontent."},
 		"talents": {"faire": "Place tes points : une partie d'avant les retrouve tous rendus. Un sort grisé se reprend ici.", "regarder": "Quels choix te tentent ? Lesquels sont inutiles ?"},
+		"forme_minute": {"faire": "Maudis le boss trois fois, touche 4, puis trait et malédiction sans t'arrêter : une minute sans erreur.", "regarder": "Mesuré contre ce boss : à 20 s de forme, 911 dégâts et 610 de vie rendue par seconde ; à 40 s, 1840 et 1302 ; à 60 s, 2792 et 2254. Trop fort, ou juste ?"},
 		"tisseombre": {"faire": "1 le trait, 2 la malédiction, 3 Dernier mot, puis 4.", "regarder": "Le risque de mourir est-il amusant ?"},
 		"esquive": {"faire": "Dashe hors du cercle juste avant le choc.", "regarder": "Sens-tu la récompense ?"},
 		"bouclier": {"faire": "Lève-le juste avant le coup.", "regarder": "Le moment à viser est-il clair ?"},

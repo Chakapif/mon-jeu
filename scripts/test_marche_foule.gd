@@ -3,7 +3,8 @@ extends SceneTree
 ## test_marche_foule.gd — La foule marche vers la porte du château (Jeanzantest)
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_marche_foule.gd
-## Le héros est posé loin, sauf quand il doit attirer quelqu'un.
+## Le héros est posé loin, sauf quand il doit attirer quelqu'un. Sans la herse : elle arrête
+## la foule trente secondes à la porte, et test_herse.gd mesure cela. Ici, c'est la marche.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -41,11 +42,14 @@ func _poser(ou: Vector3) -> void:
 
 func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])  # avant : ouvrir la carte rallumerait la herse
+	Catalogue.forcer_systeme("herse", false)
 	change_scene_to_file(Cartes.CARTES["jeanzantest"]["scene"])
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.has_node("Vagues"):
 			break
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	_corps = current_scene.get_node("Player")
 	_vagues = current_scene.get_node("Vagues")
 	for i in 1200:
@@ -54,6 +58,7 @@ func _lancer() -> void:
 			break
 		OS.delay_msec(10)  # calculée en tâche de fond, en temps réel
 	_poser(LOIN)
+	_verifier(not _vagues.has_node("Herse"), "la porte n'a pas sa herse")
 	await _secondes(1.0)
 	_les_routes()
 	await _trois_chemins()

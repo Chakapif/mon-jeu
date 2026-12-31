@@ -33,10 +33,15 @@
 	"ombres": { "carte_px": 2048 },
 	"_ombres_au_loin": "Système ombres_au_loin, carte d'essai seulement : les choix d'ombres du soleil montrés dans F1. « depart » : celui de l'ouverture (« avant » tant que l'allure et le gain ne sont pas jugés) ; « avant » remet les ombres d'avant. Ce qu'un choix ne dit pas reste comme avant. Le soleil partage son image d'ombres en deux : le proche et le loin. « partage » : la part de la distance donnée au proche (0,15 de 70 m : 10 m ; avant, 0,3 : 21 m). « carte_px » : le côté de cette image. Deux fois plus petite avec un proche deux fois plus court, l'ombre du héros garde sa finesse et le loin devient plus flou. « douceur » : 2, bords adoucis (cinq lectures par point) ; 0, une seule lecture : écarté, le bord fait des dents de scie à côté du héros. « distance_m » : jusqu'où vont les ombres.",
 	"ombres_au_loin": {
-		"depart": "avant",
+		"_depart": "CHOIX PROVISOIRE du 31/12 : « reduites » (lenteur de la version c). « avant » remet exactement les ombres d'avant.",
+		"depart": "reduites",
+		"_decoupes": "Les parts de l'image d'ombre du soleil : 1, 2 ou 4. Moins de parts : moins de fois où le décor se redessine pour l'ombre.",
+		"_sans_ombre": "Ce qui ne jette plus d'ombre au soleil (scripts/ombres_du_decor.gd) : les nœuds « decors » de la carte et tout ce qu'ils portent, les écrits (« ecrits »), et ce qui est plus petit que « petits_m ». Le héros, les ennemis et les boss gardent la leur.",
 		"choix": [
 			{ "id": "avant", "nom": "D'avant" },
-			{ "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024, "partage": 0.15 }
+			{ "id": "allegees", "nom": "Allégées au loin", "carte_px": 1024, "partage": 0.15 },
+			{ "id": "reduites", "nom": "Réduites", "distance_m": 40.0, "decoupes": 1, "carte_px": 1024,
+				"sans_ombre": { "decors": ["Essais/Muraille", "ForestFar"], "ecrits": true, "petits_m": 0.5 } }
 		]
 	},
 	"matieres": {

@@ -117,8 +117,10 @@ func _refus(heros: CharacterBody3D, fiche: Dictionary) -> String:
 		return "monde inconnu"
 	if not ResourceLoader.exists(fiche["scene"]):
 		return "scène absente (%s)" % fiche["scene"]
-	if _en_route or ailleurs():
-		return "déjà en voyage"
+	if _en_route:
+		return "déjà en voyage"  # pendant le passage seulement : arrivé, il peut repartir
+	if ailleurs() and fiche.get("scene", "") == monde.scene_file_path:
+		return "déjà là"
 	if not OutilsJoueur.vivant(heros):
 		return "héros mort"
 	var boss := get_tree().get_first_node_in_group("boss_final")
@@ -127,11 +129,16 @@ func _refus(heros: CharacterBody3D, fiche: Dictionary) -> String:
 	return ""
 
 
+# D'un monde à l'autre : on quitte le premier derrière l'écran noir, et le retour mène
+# toujours là d'où il était parti de la carte.
 func _aller(heros: CharacterBody3D, vers: String, fiche: Dictionary) -> void:
 	await _noircir(1.0)
 	var debut := Time.get_ticks_msec()
+	if ailleurs():
+		_quitter_le_monde()
+	else:
+		_sortie = Transform3D(Basis(Vector3.UP, heros.cap + PI), heros.global_position)
 	_heros = heros
-	_sortie = Transform3D(Basis(Vector3.UP, heros.cap + PI), heros.global_position)
 	var place: Array = fiche["place"]
 	monde = (load(fiche["scene"]) as PackedScene).instantiate()
 	monde.position = Vector3(place[0], place[1], place[2])

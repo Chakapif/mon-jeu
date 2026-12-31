@@ -130,10 +130,13 @@ func _tester_les_autres_cartes() -> void:
 		change_scene_to_file(Cartes.CARTES[carte]["scene"])
 		await _pas(40)
 		_habiller()
-		_auto.compte = {"succes": ["a"]}
+		var record := {"victoire": false, "vague": 3, "tues": 40, "temps_s": 300.0, "foule": 5}
+		_auto.compte = {"succes": ["a"], "record_vagues": record.duplicate()}
+		# Sur Jeanzantest, chaque partie repart de zéro : seul le record des vagues reste.
+		var garde := {"record_vagues": record} if carte == "jeanzantest" else {"succes": ["a"], "record_vagues": record}
 		_auto.perdre_la_partie(Vector3.ZERO, Vector3(20, 0, 20))
 		_verifier(not Catalogue.systeme_actif(Registre.SYSTEME) and get_nodes_in_group("fantomes_de_la_carte").is_empty()
-			and _auto.compte == {"succes": ["a"]}, "système éteint : aucun fantôme retenu ni posé")
+			and _auto.compte == garde, "système éteint : aucun fantôme retenu ni posé, le compte garde %s" % [_auto.compte.keys()])
 		_auto.compte = {}
 		_moi.reinitialiser()
 

@@ -222,14 +222,15 @@ func _arrets() -> void:
 	await _vague_avec("elephant", ELEPHANT, 5)
 	_increvable = false
 	_corps.get_node("CombatJoueur").tuer(true, "essai")
-	for i in 80:
+	for i in 80:  # mourir fait tout perdre : la carte se recharge
 		await _secondes(0.25)
+		if not is_instance_valid(_vagues):
+			break
 		if _vagues._ecran != null:
 			_vagues._sur_ecran_ferme(false)
-		if not _vagues.en_cours():
-			break
-	await _secondes(0.5)
-	_verifier(not _vagues.en_cours() and _aucun_geant(), "le héros mort, la partie recommence sans lui")
+	_verifier(not is_instance_valid(_vagues), "le héros mort, la carte se recharge")
+	await _suivre_la_carte()
+	_verifier(not _vagues.en_cours() and _aucun_geant() and _vagues._retenues.is_empty(), "et la partie recommence sans lui")
 
 
 # --- Outils ---------------------------------------------------------------------------

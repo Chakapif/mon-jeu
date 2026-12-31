@@ -1,10 +1,13 @@
 {
 	"_": "lumieres_a_ombre.gd : la règle de toutes les lampes rondes à ombre du jeu (et des lueurs qui vont avec). Dans gl_compatibility, une lampe ronde à ombre redessine tout ce qu'elle touche à chaque image, en six faces. Choix provisoire du 31/12 (lenteur de l'église noire), à juger à l'image.",
-	"_deux_demi_spheres": "vrai : l'ombre se dessine en deux demi-sphères au lieu de six faces (OmniLight3D.SHADOW_DUAL_PARABOLOID). faux : six faces, comme avant.",
-	"deux_demi_spheres": true,
+	"_deux_demi_spheres": "vrai : l'ombre se dessine en deux demi-sphères au lieu de six faces (OmniLight3D.SHADOW_DUAL_PARABOLOID). faux : six faces, comme avant. Faux depuis le 31/12 : en deux demi-sphères, la grande ombre du gardien sur le mur du phare n'était plus là ; on ne gagne plus que de loin.",
+	"deux_demi_spheres": false,
 	"_loin_m": "Au-delà, vue de la caméra, la lampe s'éteint, ombre comprise, en « fondu_m » mètres. Sa lumière ne se voit plus d'aussi loin dans la brume ; 0 : jamais éteinte.",
 	"loin_m": 30.0,
 	"fondu_m": 5.0,
 	"_ombre_m": "Au-delà, la lampe éclaire encore mais sans ombre.",
-	"ombre_m": 26.0
+	"ombre_m": 26.0,
+	"_sans_ombre": "CHOIX PROVISOIRE du 31/12 (ombres réduites) : vrai, les lampes, bougies et torches réglées ici n'ont plus d'ombre, sauf celles de « gardent_leur_ombre » (le lieu donné à regler), où l'ombre fait partie de la scène. faux : comme avant.",
+	"sans_ombre": true,
+	"gardent_leur_ombre": ["phare, bougie du gardien", "église noire"]
 }
