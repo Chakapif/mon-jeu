@@ -92,6 +92,7 @@ func _copier_le_decor(lieu: Node3D) -> void:
 		corps.collision_mask = 0
 		var piece := CollisionShape3D.new()
 		piece.shape = forme
+		piece.set_meta(&"une_face", true)
 		corps.add_child(piece)
 		current_scene.add_child(corps)
 		corps.global_transform = maillage.global_transform
@@ -129,6 +130,7 @@ func _copier_les_arbres(centre: Vector3, rayon: float) -> void:
 			corps.collision_mask = 0
 			var piece := CollisionShape3D.new()
 			piece.shape = forme
+			piece.set_meta(&"une_face", true)  # une mesure, pas un mur : maillages_pleins.gd la laisse
 			corps.add_child(piece)
 			current_scene.add_child(corps)
 			corps.global_transform = place
