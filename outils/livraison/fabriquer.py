@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
+"""fabriquer.py <linux|windows|tous> <dossier de sortie> [--version v] [--projet dossier] [--travail dossier] [--liste fichiers] [--strict] : le jeu des joueurs en zip, prêt à dézipper et double-cliquer, fait par Godot 4.8 et ses modèles d'export officiels (somme vérifiée).
 
 Travaille dans une copie (liens durs, .godot recopié) : le projet ne change pas. Dans la copie :
 réglages d'export (presets.cfg), dossiers de coulisses retirés (dehors.txt). Godot exporte avec
@@ -22,6 +22,8 @@ CIBLES = {
     "windows": ("Windows", "windows_release_x86_64.exe", NOM + ".exe"),
 }
 LOG = None
+## Les contrôles rouges (coulisses ou noms dans le paquet, erreurs d'export) ; avec --strict, un seul arrête tout.
+ROUGES = []
 
 
 def noter(*m):
@@ -338,12 +340,15 @@ def controler_pck(pck, remplacer, sortie, c):
     chemins = lire_pck(pck)
     if chemins is None:
         noter("ATTENTION : contenu du .pck illisible (format inconnu)")
+        ROUGES.append(f"{c} : contenu du .pck illisible")
         return
     (sortie / f"contenu-{c}.txt").write_text("\n".join(sorted(chemins)) + "\n")
     interdits = [p for p in chemins if re.search(r"(^|/)(test_[^/]*|outils/(?!terrain_modifications)|docs/|banque/|[^/]*\.md$)", p.removeprefix("res://"))]
     noter(f"paquet {c} : {len(chemins)} fichiers (contenu-{c}.txt) ; coulisses trouvées : {len(interdits)}")
     for p in interdits[:20]:
         noter("  ATTENTION, coulisse dans le paquet :", p)
+    if interdits:
+        ROUGES.append(f"{c} : {len(interdits)} coulisse(s) dans le paquet")
     if remplacer:
         motif = re.compile(b"|".join(re.escape(a.encode()) for a in remplacer), re.I)
         dedans = [p for p in chemins if motif.search(p.encode())]
@@ -352,6 +357,8 @@ def controler_pck(pck, remplacer, sortie, c):
         noter(f"paquet {c} : noms à remplacer dans les chemins : {len(dedans)} ; dans les octets (hors parties compressées) : {vus}")
         for p in dedans[:20]:
             noter("  ATTENTION, nom dans un chemin :", p)
+        if dedans:
+            ROUGES.append(f"{c} : {len(dedans)} nom(s) à remplacer dans les chemins du paquet")
 
 
 ## Le dossier des parties des joueurs : fixe, il ne change jamais d'une version à l'autre.
@@ -525,7 +532,10 @@ def main(a):
         regler_projet(copie, version)
         noms = json.loads((ICI / "noms.json").read_text()).get("remplacer", {})
         credits_dans_la_copie(projet, copie)
-        remplacer_noms(str(copie), noms)
+        restes = remplacer_noms(str(copie), noms) or []
+        textes_restes = [r for r in restes if "(texte" in r]
+        if textes_restes:
+            ROUGES.append(f"{len(textes_restes)} texte(s) où un nom reste : {textes_restes[:3]}")
         donnees = travail / "donnees"
         (donnees / "godot" / "export_templates").mkdir(parents=True)
         os.symlink(modeles, donnees / "godot" / "export_templates" / VERSION_GODOT)
@@ -553,6 +563,8 @@ def main(a):
             noter(f"export {preset} : code {r.returncode}, {time.time() - t:.0f} s, {len(erreurs)} ligne(s) ERROR (voir {log_godot.name})")
             for l in erreurs[:15]:
                 noter("  ", l.strip()[:300])
+            if erreurs:
+                ROUGES.append(f"export {preset} : {len(erreurs)} ligne(s) ERROR")
             pck = dossier / (NOM + ".pck")
             if r.returncode != 0 or not (dossier / exe).is_file() or not pck.is_file():
                 noter(f"ECHEC : export {preset} sans {exe} ou sans {pck.name}")
@@ -578,6 +590,13 @@ def main(a):
                     h.update(b)
             noter("sha256", h.hexdigest(), z.name)
             shutil.rmtree(dossier)
+        for r in ROUGES:
+            noter("ROUGE :", r)
+        if "--strict" in a and ROUGES:
+            noter(f"ECHEC : {len(ROUGES)} contrôle(s) rouge(s), --strict : rien n'est livré")
+            for z in sortie.glob("*.zip"):
+                z.unlink()
+            return 1
         noter("fin :", "ratés : " + ", ".join(rate) if rate else "tout est fait")
         return 1 if rate else 0
     finally:
