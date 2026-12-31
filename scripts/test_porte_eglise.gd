@@ -112,7 +112,7 @@ func _les_deux_places() -> void:
 		var figees: Array[String] = []
 		for i in 8:
 			var a := TAU * i / 8.0
-			var sens := Vector3(sin(a), 0.0, cos(a))
+			var sens: Vector3 = _lieu.global_transform.basis * Vector3(sin(a), 0.0, cos(a))  # 0 : vers le dehors
 			_joueur.velocity = Vector3.ZERO
 			_joueur.global_position = place + Vector3.UP * 0.05
 			_joueur.reset_physics_interpolation()
@@ -125,7 +125,9 @@ func _les_deux_places() -> void:
 				_joueur.move_and_slide()
 				await physics_frame
 			var fait := Vector2(_joueur.global_position.x - place.x, _joueur.global_position.z - place.z).length()
-			if fait < 0.3:
+			# Droit dans un mur, il s'arrête contre ; mais il bouge toujours un peu, et franchement
+			# vers le dehors ou vers la salle.
+			if fait < (0.5 if i % 4 == 0 else 0.1):
 				figees.append("%d° : %.2f m" % [i * 45, fait])
 		_verifier(figees.is_empty(), "posé en %s, il part dans les huit directions %s" % [place, figees])
 
