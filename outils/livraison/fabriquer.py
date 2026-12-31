@@ -11,7 +11,7 @@ Chaque fichier doit avoir la somme SHA512 de modeles-4.8.stable.sha512 (tirée d
 Godot_v4.8-stable_export_templates.tpz, elle-même vérifiée contre SHA512-SUMS.txt de la release).
 Godot : $GODOT, sinon « godot » ; il doit dire 4.8.stable.
 """
-import hashlib, os, re, shutil, subprocess, sys, tempfile, time, zipfile
+import fnmatch, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -73,6 +73,7 @@ def trouver_modeles(fichiers):
 
 
 def lister_dehors():
+    """dehors.txt : un chemin ou un motif (fnmatch) par ligne ; « + chemin » : gardé quand même."""
     dehors, garder = [], []
     for l in (ICI / "dehors.txt").read_text().split("\n"):
         l = l.split("#")[0].strip()
@@ -83,33 +84,150 @@ def lister_dehors():
     return dehors, garder
 
 
+def est_dehors(rel, dehors, garder):
+    if rel in garder:
+        return False
+    for m in dehors:
+        if rel == m or rel.startswith(m + "/") or fnmatch.fnmatchcase(rel, m):
+            return True
+    return False
+
+
+## Réécrits par Godot pendant l'import ou l'export : jamais un lien dur vers le projet.
+RECOPIES = (".import", ".uid", ".godot", ".cfg")
+
+
 def copier_projet(projet, copie, dehors, garder):
-    """Liens durs pour tout (rien n'est écrit dedans en place), vraie copie de .godot (Godot y écrit)."""
+    """Liens durs pour le reste (rien n'y est écrit en place), vraie copie de .godot et de RECOPIES."""
     t = time.time()
+    n = laisses = 0
     for racine, dossiers, fichiers in os.walk(projet):
         rel = os.path.relpath(racine, projet)
         rel = "" if rel == "." else rel
         for d in list(dossiers):
             r = os.path.join(rel, d)
-            if r in (".git", ".godot"):
-                dossiers.remove(d)
-            elif r in dehors and not any(g.startswith(r + "/") for g in garder):
+            if r in (".git", ".godot") or (est_dehors(r, dehors, garder) and not any(g.startswith(r + "/") for g in garder)):
                 dossiers.remove(d)
         os.makedirs(os.path.join(copie, rel), exist_ok=True)
         for f in fichiers:
             r = os.path.join(rel, f)
-            haut = rel.split(os.sep)[0] if rel else ""
-            if (r in dehors or haut in dehors or (rel == "" and f.endswith(".md"))) and r not in garder:
+            if est_dehors(r, dehors, garder):
+                laisses += 1
                 continue
-            try:
-                os.link(os.path.join(racine, f), os.path.join(copie, r))
-            except OSError:
-                shutil.copy2(os.path.join(racine, f), os.path.join(copie, r))
+            src, dst = os.path.join(racine, f), os.path.join(copie, r)
+            if f.endswith(RECOPIES):
+                shutil.copy2(src, dst)
+            else:
+                try:
+                    os.link(src, dst)
+                except OSError:
+                    shutil.copy2(src, dst)
+            n += 1
     if os.path.isdir(os.path.join(projet, ".godot")):
         shutil.copytree(os.path.join(projet, ".godot"), os.path.join(copie, ".godot"), symlinks=True)
     else:
         noter("attention : pas de .godot dans le projet, Godot va tout importer (long)")
-    noter(f"copie d'export prête en {time.time() - t:.0f} s :", copie)
+    noter(f"copie d'export prête en {time.time() - t:.0f} s : {n} fichiers, {laisses} laissés dehors :", copie)
+
+
+## Fichiers qu'on peut relire et réécrire comme du texte.
+TEXTES = (".gd", ".tscn", ".tres", ".json", ".jsonl", ".gdshader", ".gdshaderinc", ".import", ".cfg",
+          ".godot", ".txt", ".gltf", ".csv", ".uid", ".md")
+
+
+def variantes(remplacer):
+    """{mot: nouveau} -> [(MOT, NOUVEAU), (Mot, Nouveau), (mot, nouveau)], le plus long d'abord."""
+    paires = []
+    for a, b in sorted(remplacer.items(), key=lambda x: -len(x[0])):
+        paires += [(a.upper(), b.upper()), (a.capitalize(), b.capitalize()), (a.lower(), b.lower())]
+    return paires
+
+
+def remplacer_noms(copie, remplacer):
+    """Dans la copie seulement : chaque mot de noms.json, dans les textes et dans les noms de fichiers.
+    Un fichier réécrit est d'abord délié : le projet (lien dur) ne change jamais."""
+    if not remplacer:
+        return
+    paires = variantes(remplacer)
+    motif = re.compile("|".join(re.escape(a) for a in remplacer), re.I)
+    textes = renommes = 0
+    restes = []
+    for racine, dossiers, fichiers in os.walk(copie, topdown=False):
+        if os.path.relpath(racine, copie).split(os.sep)[0] == ".godot":
+            continue
+        for f in fichiers:
+            p = os.path.join(racine, f)
+            if f.endswith(TEXTES):
+                t = open(p, encoding="utf-8", errors="surrogateescape").read()
+                if motif.search(t):
+                    for a, b in paires:
+                        t = t.replace(a, b)
+                    os.unlink(p)
+                    open(p, "w", encoding="utf-8", errors="surrogateescape").write(t)
+                    textes += 1
+                    if motif.search(t):
+                        restes.append(os.path.relpath(p, copie) + " (texte, casse mélangée)")
+            else:
+                with open(p, "rb") as fb:
+                    if motif.search(fb.read().decode("latin-1")):
+                        restes.append(os.path.relpath(p, copie) + " (binaire)")
+        for f in fichiers + dossiers:
+            if motif.search(f):
+                nouveau = f
+                for a, b in paires:
+                    nouveau = nouveau.replace(a, b)
+                os.rename(os.path.join(racine, f), os.path.join(racine, nouveau))
+                renommes += 1
+                noter("  renommé :", os.path.relpath(os.path.join(racine, f), copie), "->", nouveau)
+    noter(f"noms remplacés ({', '.join(remplacer)}) : {textes} textes réécrits, {renommes} fichiers renommés")
+    for r in restes:
+        noter("  ATTENTION, le mot reste dans :", r)
+    return restes
+
+
+def lire_pck(chemin):
+    """Les chemins rangés dans un .pck de Godot 4 (format 2 ou 3)."""
+    with open(chemin, "rb") as f:
+        if f.read(4) != b"GDPC":
+            return None
+        version, _ma, _mi, _pa = struct.unpack("<4I", f.read(16))
+        drapeaux, = struct.unpack("<I", f.read(4))
+        _base, = struct.unpack("<Q", f.read(8))
+        if version >= 3:
+            dossier, = struct.unpack("<Q", f.read(8))
+            f.seek(dossier)
+        else:
+            f.read(16 * 4)
+        if drapeaux & 1:
+            return None  # dossier chiffré
+        nombre, = struct.unpack("<I", f.read(4))
+        chemins = []
+        for _ in range(nombre):
+            longueur, = struct.unpack("<I", f.read(4))
+            chemins.append(f.read(longueur).rstrip(b"\0").decode("utf-8", "replace"))
+            f.read(8 + 8 + 16 + (4 if version >= 2 else 0))
+        return chemins
+
+
+def controler_pck(pck, remplacer, sortie, c):
+    """Ce qui est dans le paquet : liste écrite à côté, coulisses et noms cherchés."""
+    chemins = lire_pck(pck)
+    if chemins is None:
+        noter("ATTENTION : contenu du .pck illisible (format inconnu)")
+        return
+    (sortie / f"contenu-{c}.txt").write_text("\n".join(sorted(chemins)) + "\n")
+    interdits = [p for p in chemins if re.search(r"(^|/)(test_[^/]*|outils/(?!terrain_modifications)|docs/|banque/|[^/]*\.md$)", p.removeprefix("res://"))]
+    noter(f"paquet {c} : {len(chemins)} fichiers (contenu-{c}.txt) ; coulisses trouvées : {len(interdits)}")
+    for p in interdits[:20]:
+        noter("  ATTENTION, coulisse dans le paquet :", p)
+    if remplacer:
+        motif = re.compile(b"|".join(re.escape(a.encode()) for a in remplacer), re.I)
+        dedans = [p for p in chemins if motif.search(p.encode())]
+        with open(pck, "rb") as f:
+            vus = len(motif.findall(f.read()))
+        noter(f"paquet {c} : noms à remplacer dans les chemins : {len(dedans)} ; dans les octets (hors parties compressées) : {vus}")
+        for p in dedans[:20]:
+            noter("  ATTENTION, nom dans un chemin :", p)
 
 
 ## Le dossier des parties des joueurs : fixe, il ne change jamais d'une version à l'autre.
@@ -139,6 +257,7 @@ def regler_projet(copie, version):
             debut = t.index("\n", t.index("config/name=", debut)) + 1 if "config/name=" in t[debut:] else debut
         t = t[:debut] + bloc + t[debut:]
         noter(f"project.godot de la copie, [{section}] :", ", ".join(f"{c}={v}" for c, v in cles))
+    p.unlink()  # jamais écrire dans un lien dur vers le projet
     p.write_text(t, encoding="utf-8")
 
 
@@ -188,10 +307,17 @@ def main(a):
         presets = presets.replace("@VERSION_NUM@", num if all(p.isdigit() for p in num.split(".")) else "0.0.0.0")
         (copie / "export_presets.cfg").write_text(presets)
         regler_projet(copie, version)
+        noms = json.loads((ICI / "noms.json").read_text()).get("remplacer", {})
+        remplacer_noms(str(copie), noms)
         donnees = travail / "donnees"
         (donnees / "godot" / "export_templates").mkdir(parents=True)
         os.symlink(modeles, donnees / "godot" / "export_templates" / VERSION_GODOT)
         env = dict(os.environ, XDG_DATA_HOME=str(donnees), MON_JEU_RELANCE="non")
+        t = time.time()
+        with open(sortie / "godot-import.log", "w") as lg:
+            r = subprocess.run([godot, "--headless", "--path", str(copie), "--import"], stdout=lg,
+                               stderr=subprocess.STDOUT, env=env)
+        noter(f"import de la copie : code {r.returncode}, {time.time() - t:.0f} s (godot-import.log)")
         rate = []
         for c in cibles:
             preset, _, exe = CIBLES[c]
@@ -215,6 +341,7 @@ def main(a):
                 rate.append(c)
                 continue
             noter(f"export {preset} :", exe, taille(dossier / exe), "|", pck.name, taille(pck))
+            controler_pck(pck, noms, sortie, c)
             lisez = ICI / "LISEZMOI.txt"
             if lisez.is_file():
                 shutil.copy(lisez, dossier / "LISEZMOI.txt")

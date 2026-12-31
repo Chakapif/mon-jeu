@@ -1,6 +1,5 @@
-# Ce qui ne part jamais chez les joueurs (outils/livraison/fabriquer.py) : un chemin par ligne,
-# depuis la racine du projet. « + chemin » : gardé quand même, le jeu le lit.
-# Les .md de la racine restent aussi dehors.
+# Ce qui ne part jamais chez les joueurs (outils/livraison/fabriquer.py) : un chemin ou un motif
+# (fnmatch, depuis la racine du projet) par ligne. « + chemin » : gardé quand même, le jeu le lit.
 banque
 outils
 + outils/terrain_modifications.json
@@ -10,3 +9,11 @@ scenarios
 .mcp.json
 .gitignore
 .gitattributes
+# Nos documents, nos tests, nos parties d'essai.
+*.md
+scripts/test_*
+scripts/parties_d_essai
+# Ce qu'il y a à tester : la liste annoncerait les surprises du jeu.
+scripts/bdd/data/a_tester.json
+scripts/bdd/data/a_tester_details.json
+scripts/bdd/data/fiches_essais
