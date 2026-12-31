@@ -20,7 +20,6 @@ from mathutils import Vector
 #   (0 : la hauteur de « comme ») ; « long » : sa plus grande mesure à « mesure » m.
 FORMES = {
 	"bloc_d": ("rock_face_02", None, 1000, "boite", "bloc_a", 0.0, 1024, 150),
-	"caillou_d": ("namaqualand_boulder_02", None, 260, "boite", "caillou_c", 0.0, 512, 0),
 	"souche_b": ("tree_stump_02", None, 600, "long", "souche", 1.5, 512, 0),
 	"racines_a": ("root_cluster_01", None, 500, "long", "souche", 2.2, 512, 0),
 	"tronc_b": ("dead_tree_trunk_02", None, 300, "long", "tronc_fin", 1.6, 512, 0),

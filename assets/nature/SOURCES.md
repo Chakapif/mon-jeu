@@ -15,7 +15,6 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `souche*` | https://polyhaven.com/a/tree_stump_01 | allégée |
 | `tronc_fin`, `tronc*` | https://polyhaven.com/a/dead_tree_trunk | allégé |
 | `bloc_d*` | https://polyhaven.com/a/rock_face_02 | allégé, à la taille de `bloc_a` (`outils/poseur/nature_formes.py`) |
-| `caillou_d*` | https://polyhaven.com/a/namaqualand_boulder_02 | allégé, à la taille de `caillou_c` |
 | `souche_b*` | https://polyhaven.com/a/tree_stump_02 | allégée |
 | `racines_a*` | https://polyhaven.com/a/root_cluster_01 | allégées |
 | `tronc_b*` | https://polyhaven.com/a/dead_tree_trunk_02 | allégé |

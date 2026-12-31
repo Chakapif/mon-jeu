@@ -38,9 +38,9 @@
 			"bloc_a": ["bloc_a", "bloc_b", "bloc_c", "bloc_d"],
 			"bloc_b": ["bloc_b", "bloc_c", "bloc_a", "bloc_d"],
 			"bloc_c": ["bloc_c", "bloc_a", "bloc_b", "bloc_d"],
-			"caillou_a": ["caillou_a", "caillou_b", "caillou_c", "caillou_d"],
+			"caillou_a": ["caillou_a", "caillou_b", "caillou_c"],
 			"caillou_b": ["caillou_b", "caillou_c", "caillou_a"],
-			"caillou_c": ["caillou_c", "caillou_a", "caillou_b", "caillou_d"],
+			"caillou_c": ["caillou_c", "caillou_a", "caillou_b"],
 			"souche": ["souche", "souche_b", "racines_a"],
 			"tronc_fin": ["tronc_fin", "tronc_b", "branches_a", "branches_b"],
 			"buisson_nu": ["buisson_nu", "ortie_a", "ortie_b", "herbe_folle_a"]
@@ -57,7 +57,6 @@
 		"souche": { "shader": "roche", "lueur": 0.1, "image": "souche.webp", "relief": "souche_relief.webp", "detail": "lichen.webp", "teinte": [0.72, 0.72, 0.74], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
 		"tronc": { "shader": "roche", "lueur": 0.1, "image": "tronc.webp", "relief": "tronc_relief.webp", "detail": "lichen.webp", "teinte": [0.72, 0.72, 0.74], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
 		"bloc_d": { "shader": "roche", "lueur": 0.16, "image": "bloc_d.webp", "relief": "bloc_d_relief.webp", "detail": "lichen.webp", "teinte": [0.3, 0.3, 0.31], "teinte_mousse": [0.58, 0.6, 0.5], "mousse": 0.2, "saturation": 0.1, "ech_detail": 0.45, "moyenne": 0.052 },
-		"caillou_d": { "shader": "roche", "lueur": 0.16, "image": "caillou_d.webp", "relief": "caillou_d_relief.webp", "detail": "lichen.webp", "teinte": [0.49, 0.49, 0.5], "teinte_mousse": [0.58, 0.6, 0.5], "mousse": 0.2, "saturation": 0.1, "ech_detail": 1.1, "moyenne": 0.052 },
 		"souche_b": { "shader": "roche", "lueur": 0.1, "image": "souche_b.webp", "relief": "souche_b_relief.webp", "detail": "lichen.webp", "teinte": [0.76, 0.76, 0.78], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
 		"racines_a": { "shader": "roche", "lueur": 0.1, "image": "racines_a.webp", "relief": "racines_a_relief.webp", "detail": "lichen.webp", "teinte": [0.81, 0.81, 0.83], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
 		"tronc_b": { "shader": "roche", "lueur": 0.1, "image": "tronc_b.webp", "relief": "tronc_b_relief.webp", "detail": "lichen.webp", "teinte": [0.45, 0.45, 0.46], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
@@ -72,7 +71,7 @@
 		"feuillu_jeune_a_loin": { "shader": "arbre", "lueur": 0.08, "image": "jeune_a.webp", "teinte": [1.0, 1.0, 0.92], "saturation": 0.75, "lumiere": 1.36, "ecorce": 1.0, "vent": 0.0, "densite": 60.0 }
 	},
 	"_matiere_de": "Ce qui n'est pas cité ici prend « arbre » (un arbre), « loin » (ses panneaux) ou « rocher ». Une version allégée (_leger) prend la matière de sa forme.",
-	"matiere_de": { "buisson_nu": "buisson", "caillou_a": "caillou", "caillou_b": "caillou", "caillou_c": "caillou", "souche": "souche", "tronc_fin": "tronc", "bloc_d": "bloc_d", "caillou_d": "caillou_d", "souche_b": "souche_b", "racines_a": "racines_a", "tronc_b": "tronc_b", "branches_a": "branches", "branches_b": "branches", "ortie_a": "ortie", "ortie_b": "ortie", "herbe_folle_a": "herbe_folle_a", "ile_a": "feuillu_ile_a", "ile_a_loin": "feuillu_ile_a_loin", "ile_c": "feuillu_ile_c", "ile_c_loin": "feuillu_ile_c_loin", "jeune_a": "feuillu_jeune_a", "jeune_a_loin": "feuillu_jeune_a_loin" },
+	"matiere_de": { "buisson_nu": "buisson", "caillou_a": "caillou", "caillou_b": "caillou", "caillou_c": "caillou", "souche": "souche", "tronc_fin": "tronc", "bloc_d": "bloc_d", "souche_b": "souche_b", "racines_a": "racines_a", "tronc_b": "tronc_b", "branches_a": "branches", "branches_b": "branches", "ortie_a": "ortie", "ortie_b": "ortie", "herbe_folle_a": "herbe_folle_a", "ile_a": "feuillu_ile_a", "ile_a_loin": "feuillu_ile_a_loin", "ile_c": "feuillu_ile_c", "ile_c_loin": "feuillu_ile_c_loin", "jeune_a": "feuillu_jeune_a", "jeune_a_loin": "feuillu_jeune_a_loin" },
 	"petits": ["caillou_a", "caillou_b", "souche", "tronc_fin", "buisson_nu", "souche_b", "racines_a", "tronc_b", "branches_a", "branches_b", "ortie_a", "ortie_b", "herbe_folle_a"],
 	"_restes": "Ce qui reste au sol après la coupe d'un arbre ou la casse d'un rocher.",
 	"restes": { "arbre": ["souche"], "rocher": ["caillou_a", "caillou_c"] },
