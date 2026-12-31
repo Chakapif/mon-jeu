@@ -124,7 +124,7 @@
 		"si_systeme": {"quatre_coups": {"degats": 250, "degats_explosion": 250, "touches_max": 60}},
 		"_allumee": "15 degrés : à 15 m, les trois explosions sont à 4 m l'une de l'autre. À 5 m de rayon, elles prennent une foule serrée entière",
 		"allumee": {"nombre": 3, "ecart_degres": 15.0, "rayon_explosion": 5.0},
-		"explication_allumee": "{nombre} flèches en éventail, deux fois plus fort. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."
+		"explication_allumee": "{nombre} flèches en éventail, deux fois plus fortes. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."
 	},
 	{
 		"_allumee": "comme_de_m : la hauteur du bond de géant (« hauteur » de sa fiche). Tombé de plus haut, il frappe plus fort encore. plongeons : la carte « Trois plongeons » en ajoute deux, qui font part_des_suivants des dégâts du premier",
