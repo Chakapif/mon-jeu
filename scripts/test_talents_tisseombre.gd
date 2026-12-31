@@ -62,7 +62,7 @@ func _lancer() -> void:
 			["chaine", _chaine], ["sentence", _sentence], ["prix_du_sang", _prix_du_sang],
 			["ombre_qui_marche", _ombre_qui_marche], ["retour", _retour], ["brume_qui_ronge", _brume_qui_ronge],
 			["coupure_qui_frappe", _coupure_qui_frappe], ["coupure_nette", _coupure_nette], ["fil_tendu", _fil_tendu],
-			["festin", _festin], ["victoire_froide", _victoire_froide], ["trophee", _trophee]]:
+			["festin", _festin], ["victoire_froide", _victoire_froide], ["trophee", _trophee], ["sans_facon", _sans_facon]]:
 		if demandees.is_empty() or partie[0] in demandees:
 			await partie[1].call()
 	_t.talents.oublier_les_forces()
@@ -675,3 +675,34 @@ func _trophee() -> void:
 	await _entrer()
 	_verifier(_t._temps >= 30.0, "la forme suivante reprend à %.1f s" % _t._temps)
 	_verifier(_dit(lignes, "gagner", "trophee", "gardés") and _dit(lignes, "gagner", "trophee", "reprend"), "le journal le dit")
+
+
+# --- Sans /facon : un point dans sa branche suffit ---------------------------------------------
+
+func _sans_facon() -> void:
+	print("\n-- Sans /facon : un point de sa branche --")
+	_facons.rendre()
+	await _banc.vider("baton")
+	_t.talents.oublier_les_forces()
+	_t.talents.tout_su = false
+	_p = _donnees.personnage
+	var arbre = _donnees.talents
+	arbre.vider()
+	_p.gagner_niveaux(12)
+	await _images(3)
+	var lignes := _traces.size()
+	_verifier(_combat.facon == null, "pas un point : il dort")
+	var mis: bool = arbre.mettre("tisseombre_trait_percant")
+	await _images(3)
+	_verifier(mis and _combat.facon == _t and "trait_du_vide" in _p.sorts.obtenir_barre() and not _p.sorts.est_pretee(),
+		"un point : éveillé, le trait dans sa barre à lui, rien de prêté (%s, %s)" % [arbre.refus("tisseombre_trait_percant"), _p.sorts.obtenir_barre()])
+	_verifier(_t.talents.choix("trait") == "percant", "son choix joue")
+	arbre.mettre("tisseombre_dispersion_retour")
+	await _images(3)
+	_verifier("dispersion" in _p.sorts.obtenir_barre(), "un second point : Dispersion vient")
+	_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] éveillé par son arbre")), "le journal le dit")
+	arbre.reprendre("tisseombre_dispersion_retour")
+	arbre.reprendre("tisseombre_trait_percant")
+	await _images(3)
+	_verifier(_combat.facon == null and not "trait_du_vide" in _p.sorts.obtenir_barre(), "le dernier point repris : il se rendort")
+	_t.talents.tout_su = true
