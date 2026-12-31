@@ -26,6 +26,7 @@ const Morvan := preload("res://scripts/histoire/acte4/morvan_devant.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Cible := preload("res://scripts/boss_final/ossature/cible.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const PERIODE_S := 0.25
 const VIOLET := Color(0.4, 0.12, 0.8)
@@ -113,7 +114,7 @@ func _attendre_l_aube() -> void:
 	var heros := Outils.heros(self)
 	if heros == null:
 		return
-	var place := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -104.0]))
+	var place := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -100.0]))
 	var loin := Vector2(heros.global_position.x - place.x, heros.global_position.z - place.z).length()
 	if loin > float(_r("arrivee_m", 12.0)):
 		_aube_depuis = -1.0
@@ -125,6 +126,12 @@ func _attendre_l_aube() -> void:
 	if _aube_depuis >= float(_r("aube_s", 6.0)):
 		_aube_depuis = -1.0
 		Outils.noter(self, "fin : l'aube s'est levée")
+
+
+# Le terrain à cette place, jamais les îles ni leur escalier : il passe tout près, au-dessus de la rive.
+func _rive(ou: Vector3) -> float:
+	var y: Variant = PlaceDeCombat.terrain(get_tree().current_scene as Node3D, Vector3(ou.x, ou.y + 40.0, ou.z))
+	return ou.y if y == null else float(y)
 
 
 # --- Maëlle au bord de l'eau noire ------------------------------------------------
@@ -139,8 +146,8 @@ func _tenir_maelle() -> void:
 	if _maelle == null:
 		_chercher_dans = 5.0  # une autre carte (le grand siège) : pas à chaque instant
 		return
-	var place := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -104.0]))
-	place.y = Outils.sol(_maelle, place.x, place.z, place.y)
+	var place := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -100.0]))
+	place.y = _rive(place)
 	_maelle.global_position = place
 	if _maelle.has_method("tourner_vers"):
 		_maelle.tourner_vers(_lac())
@@ -272,11 +279,11 @@ func _refermer() -> void:
 
 
 func _laisser_la_lueur(scene: Node) -> void:
-	var ou := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -104.0]))
+	var ou := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -100.0]))
 	_lueur = Node3D.new()
 	_lueur.name = "LueurDeMaelle"
 	scene.add_child(_lueur)
-	ou.y = Outils.sol(_lueur, ou.x, ou.z, ou.y)
+	ou.y = _rive(ou)
 	_lueur.global_position = ou + Vector3(0, 1.0, 0)
 	Outils.boule(_lueur, 0.12, Vector3.ZERO, Color(0.85, 0.9, 1.0), 4.0)
 	var lampe := OmniLight3D.new()

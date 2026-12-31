@@ -17,7 +17,7 @@
 		"place_maelle": [
 			67.0,
 			0.0,
-			-104.0
+			-100.0
 		],
 		"arrivee_m": 12.0,
 		"aube_s": 6.0,
@@ -73,7 +73,7 @@
 			"lieu": [
 				67.0,
 				0.0,
-				-104.0
+				-100.0
 			],
 			"journal": "Le lac, à l'aube. L'eau y est noire.",
 			"ou": "au bord du lac"
@@ -109,7 +109,7 @@
 			"lieu": [
 				67,
 				0,
-				-104
+				-100
 			],
 			"ou": "au bord de l'eau noire, là où tu es",
 			"ici": true
@@ -135,7 +135,7 @@
 			"lieu": [
 				67,
 				0,
-				-104
+				-100
 			],
 			"ou": "au bord du lac, là où tu es",
 			"ici": true
@@ -162,7 +162,7 @@
 			"lieu": [
 				67,
 				0,
-				-104
+				-100
 			],
 			"ou": "au bord du lac, là où tu es",
 			"ici": true
