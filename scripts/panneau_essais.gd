@@ -17,6 +17,7 @@ extends CanvasLayer
 const ListeATester := preload("res://scripts/liste_a_tester.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
 const FenetreQuelBruit := preload("res://scripts/fenetre_quel_bruit.gd")
+const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
 
@@ -390,18 +391,33 @@ func revenir() -> void:
 
 
 ## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
+## Rejouer : le combat où il mène recommence toujours, boss debout, même déjà battu dans
+## la partie (LieuVivant.remettre_debout : la partie garde sa victoire). La ligne qui choisit
+## elle-même l'étape du lieu (« /lieu sorcier ouvert ») la garde, la partie aussi.
 func essayer(ligne: Dictionary) -> void:
+	var choisis := {}  # les lieux dont la ligne a choisi l'étape
+	var gardes: Dictionary = get_node("/root/Sauvegarde").lieux.duplicate(true)  # avant la ligne
+	var vivants := get_tree().get_nodes_in_group(LieuVivant.GROUPE)
+	var notes := {}
+	for vivant in vivants:
+		notes[vivant] = func(_avant: String, _apres: String) -> void: choisis[vivant] = true
+		vivant.etape_changee.connect(notes[vivant])
 	var lieu: Array = ligne["lieu"]
 	if not lieu.is_empty():
 		y_aller(Vector3(lieu[0], lieu[1], lieu[2]))
-	if ligne["commande"] == "":
-		return
 	var chat := get_tree().get_first_node_in_group("terminal")
-	if chat != null:
+	if ligne["commande"] != "" and chat != null:
 		_rendre(ligne if ligne["retour"] != "" else {})
 		chat.lancer(ligne["commande"], "bouton « Y aller »")
 		_parti = _sans_minimap() and not _a_rendre.is_empty()
 		_montrer()
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	for vivant in vivants:  # sans type : la ligne a pu en effacer un (carte rechargée)
+		if not is_instance_valid(vivant):
+			continue
+		vivant.etape_changee.disconnect(notes[vivant])
+		if choisis.has(vivant) or joueur != null and vivant.y_est(joueur.global_position):
+			vivant.remettre_debout("bouton « Y aller » de « %s »" % ligne["id"], gardes.get(vivant.id), not choisis.has(vivant))
 
 
 ## Le portail : pose le joueur au point demandé.

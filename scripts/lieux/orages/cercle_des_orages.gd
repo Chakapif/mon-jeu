@@ -179,6 +179,14 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 				gardien = null  # déjà vaincu dans cette partie
 
 
+# Rejouer : un gardien neuf, même s'il était encore debout, blessé.
+func _remettre_debout() -> void:
+	passer_a(fiche["depart"])
+	if not is_instance_valid(gardien) or gardien.personnage.obtenir_pv() < gardien.pv_max:
+		_lever_l_orage()
+		_replanter()
+
+
 # Il se réveille : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
 func _lever_la_protection() -> void:
 	if fiche["mort_gratuite"]:
