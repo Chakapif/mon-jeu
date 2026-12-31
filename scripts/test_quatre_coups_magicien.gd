@@ -9,6 +9,7 @@ extends "res://scripts/test_tir_tenu.gd"
 
 const BOULE := "boule_de_feu"
 const BAISER := "baiser_dragon"
+const ROCHER := "rocher_de_feu"
 const Brulure := preload("res://scripts/brulure.gd")
 
 var _quatre: Node:
@@ -31,6 +32,14 @@ func _lancer() -> void:
 	await _le_souffle_allume()
 	await _il_enflamme()
 	await _deux_brulures()
+	await _la_touche_4_de_la_robe()
+	await _trois_secondes()
+	await _ce_qui_l_interrompt()
+	await _ou_il_tombe()
+	await _ce_qu_il_blesse()
+	await _allume_tout_de_suite()
+	await _on_le_voit_venir()
+	await _sur_un_dragon_en_vol()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -123,7 +132,7 @@ func _les_autres_touches_passent() -> void:
 	print("\n-- Les autres touches passent toujours devant elle --")
 	# Pendant les 0,4 s de préparation comme entre deux boules.
 	for tenue: String in ["robe_magicien", "cuirasse"]:
-		for case: int in ([1, 2, 3] if tenue == "robe_magicien" else [1, 3]):
+		for case: int in ([1, 2] if tenue == "robe_magicien" else [1, 3]):
 			for quand: float in [0.2, 0.7]:
 				await _en_mage(tenue)
 				_pouvoirs._instantanee_dans = 9.0
@@ -149,6 +158,17 @@ func _les_autres_touches_passent() -> void:
 	var allumee: bool = _departs.any(func(d: Array) -> bool: return d[0] == "baiser_dragon" and d[2])
 	_touche(KEY_1, false)
 	_verifier(allumee, "une touche allumée part aussi pendant les 0,4 s")
+	await _en_mage()
+	_pouvoirs._instantanee_dans = 99.0
+	await _poser(Vector3(0.0, 0.0, 12.0), 900000)
+	_touche(KEY_1, true)
+	await _temps(1.2)
+	_combat.lancer_case(3)
+	var prepare: bool = _combat.incante() and _combat.incantation()["id"] == ROCHER
+	_repartir()
+	await _temps(5.0)
+	_touche(KEY_1, false)
+	_verifier(prepare and _parties(ROCHER).size() == 1 and _parties(BOULE).size() >= 1 and _parties(BOULE)[0] > 3.0, "le Rocher se prépare aussitôt, les boules attendent qu'il tombe %s %s" % [_parties(ROCHER), _parties(BOULE)])
 
 
 func _loin_de_sa_cible() -> void:
@@ -278,3 +298,223 @@ func _deux_brulures() -> void:
 		await _temps(3.3)
 		pertes.append([_perdu(cible), feux])
 	_verifier(pertes == [[600, 1], [600, 1]], "600 puis 300, 300 puis 600 : %s" % [pertes])
+
+
+# --- Rocher de feu ----------------------------------------------------------------------
+
+func _rochers() -> Array:
+	return current_scene.find_children("RocherDeFeu*", "Node3D", true, false).filter(func(r: Node) -> bool: return not r.is_queued_for_deletion())
+
+
+func _suspendu() -> Node3D:
+	var trouves := current_scene.find_children("RocherSuspendu*", "Node3D", true, false).filter(func(r: Node) -> bool: return not r.is_queued_for_deletion())
+	return null if trouves.is_empty() else trouves[0]
+
+
+# Le lance et attend qu'il soit parti. Les secondes de préparation, -1 : jamais parti.
+func _preparer_un_rocher(secondes := 3.5) -> float:
+	_repartir()
+	_combat.lancer_case(3)
+	for i in roundi(secondes * 60.0):
+		if not _parties(ROCHER).is_empty():
+			return _parties(ROCHER)[0]
+		await physics_frame
+	return -1.0 if _parties(ROCHER).is_empty() else _parties(ROCHER)[0]
+
+
+func _la_touche_4_de_la_robe() -> void:
+	print("\n-- Rocher de feu : la nouvelle touche 4 de la robe --")
+	await _en_mage()
+	var fiche := Catalogue.obtenir_capacite(ROCHER)
+	_verifier(_barre()[3] == ROCHER and not "tourbillon" in _barre() and Styles.niveau_du_sort(ROCHER) == 1, "robe, touche 4 : le Rocher %s" % [_barre()])
+	if fiche.is_empty():
+		return
+	var icones := _barre().map(func(id: String) -> String: return Catalogue.obtenir_capacite(id)["icone"])
+	_verifier(icones.count(fiche["icone"]) == 1 and ResourceLoader.exists(fiche["icone"]), "son image n'est celle d'aucun autre : %s" % fiche["icone"].get_file())
+	var bulle: String = current_scene.get_node("Hud").emplacements_sorts[3]._get_tooltip(Vector2.ZERO)
+	_verifier(["Rocher de feu", "20 m", "5 m", "3 s", "Recharge : 12 s", "Allumée", "même en courant"].all(func(m: String) -> bool: return m in bulle) and not "{" in bulle, "au survol : %s" % [bulle.split("\n")])
+	var robe := Styles.description(Catalogue.obtenir_objet("robe_magicien:rare"), "mage")
+	_verifier("Rocher de feu" in robe and not "ourbillon" in robe and "Rocher de feu" in Styles.ses_sorts(Catalogue.obtenir_objet("robe_magicien")), "la robe le dit : « %s »" % robe)
+	_s_equiper({"torse": "robe_magicien:legendaire"})
+	_verifier(is_equal_approx(Styles.recharge(_donnees, fiche), 12.0 * 0.85), "une robe orange le rend plus vite : %.1f s" % Styles.recharge(_donnees, fiche))
+	_s_equiper({"arme": "epee", "torse": "robe_magicien"})
+	var cartes := ["degats_magie", "incantation", "rayon_magie"].filter(func(id: String) -> bool: return _donnees.ameliorations.eveillee(Catalogue.obtenir_amelioration(id)))
+	_verifier(cartes.size() == 3, "robe et épée : les cartes de magie servent au Rocher %s" % [cartes])
+
+	Catalogue.forcer_systeme("quatre_coups", false)
+	_s_equiper({"arme": "baton"})
+	robe = Styles.description(Catalogue.obtenir_objet("robe_magicien:rare"), "mage")
+	_verifier(_barre()[3] == "tourbillon" and "ourbillon" in robe and not "Rocher" in robe, "sans les quatre coups, le Tourbillon est toujours là %s" % [_barre()])
+	Catalogue.forcer_systeme("quatre_coups", true)
+	_donnees.actualiser_le_style()
+
+
+func _trois_secondes() -> void:
+	print("\n-- Éteint : trois secondes en marchant lentement --")
+	await _en_mage()
+	Input.action_press("avancer")
+	await _temps(0.3)
+	var depart := _joueur.global_position
+	_repartir()
+	_combat.lancer_case(3)
+	await _temps(1.0)
+	var allure: float = _a_plat(_joueur.global_position - depart) / _joueur.vitesse
+	_combat.recevoir_degats(40)
+	_combat.lancer_case(3)  # rappuyer ne recommence pas
+	await _temps(1.9)
+	var trop_tot := _parties(ROCHER).size()
+	var prepare: bool = _combat.incante()
+	await _temps(0.2)
+	Input.action_release("avancer")
+	_verifier(absf(allure - 0.4) < 0.05, "il marche à %d %% de son allure" % roundi(allure * 100.0))
+	_verifier(prepare and trop_tot == 0 and _parties(ROCHER).size() == 1, "un coup reçu ne l'arrête pas, rappuyer non plus : il part au bout de 3 s %s" % [_parties(ROCHER)])
+	_verifier(_combat.recharge_restante(ROCHER) > 11.8, "puis 12 s d'attente (%.1f)" % _combat.recharge_restante(ROCHER))
+	_donnees.ameliorations.charger_dictionnaire({"acquises": {"incantation": 1, "rayon_magie": 1}, "paliers_choisis": 2})
+	await _en_mage()
+	var presse := await _preparer_un_rocher()
+	var large: float = _pouvoirs.adapter(Catalogue.obtenir_capacite(ROCHER))["rayon_explosion"]
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	_verifier(absf(presse - 3.0 * 0.88) < 0.05 and large > 5.5, "« Formules abrégées » : %.2f s ; « Explosions plus larges » : %.1f m" % [presse, large])
+
+
+func _ce_qui_l_interrompt() -> void:
+	print("\n-- Ce qui l'interrompt --")
+	var perdus := {}
+	for cas: Array in [["assommé ou attrapé", func() -> void: Etourdissement.appliquer(_joueur, 0.5)], ["téléportation", func() -> void: _combat.lancer_case(2)],
+			["mort", func() -> void: _donnees.personnage.definir_pv(0)]]:
+		await _en_mage()
+		_repartir()
+		_combat.lancer_case(3)
+		await _temps(1.0)
+		var preparait: bool = _combat.incante() and _suspendu() != null
+		cas[1].call()
+		await _temps(0.5)
+		perdus[cas[0]] = preparait and not _combat.incante() and _suspendu() == null
+		if cas[0] == "mort":
+			await _revenir()
+		await _temps(2.5)
+		perdus[cas[0]] = perdus[cas[0]] and _parties(ROCHER).is_empty() and _combat.recharge_restante(ROCHER) == 0.0
+	_verifier(not false in perdus.values(), "préparation perdue, rien n'est tombé, prêt à recommencer %s" % [perdus])
+
+
+func _ou_il_tombe() -> void:
+	print("\n-- Il tombe là où tu regardes, à 20 m au plus --")
+	await _en_mage()
+	await _preparer_un_rocher()
+	await physics_frame
+	var rocher: Node3D = _rochers()[0] if not _rochers().is_empty() else null
+	_verifier(rocher != null, "le Rocher tombe")
+	if rocher == null:
+		return
+	var ecart := rocher.global_position - _joueur.global_position
+	_verifier(_a_plat(ecart) > 18.0 and _a_plat(ecart) <= 20.05 and ecart.normalized().z > 0.95 and absf(ecart.y) < 1.5, "personne devant : à %.1f m, au sol" % _a_plat(ecart))
+	for loin: float in [10.0, 28.0]:
+		await _en_mage()
+		await _poser(Vector3(0.0, 0.0, loin), 900000)
+		await _preparer_un_rocher()
+		await physics_frame
+		ecart = _rochers()[0].global_position - _joueur.global_position
+		_verifier(absf(_a_plat(ecart) - minf(loin, 20.0)) < 1.0 and _a_plat(ecart) <= 20.05, "un ennemi à %d m : il tombe à %.1f m" % [loin, _a_plat(ecart)])
+	await _en_mage()
+	await _placer(Vector3(57.0, 1.0, 5.0), PI / 2.0)
+	await _preparer_un_rocher()
+	await physics_frame
+	_verifier(_rochers()[0].global_position.x < 60.5 and _rochers()[0].global_position.x > 57.0, "contre un mur, il tombe à son pied (x = %.1f)" % _rochers()[0].global_position.x)
+	await _temps(1.0)
+
+
+func _ce_qu_il_blesse() -> void:
+	print("\n-- Lourd : tout ce qui est à 5 m, une fois chacun --")
+	var fiche := Catalogue.obtenir_capacite(ROCHER)
+	for allumee: bool in [false, true]:
+		await _en_mage()
+		var force: int = _pouvoirs.degats(int(fiche["degats"]), fiche) * (2 if allumee else 1)
+		for ou: Vector3 in [Vector3(0.0, 0.0, 10.0), Vector3(4.0, 0.0, 10.5), Vector3(-3.0, 0.0, 12.0), Vector3(8.5, 0.0, 10.5), Vector3(-7.0, 0.0, 15.0)]:
+			await _poser(ou, 900000)
+		var places := _ennemis.map(func(e: Node3D) -> Vector3: return e.global_position)
+		if allumee:
+			_quatre.allumer()
+		await _preparer_un_rocher()
+		await _temps(0.4)
+		var avant := _ennemis.map(_perdu)
+		await _temps(0.5)
+		_verifier(avant.max() == 0 and _ennemis.map(_perdu) == [force, force, force, 0, 0], "%s : %d à tous ceux qui sont dessous, personne avant le choc %s" % ["allumé" if allumee else "éteint", force, _ennemis.map(_perdu)])
+		_verifier(range(5).all(func(i: int) -> bool: return _a_plat(_ennemis[i].global_position - places[i]) < 0.3), "il n'attire personne, et ne pousse personne")
+
+
+func _allume_tout_de_suite() -> void:
+	print("\n-- Allumé : tout de suite, même en courant --")
+	await _en_mage()
+	await _poser(Vector3(0.0, 0.0, 18.0), 900000)
+	Input.action_press("avancer")
+	await _temps(0.3)
+	_quatre.allumer()
+	_repartir()
+	var depart := _joueur.global_position
+	var parti: bool = _combat.lancer_case(3) and _parties(ROCHER).size() == 1
+	await _temps(0.5)
+	Input.action_release("avancer")
+	var couru: float = _a_plat(_joueur.global_position - depart) / _joueur.vitesse / 0.5
+	await _temps(0.4)
+	_verifier(parti and not _combat.incante() and absf(couru - 1.0) < 0.05 and _perdu(_ennemis[0]) > 0, "parti à l'appui, sans ralentir (%d %%), %d de dégâts" % [roundi(couru * 100.0), _perdu(_ennemis[0])])
+	_verifier(_quatre.allumees() == [] and _combat.recharge_restante(ROCHER) > 11.0, "puis tout s'éteint, et 12 s d'attente")
+	# Les touches s'allument pendant qu'il le prépare : rappuyer le fait tomber aussitôt.
+	await _en_mage()
+	_combat.lancer_case(3)
+	await _temps(1.0)
+	_quatre.allumer()
+	_repartir()
+	_combat.lancer_case(3)
+	_verifier(_departs.size() == 1 and _departs[0][2] and not _combat.incante(), "allumé pendant la préparation : rappuyer le lance tout de suite")
+
+
+func _on_le_voit_venir() -> void:
+	print("\n-- On le voit venir --")
+	await _en_mage()
+	await _poser(Vector3(0.0, 0.0, 12.0), 900000)
+	await _temps(1.0)
+	_combat.lancer_case(3)
+	await _temps(0.5)
+	var petit := _suspendu().scale.x if _suspendu() != null else 0.0
+	await _temps(2.2)
+	var pendu := _suspendu()
+	_verifier(pendu != null and petit > 0.0 and pendu.scale.x > petit * 1.5, "il grossit au-dessus de sa cible pendant la préparation (%.2f, puis %.2f)" % [petit, pendu.scale.x if pendu != null else 0.0])
+	if pendu == null:
+		return
+	var haut: Vector3 = pendu.global_position - _ennemis[0].global_position
+	_verifier(haut.y > 6.0 and _a_plat(haut) < 1.0, "suspendu à %.1f m au-dessus d'elle" % haut.y)
+	var ici := pendu.global_position
+	while _rochers().is_empty():
+		await physics_frame
+	await physics_frame
+	var chute: Node3D = _rochers()[0].find_children("Chute", "Node3D", true, false)[0]
+	_verifier(_suspendu() == null and chute.global_position.distance_to(ici) < 1.5, "il tombe d'où il pendait (%.1f m d'écart)" % chute.global_position.distance_to(ici))
+	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "rien ne croit que cette zone vise le héros")
+	await _temps(8.0)
+	_verifier(_rochers().is_empty(), "le cratère s'efface")
+
+
+func _sur_un_dragon_en_vol() -> void:
+	print("\n-- Sur le dragon vert, en vol --")
+	await _en_mage()
+	var evenement := get_first_node_in_group("evenement_manche")
+	await evenement._presenter("dragon_volant", true)
+	await _temps(1.0)
+	var volant: Node = evenement._acteur("dragon_volant")
+	var cible: CharacterBody3D = volant.get_node("Combat").cible
+	await _en_mage()
+	_donnees.personnage.invulnerable = true
+	volant.process_mode = Node.PROCESS_MODE_DISABLED
+	cible.touchable = true
+	cible.plancher = 0
+	cible.global_position = _joueur.global_position + Vector3(0.0, 9.0, 12.0)
+	_joueur.get_node("Ciblage").choisir(cible)
+	await _temps(0.1)
+	var pv: int = cible.personnage.obtenir_pv()
+	_quatre.allumer()
+	_combat.lancer_case(3)
+	await _temps(1.0)
+	_donnees.personnage.invulnerable = false
+	_verifier(cible.personnage.obtenir_pv() < pv, "choisi, il le prend en plein vol (%d)" % (pv - cible.personnage.obtenir_pv()))
+	_joueur.get_node("Ciblage").choisir(null)
+	await _temps(1.0)

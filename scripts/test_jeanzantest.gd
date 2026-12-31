@@ -302,7 +302,7 @@ func _controler_les_tenues(carte: Node) -> void:
 	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("baiser_dragon")), sans_chapeau * 1.05), "chapeau : +5 % de magie")
 	_joueur.personnage.definir_niveau(4)
 	await _images(2)
-	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "tourbillon", "bouclier_magique", ""], "au niveau 4, tout sauf le coup ultime %s" % [_barre()])
+	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "rocher_de_feu", "bouclier_magique", ""], "au niveau 4, tout sauf le coup ultime %s" % [_barre()])
 	await _porter("arme", "epee")
 	_verifier(_barre()[0] == "coup_simple", "épée en main : plus de sort, même en robe")
 	_joueur.personnage.definir_niveau(1)
@@ -582,7 +582,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	print("\n-- Ce que dit chaque sort au survol --")
 	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
 	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "baiser_dragon", "teleportation", "bouclier_magique",
-		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "fleche_explosive", "bond", "pique", "esquive", "tourbillon"]
+		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "fleche_explosive", "bond", "pique", "esquive", "rocher_de_feu"]
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
 	var lus := {}

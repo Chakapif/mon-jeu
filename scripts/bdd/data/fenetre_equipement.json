@@ -32,6 +32,12 @@
 		"anneau_elfique": ["Touches et coup ultime : {n} % d'attente en moins", "Boule de feu préparée plus vite"]
 	},
 	"objets_quatre_coups": {
+		"robe_magicien": [
+			"1 boule de feu instantanée toutes les {boule} s, les autres {n} % plus vite",
+			"+{n} % de mana",
+			"Téléportation, Rocher de feu, bouclier magique : {ses_sorts} % d'attente en moins",
+			"+{contre} % de dégâts contre les dragons"
+		],
 		"bouclier_rond": ["Arrête {arrete} % des coups", "Touche 5 : {avec} s, toutes les {retour} s", "2 ou 4 part, l'autre reste : {reste} %"],
 		"ecu": ["Arrête {arrete} % des coups", "Touche 5 : {avec} s, toutes les {retour} s", "2 ou 4 part, l'autre reste : {reste} %"]
 	},

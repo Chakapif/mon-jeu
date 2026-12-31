@@ -94,7 +94,7 @@ func _les_cartes_eveillees() -> void:
 	for cas in [["cape_elfe", "epee", ["degats_brutal", "degats_melee", "duree_geant", "vie"], ["duree_fleches", "degats_arc", "recharge_charge"]],
 			["cuirasse", "arc", ["duree_fleches", "cone_elfe", "degats_arc", "recharge_charge"], ["degats_brutal", "duree_geant"]],
 			["cape_elfe", "arbalete", ["degats_arc", "cadence_arc", "cone_elfe"], ["degats_magie"]],
-			["robe_magicien", "epee", ["duree_geant", "recharge_teleportation"], ["rayon_magie", "nombre_meteores", "degats_magie", "incantation"]],
+			["robe_magicien", "epee", ["duree_geant", "recharge_teleportation", "rayon_magie", "degats_magie", "incantation"], ["nombre_meteores"]],
 			["", "epee", ["degats_melee", "duree_geant", "vitesse"], ["recharge_charge", "rayon_magie"]]]:
 		if cas[0] == "":
 			_donnees.desequiper("torse")
@@ -113,7 +113,7 @@ func _les_cartes_eveillees() -> void:
 	var textes := {}
 	for id in ["degats_melee", "degats_arc", "degats_magie", "recharge_charge", "cone_elfe", "nombre_meteores", "vie"]:
 		textes[id] = Ameliorations.texte_style(Catalogue.obtenir_amelioration(id))
-	_verifier(textes == {"degats_melee": "Épée, hache, dague", "degats_arc": "Arc, arbalète", "degats_magie": "Bâton", "recharge_charge": "Cuirasse",
+	_verifier(textes == {"degats_melee": "Épée, hache, dague", "degats_arc": "Arc, arbalète", "degats_magie": "Bâton, robe de magicien", "recharge_charge": "Cuirasse",
 		"cone_elfe": "Arc, arbalète", "nombre_meteores": "Bâton", "vie": ""}, "elle dit avec quoi elle se réveille %s" % [textes])
 
 
@@ -756,7 +756,11 @@ func _mage_au_tourbillon() -> void:
 func _tourbillon() -> void:
 	print("\n-- Le tourbillon --")
 	await _mage_au_tourbillon()
-	_verifier(_barre()[3] == "tourbillon" and Styles.niveau_du_sort("tourbillon") == 1, "dès le niveau 1, touche 4 %s" % [_barre()])
+	Catalogue.forcer_systeme("quatre_coups", false)
+	_donnees.actualiser_le_style()
+	_verifier(_barre()[3] == "tourbillon" and Styles.niveau_du_sort("tourbillon") == 1, "sans les quatre coups, dès le niveau 1, touche 4 %s" % [_barre()])
+	Catalogue.forcer_systeme("quatre_coups", true)
+	_donnees.actualiser_le_style()
 	var pris := []
 	for i in 12:
 		pris.append(await _poser(Vector3(3.0 + i * 6.5 / 11.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 12.0)))
@@ -914,7 +918,7 @@ func _enchainer(premier: String, second: String, apres: float, coupure := Callab
 
 func _aucun_appui_perdu() -> void:
 	print("\n-- Aucun appui perdu : bouger ou se défendre pendant un autre sort --")
-	const URGENTS := ["charge", "blocage", "bond", "pique", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
+	const URGENTS := ["charge", "blocage", "bond", "pique", "esquive", "teleportation", "bouclier_magique", "baiser_dragon"]
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")

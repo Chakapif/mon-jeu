@@ -7,7 +7,8 @@ extends Node
 ##   - adapter() plie chaque capacité à l'arme, à la tenue et aux cartes ;
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
 ##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle", "souffle",
-##     "bond", "pique" (pique_de_l_elfe.gd), "esquive", et les coups ultimes (ultimes.gd) ;
+##     "bond", "pique" (pique_de_l_elfe.gd), "esquive", "rocher" (rocher_de_feu.gd), et les
+##     coups ultimes (ultimes.gd) ;
 ##   - la jauge de coup ultime se remplit ;
 ##   - quatre_coups.gd, avec son système, compte les coups de la touche 1.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
@@ -39,6 +40,8 @@ const PiqueDeLElfe := preload("res://scripts/pique_de_l_elfe.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const QuatreCoups := preload("res://scripts/quatre_coups.gd")
+const RocherDeFeu := preload("res://scripts/rocher_de_feu.gd")
+const RocherSuspendu := preload("res://scripts/rocher_suspendu.gd")
 const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
 const ViseeDeZone := preload("res://scripts/visee_de_zone.gd")
@@ -67,6 +70,8 @@ var viseur: Node
 var encaisse: Node
 ## Ce qui allume les touches 2 et 4, ou null si le système est éteint.
 var quatre_coups: Node
+## Le Rocher de feu pendant sa préparation, ou null de même.
+var suspendu: Node
 
 var _combat: Node
 var _joueur: CharacterBody3D
@@ -124,6 +129,8 @@ func _ready() -> void:
 	if QuatreCoups.actif():
 		quatre_coups = QuatreCoups.new()
 		add_child(quatre_coups)
+		suspendu = RocherSuspendu.new()
+		add_child(suspendu)
 	_reprendre_la_partie()
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	_observer_les_ennemis.call_deferred()
@@ -186,6 +193,9 @@ func adapter(capacite: Dictionary) -> Dictionary:
 		"pique":
 			if c.has("plongeons"):
 				c["plongeons"] = roundi(_valeur("plongeons", c["plongeons"]))
+		"rocher":  # la robe et l'anneau ne pressent que la boule de feu, la carte tous les sorts
+			c["incantation_s"] = _donnees.ameliorations.valeur("incantation", c["incantation_s"])
+			c["rayon_explosion"] = _valeur("rayon_magie", c["rayon_explosion"])
 	if c.get("id", "") == BOULE and instantanee_prete():
 		c["incantation_s"] = 0.0
 		c["annulee_en_bougeant"] = false
@@ -257,6 +267,8 @@ func appliquer(capacite: Dictionary) -> bool:
 			tourbillon.capacite = capacite
 			tourbillon.position = _joueur.global_position
 			_joueur.get_parent().add_child(tourbillon)
+		"rocher":
+			_faire_tomber_le_rocher(capacite)
 		"geant", "pluie_fleches", "pluie_meteores":
 			_vider_la_jauge()
 			ultimes.commencer(capacite)
@@ -290,9 +302,9 @@ func en_esquive() -> bool:
 	return _esquive > 0.0
 
 
-## Par combien il court plus vite, cartes déjà comptées.
+## Par combien il court plus vite, cartes déjà comptées, ou moins vite s'il prépare un sort lourd.
 func facteur_vitesse() -> float:
-	return float(_fiche_esquive["facteur_vitesse"]) if en_esquive() else 1.0
+	return float(_fiche_esquive["facteur_vitesse"]) if en_esquive() else float(_combat._incantation.get("facteur_vitesse", 1.0))
 
 
 func en_bond() -> bool:
@@ -495,6 +507,24 @@ func ennemis_dans_le_souffle(capacite: Dictionary, direction: Vector3) -> Array:
 func _expose(ennemi: Node3D) -> bool:
 	return _combat._en_vue(ennemi) or Explosion.voit(_joueur.get_parent(), _joueur.global_position + Explosion.HAUTEUR_TETE,
 		ennemi.global_position + Explosion.HAUTEUR_TETE, ennemi)
+
+
+# --- Rocher de feu ------------------------------------------------------------
+
+func _faire_tomber_le_rocher(capacite: Dictionary) -> void:
+	var vise: Dictionary = viseur.viser(capacite)
+	_combat.regarder(vise["direction"])
+	var rocher := RocherDeFeu.new()
+	rocher.fiche = capacite
+	rocher.force = degats(int(capacite["degats"]), capacite)
+	rocher.part_de = func(ennemi: Node3D) -> float: return Styles.facteur_contre(_donnees, ennemi)
+	rocher.cibles = ennemis_atteignables
+	if suspendu != null:
+		rocher.depart = suspendu.lacher()
+	rocher.en_l_air = vise["en_l_air"]
+	# Il éclate un mètre au-dessus de son point : au milieu du corps de celui qui vole.
+	rocher.position = vise["point"] - (Vector3.UP if vise["en_l_air"] else Vector3.ZERO)
+	_joueur.get_parent().add_child(rocher)
 
 
 # --- Téléportation ------------------------------------------------------------

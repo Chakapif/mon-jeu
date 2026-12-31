@@ -21,6 +21,7 @@ const CHEMIN := "res://scripts/bdd/data/styles.json"
 const CASES := 6
 
 static var _lus := {}
+static var _avec_les_quatre_coups := {}  # voir table_des_sorts()
 static var _vue := 1.0   # voir vue_des_ennemis()
 
 
@@ -36,6 +37,21 @@ static func reglages() -> Dictionary:
 		else:
 			push_error("styles.gd : %s illisible" % CHEMIN)
 	return _lus
+
+
+## D'où vient chaque sort (« sorts »), avec le Rocher de feu à la place du Tourbillon quand les
+## quatre coups sont allumés (« quatre_coups », « a_la_place »).
+static func table_des_sorts() -> Dictionary:
+	if not Catalogue.systeme_actif("quatre_coups"):
+		return reglages()["sorts"]
+	if _avec_les_quatre_coups.is_empty():
+		_avec_les_quatre_coups = reglages()["sorts"].duplicate(true)
+		var a_la_place: Dictionary = reglages()["quatre_coups"]["a_la_place"]
+		for source: Dictionary in _avec_les_quatre_coups.values():
+			for liste: Array in source.values():
+				for i in liste.size():
+					liste[i] = a_la_place.get(liste[i], liste[i])
+	return _avec_les_quatre_coups
 
 
 ## L'identifiant d'un objet possédé, sans sa rareté ("epee:rare" -> "epee").
@@ -177,7 +193,7 @@ static func recharge(joueur: Node, capacite: Dictionary) -> float:
 static func part_du_sort(id: String, portes: Array) -> float:
 	var part := 1.0
 	for cle: String in portes:
-		if id in reglages()["sorts"]["tenue"].get(style_de_la_tenue(cle), []):
+		if id in table_des_sorts()["tenue"].get(style_de_la_tenue(cle), []):
 			part *= 1.0 - _attente_de_ses_sorts(cle) / 100.0
 		if id in meme_recharge("blocage"):
 			part *= _part_de_la_garde(cle)
@@ -383,7 +399,7 @@ static func description(objet: Dictionary, style := "") -> String:
 	if tenues["donne"].has(sans_rarete(cle)):
 		var en_moins := _attente_de_ses_sorts(cle)
 		return texte.format({"n": nombre(selon_la_couleur(tenues["pour_cent"], cle)),
-			"ses_sorts": tenues["ses_sorts"].format({"n": nombre(en_moins)}) if en_moins > 0.0 else "",
+			"ses_sorts": (reglages()["quatre_coups"] if Catalogue.systeme_actif("quatre_coups") else tenues)["ses_sorts"].format({"n": nombre(en_moins)}) if en_moins > 0.0 else "",
 			"fleche": fleche_doree_toutes_les(cle), "boule": nombre(boule_instantanee_s(cle))})
 	var son_style := str(reglages()["accessoires"]["donne"].get(sans_rarete(cle), {}).get("style", ""))
 	return texte.replace("{n}", _pour_cent(bonus_de(cle, style))).replace("{sien}", _pour_cent(bonus_de(cle, son_style)))
@@ -416,7 +432,7 @@ static func precision(objet: Dictionary) -> String:
 
 ## Vrai pour le premier sort d'une arme, celui qu'elle a dès le niveau 1.
 static func est_un_coup_de_base(id: String) -> bool:
-	var armes: Dictionary = reglages()["sorts"]["arme"]
+	var armes: Dictionary = table_des_sorts()["arme"]
 	return armes.keys().any(func(cle: String) -> bool: return cle not in ["niveaux", "cases"] and armes[cle][0] == id)
 
 
@@ -434,7 +450,7 @@ static func explication(capacite: Dictionary, style := "") -> String:
 ## Ce que sait faire une arme, l'arbalète à part de l'arc : la clé de sa liste de sorts.
 static func groupe(cle_arme: String) -> String:
 	var id := sans_rarete(cle_arme)
-	return id if reglages()["sorts"]["arme"].has(id) else famille(cle_arme)
+	return id if table_des_sorts()["arme"].has(id) else famille(cle_arme)
 
 
 ## Le niveau où arrive chacun des trois sorts d'une [param source], « arme » ou « tenue » :
@@ -442,7 +458,7 @@ static func groupe(cle_arme: String) -> String:
 static func niveaux(source: String) -> Array:
 	if Catalogue.systeme_actif("reveil_blanc"):
 		return reglages()["niveaux_au_reveil"][source]
-	return reglages()["sorts"][source]["niveaux"]
+	return table_des_sorts()[source]["niveaux"]
 
 
 ## Les six sorts de cette arme et de cette tenue à ce [param niveau], "" pour ceux qui
@@ -452,7 +468,7 @@ static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
 	cases.resize(CASES)
 	cases.fill("")
 	for source in [["arme", groupe(cle_arme)], ["tenue", style]]:
-		var table: Dictionary = reglages()["sorts"][source[0]]
+		var table: Dictionary = table_des_sorts()[source[0]]
 		var sorts: Array = table.get(source[1], [])
 		for i in sorts.size():
 			if niveau >= int(niveaux(source[0])[i]):
@@ -463,7 +479,7 @@ static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
 ## Le niveau où ce sort arrive, 0 s'il ne vient d'aucune arme ni tenue.
 static func niveau_du_sort(id: String) -> int:
 	id = meme_recharge(id)[0]
-	var sorts: Dictionary = reglages()["sorts"]
+	var sorts: Dictionary = table_des_sorts()
 	for source: String in sorts:
 		for liste in _sources(sorts[source], id):
 			return int(niveaux(source)[sorts[source][liste].find(id)])
@@ -496,7 +512,7 @@ static func style_de_la_jauge(equipement: Equipement) -> String:
 
 ## Vrai si l'arme ou la tenue portée apporte ce sort, à n'importe quel niveau.
 static func donne(equipement: Equipement, id_sort: String) -> bool:
-	var sorts: Dictionary = reglages()["sorts"]
+	var sorts: Dictionary = table_des_sorts()
 	return id_sort in sorts["arme"].get(groupe(equipement.obtenir("arme")), []) \
 		or id_sort in sorts["tenue"].get(style_de(equipement), [])
 
@@ -504,7 +520,7 @@ static func donne(equipement: Equipement, id_sort: String) -> bool:
 ## Avec quoi viennent ces sorts : « Arc, arbalète », « Cuirasse ».
 static func sources_de(sorts: Array) -> String:
 	var noms: PackedStringArray = []
-	for table: Dictionary in reglages()["sorts"].values():
+	for table: Dictionary in table_des_sorts().values():
 		for id: String in sorts:
 			for source in _sources(table, id):
 				var nom: String = reglages()["sources"][source]
@@ -522,7 +538,7 @@ static func ses_sorts(objet: Dictionary) -> String:
 	if not actif() or de_la_tenue == "" and objet.get("emplacement", "") != "arme":
 		return ""
 	var source := "tenue" if de_la_tenue != "" else "arme"
-	var sorts: Array = reglages()["sorts"][source][de_la_tenue if de_la_tenue != "" else groupe(cle)]
+	var sorts: Array = table_des_sorts()[source][de_la_tenue if de_la_tenue != "" else groupe(cle)]
 	var par_niveau := {}
 	for i in sorts.size():
 		if sorts[i] != "":

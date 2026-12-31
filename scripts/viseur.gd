@@ -26,6 +26,9 @@ const TRAIT_MIN := 0.04
 const TRAIT_MAX := 0.12
 const REDESSIN_S := 0.05
 const SOL_M := 8.0         # hauteur où chercher le sol, au-dessus et au-dessous
+const ROCHER := "rocher"   # l'effet qui tombe du ciel (rocher_de_feu.gd)
+const EN_L_AIR_M := 3.0    # plus haut au-dessus du sol, celui qu'on vise vole
+const DEVANT_LE_MUR_M := 0.8  # il tombe au pied du mur, pas dedans
 
 var _combat: Node
 var _pouvoirs: Node
@@ -49,8 +52,14 @@ func _exit_tree() -> void:
 
 
 ## Où part [param capacite] : {"direction": Vector3, "point": où elle éclate, Vector3.INF
-## si c'est nulle part, "cible": l'ennemi cliqué qu'elle suit, ou null}.
+## si c'est nulle part, "cible": l'ennemi cliqué qu'elle suit, ou null}. Pour un rocher, le
+## point est toujours quelque part, et "en_l_air" dit s'il éclate sur quelqu'un qui vole.
 func viser(capacite: Dictionary) -> Dictionary:
+	var vise := _viser_tout_droit(capacite)
+	return _du_ciel(vise, capacite) if capacite.get("effet", "") == ROCHER else vise
+
+
+func _viser_tout_droit(capacite: Dictionary) -> Dictionary:
 	var depart: Vector3 = _joueur.global_position + _combat.HAUTEUR_TIR
 	var clique := _clique(capacite)
 	if clique != null:
@@ -68,7 +77,24 @@ func viser(capacite: Dictionary) -> Dictionary:
 			but = sol.position
 	var direction := depart.direction_to(but)
 	var mur := Explosion.obstacle(_monde(), depart, but + direction)
-	return {"direction": direction, "point": Vector3.INF if mur.is_empty() else mur.position, "cible": null}
+	return {"direction": direction, "point": Vector3.INF if mur.is_empty() else mur.position, "cible": null, "decor": true}
+
+
+# Un rocher tombe au sol, sous ce qu'on vise, et jamais plus loin que sa portée. Un dragon en
+# plein vol le prend sur le dos.
+func _du_ciel(vise: Dictionary, capacite: Dictionary) -> Dictionary:
+	var pieds := _joueur.global_position
+	var portee := float(capacite["portee"])
+	var point: Vector3 = vise["point"] if vise["point"] != Vector3.INF else pieds + Vector3(vise["direction"]) * portee
+	var ecart := point - pieds
+	var loin := Vector2(ecart.x, ecart.z).length()
+	if vise.has("decor"):
+		loin = maxf(loin - DEVANT_LE_MUR_M, 0.0)
+	var a_plat := Vector3(ecart.x, 0.0, ecart.z).normalized() * minf(loin, portee)
+	point = Vector3(pieds.x + a_plat.x, point.y, pieds.z + a_plat.z)
+	var sol := Explosion.obstacle(_monde(), point + Vector3.UP, point + Vector3.DOWN * SOL_M)
+	var en_l_air: bool = sol.is_empty() or point.y - sol.position.y > EN_L_AIR_M
+	return vise.merged({"point": point if en_l_air else sol.position, "en_l_air": en_l_air}, true)
 
 
 # L'ennemi cliqué, si le sort peut l'atteindre. Le dragon vert en vol s'éloigne plus vite

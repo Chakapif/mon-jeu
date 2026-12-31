@@ -19,7 +19,7 @@ const DE_L_ARME := {"dague_rouillee": MELEE, "dague": MELEE, "epee": MELEE, "hac
 	"baton": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]}
 ## Trois au niveau 1 : touches 3, 4 et 5.
 const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_elfe": ["bond", "pique", "esquive"],
-	"robe_magicien": ["teleportation", "tourbillon", "bouclier_magique"]}
+	"robe_magicien": ["teleportation", "rocher_de_feu", "bouclier_magique"]}
 const BOUCLIERS := ["bouclier_rond", "ecu"]
 const PARADE := "parade"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
@@ -145,10 +145,10 @@ func _a_chaque_niveau() -> void:
 						fautes.append("niveau %d, %s, %s, %s : %d" % [niveau, arme, tenue, gauche, appris])
 	_verifier(fautes.is_empty(), "autant de sorts pour tous, à chaque niveau %s" % [fautes.slice(0, 4)])
 	var niveaux := {}
-	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "pique", "tourbillon"]:
+	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "pique", "rocher_de_feu"]:
 		niveaux[id] = Styles.niveau_du_sort(id)
 	_verifier(niveaux == {"coup_simple": 1, "coup_brutal": 1, "charge": 1, "lancer_hache": 1, "blocage": 1, PARADE: 1, "geant": 10,
-		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 1, "tourbillon": 1}, "le niveau de chacun %s" % [niveaux])
+		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 1, "rocher_de_feu": 1}, "le niveau de chacun %s" % [niveaux])
 	await _au_niveau(1)
 	_donnees.ameliorations.reinitialiser()
 	_donnees.personnage.gagner_niveaux(3)
@@ -211,7 +211,7 @@ func _essayer(case: int) -> String:
 	var depart := _joueur.global_position
 	if not _combat.lancer_case(case):
 		return "%s refusé" % id
-	for i in 150:
+	for i in 200:  # le Rocher de feu se prépare trois secondes
 		if id in _appliques or _combat.bouclier_leve():
 			break
 		await physics_frame
@@ -228,9 +228,6 @@ func _essayer(case: int) -> String:
 			fait = _joueur.global_position.distance_to(depart) > 5.0
 		"esquive", "bulle":
 			fait = _pouvoirs.protege()
-		"tourbillon":
-			await _temps(1.5)
-			fait = cibles[1].global_position.distance_to(_joueur.global_position) < 4.0
 		"geant":
 			await _temps(0.6)
 			fait = _joueur.get_node("Knight").scale.x > 1.7

@@ -61,7 +61,7 @@ func _a_l_angle(degres: float, loin: float) -> Vector3:
 
 func _qui_est_touche() -> void:
 	print("\n-- Le Baiser de dragon : qui est touché --")
-	_verifier(_barre() == ["boule_de_feu", BAISER, "teleportation", "tourbillon", "bouclier_magique", "pluie_meteores"], "touche 2, à la place de la foudre %s" % [_barre()])
+	_verifier(_barre() == ["boule_de_feu", BAISER, "teleportation", "rocher_de_feu", "bouclier_magique", "pluie_meteores"], "touche 2, à la place de la foudre %s" % [_barre()])
 	_verifier(Styles.niveau_du_sort(BAISER) == 1 and absi(_force() - 300) <= 5, "dès le niveau 1, %d dégâts au niveau 10" % _force())
 	await _preparer()
 	var places := {"devant": [_a_l_angle(0, 3), true], "au bout": [_a_l_angle(3, _portee - 0.5), true], "au bord": [_a_l_angle(27, 10), true], "collé à gauche": [Vector3(1.2, 0, 0.5), true],
@@ -299,7 +299,7 @@ func _ancienne_partie() -> void:
 		await _temps(0.2)
 		_donnees.sorts_nouveaux.disconnect(noter)
 		melange.append([_barre() == neuve, _donnees.personnage.sorts.connait("foudre"), annonces, _donnees.personnage.obtenir_niveau()])
-	_verifier(melange == [[true, false, [BAISER], 20], [true, false, [BAISER], 20]], "le Baiser prend la touche 2, rien de perdu ni doublé, annoncé une fois %s" % [melange])
+	_verifier(melange == [[true, false, [BAISER, "rocher_de_feu"], 20], [true, false, [BAISER, "rocher_de_feu"], 20]], "le Baiser prend la touche 2 et le Rocher la 4, rien de perdu ni doublé, annoncé une fois %s" % [melange])
 	await _au_niveau(10)
 	await _style("cuirasse", "baton")
 	await _porter("bouclier", "ecu")

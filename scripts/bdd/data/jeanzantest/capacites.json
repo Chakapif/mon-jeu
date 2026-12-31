@@ -55,9 +55,9 @@
 		"explication_allumee": "deux fois plus large et deux fois plus fort. Il enflamme ceux qu'il touche pendant {brule_s} s."
 	},
 	{
-		"_allumee": "en attendant le Rocher de feu, qui prendra sa place : aucun dégât à doubler",
-		"id": "tourbillon",
-		"explication_allumee": "prêt tout de suite, mais il étourdit deux fois moins longtemps."
+		"id": "rocher_de_feu",
+		"allumee": {"incantation_s": 0.0},
+		"explication_allumee": "tombe tout de suite, même en courant, deux fois plus fort."
 	},
 	{
 		"_arbalete": "lente et lourde : 85 dégâts par seconde en blanc, comme l'arc. Son bruit : sons_des_tirs dans styles.json",

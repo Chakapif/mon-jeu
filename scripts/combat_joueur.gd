@@ -26,6 +26,7 @@ extends Node
 ##   portee_auto    (projectile, eclair) portée sans cible désignée : la visée
 ##                  automatique ne va pas réveiller un ennemi lointain
 ##   delai_impact   secondes entre le lancement et l'effet
+##   facteur_vitesse  son allure pendant la préparation, avec les styles (1 sinon)
 ##   incantation_s  temps de préparation avant que la capacité parte (0 par
 ##                  défaut) : barre à l'écran ; mana et recharge ne sont pris
 ##                  que si elle part ; cible morte ou trop loin, étourdissement
@@ -130,7 +131,7 @@ const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "pique"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle. Une touche
 ## allumée (quatre_coups.gd) part de la même façon, quel que soit son effet.
-const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle"]
+const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle", "rocher"]
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
@@ -342,7 +343,9 @@ func lancer(id: String) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
-	var urgent: bool = pouvoirs != null and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) \
+	# Rappuyer sur le sort qu'il prépare ne le recommence pas, sauf si sa touche vient de s'allumer.
+	var deja: bool = incante() and _incantation["id"] == capacite["id"] and not capacite.has("fois")
+	var urgent: bool = pouvoirs != null and not deja and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) \
 		or suit_un_tir_tenu() or _coupe_un_tir_tenu(id, capacite) \
 		or sorts_talents != null and sorts_talents.urgent(capacite)
 	if bouclier_leve() and not deplace:
