@@ -10,6 +10,9 @@ func _jouer_l_histoire() -> void:
 		if mot.begins_with("chose="):
 			voulue = mot.substr(6)
 	var der = _histoire.deroulement
+	if voulue.begins_with("geste:"):
+		await _jouer_le_geste(der, voulue.substr(6))
+		return
 	print("ESSAI CIBLÉ | %s | les étapes d'avant passées d'office | NE PROUVE PAS UNE QUÊTE" % voulue)
 	for garde in 20:
 		var cle: String = der.cle_de_l_etape()
@@ -41,3 +44,41 @@ func _jouer_l_histoire() -> void:
 	print("CHOSE | %s | %s | %d s, vie %d %%, laissée ou faite : « %s », étape suivante %s, arme %s, héros en %s" % [voulue, "VERT" if faite else "ROUGE",
 		roundi(_temps - depuis), roundi(_part_de_vie() * 100), passe, der.cle_de_l_etape(), _personnage().equipement.obtenir("arme"), _arrondi(_joueur.global_position) if _heros_la() else "?"])
 	quit(0 if faite else 1)
+
+
+var _lignes_du_jeu: PackedStringArray = []
+
+
+## Le geste seul, l'étape n'étant pas en cours (sur cette version elle passe d'elle-même) : fait, et la
+## ligne du journal qui la finirait est-elle écrite ?   chose=geste:14_vorndrak/longue_vue
+func _jouer_le_geste(der, cle: String) -> void:
+	print("ESSAI CIBLÉ | geste %s, hors de son étape | NE PROUVE PAS UNE QUÊTE" % cle)
+	var etape := {}
+	for e: Dictionary in load("res://scripts/histoire/recit.gd").quete(cle.get_slice("/", 0)).get("etapes", []):
+		if str(e["id"]) == cle.get_slice("/", 1):
+			etape = e
+	if cle.get_slice("/", 1) in ["oeuf", "dragon"]:
+		# L'œuf que Vorndrak laisse en tombant : posé par la commande du jeu, puis tout se fait à la main.
+		print("ESSAI CIBLÉ | /oeuf -> %s ; état « %s »" % [_commande("/oeuf"), _joueur_commun.dragon.get("etape", "")])
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes_du_jeu.append(l))
+	_cle_en_cours = der.cle_de_l_etape()
+	var choses = _choses()
+	choses._der = der
+	choses._cle = der.cle_de_l_etape()
+	var trace := RegEx.create_from_string(str(etape["trace"]))
+	var depuis := _temps
+	await _attendre(1.0)
+	choses.call(choses.ETAPES[cle], etape)
+	while _temps - depuis < 480.0 and not _fini_sur_mort:
+		await _attendre(1.0)
+		var vue := ""
+		for l in _lignes_du_jeu:
+			if trace.search(l) != null:
+				vue = l
+		if vue != "":
+			await _attendre(3.0)
+			print("CHOSE | geste %s | VERT | %d s, vie %d %% : %s, arme %s" % [cle, roundi(_temps - depuis), roundi(_part_de_vie() * 100), vue.left(120), _personnage().equipement.obtenir("arme")])
+			quit(0)
+			return
+	print("CHOSE | geste %s | ROUGE | %d s, la ligne attendue n'est pas venue" % [cle, roundi(_temps - depuis)])
+	quit(1)

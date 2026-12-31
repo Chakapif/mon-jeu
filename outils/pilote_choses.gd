@@ -45,7 +45,8 @@ func _init(pilote) -> void:
 ## Dans une partie, seulement celles dont l'essai court est vert ; les autres se laissent, comme avant.
 const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visiteur/maison",  # 047532
 	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal",  # 047590
-	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher"]  # 047680
+	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher",  # 047680
+	"09_le_roi_sans_couronne/trone", "15_celle_qui_attendait/tour"]  # 047756
 
 
 func sait(cle: String) -> bool:
@@ -670,10 +671,21 @@ func _toit(etape: Dictionary) -> void:
 		p._touche(KEY_SHIFT, false)
 		p._touche(KEY_W, false)
 		_noter("donjon : %d points sur %d, héros en %s" % [i, VOLEES.size(), p._arrondi(p._joueur.global_position) if p._heros_la() else "?"])
-	for t: Node in p.get_nodes_in_group("tremplin"):
-		if t is Node3D and is_instance_valid(t) and (t as Node3D).global_position.distance_to(_haut(etape)) < 8.0 and not _arret():
-			await _pas((t as Node3D).global_position, 0.3, 10.0)
-			p._touche(KEY_W, false)
+	var souffle: Node3D = donjon.find_child("Tremplin", true, false) if donjon != null else null
+	if souffle == null:
+		_noter("pas de souffle sur le toit")
+		return
+	for essai in 3:
+		if _arret() or not p._joueur.is_on_floor():
+			break
+		await _pas(souffle.global_position, 0.3, 10.0)
+		p._touche(KEY_W, false)
+		await p._attendre(0.5)
+		if not _arret() and p._joueur.is_on_floor():
+			_noter("souffle en %s, héros en %s : il contourne" % [p._arrondi(souffle.global_position), p._arrondi(p._joueur.global_position)])
+			var vers: Vector3 = souffle.global_position - p._joueur.global_position
+			await _pas(p._joueur.global_position + vers.rotated(Vector3.UP, 1.2 if essai % 2 == 0 else -1.2).limit_length(4.0), 0.6, 3.0)
+	p._lacher_les_pivots()
 	await _se_poser()
 
 
