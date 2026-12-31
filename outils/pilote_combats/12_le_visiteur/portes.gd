@@ -376,9 +376,11 @@ func _contre_talos(monde: Node3D, delta: float) -> void:
 		if ici.y > PARVIS_Z:
 			_traverser_le_labyrinthe(monde, ici, delta)
 		else:
-			# Le parvis est nu : tout droit. La carte des chemins le ramènerait dans les murs (045776).
-			var vers := (_duel.global_position - _joueur.global_position) * Vector3(1, 0, 1)
-			_mains.tourner_vers(_duel.global_position)
+			# Le parvis est nu : tout droit vers lui (sa cible : le nœud du combat, lui, est resté au milieu
+			# du monde, et ramenait le héros dans les murs, 045776).
+			var lui: Vector3 = _duel.cible.global_position
+			var vers := (lui - _joueur.global_position) * Vector3(1, 0, 1)
+			_mains.tourner_vers(lui)
 			_mains.courir(vers)
 			_debloquer(vers, delta)
 		return
