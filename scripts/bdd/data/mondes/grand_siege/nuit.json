@@ -68,8 +68,8 @@
 		]
 	},
 	"_traces": "Ce qui reste du combat. acte : 1 échelles, 2 bélier, 3 mine, 4 repli, 5 aube. zone : x, z d'un coin puis de l'autre. en_s : le lot arrive peu à peu. y (ou null) : sur un mur ; sinon la hauteur du terrain.",
-	"defenseurs": {"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8]], "vie": 70, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 500},
-	"_defenseurs": "Deux par poste. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
+	"defenseurs": {"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8]], "vie": 70, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 7.0, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 500},
+	"_defenseurs": "Deux par poste. course_m_s : leur course au repli ; à 5,5, ceux du poste le plus loin trouvaient la herse baissée. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
 	"grimpeurs": [
 		{"des_s": 0, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
 		{"des_s": 150, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
@@ -95,13 +95,18 @@
 	},
 	"_preparatifs": "Pendant l'attente : il y a du temps pour trois sur cinq. pendant_l_assaut : se fait encore aux échelles et au bélier, sans se défendre. Le chaudron seul : les autres rendraient la nuit plus facile, à trancher (choix provisoire).",
 	"jeter_s": 0.9,
-	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
-		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
+	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "ecrase_part": 0.5,
+		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 8.5, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
 		"butee_m": 3.0,
 		"chef": {"coups": 4, "secousse_m": 0.16},
 		"devant_m": 1.6
 	},
-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
+	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle tombe après l'ordre crié (repli). brute : apres_s secondes après, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
+	"repli": {
+		"crieur": [-9.3, 0.05, 42.6], "derriere": [-11.2, 0.6, 48.2], "apres_le_mur_s": 12, "rentre_avant_s": 3.0, "ordre_avant_s": 1.2, "cri_s": 4.0,
+		"dits": {"repli": "Le mur va tomber ! Tous derrière la herse !", "compte": "La herse tombe dans %d s", "herse": "Baissez la herse !"}
+	},
+	"_repli": "PROVISOIRE (repli.gd). La brute de la herse (herse, brute, apres_s) vient 20 s après le mur, comme quand un joueur moyen lâchait la herse lui-même : il y arrivait 6 à 7 s après la chute, elle venait 14 s plus tard. Quand le pan de la mine tremble (suite, mine, annonce_s), le crieur appelle au repli et nos hommes courent. apres_le_mur_s : la herse tombe tant de secondes après le mur, héros rentré ou non ; les premiers ennemis y arrivent vers 16 s. ordre_avant_s : « Baissez la herse ! » et la chaîne du treuil, juste avant. crieur : sa place, à côté de la porte ; rentre_avant_s : il passe dessous, jusqu'à derriere.",
 	"suite": {
 		"aube_s": 720,
 		"palit_avant_s": 180,
@@ -159,6 +164,6 @@
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
 	"foule_mortelle": {"serre_m": 2.5, "marge_m": 3.0, "profondeur_m": 110, "chaussee_m": 7.0, "un_mort_m2": 2.6, "geste_s": 0.8, "autour": 6, "lisiere_m": 4.0, "ouvre_m": 3.5, "sortent": 3, "pnj": ["squelette_guerrier", "squelette_hache", "squelette_bretteur"]},
 	"_foule_mortelle": "Seul dehors au milieu de l'armée, le héros meurt d'un coup (foule_mortelle.gd), sans avertissement. marge_m : derrière le premier rang et loin des bords, on est dedans ; au pied du mur, entre le mur et l'armée et sur la chaussée du bélier (chaussee_m de part et d'autre, quand la foule s'écarte), on sort et on revient. serre_m : à cette distance les morts se referment (autour : combien sortent des rangs, pnj : lesquels) ; un_mort_m2 : la place d'un mort dans les rangs, pour les compter. geste_s : du geste au coup. lisiere_m : à moins de tant du premier rang, la foule s'ouvre de ouvre_m autour du héros (personne qu'il ne puisse frapper à portée de son arme) et sortent vrais morts en sortent pour se battre. Choix d'essai, à revoir.",
-	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "herse_frappee": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
+	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cor_du_repli": "siege_cor_du_mur", "chaine_du_treuil": "siege_herse_soulevee", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "herse_frappee": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
 	"_sons": "Noms d'évènements de sons.json ou de sons_provisoires.json. Provisoires pour l'instant. pluie : une boucle qui suit la pluie du ciel ; tonnerre : après chaque éclair lointain."
 }
