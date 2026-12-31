@@ -280,8 +280,10 @@ func _tester_le_phare() -> void:
 		_verifier(ResourceLoader.exists(str(fiche["modele"])), "épave : son modèle existe (%s)" % str(fiche["modele"]).get_file())
 	_poser_au_sol(phare.to_global(Vector3(9.0, 0.0, 0.0)))
 	_verifier(await _jusqu_a("porte"), "arrivé au phare : la porte murée")
-	var rivage := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+	var du_rivage := func() -> Array: return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get_meta("origine", "") == "la côte aux épaves" and e.est_vivant())
+	await _attendre(func() -> bool: return not du_rivage.call().is_empty(), 3.0)  # le phare les lève à son tour
+	var rivage: Array = du_rivage.call()
 	_verifier(not rivage.is_empty() and await _quitter_le_sol(rivage[0]), "un mort du rivage quitte le sol et revient, sans erreur")
 	# Monté par la rampe avant d'ouvrir la porte : rien ne prend, une phrase le renvoie en bas.
 	await _monter_la_rampe(phare, 0.0)

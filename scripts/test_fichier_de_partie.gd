@@ -293,7 +293,10 @@ func _faire_venir(id: String, origine: String) -> Node3D:
 func _tester_reapparition() -> void:
 	var bulle := get_first_node_in_group("postes_ennemis")
 	bulle.set_physics_process(false)
-	var libres: Array = bulle._postes.filter(func(p) -> bool: return p.vivant and p.noeud == null)
+	# Pas dans un champ des morts : ceux-là dorment sous terre, annoncés seulement en se relevant.
+	var champs := get_nodes_in_group("lieux_vivants").filter(func(l: Node) -> bool: return l.has_method("_coucher_les_nouveaux"))
+	var libres: Array = bulle._postes.filter(func(p) -> bool: return p.vivant and p.noeud == null and not champs.any(
+		func(c: Node3D) -> bool: return Vector2(c.global_position.x - p.transforme.origin.x, c.global_position.z - p.transforme.origin.z).length() < float(c.fiche["rayon_m"]) + 1.0))
 	var poste = libres[0]
 	bulle._creer(poste)
 	await process_frame
