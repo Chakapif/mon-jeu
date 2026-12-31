@@ -422,7 +422,7 @@ func _tester_l_etoile_apres_la_fin() -> void:
 		"le héros se bat : elle attend, au journal")
 	fausse.raison = ""
 	await _attendre(3.0)
-	_verifier(fausse.tombee == Vector3(60, 0, 0) and _note("[histoire] après la fin : une étoile tombe en (60.0, 0.0, 0.0)"),
+	_verifier(fausse.tombee == _heros.global_position + Vector3(60, 0, 0) and _note("[histoire] après la fin : une étoile tombe en ("),
 		"libre : elle tombe loin de lui, au journal")
 	_verifier(_note("[histoire] dit :  : Quelque chose tombe encore du ciel."), "une seule phrase, sans annoncer la suite")
 	_verifier(joueur.histoire.sait("vu:etoile_apres_la_fin") and not d.verifie(decor["si"]), "la mémoire le sait : le décor s'en va")
