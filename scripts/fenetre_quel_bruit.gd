@@ -36,7 +36,7 @@ func ouvrir() -> void:
 	add_to_group(GROUPE)
 	panneau.visible = true
 	_remplir()
-	var liste := _qui_joue().lister() if _qui_joue() != null else []
+	var liste: Array = _qui_joue().lister() if _qui_joue() != null else []
 	get_node("/root/Debug").noter("fenetre", "ouverte : quel est ce bruit ?")
 	get_node("/root/Debug").noter("sons", "quel est ce bruit ? %d son(s) : %s" % [liste.size(),
 		"; ".join(PackedStringArray(liste.map(_en_une_ligne))) if not liste.is_empty() else "rien"])
