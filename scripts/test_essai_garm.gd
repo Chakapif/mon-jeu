@@ -235,7 +235,7 @@ func _bond() -> void:
 		if bouge:
 			_verifier("evite bond" in _faits and _part_perdue() == 0.0, "sorti de côté : rien")
 		else:
-			_verifier("touche bond" in _faits and absf(_part_perdue() - 0.25) < 0.08, "resté devant : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche bond" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["majeure"])) < 0.08, "resté devant : %d %% de vie" % roundi(_part_perdue() * 100.0))
 
 
 # À sa taille : on frappe ses pattes, pas le vide sous son ventre ; sa gueule quand elle est
@@ -299,7 +299,7 @@ func _morsure() -> void:
 		await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Garm.SOUFFLE, 3.0)
 		match geste:
 			"rien":
-				_verifier("touche morsure" in _faits and absf(_part_perdue() - 0.15) < 0.06, "sans rien faire : %d %% de vie" % roundi(_part_perdue() * 100.0))
+				_verifier("touche morsure" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "sans rien faire : %d %% de vie" % roundi(_part_perdue() * 100.0))
 			"pare":
 				var ici := _lui.global_position
 				_verifier("pare morsure" in _faits and _part_perdue() == 0.0, "parée : rien")
@@ -327,7 +327,7 @@ func _griffe() -> void:
 		if bouge:
 			_verifier("evite griffe" in _faits and _part_perdue() == 0.0, "griffe : reculé de 9 m, rien")
 		else:
-			_verifier("touche griffe" in _faits and absf(_part_perdue() - 0.15) < 0.06, "griffe : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche griffe" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "griffe : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -347,7 +347,7 @@ func _givre() -> void:
 		if bouge:
 			_verifier("evite givre" in _faits and _part_perdue() == 0.0, "givre : 7 m de côté, rien")
 		else:
-			_verifier("touche givre" in _faits and absf(_part_perdue() - 0.15) < 0.06, "givre : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche givre" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "givre : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -367,7 +367,7 @@ func _charge() -> void:
 		if bouge:
 			_verifier("evite charge" in _faits and _part_perdue() == 0.0, "charge : sorti de côté, rien")
 		else:
-			_verifier("touche charge" in _faits and absf(_part_perdue() - 0.25) < 0.08, "charge : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche charge" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["majeure"])) < 0.08, "charge : resté devant, %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -392,7 +392,7 @@ func _jet() -> void:
 		if bouge:
 			_verifier("evite jet" in _faits and _part_perdue() == 0.0, "jet : sorti du rond, rien")
 		else:
-			_verifier("touche jet" in _faits and absf(_part_perdue() - 0.15) < 0.06, "jet : resté dessous, %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche jet" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "jet : resté dessous, %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -502,7 +502,7 @@ func _fauche() -> void:
 		if saute:
 			_verifier("saute fauche" in _faits and _part_perdue() == 0.0, "il saute par-dessus la chaîne : rien")
 		else:
-			_verifier("touche fauche" in _faits and absf(_part_perdue() - 0.15) < 0.06, "resté debout : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche fauche" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["mineure"])) < 0.06, "resté debout : %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 
 
@@ -600,7 +600,7 @@ func _pierre() -> void:
 		if bouge:
 			_verifier("evite pierre" in _faits and _part_perdue() == 0.0, "sorti de côté : rien")
 		else:
-			_verifier("touche pierre" in _faits and absf(_part_perdue() - 0.25) < 0.08, "resté dessous : %d %% de vie" % roundi(_part_perdue() * 100.0))
+			_verifier("touche pierre" in _faits and absf(_part_perdue() - float(_lui.regles["fautes"]["majeure"])) < 0.08, "resté dessous : %d %% de vie" % roundi(_part_perdue() * 100.0))
 		await _attendre(0.8)
 		_verifier(_lui.debout() == 5 and pierre.global_basis.y.y < 0.35, "elle est couchée")
 

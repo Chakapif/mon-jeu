@@ -1,6 +1,6 @@
 {
 	"_lisez_moi": "L'essai de Garm, le chien enchaîné (scripts/mondes/garm/). Temps en secondes, distances en mètres. « fautes » : part de la vie du héros. « tient_s » (pnjs.json, « garm ») : sa vie en secondes de coups pleins. Tout est provisoire : le game designer tranche.",
-	"fautes": {"majeure": 0.25, "mineure": 0.15},
+	"fautes": {"majeure": 0.3, "mineure": 0.18},
 	"_garrot": "Sa taille à l'épaule : 17,5 m, dix fois un loup gris (0,85 m) ; le héros ne dépasse pas ses doigts. Toutes les distances sont réglées sur ce que le héros voit et peut faire à cette taille, sur une plateforme de 92 m sur 76, à 10 m/s : rien n'est multiplié au hasard. Choix provisoire (issue #956).",
 	"garrot_m": 17.5,
 	"_mort_gratuite": "true : y mourir ne fait perdre ni la partie ni les affaires (retour_sur.gd). false : une mort comme une autre.",
