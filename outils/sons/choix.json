@@ -1349,5 +1349,28 @@
    "volume_db": -14,
    "bus": "Ambiance"
   }
+ },
+ "musique_exploration": {
+  "clips": [
+   [
+    "dev",
+    "394288"
+   ],
+   [
+    "dev",
+    "243398"
+   ],
+   [
+    "dev",
+    "323041"
+   ]
+  ],
+  "boucle": false,
+  "jeu": {
+   "volume_db": -15,
+   "bus": "Musique",
+   "remplace": true,
+   "morceaux": true
+  }
  }
 }

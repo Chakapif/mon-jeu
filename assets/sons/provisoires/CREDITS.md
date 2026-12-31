@@ -59,6 +59,9 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `garm_reveil_2.ogg` | BEARGrowl_01.wav | tberger2168 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/416861/ |
 | `garm_reveil_3.ogg` | SRSFX_LargeBeast_LongGrunts.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/186673/ |
 | `malediction_1.ogg` | Four_Voices_Whispering.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/143902/ |
+| `musique_exploration_1.ogg` | Sad Violin and Orchestra.wav | Cunningar0807 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/394288/ |
+| `musique_exploration_2.ogg` | Introduction 01 | Tristan_Lohengrin | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/243398/ |
+| `musique_exploration_3.ogg` | Oboe slow improvisation.wav | piermic | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/323041/ |
 | `navire_cloche_1.ogg` | Ship Bell Single Ring | Sojan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/353233/ |
 | `navire_cloche_2.ogg` | River Cloud II shipsbell.wav | vumseplutten1709 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/200289/ |
 | `navire_cloche_3.ogg` | HF-Request Harbor Bell [remix]Glaneurdesonsriver.wav | hello_flowers | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/31107/ |
