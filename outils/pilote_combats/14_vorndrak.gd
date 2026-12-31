@@ -9,6 +9,8 @@ extends RefCounted
 ##   « vorndrak »   : à pied jusqu'à un tremplin allumé (au sommet des îles la première fois, par
 ##                    montee.gd ; au bord du lac s'il est retombé), puis le duel en vol.
 ## « ciel » est une marche : le pilote de l'alpha la sait.
+## Les runes dorées, en vol comme au sol : le bouclier juste avant l'impact, sinon le dash ; avant,
+## les mains libres (un tir en cours ferait partir la réponse trop tard).
 ## En vol (vol_vorndrak.gd) : la charge, il s'écarte de côté ; le coup de queue, il monte ou
 ## descend ; une boule, il change de côté ; la morsure, il recule. Sinon il se tient à
 ## DISTANCE_M, à sa hauteur, tourné vers lui, et tire. Ce qu'il lit vient de pilote_dragons.gd
@@ -28,6 +30,8 @@ const ETAPES := ["longue_vue", "vorndrak"]
 const RIVE := Vector3(60.0, 0.0, -104.0)   # « lieu » des deux étapes
 const REACTION := 0.35
 const MARGE := 0.9
+const PARADE_S := 0.2          # l'or plein dure 0,35 s (runes_boss.json, « fenetre_s »)
+const MAINS_LIBRES_S := 0.7
 const DISTANCE_M := 12.0       # au-delà de 9 m, il ne mord ni ne balaie (« pres_m »)
 const ETAPE_MAX_S := 1400.0
 const MARCHE_MAX_S := 240.0
@@ -58,6 +62,9 @@ var _esquives := {}            # attaque -> fois
 var _attaque_vue := -1
 var _derniere_ligne := -100.0
 var _tremplin_dit := false
+var _runes_dans := INF         # secondes avant l'impact de la salve en route
+var _runes_avant := INF
+var _a_repondu := false
 var _coince_ici := Vector3.ZERO
 var _coince_t := 0.0
 
@@ -250,6 +257,7 @@ func _voler(duel: Node, cible: Node3D) -> void:
 	var volant: Node = duel.combat
 	var attaque: Node = duel.vol
 	_mains.tourner_vers(lui)
+	_repondre_aux_runes()
 	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= REACTION):
 		_compter("charge", attaque)
 		_mains.aller_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
@@ -288,6 +296,25 @@ func _voler(duel: Node, cible: Node3D) -> void:
 	_tirer(cible)
 
 
+func _repondre_aux_runes() -> void:
+	_runes_dans = INF
+	for runes: Node in _arbre.get_nodes_in_group(&"runes_boss"):
+		if runes.doree == null or not runes.salve_en_cours():
+			continue
+		var dans := float(runes._salve_dans)
+		_runes_dans = minf(_runes_dans, dans)
+		if dans > _runes_avant + 0.2 or _runes_avant == INF:
+			_a_repondu = false  # une autre salve
+		if dans <= PARADE_S and not _a_repondu and not _combat.bouclier_leve() and not _combat.en_dash():
+			if _mains.lancer("blocage"):
+				_a_repondu = true
+				_noter("runes dorées en vol : blocage, %.2f s avant" % dans)
+			elif _mains.lancer("dash"):
+				_a_repondu = true
+				_noter("runes dorées en vol : dash (blocage pas prêt), %.2f s avant" % dans)
+	_runes_avant = _runes_dans
+
+
 # Une ligne par attaque qui le visait et dont il s'écarte.
 func _compter(nom: String, quoi: Object) -> void:
 	var signe := hash([nom, quoi.get_instance_id(), int(quoi.get("pas")) if quoi.get("pas") != null and nom != "charge" else 0])
@@ -303,6 +330,8 @@ func _de_cote(ici: Vector3, depart: Vector3, sens: Vector3) -> Vector3:
 
 func _tirer(cible: Node3D) -> void:
 	_mains.cibler(cible, 1.0)
+	if _runes_dans < PARADE_S + MAINS_LIBRES_S:
+		return
 	for sort: String in ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]:
 		_mains.lancer(sort)
 
