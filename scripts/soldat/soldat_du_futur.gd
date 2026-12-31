@@ -7,8 +7,9 @@ extends Node
 ## de l'arme : le prendre (/facon soldat) le donne s'il ne l'a pas et l'équipe, l'arme d'avant au
 ## sac ; une autre arme équipée le range au sac ; l'équiper depuis le sac fait revenir le Soldat.
 ## Rendu, le fusil retourne au sac et l'arme d'avant revient. La partie le garde, comme tout objet.
-## À la mort, il est perdu : ni sac, ni arme, ni coffre du compte. L'épave (epave.gd) le montre de
-## nouveau, à reprendre, dès que le héros n'en a plus aucun (possede_un_fusil()).
+## Le fusil de précision (PRECISION) est un second objet : la molette passe de l'un à l'autre s'il
+## a les deux. À la mort, tous sont perdus : ni sac, ni arme, ni coffre du compte. L'épave
+## (epave.gd) montre de nouveau chacun, à reprendre, dès que le héros ne l'a plus (possede()).
 ##
 ## Ici, ce qui décide ; l'arme à l'écran est dans fusil_vue.gd, le viseur et la barre dans
 ## interface_soldat.gd, qui suivent les signaux. La caméra est à lui : celle du jeu reste
@@ -45,8 +46,12 @@ const SORT_GRENADE := "grenade_soldat"
 const Bulle := preload("res://scripts/bulle_monde.gd")
 ## L'objet fusil : une surprise, ni marchand ni butin (étiquette « a_part », catalogue.gd).
 const FUSIL := "fusil_du_futur"
-## Tous les fusils du Soldat : la mort les fait perdre.
-const FUSILS := [FUSIL]
+## Le fusil de précision, un autre objet, à part lui aussi.
+const PRECISION := "fusil_de_precision"
+## Tous les fusils du Soldat, dans l'ordre de la molette : la mort les fait perdre.
+const FUSILS := [FUSIL, PRECISION]
+## L'arme que tient le héros, selon l'objet équipé.
+const ARME_DE := {FUSIL: "carabine", PRECISION: "precision"}
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -78,8 +83,6 @@ const FEU := "res://scenes/effets/feu.tscn"
 const COMBAT_FINAL := &"punitions_boss_final"
 ## Calque d'affichage du corps du héros : sa caméra ne le dessine pas, son ombre reste.
 const CORPS := 1 << 17
-## Les deux armes, dans l'ordre de la molette. « precision » ne dit que ce qui change.
-const ARMES := ["carabine", "precision"]
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 var voulu := false     ## la façon est prise
@@ -92,6 +95,9 @@ var part_visee := 0.0  ## 0 à la hanche, 1 à l'œil
 var ecart := 0.0       ## degrés de plus, après une rafale
 var au_viseur := INF   ## mètres jusqu'à ce qui est au milieu de la vue ; INF : le ciel
 var arme := "carabine" ## celle qu'il a en main
+## Le fusil que prendre() équipe quand aucun n'est en main : le dernier ramassé.
+var fusil_voulu: String = FUSIL
+var _ramasse := ""  # le fusil que l'épave donne, le temps de ramasser()
 ## Les réglages de l'arme en main : « fusil », ou « fusil » et « precision » réunis.
 var fiche_arme: Dictionary = reglages["fusil"]
 var _balles_de := {}        # ce qui reste dans le chargeur de l'arme posée
@@ -259,6 +265,8 @@ func prendre() -> String:
 	if refus != "":
 		voulu = false
 		return refus
+	_prendre_l_arme(ARME_DE[fusil_en_main()])
+	balles = int(fiche_arme["balles"])
 	_range_par = ""
 	_baisse_par = "pris"
 	_activer(true)
@@ -298,19 +306,47 @@ func _equipement() -> Equipement:
 	return _donnees.personnage.equipement
 
 
-## Le fusil est à la place de l'arme, à lui (pas prêté).
+## Un fusil du Soldat est à la place de l'arme, à lui (pas prêté).
 func fusil_equipe() -> bool:
-	return _equipement().a_lui("arme") == FUSIL
+	return fusil_en_main() != ""
+
+
+## L'objet fusil équipé, "" si aucun.
+func fusil_en_main() -> String:
+	var cle: String = _equipement().a_lui("arme")
+	return cle if cle in FUSILS else ""
+
+
+## Vrai si ce fusil est au sac.
+func au_sac(cle: String) -> bool:
+	return _donnees.inventaire.possede(cle, 1)
+
+
+## Ramasser un fusil (l'épave) : il est donné et équipé ; le Soldat commence s'il ne l'était pas.
+func ramasser(cle: String) -> String:
+	fusil_voulu = cle
+	_ramasse = cle
+	var refus: String
+	if voulu and _facons != null and _facons.en_cours == ID:
+		refus = _mettre_le_fusil()
+	else:
+		refus = _facons.prendre(ID) if _facons != null else "Pas maintenant"
+	_ramasse = ""
+	return refus
 
 
 ## Vrai si le héros a un fusil du Soldat : en main, au sac ou dans le coffre du compte.
 func possede_un_fusil() -> bool:
-	var coffre: Inventaire = _coffre_du_compte()
 	for cle: String in FUSILS:
-		if _equipement().a_lui("arme") == cle or _donnees.inventaire.possede(cle, 1) \
-				or coffre != null and coffre.possede(cle, 1):
+		if possede(cle):
 			return true
 	return false
+
+
+## Vrai si le héros a ce fusil : en main, au sac ou dans le coffre du compte.
+func possede(cle: String) -> bool:
+	var coffre: Inventaire = _coffre_du_compte()
+	return _equipement().a_lui("arme") == cle or au_sac(cle) or coffre != null and coffre.possede(cle, 1)
 
 
 func _coffre_du_compte() -> Inventaire:
@@ -327,24 +363,32 @@ func _sur_la_vie(pv: int, _pv_max: int) -> void:
 
 func _perdre_les_fusils(pourquoi: String) -> void:
 	var perdus: Array[String] = []
+	var lesquels: Array[String] = []
 	var coffre: Inventaire = _coffre_du_compte()
 	_s_equipe = true
 	for cle: String in FUSILS:
+		if possede(cle):
+			lesquels.append(cle)
 		if _equipement().a_lui("arme") == cle:
 			_equipement().retirer_objet("arme")
-			perdus.append("en main")
+			_ajouter_une_fois(perdus, "en main")
 			if _arme_d_avant != "" and _donnees.inventaire.possede(_arme_d_avant, 1):
 				_donnees.equiper("arme", _arme_d_avant)
 		var au_sac: int = _donnees.inventaire.compter(cle)
 		if au_sac > 0:
 			_donnees.inventaire.retirer(cle, au_sac)
-			perdus.append("au sac")
+			_ajouter_une_fois(perdus, "au sac")
 		if coffre != null and coffre.possede(cle, 1):
 			coffre.retirer(cle, coffre.compter(cle))
-			perdus.append("au coffre")
+			_ajouter_une_fois(perdus, "au coffre")
 	_s_equipe = false
 	_arme_vue = _equipement().a_lui("arme")
-	_noter("fusil perdu (%s) : %s ; il attend dans l'épave" % [pourquoi, ", ".join(perdus)])
+	_noter("fusil perdu (%s) : %s (%s) ; l'épave l'attend" % [pourquoi, ", ".join(perdus), ", ".join(lesquels)])
+
+
+func _ajouter_une_fois(liste: Array[String], quoi: String) -> void:
+	if not quoi in liste:
+		liste.append(quoi)
 
 
 func _nom_de(cle: String) -> String:
@@ -353,26 +397,41 @@ func _nom_de(cle: String) -> String:
 
 # Prendre le Soldat : le fusil dans le sac s'il n'y est pas, puis à la place de l'arme. Sac plein :
 # rien ne change, un message le dit. "" : il est équipé.
+# Un fusil déjà en main reste. Sinon le dernier voulu s'il est au sac, un autre au sac, ou le voulu,
+# donné. Ramassé (l'épave) : celui-là, donné s'il le faut, change de place avec celui en main.
+# Une autre arme garde sa place au sac pour le retour.
 func _mettre_le_fusil() -> String:
-	if fusil_equipe():
+	if _ramasse == "" and fusil_equipe():
+		return ""
+	var cle := _ramasse if _ramasse != "" else fusil_voulu
+	if _ramasse == "" and not au_sac(cle):
+		for autre: String in FUSILS:
+			if au_sac(autre):
+				cle = autre
+				break
+	if fusil_en_main() == cle:
 		return ""
 	var donnees := get_node("/root/Joueur")
 	var sac: Inventaire = donnees.inventaire
-	if not sac.possede(FUSIL, 1):
-		if sac.place_pour(FUSIL) <= 0:
+	if not sac.possede(cle, 1):
+		if sac.place_pour(cle) <= 0:
 			_noter("fusil : sac plein, rien n'est donné ni perdu")
 			return "Sac plein : fais une place pour le fusil"
-		sac.ajouter(FUSIL, 1)
-		_noter("fusil donné, dans le sac")
-	_arme_d_avant = _equipement().a_lui("arme")
+		sac.ajouter(cle, 1)
+		_noter("fusil donné, dans le sac : " + cle)
+	var avant: String = _equipement().a_lui("arme")
+	if not avant in FUSILS:
+		_arme_d_avant = avant
 	_s_equipe = true
-	var fait: bool = donnees.equiper("arme", FUSIL)
+	var fait: bool = donnees.equiper("arme", cle)
 	_s_equipe = false
 	_arme_vue = _equipement().a_lui("arme")
 	if not fait:
 		_noter("fusil : il ne s'équipe pas ici")
 		return "Le fusil ne s'équipe pas ici"
-	_noter("fusil équipé, à la place de : %s (au sac)" % _nom_de(_arme_d_avant))
+	_noter("fusil équipé, à la place de : %s (au sac) ; %s" % [_nom_de(avant), cle])
+	if voulu and avant in FUSILS:
+		_passer_a(ARME_DE[cle])
 	return ""
 
 
@@ -414,13 +473,16 @@ func _sur_l_equipement() -> void:
 		return
 	var avant := _arme_vue
 	_arme_vue = arme
-	if arme == FUSIL:
-		_arme_d_avant = avant  # au sac à sa place : elle reviendra quand il sera rendu
+	if arme in FUSILS:
+		if not avant in FUSILS:
+			_arme_d_avant = avant  # au sac à sa place : elle reviendra quand il sera rendu
 		if voulu:
-			_noter("fusil repris : équipé depuis le sac")
+			_noter("fusil repris : équipé depuis le sac (%s)" % arme)
+			if ARME_DE[arme] != self.arme:
+				_passer_a(ARME_DE[arme])
 		else:
 			_demander_la_reprise("fusil équipé depuis le sac")
-	elif avant == FUSIL and voulu:
+	elif avant in FUSILS and voulu:
 		_range_par = "%s équipée" % _nom_de(arme) if arme != "" else "retiré"
 		_noter("fusil rangé au sac : " + _range_par)
 
@@ -885,12 +947,30 @@ func _prendre_l_arme(nom: String) -> void:
 
 ## La molette : l'autre arme, chacune garde son chargeur. Pas à bord, ni pendant le geste.
 ## Une recharge commencée est perdue.
+## Il faut avoir l'autre fusil au sac : il prend la place de celui en main, qui va au sac.
 func changer_d_arme() -> bool:
 	if not en_main or avion.en_vol or _avant_changement > 0.0:
 		return false
+	var tenu := fusil_en_main()
+	var autre: String = FUSILS[(FUSILS.find(tenu) + 1) % FUSILS.size()]
+	if not au_sac(autre):
+		_noter("molette : un seul fusil (%s), l'autre n'est pas au sac" % tenu)
+		return false
+	_s_equipe = true
+	var fait: bool = _donnees.equiper("arme", autre)
+	_s_equipe = false
+	_arme_vue = _equipement().a_lui("arme")
+	if not fait:
+		return false
+	_passer_a(ARME_DE[autre])
+	return true
+
+
+# L'arme en main change : chacune garde son chargeur, le geste empêche de tirer un instant.
+func _passer_a(nom: String) -> void:
 	_ecrire_le_chargeur()
 	_balles_de[arme] = balles
-	_prendre_l_arme(ARMES[(ARMES.find(arme) + 1) % ARMES.size()])
+	_prendre_l_arme(nom)
 	balles = int(_balles_de.get(arme, fiche_arme["balles"]))
 	recharge = 0.0
 	_temps_joues = 0
@@ -901,7 +981,6 @@ func changer_d_arme() -> bool:
 	_son("soldat_fusil_leve")
 	_noter("arme : %s, %d / %d balles, portée %.0f m, lunette ×%.0f" % [arme, balles, int(fiche_arme["balles"]), portee_du_tir(), grossit()])
 	arme_changee.emit(arme)
-	return true
 
 
 ## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.

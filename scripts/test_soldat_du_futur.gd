@@ -469,8 +469,19 @@ func _tester_la_precision() -> void:
 	_regarder_au_large()
 	await _physique(5)
 	_soldat.balles = 17
+	var sac: Inventaire = _donnees.inventaire
+	sac.retirer(_soldat.PRECISION, sac.compter(_soldat.PRECISION))
 	_molette()
 	await _images()
+	_verifier(_soldat.arme == "carabine" and lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] molette : un seul fusil")),
+		"sans le fusil de précision au sac, la molette ne change rien")
+	await _physique(45)
+	sac.ajouter(_soldat.PRECISION, 1)
+	_molette()
+	await _images()
+	var equipe: String = _donnees.personnage.equipement.a_lui("arme")
+	_verifier(equipe == _soldat.PRECISION and sac.possede(_soldat.FUSIL, 1) and not sac.possede(_soldat.PRECISION, 1),
+		"l'objet fusil de précision est équipé, la carabine au sac (%s)" % equipe)
 	_verifier(_soldat.arme == "precision" and _soldat.balles == 5 and is_equal_approx(_soldat.portee_du_tir(), 100.0),
 		"molette : le fusil de précision, 5 balles, 100 m (%s, %d, %.0f)" % [_soldat.arme, _soldat.balles, _soldat.portee_du_tir()])
 	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] arme : precision")), "le journal le dit")
@@ -511,6 +522,8 @@ func _tester_la_precision() -> void:
 	_molette()
 	await _images()
 	_verifier(_soldat.arme == "carabine" and _soldat.balles == 17 and is_equal_approx(_soldat.grossit(), 4.0), "et la carabine revient, son chargeur tel quel")
+	_verifier(_soldat.fusil_en_main() == _soldat.FUSIL and sac.possede(_soldat.PRECISION, 1), "équipée, le fusil de précision au sac")
+	sac.retirer(_soldat.PRECISION, 1)
 	root.get_node("Debug").ligne_notee.disconnect(noter)
 	_soldat.balles = 30
 	await _physique(45)
