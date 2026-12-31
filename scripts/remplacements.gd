@@ -5,7 +5,7 @@ extends RefCounted
 ## data/remplacements.json donne, pour l'ancien chemin d'un modèle, celui qui se dessine à
 ## sa place : même rôle, même place, même taille. L'ancien fichier reste dans le dépôt ;
 ## plus rien ne le charge. Ce qui charge un modèle remplaçable passe par chemin() :
-##     load(Remplacements.chemin("res://assets/nature/caillou_a.glb"))
+##     load(Remplacements.chemin("res://assets/nature/bloc_b.glb"))
 
 const DONNEES := "res://scripts/bdd/data/remplacements.json"
 
