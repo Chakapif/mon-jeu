@@ -16,6 +16,7 @@ Options de la planche : --case=520x480  --colonnes=4  --sans-temoin
   --studio     les lampes de l'outil au lieu de la lumière du jeu
   --sombre     de nuit, avec une lumière froide de dos : pour un modèle noir ou lumineux (lampes de l'outil)
   --sans-feu   les lampes de l'outil, sans la lueur orange en bas à gauche
+  --reflets    avec --studio : le ciel plus clair dans les reflets du métal, la lumière ambiante inchangée
   --clair      un jour clair et neutre (lampes de l'outil, sans feu) : pour comparer des modèles entre eux
   --godot=<chemin>   sinon GODOT_BIN, puis « godot » dans le PATH
 À droite de chaque modèle, pour l'échelle : une silhouette humaine de 1,80 m, faite par silhouette.py.
@@ -45,7 +46,7 @@ def lire(mots):
     for mot in mots:
         if mot == "--sans-temoin":
             planche["heros"] = False
-        elif mot in ("--separees", "--halo", "--sombre", "--sans-feu", "--clair"):
+        elif mot in ("--separees", "--halo", "--sombre", "--sans-feu", "--clair", "--reflets"):
             planche[mot[2:]] = True
         elif mot == "--studio":
             pass  # déjà lu plus haut

@@ -125,7 +125,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="lot-notes-") as tmp:
         prets = []  # (chemin du dépôt, fichier .glb)
         for c in chemins:
-            c, _, habille = c.partition("=")  # chemin=fichier.scn : déjà habillé par habiller_comme_le_jeu.gd
+            c, _, habille = c.partition("=")  # chemin=fichier.scn[:options] : déjà habillé par habiller_comme_le_jeu.gd
+            habille, _, reglage = habille.partition(":")
+            reglage = ":" + reglage if reglage else ""
             vrai = os.path.join(DEPOT, c)
             if habille:
                 blanc = habille[:-4] + ".blanc"
@@ -134,7 +136,7 @@ def main():
                 elif os.path.isfile(habille):
                     geste = habille[:-4] + ".anim"
                     geste = ":anim=%s@0.5" % open(geste, encoding="utf-8").read().strip() if os.path.isfile(geste) else ""
-                    prets.append((c, os.path.abspath(habille) + geste))
+                    prets.append((c, os.path.abspath(habille) + ("" if "anim=" in reglage else geste) + reglage))
                 else:
                     rates.append((c, "pas habillé (aucun .scn)"))
             elif not os.path.isfile(vrai):

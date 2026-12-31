@@ -69,7 +69,7 @@ func _planche(numero: String) -> void:
 	var planche := Image.create_empty(_case.x * colonnes, _case.y * lignes, false, Image.FORMAT_RGB8)
 	_allumer(commande.get("jeu", false))
 	planche.fill(_regler(commande.get("sombre", false), commande.get("halo", false), commande.get("sans-feu", false) or commande.get("clair", false),
-		commande.get("clair", false)))
+		commande.get("clair", false), commande.get("reflets", false)))
 	for j in 3:
 		await RenderingServer.frame_post_draw
 	var rates := 0
@@ -178,7 +178,7 @@ func _allumer(jeu: bool) -> void:
 
 
 # Les réglages d'une planche : elles peuvent se suivre dans le même lancement.
-func _regler(sombre: bool, halo: bool, sans_feu: bool, clair := false) -> Color:
+func _regler(sombre: bool, halo: bool, sans_feu: bool, clair := false, reflets := false) -> Color:
 	var r: Dictionary = CLAIR if clair else (NUIT if sombre else JOUR)
 	_soleil_devant.light_color = Color(1.0, 0.99, 0.97) if clair else Color(0.9, 0.94, 1.0)
 	_soleil_de_dos.light_color = Color(1.0, 1.0, 1.0) if clair else Color(0.66, 0.78, 1.0)
@@ -191,7 +191,8 @@ func _regler(sombre: bool, halo: bool, sans_feu: bool, clair := false) -> Color:
 	ciel.ground_horizon_color = r["brume"]
 	ciel.ground_bottom_color = r["bas"]
 	_ambiance.fog_light_color = r["brume"]
-	_ambiance.ambient_light_energy = r["ambiante"]
+	_ambiance.ambient_light_energy = r["ambiante"] / (2.0 if reflets else 1.0)
+	ciel.energy_multiplier = 2.0 if reflets else 1.0  # le fer sombre reflète un ciel plus clair
 	_torche.visible = _torche.visible and not sans_feu
 	_soleil_devant.light_energy = r["soleil"]
 	_soleil_de_dos.light_energy = r["contour"]
