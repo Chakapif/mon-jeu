@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 71 sur le chemin de l'histoire, 42 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 73 sur le chemin de l'histoire, 40 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -38,7 +38,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
 | Le champ de l'orée | 1 | dans l'histoire | par la quête 1 |  |
-| Le champ des morts |  | à mettre dans l'histoire | à pied — Derrière lui, les ruines de la quête 8. |  |
+| Le champ des morts | 9 — sur la route du tumulus, sous la grande colline (aussi quête 8) | dans l'histoire | par la quête 9 — Derrière lui, les ruines de la quête 8. |  |
 | La croisée des épées |  | à mettre dans l'histoire | à pied |  |
 | Le pré aux lances |  | à mettre dans l'histoire | à pied |  |
 | La fosse aux os |  | à mettre dans l'histoire | à pied |  |
@@ -59,7 +59,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
-| Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
+| Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
 | Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
 | Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
