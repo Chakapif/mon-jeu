@@ -68,9 +68,13 @@ func invite() -> String:
 
 
 func a_portee() -> bool:
+	return texte.call() != "" and assez_pres()
+
+
+## Assez près, qu'il y ait quelque chose à faire maintenant ou non : le clic est pour elle.
+func assez_pres() -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	return joueur != null and texte.call() != "" \
-		and get_node("/root/Joueur").personnage.est_vivant() \
+	return joueur != null and get_node("/root/Joueur").personnage.est_vivant() \
 		and joueur.global_position.distance_to(global_position) <= portee
 
 

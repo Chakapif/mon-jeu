@@ -69,7 +69,12 @@ qui revient, seulement si l'histoire le dit).
 elle ; un autre est gardé par l'histoire. `commencer()` est rappelé **à chaque ouverture de carte**
 (rechargement, mort, retour d'un autre monde) tant que l'étape dure : il doit accepter d'être relancé,
 et retrouver son état dans la mémoire du monde, jamais dans ses variables. L'étape finie, son nœud
-s'en va.
+s'en va, sauf s'il a une fonction `encore_la()` : il part alors de lui-même. `"dure_la_quete": true` sur
+l'étape : son script est aussi relancé quand une étape suivante de la même quête est en cours.
+
+**Règle des combats** : une étape de combat finit par un combat, jamais autrement. `test_combats_des_quetes`
+lit toutes les fiches et rougit si l'une se passe en marchant quelque part, ou quand une vague s'en va
+d'elle-même. Un script qui fait naître des ennemis dit dans `"combat"` de son étape ce qui la finit.
 
 `quand` : un vrai signal du jeu, jamais le journal (`ecoute_du_jeu.gd`) : `"lieu_gagne:orages"`,
 `"garm_vaincu"`, `"dragon_tue"`, `"vague_finie"`, `"siege_tenu"`, `"carte_ouverte:essai"` (un seul, ou

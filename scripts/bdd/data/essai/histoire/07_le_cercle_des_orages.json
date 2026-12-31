@@ -50,6 +50,7 @@
 			"id": "nuage",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",
+			"combat": "aucun à gagner : on arrive ; ceux du chemin se battent ou se laissent derrière",
 			"journal": "Va sous le nuage noir qui ne bouge pas, au cercle des orages.",
 			"lieu_vivant": "orages",
 			"rayon_m": 45,

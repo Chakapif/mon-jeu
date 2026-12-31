@@ -419,6 +419,12 @@ func _ce_qui_finit(d: Deroulement, quoi: Dictionary, ecrites: Dictionary) -> Str
 		for une in str(quoi["trace"]).split("|"):
 			if ecrites.has(une.trim_prefix("\\[histoire\\] ")):
 				return "un lieu de l'acte note « %s »" % une
+		# Écrite avec des nombres (« passage : vague %d sur %d tenue ») : la ligne remplie doit convenir.
+		var motif := RegEx.create_from_string(str(quoi["trace"]))
+		for ligne: String in ecrites:
+			if ligne.begins_with("passage : ") and ligne.contains("%d") \
+					and motif.search("[histoire] " + ligne.replace("%d", "1").replace("%s", "x")) != null:
+				return "un lieu de l'acte note « %s »" % ligne
 		var categorie := str(quoi["trace"]).trim_prefix("\\[").get_slice("\\]", 0)
 		return "la ligne « %s »" % quoi["exemple"] if not d.sans_emetteur(quoi) and ecrites.has(categorie) else ""
 	return ""
@@ -499,7 +505,7 @@ func _tester_sans_commande() -> void:
 			break
 	_verifier(bloquees.is_empty() and d.quete_en_cours().is_empty(),
 		"les dix-huit se jouent sans commande ; bloquée : %s" % [bloquees])
-	print("        par le secours (%d) : %s" % [secours.size(), ", ".join(secours)])
+	_verifier(secours.is_empty(), "aucune étape ne se passe en marchant sur une colonne de lumière %s" % [secours])
 	print("        pages « à venir » (%d) : %s" % [pages.size(), ", ".join(pages)])
 	_verifier(pages.is_empty(), "les dix-huit quêtes se jouent, plus aucune page « à venir » %s" % [pages])
 	joueur.free()

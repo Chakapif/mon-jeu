@@ -15,6 +15,8 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ##   - Roland : le mur tombé, quand la vie du héros passe sous « seuil_roland », il prend le
 ##     coup à sa place (le héros retrouve « vie_rendue » de sa vie). Jamais pris avant l'aube :
 ##     il tombe à l'aube, devant le seigneur draugr.
+##   - Le jeu fermé pendant la nuit : la partie se rouvre sur sa carte, pas dans la gorge. Il y
+##     repart de lui-même « retour_s » plus tard, comme au début de la quête (partir.gd).
 ## La fiche finit l'étape sur « [siege] … la nuit est tenue ».
 
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
@@ -29,6 +31,9 @@ var _gaspard_tombe_dans := -1.0
 var _gaspard: Node3D
 var _roland_fait := false
 var _branches: Array[Node3D] = []
+var _retour_dans := -1.0
+## Ramène le héros dans la gorge ; vrai si c'est parti (un test met le sien).
+var repartir := func() -> bool: return get_node("/root/Sauvegarde").partir_en_visite("grand_siege")
 
 
 func _commencer() -> void:
@@ -46,13 +51,31 @@ func _arreter() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not _trouver_la_nuit():
+		_revenir_dans_la_gorge(delta)
 		return
+	_retour_dans = -1.0
 	if not _debut_dit:
 		_debut_dit = true
 		_dire_qui_est_la()
 	_brancher_les_defenseurs()
 	_surveiller_le_mur()
 	_mener_gaspard(delta)
+
+
+# La partie rouverte ailleurs que dans la gorge : sans ça, rien n'y ramenait, et l'étape restait là.
+func _revenir_dans_la_gorge(delta: float) -> void:
+	if heros() == null or get_node("/root/Sauvegarde").en_visite() or not en_cours(str(etape.get("id", ""))):
+		return
+	if _retour_dans < 0.0:
+		_retour_dans = float(reglages.get("retour_s", 6.0))
+		noter("la nuit de la gorge n'est pas finie : il y repart dans %.0f s" % _retour_dans)
+		dire([{"qui": "", "texte": str(reglages.get("retour_texte", "")), "voix": ""}])
+		return
+	_retour_dans -= delta
+	if _retour_dans <= 0.0:
+		_retour_dans = 2.0  # refusé (en pleine mort, retour au départ) : il réessaie
+		if repartir.call():
+			noter("retour dans la gorge")
 
 
 func _trouver_la_nuit() -> bool:
