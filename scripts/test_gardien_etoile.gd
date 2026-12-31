@@ -284,6 +284,8 @@ func _un_coup(nom: String, leve_avant_s := 0.0) -> void:
 	await _jusqu_a(func() -> bool: return _lui.coup.is_empty(), 3.0)
 
 
+# Part de la vie du héros nu (pv_max_sans_equipement) : comme les coups de tous les ennemis et
+# test_boss_final_eau ; la vie que porte l'équipement (caracteristiques) n'en change pas la part.
 func _part_perdue() -> float:
 	var p: Personnage = root.get_node("Joueur").personnage
-	return 1.0 - float(p.obtenir_pv()) / p.obtenir_pv_max()
+	return float(p.obtenir_pv_max() - p.obtenir_pv()) / p.pv_max_sans_equipement()
