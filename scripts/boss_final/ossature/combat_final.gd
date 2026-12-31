@@ -894,7 +894,10 @@ func _recommencer_la_phase() -> void:
 			Punitions.noter("essai : plus qu'un point de vie %s, le duel recommence" % (
 				"sur la plateforme « %s »" % plateforme.element if plateforme != null else "pendant l'étape %s" % Etape.keys()[etape]))
 		ecran.dire(_reglages["ecran"]["phrases"]["tombe"])
+		var vus: Array = sorcier.grands_vus() if sorcier.has_method("grands_vus") else []
 		_recommencer(regles.poses.duplicate())
+		if sorcier.has_method("reprendre_les_grands"):
+			sorcier.reprendre_les_grands(vus)  # le grand sort qu'il n'a pas encore vu vient d'abord
 
 
 func _recommencer(poses: Array) -> void:

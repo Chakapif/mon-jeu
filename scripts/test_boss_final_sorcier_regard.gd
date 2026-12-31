@@ -4,4 +4,4 @@ extends "res://scripts/test_boss_final_sorcier.gd"
 
 
 func _morceau() -> Array:
-	return ["le_regard", "l_ouverture", "les_fantomes_attendent"]
+	return ["le_regard", "l_ouverture", "les_fantomes_attendent", "les_grands_apres_une_reprise", "les_grands_sans_chute"]
