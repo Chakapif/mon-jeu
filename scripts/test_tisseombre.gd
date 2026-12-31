@@ -613,6 +613,7 @@ func _dispersion() -> void:
 	_verifier(not Bousculade.bousculer(_banc.joueur, Vector3.FORWARD, 5.0), "rien ne le repousse")
 	var signes: Node = _t.get_node("Signes")
 	_verifier(signes._brume.all(func(b: CPUParticles3D) -> bool: return b.emitting), "une brume noire et violette l'entoure")
+	await _secondes(0.35)  # le geste de Dispersion fini : seule elle les refuse
 	_verifier(not _combat.en_action() and not _combat.lancer(Tisseombre.TRAIT) and not _combat.lancer(Tisseombre.MALEDICTION)
 		and not _combat.lancer("dash") and not _combat.lancer(Tisseombre.DISPERSION), "ni sort ni esquive")
 	var auto: Node = _combat.get_node_or_null("CoupAutomatique")
