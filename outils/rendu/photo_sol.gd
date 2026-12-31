@@ -64,18 +64,14 @@ func _lancer() -> void:
 		"eglise": [Vector3(36, 4, -162), Vector3(52, 3, -168)],
 		"sol_1m": [depart + Vector3(1.5, 1.0, 1.5), depart + Vector3(-1.5, 0.0, -1.5)],
 	}
-	var porte := _par_script(carte, "porte_de_guerre.gd")
-	if porte != null:
-		var ici: Vector3 = porte.global_position * Vector3(1, 0, 1)
-		var vers_milieu := (-ici).normalized()
-		vues["porte_nord"] = [ici + vers_milieu * 20.0 + Vector3.UP * 5.0, ici + Vector3.UP * 2.0]
+	vues["porte_nord"] = [Vector3(-75, 5.0, -180), Vector3(-75, 4.0, -215)]  # là où le banc d'image regarde
 	for moment: String in ["jour", "nuit"]:
 		if moment == "nuit":
 			_nuit()
 		for nom: String in vues:
 			var de: Vector3 = vues[nom][0]
 			var vers: Vector3 = vues[nom][1]
-			if nom != "eglise":
+			if nom in ["depart", "sol_1m"]:
 				de.y += _hauteur(de)
 				vers.y += _hauteur(vers)
 			joueur.global_position = vers + Vector3.UP * 0.3 if nom != "sol_1m" else vers + Vector3(-4, 0.3, -4)
@@ -89,7 +85,8 @@ func _lancer() -> void:
 			var b := await _photo()
 			a1.save_png(_dossier.path_join("%s_%s_avant.png" % [nom, moment]))
 			b.save_png(_dossier.path_join("%s_%s_apres.png" % [nom, moment]))
-			print("SOL %s %s : bruit (avant/avant) %s ; avant/après %s" % [nom, moment, _ecart(a1, a2), _ecart(a2, b)])
+			print("SOL %s %s : bruit (avant/avant) %s ; avant/après %s ; sur les pixels immobiles %s" % [nom, moment,
+				_ecart(a1, a2), _ecart(a2, b), _ecart(a2, b, a1)])
 	print("SOL fini")
 	quit()
 
@@ -111,20 +108,28 @@ func _photo() -> Image:
 
 
 # Moyenne et plus grand écart d'une composante (sur 255), et la part des pixels qui bougent de plus de 2.
-func _ecart(a: Image, b: Image) -> String:
+# [param immobile] : seulement les pixels qui ne bougent pas d'eux-mêmes (pareils dans a et lui).
+func _ecart(a: Image, b: Image, immobile: Image = null) -> String:
 	var somme := 0.0
 	var plus := 0.0
 	var bougent := 0
+	var comptes := 0
 	for y in a.get_height():
 		for x in a.get_width():
 			var c1 := a.get_pixel(x, y)
 			var c2 := b.get_pixel(x, y)
+			if immobile != null:
+				var c0 := immobile.get_pixel(x, y)
+				if maxf(absf(c0.r - c1.r), maxf(absf(c0.g - c1.g), absf(c0.b - c1.b))) * 255.0 > 2.0:
+					continue
+			comptes += 1
 			var d := maxf(absf(c1.r - c2.r), maxf(absf(c1.g - c2.g), absf(c1.b - c2.b))) * 255.0
 			somme += d
 			plus = maxf(plus, d)
 			bougent += int(d > 2.0)
-	var n := a.get_width() * a.get_height()
-	return "moyen %.2f, plus grand %.0f, pixels à plus de 2 : %.2f %%" % [somme / n, plus, 100.0 * bougent / n]
+	var n := maxi(comptes, 1)
+	return "moyen %.2f, plus grand %.0f, pixels à plus de 2 : %.2f %% (sur %.0f %% de l'image)" % [somme / n, plus,
+		100.0 * bougent / n, 100.0 * comptes / (a.get_width() * a.get_height())]
 
 
 func _cacher_ce_qui_bouge() -> void:
