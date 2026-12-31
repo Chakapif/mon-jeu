@@ -145,7 +145,25 @@ func _precharger() -> void:
 func obtenir_postes() -> Array:
 	return _postes.map(func(p: Poste): return {
 		"id_pnj": p.id_pnj, "famille": p.famille, "position": _position(p),
-		"vivant": p.vivant, "charge": is_instance_valid(p.noeud)})
+		"vivant": p.vivant, "charge": is_instance_valid(p.noeud), "nom": p.nom,
+		"tourne": p.transforme.basis.get_euler().y})
+
+
+## Un tir venu de très loin (l'avion du soldat, ennemis_lointains.gd) touche ce poste vide :
+## son ennemi est là tout de suite, à sa place et avec sa vie, sans fondu. Rend l'ennemi, ou
+## null si le poste n'existe pas, est mort ou fuit. Le coup qui suit le garde (_engage).
+func reveiller(nom: StringName) -> Node3D:
+	for poste in _postes:
+		if poste.nom != nom:
+			continue
+		if is_instance_valid(poste.noeud):
+			return poste.noeud
+		if not poste.vivant or poste.fuit:
+			return null
+		_creer(poste, false)
+		_marge = 0.0  # suivi dès le prochain pas : rentré à son poste, il en repartira
+		return poste.noeud
+	return null
 
 
 func _position(poste: Poste) -> Vector3:

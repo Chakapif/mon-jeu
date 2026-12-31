@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-342 outils, 0 sans en-tête.
+343 outils, 0 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -198,6 +198,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `matieres/sommets_en_image.py` | sommets_en_image.py entree.glb sortie.glb : range les couleurs par sommet (COLOR_0) dans une petite image. |
 | `mesurer_combats.gd` | Le rythme des combats de la carte d'essai, en chiffres |
 | `mesurer_iles.gd` | Coût d'affichage des îles volantes, avec et sans, depuis le départ et près du lac. |
+| `mesurer_lointains.gd` | Ce que coûtent les ennemis vus de très loin (ennemis_lointains.gd), carte d'essai : au-dessus du château et de la plaine, à 110 m, sans puis avec. |
 | `monde/bruit.py` | Le bruit des ciels, des nuages et du sable des plateformes : assets/boss_final/monde/bruit.webp. |
 | `monde/roches.py` | De la roche calculée, pour les mondes du combat final : ce que partagent les scripts de |
 | `monde_foudre/fissures.py` | Les fissures où court la foudre : assets/boss_final/foudre/fissures.webp, qui se répète sans couture. |

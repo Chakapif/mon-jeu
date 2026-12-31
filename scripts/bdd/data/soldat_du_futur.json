@@ -126,7 +126,9 @@
 			"casse": { "rayon_m": 11.0, "arbres_max": 12, "coups_au_mur": 2, "vitesse_du_rocher": 12.0 }
 		},
 		"_riposte": "Les ennemis qui tirent visent l'avion. vie à 0 : le héros saute plus tôt.",
-		"riposte": { "vie": 100.0, "par_tir": 9.0, "chance": 0.4, "entre_tirs_s": 1.4, "portee_m": 100.0 }
+		"riposte": { "vie": 100.0, "par_tir": 9.0, "chance": 0.4, "entre_tirs_s": 1.4, "portee_m": 100.0 },
+		"_lointain": "En vol seulement (ennemis_lointains.gd). cadres_m : un cadre vert et sa distance autour de chaque ennemi vivant jusqu'à tant de mètres ; groupe_px : à moins de tant de pixels l'un de l'autre à l'écran, un seul cadre et leur nombre. leger_m : jusqu'à tant de mètres, ceux qui ne sont pas dans la scène se voient en silhouettes (celles de l'armée du grand siège), sans ombre ; plus près ils ont déjà leur vrai corps. corps_m : rayon du corps qu'un obus touche sur une silhouette. relire_s : la liste des ennemis est relue tous les tant. Choix provisoires.",
+		"lointain": { "cadres_m": 1500.0, "groupe_px": 34.0, "leger_m": 600.0, "corps_m": 0.9, "relire_s": 0.1 }
 	},
 	"_allure": "En part de la vitesse du héros.",
 	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
