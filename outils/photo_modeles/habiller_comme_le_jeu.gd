@@ -12,6 +12,12 @@ extends SceneTree
 ## Une ligne par modèle : « HABILLE <chemin> : … ».
 
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+const Nature := preload("res://scripts/nature.gd")
+const HabitsMaison := preload("res://scripts/habits_maison.gd")
+const MatieresPierre := preload("res://scripts/lieux/matieres_pierre.gd")
+## Posées un moment sur la carte d'essai, pour relever ce qu'elles habillent.
+const SCENES := ["res://scenes/canon_realiste.tscn", "res://scenes/meubles/brasero.tscn", "res://scenes/meubles/armoire.tscn",
+	"res://scenes/meubles/lustre.tscn"]
 const TEXTURE_MAX := 2048
 const LIEUX := ["air", "eau", "feu", "terre", "foudre", "sauron"]
 
@@ -19,6 +25,8 @@ var _par_maille := {}     # Mesh -> [matières, lieu]
 var _par_signature := {}  # signature -> [matières, lieu]
 var _images := {}         # Texture2D -> ImageTexture
 var _shaders := {}        # Shader -> le même, ses #include recopiés dedans
+var _nature               # nature.gd hors de la carte : il habille les arbres et les rochers
+var _maison               # habits_maison.gd, l'ensemble de la carte d'essai
 
 
 func _initialize() -> void:
@@ -36,6 +44,15 @@ func _lancer() -> void:
 	change_scene_to_file("res://scenes/essai.tscn")
 	await _attendre_la_scene()
 	_relever("essai")
+	for chemin: String in SCENES:
+		if not ResourceLoader.exists(chemin):
+			continue
+		var posee := (load(chemin) as PackedScene).instantiate()
+		current_scene.add_child(posee)
+		for i in 30:
+			await process_frame
+		_relever(chemin.get_file())
+		posee.queue_free()
 	for lieu: String in LIEUX:
 		var combat := CombatFinal.new()
 		current_scene.add_child(combat)
@@ -56,6 +73,9 @@ func _lancer() -> void:
 	for i in 300:
 		await process_frame
 	_relever("grand_siege")
+	_nature = Nature.new()
+	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HabitsMaison.REGLAGES))
+	_maison = HabitsMaison.new(reglages, reglages["ensemble"])
 	var n := 0
 	for ligne: String in liste:
 		var chemin := ligne.strip_edges()
@@ -63,6 +83,7 @@ func _lancer() -> void:
 			_sauver(chemin, "%s/%d.scn" % [dossier, n])
 		n += 1
 	print("HABILLER FINI")
+	_nature.free()
 	quit()
 
 
@@ -124,12 +145,10 @@ static func _habille(matieres: Array) -> int:
 # --- Un modèle, comme le jeu le pose ---------------------------------------------------
 
 func _sauver(chemin: String, sortie: String) -> void:
-	var res := "res://" + chemin
-	var scene := load(res) as PackedScene
-	if scene == null:
+	var modele := _instancier(chemin)
+	if modele == null:
 		print("HABILLE %s : ECHEC illisible" % chemin)
 		return
-	var modele := scene.instantiate() as Node3D
 	var total := 0
 	var vues := 0
 	var lieux := {}
@@ -137,6 +156,9 @@ func _sauver(chemin: String, sortie: String) -> void:
 		if vue.mesh == null:
 			continue
 		var trouve: Variant = _par_maille.get(vue.mesh, _par_signature.get(_signature(vue.mesh)))
+		var a_soi: Variant = vue.get_meta("habit", null)  # posé par un habilleur du jeu, ci-dessous
+		if a_soi != null:
+			trouve = a_soi
 		for i in vue.mesh.get_surface_count():
 			total += 1
 			var m: Material = vue.get_active_material(i)
@@ -147,6 +169,7 @@ func _sauver(chemin: String, sortie: String) -> void:
 				vues += 1
 			vue.set_surface_override_material(i, _portable(m))
 		vue.material_override = null
+		vue.remove_meta("habit")
 	for n: Node in [modele] + modele.find_children("*", "", true, false):
 		n.set_script(null)
 		if n != modele:
@@ -177,6 +200,8 @@ func _portable(m: Material) -> Material:
 			var v: Variant = (copie as ShaderMaterial).get_shader_parameter(u["name"])
 			if v is Texture2D:
 				(copie as ShaderMaterial).set_shader_parameter(u["name"], _image(v))
+			elif v is TextureLayered and (v as TextureLayered).get_layered_type() == TextureLayered.LAYERED_TYPE_2D_ARRAY:
+				(copie as ShaderMaterial).set_shader_parameter(u["name"], _couches(v))
 	if copie.next_pass != null:
 		copie.next_pass = _portable(copie.next_pass)
 	return copie
@@ -229,3 +254,117 @@ func _deplier(code: String, dossier: String) -> String:
 		else:
 			lignes.append(ligne)
 	return "\n".join(lignes)
+
+
+# --- Ceux que le jeu habille sans les poser sur la carte au départ --------------------
+
+func _instancier(chemin: String) -> Node3D:
+	if chemin.begins_with("banque/"):  # hors du jeu (.gdignore) : lu comme le fichier
+		return _banque(chemin)
+	var scene := load("res://" + chemin) as PackedScene
+	if scene == null:
+		return null
+	var modele := scene.instantiate() as Node3D
+	var nom := chemin.get_file().get_basename()
+	if chemin.begins_with("assets/nature/"):
+		_nature.maillage(nom)  # nature.gd met sa matière sur le maillage même
+		_habit(modele, "nature.gd")
+	elif chemin.begins_with("assets/maison/"):
+		_par_nom(modele, _maison._matieres, "habits_maison.gd")
+	elif chemin.begins_with("assets/lieux/arene_vide/"):
+		MatieresPierre.habiller(modele)
+		_habit(modele, "matieres_pierre.gd")
+	return modele
+
+
+# La matière active de chaque surface, notée comme si on l'avait relevée sur la carte.
+func _habit(modele: Node, qui: String) -> void:
+	for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		if vue.mesh != null:
+			var matieres := []
+			for i in vue.mesh.get_surface_count():
+				matieres.append(vue.get_active_material(i))
+			vue.set_meta("habit", [matieres, qui])
+
+
+# Comme habits_maison.gd : chaque surface prend la matière qui porte son nom.
+func _par_nom(modele: Node, matieres: Dictionary, qui: String) -> void:
+	for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		if vue.mesh == null:
+			continue
+		var liste := []
+		for i in vue.mesh.get_surface_count():
+			var m := vue.mesh.surface_get_material(i)
+			liste.append(matieres.get(m.resource_name) if m != null and matieres.has(m.resource_name) else m)
+		vue.set_meta("habit", [liste, qui])
+
+
+# La banque n'est pas importée : le fichier seul, puis l'habit décrit à côté de lui.
+func _banque(chemin: String) -> Node3D:
+	var etat := GLTFState.new()
+	var document := GLTFDocument.new()
+	if document.append_from_file(ProjectSettings.globalize_path("res://" + chemin), etat) != OK:
+		return null
+	var modele := document.generate_scene(etat) as Node3D
+	if modele == null:
+		return null
+	if chemin.begins_with("banque/maison-torchis/"):
+		_par_nom(modele, _torchis(), "banque/maison-torchis/habit.json")
+	elif chemin.get_file().begins_with("sapin_vieux") or chemin.get_file().begins_with("buisson_sapin"):
+		var arbre: Material = _nature._matiere("arbre")  # SOURCES.md : l'image des arbres de nature/
+		for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+			vue.set_meta("habit", [range(vue.mesh.get_surface_count()).map(func(_i: int) -> Material: return arbre), "nature.gd, arbre"])
+	elif chemin.get_file().begins_with("fougere"):
+		var fougere := StandardMaterial3D.new()  # choix provisoire : son image, découpée, des deux côtés
+		fougere.albedo_texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(
+			"res://banque/polyhaven/foret-du-nord/fougere.webp")))
+		fougere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		fougere.cull_mode = BaseMaterial3D.CULL_DISABLED
+		fougere.roughness = 0.9
+		for vue: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+			vue.set_meta("habit", [range(vue.mesh.get_surface_count()).map(func(_i: int) -> Material: return fougere), "fougere.webp"])
+	return modele
+
+
+# Les matières de la chaumière, comme habits_maison.gd les ferait si elle était branchée.
+func _torchis() -> Dictionary:
+	var habit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://banque/maison-torchis/habit.json"))
+	var teintes: Dictionary = habit["ensembles"]["torchis"]["teintes"]
+	var matieres: Dictionary = _maison._matieres.duplicate()
+	for nom: String in teintes:
+		if matieres.has(nom):
+			matieres[nom] = (matieres[nom] as StandardMaterial3D).duplicate()
+			(matieres[nom] as StandardMaterial3D).albedo_color = Color(teintes[nom][0], teintes[nom][1], teintes[nom][2]).linear_to_srgb()
+	for nom: String in habit["matieres"]:
+		var r: Dictionary = habit["matieres"][nom]
+		var m := StandardMaterial3D.new()
+		m.resource_name = nom
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.95
+		m.metallic_specular = 0.25
+		var teinte: Array = teintes.get(nom, [1.0, 1.0, 1.0])
+		m.albedo_color = Color(teinte[0], teinte[1], teinte[2]).linear_to_srgb()
+		var dossier := "res://banque/maison-torchis/images/"
+		m.albedo_texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(dossier + r["image"] + ".webp")))
+		m.normal_enabled = true
+		m.normal_texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(dossier + r["image"] + "_relief.webp")))
+		m.normal_scale = r["relief"]
+		m.uv1_scale = Vector3(1.0 / float(r["metres"][0]), 1.0 / float(r["metres"][1]), 1.0)
+		if r.get("deux_faces", false):
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		matieres[nom] = m
+	return matieres
+
+
+func _couches(tex: TextureLayered) -> Texture2DArray:
+	if not _images.has(tex):
+		var images: Array[Image] = []
+		for i in tex.get_layers():
+			var image := tex.get_layer_data(i)
+			if image.is_compressed():
+				image.decompress()
+			images.append(image)
+		var couches := Texture2DArray.new()
+		couches.create_from_images(images)
+		_images[tex] = couches
+	return _images[tex]
