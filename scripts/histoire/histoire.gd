@@ -398,7 +398,7 @@ func _verifier_le_secours(heros: Node3D) -> void:
 	for r: Dictionary in reperes_de_secours():
 		var ecart: Vector3 = (r["noeud"] as Node3D).global_position - heros.global_position
 		ecart.y = 0.0
-		if ecart.length() <= SECOURS_RAYON_M or ecart.length() <= SECOURS_RAYON_F_M and Input.is_physical_key_pressed(KEY_F):
+		if ecart.length() <= SECOURS_RAYON_M or ecart.length() <= SECOURS_RAYON_F_M and Input.is_action_pressed("fouiller"):
 			_lever_le_secours()
 			deroulement.secours_atteint(str(r["option"]))
 			return

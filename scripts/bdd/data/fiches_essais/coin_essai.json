@@ -1,7 +1,7 @@
 {
 	"id": "coin_essai",
 	"nom": "Coin d'essai",
-	"description": "Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 pour se donner des niveaux, des objets, appeler un squelette ou allumer et éteindre chaque système (aussi avec /systeme dans le terminal).",
+	"description": "Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche {fiches_essais} pour se donner des niveaux, des objets, appeler un squelette ou allumer et éteindre chaque système (aussi avec /systeme dans le terminal).",
 	"ou": "À quelques pas du départ, pour les mannequins.",
 	"lieu": [
 		-11,

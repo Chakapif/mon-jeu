@@ -404,8 +404,8 @@ func _donner_la_longue_vue_commune(_arguments) -> String:
 
 func _touche_de(action: String) -> String:
 	for e in InputMap.action_get_events(action):
-		if e is InputEventKey:
-			return OS.get_keycode_string(e.physical_keycode)
+		if e is InputEventKey or e is InputEventMouseButton:
+			return preload("res://scripts/noms_de_touches.gd").de_l_evenement(e)
 	return "?"
 
 

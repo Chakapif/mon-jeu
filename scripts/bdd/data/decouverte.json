@@ -13,10 +13,10 @@
 		{"actions": ["cible_suivante"], "sert": "cible suivante"},
 		{"nom": "Clic droit", "sert": "parler, ouvrir, fouiller"},
 		{"actions": ["inventaire"], "sert": "le sac"},
-		{"cle": "N", "sert": "les talents"},
-		{"cle": "M", "sert": "la carte"},
-		{"cle": "J", "sert": "les quêtes"},
-		{"cle": "H", "sert": "bâtir"},
+		{"actions": ["talents"], "sert": "les talents"},
+		{"actions": ["carte"], "sert": "la carte"},
+		{"actions": ["journal"], "sert": "les quêtes"},
+		{"actions": ["construire"], "sert": "bâtir"},
 		{"actions": ["longue_vue"], "sert": "prendre ou ranger la longue-vue"},
 		{"actions": ["objet_1"], "sert": "premier objet de la barre"},
 		{"actions": ["pause"], "sert": "fermer, pause"}
@@ -29,7 +29,7 @@
 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
 			"etapes": [
 				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble. Tes points sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
-					"touches": [{"cle": "N", "sert": "les talents"}]},
+					"touches": [{"actions": ["talents"], "sert": "les talents"}]},
 				{"id": "tourner", "texte": "Fais un demi-tour au clavier.", "aide": "Ces deux touches tournent toujours le héros, même quand la souris le tourne déjà.", "fait": {"tourne_degres": 180},
 					"touches": [{"actions": ["pivoter_gauche", "pivoter_droite"], "sert": "tourner"}, {"actions": ["pas_gauche", "pas_droite"], "sert": "pas de côté"}]},
 				{"id": "dash", "texte": "Fais un dash.", "aide": "Il revient plus vite que sur Jeanzantest : c'est ta défense de tous les instants.", "fait": {"sort": "dash"},
@@ -65,7 +65,7 @@
 				{"id": "premier", "texte": "Allume le premier bûcher, juste à côté.", "aide": "Reste contre le bois, la torche à la main. Si tu l'as perdue, le brasero en donne une autre.", "fait": {"trace": "\\[lieu\\] feux : feu 1 allumé"},
 					"touches": [{"nom": "Clic droit", "sert": "prendre une torche"}]},
 				{"id": "colline", "texte": "Porte le feu au bûcher de la colline, puis regarde au loin.", "aide": "C'est la colline du nord-est, tenue par deux gardes. Leur souffle éteint ta torche : un feu qui brûle la ranime. Une fois ce bûcher pris, les suivants répondent.", "fait": {"trace": "\\[lieu\\] feux : feu 4 allumé"},
-					"touches": [{"sort": "dash", "sert": "sortir de la charge"}, {"sort": "blocage", "sert": "lancer la torche"}, {"cle": "F", "sert": "la poser"}, {"nom": "Clic droit", "sert": "la reprendre"}]}
+					"touches": [{"sort": "dash", "sert": "sortir de la charge"}, {"sort": "blocage", "sert": "lancer la torche"}, {"actions": ["fouiller"], "sert": "la poser"}, {"nom": "Clic droit", "sert": "la reprendre"}]}
 			]
 		},
 		{
@@ -103,9 +103,9 @@
 				{"id": "lit", "texte": "Tu es blessé : repose-toi dans le lit.", "aide": "Il faut un peu de calme avant de dormir.", "vie_part": 0.5, "fait": {"trace": "\\[lit\\] relevé"},
 					"touches": [{"nom": "Clic droit", "sert": "s'allonger"}]},
 				{"id": "sol", "texte": "Dehors, bâtis un sol.", "aide": "Vert, il tient ; rouge, le bandeau dit pourquoi. Le bois et la pierre sont dans ton sac.", "fait": {"trace": "\\[butin\\] construit \\(sol\\)"},
-					"touches": [{"cle": "H", "sert": "bâtir, finir"}, {"nom": "1", "sert": "un sol"}, {"nom": "Clic gauche", "sert": "poser"}]},
+					"touches": [{"actions": ["construire"], "sert": "bâtir, finir"}, {"actions": ["sort_1"], "sert": "un sol"}, {"nom": "Clic gauche", "sert": "poser"}]},
 				{"id": "brasero", "texte": "Pose un brasero sur ce sol.", "aide": "Descends d'abord : on ne pose rien sous ses pieds. Le lit, le coffre et l'armoire se posent pareil ; après une mort, on repart de son lit.", "fait": {"trace": "\\[butin\\] construit \\(brasero\\)"},
-					"touches": [{"nom": "8", "sert": "un brasero"}, {"cle": "R", "sert": "tourner"}, {"nom": "Clic gauche", "sert": "poser"}, {"cle": "H", "sert": "bâtir, finir"}]}
+					"touches": [{"actions": ["sort_8"], "sert": "un brasero"}, {"actions": ["construire_tourner"], "sert": "tourner"}, {"nom": "Clic gauche", "sert": "poser"}, {"actions": ["construire"], "sert": "bâtir, finir"}]}
 			]
 		},
 		{

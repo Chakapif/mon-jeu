@@ -11,6 +11,7 @@ extends PanelContainer
 ## pas repris et qu'il reste des points (Talents.perdus) ; puis plus jamais.
 ## Créé par hud.gd, au-dessus de la barre de sorts. Il ne prend jamais la souris.
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const DUREE := 30.0
 const MARGE_BAS := 180.0  # au-dessus de « Clic droit : parler » (dialogue.tscn)
 const TAILLE_TEXTE := 18
@@ -68,7 +69,8 @@ func rafraichir() -> void:
 		return
 	_montre = true
 	var points: int = _talents.points_restants()
-	texte.text = "%d point%s à placer, touche N" % [points, "s de talents" if points > 1 else " de talent"]
+	texte.text = "%d point%s à placer, touche %s" % [points, "s de talents" if points > 1 else " de talent",
+		NomsDeTouches.des_actions(["talents"])]
 	if remise:
 		texte.text = "Ta barre de sorts est remise en place." + ("\n" + texte.text if points > 0 else "")
 	if change:

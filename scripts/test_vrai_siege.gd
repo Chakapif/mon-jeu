@@ -96,6 +96,43 @@ func _assaut(nuit: Node3D) -> void:
 	await _pas(60)
 
 
+# Les moments du siège que lance un bouton « Y aller » de la liste « À tester ».
+func _moments_des_boutons() -> Array[String]:
+	var moments: Array[String] = []
+	for ligne: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["grand_siege"]["lignes"]:
+		var commande := str(ligne.get("commande", ""))
+		if commande.begins_with("/nuit ") and not commande.trim_prefix("/nuit ") in moments:
+			moments.append(commande.trim_prefix("/nuit "))
+	return moments
+
+
+# Pendant la nuit de l'histoire, chaque bouton refuse, dit pourquoi et où essayer, et l'écrit au journal.
+func _chaque_moment_refuse(nuit: Node3D) -> void:
+	var lignes: Array[String] = []
+	var ecouter := func(l: String) -> void: lignes.append(l)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	var heure: float = nuit.heure
+	var moments := _moments_des_boutons()
+	_verifier(moments.size() >= 7, "les moments de la liste « À tester » : %s" % ", ".join(moments))
+	for nom: String in moments:
+		var dit := Commandes.executer("/nuit " + nom)
+		_verifier("cette nuit compte" in dit and "« %s » sur l'écran d'accueil" % Cartes.CARTES["grand_siege"]["nom"] in dit, "/nuit %s : « %s »" % [nom, dit])
+		_verifier(lignes.any(func(l: String) -> bool: return "[siege]" in l and "moment « %s » refusé" % nom in l), "au journal : %s refusé" % nom)
+	_verifier(nuit.vraie_mort() and absf(nuit.heure - heure) < 1.0, "la nuit de l'histoire n'a pas bougé, elle compte toujours")
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+
+
+# Le chemin que dit le refus : la nuit finie, « Le grand siège » de l'écran d'accueil.
+func _le_chemin_indique() -> void:
+	_verifier(Cartes.CARTES["grand_siege"].get("menu", true), "« %s » est sur l'écran d'accueil" % Cartes.CARTES["grand_siege"]["nom"])
+	await _ouvrir("grand_siege")
+	for nom: String in _moments_des_boutons():
+		var dit := Commandes.executer("/nuit " + nom)
+		_verifier("La nuit repart : %s" % nom in dit, "de l'accueil, /nuit %s : « %s »" % [nom, dit])
+		await _pas(10)
+	_verifier(not _auto.en_visite(), "un siège d'essai, pas celui de l'histoire")
+
+
 func _sa_carte_l_attend(quand: String) -> void:
 	var partie := _partie()
 	var p: Dictionary = partie["position"]
@@ -124,7 +161,7 @@ func _lancer() -> void:
 	await _commencer()
 	var nuit := await _partir()
 	_verifier(_auto.au_sol.is_empty() and _auto.lieux.is_empty(), "rien de sa carte ne traîne au siège")
-	_verifier("Pas pendant" in nuit.aller_au_moment(PackedStringArray(["belier"])) and nuit.vraie_mort(), "aucun moment d'essai : cette nuit compte")
+	_chaque_moment_refuse(nuit)
 	_auto._sauvegarder_partie()
 	_sa_carte_l_attend("pendant le siège")
 	nuit._voir_l_aube()
@@ -173,6 +210,9 @@ func _lancer() -> void:
 			"rouvert : %s (%d pièces)" % ["rien n'est perdu" if coupure else "il est mort", _joueur.inventaire.pieces])
 
 	_verifier(FileAccess.get_md5(du_menu) == empreinte, "le siège d'essai n'a pas bougé, octet pour octet")
+
+	print("\n-- La nuit finie, le chemin que dit le refus --")
+	await _le_chemin_indique()
 	_nettoyer()
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)

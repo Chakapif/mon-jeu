@@ -7,6 +7,11 @@ uniform vec3 teinte : source_color = vec3(0.80, 0.80, 0.80);
 uniform float neige = 0.62;      // 0 : pierre nue ; 1 : tout est blanc
 uniform float dalles = 0.0;      // m : côté d'une grande dalle ; 0, pas de joints
 uniform bool que_neige = false;
+// Entre la caméra et le héros, fondu_arbres.gd la troue en trame de points : entière au-delà de
+// « distance_fade_max_distance », « distance_fade_reste » tout près. 0 et 0 : jamais trouée.
+uniform float distance_fade_min_distance = 0.0;
+uniform float distance_fade_max_distance = 0.0;
+uniform float distance_fade_reste = 0.0;
 varying vec3 m;
 varying vec3 nm;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -15,6 +20,8 @@ float b(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float n(vec2 p) { return b(p) * 0.5 + b(p * 2.1 + 7.0) * 0.28 + b(p * 4.7 + 3.0) * 0.14 + b(p * 11.0) * 0.08; }
 void vertex() { m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
 void fragment() {
+	if (distance_fade_max_distance > distance_fade_min_distance && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))
+			> mix(distance_fade_reste, 1.0, smoothstep(distance_fade_min_distance, distance_fade_max_distance, length(VERTEX)))) discard;
 	vec3 g = normalize(nm); vec3 a = abs(g); vec2 uv = a.y > 0.6 ? m.xz : (a.x > a.z ? m.zy : m.xy); uv = uv / metres * vec2(1.0, -1.0);
 	vec3 brut = texture(image, uv).rgb; vec3 pierre = mix(vec3(dot(brut, vec3(0.4, 0.45, 0.15))), brut, 0.18) * 1.5 * teinte * mix(0.62, 1.12, n(m.xz * 0.09 + m.y * 0.13));
 	float haut = g.y;
