@@ -5,6 +5,7 @@ shader_type spatial;
 // La même lumière que le sol (diffuse_lambert, normale vers le haut) : sous un autre soleil, l'herbe et le
 // sol lointain gardent la même clarté. Elle se calcule par coin : la normale est la même partout.
 render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled, vertex_lighting;
+#include "res://scripts/monde/chemins.gdshaderinc"
 uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hauteurs : filter_linear, repeat_disable;
 uniform sampler2D masque : filter_linear, repeat_disable;
@@ -47,10 +48,17 @@ void vertex() {
 	float h = textureLod(hauteurs, (p - zone_relief.xy) / zone_relief.zw, 0.0).r;
 	vec4 m = textureLod(masque, (p - zone.xy) / zone.zw, 0.0);
 	COLOR.rgb = vec3(1.0);
+	float rase = 1.0; // plus courte au bord d'un chemin, et entre ses ornières
 	if (monde_de_donnees) { // ni dans l'eau, ni sur la roche, ni dans une pente raide
 		float hx = textureLod(hauteurs, (p + vec2(2.0, 0.0) - zone_relief.xy) / zone_relief.zw, 0.0).r;
 		float hz = textureLod(hauteurs, (p + vec2(0.0, 2.0) - zone_relief.xy) / zone_relief.zw, 0.0).r;
 		float permis = step(niveau_eau + 0.25, h) * (1.0 - smoothstep(0.35, 0.6, length(vec2(hx - h, hz - h)) * 0.5));
+		float d = textureLod(chemins, (p - chemins_zone.xy) / chemins_zone.zw, 0.0).r * 4.0;
+		if (d < CHEMIN_LOIN) {
+			float use = chemin_use(p, d);
+			m.r = max(m.r * smoothstep(2.4, CHEMIN_LOIN, d), step(use, 1.05));
+			rase = mix(0.45, 1.0, smoothstep(1.0, 2.6, min(use, d + 0.6)));
+		}
 		m = vec4(m.r, (1.0 - m.r) * (1.0 - m.g) * (1.0 - m.a) * permis, 0.0, 1.0 - m.b);
 		COLOR.rgb = mix(vec3(1.0), textureLod(teintes, (p - zone.xy) / zone.zw, 0.0).rgb * 2.0, force_teintes);
 	}
@@ -59,7 +67,7 @@ void vertex() {
 	// plus rare vers le bord du tapis : pas de ligne nette où l'herbe s'arrête ; aucune touffe perdue sur un chemin
 	presence = step(0.15 + c * 0.6, m.g) * step(smoothstep(cote * 0.2, cote * 0.49, loin), alea(cle + 9.1)) * fin;
 	// beaucoup de petites, quelques grandes
-	float ech = taille * mix(0.55, 1.45, a * a) * presence;
+	float ech = taille * mix(0.55, 1.45, a * a) * presence * rase;
 	float de_la_vue = distance(p, CAMERA_POSITION_WORLD.xz) * mix(0.8, 1.2, b); // jamais toutes à la même distance
 	if (UV2.x > 1.5 && de_la_vue > allegee.x || UV2.x > 0.5 && de_la_vue > allegee.y) { ech = 0.0; }
 	float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
