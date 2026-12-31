@@ -2891,7 +2891,7 @@ Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de
 Un autre monde, atteint par un portail : une île au couchant, une terrasse, et en contrebas un labyrinthe de pierre autour d'une tour où brûle un feu. Passée la porte, on déroule un fil rouge. À chaque mugissement, la poussière monte au pied des murs qui vont bouger, puis ils rentrent sous terre ou en sortent, sauf autour des cases où passe le fil. Le fil fait 60 m : au-delà, le bout le plus ancien se détache. On peut toujours atteindre la mer, de l'autre côté. Un des quatorze visages de marbre tourne la tête quand on ne le regarde pas. Sur le parvis attend Talos, un géant de bronze (forme provisoire).
 
 - **Où** : Loin de la carte : on n'y va pas à pied.
-- **Comment l'essayer** : Entrée, puis /monde labyrinthe. Descendre la rampe, passer sous la tête de taureau et traverser jusqu'au parvis sur la mer. Pour garder un chemin ouvert, y faire passer le fil ; pour qu'un mur bouge, s'en éloigner. Retour : le portail du parvis, rouvert quand Talos est vaincu, ou /monde seul.
+- **Comment l'essayer** : Entrée, puis /monde labyrinthe. Descendre la rampe, passer sous la tête de taureau et traverser jusqu'au parvis sur la mer. Pour garder un chemin ouvert, y faire passer le fil ; pour qu'un mur bouge, s'en éloigner. Retour : le portail du parvis, fermé pendant le combat, rouvert dès que le héros est tombé une fois ou que Talos est vaincu ; ou /monde seul.
 - **Pour le mettre dans le jeu** : Le lieu s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
