@@ -6,16 +6,16 @@ extends Node
 ## Le jeu exporté ignore --script : le pilote entre par un override.cfg posé à côté du jeu (un réglage
 ## de Godot, lu au lancement), comme autoload ; le paquet lui-même ne change pas.
 ##   override.cfg : [autoload] Pilote="*/chemin/pilote_paquet.gd"
-##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes|rouvrir --rapport=<fichier> [--photos=<dossier>]
+##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes --rapport=<fichier> [--photos=<dossier>]
 ## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; W tenue quelques
 ##   secondes, A et D : le héros marche et tourne ; Échap puis clic sur « Quitter » : la partie s'écrit.
 ## second : l'accueil dit « Continuer » et l'état de la partie ; clic : la partie revient ; Échap,
 ##   « Changer de carte », « Autres mondes », un autre monde : il s'ouvre ; Échap, « Changer de
 ##   carte », « Continuer » : retour dans la partie ; Échap puis « Quitter ».
-## cartes (sans dessin, donc vite ; ici le pilote presse les vrais boutons, sans la souris) : le relief de
-##   chaque monde est dans le paquet et n'est pas plat ; chaque carte des « Autres mondes » s'ouvre, puis on
+## cartes (sans dessin, donc vite ; ici le pilote presse les vrais boutons, sans la souris).
+##   (sans dessin, le jeu ne touche jamais à une vraie partie : elle se compare au tour « second »).
+##   Le relief de chaque monde est dans le paquet et n'est pas plat ; chaque carte des « Autres mondes » s'ouvre, puis on
 ##   revient à l'accueil ; l'histoire en dernier, et « Quitter ».
-## rouvrir (sans dessin) : la partie écrite se retrouve entière : niveau, place du héros ; « Quitter ».
 ## Chaque étape écrit une ligne dans le rapport : « OK … » ou « ECHEC … », avec sa durée.
 
 const W := KEY_W
@@ -321,8 +321,8 @@ func _lancer() -> void:
 			_rapport = a.get_slice("=", 1)
 		elif a.begins_with("--photos="):
 			_photos = a.get_slice("=", 1)
-	if tour in ["cartes", "rouvrir"]:
-		await _sans_dessin(tour)
+	if tour == "cartes":
+		await _sans_dessin()
 		return
 	var debut := Time.get_ticks_msec()
 	_noter(OS.has_feature("template") and OS.has_feature("joueurs"), "tour %s : version exportée, repère joueurs (%s)" % [tour, ProjectSettings.get_setting("application/config/version", "?")])
@@ -340,6 +340,7 @@ func _lancer() -> void:
 		return
 	var attendu := "Jouer" if tour == "premier" else "Continuer"
 	_noter(jouer.text == attendu, "le grand bouton dit « %s » (attendu « %s »), et dessous : %s" % [jouer.text, attendu, _sous_le_bouton(jouer)])
+	var ecrite := _partie_ecrite()
 	var t := Time.get_ticks_msec()
 	await _cliquer_jusqu_a_effet(jouer)
 	_repondre_au_rendu()
@@ -351,6 +352,8 @@ func _lancer() -> void:
 	await _photo("partie-" + tour)
 	_noter(true, "le héros est là, en %s ; écran de chargement parti" % heros.global_position.snappedf(0.1))
 	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and get_tree().get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
+	if tour == "second":
+		_la_meme_partie(ecrite, "rouverte après « Quitter »")
 	if tour == "premier":
 		await _marcher_un_peu()
 		await _quitter_par_le_menu()
@@ -391,9 +394,11 @@ func _lancer() -> void:
 	if retour == null:
 		get_tree().quit(1)
 		return
+	ecrite = _partie_ecrite()
 	t = Time.get_ticks_msec()
 	await _cliquer_jusqu_a_effet(retour)
 	_noter(await _attendre_la_carte(["essai"]), "clic sur « Continuer » : la partie revient en %s (%s)" % [_depuis_s(t), _carte()])
+	_la_meme_partie(ecrite, "rouverte après « Changer de carte »")
 	await _photo("retour")
 	_noter(true, "tour second : %s en tout" % _depuis_s(debut))
 	await _quitter_par_le_menu()
@@ -455,66 +460,81 @@ func _reliefs_du_paquet() -> void:
 		_noter(haut - bas > 0.05, "« %s » : son sol va de %.1f à %.1f m" % [nom, bas, haut])
 
 
-func _sans_dessin(tour: String) -> void:
+func _sans_dessin() -> void:
 	var a := await _accueil_ouvert()
-	_noter(a != null, "tour %s : l'accueil est ouvert" % tour)
+	_noter(a != null, "tour cartes : l'accueil est ouvert")
 	if a == null:
 		get_tree().quit(1)
 		return
-	if tour == "cartes":
-		_reliefs_du_paquet()
-		var cartes := []
-		for ligne: Node in a._autres.get_node("Liste").get_children():
-			if ligne.name != "Decouverte":
-				cartes.append(str(ligne.name))
-		_noter(not cartes.is_empty(), "les autres mondes : %s" % ", ".join(cartes))
-		for carte: String in cartes:
-			var t := Time.get_ticks_msec()
-			await _presser(a._bouton_autres)
-			_rien_de_nos_essais("« Autres mondes »")
-			await _presser(a._autres.get_node("Liste/%s/Bouton" % carte))
-			var scene := (load("res://scripts/cartes.gd").CARTES[carte]["scene"] as String).get_file().get_basename()
-			var la := await _attendre_la_carte([scene], 400.0)
-			_noter(la, "« %s » s'ouvre en %s (%s)" % [carte, _depuis_s(t), _carte()])
-			if not la or not await _au_menu("Changer de carte"):
-				get_tree().quit(1)
-				return
-			a = await _accueil_ouvert()
-			_noter(a != null, "« %s » quittée : retour à l'accueil" % carte)
-			if a == null:
-				get_tree().quit(1)
-				return
-	# L'histoire : elle s'ouvre, s'écrit, et le jeu se ferme.
-	var sauvegarde: String = get_node("/root/Sauvegarde").chemin_de("essai")
-	var ecrite := _partie_ecrite(sauvegarde)
-	var bouton: Button = a._bouton_jouer
-	if tour == "rouvrir":
-		_noter(bouton.text == "Continuer" and not ecrite.is_empty(), "la partie est là : « %s », %s" % [bouton.text, _sous_le_bouton(bouton)])
-	await _presser(bouton)
+	_reliefs_du_paquet()
+	var cartes := []
+	for ligne: Node in a._autres.get_node("Liste").get_children():
+		if ligne.name != "Decouverte":
+			cartes.append(str(ligne.name))
+	_noter(not cartes.is_empty(), "les autres mondes : %s" % ", ".join(cartes))
+	for carte: String in cartes:
+		var t := Time.get_ticks_msec()
+		await _presser(a._bouton_autres)
+		_rien_de_nos_essais("« Autres mondes »")
+		await _presser(a._autres.get_node("Liste/%s/Bouton" % carte))
+		var scene := (load("res://scripts/cartes.gd").CARTES[carte]["scene"] as String).get_file().get_basename()
+		var la := await _attendre_la_carte([scene], 400.0)
+		_noter(la, "« %s » s'ouvre en %s (%s)" % [carte, _depuis_s(t), _carte()])
+		if not la or not await _au_menu("Changer de carte"):
+			get_tree().quit(1)
+			return
+		a = await _accueil_ouvert()
+		_noter(a != null, "« %s » quittée : retour à l'accueil" % carte)
+		if a == null:
+			get_tree().quit(1)
+			return
+	# L'histoire en dernier : elle s'ouvre, et le jeu se ferme.
+	await _presser(a._bouton_jouer)
 	var ouverte := await _attendre_la_carte(["essai"], 400.0)
 	_noter(ouverte, "l'histoire s'ouvre")
 	if not ouverte:
 		get_tree().quit(1)
 		return
-	if tour == "rouvrir" and not ecrite.is_empty():
-		var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
-		var place: Vector3 = _heros().global_position
-		var avant: Dictionary = ecrite["position"]
-		var loin := _a_plat(place - Vector3(avant["x"], 0.0, avant["z"])).length()
-		_noter(niveau == int(ecrite["niveau"]) and loin < 3.0, "la partie rouverte est la même : niveau %d (écrit %d), le héros à %.1f m de sa place" % [
-			niveau, int(ecrite["niveau"]), loin])
 	if await _au_menu("Quitter"):
 		await _secondes(60.0)
 		_noter(false, "« Quitter » pressé, mais le jeu est toujours ouvert")
 		get_tree().quit(1)
 
 
-## {"position", "niveau"} du fichier de partie, ou {} s'il ne se lit pas.
-func _partie_ecrite(chemin: String) -> Dictionary:
+# --- La partie, comparée à son fichier -------------------------------------------
+
+## La partie de l'histoire telle qu'elle est écrite sur le disque, ou {}.
+func _partie_ecrite() -> Dictionary:
+	var chemin: String = get_node("/root/Sauvegarde").chemin_de("essai")
 	if not FileAccess.file_exists(chemin):
 		return {}
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	var partie = lu.get("partie") if lu is Dictionary else null
-	if not partie is Dictionary or not partie.get("position") is Dictionary:
-		return {}
-	return {"position": partie["position"], "niveau": partie["joueur"]["personnage"]["niveau"]}
+	return partie if partie is Dictionary and partie.get("joueur") is Dictionary and partie.get("position") is Dictionary else {}
+
+
+## Tout ce que le héros a (niveau, sac, quêtes, talents, or…) et sa place, face au fichier lu avant de rouvrir.
+func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
+	if ecrite.is_empty():
+		_noter(false, "partie %s : son fichier ne se lit pas" % quand)
+		return
+	var ici = JSON.parse_string(JSON.stringify(get_node("/root/Joueur").vers_dictionnaire()))
+	var ecarts := PackedStringArray()
+	_comparer(ecrite["joueur"], ici, "", ecarts)
+	var place := Vector3(ecrite["position"]["x"], 0.0, ecrite["position"]["z"])
+	var loin := _a_plat(_heros().global_position - place).length()
+	_noter(ecarts.is_empty() and loin < 3.0, "partie %s : %d fiches comparées, écarts : %s ; le héros à %.1f m de sa place" % [
+		quand, (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin])
+
+
+func _comparer(avant: Variant, apres: Variant, ou: String, ecarts: PackedStringArray) -> void:
+	if avant is Dictionary and apres is Dictionary:
+		for cle in avant:
+			if cle in ["pv", "mana"]:
+				continue  # ils remontent seuls
+			if apres.has(cle):
+				_comparer(avant[cle], apres[cle], ou + "/" + str(cle), ecarts)
+			else:
+				ecarts.append("%s/%s perdu" % [ou, cle])
+	elif JSON.stringify(avant) != JSON.stringify(apres):
+		ecarts.append("%s : %s -> %s" % [ou, str(avant).left(60), str(apres).left(60)])

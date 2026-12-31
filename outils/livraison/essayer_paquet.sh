@@ -3,7 +3,7 @@
 # sans dépôt ni réglages à nous : elle s'ouvre seule (comme un double-clic), puis, pilotée (pilote_paquet.gd),
 # commence une partie, se ferme par Échap > Quitter, se rouvre et retrouve la partie, change de carte et
 # revient ; seulement des touches et des clics (pilote_paquet.gd). Ensuite, sans dessin : le sol de chaque
-# monde, chaque carte ouverte et quittée, la partie rouverte entière.
+# monde, chaque carte ouverte et quittée. La partie rouverte se compare, fiche par fiche, à son fichier.
 # Joué à chaque fabrication (fabriquer.py) : un seul raté, un seul code de sortie qui n'est pas 0, et c'est rouge.
 # Tout est écrit dans <rapport>/essai-paquet.log ; code 0 si tout est OK. Ferme tout ce qu'il ouvre.
 set -uo pipefail
@@ -48,15 +48,14 @@ lancer premier 1500 -- --pilote=premier --rapport="$rapport/pilote.txt" --photos
 noter "parties après le premier tour : $(ls "$parties" 2>/dev/null | tr '\n' ' ')"
 lancer second 2400 -- --pilote=second --rapport="$rapport/pilote.txt" --photos="$rapport"; c2=$?
 lancer cartes 2400 --headless -- --pilote=cartes --rapport="$rapport/pilote.txt"; c3=$?
-lancer rouvrir 900 --headless -- --pilote=rouvrir --rapport="$rapport/pilote.txt"; c4=$?
 rm -f "$dossier/override.cfg"
 [ -s "$rapport/pilote.txt" ] || noter "ECHEC : le pilote n'a pas démarré (override.cfg pas lu ?)"
 cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
-erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes,rouvrir}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-plats=$(cat "$rapport"/{ouverture,premier,second,cartes,rouvrir}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR")
+erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
+plats=$(cat "$rapport"/{ouverture,premier,second,cartes}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR")
 [ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat ou d'image en faute dans les journaux du jeu"
-noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, rouvrir $c4 (139 : le jeu a planté)"
+noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3 (139 : le jeu a planté)"
 [ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
-	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ]
+	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ]
