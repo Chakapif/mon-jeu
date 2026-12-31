@@ -16,6 +16,15 @@ extends Node
 ## Ce qui bouge ou se pose en cours de partie (les arènes du combat final) s'ajoute avec
 ## effacer_aussi(). Un corps creux, que la caméra traverse, s'efface en plus d'un seul
 ## tenant avec effacer_en_entier() : sinon on en voit les anneaux, de l'intérieur.
+##
+## Le reste du décor aussi (murs, poutres, poteaux, toits, meubles, rochers) : ce qui passe
+## entre la caméra et le héros s'efface, de la même trame de points, le temps qu'il gêne.
+## Une seule recherche par image : les dessins dont la boîte touche la ligne caméra-héros
+## (RenderingServer). Un grand s'efface près de la caméra, jusque devant le héros, ce qui fait
+## un disque autour de lui ; un petit, en entier. Seule l'image change : les collisions, ce que
+## voient les ennemis et les ombres restent. Le sol, les personnages et les arbres (déjà
+## faits) n'y passent pas. Rien quand la caméra du jeu n'est pas à l'écran (fusil, longue-vue).
+## Réglages « decor_* » de data/reglages.json ; au journal [camera], ce qui s'efface et revient.
 
 const Calques := preload("res://scripts/calques.gd")
 ## L'effacement s'arrête à cette distance devant le joueur (m)...
@@ -24,6 +33,8 @@ const MARGE := 0.3
 const LARGEUR := 1.0
 ## Effacé en entier, un corps l'est jusqu'à cette distance de la caméra (m).
 const TOUT := 90.0
+## Un petit dessin du décor qui gêne : sa trame s'étale sur cette longueur (m), il pâlit d'un coup.
+const ENTIER := 20.0
 
 var materiaux: Array[Material] = []
 
@@ -35,6 +46,18 @@ var _longueur := -1.0
 var _reglees := 0  # combien de copies l'étaient déjà
 
 @onready var _bras: SpringArm3D = $"../CameraPivot/PitchPivot/SpringArm3D"
+@onready var _camera: Camera3D = _bras.get_node("Camera3D")
+
+## Ce qui gêne en ce moment : MeshInstance3D -> {"part" (0 entier, 1 effacé), "loin" (secondes
+## depuis qu'il ne gêne plus), "entier", "surfaces" : [[n° de surface, matière d'avant, copie]],
+## "dessus" : la matière qu'il avait par-dessus tout, ou null}.
+var genants := {}
+
+## Côté des cases où le décor est rangé (m), et au-delà, trop grand pour en être (le terrain).
+const CASE := 8.0
+const TROP_GRAND := 400.0
+var _index := {}          # Vector2i (case en x, z) -> [MeshInstance3D]
+var _arrives: Array = []
 
 
 func _ready() -> void:
@@ -42,11 +65,177 @@ func _ready() -> void:
 	_chercher.call_deferred()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var longueur := _bras.get_hit_length()
 	if absf(longueur - _longueur) > 0.05 or _copies.size() != _reglees or _a_regler:
 		_longueur = longueur
 		_regler()
+	_effacer_le_decor(delta)
+
+
+# --- Le décor entre la caméra et le héros ----------------------------------------------------
+
+func _effacer_le_decor(delta: float) -> void:
+	var heros := get_parent() as Node3D
+	var actif := _camera.current and heros.is_inside_tree()
+	var vus := _genants_vus(heros) if actif else []
+	for maillage: MeshInstance3D in vus:
+		if genants.has(maillage):
+			genants[maillage]["loin"] = 0.0
+		else:
+			_prendre(maillage)
+	if genants.is_empty():
+		return
+	var duree := maxf(Catalogue.reglage("decor_efface_s"), 0.01)
+	var garde := Catalogue.reglage("decor_garde_s")
+	var fin := maxf(_camera.global_position.distance_to(heros.global_position + Vector3.UP * 1.0) - Catalogue.reglage("decor_marge_m"), 0.2)
+	for cle: Variant in genants.keys():
+		if not is_instance_valid(cle):
+			genants.erase(cle)
+			continue
+		var maillage: MeshInstance3D = cle
+		var lui: Dictionary = genants[maillage]
+		lui["loin"] += delta
+		var voulu := 1.0 if actif and lui["loin"] <= garde else 0.0
+		lui["part"] = move_toward(lui["part"], voulu, delta / duree)
+		if lui["part"] == 0.0 and voulu == 0.0:
+			_rendre(maillage)
+			continue
+		var part: float = lui["part"]
+		# Un grand : la boule d'effacement grandit depuis la caméra jusque devant lui. Un petit :
+		# tout entier de plus en plus tramé, la trame étalée sur ENTIER m autour de lui.
+		var b := Vector2(maxf(fin - LARGEUR, 0.1), fin) * part
+		if lui["entier"]:
+			var la := _camera.global_position.distance_to(maillage.global_transform * maillage.get_aabb().get_center())
+			b = Vector2(la - (1.0 - part) * ENTIER, la + part * ENTIER)
+		for surface: Array in lui["surfaces"]:
+			poser_bornes(surface[2], b)
+
+
+# Les dessins dont la boîte, élargie, touche la ligne de la caméra au héros. Une seule
+# recherche : les cases du rangement (_index) que la ligne traverse.
+func _genants_vus(heros: Node3D) -> Array:
+	_ranger_les_nouveaux()
+	var depart := _camera.global_position
+	var arrivee := heros.global_position + Vector3.UP * 1.0
+	if depart.distance_to(arrivee) < 0.3:
+		return []
+	var rayon: float = Catalogue.reglage("decor_rayon_m")
+	var sol: float = heros.global_position.y + Catalogue.reglage("decor_sol_m")
+	var ligne := AABB(depart, Vector3.ZERO).expand(arrivee)
+	var vus := []
+	var deja := {}
+	for x in range(floori(ligne.position.x / CASE), floori(ligne.end.x / CASE) + 1):
+		for z in range(floori(ligne.position.z / CASE), floori(ligne.end.z / CASE) + 1):
+			var case := Vector2i(x, z)
+			var dedans: Array = _index.get(case, [])
+			if dedans.any(func(m: Variant) -> bool: return not is_instance_valid(m)):
+				dedans = dedans.filter(is_instance_valid)
+				_index[case] = dedans
+			for maillage: MeshInstance3D in dedans:
+				if deja.has(maillage):
+					continue
+				deja[maillage] = true
+				if not maillage.is_visible_in_tree() or maillage.mesh == null:
+					continue
+				var boite := maillage.global_transform * maillage.get_aabb()
+				if boite.end.y > sol and boite.grow(rayon).intersects_segment(depart, arrivee) \
+						and not _est_un_sol(boite, heros.global_position):
+					vus.append(maillage)
+	return vus
+
+
+# Le sol : plus large que haut, sous lui (un terrain, une place, un plancher qui déborde).
+static func _est_un_sol(boite: AABB, pieds: Vector3) -> bool:
+	return Rect2(boite.position.x, boite.position.z, boite.size.x, boite.size.z).has_point(Vector2(pieds.x, pieds.z)) \
+		and boite.size.y < 0.15 * maxf(boite.size.x, boite.size.z)
+
+
+# Le décor est rangé par cases de CASE m une fois posé : ce qui arrive ensuite (un lieu bâti au
+# chargement, une maison construite) y entre à l'image suivante, sa place prise.
+func _ranger(maillage: MeshInstance3D) -> void:
+	if maillage.mesh == null or maillage.get_aabb().size == Vector3.ZERO or not _est_du_decor(maillage, get_parent()):
+		return
+	var boite := maillage.global_transform * maillage.get_aabb()
+	if maxf(boite.size.x, boite.size.z) > TROP_GRAND:
+		return
+	for x in range(floori(boite.position.x / CASE), floori(boite.end.x / CASE) + 1):
+		for z in range(floori(boite.position.z / CASE), floori(boite.end.z / CASE) + 1):
+			_index.get_or_add(Vector2i(x, z), []).append(maillage)
+
+
+func _ranger_les_nouveaux() -> void:
+	for arrive: Variant in _arrives:
+		if is_instance_valid(arrive) and arrive.is_inside_tree():
+			_ranger(arrive)
+	_arrives.clear()
+
+
+func _arrive(noeud: Node) -> void:
+	if noeud is MeshInstance3D:
+		_arrives.append(noeud)
+
+
+# Ni lui, ni un personnage, ni un arbre (déjà fait), ni ce qui s'efface déjà par ailleurs.
+func _est_du_decor(maillage: MeshInstance3D, heros: Node3D) -> bool:
+	if genants.has(maillage):
+		return true
+	var noeud: Node = maillage
+	while noeud != null and not noeud is Viewport:
+		if noeud == heros or noeud is CharacterBody3D or noeud is RigidBody3D or noeud is Area3D:
+			return false
+		noeud = noeud.get_parent()
+	for surface in maillage.mesh.get_surface_count():
+		var matiere := maillage.get_active_material(surface)
+		if matiere in materiaux or matiere in _copies.values() or not _peut_s_effacer(matiere):
+			return false
+	return true
+
+
+static func _peut_s_effacer(matiere: Material) -> bool:
+	if matiere is BaseMaterial3D:
+		return matiere.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and matiere.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_DISABLED
+	return matiere is ShaderMaterial and _sait_s_effacer(matiere)
+
+
+func _prendre(maillage: MeshInstance3D) -> void:
+	var taille := (maillage.global_transform * maillage.get_aabb()).size
+	var lui := {"part": 0.0, "loin": 0.0, "entier": maxf(taille.x, maxf(taille.y, taille.z)) < Catalogue.reglage("decor_petit_m"),
+		"surfaces": [], "dessus": maillage.material_override}
+	if maillage.material_override != null:
+		var copie := _copie_qui_s_efface(maillage.material_override)
+		lui["surfaces"].append([-1, maillage.material_override, copie])
+		maillage.material_override = copie
+	else:
+		for surface in maillage.mesh.get_surface_count():
+			var avant := maillage.get_surface_override_material(surface)
+			var copie := _copie_qui_s_efface(maillage.get_active_material(surface))
+			lui["surfaces"].append([surface, avant, copie])
+			maillage.set_surface_override_material(surface, copie)
+	genants[maillage] = lui
+	var debug := get_node("/root/Debug")
+	debug.noter("camera", "s'efface, entre elle et le héros : %s (%s), en %s" % [
+		maillage.name, "en entier" if lui["entier"] else "un disque", debug.lieu(maillage.global_position)])
+
+
+func _rendre(maillage: MeshInstance3D) -> void:
+	var lui: Dictionary = genants[maillage]
+	genants.erase(maillage)
+	for surface: Array in lui["surfaces"]:
+		if surface[0] < 0:
+			maillage.material_override = lui["dessus"]
+		else:
+			maillage.set_surface_override_material(surface[0], surface[1])
+	get_node("/root/Debug").noter("camera", "revenu : %s" % maillage.name)
+
+
+# Une copie à lui, entière au départ : les autres dessins qui ont la même matière ne bougent pas.
+static func _copie_qui_s_efface(origine: Material) -> Material:
+	var copie: Material = origine.duplicate()
+	if copie is BaseMaterial3D:
+		copie.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	poser_bornes(copie, Vector2.ZERO)
+	return copie
 
 
 ## [param decor] ne bouchera plus la vue, lui non plus. Ses matières sont remplacées par
@@ -113,6 +302,9 @@ func _chercher() -> void:
 	for paquet: MultiMeshInstance3D in scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		_retenir(paquet.multimesh.mesh)
 	_regler()
+	for maillage: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		_ranger(maillage)
+	get_tree().node_added.connect(_arrive)
 
 
 func _est_un_arbre(noeud: Node) -> bool:

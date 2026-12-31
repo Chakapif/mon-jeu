@@ -4,7 +4,8 @@ extends Node3D
 ## =============================================================================
 ## Bâtie d'après « nef » de data/lieux_vivants/eglise_noire.json, dans le repère du lieu :
 ## la porte est sur le mur du devant (+Z), la lampe au bout de droite (+X). Tout le bois
-## est réuni en un seul dessin ; les poteaux en un autre, pour leurs ombres.
+## est réuni en un seul dessin, le plancher à part : ce qui passe entre la caméra et le héros
+## s'efface (fondu_arbres.gd), le sol jamais. Les poteaux en un autre, pour leurs ombres.
 ## Les poteaux sont dans le calque des arbres : la caméra les traverse, le regard non.
 
 const Calques := preload("res://scripts/calques.gd")
@@ -12,6 +13,7 @@ const BOIS := preload("res://assets/chateau_nord/bois_sans_uv.tres")
 const EPAIS := 0.3  # m : murs et plancher
 
 var _reuni := SurfaceTool.new()
+var _plancher := SurfaceTool.new()
 var _corps := StaticBody3D.new()
 var _poteaux := StaticBody3D.new()
 
@@ -26,7 +28,7 @@ func batir(f: Dictionary) -> void:
 	_poteaux.collision_layer = Calques.ARBRES
 	add_child(_corps)
 	add_child(_poteaux)
-	_boite(Vector3(0.0, -EPAIS / 2.0, 0.0), Vector3(long + EPAIS * 2.0, EPAIS, large + EPAIS * 2.0))
+	_boite(Vector3(0.0, -EPAIS / 2.0, 0.0), Vector3(long + EPAIS * 2.0, EPAIS, large + EPAIS * 2.0), Basis.IDENTITY, true, _plancher)
 	_boite(Vector3(0.0, haut / 2.0, -large / 2.0 - EPAIS / 2.0), Vector3(long + EPAIS * 2.0, haut, EPAIS))
 	for bout: float in [-1.0, 1.0]:
 		_boite(Vector3(bout * (long / 2.0 + EPAIS / 2.0), haut / 2.0, 0.0), Vector3(EPAIS, haut, large))
@@ -36,6 +38,7 @@ func batir(f: Dictionary) -> void:
 	for banc: Array in f["bancs"]:
 		_banc(Vector3(banc[0], 0.0, banc[1]), deg_to_rad(banc[2]), f["banc_m"])
 	_poser(_reuni, "Bois", false)
+	_poser(_plancher, "Plancher", false)
 	_piliers(f, haut)
 
 
@@ -88,7 +91,7 @@ func _porche(f: Dictionary, large: float) -> void:
 	if profond <= 0.0:
 		return
 	var z := large / 2.0 + EPAIS + profond / 2.0
-	_boite(Vector3(x, -EPAIS / 2.0, z), Vector3(l + EPAIS * 2.0, EPAIS, profond))
+	_boite(Vector3(x, -EPAIS / 2.0, z), Vector3(l + EPAIS * 2.0, EPAIS, profond), Basis.IDENTITY, true, _plancher)
 	_boite(Vector3(x, h + 0.1, z), Vector3(l + EPAIS * 2.0, 0.2, profond))
 	for cote: float in [-1.0, 1.0]:
 		_boite(Vector3(x + cote * (l + EPAIS) / 2.0, h / 2.0, z), Vector3(EPAIS, h, profond))
@@ -126,11 +129,11 @@ func _piliers(f: Dictionary, haut: float) -> void:
 	_poser(outil, "Piliers", true)
 
 
-func _boite(milieu: Vector3, taille: Vector3, tour := Basis.IDENTITY, arrete := true) -> void:
+func _boite(milieu: Vector3, taille: Vector3, tour := Basis.IDENTITY, arrete := true, outil: SurfaceTool = null) -> void:
 	var boite := BoxMesh.new()
 	boite.size = taille
 	var place := Transform3D(tour, milieu)
-	_reuni.append_from(boite, 0, place)
+	(outil if outil != null else _reuni).append_from(boite, 0, place)
 	if not arrete:
 		return
 	var forme := CollisionShape3D.new()
