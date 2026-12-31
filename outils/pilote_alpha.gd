@@ -906,16 +906,90 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			_joueur.global_position.x, _joueur.global_position.y, _joueur.global_position.z]
 	var cale := _noeud_au_script("histoire_acte1b/cale.gd")
 	if cale != null and cale.has_method("navire") and cle.ends_with("/cale"):
-		for i in 120:
-			var navire: Node = cale.navire()
-			if navire != null and navire.get("pont") != null:
-				_tricher("déplacement direct : posé sur le pont du navire fantôme, contre la trappe (comme le test)")
-				await _teleporter(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))
-				return "posé sur le pont du navire ; " + await _arracher_la_trappe(navire)
-			if navire == null:
-				break
-			await _attendre(1.0)
+		var navire = cale.navire()
+		if navire == null:
+			return ""
+		var a_pied := await _monter_a_bord(navire)
+		var pont = navire.get("pont")
+		if pont == null:
+			return a_pied
+		if not pont.porte(_joueur):
+			_tricher("déplacement direct : posé sur le pont du navire fantôme, contre la trappe (pas monté à pied)")
+			await _teleporter(pont.to_global(Vector3(-1.9, 5.7, -8.4)))
+			return a_pied + " ; posé sur le pont du navire ; " + await _arracher_la_trappe(navire)
+		return a_pied + " ; " + await _arracher_la_trappe(navire)
 	return ""
+
+
+## Le trajet du joueur jusqu'au pont du navire fantôme (le test de la quête 5, dans le repère
+## du navire : x vers la côte, z vers la proue) : dans l'eau jusqu'au pied du mât cassé, le
+## long du mât, l'escalier côté côte jusqu'au pont arrière, puis la trappe.
+const ROUTE_DU_MAT: Array[Vector3] = [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
+	Vector3(2.9, 0.0, 1.8), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, -4.5), Vector3(1.0, 0.0, -7.0)]
+
+
+## À pied : descendre à la grève au pied du phare (le chemin des ennemis), attendre le navire,
+## aller au-devant du pied du mât, puis le trajet, la touche avancer tenue, un saut s'il bute.
+## Ce qu'il a fait, en clair ; le héros à bord ou non, c'est à l'appelant de le voir.
+func _monter_a_bord(navire) -> String:
+	var couloir: Dictionary = navire.reglages["couloir"]
+	var debut := _temps
+	var attente := _au_sol(Vector3(float(couloir["cote_x"]) + 3.0, 0.0, _joueur.global_position.z + 8.0))
+	var marque := Node3D.new()
+	current_scene.add_child(marque)
+	while Vector2(attente.x - _joueur.global_position.x, attente.z - _joueur.global_position.z).length() > 2.5 \
+			and _temps - debut < 60.0 and not _fini_sur_mort and navire.get("pont") == null:
+		marque.global_position = _prochain_pas(attente)
+		await _aller_vers(marque, 1.0, 2.0, true)
+	marque.queue_free()
+	_noter("navire : à la grève en %s, %d s après le début de l'étape%s" % [_arrondi(_joueur.global_position), roundi(_temps - debut),
+		", le navire déjà là" if navire.get("pont") != null else ""])
+	while navire.get("pont") == null and _temps - debut < 300.0 and not _fini_sur_mort:
+		await _attendre(1.0)
+	var pont = navire.get("pont")
+	if pont == null:
+		return "navire pas venu en %d s" % roundi(_temps - debut)
+	var arrive := _temps
+	var sauts := 0
+	var fait := 0
+	for i in ROUTE_DU_MAT.size():
+		var point: Vector3 = ROUTE_DU_MAT[i]
+		var avant: Vector3 = pont.to_local(_joueur.global_position)
+		var immobile := 0.0
+		var t0 := _temps
+		var rate := false
+		_touche(KEY_W, true)
+		while not _fini_sur_mort and navire.get("pont") != null:
+			var but: Vector3 = pont.to_global(point)
+			var vers := but - _joueur.global_position
+			if Vector2(vers.x, vers.z).length() < 0.8:
+				break
+			_pivot.rotation.y = atan2(-vers.x, -vers.z)
+			_pivot.aligner_le_heros()
+			await physics_frame
+			_temps += 1.0 / 60.0
+			_tenir_la_vie()
+			var ici: Vector3 = pont.to_local(_joueur.global_position)
+			immobile = immobile + 1.0 / 60.0 if ici.distance_to(avant) < 0.01 else 0.0
+			avant = ici
+			if immobile > 0.6 and sauts < 6:
+				_noter("navire : bute vers le point %d (%s du navire), héros en %s (%s du navire) ; devant : %s ; il saute" % [i + 1, point,
+					_arrondi(_joueur.global_position), ici.snappedf(0.1), _obstacle_vers(but)])
+				await _appuyer(KEY_SPACE)
+				sauts += 1
+				immobile = 0.0
+			if _temps - t0 > (60.0 if i == 0 else 12.0):
+				_noter("navire : point %d (%s du navire) pas atteint en %d s, héros en %s (%s du navire) ; devant : %s" % [i + 1, point,
+					roundi(_temps - t0), _arrondi(_joueur.global_position), ici.snappedf(0.1), _obstacle_vers(but)])
+				rate = true
+				break
+		_touche(KEY_W, false)
+		if rate or _fini_sur_mort or navire.get("pont") == null:
+			break
+		fait = i + 1
+	var a_bord: bool = navire.get("pont") != null and navire.pont.porte(_joueur)
+	return "à pied : grève, puis %d point(s) sur %d du trajet par le mât cassé, %d saut(s), %s %d s après l'arrivée du navire" % [
+		fait, ROUTE_DU_MAT.size(), sauts, "à bord" if a_bord else "PAS à bord", roundi(_temps - arrive)]
 
 
 ## La trappe clouée du navire fantôme (navire/trappe_clouee.gd) : frapper d'abord les morts
