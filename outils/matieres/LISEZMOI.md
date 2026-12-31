@@ -63,6 +63,17 @@ Dans chaque fichier `.import` des images du modèle, puis réimporter :
 | `detect_3d/compress_to` | 0 |
 | `mipmaps/preserve_alpha_test_coverage` | true pour les cheveux et la fourrure, avec le seuil de la matière dans `mipmaps/alpha_test_threshold` |
 
+Pour les images **sorties d'un GLB**, un script fait tout, en BC7 (`compress/high_quality`, le format qui garde le mieux l'image) :
+
+```
+python3 -I outils/matieres/compresser_images.py lister     # ce qui manque, sans rien changer
+python3 -I outils/matieres/compresser_images.py regler     # écrit les .import
+godot --headless --path . -s res://outils/matieres/comparer_compression.gd -- sortie.tsv      # l'écart, image par image
+godot --path . --audio-driver Dummy -s res://outils/matieres/photo_compression.gd -- photos assets/x.glb   # de tout près
+```
+
+`scripts/test_images_comprimees.gd` rougit si un nouveau modèle arrive avec de grandes images sans compression.
+
 Mesuré sur un personnage (trois images de 2048, deux de 1024) : 57,3 Mo sans, 13,3 Mo avec. Aucune différence vue à 2 m.
 
 ## 4. Regarder dans le jeu

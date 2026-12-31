@@ -6,6 +6,8 @@ extends SceneTree
 ## quatre à huit fois plus de place dans la carte graphique. À régler dans Godot, onglet Importer :
 ## Compress > Mode : VRAM Compressed, et Normal Map : Enable pour une image de relief. Une palette
 ## (petits carrés de couleur) reste sans compression : elle s'ajoute à ACCEPTES.
+## Une image sortie d'un GLB arrive toujours sans compression : Godot ne corrige que dans l'éditeur. Un dossier
+## accepté ne l'excuse donc pas, seule l'image nommée en entier : outils/matieres/compresser_images.py la règle.
 ##   godot --headless --path . -s res://scripts/test_images_comprimees.gd
 
 const COTE := 512  # en dessous, il n'y a presque rien à gagner
@@ -16,7 +18,6 @@ const ACCEPTES := {
 	"res://assets/carte/": "la carte du monde, dessinée à plat à l'écran",
 	"res://assets/kaykit/": "à traiter à part",
 	"res://assets/effets/": "à traiter à part",
-	"res://assets/chateau_nord/objets/": "à traiter à part",
 	"res://assets/iles/": "à traiter à part",
 	"res://assets/icones/": "dessinées à plat à l'écran",
 	"res://assets/boss_final/foudre/fissures.webp": "où court le courant, et dans quel sens : des mesures lues par un effet, qui doivent rester exactes",
@@ -37,10 +38,12 @@ func _initialize() -> void:
 	var refusees: Array[String] = []
 	for image in _images("res://assets/"):
 		vues += 1
-		if ACCEPTES.keys().any(func(dossier: String) -> bool: return image.begins_with(dossier)):
-			continue
 		var reglages := ConfigFile.new()
-		if reglages.load(image + ".import") != OK or reglages.get_value("remap", "importer", "") != "texture" \
+		var lu := reglages.load(image + ".import") == OK
+		var d_un_modele := lu and reglages.has_section_key("remap", "generator_parameters")
+		if ACCEPTES.has(image) or not d_un_modele and ACCEPTES.keys().any(func(dossier: String) -> bool: return image.begins_with(dossier)):
+			continue
+		if not lu or reglages.get_value("remap", "importer", "") != "texture" \
 				or int(reglages.get_value("params", "compress/mode", 0)) != 0:
 			continue
 		var texture := load(image) as Texture2D
