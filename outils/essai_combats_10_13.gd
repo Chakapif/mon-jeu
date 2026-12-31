@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 (ou 10b) [acc=4]
 ##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
+##   … -- quete=16 phase=3 : la commande /phase 3 en plus, pour essayer un duel et sa plateforme
 ##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
 ## Il trouve des pannes ; il ne prouve jamais que la quête marche.
 ##
@@ -72,6 +73,7 @@ var _heros: CharacterBody3D
 var _erreurs := 0
 var _commit := ""
 var _charger_seulement := false
+var _phase := 0            # quêtes 16 et 17 : commencer à ce duel (commande /phase, déclarée)
 var _tenues := {}           # touches enfoncées par _touche
 var _joueur: CharacterBody3D:
 	get: return get_first_node_in_group("joueur") as CharacterBody3D
@@ -109,6 +111,8 @@ func _lancer() -> void:
 			_quete = mot.substr(6)
 		elif mot.begins_with("acc="):
 			_acc = maxi(1, int(mot.substr(4)))
+		elif mot.begins_with("phase="):
+			_phase = int(mot.substr(6))
 		elif mot == "charger":
 			_charger_seulement = true
 		elif mot.begins_with("commit="):
@@ -161,6 +165,8 @@ func _lancer() -> void:
 	_fabriquer(histoire.deroulement)
 	await _placer_les_points()  # avant /histoire : la 16 commence dans le combat, sans une seconde de calme
 	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
+	if _phase > 0:
+		_dire("commande : /phase %d (un essai plus court : les duels d'avant ne sont pas joués) : %s" % [_phase, Commandes.executer("/phase %d" % _phase)])
 	if not _quete in ["16", "17"]:  # là, le héros est déjà en plein combat, au-dessus du vide
 		await _attendre(2.0)
 	await _carte_prete()

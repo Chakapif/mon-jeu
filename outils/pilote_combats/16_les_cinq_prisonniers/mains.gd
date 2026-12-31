@@ -345,6 +345,14 @@ func _tourner(delta: float) -> void:
 	_glisser(Vector2(pixels, 0.0), _centre())
 
 
+## La main quitte la souris : plus de cap voulu, bouton droit lâché. Pour ce qui se conduit au
+## clavier : un cap gardé d'avant se battrait contre les touches.
+func lacher_la_souris() -> void:
+	_cap_voulu = INF
+	if _file.is_empty():
+		_lacher_le_droit()
+
+
 func _lacher_le_droit() -> void:
 	if not _droit_tenu:
 		return

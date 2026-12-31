@@ -68,6 +68,7 @@ func tout_relacher() -> void:
 
 
 func jouer(delta: float) -> void:
+	_mains.lacher_la_souris()  # dans le courant, Q et E tournent
 	_jouer(delta)
 	_mains.appliquer(TOUCHES)
 
