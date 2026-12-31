@@ -90,7 +90,11 @@ func _la_place(lieu: Node3D) -> void:
 # Le plancher au niveau du sol, et la pente d'un bout à l'autre pas trop forte ; les murs bloquent.
 func _le_sol_et_les_murs(lieu: Node3D) -> void:
 	await physics_frame
-	var piece: Node3D = lieu.decor.pieces[0]
+	var piece: StaticBody3D = lieu.decor.pieces[0]
+	# Le sol seul : la scierie ne doit pas passer pour lui.
+	var couche := piece.collision_layer
+	piece.collision_layer = 0
+	await physics_frame
 	var sols: Array[float] = []
 	for ici: Vector3 in [Vector3(0, 0, -10), Vector3(0, 0, 8), Vector3(-5, 0, 0), Vector3(5, 0, 0)]:
 		var y: Variant = lieu.sol(lieu.to_global(ici))
@@ -101,6 +105,8 @@ func _le_sol_et_les_murs(lieu: Node3D) -> void:
 		var pente: float = sols.max() - sols.min()
 		_verifier(pente < 1.5, "le sol sous elle ne descend que de %.1f m (le bas du scan va 2,5 m sous le plancher) : %s" % [pente, sols])
 		_verifier(absf(piece.global_position.y + 0.15 - lieu.sol(piece.global_position)) < 0.3, "plancher au ras du sol")
+	piece.collision_layer = couche
+	await physics_frame
 	var formes := piece.find_children("*", "CollisionShape3D", true, false)
 	var faces := 0
 	for forme: CollisionShape3D in formes:
