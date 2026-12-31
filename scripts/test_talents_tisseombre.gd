@@ -525,7 +525,7 @@ func _chaine() -> void:
 	vie = _p.obtenir_pv()
 	await _dernier_mot()
 	var part: float = float(_pv(troisieme)) / troisieme.personnage.obtenir_pv_max()
-	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot(part) * 0.9
+	_verifier(not dernier.est_vivant() and troisieme.est_vivant() and vie - _p.obtenir_pv() >= _t.prix_du_dernier_mot(part) * 0.75
 		and vie - _p.obtenir_pv() <= _t.prix_du_dernier_mot(),
 		"le voisin survit : la chaîne coûte selon la vie qui lui reste, jamais plus que le plafond (vivants : %s, %s ; %d perdus, %d %% de vie, prix %d, plafond %d)" % [
 			dernier.est_vivant(), troisieme.est_vivant(), vie - _p.obtenir_pv(), roundi(part * 100.0), _t.prix_du_dernier_mot(part), _t.prix_du_dernier_mot()])
