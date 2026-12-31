@@ -7,7 +7,7 @@ extends SceneTree
 ## à chaque image : deux textes à l'écran (un Label visible, pas transparent) dont les
 ## cadres se croisent, c'est un échec, avec leurs noms, leurs textes et l'heure.
 
-const DUREE_S := 25.0
+const DUREE_S := 45.0  # après l'ouverture de la carte
 const TAILLE_MIN := 18  # les titres et leurs sous-titres ; pas les petits chiffres
 const OPAQUE := 0.15
 
@@ -28,6 +28,8 @@ func _lancer() -> void:
 			_notes.append("%.1f s %s" % [Time.get_ticks_msec() / 1000.0, t]))
 	root.get_node("Joueur").reinitialiser()
 	change_scene_to_file("res://scenes/essai.tscn")
+	while current_scene == null or not current_scene.is_node_ready():
+		await process_frame
 	var debut := Time.get_ticks_msec()
 	var vus := {}  # paire -> première fois
 	var images := 0
