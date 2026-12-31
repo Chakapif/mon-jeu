@@ -1,7 +1,9 @@
 {
 	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,32 = 32 %.",
-	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. tete_part_du_corps : pour un corps sans os de tête, au-dessus de cette part de sa hauteur. tete_marge_m : un col ou une épaule si près devant la tête ne vole pas le coup. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps. portee_m : au-delà, la balle ne fait rien, et le viseur pâlit en donnant la distance (choix provisoire : 50 m, l'arc et les sorts du héros vont à 40 m au plus).",
+	"_fusil": "Les dégâts : voir « _degats ». part_de_l_attaque : contre un boss, une balle en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie (tete_boss contre un boss). tete_part_du_corps : pour un corps sans os de tête, au-dessus de cette part de sa hauteur. tete_marge_m : un col ou une épaule si près devant la tête ne vole pas le coup. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps. portee_m : au-delà, la balle ne fait rien, et le viseur pâlit en donnant la distance (choix provisoire : 50 m, l'arc et les sorts du héros vont à 40 m au plus).",
 	"_objets": "Ses objets, les deux fusils, rangés ici et non dans objets.json, qui n'en dit rien. Mêmes champs (catalogue.gd).",
+	"_degats": "Provisoire. Contre un ennemi ordinaire, une balle fait la vie d'un squelette de base (reference) au niveau du héros, divisée par balles_par_squelette de l'arme, fois marge ; tete multiplie. Contre un boss (groupes boss, boss_final, ou une vie réglée par tient_s), l'ancienne force : part_de_l_attaque de l'attaque, tete_boss à la tête. Au-delà de sans_perte_m, la balle perd jusqu'à au_bout (part) à portee_m ; plus loin, rien. recul_ennemi_m : l'ennemi touché recule d'autant, pas un boss.",
+	"degats": { "reference": "squelette_guerrier" },
 	"_deux_fusils": "Dite une fois, la première fois que le héros a les deux fusils.",
 	"deux_fusils": "Deux fusils : la molette passe de l'un à l'autre ; clic droit tenu, elle règle la lunette",
 	"objets": [
@@ -40,8 +42,9 @@
 	],
 	"fusil": {
 		"lunette_de": [2.0, 12.0],
-		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
-		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
+		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 200.0, "sans_perte_m": 100.0, "au_bout": 0.5,
+		"balles_par_squelette": 3, "marge": 1.02, "recul_ennemi_m": 0.25,
+		"part_de_l_attaque": 0.32, "tete": 3.0, "tete_boss": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0, "changement_s": 0.6,
 		"_modele": "L'arme à l'écran, bras compris (DJMaesen, CC-BY 4.0, assets/soldat/LICENSE.txt). Fait par outils/soldat_glb.py depuis la banque. Une seule animation : moments_s dit où s'y placer (secondes). viseur, bouche, ejection : dans le modèle, avant grandeur. hanche, oeil : où va son viseur, en mètres devant l'œil (x à droite, y en haut, z derrière). Choix provisoires : le tir est le petit mouvement du début ; bouche et ejection sont estimées.",
 		"modele": {
@@ -52,10 +55,11 @@
 	},
 	"_loin": "Fusil en main seulement. ennemis_de_plus_m : les ennemis sont chargés de tant de mètres plus loin (80 + 50 = 130 m, retirés à 145 m), actif_de_plus_m : éveillés aussi plus loin (50 + 80 = 130 m) ; on ne voit jamais un ennemi apparaître à moins de 100 m. poursuite_m : un ennemi touché le poursuit jusqu'à tant de mètres de son poste (50 ou 60 sinon). Choix provisoires.",
 	"loin": { "ennemis_de_plus_m": 50.0, "actif_de_plus_m": 80.0, "poursuite_m": 150.0 },
-	"_precision": "Le fusil de précision : la molette passe de la carabine à lui (pas à bord, où elle reste le zoom). Il ne dit que ce qui change de « fusil ». Un coup par appui (coup_par_coup), le verrou entre deux (entre_balles_s). Dégâts par seconde à peu près ceux de la rafale, recharges comprises : 30 × 0,32 en 5 s, contre 5 × 3,3 en 8,5 s. recul_fois : multiplie le recul. changement_s (dans fusil) : le geste, sans tirer. Tout est un choix provisoire.",
+	"_precision": "Le fusil de précision, un second objet : la molette passe de la carabine à lui s'il a les deux (clic droit tenu, elle règle la lunette). Il ne dit que ce qui change de « fusil ». Un coup par appui (coup_par_coup), le verrou entre deux (entre_balles_s), lent à recharger. Un squelette de base tombe d'une balle au corps (balles_par_squelette). recul_fois : multiplie le recul. Choix provisoires.",
 	"precision": {
-		"balles": 5, "entre_balles_s": 1.5, "recharge_s": 2.5, "portee_m": 100.0, "coup_par_coup": true,
-		"part_de_l_attaque": 3.3, "tete": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0, "lunette_de": [2.0, 12.0],
+		"balles": 5, "entre_balles_s": 1.5, "recharge_s": 3.5, "portee_m": 500.0, "sans_perte_m": 250.0, "coup_par_coup": true,
+		"balles_par_squelette": 1, "recul_ennemi_m": 0.9,
+		"part_de_l_attaque": 3.3, "tete": 2.5, "tete_boss": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0, "lunette_de": [2.0, 12.0],
 		"modele": {
 			"chemin": "res://assets/soldat/precision.glb", "grandeur": 0.0087, "tourne_deg": 180.0,
 			"viseur": [0.0, 17.846, 3.461], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21],

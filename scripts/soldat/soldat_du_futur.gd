@@ -1157,9 +1157,17 @@ func _blesser(ennemi: Node3D, point: Vector3, tete: bool, net: bool) -> void:
 	if "encaisse_debout" in ennemi:
 		ennemi.encaisse_debout = debout
 	get_node("/root/Debug").annoncer_coup(SORT_FUSIL)
-	var donnes := CoupDonne.porter(ennemi, roundi(attaque() * float(fiche["part_de_l_attaque"]) * (float(fiche["tete"]) if tete else 1.0)))
+	var metres := vue.global_position.distance_to(point)
+	var donnes := CoupDonne.porter(ennemi, degats_d_une_balle(ennemi, tete, metres))
 	if "encaisse_debout" in ennemi:
 		ennemi.encaisse_debout = false
+	# Il encaisse et recule d'un pas, un boss ne bouge pas.
+	var recul: float = fiche.get("recul_ennemi_m", 0.0)
+	if recul > 0.0 and not est_un_boss(ennemi) and ennemi.has_method("est_vivant") and ennemi.est_vivant():
+		var pousse := Controles.de(ennemi)
+		var sens := Vector3(point.x - vue.global_position.x, 0.0, point.z - vue.global_position.z).normalized()
+		if pousse != null and sens != Vector3.ZERO:
+			pousse.repousser(sens, recul, false)
 	_combat.coup_porte.emit(ennemi, donnes)
 	_montrer_l_impact(ennemi, point, tete)
 	_compter("touchees")
@@ -1176,6 +1184,47 @@ func _montrer_l_impact(ennemi: Node3D, point: Vector3, tete: bool) -> void:
 	var impact: Node = _joueur.get_node_or_null("Impact/ImpactDynamique")
 	if impact != null and ennemi.est_vivant():
 		impact.fremir(ennemi, sens)
+
+
+## Ce que fait une balle de l'arme en main. Un ennemi ordinaire : la vie d'un squelette de base au
+## niveau du héros, partagée en balles_par_squelette (marge comprise) ; un boss, la part de
+## l'attaque d'avant (part_de_l_attaque), pour que rien ne casse. La tête multiplie ; au-delà de
+## sans_perte_m, la balle perd jusqu'à au_bout à la portée.
+func degats_d_une_balle(ennemi: Node, tete: bool, metres: float) -> int:
+	var fiche: Dictionary = fiche_arme
+	var force: float
+	if est_un_boss(ennemi) or not fiche.has("balles_par_squelette"):
+		force = attaque() * float(fiche["part_de_l_attaque"]) * (float(fiche.get("tete_boss", fiche["tete"])) if tete else 1.0)
+	else:
+		force = vie_d_un_squelette() / float(fiche["balles_par_squelette"]) * float(fiche.get("marge", 1.0)) \
+			* (float(fiche["tete"]) if tete else 1.0)
+	return maxi(roundi(force * part_a_distance(metres)), 1)
+
+
+## 1 jusqu'à sans_perte_m, puis jusqu'à au_bout à la portée.
+func part_a_distance(metres: float) -> float:
+	var sans_perte: float = fiche_arme.get("sans_perte_m", portee_du_tir())
+	if metres <= sans_perte:
+		return 1.0
+	var bout: float = fiche_arme.get("au_bout", 1.0)
+	return lerpf(1.0, bout, clampf((metres - sans_perte) / maxf(portee_du_tir() - sans_perte, 0.01), 0.0, 1.0))
+
+
+## La vie d'un squelette de base (REFERENCE) au niveau du héros, comme ennemi.gd la fixe.
+func vie_d_un_squelette() -> float:
+	var fiche := Catalogue.obtenir_pnj(reglages["degats"]["reference"])
+	var vie := float(fiche.get("points_de_vie", 100))
+	var hausse: Vector2 = Styles.force_des_ennemis(_donnees, str(fiche.get("famille", "")))
+	return float(roundi(vie * hausse.x))
+
+
+## Les boss gardent l'ancienne force : groupes « boss », « boss_final », ou une vie réglée
+## sur le temps qu'ils tiennent (tient_s).
+func est_un_boss(ennemi: Node) -> bool:
+	if ennemi.is_in_group("boss") or ennemi.is_in_group("boss_final"):
+		return true
+	var donnees: Variant = ennemi.get("donnees")
+	return donnees is Dictionary and float((donnees as Dictionary).get("tient_s", 0.0)) > 0.0
 
 
 ## Un coup automatique à distance de ce héros : son niveau, son arme, ses potions, sans ses
