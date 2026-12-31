@@ -10,6 +10,11 @@ extends "res://scripts/metier_sur_place.gd"
 ##
 ## Un objet ou une porte sous la souris, un ennemi vivant, un corps à fouiller, un
 ## arbre ou un rocher tout proche passent avant. Réglages : data/metiers.json.
+##
+## L'invite et le clic suivent la même règle (a_depecer(), puis propose()) : l'invite n'est
+## que sur le corps qu'un clic droit bref dépècerait. Un corps qui ne se voit plus (sauf le
+## tas d'os d'un squelette) ou fait de pierre (« sans_peau ») ne propose rien. Un clic sur
+## une invite affichée qui ne fait rien écrit toujours pourquoi au journal.
 
 const GesteTravail := preload("res://scripts/geste_travail.gd")
 const PanneauChoix := preload("res://scripts/panneau_choix_os.gd")
@@ -36,6 +41,8 @@ var _comment := ""        # comment il est mort, pour le journal
 var _choix: Control       # la question posée, null sinon
 var _lieu := ""
 var _attente := 0.0
+var _propose: Node3D       # le corps qui porte l'invite, null s'il n'y en a pas
+var _signes: Array = []    # les corps où l'équarrisseur a posé son signe
 
 
 func _init() -> void:
@@ -103,7 +110,56 @@ func a_depecer(corps) -> bool:
 	return is_instance_valid(corps) and corps.is_inside_tree() and not corps.is_queued_for_deletion() \
 		and corps.has_method("est_vivant") and not corps.est_vivant() and corps.get("butin") is Dictionary \
 		and corps.butin.is_empty() and corps.get("donnees") is Dictionary and not corps.has_meta(DEPECE) \
-		and corps.donnees.get("famille", "") not in reglages["sans_os"] and not corps.is_in_group("hors_carte")
+		and corps.donnees.get("famille", "") not in reglages["sans_os"] and not corps.is_in_group("hors_carte") \
+		and a_une_peau(corps) and se_voit(corps)
+
+
+## La pierre n'a pas de peau (« sans_peau » de metiers.json).
+func a_une_peau(corps: Node3D) -> bool:
+	var pierre: Dictionary = reglages.get("sans_peau", {})
+	return str(corps.get("id_pnj")) not in pierre.get("id", []) \
+		and corps.donnees.get("famille", "") not in pierre.get("familles", [])
+
+
+## Son corps se voit, ou c'est un squelette parti en éclats dont le tas d'os reste.
+func se_voit(corps: Node3D) -> bool:
+	if not corps.is_visible_in_tree():
+		return false
+	var modele = corps.get("modele_racine")
+	if not modele is Node3D or not is_instance_valid(modele) or (modele as Node3D).is_visible_in_tree():
+		return true
+	return corps.has_method("_vole_en_eclats") and corps._vole_en_eclats()
+
+
+## Pourquoi ce corps ne se dépèce pas ; "" s'il se dépèce. Pour le journal.
+func pourquoi_pas(corps) -> String:
+	if not is_instance_valid(corps) or not corps.is_inside_tree() or corps.is_queued_for_deletion():
+		return "le corps a disparu"
+	if corps.has_method("est_vivant") and corps.est_vivant():
+		return "il est vivant"
+	if corps.get("butin") is Dictionary and not corps.butin.is_empty():
+		return "à fouiller d'abord"
+	if corps.has_meta(DEPECE):
+		return "déjà dépecé"
+	if not corps.get("donnees") is Dictionary or corps.donnees.get("famille", "") in reglages["sans_os"] \
+			or not a_une_peau(corps):
+		return "rien à dépecer sur %s" % str(corps.get("id_pnj"))
+	if corps.is_in_group("hors_carte"):
+		return "un corps du combat final"
+	if not se_voit(corps):
+		return "son corps ne se voit plus"
+	if not a_portee(corps):
+		return "trop loin (%.1f m)" % corps.distance_bord(_joueur.global_position)
+	if au_travail():
+		return "déjà au travail"
+	if not _donnees.personnage.est_vivant():
+		return "le héros est mort"
+	return ""
+
+
+## Le corps qui porte l'invite : celui qu'un clic droit bref dépècerait. null : aucun.
+func propose() -> Node3D:
+	return _propose if a_depecer(_propose) and a_portee(_propose) and not au_travail() else null
 
 
 # Fouillé ou non, tant qu'il n'est pas dépecé.
@@ -132,10 +188,15 @@ func _process(delta: float) -> void:
 func _montrer_les_signes() -> void:
 	var proche: Node3D = null
 	_corps_proches = _corps_proches.filter(a_depecer)
+	for corps in _signes:  # il a disparu, ou n'a plus rien à donner : plus d'invite
+		if is_instance_valid(corps) and corps not in _corps_proches and corps != _corps and corps.has_node("SigneButin"):
+			SigneButin.retirer(corps)
+	_signes = _corps_proches.duplicate()
 	for corps: Node3D in _corps_proches:
 		if a_portee(corps) and (proche == null
 				or corps.distance_bord(_joueur.global_position) < proche.distance_bord(_joueur.global_position)):
 			proche = corps
+	_propose = proche
 	for corps: Node3D in _corps_proches:
 		if corps == _corps:
 			continue
@@ -147,8 +208,14 @@ func _montrer_les_signes() -> void:
 		SigneButin.montrer_portee(corps, corps == proche and not au_travail())
 
 
-## Le corps à dépecer le plus proche du curseur, à portée, ou null.
+## Le corps à dépecer le plus proche du curseur, à portée ; sinon celui qui porte
+## l'invite, que le clic droit bref dépèce comme elle le dit ; ou null.
 func corps_sous(point: Vector2) -> Node3D:
+	var vise := _corps_vise(point)
+	return vise if vise != null else propose()
+
+
+func _corps_vise(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	var meilleur: Node3D = null
 	var ecart := float(reglages["rayon_clic_pixels"])
@@ -167,11 +234,34 @@ func corps_sous(point: Vector2) -> Node3D:
 
 # Avec le système « clic_ce_qui_est_vise », butin_joueur.gd dit à qui revient le clic.
 func _sur_clic(point: Vector2) -> void:
-	if au_travail() or _pris_par_un_autre(point):
+	if au_travail():
+		return
+	var affiche: Node3D = _propose if is_instance_valid(_propose) else null  # l'invite à l'écran
+	if _pris_par_un_autre(point):
+		if affiche != null:
+			var raison := pourquoi_pas(affiche)
+			_noter_le_clic(affiche, raison if raison != "" else "le clic va d'abord à %s" % _ce_qui_prend(point))
 		return
 	var corps := corps_sous(point)
-	if corps != null:
-		depecer(corps)
+	if corps == null:
+		if affiche != null:
+			_noter_le_clic(affiche, pourquoi_pas(affiche) if pourquoi_pas(affiche) != "" else "pas sous le curseur")
+	elif not depecer(corps):
+		_noter_le_clic(corps, pourquoi_pas(corps) if pourquoi_pas(corps) != "" else "sac plein")
+
+
+# Un clic droit sur une invite affichée qui ne fait rien : le journal dit pourquoi.
+func _noter_le_clic(corps: Node3D, pourquoi: String) -> void:
+	get_node("/root/Debug").noter("metier", "clic droit sans dépeçage : %s, %s" % [
+		get_node("/root/Debug").id_et_lieu(corps) if is_instance_valid(corps) else "?", pourquoi])
+
+
+func _ce_qui_prend(point: Vector2) -> String:
+	if Catalogue.systeme_actif(_messages.SYSTEME_VISE):
+		return {_messages.Vise.PERSONNAGE: "un personnage", _messages.Vise.OBJET: "un objet ou une porte",
+			_messages.Vise.ARBRE: "un arbre ou un rocher", _messages.Vise.ENNEMI: "un ennemi vivant",
+			_messages.Vise.CORPS: "un corps à fouiller"}.get(_messages.premier_sous(point), "autre chose")
+	return "autre chose sous le curseur"
 
 
 func _pris_par_un_autre(point: Vector2) -> bool:

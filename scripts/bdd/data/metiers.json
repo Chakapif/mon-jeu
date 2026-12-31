@@ -12,6 +12,8 @@
 		"os_longs_en_plus": 2,
 		"unique": {"matiere": "moelle_noire", "quantite": 1, "familles": ["gardien", "dragon"], "rangs": ["boss"], "groupes": ["dragons_volants"]},
 		"sans_os": ["mannequin"],
+		"_sans_peau": "CHOIX PROVISOIRE : la pierre n'a pas de peau. Ces ennemis (« id ») ou ces familles ne se dépècent pas, et rien ne le propose ; les bêtes et les morts, oui.",
+		"sans_peau": {"id": ["gardien_orages"], "familles": ["infernal"]},
 		"portee_m": 3.5,
 		"distance_m": 0.9,
 		"corps_reste_s": 20.0,
