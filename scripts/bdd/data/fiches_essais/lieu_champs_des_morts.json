@@ -1,0 +1,21 @@
+{
+	"id": "lieu_champs_des_morts",
+	"nom": "Les champs des morts",
+	"description": "Les squelettes ne campent plus : là où ils attendaient, de vieux champs de bataille, des armes rouillées plantées, des boucliers tombés, des os, des tombes ouvertes. Ils dorment sous terre et se relèvent du sol quand on approche. On ne les vise que debout. Le grand est sur le chemin du tumulus, un autre à l'orée du bois (quête 1), quatre petits ailleurs.",
+	"ou": "Au bord du sentier qui mène au tumulus ; et à l'orée du bois, là où la quête 1 envoie.",
+	"lieu": [-94, 2.0, -20],
+	"comment": "Marcher vers le champ : les deux morts se relèvent à une dizaine de mètres, puis se battent comme avant.",
+	"trace": "\\[lieu\\] champ_des_morts : .* se relève du sol",
+	"reglages": [
+		{"nom": "où il est (m)", "fichier": "scripts/bdd/data/lieux_vivants/champ_des_morts.json", "cle": "x"},
+		{"nom": "à quelle distance ils se relèvent, en plus de leur vue (m)", "fichier": "scripts/bdd/data/lieux_vivants/champ_des_morts.json", "cle": "avance_m"},
+		{"nom": "le temps de sortir du sol (s)", "fichier": "scripts/bdd/data/lieux_vivants/champ_des_morts.json", "cle": "sortie_s"},
+		{"nom": "les armes, les os et leur place", "fichier": "scripts/bdd/data/lieux_vivants/champ_des_morts.json", "cle": "pieces"}
+	],
+	"etat": "jouable",
+	"issue": 539,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_champs_des_morts » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les places sont dans scripts/bdd/data/lieux_vivants/champ_des_morts.json et champ_de_l_oree.json.",
+	"noeud": "",
+	"systeme": "lieu_champs_des_morts",
+	"f1": "decor/aller"
+}

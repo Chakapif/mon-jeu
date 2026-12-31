@@ -1,0 +1,161 @@
+{
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées ; vu_m : au-delà, on ne les dessine plus ; details : 1, autant que les autres modèles, 0,3, moins dès qu'on s'éloigne. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"nom": "La croisée des épées",
+	"systeme": "lieu_champs_des_morts",
+	"_place": "Groupe 1 (postes 0 et 1) : des épées plantées, rien d'autre ou presque.",
+	"x": -42.0,
+	"z": 26.0,
+	"cap_deg": 0.0,
+	"rayon_m": 8.0,
+	"arrivee_m": [
+		0.0,
+		0.0,
+		24.0
+	],
+	"depart": "dort",
+	"etapes": {
+		"dort": {}
+	},
+	"cherche_toutes_les_s": 0.1,
+	"avance_m": 6.0,
+	"sous_terre_m": 2.0,
+	"sortie_s": 1.6,
+	"son": "porte_ouvre",
+	"clairiere_m": 1.5,
+	"usees": [
+		"epee",
+		"epee_deux_mains",
+		"hache",
+		"lance",
+		"bouclier_rond",
+		"ecu"
+	],
+	"vu_m": 55.0,
+	"details": 0.3,
+	"modeles": {
+		"crane": {
+			"fichier": "res://assets/chateau_nord/objets/crane.glb"
+		},
+		"epee": {
+			"fichier": "res://assets/armes_heros/epee.glb"
+		},
+		"epee_deux_mains": {
+			"fichier": "res://assets/armes_heros/epee_deux_mains.glb"
+		}
+	},
+	"pieces": [
+		{
+			"modele": "epee",
+			"x": -5.8,
+			"z": 1.8,
+			"tour_deg": 333,
+			"penche_deg": [
+				179,
+				0
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -3.1,
+			"z": -1.9,
+			"tour_deg": 184,
+			"penche_deg": [
+				184,
+				8
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 3.7,
+			"z": 2.5,
+			"tour_deg": 33,
+			"penche_deg": [
+				189,
+				5
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 7.7,
+			"z": 2.1,
+			"tour_deg": 347,
+			"penche_deg": [
+				184,
+				3
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 1.5,
+			"z": 3.8,
+			"tour_deg": 11,
+			"penche_deg": [
+				179,
+				-2
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 3.2,
+			"z": -4.9,
+			"tour_deg": 231,
+			"penche_deg": [
+				180,
+				5
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": -4.2,
+			"z": 1.1,
+			"tour_deg": 359,
+			"penche_deg": [
+				194,
+				10
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee_deux_mains",
+			"x": -1.2,
+			"z": -4.4,
+			"tour_deg": 83,
+			"penche_deg": [
+				174,
+				-12
+			],
+			"enfonce": -1.9
+		},
+		{
+			"modele": "crane",
+			"x": 0.5,
+			"z": -5.1,
+			"tour_deg": 305,
+			"penche_deg": [
+				-5,
+				18
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		},
+		{
+			"modele": "crane",
+			"x": 1.9,
+			"z": 7.4,
+			"tour_deg": 169,
+			"penche_deg": [
+				19,
+				-4
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		}
+	],
+	"tombes": []
+}

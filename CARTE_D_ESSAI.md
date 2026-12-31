@@ -129,6 +129,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | /kill tue vraiment, boss compris | jouable |
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
+| Les champs des morts | jouable |
 | L'église noire | jouable |
 | Les feux d'alarme | jouable |
 | La tombe du géant | jouable |
@@ -2257,6 +2258,23 @@ Les sons et les effets du combat sont lus sur le disque juste après l'ouverture
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lecture_d_avance" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Les champs des morts
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Les squelettes ne campent plus : là où ils attendaient, de vieux champs de bataille, des armes rouillées plantées, des boucliers tombés, des os, des tombes ouvertes. Ils dorment sous terre et se relèvent du sol quand on approche. On ne les vise que debout. Le grand est sur le chemin du tumulus, un autre à l'orée du bois (quête 1), quatre petits ailleurs.
+
+- **Où** : Au bord du sentier qui mène au tumulus ; et à l'orée du bois, là où la quête 1 envoie.
+- **Comment l'essayer** : Marcher vers le champ : les deux morts se relèvent à une dizaine de mètres, puis se battent comme avant.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_champs_des_morts » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les places sont dans scripts/bdd/data/lieux_vivants/champ_des_morts.json et champ_de_l_oree.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est (m) | -114 | -114 | `scripts/bdd/data/lieux_vivants/champ_des_morts.json` |
+| à quelle distance ils se relèvent, en plus de leur vue (m) | 6 | 6 | `scripts/bdd/data/lieux_vivants/champ_des_morts.json` |
+| le temps de sortir du sol (s) | 1.6 | 1.6 | `scripts/bdd/data/lieux_vivants/champ_des_morts.json` |
+| les armes, les os et leur place | [{ "modele": "epee", "x": 3.1, "z": 21.4, "tour_deg": 45.0, "penche_deg": [186.0, -12.0], "enfonce": -0.95 }, { "modele": "epee", "x": 0.4, "z": 22.0, "tour_deg": 75.0, "penche_deg": [184.0, -1.0], "enfonce": -0.95 }, { "modele": "epee", "x": -15.0, "z": 4.5, "tour_deg": 69.0, "penche_deg": [189.0, … (la suite dans le fichier) | [{ "modele": "epee", "x": 3.1, "z": 21.4, "tour_deg": 45.0, "penche_deg": [186.0, -12.0], "enfonce": -0.95 }, { "modele": "epee", "x": 0.4, "z": 22.0, "tour_deg": 75.0, "penche_deg": [184.0, -1.0], "enfonce": -0.95 }, { "modele": "epee", "x": -15.0, "z": 4.5, "tour_deg": 69.0, "penche_deg": [189.0, … (la suite dans le fichier) | `scripts/bdd/data/lieux_vivants/champ_des_morts.json` |
 
 ## L'église noire
 

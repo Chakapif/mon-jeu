@@ -1,0 +1,212 @@
+{
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées ; vu_m : au-delà, on ne les dessine plus ; details : 1, autant que les autres modèles, 0,3, moins dès qu'on s'éloigne. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"nom": "Le pré aux lances",
+	"systeme": "lieu_champs_des_morts",
+	"_place": "Groupe 6 (postes 9 à 11), à 18 m du sentier : des lances plantées de biais, des haches tombées.",
+	"x": -68.0,
+	"z": 94.0,
+	"cap_deg": 0.0,
+	"rayon_m": 8.0,
+	"arrivee_m": [
+		0.0,
+		0.0,
+		24.0
+	],
+	"depart": "dort",
+	"etapes": {
+		"dort": {}
+	},
+	"cherche_toutes_les_s": 0.1,
+	"avance_m": 6.0,
+	"sous_terre_m": 2.0,
+	"sortie_s": 1.6,
+	"son": "porte_ouvre",
+	"clairiere_m": 1.5,
+	"usees": [
+		"epee",
+		"epee_deux_mains",
+		"hache",
+		"lance",
+		"bouclier_rond",
+		"ecu"
+	],
+	"vu_m": 55.0,
+	"details": 0.3,
+	"modeles": {
+		"hache": {
+			"fichier": "res://assets/armes_heros/hache.glb"
+		},
+		"lance": {
+			"fichier": "res://assets/armes_heros/lance.glb"
+		},
+		"tas_d_os": {
+			"fichier": "res://assets/metiers/tas_d_os.glb"
+		}
+	},
+	"pieces": [
+		{
+			"modele": "lance",
+			"x": -6.4,
+			"z": 1.0,
+			"tour_deg": 240,
+			"penche_deg": [
+				-24,
+				8
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -5.6,
+			"z": -5.6,
+			"tour_deg": 132,
+			"penche_deg": [
+				33,
+				-7
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -1.8,
+			"z": -4.4,
+			"tour_deg": 146,
+			"penche_deg": [
+				-18,
+				-7
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": 5.0,
+			"z": -2.9,
+			"tour_deg": 33,
+			"penche_deg": [
+				34,
+				-6
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -2.8,
+			"z": 1.4,
+			"tour_deg": 113,
+			"penche_deg": [
+				-35,
+				6
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -5.4,
+			"z": -2.0,
+			"tour_deg": 30,
+			"penche_deg": [
+				29,
+				0
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -4.6,
+			"z": -3.8,
+			"tour_deg": 231,
+			"penche_deg": [
+				-34,
+				8
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": -4.4,
+			"z": 5.1,
+			"tour_deg": 243,
+			"penche_deg": [
+				-22,
+				-3
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "lance",
+			"x": 0.3,
+			"z": -3.5,
+			"tour_deg": 137,
+			"penche_deg": [
+				19,
+				-8
+			],
+			"enfonce": -0.9
+		},
+		{
+			"modele": "hache",
+			"x": 1.8,
+			"z": 6.0,
+			"tour_deg": 271,
+			"penche_deg": [
+				59,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "hache",
+			"x": 3.8,
+			"z": 2.0,
+			"tour_deg": 156,
+			"penche_deg": [
+				65,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "hache",
+			"x": -4.9,
+			"z": -0.4,
+			"tour_deg": 122,
+			"penche_deg": [
+				64,
+				0
+			],
+			"enfonce": 0.05
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -2.4,
+			"z": -7.0,
+			"tour_deg": 86,
+			"enfonce": 0.14,
+			"echelle": 0.93
+		},
+		{
+			"modele": "tas_d_os",
+			"x": -3.4,
+			"z": -1.1,
+			"tour_deg": 276,
+			"enfonce": 0.07,
+			"echelle": 1.0
+		},
+		{
+			"modele": "tas_d_os",
+			"x": 0.9,
+			"z": 4.2,
+			"tour_deg": 334,
+			"enfonce": 0.13,
+			"echelle": 1.03
+		}
+	],
+	"tombes": [
+		[
+			0.0,
+			2.9,
+			1.14,
+			0.38
+		]
+	]
+}
