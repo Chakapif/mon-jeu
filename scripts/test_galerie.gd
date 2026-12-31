@@ -125,6 +125,7 @@ func _lancer() -> void:
 	_faux.sujets[3]["candidats"][0]["modele"] = null
 	process_frame.connect(_faux.servir)
 	_poser_le_monde()
+	process_frame.connect(_au_pas_du_reseau)
 	await _attendre(0.3)
 	await _aller()
 	await _le_montreur()
@@ -135,6 +136,7 @@ func _lancer() -> void:
 	await _les_lumieres()
 	await _revenir()
 	await _partir_en_plein_chargement()
+	process_frame.disconnect(_au_pas_du_reseau)
 	process_frame.disconnect(_faux.servir)
 	_faux.arreter()
 	_monde.free()
@@ -186,6 +188,13 @@ func _jusqu_a(condition: Callable, limite_s := 30.0) -> bool:
 	while not condition.call() and Time.get_ticks_msec() < fin:
 		await process_frame
 	return condition.call()
+
+
+# liaison.gd compte son attente en temps du jeu, et --fixed-fps passe trente secondes de jeu en
+# une seule : il renonçait avant la fin du transfert. Tant qu'il demande, une image dure son temps.
+func _au_pas_du_reseau() -> void:
+	if _expo.liaison.get_child_count() > 0:
+		OS.delay_msec(roundi(PAS * 1000.0))
 
 
 func _partie(nom: String) -> void:
