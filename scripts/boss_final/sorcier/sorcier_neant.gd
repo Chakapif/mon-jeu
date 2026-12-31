@@ -858,7 +858,8 @@ func reprendre_les_grands(vus: Array) -> void:
 	for i in grands.size():
 		if not grands[i] in vus:
 			_rang_grand = i
-			noter("reprise du duel : son prochain grand sort est %s, pas encore vu" % grands[i])
+			if i > 0:
+				noter("reprise du duel : son prochain grand sort est %s, pas encore vu" % grands[i])
 			return
 
 
