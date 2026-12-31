@@ -192,9 +192,9 @@ func _chargees() -> Dictionary:
 
 
 func _lance_allumee() -> Node3D:
-	for lance: Node3D in _chargees():
+	for lance: Variant in _chargees():
 		if is_instance_valid(lance) and lance.libre() and lance.prenable:
-			return lance
+			return lance as Node3D
 	return null
 
 

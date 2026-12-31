@@ -112,11 +112,18 @@ func _se_preparer(p) -> void:
 	var pied: Vector3 = _phare.to_global(_le_pied_de_derriere())
 	p._noter("phare, sommet : %s le pied de la rampe en %d s ; il nettoie à %d m de là" % ["devant" if _pied_atteint else "PAS devant",
 		roundi(p._temps - depuis), roundi(NETTOIE_M)])
+	if p.has_method("_manger_s_il_faut"):
+		await p._manger_s_il_faut()  # rien d'éveillé tout près, et la vie basse : il mange d'abord
 	depuis = p._temps
 	var abattus := 0
 	while heros_vivant(p) and p._temps - depuis < NETTOIE_S:
 		battement(p, "phare, il nettoie le pied de la rampe, %d abattus" % abattus)
-		if vivant(cible) and not sans_effet(p):
+		if vivant(cible) and _a_plat(p._joueur.global_position - pied).length() > NETTOIE_M + 10.0:
+			_laisses[cible] = true  # il fuit : il ne le suit pas loin du phare
+			p._noter("combat : « %s » laissé, il l'aurait suivi à plus de %d m du pied de la rampe" % [_nom(cible), roundi(NETTOIE_M + 10.0)])
+			lacher(p)
+			cible = null
+		elif vivant(cible) and not sans_effet(p):
 			rester = false
 			frapper(p)
 		else:
