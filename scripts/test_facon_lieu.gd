@@ -6,7 +6,7 @@ extends SceneTree
 ## Carte d'essai : /facon seul et une façon inconnue donnent la liste en une phrase, sans le
 ## fusil tant que le héros ne l'a pas eu ; /style y mène à /facon. « /lieu orage orage » passe
 ## comme « /lieu orages orage ». Du grand siège, « /lieu base » (le château) ouvre la carte d'essai, puis
-## y va. N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
+## y va ; arrivé dans un monde, il repart vers un autre sans revenir. N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -79,6 +79,7 @@ func _lancer() -> void:
 	_tester_les_facons()
 	_tester_style()
 	_tester_l_etape()
+	await _tester_d_un_monde_a_l_autre()
 	await _tester_d_une_autre_carte()
 	_auto.actif = false
 	_nettoyer()
@@ -124,6 +125,32 @@ func _tester_l_etape() -> void:
 	_verifier("étape « calme »" in dit, "/lieu cercle calme : %s" % dit)
 	dit = Commandes.executer("/lieu orages calme")
 	_verifier("étape « calme »" in dit, "et toujours par son id : %s" % dit)
+
+
+func _attendre_le_monde(passage: Node, nom: String) -> void:
+	for i in 60 * 10:
+		await physics_frame
+		if passage.nom == nom and not passage._en_route:
+			break
+	await _pas(10)
+
+
+func _tester_d_un_monde_a_l_autre() -> void:
+	print("\n-- Arrivé dans un monde, il repart vers un autre --")
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	var depart := heros.global_position
+	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(heros)
+	var chat := get_first_node_in_group("terminal")
+	chat.lancer("/monde arene_vide", "test")
+	await _attendre_le_monde(passage, "arene_vide")
+	_verifier(passage.nom == "arene_vide", "dans l'arène à la dérive")
+	var dit: String = chat.lancer("/lieu clairiere", "test")
+	await _attendre_le_monde(passage, "clairiere")
+	_verifier(passage.nom == "clairiere" and not "déjà en voyage" in dit, "de là, /lieu clairiere y va tout droit : %s" % dit)
+	passage.revenir(heros)
+	await _attendre_le_monde(passage, "")
+	_verifier(passage.nom == "" and heros.global_position.distance_to(depart) < 3.0,
+		"le retour ramène là d'où il était parti de la carte (à %.1f m)" % heros.global_position.distance_to(depart))
 
 
 func _tester_d_une_autre_carte() -> void:
