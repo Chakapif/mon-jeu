@@ -576,6 +576,10 @@ func _glisser(de: Control, vers) -> void:
 func _clic(sur: Control, bouton: MouseButton) -> void:
 	var ou := _point(sur)
 	_bouger(ou, 0)
+	# Une image entre le geste et l'appui, comme une vraie main : l'info-bulle d'avant s'en va
+	# à la fin de l'image, et avalerait un clic donné dans la même.
+	await process_frame
+	await process_frame
 	_bouton(ou, true, bouton)
 	_bouton(ou, false, bouton)
 	await _images()
