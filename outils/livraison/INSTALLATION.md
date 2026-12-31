@@ -54,8 +54,12 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 Notre Discord : @DISCORD@
 
 - **« problèmes »** : une panne, un blocage, quelque chose de bizarre. Écris ce que tu faisais.
-- **« dossiers-de-test »** : si tu testes le jeu pour nous, dépose là l'archive de ta partie. Le jeu ne l'envoie
-  jamais tout seul.
+- **« dossiers-de-test »** : si tu testes le jeu pour nous, dépose là l'archive de ta partie.
+
+**L'archive** : quand tu quittes le jeu, il en prépare une et te montre où elle est, dans « Documents », dossier
+`@FICHIER@-dossiers-de-test`. Elle contient les journaux de ta partie, tes captures, tes messages de l'onglet 1 du
+chat, la version du jeu et une description de ton ordinateur ; ton nom de compte et tes dossiers en sont retirés.
+Rien ne part tout seul : tu peux l'ouvrir, la lire, puis glisser le fichier `.zip` dans le salon.
 
 ## Si ça ne marche pas
 
