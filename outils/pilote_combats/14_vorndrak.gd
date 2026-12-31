@@ -32,6 +32,7 @@ const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 const RIVE := Vector3(60.0, 0.0, -104.0)   # « lieu » des deux étapes
 const PRE := Vector3(48.0, 0.0, -98.0)     # la place dégagée, à l'écart de l'escalier des îles
 const A_TERRE := Vector3(20.0, 3.0, -62.0)  # la prairie, au sud des îles : rien au-dessus (047096, 047389)
+const REGARDE_MAX_S := 8.0
 const REACTION := 0.35
 const MARGE := 0.9
 const PARADE_S := 0.2          # l'or plein dure 0,35 s (runes_boss.json, « fenetre_s »)
@@ -52,6 +53,8 @@ var _montee
 var _treize                    # le module de la 13, tant que Cethiel est en vie
 var _mains_iles
 var _portes = null
+var _droit := false          # le clic droit tenu, pour la visée
+var _vue_a := -10.0
 var _cle := ""
 var _temps := 0.0
 var _depart := 0.0
@@ -105,7 +108,11 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_treize = null
 	_echec = ""
 	var horloge := [_temps]
-	if _dragon_la() != null:
+	if _cle.ends_with("/longue_vue"):
+		_mains_iles = MainsDesIles.new(pilote)  # la visée lit le bouton tenu par Input : ces mains-là passent par lui
+		_droit = false
+		_vue_a = -10.0
+	elif _dragon_la() != null:
 		pass  # on ne mange pas sous ses piqués : il court dès la première image
 	elif _cle.ends_with("/vorndrak"):
 		await _vivres.avant_le_combat(horloge)
@@ -131,6 +138,9 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 			return false
 		_portes._mains.livrer()
 		return true
+	if _cle.ends_with("/longue_vue") and _temps - _depart < REGARDE_MAX_S:
+		_regarder()
+		return true
 	if _cle.ends_with("/vorndrak"):
 		_une_image()
 	elif _dragon_la() != null:
@@ -152,6 +162,8 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		_noter("étape %s %s en %d s, vie au plus bas %d %%" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"]])
 		_portes = null
 		return
+	if _cle.ends_with("/longue_vue") and _mains_iles != null and _vivant():
+		await _ranger_la_longue_vue()
 	if _mains_iles != null:
 		_mains_iles.lacher_tout()
 	if _cle.ends_with("/vorndrak"):
@@ -164,6 +176,50 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 	_noter("étape %s %s en %d s : %d vols, %d s en l'air, Vorndrak à %d %% au plus bas, héros à %d %% au plus bas, %d coups reçus%s" % [_cle,
 		"finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], _vols, bilan["en_l_air_s"], bilan["vie_vorndrak"],
 		bilan["vie_au_plus_bas"], _coups, " ; " + _echec if _echec != "" else ""])
+
+
+# La longue-vue (V), puis le clic droit tenu : la visée s'ouvre, le jeu est en pause, et l'étape passe.
+# D'où qu'il soit : attendre au bord du lac sous Vorndrak et un gardien descendu l'a tué (048670). Avant
+# le 31 décembre au soir, l'étape passait seule ; au bout de REGARDE_MAX_S, il fait comme avant.
+func _regarder() -> void:
+	_mains_iles.tic(1.0 / 60.0)
+	var en_main: bool = _arbre.root.get_node("Joueur").longue_vue_en_main
+	var milieu: Vector2 = _mains_iles._centre()
+	if not en_main:
+		if _droit:
+			_droit = false
+			_mains_iles._bouton(MOUSE_BUTTON_RIGHT, false, milieu)
+		if _temps - _vue_a > 0.7:
+			_vue_a = _temps
+			_mains_iles.appuyer("longue_vue")
+	elif not _droit:
+		if _temps - _vue_a > 0.15:
+			_droit = true
+			_vue_a = _temps
+			_mains_iles._bouton(MOUSE_BUTTON_RIGHT, true, milieu)
+	elif _temps - _vue_a > 1.5:  # pas ouverte : il relâche et recommence
+		_droit = false
+		_vue_a = _temps
+		_mains_iles._bouton(MOUSE_BUTTON_RIGHT, false, milieu)
+	_mains_iles.livrer()
+
+
+func _ranger_la_longue_vue() -> void:
+	_mains_iles._bouton(MOUSE_BUTTON_RIGHT, false, _mains_iles._centre())
+	_droit = false
+	_mains_iles.livrer()
+	var joueur: Node = _arbre.root.get_node("Joueur")
+	for i in 90:  # la pause se lève, la vue revient
+		await _arbre.physics_frame
+		if not _vivant():
+			return
+		_mains_iles.tic(1.0 / 60.0)
+		if i > 15 and not _arbre.paused:
+			if not joueur.longue_vue_en_main:
+				break
+			if i % 30 == 20:
+				_mains_iles.appuyer("longue_vue")
+		_mains_iles.livrer()
 
 
 # Vorndrak meurt et l'étape passe, le héros encore à soixante mètres de haut. Sans direction, il se

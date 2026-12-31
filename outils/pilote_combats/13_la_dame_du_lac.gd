@@ -31,7 +31,7 @@ const MAINS_LIBRES_S := 0.7    # avant l'or plein des runes : ni tir, ni roulade
 const VOISIN_M := 5.0          # il ne laisse pas un autre ennemi venir plus près
 const VOISIN_VU_M := 14.0
 const PIED_DE_L_ESCALIER := Vector2(57.0, -104.0)   # iles_volantes.gd, trajets[0]
-const ESCALIER_M := 9.0
+const ESCALIER_M := 14.0
 const AU_MILIEU_M := 38.0      # plus loin du milieu du lac, les gardes du château le voient
 const MARCHE_MAX_S := 240.0
 const ATTENTE_MAX_S := 360.0               # les dragons arrivent (« là dans 180 s »)
@@ -538,7 +538,7 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 			cout += 0.8 * maxf(Bulle.distance_a_plat(point, LAC) - AU_MILIEU_M, 0.0)
 			# Près de l'escalier des îles, il réveille le gardien de la première, qui saute et le suit :
 			# trois coups d'un tiers de sa vie (047514).
-			cout += 2.0 * maxf(ESCALIER_M - Geometry2D.get_closest_point_to_segment(Vector2(point.x, point.z),
+			cout += 4.0 * maxf(ESCALIER_M - Geometry2D.get_closest_point_to_segment(Vector2(point.x, point.z),
 				PIED_DE_L_ESCALIER, PIED_DE_L_ESCALIER + Vector2(16.0, 0.0)).distance_to(Vector2(point.x, point.z)), 0.0)
 			if espace.longueur_vers(sens) < loin:
 				cout += 15.0
