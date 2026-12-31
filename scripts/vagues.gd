@@ -192,17 +192,21 @@ func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 ## Qui viendrait à la vague [param n], sans rien lancer : une fiche par ennemi, {"id",
 ## "vie" (part), "rapide", "arrivee"}. « lieu », [x, y, z], s'y ajoute avant venir() ;
 ## « releve » : remis debout par un nécromancien, il ne rapporte rien.
+## La vague en cours n'en sait rien : composée pendant qu'une autre n'a pas fini d'entrer,
+## celle-ci restait sans « seule », devenait une série de /vague, et l'horloge refusait
+## alors la vague suivante (« essai en cours »).
 func composer(n: int) -> Array:
+	var avant := [seule, _a_creer.duplicate(), _rapides.duplicate(), _arrivees.duplicate(true)]
 	seule = true
 	_composer(n)
 	var prevus: Array = []
 	for i in _a_creer.size():
 		prevus.append({"id": _a_creer[i], "vie": 1.0, "rapide": _rapides[i],
 			"arrivee": _arrivees.get(_a_creer[i], Renforts.arrivee(n, _a_creer[i])).duplicate(true)})
-	_a_creer.clear()
-	_rapides.clear()
-	_arrivees.clear()
-	seule = false
+	seule = avant[0]
+	_a_creer.assign(avant[1])
+	_rapides.assign(avant[2])
+	_arrivees = avant[3]
 	return prevus
 
 
