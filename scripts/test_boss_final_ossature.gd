@@ -1101,6 +1101,7 @@ func _ouvrir_le_portail() -> void:
 			break
 		await process_frame
 	var evenement := get_first_node_in_group("evenement_manche")
+	root.get_node("Joueur").histoire.noter("fait:15_celle_qui_attendait")  # avant, l'histoire le garde fermé
 	evenement._victoire = true
 	evenement._presenter("iles", true)
 	await _secondes(1.2)
