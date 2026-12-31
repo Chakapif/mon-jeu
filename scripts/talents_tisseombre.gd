@@ -99,7 +99,10 @@ func sorts_de_l_arbre() -> Array:
 
 ## La barre du style, les sorts qu'il ne sait pas encore laissés vides.
 func barre(cases: Array) -> Array:
-	return cases.map(func(id: String) -> String: return id if sait(id) else "")
+	return cases.map(func(id: String) -> String:
+		if not sait(id):
+			return ""
+		return _t.DEFERLANTE if id == _t.MALEDICTION and a("etendre", "deferlante") else id)
 
 
 func _sorts_changes() -> void:

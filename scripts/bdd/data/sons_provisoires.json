@@ -169,6 +169,15 @@
 			"portee": 45,
 			"hauteur": 0.08
 		},
+		"deferlante": {
+			"fichiers": [
+				"res://assets/sons/provisoires/dernier_mot_1.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.03,
+			"ton": 0.8
+		},
 		"dernier_mot": {
 			"fichiers": [
 				"res://assets/sons/provisoires/dernier_mot_1.ogg"

@@ -29,6 +29,7 @@ signal etat_change(etat: Etat)
 ## Une part d'« alertes » vient d'être franchie en descendant.
 signal alerte(part: float)
 signal maudit(cible: Node3D)
+signal deferle(ou: Vector3, rayon: float)
 signal frappe_du_dernier_mot(cible: Node3D)
 ## La touche est tenue pour la première fois : il faut dire au joueur ce que c'est.
 signal a_expliquer
@@ -55,7 +56,8 @@ const TRAIT := "trait_du_vide"
 const MALEDICTION := "malediction"
 const DERNIER_MOT := "dernier_mot"
 const FORME := "forme_du_vide"
-const SORTS := [TRAIT, MALEDICTION, DERNIER_MOT, FORME]
+const DEFERLANTE := "deferlante"  # à la place de la malédiction, avec le talent du même nom
+const SORTS := [TRAIT, MALEDICTION, DERNIER_MOT, FORME, DEFERLANTE]
 ## Hors de SORTS : ni l'allure ni l'épuisement n'y touchent.
 const DISPERSION := "dispersion"
 ## Ce qui reste au moins dans la barre après une image trop longue.
@@ -381,6 +383,9 @@ func appliquer(capacite: Dictionary, cible: Node3D) -> bool:
 			if cible != null and cible.est_vivant():
 				_maudire(cible, talents.duree_lancee())
 				talents.malediction_lancee(cible)
+		"deferlante":
+			if cible != null and cible.est_vivant():
+				_deferler(cible)
 		"dernier_mot":
 			if cible != null and cible.est_vivant():
 				_dire_le_dernier_mot(cible)
@@ -803,6 +808,20 @@ func _dire_le_dernier_mot(cible: Node3D, premier := true) -> void:
 		prix, _donnees.personnage.obtenir_pv(), prix_du_dernier_mot()])
 	talents.apres_le_dernier_mot(cible, false)
 	_payer(prix, "Dernier mot")
+
+
+## La même malédiction, d'un coup, sur tous les ennemis autour de [param cible].
+func _deferler(cible: Node3D) -> void:
+	var rayon := float(reglages()["deferlante"]["rayon_m"])
+	var ou := cible.global_position
+	var pris: Array = talents._ennemis_vivants().filter(func(e: Node3D) -> bool:
+		return e.global_position.distance_to(ou) <= rayon)
+	pris.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ou) > b.global_position.distance_to(ou))
+	for e: Node3D in pris:  # la cible en dernier : plus de « maximum », c'est un loin qui cède
+		_maudire(e)
+	deferle.emit(ou, rayon)
+	_noter("déferlante : %d ennemi%s maudit%s d'un coup à moins de %.0f m de %s" % [pris.size(), "s" if pris.size() > 1 else "",
+		"s" if pris.size() > 1 else "", rayon, talents._id(cible)])
 
 
 ## [param duree] : celle des données si négative.

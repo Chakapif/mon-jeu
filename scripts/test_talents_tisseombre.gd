@@ -54,7 +54,7 @@ func _lancer() -> void:
 	_donnees_justes()
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["sorts", _sorts_de_l_arbre], ["percant", _percant], ["tisseur", _tisseur], ["jete", _jete],
-			["contagion", _contagion], ["double", _double], ["ancree", _ancree],
+			["contagion", _contagion], ["double", _double], ["ancree", _ancree], ["deferlante", _deferlante],
 			["eclatement", _eclatement], ["arrachee", _arrachee], ["echo", _echo],
 			["barre", _barre], ["puissance", _puissance], ["mot", _mot],
 			["tenir", _tenir], ["bruler", _bruler], ["respirer", _respirer],
@@ -190,9 +190,9 @@ func _donnees_justes() -> void:
 	print("\n-- Les données --")
 	var points: Array = TalentsTisseombre.reglages()["points"]
 	var bons := points.size() == 10 and points.all(func(p: Dictionary) -> bool:
-		return p["choix"].size() >= 2 and p["choix"].size() <= 3 \
+		return p["choix"].size() >= 2 and p["choix"].size() <= (4 if p["id"] == "etendre" else 3) \
 			and p["choix"].values().all(func(c: Dictionary) -> bool: return c.has("nom") and c.has("effet")))
-	_verifier(bons, "dix points, deux ou trois choix chacun, un nom et une phrase par choix")
+	_verifier(bons, "dix points, deux ou trois choix chacun (quatre pour « La malédiction s'étend »), un nom et une phrase par choix")
 	_verifier(TalentsTisseombre.id_du_talent("trait", "percant") == "tisseombre_trait_percant", "le talent d'un choix : tisseombre_<point>_<choix>")
 
 
@@ -311,6 +311,64 @@ func _ancree() -> void:
 	await _secondes(0.5)
 	_verifier(not _t.est_maudit(voisin), "l'ennemi mort, elle ne passe pas au voisin")
 	_verifier(_dit(lignes, "etendre", "ancree", "deux fois plus vite") and _dit(lignes, "etendre", "ancree", "personne"), "le journal le dit")
+
+
+func _deferlante() -> void:
+	var e := await _nouveau("etendre", "deferlante")
+	var barre: Array = _p.sorts.obtenir_barre()
+	var fiche := Catalogue.obtenir_capacite(Tisseombre.DEFERLANTE)
+	_verifier(barre[1] == Tisseombre.DEFERLANTE and not Tisseombre.MALEDICTION in barre
+		and fiche["icone"] != Catalogue.obtenir_capacite(Tisseombre.MALEDICTION)["icone"],
+		"la touche 2 devient Déferlante, avec son icône (%s)" % [barre])
+	for n: int in [1, 3, 8]:
+		e = await _nouveau("etendre", "deferlante")
+		var autour: Array = [e]
+		for i in n - 1:
+			autour.append(_banc.poser(Vector3(cos(TAU * i / 7.0) * 3.0, 0.0, 8.0 + sin(TAU * i / 7.0) * 3.0)))
+		var loin: Node3D = _banc.poser(Vector3(0.0, 0.0, 25.0))
+		var lignes := _traces.size()
+		var mana := _p.obtenir_mana()
+		var parti: bool = _combat.lancer(Tisseombre.DEFERLANTE)
+		await _secondes(0.8)
+		var maudits: int = autour.filter(func(a: Node3D) -> bool: return _t.est_maudit(a)).size()
+		_verifier(parti and maudits == n and not _t.est_maudit(loin) and _maudit_reste(e) > 5.0,
+			"%d ennemi%s : %d maudit%s d'un coup pour 6 s (%.1f s), pas celui qui est à 17 m" % [n, "s" if n > 1 else "", maudits,
+			"s" if maudits > 1 else "", _maudit_reste(e)])
+		_verifier(_p.obtenir_mana() <= mana - int(fiche["cout_mana"]) + 5, "elle coûte sa mana (%d, puis %d)" % [mana, _p.obtenir_mana()])
+		_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] déferlante : %d ennemi" % n)), "le journal le dit")
+		if n == 3:
+			_verifier(not _combat.lancer(Tisseombre.DEFERLANTE) and _combat.recharge_restante(Tisseombre.DEFERLANTE) > 9.0,
+				"pas deux fois de suite : 10 s de recharge (%.1f s)" % _combat.recharge_restante(Tisseombre.DEFERLANTE))
+			_p.definir_pv(1)
+			lignes = _traces.size()
+			await _secondes(2.3)
+			_verifier(_p.obtenir_pv() > 1 and _traces.slice(lignes).any(func(l: String) -> bool:
+				return l.begins_with("[tisseombre] la malédiction le nourrit") and "3 ennemis" in l), "la même malédiction : elle le nourrit, les trois comptent")
+	# En pleine partie, un autre choix au même point : la touche 2 redevient la malédiction.
+	_t.talents.forcer("etendre", "contagion")
+	await _images(3)
+	_verifier(_p.sorts.obtenir_barre()[1] == Tisseombre.MALEDICTION and _t.est_maudit(e), "changé en pleine partie : la malédiction revient, celles en cours continuent")
+	_t.talents.forcer("etendre", "deferlante")
+	await _images(3)
+	_verifier(_p.sorts.obtenir_barre()[1] == Tisseombre.DEFERLANTE, "et Déferlante, de nouveau")
+	# Une vieille partie, d'avant Déferlante : son choix revient tel quel ; la nouvelle s'enregistre.
+	_t.talents.oublier_les_forces()
+	var arbre = _donnees.talents
+	var avant: Dictionary = arbre.vers_dictionnaire()
+	_banc.joueur.get_node("Regeneration").avancer_temps(6.0)
+	arbre.vider()
+	_p.gagner_niveaux(12)
+	arbre.mettre("tisseombre_etendre_ancree")
+	arbre.charger_dictionnaire(arbre.vers_dictionnaire())
+	await _images(3)
+	_verifier(_t.talents.choix("etendre") == "ancree" and _p.sorts.obtenir_barre()[1] == Tisseombre.MALEDICTION,
+		"une vieille partie : Ancrée revient, la touche 2 reste la malédiction")
+	var mis: bool = arbre.mettre("tisseombre_etendre_deferlante")
+	arbre.charger_dictionnaire(arbre.vers_dictionnaire())
+	await _images(3)
+	_verifier(mis and _t.talents.choix("etendre") == "deferlante" and _p.sorts.obtenir_barre()[1] == Tisseombre.DEFERLANTE,
+		"Déferlante prise à sa place, enregistrée et relue (%s)" % arbre.refus("tisseombre_etendre_deferlante"))
+	arbre.charger_dictionnaire(avant)
 
 
 # --- 3. La malédiction éclate ----------------------------------------------------------------

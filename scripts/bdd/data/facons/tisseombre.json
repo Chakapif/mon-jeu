@@ -36,6 +36,10 @@
 		"vie_rendue": 1.0,
 		"vie_regroupee_s": 1.0
 	},
+	"_deferlante": "Le talent Déferlante (La malédiction s'étend) met ce sort à la place de la malédiction, case 2 : la même malédiction, sur tous les ennemis à moins de « rayon_m » de la cible (« maximum » maudits à la fois, comme toujours). Son « cout_mana » (sorts, plus bas) se prend aussi sur la barre du Vide dans la forme. Recharge, portée, coût : provisoires. Icône (tourbillon) et son (celui de Dernier mot, plus grave) provisoires.",
+	"deferlante": {
+		"rayon_m": 8.0
+	},
 	"_dernier_mot": "La part de la vie maximale perdue si l'ennemi survit, fois la part de vie qui lui reste après le coup : intact, toute ; à moitié, la moitié ; mort, rien. C'est un plafond pour un même lancer, relances comprises (Chaîne) : aucun talent ni forme ne le dépasse.",
 	"dernier_mot": {
 		"part_de_vie": 0.2
@@ -115,6 +119,24 @@
 			"visee": "ennemi_proche",
 			"delai_impact": 0.2,
 			"duree_action": 0.4,
+			"portee": 30.0,
+			"degats": 50
+		},
+		{
+			"id": "deferlante",
+			"nom": "Déferlante",
+			"explication": "Maudit d'un coup tous les ennemis à moins de 8 m de ta cible, 6 s chacun. Ce qu'elle ronge te revient en vie. Toutes les 10 s.",
+			"icone": "res://assets/icones/talents/tourbillon.svg",
+			"type": "magique",
+			"cout_mana": 40,
+			"delai_recharge": 10.0,
+			"animation": "Spellcast_Raise",
+			"effet": "deferlante",
+			"a_distance": true,
+			"cible_obligatoire": true,
+			"visee": "ennemi_proche",
+			"delai_impact": 0.3,
+			"duree_action": 0.5,
 			"portee": 30.0,
 			"degats": 50
 		},

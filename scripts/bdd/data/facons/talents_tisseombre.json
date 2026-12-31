@@ -13,7 +13,8 @@
 		{ "id": "etendre", "donne": "malediction", "nom": "La malédiction s'étend", "choix": {
 			"contagion": { "nom": "Contagion", "effet": "Quand elle finit, elle saute sur l'ennemi le plus proche au lieu de s'éteindre.", "rayon_m": 10.0 },
 			"double": { "nom": "Double", "effet": "Chaque malédiction prend aussi l'ennemi le plus proche de la cible : deux de 3 s au lieu d'une de 6 s.", "rayon_m": 8.0, "duree_fois": 0.5 },
-			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses 2 dernières secondes.", "dernieres_s": 2.0, "morsure_fois": 0.5 }
+			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses 2 dernières secondes.", "dernieres_s": 2.0, "morsure_fois": 0.5 },
+			"deferlante": { "nom": "Déferlante", "effet": "La touche 2 devient Déferlante : toutes les 10 s, elle maudit d'un coup tous les ennemis autour de ta cible. Contre un seul ennemi, 4 s sur 10 sans malédiction." }
 		} },
 		{ "id": "eclater", "demande": ["malediction"], "nom": "La malédiction éclate", "choix": {
 			"eclatement": { "nom": "Éclatement", "effet": "L'ennemi maudit qui meurt éclate et maudit tous ceux qui sont près de lui.", "rayon_m": 5.0 },
