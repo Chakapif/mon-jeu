@@ -5341,7 +5341,23 @@ func _s_abriter_des_dragons() -> bool:
 		await _attendre(2.0)
 	_abri_dragons = false
 	_noter("les dragons sont repartis, après %d s dans la cour ; vie %d %%, il reprend" % [roundi(_temps - depuis), roundi(_part_de_vie() * 100)])
+	if _reprise_de == "relais" and _heros_la() and not _fini_sur_mort and not _dragons_sur_la_carte():
+		await _garder_le_calme()
 	return true
+
+
+## La chaîne par relais : la partie, enregistrée comme le jeu le fait tout seul, une fois les dragons
+## repartis. Une reprise n'attend plus treize minutes dans la cour.
+func _garder_le_calme() -> void:
+	_auto.demander_sauvegarde()
+	await _attendre(0.5)
+	var ou := _chemin_table.get_base_dir().path_join("alpha_parties")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ou))
+	var f := FileAccess.open(ou.path_join("calme.json"), FileAccess.WRITE)
+	if f != null:
+		f.store_string(FileAccess.get_file_as_string(PARTIE))
+		f.close()
+		_noter("partie gardée, les dragons repartis : %s, étape %s" % [ou.path_join("calme.json"), _histoire.deroulement.cle_de_l_etape()])
 
 
 # --- À l'abri --------------------------------------------------------------------------------

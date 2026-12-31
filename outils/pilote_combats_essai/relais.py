@@ -11,7 +11,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|acculé|traversée relue)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
 os.makedirs("essais", exist_ok=True)
 os.makedirs("relais", exist_ok=True)
 debut_de_tout = time.time()
@@ -95,6 +95,15 @@ while not fini:
                 rates, arrets = 0, []
                 dire(f"RELAIS | quête {os.path.basename(f)[6:-5]} passée par l'exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | empreinte {empreinte(garde)}")
                 garder()
+        # Les dragons sont repartis : la même quête, sans l'attente, pour les reprises.
+        calme = f"{c['d']}/alpha_parties/calme.json"
+        if os.path.exists(calme) and c["rang"] == tete["rang"] and "calme" not in tete["f"]:
+            time.sleep(1)
+            garde = f"relais/apres_{tete['rang'][0]}{tete['rang'][1]}_calme.json"
+            shutil.copy(calme, garde)
+            tete["f"] = garde
+            dire(f"PARTIE AU CALME | {n} | {c['d']} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
+            garder()
         mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
         arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
         if tete["rang"] >= (derniere, "") and c["rang"] >= (derniere, ""):
