@@ -629,8 +629,6 @@ func _calme() -> void:
 	root.get_node("Debug").ligne_notee.disconnect(noter)
 	_verifier(lignes.filter(func(l: String) -> bool: return "le gardien déjà vaincu" in l).size() == 1,
 		"en entrant, une ligne dit qu'il est tombé, une seule fois")
-	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/fiches_essais/cercle_des_orages.json"))
-	_verifier("/lieu orages orage" in fiche.get("remettre", []), "« Y aller » de la fiche le remet d'abord debout")
 	_lieu.passer_a("orage")
 	await _attendre(5.0)
 	_verifier(is_instance_valid(_lieu.gardien) and _lieu.etape == "orage", "la commande remet l'orage et son gardien")
@@ -683,10 +681,18 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0, arme :
 	var avant := 0.0
 	var attente := 0.0             # rien à faire : ni fenêtre, ni éclair en main, ni lance allumée à prendre
 	var attente_max := 0.0
+	var etait_engage := false
+	var sorties := 0
 	while _combat.est_vivant() and _lieu.etape != "calme" and temps < limite:
 		pilote.jouer(PAS)
 		await physics_frame
 		temps += PAS
+		if etait_engage and not _lieu.engage and sorties < 3:
+			sorties += 1
+			print("       dégagé à %.0f s : héros à %.1f m du milieu, gardien à %.1f m, étape %s, éclair en main %s, lance en main %s" % [
+				temps, (_heros.global_position - _lieu.global_position).length(), (_lui.global_position - _lieu.global_position).length(),
+				_lieu.etape, _lieu.eclair_du_heros != null, _lieu._en_main() != null])
+		etait_engage = _lieu.engage
 		if _lieu.engage:
 			regles = _lieu.regles.duplicate()
 			duree = _lieu.duree

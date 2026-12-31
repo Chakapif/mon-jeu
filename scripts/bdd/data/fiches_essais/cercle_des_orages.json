@@ -5,7 +5,6 @@
 	"ou": "Le nuage noir et ses éclairs se voient de loin.",
 	"lieu": null,
 	"commande": "/lieu orages",
-	"remettre": ["/lieu orages orage"],
 	"f1": "decor/aller",
 	"comment": "Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place, /lieu chateau te ramène.",
 	"trace": "\\[lieu\\] orages : engagé",

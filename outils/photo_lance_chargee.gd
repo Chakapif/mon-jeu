@@ -103,7 +103,7 @@ func _lancer() -> void:
 	var dehors := (lance.global_position - _gardien.global_position) * Vector3(1, 0, 1)
 	var cote := dehors.normalized().cross(Vector3.UP)
 	var pointe := lance.global_position + Vector3.UP * 2.0
-	_viser(pointe + (cote * 0.8 + dehors.normalized() * 0.6).normalized() * 30.0 + Vector3.UP * 3.0, pointe)
+	_viser(pointe + (cote * 0.8 + dehors.normalized() * 0.6).normalized() * 30.0 + Vector3.UP * 7.0, pointe)
 	await _attendre(0.6)
 	await _photographier("1-lance-chargee-a-30-m")
 

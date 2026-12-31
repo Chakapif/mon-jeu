@@ -37,8 +37,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = BLANC_BLEU
-	_lampe.omni_range = 4.0 if sur_le_heros else 16.0
-	_lampe.omni_attenuation = 1.4
+	_lampe.omni_range = 4.0 if sur_le_heros else 20.0
+	_lampe.omni_attenuation = 1.4 if sur_le_heros else 0.9
 	_lampe.shadow_enabled = false
 	add_child(_lampe)
 	var bourdon: Node = get_node("/root/Sons").attacher("orage_bourdon", self)
@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 		return
 	_suivre()
 	reste -= delta
-	_lampe.light_energy = (1.1 if sur_le_heros else 7.0) * randf_range(0.5, 1.3)
+	_lampe.light_energy = 1.1 * randf_range(0.5, 1.3) if sur_le_heros else 9.0 * randf_range(0.75, 1.25)
 	_arc_dans -= delta
 	if _arc_dans > 0.0:
 		return
