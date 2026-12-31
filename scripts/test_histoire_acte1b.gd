@@ -645,6 +645,8 @@ func _tester_la_scene_de_la_cale() -> void:
 	if navire == null:
 		return
 	_histoire.deroulement.tout_jouer = true
+	var Horloge: GDScript = load("res://scripts/horloge_du_monde.gd")
+	Horloge.imposee = 1  # sous un test, l'horloge du monde ne fait rien venir d'elle-même
 	print("    /cale : %s" % load("res://scripts/commandes_terminal.gd").executer("/cale"))
 	_verifier(await _attendre(func() -> bool: return navire.pont != null and navire.a_bord, 8.0), "/cale : sur le pont du navire")
 	_verifier(await _jusqu_a("cale", 3.0), "/cale : l'étape de la trappe")
@@ -663,6 +665,7 @@ func _tester_la_scene_de_la_cale() -> void:
 	_verifier(await _jusqu_a("anneau", 5.0), "/cale : abattue, la quête suit")
 	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 4.0, 0.0, _joueur.global_position.z))
 	_joueur.get_node("CombatJoueur").intouchable = false
+	Horloge.imposee = 0
 
 
 func _tester_la_soeur_emportee() -> void:

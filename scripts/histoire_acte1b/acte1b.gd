@@ -45,6 +45,9 @@ func _ready() -> void:
 		queue_free()
 		return
 	set_physics_process(false)
+	# Tout de suite : la liste « À tester » regarde ses commandes à l'ouverture de la carte.
+	Commandes.ajouter("cale", "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir", _commande_cale)
+	tree_exiting.connect(func() -> void: Commandes.oublier("cale"))
 	# Le sol n'a sa collision qu'après une image de physique.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -54,8 +57,6 @@ func _ready() -> void:
 	messe = Messe.new(reglages)
 	add_child(messe)
 	get_node("/root/Debug").ligne_notee.connect(_sur_trace)
-	Commandes.ajouter("cale", "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir", _commande_cale)
-	tree_exiting.connect(func() -> void: Commandes.oublier("cale"))
 	pret = true
 	set_physics_process(true)
 
@@ -80,7 +81,7 @@ func _physics_process(delta: float) -> void:
 # scène de la cale, sans la marche ni l'attente du navire.
 func _commande_cale(_mots: PackedStringArray) -> String:
 	var dit := Commandes.executer("/histoire 5")
-	if _quete() != Cale.QUETE:
+	if _quete() != Cale.QUETE or cale == null:
 		return dit
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	cale.scene_a_quai.call_deferred(heros)
