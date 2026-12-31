@@ -59,7 +59,7 @@
 			"cle": "noye_harponneur"
 		}
 	],
-	"etat": "en préparation",
+	"etat": "jouable",
 	"issue": 1122,
 	"passer_au_jeu": "Il lui faut une mer. Ajouter \"jeu\" à \"navire_fantome\" et à \"horloge_du_monde\" dans scripts/bdd/data/systemes_reserves.json, mettre les deux à true dans scripts/bdd/data/systemes.json, et écrire son couloir dans scripts/bdd/data/navire_fantome.json.",
 	"noeud": "",

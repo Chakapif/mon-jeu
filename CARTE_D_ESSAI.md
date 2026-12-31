@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | L'arme frappe seule | jouable |
 | Barre des sorts au centre | jouable |
 | Barre d'objets | jouable |
+| Barres de vie des boss en haut de l'écran | jouable |
 | Sorts du héros, réalistes | jouable |
 | Benkei, le moine aux sept armes | jouable |
 | Couper du bois à la hache | jouable |
@@ -128,6 +129,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les squelettes fuient le lac des dragons | jouable |
 | Rien à lire en plein combat | jouable |
 | Les feux d'alarme | jouable |
+| La tombe du géant | jouable |
 | Le tumulus : le roi sans couronne | jouable |
 | Le village abandonné | jouable |
 | Au ralenti plutôt que saccadé | jouable |
@@ -157,6 +159,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
 | Haute lande froide | jouable |
+| Le navire fantôme | jouable |
 | Nécromancien | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
@@ -419,6 +422,22 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
 - **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Barres de vie des boss en haut de l'écran
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Une seule barre par boss, fine et un peu transparente, collée en haut de l'écran au centre, le nom en petit dessus. Plusieurs boss : côte à côte sur la même ligne. Plus de barre au-dessus de son corps, ni une seconde dans le cadre de la cible.
+
+- **Où** : Contre Sauron, Garm, le gardien des orages, Vorndrak et Cethiel.
+- **Comment l'essayer** : /garm, frapper Garm : sa barre en haut, rien au-dessus de lui.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « barres_en_haut » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur (part de l'écran) | 0.25 | 0.25 | `scripts/bdd/data/barres_en_haut.json` |
+| Hauteur (px) | 10 | 10 | `scripts/bdd/data/barres_en_haut.json` |
+| Opacité | 0.8 | 0.8 | `scripts/bdd/data/barres_en_haut.json` |
 
 ## Sorts du héros, réalistes
 
@@ -2221,6 +2240,24 @@ Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et 
 | place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
 | coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
 
+## La tombe du géant
+
+**État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
+
+Au bout d'une allée de pierres et de feux, un géant mort est assis dans la neige. Quelqu'un entretient les feux. Quand on arrive à ses pieds, l'allée s'éteint derrière soi, un feu après l'autre.
+
+- **Où** : Au sud-ouest de la carte, à l'ouest de la fourche du départ.
+- **Comment l'essayer** : Marcher dans l'allée jusqu'à ses pieds, puis se retourner. Tout se rallume quand on est reparti.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_tombe_du_geant » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tombe_du_geant.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où elle est (m) | -160 | -160 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| à quelle distance de lui l'allée s'éteint (m) | 10 | 10 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| un feu s'éteint toutes les (s) | 0.9 | 0.9 | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| la neige autour : largeur et quantité | { "rayon_m": 46.0, "quantite": 0.7 } | { "rayon_m": 46.0, "quantite": 0.7 } | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+| les pierres, leur taille et leur place | [{ "modele": "geant", "x": 0.0, "z": 0.0 }, { "modele": "menhir_a", "x": 0.5, "z": -8.5, "tour_deg": 20.0, "haut_m": 17.0, "enfonce": 0.5, "penche_deg": [-3.0, 2.0] }, { "modele": "menhir_b", "x": -9.0, "z": -6.0, "tour_deg": 80.0, "haut_m": 12.5, "enfonce": 0.5, "penche_deg": [4.0, -5.0] }, { "mode… (la suite dans le fichier) | [{ "modele": "geant", "x": 0.0, "z": 0.0 }, { "modele": "menhir_a", "x": 0.5, "z": -8.5, "tour_deg": 20.0, "haut_m": 17.0, "enfonce": 0.5, "penche_deg": [-3.0, 2.0] }, { "modele": "menhir_b", "x": -9.0, "z": -6.0, "tour_deg": 80.0, "haut_m": 12.5, "enfonce": 0.5, "penche_deg": [4.0, -5.0] }, { "mode… (la suite dans le fichier) | `scripts/bdd/data/lieux_vivants/tombe_du_geant.json` |
+
 ## Le tumulus : le roi sans couronne
 
 **État** : jouable (suivi : [#849](https://github.com/Chakapif/mon-jeu/issues/849))
@@ -2735,6 +2772,29 @@ Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, de
 | Clarté des arbres | 1.4 | 1.4 | `scripts/bdd/data/nature.json` |
 | Teinte des rochers | [0.58, 0.59, 0.61] | [0.58, 0.59, 0.61] | `scripts/bdd/data/nature.json` |
 | Force du vent dans les branches | 0.1 | 0.1 | `scripts/bdd/data/nature.json` |
+
+## Le navire fantôme
+
+**État** : jouable (suivi : [#1122](https://github.com/Chakapif/mon-jeu/issues/1122))
+
+Certaines nuits de brume, un grand navire mort longe la côte de l'ouest, lanternes vertes allumées. Des morts-vivants y emportent des vivants vers les nécromanciens. Un mât cassé traîne à son flanc et sert de rampe. Sur le pont arrière, on frappe sous une trappe clouée : arrache les planches, et trois captifs se sauvent. La cloche sonne trois fois, puis il repart au large avec qui est encore à bord : c'est la mort.
+
+- **Où** : Sur la mer de l'ouest. Il passe tout seul, la première fois vers 1500 secondes de jeu.
+- **Comment l'essayer** : « Y aller » mène à la grève et lève la brume ; une minute après, il est là. Avancer sur le banc de sable, monter par le mât cassé, clic droit sur la trappe du pont arrière et rester à côté, puis sauter à la mer avant le troisième coup de cloche.
+- **Pour le mettre dans le jeu** : Il lui faut une mer. Ajouter "jeu" à "navire_fantome" et à "horloge_du_monde" dans scripts/bdd/data/systemes_reserves.json, mettre les deux à true dans scripts/bdd/data/systemes.json, et écrire son couloir dans scripts/bdd/data/navire_fantome.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Première venue, écart entre deux, durée des signes (s) | { "systeme": "navire_fantome", "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | { "systeme": "navire_fantome", "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | `scripts/bdd/data/horloge_du_monde.json` |
+| Son couloir et sa vitesse (m, m/s) | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | `scripts/bdd/data/navire_fantome.json` |
+| La cloche : quand elle sonne, et le sursis après le dernier coup | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75] } | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75] } | `scripts/bdd/data/navire_fantome.json` |
+| La brume et sa nuit | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | `scripts/bdd/data/navire_fantome.json` |
+| Qui est à bord, montée après montée | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | `scripts/bdd/data/navire_fantome.json` |
+| La chute du gabier et le harpon | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | `scripts/bdd/data/navire_fantome.json` |
+| La trappe : temps par planche, portée | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "" } | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "" } | `scripts/bdd/data/navire_fantome.json` |
+| Les captifs : combien, leur chemin, ce qu'ils rapportent | { "nombre": 3.0, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1, "chemin": [[0.0, 4.4, -8.2], [0.6, 5.58, -7.4], [2.3, 5.1, -5.2], [2.7, 4.95, -1.0], [2.9, 3.0, 1.15], [3.2, 3.0, 1.5], [7.5, -1.4, 1.8]], "terre": [[-126.0, -55.0], [-112.0, -52.0], [-88.0, -52.0]] } | { "nombre": 3.0, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1, "chemin": [[0.0, 4.4, -8.2], [0.6, 5.58, -7.4], [2.3, 5.1, -5.2], [2.7, 4.95, -1.0], [2.9, 3.0, 1.15], [3.2, 3.0, 1.5], [7.5, -1.4, 1.8]], "terre": [[-126.0, -55.0], [-112.0, -52.0], [-88.0, -52.0]] } | `scripts/bdd/data/navire_fantome.json` |
+| Le gabier : vitesse, secondes de coups pour l'abattre, dégâts | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
+| Le harponneur : vitesse, secondes de coups pour l'abattre, dégâts | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
 
 ## Nécromancien
 
