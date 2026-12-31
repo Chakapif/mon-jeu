@@ -385,6 +385,15 @@ func jouer(evenement: String, position = null) -> Node:
 
 ## Joue [param evenement] s'il est dans la table (un son provisoire, là où ils sont posés),
 ## sinon [param repli] ; sans l'un ni l'autre, rien, et une ligne au journal la première fois.
+## Le premier de [param choix] (un nom, ou une liste de noms) qui a un son ici : le
+## provisoire, sinon l'ancien. Aucun : rien, sans avertir (un emplacement encore vide).
+func jouer_premier(choix: Variant, position = null) -> Node:
+	for evenement in (choix if choix is Array else [choix]):
+		if str(evenement) != "" and evenements.has(str(evenement)):
+			return jouer(str(evenement), position)
+	return null
+
+
 func jouer_ou(evenement: String, repli: String, position = null) -> Node:
 	if evenements.has(evenement):
 		return jouer(evenement, position)

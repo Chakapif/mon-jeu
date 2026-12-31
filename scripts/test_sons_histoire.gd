@@ -87,9 +87,18 @@ func _jouer_ou() -> void:
 	sons._dernier.clear()
 	var lecteur: Node = sons.jouer_ou("porte_chateau_ferme", "porte_ferme", Vector3.ZERO)
 	_verifier(lecteur != null and str(lecteur.stream.resource_path).contains("doorClose"), "la grande porte garde l'ancien son là-bas")
+	# Le sorcier : la liste de ses données, le premier qui existe ici.
+	_verifier(load("res://scripts/boss_final/sorcier/sorcier_neant.gd") != null, "le script du sorcier se lit")
+	sons._dernier.clear()
+	var ancien: Node = sons.jouer_premier(["sorcier_lances", "coup_puissant"], Vector3.ZERO)
+	_verifier(ancien != null and not str(ancien.stream.resource_path).contains("sorcier_lances"), "carte de jeu : ses lances gardent l'ancien coup")
+	_verifier(sons.jouer_premier(["", "rien_du_tout"], Vector3.ZERO) == null, "rien d'existant : rien")
 	Catalogue.choisir_reglages("essai")
 	await process_frame
 	await process_frame
+	sons._dernier.clear()
+	var neuf: Node = sons.jouer_premier(["sorcier_lances", "coup_puissant"], Vector3.ZERO)
+	_verifier(neuf != null and str(neuf.stream.resource_path).contains("sorcier_lances"), "carte d'essai : son son à lui")
 
 
 func _garm() -> void:

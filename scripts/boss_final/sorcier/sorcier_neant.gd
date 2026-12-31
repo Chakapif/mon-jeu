@@ -236,12 +236,7 @@ func bascule_s() -> float:
 ## Vrai si le son est parti (un son provisoire n'existe que sur la carte d'essai). Une liste
 ## dans les données : le premier qui existe ici (le provisoire, sinon l'ancien).
 func sonner(cle: String, point: Vector3) -> bool:
-	var choix = reglages["sons"].get(cle, "")
-	var sons := get_node("/root/Sons")
-	for evenement in (choix if choix is Array else [choix]):
-		if str(evenement) != "" and sons.evenements.has(str(evenement)):
-			return sons.jouer(str(evenement), point) != null
-	return false
+	return get_node("/root/Sons").jouer_premier(reglages["sons"].get(cle, ""), point) != null
 
 
 ## Une ligne dans le journal de partie : « [boss final] Sorcier, phase 3 : neant rouge ».
