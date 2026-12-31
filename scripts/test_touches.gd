@@ -38,6 +38,7 @@ func _lancer() -> void:
 	_touches.chemin = FICHIER
 	DirAccess.remove_absolute(FICHIER)
 	_touches.charger()
+	_verifier(Catalogue.systeme_actif("touches_du_joueur") == false, "carte du jeu : le système est éteint")
 	_verifier(Array(_touches.toutes()).all(_touches.d_origine), "sans fichier : toutes d'origine")
 	_verifier(_note("aucun fichier " + FICHIER), "journal : aucun fichier, celles d'origine")
 	_abime()

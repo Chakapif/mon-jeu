@@ -1,0 +1,17 @@
+{
+	"id": "touches_du_joueur",
+	"nom": "Changer ses touches",
+	"f1": "interface/ecran",
+	"description": "Échap, Options, Touches : toutes les actions, par thème (bouger, combattre, barre de sorts, fenêtres, essais ; l'arme une fois eue en main). Clic sur une touche, puis la nouvelle touche ou un bouton de la souris (milieu, côtés) ; Échap annule. Une touche déjà prise : il le dit et propose d'échanger. « ↺ » remet une ligne d'origine, « Tout remettre d'origine » toutes. Gardées à part de la partie : la mort, une nouvelle partie ou une vieille sauvegarde n'y touchent pas. Partout, le jeu écrit la touche telle qu'elle est sur ton clavier.",
+	"ou": "Partout sur la carte d'essai : Échap, Options, Touches.",
+	"lieu": null,
+	"comment": "Change le journal pour une autre lettre, puis la carte pour la même : il propose d'échanger. Ferme le jeu, rouvre-le : elles sont restées. Les textes (F1, « À tester », la barre de sorts) écrivent la nouvelle.",
+	"sans_bouton": "Ça se règle dans le menu Échap.",
+	"trace": "\\[touches\\] .* → ",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « touches_du_joueur » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "touches_du_joueur"
+}

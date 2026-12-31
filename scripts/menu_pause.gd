@@ -5,7 +5,7 @@ extends CanvasLayer
 ## Créé par main.gd. Écrit aussi le nom de la carte, en petit, sous la minimap.
 ## Une page Options, là où il y a de quoi régler : le style de l'interface (système
 ## « themes_interface »), la qualité de l'image (« reglages_image ») et les volumes
-## (« sons_provisoires »). Toujours, les touches du joueur (page_touches.gd).
+## (« sons_provisoires »), les touches du joueur (« touches_du_joueur », page_touches.gd).
 ## Échap n'ouvre le menu que s'il n'a rien d'autre à faire : ni panneau, ni
 ## dialogue, ni carte, ni boutique ouverte, ni cible à lâcher. Le jeu est en
 ## pause tant qu'il est là.
@@ -17,6 +17,7 @@ const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const RelanceRendu := preload("res://scripts/relance_rendu.gd")
 const PageTouches := preload("res://scripts/page_touches.gd")
+const SYSTEME_TOUCHES := "touches_du_joueur"
 ## Une réglette par clé de sons.gd (BUS).
 const VOLUMES := {"voix": "Voix", "bruitages": "Effets", "ambiance": "Ambiance", "musique": "Musique"}
 
@@ -24,8 +25,8 @@ var _carte: String
 var _fond: ColorRect
 var _reprendre: Button
 var _page: VBoxContainer     # reprendre, changer de carte, quitter
-var _options: VBoxContainer
-var _page_touches: VBoxContainer  # Options > Touches
+var _options: VBoxContainer  # null s'il n'y a rien à régler sur cette carte
+var _page_touches: VBoxContainer  # Options > Touches ; null sans « touches_du_joueur »
 
 
 func _init(carte := "jeu") -> void:
@@ -67,8 +68,9 @@ func _ready() -> void:
 	_page = _colonne(cadre)
 	_reprendre = _bouton(_page, "Reprendre", fermer)
 	var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
-	_bouton(_page, "Options", montrer_les_options.bind(true))
-	_creer_les_options(cadre, image)
+	if ThemeInterface.actif() or image != null or Catalogue.systeme_actif(SYSTEME_TOUCHES):
+		_bouton(_page, "Options", montrer_les_options.bind(true))
+		_creer_les_options(cadre, image)
 	_bouton(_page, "Changer de carte", changer_de_carte)
 	_bouton(_page, "Quitter", _quitter)
 
@@ -95,12 +97,14 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
 		_options.add_child(AfficheFps.case())
 	if Catalogue.systeme_actif("sons_provisoires"):
 		_creer_les_volumes()
-	_bouton(_options, "Touches", montrer_les_touches.bind(true)).name = "Touches"
+	if Catalogue.systeme_actif(SYSTEME_TOUCHES):
+		_bouton(_options, "Touches", montrer_les_touches.bind(true)).name = "Touches"
 	_bouton(_options, "Retour", montrer_les_options.bind(false))
-	_page_touches = PageTouches.new()
-	_page_touches.visible = false
-	cadre.add_child(_page_touches)
-	_page_touches.retour.connect(montrer_les_touches.bind(false))
+	if Catalogue.systeme_actif(SYSTEME_TOUCHES):
+		_page_touches = PageTouches.new()
+		_page_touches.visible = false
+		cadre.add_child(_page_touches)
+		_page_touches.retour.connect(montrer_les_touches.bind(false))
 
 
 func _titre(texte: String) -> void:
@@ -171,7 +175,8 @@ func _creer_les_volumes() -> void:
 func montrer_les_options(oui: bool) -> void:
 	if not oui and _options.has_node("Volumes"):
 		get_node("/root/Sons").garder_les_volumes()
-	_page_touches.visible = false
+	if _page_touches != null:
+		_page_touches.visible = false
 	_page.visible = not oui
 	_options.visible = oui
 	(_options.get_child(-1) if oui else _reprendre).grab_focus()
@@ -198,9 +203,9 @@ func ouvrir() -> void:
 
 
 func fermer() -> void:
-	if _page_touches.visible:
+	if _page_touches != null and _page_touches.visible:
 		montrer_les_touches(false)
-	if _options.visible:
+	if _options != null and _options.visible:
 		montrer_les_options(false)
 	_fond.visible = false
 	get_tree().paused = false
@@ -223,9 +228,9 @@ func _quitter() -> void:
 func _input(evenement: InputEvent) -> void:
 	if not evenement.is_action_pressed("pause"):
 		return
-	if est_ouvert() and _page_touches.visible:
+	if est_ouvert() and _page_touches != null and _page_touches.visible:
 		montrer_les_touches(false)
-	elif est_ouvert() and _options.visible:
+	elif est_ouvert() and _options != null and _options.visible:
 		montrer_les_options(false)
 	elif est_ouvert():
 		fermer()
