@@ -10,6 +10,7 @@ de fichier, ou dans le `LISEZMOI.md` de son dossier. Comment on travaille : [`RE
 | `jouer_windows.sh` | depuis WSL, joue avec le Godot de Windows et sa carte graphique |
 | `lire_partie.py` | raconte ce qui est arrivé dans une partie lancée avec `--debug` |
 | `pilote_alpha.gd` | un joueur automatique joue l'histoire de la carte d'essai, d'une partie neuve à la fin, et en fait une table ([`pilote_alpha.json`](./pilote_alpha.json) : les étapes) |
+| `verifier_traversee.py` | relit le journal d'une traversée du pilote de l'alpha : rouge si elle se dit « sans aide » et montre une commande ou une aide |
 | [`porte_mcp/`](./porte_mcp/LISEZMOI.md) | branche l'assistant (Claude Code) sur la partie ouverte ; `.mcp.json` le lance tout seul |
 | [`films/`](./films/LISEZMOI.md) | filme le jeu ; `montage.sh` colle plusieurs films, un titre avant chacun |
 | `photo_modeles/photo_modeles.py` | photographie des modèles `.glb` dans la lumière du jeu, avec une silhouette de 1,80 m |
