@@ -122,6 +122,7 @@ func _les_morts_reviennent() -> void:
 		d.finir_etape(str(d.etape_en_cours()["id"]))
 	_verifier(d.etape_en_cours().get("qui", "") == "roland" and _la(GENS["roland"]), "quête 2 : Roland attend, et il est là")
 	d.replique(GENS["roland"])  # lui parler
+	d.finir_etape("coffre")
 	await _secondes(0.5)
 	_verifier(memoire.sait("fait:02_la_porte"), "quête 2 finie chez Roland, sans recharger la carte (%s)" % d.cle_de_l_etape())
 	await _aller(18)
