@@ -40,6 +40,7 @@ const FouleMortelle := preload("res://scripts/grand_siege/foule_mortelle.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const POTERNE := preload("res://scenes/porte_battante.tscn")
 const Monde := preload("res://scripts/monde/monde.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const SOL := preload("res://scripts/grand_siege/sol.gdshader")
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/nuit.json"
 const MONDE := "grand_siege"
@@ -351,7 +352,7 @@ func _ranger() -> void:
 ## « /nuit belier » : la nuit repart de ce moment, pour l'essayer (nuit.json, « moments »).
 func aller_au_moment(mots: PackedStringArray) -> String:
 	if get_node("/root/Sauvegarde").en_visite():
-		return "Pas pendant le vrai siège."
+		return _refus_de_l_histoire(" ".join(mots).to_lower())
 	var moments: Dictionary = reglages["moments"]
 	var nom := " ".join(mots).to_lower()
 	if nom.is_valid_float() and float(nom) >= 0.0:
@@ -359,6 +360,12 @@ func aller_au_moment(mots: PackedStringArray) -> String:
 	if not moments.has(nom):
 		return "La nuit a ces moments : %s. Ou une minute : /nuit 11" % ", ".join(moments.keys())
 	return _repartir(nom, moments[nom])
+
+
+# La nuit de l'histoire compte : elle ne repart pas d'un moment. Pourquoi, et où l'essayer.
+func _refus_de_l_histoire(nom: String) -> String:
+	noter("moment « %s » refusé : c'est la nuit de l'histoire" % nom)
+	return "Pas pendant le siège de l'histoire : cette nuit compte. Une fois finie, choisis « %s » sur l'écran d'accueil pour essayer ce moment." % Cartes.CARTES[MONDE]["nom"]
 
 
 # Une minute de la nuit : la place du héros et l'acte sont ceux du moment d'avant.
