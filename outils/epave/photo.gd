@@ -1,6 +1,7 @@
 extends SceneTree
 ## =============================================================================
 ## photo.gd — L'épave du nord-ouest en images, dans la carte d'essai
+## Hors liste.
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/epave/photo.gd -- planche.jpg
 ## Quatre vues réunies sur une planche : de loin, comme on arrive ; de trois quarts ; la brèche

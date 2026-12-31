@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-506 outils, 1 sans en-tête.
+501 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -128,8 +128,6 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `elephant/fabriquer_sauvage.py` | Fabrique elephant_sauvage.glb : l'éléphant de guerre de la carte d'essai. |
 | `elephant/gestes.py` | Les gestes de l'éléphant, lus par fabriquer.py (qui fournit bpy, math, Vector, sc et arm). |
 | `elephant/lire_dae.py` | Lit un modèle .dae de 0 A.D. |
-| `epave/fabriquer.py` | Fabrique l'épave du bord nord-ouest (carte d'essai) à partir du modèle libre d'origine. |
-| `epave/photo.gd` | L'épave du nord-ouest en images, dans la carte d'essai |
 | `equilibrage/simu_caracteristiques.py` | Caractéristiques : le joueur type et les vagues, aujourd'hui et avec le plan. |
 | `equilibrage/simu_vagues.py` | Vagues : le joueur type (butin, boutique, quêtes) et ce que chaque vague lui prend. |
 | `extraire_terrain.gd` | Outil "source de verite" -- extraction. |
@@ -326,7 +324,6 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `photo_acte4.gd` | L'histoire, quêtes 16 à 18 : la scène la plus forte de chacune |
 | `photo_arene.gd` | Une image d'un sujet de l'arène du montreur, sur la carte d'essai |
 | `photo_armes.gd` | Une arme ou un objet tenu par le héros, sous tous les angles |
-| `photo_avion.gd` | Un modèle en images, sous plusieurs angles |
 | `photo_barres_boss.gd` | Les barres de vie pendant un combat de boss, en photos |
 | `photo_barres_plates.gd` | Les barres de vie à plat, en photos et mesurées |
 | `photo_bouton_special.gd` | Le bouton de l'action du moment, allumé, au cercle des orages |
@@ -372,7 +369,6 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `photo_trou_du_ver.gd` | Les trous du Ver, vus de près, de biais et du bord |
 | `photos_arches/arches_allumees.gd` | Les cinq arches des esprits, toutes allumées, sur l'anneau de la dalle |
 | `photos_objets.gd` | Les petites images des objets, photographiées sur leur modèle |
-| `photos_soldat.gd` | La planche du Soldat du futur : son arme à la hanche, au tir, quatre moments de la recharge, la lunette de près et la lunette trop loin, puis le fusil de précision. |
 | `pilote_forme_tisseombre.gd` | Combien de temps tient la forme du Vide, et ce qu'elle fait |
 | `pilote_tisseombre.gd` | Les dégâts du Tisseombre, comparés à l'arc, l'épée et le bâton |
 | `pilote_vie_tisseombre.gd` | La vie que sa malédiction rend au Tisseombre, contre une vague et contre un gros ennemi seul, sans (0) puis avec (1) la vie rendue |
@@ -462,7 +458,6 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `signes_halo.py` | Dessine la bande de signes du halo divin (scripts/halo_divin.gd) : |
 | `sketchfab/sketchfab` | Cherche et prend des modèles libres sur Sketchfab. |
 | `sketchfab/test_sketchfab.py` | Vérifie outils/sketchfab sans rien demander au site : un faux curl répond. |
-| `soldat_glb.py` | Fait un .glb d'une archive glTF de la banque (scene.gltf, scene.bin, textures/). |
 | `sons/chercher.py` | Cherche des clips de FSD50K par mots (titre et mots-clés), licences acceptées seulement. |
 | `sons/choix.py` | Écrit choix.json : quel clip pour quel emplacement (paquet 1). |
 | `sons/lister_fsd50k.py` | Lit les fiches de FSD50K (Freesound, UPF, publié sur Zenodo, copie Hugging Face) et garde une ligne par son utile : licence CC0 ou CC-BY, classe utile. |

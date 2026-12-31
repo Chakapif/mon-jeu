@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fait un .glb d'une archive glTF de la banque (scene.gltf, scene.bin, textures/).
 
+Hors liste.
+
     python3 -I outils/soldat_glb.py <archive.zip> <sortie.glb> [--cote 1024]
 
 Les images sont réduites à --cote pixels et passent en JPEG (PNG si elles ont de la
