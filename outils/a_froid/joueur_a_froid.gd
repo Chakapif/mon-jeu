@@ -598,7 +598,10 @@ func _faire_l_etape(h: Node, d, e: Dictionary) -> String:
 	while Time.get_ticks_msec() < fin and d.cle_de_l_etape() == cle:
 		var reperes: Array = h.reperes_de_secours() if h.has_method("reperes_de_secours") else []
 		var type := str(e.get("type", ""))
-		if cle == "14_vorndrak/vorndrak" and get_first_node_in_group("duel_dragons") != null:
+		if cle == "16_les_cinq_prisonniers/portail":
+			dit = await _au_portail_noir(d, cle)
+			break
+		elif cle == "14_vorndrak/vorndrak" and get_first_node_in_group("duel_dragons") != null:
 			dit = await _vorndrak(d, cle)
 			break
 		elif cle.begins_with("04_") and get_first_node_in_group("histoire_phare") != null:
@@ -689,11 +692,11 @@ func heros_loin_de(p: Vector3, m: float) -> bool:
 
 ## Court (W tenu) vers [param cible] par les chemins de la carte ; s'arrête à 2 m, quand
 ## l'étape change, ou bloqué 3 s. Le temps compte en images de jeu.
-func _courir_vers(cible: Vector3, d, cle: String, max_s := 90.0) -> String:
+func _courir_vers(cible: Vector3, d, cle: String, max_s := 90.0, tout_droit := false) -> String:
 	var heros := _heros() as CharacterBody3D
 	var nav := get_first_node_in_group("navigations_ennemis")
 	var route := PackedVector3Array()
-	if nav != null and nav.est_prete():
+	if nav != null and nav.est_prete() and not tout_droit:
 		route = nav.chemin(heros.global_position, cible)
 	var t := 0.0
 	var avant := INF
@@ -819,6 +822,44 @@ func _vorndrak(d, cle: String) -> String:
 		vie = "vie de Vorndrak %d/%d" % [p.obtenir_pv(), p.obtenir_pv_max()]
 	noter("CHAÎNE   Vorndrak : %.0f s de jeu, %d vol(s) ; %s" % [t, decollages, vie])
 	return "" if d.cle_de_l_etape() != cle else "Vorndrak vivant après %.0f s (%d vols, %s)" % [t, decollages, vie]
+
+
+## Quête 16 : le portail noir, en haut des îles. Comme un joueur : au pied de l'escalier, puis
+## à pied, marche après marche et pont après pont (les îles ne sont pas sur la carte des
+## chemins), jusqu'au portail. L'étape finit quand le combat final commence.
+func _au_portail_noir(d, cle: String) -> String:
+	var iles := get_first_node_in_group("iles_volantes") as Node3D
+	var portail := root.find_child("PortailNoir", true, false) as Node3D
+	var evenement := get_first_node_in_group("evenement_manche")
+	var victoire: bool = evenement != null and evenement.has_method("victoire") and evenement.victoire()
+	noter("CHAÎNE   portail noir : %s ; îles %s ; Vorndrak vaincu (évènement) : %s" % [
+		portail.global_position.snapped(Vector3.ONE * 0.1) if portail != null else "aucun",
+		"là" if iles != null and bool(iles.get("presentes")) else "absentes", "oui" if victoire else "non"])
+	if iles == null or portail == null:
+		await _secondes(1.0)
+		return "pas de portail noir à prendre (îles %s, victoire %s)" % ["là" if iles != null else "absentes", victoire]
+	var points: Array[Vector3] = []
+	for trajet in iles.get("trajets"):
+		for p in trajet:
+			points.append(iles.to_global(p as Vector3))
+	if points.is_empty():
+		return "les îles n'ont pas de trajets"
+	var pied := points[0]
+	await _poser_le_heros(_sol_a(pied - ((points[2] - pied) * Vector3(1, 0, 1)).normalized() * 6.0))
+	noter("CHAÎNE   portail noir : au pied de l'escalier, %s ; %d points jusqu'au sommet" % [pied.snapped(Vector3.ONE * 0.1), points.size()])
+	points.append(portail.global_position)
+	for i in points.size():
+		if d.cle_de_l_etape() != cle:
+			break
+		var dit := await _courir_vers(points[i], d, cle, 40.0, true)
+		if dit != "":
+			noter("CHAÎNE   portail noir, point %d/%d %s : %s" % [i + 1, points.size(), points[i].snapped(Vector3.ONE * 0.1), dit])
+	var fin := Time.get_ticks_msec() + 20000
+	while d.cle_de_l_etape() == cle and Time.get_ticks_msec() < fin:
+		await _secondes(1.0)
+	var heros := _heros()
+	return "" if d.cle_de_l_etape() != cle else "devant le portail noir (héros en %s, portail %s), le combat ne commence pas" % [
+		heros.global_position.snapped(Vector3.ONE * 0.1) if heros != null else "?", portail.global_position.snapped(Vector3.ONE * 0.1)]
 
 
 func _village(_h: Node) -> Node:
