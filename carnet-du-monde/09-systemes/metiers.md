@@ -22,9 +22,9 @@
 ## Les armes et les armures des chevaliers
 - **Quoi** : les chevaliers font les meilleures armes et les meilleures armures.
 - **Pourquoi eux** (proposé) : des générations de guerre, et une forge dans chaque château.
-- **Ce qui leur manque** (proposé) : le bon fer vient des Hrafnar. La meilleure trempe est un bain d'alchimie, donc une recette des morts.
-- **Leur faute** (proposé) : des mines profondes, où travaillent des morts sans conscience, qui ne se fatiguent pas. L'Ordre du Repos le sait et ne dit rien.
-- **Lié à** : [Arvance](../05-habitants/peuples/1-arvance.md), [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md)
+- **Ce qui leur manque** (proposé) : le métal vient des nains, qui le creusent et ne forgent pas d'armes. La meilleure trempe est un bain d'alchimie, donc une recette des morts.
+- **Leur faute** (proposé) : des mines profondes, où travaillent des morts sans conscience, qui ne se fatiguent pas. Des nains leur en vendent. L'Ordre du Repos le sait et ne dit rien.
+- **Lié à** : [Arvance](../05-habitants/peuples/1-arvance.md), [les nains](../05-habitants/peuples/15-les-harrimendi.md), [l'Ordre du Repos](../05-habitants/l-ordre-du-repos.md)
 - **État** : décidée (les chevaliers sont les meilleurs) ; le reste est proposé
 
 ## Équarrisseur et forgeron

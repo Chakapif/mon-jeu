@@ -94,10 +94,10 @@ Pour les pays, une proposition est écrite : les villes venues d'ailleurs sont s
 - Conseil : C, trois portails au plus.
 
 ### M15. Quels peuples garde-t-on ?
-Treize sont proposés sur terre et un sous la mer, voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
+Ils sont dix-sept, avec un peuple sous la mer, des nains, des elfes et des trolls, voir [les peuples](./05-habitants/peuples/LISEZMOI.md).
 - A. **Trois ou quatre pour l'alpha**, faits à fond : par exemple Arvance, les Hrafnar, Mornuit et les Tudvaen, dont on a déjà beaucoup de modèles.
 - B. **Sept**, un par ville, une région après l'autre.
-- C. **Les treize**, placés deux par région comme dans [le découpage proposé](./02-carte/decoupage.md).
+- C. **Tous**, placés deux par région comme dans [le découpage proposé](./02-carte/decoupage.md).
 - Conseil : A d'abord. Les autres arrivent quand leur région s'ouvre.
 
 ### M6. Le château tombe à l'acte 2 : que devient le centre du monde ?
@@ -129,7 +129,8 @@ D'un bord à l'autre, il faut presque 14 minutes à pied.
 ### M16. Y a-t-il un jour et une nuit ?
 - A. **Oui, ça tourne tout seul.** Les gens rentrent, les feux se voient, les morts sortent.
 - B. **Non, l'heure est fixée par région et par quête.** Plus simple, et chaque lieu garde sa plus belle lumière.
-- Conseil : B pour l'alpha, A plus tard. Il faut le dire tôt : les habitants et les lumières en dépendent.
+- À savoir : de plus en plus d'idées demandent que la nuit tombe vraiment. Les trolls, le marché de nuit, les volets qu'on ferme, les lanternes des morts.
+- Conseil : A, maintenant que les trolls existent. Avec une journée lente, et quelques lieux où l'heure ne bouge jamais, comme le marais. Avant, le conseil était B.
 
 ### M12. Où arrivent les vagues et les dragons ?
 - A. **Près du joueur**, où qu'il soit.
@@ -186,4 +187,24 @@ Une réponse est proposée : elle n'entre pas. Elle s'arrête à la frontière, 
 - A. **Oui, on garde le marché de nuit.**
 - B. **Non** : elle entre à Mornuit, comme partout.
 - C. **Non** : elle évite ce pays.
+- Conseil : A.
+
+### M30. Le joueur a-t-il son propre bateau ? Et comment s'y bat-il ?
+- Le bateau : A. **Le sien**, gagné ou acheté, qu'on améliore. B. **Il embarque sur celui des autres** : pêcheurs, marchands, pirates. C. **Une petite barque** à lui, et les grands navires des autres.
+- Le combat : D. **À l'abordage** : on se bat à pied sur les ponts, avec les règles qu'on a déjà. E. **Au canon**, d'un bateau à l'autre.
+- À savoir : si le héros meurt, un bateau à lui est-il perdu aussi ?
+- Conseil : C et D pour l'alpha. L'abordage réutilise tout le combat d'aujourd'hui ; le canon demande un jeu de plus.
+
+### M31. L'équipage pirate de Mornuit vient-il du navire fantôme ?
+- A. **Oui** : ce sont d'anciens matelots, qui ont retrouvé leur conscience et se sont enfuis.
+- B. **Non** : ce sont deux équipages sans lien.
+- C. **C'est le même navire**, et l'histoire change un peu.
+- Conseil : A. La quête 5 ne bouge pas, et quelqu'un peut enfin parler du navire.
+
+### M32. Pourquoi les elfes se sont-ils mis à mourir ?
+Depuis cent ans, les morts ne meurent plus, et les elfes vieillissent. Les deux ont commencé la même nuit.
+- A. **Le temps des morts leur a été pris.** Chaque jour de plus pour un mort est un jour de moins pour un elfe. Ils le savent, et ils se taisent : le dire, c'est lancer tout le monde contre les morts qui ont encore leur conscience.
+- B. **C'est l'inverse exact** : tout s'est retourné, sans que l'un paie pour l'autre.
+- C. **Personne ne sait**, eux non plus.
+- À savoir : avec A, la fin de l'histoire rend aux elfes ce qu'ils ont perdu. Gagner sauve les uns et emporte les autres.
 - Conseil : A.

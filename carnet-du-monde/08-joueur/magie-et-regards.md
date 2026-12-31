@@ -57,6 +57,9 @@
 | Iarou | celle qui apporte l'eau ou la fraîcheur | le feu, qui assèche |
 | Les Varechs | ce qui éclaire la mer | celles du prêtre, qui demande d'où viennent les morts |
 | Les Bergbuar | personne pour en juger | personne pour en juger |
+| Les Harrimendi | celle qui sent la pierre ou qui éclaire sans brûler | le feu et la foudre : au fond d'une galerie, ils tuent tout le monde |
+| Les Aulnes | celle qui fait pousser, ou qui apaise | celles du Tisseombre et du démoniste : ils reconnaissent d'où vient ce pouvoir |
+| Les Trolls | celle de l'ombre, qui prolonge la nuit | celles du prêtre et du paladin : leur lumière les fige |
 | Kéris | celle qui fait respirer ou nager | la foudre : dans l'eau, elle frappe tout le monde |
 
 - **État** : idée, proposée le 31/12/2026, pas choisie. Arvance et Mornuit suivent la décision ; les raisons et les autres peuples sont proposés.

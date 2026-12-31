@@ -23,3 +23,7 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 | 31/12/2026 | on est jugé sur ce que des témoins ont vu | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md) |
 | 31/12/2026 | une réputation qui ne soit pas une barre à remplir | [`reputation.md`](./09-systemes/reputation.md) |
 | 31/12/2026 | ce que les gens aiment en voyage | [la recherche](./01-vision/ce-que-les-gens-aiment-en-voyage.md), et ses quinze idées dans les dossiers 02, 04, 05, 09 et 10 |
+| 31/12/2026 | des îles pirates partout, chaque groupe à l'image de sa région | [`les-pirates.md`](./05-habitants/les-pirates.md), [`la-mer.md`](./04-lieux/la-mer.md) |
+| 31/12/2026 | des nains dans certaines montagnes, pas dans toutes | [`15-les-harrimendi.md`](./05-habitants/peuples/15-les-harrimendi.md), [`sous-les-montagnes.md`](./04-lieux/sous-les-montagnes.md), [`regions.md`](./02-carte/regions.md) |
+| 31/12/2026 | des elfes, mais pas partout | [`16-les-aulnes.md`](./05-habitants/peuples/16-les-aulnes.md) |
+| 31/12/2026 | des trolls | [`17-les-trolls.md`](./05-habitants/peuples/17-les-trolls.md), [`conflits.md`](./03-histoire/conflits.md) |

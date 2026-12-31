@@ -37,6 +37,9 @@ Le froid est au nord, le chaud au sud. On tourne dans le sens des aiguilles d'un
 | 5. Sud-ouest | Arzour | les Varechs | Iarou, Mornuit |
 | 6. Nord-ouest | Mornuit | personne d'autre | Arzour, Hrafnar |
 | Sous la mer, dans un coin | Kéris, cachée | - | la côte la plus proche |
+| Sous deux chaînes de montagnes | des salles, pas une ville | les Harrimendi, un peuple de nains | Arzour, Iarou et le centre |
+| Dans deux forêts | aucune | les Aulnes, des elfes | le centre et Tsurugikawa |
+| Dans un marais, sous des ponts, dans les montagnes sauvages | aucune | les Trolls | le centre, les Hrafnar, Tsurugikawa |
 | Sur les routes | aucune | Kokhtal, une caravane qui fait le tour | les six régions du tour, l'une après l'autre |
 
 - **État** : idée, proposée le 31/12/2026, pas choisie

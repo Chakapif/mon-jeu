@@ -1,6 +1,6 @@
 # Les fêtes et le repos
 
-Chaque peuple est décrit par sa réponse à la mort. Quatorze fois de suite, cela lasse. Un pays, c'est aussi ce qui fait rire ses habitants. Et la joie rend le reste plus sombre.
+Chaque peuple est décrit par sa réponse à la mort. Une quinzaine de fois de suite, cela lasse. Un pays, c'est aussi ce qui fait rire ses habitants. Et la joie rend le reste plus sombre.
 
 ## Ce que fête chaque peuple
 | Peuple | Sa fête | Sa joie de tous les jours | L'endroit où l'on souffle |
@@ -18,6 +18,9 @@ Chaque peuple est décrit par sa réponse à la mort. Quatorze fois de suite, ce
 | Iarou | la crue : le fleuve monte, on dîne sur les toits | les soirées fraîches, les jeux de pions gravés dans la pierre | un jardin de palmiers, dans une vallée fleurie |
 | Les Varechs | le lendemain de tempête : on se partage ce que la mer a rendu, avec des enchères ridicules | la musique jouée sur des morceaux de coque | une cabane faite d'un bateau retourné |
 | Les Bergbuar | ils dorment, mais les enfants du coin glissent sur leurs genoux de pierre | un écho qui répond avec du retard | la paume ouverte d'un géant, à l'abri du vent |
+| Les Harrimendi | le jour du percement : deux galeries se rejoignent, et deux équipes qui creusaient sans se voir dînent ensemble | des chansons à répondre, d'une galerie à l'autre | un lac souterrain, tiède, éclairé par ses cristaux |
+| Les Aulnes | la première feuille : celui qui la trouve au printemps commande à tout le monde jusqu'au soir | des bancs et des lits qu'on a mis vingt ans à faire pousser | une source, sous les racines du plus vieil arbre |
+| Les Trolls | la plus longue nuit : ils se retrouvent, et ont enfin le temps de finir une conversation | des histoires qui durent trois nuits | le dessous d'un pont, au sec, près d'un feu de tourbe |
 | Kéris | la grande marée, quand toute la ville s'allume | des jeux de bulles, et des chansons d'avant | une grotte pleine d'air, au-dessus de la ville |
 
 - **Des fêtes inventées** : aucune ne copie une fête religieuse d'aujourd'hui.

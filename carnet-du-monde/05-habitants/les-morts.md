@@ -15,6 +15,11 @@
 - **Lié à** : [l'alchimie des morts](../09-systemes/metiers.md)
 - **État** : décidée
 
+## Ceux qu'on a murés
+- **Quoi** : les nains muraient leurs morts au plus profond. Certains cognent encore. Conscients ou non, personne n'a ouvert pour le savoir.
+- **Lié à** : [sous les montagnes](../04-lieux/sous-les-montagnes.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## La lanterne
 - **Quoi** : un mort qui a sa conscience garde une lanterne allumée. Elle veut dire « je suis encore là », et tout le monde le sait dans ce pays.
 - **Comment on les reconnaît** : aucun marqueur à l'écran. Il parle, il range ses affaires, sa lanterne brûle.

@@ -20,6 +20,7 @@ Du plus soudé au moins soudé.
 | Arzour | une ligue de familles et de ports, unie quand ça rapporte | une mauvaise dette |
 | Les Hrafnar | des clans, unis pour un raid ou un hiver trop dur | le printemps |
 | Tsurugikawa | plus de souverain depuis longtemps : chaque vallée a son maître et sa loi | déjà défait |
+| Les Harrimendi | chaque montagne a sa salle et son chef ; seul le train les relie | un tunnel effondré |
 | Tudvaen, Varechs, Kokhtal, Kéris | pas des royaumes, pas de chef commun | - |
 
 - **En jeu, dans un pays soudé** : mêmes bannières, mêmes lois. Ce qu'on fait dans un village se sait dans le suivant.
@@ -33,7 +34,7 @@ Du plus soudé au moins soudé.
 | Qui | Ce qu'il fait | Pourquoi |
 |---|---|---|
 | Les Hrafnar | ils pillent les champs d'Arvance | ils ont faim |
-| Un baron d'Arvance | il leur vend du blé en cachette | il lui faut leur fer |
+| Un baron d'Arvance | il leur vend du blé en cachette | il lui faut leur bois et leurs bateaux |
 | Arzour | il prête de l'argent aux deux | chacun lui doit quelque chose |
 | Mornuit | elle promet aux Hrafnar la fin de la faim | elle y gagne des habitants |
 
@@ -58,7 +59,7 @@ Du plus soudé au moins soudé.
 ## L'ennemi dont on a besoin, l'allié dont on se méfie
 | Peuple | A besoin de cet ennemi | Se méfie de cet allié |
 |---|---|---|
-| Arvance | les Hrafnar, pour le fer | Arzour, qui tient ses dettes |
+| Arvance | les Hrafnar, pour le bois et les bateaux | Arzour, qui tient ses dettes |
 | Les Hrafnar | Arvance, pour le blé | Mornuit, dont la promesse a un prix |
 | Les Tudvaen | Arvance, qui les protège et prend leurs pierres | les Kéris, qui parlent leur langue et coulent des innocents |
 | Mornuit | Arvance, d'où viennent beaucoup de ses habitants | les Varechs, qui vendraient aussi ses secrets |
@@ -69,6 +70,9 @@ Du plus soudé au moins soudé.
 | Kokhtal | Tsurugikawa, dont le barrage la fait vivre | Arzour, sa partenaire au port, sa rivale partout ailleurs |
 | Arzour | Haeryong, sans qui ses bateaux rentrent vides | les Varechs, ses guides dans les récifs |
 | Les Varechs | les Kéris, sans qui ils n'ont rien à vendre | Mornuit, qui les achètera un jour eux aussi |
+| Les Aulnes | Arvance, dont les bûcherons avancent chaque année, et dont l'Ordre tient les morts loin de leurs arbres | les Tudvaen, qui ont presque deviné leur secret |
+| Les Trolls | Arvance, dont les murs contiennent les leurs, et dont les troupeaux les nourrissent | les Tudvaen, qui savent lesquels dorment, et ne l'ont dit à personne |
+| Les Harrimendi | Kokhtal, sa rivale, qui livre là où aucun rail ne va | Arvance, sa meilleure cliente, qui demande toujours plus de bras pour ses mines |
 | Les Kéris | les Varechs, les seuls à savoir encore où est leur ville | les Tudvaen, qui savent et ne disent rien |
 
 - **État** : idée, proposée le 31/12/2026, pas choisie
@@ -87,6 +91,9 @@ Du plus soudé au moins soudé.
 | **Les Tudvaen** | ceux qui veulent reprendre les pierres | les tailleurs, qui vivent des commandes d'Arvance | ceux qui disent que les morts, eux, ne demandent rien |
 | **Les Varechs** | ceux qui vendent les morts | ceux qui voudraient arrêter, et n'ont rien d'autre à vendre | ceux qui ont reconnu quelqu'un |
 | **Anthuy** | ceux qui soignent leur tombeau et attendent | ceux qui veulent en ouvrir la porte aux étrangers, contre du riz | les jeunes, qui veulent une maison et pas une tombe |
+| **Les Aulnes** | se cacher et s'éteindre en paix | dire enfin ce qu'ils savent | aller à Mornuit, apprendre à durer |
+| **Les Trolls** | reprendre les pierres, mur après mur | négocier, et on a tout le temps | les laisser dormir : ils n'ont pas l'air malheureux |
+| **Les Harrimendi** | ceux qui veulent ouvrir les murs, parce que ce sont leurs pères | ceux qui veulent murer plus épais | ceux qui vendent aux mines d'Arvance les morts sans conscience |
 | **Les Kéris** | ceux qui se vengent | ceux qui veulent qu'on les oublie | ceux qui voudraient remonter |
 
 - **À savoir** : Arvance, Haeryong et Mornuit viennent de la première proposition. Les autres ont été complétés sur le même modèle.
@@ -107,6 +114,15 @@ Il sert de modèle pour écrire les autres.
 | Il ne fait rien | - | l'hiver décide |
 
 - **Le chef relevé va-t-il avec l'histoire ?** Oui : le roi sans couronne et Maëlle sont morts, conscients, et ils parlent. Reste un détail. Les Hrafnar brûlent leurs morts : pourquoi pas lui ? Une réponse possible : la moitié de son clan a refusé d'allumer le bûcher. Ce serait la même faute que celle du Sorcier avec sa fille, et par amour aussi.
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Les murs d'Arvance
+Un conflit où le joueur vit sans le savoir.
+
+- **Quoi** : Arvance a bâti avec des pierres dressées, prises aux Tudvaen. Certaines étaient des trolls endormis. Les leurs viennent les chercher, la nuit, bloc après bloc.
+- **Qui y gagne, qui y perd** : les maçons ont été payés. Les Tudvaen savaient, et n'ont rien dit. Les trolls veulent leur famille. Les habitants ne comprennent pas pourquoi leur mur s'écroule.
+- **Ce qu'on peut voir avant de comprendre** : une pierre tiède en hiver, un mur qui a bougé d'un pas, un œil fermé dans une façade.
+- **Pendant un siège** : retirer une pierre, c'est ouvrir une brèche.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
 ## Les deux peuples qui ne parlent plus
@@ -147,6 +163,7 @@ Comparé avec [« Là où rien ne meurt »](../../docs/conception/2026-12-30-la-
 | **Le roi mort de Haeryong** | les morts se relèvent depuis cent ans | il règne depuis cent ans | rien à changer, les deux vont ensemble |
 | **Le navire fantôme** | des morts-vivants enlèvent des gens pour les nécromanciens, et on ne sait pas ce qui les y pousse | les Varechs vendent des morts à Mornuit | ce sont deux trafics : l'un achète des morts, l'autre vole des vivants. Mornuit peut condamner le second |
 | **La fin** | tous les morts se couchent pour de bon | Mornuit, les Kéris, le roi de Haeryong et les cavaliers morts de Kokhtal ne tiennent que parce que rien ne meurt | rien à corriger, c'est une force : voir [la fin](./la-fin.md) |
+| **Les elfes** | plus aucun mort du Nord ne repose | les elfes, eux, meurent pour de bon | ils sont l'exception, et c'est un indice : question M32 |
 
 - **Ce qui colle bien** : le bûcher des Hrafnar, les noms gravés d'Arvance, et la guerre sans fin. Et la dernière quête suit déjà la règle : gagner coûte quelqu'un.
 - **Lié à** : M6, M24, [la fin](./la-fin.md)

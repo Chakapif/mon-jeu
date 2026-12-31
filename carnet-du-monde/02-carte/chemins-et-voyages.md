@@ -24,7 +24,9 @@
 ## Le train
 - **Quoi** : une locomotive à vapeur, ancienne, petite et simple. On parle au chauffeur, on choisit, elle part. Il relie les villes entre elles (proposition).
 - **Ce que ça demande** : une gare par grande ville, une ligne qui traverse la carte, des tunnels et des ponts. Les modèles récents ou trop gros ont été refusés.
-- **Lié à** : M4, M9, [les pays lointains](../04-lieux/pays-lointains.md)
+- **À qui il est** (proposé) : aux [nains](../05-habitants/peuples/15-les-harrimendi.md). Leurs voies passent sous la montagne à deux endroits seulement ; ailleurs, le train roule à l'air libre.
+- **Ce que ça crée** (proposé) : le train prend des clients à la caravane de Kokhtal et aux bateaux d'Arzour.
+- **Lié à** : M4, M9, [les pays lointains](../04-lieux/pays-lointains.md), [les villes](./surfaces-et-villes.md)
 - **État** : décidée (il existe dans le jeu, sur la carte d'essai) ; la ligne est à tracer
 
 ## Les bateaux

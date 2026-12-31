@@ -1,6 +1,6 @@
 # Les peuples
 
-Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf quelques idées retenues sur le principe : un peuple sous la mer, des nomades marchands, et une spécialité pour chacun. Pour le reste, on en garde trois ou dix, on les mélange, on les renomme.
+Une proposition du 31/12/2026, tirée des 690 modèles déjà choisis. **Rien n'est choisi**, sauf quelques idées retenues sur le principe : un peuple sous la mer, des nains dans certaines montagnes, des elfes, des trolls, des nomades marchands, et une spécialité pour chacun. Pour le reste, on en garde trois ou dix, on les mélange, on les renomme.
 
 Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la mort.
 
@@ -20,13 +20,16 @@ Le fil : dans un monde où rien ne meurt, chaque peuple répond autrement à la 
 | [Les Varechs](./12-les-varechs.md) | ce que la mer rejette, épaves comprises | des bateaux, du bois flotté, des ports sur pilotis | ils rendent leurs morts à la mer, et certains les vendent | les marins, les cabanes |
 | [Les Bergbuar](./13-les-bergbuar.md) | « ceux qui habitent la montagne », une façon de dire « les géants » | des golems, des trônes et des tombes immenses | un peuple entier qui s'est endormi | un visage de géant |
 | [Kéris](./14-keris.md) | « la ville basse », d'après Kêr-Is, une ville engloutie de légende | un peuple qui vit au fond de la mer, dans sa ville engloutie | leur ville a sombré. Comme plus rien ne meurt, les noyés ont continué à vivre en bas | la ville, les gens, les coraux |
+| [Les Harrimendi](./15-les-harrimendi.md) | « la montagne de pierre » : harri, la pierre, et mendi, la montagne | un peuple de nains qui vit sous certaines montagnes : des salles taillées, des puits, des machines, des trains | ils muraient leurs morts au plus profond. Depuis cent ans, on entend cogner derrière les murs | les nains, les rails, les salles taillées |
+| [Les Aulnes](./16-les-aulnes.md) | d'après le Roi des Aulnes : on raconte que le mot danois voulait dire « roi des elfes », et qu'il a été mal traduit | des elfes, peu nombreux, dans deux vieilles forêts | ils étaient les seuls à ne jamais mourir de vieillesse. Depuis cent ans, ils sont les seuls à vieillir, et à mourir pour de bon | des elfes de tous les âges |
+| [Les Trolls](./17-les-trolls.md) | un être des montagnes et de la nuit | de grands êtres de pierre, immobiles le jour, éveillés la nuit | un troll ne meurt pas, il se rendort, parfois pour des siècles. Même taillé en blocs, il dort encore | un vrai troll, avec un visage |
 
 ## Chacun est le meilleur dans une chose
 C'est décidé : chaque peuple a une spécialité que les autres n'ont pas. Trois sont décidées, les autres sont proposées.
 
 | Peuple | Sa spécialité | Choix | Ce qu'il lui faut des autres (proposé) |
 |---|---|---|---|
-| Arvance | les armes et les armures, par ses chevaliers | décidé | le bon fer des Hrafnar ; la meilleure trempe, une recette d'alchimie des morts |
+| Arvance | les armes et les armures, par ses chevaliers | décidé | le métal des Harrimendi ; la meilleure trempe, une recette d'alchimie des morts |
 | Les Hrafnar | les bateaux et les fourrures | proposé | le blé d'Arvance |
 | Les Tudvaen | les pierres gravées qui protègent | proposé | la protection d'Arvance |
 | Mornuit | les potions et l'alchimie, par ses morts | décidé | les plantes d'Anthuy ; des vivants pour goûter |
@@ -34,12 +37,15 @@ C'est décidé : chaque peuple a une spécialité que les autres n'ont pas. Troi
 | Tsurugikawa | l'art du combat : ils enseignent des gestes plus qu'ils ne vendent. Le sabre, et lui seul, est à eux | proposé | l'acier d'Arvance |
 | Anthuy | les jardins, les plantes et la cuisine | proposé | les alchimistes morts, qui achètent leurs plantes |
 | Kokhtal | le commerce | décidé | les marchandises de tous les autres |
-| Nokor Roeus | le bois vivant, donc les meilleurs arcs | proposé | plus personne n'y habite pour les faire |
+| Nokor Roeus | le bois vivant, le meilleur du monde | proposé | les Aulnes, seuls à savoir encore le travailler |
 | Arzour | les cartes, le verre et les teintures | proposé | les Varechs, pour passer les récifs |
 | Iarou | la pierre, les tombeaux, les serrures et les pièges | proposé | l'eau de Tsurugikawa |
 | Les Varechs | retrouver ce qui est perdu | proposé | quelqu'un qui achète, donc Mornuit |
 | Les Bergbuar | les golems, un savoir perdu | proposé | personne ne peut plus l'enseigner |
 | Kéris | tout ce qui permet de vivre sous l'eau, le souffle compris | proposé | de rien, et c'est ce qui les isole |
+| Les Harrimendi | creuser : le métal, les pierres précieuses, les mécanismes et le train | proposé | le blé d'Arvance et le bois des Hrafnar : rien ne pousse sous la montagne |
+| Les Aulnes | travailler le bois vivant, donc les meilleurs arcs | proposé | le bois de Nokor Roeus : ils gardent le savoir, la cité garde le bois |
+| Les Trolls | porter ce que personne ne peut porter, et connaître chaque pierre et chaque passage | proposé | les troupeaux et les ponts des autres |
 
 - **Ce que ça change** (proposé) : le meilleur de chaque chose n'existe qu'à un endroit, toujours le même. Personne ne peut s'équiper entièrement chez soi. Il faut voyager, y compris chez ceux qui ne nous aiment pas.
 - **Attention** : les seize pièces violettes viennent des grands combats. Les peuples, eux, donnent les matières, les recettes et le meilleur bleu. Les deux ne se gênent pas (proposé).
