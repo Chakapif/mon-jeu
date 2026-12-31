@@ -194,12 +194,13 @@ func _il_rentre_blesse() -> void:
 	_ogre().subir_degats(10)
 	await _secondes(1.0)
 	_verifier(_ogre().marche.en_poursuite(), "frappé de loin : il se retourne")
+	_ogre().get_node("Saut")._avant = INF
 	var loin := 0.0
 	for i in 60:
 		_ogre().subir_degats(1)
 		await _secondes(0.25)
 		loin = maxf(loin, Bulle.distance_a_plat(_ogre().global_position, _centre()))
-	_verifier(loin > 15.0 and loin < 23.0, "sans jamais quitter son coin (%.1f m au plus)" % loin)
+	_verifier(loin > 15.0 and loin < 23.0, "à pied, il ne quitte jamais son coin (%.1f m au plus)" % loin)
 
 
 func _tuer_a_moitie(part: float) -> void:
@@ -221,7 +222,7 @@ func _son_coup() -> void:
 	await _attendre_l_impact()
 	_joueur.personnage.pv_change.disconnect(noter)
 	_verifier(annonce > 1.7 and annonce < 1.9, "%.2f s pour sortir" % annonce)
-	_verifier(_joueur.personnage.obtenir_pv_max() == 1200 and absi(perdu[0] - 384) <= 2, "un coup sans armure : 32 %%, %d sur %d" % [perdu[0], _joueur.personnage.obtenir_pv_max()])
+	_verifier(_joueur.personnage.obtenir_pv_max() == 1200 and absi(perdu[0] - 216) <= 2, "un coup sans armure : 18 %%, %d sur %d" % [perdu[0], _joueur.personnage.obtenir_pv_max()])
 
 
 # Le bilan d'une partie finie ici, juste après son coup.

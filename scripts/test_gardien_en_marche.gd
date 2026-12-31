@@ -7,6 +7,7 @@ extends "res://scripts/test_epreuve_quittee.gd"
 ## la mesure, le gardien marche et frappe tout seul.
 ## Un seul groupe : -- marche, -- foule, -- attente, -- quitter ou -- fin. Sans rien, les cinq.
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const IMAGE := 1.0 / 60.0
 const EN_CHEMIN := Vector3(30.0, 0.0, -100.0)  # sur la route du nord
 
@@ -23,10 +24,10 @@ func _lancer() -> void:
 	await _ouvrir()
 	var groupes := {
 		"marche": [_il_part, _il_casse_la_herse, _dans_la_cour, _battu_au_chateau],
-		"foule": [_son_astuce_en_chemin, _son_saut_en_chemin],
+		"foule": [_son_astuce_en_chemin, _son_saut_en_chemin, _a_l_abri_en_plein_saut],
 		"attente": [_sans_vague, _lancee_aupres_de_luthien, _battu_dans_son_coin, _la_vague_de_cethiel],
 		"quitter": [_quitte_en_chemin, _quitte_tous_abattus, _quitte_au_pied_du_donjon, _sans_vague_dans_le_fichier],
-		"fin": [_la_commande, _les_arrets, _le_heros_meurt],
+		"fin": [_la_commande_d_un_seul_coup, _la_commande, _les_arrets, _le_heros_meurt],
 	}
 	var voulus := OS.get_cmdline_user_args()
 	for nom: String in groupes:
@@ -229,6 +230,27 @@ func _son_saut_en_chemin() -> void:
 	await _jusqu_a(func() -> bool: return not ogre.get_node("Saut").en_cours(), 3.0)
 
 
+# Le héros passe la porte pendant que l'Ogre se prépare.
+func _a_l_abri_en_plein_saut() -> void:
+	print("\n-- Le héros rentre pendant son saut --")
+	var ogre := _ogre()
+	var saut: Node = ogre.get_node("Saut")
+	var herse := _herse()
+	herse.reste = 1.0
+	ogre.global_position = _vagues._au_sol(herse.devant(ogre.global_position, 12.0)) + Vector3.UP * 0.1
+	_poser(_vagues._au_sol(herse.devant(ogre.global_position, 5.0)) + Vector3.UP * 0.3)
+	Etourdissement.lever(_corps)
+	ogre._annuler()
+	ogre._attente = 0.0
+	saut.avancer_le_prochain()
+	await _jusqu_a(func() -> bool: return saut.previent(), 6.0)
+	_verifier(saut.previent() and herse.baissee(), "devant la herse baissée, il prévient")
+	_poser(_vagues._au_sol(herse.devant(ogre.global_position, -5.0)) + Vector3.UP * 0.3)
+	_verifier(herse.dans_la_cour(_corps.global_position), "le héros est dans la cour")
+	await _jusqu_a(func() -> bool: return not saut.en_cours(), 3.0)
+	_verifier(herse.baissee() and herse.dehors(ogre.global_position) and not Etourdissement.est_etourdi(_corps), "l'Ogre reste dehors, et le héros n'a rien")
+
+
 # --- Jamais sans vague --------------------------------------------------------------------
 
 # La partie du premier essai : il est resté dans son coin, son temps a dépassé 2 min 30.
@@ -380,6 +402,32 @@ func _la_commande() -> void:
 	dit = Commandes.executer("/epreuve depart")
 	await _secondes(0.2)
 	_verifier(_en_route(), "la vague déjà partie : lui seul part, sans attendre : %s" % dit)
+
+
+# Un bouton de la liste F2 ne lance qu'une commande, et l'Ogre d'avant est peut-être battu.
+func _la_commande_d_un_seul_coup() -> void:
+	print("\n-- /epreuve 1 moitie, /epreuve 1 depart --")
+	await _coin_ouvert(2, 10.0)
+	_ogre().personnage.definir_pv(1)
+	_ogre().subir_degats(10)
+	await _secondes(0.5)
+	_verifier(_epreuve()["etat"] == Assaut.VAINCU and "Aucun" not in Commandes.executer("/epreuve 1 moitie"), "l'Ogre vient d'être battu : un autre est là")
+	await _secondes(0.5)
+	_verifier(_epreuves.garde_son_coin() and _ogre().sous_la_moitie() and _part_de_vie() > 0.45, "juste sous la moitié de sa vie : %.2f" % _part_de_vie())
+	_epreuves.fermer()
+	await _secondes(0.2)
+	var dit := Commandes.executer("/epreuve 1 depart")
+	await _secondes(1.0)
+	_verifier(_vagues.numero == 2 and _en_route() and _gardiens() == 1 and _part_de_vie() > 0.99, "coin fermé, /epreuve 1 depart : la vague part, et un Ogre neuf avec elle : %s" % dit)
+	dit = Commandes.executer("/epreuve 1 depart")
+	await _secondes(1.0)
+	_verifier(_vagues.numero == 2 and _en_route() and _gardiens() == 1, "une seconde fois : un seul Ogre, reparti de loin : %s" % dit)
+	await _abattre_la_foule()
+	Commandes.executer("/epreuve 1 depart")
+	await _secondes(1.0)
+	_verifier(_vagues.numero == 2 and _vagues.en_cours() and _en_route() and _gardiens() == 1, "quand il ne reste que lui : la vague ne finit pas, il repart de loin")
+	_epreuves.fermer()
+	_verifier(Commandes.executer("/epreuve 1 ogre").begins_with("Usage") and not _epreuves.ouverte(), "un mot inconnu : dit comment faire, n'ouvre rien")
 
 
 func _les_arrets() -> void:

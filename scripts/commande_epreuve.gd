@@ -9,7 +9,10 @@ const Assaut := preload("res://scripts/assaut.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const NOM := "epreuve"
 const FERME := "Aucun coin ouvert : /epreuve 1 d'abord."
-const USAGE := "Usage : /epreuve 1 (de 1 à %d : ouvrir ce coin), /epreuve alerte (plus qu'une seconde avant la vague), /epreuve depart (la vague part, et le gardien avec elle)"
+const USAGE := "Usage : /epreuve 1 (de 1 à %d : ouvrir ce coin), /epreuve alerte (plus qu'une seconde avant la vague), /epreuve depart (la vague part, et le gardien avec elle). Après le numéro : /epreuve 1 moitie (gardien sous la moitié de sa vie), /epreuve 1 depart"
+const MOITIE := "moitie"
+const DEPART := "depart"
+const BLESSE := 0.49  # sa part de vie, juste sous la moitié
 
 var _epreuves: Node3D
 var _assaut: Assaut
@@ -34,11 +37,14 @@ func executer(arguments: PackedStringArray) -> String:
 	var mot := arguments[0].to_lower() if not arguments.is_empty() else ""
 	if mot == "alerte":
 		return _sauter_a_l_alerte()
-	if mot == "depart":
+	if mot == DEPART:
 		return _faire_partir()
-	if not mot.is_valid_int() or not _epreuves.forcer(int(mot)):
+	var suite := arguments[1].to_lower() if arguments.size() > 1 else ""
+	if not mot.is_valid_int() or suite not in ["", MOITIE, DEPART] or not _epreuves.forcer(int(mot), BLESSE if suite == MOITIE else 1.0):
 		return USAGE % _epreuves.reglages()["coins"].size()
 	_assaut.essai = true
+	if suite == DEPART:
+		return _faire_partir()
 	var coin: Dictionary = _epreuves.coin(int(mot))
 	return "Coin %s ouvert : %s, %s" % [mot, coin["nom"], coin["ou"]]
 

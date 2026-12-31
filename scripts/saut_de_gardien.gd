@@ -3,13 +3,13 @@ extends Node
 ## saut_de_gardien.gd — Il s'arrête net, prévient, et saute sur le héros
 ## =============================================================================
 ## Posé par gardien_d_epreuve.gd sur le gardien dont le coin a une clé « saut » : l'Ogre.
-## Dans le coin, il part de temps en temps à la place de son coup. Le héros peut être
-## n'importe où, courir ne sert à rien. Trois temps : il s'arrête, il prévient (un cri, un
-## signe sur lui, un sur le héros), il saute.
+## Il part de temps en temps à la place de son coup, sur un héros dans son coin, ou qui l'a
+## frappé de plus loin. Courir ne sert à rien. Trois temps : il s'arrête, il prévient (un cri,
+## un signe sur lui, un sur le héros), il saute.
 ##
 ## Ce qui compte, c'est la touche, pas la distance :
 ##   - touche 3 depuis le signal : il s'écrase là où était le héros, sur les siens, sonné ;
-##   - touche 5 en cours quand il retombe : elle l'arrête ;
+##   - touche 5 en cours quand il retombe, ou qui attend la fin d'un tir : elle l'arrête ;
 ##   - rien : le héros est sonné, et sous la moitié de la vie du gardien il perd une part de
 ##     sa vie entière, sans compter l'armure.
 ##
@@ -22,6 +22,7 @@ const NOM := "Saut"
 const CRI := "cri_du_saut"
 const SIGNES := &"signes_du_saut"
 const TOUCHE_3 := 2            # les cases commencent à 0
+const TOUCHE_5 := 4
 const SONNE := "Sonné !"
 const A_COTE_M := 1.2          # il ne retombe pas dans le corps du héros
 const EN_L_AIR_M := 1.5        # plus haut que ça, il l'attrape en l'air
@@ -95,7 +96,7 @@ func avancer(delta: float) -> bool:
 		if _avant > 0.0 or not _gardien.peut_sauter(delta) or _occupe_en_l_air() or Etourdissement.est_etourdi(_heros()):
 			return false
 		_s_arreter()
-	elif not _gardien._joueur_vivant():
+	elif not _gardien._joueur_vivant() or not _evite and _gardien._la_herse_le_separe(false):
 		oublier()
 		return false
 	_temps += delta
@@ -110,7 +111,8 @@ func avancer(delta: float) -> bool:
 	return true
 
 
-## Il n'a pas eu lieu : le héros ou lui est mort, ou le jeu s'est arrêté.
+## Il n'a pas eu lieu : le héros est mort ou à l'abri de la herse, lui est mort, ou le jeu s'est
+## arrêté.
 func oublier() -> void:
 	if not en_cours():
 		return
@@ -169,7 +171,9 @@ func _voler() -> void:
 
 
 func _retomber() -> void:
-	_evite = _evite or _appui_en_attente()
+	if not _evite and _attend_son_tour(TOUCHE_3):
+		_evite = true
+		_la = _heros().global_position
 	var arrivee := _arrivee()
 	_finir()
 	_gardien.global_position = arrivee
@@ -184,7 +188,7 @@ func _retomber() -> void:
 		_noter("évité, il s'écrase")
 		_gardien.ecraser(_gardien._les_siens_dans([_zone(arrivee)]))
 		_gardien.rester_coince(float(_fiche["sonne_s"]), SONNE)
-	elif _combat().bloque_le_coup():
+	elif _attend_son_tour(TOUCHE_5) or _combat().bloque_le_coup():
 		_noter("arrêté par la touche 5")
 	else:
 		_toucher()
@@ -213,23 +217,20 @@ func _toucher() -> void:
 # --- Répondre ---------------------------------------------------------------------------------
 
 func _sur_capacite(capacite: Dictionary) -> void:
-	if _signale and not _evite and _est_la_touche_3(capacite["id"]):
+	if _signale and not _evite and _est_la_touche(TOUCHE_3, capacite["id"]):
 		_evite = true
 		_la = _heros().global_position
 		for ennemi in _gardien._les_siens_dans([_zone(_arrivee())]):
 			ennemi.etourdir(reste() + FIGE_APRES_S)
 
 
-func _est_la_touche_3(id: String) -> bool:
-	return id != "" and _combat()._barre().find(id) == TOUCHE_3
+func _est_la_touche(case: int, id: String) -> bool:
+	return id != "" and _combat()._barre().find(id) == case
 
 
 # Pressée à temps, mais le coup en cours doit porter d'abord (combat_joueur.gd).
-func _appui_en_attente() -> bool:
-	if not _est_la_touche_3(_combat()._appui_garde):
-		return false
-	_la = _heros().global_position
-	return true
+func _attend_son_tour(case: int) -> bool:
+	return _est_la_touche(case, _combat()._appui_garde)
 
 
 func _arrivee() -> Vector3:
