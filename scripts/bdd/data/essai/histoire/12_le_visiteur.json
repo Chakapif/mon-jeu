@@ -166,6 +166,37 @@
 					}
 				]
 			}
+		},
+		{
+			"id": "sabres",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
+			"trace": "\\[histoire\\] passage : retour de pont_des_sabres",
+			"exemple": "[histoire] passage : retour de pont_des_sabres",
+			"journal": "Passe la porte du pont des mille sabres. Bats celui qui le garde.",
+			"lieu": [
+				66.5,
+				0,
+				-8
+			],
+			"ou": "dans la cour vide, parmi les portes",
+			"monde": "pont_des_sabres",
+			"vaincu": "^\\[benkei\\] vaincu",
+			"combat": "le moine du pont vaincu, puis le retour",
+			"dedans": [
+				{
+					"qui": "",
+					"texte": "Un pont. Des lames, plantées par centaines. Un homme debout, au bout.",
+					"voix": ""
+				}
+			],
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il est mort debout. Lui aussi avait dit non.",
+					"voix": ""
+				}
+			]
 		}
 	],
 	"phrases_fin": [

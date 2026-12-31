@@ -15,7 +15,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les terres du Nord, collées à la carte | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par la porte de guerre et le défilé. |  |
 | La carte de jeu, par le train | 3 — halte : le train y mène ; la quête attend au retour | dans l'histoire | par la quête 3 — La gare au sud-est du château ; un autre personnage. |  |
 | La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
-| Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
+| Le pont des mille sabres | 12 — sabres | dans l'histoire | par la quête 12 — La porte du pont, dans la cour ; il faut battre celui qui le garde. |  |
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
 | L'arène à la dérive | 12 — arene | dans l'histoire | par la quête 12 — La porte par où Morvan est parti, dans la cour. |  |
@@ -79,7 +79,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le roi sans couronne | 9 | dans l'histoire | par la quête 9 |  |
 | Le seigneur draugr et ses gardes | 11 | dans l'histoire | par la quête 11 |  |
 | Le golem d'os | 11 | dans l'histoire | par la quête 11 |  |
-| Le moine aux sept armes, sur le pont | 12 | dans l'histoire | par la quête 12 |  |
+| Le moine aux sept armes, sur le pont | 12 — sabres | dans l'histoire | par la quête 12 — Au bout du pont. |  |
 | Garlon, dans sa clairière | 12 | dans l'histoire | par la quête 12 |  |
 | Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Vorndrak, en plein ciel | 14 | dans l'histoire | par la quête 14 |  |
