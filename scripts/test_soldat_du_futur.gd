@@ -672,9 +672,10 @@ func _tester_l_or() -> void:
 	_verifier(ennemi.fragilite == coup.fiche.get("ouvert_x", 1.0), "il reste ouvert, comme après une parade")
 	_verifier(not coup.is_in_group("coups_annonces") and not coup.detourner(1.0), "une seule fois : il ne lève plus son arme")
 	coup.fiche = coup.fiche.merged({"parable": false}, true)
+	ennemi.personnage.definir_pv(ennemi.pv_max)  # les balles d'avant l'ont entamé : qu'il ne tombe pas de celle-ci
 	_lever_son_arme(ennemi, 0.3)
 	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
-	_verifier(coup.annonce > 0.0, "un coup rouge ne s'arrête pas d'une balle")
+	_verifier(coup.annonce > 0.0, "un coup rouge ne s'arrête pas d'une balle (%d PV sur %d)" % [ennemi.personnage.obtenir_pv(), ennemi.pv_max])
 	coup.fiche = coup.fiche.merged({"parable": true}, true)
 	_lever_son_arme(ennemi, 0.3)
 	ennemi.personnage.definir_pv(1)
