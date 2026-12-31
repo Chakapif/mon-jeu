@@ -197,6 +197,7 @@ func _reprendre_le_duel() -> void:
 	if etat in [Etat.MORT, Etat.ATTEND] or get_node("/root/Joueur").personnage.obtenir_pv() > Essai.PLANCHER:
 		return
 	_noter("le héros est à bout : le duel recommence (Garlon à %d %%)" % roundi(_part_de_vie() * 100.0))
+	_monde.heros_tombe()
 	get_node("/root/Debug").annoncer_soin(get_node("/root/Joueur").personnage, "essai")
 	get_node("/root/Joueur").personnage.restaurer_tout()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):

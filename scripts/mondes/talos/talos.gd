@@ -24,7 +24,7 @@ extends Node3D
 ##
 ## Le combat est un essai (essai_talos.gd) : à 1 point de vie, le héros retrouve tout et le
 ## combat recommence à neuf, et le portail du retour se rouvre : il peut repartir, et revenir
-## plus tard (« retour » dans talos.json). Réglages : data/mondes/labyrinthe/talos.json. Journal : [talos].
+## plus tard (monde_visite.gd, heros_tombe). Réglages : data/mondes/labyrinthe/talos.json. Journal : [talos].
 
 signal attaque_commence(nom: String)
 ## [param touche] : le héros l'a prise ; [param paree] : au bouclier.
@@ -63,8 +63,6 @@ var attaque := ""
 var compte := {}
 var tirage := RandomNumberGenerator.new()
 var sortie := Transform3D.IDENTITY
-## Combien de fois le héros est tombé depuis qu'il est entré.
-var chutes := 0
 ## Le talon découvert : celui de quel pied (0, 1 ; 2 : les deux, à genoux), -1 : aucun.
 var talon_ouvert := -1
 ## Les crans du clou déjà sortis.
@@ -167,7 +165,7 @@ func ici() -> Vector2:
 
 ## À neuf, tout de suite éveillé (les tests, et le héros qui recommence).
 func recommencer() -> void:
-	chutes = 0
+	_monde.chutes = 0
 	_remettre_a_neuf()
 	_commencer()
 
@@ -202,8 +200,7 @@ func _remettre_a_neuf() -> void:
 
 func _commencer() -> void:
 	essai.commencer()
-	if chutes < int(reglages["retour"]["ouvert_apres_chutes"]):
-		_monde.retenir()
+	_monde.retenir()
 	barre.visible = true
 	_avant_coup = 1.0
 	_passer(Etat.MARCHE)
@@ -214,12 +211,7 @@ func _reprendre_le_combat() -> void:
 	if etat in [Etat.MORT, Etat.ATTEND] or get_node("/root/Joueur").personnage.obtenir_pv() > Essai.PLANCHER:
 		return
 	_noter("le héros est à bout : le combat recommence (Talos à %d %%)" % roundi(_part_de_vie() * 100.0))
-	chutes += 1
-	if chutes == int(reglages["retour"]["ouvert_apres_chutes"]):
-		_monde.liberer()
-		_noter("le portail du retour se rouvre : le héros est tombé %d fois, il peut repartir et revenir" % chutes)
-		if _heros != null and _heros.has_node("Ciblage"):
-			_heros.get_node("Ciblage").message("Le portail du retour s'est rouvert.", 6.0)
+	_monde.heros_tombe()
 	get_node("/root/Debug").annoncer_soin(get_node("/root/Joueur").personnage, "essai")
 	get_node("/root/Joueur").personnage.restaurer_tout()
 	_remettre_a_neuf()

@@ -271,7 +271,7 @@ func _battu() -> void:
 # revient ; là, tout est comme à la première fois.
 func _tomber_sortir_revenir() -> void:
 	print("-- Tomber, sortir, revenir")
-	_verifier(_talos.en_cours() and _talos.chutes == 1 and _lieu.retour_permis(), "tombé une fois : le combat continue, le portail du retour est rouvert")
+	_verifier(_talos.en_cours() and _lieu.chutes == 1 and _lieu.retour_permis(), "tombé une fois : le combat continue, le portail du retour est rouvert")
 	_verifier(_journal("le portail du retour se rouvre"), "au journal : le portail se rouvre")
 	await _pas(40)  # le portail relit la permission de temps en temps
 	var passage := PassageMonde.de(_heros)
@@ -289,7 +289,7 @@ func _tomber_sortir_revenir() -> void:
 	_verifier(await _attendre(func() -> bool: return not passage.ailleurs() and not passage._en_route, 15.0), "il sort par le portail, sans commande, Talos encore debout")
 	_verifier(_personnage().plancher_pv == 0 and _personnage().est_vivant(), "dehors, il est vivant et peut de nouveau mourir")
 	await _aller_au_labyrinthe()
-	_verifier(_talos.etat == Talos.Etat.ATTEND and _talos._part_de_vie() == 1.0 and _talos.chutes == 0 and _lieu.retour_permis(),
+	_verifier(_talos.etat == Talos.Etat.ATTEND and _talos._part_de_vie() == 1.0 and _lieu.chutes == 0 and _lieu.retour_permis(),
 		"revenu : Talos attend, entier, et le portail est ouvert tant qu'on ne le réveille pas")
 	_placer(Vector2(0.0, -66.0))
 	_verifier(await _attendre(func() -> bool: return _talos.etat == Talos.Etat.MARCHE, 8.0) and not _lieu.retour_permis(), "le combat reprend, le portail se referme")

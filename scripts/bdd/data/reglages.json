@@ -61,6 +61,8 @@
 	"messages_butin_lignes": 6,
 	"_refus": "La ligne qui dit pourquoi un clic droit ou F ne fait rien (refus.gd) : combien de secondes elle reste, sa hauteur au-dessus des pieds du héros (m) et la taille de l'écriture.",
 	"refus_duree_s": 1.5,
+	"_monde_retour_apres_chutes": "CHOIX PROVISOIRE. Dans un autre monde (Garlon, Benkei, Talos), le portail du retour se ferme pendant le combat ; il se rouvre quand le héros y est tombé tant de fois (monde_visite.gd). Le boss ne perd rien de sa force.",
+	"monde_retour_apres_chutes": 1,
 	"refus_hauteur_m": 2.5,
 	"refus_taille": 30,
 	"_mur_de_feu": "Hauteur (m) jusqu'où le mur de feu du dragon vert brûle, monte et bloque. 0 : le grand mur, hauteur_feu_m de dragon_attaques.json.",
