@@ -245,7 +245,8 @@ func _sous_une_forme_basse(tapote: bool) -> void:
 # porte fermée juste derrière lui, ou une herse tout autour : il ne passe jamais de l'autre côté.
 func _rouvert_deja_coince(barrage: String) -> void:
 	print("-- partie rouverte déjà coincé%s --" % (", " + barrage if barrage != "" else ""))
-	await _poser(_joueur.global_position + Vector3(8.0, 0.0, 0.0))
+	# Il revient sur ses pas pour les deux derniers : plus à l'est, c'est le village et ses ennemis.
+	await _poser(_joueur.global_position + Vector3(-8.0 if barrage.ends_with("derrière") else 8.0, 0.0, 0.0))
 	var ici: Vector3 = _joueur.global_position
 	var blocs := _prendre(ici)
 	if barrage.begins_with("herse"):
