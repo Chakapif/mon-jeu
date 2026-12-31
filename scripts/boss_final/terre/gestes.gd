@@ -4,6 +4,7 @@ extends Node
 ## =============================================================================
 ## Lit les héros sans rien changer chez eux. Réglages : terre.json, « gestes ».
 
+const CoupDore := preload("res://scripts/coup_dore.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 
@@ -52,7 +53,10 @@ func sort_d_un_dash(joueur: Node3D, secondes: float) -> bool:
 
 ## Le jaune : bouclier levé (étincelle et choc compris).
 static func pare(joueur: Node3D) -> bool:
-	return joueur.get_node("CombatJoueur").bloque_le_coup()
+	var arrete: bool = joueur.get_node("CombatJoueur").bloque_le_coup()
+	if not arrete:
+		CoupDore.toucher(joueur, "coup doré", "Ver", false)
+	return arrete
 
 
 ## Il court, marche, saute ou dashe. Incanter et frapper ne s'entendent pas.

@@ -62,6 +62,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Un corps attend d'être fouillé | jouable |
 | Le nouveau corps de Vorndrak | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
+| Coup doré non paré : étourdi | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
 | Découverte guidée | jouable |
@@ -1152,6 +1153,20 @@ Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 6
 - **Comment l'essayer** : Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coup_mortel_entier » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
 
+## Coup doré non paré : étourdi
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Tout coup doré (à parer) qui touche le héros sans être paré l'étourdit 1,5 s, en plus de ses dégâts : il chancelle, la vue se trouble, une jauge montre le temps qui reste, un bruit sourd. Ni déplacement, ni attaque, ni parade, et l'incantation est coupée. Déjà étourdi, un coup ne rallonge ni ne relance rien. Rien s'il pare, sous une protection totale ou pendant la Dispersion ; l'immortel est étourdi comme les autres. Toutes les zones dorées au sol, et les coups dorés sans zone : serres du Griffon, étreinte et obstacles jaunes du Kraken, aile du Phénix, Ver, boule et obstacles de l'Élémentaire de foudre, Sorcier, Garm, gardiens d'orage, roi du tumulus, salve dorée des runes, gros coup jaune des ennemis ordinaires.
+
+- **Où** : Partout sur la carte d'essai, son grand siège et son combat final compris. Pas ailleurs : la carte de jeu ne change pas.
+- **Comment l'essayer** : Laisser le squelette à la hache abattre son gros coup doré sans lever le bouclier : étourdi 1,5 s. Puis le parer (2) : rien.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coups_dores_etourdissent » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Étourdi (s) | 1.5 | 1.5 | `scripts/bdd/data/effets_zone.json` |
+
 ## Les deux dragons ne tuent plus d'un coup
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
@@ -2041,7 +2056,7 @@ Une nuit à tenir le mur, sous la pluie, jusqu'à l'aube : échelles, bélier, m
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste alors ouvert 2,5 s, chaque coup compte une fois et demie. Esquivé, il s'arrête 1 s. S'il touche, il enchaîne. Braise : il faut s'écarter.
+Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste alors ouvert 2,5 s (non paré, étourdi 1,5 s : fiche « Coup doré non paré : étourdi »), chaque coup compte une fois et demie. Esquivé, il s'arrête 1 s. S'il touche, il enchaîne. Braise : il faut s'écarter.
 
 - **Où** : Tous les squelettes à la hache de la carte d'essai, et les vagues.
 - **Comment l'essayer** : Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».

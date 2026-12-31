@@ -34,6 +34,7 @@ signal vaincu
 signal recouche
 
 enum Garm { DORT, SE_LEVE, COURT, RAMASSE, BOND, GRONDE, MORD, GLISSE, TIRE, FAUCHE, HURLE, ETRANGLE, ARRACHE, CHUTE, SOUFFLE, TOMBE, GRIFFE, JETTE, SECOUE }
+const CoupDore := preload("res://scripts/coup_dore.gd")
 ## Ce qu'on voit venir : une annonce, un coup qui part.
 const MENACES := [Garm.RAMASSE, Garm.BOND, Garm.GRONDE, Garm.MORD, Garm.TIRE, Garm.FAUCHE, Garm.HURLE, Garm.ARRACHE, Garm.CHUTE, Garm.GRIFFE, Garm.JETTE, Garm.SECOUE]
 
@@ -612,6 +613,7 @@ func _mordre(delta: float) -> void:
 			return
 	else:
 		_blesser("morsure", vers)
+		CoupDore.toucher(_joueur, "morsure", self, false)
 	_souffler(float(regles["souffle_s"]) * _hate())
 
 

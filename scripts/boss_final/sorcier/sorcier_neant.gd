@@ -77,6 +77,7 @@ var _zones_dues := 0         # combien de fois il doit encore casser le sol
 var _zones_ici := 0          # combien de fois il l'a cassé depuis la bascule
 var _attaques_du_passage := 0
 var _refusees: Array = []     # les zones sans issue de ce passage
+# Ses coups dorés étourdissent dans magie.gd, pare() (CoupDore).
 var _depuis_jaune := JAMAIS  # depuis que la dernière jaune a touché
 var _depuis_fantome := JAMAIS  # la même chose, pour celles des fantômes
 var _avant_bascule := 0.0

@@ -75,6 +75,7 @@ var _suite: Array = []    # ses prochaines attaques
 var _ouverture := false   # il en est encore à celles du début de cette vie
 var _tour := 0            # quel oiseau attaque
 var _jaillis := 0
+# Ses coups dorés étourdissent dans attaques_feu.gd (CoupDore).
 var _jaune_a := -INF      # quand la dernière attaque à parer est partie
 var _pare := false        # coup d'aile paré : il ne vole plus haut
 var _bas := 0.0           # secondes qui restent pour l'enfermer
