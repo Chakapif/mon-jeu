@@ -103,6 +103,27 @@ func _formes() -> void:
 					hauteurs.append("%.2f m sous (%.1f ; %.1f) : %s" % [y, x + dx, z, choc["collider"].name])
 		z += 0.1
 	_verifier(hauteurs.is_empty(), "un seul sol de la salle au perron, sans marche (de %.3f à %.3f m) %s" % [plus_bas, plus_haut, hauteurs])
+	# Ce qui se voit au seuil : la marche de bois tient à la porte, plus de bout de socle au pied.
+	_verifier(_lieu.has_node("Seuil") and _lieu.has_node("Perron"), "la marche de bois se voit, du porche au perron")
+	var pied := 0
+	for maille: MeshInstance3D in _lieu.get_node("Coque").find_children("*", "MeshInstance3D", true, false):
+		for s in maille.mesh.get_surface_count():
+			var tableaux := maille.mesh.surface_get_arrays(s)
+			var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX]
+			var vers := _lieu.global_transform.affine_inverse() * maille.global_transform
+			for i in range(0, indices.size(), 3):
+				var a: Vector3 = vers * points[indices[i]]
+				var b: Vector3 = vers * points[indices[i + 1]]
+				var c: Vector3 = vers * points[indices[i + 2]]
+				if a.y < 0.0 and b.y < 0.0 and c.y < 0.0 and absf((b - a).cross(c - a).normalized().y) > 0.7:
+					pied += 1
+	_verifier(pied == 0, "plus aucun bout de sol de la coque sous le plancher (%d)" % pied)
+	# La pluie : dedans et sous le porche, à l'abri ; dehors, non.
+	var dedans: bool = _lieu.abrite(_lieu.to_global(Vector3(0.0, 0.5, 0.0)))
+	var porche: bool = _lieu.abrite(_lieu.to_global(Vector3(x, 0.5, float(f["largeur_m"]) / 2.0 + 1.5)))
+	var dehors: bool = _lieu.abrite(_lieu.to_global(Vector3(x, 0.5, _lieu._bord_du_perron() + 2.0)))
+	_verifier(dedans and porche and not dehors, "à l'abri de la pluie dans la nef et le porche, pas dehors")
 
 
 # Les deux places de la partie où il est resté figé (la carte d'essai, monde) : posé là, il

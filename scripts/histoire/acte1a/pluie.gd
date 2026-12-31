@@ -52,6 +52,12 @@ func _process(delta: float) -> void:
 	var lui: Node3D = acte.heros()
 	if lui != null:
 		gouttes.global_position = lui.global_position + Vector3.UP * float(reglages["haut_m"])
+		# Sous un toit (l'église noire, groupe « abris »), elle ne tombe pas sur lui.
+		var abrite := get_tree().get_nodes_in_group(&"abris").any(func(a: Node) -> bool: return a.abrite(lui.global_position))
+		if gouttes.visible == abrite:
+			gouttes.visible = not abrite
+			if tombe:
+				acte.noter("pluie : %s" % ("le héros est à l'abri, elle ne se voit plus" if abrite else "le héros sort de l'abri, elle se revoit"))
 	_veille -= delta
 	if _veille > 0.0:
 		return
