@@ -105,7 +105,16 @@ func _l_accueil() -> void:
 	var textes: Dictionary = VersionJoueurs.donnees()["accueil"]
 	_verifier(ecran.mot_du_bouton("Nouvelle partie", textes) == "Jouer" and ecran.mot_du_bouton("Sauvegarde illisible", textes) == "Jouer"
 		and ecran.mot_du_bouton("Niveau 4, jouée le 27/12 à 14:05", textes) == "Continuer", "« Jouer », ou « Continuer » s'il y a une partie")
-	await _une_page("première page", ["Autres mondes", "Quitter"], 3)
+	var continue_: bool = ecran._bouton_jouer.text == "Continuer"  # une partie d'un essai d'avant peut être là
+	_verifier(ecran._jouer.has_node("Nouvelle") == continue_, "« Nouvelle partie » seulement à côté de « Continuer »")
+	await _une_page("première page", ["Autres mondes", "Options", "Crédits", "Quitter"], 6 if continue_ else 5)
+	ecran.montrer(ecran._question)
+	await _une_page("Nouvelle partie ?", ["Garder ma partie", "Recommencer"], 2)
+	ecran.montrer(ecran._options)
+	await _une_page("Options", ["Touches", "Retour"], 2)
+	ecran.montrer(ecran._touches)
+	await _une_page("Touches", ["Bouger", "Retour"], -1)
+	_ranger_une_partie(ecran)
 	ecran.montrer_les_autres(true)
 	await _une_page("Autres mondes", ["Découverte guidée", "Carte de jeu", "Jeanzantest", "Retour"], -1)
 	for carte: String in Cartes.CARTES:
@@ -116,6 +125,20 @@ func _l_accueil() -> void:
 	VersionJoueurs.force = 0
 	_verifier(VersionJoueurs.cartes(Cartes.CARTES) == Cartes.CARTES, "sans le repère : nos cartes gardent leurs noms et leurs textes")
 	VersionJoueurs.force = 1
+
+
+# Recommencer : l'ancienne partie change de nom, elle n'est jamais effacée. Sur un faux fichier.
+func _ranger_une_partie(ecran: Node) -> void:
+	var faux := "user://essai_accueil_%d.json" % OS.get_process_id()
+	var f := FileAccess.open(faux, FileAccess.WRITE)
+	f.store_string("{\"ancienne\": 7}")
+	f.close()
+	_verifier(ecran.ranger(faux) and not FileAccess.file_exists(faux), "la partie quitte sa place")
+	var rangees := Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with(faux.get_file() + ".remplacee-"))
+	_verifier(rangees.size() == 1 and FileAccess.get_file_as_string("user://" + rangees[0]) == "{\"ancienne\": 7}", "elle est rangée à côté, entière %s" % [rangees])
+	_verifier(ecran.ranger(faux), "sans partie, rien à ranger : on peut commencer")
+	for nom: String in rangees:
+		DirAccess.remove_absolute("user://" + nom)
 
 
 func _une_page(nom: String, voulus: Array, combien: int) -> void:
