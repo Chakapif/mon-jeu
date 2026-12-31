@@ -262,6 +262,7 @@ func _tester_le_phare() -> void:
 	_verifier(await _jusqu_a("allumer"), "au sommet : allumer")
 	_verifier(await _monter_la_rampe(phare, 0.55), "par le bord du vide, jusqu'au foyer")
 	_verifier(await _monter_la_rampe(phare, -0.45), "contre la tour, jusqu'au foyer")
+	_verifier(await _monter_la_rampe(phare, -0.6), "frotté contre la tour tout du long, jusqu'au foyer")
 	# Le chemin d'un vrai joueur (30/12) : contre la tour jusqu'en (-119.0, 14.3, -164.66), un saut,
 	# posé en (-120.45, 14.92, -165.8). Puis F au foyer, la vraie touche.
 	var saut_de := phare.to_local(Vector3(-119.0, 0.0, -164.66))
