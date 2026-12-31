@@ -37,6 +37,8 @@ func _initialize() -> void:
 
 
 func _lister(dossier: String, sortie: Array[String]) -> void:
+	if FileAccess.file_exists(dossier.path_join(".gdignore")):
+		return  # Godot n'importe pas ce dossier
 	for d in DirAccess.get_directories_at(dossier):
 		if not d.begins_with(".") and not (dossier == "res://" and d in SAUTES):
 			_lister(dossier.path_join(d), sortie)
