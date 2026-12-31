@@ -100,6 +100,7 @@ var _faits := 0               # dégâts faits depuis l'entrée, pour le journal
 var _disperse := 0.0          # secondes de Dispersion qui restent
 ## Son arbre : ce que chaque choix change (talents_tisseombre.gd).
 var talents: TalentsTisseombre
+var _par_l_arbre := false     # éveillé par un point de sa branche, sans /facon
 
 
 static func actif() -> bool:
@@ -135,10 +136,34 @@ func _ready() -> void:
 	add_child(talents)
 	facons.ajouter(SYSTEME, ["tisse ombre", "tisseur d'ombre"], prendre, rendre)
 	_eveiller(false)
+	if _donnees.get("talents") != null:
+		_donnees.talents.change.connect(_sur_l_arbre)
+		_sur_l_arbre.call_deferred()
+
+
+## Un point mis dans sa branche suffit, sans /facon : il s'éveille avec les sorts que son arbre
+## lui donne, dans la barre de tous (talents.json, « debloque »), sans tenue prêtée. Le
+## dernier point repris, il se rendort. /facon tisseombre reste l'outil d'essai.
+func _sur_l_arbre() -> void:
+	if not actif() or not is_inside_tree():
+		return
+	var appris: Array = talents.sorts_de_l_arbre()
+	if not appris.is_empty() and _combat.facon == null and _donnees.personnage.est_vivant():
+		_combat.facon = self
+		_par_l_arbre = true
+		if _combat.bouclier_leve():
+			_combat.interrompre()
+		_poser_les_vus()
+		_eveiller(true)
+		_noter("éveillé par son arbre : " + ", ".join(appris))
+	elif appris.is_empty() and _par_l_arbre and _combat.facon == self:
+		rendre()
 
 
 ## Ses sorts selon son arbre (talents_tisseombre.gd) : un point mis ou repris, la barre suit.
 func relire_la_barre() -> void:
+	if not _donnees.personnage.sorts.est_pretee():  # éveillé par l'arbre : la barre est à lui
+		return
 	var cases: Array = talents.barre(reglages()["barre"])
 	if cases != _donnees.personnage.sorts.obtenir_barre():
 		_donnees.personnage.sorts.preter(cases)
@@ -157,13 +182,20 @@ func prendre() -> String:
 	var tenue := _tenue()
 	_donnees.personnage.equipement.preter(tenue)
 	_noter("tenue prêtée : " + ", ".join(tenue.values()))
+	if _vus.is_empty():
+		_poser_les_vus()
+	_par_l_arbre = false
+	_eveiller(true)
+	_noter("style pris")
+	return ""
+
+
+# L'écran (barre du Vide, malédiction sous la cible) et les signes (corps, fumées, fils).
+func _poser_les_vus() -> void:
 	for chemin: String in [ECRAN, SIGNES]:
 		var vu: Node = (load(chemin) as GDScript).new()
 		_vus.append(vu)
 		add_child(vu)
-	_eveiller(true)
-	_noter("style pris")
-	return ""
 
 
 ## Style rendu, mort ou carte quittée : la barre du Vide ne suit pas le héros, et rien ne
@@ -188,7 +220,8 @@ func rendre() -> void:
 	_donnees.personnage.equipement.rendre()
 	_hud.rendre_la_mana()
 	_eveiller(false)
-	_noter("style rendu")
+	_noter("rendormi : plus aucun point dans sa branche" if _par_l_arbre else "style rendu")
+	_par_l_arbre = false
 
 
 # Emplacement -> objet prêté. Chaque pièce a la rareté et le niveau de celle qu'elle remplace :
