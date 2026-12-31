@@ -5,7 +5,7 @@
 		"malediction": "aujourdhui",
 		"dernier_mot": "aujourdhui"
 	},
-	"_nuee": "Une nuée : image (assets/effets/particules, Kenney, CC0), nombre, vie_s, taille_m [min, max], grandit [au début, à la fin] (part de la taille), couleur, opacite, forme (point, sphere, anneau), rayon_m, vitesse [min, max], direction, ouverture (degrés), gravite, frein, tourne (autour de son centre), aspire (négatif : vers le centre), explosif (0 à 1), rotation (degrés par s), lisere, force_lisere, ronge, au_pied (part de la hauteur de la cible, 0 : ses pieds).",
+	"_nuee": "Une nuée : image (assets/effets/particules, Kenney, CC0), nombre, vie_s, taille_m [min, max], grandit [au début, à la fin] (part de la taille), couleur, opacite, forme (point, sphere, anneau), rayon_m, vitesse [min, max], direction, ouverture (degrés), gravite, frein, tourne (autour de son centre), aspire (négatif : vers le centre), explosif (0 à 1), rotation (degrés par s), lisere, force_lisere, ronge, au_pied (part de la hauteur de la cible, 0 : ses pieds), relief (planches : de 0 à 1, combien leurs volutes s'éclaircissent ; 1 sinon).",
 	"lointain_m": 45.0,
 	"versions": {
 		"trait_du_vide": {
@@ -14,11 +14,11 @@
 				"trainee": false,
 				"preparation": {
 					"image": "fumee",
-					"nombre": 8,
+					"nombre": 10,
 					"vie_s": 0.7,
 					"taille_m": [
-						0.35,
-						0.55
+						0.3,
+						0.45
 					],
 					"grandit": [
 						1.0,
@@ -27,12 +27,12 @@
 					"couleur": "0d040c",
 					"opacite": 1.0,
 					"forme": "sphere",
-					"rayon_m": 0.45,
+					"rayon_m": 0.35,
 					"vitesse": [
 						0.0,
 						0.1
 					],
-					"aspire": -6.0,
+					"aspire": -4.0,
 					"rotation": 40.0,
 					"lisere": "8a4a9a",
 					"force_lisere": 0.9,
@@ -40,11 +40,11 @@
 				},
 				"vol": {
 					"image": "fumee",
-					"nombre": 22,
-					"vie_s": 0.5,
+					"nombre": 60,
+					"vie_s": 0.3,
 					"taille_m": [
-						0.45,
-						0.7
+						0.3,
+						0.5
 					],
 					"grandit": [
 						0.8,
@@ -70,15 +70,15 @@
 						"nombre": 3,
 						"vie_s": 0.8,
 						"taille_m": [
-							1.6,
-							2.2
+							1.2,
+							1.7
 						],
 						"grandit": [
 							0.6,
 							1.2
 						],
 						"couleur": "080207",
-						"opacite": 1.0,
+						"opacite": 0.7,
 						"forme": "sphere",
 						"rayon_m": 0.1,
 						"vitesse": [
@@ -94,7 +94,7 @@
 					},
 					{
 						"image": "fumee",
-						"nombre": 8,
+						"nombre": 6,
 						"vie_s": 1.2,
 						"taille_m": [
 							0.7,
@@ -105,7 +105,7 @@
 							1.4
 						],
 						"couleur": "0b030a",
-						"opacite": 0.95,
+						"opacite": 0.65,
 						"forme": "sphere",
 						"rayon_m": 0.2,
 						"vitesse": [
@@ -192,11 +192,11 @@
 				},
 				"vol": {
 					"image": "fumee",
-					"nombre": 30,
-					"vie_s": 0.7,
+					"nombre": 70,
+					"vie_s": 0.45,
 					"taille_m": [
-						0.35,
-						0.55
+						0.25,
+						0.4
 					],
 					"grandit": [
 						0.7,
@@ -224,18 +224,18 @@
 				"impact": [
 					{
 						"image": "fumee",
-						"nombre": 14,
+						"nombre": 10,
 						"vie_s": 1.6,
 						"taille_m": [
-							0.9,
-							1.5
+							0.8,
+							1.2
 						],
 						"grandit": [
 							0.3,
 							1.6
 						],
 						"couleur": "090208",
-						"opacite": 1.0,
+						"opacite": 0.7,
 						"forme": "sphere",
 						"rayon_m": 0.2,
 						"vitesse": [
@@ -325,11 +325,11 @@
 				},
 				"vol": {
 					"image": "fumee",
-					"nombre": 18,
-					"vie_s": 0.35,
+					"nombre": 50,
+					"vie_s": 0.3,
 					"taille_m": [
-						0.35,
-						0.5
+						0.28,
+						0.42
 					],
 					"grandit": [
 						1.0,
@@ -364,7 +364,7 @@
 							1.3
 						],
 						"couleur": "090208",
-						"opacite": 1.0,
+						"opacite": 0.75,
 						"forme": "anneau",
 						"rayon_m": 0.5,
 						"au_pied": 0.0,
@@ -506,7 +506,7 @@
 							1.3
 						],
 						"couleur": "090208",
-						"opacite": 1.0,
+						"opacite": 0.75,
 						"forme": "sphere",
 						"rayon_m": 0.3,
 						"au_pied": 0.5,
@@ -566,15 +566,15 @@
 						"nombre": 3,
 						"vie_s": 0.7,
 						"taille_m": [
-							1.8,
-							2.4
+							1.4,
+							2.0
 						],
 						"grandit": [
 							0.6,
 							1.2
 						],
 						"couleur": "080207",
-						"opacite": 0.9,
+						"opacite": 0.7,
 						"forme": "sphere",
 						"rayon_m": 0.15,
 						"au_pied": 0.6,
@@ -602,7 +602,7 @@
 							1.4
 						],
 						"couleur": "0b030a",
-						"opacite": 0.8,
+						"opacite": 0.6,
 						"forme": "sphere",
 						"rayon_m": 0.3,
 						"au_pied": 0.6,

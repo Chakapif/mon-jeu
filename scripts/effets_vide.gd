@@ -324,8 +324,8 @@ func nuee(fiche: Dictionary, ou: Vector3, sur: Node3D = null) -> CPUParticles3D:
 
 
 func _matiere(fiche: Dictionary) -> ShaderMaterial:
-	var cle := "%s|%s|%s|%s" % [fiche["image"], fiche.get("lisere", ""), fiche.get("force_lisere", 0.9),
-		fiche.get("ronge", 0.55)]
+	var cle := "%s|%s|%s|%s|%s" % [fiche["image"], fiche.get("lisere", ""), fiche.get("force_lisere", 0.9),
+		fiche.get("ronge", 0.55), fiche.get("relief", 1.0)]
 	if _matieres.has(cle):
 		return _matieres[cle]
 	if _bruit == null:
@@ -346,6 +346,7 @@ func _matiere(fiche: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("image", load(PLANCHES % planche[0]))
 		m.set_shader_parameter("cases", Vector2(planche[1][0], planche[1][1]))
 		m.set_shader_parameter("transparence", 1.0)
+		m.set_shader_parameter("force_relief", float(fiche.get("relief", 1.0)))
 	m.set_shader_parameter("bruit", _bruit)
 	if fiche.has("lisere"):
 		m.set_shader_parameter("lisere", Color(str(fiche["lisere"])))
@@ -366,8 +367,8 @@ func _eteindre(n: CPUParticles3D) -> void:
 
 
 func _main_du_heros() -> Vector3:
-	if _squelette != null:
-		return (_squelette.global_transform * _squelette.get_bone_global_pose(_main)).origin
+	if is_instance_valid(_squelette):
+		return (_squelette.global_transform * HerosVisible.pose(_squelette, _squelette.get_bone_name(_main))).origin
 	return _joueur.global_position + Vector3.UP * 1.3 + _joueur.devant() * 0.4
 
 

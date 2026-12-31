@@ -18,6 +18,9 @@ uniform float largeur_lisere = 0.18;
 uniform float densite = 1.4;        // plus de 1 : un cœur plein, opaque
 uniform vec2 cases = vec2(1.0);     // la grille de la planche ; (1, 1) : une seule image
 uniform float transparence = 0.0;   // 1 : la planche a sa transparence, 0 : sa clarté en tient lieu
+// Le relief de la planche (sa lumière d'origine) : ses volutes s'éclaircissent vers cette teinte.
+uniform vec4 relief : source_color = vec4(0.25, 0.17, 0.28, 1.0);
+uniform float force_relief = 0.0;
 
 varying float age;
 varying float graine;
@@ -48,6 +51,8 @@ void fragment() {
 	float seuil = 0.04 + age * ronge;
 	float plein = smoothstep(seuil, seuil + 0.12, matiere);
 	float bord = plein * (1.0 - smoothstep(seuil + 0.02, seuil + 0.02 + largeur_lisere, matiere));
-	ALBEDO = mix(COLOR.rgb, lisere.rgb, clamp(bord * force_lisere, 0.0, 1.0));
+	float clarte = max(t.r, max(t.g, t.b));
+	vec3 corps = mix(COLOR.rgb, relief.rgb, clamp(clarte * force_relief, 0.0, 1.0));
+	ALBEDO = mix(corps, lisere.rgb, clamp(bord * force_lisere, 0.0, 1.0));
 	ALPHA = clamp(plein * min(a * densite, 1.0) * COLOR.a + bord * force_lisere * 0.5 * COLOR.a, 0.0, 1.0);
 }
