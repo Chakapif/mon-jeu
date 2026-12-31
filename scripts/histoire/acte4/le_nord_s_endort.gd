@@ -5,7 +5,9 @@ extends Node
 ## Histoire, quête 18 : un « decor » de la fiche, posé sur la carte de la fin de Morvan
 ## jusqu'à ce que l'image soit revenue (si « fait:17_morvan » et pas « fait:fin_eteinte »),
 ## reposé à chaque ouverture de carte. Il suit l'étape en cours :
-##   aube, eau_noire  Maëlle est au bord de l'eau noire, le Néant ouvert au-dessus.
+##   aube, eau_noire  Maëlle est au bord de l'eau noire, le Néant ouvert au-dessus. L'aube
+##                finit quand le héros est resté « aube_s » au lac (« arrivee_m » de Maëlle),
+##                « passage : l'aube » : déjà là à la fin de Morvan, il la voit quand même.
 ##   geste        le ciel descend, le vide avance vers le lac. Aucun message. Elle peut
 ##                être frappée et ne se défend pas : un geste, le silence, ses derniers
 ##                mots (« derniers_mots » de l'étape), puis « passage : dernier geste ».
@@ -45,6 +47,7 @@ var _lueur_suit := false
 var _mur: Node3D
 var _grave := false
 var _chercher_dans := 0.0      # secondes avant de la chercher de nouveau sur la carte
+var _aube_depuis := -1.0       # secondes du héros au lac, à l'aube ; -1 : pas là
 
 
 ## Appelé par l'histoire quand le décor est posé.
@@ -99,8 +102,29 @@ func suivre() -> void:
 		match id:
 			"geste": _faire_descendre_le_ciel()
 			"dernier_nom": _refermer()
+	if id == "aube":
+		_attendre_l_aube()
 	if id == "dernier_nom":
 		_surveiller_la_lueur_et_le_mur()
+
+
+# L'aube se voit au lac : le héros y reste « aube_s », qu'il y arrive ou qu'il y soit déjà.
+func _attendre_l_aube() -> void:
+	var heros := Outils.heros(self)
+	if heros == null:
+		return
+	var place := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -104.0]))
+	var loin := Vector2(heros.global_position.x - place.x, heros.global_position.z - place.z).length()
+	if loin > float(_r("arrivee_m", 12.0)):
+		_aube_depuis = -1.0
+		return
+	if _aube_depuis < 0.0:
+		_aube_depuis = 0.0
+		Outils.noter(self, "fin : le héros est au lac, à %.0f m de Maëlle ; l'aube se lève" % loin)
+	_aube_depuis += PERIODE_S
+	if _aube_depuis >= float(_r("aube_s", 6.0)):
+		_aube_depuis = -1.0
+		Outils.noter(self, "passage : l'aube")
 
 
 # --- Maëlle au bord de l'eau noire ------------------------------------------------
