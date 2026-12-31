@@ -53,6 +53,7 @@ var _hasard := RandomNumberGenerator.new()
 var _esquives := 0
 var _dashs := 0
 var _blocages := 0
+var _roulades := 0
 var _pris := {}
 var _bas := 1.0
 var _derniere_ligne := -100.0
@@ -131,7 +132,7 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		coups += int(_pris[a])
 	bilan = {"gagne": gagne, "mort": not _vivant(), "duree_s": roundi(_temps - _debut_combat), "vie_cethiel": roundi(reste * 100.0),
 		"coups_recus": coups, "pris": _pris.duplicate(), "vie_au_plus_bas": roundi(_bas * 100.0), "esquives": _esquives,
-		"dashs": _dashs, "blocages": _blocages, "gestes": _mains.gestes.duplicate()}
+		"dashs": _dashs, "blocages": _blocages, "roulades": _roulades, "gestes": _mains.gestes.duplicate()}
 	_noter("combat fini : Cethiel %s en %d s ; vie de Cethiel %d %% au plus bas ; %d coups reçus %s ; vie du héros au plus bas %d %% ; %d esquives, %d dashs, %d blocages" % [
 		"tuée" if gagne else ("PAS tuée, héros mort" if bilan["mort"] else "PAS tuée, temps passé"), bilan["duree_s"], bilan["vie_cethiel"],
 		coups, _pris, bilan["vie_au_plus_bas"], _esquives, _dashs, _blocages])
@@ -368,6 +369,13 @@ func _esquiver() -> bool:
 			_esquives += 1
 			if _esquives <= 5 or _esquives % 10 == 0:
 				_noter("esquive n° %d : %s ; vers %s" % [_esquives, noms.left(80), (_fuite as Vector3).snappedf(0.1)])
+	# Le coup vient de devant : la roulade arrière, si elle retombe hors de tout et pas dans le feu.
+	var derriere_lui: Vector3 = ici - _mains.devant() * 6.0
+	if menace and not brule and not _salve_en_route() and not _dans_le_feu(derriere_lui, 0.8) and not _quitte_le_lac(derriere_lui) \
+			and _mains.bondir_en_arriere(dangers):
+		_roulades += 1
+		_noter("roulade arrière hors de %s" % noms.left(60))
+		return true
 	if _fuite == null:
 		return false
 	_mains.aller_vers(_fuite)
@@ -462,6 +470,8 @@ func _tirer(cible: Node3D = null) -> void:
 		cible = _duel.cethiel
 	_mains.tourner_vers(cible.global_position)
 	_mains.lancer("coup_puissant")
+	_mains.lancer("fleche_explosive")
+	_mains.lancer("tir_en_eventail")
 	_mains.lancer("coup_rapide")
 
 

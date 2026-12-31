@@ -323,6 +323,8 @@ func _tirer(cible: Node3D) -> void:
 	_mains.cibler(cible, 1.0)
 	_mains.tourner_vers(cible.global_position)
 	_mains.lancer("coup_puissant")
+	_mains.lancer("fleche_explosive")
+	_mains.lancer("tir_en_eventail")
 	_mains.lancer("coup_rapide")
 
 

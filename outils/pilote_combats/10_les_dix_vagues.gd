@@ -28,6 +28,7 @@ const ETAPES := ["armee", "premieres", "milieu", "dernieres", "chute"]
 const POSTE := Vector3(81.0, 0.0, 9.0)
 const PORTEE_M := 30.0        # le tir : 40 m (capacites.json) ; un peu moins pour toucher
 const ECART_M := 7.0         # plus près, il s'écarte (l'arbalète tire de loin)
+const ECART_INFERNAL_M := 10.0
 const REACTION := 0.35
 const ATTENTE_S := 15.0
 const ETAPE_MAX_S := 2400.0   # quatre vagues et leurs pauses (90 s) au plus
@@ -56,6 +57,7 @@ var _fuite_a := -100.0
 var _ecart: Variant = null
 var _ecart_a := -100.0
 var _esquives := 0
+var _roulades := 0
 var _cle := ""
 var _depart := 0.0
 var _tenues_avant := 0
@@ -117,7 +119,7 @@ func fin(pilote: SceneTree, _etape: Dictionary) -> void:
 		debug.ligne_notee.disconnect(_sur_ligne)
 	bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart), "tenues": _tenues - _tenues_avant,
 		"tenues_en_tout": _tenues, "abattus": _abattus, "vie_au_plus_bas": roundi(_bas * 100.0), "reculs": _reculs, "esquives": _esquives,
-		"dashs": _dashs, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
+		"dashs": _dashs, "roulades": _roulades, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
 	_noter("étape %s %s en %d s : %d vagues tenues (%d en tout), %d abattus, vie au plus bas %d %%, %d reculs, %d esquives, %d dashs" % [_cle,
 		"finie" if bilan["finie"] else ("PAS finie, héros mort" if bilan["mort"] else "PAS finie, temps passé"), bilan["duree_s"],
 		bilan["tenues"], _tenues, _abattus, bilan["vie_au_plus_bas"], _reculs, _esquives, _dashs])
@@ -147,6 +149,10 @@ func _cerveau() -> void:
 		_vus[e] = true
 	var ici := _heros.global_position
 	var proches := _proches(ECART_M)
+	# L'infernal frappe à 5,8 m devant lui (2,8 + 3 m de zone), 35 % de la vie : plus loin de lui.
+	for e: Node in _proches(ECART_INFERNAL_M):
+		if not e in proches and e.get("zone") is Dictionary:
+			proches.append(e)
 	var cible := _cible(vague, proches)
 	# 1. Un coup annoncé au sol, et il est dedans : il en sort (après son temps de réaction).
 	var zones: Array = _mains.coups_annonces(ici, 25.0).filter(func(z: Array) -> bool:
@@ -160,6 +166,12 @@ func _cerveau() -> void:
 			_esquives += 1
 			if _esquives <= 5 or _esquives % 10 == 0:
 				_noter("coup annoncé (%s) : il en sort, vers %s" % [", ".join(zones.map(func(z: Array) -> String: return z[0])), _fuite])
+		# Le coup vient de devant (il tire sur celui qui frappe) : la roulade arrière l'en sort.
+		if _mains.bondir_en_arriere(zones):
+			_roulades += 1
+			if _roulades <= 5 or _roulades % 10 == 0:
+				_noter("roulade arrière hors du coup (%s)" % ", ".join(zones.map(func(z: Array) -> String: return z[0])))
+			return
 		if _fuite != null:
 			_courir_vers(_fuite, cible)
 			var presse: bool = zones.any(func(z: Array) -> bool: return z[1].call(ici) and float(z[2]) < 0.6)
@@ -213,6 +225,8 @@ func _tirer(cible: Node3D) -> void:
 	_mains.cibler(cible, 1.0)
 	_mains.tourner_vers(cible.global_position)
 	_mains.lancer("coup_puissant")
+	_mains.lancer("fleche_explosive")
+	_mains.lancer("tir_en_eventail")
 	_mains.lancer("coup_rapide")
 
 
@@ -286,7 +300,7 @@ func _arme() -> String:
 
 func _barre() -> String:
 	var ids: PackedStringArray = []
-	for id in ["coup_puissant", "coup_rapide", "dash"]:
+	for id in ["coup_puissant", "coup_rapide", "dash", "roulade", "fleche_explosive", "tir_en_eventail"]:
 		ids.append("%s→%s" % [id, str(_mains.case_de(id) + 1) if _mains.case_de(id) >= 0 else "absent"])
 	return ", ".join(ids)
 

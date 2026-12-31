@@ -187,6 +187,9 @@ func _cerveau() -> void:
 			_esquives += 1
 			if _esquives <= 5 or _esquives % 10 == 0:
 				_noter("coup annoncé (%s) : il en sort, vers %s" % [", ".join(zones.map(func(z: Array) -> String: return z[0])), _fuite])
+		if _mains.bondir_en_arriere(zones):
+			_noter("roulade arrière hors du coup (%s)" % ", ".join(zones.map(func(z: Array) -> String: return z[0])))
+			return
 		if _fuite != null:
 			_penser("sortir du coup")
 			_mains.aller_vers(_fuite)
@@ -284,6 +287,8 @@ func _tirer(cible: Node3D) -> void:
 	_mains.cibler(cible, 1.0)
 	_mains.tourner_vers(cible.global_position)
 	_mains.lancer("coup_puissant")
+	_mains.lancer("fleche_explosive")
+	_mains.lancer("tir_en_eventail")
 	_mains.lancer("coup_rapide")
 
 
@@ -362,7 +367,7 @@ func _arme() -> String:
 
 func _barre() -> String:
 	var ids: PackedStringArray = []
-	for id in ["coup_puissant", "coup_rapide", "dash"]:
+	for id in ["coup_puissant", "coup_rapide", "dash", "roulade", "fleche_explosive", "tir_en_eventail"]:
 		ids.append("%s→%s" % [id, str(_mains.case_de(id) + 1) if _mains.case_de(id) >= 0 else "absent"])
 	return ", ".join(ids)
 
