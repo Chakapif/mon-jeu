@@ -13,9 +13,9 @@ extends CanvasLayer
 ##   4. son héros est mis dans le wagon de sa gare, au fond de la même galerie.
 ## Jamais deux cartes à la fois dans l'arbre. ResourceLoader fait la lecture en tâche de
 ## fond et SubViewport le monde à part : rien d'autre à écrire soi-même.
-## La lecture passe par ouverture_d_avance.gd, comme à l'accueil : la scène, puis ce que la carte
-## lit en s'ouvrant (sans script, le jeu tournant), et la carte quittée reste en mémoire : le
-## retour ne relit rien.
+## Ce que la carte d'arrivée lit en s'ouvrant (images, sons, modèles : jamais un script) se lit
+## aussi pendant le tunnel, par ouverture_d_avance.gd comme à l'accueil ; et la scène lue reste
+## gardée : le retour sur une carte déjà vue ne relit pas sa scène.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Accueil := preload("res://scripts/accueil.gd")
@@ -56,12 +56,14 @@ var _depuis := 0.0
 
 ## La lecture commence dès que le train part : le tunnel en sera plus court.
 static func precharger(destination: Dictionary) -> void:
+	var chemin := _scene_de(destination)
 	if _par_l_ouverture(destination):
 		var journal: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
-		OuvertureDAvance.demander(destination["carte"], _scene_de(destination), journal, true)
+		OuvertureDAvance.demander(destination["carte"], chemin, journal)
 		OuvertureDAvance.avancer(journal)
-		return
-	ResourceLoader.load_threaded_request(_scene_de(destination))
+		if OuvertureDAvance.lue(chemin) != null:
+			return  # déjà en mémoire : rien à relire
+	ResourceLoader.load_threaded_request(chemin)
 
 
 # Une de nos cartes : la même voie que l'accueil (ouverture_d_avance.gd). Pas la carte qu'un
@@ -268,7 +270,17 @@ func _rendre_la_vue(joueur: CharacterBody3D, tourne: float) -> void:
 # La lecture en tâche de fond, déjà demandée au départ. null si elle échoue ou dure trop.
 func _lire(chemin: String) -> PackedScene:
 	if _par_l_ouverture(_destination):
-		return await _lire_par_l_ouverture(chemin)
+		var gardee := OuvertureDAvance.lue(chemin) as PackedScene
+		if gardee != null:
+			get_node("/root/Debug").noter("ouverture", "voyage vers %s : scène déjà en mémoire" % _destination["carte"])
+			return gardee
+		var lue := await _lire_dans_un_fil(chemin)
+		OuvertureDAvance.garder(_destination["carte"], chemin, lue)
+		return lue
+	return await _lire_dans_un_fil(chemin)
+
+
+func _lire_dans_un_fil(chemin: String) -> PackedScene:
 	if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(chemin)
 	while _depuis < float(_reglages["attente_max_s"]):
@@ -281,24 +293,6 @@ func _lire(chemin: String) -> PackedScene:
 			_:
 				return null
 	return null
-
-
-# Par ouverture_d_avance.gd : la scène, puis ce que la carte lit en s'ouvrant, tant que le
-# tunnel peut attendre. null si la scène ne se lit pas.
-func _lire_par_l_ouverture(chemin: String) -> PackedScene:
-	var journal := get_node("/root/Debug")
-	OuvertureDAvance.demander(_destination["carte"], chemin, journal, true)
-	var debut := _depuis
-	while _depuis < float(_reglages["attente_max_s"]):
-		OuvertureDAvance.avancer(journal)
-		if OuvertureDAvance.finie() or (OuvertureDAvance.lue(chemin) == null and not OuvertureDAvance.en_lecture(chemin)):
-			break
-		await get_tree().process_frame
-	var scene := OuvertureDAvance.lue(chemin) as PackedScene
-	journal.noter("ouverture", "voyage vers %s : %s en %.1f s de tunnel, %s" % [_destination["carte"],
-		"carte lue" if scene != null else "carte pas lue", _depuis - debut,
-		"tout est lu" if OuvertureDAvance.finie() else "le reste se lit pendant l'arrivée"])
-	return scene if scene != null and scene.can_instantiate() else null
 
 
 # Le tour de caméra de prechauffage.gd est fini, et les images sont redevenues courtes.
