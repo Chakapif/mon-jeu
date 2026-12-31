@@ -395,7 +395,9 @@ func _le_chat_qui_n_ecrit_que() -> void:
 	_verifier(Terminal.Commandes.lancees == lancees and ecrit.count("\n") == 2 and ecrit.contains("/heros niveau=60") and ecrit.contains("-bonjour") and not ecrit.contains("resultat"),
 		"chez les testeurs, une commande tapée est un message, rien ne se lance")
 	_verifier(not ecrit.contains(PRIVE) and not _journal.any(func(l: String) -> bool: return l.contains(PRIVE)), "l'onglet privé ne va ni dans le fichier, ni au journal")
-	_verifier(chat.lancer("/heros niveau=60", "un bouton") == "Ce chat ne lance rien", "un bouton n'y lance rien non plus")
+	Terminal.Commandes.ajouter("essai_du_bouton", "", func(_mots) -> String: return "fait")
+	_verifier(chat.lancer("/essai_du_bouton", "un bouton") == "fait", "un bouton livré avec le jeu marche toujours")
+	Terminal.Commandes.oublier("essai_du_bouton")
 	chat.ouvrir()
 	chat._ligne.text = "écrit au moment de fermer"
 	chat.conclure()

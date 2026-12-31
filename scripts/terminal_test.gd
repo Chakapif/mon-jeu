@@ -74,7 +74,7 @@ static var _a_lancer := {}
 ## pas encore rangées.
 static var captures_gardees_depuis := 1 << 62
 
-## Vrai : ce chat ne lance rien, il ne sert qu'à écrire.
+## Vrai : ce qu'on tape ici ne lance rien. Les boutons du jeu (lancer()) marchent toujours.
 var sans_commandes := false
 
 var dossier := "user://messages"
@@ -906,9 +906,6 @@ func effacer_l_historique(oui: bool) -> void:
 
 ## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
 func lancer(ligne: String, origine: String) -> String:
-	if sans_commandes:
-		get_node("/root/Debug").noter("terminal", "%s, %s : refusé, ce chat ne lance rien" % [ligne, origine])
-		return "Ce chat ne lance rien"
 	var envoyee := _contexte()
 	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne)
 	envoyee.merge({"texte": ligne, "resultat": resultat, "origine": origine}, true)
