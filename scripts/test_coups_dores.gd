@@ -10,6 +10,8 @@ extends SceneTree
 ##    n'étourdit pas la rend rouge. Ceux qui ne font que dessiner l'or sont à part.
 ## 2. Le héros : étourdi 1,5 s, ni rallongé ni relancé, rien s'il pare ni en Dispersion,
 ##    l'immortel aussi.
+##    Le coup suivant, 0,27 s après la fin (le plus serré mesuré, seigneur draugr) : la parade ou
+##    l'esquive pressée juste avant la fin de l'étourdissement, ou juste après, part à temps.
 ## 3. Une zone dorée qui frappe étourdit qui est dedans, pas qui est dehors.
 ## 4. Les autres cartes, celle de jeu d'abord : rien ne change, ni coup, ni zone, ni journal.
 
@@ -57,6 +59,7 @@ func _lancer() -> void:
 	for i in 30:
 		await physics_frame
 	await _le_heros()
+	await _la_touche_pendant()
 	await _la_zone(monde)
 	await _le_signe_qui_suit(monde)
 	await _les_autres_cartes(monde)
@@ -171,6 +174,52 @@ func _le_heros() -> void:
 		and _journal.any(func(l: String) -> bool: return "« essai dispersé »" in l and "Dispersion" in l), "en Dispersion : rien, et le journal le dit")
 	combat.facon = facon_avant
 	fausse.free()
+
+
+# La touche pressée [param avant] secondes avant la fin (négatif : après), par le chemin des
+# vraies touches ; puis un coup doré SUIVANT_S après la fin.
+const SUIVANT_S := 0.27
+
+func _la_touche_pendant() -> void:
+	print("\n-- La touche pressée pendant l'étourdissement --")
+	var combat := _joueur.get_node("CombatJoueur")
+	_verifier(combat._touches != null, "les touches retenues sont là (touches_retenues.gd)")
+	if combat._touches == null:
+		return
+	for id: String in ["blocage", "dash"]:
+		for avant: float in [1.0, 0.3, 0.1, 0.02, 0.0, -0.1, -0.2]:
+			combat.interrompre()
+			combat._recharges.clear()
+			combat.stats.restaurer_mana(100000)
+			for i in 150:
+				await physics_frame
+			_joueur.global_position = Vector3(0.0, 0.1, 0.0)
+			_joueur.velocity = Vector3.ZERO
+			for i in 5:
+				await physics_frame
+			CoupDore.toucher(_joueur, "premier", "un ennemi", false)
+			var etat: Node = _joueur.get_node("Etourdissement")
+			var presse := false
+			var apres := 0.0
+			while apres < SUIVANT_S:
+				if not presse and (etat.restant <= avant if avant > 0.0 else etat.restant <= 0.0 and apres >= -avant):
+					presse = true
+					combat._touches.presser(id)
+				await physics_frame
+				if etat.restant <= 0.0:
+					apres += 1.0 / 60.0
+			var quand := "%.2f s %s la fin" % [absf(avant), "après" if avant < 0.0 else "avant"]
+			var parti := Vector2(_joueur.global_position.x, _joueur.global_position.z).length()
+			var sauve: bool = combat.bouclier_leve() and not CoupDore.toucher(_joueur, "second", "un ennemi", false) if id == "blocage" else parti > 0.3
+			var texte := "%s pressé %s : %s" % [id, quand, ("second coup paré" if sauve else "second coup pris") if id == "blocage" else "déjà parti de %.1f m au second coup" % parti]
+			if avant > 0.5:
+				print("       (pressée trop tôt, elle ne compte pas forcément) " + texte)
+			else:
+				_verifier(sauve, texte)
+	combat.interrompre()
+	combat._recharges.clear()
+	for i in 150:
+		await physics_frame
 
 
 func _la_zone(monde: Node3D) -> void:
