@@ -49,6 +49,7 @@ func noter(texte: String) -> void:
 ## Au début de chaque image : les appuis finis sont lâchés, le clic en cours avance d'un pas,
 ## la vue continue de tourner vers le cap voulu.
 func tic(delta: float) -> void:
+	_verifier_les_sorts()
 	for action: String in _a_lacher.keys():
 		_a_lacher[action] -= 1
 		if _a_lacher[action] <= 0:
@@ -118,8 +119,57 @@ func lancer(sort: String) -> bool:
 	if not appuyer("sort_%d" % (case + 1)):
 		return false
 	_gestes += 1
-	noter("touche %d (%s) en %s" % [case + 1, sort, _ici()])
+	_verifs.append({"sort": sort, "case": case, "dans": IMAGES_DE_VERIF})
 	return true
+
+
+## Une touche de sort pressée a-t-elle fait quelque chose, quelques images plus tard ? Le
+## journal ne garde que ce qui part, et, au plus toutes les deux secondes, pourquoi rien.
+const IMAGES_DE_VERIF := 6
+var _verifs: Array[Dictionary] = []
+var partis := 0
+var sans_effet := 0
+var _sans_effet_note := -INF
+
+
+func _verifier_les_sorts() -> void:
+	for v: Dictionary in _verifs.duplicate():
+		v["dans"] -= 1
+		if v["dans"] > 0:
+			continue
+		_verifs.erase(v)
+		var c := combat()
+		var sort: String = v["sort"]
+		if c.recharge_restante(sort) > 0.0 or c.en_action() or c.bouclier_leve():
+			partis += 1
+			noter("touche %d (%s) : parti en %s" % [v["case"] + 1, sort, _ici()])
+			continue
+		sans_effet += 1
+		if pilote._temps - _sans_effet_note < 2.0:
+			continue
+		_sans_effet_note = pilote._temps
+		noter("touche %d (%s) : rien (%d fois) | %s" % [v["case"] + 1, sort, sans_effet, _pourquoi_rien(v["case"])])
+
+
+func _pourquoi_rien(case: int) -> String:
+	var c := combat()
+	var ciblage := joueur().get_node_or_null("Ciblage")
+	var cible: Node = ciblage.cible_actuelle() if ciblage != null else null
+	var hud := pilote._hud() if pilote.has_method("_hud") else null
+	var dans_hud := "?"
+	if hud != null and hud.get("emplacements_sorts") != null:
+		var cases: Array = hud.emplacements_sorts
+		dans_hud = "%d cases" % cases.size()
+		if case < cases.size() and cases[case].sort_actuel is Dictionary:
+			dans_hud += ", case = " + str(cases[case].sort_actuel.get("id", "vide"))
+	var focus: Control = joueur().get_viewport().gui_get_focus_owner()
+	var tenues: Array = []
+	for action: String in _tenues:
+		if _tenues[action]:
+			tenues.append(action)
+	return "cible %s | mana %d | hud %s | focus %s | tenues %s | droit tenu %s" % [
+		cible.name if is_instance_valid(cible) else "aucune", int(c.stats.mana_courante),
+		dans_hud, focus.name if focus != null else "aucun", ",".join(tenues), _droit_tenu]
 
 
 ## Les touches voulues à cette image (un pilote qui « lâche tout, puis appuie » à chaque image) :

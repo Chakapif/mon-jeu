@@ -41,6 +41,8 @@ static func combat_de(arbre: SceneTree) -> Node:
 
 func debut(pilote, etape: Dictionary) -> bool:
 	_pilote = pilote
+	if not is_instance_valid(pilote._joueur):
+		return false
 	if _mains == null or _mains.pilote != pilote:
 		_mains = Mains.new(pilote)
 	_debut_s = float(pilote._temps)
@@ -66,6 +68,8 @@ func debut(pilote, etape: Dictionary) -> bool:
 
 
 func image(pilote, etape: Dictionary) -> bool:
+	if not is_instance_valid(pilote._joueur) or not pilote._joueur.is_inside_tree():
+		return false  # la carte change : le héros d'avant est libéré
 	var arbre: SceneTree = pilote._joueur.get_tree()
 	var delta: float = pilote._joueur.get_physics_process_delta_time()
 	if arbre.paused:
@@ -98,14 +102,15 @@ func image(pilote, etape: Dictionary) -> bool:
 
 
 func fin(pilote, etape: Dictionary) -> void:
+	if not is_instance_valid(pilote._joueur) or _mains == null:
+		return
 	if _duel != null:
 		_duel.lacher_tout()
-	if _mains != null:
-		_mains.lacher_tout()
+	_mains.lacher_tout()
 	var p = pilote._personnage()
-	_mains.noter("quête 16, étape %s : fin après %d s ; %s ; vie du héros la plus basse %d / %d ; %d gestes ; montée : %d déblocages" % [
+	_mains.noter("quête 16, étape %s : fin après %d s ; %s ; vie du héros la plus basse %d / %d ; %d gestes (sorts : %d partis, %d sans effet) ; montée : %d déblocages" % [
 		str(etape.get("id", "")), roundi(float(pilote._temps) - _debut_s), _etat(), _pv_min, p.obtenir_pv_max(),
-		_mains.gestes(), _montee.deblocages() if _montee != null else 0])
+		_mains.gestes(), _mains.partis, _mains.sans_effet, _montee.deblocages() if _montee != null else 0])
 
 
 # Une vraie plateforme : son module à elle (16_les_cinq_prisonniers/<élément>.gd), s'il existe ;

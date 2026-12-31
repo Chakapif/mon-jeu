@@ -25,6 +25,8 @@ var _frappes := 0
 
 
 func debut(pilote, etape: Dictionary) -> bool:
+	if not is_instance_valid(pilote._joueur) or not pilote._joueur.is_inside_tree():
+		return false  # la carte change : le héros d'avant est libéré
 	_debut_s = float(pilote._temps)
 	match str(etape.get("id", "")):
 		"pere":
@@ -40,6 +42,8 @@ func debut(pilote, etape: Dictionary) -> bool:
 
 
 func image(pilote, etape: Dictionary) -> bool:
+	if not is_instance_valid(pilote._joueur) or not pilote._joueur.is_inside_tree():
+		return false  # la carte change : le héros d'avant est libéré
 	if str(etape.get("id", "")) == "pere":
 		return _seize.image(pilote, etape)
 	var delta: float = pilote._joueur.get_physics_process_delta_time()
@@ -72,6 +76,8 @@ func image(pilote, etape: Dictionary) -> bool:
 
 
 func fin(pilote, etape: Dictionary) -> void:
+	if not is_instance_valid(pilote._joueur):
+		return
 	if str(etape.get("id", "")) == "pere":
 		await _seize.fin(pilote, etape)
 		return
