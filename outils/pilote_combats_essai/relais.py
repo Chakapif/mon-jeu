@@ -12,6 +12,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 partie, derniere, ensemble = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
 VUS = re.compile(r"pilote : (étape |les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND")
+MUET_S = float(os.environ.get("MUET_S", 120))
 os.makedirs("essais", exist_ok=True)
 os.makedirs("relais", exist_ok=True)
 debut_de_tout = time.time()
@@ -117,6 +118,21 @@ while not fini:
                 time.sleep(3)
             relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "relue" in l or "REFUS" in l]
             fini = f"FINI | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
+            break
+        # Muet : ni le journal ni la sortie n'ont une ligne de plus depuis deux minutes (047172, un quart d'heure).
+        ecrits = [os.path.getmtime(f) for f in (f"{c['d']}/journal.txt", f"{c['d']}/sortie.txt") if os.path.exists(f)]
+        if not mort and not arret and c["p"].poll() is None and time.time() - max(ecrits + [c["t"] + 60]) > MUET_S:
+            bout = ""
+            if os.path.exists(f"{c['d']}/journal.txt"):
+                bout = open(f"{c['d']}/journal.txt", errors="replace").read()[-300:].strip().split("\n")[-1]
+            etape = (re.findall(r"pilote : étape (\S+) \(", t) or ["?"])[-1]
+            dire(f"MUET | {n} | {c['d']} | {etape} | plus une ligne depuis {MUET_S:.0f} s ; la dernière : {bout[:230]}")
+            rates += 1
+            arrets = (arrets + [etape])[-4:]
+            fermer(n)
+            garder()
+            if len(arrets) == 4 and len(set(arrets)) == 1:
+                fini = f"CALÉ | quatre arrêts de suite à {etape}, sans mort"
             break
         if mort or c["p"].poll() is not None or arret or time.time() - c["t"] > DUREE_S:
             time.sleep(4)

@@ -806,6 +806,10 @@ func _jouer_l_histoire() -> void:
 				_partie_de_depart.get_file(), ", ".join(_faites_avant), id_q])
 		if not _debut_de_quete.has(id_q):
 			_debut_de_quete[id_q] = _temps
+		if _reprise_de != "" and not _points_au_depart:
+			_points_au_depart = true  # une partie reprise juste avant la 14 ou la 16 : la barre se règle maintenant, au calme
+			_cle_en_cours = der.cle_de_l_etape()
+			await _placer_les_points(true)
 		_noter("quête %d, %s : commencée ; étapes %s" % [numero, fiche["titre"],
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
@@ -3215,6 +3219,8 @@ func _parler(pnj_brut, ligne: Dictionary) -> void:
 		return
 	var id_pnj := str(pnj.get("id_pnj")) if is_instance_valid(pnj) else ""
 	for essai in 3:
+		if _traversee != "" and _etape_changee():
+			return  # il a dit ce qu'il avait à dire : l'histoire est déjà plus loin
 		if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
 			pnj = _pnj(id_pnj)  # remplacé (il venait vers le héros, la carte rouverte) : le même, retrouvé
 		if pnj == null or not is_instance_valid(pnj) or not pnj.is_inside_tree():
@@ -3225,7 +3231,7 @@ func _parler(pnj_brut, ligne: Dictionary) -> void:
 			# reçu ni ennemi éveillé tout près : Maëlle attend à dix pas tant qu'il se bat), puis elle
 			# qui vient, ou lui qui va jusqu'à elle, tout près.
 			var calme_depuis := _temps
-			while _temps - calme_depuis < 90.0 and not _fini_sur_mort:
+			while _temps - calme_depuis < 90.0 and not _fini_sur_mort and not _etape_changee():
 				await _se_defendre(null)
 				if _temps - _coup_recu_a > 4.0 and _ennemi_eveille(14.0) == null:
 					break
@@ -3235,7 +3241,7 @@ func _parler(pnj_brut, ligne: Dictionary) -> void:
 			var immobile_s := 0.0
 			# Celui qui « vient vers toi » : il l'attend jusqu'à 90 s, au calme (il se bat si on
 			# l'attaque) ; sinon 20 s, tant qu'il approche.
-			while _temps - vient_depuis < (90.0 if _il_vient else 20.0) and not _fini_sur_mort and _distance(_retrouve(pnj, id_pnj)) > 2.2:
+			while _temps - vient_depuis < (90.0 if _il_vient else 20.0) and not _fini_sur_mort and not _etape_changee() and _distance(_retrouve(pnj, id_pnj)) > 2.2:
 				await _attendre(1.0)
 				pnj = _retrouve(pnj, id_pnj)
 				if _ennemi_a_ses_trousses(14.0) != null or _temps - _coup_recu_a < 2.0:
@@ -3249,7 +3255,7 @@ func _parler(pnj_brut, ligne: Dictionary) -> void:
 				_noter("calme après %d s, puis %d s à attendre %s : à %.1f m" % [roundi(vient_depuis - calme_depuis),
 					roundi(_temps - vient_depuis), id_pnj, _distance(pnj)])
 			var depuis := _temps
-			while _temps - depuis < 90.0 and not _fini_sur_mort:
+			while _temps - depuis < 90.0 and not _fini_sur_mort and not _etape_changee():
 				if (not is_instance_valid(pnj) or not pnj.is_inside_tree()) and id_pnj != "":
 					pnj = _pnj(id_pnj)
 				if pnj == null or not is_instance_valid(pnj) or _distance(pnj) <= 2.2 or _a_portee_de_parler(pnj):
@@ -3342,6 +3348,13 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
+	if _traversee != "":
+		# Toujours une image au moins : ceux qui rappellent en boucle (parler à quelqu'un qui vient d'être
+		# déplacé, 047172 et 047204, Aldric) tourneraient sinon sans fin dans la même image.
+		await physics_frame
+		cible = cible_brut if is_instance_valid(cible_brut) else null
+		if not _heros_la():
+			return false
 	if _traversee != "" and not _sur_la_rampe and is_instance_valid(cible):
 		await _descendre_du_phare(cible.global_position)
 		cible = cible_brut if is_instance_valid(cible_brut) else null
@@ -4666,11 +4679,20 @@ func _hud() -> Node:
 
 
 ## Comme un joueur qui voit « point à placer » : N, un clic sur la case, N.
-func _placer_les_points() -> void:
-	if _joueur_commun == null or _voir_si_mort() or _traversee != "" and _sans_pause():
+var _points_au_depart := false
+
+
+func _placer_les_points(au_depart := false) -> void:
+	if _joueur_commun == null or _voir_si_mort() or _traversee != "" and _sans_pause() and not au_depart:
 		return
 	var talents = _joueur_commun.get("talents")
-	if talents == null or talents.points_restants() <= 0 or _talent_a_prendre(talents) == "":
+	if talents == null:
+		return
+	# Un sort appris sans case ne sert à rien : contre le Griffon, sans Flèche explosive, le chrono finit
+	# une fois sur deux (047096 perdu, 047133 gagné à dix-neuf secondes près).
+	var sans_case: bool = _traversee != "" and talents.rang("fleche_explosive") > 0 \
+			and not "fleche_explosive" in _personnage().sorts.obtenir_barre()
+	if not sans_case and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
 		return
 	if _temps - _coup_recu_a < 6.0 or _ennemi_a_ses_trousses(30.0) != null:
 		return  # jamais la fenêtre des talents tant qu'on le touche ou qu'on le poursuit
@@ -4712,6 +4734,7 @@ func _placer_les_points() -> void:
 			continue
 		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
+	await _mettre_dans_la_barre(panneau, "fleche_explosive", ["boule_de_feu", "tir_en_eventail"])
 	if panneau.visible:
 		await _appuyer(KEY_N)
 
