@@ -253,6 +253,12 @@ func _process(_delta: float) -> bool:
 		if ou.begins_with("res://outils/") and (_a_terre or _temps - _releve_a < 5.0):
 			_noter("ROUGE, pendant la mort (ce qu'il faisait a cassé, le passage continue) : " + quoi)
 			continue
+		if ou.begins_with("res://outils/") and _traversee != "" and (current_scene != _scene or not is_instance_valid(_joueur) or _temps - _carte_prise_a < 3.0):
+			# Le héros qu'il tenait est parti avec l'ancienne carte : ce qu'il faisait s'arrête là.
+			_noter("la carte change (ce qu'il faisait s'arrête) : " + quoi)
+			_lacher_tout()
+			_reprendre = true
+			continue
 		if ou.begins_with("res://outils/") and _traversee != "":
 			# Comme un joueur : il recommence l'étape (au plus trois fois) ; plus de deux erreurs
 			# différentes sur la même étape, il s'arrête. L'essai finira en rouge.
@@ -817,6 +823,12 @@ func _jouer_l_histoire() -> void:
 		var arret := ""
 		var etapes := 0
 		while der.situation(fiche) == "en_cours" and der.quete_en_cours().get("id") == fiche["id"]:
+			if _traversee != "" and not _a_terre and not _fini and (not _heros_la() or current_scene != _scene):
+				# Une étape a ouvert une autre carte (quête 11 : la gorge, au bout de la route).
+				await _prendre_la_nouvelle_carte()
+				der = _histoire.deroulement
+				if der.situation(fiche) != "en_cours":
+					break
 			var etape: Dictionary = der.etape_en_cours()
 			if _reprendre and not _fini and not _a_terre:
 				_reprendre = false  # une erreur du pilote entre deux étapes : celle-ci commence propre
@@ -2513,6 +2525,8 @@ func _vraiment_visible(c: Control, vue: Rect2) -> bool:
 
 ## Nord en haut de la minimap : le nord est -z.
 func _cote_et_distance(ou: Vector3) -> String:
+	if not _heros_la():
+		return ""
 	var v := Vector2(ou.x - _joueur.global_position.x, ou.z - _joueur.global_position.z)
 	if v.length() < 1.5:
 		return "tout près"
@@ -2769,6 +2783,23 @@ func _ouvrir_la_carte() -> void:
 	_noter("ouvre la carte d'essai (%s)" % PARTIE)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
+
+
+var _carte_prise_a := -100.0
+
+
+func _prendre_la_nouvelle_carte() -> void:
+	_lacher_tout()
+	await _attendre_la_carte()
+	_histoire = root.get_node_or_null("Histoire")
+	_module = null
+	_module_de = ""
+	_reprendre = false
+	_miettes.clear()
+	_retour.clear()
+	_murs_lus_a = -100.0
+	_carte_prise_a = _temps
+	_noter("autre carte : %s, héros en %s" % [_scene.scene_file_path.get_file(), _arrondi(_joueur.global_position)])
 
 
 func _attendre_la_carte() -> void:
@@ -6057,6 +6088,8 @@ func _vue_de_dessus(centre: Vector3, large: float, haut: float, traces: Dictiona
 ## Tourné vers [param point], W tenu, rien d'autre : "" arrivé à moins de 0,8 m, sinon ce qui
 ## l'arrête (le nœud, sa distance, sa hauteur) après 2 s sans avancer, ou au bout de [param limite] s.
 func _aux_touches_vers(point: Vector3, limite: float) -> String:
+	if not _heros_la():
+		return "le héros n'est plus là"
 	var t0 := _temps
 	var avant := _joueur.global_position
 	var immobile := 0.0
@@ -6077,6 +6110,8 @@ func _aux_touches_vers(point: Vector3, limite: float) -> String:
 		_touche(KEY_W, w_tenu)
 		await physics_frame
 		_temps += 1.0 / 60.0
+		if not _heros_la():
+			break
 		if _essai_marche:
 			_trace_du_marche.append(_joueur.global_position)
 			for k in _joueur.get_slide_collision_count():
@@ -6092,6 +6127,8 @@ func _aux_touches_vers(point: Vector3, limite: float) -> String:
 			break
 	_touche(KEY_W, false)
 	_lacher_les_pivots()
+	if not _heros_la():
+		return "le héros n'est plus là"
 	return "vers %s : %s" % [_arrondi(point), _obstacle_vers(point)]
 
 
