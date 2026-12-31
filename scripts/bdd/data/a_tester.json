@@ -513,7 +513,6 @@
 					"id": "talos",
 					"texte": "Jamais vu : le labyrinthe, et ce qui garde l'autre côté",
 					"commande": "/monde labyrinthe",
-					"retour": "/monde",
 					"trace": "\\[talos\\] vaincu"
 				},
 				{
