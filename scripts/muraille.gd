@@ -53,6 +53,8 @@ func _ready() -> void:
 	_bloquer(racine.get_node("Terrain/MursInvisibles"))
 	_ramener_les_ennemis()
 	add_to_group(Paysage.EN_PLUS)
+	# La caméra ne l'efface jamais (fondu_arbres.gd) : le bras s'arrête devant ses blocs.
+	add_to_group(&"mur_porteur")
 
 
 # --- Le sol ---------------------------------------------------------------------

@@ -134,7 +134,7 @@ func _lancer() -> void:
 	await _images(10)
 	accueil = current_scene
 	accueil.chemin_choix = CHOIX
-	var noeuds_accueil := root.get_child_count()
+	var noeuds_accueil := root.get_children().map(func(n: Node) -> String: return String(n.name))
 	_verifier(FileAccess.file_exists(CHEMIN) and not paused, "partie d'essai écrite en partant")
 	_verifier(joueur.inventaire.pieces == 0 and personnage.obtenir_niveau() == 1
 		and joueur.quetes.total_rendues() == 0 and joueur.personnage == personnage
@@ -157,8 +157,10 @@ func _lancer() -> void:
 		"ni pièces ni niveaux de l'essai")
 	joueur.inventaire.gagner_pieces(7)
 	await _aller(Cartes.ACCUEIL)
-	_verifier(FileAccess.file_exists(CHEMIN_JEU) and root.get_child_count() == noeuds_accueil,
-		"retour : partie de jeu écrite, aucun nœud en trop")
+	# Les noms, pas leur nombre : l'histoire s'en va exprès sur la carte de jeu, il y en a donc un de moins.
+	var en_trop := root.get_children().map(func(n: Node) -> String: return String(n.name)).filter(
+		func(nom: String) -> bool: return nom not in noeuds_accueil)
+	_verifier(FileAccess.file_exists(CHEMIN_JEU) and en_trop.is_empty(), "retour : partie de jeu écrite, aucun nœud en trop %s" % [en_trop])
 
 	await _aller(Cartes.CARTES["essai"]["scene"])
 	_verifier(joueur.inventaire.pieces == 500 and personnage.obtenir_niveau() == niveau,
