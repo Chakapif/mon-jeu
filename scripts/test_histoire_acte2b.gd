@@ -106,7 +106,9 @@ func _faire(d: Deroulement, payer: bool) -> void:
 			for i in int(etape.get("quantite", 1)):
 				d.sur_trace(str(etape["exemple"]))
 		"choisir":
-			if etape["id"] == "mercenaires":
+			if etape["id"] == "etal":
+				d.sur_trace("[pillage] l'étal d'Isaure rebâti" if payer else "[vagues] vague 10 lancée : 20 ennemis")
+			elif etape["id"] == "mercenaires":
 				if payer:
 					d.replique(Recit.pnj_de("thibault"))
 				else:
@@ -114,7 +116,16 @@ func _faire(d: Deroulement, payer: bool) -> void:
 			else:
 				d.sur_trace("[histoire] passage : Thibault %s" % ("vient" if d.memoire().sait("paye:mercenaires") else "reste"))
 		"script", "attendre", "aller":
-			d.sur_trace(str(etape["exemple"]))
+			if etape.has("exemple"):
+				d.sur_trace(str(etape["exemple"]))
+			else:
+				d.sur_position(Vector3(etape["lieu"][0], etape["lieu"][1], etape["lieu"][2]), "essai")
+
+
+# La paille de Roland, puis la statue d'où part son cavalier.
+func _avant_l_armee(d: Deroulement) -> void:
+	d.sur_trace("[mannequin] MannequinGauche frappé : 42")
+	d.sur_position(Vector3(88.0, 0.0, 21.0), "essai")
 
 
 func _recharger(joueur):
@@ -161,7 +172,7 @@ func _tester_les_chemins() -> void:
 		var dites := notes.filter(func(n: String) -> bool: return n.begins_with("dit : ")).size()
 		var choix := notes.filter(func(n: String) -> bool: return n.begins_with("choix ")).size()
 		var etapes := notes.filter(func(n: String) -> bool: return n.begins_with("étape ")).size()
-		_verifier(dites >= 8 and choix == 2 and etapes >= 15 and notes.any(func(n: String) -> bool: return n == "quête 11 finie : La nuit du grand siège"),
+		_verifier(dites >= 8 and choix == 3 and etapes >= 19 and notes.any(func(n: String) -> bool: return n == "quête 11 finie : La nuit du grand siège"),
 			"%s : tout est au journal (%d phrases, %d choix, %d étapes)" % [chemin, dites, choix, etapes])
 		var passe: Array = d.lignes_du_journal().filter(func(l: Dictionary) -> bool: return str(l["titre"]).begins_with("Les dix vagues"))
 		_verifier(passe.size() == 1 and passe[0]["etat"] == "terminée", "%s : le journal garde le passé des dix vagues" % chemin)
@@ -212,12 +223,14 @@ func _tester_les_vagues() -> void:
 	root.get_node("Debug").ligne_notee.connect(d.sur_trace)
 	d.preparer(10)
 	d.replique(Recit.pnj_de("roland"))
+	_avant_l_armee(d)
 	var etape := d.etape_en_cours()
 	_verifier(etape.get("id", "") == "armee", "l'armée marche après Roland")
 	var script: Node = DixVagues.new()
 	var reglages: Dictionary = etape["reglages"].duplicate()
 	reglages["premiere_pause_s"] = 0.05
 	reglages["pause_s"] = 0.05
+	reglages.erase("pauses_longues")
 	reglages["entre_deux_phrases_s"] = 0.01
 	var court := etape.duplicate()
 	court["reglages"] = reglages
@@ -239,7 +252,9 @@ func _tester_les_vagues() -> void:
 		and not "necromancien" in vagues.compositions[0], "des nécromanciens en plus à la cinquième et à la huitième")
 	_verifier(_au_journal("\\[histoire\\] vague 5 sur 10 : en plus, necromancien"), "au journal : qui vient en plus")
 	_verifier(joueur.inventaire.pieces == 500 and joueur.histoire.valeur("paye:mercenaires") == 500, "les mercenaires prennent la moitié de la bourse (%d)" % joueur.inventaire.pieces)
-	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "noms", "payés, Thibault revient de la brèche")
+	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "portions", "payés, Thibault revient de la brèche")
+	_verifier(joueur.histoire.valeur("choix:etal") == "laisse", "l'étal laissé : la vague suivante vient, rien n'attend")
+	d.replique(Recit.pnj_de("gaspard"))
 	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 10", "\\[histoire\\] pause entre deux vagues",
 			"\\[histoire\\] mercenaires payés : 500 pièces sur 1000", "\\[histoire\\] les dix vagues sont tenues", "\\[histoire\\] passage : Thibault vient",
 			"\\[histoire\\] choix mercenaires : payes", "\\[histoire\\] choix thibault : vient",
@@ -321,6 +336,7 @@ func _tester_le_siege_en_deux_temps() -> void:
 	root.get_node("Debug").ligne_notee.connect(d.sur_trace)
 	d.preparer(10)
 	d.replique(Recit.pnj_de("roland"))
+	_avant_l_armee(d)
 	var script: Node = DixVagues.new()
 	root.add_child(script)
 	script.commencer(d, d.etape_en_cours())
@@ -340,8 +356,9 @@ func _tester_le_siege_en_deux_temps() -> void:
 		siege.finir(n)
 	siege.ceder()
 	await _attendre(0.2)
-	_verifier(str(d.etape_en_cours().get("id", "")) == "noms" and not joueur.histoire.est_mort("thibault"),
+	_verifier(str(d.etape_en_cours().get("id", "")) == "portions" and not joueur.histoire.est_mort("thibault"),
 		"la grande porte cède : la chute, Thibault revient avec les mercenaires debout")
+	d.replique(Recit.pnj_de("gaspard"))
 	_verifier(siege.retenues.has("quete_10") and not siege.partir(), "le départ attend que Roland ait laissé le mur")
 	d.replique(Recit.pnj_de("roland"))
 	await _attendre(0.2)
