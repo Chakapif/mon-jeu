@@ -2,7 +2,8 @@ extends CanvasLayer
 ## =============================================================================
 ## repere.gd — Où est le héros sur le grand monde, et de quoi sentir sa vitesse
 ## =============================================================================
-## Posé par grand_monde.gd. En petit, en haut à droite : la position et la distance au bord.
+## Posé par grand_monde.gd. En petit, sous le nom de la carte (en haut à droite) : la position et
+## la distance au bord.
 ## Une touche (data/grand_monde/grand_monde.json, « quadrillage ») allume et éteint une ligne au sol tous les
 ## 100 m ; une autre (« envol ») lance le vol plané depuis le sol, faute de tremplin. Tout va au
 ## journal : la position toutes les quelques secondes, le bord atteint, les deux touches.
@@ -35,13 +36,21 @@ func _ready() -> void:
 	etiquette = Label.new()
 	etiquette.name = "Position"
 	etiquette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	etiquette.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
-	etiquette.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiquette.add_theme_font_size_override("font_size", 13)
 	etiquette.add_theme_constant_override("outline_size", 3)
 	etiquette.add_theme_color_override("font_outline_color", Color.BLACK)
-	add_child(etiquette)
+	# Sous le nom de la carte (menu_pause.gd), à la place de la minicarte éteinte.
+	var zone := get_tree().get_first_node_in_group("zone_minimap")
+	var nom: Node = zone.get_node_or_null("NomCarte") if zone != null else null
+	if nom != null:
+		zone.add_child(etiquette)
+		zone.move_child(etiquette, nom.get_index() + 1)
+	else:
+		etiquette.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+		etiquette.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		add_child(etiquette)
 	_ecrire()
 
 

@@ -3,7 +3,7 @@
 // grand_monde.gd allume (« quadrillage »). Tout se calcule en mètres du monde : une ligne
 // tous les « pas » mètres, nette de près, fondue au loin pour ne pas scintiller.
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, specular_disabled;
 
 uniform vec3 couleur : source_color = vec3(0.46, 0.47, 0.48);
 uniform vec3 couleur_ligne : source_color = vec3(0.34, 0.35, 0.36);
@@ -34,6 +34,6 @@ void fragment() {
 		c = couleur_bord;
 	}
 	ALBEDO = c;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

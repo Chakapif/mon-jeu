@@ -133,7 +133,7 @@ func _verifier_le_lieu() -> void:
 	var limite: StaticBody3D = _carte.get_node("Limite")
 	_verifier(limite.get_child_count() == 8 and is_equal_approx((limite.get_node("Est") as CollisionShape3D).position.x, _demi + 1.0),
 		"le bord est à %.0f m du centre, tiré du même côté" % _demi)
-	var etiquette: Label = _carte.get_node("Repere/Position")
+	var etiquette: Label = _carte.get_node("Repere").etiquette
 	_verifier(etiquette.visible and "bord à %d m" % roundi(_demi) in etiquette.text, "position et bord affichés : %s" % etiquette.text.replace("\n", " / "))
 
 
@@ -228,7 +228,7 @@ func _traverser(depart: Vector3, cap: float, nom: String) -> void:
 		var reste := _demi - ici.dot(sens)
 		if images > 30 and reste > 2.0:  # en régime, loin du mur
 			ecart_pas = maxf(ecart_pas, absf(pas.length() - attendu) / attendu)
-			var decale := _heros.knight.global_position - ici
+			var decale: Vector3 = _heros.knight.global_position - ici
 			chevalier_min = chevalier_min.min(decale)
 			chevalier_max = chevalier_max.max(decale)
 		if pas.length() > 5.0:
