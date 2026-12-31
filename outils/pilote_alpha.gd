@@ -120,7 +120,7 @@ var _en_deblocage := false
 var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _facon_nom := ""               # la façon jouée, avec ou sans aides (traversee= ou facon=)
-var _sauter := false
+var _sauter_calees := false
 var _commit := ""
 var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
 var _morts_traversee := 0
@@ -206,7 +206,7 @@ func _lancer() -> void:
 			# Avec aides (soigné, longs trajets sautés), dans une façon : trouver les pannes vite.
 			_facon_nom = mot.substr(6)
 		elif mot == "sauter":
-			_sauter = true  # une quête calée : la partie gardée, /histoire N+1, et la suite
+			_sauter_calees = true  # une quête calée : la partie gardée, /histoire N+1, et la suite
 		elif mot.begins_with("commit="):
 			_commit = mot.substr(7)
 		elif mot.begins_with("passer="):
@@ -679,7 +679,7 @@ func _jouer_l_histoire() -> void:
 					_noter("ARRÊT : " + arret)
 					if _traversee != "":
 						_arreter_la_traversee("PANNE" if arret.contains("absent de la carte") or arret.contains("introuvable") else "PILOTE", arret)
-					elif _sauter:
+					elif _sauter_calees:
 						_ligne_traversee(numero, false, "calée, étape %s : %s ; sautée par /histoire %d" % [cle, arret, numero + 1])
 					break
 				rouges.append(raison)
@@ -729,7 +729,7 @@ func _jouer_l_histoire() -> void:
 			await _quitter_et_revenir(ligne)
 			der = _histoire.deroulement if is_instance_valid(_histoire) else root.get_node("Histoire").deroulement
 		_finir_la_ligne(ligne, debut)
-		if arret != "" and _sauter and _traversee == "" and numero < 18:
+		if arret != "" and _sauter_calees and _traversee == "" and numero < 18:
 			# La partie de la quête calée reste (alpha_parties/cale_NN.json) ; la suivante, préparée.
 			_auto.demander_sauvegarde()
 			await _attendre(0.5)
