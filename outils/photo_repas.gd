@@ -28,6 +28,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var mots := OS.get_cmdline_user_args()
 	root.size = ECRAN
+	RenderingServer.render_loop_enabled = false  # rien ne se dessine entre deux photos
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	change_scene_to_file(CARTE)
@@ -114,11 +115,13 @@ func _vue_du_jeu() -> Image:
 
 func _image() -> Image:
 	Engine.time_scale = 0.001  # il garde sa pose le temps de la photo
+	RenderingServer.render_loop_enabled = true
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	Engine.time_scale = 1.0
+	RenderingServer.render_loop_enabled = false
 	image.convert(Image.FORMAT_RGB8)
 	return image
 
