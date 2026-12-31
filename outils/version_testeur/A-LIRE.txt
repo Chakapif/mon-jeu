@@ -2,7 +2,7 @@ MON JEU 3D, version pour un testeur
 
 OUVRIR LE JEU
 1. Clic droit sur le fichier .zip, « Extraire tout ».
-2. Dans le dossier MonJeu, double-clic sur MonJeu.exe. Rien ne s'installe.
+2. Dans le dossier Skydown, double-clic sur Skydown.exe. Rien ne s'installe.
 3. Windows peut afficher « Windows a protégé votre ordinateur », parce que le jeu
    n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
 4. Choisis « Découverte guidée ». La première ouverture est longue, une minute ou
@@ -16,7 +16,7 @@ Il s'écrit dans un seul fichier, sur ton ordinateur. Le jeu n'envoie rien tout 
 sur Internet. À la fin, un bouton ouvre le dossier : tu envoies le fichier si tu veux.
 
 EFFACER LE JEU
-Supprime le dossier MonJeu, puis le dossier %APPDATA%\mon-jeu-testeur.
+Supprime le dossier Skydown, puis le dossier %APPDATA%\mon-jeu-testeur.
 
 LES AUTEURS
 Le jeu utilise le travail de beaucoup de gens. Leurs noms et leurs licences sont dans

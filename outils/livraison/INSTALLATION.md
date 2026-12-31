@@ -23,10 +23,11 @@ Une pré-alpha : le jeu n'est pas fini, gratuit, et rien ne s'installe. On extra
 **Pas encore ouverte par nous sur un vrai PC Windows.** Le fichier est fabriqué et contrôlé sur Linux, où
 seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, dis-le-nous (en bas de la page).
 
-1. Télécharge `@FICHIER@-@VERSION@-windows.zip`.
+1. Télécharge `@FICHIER@-@VERSION@-windows.zip`. Il arrive dans « Téléchargements », ou là où tu l'as enregistré.
 2. Clic droit sur le fichier, « Extraire tout… », puis « Extraire ». Ne lance pas le jeu depuis
    l'intérieur du zip : il ne trouverait pas ses données.
-3. Dans le dossier extrait, double-clic sur `@FICHIER@.exe`.
+3. Dans le dossier extrait, double-clic sur **@FICHIER@**, de type « Application ». Windows cache souvent la fin
+   de son nom, `.exe`. Le fichier `@FICHIER@.pck`, à côté, doit y rester.
 4. **Au premier lancement**, Windows peut afficher en bleu « Windows a protégé votre ordinateur ».
    Le jeu n'est pas signé (une signature est payante) : c'est ce message-là. Clique sur
    « Informations complémentaires », puis sur « Exécuter quand même ». Il ne revient pas ensuite.
@@ -43,7 +44,8 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 - La première ouverture est longue, une minute ou plus : l'image peut sembler arrêtée, laisse faire.
 - Tes parties sont gardées hors du dossier du jeu (Windows : `%APPDATA%\@PARTIES@`, Linux :
   `~/.local/share/@PARTIES@`). Une nouvelle version les retrouve, et garde d'abord une copie de
-  l'ancienne dans le sous-dossier `avant`.
+  l'ancienne dans le sous-dossier `avant`. Ce dossier ne change plus jamais, même si le jeu change de nom.
+- Tu testes le jeu pour nous ? Envoie ton archive sur notre Discord : @DISCORD@
 - Échap ouvre le menu : on y signale un problème, on y lit les crédits, on y quitte le jeu.
 - Pour tout effacer : supprime le dossier du jeu, puis celui des parties.
 

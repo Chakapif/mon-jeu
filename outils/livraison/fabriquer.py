@@ -419,6 +419,31 @@ def peser(pck, copie, sortie, c):
         noter(f"   {v / 1e6:7.1f} Mo  {k}")
 
 
+## Les noms d'avant : aucun ne doit rester dans ce que reçoit un joueur, sauf l'adresse du dépôt, qui n'a pas changé.
+ANCIEN_NOM = re.compile(rb"(?<!Chakapif/)mon[ _-]?jeu[ _-]?3d|(?<!Chakapif/)mon-jeu", re.I)
+
+
+def restes_du_nom(dossier, copie=None):
+    """L'ancien nom dans [dossier], le paquet lui-même : noms des fichiers, textes, .pck et programme (UTF-8 et
+    UTF-16). Les scripts sont compressés dans le .pck : on lit aussi ceux de [copie], sans leurs commentaires."""
+    vus = []
+    for p in sorted(Path(dossier).rglob("*")):
+        if ANCIEN_NOM.search(str(p.relative_to(dossier)).encode()):
+            vus.append(f"{p.name} (son nom)")
+        if p.is_file():
+            o = p.read_bytes()
+            for m in list(ANCIEN_NOM.finditer(o))[:3]:
+                vus.append(f"{p.name} : …{o[max(0, m.start() - 40):m.end() + 20]!r}")
+            if p.suffix == ".exe" and any(n.encode("utf-16-le") in o for n in ("Mon Jeu 3D", "MonJeu3D")):
+                vus.append(f"{p.name} (fiche du programme)")
+    for p in sorted(Path(copie).rglob("*.gd")) if copie else []:
+        for n, ligne in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            m = ANCIEN_NOM.search(ligne.encode())
+            if m and "#" not in ligne.encode()[:m.start()].decode(errors="replace"):
+                vus.append(f"{p.relative_to(copie)}:{n}")
+    return vus
+
+
 def controler_pck(pck, remplacer, sortie, c, voulus=()):
     """Ce qui est dans le paquet : liste écrite à côté, coulisses et noms cherchés."""
     chemins = lire_pck(pck)
@@ -453,10 +478,10 @@ def controler_pck(pck, remplacer, sortie, c, voulus=()):
 
 
 ## Le dossier des parties des joueurs : fixe, il ne change jamais d'une version à l'autre.
-## Il ne suit pas le nom du jeu (NOM_AFFICHE) : si le jeu change de nom, ce dossier garde le sien, sinon chaque joueur
-## perdrait sa partie. À fixer une fois pour toutes avant la première version publique.
-## Choix provisoire (31/12) : %APPDATA%\\mon-jeu sous Windows, ~/.local/share/mon-jeu sous Linux.
-DOSSIER_PARTIES = "mon-jeu"
+## NE CHANGE PLUS JAMAIS (fixé le 31/12) : %APPDATA%\\Skydown sous Windows, ~/.local/share/Skydown sous Linux.
+## Même si le jeu change de nom : sinon chaque joueur perdrait sa partie. Il est écrit à part du nom (NOM_AFFICHE),
+## et test_copie.py comme le paquet joué (pilote_paquet.gd) rougissent s'il bouge.
+DOSSIER_PARTIES = "Skydown"
 ## Ajouté en tête des autoloads de la copie : copie des parties avant un changement de version.
 AUTOLOADS = [("Versions", "*res://scripts/livraison/versions.gd")]
 
@@ -601,13 +626,15 @@ def licences(projet, dossier, godot, env, sortie):
 
 
 def zipper(dossier, zip_chemin, executable):
+    """Windows : rien autour, car « Extraire tout » crée déjà un dossier au nom du zip ; un de plus cachait le jeu.
+    Linux : un seul dossier, sinon une extraction à la main éparpille tout."""
     t = time.time()
-    racine = os.path.basename(dossier)
+    racine = "" if executable.endswith(".exe") else os.path.basename(dossier) + "/"
     tous = sorted(os.path.relpath(os.path.join(r, f), dossier) for r, _d, fs in os.walk(dossier) for f in fs)
     with zipfile.ZipFile(zip_chemin, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
         for f in tous:
             p = os.path.join(dossier, f)
-            info = zipfile.ZipInfo.from_file(p, racine + "/" + f)
+            info = zipfile.ZipInfo.from_file(p, racine + f)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = ((0o755 if f == executable else 0o644) | 0o100000) << 16
             with open(p, "rb") as src, z.open(info, "w", force_zip64=True) as dst:
@@ -717,8 +744,17 @@ def main(a):
             lisez = ICI / "LISEZMOI.txt"
             if lisez.is_file():
                 (dossier / "LISEZMOI.txt").write_text(nommer(lisez.read_text(encoding="utf-8")), encoding="utf-8")
+            restes = restes_du_nom(dossier, copie)
+            noter(f"paquet {c} : ancien nom du jeu : {len(restes)} reste(s)")
+            for x in restes[:20]:
+                noter("  ATTENTION, ancien nom :", x)
+            if restes:
+                ROUGES.append(f"{c} : l'ancien nom du jeu est encore dans le paquet")
             z = sortie / f"{nom_dossier}.zip"
             zipper(str(dossier), str(z), exe)
+            if c == "windows" and NOM_AFFICHE.encode("utf-16-le") not in (dossier / exe).read_bytes():
+                noter("ATTENTION : la fiche du programme Windows ne dit pas le nom du jeu")
+                ROUGES.append("windows : la fiche du programme ne porte pas le nom du jeu")
             if os.path.getsize(z) >= 2 * 1024 ** 3:
                 noter("ATTENTION :", z.name, "dépasse 2 Gio, la limite d'un fichier d'une release GitHub")
             h = hashlib.sha256()

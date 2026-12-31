@@ -3,7 +3,7 @@ Un petit projet git jetable : seuls les fichiers suivis partent, jamais un fichi
 ni ce que dehors.txt laisse dehors ; un fichier suivi modifié, ou ni .git ni --liste : refus.
 Lancer : python3 -I outils/livraison/test_copie.py"""
 
-import os, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -111,11 +111,23 @@ with tempfile.TemporaryDirectory(prefix="test-copie-") as t:
 
     # Le nom du jeu ne s'écrit qu'à un endroit : project.godot. Le dossier des parties, lui, ne le suit pas.
     voir(f.NOM_AFFICHE and f.NOM.isalnum() and f.NOM.isascii(), "le nom vient de project.godot : « %s », fichiers « %s »" % (f.NOM_AFFICHE, f.NOM))
-    ailleurs = [p.name for p in f.ICI.iterdir() if p.is_file() and p.suffix in (".py", ".md", ".txt", ".cfg", ".sh", ".gd") and p.name != "test_copie.py"
-                and (f.NOM_AFFICHE in p.read_text(errors="replace") or f.NOM in p.read_text(errors="replace"))]
+    ailleurs = [f"{p.name}:{n}" for p in f.ICI.iterdir() if p.is_file() and p.suffix in (".py", ".md", ".txt", ".cfg", ".sh", ".gd") and p.name != "test_copie.py"
+                for n, l in enumerate(p.read_text(errors="replace").splitlines(), 1)
+                if (f.NOM_AFFICHE in l or f.NOM in l) and not re.search(r"(?i)parties|share/|get_user_data_dir", l)]
     voir(ailleurs == [], "aucun outil de livraison n'écrit le nom lui-même : %s" % (", ".join(ailleurs) or "aucun"))
-    voir(all("@" not in f.nommer(m) for m in ("@NOM@", "@FICHIER@", "@PARTIES@")) and f.DOSSIER_PARTIES not in (f.NOM, f.NOM_AFFICHE),
-         "les pages reçoivent le nom, et le dossier des parties a le sien : « %s »" % f.DOSSIER_PARTIES)
+    voir(all("@" not in f.nommer(m) for m in ("@NOM@", "@FICHIER@", "@PARTIES@")), "les pages reçoivent le nom et le dossier des parties")
+    voir(f.DOSSIER_PARTIES == "Skydown", "le dossier des parties des joueurs, qui ne change plus jamais : « %s »" % f.DOSSIER_PARTIES)
+    for exe, attendu in (("Skydown.exe", ["Skydown.exe", "Skydown.pck"]), ("Skydown.x86_64", ["jeu-1/Skydown.pck", "jeu-1/Skydown.x86_64"])):
+        d = Path(t) / exe / "jeu-1"
+        ecrire(d, exe)
+        ecrire(d, "Skydown.pck")
+        f.zipper(str(d), str(d) + ".zip", exe)
+        voir(sorted(f.zipfile.ZipFile(str(d) + ".zip").namelist()) == attendu, "une fois extrait, un seul dossier : %s" % ", ".join(attendu))
+    boite = Path(t) / "boite"
+    ecrire(boite, "Skydown.txt", "Le code : https://github.com/Chakapif/mon-jeu")
+    propre = f.restes_du_nom(boite)
+    ecrire(boite, "MonJeu3D.txt", "Mon Jeu 3D, dans %APPDATA%\\mon-jeu")
+    voir(propre == [] and len(f.restes_du_nom(boite)) == 3, "l'ancien nom se voit dans un paquet, l'adresse du dépôt passe")
 
     # --liste : la liste dit ce qui est suivi (la file n'a pas de .git).
     liste = t / "liste.txt"

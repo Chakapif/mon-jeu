@@ -177,7 +177,7 @@ static func lire(md: String) -> Array:
 			continue
 		var qui := _propre(cases[i_auteur])
 		if qui == "" or qui.begins_with("voir ") or qui.begins_with("ceux ") or qui.begins_with("celles ") \
-				or qui.ends_with(" de") or qui in ["nous", "le projet", "licence du projet", "mon-jeu", "voir"]:
+				or qui.ends_with(" de") or qui in ["nous", "le projet", "licence du projet", "voir"]:
 			continue
 		var oeuvres := []
 		if colonnes.has("Icône d'origine"):
