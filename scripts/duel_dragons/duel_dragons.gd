@@ -132,10 +132,7 @@ func _ready() -> void:
 	for partie: Node in [moments, vol, rochers, couvee]:
 		partie.duel = self
 		add_child(partie)
-	if Tornades.actif():
-		tornades = Tornades.new()
-		tornades.duel = self
-		add_child(tornades)
+	_poser_les_tornades()
 	attaques.duel = self
 	combat.duel = self
 	_pique_origine = attaques.reglages["pique"]
@@ -148,7 +145,15 @@ func _ready() -> void:
 	combat.reglages["vol"]["attaques"] = _fusion(combat.reglages["vol"]["attaques"], reglages["vol"])
 	_agrandir_la_reserve(attaques.arcs, int(reglages["fermer"]["arcs"]), "mur")
 	_agrandir_la_reserve(attaques.flaques, int(reglages["fermer"]["flaques"]), "flaque")
-	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons 1 à 6 (le moment), /dragons montee, /dragons vol", commande)
+	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons 1 à 6 (le moment), /dragons montee, /dragons vol, /dragons tornades (le duel en vol aux tornades, carte d'essai)", commande)
+
+
+# Les tornades du duel en vol, si elles sont de ce combat (tornades.gd, actif()).
+func _poser_les_tornades() -> void:
+	if tornades == null and Tornades.actif():
+		tornades = Tornades.new()
+		tornades.duel = self
+		add_child(tornades)
 
 
 func _physics_process(delta: float) -> void:
@@ -161,6 +166,7 @@ func _physics_process(delta: float) -> void:
 		var ouvert: bool = evenement != null and evenement._cycle_ouvert()
 		if _a_commence and not ouvert:
 			remove_from_group(ESSAI)  # gagné : l'essai est fini
+			_rendre_le_heros("gagné")
 		_a_commence = ouvert
 	var ensemble := _peuvent_se_battre_a_deux()
 	if espace != null and est_la("cethiel"):
@@ -195,9 +201,11 @@ static func commande(arguments: PackedStringArray) -> String:
 	var liste := Moments.permis(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["moments"])
 	var evenement := arbre.get_first_node_in_group("evenement_manche")
 	var heros := arbre.get_first_node_in_group("joueur") as Node3D
-	if not (ou in ["montee", "vol"] or ou.is_valid_int() and int(ou) >= 1 and int(ou) <= liste.size()) \
+	if not (ou in ["montee", "vol", "tornades"] or ou.is_valid_int() and int(ou) >= 1 and int(ou) <= liste.size()) \
 			or evenement == null or heros == null:
-		return "Usage : /dragons 1 à %d, /dragons montee, /dragons vol" % liste.size()
+		return "Usage : /dragons 1 à %d, /dragons montee, /dragons vol, /dragons tornades" % liste.size()
+	if ou == "tornades" and not Catalogue.systeme_actif(Tornades.SYSTEME):
+		return "Les tornades de Vorndrak ne sont que sur la carte d'essai."
 	var vagues := arbre.get_first_node_in_group("vagues")
 	if vagues != null and vagues.has_method("en_cours") and vagues.en_cours():
 		return "Des vagues sont en cours : /vague stop, puis /dragons"
@@ -207,6 +215,10 @@ static func commande(arguments: PackedStringArray) -> String:
 		if duel.is_in_group(ESSAI):
 			avant = duel._avant_l_essai
 		duel._tout_lacher()  # en plein combat : il repart de zéro
+	# Aux tornades : pour cet essai seulement ; à la fin, le héros est rendu tel qu'il était.
+	Tornades.essai_force = ou == "tornades"
+	if ou == "tornades" and not avant.has("heros"):
+		avant["heros"] = _retenir_le_heros(heros)
 	evenement.commencer_un_essai()
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
 	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
@@ -214,7 +226,37 @@ static func commande(arguments: PackedStringArray) -> String:
 	_passer_la_main(ou, evenement, avant)
 	if ou.is_valid_int():
 		return "Cethiel et Vorndrak, moment %s : %s" % [ou, liste[int(ou) - 1]["nom"]]
+	if ou == "tornades":
+		return "Vorndrak, avec les tornades : tu planes, remonte dans une tornade ; à pied, un souffle chaud te relance"
 	return "Cethiel est vaincue : " + ("monte aux îles" if ou == "montee" else "le tremplin est devant toi")
+
+
+# Ce qu'il faut lui rendre à la fin de l'essai des tornades : sa partie, sa vie, son sac, sa barre.
+static func _retenir_le_heros(heros: Node3D) -> Dictionary:
+	var donnees := heros.get_node("/root/Joueur")
+	var sauvegarde := heros.get_node("/root/Sauvegarde")
+	sauvegarde.suspendre()  # rien ne s'écrit pendant l'essai
+	return {"joueur": donnees.vers_dictionnaire(), "pv": donnees.personnage.obtenir_pv(),
+		"mana": donnees.personnage.obtenir_mana(), "places": donnees.inventaire.cases(),
+		"potion": donnees.attente_potion}
+
+
+# La fin de l'essai des tornades, gagné ou arrêté : tout redevient comme avant.
+func _rendre_le_heros(raison: String) -> void:
+	Tornades.essai_force = false
+	if not _avant_l_essai.has("heros"):
+		return
+	var avant: Dictionary = _avant_l_essai["heros"]
+	_avant_l_essai.erase("heros")
+	var donnees := get_node("/root/Joueur")
+	donnees.charger_dictionnaire(avant["joueur"])
+	if donnees.inventaire.se_range():
+		donnees.inventaire.ranger_comme(avant["places"])
+	donnees.personnage.definir_pv(avant["pv"])
+	donnees.personnage.definir_mana(avant["mana"])
+	donnees.attente_potion = avant["potion"]
+	get_node("/root/Sauvegarde").reprendre()
+	noter("essai des tornades fini (%s) : le héros est rendu tel qu'il était" % raison)
 
 
 func _tout_lacher() -> void:
@@ -279,7 +321,7 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 	var pied := get_tree().get_first_node_in_group("pied_escalier_iles") as Node3D
 	if ou == "montee" and pied != null:
 		_poser_le_joueur(attaques._sol(pied.global_position + pied.global_basis.z * 4.0 + Vector3.UP * 3.0))
-	elif ou == "vol":
+	elif ou in ["vol", "tornades"]:
 		var gardiens := get_tree().get_first_node_in_group("gardiens_iles")
 		if gardiens != null:
 			gardiens.tout_gagner()
@@ -288,6 +330,11 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 		if tremplin != null and iles != null:
 			var centre: Vector3 = iles.to_global(iles.centre(iles.positions.size() - 1))
 			_poser_le_joueur(tremplin.global_position.move_toward(centre, 4.0) + Vector3.UP * 0.5)
+		if ou == "tornades":
+			# En pleine vie, et déjà en l'air : le planeur de ce combat est prêt.
+			_poser_les_tornades()
+			get_node("/root/Joueur").personnage.restaurer_tout()
+			joueur.get_node("VolPlane").decoller(vol.reglages_du_vol(), true, "essai des tornades")
 	noter("combat lancé : %s (/dragons)" % ou)
 
 
@@ -310,6 +357,7 @@ func arreter(raison: String) -> void:
 	if tornades != null:
 		tornades.arreter()
 	_tout_lacher()
+	_rendre_le_heros(raison)
 	# D'ordinaire, ce nœud quitte la carte ici, avec le dragon volant qu'on remplace.
 	get_tree().get_first_node_in_group("evenement_manche").finir_l_essai(_avant_l_essai["acquis"])
 	if abri != null:

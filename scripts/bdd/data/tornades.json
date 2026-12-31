@@ -1,6 +1,8 @@
 {
 	"_lisez_moi": "Contre Vorndrak seul, après Cethiel (système « tornades_vorndrak », carte d'essai ; scripts/duel_dragons/tornades.gd et tornade.gd). Plus de vol de combat sans fin : on plane, on perd de la hauteur, on attaque en planant, et des tornades nées du sol font remonter. Mètres, secondes. Choix provisoires.",
 	"_zone": "« centre » et « rayon_zone_m » : le disque où elles vivent, autour du lac. « nombre » : combien en même temps ; « ecart_min_m » : jamais plus près l'une de l'autre. Chacune a son secteur du disque et y renaît : il en reste toujours au moins une à portée de vol plané (test_tornades.gd).",
+	"_histoire": "« dans_l_histoire » : false, l'histoire garde le duel en vol sans tornades ; les tornades se jouent par « Vorndrak, avec les tornades » dans À tester (/dragons tornades), héros rendu tel qu'il était à la fin. true : l'histoire les prend aussi.",
+	"dans_l_histoire": false,
 	"centre": [100.0, 0.0, -105.0],
 	"rayon_zone_m": 75.0,
 	"nombre": 5,

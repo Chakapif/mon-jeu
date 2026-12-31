@@ -24,7 +24,8 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "un_moment", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const Tornades := preload("res://scripts/duel_dragons/tornades.gd")
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "essai_tornades", "en_route", "sur_lui_", "rage", "rochers", "sans_cadeau", "lac", "cache", "eau", "couvee", "immortel", "journal", "un_moment", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -53,6 +54,8 @@ var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » 
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _sans := PackedStringArray()    # et ceux qu'on éteint
 var _arme := "epee"
+var _tornades := false  # « tornades » : le duel en vol par « /dragons tornades » (l'essai d'À tester)
+var _remonte_m := 0.0   # « remonte_m=30 » : le pilote remonte dès qu'il est plus bas que ça
 var _ennemis := false
 var _poste: Variant = null    # pilote_dragons.gd, « poste »
 var _scene: Node
@@ -87,6 +90,8 @@ func _lancer() -> void:
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
 		elif argument.begins_with("arme="):  # « arme=arc » : le duel en vol avec cette arme
 			_arme = argument.trim_prefix("arme=")
+		elif argument.begins_with("remonte_m="):
+			_remonte_m = float(argument.trim_prefix("remonte_m="))
 		elif argument.begins_with("vol_max_s="):
 			_vol_max_s = float(argument.trim_prefix("vol_max_s="))
 		elif argument.begins_with("avec="):
@@ -94,6 +99,7 @@ func _lancer() -> void:
 		elif argument.begins_with("sans="):
 			_sans = argument.trim_prefix("sans=").split(",")
 		_bavard = _bavard or argument == "bavard"
+		_tornades = _tornades or argument == "tornades"
 		_les_deux = _les_deux or argument == "les_deux"
 		_ultime = _ultime or argument == "ultime"
 		_guide = _guide and argument != "sans_guide"
@@ -682,6 +688,34 @@ func _en_route() -> void:
 			"tout droit" if tout_droit else "il s'arrête", touches, secondes, stats.pv_courants, pv])
 
 
+## L'histoire garde le duel en vol sans tornades ; « Vorndrak, avec les tornades » (À tester,
+## /dragons tornades) lance l'autre, héros en pleine vie et déjà en l'air, et le rend à la fin
+## tel qu'il était : vie, mana, sac.
+func _essai_tornades() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	Commandes.executer("/dragons vol")
+	await _images(90)
+	_retrouver()
+	_verifier(_duel.tornades == null and not Tornades.essai_force, "/dragons vol, comme l'histoire : aucune tornade")
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	var perso := _personnage()
+	perso.definir_pv(roundi(perso.obtenir_pv_max() * 0.4))
+	perso.definir_mana(77)
+	var avant := [perso.obtenir_pv(), perso.obtenir_mana(), root.get_node("Joueur").inventaire.cases()]
+	var dit: String = Commandes.executer("/dragons tornades")
+	await _images(240)
+	_retrouver()
+	var vol: Node = _heros.get_node("VolPlane")
+	_verifier(_duel.tornades != null and _duel.vol_aux_tornades() and vol.actif() and perso.obtenir_pv() > avant[0],
+		"« %s » : en l'air, en pleine vie, les tornades sont là" % dit)
+	_duel.arreter("test")
+	await _images(30)
+	_verifier([perso.obtenir_pv(), perso.obtenir_mana(), root.get_node("Joueur").inventaire.cases()] == avant
+		and not Tornades.essai_force, "l'essai fini, il est rendu tel qu'il était : vie %d, mana %d, sac" % [perso.obtenir_pv(), perso.obtenir_mana()])
+
+
 ## Cinq duels en vol (« graines ») : toutes ses attaques, à quel rythme, le plus long moment
 ## sans rien, la durée, les victoires.
 func _en_vol() -> void:
@@ -689,7 +723,7 @@ func _en_vol() -> void:
 	for graine in range(_premiere, _premiere + _graines):
 		await _ouvrir()
 		_evenement.reprise_imposee = false
-		Commandes.executer("/dragons vol")
+		Commandes.executer("/dragons tornades" if _tornades else "/dragons vol")
 		await _images(90)
 		_retrouver()
 		bilans.append(await _se_battre_en_vol(graine))
@@ -719,6 +753,8 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	var vie: Personnage = volant.cible.personnage
 	var pilote := Pilote.new(_heros, _duel)
 	pilote.hasard.seed = graine
+	if _remonte_m > 0.0:
+		pilote.bas_m = _remonte_m
 	_duel.vol.tirage.seed = graine
 	vie.definir_pv(roundi(vie.obtenir_pv_max() * _vie_au_vol))
 	var au_depart: int = vie.obtenir_pv()
@@ -748,6 +784,14 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	b["tornades"] = 0
 	b["jetes"] = 0
 	b["souffles"] = 0
+	# Ce que le pilote rate : hauteur, tornades visées mais manquées, piqués et crachats vus.
+	b["hauteur"] = 0.0
+	b["manquees"] = 0
+	b["piques_vus"] = 0
+	b["crachats_vus"] = 0
+	var visait := false
+	var pique_avant := false
+	var boules_vues := {}
 	var portee_par := false
 	var jete_avant := false
 	var volait := true
@@ -767,6 +811,18 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 			volait = vol.actif() or porte
 			if not vol.actif() and not porte and _heros.is_on_floor():
 				b["sol"] += PAS
+			b["hauteur"] += PAS * (_heros.global_position.y - _attaques._hauteur_du_sol(_heros.global_position.x, _heros.global_position.z))
+			# Parti vers une tornade, retombé au sol sans y être entré : manquée.
+			if visait and not porte and not vol.actif() and _heros.is_on_floor():
+				b["manquees"] += 1
+			visait = pilote._remonte and vol.actif() or visait and not porte and vol.actif()
+			var pique: bool = _attaques.genre == "pique" and _attaques.phase == _attaques.Phase.ANNONCE
+			b["piques_vus"] += int(pique and not pique_avant)
+			pique_avant = pique
+			for boule: Variant in volant._boules:
+				if is_instance_valid(boule) and not boules_vues.has(boule):
+					boules_vues[boule] = true
+					b["crachats_vus"] += 1
 		elif not vol.actif():
 			if vols >= 5:
 				break
@@ -823,6 +879,9 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 	if aux_tornades:
 		print("     aux tornades : %d fois dans une tornade, %d fois jeté à pied, %d envols sur un souffle chaud, %.0f s au sol" % [
 			b["tornades"], b["jetes"], b["souffles"], b["sol"]])
+		print("     le pilote : %.0f m du sol en moyenne ; %d tornades visées puis manquées ; piqués : %d vus, %d reçus ; crachats : %d vus, %d reçus ; coups reçus %s" % [
+			b["hauteur"] / maxf(b["s"], 1.0), b["manquees"], b["piques_vus"], b["pris"].get("piqué", 0),
+			b["crachats_vus"], b["pris"].get("crachat", 0), b["pris"]])
 	print("     temps : à portée d'arme %d %%, à moins de %.0f m %d %%, plus loin %d %% ; %d par s ; %d coups automatiques (%d), sorts %s" % [
 		roundi(100.0 * portee["arme"] / maxf(b["s"], 1.0)), pres, roundi(100.0 * portee["pres"] / maxf(b["s"], 1.0)),
 		roundi(100.0 * portee["loin"] / maxf(b["s"], 1.0)), roundi((au_depart - vie.obtenir_pv()) / maxf(b["s"], 1.0)), auto[0], auto[1], sorts])

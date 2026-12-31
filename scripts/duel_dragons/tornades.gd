@@ -40,8 +40,16 @@ var _noter_ici: Callable
 var _sec: Callable      # (Vector3) -> bool : la terre ferme, pour un souffle chaud
 
 
+## Vrai pendant l'essai « /dragons tornades » (duel_dragons.gd), quoi que dise « dans_l_histoire ».
+static var essai_force := false
+
+
+## Le duel en vol se joue-t-il aux tornades ? Carte d'essai seulement (système), et dans
+## l'histoire seulement si « dans_l_histoire » le dit ; sinon, l'essai « /dragons tornades ».
 static func actif() -> bool:
-	return Catalogue.systeme_actif(SYSTEME)
+	if not Catalogue.systeme_actif(SYSTEME):
+		return false
+	return essai_force or bool(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN)).get("dans_l_histoire", false))
 
 
 func _init() -> void:
@@ -309,7 +317,7 @@ func _suivre_le_duel() -> void:
 		and duel.combat.situation == duel.combat.Situation.VIVANT
 	if not engage:
 		var vol: Node = duel.joueur.get_node_or_null("VolPlane")
-		if vif and duel._cethiel_vaincue() and vol != null and vol.en_vol_de_combat():
+		if vif and actif() and duel._cethiel_vaincue() and vol != null and vol.en_vol_de_combat():
 			var attaques: Node = duel.attaques
 			var eau := float(attaques.reglages["mur"]["niveau_eau_m"]) + float(reglages["souffles"]["sec_m"])
 			# Le sol sous les îles, jamais leur dessus (dragon_attaques.gd) ; un souffle hors de l'eau.

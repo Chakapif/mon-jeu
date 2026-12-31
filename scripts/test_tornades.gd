@@ -343,9 +343,16 @@ func _script(source: String) -> GDScript:
 	return script
 
 
-# Seule la carte d'essai les a.
+# Seule la carte d'essai les a, et l'histoire n'en veut pas (« dans_l_histoire ») : seulement
+# l'essai « /dragons tornades » (essai_force).
 func _reglages_de_la_carte() -> void:
+	var histoire: bool = JSON.parse_string(FileAccess.get_file_as_string(Tornades.CHEMIN))["dans_l_histoire"]
 	for couches: String in ["", "essai"]:
 		Catalogue.choisir_reglages(couches)
-		_verifier(Tornades.actif() == (couches == "essai"), "réglages « %s » : tornades %s" % [couches,
-			"allumées" if couches == "essai" else "éteintes"])
+		Tornades.essai_force = false
+		var dans_l_histoire := Tornades.actif()
+		Tornades.essai_force = true
+		var a_l_essai := Tornades.actif()
+		Tornades.essai_force = false
+		_verifier(dans_l_histoire == (couches == "essai" and histoire) and a_l_essai == (couches == "essai"),
+			"réglages « %s » : dans l'histoire %s, à l'essai %s" % [couches, "oui" if dans_l_histoire else "non", "oui" if a_l_essai else "non"])
