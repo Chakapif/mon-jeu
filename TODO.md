@@ -22,6 +22,7 @@ Ils n'empêchent pas de jouer. Les plus visibles d'abord. Tous sur la carte d'es
 Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
+- [ ] Sauron, avec les coups dorés qui étourdissent : il garde deux égards pour un héros étourdi (la bascule l'attend, `sorcier_neant.gd` ; le grand sort du Néant ne part pas ou s'arrête, `neant.gd`) : à garder ?
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
 - [ ] Grand siège (menu, « Le grand siège ») : la nuit se lit-elle sans texte, le repli se comprend-il, trop dur ou pas assez ? (#521)
 - [ ] Arc et arbalète (`1` et tir automatique, 40 m), carte d'essai : tenue des armes, visée, portée (issue #157)
