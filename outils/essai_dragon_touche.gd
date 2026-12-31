@@ -15,6 +15,13 @@ var _rates := 0
 var _personne: Node
 
 
+func _init() -> void:
+	super()
+	for mot: String in OS.get_cmdline_user_args():
+		if mot.begins_with("photo="):  # rien à dessiner avant l'image
+			RenderingServer.render_loop_enabled = false
+
+
 func _verifier(ok: bool, texte: String) -> void:
 	_dire(("[OK]    " if ok else "[ECHEC] ") + texte)
 	if not ok:
@@ -24,6 +31,8 @@ func _verifier(ok: bool, texte: String) -> void:
 func _a_la_place() -> bool:
 	if "mode=maelle" in OS.get_cmdline_user_args():
 		await _devant_maelle()
+		if "aide" in OS.get_cmdline_user_args():
+			await _lire_l_aide()
 		await _le_geste()
 		_dire("=== %d échec(s) avant la suite ===" % _rates)
 		return false  # le geste et le dernier nom, par le module
@@ -275,14 +284,108 @@ func _le_geste() -> void:
 		"gauche":
 			await _clic(root.get_camera_3d().unproject_position(elle.global_position + Vector3.UP * 1.1), MOUSE_BUTTON_LEFT)
 		"tab":
-			await _appuyer(KEY_TAB)
-	await _attendre(2.5)
+			await _qui_tab_prendrait()
+			for i in 12:
+				await _appuyer(KEY_TAB)
+				await _attendre(0.2)
+				var prise: Node = ciblage.cible_actuelle()
+				_dire("geste, tab : appui %d, cible %s" % [i + 1, "aucune" if prise == null else "Maëlle" if prise == nord._cible else str(prise.get("id_pnj"))])
+				if prise == nord._cible:
+					break
+	await _attendre(0.5)
 	var cible: Node = ciblage.cible_actuelle()
 	_dire("geste, %s : cible %s ; frappée sans toucher un sort : %s" % [facon, cible.name if cible != null else "aucune", nord._frappee])
 	for i in 4:
 		if nord._frappee:
 			break
 		await _appuyer(KEY_1)
-		await _attendre(2.0)
+		await _attendre(3.0)
 		_dire("geste, %s : touche 1, fois %d : frappée %s" % [facon, i + 1, nord._frappee])
 	_verifier(nord._frappee, "geste, %s, arme %s : le geste est fait" % [facon, _personnage().equipement.obtenir("arme")])
+
+
+# Ceux que Tab peut prendre, dans son ordre, d'ici puis de huit places autour d'elle, et tous les ennemis
+# en vie à moins de 80 m. FABRIQUÉ : le héros posé à chaque place, puis remis.
+func _qui_tab_prendrait() -> void:
+	var elle := _histoire_maelle()
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	var nom := func(e: Node3D) -> String:
+		return "%s à %.0f m%s" % ["Maëlle" if e.get_parent() == elle else str(e.get("id_pnj")), e.global_position.distance_to(_joueur.global_position), " (attaque)" if ciblage._attaque(e) else ""]
+	_dire("Tab prendrait, d'ici : %s ; portée de Tab %.0f m" % [ciblage._candidats().map(nom), ciblage._portee_tab()])
+	_dire("ennemis en vie à moins de 80 m : %s" % [get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() and e.global_position.distance_to(_joueur.global_position) < 80.0).map(nom)])
+	var depart := _joueur.global_position
+	_personnage().immortel = true
+	for i in 8:
+		_joueur.global_position = elle.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 4.0 + Vector3.UP * 1.0
+		await _attendre(0.5)
+		await _tourner_vers(elle.global_position)
+		await _attendre(0.5)
+		_dire("Tab prendrait, place %d : %s" % [i, ciblage._candidats().map(nom)])
+	_joueur.global_position = depart + Vector3.UP * 0.2
+	await _attendre(1.0)
+	await _tourner_vers(elle.global_position)
+	_personnage().immortel = false
+
+
+# « aide » : une minute sans rien faire, puis ce que l'objectif et elle disent, avec la touche du joueur.
+func _lire_l_aide() -> void:
+	await _attendre(63.0)
+	var ecran: Node = null
+	for n: Node in root.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("ecran_histoire.gd"):
+			ecran = n
+	var ligne: Label = ecran._objectif_ligne
+	_dire("aide : l'objectif dit « %s »" % ligne.text)
+	_verifier(ligne.text == "Le ciel descend. Maëlle attend ton coup. Choisis-la avec Tab, puis frappe.", "aide : le texte exact, avec la touche")
+	_verifier(ligne.is_visible_in_tree() and root.get_visible_rect().encloses(ligne.get_global_rect()) and ligne.get_visible_line_count() == ligne.get_line_count(), "aide : entière à l'écran, %d ligne(s) sur %d, en %s sur %s" % [
+		ligne.get_visible_line_count(), ligne.get_line_count(), ligne.get_global_rect(), root.get_visible_rect().size])
+	var dossier := ""
+	for mot: String in OS.get_cmdline_user_args():
+		if mot.begins_with("photo="):
+			dossier = mot.substr(6)
+			DirAccess.make_dir_recursive_absolute(dossier)
+	if dossier != "":
+		await _photo(dossier + "/aide.jpg")
+	var elle := _histoire_maelle()
+	await _tourner_vers(elle.global_position)
+	await _clic(root.get_camera_3d().unproject_position(elle.global_position + Vector3.UP * 1.1), MOUSE_BUTTON_RIGHT)
+	await _attendre(1.0)
+	for n: Node in root.find_children("*", "Label", true, false) + root.find_children("*", "RichTextLabel", true, false):
+		var texte := str(n.get("text"))
+		if n != ligne and "attend ton coup" in texte and (n as Control).is_visible_in_tree():
+			_verifier("avec Tab" in texte, "aide : au clic droit, elle dit « %s »" % texte.replace("\n", " / "))
+	if dossier != "":
+		await _photo(dossier + "/parole.jpg")
+	await _appuyer(KEY_ESCAPE)
+	await _attendre(0.5)
+	var touches: Node = null
+	for n: Node in root.get_children():
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("/touches.gd"):
+			touches = n
+	var appui := InputEventKey.new()
+	appui.physical_keycode = KEY_J
+	appui.keycode = KEY_J
+	appui.pressed = true
+	touches.changer("cible_suivante", touches.depuis_appui(appui, "cible_suivante"), "essai")
+	_histoire.deroulement.change.emit()
+	await _attendre(0.5)
+	_verifier("avec J," in ligne.text, "aide : touche changée pour J, l'objectif dit « %s »" % ligne.text)
+	touches.remettre("cible_suivante")
+	_histoire.deroulement.change.emit()
+
+
+func _photo(chemin: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 6:
+		await process_frame
+	root.get_texture().get_image().save_jpg(chemin, 0.9)
+	RenderingServer.render_loop_enabled = false
+	_dire("IMAGE %s" % chemin)
+
+
+func _histoire_maelle() -> Node3D:
+	for n: Node in root.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("le_nord_s_endort.gd"):
+			return n._maelle
+	return null
