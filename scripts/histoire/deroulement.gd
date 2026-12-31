@@ -178,8 +178,13 @@ func _entrer_etape() -> void:
 
 ## La carte vient de s'ouvrir : une étape « script » en cours redemande son script
 ## (le sien est parti avec l'ancienne carte). Ses scripts acceptent d'être relancés.
+## Une étape d'avant dont le script « dure_la_quete » (les dix vagues) le redemande aussi.
 func relancer() -> void:
 	var etape := etape_en_cours()
+	if not etape.is_empty() and etape["type"] != "script":
+		for avant: Dictionary in quete_en_cours()["etapes"].slice(0, numero_etape()):
+			if avant.get("dure_la_quete", false):
+				etape = avant
 	if not etape.is_empty() and etape["type"] == "script":
 		_noter("étape %s : script relancé à l'ouverture de la carte" % etape.get("id", "?"))
 		script_demande.emit(etape)

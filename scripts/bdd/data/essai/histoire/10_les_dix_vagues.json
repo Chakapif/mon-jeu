@@ -45,6 +45,7 @@
 			"id": "armee",
 			"type": "script",
 			"script": "res://scripts/histoire_acte2b/dix_vagues.gd",
+			"dure_la_quete": true,
 			"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
