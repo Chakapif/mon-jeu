@@ -88,34 +88,20 @@ func jouer(arbre: SceneTree, cle: String, _etape: Dictionary) -> String:
 # --- Avant le combat -------------------------------------------------------------------
 
 func _aller_au_lac(cle: String) -> String:
-	var depart := _temps
 	var but := LAC + (_heros.global_position - LAC).normalized() * PRES_DU_LAC
 	but.y = 0.0
-	_noter("vers le lac : de %s à %s, à pied (W, A/D pour tourner)" % [_heros.global_position.snappedf(0.1), but.snappedf(0.1)])
-	var coince_ici := _heros.global_position
-	var coince_t := _temps
-	var sauts := 0
-	while Bulle.distance_a_plat(_heros.global_position, LAC) > PRES_DU_LAC + 3.0 and _temps - depart < MARCHE_MAX_S:
-		if not _vivant():
-			return "mort en marchant vers le lac"
-		if _etape_passee(cle):
-			return "étape finie en chemin"
-		if _mains.tourner_vers(but) or absf(angle_difference(_heros.cap, atan2(but.x - _heros.global_position.x, but.z - _heros.global_position.z))) < 0.6:
-			_mains.avancer()
-		if _temps - coince_t > 1.5:
-			if _heros.global_position.distance_to(coince_ici) < 0.8:
-				sauts += 1
-				_mains.sauter()
-				if sauts % 4 == 0:
-					_noter("vers le lac : bloqué en %s (%d fois), saut et pas de côté" % [_heros.global_position.snappedf(0.1), sauts])
-			coince_ici = _heros.global_position
-			coince_t = _temps
-		await _image()
-	_mains.lacher_tout()
-	var loin := Bulle.distance_a_plat(_heros.global_position, LAC)
-	_noter("au lac : %.0f m du milieu, en %.0f s, %d sauts pour passer" % [loin, _temps - depart, sauts])
-	if loin > PRES_DU_LAC + 3.0:
-		return "PILOTE : pas arrivé au lac en %.0f s (à %.0f m, en %s)" % [MARCHE_MAX_S, loin, _heros.global_position.snappedf(0.1)]
+	var horloge := [_temps]
+	var arreter := func() -> bool:
+		return not _vivant() or _etape_passee(cle) or Bulle.distance_a_plat(_heros.global_position, LAC) < PRES_DU_LAC
+	var dit: String = await _mains.marcher(but, 3.0, MARCHE_MAX_S, arreter, horloge)
+	_avancer_l_horloge(float(horloge[0]) - _temps)
+	if not _vivant():
+		return "mort en marchant vers le lac"
+	if _etape_passee(cle):
+		return "étape finie en chemin"
+	if dit != "" and Bulle.distance_a_plat(_heros.global_position, LAC) > PRES_DU_LAC + 3.0:
+		return "PILOTE : vers le lac, " + dit
+	_noter("au lac : %.0f m du milieu" % Bulle.distance_a_plat(_heros.global_position, LAC))
 	return ""
 
 
@@ -477,9 +463,14 @@ func _ou_la_fracasser() -> Variant:
 func _image() -> void:
 	_mains.appliquer(1.0 / 60.0)
 	await _arbre.physics_frame
-	_temps += 1.0 / 60.0
+	_avancer_l_horloge(1.0 / 60.0)
+
+
+# Son temps, et celui du pilote qui l'a lancé (« _temps », s'il en a un).
+func _avancer_l_horloge(secondes: float) -> void:
+	_temps += secondes
 	if "_temps" in _arbre:
-		_arbre.set("_temps", float(_arbre.get("_temps")) + 1.0 / 60.0)
+		_arbre.set("_temps", float(_arbre.get("_temps")) + secondes)
 
 
 func _vivant() -> bool:

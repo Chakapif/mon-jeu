@@ -150,6 +150,47 @@ func cibler(ennemi: Node3D, hauteur := 1.5) -> bool:
 	return true
 
 
+## À pied jusqu'à [param rayon] m de [param point] (à plat), au plus [param limite_s] s de
+## jeu : il tourne (A/D), avance (W) quand il est à peu près dans l'axe, saute quand il
+## n'avance plus. [param arreter] : un Callable sans argument, vrai pour s'arrêter avant.
+## Rend "" arrivé, sinon pourquoi. [param secondes] : un Array [0.0], où il ajoute son temps.
+func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, secondes: Array) -> String:
+	var depart: float = secondes[0]
+	var coince_ici := heros.global_position
+	var coince_t: float = secondes[0]
+	var sauts := 0
+	var a_plat := func() -> float:
+		return Vector2(heros.global_position.x - point.x, heros.global_position.z - point.z).length()
+	if noter.is_valid():
+		noter.call("à pied de %s vers %s (%.0f m)" % [heros.global_position.snappedf(0.1), point.snappedf(0.1), a_plat.call()])
+	while a_plat.call() > rayon:
+		if float(secondes[0]) - depart > limite_s:
+			lacher_tout()
+			return "pas arrivé en %.0f s : à %.0f m, en %s, %d sauts" % [limite_s, a_plat.call(), heros.global_position.snappedf(0.1), sauts]
+		if arreter.is_valid() and arreter.call():
+			lacher_tout()
+			return "arrêté en chemin"
+		var vers := point - heros.global_position
+		if tourner_vers(point) or absf(angle_difference(heros.cap, atan2(vers.x, vers.z))) < 0.6:
+			avancer()
+		if float(secondes[0]) - coince_t > 1.5:
+			if heros.global_position.distance_to(coince_ici) < 0.8:
+				sauts += 1
+				sauter()
+				if sauts <= 3 or sauts % 10 == 0:
+					if noter.is_valid():
+						noter.call("bloqué en %s (%d fois) : un saut" % [heros.global_position.snappedf(0.1), sauts])
+			coince_ici = heros.global_position
+			coince_t = secondes[0]
+		appliquer(1.0 / 60.0)
+		await arbre.physics_frame
+		secondes[0] = float(secondes[0]) + 1.0 / 60.0
+	lacher_tout()
+	if noter.is_valid():
+		noter.call("arrivé à %.0f m de %s en %.0f s, %d sauts" % [a_plat.call(), point.snappedf(0.1), float(secondes[0]) - depart, sauts])
+	return ""
+
+
 ## Lâche tout, tout de suite.
 func lacher_tout() -> void:
 	_voulues.clear()
