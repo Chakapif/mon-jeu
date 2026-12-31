@@ -163,7 +163,8 @@ func _vie(nom: String) -> float:
 		"Élémentaire de foudre":
 			return 2.0 * ExamenDegats.seuil_pour(noeud, float(_cle(ReglagesBossFinal.lire("foudre"), "examen_s")))
 		"Gardien ogre":
-			var part := float(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardiens_realistes.json"))["vie_part"]["gardien_ogre"])
+			var part := Realistes.part_au_niveau(JSON.parse_string(FileAccess.get_file_as_string(Realistes.CHEMIN))["vie_part"]["gardien_ogre"],
+				_perso.obtenir_niveau())
 			var combat := float(_cle(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardiens_iles.json")), "combat_s"))
 			return VieSelonNiveau.vie_pour(corps, combat, "rare") * VieSuitLesSorts.avant("gardiens.vie_part", part, "gardien_ogre") \
 				* VieSuitLesSorts.facteur_du_heros(root.get_node("Joueur"))
