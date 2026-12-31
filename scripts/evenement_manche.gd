@@ -14,6 +14,7 @@ extends Node3D
 ## dragon volant ouvre un mur du château et repart. Les vagues lancées à la main (/vague 10)
 ## marchent comme avant.
 
+const VICTOIRE := "victoire"  # dans memoire.acquis, à côté des îles
 const Monde := preload("res://scripts/monde/monde.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -245,7 +246,9 @@ func _reprendre_a_l_horloge() -> bool:
 	if not memoire.relire(garde):
 		return false
 	_a_son_heure = true
-	_victoire = memoire.etat.get("cycle_fini", false)
+	if memoire.etat.get("cycle_fini", false):
+		memoire.acquis[VICTOIRE] = true  # une partie d'avant : la victoire n'y était que dans « etat »
+	_victoire = memoire.acquis.get(VICTOIRE, false)
 	var vie: Variant = memoire.etat.get("vie_boss", -1.0)
 	_vie_du_boss = float(vie) if vie is float else -1.0
 	_noter("reprise dans la partie : manche %d, étape %d" % [memoire.manche, int(memoire.etat.get("etape", 0))])
@@ -1191,9 +1194,9 @@ func _reprendre_le_cycle() -> void:
 func _avancer_le_cycle() -> void:
 	if not _cycle_ouvert():
 		return
-	# Tués par /kill : les deux morts, il n'y a plus personne à aller chercher là-haut.
-	if memoire.etat.get("tues_d_office", false) and _est_mort(_cycle().get("boss", "boss")) \
-			and _est_mort(_cycle().get("dragon", "dragon_volant")):
+	# Les deux morts : il n'y a plus personne à aller chercher là-haut, le cycle conclut.
+	if _est_mort(_cycle().get("boss", "boss")) and _est_mort(_cycle().get("dragon", "dragon_volant")) \
+			and (memoire.etat.get("tues_d_office", false) or _rien_a_attendre_du_vol()):
 		memoire.etat["phase"] = "combat"
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
@@ -1215,6 +1218,9 @@ func _avancer_le_cycle() -> void:
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
 		memoire.etat["cycle_fini"] = true
 		_victoire = true
+		# Les dragons reviennent à leur heure et effacent « etat ». La victoire, elle, reste avec la
+		# partie, jusqu'à la mort : le portail noir ne se referme pas sur qui n'y est pas encore entré.
+		memoire.acquis[VICTOIRE] = true
 		_noter("victoire")
 		_achever_le_boss()
 		_oublier_la_barriere()
@@ -1224,6 +1230,22 @@ func _avancer_le_cycle() -> void:
 		_noter("barrière ouverte")
 		_ouvrir_le_chemin(false)
 	memoire.enregistrer()
+
+
+## Vorndrak peut mourir sans que le héros se soit envolé, tué de la rive : aucun atterrissage ne
+## viendrait conclure (_sur_atterrissage). Le héros en l'air, on attend qu'il se pose ; Vorndrak qui
+## tombe, on attend qu'il s'écrase : sa récompense vient là. Faux là où le sorcier relève encore
+## Cethiel une dernière fois, au retour du vol.
+func _rien_a_attendre_du_vol() -> bool:
+	if _joueur_mort or _duel() == null and not Catalogue.systeme_actif("vie_selon_niveau"):
+		return false
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := dragon.get_node_or_null("Combat") if dragon != null else null
+	if combat != null and "situation" in combat and combat.situation == combat.Situation.CHUTE:
+		return false
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	var vol := joueur.get_node_or_null("VolPlane") if joueur != null else null
+	return joueur != null and (vol == null or not vol.actif())
 
 
 ## Plus personne ne relèvera le boss tué : sa mort devient définitive, et son corps
