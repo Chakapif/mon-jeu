@@ -230,12 +230,16 @@ func _portable(m: Material) -> Material:
 				(copie as BaseMaterial3D).set_texture(t, _image(tex))
 	elif copie is ShaderMaterial and (copie as ShaderMaterial).shader != null:
 		(copie as ShaderMaterial).shader = _shader_seul((copie as ShaderMaterial).shader)
-		for u: Dictionary in (copie as ShaderMaterial).shader.get_shader_uniform_list():
-			var v: Variant = (copie as ShaderMaterial).get_shader_parameter(u["name"])
+		# Sans fenêtre, Godot ne compile pas le shader et ne donne pas ses uniformes : on les lit dans son code.
+		var code := _deplier((m as ShaderMaterial).shader.code, (m as ShaderMaterial).shader.resource_path.get_base_dir())
+		var noms := RegEx.create_from_string("uniform\\s+(?:\\w+\\s+)*?\\w+\\s+(\\w+)\\s*[:;=\\[]")
+		for trouve: RegExMatch in noms.search_all(code):
+			var nom := trouve.get_string(1)
+			var v: Variant = (copie as ShaderMaterial).get_shader_parameter(nom)
 			if v is Texture2D:
-				(copie as ShaderMaterial).set_shader_parameter(u["name"], _image(v))
+				(copie as ShaderMaterial).set_shader_parameter(nom, _image(v))
 			elif v is TextureLayered and (v as TextureLayered).get_layered_type() == TextureLayered.LAYERED_TYPE_2D_ARRAY:
-				(copie as ShaderMaterial).set_shader_parameter(u["name"], _couches(v))
+				(copie as ShaderMaterial).set_shader_parameter(nom, _couches(v))
 	if copie.next_pass != null:
 		copie.next_pass = _portable(copie.next_pass)
 	return copie
