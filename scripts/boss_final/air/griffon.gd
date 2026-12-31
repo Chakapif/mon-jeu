@@ -144,6 +144,8 @@ func defend_le_nid() -> bool:
 
 ## Ses serres sont tombées (serres.gd).
 func sur_serres(joueur: Node3D, jaune: bool, touche: bool, parees: bool) -> void:
+	if etat == Etat.VAINCU:
+		return  # la parade l'a tué (« Riposte », sicaire.gd) : il va se poser, l'autel s'allumera
 	if not defend_le_nid():
 		_attente = 0.0
 		_passer(Etat.VOL)

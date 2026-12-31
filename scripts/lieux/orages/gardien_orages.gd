@@ -455,6 +455,8 @@ func _lever() -> void:
 	elif se_pare() and _joueur.get_node("CombatJoueur").bloque_le_coup():
 		if _joueur.get_node("CombatJoueur").bouclier_leve():
 			fait.emit("pare", nom_du_coup)
+			if etat == Etat.MORT:
+				return  # la parade l'a tué (« Riposte », sicaire.gd) : il reste à terre
 			pare = true
 			_jouer("Touche", true)
 			apres = float(coup["pare_s"])

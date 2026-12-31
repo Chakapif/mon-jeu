@@ -540,6 +540,8 @@ func _coup() -> void:
 				_toucher_rouge(_heros, fiche)
 			else:
 				_evite = "entre ses jambes" if heros.distance_to(_ici) < 3.0 else "dehors"
+	if etat == Etat.MORT:
+		return  # la parade l'a tué (« Riposte », sicaire.gd) : il reste face contre terre
 	_ici = (_pieds[0] + _pieds[1]) / 2.0 if phase < 2 else _ici
 	var paree := _paree
 	_clore(true)
