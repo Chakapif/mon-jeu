@@ -12,8 +12,9 @@ extends SceneTree
 ##      pas un, sauf « voulu : <raison> », écrit dans la fiche ;
 ##   2. les vrais scripts, la phrase coupée ou le fait arrivé trop tôt : l'étape passe quand même,
 ##      et une partie enregistrée bloquée, puis rouverte, repart.
-## Une étape facultative (« en_chemin ») se laisse en continuant sa route (son lieu, sa porte, celui à qui
-## parler) : attendre sur place ne peut pas être sa seule issue, rien ne le dit au joueur.
+## Une étape prise sur le chemin (« en_chemin ») ne se ferme que faite, ou impossible, sans un mot au
+## joueur. Quelqu'un dit pourquoi y aller, et l'objectif ne dit qu'une chose à faire. La partie 2 joue chacune, les neuves aussi : le héros va partout, parle, prend les portes, attend vingt
+## minutes, rouvre sa partie, perd ses affaires : elle attend toujours, et se fait encore.
 ## Code 1 si échec.
 
 const Joueur := preload("res://scripts/joueur.gd")
@@ -25,10 +26,11 @@ const Acte1b := preload("res://scripts/histoire_acte1b/acte1b.gd")
 const VoixDansLOrage := preload("res://scripts/histoire/acte2a/voix_dans_l_orage.gd")
 const Visiteur := preload("res://scripts/histoire/acte3/visiteur.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
-const DerriereLaPorte := preload("res://scripts/histoire/acte3/derriere_la_porte.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 
 const QUETES := 19
+## Ce qui laissait une étape sans la faire, avant le 31/12 : plus aucune fiche ne l'écrit.
+const ANCIENNES_ISSUES := ["depasse", "porte", "loin_m", "parle", "laisse_apres_s", "dit_laisse", "nuit_dans_s", "laisser"]
 const FINS := ["héros : ", "fait : ", "temps : ", "voulu : "]
 ## Ce qu'écrit une voix ou un sous-titre : couvert par un autre, il ne vient pas.
 const PAROLES := ["voix prévue", "voix :", "dit : ", "à l'écran : "]
@@ -67,7 +69,7 @@ func _lancer() -> void:
 	await _le_combat_final()
 	await _les_dragons()
 	await _sans_une_phrase()
-	await _les_facultatives()
+	await _les_etapes_sur_le_chemin()
 	await _parties_rouvertes()
 	Catalogue.choisir_reglages("")
 	print("=== %d échec(s) ===" % _echecs)
@@ -87,7 +89,9 @@ func _lire_toutes_les_etapes() -> void:
 			lues += 1
 			var faute := _peut_attendre_toujours(etape)
 			if faute == "":
-				faute = _seulement_en_attendant(fiche, etape)
+				faute = _se_ferme_sans_etre_faite(etape)
+			if faute == "" and (" ou " in str(etape["journal"]) or " ou " in str(etape.get("ou", ""))):
+				faute = "l'objectif dit deux choses : « %s » (%s)" % [etape["journal"], etape.get("ou", "")]
 			if faute != "":
 				fautes.append("%s (%s)" % [etape.get("id", "?"), faute])
 		_verifier(fautes.is_empty(), "quête %s : aucune étape n'attend pour toujours%s" % [Recit.dite_de(fiche),
@@ -113,8 +117,7 @@ func _peut_attendre_toujours(etape: Dictionary) -> String:
 	if etape.get("d_avance", false) is String and Recit.quete(str(etape["d_avance"])).is_empty():
 		return "« d_avance » nomme une quête inconnue"
 	if etape.get("en_chemin") is Dictionary:
-		var issues := ["laisse_apres_s", "depasse"].any(func(c: String) -> bool: return etape["en_chemin"].has(c)) or etape.has("nuit_dans_s")
-		return "" if issues else "prise sur le chemin, rien ne la laisse"
+		return ""  # _se_ferme_sans_etre_faite()
 	if str(etape["type"]) in ["parler", "porter", "quete"]:
 		return ""
 	if str(etape["type"]) == "aller" and not etape.has("trace") and (etape.has("lieu") or etape.has("carte")):
@@ -124,25 +127,25 @@ func _peut_attendre_toujours(etape: Dictionary) -> String:
 	return "" if fini_par != "" else "« fini_par » ne dit pas ce qui la finit"
 
 
-# "" si une étape facultative se laisse autrement qu'en attendant sur place.
-func _seulement_en_attendant(fiche: Dictionary, etape: Dictionary) -> String:
+# "" si une étape prise sur le chemin ne se ferme que faite, et garde toujours une issue.
+func _se_ferme_sans_etre_faite(etape: Dictionary) -> String:
 	if not etape.get("en_chemin") is Dictionary:
 		return ""
 	var regle: Dictionary = etape["en_chemin"]
-	var suite := {}  # la première étape qui n'est pas facultative, après elle
-	for autre: Dictionary in fiche["etapes"].slice(fiche["etapes"].find(etape) + 1):
-		if not autre.get("en_chemin") is Dictionary:
-			suite = autre
-			break
-	if regle.has("porte") and str(regle["porte"]) != str(suite.get("monde", "")):
-		return "« porte » n'est pas celle de la suite (%s)" % suite.get("monde", "aucune")
-	if regle.has("loin_m") and (float(regle["loin_m"]) <= float(regle.get("pres_m", 25.0)) or not etape.has("lieu")):
-		return "« loin_m » se compte depuis « lieu », plus loin que « pres_m »"
-	if regle.has("parle") and regle.get("parle_dit", []).is_empty():
-		return "« parle » sans « parle_dit »"
-	if ["depasse", "porte", "loin_m", "parle"].any(func(c: String) -> bool: return regle.has(c)) or suite.get("type", "") == "parler":
-		return ""
-	return "facultative, elle ne se laisse qu'en attendant sur place"
+	for cle: String in ANCIENNES_ISSUES:
+		if regle.has(cle) or etape.has(cle):
+			return "« %s » la fermerait sans qu'elle soit faite" % cle
+	if not etape.has("trace") and not etape.has("cible") and not etape.has("fini_par"):
+		return "ni « trace », ni « cible », ni « fini_par » : rien ne la finit"
+	if not regle.get("dit", []).any(func(p: Dictionary) -> bool: return str(p["qui"]) != ""):
+		return "personne ne dit pourquoi y aller"
+	for cle: String in regle.get("besoin", {}):
+		if Catalogue.obtenir_objet(cle).is_empty():
+			return "« besoin » : objet inconnu, %s" % cle
+	for cle: String in regle.get("demande", {}):
+		if not cle in ["systeme", "lieu_vivant", "groupe"]:
+			return "« demande » : « %s » inconnu" % cle
+	return ""
 
 
 # --- Outils --------------------------------------------------------------------------------
@@ -173,7 +176,7 @@ func _derouler(joueur) -> Deroulement:
 	d.note.connect(func(message: String) -> void: _noter("histoire", message))
 	root.get_node("Debug").ligne_notee.connect(d.sur_trace)
 	d.script_demande.connect(func(etape: Dictionary) -> void:
-		if "acte4" in str(etape["script"]):
+		if "acte4" in str(etape["script"]) or "oeuf_et_dragon" in str(etape["script"]):
 			_lancer_le_script(etape, d))
 	return d
 
@@ -320,7 +323,9 @@ func _le_combat_final() -> void:
 	d = _derouler(joueur)
 	d.preparer(16)
 	await _combattre(_lignes_du_combat())
-	await _au_bout(d, "entré au combat pendant l'étape facultative")
+	_verifier(_etape(d) == "dragon", "entré au combat avant d'avoir monté son dragon : l'étape attend (%s)" % d.cle_de_l_etape())
+	_noter("dragon allié", "monté en (12.0, 0.0, 5.0)")
+	await _au_bout(d, "monté après le combat gagné")
 	await _ranger(d)
 	joueur.free()
 
@@ -361,14 +366,16 @@ func _le_combat_final() -> void:
 
 
 func _les_dragons() -> void:
-	print("\n-- quête 14 : abattu pendant l'étape facultative --")
+	print("\n-- quête 14 : abattu avant son étape --")
 	var joueur = Joueur.new()
 	var d := _derouler(joueur)
 	d.signaux = true
 	d.preparer(14)
-	_verifier(_etape(d) == "longue_vue", "l'étape facultative (%s)" % _etape(d))
+	_verifier(_etape(d) == "longue_vue", "l'étape d'avant (%s)" % _etape(d))
 	d.sur_evenement("dragon_tue", "vorndrak")
-	_verifier(_etape(d) == "ciel", "il compte, rien n'est à refaire (%s)" % _etape(d))
+	_verifier(_etape(d) == "longue_vue", "abattu avant la longue-vue : elle attend (%s)" % _etape(d))
+	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
+	_verifier(_etape(d) == "ciel", "puis il compte, rien n'est à refaire (%s)" % _etape(d))
 	await _ranger(d)
 	joueur.free()
 
@@ -442,22 +449,28 @@ func _sans_une_phrase() -> void:
 	joueur.free()
 
 
-# --- Les étapes facultatives : laissées en continuant sa route -----------------------------------
+# --- Les étapes prises sur le chemin : faites, ou elles attendent -----------------------------------
 
-func _facultative(d: Deroulement) -> Node:
-	var noeud: Node = (load(str(d.etape_en_cours()["script"])) as GDScript).new()
+func _etape_jouee(d: Deroulement, sans_demande := true) -> Node:
+	var etape := d.etape_en_cours().duplicate(true)
+	if sans_demande:
+		etape["en_chemin"].erase("demande")  # rien de la vraie carte n'est ici
+	var noeud: Node = (load(str(etape["script"])) as GDScript).new()
 	_scene.add_child(noeud)
 	_lances.append(noeud)
-	noeud.commencer(d, d.etape_en_cours())
+	noeud.commencer(d, etape)
 	return noeud
 
 
-func _amener(d: Deroulement, quete: Variant, voulue: String) -> void:
+func _amener(d: Deroulement, quete: String, voulue: String) -> void:
 	d.preparer(quete)
 	for garde in 30:
 		if _etape(d) == voulue:
 			return
-		d.finir_etape(_etape(d))
+		if d.etape_en_cours().get("type", "") == "choisir":
+			d.choisir(str(d.etape_en_cours()["options"][0]["id"]))
+		else:
+			d.finir_etape(_etape(d))
 	_verifier(false, "quête %s : l'étape « %s » existe" % [quete, voulue])
 
 
@@ -471,86 +484,119 @@ func _aller(x: float, z: float) -> void:
 	_heros.global_position = Vector3(x, 0.0, z)
 
 
-func _les_facultatives() -> void:
-	print("\n-- les étapes facultatives : laissées en continuant sa route --")
-	root.get_node("Sauvegarde").carte = "essai"
+# Un héros à qui tout reste à faire : ni loup, ni dragon, ni maison, des points à placer, le sac vide.
+func _depouiller(joueur: Node) -> void:
+	joueur.compagnon = {}
+	joueur.dragon = {}
 	root.get_node("Sauvegarde").compte.erase("maison")
-	var joueur = Joueur.new()
+	joueur.inventaire.charger_dictionnaire({})
+	joueur.inventaire.pieces = 0
+
+
+# Tout ce qui fermait une étape avant : la route, les portes, les gens, le temps.
+func _tout_sauf_la_faire(d: Deroulement, fiche: Dictionary, noeud: Node) -> void:
+	for autre: Dictionary in fiche["etapes"]:
+		var lieu: Variant = autre.get("lieu")
+		if lieu is Array:
+			_aller(lieu[0], lieu[2])
+			_veiller(noeud, 15.0)
+	_aller(500.0, 500.0)
+	_veiller(noeud, 1200.0)
+	for monde: String in ["pont_des_sabres", "labyrinthe", "clairiere"]:
+		PassageMonde.de(_heros).parti.emit(_heros, monde)
+	for qui: String in ["pnj_villageoise", "pnj_marchand", "pnj_marchande_armes", "pnj_marchand_armures", "pnj_maitre_d_armes",
+			"pnj_enchanteresse", "pnj_montreur"]:
+		d.replique(qui)
+
+
+func _les_etapes_sur_le_chemin() -> void:
+	print("\n-- les étapes prises sur le chemin : faites, ou elles attendent --")
+	root.get_node("Sauvegarde").carte = "essai"
+	var joueur := root.get_node("Joueur")
+	joueur.personnage.gagner_niveaux(5)
+	var jouees := 0
+	for fiche: Dictionary in Recit.quetes():
+		for modele: Dictionary in Recit.etapes_jouees(fiche):
+			if not modele.get("en_chemin") is Dictionary:
+				continue
+			jouees += 1
+			var id := str(modele["id"])
+			var la := "quête %s, « %s »" % [Recit.dite_de(fiche), id]
+			var numero := "%d%s" % [fiche["numero"], fiche["suite"]]
+			var d := _derouler(joueur)
+			d.signaux = true
+			_depouiller(joueur)
+			_amener(d, numero, id)
+			_depouiller(joueur)
+			if str(modele["en_chemin"].get("deja", "")) == "talents" and joueur.talents.points_restants() <= 0:
+				_verifier(false, "%s : il faut un point à placer pour cet essai" % la)
+			_tout_sauf_la_faire(d, fiche, _etape_jouee(d))
+			_verifier(_etape(d) == id, "%s : ni la route, ni les portes, ni les gens, ni vingt minutes ne la ferment (%s)" % [la, d.cle_de_l_etape()])
+			# Fermée et rouverte au milieu.
+			var ecrite := JSON.stringify(joueur.vers_dictionnaire())
+			await _ranger(d)
+			joueur.charger_dictionnaire(JSON.parse_string(ecrite))
+			d = _derouler(joueur)
+			d.signaux = true
+			_verifier(_etape(d) == id, "%s : rouverte, la même (%s)" % [la, d.cle_de_l_etape()])
+			# Ce qu'elle consomme, perdu : rendu sur place, une seule fois de suite.
+			var besoin: Dictionary = modele["en_chemin"].get("besoin", {})
+			var noeud := _etape_jouee(d)
+			if not besoin.is_empty():
+				_depouiller(joueur)
+				_aller(modele["lieu"][0], modele["lieu"][2])
+				_veiller(noeud, 2.0)
+				_verifier(besoin.keys().all(func(c: String) -> bool: return joueur.inventaire.compter(c) == int(besoin[c])),
+					"%s : tout perdu, c'est rendu sur place %s" % [la, besoin])
+				_depouiller(joueur)
+				_veiller(noeud, 10.0)
+				_verifier(besoin.keys().all(func(c: String) -> bool: return joueur.inventaire.compter(c) == 0), "%s : pas une source sans fin" % la)
+			# Faite, même en retard : la vraie ligne, ou le vrai signal.
+			if modele.has("cible"):
+				d.sur_evenement("ennemi_mort", str(modele["cible"]))
+			elif modele.has("trace"):
+				d.sur_trace(str(modele["exemple"]))
+			else:
+				d.finir_etape(id)  # son script : test_histoire_acte3
+			_verifier(d.cle_de_l_etape() != "%s/%s" % [fiche["id"], id] and not joueur.histoire.sait("passe:%s/%s" % [fiche["id"], id]),
+				"%s : faite en retard, elle compte (%s)" % [la, d.cle_de_l_etape()])
+			await _ranger(d)
+			# Ce qu'elle demande n'existe pas sur la carte : elle se ferme, et le dit.
+			if modele["en_chemin"].has("demande"):
+				d = _derouler(joueur)
+				_depouiller(joueur)
+				_amener(d, numero, id)
+				_depouiller(joueur)
+				var dites: Array[String] = []
+				d.dit.connect(func(_qui: String, texte: String, _voix: String) -> void: dites.append(texte))
+				noeud = _etape_jouee(d, false)
+				var demande: Dictionary = modele["en_chemin"]["demande"]
+				if demande.has("systeme"):
+					Catalogue.forcer_systeme(str(demande["systeme"]), false)
+				_veiller(noeud, 20.0)
+				_verifier(_etape(d) == id, "%s : la carte se pose, elle attend" % la)
+				dites.clear()
+				_veiller(noeud, 20.0)
+				if demande.has("systeme"):
+					Catalogue.forcer_systeme(str(demande["systeme"]), true)
+				var siennes: Array = (modele["en_chemin"].get("dit", []) + modele.get("phrases_fin", [])).map(func(p: Dictionary) -> String: return str(p["texte"]))
+				_verifier(_etape(d) != id and str(joueur.histoire.valeur("passe:%s/%s" % [fiche["id"], id], "")) == "impossible"
+					and dites.all(func(t: String) -> bool: return not t in siennes), "%s : impossible ici, elle se ferme sans un mot sur elle %s" % [la, dites])
+				await _ranger(d)
+	_verifier(jouees >= 20, "%d étapes jouées" % jouees)
+	# Vraiment déjà faites : elles passent.
 	var d := _derouler(joueur)
-	var passage := PassageMonde.de(_heros)
-
-	# Quête 12 : la porte de la suite, et elle seule. Chercher de quoi faire ne laisse rien.
-	for cas: Array in [["forge", "pont_des_sabres", "sabres"], ["breche", "labyrinthe", "labyrinthe"]]:
-		_amener(d, 12, cas[0])
-		var noeud := _facultative(d)
-		for ou: Array in [[87.0, 23.0], [66.5, -8.0], [62.0, -10.0], [-60.0, -40.0], [300.0, 300.0], [87.0, 23.0]]:
-			_aller(ou[0], ou[1])
-			_veiller(noeud, 20.0)
-		_verifier(_etape(d) == cas[0], "« %s » : parti au loin et revenu, par la cour et la grande porte, elle attend (%s)" % [cas[0], _etape(d)])
-		passage.parti.emit(_heros, "gnipa")
-		_verifier(_etape(d) == cas[0], "« %s » : une autre porte ne la laisse pas" % cas[0])
-		passage.nom = cas[1]
-		if "essai" in passage:
-			passage.set("essai", true)
-			passage.parti.emit(_heros, cas[1])
-			_verifier(_etape(d) == cas[0], "« %s » : la même, par une commande, ne la laisse pas" % cas[0])
-			passage.set("essai", false)
-		passage.parti.emit(_heros, cas[1])
-		_verifier(_etape(d) == cas[2], "« %s » : la porte de la suite la laisse (%s)" % [cas[0], _etape(d)])
-		_verifier(str(joueur.histoire.valeur("passe:12_le_visiteur/" + cas[0])) == "laissé", "« %s » : la partie s'en souvient" % cas[0])
-		passage.nom = ""
-	# Déjà derrière la porte quand son étape commence : l'arrivée compte.
-	_amener(d, 12, "sabres")
-	passage.nom = "pont_des_sabres"
-	var dedans := DerriereLaPorte.new()
-	_scene.add_child(dedans)
-	_lances.append(dedans)
-	var a_voir: Dictionary = d.etape_en_cours().duplicate()
-	a_voir.erase("vaincu")  # une porte où voir suffit
-	dedans.commencer(d, a_voir)
-	_verifier(joueur.histoire.sait("vu:monde_pont_des_sabres"), "déjà derrière la porte quand l'étape commence : vu")
-	passage.nom = ""
-
-	_amener(d, 12, "maison")
-	var toit := _facultative(d)
-	for ou: Array in [[42.0, 98.0], [-60.0, -40.0], [70.0, -12.0], [42.0, 98.0]]:
-		_aller(ou[0], ou[1])
-		_veiller(toit, 60.0)
-	_verifier(_etape(d) == "maison", "« maison » : parti chercher du bois et de la pierre, puis au marché, elle attend (%s)" % _etape(d))
-	_verifier(d.attend("pnj_enchanteresse"), "« maison » : la personne de la suite a quelque chose à dire")
-	_verifier(d.replique("pnj_enchanteresse") != "" and _etape(d) == "nuit", "« maison » : lui parler la laisse, la nuit vient (%s)" % _etape(d))
-
-	# La suite est quelqu'un : lui parler laisse tout ce qui est facultatif avant, et commence la suite.
-	for cas: Array in [[2, "os_des_morts", "pnj_maitre_d_armes", "mur"], [8, "geant", "pnj_enchanteresse", "melusine"], [15, "tour", "pnj_villageoise", "route"],
-			[15, "oeuf", "pnj_villageoise", "route"]]:
+	for cas: Array in [["1", "loup", func() -> void: joueur.compagnon = {"nom": "loup", "couche": false}],
+			["15", "oeuf", func() -> void: joueur.dragon = {"etape": "couve"}],
+			["12", "maison", func() -> void: root.get_node("Sauvegarde").compte["maison"] = [{"piece": "sol", "place": [0, 0, 0]}, {"piece": "lit", "place": [0, 0, 1]}]]]:
+		_depouiller(joueur)
 		_amener(d, cas[0], cas[1])
-		_verifier(d.attend(cas[2]), "quête %d, « %s » : la suite, c'est lui parler" % [cas[0], cas[1]])
-		var cle := "%s/%s" % [d.quete_en_cours()["id"], cas[3]]
-		var dite := d.replique(cas[2])
-		_verifier(dite != "" and d.cle_de_l_etape() != cle and str(joueur.histoire.valeur("passe:%s/%s" % [cle.get_slice("/", 0), cas[1]], "")) == "laissé",
-			"quête %d, « %s » : laissée, et « %s » est faite (%s)" % [cas[0], cas[1], cas[3], d.cle_de_l_etape()])
-
-	# La suite est sur place : partir laisse.
-	for cas: Array in [[2, "point", "portes"], [8, "gnipa", "ombres"], [14, "longue_vue", "vorndrak"]]:
-		_amener(d, cas[0], cas[1])
-		if cas[1] == "point":
-			var talents = root.get_node("Joueur").talents
-			if talents == null or talents.points_restants() <= 0:
-				root.get_node("Joueur").personnage.gagner_niveaux(3)
-		var noeud := _facultative(d)
-		_veiller(noeud, 1.0)
-		var lieu: Array = d.etape_en_cours().get("lieu", [0, 0, 0])
-		_aller(lieu[0] + 500.0, lieu[2])
-		_veiller(noeud, 5.0)
-		_verifier(_etape(d) == cas[1], "quête %d, « %s » : pas encore venu, elle attend (%s)" % [cas[0], cas[1], _etape(d)])
-		_aller(lieu[0], lieu[2])
-		_veiller(noeud, 2.0)
-		_verifier(_etape(d) == cas[1], "quête %d, « %s » : sur place, elle attend" % [cas[0], cas[1]])
-		_aller(lieu[0] + 500.0, lieu[2])
-		_veiller(noeud, 1.0)
-		_verifier(_etape(d) == cas[2], "quête %d, « %s » : reparti, elle est laissée (%s)" % [cas[0], cas[1], _etape(d)])
+		(cas[2] as Callable).call()
+		_veiller(_etape_jouee(d), 1.0)
+		_verifier(_etape(d) != cas[1] and str(joueur.histoire.valeur("passe:%s/%s" % [Recit.trouver(cas[0])["id"], cas[1]], "")) == "déjà",
+			"quête %s, « %s » : vraiment déjà faite, elle passe" % [cas[0], cas[1]])
+	_depouiller(joueur)
 	await _ranger(d)
-	joueur.free()
 
 
 # --- Une partie enregistrée bloquée, puis rouverte -----------------------------------------------

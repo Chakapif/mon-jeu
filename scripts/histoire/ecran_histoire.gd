@@ -363,6 +363,9 @@ func _process(delta: float) -> void:
 	_ecrire_l_endroit()
 
 
+const PAYS_VOISINS := &"pays_voisins"
+const PAR_LA_PORTE := "par la porte de guerre"
+var _par_la_porte := false  # le but est de l'autre côté de la montagne
 const DIRECTIONS := ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
 
 
@@ -380,6 +383,8 @@ func endroit() -> String:
 	var lieu := ou_etape if ou_etape != "" else str(fiche.get("lieu", ""))
 	if _deja_dans_la_consigne(lieu):
 		lieu = ""  # la consigne le dit déjà : le repère n'ajoute que la distance et le côté
+	if _par_la_porte:
+		lieu = PAR_LA_PORTE  # un seul endroit à la fois
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
 	if is_instance_valid(_but) and _but.is_inside_tree() and heros != null:
 		var ecart := Vector2(_but.global_position.x - heros.global_position.x, _but.global_position.z - heros.global_position.z)
@@ -493,11 +498,27 @@ func ou_aller() -> Variant:
 	return null
 
 
+# La montagne coupe la carte : le héros d'un côté, le but de l'autre, le seul passage est la porte de
+# guerre (monde/pays_voisin.gd). Le repère y mène d'abord, et l'objectif le dit (endroit()).
+func _par_la_porte_de_guerre(ou: Variant) -> Variant:
+	var avant := _par_la_porte
+	_par_la_porte = false
+	if ou is Vector3 and is_inside_tree() and _ailleurs() == "":
+		var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+		var pays := get_tree().get_first_node_in_group(PAYS_VOISINS)
+		if heros != null and pays != null and pays.chez_lui(heros.global_position) != pays.chez_lui(ou):
+			_par_la_porte = true
+			ou = Vector3(pays._porte.x, heros.global_position.y, pays._porte.y)
+	if _par_la_porte != avant:
+		_noter("repère : %s" % ("d'abord la porte de guerre, le seul passage" if _par_la_porte else "la porte de guerre est passée, le but de l'étape"))
+	return ou
+
+
 func _poser_le_but() -> void:
 	var carte := get_tree().current_scene if is_inside_tree() else null
 	if carte == null:
 		return
-	var ou: Variant = ou_aller()
+	var ou: Variant = _par_la_porte_de_guerre(ou_aller())
 	var deroulement = _histoire.get("deroulement")
 	var cle: String = deroulement.cle_de_l_etape() if deroulement != null and ou != null else ""
 	if ou == null:
@@ -573,9 +594,9 @@ func lignes_du_journal() -> Array[Dictionary]:
 		var fiche: Dictionary = deroulement.quete_en_cours()
 		var faites: Array[String] = []
 		for i in clampi(deroulement.numero_etape(), 0, fiche.get("etapes", []).size()):
-			# Sautée, laissée ou retirée : il ne l'a pas faite, le journal n'en dit rien.
+			# Impossible, laissée ou retirée : il ne l'a pas faite, le journal n'en dit rien. « déjà » : faite avant.
 			if not fiche["etapes"][i].get("retiree", false) \
-					and not deroulement.memoire().sait("passe:%s/%s" % [fiche["id"], fiche["etapes"][i].get("id", "")]):
+					and str(deroulement.memoire().valeur("passe:%s/%s" % [fiche["id"], fiche["etapes"][i].get("id", "")], "")) in ["", "déjà"]:
 				faites.append("✓ " + deroulement._remplir(str(fiche["etapes"][i].get("journal", ""))))
 		var ou := endroit()
 		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",

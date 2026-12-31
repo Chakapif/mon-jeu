@@ -204,16 +204,13 @@
 		},
 		{
 			"id": "mercenaires",
-			"fini_par": "fait : parler au marchand, ou la vague suivante lancée",
+			"fini_par": "héros : payer Thibault, ou dire à Roland qu'on s'en passe ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "mercenaires",
-			"journal": "Des mercenaires, près de Thibault, au marché. Ils veulent de l'or.",
+			"journal": "Des mercenaires attendent, au marché. Parle à Thibault.",
 			"phrases": [
-				{
-					"qui": "thibault",
-					"texte": "Six épées. Ils restent tant qu'on paie. Pas une heure de plus.",
-					"voix": ""
-				}
+				{"qui": "thibault", "texte": "Six épées. Ils restent tant qu'on paie. Pas une heure de plus.", "voix": ""},
+				{"qui": "roland", "texte": "Si tu n'en veux pas, viens me le dire. On fera sans.", "voix": ""}
 			],
 			"options": [
 				{
@@ -235,8 +232,8 @@
 				},
 				{
 					"id": "sans",
-					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
-					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+					"qui": "roland",
+					"phrases": [{"qui": "roland", "texte": "On les tiendra sans eux. On a l'habitude.", "voix": ""}],
 					"memoire": {
 						"perdu:mercenaires": true
 					}
@@ -275,22 +272,15 @@
 		},
 		{
 			"id": "etal",
-			"fini_par": "fait : l'étal rebâti, ou la vague suivante lancée",
+			"fini_par": "héros : rebâtir l'étal, ou dire à Roland qu'on le laisse ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "etal",
 			"journal": "Un étal brûle au marché. Coupe du bois, et rebâtis-le.",
 			"secours": false,
 			"phrases": [
-				{
-					"qui": "isaure",
-					"texte": "La table a brûlé. Six bûches, et je recommence à vendre.",
-					"voix": ""
-				},
-				{
-					"qui": "isaure",
-					"texte": "Gaspard a une hache. Les arbres sont devant les murs.",
-					"voix": ""
-				}
+				{"qui": "isaure", "texte": "La table a brûlé. Six bûches, et je recommence à vendre.", "voix": ""},
+				{"qui": "isaure", "texte": "Gaspard a une hache. Les arbres sont devant les murs.", "voix": ""},
+				{"qui": "roland", "texte": "Si tu as mieux à faire, viens me le dire. On le laissera.", "voix": ""}
 			],
 			"options": [
 				{
@@ -304,8 +294,8 @@
 				},
 				{
 					"id": "laisse",
-					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
-					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+					"qui": "roland",
+					"phrases": [{"qui": "roland", "texte": "Laisse brûler. On a des murs à tenir.", "voix": ""}],
 					"memoire": {
 						"perdu:etal": true
 					}

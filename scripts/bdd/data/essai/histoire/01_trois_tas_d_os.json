@@ -58,13 +58,7 @@
 				],
 				"donne": {
 					"potion_vie": 1
-				},
-				"depasse": [
-					25,
-					40,
-					32
-				],
-				"laisse_apres_s": 90
+				}
 			},
 			"phrases_fin": [
 				{
@@ -83,7 +77,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "\\[loup\\] sauvé avec",
 			"exemple": "[loup] sauvé avec potion_vie",
-			"journal": "Une bête est à terre, près du chemin. Trois morts la gardent.",
+			"journal": "Bats les trois morts qui gardent la bête, puis donne-lui la fiole.",
 			"lieu": [
 				25,
 				0,
@@ -91,26 +85,13 @@
 			],
 			"ou": "la bête à terre, près du chemin de la forteresse",
 			"en_chemin": {
-				"dit": [
-					{
-						"qui": "",
-						"texte": "Les morts attendent qu'elle finisse.",
-						"voix": ""
-					}
-				],
 				"deja": "loup",
-				"depasse": [
-					-35,
-					-28,
-					30
-				],
-				"laisse_apres_s": 90,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "La bête est restée derrière toi.",
-						"voix": ""
-					}
+				"demande": {"groupe": "loup_de_la_carte"},
+				"besoin": {"potion_vie": 1},
+				"dit_besoin": [{"qui": "", "texte": "Une fiole, dans l'herbe, près de la bête.", "voix": ""}],
+				"dit": [
+					{"qui": "", "texte": "Les morts attendent qu'elle finisse.", "voix": ""},
+					{"qui": "maelle", "texte": "Donne-lui ma fiole. Elle te suivra, et tu ne marcheras plus seul.", "voix": ""}
 				]
 			},
 			"phrases_fin": [

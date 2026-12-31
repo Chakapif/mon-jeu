@@ -99,7 +99,7 @@ func _nouveau(joueur) -> Deroulement:
 	return d
 
 
-# Joue l'étape en cours. [param payer] : parler à Thibault avant la vague suivante.
+# Joue l'étape en cours. [param payer] : payer Thibault et rebâtir l'étal ; sinon, dire non à Roland.
 func _faire(d: Deroulement, payer: bool) -> void:
 	var etape := d.etape_en_cours()
 	match etape["type"]:
@@ -110,12 +110,16 @@ func _faire(d: Deroulement, payer: bool) -> void:
 				d.sur_trace(str(etape["exemple"]))
 		"choisir":
 			if etape["id"] == "etal":
-				d.sur_trace("[pillage] l'étal d'Isaure rebâti" if payer else "[vagues] vague 10 lancée : 20 ennemis")
-			elif etape["id"] == "mercenaires":
+				d.sur_trace("[vagues] vague 10 lancée : 20 ennemis")
+				_verifier(d.etape_en_cours() == etape, "une vague ne choisit pas pour lui : l'étal")
 				if payer:
-					d.replique(Recit.pnj_de("thibault"))
+					d.sur_trace("[pillage] l'étal d'Isaure rebâti")
 				else:
-					d.sur_trace("[vagues] vague 7 lancée : 20 ennemis")
+					d.replique(Recit.pnj_de("roland"))
+			elif etape["id"] == "mercenaires":
+				d.sur_trace("[vagues] vague 7 lancée : 20 ennemis")
+				_verifier(d.etape_en_cours() == etape, "une vague ne choisit pas pour lui : les mercenaires")
+				d.replique(Recit.pnj_de("thibault" if payer else "roland"))
 			else:
 				d.sur_trace("[histoire] passage : Thibault %s" % ("vient" if d.memoire().sait("paye:mercenaires") else "reste"))
 		"script", "attendre", "aller":
@@ -241,14 +245,20 @@ func _tester_les_vagues() -> void:
 	script.commencer(d, court)
 	joueur.inventaire.pieces = 1000
 	var garde := 0
+	var tard := {}
 	while d.quete_en_cours().get("numero", 0) == 10 and str(d.etape_en_cours().get("id", "")) in DixVagues.ETAPES_DES_VAGUES and garde < 400:
 		garde += 1
 		await _attendre(0.1)
 		if vagues.en_cours():
 			vagues.finir()
-		# avant la vague suivante : on va voir Thibault
-		if str(d.etape_en_cours().get("id", "")) == "mercenaires" and not joueur.histoire.sait("choix:mercenaires"):
+		# Les vagues viennent pendant qu'il hésite : elles compteront après son choix.
+		var ici := str(d.etape_en_cours().get("id", ""))
+		if ici == "mercenaires" and vagues.lancees.size() >= 5:
+			tard["mercenaires"] = vagues.lancees.size()
 			d.replique(Recit.pnj_de("thibault"))
+		elif ici == "etal" and vagues.lancees.size() >= 10 and not vagues.en_cours():
+			tard["etal"] = vagues.lancees.size()
+			d.replique(Recit.pnj_de("roland"))
 	await _attendre(0.2)
 	# La vague 10 du château appelle les dragons : la 9 revient à sa place (« remplacees » de la fiche).
 	_verifier(vagues.lancees == [4, 5, 6, 7, 8, 9, 9, 11, 12, 13], "dix vagues de l'armée, de plus en plus fortes, sans les dragons : %s" % [vagues.lancees])
@@ -257,7 +267,8 @@ func _tester_les_vagues() -> void:
 	_verifier(_au_journal("\\[histoire\\] vague 5 sur 10 : en plus, necromancien"), "au journal : qui vient en plus")
 	_verifier(joueur.inventaire.pieces == 500 and joueur.histoire.valeur("paye:mercenaires") == 500, "les mercenaires prennent la moitié de la bourse (%d)" % joueur.inventaire.pieces)
 	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "portions", "payés, Thibault revient de la brèche")
-	_verifier(joueur.histoire.valeur("choix:etal") == "laisse", "l'étal laissé : la vague suivante vient, rien n'attend")
+	_verifier(joueur.histoire.valeur("choix:etal") == "laisse", "l'étal laissé, dit à Roland")
+	_verifier(tard.size() == 2 and _au_journal("comptée après le choix"), "les vagues sont venues pendant les deux choix, et comptent après : %s" % [tard])
 	d.replique(Recit.pnj_de("gaspard"))
 	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 10", "\\[histoire\\] pause entre deux vagues",
 			"\\[histoire\\] mercenaires payés : 500 pièces sur 1000", "\\[histoire\\] les dix vagues sont tenues", "\\[histoire\\] passage : Thibault vient",
@@ -804,6 +815,35 @@ func _script_avec(source: String) -> GDScript:
 	return script
 
 
+# La nuit pose son coffre quatorze secondes après l'aube : l'étape l'attend, puis attend qu'on l'ouvre.
+func _tester_le_coffre_qui_tarde(d: Deroulement) -> void:
+	var avant := current_scene
+	var scene: Node3D = _script_avec("extends Node3D\nvar nuit: Node3D\n").new()
+	root.add_child(scene)
+	current_scene = scene
+	scene.nuit = _script_avec("extends Node3D\nvar coffre: Node3D\nvar reglages := {\"recompense\": {\"apres_s\": 14}}\n").new()
+	scene.add_child(scene.nuit)
+	var script: Node = CoffreDuMatin.new()
+	root.add_child(script)
+	script.set_physics_process(false)
+	script.commencer(d, d.etape_en_cours())
+	for i in 14:
+		script._physics_process(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "coffre", "quatorze secondes sans coffre : il peut encore venir, on l'attend")
+	scene.nuit.coffre = _script_avec("extends Node3D\nvar _vide := false\n").new()
+	scene.nuit.add_child(scene.nuit.coffre)
+	for i in 60:
+		script._physics_process(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "coffre", "il est là, plein : l'étape attend qu'on l'ouvre")
+	scene.nuit.coffre._vide = true
+	script._physics_process(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "roland", "vidé : la suite (%s)" % d.etape_en_cours().get("id", ""))
+	script.queue_free()
+	current_scene = avant
+	scene.queue_free()
+	await process_frame
+
+
 # --- La pierre, graver.gd ------------------------------------------------------------------
 
 func _tester_la_pierre() -> void:
@@ -813,6 +853,10 @@ func _tester_la_pierre() -> void:
 	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
 	var sauvegarde := root.get_node("Sauvegarde")
 	var mur_avant := Compte.mur(sauvegarde.compte).size()
+	d.preparer(11)
+	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
+		d.finir_etape(avant)
+	await _tester_le_coffre_qui_tarde(d)
 	d.preparer(11)
 	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
 		d.finir_etape(avant)

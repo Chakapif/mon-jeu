@@ -308,6 +308,7 @@ func _tester_le_canon() -> void:
 func _tester_le_phare() -> void:
 	print("-- quête 4, le phare --")
 	await _commencer(4)
+	_histoire.deroulement.finir_etape("canon")  # joué par _tester_le_canon()
 	var phare: Node3D = _acte.phare
 	_verifier(phare.get_node_or_null("PorteMuree") != null, "la porte est murée")
 	_verifier(phare.find_children("*", "Label3D", true, false).size() >= 40, "la phrase est écrite des dizaines de fois")
@@ -799,6 +800,7 @@ func _tester_la_soeur_emportee() -> void:
 func _tester_le_gardien_de_dos() -> void:
 	print("-- quête 4, le gardien frappé de dos --")
 	await _commencer(4)
+	_histoire.deroulement.finir_etape("canon")  # joué par _tester_le_canon()
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] phare : rebâti"), 3.0), "le phare est rebâti pour la quête reprise")
 	var phare: Node3D = _acte.phare
 	_verifier(not phare.allume and not phare.porte_ouverte, "éteint et muré")

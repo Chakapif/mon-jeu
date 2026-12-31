@@ -3,10 +3,13 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## coffre_du_matin.gd — Quête 11, l'aube : ce que la nuit a laissé au pied de la grande salle
 ## =============================================================================
 ## Étape « coffre » de 11_la_nuit_du_grand_siege.json. Le coffre est celui du siège
-## (grand_siege/coffre_de_l_aube.gd) ; ici on attend seulement qu'il soit vidé. Aucun coffre sur
-## la carte au bout de « sans_coffre_s », ou la partie rouverte ailleurs : l'étape passe, rien n'attend.
+## (grand_siege/coffre_de_l_aube.gd) ; ici on attend qu'il se pose, puis qu'il soit vidé. La nuit le
+## pose un moment après l'aube (« recompense », « apres_s » de nuit.json) : tant qu'il peut venir, on
+## l'attend. « sans_coffre_s » de plus sans lui, ou aucune nuit sur la carte (la partie rouverte
+## ailleurs) : il n'y en a pas, l'étape passe sans un mot, notre journal seul le sait.
 
 var _sans := 0.0
+var _vu := false
 
 
 func _physics_process(delta: float) -> void:
@@ -14,11 +17,24 @@ func _physics_process(delta: float) -> void:
 		return
 	var coffre := _coffre()
 	if coffre == null:
+		if _vu:
+			_finir("vidé, il n'est plus là")
+			return
 		_sans += delta
-		if _sans >= float(reglages.get("sans_coffre_s", 6.0)):
-			_finir("aucun coffre ici")
-	elif bool(coffre.get("_vide")):
+		if _sans >= _il_peut_venir_s() + float(reglages.get("sans_coffre_s", 6.0)):
+			_finir("aucun coffre ici, attendu %.0f s" % _sans)
+		return
+	_vu = true
+	if bool(coffre.get("_vide")):
 		_finir("vidé")
+
+
+# Le temps que la nuit met à le poser ; 0 sans nuit sur cette carte.
+func _il_peut_venir_s() -> float:
+	var scene := get_tree().current_scene
+	var nuit: Variant = scene.get("nuit") if scene != null else null
+	return float(nuit.reglages["recompense"]["apres_s"]) if nuit is Node and nuit.get("reglages") is Dictionary \
+		and nuit.reglages.has("recompense") else 0.0
 
 
 func encore_la() -> bool:

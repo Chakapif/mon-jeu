@@ -6,7 +6,7 @@ extends SceneTree
 ## Sans aucune option, comme un joueur neuf.
 ## Sur la vraie carte d'essai, déplacements d'essai compris : après Maëlle, le tremplin du grand
 ## chemin, pris à pied, d'où il plane vers la suite ; le loup à terre sur la
-## route (relevé avec sa potion ; laissé, ou déjà à nos côtés, l'histoire continue) ; puis le repère
+## route (relevé avec sa potion, rendue s'il l'a bue ; déjà à nos côtés, l'étape passe) ; puis le repère
 ## de « os » a trois squelettes au moins à moins de 30 m ; on les couche, la quête se finit.
 ## Code 1 si échec.
 ## Essai ciblé, avec aides : il vérifie que les étapes s'enchaînent, pas qu'un joueur y arrive.
@@ -96,7 +96,7 @@ func _lancer() -> void:
 	_histoire.replique("maelle")
 	await _secondes(1.0)
 	_verifier(_etape().begins_with("02_la_porte/"), "elle lui parle : la quête 1 est finie, la quête 2 commence (%s)" % _etape())
-	await _le_loup_deja_la_ou_laisse()
+	await _le_loup_deja_la_ou_attendu()
 	_finir()
 
 
@@ -163,8 +163,9 @@ func _le_loup() -> void:
 		"F, la vraie touche : la fiole le relève, il suit")
 
 
-# Une partie qui a déjà son loup, puis un héros qui passe sans s'arrêter : rien ne retient l'histoire.
-func _le_loup_deja_la_ou_laisse() -> void:
+# Une partie qui a déjà son loup : l'étape passe. Sinon elle attend, où qu'il aille ; sa potion bue, il en
+# retrouve une près de la bête.
+func _le_loup_deja_la_ou_attendu() -> void:
 	var joueur := root.get_node("Joueur")
 	_histoire.deroulement.preparer(1)
 	_histoire.replique("maelle")
@@ -184,13 +185,18 @@ func _le_loup_deja_la_ou_laisse() -> void:
 		"rouverte : la même étape, la fiole donnée une seule fois (%s, %d)" % [_etape(), fioles])
 	_heros.global_position = Vector3(25.0, 1.0, 60.0)
 	await _secondes(2.0)
-	_verifier(_etape() == "01_trois_tas_d_os/loup" and joueur.histoire.valeur("passe:01_trois_tas_d_os/souffle") == "laissé",
-		"venu à pied : le souffle est laissé, la bête attend (%s)" % _etape())
+	_verifier(_etape() == "01_trois_tas_d_os/souffle", "venu à pied près de la bête : le souffle attend toujours (%s)" % _etape())
+	_histoire.deroulement.finir_etape("souffle")
+	if joueur.inventaire.compter("potion_vie") > 0:
+		joueur.inventaire.retirer("potion_vie", joueur.inventaire.compter("potion_vie"))
 	var os: Array = Recit.par_numero(1)["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == "os")[0]["lieu"]
 	var y: Variant = PlaceDeCombat.terrain(_heros, Vector3(os[0], 60.0, os[2] + 20.0))
 	_heros.global_position = Vector3(os[0], (y if y != null else 0.0) + 0.3, os[2] + 20.0)
 	await _secondes(2.0)
-	_verifier(_etape() == "01_trois_tas_d_os/os" and joueur.histoire.valeur("passe:01_trois_tas_d_os/loup") == "laissé", "il a filé aux os : le loup est laissé, l'histoire continue (%s)" % _etape())
+	_verifier(_etape() == "01_trois_tas_d_os/loup" and joueur.inventaire.compter("potion_vie") == 0, "il a filé aux os : le loup attend (%s)" % _etape())
+	_heros.global_position = Vector3(25.0, 1.0, 55.0)
+	await _secondes(2.0)
+	_verifier(joueur.inventaire.compter("potion_vie") == 1 and _vu("[histoire] rendu : potion_vie"), "revenu sans potion : une fiole est là, au journal")
 
 
 func _vu(morceau: String) -> bool:

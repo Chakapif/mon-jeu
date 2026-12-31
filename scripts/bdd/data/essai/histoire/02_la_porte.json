@@ -70,7 +70,7 @@
 			"ou": "là où tu es",
 			"ici": true,
 			"en_chemin": {
-				"loin_m": 100,
+				"deja": "talents",
 				"dit": [
 					{
 						"qui": "roland",
@@ -80,10 +80,7 @@
 				],
 				"donne": {
 					"bombe_feu": 3
-				},
-				"deja": "talents",
-				"laisse_apres_s": 60,
-				"pres_m": 80
+				}
 			}
 		},
 		{
@@ -139,11 +136,12 @@
 		},
 		{
 			"id": "os_des_morts",
+			"combat": "aucun à gagner : un corps déjà mort, à dépecer",
 			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
+			"script": "res://scripts/histoire/acte1a/os_des_morts.gd",
 			"trace": "\\[metier\\] dépecé ",
 			"exemple": "[metier] dépecé squelette_hache#4 : tué à l'arme, gardé 4 os_long parmi 4 os_long, rang Apprenti",
-			"journal": "Les morts sont devant la porte. Fouille-les, puis garde leurs os.",
+			"journal": "Fouille un mort devant la porte, puis garde ses os.",
 			"lieu": [
 				62,
 				0,
@@ -152,22 +150,13 @@
 			"ou": "les morts tombés devant les portes de la forteresse",
 			"ici": true,
 			"en_chemin": {
-				"loin_m": 140,
+				"demande": {"systeme": "metiers"},
+				"pres_m": 60,
+				"corps_m": 60,
+				"corps_ou": [50, -12],
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Ceux-là ne se relèveront pas. Leurs os servent encore.",
-						"voix": ""
-					}
-				],
-				"laisse_apres_s": 60,
-				"pres_m": 120,
-				"dit_laisse": [
-					{
-						"qui": "",
-						"texte": "Tu les laisses aux corbeaux.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Ceux-là ne se relèveront pas. Leurs os servent encore.", "voix": ""},
+					{"qui": "roland", "texte": "Prends leurs os. L'enclume en mange, et tu en auras besoin.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -229,14 +218,7 @@
 						"texte": "Il y a un coffre, dans le donjon. Ce que tu y laisses reste, même sans toi.",
 						"voix": ""
 					}
-				],
-				"depasse": [
-					77,
-					-13,
-					8
-				],
-				"laisse_apres_s": 60,
-				"pres_m": 15
+				]
 			},
 			"phrases_fin": [
 				{
