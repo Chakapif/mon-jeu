@@ -92,7 +92,11 @@ func _souffler() -> void:
 	var vie := tourbillon.create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	var filets := Bouffees.tourbillon(tourbillon, Color(_reglages["clair"]), 1.8)
 	filets.scale = Vector3(0.7, 0.55, 0.7) * _taille
-	vie.tween_property(filets.material_override, "shader_parameter/opacite", 0.0, duree * 0.4).set_delay(duree * 0.6)
+	var voile := filets.material_override as ShaderMaterial
+	# Posé d'abord, à sa valeur du moment : Godot n'anime pas un réglage jamais posé.
+	if voile.get_shader_parameter("opacite") == null:
+		voile.set_shader_parameter("opacite", RenderingServer.shader_get_parameter_default(voile.shader.get_rid(), "opacite"))
+	vie.tween_property(voile, "shader_parameter/opacite", 0.0, duree * 0.4).set_delay(duree * 0.6)
 	vie.tween_property(tourbillon, "scale", Vector3(1.6, 1.1, 1.6), duree).from(Vector3(0.6, 0.9, 0.6))
 	vie.tween_property(tourbillon, "rotation:y", float(_reglages["tours"]) * TAU, duree)
 	vie.chain().tween_callback(tourbillon.queue_free)

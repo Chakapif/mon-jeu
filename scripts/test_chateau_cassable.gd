@@ -81,8 +81,10 @@ func _tester_un_chateau_intact(carte: String) -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	_verifier(not Catalogue.systeme_actif(SYSTEME), "le système y est éteint")
 	# Eux ouvrent le donjon et la tour de guet, sur Jeanzantest aussi : ce n'est pas ce
-	# qu'on regarde ici, et le reste se compare pièce par pièce.
-	for autre: String in ["donjon_ouvert", "tour_ouverte"]:
+	# qu'on regarde ici, et le reste se compare pièce par pièce. La gare, revenue sur la
+	# carte de jeu (80fcf50e6), perce exprès l'arche de Mur_Sud_2 (gare.gd, _percer_le_mur) :
+	# c'est son décor à elle, essayé dans ses propres tests.
+	for autre: String in ["donjon_ouvert", "tour_ouverte", "gare"]:
 		Catalogue.forcer_systeme(autre, false)
 	await _ouvrir(carte)
 	var modele: Node = (load("res://scenes/chateau.tscn") as PackedScene).instantiate()
