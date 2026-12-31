@@ -2347,7 +2347,7 @@ func _combattre(cible: Node3D) -> bool:
 			await _attendre(0.2)
 			if _traversee != "" and _temps - _annonce_a < 0.6:
 				await _s_ecarter()
-	var mort := not is_instance_valid(cible) or not cible.est_vivant()
+	var mort: bool = not is_instance_valid(cible) or not cible.est_vivant()
 	if mort and _traversee != "":
 		await _se_reposer()
 	return mort
