@@ -42,8 +42,12 @@ func _init(pilote) -> void:
 	p = pilote
 
 
+## Dans une partie, seulement celles dont l'essai court est vert ; les autres se laissent, comme avant.
+const PROUVEES := []
+
+
 func sait(cle: String) -> bool:
-	return ETAPES.has(cle)
+	return cle in PROUVEES and ETAPES.has(cle)
 
 
 func faire(der, etape: Dictionary, cle: String) -> bool:
