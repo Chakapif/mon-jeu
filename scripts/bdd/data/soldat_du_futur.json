@@ -2,6 +2,8 @@
 	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,32 = 32 %.",
 	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. tete_part_du_corps : pour un corps sans os de tête, au-dessus de cette part de sa hauteur. tete_marge_m : un col ou une épaule si près devant la tête ne vole pas le coup. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps. portee_m : au-delà, la balle ne fait rien, et le viseur pâlit en donnant la distance (choix provisoire : 50 m, l'arc et les sorts du héros vont à 40 m au plus).",
 	"_objets": "Ses objets, les deux fusils, rangés ici et non dans objets.json, qui n'en dit rien. Mêmes champs (catalogue.gd).",
+	"_deux_fusils": "Dite une fois, la première fois que le héros a les deux fusils.",
+	"deux_fusils": "Deux fusils : la molette passe de l'un à l'autre ; clic droit tenu, elle règle la lunette",
 	"objets": [
 		{
 			"id": "fusil_du_futur",
@@ -37,6 +39,7 @@
 		}
 	],
 	"fusil": {
+		"lunette_de": [2.0, 8.0],
 		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 50.0,
 		"part_de_l_attaque": 0.32, "tete": 1.5, "tete_part_du_corps": 0.82, "tete_marge_m": 0.25,
 		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0, "changement_s": 0.6,
@@ -52,7 +55,7 @@
 	"_precision": "Le fusil de précision : la molette passe de la carabine à lui (pas à bord, où elle reste le zoom). Il ne dit que ce qui change de « fusil ». Un coup par appui (coup_par_coup), le verrou entre deux (entre_balles_s). Dégâts par seconde à peu près ceux de la rafale, recharges comprises : 30 × 0,32 en 5 s, contre 5 × 3,3 en 8,5 s. recul_fois : multiplie le recul. changement_s (dans fusil) : le geste, sans tirer. Tout est un choix provisoire.",
 	"precision": {
 		"balles": 5, "entre_balles_s": 1.5, "recharge_s": 2.5, "portee_m": 100.0, "coup_par_coup": true,
-		"part_de_l_attaque": 3.3, "tete": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0,
+		"part_de_l_attaque": 3.3, "tete": 2.5, "recul_fois": 3.0, "lunette_grossit": 6.0, "lunette_de": [4.0, 16.0],
 		"modele": {
 			"chemin": "res://assets/soldat/precision.glb", "grandeur": 0.0087, "tourne_deg": 180.0,
 			"viseur": [0.0, 17.846, 3.461], "hanche": [0.13, -0.075, -0.28], "oeil": [0.0, 0.0, -0.21],
@@ -123,8 +126,8 @@
 	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
 	"vue": {
 		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0,
-		"_lunette": "Clic droit : l'image grossit de lunette_grossit fois. lunette_rayon : le rond de la lunette, en part de la hauteur de l'écran. lunette_noir : l'opacité autour.",
-		"lunette_grossit": 4.0, "lunette_rayon": 0.46, "lunette_noir": 0.94,
+		"_lunette": "Clic droit : l'image grossit de lunette_grossit fois (celui de l'arme s'il en a un). Clic droit tenu, la molette le change d'un cran (lunette_cran fois), entre les bornes de l'arme (lunette_de) ; il y glisse en lunette_glisse_s. La souris ralentit d'autant. lunette_rayon : le rond de la lunette, en part de la hauteur de l'écran. lunette_noir : l'opacité autour. Choix provisoires.",
+		"lunette_grossit": 4.0, "lunette_cran": 1.19, "lunette_glisse_s": 0.12, "lunette_rayon": 0.46, "lunette_noir": 0.94,
 		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0,
 		"_choc": "À chaque balle, la vue recule un instant et s'ouvre d'autant de degrés.",
 		"choc_recul_m": 0.018, "choc_champ": 0.5

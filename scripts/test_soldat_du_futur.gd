@@ -458,6 +458,17 @@ func _molette(vers_le_haut := false) -> void:
 		root.push_input(e, true)
 
 
+# Ce que coûte une arme à dessiner : une surface, un appel ; ses triangles.
+func _cout_de(noeud: Node) -> Vector2i:
+	var cout := Vector2i.ZERO
+	for maille: MeshInstance3D in noeud.find_children("*", "MeshInstance3D", true, false):
+		if maille.mesh == null or not maille.visible:
+			continue
+		cout.x += maille.mesh.get_surface_count()
+		cout.y += maille.mesh.get_faces().size() / 3
+	return cout
+
+
 # Le fusil de précision : la molette, un coup par appui, 100 m, et la tête compte plus.
 func _tester_la_precision() -> void:
 	print("-- Fusil de précision --")
@@ -490,6 +501,33 @@ func _tester_la_precision() -> void:
 	await _images()
 	_verifier(_soldat.arme == "precision", "pendant le geste, la molette ne fait rien")
 	await _physique(45)
+	_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[soldat] deux fusils")), "les deux fusils en main ou au sac : la phrase de la molette est dite")
+	# Clic droit tenu, la molette règle la lunette de l'arme en main, sans changer d'arme.
+	_soldat.viser(true)
+	await _physique(20)
+	var champ_avant: float = _soldat.vue.fov
+	var sens_avant: float = _soldat._rig.sensibilite
+	for i in 4:
+		_molette(true)
+		await _images()
+	await _physique(30)
+	_verifier(_soldat.arme == "precision" and _soldat.grossit() > 11.5 and _soldat.vue.fov < champ_avant - 5.0,
+		"dans la lunette, la molette grossit : ×%.1f, champ %.0f° → %.0f°" % [_soldat.grossit(), champ_avant, _soldat.vue.fov])
+	_verifier(_soldat._rig.sensibilite < sens_avant * 0.7, "la souris ralentit d'autant (%.3f → %.3f)" % [sens_avant, _soldat._rig.sensibilite])
+	_verifier(not _soldat.fusil._arme.visible, "l'arme ne se dessine pas dans la lunette")
+	for i in 20:
+		_molette()
+		await _images()
+	await _physique(30)
+	_verifier(is_equal_approx(_soldat.grossit(), 4.0), "pas en dessous de ×4 pour celui-ci (×%.1f)" % _soldat.grossit())
+	_molette(true)
+	await _images()
+	_soldat.viser(false)
+	await _physique(30)
+	_verifier(_soldat.fusil._arme.visible, "hors de la lunette, l'arme revient")
+	for nom: String in _soldat.fusil._armes:
+		var cout := _cout_de(_soldat.fusil._armes[nom]["noeud"])
+		print("        coût de l'arme en main, %s : %d appels de dessin, %d triangles" % [nom, cout.x, cout.y])
 	# Coup par coup : la gâchette tenue ne tire qu'une balle.
 	_soldat.presser_la_gachette(true)
 	await _physique(150)
@@ -522,6 +560,7 @@ func _tester_la_precision() -> void:
 	_molette()
 	await _images()
 	_verifier(_soldat.arme == "carabine" and _soldat.balles == 17 and is_equal_approx(_soldat.grossit(), 4.0), "et la carabine revient, son chargeur tel quel")
+	_verifier(absf(float(_soldat._zoom_voulu.get("precision", 0.0)) - 4.0 * 1.19) < 0.01, "la lunette du fusil de précision garde son cran")
 	_verifier(_soldat.fusil_en_main() == _soldat.FUSIL and sac.possede(_soldat.PRECISION, 1), "équipée, le fusil de précision au sac")
 	sac.retirer(_soldat.PRECISION, 1)
 	root.get_node("Debug").ligne_notee.disconnect(noter)

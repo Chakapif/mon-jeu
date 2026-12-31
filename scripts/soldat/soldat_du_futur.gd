@@ -98,6 +98,9 @@ var arme := "carabine" ## celle qu'il a en main
 ## Le fusil que prendre() équipe quand aucun n'est en main : le dernier ramassé.
 var fusil_voulu: String = FUSIL
 var _ramasse := ""  # le fusil que l'épave donne, le temps de ramasser()
+var _zoom := {}         # arme : grossissement de sa lunette en ce moment
+var _zoom_voulu := {}   # arme : celui que la molette a choisi ; il y glisse
+var _deux_dit := false  # la phrase des deux fusils, une fois
 ## Les réglages de l'arme en main : « fusil », ou « fusil » et « precision » réunis.
 var fiche_arme: Dictionary = reglages["fusil"]
 var _balles_de := {}        # ce qui reste dans le chargeur de l'arme posée
@@ -205,6 +208,7 @@ func _ready() -> void:
 	_activer(false)
 	_equipement().change.connect(_sur_l_equipement)
 	_donnees.personnage.pv_change.connect(_sur_la_vie)
+	_donnees.inventaire.change.connect(_sur_le_sac)
 	_arme_vue = _equipement().a_lui("arme")
 	if fusil_equipe():  # une partie, une carte : le fusil était équipé, le Soldat revient
 		_demander_la_reprise("fusil équipé à l'arrivée")
@@ -216,6 +220,8 @@ func _exit_tree() -> void:
 		_equipement().change.disconnect(_sur_l_equipement)
 	if _donnees.personnage.pv_change.is_connected(_sur_la_vie):
 		_donnees.personnage.pv_change.disconnect(_sur_la_vie)
+	if _donnees.inventaire.change.is_connected(_sur_le_sac):
+		_donnees.inventaire.change.disconnect(_sur_le_sac)
 	_voir_loin(false)
 	Commandes.oublier("hostile")
 	Meteorites.plus_souvent = 1.0
@@ -269,6 +275,7 @@ func prendre() -> String:
 	balles = int(fiche_arme["balles"])
 	_range_par = ""
 	_baisse_par = "pris"
+	_dire_les_deux_fusils()
 	_activer(true)
 	_suivre_la_situation()
 	return ""
@@ -432,6 +439,7 @@ func _mettre_le_fusil() -> String:
 	_noter("fusil équipé, à la place de : %s (au sac) ; %s" % [_nom_de(avant), cle])
 	if voulu and avant in FUSILS:
 		_passer_a(ARME_DE[cle])
+	_dire_les_deux_fusils()
 	return ""
 
 
@@ -707,6 +715,7 @@ func _process(delta: float) -> void:
 	_hauteur = move_toward(_hauteur, fiche["hauteur_accroupi_m" if accroupi else "hauteur_debout_m"], 5.0 * delta)
 	_recul = _recul.move_toward(Vector2.ZERO, float(reglages["recul_deg"]["revient_par_s"]) * maxf(_recul.length(), 0.2) * delta)
 	_choc = maxf(_choc - delta * 11.0, 0.0)
+	_glisser_le_zoom(delta)
 	_rig.sensibilite = float(_avant["sensibilite"]) * vue.fov / float(fiche["champ"])
 	_placer_la_vue()
 	if _grenade_tenue:
@@ -929,9 +938,51 @@ func _remplir() -> void:
 	recharge_finie.emit()
 
 
-## Combien la lunette de l'arme en main grossit.
+## Combien la lunette de l'arme en main grossit : son réglage, puis ce que la molette a choisi.
 func grossit() -> float:
-	return fiche_arme.get("lunette_grossit", reglages["vue"]["lunette_grossit"])
+	return float(_zoom.get(arme, fiche_arme.get("lunette_grossit", reglages["vue"]["lunette_grossit"])))
+
+
+## Clic droit tenu, la molette règle la lunette, entre les bornes de l'arme (lunette_de) ; chaque
+## arme garde le sien. Le grossissement y glisse en lunette_glisse_s.
+func zoomer(crans: int) -> void:
+	var bornes: Array = fiche_arme.get("lunette_de", [grossit(), grossit()])
+	var avant: float = float(_zoom_voulu.get(arme, grossit()))
+	var voulu := clampf(avant * pow(float(reglages["vue"]["lunette_cran"]), crans), float(bornes[0]), float(bornes[1]))
+	_zoom_voulu[arme] = voulu
+	if not is_equal_approx(voulu, avant):
+		_noter("lunette : ×%.1f (%s)" % [voulu, arme])
+
+
+func _glisser_le_zoom(delta: float) -> void:
+	if not _zoom_voulu.has(arme):
+		return
+	var voulu: float = _zoom_voulu[arme]
+	var ici := grossit()
+	if is_equal_approx(ici, voulu):
+		return
+	var suivant := ici * pow(voulu / ici, clampf(delta / float(reglages["vue"]["lunette_glisse_s"]), 0.0, 1.0))
+	if absf(suivant - voulu) < 0.02:
+		suivant = voulu
+	_zoom[arme] = suivant
+	_calculer_la_lunette()
+	if suivant == voulu and _a_la_lunette:
+		_grossir_les_ennemis(1.0)
+		_grossir_les_ennemis(grossit())
+
+
+func _sur_le_sac() -> void:
+	if voulu:
+		_dire_les_deux_fusils()
+
+
+# La première fois qu'il a les deux fusils, une phrase dit la touche.
+func _dire_les_deux_fusils() -> void:
+	if _deux_dit or not FUSILS.all(func(cle: String) -> bool: return _equipement().a_lui("arme") == cle or au_sac(cle)):
+		return
+	_deux_dit = true
+	_dire(reglages["deux_fusils"])
+	_noter("deux fusils : la phrase de la molette dite")
 
 
 # Grossir quatre fois, c'est voir une image quatre fois plus étroite.
@@ -986,6 +1037,14 @@ func _passer_a(nom: String) -> void:
 ## Vrai quand l'œil est dans la lunette : l'arme ne se voit plus, l'image est grossie.
 func dans_la_lunette() -> bool:
 	return part_visee > 0.8 and en_main and not avion.en_vol
+
+
+## L'arme ne se dessine pas : l'œil est dans la lunette, ou l'image y est déjà bien grossie
+## (elle cacherait ce qui est visé), à chaque image, quoi qu'il arrive à l'arme.
+func arme_cachee() -> bool:
+	if not en_main or avion.en_vol:
+		return false
+	return dans_la_lunette() or vue != null and vue.fov < float(reglages["vue"]["champ"]) * 0.8
 
 
 ## Écart d'une balle tirée maintenant, en degrés.
@@ -1246,7 +1305,10 @@ func _input(evenement: InputEvent) -> void:
 		elif evenement.button_index == MOUSE_BUTTON_RIGHT:
 			viser(evenement.pressed)
 		elif evenement.pressed and evenement.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			changer_d_arme()
+			if _vise or dans_la_lunette():
+				zoomer(1 if evenement.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			else:
+				changer_d_arme()
 		if evenement.pressed:
 			get_viewport().set_input_as_handled()
 	elif evenement is InputEventKey and not evenement.pressed and evenement.physical_keycode in [KEY_G, KEY_2]:

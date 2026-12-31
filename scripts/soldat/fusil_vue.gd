@@ -288,7 +288,7 @@ func _process(delta: float) -> void:
 	tour.x -= _secoue * 0.05
 	position = position.lerp(but, clampf(delta * 18.0, 0.0, 1.0))
 	rotation = rotation.lerp(tour, clampf(delta * 14.0, 0.0, 1.0))
-	_arme.visible = not _soldat.dans_la_lunette()
+	_arme.visible = not _soldat.arme_cachee()
 	if _reste_eclair > 0.0:
 		_reste_eclair -= delta
 		_lampe.visible = _reste_eclair > 0.0
