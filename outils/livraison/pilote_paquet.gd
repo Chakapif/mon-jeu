@@ -6,7 +6,7 @@ extends Node
 ## Le jeu exporté ignore --script : le pilote entre par un override.cfg posé à côté du jeu (un réglage
 ## de Godot, lu au lancement), comme autoload ; le paquet lui-même ne change pas.
 ##   override.cfg : [autoload] Pilote="*/chemin/pilote_paquet.gd"
-##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes --rapport=<fichier> [--photos=<dossier>]
+##   ./MonJeu3D.x86_64 -- --pilote=premier|second|cartes|avancee --rapport=<fichier> [--photos=<dossier>]
 ## premier : l'accueil des joueurs dit « Jouer » ; clic ; la partie s'ouvre ; W tenue quelques
 ##   secondes, A et D : le héros marche et tourne ; Échap puis clic sur « Quitter » : la partie s'écrit.
 ## second : l'accueil dit « Continuer » et l'état de la partie ; clic : la partie revient ; Échap,
@@ -16,6 +16,8 @@ extends Node
 ##   (sans dessin, le jeu ne touche jamais à une vraie partie : elle se compare au tour « second »).
 ##   Le relief de chaque monde est dans le paquet et n'est pas plat ; chaque carte des « Autres mondes » s'ouvre, puis on
 ##   revient à l'accueil ; l'histoire en dernier, et « Quitter ».
+## avancee : une partie déjà longue (partie_avancee.json, posée par essayer_paquet.sh) : « Continuer », elle se
+##   compare à son fichier, « Quitter » ; joué deux fois, la seconde relit ce que le jeu a écrit.
 ## Chaque étape écrit une ligne dans le rapport : « OK … » ou « ECHEC … », avec sa durée.
 
 const W := KEY_W
@@ -352,6 +354,10 @@ func _lancer() -> void:
 	await _photo("partie-" + tour)
 	_noter(true, "le héros est là, en %s ; écran de chargement parti" % heros.global_position.snappedf(0.1))
 	_noter(get_tree().current_scene.get_node_or_null("Essais/PanneauF1") == null and get_tree().get_first_node_in_group("terminal") == null, "ni F1 ni terminal")
+	if tour == "avancee":
+		_la_meme_partie(ecrite, "avancée, rouverte")
+		await _quitter_par_le_menu()
+		return
 	if tour == "second":
 		_la_meme_partie(ecrite, "rouverte après « Quitter »")
 	if tour == "premier":
@@ -510,7 +516,10 @@ func _partie_ecrite() -> Dictionary:
 		return {}
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	var partie = lu.get("partie") if lu is Dictionary else null
-	return partie if partie is Dictionary and partie.get("joueur") is Dictionary and partie.get("position") is Dictionary else {}
+	if not partie is Dictionary or not partie.get("joueur") is Dictionary or not partie.get("position") is Dictionary:
+		return {}
+	partie["compte"] = lu.get("compte", {})  # le coffre personnel, et ce que la mort laisse
+	return partie
 
 
 ## Tout ce que le héros a (niveau, sac, quêtes, talents, or…) et sa place, face au fichier lu avant de rouvrir.
@@ -521,10 +530,11 @@ func _la_meme_partie(ecrite: Dictionary, quand: String) -> void:
 	var ici = JSON.parse_string(JSON.stringify(get_node("/root/Joueur").vers_dictionnaire()))
 	var ecarts := PackedStringArray()
 	_comparer(ecrite["joueur"], ici, "", ecarts)
+	_comparer(ecrite["compte"], JSON.parse_string(JSON.stringify(get_node("/root/Sauvegarde")._compte_a_ecrire())), "compte", ecarts)
 	var place := Vector3(ecrite["position"]["x"], 0.0, ecrite["position"]["z"])
 	var loin := _a_plat(_heros().global_position - place).length()
-	_noter(ecarts.is_empty() and loin < 3.0, "partie %s : %d fiches comparées, écarts : %s ; le héros à %.1f m de sa place" % [
-		quand, (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin])
+	_noter(ecarts.is_empty() and loin < 3.0, "partie %s : niveau %d, %d fiches comparées et son coffre, écarts : %s ; le héros à %.1f m de sa place" % [
+		quand, int(ici["personnage"]["niveau"]), (ecrite["joueur"] as Dictionary).size(), ", ".join(ecarts) if not ecarts.is_empty() else "aucun", loin])
 
 
 func _comparer(avant: Variant, apres: Variant, ou: String, ecarts: PackedStringArray) -> void:
