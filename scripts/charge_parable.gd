@@ -204,10 +204,11 @@ func _commencer() -> bool:
 	return false
 
 
-# Comme un gros coup : pas plus d'annonces à la fois que la foule n'en permet, et son tour.
+# Pas plus d'annonces à la fois que la foule n'en permet, et son tour de frapper. Un tour
+# ordinaire, pas celui d'un gros coup : la charge part à son heure, même après son gros coup.
 func _a_son_tour() -> bool:
 	return get_tree().get_node_count_in_group(CoupAnnonce.GROUPE) \
-		< int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) and _ennemi._son_tour(true, true)
+		< int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) and _ennemi._son_tour()
 
 
 ## Pour ceux qui lisent les coups levés (coup_annonce.gd) : le point est-il sur sa route ?

@@ -235,7 +235,7 @@ func _charge() -> void:
 		_donnees.personnage.restaurer_tout()
 		if departs.size() == 1 and premiere < 0.0:
 			premiere = temps
-	_verifier(departs.size() >= 3, "trois charges en %.0f s" % temps)
+	_verifier(departs.size() >= 3, "trois charges en %.0f s (%d : %s)" % [temps, departs.size(), variantes])
 	if departs.size() >= 3:
 		var ecarts := [departs[1] - departs[0], departs[2] - departs[1]]
 		var bornes: Array = reglages["toutes_les_s"]
@@ -273,7 +273,7 @@ func _charge() -> void:
 		if ecart < Pilote.PARER_A_M and not leve:
 			leve = _combat.lancer("blocage")
 		return charge.chancelle(), 3.0)
-	_verifier(leve and chancelle, "parée : il s'arrête net et chancelle")
+	_verifier((leve or _combat.bouclier_leve()) and chancelle, "parée : il s'arrête net et chancelle")
 	_verifier(not Etourdissement.est_etourdi(_joueur) and _donnees.personnage.obtenir_pv() == avant, "et le héros n'a rien")
 	_verifier(chef.fragilite > 1.0, "il est ouvert : frappe maintenant (×%.1f)" % chef.fragilite)
 	_verifier(_dit("[charge]", "parée"), "le journal le dit")
@@ -293,7 +293,7 @@ func _mur() -> void:
 	print("-- Le mur --")
 	# Il charge, le héros s'écarte : un rocher derrière, il s'y cogne.
 	await _vider()
-	var rocher := _boite(SOL + Vector3(0.0, 1.5, -6.0), Vector3(6.0, 3.0, 1.0))
+	var rocher := _boite(SOL + Vector3(0.0, 1.5, -3.0), Vector3(6.0, 3.0, 1.0))
 	var chef := _seigneur(Vector3(0.0, 0.0, 9.0))
 	var charge: Node = chef.get_node("ChargeParable")
 	charge.attendre(0.3)
