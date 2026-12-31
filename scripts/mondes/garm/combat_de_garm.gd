@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 	if _vue == null or not is_instance_valid(_vue) or garm == null or not garm.en_combat() or _vue.en_rotation():
 		return
 	var fiche: Dictionary = garm.regles["camera"]
-	var vers := garm.os_du_corps("pelvis") - _vue.global_position
+	var vers: Vector3 = garm.os_du_corps("pelvis") - _vue.global_position
 	if Vector2(vers.x, vers.z).length() < 2.0:
 		return
 	var ecart := angle_difference(_vue.global_rotation.y, atan2(-vers.x, -vers.z))
