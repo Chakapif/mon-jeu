@@ -250,10 +250,10 @@ func _montreur() -> void:
 	_verifier(arene != null and arene.est_ouverte(), "un clic sur lui ouvre sa fenêtre")
 	if arene == null:
 		return
-	_verifier(arene.onglet_ouvert() == "Dragons", "elle s'ouvre sur les dragons (« %s »)" % arene.onglet_ouvert())
 	_verifier(_objectif() == "Reparle à Aldric, et fais venir Vorndrak.", "un seul but : « %s »" % _objectif())
 	var exposition: Node = arene._arene.exposition
 	await _jusqu_a(func() -> bool: return exposition.sujets.any(func(s: Dictionary) -> bool: return s["id"] == "jeu-vorndrak"), 30.0)
+	_verifier(arene.onglet_ouvert() == "Dragons", "elle s'ouvre sur les dragons (« %s »)" % arene.onglet_ouvert())
 	arene.choisir("jeu-vorndrak")
 	_verifier(await _jusqu_a(func() -> bool: return _au_journal("[galerie] sujet jeu-vorndrak"), 60.0), "Vorndrak vient dans l'arène")
 	await _secondes(1.0)

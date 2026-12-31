@@ -222,7 +222,7 @@ func _remplir() -> void:
 		return
 	_rangement = true
 	_vider()
-	if _arene.exposition.manque != "" and OS.get_cmdline_user_args().has("--terminal"):  # pour nous : un joueur n'a pas de galerie
+	if _arene.exposition.manque != "":
 		_mot(_arene.exposition.manque)
 	var toutes := onglets()
 	if toutes.is_empty():
