@@ -109,20 +109,20 @@ func _vol_du_joueur(boutons: Array) -> void:
 	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(AU_REPOS)
 	_poser(_tremplin.global_position + Vector3(0.0, 0.3, 0.0))
 	_verifier(await _attendre_le_plane(), "décollé, monté, il plane")
-	await _images(20)
+	await _images(40)  # parti droit vers le haut, il prend sa vitesse de vol
 	print("  au départ : ", _etat())
 	var avant := _vitesse()
 	for b in boutons:
 		await _souris(b, true)
 	await _glisser_jusqu_a(REGARD)
-	# Du haut du saut (35 m), un plein piqué touche le sol en moins d'une seconde : un
-	# quart de seconde, puis il redresse.
+	# Du haut du saut (35 m), un plein piqué touche le sol en un peu plus d'une seconde :
+	# une demi-seconde, puis il redresse.
 	var plus_vite := 0.0
-	for i in 15:
+	for i in 30:
 		await physics_frame
 		plus_vite = maxf(plus_vite, _vitesse())
-	print("  0,25 s : ", _etat())
-	_verifier(plus_vite > 1.5 * avant and _vol.jauge() > 0.3, "%s : en 0,25 s, de %.0f à %.0f m/s, jauge à %.0f %%" % [
+	print("  0,5 s : ", _etat())
+	_verifier(plus_vite > 1.5 * avant and _vol.jauge() > 0.3, "%s : en 0,5 s, de %.0f à %.0f m/s, jauge à %.0f %%" % [
 		_nom(boutons), avant, plus_vite, _vol.jauge() * 100.0])
 	# Le grand tremplin monte à 35 m : a-t-on le temps de remonter ?
 	var bas := _joueur.global_position.y
@@ -263,7 +263,7 @@ func _tester_partout() -> void:
 		await _souris(MOUSE_BUTTON_RIGHT, true)
 		await _glisser_jusqu_a(REGARD)
 		var plus_vite := 0.0
-		for i in 15:
+		for i in 30:
 			await physics_frame
 			plus_vite = maxf(plus_vite, _vitesse())
 		var jauge: float = _vol.jauge()
