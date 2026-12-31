@@ -74,6 +74,8 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] Dedans, `test_couleur_des_armes`, `test_vagues_solides`, `test_elephant_de_vague`, `test_sortie_de_terre` : plus de limite de 65 % par coup.
 - [ ] `test_pouvoirs` : « les météores touchent le dragon à 12 m du sol » est rouge depuis que le dragon de l'île se pose, avant les quatre coups.
 - [ ] `test_magicien` : le Baiser de dragon qui touche le dragon vert à 25 m en vol est rouge aussi avant les quatre coups.
+- [ ] `scripts/bdd/test_catalogue.gd` : « chaque vrai PNJ a un modele qui existe » est rouge à cause de Garm, dont la fiche n'a pas de modèle. Rien à voir avec les quatre coups.
+- [ ] Dedans, `test_gardiens`, `test_dragon_ile`, `test_decouverte`, `test_rebond_du_pique` et `test_ultimes_talents` : pas relancés depuis la boule de feu tenue et le recul par couleur.
 - [ ] `test_six_sorts` : deux rouges sur la jauge du coup ultime, à l'arme blanche. Les dégâts doublés la remplissent plus vite : contre Cethiel, 55 s pour l'elfe au lieu de 67 à l'arc et 63 à l'arbalète, contre un dragon 11 s à l'arc et 8,5 s à l'arbalète au lieu de 17 et 15. À régler avec la force, à l'étape 4, puis corriger la phrase sur la jauge dans `MON_JEU_CONTEXT.md`.
 - [ ] Dedans, `test_meteores_mur`, `test_pouvoirs`, `test_sorts_realistes` et `test_rochers_roulants` : le Rocher passe par le code des météores (`meteore_du_heros.gd`) et par celui de la spirale (`tourbillon.gd`).
 - [ ] Dedans, `test_cartes_personnage`, `test_premiere_amelioration`, `test_ecran_cartes`, `test_cartes_couleurs` : la carte « Rocher aspirant » entre dans le tirage, et trois cartes de magie se réveillent aussi avec la robe.
