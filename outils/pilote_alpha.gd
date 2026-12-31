@@ -994,6 +994,23 @@ func _obstacle_vers(point: Vector3) -> String:
 	return " ; ".join(dits)
 
 
+## Un personnage (un corps qui bouge, pas le décor) entre le héros et [param point], à moins de
+## 3 m : le rayon du regard, à hauteur de poitrine.
+func _personnage_devant(point: Vector3) -> Node3D:
+	if not _heros_la():
+		return null
+	var espace := _joueur.get_world_3d().direct_space_state
+	var de := _joueur.global_position + Vector3.UP * 1.0
+	var vers := Vector3(point.x, de.y, point.z) - de
+	if vers.length() < 0.1:
+		return null
+	var requete := PhysicsRayQueryParameters3D.create(de, de + vers.normalized() * minf(3.0, vers.length()))
+	requete.exclude = [_joueur.get_rid()]
+	var choc := espace.intersect_ray(requete)
+	var qui: Object = choc.get("collider")
+	return qui as Node3D if qui is CharacterBody3D or qui is RigidBody3D else null
+
+
 ## Le prochain point du chemin à pied vers « vers », d'après la carte des chemins des ennemis
 ## (navigation_ennemis.gd) ; tout droit si elle n'est pas prête.
 func _prochain_pas(vers: Vector3) -> Vector3:
@@ -3103,6 +3120,25 @@ func _debloquer(cible: Node3D) -> void:
 			_blocages, _obstacle_vers(cible.global_position)])
 	if await _ouvrir_une_porte_proche():
 		return
+	var gene := _personnage_devant(cible.global_position)
+	if gene != null:
+		# Un personnage arrêté sur la ligne droite (043592 : Thibault, au marché) : la carte des
+		# chemins ne le connaît pas. Un pas de côté en avançant, du côté où il n'est pas, puis
+		# de l'autre si ça n'a rien donné.
+		var vers := cible.global_position - _joueur.global_position
+		var a_lui := gene.global_position - _joueur.global_position
+		var il_est_a_droite := vers.cross(a_lui).y < 0.0
+		var droite := not il_est_a_droite if _blocages % 4 < 2 else il_est_a_droite
+		if _blocages <= 5 or _blocages % 20 == 0:
+			_noter("%s est sur son chemin, à %.1f m : un pas de côté, à %s" % [gene.name, Vector2(a_lui.x, a_lui.z).length(), "droite" if droite else "gauche"])
+		_touche(KEY_W, true)
+		_touche(KEY_E if droite else KEY_Q, true)
+		await _attendre(1.2)
+		_touche(KEY_Q, false)
+		_touche(KEY_E, false)
+		await _attendre(0.6)
+		_touche(KEY_W, false)
+		return
 	var pas := _prochain_pas(cible.global_position)
 	if pas.distance_to(cible.global_position) > 1.0 and Vector2(pas.x - _joueur.global_position.x, pas.z - _joueur.global_position.z).length() > 1.0:
 		var marque := Node3D.new()
@@ -4308,7 +4344,15 @@ func _faire_les_courses() -> void:
 	var pieces: int = _joueur_commun.inventaire.pieces
 	if _provisions() >= 4 or pieces <= 0:
 		return
-	var marchands := _marchands().filter(func(m: Node3D) -> bool: return _distance(m) < COURSES_LOIN_M)
+	# Seuls ceux dont le rayon a à manger et à boire (marchand.json, rayons : « tout ») ; pas
+	# l'étal des armes ni celui des armures (043592 : il allait chez Isaure et Thibault).
+	var rayons: Dictionary = {}
+	var marchand_json: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/essai/marchand.json"))
+	if marchand_json is Dictionary:
+		rayons = marchand_json.get("rayons", {})
+	var marchands := _marchands().filter(func(m: Node3D) -> bool:
+		var r: Array = rayons.get(str(m.get("id_pnj")), ["tout"])
+		return _distance(m) < COURSES_LOIN_M and ("tout" in r or "consommable" in r or "nourriture" in r or "potion" in r))
 	if marchands.is_empty():
 		return
 	_courses_a = _temps
@@ -4317,10 +4361,14 @@ func _faire_les_courses() -> void:
 			break
 		var id_m := str(m.get("id_pnj"))
 		_noter("courses : %d pièces, %d provisions ; il va chez %s, à %.0f m" % [_joueur_commun.inventaire.pieces, _provisions(), id_m, _distance(m)])
-		await _aller_vers(m, 2.2)
+		var blocages_avant := _blocages
+		await _aller_vers(m, 2.2, 45.0)
 		m = _retrouve(m, id_m)
 		if m == null or _fini_sur_mort or _distance(m) > 3.5:
-			continue
+			# Une course ratée n'empêche jamais l'étape : il laisse, et passe à la suite.
+			_noter("courses : pas arrivé chez %s (%s m, %d blocages) : il laisse les courses" % [id_m,
+				"%.0f" % _distance(m) if m != null else "?", _blocages - blocages_avant])
+			break
 		await _viser(m)
 		await _clic(_camera.unproject_position(m.global_position + Vector3(0.0, 1.2, 0.0)), MOUSE_BUTTON_RIGHT)
 		await _attendre(0.6)
