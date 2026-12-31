@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-507 outils, 1 sans en-tête.
+519 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -75,6 +75,11 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
 | `depot/train.py` | réunir les branches prêtes, les essayer une seule fois ensemble, et trouver seul celle qui casse. |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
+| `dossiers_de_test/controler_archive.py` | cherche dans tous les octets des archives d'une partie ce qui ne doit pas y être (essai_reel.sh). |
+| `dossiers_de_test/essai_reel.sh` | essai_reel.sh <dossier du rapport> [cas…] : ferme le vrai jeu, avec une fenêtre (écran virtuel), et ouvre ce qu'il a rangé. |
+| `dossiers_de_test/pilote_fermeture.gd` | ferme le jeu pour de vrai, avec une fenêtre, et regarde ce que voit le testeur. |
+| `dossiers_de_test/ranger.py` | lit les archives que les testeurs nous envoient et les range par testeur et par version. |
+| `dossiers_de_test/test_ranger.py` | ranger.py face à des archives fabriquées, bonnes et piégées. |
 | `dragons/ailes/assembler.py` | Assemble la bête neuve : corps de la base (posé, bouché, ajusté) + tête, crête, défenses et pointes de la Cethiel du jeu. |
 | `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
 | `dragons/ailes/boucher_npz.py` | Bouche, en bombé, les trous d'une bête rangée en .npz (V, F, COL ou UV, poids) : les sommets neufs prennent les poids et couleurs du plus proche sommet ancien. |
@@ -154,6 +159,13 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `films/scenarios/premier_film.gd` | Le plus petit film : le héros va voir Gaspard. |
 | `films/scenarios/ver.gd` | Le Ver géant, l'esprit de la terre, à l'arc : au sol, sur son dos, puis dans son ventre. |
 | `films/textes_film.gd` | Les petits textes dans le coin d'un film |
+| `fluidite/allure.gd` | La façon de bouger du héros et d'un ennemi, écrite image par image |
+| `fluidite/coeurs.py` | combien de cœurs une partie seule occupe vraiment, et lesquels de ses fils travaillent. |
+| `fluidite/comparer_allure.py` | comparer_allure.py avant.json apres.json : ce qui a changé dans la façon de bouger (fichiers de allure.gd). |
+| `fluidite/lire_profil.py` | les vingt scripts qui prennent le plus de temps sur le fil principal. |
+| `fluidite/partie.gd` | Une partie seule, dans un endroit donné, pour savoir où passe le temps |
+| `fluidite/pas_au_sol.gd` | Ce que coûte un pas d'ennemi au grand siège, selon l'endroit et la façon de toucher le sol |
+| `fluidite/profil.sh` | profil.sh <siege/cour/lande> <secondes> <sortie.txt> : la même partie, avec le profileur de Godot. |
 | `forces_et_vies.gd` | Ce que le héros retire par seconde, et la vie de ceux qu'il affronte |
 | `foudre/chevalier/attente.py` | attente.py corps.glb : « attente », sa pose d'origine (les deux mains sur l'épée plantée), qui respire à peine ; « a_terre » ; et la course calmée. |
 | `foudre/chevalier/au_sol.py` | au_sol.py entree.glb sortie.glb [nom de geste …] : pose le corps au sol pendant une mort (sinon il finit couché dans le vide). |

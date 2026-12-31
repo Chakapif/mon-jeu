@@ -1,0 +1,19 @@
+# Mesurer la fluidité du jeu
+
+Tout se joue sans fenêtre, sur le serveur : scripts et physique seulement. La carte graphique se mesure sur un vrai poste
+(`outils/rendu/`). Une mesure compte si elle est faite trois fois, sur une machine au calme, avec un « témoin » stable.
+
+| Question | Commande |
+|---|---|
+| Combien de cœurs prend une partie ? | `python3 -I outils/fluidite/coeurs.py siege` (ou `cour`, `lande`) |
+| Combien dure une image ? | `godot --headless --fixed-fps 60 --path . -s res://outils/fluidite/partie.gd -- siege 20` |
+| Que coûtent les gestes, les os, les ennemis ? | la même, avec `sans` à la fin |
+| Quels scripts coûtent le plus ? | `bash outils/fluidite/profil.sh siege 60 p1.txt`, trois fois, puis `python3 -I outils/fluidite/lire_profil.py p1.txt p2.txt p3.txt` |
+| Que coûte un pas d'ennemi, et où ? | `godot --headless --fixed-fps 60 --path . -s res://outils/fluidite/pas_au_sol.gd` |
+| La façon de bouger a-t-elle changé ? | `allure.gd -- avant.json`, `allure.gd -- apres.json`, puis `comparer_allure.py avant.json apres.json` |
+
+**Pièges connus**
+- Le profileur ralentit tout : il classe les scripts, il ne donne pas la durée d'une vraie image.
+- Le moniteur de physique de Godot se trompe : on chronomètre chaque image.
+- Essayer plusieurs réglages toujours dans le même ordre fausse la mesure : l'un peut laisser le personnage en l'air, et
+  tous les suivants paraissent rapides. `pas_au_sol.gd` mélange l'ordre et repose le personnage à chaque fois.

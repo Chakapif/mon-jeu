@@ -16,6 +16,7 @@ Tous les outils, un par ligne : [`TOUS_LES_OUTILS.md`](./TOUS_LES_OUTILS.md). Ce
 | [`matieres/`](./matieres/LISEZMOI.md) | mesure et corrige les matières trop sombres d'un modèle |
 | `gestes/poser_gestes.py` | pose nos gestes sur un corps dont les os ont d'autres noms |
 | `gestes/inventer.py`, `gestes/copier.py` | invente un geste ; recopie ceux d'une bête sur une autre (dans Blender) |
+| [`fluidite/`](./fluidite/LISEZMOI.md) | cœurs occupés, scripts les plus lents, coût d’un pas, façon de bouger avant et après |
 | [`sketchfab/`](./sketchfab/LISEZMOI.md) | cherche des modèles libres et contrôle leur licence |
 | `equilibrage/simu_vagues.py` | ce que chaque vague prend à un joueur type, d'après les données du jeu |
 | `equilibrage/simu_caracteristiques.py` | la même chose, avec un projet de caractéristiques |
