@@ -6,5 +6,8 @@
 	"loin_m": 30.0,
 	"fondu_m": 5.0,
 	"_ombre_m": "Au-delà, la lampe éclaire encore mais sans ombre.",
-	"ombre_m": 26.0
+	"ombre_m": 26.0,
+	"_sans_ombre": "CHOIX PROVISOIRE du 31/12 (ombres réduites) : vrai, les lampes, bougies et torches réglées ici n'ont plus d'ombre, sauf celles de « gardent_leur_ombre » (le lieu donné à regler), où l'ombre fait partie de la scène. faux : comme avant.",
+	"sans_ombre": true,
+	"gardent_leur_ombre": ["phare, bougie du gardien", "église noire"]
 }

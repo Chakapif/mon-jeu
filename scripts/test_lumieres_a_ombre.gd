@@ -24,7 +24,7 @@ func _lancer() -> void:
 	var lampe := OmniLight3D.new()
 	lampe.name = "Lampe"
 	lampe.shadow_enabled = true
-	Regle.regler(lampe, "essai")
+	Regle.regler(lampe, (r.get("gardent_leur_ombre", []) + ["essai"])[0])  # une lampe qui garde son ombre
 	var attendue := OmniLight3D.SHADOW_DUAL_PARABOLOID if r.get("deux_demi_spheres", false) else OmniLight3D.SHADOW_CUBE
 	_verifier(lampe.omni_shadow_mode == attendue, "lampe à ombre : %s, comme le dit la fiche" % ("deux demi-sphères" if attendue == OmniLight3D.SHADOW_DUAL_PARABOLOID else "six faces"))
 	_verifier(lampe.distance_fade_enabled and is_equal_approx(lampe.distance_fade_begin, r["loin_m"]), "éteinte au-delà de %.0f m" % r["loin_m"])
@@ -32,7 +32,14 @@ func _lancer() -> void:
 	var lueur := OmniLight3D.new()
 	Regle.regler(lueur, "essai")
 	_verifier(not lueur.shadow_enabled and lueur.distance_fade_enabled, "lueur sans ombre : éteinte au loin, toujours sans ombre")
-	_verifier(lignes.filter(func(l: String) -> bool: return "[lumieres] essai" in l).size() == 2, "journal : une ligne par lampe")
+	_verifier(lignes.filter(func(l: String) -> bool: return "[lumieres] " in l).size() == 2, "journal : une ligne par lampe")
+	for ou: String in r.get("gardent_leur_ombre", []) + ["une lampe du décor"]:
+		var l := OmniLight3D.new()
+		l.shadow_enabled = true
+		Regle.regler(l, ou)
+		var garde: bool = not r.get("sans_ombre", false) or ou in r.get("gardent_leur_ombre", [])
+		_verifier(l.shadow_enabled == garde, "%s : %s" % [ou, "garde son ombre" if garde else "sans ombre"])
+		l.free()
 	lampe.free()
 	lueur.free()
 	print("=== %d échec(s) ===" % _echecs)
