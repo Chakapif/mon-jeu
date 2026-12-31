@@ -92,3 +92,6 @@ func _tester_le_phare(phare: Node3D) -> void:
 	_verifier(parapet_vu == 0 and parapet_porte > 10, "le parapet du jeu arrête toujours, les créneaux du modèle le montrent (%d vus, %d qui arrêtent)" % [parapet_vu, parapet_porte])
 	_verifier(phare.get_node_or_null("Sommet") != null and phare.foyer != null and phare.get_node_or_null("PorteMuree") != null, "la dalle, le foyer et la porte murée sont là")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : modèle posé, phare.glb")), "au journal : le modèle posé")
+	var bougie: OmniLight3D = phare.get("_bougie")
+	_verifier(bougie != null and (bougie.shadow_caster_mask & phare.CALQUE_MODELE) == 0 and mailles.all(func(m: MeshInstance3D) -> bool: return m.layers & phare.CALQUE_MODELE),
+		"la bougie ne compte pas le modèle dans son ombre")
