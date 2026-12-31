@@ -419,9 +419,17 @@ static var _variantes := {}  # shader -> la même avec la trame
 static func _variante_tramee(shader: Shader) -> Shader:
 	if not _variantes.has(shader):
 		var variante := Shader.new()
-		variante.code = shader.code.replace("void fragment() {", TRAME)
+		variante.code = _includes_absolus(shader).replace("void fragment() {", TRAME)
 		_variantes[shader] = variante
 	return _variantes[shader]
+
+
+# La copie n'a pas de chemin : un #include "voisin.gdshaderinc" ne s'y trouverait plus.
+static func _includes_absolus(shader: Shader) -> String:
+	var dossier := shader.resource_path.get_base_dir()
+	if dossier == "":
+		return shader.code
+	return RegEx.create_from_string("#include\\s+\"(?!res://)([^\"]+)\"").sub(shader.code, "#include \"%s/$1\"" % dossier, true)
 
 
 ## La trame des matériaux de Godot (DISTANCE_FADE_PIXEL_DITHER) ; bornes nulles : entier.
