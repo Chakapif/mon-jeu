@@ -36,22 +36,28 @@ def _aligne(octets: bytes, remplir: bytes) -> bytes:
     return octets + remplir * ((4 - len(octets) % 4) % 4)
 
 
+def _dedans(racine: Path, chemin: Path, quoi: str) -> Path:
+    """Le chemin résolu, s'il reste dans le dossier extrait ; sinon l'outil s'arrête."""
+    cible = chemin.resolve()
+    if not cible.is_relative_to(racine.resolve()):
+        sys.exit(f"chemin refusé, hors du dossier extrait ({quoi}) : {chemin}")
+    return cible
+
+
 def fabriquer(archive: Path, sortie: Path, cote: int) -> None:
     with tempfile.TemporaryDirectory() as dossier, zipfile.ZipFile(archive) as zf:
         racine = Path(dossier)
         for nom in zf.namelist():
-            cible = (racine / nom).resolve()
-            if not str(cible).startswith(str(racine.resolve())):
-                sys.exit(f"chemin refusé dans l'archive : {nom}")
+            _dedans(racine, racine / nom, "nom dans l'archive")
         zf.extractall(racine)
         gltf_chemin = next(racine.rglob("*.gltf"))
         base = gltf_chemin.parent
         gltf = json.loads(gltf_chemin.read_text())
         if len(gltf.get("buffers", [])) != 1:
             sys.exit("un seul fichier .bin est prévu")
-        binaire = bytearray((base / gltf["buffers"][0]["uri"]).read_bytes())
+        binaire = bytearray(_dedans(racine, base / gltf["buffers"][0]["uri"], "buffers[0].uri").read_bytes())
         for image in gltf.get("images", []):
-            donnees, type_mime = _image((base / image.pop("uri")).read_bytes(), cote)
+            donnees, type_mime = _image(_dedans(racine, base / image.pop("uri"), "images[].uri").read_bytes(), cote)
             while len(binaire) % 4:
                 binaire.append(0)
             gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(binaire), "byteLength": len(donnees)})
