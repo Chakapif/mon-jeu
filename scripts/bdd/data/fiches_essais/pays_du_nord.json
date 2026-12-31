@@ -3,7 +3,7 @@
 	"nom": "Les terres du Nord",
 	"description": "Un second pays, quatre fois plus grand, collé au nord de la carte d'essai : un lac, un haut plateau, une forêt morte, des ruines, une côte noire. On y va à pied, sans écran de chargement, avec le même héros. Forteresse, Cethiel, îles et vagues restent sur la carte d'essai.",
 	"ou": "Par la porte du nord de la muraille, puis le défilé. C'est le seul passage.",
-	"lieu": [-75, 0.3, -150],
+	"lieu": [-75, 0.3, -178],
 	"comment": "Marcher vers la porte du nord. Le pays se prépare quand on s'en approche ; la porte reste fermée tant qu'il n'est pas prêt. Reparti loin de l'autre côté, il s'en va.",
 	"trace": "\\[pays\\] nord : posé en",
 	"reglages": [
