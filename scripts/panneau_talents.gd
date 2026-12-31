@@ -145,11 +145,14 @@ func brancher_la_barre(hud: CanvasLayer, sorts: CarnetSorts) -> void:
 	for case in _cases + _prises:
 		_brancher(case)
 	# Les sorts appris sans case : une rangée juste au-dessus de la barre, fenêtre ouverte ou non.
+	# Sous la fenêtre : ouverte, ses cases restent à portée de clic.
 	_rangee = PanelContainer.new()
 	_rangee.name = "RangeeSansCase"
 	_rangee.visible = false
 	_rangee.add_child(_sans_case())
 	hud.get_node("Racine").add_child(_rangee)
+	hud.get_node("Racine").move_child(_rangee, get_index())
+	tree_exiting.connect(_rangee.queue_free)
 	_hud = hud
 	hud.get_node("Racine").resized.connect(_placer_la_rangee)
 	hud.barre_sorts.resized.connect(_placer_la_rangee)
@@ -182,7 +185,8 @@ func _montrer_les_libres() -> void:
 		return
 	_libres.set_meta("ids", ids)
 	for ancien in _libres.get_children().slice(1):
-		_retirer(ancien)
+		_libres.remove_child(ancien)
+		ancien.queue_free()
 	pose.survole = ""
 	_libres.visible = not ids.is_empty()
 	_rangee.visible = _libres.visible and not _sorts.est_pretee()
@@ -190,8 +194,6 @@ func _montrer_les_libres() -> void:
 		var case := CaseSortLibre.new(id, _aide_du_sort())
 		_libres.add_child(case)
 		_brancher(case)
-	if not ids.is_empty():
-		get_node("/root/Debug").noter("sorts", "sans place : %s" % ", ".join(ids))
 	_placer_la_rangee.call_deferred()
 
 

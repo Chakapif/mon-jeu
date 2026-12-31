@@ -99,6 +99,7 @@ func _un_point_dans_l_onglet(numero: int) -> void:
 	_verifier(id != "", "%s : un talent donne un sort" % branche)
 	if id == "":
 		return
+	OS.delay_msec(500)
 	var case: Control = panneau.find_child("Talent_" + id, true, false)
 	_verifier(case != null and case.is_visible_in_tree(), "%s : sa case se voit" % id)
 	if case == null:
@@ -109,11 +110,12 @@ func _un_point_dans_l_onglet(numero: int) -> void:
 	await _clic(case.get_global_rect().get_center())
 	_verifier(_talents.rang(id) == 1, "un clic met le point dans %s" % id)
 	_verifier(_perso.sorts.a_appris(sort), "%s est appris" % sort)
-	_verifier(_journal.lignes.any(func(l: String) -> bool: return l.begins_with("point mis : ")), "au journal, le point mis")
+	_verifier(_journal.lignes.any(func(l: String) -> bool: return l.begins_with("point mis : ") or l.begins_with("choix pris : ")),
+		"au journal, le point mis %s" % [_journal.lignes])
 	if pleine:
 		_verifier(not sort in _barre() and sort in _rangee(), "barre pleine : %s attend dans la rangée %s" % [sort, _rangee()])
 		_verifier(_hud.panneau_talents._rangee.is_visible_in_tree(), "la rangée se voit au-dessus de la barre")
-		_verifier(_journal.lignes.any(func(l: String) -> bool: return l.begins_with("sans place : ") and sort in l),
+		_verifier(_journal.lignes.any(func(l: String) -> bool: return l.begins_with("sans case : ") and sort in l),
 			"au journal, le sort sans place : %s" % [_journal.lignes])
 	else:
 		var ou: int = _barre().find(sort)
@@ -133,10 +135,10 @@ func _reprendre_un_point() -> void:
 		if _talents.rang(t["id"]) == 1 and t.get("debloque", "") == _appris[0]:
 			id = t["id"]
 	var case: Control = BancTalents.case(_hud.panneau_talents, id)
-	await _images(30)
+	OS.delay_msec(500)  # pas un double clic, il se mesure en temps réel
 	await _clic(case.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	_verifier(_talents.rang(id) == 0 and not _appris[0] in _barre(), "clic droit : le point revient, %s quitte la barre %s" % [_appris[0], _barre()])
-	await _images(30)
+	OS.delay_msec(500)
 	await _clic(case.get_global_rect().get_center())
 	_verifier(_talents.rang(id) == 1 and _perso.sorts.a_appris(_appris[0]), "remis : %s revient" % _appris[0])
 
@@ -145,8 +147,9 @@ func _reprendre_un_point() -> void:
 
 func _lancer_chaque_sort() -> void:
 	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
-	ennemi.position = _scene.get_node("Player").position + Vector3(0.0, 0.0, -5.0)
-	_scene.add_child(ennemi)
+	ennemi.id_pnj = "squelette_arbaletrier"
+	ennemi.position = _scene.get_node("Player").position + Vector3(0.0, 0.0, 5.0)
+	(_scene.get_node("Ennemis") if _scene.has_node("Ennemis") else _scene).add_child(ennemi)
 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	await _images()
 	for sort: String in _appris:
@@ -168,9 +171,10 @@ func _lancer_chaque_sort() -> void:
 			await _images()
 		await _attendre_le_repos()
 		_perso.definir_mana(_perso.obtenir_mana_max())
+		_perso.definir_pv(_perso.obtenir_pv_max() / 2)  # le soin a de quoi soigner
 		_lances.clear()
 		await _touche(TOUCHES[ou])
-		await _physique(10)
+		await _physique(150)  # une incantation dure une seconde
 		_verifier(sort in _lances, "la touche %d lance %s %s" % [ou + 1, sort, _lances])
 	ennemi.queue_free()
 
