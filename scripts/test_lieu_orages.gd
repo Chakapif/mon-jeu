@@ -288,16 +288,17 @@ func _charge() -> void:
 	var reglage: Dictionary = _lieu.fiche["charge"]
 	var tombees: Array[Node3D] = []
 	_lieu.tombee.connect(func(z: Dictionary, _t: Array) -> void: tombees.append(z["sur"]))
-	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
+	# Il arrive : avant tout combat, l'éclair tombe sur la lance la plus proche de lui.
 	var temps := await _jusqu_a(func() -> bool: return not tombees.is_empty(), 6.0)
+	_verifier(not tombees.is_empty() and tombees[0] == _la_plus_proche(0.0) and _lieu.etape == "orage" and _dans(journal, "il arrive : l'éclair sur la lance"),
+		"il arrive : l'éclair tombe d'abord sur la lance la plus proche de lui (%.1f s)" % temps)
+	await _attendre(float(_lieu.fiche["foudre"]["brule_s"]))
+	tombees.clear()
+	_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
+	temps = await _jusqu_a(func() -> bool: return not tombees.is_empty(), 6.0)
 	var premiere: Node3D = tombees[0] if not tombees.is_empty() else null
-	var proche := INF
-	for lance: Node3D in _lieu.lances:
-		var d := Pilote._a_plat(lance.global_position - _heros.global_position).length()
-		if d > float(_lieu.fiche["premier_eclair"]["loin_du_heros_m"]):
-			proche = minf(proche, d)
-	_verifier(premiere in _lieu.lances and temps < 3.0 and absf(Pilote._a_plat(premiere.global_position - _heros.global_position).length() - proche) < 0.1,
-		"le premier éclair tombe tout de suite (%.1f s) sur la lance la plus proche, loin du héros" % temps)
+	_verifier(premiere != null and premiere == _la_plus_proche(float(_lieu.fiche["premier_eclair"]["loin_du_heros_m"])) and temps < 3.0,
+		"le combat commence : l'éclair tombe tout de suite (%.1f s) sur la lance la plus proche, loin du héros" % temps)
 	var charge: Node3D = _lieu.chargees.get(premiere)
 	_verifier(charge != null and _lumiere(charge) > 0.5 and not charge.find_children("*", "AudioStreamPlayer3D", true, false).is_empty()
 		and _dans(journal, "lance chargée : l'éclair y reste"), "elle reste chargée : lumière, bourdonnement, journal")
@@ -335,6 +336,11 @@ func _charge() -> void:
 	_lieu._retirer_l_annonce()
 	_lieu._prochaine = 1000.0
 	# Ses coups : rien sur la roche fermée, des dégâts dans la fente, et pris dans son geste, il le fend.
+	# Frapper longtemps sa roche fermée : le journal le dit.
+	_lui.subir_degats(10)
+	_lui._horloge += float(_lui.regles["sans_effet_s"]) + 1.0
+	_lui.subir_degats(10)
+	_verifier(_dans(journal, "coups sans effet : "), "frapper sa roche longtemps sans foudre : une ligne au journal")
 	var pv: int = _lui.personnage.obtenir_pv()
 	_combat.coup_porte.emit(_lui, 1)
 	_verifier(_lui.personnage.obtenir_pv() == pv and _dans(journal, "éclair du héros : sur sa roche fermée, rien"), "l'éclair sur sa roche fermée : rien")
@@ -377,6 +383,16 @@ func _charge() -> void:
 	await _neuf(1, "orage")
 	_verifier(_lieu.chargees.is_empty() and _lieu.eclair_du_heros == null, "une partie reprise n'en garde rien")
 	root.get_node("Debug").ligne_notee.disconnect(noter)
+
+
+# La lance libre la plus proche du héros, à plus de [param loin] mètres de lui.
+func _la_plus_proche(loin: float) -> Node3D:
+	var choisie: Node3D = null
+	for lance: Node3D in _lieu.lances:
+		var d := Pilote._a_plat(lance.global_position - _heros.global_position).length()
+		if d > loin and (choisie == null or d < Pilote._a_plat(choisie.global_position - _heros.global_position).length()):
+			choisie = lance
+	return choisie
 
 
 func _dans(journal: Array[String], texte: String) -> bool:

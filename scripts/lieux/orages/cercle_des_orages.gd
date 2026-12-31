@@ -19,7 +19,8 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ##
 ## Ce que la foudre choisit, dans l'ordre : la lance dans sa fente ; le héros qui porte l'éclair ;
 ## celui qui porte la lance, à la fin ; la dernière plantée ; sinon une lance ou une pierre,
-## chacune son tour. Au début du combat, sans attendre : la lance la plus proche du héros.
+## chacune son tour. Quand le héros arrive, puis au début du combat sans attendre : la lance
+## la plus proche de lui, qu'il la voie frappée.
 ##
 ## Ce que la foudre laisse : la lance frappée en combat reste chargée (charge_d_orage.gd).
 ## Reprise, le héros porte l'éclair : ses coups lancent un arc vers le gardien (_sur_un_coup).
@@ -83,7 +84,8 @@ var _arme_chargee := ""
 var _arc_dans := 0.0
 ## Faux : le premier éclair du combat attend son tour, comme les autres (pour les essais).
 var premier_eclair_montre := true
-var _premier := false        # le premier éclair du combat n'est pas encore tombé
+var _premier := false        # le prochain éclair est pour la lance qu'il voit
+var _arrive := false         # il est venu à portée de vue : l'éclair lui a montré une lance
 
 
 func _preparer() -> void:
@@ -218,6 +220,9 @@ func _vivre(delta: float) -> void:
 		return
 	if etape == "orage":
 		_prochaine = minf(_prochaine, float(fiche["foudre"]["seule_s"]))  # il arrive : le rythme de près
+		if not _arrive:
+			_arrive = true
+			_premier = premier_eclair_montre
 	for lance: Node3D in _froid.keys():
 		_froid[lance] -= delta
 		if _froid[lance] <= 0.0:
@@ -414,6 +419,7 @@ func _dormir(oui: bool) -> void:
 		return
 	_dort = oui
 	if oui:
+		_arrive = false
 		_retirer_l_annonce()
 		_nuage.pleuvoir(false)
 	for endormi: Node in [gardien] + lances:
@@ -446,11 +452,12 @@ func _choisir() -> Node3D:
 		return fichee
 	if etape == "combat" and eclair_du_heros != null:
 		return heros
-	if _premier and etape == "combat":
+	if _premier and heros != null:
 		_premier = false
 		var montree := _lance_a_montrer()
 		if montree != null:
-			get_node("/root/Debug").noter("orages", "premier éclair : sur la lance à %.0f m du héros" % _a_plat(montree.global_position, heros.global_position))
+			get_node("/root/Debug").noter("orages", "%s : l'éclair sur la lance à %.0f m du héros" % [
+				"il arrive" if etape == "orage" else "le combat commence", _a_plat(montree.global_position, heros.global_position)])
 			return montree
 	if etape == "combat" and _en_main() != null and sa_roche_est_fendue():
 		return heros if _elle_le_cherche() else null

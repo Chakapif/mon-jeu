@@ -3,9 +3,10 @@ extends SceneTree
 ## photo_lance_chargee.gd — La lance qui garde l'éclair, et le héros qui le porte
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_lance_chargee.gd -- dossier
-## Sur la carte d'essai, de jour : 1. la lance chargée par le premier éclair, à trente mètres ;
-## 2. le héros qui l'a reprise, de dos, au moment où son coup lance l'arc vers le gardien.
-## Puis les deux côte à côte (dossier/planche.jpg).
+## Sur la carte d'essai, de jour : 0. ce que voit le joueur en arrivant, par sa propre caméra,
+## quand l'éclair tombe sur une lance ; 1. la lance chargée par le premier éclair du combat, à
+## trente mètres ; 2. le héros qui l'a reprise, de dos, quand son coup lance l'arc vers le gardien.
+## Puis les trois côte à côte (dossier/planche.jpg).
 
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
@@ -52,6 +53,27 @@ func _lancer() -> void:
 		quit(1)
 		return
 	_gardien = _lieu.gardien
+	# Il arrive par le chemin, face au cercle : sa caméra, son écran.
+	var arrivee: Array = _lieu.fiche["arrivee_m"]
+	var la := _lieu.to_global(Vector3(arrivee[0], 0.0, arrivee[2]))
+	var sol: Variant = _lieu.sol(la)
+	_joueur.global_position = Vector3(la.x, (sol if sol != null else la.y) + 0.3, la.z)
+	var face := (_lieu.global_position - la) * Vector3(1, 0, 1)
+	_joueur.cap = atan2(face.x, face.z)
+	_joueur.reset_physics_interpolation()
+	var sur_une_lance := [false]
+	var guetter := func(zone: Dictionary, _t: Array) -> void:
+		if zone["sur"] in _lieu.lances:
+			sur_une_lance[0] = true
+	_lieu.tombee.connect(guetter)
+	await _attendre(1.0)
+	sur_une_lance[0] = false
+	for i in 900:
+		if sur_une_lance[0]:
+			break
+		await physics_frame
+	await _photographier("0-en-arrivant")
+	_lieu.tombee.disconnect(guetter)
 	_camera = Camera3D.new()
 	_camera.fov = 55.0
 	_scene.add_child(_camera)
@@ -136,7 +158,7 @@ func _photographier(nom: String) -> void:
 
 
 func _planche() -> void:
-	var planche := Image.create(TAILLE.x * 2, TAILLE.y, false, Image.FORMAT_RGB8)
+	var planche := Image.create(TAILLE.x * _photos.size(), TAILLE.y, false, Image.FORMAT_RGB8)
 	for i in _photos.size():
 		var photo := Image.load_from_file(_photos[i])
 		photo.convert(Image.FORMAT_RGB8)

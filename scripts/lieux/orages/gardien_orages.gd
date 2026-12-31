@@ -69,6 +69,8 @@ var _roches: Array[ShaderMaterial] = []
 var _fendille := 0.0     # sa pierre se fend : encore tant de secondes
 var _fendille_dans := 0.0
 var _titube := false     # son revers paré : il a perdu l'équilibre
+var _horloge := 0.0      # le temps du combat
+var _sans_effet := {}    # les coups sur sa roche fermée depuis la dernière fente : {depuis, coups}
 
 
 func _ready() -> void:
@@ -229,6 +231,7 @@ func commencer(contre: Node3D) -> void:
 
 ## Le combat s'arrête : il regagne le milieu et redevient pierre.
 func cesser() -> void:
+	_sans_effet = {}
 	_lacher_le_signe(false)
 	_fermer_la_fenetre("le combat s'arrête")
 	_eteindre_la_foudre()
@@ -273,6 +276,7 @@ func _ouvrir_la_fenetre(deja: bool) -> void:
 		debug.noter("gardien", "vulnérable encore %.1f s : refendu" % _ouvert_s)
 		return
 	_fenetre = {"duree_s": 0.0, "coups": 0, "degats": 0}
+	_sans_effet = {}
 	debug.noter("gardien", "vulnérable : début, %.1f s" % _ouvert_s)
 	signe_vulnerable.ouvrir()
 
@@ -300,6 +304,7 @@ func _changer(nouveau: Gardien, secondes := 0.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_horloge += delta
 	_reste -= delta
 	_depuis += delta
 	_prochaine_lance -= delta
@@ -532,6 +537,7 @@ func subir_degats(montant: int) -> void:
 
 
 func _ricocher() -> void:
+	_noter_les_coups_perdus()
 	var sort: String = get_node("/root/Debug").coup_en_cours()
 	if not sort.begins_with("auto_attaque"):
 		fait.emit("ricoche", sort)
@@ -542,6 +548,18 @@ func _ricocher() -> void:
 		FoudreDuCiel.arc(get_parent(), ici, ici + (vers + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))).normalized() * 0.5,
 			Color(1.0, 0.72, 0.4), 0.04)
 	get_node("/root/Sons").jouer("blocage", global_position)
+
+
+# Il frappe la roche depuis longtemps sans l'avoir vue fendue : le journal le dit, toutes les
+# « sans_effet_s » de coups perdus.
+func _noter_les_coups_perdus() -> void:
+	if _sans_effet.is_empty():
+		_sans_effet = {"depuis": _horloge, "coups": 0, "dit": _horloge}
+	_sans_effet["coups"] += 1
+	if _horloge - float(_sans_effet["dit"]) >= float(regles["sans_effet_s"]):
+		_sans_effet["dit"] = _horloge
+		get_node("/root/Debug").noter("gardien", "coups sans effet : %d sur sa roche fermée en %.0f s, sans foudre" % [
+			int(_sans_effet["coups"]), _horloge - float(_sans_effet["depuis"])])
 
 
 func _blesser(fiche: Dictionary, nom: String) -> void:
