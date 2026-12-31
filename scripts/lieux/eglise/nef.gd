@@ -10,6 +10,7 @@ extends Node3D
 const Calques := preload("res://scripts/calques.gd")
 const BOIS := preload("res://assets/chateau_nord/bois_sans_uv.tres")
 const EPAIS := 0.3  # m : murs et plancher
+const ARRONDI_M := 0.15  # m : le rayon des coins du passage, côté salle
 
 var _reuni := SurfaceTool.new()
 var _corps := StaticBody3D.new()
@@ -53,9 +54,31 @@ func _mur_de_la_porte(f: Dictionary, long: float, large: float, haut: float) -> 
 		var l: float = largeurs[i]
 		var vu := i == 0
 		var touche := i == largeurs.size() - 1
-		_boite(Vector3((gauche + x - l / 2.0) / 2.0, haut / 2.0, z), Vector3(x - l / 2.0 - gauche, haut, EPAIS), Basis.IDENTITY, touche, vu)
-		_boite(Vector3((droite + x + l / 2.0) / 2.0, haut / 2.0, z), Vector3(droite - x - l / 2.0, haut, EPAIS), Basis.IDENTITY, touche, vu)
+		if vu:
+			_boite(Vector3((gauche + x - l / 2.0) / 2.0, haut / 2.0, z), Vector3(x - l / 2.0 - gauche, haut, EPAIS), Basis.IDENTITY, touche and not vu, true)
+			_boite(Vector3((droite + x + l / 2.0) / 2.0, haut / 2.0, z), Vector3(droite - x - l / 2.0, haut, EPAIS), Basis.IDENTITY, touche and not vu, true)
+		if touche:
+			_pans_arrondis(x, l, large / 2.0, gauche, droite, haut)
 		_boite(Vector3(x, (haut + h) / 2.0, z), Vector3(l, haut - h, EPAIS), Basis.IDENTITY, touche, vu)
+
+
+# Les deux pans qu'on touche, leurs coins côté salle arrondis : arrivé droit sur un coin vif,
+# le héros s'y arrêtait net au lieu de glisser.
+func _pans_arrondis(x: float, l: float, dedans: float, gauche: float, droite: float, haut: float) -> void:
+	var r := ARRONDI_M
+	for cote: float in [-1.0, 1.0]:
+		var bord := x + cote * l / 2.0                 # le bord du passage
+		var bout := gauche if cote < 0.0 else droite   # le bout du mur
+		var plein_de := bord + cote * r
+		_boite(Vector3((plein_de + bout) / 2.0, haut / 2.0, dedans + EPAIS / 2.0), Vector3(absf(bout - plein_de), haut, EPAIS), Basis.IDENTITY, true, false)
+		_boite(Vector3(bord + cote * r / 2.0, haut / 2.0, dedans + (r + EPAIS) / 2.0), Vector3(r, haut, EPAIS - r), Basis.IDENTITY, true, false)
+		var forme := CollisionShape3D.new()
+		var cylindre := CylinderShape3D.new()
+		cylindre.radius = r
+		cylindre.height = haut
+		forme.shape = cylindre
+		forme.position = Vector3(plein_de, haut / 2.0, dedans + r)
+		_corps.add_child(forme)
 
 
 ## La largeur du passage qu'on touche, porte et porche.
