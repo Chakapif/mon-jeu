@@ -183,8 +183,8 @@ func _genants_vus(heros: Node3D) -> Array:
 
 
 ## Ce qui reste et cacherait le héros : la caméra vient devant (#1739). La longueur du bras à ne
-## pas dépasser : la plus grande d'où ses pieds, sa poitrine et sa tête (au milieu et de chaque
-## côté) se voient, par les vrais
+## pas dépasser : la plus grande d'où toute sa silhouette (pieds, poitrine, épée levée, au milieu
+## et de chaque côté) se voit, par les vrais
 ## triangles de ce qui reste (sa boîte ne dit pas s'il cache), en raccourcissant de PAS_M. INF :
 ## rien ne le cache au bout du bras, ou rien n'y gagne (elle ne finit pas dans sa tête).
 func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
@@ -202,10 +202,11 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 	if not restent.is_empty() and longueur > COURT_M:
 		var sens := (bout - origine) / longueur
 		var points := []
-		# Sa silhouette entière, l'épée et le bouclier compris : par une porte, on ne voit
-		# que son milieu.
-		var droite := _camera.global_basis.x * 0.45
-		for haut: float in [0.2, 0.9, 1.7]:
+		# Sa silhouette entière, l'épée levée et le bouclier compris (« decor_silhouette_* ») :
+		# par une porte, on ne verrait que son milieu.
+		var droite := _camera.global_basis.x * Catalogue.reglage("decor_silhouette_large_m")
+		var sommet: float = Catalogue.reglage("decor_silhouette_haut_m")
+		for haut: float in [0.2, sommet / 2.0 + 0.1, sommet]:
 			for cote: float in [-1.0, 0.0, 1.0]:
 				points.append(pieds + Vector3.UP * haut + droite * cote)
 		var t := longueur
