@@ -345,7 +345,7 @@ func _jusqu_au_roi() -> Node3D:
 	_poser_le_heros(tumulus.global_position.x + 30.0, tumulus.global_position.z)
 	await _attendre(1.0)
 	_verifier(_etape() == "rocher", "au tumulus sans pousser le rocher : il attend (%s)" % _etape())
-	var rocher: Node3D = get_first_node_in_group("rochers_roulants").rochers.filter(func(r: Node3D) -> bool:
+	var rocher: Node3D = get_first_node_in_group("systeme_rochers_roulants").rochers.filter(func(r: Node3D) -> bool:
 		return Vector2(r.maison().x + 78.0, r.maison().z + 10.0).length() < 15.0).front()
 	_verifier(rocher != null, "le rocher de la colline est là")
 	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, rocher.global_position + Vector3(rocher.rayon() + 0.6, 0.3, 0.0)))

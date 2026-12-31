@@ -124,7 +124,7 @@
 			],
 			"ou": "en haut de la grande colline, au-dessus du champ des morts",
 			"en_chemin": {
-				"demande": {"groupe": "rochers_roulants"},
+				"demande": {"groupe": "systeme_rochers_roulants"},
 				"dit": [
 					{
 						"qui": "",
