@@ -94,6 +94,7 @@ func _alt(enfonce: bool) -> void:
 	_soldat._input(e)
 
 
+# Comme le jeu : d'abord _input, puis, si l'interface ne l'a pas pris, _unhandled_input.
 func _clic_gauche() -> void:
 	for enfonce: bool in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -101,6 +102,7 @@ func _clic_gauche() -> void:
 		e.pressed = enfonce
 		e.position = Vector2(root.size) / 2.0
 		_soldat._input(e)
+		_soldat._unhandled_input(e)
 
 
 # Alt gauche, en vue du fusil : le pointeur libre, tenu ou laissé ; la visée revient à sa place.

@@ -257,6 +257,7 @@ func _activer(oui: bool) -> void:
 	set_physics_process(oui)
 	set_process_input(oui)
 	set_process_shortcut_input(oui)
+	set_process_unhandled_input(oui)
 
 
 # --- Prendre, lever, baisser, rendre ---------------------------------------------------
@@ -771,7 +772,7 @@ func _poser_l_action_du_pointeur() -> void:
 
 
 # Tenue : libre jusqu'à ce qu'on la lâche. Brève : libre jusqu'au prochain appui ou au prochain
-# clic dans la vue, qui ne tire pas. Un chiffre pendant qu'elle est tenue (Alt + 1 à 6, les
+# clic dans la vue (_unhandled_input), qui ne tire pas. Un chiffre pendant qu'elle est tenue (Alt + 1 à 6, les
 # objets) reprend le pointeur et ne garde rien. Vrai : l'événement est à elle.
 func _suivre_la_touche_du_pointeur(evenement: InputEvent) -> bool:
 	if evenement is InputEventKey and evenement.is_action(POINTEUR) and not evenement.is_echo():
@@ -794,12 +795,16 @@ func _suivre_la_touche_du_pointeur(evenement: InputEvent) -> bool:
 		_pointeur_tenu = false
 		_pointeur_chiffre = true
 		return false
-	if evenement is InputEventMouseButton and evenement.pressed and _pointeur_garde and not _pointeur_tenu \
-			and get_viewport().gui_get_hovered_control() == null:
+	return false
+
+
+# Laissé libre, un clic que l'interface n'a pas pris est dans la vue : il reprend le pointeur
+# et ne tire pas.
+func _unhandled_input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseButton and evenement.pressed and _pointeur_garde and not _pointeur_tenu and en_main:
 		_pointeur_garde = false
 		_noter("pointeur : repris (clic dans la vue, sans tirer)")
-		return true
-	return false
+		get_viewport().set_input_as_handled()
 
 
 # En vue du fusil, le clic droit vise : l'invite « Clic droit : dépecer » d'un corps se tait.
