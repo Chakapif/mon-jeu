@@ -72,7 +72,7 @@ func _lancer() -> void:
 	var pleines := vues.filter(func(b) -> bool: return b.forme == barres.PLEINE).size()
 	var pleines_max := int(barres.reglages["pleines_max"])
 	_verifier(pleines <= pleines_max and pleines >= 4 and vues.size() >= 9,
-		"trop nombreuses : les %d plus utiles sont pleines, %d minces (%d à l'écran)" % [pleines, vues.size() - pleines, vues.size()])
+		"trop nombreuses : les %d plus importantes sont pleines, %d minces (%d à l'écran)" % [pleines, vues.size() - pleines, vues.size()])
 	_sans_recouvrement(barres, douze, "sans cible")
 	_pres_des_tetes(barres, douze, "sans cible")
 	var chiffres := root.find_child("ChiffresDegats", true, false) as CanvasLayer

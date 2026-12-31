@@ -9,7 +9,7 @@ extends CanvasLayer
 ##
 ## - Deux barres ne se chevauchent pas, et chacune reste près de sa tête (voir _empiler) :
 ##   « frequence_hz » fois par seconde, elles se placent par importance ; trop nombreuses,
-##   les moins utiles deviennent un trait mince ou s'effacent. La poussée suit d'image en
+##   les moins importantes deviennent un trait mince ou s'effacent. La poussée suit d'image en
 ##   image (« pas_max_px ») : pas d'à-coups. Les chiffres de dégâts passent devant (calque).
 ## - Clic gauche sur une barre (zone élargie de « marge_clic_px ») : l'ennemi devient la
 ##   cible (ciblage.gd), y compris quand son corps est masqué par un voisin. Le clic s'arrête
