@@ -953,7 +953,7 @@
 		"scene": "res://scenes/mondes/garm.tscn",
 		"modele": "res://assets/creatures/garm/garm.glb",
 		"points_de_vie": 800,
-		"tient_s": 14.0,
+		"tient_s": 18.0,
 		"degats": 0,
 		"distance_detection": 0.0,
 		"distance_abandon": 0.0,

@@ -730,7 +730,7 @@ func _combats() -> void:
 		return
 	durees.sort()
 	print("DUREE PILOTE : de %.0f à %.0f s, au milieu %.0f s" % [durees[0], durees[-1], durees[durees.size() / 2]])
-	_verifier(durees[durees.size() / 2] > 100.0 and durees[durees.size() / 2] < 190.0, "deux à trois minutes")
+	_verifier(durees[durees.size() / 2] > 190.0 and durees[durees.size() / 2] < 260.0, "3 min 20 à 4 min pour le pilote (5 min pour un joueur) : au milieu %.0f s" % durees[durees.size() / 2])
 
 
 # Sans se servir de la chaîne, on ne gagne pas.
