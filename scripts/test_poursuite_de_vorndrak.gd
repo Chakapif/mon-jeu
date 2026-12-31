@@ -3,7 +3,8 @@ extends "res://scripts/test_force_des_dragons.gd"
 ## test_poursuite_de_vorndrak.gd — Cethiel défend le lac, Vorndrak suit partout sauf au château
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_poursuite_de_vorndrak.gd
-## Sur la vraie carte, à la quête 13 puis à la 14. Après « -- », une ou plusieurs parties :
+## Sur la vraie carte, à la quête 13 puis à la 14. Après « -- », ou dans la variable PARTIES, une ou
+## plusieurs parties (TRACE=1 : ce que le journal dit des dragons) :
 ##   zone       le héros sort de la zone : elle rentre et se remet, il le suit et l'attaque ;
 ##   loin       les coups partis de l'extérieur ne font rien à Cethiel ; lui ne meurt pas avant elle ;
 ##   chateau    pendant une attaque, le héros entre dans la cour, y reste vingt minutes, en ressort ;
@@ -33,15 +34,17 @@ func _lancer() -> void:
 	_dragons_a_leur_heure = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void:
+		if OS.get_environment("TRACE") != "" and ["[duel]", "[boss]", "[evenement]", "Évènement", "[monde]", "mort"].any(func(m: String) -> bool: return m in l) and not "mur de feu" in l:
+			print("      ", l.left(170))
 		if "La bête n'approche pas" in l and "dit :" in l:
 			_dites.append(l))
-	var voulues := OS.get_cmdline_user_args()
+	var voulues := Array(OS.get_cmdline_user_args()) + Array(OS.get_environment("PARTIES").split(",", false))
 	await _neuve(13, "cethiel")
 	await _venir(1)
 	await _mesurer()
 	_ecouter()
 	for partie: String in PARTIES:
-		if voulues.is_empty() or partie in voulues:
+		if voulues.filter(func(v: String) -> bool: return v in PARTIES).is_empty() or partie in voulues:
 			print("\n-- %s --" % partie)
 			await call("_" + partie)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -215,7 +218,7 @@ func _toit() -> void:
 	var pire := 0
 	for i in 90:
 		await _secondes(1.0)
-		var chemin: PackedVector3Array = carte.chemin(_corps.global_position, Vector3(50.0, 0.0, -150.0))
+		var chemin: PackedVector3Array = carte.chemin(_corps.global_position, duel.attaques.but_du_mur(_corps.global_position))
 		var ferme := chemin.is_empty()
 		for p: Vector3 in chemin:
 			ferme = ferme or duel._feux().any(func(feu: Node) -> bool: return feu.menace(p, duel.attaques._horloge, 0.5))
@@ -223,7 +226,7 @@ func _toit() -> void:
 		pire = maxi(pire, bloque)
 	_verifier(_attaques_de_lui >= 5, "il ne renonce pas : %d attaques en 90 s" % _attaques_de_lui)
 	_verifier(_touches_du_heros.is_empty(), "rien ne traverse le toit ni les murs %s" % [_touches_du_heros])
-	_verifier(pire <= 15, "la sortie n'est jamais fermée longtemps : %d s au pire" % pire)
+	_verifier(pire <= 5, "le chemin de la sortie reste ouvert : fermé %d s de suite au pire" % pire)
 
 
 func _fuite() -> void:
