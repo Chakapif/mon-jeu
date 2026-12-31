@@ -6,7 +6,7 @@ réglages d'export (presets.cfg), dossiers de coulisses retirés (dehors.txt). G
 l'interrupteur « joueurs » ; le zip contient un seul dossier, le jeu, son .pck et LISEZMOI.txt.
 Tout ce qui se passe est écrit dans <sortie>/fabriquer.log (heure, étape, valeurs), ratés compris.
 
-Modèles d'export : $MODELES_EXPORT, sinon les dossiers habituels de Godot (export_templates/4.8.stable).
+Modèles d'export : $MODELES_EXPORT (un dossier, ou l'archive officielle .tpz, vérifiée), sinon les dossiers habituels de Godot (export_templates/4.8.stable).
 Chaque fichier doit avoir la somme SHA512 de modeles-4.8.stable.sha512 (tirée de l'archive officielle
 Godot_v4.8-stable_export_templates.tpz, elle-même vérifiée contre SHA512-SUMS.txt de la release).
 Godot : $GODOT, sinon « godot » ; il doit dire 4.8.stable.
@@ -49,13 +49,36 @@ def taille(p):
     return f"{os.path.getsize(p) / 1e6:.1f} Mo"
 
 
-def trouver_modeles(fichiers):
+## L'archive officielle Godot_v4.8-stable_export_templates.tpz : SHA512-SUMS.txt de la release 4.8-stable.
+TPZ_SHA512 = "1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307"
+
+
+def depuis_le_tpz(tpz, fichiers, dossier):
+    """MODELES_EXPORT=<archive .tpz> : somme officielle vérifiée, puis seulement les fichiers utiles sortis."""
+    t = time.time()
+    s = sha512(tpz)
+    if s != TPZ_SHA512:
+        arreter(f"{tpz} : somme SHA512 fausse ({s[:16]}…), pas l'archive officielle {VERSION_GODOT}")
+    noter(f"archive officielle vérifiée (SHA512, {time.time() - t:.0f} s) :", tpz)
+    os.makedirs(dossier, exist_ok=True)
+    with zipfile.ZipFile(tpz) as z:
+        for f in fichiers:
+            with z.open("templates/" + f) as src, open(os.path.join(dossier, f), "wb") as dst:
+                shutil.copyfileobj(src, dst, 1 << 20)
+            os.chmod(os.path.join(dossier, f), 0o755)
+    noter("sortis de l'archive :", ", ".join(fichiers))
+    return dossier
+
+
+def trouver_modeles(fichiers, travail=None):
     sommes = {}
     for l in (ICI / "modeles-4.8.stable.sha512").read_text().split("\n"):
         if l.strip():
             s, n = l.split()
             sommes[os.path.basename(n)] = s
     lieux = [os.environ.get("MODELES_EXPORT", "")]
+    if lieux[0].endswith(".tpz") and os.path.isfile(lieux[0]):
+        lieux[0] = depuis_le_tpz(lieux[0], fichiers, tempfile.mkdtemp(prefix="modeles-", dir=travail))
     for base in (os.environ.get("XDG_DATA_HOME", ""), os.path.expanduser("~/.local/share"),
                  os.environ.get("APPDATA", "")):
         if base:
@@ -281,7 +304,8 @@ def godot_composants(copie, godot, env, cible):
     """Licence de Godot et de ses composants, écrite par Godot lui-même (licences_godot.gd)."""
     script = copie / "livraison_licences_godot.gd"
     shutil.copy(ICI / "licences_godot.gd", script)
-    r = subprocess.run([godot, "--headless", "--path", str(copie), "--script", "res://" + script.name, "--", str(cible)],
+    r = subprocess.run([godot, "--headless", "--path", str(copie), "--script", "res://" + script.name, "--", str(cible),
+                        str(cible.parent / "AUTEURS.txt")],
                        capture_output=True, text=True, env=env)
     script.unlink()
     noter("licences des composants de Godot :", "écrites" if cible.is_file() else "RATÉES " + r.stdout[-300:] + r.stderr[-300:])
@@ -299,16 +323,27 @@ def licences(projet, dossier, godot, env, sortie):
         shutil.copy(composants, lic / "GODOT-COMPOSANTS.txt")
     else:
         noter("ATTENTION : pas de GODOT-COMPOSANTS.txt dans Licences/")
-    n = 0
-    for racine, _d, fichiers in os.walk(projet / "assets"):
-        for f in fichiers:
+    # À plat, des noms qui ne disent rien du jeu : licence-01.txt… (un texte identique n'est gardé qu'une fois).
+    # Les chemins de nos dossiers ne quittent pas le paquet (rien ne doit trahir ce qu'il contient).
+    vus, n = {}, 0
+    for racine, _d, fichiers in sorted(os.walk(projet / "assets")):
+        for f in sorted(fichiers):
             rel = os.path.relpath(os.path.join(racine, f), projet)
-            if LICENCE_FICHIER.search(rel) and not f.endswith(".import"):
-                cible = lic / (rel[:-3] + ".txt" if rel.endswith(".md") else rel)
-                cible.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(os.path.join(racine, f), cible)
-                n += 1
-    noter(f"licences : {n} fichiers de assets/ recopiés dans Licences/")
+            if not LICENCE_FICHIER.search(rel) or f.endswith(".import") or f.lower() == "credits.md":
+                continue
+            texte = open(os.path.join(racine, f), "rb").read()
+            cle = hashlib.sha256(texte).hexdigest()
+            if cle in vus:
+                continue
+            n += 1
+            vus[cle] = f"licence-{n:03d}.txt"
+            (lic / vus[cle]).write_bytes(texte)
+    auteurs = sortie / "AUTEURS.txt"
+    if auteurs.is_file():
+        shutil.copy(auteurs, lic / "AUTEURS.txt")
+    else:
+        noter("ATTENTION : pas de AUTEURS.txt (crédits rangés par auteur) dans Licences/")
+    noter(f"licences : {n} textes différents de assets/, à plat dans Licences/ (licence-001.txt…)")
     a_voir = []
     credits = (projet / "assets/CREDITS.md").read_text(encoding="utf-8") if (projet / "assets/CREDITS.md").is_file() else ""
     for l in credits.split("\n"):
@@ -369,7 +404,7 @@ def main(a):
     noter("Godot :", godot, "->", v.stdout.strip() or v.stderr.strip()[-200:])
     if not v.stdout.strip().startswith(VERSION_GODOT):
         arreter(f"Godot n'est pas {VERSION_GODOT}")
-    modeles = trouver_modeles([CIBLES[c][1] for c in cibles])
+    modeles = trouver_modeles([CIBLES[c][1] for c in cibles], a[a.index("--travail") + 1] if "--travail" in a else None)
     dehors, garder = lister_dehors()
     noter("dehors :", ", ".join(dehors), "| gardés :", ", ".join(garder) or "rien")
     travail = Path(tempfile.mkdtemp(prefix="livraison-", dir=a[a.index("--travail") + 1] if "--travail" in a else None))

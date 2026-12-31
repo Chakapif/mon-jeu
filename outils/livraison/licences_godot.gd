@@ -1,6 +1,7 @@
 extends SceneTree
-## licences_godot.gd <fichier> : écrit la licence de Godot et celles de ses composants (Engine), pour le
-## dossier Licences de la version des joueurs (outils/livraison/fabriquer.py).
+## licences_godot.gd <fichier> [auteurs] : écrit la licence de Godot et celles de ses composants (Engine), et
+## la liste des auteurs rangée par nom (scripts/livraison/credits.gd), pour le dossier Licences de la version
+## des joueurs (outils/livraison/fabriquer.py).
 
 func _initialize() -> void:
 	var sortie := OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "user://godot.txt"
@@ -20,4 +21,10 @@ func _initialize() -> void:
 	f.store_string("\n".join(t) + "\n")
 	f.close()
 	print("licences de Godot écrites : ", sortie)
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 1 and ResourceLoader.exists("res://scripts/livraison/credits.gd"):
+		var a := FileAccess.open(args[1], FileAccess.WRITE)
+		a.store_string(load("res://scripts/livraison/credits.gd").texte_brut())
+		a.close()
+		print("auteurs écrits : ", args[1])
 	quit()

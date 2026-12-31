@@ -104,16 +104,14 @@ def installation(etiquette, sortie):
     noter("INSTALLATION.md :", "depuis " + str(page) if t else "ATTENTION, page absente")
 
 
-def credits(sortie):
-    lignes = []
-    for chemin in ("assets/CREDITS.md", "assets/icones/CREDITS.md"):
-        t = git("show", f"HEAD:{chemin}")
-        lignes += [l.replace("**", "").replace("`", "") for l in t.split("\n") if not re.match(r"^\|\s*-", l)]
-        lignes.append("")
-    (sortie / "CREDITS.txt").write_text(f"{NOM} : les auteurs de ce que le jeu reprend\n"
-                                        "Le texte de chaque licence est dans le dossier Licences du zip.\n\n"
-                                        + "\n".join(lignes))
-    noter("CREDITS.txt écrit")
+def credits(sortie, zips):
+    """CREDITS.txt : la liste rangée par auteur écrite par le jeu à l'export (AUTEURS.txt, à côté des zip)."""
+    if (zips / "AUTEURS.txt").is_file():
+        shutil.copy(zips / "AUTEURS.txt", sortie / "CREDITS.txt")
+        noter("CREDITS.txt : AUTEURS.txt de l'export")
+        return
+    noter("REFUS : AUTEURS.txt absent à côté des zip (fabriquer.py l'écrit)")
+    sys.exit(3)
 
 
 VERSER = r'''#!/bin/bash
@@ -179,7 +177,7 @@ def main(a):
         return 3
     notes(etiquette, depuis, sortie)
     installation(etiquette, sortie)
-    credits(sortie)
+    credits(sortie, zips)
     fichiers += ["INSTALLATION.md", "CREDITS.txt"]
     with open(sortie / "SHA256SUMS.txt", "w") as s:
         for f in fichiers:
