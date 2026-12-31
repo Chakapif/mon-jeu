@@ -184,6 +184,7 @@ func _tester_fouille() -> void:
 	var prendre := func(id: String, rarete: String, quantite: int) -> bool:
 		corps.global_position = moi.global_position + Vector3(1.0, 0.0, 0.0)
 		corps.butin = {"id": id, "rarete": rarete, "quantite": quantite}
+		corps.autres_butins = []  # sans hasard, le corps porte aussi ses pièces : un objet à la fois ici
 		return fouille.fouiller(corps)
 	# Sur la carte d'essai, un objet trouvé porte aussi son niveau.
 	_epee = _prevoir("epee", "rare")
