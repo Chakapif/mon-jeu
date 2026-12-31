@@ -529,7 +529,7 @@ Six idées pour la même classe. Elles peuvent se prendre une par une. Tous les 
 
 - **En jeu** : quand il sort de la forme du Vide, une part de la vie qu'il a volée lui est réclamée pendant quelques secondes. Tuer un ennemi efface la dette.
 - **Pourquoi c'est amusant** : le moment où l'on sort de la forme devient dangereux, et se prépare.
-- **On réutilise** : la vie rendue par les malédictions, la fin de la forme.
+- **On réutilise** : la fin de la forme, et la vie rendue par les malédictions (en préparation).
 - **À construire** : la dette, et un signe clair à l'écran : ce qui reste à payer, et comment l'effacer.
 - **État** : proposée, pas choisie
 
@@ -537,7 +537,7 @@ Six idées pour la même classe. Elles peuvent se prendre une par une. Tous les 
 
 - **En jeu** : il pose la malédiction sur lui et perd de la vie. Le prochain ennemi touché la reçoit déjà empilée.
 - **Pourquoi c'est amusant** : on paie d'avance, avec sa propre vie, pour frapper plus fort ensuite.
-- **On réutilise** : la malédiction et son empilement.
+- **On réutilise** : la malédiction, et son empilement (en préparation).
 - **À construire** : la malédiction sur le héros, son passage à l'ennemi, l'animation.
 - **État** : proposée, pas choisie
 
