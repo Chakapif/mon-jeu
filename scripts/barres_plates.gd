@@ -273,7 +273,7 @@ func _process(delta: float) -> void:
 	_depuis += delta
 	_depuis_note += delta
 	_change = false
-	var passe := _depuis >= 1.0 / _r["frequence_hz"]
+	var passe: bool = _depuis >= 1.0 / float(_r["frequence_hz"])
 	if passe:
 		_depuis = 0.0
 		_placer(camera)
