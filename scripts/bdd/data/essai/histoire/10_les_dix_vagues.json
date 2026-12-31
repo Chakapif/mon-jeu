@@ -204,10 +204,10 @@
 		},
 		{
 			"id": "mercenaires",
-			"fini_par": "fait : parler au marchand, ou la vague suivante lancée",
+			"fini_par": "héros : payer Thibault, ou dire à Roland qu'on s'en passe ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "mercenaires",
-			"journal": "Des mercenaires, près de Thibault, au marché. Ils veulent de l'or.",
+			"journal": "Des mercenaires, au marché. Paie Thibault, ou dis non à Roland.",
 			"phrases": [
 				{
 					"qui": "thibault",
@@ -235,8 +235,8 @@
 				},
 				{
 					"id": "sans",
-					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
-					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+					"qui": "roland",
+					"phrases": [{"qui": "roland", "texte": "On les tiendra sans eux. On a l'habitude.", "voix": ""}],
 					"memoire": {
 						"perdu:mercenaires": true
 					}
@@ -247,7 +247,7 @@
 				0,
 				-13
 			],
-			"ou": "près de Thibault, au marché de la forteresse"
+			"ou": "Thibault, au marché ; ou Roland, à ses mannequins"
 		},
 		{
 			"id": "milieu",
@@ -275,10 +275,10 @@
 		},
 		{
 			"id": "etal",
-			"fini_par": "fait : l'étal rebâti, ou la vague suivante lancée",
+			"fini_par": "héros : rebâtir l'étal, ou dire à Roland qu'on le laisse ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "etal",
-			"journal": "Un étal brûle au marché. Coupe du bois, et rebâtis-le.",
+			"journal": "Un étal brûle. Coupe du bois et rebâtis-le, ou dis non à Roland.",
 			"secours": false,
 			"phrases": [
 				{
@@ -304,8 +304,8 @@
 				},
 				{
 					"id": "laisse",
-					"trace": "\\[vagues\\] vague \\d+ (lancée|venue seule)|\\[siège\\] vague \\d+ sur \\d+ : elle s'annonce",
-					"exemple": "[vagues] vague 7 lancée : 20 ennemis",
+					"qui": "roland",
+					"phrases": [{"qui": "roland", "texte": "Laisse brûler. On a des murs à tenir.", "voix": ""}],
 					"memoire": {
 						"perdu:etal": true
 					}
@@ -334,7 +334,7 @@
 				0,
 				-11.8
 			],
-			"ou": "au marché de la forteresse"
+			"ou": "au marché de la forteresse ; ou Roland, à ses mannequins"
 		},
 		{
 			"id": "dernieres",

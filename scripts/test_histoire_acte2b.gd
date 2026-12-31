@@ -99,7 +99,7 @@ func _nouveau(joueur) -> Deroulement:
 	return d
 
 
-# Joue l'étape en cours. [param payer] : parler à Thibault avant la vague suivante.
+# Joue l'étape en cours. [param payer] : payer Thibault et rebâtir l'étal ; sinon, dire non à Roland.
 func _faire(d: Deroulement, payer: bool) -> void:
 	var etape := d.etape_en_cours()
 	match etape["type"]:
@@ -110,12 +110,16 @@ func _faire(d: Deroulement, payer: bool) -> void:
 				d.sur_trace(str(etape["exemple"]))
 		"choisir":
 			if etape["id"] == "etal":
-				d.sur_trace("[pillage] l'étal d'Isaure rebâti" if payer else "[vagues] vague 10 lancée : 20 ennemis")
-			elif etape["id"] == "mercenaires":
+				d.sur_trace("[vagues] vague 10 lancée : 20 ennemis")
+				_verifier(d.etape_en_cours() == etape, "une vague ne choisit pas pour lui : l'étal")
 				if payer:
-					d.replique(Recit.pnj_de("thibault"))
+					d.sur_trace("[pillage] l'étal d'Isaure rebâti")
 				else:
-					d.sur_trace("[vagues] vague 7 lancée : 20 ennemis")
+					d.replique(Recit.pnj_de("roland"))
+			elif etape["id"] == "mercenaires":
+				d.sur_trace("[vagues] vague 7 lancée : 20 ennemis")
+				_verifier(d.etape_en_cours() == etape, "une vague ne choisit pas pour lui : les mercenaires")
+				d.replique(Recit.pnj_de("thibault" if payer else "roland"))
 			else:
 				d.sur_trace("[histoire] passage : Thibault %s" % ("vient" if d.memoire().sait("paye:mercenaires") else "reste"))
 		"script", "attendre", "aller":
@@ -241,14 +245,20 @@ func _tester_les_vagues() -> void:
 	script.commencer(d, court)
 	joueur.inventaire.pieces = 1000
 	var garde := 0
+	var tard := {}
 	while d.quete_en_cours().get("numero", 0) == 10 and str(d.etape_en_cours().get("id", "")) in DixVagues.ETAPES_DES_VAGUES and garde < 400:
 		garde += 1
 		await _attendre(0.1)
 		if vagues.en_cours():
 			vagues.finir()
-		# avant la vague suivante : on va voir Thibault
-		if str(d.etape_en_cours().get("id", "")) == "mercenaires" and not joueur.histoire.sait("choix:mercenaires"):
+		# Les vagues viennent pendant qu'il hésite : elles compteront après son choix.
+		var ici := str(d.etape_en_cours().get("id", ""))
+		if ici == "mercenaires" and vagues.lancees.size() >= 5:
+			tard["mercenaires"] = vagues.lancees.size()
 			d.replique(Recit.pnj_de("thibault"))
+		elif ici == "etal" and vagues.lancees.size() >= 10 and not vagues.en_cours():
+			tard["etal"] = vagues.lancees.size()
+			d.replique(Recit.pnj_de("roland"))
 	await _attendre(0.2)
 	# La vague 10 du château appelle les dragons : la 9 revient à sa place (« remplacees » de la fiche).
 	_verifier(vagues.lancees == [4, 5, 6, 7, 8, 9, 9, 11, 12, 13], "dix vagues de l'armée, de plus en plus fortes, sans les dragons : %s" % [vagues.lancees])
@@ -257,7 +267,8 @@ func _tester_les_vagues() -> void:
 	_verifier(_au_journal("\\[histoire\\] vague 5 sur 10 : en plus, necromancien"), "au journal : qui vient en plus")
 	_verifier(joueur.inventaire.pieces == 500 and joueur.histoire.valeur("paye:mercenaires") == 500, "les mercenaires prennent la moitié de la bourse (%d)" % joueur.inventaire.pieces)
 	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "portions", "payés, Thibault revient de la brèche")
-	_verifier(joueur.histoire.valeur("choix:etal") == "laisse", "l'étal laissé : la vague suivante vient, rien n'attend")
+	_verifier(joueur.histoire.valeur("choix:etal") == "laisse", "l'étal laissé, dit à Roland")
+	_verifier(tard.size() == 2 and _au_journal("comptée après le choix"), "les vagues sont venues pendant les deux choix, et comptent après : %s" % [tard])
 	d.replique(Recit.pnj_de("gaspard"))
 	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 10", "\\[histoire\\] pause entre deux vagues",
 			"\\[histoire\\] mercenaires payés : 500 pièces sur 1000", "\\[histoire\\] les dix vagues sont tenues", "\\[histoire\\] passage : Thibault vient",
