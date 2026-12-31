@@ -2206,9 +2206,21 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		fait += " ; " + joue
 	# Le joueur a fait ce qui est écrit : il attend, frappe ce qui l'attaque, et rien d'autre.
 	var attente := _temps
+	var laissee_dite := false
 	# Les dix vagues (quête 10) : jusqu'à quatre vagues dans une étape, une longue pause entre deux.
-	var patience := 2400.0 if cle.begins_with("10_") and type in ["tenir", "script"] else RIEN_S
+	var patience := 2400.0 if cle.begins_with("10_") and type in ["tenir", "script"] else maxf(RIEN_S, _attente_d_une_chose_laissee(etape))
 	while der.cle_de_l_etape() == cle and _temps - attente < patience:
+		if patience > RIEN_S and _attente_d_une_chose_laissee(etape) > 0.0:
+			# Pas faite : l'histoire la laisse quand il est resté là assez longtemps (en_chemin.gd,
+			# « laisse_apres_s », à moins de 25 m). Il attend donc près du lieu, et le dit.
+			_nouveau_a = _temps
+			await _s_abriter_des_dragons()
+			var place: Array = etape.get("lieu", [])
+			if place.size() >= 3 and Vector2(_joueur.global_position.x - float(place[0]), _joueur.global_position.z - float(place[2])).length() > 15.0:
+				await _aller_au_point(Vector3(float(place[0]), float(place[1]), float(place[2])), 5.0)
+			if not laissee_dite:
+				laissee_dite = true
+				_noter("étape %s : pas faite ; il reste près du lieu, l'histoire la laisse au bout de %d s" % [cle, roundi(patience)])
 		await _attendre(1.0)
 		_soigner()
 		if type in ["tenir", "attendre", "battre", "script"]:
@@ -5663,6 +5675,14 @@ func _pnj_a_qui_le_ramener() -> String:
 
 
 # --- Une chose prise sur le chemin (scripts/histoire/en_chemin.gd) ------------------------------
+
+## Une chose en chemin qu'il ne fait pas : combien de secondes sur place avant que l'histoire continue
+## sans elle (en_chemin.gd ; la maison de la quête 12 : « nuit_dans_s ») ; 0 si rien ne le dit.
+func _attente_d_une_chose_laissee(etape: Dictionary) -> float:
+	var regle: Dictionary = etape.get("en_chemin", {}) if etape.get("en_chemin") is Dictionary else {}
+	var s := float(regle.get("laisse_apres_s", etape.get("nuit_dans_s", 0.0)))
+	return s + 20.0 if s > 0.0 else 0.0
+
 
 func _est_en_chemin(etape: Dictionary) -> bool:
 	return str(etape.get("script", "")).ends_with("/en_chemin.gd") or etape.has("en_chemin")
