@@ -37,6 +37,7 @@ var _coince_ici := Vector3.INF
 var _coince_a := 0.0
 var _coince := 0
 var _renonce_a := -100.0
+var _ciel_a := -100.0
 
 
 func _init(mains, vivres, arbre: SceneTree, heros: CharacterBody3D) -> void:
@@ -56,7 +57,10 @@ func jouer() -> bool:
 		abattus += 1
 		_cible = null
 	var contre := adversaires()
-	if _vivres.image(not contre.is_empty()):
+	if not _ciel().is_empty():
+		_ciel_a = _temps
+	# Sous le dragon on ne mange pas : le jeu refuse, et il attendait assis vingt secondes (046136).
+	if _vivres.image(not contre.is_empty() or sous_le_dragon()):
 		return true
 	_vivres.boire_si_il_faut()
 	if contre.is_empty() or _temps - _renonce_a < RENONCE_S:
@@ -116,6 +120,11 @@ func _sortir_de_sous_le_dragon() -> bool:
 	_mains.tourner_vers(_place)
 	_mains.aller_vers(_place)
 	return true
+
+
+## Vorndrak le chasse : une attaque annoncée il y a moins de douze secondes (un piqué toutes les dix).
+func sous_le_dragon() -> bool:
+	return _temps - _ciel_a < 12.0
 
 
 func _ciel() -> Array:

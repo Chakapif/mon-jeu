@@ -52,7 +52,7 @@ func jouer() -> void:
 		_mains.tourner_vers(pas)
 		_mains.aller_vers(pas)
 		return
-	_vivres.manger_si_il_faut(false, 0.85)
+	_vivres.manger_si_il_faut(defense.sous_le_dragon(), 0.85)
 
 
 func _qui_reste() -> Node3D:

@@ -12,8 +12,10 @@ extends RefCounted
 ##     ATTENTE_MAX_S au plus. Il ne s'éloigne jamais (à 26 m, ce serait « dos »).
 ## Les étapes « arene », « sabres » et « labyrinthe » (une porte de la cour, un autre monde, un
 ## duel, le retour) sont jouées par 12_le_visiteur/portes.gd.
-## « breche », « maison » et « nuit » : il va à la place et y reste en se battant (tenir.gd). La brèche
-## et le toit se laissent (un joueur peut ne rien bâtir) ; la nuit finit quand tous sont abattus.
+## « forge », « breche » et « maison » se prennent en chemin : il continue sa route, comme la fiche le
+## permet. Il passe la porte de l'étape suivante (portes.gd), ou parle à Mélusine au marché
+## (12_le_visiteur/parler.gd). S'il n'y arrive pas, il attend sur place que l'étape se laisse (tenir.gd).
+## « nuit » : il va à la place et y reste en se battant ; elle finit quand tous sont abattus.
 ## L'étape « cour » est un « aller » : le pilote de l'alpha la sait.
 ## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque temps de la scène (visiteur.gd, « temps »), le choix noté.
@@ -25,7 +27,10 @@ const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Tenir := preload("res://outils/pilote_combats/tenir.gd")
+const Parler := preload("res://outils/pilote_combats/12_le_visiteur/parler.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 const PLACES := ["breche", "maison", "nuit"]
+const EN_CHEMIN := ["forge", "breche"]
 const PLACE_MAX_S := 1000.0
 const PORTES := ["arene", "sabres", "labyrinthe"]
 const PORTE_MAX_S := 880.0
@@ -52,10 +57,11 @@ var _paru_a := -1.0
 var _vu := -1
 var _portes = null
 var _tenir = null
+var _parler = null
 
 
 func sait(cle: String) -> bool:
-	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES + PLACES
+	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES + PLACES + EN_CHEMIN
 
 
 ## Interface du pilote de l'alpha (outils/LISEZMOI.md). debut : à pied jusqu'à la cour s'il
@@ -76,12 +82,21 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_depart = _temps
 	_portes = null
 	_tenir = null
+	_parler = null
+	var suite: Dictionary = _etape["en_chemin"] if _etape.get("en_chemin") is Dictionary else {}
+	if _cle.get_slice("/", 1) in EN_CHEMIN and suite.has("porte"):
+		_noter("étape %s : laissée en chemin, il va à la porte suivante" % _cle)
+		_portes = Portes.new(MainsDesPortes.new(pilote), {"monde": suite["porte"]})
+		return true
 	if _cle.get_slice("/", 1) in PLACES:
 		var la: Array = _etape["lieu"]
 		var vivres := Vivres.new(_mains, pilote, _heros)
 		vivres.noter = noter
 		_tenir = Tenir.new(_mains, vivres, pilote, _heros, Vector3(float(la[0]), float(la[1]), float(la[2])))
 		_tenir.noms = "NuitAuToit"
+		if suite.has("parle"):
+			_parler = Parler.new(_mains, _tenir.defense, pilote, _heros, Recit.pnj_de(str(suite["parle"])))
+			return true
 		_noter("étape %s : il va à sa place, à %.0f m, et la tient" % [_cle, _a_plat(Vector3(float(la[0]), 0.0, float(la[2])))])
 		return true
 	if _cle.get_slice("/", 1) in PORTES:
@@ -102,6 +117,19 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 
 
 func image(pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _parler != null:
+		_temps += 1.0 / 60.0
+		if not _joueur_la(pilote):
+			return false
+		if _etape_passee(_cle):
+			if _parler.ferme():
+				return false
+			_parler.fermer()  # la conversation se ferme avant la suite
+		elif not _parler.jouer():
+			_noter("%s : il attend que l'étape se laisse" % _parler.echec)
+			_parler = null
+		_mains.appliquer(1.0 / 60.0)
+		return true
 	if _tenir != null:
 		_temps += 1.0 / 60.0
 		if _etape_passee(_cle) or _temps - _depart > PLACE_MAX_S or not _joueur_la(pilote):
@@ -115,6 +143,15 @@ func image(pilote: SceneTree, _etape: Dictionary) -> bool:
 			return false
 		if not _portes.jouer(1.0 / 60.0):
 			_echec = _portes.echec
+			if _cle.get_slice("/", 1) == "breche":  # elle se laisse aussi en restant là
+				_noter("%s : il attend sur place" % _echec)
+				_portes._mains.lacher_tout()
+				_portes = null
+				var la: Array = _etape["lieu"]
+				var vivres := Vivres.new(_mains, pilote, _heros)
+				vivres.noter = noter
+				_tenir = Tenir.new(_mains, vivres, pilote, _heros, Vector3(float(la[0]), float(la[1]), float(la[2])))
+				return true
 			return false
 		_portes._mains.livrer()
 		return true
