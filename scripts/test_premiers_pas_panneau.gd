@@ -57,10 +57,10 @@ func _lancer() -> void:
 		"la première ligne dit la vraie touche (%s)" % (premiere.text if premiere != null else "absente"))
 	# Un héros neuf a ses sorts de départ : aucune touche inconnue. Sans le sort sur la barre, la
 	# ligne dit quoi faire.
-	var inconnues := panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return "?" in l["texte"]).map(func(l: Dictionary) -> String: return l["texte"])
+	var inconnues: Array = panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return "?" in l["texte"]).map(func(l: Dictionary) -> String: return l["texte"])
 	_verifier(inconnues.is_empty(), "partie neuve : chaque ligne nomme sa touche %s" % [inconnues])
 	for carte: String in ["essai", "grand_siege"]:
-		var sans := PremiersPas.lignes_de(carte).map(func(l: Dictionary) -> String: return PremiersPas.texte_de(l, []))
+		var sans: Array = PremiersPas.lignes_de(carte).map(func(l: Dictionary) -> String: return PremiersPas.texte_de(l, []))
 		_verifier(sans.all(func(x: String) -> bool: return not "?" in x and not "{" in x), "%s, barre vide : ni « ? » ni accolade %s" % [carte, sans])
 	# Le joueur change sa touche : la ligne suit.
 	InputMap.action_erase_events("avancer")
