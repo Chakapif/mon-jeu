@@ -115,7 +115,7 @@ func _fermer_et_continuer(quand: String) -> void:
 	await _secondes(2.0)
 	_faites += 1
 	print("\n-- %s : %s --" % [quand, cle])
-	_verifier(_d().cle_de_l_etape().get_slice("/", 0) == cle.get_slice("/", 0) and _d().numero_etape() - rang in [0, 1],
+	_verifier(_d().cle_de_l_etape().get_slice("/", 0) == cle.get_slice("/", 0) and _jouees_entre(rang, _d().numero_etape()) in [0, 1],
 		"rouverte, la même quête, sans reculer (%s)" % _d().cle_de_l_etape())
 	var ici := _corps.global_position
 	_verifier(await _il_bouge(), "le héros bouge, en %s" % ici.snappedf(0.1))
@@ -133,6 +133,11 @@ func _fermer_et_continuer(quand: String) -> void:
 	if cle.begins_with("14_") or cle.begins_with("16_"):
 		var haut := await _monter_l_escalier()
 		_verifier(haut > 10.0, "l'escalier des îles se monte à pied : %.1f m" % haut)
+
+
+# Combien d'étapes de la quête, sans les retirées, du rang [param de] au rang [param a] ; -1 : il a reculé.
+func _jouees_entre(de: int, a: int) -> int:
+	return -1 if a < de else _d().quete_en_cours()["etapes"].slice(de, a).filter(func(e: Dictionary) -> bool: return not e.get("retiree", false)).size()
 
 
 func _il_bouge() -> bool:
