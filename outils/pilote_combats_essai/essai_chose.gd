@@ -24,7 +24,10 @@ func _jouer_l_histoire() -> void:
 	_cle_en_cours = voulue
 	if voulue == "10_les_dix_vagues/etal":
 		# Les vagues d'avant ont été sautées : la première partirait dans la seconde. La pause est celle du jeu.
-		var vagues := _noeud_au_script("histoire_acte2b/dix_vagues.gd")
+		var vagues: Node = null
+		for n: Node in root.find_children("*", "", true, false):
+			if n.get_script() != null and str(n.get_script().resource_path).ends_with("dix_vagues.gd"):
+				vagues = n
 		if vagues != null:
 			vagues._pause = float(vagues.reglages.get("pause_s", 90.0))
 			print("ESSAI CIBLÉ | pause entre deux vagues remise à %d s, comme en jeu" % vagues._pause)
@@ -35,6 +38,6 @@ func _jouer_l_histoire() -> void:
 	await _attendre(0.5)
 	var faite: bool = _choses().vraiment(voulue, etape)
 	var passe := str(der.memoire().valeur("passe:" + voulue, "faite"))
-	print("CHOSE | %s | %s | %d s, vie %d %%, laissée ou faite : « %s », étape suivante %s" % [voulue, "VERT" if faite else "ROUGE",
-		roundi(_temps - depuis), roundi(_part_de_vie() * 100), passe, der.cle_de_l_etape()])
+	print("CHOSE | %s | %s | %d s, vie %d %%, laissée ou faite : « %s », étape suivante %s, arme %s, héros en %s" % [voulue, "VERT" if faite else "ROUGE",
+		roundi(_temps - depuis), roundi(_part_de_vie() * 100), passe, der.cle_de_l_etape(), _personnage().equipement.obtenir("arme"), _arrondi(_joueur.global_position) if _heros_la() else "?"])
 	quit(0 if faite else 1)

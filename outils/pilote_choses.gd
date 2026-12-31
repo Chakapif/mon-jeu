@@ -43,7 +43,7 @@ func _init(pilote) -> void:
 
 
 ## Dans une partie, seulement celles dont l'essai court est vert ; les autres se laissent, comme avant.
-const PROUVEES := []
+const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visiteur/maison"]  # 047532
 
 
 func sait(cle: String) -> bool:
