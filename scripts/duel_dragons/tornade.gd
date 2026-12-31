@@ -45,7 +45,10 @@ var _colonne: Node3D
 var _poussiere: CPUParticles3D
 var _debris: CPUParticles3D
 var _pied: CPUParticles3D
+var _bord: CPUParticles3D
+var _repere: MeshInstance3D
 var _eclair: OmniLight3D
+var _lueurs: Array[MeshInstance3D] = []   # l'éclair vu dans la colonne
 var _avant_l_eclair := 3.0
 var _eclair_reste := 0.0
 var _hasard := RandomNumberGenerator.new()
@@ -59,10 +62,22 @@ func _ready() -> void:
 	add_child(_colonne)
 	_poussiere = _particules(int(reglages["poussiere"]), 6.0, 0.35, Color(reglages["couleur"]))
 	_colonne.add_child(_poussiere)
-	_debris = _particules(int(reglages["debris"]), 0.6, 1.0, Color(reglages["couleur"]).darkened(0.5), true)
+	_debris = _particules(int(reglages["debris"]), 0.6, 1.0, Color(reglages["pied_couleur"]).darkened(0.35), true)
 	_colonne.add_child(_debris)
+	# Le bord, plus clair : la lune l'accroche, elle se découpe sur le ciel de nuit.
+	_bord = _particules(int(reglages["bord"]), 7.0, 0.3, Color(reglages["bord_couleur"]), false, 1.0)
+	_colonne.add_child(_bord)
 	_pied = _particules_du_pied()
 	add_child(_pied)
+	_repere = _cercle_au_sol()
+	add_child(_repere)
+	for k in 3:
+		var lueur := MeshInstance3D.new()
+		lueur.mesh = _tache(float(reglages["eclair_m"]) * (1.0 - 0.25 * k) * 2.0, true)
+		lueur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lueur.visible = false
+		_colonne.add_child(lueur)
+		_lueurs.append(lueur)
 	_eclair = OmniLight3D.new()
 	_eclair.light_color = Color(0.72, 0.78, 1.0)
 	_eclair.omni_range = 30.0
@@ -109,6 +124,11 @@ func annoncer(ou: Vector3) -> void:
 	_montrer()
 
 
+## Un éclair tout de suite (photos).
+func eclairer() -> void:
+	_avant_l_eclair = 0.0
+
+
 func eteindre(pourquoi: String) -> void:
 	if etat == Etat.ETEINTE:
 		return
@@ -150,8 +170,13 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_colonne.rotate_y(TAU * float(reglages["tours_par_s"]) * delta)
+	# Le cercle au sol respire : ici, on est pris.
+	var cercle := _repere.material_override as StandardMaterial3D
+	cercle.albedo_color.a = (0.35 if etat == Etat.ANNONCE else 0.55) + 0.2 * sin(temps * 3.0)
 	if etat != Etat.VIVE:
 		_eclair.light_energy = 0.0
+		for lueur in _lueurs:
+			lueur.visible = false
 		return
 	_avant_l_eclair -= delta
 	if _avant_l_eclair <= 0.0:
@@ -159,9 +184,18 @@ func _process(delta: float) -> void:
 		_avant_l_eclair = _hasard.randf_range(float(entre[0]), float(entre[1]))
 		_eclair_reste = 0.25
 		_eclair.position = Vector3(0.0, _hasard.randf_range(20.0, float(reglages["hauteur_m"]) * 0.7), 0.0)
+		# Une lueur, et deux plus petites au-dessus et au-dessous : un éclair qui court dedans.
+		for k in _lueurs.size():
+			_lueurs[k].position = _eclair.position + Vector3(_hasard.randf_range(-1.5, 1.5),
+				(k - 1) * float(reglages["eclair_m"]) * 0.9, _hasard.randf_range(-1.5, 1.5))
 	_eclair_reste = maxf(_eclair_reste - delta, 0.0)
 	# Sourd : deux battements, jamais un flash plein.
-	_eclair.light_energy = 2.5 * absf(sin(_eclair_reste * 25.0)) if _eclair_reste > 0.0 else 0.0
+	var force := absf(sin(_eclair_reste * 25.0)) if _eclair_reste > 0.0 else 0.0
+	_eclair.light_energy = 2.5 * force
+	for lueur in _lueurs:
+		lueur.visible = force > 0.05
+		var matiere := (lueur.mesh as PrimitiveMesh).material as StandardMaterial3D
+		matiere.albedo_color.a = force
 
 
 # Mort, ou déjà emporté par autre chose (un courant, une scène) : non.
@@ -308,12 +342,14 @@ func _montrer() -> void:
 		return
 	_poussiere.emitting = etat == Etat.VIVE
 	_debris.emitting = etat == Etat.VIVE
+	_bord.emitting = etat == Etat.VIVE
 	_pied.emitting = etat != Etat.ETEINTE
+	_repere.visible = etat != Etat.ETEINTE
 
 
 # Une colonne de poussière sombre qui monte : des taches douces, tournées vers la caméra.
 # La colonne tourne (rotate_y), et ses particules avec elle (coordonnées locales).
-func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs := false) -> CPUParticles3D:
+func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs := false, au_bord := 0.0) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	var hauteur := float(reglages["hauteur_m"])
 	var montee := float(reglages["aspire_m_s"]) * 0.8
@@ -324,8 +360,8 @@ func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs 
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
 	p.emission_ring_height = 2.0
-	p.emission_ring_radius = float(reglages["rayon_m"]) * 0.8
-	p.emission_ring_inner_radius = float(reglages["rayon_m"]) * 0.3
+	p.emission_ring_radius = float(reglages["rayon_m"]) * (0.8 + 0.25 * au_bord)
+	p.emission_ring_inner_radius = float(reglages["rayon_m"]) * (0.3 + 0.55 * au_bord)
 	p.direction = Vector3.UP
 	p.spread = 4.0
 	p.gravity = Vector3.ZERO
@@ -355,7 +391,7 @@ func _particules(nombre: int, taille: float, alpha: float, couleur: Color, durs 
 # Au sol, avant et pendant : la poussière qui tourne au ras du sol.
 func _particules_du_pied() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 40
+	p.amount = 60
 	p.lifetime = 2.0
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -372,26 +408,51 @@ func _particules_du_pied() -> CPUParticles3D:
 	p.tangential_accel_max = 10.0
 	p.scale_amount_min = 2.0
 	p.scale_amount_max = 4.0
-	var couleur := Color(reglages["couleur"]).lightened(0.15)
+	var couleur := Color(reglages["pied_couleur"])
 	var fondu := Gradient.new()
 	fondu.set_color(0, Color(couleur, 0.0))
 	fondu.set_color(1, Color(couleur, 0.0))
-	fondu.add_point(0.3, Color(couleur, 0.4))
+	fondu.add_point(0.3, Color(couleur, 0.55))
 	p.color_ramp = fondu
 	p.mesh = _tache(3.0)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
 
-# Une tache de poussière : un carré tourné vers la caméra, au bord flou.
-func _tache(taille: float) -> QuadMesh:
+# Un cercle clair sur le sol, au bord de la colonne : passé dedans, on est pris.
+func _cercle_au_sol() -> MeshInstance3D:
+	var anneau := TorusMesh.new()
+	var rayon := float(reglages["rayon_m"])
+	anneau.inner_radius = rayon - 0.35
+	anneau.outer_radius = rayon
+	anneau.rings = 32
+	anneau.ring_segments = 6
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.albedo_color = Color(Color(reglages["pied_couleur"]).lightened(0.2), 0.55)
+	var cercle := MeshInstance3D.new()
+	cercle.mesh = anneau
+	cercle.material_override = matiere
+	cercle.scale = Vector3(1.0, 0.15, 1.0)
+	cercle.position = Vector3.UP * 0.1
+	cercle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return cercle
+
+
+# Une tache de poussière : un carré tourné vers la caméra, au bord flou. [param lumiere] :
+# une lueur d'éclair, qui s'ajoute à ce qui est derrière.
+func _tache(taille: float, lumiere := false) -> QuadMesh:
 	var carre := QuadMesh.new()
 	carre.size = Vector2.ONE * taille * 0.5
 	var matiere := StandardMaterial3D.new()
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED if lumiere else BaseMaterial3D.BILLBOARD_PARTICLES
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if lumiere:
+		matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		matiere.albedo_color = Color(Color(reglages["eclair_couleur"]), 0.0)
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.vertex_color_use_as_albedo = true
+	matiere.vertex_color_use_as_albedo = not lumiere
 	matiere.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var doux := GradientTexture2D.new()
 	doux.fill = GradientTexture2D.FILL_RADIAL
@@ -412,6 +473,6 @@ func _morceau() -> BoxMesh:
 	pierre.size = Vector3(0.5, 0.3, 0.4)
 	var matiere := StandardMaterial3D.new()
 	matiere.vertex_color_use_as_albedo = true
-	matiere.roughness = 1.0
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED   # visibles la nuit aussi
 	pierre.material = matiere
 	return pierre

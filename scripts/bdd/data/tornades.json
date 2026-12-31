@@ -7,7 +7,7 @@
 	"ecart_min_m": 30.0,
 	"_colonne": "« rayon_m » : on y est pris en planant. « hauteur_m » : au-dessus de son pied, bien plus haut que Vorndrak. « aspire_m_s » : la montée ; « tours_par_s » : on tourne autour de l'axe, à « rayon_porte_m » de lui. « sortie_m_s » : une touche de course tenue l'en écarte, d'autant par seconde, passé « prise_s » dedans ; passé le bord, on repart en planant (« elan »). « reprend_apres_s » : la même ne reprend pas tout de suite celui qu'elle vient de lâcher.",
 	"rayon_m": 5.0,
-	"hauteur_m": 150.0,
+	"hauteur_m": 200.0,
 	"aspire_m_s": 18.0,
 	"tours_par_s": 0.45,
 	"rayon_porte_m": 2.5,
@@ -37,9 +37,14 @@
 		"elan": {"hauteur_saut": 24.0, "duree_combat": 0.3},
 		"reprend_apres_s": 2.0
 	},
-	"_vue": "Ce qu'on voit : de la poussière sombre qui monte en tournant, des débris, des éclairs sourds dans la colonne. « poussiere » et « debris » : nombre de particules ; « eclair_s » : un éclair, au hasard entre les deux.",
-	"poussiere": 150,
-	"debris": 24,
-	"couleur": "3a3631",
-	"eclair_s": [2.5, 6.0]
+	"_vue": "Ce qu'on voit, la nuit aussi : de la poussière grise qui monte en tournant, un bord plus clair que la lune accroche (« bord », « bord_couleur »), des débris, de la poussière claire et un cercle au sol, là où l'on est pris (« pied_couleur »), des éclairs sourds dans la colonne (« eclair_couleur », lueurs de « eclair_m »). « poussiere », « debris », « bord » : nombre de particules ; « eclair_s » : un éclair, au hasard entre les deux.",
+	"poussiere": 200,
+	"debris": 30,
+	"bord": 90,
+	"couleur": "6e675c",
+	"bord_couleur": "aeb4c2",
+	"pied_couleur": "b5a68c",
+	"eclair_couleur": "b8c8ff",
+	"eclair_m": 14.0,
+	"eclair_s": [2.0, 5.0]
 }
