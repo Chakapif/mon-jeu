@@ -13,6 +13,8 @@
 	"elephants_guerre": false,
 	"donjon_ouvert": false,
 	"chateau_nord": false,
+	"muraille": false,
+	"pays_du_nord": false,
 	"murs_cassables": false,
 	"tour_ouverte": false,
 	"ciel_spatial": false,

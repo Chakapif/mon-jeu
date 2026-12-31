@@ -500,6 +500,7 @@ func suivre(corps: CharacterBody3D) -> void:
 	if abri != null:
 		abri.proteger("carte ouverte")
 	if _position_relue != null:
+		get_tree().call_group("pays_voisins", "etre_pret", _position_relue)  # enregistrée là-bas
 		# Une image physique : le décor doit exister pour juger la position.
 		await get_tree().physics_frame
 		if _batiment_deplace:
