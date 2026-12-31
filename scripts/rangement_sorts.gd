@@ -243,6 +243,8 @@ static func lire(lus) -> Array:
 static func _refus(joueur: Node) -> String:
 	if not Catalogue.systeme_actif("arbre_talents"):
 		return "Ta barre ne se range pas ainsi sur cette carte."
+	if _sorts(joueur).est_pretee():  # la barre montrée n'est pas la sienne
+		return "Ta barre est prêtée : reviens d'abord à ton héros."
 	return "" if joueur.personnage.est_vivant() else "Attends que ton héros revienne."
 
 
@@ -251,7 +253,7 @@ static func _sorts(joueur: Node) -> CarnetSorts:
 
 
 static func _etat_de_la_barre(joueur: Node) -> Dictionary:
-	return {"barre": _sorts(joueur).obtenir_barre(), "dehors": _sorts(joueur).obtenir_hors_barre()}
+	return {"barre": _sorts(joueur).barre_a_lui(), "dehors": _sorts(joueur).obtenir_hors_barre()}
 
 
 # De quoi défaire : la barre d'avant (lue avant tout changement) et les points mis.

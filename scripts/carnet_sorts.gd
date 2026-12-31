@@ -25,6 +25,10 @@ var _barre: Array = ["", "", "", ""]
 ## Les sorts connus que le joueur a sortis de la barre : aucun ne reprend une case tout seul.
 var _hors_barre: Array = []
 
+## La dernière vraie barre qui n'était pas vide, gardée dans la partie : de quoi la remettre
+## si elle se retrouve vide ou trouée (reparer()).
+var _bonne: Array = []
+
 ## La barre prêtée par une façon de jouer (facons_de_jouer.gd) : elle se montre et se lance
 ## à la place de la vraie, qui ne bouge pas. Jamais sauvegardée.
 signal pret_perdu
@@ -35,6 +39,8 @@ var _sorts_pretes: Dictionary = {}
 ## Montre [param cases] à la place de la barre ("" : case vide). La vraie barre et les sorts
 ## connus restent tels quels, et ce sont eux que la sauvegarde garde.
 func preter(cases: Array) -> void:
+	# Un prêt sur un prêt remplace la barre montrée ; la vraie, elle, ne bouge jamais.
+	_noter("barre prêtée : %s (la sienne : %s)" % [_en_texte(cases), _en_texte(_barre)])
 	_pretee = cases.duplicate()
 	_sorts_pretes.clear()
 	for id_sort: String in cases:
@@ -48,9 +54,22 @@ func preter(cases: Array) -> void:
 func rendre() -> void:
 	if _pretee == null:
 		return
+	_noter("barre rendue : %s" % _en_texte(_barre))
 	_pretee = null
 	_sorts_pretes.clear()
 	change.emit()
+
+
+static func _en_texte(cases: Array) -> String:
+	return ", ".join(cases.map(func(id_sort) -> String: return str(id_sort) if str(id_sort) != "" else "—"))
+
+
+# Au journal (debug_log.gd), pour le seul carnet du héros.
+func _noter(texte: String) -> void:
+	var arbre := Engine.get_main_loop() as SceneTree
+	var joueur: Node = arbre.root.get_node_or_null("Joueur") if arbre != null else null
+	if joueur != null and joueur.get("personnage") != null and joueur.personnage.sorts == self:
+		arbre.root.get_node("Debug").noter("sorts", texte)
 
 
 func est_pretee() -> bool:
@@ -183,6 +202,9 @@ func obtenir_hors_barre() -> Array:
 ## Remet la barre [param cases] ("" : case vide). Un sort qu'on ne connaît plus laisse sa case
 ## vide. [param dehors] : ceux qui n'y reviennent pas tout seuls ; null : tous les autres.
 func ranger(cases: Array, dehors = null) -> void:
+	if est_pretee():  # la barre montrée est prêtée : la vraie ne se range pas sur elle
+		push_warning("carnet_sorts.gd : barre prêtée, la vraie n'est pas rangée")
+		return
 	for i in _barre.size():
 		var id_sort := str(cases[i]) if i < cases.size() else ""
 		_barre[i] = id_sort if a_appris(id_sort) and cases.find(id_sort) == i else ""
@@ -235,7 +257,50 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if not _hors_barre.is_empty():
 		donnees["hors_barre"] = _hors_barre.duplicate()
+	if _barre.any(func(id_sort: String) -> bool: return id_sort != ""):
+		_bonne = _barre.duplicate()
+	if not _bonne.is_empty():
+		donnees["bonne_barre"] = _bonne.duplicate()
 	return donnees
+
+
+## La barre vide ou trouée alors que des sorts sont appris : chaque case vide reprend le sort
+## qu'elle avait dans la dernière bonne barre (sinon dans [param modele]), même case, s'il est
+## encore appris. Une case remplie ne bouge pas. Si quelque chose est remis ou si elle était
+## toute vide, plus aucun sort n'est tenu « sorti » : les autres reprendront les cases libres
+## (combler(), ou l'arbre de talents). Renvoie les sorts remis.
+func reparer(modele: Array = []) -> Array:
+	if est_pretee() or _sorts_connus.is_empty():
+		return []
+	var vide := _barre.all(func(id_sort: String) -> bool: return id_sort == "")
+	var reference: Array = _bonne if not _bonne.is_empty() else modele
+	var remis: Array = []
+	for i in mini(reference.size(), _barre.size()):
+		var id_sort := str(reference[i])
+		if _barre[i] == "" and a_appris(id_sort) and not id_sort in _barre:
+			_barre[i] = id_sort
+			remis.append(id_sort)
+	if vide or not remis.is_empty():
+		_hors_barre.clear()
+	if not remis.is_empty():
+		change.emit()
+	return remis
+
+
+## Les sorts appris hors de la barre, et que le joueur n'en a pas sortis, dans les cases libres.
+## Renvoie ceux qui y sont entrés.
+func combler() -> Array:
+	var entres: Array = []
+	for id_sort: String in _sorts_connus.keys():
+		var case := _barre.find("")
+		if case < 0 or est_pretee():
+			break
+		if not id_sort in _barre and not id_sort in _hors_barre:
+			_barre[case] = id_sort
+			entres.append(id_sort)
+	if not entres.is_empty():
+		change.emit()
+	return entres
 
 
 ## Remplace le contenu actuel par celui lu dans [param donnees]. Un identifiant
@@ -260,6 +325,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(barre_brute) == TYPE_ARRAY:
 		for i in range(mini(barre_brute.size(), _barre.size())):
 			placer_dans_barre(i, String(barre_brute[i]))
+	var bonne = donnees.get("bonne_barre")
+	_bonne = bonne.map(func(id_sort) -> String: return str(id_sort)) if bonne is Array else []
 	_hors_barre.clear()
 	var ecartes = donnees.get("hors_barre")
 	for id_sort in ecartes if ecartes is Array else []:
