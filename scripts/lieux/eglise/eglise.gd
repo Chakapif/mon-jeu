@@ -111,7 +111,9 @@ func _encore_sur_la_carte() -> bool:
 func _poser_la_coque() -> void:
 	var f: Dictionary = fiche["coque"]
 	var place := Transform3D(Basis(Vector3.UP, deg_to_rad(f["tour_deg"])), _vecteur(f["place_m"]))
-	if ResourceLoader.exists(f["modele"]):
+	if not ResourceLoader.exists(f["modele"]) or (load(f["modele"]) as PackedScene) == null:
+		noter("coque : %s ne s'ouvre pas (absent ou pas importé), l'église se pose sans elle" % f["modele"])
+	else:
 		var image := (load(f["modele"]) as PackedScene).instantiate() as Node3D
 		image.name = "Coque"
 		image.transform = place
@@ -120,7 +122,9 @@ func _poser_la_coque() -> void:
 			otes += _oter_le_pied(maille, place * _dans(image, maille), float(f.get("pied_sous_m", -INF)))
 		add_child(image)
 		noter("coque : %d triangles du pied ôtés de l'image (ce qui restait du socle, au ras du sol)" % otes)
-	if ResourceLoader.exists(f["choc"]):
+	if not ResourceLoader.exists(f["choc"]) or (load(f["choc"]) as PackedScene) == null:
+		noter("coque : %s ne s'ouvre pas (absent ou pas importé), sa forme n'arrête rien" % f["choc"])
+	else:
 		var modele := (load(f["choc"]) as PackedScene).instantiate() as Node3D
 		var corps := StaticBody3D.new()
 		corps.name = "CoqueChoc"

@@ -181,10 +181,55 @@ nettoyer_copie() {
       override.cfg) continue ;;
       *.uid|*.import) ! grep -zqxF -- "${f%.*}" "$voulus" || continue ;;
     esac
+    # Une image que l'import a sortie d'un .glb (eglise.glb -> eglise_<image>.jpg) reste
+    # tant que son .glb est la : l'import ne la referait pas, le .glb n'ayant pas change.
+    image_sortie_gardee "$f" "$voulus" && continue
     rm -f -- "$JEU/$f"
   done < <(LC_ALL=C comm -z -23 <(cd "$JEU" && find . -path ./.godot -prune -o ! -type d -printf '%P\0' | LC_ALL=C sort -z) "$voulus")
   find "$JEU" -mindepth 1 -depth -type d -empty ! -path "$JEU/.godot*" -delete
   rm -f "$voulus"
+}
+
+# Vrai si $1 (chemin dans la copie, ou son .import) est une image sortie d'un .glb ou
+# d'un .gltf du commit ($2 : sa liste) : dossier/<nom>_<image>.<ext> a cote de dossier/<nom>.glb.
+image_sortie_gardee() {
+  local f="${1%.import}" dossier base nom
+  case "$f" in *.png|*.jpg|*.jpeg|*.webp) ;; *) return 1 ;; esac
+  dossier="$(dirname -- "$f")"; base="$(basename -- "$f")"
+  [[ "$dossier" == . ]] && dossier="" || dossier="$dossier/"
+  nom="${base%_*}"
+  while [[ "$nom" != "$base" && -n "$nom" ]]; do
+    grep -zqxF -- "$dossier$nom.glb" "$2" && return 0
+    grep -zqxF -- "$dossier$nom.gltf" "$2" && return 0
+    base="$nom"; nom="${nom%_*}"
+  done
+  return 1
+}
+
+# Les images qu'un modele importe attend (chemins res:// lus dans son .scn de .godot/imported)
+# et qui manquent dans la copie : une ligne "modele<TAB>image" chacune.
+images_attendues_manquantes() {
+  local scn img
+  for scn in "$JEU"/.godot/imported/*.glb-*.scn "$JEU"/.godot/imported/*.gltf-*.scn; do
+    [[ -f "$scn" ]] || continue
+    { grep -a -o -E 'res://[^"[:cntrl:]]+\.(png|jpg|jpeg|webp)' "$scn" || true; } | sort -u | while IFS= read -r img; do
+      [[ -e "$JEU/${img#res://}" ]] || printf '%s\t%s\n' "$(basename -- "$scn")" "${img#res://}"
+    done
+  done
+  return 0
+}
+
+# Avant l'import : un modele dont une image sortie manque est reimporte (ses fichiers de
+# .godot/imported otes, son .import garde : meme uid). Repare une copie deja abimee.
+reimporter_les_modeles_sans_images() {
+  local manque modele
+  manque="$(images_attendues_manquantes)"
+  [[ -n "$manque" ]] || return 0
+  printf '%s\n' "$manque" | cut -f1 | sort -u | while IFS= read -r modele; do
+    echo "[windows] reimport de ${modele%-*} : une image sortie manque"
+    rm -f -- "$JEU/.godot/imported/${modele%.scn}".*
+  done
+  rm -f "$BASE/.commit-importe"
 }
 
 # --- 1. copie du jeu depuis main ou --branche (ce qui change) --------
@@ -237,12 +282,47 @@ else
 fi
 
 # --- 2. import --------------------------------------------------------
+# Seulement quand il y a un import a faire : ce controle lit tous les modeles importes.
+[[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" == "$NOUVEAU" ]] || reimporter_les_modeles_sans_images
 if [[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" != "$NOUVEAU" ]]; then
   echo "[windows] import (sans fenetre)..."
   if ! (cd "$JEU" && "$CONSOLE" --headless --path . --import </dev/null >"$BASE/import.log" 2>&1); then
     echo "ERREUR : import echoue, voir $BASE/import.log" >&2
     exit 1
   fi
+  # Controle rapide, sans fenetre ni carte : aucune image attendue par un modele ne manque.
+  MANQUE="$(images_attendues_manquantes)"
+  if [[ -n "$MANQUE" ]]; then
+    echo "ERREUR : apres l'import, des images attendues par des modeles manquent :" >&2
+    printf '%s\n' "$MANQUE" | sed 's/^/  /' >&2
+    exit 1
+  fi
+  # Puis tous les modeles, scenes et matieres : un seul qui ne se charge pas, et rien n'est pret.
+  echo "[windows] controle des modeles (sans fenetre)..."
+  debut_controle=$SECONDS
+  # Une version d'avant ce controle n'a pas le script : il est prete, puis repris.
+  PRETE=0; CONTROLE="$JEU/outils/verifier_modeles.gd"
+  if [[ ! -f "$CONTROLE" ]]; then
+    mkdir -p "$JEU/outils"
+    cp -- "$PROJET/outils/verifier_modeles.gd" "$CONTROLE" ||
+      { echo "ERREUR : script de controle introuvable, rien n'est pret" >&2; exit 1; }
+    PRETE=1
+  fi
+  # Donnees a part : le controle demarre les scripts du jeu, il ne doit pas voir la vraie sauvegarde.
+  mkdir -p "$BASE/controle-donnees"
+  controle_ok=1
+  (cd "$JEU" && APPDATA="$(wslpath -w "$BASE/controle-donnees")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" \
+    nice -n 19 timeout --kill-after=10 360 "$CONSOLE" --headless --path . -s res://outils/verifier_modeles.gd \
+    -- --limite=300 </dev/null >"$BASE/modeles.log" 2>&1) || controle_ok=0
+  [[ "$PRETE" -eq 0 ]] || rm -f -- "$CONTROLE" "$CONTROLE.uid"
+  # Le code de sortie ne suffit pas : le compte doit avoir ete ecrit, avec zero erreur.
+  grep -qE '^MODELES : [1-9][0-9]* fichiers, 0 en erreur' "$BASE/modeles.log" || controle_ok=0
+  if [[ "$controle_ok" -ne 1 ]]; then
+    echo "ERREUR : des modeles ne se chargent pas (ou controle trop long), rien n'est pret :" >&2
+    grep -E '^(MODELE CASSE|MODELES) ' "$BASE/modeles.log" | sed 's/^/  /' >&2 || tail -n 20 "$BASE/modeles.log" >&2
+    exit 1
+  fi
+  echo "[windows] $(grep -E '^MODELES ' "$BASE/modeles.log" | tail -n 1) (controle : $((SECONDS - debut_controle)) s)"
   echo "$NOUVEAU" > "$BASE/.commit-importe"
 fi
 
