@@ -26,9 +26,6 @@ FORMES = {
 	"tronc_b": ("dead_tree_trunk_02", None, 300, "long", "tronc_fin", 1.6, 512, 0),
 	"branches_a": ("dry_branches_medium_01", [0], 250, "long", "tronc_fin", 1.2, 512, 0),
 	"branches_b": ("dry_branches_medium_01", [1], 250, "long", "tronc_fin", 1.2, 512, 0),
-	"fougere_a": ("fern_02", [0], 500, "haut", "buisson_nu", 0.7, 512, 0),
-	"fougere_b": ("fern_02", [1], 500, "haut", "buisson_nu", 0.6, 512, 0),
-	"fougere_c": ("fern_02", [2], 500, "haut", "buisson_nu", 0.8, 512, 0),
 	"ortie_a": ("nettle_plant", [0], 500, "haut", "buisson_nu", 0.7, 512, 0),
 	"ortie_b": ("nettle_plant", [3], 500, "haut", "buisson_nu", 0.6, 512, 0),
 	"herbe_folle_a": ("weed_plant_02", [0], 400, "haut", "buisson_nu", 0.6, 512, 0),
@@ -36,7 +33,7 @@ FORMES = {
 
 
 def image_de(nom):
-	"""Les formes tirées d'un même modèle partagent son image : « fougere_a » et « fougere_b » -> « fougere »."""
+	"""Les formes tirées d'un même modèle partagent son image : « ortie_a » et « ortie_b » -> « ortie »."""
 	slug = FORMES[nom][0]
 	soeurs = [n for n in FORMES if FORMES[n][0] == slug]
 	return nom.rsplit("_", 1)[0] if len(soeurs) > 1 else nom

@@ -56,7 +56,7 @@ func _lancer() -> void:
 				vues[p[0]] = int(vues.get(p[0], 0)) + 1
 		_verifier(vues.size() >= 3 or vues.values().reduce(func(a: int, b: int) -> int: return a + b, 0) < 3,
 			"dans la zone, %s : %s" % [famille[0], vues])
-	var feuillus := posees.filter(func(p: Array) -> bool: return p[2] and p[0] in ["ile_a", "ile_b", "ile_c", "jeune_a"])
+	var feuillus := posees.filter(func(p: Array) -> bool: return p[2] and p[0] in ["ile_a", "ile_c", "jeune_a"])
 	_verifier(feuillus.size() > 0, "dans la zone, %d feuillus parmi les arbres" % feuillus.size())
 	var mal := []
 	for modele: String in nature.groupes:
