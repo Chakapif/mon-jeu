@@ -16,7 +16,7 @@ extends "res://outils/pilote_combats/commun.gd"
 const AU_LARGE_M := 9.0      # le cercle où il tourne autour du phare, loin de la rampe basse
 const DEVANT_RAD := 0.55     # sur la rampe : où il vise, en avant sur l'hélice
 const MENACE_M := 6.0
-const RIPOSTE_M := 30.0
+const RIPOSTE_M := 40.0
 const TOUCHE_S := 3.0
 
 var _phare: Node3D
@@ -172,20 +172,28 @@ func _angle_au_cap(p, vers: Vector3) -> float:
 	return devant.angle_to(Vector3(vers.x, 0.0, vers.z).normalized())
 
 
-## Qui l'a touché il y a peu, ou s'approche : il le combat (sur la rampe, sans marcher vers lui).
-func _se_defendre(p, sur_la_rampe: bool) -> bool:
-	if vivant(cible) and distance(p, cible) < RIPOSTE_M and not sans_effet(p):
-		rester = sur_la_rampe
+## Qui l'a touché il y a peu, ou s'approche : il le combat. Au pied et bas sur la rampe (moins
+## de HAUT_M), il marche vers lui (les arbalétriers de la grève tirent de plus loin que son
+## arbalète) ; plus haut, il ne bouge pas et ne vise que ce qui est à sa portée : un pas de
+## travers, c'est la chute, et en haut l'étape est faite.
+const HAUT_M := 3.0
+
+
+func _se_defendre(p, _sur_la_rampe: bool) -> bool:
+	var haut := _ici(p).y > HAUT_M
+	var touche: bool = p._temps - _touche_a < TOUCHE_S
+	if vivant(cible) and distance(p, cible) < RIPOSTE_M and not (haut and distance(p, cible) > portee(p)) and not sans_effet(p):
+		rester = haut
 		frapper(p)
 		return true
 	var lui: Node3D = ennemi_menacant(p, MENACE_M)
-	if lui == null and p._temps - _touche_a < TOUCHE_S:
-		lui = ennemi_menacant(p, RIPOSTE_M, true)
+	if lui == null and touche:
+		lui = ennemi_menacant(p, portee(p) if haut else RIPOSTE_M)
 	if lui == null:
 		return false
 	lacher(p)
-	rester = sur_la_rampe
-	viser(p, lui, "sur le chemin du sommet, il %s" % ("le touche" if p._temps - _touche_a < TOUCHE_S else "approche"))
+	rester = haut
+	viser(p, lui, "sur le chemin du sommet, il %s" % ("le touche" if touche else "approche"))
 	_dit = ""
 	frapper(p)
 	return true
