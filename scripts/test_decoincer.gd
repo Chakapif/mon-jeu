@@ -261,7 +261,7 @@ func _rouvert_deja_coince(barrage: String) -> void:
 		porte.name = "PorteDEssai"
 		blocs.append(porte)
 	var filet := _joueur.get_node("Decoincer")
-	filet.set("_chemin", [] as Array[Vector3])
+	filet.set("_chemin", [ici + Vector3(0.0, 0.0, 9.0)] as Array[Vector3])  # un pas, mais loin d'ici
 	filet.set("_immobile", 0.0)
 	_lignes.clear()
 	Input.action_press("avancer")

@@ -9,7 +9,8 @@ extends Node
 ## Sur place ne veut pas dire immobile : pris sous une forme trop basse (la rampe du phare, 31/12),
 ## le moteur le fait glisser d'un centimètre par seconde. Et on essaie en tapotant : le temps où il
 ## demande s'ajoute, tant qu'il n'a pas quitté l'endroit.
-## Une seule exception au chemin : il n'en a pas (la partie rouverte alors qu'il était déjà coincé).
+## Une seule exception au chemin : il n'en a pas par ici (la partie rouverte alors qu'il était déjà
+## coincé, ou posé là par le jeu).
 ## Alors la place libre la plus proche, au même niveau, où une boule de « boule_m » va tout droit
 ## depuis lui, aux pieds, à la taille et à la tête : ni mur, ni porte, ni barreaux de herse entre eux.
 ## Et jamais une place qu'il ne voit pas d'où il est (pieds, taille, tête) : une porte ou une
@@ -120,11 +121,11 @@ func _remettre(ici: Vector3) -> void:
 			_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
 				float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
 			return
-	if not _a_un_chemin(ici):
+	if essayees == 0:  # aucun pas à lui par ici : il n'y est pas venu à pied
 		var place := _place_a_cote(ici)
 		if place != Vector3.INF:
 			_poser(place, LEVES_M[0])
-			_noter("coincé %.0f s en %s, contre %s, sans chemin gardé (partie rouverte là) : remis %.1f m à côté, en %s" % [
+			_noter("coincé %.0f s en %s, contre %s, sans chemin gardé par ici : remis %.1f m à côté, en %s" % [
 				float(reglages["coince_s"]), _ou(ici), formes, place.distance_to(ici), _ou(place)])
 			return
 	_noter("coincé %.0f s en %s, contre %s : aucune place libre de son chemin à moins de %.0f m (%d retenues, %d essayées%s)" % [
@@ -136,11 +137,6 @@ func _poser(place: Vector3, leve: float) -> void:
 	_heros.velocity = Vector3.ZERO
 	_heros.global_position = place + Vector3.UP * leve
 	_heros.reset_physics_interpolation()
-
-
-# A-t-il marché depuis que la carte est ouverte ? Coincé dès l'ouverture, il n'a que l'endroit même.
-func _a_un_chemin(ici: Vector3) -> bool:
-	return _chemin.any(func(place: Vector3) -> bool: return place.distance_to(ici) >= float(reglages["ecart_m"]))
 
 
 # Sans chemin : autour de lui, du plus près au plus loin, au même niveau. Vector3.INF si rien.
