@@ -133,7 +133,11 @@ func _marcher(but: Vector3, pres: float, delta: float) -> bool:
 	var pas := but
 	var carte: Node = Navigation.pour(_joueur)
 	if carte != null and carte.est_prete():
-		for point: Vector3 in carte.chemin(ici, but):
+		var route: Array = Array(carte.chemin(ici, but))
+		# La carte des chemins d'un autre monde (celle qu'il a quittée) mène ailleurs : tout droit.
+		if route.is_empty() or (route[-1] as Vector3).distance_to(but) > 4.0 or (route[0] as Vector3).distance_to(ici) > 4.0:
+			route = []
+		for point: Vector3 in route:
 			if Vector2(point.x - ici.x, point.z - ici.z).length() > 0.9:
 				pas = point
 				break
