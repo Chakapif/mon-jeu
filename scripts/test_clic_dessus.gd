@@ -240,7 +240,13 @@ func _les_autres_personnages() -> void:
 		# Le corps tombé à côté de lui se fouille aussi, en cliquant dessus.
 		await _poser_a(pnj.global_position + devant * 2.5)
 		_tourner_vers(pnj.global_position)
-		_poser_le_corps(pnj.global_position + pnj.modele_racine.global_basis.x.normalized() * 1.5 + devant * 0.5)
+		# Du côté où rien ne le cache : un mannequin de Roland, d'un côté, est devant lui à l'écran,
+		# et le clic est alors pour le mannequin, comme pour le joueur.
+		for cote: float in [1.0, -1.0]:
+			_poser_le_corps(pnj.global_position + pnj.modele_racine.global_basis.x.normalized() * 1.5 * cote + devant * 0.5)
+			if _butin._ciblage == null or _butin._ciblage.ennemi_sous(
+					_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4)) == null:
+				break
 		await _attendre(0.4)
 		_effacer_textes()
 		cliques.clear()
