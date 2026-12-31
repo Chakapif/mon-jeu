@@ -26,10 +26,13 @@ const ChateauFrappe := preload("res://scripts/chateau_frappe.gd")
 const Signes := preload("res://scripts/signes_de_vague.gd")
 const EtalsPilles := preload("res://scripts/etals_pilles.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Naissance := preload("res://scripts/naissance_ennemis.gd")
 const ID := "vagues"
 const HAUT_M := 60.0       # plus haut que tout relief, pour chercher le sol
 const VEILLE_S := 0.5
 const ETALEMENT_M := 6.0   # autour de leur point d'arrivée
+const ESSAIS_DE_PLACE := 12
+const MARCHE_M := 1.5      # plus haut ou plus bas qu'elle : un mur, pas le sol
 const SERRE_M := 1.6       # entre deux ennemis devant le même mur
 
 var reglages: Dictionary
@@ -237,14 +240,36 @@ func _entrer_en_scene() -> void:
 	presente = true
 	_repart = bool(_garde["repart"])
 	var ici := _ou_elle_est()
+	var refusees := 0
 	for fiche: Dictionary in _garde["fiches"]:
 		if not fiche.has("lieu"):
-			var ecart: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, _horloge.tirage.randf() * TAU) * _horloge.tirage.randf_range(1.0, ETALEMENT_M)
-			fiche["lieu"] = _au_sol(ici + ecart)
+			var place := _place_autour(ici)
+			fiche["lieu"] = place[0]
+			refusees += place[1]
+	if refusees > 0:
+		_noter("autour de %s, %d places refusées (dans l'enceinte, sur un mur ou derrière)" % [ici.snappedf(0.1), refusees])
 	_vagues.venir(numero(), _garde["fiches"], not _garde["commencee"])
 	_garde["commencee"] = true
 	_veille = 0.0
 	set_physics_process(true)
+
+
+# Une place tirée autour de [param ici], là où elle est : jamais dans l'enceinte, ni sur un
+# mur ou une tour (le premier sol qu'on trouve d'en haut), ni de l'autre côté d'un mur (rien
+# entre elle et ici, comme vagues.gd pour les siens). Arrivée devant une porte de côté, un
+# tirage sur trois tombait sinon dans la cour ou sur le chemin de ronde, d'où il descend dans
+# la cour sans passer de porte. [place, nombre de tirages refusés] ; aucun bon : à sa place.
+func _place_autour(ici: Vector3) -> Array:
+	var espace := get_world_3d().direct_space_state
+	for essai in ESSAIS_DE_PLACE:
+		var ecart: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, _horloge.tirage.randf() * TAU) * _horloge.tirage.randf_range(1.0, ETALEMENT_M)
+		var place := _au_sol(ici + ecart)
+		var point := _en_vecteur(place)
+		if Naissance.dans_l_enceinte(point) or absf(point.y - ici.y) > MARCHE_M:
+			continue
+		if espace.intersect_ray(PhysicsRayQueryParameters3D.create(ici + Vector3.UP, point + Vector3.UP, 1)).is_empty():
+			return [place, essai]
+	return [_au_sol(ici), ESSAIS_DE_PLACE]
 
 
 # Le héros s'est éloigné : elle continue sans lui.
