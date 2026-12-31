@@ -2187,8 +2187,38 @@ func _attendre_le_retour_de_la_gorge() -> void:
 		await _prendre_la_nouvelle_carte()
 
 
+## Près du but aussi, par la carte des chemins : sous 15 m, _aller_vers va tout droit. Sur la rampe de la
+## cour haute, le coffre est à 9 m, derrière le bord : il redescendait et poussait contre le flanc (048924).
+func _longer_les_chemins(cible: Node3D, distance: float, limite: float) -> bool:
+	var depuis := _temps
+	var marque := Node3D.new()
+	current_scene.add_child(marque)
+	var dit := false
+	while is_instance_valid(cible) and is_instance_valid(marque) and _heros_la() and not _fini_sur_mort and _temps - depuis < limite:
+		var ici := _joueur.global_position
+		if _distance(cible) <= distance and absf(cible.global_position.y - ici.y) < 2.0:
+			break
+		var pas := cible.global_position
+		for nav: Node in get_nodes_in_group("navigations_ennemis"):
+			if nav.name != "NavigationEnnemis" or not nav.has_method("au_plus_pres"):
+				continue
+			var route: PackedVector3Array = nav.chemin(ici, nav.au_plus_pres(cible.global_position))
+			if not dit:
+				dit = true
+				_noter("vers %s par les chemins : %d points, %s" % [cible.name, route.size(), ", ".join(Array(route).slice(0, 8).map(func(v: Vector3) -> String: return str(_arrondi(v))))])
+			for point in route:
+				if Vector2(point.x - ici.x, point.z - ici.z).length() > 1.2:
+					pas = point
+					break
+		marque.global_position = pas
+		await _aller_vers(marque, 0.8, 2.0, true)
+	if is_instance_valid(marque):  # partie avec l'ancienne carte
+		marque.queue_free()
+	return is_instance_valid(cible) and _heros_la() and _distance(cible) <= distance
+
+
 func _vider_le_coffre_de_l_aube(coffre: Node3D) -> void:
-	await _aller_vers(coffre, 2.0, 60.0)
+	await _longer_les_chemins(coffre, 2.0, 90.0)
 	for fois in 4:
 		if _fini_sur_mort or not _heros_la() or not is_instance_valid(coffre) or coffre.get("_vide") == true:
 			break
@@ -2196,7 +2226,7 @@ func _vider_le_coffre_de_l_aube(coffre: Node3D) -> void:
 			await _appuyer(KEY_F)
 			await _attendre(0.8)
 		if not coffre.fenetre.est_ouverte():
-			await _aller_vers(coffre, 1.4, 20.0)
+			await _longer_les_chemins(coffre, 1.4, 40.0)
 			continue
 		var cases: Array = coffre.fenetre.liste.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and not b.disabled)
 		if not cases.is_empty():
