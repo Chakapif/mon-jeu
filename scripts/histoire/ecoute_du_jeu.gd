@@ -8,11 +8,15 @@ extends Node
 ##                  sujet : son id (pnjs.json, « squelette_hache ») ; c'est ce que lit « cible »
 ##   lieu_gagne     lieu_vivant.gd, « engage_change » fini sur « gagné » ; sujet : l'id du lieu
 ##   garm_vaincu    mondes/garm/garm.gd, « vaincu »
+##   (un duel)      mondes/benkei/benkei.gd, mondes/talos/talos.gd, « vaincu » : sur_duel_gagne(), pas
+##                  un « quand » ; l'étape finit au retour (acte3/derriere_la_porte.gd)
 ##   dragon_tue     dragon_combat.gd, « dragon_tue » (Vorndrak)
 ##   vague_finie    vagues.gd, « vague_finie » ; sujet : son numéro
 ##   siege_tenu     grand_siege/nuit.gd, « finie » avec la nuit tenue
 ##   carte_ouverte  histoire.gd, carte_ouverte() ; sujet : la carte (« essai »)
 ## Une fiche les attend par « quand » : "lieu_gagne:orages", ["garm_vaincu", "ennemi_mort:garm"].
+
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 
 var deroulement  # deroulement.gd
 
@@ -49,6 +53,10 @@ func _suivre(noeud: Node) -> void:
 		_brancher(noeud, &"vaincu", func() -> void:
 			if not rejoue(noeud):
 				dire("garm_vaincu", "garm"))
+	if noeud.has_signal(&"vaincu") and "essai" in noeud and "cible" in noeud:  # un duel, derrière une porte
+		_brancher(noeud, &"vaincu", func() -> void:
+			if deroulement != null and not rejoue(noeud):
+				deroulement.sur_duel_gagne(PassageMonde.de(noeud).nom, noeud.get("essai")))
 	if noeud.has_signal(&"dragon_tue"):
 		_brancher(noeud, &"dragon_tue", dire.bind("dragon_tue", "vorndrak"))
 	if noeud.has_signal(&"vague_finie") and noeud.has_signal(&"serie_arretee"):
