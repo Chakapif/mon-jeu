@@ -89,6 +89,8 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
 		_creer_les_styles()
 	if image != null:
 		_creer_la_qualite(image)
+		if ReglagesImage.listes.has("ombres"):
+			_creer_les_ombres(image)
 		_options.add_child(RelanceRendu.creer_le_reglage(get_node("/root/Debug")))
 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
 		_options.add_child(AfficheFps.case())
@@ -139,6 +141,26 @@ func _creer_la_qualite(image: Node) -> void:
 		bouton.set_pressed_no_signal(niveau["id"] == image.choisi("finesses"))
 		image.change.connect(func(sorte: String, id: String) -> void:
 			if sorte == "finesses":
+				bouton.set_pressed_no_signal(id == niveau["id"]))
+
+
+# Les ombres : un seul réglage, à côté de la qualité.
+func _creer_les_ombres(image: Node) -> void:
+	_titre("Ombres")
+	var rangee := HBoxContainer.new()
+	rangee.name = "Ombres"
+	rangee.add_theme_constant_override("separation", 8)
+	_options.add_child(rangee)
+	var groupe := ButtonGroup.new()
+	for niveau: Dictionary in ReglagesImage.listes["ombres"]:
+		var bouton := _bouton(rangee, "%s\n%s" % [niveau["nom"], niveau["aide"]], image.choisir.bind("ombres", niveau["id"]))
+		bouton.name = "OmbresImage_" + niveau["id"]
+		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bouton.toggle_mode = true
+		bouton.button_group = groupe
+		bouton.set_pressed_no_signal(niveau["id"] == image.choisi("ombres"))
+		image.change.connect(func(sorte: String, id: String) -> void:
+			if sorte == "ombres":
 				bouton.set_pressed_no_signal(id == niveau["id"]))
 
 
