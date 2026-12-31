@@ -14,6 +14,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const CeuxDuLieu := preload("res://scripts/histoire/ceux_du_lieu.gd")
 const CHEMIN := "user://test_lieux_relies.json"
 const LOIN := Vector2(30.0, 60.0)
+const LOIN_AU_NORD := Vector2(-75.0, -190.0)  # devant la porte de guerre : le pays reste posé
 const PARTIES := ["champs", "nord", "montreur", "livre", "avant"]
 
 var _nb := 0
@@ -187,7 +188,8 @@ func _un_lieu(numero: String, avant: String, etape: String, suite: String, lieu:
 	for ennemi: Node in _la(ceux):
 		_tuer(ennemi)
 	await _secondes(1.0)
-	_poser(LOIN.x, LOIN.y)
+	var loin := LOIN_AU_NORD if numero == "11" else LOIN
+	_poser(loin.x, loin.y)
 	_verifier(_etape() != etape and _la(ceux).is_empty(), "ils sont tombés avant l'étape (« %s »)" % _etape())
 	for garde in 12:
 		if _etape() == etape:
