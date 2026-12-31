@@ -928,11 +928,19 @@ func _allumer_puis_lancer(systeme: String, ligne: String) -> String:
 	return "J'allume « %s » et je recharge la carte, ta partie est gardée. Ensuite, je lance %s." % [systeme, ligne]
 
 
+## Une ligne à lancer une fois [param scene] ouverte : /lieu d'une autre carte (emmene_moi.gd).
+func lancer_a_l_arrivee(ligne: String, scene: String) -> void:
+	_a_lancer = {"ligne": ligne, "carte": scene, "avant": get_tree().current_scene.get_instance_id(),
+		"fin": Time.get_ticks_msec() + ATTENTE_CARTE_MAX, "prete": 0}
+
+
 func _lancer_ce_qui_attend() -> void:
 	if _a_lancer.is_empty():
 		return
 	var maintenant := Time.get_ticks_msec()
 	var scene := get_tree().current_scene
+	if scene != null and scene.get_instance_id() == _a_lancer["avant"] and maintenant <= _a_lancer["fin"]:
+		return  # la carte d'avant est encore là
 	if maintenant > _a_lancer["fin"] or scene != null and scene.scene_file_path != _a_lancer["carte"]:
 		get_node("/root/Debug").noter("terminal", "%s oubliée : la carte n'est pas revenue" % _a_lancer["ligne"])
 		_a_lancer = {}
