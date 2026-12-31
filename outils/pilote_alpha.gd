@@ -2657,6 +2657,23 @@ func _parler(pnj: Node3D, ligne: Dictionary) -> void:
 			if pnj == null or not is_instance_valid(pnj) or not pnj.is_inside_tree():
 				_noter("le personnage à qui parler n'est plus là (carte changée ?)")
 				return
+		# Jamais de loin (043592, 043901 : un clic à 9 m tombait sur la boutique de Thibault) :
+		# derrière un étal, il va devant l'étal (horloge_du_monde.json, pillage.etals, « devant »).
+		var a_portee: bool = not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj)
+		if not a_portee:
+			var devant := _devant_de_l_etal(id_pnj)
+			if devant != Vector3.INF:
+				_noter("%s, à %.1f m, pas à portée : il va devant son étal, %s" % [id_pnj, _distance(pnj), _arrondi(devant)])
+				await _aller_au_point(devant, 0.8)
+			else:
+				await _aller_vers(pnj, 1.5, 15.0)
+			pnj = _retrouve(pnj, id_pnj)
+			if pnj == null:
+				return
+			a_portee = not _dialogue.has_method("_a_portee") or _dialogue._a_portee(pnj)
+			if not a_portee:
+				_noter("%s toujours hors de portée, à %.1f m : pas de clic de loin" % [id_pnj, _distance(pnj)])
+				continue
 		await _viser(pnj)
 		if not is_instance_valid(pnj) or not pnj.is_inside_tree():
 			return
@@ -4471,6 +4488,20 @@ func _faire_les_courses() -> void:
 		_noter("courses chez %s : acheté %s ; il reste %d pièces, %d provisions" % [id_m,
 			", ".join(achats) if not achats.is_empty() else "rien", _joueur_commun.inventaire.pieces, _provisions()])
 	await _porter_le_meilleur()
+
+
+## Le devant de l'étal de [param id_pnj] (horloge_du_monde.json, pillage.etals), au sol ;
+## Vector3.INF s'il n'a pas d'étal.
+func _devant_de_l_etal(id_pnj: String) -> Vector3:
+	var horloge: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/horloge_du_monde.json"))
+	if not horloge is Dictionary:
+		return Vector3.INF
+	var etals: Dictionary = horloge.get("pillage", {}).get("etals", {})
+	for nom: String in etals:
+		var e: Dictionary = etals[nom]
+		if str(e.get("marchand", "")) == id_pnj and e.get("devant") is Array and (e["devant"] as Array).size() >= 2:
+			return _au_sol(Vector3(float(e["devant"][0]), 0.0, float(e["devant"][1])))
+	return Vector3.INF
 
 
 ## La fenêtre du départ du train (fenetre_train.gd), ouverte par un clic droit sur le chauffeur :
