@@ -2738,6 +2738,10 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 	var id_suivi := str(cible.get("id_pnj")) if is_instance_valid(cible) and cible.get("id_pnj") != null else ""
 	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
+		if _distance(cible) > 60.0 and _part_de_vie() < 0.95 and _ennemi_a_ses_trousses(25.0) == null \
+				and _joueur.global_position.distance_to(_dernier_combat_ou) > 30.0:
+			_noter("long trajet (%.0f m) avec %d %% de vie : il se repose d'abord" % [_distance(cible), roundi(_part_de_vie() * 100)])
+			await _se_reposer()
 		var marque := Node3D.new()
 		current_scene.add_child(marque)
 		var depuis := _temps
@@ -2748,7 +2752,7 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 			cible = _retrouve(cible, id_suivi)
 			if cible == null or not _heros_la():
 				break
-			if _part_de_vie() < 0.6 and _joueur.global_position.distance_to(_dernier_combat_ou) > 30.0:
+			if _part_de_vie() < 0.75 and _joueur.global_position.distance_to(_dernier_combat_ou) > 30.0:
 				await _se_reposer()  # assez loin du dernier combat : là, il se repose
 				if _fini_sur_mort or not _heros_la():
 					break
@@ -2927,7 +2931,7 @@ func _apres_le_combat() -> void:
 		return
 	# Pas de repos là où il s'est battu, sauf s'il est bien bas : les gardiens d'un lieu (le
 	# champ des épées) se relèvent 60 s après, s'il est encore à 21 m. Il se repose plus loin.
-	if _part_de_vie() < 0.4:
+	if _part_de_vie() < 0.5:
 		await _se_reposer()
 
 
@@ -3068,7 +3072,13 @@ func _se_defendre(cible: Node3D) -> void:
 		return
 	for i in 6:
 		# L'étape passée, il ne va plus chercher les combats : seulement ce qui est sur lui.
-		var e := _ennemi_eveille(5.0 if _etape_changee() else (14.0 if _est_a_distance() else 8.0))
+		# Un poste qui ne l'a pas vu se contourne (044201, mort à la halte contre deux postes) :
+		# il se bat contre ce qui le poursuit, ou ce qui est sur lui (5 m), pas contre ce qui veille.
+		var e := _ennemi_eveille(5.0)
+		if e == null and _traversee != "" and not _etape_changee():
+			e = _ennemi_a_ses_trousses(14.0 if _est_a_distance() else 8.0)
+		elif e == null and _traversee == "":
+			e = _ennemi_eveille(5.0 if _etape_changee() else (14.0 if _est_a_distance() else 8.0))
 		if e == null and _temps - _coup_recu_a < 3.0:
 			# Frappé sans voir par qui (un tireur de loin) : celui qui l'attaque, à 40 m ; sinon le plus proche.
 			e = _ennemi_a_ses_trousses(40.0)
@@ -3890,7 +3900,7 @@ var _fuites := 0
 
 func _fuir_s_il_faut(cible: Node3D) -> bool:
 	var p = _personnage()
-	if _fini_sur_mort or not _heros_la() or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * 0.25:
+	if _fini_sur_mort or not _heros_la() or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * 0.35:
 		return false
 	if _temps - _boire_a < 1.0:
 		return false  # il vient de boire
@@ -3992,7 +4002,7 @@ func _combat_de_joueur(cible: Node3D) -> void:
 		# La vie : boire, sinon fuir vers l'endroit nettoyé.
 		if _part_de_vie() < 0.4:
 			_tenir_seulement([])
-			await _boire_s_il_faut(0.4)
+			await _boire_s_il_faut(0.5)
 		if await _fuir_s_il_faut(cible):
 			break
 		# Engager la cible (le coup automatique part seul), puis se placer.
