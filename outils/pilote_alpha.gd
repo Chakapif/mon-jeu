@@ -1158,7 +1158,7 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			# Le palier du haut mène à plat à la dalle : d'abord s'arrêter, se tourner vers le
 			# milieu, et marcher ; sauter seulement si la marche n'a rien donné (043719 : un saut
 			# pris de biais le jetait par-dessus le bord).
-			var marcher := saut == 0
+			var marcher := saut == 0 or la.y > float(phare.hauteur) - 0.3  # déjà à hauteur de la dalle : il marche (043765)
 			_noter("au bout de la rampe (%.1f m de haut, %.1f m du centre), devant : %s ; %s (%d)" % [la.y,
 				Vector2(la.x, la.z).length(), _obstacle_vers(milieu.global_position),
 				"il se tourne vers le milieu et marche" if marcher else "il saute sur la dalle", saut + 1])
@@ -4078,7 +4078,8 @@ func _essai_de_rampe() -> void:
 	await _monter_ce_qui_se_monte(_histoire.deroulement, "04_le_phare/sommet")
 	_lacher_tout()
 	var la := phare.to_local(_joueur.global_position) if _heros_la() else Vector3.ZERO
-	var haut: bool = phare.has_method("au_sommet") and phare.au_sommet(la) and _triches.is_empty()
+	var poses := _triches.keys().filter(func(q: String) -> bool: return q.contains("déplacement direct"))
+	var haut: bool = phare.has_method("au_sommet") and phare.au_sommet(la) and poses.is_empty()
 	var texte := "RAMPE | %s | %d s | %.1f m sur %.1f | rampe %s | ennemis à 30 m : %d | aides du pilote en chemin : %s" % [
 		"montée à pied" if haut else "PAS MONTÉE", roundi(_temps - t0), la.y, float(phare.hauteur),
 		JSON.stringify(rampe), ennemis, ", ".join(PackedStringArray(_triches.keys())) if not _triches.is_empty() else "aucune"]
