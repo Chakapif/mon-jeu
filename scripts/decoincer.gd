@@ -17,7 +17,7 @@ extends Node
 ## herse refermée derrière lui reste fermée. Il n'agit que si le héros ne peut aller dans aucun
 ## des huit sens : adossé à un mur ou le poussant exprès, rien. En combat (un coup donné ou reçu
 ## il y a peu, un ennemi à moins de « ennemi_m »), rien.
-## Enfoncé dans le sol (un grand corps lui est tombé dessus : Talos à genoux, 31/12), il est remonté
+## Enfoncé dans le sol (vu une fois devant Talos à genoux, 31/12, cause pas prouvée), il est remonté
 ## dessus, touche tenue ou non, en combat ou non : de là, il ne pourrait plus rien faire.
 ## Au journal, « [heros] » : coincé, où, contre quelles formes, et où il est remis.
 
