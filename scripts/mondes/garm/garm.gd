@@ -702,6 +702,8 @@ func _mordre(delta: float) -> void:
 		fait.emit("evite", "morsure")
 	elif combat.bloque_le_coup():
 		fait.emit("pare" if combat.bouclier_leve() else "evite", "morsure")
+		if etat == Etat.MORT:
+			return  # la parade l'a tué (« Riposte », sicaire.gd) : il reste à terre
 		if combat.bouclier_leve():
 			_reculer(-vers.normalized())
 			return

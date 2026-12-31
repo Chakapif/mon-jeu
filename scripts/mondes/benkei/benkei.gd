@@ -590,6 +590,8 @@ func _porter_le_coup_dore(_proie: CharacterBody3D) -> void:
 		_effet.lacher(_monde)
 		_effet = null
 	corps.allumer(0.0)
+	if etat == Etat.MORT:
+		return  # la parade l'a tué (« Riposte », sicaire.gd) : il reste mort, debout
 	if not _paree:
 		_reprendre_son_souffle(float(fiche["reprise_s"]))
 		return
