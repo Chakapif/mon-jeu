@@ -137,8 +137,15 @@ func _muraille() -> void:
 	var ligne := float(muraille.reglages["ligne"])
 	var porteur := func(m: Node) -> String:
 		return "la grande muraille (%s)" % m.name if muraille.is_ancestor_of(m) else ""
-	await _essayer("grande muraille", {"au pied d'un pan, côté nord": _au_sol(Vector3(25, 0, -ligne + 7.0)),
-		"au pied d'une tour, côté sud": _au_sol(Vector3(-50, 0, ligne - 7.0))}, porteur)
+	var places := {"au pied d'un pan, côté nord": _au_sol(Vector3(25, 0, -ligne + 7.0)),
+		"au pied d'une tour, côté sud": _au_sol(Vector3(-50, 0, ligne - 7.0))}
+	# La grande porte et son arche : des dessins à eux, qui s'effaçaient.
+	var porte: Node3D = muraille.get_node_or_null("PorteDuNord")
+	_verifier(porte != null, "la Porte du Nord est dans la muraille")
+	if porte != null:
+		places["devant la Porte du Nord, de côté"] = _au_sol(porte.global_position + porte.global_basis.z * 6.0 + porte.global_basis.x * 4.0, 3.0)
+		places["devant la Porte du Nord, au milieu"] = _au_sol(porte.global_position + porte.global_basis.z * 5.0, 3.0)
+	await _essayer("grande muraille", places, porteur)
 
 
 # --- La mesure -------------------------------------------------------------------------
@@ -262,9 +269,9 @@ func _ce_qui_cache_la_tete(porteur: Callable, dessous: Dictionary) -> String:
 	return ""
 
 
-## Posé sur ce qu'il y a sous [param ou] (le terrain, un plancher), 0,1 m au-dessus.
-func _au_sol(ou: Vector3) -> Vector3:
-	var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 40.0, ou + Vector3.DOWN * 30.0, Calques.DECOR, [_joueur.get_rid()])
+## Posé sur ce qu'il y a sous [param ou] (le terrain, un plancher), 0,1 m au-dessus ; cherché depuis [param haut] m.
+func _au_sol(ou: Vector3, haut := 40.0) -> Vector3:
+	var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * haut, ou + Vector3.DOWN * 30.0, Calques.DECOR, [_joueur.get_rid()])
 	return _joueur.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", ou) + Vector3.UP * 0.1
 
 
