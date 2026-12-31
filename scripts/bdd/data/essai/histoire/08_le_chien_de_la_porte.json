@@ -1,5 +1,5 @@
 {
-	"_etat": "premier jet jouable (acte 2a) : Mélusine, les ruines sous la neige (ruines_sous_la_neige.gd, à l'ouest de la carte d'essai, derrière le camp), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires.",
+	"_etat": "premier jet jouable (acte 2a) : la tombe du géant sur la route, Mélusine, sa rune (les enchantements), les ruines sous la neige (ruines_sous_la_neige.gd, à l'ouest de la carte d'essai, derrière le camp), l'arche vers la cour de Garm (combat inchangé ; sa version géante, sa chaîne et son collier sont chez l'agent « lieux »), l'arche froide vers Gnipa et son retour (arche_de_gnipa.gd), la nuit où la porte s'entrouvre, les ombres, la sœur d'Isaure, Isaure. Place, textes, durées et pièce : choix provisoires. Les trois choses de la route (géant, rune, Gnipa) passent par en_chemin.gd : faites ou laissées, l'histoire continue.",
 	"titre": "Le chien de la porte",
 	"acte": 2,
 	"lieu": "des ruines antiques sous la neige",
@@ -187,6 +187,45 @@
 	],
 	"etapes": [
 		{
+			"id": "geant",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[lieu\\] tombe_du_geant : étape « silence »",
+			"exemple": "[lieu] tombe_du_geant : étape « silence »",
+			"journal": "Une allée de feux dans la neige, sur ta route. Quelqu'un veille.",
+			"lieu": [
+				-160,
+				0,
+				160
+			],
+			"ou": "au bout de l'allée de feux, aux pieds du géant",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Sur ta route, une allée de feux brûle dans la neige. Personne ne les entretient.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					70,
+					-12,
+					40
+				],
+				"laisse_apres_s": 90
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les feux s'éteignent un à un derrière toi. Il ne s'est pas réveillé.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/geant": true
+					}
+				}
+			]
+		},
+		{
 			"id": "melusine",
 			"type": "parler",
 			"qui": "melusine",
@@ -214,6 +253,50 @@
 				-12
 			],
 			"ou": "au marché de la forteresse, près de l'étal d'Isaure"
+		},
+		{
+			"id": "enchanter",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[enchantement\\] ",
+			"exemple": "[enchantement] Givre sur epee|rare|18#3 (arme), pour 40 pièces d'argent et casque|commun|17",
+			"journal": "Mélusine peut graver une rune sur ce que tu portes.",
+			"lieu": [
+				70,
+				0,
+				-12
+			],
+			"ou": "au marché de la forteresse, chez Mélusine",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "melusine",
+						"texte": "Donne-moi une pièce que tu ne portes plus, et de quoi payer. J'y grave une rune.",
+						"voix": ""
+					},
+					{
+						"qui": "melusine",
+						"texte": "Ce qui passe la porte n'aime pas le fer nu.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-114,
+					-20,
+					40
+				],
+				"laisse_apres_s": 120
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La rune prend. Elle reste froide sous les doigts.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/enchanter": true
+					}
+				}
+			]
 		},
 		{
 			"id": "ruines",
@@ -306,6 +389,58 @@
 			],
 			"ou": "aux ruines sous la neige, là où tu es",
 			"ici": true
+		},
+		{
+			"id": "gnipa",
+			"type": "script",
+			"script": "res://scripts/histoire/acte2a/arche_de_gnipa.gd",
+			"trace": "^\\[monde\\] arrivé dans « gnipa »",
+			"exemple": "[monde] arrivé dans « gnipa » en 412 ms",
+			"journal": "Une arche froide, devant la porte. Un vent de mer gelée en sort.",
+			"lieu": [
+				-152,
+				0,
+				-6
+			],
+			"ou": "devant la porte des ruines, là où était l'arche de Garm",
+			"arche": {
+				"place": [
+					0.0,
+					0.0,
+					12.0
+				],
+				"tour_deg": 0.0,
+				"couleur": "9fd4ff",
+				"voit": "glace",
+				"monde": "gnipa"
+			},
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Là où l'arche s'est éteinte, une autre s'éclaire. Il en sort un vent de mer gelée.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 60,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "L'arche froide s'éteint. Le vent tombe.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Un fjord pris dans la glace. Un navire mort, debout dans le gel.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/gnipa": true
+					}
+				}
+			]
 		},
 		{
 			"id": "ombres",

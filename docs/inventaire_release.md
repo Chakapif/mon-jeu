@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 62 sur le chemin de l'histoire, 49 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 64 sur le chemin de l'histoire, 47 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -24,7 +24,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La tombe du Livre |  | à mettre dans l'histoire | **rien n'y mène** — Dans main depuis le 31/12 à 3 h 54 ; le portail de Morvan s'y ouvre après la quête 14 s'il la trouve dans mondes.json — à vérifier. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| Gnipa, le monde de glace |  | à mettre dans l'histoire | **rien n'y mène** — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. | Un passage : la gueule du loup, dans le Nord, est un repère qui n'ouvre encore sur rien. |
+| Gnipa, le monde de glace | 8 — Garm mort, l'arche froide devant la porte des ruines ; le portail de Gnipa ramène devant elle | dans l'histoire | par la quête 8 — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. |  |
 | La ville noyée |  | plus tard | pas dans la release — Monde absent ; repère dans le Nord. |  |
 
 ## Lieux
@@ -54,7 +54,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le lac de Cethiel, et le chemin du château au lac | 13 | dans l'histoire | par la quête 13 |  |
 | Les îles volantes, leur escalier, leurs plateformes | 16 | dans l'histoire | par la quête 16 |  |
 | Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
-| La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
+| La tombe du géant | 8 — en sortant du cercle des orages, l'allée de feux : aux pieds du géant, ou laissée | dans l'histoire | par la quête 8 — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. |  |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
 | La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Le tremplin du grand chemin (planer jusqu'à la cour) |  | à mettre dans l'histoire | à pied — Au bord du grand chemin, dix secondes après le départ. L'histoire ne le cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
@@ -145,7 +145,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'épée à deux mains, le marteau, la lance |  | à mettre dans l'histoire | chez un marchand — Isaure. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
-| Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
+| Les enchantements de Mélusine | 8 — après Mélusine, sa rune : gravée, ou laissée en partant | dans l'histoire | par la quête 8 |  |
 | La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
 | Les sacs plus grands |  | à mettre dans l'histoire | chez un marchand — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
