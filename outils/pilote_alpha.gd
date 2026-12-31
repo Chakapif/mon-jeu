@@ -5333,6 +5333,7 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 	var avant := _part_de_vie()
 	var courses := 0
 	var dit := _temps
+	var enferme_a := -100.0
 	_tenir_seulement([])
 	while _part_de_vie() < VIE_DE_L_ABRI and _temps - depuis < ABRI_MAX_S and not _fini_sur_mort and _heros_la():
 		_nouveau_a = _temps  # se soigner n'est pas tourner en rond
@@ -5340,6 +5341,11 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 			await _courir_vers(_place_sure(), 6.0)
 			continue
 		if _ennemi_a_ses_trousses(ABRI_M) != null or _temps - _coup_recu_a < 3.0 or _plus_proche_vivant(_joueur.global_position) < ABRI_M * 0.7:
+			if _temps - enferme_a < 60.0:
+				if _part_de_vie() >= 0.6:
+					break  # assez pour reprendre le combat
+				if await _tourner_dans_la_cour():
+					continue
 			var ou := _endroit_sur()
 			if ou == Vector3.INF:
 				var de: Node3D = _ennemi_a_ses_trousses(40.0)
@@ -5349,7 +5355,13 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 			courses += 1
 			if courses <= 2 or courses % 10 == 0:
 				_noter("abri : %d %% de vie, il court vers %s, à %.0f m (%d)" % [roundi(_part_de_vie() * 100), _arrondi(ou), _joueur.global_position.distance_to(ou), courses])
-			await _courir_vers(ou, 6.0)
+			var parti := _joueur.global_position
+			await _courir_vers(ou, 6.0, true)
+			if _heros_la() and _joueur.global_position.distance_to(parti) < 8.0 and _joueur.global_position.distance_to(ou) > 8.0 \
+					and COUR.has_point(Vector2(_joueur.global_position.x, _joueur.global_position.z)):
+				if _temps - enferme_a > 60.0:
+					_noter("abri : on ne sort pas par là (portes fermées), il tourne dans la cour")
+				enferme_a = _temps
 			continue
 		if _temps - dit > 60.0:
 			dit = _temps
@@ -5361,6 +5373,73 @@ func _se_mettre_a_l_abri(de_brut) -> bool:
 		_noter("abri n° %d : vie %d %% → %d %%, en %d s, %d course(s), héros en %s" % [_abris, roundi(avant * 100), roundi(_part_de_vie() * 100),
 			roundi(_temps - depuis), courses, _arrondi(_joueur.global_position)])
 	return _part_de_vie() >= VIE_DE_L_ABRI
+
+
+## Portes fermées, eux dedans avec lui (la nuit de la porte, quête 2) : il court plus vite qu'eux. Il
+## va à l'endroit de la cour le plus loin d'eux, s'y soigne s'il en a le temps, sinon tire, et repart
+## quand ils arrivent (046198, partie 2 : soixante-dix secondes à pousser un battant, frappé dans le
+## dos). Faux si la cour n'a pas d'endroit.
+func _tourner_dans_la_cour() -> bool:
+	var ou := _au_large_dans_la_cour()
+	if ou == Vector3.INF:
+		return false
+	await _courir_vers(ou, 6.0, true)
+	if _fini_sur_mort or not _heros_la():
+		return true
+	var pres := _au_contact(60.0)
+	if pres == null:
+		return true
+	if _distance(pres) > 11.0 and float(_joueur.get_node("CombatJoueur").recharge_restante("soin")) <= 0.0 and await _se_soigner_d_un_sort(0.9):
+		return true
+	await _boire_s_il_faut(0.6)
+	pres = _au_contact(60.0)
+	if pres == null or not _heros_la():
+		return true
+	await _clic(_camera.unproject_position(pres.global_position + Vector3.UP), MOUSE_BUTTON_RIGHT)
+	var depuis := _temps
+	var sort_a := _temps
+	while _temps - depuis < 4.0 and _heros_la() and is_instance_valid(pres) and pres.is_inside_tree() and pres.est_vivant():
+		var devant := _au_contact(6.0)
+		if devant != null:
+			break
+		_orienter(pres.global_position - _joueur.global_position)
+		if _temps - sort_a > 0.5 and _distance(pres) < TIR_M + 2.0:
+			sort_a = _temps
+			var k := _touche_du_sort()
+			if k != KEY_NONE:
+				await _appuyer(k)
+		await physics_frame
+	_lacher_les_pivots()
+	return true
+
+
+func _au_large_dans_la_cour() -> Vector3:
+	if _temps - _murs_lus_a > 30.0:
+		_lire_les_murs()
+	var ici := Vector2(_joueur.global_position.x, _joueur.global_position.z)
+	var eux: Array[Vector2] = []
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and (e as Node3D).is_inside_tree() and e.has_method("est_vivant") and e.est_vivant() and not _mannequin(e) and _distance(e) < 80.0:
+			eux.append(Vector2((e as Node3D).global_position.x, (e as Node3D).global_position.z))
+	var places: Array = []
+	for x in range(int(COUR.position.x) + 14, int(COUR.end.x) - 4, 5):
+		for z in range(int(COUR.position.y) + 5, int(COUR.end.y) - 4, 5):
+			var la := Vector2(x, z)
+			var loin := la.distance_to(ici)
+			if loin < 14.0 or loin > 60.0 or Vector2i(x, z) in _murs:
+				continue
+			var note := INF
+			for lui in eux:
+				note = minf(note, la.distance_to(lui))
+				if Geometry2D.get_closest_point_to_segment(lui, ici, la).distance_to(lui) < 4.0 and lui.distance_to(ici) > 2.0:
+					note -= 12.0  # il passerait dessus
+			places.append([note, la])
+	places.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for p: Array in places.slice(0, 6):
+		var la := Vector3(p[1].x, _joueur.global_position.y, p[1].y)
+		if _mene(_joueur.global_position, la):
+			return la
+	return Vector3.INF
 
 
 ## À quelle distance est l'ennemi vivant le plus proche de [param ou], endormi ou non.
@@ -5415,7 +5494,7 @@ func _on_y_va_a_pied(ou: Vector3) -> bool:
 
 ## Courir, W tenu, sans s'arrêter pour se battre ; un saut et un pas de côté s'il bute.
 ## [param limite] secondes au plus.
-func _courir_vers(ou: Vector3, limite: float) -> void:
+func _courir_vers(ou: Vector3, limite: float, sans_insister := false) -> void:
 	var depuis := _temps
 	var bouge := _joueur.global_position
 	var bouge_a := _temps
@@ -5436,6 +5515,8 @@ func _courir_vers(ou: Vector3, limite: float) -> void:
 		elif _temps - bouge_a > 0.6:
 			butes += 1
 			bouge_a = _temps
+			if sans_insister and butes >= 3:
+				break  # une porte fermée, un mur : ce n'est pas par là
 			var cote := KEY_Q if butes % 2 == 0 else KEY_E
 			_touche(cote, true)
 			await _appuyer(KEY_SPACE)
