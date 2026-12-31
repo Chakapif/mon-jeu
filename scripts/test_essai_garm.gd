@@ -305,7 +305,7 @@ func _morsure() -> void:
 				_verifier("pare morsure" in _faits and _part_perdue() == 0.0, "parée : rien")
 				await _attendre(0.4)
 				_verifier(_lui.global_position.distance_to(ici) > float(_lui.regles["morsure"]["pare_recul_m"]) * 0.6, "il cède %.1f m" % _lui.global_position.distance_to(ici))
-				_verifier(is_equal_approx(_lui.part_qui_passe(), 0.1), "parer ne l'ouvre pas : seule sa chaîne le fait")
+				_verifier(is_equal_approx(_lui.part_qui_passe(), float(_lui.regles["passe_hors_ouverture"])), "parer ne l'ouvre pas : seule sa chaîne le fait")
 			"loin":
 				_verifier("evite morsure" in _faits and _part_perdue() == 0.0, "hors de portée : rien")
 		await _attendre(1.8)
@@ -716,13 +716,13 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 	var duree: float = _cour.combat.duree
 	if not _combat.est_vivant():
 		await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
-	return {"gagne": gagne, "duree": duree}
+	return {"gagne": gagne, "duree": duree, "reste": 100.0 * _lui.personnage.obtenir_pv() / _lui.pv_max}
 
 
 func _combats() -> void:
 	var durees := []
 	for graine in range(1, 6):
-		var issue := await _un_combat("tours", graine, 0.05)
+		var issue := await _un_combat("tours", graine, 0.05, 420.0)
 		if issue["gagne"]:
 			durees.append(issue["duree"])
 	_verifier(durees.size() >= 3, "le pilote gagne au moins 3 fois sur 5 (%d) : le combat est dur, c'est voulu" % durees.size())
@@ -730,14 +730,14 @@ func _combats() -> void:
 		return
 	durees.sort()
 	print("DUREE PILOTE : de %.0f à %.0f s, au milieu %.0f s" % [durees[0], durees[-1], durees[durees.size() / 2]])
-	_verifier(durees[durees.size() / 2] > 190.0 and durees[durees.size() / 2] < 260.0, "3 min 20 à 4 min pour le pilote (5 min pour un joueur) : au milieu %.0f s" % durees[durees.size() / 2])
+	_verifier(durees[durees.size() / 2] > 220.0 and durees[durees.size() / 2] < 320.0, "4 à 5 minutes pour le pilote : au milieu %.0f s" % durees[durees.size() / 2])
 
 
-# Sans se servir de la chaîne, on ne gagne pas.
+# Sans se servir de la chaîne, on ne gagne pas : à 5 minutes, il garde au moins un quart de sa vie.
 func _fautifs() -> void:
 	for style: String in ["rien", "droit", "hasard"]:
-		var issue := await _un_combat(style, 1, 0.0, 240.0)
-		_verifier(not issue["gagne"], "« %s » ne gagne pas" % style)
+		var issue := await _un_combat(style, 1, 0.0, 300.0)
+		_verifier(not issue["gagne"] and float(issue["reste"]) >= 25.0, "« %s » ne gagne pas : il lui reste %d %% à la fin" % [style, roundi(issue["reste"])])
 
 
 # /garm emmène toujours au combat ; une deuxième fois, elle le remet à neuf.

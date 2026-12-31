@@ -17,8 +17,8 @@
 	"etrangle": {"sous_m": 9.0, "dure_s": 6.0},
 	"_pierre": "Étranglé, il tire « annonce_s » : la pierre penche vers le héros. Puis elle cède : « tombe_s » avant qu'elle touche le sol, sur « long_m » par « large_m ».",
 	"pierre": {"annonce_s": 1.0, "tombe_s": 1.0, "penche_deg": 12, "long_m": 13.0, "large_m": 5.0, "faute": "majeure", "recul_m": 5.0},
-	"_passe": "Part des coups qui passe tant qu'il n'est ni étranglé ni à découvert. Trop haute, on gagne en frappant sans se servir de la chaîne.",
-	"passe_hors_ouverture": 0.1,
+	"_passe": "Part des coups qui passe tant qu'il n'est ni étranglé ni à découvert. Trop haute, on gagne en frappant sans se servir de la chaîne : à 0,1, un joueur au hasard qui ne fait que parer le battait en 220 s. À 0,04, il lui laisse plus d'un quart de sa vie à 5 minutes.",
+	"passe_hors_ouverture": 0.04,
 	"_reveil": "Il se lève quand le héros passe à « reveil_m » de l'anneau, ou à « reveil_tout_pres_m » de lui.",
 	"reveil_m": 24.0,
 	"reveil_tout_pres_m": 20.0,
@@ -125,8 +125,8 @@
 		"recul_m": 6.0,
 		"contact_m": 9.0
 	},
-	"_morsure": "D'or : la seule qui se pare, et seulement si le bouclier est prêt (« reaction_s » d'avance). Il se jette dans les « mord_s » dernières secondes, « elan » fois plus vite. Paré, il cède « pare_recul_m » et reste « pare_s » sans bouger.",
-	"morsure": {"annonce_s": 1.0, "mord_s": 0.3, "elan": 1.1, "a_moins_de_m": 17.0, "contact_m": 12.5, "portee_m": 15.5, "tourne_deg_s": 300, "reaction_s": 0.35, "pare_recul_m": 6.0, "pare_s": 1.6, "faute": "mineure", "recul_m": 4.0},
+	"_morsure": "D'or : la seule qui se pare, et seulement si le bouclier est prêt (« reaction_s » d'avance). Il se jette dans les « mord_s » dernières secondes, « elan » fois plus vite. Paré, il cède « pare_recul_m » et reste « pare_s » sans bouger : de quoi placer un coup, pas de quoi gagner sans la chaîne.",
+	"morsure": {"annonce_s": 1.0, "mord_s": 0.3, "elan": 1.1, "a_moins_de_m": 17.0, "contact_m": 12.5, "portee_m": 15.5, "tourne_deg_s": 300, "reaction_s": 0.35, "pare_recul_m": 6.0, "pare_s": 1.0, "faute": "mineure", "recul_m": 4.0},
 	"fauche": {
 		"annonce_s": 0.9,
 		"vite_m_s": 26.0,
