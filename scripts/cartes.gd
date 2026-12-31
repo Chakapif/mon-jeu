@@ -40,6 +40,16 @@ static var CARTES := _avec_les_mondes({
 		"suffixe": "_jeanzantest",
 		"reglages": "essai+jeanzantest",
 	},
+	# Branche alpha : la base vide de la future carte (scripts/monde/grand_monde.gd). Aucune
+	# partie n'y est lue ni écrite : le fichier ci-dessous n'existe jamais.
+	"grand_monde": {
+		"nom": "Grand monde (alpha)",
+		"explication": "La future carte de l'alpha : 8 km de côté, un sol nu pour l'instant.",
+		"scene": "res://scenes/monde/monde.tscn",
+		"sauvegarde": "user://sauvegarde_grand_monde.json",
+		"suffixe": "_grand_monde",
+		"reglages": "monde/reglages",
+	},
 })
 
 
