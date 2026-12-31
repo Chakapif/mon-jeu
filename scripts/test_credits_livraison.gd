@@ -34,7 +34,7 @@ func _lancer() -> void:
 			rangs += 1
 			var auteur := Credits._propre(cases[i_auteur]) if i_auteur >= 0 and i_auteur < cases.size() else ""
 			if auteur.length() > 2 and not auteur.begins_with("voir ") and not auteur.begins_with("ceux ") \
-					and not auteur.ends_with(" de") and not auteur in ["nous", "le projet"] and not auteur.left(12) in texte:
+					and not auteur.ends_with(" de") and not auteur in ["nous", "le projet", "licence du projet", "mon-jeu", "voir"] and not auteur.left(12) in texte:
 				manquants.append(auteur)
 		_verifier(rangs > 5 and manquants.is_empty(), "%s : %d lignes, auteurs absents des crédits : %s" % [source[1], rangs, manquants.slice(0, 5)])
 	var dossiers := []
@@ -47,6 +47,7 @@ func _lancer() -> void:
 	var tries := lignes.duplicate()
 	tries.sort_custom(func(a: String, b: String) -> bool: return a.split(" — ")[0].to_lower() < b.split(" — ")[0].to_lower())
 	_verifier(lignes.size() > 30 and lignes.map(func(l: String) -> String: return l.split(" — ")[0]) == tries.map(func(l: String) -> String: return l.split(" — ")[0]), "rangée par auteur (%d auteurs)" % lignes.size())
+	_verifier(lignes.all(func(l: String) -> bool: return not l.split(" — ")[0] in ["• voir", "• mon-jeu", "• licence du projet"]), "que des auteurs : ni renvoi, ni nous")
 	_verifier(not "[" in Credits.texte_brut(), "le texte brut n'a plus de BBCode")
 	_verifier("The Dark Mod team" in texte, "la ligne qui suit du texte, après le tableau, compte aussi")
 	_verifier("Lorc" in texte and "Delapouite" in texte, "les auteurs des icônes")
