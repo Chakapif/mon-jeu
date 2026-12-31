@@ -9,6 +9,10 @@ extends RefCounted
 
 const DONNEES := "res://scripts/bdd/data/remplacements.json"
 
+## Le système qui les allume : la carte d'essai seulement (systemes_reserves.json). Ailleurs,
+## la carte de jeu et Jeanzantest gardent les anciens.
+const SYSTEME := "remplacements"
+
 ## Vrai : rien n'est remplacé (pour photographier l'avant et l'après dans la même partie).
 static var coupe := false
 
@@ -20,7 +24,7 @@ static var _notes := {}  # ce qui est déjà au journal
 ## Le chemin à charger pour [param ancien] : le remplaçant s'il y en a un, sinon lui-même.
 static func chemin(ancien: String) -> String:
 	_lire()
-	var nouveau: String = ancien if coupe else _table.get(ancien, ancien)
+	var nouveau: String = ancien if coupe or not allume() else _table.get(ancien, ancien)
 	if nouveau != ancien and not _notes.has(ancien):
 		_notes[ancien] = true
 		_noter("remplacé : %s -> %s" % [ancien, nouveau])
@@ -35,6 +39,10 @@ static func _lire() -> void:
 	if lu is Dictionary:
 		for famille: Dictionary in (lu as Dictionary)["familles"].values():
 			_table.merge(famille["modeles"])
+
+
+static func allume() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
 
 
 ## Vrai si [param ancien] se dessine avec un autre modèle : sa matière change avec lui.
